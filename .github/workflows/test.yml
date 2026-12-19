@@ -72,3 +72,35 @@ jobs:
               report['dribble_accuracy'] = round(100*totals['dribbles_completed']/max(1,totals['dribbles']),2)
               print(label, json.dumps(report), flush=True)
           PY
+
+      - run: |
+          git worktree add --detach /tmp/baseline 1e1613633bd8a84260c98702adf75c6b2e9685b7
+          git worktree add --detach /tmp/overlap 266cb2761dc5e4bffe132a6a940a1d36c5c364ba
+          cat >/tmp/quality.py <<'PY'
+          import engine, sys, json
+          from collections import Counter
+          for level in (55,70,85):
+              state=engine.new()
+              engine.add_benches(state)
+              for p in state['players'].values():
+                  for key in ('passing','technique','balance'):
+                      p[key]=level
+              c=Counter()
+              for _ in range(6):
+                  for m in engine.advance(state):
+                      for e in m['pass_events']:
+                          if e['stage']!='build_up' or e['technique']!='short': continue
+                          c['attempts']+=1
+                          c['completed']+=int(e['completed'])
+                          if 'physics' in e:
+                              f=e['physics']
+                              c['physical']+=1
+                              c['reachable']+=int(f['reachable'])
+                              c['bobble']+=int(f['bobble'])
+                              c['speed']+=f['launch_speed_ms']
+                              c['error']+=abs(f['lateral_error_m'])
+              print('QUALITY',sys.argv[1],level,json.dumps(dict(c)),flush=True)
+          PY
+          for dir in /tmp/baseline /tmp/overlap "$PWD"; do
+            PYTHONPATH="$dir" python /tmp/quality.py "$dir"
+          done
