@@ -89,12 +89,22 @@ def match(s,h,a,r):
         space=clamp((opposite-crowded)*3,0,1)
         direct_option=1+awareness*(high+.6*(transition==i))
         return pass_rng.choices(['short','forward','backward','switch','through_ball','chipped','backheel','layoff','cutback'],[45 if distance<=25 else 0,25*direct_option if forward>.05 else 0,20 if forward<-.05 else 0,12*(1+awareness*(high+space)) if lateral>=30 else 0,(12 if final else 3)*(1+has(k,'vision'))*direct_option if forward>.1 and behind_line else 0,5*direct_option if distance>25 and (high>.4 or forward>.15) else 0,.10*(1+has(k,'flair')) if abs(forward)<.25 and x*y!=-1 else 0,8 if forward<-.05 and role(k)=='ST' else 0,15*(1+awareness*crowded) if final and x and not y and forward<0 else 0])[0]
-    def record_pass(k,receiver,kind,complete,stage):
+    def record_pass(k,receiver,kind,complete,stage,origin=None):
         nonlocal holder
         if stage=='build_up' and active_restart and active_restart[0]=='throw_in' and chain==step==0:
             kind='throw_in'
         e=dict(minute=minute,team=sides[i],player=p(k)['name'],recipient=p(receiver)['name'] if receiver else None,technique=kind,completed=complete,stage=stage)
-        e["start_xy"]=ball.copy()
+        e["start_xy"]=ball.copy() if origin is None else origin
+        if receiver and kind!='throw_in' and stage!='cross':
+            advance=105*position(receiver,i,'attack')[2]-(e['start_xy'][0] if i==0 else 105-e['start_xy'][0])
+            lateral=abs(34*attack_width(receiver,i)-(e['start_xy'][1]-34)*(1 if i==0 else -1))
+            distance=math.hypot(advance,lateral)
+            e.update(distance=round(distance,2),direction='forward' if advance>2 else 'backward' if advance<-2 else 'sideways',length='short' if distance<10 else 'medium' if distance<=30 else 'long',switch=lateral>=36.576,progressive=advance>=10 and position(receiver,i,'attack')[2]>=.5)
+            for category in ('direction','length'):
+                stats[k]['pass_'+category+'_'+e[category]]+=1
+            for category in ('switch','progressive'):
+                stats[k]['geometric_'+category]+=int(e[category])
+                stats[k]['geometric_'+category+'_completed']+=int(e[category] and complete)
         holder=receiver if complete else None
         if complete and receiver:
             locate(i,position(receiver,i,"attack")[2],attack_width(receiver,i))
@@ -515,18 +525,19 @@ def match(s,h,a,r):
                     if not from_goal_kick and not (active_restart and active_restart[0]=='throw_in' and chain==step==0) and offside(receiver,carrier,kind):
                         record_pass(carrier,receiver,kind,False,'build_up'); next_transition=j; award('indirect_free_kick',j,'offside'); break
                     # A dangerous delivery can be reached by a defender before its intended receiver.
+                    pass_origin=ball.copy()
                     depth=position(receiver,i,"attack")[2]
                     back=[d for d in defenders if d in line[j] and defensive_depth(d,j)<=.55]
                     if not from_goal_kick and depth>=.65 and kind in ('forward','through_ball','chipped') and back:
                         defender=max(back,key=lambda d:coverage(d,-lane(receiver),False,j)*eff(d,'defend'))
                         danger=clamp((depth-.5)*.85*coverage(defender,-lane(receiver),False,j)*eff(defender,'defend')/75,.02,.30)
                         if defense_rng.random()<danger and clear_danger(defender,-lane(receiver),pressure+.35,depth,contact=True):
-                            record_pass(carrier,receiver,kind,False,'build_up')
+                            record_pass(carrier,receiver,kind,False,'build_up',pass_origin)
                             next_transition=clearance_recovery
                             break
                     intercepted=read_pass(defenders,receiver,kind,carrier) if not from_goal_kick and not (active_restart and active_restart[0]=='throw_in' and chain==step==0) else None
                     if intercepted is not None:
-                        record_pass(carrier,receiver,kind,False,'build_up'); next_transition=intercepted
+                        record_pass(carrier,receiver,kind,False,'build_up',pass_origin); next_transition=intercepted
                         turnovers[i].append((minute,lane(carrier))); break
                     complete=r.random()<=pass_probability(carrier,receiver,kind)
                     # High deliveries may be contested at their destination, not the passer's location.
@@ -546,14 +557,14 @@ def match(s,h,a,r):
                                     coordinated['second_ball_contests']+=1
                                     event['recovery_team']=sides[i] if aerial_rng.random()<(.65 if complete else .35) else sides[j]
                                 else: event['recovery_team']=sides[i] if complete else sides[j]
-                                record_pass(carrier,receiver,kind,complete,'build_up')
+                                record_pass(carrier,receiver,kind,complete,'build_up',pass_origin)
                                 if event['recovery_team']==sides[j]:
                                     next_transition=j; turnovers[i].append((minute,lane(receiver))); break
                                 carrier=receiver if complete and event['outcome']=='directed header' else choose(options,[coverage(k,lane(receiver),True,i)*eff(k,'decision') for k in options])
                                 holder=carrier
                                 continue
 
-                    record_pass(carrier,receiver,kind,complete,'build_up')
+                    record_pass(carrier,receiver,kind,complete,'build_up',pass_origin)
                     if not complete:
                         if inaccurate_path(i,depth,attack_width(receiver,i),'misplaced pass',eff(carrier,'passing'),pressure,.18 if kind=='short' else .32):
                             next_transition=j; break
