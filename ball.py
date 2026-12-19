@@ -78,6 +78,48 @@ class Surface:
             restitution_at(0,self.restitution_table)
 
 
+    @classmethod
+    def from_pitch_tests(cls, roll_speed_mps, roll_distance_m, rebound_height_m, *,
+                         friction=.2, spin_decay=0.):
+        """Fit effective coefficients to measured rolling speed/distance and a 2 m drop.
+        FIFA NPS Test Method 01; PL Pitch Standards 2025 (4–10 m roll, 0.60–1 m rebound).
+        Friction and spin decay remain provisional unless measured independently.
+        """
+        if not all(math.isfinite(v) for v in (roll_speed_mps,roll_distance_m,rebound_height_m)) or not (
+            roll_speed_mps>0 and roll_distance_m>0 and 0<=rebound_height_m<=2):
+            raise ValueError("Invalid pitch test measurements")
+        # Constant rolling deceleration; invert the vertical quadratic drag model.
+        e=math.sqrt(math.expm1(2*AIR_DRAG*rebound_height_m)/(-math.expm1(-4*AIR_DRAG)))
+        if e>1:
+            raise ValueError("Rebound exceeds passive model limit")
+        return cls(rolling_decel=roll_speed_mps**2/(2*roll_distance_m),
+                   restitution=e,friction=friction,sliding=True,spin_decay=spin_decay)
+
+
+def estimate_pitch_roll(dry_roll_m, *, mowing_change_mm=0., irrigated_turf=None):
+    """Estimate a change from a measured dry roll under the same test protocol.
+    Do not combine independent studies or extrapolate to standing water.
+    """
+    if not math.isfinite(dry_roll_m) or dry_roll_m<=0 or not math.isfinite(mowing_change_mm):
+        raise ValueError("Invalid reference roll or mowing change")
+    if abs(mowing_change_mm)>6 or (mowing_change_mm and irrigated_turf is not None):
+        raise ValueError("Use one measured condition change; mowing estimate limited to 6 mm")
+    # UCR Soccer Fieldgauge study: +1 m roll per 6 mm reduction in cut height.
+    # https://turfgrass.ucr.edu/sites/default/files/2023-08/ctc45_34.pdf
+    if irrigated_turf is None:
+        distance=dry_roll_m-mowing_change_mm/6
+    else:
+        # Penn State, Effect of Irrigation on Synthetic Turf Characteristics, Table 2.
+        # Same-day wet/dry measurements, not a soil moisture or rainfall model.
+        ratios={'ryegrass':4.9/4.5,'bluegrass':5.6/5.3,'fieldturf_revolution':6.5/6.2}
+        if irrigated_turf not in ratios:
+            raise ValueError("No irrigation data for this turf")
+        distance=dry_roll_m*ratios[irrigated_turf]
+    if distance<=0:
+        raise ValueError("Estimated roll must remain positive")
+    return distance
+
+
 def ground_motion(position,velocity,spin,dt,surface):
     """Coulomb sliding followed by rolling resistance for a thin-shell ball."""
     x,y,z=position
@@ -439,15 +481,15 @@ def goal_crossing(start,end,team):
     z=start[2]+t*(end[2]-start[2])
     return abs(y-34)<=3.66-BALL_RADIUS and BALL_RADIUS<=z<=2.44-BALL_RADIUS
 
-def trace_pass(state, direction, distance):
+def trace_pass(state, direction, distance, surface=DEFAULT_SURFACE):
     """Follow a pass to its target plane, a whole-ball exit or a stopped ball."""
     ux,uy=direction
     target=(ux,uy,ux*state.position[0]+uy*state.position[1]+distance)
     if distance<=0: return state,None
-    state,event,_=trace_shot(state,target)
+    state,event,_=trace_shot(state,target,surface=surface)
     return state,event
 
-def trace_clearance(origin, displacement, lofted):
+def trace_clearance(origin, displacement, lofted, surface=DEFAULT_SURFACE):
     """Provisional launch from a legacy intended displacement, not a measured kick."""
     dx,dy=displacement
     distance=math.hypot(dx,dy)
@@ -457,16 +499,16 @@ def trace_clearance(origin, displacement, lofted):
     if not lofted:
         # Provisional driven clearance: retain 8 m/s at the intended contest plane.
         speed=math.sqrt(8**2+2*ROLL_DECEL*distance)
-        return trace_pass(BallState(state.position,(speed*ux,speed*uy,0)),(ux,uy),distance)
+        return trace_pass(BallState(state.position,(speed*ux,speed*uy,0)),(ux,uy),distance,surface)
     elevation=math.radians(30)
     # Approximate range under the provisional drag model, bounded by nominal strike speed.
     speed=min(35,math.sqrt(GRAVITY*distance*(1+AIR_DRAG*distance)/math.sin(2*elevation)))
     horizontal=speed*math.cos(elevation)
     state=BallState(state.position,(horizontal*ux,horizontal*uy,speed*math.sin(elevation)))
-    state,event,_=trace_shot(state,landing=True)
+    state,event,_=trace_shot(state,landing=True,surface=surface)
     return state,event
 
-def trace_cross(origin, target, kind, skill, pressure, rng, team):
+def trace_cross(origin, target, kind, skill, pressure, rng, team, surface=DEFAULT_SURFACE):
     """Provisional cross launch; accuracy comes from the actual reception plane."""
     dx,dy=(b-a for a,b in zip(origin,target))
     distance=math.hypot(dx,dy)
@@ -488,7 +530,7 @@ def trace_cross(origin, target, kind, skill, pressure, rng, team):
     horizontal=speed*math.cos(e)
     initial=BallState((*origin,BALL_RADIUS),(horizontal*math.cos(angle),horizontal*math.sin(angle),speed*math.sin(e)),spin)
     ux,uy=math.cos(direction),math.sin(direction)
-    state,terminal=trace_pass(initial,(ux,uy),distance)
+    state,terminal=trace_pass(initial,(ux,uy),distance,surface)
     x,y,z=state.position
     lateral=-(x-origin[0])*uy+(y-origin[1])*ux
     reachable=(terminal is not None and terminal['kind']=='target' and
@@ -571,7 +613,7 @@ def keeper_contact(state, team, start_y, reflexes, diving, handling, positioning
     return kind,BallState(state.position,velocity,spin,state.ticks,state.tick_fraction)
 
 
-def shot_shadow(initial, aim, team, rng, keeper=None):
+def shot_shadow(initial, aim, team, rng, keeper=None, surface=DEFAULT_SURFACE):
     """Compare unopposed flight and a separate keeper-only trajectory, never live scoring."""
     target=None
     if keeper:
@@ -579,15 +621,15 @@ def shot_shadow(initial, aim, team, rng, keeper=None):
         goal=105 if team==0 else 0
         plane=goal-sign*min(1.5,max(.05,sign*(goal-initial.position[0])/2))
         if sign*(plane-initial.position[0])>0: target=(sign,0,sign*plane)
-    state,terminal,contacts=trace_shot(initial,target)
+    state,terminal,contacts=trace_shot(initial,target,surface=surface)
     save=None
     if terminal and terminal['kind']=='target':
         contact=state
-        state,terminal,after=trace_shot(state)
+        state,terminal,after=trace_shot(state,surface=surface)
         contacts+=after
         kind,rebound=keeper_contact(contact,team,*keeper,rng)
         if kind:
-            result,event,hits=(rebound,None,[]) if kind in ('caught','collected') else trace_shot(rebound)
+            result,event,hits=(rebound,None,[]) if kind in ('caught','collected') else trace_shot(rebound,surface=surface)
             save=dict(kind=kind,contact_xyz=contact.position,arrival_velocity=contact.velocity,
                       arrival_spin=contact.spin,outgoing_velocity=rebound.velocity,outgoing_spin=rebound.spin,
                       end_xyz=result.position,terminal=event,contacts=hits,

@@ -707,6 +707,53 @@ class SurfaceTests(unittest.TestCase):
             airborne=BallState((50,34,2),(.5,0,0),(0,0,10.))
             self.assertEqual(airborne.step(surface=surface).spin,airborne.spin)
 
+    def test_pitch_measurement_calibration(self):
+        for distance,height in ((4.,.6),(10.,1.0)):
+            surface=ball.Surface.from_pitch_tests(4,distance,height)
+            initial=BallState((50,34,BALL_RADIUS),(4,0,0),(0,4/BALL_RADIUS,0))
+            end,event=ball.trace_pass(initial,(1,0),20,surface)
+            self.assertIsNone(event)
+            self.assertAlmostEqual(end.position[0]-50,distance,places=7)
+            state=BallState((50,34,BALL_RADIUS+2))
+            bounced=False
+            apex=0.
+            for _ in range(720):
+                state,events=ball.step_ball_with_events(state,surface=surface)
+                bounced=bounced or any(e['kind']=='ground' for e in events)
+                if bounced:
+                    apex=max(apex,state.position[2]-BALL_RADIUS)
+                    if state.velocity[2]<=0: break
+            self.assertTrue(bounced)
+            self.assertAlmostEqual(apex,height,delta=.01)
+
+    def test_measured_pitch_roll_changes(self):
+        for turf,dry,wet in (('ryegrass',4.5,4.9),('bluegrass',5.3,5.6),
+                             ('fieldturf_revolution',6.2,6.5)):
+            self.assertAlmostEqual(ball.estimate_pitch_roll(dry,irrigated_turf=turf),wet)
+            a=ball.Surface.from_pitch_tests(4,dry,.8)
+            b=ball.Surface.from_pitch_tests(4,wet,.8)
+            self.assertLess(b.rolling_decel,a.rolling_decel)
+        self.assertAlmostEqual(ball.estimate_pitch_roll(6,mowing_change_mm=-6),7)
+        self.assertAlmostEqual(ball.estimate_pitch_roll(6,mowing_change_mm=6),5)
+
+    def test_pitch_measurement_validation(self):
+        for args in ((0,5,.8),(4,0,.8),(4,5,-.1),(4,5,float('nan')),(4,5,2)):
+            with self.assertRaises(ValueError): ball.Surface.from_pitch_tests(*args)
+        for kwargs in (dict(mowing_change_mm=7),dict(irrigated_turf='unknown'),
+                       dict(mowing_change_mm=1,irrigated_turf='ryegrass')):
+            with self.assertRaises(ValueError): ball.estimate_pitch_roll(6,**kwargs)
+
+    def test_pitch_surface_reaches_deliveries(self):
+        import random
+        slow=ball.Surface.from_pitch_tests(4,4,.6)
+        fast=ball.Surface.from_pitch_tests(4,10,1.)
+        a,_=ball.trace_clearance((50,34),(25,0),False,slow)
+        b,_=ball.trace_clearance((50,34),(25,0),False,fast)
+        self.assertLess(math.hypot(*a.velocity),math.hypot(*b.velocity))
+        _,a=ball.trace_cross((50,34),(75,34),'ground_cross',.75,0,random.Random(1),0,slow)
+        _,b=ball.trace_cross((50,34),(75,34),'ground_cross',.75,0,random.Random(1),0,fast)
+        self.assertLess(a['arrival_speed_ms'],b['arrival_speed_ms'])
+
     def test_surface_validation(self):
         for kwargs in (dict(friction=-1),dict(restitution=1.1),
                        dict(spin_decay=float('nan')),dict(rolling_decel=-1),
