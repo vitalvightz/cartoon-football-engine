@@ -614,21 +614,22 @@ def match(s,h,a,r):
                         if transition==i and not in_box(j) and eff(carrier,'pace')>eff(opponent,'pace') and challenge_foul(opponent,carrier,'tactical trip',i,j,.12*misconduct_risk(opponent)): break
                         tackle=tackle_type(opponent,carrier)
                         if tackle=='contain':
-                            ground_duel(opponent,carrier,tackle,'contained'); continue
-                        contact=duel_rng.random()<clamp(.55+(eff(opponent,'defend')-eff(carrier,'decision'))/180+tackle_adjust(opponent,carrier,tackle),.25,.8)
-                        if (contact or not in_box(j)) and challenge_foul(opponent,carrier,tackle,i,j): break
-                        if contact:
-                            recover=duel_rng.random()<clamp(.70+.12*(pressure-.5),.55,.85)
-                            out=tackle_path(j,tackle,opponent,carrier,not recover)
-                            ground_duel(opponent,carrier,tackle,'won' if recover or out else 'lost')
-                            if out: break
-                            coordinated['second_ball_contests']+=1
-                            if recover:
-                                turnovers[i].append((minute,lane(carrier))); next_transition=j; break
-                            carrier=receiver; holder=carrier
+                            ground_duel(opponent,carrier,tackle,'contained')
                         else:
-                            ground_duel(opponent,carrier,tackle,'missed')
-                        continue
+                            contact=duel_rng.random()<clamp(.55+(eff(opponent,'defend')-eff(carrier,'decision'))/180+tackle_adjust(opponent,carrier,tackle),.25,.8)
+                            if (contact or not in_box(j)) and challenge_foul(opponent,carrier,tackle,i,j): break
+                            if contact:
+                                recover=duel_rng.random()<clamp(.70+.12*(pressure-.5),.55,.85)
+                                out=tackle_path(j,tackle,opponent,carrier,not recover)
+                                ground_duel(opponent,carrier,tackle,'won' if recover or out else 'lost')
+                                if out: break
+                                coordinated['second_ball_contests']+=1
+                                if recover:
+                                    turnovers[i].append((minute,lane(carrier))); next_transition=j; break
+                                carrier=receiver; holder=carrier
+                            else:
+                                ground_duel(opponent,carrier,tackle,'missed')
+                            continue
                     from_goal_kick=kick and step==0
                     launch=from_goal_kick and aerial_rng.random()<clamp(.40+.45*(direct[i]-.5)+.20*(press[j]-.5),.15,.80)
                     if from_goal_kick:
