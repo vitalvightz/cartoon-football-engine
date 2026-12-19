@@ -102,17 +102,17 @@ jobs:
                           if e.get('stage')!='build_up' or e.get('technique')!='short': continue
                           c['attempts']+=1
                           c['completed']+=int(e['completed'])
-                      if 'benchmark_distance' in e:
-                          d=e['benchmark_distance']
-                          band='under5yd' if d<4.572 else '5-15yd' if d<13.716 else '15-30yd' if d<=27.432 else 'over30yd'
-                          c[band+'_attempts']+=1
-                          c[band+'_completed']+=int(e['completed'])
-                          if 'physics' in e:
-                              c[band+'_physical']+=1
-                              c[band+'_reachable']+=int(e['physics']['reachable'])
-                              c[band+'_error']+=abs(e['physics']['lateral_error_m'])
-                              c[band+'_speed']+=e['physics']['launch_speed_ms']
-                              c[band+'_time']+=e['physics']['flight_seconds']
+                          if 'benchmark_distance' in e:
+                              d=e['benchmark_distance']
+                              band='under5yd' if d<4.572 else '5-15yd' if d<13.716 else '15-30yd' if d<=27.432 else 'over30yd'
+                              c[band+'_attempts']+=1
+                              c[band+'_completed']+=int(e['completed'])
+                              if 'physics' in e:
+                                  c[band+'_physical']+=1
+                                  c[band+'_reachable']+=int(e['physics']['reachable'])
+                                  c[band+'_error']+=abs(e['physics']['lateral_error_m'])
+                                  c[band+'_speed']+=e['physics']['launch_speed_ms']
+                                  c[band+'_time']+=e['physics']['flight_seconds']
                           if 'physics' in e:
                               f=e['physics']
                               c['physical']+=1
@@ -120,6 +120,7 @@ jobs:
                               c['bobble']+=int(f['bobble'])
                               c['speed']+=f['launch_speed_ms']
                               c['error']+=abs(f['lateral_error_m'])
+              assert sum(c[b+'_attempts'] for b in ('under5yd','5-15yd','15-30yd','over30yd')) == c['attempts'], c
               print('QUALITY',sys.argv[1],level,json.dumps(dict(c)),flush=True)
           PY
           for dir in /tmp/baseline /tmp/overlap "$PWD"; do
