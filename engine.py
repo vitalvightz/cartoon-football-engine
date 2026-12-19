@@ -994,6 +994,25 @@ def match(s,h,a,r):
             if restart!='penalty': quality=clamp(quality*factor,.008,.76)
             shot=dict(minute=minute,team=sides[i],player=p(shooter)['name'],technique=technique,body_part='head' if headed else 'foot',type=restart or 'open_play',xg=round(quality,4),first_time=cross or technique in ('tap_in','volley','half_volley','backheel'),zone=zone_name,origin=pending[2] if pending else 'second_ball' if second_ball else 'delivery' if delivery else 'individual')
             holder=None
+            # Shadow trajectory: independent RNG preserves legacy outcome calibration.
+            physics_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:trajectory:{len(shot_events)}")
+            strike={'placed':'driven','curl':'finesse','tap_in':'driven','panenka':'chip','backheel':'driven','overhead_kick':'volley'}.get(technique,technique)
+            if not headed:
+                sx,sy=ball
+                if restart=='penalty': sx,sy=(94 if i==0 else 11),34
+                gx=105 if i==0 else 0
+                distance=math.hypot(gx-sx,34-sy)
+                placement=eff(shooter,'penalty' if restart=='penalty' else 'free_kicks' if restart=='direct_free_kick' else 'long_shots' if distance>22 else 'finish')
+                velocity,spin=ball_logic.strike_velocity(strike,math.atan2(34-sy,gx-sx),eff(shooter,'shot_power'),eff(shooter,'technique'),physics_rng,placement=placement,composure=eff(shooter,'composure'),balance=eff(shooter,'balance'))
+                pos=(sx,sy,ball_logic.BALL_RADIUS)
+                initial_speed=math.hypot(*velocity)
+                crossed=False
+                for n in range(200):
+                    end,velocity=ball_logic.step_ball(pos,velocity,spin,.02,n*.02)
+                    crossed=ball_logic.goal_crossing(pos,end,i)
+                    pos=end
+                    if crossed or not (-ball_logic.BALL_RADIUS<=pos[0]<=105+ball_logic.BALL_RADIUS and 0<=pos[1]<=68) or math.hypot(*velocity)<.1: break
+                shot['physics']=dict(initial_speed_ms=round(initial_speed,2),spin_rad_s=round(math.hypot(*spin),2),end_xyz=[round(v,3) for v in pos],goal_crossing=crossed)
             shot_events.append(shot)
             if creator!=shooter:
                 stats[creator]['key_passes']+=1; stats[creator]['xa']+=quality
