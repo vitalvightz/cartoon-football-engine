@@ -134,7 +134,10 @@ def match(s,h,a,r):
         control=lambda speed: passing.control_probability(eff(receiver,'first_touch'),eff(receiver,'composure'),eff(receiver,'balance'),speed,pressure)
         probability=clamp(pass_probability(k,receiver,kind)/control(10 if loft else 6)*control(arrival+2*int(bobble)+max(0,pos[2]-.5)),0,.995)
         pass_execution=dict(direction_error_rad=angle,vertical_speed_ms=vertical,spin=spin,lateral_error_m=round(pos[1],2),arrival_height_m=round(pos[2],2),launch_speed_ms=round(launch,2),arrival_speed_ms=round(arrival,2),flight_seconds=round(elapsed,2),bobble=bobble,underhit=pos[0]<distance,pace='underhit' if pos[0]<distance or arrival<3 else 'overhit' if arrival>desired+2 else 'crisp')
-        return rng.random()<probability and pos[0]>=distance and abs(pos[1])<=2 and (loft or pos[2]<=1.5)
+        roll=rng.random()
+        failure='underhit' if pos[0]<distance else 'direction' if abs(pos[1])>2 else 'height' if not loft and pos[2]>1.5 else 'accuracy_or_control' if roll>=probability else None
+        pass_execution['failure']=failure
+        return failure is None
     def record_pass(k,receiver,kind,complete,stage,origin=None):
         nonlocal holder, ball_position, ball_velocity, ball_spin, flight_time, action_duration, pass_execution
         execution=pass_execution; pass_execution=None
@@ -153,6 +156,9 @@ def match(s,h,a,r):
                 stats[k]['geometric_'+category]+=int(e[category])
                 stats[k]['geometric_'+category+'_completed']+=int(e[category] and complete)
         if execution: e.update(execution)
+        if not complete and kind!='throw_in' and stage!='cross':
+            e['failure']=e.get('failure') or 'interception_or_contest'
+            coordinated['pass_failure_'+e['failure']]+=1
         holder=receiver if complete else None
         if complete and receiver:
             locate(i,position(receiver,i,"attack")[2],attack_width(receiver,i))
