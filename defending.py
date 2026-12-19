@@ -1,4 +1,5 @@
 import math
+import ball as ball_logic
 from utils import clamp, mean
 from tactics import MANAGERS, formation_slots, player_fit
 from ratings import match_rating
@@ -28,19 +29,32 @@ def read_pass(line, j, role, ball, i, position, attack_width, defensive_depth, d
     y=(ball[1]-34)/34*(1 if i==0 else -1)
     dx=position(receiver,i,"attack")[2]-x
     dy=attack_width(receiver,i)-y
+    ax,ay=105*dx,34*dy
+    length=math.hypot(ax,ay)
+    if length<.1: return None
+    desired=clamp(4+length*.08,4,8)
+    speed=math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*length)
+    pos=(0,0,ball_logic.BALL_RADIUS)
+    vel=(speed*ax/length,speed*ay/length,0)
+    trajectory=[]
+    elapsed=0
+    while math.hypot(*pos[:2])<length and math.hypot(*vel)>.01 and elapsed<30:
+        pos,vel=ball_logic.step_ball(pos,vel,(0,0,0),.1,elapsed)
+        elapsed+=.1
+        trajectory.append((elapsed,pos))
     def reach(k):
         px=1-defensive_depth(k,j)-x; py=-defensive_width(k,j)-y
-        px,py,ax,ay=105*px,34*py,105*dx,34*dy
-        t=(px*ax+py*ay)/(ax*ax+ay*ay+1e-9)
-        if not 0<t<=1: return 0
-        length=math.hypot(ax,ay)
-        desired=clamp(4+length*.08,4,8)
-        arrival=(math.sqrt(desired**2+1.6*length)-math.sqrt(desired**2+1.6*(1-t)*length))/.8
+        px,py=105*px,34*py
         reaction=.2+.5*(1-eff(k,'anticipation')/100)
-        available=max(0,arrival-reaction)
         acceleration=1+5*eff(k,'acceleration')/99
-        distance=math.hypot(px-t*ax,py-t*ay)
-        return math.exp(-max(0,distance-min(.5*acceleration*available**2,(3+7*eff(k,'pace')/99)*available)-.8)/3)
+        top_speed=3+7*eff(k,'pace')/99
+        def gap(sample):
+            elapsed,pos=sample
+            available=max(0,elapsed-reaction)
+            ramp=top_speed/acceleration
+            travel=.5*acceleration*min(available,ramp)**2+top_speed*max(0,available-ramp)
+            return math.hypot(px-pos[0],py-pos[1])-travel-.8
+        return float(any(gap(sample)<=0 for sample in trajectory))
     k=max(active,key=lambda k:reach(k)*(eff(k,'anticipation')+eff(k,'defend')))
     chance=.035*reach(k)*(eff(k,'anticipation')+eff(k,'defend'))/150*(.5+.5*eff(k,'concentration')/100)*(1+.35*(kind in ('forward','through_ball','cutback')))*(1.5-eff(passer,'passing')/150)
     if defense_rng.random()<chance:
