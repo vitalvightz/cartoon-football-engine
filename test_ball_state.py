@@ -841,6 +841,45 @@ class SurfaceTests(unittest.TestCase):
         self.assertEqual(a.step(surface=surface),b.step(surface=surface))
 
 class MovingContactTests(unittest.TestCase):
+    def test_standing_body_zones(self):
+        zones=ball.standing_contact_zones('player',(50,34,0),(0,0,0),0)
+        for height,lateral,zone in (
+            (BALL_RADIUS,.171,'left_foot'),(.234,.171,'left_shin'),
+            (.612,.171,'left_thigh'),(.99,0,'torso'),(1.368,0,'chest'),
+            (1.692,0,'head'),(.918,.288,'left_hand'),(1.188,.288,'left_arm'),
+            (BALL_RADIUS,-.171,'right_foot'),(.918,-.288,'right_hand')):
+            with self.subTest(zone=zone):
+                hit=ball.earliest_player_contact((49,34+lateral,height),(51,34+lateral,height),0,1,zones)
+                self.assertEqual(hit[1].zone,zone)
+        for start,end in (((49,34,2.1),(51,34,2.1)),((49,34.8,1),(51,34.8,1))):
+            self.assertIsNone(ball.earliest_player_contact(start,end,0,1,zones))
+        self.assertTrue(all(zone.centre[2]>=zone.radius-1e-12 for zone in zones))
+
+    def test_body_pose_scaling_and_rotation(self):
+        short=ball.standing_contact_zones('p',(50,34,0),(0,0,0),0,1.6)
+        tall=ball.standing_contact_zones('p',(50,34,.2),(1,2,3),math.pi/2,2.)
+        for a,b in zip(short,tall):
+            self.assertEqual(a.zone,b.zone)
+            self.assertEqual(b.velocity,(1,2,3))
+            self.assertAlmostEqual(b.radius,a.radius*1.25)
+            self.assertAlmostEqual(b.centre[0]-50,-(a.centre[1]-34)*1.25)
+            self.assertAlmostEqual(b.centre[1]-34,(a.centre[0]-50)*1.25)
+            self.assertAlmostEqual(b.centre[2],a.centre[2]*1.25+.2)
+        for height in (0,-1,float('nan')):
+            with self.assertRaises(ValueError):
+                ball.standing_contact_zones('p',(50,34,0),(0,0,0),0,height)
+
+    def test_moving_body_contact_event(self):
+        initial=BallState((49,34,1.69),(25,0,0))
+        zones=ball.standing_contact_zones('defender',(50,34,0),(-2,0,0),0)
+        state,event,_=ball.trace_shot(initial,players=zones)
+        self.assertEqual(event['kind'],'player_contact')
+        self.assertEqual(event['player'],'defender')
+        self.assertEqual(event['zone'],'head')
+        self.assertEqual(event['surface_velocity'],(-2,0,0))
+        self.assertAlmostEqual(state.elapsed,event['time'],places=12)
+        self.assertEqual(ball.trace_shot(initial,players=zones),ball.trace_shot(initial,players=zones))
+
     def test_relative_sweep(self):
         player=ball.MovingContact('defender',(51,34,1),(-2,0,0),.25)
         start=(50,34,1)

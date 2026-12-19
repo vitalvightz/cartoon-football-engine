@@ -479,12 +479,40 @@ class MovingContact:
     centre: tuple
     velocity: tuple
     radius: float
+    zone: str = 'body'
 
     def __post_init__(self):
-        if not self.player or not math.isfinite(self.radius) or self.radius<=0 or any(
+        if not self.player or not isinstance(self.zone,str) or not self.zone or not math.isfinite(self.radius) or self.radius<=0 or any(
             not isinstance(v,tuple) or len(v)!=3 or not all(math.isfinite(x) for x in v)
             for v in (self.centre,self.velocity)):
             raise ValueError("Invalid moving contact zone")
+
+
+def standing_contact_zones(player, origin, velocity, facing, height=1.8):
+    """Approximate upright body as moving spheres; origin is the sole midpoint.
+
+    Facing is in radians; geometry scales with height (metres). The nominal
+    proportions are anthropometric approximations, not fitted collision radii.
+    Callers can supply individual MovingContact zones for other limb poses.
+    Hands/arms exist for every player; legality is a separate decision.
+    """
+    if len(origin)!=3 or not all(math.isfinite(x) for x in (*origin,facing,height)) or height<=0:
+        raise ValueError("Invalid body pose")
+    ux,uy=math.cos(facing),math.sin(facing)
+    # (zone, forward offset, lateral offset, vertical offset, radius), in stature units.
+    layout=[('head',0,0,.94,.06)]
+    for sign,side in ((1,'left'),(-1,'right')):
+        layout.extend((f'{side}_{zone}',forward,sign*lateral,z,radius) for zone,forward,lateral,z,radius in (
+            ('foot',-.02,.095,.04,.04),('foot',.05,.095,.04,.04),
+            ('shin',0,.095,.13,.048),('shin',0,.095,.24,.048),
+            ('thigh',0,.095,.34,.065),('thigh',0,.095,.45,.065),
+            ('arm',0,.135,.77,.045),('arm',0,.16,.66,.04),('arm',0,.16,.59,.037),
+            ('hand',0,.16,.51,.04)))
+        layout.extend((zone,0,sign*.045,z,radius) for zone,z,radius in (
+            ('torso',.55,.085),('torso',.65,.085),('chest',.76,.09)))
+    x,y,z=origin
+    return tuple(MovingContact(player,(x+height*(u*ux-v*uy),y+height*(u*uy+v*ux),z+height*w),
+                               velocity,height*r,zone) for zone,u,v,w,r in layout)
 
 
 def earliest_player_contact(start,end,elapsed,dt,players):
@@ -564,7 +592,7 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
                                time=tick*PHYSICS_DT-remaining*(1-fraction)))
             if kind=='player_contact':
                 _,player,normal=player_hit
-                events[-1].update(player=player.player,normal=normal,surface_velocity=player.velocity)
+                events[-1].update(player=player.player,zone=player.zone,normal=normal,surface_velocity=player.velocity)
             return BallState(position,velocity,spin,tick,clamp(1-remaining*(1-fraction)/PHYSICS_DT,0,1))
         if hit is None:
             return BallState(end,end_velocity,end_spin,tick)
