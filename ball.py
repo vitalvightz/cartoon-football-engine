@@ -61,6 +61,51 @@ MAGNUS=.001
 PHYSICS_DT=1/240  # Numerical resolution; convergence must be validated.
 
 @dataclass(frozen=True)
+class Surface:
+    """Measured effective coefficients; defaults preserve legacy trajectories."""
+    rolling_decel: float=ROLL_DECEL
+    restitution: float=RESTITUTION
+    friction: float=.2
+    sliding: bool=False
+    spin_decay: float=0.
+
+    def __post_init__(self):
+        if not all(math.isfinite(v) and v>=0 for v in (self.rolling_decel,self.restitution,self.friction,self.spin_decay)) or self.restitution>1:
+            raise ValueError("Invalid surface coefficients")
+
+DEFAULT_SURFACE=Surface()
+
+def ground_motion(position,velocity,spin,dt,surface):
+    """Coulomb sliding followed by rolling resistance for a thin-shell ball."""
+    x,y,z=position
+    vx,vy,_=velocity
+    sx,sy,sz=spin
+    if surface.sliding:
+        ux,uy=vx-BALL_RADIUS*sy,vy+BALL_RADIUS*sx
+        slip=math.hypot(ux,uy)
+        acceleration=surface.friction*GRAVITY
+        if slip and acceleration:
+            duration=min(dt,slip/(2.5*acceleration))
+            dx,dy=-acceleration*duration*ux/slip,-acceleration*duration*uy/slip
+            x+=(vx+dx/2)*duration
+            y+=(vy+dy/2)*duration
+            vx+=dx
+            vy+=dy
+            sx+=1.5*dy/BALL_RADIUS
+            sy-=1.5*dx/BALL_RADIUS
+            dt-=duration
+        if math.hypot(vx-BALL_RADIUS*sy,vy+BALL_RADIUS*sx)<1e-9:
+            sx,sy=-vy/BALL_RADIUS,vx/BALL_RADIUS
+        else:
+            return (x+vx*dt,y+vy*dt,BALL_RADIUS),(vx,vy,0.),(sx,sy,sz*math.exp(-surface.spin_decay*dt))
+    speed=math.hypot(vx,vy)
+    decel=surface.rolling_decel
+    duration=min(dt,speed/decel) if decel else dt
+    scale=max(0,1-decel*dt/speed) if speed else 0
+    distance=(1+scale)*duration/2
+    return (x+vx*distance,y+vy*distance,BALL_RADIUS),(vx*scale,vy*scale,0.),(sx*scale if surface.sliding else sx,sy*scale if surface.sliding else sy,sz*math.exp(-surface.spin_decay*dt))
+
+@dataclass(frozen=True)
 class BallState:
     """Right-handed XYZ, Z up; for +X travel, +Y spin dips and -Y lifts."""
     position: tuple[float,float,float]=(52.5,34.,BALL_RADIUS)  # metres
@@ -91,8 +136,8 @@ class BallState:
     def from_snapshot(cls, data):
         return cls(tuple(data['position']),tuple(data['velocity']),tuple(data['spin']),data['ticks'],data['tick_fraction'])
 
-    def step(self, phase=0):
-        return step_ball_with_contacts(self,phase)
+    def step(self, phase=0, surface=DEFAULT_SURFACE):
+        return step_ball_with_contacts(self,phase,surface=surface)
 
 def advance_ball(position,velocity,spin,dt,flight_time=0,phase=0):
     """Advance motion without resolving airborne impacts; legacy rolling retained."""
@@ -299,16 +344,16 @@ def earliest_boundary(start,end):
             exits.append((fraction,kind,side))
     return min(exits,key=lambda exit:exit[0]) if exits else None
 
-def step_ball_with_events(state, phase=0, target=None, landing=False):
+def step_ball_with_events(state, phase=0, target=None, landing=False, surface=DEFAULT_SURFACE):
     """Return (state, chronological events). Stop at a boundary, target or requested landing.
 
     Event time is in seconds; terminal positions are interpolated within the tick.
     A boundary state must not be stepped again before the restart.
     """
     events=[]
-    return step_ball_with_contacts(state,phase,events,target,landing),events
+    return step_ball_with_contacts(state,phase,events,target,landing,surface),events
 
-def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=False):
+def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=False, surface=DEFAULT_SURFACE):
     """Authoritative fixed tick: sweep, resolve impulse, advance remaining time.
 
     Impact time is interpolated along the swept segment. Providing an
@@ -318,13 +363,17 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
     tick=state.ticks+1 if state.tick_fraction==1 else state.ticks
     remaining=PHYSICS_DT if state.tick_fraction==1 else PHYSICS_DT*(1-state.tick_fraction)
     for _ in range(8):
+        end_spin=spin
         if position[2]<=BALL_RADIUS and velocity[2]<0:
             # Do not let the legacy rolling branch swallow a downward impact.
             end,end_velocity=position,velocity
             hit=(0.,(0,0,1),'ground')
         else:
-            end,end_velocity=advance_ball(position,velocity,spin,remaining,
-                tick*PHYSICS_DT-remaining,phase)
+            if position[2]<=BALL_RADIUS and velocity[2]==0 and surface!=DEFAULT_SURFACE:
+                end,end_velocity,end_spin=ground_motion(position,velocity,spin,remaining,surface)
+            else:
+                end,end_velocity=advance_ball(position,velocity,spin,remaining,
+                    tick*PHYSICS_DT-remaining,phase)
             hit=earliest_impact(position,end)
             # A tiny launch can rise and land inside the same tick. The chord
             # alone would report a false ground impact at the launch instant.
@@ -344,27 +393,30 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
             fraction,kind,side=terminal
             position=tuple(a+fraction*(b-a) for a,b in zip(position,end))
             velocity=tuple(a+fraction*(b-a) for a,b in zip(velocity,end_velocity))
+            spin=tuple(a+fraction*(b-a) for a,b in zip(spin,end_spin))
             events.append(dict(kind=kind,side=side,position=position,
                                time=tick*PHYSICS_DT-remaining*(1-fraction)))
             return BallState(position,velocity,spin,tick,clamp(1-remaining*(1-fraction)/PHYSICS_DT,0,1))
         if hit is None:
-            return BallState(end,end_velocity,spin,tick)
-        fraction,normal,surface=hit
+            return BallState(end,end_velocity,end_spin,tick)
+        fraction,normal,contact_surface=hit
         position=tuple(a+fraction*(b-a) for a,b in zip(position,end))
         velocity=tuple(a+fraction*(b-a) for a,b in zip(velocity,end_velocity))
+        spin=tuple(a+fraction*(b-a) for a,b in zip(spin,end_spin))
         restitution=RESTITUTION
-        if surface=='ground':
+        if contact_surface=='ground':
+            restitution=surface.restitution
             position=position[:2]+(BALL_RADIUS,)
             # Legacy low-speed resting cutoff; to be calibrated with turf.
             if velocity[2]>=-.8: restitution=0.
-        velocity,spin=contact_impulse(velocity,spin,normal,restitution=restitution)
-        if surface=='ground' and restitution==0.:
+        velocity,spin=contact_impulse(velocity,spin,normal,restitution=restitution,friction=surface.friction if contact_surface=='ground' else .2)
+        if contact_surface=='ground' and restitution==0.:
             velocity=velocity[:2]+(0.,)
         remaining*=1-fraction
         if events is not None:
-            events.append(dict(kind=surface,position=position,
+            events.append(dict(kind=contact_surface,position=position,
                                time=tick*PHYSICS_DT-remaining))
-        if remaining<=1e-12 or landing and surface=='ground':
+        if remaining<=1e-12 or landing and contact_surface=='ground':
             return BallState(position,velocity,spin,tick,1.0 if remaining<=1e-12 else clamp(1-remaining/PHYSICS_DT,0,1))
     raise RuntimeError("Too many ball contacts in one physics tick")
 
@@ -462,11 +514,11 @@ def launch_shot(origin, team, kind, power, technique, placement, composure, bala
     return BallState(origin,velocity,spin),(goal_x,aim_y,aim_z)
 
 
-def trace_shot(state, target=None, landing=False):
+def trace_shot(state, target=None, landing=False, surface=DEFAULT_SURFACE):
     """Trace to a keeper plane or a chronological terminal, retaining frame/ground contacts."""
     contacts=[]
     while state.elapsed<30 and (state.position[2]>BALL_RADIUS or math.hypot(*state.velocity)>0):
-        state,events=step_ball_with_events(state,target=target,landing=landing)
+        state,events=step_ball_with_events(state,target=target,landing=landing,surface=surface)
         for event in events:
             if event['kind'] not in ('ground','goal_frame'):
                 return state,event,contacts
