@@ -64,6 +64,8 @@ jobs:
                           p=e['physics']['pressure']
                           band='zero' if p==0 else 'low' if p<.25 else 'moderate' if p<.5 else 'high' if p<.75 else 'very_high' if p<1 else 'max_or_above'
                           totals['pressure_'+band]+=1
+                          totals['pressure_completed_'+band]+=int(e['completed'])
+                          totals['pressure_reachable_'+band]+=int(e['physics']['reachable'])
                           totals['pressure_total']+=1
                           totals['pressure_sum']+=p
                       totals['match_goals'] += sum(m['score'])
