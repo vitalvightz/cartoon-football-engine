@@ -938,62 +938,64 @@ def match(s,h,a,r):
                         distance=math.hypot(105*(1-rd-advance-md),34*(-rw-mw))
                         reach=min(1,flight*(3+eff(marker,'pace')/20)*anticipation(marker)/max(distance,.01))
                         set_position(marker,j,mp,mw+(-rw-mw)*reach,md+(1-rd-advance-md)*reach)
-                cross_origin=ball.copy()
-                _,tx,ty=movement_targets[i][shooter]
-                distance=math.hypot(tx-ball[0],ty-ball[1])
-                cross_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:cross:{len(pass_events)}")
-                angle=math.atan2(ty-ball[1],tx-ball[0])+cross_rng.gauss(0,.035+.16*(1-eff(creator,'delivery')/100)+.04*pressure)
-                pitch=math.radians({'lofted_cross':32,'early_cross':25,'whipped_cross':18,'driven_cross':6,'ground_cross':0,'cutback_cross':0}[kind])
-                speed=min(30,max(10,distance*.65+7))
-                velocity=(speed*math.cos(pitch)*math.cos(angle),speed*math.cos(pitch)*math.sin(angle),speed*math.sin(pitch))
-                spin=(0,0,(1 if i==0 else -1)*25 if kind=='whipped_cross' else 0)
-                xyz=(*ball,ball_logic.BALL_RADIUS)
-                holder=None
-                elapsed=0.0
-                contact_player=None
-                while elapsed<4:
-                    previous=xyz
-                    xyz,velocity=ball_logic.step_ball(xyz,velocity,spin,tick,elapsed)
-                    advance_time(tick)
-                    elapsed+=tick
-                    if not (0<=xyz[0]<=105 and 0<=xyz[1]<=68): break
-                    contacts=[]
-                    for team in (i,j):
-                        for k in line[team]:
-                            if k==creator or k not in movement_positions[team]: continue
-                            _,px,py=movement_positions[team][k]
-                            height=1.6+eff(k,'jumping_reach')/100 if aerial else .45
-                            if role(k)=='GK' and team==j and (px if j==0 else 105-px)<=16.5 and abs(py-34)<=20.16: height=2.2+eff(k,'gk_diving')/100
-                            reach=ball_logic.swept_contact(previous[:2],xyz[:2],(px,py),.8)
-                            if reach is not None and previous[2]+reach*(xyz[2]-previous[2])<=height:
-                                contacts.append((reach,k))
-                    if contacts:
-                        contact_player=min(contacts,key=lambda c:c[0])[1]
-                        break
-                    if math.hypot(*velocity)<.5: break
-                coordinated['physical_crosses']+=1
-                coordinated['physical_cross_contacts']+=int(contact_player is not None)
-                complete=contact_player in line[i]
-                if complete: shooter=contact_player
-                delivery=record_pass(creator,shooter,kind,complete,'cross',cross_origin)
-                delivery['physics']={'flight_seconds':round(elapsed,2),'end_xyz':list(xyz),'contact':p(contact_player)['name'] if contact_player is not None else None}
-                if not complete:
-                    ball[:]=[clamp(xyz[0],0,105),clamp(xyz[1],0,68)]
-                    if xyz[1]<0 or xyz[1]>68:
-                        award('throw_in',j,'cross out'); continue
-                    if xyz[0]<0 or xyz[0]>105:
-                        award('goal_kick' if (xyz[0]>105)==(i==0) else 'corner',j,'cross out'); continue
-                    if contact_player in line[j]:
-                        if role(contact_player)=='GK':
-                            intervention(contact_player,'cross_recoveries','goalkeeper claim')
-                        else:
-                            intervention(contact_player,'cross_recoveries','delivery intercepted')
-                        holder=contact_player
-                        transition=j; continue
+                skill='jumping_reach' if aerial else 'decision'
+                duel=clamp(.5+(eff(shooter,skill)-eff(marker,skill))/140+(space(shooter)-3)/35,.12,.88)
+                # Delivery pressure is separate from marking the receiver.
+                x=ball[0]/105 if j==0 else 1-ball[0]/105
+                y=(ball[1]-34)/34*(1 if j==0 else -1)
+                dx=1-position(shooter,i,"attack")[2]-x
+                dy=-attack_width(shooter,i)-y
+                def cross_contact(k):
+                    px=defensive_depth(k,j)-x
+                    py=defensive_width(k,j)-y
+                    t=clamp((105**2*px*dx+34**2*py*dy)/(105**2*dx*dx+34**2*dy*dy+1e-9),0,1)
+                    distance=math.hypot(105*(px-t*dx),34*(py-t*dy))
+                    reach=math.exp(-max(0,distance-(2+eff(k,'pace')/15)*(1+press[j]))/(2+eff(k,'pace')/20))*(1-.65*t if aerial else 1)*(1-.25*t if kind in ('driven_cross','whipped_cross') else 1)
+                    return reach,t
+                blocker=max((k for k in defenders if k in line[j] and role(k)!='GK'),key=lambda k:cross_contact(k)[0]*(eff(k,'defend')+eff(k,'decision')),default=None)
+                if restart is None and blocker is not None and defense_rng.random()<.35*cross_contact(blocker)[0]*(eff(blocker,'defend')+eff(blocker,'decision'))/150:
+                    record_pass(creator,shooter,kind,False,'cross'); intervention(blocker,'cross_blocks','delivery stopped')
+                    t=cross_contact(blocker)[1]
+                    locate(j,x+t*dx,y+t*dy)
+                    if handball(blocker,j,t*math.hypot(105*dx,34*dy),aerial): continue
+                    angle=math.atan2(34*dy,105*dx)+restart_rng.uniform(-math.pi*.75,math.pi*.75)
+                    # Under pressure near the byline, a defender can deliberately concede a corner.
+                    distance=restart_rng.uniform(3,35)
+                    if x+t*dx<1/3 and defense_rng.random()<eff(blocker,'decision')/100:
+                        angle=math.pi+restart_rng.uniform(-.35,.35)
+                        distance=restart_rng.uniform(25,50)
+                    if ball_path(j,distance*math.cos(angle)/105,distance*math.sin(angle)/34,'deflected cross'): continue
                     transition=recover_deflection(); continue
+                accuracy=clamp((.48 if restart else .39)+(eff(creator,'delivery')-75)/180+(.03 if has(creator,'crosser') else 0)-.08*pressure+{'driven_cross':-.03,'early_cross':-.05,'whipped_cross':-.04,'ground_cross':.02,'cutback_cross':.03}.get(kind,0),.15,.75)
+                accurate=pass_rng.random()<accuracy
+                complete=accurate and r.random()<=duel
+                contested=accurate and aerial and aerial_rng.random()<clamp(.55+.35*coverage(marker,-zone,False,j)-.06*overload-space(shooter)/40,.25,.95)
+                if contested:
+                    locate(i,position(shooter,i,'attack')[2],attack_width(shooter,i))
+                    winner,event=aerial_duel(shooter,marker,'cross',clamp(.5+(aerial_skill(shooter)-aerial_skill(marker))/140,.12,.88))
+                    if winner is None: continue
+                    complete=winner==shooter
+                elif accurate and aerial:
+                    complete=aerial_rng.random()<.80
+                    coordinated['uncontested_aerial_deliveries']+=1
+                delivery=record_pass(creator,shooter,kind,complete,'cross')
+                if not complete:
+                    if not accurate and inaccurate_path(i,position(shooter,i,'attack')[2],attack_width(shooter,i),'overhit cross',eff(creator,'delivery'),press[j],.38): continue
+                    if accurate:
+                        locate(i,position(shooter,i,'attack')[2],attack_width(shooter,i))
+                        if contested: aerial_losses[i]+=1
+                        if not clear_danger(marker,-zone,.7+max(0,overload)/3):
+                            intervention(marker,'cross_recoveries','ball controlled'); transition=j; continue
+                        if next_restart is not None or clearance_recovery!=i: transition=clearance_recovery; continue
+                    # A clearance or deflection can fall to an attacker, without completing the cross.
+                    if pass_rng.random()>=clamp(.22+.025*overload,.08,.38): continue
+                    second_ball=True; cross=False; restart=None; delivery=None
+                    shooter=choose(attackers,[eff(k,'decision')*(2 if role(k) in ('ST','AM','CM') else 1) for k in attackers]); creator=shooter
+                    events.append([minute,'second_ball',sides[i],p(shooter)['name']])
                 else:
                     stats[creator]['crosses_completed']+=1
                     stats[creator]['open_play_crosses_completed' if restart is None else 'set_piece_crosses_completed']+=1
+            if not pending and restart not in ("penalty","direct_free_kick") and r.random()>(.72 if restart=='corner' else .84)+.04*has(shooter,'longshot'): continue
             if not cross and not second_ball and creator!=shooter:
                 kind=pass_type(creator,shooter,True)
                 if offside(shooter,creator,kind):
@@ -1008,15 +1010,6 @@ def match(s,h,a,r):
                     if pass_rng.random()>=.22:
                         transition=clearance_recovery if clear_danger(marker,-zone,.8+max(0,overload)/3,contact=True) else j; continue
                     shooter=creator; delivery=None; second_ball=True
-            # Evaluate the actual shooting position after the final delivery.
-            _,sx,sy=movement_positions[i][shooter]
-            gx=105 if i==0 else 0
-            distance=math.hypot(gx-sx,34-sy)
-            angle=abs(math.atan2(37.66-sy,abs(gx-sx))-math.atan2(30.34-sy,abs(gx-sx)))
-            separation=min((math.hypot(px-sx,py-sy) for k,(_,px,py) in movement_positions[j].items() if k in line[j] and role(k)!='GK'),default=10)
-            if not pending and restart not in ('penalty','direct_free_kick'):
-                willingness=clamp((angle/.35)*math.exp(-max(0,distance-12)/22)*(.55+.45*min(1,separation/3))*(.65+.35*eff(shooter,'decision')/100)*(1+.25*has(shooter,'longshot')),.03,.98)
-                if shot_rng.random()>willingness: continue
             # Shot quality is separate from finishing and goalkeeper ability.
             quality=r.choices([.035,.085,.16,.32,.52],[30,36,23,9,2])[0]; quality=clamp(quality*(.8+eff(creator,'decision')/250)*(1.1-eff(marker,'defend')/500),.015,.65)
             error=restart is None and detail.random()<.035*(1.5-eff(marker,'decision')/100)*clamp(1+.12*overload+.25*(1-player_fit(P[marker],role(marker))),.6,1.6)
