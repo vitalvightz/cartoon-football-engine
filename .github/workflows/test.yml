@@ -126,3 +126,31 @@ jobs:
           for dir in /tmp/baseline /tmp/overlap "$PWD"; do
             PYTHONPATH="$dir" python /tmp/quality.py "$dir"
           done
+      - run: |
+          python - <<'PY'
+          import math, random, json
+          import ball as ball_logic
+          for ability in (55,70,85):
+              skill=ability/100
+              for distance in (5,10,15,25):
+                  for pressure in (0,.5,1):
+                      count=0
+                      error=0
+                      for seed in range(1000):
+                          physics_rng=random.Random(seed)
+                          desired=4+.08*distance
+                          launch=math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)*max(.1,1+physics_rng.gauss(0,.035+.12*(1-skill)+.035*pressure))
+                          angle=physics_rng.gauss(0,.008+.035*(1-skill)+.012*pressure)
+                          bobble=physics_rng.random()<.025*(1-skill)*(1+pressure)
+                          pos=(0,0,ball_logic.BALL_RADIUS); vel=(launch*math.cos(angle),launch*math.sin(angle),.8 if bobble else 0)
+                          elapsed=0
+                          while pos[0]<distance and math.hypot(*vel)>.01 and elapsed<30:
+                              pos,vel=ball_logic.step_ball(pos,vel,(0,0,0),.05,elapsed)
+                              elapsed+=.05
+                          arrival=math.hypot(*vel)
+                          reachable=pos[0]>=distance and abs(pos[1])<=.8 and pos[2]<=1.5
+                          execution=dict(launch_speed_ms=round(launch,2),arrival_speed_ms=round(arrival,2),flight_seconds=round(elapsed,2),lateral_error_m=round(pos[1],2),bobble=bobble,reachable=reachable)
+                          count+=reachable
+                          error+=abs(pos[1])
+                      print('PRESSURE',json.dumps(dict(ability=ability,distance=distance,pressure=pressure,reach_pct=count/10,mean_error=round(error/1000,3))))
+          PY
