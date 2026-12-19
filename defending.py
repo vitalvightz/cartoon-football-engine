@@ -30,8 +30,9 @@ def read_pass(line, j, role, ball, i, position, attack_width, defensive_depth, d
     dy=attack_width(receiver,i)-y
     def reach(k):
         px=1-defensive_depth(k,j)-x; py=-defensive_width(k,j)-y
-        t=clamp((px*dx+py*dy)/(dx*dx+dy*dy+1e-9),0,1)
-        return math.exp(-18*(px-t*dx)**2-5*(py-t*dy)**2)
+        px,py,ax,ay=105*px,34*py,105*dx,34*dy
+        t=(px*ax+py*ay)/(ax*ax+ay*ay+1e-9)
+        return math.exp(-math.hypot(px-t*ax,py-t*ay)/3) if 0<t<=1 else 0
     k=max(active,key=lambda k:reach(k)*(eff(k,'anticipation')+eff(k,'defend')))
     chance=.035*reach(k)*(eff(k,'anticipation')+eff(k,'defend'))/150*(.5+.5*eff(k,'concentration')/100)*(1+.35*(kind in ('forward','through_ball','cutback')))*(1.5-eff(passer,'passing')/150)
     if defense_rng.random()<chance:
