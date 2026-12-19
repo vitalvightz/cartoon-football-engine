@@ -18,14 +18,15 @@ jobs:
       - run: |
           python - <<'PY'
           import math, random
-          from ball import step_ball, strike_velocity, swept_contact, contact_velocity, goal_crossing, STRIKES, BALL_RADIUS
+          from ball import BallState, strike_velocity, swept_contact, contact_velocity, goal_crossing, STRIKES, BALL_RADIUS
           from movement import step_player
-          p,v=step_ball((50,34,2),(0,0,0),(0,0,0),.1)
-          assert p[2]<2 and v[2]<0
-          p,v=step_ball((50,34,BALL_RADIUS),(5,0,0),(0,0,0),.1)
-          assert 0<v[0]<5 and p[2]==BALL_RADIUS
-          p,v=step_ball((50,34,.2),(0,0,-3),(0,0,0),.1)
-          assert p[2]==BALL_RADIUS and v[2]>0
+          state=BallState((50,34,2)).step()
+          assert state.position[2]<2 and state.velocity[2]<0
+          state=BallState((50,34,BALL_RADIUS),(5,0,0)).step()
+          assert 0<state.velocity[0]<5 and state.position[2]==BALL_RADIUS
+          state=BallState((50,34,.2),(0,0,-3))
+          for _ in range(24): state=state.step()
+          assert state.position[2]>=BALL_RADIUS and state.velocity[2]>0
           assert swept_contact((0,0,0),(10,0,0),(5,0,0),1)==.4
           assert swept_contact((0,0,0),(10,0,0),(5,2,0),1) is None
           assert contact_velocity((-10,0,0),(1,0,0))[0]>0
@@ -183,11 +184,11 @@ jobs:
                           launch=math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)*max(.1,1+physics_rng.gauss(0,.035+.12*(1-skill)+.035*pressure))
                           angle=physics_rng.gauss(0,.008+.035*(1-skill)+.012*pressure+.12*pressure**2*(1-skill)*min(1,5/max(distance,.1)))
                           bobble=physics_rng.random()<.025*(1-skill)*(1+pressure)
-                          pos=(0,0,ball_logic.BALL_RADIUS); vel=(launch*math.cos(angle),launch*math.sin(angle),.8 if bobble else 0)
-                          elapsed=0
-                          while pos[0]<distance and math.hypot(*vel)>.01 and elapsed<30:
-                              pos,vel=ball_logic.step_ball(pos,vel,(0,0,0),.05,elapsed)
-                              elapsed+=.05
+                          state=ball_logic.BallState((0,0,ball_logic.BALL_RADIUS),(launch*math.cos(angle),launch*math.sin(angle),.8 if bobble else 0))
+                          while state.position[0]<distance and math.hypot(*state.velocity)>.01 and state.ticks*ball_logic.PHYSICS_DT<30:
+                              state=state.step()
+                          pos,vel=state.position,state.velocity
+                          elapsed=state.ticks*ball_logic.PHYSICS_DT
                           arrival=math.hypot(*vel)
                           reachable=pos[0]>=distance and abs(pos[1])<=.8 and pos[2]<=1.5
                           execution=dict(launch_speed_ms=round(launch,2),arrival_speed_ms=round(arrival,2),flight_seconds=round(elapsed,2),lateral_error_m=round(pos[1],2),bobble=bobble,reachable=reachable)

@@ -78,18 +78,7 @@ class BallState:
             raise ValueError("Ball ticks must be a non-negative integer")
 
     def step(self, phase=0):
-        position,velocity=step_ball(self.position,self.velocity,self.spin,PHYSICS_DT,self.ticks*PHYSICS_DT,phase)
-        return BallState(position,velocity,self.spin,self.ticks+1)
-
-def step_ball(position,velocity,spin,dt,flight_time=0,phase=0):
-    position,velocity=advance_ball(position,velocity,spin,dt,flight_time,phase)
-    nx,ny,nz=position
-    vx,vy,vz=velocity
-    if nz<BALL_RADIUS:
-        nz=BALL_RADIUS
-        vz=-vz*RESTITUTION if vz<-.8 else 0
-        vx*=.85; vy*=.85
-    return (nx,ny,nz),(vx,vy,vz)
+        return step_ball_with_contacts(self,phase)
 
 def advance_ball(position,velocity,spin,dt,flight_time=0,phase=0):
     """Advance motion without resolving airborne impacts; legacy rolling retained."""
@@ -235,6 +224,7 @@ def swept_goal_frame(start,end,approaching_only=False):
     delta=tuple(b-a for a,b in zip(start,end))
     radius=BALL_RADIUS+POST_RADIUS
     for x in (-POST_RADIUS,105+POST_RADIUS):
+        if min(start[0],end[0])>x+radius or max(start[0],end[0])<x-radius: continue
         for axis,centre,lo,hi in (
             (2,(x,34-3.66-POST_RADIUS,0),0,2.44+POST_RADIUS),
             (2,(x,34+3.66+POST_RADIUS,0),0,2.44+POST_RADIUS),
@@ -298,11 +288,10 @@ def step_ball_with_events(state, phase=0):
     return step_ball_with_contacts(state,phase,events),events
 
 def step_ball_with_contacts(state, phase=0, events=None):
-    """Opt-in fixed tick: sweep, resolve impulse, advance remaining time.
+    """Authoritative fixed tick: sweep, resolve impulse, advance remaining time.
 
-    Impact time is interpolated along the swept segment. Existing provisional
-    flight, rolling and contact coefficients are retained; not match defaults.
-    Providing an event list also enables terminal pitch boundaries.
+    Impact time is interpolated along the swept segment. Providing an
+    event list also enables terminal pitch boundaries.
     """
     position,velocity,spin=state.position,state.velocity,state.spin
     remaining=PHYSICS_DT

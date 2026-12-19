@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 import ball
 from ball import contact_impulse, BALL_MASS, restitution_at, swept_goal_frame, POST_RADIUS, earliest_impact, step_ball_with_contacts
-from ball import BallState, BALL_RADIUS, PHYSICS_DT, swept_ground, swept_contact, goal_crossing, step_ball
+from ball import BallState, BALL_RADIUS, PHYSICS_DT, swept_ground, swept_contact, goal_crossing
 
 class BallStateTests(unittest.TestCase):
     def test_invalid_state(self):
@@ -173,7 +173,8 @@ class BallStateTests(unittest.TestCase):
     def test_contact_step_free_motion(self):
         for state in (BallState((50,34,1),(20,1,8),(2,-40,10)),
                       BallState((50,34,BALL_RADIUS),(8,0,0))):
-            self.assertEqual(step_ball_with_contacts(state),state.step())
+            pos,vel=ball.advance_ball(state.position,state.velocity,state.spin,PHYSICS_DT)
+            self.assertEqual(state.step(),BallState(pos,vel,state.spin,1))
 
     def test_contact_step_two_surfaces(self):
         face=105+POST_RADIUS-BALL_RADIUS-POST_RADIUS
@@ -326,16 +327,36 @@ class BallStateTests(unittest.TestCase):
         self.assertGreater(apex((0,-40,0)),apex((0,0,0)))
         self.assertLess(apex((0,40,0)),apex((0,0,0)))
 
-    def test_shadow_and_determinism(self):
+    def test_free_flight_reference_and_contact_determinism(self):
         initial=BallState((0,34,1),(20,0,8),(0,-40,10))
         a=b=initial
         p,v=initial.position,initial.velocity
+        in_flight=True
         for tick in range(480):
             a=a.step()
             b=b.step()
-            p,v=step_ball(p,v,initial.spin,PHYSICS_DT,tick*PHYSICS_DT)
             self.assertEqual(a,b)
-            self.assertEqual((a.position,a.velocity),(p,v))
+            if in_flight:
+                end,vel=ball.advance_ball(p,v,initial.spin,PHYSICS_DT,tick*PHYSICS_DT)
+                in_flight=earliest_impact(p,end) is None
+                if in_flight:
+                    self.assertEqual((a.position,a.velocity),(end,vel))
+                    p,v=end,vel
+        self.assertFalse(in_flight)
+        self.assertNotEqual(a.spin,initial.spin)
+
+    def test_default_step_uses_contact_solver(self):
+        for initial in (
+            BallState((50,34,BALL_RADIUS+.02),(8,0,-10),(0,-40,0)),
+            BallState((104.88,34+3.66+POST_RADIUS,1),(35,0,0)),
+        ):
+            with self.subTest(initial=initial):
+                out=initial.step()
+                self.assertEqual(out,step_ball_with_contacts(initial))
+                if initial.spin!=(0,0,0):
+                    self.assertNotEqual(out.spin,initial.spin)
+                else:
+                    self.assertLess(out.velocity[0],0)
 
 if __name__=='__main__':
     unittest.main()
