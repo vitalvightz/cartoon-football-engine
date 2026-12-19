@@ -512,7 +512,7 @@ def match(s,h,a,r):
                     set_position(k,t,pos,w,d)
                     if distance>.01: coordinated['gradual_repositioning']+=1
             for k in line[j]:
-                if p(k)['pos']!='GK' and defensive_depth(k,j)>.30 and defense_rng.random()<.045*(eff(k,'stamina')/75)*(p(k)['professionalism']/10)*(1+.6*(score[j]>score[i]))*clamp((defensive_depth(k,j)-.30)/.45,.1,1)*(4 if p(k)['pos'] in ('LW','RW') else 1):
+                if p(k)['pos']!='GK' and defensive_depth(k,j)>.30 and defense_rng.random()<.045*(p(k)['fitness']/75)*(p(k)['professionalism']/10)*(1+.6*(score[j]>score[i]))*clamp((defensive_depth(k,j)-.30)/.45,.1,1)*(4 if p(k)['pos'] in ('LW','RW') else 1):
                     tracking.add(k); pos,w,d=position(k,j,'defend'); set_position(k,j,pos,w,max(.30,d-(3+eff(k,'pace')/15)/105)); coordinated['recovery_runs']+=1; coordinated['recovery_runs_'+p(k)['pos']]+=1
             if transition==i and i!=previous_team: coordinated['counterattacks']+=1
             else: transition=None
@@ -578,7 +578,7 @@ def match(s,h,a,r):
                             coordinated['support_moves']+=int(distance>.5)
                     receiver=select_receiver(carrier,options)
                     nearby=pressure_order(defenders,j)[:2]
-                    pressure=press[j]*mean([eff(k,'stamina')/100 for k in nearby])
+                    pressure=press[j]*mean([p(k)['fitness']/100 for k in nearby])
                     trigger=eff(carrier,'decision')<75 or step==0
                     if trigger and len(nearby)>=2: coordinated['press_triggers']+=1
                     # Take-ons during build-up replace a pass, rather than adding free progression.
