@@ -1,6 +1,7 @@
 import math
 from dataclasses import dataclass
 from utils import clamp, mean
+from movement import BodyPose, body_frame
 
 def locate(ball, team,depth,wide):
     ball[:]=[105*depth if team==0 else 105*(1-depth),34*(1+wide if team==0 else 1-wide)]
@@ -491,14 +492,16 @@ class MovingContact:
 def standing_contact_zones(player, origin, velocity, facing, height=1.8):
     """Approximate upright body as moving spheres; origin is the sole midpoint.
 
-    Facing is in radians; geometry scales with height (metres). The nominal
+    Facing is in radians or a BodyPose; geometry scales with height (metres). The nominal
     proportions are anthropometric approximations, not fitted collision radii.
     Callers can supply individual MovingContact zones for other limb poses.
     Hands/arms exist for every player; legality is a separate decision.
     """
+    pose=facing if isinstance(facing,BodyPose) else None
+    if pose is not None: facing=pose.facing
     if len(origin)!=3 or not all(math.isfinite(x) for x in (*origin,facing,height)) or height<=0:
         raise ValueError("Invalid body pose")
-    ux,uy=math.cos(facing),math.sin(facing)
+    forward,right,_=body_frame(facing)
     # (zone, forward offset, lateral offset, vertical offset, radius), in stature units.
     layout=[('head',0,0,.94,.06)]
     for sign,side in ((1,'left'),(-1,'right')):
@@ -511,7 +514,17 @@ def standing_contact_zones(player, origin, velocity, facing, height=1.8):
         layout.extend((zone,0,sign*.045,z,radius) for zone,z,radius in (
             ('torso',.55,.085),('torso',.65,.085),('chest',.76,.09)))
     x,y,z=origin
-    return tuple(MovingContact(player,(x+height*(u*ux-v*uy),y+height*(u*uy+v*ux),z+height*w),
+    # Existing layout uses positive-left offsets; right is positive in the body frame.
+    if pose is not None and (angle:=math.hypot(*pose.lean)):
+        a,b=pose.lean[0]/angle,-pose.lean[1]/angle
+        c,s=math.cos(angle),math.sin(angle)
+        for i,(zone,u,v,w,r) in enumerate(layout):
+            if zone in ('head','torso','chest') or zone.endswith(('_arm','_hand')):
+                # Rigid upper-body tilt about the hip; feet and leg zones are unchanged.
+                along=u*a+v*b
+                delta=along*(c-1)+(w-.55)*s
+                layout[i]=(zone,u+a*delta,v+b*delta,.55+(w-.55)*c-along*s,r)
+    return tuple(MovingContact(player,(x+height*(u*forward[0]-v*right[0]),y+height*(u*forward[1]-v*right[1]),z+height*w),
                                velocity,height*r,zone) for zone,u,v,w,r in layout)
 
 

@@ -1,4 +1,5 @@
 import math
+from dataclasses import dataclass
 from utils import clamp, mean
 
 def coverage(position, defensive_depth, eff, press, instructions, transition, k,z,attacking,team):
@@ -34,17 +35,59 @@ def step_player(x,y,vx,vy,tx,ty,pace,acceleration,agility,dt):
     return step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt)
 
 
-def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt):
+def body_frame(facing):
+    """World-space unit axes (forward, right, up); angles are in radians."""
+    if not math.isfinite(facing):
+        raise ValueError('Invalid facing')
+    c,s=math.cos(facing),math.sin(facing)
+    return (c,s,0.),(s,-c,0.),(0.,0.,1.)
+
+
+@dataclass(frozen=True)
+class BodyPose:
+    """Independent heading, forward/right lean angles, footprint semi-axes (m).
+
+    Lean may rotate existing upper-body zones. The footprint is a separate
+    base-of-support ellipse, not a ball collider.
+    """
+    facing: float
+    lean: tuple
+    footprint: tuple
+
+    def __post_init__(self):
+        if not math.isfinite(self.facing) or any(not isinstance(v,tuple) or len(v)!=2 or not all(math.isfinite(x) for x in v) for v in (self.lean,self.footprint)) or math.hypot(*self.lean)>=math.pi/2 or min(self.footprint)<=0:
+            raise ValueError('Invalid body pose')
+
+
+def step_facing(facing,target,turn_rate,dt):
+    """Rotate towards an independently chosen heading at a bounded rad/s."""
+    if not all(math.isfinite(v) for v in (facing,target,turn_rate,dt)) or turn_rate<0 or dt<=0:
+        raise ValueError('Invalid facing or turn rate')
+    delta=math.remainder(target-facing,math.tau)
+    return math.remainder(facing+clamp(delta,-turn_rate*dt,turn_rate*dt),math.tau)
+
+
+def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None):
     """Move towards a target using metres, seconds and explicit physical limits.
 
     Braking can be stronger than acceleration; turning still costs lateral
     acceleration. A moving player must brake before reversing direction.
+    Optional body-relative speed limits constrain the desired velocity, not
+    existing momentum. Facing need not match the movement direction.
     """
     if not all(math.isfinite(v) for v in (x,y,vx,vy,tx,ty,top,accel,brake,dt)) or min(top,accel,brake,dt)<=0:
         raise ValueError('Invalid movement state or limits')
     dx,dy=tx-x,ty-y
     distance=math.hypot(dx,dy)
     speed=min(top,math.sqrt(2*brake*distance),distance/dt)
+    if any(v is not None for v in (facing,side_speed,back_speed)):
+        if any(v is None or not math.isfinite(v) for v in (facing,side_speed,back_speed)) or not (0<side_speed<=top and 0<back_speed<=top):
+            raise ValueError('Invalid directional speed limits')
+        if distance:
+            f,r,_=body_frame(facing)
+            forward=(dx*f[0]+dy*f[1])/distance
+            lateral=(dx*r[0]+dy*r[1])/distance
+            speed=min(speed,1/math.hypot(forward/(top if forward>=0 else back_speed),lateral/side_speed))
     ux,uy=(dx/distance*speed,dy/distance*speed) if distance else (0,0)
     dvx,dvy=ux-vx,uy-vy
     current=math.hypot(vx,vy)

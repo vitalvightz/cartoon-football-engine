@@ -4,9 +4,40 @@ from unittest.mock import patch
 import ball
 from ball import contact_impulse, BALL_MASS, restitution_at, swept_goal_frame, POST_RADIUS, earliest_impact, step_ball_with_contacts
 from ball import BallState, BALL_RADIUS, PHYSICS_DT, swept_ground, swept_contact, goal_crossing
-from movement import step_player, step_player_si
+from movement import BodyPose, body_frame, step_facing, step_player, step_player_si
 
 class PlayerMovementTests(unittest.TestCase):
+    def test_body_frame_and_turn_rate(self):
+        f,r,u=body_frame(math.pi/2)
+        for axis in (f,r,u): self.assertAlmostEqual(math.hypot(*axis),1)
+        self.assertAlmostEqual(sum(a*b for a,b in zip(f,r)),0)
+        self.assertAlmostEqual(f[1],1)
+        self.assertAlmostEqual(r[0],1)
+        self.assertEqual(u,(0,0,1))
+        self.assertAlmostEqual(step_facing(0,math.pi/2,math.pi,.1),math.pi/10)
+        start,target=map(math.radians,(170,-170))
+        middle=step_facing(start,target,math.radians(10),1)
+        self.assertAlmostEqual(abs(middle),math.pi)
+        self.assertAlmostEqual(step_facing(middle,target,math.radians(10),1),target)
+        self.assertEqual(step_facing(0,1,0,1),0)
+
+    def test_directional_movement_independent_of_facing(self):
+        def run(facing):
+            state=(20,34,0,0)
+            for _ in range(480):
+                state=step_player_si(*state,90,34,8,4,6,1/240,facing=facing,side_speed=4,back_speed=3)
+            return state
+        forward,side,back=map(run,(0,math.pi/2,math.pi))
+        for state,speed,distance in ((forward,8,8),(side,4,6),(back,3,4.875)):
+            self.assertAlmostEqual(state[0]-20,distance)
+            self.assertAlmostEqual(state[2],speed)
+            self.assertEqual((state[1],state[3]),(34,0))
+        # Rotating the torso does not instantly erase existing momentum.
+        state=step_player_si(20,34,6,0,90,34,8,4,6,.1,facing=math.pi,side_speed=4,back_speed=3)
+        self.assertAlmostEqual(state[2],5.4)
+        with self.assertRaises(ValueError):
+            step_player_si(20,34,0,0,90,34,8,4,6,.1,facing=0,side_speed=4)
+
     def simulate(self,state,target,duration,dt=1/240):
         for _ in range(round(duration/dt)):
             state=step_player_si(*state,*target,8,4,6,dt)
@@ -892,6 +923,25 @@ class SurfaceTests(unittest.TestCase):
         self.assertEqual(a.step(surface=surface),b.step(surface=surface))
 
 class MovingContactTests(unittest.TestCase):
+    def test_body_pose_lean_and_footprint(self):
+        origin=(50,34,0)
+        neutral=ball.standing_contact_zones('p',origin,(0,0,0),0)
+        pose=BodyPose(0,(0,0),(.2,.25))
+        self.assertEqual(ball.standing_contact_zones('p',origin,(0,0,0),pose),neutral)
+        angle=.2
+        leaning=ball.standing_contact_zones('p',origin,(0,0,0),BodyPose(0,(angle,0),(.2,.25)))
+        right=ball.standing_contact_zones('p',origin,(0,0,0),BodyPose(0,(0,angle),(.2,.25)))
+        self.assertAlmostEqual(leaning[0].centre[0]-50,.39*1.8*math.sin(angle))
+        self.assertAlmostEqual(leaning[0].centre[2],1.8*(.55+.39*math.cos(angle)))
+        self.assertAlmostEqual(right[0].centre[1]-34,-.39*1.8*math.sin(angle))
+        for a,b in zip(neutral,leaning):
+            self.assertEqual((a.zone,a.radius),(b.zone,b.radius))
+            if a.zone.endswith(('_foot','_shin','_thigh')): self.assertEqual(a,b)
+        # The stance ellipse is kinematic data, not an extra collider.
+        self.assertEqual(ball.standing_contact_zones('p',origin,(0,0,0),BodyPose(0,(0,0),(.3,.4))),neutral)
+        for lean,footprint in (((float('nan'),0),(.2,.2)),((math.pi/2,0),(.2,.2)),((0,0),(0,.2))):
+            with self.assertRaises(ValueError): BodyPose(0,lean,footprint)
+
     def test_standing_body_zones(self):
         zones=ball.standing_contact_zones('player',(50,34,0),(0,0,0),0)
         for height,lateral,zone in (
