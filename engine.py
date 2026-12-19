@@ -221,7 +221,7 @@ def match(s,h,a,r):
         pos,wide,depth=position(k,team,"attack")
         return wide if k in movement_positions[team] else math.copysign(.65+.33*width_preference[team],wide) if pos in ('LW','RW','LM','RM','LB','RB') and wide else wide
     tracking=set(); clearance_chance=None
-    movement_positions=[{},{}]; movement_targets=[{},{}]; velocities={}; distance_covered=Counter(); top_speeds=Counter()
+    movement_positions=[{},{}]; movement_targets=[{},{}]; velocities={}; distance_covered=Counter(); top_speeds=Counter(); sprint_distance=Counter(); workload=Counter()
     def set_position(k,team,pos,wide,depth,reset=False):
         target=(pos,clamp(105*(depth if team==0 else 1-depth),0,105),clamp(34*(1+wide if team==0 else 1-wide),0,68))
         movement_targets[team][k]=target
@@ -236,11 +236,20 @@ def match(s,h,a,r):
                 _,tx,ty=movement_targets[team][k]
                 vx,vy=velocities[k]
                 pace,accel,agility=(eff(k,a) for a in ('pace','acceleration','agility'))
+                load=0
                 for _ in range(ticks):
+                    old_vx,old_vy=vx,vy
                     nx,ny,vx,vy=movement.step_player(x,y,vx,vy,tx,ty,pace,accel,agility,tick)
-                    distance_covered[k]+=math.hypot(nx-x,ny-y)
-                    top_speeds[k]=max(top_speeds[k],math.hypot(vx,vy))
+                    distance=math.hypot(nx-x,ny-y)
+                    speed=math.hypot(vx,vy)
+                    distance_covered[k]+=distance
+                    if speed>=7: sprint_distance[k]+=distance
+                    load+=tick*.002+distance*(.002+.004*(speed/7)**2)+.004*math.hypot(vx-old_vx,vy-old_vy)
+                    top_speeds[k]=max(top_speeds[k],speed)
                     x,y=nx,ny
+                workload[k]+=load
+                q=p(k)
+                q['fitness']=max(35,q['fitness']-load*(1.35-q['stamina']/150))
                 movement_positions[team][k]=(pos,x,y)
                 velocities[k]=(vx,vy)
     def position(k,team,phase):
@@ -439,7 +448,7 @@ def match(s,h,a,r):
                 press[z]=clamp(TACTICS[sides[z]][1]+(.12 if score[z]<score[1-z] else -.10 if score[z]>score[1-z] else 0),.15,.9)
         for i,keys in enumerate(line):
             for k in keys:
-                stats[k]['minutes']+=1; q=p(k); q['fitness']=max(35,q['fitness']-(.20+.16*press[i])*(1.35-q['stamina']/150)*(.90 if has(k,'tireless') else 1.08 if has(k,'press') else 1))
+                stats[k]['minutes']+=1; q=p(k)
         if not line[0] or not line[1]: break
         if minute in (1,46): clock=(minute-1)*60
         phase=0
@@ -1117,7 +1126,7 @@ def match(s,h,a,r):
         if k in P:
             q['apps']+=1; q['rated_apps']+=1; q['rating_sum']+=ratings[k]; q['goals']+=st['goals']; q['assists']+=st['assists']; q['form']=clamp(.60*q['form']+(1.0+.01*q['ambition'])*(rating-6.8),-3,3)
     team_stats={t:dict(sum((Counter(st) for k,st in stats.items() if k.startswith(t+'/')),Counter())) for t in sides}
-    return dict(physical_stats={k:dict(distance_m=round(distance_covered[k],1),top_speed_kmh=round(top_speeds[k]*3.6,2)) for k in distance_covered},ball_events=ball_events,final_ball_xy=ball,ball_state=dict(position=ball_position,velocity=ball_velocity,spin=ball_spin,flight_time=flight_time,holder=holder),restart_events=restart_events,aerial_events=aerial_events,defensive_events=defensive_events,tackle_events=tackle_events,dribble_events=dribble_events,movement_events=movement_events,pass_events=pass_events,shot_events=shot_events,coordinated=dict(coordinated),tactical_evidence=dict(shots=recent,turnovers=turnovers),phase_formations=dict(zip(sides,phase_shapes)),formations=dict(zip(sides,shapes)),zones={t:dict(zones[i]) for i,t in enumerate(sides)},team_stats=team_stats,day=s['day']+1,home=h,away=a,score=score,xg=[round(x,2) for x in xg],possession=[round(100*x/max(1,sum(poss))) for x in poss],goals=goals,events=events,ratings=ratings,stats={k:dict(v) for k,v in stats.items()})
+    return dict(physical_stats={k:dict(distance_m=round(distance_covered[k],1),top_speed_kmh=round(top_speeds[k]*3.6,2),sprint_distance_m=round(sprint_distance[k],1),workload=round(workload[k],2),fitness=round(p(k)['fitness'],2)) for k in distance_covered},ball_events=ball_events,final_ball_xy=ball,ball_state=dict(position=ball_position,velocity=ball_velocity,spin=ball_spin,flight_time=flight_time,holder=holder),restart_events=restart_events,aerial_events=aerial_events,defensive_events=defensive_events,tackle_events=tackle_events,dribble_events=dribble_events,movement_events=movement_events,pass_events=pass_events,shot_events=shot_events,coordinated=dict(coordinated),tactical_evidence=dict(shots=recent,turnovers=turnovers),phase_formations=dict(zip(sides,phase_shapes)),formations=dict(zip(sides,shapes)),zones={t:dict(zones[i]) for i,t in enumerate(sides)},team_stats=team_stats,day=s['day']+1,home=h,away=a,score=score,xg=[round(x,2) for x in xg],possession=[round(100*x/max(1,sum(poss))) for x in poss],goals=goals,events=events,ratings=ratings,stats={k:dict(v) for k,v in stats.items()})
 
 if __name__=='__main__':
     from main import main
