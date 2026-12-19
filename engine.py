@@ -619,7 +619,11 @@ def match(s,h,a,r):
                 targets=[k for k in attackers if k!=creator and position(k,i,'attack')[2]>=.80 and abs(attack_width(k,i))<=.55]
                 if not targets: return 0
                 space=max(1-max((math.exp(-math.hypot(105*(1-defensive_depth(d,j)-position(k,i,'attack')[2]),34*(defensive_width(d,j)+attack_width(k,i)))/5) for d in defenders if role(d)!='GK'),default=0) for k in targets)
-                return clamp((.30+.38*direct[i]+.12*has(creator,'crosser'))*(1+eff(creator,'decision')/100*(aerial_edge/100+space-.35))*(1-.35*clamp(pressure_reach(marker,j),0,1)),.05,.80)
+                # Stable simulated preferred foot; explicit player data overrides the default.
+                foot=p(creator).get('foot', 'left' if random.Random(creator+':foot').random()<(.85 if p(creator)['pos']=='LB' else .65 if p(creator)['pos'] in ('LW','LM') else .15 if p(creator)['pos']=='RB' else .25) else 'right')
+                natural=(foot=='right')==((ball[1]-34)*(1 if i==0 else -1)>0)
+                bias=(1.35 if role(creator) in ('LB','RB') else 1.20) if natural else .85
+                return clamp(bias*(.30+.38*direct[i]+.12*has(creator,'crosser'))*(1+eff(creator,'decision')/100*(aerial_edge/100+space-.35))*(1-.35*clamp(pressure_reach(marker,j),0,1)),.05,.80)
             early_delivery=not pending and (restart in ("corner","indirect_free_kick") or (restart is None and abs(ball[1]-34)>=14 and (ball[0] if i==0 else 105-ball[0])>=52.5 and r.random()<delivery_chance()))
             # Each minute samples a possession, then a contest, then a possible shot.
             if not pending and not early_delivery and restart is None and overload<-.5 and pressure_reach(marker,j)>.5:
