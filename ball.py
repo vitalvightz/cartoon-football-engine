@@ -59,7 +59,7 @@ ROLL_DECEL=.8
 RESTITUTION=.55
 MAGNUS=.001
 
-def step_ball(position,velocity,spin,dt):
+def step_ball(position,velocity,spin,dt,flight_time=0,phase=0):
     x,y,z=position
     vx,vy,vz=velocity
     sx,sy,sz=spin  # radians per second
@@ -73,6 +73,15 @@ def step_ball(position,velocity,spin,dt):
     ax=-AIR_DRAG*speed*vx+MAGNUS*(sy*vz-sz*vy)
     ay=-AIR_DRAG*speed*vy+MAGNUS*(sz*vx-sx*vz)
     az=-GRAVITY-AIR_DRAG*speed*vz+MAGNUS*(sx*vy-sy*vx)
+    # Low-spin wake instability: bounded, time-varying transverse force.
+    spin_rate=math.sqrt(sx*sx+sy*sy+sz*sz)
+    wake=.002*speed*speed*math.exp(-(spin_rate/5)**2)
+    horizontal=math.hypot(vx,vy)
+    if horizontal:
+        lateral=wake*(.65*math.sin(11*flight_time+phase)+.35*math.sin(19*flight_time+2*phase))
+        ax-=lateral*vy/horizontal
+        ay+=lateral*vx/horizontal
+        az+=.5*wake*math.sin(13*flight_time+phase)
     nx=x+vx*dt+.5*ax*dt*dt
     ny=y+vy*dt+.5*ay*dt*dt
     nz=z+vz*dt+.5*az*dt*dt
@@ -82,3 +91,25 @@ def step_ball(position,velocity,spin,dt):
         vz=-vz*RESTITUTION if vz<-.8 else 0
         vx*=.85; vy*=.85
     return (nx,ny,nz),(vx,vy,vz)
+
+# Relative speed, elevation (degrees), sidespin and topspin (rev/s).
+STRIKES={
+    'knuckleball':(.95,12,0,0), 'finesse':(.72,12,7,2),
+    'power':(1,10,0,2), 'topspin':(.85,18,0,8),
+    'chip':(.48,45,0,-5), 'trivela':(.78,15,-7,1),
+    'driven':(.95,5,0,1), 'dipping':(.85,20,2,8),
+    'backspin':(.65,30,0,-7), 'volley':(.95,12,1,3),
+    'half_volley':(.9,10,1,3)
+}
+
+def strike_velocity(kind,direction,shot_power,technique,rng,foot=1):
+    speed,elevation,side,top=STRIKES[kind]
+    error=1-clamp(technique,1,99)/100
+    direction+=rng.gauss(0,.02+.12*error)
+    elevation=math.radians(elevation+rng.gauss(0,1+5*error))
+    speed*= (15+20*clamp(shot_power,1,99)/99)*max(.5,1+rng.gauss(0,.03+.12*error))
+    side=2*math.pi*(foot*side+rng.gauss(0,.15+2*error))
+    top=2*math.pi*(top+rng.gauss(0,.15+2*error))
+    c,s=math.cos(direction),math.sin(direction)
+    horizontal=speed*math.cos(elevation)
+    return (horizontal*c,horizontal*s,speed*math.sin(elevation)),(-top*s,top*c,side)
