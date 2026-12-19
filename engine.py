@@ -106,7 +106,7 @@ def match(s,h,a,r):
         types, weights=(['short','forward','backward','switch','through_ball','chipped','backheel','layoff','cutback'],[45 if distance<=25 else 0,25*direct_option if forward>.05 else 0,20 if forward<-.05 else 0,12*(1+awareness*(high+space)) if lateral>=36.576 else 0,(12 if final else 3)*(1+has(k,'vision'))*direct_option if forward>.1 and behind_line else 0,5*direct_option if distance>25 and (high>.4 or forward>.15) else 0,.10*(1+has(k,'flair')) if abs(forward)<.25 and x*y!=-1 else 0,8 if forward<-.05 and role(k)=='ST' else 0,15*(1+awareness*crowded) if final and x and not y and forward<0 else 0])
         return pass_rng.choices(types,weights)[0] if any(weights) else 'forward' if advance>0 else 'backward' if advance<0 else 'short'
     def record_pass(k,receiver,kind,complete,stage,origin=None):
-        nonlocal holder
+        nonlocal holder, ball_position, ball_velocity, ball_spin, flight_time
         if stage=='build_up' and active_restart and active_restart[0]=='throw_in' and chain==step==0:
             kind='throw_in'
         e=dict(minute=minute,team=sides[i],player=p(k)['name'],recipient=p(receiver)['name'] if receiver else None,technique=kind,completed=complete,stage=stage)
@@ -125,6 +125,24 @@ def match(s,h,a,r):
         if complete and receiver:
             locate(i,position(receiver,i,"attack")[2],attack_width(receiver,i))
             e["end_xy"]=ball.copy()
+            if kind not in ('chipped','throw_in') and stage!='cross':
+                dx,dy=(b-a for a,b in zip(e["start_xy"],e["end_xy"]))
+                distance=math.hypot(dx,dy)
+                if distance>.1:
+                    speed=math.sqrt(2*ball_logic.ROLL_DECEL*distance+36)
+                    ball_position=(*e["start_xy"],ball_logic.BALL_RADIUS)
+                    ball_velocity=(speed*dx/distance,speed*dy/distance,0)
+                    ball_spin=(0,0,0); flight_time=0.0
+                    holder=None
+                    while math.hypot(ball_position[0]-e["start_xy"][0],ball_position[1]-e["start_xy"][1])<distance and math.hypot(*ball_velocity)>0:
+                        ball_position,ball_velocity=ball_logic.step_ball(ball_position,ball_velocity,ball_spin,tick,flight_time)
+                        flight_time+=tick
+                    e["flight_seconds"]=round(flight_time,2)
+                    e["arrival_speed_ms"]=round(math.hypot(*ball_velocity),2)
+                    advance_time(flight_time)
+                    holder=receiver
+                    ball_position=(*ball,ball_logic.BALL_RADIUS)
+                    ball_velocity=(0,0,0)
         e['player_id']=k
         pass_events.append(e); stats[k]['pass_'+kind]+=1
         if kind!='throw_in' and stage!='cross':
