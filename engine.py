@@ -670,7 +670,12 @@ def match(s,h,a,r):
                         distance=math.hypot(34*(tw-w),105*(td-d))
                         fraction=min(1,(4+eff(k,'pace')/8)*(.6+eff(k,'decision')/200)/max(distance,.01))
                         movement_positions[team][k]=(pos,clamp(w+(tw-w)*fraction,-.98,.98),clamp(d+(td-d)*fraction,.02,.98))
-                    shift(runner,i,'attack',*targets[run])
+                    tw,td=targets[run]
+                    if run in ('blindside','in_behind','overlap','underlap') and len(line[j])>=2:
+                        limit=max(.5,bx,1-sorted(defensive_depth(k,j) for k in line[j])[1])
+                        if td>limit and move_rng.random()<eff(runner,'decision')/100:
+                            td=min(td,limit-.01)
+                    shift(runner,i,'attack',tw,td)
                     rw=attack_width(runner,i); rd=position(runner,i,'attack')[2]
                     available=[k for k in defenders if k!=marker and k in line[j]]
                     if available:
