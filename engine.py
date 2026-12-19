@@ -597,6 +597,11 @@ def match(s,h,a,r):
                         ground_duel(opponent,carrier,kind,{'dispossessed':'won','loose ball retained':'lost','beaten defender':'missed','forced backwards':'contained','heavy touch':'miscontrol'}[outcome])
                         dribble_events.append(dict(minute=minute,player=carrier,defender=opponent,technique=move,completed=won,zone=lane(carrier),outcome=outcome))
                         if out: break
+                        if won:
+                            pos,w,d=position(carrier,i,'attack')
+                            set_position(carrier,i,pos,w,min(.97,d+.08))
+                            advance_time(1.0)
+                            locate(i,position(carrier,i,'attack')[2],attack_width(carrier,i))
                         if outcome=='dispossessed' or outcome=='heavy touch' and move_rng.random()<.65:
                             turnovers[i].append((minute,lane(carrier))); next_transition=j; break
                         continue
