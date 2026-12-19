@@ -275,6 +275,42 @@ def earliest_impact(start,end):
         return frame[0],frame[1],'goal_frame'
     return None
 
+def step_ball_with_contacts(state, phase=0):
+    """Opt-in fixed tick: sweep, resolve impulse, advance remaining time.
+
+    Impact time is interpolated along the swept segment. Existing provisional
+    flight, rolling and contact coefficients are retained; not match defaults.
+    """
+    position,velocity,spin=state.position,state.velocity,state.spin
+    remaining=PHYSICS_DT
+    for _ in range(8):
+        if position[2]<=BALL_RADIUS and velocity[2]<0:
+            # Do not let the legacy rolling branch swallow a downward impact.
+            end,end_velocity=position,velocity
+            hit=(0.,(0,0,1),'ground')
+        else:
+            end,end_velocity=advance_ball(position,velocity,spin,remaining,
+                (state.ticks+1)*PHYSICS_DT-remaining,phase)
+            hit=earliest_impact(position,end)
+        if hit is None:
+            return BallState(end,end_velocity,spin,state.ticks+1)
+        fraction,normal,surface=hit
+        position=tuple(a+fraction*(b-a) for a,b in zip(position,end))
+        velocity=tuple(a+fraction*(b-a) for a,b in zip(velocity,end_velocity))
+        restitution=RESTITUTION
+        if surface=='ground':
+            position=position[:2]+(BALL_RADIUS,)
+            # Legacy low-speed resting cutoff; to be calibrated with turf.
+            if velocity[2]>=-.8: restitution=0.
+        velocity,spin=contact_impulse(velocity,spin,normal,restitution=restitution)
+        if surface=='ground' and restitution==0.:
+            velocity=velocity[:2]+(0.,)
+        remaining*=1-fraction
+        if remaining<=1e-12:
+            return BallState(position,velocity,spin,state.ticks+1)
+    raise RuntimeError("Too many ball contacts in one physics tick")
+
+
 def goal_crossing(start,end,team):
     # The entire ball must cross the goal line and fit between posts and bar.
     plane=105+BALL_RADIUS if team==0 else -BALL_RADIUS

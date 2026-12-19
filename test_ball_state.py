@@ -1,5 +1,5 @@
 import unittest
-from ball import contact_impulse, BALL_MASS, restitution_at, swept_goal_frame, POST_RADIUS, earliest_impact
+from ball import contact_impulse, BALL_MASS, restitution_at, swept_goal_frame, POST_RADIUS, earliest_impact, step_ball_with_contacts
 from ball import BallState, BALL_RADIUS, PHYSICS_DT, swept_ground, swept_contact, goal_crossing, step_ball
 
 class BallStateTests(unittest.TestCase):
@@ -133,6 +133,54 @@ class BallStateTests(unittest.TestCase):
             self.assertIsNone(earliest_impact((a,34,BALL_RADIUS),(b,34,BALL_RADIUS)))
         self.assertEqual(earliest_impact((50,34,BALL_RADIUS),(50,34,0)),(0.,(0,0,1),'ground'))
         self.assertIsNone(earliest_impact((50,34,BALL_RADIUS),(50,34,.2)))
+
+    def test_contact_step_remainder(self):
+        for x,sign in ((105+POST_RADIUS,1),(-POST_RADIUS,-1)):
+            face=x-sign*(BALL_RADIUS+POST_RADIUS)
+            for y,z in ((34+3.66+POST_RADIUS,1),(34,2.44+POST_RADIUS)):
+                for speed in (5,20,35,50):
+                    initial=BallState((face-sign*speed*PHYSICS_DT/2,y,z),
+                                      (sign*speed,0,0),(0,0,1))
+                    out=step_ball_with_contacts(initial)
+                    self.assertLess(sign*(out.position[0]-face),0)
+                    self.assertLess(sign*out.velocity[0],0)
+                    self.assertEqual(out.ticks,1)
+                    self.assertEqual(out,step_ball_with_contacts(initial))
+                    # Post-hit travel is about half a tick at 55% incoming speed.
+                    self.assertAlmostEqual(sign*(face-out.position[0]),
+                                           .275*speed*PHYSICS_DT,delta=.003)
+
+    def test_contact_step_ground(self):
+        initial=BallState((50,34,BALL_RADIUS+.02),(8,0,-10),(0,-40,0))
+        out=step_ball_with_contacts(initial)
+        self.assertGreater(out.position[2],BALL_RADIUS)
+        self.assertGreater(out.velocity[2],0)
+        self.assertLess(out.velocity[0],8)
+        self.assertNotEqual(out.spin,initial.spin)
+        # Exact touch with downward speed must bounce, not enter rolling.
+        out=step_ball_with_contacts(BallState((50,34,BALL_RADIUS),(0,0,-10)))
+        self.assertGreater(out.velocity[2],0)
+        self.assertGreater(out.position[2],BALL_RADIUS)
+        state=BallState((50,34,BALL_RADIUS),(0,0,-.1))
+        for _ in range(240):
+            state=step_ball_with_contacts(state)
+            self.assertEqual(state.position[2],BALL_RADIUS)
+            self.assertEqual(state.velocity[2],0)
+
+    def test_contact_step_free_motion(self):
+        for state in (BallState((50,34,1),(20,1,8),(2,-40,10)),
+                      BallState((50,34,BALL_RADIUS),(8,0,0))):
+            self.assertEqual(step_ball_with_contacts(state),state.step())
+
+    def test_contact_step_two_surfaces(self):
+        face=105+POST_RADIUS-BALL_RADIUS-POST_RADIUS
+        initial=BallState((face-.06,34+3.66+POST_RADIUS,BALL_RADIUS+.01),
+                          (30,0,-10),(0,0,0))
+        out=step_ball_with_contacts(initial)
+        self.assertLess(out.velocity[0],0)  # frame after ground
+        self.assertGreater(out.velocity[2],0)
+        self.assertGreaterEqual(out.position[2],BALL_RADIUS)
+        self.assertLess(out.position[0],face)
 
     def test_spin_direction(self):
         def apex(spin):
