@@ -628,7 +628,7 @@ def match(s,h,a,r):
                         arrival=math.hypot(*ball_state.velocity)
                         reachable=(distance<=0 or terminal is not None and terminal['kind']=='target') and abs(lateral)<=.8 and z<=1.5
                         complete=reachable
-                        elapsed=terminal['time'] if terminal is not None else ball_state.ticks*ball_logic.PHYSICS_DT
+                        elapsed=ball_state.elapsed
                         execution=dict(launch_speed_ms=round(launch,2),arrival_speed_ms=round(arrival,2),flight_seconds=round(elapsed,2),lateral_error_m=round(lateral,2),bobble=bobble,reachable=reachable,end_xyz=list(ball_state.position),terminal=terminal)
                     # High deliveries may be contested at their destination, not the passer's location.
                     high_kind = 'goalkeeper launch' if role(carrier)=='GK' and kind=='chipped' else 'chipped pass' if kind=='chipped' else None

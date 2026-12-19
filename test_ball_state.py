@@ -499,6 +499,67 @@ class BallStateTests(unittest.TestCase):
             self.assertNotEqual(save['arrival_velocity'],save['outgoing_velocity'])
             self.assertTrue(all(math.isfinite(v) for v in save['end_xyz']))
 
+    def test_trace_does_not_stop_at_airborne_apex(self):
+        initial=BallState((50,34,2))
+        end,terminal,contacts=ball.trace_shot(initial)
+        self.assertIsNone(terminal)
+        self.assertEqual(end.position[2],BALL_RADIUS)
+        self.assertEqual(end.velocity,(0,0,0))
+        self.assertGreater(contacts[0]['time'],0)
+        self.assertAlmostEqual(contacts[0]['time'],math.sqrt(2*(2-BALL_RADIUS)/ball.GRAVITY),delta=.02)
+        # A tiny launch lands inside a tick, but not at time zero.
+        end,terminal,contacts=ball.trace_shot(BallState((50,34,BALL_RADIUS),(1,0,.001)))
+        self.assertGreater(contacts[0]['time'],0)
+        self.assertLess(contacts[0]['time'],PHYSICS_DT)
+        self.assertEqual(end.position[2],BALL_RADIUS)
+
+    def test_fractional_tick_resume_and_snapshot(self):
+        import json
+        initial=BallState((50,34,1),(20,0,1))
+        contact,event,_=ball.trace_shot(initial,(1,0,50.02))
+        self.assertAlmostEqual(contact.elapsed,event['time'],places=12)
+        self.assertLess(contact.elapsed,PHYSICS_DT)
+        loaded=BallState.from_snapshot(json.loads(json.dumps(contact.snapshot())))
+        self.assertEqual(contact,loaded)
+        resumed=loaded.step()
+        self.assertEqual(resumed.ticks,initial.step().ticks)
+        self.assertAlmostEqual(resumed.elapsed,PHYSICS_DT,places=12)
+        self.assertLess(math.dist(resumed.position,initial.step().position),.0001)
+        self.assertEqual(resumed,contact.step())
+        landing,event=ball.trace_clearance((20,34),(25,0),True)
+        self.assertAlmostEqual(landing.elapsed,event['time'],places=12)
+        for kwargs in (dict(tick_fraction=.5),dict(ticks=1,tick_fraction=-.1),dict(ticks=1,tick_fraction=1.1)):
+            with self.assertRaises(ValueError): BallState(**kwargs)
+
+    def test_rolling_exact_stopping_distance(self):
+        for hz in (60,120,240,480,1920):
+            with patch.object(ball,'PHYSICS_DT',1/hz):
+                for speed in (.001,.3,1,7):
+                    initial=BallState((50,34,BALL_RADIUS),(speed,0,0))
+                    end,event=ball.trace_pass(initial,(1,0),50)
+                    self.assertIsNone(event)
+                    self.assertEqual(end.velocity,(0,0,0))
+                    self.assertAlmostEqual(end.position[0]-50,speed**2/(2*ball.ROLL_DECEL),places=7)
+
+    def test_full_trajectory_passive_energy(self):
+        import random
+        rng=random.Random(44)
+        def energy(state):
+            return (.5*BALL_MASS*sum(v*v for v in state.velocity)
+                    +BALL_MASS*BALL_RADIUS**2/3*sum(w*w for w in state.spin)
+                    +BALL_MASS*ball.GRAVITY*(state.position[2]-BALL_RADIUS))
+        cases=[BallState((50,34,rng.uniform(BALL_RADIUS,2.4)),
+                         (rng.uniform(-30,30),rng.uniform(-8,8),rng.uniform(-12,10)),
+                         tuple(rng.uniform(-70,70) for _ in range(3))) for _ in range(40)]
+        cases.extend((BallState((104,34+3.66+POST_RADIUS,1),(35,0,0)),
+                      BallState((104,34,2.50),(35,0,0))))
+        for state in cases:
+            for _ in range(480):
+                following=state.step()
+                self.assertLessEqual(energy(following),energy(state)+1e-6)
+                self.assertGreaterEqual(following.position[2],BALL_RADIUS)
+                state=following
+
     def test_event_step_free_motion(self):
         initial=BallState((50,34,1),(20,1,8),(2,-40,10))
         self.assertEqual(ball.step_ball_with_events(initial),(step_ball_with_contacts(initial),[]))

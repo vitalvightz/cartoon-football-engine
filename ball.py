@@ -67,6 +67,7 @@ class BallState:
     velocity: tuple[float,float,float]=(0.,0.,0.)  # metres/second
     spin: tuple[float,float,float]=(0.,0.,0.)  # radians/second
     ticks: int=0
+    tick_fraction: float=1.0  # Fraction of the current tick consumed; 1 means complete.
 
     def __post_init__(self):
         for vector in (self.position,self.velocity,self.spin):
@@ -76,6 +77,19 @@ class BallState:
             raise ValueError("Ball centre cannot penetrate the pitch")
         if type(self.ticks) is not int or self.ticks<0:
             raise ValueError("Ball ticks must be a non-negative integer")
+        if not math.isfinite(self.tick_fraction) or not 0<=self.tick_fraction<=1 or not self.ticks and self.tick_fraction!=1:
+            raise ValueError("Invalid fractional tick")
+
+    @property
+    def elapsed(self):
+        return (self.ticks-1+self.tick_fraction)*PHYSICS_DT
+
+    def snapshot(self):
+        return dict(position=self.position,velocity=self.velocity,spin=self.spin,ticks=self.ticks,tick_fraction=self.tick_fraction)
+
+    @classmethod
+    def from_snapshot(cls, data):
+        return cls(tuple(data['position']),tuple(data['velocity']),tuple(data['spin']),data['ticks'],data['tick_fraction'])
 
     def step(self, phase=0):
         return step_ball_with_contacts(self,phase)
@@ -88,9 +102,10 @@ def advance_ball(position,velocity,spin,dt,flight_time=0,phase=0):
     if z<=BALL_RADIUS and vz<=0:
         z=BALL_RADIUS
         speed=math.hypot(vx,vy)
+        duration=min(dt,speed/ROLL_DECEL) if ROLL_DECEL else dt
         scale=max(0,1-ROLL_DECEL*dt/speed) if speed else 0
-        vx*=scale; vy*=scale; vz=0
-        return (x+vx*dt,y+vy*dt,z),(vx,vy,vz)
+        distance_factor=(1+scale)*duration/2
+        return (x+vx*distance_factor,y+vy*distance_factor,z),(vx*scale,vy*scale,0)
     speed=math.sqrt(vx*vx+vy*vy+vz*vz)
     ax=-AIR_DRAG*speed*vx+MAGNUS*(sy*vz-sz*vy)
     ay=-AIR_DRAG*speed*vy+MAGNUS*(sz*vx-sx*vz)
@@ -300,7 +315,8 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
     event list also enables terminal pitch boundaries, target crossings and landings.
     """
     position,velocity,spin=state.position,state.velocity,state.spin
-    remaining=PHYSICS_DT
+    tick=state.ticks+1 if state.tick_fraction==1 else state.ticks
+    remaining=PHYSICS_DT if state.tick_fraction==1 else PHYSICS_DT*(1-state.tick_fraction)
     for _ in range(8):
         if position[2]<=BALL_RADIUS and velocity[2]<0:
             # Do not let the legacy rolling branch swallow a downward impact.
@@ -308,8 +324,14 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
             hit=(0.,(0,0,1),'ground')
         else:
             end,end_velocity=advance_ball(position,velocity,spin,remaining,
-                (state.ticks+1)*PHYSICS_DT-remaining,phase)
+                tick*PHYSICS_DT-remaining,phase)
             hit=earliest_impact(position,end)
+            # A tiny launch can rise and land inside the same tick. The chord
+            # alone would report a false ground impact at the launch instant.
+            if position[2]==BALL_RADIUS and velocity[2]>0 and end[2]<=BALL_RADIUS:
+                fraction=clamp(2*velocity[2]/(velocity[2]-end_velocity[2]),0,1)
+                frame=swept_goal_frame(position,end,approaching_only=True)
+                hit=(fraction,(0,0,1),'ground') if frame is None or fraction<=frame[0] else (frame[0],frame[1],'goal_frame')
         terminal=earliest_boundary(position,end) if events is not None else None
         if target is not None and events is not None:
             ux,uy,plane=target
@@ -323,10 +345,10 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
             position=tuple(a+fraction*(b-a) for a,b in zip(position,end))
             velocity=tuple(a+fraction*(b-a) for a,b in zip(velocity,end_velocity))
             events.append(dict(kind=kind,side=side,position=position,
-                               time=(state.ticks+1)*PHYSICS_DT-remaining*(1-fraction)))
-            return BallState(position,velocity,spin,state.ticks+1)
+                               time=tick*PHYSICS_DT-remaining*(1-fraction)))
+            return BallState(position,velocity,spin,tick,clamp(1-remaining*(1-fraction)/PHYSICS_DT,0,1))
         if hit is None:
-            return BallState(end,end_velocity,spin,state.ticks+1)
+            return BallState(end,end_velocity,spin,tick)
         fraction,normal,surface=hit
         position=tuple(a+fraction*(b-a) for a,b in zip(position,end))
         velocity=tuple(a+fraction*(b-a) for a,b in zip(velocity,end_velocity))
@@ -341,9 +363,9 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
         remaining*=1-fraction
         if events is not None:
             events.append(dict(kind=surface,position=position,
-                               time=(state.ticks+1)*PHYSICS_DT-remaining))
+                               time=tick*PHYSICS_DT-remaining))
         if remaining<=1e-12 or landing and surface=='ground':
-            return BallState(position,velocity,spin,state.ticks+1)
+            return BallState(position,velocity,spin,tick,1.0 if remaining<=1e-12 else clamp(1-remaining/PHYSICS_DT,0,1))
     raise RuntimeError("Too many ball contacts in one physics tick")
 
 
@@ -361,11 +383,8 @@ def trace_pass(state, direction, distance):
     ux,uy=direction
     target=(ux,uy,ux*state.position[0]+uy*state.position[1]+distance)
     if distance<=0: return state,None
-    while state.ticks<30/PHYSICS_DT and math.hypot(*state.velocity)>.01:
-        state,events=step_ball_with_events(state,target=target)
-        if events and events[-1]['kind'] in ('target','goal','goal_line','touchline'):
-            return state,events[-1]
-    return state,None
+    state,event,_=trace_shot(state,target)
+    return state,event
 
 def trace_clearance(origin, displacement, lofted):
     """Provisional launch from a legacy intended displacement, not a measured kick."""
@@ -383,11 +402,8 @@ def trace_clearance(origin, displacement, lofted):
     speed=min(35,math.sqrt(GRAVITY*distance*(1+AIR_DRAG*distance)/math.sin(2*elevation)))
     horizontal=speed*math.cos(elevation)
     state=BallState(state.position,(horizontal*ux,horizontal*uy,speed*math.sin(elevation)))
-    while state.ticks<30/PHYSICS_DT:
-        state,events=step_ball_with_events(state,landing=True)
-        if events and events[-1]['kind'] in ('ground','goal','goal_line','touchline'):
-            return state,events[-1]
-    return state,None
+    state,event,_=trace_shot(state,landing=True)
+    return state,event
 
 def trace_cross(origin, target, kind, skill, pressure, rng, team):
     """Provisional cross launch; accuracy comes from the actual reception plane."""
@@ -417,7 +433,7 @@ def trace_cross(origin, target, kind, skill, pressure, rng, team):
     reachable=(terminal is not None and terminal['kind']=='target' and
                abs(lateral)<=(1.6 if aerial else 1.2) and
                (.6<=z<=2.6 if aerial else z<=1.5))
-    elapsed=terminal['time'] if terminal is not None else state.ticks*PHYSICS_DT
+    elapsed=state.elapsed
     execution=dict(launch_speed_ms=round(speed,2),arrival_speed_ms=round(math.hypot(*state.velocity),2),
                    flight_seconds=round(elapsed,2),lateral_error_m=round(lateral,2),
                    reachable=reachable,end_xyz=list(state.position),arrival_velocity=list(state.velocity),terminal=terminal)
@@ -446,15 +462,16 @@ def launch_shot(origin, team, kind, power, technique, placement, composure, bala
     return BallState(origin,velocity,spin),(goal_x,aim_y,aim_z)
 
 
-def trace_shot(state, target=None):
+def trace_shot(state, target=None, landing=False):
     """Trace to a keeper plane or a chronological terminal, retaining frame/ground contacts."""
     contacts=[]
-    while state.ticks<30/PHYSICS_DT and math.hypot(*state.velocity)>.01:
-        state,events=step_ball_with_events(state,target=target)
+    while state.elapsed<30 and (state.position[2]>BALL_RADIUS or math.hypot(*state.velocity)>0):
+        state,events=step_ball_with_events(state,target=target,landing=landing)
         for event in events:
             if event['kind'] not in ('ground','goal_frame'):
                 return state,event,contacts
             contacts.append(event)
+            if landing and event['kind']=='ground': return state,event,contacts
     return state,None,contacts
 
 
@@ -464,7 +481,7 @@ def keeper_contact(state, team, start_y, reflexes, diving, handling, positioning
     Team is the shooter. The keeper has finite reaction time and movement range.
     A touch is not a guaranteed save: the deflected ball can still cross the line.
     """
-    t=state.ticks*PHYSICS_DT
+    t=state.elapsed
     x,y,z=state.position
     speed=math.hypot(*state.velocity)
     lateral=abs(y-start_y)
@@ -475,7 +492,7 @@ def keeper_contact(state, team, start_y, reflexes, diving, handling, positioning
     control=clamp((handling+positioning)/200-.012*speed-.002*math.hypot(*state.spin)-.32*stretch,.03,.85)
     if rng.random()<control:
         kind='collected' if z<.5 and speed<14 else 'caught'
-        return kind,BallState(state.position,ticks=state.ticks)
+        return kind,BallState(state.position,ticks=state.ticks,tick_fraction=state.tick_fraction)
     side=math.copysign(1,y-start_y or state.velocity[1] or 1)
     sign=1 if team==0 else -1
     kind=rng.choices(('parried_safe','parried_danger','fumble','fingertip','punch','foot_save','body_block'),
@@ -490,7 +507,7 @@ def keeper_contact(state, team, start_y, reflexes, diving, handling, positioning
     normal=(sign*nx/length,side*ny/length,nz/length)
     velocity,spin=contact_impulse(state.velocity,state.spin,normal,restitution=e,friction=f)
     if velocity==state.velocity and spin==state.spin: return None,state
-    return kind,BallState(state.position,velocity,spin,state.ticks)
+    return kind,BallState(state.position,velocity,spin,state.ticks,state.tick_fraction)
 
 
 def shot_shadow(initial, aim, team, rng, keeper=None):
@@ -509,7 +526,7 @@ def shot_shadow(initial, aim, team, rng, keeper=None):
         contacts+=after
         kind,rebound=keeper_contact(contact,team,*keeper,rng)
         if kind:
-            result,event,hits=trace_shot(rebound)
+            result,event,hits=(rebound,None,[]) if kind in ('caught','collected') else trace_shot(rebound)
             save=dict(kind=kind,contact_xyz=contact.position,arrival_velocity=contact.velocity,
                       arrival_spin=contact.spin,outgoing_velocity=rebound.velocity,outgoing_spin=rebound.spin,
                       end_xyz=result.position,terminal=event,contacts=hits,
