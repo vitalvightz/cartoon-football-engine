@@ -50,7 +50,14 @@ jobs:
                       for st in m['team_stats'].values():
                           totals.update(st)
                       totals['aerial_duels'] += len(m['aerial_events'])
-                      totals.update({k:v for k,v in m['coordinated'].items() if k in ('wide_overload','wide_underload','wide_even','box_runs','box_tracking','delivery_runs','support_moves')})
+                      totals.update(m['coordinated'])
+                      for event in m['pass_events']:
+                          if event['technique'] != 'throw_in' and event['stage'] != 'cross':
+                              totals['standard_passes'] += 1
+                              totals['standard_completed'] += int(event['completed'])
+                      for event in m['tackle_events']:
+                          totals['challenge_'+event['technique']+'_'+event['outcome']] += 1
+                          totals['standard_tackles'] += int(event['outcome'] in ('won','lost'))
                       for e in m['restart_events']:
                           totals['restart_'+e['type']] += 1
               assert count == 30
@@ -61,5 +68,7 @@ jobs:
               report['pass_accuracy'] = round(100*totals['passes_completed']/max(1,totals['passes']),2)
               report['cross_accuracy'] = round(100*totals['crosses_completed']/max(1,totals['crosses']),2)
               report['dribble_accuracy'] = round(100*totals['dribbles_completed']/max(1,totals['dribbles']),2)
+              report.update({k:round(v/count,2) for k,v in totals.items() if k.startswith(('standard_','challenge_','pass_failure_','loose_','unresolved_loose_','restart_'))})
+              report['standard_pass_accuracy']=round(100*totals['standard_completed']/max(1,totals['standard_passes']),2)
               print(label, json.dumps(report), flush=True)
           PY
