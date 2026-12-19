@@ -388,6 +388,9 @@ def match(s,h,a,r):
                 for k in line[t]:
                     pos,w,d=phase_assignments[t][phase_name].get(k,(p(k)['pos'],0,.055))
                     if phase_name=='attack' and pos in ('LW','RW','LM','RM','LB','RB') and w: w=math.copysign(.90,w)
+                    if phase_name=='attack' and k!=holder and pos!='GK' and len(line[j])>=2:
+                        limit=max(.5,(ball[0] if i==0 else 105-ball[0])/105,1-sorted(defensive_depth(opponent,j) for opponent in line[j])[1])
+                        d=min(d,limit+.04*(1-eff(k,'decision')/100))
                     if active_restart and active_restart[0]=='kick_off' or k not in movement_positions[t]:
                         movement_positions[t][k]=(pos,w,min(d,.49) if active_restart and active_restart[0]=='kick_off' else d)
                         continue
