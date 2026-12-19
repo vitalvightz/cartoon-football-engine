@@ -21,11 +21,11 @@ def match(s,h,a,r):
         nonlocal next_restart
         if next_restart is None: next_restart=(kind,team,reason)
     ball_state=ball_logic.BallState(); ball_events=[]
-    def physical_path(team,player,origin,terminal,reason,technique):
+    def physical_path(team,player,origin,terminal,reason,technique,direct_goal=True):
         edge=None
         boundary=terminal is not None and terminal.get('side') is not None
         if boundary:
-            kind,restart_team=ball_logic.boundary_restart(terminal,team)
+            kind,restart_team=ball_logic.boundary_restart(terminal,team,direct_goal)
             edge='side' if terminal['kind']=='touchline' else 'far' if terminal['side']==('x_max' if team==0 else 'x_min') else 'near'
             if kind=='kick_off':
                 reason=('pass' if technique=='short' else technique)+' crossed goal line'
@@ -127,6 +127,7 @@ def match(s,h,a,r):
     move_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:movement")
     pass_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:passes")
     physics_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:pass_physics")
+    cross_physics_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:cross_physics")
     def pass_type(k,receiver,final=False):
         x,y=lane(k),lane(receiver)
         distance,advance,_=pass_geometry(receiver)
@@ -927,23 +928,43 @@ def match(s,h,a,r):
                 blocker=max((k for k in defenders if k in line[j] and role(k)!='GK'),key=lambda k:cross_contact(k)[0]*(eff(k,'defend')+eff(k,'decision')),default=None)
                 if restart is None and blocker is not None and defense_rng.random()<.35*cross_contact(blocker)[0]*(eff(blocker,'defend')+eff(blocker,'decision'))/150:
                     coordinated['cross_stage_blocked']+=1
-                    record_pass(creator,shooter,kind,False,'cross'); intervention(blocker,'cross_blocks','delivery stopped')
+                    delivery=record_pass(creator,shooter,kind,False,'cross'); intervention(blocker,'cross_blocks','delivery stopped')
                     t=cross_contact(blocker)[1]
                     locate(j,x+t*dx,y+t*dy)
                     angle=math.atan2(34*dy,105*dx)+restart_rng.uniform(-math.pi*.75,math.pi*.75)
                     # Under pressure near the byline, a defender can deliberately concede a corner.
                     distance=restart_rng.uniform(3,35)
-                    if x+t*dx<1/3 and defense_rng.random()<eff(blocker,'decision')/100:
-                        angle=math.pi+restart_rng.uniform(-.35,.35)
-                        distance=restart_rng.uniform(25,50)
-                    if ball_path(j,distance*math.cos(angle)/105,distance*math.sin(angle)/34,'deflected cross'): continue
+                    corner_intent=x+t*dx<1/3 and defense_rng.random()<eff(blocker,'decision')/100
+                    if corner_intent:
+                        # Aim beyond the post at the whole-ball exit plane, not into our own goal.
+                        contact_x=105*(x+t*dx); contact_y=34*(y+t*dy)
+                        aim_y=math.copysign(max(abs(contact_y),6+restart_rng.uniform(0,5)),contact_y or y or 1)
+                        angle=math.atan2(aim_y-contact_y,-contact_x-ball_logic.BALL_RADIUS)
+                        distance=max(restart_rng.uniform(25,50),math.hypot(contact_x+ball_logic.BALL_RADIUS,aim_y-contact_y)+.2)
+                    origin=list(ball_state.position[:2])
+                    sign=1 if j==0 else -1
+                    ball_state,terminal=ball_logic.trace_clearance(origin,(sign*distance*math.cos(angle),sign*distance*math.sin(angle)),False)
+                    delivery['deflection']=dict(end_xyz=list(ball_state.position),terminal=terminal,intent='corner' if corner_intent else 'block')
+                    if physical_path(j,blocker,origin,terminal,'deflected cross','cross_deflection') is not None: continue
                     transition=recover_deflection(); continue
-                accuracy=clamp((.48 if restart else .39)+(eff(creator,'passing')-75)/180+(.03 if has(creator,'crosser') else 0)-.08*pressure+{'driven_cross':-.03,'early_cross':-.05,'whipped_cross':-.04,'ground_cross':.02,'cutback_cross':.03}.get(kind,0),.15,.75)
-                accurate=pass_rng.random()<accuracy
+                cross_origin=list(ball_state.position[:2])
+                sign=1 if i==0 else -1
+                rd=position(shooter,i,'attack')[2]; rw=attack_width(shooter,i)
+                target=(105*(rd if i==0 else 1-rd),34+sign*34*rw)
+                skill=(eff(creator,'passing')+eff(creator,'technique'))/200
+                ball_state,execution=ball_logic.trace_cross(cross_origin,target,kind,skill,pressure,cross_physics_rng,i)
+                terminal=execution['terminal']
+                if terminal is not None and terminal.get('side') is not None:
+                    coordinated['cross_stage_inaccurate']+=1
+                    delivery=record_pass(creator,shooter,kind,False,'cross',cross_origin)
+                    delivery['physics']=execution
+                    delivery['end_xy']=list(ball_state.position[:2])
+                    physical_path(i,creator,cross_origin,terminal,'overhit cross','cross',restart!='indirect_free_kick')
+                    continue
+                accurate=execution['reachable']
                 complete=accurate and r.random()<=duel
                 contested=accurate and aerial and aerial_rng.random()<clamp(.55+.35*coverage(marker,-zone,False,j)-.06*overload-space(shooter)/40,.25,.95)
                 if contested:
-                    locate(i,position(shooter,i,'attack')[2],attack_width(shooter,i))
                     winner,event=aerial_duel(shooter,marker,'cross',clamp(.5+(aerial_skill(shooter)-aerial_skill(marker))/140,.12,.88))
                     if winner is None:
                         coordinated['cross_stage_interrupted']+=1
@@ -953,11 +974,11 @@ def match(s,h,a,r):
                     complete=aerial_rng.random()<.80
                     coordinated['uncontested_aerial_deliveries']+=1
                 coordinated['cross_stage_'+('completed' if complete else 'reception_failed' if accurate else 'inaccurate')]+=1
-                delivery=record_pass(creator,shooter,kind,complete,'cross')
+                delivery=record_pass(creator,shooter,kind,complete,'cross',cross_origin)
+                delivery['physics']=execution
                 if not complete:
-                    if not accurate and inaccurate_path(i,position(shooter,i,'attack')[2],attack_width(shooter,i),'overhit cross',eff(creator,'passing'),press[j],.38): continue
+                    delivery['end_xy']=list(ball_state.position[:2])
                     if accurate:
-                        locate(i,position(shooter,i,'attack')[2],attack_width(shooter,i))
                         if contested: aerial_losses[i]+=1
                         if not clear_danger(marker,-zone,.7+max(0,overload)/3):
                             intervention(marker,'cross_recoveries','ball controlled'); transition=j; continue

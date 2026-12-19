@@ -384,11 +384,45 @@ def trace_clearance(origin, displacement, lofted):
             return state,events[-1]
     return state,None
 
-def boundary_restart(event, last_touch):
+def trace_cross(origin, target, kind, skill, pressure, rng, team):
+    """Provisional cross launch; accuracy comes from the actual reception plane."""
+    dx,dy=(b-a for a,b in zip(origin,target))
+    distance=math.hypot(dx,dy)
+    direction=math.atan2(dy,dx)
+    skill=clamp(skill,0,1); pressure=clamp(pressure,0,1)
+    angle=direction+rng.gauss(0,.025+.10*(1-skill)+.06*pressure)
+    elevation={'lofted_cross':30,'early_cross':25,'whipped_cross':22,'driven_cross':5}.get(kind,0)
+    aerial=kind in ('lofted_cross','early_cross','whipped_cross')
+    if elevation:
+        # Lofted delivery aims to arrive above ground; driven delivery stays low.
+        length=distance+(3 if aerial else 0)
+        e=math.radians(elevation)
+        speed=min(35,math.sqrt(GRAVITY*length*(1+AIR_DRAG*length)/math.sin(2*e)))
+    else:
+        e=0.
+        speed=math.sqrt(8**2+2*ROLL_DECEL*distance)
+    speed*=max(.5,1+rng.gauss(0,.035+.09*(1-skill)+.05*pressure))
+    spin=(0.,0.,math.copysign(18,-dy*(1 if team==0 else -1))) if kind=='whipped_cross' else (0.,0.,0.)
+    horizontal=speed*math.cos(e)
+    initial=BallState((*origin,BALL_RADIUS),(horizontal*math.cos(angle),horizontal*math.sin(angle),speed*math.sin(e)),spin)
+    ux,uy=math.cos(direction),math.sin(direction)
+    state,terminal=trace_pass(initial,(ux,uy),distance)
+    x,y,z=state.position
+    lateral=-(x-origin[0])*uy+(y-origin[1])*ux
+    reachable=(terminal is not None and terminal['kind']=='target' and
+               abs(lateral)<=(1.6 if aerial else 1.2) and
+               (.6<=z<=2.6 if aerial else z<=1.5))
+    elapsed=terminal['time'] if terminal is not None else state.ticks*PHYSICS_DT
+    execution=dict(launch_speed_ms=round(speed,2),arrival_speed_ms=round(math.hypot(*state.velocity),2),
+                   flight_seconds=round(elapsed,2),lateral_error_m=round(lateral,2),
+                   reachable=reachable,end_xyz=list(state.position),terminal=terminal)
+    return state,execution
+
+def boundary_restart(event, last_touch, direct_goal=True):
     """Resolve the restart using the actual exit side and last touching team."""
     if event['kind']=='touchline': return 'throw_in',1-last_touch
     defending=int(event['side']=='x_max')
-    if event['kind']=='goal': return 'kick_off',defending
-    if event['kind']=='goal_line':
+    if event['kind']=='goal' and direct_goal: return 'kick_off',defending
+    if event['kind'] in ('goal_line','goal'):
         return ('corner',1-defending) if last_touch==defending else ('goal_kick',defending)
     raise ValueError("Not a terminal boundary event")

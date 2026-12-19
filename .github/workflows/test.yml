@@ -68,7 +68,14 @@ jobs:
                   for m in games:
                       count += 1
                       for e in m['pass_events']:
-                          if 'physics' not in e: continue
+                          if e['stage']=='cross':
+                              if 'physics' in e:
+                                  f=e['physics']; key='cross_physics_'+e['technique']
+                                  totals[key+'_attempts']+=1
+                                  totals[key+'_reachable']+=int(f['reachable'])
+                              elif 'deflection' in e:
+                                  totals['cross_physics_deflections']+=1
+                          if e['stage']!='build_up' or e['technique']!='short' or 'physics' not in e: continue
                           p=e['physics']['pressure']
                           band='zero' if p==0 else 'low' if p<.25 else 'moderate' if p<.5 else 'high' if p<.75 else 'very_high' if p<1 else 'max_or_above'
                           totals['pressure_'+band]+=1
@@ -108,7 +115,8 @@ jobs:
               print(label, json.dumps(report), flush=True)
               print('TACKLE_OUTCOMES',json.dumps({k:v for k,v in totals.items() if k.startswith(('tackle_outcome_','tackle_technique_'))}),flush=True)
               print('CROSS_STAGES',json.dumps({k:v for k,v in totals.items() if k.startswith('cross_stage_') or k in ('cross_attempts','cross_pressure_sum')}),flush=True)
-              print('SHOOT_CALIBRATION',json.dumps({k:v for k,v in totals.items() if k.startswith('shoot_')}),flush=True)
+              print('CROSS_PHYSICS',json.dumps({k:v for k,v in totals.items() if k.startswith('cross_physics_')}),flush=True)
+          print('SHOOT_CALIBRATION',json.dumps({k:v for k,v in totals.items() if k.startswith('shoot_')}),flush=True)
               print('PRESSURE_FREQUENCY',json.dumps({k:v for k,v in totals.items() if k.startswith('pressure_')}),flush=True)
           Path('engine.py').write_text(s)
           PY

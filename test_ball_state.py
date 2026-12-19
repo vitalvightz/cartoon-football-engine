@@ -388,6 +388,75 @@ class BallStateTests(unittest.TestCase):
                     self.assertTrue(any(g['team']==sides[1-team] and g['minute']==event['minute'] and g['technique']=='clearance' for g in match['goals']))
                     self.assertEqual(match['score'],[sum(g['team']==t for g in match['goals']) for t in sides])
 
+    def test_cross_delivery_height_and_boundaries(self):
+        import random
+        rng=random.Random(1)
+        with patch.object(rng,'gauss',side_effect=lambda mean,sigma:mean):
+            for kind in ('lofted_cross','early_cross','whipped_cross','driven_cross','ground_cross','cutback_cross'):
+                with self.subTest(kind=kind):
+                    out,execution=ball.trace_cross((80,10),(90,30),kind,.75,.2,rng,0)
+                    self.assertTrue(execution['reachable'])
+                    self.assertEqual(execution['terminal']['kind'],'target')
+                    self.assertEqual(execution['end_xyz'],list(out.position))
+                    self.assertGreater(execution['flight_seconds'],0)
+                    if kind in ('lofted_cross','early_cross','whipped_cross'):
+                        self.assertGreaterEqual(out.position[2],.6)
+                        self.assertLessEqual(out.position[2],2.6)
+                    else:
+                        self.assertLessEqual(out.position[2],1.5)
+            for origin,target,want in (
+                ((104.8,34),(106,34),'goal'),
+                ((50,67),(50,70),'touchline'),
+                ((105,40),(106,40),'goal_line'),
+            ):
+                out,execution=ball.trace_cross(origin,target,'ground_cross',.75,.2,rng,0)
+                self.assertFalse(execution['reachable'])
+                self.assertEqual(execution['terminal']['kind'],want)
+            out,execution=ball.trace_cross((104.8,34+3.66+POST_RADIUS),(106,34+3.66+POST_RADIUS),'ground_cross',.75,.2,rng,0)
+            self.assertFalse(execution['reachable'])
+            self.assertIsNone(execution['terminal'])
+            self.assertLess(out.position[0],104.8)
+        self.assertEqual(ball.trace_cross((80,10),(90,30),'whipped_cross',.75,.2,random.Random(42),0),
+                         ball.trace_cross((80,10),(90,30),'whipped_cross',.75,.2,random.Random(42),0))
+
+    def test_indirect_delivery_cannot_score_directly(self):
+        event=dict(kind='goal',side='x_max')
+        self.assertEqual(ball.boundary_restart(event,0,False),('goal_kick',1))
+        self.assertEqual(ball.boundary_restart(event,1,False),('corner',0))
+
+    def test_match_cross_dispatch_and_deflection(self):
+        import engine
+        import random
+        original=ball.trace_cross
+        rng=random.Random(1)
+        with patch.object(rng,'gauss',side_effect=lambda mean,sigma:mean):
+            forced=original((50,67),(50,70),'ground_cross',.75,.2,rng,0)
+        injected=False
+        def trace(*args,**kwargs):
+            nonlocal injected
+            if not injected:
+                injected=True
+                return forced
+            return original(*args,**kwargs)
+        state=engine.new()
+        h,a=engine.fixtures()[0][0]
+        sides=[h,a]
+        with patch.object(ball,'trace_cross',trace):
+            match=engine.match(state,h,a,random.Random(state['seed']))
+        event=next(e for e in match['ball_events'] if e.get('physics')==forced[1]['terminal'])
+        delivery=next(e for e in match['pass_events'] if e.get('physics')==forced[1])
+        self.assertFalse(delivery['completed'])
+        self.assertEqual(delivery['end_xy'],list(forced[0].position[:2]))
+        other=sides[1-sides.index(event['last_touch'])]
+        self.assertTrue(any(r['type']=='throw_in' and r['team']==other and r['reason']==event['reason'] for r in match['restart_events']))
+        crosses=[e for e in match['pass_events'] if e['stage']=='cross']
+        self.assertTrue(any('deflection' in e for e in crosses))
+        for cross in crosses:
+            self.assertTrue('physics' in cross or 'deflection' in cross)
+            if 'deflection' in cross and cross['deflection']['intent']=='corner':
+                terminal=cross['deflection']['terminal']
+                self.assertFalse(terminal and terminal['kind']=='goal')
+
     def test_event_step_free_motion(self):
         initial=BallState((50,34,1),(20,1,8),(2,-40,10))
         self.assertEqual(ball.step_ball_with_events(initial),(step_ball_with_contacts(initial),[]))
