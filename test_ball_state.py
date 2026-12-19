@@ -1350,6 +1350,18 @@ class TrajectoryPredictionTests(unittest.TestCase):
         self.assertGreater(state.velocity[0], 0)
         self.assertEqual((state, events), ball.step_ball_with_events(initial, surface=surface))
 
+    def test_prediction_segments_split_at_bounce(self):
+        initial = BallState((30,34,BALL_RADIUS+.01), (10,0,-8))
+        segments = []
+        samples = list(ball.predict_trajectory(initial, 1, segments=segments))
+        self.assertEqual(samples, list(ball.predict_trajectory(initial, 1)))
+        self.assertEqual(len(segments), 2)
+        self.assertAlmostEqual(segments[0][3][2], BALL_RADIUS)
+        self.assertAlmostEqual(segments[0][1], segments[1][0])
+        self.assertEqual(segments[0][3], segments[1][2])
+        self.assertGreater(segments[1][3][2], BALL_RADIUS)
+        self.assertEqual(segments[-1][3], samples[-1][0].position)
+
     def test_prediction_step_limit(self):
         self.assertEqual(list(ball.predict_trajectory(BallState(), 0)), [])
         with self.assertRaises(ValueError):

@@ -645,7 +645,7 @@ def step_ball_with_events(state, phase=0, target=None, landing=False, surface=DE
     events=[]
     return step_ball_with_contacts(state,phase,events,target,landing,surface,atmosphere,players,properties),events
 
-def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=False, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, players=(), properties=None):
+def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=False, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, players=(), properties=None, *, segments=None):
     """Authoritative fixed tick: sweep, resolve impulse, advance remaining time.
 
     Impact time is interpolated along the swept segment. Providing an
@@ -687,6 +687,11 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
         player_hit=earliest_player_contact(position,end,tick*PHYSICS_DT-remaining,remaining,players) if events is not None and players else None
         if player_hit is not None and (terminal is None or player_hit[0]<terminal[0]):
             terminal=(player_hit[0],'player_contact',None)
+        if segments is not None:
+            fraction = min(1., hit[0] if hit else 1., terminal[0] if terminal else 1.)
+            start_time = tick*PHYSICS_DT-remaining
+            segments.append((start_time, start_time+remaining*fraction, position,
+                             tuple(a+fraction*(b-a) for a,b in zip(position,end))))
         if terminal is not None and (hit is None or terminal[0]<hit[0]):
             fraction,kind,side=terminal
             position=tuple(a+fraction*(b-a) for a,b in zip(position,end))
@@ -735,11 +740,13 @@ def goal_crossing(start,end,team):
     z=start[2]+t*(end[2]-start[2])
     return abs(y-34)<=3.66-BALL_RADIUS and BALL_RADIUS<=z<=2.44-BALL_RADIUS
 
-def predict_trajectory(state, steps, *, phase=0, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, properties=None):
+def predict_trajectory(state, steps, *, phase=0, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, properties=None, segments=None):
     """Yield future states and events using live physics, without speculative player contacts.
 
     Steps count physics ticks (including any unfinished initial tick).
     Times remain on the original ball clock. Stop at rest or a terminal boundary.
+    Optional segments collect (start time, end time, start XYZ, end XYZ) for
+    continuous swept queries, split at every physical impact.
     """
     if type(steps) is not int or steps < 0:
         raise ValueError("Prediction steps must be a non-negative integer")
@@ -747,8 +754,9 @@ def predict_trajectory(state, steps, *, phase=0, surface=DEFAULT_SURFACE, atmosp
         if (state.position[2] <= BALL_RADIUS and not any(state.velocity)
                 and (not surface.sliding or not surface.friction or not any(state.spin[:2]))):
             break
-        state, events = step_ball_with_events(state, phase, surface=surface,
-                                             atmosphere=atmosphere, properties=properties)
+        events = []
+        state = step_ball_with_contacts(state, phase, events, surface=surface,
+                                        atmosphere=atmosphere, properties=properties, segments=segments)
         yield state, events
         if any(event['kind'] not in ('ground', 'goal_frame') for event in events):
             break
