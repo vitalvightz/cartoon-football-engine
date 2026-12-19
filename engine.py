@@ -144,15 +144,27 @@ def match(s,h,a,r):
         probability=control(arrival+2*int(bobble)+max(0,pos[2]-.5))
         pass_execution=dict(direction_error_rad=angle,vertical_speed_ms=vertical,spin=spin,lateral_error_m=round(pos[1],2),arrival_height_m=round(pos[2],2),launch_speed_ms=round(launch,2),arrival_speed_ms=round(arrival,2),flight_seconds=round(elapsed,2),bobble=bobble,underhit=pos[0]<distance,pace='underhit' if pos[0]<distance or arrival<3 else 'overhit' if arrival>desired+2 else 'crisp')
         roll=rng.random()
-        available=max(0,elapsed-(.2+.5*(1-eff(receiver,'anticipation')/100)))
-        acceleration=1+5*eff(receiver,'acceleration')/99
-        speed=3+7*eff(receiver,'pace')/99
-        ramp=speed/acceleration
-        reach=.8+.5*acceleration*min(available,ramp)**2+speed*max(0,available-ramp)
-        failure='underhit' if pos[0]<distance else 'direction' if abs(pos[1])>reach else 'height' if not loft and pos[2]>1.5 else 'first_touch' if roll>=probability else None
+        _,rx,ry=movement_positions[i][receiver]
+        vx,vy=velocities[receiver]
+        sign=1 if i==0 else -1
+        tx=ball[0]+sign*(pos[0]*cs-pos[1]*sn)
+        ty=ball[1]+sign*(pos[0]*sn+pos[1]*cs)
+        reaction=.2+.5*(1-eff(receiver,'anticipation')/100)
+        for t in range(round(elapsed/tick)):
+            if t*tick<reaction:
+                rx+=vx*tick; ry+=vy*tick
+            else:
+                rx,ry,vx,vy=movement.step_player(rx,ry,vx,vy,tx,ty,eff(receiver,'pace'),eff(receiver,'acceleration'),eff(receiver,'agility'),tick)
+        reach=math.hypot(rx-tx,ry-ty)
+        probability=control(arrival+2*int(bobble)+max(0,pos[2]-.5)+math.hypot(vx,vy)*.6)
+        failure='underhit' if pos[0]<distance else 'direction' if reach>.8 else 'height' if not loft and pos[2]>1.5 else 'first_touch' if roll>=probability else None
         pass_execution['failure']=failure
         if failure=='first_touch':
-            vel=tuple(v*.35 for v in vel)
+            contact_error=1-eff(receiver,'first_touch')/100
+            angle_error=rng.gauss(0,.3+contact_error)
+            retained=clamp(.15+contact_error+rng.gauss(0,.12),.05,.85)
+            vx,vy,vz=vel
+            vel=(retained*(vx*math.cos(angle_error)-vy*math.sin(angle_error)),retained*(vx*math.sin(angle_error)+vy*math.cos(angle_error)),abs(vz)*retained)
         if failure:
             while math.hypot(*vel)>.01 and elapsed<30:
                 pos,vel=ball_logic.step_ball(pos,vel,spin,tick,elapsed)
@@ -763,7 +775,15 @@ def match(s,h,a,r):
                                 next_transition=j; break
                             def arrival(k,t):
                                 _,x,y=movement_positions[t][k]
-                                return math.hypot(x-ball[0],y-ball[1])/(3+7*eff(k,'pace')/99)+.2+.5*(1-eff(k,'anticipation')/100)
+                                distance=math.hypot(x-ball[0],y-ball[1])
+                                vx,vy=velocities[k]
+                                speed=3+7*eff(k,'pace')/99
+                                accel=1+5*eff(k,'acceleration')/99
+                                toward=clamp((vx*(ball[0]-x)+vy*(ball[1]-y))/max(.01,distance),-speed,speed)
+                                ramp=(speed-toward)/accel
+                                travel=toward*ramp+.5*accel*ramp*ramp
+                                time=(-toward+math.sqrt(toward*toward+2*accel*distance))/accel if distance<=travel else ramp+(distance-travel)/speed
+                                return time+.2+.5*(1-eff(k,'anticipation')/100)
                             team,winner=min(((t,k) for t in (i,j) for k in line[t]),key=lambda pair:arrival(pair[1],pair[0]))
                             coordinated['second_ball_contests']+=1
                             coordinated['loose_pass_recoveries']+=1
