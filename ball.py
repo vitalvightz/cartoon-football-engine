@@ -49,3 +49,106 @@ def tackle_path(eff, deflect_path, team,kind,defender,attacker,contested=False):
 def in_box(ball, team):
     return (ball[0] if team==0 else 105-ball[0])<=16.5 and abs(ball[1]-34)<=20.16
 
+# SI units; coefficients are provisional until calibrated.
+BALL_MASS=.43
+BALL_RADIUS=.11
+GRAVITY=9.81
+AIR_DRAG=.018
+ROLL_DECEL=.8
+RESTITUTION=.55
+MAGNUS=.001
+
+def step_ball(position,velocity,spin,dt,flight_time=0,phase=0):
+    x,y,z=position
+    vx,vy,vz=velocity
+    sx,sy,sz=spin  # radians per second
+    if z<=BALL_RADIUS and vz<=0:
+        z=BALL_RADIUS
+        speed=math.hypot(vx,vy)
+        scale=max(0,1-ROLL_DECEL*dt/speed) if speed else 0
+        vx*=scale; vy*=scale; vz=0
+        return (x+vx*dt,y+vy*dt,z),(vx,vy,vz)
+    speed=math.sqrt(vx*vx+vy*vy+vz*vz)
+    ax=-AIR_DRAG*speed*vx+MAGNUS*(sy*vz-sz*vy)
+    ay=-AIR_DRAG*speed*vy+MAGNUS*(sz*vx-sx*vz)
+    az=-GRAVITY-AIR_DRAG*speed*vz+MAGNUS*(sx*vy-sy*vx)
+    # Low-spin wake instability: bounded, time-varying transverse force.
+    spin_rate=math.sqrt(sx*sx+sy*sy+sz*sz)
+    wake=.002*speed*speed*math.exp(-(spin_rate/5)**2)
+    horizontal=math.hypot(vx,vy)
+    if horizontal:
+        lateral=wake*(.65*math.sin(11*flight_time+phase)+.35*math.sin(19*flight_time+2*phase))
+        ax-=lateral*vy/horizontal
+        ay+=lateral*vx/horizontal
+        az+=.5*wake*math.sin(13*flight_time+phase)
+    nx=x+vx*dt+.5*ax*dt*dt
+    ny=y+vy*dt+.5*ay*dt*dt
+    nz=z+vz*dt+.5*az*dt*dt
+    vx+=ax*dt; vy+=ay*dt; vz+=az*dt
+    if nz<BALL_RADIUS:
+        nz=BALL_RADIUS
+        vz=-vz*RESTITUTION if vz<-.8 else 0
+        vx*=.85; vy*=.85
+    return (nx,ny,nz),(vx,vy,vz)
+
+# Relative speed, elevation (degrees), sidespin and topspin (rev/s).
+STRIKES={
+    'knuckleball':(.95,12,0,0), 'finesse':(.72,12,7,2),
+    'power':(1,10,0,2), 'topspin':(.85,18,0,8),
+    'chip':(.48,45,0,-5), 'trivela':(.78,15,-7,1),
+    'driven':(.95,5,0,1), 'dipping':(.85,20,2,8),
+    'backspin':(.65,30,0,-7), 'volley':(.95,12,1,3),
+    'half_volley':(.9,10,1,3)
+}
+
+def strike_velocity(kind,direction,shot_power,technique,rng,foot=1,placement=70,composure=70,balance=70,pressure=0,incoming=(0,0,0)):
+    speed,elevation,side,top=STRIKES[kind]
+    error=1-clamp(technique,1,99)/100
+    pressure=clamp(pressure,0,1)
+    stability=1-clamp(balance,1,99)/100
+    placement_error=1-clamp(placement,1,99)/100
+    stress=pressure*(1-clamp(composure,1,99)/100)
+    direction+=rng.gauss(0,.01+.08*placement_error+.04*error+.04*stability+.08*stress)
+    elevation=math.radians(elevation+rng.gauss(0,1+5*error+3*stability+4*stress))
+    speed*= (15+20*clamp(shot_power,1,99)/99)*max(.5,1+rng.gauss(0,.03+.12*error))
+    side=2*math.pi*(foot*side+rng.gauss(0,.15+2*error))
+    top=2*math.pi*(top+rng.gauss(0,.15+2*error))
+    c,s=math.cos(direction),math.sin(direction)
+    horizontal=speed*math.cos(elevation)
+    velocity=(horizontal*c,horizontal*s,speed*math.sin(elevation))
+    if kind in ('volley','half_volley'):
+        velocity=tuple(v+.15*u for v,u in zip(velocity,incoming))
+    return velocity,(-top*s,top*c,side)
+
+def swept_contact(start,end,centre,radius):
+    """First contact fraction along a segment against a sphere."""
+    delta=tuple(b-a for a,b in zip(start,end))
+    offset=tuple(a-b for a,b in zip(start,centre))
+    c=sum(v*v for v in offset)-radius*radius
+    if c<=0: return 0.0
+    a=sum(v*v for v in delta)
+    if not a: return None
+    b=sum(u*v for u,v in zip(offset,delta))
+    disc=b*b-a*c
+    if disc<0: return None
+    t=(-b-math.sqrt(disc))/a
+    return t if 0<=t<=1 else None
+
+def contact_velocity(velocity,normal,surface_velocity=(0,0,0),restitution=.55,friction=.2):
+    """Reflect relative normal velocity and reduce tangential velocity."""
+    relative=tuple(v-u for v,u in zip(velocity,surface_velocity))
+    inward=sum(v*n for v,n in zip(relative,normal))
+    if inward>=0: return velocity
+    return tuple(u+(v-inward*n)*(1-friction)-restitution*inward*n
+                 for u,v,n in zip(surface_velocity,relative,normal))
+
+def goal_crossing(start,end,team):
+    # The entire ball must cross the goal line and fit between posts and bar.
+    plane=105+BALL_RADIUS if team==0 else -BALL_RADIUS
+    dx=end[0]-start[0]
+    if dx*(1 if team==0 else -1)<=0: return False
+    t=(plane-start[0])/dx
+    if not 0<=t<=1: return False
+    y=start[1]+t*(end[1]-start[1])
+    z=start[2]+t*(end[2]-start[2])
+    return abs(y-34)<=3.66-BALL_RADIUS and BALL_RADIUS<=z<=2.44-BALL_RADIUS
