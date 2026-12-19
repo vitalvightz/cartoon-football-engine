@@ -68,6 +68,8 @@ def match(s,h,a,r):
         if in_box(j) and duel_rng.random()<.65*eff(k,'decision')/100:
             return 'contain'
         return duel_rng.choices(['standing','sliding','recovery','shoulder','poke','block'],[35,8*(1+has(k,'aggressive'))*(.35 if in_box(j) else 1),8*eff(k,'pace')/100*(1+has(attacker,'rapid'))*(.35 if in_box(j) else 1),8*eff(k,'strength')/100*(1+has(k,'physical'))*(.5 if in_box(j) else 1),15*eff(k,'decision')/100,12*(1+has(k,'blocker'))])[0]
+    def tackle_recovery(k,attacker,kind):
+        return clamp(.60+(eff(k,'decision')-eff(attacker,'decision'))/200+{'sliding':-.18,'recovery':-.10,'block':-.08,'shoulder':.02,'poke':.04}.get(kind,0),.20,.85)
     def tackle_adjust(k,attacker,kind):
         return duels.tackle_adjust(eff, k, attacker, kind)
     def ground_duel(k,attacker,kind,outcome):
@@ -486,7 +488,7 @@ def match(s,h,a,r):
                         won=move_rng.random()<clamp(.53-tackle_adjust(opponent,carrier,kind)+(skill-eff(opponent,'defend'))/180-.05*pressure-{'nutmeg':.08,'roulette':.07,'elastico':.12,'rainbow_flick':.22}.get(move,0),.15,.85)
                         outcome='beaten defender' if won else move_rng.choices(['dispossessed','heavy touch','forced backwards'],[65,15,20])[0]
                         stats[carrier]['dribbles']+=1; stats[carrier]['dribble_'+move]+=1; stats[carrier]['dribbles_completed']+=int(won)
-                        if outcome=='dispossessed' and duel_rng.random()<.16: outcome='loose ball retained'
+                        if outcome=='dispossessed' and duel_rng.random()>=tackle_recovery(opponent,carrier,kind): outcome='loose ball retained'
                         if (outcome in ('dispossessed','loose ball retained') or outcome=='beaten defender') and challenge_foul(opponent,carrier,kind,i,j): break
                         out=outcome in ('dispossessed','loose ball retained') and tackle_path(j,kind,opponent,carrier,outcome=='loose ball retained')
                         if out: outcome='dispossessed'
@@ -506,7 +508,7 @@ def match(s,h,a,r):
                         contact=duel_rng.random()<clamp(.55+(eff(opponent,'defend')-eff(carrier,'decision'))/180+tackle_adjust(opponent,carrier,tackle),.25,.8)
                         if (contact or not in_box(j)) and challenge_foul(opponent,carrier,tackle,i,j): break
                         if contact:
-                            recover=duel_rng.random()<clamp(.70+.12*(pressure-.5),.55,.85)
+                            recover=duel_rng.random()<tackle_recovery(opponent,carrier,tackle)
                             out=tackle_path(j,tackle,opponent,carrier,not recover)
                             ground_duel(opponent,carrier,tackle,'won' if recover or out else 'lost')
                             if out: break
@@ -722,7 +724,7 @@ def match(s,h,a,r):
                 complete=restart is not None or r.random()<=success
                 if dribble:
                     outcome='beaten defender' if complete else 'forced wide' if tackle=='contain' else move_rng.choice(['dispossessed','heavy touch','forced wide'])
-                    if outcome=='dispossessed' and duel_rng.random()<.16: outcome='loose ball retained'
+                    if outcome=='dispossessed' and duel_rng.random()>=tackle_recovery(marker,creator,tackle): outcome='loose ball retained'
                     if tackle!='contain' and (outcome in ('dispossessed','loose ball retained') or outcome=='beaten defender') and challenge_foul(marker,creator,tackle,i,j): continue
                     out=outcome in ('dispossessed','loose ball retained') and tackle_path(j,tackle,marker,creator,outcome=='loose ball retained')
                     if out: outcome='dispossessed'
