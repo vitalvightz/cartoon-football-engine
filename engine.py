@@ -89,6 +89,14 @@ def match(s,h,a,r):
         reach={'standing':1.0,'sliding':1.8,'recovery':1.2,'shoulder':.7,'poke':1.3,'block':1.0}.get(kind,0)
         return tackle_gap(k,attacker)<=reach
     def tackle_type(k,attacker):
+        # Close down the carrier before choosing a challenge.
+        saved=movement_targets[j][k]
+        for _ in range(20):
+            if tackle_gap(k,attacker)<=1.8: break
+            _,ax,ay=movement_positions[i][attacker]
+            movement_targets[j][k]=(saved[0],ax,ay)
+            advance_time(tick)
+        movement_targets[j][k]=saved
         gap=tackle_gap(k,attacker)
         if gap>1.8: return 'contain'
         commitment=ball_logic.challenge_commitment(eff(k,'aggression'),eff(k,'bravery'),eff(k,'decision'),p(k)['temperament'],clamp(1-gap/2,0,1),.65 if in_box(j) else .15)
@@ -681,8 +689,6 @@ def match(s,h,a,r):
                         move=move_rng.choices(['burst','knock_and_run','body_feint','stepover','nutmeg','roulette','drag_back','elastico','rainbow_flick'],[pace/4,pace/6,technique/4,technique/7*(1+has(carrier,'flair')),2,1,5,.5,.08])[0]
                         skill=pace if move in ('burst','knock_and_run') else technique
                         kind=tackle_type(opponent,carrier)
-                        if kind=='contain':
-                            ground_duel(opponent,carrier,kind,'contained'); continue
                         won=move_rng.random()<clamp(.53-tackle_adjust(opponent,carrier,kind)+(skill-eff(opponent,'defend'))/180-.05*pressure-{'nutmeg':.08,'roulette':.07,'elastico':.12,'rainbow_flick':.22}.get(move,0),.15,.85)
                         won=won or not tackle_contact(opponent,carrier,kind)
                         outcome='beaten defender' if won else move_rng.choices(['dispossessed','heavy touch','forced backwards'],[65,15,20])[0]
