@@ -270,7 +270,7 @@ def match(s,h,a,r):
         def weight(d,t): return coverage(d,landing if t==j else -landing,t==i,t)*(.5+eff(d,'decision')/100)
         x=defense_rng.choices(a,[weight(d,i) for d in a])[0]; y=defense_rng.choices(b,[weight(d,j) for d in b])[0]
         coordinated['second_ball_contests']+=1; coordinated['clearance_contests']+=1
-        skill='aerial' if kind=='long clearance' else 'strength'
+        skill='jumping_reach' if kind=='long clearance' else 'strength'
         chance=clamp(.5+(eff(x,skill)-eff(y,skill))/180+.12*(weight(x,i)-weight(y,j)),.15,.85)
         if kind=='long clearance' and aerial_rng.random()<.75:
             winner,event=aerial_duel(x,y,'long clearance',clamp(.5+(aerial_skill(x)-aerial_skill(y))/140,.12,.88))
@@ -548,7 +548,7 @@ def match(s,h,a,r):
                     launch=from_goal_kick and aerial_rng.random()<clamp(.40+.45*(direct[i]-.5)+.20*(press[j]-.5),.15,.80)
                     if from_goal_kick:
                         targets=[k for k in options if position(k,i,"attack")[2]>=.5] if launch else [k for k in options if position(k,i,"attack")[2]<.5]
-                        if targets: receiver=choose(targets,[eff(k,'aerial') if launch else eff(k,'passing') for k in targets])
+                        if targets: receiver=choose(targets,[eff(k,'jumping_reach') if launch else eff(k,'passing') for k in targets])
                         kind='chipped' if launch else 'short'
                         coordinated['long_goal_kicks']+=int(launch)
                     else: kind=pass_type(carrier,receiver)
@@ -659,7 +659,7 @@ def match(s,h,a,r):
                 if not substitute(i,k,True): line[i].remove(k)
                 award('dropped_ball',i,'injury stoppage')
                 continue
-            aerial_edge=max(eff(k,'aerial') for k in attackers)-max(eff(k,'aerial') for k in defenders)
+            aerial_edge=max(eff(k,'jumping_reach') for k in attackers)-max(eff(k,'jumping_reach') for k in defenders)
             def anticipation(k):
                 return eff(k,'anticipation')/100
             if restart is None and not pending and abs(ball[1]-34)>=7 and (ball[0] if i==0 else 105-ball[0])>=52.5:
@@ -795,10 +795,10 @@ def match(s,h,a,r):
                         creator=runner
                         early_delivery=abs(ball[1]-34)>=7 and (ball[0] if i==0 else 105-ball[0])>=52.5 and r.random()<delivery_chance()
             cross=early_delivery; candidates=attackers
-            shooter=choose(candidates,[(3 if role(k)=='ST' else 1.6 if role(k) in ('LW','RW','AM') else .35 if role(k) in ('CB','LB','RB') else .8)*(eff(k,'aerial')/65 if cross else eff(k,'finish')/65)*(1.15 if cross and has(k,'aerial') else 1)*coverage(k,zone,True,i) for k in candidates])
+            shooter=choose(candidates,[(3 if role(k)=='ST' else 1.6 if role(k) in ('LW','RW','AM') else .35 if role(k) in ('CB','LB','RB') else .8)*(eff(k,'jumping_reach')/65 if cross else eff(k,'finish')/65)*(1.15 if cross and has(k,'aerial') else 1)*coverage(k,zone,True,i) for k in candidates])
             if cross and restart is None:
                 central=[k for k in candidates if k!=creator and abs(attack_width(k,i))<.6]
-                if central and shooter not in central: shooter=max(central,key=lambda k:eff(k,"aerial")*coverage(k,0,True,i))
+                if central and shooter not in central: shooter=max(central,key=lambda k:eff(k,"jumping_reach")*coverage(k,0,True,i))
                 if not central: cross=False
             if restart in ("penalty","direct_free_kick"): shooter=creator
             delivery=None; second_ball=False
@@ -815,7 +815,7 @@ def match(s,h,a,r):
                 if restart is None:
                     options=[k for k in central if position(k,i,'attack')[2]>=.60]
                     if options:
-                        shooter=choose(options,[(1+space(k)/8)*(eff(k,'finish')+eff(k,'aerial'))*(1+eff(creator,'decision')/100*space(k)/10) for k in options])
+                        shooter=choose(options,[(1+space(k)/8)*(eff(k,'finish')+eff(k,'jumping_reach'))*(1+eff(creator,'decision')/100*space(k)/10) for k in options])
                 marker=min(opponents,key=lambda d:marking_distance(shooter,d)/(1+eff(d,'decision')/100),default=marker)
                 target_depth=position(shooter,i,'attack')[2]
                 intelligence=(eff(creator,'decision')/100+anticipation(creator))/2
@@ -925,7 +925,7 @@ def match(s,h,a,r):
             # Technique is chosen before resolution; cross represents an aerial delivery.
             flair=1+eff(shooter,'flair')/100
             if cross and aerial:
-                technique=shot_rng.choices(['header','diving_header','volley','half_volley','overhead_kick'],[75+eff(shooter,'aerial')/10,2,12,10,flair])[0]
+                technique=shot_rng.choices(['header','diving_header','volley','half_volley','overhead_kick'],[75+eff(shooter,'jumping_reach')/10,2,12,10,flair])[0]
             elif restart=='penalty':
                 technique=shot_rng.choices(['placed','power','panenka'],[65,34,flair])[0]
             elif restart=='direct_free_kick':
