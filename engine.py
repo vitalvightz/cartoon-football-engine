@@ -444,6 +444,11 @@ def match(s,h,a,r):
                     step+=1
                     clock+=timing_rng.uniform(2,6)*(1.15-.3*press[j])
                     options=[k for k in attackers if k!=carrier]
+                    # Prefer legal passing options before attempting a delivery.
+                    if len(line[j])>=2 and not (step==0 and (kick or active_restart and active_restart[0]=='throw_in')):
+                        limit=max(.5,(ball[0] if i==0 else 105-ball[0])/105,1-sorted(defensive_depth(d,j) for d in line[j])[1])
+                        onside=[k for k in options if position(k,i,'attack')[2]<=limit]
+                        options=onside or options
                     receiver=select_receiver(carrier,options)
                     nearby=pressure_order(defenders,j)[:2]
                     pressure=press[j]*mean([eff(k,'stamina')/100 for k in nearby])
