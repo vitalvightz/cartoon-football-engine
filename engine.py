@@ -1,4 +1,5 @@
-import ball, duels, discipline, passing, movement
+import ball as ball_logic
+import duels, discipline, passing, movement
 import random, math
 from collections import Counter
 from players import BENCHES, PROFILE_KEYS, ROSTERS, add_benches, new
@@ -20,15 +21,15 @@ def match(s,h,a,r):
         if next_restart is None: next_restart=(kind,team,reason)
     ball=[52.5,34.0]; ball_events=[]
     def locate(team,depth,wide):
-        return ball.locate(ball, team, depth, wide)
+        return ball_logic.locate(ball, team, depth, wide)
     def ball_path(team, dx, dy, reason):
-        return ball.ball_path(ball, ball_events, minute, sides, award, team, dx, dy, reason)
+        return ball_logic.ball_path(ball, ball_events, minute, sides, award, team, dx, dy, reason)
     def inaccurate_path(team,depth,wide,reason,skill,pressure,spread):
-        return ball.inaccurate_path(ball, restart_rng, ball_path, team, depth, wide, reason, skill, pressure, spread)
+        return ball_logic.inaccurate_path(ball, restart_rng, ball_path, team, depth, wide, reason, skill, pressure, spread)
     def deflect_path(team,reason,incoming,force,angle,skill,proximity=1):
-        return ball.deflect_path(restart_rng, ball_path, team, reason, incoming, force, angle, skill, proximity)
+        return ball_logic.deflect_path(restart_rng, ball_path, team, reason, incoming, force, angle, skill, proximity)
     def tackle_path(team,kind,defender,attacker,contested=False):
-        return ball.tackle_path(eff, deflect_path, team, kind, defender, attacker, contested)
+        return ball_logic.tackle_path(eff, deflect_path, team, kind, defender, attacker, contested)
     def aerial_skill(k):
         return duels.aerial_skill(eff, k)
     def aerial_duel(x,y,context,chance):
@@ -61,7 +62,7 @@ def match(s,h,a,r):
         offender,victim,t=(y,x,j) if defense_rng.random()<.5 else (x,y,i)
         return challenge_foul(offender,victim,kind,1-t,t,base)
     def in_box(team):
-        return ball.in_box(ball, team)
+        return ball_logic.in_box(ball, team)
     def tackle_type(k,attacker):
         if in_box(j) and duel_rng.random()<.65*eff(k,'decision')/100:
             return 'contain'
