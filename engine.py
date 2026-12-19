@@ -160,6 +160,8 @@ def match(s,h,a,r):
     variation={k:r.gauss(0, 5.5-.15*p(k)["consistency"]) for keys in line for k in keys}
     referee=detail.uniform(.85,1.15)
     direct=[1-TACTICS[t][0] for t in sides]; press=[TACTICS[t][1] for t in sides]; aerial_losses=[0,0]
+    # Independent width preference: neutral until a team-specific tactic is configured.
+    width_preference=[.65,.65]
     def substitute(i,k,forced=False):
         return squads.substitute(used, minute, windows, p, sides, benches, score, detail, stats, instructions, line, entered, variation, r, events, i, k, forced)
     zones=[Counter(),Counter()]
@@ -389,7 +391,7 @@ def match(s,h,a,r):
                     if k not in line[t]: del movement_positions[t][k]
                 for k in line[t]:
                     pos,w,d=phase_assignments[t][phase_name].get(k,(p(k)['pos'],0,.055))
-                    if phase_name=='attack' and pos in ('LW','RW','LM','RM','LB','RB') and w: w=math.copysign(.90,w)
+                    if phase_name=='attack' and pos in ('LW','RW','LM','RM','LB','RB') and w: w=math.copysign(.65+.33*width_preference[t],w)
                     if phase_name=='attack' and k!=holder and pos!='GK' and len(line[j])>=2:
                         limit=max(.5,(ball[0] if i==0 else 105-ball[0])/105,1-sorted(defensive_depth(opponent,j) for opponent in line[j])[1])
                         d=min(d,limit+.04*(1-eff(k,'decision')/100))
