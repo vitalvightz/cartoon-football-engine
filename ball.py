@@ -54,18 +54,28 @@ def in_box(ball, team):
 BALL_MASS=.43
 BALL_RADIUS=.11
 GRAVITY=9.81
-AIR_DRAG=.018
+DRAG_SCALE=.5*101325/(287.05*288.15)*math.pi*BALL_RADIUS**2/BALL_MASS
+
+def air_drag(speed):
+    # Goff, Asai & Hong (2014), Eq. 4, Brazuca non-spin wind-tunnel fit.
+    # https://doi.org/10.1177/1754337114526173
+    # Clamp to the measured 7–35 m/s range.
+    return DRAG_SCALE*(.188995+.275177/(1+math.exp((clamp(speed,7,35)-12.8644)/.60823)))
+
+DROP_DRAG=air_drag(7)
+AIR_DRAG=air_drag(20)  # Supercritical reference for approximate launch aiming.
 ROLL_DECEL=.8
-RESTITUTION=.55
+RESTITUTION=.55  # Goal-frame contact.
+GROUND_RESTITUTION=math.sqrt(math.expm1(2*DROP_DRAG*.8)/(-math.expm1(-4*DROP_DRAG)))
 MAGNUS=.001
 PHYSICS_DT=1/240  # Numerical resolution; convergence must be validated.
 
 @dataclass(frozen=True)
 class Surface:
-    """Provisional effective coefficients; defaults preserve legacy trajectories.
+    """Effective coefficients; default rebound targets 0.8 m from a 2 m drop.
     Sliding and impact friction share one coefficient; spin decay affects vertical spin only."""
     rolling_decel: float=ROLL_DECEL
-    restitution: float=RESTITUTION
+    restitution: float=GROUND_RESTITUTION
     friction: float=.2
     sliding: bool=False
     spin_decay: float=0.
@@ -89,7 +99,7 @@ class Surface:
             roll_speed_mps>0 and roll_distance_m>0 and 0<=rebound_height_m<=2):
             raise ValueError("Invalid pitch test measurements")
         # Constant rolling deceleration; invert the vertical quadratic drag model.
-        e=math.sqrt(math.expm1(2*AIR_DRAG*rebound_height_m)/(-math.expm1(-4*AIR_DRAG)))
+        e=math.sqrt(math.expm1(2*DROP_DRAG*rebound_height_m)/(-math.expm1(-4*DROP_DRAG)))
         if e>1:
             raise ValueError("Rebound exceeds passive model limit")
         return cls(rolling_decel=roll_speed_mps**2/(2*roll_distance_m),
@@ -212,9 +222,8 @@ class BallProperties:
     @property
     def drag(self):
         # NASA drag equation: a = rho * Cd * frontal area * speed² / (2m).
-        # Density is applied separately by Atmosphere. None preserves legacy drag.
-        return AIR_DRAG if self.drag_coefficient is None else (
-            .5*101325/(287.05*288.15)*self.drag_coefficient*math.pi*BALL_RADIUS**2/BALL_MASS)
+        # Density is applied separately by Atmosphere. None uses the low-speed reference.
+        return DROP_DRAG if self.drag_coefficient is None else DRAG_SCALE*self.drag_coefficient
 
 @dataclass(frozen=True)
 class BallState:
@@ -262,27 +271,30 @@ def advance_ball(position,velocity,spin,dt,flight_time=0,phase=0,atmosphere=DEFA
         scale=max(0,1-ROLL_DECEL*dt/speed) if speed else 0
         distance_factor=(1+scale)*duration/2
         return (x+vx*distance_factor,y+vy*distance_factor,z),(vx*scale,vy*scale,0)
-    ux,uy,uz=(v-w for v,w in zip(velocity,atmosphere.wind_at(flight_time))) if atmosphere!=DEFAULT_ATMOSPHERE else velocity
     density=atmosphere.density_ratio
-    drag=AIR_DRAG if properties is None else properties.drag
-    speed=math.sqrt(ux*ux+uy*uy+uz*uz)
-    ax=density*(-drag*speed*ux+MAGNUS*(sy*uz-sz*uy))
-    ay=density*(-drag*speed*uy+MAGNUS*(sz*ux-sx*uz))
-    az=-GRAVITY-density*drag*speed*uz+density*MAGNUS*(sx*uy-sy*ux)
-    # Low-spin wake instability: bounded, time-varying transverse force.
-    spin_rate=math.sqrt(sx*sx+sy*sy+sz*sz)
-    wake=density*.002*speed*speed*math.exp(-(spin_rate/5)**2)
-    horizontal=math.hypot(ux,uy)
-    if horizontal:
-        lateral=wake*(.65*math.sin(11*flight_time+phase)+.35*math.sin(19*flight_time+2*phase))
-        ax-=lateral*uy/horizontal
-        ay+=lateral*ux/horizontal
-        az+=.5*wake*math.sin(13*flight_time+phase)
-    nx=x+vx*dt+.5*ax*dt*dt
-    ny=y+vy*dt+.5*ay*dt*dt
-    nz=z+vz*dt+.5*az*dt*dt
-    vx+=ax*dt; vy+=ay*dt; vz+=az*dt
-    return (nx,ny,nz),(vx,vy,vz)
+    def acceleration(velocity,t):
+        ux,uy,uz=(v-w for v,w in zip(velocity,atmosphere.wind_at(t))) if atmosphere!=DEFAULT_ATMOSPHERE else velocity
+        speed=math.sqrt(ux*ux+uy*uy+uz*uz)
+        # Density scales Reynolds number approximately (viscosity held constant).
+        drag=air_drag(speed*density) if properties is None or properties.drag_coefficient is None else properties.drag
+        ax=density*(-drag*speed*ux+MAGNUS*(sy*uz-sz*uy))
+        ay=density*(-drag*speed*uy+MAGNUS*(sz*ux-sx*uz))
+        az=-GRAVITY-density*drag*speed*uz+density*MAGNUS*(sx*uy-sy*ux)
+        # Low-spin wake instability: bounded, time-varying transverse force.
+        spin_rate=math.sqrt(sx*sx+sy*sy+sz*sz)
+        wake=density*.002*speed*speed*math.exp(-(spin_rate/5)**2)
+        horizontal=math.hypot(ux,uy)
+        if horizontal:
+            lateral=wake*(.65*math.sin(11*t+phase)+.35*math.sin(19*t+2*phase))
+            ax-=lateral*uy/horizontal
+            ay+=lateral*ux/horizontal
+            az+=.5*wake*math.sin(13*t+phase)
+        return ax,ay,az
+
+    # Second-order midpoint integration of both velocity and position.
+    middle=tuple(v+a*dt/2 for v,a in zip(velocity,acceleration(velocity,flight_time)))
+    return (tuple(p+v*dt for p,v in zip(position,middle)),
+            tuple(v+a*dt for v,a in zip(velocity,acceleration(middle,flight_time+dt/2))))
 
 # Relative speed, elevation (degrees), sidespin and topspin (rev/s).
 STRIKES={

@@ -564,10 +564,36 @@ class BallStateTests(unittest.TestCase):
         initial=BallState((50,34,1),(20,1,8),(2,-40,10))
         self.assertEqual(ball.step_ball_with_events(initial),(step_ball_with_contacts(initial),[]))
 
+    def test_wind_tunnel_reference_trajectories(self):
+        # Goff et al. (2014), Figs. 8–9: Brazuca at 20 m.
+        # Model trajectories use measured drag but omit wake; allow small differences.
+        for speed,angle,time,height,arrival in ((30,10,.752,.938,24.22),
+                                                (20,22,1.189,1.564,16.03)):
+            a=math.radians(angle)
+            state=BallState((30,34,BALL_RADIUS),(speed*math.cos(a),0,speed*math.sin(a)))
+            end,event,_=ball.trace_shot(state,target=(1,0,50))
+            self.assertEqual(event['kind'],'target')
+            self.assertLess(abs(end.elapsed-time),.03)
+            self.assertLess(abs(end.position[2]-BALL_RADIUS-height),.1)
+            self.assertLess(abs(math.hypot(*end.velocity)-arrival),.5)
+
+    def test_default_pitch_rebound(self):
+        state=BallState((50,34,BALL_RADIUS+2))
+        peak=0
+        bounced=False
+        for _ in range(480):
+            state,events=ball.step_ball_with_events(state)
+            bounced|=any(e['kind']=='ground' for e in events)
+            if bounced:
+                peak=max(peak,state.position[2]-BALL_RADIUS)
+                if state.velocity[2]<=0:
+                    break
+        self.assertAlmostEqual(peak,.8,places=3)
+
     def test_flight_timestep_convergence(self):
         # Numerical reference only; this does not validate aerodynamic coefficients.
         for velocity,spin in (((29,0,4),(0,10,0)), ((20,0,9),(0,-40,35)),
-                              ((27,0,6),(0,0,0))):
+                              ((27,0,6),(0,0,0)), ((35*math.cos(math.radians(25)),0,35*math.sin(math.radians(25))),(0,0,0))):
             with self.subTest(velocity=velocity,spin=spin):
                 results=[]
                 for hz in (60,120,240,480,1920):
@@ -591,7 +617,8 @@ class BallStateTests(unittest.TestCase):
                 reference,apex=results[-1]
                 for errors in ([math.dist(p,reference) for p,_ in results],
                                [abs(z-apex) for _,z in results]):
-                    self.assertEqual(errors,sorted(errors,reverse=True))
+                    # Sampled apex/contact errors need not decrease monotonically below 0.1 mm.
+                    self.assertEqual([max(e,.0001) for e in errors],sorted([max(e,.0001) for e in errors],reverse=True))
                 for finer in (results[3],results[4]):
                     self.assertLess(math.dist(results[2][0],finer[0]),.05)
                     self.assertLess(abs(results[2][1]-finer[1]),.02)
@@ -855,7 +882,10 @@ class AtmosphereTests(unittest.TestCase):
         cross=state.step(atmosphere=ball.Atmosphere(wind=(0,5,0)))
         self.assertGreater(cross.velocity[1],0)
         matched=state.step(atmosphere=ball.Atmosphere(wind=state.velocity))
-        self.assertEqual(matched.velocity,(20,0,-ball.GRAVITY*PHYSICS_DT))
+        self.assertEqual(matched.velocity[:2],(20,0))
+        # Gravity creates vertical relative airspeed during the step.
+        self.assertGreater(matched.velocity[2],-ball.GRAVITY*PHYSICS_DT)
+        self.assertAlmostEqual(matched.velocity[2],-ball.GRAVITY*PHYSICS_DT,places=6)
 
     def test_density_and_ground_isolation(self):
         state=BallState((50,34,2),(20,0,0))
