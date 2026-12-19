@@ -21,7 +21,7 @@ def recover_deflection(position, i, defensive_depth, ball, attack_width, defensi
     coordinated['second_ball_contests']+=1
     return max((i,j),key=lambda team:max((reach(k,team) for k in line[team]),default=0)*defense_rng.uniform(.7,1.3))
 
-def read_pass(line, j, role, ball, i, position, attack_width, defensive_depth, defensive_width, eff, defense_rng, locate, press, intervention, deflect_path, recover_deflection, candidates,receiver,kind,passer):
+def read_pass(line, j, role, ball, i, position, attack_width, defensive_depth, defensive_width, eff, defense_rng, locate, press, intervention, deflect_path, recover_deflection, candidates,receiver,kind,passer,trajectory=None):
     if kind=='chipped': return None
     active=[k for k in candidates if k in line[j] and role(k)!='GK']
     if not active: return None
@@ -36,12 +36,13 @@ def read_pass(line, j, role, ball, i, position, attack_width, defensive_depth, d
     speed=math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*length)
     pos=(0,0,ball_logic.BALL_RADIUS)
     vel=(speed*ax/length,speed*ay/length,0)
-    trajectory=[]
-    elapsed=0
-    while math.hypot(*pos[:2])<length and math.hypot(*vel)>.01 and elapsed<30:
-        pos,vel=ball_logic.step_ball(pos,vel,(0,0,0),.1,elapsed)
-        elapsed+=.1
-        trajectory.append((elapsed,pos))
+    if trajectory is None:
+        trajectory=[]
+        elapsed=0
+        while math.hypot(*pos[:2])<length and math.hypot(*vel)>.01 and elapsed<30:
+            pos,vel=ball_logic.step_ball(pos,vel,(0,0,0),.1,elapsed)
+            elapsed+=.1
+            trajectory.append((elapsed,pos))
     def reach(k):
         px=1-defensive_depth(k,j)-x; py=-defensive_width(k,j)-y
         px,py=105*px,34*py
@@ -53,7 +54,7 @@ def read_pass(line, j, role, ball, i, position, attack_width, defensive_depth, d
             available=max(0,elapsed-reaction)
             ramp=top_speed/acceleration
             travel=.5*acceleration*min(available,ramp)**2+top_speed*max(0,available-ramp)
-            return math.hypot(px-pos[0],py-pos[1])-travel-.8
+            return math.hypot(px-pos[0],py-pos[1])-travel-.8 if pos[2]<=1.5 else math.inf
         return float(any(gap(sample)<=0 for sample in trajectory))
     k=max(active,key=lambda k:reach(k)*(eff(k,'anticipation')+eff(k,'defend')))
     chance=.035*reach(k)*(eff(k,'anticipation')+eff(k,'defend'))/150*(.5+.5*eff(k,'concentration')/100)*(1+.35*(kind in ('forward','through_ball','cutback')))*(1.5-eff(passer,'passing')/150)
