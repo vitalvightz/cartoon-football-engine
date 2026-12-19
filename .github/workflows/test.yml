@@ -18,7 +18,7 @@ jobs:
           from collections import Counter
           sys.path.insert(0, '/tmp')
           import engine
-          for label, mod in [('Z14.4', engine)]:
+          for label, mod in [('Z14.5', engine)]:
               state = mod.new()
               totals = Counter()
               count = 0
