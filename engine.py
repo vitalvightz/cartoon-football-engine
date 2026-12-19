@@ -558,7 +558,7 @@ def match(s,h,a,r):
                     holder=carrier
                     depth=(ball[0] if i==0 else 105-ball[0])/105
                     pressure=max((pressure_reach(d,j) for d in defenders if d in line[j]),default=0)
-                    if depth>.55 and timing_rng.random()<clamp((depth-.55)*eff(carrier,'decision')/80*(1-.65*clamp(pressure,0,1)),0,.45):
+                    if depth>.48 and timing_rng.random()<clamp((depth-.48)*eff(carrier,'decision')/80*(1-.45*clamp(pressure,0,1)),0,.45):
                         creator=carrier; break
                 else:
                     creator=None; next_transition=i; holder=carrier
