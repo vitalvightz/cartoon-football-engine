@@ -78,13 +78,17 @@ def match(s,h,a,r):
         x,y=lane(k),lane(receiver)
         distance,advance,_=pass_geometry(receiver)
         forward=advance/105
+        lateral=abs(34*attack_width(receiver,i)-(ball[1]-34)*(1 if i==0 else -1))
+        receiver_depth=position(receiver,i,'attack')[2]
+        backline=1-sorted(defensive_depth(d,j) for d in line[j])[1] if len(line[j])>=2 else .98
+        behind_line=receiver_depth>=backline-.08 and receiver_depth<=backline+.03
         awareness=eff(k,'decision')/100
         high=clamp((press[j]-.35)*2,0,1)
         crowded=mean([coverage(d,-y,False,j) for d in defenders])
         opposite=mean([coverage(d,-x,False,j) for d in defenders])
         space=clamp((opposite-crowded)*3,0,1)
         direct_option=1+awareness*(high+.6*(transition==i))
-        return pass_rng.choices(['short','forward','backward','switch','through_ball','chipped','backheel','layoff','cutback'],[45 if distance<=25 else 0,25*direct_option if forward>.05 else 0,20 if forward<-.05 else 0,12*(1+awareness*(high+space)) if x*y==-1 or distance>25 and abs(forward)<=.05 else 0,(12 if final else 3)*(1+has(k,'vision'))*direct_option if forward>.1 else 0,5*direct_option if distance>25 and (high>.4 or forward>.15) else 0,.10*(1+has(k,'flair')) if abs(forward)<.25 and x*y!=-1 else 0,8 if forward<-.05 and role(k)=='ST' else 0,15*(1+awareness*crowded) if final and x and not y and forward<0 else 0])[0]
+        return pass_rng.choices(['short','forward','backward','switch','through_ball','chipped','backheel','layoff','cutback'],[45 if distance<=25 else 0,25*direct_option if forward>.05 else 0,20 if forward<-.05 else 0,12*(1+awareness*(high+space)) if lateral>=30 else 0,(12 if final else 3)*(1+has(k,'vision'))*direct_option if forward>.1 and behind_line else 0,5*direct_option if distance>25 and (high>.4 or forward>.15) else 0,.10*(1+has(k,'flair')) if abs(forward)<.25 and x*y!=-1 else 0,8 if forward<-.05 and role(k)=='ST' else 0,15*(1+awareness*crowded) if final and x and not y and forward<0 else 0])[0]
     def record_pass(k,receiver,kind,complete,stage):
         nonlocal holder
         if stage=='build_up' and active_restart and active_restart[0]=='throw_in' and chain==step==0:
