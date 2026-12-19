@@ -163,6 +163,10 @@ def contact_impulse(velocity,spin,normal,surface_velocity=(0,0,0),restitution=.5
     Body mass is translational effective mass; infinity represents a fixed surface.
     Tangential restitution is opt-in pending surface measurements.
     """
+    if not (0<=restitution<=1 and 0<=tangential_restitution<=1 and math.isfinite(friction) and friction>=0 and body_mass>0):
+        raise ValueError("Invalid contact coefficients or body mass")
+    if any(len(v)!=3 or not all(math.isfinite(x) for x in v) for v in (velocity,spin,normal,surface_velocity)) or not math.isclose(math.hypot(*normal),1,rel_tol=0,abs_tol=1e-9):
+        raise ValueError("Contact requires finite 3D vectors and a unit normal")
     def cross(a,b):
         return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
     arm=tuple(-BALL_RADIUS*n for n in normal)
