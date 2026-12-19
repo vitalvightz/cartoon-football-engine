@@ -74,8 +74,14 @@ def match(s,h,a,r):
         if out: return out,next_restart[1]==j,None
         coordinated['second_ball_contests']+=1
         def arrival(player,team):
-            if player in (k,attacker):
+            if player==attacker:
                 x,y=origin
+            elif player==k:
+                w,d=position(k,j,'defend')[1:]
+                dx,dy=((105*d,34*(1+w)) if j==0 else (105*(1-d),34*(1-w)))
+                gap=math.hypot(dx-origin[0],dy-origin[1])
+                reach=min(1,gap)/max(gap,1e-9)
+                x,y=origin[0]+(dx-origin[0])*reach,origin[1]+(dy-origin[1])*reach
             else:
                 w,d=position(player,team,'attack' if team==i else 'defend')[1:]
                 x,y=(105*d,34*(1+w)) if team==0 else (105*(1-d),34*(1-w))
