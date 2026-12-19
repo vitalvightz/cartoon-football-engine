@@ -1,3 +1,4 @@
+import squads, defending
 import ball as ball_logic
 import duels, discipline, passing, movement
 import random, math
@@ -146,58 +147,21 @@ def match(s,h,a,r):
         line.append(keys); benches.append(available)
     shapes=[START_SHAPES[t] for t in sides]; assignments=[{},{}]; phase_assignments=[{},{}]; phase_shapes=[{},{}]; last_change=[0,0]; shape_keys=[None,None]; recent=[[],[]]; turnovers=[[],[]]; instructions=[None,None]; instruction_start=[0,0]; transition=None; coordinated=Counter()
     def assign(keys,name):
-        remaining=[k for k in keys if P[k]['pos']!='GK']; result={}; slots=formation_slots(name)
-        # Assign exact roles first, then best available compatible players.
-        while remaining and slots:
-            k,slot=max(((k,slot) for k in remaining for slot in slots),key=lambda pair:(player_fit(P[pair[0]],pair[1][0]),P[pair[0]]['ovr']))
-            result[k]=slot; remaining.remove(k); slots.remove(slot)
-        return result
+        return squads.assign(P, keys, name)
     def refresh(t):
-        base=shapes[t]
-        phase_assignments[t]['base']=assignments[t]
-        attack={'4-3-3':'3-4-3','4-2-3-1':'3-4-2-1','3-5-2':'3-4-1-2','5-3-2':'3-5-2','5-4-1':'3-4-2-1'}.get(base,base)
-        defend={'4-3-3':'4-5-1','4-2-3-1':'4-4-2','3-5-2':'5-3-2','3-4-1-2':'5-3-2','3-4-3':'5-4-1'}.get(base,base)
-        for phase,name in [('attack',attack),('defend',defend)]:
-            a=assign(line[t],name)
-            if mean([player_fit(P[k],v[0]) for k,v in a.items()] or [1])<.78: name=base; a=assign(line[t],base)
-            phase_shapes[t][phase]=name; phase_assignments[t][phase]=a
+        return squads.refresh(shapes, phase_assignments, assignments, assign, line, P, phase_shapes, t)
     def role(k):
         return assignments[0].get(k,assignments[1].get(k,(P[k]['pos'],0,.1)))[0]
     def p(k): return reserve[k] if k in reserve else P[k]
     def eff(k,attr):
-        q=p(k); tr=q['traits']; pressure=abs(score[0]-score[1])<=1
-        modifier=variation[k]- (2 if k in entered and minute-entered[k]<3 and attr in ('decision','passing','defend') else 0)+(1 if pressure and 'composed' in tr else 0)-(2 if pressure and 'nervous' in tr else 0)
-        if attr=='decision' and 'distracted' in tr: modifier-=1
-        if attr in ('decision','passing','defend'): modifier-=8*(1-player_fit(q,role(k)))
-        if attr=='keeping' and 'reflexes' in tr: modifier+=2
-        return clamp(q[attr]*(.72+.28*q['fitness']/100)+q['form']+modifier+(.12*(q['important_matches']-10) if pressure else 0)+(.08*(q['adaptability']-10) if minute>60 else 0),5,100)
+        return squads.eff(p, score, variation, entered, minute, role, k, attr)
     def choose(keys,weights): return r.choices(keys,weights=[max(.01,w) for w in weights],k=1)[0]
     def has(k,t): return t in p(k)['traits']
     variation={k:r.gauss(0, 5.5-.15*p(k)["consistency"]) for keys in line for k in keys}
     referee=detail.uniform(.85,1.15)
     direct=[1-TACTICS[t][0] for t in sides]; press=[TACTICS[t][1] for t in sides]; aerial_losses=[0,0]
     def substitute(i,k,forced=False):
-        if used[i]>=5 or (minute!=46 and minute not in windows[i] and len(windows[i])>=3): return False
-        pos=p(k)['pos']; tactical,judgement,adaptability,risk,decisiveness=MANAGERS[sides[i]]
-        groups=[('CB','LB','RB'),('CM','DM','AM'),('LW','RW','LM','RM','ST')]
-        options=[b for b in benches[i] if p(b)['pos']==pos or any(pos in g and p(b)['pos'] in g for g in groups)]
-        if not options: return False
-        losing=score[i]<score[1-i]; winning=score[i]>score[1-i]
-        def value(b):
-            q=p(b); return q['ovr']*(.72+.28*q['fitness']/100)+q['form']+5*(q['pos']==pos)+(q['finish']-q['defend'])*.06*risk/10 if losing else q['ovr']*(.72+.28*q['fitness']/100)+q['form']+5*(q['pos']==pos)+(.06*q['defend'] if winning else 0)
-        b=max(options,key=lambda b:value(b)+detail.uniform(-1,1)*(20-judgement)/2)
-        fatigue=p(k)['fitness']; rating=match_rating(stats[k],pos,score[i],score[1-i]); booked=stats[k]['yellow']>0
-        reasons={'fatigue':max(0,85-fatigue)*1.3, 'discipline':booked*(3+stats[k]['fouls']*1.5), 'performance':max(0,6.3-rating)*9, 'tactical':max(0,value(b)-value(k))*.65+3*losing}
-        reason='injury' if forced else max(reasons,key=reasons.get)
-        urgency=sum(reasons.values())
-        threshold=(22 if minute==46 else max(6,22-(minute-46)*.38))-(decisiveness-10)*.25-(tactical-10)*.15-(adaptability-10)*.1*(losing or winning)
-        if not forced and (urgency<threshold or value(b)<value(k)-12): return False
-        if instructions[i] and instructions[i][0]==k:
-            instructions[i]=None
-        line[i][line[i].index(k)]=b; benches[i].remove(b); used[i]+=1
-        if minute!=46: windows[i].add(minute)
-        stats[b]=Counter(minutes=0); entered[b]=minute; variation[b]=r.gauss(0,5.5-.15*p(b)['consistency'])
-        events.append([minute,'substitution',sides[i],p(k)['name'],p(b)['name'],reason]); return True
+        return squads.substitute(used, minute, windows, p, sides, benches, score, detail, stats, instructions, line, entered, variation, r, events, i, k, forced)
     zones=[Counter(),Counter()]
     def lane(k):
         pos=role(k)
@@ -223,45 +187,15 @@ def match(s,h,a,r):
     def select_receiver(k,options,progressive=False):
         return passing.select_receiver(pass_geometry, pass_probability, direct, i, transition, eff, choose, k, options, progressive)
     def pressure_order(candidates,team):
-        return sorted((k for k in candidates if k in line[team]),key=lambda k:pressure_reach(k,team)*(.5+eff(k,'decision')/200)*(.5+eff(k,'defend')/200),reverse=True)
+        return defending.pressure_order(line, pressure_reach, eff, candidates, team)
     def intervention(k,kind,outcome):
-        stats[k][kind]+=1
-        defensive_events.append(dict(minute=minute,player=k,technique=kind,outcome=outcome))
+        return defending.intervention(stats, defensive_events, minute, k, kind, outcome)
     def recover_deflection():
-        def reach(k,team):
-            depth=position(k,team,"attack")[2] if team==i else defensive_depth(k,team)
-            x=ball[0]/105 if team==0 else 1-ball[0]/105
-            y=(ball[1]-34)/34*(1 if team==0 else -1)
-            return math.exp(-12*(depth-x)**2-3*((attack_width(k,team) if team==i else defensive_width(k,team))-y)**2)*eff(k,'decision')
-        coordinated['second_ball_contests']+=1
-        return max((i,j),key=lambda team:max((reach(k,team) for k in line[team]),default=0)*defense_rng.uniform(.7,1.3))
+        return defending.recover_deflection(position, i, defensive_depth, ball, attack_width, defensive_width, eff, coordinated, j, line, defense_rng)
     def read_pass(candidates,receiver,kind,passer):
-        if kind=='chipped': return None
-        active=[k for k in candidates if k in line[j] and role(k)!='GK']
-        if not active: return None
-        x=ball[0]/105 if i==0 else 1-ball[0]/105
-        y=(ball[1]-34)/34*(1 if i==0 else -1)
-        dx=position(receiver,i,"attack")[2]-x
-        dy=attack_width(receiver,i)-y
-        def reach(k):
-            px=1-defensive_depth(k,j)-x; py=-defensive_width(k,j)-y
-            t=clamp((px*dx+py*dy)/(dx*dx+dy*dy+1e-9),0,1)
-            return math.exp(-18*(px-t*dx)**2-5*(py-t*dy)**2)
-        k=max(active,key=lambda k:reach(k)*(eff(k,'decision')+eff(k,'defend')))
-        chance=.035*reach(k)*(eff(k,'decision')+eff(k,'defend'))/150*(1+.35*(kind in ('forward','through_ball','cutback')))*(1.5-eff(passer,'passing')/150)
-        if defense_rng.random()<chance:
-            locate(j,defensive_depth(k,j),defensive_width(k,j))
-            control=clamp((eff(k,'decision')+eff(k,'passing'))/200-.12*press[i]-.12*(kind in ('forward','through_ball','cutback')),.25,.95)
-            if defense_rng.random()<control:
-                intervention(k,'interceptions','possession won')
-                return j
-            intervention(k,'interceptions','deflected')
-            if deflect_path(j,'interception deflection',math.hypot(105*dx,34*dy)*.8,12,math.atan2(-34*dy,-105*dx),eff(k,'defend'),reach(k)): return j
-            return recover_deflection()
+        return defending.read_pass(line, j, role, ball, i, position, attack_width, defensive_depth, defensive_width, eff, defense_rng, locate, press, intervention, deflect_path, recover_deflection, candidates, receiver, kind, passer)
     def goal_line_deflection(marker):
-        locate(j,.005,restart_rng.uniform(-.108,.108))
-        if deflect_path(j,'goal line block',30,30,math.pi,eff(marker,'defend')): return j
-        return recover_deflection()
+        return defending.goal_line_deflection(locate, j, restart_rng, deflect_path, eff, recover_deflection, marker)
     def intercept(candidates,z,receiver,kind):
         active=[k for k in candidates if k in line[j]]
         if not active: return j
