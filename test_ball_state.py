@@ -4,9 +4,63 @@ from unittest.mock import patch
 import ball
 from ball import contact_impulse, BALL_MASS, restitution_at, swept_goal_frame, POST_RADIUS, earliest_impact, step_ball_with_contacts
 from ball import BallState, BALL_RADIUS, PHYSICS_DT, swept_ground, swept_contact, goal_crossing
-from movement import BodyPose, body_frame, step_facing, step_player, step_player_si
+from movement import BodyPose, PlayerIntent, body_frame, step_facing, step_player, step_player_si, step_reacting_player
 
 class PlayerMovementTests(unittest.TestCase):
+    reaction_limits=dict(top=8,accel=4,brake=6,turn_rate=math.pi,side_speed=4,back_speed=3)
+
+    def test_reaction_delay_and_early_cue(self):
+        def run(cue,delay,dt):
+            state,facing,active=(20,34,0,0),0,PlayerIntent((20,34),0,-2,0)
+            pending=PlayerIntent((90,34),0,cue,delay)
+            for i in range(round(1/dt)):
+                state,facing,active=step_reacting_player(state,facing,active,pending,i*dt,dt,**self.reaction_limits)
+            self.assertEqual(active,pending)
+            return state
+        for cue,delay in ((0,.2),(0,.35),(-.2,.2),(0,.203)):
+            with self.subTest(cue=cue,delay=delay):
+                state=run(cue,delay,1/240)
+                time=1-max(0,cue+delay)
+                self.assertAlmostEqual(state[0]-20,2*time*time)
+                self.assertAlmostEqual(state[2],4*time)
+                fine=run(cue,delay,1/960)
+                self.assertLess(math.dist(state[:2],fine[:2]),1e-9)
+
+    def test_reaction_split_and_heading(self):
+        active=PlayerIntent((20,34),0,-1,0)
+        pending=PlayerIntent((90,34),math.pi/2,0,.203)
+        start=(20,34,0,0)
+        state,facing,actual=step_reacting_player(start,0,active,pending,0,.2,**self.reaction_limits)
+        self.assertEqual((state,facing,actual),(start,0,active))
+        state,facing,actual=step_reacting_player(start,0,active,pending,0,.25,**self.reaction_limits)
+        self.assertAlmostEqual(state[0]-20,2*.047**2)
+        self.assertAlmostEqual(facing,.047*math.pi)
+        self.assertEqual(actual,pending)
+        with self.assertRaises(ValueError): PlayerIntent((90,34),0,0,-.1)
+        with self.assertRaises(ValueError): step_reacting_player(start,0,pending,None,0,.1,**self.reaction_limits)
+
+    def test_wrong_anticipation_and_passive_contact(self):
+        # A wrong early prediction costs momentum; a corrective cue cannot teleport the player.
+        active=PlayerIntent((10,34),math.pi,-.4,.1)
+        pending=PlayerIntent((90,34),0,0,.2)
+        start=(20,34,-3,0)
+        state,facing,actual=step_reacting_player(start,math.pi,active,pending,0,.1,**self.reaction_limits)
+        self.assertEqual(actual,active)
+        self.assertLess(state[0],20)
+        self.assertLess(state[2],-3)
+        self.assertEqual(facing,math.pi)
+        corrected,_,actual=step_reacting_player(state,facing,active,pending,.1,.3,**self.reaction_limits)
+        self.assertEqual(actual,pending)
+        self.assertLess(corrected[2],0)
+        # A stationary blocker can still be struck before an evasion command takes effect.
+        active=PlayerIntent((50,34),0,-1,0)
+        pending=PlayerIntent((50,40),math.pi/2,0,.2)
+        state,facing,_=step_reacting_player((50,34,0,0),0,active,pending,0,.05,**self.reaction_limits)
+        zones=ball.standing_contact_zones('defender',(*state[:2],0),(*state[2:],0),facing)
+        _,event,_=ball.trace_shot(BallState((49,34,1.69),(25,0,0)),players=zones)
+        self.assertEqual(event['zone'],'head')
+        self.assertLess(event['time'],pending.ready_at)
+
     def test_body_frame_and_turn_rate(self):
         f,r,u=body_frame(math.pi/2)
         for axis in (f,r,u): self.assertAlmostEqual(math.hypot(*axis),1)

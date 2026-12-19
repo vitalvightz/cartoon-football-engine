@@ -67,6 +67,48 @@ def step_facing(facing,target,turn_rate,dt):
     return math.remainder(facing+clamp(delta,-turn_rate*dt,turn_rate*dt),math.tau)
 
 
+@dataclass(frozen=True)
+class PlayerIntent:
+    """A chosen target/heading based on a cue, with nonnegative response delay.
+
+    Cue times may precede ball release. Predictions can be wrong; the caller
+    supplies the observed target, never a guaranteed future ball position.
+    """
+    target: tuple
+    facing: float
+    observed_at: float
+    delay: float
+
+    def __post_init__(self):
+        if not isinstance(self.target,tuple) or len(self.target)!=2 or not all(math.isfinite(v) for v in (*self.target,self.facing,self.observed_at,self.delay,self.ready_at)) or self.delay<0:
+            raise ValueError('Invalid player intent')
+
+    @property
+    def ready_at(self):
+        return self.observed_at+self.delay
+
+
+def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,turn_rate,side_speed,back_speed):
+    """Continue the current intent until a new one is ready; split at that time.
+
+    Returns (movement state, facing, active intent). Passive collisions are
+    independent of this command delay. The caller can replace pending cues.
+    """
+    if not all(math.isfinite(v) for v in (time,dt,time+dt)) or dt<=0 or active.ready_at>time+1e-12:
+        raise ValueError('Invalid reaction step or active intent')
+    if pending is not None and pending.observed_at<active.observed_at:
+        raise ValueError('Stale pending intent')
+    waiting=dt if pending is None else clamp(pending.ready_at-time,0,dt)
+    for duration,intent in ((waiting,active),(dt-waiting,pending)):
+        if duration>0:
+            state=step_player_si(*state,*intent.target,top,accel,brake,duration,
+                                 facing=facing,side_speed=side_speed,back_speed=back_speed)
+            facing=step_facing(facing,intent.facing,turn_rate,duration)
+    if pending is not None and pending.ready_at<=time+dt:
+        active=pending
+    return state,facing,active
+
+
 def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None):
     """Move towards a target using metres, seconds and explicit physical limits.
 
