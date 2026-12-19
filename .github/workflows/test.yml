@@ -50,6 +50,10 @@ jobs:
           s=p.read_text()
           assert 'execution=dict(launch_speed_ms=' in s
           p.write_text(s.replace('execution=dict(launch_speed_ms=', 'execution=dict(pressure=execution_pressure,nearest_defender_m=nearest,launch_speed_ms='))
+          s2=p.read_text()
+          s2=s2.replace("            if restart!='penalty' and defense_rng.random()<clamp(.18*(eff(marker,'defend')/75)*coverage(marker,-zone,False,j)*(1+.25*has(marker,'blocker')),.03,.32):", "            block_probability=0 if restart=='penalty' else clamp(.18*(eff(marker,'defend')/75)*coverage(marker,-zone,False,j)*(1+.25*has(marker,'blocker')),.03,.32)\n            shot.update(block_probability=block_probability,conditional_goal_probability=chance,expected_goal_probability=chance*(1-block_probability)*(1-(.025*eff(marker,'decision')/75 if restart!='penalty' else 0)))\n            if restart!='penalty' and defense_rng.random()<block_probability:")
+          assert 'expected_goal_probability=chance' in s2
+          p.write_text(s2)
           import engine
           for label, mod in [('Z14.22', engine)]:
               state = mod.new()
@@ -68,6 +72,12 @@ jobs:
                           totals['pressure_reachable_'+band]+=int(e['physics']['reachable'])
                           totals['pressure_total']+=1
                           totals['pressure_sum']+=p
+                      for shot in m['shot_events']:
+                          totals['shoot_xg']+=shot['xg']
+                          totals['shoot_conditional']+=shot['conditional_goal_probability']
+                          totals['shoot_expected']+=shot['expected_goal_probability']
+                          totals['shoot_block_probability']+=shot['block_probability']
+                          totals['shoot_count']+=1
                       totals['match_goals'] += sum(m['score'])
                       totals['match_xg'] += sum(m['xg'])
                       for st in m['team_stats'].values():
@@ -85,6 +95,7 @@ jobs:
               report['cross_accuracy'] = round(100*totals['crosses_completed']/max(1,totals['crosses']),2)
               report['dribble_accuracy'] = round(100*totals['dribbles_completed']/max(1,totals['dribbles']),2)
               print(label, json.dumps(report), flush=True)
+              print('SHOOT_CALIBRATION',json.dumps({k:v for k,v in totals.items() if k.startswith('shoot_')}),flush=True)
               print('PRESSURE_FREQUENCY',json.dumps({k:v for k,v in totals.items() if k.startswith('pressure_')}),flush=True)
           Path('engine.py').write_text(s)
           PY
