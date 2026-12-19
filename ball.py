@@ -735,6 +735,22 @@ def goal_crossing(start,end,team):
     z=start[2]+t*(end[2]-start[2])
     return abs(y-34)<=3.66-BALL_RADIUS and BALL_RADIUS<=z<=2.44-BALL_RADIUS
 
+def predict_trajectory(state, steps, *, phase=0, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, properties=None):
+    """Yield future states and events using live physics, without speculative player contacts.
+
+    Steps count physics ticks (including any unfinished initial tick).
+    Times remain on the original ball clock. Stop at a terminal boundary.
+    """
+    if type(steps) is not int or steps < 0:
+        raise ValueError("Prediction steps must be a non-negative integer")
+    for _ in range(steps):
+        state, events = step_ball_with_events(state, phase, surface=surface,
+                                             atmosphere=atmosphere, properties=properties)
+        yield state, events
+        if any(event['kind'] not in ('ground', 'goal_frame') for event in events):
+            break
+
+
 def trace_pass(state, direction, distance, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, properties=None):
     """Follow a pass to its target plane, a whole-ball exit or a stopped ball."""
     ux,uy=direction

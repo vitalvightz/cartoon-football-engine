@@ -1312,6 +1312,35 @@ class BallPropertiesTests(unittest.TestCase):
             with self.assertRaises(ValueError): ball.BallProperties(**kwargs)
 
 
+class TrajectoryPredictionTests(unittest.TestCase):
+    def test_prediction_matches_live_physics(self):
+        initial = BallState((30,34,1), (20,0,5), (0,0,10))
+        state = initial
+        predicted = list(ball.predict_trajectory(initial, 240))
+        self.assertEqual(len(predicted), 240)
+        for sample in predicted:
+            state, events = ball.step_ball_with_events(state)
+            self.assertEqual(sample, (state, events))
+        self.assertEqual(initial.ticks, 0)
+
+    def test_prediction_stops_at_boundary(self):
+        initial = BallState((50,67.9,1), (0,20,0))
+        predicted = list(ball.predict_trajectory(initial, 240))
+        self.assertLess(len(predicted), 240)
+        self.assertEqual(predicted[-1][1][-1]['kind'], 'touchline')
+
+    def test_prediction_preserves_fractional_clock(self):
+        initial = BallState((30,34,1), (10,0,0), ticks=10, tick_fraction=.5)
+        state, events = next(ball.predict_trajectory(initial, 1))
+        self.assertEqual((state, events), ball.step_ball_with_events(initial))
+        self.assertAlmostEqual(state.elapsed-initial.elapsed, PHYSICS_DT/2)
+
+    def test_prediction_step_limit(self):
+        self.assertEqual(list(ball.predict_trajectory(BallState(), 0)), [])
+        with self.assertRaises(ValueError):
+            list(ball.predict_trajectory(BallState(), -1))
+
+
 if __name__=='__main__':
     unittest.main()
 
