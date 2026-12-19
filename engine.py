@@ -89,20 +89,14 @@ def match(s,h,a,r):
         reach={'standing':1.0,'sliding':1.8,'recovery':1.2,'shoulder':.7,'poke':1.3,'block':1.0}.get(kind,0)
         return tackle_gap(k,attacker)<=reach
     def tackle_type(k,attacker):
-        # Close down the carrier before choosing a challenge.
-        saved=movement_targets[j][k]
-        for _ in range(20):
-            if tackle_gap(k,attacker)<=1.8: break
-            _,ax,ay=movement_positions[i][attacker]
-            movement_targets[j][k]=(saved[0],ax,ay)
-            advance_time(tick)
-        movement_targets[j][k]=saved
         gap=tackle_gap(k,attacker)
         if gap>1.8: return 'contain'
         commitment=ball_logic.challenge_commitment(eff(k,'aggression'),eff(k,'bravery'),eff(k,'decision'),p(k)['temperament'],clamp(1-gap/2,0,1),.65 if in_box(j) else .15)
         if duel_rng.random()<(1-commitment)*(1 if in_box(j) else .25):
             return 'contain'
-        return duel_rng.choices(['standing','sliding','recovery','shoulder','poke','block'],[35,8*(.5+commitment)*(1+has(k,'aggressive'))*(.35 if in_box(j) else 1),8*eff(k,'pace')/100*(1+has(attacker,'rapid'))*(.35 if in_box(j) else 1),8*eff(k,'strength')/100*(1+has(k,'physical'))*(.5 if in_box(j) else 1),15*eff(k,'decision')/100,12*(1+has(k,'blocker'))])[0]
+        kinds=['standing','sliding','recovery','shoulder','poke','block']
+        weights=[35,8*(.5+commitment)*(1+has(k,'aggressive'))*(.35 if in_box(j) else 1),8*eff(k,'pace')/100*(1+has(attacker,'rapid'))*(.35 if in_box(j) else 1),8*eff(k,'strength')/100*(1+has(k,'physical'))*(.5 if in_box(j) else 1),15*eff(k,'decision')/100,12*(1+has(k,'blocker'))]
+        return duel_rng.choices(kinds,[w if tackle_contact(k,attacker,t) else 0 for t,w in zip(kinds,weights)])[0]
     def tackle_adjust(k,attacker,kind):
         return duels.tackle_adjust(eff, k, attacker, kind) if kind!='contain' else 0
     def ground_duel(k,attacker,kind,outcome):
@@ -470,7 +464,20 @@ def match(s,h,a,r):
     def advance_time(seconds):
         nonlocal clock, simulation_ticks, ball_position, ball_velocity, ball_spin, flight_time
         ticks=max(1,round(seconds/tick))
-        move_players(ticks)
+        defending_team=1-possession_team
+        if holder in movement_positions[possession_team] and next_restart is None:
+            candidates=[k for k in line[defending_team] if k in movement_positions[defending_team] and role(k)!='GK']
+            for _ in range(ticks):
+                _,x,y=movement_positions[possession_team][holder]
+                vx,vy=velocities[holder]
+                if candidates:
+                    k=min(candidates,key=lambda k:math.hypot(movement_positions[defending_team][k][1]-x,movement_positions[defending_team][k][2]-y)/(3+7*eff(k,'pace')/99))
+                    saved=movement_targets[defending_team][k]
+                    movement_targets[defending_team][k]=(saved[0],clamp(x+vx*.2,0,105),clamp(y+vy*.2,0,68))
+                    move_players(1)
+                    movement_targets[defending_team][k]=saved
+                else: move_players(1)
+        else: move_players(ticks)
         if holder in movement_positions[possession_team] and next_restart is None:
             _,x,y=movement_positions[possession_team][holder]
             ball[:]=[x,y]
@@ -679,7 +686,7 @@ def match(s,h,a,r):
                             coordinated['support_moves']+=int(distance>.5)
                     receiver=select_receiver(carrier,options)
                     nearby=pressure_order(defenders,j)[:2]
-                    pressure=press[j]*mean([p(k)['fitness']/100 for k in nearby])
+                    pressure=press[j]*mean([pressure_reach(k,j)*p(k)['fitness']/100 for k in nearby])
                     trigger=eff(carrier,'decision')<75 or step==0
                     if trigger and len(nearby)>=2: coordinated['press_triggers']+=1
                     # Take-ons during build-up replace a pass, rather than adding free progression.
@@ -690,7 +697,8 @@ def match(s,h,a,r):
                         skill=pace if move in ('burst','knock_and_run') else technique
                         kind=tackle_type(opponent,carrier)
                         won=move_rng.random()<clamp(.53-tackle_adjust(opponent,carrier,kind)+(skill-eff(opponent,'defend'))/180-.05*pressure-{'nutmeg':.08,'roulette':.07,'elastico':.12,'rainbow_flick':.22}.get(move,0),.15,.85)
-                        won=won or not tackle_contact(opponent,carrier,kind)
+                        if kind=='contain':
+                            continue
                         outcome='beaten defender' if won else move_rng.choices(['dispossessed','heavy touch','forced backwards'],[65,15,20])[0]
                         stats[carrier]['dribbles']+=1; stats[carrier]['dribble_'+move]+=1; stats[carrier]['dribbles_completed']+=int(won)
                         if outcome=='dispossessed' and duel_rng.random()<.16: outcome='loose ball retained'
@@ -958,7 +966,7 @@ def match(s,h,a,r):
                     record_pass(creator,target,kind,False,'progression'); transition=intercepted; continue
                 complete=restart is not None or r.random()<=success
                 if dribble:
-                    if tackle!='contain' and not tackle_contact(marker,creator,tackle): complete=True
+                    if tackle=='contain': complete=False
                     outcome='beaten defender' if complete else 'forced wide' if tackle=='contain' else move_rng.choice(['dispossessed','heavy touch','forced wide'])
                     if outcome=='dispossessed' and duel_rng.random()<.16: outcome='loose ball retained'
                     if tackle_contact(marker,creator,tackle) and challenge_foul(marker,creator,tackle,i,j): continue
