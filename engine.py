@@ -114,7 +114,7 @@ def match(s,h,a,r):
             return rng.random()<pass_probability(k,receiver,kind)
         distance,_,_=pass_geometry(receiver)
         pressure=max((pressure_reach(d,j) for d in line[j] if role(d)!='GK'),default=0)*press[j]
-        skill=(eff(k,'technique')+eff(k,'balance')+eff(k,'composure'))/300
+        skill=(eff(k,'technique')+eff(k,'balance')+eff(k,'composure')+eff(k,'passing' if distance<25 else 'long_passing'))/400
         desired=clamp(4+distance*.08,4,8)
         launch=math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)
         launch*=max(.1,1+rng.gauss(0,.035+.12*(1-skill)+.035*pressure))
@@ -132,11 +132,14 @@ def match(s,h,a,r):
             elapsed+=tick
         arrival=math.hypot(*vel)
         control=lambda speed: passing.control_probability(eff(receiver,'first_touch'),eff(receiver,'composure'),eff(receiver,'balance'),speed,pressure)
-        probability=clamp(pass_probability(k,receiver,kind)/control(10 if loft else 6)*control(arrival+2*int(bobble)+max(0,pos[2]-.5)),0,.995)
+        probability=control(arrival+2*int(bobble)+max(0,pos[2]-.5))
         pass_execution=dict(direction_error_rad=angle,vertical_speed_ms=vertical,spin=spin,lateral_error_m=round(pos[1],2),arrival_height_m=round(pos[2],2),launch_speed_ms=round(launch,2),arrival_speed_ms=round(arrival,2),flight_seconds=round(elapsed,2),bobble=bobble,underhit=pos[0]<distance,pace='underhit' if pos[0]<distance or arrival<3 else 'overhit' if arrival>desired+2 else 'crisp')
         roll=rng.random()
-        failure='underhit' if pos[0]<distance else 'direction' if abs(pos[1])>2 else 'height' if not loft and pos[2]>1.5 else 'accuracy_or_control' if roll>=probability else None
+        failure='underhit' if pos[0]<distance else 'direction' if abs(pos[1])>2 else 'height' if not loft and pos[2]>1.5 else 'first_touch' if roll>=probability else None
         pass_execution['failure']=failure
+        if failure=='first_touch':
+            pos=(pos[0]+vel[0]*.25,pos[1]+vel[1]*.25,pos[2])
+        pass_execution['local_end_xy']=pos[:2]
         return failure is None
     def record_pass(k,receiver,kind,complete,stage,origin=None):
         nonlocal holder, ball_position, ball_velocity, ball_spin, flight_time, action_duration, pass_execution
@@ -728,8 +731,28 @@ def match(s,h,a,r):
                                 holder=carrier
                                 continue
 
-                    record_pass(carrier,receiver,kind,complete,'build_up',pass_origin)
+                    delivery=record_pass(carrier,receiver,kind,complete,'build_up',pass_origin)
                     if not complete:
+                        if 'local_end_xy' in delivery:
+                            tx=105*position(receiver,i,'attack')[2] if i==0 else 105*(1-position(receiver,i,'attack')[2])
+                            ty=34*(1+attack_width(receiver,i) if i==0 else 1-attack_width(receiver,i))
+                            angle=math.atan2(ty-pass_origin[1],tx-pass_origin[0])
+                            dx,dy=delivery['local_end_xy']
+                            sign=1 if i==0 else -1
+                            if ball_path(i,sign*(dx*math.cos(angle)-dy*math.sin(angle))/105,sign*(dx*math.sin(angle)+dy*math.cos(angle))/34,'loose pass'):
+                                next_transition=j; break
+                            def arrival(k,t):
+                                _,x,y=movement_positions[t][k]
+                                return math.hypot(x-ball[0],y-ball[1])/(3+7*eff(k,'pace')/99)+.2+.5*(1-eff(k,'anticipation')/100)
+                            team,winner=min(((t,k) for t in (i,j) for k in line[t]),key=lambda pair:arrival(pair[1],pair[0]))
+                            coordinated['second_ball_contests']+=1
+                            coordinated['loose_pass_recoveries']+=1
+                            if team==i:
+                                coordinated['loose_pass_retained']+=1
+                                carrier=holder=winner
+                                continue
+                            intervention(winner,'pass_errors_recovered','possession won')
+                            next_transition=j; break
                         if inaccurate_path(i,depth,attack_width(receiver,i),'misplaced pass',eff(carrier,'passing'),pressure,.18 if kind=='short' else .32):
                             next_transition=j; break
                         turnovers[i].append((minute,lane(carrier))); zones[i][{-1:"left",0:"centre",1:"right"}[lane(carrier)]+"_turnovers"]+=1
