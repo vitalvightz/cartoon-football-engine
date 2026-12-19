@@ -106,8 +106,33 @@ def match(s,h,a,r):
         direct_option=1+awareness*(high+.6*(transition==i))
         types, weights=(['short','forward','backward','switch','through_ball','chipped','backheel','layoff','cutback'],[45 if distance<=25 else 0,25*direct_option if forward>.05 else 0,20 if forward<-.05 else 0,12*(1+awareness*(high+space)) if lateral>=36.576 else 0,(12 if final else 3)*(1+has(k,'vision'))*direct_option if forward>.1 and behind_line else 0,5*direct_option if distance>25 and (high>.4 or forward>.15) else 0,.10*(1+has(k,'flair')) if abs(forward)<.25 and x*y!=-1 else 0,8 if forward<-.05 and role(k)=='ST' else 0,15*(1+awareness*crowded) if final and x and not y and forward<0 else 0])
         return pass_rng.choices(types,weights)[0] if any(weights) else 'forward' if advance>0 else 'backward' if advance<0 else 'short'
+    pass_execution=None
+    def resolve_pass(k,receiver,kind,rng):
+        nonlocal pass_execution
+        pass_execution=None
+        if kind in ('chipped','throw_in'):
+            return rng.random()<pass_probability(k,receiver,kind)
+        distance,_,_=pass_geometry(receiver)
+        pressure=max((pressure_reach(d,j) for d in line[j] if role(d)!='GK'),default=0)*press[j]
+        skill=(eff(k,'technique')+eff(k,'balance')+eff(k,'composure'))/300
+        desired=clamp(4+distance*.08,4,8)
+        launch=math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)
+        launch*=max(.1,1+rng.gauss(0,.035+.12*(1-skill)+.035*pressure))
+        bobble=rng.random()<.025*(1-skill)*(1+pressure)
+        pos=(0,0,ball_logic.BALL_RADIUS)
+        vel=(launch,0,.8 if bobble else 0)
+        elapsed=0
+        while pos[0]<distance and math.hypot(*vel)>.01 and elapsed<30:
+            pos,vel=ball_logic.step_ball(pos,vel,(0,0,0),tick,elapsed)
+            elapsed+=tick
+        arrival=math.hypot(*vel)
+        control=lambda speed: passing.control_probability(eff(receiver,'first_touch'),eff(receiver,'composure'),eff(receiver,'balance'),speed,pressure)
+        probability=clamp(pass_probability(k,receiver,kind)/control(6)*control(arrival+2*int(bobble)),0,.995)
+        pass_execution=dict(launch_speed_ms=round(launch,2),arrival_speed_ms=round(arrival,2),flight_seconds=round(elapsed,2),bobble=bobble,underhit=pos[0]<distance,pace='underhit' if pos[0]<distance or arrival<3 else 'overhit' if arrival>desired+2 else 'crisp')
+        return rng.random()<probability and pos[0]>=distance
     def record_pass(k,receiver,kind,complete,stage,origin=None):
-        nonlocal holder, ball_position, ball_velocity, ball_spin, flight_time, action_duration
+        nonlocal holder, ball_position, ball_velocity, ball_spin, flight_time, action_duration, pass_execution
+        execution=pass_execution; pass_execution=None
         if stage=='build_up' and active_restart and active_restart[0]=='throw_in' and chain==step==0:
             kind='throw_in'
         e=dict(minute=minute,team=sides[i],player=p(k)['name'],recipient=p(receiver)['name'] if receiver else None,technique=kind,completed=complete,stage=stage)
@@ -122,6 +147,7 @@ def match(s,h,a,r):
             for category in ('switch','progressive'):
                 stats[k]['geometric_'+category]+=int(e[category])
                 stats[k]['geometric_'+category+'_completed']+=int(e[category] and complete)
+        if execution: e.update(execution)
         holder=receiver if complete else None
         if complete and receiver:
             locate(i,position(receiver,i,"attack")[2],attack_width(receiver,i))
@@ -130,9 +156,9 @@ def match(s,h,a,r):
                 dx,dy=(b-a for a,b in zip(e["start_xy"],e["end_xy"]))
                 distance=math.hypot(dx,dy)
                 if distance>.1:
-                    speed=math.sqrt(2*ball_logic.ROLL_DECEL*distance+36)
+                    speed=execution['launch_speed_ms'] if execution else math.sqrt(2*ball_logic.ROLL_DECEL*distance+36)
                     ball_position=(*e["start_xy"],ball_logic.BALL_RADIUS)
-                    ball_velocity=(speed*dx/distance,speed*dy/distance,0)
+                    ball_velocity=(speed*dx/distance,speed*dy/distance,.8 if execution and execution['bobble'] else 0)
                     ball_spin=(0,0,0); flight_time=0.0
                     holder=None
                     while math.hypot(ball_position[0]-e["start_xy"][0],ball_position[1]-e["start_xy"][1])<distance and math.hypot(*ball_velocity)>0:
@@ -656,7 +682,7 @@ def match(s,h,a,r):
                     if intercepted is not None:
                         record_pass(carrier,receiver,kind,False,'build_up',pass_origin); next_transition=intercepted
                         turnovers[i].append((minute,lane(carrier))); break
-                    complete=r.random()<=pass_probability(carrier,receiver,kind)
+                    complete=resolve_pass(carrier,receiver,kind,r)
                     # High deliveries may be contested at their destination, not the passer's location.
                     high_kind = 'goalkeeper launch' if role(carrier)=='GK' and kind=='chipped' else 'chipped pass' if kind=='chipped' else None
                     if high_kind:
@@ -1008,7 +1034,7 @@ def match(s,h,a,r):
                 intercepted=read_pass(defenders,shooter,kind,creator) if restart is None else None
                 if intercepted is not None:
                     record_pass(creator,shooter,kind,False,'chance_creation'); transition=intercepted; continue
-                complete=pass_rng.random()<pass_probability(creator,shooter,kind)
+                complete=resolve_pass(creator,shooter,kind,pass_rng)
                 delivery=record_pass(creator,shooter,kind,complete,'chance_creation')
                 if not complete:
                     # A deflected final pass can return to the ball carrier.
