@@ -2,7 +2,7 @@ import math
 from utils import clamp, mean
 
 def aerial_skill(eff, k):
-    return .65*eff(k,'aerial')+.20*eff(k,'strength')+.15*eff(k,'decision')
+    return .65*eff(k,'jumping_reach')+.20*eff(k,'strength')+.15*eff(k,'decision')
 
 def aerial_duel(contest_foul, aerial_rng, stats, minute, aerial_events, x,y,context,chance):
     if contest_foul(x,y,'aerial',.06): return None,None
