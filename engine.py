@@ -351,7 +351,7 @@ def match(s,h,a,r):
         phase=0
         while clock<minute*60:
             phase+=1
-            clock+=timing_rng.uniform(3,7)
+            clock+=timing_rng.uniform(.5,1.5)  # Control and orientation between actions.
             for t in (0,1): assignments[t]=assignments[t] if shape_keys[t] is None else phase_assignments[t]['base']
             previous_team=possession_team
             if transition is not None: possession_team=transition
@@ -555,7 +555,10 @@ def match(s,h,a,r):
                         break
                     carrier=receiver
                     # Advance to chance creation when the carrier sees an attacking opening.
-                    if timing_rng.random()<clamp((depth-.25)*.65*eff(carrier,'decision')/80,.025,.65):
+                    holder=carrier
+                    depth=(ball[0] if i==0 else 105-ball[0])/105
+                    pressure=max((pressure_reach(d,j) for d in defenders if d in line[j]),default=0)
+                    if depth>.55 and timing_rng.random()<clamp((depth-.55)*eff(carrier,'decision')/80*(1-.65*clamp(pressure,0,1)),0,.45):
                         creator=carrier; break
                 else:
                     creator=None; next_transition=i; holder=carrier
@@ -599,8 +602,8 @@ def match(s,h,a,r):
             aerial_edge=max(eff(k,'aerial') for k in attackers)-max(eff(k,'aerial') for k in defenders)
             early_delivery=not pending and (restart in ("corner","indirect_free_kick") or (restart is None and abs(ball[1]-34)>=14 and (ball[0] if i==0 else 105-ball[0])>=52.5 and r.random()<clamp((.30+.38*direct[i]+.12*has(creator,'crosser'))*(1+eff(creator,'decision')/100*aerial_edge/100),.05,.80)))
             # Each minute samples a possession, then a contest, then a possible shot.
-            if not pending and not early_delivery and restart is None and r.random()>.83:
-                holder=creator; coordinated["possession_recycles"]+=1; continue
+            if not pending and not early_delivery and restart is None and overload<-.5 and pressure_reach(marker,j)>.5:
+                holder=creator; transition=i; coordinated["possession_recycles"]+=1; continue
             dribble=not pending and not early_delivery and restart is None and r.random()<clamp(.18+.08*has(creator,'dribbler')+.05*has(creator,'flair')+.025*wide-.02*max(0,support-2),.08,.42)
             if dribble:
                 pace=eff(creator,'pace'); technique=(eff(creator,'passing')+eff(creator,'finish'))/2; power=eff(creator,'strength'); flair=has(creator,'flair')
@@ -687,8 +690,7 @@ def match(s,h,a,r):
                         locate(i,position(runner,i,"attack")[2],attack_width(runner,i))
                         pass_events[-1]['end_xy']=ball.copy()
                         creator=runner
-            aerial_edge=max(eff(k,'aerial') for k in attackers)-max(eff(k,'aerial') for k in defenders)
-            cross=early_delivery or (not pending and (restart in ("corner","indirect_free_kick") or (restart is None and abs(ball[1]-34)>=14 and (ball[0] if i==0 else 105-ball[0])>=52.5 and r.random()<clamp((.30+.38*direct[i]+.12*has(creator,'crosser'))*(1+eff(creator,'decision')/100*aerial_edge/100),.05,.80)))); candidates=attackers
+            cross=early_delivery; candidates=attackers
             shooter=choose(candidates,[(3 if role(k)=='ST' else 1.6 if role(k) in ('LW','RW','AM') else .35 if role(k) in ('CB','LB','RB') else .8)*(eff(k,'aerial')/65 if cross else eff(k,'finish')/65)*(1.15 if cross and has(k,'aerial') else 1)*coverage(k,zone,True,i) for k in candidates])
             if cross and restart is None:
                 central=[k for k in candidates if k!=creator and abs(attack_width(k,i))<.6]
