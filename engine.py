@@ -804,7 +804,8 @@ def match(s,h,a,r):
                     return math.hypot(105*(1-position(k,i,'attack')[2]-defensive_depth(d,j)),34*(-attack_width(k,i)-defensive_width(d,j)))
                 def space(k):
                     return min((marking_distance(k,d) for d in opponents),default=15)
-                pressure=max((pressure_reach(d,j) for d in opponents),default=0)
+                nearest=min((math.hypot(105*(1-depth-defensive_depth(d,j)),34*(-width-defensive_width(d,j))) for d in opponents),default=5)
+                pressure=clamp((5-nearest)/3,0,1)
                 if restart is None:
                     options=[k for k in central if position(k,i,'attack')[2]>=.60]
                     if options:
@@ -819,6 +820,8 @@ def match(s,h,a,r):
                     15*(1+pressure)*eff(creator,'passing')/75,
                     18*(1+space(shooter)/10)*intelligence if restart is None else 0,
                     45*intelligence if restart is None and depth>.82 and target_depth<depth-.04 else 0])[0]
+                coordinated['cross_attempts']+=1
+                coordinated['cross_pressure_sum']+=pressure
                 stats[creator]['crosses']+=1
                 stats[creator]['open_play_crosses' if restart is None else 'set_piece_crosses']+=1
                 aerial=kind in ('lofted_cross','early_cross','whipped_cross')
@@ -851,6 +854,7 @@ def match(s,h,a,r):
                     return reach,t
                 blocker=max((k for k in defenders if k in line[j] and role(k)!='GK'),key=lambda k:cross_contact(k)[0]*(eff(k,'defend')+eff(k,'decision')),default=None)
                 if restart is None and blocker is not None and defense_rng.random()<.35*cross_contact(blocker)[0]*(eff(blocker,'defend')+eff(blocker,'decision'))/150:
+                    coordinated['cross_stage_blocked']+=1
                     record_pass(creator,shooter,kind,False,'cross'); intervention(blocker,'cross_blocks','delivery stopped')
                     t=cross_contact(blocker)[1]
                     locate(j,x+t*dx,y+t*dy)
@@ -869,11 +873,14 @@ def match(s,h,a,r):
                 if contested:
                     locate(i,position(shooter,i,'attack')[2],attack_width(shooter,i))
                     winner,event=aerial_duel(shooter,marker,'cross',clamp(.5+(aerial_skill(shooter)-aerial_skill(marker))/140,.12,.88))
-                    if winner is None: continue
+                    if winner is None:
+                        coordinated['cross_stage_interrupted']+=1
+                        continue
                     complete=winner==shooter
                 elif accurate and aerial:
                     complete=aerial_rng.random()<.80
                     coordinated['uncontested_aerial_deliveries']+=1
+                coordinated['cross_stage_'+('completed' if complete else 'reception_failed' if accurate else 'inaccurate')]+=1
                 delivery=record_pass(creator,shooter,kind,complete,'cross')
                 if not complete:
                     if not accurate and inaccurate_path(i,position(shooter,i,'attack')[2],attack_width(shooter,i),'overhit cross',eff(creator,'passing'),press[j],.38): continue
