@@ -49,3 +49,36 @@ def tackle_path(eff, deflect_path, team,kind,defender,attacker,contested=False):
 def in_box(ball, team):
     return (ball[0] if team==0 else 105-ball[0])<=16.5 and abs(ball[1]-34)<=20.16
 
+
+# SI units; coefficients are provisional until calibrated.
+BALL_MASS=.43
+BALL_RADIUS=.11
+GRAVITY=9.81
+AIR_DRAG=.018
+ROLL_DECEL=.8
+RESTITUTION=.55
+MAGNUS=.001
+
+def step_ball(position,velocity,spin,dt):
+    x,y,z=position
+    vx,vy,vz=velocity
+    sx,sy,sz=spin  # radians per second
+    if z<=BALL_RADIUS and vz<=0:
+        z=BALL_RADIUS
+        speed=math.hypot(vx,vy)
+        scale=max(0,1-ROLL_DECEL*dt/speed) if speed else 0
+        vx*=scale; vy*=scale; vz=0
+        return (x+vx*dt,y+vy*dt,z),(vx,vy,vz)
+    speed=math.sqrt(vx*vx+vy*vy+vz*vz)
+    ax=-AIR_DRAG*speed*vx+MAGNUS*(sy*vz-sz*vy)
+    ay=-AIR_DRAG*speed*vy+MAGNUS*(sz*vx-sx*vz)
+    az=-GRAVITY-AIR_DRAG*speed*vz+MAGNUS*(sx*vy-sy*vx)
+    nx=x+vx*dt+.5*ax*dt*dt
+    ny=y+vy*dt+.5*ay*dt*dt
+    nz=z+vz*dt+.5*az*dt*dt
+    vx+=ax*dt; vy+=ay*dt; vz+=az*dt
+    if nz<BALL_RADIUS:
+        nz=BALL_RADIUS
+        vz=-vz*RESTITUTION if vz<-.8 else 0
+        vx*=.85; vy*=.85
+    return (nx,ny,nz),(vx,vy,vz)
