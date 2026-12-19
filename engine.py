@@ -773,18 +773,28 @@ def match(s,h,a,r):
                             sign=1 if i==0 else -1
                             if ball_path(i,sign*(dx*math.cos(angle)-dy*math.sin(angle))/105,sign*(dx*math.sin(angle)+dy*math.cos(angle))/34,'loose pass'):
                                 next_transition=j; break
-                            def arrival(k,t):
-                                _,x,y=movement_positions[t][k]
-                                distance=math.hypot(x-ball[0],y-ball[1])
-                                vx,vy=velocities[k]
-                                speed=3+7*eff(k,'pace')/99
-                                accel=1+5*eff(k,'acceleration')/99
-                                toward=clamp((vx*(ball[0]-x)+vy*(ball[1]-y))/max(.01,distance),-speed,speed)
-                                ramp=(speed-toward)/accel
-                                travel=toward*ramp+.5*accel*ramp*ramp
-                                time=(-toward+math.sqrt(toward*toward+2*accel*distance))/accel if distance<=travel else ramp+(distance-travel)/speed
-                                return time+.2+.5*(1-eff(k,'anticipation')/100)
-                            team,winner=min(((t,k) for t in (i,j) for k in line[t]),key=lambda pair:arrival(pair[1],pair[0]))
+                            # Chase the loose ball using live movement rather than assigning an instant winner.
+                            contenders=[(t,k) for t in (i,j) for k in line[t] if k in movement_positions[t]]
+                            contenders.sort(key=lambda pair: math.hypot(movement_positions[pair[0]][pair[1]][1]-ball[0],movement_positions[pair[0]][pair[1]][2]-ball[1]))
+                            contenders=contenders[:6]
+                            saved={(t,k):movement_targets[t][k] for t,k in contenders}
+                            winner=team=None
+                            for elapsed in range(150):
+                                for t,k in contenders:
+                                    if elapsed*tick>=.2+.5*(1-eff(k,'anticipation')/100):
+                                        movement_targets[t][k]=(movement_positions[t][k][0],*ball)
+                                advance_time(tick)
+                                contacts=[(t,k) for t,k in contenders if math.hypot(movement_positions[t][k][1]-ball[0],movement_positions[t][k][2]-ball[1])<=.8]
+                                if contacts:
+                                    t,k=min(contacts,key=lambda pair: math.hypot(movement_positions[pair[0]][pair[1]][1]-ball[0],movement_positions[pair[0]][pair[1]][2]-ball[1]))
+                                    if defense_rng.random()<passing.control_probability(eff(k,'first_touch'),eff(k,'composure'),eff(k,'balance'),math.hypot(*velocities[k]),float(any(other!=t for other,_ in contacts))):
+                                        team,winner=t,k
+                                        break
+                            for (t,k),target in saved.items(): movement_targets[t][k]=target
+                            coordinated['loose_ball_ticks']+=elapsed+1
+                            if winner is None:
+                                coordinated['unresolved_loose_balls']+=1
+                                next_transition=j; break
                             coordinated['second_ball_contests']+=1
                             coordinated['loose_pass_recoveries']+=1
                             if team==i:
