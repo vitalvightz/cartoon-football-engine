@@ -49,7 +49,7 @@ jobs:
           p=Path('engine.py')
           s=p.read_text()
           assert 'execution=dict(launch_speed_ms=' in s
-          p.write_text(s.replace('execution=dict(launch_speed_ms=', 'execution=dict(pressure=pressure,launch_speed_ms='))
+          p.write_text(s.replace('execution=dict(launch_speed_ms=', 'execution=dict(pressure=execution_pressure,nearest_defender_m=nearest,launch_speed_ms='))
           import engine
           for label, mod in [('Z14.22', engine)]:
               state = mod.new()
