@@ -14,6 +14,34 @@ jobs:
 
       - run: |
           python - <<'PY'
+          import math, random
+          from ball import step_ball, strike_velocity, swept_contact, contact_velocity, goal_crossing, STRIKES, BALL_RADIUS
+          from movement import step_player
+          p,v=step_ball((50,34,2),(0,0,0),(0,0,0),.1)
+          assert p[2]<2 and v[2]<0
+          p,v=step_ball((50,34,BALL_RADIUS),(5,0,0),(0,0,0),.1)
+          assert 0<v[0]<5 and p[2]==BALL_RADIUS
+          p,v=step_ball((50,34,.2),(0,0,-3),(0,0,0),.1)
+          assert p[2]==BALL_RADIUS and v[2]>0
+          assert swept_contact((0,0,0),(10,0,0),(5,0,0),1)==.4
+          assert swept_contact((0,0,0),(10,0,0),(5,2,0),1) is None
+          assert contact_velocity((-10,0,0),(1,0,0))[0]>0
+          assert goal_crossing((104,34,1),(106,34,1),0)
+          assert not goal_crossing((104,34,1),(105.05,34,1),0)
+          assert not goal_crossing((104,38,1),(106,38,1),0)
+          for kind in STRIKES:
+              v,s=strike_velocity(kind,0,80,80,random.Random(1))
+              assert all(math.isfinite(x) for x in (*v,*s))
+          x,y,vx,vy=step_player(10,34,0,0,50,34,80,80,80,.1)
+          assert 10<x<11 and 0<vx<1
+          x,y,vx,vy=step_player(10,34,5,0,10,34,80,80,80,.1)
+          assert 0<vx<5
+          print('Physics smoke tests passed')
+          PY
+
+
+      - run: |
+          python - <<'PY'
           import sys, json
           from collections import Counter
           sys.path.insert(0, '/tmp')
