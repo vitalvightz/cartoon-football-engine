@@ -448,7 +448,7 @@ def match(s,h,a,r):
                 press[z]=clamp(TACTICS[sides[z]][1]+(.12 if score[z]<score[1-z] else -.10 if score[z]>score[1-z] else 0),.15,.9)
         for i,keys in enumerate(line):
             for k in keys:
-                stats[k]['minutes']+=1; q=p(k)
+                stats[k]['minutes']+=1
         if not line[0] or not line[1]: break
         if minute in (1,46): clock=(minute-1)*60
         phase=0
@@ -751,8 +751,7 @@ def match(s,h,a,r):
                     tw=max((tw-.12,tw,tw+.12),key=lambda x:min((math.hypot(105*(1-td-defensive_depth(op,j)),34*(x+defensive_width(op,j))) for op in defenders if role(op)!='GK'),default=15)-10*abs(x-tw))
                     td=min(td,limit-.005)
                     distance=math.hypot(105*(td-d),34*(tw-width))
-                    fraction=min(1,(8+eff(k,'pace')/8)/max(distance,.01))
-                    set_position(k,i,pos,width+(tw-width)*fraction,d+(td-d)*fraction)
+                    set_position(k,i,pos,tw,td)
                     used_runners.add(k)
                     coordinated['box_runs']+=1
                     options=[op for op in defenders if role(op)!='GK' and op not in tracked and op!=marker]
