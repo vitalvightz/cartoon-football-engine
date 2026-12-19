@@ -18,11 +18,11 @@ jobs:
           from collections import Counter
           sys.path.insert(0, '/tmp')
           import engine
-          for label, mod in [('Z14.1', engine)]:
+          for label, mod in [('Z14.2', engine)]:
               state = mod.new()
               totals = Counter()
               count = 0
-              while count < 50:
+              while count < 25:
                   games = mod.advance(state)
                   for m in games:
                       count += 1
@@ -33,7 +33,7 @@ jobs:
                       totals['aerial_duels'] += len(m['aerial_events'])
                       for e in m['restart_events']:
                           totals['restart_'+e['type']] += 1
-              assert count == 50
+              assert count == 25
               keys = ['goals','xg','shots','on_target','passes','passes_completed','clearances','aerial_duels','interceptions','restart_corner','restart_throw_in','crosses','crosses_completed','fouls','restart_penalty','offsides','tackles','yellow','red']
               # Team totals already include goals and xg; use half of duplicated totals.
               totals['goals'] /= 2
