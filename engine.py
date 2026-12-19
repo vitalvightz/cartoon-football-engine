@@ -855,11 +855,13 @@ def match(s,h,a,r):
                     if available:
                         tracker=min(available,key=lambda k:math.hypot(105*(defensive_depth(k,j)-(1-rd)),34*(defensive_width(k,j)+rw))/(.5+eff(k,'decision')/100))
                         if defense_rng.random()<(eff(tracker,'decision')+eff(tracker,'marking')+eff(tracker,'anticipation'))/300:
-                            shift(tracker,j,'defend',-rw,1-rd-.025)
+                            shift(tracker,j,'defend',-tw,1-td-.025)
                             intervention(tracker,'tracking_runs','runner tracked')
                         else:
                             shift(tracker,j,'defend',-by*.55,clamp(1-bx-.06,.05,.8))
                             intervention(tracker,'covering_runs','space covered')
+                    advance_time(1.5)
+                    rw=attack_width(runner,i); rd=position(runner,i,'attack')[2]
                     movement_events[-1]['end_position']=[rd,rw]
                     if run=='overlap' and runner is not None and not early_delivery and lane(runner)==lane(creator) and lane(runner)!=0:
                         intercepted=read_pass(defenders,runner,'forward',creator)
