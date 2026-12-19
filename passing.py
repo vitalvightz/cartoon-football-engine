@@ -28,7 +28,8 @@ def select_receiver(pass_geometry, pass_probability, direct, i, transition, eff,
         distance,forward,_=geometry
         safety=pass_probability(k,receiver,geometry=geometry)-.12*geometry[2]
         ambition=(.4+direct[i]+.35*progressive+.3*(transition==i))
-        reward=clamp(forward/35,-1,1)*ambition
+        reward=clamp(forward/35,-1,1)*ambition*(1-geometry[2])
+        reward+=(1-direct[i])*(.5+eff(k,'decision')/100)*math.exp(-distance/18)*2
         weights.append(math.exp((2+8*eff(k,'decision')/100)*safety+reward+(wide_space(receiver)*eff(k,'decision')/100 if wide_space else 0))*(.7+.3*eff(receiver,'decision')/100))
     return choose(options,weights)
 
