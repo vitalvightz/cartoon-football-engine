@@ -1,3 +1,4 @@
+import ball, duels, discipline, passing, movement
 import random, math
 from collections import Counter
 from players import BENCHES, PROFILE_KEYS, ROSTERS, add_benches, new
@@ -19,56 +20,19 @@ def match(s,h,a,r):
         if next_restart is None: next_restart=(kind,team,reason)
     ball=[52.5,34.0]; ball_events=[]
     def locate(team,depth,wide):
-        ball[:]=[105*depth if team==0 else 105*(1-depth),34*(1+wide if team==0 else 1-wide)]
+        return ball.locate(ball, team, depth, wide)
     def ball_path(team, dx, dy, reason):
-        # Coordinates are relative to the last touching team's attacking direction.
-        # Resolve the first boundary crossed, including diagonal deflections.
-        start=ball.copy()
-        sign=1 if team==0 else -1
-        x=start[0]/105 if team==0 else 1-start[0]/105
-        y=sign*(start[1]-34)/34
-        edges=[]
-        if dx>0: edges.append(((1-x)/dx,'far'))
-        elif dx<0: edges.append((-x/dx,'near'))
-        if dy>0: edges.append(((1-y)/dy,'side'))
-        elif dy<0: edges.append(((-1-y)/dy,'side'))
-        hits=[(t,edge) for t,edge in edges if 0<=t<=1]
-        fraction,edge=min(hits) if hits else (1,None)
-        ball[:]=[clamp(start[0]+sign*105*dx*fraction,0,105),clamp(start[1]+sign*34*dy*fraction,0,68)]
-        ball_events.append(dict(minute=minute,reason=reason,start=start,end=ball.copy(),last_touch=sides[team],boundary=edge))
-        if edge is None: return False
-        kind='throw_in' if edge=='side' else 'goal_kick' if edge=='far' else 'corner'
-        award(kind,1-team,reason)
-        return True
+        return ball.ball_path(ball, ball_events, minute, sides, award, team, dx, dy, reason)
     def inaccurate_path(team,depth,wide,reason,skill,pressure,spread):
-        sign=1 if team==0 else -1
-        dx=105*depth-(ball[0] if team==0 else 105-ball[0])
-        dy=34*wide-sign*(ball[1]-34)
-        distance=math.hypot(dx,dy)
-        error=spread*(1.5-skill/100)*(1+.35*clamp(pressure,0,1))
-        angle=math.atan2(dy,dx)+clamp(restart_rng.gauss(0,error),-1.2,1.2)
-        length=max(.5,distance*(1+clamp(restart_rng.gauss(0,error),-.65,.85)))
-        return ball_path(team,length*math.cos(angle)/105,length*math.sin(angle)/34,reason)
+        return ball.inaccurate_path(ball, restart_rng, ball_path, team, depth, wide, reason, skill, pressure, spread)
     def deflect_path(team,reason,incoming,force,angle,skill,proximity=1):
-        # Equivalent travel distances, not measured velocities. Combine incoming and contact vectors.
-        contact=angle+restart_rng.uniform(-math.pi,math.pi)*(1-.45*skill/100)
-        retained=incoming*restart_rng.uniform(.15,.85)*(.6+.4*proximity)
-        impulse=force*restart_rng.uniform(.15,1.25)
-        return ball_path(team,(retained*math.cos(angle)+impulse*math.cos(contact))/105,(retained*math.sin(angle)+impulse*math.sin(contact))/34,reason)
+        return ball.deflect_path(restart_rng, ball_path, team, reason, incoming, force, angle, skill, proximity)
     def tackle_path(team,kind,defender,attacker,contested=False):
-        force={'sliding':24,'recovery':18,'standing':8,'poke':10,'shoulder':9,'block':14}[kind]
-        return deflect_path(team,'tackle deflection',3+eff(attacker,'pace')/10,force*(.5+eff(defender,'strength')/100)*(1.4 if contested else 1),math.pi,eff(defender,'defend'))
+        return ball.tackle_path(eff, deflect_path, team, kind, defender, attacker, contested)
     def aerial_skill(k):
-        return .65*eff(k,'aerial')+.20*eff(k,'strength')+.15*eff(k,'decision')
+        return duels.aerial_skill(eff, k)
     def aerial_duel(x,y,context,chance):
-        if contest_foul(x,y,'aerial',.06): return None,None
-        winner=x if aerial_rng.random()<chance else y
-        loser=y if winner==x else x
-        stats[x]['aerial_attempts']+=1; stats[y]['aerial_attempts']+=1
-        stats[winner]['aerials']+=1
-        event=dict(minute=minute,winner=winner,loser=loser,context=context)
-        aerial_events.append(event)
-        return winner,event
+        return duels.aerial_duel(contest_foul, aerial_rng, stats, minute, aerial_events, x, y, context, chance)
     def challenge_foul(marker,victim,kind,i,j,base=.26):
         booked=bool(stats[marker]['yellow']); aggression=has(marker,'aggressive')
         risk=base*(1+.20*aggression+.14*(press[j]-.5))*((.25+.4*(20-p(marker)['professionalism'])/20) if booked else 1)
@@ -97,24 +61,15 @@ def match(s,h,a,r):
         offender,victim,t=(y,x,j) if defense_rng.random()<.5 else (x,y,i)
         return challenge_foul(offender,victim,kind,1-t,t,base)
     def in_box(team):
-        return (ball[0] if team==0 else 105-ball[0])<=16.5 and abs(ball[1]-34)<=20.16
+        return ball.in_box(ball, team)
     def tackle_type(k,attacker):
         if in_box(j) and duel_rng.random()<.65*eff(k,'decision')/100:
             return 'contain'
         return duel_rng.choices(['standing','sliding','recovery','shoulder','poke','block'],[35,8*(1+has(k,'aggressive'))*(.35 if in_box(j) else 1),8*eff(k,'pace')/100*(1+has(attacker,'rapid'))*(.35 if in_box(j) else 1),8*eff(k,'strength')/100*(1+has(k,'physical'))*(.5 if in_box(j) else 1),15*eff(k,'decision')/100,12*(1+has(k,'blocker'))])[0]
     def tackle_adjust(k,attacker,kind):
-        attr={'standing':'decision','sliding':'defend','recovery':'pace','shoulder':'strength','poke':'decision','block':'strength'}[kind]
-        return (eff(k,attr)-eff(k,'defend'))/350
+        return duels.tackle_adjust(eff, k, attacker, kind)
     def ground_duel(k,attacker,kind,outcome):
-        st=stats[k]; st['ground_duels']+=1; stats[attacker]['ground_duels']+=1
-        if outcome in ('won','lost','missed','foul'): st['tackle_attempts']+=1
-        if outcome in ('won','lost'): st['tackle_contacts']+=1
-        if outcome=='won': st['tackles']+=1; st['ground_duels_won']+=1
-        elif outcome=='lost': st['tackles_lost']+=1; stats[attacker]['ground_duels_won']+=1
-        elif outcome in ('missed','foul'): st['missed_tackles']+=1; stats[attacker]['ground_duels_won']+=1
-        elif outcome=='contained': st['containments']+=1; st['ground_duels_won']+=1
-        else: stats[attacker]['ground_duels_won']+=1
-        tackle_events.append(dict(minute=minute,defender=k,attacker=attacker,technique=kind,outcome=outcome))
+        return duels.ground_duel(stats, minute, tackle_events, k, attacker, kind, outcome)
     move_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:movement")
     pass_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:passes")
     def pass_type(k,receiver,final=False):
@@ -257,57 +212,15 @@ def match(s,h,a,r):
     def defensive_depth(k,team):
         return position(k,team,"defend")[2]
     def coverage(k,z,attacking,team):
-        pos,base_x,depth=position(k,team,"attack" if attacking else "defend"); side=base_x/.75
-        if not attacking: depth=defensive_depth(k,team)
-        mobility=(eff(k,'pace')+eff(k,'stamina'))/200
-        x=side*.75+clamp(z-side*.75,-1,1)*mobility*(.25 if attacking else .18+.22*press[team])
-        y=clamp(depth+(.12 if attacking else -.12)*mobility,0,1)
-        instruction=instructions[team]
-        if instruction and instruction[0]==k:
-            problem,zone=instruction[1:]
-            if not attacking and problem!="limited_attack": x+=.20*(zone*.75-x); y+=.12*(.35-y)
-            if attacking and problem=="limited_attack": y=min(1,y+.08)
-        if not attacking:
-            x*=.92; y+=.10*(.35-y)
-            if transition==team: y+=.06*mobility
-        elif transition==team:
-            y=min(1,y+.08*mobility)
-        target=.75 if attacking else .35
-        return math.exp(-1.8*(x-z*.75)**2-2*(y-target)**2)
+        return movement.coverage(position, defensive_depth, eff, press, instructions, transition, k, z, attacking, team)
     def pressure_reach(k,team):
-        x=ball[0]/105 if team==0 else 1-ball[0]/105
-        y=(ball[1]-34)/34*(1 if team==0 else -1)
-        wide=defensive_width(k,team)
-        distance=math.hypot(105*(defensive_depth(k,team)-x),34*(wide-y))
-        return math.exp(-distance/(12+eff(k,'pace')/5))
+        return movement.pressure_reach(ball, defensive_width, defensive_depth, eff, k, team)
     def pass_geometry(receiver):
-        x=ball[0] if i==0 else 105-ball[0]
-        y=(ball[1]-34)*(1 if i==0 else -1)
-        dx=105*position(receiver,i,'attack')[2]-x
-        dy=34*attack_width(receiver,i)-y
-        distance=math.hypot(dx,dy)
-        obstruction=0
-        for d in line[j]:
-            if role(d)=='GK': continue
-            px=105*(1-defensive_depth(d,j))-x; py=-34*defensive_width(d,j)-y
-            t=(px*dx+py*dy)/(distance**2+1e-9)
-            if 0<t<=1:
-                obstruction=max(obstruction,math.exp(-math.hypot(px-t*dx,py-t*dy)/3)*eff(d,'defend')/100)
-        return distance,dx,obstruction
+        return passing.pass_geometry(ball, i, j, position, attack_width, line, role, defensive_depth, defensive_width, eff, receiver)
     def pass_probability(k,receiver,kind='short',geometry=None):
-        distance,forward,obstruction=geometry if geometry is not None else pass_geometry(receiver)
-        pressure=max((pressure_reach(d,j) for d in line[j] if role(d)!='GK'),default=0)*press[j]
-        return clamp(.96+(eff(k,'passing')-70)/350-.0018*distance-.07*pressure+.4*difficulty.get(kind,0),.35,.99)
+        return passing.pass_probability(pass_geometry, pressure_reach, j, line, role, press, eff, difficulty, k, receiver, kind, geometry)
     def select_receiver(k,options,progressive=False):
-        weights=[]
-        for receiver in options:
-            geometry=pass_geometry(receiver)
-            distance,forward,_=geometry
-            safety=pass_probability(k,receiver,geometry=geometry)-.12*geometry[2]
-            ambition=(.4+direct[i]+.35*progressive+.3*(transition==i))
-            reward=clamp(forward/35,-1,1)*ambition
-            weights.append(math.exp((2+8*eff(k,'decision')/100)*safety+reward)*(.7+.3*eff(receiver,'decision')/100))
-        return choose(options,weights)
+        return passing.select_receiver(pass_geometry, pass_probability, direct, i, transition, eff, choose, k, options, progressive)
     def pressure_order(candidates,team):
         return sorted((k for k in candidates if k in line[team]),key=lambda k:pressure_reach(k,team)*(.5+eff(k,'decision')/200)*(.5+eff(k,'defend')/200),reverse=True)
     def intervention(k,kind,outcome):
@@ -410,31 +323,16 @@ def match(s,h,a,r):
             coordinated['clearance_fouls']+=1
         return True
     def caution_player(k,t,reason):
-        st=stats[k]; q=p(k); st['yellow']+=1
-        events.append([minute,'yellow',sides[t],q['name'],reason])
-        if st['yellow']==2:
-            st['second_yellow']+=1; st['red']+=1; q['ban']=max(q['ban'],1)
-            q['yellows']=max(0,q['yellows']-1)
-            events.append([minute,'red',sides[t],q['name'],'second yellow: '+reason]); line[t].remove(k)
-            return True
-        q['yellows']+=1
-        return False
+        return discipline.caution_player(stats, p, events, minute, sides, line, k, t, reason)
     def dismiss(k,t,reason,ban=3):
-        stats[k]['straight_red']+=1; stats[k]['red']+=1; p(k)['ban']=max(p(k)['ban'],ban)
-        events.append([minute,'red',sides[t],p(k)['name'],reason]); line[t].remove(k)
+        return discipline.dismiss(stats, p, events, minute, sides, line, k, t, reason, ban)
     def misconduct(k,t,reason):
         stats[k]['misconduct']+=1
         return caution_player(k,t,reason)
     def misconduct_risk(k):
-        q=p(k)
-        return (.5+q['dirtiness']/20)*(1.5-q['professionalism']/20)*(1.5-q['temperament']/20)*(.65 if stats[k]['yellow'] else 1)
+        return discipline.misconduct_risk(p, stats, k)
     def foul_type(k,v,severity,straight,caution):
-        physical=1+has(k,'physical'); aggressive=1+has(k,'aggressive')
-        if straight:
-            return discipline_rng.choices(['dangerous studs-up tackle','excessive-force scissor tackle','excessive-force late tackle'],[5,2*aggressive,4])[0]
-        if caution and severity>.85:
-            return discipline_rng.choices(['reckless late tackle','reckless sliding tackle','reckless trip'],[4,3*aggressive,3])[0]
-        return discipline_rng.choices(['shirt pull','trip','push','holding','late tackle'],[2+max(0,eff(v,'pace')-eff(k,'pace'))/15,5,2*physical,2,4+(100-p(k)['fitness'])/20])[0]
+        return discipline.foul_type(has, discipline_rng, eff, p, k, v, severity, straight, caution)
     standings=table(s)
     ranks={row['club']:i for i,row in enumerate(standings)}
     points={row['club']:row['Pts'] for row in standings}
