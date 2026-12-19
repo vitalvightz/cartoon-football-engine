@@ -108,7 +108,7 @@ def ground_motion(position,velocity,spin,dt,surface):
     duration=min(dt,speed/decel) if decel else dt
     scale=max(0,1-decel*dt/speed) if speed else 0
     distance=(1+scale)*duration/2
-    return (x+vx*distance,y+vy*distance,BALL_RADIUS),(vx*scale,vy*scale,0.),(sx*scale if surface.sliding else sx,sy*scale if surface.sliding else sy,sz*math.exp(-surface.spin_decay*dt))
+    return (x+vx*distance,y+vy*distance,BALL_RADIUS),(vx*scale,vy*scale,0.),(sx*scale if surface.sliding else sx,sy*scale if surface.sliding else sy,sz)
 
 DEFAULT_SURFACE=Surface()
 
