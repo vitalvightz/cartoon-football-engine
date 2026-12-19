@@ -1,0 +1,23 @@
+name: Engine tests
+on: [push, workflow_dispatch]
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python -m compileall -q .
+      - run: git show 0a6539ba743b2c4dc9fb691fef93a50705a31cd5:engine.py > /tmp/original.py
+      - run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, '/tmp')
+          import original, engine
+          a, b = original.new(), engine.new()
+          assert a == b, 'Initial state differs'
+          for day in range(1, 18):
+              assert original.advance(a) == engine.advance(b), f'Match results differ on day {day}'
+              assert a == b, f'State differs on day {day}'
+          print('Full season regression passed')
+          PY
