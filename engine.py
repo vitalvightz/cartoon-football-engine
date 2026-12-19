@@ -547,10 +547,12 @@ def match(s,h,a,r):
                     if kind=='short' and not from_goal_kick and not (active_restart and active_restart[0]=='throw_in' and chain==step==0):
                         distance,_,_=pass_geometry(receiver)
                         skill=(eff(carrier,'passing')+eff(carrier,'technique'))/200
+                        nearest=min((math.hypot(105*defensive_depth(d,j)-(pass_origin[0] if j==0 else 105-pass_origin[0]),34*defensive_width(d,j)-(pass_origin[1]-34)*(1 if j==0 else -1)) for d in defenders if d in line[j] and role(d)!='GK'),default=5)
+                        execution_pressure=clamp((5-nearest)/3,0,1)
                         desired=4+.08*distance
-                        launch=math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)*max(.1,1+physics_rng.gauss(0,.035+.12*(1-skill)+.035*pressure))
-                        angle=physics_rng.gauss(0,.008+.035*(1-skill)+.012*pressure+.12*pressure**2*(1-skill)*min(1,5/max(distance,.1)))
-                        bobble=physics_rng.random()<.025*(1-skill)*(1+pressure)
+                        launch=math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)*max(.1,1+physics_rng.gauss(0,.035+.12*(1-skill)+.035*execution_pressure))
+                        angle=physics_rng.gauss(0,.008+.035*(1-skill)+.012*execution_pressure+.12*execution_pressure**2*(1-skill)*min(1,5/max(distance,.1)))
+                        bobble=physics_rng.random()<.025*(1-skill)*(1+execution_pressure)
                         pos=(0,0,ball_logic.BALL_RADIUS); vel=(launch*math.cos(angle),launch*math.sin(angle),.8 if bobble else 0)
                         elapsed=0
                         while pos[0]<distance and math.hypot(*vel)>.01 and elapsed<30:
