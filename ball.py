@@ -157,6 +157,25 @@ def swept_contact(start,end,centre,radius):
     t=(-b-math.sqrt(disc))/a
     return t if 0<=t<=1 else None
 
+def contact_impulse(velocity,spin,normal,surface_velocity=(0,0,0),restitution=.55,friction=.2):
+    """Rigid thin-shell sphere, Coulomb-limited tangential impulse.
+    Unit normal points from surface toward ball. Coefficients provisional.
+    """
+    def cross(a,b):
+        return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
+    arm=tuple(-BALL_RADIUS*n for n in normal)
+    slip=tuple(v+w-u for v,w,u in zip(velocity,cross(spin,arm),surface_velocity))
+    inward=sum(v*n for v,n in zip(slip,normal))
+    if inward>=0: return velocity,spin
+    inertia=2*BALL_MASS*BALL_RADIUS**2/3
+    normal_impulse=-(1+restitution)*BALL_MASS*inward
+    tangent=tuple(v-inward*n for v,n in zip(slip,normal))
+    speed=math.hypot(*tangent)
+    magnitude=min(friction*normal_impulse,speed/(1/BALL_MASS+BALL_RADIUS**2/inertia))
+    impulse=tuple(normal_impulse*n-magnitude*t/speed if speed else normal_impulse*n for n,t in zip(normal,tangent))
+    return (tuple(v+j/BALL_MASS for v,j in zip(velocity,impulse)),
+            tuple(w+j/inertia for w,j in zip(spin,cross(arm,impulse))))
+
 def contact_velocity(velocity,normal,surface_velocity=(0,0,0),restitution=.55,friction=.2):
     """Reflect relative normal velocity and reduce tangential velocity."""
     relative=tuple(v-u for v,u in zip(velocity,surface_velocity))
