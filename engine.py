@@ -615,7 +615,12 @@ def match(s,h,a,r):
                 award('dropped_ball',i,'injury stoppage')
                 continue
             aerial_edge=max(eff(k,'aerial') for k in attackers)-max(eff(k,'aerial') for k in defenders)
-            early_delivery=not pending and (restart in ("corner","indirect_free_kick") or (restart is None and abs(ball[1]-34)>=14 and (ball[0] if i==0 else 105-ball[0])>=52.5 and r.random()<clamp((.30+.38*direct[i]+.12*has(creator,'crosser'))*(1+eff(creator,'decision')/100*aerial_edge/100),.05,.80)))
+            def delivery_chance():
+                targets=[k for k in attackers if k!=creator and position(k,i,'attack')[2]>=.80 and abs(attack_width(k,i))<=.55]
+                if not targets: return 0
+                space=max(1-max((math.exp(-math.hypot(105*(1-defensive_depth(d,j)-position(k,i,'attack')[2]),34*(defensive_width(d,j)+attack_width(k,i)))/5) for d in defenders if role(d)!='GK'),default=0) for k in targets)
+                return clamp((.30+.38*direct[i]+.12*has(creator,'crosser'))*(1+eff(creator,'decision')/100*(aerial_edge/100+space-.35))*(1-.35*clamp(pressure_reach(marker,j),0,1)),.05,.80)
+            early_delivery=not pending and (restart in ("corner","indirect_free_kick") or (restart is None and abs(ball[1]-34)>=14 and (ball[0] if i==0 else 105-ball[0])>=52.5 and r.random()<delivery_chance()))
             # Each minute samples a possession, then a contest, then a possible shot.
             if not pending and not early_delivery and restart is None and overload<-.5 and pressure_reach(marker,j)>.5:
                 holder=creator; transition=i; coordinated["possession_recycles"]+=1; continue
@@ -710,7 +715,7 @@ def match(s,h,a,r):
                         locate(i,position(runner,i,"attack")[2],attack_width(runner,i))
                         pass_events[-1]['end_xy']=ball.copy()
                         creator=runner
-                        early_delivery=abs(ball[1]-34)>=14 and (ball[0] if i==0 else 105-ball[0])>=52.5 and r.random()<clamp((.30+.38*direct[i]+.12*has(creator,'crosser'))*(1+eff(creator,'decision')/100*aerial_edge/100),.05,.80)
+                        early_delivery=abs(ball[1]-34)>=14 and (ball[0] if i==0 else 105-ball[0])>=52.5 and r.random()<delivery_chance()
             cross=early_delivery; candidates=attackers
             shooter=choose(candidates,[(3 if role(k)=='ST' else 1.6 if role(k) in ('LW','RW','AM') else .35 if role(k) in ('CB','LB','RB') else .8)*(eff(k,'aerial')/65 if cross else eff(k,'finish')/65)*(1.15 if cross and has(k,'aerial') else 1)*coverage(k,zone,True,i) for k in candidates])
             if cross and restart is None:
