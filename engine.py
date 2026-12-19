@@ -110,7 +110,7 @@ def match(s,h,a,r):
     def resolve_pass(k,receiver,kind,rng):
         nonlocal pass_execution
         pass_execution=None
-        if kind in ('chipped','throw_in'):
+        if kind=='throw_in':
             return rng.random()<pass_probability(k,receiver,kind)
         distance,_,_=pass_geometry(receiver)
         pressure=max((pressure_reach(d,j) for d in line[j] if role(d)!='GK'),default=0)*press[j]
@@ -119,17 +119,22 @@ def match(s,h,a,r):
         launch=math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)
         launch*=max(.1,1+rng.gauss(0,.035+.12*(1-skill)+.035*pressure))
         bobble=rng.random()<.025*(1-skill)*(1+pressure)
+        angle=rng.gauss(0,.008+.025*(1-skill)+.012*pressure)
+        loft=kind=='chipped'
+        if loft: launch=max(launch,math.sqrt(distance*ball_logic.GRAVITY)*1.15)
+        vertical=launch*.65 if loft else .8 if bobble else 0
+        spin=(0,0,rng.gauss(0,2*(1-skill)))
         pos=(0,0,ball_logic.BALL_RADIUS)
-        vel=(launch,0,.8 if bobble else 0)
+        vel=(launch*math.cos(angle),launch*math.sin(angle),vertical)
         elapsed=0
         while pos[0]<distance and math.hypot(*vel)>.01 and elapsed<30:
-            pos,vel=ball_logic.step_ball(pos,vel,(0,0,0),tick,elapsed)
+            pos,vel=ball_logic.step_ball(pos,vel,spin,tick,elapsed)
             elapsed+=tick
         arrival=math.hypot(*vel)
         control=lambda speed: passing.control_probability(eff(receiver,'first_touch'),eff(receiver,'composure'),eff(receiver,'balance'),speed,pressure)
-        probability=clamp(pass_probability(k,receiver,kind)/control(6)*control(arrival+2*int(bobble)),0,.995)
-        pass_execution=dict(launch_speed_ms=round(launch,2),arrival_speed_ms=round(arrival,2),flight_seconds=round(elapsed,2),bobble=bobble,underhit=pos[0]<distance,pace='underhit' if pos[0]<distance or arrival<3 else 'overhit' if arrival>desired+2 else 'crisp')
-        return rng.random()<probability and pos[0]>=distance
+        probability=clamp(pass_probability(k,receiver,kind)/control(10 if loft else 6)*control(arrival+2*int(bobble)+max(0,pos[2]-.5)),0,.995)
+        pass_execution=dict(direction_error_rad=angle,vertical_speed_ms=vertical,spin=spin,lateral_error_m=round(pos[1],2),arrival_height_m=round(pos[2],2),launch_speed_ms=round(launch,2),arrival_speed_ms=round(arrival,2),flight_seconds=round(elapsed,2),bobble=bobble,underhit=pos[0]<distance,pace='underhit' if pos[0]<distance or arrival<3 else 'overhit' if arrival>desired+2 else 'crisp')
+        return rng.random()<probability and pos[0]>=distance and abs(pos[1])<=2 and (loft or pos[2]<=1.5)
     def record_pass(k,receiver,kind,complete,stage,origin=None):
         nonlocal holder, ball_position, ball_velocity, ball_spin, flight_time, action_duration, pass_execution
         execution=pass_execution; pass_execution=None
@@ -152,7 +157,16 @@ def match(s,h,a,r):
         if complete and receiver:
             locate(i,position(receiver,i,"attack")[2],attack_width(receiver,i))
             e["end_xy"]=ball.copy()
-            if kind not in ('chipped','throw_in') and stage!='cross':
+            if execution and stage!='cross':
+                flight_time=execution['flight_seconds']
+                extra=max(0,flight_time-action_duration)
+                action_duration=max(0,action_duration-flight_time)
+                holder=None
+                if extra: advance_time(extra)
+                holder=receiver
+                ball_position=(*ball,ball_logic.BALL_RADIUS)
+                ball_velocity=(0,0,0)
+            elif kind not in ('chipped','throw_in') and stage!='cross':
                 dx,dy=(b-a for a,b in zip(e["start_xy"],e["end_xy"]))
                 distance=math.hypot(dx,dy)
                 if distance>.1:
