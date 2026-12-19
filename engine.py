@@ -3,7 +3,7 @@ import ball as ball_logic
 import duels, discipline, passing, movement
 import random, math
 from collections import Counter
-from players import BENCHES, PROFILE_KEYS, ROSTERS, add_benches, new
+from players import BENCHES, PROFILE_KEYS, ROSTERS, add_benches, add_universal_attributes, new
 from tactics import ENABLE_INSTRUCTIONS, FORMATIONS, MANAGERS, START_SHAPES, TACTICS, diagnose, formation_slots, player_fit, protect_result
 from ratings import match_rating
 from utils import clamp, mean
@@ -233,6 +233,7 @@ def match(s,h,a,r):
                     q['delivery']=round(.65*q['passing']+.35*q['decision'])
                     q['penalty']=round(.65*q['finish']+.35*q['composure'])
                     P[slot]=q
+                if 'acceleration' not in P[slot]: add_universal_attributes(P[slot],slot)
                 k=slot
             keys.append(k); stats[k]=Counter(minutes=0)
         line.append(keys); benches.append(available)
