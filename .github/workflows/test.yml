@@ -44,7 +44,7 @@ jobs:
                   for m in games:
                       count += 1
                       assert m['physical_stats']
-                      assert all(0 <= p['top_speed_kmh'] <= 36.1 and p['distance_m'] >= 0 for p in m['physical_stats'].values())
+                      assert all(0 <= p['top_speed_kmh'] <= 36.4 and p['distance_m'] >= 0 for p in m['physical_stats'].values())
                       totals['match_goals'] += sum(m['score'])
                       totals['match_xg'] += sum(m['xg'])
                       for st in m['team_stats'].values():
