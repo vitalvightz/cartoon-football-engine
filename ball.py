@@ -68,6 +68,15 @@ class BallState:
     spin: tuple[float,float,float]=(0.,0.,0.)  # radians/second
     ticks: int=0
 
+    def __post_init__(self):
+        for vector in (self.position,self.velocity,self.spin):
+            if not isinstance(vector,tuple) or len(vector)!=3 or not all(math.isfinite(v) for v in vector):
+                raise ValueError("BallState requires finite immutable 3D vectors")
+        if self.position[2]<BALL_RADIUS-1e-9:
+            raise ValueError("Ball centre cannot penetrate the pitch")
+        if type(self.ticks) is not int or self.ticks<0:
+            raise ValueError("Ball ticks must be a non-negative integer")
+
     def step(self, phase=0):
         position,velocity=step_ball(self.position,self.velocity,self.spin,PHYSICS_DT,self.ticks*PHYSICS_DT,phase)
         return BallState(position,velocity,self.spin,self.ticks+1)
