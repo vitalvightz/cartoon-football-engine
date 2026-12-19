@@ -157,9 +157,11 @@ def swept_contact(start,end,centre,radius):
     t=(-b-math.sqrt(disc))/a
     return t if 0<=t<=1 else None
 
-def contact_impulse(velocity,spin,normal,surface_velocity=(0,0,0),restitution=.55,friction=.2):
+def contact_impulse(velocity,spin,normal,surface_velocity=(0,0,0),restitution=.55,friction=.2,tangential_restitution=0.,body_mass=math.inf):
     """Rigid thin-shell sphere, Coulomb-limited tangential impulse.
     Unit normal points from surface toward ball. Coefficients provisional.
+    Body mass is translational effective mass; infinity represents a fixed surface.
+    Tangential restitution is opt-in pending surface measurements.
     """
     def cross(a,b):
         return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
@@ -168,10 +170,12 @@ def contact_impulse(velocity,spin,normal,surface_velocity=(0,0,0),restitution=.5
     inward=sum(v*n for v,n in zip(slip,normal))
     if inward>=0: return velocity,spin
     inertia=2*BALL_MASS*BALL_RADIUS**2/3
-    normal_impulse=-(1+restitution)*BALL_MASS*inward
+    inverse_mass=1/BALL_MASS+1/body_mass
+    normal_impulse=-(1+restitution)*inward/inverse_mass
     tangent=tuple(v-inward*n for v,n in zip(slip,normal))
     speed=math.hypot(*tangent)
-    magnitude=min(friction*normal_impulse,speed/(1/BALL_MASS+BALL_RADIUS**2/inertia))
+    tangent_mass=1/(inverse_mass+BALL_RADIUS**2/inertia)
+    magnitude=min(friction*normal_impulse,(1+tangential_restitution)*speed*tangent_mass)
     impulse=tuple(normal_impulse*n-magnitude*t/speed if speed else normal_impulse*n for n,t in zip(normal,tangent))
     return (tuple(v+j/BALL_MASS for v,j in zip(velocity,impulse)),
             tuple(w+j/inertia for w,j in zip(spin,cross(arm,impulse))))
