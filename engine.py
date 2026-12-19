@@ -871,7 +871,7 @@ def match(s,h,a,r):
                         distance=math.hypot(105*(1-rd-advance-md),34*(-rw-mw))
                         reach=min(1,flight*(3+eff(marker,'pace')/20)*anticipation(marker)/max(distance,.01))
                         set_position(marker,j,mp,mw+(-rw-mw)*reach,md+(1-rd-advance-md)*reach)
-                skill='aerial' if aerial else 'decision'
+                skill='jumping_reach' if aerial else 'decision'
                 duel=clamp(.5+(eff(shooter,skill)-eff(marker,skill))/140+(space(shooter)-3)/35,.12,.88)
                 # Delivery pressure is separate from marking the receiver.
                 x=ball[0]/105 if j==0 else 1-ball[0]/105
