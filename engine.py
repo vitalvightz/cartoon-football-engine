@@ -444,11 +444,6 @@ def match(s,h,a,r):
                     step+=1
                     clock+=timing_rng.uniform(2,6)*(1.15-.3*press[j])
                     options=[k for k in attackers if k!=carrier]
-                    # Prefer legal passing options before attempting a delivery.
-                    if len(line[j])>=2 and not (step==0 and (kick or active_restart and active_restart[0]=='throw_in')):
-                        limit=max(.5,(ball[0] if i==0 else 105-ball[0])/105,1-sorted(defensive_depth(d,j) for d in line[j])[1])
-                        onside=[k for k in options if position(k,i,'attack')[2]<=limit]
-                        options=onside or options
                     receiver=select_receiver(carrier,options)
                     nearby=pressure_order(defenders,j)[:2]
                     pressure=press[j]*mean([eff(k,'stamina')/100 for k in nearby])
@@ -507,13 +502,6 @@ def match(s,h,a,r):
                     else: kind=pass_type(carrier,receiver)
                     if not from_goal_kick and not (active_restart and active_restart[0]=='throw_in' and chain==step==0) and offside(receiver,carrier,kind):
                         record_pass(carrier,receiver,kind,False,'build_up'); next_transition=j; award('indirect_free_kick',j,'offside'); break
-                    # Release an onside runner into space after the pass is played.
-                    if not from_goal_kick and kind=='through_ball' and len(line[j])>=2:
-                        pos,w,d=position(receiver,i,'attack')
-                        limit=max(.5,(ball[0] if i==0 else 105-ball[0])/105,1-sorted(defensive_depth(k,j) for k in line[j])[1])
-                        if limit-.12<=d<=limit and d<.90:
-                            movement_positions[i][receiver]=(pos,w*.85,min(.96,d+(2+eff(receiver,'pace')/20)/105))
-                            coordinated['timed_runs']+=1
                     # A dangerous delivery can be reached by a defender before its intended receiver.
                     depth=position(receiver,i,"attack")[2]
                     back=[d for d in defenders if d in line[j] and defensive_depth(d,j)<=.55]
