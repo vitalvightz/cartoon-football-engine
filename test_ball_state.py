@@ -663,5 +663,25 @@ class BallStateTests(unittest.TestCase):
                 else:
                     self.assertLess(out.velocity[0],0)
 
+class SurfaceTests(unittest.TestCase):
+    def test_slide_to_roll(self):
+        surface=ball.Surface(sliding=True)
+        p,v,w=ball.ground_motion((50,34,ball.BALL_RADIUS),(10,0,0),(0,0,0),3,surface)
+        self.assertAlmostEqual(v[0],ball.BALL_RADIUS*w[1])
+        self.assertLess(v[0],10)
+        self.assertGreater(p[0],50)
+
+    def test_surface_resistance(self):
+        initial=BallState((50,34,ball.BALL_RADIUS),(5,0,0))
+        fast=initial.step(surface=ball.Surface(rolling_decel=.4))
+        slow=initial.step(surface=ball.Surface(rolling_decel=1.2))
+        self.assertGreater(fast.velocity[0],slow.velocity[0])
+
+    def test_surface_bounce(self):
+        initial=BallState((50,34,ball.BALL_RADIUS),(0,0,-5))
+        hard=initial.step(surface=ball.Surface(restitution=.7))
+        soft=initial.step(surface=ball.Surface(restitution=.3))
+        self.assertGreater(hard.velocity[2],soft.velocity[2])
+
 if __name__=='__main__':
     unittest.main()
