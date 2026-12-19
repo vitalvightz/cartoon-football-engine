@@ -74,6 +74,7 @@ def match(s,h,a,r):
         return duels.ground_duel(stats, minute, tackle_events, k, attacker, kind, outcome)
     move_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:movement")
     pass_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:passes")
+    physics_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:pass_physics")
     def pass_type(k,receiver,final=False):
         x,y=lane(k),lane(receiver)
         distance,advance,_=pass_geometry(receiver)
@@ -541,6 +542,23 @@ def match(s,h,a,r):
                         record_pass(carrier,receiver,kind,False,'build_up',pass_origin); next_transition=intercepted
                         turnovers[i].append((minute,lane(carrier))); break
                     complete=r.random()<=pass_probability(carrier,receiver,kind)
+                    execution=None
+                    if kind=='short' and not from_goal_kick and not (active_restart and active_restart[0]=='throw_in' and chain==step==0):
+                        distance,_,_=pass_geometry(receiver)
+                        skill=(eff(carrier,'passing')+eff(carrier,'technique')+eff(carrier,'balance'))/300
+                        desired=4+.08*distance
+                        launch=math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)*max(.1,1+physics_rng.gauss(0,.035+.12*(1-skill)+.035*pressure))
+                        angle=physics_rng.gauss(0,.008+.025*(1-skill)+.012*pressure)
+                        bobble=physics_rng.random()<.025*(1-skill)*(1+pressure)
+                        pos=(0,0,ball_logic.BALL_RADIUS); vel=(launch*math.cos(angle),launch*math.sin(angle),.8 if bobble else 0)
+                        elapsed=0
+                        while pos[0]<distance and math.hypot(*vel)>.01 and elapsed<30:
+                            pos,vel=ball_logic.step_ball(pos,vel,(0,0,0),.05,elapsed)
+                            elapsed+=.05
+                        arrival=math.hypot(*vel)
+                        reachable=pos[0]>=distance and abs(pos[1])<=.8 and pos[2]<=1.5
+                        complete=complete and reachable
+                        execution=dict(launch_speed_ms=round(launch,2),arrival_speed_ms=round(arrival,2),flight_seconds=round(elapsed,2),lateral_error_m=round(pos[1],2),bobble=bobble,reachable=reachable)
                     # High deliveries may be contested at their destination, not the passer's location.
                     high_kind = 'goalkeeper launch' if role(carrier)=='GK' and kind=='chipped' else 'chipped pass' if kind=='chipped' else None
                     if high_kind:
@@ -566,6 +584,7 @@ def match(s,h,a,r):
                                 continue
 
                     record_pass(carrier,receiver,kind,complete,'build_up',pass_origin)
+                    if execution is not None: pass_events[-1]['physics']=execution
                     if not complete:
                         if inaccurate_path(i,depth,attack_width(receiver,i),'misplaced pass',eff(carrier,'passing'),pressure,.18 if kind=='short' else .32):
                             next_transition=j; break
