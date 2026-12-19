@@ -1,5 +1,5 @@
 import unittest
-from ball import contact_impulse, BALL_MASS, restitution_at
+from ball import contact_impulse, BALL_MASS, restitution_at, swept_goal_frame, POST_RADIUS
 from ball import BallState, BALL_RADIUS, PHYSICS_DT, swept_ground, swept_contact, goal_crossing, step_ball
 
 class BallStateTests(unittest.TestCase):
@@ -89,6 +89,30 @@ class BallStateTests(unittest.TestCase):
             self.assertTrue(goal_crossing((105+BALL_RADIUS-d/2,34,1),(105+BALL_RADIUS+d/2,34,1),0))
             self.assertFalse(goal_crossing((105-d/2,34,1),(105,34,1),0))
             self.assertAlmostEqual(swept_contact((-BALL_RADIUS-d/2,0,0),(-BALL_RADIUS+d/2,0,0),(0,0,0),BALL_RADIUS),.5)
+
+    def test_goal_frame_sweeps(self):
+        radius=BALL_RADIUS+POST_RADIUS
+        for x,sign in ((105+POST_RADIUS,1),(-POST_RADIUS,-1)):
+            for y,z in ((34-3.66-POST_RADIUS,1),(34+3.66+POST_RADIUS,1),(34,2.44+POST_RADIUS)):
+                for speed in (5,20,35,50):
+                    d=speed*PHYSICS_DT
+                    start=(x-sign*(radius+d/2),y,z)
+                    end=(x-sign*(radius-d/2),y,z)
+                    t,n=swept_goal_frame(start,end)
+                    self.assertAlmostEqual(t,.5)
+                    self.assertAlmostEqual(n[0],-sign)
+                    self.assertAlmostEqual(n[1],0)
+                    self.assertAlmostEqual(n[2],0)
+            self.assertIsNone(swept_goal_frame((x-sign,34,1),(x+sign,34,1)))
+            self.assertIsNone(swept_goal_frame((x-sign,34,3),(x+sign,34,3)))
+            y=34+3.66+POST_RADIUS
+            t,n=swept_goal_frame((x-sign,y-radius/2,1),(x+sign,y-radius/2,1))
+            self.assertAlmostEqual(n[0],-sign*3**.5/2)
+            self.assertAlmostEqual(n[1],-.5)
+            self.assertAlmostEqual(sum(v*v for v in n),1)
+            out,_=contact_impulse((sign*30,0,0),(0,0,0),n,friction=0)
+            self.assertLess(out[1],0)
+            self.assertGreater(sum(v*w for v,w in zip(out,n)),0)
 
     def test_spin_direction(self):
         def apex(spin):
