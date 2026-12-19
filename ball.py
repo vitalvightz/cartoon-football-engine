@@ -155,6 +155,28 @@ def ground_motion(position,velocity,spin,dt,surface):
 DEFAULT_SURFACE=Surface()
 
 @dataclass(frozen=True)
+class Atmosphere:
+    """SI units; dry-air ideal gas law (R = 287.05 J/kg/K). Wind is in pitch coordinates."""
+    wind: tuple=(0.,0.,0.)
+    temperature_c: float=15.
+    pressure_pa: float=101325.
+    gust: tuple=(0.,0.,0.)
+    gust_period: float=5.
+
+    def __post_init__(self):
+        if any(not isinstance(v,tuple) or len(v)!=3 or not all(math.isfinite(x) for x in v) for v in (self.wind,self.gust)) or not all(math.isfinite(v) for v in (self.temperature_c,self.pressure_pa,self.gust_period)) or self.temperature_c<=-273.15 or self.pressure_pa<=0 or self.gust_period<=0:
+            raise ValueError('Invalid atmosphere')
+
+    @property
+    def density_ratio(self):
+        return self.pressure_pa/101325*288.15/(self.temperature_c+273.15)
+
+    def wind_at(self,t):
+        return tuple(w+g*math.sin(2*math.pi*t/self.gust_period) for w,g in zip(self.wind,self.gust))
+
+DEFAULT_ATMOSPHERE=Atmosphere()
+
+@dataclass(frozen=True)
 class BallState:
     """Right-handed XYZ, Z up; for +X travel, +Y spin dips and -Y lifts."""
     position: tuple[float,float,float]=(52.5,34.,BALL_RADIUS)  # metres
@@ -185,10 +207,10 @@ class BallState:
     def from_snapshot(cls, data):
         return cls(tuple(data['position']),tuple(data['velocity']),tuple(data['spin']),data['ticks'],data['tick_fraction'])
 
-    def step(self, phase=0, surface=DEFAULT_SURFACE):
-        return step_ball_with_contacts(self,phase,surface=surface)
+    def step(self, phase=0, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE):
+        return step_ball_with_contacts(self,phase,surface=surface,atmosphere=atmosphere)
 
-def advance_ball(position,velocity,spin,dt,flight_time=0,phase=0):
+def advance_ball(position,velocity,spin,dt,flight_time=0,phase=0,atmosphere=DEFAULT_ATMOSPHERE):
     """Advance motion without resolving airborne impacts; legacy rolling retained."""
     x,y,z=position
     vx,vy,vz=velocity
@@ -200,18 +222,20 @@ def advance_ball(position,velocity,spin,dt,flight_time=0,phase=0):
         scale=max(0,1-ROLL_DECEL*dt/speed) if speed else 0
         distance_factor=(1+scale)*duration/2
         return (x+vx*distance_factor,y+vy*distance_factor,z),(vx*scale,vy*scale,0)
-    speed=math.sqrt(vx*vx+vy*vy+vz*vz)
-    ax=-AIR_DRAG*speed*vx+MAGNUS*(sy*vz-sz*vy)
-    ay=-AIR_DRAG*speed*vy+MAGNUS*(sz*vx-sx*vz)
-    az=-GRAVITY-AIR_DRAG*speed*vz+MAGNUS*(sx*vy-sy*vx)
+    ux,uy,uz=(v-w for v,w in zip(velocity,atmosphere.wind_at(flight_time))) if atmosphere!=DEFAULT_ATMOSPHERE else velocity
+    density=atmosphere.density_ratio
+    speed=math.sqrt(ux*ux+uy*uy+uz*uz)
+    ax=density*(-AIR_DRAG*speed*ux+MAGNUS*(sy*uz-sz*uy))
+    ay=density*(-AIR_DRAG*speed*uy+MAGNUS*(sz*ux-sx*uz))
+    az=-GRAVITY-density*AIR_DRAG*speed*uz+density*MAGNUS*(sx*uy-sy*ux)
     # Low-spin wake instability: bounded, time-varying transverse force.
     spin_rate=math.sqrt(sx*sx+sy*sy+sz*sz)
-    wake=.002*speed*speed*math.exp(-(spin_rate/5)**2)
-    horizontal=math.hypot(vx,vy)
+    wake=density*.002*speed*speed*math.exp(-(spin_rate/5)**2)
+    horizontal=math.hypot(ux,uy)
     if horizontal:
         lateral=wake*(.65*math.sin(11*flight_time+phase)+.35*math.sin(19*flight_time+2*phase))
-        ax-=lateral*vy/horizontal
-        ay+=lateral*vx/horizontal
+        ax-=lateral*uy/horizontal
+        ay+=lateral*ux/horizontal
         az+=.5*wake*math.sin(13*flight_time+phase)
     nx=x+vx*dt+.5*ax*dt*dt
     ny=y+vy*dt+.5*ay*dt*dt
@@ -393,16 +417,16 @@ def earliest_boundary(start,end):
             exits.append((fraction,kind,side))
     return min(exits,key=lambda exit:exit[0]) if exits else None
 
-def step_ball_with_events(state, phase=0, target=None, landing=False, surface=DEFAULT_SURFACE):
+def step_ball_with_events(state, phase=0, target=None, landing=False, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE):
     """Return (state, chronological events). Stop at a boundary, target or requested landing.
 
     Event time is in seconds; terminal positions are interpolated within the tick.
     A boundary state must not be stepped again before the restart.
     """
     events=[]
-    return step_ball_with_contacts(state,phase,events,target,landing,surface),events
+    return step_ball_with_contacts(state,phase,events,target,landing,surface,atmosphere),events
 
-def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=False, surface=DEFAULT_SURFACE):
+def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=False, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE):
     """Authoritative fixed tick: sweep, resolve impulse, advance remaining time.
 
     Impact time is interpolated along the swept segment. Providing an
@@ -424,7 +448,7 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
                 end,end_velocity,end_spin=ground_motion(position,velocity,spin,remaining,surface)
             else:
                 end,end_velocity=advance_ball(position,velocity,spin,remaining,
-                    tick*PHYSICS_DT-remaining,phase)
+                    tick*PHYSICS_DT-remaining,phase,atmosphere)
             hit=earliest_impact(position,end)
             # A tiny launch can rise and land inside the same tick. The chord
             # alone would report a false ground impact at the launch instant.
@@ -481,15 +505,15 @@ def goal_crossing(start,end,team):
     z=start[2]+t*(end[2]-start[2])
     return abs(y-34)<=3.66-BALL_RADIUS and BALL_RADIUS<=z<=2.44-BALL_RADIUS
 
-def trace_pass(state, direction, distance, surface=DEFAULT_SURFACE):
+def trace_pass(state, direction, distance, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE):
     """Follow a pass to its target plane, a whole-ball exit or a stopped ball."""
     ux,uy=direction
     target=(ux,uy,ux*state.position[0]+uy*state.position[1]+distance)
     if distance<=0: return state,None
-    state,event,_=trace_shot(state,target,surface=surface)
+    state,event,_=trace_shot(state,target,surface=surface,atmosphere=atmosphere)
     return state,event
 
-def trace_clearance(origin, displacement, lofted, surface=DEFAULT_SURFACE):
+def trace_clearance(origin, displacement, lofted, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE):
     """Provisional launch from a legacy intended displacement, not a measured kick."""
     dx,dy=displacement
     distance=math.hypot(dx,dy)
@@ -499,16 +523,16 @@ def trace_clearance(origin, displacement, lofted, surface=DEFAULT_SURFACE):
     if not lofted:
         # Provisional driven clearance: retain 8 m/s at the intended contest plane.
         speed=math.sqrt(8**2+2*ROLL_DECEL*distance)
-        return trace_pass(BallState(state.position,(speed*ux,speed*uy,0)),(ux,uy),distance,surface)
+        return trace_pass(BallState(state.position,(speed*ux,speed*uy,0)),(ux,uy),distance,surface,atmosphere)
     elevation=math.radians(30)
     # Approximate range under the provisional drag model, bounded by nominal strike speed.
     speed=min(35,math.sqrt(GRAVITY*distance*(1+AIR_DRAG*distance)/math.sin(2*elevation)))
     horizontal=speed*math.cos(elevation)
     state=BallState(state.position,(horizontal*ux,horizontal*uy,speed*math.sin(elevation)))
-    state,event,_=trace_shot(state,landing=True,surface=surface)
+    state,event,_=trace_shot(state,landing=True,surface=surface,atmosphere=atmosphere)
     return state,event
 
-def trace_cross(origin, target, kind, skill, pressure, rng, team, surface=DEFAULT_SURFACE):
+def trace_cross(origin, target, kind, skill, pressure, rng, team, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE):
     """Provisional cross launch; accuracy comes from the actual reception plane."""
     dx,dy=(b-a for a,b in zip(origin,target))
     distance=math.hypot(dx,dy)
@@ -530,7 +554,7 @@ def trace_cross(origin, target, kind, skill, pressure, rng, team, surface=DEFAUL
     horizontal=speed*math.cos(e)
     initial=BallState((*origin,BALL_RADIUS),(horizontal*math.cos(angle),horizontal*math.sin(angle),speed*math.sin(e)),spin)
     ux,uy=math.cos(direction),math.sin(direction)
-    state,terminal=trace_pass(initial,(ux,uy),distance,surface)
+    state,terminal=trace_pass(initial,(ux,uy),distance,surface,atmosphere)
     x,y,z=state.position
     lateral=-(x-origin[0])*uy+(y-origin[1])*ux
     reachable=(terminal is not None and terminal['kind']=='target' and
@@ -565,11 +589,11 @@ def launch_shot(origin, team, kind, power, technique, placement, composure, bala
     return BallState(origin,velocity,spin),(goal_x,aim_y,aim_z)
 
 
-def trace_shot(state, target=None, landing=False, surface=DEFAULT_SURFACE):
+def trace_shot(state, target=None, landing=False, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE):
     """Trace to a keeper plane or a chronological terminal, retaining frame/ground contacts."""
     contacts=[]
     while state.elapsed<30 and (state.position[2]>BALL_RADIUS or math.hypot(*state.velocity)>0):
-        state,events=step_ball_with_events(state,target=target,landing=landing,surface=surface)
+        state,events=step_ball_with_events(state,target=target,landing=landing,surface=surface,atmosphere=atmosphere)
         for event in events:
             if event['kind'] not in ('ground','goal_frame'):
                 return state,event,contacts
@@ -613,7 +637,7 @@ def keeper_contact(state, team, start_y, reflexes, diving, handling, positioning
     return kind,BallState(state.position,velocity,spin,state.ticks,state.tick_fraction)
 
 
-def shot_shadow(initial, aim, team, rng, keeper=None, surface=DEFAULT_SURFACE):
+def shot_shadow(initial, aim, team, rng, keeper=None, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE):
     """Compare unopposed flight and a separate keeper-only trajectory, never live scoring."""
     target=None
     if keeper:
@@ -621,15 +645,15 @@ def shot_shadow(initial, aim, team, rng, keeper=None, surface=DEFAULT_SURFACE):
         goal=105 if team==0 else 0
         plane=goal-sign*min(1.5,max(.05,sign*(goal-initial.position[0])/2))
         if sign*(plane-initial.position[0])>0: target=(sign,0,sign*plane)
-    state,terminal,contacts=trace_shot(initial,target,surface=surface)
+    state,terminal,contacts=trace_shot(initial,target,surface=surface,atmosphere=atmosphere)
     save=None
     if terminal and terminal['kind']=='target':
         contact=state
-        state,terminal,after=trace_shot(state,surface=surface)
+        state,terminal,after=trace_shot(state,surface=surface,atmosphere=atmosphere)
         contacts+=after
         kind,rebound=keeper_contact(contact,team,*keeper,rng)
         if kind:
-            result,event,hits=(rebound,None,[]) if kind in ('caught','collected') else trace_shot(rebound,surface=surface)
+            result,event,hits=(rebound,None,[]) if kind in ('caught','collected') else trace_shot(rebound,surface=surface,atmosphere=atmosphere)
             save=dict(kind=kind,contact_xyz=contact.position,arrival_velocity=contact.velocity,
                       arrival_spin=contact.spin,outgoing_velocity=rebound.velocity,outgoing_spin=rebound.spin,
                       end_xyz=result.position,terminal=event,contacts=hits,
