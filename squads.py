@@ -28,7 +28,7 @@ def eff(p, score, variation, entered, minute, role, k,attr):
     if attr=='decision' and 'distracted' in tr: modifier-=1
     if attr in ('decision','passing','defend'): modifier-=8*(1-player_fit(q,role(k)))
     if attr=='keeping' and 'reflexes' in tr: modifier+=2
-    return clamp(q[attr]*(.72+.28*q['fitness']/100)+q['form']+modifier+(.12*(q['important_matches']-10) if pressure else 0)+(.08*(q['adaptability']-10) if minute>60 else 0),5,100)
+    return clamp(q[attr]*(.72+.28*q['fitness']/100 if attr in ('pace','acceleration','strength','jumping_reach','agility','balance','finish','long_shots','shot_power','passing','long_passing','technique','first_touch','dribbling','defend','marking','heading','delivery','free_kicks','penalty','keeping','gk_reflexes','gk_handling','gk_positioning','gk_diving','gk_kicking','decision','anticipation','concentration','positioning','off_the_ball','composure','work_rate') else 1)+q['form']+modifier+(.12*(q['important_matches']-10) if pressure else 0)+(.08*(q['adaptability']-10) if minute>60 else 0),5,100)
 
 def substitute(used, minute, windows, p, sides, benches, score, detail, stats, instructions, line, entered, variation, r, events, i,k,forced=False):
     if used[i]>=5 or (minute!=46 and minute not in windows[i] and len(windows[i])>=3): return False
