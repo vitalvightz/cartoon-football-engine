@@ -311,7 +311,15 @@ def match(s,h,a,r):
     strength=[mean([int(x.rsplit(':',1)[1]) for x in ROSTERS[t].split(',')]) for t in sides]
     waste_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:game_management")
     possession_team=kickoff_team; holder=None
-    clock=0.0; timing_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:timing"); sequence_lengths=[]
+    tick=0.1
+    simulation_ticks=0
+    clock=0.0
+    def advance_time(seconds):
+        nonlocal clock, simulation_ticks
+        ticks=max(1,round(seconds/tick))
+        simulation_ticks+=ticks
+        clock=round(clock+ticks*tick,1)
+    timing_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:timing"); sequence_lengths=[]
     for minute in range(1,91):
         for t in (0,1):
             desire=protect_result(minute,score[t]-score[1-t],strength[1-t]-strength[t],ranks[sides[t]]-ranks[sides[1-t]],points[sides[1-t]]-points[sides[t]],s['day'])
@@ -388,7 +396,7 @@ def match(s,h,a,r):
         phase=0
         while clock<minute*60:
             phase+=1
-            clock+=timing_rng.uniform(.5,1.5)  # Control and orientation between actions.
+            advance_time(timing_rng.uniform(.5,1.5))  # Control and orientation between actions.
             for t in (0,1): assignments[t]=assignments[t] if shape_keys[t] is None else phase_assignments[t]['base']
             previous_team=possession_team
             if transition is not None: possession_team=transition
@@ -404,7 +412,7 @@ def match(s,h,a,r):
             if active_restart:
                 holder=None
                 kind,team,reason=active_restart
-                clock+=timing_rng.uniform(*{"throw_in":(8,20),"corner":(15,30),"goal_kick":(12,25),"kick_off":(8,18),"free_kick":(10,25),"indirect_free_kick":(10,25)}.get(kind,(10,25)))
+                advance_time(timing_rng.uniform(*{"throw_in":(8,20),"corner":(15,30),"goal_kick":(12,25),"kick_off":(8,18),"free_kick":(10,25),"indirect_free_kick":(10,25)}.get(kind,(10,25))))
                 if kind=="kick_off": locate(team,.5,0)
                 elif kind=="goal_kick": locate(team,.055,0)
                 restart_events.append(dict(minute=minute,type=kind,team=sides[team],reason=reason)); coordinated[kind+'_restarts']+=1
@@ -483,7 +491,7 @@ def match(s,h,a,r):
                 step=-1
                 while clock<minute*60:
                     step+=1
-                    clock+=timing_rng.uniform(2,6)*(1.15-.3*press[j])
+                    advance_time(timing_rng.uniform(2,6)*(1.15-.3*press[j]))
                     options=[k for k in attackers if k!=carrier]
                     # Nearby teammates create distinct supporting angles around the ball.
                     if not (kick and step==0):
@@ -623,7 +631,7 @@ def match(s,h,a,r):
                     creator=None; next_transition=i; holder=carrier
                 sequence_lengths.append(step+1)
             if pending: creator=pending[1]; holder=creator
-            if creator is not None: clock+=timing_rng.uniform(1,4) if pending else timing_rng.uniform(4,10)
+            if creator is not None: advance_time(timing_rng.uniform(1,4) if pending else timing_rng.uniform(4,10))
             if next_restart is not None: continue
             if creator is None: transition=next_transition; continue
             q=p(creator)
