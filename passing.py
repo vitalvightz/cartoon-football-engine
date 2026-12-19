@@ -19,7 +19,7 @@ def pass_geometry(ball, i, j, position, attack_width, line, role, defensive_dept
 def pass_probability(pass_geometry, pressure_reach, j, line, role, press, eff, difficulty, k,receiver,kind='short',geometry=None):
     distance,forward,obstruction=geometry if geometry is not None else pass_geometry(receiver)
     pressure=max((pressure_reach(d,j) for d in line[j] if role(d)!='GK'),default=0)*press[j]
-    return clamp(.96+(.75*eff(k,'passing')+.15*eff(k,'technique')+.10*eff(receiver,'first_touch')-70)/350-.0018*distance-.07*pressure+.4*difficulty.get(kind,0),.35,.99)
+    return clamp(.96+(.75*eff(k,'passing')+.15*eff(k,'technique')+.10*eff(receiver,'first_touch')-70)/350-.0018*distance-.0025*max(0,distance-20)-.07*pressure+.4*difficulty.get(kind,0),.35,.99)
 
 def select_receiver(pass_geometry, pass_probability, direct, i, transition, eff, choose, k,options,progressive=False,wide_space=None):
     weights=[]
@@ -30,6 +30,6 @@ def select_receiver(pass_geometry, pass_probability, direct, i, transition, eff,
         ambition=(.4+direct[i]+.35*progressive+.3*(transition==i))
         reward=clamp(forward/35,-1,1)*ambition*(1-geometry[2])*(.5+eff(k,'vision')/100)
         reward+=(1-direct[i])*(.5+eff(k,'teamwork')/100)*math.exp(-distance/18)*2
-        weights.append(math.exp((2+8*eff(k,'decision')/100)*safety+reward+(wide_space(receiver)*eff(k,'decision')/100 if wide_space else 0))*(.7+.3*eff(receiver,'decision')/100))
+        weights.append(math.exp((2+8*eff(k,'decision')/100)*safety+reward+(wide_space(receiver)*eff(k,'vision')/100*math.exp(-distance/35) if wide_space else 0))*(.7+.3*eff(receiver,'decision')/100))
     return choose(options,weights)
 
