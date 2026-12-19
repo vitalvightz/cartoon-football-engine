@@ -175,6 +175,40 @@ def swept_plane(start,end,axis,plane,direction):
 def swept_ground(start,end):
     return swept_plane(start,end,2,BALL_RADIUS,-1)
 
+
+# Provisional circular goal frame: 12 cm diameter, clear opening 7.32 x 2.44 m.
+POST_RADIUS=.06
+
+def swept_goal_frame(start,end):
+    """Earliest swept sphere contact with either goal frame, as (fraction, normal)."""
+    hits=[]
+    radius=BALL_RADIUS+POST_RADIUS
+    for x in (-POST_RADIUS,105+POST_RADIUS):
+        for axis,centre,lo,hi in (
+            (2,(x,34-3.66-POST_RADIUS,0),0,2.44+POST_RADIUS),
+            (2,(x,34+3.66+POST_RADIUS,0),0,2.44+POST_RADIUS),
+            (1,(x,0,2.44+POST_RADIUS),34-3.66-POST_RADIUS,34+3.66+POST_RADIUS),
+        ):
+            a=tuple(v for k,v in enumerate(start) if k!=axis)
+            b=tuple(v for k,v in enumerate(end) if k!=axis)
+            c=tuple(v for k,v in enumerate(centre) if k!=axis)
+            t=swept_contact(a,b,c,radius)
+            candidates=[]
+            if t is not None and lo<=start[axis]+t*(end[axis]-start[axis])<=hi:
+                candidates.append(t)
+            for cap in (lo,hi):
+                point=tuple(cap if k==axis else v for k,v in enumerate(centre))
+                t=swept_contact(start,end,point,radius)
+                if t is not None: candidates.append(t)
+            for t in candidates:
+                p=tuple(a+t*(b-a) for a,b in zip(start,end))
+                nearest=tuple(clamp(p[k],lo,hi) if k==axis else v for k,v in enumerate(centre))
+                offset=tuple(a-b for a,b in zip(p,nearest))
+                length=math.hypot(*offset)
+                if length:
+                    hits.append((t,tuple(v/length for v in offset)))
+    return min(hits,key=lambda hit:hit[0]) if hits else None
+
 def goal_crossing(start,end,team):
     # The entire ball must cross the goal line and fit between posts and bar.
     plane=105+BALL_RADIUS if team==0 else -BALL_RADIUS
