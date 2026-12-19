@@ -265,7 +265,7 @@ def swept_goal_frame(start,end,approaching_only=False):
 def earliest_impact(start,end):
     """First approaching solid contact on the predicted segment.
     Return (fraction, normal, surface), or None. Exact ties favour ground.
-    Goal-line and other boundary events are intentionally separate for now.
+    Boundary crossings are compared separately against this fraction.
     """
     ground=swept_ground(start,end)
     frame=swept_goal_frame(start,end,approaching_only=True)
@@ -275,11 +275,34 @@ def earliest_impact(start,end):
         return frame[0],frame[1],'goal_frame'
     return None
 
-def step_ball_with_contacts(state, phase=0):
+def earliest_boundary(start,end):
+    """First whole-ball exit, as (fraction, kind, side); end lines win exact corner ties."""
+    exits=[]
+    for axis,plane,direction,side in (
+        (0,-BALL_RADIUS,-1,'x_min'), (0,105+BALL_RADIUS,1,'x_max'),
+        (1,-BALL_RADIUS,-1,'y_min'), (1,68+BALL_RADIUS,1,'y_max'),
+    ):
+        fraction=swept_plane(start,end,axis,plane,direction)
+        if fraction is not None:
+            kind='touchline' if axis else 'goal' if goal_crossing(start,end,int(direction<0)) else 'goal_line'
+            exits.append((fraction,kind,side))
+    return min(exits,key=lambda exit:exit[0]) if exits else None
+
+def step_ball_with_events(state, phase=0):
+    """Return (state, chronological events). Stop at the first whole-ball exit.
+
+    Event time is in seconds; terminal positions are interpolated within the tick.
+    A terminal state must not be stepped again before the restart.
+    """
+    events=[]
+    return step_ball_with_contacts(state,phase,events),events
+
+def step_ball_with_contacts(state, phase=0, events=None):
     """Opt-in fixed tick: sweep, resolve impulse, advance remaining time.
 
     Impact time is interpolated along the swept segment. Existing provisional
     flight, rolling and contact coefficients are retained; not match defaults.
+    Providing an event list also enables terminal pitch boundaries.
     """
     position,velocity,spin=state.position,state.velocity,state.spin
     remaining=PHYSICS_DT
@@ -292,6 +315,14 @@ def step_ball_with_contacts(state, phase=0):
             end,end_velocity=advance_ball(position,velocity,spin,remaining,
                 (state.ticks+1)*PHYSICS_DT-remaining,phase)
             hit=earliest_impact(position,end)
+        boundary=earliest_boundary(position,end) if events is not None else None
+        if boundary is not None and (hit is None or boundary[0]<hit[0]):
+            fraction,kind,side=boundary
+            position=tuple(a+fraction*(b-a) for a,b in zip(position,end))
+            velocity=tuple(a+fraction*(b-a) for a,b in zip(velocity,end_velocity))
+            events.append(dict(kind=kind,side=side,position=position,
+                               time=(state.ticks+1)*PHYSICS_DT-remaining*(1-fraction)))
+            return BallState(position,velocity,spin,state.ticks+1)
         if hit is None:
             return BallState(end,end_velocity,spin,state.ticks+1)
         fraction,normal,surface=hit
@@ -306,6 +337,9 @@ def step_ball_with_contacts(state, phase=0):
         if surface=='ground' and restitution==0.:
             velocity=velocity[:2]+(0.,)
         remaining*=1-fraction
+        if events is not None:
+            events.append(dict(kind=surface,position=position,
+                               time=(state.ticks+1)*PHYSICS_DT-remaining))
         if remaining<=1e-12:
             return BallState(position,velocity,spin,state.ticks+1)
     raise RuntimeError("Too many ball contacts in one physics tick")

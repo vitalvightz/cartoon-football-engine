@@ -185,6 +185,79 @@ class BallStateTests(unittest.TestCase):
         self.assertGreaterEqual(out.position[2],BALL_RADIUS)
         self.assertLess(out.position[0],face)
 
+    def test_whole_ball_boundaries(self):
+        r=BALL_RADIUS
+        for start,end,expected in (
+            ((104,34,1),(105+r,34,1),('goal','x_max')),
+            ((1,34,1),(-r,34,1),('goal','x_min')),
+            ((104,40,1),(106,40,1),('goal_line','x_max')),
+            ((1,34,3),(-1,34,3),('goal_line','x_min')),
+            ((50,67,1),(50,69,1),('touchline','y_max')),
+            ((50,1,1),(50,-1,1),('touchline','y_min')),
+            ((104,67,1),(106,70,1),('touchline','y_max')),
+            ((104,67,1),(106,69,1),('goal_line','x_max')),
+        ):
+            with self.subTest(start=start,end=end):
+                self.assertEqual(ball.earliest_boundary(start,end)[1:],expected)
+        self.assertIsNone(ball.earliest_boundary((104,34,1),(105+r/2,34,1)))
+        self.assertIsNone(ball.earliest_boundary((50,68,1),(50,68+r/2,1)))
+        self.assertIsNone(ball.earliest_boundary((105+r,34,1),(104,34,1)))
+        for y,sign in ((0,-1),(68,1)):
+            out,events=ball.step_ball_with_events(BallState((50,y,1),(0,sign*40,0)))
+            self.assertEqual([e['kind'] for e in events],['touchline'])
+            self.assertEqual(events[0]['side'],'y_max' if sign==1 else 'y_min')
+            self.assertAlmostEqual(out.position[1],y+sign*r)
+
+    def test_boundary_stops_tick_before_later_impact(self):
+        initial=BallState((105.05,34,BALL_RADIUS+.035),(40,0,-10),ticks=3)
+        out,events=ball.step_ball_with_events(initial)
+        self.assertEqual([e['kind'] for e in events],['goal'])
+        self.assertAlmostEqual(out.position[0],105+BALL_RADIUS)
+        self.assertGreater(out.position[2],BALL_RADIUS)
+        self.assertLess(out.velocity[2],0)
+        self.assertEqual(events[0]['position'],out.position)
+        self.assertGreater(events[0]['time'],3*PHYSICS_DT)
+        self.assertLess(events[0]['time'],4*PHYSICS_DT)
+        self.assertEqual((out,events),ball.step_ball_with_events(initial))
+
+    def test_impact_before_boundary(self):
+        initial=BallState((104.99,34,BALL_RADIUS+.005),(40,0,-10))
+        out,events=ball.step_ball_with_events(initial)
+        self.assertEqual([e['kind'] for e in events],['ground','goal'])
+        self.assertLess(events[0]['time'],events[1]['time'])
+        self.assertAlmostEqual(out.position[0],105+BALL_RADIUS)
+        self.assertGreater(out.velocity[2],0)
+        # Direct frame impact must cancel a predicted end-line exit.
+        y=34+3.66+POST_RADIUS
+        for initial in (BallState((104.88,y,1),(65,0,0)),
+                        BallState((104.88,34,2.44+POST_RADIUS),(65,0,0))):
+            out,events=ball.step_ball_with_events(initial)
+            self.assertEqual([e['kind'] for e in events],['goal_frame'])
+            self.assertLess(out.velocity[0],0)
+            self.assertLess(out.position[0],105+BALL_RADIUS)
+
+    def test_glancing_frame_rebound_changes_boundary(self):
+        for end,sign in ((105,1),(0,-1)):
+            for y,z,vx,vy,vz,kind in (
+                (37.5,1,30,10,0,'goal'), (37.8,1,30,10,0,'goal_line'),
+                (34,2.28,30,0,10,'goal'), (34,2.55,40,0,20,'goal_line'),
+            ):
+                with self.subTest(end=end,y=y,z=z):
+                    state=BallState((end-sign*.2,y,z),(sign*vx,vy,vz))
+                    events=[]
+                    for _ in range(10):
+                        state,tick_events=ball.step_ball_with_events(state)
+                        events.extend(tick_events)
+                        if tick_events and 'side' in tick_events[-1]: break
+                    self.assertEqual([e['kind'] for e in events],['goal_frame',kind])
+                    self.assertLess(events[0]['time'],events[1]['time'])
+                    self.assertAlmostEqual(state.position[0],end+sign*BALL_RADIUS)
+                    self.assertEqual(events[-1]['side'],'x_max' if sign==1 else 'x_min')
+
+    def test_event_step_free_motion(self):
+        initial=BallState((50,34,1),(20,1,8),(2,-40,10))
+        self.assertEqual(ball.step_ball_with_events(initial),(step_ball_with_contacts(initial),[]))
+
     def test_flight_timestep_convergence(self):
         # Numerical reference only; this does not validate aerodynamic coefficients.
         for velocity,spin in (((29,0,4),(0,10,0)), ((20,0,9),(0,-40,35)),
