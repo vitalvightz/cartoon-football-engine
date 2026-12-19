@@ -138,7 +138,12 @@ def match(s,h,a,r):
         failure='underhit' if pos[0]<distance else 'direction' if abs(pos[1])>2 else 'height' if not loft and pos[2]>1.5 else 'first_touch' if roll>=probability else None
         pass_execution['failure']=failure
         if failure=='first_touch':
-            pos=(pos[0]+vel[0]*.25,pos[1]+vel[1]*.25,pos[2])
+            vel=tuple(v*.35 for v in vel)
+        if failure:
+            while math.hypot(*vel)>.01 and elapsed<30:
+                pos,vel=ball_logic.step_ball(pos,vel,spin,tick,elapsed)
+                elapsed+=tick
+            pass_execution['flight_seconds']=round(elapsed,2)
         pass_execution['local_end_xy']=pos[:2]
         return failure is None
     def record_pass(k,receiver,kind,complete,stage,origin=None):
@@ -752,7 +757,10 @@ def match(s,h,a,r):
                                 carrier=holder=winner
                                 continue
                             intervention(winner,'pass_errors_recovered','possession won')
-                            next_transition=j; break
+                            turnovers[i].append((minute,lane(carrier)))
+                            own_depth=ball[0]/105 if j==0 else 1-ball[0]/105
+                            next_transition=clearance_recovery if own_depth<.35 and clear_danger(winner,-lane(receiver),pressure,1-own_depth) else j
+                            break
                         if inaccurate_path(i,depth,attack_width(receiver,i),'misplaced pass',eff(carrier,'passing'),pressure,.18 if kind=='short' else .32):
                             next_transition=j; break
                         turnovers[i].append((minute,lane(carrier))); zones[i][{-1:"left",0:"centre",1:"right"}[lane(carrier)]+"_turnovers"]+=1
