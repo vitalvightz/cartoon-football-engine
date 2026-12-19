@@ -1,4 +1,7 @@
+import math
 import unittest
+from unittest.mock import patch
+import ball
 from ball import contact_impulse, BALL_MASS, restitution_at, swept_goal_frame, POST_RADIUS, earliest_impact, step_ball_with_contacts
 from ball import BallState, BALL_RADIUS, PHYSICS_DT, swept_ground, swept_contact, goal_crossing, step_ball
 
@@ -181,6 +184,63 @@ class BallStateTests(unittest.TestCase):
         self.assertGreater(out.velocity[2],0)
         self.assertGreaterEqual(out.position[2],BALL_RADIUS)
         self.assertLess(out.position[0],face)
+
+    def test_flight_timestep_convergence(self):
+        # Numerical reference only; this does not validate aerodynamic coefficients.
+        for velocity,spin in (((29,0,4),(0,10,0)), ((20,0,9),(0,-40,35)),
+                              ((27,0,6),(0,0,0))):
+            with self.subTest(velocity=velocity,spin=spin):
+                results=[]
+                for hz in (60,120,240,480,1920):
+                    state=BallState((30,34,1),velocity,spin)
+                    apex=state.position[2]
+                    with patch.object(ball,'PHYSICS_DT',1/hz):
+                        for _ in range(5*hz):
+                            end,_=ball.advance_ball(state.position,state.velocity,state.spin,
+                                                   1/hz,state.ticks/hz)
+                            hit=earliest_impact(state.position,end)
+                            if hit:
+                                fraction,_,surface=hit
+                                self.assertEqual(surface,'ground')
+                                landing=tuple(a+fraction*(b-a) for a,b in zip(state.position,end))
+                                results.append((landing,apex))
+                                break
+                            state=step_ball_with_contacts(state)
+                            apex=max(apex,state.position[2])
+                        else:
+                            self.fail('Shot did not land')
+                reference,apex=results[-1]
+                for errors in ([math.dist(p,reference) for p,_ in results],
+                               [abs(z-apex) for _,z in results]):
+                    self.assertEqual(errors,sorted(errors,reverse=True))
+                for finer in (results[3],results[4]):
+                    self.assertLess(math.dist(results[2][0],finer[0]),.05)
+                    self.assertLess(abs(results[2][1]-finer[1]),.02)
+
+    def test_collision_timestep_convergence(self):
+        y=34+3.66+POST_RADIUS
+        cases=(
+            BallState((104,y,1),(35,0,0),(0,0,1)),       # direct post
+            BallState((104,y-.08,1),(35,0,0),(0,0,1)),   # glancing post
+            BallState((104,34,2.50),(35,0,0),(0,0,1)),   # crossbar
+            BallState((50,34,.5),(18,0,-12),(0,-30,0)),  # spinning ground bounce
+            BallState((104.83,y,.12),(30,0,-10)),        # ground and post
+        )
+        for initial in cases:
+            with self.subTest(initial=initial):
+                results=[]
+                for hz in (60,120,240,480,1920):
+                    state=initial
+                    with patch.object(ball,'PHYSICS_DT',1/hz):
+                        for _ in range(hz//4):
+                            state=step_ball_with_contacts(state)
+                    results.append(state)
+                reference=results[-1]
+                errors=[math.dist(s.position,reference.position) for s in results]
+                self.assertEqual(errors,sorted(errors,reverse=True))
+                for finer in results[3:]:
+                    self.assertLess(math.dist(results[2].position,finer.position),.05)
+                    self.assertLess(math.dist(results[2].velocity,finer.velocity),.1)
 
     def test_spin_direction(self):
         def apex(spin):
