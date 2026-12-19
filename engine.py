@@ -59,6 +59,19 @@ def match(s,h,a,r):
         if straight: dismiss(marker,j,'serious foul play: '+incident,3)
         elif caution: caution_player(marker,j,incident)
         return True
+    handball_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:handball")
+    def handball(k,team,travel,aerial=False):
+        if role(k)=='GK': return False
+        # Approximate arm exposure during a block, then assess whether it is punishable.
+        if handball_rng.random()>=.035*(1.4 if aerial else 1): return False
+        stats[k]['arm_contacts']+=1
+        if handball_rng.random()>=clamp(.18*(1.5-eff(k,'decision')/100)*min(1,travel/12),.02,.30): return False
+        stats[k]['handballs']+=1; stats[k]['fouls']+=1
+        penalty=in_box(team)
+        stats[k]['handball_penalties']+=int(penalty)
+        events.append([minute,'handball',sides[team],p(k)['name']])
+        award('penalty' if penalty else 'free_kick',1-team,'handball')
+        return True
     def contest_foul(x,y,kind,base):
         offender,victim,t=(y,x,j) if defense_rng.random()<.5 else (x,y,i)
         return challenge_foul(offender,victim,kind,1-t,t,base)
@@ -820,6 +833,7 @@ def match(s,h,a,r):
                     record_pass(creator,shooter,kind,False,'cross'); intervention(blocker,'cross_blocks','delivery stopped')
                     t=cross_contact(blocker)[1]
                     locate(j,x+t*dx,y+t*dy)
+                    if handball(blocker,j,t*math.hypot(105*dx,34*dy),aerial): continue
                     angle=math.atan2(34*dy,105*dx)+restart_rng.uniform(-math.pi*.75,math.pi*.75)
                     # Under pressure near the byline, a defender can deliberately concede a corner.
                     distance=restart_rng.uniform(3,35)
@@ -915,6 +929,7 @@ def match(s,h,a,r):
                 sy=(ball[1]-34)/34*(1 if j==0 else -1)
                 t=clamp((105**2*(defensive_depth(marker,j)-sx)*(-sx)+34**2*(defensive_width(marker,j)-sy)*(-sy))/(105**2*sx*sx+34**2*sy*sy+1e-9),0,1)
                 locate(j,sx*(1-t),sy*(1-t))
+                if handball(marker,j,t*math.hypot(105*sx,34*sy)): continue
                 if deflect_path(j,'blocked shot',35*{'power':1.25,'volley':1.15,'chip':.55,'tap_in':.65}.get(technique,1),25,math.atan2(-(ball[1]-34)*(1 if j==0 else -1),-max(.5,ball[0] if j==0 else 105-ball[0])),eff(marker,'defend')): pass
                 else: transition=clearance_recovery if clear_danger(marker,-zone,.85) else j
             elif r.random()<chance:
