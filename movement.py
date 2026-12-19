@@ -182,7 +182,7 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
     return nx,ny,nvx,nvy
 
 
-def predict_player_movement(state,facing,active,pending,time,arrival,*,dt=1/240,**limits):
+def _movement_samples(state,facing,active,pending,time,arrival,*,dt=1/240,**limits):
     """Forecast one proposed intent on the live movement model, not an optimal reach envelope.
 
     Absolute times share the ball clock. Return position, velocity, heading and
@@ -194,9 +194,47 @@ def predict_player_movement(state,facing,active,pending,time,arrival,*,dt=1/240,
     steps=math.ceil(duration/dt)
     if steps>10000:
         raise ValueError('Movement prediction exceeds step budget')
+    yield time,state,facing,active
     for i in range(steps):
         start=time+i*dt
         end=min(arrival,time+(i+1)*dt)
         if end>start:
             state,facing,active=step_reacting_player(state,facing,active,pending,start,end-start,**limits)
+            yield end,state,facing,active
+
+
+def predict_player_movement(state,facing,active,pending,time,arrival,*,dt=1/240,**limits):
+    """Return the executable pose at an absolute time, without changing live state."""
+    for _,state,facing,active in _movement_samples(state,facing,active,pending,time,arrival,dt=dt,**limits):
+        pass
     return state,facing,active
+
+
+def player_arrival_time(state,facing,active,pending,time,horizon,target,radius,*,dt=1/240,**limits):
+    """First swept horizontal reach of a fixed target, or None by absolute horizon.
+
+    Caller supplies the existing reaction intent (including any new deflection delay).
+    This is a centre-radius screening test, not a full limb/pose contact test.
+    Interpolate within the live movement step; no requirement to stop at contact.
+    """
+    if not math.isfinite(radius) or radius<0 or len(target)!=2 or not all(math.isfinite(v) for v in target):
+        raise ValueError('Invalid reach target')
+    previous=None
+    for at,pose,_,_ in _movement_samples(state,facing,active,pending,time,horizon,dt=dt,**limits):
+        dx,dy=pose[0]-target[0],pose[1]-target[1]
+        if previous is None:
+            if math.hypot(dx,dy)<=radius:
+                return at
+        else:
+            before,x,y=previous
+            vx,vy=dx-x,dy-y
+            a=vx*vx+vy*vy
+            b=x*vx+y*vy
+            c=x*x+y*y-radius*radius
+            discriminant=b*b-a*c
+            if a and discriminant>=0:
+                fraction=(-b-math.sqrt(discriminant))/a
+                if 0<=fraction<=1:
+                    return before+(at-before)*fraction
+        previous=at,dx,dy
+    return None

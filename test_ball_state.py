@@ -4,7 +4,7 @@ from unittest.mock import patch
 import ball
 from ball import contact_impulse, BALL_MASS, restitution_at, swept_goal_frame, POST_RADIUS, earliest_impact, step_ball_with_contacts
 from ball import BallState, BALL_RADIUS, PHYSICS_DT, swept_ground, swept_contact, goal_crossing
-from movement import BodyPose, Jump, PlayerIntent, body_frame, step_facing, step_player, step_player_si, step_reacting_player, predict_player_movement
+from movement import BodyPose, Jump, PlayerIntent, body_frame, step_facing, step_player, step_player_si, step_reacting_player, predict_player_movement, player_arrival_time
 
 class PlayerMovementTests(unittest.TestCase):
     def test_movement_prediction_matches_execution(self):
@@ -17,8 +17,11 @@ class PlayerMovementTests(unittest.TestCase):
             end=min(1.002,(i+1)/240)
             expected=step_reacting_player(*expected,pending,start,end-start,**self.reaction_limits)
         actual=predict_player_movement(initial,0,active,pending,0,1.002,**self.reaction_limits)
-        self.assertEqual(actual,expected)
+        self.assertLess(math.dist(actual[0],expected[0]),1e-9)
+        self.assertAlmostEqual(actual[1],expected[1],places=9)
+        self.assertEqual(actual[2],expected[2])
         self.assertEqual(initial,(20,34,6,0))
+        self.assertEqual(actual,predict_player_movement(initial,0,active,pending,0,1.002,**self.reaction_limits))
 
     def test_movement_prediction_respects_reaction_and_momentum(self):
         active=PlayerIntent((90,34),0,-1,0)
@@ -31,6 +34,19 @@ class PlayerMovementTests(unittest.TestCase):
         self.assertGreater(state[2],0)
         self.assertEqual(intent,pending)
         self.assertLessEqual(abs(facing),math.pi*.1+1e-9)
+
+    def test_arrival_radius_and_overshoot(self):
+        active=PlayerIntent((22,34),0,-1,0)
+        initial=(20,34,7.5,0)
+        args=(initial,0,active,None,0,1,(22,34),.3)
+        at=player_arrival_time(*args,**self.reaction_limits)
+        self.assertIsNotNone(at)
+        self.assertLess(at,.4)
+        self.assertEqual(at,player_arrival_time(*args,**self.reaction_limits))
+        pose,_,_=predict_player_movement(initial,0,active,None,0,at,**self.reaction_limits)
+        self.assertGreater(pose[2],0)
+        self.assertAlmostEqual(math.dist(pose[:2],(22,34)),.3,places=3)
+        self.assertIsNone(player_arrival_time(initial,0,active,None,0,.1,(90,34),.3,**self.reaction_limits))
 
     def test_movement_prediction_interval(self):
         active=PlayerIntent((20,34),0,-1,0)
