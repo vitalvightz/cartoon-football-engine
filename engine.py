@@ -494,6 +494,12 @@ def match(s,h,a,r):
                     if phase_name=='attack' and k!=holder and pos!='GK' and len(line[j])>=2:
                         limit=max(.5,(ball[0] if i==0 else 105-ball[0])/105,1-sorted(defensive_depth(opponent,j) for opponent in line[j])[1])
                         d=min(d,limit+.04*(1-eff(k,'decision')/100))
+                    if phase_name=='defend' and pos!='GK' and not active_restart:
+                        bx=ball[0]/105 if t==0 else 1-ball[0]/105
+                        by=(ball[1]-34)/34*(1 if t==0 else -1)
+                        cohesion=(eff(k,'teamwork')+eff(k,'positioning')+eff(k,'anticipation'))/300
+                        w=clamp(w*(1-.20*cohesion)+.30*by*cohesion,-.98,.98)
+                        d=clamp(d+.18*(bx-.5)*cohesion+.08*(press[t]-.5),.04,.92)
                     if active_restart and active_restart[0]=='kick_off' or k not in movement_positions[t]:
                         set_position(k,t,pos,w,min(d,.49) if active_restart and active_restart[0]=='kick_off' else d,reset=True)
                         continue
