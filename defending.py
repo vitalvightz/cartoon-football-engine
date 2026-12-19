@@ -33,7 +33,9 @@ def read_pass(line, j, role, ball, i, position, attack_width, defensive_depth, d
         px,py,ax,ay=105*px,34*py,105*dx,34*dy
         t=(px*ax+py*ay)/(ax*ax+ay*ay+1e-9)
         if not 0<t<=1: return 0
-        arrival=(math.sqrt(36+1.6*math.hypot(ax,ay))-math.sqrt(36+1.6*(1-t)*math.hypot(ax,ay)))/.8
+        length=math.hypot(ax,ay)
+        desired=clamp(4+length*.08,4,8)
+        arrival=(math.sqrt(desired**2+1.6*length)-math.sqrt(desired**2+1.6*(1-t)*length))/.8
         reaction=.2+.5*(1-eff(k,'anticipation')/100)
         available=max(0,arrival-reaction)
         acceleration=1+5*eff(k,'acceleration')/99
