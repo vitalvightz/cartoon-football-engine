@@ -994,7 +994,6 @@ def match(s,h,a,r):
                 else:
                     stats[creator]['crosses_completed']+=1
                     stats[creator]['open_play_crosses_completed' if restart is None else 'set_piece_crosses_completed']+=1
-            if not pending and restart not in ("penalty","direct_free_kick") and r.random()>(.72 if restart=='corner' else .84)+.04*has(shooter,'longshot'): continue
             if not cross and not second_ball and creator!=shooter:
                 kind=pass_type(creator,shooter,True)
                 if offside(shooter,creator,kind):
@@ -1009,6 +1008,15 @@ def match(s,h,a,r):
                     if pass_rng.random()>=.22:
                         transition=clearance_recovery if clear_danger(marker,-zone,.8+max(0,overload)/3,contact=True) else j; continue
                     shooter=creator; delivery=None; second_ball=True
+            # Evaluate the actual shooting position after the final delivery.
+            _,sx,sy=movement_positions[i][shooter]
+            gx=105 if i==0 else 0
+            distance=math.hypot(gx-sx,34-sy)
+            angle=abs(math.atan2(37.66-sy,abs(gx-sx))-math.atan2(30.34-sy,abs(gx-sx)))
+            separation=min((math.hypot(px-sx,py-sy) for k,(_,px,py) in movement_positions[j].items() if k in line[j] and role(k)!='GK'),default=10)
+            if not pending and restart not in ('penalty','direct_free_kick'):
+                willingness=clamp((angle/.35)*math.exp(-max(0,distance-12)/22)*(.55+.45*min(1,separation/3))*(.65+.35*eff(shooter,'decision')/100)*(1+.25*has(shooter,'longshot')),.03,.98)
+                if shot_rng.random()>willingness: continue
             # Shot quality is separate from finishing and goalkeeper ability.
             quality=r.choices([.035,.085,.16,.32,.52],[30,36,23,9,2])[0]; quality=clamp(quality*(.8+eff(creator,'decision')/250)*(1.1-eff(marker,'defend')/500),.015,.65)
             error=restart is None and detail.random()<.035*(1.5-eff(marker,'decision')/100)*clamp(1+.12*overload+.25*(1-player_fit(P[marker],role(marker))),.6,1.6)
