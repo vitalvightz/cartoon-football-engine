@@ -1025,7 +1025,7 @@ def match(s,h,a,r):
             zones[i][zone_name+'_shots']+=1; zones[i][zone_name+'_xg']+=quality
             recent[i].append((minute,zone,quality)); xg[i]+=quality; stats[shooter]['shots']+=1; stats[shooter]['xg']+=quality
             gk=keepers[0] if keepers else None; keeper=(.4*eff(gk,'gk_reflexes')+.35*eff(gk,'gk_positioning')+.25*eff(gk,'gk_diving')) if gk else 25
-            chance=clamp(quality*.83*math.exp((eff(shooter,'finish')+2*has(shooter,'power')-75)/85-(keeper-75)/85),.008,.85)
+            chance=clamp(quality*.83*math.exp((eff(shooter,'heading' if headed else 'finish')+2*has(shooter,'power')-75)/85-(keeper-75)/85),.008,.85)
             if restart=='penalty': chance=clamp(.76+(eff(shooter,'penalty')-75)/300-(keeper-75)/400,.55,.9)
             if restart!='penalty' and defense_rng.random()<clamp(.18*(eff(marker,'defend')/75)*coverage(marker,-zone,False,j)*(1+.25*has(marker,'blocker')),.03,.32):
                 shot['outcome']='blocked'; stats[shooter]['shots_blocked']+=1; intervention(marker,'shot_blocks','shot stopped')
