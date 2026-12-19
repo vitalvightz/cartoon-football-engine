@@ -557,7 +557,7 @@ def match(s,h,a,r):
                             elapsed+=.05
                         arrival=math.hypot(*vel)
                         reachable=pos[0]>=distance and abs(pos[1])<=.8 and pos[2]<=1.5
-                        complete=complete and reachable
+                        complete=reachable
                         execution=dict(launch_speed_ms=round(launch,2),arrival_speed_ms=round(arrival,2),flight_seconds=round(elapsed,2),lateral_error_m=round(pos[1],2),bobble=bobble,reachable=reachable)
                     # High deliveries may be contested at their destination, not the passer's location.
                     high_kind = 'goalkeeper launch' if role(carrier)=='GK' and kind=='chipped' else 'chipped pass' if kind=='chipped' else None
