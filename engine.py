@@ -699,6 +699,7 @@ def match(s,h,a,r):
                         locate(i,position(runner,i,"attack")[2],attack_width(runner,i))
                         pass_events[-1]['end_xy']=ball.copy()
                         creator=runner
+                        early_delivery=abs(ball[1]-34)>=14 and (ball[0] if i==0 else 105-ball[0])>=52.5 and r.random()<clamp((.30+.38*direct[i]+.12*has(creator,'crosser'))*(1+eff(creator,'decision')/100*aerial_edge/100),.05,.80)
             cross=early_delivery; candidates=attackers
             shooter=choose(candidates,[(3 if role(k)=='ST' else 1.6 if role(k) in ('LW','RW','AM') else .35 if role(k) in ('CB','LB','RB') else .8)*(eff(k,'aerial')/65 if cross else eff(k,'finish')/65)*(1.15 if cross and has(k,'aerial') else 1)*coverage(k,zone,True,i) for k in candidates])
             if cross and restart is None:
