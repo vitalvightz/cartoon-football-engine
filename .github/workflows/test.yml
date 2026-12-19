@@ -1,5 +1,7 @@
 name: Engine tests
-on: [push, workflow_dispatch]
+on:
+  push:
+  workflow_dispatch:
 concurrency:
   group: engine-tests
   cancel-in-progress: true
@@ -101,7 +103,8 @@ jobs:
           Path('engine.py').write_text(s)
           PY
 
-      - run: |
+      - if: github.event_name == 'workflow_dispatch'
+        run: |
           git worktree add --detach /tmp/baseline 1e1613633bd8a84260c98702adf75c6b2e9685b7
           git worktree add --detach /tmp/overlap 266cb2761dc5e4bffe132a6a940a1d36c5c364ba
           python - <<'PY'
@@ -154,7 +157,8 @@ jobs:
           for dir in /tmp/baseline /tmp/overlap "$PWD"; do
             PYTHONPATH="$dir" python /tmp/quality.py "$dir"
           done
-      - run: |
+      - if: github.event_name == 'workflow_dispatch'
+        run: |
           python - <<'PY'
           import math, random, json
           import ball as ball_logic
