@@ -586,15 +586,21 @@ def match(s,h,a,r):
                         launch=math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)*max(.1,1+physics_rng.gauss(0,.035+.12*(1-skill)+.035*execution_pressure))
                         angle=physics_rng.gauss(0,.008+.035*(1-skill)+.012*execution_pressure+.12*execution_pressure**2*(1-skill)*min(1,5/max(distance,.1)))
                         bobble=physics_rng.random()<.025*(1-skill)*(1+execution_pressure)
-                        pos=(0,0,ball_logic.BALL_RADIUS); vel=(launch*math.cos(angle),launch*math.sin(angle),.8 if bobble else 0)
-                        elapsed=0
-                        while pos[0]<distance and math.hypot(*vel)>.01 and elapsed<30:
-                            pos,vel=ball_logic.step_ball(pos,vel,(0,0,0),.05,elapsed)
-                            elapsed+=.05
-                        arrival=math.hypot(*vel)
-                        reachable=pos[0]>=distance and abs(pos[1])<=.8 and pos[2]<=1.5
+                        sign=1 if i==0 else -1
+                        direction=math.atan2(34+sign*34*attack_width(receiver,i)-pass_origin[1],105*(depth if i==0 else 1-depth)-pass_origin[0])
+                        ux,uy=math.cos(direction),math.sin(direction)
+                        ball_state=ball_logic.BallState((*pass_origin,ball_logic.BALL_RADIUS),(launch*math.cos(direction+angle),launch*math.sin(direction+angle),.8 if bobble else 0))
+                        while ball_state.ticks<30/ball_logic.PHYSICS_DT:
+                            x,y,z=ball_state.position
+                            forward=(x-pass_origin[0])*ux+(y-pass_origin[1])*uy
+                            if forward>=distance or math.hypot(*ball_state.velocity)<=.01 or not (0<=x<=105 and 0<=y<=68): break
+                            ball_state=ball_state.step()
+                        x,y,z=ball_state.position
+                        lateral=-(x-pass_origin[0])*uy+(y-pass_origin[1])*ux
+                        arrival=math.hypot(*ball_state.velocity)
+                        reachable=forward>=distance and abs(lateral)<=.8 and z<=1.5 and 0<=x<=105 and 0<=y<=68
                         complete=reachable
-                        execution=dict(launch_speed_ms=round(launch,2),arrival_speed_ms=round(arrival,2),flight_seconds=round(elapsed,2),lateral_error_m=round(pos[1],2),bobble=bobble,reachable=reachable)
+                        execution=dict(launch_speed_ms=round(launch,2),arrival_speed_ms=round(arrival,2),flight_seconds=round(ball_state.ticks*ball_logic.PHYSICS_DT,2),lateral_error_m=round(lateral,2),bobble=bobble,reachable=reachable,end_xyz=list(ball_state.position))
                     # High deliveries may be contested at their destination, not the passer's location.
                     high_kind = 'goalkeeper launch' if role(carrier)=='GK' and kind=='chipped' else 'chipped pass' if kind=='chipped' else None
                     if high_kind:
@@ -622,7 +628,14 @@ def match(s,h,a,r):
                     record_pass(carrier,receiver,kind,complete,'build_up',pass_origin)
                     if execution is not None: pass_events[-1]['physics']=execution
                     if not complete:
-                        if inaccurate_path(i,depth,attack_width(receiver,i),'misplaced pass',eff(carrier,'passing'),pressure,.18 if kind=='short' else .32):
+                        if execution is not None:
+                            pass_events[-1]['end_xy']=list(ball_state.position[:2])
+                            x,y,_=ball_state.position
+                            if not (0<=x<=105 and 0<=y<=68):
+                                ball_state=ball_logic.BallState((*pass_origin,ball_logic.BALL_RADIUS))
+                                if ball_path(i,sign*(x-pass_origin[0])/105,sign*(y-pass_origin[1])/34,'misplaced pass'):
+                                    next_transition=j; break
+                        elif inaccurate_path(i,depth,attack_width(receiver,i),'misplaced pass',eff(carrier,'passing'),pressure,.18 if kind=='short' else .32):
                             next_transition=j; break
                         turnovers[i].append((minute,lane(carrier))); zones[i][{-1:"left",0:"centre",1:"right"}[lane(carrier)]+"_turnovers"]+=1
                         depth=position(receiver,i,"attack")[2]
