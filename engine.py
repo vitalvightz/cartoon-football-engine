@@ -966,8 +966,45 @@ def match(s,h,a,r):
                         distance=restart_rng.uniform(25,50)
                     if ball_path(j,distance*math.cos(angle)/105,distance*math.sin(angle)/34,'deflected cross'): continue
                     transition=recover_deflection(); continue
+                cross_origin=ball.copy()
+                _,tx,ty=movement_targets[i][shooter]
+                distance=math.hypot(tx-ball[0],ty-ball[1])
+                cross_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:cross:{len(pass_events)}")
+                angle=math.atan2(ty-ball[1],tx-ball[0])+cross_rng.gauss(0,.035+.16*(1-eff(creator,'delivery')/100)+.04*pressure)
+                pitch=math.radians({'lofted_cross':32,'early_cross':25,'whipped_cross':18,'driven_cross':6,'ground_cross':0,'cutback_cross':0}[kind])
+                speed=min(30,max(10,distance*.65+7))
+                velocity=(speed*math.cos(pitch)*math.cos(angle),speed*math.cos(pitch)*math.sin(angle),speed*math.sin(pitch))
+                spin=(0,0,(1 if i==0 else -1)*25 if kind=='whipped_cross' else 0)
+                xyz=(*ball,ball_logic.BALL_RADIUS)
+                holder=None
+                elapsed=0.0
+                contact_player=None
+                while elapsed<4:
+                    previous=xyz
+                    xyz,velocity=ball_logic.step_ball(xyz,velocity,spin,tick,elapsed)
+                    advance_time(tick)
+                    elapsed+=tick
+                    if not (0<=xyz[0]<=105 and 0<=xyz[1]<=68): break
+                    contacts=[]
+                    for team in (i,j):
+                        for k in line[team]:
+                            if k==creator or k not in movement_positions[team]: continue
+                            _,px,py=movement_positions[team][k]
+                            height=1.6+eff(k,'jumping_reach')/100 if aerial else .45
+                            if role(k)=='GK' and team==j and (px if j==0 else 105-px)<=16.5 and abs(py-34)<=20.16: height=2.2+eff(k,'gk_diving')/100
+                            reach=ball_logic.swept_contact(previous[:2],xyz[:2],(px,py),.8)
+                            if reach is not None and previous[2]+reach*(xyz[2]-previous[2])<=height:
+                                contacts.append((reach,k))
+                    if contacts:
+                        contact_player=min(contacts,key=lambda c:c[0])[1]
+                        break
+                    if math.hypot(*velocity)<.5: break
+                coordinated['physical_crosses']+=1
+                coordinated['physical_cross_contacts']+=int(contact_player is not None)
                 accuracy=clamp((.48 if restart else .39)+(eff(creator,'delivery')-75)/180+(.03 if has(creator,'crosser') else 0)-.08*pressure+{'driven_cross':-.03,'early_cross':-.05,'whipped_cross':-.04,'ground_cross':.02,'cutback_cross':.03}.get(kind,0),.15,.75)
                 accurate=pass_rng.random()<accuracy
+                if contact_player==shooter: accurate=True
+                elif contact_player in line[j]: accurate=False
                 complete=accurate and r.random()<=duel
                 contested=accurate and aerial and aerial_rng.random()<clamp(.55+.35*coverage(marker,-zone,False,j)-.06*overload-space(shooter)/40,.25,.95)
                 if contested:
@@ -978,7 +1015,8 @@ def match(s,h,a,r):
                 elif accurate and aerial:
                     complete=aerial_rng.random()<.80
                     coordinated['uncontested_aerial_deliveries']+=1
-                delivery=record_pass(creator,shooter,kind,complete,'cross')
+                delivery=record_pass(creator,shooter,kind,complete,'cross',cross_origin)
+                pass_events[-1]['physics']={'flight_seconds':round(elapsed,2),'end_xyz':list(xyz),'contact':p(contact_player)['name'] if contact_player is not None else None}
                 if not complete:
                     if not accurate and inaccurate_path(i,position(shooter,i,'attack')[2],attack_width(shooter,i),'overhit cross',eff(creator,'delivery'),press[j],.38): continue
                     if accurate:
