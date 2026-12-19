@@ -2,6 +2,21 @@ import unittest
 from ball import BallState, BALL_RADIUS, PHYSICS_DT, swept_ground, swept_contact, goal_crossing, step_ball
 
 class BallStateTests(unittest.TestCase):
+    def test_invalid_state(self):
+        for kwargs in (
+            dict(position=(0,0,0)),
+            dict(position=(0,0)),
+            dict(velocity=(float('inf'),0,0)),
+            dict(spin=(0,float('nan'),0)),
+            dict(position=[0,0,BALL_RADIUS]),
+            dict(ticks=-1),
+            dict(ticks=1.5),
+            dict(ticks=True),
+        ):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                BallState(**kwargs)
+        self.assertEqual(BallState().step().ticks,1)
+
     def test_sweeps(self):
         for speed in (5,20,30,35):
             d=speed*PHYSICS_DT
