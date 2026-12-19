@@ -697,6 +697,16 @@ class SurfaceTests(unittest.TestCase):
         self.assertAlmostEqual(a.spin[2],20*math.exp(-1.2))
         self.assertAlmostEqual(a.spin[2],w[2])
 
+    def test_spin_decay_applied_once(self):
+        for rate in (.5,4.):
+            surface=ball.Surface(spin_decay=rate,rolling_decel=0.)
+            state=BallState((50,34,BALL_RADIUS),(.5,0,0),(0,0,10.))
+            for tick in range(1,21):
+                state=state.step(surface=surface)
+                self.assertAlmostEqual(state.spin[2],10*math.exp(-rate*tick*PHYSICS_DT))
+            airborne=BallState((50,34,2),(.5,0,0),(0,0,10.))
+            self.assertEqual(airborne.step(surface=surface).spin,airborne.spin)
+
     def test_surface_validation(self):
         for kwargs in (dict(friction=-1),dict(restitution=1.1),
                        dict(spin_decay=float('nan')),dict(rolling_decel=-1),
