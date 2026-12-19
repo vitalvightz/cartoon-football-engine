@@ -1,6 +1,6 @@
 import math
 from dataclasses import dataclass
-from utils import clamp, mean
+from utils import GRAVITY, clamp, mean
 from movement import BodyPose, body_frame
 
 def locate(ball, team,depth,wide):
@@ -54,7 +54,6 @@ def in_box(ball, team):
 # SI units; coefficients are provisional until calibrated.
 BALL_MASS=.43
 BALL_RADIUS=.11
-GRAVITY=9.81
 DRAG_SCALE=.5*101325/(287.05*288.15)*math.pi*BALL_RADIUS**2/BALL_MASS
 
 def air_drag(speed):
@@ -481,20 +480,49 @@ class MovingContact:
     velocity: tuple
     radius: float
     zone: str = 'body'
+    active_until: float = math.inf
+    swing_velocity: tuple = (0.,0.,0.)
 
     def __post_init__(self):
-        if not self.player or not isinstance(self.zone,str) or not self.zone or not math.isfinite(self.radius) or self.radius<=0 or any(
+        if not self.player or not isinstance(self.zone,str) or not self.zone or not math.isfinite(self.radius) or self.radius<=0 or not self.active_until>0 or any(
             not isinstance(v,tuple) or len(v)!=3 or not all(math.isfinite(x) for x in v)
-            for v in (self.centre,self.velocity)):
+            for v in (self.centre,self.velocity,self.swing_velocity)):
             raise ValueError("Invalid moving contact zone")
 
 
-def standing_contact_zones(player, origin, velocity, facing, height=1.8):
+# Provisional effective collision masses (kg), not anatomical segment masses.
+# Foot and head are informed by kick/heading studies; others are sensitivity ranges.
+EFFECTIVE_MASS_RANGES={'foot':(1.,5.),'shin':(2.,6.),'thigh':(3.,12.),'head':(6.,12.),
+                       'hand':(.5,3.),'arm':(1.,5.),'torso':(10.,40.),'chest':(10.,40.)}
+
+
+@dataclass(frozen=True)
+class LimbSweep:
+    """One explicit foot/hand segment: local forward/right/up offsets (m).
+
+    Offsets are relative to the neutral limb pose. Duration limits its sweep;
+    max_speed bounds swing relative to body velocity, not world velocity.
+    """
+    zone: str
+    start: tuple
+    end: tuple
+    duration: float
+    max_speed: float
+
+    def __post_init__(self):
+        if self.zone not in ('left_foot','right_foot','left_hand','right_hand') or any(not isinstance(v,tuple) or len(v)!=3 or not all(math.isfinite(x) for x in v) for v in (self.start,self.end)) or not all(math.isfinite(v) and v>0 for v in (self.duration,self.max_speed)) or math.dist(self.start,self.end)>self.max_speed*self.duration+1e-12:
+            raise ValueError('Invalid limb sweep')
+
+
+def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=None):
     """Approximate upright body as moving spheres; origin is the sole midpoint.
 
     Facing is in radians or a BodyPose; geometry scales with height (metres). The nominal
     proportions are anthropometric approximations, not fitted collision radii.
     Callers can supply individual MovingContact zones for other limb poses.
+    An optional LimbSweep replaces only the named endpoint for its duration;
+    callers must refresh that endpoint at the next segment, not trace it forever.
+    Supply jump displacement and vertical velocity in origin/velocity.
     Hands/arms exist for every player; legality is a separate decision.
     """
     pose=facing if isinstance(facing,BodyPose) else None
@@ -524,21 +552,48 @@ def standing_contact_zones(player, origin, velocity, facing, height=1.8):
                 along=u*a+v*b
                 delta=along*(c-1)+(w-.55)*s
                 layout[i]=(zone,u+a*delta,v+b*delta,.55+(w-.55)*c-along*s,r)
-    return tuple(MovingContact(player,(x+height*(u*forward[0]-v*right[0]),y+height*(u*forward[1]-v*right[1]),z+height*w),
+    zones=tuple(MovingContact(player,(x+height*(u*forward[0]-v*right[0]),y+height*(u*forward[1]-v*right[1]),z+height*w),
                                velocity,height*r,zone) for zone,u,v,w,r in layout)
+    if limb is None: return zones
+    # Replace the existing endpoint spheres; do not add an invisible reach collider.
+    side,part=limb.zone.split('_')
+    if part=='foot':
+        lateral=(-1 if side=='left' else 1)*.095*height
+        anchor=(x+lateral*right[0],y+lateral*right[1],z+.55*height)
+        reach=.55*height
+    else:
+        anchor=next(zone.centre for zone in zones if zone.zone==side+'_arm')
+        reach=.40*height
+    def world(offset):
+        return (offset[0]*forward[0]+offset[1]*right[0],offset[0]*forward[1]+offset[1]*right[1],offset[2])
+    start,end=world(limb.start),world(limb.end)
+    swing=tuple((b-a)/limb.duration for a,b in zip(start,end))
+    out=[]
+    for zone in zones:
+        if zone.zone==limb.zone:
+            a=tuple(p+d for p,d in zip(zone.centre,start))
+            b=tuple(p+d for p,d in zip(zone.centre,end))
+            if max(math.dist(a,anchor),math.dist(b,anchor))>reach+1e-12 or min(a[2],b[2]+velocity[2]*limb.duration)<zone.radius-1e-12:
+                raise ValueError('Limb outside reach or below pitch')
+            zone=MovingContact(player,a,tuple(v+s for v,s in zip(velocity,swing)),zone.radius,zone.zone,limb.duration,swing)
+        out.append(zone)
+    return tuple(out)
 
 
 def earliest_player_contact(start,end,elapsed,dt,players):
     """Sweep in the player's moving reference frame, returning first approaching contact."""
     first=None
     for player in players:
+        if elapsed>=player.active_until: continue
+        ratio=min(1.,(player.active_until-elapsed)/dt)
         a=tuple(p-c-v*elapsed for p,c,v in zip(start,player.centre,player.velocity))
-        b=tuple(p-c-v*(elapsed+dt) for p,c,v in zip(end,player.centre,player.velocity))
+        b=tuple(p+(q-p)*ratio-c-v*(elapsed+dt*ratio) for p,q,c,v in zip(start,end,player.centre,player.velocity))
         fraction=swept_contact(a,b,(0,0,0),BALL_RADIUS+player.radius)
         if fraction is None: continue
         offset=tuple(x+fraction*(y-x) for x,y in zip(a,b))
         length=math.hypot(*offset)
         if not length or sum((y-x)*n for x,y,n in zip(a,b,offset))>=0: continue
+        fraction*=ratio
         if first is None or fraction<first[0]:
             first=(fraction,player,tuple(n/length for n in offset))
     return first
@@ -605,7 +660,9 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
                                time=tick*PHYSICS_DT-remaining*(1-fraction)))
             if kind=='player_contact':
                 _,player,normal=player_hit
-                events[-1].update(player=player.player,zone=player.zone,normal=normal,surface_velocity=player.velocity)
+                events[-1].update(player=player.player,zone=player.zone,normal=normal,surface_velocity=player.velocity,
+                                  swing_velocity=player.swing_velocity,body_velocity=tuple(v-s for v,s in zip(player.velocity,player.swing_velocity)),
+                                  body_mass_range=EFFECTIVE_MASS_RANGES.get(player.zone.split('_')[-1]))
             return BallState(position,velocity,spin,tick,clamp(1-remaining*(1-fraction)/PHYSICS_DT,0,1))
         if hit is None:
             return BallState(end,end_velocity,end_spin,tick)

@@ -1,6 +1,6 @@
 import math
 from dataclasses import dataclass
-from utils import clamp, mean
+from utils import GRAVITY, clamp, mean
 
 def coverage(position, defensive_depth, eff, press, instructions, transition, k,z,attacking,team):
     pos,base_x,depth=position(k,team,"attack" if attacking else "defend"); side=base_x/.75
@@ -78,10 +78,13 @@ class PlayerIntent:
     facing: float
     observed_at: float
     delay: float
+    expected_at: float | None = None
 
     def __post_init__(self):
         if not isinstance(self.target,tuple) or len(self.target)!=2 or not all(math.isfinite(v) for v in (*self.target,self.facing,self.observed_at,self.delay,self.ready_at)) or self.delay<0:
             raise ValueError('Invalid player intent')
+        if self.expected_at is not None and (not math.isfinite(self.expected_at) or self.expected_at<self.observed_at):
+            raise ValueError('Invalid predicted arrival time')
 
     @property
     def ready_at(self):
@@ -107,6 +110,36 @@ def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,t
     if pending is not None and pending.ready_at<=time+dt:
         active=pending
     return state,facing,active
+
+
+@dataclass(frozen=True)
+class Jump:
+    """Ballistic vertical COM displacement after take-off, with landing recovery."""
+    launched_at: float
+    speed: float
+    recovery: float
+
+    def __post_init__(self):
+        if not all(math.isfinite(v) for v in (self.launched_at,self.speed,self.recovery)) or self.speed<=0 or self.recovery<=0:
+            raise ValueError('Invalid jump')
+
+    @property
+    def landing_at(self):
+        return self.launched_at+2*self.speed/GRAVITY
+
+    @property
+    def ready_at(self):
+        return self.landing_at+self.recovery
+
+    def sample(self,time):
+        if not math.isfinite(time): raise ValueError('Invalid jump time')
+        if time<self.launched_at or time>=self.landing_at: return 0.,0.
+        t=time-self.launched_at
+        return max(0,self.speed*t-.5*GRAVITY*t*t),self.speed-GRAVITY*t
+
+    def relaunch(self,time,speed,recovery):
+        if time<self.ready_at: raise ValueError('Jump still airborne or recovering')
+        return Jump(time,speed,recovery)
 
 
 def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None):

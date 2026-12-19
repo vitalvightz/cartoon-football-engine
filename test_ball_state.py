@@ -4,10 +4,36 @@ from unittest.mock import patch
 import ball
 from ball import contact_impulse, BALL_MASS, restitution_at, swept_goal_frame, POST_RADIUS, earliest_impact, step_ball_with_contacts
 from ball import BallState, BALL_RADIUS, PHYSICS_DT, swept_ground, swept_contact, goal_crossing
-from movement import BodyPose, PlayerIntent, body_frame, step_facing, step_player, step_player_si, step_reacting_player
+from movement import BodyPose, Jump, PlayerIntent, body_frame, step_facing, step_player, step_player_si, step_reacting_player
 
 class PlayerMovementTests(unittest.TestCase):
     reaction_limits=dict(top=8,accel=4,brake=6,turn_rate=math.pi,side_speed=4,back_speed=3)
+
+    def test_wrong_anticipation_cost_and_arrival_intent(self):
+        def run(wrong):
+            dt=1/240
+            state=(20,34,0,0); facing=math.pi if wrong else 0
+            active=PlayerIntent((10 if wrong else 20,34),facing,-1,0)
+            pending=PlayerIntent((90,34),0,0,.2,1.)
+            self.assertEqual(pending.expected_at,1.)
+            for i in range(-48,240):
+                state,facing,active=step_reacting_player(state,facing,active,pending,i*dt,dt,**self.reaction_limits)
+            return state[0]
+        self.assertGreater(run(False)-run(True),.72)
+        with self.assertRaises(ValueError): PlayerIntent((90,34),0,1,.2,0)
+
+    def test_jump_trajectory_and_recovery(self):
+        jump=Jump(0,math.sqrt(2*ball.GRAVITY*.4),.25)
+        apex=jump.speed/ball.GRAVITY
+        h,v=jump.sample(apex)
+        self.assertAlmostEqual(h,.4)
+        self.assertAlmostEqual(v,0)
+        self.assertGreater(jump.sample(apex/2)[1],0)
+        self.assertLess(jump.sample(1.5*apex)[1],0)
+        self.assertEqual(jump.sample(jump.landing_at),(0,0))
+        for t in (apex,jump.landing_at,jump.ready_at-.01):
+            with self.assertRaises(ValueError): jump.relaunch(t,jump.speed,.25)
+        self.assertEqual(jump.relaunch(jump.ready_at,jump.speed,.25).sample(jump.ready_at),(0,jump.speed))
 
     def test_reaction_delay_and_early_cue(self):
         def run(cue,delay,dt):
@@ -977,6 +1003,67 @@ class SurfaceTests(unittest.TestCase):
         self.assertEqual(a.step(surface=surface),b.step(surface=surface))
 
 class MovingContactTests(unittest.TestCase):
+    def test_fast_passive_swept_graze(self):
+        # 37.5 m/s relative speed; both endpoints miss this grazing collision.
+        dt=PHYSICS_DT
+        player=ball.MovingContact('p',(50,34,1),(-7.5,0,0),.09,'chest')
+        start=(49.922,34.195,1); end=(start[0]+30*dt,start[1],1)
+        self.assertGreater(math.dist(start,player.centre),BALL_RADIUS+player.radius)
+        self.assertGreater(math.dist(end,(50-7.5*dt,34,1)),BALL_RADIUS+player.radius)
+        hit=ball.earliest_player_contact(start,end,0,dt,(player,))
+        self.assertIsNotNone(hit)
+        self.assertGreater(hit[0],0)
+        self.assertLess(hit[0],1)
+
+    def test_limb_swing_and_effective_mass(self):
+        dt=PHYSICS_DT
+        limb=ball.LimbSweep('left_foot',(0,0,0),(20*dt,0,0),dt,20)
+        passive=ball.standing_contact_zones('p',(50,34,0),(5,0,0),0)
+        active=ball.standing_contact_zones('p',(50,34,0),(5,0,0),0,limb=limb)
+        self.assertEqual(len(active),len(passive))
+        self.assertEqual([z for z in passive if z.zone!='left_foot'],[z for z in active if z.zone!='left_foot'])
+        initial=BallState((50.33,34.171,BALL_RADIUS))
+        self.assertFalse(ball.step_ball_with_events(initial,players=passive)[1])
+        state,events=ball.step_ball_with_events(initial,players=active)
+        event=events[0]
+        self.assertEqual(event['zone'],'left_foot')
+        self.assertEqual(event['surface_velocity'],(25,0,0))
+        self.assertEqual(event['body_velocity'],(5,0,0))
+        self.assertEqual(event['swing_velocity'],(20,0,0))
+        self.assertEqual(event['body_mass_range'],(1,5))
+        self.assertLess(state.elapsed,dt)
+        self.assertIsNone(ball.earliest_player_contact((49,34.171,.11),(51,34.171,.11),dt,dt,tuple(z for z in active if z.zone=='left_foot')))
+        with self.assertRaises(ValueError): ball.LimbSweep('left_foot',(0,0,0),(1,0,0),dt,20)
+        for offset in ((2,0,0),(0,0,-.2)):
+            with self.assertRaises(ValueError):
+                ball.standing_contact_zones('p',(50,34,0),(0,0,0),0,limb=ball.LimbSweep('left_foot',offset,offset,dt,20))
+
+    def test_hand_sweep_rotates_with_body_and_expires(self):
+        dt=PHYSICS_DT
+        limb=ball.LimbSweep('right_hand',(0,0,.1),(0.04,0,.1),dt,10)
+        passive=ball.standing_contact_zones('p',(50,34,0),(0,0,0),math.pi/2)
+        active=ball.standing_contact_zones('p',(50,34,0),(0,0,0),math.pi/2,limb=limb)
+        a=next(z for z in active if z.zone=='right_hand')
+        b=next(z for z in passive if z.zone=='right_hand')
+        self.assertAlmostEqual(a.centre[2]-b.centre[2],.1)
+        self.assertAlmostEqual(a.velocity[0],0)
+        self.assertAlmostEqual(a.velocity[1],.04/dt)
+        expired=ball.MovingContact('p',(50,34,1),(0,0,0),.09,'right_hand',dt/2)
+        self.assertIsNone(ball.earliest_player_contact((49.55,34,1),(50,34,1),0,dt,(expired,)))
+        self.assertIsNotNone(ball.earliest_player_contact((49.55,34,1),(50,34,1),0,dt,(ball.MovingContact('p',(50,34,1),(0,0,0),.09,'right_hand'),)))
+
+    def test_jump_raises_passive_header_reach(self):
+        jump=Jump(0,math.sqrt(2*ball.GRAVITY*.4),.25)
+        height,vz=jump.sample(jump.speed/ball.GRAVITY)
+        initial=BallState((49,34,2.09),(25,0,0))
+        grounded=ball.standing_contact_zones('p',(50,34,0),(0,0,0),0)
+        _,event,_=ball.trace_shot(initial,players=grounded)
+        self.assertTrue(event is None or event['kind']!='player_contact')
+        jumping=ball.standing_contact_zones('p',(50,34,height),(0,0,vz),0)
+        _,event,_=ball.trace_shot(initial,players=jumping)
+        self.assertEqual(event['zone'],'head')
+        self.assertEqual(event['body_mass_range'],(6,12))
+
     def test_body_pose_lean_and_footprint(self):
         origin=(50,34,0)
         neutral=ball.standing_contact_zones('p',origin,(0,0,0),0)
