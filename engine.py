@@ -20,13 +20,20 @@ def match(s,h,a,r):
     def award(kind,team,reason):
         nonlocal next_restart
         if next_restart is None: next_restart=(kind,team,reason)
-    ball=[52.5,34.0]; ball_events=[]
+    ball_state=ball_logic.BallState(); ball_events=[]
     def locate(team,depth,wide):
-        return ball_logic.locate(ball, team, depth, wide)
+        nonlocal ball_state
+        xy=list(ball_state.position[:2])
+        ball_logic.locate(xy, team, depth, wide)
+        ball_state=ball_logic.BallState((*xy,ball_logic.BALL_RADIUS))
     def ball_path(team, dx, dy, reason):
-        return ball_logic.ball_path(ball, ball_events, minute, sides, award, team, dx, dy, reason)
+        nonlocal ball_state
+        xy=list(ball_state.position[:2])
+        out=ball_logic.ball_path(xy, ball_events, minute, sides, award, team, dx, dy, reason)
+        ball_state=ball_logic.BallState((*xy,ball_logic.BALL_RADIUS))
+        return out
     def inaccurate_path(team,depth,wide,reason,skill,pressure,spread):
-        return ball_logic.inaccurate_path(ball, restart_rng, ball_path, team, depth, wide, reason, skill, pressure, spread)
+        return ball_logic.inaccurate_path(ball_state.position[:2], restart_rng, ball_path, team, depth, wide, reason, skill, pressure, spread)
     def deflect_path(team,reason,incoming,force,angle,skill,proximity=1):
         return ball_logic.deflect_path(restart_rng, ball_path, team, reason, incoming, force, angle, skill, proximity)
     def tackle_path(team,kind,defender,attacker,contested=False):
@@ -43,8 +50,8 @@ def match(s,h,a,r):
         q=p(marker); st=stats[marker]
         st['fouls']+=1; stats[victim]['fouls_won']+=1
         if kind in ('standing','sliding','recovery','shoulder','poke','block'): ground_duel(marker,victim,kind,'foul')
-        contact_x=ball[0] if i==0 else 105-ball[0]
-        contact_y=ball[1]
+        contact_x=ball_state.position[0] if i==0 else 105-ball_state.position[0]
+        contact_y=ball_state.position[1]
         distance=math.hypot(105-contact_x,contact_y-34)
         restart='indirect_free_kick' if kind=='obstruction' else 'penalty' if contact_x>=88.5 and abs(contact_y-34)<=20.16 else 'direct_free_kick' if distance<=28 and abs(contact_y-34)<=15 and detail.random()<eff(victim,'decision')/100 else 'free_kick'
         severity=detail.random()+.025*aggression+.002*(q['dirtiness']-10)+.025*(1-eff(marker,'decision')/100)-(.10+.10*q['professionalism']/20)*booked
@@ -63,13 +70,13 @@ def match(s,h,a,r):
         offender,victim,t=(y,x,j) if defense_rng.random()<.5 else (x,y,i)
         return challenge_foul(offender,victim,kind,1-t,t,base)
     def in_box(team):
-        return ball_logic.in_box(ball, team)
+        return ball_logic.in_box(ball_state.position[:2], team)
     def tackle_type(k,attacker):
         if in_box(j) and duel_rng.random()<.65*eff(k,'decision')/100:
             return 'contain'
         return duel_rng.choices(['standing','sliding','recovery','shoulder','poke','block'],[35,8*(1+has(k,'aggressive'))*(.35 if in_box(j) else 1),8*eff(k,'pace')/100*(1+has(attacker,'rapid'))*(.35 if in_box(j) else 1),8*eff(k,'strength')/100*(1+has(k,'physical'))*(.5 if in_box(j) else 1),15*eff(k,'decision')/100,12*(1+has(k,'blocker'))])[0]
     def tackle_recovery(k,attacker,kind):
-        origin=ball.copy()
+        origin=list(ball_state.position[:2])
         out=tackle_path(j,kind,k,attacker,kind in ('sliding','recovery','block'))
         if out: return out,next_restart[1]==j,None
         coordinated['second_ball_contests']+=1
@@ -85,7 +92,7 @@ def match(s,h,a,r):
             else:
                 w,d=position(player,team,'attack' if team==i else 'defend')[1:]
                 x,y=(105*d,34*(1+w)) if team==0 else (105*(1-d),34*(1-w))
-            distance=math.hypot(ball[0]-x,ball[1]-y)
+            distance=math.hypot(ball_state.position[0]-x,ball_state.position[1]-y)
             speed=3+7*eff(player,'pace')/99
             acceleration=2+4*eff(player,'acceleration')/99
             ramp=speed/acceleration
@@ -105,7 +112,7 @@ def match(s,h,a,r):
         x,y=lane(k),lane(receiver)
         distance,advance,_=pass_geometry(receiver)
         forward=advance/105
-        lateral=abs(34*attack_width(receiver,i)-(ball[1]-34)*(1 if i==0 else -1))
+        lateral=abs(34*attack_width(receiver,i)-(ball_state.position[1]-34)*(1 if i==0 else -1))
         receiver_depth=position(receiver,i,'attack')[2]
         backline=1-sorted(defensive_depth(d,j) for d in line[j])[1] if len(line[j])>=2 else .98
         behind_line=receiver_depth>=backline-.08 and receiver_depth<=backline+.03
@@ -122,7 +129,7 @@ def match(s,h,a,r):
         if stage=='build_up' and active_restart and active_restart[0]=='throw_in' and chain==step==0:
             kind='throw_in'
         e=dict(minute=minute,team=sides[i],player=p(k)['name'],recipient=p(receiver)['name'] if receiver else None,technique=kind,completed=complete,stage=stage)
-        e["start_xy"]=ball.copy() if origin is None else origin
+        e["start_xy"]=list(ball_state.position[:2]) if origin is None else origin
         if receiver and kind!='throw_in' and stage!='cross':
             advance=105*position(receiver,i,'attack')[2]-(e['start_xy'][0] if i==0 else 105-e['start_xy'][0])
             lateral=abs(34*attack_width(receiver,i)-(e['start_xy'][1]-34)*(1 if i==0 else -1))
@@ -136,7 +143,7 @@ def match(s,h,a,r):
         holder=receiver if complete else None
         if complete and receiver:
             locate(i,position(receiver,i,"attack")[2],attack_width(receiver,i))
-            e["end_xy"]=ball.copy()
+            e["end_xy"]=list(ball_state.position[:2])
         e['player_id']=k
         pass_events.append(e); stats[k]['pass_'+kind]+=1
         if kind!='throw_in' and stage!='cross':
@@ -224,9 +231,9 @@ def match(s,h,a,r):
     def coverage(k,z,attacking,team):
         return movement.coverage(position, defensive_depth, eff, press, instructions, transition, k, z, attacking, team)
     def pressure_reach(k,team):
-        return movement.pressure_reach(ball, defensive_width, defensive_depth, eff, k, team)
+        return movement.pressure_reach(ball_state.position[:2], defensive_width, defensive_depth, eff, k, team)
     def pass_geometry(receiver):
-        return passing.pass_geometry(ball, i, j, position, attack_width, line, role, defensive_depth, defensive_width, eff, receiver)
+        return passing.pass_geometry(ball_state.position[:2], i, j, position, attack_width, line, role, defensive_depth, defensive_width, eff, receiver)
     def pass_probability(k,receiver,kind='short',geometry=None):
         return passing.pass_probability(pass_geometry, pressure_reach, j, line, role, press, eff, difficulty, k, receiver, kind, geometry)
     def select_receiver(k,options,progressive=False):
@@ -236,9 +243,9 @@ def match(s,h,a,r):
     def intervention(k,kind,outcome):
         return defending.intervention(stats, defensive_events, minute, k, kind, outcome)
     def recover_deflection():
-        return defending.recover_deflection(position, i, defensive_depth, ball, attack_width, defensive_width, eff, coordinated, j, line, defense_rng)
+        return defending.recover_deflection(position, i, defensive_depth, ball_state.position[:2], attack_width, defensive_width, eff, coordinated, j, line, defense_rng)
     def read_pass(candidates,receiver,kind,passer):
-        return defending.read_pass(line, j, role, ball, i, position, attack_width, defensive_depth, defensive_width, eff, defense_rng, locate, press, intervention, deflect_path, recover_deflection, candidates, receiver, kind, passer)
+        return defending.read_pass(line, j, role, ball_state.position[:2], i, position, attack_width, defensive_depth, defensive_width, eff, defense_rng, locate, press, intervention, deflect_path, recover_deflection, candidates, receiver, kind, passer)
     def goal_line_deflection(marker):
         return defending.goal_line_deflection(locate, j, restart_rng, deflect_path, eff, recover_deflection, marker)
     def intercept(candidates,z,receiver,kind):
@@ -255,7 +262,7 @@ def match(s,h,a,r):
         # Clear only when a defender reaches a dangerous ball and lacks a safe outlet.
         if k not in line[j]: return False
         # Reject clearances outside the defensive danger area.
-        own_depth=defensive_depth(k,j) if contact else ball[0]/105 if j==0 else 1-ball[0]/105
+        own_depth=defensive_depth(k,j) if contact else ball_state.position[0]/105 if j==0 else 1-ball_state.position[0]/105
         if own_depth>.55: return False
         cover=[d for d in line[j] if d!=k and role(d)!='GK']
         outlets=sum(coverage(d,z,False,j) for d in cover if .30<defensive_depth(d,j)<=.55)
@@ -272,7 +279,7 @@ def match(s,h,a,r):
         if kind=='touchline clearance':
             # Under pressure a clearance aimed sideways can also travel behind goal.
             dx=defense_rng.uniform(-.35,.35) if facing_goal else defense_rng.uniform(0,.35)
-            wide=(ball[1]-34)/34*(1 if j==0 else -1)
+            wide=(ball_state.position[1]-34)/34*(1 if j==0 else -1)
             ball_path(j,dx,1.1 if wide>=0 else -1.1,'emergency clearance'); return True
         a=[d for d in line[i] if role(d)!='GK']; b=[d for d in line[j] if role(d)!='GK']
         if not a or not b: return True
@@ -281,7 +288,7 @@ def match(s,h,a,r):
         dx=distance/105
         if facing_goal: dx*=defense_rng.uniform(-.35,1)
         if ball_path(j,dx,defense_rng.uniform(-distance*.65,distance*.65)/34,kind): return True
-        landing=(ball[1]-34)/34*(1 if j==0 else -1)
+        landing=(ball_state.position[1]-34)/34*(1 if j==0 else -1)
         def weight(d,t): return coverage(d,landing if t==j else -landing,t==i,t)*(.5+eff(d,'decision')/100)
         x=defense_rng.choices(a,[weight(d,i) for d in a])[0]; y=defense_rng.choices(b,[weight(d,j) for d in b])[0]
         coordinated['second_ball_contests']+=1; coordinated['clearance_contests']+=1
@@ -436,7 +443,7 @@ def match(s,h,a,r):
                     pos,w,d=phase_assignments[t][phase_name].get(k,(p(k)['pos'],0,.055))
                     if phase_name=='attack' and pos in ('LW','RW','LM','RM','LB','RB') and w: w=math.copysign(.65+.33*width_preference[t],w)
                     if phase_name=='attack' and k!=holder and pos!='GK' and len(line[j])>=2:
-                        limit=max(.5,(ball[0] if i==0 else 105-ball[0])/105,1-sorted(defensive_depth(opponent,j) for opponent in line[j])[1])
+                        limit=max(.5,(ball_state.position[0] if i==0 else 105-ball_state.position[0])/105,1-sorted(defensive_depth(opponent,j) for opponent in line[j])[1])
                         d=min(d,limit+.04*(1-eff(k,'decision')/100))
                     if active_restart and active_restart[0]=='kick_off' or k not in movement_positions[t]:
                         movement_positions[t][k]=(pos,w,min(d,.49) if active_restart and active_restart[0]=='kick_off' else d)
@@ -467,7 +474,7 @@ def match(s,h,a,r):
                 height=clamp(.25+.55*press[j]-.15*(transition==i),.1,.9)
                 timing=(eff(receiver,'decision')+eff(carrier,'decision'))/200
                 risk=clamp((.035+.18*height)*organisation*(1.5-timing)*(1.4 if kind=='through_ball' else .55),.005,.25)
-                if len(line[j])>=2 and depth<=max(.5,(ball[0] if i==0 else 105-ball[0])/105,1-sorted(defensive_depth(d,j) for d in line[j])[1]): return False
+                if len(line[j])>=2 and depth<=max(.5,(ball_state.position[0] if i==0 else 105-ball_state.position[0])/105,1-sorted(defensive_depth(d,j) for d in line[j])[1]): return False
                 if defense_rng.random()>=risk: return False
                 stats[receiver]['offsides']+=1
                 intervention(max(back,key=lambda d:eff(d,'decision')),'offsides_provoked','offside')
@@ -481,8 +488,8 @@ def match(s,h,a,r):
                 if holder in line[i]:
                     carrier=holder; coordinated['retained_carrier_phases']+=1
                 else:
-                    bx=ball[0]/105 if i==0 else 1-ball[0]/105
-                    by=(ball[1]-34)/34*(1 if i==0 else -1)
+                    bx=ball_state.position[0]/105 if i==0 else 1-ball_state.position[0]/105
+                    by=(ball_state.position[1]-34)/34*(1 if i==0 else -1)
                     carrier=min(line[i],key=lambda k:math.hypot(105*(position(k,i,"attack")[2]-bx),34*(attack_width(k,i)-by))/(.5+eff(k,"decision")/100))
                 holder=carrier
                 kick=goal_kick==i and chain==0
@@ -554,7 +561,7 @@ def match(s,h,a,r):
                     if not from_goal_kick and not (active_restart and active_restart[0]=='throw_in' and chain==step==0) and offside(receiver,carrier,kind):
                         record_pass(carrier,receiver,kind,False,'build_up'); next_transition=j; award('indirect_free_kick',j,'offside'); break
                     # A dangerous delivery can be reached by a defender before its intended receiver.
-                    pass_origin=ball.copy()
+                    pass_origin=list(ball_state.position[:2])
                     depth=position(receiver,i,"attack")[2]
                     back=[d for d in defenders if d in line[j] and defensive_depth(d,j)<=.55]
                     if not from_goal_kick and depth>=.65 and kind in ('forward','through_ball','chipped') and back:
@@ -629,7 +636,7 @@ def match(s,h,a,r):
                     carrier=receiver
                     # Advance to chance creation when the carrier sees an attacking opening.
                     holder=carrier
-                    depth=(ball[0] if i==0 else 105-ball[0])/105
+                    depth=(ball_state.position[0] if i==0 else 105-ball_state.position[0])/105
                     pressure=max((pressure_reach(d,j) for d in defenders if d in line[j]),default=0)
                     if depth>.48 and timing_rng.random()<clamp((depth-.48)*eff(carrier,'decision')/80*(1-.45*clamp(pressure,0,1)),0,.45):
                         creator=carrier; break
@@ -653,9 +660,9 @@ def match(s,h,a,r):
             runners=sum(coverage(k,zone,True,i) for k in attackers if role(k) in ('ST','LW','RW','LM','RM','AM','CM'))
             overload=clamp(runners-support-1,-3,3)
             # Count players close enough to combine or challenge on the actual ball-side flank.
-            if restart is None and abs(ball[1]-34)>=14:
-                local_attack=1+sum(math.hypot(105*position(k,i,'attack')[2]-(ball[0] if i==0 else 105-ball[0]),34*attack_width(k,i)-(ball[1]-34)*(1 if i==0 else -1))<=15 for k in attackers if k!=creator and role(k)!='GK')
-                local_defend=sum(math.hypot(105*defensive_depth(k,j)-(ball[0] if j==0 else 105-ball[0]),34*defensive_width(k,j)-(ball[1]-34)*(1 if j==0 else -1))<=15 for k in defenders if role(k)!='GK')
+            if restart is None and abs(ball_state.position[1]-34)>=14:
+                local_attack=1+sum(math.hypot(105*position(k,i,'attack')[2]-(ball_state.position[0] if i==0 else 105-ball_state.position[0]),34*attack_width(k,i)-(ball_state.position[1]-34)*(1 if i==0 else -1))<=15 for k in attackers if k!=creator and role(k)!='GK')
+                local_defend=sum(math.hypot(105*defensive_depth(k,j)-(ball_state.position[0] if j==0 else 105-ball_state.position[0]),34*defensive_width(k,j)-(ball_state.position[1]-34)*(1 if j==0 else -1))<=15 for k in defenders if role(k)!='GK')
                 overload=clamp(local_attack-local_defend,-3,3)
                 coordinated['wide_overload' if overload>0 else 'wide_underload' if overload<0 else 'wide_even']+=1
             zone_name={-1:'left',0:'centre',1:'right'}[zone]
@@ -681,8 +688,8 @@ def match(s,h,a,r):
             aerial_edge=max(eff(k,'aerial') for k in attackers)-max(eff(k,'aerial') for k in defenders)
             def anticipation(k):
                 return (.6*p(k)['decision']+.4*p(k)['passing'])/100
-            if restart is None and not pending and abs(ball[1]-34)>=7 and (ball[0] if i==0 else 105-ball[0])>=52.5:
-                side=math.copysign(1,(ball[1]-34)*(1 if i==0 else -1))
+            if restart is None and not pending and abs(ball_state.position[1]-34)>=7 and (ball_state.position[0] if i==0 else 105-ball_state.position[0])>=52.5:
+                side=math.copysign(1,(ball_state.position[1]-34)*(1 if i==0 else -1))
                 runners=[k for k in attackers if k!=creator and role(k) in ('ST','LW','RW','LM','RM','AM','CM')]
                 used_runners=set(); tracked=set()
                 for roles,tw,td in [(('ST',),side*.15,.94),(('LW','RW','LM','RM'),-side*.22,.93),(('AM','CM'),0,.87),(('CM','AM'),0,.79)]:
@@ -691,7 +698,7 @@ def match(s,h,a,r):
                     k=max(options,key=lambda k:position(k,i,'attack')[2]+eff(k,'decision')/200)
                     pos,_,d=position(k,i,'attack'); width=attack_width(k,i)
                     if d<.55 or move_rng.random()>anticipation(k): continue
-                    limit=max((ball[0] if i==0 else 105-ball[0])/105,1-sorted(defensive_depth(op,j) for op in line[j])[1]) if len(line[j])>=2 else .98
+                    limit=max((ball_state.position[0] if i==0 else 105-ball_state.position[0])/105,1-sorted(defensive_depth(op,j) for op in line[j])[1]) if len(line[j])>=2 else .98
                     tw=max((tw-.12,tw,tw+.12),key=lambda x:min((math.hypot(105*(1-td-defensive_depth(op,j)),34*(x+defensive_width(op,j))) for op in defenders if role(op)!='GK'),default=15)-10*abs(x-tw))
                     td=min(td,limit-.005)
                     distance=math.hypot(105*(td-d),34*(tw-width))
@@ -714,10 +721,10 @@ def match(s,h,a,r):
                 space=max(1-max((math.exp(-math.hypot(105*(1-defensive_depth(d,j)-position(k,i,'attack')[2]),34*(defensive_width(d,j)+attack_width(k,i)))/5) for d in defenders if role(d)!='GK'),default=0) for k in targets)
                 # Stable simulated preferred foot; explicit player data overrides the default.
                 foot=p(creator).get('foot', 'left' if random.Random(creator+':foot').random()<(.85 if p(creator)['pos']=='LB' else .65 if p(creator)['pos'] in ('LW','LM') else .15 if p(creator)['pos']=='RB' else .25) else 'right')
-                natural=(foot=='right')==((ball[1]-34)*(1 if i==0 else -1)>0)
+                natural=(foot=='right')==((ball_state.position[1]-34)*(1 if i==0 else -1)>0)
                 bias=(1.35 if role(creator) in ('LB','RB') else 1.20) if natural else .85
                 return clamp(bias*(.30+.38*direct[i]+.12*has(creator,'crosser'))*(1+anticipation(creator)*(aerial_edge/100+space-.35))*(1-.35*clamp(pressure_reach(marker,j),0,1)),.05,.80)
-            early_delivery=not pending and (restart in ("corner","indirect_free_kick") or (restart is None and abs(ball[1]-34)>=7 and (ball[0] if i==0 else 105-ball[0])>=52.5 and r.random()<delivery_chance()))
+            early_delivery=not pending and (restart in ("corner","indirect_free_kick") or (restart is None and abs(ball_state.position[1]-34)>=7 and (ball_state.position[0] if i==0 else 105-ball_state.position[0])>=52.5 and r.random()<delivery_chance()))
             # Each minute samples a possession, then a contest, then a possible shot.
             if not pending and not early_delivery and restart is None and overload<-.5 and pressure_reach(marker,j)>.5:
                 holder=creator; transition=i; coordinated["possession_recycles"]+=1; continue
@@ -777,7 +784,7 @@ def match(s,h,a,r):
                     movement_events.append(dict(minute=minute,player=runner,carrier=creator,technique=run,zone=zone))
                     stats[runner]['run_'+run]+=1
                     pos,w,d=position(runner,i,'attack'); w=attack_width(runner,i)
-                    bx=(ball[0] if i==0 else 105-ball[0])/105; by=(ball[1]-34)/34*(1 if i==0 else -1)
+                    bx=(ball_state.position[0] if i==0 else 105-ball_state.position[0])/105; by=(ball_state.position[1]-34)/34*(1 if i==0 else -1)
                     side=1 if by>=0 else -1
                     targets={'overlap':(side*.94,max(d,bx)+.10),'underlap':(by*.45,max(d,bx)+.08),'blindside':(w*.65,d+.10),'in_behind':(w,d+.15),'drop_deep':(w,d-.12),'support':(by,bx-.06),'decoy':(-side*.85,d+.08)}
                     def shift(k,team,phase,tw,td):
@@ -811,9 +818,9 @@ def match(s,h,a,r):
                         if not complete:
                             transition=intercepted if intercepted is not None else j; continue
                         locate(i,position(runner,i,"attack")[2],attack_width(runner,i))
-                        pass_events[-1]['end_xy']=ball.copy()
+                        pass_events[-1]['end_xy']=list(ball_state.position[:2])
                         creator=runner
-                        early_delivery=abs(ball[1]-34)>=7 and (ball[0] if i==0 else 105-ball[0])>=52.5 and r.random()<delivery_chance()
+                        early_delivery=abs(ball_state.position[1]-34)>=7 and (ball_state.position[0] if i==0 else 105-ball_state.position[0])>=52.5 and r.random()<delivery_chance()
             cross=early_delivery; candidates=attackers
             shooter=choose(candidates,[(3 if role(k)=='ST' else 1.6 if role(k) in ('LW','RW','AM') else .35 if role(k) in ('CB','LB','RB') else .8)*(eff(k,'aerial')/65 if cross else eff(k,'finish')/65)*(1.15 if cross and has(k,'aerial') else 1)*coverage(k,zone,True,i) for k in candidates])
             if cross and restart is None:
@@ -824,8 +831,8 @@ def match(s,h,a,r):
             delivery=None; second_ball=False
             if pending: shooter=creator; cross=False; second_ball=True; coordinated["rebound_chances" if pending[2]=="goalkeeper rebound" else "clearance_chances"]+=1
             if cross:
-                depth=(ball[0] if i==0 else 105-ball[0])/105
-                width=(ball[1]-34)/34*(1 if i==0 else -1)
+                depth=(ball_state.position[0] if i==0 else 105-ball_state.position[0])/105
+                width=(ball_state.position[1]-34)/34*(1 if i==0 else -1)
                 opponents=[k for k in defenders if k in line[j] and role(k)!='GK']
                 def marking_distance(k,d):
                     return math.hypot(105*(1-position(k,i,'attack')[2]-defensive_depth(d,j)),34*(-attack_width(k,i)-defensive_width(d,j)))
@@ -868,8 +875,8 @@ def match(s,h,a,r):
                 skill='aerial' if aerial else 'decision'
                 duel=clamp(.5+(eff(shooter,skill)-eff(marker,skill))/140+(space(shooter)-3)/35,.12,.88)
                 # Delivery pressure is separate from marking the receiver.
-                x=ball[0]/105 if j==0 else 1-ball[0]/105
-                y=(ball[1]-34)/34*(1 if j==0 else -1)
+                x=ball_state.position[0]/105 if j==0 else 1-ball_state.position[0]/105
+                y=(ball_state.position[1]-34)/34*(1 if j==0 else -1)
                 dx=1-position(shooter,i,"attack")[2]-x
                 dy=-attack_width(shooter,i)-y
                 def cross_contact(k):
@@ -981,11 +988,11 @@ def match(s,h,a,r):
             if restart!='penalty' and defense_rng.random()<clamp(.18*(eff(marker,'defend')/75)*coverage(marker,-zone,False,j)*(1+.25*has(marker,'blocker')),.03,.32):
                 shot['outcome']='blocked'; stats[shooter]['shots_blocked']+=1; intervention(marker,'shot_blocks','shot stopped')
                 # Resolve contact along the shot's path towards goal, not at the shooter.
-                sx=ball[0]/105 if j==0 else 1-ball[0]/105
-                sy=(ball[1]-34)/34*(1 if j==0 else -1)
+                sx=ball_state.position[0]/105 if j==0 else 1-ball_state.position[0]/105
+                sy=(ball_state.position[1]-34)/34*(1 if j==0 else -1)
                 t=clamp((105**2*(defensive_depth(marker,j)-sx)*(-sx)+34**2*(defensive_width(marker,j)-sy)*(-sy))/(105**2*sx*sx+34**2*sy*sy+1e-9),0,1)
                 locate(j,sx*(1-t),sy*(1-t))
-                if deflect_path(j,'blocked shot',35*{'power':1.25,'volley':1.15,'chip':.55,'tap_in':.65}.get(technique,1),25,math.atan2(-(ball[1]-34)*(1 if j==0 else -1),-max(.5,ball[0] if j==0 else 105-ball[0])),eff(marker,'defend')): pass
+                if deflect_path(j,'blocked shot',35*{'power':1.25,'volley':1.15,'chip':.55,'tap_in':.65}.get(technique,1),25,math.atan2(-(ball_state.position[1]-34)*(1 if j==0 else -1),-max(.5,ball_state.position[0] if j==0 else 105-ball_state.position[0])),eff(marker,'defend')): pass
                 else: transition=clearance_recovery if clear_danger(marker,-zone,.85) else j
             elif r.random()<chance:
                 if restart!='penalty' and defense_rng.random()<.025*eff(marker,'decision')/75:
@@ -1067,7 +1074,7 @@ def match(s,h,a,r):
         if k in P:
             q['apps']+=1; q['rated_apps']+=1; q['rating_sum']+=ratings[k]; q['goals']+=st['goals']; q['assists']+=st['assists']; q['form']=clamp(.60*q['form']+(1.0+.01*q['ambition'])*(rating-6.8),-3,3)
     team_stats={t:dict(sum((Counter(st) for k,st in stats.items() if k.startswith(t+'/')),Counter())) for t in sides}
-    return dict(ball_events=ball_events,final_ball_xy=ball,restart_events=restart_events,aerial_events=aerial_events,defensive_events=defensive_events,tackle_events=tackle_events,dribble_events=dribble_events,movement_events=movement_events,pass_events=pass_events,shot_events=shot_events,coordinated=dict(coordinated),tactical_evidence=dict(shots=recent,turnovers=turnovers),phase_formations=dict(zip(sides,phase_shapes)),formations=dict(zip(sides,shapes)),zones={t:dict(zones[i]) for i,t in enumerate(sides)},team_stats=team_stats,day=s['day']+1,home=h,away=a,score=score,xg=[round(x,2) for x in xg],possession=[round(100*x/max(1,sum(poss))) for x in poss],goals=goals,events=events,ratings=ratings,stats={k:dict(v) for k,v in stats.items()})
+    return dict(ball_events=ball_events,final_ball_xy=list(ball_state.position[:2]),restart_events=restart_events,aerial_events=aerial_events,defensive_events=defensive_events,tackle_events=tackle_events,dribble_events=dribble_events,movement_events=movement_events,pass_events=pass_events,shot_events=shot_events,coordinated=dict(coordinated),tactical_evidence=dict(shots=recent,turnovers=turnovers),phase_formations=dict(zip(sides,phase_shapes)),formations=dict(zip(sides,shapes)),zones={t:dict(zones[i]) for i,t in enumerate(sides)},team_stats=team_stats,day=s['day']+1,home=h,away=a,score=score,xg=[round(x,2) for x in xg],possession=[round(100*x/max(1,sum(poss))) for x in poss],goals=goals,events=events,ratings=ratings,stats={k:dict(v) for k,v in stats.items()})
 
 if __name__=='__main__':
     from main import main
