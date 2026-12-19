@@ -83,7 +83,7 @@ jobs:
                       for st in m['team_stats'].values():
                           totals.update(st)
                       totals['aerial_duels'] += len(m['aerial_events'])
-                      totals.update({k:v for k,v in m['coordinated'].items() if k in ('wide_overload','wide_underload','wide_even','box_runs','box_tracking','delivery_runs')})
+                      totals.update({k:v for k,v in m['coordinated'].items() if k.startswith('cross_stage_') or k in ('cross_attempts','cross_pressure_sum','wide_overload','wide_underload','wide_even','box_runs','box_tracking','delivery_runs')})
                       for e in m['restart_events']:
                           totals['restart_'+e['type']] += 1
               assert count == 30
@@ -95,6 +95,7 @@ jobs:
               report['cross_accuracy'] = round(100*totals['crosses_completed']/max(1,totals['crosses']),2)
               report['dribble_accuracy'] = round(100*totals['dribbles_completed']/max(1,totals['dribbles']),2)
               print(label, json.dumps(report), flush=True)
+              print('CROSS_STAGES',json.dumps({k:v for k,v in totals.items() if k.startswith('cross_stage_') or k in ('cross_attempts','cross_pressure_sum')}),flush=True)
               print('SHOOT_CALIBRATION',json.dumps({k:v for k,v in totals.items() if k.startswith('shoot_')}),flush=True)
               print('PRESSURE_FREQUENCY',json.dumps({k:v for k,v in totals.items() if k.startswith('pressure_')}),flush=True)
           Path('engine.py').write_text(s)
