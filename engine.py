@@ -616,7 +616,7 @@ def match(s,h,a,r):
                 continue
             aerial_edge=max(eff(k,'aerial') for k in attackers)-max(eff(k,'aerial') for k in defenders)
             def delivery_chance():
-                targets=[k for k in attackers if k!=creator and position(k,i,'attack')[2]>=.80 and abs(attack_width(k,i))<=.55]
+                targets=[k for k in attackers if k!=creator and role(k) in ('ST','LW','RW','LM','RM','AM','CM') and position(k,i,'attack')[2]>=.60]
                 if not targets: return 0
                 space=max(1-max((math.exp(-math.hypot(105*(1-defensive_depth(d,j)-position(k,i,'attack')[2]),34*(defensive_width(d,j)+attack_width(k,i)))/5) for d in defenders if role(d)!='GK'),default=0) for k in targets)
                 # Stable simulated preferred foot; explicit player data overrides the default.
@@ -624,7 +624,7 @@ def match(s,h,a,r):
                 natural=(foot=='right')==((ball[1]-34)*(1 if i==0 else -1)>0)
                 bias=(1.35 if role(creator) in ('LB','RB') else 1.20) if natural else .85
                 return clamp(bias*(.30+.38*direct[i]+.12*has(creator,'crosser'))*(1+eff(creator,'decision')/100*(aerial_edge/100+space-.35))*(1-.35*clamp(pressure_reach(marker,j),0,1)),.05,.80)
-            early_delivery=not pending and (restart in ("corner","indirect_free_kick") or (restart is None and abs(ball[1]-34)>=14 and (ball[0] if i==0 else 105-ball[0])>=52.5 and r.random()<delivery_chance()))
+            early_delivery=not pending and (restart in ("corner","indirect_free_kick") or (restart is None and abs(ball[1]-34)>=7 and (ball[0] if i==0 else 105-ball[0])>=60 and r.random()<delivery_chance()))
             # Each minute samples a possession, then a contest, then a possible shot.
             if not pending and not early_delivery and restart is None and overload<-.5 and pressure_reach(marker,j)>.5:
                 holder=creator; transition=i; coordinated["possession_recycles"]+=1; continue
@@ -719,7 +719,24 @@ def match(s,h,a,r):
                         locate(i,position(runner,i,"attack")[2],attack_width(runner,i))
                         pass_events[-1]['end_xy']=ball.copy()
                         creator=runner
-                        early_delivery=abs(ball[1]-34)>=14 and (ball[0] if i==0 else 105-ball[0])>=52.5 and r.random()<delivery_chance()
+                        early_delivery=abs(ball[1]-34)>=7 and (ball[0] if i==0 else 105-ball[0])>=60 and r.random()<delivery_chance()
+            if early_delivery and restart is None:
+                side=math.copysign(1,(ball[1]-34)*(1 if i==0 else -1))
+                runners=[k for k in attackers if k!=creator and role(k) in ('ST','LW','RW','LM','RM','AM','CM')]
+                used=set()
+                for roles,tw,td in [(('ST',),side*.15,.94),(('LW','RW','LM','RM'),-side*.22,.93),(('AM','CM'),0,.87),(('CM','AM'),0,.79)]:
+                    options=[k for k in runners if k not in used and role(k) in roles and (roles[0]!='LW' or attack_width(k,i)*side<0)]
+                    if not options: continue
+                    k=max(options,key=lambda k:position(k,i,'attack')[2]+eff(k,'decision')/200)
+                    pos,_,d=position(k,i,'attack'); width=attack_width(k,i)
+                    if d<.55: continue
+                    limit=max((ball[0] if i==0 else 105-ball[0])/105,1-sorted(defensive_depth(op,j) for op in line[j])[1]) if len(line[j])>=2 else .98
+                    td=min(td,limit-.005)
+                    distance=math.hypot(105*(td-d),34*(tw-width))
+                    fraction=min(1,(8+eff(k,'pace')/8)/max(distance,.01))
+                    movement_positions[i][k]=(pos,width+(tw-width)*fraction,d+(td-d)*fraction)
+                    used.add(k)
+                    coordinated['box_runs']+=1
             cross=early_delivery; candidates=attackers
             shooter=choose(candidates,[(3 if role(k)=='ST' else 1.6 if role(k) in ('LW','RW','AM') else .35 if role(k) in ('CB','LB','RB') else .8)*(eff(k,'aerial')/65 if cross else eff(k,'finish')/65)*(1.15 if cross and has(k,'aerial') else 1)*coverage(k,zone,True,i) for k in candidates])
             if cross and restart is None:
