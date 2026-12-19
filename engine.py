@@ -461,8 +461,7 @@ def match(s,h,a,r):
                         continue
                     _,old_w,old_d=position(k,t,phase_name)
                     distance=math.hypot(34*(w-old_w),105*(d-old_d))
-                    fraction=min(1,(2+eff(k,'pace')/20)*(.5+eff(k,'stamina')/200)/max(distance,.01))
-                    set_position(k,t,pos,old_w+(w-old_w)*fraction,old_d+(d-old_d)*fraction)
+                    set_position(k,t,pos,w,d)
                     if distance>.01: coordinated['gradual_repositioning']+=1
             for k in line[j]:
                 if p(k)['pos']!='GK' and defensive_depth(k,j)>.30 and defense_rng.random()<.045*(eff(k,'stamina')/75)*(p(k)['professionalism']/10)*(1+.6*(score[j]>score[i]))*clamp((defensive_depth(k,j)-.30)/.45,.1,1)*(4 if p(k)['pos'] in ('LW','RW') else 1):
@@ -522,12 +521,11 @@ def match(s,h,a,r):
                             if not available: break
                             td=clamp(bx+dx/105,.03,.97); tw=clamp(by+dy/34,-.95,.95)
                             if len(line[j])>=2: td=min(td,max(bx,.5,1-sorted(defensive_depth(d,j) for d in line[j])[1]))
-                            k=min(available,key=lambda k:math.hypot(105*(position(k,i,'attack')[2]-td),34*(attack_width(k,i)-tw)))
+                            k=min(available,key=lambda k:math.hypot(105*(position(k,i,'attack')[2]-td),34*(attack_width(k,i)-tw))/(.5+(eff(k,'off_the_ball')+eff(k,'teamwork')+eff(k,'anticipation'))/300))
                             available.remove(k)
                             pos,ow,od=position(k,i,'attack')
                             distance=math.hypot(105*(td-od),34*(tw-ow))
-                            fraction=min(1,(2+eff(k,'acceleration')/20)*(eff(k,'off_the_ball')+eff(k,'teamwork'))/200/max(distance,.01))
-                            set_position(k,i,pos,ow+(tw-ow)*fraction,od+(td-od)*fraction)
+                            set_position(k,i,pos,tw,td)
                             coordinated['support_moves']+=int(distance>.5)
                     receiver=select_receiver(carrier,options)
                     nearby=pressure_order(defenders,j)[:2]
@@ -785,7 +783,7 @@ def match(s,h,a,r):
             if not pending and restart is None and len(attackers)>1:
                 eligible=[k for k in attackers if k!=creator and role(k) in ('ST','LW','RW','LM','RM','AM','CM','LB','RB')]
                 if eligible and move_rng.random()<.45:
-                    runner=move_rng.choices(eligible,[coverage(k,zone,True,i)*(.5+eff(k,'decision')/100)*(1+width_preference[i]*(wide and lane(k)==lane(creator) and lane(k)!=0)) for k in eligible])[0]
+                    runner=move_rng.choices(eligible,[coverage(k,zone,True,i)*(.5+(eff(k,'decision')+eff(k,'off_the_ball')+eff(k,'work_rate'))/300)*(1+width_preference[i]*(wide and lane(k)==lane(creator) and lane(k)!=0)) for k in eligible])[0]
                     run=move_rng.choices(['blindside','overlap','support','decoy','underlap','in_behind','drop_deep'],[3,3*(1+width_preference[i]+max(0,overload)) if wide and lane(runner)==lane(creator) and lane(runner)!=0 else 0,4,2,2 if wide else 0,3*(1+press[j]+counterattack),2])[0]
                     movement_events.append(dict(minute=minute,player=runner,carrier=creator,technique=run,zone=zone))
                     stats[runner]['run_'+run]+=1
@@ -797,9 +795,7 @@ def match(s,h,a,r):
                         pos,w,d=position(k,team,phase)
                         w=attack_width(k,team) if phase=='attack' else defensive_width(k,team)
                         d=defensive_depth(k,team) if phase=='defend' else d
-                        distance=math.hypot(34*(tw-w),105*(td-d))
-                        fraction=min(1,(4+eff(k,'pace')/8)*(.6+eff(k,'decision')/200)/max(distance,.01))
-                        set_position(k,team,pos,clamp(w+(tw-w)*fraction,-.98,.98),clamp(d+(td-d)*fraction,.02,.98))
+                        set_position(k,team,pos,clamp(tw,-.98,.98),clamp(td,.02,.98))
                     tw,td=targets[run]
                     if run in ('blindside','in_behind','overlap','underlap') and len(line[j])>=2:
                         limit=max(.5,bx,1-sorted(defensive_depth(k,j) for k in line[j])[1])
@@ -810,7 +806,7 @@ def match(s,h,a,r):
                     available=[k for k in defenders if k!=marker and k in line[j]]
                     if available:
                         tracker=min(available,key=lambda k:math.hypot(105*(defensive_depth(k,j)-(1-rd)),34*(defensive_width(k,j)+rw))/(.5+eff(k,'decision')/100))
-                        if defense_rng.random()<eff(tracker,'decision')/100:
+                        if defense_rng.random()<(eff(tracker,'decision')+eff(tracker,'marking')+eff(tracker,'anticipation'))/300:
                             shift(tracker,j,'defend',-rw,1-rd-.025)
                             intervention(tracker,'tracking_runs','runner tracked')
                         else:
