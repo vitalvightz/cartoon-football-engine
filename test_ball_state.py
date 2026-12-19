@@ -449,6 +449,8 @@ class BallStateTests(unittest.TestCase):
         self.assertEqual(delivery['end_xy'],list(forced[0].position[:2]))
         other=sides[1-sides.index(event['last_touch'])]
         self.assertTrue(any(r['type']=='throw_in' and r['team']==other and r['reason']==event['reason'] for r in match['restart_events']))
+        self.assertTrue(match['shot_events'])
+        self.assertTrue(all('physics_shadow' in shot for shot in match['shot_events']))
         crosses=[e for e in match['pass_events'] if e['stage']=='cross']
         self.assertTrue(any('deflection' in e for e in crosses))
         for cross in crosses:
@@ -456,6 +458,46 @@ class BallStateTests(unittest.TestCase):
             if 'deflection' in cross and cross['deflection']['intent']=='corner':
                 terminal=cross['deflection']['terminal']
                 self.assertFalse(terminal and terminal['kind']=='goal')
+
+    def test_shot_techniques_power_and_spin(self):
+        import random
+        def launch(kind,power=80,team=0):
+            return ball.launch_shot((94 if team==0 else 11,34,BALL_RADIUS),team,kind,power,80,80,80,80,0,random.Random(42))
+        for kind in ball.STRIKES:
+            initial,aim=launch(kind)
+            self.assertEqual((initial,aim),launch(kind))
+            shadow=ball.shot_shadow(initial,aim,0,random.Random(42))
+            self.assertIn(shadow['outcome'],('goal','wide','over','touchline','stopped'))
+            self.assertGreater(shadow['launch_speed_ms'],0)
+        self.assertGreater(math.hypot(*launch('power',95)[0].velocity),math.hypot(*launch('power',40)[0].velocity))
+        self.assertGreater(math.hypot(*launch('power')[0].velocity),math.hypot(*launch('tap_in')[0].velocity))
+        self.assertLess(launch('trivela')[0].spin[2],0)
+        self.assertGreater(launch('curl')[0].spin[2],0)
+        self.assertLess(launch('power',team=1)[0].velocity[0],0)
+
+    def test_shot_shadow_frame_and_keeper_contacts(self):
+        import random
+        initial=BallState((94,34,1),(24,0,1))
+        clean=ball.shot_shadow(initial,(105,34,1),0,random.Random(1))
+        self.assertEqual(clean['outcome'],'goal')
+        frame=BallState((104,34+3.66+POST_RADIUS,1),(20,0,0))
+        result=ball.shot_shadow(frame,(105,34+3.66,1),0,random.Random(1))
+        self.assertEqual(result['contacts'][0]['kind'],'goal_frame')
+        self.assertNotEqual(result['outcome'],'goal')
+        # A keeper outside the reach envelope cannot touch a central shot.
+        missed=ball.shot_shadow(initial,(105,34,1),0,random.Random(1),(39,90,90,90,90))
+        self.assertIsNone(missed['keeper'])
+        rng=random.Random(1)
+        with patch.object(rng,'random',return_value=0):
+            caught=ball.shot_shadow(initial,(105,34,1),0,rng,(34,90,90,90,90))
+        self.assertIn(caught['keeper']['kind'],('caught','collected'))
+        self.assertEqual(caught['keeper']['outgoing_velocity'],(0,0,0))
+        for kind in ('parried_safe','parried_danger','fumble','fingertip','punch','foot_save','body_block'):
+            with patch.object(rng,'random',return_value=1),patch.object(rng,'choices',return_value=[kind]):
+                save=ball.shot_shadow(initial,(105,34,1),0,rng,(34,90,90,90,90))['keeper']
+            self.assertEqual(save['kind'],kind)
+            self.assertNotEqual(save['arrival_velocity'],save['outgoing_velocity'])
+            self.assertTrue(all(math.isfinite(v) for v in save['end_xyz']))
 
     def test_event_step_free_motion(self):
         initial=BallState((50,34,1),(20,1,8),(2,-40,10))

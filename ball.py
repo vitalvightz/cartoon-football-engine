@@ -117,10 +117,14 @@ STRIKES={
     'chip':(.48,45,0,-5), 'trivela':(.78,15,-7,1),
     'driven':(.95,5,0,1), 'dipping':(.85,20,2,8),
     'backspin':(.65,30,0,-7), 'volley':(.95,12,1,3),
-    'half_volley':(.9,10,1,3)
+    'half_volley':(.9,10,1,3),
+    'placed':(.74,8,2,1), 'curl':(.75,14,7,2),
+    'tap_in':(.40,3,0,0), 'backheel':(.44,5,0,1),
+    'header':(.60,5,0,1), 'diving_header':(.65,3,0,1),
+    'overhead_kick':(.82,10,0,3), 'panenka':(.42,40,0,-6)
 }
 
-def strike_velocity(kind,direction,shot_power,technique,rng,foot=1,placement=70,composure=70,balance=70,pressure=0,incoming=(0,0,0)):
+def strike_velocity(kind,direction,shot_power,technique,rng,foot=1,placement=70,composure=70,balance=70,pressure=0,incoming=(0,0,0),aim_elevation=None):
     speed,elevation,side,top=STRIKES[kind]
     error=1-clamp(technique,1,99)/100
     pressure=clamp(pressure,0,1)
@@ -128,15 +132,16 @@ def strike_velocity(kind,direction,shot_power,technique,rng,foot=1,placement=70,
     placement_error=1-clamp(placement,1,99)/100
     stress=pressure*(1-clamp(composure,1,99)/100)
     direction+=rng.gauss(0,.01+.08*placement_error+.04*error+.04*stability+.08*stress)
-    elevation=math.radians(elevation+rng.gauss(0,1+5*error+3*stability+4*stress))
+    elevation=math.radians((elevation if aim_elevation is None else aim_elevation)+rng.gauss(0,1+5*error+3*stability+4*stress))
     speed*= (15+20*clamp(shot_power,1,99)/99)*max(.5,1+rng.gauss(0,.03+.12*error))
     side=2*math.pi*(foot*side+rng.gauss(0,.15+2*error))
     top=2*math.pi*(top+rng.gauss(0,.15+2*error))
     c,s=math.cos(direction),math.sin(direction)
     horizontal=speed*math.cos(elevation)
     velocity=(horizontal*c,horizontal*s,speed*math.sin(elevation))
-    if kind in ('volley','half_volley'):
-        velocity=tuple(v+.15*u for v,u in zip(velocity,incoming))
+    if kind in ('volley','half_volley','header','diving_header','overhead_kick'):
+        transfer=.30 if kind in ('header','diving_header') else .15
+        velocity=tuple(v+transfer*u for v,u in zip(velocity,incoming))
     return velocity,(-top*s,top*c,side)
 
 def swept_contact(start,end,centre,radius):
@@ -415,8 +420,106 @@ def trace_cross(origin, target, kind, skill, pressure, rng, team):
     elapsed=terminal['time'] if terminal is not None else state.ticks*PHYSICS_DT
     execution=dict(launch_speed_ms=round(speed,2),arrival_speed_ms=round(math.hypot(*state.velocity),2),
                    flight_seconds=round(elapsed,2),lateral_error_m=round(lateral,2),
-                   reachable=reachable,end_xyz=list(state.position),terminal=terminal)
+                   reachable=reachable,end_xyz=list(state.position),arrival_velocity=list(state.velocity),terminal=terminal)
     return state,execution
+
+def launch_shot(origin, team, kind, power, technique, placement, composure, balance, pressure, rng, foot=1, incoming=(0,0,0)):
+    """Aim at the goal before applying strike execution error. Coefficients provisional."""
+    sign=1 if team==0 else -1
+    goal_x=105 if team==0 else 0
+    aim_y=34+sign*rng.choice((-1,1))*rng.uniform(.4,3.2)
+    aim_z=rng.uniform(.25,2.1)
+    if kind in ('tap_in','backheel','driven','half_volley'): aim_z=rng.uniform(.15,.65)
+    if kind in ('chip','panenka','dipping'): aim_z=rng.uniform(1.3,2.1)
+    dx,dy=goal_x-origin[0],aim_y-origin[1]
+    distance=max(.2,math.hypot(dx,dy))
+    speed=STRIKES[kind][0]*(15+20*clamp(power,1,99)/99)
+    # First approximation to drag-adjusted flight time and required elevation.
+    duration=math.expm1(AIR_DRAG*min(distance,80))/(AIR_DRAG*speed)
+    elevation=math.degrees(math.atan2(aim_z-origin[2]+.5*GRAVITY*duration**2,distance))
+    if kind in ('chip','panenka'): elevation=max(elevation,30)
+    elevation=clamp(elevation,-35,55)
+    direction=math.atan2(dy,dx)
+    # Allow for nominal curl, then apply technique and pressure error.
+    direction-=MAGNUS*2*math.pi*foot*STRIKES[kind][2]*duration/2
+    velocity,spin=strike_velocity(kind,direction,power,technique,rng,foot,placement,composure,balance,pressure,incoming,elevation)
+    return BallState(origin,velocity,spin),(goal_x,aim_y,aim_z)
+
+
+def trace_shot(state, target=None):
+    """Trace to a keeper plane or a chronological terminal, retaining frame/ground contacts."""
+    contacts=[]
+    while state.ticks<30/PHYSICS_DT and math.hypot(*state.velocity)>.01:
+        state,events=step_ball_with_events(state,target=target)
+        for event in events:
+            if event['kind'] not in ('ground','goal_frame'):
+                return state,event,contacts
+            contacts.append(event)
+    return state,None,contacts
+
+
+def keeper_contact(state, team, start_y, reflexes, diving, handling, positioning, rng):
+    """Provisional keeper reach and contact model at the interception plane.
+
+    Team is the shooter. The keeper has finite reaction time and movement range.
+    A touch is not a guaranteed save: the deflected ball can still cross the line.
+    """
+    t=state.ticks*PHYSICS_DT
+    x,y,z=state.position
+    speed=math.hypot(*state.velocity)
+    lateral=abs(y-start_y)
+    reach=.70+min(2.5,max(0,t-(.35-.002*reflexes))*(2+diving/40))
+    vertical=1.1+min(1.7,max(0,t-.12)*(1.2+diving/60))
+    if lateral>reach or z>vertical: return None,state
+    stretch=max(lateral/reach,z/vertical)
+    control=clamp((handling+positioning)/200-.012*speed-.002*math.hypot(*state.spin)-.32*stretch,.03,.85)
+    if rng.random()<control:
+        kind='collected' if z<.5 and speed<14 else 'caught'
+        return kind,BallState(state.position,ticks=state.ticks)
+    side=math.copysign(1,y-start_y or state.velocity[1] or 1)
+    sign=1 if team==0 else -1
+    kind=rng.choices(('parried_safe','parried_danger','fumble','fingertip','punch','foot_save','body_block'),
+        (3*handling/100,2,1-control,3*stretch if z>.7 else 0,2 if z>1.5 else 0,2 if z<.65 else 0,2 if lateral<.65 else 0))[0]
+    nx,ny,nz,e,f={
+        'parried_safe':(-.65,.76,.10,.55,.3), 'parried_danger':(-.98,.12,.08,.42,.3),
+        'fumble':(-1,0,0,.08,.65), 'fingertip':(-.28,.65,.71,.40,.12),
+        'punch':(-.80,.25,.54,.75,.2), 'foot_save':(-.88,.38,.28,.65,.25),
+        'body_block':(-1,0,0,.32,.4),
+    }[kind]
+    length=math.hypot(nx,ny,nz)
+    normal=(sign*nx/length,side*ny/length,nz/length)
+    velocity,spin=contact_impulse(state.velocity,state.spin,normal,restitution=e,friction=f)
+    if velocity==state.velocity and spin==state.spin: return None,state
+    return kind,BallState(state.position,velocity,spin,state.ticks)
+
+
+def shot_shadow(initial, aim, team, rng, keeper=None):
+    """Compare unopposed flight and a separate keeper-only trajectory, never live scoring."""
+    target=None
+    if keeper:
+        sign=1 if team==0 else -1
+        goal=105 if team==0 else 0
+        plane=goal-sign*min(1.5,max(.05,sign*(goal-initial.position[0])/2))
+        if sign*(plane-initial.position[0])>0: target=(sign,0,sign*plane)
+    state,terminal,contacts=trace_shot(initial,target)
+    save=None
+    if terminal and terminal['kind']=='target':
+        contact=state
+        state,terminal,after=trace_shot(state)
+        contacts+=after
+        kind,rebound=keeper_contact(contact,team,*keeper,rng)
+        if kind:
+            result,event,hits=trace_shot(rebound)
+            save=dict(kind=kind,contact_xyz=contact.position,arrival_velocity=contact.velocity,
+                      arrival_spin=contact.spin,outgoing_velocity=rebound.velocity,outgoing_spin=rebound.spin,
+                      end_xyz=result.position,terminal=event,contacts=hits,
+                      restart=boundary_restart(event,1-team) if event else None)
+    outcome='stopped' if terminal is None else terminal['kind']
+    if outcome=='goal_line': outcome='over' if terminal['position'][2]>2.44-BALL_RADIUS else 'wide'
+    return dict(aim=aim,launch_xyz=initial.position,launch_velocity=initial.velocity,launch_spin=initial.spin,
+                launch_speed_ms=math.hypot(*initial.velocity),end_xyz=state.position,terminal=terminal,
+                outcome=outcome,contacts=contacts,keeper=save)
+
 
 def boundary_restart(event, last_touch, direct_goal=True):
     """Resolve the restart using the actual exit side and last touching team."""

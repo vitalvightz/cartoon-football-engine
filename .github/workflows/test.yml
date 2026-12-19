@@ -92,6 +92,15 @@ jobs:
                           totals['shoot_expected']+=shot['expected_goal_probability']
                           totals['shoot_block_probability']+=shot['block_probability']
                           totals['shoot_count']+=1
+                          shadow=shot['physics_shadow']
+                          totals['shot_physics_'+shadow['outcome']]+=1
+                          totals['shot_physics_strike_'+shadow['strike']]+=1
+                          for contact in shadow['contacts']:
+                              totals['shot_physics_contact_'+contact['kind']]+=1
+                          if shadow['keeper']:
+                              save=shadow['keeper']
+                              totals['shot_physics_save_'+save['kind']]+=1
+                              if save['terminal']: totals['shot_physics_save_exit_'+save['terminal']['kind']]+=1
                       totals['match_goals'] += sum(m['score'])
                       totals['match_xg'] += sum(m['xg'])
                       for st in m['team_stats'].values():
@@ -116,7 +125,8 @@ jobs:
               print('TACKLE_OUTCOMES',json.dumps({k:v for k,v in totals.items() if k.startswith(('tackle_outcome_','tackle_technique_'))}),flush=True)
               print('CROSS_STAGES',json.dumps({k:v for k,v in totals.items() if k.startswith('cross_stage_') or k in ('cross_attempts','cross_pressure_sum')}),flush=True)
               print('CROSS_PHYSICS',json.dumps({k:v for k,v in totals.items() if k.startswith('cross_physics_')}),flush=True)
-          print('SHOOT_CALIBRATION',json.dumps({k:v for k,v in totals.items() if k.startswith('shoot_')}),flush=True)
+              print('SHOT_PHYSICS',json.dumps({k:v for k,v in totals.items() if k.startswith('shot_physics_')}),flush=True)
+              print('SHOOT_CALIBRATION',json.dumps({k:v for k,v in totals.items() if k.startswith('shoot_')}),flush=True)
               print('PRESSURE_FREQUENCY',json.dumps({k:v for k,v in totals.items() if k.startswith('pressure_')}),flush=True)
           Path('engine.py').write_text(s)
           PY

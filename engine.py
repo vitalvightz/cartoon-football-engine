@@ -13,6 +13,7 @@ def match(s,h,a,r):
     add_benches(s); P=s['players']; detail=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:detail")
     
     shot_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:shots")
+    shot_physics_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:shot_physics")
     shot_events=[]; pass_events=[]; dribble_events=[]; movement_events=[]; tackle_events=[]; defensive_events=[]; defense_rng=random.Random(r.getstate()[1][1])
     duel_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:duels")
     aerial_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:aerial")
@@ -1040,6 +1041,28 @@ def match(s,h,a,r):
             zones[i][zone_name+'_shots']+=1; zones[i][zone_name+'_xg']+=quality
             recent[i].append((minute,zone,quality)); xg[i]+=quality; stats[shooter]['shots']+=1; stats[shooter]['xg']+=quality
             gk=keepers[0] if keepers else None; keeper=eff(gk,'keeping') if gk else 25
+            # Shadow only: existing chance resolution remains authoritative until calibrated.
+            cross_flight=delivery.get('physics') if cross and delivery else None
+            origin=tuple(cross_flight['end_xyz']) if cross_flight else ball_state.position
+            incoming=tuple(cross_flight['arrival_velocity']) if cross_flight else ball_state.velocity
+            if restart=='penalty': origin=(94. if i==0 else 11.,34.,ball_logic.BALL_RADIUS)
+            strike=technique
+            if technique=='power':
+                strike=shot_physics_rng.choices(('power','driven','knuckleball','topspin','dipping'),(55,20,5,12,8))[0]
+            elif technique=='curl':
+                strike=shot_physics_rng.choices(('curl','finesse','trivela'),(55,40,5*flair))[0]
+            elif technique=='placed':
+                strike=shot_physics_rng.choices(('placed','driven','backspin'),(80,18,2))[0]
+            foot=-1 if p(shooter).get('foot','left' if random.Random(shooter+':foot').random()<(.85 if p(shooter)['pos']=='LB' else .65 if p(shooter)['pos'] in ('LW','LM') else .15 if p(shooter)['pos']=='RB' else .25) else 'right')=='left' else 1
+            distance_to_marker=math.hypot(origin[0]-(105*defensive_depth(marker,j) if j==0 else 105*(1-defensive_depth(marker,j))),origin[1]-(34+34*(1 if j==0 else -1)*defensive_width(marker,j)))
+            pressure=0 if restart=='penalty' else clamp((5-distance_to_marker)/4,0,1)
+            placement=eff(shooter,'penalty' if restart=='penalty' else 'free_kicks' if restart=='direct_free_kick' else 'heading' if headed else 'finish')
+            initial,aim=ball_logic.launch_shot(origin,i,strike,eff(shooter,'shot_power'),eff(shooter,'heading' if headed else 'technique'),placement,
+                eff(shooter,'composure'),eff(shooter,'balance'),pressure,shot_physics_rng,foot,incoming)
+            keeper_attrs=(34+34*(1 if j==0 else -1)*defensive_width(gk,j),*(eff(gk,attr) for attr in ('gk_reflexes','gk_diving','gk_handling','gk_positioning'))) if gk else None
+            shadow=ball_logic.shot_shadow(initial,aim,i,shot_physics_rng,keeper_attrs)
+            shadow.update(strike=strike,pressure=pressure,contact_height_m=origin[2],incoming_velocity=incoming)
+            shot['physics_shadow']=shadow
             chance=clamp(quality*math.exp((eff(shooter,'finish')+2*has(shooter,'power')-75)/85-(keeper-75)/85),.008,.85)
             if restart=='penalty': chance=clamp(.76+(p(shooter)['penalty']-75)/300-(keeper-75)/400,.55,.9)
             if restart!='penalty':
