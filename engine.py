@@ -238,7 +238,7 @@ def match(s,h,a,r):
                 _,tx,ty=movement_targets[team][k]
                 vx,vy=velocities[k]
                 pace,accel,agility=(eff(k,a) for a in ('pace','acceleration','agility'))
-                load=0
+                load=recovery=0
                 for _ in range(ticks):
                     old_vx,old_vy=vx,vy
                     nx,ny,vx,vy=movement.step_player(x,y,vx,vy,tx,ty,pace,accel,agility,tick)
@@ -247,11 +247,12 @@ def match(s,h,a,r):
                     distance_covered[k]+=distance
                     if speed>=7: sprint_distance[k]+=distance
                     load+=tick*.002+distance*(.002+.004*(speed/7)**2)+.004*math.hypot(vx-old_vx,vy-old_vy)
+                    recovery+=tick*.004*max(0,1-speed/2)
                     top_speeds[k]=max(top_speeds[k],speed)
                     x,y=nx,ny
                 workload[k]+=load
                 q=p(k)
-                q['fitness']=max(35,q['fitness']-load*(1.35-q['stamina']/150))
+                q['fitness']=clamp(q['fitness']-load*(1.35-q['stamina']/150)+recovery*(1-q['fitness']/100),35,100)
                 movement_positions[team][k]=(pos,x,y)
                 velocities[k]=(vx,vy)
     def position(k,team,phase):
