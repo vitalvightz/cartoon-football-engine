@@ -140,7 +140,7 @@ def match(s,h,a,r):
                         flight_time+=tick
                     e["flight_seconds"]=round(flight_time,2)
                     e["arrival_speed_ms"]=round(math.hypot(*ball_velocity),2)
-                    advance_time(flight_time)
+                    if flight_time>action_duration: advance_time(flight_time-action_duration)
                     holder=receiver
                     ball_position=(*ball,ball_logic.BALL_RADIUS)
                     ball_velocity=(0,0,0)
@@ -363,6 +363,7 @@ def match(s,h,a,r):
     tick=0.1
     simulation_ticks=0
     clock=0.0
+    action_duration=0.0
     def advance_time(seconds):
         nonlocal clock, simulation_ticks, ball_position, ball_velocity, ball_spin, flight_time
         ticks=max(1,round(seconds/tick))
@@ -554,7 +555,8 @@ def match(s,h,a,r):
                 step=-1
                 while clock<minute*60:
                     step+=1
-                    advance_time(timing_rng.uniform(2,6)*(1.15-.3*press[j]))
+                    action_duration=timing_rng.uniform(2,6)*(1.15-.3*press[j])
+                    advance_time(action_duration)
                     options=[k for k in attackers if k!=carrier]
                     # Nearby teammates create distinct supporting angles around the ball.
                     if not (kick and step==0):
@@ -693,7 +695,10 @@ def match(s,h,a,r):
                     creator=None; next_transition=i; holder=carrier
                 sequence_lengths.append(step+1)
             if pending: creator=pending[1]; holder=creator
-            if creator is not None: advance_time(timing_rng.uniform(1,4) if pending else timing_rng.uniform(4,10))
+            action_duration=0.0
+            if creator is not None:
+                action_duration=timing_rng.uniform(1,4) if pending else timing_rng.uniform(4,10)
+                advance_time(action_duration)
             if next_restart is not None: continue
             if creator is None: transition=next_transition; continue
             q=p(creator)
