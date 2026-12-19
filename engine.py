@@ -370,6 +370,7 @@ def match(s,h,a,r):
         move_players(ticks)
         if holder in movement_positions[possession_team] and next_restart is None:
             _,x,y=movement_positions[possession_team][holder]
+            ball[:]=[x,y]
             ball_position=(x,y,ball_logic.BALL_RADIUS)
             ball_velocity=(*velocities[holder],0)
             ball_spin=(0,0,0); flight_time=0.0
