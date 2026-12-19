@@ -101,7 +101,7 @@ def match(s,h,a,r):
         opposite=mean([coverage(d,-x,False,j) for d in defenders])
         space=clamp((opposite-crowded)*3,0,1)
         direct_option=1+awareness*(high+.6*(transition==i))
-        types, weights=(['short','forward','backward','switch','through_ball','chipped','backheel','layoff','cutback'],[45 if distance<=25 else 0,25*direct_option if forward>.05 else 0,20 if forward<-.05 else 0,12*(1+awareness*(high+space)) if lateral>=30 else 0,(12 if final else 3)*(1+has(k,'vision'))*direct_option if forward>.1 and behind_line else 0,5*direct_option if distance>25 and (high>.4 or forward>.15) else 0,.10*(1+has(k,'flair')) if abs(forward)<.25 and x*y!=-1 else 0,8 if forward<-.05 and role(k)=='ST' else 0,15*(1+awareness*crowded) if final and x and not y and forward<0 else 0])
+        types, weights=(['short','forward','backward','switch','through_ball','chipped','backheel','layoff','cutback'],[45 if distance<=25 else 0,25*direct_option if forward>.05 else 0,20 if forward<-.05 else 0,12*(1+awareness*(high+space)) if lateral>=36.576 else 0,(12 if final else 3)*(1+has(k,'vision'))*direct_option if forward>.1 and behind_line else 0,5*direct_option if distance>25 and (high>.4 or forward>.15) else 0,.10*(1+has(k,'flair')) if abs(forward)<.25 and x*y!=-1 else 0,8 if forward<-.05 and role(k)=='ST' else 0,15*(1+awareness*crowded) if final and x and not y and forward<0 else 0])
         return pass_rng.choices(types,weights)[0] if any(weights) else 'forward' if advance>0 else 'backward' if advance<0 else 'short'
     def record_pass(k,receiver,kind,complete,stage):
         nonlocal holder
@@ -109,6 +109,15 @@ def match(s,h,a,r):
             kind='throw_in'
         e=dict(minute=minute,team=sides[i],player=p(k)['name'],recipient=p(receiver)['name'] if receiver else None,technique=kind,completed=complete,stage=stage)
         e["start_xy"]=ball.copy()
+        if receiver and kind!='throw_in' and stage!='cross':
+            distance,advance,_=pass_geometry(receiver)
+            lateral=abs(34*attack_width(receiver,i)-(ball[1]-34)*(1 if i==0 else -1))
+            e.update(distance=round(distance,2),direction='forward' if advance>2 else 'backward' if advance<-2 else 'sideways',length='short' if distance<10 else 'medium' if distance<=30 else 'long',switch=lateral>=36.576,progressive=advance>=10 and position(receiver,i,'attack')[2]>=.5)
+            for category in ('direction','length'):
+                stats[k]['pass_'+category+'_'+e[category]]+=1
+            for category in ('switch','progressive'):
+                stats[k]['geometric_'+category]+=int(e[category])
+                stats[k]['geometric_'+category+'_completed']+=int(e[category] and complete)
         holder=receiver if complete else None
         if complete and receiver:
             locate(i,position(receiver,i,"attack")[2],attack_width(receiver,i))
