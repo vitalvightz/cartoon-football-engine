@@ -27,3 +27,19 @@ def pressure_reach(ball, defensive_width, defensive_depth, eff, k,team):
     distance=math.hypot(105*(defensive_depth(k,team)-x),34*(wide-y))
     return math.exp(-distance/(12+(.5*eff(k,'pace')+.5*eff(k,'acceleration'))/5))
 
+
+def step_player(x,y,vx,vy,tx,ty,pace,acceleration,agility,dt):
+    dx,dy=tx-x,ty-y
+    distance=math.hypot(dx,dy)
+    top=3+7*pace/99
+    accel=1+5*acceleration/99
+    brake=accel*(1+agility/99)
+    speed=min(top,math.sqrt(2*brake*distance))
+    ux,uy=(dx/distance*speed,dy/distance*speed) if distance else (0,0)
+    dvx,dvy=ux-vx,uy-vy
+    change=math.hypot(dvx,dvy)
+    limit=(brake if vx*dvx+vy*dvy<0 else accel)*dt
+    fraction=min(1,limit/change) if change else 0
+    vx+=dvx*fraction; vy+=dvy*fraction
+    nx,ny=clamp(x+vx*dt,0,105),clamp(y+vy*dt,0,68)
+    return nx,ny,(nx-x)/dt,(ny-y)/dt
