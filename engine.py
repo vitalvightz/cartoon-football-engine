@@ -408,18 +408,13 @@ def match(s,h,a,r):
             attackers=[k for k in line[i] if role(k)!='GK']; defenders=[k for k in line[j] if role(k)!='GK']; keepers=[k for k in line[j] if role(k)=='GK']
             if not attackers or not defenders: continue
             def offside(receiver,carrier,kind):
-                if kind not in ('through_ball','chipped','forward') or role(receiver) not in ('ST','LW','RW','AM','LM','RM'): return False
-                back=[d for d in defenders if defensive_depth(d,j)<=.40 and d in line[j]]
-                if not back: return False
+                if len(line[j])<2: return False
                 depth=position(receiver,i,"attack")[2]
-                if depth<.65: return False
-                organisation=mean([eff(d,'decision') for d in back])/100
-                height=clamp(.25+.55*press[j]-.15*(transition==i),.1,.9)
-                timing=(eff(receiver,'decision')+eff(carrier,'decision'))/200
-                risk=clamp((.035+.18*height)*organisation*(1.5-timing)*(1.4 if kind=='through_ball' else .55),.005,.25)
-                if defense_rng.random()>=risk: return False
+                ball_depth=(ball[0] if i==0 else 105-ball[0])/105
+                back=sorted(line[j],key=lambda d:defensive_depth(d,j))
+                if depth<=max(.5,ball_depth,1-defensive_depth(back[1],j)): return False
                 stats[receiver]['offsides']+=1
-                intervention(max(back,key=lambda d:eff(d,'decision')),'offsides_provoked','offside')
+                intervention(back[1],'offsides_provoked','offside')
                 return True
             # Each minute contains several short possession chains. A failed pass ends its chain.
             creator=None; restart=None; next_transition=None
