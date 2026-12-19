@@ -107,9 +107,11 @@ def match(s,h,a,r):
         types, weights=(['short','forward','backward','switch','through_ball','chipped','backheel','layoff','cutback'],[45 if distance<=25 else 0,25*direct_option if forward>.05 else 0,20 if forward<-.05 else 0,12*(1+awareness*(high+space)) if lateral>=36.576 else 0,(12 if final else 3)*(1+has(k,'vision'))*direct_option if forward>.1 and behind_line else 0,5*direct_option if distance>25 and (high>.4 or forward>.15) else 0,.10*(1+has(k,'flair')) if abs(forward)<.25 and x*y!=-1 else 0,8 if forward<-.05 and role(k)=='ST' else 0,15*(1+awareness*crowded) if final and x and not y and forward<0 else 0])
         return pass_rng.choices(types,weights)[0] if any(weights) else 'forward' if advance>0 else 'backward' if advance<0 else 'short'
     pass_execution=None
+    pass_trajectory=None
     def resolve_pass(k,receiver,kind,rng):
-        nonlocal pass_execution
+        nonlocal pass_execution, pass_trajectory
         pass_execution=None
+        pass_trajectory=None
         if kind=='throw_in':
             return rng.random()<pass_probability(k,receiver,kind)
         distance,_,_=pass_geometry(receiver)
@@ -127,15 +129,27 @@ def match(s,h,a,r):
         pos=(0,0,ball_logic.BALL_RADIUS)
         vel=(launch*math.cos(angle),launch*math.sin(angle),vertical)
         elapsed=0
+        trajectory=[]
         while pos[0]<distance and math.hypot(*vel)>.01 and elapsed<30:
             pos,vel=ball_logic.step_ball(pos,vel,spin,tick,elapsed)
             elapsed+=tick
+            trajectory.append((elapsed,pos))
+        _,forward,_=pass_geometry(receiver)
+        lateral=34*attack_width(receiver,i)-(ball[1]-34)*(1 if i==0 else -1)
+        direction=math.atan2(lateral,forward)
+        cs,sn=math.cos(direction),math.sin(direction)
+        pass_trajectory=[(t,(x*cs-y*sn,x*sn+y*cs,z)) for t,(x,y,z) in trajectory]
         arrival=math.hypot(*vel)
         control=lambda speed: passing.control_probability(eff(receiver,'first_touch'),eff(receiver,'composure'),eff(receiver,'balance'),speed,pressure)
         probability=control(arrival+2*int(bobble)+max(0,pos[2]-.5))
         pass_execution=dict(direction_error_rad=angle,vertical_speed_ms=vertical,spin=spin,lateral_error_m=round(pos[1],2),arrival_height_m=round(pos[2],2),launch_speed_ms=round(launch,2),arrival_speed_ms=round(arrival,2),flight_seconds=round(elapsed,2),bobble=bobble,underhit=pos[0]<distance,pace='underhit' if pos[0]<distance or arrival<3 else 'overhit' if arrival>desired+2 else 'crisp')
         roll=rng.random()
-        failure='underhit' if pos[0]<distance else 'direction' if abs(pos[1])>2 else 'height' if not loft and pos[2]>1.5 else 'first_touch' if roll>=probability else None
+        available=max(0,elapsed-(.2+.5*(1-eff(receiver,'anticipation')/100)))
+        acceleration=1+5*eff(receiver,'acceleration')/99
+        speed=3+7*eff(receiver,'pace')/99
+        ramp=speed/acceleration
+        reach=.8+.5*acceleration*min(available,ramp)**2+speed*max(0,available-ramp)
+        failure='underhit' if pos[0]<distance else 'direction' if abs(pos[1])>reach else 'height' if not loft and pos[2]>1.5 else 'first_touch' if roll>=probability else None
         pass_execution['failure']=failure
         if failure=='first_touch':
             vel=tuple(v*.35 for v in vel)
@@ -334,8 +348,8 @@ def match(s,h,a,r):
         return defending.intervention(stats, defensive_events, minute, k, kind, outcome)
     def recover_deflection():
         return defending.recover_deflection(position, i, defensive_depth, ball, attack_width, defensive_width, eff, coordinated, j, line, defense_rng)
-    def read_pass(candidates,receiver,kind,passer):
-        return defending.read_pass(line, j, role, ball, i, position, attack_width, defensive_depth, defensive_width, eff, defense_rng, locate, press, intervention, deflect_path, recover_deflection, candidates, receiver, kind, passer)
+    def read_pass(candidates,receiver,kind,passer,trajectory=None):
+        return defending.read_pass(line, j, role, ball, i, position, attack_width, defensive_depth, defensive_width, eff, defense_rng, locate, press, intervention, deflect_path, recover_deflection, candidates, receiver, kind, passer, trajectory)
     def goal_line_deflection(marker):
         return defending.goal_line_deflection(locate, j, restart_rng, deflect_path, eff, recover_deflection, marker)
     def intercept(candidates,z,receiver,kind):
@@ -707,11 +721,12 @@ def match(s,h,a,r):
                             record_pass(carrier,receiver,kind,False,'build_up',pass_origin)
                             next_transition=clearance_recovery
                             break
-                    intercepted=read_pass(defenders,receiver,kind,carrier) if not from_goal_kick and not (active_restart and active_restart[0]=='throw_in' and chain==step==0) else None
+                    complete=resolve_pass(carrier,receiver,kind,r)
+                    intercepted=read_pass(defenders,receiver,kind,carrier,pass_trajectory) if not from_goal_kick and not (active_restart and active_restart[0]=='throw_in' and chain==step==0) else None
                     if intercepted is not None:
+                        if pass_execution: pass_execution['failure']='interception'
                         record_pass(carrier,receiver,kind,False,'build_up',pass_origin); next_transition=intercepted
                         turnovers[i].append((minute,lane(carrier))); break
-                    complete=resolve_pass(carrier,receiver,kind,r)
                     # High deliveries may be contested at their destination, not the passer's location.
                     high_kind = 'goalkeeper launch' if role(carrier)=='GK' and kind=='chipped' else 'chipped pass' if kind=='chipped' else None
                     if high_kind:
@@ -1083,10 +1098,11 @@ def match(s,h,a,r):
                 kind=pass_type(creator,shooter,True)
                 if offside(shooter,creator,kind):
                     record_pass(creator,shooter,kind,False,'chance_creation'); transition=j; award('indirect_free_kick',j,'offside'); continue
-                intercepted=read_pass(defenders,shooter,kind,creator) if restart is None else None
-                if intercepted is not None:
-                    record_pass(creator,shooter,kind,False,'chance_creation'); transition=intercepted; continue
                 complete=resolve_pass(creator,shooter,kind,pass_rng)
+                intercepted=read_pass(defenders,shooter,kind,creator,pass_trajectory) if restart is None else None
+                if intercepted is not None:
+                    if pass_execution: pass_execution['failure']='interception'
+                    record_pass(creator,shooter,kind,False,'chance_creation'); transition=intercepted; continue
                 delivery=record_pass(creator,shooter,kind,complete,'chance_creation')
                 if not complete:
                     # A deflected final pass can return to the ball carrier.
