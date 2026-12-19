@@ -18,7 +18,7 @@ jobs:
           from collections import Counter
           sys.path.insert(0, '/tmp')
           import engine
-          for label, mod in [('Z14.22', engine)]:
+          for label, mod in [('Z14.23', engine)]:
               state = mod.new()
               totals = Counter()
               count = 0
@@ -35,7 +35,7 @@ jobs:
                       for e in m['restart_events']:
                           totals['restart_'+e['type']] += 1
               assert count == 30
-              keys = ['goals','xg','shots','on_target','passes','passes_completed','clearances','aerial_duels','interceptions','restart_corner','restart_throw_in','crosses','crosses_completed','open_play_crosses','set_piece_crosses','shot_blocks','cross_blocks','fouls','restart_penalty','offsides','tackles','tackle_attempts','tackle_contacts','missed_tackles','containments','pass_through_ball','pass_backward','pass_switch','yellow','red','dribbles','dribbles_completed','wide_overload','wide_underload','wide_even','box_runs','box_tracking','delivery_runs']
+              keys = ['goals','xg','shots','on_target','passes','passes_completed','clearances','aerial_duels','interceptions','restart_corner','restart_throw_in','crosses','crosses_completed','open_play_crosses','set_piece_crosses','shot_blocks','cross_blocks','fouls','restart_penalty','offsides','tackles','tackle_attempts','tackle_contacts','missed_tackles','containments','pass_through_ball','pass_backward','pass_switch','yellow','red','arm_contacts','handballs','handball_penalties','dribbles','dribbles_completed','wide_overload','wide_underload','wide_even','box_runs','box_tracking','delivery_runs']
               totals['goals'] = totals['match_goals']
               totals['xg'] = totals['match_xg']
               report = {k: round(totals[k]/count, 2) for k in keys}
