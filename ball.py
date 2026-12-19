@@ -417,20 +417,55 @@ def earliest_boundary(start,end):
             exits.append((fraction,kind,side))
     return min(exits,key=lambda exit:exit[0]) if exits else None
 
-def step_ball_with_events(state, phase=0, target=None, landing=False, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE):
+@dataclass(frozen=True)
+class MovingContact:
+    """Opt-in spherical contact zone, moving linearly from trace time zero.
+    Radius is body-zone radius, not including the ball. No reach or skill model.
+    """
+    player: str
+    centre: tuple
+    velocity: tuple
+    radius: float
+
+    def __post_init__(self):
+        if not self.player or not math.isfinite(self.radius) or self.radius<=0 or any(
+            not isinstance(v,tuple) or len(v)!=3 or not all(math.isfinite(x) for x in v)
+            for v in (self.centre,self.velocity)):
+            raise ValueError("Invalid moving contact zone")
+
+
+def earliest_player_contact(start,end,elapsed,dt,players):
+    """Sweep in the player's moving reference frame, returning first approaching contact."""
+    first=None
+    for player in players:
+        a=tuple(p-c-v*elapsed for p,c,v in zip(start,player.centre,player.velocity))
+        b=tuple(p-c-v*(elapsed+dt) for p,c,v in zip(end,player.centre,player.velocity))
+        fraction=swept_contact(a,b,(0,0,0),BALL_RADIUS+player.radius)
+        if fraction is None: continue
+        offset=tuple(x+fraction*(y-x) for x,y in zip(a,b))
+        length=math.hypot(*offset)
+        if not length or sum((y-x)*n for x,y,n in zip(a,b,offset))>=0: continue
+        if first is None or fraction<first[0]:
+            first=(fraction,player,tuple(n/length for n in offset))
+    return first
+
+
+def step_ball_with_events(state, phase=0, target=None, landing=False, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, players=()):
     """Return (state, chronological events). Stop at a boundary, target or requested landing.
 
     Event time is in seconds; terminal positions are interpolated within the tick.
+    Ties favour solid impacts, then boundaries/targets, then player contact.
     A boundary state must not be stepped again before the restart.
     """
     events=[]
-    return step_ball_with_contacts(state,phase,events,target,landing,surface,atmosphere),events
+    return step_ball_with_contacts(state,phase,events,target,landing,surface,atmosphere,players),events
 
-def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=False, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE):
+def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=False, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, players=()):
     """Authoritative fixed tick: sweep, resolve impulse, advance remaining time.
 
     Impact time is interpolated along the swept segment. Providing an
     event list also enables terminal pitch boundaries, target crossings and landings.
+    Moving player contacts terminate at contact so the caller can resolve control or rebound.
     """
     position,velocity,spin=state.position,state.velocity,state.spin
     tick=state.ticks+1 if state.tick_fraction==1 else state.ticks
@@ -464,6 +499,9 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
                 fraction=swept_plane((ux*position[0]+uy*position[1],),(end_projection,),0,plane,1)
                 if fraction is not None and (terminal is None or fraction<terminal[0]):
                     terminal=(fraction,'target',None)
+        player_hit=earliest_player_contact(position,end,tick*PHYSICS_DT-remaining,remaining,players) if events is not None and players else None
+        if player_hit is not None and (terminal is None or player_hit[0]<terminal[0]):
+            terminal=(player_hit[0],'player_contact',None)
         if terminal is not None and (hit is None or terminal[0]<hit[0]):
             fraction,kind,side=terminal
             position=tuple(a+fraction*(b-a) for a,b in zip(position,end))
@@ -471,6 +509,9 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
             spin=tuple(a+fraction*(b-a) for a,b in zip(spin,end_spin))
             events.append(dict(kind=kind,side=side,position=position,
                                time=tick*PHYSICS_DT-remaining*(1-fraction)))
+            if kind=='player_contact':
+                _,player,normal=player_hit
+                events[-1].update(player=player.player,normal=normal,surface_velocity=player.velocity)
             return BallState(position,velocity,spin,tick,clamp(1-remaining*(1-fraction)/PHYSICS_DT,0,1))
         if hit is None:
             return BallState(end,end_velocity,end_spin,tick)
@@ -589,11 +630,11 @@ def launch_shot(origin, team, kind, power, technique, placement, composure, bala
     return BallState(origin,velocity,spin),(goal_x,aim_y,aim_z)
 
 
-def trace_shot(state, target=None, landing=False, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE):
-    """Trace to a keeper plane or a chronological terminal, retaining frame/ground contacts."""
+def trace_shot(state, target=None, landing=False, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, players=()):
+    """Trace moving ball to a target, moving player contact or boundary, retaining solid contacts."""
     contacts=[]
     while state.elapsed<30 and (state.position[2]>BALL_RADIUS or math.hypot(*state.velocity)>0):
-        state,events=step_ball_with_events(state,target=target,landing=landing,surface=surface,atmosphere=atmosphere)
+        state,events=step_ball_with_events(state,target=target,landing=landing,surface=surface,atmosphere=atmosphere,players=players)
         for event in events:
             if event['kind'] not in ('ground','goal_frame'):
                 return state,event,contacts

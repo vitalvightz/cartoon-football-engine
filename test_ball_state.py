@@ -784,5 +784,101 @@ class SurfaceTests(unittest.TestCase):
         b=BallState(a.position,(10,0,0))
         self.assertEqual(a.step(surface=surface),b.step(surface=surface))
 
+class MovingContactTests(unittest.TestCase):
+    def test_relative_sweep(self):
+        player=ball.MovingContact('defender',(51,34,1),(-2,0,0),.25)
+        start=(50,34,1)
+        end=(52,34,1)
+        fraction,contact,normal=ball.earliest_player_contact(start,end,0,1,(player,))
+        self.assertAlmostEqual(fraction,(1-.25-BALL_RADIUS)/4)
+        self.assertEqual(contact,player)
+        self.assertEqual(normal,(-1,0,0))
+        same=ball.MovingContact('defender',(51,34,1),(2,0,0),.25)
+        self.assertIsNone(ball.earliest_player_contact(start,end,0,1,(same,)))
+        # A moving player can intercept a ball moving across their path.
+        crossing=ball.MovingContact('defender',(51,33,1),(0,2,0),.25)
+        self.assertIsNotNone(ball.earliest_player_contact(start,end,0,1,(crossing,)))
+
+    def test_player_contact_and_rebound(self):
+        initial=BallState((97,34,1),(25,0,0))
+        far=ball.MovingContact('keeper',(104,34,1),(0,0,0),.4)
+        near=ball.MovingContact('defender',(100,34,1),(-1,0,0),.3)
+        state,event,contacts=ball.trace_shot(initial,players=(far,near))
+        self.assertEqual(event['kind'],'player_contact')
+        self.assertEqual(event['player'],'defender')
+        self.assertAlmostEqual(state.elapsed,event['time'],places=12)
+        centre=tuple(c+v*state.elapsed for c,v in zip(near.centre,near.velocity))
+        self.assertAlmostEqual(math.dist(state.position,centre),near.radius+BALL_RADIUS,places=6)
+        velocity,spin=contact_impulse(state.velocity,state.spin,event['normal'],event['surface_velocity'])
+        self.assertLess(velocity[0],0)
+        rebound=BallState(state.position,velocity,spin,state.ticks,state.tick_fraction)
+        self.assertLess(rebound.step().position[0],state.position[0])
+
+    def test_contact_order(self):
+        initial=BallState((104.98,34,1),(30,0,0))
+        outside=ball.MovingContact('outside',(106,34,1),(0,0,0),.2)
+        _,event,_=ball.trace_shot(initial,players=(outside,))
+        self.assertEqual(event['kind'],'goal')
+        falling=BallState((50,34,BALL_RADIUS+.001),(10,0,-10))
+        player=ball.MovingContact('defender',(50.38,34,BALL_RADIUS),(0,0,0),.25)
+        _,events=ball.step_ball_with_events(falling,players=(player,))
+        self.assertEqual([e['kind'] for e in events],['ground','player_contact'])
+        self.assertLess(events[0]['time'],events[1]['time'])
+
+    def test_frame_and_target_order(self):
+        initial=BallState((104.88,34+3.66+POST_RADIUS,1),(35,0,0))
+        outside=ball.MovingContact('outside',(105.6,initial.position[1],1),(0,0,0),.2)
+        _,events=ball.step_ball_with_events(initial,players=(outside,))
+        self.assertEqual([event['kind'] for event in events],['goal_frame'])
+        initial=BallState((50,34,1),(30,0,0))
+        player=ball.MovingContact('defender',(52,34,1),(0,0,0),.3)
+        _,event,_=ball.trace_shot(initial,target=(1,0,51),players=(player,))
+        self.assertEqual(event['kind'],'target')
+        _,event,_=ball.trace_shot(initial,target=(1,0,53),players=(player,))
+        self.assertEqual(event['player'],'defender')
+
+    def test_separating_overlap_and_validation(self):
+        player=ball.MovingContact('defender',(50,34,1),(0,0,0),.3)
+        self.assertIsNone(ball.earliest_player_contact((50.2,34,1),(50.5,34,1),0,1,(player,)))
+        with self.assertRaises(ValueError):
+            ball.MovingContact('defender',(50,34,1),(0,0,0),0)
+
+
+class AtmosphereTests(unittest.TestCase):
+    def test_wind_relative_motion(self):
+        state=BallState((50,34,2),(20,0,0))
+        head=state.step(atmosphere=ball.Atmosphere(wind=(-5,0,0)))
+        tail=state.step(atmosphere=ball.Atmosphere(wind=(5,0,0)))
+        still=state.step()
+        self.assertLess(head.velocity[0],still.velocity[0])
+        self.assertGreater(tail.velocity[0],still.velocity[0])
+        cross=state.step(atmosphere=ball.Atmosphere(wind=(0,5,0)))
+        self.assertGreater(cross.velocity[1],0)
+        matched=state.step(atmosphere=ball.Atmosphere(wind=state.velocity))
+        self.assertEqual(matched.velocity,(20,0,-ball.GRAVITY*PHYSICS_DT))
+
+    def test_density_and_ground_isolation(self):
+        state=BallState((50,34,2),(20,0,0))
+        warm=ball.Atmosphere(temperature_c=35)
+        thin=ball.Atmosphere(pressure_pa=85000)
+        self.assertLess(warm.density_ratio,1)
+        self.assertLess(thin.density_ratio,1)
+        for atmosphere in (warm,thin):
+            self.assertGreater(state.step(atmosphere=atmosphere).velocity[0],state.step().velocity[0])
+        ground=BallState((50,34,BALL_RADIUS),(10,0,0))
+        self.assertEqual(ground.step(),ground.step(atmosphere=ball.Atmosphere(wind=(10,5,0))))
+
+    def test_gust_and_trace_determinism(self):
+        atmosphere=ball.Atmosphere(wind=(2,0,0),gust=(0,4,0),gust_period=4)
+        self.assertAlmostEqual(atmosphere.wind_at(1)[1],4)
+        self.assertAlmostEqual(atmosphere.wind_at(3)[1],-4)
+        state=BallState((50,34,2),(20,0,5))
+        a=ball.trace_shot(state,landing=True,atmosphere=atmosphere)
+        self.assertEqual(a,ball.trace_shot(state,landing=True,atmosphere=atmosphere))
+        self.assertNotEqual(a,ball.trace_shot(state,landing=True))
+        for kwargs in (dict(temperature_c=-273.15),dict(pressure_pa=0),dict(gust_period=0),dict(wind=(0,0,float('nan')))):
+            with self.assertRaises(ValueError): ball.Atmosphere(**kwargs)
+
+
 if __name__=='__main__':
     unittest.main()
