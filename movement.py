@@ -28,17 +28,38 @@ def pressure_reach(ball, defensive_width, defensive_depth, eff, k,team):
     return math.exp(-distance/(12+eff(k,'pace')/5))
 
 def step_player(x,y,vx,vy,tx,ty,pace,acceleration,agility,dt):
-    dx,dy=tx-x,ty-y
-    distance=math.hypot(dx,dy)
     top=3+7*pace/99
     accel=1+5*acceleration/99
     brake=accel*(1+agility/99)
-    speed=min(top,math.sqrt(2*brake*distance))
+    return step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt)
+
+
+def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt):
+    """Move towards a target using metres, seconds and explicit physical limits.
+
+    Braking can be stronger than acceleration; turning still costs lateral
+    acceleration. A moving player must brake before reversing direction.
+    """
+    if not all(math.isfinite(v) for v in (x,y,vx,vy,tx,ty,top,accel,brake,dt)) or min(top,accel,brake,dt)<=0:
+        raise ValueError('Invalid movement state or limits')
+    dx,dy=tx-x,ty-y
+    distance=math.hypot(dx,dy)
+    speed=min(top,math.sqrt(2*brake*distance),distance/dt)
     ux,uy=(dx/distance*speed,dy/distance*speed) if distance else (0,0)
     dvx,dvy=ux-vx,uy-vy
-    change=math.hypot(dvx,dvy)
-    limit=(brake if vx*dvx+vy*dvy<0 else accel)*dt
-    fraction=min(1,limit/change) if change else 0
-    vx+=dvx*fraction; vy+=dvy*fraction
-    nx,ny=clamp(x+vx*dt,0,105),clamp(y+vy*dt,0,68)
-    return nx,ny,(nx-x)/dt,(ny-y)/dt
+    current=math.hypot(vx,vy)
+    if current:
+        along=(vx*dvx+vy*dvy)/current
+        lateral=(vx*dvy-vy*dvx)/current
+        limit=min(brake,current/dt) if along<0 else accel
+        required=math.hypot(along/limit,lateral/accel)
+    else:
+        required=math.hypot(dvx,dvy)/accel
+    fraction=min(1,dt/required) if required else 0
+    nvx,nvy=vx+dvx*fraction,vy+dvy*fraction
+    nx=clamp(x+(vx+nvx)*dt/2,0,105)
+    ny=clamp(y+(vy+nvy)*dt/2,0,68)
+    if nx==0 and nvx<0 or nx==105 and nvx>0: nvx=0.
+    if ny==0 and nvy<0 or ny==68 and nvy>0: nvy=0.
+    return nx,ny,nvx,nvy
+

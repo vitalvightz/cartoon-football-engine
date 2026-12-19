@@ -4,6 +4,57 @@ from unittest.mock import patch
 import ball
 from ball import contact_impulse, BALL_MASS, restitution_at, swept_goal_frame, POST_RADIUS, earliest_impact, step_ball_with_contacts
 from ball import BallState, BALL_RADIUS, PHYSICS_DT, swept_ground, swept_contact, goal_crossing
+from movement import step_player, step_player_si
+
+class PlayerMovementTests(unittest.TestCase):
+    def simulate(self,state,target,duration,dt=1/240):
+        for _ in range(round(duration/dt)):
+            state=step_player_si(*state,*target,8,4,6,dt)
+        return state
+
+    def test_acceleration_and_speed_limit(self):
+        x,y,vx,vy=self.simulate((20,34,0,0),(90,34),1)
+        self.assertAlmostEqual(x,22)
+        self.assertAlmostEqual(vx,4)
+        self.assertEqual((y,vy),(34,0))
+        self.assertAlmostEqual(self.simulate((20,34,0,0),(90,34),3)[2],8)
+        self.assertEqual(step_player(20,34,0,0,90,34,99,99,99,.1),
+                         step_player_si(20,34,0,0,90,34,10,6,12,.1))
+
+    def test_braking_and_reversal(self):
+        initial=(20,34,6,0)
+        target=(10,34)
+        halfway=self.simulate(initial,target,.5)
+        self.assertAlmostEqual(halfway[0],22.25)
+        self.assertAlmostEqual(halfway[2],3)
+        stopped=self.simulate(initial,target,1)
+        self.assertAlmostEqual(stopped[0],23)
+        self.assertAlmostEqual(stopped[2],0)
+        self.assertAlmostEqual(self.simulate(initial,target,1.5)[2],-2)
+        self.assertAlmostEqual(self.simulate((20,34,0,0),(23,34),5)[0],23,places=4)
+
+    def test_turning_costs_time(self):
+        initial=(20,34,6,0)
+        x,y,vx,vy=step_player_si(*initial,20,50,8,4,6,.1)
+        self.assertGreater(x,20)
+        self.assertGreater(vx,0)
+        self.assertGreater(vy,0)
+        self.assertLessEqual(abs(vy),.4+1e-12)
+        self.assertLessEqual(math.hypot((vx-6)/.6,vy/.4),1+1e-12)
+        # A player already facing the target in motion gets there faster.
+        turning=self.simulate(initial,(20,50),1)
+        aligned=self.simulate((20,34,0,6),(20,50),1)
+        self.assertLess(turning[1],aligned[1])
+        fine=self.simulate(initial,(20,50),1,1/960)
+        self.assertLess(math.dist(turning[:2],fine[:2]),.002)
+
+    def test_boundaries_and_invalid_limits(self):
+        x,y,vx,vy=step_player_si(104.9,34,6,2,110,40,8,4,6,.1)
+        self.assertEqual((x,vx),(105,0))
+        self.assertGreater(vy,0)
+        for limits in ((8,4,6,0),(8,0,6,.1),(8,4,-6,.1),(float('nan'),4,6,.1)):
+            with self.assertRaises(ValueError):
+                step_player_si(20,34,0,0,90,34,*limits)
 
 class BallStateTests(unittest.TestCase):
     def test_invalid_state(self):
