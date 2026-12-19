@@ -92,6 +92,17 @@ jobs:
                           if e.get('stage')!='build_up' or e.get('technique')!='short': continue
                           c['attempts']+=1
                           c['completed']+=int(e['completed'])
+                      if 'distance' in e:
+                          d=e['distance']
+                          band='under5yd' if d<4.572 else '5-15yd' if d<13.716 else '15-30yd' if d<=27.432 else 'over30yd'
+                          c[band+'_attempts']+=1
+                          c[band+'_completed']+=int(e['completed'])
+                          if 'physics' in e:
+                              c[band+'_physical']+=1
+                              c[band+'_reachable']+=int(e['physics']['reachable'])
+                              c[band+'_error']+=abs(e['physics']['lateral_error_m'])
+                              c[band+'_speed']+=e['physics']['launch_speed_ms']
+                              c[band+'_time']+=e['physics']['flight_seconds']
                           if 'physics' in e:
                               f=e['physics']
                               c['physical']+=1
