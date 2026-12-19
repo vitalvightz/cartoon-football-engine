@@ -880,5 +880,45 @@ class AtmosphereTests(unittest.TestCase):
             with self.assertRaises(ValueError): ball.Atmosphere(**kwargs)
 
 
+class BallPropertiesTests(unittest.TestCase):
+    def test_pressure_temperature_and_ambient(self):
+        nominal=ball.BallProperties()
+        cold=ball.BallProperties(temperature_c=0)
+        self.assertAlmostEqual(nominal.gauge_pressure(),70000)
+        self.assertAlmostEqual(cold.gauge_pressure(),(70000+101325)*273.15/293.15-101325)
+        self.assertAlmostEqual(nominal.gauge_pressure(ball.Atmosphere(pressure_pa=90000)),81325)
+        self.assertLess(cold.rebound_ratio(),nominal.rebound_ratio())
+        self.assertEqual(ball.BallProperties(fill_gauge_pa=60000).rebound_ratio(),.64/.66)
+        self.assertEqual(ball.BallProperties(fill_gauge_pa=110000).rebound_ratio(),1)
+
+    def test_contact_preserves_default_and_is_passive(self):
+        state=BallState((50,34,BALL_RADIUS),(0,0,-6))
+        nominal=state.step(properties=ball.BallProperties())
+        soft=state.step(properties=ball.BallProperties(fill_gauge_pa=60000))
+        self.assertEqual(nominal,state.step())
+        self.assertLess(soft.velocity[2],nominal.velocity[2])
+        self.assertGreater(soft.velocity[2],0)
+        self.assertLess(math.hypot(*soft.velocity),6)
+        rolling=BallState((50,34,BALL_RADIUS),(10,0,0))
+        self.assertEqual(rolling.step(),rolling.step(properties=ball.BallProperties(fill_gauge_pa=60000)))
+
+    def test_drag_and_deterministic_trace(self):
+        state=BallState((30,34,1),(20,0,5),(0,0,10))
+        low=ball.BallProperties(drag_coefficient=.15)
+        high=ball.BallProperties(drag_coefficient=.4)
+        self.assertLess(low.drag,high.drag)
+        self.assertGreater(state.step(properties=low).velocity[0],state.step(properties=high).velocity[0])
+        a=ball.trace_shot(state,landing=True,properties=low)
+        b=ball.trace_shot(state,landing=True,properties=high)
+        self.assertEqual(a,ball.trace_shot(state,landing=True,properties=low))
+        self.assertGreater(a[0].position[0],b[0].position[0])
+
+    def test_invalid_properties(self):
+        for kwargs in (dict(fill_gauge_pa=0),dict(temperature_c=-273.15),
+                       dict(fill_ambient_pa=0),dict(drag_coefficient=-1),dict(drag_coefficient=float('nan'))):
+            with self.assertRaises(ValueError): ball.BallProperties(**kwargs)
+
+
 if __name__=='__main__':
     unittest.main()
+
