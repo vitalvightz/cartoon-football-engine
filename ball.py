@@ -279,20 +279,20 @@ def earliest_boundary(start,end):
             exits.append((fraction,kind,side))
     return min(exits,key=lambda exit:exit[0]) if exits else None
 
-def step_ball_with_events(state, phase=0, target=None):
-    """Return (state, chronological events). Stop at a boundary or target plane.
+def step_ball_with_events(state, phase=0, target=None, landing=False):
+    """Return (state, chronological events). Stop at a boundary, target or requested landing.
 
     Event time is in seconds; terminal positions are interpolated within the tick.
     A boundary state must not be stepped again before the restart.
     """
     events=[]
-    return step_ball_with_contacts(state,phase,events,target),events
+    return step_ball_with_contacts(state,phase,events,target,landing),events
 
-def step_ball_with_contacts(state, phase=0, events=None, target=None):
+def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=False):
     """Authoritative fixed tick: sweep, resolve impulse, advance remaining time.
 
     Impact time is interpolated along the swept segment. Providing an
-    event list also enables terminal pitch boundaries and optional target crossings.
+    event list also enables terminal pitch boundaries, target crossings and landings.
     """
     position,velocity,spin=state.position,state.velocity,state.spin
     remaining=PHYSICS_DT
@@ -337,7 +337,7 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None):
         if events is not None:
             events.append(dict(kind=surface,position=position,
                                time=(state.ticks+1)*PHYSICS_DT-remaining))
-        if remaining<=1e-12:
+        if remaining<=1e-12 or landing and surface=='ground':
             return BallState(position,velocity,spin,state.ticks+1)
     raise RuntimeError("Too many ball contacts in one physics tick")
 
@@ -359,6 +359,28 @@ def trace_pass(state, direction, distance):
     while state.ticks<30/PHYSICS_DT and math.hypot(*state.velocity)>.01:
         state,events=step_ball_with_events(state,target=target)
         if events and events[-1]['kind'] in ('target','goal','goal_line','touchline'):
+            return state,events[-1]
+    return state,None
+
+def trace_clearance(origin, displacement, lofted):
+    """Provisional launch from a legacy intended displacement, not a measured kick."""
+    dx,dy=displacement
+    distance=math.hypot(dx,dy)
+    state=BallState((*origin,BALL_RADIUS))
+    if not distance: return state,None
+    ux,uy=dx/distance,dy/distance
+    if not lofted:
+        # Provisional driven clearance: retain 8 m/s at the intended contest plane.
+        speed=math.sqrt(8**2+2*ROLL_DECEL*distance)
+        return trace_pass(BallState(state.position,(speed*ux,speed*uy,0)),(ux,uy),distance)
+    elevation=math.radians(30)
+    # Approximate range under the provisional drag model, bounded by nominal strike speed.
+    speed=min(35,math.sqrt(GRAVITY*distance*(1+AIR_DRAG*distance)/math.sin(2*elevation)))
+    horizontal=speed*math.cos(elevation)
+    state=BallState(state.position,(horizontal*ux,horizontal*uy,speed*math.sin(elevation)))
+    while state.ticks<30/PHYSICS_DT:
+        state,events=step_ball_with_events(state,landing=True)
+        if events and events[-1]['kind'] in ('ground','goal','goal_line','touchline'):
             return state,events[-1]
     return state,None
 

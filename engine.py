@@ -21,6 +21,25 @@ def match(s,h,a,r):
         nonlocal next_restart
         if next_restart is None: next_restart=(kind,team,reason)
     ball_state=ball_logic.BallState(); ball_events=[]
+    def physical_path(team,player,origin,terminal,reason,technique):
+        edge=None
+        boundary=terminal is not None and terminal.get('side') is not None
+        if boundary:
+            kind,restart_team=ball_logic.boundary_restart(terminal,team)
+            edge='side' if terminal['kind']=='touchline' else 'far' if terminal['side']==('x_max' if team==0 else 'x_min') else 'near'
+            if kind=='kick_off':
+                reason=('pass' if technique=='short' else technique)+' crossed goal line'
+                scored=1-restart_team
+                score[scored]+=1
+                own=scored!=team
+                stats[player]['own_goals' if own else 'goals']+=1
+                keeper=next((k for k in line[restart_team] if role(k)=='GK'),None)
+                if keeper: stats[keeper]['goals_conceded']+=1
+                goals.append(dict(minute=minute,team=sides[scored],player=p(player)['name'],type='own_goal' if own else 'open_play',technique=technique,assist=None))
+                events.append([minute,'goal',sides[scored],p(player)['name']])
+            award(kind,restart_team,reason)
+        ball_events.append(dict(minute=minute,reason=reason,start=origin,end=list(ball_state.position[:2]),last_touch=sides[team],boundary=edge,physics=terminal))
+        return restart_team if boundary else None
     def locate(team,depth,wide):
         nonlocal ball_state
         xy=list(ball_state.position[:2])
@@ -259,6 +278,7 @@ def match(s,h,a,r):
         return j
     clearance_recovery=None
     def clear_danger(k,z,pressure,depth=.85,contact=False):
+        nonlocal clearance_recovery, clearance_chance, ball_state
         # Clear only when a defender reaches a dangerous ball and lacks a safe outlet.
         if k not in line[j]: return False
         # Reject clearances outside the defensive danger area.
@@ -274,20 +294,26 @@ def match(s,h,a,r):
         kind=defense_rng.choices(['short clearance','touchline clearance','long clearance'],[3+5*pressure,2+4*facing_goal,3+3*direct[j]+3*(not facing_goal)*(1-pressure)])[0]
         intervention(k,'clearances',kind)
         coordinated['clearance_'+kind.replace(' ','_')]+=1
-        nonlocal clearance_recovery, clearance_chance
         clearance_recovery=None; clearance_chance=None
         if kind=='touchline clearance':
             # Under pressure a clearance aimed sideways can also travel behind goal.
             dx=defense_rng.uniform(-.35,.35) if facing_goal else defense_rng.uniform(0,.35)
             wide=(ball_state.position[1]-34)/34*(1 if j==0 else -1)
-            ball_path(j,dx,1.1 if wide>=0 else -1.1,'emergency clearance'); return True
+            dy=1.1 if wide>=0 else -1.1
+            reason='emergency clearance'
+        else:
+            distance=defense_rng.uniform(8,22) if kind=='short clearance' else defense_rng.uniform(30,60)
+            dx=distance/105
+            if facing_goal: dx*=defense_rng.uniform(-.35,1)
+            dy=defense_rng.uniform(-distance*.65,distance*.65)/34
+            reason=kind
+        origin=list(ball_state.position[:2])
+        sign=1 if j==0 else -1
+        ball_state,terminal=ball_logic.trace_clearance(origin,(sign*105*dx,sign*34*dy),kind=='long clearance')
+        if physical_path(j,k,origin,terminal,reason,'clearance') is not None: return True
         a=[d for d in line[i] if role(d)!='GK']; b=[d for d in line[j] if role(d)!='GK']
         if not a or not b: return True
-        # Travel to the landing area before resolving the second ball.
-        distance=defense_rng.uniform(8,22) if kind=='short clearance' else defense_rng.uniform(30,60)
-        dx=distance/105
-        if facing_goal: dx*=defense_rng.uniform(-.35,1)
-        if ball_path(j,dx,defense_rng.uniform(-distance*.65,distance*.65)/34,kind): return True
+        # Contest the actual landing or rollout endpoint.
         landing=(ball_state.position[1]-34)/34*(1 if j==0 else -1)
         def weight(d,t): return coverage(d,landing if t==j else -landing,t==i,t)*(.5+eff(d,'decision')/100)
         x=defense_rng.choices(a,[weight(d,i) for d in a])[0]; y=defense_rng.choices(b,[weight(d,j) for d in b])[0]
@@ -632,21 +658,8 @@ def match(s,h,a,r):
                         if execution is not None:
                             pass_events[-1]['end_xy']=list(ball_state.position[:2])
                             if terminal is not None and terminal['side'] is not None:
-                                kind,team=ball_logic.boundary_restart(terminal,i)
-                                reason='misplaced pass' if kind!='kick_off' else 'pass crossed goal line'
-                                edge='side' if terminal['kind']=='touchline' else 'far' if terminal['side']==('x_max' if i==0 else 'x_min') else 'near'
-                                ball_events.append(dict(minute=minute,reason=reason,start=pass_origin,end=list(ball_state.position[:2]),last_touch=sides[i],boundary=edge,physics=terminal))
-                                if kind=='kick_off':
-                                    scored=1-team
-                                    score[scored]+=1
-                                    own=scored!=i
-                                    stats[carrier]['own_goals' if own else 'goals']+=1
-                                    keeper=next((k for k in line[team] if role(k)=='GK'),None)
-                                    if keeper: stats[keeper]['goals_conceded']+=1
-                                    goals.append(dict(minute=minute,team=sides[scored],player=p(carrier)['name'],type='own_goal' if own else 'open_play',technique='short',assist=None))
-                                    events.append([minute,'goal',sides[scored],p(carrier)['name']])
-                                award(kind,team,reason)
-                                next_transition=team; break
+                                next_transition=physical_path(i,carrier,pass_origin,terminal,'misplaced pass','short')
+                                break
                         elif inaccurate_path(i,depth,attack_width(receiver,i),'misplaced pass',eff(carrier,'passing'),pressure,.18 if kind=='short' else .32):
                             next_transition=j; break
                         turnovers[i].append((minute,lane(carrier))); zones[i][{-1:"left",0:"centre",1:"right"}[lane(carrier)]+"_turnovers"]+=1

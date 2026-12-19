@@ -328,6 +328,66 @@ class BallStateTests(unittest.TestCase):
                     self.assertGreaterEqual(match['stats'][delivery['player_id']]['own_goals' if own else 'goals'],1)
                     self.assertEqual(match['score'],[sum(g['team']==t for g in match['goals']) for t in sides])
 
+    def test_clearance_follows_physical_trajectory(self):
+        out,event=ball.trace_clearance((50,34),(15,0),False)
+        self.assertEqual(event['kind'],'target')
+        self.assertAlmostEqual(out.position[0],65)
+        self.assertAlmostEqual(out.position[2],BALL_RADIUS)
+        self.assertAlmostEqual(math.hypot(*out.velocity),8,delta=.02)
+        out,event=ball.trace_clearance((20,34),(45,0),True)
+        self.assertEqual(event['kind'],'ground')
+        self.assertEqual(out.position,event['position'])
+        self.assertAlmostEqual(out.position[2],BALL_RADIUS)
+        self.assertGreater(out.velocity[2],0)
+        self.assertGreater(out.position[0],50)
+        self.assertLess(out.position[0],75)
+        self.assertEqual((out,event),ball.trace_clearance((20,34),(45,0),True))
+        for lofted in (False,True):
+            out,event=ball.trace_clearance((50,67),(0,40),lofted)
+            self.assertEqual(event['kind'],'touchline')
+            self.assertAlmostEqual(out.position[1],68+BALL_RADIUS)
+        out,event=ball.trace_clearance((104,40),(20,0),True)
+        self.assertEqual(event['kind'],'goal_line')
+        self.assertAlmostEqual(out.position[0],105+BALL_RADIUS)
+        out,event=ball.trace_clearance((104,34),(20,0),False)
+        self.assertEqual(event['kind'],'goal')
+        out,event=ball.trace_clearance((104.8,34+3.66+POST_RADIUS),(25,0),True)
+        self.assertEqual(event['kind'],'ground')
+        self.assertLess(out.position[0],104.8)
+
+    def test_match_dispatches_physical_clearance(self):
+        import engine
+        import random
+        original=ball.trace_clearance
+        for origin,displacement,lofted,want in (
+            ((50,67),(0,20),False,'touchline'),
+            ((104,40),(20,0),True,'goal_line'),
+            ((104,34),(20,0),False,'goal'),
+        ):
+            with self.subTest(origin=origin):
+                forced=original(origin,displacement,lofted)
+                self.assertEqual(forced[1]['kind'],want)
+                injected=False
+                def trace(*args,**kwargs):
+                    nonlocal injected
+                    if not injected:
+                        injected=True
+                        return forced
+                    return original(*args,**kwargs)
+                state=engine.new()
+                h,a=engine.fixtures()[0][0]
+                sides=[h,a]
+                with patch.object(ball,'trace_clearance',trace):
+                    match=engine.match(state,h,a,random.Random(state['seed']))
+                event=next(e for e in match['ball_events'] if e.get('physics')==forced[1])
+                self.assertEqual(event['end'],list(forced[0].position[:2]))
+                last_touch=sides.index(event['last_touch'])
+                restart,team=ball.boundary_restart(forced[1],last_touch)
+                self.assertTrue(any(r['type']==restart and r['team']==sides[team] and r['reason']==event['reason'] for r in match['restart_events']))
+                if want=='goal':
+                    self.assertTrue(any(g['team']==sides[1-team] and g['minute']==event['minute'] and g['technique']=='clearance' for g in match['goals']))
+                    self.assertEqual(match['score'],[sum(g['team']==t for g in match['goals']) for t in sides])
+
     def test_event_step_free_motion(self):
         initial=BallState((50,34,1),(20,1,8),(2,-40,10))
         self.assertEqual(ball.step_ball_with_events(initial),(step_ball_with_contacts(initial),[]))
