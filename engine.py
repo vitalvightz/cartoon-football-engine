@@ -202,19 +202,21 @@ def match(s,h,a,r):
         k=defense_rng.choices(active,[coverage(k,z,False,j)*(eff(k,'decision')+eff(k,'defend')) for k in active])[0]
         intervention(k,'blocked_passes' if defense_rng.random()<.10 else 'pass_errors_recovered','possession won')
         depth=position(receiver,i,"attack")[2]
+        locate(j,defensive_depth(k,j),defensive_width(k,j))
         if depth>=.65 and clear_danger(k,z,press[i],depth): return clearance_recovery
         return j
     clearance_recovery=None
-    def clear_danger(k,z,pressure,depth=.85):
+    def clear_danger(k,z,pressure,depth=.85,contact=False):
         # Clear only when a defender reaches a dangerous ball and lacks a safe outlet.
         if k not in line[j]: return False
         # Reject clearances outside the defensive danger area.
-        own_depth=ball[0]/105 if j==0 else 1-ball[0]/105
+        own_depth=defensive_depth(k,j) if contact else ball[0]/105 if j==0 else 1-ball[0]/105
         if own_depth>.55: return False
         cover=[d for d in line[j] if d!=k and role(d)!='GK']
         outlets=sum(coverage(d,z,False,j) for d in cover if .30<defensive_depth(d,j)<=.55)
         urgency=clamp(.12+.48*depth+.32*pressure+.20*(1-eff(k,'decision')/100)-.055*outlets+.12*direct[j],.08,.95)
         if defense_rng.random()>=urgency: return False
+        if contact: locate(j,defensive_depth(k,j),defensive_width(k,j))
         pressure=clamp(pressure,0,1)
         facing_goal=defense_rng.random()<clamp(.2+.4*pressure+.2*depth-.2*eff(k,'decision')/100,.1,.8)
         kind=defense_rng.choices(['short clearance','touchline clearance','long clearance'],[3+5*pressure,2+4*facing_goal,3+3*direct[j]+3*(not facing_goal)*(1-pressure)])[0]
@@ -512,7 +514,7 @@ def match(s,h,a,r):
                     if not from_goal_kick and depth>=.65 and kind in ('forward','through_ball','chipped') and back:
                         defender=max(back,key=lambda d:coverage(d,-lane(receiver),False,j)*eff(d,'defend'))
                         danger=clamp((depth-.5)*.85*coverage(defender,-lane(receiver),False,j)*eff(defender,'defend')/75,.02,.30)
-                        if defense_rng.random()<danger and clear_danger(defender,-lane(receiver),pressure+.35,depth):
+                        if defense_rng.random()<danger and clear_danger(defender,-lane(receiver),pressure+.35,depth,contact=True):
                             record_pass(carrier,receiver,kind,False,'build_up')
                             next_transition=clearance_recovery
                             break
@@ -529,6 +531,7 @@ def match(s,h,a,r):
                             weights=[math.exp(-5*(defensive_depth(d,j)-(1-depth))**2-1.8*(lane(d)+lane(receiver))**2) for d in candidates]
                             opponent=aerial_rng.choices(candidates,weights)[0]
                             if aerial_rng.random()<(.95 if launch else .34)*weights[candidates.index(opponent)]*(.7+.6*direct[i]):
+                                locate(i,depth,attack_width(receiver,i))
                                 winner,event=aerial_duel(receiver,opponent,high_kind,clamp(.5+(aerial_skill(receiver)-aerial_skill(opponent))/140,.12,.88))
                                 if winner is None: break
                                 complete=winner==receiver
@@ -767,6 +770,7 @@ def match(s,h,a,r):
                 complete=accurate and r.random()<=duel
                 contested=accurate and aerial and aerial_rng.random()<clamp(.55+.35*coverage(marker,-zone,False,j)-.06*overload-space(shooter)/40,.25,.95)
                 if contested:
+                    locate(i,position(shooter,i,'attack')[2],attack_width(shooter,i))
                     winner,event=aerial_duel(shooter,marker,'cross',clamp(.5+(aerial_skill(shooter)-aerial_skill(marker))/140,.12,.88))
                     if winner is None: continue
                     complete=winner==shooter
@@ -777,6 +781,7 @@ def match(s,h,a,r):
                 if not complete:
                     if not accurate and inaccurate_path(i,position(shooter,i,'attack')[2],attack_width(shooter,i),'overhit cross',eff(creator,'passing'),press[j],.38): continue
                     if accurate:
+                        locate(i,position(shooter,i,'attack')[2],attack_width(shooter,i))
                         if contested: aerial_losses[i]+=1
                         if not clear_danger(marker,-zone,.7+max(0,overload)/3):
                             intervention(marker,'cross_recoveries','ball controlled'); transition=j; continue
@@ -802,7 +807,7 @@ def match(s,h,a,r):
                 if not complete:
                     # A deflected final pass can return to the ball carrier.
                     if pass_rng.random()>=.22:
-                        transition=clearance_recovery if clear_danger(marker,-zone,.8+max(0,overload)/3) else j; continue
+                        transition=clearance_recovery if clear_danger(marker,-zone,.8+max(0,overload)/3,contact=True) else j; continue
                     shooter=creator; delivery=None; second_ball=True
             # Shot quality is separate from finishing and goalkeeper ability.
             quality=r.choices([.035,.085,.16,.32,.52],[30,36,23,9,2])[0]; quality=clamp(quality*(.8+eff(creator,'decision')/250)*(1.1-eff(marker,'defend')/500),.015,.65)
