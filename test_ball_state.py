@@ -52,7 +52,7 @@ class PlayerMovementTests(unittest.TestCase):
         active=PlayerIntent((90,34),0,-1,0)
         target=(25,34)
         def arrival(vx,pending=None,time=0,facing=0):
-            return player_arrival_time((20,34,vx,0),facing,active,pending,time,6,target,.3,**self.reaction_limits)
+            return player_arrival_time((20,34,vx,0),facing,PlayerIntent(active.target,facing,-1,0),pending,time,6,target,.3,**self.reaction_limits)
         self.assertLess(arrival(5),arrival(0))
         self.assertGreater(arrival(-5),arrival(0))
         self.assertGreater(arrival(0,facing=math.pi),arrival(0))
