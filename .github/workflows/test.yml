@@ -1,7 +1,7 @@
 name: Engine tests
 on: [push, workflow_dispatch]
 concurrency:
-  group: engine-tests
+  group: engine-tests-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   realism:
@@ -11,6 +11,23 @@ jobs:
         with:
           fetch-depth: 0
       - run: python -m compileall -q .
+      - run: |
+          python - <<'PY'
+          import math, random
+          from ball import step_ball, swept_contact, contact_velocity, goal_crossing, strike_velocity, challenge_commitment
+          from movement import step_player
+          p,v=step_ball((10,10,5),(0,0,0),(0,0,0),.1)
+          assert p[2]<5 and v[2]<0
+          assert swept_contact((0,0,0),(10,0,0),(5,0,0),1)==.4
+          assert contact_velocity((-10,0,0),(1,0,0))[0]>0
+          assert goal_crossing((104,34,1),(106,34,1),0)
+          assert not goal_crossing((104,40,1),(106,40,1),0)
+          x,y,vx,vy=step_player(0,0,0,0,20,0,90,90,90,.1)
+          assert 0<x<1 and y==0 and vx<1
+          v,spin=strike_velocity('knuckleball',0,90,99,random.Random(1))
+          assert math.hypot(*v)>20 and math.hypot(*spin)<5
+          assert challenge_commitment(90,70,70,10,1,.2)>challenge_commitment(30,70,70,10,1,.2)
+          PY
 
       - run: |
           python - <<'PY'
@@ -18,7 +35,7 @@ jobs:
           from collections import Counter
           sys.path.insert(0, '/tmp')
           import engine
-          for label, mod in [('Z14.31', engine)]:
+          for label, mod in [('Physics foundation', engine)]:
               state = mod.new()
               totals = Counter()
               count = 0
@@ -26,6 +43,8 @@ jobs:
                   games = mod.advance(state)
                   for m in games:
                       count += 1
+                      assert m['physical_stats']
+                      assert all(0 <= p['top_speed_kmh'] <= 36.1 and p['distance_m'] >= 0 for p in m['physical_stats'].values())
                       totals['match_goals'] += sum(m['score'])
                       totals['match_xg'] += sum(m['xg'])
                       for st in m['team_stats'].values():
