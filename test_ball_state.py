@@ -48,6 +48,28 @@ class PlayerMovementTests(unittest.TestCase):
         self.assertAlmostEqual(math.dist(pose[:2],(22,34)),.3,places=3)
         self.assertIsNone(player_arrival_time(initial,0,active,None,0,.1,(90,34),.3,**self.reaction_limits))
 
+    def test_arrival_direction_and_reaction(self):
+        active=PlayerIntent((90,34),0,-1,0)
+        target=(25,34)
+        def arrival(vx,pending=None,time=0,facing=0):
+            return player_arrival_time((20,34,vx,0),facing,active,pending,time,6,target,.3,**self.reaction_limits)
+        self.assertLess(arrival(5),arrival(0))
+        self.assertGreater(arrival(-5),arrival(0))
+        self.assertGreater(arrival(0,facing=math.pi),arrival(0))
+        idle=PlayerIntent((20,34),0,-1,0)
+        pending=PlayerIntent(target,0,0,.4)
+        def delayed(time):
+            return player_arrival_time((20,34,0,0),0,idle,pending,time,6,target,.3,**self.reaction_limits)
+        self.assertAlmostEqual(delayed(0),delayed(.2),places=3)
+        self.assertAlmostEqual(delayed(.2),delayed(.4),places=3)
+
+    def test_prediction_work_bound(self):
+        active=PlayerIntent((90,34),0,-1,0)
+        with patch('movement.step_reacting_player', wraps=step_reacting_player) as step:
+            for _ in range(22):
+                predict_player_movement((20,34,0,0),0,active,None,0,1,**self.reaction_limits)
+            self.assertEqual(step.call_count,22*240)
+
     def test_movement_prediction_interval(self):
         active=PlayerIntent((20,34),0,-1,0)
         initial=(20,34,0,0)
