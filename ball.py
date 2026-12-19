@@ -482,9 +482,10 @@ class MovingContact:
     zone: str = 'body'
     active_until: float = math.inf
     swing_velocity: tuple = (0.,0.,0.)
+    active_from: float = 0.
 
     def __post_init__(self):
-        if not self.player or not isinstance(self.zone,str) or not self.zone or not math.isfinite(self.radius) or self.radius<=0 or not self.active_until>0 or any(
+        if not self.player or not isinstance(self.zone,str) or not self.zone or not math.isfinite(self.radius) or self.radius<=0 or not math.isfinite(self.active_from) or not 0<=self.active_from<self.active_until or any(
             not isinstance(v,tuple) or len(v)!=3 or not all(math.isfinite(x) for x in v)
             for v in (self.centre,self.velocity,self.swing_velocity)):
             raise ValueError("Invalid moving contact zone")
@@ -492,26 +493,55 @@ class MovingContact:
 
 # Provisional effective collision masses (kg), not anatomical segment masses.
 # Foot and head are informed by kick/heading studies; others are sensitivity ranges.
-EFFECTIVE_MASS_RANGES={'foot':(1.,5.),'shin':(2.,6.),'thigh':(3.,12.),'head':(6.,12.),
-                       'hand':(.5,3.),'arm':(1.,5.),'torso':(10.,40.),'chest':(10.,40.)}
+EFFECTIVE_MASS_RANGES={'foot':(1.,5.),'shin':(2.,6.),'thigh':(3.,12.),'head':(4.,6.),
+                       'hand':(.5,3.),'arm':(1.,5.),'torso':(25.,40.),'chest':(10.,25.)}
+CONTACT_ACTION_ZONES={'kick':'foot','foot_control':'foot','shin_block':'shin','thigh_control':'thigh',
+                      'header':'head','braced_header':'head','hand_save':'hand','arm_block':'arm',
+                      'chest_control':'chest','chest_block':'chest','body_block':'torso'}
+
+
+def effective_mass_range(zone,action=None):
+    """Provisional bounds by struck anatomy and optional compatible action.
+
+    The braced-header sensitivity range is retained separately because measured
+    effective mass can exceed anatomical head mass. No contact selects a value yet.
+    """
+    part=zone.split('_')[-1]
+    if action is not None and CONTACT_ACTION_ZONES.get(action)!=part:
+        raise ValueError('Contact action does not match body zone')
+    return (6.,12.) if action=='braced_header' else EFFECTIVE_MASS_RANGES.get(part)
 
 
 @dataclass(frozen=True)
 class LimbSweep:
-    """One explicit foot/hand segment: local forward/right/up offsets (m).
+    """One explicit foot/hand path: local forward/right/up offsets (m).
 
     Offsets are relative to the neutral limb pose. Duration limits its sweep;
     max_speed bounds swing relative to body velocity, not world velocity.
+    Waypoints are equally timed samples of a curved path; each segment has its own velocity.
     """
     zone: str
     start: tuple
     end: tuple
     duration: float
     max_speed: float
+    waypoints: tuple = ()
 
     def __post_init__(self):
-        if self.zone not in ('left_foot','right_foot','left_hand','right_hand') or any(not isinstance(v,tuple) or len(v)!=3 or not all(math.isfinite(x) for x in v) for v in (self.start,self.end)) or not all(math.isfinite(v) and v>0 for v in (self.duration,self.max_speed)) or math.dist(self.start,self.end)>self.max_speed*self.duration+1e-12:
+        if self.zone not in ('left_foot','right_foot','left_hand','right_hand') or not isinstance(self.waypoints,tuple) or any(not isinstance(v,tuple) or len(v)!=3 or not all(math.isfinite(x) for x in v) for v in (self.start,*self.waypoints,self.end)) or not all(math.isfinite(v) and v>0 for v in (self.duration,self.max_speed)):
             raise ValueError('Invalid limb sweep')
+        points=(self.start,*self.waypoints,self.end)
+        if any(math.dist(a,b)>self.max_speed*self.duration/(len(points)-1)+1e-12 for a,b in zip(points,points[1:])):
+            raise ValueError('Limb path exceeds swing-speed limit')
+
+    @classmethod
+    def curved(cls,zone,start,control,end,duration,max_speed,segments=8):
+        """Sample a quadratic swing curve; contact is swept over every segment."""
+        if not isinstance(segments,int) or segments<2 or any(not isinstance(v,tuple) or len(v)!=3 or not all(math.isfinite(x) for x in v) for v in (start,control,end)) or not all(math.isfinite(v) and v>0 for v in (duration,max_speed)) or 2*max(math.dist(start,control),math.dist(control,end))>max_speed*duration+1e-12:
+            raise ValueError('Invalid curved limb path or speed')
+        points=tuple(tuple((1-t)**2*a+2*(1-t)*t*b+t*t*c for a,b,c in zip(start,control,end))
+                     for t in (i/segments for i in range(1,segments)))
+        return cls(zone,start,end,duration,max_speed,points)
 
 
 def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=None):
@@ -566,17 +596,21 @@ def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=N
         reach=.40*height
     def world(offset):
         return (offset[0]*forward[0]+offset[1]*right[0],offset[0]*forward[1]+offset[1]*right[1],offset[2])
-    start,end=world(limb.start),world(limb.end)
-    swing=tuple((b-a)/limb.duration for a,b in zip(start,end))
+    points=tuple(map(world,(limb.start,*limb.waypoints,limb.end)))
+    dt=limb.duration/(len(points)-1)
     out=[]
     for zone in zones:
         if zone.zone==limb.zone:
-            a=tuple(p+d for p,d in zip(zone.centre,start))
-            b=tuple(p+d for p,d in zip(zone.centre,end))
-            if max(math.dist(a,anchor),math.dist(b,anchor))>reach+1e-12 or min(a[2],b[2]+velocity[2]*limb.duration)<zone.radius-1e-12:
-                raise ValueError('Limb outside reach or below pitch')
-            zone=MovingContact(player,a,tuple(v+s for v,s in zip(velocity,swing)),zone.radius,zone.zone,limb.duration,swing)
-        out.append(zone)
+            for i,(start,end) in enumerate(zip(points,points[1:])):
+                t0,t1=i*dt,(i+1)*dt
+                a=tuple(p+d for p,d in zip(zone.centre,start))
+                b=tuple(p+d for p,d in zip(zone.centre,end))
+                if max(math.dist(a,anchor),math.dist(b,anchor))>reach+1e-12 or min(a[2]+velocity[2]*t0,b[2]+velocity[2]*t1)<zone.radius-1e-12:
+                    raise ValueError('Limb outside reach or below pitch')
+                swing=tuple((b-a)/dt for a,b in zip(start,end))
+                centre=tuple(p-s*t0 for p,s in zip(a,swing))
+                out.append(MovingContact(player,centre,tuple(v+s for v,s in zip(velocity,swing)),zone.radius,zone.zone,t1,swing,t0))
+        else: out.append(zone)
     return tuple(out)
 
 
@@ -584,16 +618,18 @@ def earliest_player_contact(start,end,elapsed,dt,players):
     """Sweep in the player's moving reference frame, returning first approaching contact."""
     first=None
     for player in players:
-        if elapsed>=player.active_until: continue
-        ratio=min(1.,(player.active_until-elapsed)/dt)
-        a=tuple(p-c-v*elapsed for p,c,v in zip(start,player.centre,player.velocity))
-        b=tuple(p+(q-p)*ratio-c-v*(elapsed+dt*ratio) for p,q,c,v in zip(start,end,player.centre,player.velocity))
+        lo=max(elapsed,player.active_from)
+        hi=min(elapsed+dt,player.active_until)
+        if hi<=lo: continue
+        lower,upper=(lo-elapsed)/dt,(hi-elapsed)/dt
+        a=tuple(p+(q-p)*lower-c-v*lo for p,q,c,v in zip(start,end,player.centre,player.velocity))
+        b=tuple(p+(q-p)*upper-c-v*hi for p,q,c,v in zip(start,end,player.centre,player.velocity))
         fraction=swept_contact(a,b,(0,0,0),BALL_RADIUS+player.radius)
         if fraction is None: continue
         offset=tuple(x+fraction*(y-x) for x,y in zip(a,b))
         length=math.hypot(*offset)
         if not length or sum((y-x)*n for x,y,n in zip(a,b,offset))>=0: continue
-        fraction*=ratio
+        fraction=lower+fraction*(upper-lower)
         if first is None or fraction<first[0]:
             first=(fraction,player,tuple(n/length for n in offset))
     return first
@@ -662,7 +698,7 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
                 _,player,normal=player_hit
                 events[-1].update(player=player.player,zone=player.zone,normal=normal,surface_velocity=player.velocity,
                                   swing_velocity=player.swing_velocity,body_velocity=tuple(v-s for v,s in zip(player.velocity,player.swing_velocity)),
-                                  body_mass_range=EFFECTIVE_MASS_RANGES.get(player.zone.split('_')[-1]))
+                                  body_mass_range=effective_mass_range(player.zone))
             return BallState(position,velocity,spin,tick,clamp(1-remaining*(1-fraction)/PHYSICS_DT,0,1))
         if hit is None:
             return BallState(end,end_velocity,end_spin,tick)

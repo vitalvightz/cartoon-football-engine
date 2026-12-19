@@ -9,6 +9,18 @@ from movement import BodyPose, Jump, PlayerIntent, body_frame, step_facing, step
 class PlayerMovementTests(unittest.TestCase):
     reaction_limits=dict(top=8,accel=4,brake=6,turn_rate=math.pi,side_speed=4,back_speed=3)
 
+    def test_fractional_tick_reaction_turn_convergence(self):
+        def run(dt):
+            state,facing=(20,34,6,0),0
+            active=PlayerIntent((90,34),0,-1,0)
+            pending=PlayerIntent((20,50),math.pi/2,0,.2137)
+            for i in range(round(1/dt)):
+                state,facing,active=step_reacting_player(state,facing,active,pending,i*dt,dt,**self.reaction_limits)
+            return state,facing
+        coarse,fine=run(1/240),run(1/960)
+        self.assertLess(math.dist(coarse[0][:2],fine[0][:2]),.002)
+        self.assertAlmostEqual(coarse[1],fine[1])
+
     def test_wrong_anticipation_cost_and_arrival_intent(self):
         def run(wrong):
             dt=1/240
@@ -34,6 +46,10 @@ class PlayerMovementTests(unittest.TestCase):
         for t in (apex,jump.landing_at,jump.ready_at-.01):
             with self.assertRaises(ValueError): jump.relaunch(t,jump.speed,.25)
         self.assertEqual(jump.relaunch(jump.ready_at,jump.speed,.25).sample(jump.ready_at),(0,jump.speed))
+        # Recovery gates a new jump, not horizontal movement.
+        state=step_player_si(20,34,3,0,90,34,8,4,6,.1)
+        self.assertGreater(state[0],20)
+        self.assertGreater(state[2],3)
 
     def test_reaction_delay_and_early_cue(self):
         def run(cue,delay,dt):
@@ -1003,6 +1019,43 @@ class SurfaceTests(unittest.TestCase):
         self.assertEqual(a.step(surface=surface),b.step(surface=surface))
 
 class MovingContactTests(unittest.TestCase):
+    def test_sampled_curve_and_vector_swing(self):
+        origin=(50,34,0); velocity=(0,5,0); facing=math.pi/2
+        limb=ball.LimbSweep('right_foot',(0,0,0),(.08,.02,0),.02,20,((0,.2,0),))
+        curved=ball.standing_contact_zones('p',origin,velocity,facing,limb=limb)
+        chord=ball.standing_contact_zones('p',origin,velocity,facing,limb=ball.LimbSweep('right_foot',limb.start,limb.end,limb.duration,20))
+        point=(50.46,34.135,.11)
+        hit=ball.earliest_player_contact(point,point,0,.02,curved)
+        self.assertIsNone(ball.earliest_player_contact(point,point,0,.02,chord))
+        self.assertEqual(hit[1].zone,'right_foot')
+        self.assertAlmostEqual(hit[1].velocity[0],20)
+        self.assertAlmostEqual(hit[1].velocity[1],5)
+        self.assertAlmostEqual(math.hypot(*hit[1].velocity),math.sqrt(425))
+        returning=(50.05,34.2,.11)
+        hit=ball.earliest_player_contact(returning,returning,.01,.01,tuple(z for z in curved if z.zone=='right_foot'))
+        self.assertIsNotNone(hit)
+        self.assertAlmostEqual(hit[1].swing_velocity[0],-18)
+        self.assertAlmostEqual(hit[1].swing_velocity[1],8)
+        arc=ball.LimbSweep.curved('right_foot',(0,0,0),(0,.4,0),(.08,.02,0),.05,20)
+        zones=ball.standing_contact_zones('p',origin,(0,0,0),facing,limb=arc)
+        self.assertIsNotNone(ball.earliest_player_contact((50.46,34.13,.11),(50.46,34.13,.11),0,.05,zones))
+
+    def test_stooped_header_and_contact_mass_mapping(self):
+        pose=BodyPose(0,(math.radians(70),0),(.2,.25))
+        bent=ball.standing_contact_zones('p',(50,34,0),(0,0,0),pose)
+        self.assertAlmostEqual(bent[0].centre[2],1.2300981406146194)
+        state=BallState((51.5,34,bent[0].centre[2]),(-25,0,0))
+        _,event,_=ball.trace_shot(state,players=bent)
+        self.assertEqual(event['zone'],'head')
+        self.assertEqual(event['body_mass_range'],(4,6))
+        _,event,_=ball.trace_shot(state,players=ball.standing_contact_zones('p',(50,34,0),(0,0,0),0))
+        self.assertNotEqual(event['zone'],'head')
+        self.assertEqual(ball.effective_mass_range('head','braced_header'),(6,12))
+        self.assertEqual(ball.effective_mass_range('chest','chest_block'),(10,25))
+        self.assertEqual(ball.effective_mass_range('torso','body_block'),(25,40))
+        self.assertEqual(ball.effective_mass_range('left_hand','hand_save'),(.5,3))
+        with self.assertRaises(ValueError): ball.effective_mass_range('head','chest_block')
+
     def test_fast_passive_swept_graze(self):
         # 37.5 m/s relative speed; both endpoints miss this grazing collision.
         dt=PHYSICS_DT
@@ -1062,7 +1115,7 @@ class MovingContactTests(unittest.TestCase):
         jumping=ball.standing_contact_zones('p',(50,34,height),(0,0,vz),0)
         _,event,_=ball.trace_shot(initial,players=jumping)
         self.assertEqual(event['zone'],'head')
-        self.assertEqual(event['body_mass_range'],(6,12))
+        self.assertEqual(event['body_mass_range'],(4,6))
 
     def test_body_pose_lean_and_footprint(self):
         origin=(50,34,0)
