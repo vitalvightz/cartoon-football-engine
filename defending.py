@@ -32,11 +32,11 @@ def read_pass(line, j, role, ball, i, position, attack_width, defensive_depth, d
         px=1-defensive_depth(k,j)-x; py=-defensive_width(k,j)-y
         t=clamp((px*dx+py*dy)/(dx*dx+dy*dy+1e-9),0,1)
         return math.exp(-18*(px-t*dx)**2-5*(py-t*dy)**2)
-    k=max(active,key=lambda k:reach(k)*(eff(k,'decision')+eff(k,'defend')))
-    chance=.035*reach(k)*(eff(k,'decision')+eff(k,'defend'))/150*(1+.35*(kind in ('forward','through_ball','cutback')))*(1.5-eff(passer,'passing')/150)
+    k=max(active,key=lambda k:reach(k)*(eff(k,'anticipation')+eff(k,'defend')))
+    chance=.035*reach(k)*(eff(k,'anticipation')+eff(k,'defend'))/150*(.5+.5*eff(k,'concentration')/100)*(1+.35*(kind in ('forward','through_ball','cutback')))*(1.5-eff(passer,'passing')/150)
     if defense_rng.random()<chance:
         locate(j,defensive_depth(k,j),defensive_width(k,j))
-        control=clamp((eff(k,'decision')+eff(k,'passing'))/200-.12*press[i]-.12*(kind in ('forward','through_ball','cutback')),.25,.95)
+        control=clamp((eff(k,'first_touch')+eff(k,'passing'))/200-.12*press[i]-.12*(kind in ('forward','through_ball','cutback')),.25,.95)
         if defense_rng.random()<control:
             intervention(k,'interceptions','possession won')
             return j
