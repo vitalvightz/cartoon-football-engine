@@ -609,6 +609,37 @@ def trace_pass(state, direction, distance, surface=DEFAULT_SURFACE, atmosphere=D
     state,event,_=trace_shot(state,target,surface=surface,atmosphere=atmosphere,properties=properties)
     return state,event
 
+def aim_speed(distance, direction, elevation, height, spin, atmosphere, properties):
+    """Bounded nominal speed for a descending delivery, before execution error.
+    Use the flight forces without pitch collisions. The real trace still resolves
+    boundaries and contacts. The 60 Hz aiming probe is not the live integrator.
+    """
+    ux,uy=math.cos(direction),math.sin(direction)
+    ce,se=math.cos(elevation),math.sin(elevation)
+    dt=1/60
+    def descending_range(speed):
+        position=(0.,0.,BALL_RADIUS)
+        velocity=(speed*ce*ux,speed*ce*uy,speed*se)
+        for tick in range(8*60):
+            end,velocity=advance_ball(position,velocity,spin,dt,tick*dt,atmosphere=atmosphere,properties=properties)
+            if position[2]>=height>end[2]:
+                fraction=(position[2]-height)/(position[2]-end[2])
+                return sum((a+fraction*(b-a))*u for a,b,u in zip(position,end,(ux,uy)))
+            if end[2]<=BALL_RADIUS:
+                break
+            position=end
+        return 0.
+
+    low,high=0.,35.
+    if descending_range(high)<distance:
+        return high
+    for _ in range(12):
+        speed=(low+high)/2
+        if descending_range(speed)<distance: low=speed
+        else: high=speed
+    return (low+high)/2
+
+
 def trace_clearance(origin, displacement, lofted, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, properties=None):
     """Provisional launch from a legacy intended displacement, not a measured kick."""
     dx,dy=displacement
@@ -621,8 +652,7 @@ def trace_clearance(origin, displacement, lofted, surface=DEFAULT_SURFACE, atmos
         speed=math.sqrt(8**2+2*ROLL_DECEL*distance)
         return trace_pass(BallState(state.position,(speed*ux,speed*uy,0)),(ux,uy),distance,surface,atmosphere,properties)
     elevation=math.radians(30)
-    # Approximate range under the provisional drag model, bounded by nominal strike speed.
-    speed=min(35,math.sqrt(GRAVITY*distance*(1+AIR_DRAG*distance)/math.sin(2*elevation)))
+    speed=aim_speed(distance,math.atan2(dy,dx),elevation,BALL_RADIUS,(0.,0.,0.),atmosphere,properties)
     horizontal=speed*math.cos(elevation)
     state=BallState(state.position,(horizontal*ux,horizontal*uy,speed*math.sin(elevation)))
     state,event,_=trace_shot(state,landing=True,surface=surface,atmosphere=atmosphere,properties=properties)
@@ -637,16 +667,16 @@ def trace_cross(origin, target, kind, skill, pressure, rng, team, surface=DEFAUL
     angle=direction+rng.gauss(0,.025+.10*(1-skill)+.06*pressure)
     elevation={'lofted_cross':30,'early_cross':25,'whipped_cross':22,'driven_cross':5}.get(kind,0)
     aerial=kind in ('lofted_cross','early_cross','whipped_cross')
+    spin=(0.,0.,math.copysign(18,-dy*(1 if team==0 else -1))) if kind=='whipped_cross' else (0.,0.,0.)
     if elevation:
-        # Lofted delivery aims to arrive above ground; driven delivery stays low.
-        length=distance+(3 if aerial else 0)
         e=math.radians(elevation)
-        speed=min(35,math.sqrt(GRAVITY*length*(1+AIR_DRAG*length)/math.sin(2*e)))
+        # Aim for a descending, playable height; short deliveries have less room to rise.
+        height=min(1.6,BALL_RADIUS+.5*distance*math.tan(e)) if aerial else BALL_RADIUS
+        speed=aim_speed(distance,direction,e,height,spin,atmosphere,properties)
     else:
         e=0.
         speed=math.sqrt(8**2+2*ROLL_DECEL*distance)
     speed*=max(.5,1+rng.gauss(0,.035+.09*(1-skill)+.05*pressure))
-    spin=(0.,0.,math.copysign(18,-dy*(1 if team==0 else -1))) if kind=='whipped_cross' else (0.,0.,0.)
     horizontal=speed*math.cos(e)
     initial=BallState((*origin,BALL_RADIUS),(horizontal*math.cos(angle),horizontal*math.sin(angle),speed*math.sin(e)),spin)
     ux,uy=math.cos(direction),math.sin(direction)
@@ -754,11 +784,13 @@ def shot_shadow(initial, aim, team, rng, keeper=None, surface=DEFAULT_SURFACE, a
                       arrival_spin=contact.spin,outgoing_velocity=rebound.velocity,outgoing_spin=rebound.spin,
                       end_xyz=result.position,terminal=event,contacts=hits,
                       restart=boundary_restart(event,1-team) if event else None)
-    outcome='stopped' if terminal is None else terminal['kind']
-    if outcome=='goal_line': outcome='over' if terminal['position'][2]>2.44-BALL_RADIUS else 'wide'
+    def outcome(event):
+        if event is None: return 'stopped'
+        if event['kind']=='goal_line': return 'over' if event['position'][2]>2.44-BALL_RADIUS else 'wide'
+        return event['kind']
     return dict(aim=aim,launch_xyz=initial.position,launch_velocity=initial.velocity,launch_spin=initial.spin,
                 launch_speed_ms=math.hypot(*initial.velocity),end_xyz=state.position,terminal=terminal,
-                outcome=outcome,contacts=contacts,keeper=save)
+                outcome=outcome(terminal),keeper_outcome=outcome(save['terminal'] if save else terminal),contacts=contacts,keeper=save)
 
 
 def boundary_restart(event, last_touch, direct_goal=True):

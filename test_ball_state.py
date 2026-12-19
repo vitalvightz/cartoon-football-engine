@@ -419,6 +419,27 @@ class BallStateTests(unittest.TestCase):
         self.assertEqual(ball.trace_cross((80,10),(90,30),'whipped_cross',.75,.2,random.Random(42),0),
                          ball.trace_cross((80,10),(90,30),'whipped_cross',.75,.2,random.Random(42),0))
 
+    def test_aerial_delivery_aim_matches_flight(self):
+        import random
+        rng=random.Random(1)
+        with patch.object(rng,'gauss',side_effect=lambda mean,sigma:mean):
+            for distance in (10,20,30,40):
+                for kind in ('lofted_cross','early_cross','whipped_cross'):
+                    for atmosphere in (ball.DEFAULT_ATMOSPHERE,ball.Atmosphere(wind=(3,0,0),temperature_c=0)):
+                        with self.subTest(distance=distance,kind=kind,atmosphere=atmosphere):
+                            state,execution=ball.trace_cross((20,34),(20+distance,34),kind,1,0,rng,0,atmosphere=atmosphere)
+                            self.assertAlmostEqual(state.position[2],1.6,delta=.03)
+                            self.assertLess(state.velocity[2],0)
+                            self.assertLessEqual(execution['launch_speed_ms'],35)
+            for distance in (10,20,30,40,50,60):
+                for atmosphere in (ball.DEFAULT_ATMOSPHERE,ball.Atmosphere(wind=(3,0,0),temperature_c=0)):
+                    state,event=ball.trace_clearance((15,34),(distance,0),True,atmosphere=atmosphere)
+                    self.assertEqual(event['kind'],'ground')
+                    self.assertAlmostEqual(state.position[0]-15,distance,delta=.05)
+            # A physically unreachable target must not cause an unbounded kick.
+            speed=ball.aim_speed(100,0,math.radians(30),BALL_RADIUS,(0,0,0),ball.DEFAULT_ATMOSPHERE,None)
+            self.assertEqual(speed,35)
+
     def test_indirect_delivery_cannot_score_directly(self):
         event=dict(kind='goal',side='x_max')
         self.assertEqual(ball.boundary_restart(event,0,False),('goal_kick',1))
@@ -487,15 +508,23 @@ class BallStateTests(unittest.TestCase):
         # A keeper outside the reach envelope cannot touch a central shot.
         missed=ball.shot_shadow(initial,(105,34,1),0,random.Random(1),(39,90,90,90,90))
         self.assertIsNone(missed['keeper'])
+        self.assertEqual(missed['keeper_outcome'],missed['outcome'])
         rng=random.Random(1)
         with patch.object(rng,'random',return_value=0):
             caught=ball.shot_shadow(initial,(105,34,1),0,rng,(34,90,90,90,90))
         self.assertIn(caught['keeper']['kind'],('caught','collected'))
+        self.assertEqual(caught['outcome'],'goal')
+        self.assertEqual(caught['keeper_outcome'],'stopped')
         self.assertEqual(caught['keeper']['outgoing_velocity'],(0,0,0))
         for kind in ('parried_safe','parried_danger','fumble','fingertip','punch','foot_save','body_block'):
             with patch.object(rng,'random',return_value=1),patch.object(rng,'choices',return_value=[kind]):
-                save=ball.shot_shadow(initial,(105,34,1),0,rng,(34,90,90,90,90))['keeper']
+                result=ball.shot_shadow(initial,(105,34,1),0,rng,(34,90,90,90,90))
+                save=result['keeper']
             self.assertEqual(save['kind'],kind)
+            terminal=save['terminal']
+            expected='stopped' if terminal is None else terminal['kind']
+            if expected=='goal_line': expected='over' if terminal['position'][2]>2.44-BALL_RADIUS else 'wide'
+            self.assertEqual(result['keeper_outcome'],expected)
             self.assertNotEqual(save['arrival_velocity'],save['outgoing_velocity'])
             self.assertTrue(all(math.isfinite(v) for v in save['end_xyz']))
 

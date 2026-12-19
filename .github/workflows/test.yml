@@ -93,7 +93,8 @@ jobs:
                           totals['shoot_block_probability']+=shot['block_probability']
                           totals['shoot_count']+=1
                           shadow=shot['physics_shadow']
-                          totals['shot_physics_'+shadow['outcome']]+=1
+                          totals['shot_physics_unopposed_'+shadow['outcome']]+=1
+                          totals['shot_physics_post_keeper_'+shadow['keeper_outcome']]+=1
                           totals['shot_physics_strike_'+shadow['strike']]+=1
                           for contact in shadow['contacts']:
                               totals['shot_physics_contact_'+contact['kind']]+=1
