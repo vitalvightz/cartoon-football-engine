@@ -38,7 +38,7 @@ def match(s,h,a,r):
     def challenge_foul(marker,victim,kind,i,j,base=.26):
         booked=bool(stats[marker]['yellow']); aggression=has(marker,'aggressive')
         risk=base*(1+.20*aggression+.14*(press[j]-.5))*((.25+.4*(20-p(marker)['professionalism'])/20) if booked else 1)
-        if kind in ('aerial','second-ball','holding','push','tactical trip','obstruction','attacking holding') and in_box(j): risk*=.1
+        if kind in ('aerial','second-ball','holding','push','tactical trip','obstruction','attacking holding') and in_box(j): risk*=.35
         if discipline_rng.random()>=risk: return False
         q=p(marker); st=stats[marker]
         st['fouls']+=1; stats[victim]['fouls_won']+=1
@@ -470,7 +470,7 @@ def match(s,h,a,r):
                         outcome='beaten defender' if won else move_rng.choices(['dispossessed','heavy touch','forced backwards'],[65,15,20])[0]
                         stats[carrier]['dribbles']+=1; stats[carrier]['dribble_'+move]+=1; stats[carrier]['dribbles_completed']+=int(won)
                         if outcome=='dispossessed' and duel_rng.random()<.16: outcome='loose ball retained'
-                        if (outcome in ('dispossessed','loose ball retained') or not in_box(j) and outcome=='beaten defender') and challenge_foul(opponent,carrier,kind,i,j): break
+                        if (outcome in ('dispossessed','loose ball retained') or outcome=='beaten defender') and challenge_foul(opponent,carrier,kind,i,j): break
                         out=outcome in ('dispossessed','loose ball retained') and tackle_path(j,kind,opponent,carrier,outcome=='loose ball retained')
                         if out: outcome='dispossessed'
                         ground_duel(opponent,carrier,kind,{'dispossessed':'won','loose ball retained':'lost','beaten defender':'missed','forced backwards':'contained','heavy touch':'miscontrol'}[outcome])
@@ -685,7 +685,7 @@ def match(s,h,a,r):
                 if dribble:
                     outcome='beaten defender' if complete else 'forced wide' if tackle=='contain' else move_rng.choice(['dispossessed','heavy touch','forced wide'])
                     if outcome=='dispossessed' and duel_rng.random()<.16: outcome='loose ball retained'
-                    if tackle!='contain' and (outcome in ('dispossessed','loose ball retained') or not in_box(j) and outcome=='beaten defender') and challenge_foul(marker,creator,tackle,i,j): continue
+                    if tackle!='contain' and (outcome in ('dispossessed','loose ball retained') or outcome=='beaten defender') and challenge_foul(marker,creator,tackle,i,j): continue
                     out=outcome in ('dispossessed','loose ball retained') and tackle_path(j,tackle,marker,creator,outcome=='loose ball retained')
                     if out: outcome='dispossessed'
                     ground_duel(marker,creator,tackle,{'beaten defender':'missed','dispossessed':'won','heavy touch':'miscontrol','forced wide':'contained','loose ball retained':'lost'}[outcome])
