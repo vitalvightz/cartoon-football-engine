@@ -632,7 +632,7 @@ def match(s,h,a,r):
                 continue
             aerial_edge=max(eff(k,'aerial') for k in attackers)-max(eff(k,'aerial') for k in defenders)
             def anticipation(k):
-                return p(k).get('anticipation',.6*p(k)['decision']+.4*p(k)['passing'])/100
+                return (.6*p(k)['decision']+.4*p(k)['passing'])/100
             if restart is None and not pending and abs(ball[1]-34)>=7 and (ball[0] if i==0 else 105-ball[0])>=52.5:
                 side=math.copysign(1,(ball[1]-34)*(1 if i==0 else -1))
                 runners=[k for k in attackers if k!=creator and role(k) in ('ST','LW','RW','LM','RM','AM','CM')]
