@@ -4,9 +4,41 @@ from unittest.mock import patch
 import ball
 from ball import contact_impulse, BALL_MASS, restitution_at, swept_goal_frame, POST_RADIUS, earliest_impact, step_ball_with_contacts
 from ball import BallState, BALL_RADIUS, PHYSICS_DT, swept_ground, swept_contact, goal_crossing
-from movement import BodyPose, Jump, PlayerIntent, body_frame, step_facing, step_player, step_player_si, step_reacting_player
+from movement import BodyPose, Jump, PlayerIntent, body_frame, step_facing, step_player, step_player_si, step_reacting_player, predict_player_movement
 
 class PlayerMovementTests(unittest.TestCase):
+    def test_movement_prediction_matches_execution(self):
+        initial=(20,34,6,0)
+        active=PlayerIntent((90,34),0,-1,0)
+        pending=PlayerIntent((20,50),math.pi/2,0,.2137)
+        expected=initial,0,active
+        for i in range(241):
+            start=i/240
+            end=min(1.002,(i+1)/240)
+            expected=step_reacting_player(*expected,pending,start,end-start,**self.reaction_limits)
+        actual=predict_player_movement(initial,0,active,pending,0,1.002,**self.reaction_limits)
+        self.assertEqual(actual,expected)
+        self.assertEqual(initial,(20,34,6,0))
+
+    def test_movement_prediction_respects_reaction_and_momentum(self):
+        active=PlayerIntent((90,34),0,-1,0)
+        pending=PlayerIntent((10,34),math.pi,0,.2)
+        state,facing,intent=predict_player_movement((20,34,6,0),0,active,pending,0,.1,**self.reaction_limits)
+        self.assertGreater(state[0],20)
+        self.assertEqual(facing,0)
+        self.assertEqual(intent,active)
+        state,facing,intent=predict_player_movement((20,34,6,0),0,active,pending,0,.3,**self.reaction_limits)
+        self.assertGreater(state[2],0)
+        self.assertEqual(intent,pending)
+        self.assertLessEqual(abs(facing),math.pi*.1+1e-9)
+
+    def test_movement_prediction_interval(self):
+        active=PlayerIntent((20,34),0,-1,0)
+        initial=(20,34,0,0)
+        self.assertEqual(predict_player_movement(initial,0,active,None,1,1,**self.reaction_limits),(initial,0,active))
+        with self.assertRaises(ValueError):
+            predict_player_movement(initial,0,active,None,1,0,**self.reaction_limits)
+
     reaction_limits=dict(top=8,accel=4,brake=6,turn_rate=math.pi,side_speed=4,back_speed=3)
 
     def test_fractional_tick_reaction_turn_convergence(self):

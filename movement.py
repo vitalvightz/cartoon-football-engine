@@ -181,3 +181,22 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
     if ny==0 and nvy<0 or ny==68 and nvy>0: nvy=0.
     return nx,ny,nvx,nvy
 
+
+def predict_player_movement(state,facing,active,pending,time,arrival,*,dt=1/240,**limits):
+    """Forecast one proposed intent on the live movement model, not an optimal reach envelope.
+
+    Absolute times share the ball clock. Return position, velocity, heading and
+    active intent at arrival without changing the input or restarting reaction.
+    """
+    if not all(math.isfinite(v) for v in (time,arrival,dt)) or dt<=0 or arrival<time:
+        raise ValueError('Invalid movement prediction interval')
+    duration=arrival-time
+    steps=math.ceil(duration/dt)
+    if steps>10000:
+        raise ValueError('Movement prediction exceeds step budget')
+    for i in range(steps):
+        start=time+i*dt
+        end=min(arrival,time+(i+1)*dt)
+        if end>start:
+            state,facing,active=step_reacting_player(state,facing,active,pending,start,end-start,**limits)
+    return state,facing,active
