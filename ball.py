@@ -82,6 +82,17 @@ class BallState:
         return BallState(position,velocity,self.spin,self.ticks+1)
 
 def step_ball(position,velocity,spin,dt,flight_time=0,phase=0):
+    position,velocity=advance_ball(position,velocity,spin,dt,flight_time,phase)
+    nx,ny,nz=position
+    vx,vy,vz=velocity
+    if nz<BALL_RADIUS:
+        nz=BALL_RADIUS
+        vz=-vz*RESTITUTION if vz<-.8 else 0
+        vx*=.85; vy*=.85
+    return (nx,ny,nz),(vx,vy,vz)
+
+def advance_ball(position,velocity,spin,dt,flight_time=0,phase=0):
+    """Advance motion without resolving airborne impacts; legacy rolling retained."""
     x,y,z=position
     vx,vy,vz=velocity
     sx,sy,sz=spin  # radians per second
@@ -108,10 +119,6 @@ def step_ball(position,velocity,spin,dt,flight_time=0,phase=0):
     ny=y+vy*dt+.5*ay*dt*dt
     nz=z+vz*dt+.5*az*dt*dt
     vx+=ax*dt; vy+=ay*dt; vz+=az*dt
-    if nz<BALL_RADIUS:
-        nz=BALL_RADIUS
-        vz=-vz*RESTITUTION if vz<-.8 else 0
-        vx*=.85; vy*=.85
     return (nx,ny,nz),(vx,vy,vz)
 
 # Relative speed, elevation (degrees), sidespin and topspin (rev/s).
