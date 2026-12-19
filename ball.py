@@ -267,6 +267,7 @@ def earliest_impact(start,end):
 
 def earliest_boundary(start,end):
     """First whole-ball exit, as (fraction, kind, side); end lines win exact corner ties."""
+    if -BALL_RADIUS<end[0]<105+BALL_RADIUS and -BALL_RADIUS<end[1]<68+BALL_RADIUS: return None
     exits=[]
     for axis,plane,direction,side in (
         (0,-BALL_RADIUS,-1,'x_min'), (0,105+BALL_RADIUS,1,'x_max'),
@@ -278,20 +279,20 @@ def earliest_boundary(start,end):
             exits.append((fraction,kind,side))
     return min(exits,key=lambda exit:exit[0]) if exits else None
 
-def step_ball_with_events(state, phase=0):
-    """Return (state, chronological events). Stop at the first whole-ball exit.
+def step_ball_with_events(state, phase=0, target=None):
+    """Return (state, chronological events). Stop at a boundary or target plane.
 
     Event time is in seconds; terminal positions are interpolated within the tick.
-    A terminal state must not be stepped again before the restart.
+    A boundary state must not be stepped again before the restart.
     """
     events=[]
-    return step_ball_with_contacts(state,phase,events),events
+    return step_ball_with_contacts(state,phase,events,target),events
 
-def step_ball_with_contacts(state, phase=0, events=None):
+def step_ball_with_contacts(state, phase=0, events=None, target=None):
     """Authoritative fixed tick: sweep, resolve impulse, advance remaining time.
 
     Impact time is interpolated along the swept segment. Providing an
-    event list also enables terminal pitch boundaries.
+    event list also enables terminal pitch boundaries and optional target crossings.
     """
     position,velocity,spin=state.position,state.velocity,state.spin
     remaining=PHYSICS_DT
@@ -304,9 +305,16 @@ def step_ball_with_contacts(state, phase=0, events=None):
             end,end_velocity=advance_ball(position,velocity,spin,remaining,
                 (state.ticks+1)*PHYSICS_DT-remaining,phase)
             hit=earliest_impact(position,end)
-        boundary=earliest_boundary(position,end) if events is not None else None
-        if boundary is not None and (hit is None or boundary[0]<hit[0]):
-            fraction,kind,side=boundary
+        terminal=earliest_boundary(position,end) if events is not None else None
+        if target is not None and events is not None:
+            ux,uy,plane=target
+            end_projection=ux*end[0]+uy*end[1]
+            if end_projection>=plane:
+                fraction=swept_plane((ux*position[0]+uy*position[1],),(end_projection,),0,plane,1)
+                if fraction is not None and (terminal is None or fraction<terminal[0]):
+                    terminal=(fraction,'target',None)
+        if terminal is not None and (hit is None or terminal[0]<hit[0]):
+            fraction,kind,side=terminal
             position=tuple(a+fraction*(b-a) for a,b in zip(position,end))
             velocity=tuple(a+fraction*(b-a) for a,b in zip(velocity,end_velocity))
             events.append(dict(kind=kind,side=side,position=position,
@@ -342,3 +350,23 @@ def goal_crossing(start,end,team):
     y=start[1]+t*(end[1]-start[1])
     z=start[2]+t*(end[2]-start[2])
     return abs(y-34)<=3.66-BALL_RADIUS and BALL_RADIUS<=z<=2.44-BALL_RADIUS
+
+def trace_pass(state, direction, distance):
+    """Follow a pass to its target plane, a whole-ball exit or a stopped ball."""
+    ux,uy=direction
+    target=(ux,uy,ux*state.position[0]+uy*state.position[1]+distance)
+    if distance<=0: return state,None
+    while state.ticks<30/PHYSICS_DT and math.hypot(*state.velocity)>.01:
+        state,events=step_ball_with_events(state,target=target)
+        if events and events[-1]['kind'] in ('target','goal','goal_line','touchline'):
+            return state,events[-1]
+    return state,None
+
+def boundary_restart(event, last_touch):
+    """Resolve the restart using the actual exit side and last touching team."""
+    if event['kind']=='touchline': return 'throw_in',1-last_touch
+    defending=int(event['side']=='x_max')
+    if event['kind']=='goal': return 'kick_off',defending
+    if event['kind']=='goal_line':
+        return ('corner',1-defending) if last_touch==defending else ('goal_kick',defending)
+    raise ValueError("Not a terminal boundary event")

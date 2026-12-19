@@ -424,6 +424,9 @@ def match(s,h,a,r):
                 clock+=timing_rng.uniform(*{"throw_in":(8,20),"corner":(15,30),"goal_kick":(12,25),"kick_off":(8,18),"free_kick":(10,25),"indirect_free_kick":(10,25)}.get(kind,(10,25)))
                 if kind=="kick_off": locate(team,.5,0)
                 elif kind=="goal_kick": locate(team,.055,0)
+                elif kind in ('throw_in','corner'):
+                    x,y=ball_state.position[:2]
+                    ball_state=ball_logic.BallState((clamp(x,0,105),clamp(y,0,68),ball_logic.BALL_RADIUS))
                 restart_events.append(dict(minute=minute,type=kind,team=sides[team],reason=reason)); coordinated[kind+'_restarts']+=1
                 if goal_kick is None: poss[i]-=1; i=team; j=1-i; poss[i]+=1; transition=None
             if goal_kick is not None:
@@ -577,6 +580,7 @@ def match(s,h,a,r):
                         turnovers[i].append((minute,lane(carrier))); break
                     complete=r.random()<=pass_probability(carrier,receiver,kind)
                     execution=None
+                    terminal=None
                     if kind=='short' and not from_goal_kick and not (active_restart and active_restart[0]=='throw_in' and chain==step==0):
                         distance,_,_=pass_geometry(receiver)
                         skill=(eff(carrier,'passing')+eff(carrier,'technique'))/200
@@ -590,17 +594,14 @@ def match(s,h,a,r):
                         direction=math.atan2(34+sign*34*attack_width(receiver,i)-pass_origin[1],105*(depth if i==0 else 1-depth)-pass_origin[0])
                         ux,uy=math.cos(direction),math.sin(direction)
                         ball_state=ball_logic.BallState((*pass_origin,ball_logic.BALL_RADIUS),(launch*math.cos(direction+angle),launch*math.sin(direction+angle),.8 if bobble else 0))
-                        while ball_state.ticks<30/ball_logic.PHYSICS_DT:
-                            x,y,z=ball_state.position
-                            forward=(x-pass_origin[0])*ux+(y-pass_origin[1])*uy
-                            if forward>=distance or math.hypot(*ball_state.velocity)<=.01 or not (0<=x<=105 and 0<=y<=68): break
-                            ball_state=ball_state.step()
+                        ball_state,terminal=ball_logic.trace_pass(ball_state,(ux,uy),distance)
                         x,y,z=ball_state.position
                         lateral=-(x-pass_origin[0])*uy+(y-pass_origin[1])*ux
                         arrival=math.hypot(*ball_state.velocity)
-                        reachable=forward>=distance and abs(lateral)<=.8 and z<=1.5 and 0<=x<=105 and 0<=y<=68
+                        reachable=(distance<=0 or terminal is not None and terminal['kind']=='target') and abs(lateral)<=.8 and z<=1.5
                         complete=reachable
-                        execution=dict(launch_speed_ms=round(launch,2),arrival_speed_ms=round(arrival,2),flight_seconds=round(ball_state.ticks*ball_logic.PHYSICS_DT,2),lateral_error_m=round(lateral,2),bobble=bobble,reachable=reachable,end_xyz=list(ball_state.position))
+                        elapsed=terminal['time'] if terminal is not None else ball_state.ticks*ball_logic.PHYSICS_DT
+                        execution=dict(launch_speed_ms=round(launch,2),arrival_speed_ms=round(arrival,2),flight_seconds=round(elapsed,2),lateral_error_m=round(lateral,2),bobble=bobble,reachable=reachable,end_xyz=list(ball_state.position),terminal=terminal)
                     # High deliveries may be contested at their destination, not the passer's location.
                     high_kind = 'goalkeeper launch' if role(carrier)=='GK' and kind=='chipped' else 'chipped pass' if kind=='chipped' else None
                     if high_kind:
@@ -630,11 +631,22 @@ def match(s,h,a,r):
                     if not complete:
                         if execution is not None:
                             pass_events[-1]['end_xy']=list(ball_state.position[:2])
-                            x,y,_=ball_state.position
-                            if not (0<=x<=105 and 0<=y<=68):
-                                ball_state=ball_logic.BallState((*pass_origin,ball_logic.BALL_RADIUS))
-                                if ball_path(i,sign*(x-pass_origin[0])/105,sign*(y-pass_origin[1])/34,'misplaced pass'):
-                                    next_transition=j; break
+                            if terminal is not None and terminal['side'] is not None:
+                                kind,team=ball_logic.boundary_restart(terminal,i)
+                                reason='misplaced pass' if kind!='kick_off' else 'pass crossed goal line'
+                                edge='side' if terminal['kind']=='touchline' else 'far' if terminal['side']==('x_max' if i==0 else 'x_min') else 'near'
+                                ball_events.append(dict(minute=minute,reason=reason,start=pass_origin,end=list(ball_state.position[:2]),last_touch=sides[i],boundary=edge,physics=terminal))
+                                if kind=='kick_off':
+                                    scored=1-team
+                                    score[scored]+=1
+                                    own=scored!=i
+                                    stats[carrier]['own_goals' if own else 'goals']+=1
+                                    keeper=next((k for k in line[team] if role(k)=='GK'),None)
+                                    if keeper: stats[keeper]['goals_conceded']+=1
+                                    goals.append(dict(minute=minute,team=sides[scored],player=p(carrier)['name'],type='own_goal' if own else 'open_play',technique='short',assist=None))
+                                    events.append([minute,'goal',sides[scored],p(carrier)['name']])
+                                award(kind,team,reason)
+                                next_transition=team; break
                         elif inaccurate_path(i,depth,attack_width(receiver,i),'misplaced pass',eff(carrier,'passing'),pressure,.18 if kind=='short' else .32):
                             next_transition=j; break
                         turnovers[i].append((minute,lane(carrier))); zones[i][{-1:"left",0:"centre",1:"right"}[lane(carrier)]+"_turnovers"]+=1

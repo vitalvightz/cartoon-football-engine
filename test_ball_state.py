@@ -255,6 +255,79 @@ class BallStateTests(unittest.TestCase):
                     self.assertAlmostEqual(state.position[0],end+sign*BALL_RADIUS)
                     self.assertEqual(events[-1]['side'],'x_max' if sign==1 else 'x_min')
 
+    def test_pass_target_and_boundary_order(self):
+        initial=BallState((105,34,1),(40,0,0))
+        out,event=ball.trace_pass(initial,(1,0),.05)
+        self.assertEqual(event['kind'],'target')
+        self.assertAlmostEqual(out.position[0],105.05)
+        out,event=ball.trace_pass(initial,(1,0),.2)
+        self.assertEqual(event['kind'],'goal')
+        self.assertAlmostEqual(out.position[0],105+BALL_RADIUS)
+        initial=BallState((50,68,1),(30,30,0))
+        out,event=ball.trace_pass(initial,(1,0),.2)
+        self.assertEqual(event['kind'],'touchline')
+        self.assertLess(out.position[0],50.2)
+        self.assertAlmostEqual(out.position[1],68+BALL_RADIUS)
+        initial=BallState((104.88,34+3.66+POST_RADIUS,1),(40,0,0))
+        out,events=ball.step_ball_with_events(initial,target=(1,0,105))
+        self.assertEqual([e['kind'] for e in events],['goal_frame'])
+        self.assertLess(out.velocity[0],0)
+        initial=BallState((104.99,34,BALL_RADIUS+.005),(40,0,-10))
+        out,events=ball.step_ball_with_events(initial,target=(1,0,105.05))
+        self.assertEqual([e['kind'] for e in events],['ground','target'])
+        self.assertLess(events[0]['time'],events[1]['time'])
+        self.assertAlmostEqual(out.position[0],105.05)
+
+    def test_boundary_restart_uses_last_touch(self):
+        for side,defending in (('x_min',0),('x_max',1)):
+            for last_touch in (0,1):
+                with self.subTest(side=side,last_touch=last_touch):
+                    self.assertEqual(ball.boundary_restart(dict(kind='goal',side=side),last_touch),('kick_off',defending))
+                    self.assertEqual(ball.boundary_restart(dict(kind='goal_line',side=side),last_touch),
+                                     ('corner',1-defending) if last_touch==defending else ('goal_kick',defending))
+        for side in ('y_min','y_max'):
+            for last_touch in (0,1):
+                self.assertEqual(ball.boundary_restart(dict(kind='touchline',side=side),last_touch),('throw_in',1-last_touch))
+
+    def test_match_dispatches_physical_pass_boundary(self):
+        import engine
+        import random
+        original=ball.trace_pass
+        for position,velocity,direction,want in (
+            ((50,68,1),(0,40,0),(0,1),'touchline'),
+            ((105,40,1),(40,0,0),(1,0),'goal_line'),
+            ((0,40,1),(-40,0,0),(-1,0),'goal_line'),
+            ((105,34,1),(40,0,0),(1,0),'goal'),
+            ((0,34,1),(-40,0,0),(-1,0),'goal'),
+        ):
+            with self.subTest(position=position,want=want):
+                forced=original(BallState(position,velocity),direction,1)
+                self.assertEqual(forced[1]['kind'],want)
+                injected=False
+                def trace(*args,**kwargs):
+                    nonlocal injected
+                    if not injected:
+                        injected=True
+                        return forced
+                    return original(*args,**kwargs)
+                state=engine.new()
+                h,a=engine.fixtures()[0][0]
+                sides=[h,a]
+                with patch.object(ball,'trace_pass',trace):
+                    match=engine.match(state,h,a,random.Random(state['seed']))
+                event=next(e for e in match['ball_events'] if e.get('physics')==forced[1])
+                self.assertEqual(event['end'],list(forced[0].position[:2]))
+                last_touch=sides.index(event['last_touch'])
+                restart,team=ball.boundary_restart(forced[1],last_touch)
+                self.assertTrue(any(r['type']==restart and r['team']==sides[team] and r['reason']==event['reason'] for r in match['restart_events']))
+                if want=='goal':
+                    delivery=next(e for e in match['pass_events'] if e.get('physics',{}).get('terminal')==forced[1])
+                    scorer=1-team
+                    own=scorer!=last_touch
+                    self.assertTrue(any(g['team']==sides[scorer] and g['minute']==event['minute'] and g['technique']=='short' and g['type']==('own_goal' if own else 'open_play') for g in match['goals']))
+                    self.assertGreaterEqual(match['stats'][delivery['player_id']]['own_goals' if own else 'goals'],1)
+                    self.assertEqual(match['score'],[sum(g['team']==t for g in match['goals']) for t in sides])
+
     def test_event_step_free_motion(self):
         initial=BallState((50,34,1),(20,1,8),(2,-40,10))
         self.assertEqual(ball.step_ball_with_events(initial),(step_ball_with_contacts(initial),[]))
