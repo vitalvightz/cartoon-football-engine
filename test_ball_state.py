@@ -1,5 +1,5 @@
 import unittest
-from ball import contact_impulse, BALL_MASS, restitution_at, swept_goal_frame, POST_RADIUS
+from ball import contact_impulse, BALL_MASS, restitution_at, swept_goal_frame, POST_RADIUS, earliest_impact
 from ball import BallState, BALL_RADIUS, PHYSICS_DT, swept_ground, swept_contact, goal_crossing, step_ball
 
 class BallStateTests(unittest.TestCase):
@@ -113,6 +113,26 @@ class BallStateTests(unittest.TestCase):
             out,_=contact_impulse((sign*30,0,0),(0,0,0),n,friction=0)
             self.assertLess(out[1],0)
             self.assertGreater(sum(v*w for v,w in zip(out,n)),0)
+
+    def test_earliest_impact(self):
+        r=BALL_RADIUS+POST_RADIUS
+        y=34+3.66+POST_RADIUS
+        for x,sign in ((105+POST_RADIUS,1),(-POST_RADIUS,-1)):
+            a=x-sign*(r+.05)
+            b=x-sign*(r-.05)
+            for z,expected_t,surface in ((.13,.2,'ground'),(.19,.5,'goal_frame')):
+                t,n,kind=earliest_impact((a,y,z),(b,y,z-.1))
+                self.assertEqual(kind,surface)
+                self.assertAlmostEqual(t,expected_t)
+                self.assertEqual(n,(0,0,1) if kind=='ground' else (-sign,0,0))
+            t,n,kind=earliest_impact((a,34,2.44+POST_RADIUS),(b,34,2.44+POST_RADIUS))
+            self.assertEqual(kind,'goal_frame')
+            self.assertAlmostEqual(t,.5)
+            self.assertIsNone(earliest_impact((b,y,1),(a,y,1)))
+            self.assertIsNone(earliest_impact((a,34,1),(b,34,1)))
+            self.assertIsNone(earliest_impact((a,34,BALL_RADIUS),(b,34,BALL_RADIUS)))
+        self.assertEqual(earliest_impact((50,34,BALL_RADIUS),(50,34,0)),(0.,(0,0,1),'ground'))
+        self.assertIsNone(earliest_impact((50,34,BALL_RADIUS),(50,34,.2)))
 
     def test_spin_direction(self):
         def apex(spin):

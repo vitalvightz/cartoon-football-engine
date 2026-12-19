@@ -229,9 +229,10 @@ def swept_ground(start,end):
 # Provisional circular goal frame: 12 cm diameter, clear opening 7.32 x 2.44 m.
 POST_RADIUS=.06
 
-def swept_goal_frame(start,end):
+def swept_goal_frame(start,end,approaching_only=False):
     """Earliest swept sphere contact with either goal frame, as (fraction, normal)."""
     hits=[]
+    delta=tuple(b-a for a,b in zip(start,end))
     radius=BALL_RADIUS+POST_RADIUS
     for x in (-POST_RADIUS,105+POST_RADIUS):
         for axis,centre,lo,hi in (
@@ -256,8 +257,23 @@ def swept_goal_frame(start,end):
                 offset=tuple(a-b for a,b in zip(p,nearest))
                 length=math.hypot(*offset)
                 if length:
-                    hits.append((t,tuple(v/length for v in offset)))
+                    normal=tuple(v/length for v in offset)
+                    if not approaching_only or sum(d*n for d,n in zip(delta,normal)) < -1e-12:
+                        hits.append((t,normal))
     return min(hits,key=lambda hit:hit[0]) if hits else None
+
+def earliest_impact(start,end):
+    """First approaching solid contact on the predicted segment.
+    Return (fraction, normal, surface), or None. Exact ties favour ground.
+    Goal-line and other boundary events are intentionally separate for now.
+    """
+    ground=swept_ground(start,end)
+    frame=swept_goal_frame(start,end,approaching_only=True)
+    if ground is not None and (frame is None or ground<=frame[0]):
+        return ground,(0,0,1),'ground'
+    if frame is not None:
+        return frame[0],frame[1],'goal_frame'
+    return None
 
 def goal_crossing(start,end,team):
     # The entire ball must cross the goal line and fit between posts and bar.
