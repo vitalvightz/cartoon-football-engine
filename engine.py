@@ -837,7 +837,7 @@ def match(s,h,a,r):
                 eligible=[k for k in attackers if k!=creator and role(k) in ('ST','LW','RW','LM','RM','AM','CM','LB','RB')]
                 if eligible and move_rng.random()<.45:
                     runner=move_rng.choices(eligible,[coverage(k,zone,True,i)*(.5+(eff(k,'decision')+eff(k,'off_the_ball')+eff(k,'work_rate'))/300)*(1+width_preference[i]*(wide and lane(k)==lane(creator) and lane(k)!=0)) for k in eligible])[0]
-                    run=move_rng.choices(['blindside','overlap','support','decoy','underlap','in_behind','drop_deep'],[3,3*(1+width_preference[i]+max(0,overload)) if wide and lane(runner)==lane(creator) and lane(runner)!=0 else 0,4,2,2 if wide else 0,3*(1+press[j]+counterattack),2])[0]
+                    run=move_rng.choices(['blindside','overlap','support','decoy','underlap','in_behind','drop_deep','between_lines'],[3,3*(1+width_preference[i]+max(0,overload)) if wide and lane(runner)==lane(creator) and lane(runner)!=0 else 0,4,2,2 if wide else 0,3*(1+press[j]+counterattack),2,3*eff(runner,'off_the_ball')/100])[0]
                     movement_events.append(dict(minute=minute,player=runner,carrier=creator,technique=run,zone=zone))
                     stats[runner]['run_'+run]+=1
                     pos,w,d=position(runner,i,'attack'); w=attack_width(runner,i)
@@ -849,6 +849,11 @@ def match(s,h,a,r):
                         w=attack_width(k,team) if phase=='attack' else defensive_width(k,team)
                         d=defensive_depth(k,team) if phase=='defend' else d
                         set_position(k,team,pos,clamp(tw,-.98,.98),clamp(td,.02,.98))
+                    if run=='between_lines':
+                        backs=[1-defensive_depth(k,j) for k in defenders if role(k) in ('CB','LB','RB','LWB','RWB')]
+                        mids=[1-defensive_depth(k,j) for k in defenders if role(k) in ('DM','CM','AM','LM','RM')]
+                        pocket=(mean(backs)+mean(mids))/2 if backs and mids else d
+                        targets[run]=(w*.5,clamp(pocket,.35,.85))
                     tw,td=targets[run]
                     if run in ('blindside','in_behind','overlap','underlap') and len(line[j])>=2:
                         limit=max(.5,bx,1-sorted(defensive_depth(k,j) for k in line[j])[1])
@@ -862,6 +867,13 @@ def match(s,h,a,r):
                         if defense_rng.random()<(eff(tracker,'decision')+eff(tracker,'marking')+eff(tracker,'anticipation'))/300:
                             shift(tracker,j,'defend',-tw,1-td-.025)
                             intervention(tracker,'tracking_runs','runner tracked')
+                            if run=='between_lines':
+                                others=[k for k in eligible if k!=runner]
+                                if others:
+                                    exploit=max(others,key=lambda k:eff(k,'off_the_ball')+eff(k,'anticipation')-2*math.hypot(105*(position(k,i,'attack')[2]-(1-defensive_depth(tracker,j))),34*(attack_width(k,i)+defensive_width(tracker,j))))
+                                    limit=max(bx,.5,1-sorted(defensive_depth(k,j) for k in line[j])[1]) if len(line[j])>=2 else .98
+                                    shift(exploit,i,'attack',-defensive_width(tracker,j),min(limit-.005,1-defensive_depth(tracker,j)+.04))
+                                    coordinated['space_exploiting_runs']+=1
                         else:
                             shift(tracker,j,'defend',-by*.55,clamp(1-bx-.06,.05,.8))
                             intervention(tracker,'covering_runs','space covered')
