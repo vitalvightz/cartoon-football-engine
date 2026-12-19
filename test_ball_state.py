@@ -1,5 +1,5 @@
 import unittest
-from ball import contact_impulse, BALL_MASS
+from ball import contact_impulse, BALL_MASS, restitution_at
 from ball import BallState, BALL_RADIUS, PHYSICS_DT, swept_ground, swept_contact, goal_crossing, step_ball
 
 class BallStateTests(unittest.TestCase):
@@ -55,6 +55,32 @@ class BallStateTests(unittest.TestCase):
                 contact_impulse((0,0,-1),(0,0,0),(0,0,1),**kwargs)
         with self.assertRaises(ValueError):
             contact_impulse((0,0,-1),(0,0,0),(0,0,2))
+
+    def test_restitution_table(self):
+        table=((2,.8),(10,.6))
+        for speed,expected in ((0,.8),(2,.8),(6,.7),(10,.6),(50,.6)):
+            self.assertAlmostEqual(restitution_at(speed,table),expected)
+        for bad in ((),((2,.8),(2,.7)),((-1,.5),),((2,1.2),),
+                    ((float('nan'),.5),),((float('inf'),.5),),((2,float('nan')),)):
+            with self.assertRaises(ValueError):
+                restitution_at(5,bad)
+        for speed in (-1,float('nan'),float('inf')):
+            with self.assertRaises(ValueError):
+                restitution_at(speed,table)
+
+    def test_restitution_contact(self):
+        table=((2,.8),(10,.6))
+        for speed in (1,2,6,10,30):
+            out,spin=contact_impulse((0,0,-speed),(0,0,0),(0,0,1),restitution_table=table)
+            self.assertAlmostEqual(out[2],speed*restitution_at(speed,table))
+            self.assertLessEqual(out[2]**2,speed**2)
+            self.assertEqual(spin,(0,0,0))
+        out,_=contact_impulse((20,0,-6),(0,0,0),(0,0,1),friction=0,restitution_table=table)
+        self.assertAlmostEqual(out[2],4.2)
+        out,_=contact_impulse((0,0,-6),(0,0,0),(0,0,1))
+        self.assertAlmostEqual(out[2],3.3)
+        with self.assertRaises(ValueError):
+            contact_impulse((0,0,-6),(0,0,0),(0,0,1),restitution_table=())
 
     def test_sweeps(self):
         for speed in (5,20,30,35):
