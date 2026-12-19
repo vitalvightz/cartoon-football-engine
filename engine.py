@@ -80,11 +80,12 @@ def match(s,h,a,r):
     def in_box(team):
         return ball_logic.in_box(ball, team)
     def tackle_type(k,attacker):
-        if in_box(j) and duel_rng.random()<.65*eff(k,'decision')/100:
+        commitment=ball_logic.challenge_commitment(eff(k,'aggression'),eff(k,'bravery'),eff(k,'decision'),p(k)['temperament'],1,.65 if in_box(j) else .15)
+        if duel_rng.random()<1-commitment:
             return 'contain'
-        return duel_rng.choices(['standing','sliding','recovery','shoulder','poke','block'],[35,8*(1+has(k,'aggressive'))*(.35 if in_box(j) else 1),8*eff(k,'pace')/100*(1+has(attacker,'rapid'))*(.35 if in_box(j) else 1),8*eff(k,'strength')/100*(1+has(k,'physical'))*(.5 if in_box(j) else 1),15*eff(k,'decision')/100,12*(1+has(k,'blocker'))])[0]
+        return duel_rng.choices(['standing','sliding','recovery','shoulder','poke','block'],[35,8*(.5+commitment)*(1+has(k,'aggressive'))*(.35 if in_box(j) else 1),8*eff(k,'pace')/100*(1+has(attacker,'rapid'))*(.35 if in_box(j) else 1),8*eff(k,'strength')/100*(1+has(k,'physical'))*(.5 if in_box(j) else 1),15*eff(k,'decision')/100,12*(1+has(k,'blocker'))])[0]
     def tackle_adjust(k,attacker,kind):
-        return duels.tackle_adjust(eff, k, attacker, kind)
+        return duels.tackle_adjust(eff, k, attacker, kind) if kind!='contain' else 0
     def ground_duel(k,attacker,kind,outcome):
         return duels.ground_duel(stats, minute, tackle_events, k, attacker, kind, outcome)
     move_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:movement")
