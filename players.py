@@ -29,6 +29,18 @@ BENCHES = {
 'Danville':'Jeremy:ST:80,Ginger:LM:72,Major Monogram:GK:80,Carl:CM:78,Monty:CB:77,Irving:AM:72,Coltrane:RB:75',
 'The Park':'Anti-Pops:ST:94,Guardians of Eternal Youth:GK:92,Thomas:CB:86,Party Horse:RW:77,CJ:CM:76,The Hammer:CB:75,Muscle Dad:LB:73',
 'Land of Ooo':'Prismo:AM:92,Death:CB:91,Peppermint Butler:GK:85,Susan Strong:CB:83,Lemongrab:CM:59,LSP:LW:48,Tree Trunks:ST:42'}
+def add_universal_attributes(p, key):
+    rng=random.Random(key+':attributes')
+    tr=p['traits']
+    d,pa,de,pace=p['decision'],p['passing'],p['defend'],p['pace']
+    bases=dict(vision=.6*d+.4*pa, anticipation=.7*d+.3*de, concentration=.5*d+2.5*p['consistency'], positioning=.6*de+.4*d, off_the_ball=.7*d+.3*pace, teamwork=.5*d+2.5*p['professionalism'], technique=.6*pa+.4*p['finish'], first_touch=.7*pa+.3*d, dribbling=.5*pa+.3*pace+.2*p['finish'], agility=.7*pace+.3*d, acceleration=pace, balance=.5*p['strength']+.5*pace, work_rate=.6*p['stamina']+2*p['professionalism'], flair=.5*pa+.5*p['finish'], aggression=40+2*p['dirtiness'])
+    bonuses={'vision':('vision',), 'concentration':('consistent','composed'), 'dribbling':('dribbler','flair'), 'acceleration':('rapid',), 'work_rate':('press','tireless'), 'flair':('flair',), 'aggression':('aggressive',)}
+    for attr,base in bases.items():
+        adjustment=10*any(t in tr for t in bonuses.get(attr,()))
+        if attr=='concentration' and 'distracted' in tr: adjustment-=20
+        if attr=='work_rate' and 'lazy' in tr: adjustment-=20
+        p.setdefault(attr,round(clamp(base+adjustment+rng.randint(-7,7),1,99)))
+
 def add_benches(s):
     for t,raw in BENCHES.items():
         for entry in raw.split(','):
@@ -42,6 +54,7 @@ def add_benches(s):
             q.update({attr:rng.randint(8,16) for attr in PROFILE_KEYS[9:]})
             q['composure']=round((q['decision']+5*q['temperament'])/2); q['delivery']=round(.65*q['passing']+.35*q['decision']); q['penalty']=round(.65*q['finish']+.35*q['composure'])
             s['players'][k]=q
+    for key,p in s['players'].items(): add_universal_attributes(p,key)
     return s
 
 def new():
