@@ -504,7 +504,7 @@ def match(s,h,a,r):
                     # Take-ons during build-up replace a pass, rather than adding free progression.
                     if not (kick and step==0) and role(carrier)!='GK' and nearby and move_rng.random()<0.78*clamp(.048+.035*has(carrier,'dribbler')+.018*has(carrier,'flair')+.012*(role(carrier) in ('LW','RW','LM','RM')),.02,.15):
                         opponent=nearby[0]
-                        pace=eff(carrier,'pace'); technique=(eff(carrier,'dribbling')+eff(carrier,'agility')+eff(carrier,'balance'))/3
+                        pace=eff(carrier,'pace'); technique=(.6*eff(carrier,'dribbling')+.2*eff(carrier,'agility')+.2*eff(carrier,'balance'))
                         move=move_rng.choices(['burst','knock_and_run','body_feint','stepover','nutmeg','roulette','drag_back','elastico','rainbow_flick'],[pace/4,pace/6,technique/4,technique/7*(1+has(carrier,'flair')),2,1,5,.5,.08])[0]
                         skill=pace if move in ('burst','knock_and_run') else technique
                         kind=tackle_type(opponent,carrier)
@@ -704,7 +704,7 @@ def match(s,h,a,r):
                 holder=creator; transition=i; coordinated["possession_recycles"]+=1; continue
             dribble=not pending and not early_delivery and restart is None and r.random()<clamp(.18+.08*has(creator,'dribbler')+.05*has(creator,'flair')+.025*wide+.10*direct[i]*abs(attack_width(creator,i))*(1-clamp(pressure_reach(marker,j),0,1))-.02*max(0,support-2),.08,.42)
             if dribble:
-                pace=eff(creator,'pace'); technique=(eff(creator,'dribbling')+eff(creator,'agility')+eff(creator,'balance'))/3; power=eff(creator,'strength'); flair=eff(creator,'flair')/100
+                pace=eff(creator,'pace'); technique=(.6*eff(creator,'dribbling')+.2*eff(creator,'agility')+.2*eff(creator,'balance')); power=eff(creator,'strength'); flair=eff(creator,'flair')/100
                 moves=['burst','knock_and_run','body_feint','stepover','shield_and_turn','nutmeg','roulette','drag_back','elastico','rainbow_flick']
                 move=move_rng.choices(moves,[pace/4*(1+direct[i]),pace/6*(1+wide)*(1+direct[i]),technique/4,technique/7*(1+flair),0,2*(1+flair),1*(1+flair),5, .5*(1+flair),.08*(1+flair)])[0]
                 skill=pace if move in ('burst','knock_and_run') else power if move=='shield_and_turn' else technique
@@ -870,7 +870,7 @@ def match(s,h,a,r):
                         distance=restart_rng.uniform(25,50)
                     if ball_path(j,distance*math.cos(angle)/105,distance*math.sin(angle)/34,'deflected cross'): continue
                     transition=recover_deflection(); continue
-                accuracy=clamp((.48 if restart else .39)+(eff(creator,'passing')-75)/180+(.03 if has(creator,'crosser') else 0)-.08*pressure+{'driven_cross':-.03,'early_cross':-.05,'whipped_cross':-.04,'ground_cross':.02,'cutback_cross':.03}.get(kind,0),.15,.75)
+                accuracy=clamp((.48 if restart else .39)+(eff(creator,'delivery')-75)/180+(.03 if has(creator,'crosser') else 0)-.08*pressure+{'driven_cross':-.03,'early_cross':-.05,'whipped_cross':-.04,'ground_cross':.02,'cutback_cross':.03}.get(kind,0),.15,.75)
                 accurate=pass_rng.random()<accuracy
                 complete=accurate and r.random()<=duel
                 contested=accurate and aerial and aerial_rng.random()<clamp(.55+.35*coverage(marker,-zone,False,j)-.06*overload-space(shooter)/40,.25,.95)
@@ -884,7 +884,7 @@ def match(s,h,a,r):
                     coordinated['uncontested_aerial_deliveries']+=1
                 delivery=record_pass(creator,shooter,kind,complete,'cross')
                 if not complete:
-                    if not accurate and inaccurate_path(i,position(shooter,i,'attack')[2],attack_width(shooter,i),'overhit cross',eff(creator,'passing'),press[j],.38): continue
+                    if not accurate and inaccurate_path(i,position(shooter,i,'attack')[2],attack_width(shooter,i),'overhit cross',eff(creator,'delivery'),press[j],.38): continue
                     if accurate:
                         locate(i,position(shooter,i,'attack')[2],attack_width(shooter,i))
                         if contested: aerial_losses[i]+=1
@@ -949,7 +949,7 @@ def match(s,h,a,r):
             recent[i].append((minute,zone,quality)); xg[i]+=quality; stats[shooter]['shots']+=1; stats[shooter]['xg']+=quality
             gk=keepers[0] if keepers else None; keeper=eff(gk,'keeping') if gk else 25
             chance=clamp(quality*.83*math.exp((eff(shooter,'finish')+2*has(shooter,'power')-75)/85-(keeper-75)/85),.008,.85)
-            if restart=='penalty': chance=clamp(.76+(p(shooter)['penalty']-75)/300-(keeper-75)/400,.55,.9)
+            if restart=='penalty': chance=clamp(.76+(eff(shooter,'penalty')-75)/300-(keeper-75)/400,.55,.9)
             if restart!='penalty' and defense_rng.random()<clamp(.18*(eff(marker,'defend')/75)*coverage(marker,-zone,False,j)*(1+.25*has(marker,'blocker')),.03,.32):
                 shot['outcome']='blocked'; stats[shooter]['shots_blocked']+=1; intervention(marker,'shot_blocks','shot stopped')
                 # Resolve contact along the shot's path towards goal, not at the shooter.
