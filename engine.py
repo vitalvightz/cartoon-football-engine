@@ -545,7 +545,7 @@ def match(s,h,a,r):
                     execution=None
                     if kind=='short' and not from_goal_kick and not (active_restart and active_restart[0]=='throw_in' and chain==step==0):
                         distance,_,_=pass_geometry(receiver)
-                        skill=(eff(carrier,'passing')+eff(carrier,'technique')+eff(carrier,'balance'))/300
+                        skill=(eff(carrier,'passing')+eff(carrier,'technique'))/200
                         desired=4+.08*distance
                         launch=math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)*max(.1,1+physics_rng.gauss(0,.035+.12*(1-skill)+.035*pressure))
                         angle=physics_rng.gauss(0,.008+.025*(1-skill)+.012*pressure)
