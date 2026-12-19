@@ -36,7 +36,7 @@ def match(s,h,a,r):
     def aerial_duel(x,y,context,chance):
         return duels.aerial_duel(contest_foul, aerial_rng, stats, minute, aerial_events, x, y, context, chance)
     def challenge_foul(marker,victim,kind,i,j,base=.26):
-        booked=bool(stats[marker]['yellow']); aggression=has(marker,'aggressive')
+        booked=bool(stats[marker]['yellow']); aggression=eff(marker,'aggression')/100
         risk=base*(1+.20*aggression+.14*(press[j]-.5))*((.25+.4*(20-p(marker)['professionalism'])/20) if booked else 1)
         if kind in ('aerial','second-ball','holding','push','tactical trip','obstruction','attacking holding') and in_box(j): risk*=.35
         if discipline_rng.random()>=risk: return False
@@ -95,7 +95,7 @@ def match(s,h,a,r):
         receiver_depth=position(receiver,i,'attack')[2]
         backline=1-sorted(defensive_depth(d,j) for d in line[j])[1] if len(line[j])>=2 else .98
         behind_line=receiver_depth>=backline-.08 and receiver_depth<=backline+.03
-        awareness=eff(k,'decision')/100
+        awareness=(eff(k,'decision')+eff(k,'vision'))/200
         high=clamp((press[j]-.35)*2,0,1)
         crowded=mean([coverage(d,-y,False,j) for d in defenders])
         opposite=mean([coverage(d,-x,False,j) for d in defenders])
@@ -493,7 +493,7 @@ def match(s,h,a,r):
                             available.remove(k)
                             pos,ow,od=position(k,i,'attack')
                             distance=math.hypot(105*(td-od),34*(tw-ow))
-                            fraction=min(1,(2+eff(k,'pace')/20)*eff(k,'decision')/100/max(distance,.01))
+                            fraction=min(1,(2+eff(k,'acceleration')/20)*(eff(k,'off_the_ball')+eff(k,'teamwork'))/200/max(distance,.01))
                             movement_positions[i][k]=(pos,ow+(tw-ow)*fraction,od+(td-od)*fraction)
                             coordinated['support_moves']+=int(distance>.5)
                     receiver=select_receiver(carrier,options)
@@ -504,7 +504,7 @@ def match(s,h,a,r):
                     # Take-ons during build-up replace a pass, rather than adding free progression.
                     if not (kick and step==0) and role(carrier)!='GK' and nearby and move_rng.random()<0.78*clamp(.048+.035*has(carrier,'dribbler')+.018*has(carrier,'flair')+.012*(role(carrier) in ('LW','RW','LM','RM')),.02,.15):
                         opponent=nearby[0]
-                        pace=eff(carrier,'pace'); technique=(eff(carrier,'passing')+eff(carrier,'finish'))/2
+                        pace=eff(carrier,'pace'); technique=(eff(carrier,'dribbling')+eff(carrier,'agility')+eff(carrier,'balance'))/3
                         move=move_rng.choices(['burst','knock_and_run','body_feint','stepover','nutmeg','roulette','drag_back','elastico','rainbow_flick'],[pace/4,pace/6,technique/4,technique/7*(1+has(carrier,'flair')),2,1,5,.5,.08])[0]
                         skill=pace if move in ('burst','knock_and_run') else technique
                         kind=tackle_type(opponent,carrier)
@@ -661,7 +661,7 @@ def match(s,h,a,r):
                 continue
             aerial_edge=max(eff(k,'aerial') for k in attackers)-max(eff(k,'aerial') for k in defenders)
             def anticipation(k):
-                return p(k).get('anticipation',.6*p(k)['decision']+.4*p(k)['passing'])/100
+                return eff(k,'anticipation')/100
             if restart is None and not pending and abs(ball[1]-34)>=7 and (ball[0] if i==0 else 105-ball[0])>=52.5:
                 side=math.copysign(1,(ball[1]-34)*(1 if i==0 else -1))
                 runners=[k for k in attackers if k!=creator and role(k) in ('ST','LW','RW','LM','RM','AM','CM')]
@@ -704,7 +704,7 @@ def match(s,h,a,r):
                 holder=creator; transition=i; coordinated["possession_recycles"]+=1; continue
             dribble=not pending and not early_delivery and restart is None and r.random()<clamp(.18+.08*has(creator,'dribbler')+.05*has(creator,'flair')+.025*wide+.10*direct[i]*abs(attack_width(creator,i))*(1-clamp(pressure_reach(marker,j),0,1))-.02*max(0,support-2),.08,.42)
             if dribble:
-                pace=eff(creator,'pace'); technique=(eff(creator,'passing')+eff(creator,'finish'))/2; power=eff(creator,'strength'); flair=has(creator,'flair')
+                pace=eff(creator,'pace'); technique=(eff(creator,'dribbling')+eff(creator,'agility')+eff(creator,'balance'))/3; power=eff(creator,'strength'); flair=eff(creator,'flair')/100
                 moves=['burst','knock_and_run','body_feint','stepover','shield_and_turn','nutmeg','roulette','drag_back','elastico','rainbow_flick']
                 move=move_rng.choices(moves,[pace/4*(1+direct[i]),pace/6*(1+wide)*(1+direct[i]),technique/4,technique/7*(1+flair),0,2*(1+flair),1*(1+flair),5, .5*(1+flair),.08*(1+flair)])[0]
                 skill=pace if move in ('burst','knock_and_run') else power if move=='shield_and_turn' else technique
@@ -923,7 +923,7 @@ def match(s,h,a,r):
             if restart: quality={'penalty':.76,'direct_free_kick':.065,'corner':.105,'indirect_free_kick':.13}[restart]
             if restart is None and has(shooter,'longshot') and r.random()<.35: quality*=.55
             # Technique is chosen before resolution; cross represents an aerial delivery.
-            flair=1+has(shooter,'flair')
+            flair=1+eff(shooter,'flair')/100
             if cross and aerial:
                 technique=shot_rng.choices(['header','diving_header','volley','half_volley','overhead_kick'],[75+eff(shooter,'aerial')/10,2,12,10,flair])[0]
             elif restart=='penalty':
