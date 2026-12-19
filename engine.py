@@ -1023,7 +1023,7 @@ def match(s,h,a,r):
             stats[shooter]['shots_'+technique]+=1
             zones[i][zone_name+'_shots']+=1; zones[i][zone_name+'_xg']+=quality
             recent[i].append((minute,zone,quality)); xg[i]+=quality; stats[shooter]['shots']+=1; stats[shooter]['xg']+=quality
-            gk=keepers[0] if keepers else None; keeper=eff(gk,'keeping') if gk else 25
+            gk=keepers[0] if keepers else None; keeper=(.4*eff(gk,'gk_reflexes')+.35*eff(gk,'gk_positioning')+.25*eff(gk,'gk_diving')) if gk else 25
             chance=clamp(quality*.83*math.exp((eff(shooter,'finish')+2*has(shooter,'power')-75)/85-(keeper-75)/85),.008,.85)
             if restart=='penalty': chance=clamp(.76+(eff(shooter,'penalty')-75)/300-(keeper-75)/400,.55,.9)
             if restart!='penalty' and defense_rng.random()<clamp(.18*(eff(marker,'defend')/75)*coverage(marker,-zone,False,j)*(1+.25*has(marker,'blocker')),.03,.32):
@@ -1063,7 +1063,7 @@ def match(s,h,a,r):
                     if gk: stats[gk]['saves']+=1
                     if gk:
                         force={'power':1.4,'volley':1.25,'half_volley':1.1,'chip':.55,'tap_in':.65}.get(technique,1)
-                        control=clamp(keeper/85,.45,1.2)
+                        control=clamp(eff(gk,'gk_handling')/85,.45,1.2)
                         save_type=restart_rng.choices(['caught','collected','parried_safe','parried_danger','fumble','fingertip'],[32*control/force,15*control/force,24*force,15*force/control,3/control,11*force])[0]
                         shot['save_type']=save_type; stats[gk]['save_'+save_type]+=1
                         transition=j
