@@ -21,7 +21,7 @@ def pass_probability(pass_geometry, pressure_reach, j, line, role, press, eff, d
     pressure=max((pressure_reach(d,j) for d in line[j] if role(d)!='GK'),default=0)*press[j]
     return clamp(.96+(eff(k,'passing')-70)/350-.0018*distance-.07*pressure+.4*difficulty.get(kind,0),.35,.99)
 
-def select_receiver(pass_geometry, pass_probability, direct, i, transition, eff, choose, k,options,progressive=False):
+def select_receiver(pass_geometry, pass_probability, direct, i, transition, eff, choose, k,options,progressive=False,wide_space=None):
     weights=[]
     for receiver in options:
         geometry=pass_geometry(receiver)
@@ -29,6 +29,6 @@ def select_receiver(pass_geometry, pass_probability, direct, i, transition, eff,
         safety=pass_probability(k,receiver,geometry=geometry)-.12*geometry[2]
         ambition=(.4+direct[i]+.35*progressive+.3*(transition==i))
         reward=clamp(forward/35,-1,1)*ambition
-        weights.append(math.exp((2+8*eff(k,'decision')/100)*safety+reward)*(.7+.3*eff(receiver,'decision')/100))
+        weights.append(math.exp((2+8*eff(k,'decision')/100)*safety+reward+(wide_space(receiver)*eff(k,'decision')/100 if wide_space else 0))*(.7+.3*eff(receiver,'decision')/100))
     return choose(options,weights)
 
