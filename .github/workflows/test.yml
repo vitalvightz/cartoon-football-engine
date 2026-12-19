@@ -89,7 +89,7 @@ jobs:
               for _ in range(6):
                   for m in engine.advance(state):
                       for e in m['pass_events']:
-                          if e['stage']!='build_up' or e['technique']!='short': continue
+                          if e.get('stage')!='build_up' or e.get('technique')!='short': continue
                           c['attempts']+=1
                           c['completed']+=int(e['completed'])
                           if 'physics' in e:
