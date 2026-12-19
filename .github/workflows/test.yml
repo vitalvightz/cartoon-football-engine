@@ -11,31 +11,14 @@ jobs:
         with:
           fetch-depth: 0
       - run: python -m compileall -q .
-      - run: git show 0a6539ba743b2c4dc9fb691fef93a50705a31cd5:engine.py > /tmp/original.py
+
       - run: |
           python - <<'PY'
           import sys, json
           from collections import Counter
           sys.path.insert(0, '/tmp')
-          import original, engine
-          import types, inspect
-          source = inspect.getsource(engine)
-          variants = [('Z13', original), ('Z14', engine)]
-          reversals = {
-              'Z14_old_timing': [('timing_rng.uniform(.5,1.5)', 'timing_rng.uniform(3,7)')],
-              'Z14_old_entry': [("if depth>.55 and timing_rng.random()<clamp((depth-.55)*eff(carrier,'decision')/80*(1-.65*clamp(pressure,0,1)),0,.45):", "if timing_rng.random()<clamp((depth-.25)*.65*eff(carrier,'decision')/80,.025,.65):")],
-              'Z14_old_recycling': [('overload<-.5 and pressure_reach(marker,j)>.5', 'r.random()>.83')],
-              'Z14_relaxed_entry': [("if depth>.55 and timing_rng.random()<clamp((depth-.55)*eff(carrier,'decision')/80*(1-.65*clamp(pressure,0,1)),0,.45):", "if depth>.48 and timing_rng.random()<clamp((depth-.48)*eff(carrier,'decision')/80*(1-.45*clamp(pressure,0,1)),0,.45):")]
-          }
-          for label, edits in reversals.items():
-              code = source
-              for old, new in edits:
-                  assert old in code, old
-                  code = code.replace(old, new, 1)
-              mod = types.ModuleType(label)
-              exec(compile(code, label, 'exec'), mod.__dict__)
-              variants.append((label, mod))
-          for label, mod in variants:
+          import engine
+          for label, mod in [('Z14.1', engine)]:
               state = mod.new()
               totals = Counter()
               count = 0
@@ -43,8 +26,8 @@ jobs:
                   games = mod.advance(state)
                   for m in games:
                       count += 1
-                      totals['goals'] += sum(m['score'])
-                      totals['xg'] += sum(m['xg'])
+                      totals['match_goals'] += sum(m['score'])
+                      totals['match_xg'] += sum(m['xg'])
                       for st in m['team_stats'].values():
                           totals.update(st)
                       totals['aerial_duels'] += len(m['aerial_events'])
