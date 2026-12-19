@@ -21,6 +21,8 @@ def match(s,h,a,r):
         nonlocal next_restart
         if next_restart is None: next_restart=(kind,team,reason)
     ball=[52.5,34.0]; ball_events=[]
+    ball_position=(52.5,34.0,ball_logic.BALL_RADIUS)
+    ball_velocity=(0,0,0); ball_spin=(0,0,0); flight_time=0.0
     def locate(team,depth,wide):
         return ball_logic.locate(ball, team, depth, wide)
     def ball_path(team, dx, dy, reason):
@@ -334,9 +336,17 @@ def match(s,h,a,r):
     simulation_ticks=0
     clock=0.0
     def advance_time(seconds):
-        nonlocal clock, simulation_ticks
+        nonlocal clock, simulation_ticks, ball_position, ball_velocity, ball_spin, flight_time
         ticks=max(1,round(seconds/tick))
         move_players(ticks)
+        if holder in movement_positions[possession_team] and next_restart is None:
+            _,x,y=movement_positions[possession_team][holder]
+            ball_position=(x,y,ball_logic.BALL_RADIUS)
+            ball_velocity=(*velocities[holder],0)
+            ball_spin=(0,0,0); flight_time=0.0
+        else:
+            ball_position=(*ball,ball_logic.BALL_RADIUS)
+            ball_velocity=(0,0,0); ball_spin=(0,0,0); flight_time=0.0
         simulation_ticks+=ticks
         clock=round(clock+ticks*tick,1)
     timing_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:timing"); sequence_lengths=[]
@@ -1069,7 +1079,7 @@ def match(s,h,a,r):
         if k in P:
             q['apps']+=1; q['rated_apps']+=1; q['rating_sum']+=ratings[k]; q['goals']+=st['goals']; q['assists']+=st['assists']; q['form']=clamp(.60*q['form']+(1.0+.01*q['ambition'])*(rating-6.8),-3,3)
     team_stats={t:dict(sum((Counter(st) for k,st in stats.items() if k.startswith(t+'/')),Counter())) for t in sides}
-    return dict(physical_stats={k:dict(distance_m=round(distance_covered[k],1),top_speed_kmh=round(top_speeds[k]*3.6,2)) for k in distance_covered},ball_events=ball_events,final_ball_xy=ball,restart_events=restart_events,aerial_events=aerial_events,defensive_events=defensive_events,tackle_events=tackle_events,dribble_events=dribble_events,movement_events=movement_events,pass_events=pass_events,shot_events=shot_events,coordinated=dict(coordinated),tactical_evidence=dict(shots=recent,turnovers=turnovers),phase_formations=dict(zip(sides,phase_shapes)),formations=dict(zip(sides,shapes)),zones={t:dict(zones[i]) for i,t in enumerate(sides)},team_stats=team_stats,day=s['day']+1,home=h,away=a,score=score,xg=[round(x,2) for x in xg],possession=[round(100*x/max(1,sum(poss))) for x in poss],goals=goals,events=events,ratings=ratings,stats={k:dict(v) for k,v in stats.items()})
+    return dict(physical_stats={k:dict(distance_m=round(distance_covered[k],1),top_speed_kmh=round(top_speeds[k]*3.6,2)) for k in distance_covered},ball_events=ball_events,final_ball_xy=ball,ball_state=dict(position=ball_position,velocity=ball_velocity,spin=ball_spin,flight_time=flight_time,holder=holder),restart_events=restart_events,aerial_events=aerial_events,defensive_events=defensive_events,tackle_events=tackle_events,dribble_events=dribble_events,movement_events=movement_events,pass_events=pass_events,shot_events=shot_events,coordinated=dict(coordinated),tactical_evidence=dict(shots=recent,turnovers=turnovers),phase_formations=dict(zip(sides,phase_shapes)),formations=dict(zip(sides,shapes)),zones={t:dict(zones[i]) for i,t in enumerate(sides)},team_stats=team_stats,day=s['day']+1,home=h,away=a,score=score,xg=[round(x,2) for x in xg],possession=[round(100*x/max(1,sum(poss))) for x in poss],goals=goals,events=events,ratings=ratings,stats={k:dict(v) for k,v in stats.items()})
 
 if __name__=='__main__':
     from main import main
