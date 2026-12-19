@@ -739,11 +739,14 @@ def predict_trajectory(state, steps, *, phase=0, surface=DEFAULT_SURFACE, atmosp
     """Yield future states and events using live physics, without speculative player contacts.
 
     Steps count physics ticks (including any unfinished initial tick).
-    Times remain on the original ball clock. Stop at a terminal boundary.
+    Times remain on the original ball clock. Stop at rest or a terminal boundary.
     """
     if type(steps) is not int or steps < 0:
         raise ValueError("Prediction steps must be a non-negative integer")
     for _ in range(steps):
+        if (state.position[2] <= BALL_RADIUS and not any(state.velocity)
+                and (not surface.sliding or not surface.friction or not any(state.spin[:2]))):
+            break
         state, events = step_ball_with_events(state, phase, surface=surface,
                                              atmosphere=atmosphere, properties=properties)
         yield state, events

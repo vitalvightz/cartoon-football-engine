@@ -1335,6 +1335,21 @@ class TrajectoryPredictionTests(unittest.TestCase):
         self.assertEqual((state, events), ball.step_ball_with_events(initial))
         self.assertAlmostEqual(state.elapsed-initial.elapsed, PHYSICS_DT/2)
 
+    def test_prediction_stops_at_rest(self):
+        self.assertEqual(list(ball.predict_trajectory(BallState(), 240)), [])
+        initial = BallState((30,34,BALL_RADIUS), (.01,0,0))
+        samples = list(ball.predict_trajectory(initial, 240))
+        self.assertTrue(samples)
+        self.assertLess(len(samples), 240)
+        self.assertEqual(samples[-1][0].velocity, (0,0,0))
+
+    def test_prediction_retains_spin_driven_motion(self):
+        initial = BallState((30,34,BALL_RADIUS), spin=(0,10,0))
+        surface = ball.Surface(sliding=True)
+        state, events = next(ball.predict_trajectory(initial, 1, surface=surface))
+        self.assertGreater(state.velocity[0], 0)
+        self.assertEqual((state, events), ball.step_ball_with_events(initial, surface=surface))
+
     def test_prediction_step_limit(self):
         self.assertEqual(list(ball.predict_trajectory(BallState(), 0)), [])
         with self.assertRaises(ValueError):
