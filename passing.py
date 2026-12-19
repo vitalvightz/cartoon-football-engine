@@ -19,7 +19,15 @@ def pass_geometry(ball, i, j, position, attack_width, line, role, defensive_dept
 def pass_probability(pass_geometry, pressure_reach, j, line, role, press, eff, difficulty, k,receiver,kind='short',geometry=None):
     distance,forward,obstruction=geometry if geometry is not None else pass_geometry(receiver)
     pressure=max((pressure_reach(d,j) for d in line[j] if role(d)!='GK'),default=0)*press[j]
-    return clamp(.96+(.75*eff(k,'passing')+.15*eff(k,'technique')+.10*eff(receiver,'first_touch')-70)/350-.0018*distance-.0025*max(0,distance-20)-.07*pressure+.4*difficulty.get(kind,0),.35,.99)
+    long_weight=clamp((distance-15)/25,0,1)
+    delivery=(1-long_weight)*eff(k,'passing')+long_weight*eff(k,'long_passing')
+    accuracy=clamp(.96+(.85*delivery+.15*eff(k,'technique')-70)/350-.0018*distance-.0025*max(0,distance-20)-.07*pressure+.4*difficulty.get(kind,0),.35,.99)
+    speed=6 if kind!='chipped' else 10
+    return accuracy*control_probability(eff(receiver,'first_touch'),eff(receiver,'composure'),eff(receiver,'balance'),speed,pressure)
+
+def control_probability(first_touch,composure,balance,speed,pressure):
+    difficulty=max(0,speed-6)*.012+clamp(pressure,0,1)*.08*(1-composure/100)
+    return clamp(.98+(.8*first_touch+.2*balance-70)/500-difficulty,.45,.995)
 
 def select_receiver(pass_geometry, pass_probability, direct, i, transition, eff, choose, k,options,progressive=False,wide_space=None):
     weights=[]
