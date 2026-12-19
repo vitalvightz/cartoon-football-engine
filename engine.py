@@ -417,6 +417,7 @@ def match(s,h,a,r):
                 height=clamp(.25+.55*press[j]-.15*(transition==i),.1,.9)
                 timing=(eff(receiver,'decision')+eff(carrier,'decision'))/200
                 risk=clamp((.035+.18*height)*organisation*(1.5-timing)*(1.4 if kind=='through_ball' else .55),.005,.25)
+                if len(line[j])>=2 and depth<=max(.5,(ball[0] if i==0 else 105-ball[0])/105,1-sorted(defensive_depth(d,j) for d in line[j])[1]): return False
                 if defense_rng.random()>=risk: return False
                 stats[receiver]['offsides']+=1
                 intervention(max(back,key=lambda d:eff(d,'decision')),'offsides_provoked','offside')
