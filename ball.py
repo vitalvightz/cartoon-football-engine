@@ -113,3 +113,36 @@ def strike_velocity(kind,direction,shot_power,technique,rng,foot=1):
     c,s=math.cos(direction),math.sin(direction)
     horizontal=speed*math.cos(elevation)
     return (horizontal*c,horizontal*s,speed*math.sin(elevation)),(-top*s,top*c,side)
+
+def swept_contact(start,end,centre,radius):
+    """First contact fraction along a segment against a sphere."""
+    delta=tuple(b-a for a,b in zip(start,end))
+    offset=tuple(a-b for a,b in zip(start,centre))
+    c=sum(v*v for v in offset)-radius*radius
+    if c<=0: return 0.0
+    a=sum(v*v for v in delta)
+    if not a: return None
+    b=sum(u*v for u,v in zip(offset,delta))
+    disc=b*b-a*c
+    if disc<0: return None
+    t=(-b-math.sqrt(disc))/a
+    return t if 0<=t<=1 else None
+
+def contact_velocity(velocity,normal,surface_velocity=(0,0,0),restitution=.55,friction=.2):
+    """Reflect relative normal velocity and reduce tangential velocity."""
+    relative=tuple(v-u for v,u in zip(velocity,surface_velocity))
+    inward=sum(v*n for v,n in zip(relative,normal))
+    if inward>=0: return velocity
+    return tuple(u+(v-inward*n)*(1-friction)-restitution*inward*n
+                 for u,v,n in zip(surface_velocity,relative,normal))
+
+def goal_crossing(start,end,team):
+    # The entire ball must cross the goal line and fit between posts and bar.
+    plane=105+BALL_RADIUS if team==0 else -BALL_RADIUS
+    dx=end[0]-start[0]
+    if dx*(1 if team==0 else -1)<=0: return False
+    t=(plane-start[0])/dx
+    if not 0<=t<=1: return False
+    y=start[1]+t*(end[1]-start[1])
+    z=start[2]+t*(end[2]-start[2])
+    return abs(y-34)<=3.66-BALL_RADIUS and BALL_RADIUS<=z<=2.44-BALL_RADIUS
