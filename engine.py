@@ -588,6 +588,12 @@ def match(s,h,a,r):
             support=sum(w*math.exp(-4*(defensive_depth(k,j)-.35)**2) for k,w in zip(defenders,local) if k!=marker)
             runners=sum(coverage(k,zone,True,i) for k in attackers if role(k) in ('ST','LW','RW','LM','RM','AM','CM'))
             overload=clamp(runners-support-1,-3,3)
+            # Count players close enough to combine or challenge on the actual ball-side flank.
+            if restart is None and abs(ball[1]-34)>=14:
+                local_attack=1+sum(math.hypot(105*position(k,i,'attack')[2]-(ball[0] if i==0 else 105-ball[0]),34*attack_width(k,i)-(ball[1]-34)*(1 if i==0 else -1))<=15 for k in attackers if k!=creator and role(k)!='GK')
+                local_defend=sum(math.hypot(105*defensive_depth(k,j)-(ball[0] if j==0 else 105-ball[0]),34*defensive_width(k,j)-(ball[1]-34)*(1 if j==0 else -1))<=15 for k in defenders if role(k)!='GK')
+                overload=clamp(local_attack-local_defend,-3,3)
+                coordinated['wide_overload' if overload>0 else 'wide_underload' if overload<0 else 'wide_even']+=1
             zone_name={-1:'left',0:'centre',1:'right'}[zone]
             zones[i][zone_name+'_attacks']+=1
             stats[marker]['defensive_contests']+=1
@@ -664,7 +670,7 @@ def match(s,h,a,r):
                 eligible=[k for k in attackers if k!=creator and role(k) in ('ST','LW','RW','LM','RM','AM','CM','LB','RB')]
                 if eligible and move_rng.random()<.45:
                     runner=move_rng.choices(eligible,[coverage(k,zone,True,i)*(.5+eff(k,'decision')/100)*(1+width_preference[i]*(wide and lane(k)==lane(creator) and lane(k)!=0)) for k in eligible])[0]
-                    run=move_rng.choices(['blindside','overlap','support','decoy','underlap','in_behind','drop_deep'],[3,3*(1+width_preference[i]) if wide and lane(runner)==lane(creator) and lane(runner)!=0 else 0,4,2,2 if wide else 0,3*(1+press[j]+counterattack),2])[0]
+                    run=move_rng.choices(['blindside','overlap','support','decoy','underlap','in_behind','drop_deep'],[3,3*(1+width_preference[i]+max(0,overload)) if wide and lane(runner)==lane(creator) and lane(runner)!=0 else 0,4,2,2 if wide else 0,3*(1+press[j]+counterattack),2])[0]
                     movement_events.append(dict(minute=minute,player=runner,carrier=creator,technique=run,zone=zone))
                     stats[runner]['run_'+run]+=1
                     pos,w,d=position(runner,i,'attack'); w=attack_width(runner,i)
