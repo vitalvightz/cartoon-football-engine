@@ -620,9 +620,9 @@ def match(s,h,a,r):
             if restart is None and not pending and abs(ball[1]-34)>=7 and (ball[0] if i==0 else 105-ball[0])>=52.5:
                 side=math.copysign(1,(ball[1]-34)*(1 if i==0 else -1))
                 runners=[k for k in attackers if k!=creator and role(k) in ('ST','LW','RW','LM','RM','AM','CM')]
-                used=set(); tracked=set()
+                used_runners=set(); tracked=set()
                 for roles,tw,td in [(('ST',),side*.15,.94),(('LW','RW','LM','RM'),-side*.22,.93),(('AM','CM'),0,.87),(('CM','AM'),0,.79)]:
-                    options=[k for k in runners if k not in used and role(k) in roles and (roles[0]!='LW' or attack_width(k,i)*side<0)]
+                    options=[k for k in runners if k not in used_runners and role(k) in roles and (roles[0]!='LW' or attack_width(k,i)*side<0)]
                     if not options: continue
                     k=max(options,key=lambda k:position(k,i,'attack')[2]+eff(k,'decision')/200)
                     pos,_,d=position(k,i,'attack'); width=attack_width(k,i)
@@ -633,7 +633,7 @@ def match(s,h,a,r):
                     distance=math.hypot(105*(td-d),34*(tw-width))
                     fraction=min(1,(8+eff(k,'pace')/8)/max(distance,.01))
                     movement_positions[i][k]=(pos,width+(tw-width)*fraction,d+(td-d)*fraction)
-                    used.add(k)
+                    used_runners.add(k)
                     coordinated['box_runs']+=1
                     options=[op for op in defenders if role(op)!='GK' and op not in tracked and op!=marker]
                     if options:
