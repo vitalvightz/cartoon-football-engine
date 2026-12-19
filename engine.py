@@ -187,7 +187,7 @@ def match(s,h,a,r):
     def pass_probability(k,receiver,kind='short',geometry=None):
         return passing.pass_probability(pass_geometry, pressure_reach, j, line, role, press, eff, difficulty, k, receiver, kind, geometry)
     def select_receiver(k,options,progressive=False):
-        return passing.select_receiver(pass_geometry, pass_probability, direct, i, transition, eff, choose, k, options, progressive)
+        return passing.select_receiver(pass_geometry, pass_probability, direct, i, transition, eff, choose, k, options, progressive, wide_space=lambda receiver: width_preference[i]*abs(attack_width(receiver,i))*(1-max((math.exp(-math.hypot(105*(1-defensive_depth(d,j)-position(receiver,i,'attack')[2]),34*(defensive_width(d,j)+attack_width(receiver,i)))/8) for d in line[j] if role(d)!='GK'),default=0)))
     def pressure_order(candidates,team):
         return defending.pressure_order(line, pressure_reach, eff, candidates, team)
     def intervention(k,kind,outcome):
