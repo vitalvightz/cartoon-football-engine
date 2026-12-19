@@ -102,17 +102,24 @@ STRIKES={
     'half_volley':(.9,10,1,3)
 }
 
-def strike_velocity(kind,direction,shot_power,technique,rng,foot=1):
+def strike_velocity(kind,direction,shot_power,technique,rng,foot=1,placement=70,composure=70,balance=70,pressure=0,incoming=(0,0,0)):
     speed,elevation,side,top=STRIKES[kind]
     error=1-clamp(technique,1,99)/100
-    direction+=rng.gauss(0,.02+.12*error)
-    elevation=math.radians(elevation+rng.gauss(0,1+5*error))
+    pressure=clamp(pressure,0,1)
+    stability=1-clamp(balance,1,99)/100
+    placement_error=1-clamp(placement,1,99)/100
+    stress=pressure*(1-clamp(composure,1,99)/100)
+    direction+=rng.gauss(0,.01+.08*placement_error+.04*error+.04*stability+.08*stress)
+    elevation=math.radians(elevation+rng.gauss(0,1+5*error+3*stability+4*stress))
     speed*= (15+20*clamp(shot_power,1,99)/99)*max(.5,1+rng.gauss(0,.03+.12*error))
     side=2*math.pi*(foot*side+rng.gauss(0,.15+2*error))
     top=2*math.pi*(top+rng.gauss(0,.15+2*error))
     c,s=math.cos(direction),math.sin(direction)
     horizontal=speed*math.cos(elevation)
-    return (horizontal*c,horizontal*s,speed*math.sin(elevation)),(-top*s,top*c,side)
+    velocity=(horizontal*c,horizontal*s,speed*math.sin(elevation))
+    if kind in ('volley','half_volley'):
+        velocity=tuple(v+.15*u for v,u in zip(velocity,incoming))
+    return velocity,(-top*s,top*c,side)
 
 def swept_contact(start,end,centre,radius):
     """First contact fraction along a segment against a sphere."""
@@ -146,3 +153,11 @@ def goal_crossing(start,end,team):
     y=start[1]+t*(end[1]-start[1])
     z=start[2]+t*(end[2]-start[2])
     return abs(y-34)<=3.66-BALL_RADIUS and BALL_RADIUS<=z<=2.44-BALL_RADIUS
+
+def challenge_commitment(aggression,bravery,decision,temperament,opportunity,risk):
+    opportunity=clamp(opportunity,0,1)
+    risk=clamp(risk,0,1)
+    willingness=(.65*aggression+.35*bravery)/100
+    judgement=decision/100
+    restraint=temperament/20
+    return clamp(opportunity*(.35+.65*willingness)-risk*(.2+.4*judgement+.2*restraint),0,1)
