@@ -59,8 +59,8 @@ def new():
     for t,raw in ROSTERS.items():
         teams[t]=[]
         for n,pos,o in [x.split(':') for x in raw.split(',')]:
-            key=t+'/'+n; o=int(o); tr=TRAITS[key].split(); att=pos in ('ST','LW','RW','AM'); de=pos in ('CB','LB','RB','DM'); mid=pos in ('CM','AM','DM','LM','RM');
-            p=dict(name=n,pos=pos,ovr=o,traits=tr,finish=clamp(o+(4 if att else -24),15,99),passing=clamp(o+(3 if mid else -7)+('vision' in tr)*3,15,99),defend=clamp(o+(5 if de else -23)+('blocker' in tr)*3,15,99),pace=clamp(o-5+('rapid' in tr)*6-('slow' in tr)*10,15,99),strength=clamp(o-8+('physical' in tr)*5,15,99),aerial=clamp(o-10+('aerial' in tr)*6,15,99),stamina=clamp(o-5+('tireless' in tr)*5-('lazy' in tr)*5,20,99),decision=clamp(o+('vision' in tr)*3-('distracted' in tr)*6,10,99),keeping=o if pos=='GK' else 15,fitness=100,form=0,ban=0,injury=0,yellows=0,goals=0,assists=0,apps=0,rating_sum=0,rated_apps=0)
+            key=t+'/'+n; o=int(o); tr=TRAITS[key].split()
+            p=dict(name=n,pos=pos,ovr=o,traits=tr,**{attr:PROFILES[key][attr] for attr in PROFILE_KEYS[:9]},fitness=100,form=0,ban=0,injury=0,yellows=0,goals=0,assists=0,apps=0,rating_sum=0,rated_apps=0)
             p.update(PROFILES[key]); p["composure"]=round((p["decision"]+5*p["temperament"])/2); p["delivery"]=round(.65*p["passing"]+.35*p["decision"]); p["penalty"]=round(.65*p["finish"]+.35*p["composure"]); players[key]=p; teams[t].append(key)
     s=dict(day=1,teams=teams,players=players,history=[],seed=20261219)
     for h,a,g1,g2 in FIRST:
@@ -187,7 +187,6 @@ def match(s,h,a,r):
         elif dy<0: edges.append(((-1-y)/dy,'side'))
         hits=[(t,edge) for t,edge in edges if 0<=t<=1]
         fraction,edge=min(hits) if hits else (1,None)
-        sign=1 if team==0 else -1
         ball[:]=[clamp(start[0]+sign*105*dx*fraction,0,105),clamp(start[1]+sign*34*dy*fraction,0,68)]
         ball_events.append(dict(minute=minute,reason=reason,start=start,end=ball.copy(),last_touch=sides[team],boundary=edge))
         if edge is None: return False
