@@ -170,7 +170,7 @@ def match(s,h,a,r):
         return -1 if pos in ('LW','LM','LB') else 1 if pos in ('RW','RM','RB') else 0
     def attack_width(k,team):
         pos,wide,depth=position(k,team,"attack")
-        return wide if k in movement_positions[team] else math.copysign(.90,wide) if pos in ('LW','RW','LM','RM','LB','RB') and wide else wide
+        return wide if k in movement_positions[team] else math.copysign(.65+.33*width_preference[team],wide) if pos in ('LW','RW','LM','RM','LB','RB') and wide else wide
     tracking=set(); clearance_chance=None
     movement_positions=[{},{}]
     def position(k,team,phase):
@@ -613,11 +613,11 @@ def match(s,h,a,r):
             # Each minute samples a possession, then a contest, then a possible shot.
             if not pending and not early_delivery and restart is None and overload<-.5 and pressure_reach(marker,j)>.5:
                 holder=creator; transition=i; coordinated["possession_recycles"]+=1; continue
-            dribble=not pending and not early_delivery and restart is None and r.random()<clamp(.18+.08*has(creator,'dribbler')+.05*has(creator,'flair')+.025*wide-.02*max(0,support-2),.08,.42)
+            dribble=not pending and not early_delivery and restart is None and r.random()<clamp(.18+.08*has(creator,'dribbler')+.05*has(creator,'flair')+.025*wide+.10*direct[i]*abs(attack_width(creator,i))*(1-clamp(pressure_reach(marker,j),0,1))-.02*max(0,support-2),.08,.42)
             if dribble:
                 pace=eff(creator,'pace'); technique=(eff(creator,'passing')+eff(creator,'finish'))/2; power=eff(creator,'strength'); flair=has(creator,'flair')
                 moves=['burst','knock_and_run','body_feint','stepover','shield_and_turn','nutmeg','roulette','drag_back','elastico','rainbow_flick']
-                move=move_rng.choices(moves,[pace/4,pace/6*(1+wide),technique/4,technique/7*(1+flair),0,2*(1+flair),1*(1+flair),5, .5*(1+flair),.08*(1+flair)])[0]
+                move=move_rng.choices(moves,[pace/4*(1+direct[i]),pace/6*(1+wide)*(1+direct[i]),technique/4,technique/7*(1+flair),0,2*(1+flair),1*(1+flair),5, .5*(1+flair),.08*(1+flair)])[0]
                 skill=pace if move in ('burst','knock_and_run') else power if move=='shield_and_turn' else technique
                 penalty={'nutmeg':.08,'roulette':.07,'elastico':.12,'rainbow_flick':.22,'stepover':.025}.get(move,0)
             else: skill=0; penalty=0
@@ -663,8 +663,8 @@ def match(s,h,a,r):
             if not pending and restart is None and len(attackers)>1:
                 eligible=[k for k in attackers if k!=creator and role(k) in ('ST','LW','RW','LM','RM','AM','CM','LB','RB')]
                 if eligible and move_rng.random()<.45:
-                    runner=move_rng.choices(eligible,[coverage(k,zone,True,i)*(.5+eff(k,'decision')/100) for k in eligible])[0]
-                    run=move_rng.choices(['blindside','overlap','support','decoy','underlap','in_behind','drop_deep'],[3,3 if wide and role(runner) in ('LB','RB','LM','RM','LW','RW') else 0,4,2,2 if wide else 0,3*(1+press[j]+counterattack),2])[0]
+                    runner=move_rng.choices(eligible,[coverage(k,zone,True,i)*(.5+eff(k,'decision')/100)*(1+width_preference[i]*(wide and lane(k)==lane(creator) and lane(k)!=0)) for k in eligible])[0]
+                    run=move_rng.choices(['blindside','overlap','support','decoy','underlap','in_behind','drop_deep'],[3,3*(1+width_preference[i]) if wide and lane(runner)==lane(creator) and lane(runner)!=0 else 0,4,2,2 if wide else 0,3*(1+press[j]+counterattack),2])[0]
                     movement_events.append(dict(minute=minute,player=runner,carrier=creator,technique=run,zone=zone))
                     stats[runner]['run_'+run]+=1
                     pos,w,d=position(runner,i,'attack'); w=attack_width(runner,i)
