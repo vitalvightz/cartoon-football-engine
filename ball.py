@@ -62,30 +62,35 @@ PHYSICS_DT=1/240  # Numerical resolution; convergence must be validated.
 
 @dataclass(frozen=True)
 class Surface:
-    """Measured effective coefficients; defaults preserve legacy trajectories."""
+    """Provisional effective coefficients; defaults preserve legacy trajectories.
+    Sliding and impact friction share one coefficient; spin decay affects vertical spin only."""
     rolling_decel: float=ROLL_DECEL
     restitution: float=RESTITUTION
     friction: float=.2
     sliding: bool=False
     spin_decay: float=0.
+    restitution_table: tuple=()
 
     def __post_init__(self):
         if not all(math.isfinite(v) and v>=0 for v in (self.rolling_decel,self.restitution,self.friction,self.spin_decay)) or self.restitution>1:
             raise ValueError("Invalid surface coefficients")
+        if self.restitution_table:
+            restitution_at(0,self.restitution_table)
 
-DEFAULT_SURFACE=Surface()
 
 def ground_motion(position,velocity,spin,dt,surface):
     """Coulomb sliding followed by rolling resistance for a thin-shell ball."""
     x,y,z=position
     vx,vy,_=velocity
     sx,sy,sz=spin
+    sz*=math.exp(-surface.spin_decay*dt)
     if surface.sliding:
         ux,uy=vx-BALL_RADIUS*sy,vy+BALL_RADIUS*sx
         slip=math.hypot(ux,uy)
         acceleration=surface.friction*GRAVITY
+        transition=slip/(2.5*acceleration) if acceleration else math.inf
         if slip and acceleration:
-            duration=min(dt,slip/(2.5*acceleration))
+            duration=min(dt,transition)
             dx,dy=-acceleration*duration*ux/slip,-acceleration*duration*uy/slip
             x+=(vx+dx/2)*duration
             y+=(vy+dy/2)*duration
@@ -94,16 +99,18 @@ def ground_motion(position,velocity,spin,dt,surface):
             sx+=1.5*dy/BALL_RADIUS
             sy-=1.5*dx/BALL_RADIUS
             dt-=duration
-        if math.hypot(vx-BALL_RADIUS*sy,vy+BALL_RADIUS*sx)<1e-9:
+        if slip<1e-9 or acceleration and transition<=duration:
             sx,sy=-vy/BALL_RADIUS,vx/BALL_RADIUS
         else:
-            return (x+vx*dt,y+vy*dt,BALL_RADIUS),(vx,vy,0.),(sx,sy,sz*math.exp(-surface.spin_decay*dt))
+            return (x+vx*dt,y+vy*dt,BALL_RADIUS),(vx,vy,0.),(sx,sy,sz)
     speed=math.hypot(vx,vy)
     decel=surface.rolling_decel
     duration=min(dt,speed/decel) if decel else dt
     scale=max(0,1-decel*dt/speed) if speed else 0
     distance=(1+scale)*duration/2
     return (x+vx*distance,y+vy*distance,BALL_RADIUS),(vx*scale,vy*scale,0.),(sx*scale if surface.sliding else sx,sy*scale if surface.sliding else sy,sz*math.exp(-surface.spin_decay*dt))
+
+DEFAULT_SURFACE=Surface()
 
 @dataclass(frozen=True)
 class BallState:
@@ -364,6 +371,8 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
     remaining=PHYSICS_DT if state.tick_fraction==1 else PHYSICS_DT*(1-state.tick_fraction)
     for _ in range(8):
         end_spin=spin
+        if surface!=DEFAULT_SURFACE and position[2]<=BALL_RADIUS and abs(velocity[2])<1e-6:
+            velocity=velocity[:2]+(0.,)
         if position[2]<=BALL_RADIUS and velocity[2]<0:
             # Do not let the legacy rolling branch swallow a downward impact.
             end,end_velocity=position,velocity
@@ -405,7 +414,7 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
         spin=tuple(a+fraction*(b-a) for a,b in zip(spin,end_spin))
         restitution=RESTITUTION
         if contact_surface=='ground':
-            restitution=surface.restitution
+            restitution=restitution_at(abs(velocity[2]),surface.restitution_table) if surface.restitution_table else surface.restitution
             position=position[:2]+(BALL_RADIUS,)
             # Legacy low-speed resting cutoff; to be calibrated with turf.
             if velocity[2]>=-.8: restitution=0.
