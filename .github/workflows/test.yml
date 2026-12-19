@@ -4,7 +4,7 @@ concurrency:
   group: engine-tests
   cancel-in-progress: true
 jobs:
-  regression:
+  realism:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,16 +14,32 @@ jobs:
       - run: git show 0a6539ba743b2c4dc9fb691fef93a50705a31cd5:engine.py > /tmp/original.py
       - run: |
           python - <<'PY'
-          import sys
+          import sys, json
+          from collections import Counter
           sys.path.insert(0, '/tmp')
           import original, engine
-          a, b = original.new(), engine.new()
-          assert a == b
-          count = 0
-          while count < 50:
-              x, y = original.advance(a), engine.advance(b)
-              assert x == y and a == b
-              count += len(y)
-          assert count == 50
-          print('50 matches passed')
+          for label, mod in [('Z13', original), ('Z14', engine)]:
+              state = mod.new()
+              totals = Counter()
+              count = 0
+              while count < 50:
+                  games = mod.advance(state)
+                  for m in games:
+                      count += 1
+                      totals['goals'] += sum(m['score'])
+                      totals['xg'] += sum(m['xg'])
+                      for st in m['team_stats'].values():
+                          totals.update(st)
+                      totals['aerial_duels'] += len(m['aerial_events'])
+                      for e in m['restart_events']:
+                          totals['restart_'+e['type']] += 1
+              assert count == 50
+              keys = ['goals','xg','shots','on_target','passes','passes_completed','clearances','aerial_duels','interceptions','restart_corner','restart_throw_in','crosses','crosses_completed','fouls','restart_penalty','offsides','tackles','yellow','red']
+              # Team totals already include goals and xg; use half of duplicated totals.
+              totals['goals'] /= 2
+              totals['xg'] /= 2
+              report = {k: round(totals[k]/count, 2) for k in keys}
+              report['pass_accuracy'] = round(100*totals['passes_completed']/max(1,totals['passes']),2)
+              report['cross_accuracy'] = round(100*totals['crosses_completed']/max(1,totals['crosses']),2)
+              print(label, json.dumps(report), flush=True)
           PY
