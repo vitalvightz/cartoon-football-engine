@@ -74,6 +74,9 @@ jobs:
                           totals['pressure_reachable_'+band]+=int(e['physics']['reachable'])
                           totals['pressure_total']+=1
                           totals['pressure_sum']+=p
+                      for e in m['tackle_events']:
+                          totals['tackle_outcome_'+e['outcome']]+=1
+                          totals['tackle_technique_'+e['technique']+'_'+e['outcome']]+=1
                       for shot in m['shot_events']:
                           totals['shoot_xg']+=shot['xg']
                           totals['shoot_conditional']+=shot['conditional_goal_probability']
@@ -96,7 +99,12 @@ jobs:
               report['pass_accuracy'] = round(100*totals['passes_completed']/max(1,totals['passes']),2)
               report['cross_accuracy'] = round(100*totals['crosses_completed']/max(1,totals['crosses']),2)
               report['dribble_accuracy'] = round(100*totals['dribbles_completed']/max(1,totals['dribbles']),2)
+              report['tackles_won']=report['tackles']
+              report['tackles_lost']=round(totals['tackles_lost']/count,2)
+              report['tackles']=round((totals['tackles']+totals['tackles_lost'])/count,2)
+              report['tackle_win_pct']=round(100*totals['tackles']/max(1,totals['tackles']+totals['tackles_lost']),2)
               print(label, json.dumps(report), flush=True)
+              print('TACKLE_OUTCOMES',json.dumps({k:v for k,v in totals.items() if k.startswith(('tackle_outcome_','tackle_technique_'))}),flush=True)
               print('CROSS_STAGES',json.dumps({k:v for k,v in totals.items() if k.startswith('cross_stage_') or k in ('cross_attempts','cross_pressure_sum')}),flush=True)
               print('SHOOT_CALIBRATION',json.dumps({k:v for k,v in totals.items() if k.startswith('shoot_')}),flush=True)
               print('PRESSURE_FREQUENCY',json.dumps({k:v for k,v in totals.items() if k.startswith('pressure_')}),flush=True)
