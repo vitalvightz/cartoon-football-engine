@@ -81,7 +81,7 @@ def match(s,h,a,r):
         return ball_logic.in_box(ball, team)
     def tackle_type(k,attacker):
         commitment=ball_logic.challenge_commitment(eff(k,'aggression'),eff(k,'bravery'),eff(k,'decision'),p(k)['temperament'],1,.65 if in_box(j) else .15)
-        if duel_rng.random()<1-commitment:
+        if duel_rng.random()<(1-commitment)*(1 if in_box(j) else .25):
             return 'contain'
         return duel_rng.choices(['standing','sliding','recovery','shoulder','poke','block'],[35,8*(.5+commitment)*(1+has(k,'aggressive'))*(.35 if in_box(j) else 1),8*eff(k,'pace')/100*(1+has(attacker,'rapid'))*(.35 if in_box(j) else 1),8*eff(k,'strength')/100*(1+has(k,'physical'))*(.5 if in_box(j) else 1),15*eff(k,'decision')/100,12*(1+has(k,'blocker'))])[0]
     def tackle_adjust(k,attacker,kind):
