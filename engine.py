@@ -107,7 +107,7 @@ def match(s,h,a,r):
         types, weights=(['short','forward','backward','switch','through_ball','chipped','backheel','layoff','cutback'],[45 if distance<=25 else 0,25*direct_option if forward>.05 else 0,20 if forward<-.05 else 0,12*(1+awareness*(high+space)) if lateral>=36.576 else 0,(12 if final else 3)*(1+has(k,'vision'))*direct_option if forward>.1 and behind_line else 0,5*direct_option if distance>25 and (high>.4 or forward>.15) else 0,.10*(1+has(k,'flair')) if abs(forward)<.25 and x*y!=-1 else 0,8 if forward<-.05 and role(k)=='ST' else 0,15*(1+awareness*crowded) if final and x and not y and forward<0 else 0])
         return pass_rng.choices(types,weights)[0] if any(weights) else 'forward' if advance>0 else 'backward' if advance<0 else 'short'
     def record_pass(k,receiver,kind,complete,stage,origin=None):
-        nonlocal holder, ball_position, ball_velocity, ball_spin, flight_time
+        nonlocal holder, ball_position, ball_velocity, ball_spin, flight_time, action_duration
         if stage=='build_up' and active_restart and active_restart[0]=='throw_in' and chain==step==0:
             kind='throw_in'
         e=dict(minute=minute,team=sides[i],player=p(k)['name'],recipient=p(receiver)['name'] if receiver else None,technique=kind,completed=complete,stage=stage)
@@ -140,7 +140,9 @@ def match(s,h,a,r):
                         flight_time+=tick
                     e["flight_seconds"]=round(flight_time,2)
                     e["arrival_speed_ms"]=round(math.hypot(*ball_velocity),2)
-                    if flight_time>action_duration: advance_time(flight_time-action_duration)
+                    extra=max(0,flight_time-action_duration)
+                    action_duration=max(0,action_duration-flight_time)
+                    if extra: advance_time(extra)
                     holder=receiver
                     ball_position=(*ball,ball_logic.BALL_RADIUS)
                     ball_velocity=(0,0,0)
