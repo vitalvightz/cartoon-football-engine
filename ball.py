@@ -1,4 +1,5 @@
 import math
+from dataclasses import dataclass
 from utils import clamp, mean
 
 def locate(ball, team,depth,wide):
@@ -57,6 +58,18 @@ AIR_DRAG=.018
 ROLL_DECEL=.8
 RESTITUTION=.55
 MAGNUS=.001
+PHYSICS_DT=1/240  # Numerical resolution; convergence must be validated.
+
+@dataclass(frozen=True)
+class BallState:
+    position: tuple[float,float,float]=(52.5,34.,BALL_RADIUS)  # metres
+    velocity: tuple[float,float,float]=(0.,0.,0.)  # metres/second
+    spin: tuple[float,float,float]=(0.,0.,0.)  # radians/second
+    ticks: int=0
+
+    def step(self, phase=0):
+        position,velocity=step_ball(self.position,self.velocity,self.spin,PHYSICS_DT,self.ticks*PHYSICS_DT,phase)
+        return BallState(position,velocity,self.spin,self.ticks+1)
 
 def step_ball(position,velocity,spin,dt,flight_time=0,phase=0):
     x,y,z=position
