@@ -62,6 +62,7 @@ PHYSICS_DT=1/240  # Numerical resolution; convergence must be validated.
 
 @dataclass(frozen=True)
 class BallState:
+    """Right-handed XYZ, Z up; for +X travel, +Y spin dips and -Y lifts."""
     position: tuple[float,float,float]=(52.5,34.,BALL_RADIUS)  # metres
     velocity: tuple[float,float,float]=(0.,0.,0.)  # metres/second
     spin: tuple[float,float,float]=(0.,0.,0.)  # radians/second
@@ -155,13 +156,21 @@ def contact_velocity(velocity,normal,surface_velocity=(0,0,0),restitution=.55,fr
     return tuple(u+(v-inward*n)*(1-friction)-restitution*inward*n
                  for u,v,n in zip(surface_velocity,relative,normal))
 
+def swept_plane(start,end,axis,plane,direction):
+    """First crossing fraction in the specified direction (+1 or -1)."""
+    delta=end[axis]-start[axis]
+    if delta*direction<=0: return None
+    t=(plane-start[axis])/delta
+    return t if 0<=t<=1 else None
+
+def swept_ground(start,end):
+    return swept_plane(start,end,2,BALL_RADIUS,-1)
+
 def goal_crossing(start,end,team):
     # The entire ball must cross the goal line and fit between posts and bar.
     plane=105+BALL_RADIUS if team==0 else -BALL_RADIUS
-    dx=end[0]-start[0]
-    if dx*(1 if team==0 else -1)<=0: return False
-    t=(plane-start[0])/dx
-    if not 0<=t<=1: return False
+    t=swept_plane(start,end,0,plane,1 if team==0 else -1)
+    if t is None: return False
     y=start[1]+t*(end[1]-start[1])
     z=start[2]+t*(end[2]-start[2])
     return abs(y-34)<=3.66-BALL_RADIUS and BALL_RADIUS<=z<=2.44-BALL_RADIUS
