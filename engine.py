@@ -476,7 +476,7 @@ def match(s,h,a,r):
                             turnovers[i].append((minute,lane(carrier))); next_transition=j; break
                         continue
                     # Pressing challenges can interrupt a pass before it is attempted.
-                    if not (kick and step==0) and role(carrier)!='GK' and nearby and duel_rng.random()<.0455*(.7+pressure)*(1+.25*pressure_reach(nearby[0],j)):
+                    if not (kick and step==0) and role(carrier)!='GK' and nearby and duel_rng.random()<.0455*(.7+pressure):
                         opponent=nearby[0]
                         if transition==i and not in_box(j) and eff(carrier,'pace')>eff(opponent,'pace') and challenge_foul(opponent,carrier,'tactical trip',i,j,.12*misconduct_risk(opponent)): break
                         tackle=tackle_type(opponent,carrier)
