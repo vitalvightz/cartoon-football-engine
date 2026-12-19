@@ -784,6 +784,19 @@ def match(s,h,a,r):
                 stats[creator]['crosses']+=1
                 stats[creator]['open_play_crosses' if restart is None else 'set_piece_crosses']+=1
                 aerial=kind in ('lofted_cross','early_cross','whipped_cross')
+                if restart is None:
+                    # Predict a reachable meeting point after the ball is kicked.
+                    pos,_,rd=position(shooter,i,'attack'); rw=attack_width(shooter,i)
+                    flight=math.hypot(105*(rd-depth),34*(rw-width))/(18 if aerial else 24)
+                    advance=min(.98-rd,flight*(3+eff(shooter,'pace')/20)*anticipation(shooter)/105)
+                    if kind=='cutback_cross': advance=0
+                    movement_positions[i][shooter]=(pos,rw,rd+advance)
+                    coordinated['delivery_runs']+=1
+                    if marker in opponents:
+                        mp,mw,md=position(marker,j,'defend')
+                        distance=math.hypot(105*(1-rd-advance-md),34*(-rw-mw))
+                        reach=min(1,flight*(3+eff(marker,'pace')/20)*anticipation(marker)/max(distance,.01))
+                        movement_positions[j][marker]=(mp,mw+(-rw-mw)*reach,md+(1-rd-advance-md)*reach)
                 skill='aerial' if aerial else 'decision'
                 duel=clamp(.5+(eff(shooter,skill)-eff(marker,skill))/140+(space(shooter)-3)/35,.12,.88)
                 # Delivery pressure is separate from marking the receiver.
