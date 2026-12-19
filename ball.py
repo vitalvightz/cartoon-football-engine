@@ -157,7 +157,21 @@ def swept_contact(start,end,centre,radius):
     t=(-b-math.sqrt(disc))/a
     return t if 0<=t<=1 else None
 
-def contact_impulse(velocity,spin,normal,surface_velocity=(0,0,0),restitution=.55,friction=.2,tangential_restitution=0.,body_mass=math.inf):
+def restitution_at(speed,table):
+    """Interpolate normal impact restitution; clamp outside supplied anchors."""
+    if not table or not math.isfinite(speed) or speed<0:
+        raise ValueError("Invalid restitution table or impact speed")
+    previous=-math.inf
+    for s,e in table:
+        if not math.isfinite(s) or s<0 or s<=previous or not 0<=e<=1:
+            raise ValueError("Invalid restitution anchor")
+        previous=s
+    if speed<=table[0][0]: return table[0][1]
+    for (s0,e0),(s1,e1) in zip(table,table[1:]):
+        if speed<=s1: return e0+(e1-e0)*(speed-s0)/(s1-s0)
+    return table[-1][1]
+
+def contact_impulse(velocity,spin,normal,surface_velocity=(0,0,0),restitution=.55,friction=.2,tangential_restitution=0.,body_mass=math.inf,restitution_table=None):
     """Rigid thin-shell sphere, Coulomb-limited tangential impulse.
     Unit normal points from surface toward ball. Coefficients provisional.
     Body mass is translational effective mass; infinity represents a fixed surface.
@@ -174,6 +188,8 @@ def contact_impulse(velocity,spin,normal,surface_velocity=(0,0,0),restitution=.5
     inward=sum(v*n for v,n in zip(slip,normal))
     if inward>=0: return velocity,spin
     inertia=2*BALL_MASS*BALL_RADIUS**2/3
+    if restitution_table is not None:
+        restitution=restitution_at(-inward,restitution_table)
     inverse_mass=1/BALL_MASS+1/body_mass
     normal_impulse=-(1+restitution)*inward/inverse_mass
     tangent=tuple(v-inward*n for v,n in zip(slip,normal))
