@@ -683,5 +683,49 @@ class SurfaceTests(unittest.TestCase):
         soft=initial.step(surface=ball.Surface(restitution=.3))
         self.assertGreater(hard.velocity[2],soft.velocity[2])
 
+    def test_spin_decay_and_convergence(self):
+        surface=ball.Surface(sliding=True,spin_decay=.4)
+        initial=BallState((50,34,BALL_RADIUS),(10,0,0),(0,0,20))
+        p,v,w=ball.ground_motion(initial.position,initial.velocity,initial.spin,3,surface)
+        a=b=initial
+        for _ in range(720):
+            a=a.step(surface=surface)
+            b=b.step(surface=surface)
+            self.assertEqual(a,b)
+        self.assertLess(math.dist(a.position,p),1e-8)
+        self.assertLess(math.dist(a.velocity,v),1e-8)
+        self.assertAlmostEqual(a.spin[2],20*math.exp(-1.2))
+        self.assertAlmostEqual(a.spin[2],w[2])
+
+    def test_surface_validation(self):
+        for kwargs in (dict(friction=-1),dict(restitution=1.1),
+                       dict(spin_decay=float('nan')),dict(rolling_decel=-1),
+                       dict(restitution_table=((5,.5),(4,.3),))):
+            with self.assertRaises(ValueError):
+                ball.Surface(**kwargs)
+
+    def test_energy_nonincrease(self):
+        surface=ball.Surface(sliding=True,spin_decay=.4)
+        def energy(v,w):
+            return sum(x*x for x in v)+2*BALL_RADIUS**2/3*sum(x*x for x in w)
+        for vz in (0,-5,-25):
+            initial=BallState((50,34,BALL_RADIUS),(10,2,vz),(20,-30,40))
+            out=initial.step(surface=surface)
+            self.assertLessEqual(energy(out.velocity,out.spin)+2*ball.GRAVITY*(out.position[2]-BALL_RADIUS),
+                                 energy(initial.velocity,initial.spin)+1e-4)
+
+    def test_speed_dependent_bounce(self):
+        surface=ball.Surface(restitution_table=((5,.7),(25,.3)))
+        for speed,e in ((5,.7),(15,.5),(25,.3)):
+            initial=BallState((50,34,BALL_RADIUS),(0,0,-speed))
+            out,events=ball.step_ball_with_events(initial,landing=True,surface=surface)
+            self.assertAlmostEqual(out.velocity[2],speed*e)
+
+    def test_ground_velocity_tolerance(self):
+        surface=ball.Surface(sliding=True)
+        a=BallState((50,34,BALL_RADIUS),(10,0,-1e-12))
+        b=BallState(a.position,(10,0,0))
+        self.assertEqual(a.step(surface=surface),b.step(surface=surface))
+
 if __name__=='__main__':
     unittest.main()
