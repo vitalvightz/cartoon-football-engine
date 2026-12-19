@@ -45,6 +45,11 @@ jobs:
           import sys, json
           from collections import Counter
           sys.path.insert(0, '/tmp')
+          from pathlib import Path
+          p=Path('engine.py')
+          s=p.read_text()
+          assert 'execution=dict(launch_speed_ms=' in s
+          p.write_text(s.replace('execution=dict(launch_speed_ms=', 'execution=dict(pressure=pressure,launch_speed_ms='))
           import engine
           for label, mod in [('Z14.22', engine)]:
               state = mod.new()
@@ -54,6 +59,13 @@ jobs:
                   games = mod.advance(state)
                   for m in games:
                       count += 1
+                      for e in m['pass_events']:
+                          if 'physics' not in e: continue
+                          p=e['physics']['pressure']
+                          band='zero' if p==0 else 'low' if p<.25 else 'moderate' if p<.5 else 'high' if p<.75 else 'very_high' if p<1 else 'max_or_above'
+                          totals['pressure_'+band]+=1
+                          totals['pressure_total']+=1
+                          totals['pressure_sum']+=p
                       totals['match_goals'] += sum(m['score'])
                       totals['match_xg'] += sum(m['xg'])
                       for st in m['team_stats'].values():
@@ -71,6 +83,8 @@ jobs:
               report['cross_accuracy'] = round(100*totals['crosses_completed']/max(1,totals['crosses']),2)
               report['dribble_accuracy'] = round(100*totals['dribbles_completed']/max(1,totals['dribbles']),2)
               print(label, json.dumps(report), flush=True)
+              print('PRESSURE_FREQUENCY',json.dumps({k:v for k,v in totals.items() if k.startswith('pressure_')}),flush=True)
+          Path('engine.py').write_text(s)
           PY
 
       - run: |
