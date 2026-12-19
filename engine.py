@@ -942,6 +942,8 @@ def match(s,h,a,r):
             gk=keepers[0] if keepers else None; keeper=eff(gk,'keeping') if gk else 25
             chance=clamp(quality*math.exp((eff(shooter,'finish')+2*has(shooter,'power')-75)/85-(keeper-75)/85),.008,.85)
             if restart=='penalty': chance=clamp(.76+(p(shooter)['penalty']-75)/300-(keeper-75)/400,.55,.9)
+            if restart!='penalty':
+                chance=min(.85,chance/((1-clamp(.18*(eff(marker,'defend')/75)*coverage(marker,-zone,False,j)*(1+.25*has(marker,'blocker')),.03,.32))*(1-.025*eff(marker,'decision')/75)))
             if restart!='penalty' and defense_rng.random()<clamp(.18*(eff(marker,'defend')/75)*coverage(marker,-zone,False,j)*(1+.25*has(marker,'blocker')),.03,.32):
                 shot['outcome']='blocked'; stats[shooter]['shots_blocked']+=1; intervention(marker,'shot_blocks','shot stopped')
                 # Resolve contact along the shot's path towards goal, not at the shooter.
