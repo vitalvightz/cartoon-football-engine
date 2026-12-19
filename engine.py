@@ -842,6 +842,11 @@ def match(s,h,a,r):
             if restart=='penalty': chance=clamp(.76+(p(shooter)['penalty']-75)/300-(keeper-75)/400,.55,.9)
             if restart!='penalty' and defense_rng.random()<clamp(.18*(eff(marker,'defend')/75)*coverage(marker,-zone,False,j)*(1+.25*has(marker,'blocker')),.03,.32):
                 shot['outcome']='blocked'; stats[shooter]['shots_blocked']+=1; intervention(marker,'shot_blocks','shot stopped')
+                # Resolve contact along the shot's path towards goal, not at the shooter.
+                sx=ball[0]/105 if j==0 else 1-ball[0]/105
+                sy=(ball[1]-34)/34*(1 if j==0 else -1)
+                t=clamp((105**2*(defensive_depth(marker,j)-sx)*(-sx)+34**2*(defensive_width(marker,j)-sy)*(-sy))/(105**2*sx*sx+34**2*sy*sy+1e-9),0,1)
+                locate(j,sx*(1-t),sy*(1-t))
                 if deflect_path(j,'blocked shot',35*{'power':1.25,'volley':1.15,'chip':.55,'tap_in':.65}.get(technique,1),25,math.atan2(-(ball[1]-34)*(1 if j==0 else -1),-max(.5,ball[0] if j==0 else 105-ball[0])),eff(marker,'defend')): pass
                 else: transition=clearance_recovery if clear_danger(marker,-zone,.85) else j
             elif r.random()<chance:
