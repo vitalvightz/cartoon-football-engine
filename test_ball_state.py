@@ -1788,3 +1788,15 @@ class ContactCullingTests(unittest.TestCase):
 
 if __name__=='__main__':
     unittest.main()
+
+
+class PassContactClassificationTests(unittest.TestCase):
+    def test_contact_does_not_imply_interception_or_control(self):
+        from defending import classify_pass_contact
+        event=dict(kind='player_contact',player='d')
+        self.assertEqual(classify_pass_contact(event,{'d'}),'touch')
+        self.assertEqual(classify_pass_contact(event,{'d'},intent='intercept'),'interceptions')
+        self.assertEqual(classify_pass_contact(event,{'d'},intent='block'),'blocked_passes')
+        self.assertEqual(classify_pass_contact(event,set()),'touch')
+        self.assertEqual(classify_pass_contact(event,set(),controlled=True),'reception')
+        self.assertIsNone(classify_pass_contact(dict(kind='touchline'),{'d'}))

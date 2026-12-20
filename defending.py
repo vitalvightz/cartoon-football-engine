@@ -55,3 +55,16 @@ def goal_line_deflection(locate, j, restart_rng, deflect_path, eff, recover_defl
     if deflect_path(j,'goal line block',30,30,math.pi,eff(marker,'defend')): return j
     return recover_deflection()
 
+
+
+def classify_pass_contact(event, opponents, *, intent=None, controlled=False):
+    """Opta-aligned classification; contact alone establishes neither intent nor control."""
+    if event is None or event['kind']!='player_contact':
+        return None
+    if event['player'] not in opponents:
+        return 'reception' if controlled else 'touch'
+    if intent=='intercept':
+        return 'interceptions'
+    if intent=='block':
+        return 'blocked_passes'
+    return 'touch'
