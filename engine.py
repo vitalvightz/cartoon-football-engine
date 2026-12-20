@@ -323,14 +323,27 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
     def jump_speeds(keys):
         # Provisional capability mapping, not a probability of winning.
         return {k:math.sqrt(2*ball_logic.GRAVITY*(.2+.4*eff(k,'jumping_reach')/100)) for k in keys}
-    def physical_shape(team):
+    def physical_shape(team, *, kickoff=False):
         targets={}
         for t in (0,1):
+            sign=1 if t==0 else -1
+            attack=t==team
+            # Provisional compact block dimensions (professional tracking ranges).
+            # Move targets with the ball; actual positions still use the shared clock.
+            length,width=(40.,48.) if attack else (35.,40.)
+            bx=ball_state.position[0] if t==0 else 105-ball_state.position[0]
+            centre=51.45-length/2 if kickoff else clamp(bx-(4 if attack else 8),length/2,105-length/2)
             for k in line[t]:
-                _,w,d=phase_assignments[t]['attack' if t==team else 'defend'].get(k,(role(k),0,.5))
-                if role(k) in ('LW','RW','LM','RM','LB','RB') and t==team and w:
-                    w=math.copysign(.65+.33*width_preference[t],w)
-                targets[k]=(105*(d if t==0 else 1-d),34+34*(1 if t==0 else -1)*w)
+                pos,w,d=phase_assignments[t]['attack' if attack else 'defend'].get(k,(role(k),0,.055))
+                if pos=='GK':
+                    depth=105*d
+                else:
+                    depth=centre+length*((d-.25)/.63-.5)
+                    if attack: w*= (.65+.33*width_preference[t])/.8645
+                y=34+sign*w*width/1.5
+                if kickoff and not attack and abs(y-34)<9.15:
+                    depth=min(depth,52.5-math.sqrt(9.15**2-(y-34)**2))
+                targets[k]=(depth if t==0 else 105-depth,y)
         return targets
     def shadow_recovery(state,players,bound,team,physical_surface,keeper_teams=None,*,authority=False,previous_touch=None):
         if authority:
@@ -846,6 +859,11 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                 if not active_restart or active_restart[0]!='kick_off':
                     raise RuntimeError('Physical validation requires kickoff')
                 i=active_restart[1];j=1-i
+                for k,(x,y) in physical_shape(i,kickoff=True).items():
+                    t=0 if k in line[0] else 1
+                    sign=1 if t==0 else -1
+                    physical_players[k]=movement.PhysicalPlayer.stationary(
+                        t,(y-34)/34*sign,(x if t==0 else 105-x)/105,clock)
                 holder=min((k for k in line[i] if role(k)!='GK'),
                            key=lambda k:math.dist(physical_states[k].position,ball_state.position[:2]))
                 sign=1 if i==0 else -1

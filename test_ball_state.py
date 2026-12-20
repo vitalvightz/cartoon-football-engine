@@ -2670,7 +2670,7 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         from copy import deepcopy
         state=engine.new()
         before=deepcopy(state)
-        rng=random.Random(0)
+        rng=random.Random(1)
         rng_before=rng.getstate()
         h,a=engine.fixtures()[0][0]
         frames=[]
@@ -2694,6 +2694,21 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         self.assertEqual(result['stop_reason'],'pass_limit')
         self.assertEqual(result['holder'],actions[-1]['actual_holder'])
         self.assertEqual(len(frames),len(actions))
+        # At kickoff all bodies are in their own half and opponents clear
+        # the 9.15 m centre circle; clipping multiple rows cannot overlap them.
+        kickoff=frames[0]
+        team=kickoff.holder.split('/')[0]
+        for key,player in kickoff.players.items():
+            x,y=player.position
+            if key.startswith(h+'/'):
+                self.assertLessEqual(x,52.5+1e-8)
+            else:
+                self.assertGreaterEqual(x,52.5-1e-8)
+            if not key.startswith(team+'/'):
+                self.assertGreaterEqual(math.dist((x,y),(52.5,34)),9.15-1e-8)
+            for other in kickoff.players:
+                if other!=key:
+                    self.assertGreaterEqual(math.dist(player.position,kickoff.players[other].position),.486-1e-8)
         self.assertEqual(result['reset_counts'],{'kick_off':1})
         self.assertEqual(len(result['players']),22)
         for index,(event,frame) in enumerate(zip(actions,frames)):

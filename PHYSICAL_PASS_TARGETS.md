@@ -87,3 +87,25 @@ Filter: ground passes without a special pass type, recorded length .486–30 m, 
 | 20–30 m and opponent <=4 m | 110/115 | 95.7% |
 
 Mean recorded pass length 13.84 m. This is a genuine common **proximity proxy**, not FIFA direct pressure or SkillCorner xPass difficulty. In particular, long passes while a defender is near the passer can be easy if the recipient is open. Do not equate the 20–30 m / <=2 m subset with the senior World Cup 51.1% difficult-pressure category. The latter needs a comparable calibrated xPass model or provider data. Continue to publish both the raw counts and these limitations; no hardcoded percentages.
+
+## A2 — collective shape, selection and pressure benchmarks (2026-12-20)
+
+These are separate measured contexts, not success probabilities or hard limits on live player positions.
+
+| Metric | Reference value | Context/source |
+|---|---:|---|
+| Team length / width | 31–46 / 35–48 m | 13 professional tracking studies, [Rico-González et al. (2022)](https://doi.org/10.5114/biolsport.2021.102921) |
+| Stretch index / mean team area | 7–16 m / ~900 m² | Same review; definitions differ; area per player 79 ± 15 to 94 ± 16 m² refers to the combined 20 outfield players, not one team's hull |
+| Defending goalkeeper to nearest teammate | 9 ± 6 to 30 ± 7 m | Same review; possession and pitch location matter |
+| Defensive-to-midfield / midfield-to-attack line separation | 10.22 ± 3.76 / 13.30 ± 4.22 m | Successful defending phases, 153 Bundesliga matches, [Forcher et al. (2024), Table 2](https://doi.org/10.1177/17479541231172695); unsuccessful phases similar |
+| Local defensive compactness | Small effect (d approximately −0.08 to −0.16) | Same study, closest five defenders, not whole-team compactness as a success predictor |
+| Passes/team, mean length, completion | 471.5 ± 151.5; 20.5 ± 1.4 m; 81.3 ± 6.0% | 128 men's World Cup 2022 team observations, [Miyazawa et al. (2026), Tables 1–2](https://doi.org/10.2478/pjst-2026-0008); all heights, open play, first restart action excluded |
+| Pass mix (under 10 / 10–under 30 / 30+ m) | 19.4 / 62.9 / 17.7% | Same WC study, Fig. 1 |
+| Completion by those length bins | 75.5 ± 7.3 / 88.0 ± 4.9 / 64.0 ± 9.7% | Same WC study, Table 2; all heights, team-average not event-weighted |
+| Nearest defender versus completion | OR 1.35 per 2.9 m (95% CrI 1.21–1.50) | [Women’s Euro 2025 final-third entries](https://pmc.ncbi.nlm.nih.gov/articles/PMC13753172/), 2,114 entries, 1,261 complete; context-specific, not causality |
+| PPDA (home / away IQR) | 9.79–15.24 / 10.51–17.46 | EPL 2017/18, [Passes allowed per defensive action (2026)](https://doi.org/10.3389/fspor.2026.1972815); defensive actions and zone follow provider definitions |
+| Opponent distance at kickoff | ≥9.15 m | [IFAB Law 8, 2026/27](https://downloads.theifab.com/downloads/laws-of-the-game-202627-double-pages?l=en#page=49), mandatory rule, not statistical reference |
+
+No verified universal adult nearest-teammate mean, general closing-speed distribution, or pressure count is available. The cited PLOS study (https://doi.org/10.1371/journal.pone.0270052) manipulated player numbers in training games; its superiority-condition proximity values are not general professional match targets. The earlier 13.84 m ground-pass mean is valid only for our filtered Euro 2020 StatsBomb subset above, not an all-height benchmark. No calibrated relation between technique and reception absorption is inferred. Pass velocity definitions differ in published match data; retain the separate ground-kinematics audit. PPDA and pressure volume require continuous match events, not four-pass kickoff samples.
+
+Use the raw benchmark below to compare geometry by possession state and pass stage. Do not force a player to remain in the reference ranges: tactical transitions, overlaps and wide attacks legitimately vary.
