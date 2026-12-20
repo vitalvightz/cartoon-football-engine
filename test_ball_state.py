@@ -1699,3 +1699,33 @@ class MovementRestRegressionTests(unittest.TestCase):
 if __name__=='__main__':
     unittest.main()
 
+
+class SharedClockTests(unittest.TestCase):
+    def test_shared_clock_matches_independent_prediction(self):
+        from physics_clock import advance_tick
+        from movement import PhysicalPlayer
+        limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
+        initial=ball.BallState((50,34,ball.BALL_RADIUS),(5,0,0))
+        player=PhysicalPlayer.stationary(0,0,.5,0).target((60,34),0,0,.015)
+        state,players=initial,{'p':player}
+        for _ in range(24):
+            state,players,events=advance_tick(state,players,limits=limits)
+            self.assertFalse(events)
+        expected=player.advance(0,state.elapsed,**limits)
+        self.assertLess(math.dist(expected.state,players['p'].state),1e-10)
+        self.assertAlmostEqual(expected.facing,players['p'].facing)
+        self.assertEqual(expected.active,players['p'].active)
+        self.assertEqual(expected.pending,players['p'].pending)
+
+    def test_shared_clock_stops_at_fractional_boundary(self):
+        from physics_clock import advance_tick
+        from movement import PhysicalPlayer
+        limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
+        initial=ball.BallState((104.99,34,1),(37.5,0,0))
+        player=PhysicalPlayer.stationary(0,0,.5,0).target((60,34),0,0)
+        state,players,events=advance_tick(initial,{'p':player},limits=limits)
+        self.assertTrue(events)
+        self.assertGreater(state.elapsed,0)
+        self.assertLess(state.elapsed,ball.PHYSICS_DT)
+        self.assertEqual(players['p'],player.advance(0,state.elapsed,**limits))
+        self.assertEqual(initial.ticks,0)
