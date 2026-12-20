@@ -1494,6 +1494,63 @@ class TrajectoryPredictionTests(unittest.TestCase):
 
 
 class MovementRestRegressionTests(unittest.TestCase):
+    def test_yaw_command_sequence_convergence(self):
+        from movement import yaw_rate_limit
+        def trace(hz):
+            facing=0.
+            results=[]
+            for target,speed in ((math.pi/2,0),(math.pi,2),(-math.pi/2,7),(0,0)):
+                reached=None
+                for tick in range(hz):
+                    facing=step_facing(facing,target,yaw_rate_limit(speed),1/hz)
+                    if reached is None and abs(math.remainder(facing-target,math.tau))<1e-10:
+                        reached=(tick+1)/hz
+                results.append((facing,reached))
+            return results
+        for a,b in zip(trace(240),trace(960)):
+            self.assertAlmostEqual(a[0],b[0],places=10)
+            self.assertLessEqual(abs(a[1]-b[1]),1/240+1e-12)
+
+    def test_backpedal_without_facing_flip(self):
+        limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
+        intent=PlayerIntent((40,34),0,0,0)
+        state=(50,34,0,0)
+        facing=0.
+        for tick in range(240):
+            state,facing,_=step_reacting_player(state,facing,intent,None,tick/240,1/240,**limits)
+            self.assertEqual(facing,0.)
+            self.assertLessEqual(state[2],0.)
+        self.assertLess(state[0],49)
+        self.assertAlmostEqual(state[2],-3)
+
+    def test_deadband_exact_boundary_and_equal_heading(self):
+        from movement import PhysicalPlayer
+        player=PhysicalPlayer.stationary(0,0,.5,0)
+        for angle in (0.,.5,-.5):
+            self.assertIs(player.target(player.position,math.radians(angle),1),player)
+        for angle in (.500001,-.500001):
+            self.assertIsNotNone(player.target(player.position,math.radians(angle),1).pending)
+        for heading in (0.,1.,-1.,math.pi):
+            self.assertEqual(step_facing(heading,heading,math.tau,1/240),heading)
+
+    def test_mid_pivot_limb_geometry(self):
+        from movement import yaw_rate_limit
+        origin=(50,34,0)
+        limb=ball.LimbSweep('right_foot',(.1,0,0),(.1,0,0),1/240,20)
+        def foot(facing):
+            return next(z for z in ball.standing_contact_zones('p',origin,(0,0,0),facing,limb=limb) if z.zone=='right_foot')
+        before=foot(0.)
+        for speed in (0,2,7):
+            facing=step_facing(0,math.pi,yaw_rate_limit(speed),.125)
+            self.assertGreater(facing,0.)
+            self.assertLess(facing,math.pi)
+            mid=foot(facing)
+            x,y=before.centre[0]-50,before.centre[1]-34
+            self.assertAlmostEqual(mid.centre[0]-50,x*math.cos(facing)-y*math.sin(facing))
+            self.assertAlmostEqual(mid.centre[1]-34,x*math.sin(facing)+y*math.cos(facing))
+            self.assertEqual(mid.radius,before.radius)
+            self.assertAlmostEqual(math.dist(mid.centre,origin),math.dist(before.centre,origin))
+
     def test_integrated_yaw_and_momentum(self):
         from movement import yaw_rate_limit
         dt=1/240
