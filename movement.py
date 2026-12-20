@@ -198,14 +198,14 @@ def _movement_samples(state,facing,active,pending,time,arrival,*,dt=1/240,**limi
     """
     if not all(math.isfinite(v) for v in (time,arrival,dt)) or dt<=0 or arrival<time:
         raise ValueError('Invalid movement prediction interval')
-    duration=arrival-time
-    steps=math.ceil(duration/dt)
+    first=math.floor(time/dt)
+    steps=math.ceil(arrival/dt)-first
     if steps>10000:
         raise ValueError('Movement prediction exceeds step budget')
     yield time,state,facing,active
     for i in range(steps):
-        start=time+i*dt
-        end=min(arrival,time+(i+1)*dt)
+        start=max(time,(first+i)*dt)
+        end=min(arrival,(first+i+1)*dt)
         if end>start:
             try:
                 state,facing,active=step_reacting_player(state,facing,active,pending,start,end-start,**limits)

@@ -1494,6 +1494,21 @@ class TrajectoryPredictionTests(unittest.TestCase):
 
 
 class MovementRestRegressionTests(unittest.TestCase):
+    def test_absolute_tick_alignment(self):
+        from movement import PlayerIntent, _movement_samples
+        dt=1/240
+        start=10+dt*.3; end=10+dt*3.7
+        intent=PlayerIntent((60,34),0,0,0)
+        limits=dict(top=8,accel=4,brake=6,turn_rate=math.pi,side_speed=4,back_speed=3)
+        samples=list(_movement_samples((50,34,0,0),0,intent,None,start,end,**limits))
+        self.assertEqual(len(samples),5)
+        for sample,tick in zip(samples[1:-1],range(2401,2404)):
+            self.assertAlmostEqual(sample[0],tick*dt,places=12)
+        self.assertEqual(samples[-1][0],end)
+        split=samples[2]
+        resumed=list(_movement_samples(split[1],split[2],split[3],None,split[0],end,**limits))
+        self.assertEqual(resumed,samples[2:])
+
     def test_near_zero_reverse_and_sideways(self):
         from movement import step_player_si
         dt=1/240
