@@ -148,7 +148,8 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
     """Move towards a target using metres, seconds and explicit physical limits.
 
     Braking can be stronger than acceleration; turning still costs lateral
-    acceleration. A moving player must brake before reversing direction.
+    acceleration. Direct reversals brake to rest before accelerating again,
+    using separate braking and acceleration rates to model a planted cut.
     Optional body-relative speed limits constrain the desired velocity, not
     existing momentum. Facing need not match the movement direction.
     """
@@ -172,6 +173,9 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
     if current:
         along=(vx*dvx+vy*dvy)/current
         lateral=(vx*dvy-vy*dvx)/current
+        if along < -current and abs(lateral)<=SPEED_EPSILON and current/brake<dt:
+            stop=current/brake
+            return step_player_si(clamp(x+vx*stop/2,0,105),clamp(y+vy*stop/2,0,68),0.,0.,tx,ty,top,accel,brake,dt-stop,facing=facing,side_speed=side_speed,back_speed=back_speed)
         limit=min(brake,current/dt) if along<0 else accel
         required=math.hypot(along/limit,lateral/accel)
     else:

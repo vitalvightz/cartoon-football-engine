@@ -1500,8 +1500,38 @@ class MovementRestRegressionTests(unittest.TestCase):
         for speed in (0.,-2.53e-321,-1e-12,-1e-9,-1e-8,-1e-6):
             result=step_player_si(50,34,speed,0,60,34,8,4,6,dt)
             self.assertGreater(result[2],.016)
+            stop=0 if abs(speed)<1e-9 else abs(speed)/6
+            self.assertAlmostEqual(result[2],4*(dt-stop),places=12)
+            self.assertAlmostEqual(result[0]-50,speed*stop/2+result[2]*(dt-stop)/2,places=12)
         result=step_player_si(50,34,0,0,50,44,8,4,6,dt,facing=0,side_speed=4,back_speed=3)
         self.assertAlmostEqual(result[3]/dt,4)
+
+    def test_reversal_substep_position_and_convergence(self):
+        from movement import step_player_si
+        dt=1/240
+        args=(50,34,-.01,0,60,34,8,4,6,dt)
+        result=step_player_si(*args)
+        self.assertAlmostEqual(result[2],.01,places=12)
+        self.assertAlmostEqual(result[0]-50,-.01*(.01/6)/2+.01*(dt-.01/6)/2,places=12)
+        self.assertEqual(result,step_player_si(*args))
+        self.assertAlmostEqual(step_player_si(50,34,-5,0,60,34,8,4,6,dt)[2],-5+6*dt)
+        def trace(hz):
+            state=(50.,34.,-.01,0.)
+            for _ in range(hz): state=step_player_si(*state,60,34,8,4,6,1/hz)
+            return state
+        self.assertLess(math.dist(trace(240)[:2],trace(960)[:2]),.001)
+
+    def test_boundary_tangential_motion_and_restart(self):
+        from movement import step_player_si
+        dt=1/240
+        state=step_player_si(50,68,3,3,60,68,8,4,6,dt)
+        self.assertEqual(state[1],68)
+        self.assertEqual(state[3],0)
+        self.assertGreater(state[2],0)
+        state=step_player_si(50,68,0,3,50,68,8,4,6,dt)
+        self.assertEqual(state[2:],(0.,0.))
+        state=step_player_si(*state,50,60,8,4,6,dt)
+        self.assertAlmostEqual(state[3],-4*dt)
 
     def test_repeated_stop_and_reverse(self):
         from movement import step_player_si
