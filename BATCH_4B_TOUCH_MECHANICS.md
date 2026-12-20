@@ -2,6 +2,8 @@
 
 **Baseline:** `d738ce5` (PR #2 head, "Validate Batch 4B physical carrying continuity"). Luna's possession-classification fix is preserved: the holder's first foot contact in a controlled start is still resolved through `ground_receive`. PR #2 stays unmerged. Batch 4C was not started.
 
+**Later work on this branch:** see `BATCH_4B_CONTINUITY.md` for the audit, carrier steering, braking/turning touches, the collision fix, the cushioning decision and the honest state of Batch 4B.
+
 **Evidence base:** the Batch 4B ball-control and touch-biomechanics research package (DeepSeek). It is used for model structure and as validation anchors only. Nothing is tuned to its values, and no success probabilities, touch frequencies or possession guarantees were introduced.
 
 ## Confirmed defects and root causes
@@ -109,7 +111,7 @@ Off-centre balls (feet line) are identical before and after. A ball fired dead c
 ## Remaining limitations
 
 1. **No braking or redirecting carrying touch.** Stopping or turning a ball already moving away (sole drag-back, hook, cushioned stop) needs the foot in front of the ball. Single-path limb sweeps can't reach there without passing through it, so 6 m/s starts toward a 4 m target and every moving-ball turn lose the ball. This is the main reason uncontested endpoints remain low.
-2. **Unbounded turn rate in the matrix** (`turn_rate=None`). The turning body swings the foot into a stationary ball at about 2 m/s before a touch is feasible, so the 0 m/s 90°/180° turns also fail.
+2. **Turning body sweeps the foot through the ball.** (Corrected in `BATCH_4B_CONTINUITY.md`: `turn_rate=None` is not an unbounded turn rate. `movement.yaw_rate_limit` gives a finite, speed-dependent limit of 360°/s below 1 m/s, 270°/s below 4 m/s and 180°/s above.) The real cause was the release rule judging a yawing foot by a rotation-free snapshot, fixed in step 3 there.
 3. **Run intent ignores the ball.** The carrier accelerates toward the route target regardless of the ball, so near top speed the body closes on it and some contacts are passive pushes (labelled passive, not control). There is no stride regulation.
 4. **The reception cushion is too generous.** The `12 m/s × quality` model cancels medium-speed balls to 0 m/s, against measured residuals of about 1.4–1.6 m/s. It should become a desired-residual-plus-feasibility model, but no evidence maps quality to a desired residual, and changing it would shift pass completion. Not done here.
 5. **Two-sided pinch.** A ball wedged between both feet chatters (impulse-only solver, no simultaneous constraints) and can squeeze through. This is pre-existing, now visible instead of hidden by exclusion.

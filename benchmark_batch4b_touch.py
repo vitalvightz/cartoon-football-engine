@@ -248,6 +248,7 @@ def main():
                    for speed in (4., 8., 15.)
                    for offset in (0., .171, -.171)]
     matrix = carry_matrix()
+    continuity = continuity_suite()
     data = dict(
         description=__doc__,
         definitions=dict(
@@ -263,8 +264,23 @@ def main():
                   'stop rule. They are not independent scenarios.',
             residual_after_touch='ball ground speed immediately after the first deliberate contact '
                                  '(mid effective foot mass)'),
+        research_anchors=dict(
+            note='Validation references from the Batch 4B cushioning research. They are not targets, '
+                 'probabilities or thresholds, and nothing here is fitted to them.',
+            stationary_receiver_residual_ms={'incoming 3.5-5.0': 'about 1.4-1.5 (both groups)',
+                                             'incoming 10-12': 'skilled 1.63 +/- 0.33, less skilled 3.39 +/- 0.29'},
+            ball_foot_contact_duration_ms=10),
         receptions=receptions, passive_deflections=deflections,
         carry_summary=summarise(matrix), carry_runs=matrix,
+        continuity_suite=continuity,
+        continuity_summary=dict(
+            scenarios=len(continuity),
+            gate_successes=sum(r['success'] for r in continuity if r['kind'] == 'gate'),
+            gate_scenarios=sum(r['kind'] == 'gate' for r in continuity),
+            stop_successes=sum(r['success'] for r in continuity if r['kind'] == 'stop'),
+            stop_scenarios=sum(r['kind'] == 'stop' for r in continuity),
+            worst_lone_limb_penetration_mm=max(r['penetration_mm'] for r in continuity),
+            worst_pinched_penetration_mm=max(r['pinched_mm'] for r in continuity)),
         runtime_seconds=round(time.perf_counter() - started, 2))
     Path(args.out).write_text(json.dumps(data, indent=2, default=str) + '\n', encoding='utf-8')
     print(json.dumps(dict(carry_summary=data['carry_summary']), indent=2))
