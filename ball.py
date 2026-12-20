@@ -734,7 +734,7 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
                 _,player,normal=player_hit
                 events[-1].update(player=player.player,zone=player.zone,normal=normal,surface_velocity=player.velocity,
                                   swing_velocity=player.swing_velocity,body_velocity=tuple(v-s for v,s in zip(player.velocity,player.swing_velocity)),
-                                  body_mass_range=effective_mass_range(player.zone))
+                                  body_mass_range=(effective_mass_range(player.zone) or EFFECTIVE_MASS_RANGES['torso'] if player.zone=='body' else effective_mass_range(player.zone)))
             return BallState(position,velocity,spin,tick,clamp(1-remaining*(1-fraction)/PHYSICS_DT,0,1))
         if hit is None:
             return BallState(end,end_velocity,end_spin,tick)
