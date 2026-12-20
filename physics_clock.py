@@ -400,46 +400,31 @@ def contested_contact(ball, players, key, time):
                if not zone.zone.endswith(('_hand','_arm')))
 
 
-def settled_control(ball, players, contact, time):
-    """Only a deliberate foot touch with a settled ball at that foot grants control.
+def moving_retention(ball, players, contact, time, *, limits):
+    """After a deliberate foot touch, can the player keep the ball leg-reachable?
 
-    Moving retention is checked separately on the same clock.
-    No possession is assigned based on proximity alone or a rating roll.
-    """
-    if (contact is None or contact.get('action') not in ('foot_control','dribble_touch','tackle_contact') or any(ball.velocity)
-            or any(ball.spin[:2]) or ball.position[2]>BALL_RADIUS):
-        return False
-    player=players[contact['player']]
-    if player.dive and player.dive.launched_at<=time<player.dive.ready_at: return False
-    if any(player.state[2:]):
-        return False
-    return (any(zone.zone==contact['zone'] and math.dist(ball.position,zone.centre)<=BALL_RADIUS+zone.radius+1e-9
-                for zone in body_zones(contact['player'],player,time)) and
-            not contested_contact(ball,players,contact['player'],time))
-
-
-def moving_retention(ball, players, contact, time, *, retain_stationary=False):
-    """Ground ball retained within actual leg reach at compatible relative speed.
-
-    A moving reception must sustain this condition on the shared clock before
-    possession is recognised. This is a provisional reach/speed constraint,
-    not a dribble attachment; the ball remains free and can be challenged.
+    Approximate the relative drift while the player matches the ball's speed
+    using the existing acceleration limit. It is a provisional constant-ball-
+    velocity estimate, not an attachment or a second collision resolver.
     """
     if contact is None or contact.get('action') not in ('foot_control','dribble_touch','tackle_contact') or ball.position[2]>BALL_RADIUS or ball.velocity[2]:
         return False
     key=contact['player']
     player=players[key]
-    command=player.control
-    if player.dive and player.dive.launched_at<=time<player.dive.ready_at: return False
-    if (not isinstance(command,FootControl) or not retain_stationary and not any(player.state[2:])
+    if (player.dive and player.dive.launched_at<=time<player.dive.ready_at
             or player.jump and player.jump.sample(time)[0]>0):
         return False
-    relative=math.dist(ball.velocity,(*player.state[2:],0.))
-    if relative>command.sweep.max_speed:
+    relative=tuple(v-u for v,u in zip(ball.velocity,(*player.state[2:],0.)))
+    # Estimated relative drift before matching the velocity. Both
+    # endpoints must fit inside the real leg reach, not a reception radius.
+    speed=math.hypot(*relative)
+    if math.hypot(*ball.velocity[:2])>limits['top'] or speed and limits['accel']<=0:
         return False
+    drift=speed/(2*limits['accel']) if speed else 0.
+    projected=tuple(x+v*drift for x,v in zip(ball.position,relative))
     hip,reach=foot_anchor((*player.position,0.),player.facing,contact['zone'].split('_')[0])
     foot=next(zone for zone in body_zones(key,player,time) if zone.zone==contact['zone'])
-    return (math.dist(hip,ball.position)<=reach+BALL_RADIUS+foot.radius
+    return (max(math.dist(hip,ball.position),math.dist(hip,projected))<=reach+BALL_RADIUS+foot.radius
             and not contested_contact(ball,players,key,time))
 
 
@@ -474,7 +459,7 @@ def keeper_capture(state,players,event,time,team):
 
 
 def trace_contact_response(ball, players, contact, *, mass_bound, limits,
-                           time_origin=0., exclude=(), max_ticks=120, surface=DEFAULT_SURFACE, keeper_teams=None, retain_stationary=False):
+                           time_origin=0., exclude=(), max_ticks=120, surface=DEFAULT_SURFACE, keeper_teams=None):
     """Resolve successive touches on one clock at one mass bound.
 
     Control requires a deliberate settling action; boundary or horizon can
@@ -507,7 +492,12 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
                 surface=replace(surface,sliding=True)
             state=resolve_contact(state,contact,mass_bound)
             key=contact['player']
-            last_contact=contact
+            # Passive recontact with the same foot does not erase the preceding
+            # deliberate cushion. A different body zone or player still does.
+            if (last_contact is None or last_contact.get('action') not in ('foot_control','dribble_touch','tackle_contact')
+                    or contact.get('action') is not None
+                    or (contact['player'],contact['zone'])!=(last_contact['player'],last_contact['zone'])):
+                last_contact=contact
             retained_since=None
             if contact.get('action')=='hand_save': excluded_zones.add((key,contact['zone']))
             else: excluded.add(key)
@@ -519,17 +509,16 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
             if caught is not None:
                 return caught,players,dict(kind='controlled',mode='held',player=key,
                     position=caught.position,time=caught.elapsed),tuple(impacts)
-        moving=moving_retention(state,players,last_contact,now,retain_stationary=retain_stationary)
+        moving=moving_retention(state,players,last_contact,now,limits=limits)
         retained_since=(state.elapsed if retained_since is None else retained_since) if moving else None
-        sustained=moving and state.elapsed-retained_since>=max(
-            PHYSICS_DT,players[last_contact['player']].control.sweep.duration/2)
-        if settled_control(state,players,last_contact,now) or sustained:
+        sustained=moving and state.elapsed-retained_since>=PHYSICS_DT-1e-10
+        if sustained:
             terminal=dict(kind='controlled',player=last_contact['player'],
                           position=state.position,time=state.elapsed)
-            if sustained: terminal['mode']='moving' if any(players[last_contact['player']].state[2:]) else 'retained'
+            terminal['mode']='moving' if any(players[last_contact['player']].state[2:]) else 'retained'
             return state,players,terminal,tuple(impacts)
         if (state.ticks>=end_tick and state.tick_fraction==1 or
-                not any(state.velocity) and state.position[2]<=BALL_RADIUS and not any(state.spin[:2])):
+                not moving and not any(state.velocity) and state.position[2]<=BALL_RADIUS and not any(state.spin[:2])):
             break
         state,players,tick_events=advance_tick(
             state,players,limits=limits,body_contacts=True,exclude=excluded,exclude_zones=excluded_zones,
@@ -845,7 +834,7 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                 terminal=event
                 break
         if terminal: break
-        if last and (moving_retention(ball,players,last,time) or settled_control(ball,players,last,time)):
+        if moving_retention(ball,players,last,time,limits=limits):
             if retained is None: retained=ball.elapsed
             if ball.elapsed-retained>=PHYSICS_DT:
                 owner=last['player']

@@ -351,7 +351,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     touches.append(terminal)
                     recovered,recovery_players,terminal,events=trace_contact_response(
                         recovered,recovery_players,terminal,mass_bound=bound,limits=shadow_limits,
-                        time_origin=clock,max_ticks=480,surface=physical_surface,keeper_teams=keeper_teams,retain_stationary=True)
+                        time_origin=clock,max_ticks=480,surface=physical_surface,keeper_teams=keeper_teams)
                     touches.extend(e for e in events if e['kind']=='player_contact')
                     previous_touch=touches[-1]['player']
                 if terminal is not None or recovered.elapsed>=deadline: break
@@ -421,7 +421,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     predicted,contact_players,contact,
                     mass_bound=bound,
                     limits=shadow_limits,time_origin=clock,
-                    exclude=(kicker,),max_ticks=480 if contact.get('action') else 120,surface=physical_surface,keeper_teams=keeper_teams,retain_stationary=authority)
+                    exclude=(kicker,),max_ticks=480 if contact.get('action') else 120,surface=physical_surface,keeper_teams=keeper_teams)
                 recovery_info=None
                 if next_contact is None:
                     final,final_players,recovery_info=shadow_recovery(continued,continued_players,bound,team,physical_surface,keeper_teams,authority=authority,
