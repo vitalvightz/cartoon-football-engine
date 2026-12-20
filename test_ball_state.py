@@ -1769,6 +1769,34 @@ class SharedBodyContactTests(unittest.TestCase):
         self.assertEqual(set(updated),set(players))
         self.assertGreater(state.elapsed,0)
 
+    def test_contact_response_applies_impulse_and_continues_shared_clock(self):
+        from physics_clock import trace_contact_response, trace_live_pass
+        from movement import PhysicalPlayer
+        limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
+        initial=ball.BallState((49.68,34,1.17),(37.5,0,0))
+        players={'passer':PhysicalPlayer.stationary(0,0,49.8/105,120),
+                 'receiver':PhysicalPlayer.stationary(0,0,50/105,120)}
+        contact_state,at_contact,event=trace_live_pass(
+            initial,players,limits=limits,time_origin=120,passer='passer')
+        self.assertEqual(event['kind'],'player_contact')
+        self.assertGreater(contact_state.elapsed,0)
+        mass=event['body_mass_range'][0]
+        first=trace_contact_response(
+            contact_state,at_contact,event,body_mass=mass,
+            limits=limits,time_origin=120,max_ticks=120)
+        second=trace_contact_response(
+            contact_state,at_contact,event,body_mass=mass,
+            limits=limits,time_origin=120,max_ticks=120)
+        self.assertEqual(first,second)
+        continued,_,terminal,impacts=first
+        self.assertGreater(continued.elapsed,contact_state.elapsed)
+        self.assertTrue(all(math.isfinite(v) for v in
+                            (*continued.position,*continued.velocity,*continued.spin)))
+        self.assertIsNone(terminal) or self.assertNotIn(
+            terminal['kind'],('ground','goal_frame'))
+        self.assertEqual(tuple(e['kind'] for e in impacts),
+                         tuple(e['kind'] for e in impacts))
+
     def test_fast_ball_hits_body_before_tick_end(self):
         from physics_clock import advance_tick
         from movement import PhysicalPlayer
@@ -1852,16 +1880,23 @@ class PassContactClassificationTests(unittest.TestCase):
 class FirstTouchAssessmentTests(unittest.TestCase):
     def test_assessment_reports_post_contact_control_demands_without_deciding_control(self):
         state=ball.BallState((1.,0.,1.),(8.,0.,0.))
-        event=dict(kind='player_contact',body_mass_range=(2.,6.),
-                   normal=(-1.,0.,0.),surface_velocity=(0.,0.,0.),
+        event=dict(kind='player_contact',player='p',zone='right_foot',
+                   body_mass_range=(2.,6.),normal=(-1.,0.,0.),
+                   surface_velocity=(-.5,0.,0.),swing_velocity=(-.5,0.,0.),
                    body_velocity=(0.,0.,0.))
         assessment=ball.first_touch_assessment(state,event,80)
         self.assertEqual(assessment['first_touch_rating'],80.)
         self.assertEqual(assessment['mass_range'],(2.,6.))
+        self.assertEqual(assessment['contact_zone'],'right_foot')
+        self.assertAlmostEqual(assessment['incoming_normal_speed'],8.5)
+        self.assertAlmostEqual(assessment['limb_approach_speed'],.5)
+        self.assertEqual(assessment['body_approach_speed'],0.)
         for response in assessment['responses'].values():
             self.assertGreaterEqual(response['relative_speed'],0.)
             self.assertGreaterEqual(response['horizontal_relative_speed'],0.)
             self.assertGreaterEqual(response['upward_relative_speed'],0.)
+            self.assertGreaterEqual(response['normal_rebound_speed'],0.)
+            self.assertGreaterEqual(response['tangential_speed'],0.)
         self.assertEqual(assessment['model'],'diagnostic_first_touch_demand')
         self.assertNotIn('controlled',assessment)
 

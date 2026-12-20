@@ -1,6 +1,6 @@
 """Shared ball/player clock. No tactical decisions or contact response."""
 from dataclasses import replace
-from ball import BALL_RADIUS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact
+from ball import BALL_RADIUS, PHYSICS_DT, contact_impulse, step_ball_with_events, standing_contact_zones, MovingContact
 
 
 def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exclude=(), time_origin=0., **ball_options):
@@ -36,6 +36,39 @@ def swept_bodies(players,start,end,limits,*,time_origin=0.):
             centre=tuple(x-v*(start-time_origin) for x,v in zip(a.centre,velocity))
             contacts.append(MovingContact(key,centre,velocity,a.radius,a.zone,end-time_origin,active_from=start-time_origin))
     return tuple(contacts)
+
+
+
+def trace_contact_response(ball, players, contact, *, body_mass, limits,
+                           time_origin=0., max_ticks=120):
+    """Apply one player impulse, then shadow the ball to its next interaction.
+
+    The supplied player snapshots are already advanced to the contact instant.
+    This forks a candidate response at a specified effective mass; it does not
+    mutate the caller's state or award possession. The finite tick horizon is
+    a diagnostic guard, not a control threshold.
+    """
+    if contact is None or contact.get('kind')!='player_contact':
+        raise ValueError('A player-contact event is required')
+    if type(max_ticks) is not int or max_ticks<=0:
+        raise ValueError('Contact continuation requires a positive tick limit')
+    velocity,spin=contact_impulse(
+        ball.velocity,ball.spin,contact['normal'],contact['surface_velocity'],
+        body_mass=body_mass)
+    state=replace(ball,velocity=velocity,spin=spin)
+    impacts=[]
+    for _ in range(max_ticks):
+        if (not any(state.velocity) and state.position[2]<=BALL_RADIUS
+                and not any(state.spin[:2])):
+            break
+        state,players,tick_events=advance_tick(
+            state,players,limits=limits,body_contacts=True,time_origin=time_origin)
+        impacts.extend(tick_events)
+        terminal=next((event for event in tick_events
+                       if event['kind'] not in ('ground','goal_frame')),None)
+        if terminal is not None:
+            return state,players,terminal,tuple(impacts)
+    return state,players,None,tuple(impacts)
 
 
 def trace_live_pass(ball, players, *, limits, time_origin, passer, max_ticks=1920):

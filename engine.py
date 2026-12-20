@@ -1,7 +1,7 @@
 import squads, defending
 import ball as ball_logic
 import duels, discipline, passing, movement
-from physics_clock import trace_live_pass
+from physics_clock import trace_contact_response, trace_live_pass
 import random, math
 from collections import Counter
 from types import MappingProxyType
@@ -703,6 +703,19 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                                 predicted,contact,eff(contacted,'first_touch'))
                                 if contacted is not None and contact is not None
                                 and contact.get('kind')=='player_contact' else None)
+                            if response is not None:
+                                continuations={}
+                                for bound in ('min_mass','max_mass'):
+                                    continued,_,next_contact,impacts=trace_contact_response(
+                                        predicted,contact_players,contact,
+                                        body_mass=response[bound]['body_mass'],
+                                        limits=shadow_limits,time_origin=clock)
+                                    continuations[bound]=dict(
+                                        elapsed=continued.elapsed,end_xyz=continued.position,
+                                        velocity=continued.velocity,spin=continued.spin,
+                                        terminal=next_contact,
+                                        impacts=tuple(item['kind'] for item in impacts))
+                                response['continuations']=continuations
                             contact_shadow=dict(terminal=contact,elapsed=predicted.elapsed,end_xyz=predicted.position,
                                                 intent=contact_intent,response_envelope=response,
                                                 first_touch_assessment=touch_assessment,

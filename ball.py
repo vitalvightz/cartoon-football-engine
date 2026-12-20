@@ -416,30 +416,47 @@ def contact_impulse_envelope(state,event,*,restitution=.55,friction=.2):
 
 
 def first_touch_assessment(state,event,first_touch):
-    """Describe first-touch control demands without deciding possession.
+    """Measure receiving mechanics at both effective-mass bounds.
 
-    The contact solver supplies a bounded range of post-impact states. The
-    player's first_touch rating is retained as capability context; it is not
-    converted into an uncalibrated success probability or impulse multiplier.
+    No rating-to-mass or rating-to-restitution conversion is assumed. The
+    first-touch rating is recorded alongside measurable incoming approach and
+    post-contact rebound quantities for later calibration.
     """
     if not isinstance(first_touch,(int,float)) or not math.isfinite(first_touch) or not 1<=first_touch<=99:
         raise ValueError("First-touch rating must be finite and between 1 and 99")
     envelope=contact_impulse_envelope(state,event)
     body_velocity=event.get('body_velocity',event.get('surface_velocity'))
-    if body_velocity is None or len(body_velocity)!=3 or not all(math.isfinite(v) for v in body_velocity):
-        raise ValueError("First-touch assessment requires finite body velocity")
+    surface_velocity=event.get('surface_velocity')
+    swing_velocity=event.get('swing_velocity',(0.,0.,0.))
+    normal=event.get('normal')
+    if (body_velocity is None or surface_velocity is None or normal is None
+            or any(len(v)!=3 or not all(math.isfinite(x) for x in v)
+                   for v in (body_velocity,surface_velocity,swing_velocity,normal))):
+        raise ValueError("First-touch assessment requires finite contact velocities and normal")
+    incoming=tuple(v-u for v,u in zip(state.velocity,surface_velocity))
+    incoming_normal=sum(v*n for v,n in zip(incoming,normal))
+    body_approach=max(0.,sum(v*n for v,n in zip(body_velocity,normal)))
+    limb_approach=max(0.,sum(v*n for v,n in zip(swing_velocity,normal)))
     responses={}
     for label in ('min_mass','max_mass'):
         result=envelope[label]
-        relative=tuple(v-u for v,u in zip(result['velocity'],body_velocity))
+        relative=tuple(v-u for v,u in zip(result['velocity'],surface_velocity))
+        normal_component=sum(v*n for v,n in zip(relative,normal))
+        tangent=tuple(v-normal_component*n for v,n in zip(relative,normal))
         responses[label]=dict(
+            body_mass=result['body_mass'],
             velocity=result['velocity'],
             spin=result['spin'],
             relative_speed=math.hypot(*relative),
             horizontal_relative_speed=math.hypot(*relative[:2]),
-            upward_relative_speed=max(0.,relative[2]))
-    return dict(first_touch_rating=float(first_touch),responses=responses,
-                mass_range=envelope['mass_range'],model='diagnostic_first_touch_demand')
+            upward_relative_speed=max(0.,relative[2]),
+            normal_rebound_speed=max(0.,normal_component),
+            tangential_speed=math.hypot(*tangent))
+    return dict(first_touch_rating=float(first_touch),contact_zone=event.get('zone'),
+                incoming_normal_speed=max(0.,-incoming_normal),
+                body_approach_speed=body_approach,limb_approach_speed=limb_approach,
+                responses=responses,mass_range=envelope['mass_range'],
+                model='diagnostic_first_touch_demand')
 
 def contact_velocity(velocity,normal,surface_velocity=(0,0,0),restitution=.55,friction=.2):
     """Reflect relative normal velocity and reduce tangential velocity."""
