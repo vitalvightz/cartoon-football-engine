@@ -1798,7 +1798,7 @@ class PassContactClassificationTests(unittest.TestCase):
         self.assertIsNone(classify_pass_contact(dict(kind='touchline'),{'d'}))
 
     def test_active_movement_towards_contact_supplies_interception_intent(self):
-        from defending import pass_contact_intent
+        from defending import pass_contact_intent, classify_pass_contact
         from movement import PhysicalPlayer
         limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
         before=PhysicalPlayer.stationary(1,0,.5,0).target((60,34),0,0)
@@ -1809,7 +1809,7 @@ class PassContactClassificationTests(unittest.TestCase):
         self.assertEqual(classify_pass_contact(event,{'d'},intent=intent),'interceptions')
 
     def test_stationary_or_misaligned_movement_is_only_a_touch(self):
-        from defending import pass_contact_intent
+        from defending import pass_contact_intent, classify_pass_contact
         from movement import PhysicalPlayer
         limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
         event=dict(kind='player_contact',player='d',position=(56,34,ball.BALL_RADIUS))
@@ -1821,7 +1821,7 @@ class PassContactClassificationTests(unittest.TestCase):
         self.assertEqual(classify_pass_contact(event,{'d'},intent=None),'touch')
 
     def test_pending_defensive_cue_does_not_count_before_activation(self):
-        from defending import pass_contact_intent
+        from defending import pass_contact_intent, classify_pass_contact
         from movement import PhysicalPlayer
         limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
         before=PhysicalPlayer.stationary(1,0,.5,0).target((60,34),0,0,delay=.5)
