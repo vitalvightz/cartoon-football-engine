@@ -708,14 +708,20 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                                 for bound in ('min_mass','max_mass'):
                                     continued,_,next_contact,impacts=trace_contact_response(
                                         predicted,contact_players,contact,
-                                        body_mass=response[bound]['body_mass'],
+                                        mass_bound=bound,
                                         limits=shadow_limits,time_origin=clock,
                                         exclude=(carrier,))
                                     continuations[bound]=dict(
                                         elapsed=continued.elapsed,end_xyz=continued.position,
                                         velocity=continued.velocity,spin=continued.spin,
                                         terminal=next_contact,
-                                        impacts=tuple(item['kind'] for item in impacts))
+                                        termination='boundary' if next_contact else 'rest'
+                                        if not any(continued.velocity) and continued.position[2]<=ball_logic.BALL_RADIUS
+                                        and not any(continued.spin[:2]) else 'horizon',
+                                        impacts=tuple(item['kind'] for item in impacts),
+                                        contacts=tuple(item for item in impacts if item['kind']=='player_contact'),
+                                        last_touch=next((item['player'] for item in reversed(impacts)
+                                                         if item['kind']=='player_contact'),contacted))
                                 response['continuations']=continuations
                             contact_shadow=dict(terminal=contact,elapsed=predicted.elapsed,end_xyz=predicted.position,
                                                 intent=contact_intent,response_envelope=response,

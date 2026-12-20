@@ -1780,12 +1780,11 @@ class SharedBodyContactTests(unittest.TestCase):
             initial,players,limits=limits,time_origin=120,passer='passer')
         self.assertEqual(event['kind'],'player_contact')
         self.assertGreater(contact_state.elapsed,0)
-        mass=event['body_mass_range'][0]
         first=trace_contact_response(
-            contact_state,at_contact,event,body_mass=mass,
+            contact_state,at_contact,event,mass_bound='min_mass',
             limits=limits,time_origin=120,exclude=('passer',),max_ticks=120)
         second=trace_contact_response(
-            contact_state,at_contact,event,body_mass=mass,
+            contact_state,at_contact,event,mass_bound='min_mass',
             limits=limits,time_origin=120,exclude=('passer',),max_ticks=120)
         self.assertEqual(first,second)
         continued,_,terminal,impacts=first
@@ -1795,6 +1794,43 @@ class SharedBodyContactTests(unittest.TestCase):
         if terminal is not None:
             self.assertNotIn(terminal['kind'],('ground','goal_frame'))
         self.assertTrue(all(isinstance(e['kind'],str) for e in impacts))
+
+    def test_rebounds_can_return_to_passer_and_then_receiver(self):
+        from physics_clock import trace_contact_response, trace_live_pass
+        from movement import PhysicalPlayer
+        limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
+        initial=ball.BallState((49.6,34,1.692),(30.,0,0))
+        players={'passer':PhysicalPlayer.stationary(0,0,48.9/105,0),
+                 'receiver':PhysicalPlayer.stationary(0,0,50/105,0)}
+        state,at_contact,event=trace_live_pass(
+            initial,players,limits=limits,time_origin=0,passer='passer')
+        self.assertEqual(event['player'],'receiver')
+        end,updated,terminal,impacts=trace_contact_response(
+            state,at_contact,event,mass_bound='max_mass',limits=limits,
+            exclude=('passer',),max_ticks=120)
+        touches=[e for e in impacts if e['kind']=='player_contact']
+        self.assertEqual([e['player'] for e in touches],['passer','receiver'])
+        self.assertLess(event['time'],touches[0]['time'])
+        self.assertLess(touches[0]['time'],touches[1]['time'])
+        self.assertLess(touches[1]['time'],end.elapsed)
+        self.assertIsNone(terminal)
+        self.assertEqual(updated,players)
+
+    def test_rebound_stops_at_actual_boundary(self):
+        from physics_clock import trace_contact_response, trace_live_pass
+        from movement import PhysicalPlayer
+        limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
+        initial=ball.BallState((.2,20,1.692),(30.,0,0))
+        players={'defender':PhysicalPlayer.stationary(0,(20-34)/34,.7/105,0)}
+        state,at_contact,event=trace_live_pass(
+            initial,players,limits=limits,time_origin=0,passer='passer')
+        end,updated,terminal,impacts=trace_contact_response(
+            state,at_contact,event,mass_bound='max_mass',limits=limits)
+        self.assertEqual(terminal['kind'],'goal_line')
+        self.assertEqual(terminal['side'],'x_min')
+        self.assertAlmostEqual(end.elapsed,terminal['time'])
+        self.assertEqual(impacts[-1],terminal)
+        self.assertEqual(updated,players)
 
     def test_fast_ball_hits_body_before_tick_end(self):
         from physics_clock import advance_tick

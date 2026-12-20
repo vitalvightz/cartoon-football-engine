@@ -21,6 +21,18 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
         raise ValueError('Invalid shared physics interval')
     return updated,{key:player.advance(absolute_start,time_origin+end,**limits) for key,player in players.items()},events
 
+def body_zones(key, player, time):
+    z,vz=player.jump.sample(time) if player.jump else (0.,0.)
+    pose=replace(player.pose,facing=player.facing) if player.pose else player.facing
+    return standing_contact_zones(key,(*player.position,z),(*player.state[2:],vz),pose)
+
+
+def overlapping(ball, players, excluded, time):
+    return {key for key in excluded if key in players and
+            any(math.dist(ball.position,zone.centre)<=BALL_RADIUS+zone.radius+1e-9
+                for zone in body_zones(key,players[key],time))}
+
+
 def swept_bodies(players,start,end,limits,*,time_origin=0.):
     """Linear body-zone sweeps over one tick, including rotation and jump."""
     dt=end-start
@@ -28,11 +40,7 @@ def swept_bodies(players,start,end,limits,*,time_origin=0.):
     contacts=[]
     for key,player in players.items():
         future=player.advance(start,end,**limits)
-        def zones(p,time):
-            z,vz=p.jump.sample(time) if p.jump else (0.,0.)
-            pose=replace(p.pose,facing=p.facing) if p.pose else p.facing
-            return standing_contact_zones(key,(*p.position,z),(*p.state[2:],vz),pose)
-        for a,b in zip(zones(player,start),zones(future,end)):
+        for a,b in zip(body_zones(key,player,start),body_zones(key,future,end)):
             velocity=tuple((y-x)/dt for x,y in zip(a.centre,b.centre))
             centre=tuple(x-v*(start-time_origin) for x,v in zip(a.centre,velocity))
             contacts.append(MovingContact(key,centre,velocity,a.radius,a.zone,end-time_origin,active_from=start-time_origin))
@@ -40,69 +48,57 @@ def swept_bodies(players,start,end,limits,*,time_origin=0.):
 
 
 
-def trace_contact_response(ball, players, contact, *, body_mass, limits,
+def trace_contact_response(ball, players, contact, *, mass_bound, limits,
                            time_origin=0., exclude=(), max_ticks=120):
-    """Apply one player impulse, then shadow the ball to its next interaction.
+    """Resolve successive passive touches on one clock, at one mass bound.
 
-    The supplied player snapshots are already advanced to the contact instant.
-    This forks a candidate response at a specified effective mass; it does not
-    mutate the caller's state or award possession. The finite tick horizon is
-    a diagnostic guard, not a control threshold.
+    The returned snapshots never award control. A boundary terminates the trace;
+    exhaustion of the tick budget leaves the ball and players in their live state.
     """
     if contact is None or contact.get('kind')!='player_contact':
         raise ValueError('A player-contact event is required')
     if type(max_ticks) is not int or max_ticks<=0:
         raise ValueError('Contact continuation requires a positive tick limit')
-    velocity,spin=contact_impulse(
-        ball.velocity,ball.spin,contact['normal'],contact['surface_velocity'],
-        body_mass=body_mass)
-    state=replace(ball,velocity=velocity,spin=spin)
+    if mass_bound not in ('min_mass','max_mass'):
+        raise ValueError('Unknown contact mass bound')
+    excluded=set(exclude)
     impacts=[]
-    contacted_player=contact.get('player')
-    for _ in range(max_ticks):
-        if (not any(state.velocity) and state.position[2]<=BALL_RADIUS
-                and not any(state.spin[:2])):
+    state=ball
+    # Apply each impulse even if its contact occurs on the last iteration.
+    for step in range(max_ticks+1):
+        if contact is not None:
+            mass=contact['body_mass_range'][mass_bound=='max_mass']
+            velocity,spin=contact_impulse(
+                state.velocity,state.spin,contact['normal'],contact['surface_velocity'],
+                body_mass=mass)
+            state=replace(state,velocity=velocity,spin=spin)
+            excluded.add(contact['player'])
+            contact=None
+        if step==max_ticks or (not any(state.velocity) and state.position[2]<=BALL_RADIUS and not any(state.spin[:2])):
             break
-        # The body is represented by overlapping proxy spheres. Suppress the
-        # just-contacted player's proxies until the ball has cleared all of
-        # that player's zones; this prevents adjacent spheres from double-
-        # counting one physical touch while allowing later re-contact.
-        excluded=set(exclude)
-        if contacted_player is not None:
-            player=players.get(contacted_player)
-            if player is None:
-                contacted_player=None
-            else:
-                height=1.8
-                jump_height,jump_velocity=player.jump.sample(time_origin+state.elapsed) if player.jump else (0.,0.)
-                pose=replace(player.pose,facing=player.facing) if player.pose else player.facing
-                zones=standing_contact_zones(
-                    contacted_player,(*player.position,jump_height),
-                    (*player.state[2:],jump_velocity),pose,height)
-                cleared=all(math.dist(state.position,zone.centre)>BALL_RADIUS+zone.radius+1e-9
-                            for zone in zones)
-                if cleared:
-                    contacted_player=None
-                else:
-                    excluded.add(contacted_player)
+        excluded=overlapping(state,players,excluded,time_origin+state.elapsed)
         state,players,tick_events=advance_tick(
-            state,players,limits=limits,body_contacts=True,exclude=tuple(excluded),
+            state,players,limits=limits,body_contacts=True,exclude=excluded,
             time_origin=time_origin)
         impacts.extend(tick_events)
         terminal=next((event for event in tick_events
                        if event['kind'] not in ('ground','goal_frame')),None)
         if terminal is not None:
-            return state,players,terminal,tuple(impacts)
+            if terminal['kind']!='player_contact':
+                return state,players,terminal,tuple(impacts)
+            contact=terminal
     return state,players,None,tuple(impacts)
 
 
 def trace_live_pass(ball, players, *, limits, time_origin, passer, max_ticks=1920):
     """Advance a launched pass until contact, exit, rest or the safety horizon."""
+    excluded={passer}
     for _ in range(max_ticks):
         if not any(ball.velocity) and ball.position[2]<=BALL_RADIUS:
             break
+        excluded=overlapping(ball,players,excluded,time_origin+ball.elapsed)
         ball,players,events=advance_tick(ball,players,limits=limits,body_contacts=True,
-                                        exclude=(passer,),time_origin=time_origin)
+                                        exclude=excluded,time_origin=time_origin)
         for event in events:
             if event['kind'] not in ('ground','goal_frame'):
                 return ball,players,event
