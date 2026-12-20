@@ -648,12 +648,10 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             completion_candidate=controller in line[team] if controller is not None else None,
                             classification=defending.classify_pass_contact(contact,line[1-team],intent=contact_intent,controlled=controller==contacted and controller is not None))
         return (frame,diagnostic) if authority else diagnostic
-    def ground_intention(frame, carrier, team, defenders, receiver, pass_target, safe):
+    def ground_intention(frame, carrier, team, defenders, defender, space, receiver, pass_target, safe):
         player=frame.players[carrier]
         x,y=frame.ball.position[:2]
         sign=1 if team==0 else -1
-        defender=min(defenders,key=lambda k:math.dist(frame.players[k].position,(x,y)))
-        space=math.dist(frame.players[defender].position,(x,y))
         # Compare progress over a local touch with the available passing lane.
         reach=2+eff(carrier,'dribbling')/25
         def value(target):
@@ -1101,7 +1099,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                              and .486<=math.dist(origin[:2],physical_states[k].position)<=30]
                     live_choice=physical_mixed_actions and (actions or physical_scenario is not None) and not (restart_setups and restart_setups[-1]['restart_clock']==clock)
                     if not options and not live_choice: stop='no_short_receiver';break
-                    nearest=min((math.dist(origin[:2],physical_states[k].position) for k in defenders),default=5.)
+                    marker=min(defenders,key=lambda k:math.dist(origin[:2],frame.players[k].position),default=None)
+                    nearest=math.dist(origin[:2],frame.players[marker].position) if marker else 5.
                     surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
                     targets,clear,margins=passing.physical_pass_options(
                         origin,physical_states,carrier,options,defenders,physical_shape(i)[carrier],
@@ -1114,8 +1113,10 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         best=max(margins.get(k,-math.inf) for k in viable)
                         safe=[k for k in viable if margins.get(k,-math.inf)>=best-1.]
                     receiver=select_receiver(carrier,safe or viable,pressure=clamp((5-nearest)/3,0,1)) if viable else None
+                    if receiver is None and marker is None:
+                        stop='no_short_receiver';break
                     target=targets.get(receiver)
-                    intention=ground_intention(frame,carrier,i,defenders,receiver,target,unthreatened) if live_choice else None
+                    intention=ground_intention(frame,carrier,i,defenders,marker,nearest,receiver,target,unthreatened) if live_choice and marker else None
                     goal=(105. if i==0 else 0.,34.)
                     if live_choice and role(carrier)!='GK' and math.dist(origin[:2],goal)<eff(carrier,'finish')/6:
                         initial,aim=ball_logic.launch_shot(origin,i,'placed',eff(carrier,'shot_power'),
@@ -1128,9 +1129,6 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             physical_end=proposed.ball.position,actual_holder=proposed.holder,
                             terminal=outcome['terminal'],touches=outcome['touches'])
                         frame=commit_physical_frame(proposed)
-                        if outcome['handling_review']:
-                            actions.append(event)
-                            stop='handling_review';break
                     elif intention:
                         proposed,event=execute_ground(frame,carrier,i,intention,surface)
                         frame=commit_physical_frame(proposed)
@@ -1142,7 +1140,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         if abs(launch_time-clock)>1e-8: raise RuntimeError('Physical clocks diverged')
                         proposed,diagnostic=shadow_execution(initial,carrier,i,receiver,authority=True)
                         outcome=diagnostic['outcomes']['mid_mass']
-                        if outcome['handling_review']:
+                        if outcome['handling_review'] and not physical_mixed_actions:
                             stop='handling_review';break
                         # Commit actual endpoint together, without legacy reception placement.
                         frame=commit_physical_frame(proposed)
@@ -1160,10 +1158,13 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     if physical_mixed_actions:
                         event.update(nearest_defender=nearest,directness=direct[i],opponent_press=press[j])
                     actions.append(event)
+                    if physical_mixed_actions and event['action'] in ('pass','shot') and outcome['handling_review']:
+                        stop='handling_review';break
                     if frame.restart:
                         restart=frame.restart; stopped_at=frame.clock
                         physical_path(0 if frame.last_touch in line[0] else 1,frame.last_touch,origin[:2],
-                                      event['terminal'],'physical action boundary',event.get('action','short'))
+                                      event['terminal'],'physical action boundary' if physical_mixed_actions else 'physical pass boundary',
+                                      event.get('action','short'))
                         ready=setup_physical_restart(frame)
                         if ready is None:
                             stop='restart_unresolved';break

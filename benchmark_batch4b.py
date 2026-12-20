@@ -41,6 +41,38 @@ def run(scenario, seed, mixed, limit=4, dribbling=None):
                 seconds=time.perf_counter()-start, actions=rows)
 
 
+def speed_trials():
+    """Matched-speed stationary and running starts, one active tackler plus cover."""
+    import math
+    from dataclasses import replace
+    import ball
+    from movement import PhysicalPlayer
+    from physics_clock import trace_ground_duel
+
+    limits = dict(top=8., accel=4., brake=6., turn_rate=None, side_speed=4., back_speed=3.)
+    for speed in (0., 3., 6.):
+        for gap in (1., 8.):
+            players = {k: PhysicalPlayer.stationary(t, 0., depth, 0.) for k,t,depth in
+                       (("carrier",0,50/105), ("marker",1,1-(50+gap)/105), ("cover",1,1-55/105))}
+            players["carrier"] = replace(players["carrier"], state=(50.,34.,speed,0.))
+            start = ball.BallState((50.28,34.171,ball.BALL_RADIUS),(speed,0.,0.))
+            end, after, trace = trace_ground_duel(start,players,"carrier","marker",target=(56.,36.),
+                technique="standing", quality={"carrier":.8,"marker":.8},
+                delays={"carrier":.15,"marker":.2}, limits=limits, controlled_start=True,
+                max_ticks=480, mass_bound="mid_mass", surface=replace(ball.DEFAULT_SURFACE,sliding=True))
+            controlled = [s for s in trace["samples"] if s[3]=="carrier"]
+            # Each physical segment has one integrated displacement and endpoint speed.
+            yield dict(start_speed_ms=speed,marker_gap_m=gap,elapsed=end.elapsed,
+                terminal=trace["terminal"],owner=trace["controlled_by"],
+                changes=trace["possession"],touches=[(e["time"],e["player"],e.get("action"))
+                                                     for e in trace["contacts"]],
+                controlled_seconds=sum(s[0] for s in controlled),controlled_path_m=sum(s[1] for s in controlled),
+                controlled_speed_distance_bins_m=[sum(s[1] for s in controlled if lo<=3.6*s[2]<hi)
+                    for lo,hi in ((0,11),(11,14),(14,19),(19,math.inf))],
+                max_segment_displacement_excess_m=max((s[1]-limits["top"]*s[0] for s in trace["samples"]),default=0.),
+                final_player=after["carrier"].state,final_ball=end.position)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenario", action="append")
@@ -48,7 +80,12 @@ if __name__ == "__main__":
     parser.add_argument("--limit", type=int, default=4)
     parser.add_argument("--dribbling", type=int)
     parser.add_argument("--mixed-only", action="store_true")
+    parser.add_argument("--speed-trials", action="store_true")
     args = parser.parse_args()
+    if args.speed_trials:
+        for row in speed_trials():
+            print(json.dumps(row), flush=True)
+        parser.exit()
     for scenario in args.scenario or ("deep_build_up", "midfield_possession", "high_press", "attacking_third"):
         for mixed in ((True,) if args.mixed_only else (False, True)):
             row = run(scenario, args.seed, mixed, args.limit, args.dribbling)

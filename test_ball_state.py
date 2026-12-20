@@ -2183,6 +2183,21 @@ class ContinuousExecutionTests(unittest.TestCase):
         self.assertLessEqual(math.dist(players['a'].position,updated['a'].position),self.limits['top']*end.elapsed+1e-8)
         self.assertFalse(any(e.get('action')=='tackle_contact' for e in result['contacts']))
 
+    def test_control_handover_does_not_repeat_overlapping_contact(self):
+        from movement import PhysicalPlayer
+        from physics_clock import body_zones, trace_ground_duel
+        players={'a':PhysicalPlayer.stationary(0,0,50/105,0),
+                 'd':PhysicalPlayer.stationary(1,0,.2,0)}
+        foot=next(z for z in body_zones('a',players['a'],0.) if z.zone=='left_foot')
+        incoming=ball.BallState((*foot.centre[:2],ball.BALL_RADIUS))
+        end,_,trace=trace_ground_duel(incoming,players,'a','d',target=(56.,34.),
+            technique='standing',quality={'a':1.,'d':1.},delays={'a':.15,'d':.15},
+            limits=self.limits,max_ticks=1,controlled_start=True)
+        self.assertEqual(trace['contacts'],())
+        self.assertEqual(trace['controlled_by'],'a')
+        self.assertEqual(end.velocity,incoming.velocity)
+        self.assertGreater(end.elapsed,incoming.elapsed)
+
     def test_near_defender_can_make_actual_tackle_and_leg_contact(self):
         _,_,(_,_,result)=self.duel(51,'poke')
         self.assertTrue(any(e['player']=='d' and e.get('action')=='tackle_contact' for e in result['contacts']))
