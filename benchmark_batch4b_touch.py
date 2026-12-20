@@ -158,6 +158,8 @@ def summarise(rows):
             out[f'{mode}/{label}'] = dict(
                 trials=len(group),
                 endpoint={k: sum(r['final_control'] == k for r in group) for k in ('carrier', 'defender', 'loose')},
+                reached_target_with_ball=sum(r['reached_target'] for r in group),
+                median_ball_progress_m=round(statistics.median(r['ball_progress_m'] for r in group), 3),
                 mean_controlled_fraction=round(statistics.mean(r['controlled_fraction'] for r in group), 4),
                 mean_deliberate_touches=round(statistics.mean(r['deliberate_dribble_touches'] for r in group), 3),
                 trials_with_tackle_contact=sum(r['defender_tackle_contacts'] > 0 for r in group),

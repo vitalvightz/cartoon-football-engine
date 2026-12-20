@@ -116,6 +116,14 @@ def run_case(mode, action, speed, angle_deg, attributes, seed=0, response="curre
                                      time_s=e["time"], position=e["position"])
                                 for e in trace["contacts"][:12]],
                 contact_responses=contact_responses,
+                # Control without route progress is not carrying: success also
+                # needs the carrier at the route target, with the ball.
+                reached_target=(final == "carrier" and
+                                math.dist(players["carrier"].position, target) < 1.0),
+                ball_progress_m=sum((b - o) * d for b, o, d in
+                                    zip(end.position, origin, direction)),
+                carrier_progress_m=sum((b - o) * d for b, o, d in
+                                       zip(players["carrier"].position, origin, direction)),
                 carrier_path_m=math.dist(origin, players["carrier"].position),
                 carrier_end_state=players["carrier"].state,
                 ball_end_position=end.position,
