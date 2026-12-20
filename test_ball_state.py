@@ -1493,6 +1493,35 @@ class TrajectoryPredictionTests(unittest.TestCase):
             list(ball.predict_trajectory(BallState(), -1))
 
 
+class MovementRestRegressionTests(unittest.TestCase):
+    def test_near_zero_reverse_and_sideways(self):
+        from movement import step_player_si
+        dt=1/240
+        for speed in (0.,-2.53e-321,-1e-12,-1e-9,-1e-8,-1e-6):
+            result=step_player_si(50,34,speed,0,60,34,8,4,6,dt)
+            self.assertGreater(result[2],.016)
+        result=step_player_si(50,34,0,0,50,44,8,4,6,dt,facing=0,side_speed=4,back_speed=3)
+        self.assertAlmostEqual(result[3]/dt,4)
+
+    def test_repeated_stop_and_reverse(self):
+        from movement import step_player_si
+        dt=1/240
+        state=(50.,34.,0.,0.)
+        for cycle in range(50):
+            direction=1 if cycle%2==0 else -1
+            for _ in range(120):
+                state=step_player_si(*state,state[0]+direction*10,34,8,4,6,dt)
+            self.assertGreater(direction*state[2],1.9)
+            for _ in range(120):
+                state=step_player_si(*state,state[0],34,8,4,6,dt)
+            self.assertEqual(state[2:],(0.,0.))
+
+    def test_invalid_velocity_rejected(self):
+        from movement import step_player_si
+        for speed in (float('nan'),float('inf')):
+            with self.assertRaises(ValueError): step_player_si(50,34,speed,0,60,34,8,4,6,1/240)
+
+
 if __name__=='__main__':
     unittest.main()
 

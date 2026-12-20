@@ -2,6 +2,8 @@ import math
 from dataclasses import dataclass, replace
 from utils import GRAVITY, clamp, mean
 
+SPEED_EPSILON = 1e-9  # m/s; less than 5e-12 m per 240 Hz tick
+
 def coverage(position, defensive_depth, eff, press, instructions, transition, k,z,attacking,team):
     pos,base_x,depth=position(k,team,"attack" if attacking else "defend"); side=base_x/.75
     if not attacking: depth=defensive_depth(k,team)
@@ -152,6 +154,7 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
     """
     if not all(math.isfinite(v) for v in (x,y,vx,vy,tx,ty,top,accel,brake,dt)) or min(top,accel,brake,dt)<=0:
         raise ValueError('Invalid movement state or limits')
+    if math.hypot(vx,vy)<SPEED_EPSILON: vx=vy=0.
     dx,dy=tx-x,ty-y
     distance=math.hypot(dx,dy)
     speed=min(top,math.sqrt(2*brake*distance),distance/dt)
@@ -175,6 +178,7 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
         required=math.hypot(dvx,dvy)/accel
     fraction=min(1,dt/required) if required else 0
     nvx,nvy=vx+dvx*fraction,vy+dvy*fraction
+    if math.hypot(nvx,nvy)<SPEED_EPSILON: nvx=nvy=0.
     nx=clamp(x+(vx+nvx)*dt/2,0,105)
     ny=clamp(y+(vy+nvy)*dt/2,0,68)
     if nx==0 and nvx<0 or nx==105 and nvx>0: nvx=0.
@@ -200,6 +204,7 @@ def _movement_samples(state,facing,active,pending,time,arrival,*,dt=1/240,**limi
         end=min(arrival,time+(i+1)*dt)
         if end>start:
             state,facing,active=step_reacting_player(state,facing,active,pending,start,end-start,**limits)
+            if active == pending: pending=None
             yield end,state,facing,active
 
 
