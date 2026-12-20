@@ -176,15 +176,16 @@ def build_dive(key,player,launch,speed,direction,rotation_rate,recovery=.45):
 def closing_speed(ball, zone):
     """Normal approach speed of a body zone towards the ball (m/s, >0 closes).
 
-    Uses the same surface velocity (body plus limb swing) and contact-point
-    slip as contact_impulse, so a positive value means the solver would
-    apply an impulse.
+    ``zone.velocity`` is the swept surface velocity (body, yaw, jump and limb
+    swing already included), so swing is not added again. Uses the same
+    contact-point slip as contact_impulse, so a positive value means the
+    solver would apply an impulse.
     """
     offset=tuple(b-c for b,c in zip(ball.position,zone.centre))
     distance=math.hypot(*offset)
     if not distance: return 0.
     normal=tuple(o/distance for o in offset)
-    surface=tuple(v+s for v,s in zip(zone.velocity,zone.swing_velocity or (0.,0.,0.)))
+    surface=zone.velocity
     # Same contact-point slip as contact_impulse, including the spin term, so
     # "closing" here means exactly "the solver would apply an impulse".
     arm=tuple(-BALL_RADIUS*n for n in normal)
@@ -198,7 +199,7 @@ def closing_speed(ball, zone):
 RELEASE_TOLERANCE=1e-4
 
 
-def overlapping(ball, players, excluded, time, hold=(), release=()):
+def overlapping(ball, players, excluded, time, limits, hold=(), release=()):
     """Excluded players whose bodies still overlap the ball.
 
     Exclusion suppresses numerical rediscovery of a contact already resolved.
@@ -208,11 +209,15 @@ def overlapping(ball, players, excluded, time, hold=(), release=()):
     the limb pass through the ball. Caller-supplied exclusions (a kicker at
     launch) keep the original rule. ``hold`` keeps players resolved at this
     exact instant excluded, so no contact is re-resolved in zero time.
+
+    Zones are the ones the contact solver sweeps over the next tick, so a
+    turning or swinging limb is judged by the surface velocity the solver
+    would use, not by a rotation-free snapshot.
     """
     kept=set()
     for key in excluded:
         if key not in players: continue
-        touching=[zone for zone in body_zones(key,players[key],time)
+        touching=[zone for zone in swept_bodies({key:players[key]},time,time+PHYSICS_DT,limits,time_origin=time)
                   if math.dist(ball.position,zone.centre)<=BALL_RADIUS+zone.radius+RELEASE_TOLERANCE]
         if not touching: continue
         if (key in release and key not in hold and
@@ -664,7 +669,7 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
     # the same physical horizon, irrespective of how many contacts occur.
     end_tick=ball.ticks+max_ticks-int(ball.tick_fraction<1)
     for _ in range(max_ticks*(len(players)+1)+1):
-        excluded=overlapping(state,players,excluded,time_origin+state.elapsed,release=resolved,
+        excluded=overlapping(state,players,excluded,time_origin+state.elapsed,limits,release=resolved,
                              hold={k for k,t in resolved.items() if t==state.elapsed})
         excluded_zones={(key,part) for key,part in excluded_zones
                         if any(z.zone==part and math.dist(z.centre,state.position)<=BALL_RADIUS+z.radius+1e-9
@@ -727,7 +732,7 @@ def trace_live_pass(ball, players, *, limits, time_origin, passer=None, max_tick
     for _ in range(max_ticks):
         if stop_at_rest and not any(ball.velocity) and ball.position[2]<=BALL_RADIUS and (not surface.sliding or not any(ball.spin[:2])):
             break
-        excluded=overlapping(ball,players,excluded,time_origin+ball.elapsed)
+        excluded=overlapping(ball,players,excluded,time_origin+ball.elapsed,limits)
         ball,players,events=advance_tick(ball,players,limits=limits,body_contacts=True,
                                         exclude=excluded,time_origin=time_origin,surface=surface)
         if impacts is not None: impacts.extend(events)
@@ -1174,7 +1179,7 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                                                delay=delay,limits=limits,time_origin=time_origin,surface=surface,
                                                technique=technique,balance=stability.get(key,.5))
             planned[key]=len(contacts)
-        excluded=overlapping(ball,players,excluded,now,release=resolved,
+        excluded=overlapping(ball,players,excluded,now,limits,release=resolved,
                              hold={k for k,t in resolved.items() if t==ball.elapsed})
         before=players;previous_ball=ball
         ball,players,events=advance_tick(ball,players,limits=limits,time_origin=time_origin,

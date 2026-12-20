@@ -3102,19 +3102,19 @@ class TouchMechanicsTests(unittest.TestCase):
         player=self.runner(1.)
         state=self.foot_ball(player)
         # Contact resolved inside this trace: a closing foot is released.
-        self.assertEqual(overlapping(state,{'a':player},{'a'},0.,release={'a'}),set())
+        self.assertEqual(overlapping(state,{'a':player},{'a'},0.,self.limits,release={'a'}),set())
         # Same instant as its resolution: never re-resolved in zero time.
-        self.assertEqual(overlapping(state,{'a':player},{'a'},0.,release={'a'},hold={'a'}),{'a'})
+        self.assertEqual(overlapping(state,{'a':player},{'a'},0.,self.limits,release={'a'},hold={'a'}),{'a'})
         # Caller-supplied exclusion (e.g. a kicker at launch) keeps the old rule.
-        self.assertEqual(overlapping(state,{'a':player},{'a'},0.),{'a'})
+        self.assertEqual(overlapping(state,{'a':player},{'a'},0.,self.limits),{'a'})
         # A separating or resting overlap stays excluded.
         resting=self.runner(0.)
-        self.assertEqual(overlapping(self.foot_ball(resting,(1.,0.,0.)),{'a':resting},{'a'},0.,release={'a'}),{'a'})
+        self.assertEqual(overlapping(self.foot_ball(resting,(1.,0.,0.)),{'a':resting},{'a'},0.,self.limits,release={'a'}),{'a'})
 
     def test_grazing_closing_below_release_tolerance_is_not_released(self):
         from physics_clock import overlapping, RELEASE_TOLERANCE
         slow=self.runner(.5*RELEASE_TOLERANCE/ball.PHYSICS_DT)
-        self.assertEqual(overlapping(self.foot_ball(slow),{'a':slow},{'a'},0.,release={'a'}),{'a'})
+        self.assertEqual(overlapping(self.foot_ball(slow),{'a':slow},{'a'},0.,self.limits,release={'a'}),{'a'})
 
     def test_one_deliberate_impulse_per_limb_command(self):
         from dataclasses import replace
@@ -3209,6 +3209,37 @@ class TouchMechanicsTests(unittest.TestCase):
         self.assertLess(row['carrier_target_distance_m'],1.)
         self.assertLess(row['ball_carrier_distance_m'],.6)
         self.assertEqual(row['final_control'],'carrier')
+
+    cases=((55,0.,90.),(90,1.,90.),(90,2.,90.),(55,2.,90.),(90,0.,180.),(55,2.,0.),(90,3.,0.))
+
+    def test_turning_carrier_never_sweeps_a_limb_through_the_ball(self):
+        # A yawing, swinging foot is judged by the surface velocity the contact
+        # solver uses, so a resolved contact cannot hide a closing limb. Before
+        # the swept release rule a turning carrier left the ball up to 47 mm
+        # inside his foot. Lone-limb overlap only: a ball squeezed between two
+        # players' prescribed limbs is reported separately by the probe.
+        import benchmark_batch4b_validation as v
+        from benchmark_batch4b_touch import penetration_probe
+        for skill,speed,angle in self.cases:
+            with self.subTest(skill=skill,speed=speed,angle=angle):
+                with penetration_probe() as probe:
+                    v.run_case('uncontested','carry',speed,angle,(skill,)*5)
+                self.assertLess(probe.max_depth,.01)
+                self.assertEqual(probe.pinched_ticks,0)
+
+    def test_a_carrying_touch_is_a_brief_collision_not_a_sustained_push(self):
+        # Measured foot-ball contact lasts about 10 ms: two or three 240 Hz
+        # ticks. A limb that keeps re-colliding for tens of ticks is pushing the
+        # ball through a limb that was never released (73 contacts, 317 ms before).
+        import benchmark_batch4b_validation as v
+        from benchmark_batch4b_touch import penetration_probe
+        for skill,speed,angle in self.cases:
+            with self.subTest(skill=skill,speed=speed,angle=angle):
+                with penetration_probe() as probe:
+                    v.run_case('uncontested','carry',speed,angle,(skill,)*5)
+                episodes=probe.episodes('carrier')
+                self.assertTrue(episodes)
+                self.assertLessEqual(max(map(len,episodes)),3)
 
     def possession_fixture(self):
         from movement import PhysicalPlayer

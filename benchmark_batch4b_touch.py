@@ -39,9 +39,21 @@ class PenetrationProbe:
     does not influence the simulation; it wraps advance_tick and measures.
     """
     def __init__(self):
-        self.max_depth = 0.
+        self.max_depth = 0.         # deepest overlap with a single player's limb
         self.ticks_over_1cm = 0
         self.where = None
+        self.max_pinched_depth = 0. # ball overlapped by two players at once
+        self.pinched_ticks = 0
+        self.contacts = []          # (ball time, player, zone) of every player contact
+
+    def episodes(self, player, gap=.02):
+        """Contacts of one player grouped into episodes separated by more than ``gap`` s."""
+        out = []
+        for time, key, _ in self.contacts:
+            if key != player: continue
+            if out and time - out[-1][-1] <= gap: out[-1].append(time)
+            else: out.append([time])
+        return out
 
 
 @contextlib.contextmanager
@@ -51,11 +63,24 @@ def penetration_probe():
     def measured(state, players, **kwargs):
         end, updated, events = original(state, players, **kwargs)
         at = kwargs.get('time_origin', 0.) + end.elapsed
+        probe.contacts.extend((end.elapsed, event['player'], event['zone'])
+                              for event in events if event['kind'] == 'player_contact')
+        deepest = {}
         for key, player in updated.items():
             for zone in body_zones(key, player, at):
                 depth = zone.radius + ball.BALL_RADIUS - math.dist(end.position, zone.centre)
+                if depth > deepest.get(key, (0., None))[0]:
+                    deepest[key] = (depth, zone.zone)
+        touching = {key: found for key, found in deepest.items() if found[0] > 0.}
+        if len(touching) > 1:
+            # A ball squeezed between two players' prescribed limb motions
+            # cannot satisfy both; reported separately from a lone-limb overlap.
+            probe.pinched_ticks += 1
+            probe.max_pinched_depth = max(probe.max_pinched_depth, max(d for d, _ in touching.values()))
+        else:
+            for key, (depth, part) in touching.items():
                 if depth > probe.max_depth:
-                    probe.max_depth, probe.where = depth, (round(end.elapsed, 4), key, zone.zone)
+                    probe.max_depth, probe.where = depth, (round(end.elapsed, 4), key, part)
                 probe.ticks_over_1cm += depth > .01
         return end, updated, events
     physics_clock.advance_tick = measured
@@ -136,6 +161,7 @@ def carry_matrix():
                         with penetration_probe() as probe:
                             row = v.run_case(mode, action, speed, angle, (skill,) * 5, max_ticks=480)
                         row['max_penetration_mm'] = round(1000 * probe.max_depth, 3)
+                        row['max_pinched_mm'] = round(1000 * probe.max_pinched_depth, 3)
                         row['skill_profile'] = name
                         row['route_m'] = 4. if action == 'carry' else 8.
                         row['controlled_fraction'] = round(row['controlled_seconds'] / row['stop_time_s'], 4) if row['stop_time_s'] else 0.
@@ -178,7 +204,8 @@ def continuity_suite():
                              ball_progress_m=round(row['ball_progress_m'], 2),
                              target_distance_m=round(row['carrier_target_distance_m'], 2),
                              ball_carrier_distance_m=round(row['ball_carrier_distance_m'], 2),
-                             penetration_mm=round(1000 * probe.max_depth, 3)))
+                             penetration_mm=round(1000 * probe.max_depth, 3),
+                             pinched_mm=round(1000 * probe.max_pinched_depth, 3)))
     return rows
 
 
