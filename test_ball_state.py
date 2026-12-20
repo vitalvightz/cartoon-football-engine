@@ -1314,6 +1314,24 @@ class MovingContactTests(unittest.TestCase):
         crossing=ball.MovingContact('defender',(51,33,1),(0,2,0),.25)
         self.assertIsNotNone(ball.earliest_player_contact(start,end,0,1,(crossing,)))
 
+    def test_player_contact_impulse_envelope_uses_mass_bounds_without_mutation(self):
+        initial=BallState((97,34,1),(25,0,0))
+        player=ball.MovingContact('defender',(100,34,1),(-1,0,0),.3)
+        state,event,_=ball.trace_shot(initial,players=(player,))
+        before=state
+        envelope=ball.contact_impulse_envelope(state,event)
+        self.assertEqual(envelope['mass_range'],event['body_mass_range'])
+        self.assertEqual(envelope['min_mass']['body_mass'],event['body_mass_range'][0])
+        self.assertEqual(envelope['max_mass']['body_mass'],event['body_mass_range'][1])
+        self.assertLess(envelope['min_mass']['velocity'][0],state.velocity[0])
+        self.assertLess(envelope['max_mass']['velocity'][0],state.velocity[0])
+        self.assertEqual(state,before)
+        self.assertEqual(envelope,ball.contact_impulse_envelope(state,event))
+        with self.assertRaises(ValueError):
+            ball.contact_impulse_envelope(state,dict(kind='ground'))
+        with self.assertRaises(ValueError):
+            ball.contact_impulse_envelope(state,dict(event,body_mass_range=(0,1)))
+
     def test_player_contact_and_rebound(self):
         initial=BallState((97,34,1),(25,0,0))
         far=ball.MovingContact('keeper',(104,34,1),(0,0,0),.4)

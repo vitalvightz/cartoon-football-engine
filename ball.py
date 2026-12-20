@@ -387,6 +387,33 @@ def contact_impulse(velocity,spin,normal,surface_velocity=(0,0,0),restitution=.5
     return (tuple(v+j/BALL_MASS for v,j in zip(velocity,impulse)),
             tuple(w+j/inertia for w,j in zip(spin,cross(arm,impulse))))
 
+def contact_impulse_envelope(state,event,*,restitution=.55,friction=.2):
+    """Return a deterministic impulse sensitivity envelope for a player contact.
+
+    The player's provisional effective-mass interval is evaluated at both bounds.
+    This is diagnostic shadow data: it does not mutate the player or claim control.
+    """
+    if event is None or event.get('kind')!='player_contact':
+        raise ValueError("A player-contact event is required")
+    mass_range=event.get('body_mass_range')
+    if (not isinstance(mass_range,tuple) or len(mass_range)!=2
+            or not all(math.isfinite(m) and m>0 for m in mass_range)
+            or mass_range[0]>mass_range[1]):
+        raise ValueError("Player contact requires a valid effective-mass interval")
+    normal=event.get('normal')
+    surface_velocity=event.get('surface_velocity')
+    if normal is None or surface_velocity is None:
+        raise ValueError("Player contact requires a normal and surface velocity")
+    results=[]
+    for mass in mass_range:
+        velocity,spin=contact_impulse(
+            state.velocity,state.spin,normal,surface_velocity,
+            restitution=restitution,friction=friction,body_mass=mass)
+        results.append(dict(body_mass=mass,velocity=velocity,spin=spin))
+    return dict(min_mass=results[0],max_mass=results[1],
+                mass_range=mass_range,model='provisional_effective_mass_bounds')
+
+
 def contact_velocity(velocity,normal,surface_velocity=(0,0,0),restitution=.55,friction=.2):
     """Reflect relative normal velocity and reduce tangential velocity."""
     relative=tuple(v-u for v,u in zip(velocity,surface_velocity))

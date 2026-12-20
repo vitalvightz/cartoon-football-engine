@@ -697,8 +697,10 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                             if contacted in line[j] and contacted in contact_players:
                                 contact_intent=defending.pass_contact_intent(
                                     initial_players[contacted],contact_players[contacted],contact)
+                            response=(ball_logic.contact_impulse_envelope(predicted,contact)
+                                      if contact is not None and contact.get('kind')=='player_contact' else None)
                             contact_shadow=dict(terminal=contact,elapsed=predicted.elapsed,end_xyz=predicted.position,
-                                                intent=contact_intent,
+                                                intent=contact_intent,response_envelope=response,
                                                 classification=defending.classify_pass_contact(contact,line[j],intent=contact_intent))
                         ball_state,terminal=ball_logic.trace_pass(ball_state,(ux,uy),distance)
                         x,y,z=ball_state.position
