@@ -413,6 +413,19 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         held=replace(frame.ball,ticks=0,tick_fraction=1.)
         ball_state=held
         return PhysicalFrame(held,MappingProxyType(dict(physical_players)),now,holder,frame.last_touch,frame.restart)
+    def commit_physical_frame(frame):
+        """Atomically hand the bounded physical path to its persistent live snapshot."""
+        nonlocal clock,ball_state,shadow_time,holder
+        if frame.clock<clock-1e-9:
+            raise RuntimeError('Physical frame clock moved backwards')
+        if set(frame.players)!=set(physical_states):
+            raise RuntimeError('Physical frame roster changed across an action boundary')
+        physical_players.clear()
+        physical_players.update(frame.players)
+        clock=shadow_time=frame.clock
+        ball_state=frame.ball
+        holder=frame.holder
+        return frame
     def shadow_recovery(state,players,bound,team,physical_surface,keeper_teams=None,*,authority=False,previous_touch=None):
         if authority:
             teams={k:t for t in (0,1) for k in line[t] if k in players and role(k)!='GK'}
@@ -954,7 +967,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     # Begin the hold/press phase after kickoff has put the ball in play.
                     if physical_possession_phase and (actions or physical_scenario is not None):
                         frame=assess_physical_possession(frame,0 if frame.holder in line[0] else 1)
-                        clock=frame.clock; ball_state=frame.ball
+                        frame=commit_physical_frame(frame)
                     carrier=frame.holder
                     i=0 if carrier in line[0] else 1;j=1-i
                     origin=frame.ball.position
@@ -988,11 +1001,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     if outcome['handling_review']:
                         stop='handling_review';break
                     # Commit actual endpoint together, without legacy reception placement.
-                    frame=proposed
-                    ball_state=frame.ball
-                    physical_players.update(frame.players)
-                    clock=shadow_time=frame.clock
-                    holder=frame.holder
+                    frame=commit_physical_frame(proposed)
                     complete=holder in line[i] and holder!=carrier and not any(e['player'] in line[j] for e in outcome['touches'])
                     event=record_pass(carrier,holder if complete else receiver,'short',complete,'build_up',
                                       list(origin[:2]),physical_end=frame.ball.position)
@@ -1012,7 +1021,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         stop='recovery_horizon';break
                 return dict(mode='physical_pass_validation',stop_reason=stop,actions=actions,
                     clock=frame.clock,holder=frame.holder,last_touch=frame.last_touch,restart=frame.restart,
-                    ball=frame.ball.snapshot(),players={k:dict(state=p.state,facing=p.facing) for k,p in frame.players.items()},
+                    physical_frame=frame,ball=frame.ball.snapshot(),
+                    players={k:dict(state=p.state,facing=p.facing) for k,p in frame.players.items()},
                     score=score,ball_events=ball_events,reset_counts=dict(reset_counts))
 
             # Each minute contains several short possession chains. A failed pass ends its chain.

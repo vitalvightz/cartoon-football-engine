@@ -2816,6 +2816,13 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         last_team=0 if result['last_touch'].startswith(h+'/') else 1
         self.assertEqual(result['restart'],('throw_in',1-last_team))
         self.assertEqual(result['ball']['position'],event['terminal']['position'])
+        frame=result['physical_frame']
+        self.assertEqual(frame.clock,result['clock'])
+        self.assertEqual(frame.ball.position,event['terminal']['position'])
+        self.assertEqual(frame.restart,result['restart'])
+        self.assertEqual(set(frame.players),set(result['players']))
+        self.assertEqual(frame.last_touch,result['last_touch'])
+        self.assertGreaterEqual(frame.clock,event['start_clock'])
         y=result['ball']['position'][1]
         self.assertTrue(y>=68+ball.BALL_RADIUS-1e-8 or y<=-ball.BALL_RADIUS+1e-8)
         self.assertIsNone(result['holder'])
