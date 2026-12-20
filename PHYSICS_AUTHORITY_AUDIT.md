@@ -287,3 +287,42 @@ Critical failure: by pass stage, completions were 10/10/8/10 of 12 per stage bef
 Verification: 183 unit tests passed with compact targets (77.305 s); 183 passed with the kickoff-only isolation (84.301 s). Focused bounded tests passed with the final compact version (3 tests, 15.590 s), including actual turnover, chronological possession and ball continuity, kickoff geometry and touchline restart. Compile and whitespace checks passed.
 
 Legacy regression: isolated kickoff implementation compared 30 fresh seeded matches (first 30 league fixtures, seeds 0–29) byte-for-byte against the remote baseline: 30/30 identical; concatenated canonical JSON SHA-256 76c4a08e3c433075b3fa64a667be3e4d0035f2ac2269ee6d78725f123400690d (new serialization protocol, not the prior historical hash). Final compact implementation separately compared the first three fixtures with seeds 0–2: 3/3 identical. The changed functions are only involved in the bounded physical path; full 30-match repeat for the final compact variant was not run locally.
+
+## A3 — moving receivers and time-aware ground-pass decisions (2026-12-20)
+
+Baseline remote revision fd0e074e1c895802aa24749141631de0af40fc48. The poor 27/48 bounded completion was not evidence for raising pass power or adjusting the contact impulse. The second-pass receivers travelled ~7.73 m/s, while the aim was their old static foot location. Eight first contacts were the passer's own body (seven failed deliveries within ~0.03 s); numerous other misses came from opponents reaching the lane before the receiver. Some failures were genuine possession contests. These causes overlap; counts are not independent.
+
+Changes, restricted to the opt-in bounded ground build-up mode:
+- `passing.lead_target` forecasts the receiving foot using the existing movement integrator and nominal distance-dependent delivery speed (three iterations of approximate mean-speed travel time); no live position is moved. Cap the target at 30 m to keep this bounded ground-pass experiment in scope.
+- `physical_pass_options` checks the nominal release against the passer's actual swept body for 36 ticks (0.15 s), with the same post-strike movement target as the live solver. Prefer physically clear options, while retaining a fallback when none is clear. The actual noisy strike and all interactions still run through the original shared solver.
+- `lane_margin` estimates projected defender reach at four points along the nominal ground delivery using current velocity, existing reaction cue, acceleration and top speed. The .5 m planning allowance, four flight samples, 3 iterations and 1 m fallback shortlist are provisional decision heuristics, not collision tolerances or measured human response distributions. First prefer positive-margin options; if none exists, rank the least exposed options and retain existing tactical selection within the shortlist. The shortlist is deliberately cautious for routine build-up and does not represent progressive or risky passing policy. It does not predict/assign a completed pass or an actual interception.
+- Receiver reaction, turning, braking, contact preparation, cushioning, shared clock and actual outcomes are still supplied by the existing `plan_pursuit` and `plan_receiving_control` pathways. No change to launch-power law, ball physics, movement limits, attributes or legacy selection/outcome math.
+
+### Experiments and independent sample
+
+Reproduce the original 12 chains with `python benchmark_spacing_pressure.py`. Each experiment patch with its matching name applies to the baseline revision independently. Original A2 baseline raw data retained in SPACING_PRESSURE_CANDIDATE_2026-12-20.jsonl. Four variants logged in MOVING_PASS_*_EXPERIMENT_2026-12-20.jsonl; the final refactored build reproduced the lane experiment byte-for-byte in MOVING_PASS_FINAL_2026-12-20.jsonl. Source patches establish the precise experimental variants.
+
+| Measure | A2 baseline | Lead only | Lead + release | Lead + release + lane shortlist (retained) | Continuous lane risk weighting |
+|---|---:|---:|---:|---:|---:|
+| Complete / launched | 27/48 | 30/47 | 26/47 | 43/47 | 31/47 |
+| Completion | 56.3% | 63.8% | 55.3% | 91.5% | 66.0% |
+| Second pass completed (of 12) | 1 | 4 | 4 | 10 | 5 |
+| First contact with passer | 8 | 3 | 0 | 0 | 0 |
+| Completed with intended player | 26 | 29 | 25 | 43 | 31 |
+| Mean intended length (m) | 18.20 | 17.51 | 19.01 | 17.17 | 16.68 |
+| Mean launch speed (m/s) | 10.02 | 9.76 | 10.11 | 9.71 | 9.58 |
+| Forward >2 m (counts) | 12 | 16 | 16 | 13 | 11 |
+
+Each revised variant had one chain stop after its third attempt on a restart; retain that boundary event and the missing scheduled slot. Relative to 48 scheduled pass slots, the retained version was 43/48 (89.6%). The softer continuous risk variant used original tactical weights with forecast geometry and a logistic margin risk (3 m scale); it was rejected because it still chose many physically contested routes in routine build-up. Lead and release in isolation were insufficient; no changes to physical success rules were made to force a rate.
+
+Independent holdout, not used to choose the initial lane shortlist: fixtures/seeds (0,17), (1,19), (2,23), (3,5), (3,17), (4,11), four-pass cap. Replay via `benchmark_spacing_pressure.run(fixture,seed,4)` on the baseline and retained lane patch. Raw labelled output MOVING_PASS_HOLDOUT_2026-12-20.jsonl. Baseline 13/24 (54.2%); revised 21/23 (91.3%, or 21/24 scheduled slots). Second pass 1/6 to 5/6. Own-body first contact 6 to 0. Mean intended length 21.33 to 16.14 m; forward >2 m 10/24 to 5/23. Combined original + holdout: 40/72 (55.6%) to 64/70 (91.4%), or 64/72 scheduled slots (88.9%). No independent evidence yet that the more cautious choice policy is calibrated across every tactical phase.
+
+### Limitations and next gate
+
+- The 81.3% all-height World Cup reference is not interchangeable with this repeated short ground build-up sample. The filtered Euro 2020 ground-pass sample was 95.1%; its selection and recorded-versus-intended endpoint caveats are in PHYSICAL_PASS_TARGETS.md. Do not lower the new success rate artificially to match an all-pass mean.
+- Pressure distribution changed substantially: original A2 7/14 completed with opponent <=4 m; revised 0/1. More completed actions reduce turnovers and close contests. Holdout <=4 m: 0/2 before, 0/1 revised. These tiny pressured subsets cannot establish pressured completion, pressing quality or 81–83% representative match calibration. Matched pressure/release/receiving scenarios and broader phase/long-pass mix remain the next gate.
+- Mean actual shape at launch, primary sample: IP 40.30 m length / 48.26 m width, OOP 32.41 / 40.93 m (A2 39.09/45.57 and 35.29/43.73). Same shape parameters, different action history. Two nominal close teammate pairs and one cross-team close pair remain; no full body-separation solver. One projected sub-.486 m target was chosen in the no-clear-option fallback and resulted in a failed pass and restart; the holdout encountered a similar failure. Do not relabel or discard these failures. Live overlap and what to do when no feasible immediate pass exists require preparation/dribble/hold-up actions rather than a forced short pass.
+- 43/47 completions went to the intended player; 44/47 first contacts were intended receiver. New mean launch speed declined rather than rising. The second-pass intended runners still averaged ~7.99 m/s, so success does not come from silently slowing players.
+- 186/186 unit tests passed (89.095 s), including new tests for stationary vs moving target, closing defender margin and own-body release rejection. Final bounded turnover fixture changed to fixture 1 seed 2 because old fixture 0 seed 1 no longer turns over; preserves original turnover, continuity, legal kickoff and no-teleport assertions. Final benchmark exactly equals lane experiment bytes; compile and whitespace checks pass.
+
+Legacy regression: three fresh seeded legacy matches (first three fixtures, seeds 0–2) compared against fd0e074 byte-for-byte using sorted JSON: 3/3 identical. The final compact variant's full 30-match replay was not repeated here.

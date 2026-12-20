@@ -2664,15 +2664,58 @@ class TeamPursuitTests(unittest.TestCase):
         self.assertEqual(terminal['player'],'lane')
 
 
+class MovingPassDecisionTests(unittest.TestCase):
+    def setUp(self):
+        from dataclasses import replace
+        self.limits=dict(top=8.,accel=4.,brake=6.,turn_rate=None,side_speed=4.,back_speed=3.)
+        self.surface=replace(ball.DEFAULT_SURFACE,sliding=True)
+
+    def player(self,x,y):
+        from movement import PhysicalPlayer
+        return PhysicalPlayer.stationary(0,(y-34)/34,x/105,0.)
+
+    def test_leads_moving_receiver_without_writing_live_state(self):
+        from passing import lead_target
+        from dataclasses import replace
+        still=self.player(60,34)
+        runner=replace(still,state=(60.,34.,5.,0.)).target((80.,34.),0.,0.)
+        origin=(50.,34.,BALL_RADIUS)
+        old=runner.state
+        fixed=lead_target(origin,'r',still,0.,self.limits,self.surface)
+        led=lead_target(origin,'r',runner,0.,self.limits,self.surface)
+        self.assertGreater(led[0],fixed[0])
+        self.assertLessEqual(math.dist(origin[:2],led),30.+1e-9)
+        self.assertEqual(runner.state,old)
+
+    def test_closing_defender_reduces_lane_margin(self):
+        from passing import lane_margin
+        from dataclasses import replace
+        base=self.player(55,40)
+        args=((50.,34.,BALL_RADIUS),(10.,0.,0.),1.,['d'])
+        def margin(v):
+            return lane_margin(*args,{'d':replace(base,state=(55.,40.,0.,v))},
+                               lambda _: (.2,.8),self.limits,self.surface)
+        self.assertLess(margin(-3.),margin(3.))
+
+    def test_nominal_release_detects_own_body_block(self):
+        from passing import physical_pass_options
+        players={'k':self.player(50,34),'left':self.player(40,34),'right':self.player(60,34)}
+        targets,clear,_=physical_pass_options((50.3,34.171,BALL_RADIUS),players,'k',
+            ['left','right'],[],players['k'].position,0.,self.limits,lambda _: (.2,.8),self.surface)
+        self.assertEqual(set(targets),{'left','right'})
+        self.assertEqual(clear,['right'])
+        self.assertEqual(players['k'].position,(50.,34.))
+
+
 class BoundedPhysicalMatchTests(unittest.TestCase):
     def test_consecutive_actions_preserve_ownership_clock_and_roster(self):
         import engine, random
         from copy import deepcopy
         state=engine.new()
         before=deepcopy(state)
-        rng=random.Random(1)
+        rng=random.Random(2)
         rng_before=rng.getstate()
-        h,a=engine.fixtures()[0][0]
+        h,a=engine.fixtures()[0][1]
         frames=[]
         launch=engine.PhysicalFrame.launch
         def observe(frame,*args,**kwargs):

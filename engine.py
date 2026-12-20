@@ -885,14 +885,18 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                              and .486<=math.dist(origin[:2],physical_states[k].position)<=30]
                     if not options: stop='no_short_receiver';break
                     nearest=min((math.dist(origin[:2],physical_states[k].position) for k in defenders),default=5.)
-                    receiver=select_receiver(carrier,options,pressure=clamp((5-nearest)/3,0,1))
-                    receiving=physical_states[receiver]
-                    # Aim at the nearer actual receiving foot, not the space
-                    # between the feet. The receiver can still move or miss.
-                    feet=[z for z in ball_logic.standing_contact_zones(
-                        receiver,(*receiving.position,0.),(*receiving.state[2:],0.),receiving.facing)
-                          if z.zone.endswith('_foot')]
-                    target=min(feet,key=lambda z:math.dist(z.centre,origin)).centre[:2]
+                    surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
+                    targets,clear,margins=passing.physical_pass_options(
+                        origin,physical_states,carrier,options,defenders,physical_shape(i)[carrier],
+                        clock,shadow_limits,cue,surface)
+                    viable=clear or options
+                    safe=[k for k in viable if margins.get(k,-math.inf)>0]
+                    if not safe:
+                        # No unthreatened route: keep the least exposed options.
+                        best=max(margins.get(k,-math.inf) for k in viable)
+                        safe=[k for k in viable if margins.get(k,-math.inf)>=best-1.]
+                    receiver=select_receiver(carrier,safe or viable,pressure=clamp((5-nearest)/3,0,1))
+                    target=targets[receiver]
                     distance=math.dist(origin[:2],target)
                     direction=math.atan2(target[1]-origin[1],target[0]-origin[0])
                     velocity,_,_,_=short_launch(carrier,distance,direction,nearest)

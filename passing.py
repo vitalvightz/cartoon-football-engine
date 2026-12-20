@@ -32,3 +32,61 @@ def select_receiver(pass_geometry, pass_probability, direct, i, transition, eff,
         weights.append(math.exp((2+8*eff(k,'decision')/100)*safety+reward+(wide_space(receiver)*eff(k,'decision')/100 if wide_space else 0))*(.7+.3*eff(receiver,'decision')/100))
     return choose(options,weights)
 
+
+
+def lead_target(origin, key, player, clock, limits, surface):
+    """Predict a receiving foot at nominal flight time, without moving live state."""
+    from ball import routine_ground_pass_speed, standing_contact_zones
+    distance=math.dist(origin[:2],player.position)
+    for _ in range(3):
+        speed=routine_ground_pass_speed(distance,surface)
+        time=2*distance/(speed+5+.06*distance)
+        future=player.advance(clock,clock+time,**limits)
+        feet=[z for z in standing_contact_zones(key,(*future.position,0.),(*future.state[2:],0.),future.facing)
+              if z.zone.endswith('_foot')]
+        target=min(feet,key=lambda z:math.dist(z.centre,origin)).centre[:2]
+        distance=math.dist(origin[:2],target)
+    if distance>30:
+        target=tuple(a+(b-a)*30/distance for a,b in zip(origin[:2],target))
+    return target
+
+
+def lane_margin(origin, velocity, flight, defenders, players, cue, limits, surface):
+    """Coarse time-to-lane estimate for a decision, not a physical collision."""
+    from ball import ground_motion
+    margin=math.inf
+    for fraction in (.25,.5,.75,1.):
+        at=flight*fraction
+        point=ground_motion(origin,velocity,(0.,0.,0.),at,surface)[0][:2]
+        for d in defenders:
+            body=players[d]
+            gap=math.dist(point,body.position)
+            if not gap:
+                margin=min(margin,-.5);continue
+            delay,_=cue(d)
+            run=max(0.,at-delay)
+            approach=sum(v*(b-a)/gap for v,a,b in zip(body.state[2:],body.position,point))
+            ramp=min(run,max(0.,(limits['top']-approach)/limits['accel']))
+            travel=approach*at+.5*limits['accel']*ramp*ramp+limits['accel']*ramp*(run-ramp)
+            margin=min(margin,gap-travel-.5)
+    return margin
+
+
+def physical_pass_options(origin, players, carrier, options, defenders, kicker_target, clock, limits, cue, surface):
+    """Forecast actual target geometry and check nominal release clearance."""
+    from ball import BallState, routine_ground_pass_speed
+    from physics_clock import trace_live_pass
+    targets,clear,margins={},[],{}
+    kicker=players[carrier].target(kicker_target,players[carrier].facing,clock)
+    for option in options:
+        target=targets[option]=lead_target(origin,option,players[option],clock,limits,surface)
+        distance=min(30.,math.dist(origin[:2],target))
+        if distance<.486: continue
+        speed=routine_ground_pass_speed(distance,surface)
+        velocity=tuple(speed*(b-a)/distance for a,b in zip(origin[:2],target))+(0.,)
+        _,_,contact=trace_live_pass(BallState(origin,velocity),{carrier:kicker},limits=limits,
+            time_origin=clock,passer=carrier,max_ticks=36,surface=surface)
+        if contact is None: clear.append(option)
+        flight=2*distance/(speed+5+.06*distance)
+        margins[option]=lane_margin(origin,velocity,flight,defenders,players,cue,limits,surface)
+    return targets,clear,margins
