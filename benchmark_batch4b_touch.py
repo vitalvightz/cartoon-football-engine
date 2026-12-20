@@ -21,12 +21,48 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
+import contextlib
+
 import ball
+import physics_clock
 from movement import PhysicalPlayer
-from physics_clock import plan_receiving_control, trace_live_pass, trace_contact_response
+from physics_clock import body_zones, plan_receiving_control, trace_live_pass, trace_contact_response
 
 LIMITS = dict(top=8., accel=4., brake=6., turn_rate=None, side_speed=4., back_speed=3.)
 SURFACE = replace(ball.DEFAULT_SURFACE, sliding=True)
+
+
+class PenetrationProbe:
+    """Deepest overlap between the ball and any body zone after each shared tick.
+
+    The solver must never leave the ball centre inside a body sphere. The probe
+    does not influence the simulation; it wraps advance_tick and measures.
+    """
+    def __init__(self):
+        self.max_depth = 0.
+        self.ticks_over_1cm = 0
+        self.where = None
+
+
+@contextlib.contextmanager
+def penetration_probe():
+    probe = PenetrationProbe()
+    original = physics_clock.advance_tick
+    def measured(state, players, **kwargs):
+        end, updated, events = original(state, players, **kwargs)
+        at = kwargs.get('time_origin', 0.) + end.elapsed
+        for key, player in updated.items():
+            for zone in body_zones(key, player, at):
+                depth = zone.radius + ball.BALL_RADIUS - math.dist(end.position, zone.centre)
+                if depth > probe.max_depth:
+                    probe.max_depth, probe.where = depth, (round(end.elapsed, 4), key, zone.zone)
+                probe.ticks_over_1cm += depth > .01
+        return end, updated, events
+    physics_clock.advance_tick = measured
+    try:
+        yield probe
+    finally:
+        physics_clock.advance_tick = original
 
 
 def reception(incoming_speed, quality, receiver_speed=0.):
@@ -97,7 +133,9 @@ def carry_matrix():
             for angle in (0., 90., 180.):
                 for action in ('carry', 'dribble'):
                     for mode in ('uncontested', 'contested'):
-                        row = v.run_case(mode, action, speed, angle, (skill,) * 5, max_ticks=480)
+                        with penetration_probe() as probe:
+                            row = v.run_case(mode, action, speed, angle, (skill,) * 5, max_ticks=480)
+                        row['max_penetration_mm'] = round(1000 * probe.max_depth, 3)
                         row['skill_profile'] = name
                         row['route_m'] = 4. if action == 'carry' else 8.
                         row['controlled_fraction'] = round(row['controlled_seconds'] / row['stop_time_s'], 4) if row['stop_time_s'] else 0.
@@ -123,7 +161,8 @@ def summarise(rows):
                 mean_controlled_fraction=round(statistics.mean(r['controlled_fraction'] for r in group), 4),
                 mean_deliberate_touches=round(statistics.mean(r['deliberate_dribble_touches'] for r in group), 3),
                 trials_with_tackle_contact=sum(r['defender_tackle_contacts'] > 0 for r in group),
-                median_max_separation_m=round(statistics.median(seps), 3))
+                median_max_separation_m=round(statistics.median(seps), 3),
+                worst_penetration_mm=max(r.get('max_penetration_mm', 0.) for r in group))
     return out
 
 

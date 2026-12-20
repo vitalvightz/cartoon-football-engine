@@ -1994,7 +1994,14 @@ class PhysicalControlTests(unittest.TestCase):
         # passive re-strike of the same foot; the ball rebounds on the
         # incoming side. Whether the rebound is retained is the existing
         # moving-retention model's decision, not asserted here.
-        _,contact,(end,_,terminal,impacts)=self.receive(6,.2,delay=.01)
+        from benchmark_batch4b_touch import penetration_probe
+        with penetration_probe() as probe:
+            _,contact,(end,_,terminal,impacts)=self.receive(6,.2,delay=.01)
+        # The invariant that replaces "escapes": the ball never tunnels into the
+        # body (baseline: >140 mm). A few mm of sub-tick overlap remains while
+        # a prescribed foot velocity keeps closing after a finite-mass impulse
+        # (closing speed x tick); Batch 4B step 3 investigates that residue.
+        self.assertLess(probe.max_depth,.01)
         self.assertEqual(contact['action'],'ground_receive')
         restrikes=[e for e in impacts if e['kind']=='player_contact' and e['player']=='p'
                    and e['time']>contact['time']]
@@ -2248,6 +2255,14 @@ class ContinuousExecutionTests(unittest.TestCase):
         self.assertEqual(trace['controlled_by'],'a')
         self.assertEqual(end.velocity,incoming.velocity)
         self.assertGreater(end.elapsed,incoming.elapsed)
+
+    def test_leg_contact_tackle_exists_over_a_range_of_gaps_not_one_distance(self):
+        # The exact gap that reaches the carrier's leg moved when carrying
+        # touches stopped passing through the ball; the mechanism must not
+        # depend on a single hand-picked distance.
+        hits=[x for x in (50.4,50.6,50.8,51.0,51.2)
+              if self.duel(x,'poke')[2][2]['incidents']]
+        self.assertTrue(hits)
 
     def test_near_defender_can_make_actual_tackle_and_leg_contact(self):
         # Batch 4B: carrying touches now push the ball ahead instead of the
@@ -3166,18 +3181,44 @@ class TouchMechanicsTests(unittest.TestCase):
                 # Not attached: the ball keeps rolling separately from the foot.
                 self.assertGreater(row['max_carrier_ball_separation_m'],ball.BALL_RADIUS+.2)
 
-    def test_proximity_alone_never_restores_control(self):
+    def lost_and_reachable(self,speed,angle,skill):
+        """Run a carry and report (regained, ticks the ball was in reach while control was lost)."""
         import benchmark_batch4b_validation as v
-        for speed,angle,skill in ((0.,0.,90),(0.,90.,90),(3.,0.,55),(6.,0.,90),(0.,180.,55)):
-            row=v.run_case('uncontested','dribble',speed,angle,(skill,)*5,max_ticks=480)
-            deliberate=[c['time_s'] for c in row['first_contacts']
-                        if c['player']=='carrier' and c['action'] in ('dribble_touch','ground_receive','foot_control')]
-            lost=None
-            for change in row['possession_changes']:
-                if change['player'] is None: lost=change['time']
-                elif lost is not None:
-                    with self.subTest(speed=speed,angle=angle,regain=change['time']):
-                        self.assertTrue(any(lost<t<=change['time']+1e-9 for t in deliberate))
+        import physics_clock
+        original=physics_clock.advance_tick
+        reach=[]
+        def measured(state,players,**kwargs):
+            end,updated,events=original(state,players,**kwargs)
+            at=kwargs.get('time_origin',0.)+end.elapsed
+            reach.append((end.elapsed,any(physics_clock.retains_reach(end,updated,'carrier',foot,at,kwargs['limits'])
+                                          for foot in ('left_foot','right_foot'))))
+            return end,updated,events
+        physics_clock.advance_tick=measured
+        try: row=v.run_case('uncontested','dribble',speed,angle,(skill,)*5,max_ticks=480)
+        finally: physics_clock.advance_tick=original
+        intervals=[];since=None
+        for change in row['possession_changes']:
+            if change['player'] is None: since=change['time']
+            elif since is not None: intervals.append((since,change['time']));since=None
+        if since is not None: intervals.append((since,math.inf))
+        in_reach=sum(ok and any(a<t<b for a,b in intervals) for t,ok in reach)
+        return row,intervals,in_reach
+
+    def test_proximity_alone_never_restores_control(self):
+        # Non-vacuous: each case has ticks where the ball is back inside the
+        # carrier's real leg reach after control was lost. Before Batch 4B the
+        # retained "last contact" regained ownership in exactly that state.
+        for speed,angle,skill in ((0.,90.,55),(3.,90.,55),(0.,90.,90),(3.,90.,90)):
+            with self.subTest(speed=speed,angle=angle,skill=skill):
+                row,intervals,in_reach=self.lost_and_reachable(speed,angle,skill)
+                self.assertTrue(intervals)
+                self.assertGreater(in_reach,30)
+                deliberate=[c['time_s'] for c in row['first_contacts']
+                            if c['player']=='carrier' and c['action'] in ('dribble_touch','ground_receive','foot_control')]
+                for start,end in intervals:
+                    if end is math.inf: continue
+                    self.assertTrue(any(start<t<=end+1e-9 for t in deliberate),
+                                    'control returned without a deliberate contact')
 
 if __name__=='__main__':
     unittest.main()
