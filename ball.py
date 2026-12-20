@@ -390,7 +390,7 @@ def contact_impulse(velocity,spin,normal,surface_velocity=(0,0,0),restitution=.5
 def player_contact_restitution(event):
     # Provisional cushioning coefficient; only a deliberate cushioning
     # action can modify passive restitution. This is not a success probability.
-    return .55*(1-event['control_quality']) if event.get('action') in ('foot_control','thigh_control','chest_control') else .55
+    return .55*(1-event['control_quality']) if event.get('action') in ('foot_control','thigh_control','chest_control','hand_save') else .55
 
 
 def contact_impulse_envelope(state,event,*,restitution=None,friction=.2):
@@ -563,15 +563,18 @@ class MovingContact:
     swing_velocity: tuple = (0.,0.,0.)
     active_from: float = 0.
     control_quality: float | None = None
+    action: str | None = None
 
     def __post_init__(self):
         if not self.player or not isinstance(self.zone,str) or not self.zone or not math.isfinite(self.radius) or self.radius<=0 or not math.isfinite(self.active_from) or not 0<=self.active_from<self.active_until or any(
             not isinstance(v,tuple) or len(v)!=3 or not all(math.isfinite(x) for x in v)
             for v in (self.centre,self.velocity,self.swing_velocity)):
             raise ValueError("Invalid moving contact zone")
-        if self.control_quality is not None and (self.zone.split('_')[-1] not in ('foot','thigh','chest','head') or
+        if self.control_quality is not None and (self.zone.split('_')[-1] not in ('foot','thigh','chest','head','hand') or
                 not math.isfinite(self.control_quality) or not 0<=self.control_quality<=1):
             raise ValueError("Invalid deliberate receiving contact")
+        if self.action is not None and (self.control_quality is None or CONTACT_ACTION_ZONES.get(self.action)!=self.zone.split('_')[-1]):
+            raise ValueError("Invalid contact action")
 
 
 # Provisional effective collision masses (kg), not anatomical segment masses.
@@ -579,7 +582,7 @@ class MovingContact:
 EFFECTIVE_MASS_RANGES={'foot':(1.,5.),'shin':(2.,6.),'thigh':(3.,12.),'head':(4.,6.),
                        'hand':(.5,3.),'arm':(1.,5.),'torso':(25.,40.),'chest':(10.,25.)}
 CONTACT_ACTION_ZONES={'kick':'foot','foot_control':'foot','shin_block':'shin','thigh_control':'thigh',
-                      'header':'head','braced_header':'head','hand_save':'hand','arm_block':'arm',
+                      'dribble_touch':'foot','tackle_contact':'foot','header':'head','braced_header':'head','hand_save':'hand','arm_block':'arm',
                       'chest_control':'chest','chest_block':'chest','body_block':'torso'}
 
 
@@ -629,20 +632,28 @@ class LimbSweep:
 
 @dataclass(frozen=True)
 class FootControl:
-    """A timed receiving action, not a guaranteed reception.
+    """A timed foot or hand action, not a guaranteed reception.
 
-    Quality is a provisional cushioning capability (0–1), not a success chance.
-    The sweep begins and ends in the neutral pose so activation cannot teleport a foot.
+    Quality is a provisional contact capability (0–1), not a success chance.
+    Every sweep begins and ends in the neutral pose so activation cannot teleport a limb.
     """
     sweep: LimbSweep
     ready_at: float
     quality: float
+    action: str = 'foot_control'
+    second: LimbSweep | None = None
+    lean: tuple = (0.,0.)
+    crouch: float = 0.
 
     def __post_init__(self):
-        if (not self.sweep.zone.endswith('_foot') or self.sweep.start!=(0,0,0)
+        if (CONTACT_ACTION_ZONES.get(self.action)!=self.sweep.zone.split('_')[-1] or self.sweep.start!=(0,0,0)
                 or self.sweep.end!=(0,0,0) or not math.isfinite(self.ready_at)
                 or not math.isfinite(self.quality) or not 0<=self.quality<=1):
             raise ValueError("Invalid receiving action")
+        if self.second is not None and (self.action!='hand_save' or self.second.zone==self.sweep.zone or not self.second.zone.endswith('_hand') or self.second.duration!=self.sweep.duration or self.second.start!=(0,0,0) or self.second.end!=(0,0,0) or len(self.second.waypoints)!=len(self.sweep.waypoints)):
+            raise ValueError("Invalid paired hand sweep")
+        if len(self.lean)!=2 or not all(math.isfinite(x) for x in self.lean) or math.hypot(*self.lean)>=math.pi/2 or not 0<=self.crouch<=.45 or (self.action!='hand_save' and (any(self.lean) or self.crouch)):
+            raise ValueError("Invalid keeper stance")
 
     @property
     def end_at(self):
@@ -686,7 +697,13 @@ def foot_anchor(origin,facing,side,height=1.8):
     return (x+lateral*right[0],y+lateral*right[1],z+.55*height),.55*height
 
 
-def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=None,leg_lean=None):
+def limb_anchor(zones, origin, facing, zone, height=1.8):
+    side,part=zone.split('_')
+    return foot_anchor(origin,facing,side,height) if part=='foot' else (
+        next(z.centre for z in zones if z.zone==side+'_arm'),.40*height)
+
+
+def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=None,leg_lean=None,crouch=0.):
     """Approximate upright body as moving spheres; origin is the sole midpoint.
 
     Facing is in radians or a BodyPose; geometry scales with height (metres). The nominal
@@ -732,16 +749,13 @@ def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=N
         side,lean=leg_lean
         rotate(lean,lambda zone:zone.startswith(side+'_') and zone.endswith(('_foot','_shin','_thigh')),
                .095 if side=='left' else -.095)
+    if crouch:
+        layout=[(zone,u,v,w-min(1,max(0,(w-.04)/.51))*crouch/height,r) for zone,u,v,w,r in layout]
     zones=tuple(MovingContact(player,(x+height*(u*forward[0]-v*right[0]),y+height*(u*forward[1]-v*right[1]),z+height*w),
                                velocity,height*r,zone) for zone,u,v,w,r in layout)
     if limb is None: return zones
     # Replace the existing endpoint spheres; do not add an invisible reach collider.
-    side,part=limb.zone.split('_')
-    if part=='foot':
-        anchor,reach=foot_anchor(origin,facing,side,height)
-    else:
-        anchor=next(zone.centre for zone in zones if zone.zone==side+'_arm')
-        reach=.40*height
+    anchor,reach=limb_anchor(zones,origin,facing,limb.zone,height)
     def world(offset):
         return (offset[0]*forward[0]+offset[1]*right[0],offset[0]*forward[1]+offset[1]*right[1],offset[2])
     points=tuple(map(world,(limb.start,*limb.waypoints,limb.end)))
@@ -858,7 +872,7 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
                                   body_mass_range=(effective_mass_range(player.zone) or EFFECTIVE_MASS_RANGES['torso'] if player.zone=='body' else effective_mass_range(player.zone)))
                 if player.control_quality is not None:
                     part=player.zone.split('_')[-1]
-                    events[-1].update(action='header' if part=='head' else part+'_control',control_quality=player.control_quality)
+                    events[-1].update(action=player.action or ('header' if part=='head' else part+'_control'),control_quality=player.control_quality)
             return BallState(position,velocity,spin,tick,clamp(1-remaining*(1-fraction)/PHYSICS_DT,0,1))
         if hit is None:
             return BallState(end,end_velocity,end_spin,tick)

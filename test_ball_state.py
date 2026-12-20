@@ -2101,6 +2101,73 @@ class PhysicalControlTests(unittest.TestCase):
                                  self.limits['top']*state.elapsed)
 
 
+class ContinuousExecutionTests(unittest.TestCase):
+    limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
+
+    def duel(self,defender_x,technique):
+        from dataclasses import replace
+        from movement import PhysicalPlayer
+        from physics_clock import trace_ground_duel
+        players={'a':PhysicalPlayer.stationary(0,0,50/105,0),
+                 'd':PhysicalPlayer.stationary(1,0,1-defender_x/105,0)}
+        initial=ball.BallState((50.28,34.171,ball.BALL_RADIUS))
+        result=trace_ground_duel(initial,players,'a','d',target=(56,34),technique=technique,
+            quality={'a':1,'d':1},delays={'a':.05,'d':.15},limits=self.limits,
+            max_ticks=240,surface=replace(ball.DEFAULT_SURFACE,sliding=True))
+        return initial,players,result
+
+    def test_dribble_is_repeated_touches_not_ball_attachment(self):
+        initial,players,(end,updated,result)=self.duel(65,'contain')
+        touches=[e for e in result['contacts'] if e.get('action')=='dribble_touch']
+        self.assertGreaterEqual(len(touches),2)
+        self.assertTrue(any(e['player']=='a' for e in result['possession']))
+        self.assertGreater(end.position[0],initial.position[0])
+        self.assertTrue(any(end.velocity))
+        self.assertNotEqual(end.position[:2],updated['a'].position)
+        self.assertLessEqual(math.dist(players['a'].position,updated['a'].position),self.limits['top']*end.elapsed+1e-8)
+        self.assertFalse(any(e.get('action')=='tackle_contact' for e in result['contacts']))
+
+    def test_near_defender_can_make_actual_tackle_and_leg_contact(self):
+        _,_,(_,_,result)=self.duel(51,'poke')
+        self.assertTrue(any(e['player']=='d' and e.get('action')=='tackle_contact' for e in result['contacts']))
+        self.assertTrue(result['tackle_contacts'])
+        self.assertTrue(result['incidents'])
+        self.assertEqual(result['incidents'][0]['victim'],'a')
+        self.assertGreater(result['incidents'][0]['relative_speed'],0)
+
+    def test_keeper_catches_only_after_actual_paired_hand_contact(self):
+        from movement import PhysicalPlayer
+        from physics_clock import plan_keeper, trace_live_pass, trace_contact_response
+        player=PhysicalPlayer.stationary(0,0,10/105,0)
+        initial=ball.BallState((10.9,34,1.1),(-3,0,0))
+        planned=plan_keeper(initial,player,'g',0,limits=self.limits,time_origin=0,delay=0,quality=1,dive_speed=3)
+        state,players,event=trace_live_pass(initial,{'g':planned},limits=self.limits,time_origin=0)
+        self.assertEqual(event['action'],'hand_save')
+        self.assertIsNotNone(planned.control.second)
+        end,_,terminal,_=trace_contact_response(state,players,event,mass_bound='max_mass',limits=self.limits,keeper_teams={'g':0})
+        self.assertEqual(terminal['mode'],'held')
+        self.assertEqual(terminal['player'],'g')
+        self.assertEqual(end.position,terminal['position'])
+        self.assertEqual(end.spin,(0,0,0))
+        # Same physical contact without handling permission cannot grant a catch.
+        _,_,illegal,_=trace_contact_response(state,players,event,mass_bound='max_mass',limits=self.limits,keeper_teams={'g':1})
+        self.assertFalse(illegal and illegal.get('mode')=='held')
+
+    def test_one_hand_parry_never_becomes_automatic_catch(self):
+        from dataclasses import replace
+        from movement import PhysicalPlayer
+        from physics_clock import trace_live_pass, trace_contact_response
+        sweep=ball.LimbSweep('left_hand',(0,0,0),(0,0,0),.4,8,((.3,.18,0),))
+        player=replace(PhysicalPlayer.stationary(0,0,10/105,0),
+                       control=ball.FootControl(sweep,0,1,'hand_save'))
+        initial=ball.BallState((10.31,34,.918),(-2,0,0),ticks=40)
+        state,players,event=trace_live_pass(initial,{'g':player},limits=self.limits,time_origin=0)
+        self.assertEqual(event['action'],'hand_save')
+        end,_,terminal,_=trace_contact_response(state,players,event,mass_bound='max_mass',limits=self.limits,keeper_teams={'g':0})
+        self.assertFalse(terminal and terminal.get('mode')=='held')
+        self.assertGreater(end.elapsed,state.elapsed)
+
+
 class ContactCullingTests(unittest.TestCase):
     def test_culling_matches_reference(self):
         import random
