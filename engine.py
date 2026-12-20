@@ -1044,7 +1044,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         physical_players[k]=movement.PhysicalPlayer.stationary(
                             t,(y-34)/34*sign,(x if t==0 else 105-x)/105,clock)
                 else:
-                    zones={'deep_build_up':15.,'midfield_possession':52.5,'high_press':52.5,'attacking_third':82.}
+                    zones={'deep_build_up':15.,'midfield_possession':52.5,'high_press':52.5,'attacking_third':82.,'box_possession':94.}
                     if physical_scenario not in zones: raise ValueError(f'Unknown physical diagnostic scenario: {physical_scenario}')
                     # Explicit diagnostic-only open-play start; standard kickoff path remains unchanged.
                     ball_state=ball_logic.BallState((zones[physical_scenario],34.,ball_logic.BALL_RADIUS))

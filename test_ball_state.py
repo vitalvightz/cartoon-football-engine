@@ -2183,6 +2183,21 @@ class ContinuousExecutionTests(unittest.TestCase):
         self.assertLessEqual(math.dist(players['a'].position,updated['a'].position),self.limits['top']*end.elapsed+1e-8)
         self.assertFalse(any(e.get('action')=='tackle_contact' for e in result['contacts']))
 
+    def test_ground_choice_responds_to_pressure_and_directness(self):
+        import duels
+        from movement import PhysicalPlayer
+        from physics_clock import PhysicalFrame
+        def choose(marker_x,directness):
+            players={'a':PhysicalPlayer.stationary(0,0,50/105,0),
+                     'd':PhysicalPlayer.stationary(1,0,1-marker_x/105,0)}
+            frame=PhysicalFrame(ball.BallState((50.,34.,ball.BALL_RADIUS)),players,0.,'a','a',None)
+            return duels.ground_intention(frame,'a',0,['d'],'d',abs(marker_x-50),(53.5,34.),
+                                          80.,directness,(80.,80.,80.),(50.,34.))
+        self.assertEqual(choose(65.,0.)[0],'carry')
+        self.assertIsNone(choose(65.,1.))
+        self.assertEqual(choose(65.,.5)[0],'carry')
+        self.assertIsNone(choose(52.,.5))
+
     def test_control_handover_does_not_repeat_overlapping_contact(self):
         from movement import PhysicalPlayer
         from physics_clock import body_zones, trace_ground_duel
@@ -2883,7 +2898,24 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         def run():
             return engine.match(engine.new(),*teams,random.Random(0),physical_pass_limit=4,
                                 physical_scenario='midfield_possession',physical_mixed_actions=True)
-        result=run()
+        endpoints=[]
+        commit=engine.PhysicalFrame.from_trace
+        def observed(initial,final,before,after,terminal,**kwargs):
+            endpoint=commit(initial,final,before,after,terminal,**kwargs)
+            for k,player in before.items():
+                self.assertLessEqual(math.dist(player.position,after[k].position),
+                                     8*(final.elapsed-initial.elapsed)+1e-8)
+            if endpoints and endpoints[-1].restart is None:
+                previous=endpoints[-1]
+                self.assertEqual(previous.ball.position,initial.position)
+                self.assertEqual(previous.clock,kwargs['time_origin'])
+                for k,player in before.items():
+                    self.assertEqual(player.state,previous.players[k].state)
+                    self.assertEqual(player.facing,previous.players[k].facing)
+            endpoints.append(endpoint)
+            return endpoint
+        with patch.object(engine.PhysicalFrame,'from_trace',observed):
+            result=run()
         replay=run()
         self.assertEqual(result['actions'],replay['actions'])
         self.assertEqual(result['physical_frame'],replay['physical_frame'])
