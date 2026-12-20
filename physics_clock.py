@@ -889,6 +889,13 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                         for key,p,change in ((defender,a,impulse/ma),(carrier,b,-impulse/mb)):
                             players[key]=replace(p,state=(*p.position,*(v+n*change for v,n in zip(p.state[2:],normal))))
         for event in events:
+            if (controlled_start and owner==carrier and event.get('kind')=='player_contact'
+                    and event.get('player')==carrier and event.get('action') is None
+                    and event.get('zone','').endswith('_foot')):
+                # The incoming frame already says this player controls the ball.
+                # Treat the holder's first foot contact as a controlled touch,
+                # then let the same reach test decide whether control continues.
+                event=dict(event,action='ground_receive',control_quality=quality[carrier])
             if event['kind']=='player_contact':
                 if event.get('action')=='tackle_contact' and event['player']==defender and owner==carrier:
                     tackle_contacts.append(event)

@@ -2183,6 +2183,28 @@ class ContinuousExecutionTests(unittest.TestCase):
         self.assertLessEqual(math.dist(players['a'].position,updated['a'].position),self.limits['top']*end.elapsed+1e-8)
         self.assertFalse(any(e.get('action')=='tackle_contact' for e in result['contacts']))
 
+    def test_controlled_running_carrier_keeps_foot_contact_as_control(self):
+        from dataclasses import replace
+        from movement import PhysicalPlayer, PlayerIntent
+        from physics_clock import trace_ground_duel
+        carrier=PhysicalPlayer.stationary(0,0,50/105,0)
+        carrier=replace(carrier,state=(50.,34.,6.,0.),
+                        active=PlayerIntent((62.,34.),0.,0.,0.))
+        defender=PhysicalPlayer.stationary(1,0,1-80/105,0)
+        initial=ball.BallState((50.28,34.171,ball.BALL_RADIUS),(6.,0.,0.))
+        end,updated,result=trace_ground_duel(
+            initial,{'a':carrier,'d':defender},'a','d',target=(54.,34.),
+            technique='contain',quality={'a':.9,'d':.9},
+            delays={'a':.2,'d':.2},limits=self.limits,max_ticks=240,
+            controlled_start=True)
+        self.assertEqual(result['controlled_by'],'a')
+        self.assertFalse(result['tackle_contacts'])
+        self.assertTrue(any(e.get('action')=='ground_receive'
+                            for e in result['contacts']))
+        self.assertGreater(end.elapsed,0)
+        self.assertLessEqual(math.dist(carrier.position,updated['a'].position),
+                             self.limits['top']*end.elapsed+1e-8)
+
     def test_ground_choice_responds_to_pressure_and_directness(self):
         import duels
         from movement import PhysicalPlayer

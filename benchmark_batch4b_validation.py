@@ -1,0 +1,197 @@
+"""Paired physical carry/dribble diagnostics for Batch 4B."""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from dataclasses import replace
+from pathlib import Path
+
+import ball
+import physics_clock
+from movement import PhysicalPlayer, PlayerIntent
+from physics_clock import trace_ground_duel
+
+
+def run_case(mode, action, speed, angle_deg, attributes, seed=0, response="current",
+             max_ticks=480):
+    """Run one fixed physical start; only defender distance/action vary by mode."""
+    del seed  # The physical integrator is deterministic; retained for paired records.
+    pace, acceleration, agility, dribbling, defending = attributes
+    angle = math.radians(angle_deg)
+    direction = (math.cos(angle), math.sin(angle))
+    origin = (50.0, 34.0)
+    carrier = PhysicalPlayer.stationary(0, 0., origin[0] / 105, 0.)
+    carrier = replace(carrier, state=(*origin, speed, 0.),
+                      active=PlayerIntent((origin[0] + 12., origin[1]), 0., 0., 0.))
+    target_distance = 4.0 if action == "carry" else 8.0
+    target = (origin[0] + target_distance * direction[0],
+              origin[1] + target_distance * direction[1])
+    gap = {"uncontested": 30.0, "contested": 2.0}[mode]
+    defender_xy = (origin[0] + gap, origin[1])
+    defender = PhysicalPlayer.stationary(1, 0., 1 - defender_xy[0] / 105, 0.)
+    initial = ball.BallState((origin[0] + .28, origin[1] + .171,
+                              ball.BALL_RADIUS), (speed, 0., 0.))
+    top = 3 + 7 * pace / 99
+    accel = 1 + 5 * acceleration / 99
+    limits = dict(top=top, accel=accel, brake=accel * (1 + agility / 99),
+                  turn_rate=None, side_speed=.5 * top, back_speed=.375 * top)
+    surface = replace(ball.DEFAULT_SURFACE, sliding=True)
+    contact_responses = []
+    def run_trace():
+        original = physics_clock.resolve_contact
+        original_advance = physics_clock.advance_tick
+        carrier_delay = 0. if response in ("immediate_carrier_touch",
+                                             "immediate_active_touch") else (
+            .15 + .25 * (1 - dribbling / 100))
+        def resolved(state, event, mass_bound):
+            original_event = event
+            if response in ("active_dribble_touch", "immediate_active_touch") and event.get("action") == "dribble_touch":
+                event = dict(event, action="ground_receive")
+            if response == "initial_holder_control" and event.get("player") == "carrier" and event.get("action") is None:
+                event = dict(event, action="ground_receive",
+                             control_quality=dribbling / 100)
+            outgoing = original(state, event, mass_bound)
+            if len(contact_responses) < 12:
+                contact_responses.append(dict(
+                    action=original_event.get("action"), player=original_event.get("player"),
+                    time_s=original_event.get("time"), zone=original_event.get("zone"),
+                    normal=original_event.get("normal"),
+                    incoming_velocity=state.velocity,
+                    outgoing_velocity=outgoing.velocity))
+            return outgoing
+        def advanced(*args, **kwargs):
+            state, players, events = original_advance(*args, **kwargs)
+            if response == "legacy_passive_holder":
+                events = [dict(event, action="passive_control")
+                          if event.get("kind") == "player_contact"
+                          and event.get("player") == "carrier"
+                          and event.get("action") is None
+                          and event.get("zone", "").endswith("_foot")
+                          else event for event in events]
+            if response == "preserve_holder_touch":
+                events = [dict(event, action="ground_receive",
+                               control_quality=dribbling / 100)
+                          if event.get("kind") == "player_contact"
+                          and event.get("player") == "carrier"
+                          and event.get("action") is None
+                          and event.get("zone", "").endswith("_foot")
+                          else event for event in events]
+            return state, players, events
+        physics_clock.resolve_contact = resolved
+        physics_clock.advance_tick = advanced
+        try:
+            return trace_ground_duel(
+                initial, {"carrier": carrier, "defender": defender}, "carrier", "defender",
+                target=target, technique="contain" if mode == "uncontested" else "standing",
+                quality={"carrier": dribbling / 100, "defender": defending / 100},
+                delays={"carrier": carrier_delay,
+                        "defender": .15 + .25 * (1 - defending / 100)},
+                limits=limits, max_ticks=max_ticks, mass_bound="mid_mass", surface=surface,
+                stability={"carrier": (pace + agility) / 200,
+                           "defender": (pace + defending) / 200}, controlled_start=True)
+        finally:
+            physics_clock.resolve_contact = original
+            physics_clock.advance_tick = original_advance
+    end, players, trace = run_trace()
+    touches = [event for event in trace["contacts"] if event.get("action") == "dribble_touch"]
+    defences = [event for event in trace["contacts"]
+                if event["player"] == "defender" and event.get("action") == "tackle_contact"]
+    changes = list(trace["possession"])
+    first_lost = next((event["time"] for event in changes
+                       if event["player"] is None), None)
+    final = trace["controlled_by"]
+    return dict(mode=mode, action=action, response=response, start_speed_ms=speed,
+                route_angle_deg=angle_deg, attributes=dict(pace=pace,
+                acceleration=acceleration, agility=agility,
+                dribbling=dribbling, defending=defending),
+                defender_start_distance_m=gap, stop_time_s=end.elapsed,
+                final_control=("carrier" if final == "carrier" else
+                               "defender" if final == "defender" else "loose"),
+                first_control_loss_s=first_lost,
+                possession_changes=changes,
+                deliberate_dribble_touches=len(touches),
+                defender_tackle_contacts=len(defences),
+                first_contacts=[dict(player=e["player"], action=e.get("action"),
+                                     time_s=e["time"], position=e["position"])
+                                for e in trace["contacts"][:12]],
+                contact_responses=contact_responses,
+                carrier_path_m=math.dist(origin, players["carrier"].position),
+                carrier_end_state=players["carrier"].state,
+                ball_end_position=end.position,
+                ball_end_velocity=end.velocity,
+                max_carrier_ball_separation_m=max(
+                    (row[4] for row in trace["samples"]), default=0.),
+                controlled_seconds=sum(row[0] for row in trace["samples"]
+                                       if row[3] == "carrier"),
+                physical_segment_count=len(trace["samples"]))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", default="benchmark_batch4b_validation.json")
+    parser.add_argument("--quick", action="store_true",
+                        help="focus the paired immediate-touch test on carry routes")
+    args = parser.parse_args()
+    attributes = {
+        "lower": (55, 55, 55, 55, 55),
+        "higher": (90, 90, 90, 90, 90),
+    }
+    profiles = {"higher": attributes["higher"]} if args.quick else attributes
+    actions = ("carry",) if args.quick else ("carry", "dribble")
+    responses = ("current", "legacy_passive_holder")
+    runs = []
+    for skill_name, player in profiles.items():
+        for speed in (0., 3., 6.):
+            for angle in (0., 90., 180.):
+                for action in actions:
+                    for mode in ("uncontested", "contested"):
+                        for response in responses:
+                            row = run_case(mode, action, speed, angle, player,
+                                           response=response,
+                                           max_ticks=240 if args.quick else 480)
+                            row["skill_profile"] = skill_name
+                            runs.append(row)
+    summary = {}
+    for mode in ("uncontested", "contested"):
+        group = [r for r in runs if r["mode"] == mode]
+        for response in responses:
+            sample = [r for r in group if r["response"] == response]
+            summary[f"{mode}_{response}"] = dict(
+                trials=len(sample),
+                outcomes={key: sum(r["final_control"] == key for r in sample)
+                          for key in ("carrier", "defender", "loose")},
+                mean_controlled_seconds=round(
+                    sum(r["controlled_seconds"] for r in sample) / len(sample), 6),
+                mean_carrier_path_m=round(
+                    sum(r["carrier_path_m"] for r in sample) / len(sample), 6),
+                mean_dribble_touches=round(
+                    sum(r["deliberate_dribble_touches"] for r in sample) / len(sample), 6),
+                trials_with_tackle_contact=sum(r["defender_tackle_contacts"] > 0 for r in sample))
+        summary[mode] = dict(
+            trials=len(group),
+            outcomes={key: sum(r["final_control"] == key for r in group)
+                      for key in ("carrier", "defender", "loose")},
+            mean_controlled_seconds=round(
+                sum(r["controlled_seconds"] for r in group) / len(group), 6),
+            mean_carrier_path_m=round(
+                sum(r["carrier_path_m"] for r in group) / len(group), 6),
+            mean_dribble_touches=round(
+                sum(r["deliberate_dribble_touches"] for r in group) / len(group), 6),
+            trials_with_tackle_contact=sum(r["defender_tackle_contacts"] > 0 for r in group))
+    data = dict(
+        description="Paired deterministic 2-second trace_ground_duel scenarios; aligned active movement intent is preserved during the new target's reaction delay.",
+        definitions={
+            "uncontested": "defender starts 30m away, receives contain intent, and cannot make a tackle within the 1s trace horizon",
+            "contested": "defender starts 2m away and receives standing-tackle intent",
+            "carry": "4m route target; same repeated dribble-touch mechanics as dribble, different target distance",
+            "dribble": "8m route target; same repeated dribble-touch mechanics as carry, different target distance",
+            "final_control": "controller after the 240-tick (1s) bounded physical trace; loose means no current controller, not necessarily a stopped ball",
+            "attributes": "lower and higher synthetic profiles set movement limits, reach quality, stability, and reaction delay; they are controlled scenarios, not population estimates"},
+        summary=summary, runs=runs)
+    Path(args.out).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(summary, indent=2))
+
+
+if __name__ == "__main__":
+    main()
