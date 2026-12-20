@@ -2078,7 +2078,8 @@ class PhysicalControlTests(unittest.TestCase):
         # Same delivery construction as the matched moving-reception lab.
         for speed,heading,quality,expected in ((1,0,.95,True),(1,math.pi/2,.95,True),
                 (1,math.pi,.95,True),(3,0,.95,True),(3,math.pi/2,.95,True),
-                (3,math.pi,.95,True),(5,math.pi,.5,False)):
+                (3,math.pi,.95,True),(3,math.pi,.8,True),(5,math.pi,.5,True),
+                (5,math.pi/2,.5,False)):
             with self.subTest(speed=speed,heading=heading,quality=quality):
                 vx,vy=speed*math.cos(heading),speed*math.sin(heading)
                 player=replace(PhysicalPlayer.stationary(0,0,60/105,0),
@@ -2093,6 +2094,14 @@ class PhysicalControlTests(unittest.TestCase):
                 state,players,event=trace_live_pass(initial,{'r':planned},limits=self.limits,time_origin=0.,surface=surface)
                 self.assertEqual(event['action'],'ground_receive')
                 self.assertEqual(planned.state,player.state)
+                if heading==math.pi and (speed,quality) in ((3,.8),(5,.5)):
+                    self.assertNotEqual(planned.pending,player.pending)
+                    self.assertGreaterEqual(planned.pending.ready_at,.15)
+                    unprepared,raw_players,raw_event=trace_live_pass(initial,{'r':player},
+                        limits=self.limits,time_origin=0.,surface=surface)
+                    self.assertEqual(raw_event['kind'],'player_contact')
+                    self.assertLess(math.hypot(*players['r'].state[2:]),
+                                    math.hypot(*raw_players['r'].state[2:]))
                 end,after,terminal,_=trace_contact_response(state,players,event,mass_bound='mid_mass',
                     limits=self.limits,max_ticks=480,surface=surface)
                 self.assertEqual(bool(terminal and terminal['kind']=='controlled'),expected)

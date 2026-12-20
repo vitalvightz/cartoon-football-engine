@@ -238,6 +238,31 @@ def plan_receiving_control(ball, player, key, *, limits, time_origin, reaction_d
     # arms the contact, not a prescribed limb path or a guaranteed outcome.
     if contact['zone'].endswith('_foot') and predicted.position[2]<=BALL_RADIUS and not predicted.velocity[2]:
         ready=time_origin+ball.elapsed+reaction_delay
+        # If running through the projected touch would leave the ball out of
+        # reach, prepare to slow at that interception point instead.
+        deliberate=dict(contact,action='ground_receive',control_quality=quality)
+        if any(players[key].state[2:]) and not moving_retention(resolve_contact(predicted,deliberate,'mid_mass'),
+                  players,deliberate,arrival,limits=limits):
+            # Try reaching the same reception point in a braking posture, or
+            # the next predicted point if slowing would otherwise miss it.
+            path=forecast_ball(predicted,60,surface=surface)
+            original=player
+            best=math.dist(predicted.velocity,contact['surface_velocity'])
+            for point in (predicted.position,path.position_at(path.end_time)):
+                target=tuple(x+b-a for x,b,a in zip(players[key].position,point,predicted.position))
+                target=(min(105,max(0,target[0])),min(68,max(0,target[1])))
+                prepared=original.target(target,original.facing,time_origin+ball.elapsed,reaction_delay)
+                adjusted,snapshots,touch=trace_live_pass(ball,{key:prepared},limits=limits,time_origin=time_origin,surface=surface)
+                if (touch is not None and touch['kind']=='player_contact' and touch['zone'].endswith('_foot')
+                        and adjusted.position[2]<=BALL_RADIUS and not adjusted.velocity[2]
+                        and time_origin+adjusted.elapsed>ready
+                        and math.dist(adjusted.velocity,touch['surface_velocity'])<best):
+                    player,contact,arrival=prepared,touch,time_origin+adjusted.elapsed
+                    best=math.dist(adjusted.velocity,touch['surface_velocity'])
+                    deliberate=dict(touch,action='ground_receive',control_quality=quality)
+                    if moving_retention(resolve_contact(adjusted,deliberate,'mid_mass'),snapshots,
+                                        deliberate,arrival,limits=limits):
+                        break
         sweep=LimbSweep(contact['zone'],(0.,0.,0.),(0.,0.,0.),arrival-ready+PHYSICS_DT,limits['top'])
         return replace(player,control=FootControl(sweep,ready,quality,'ground_receive'))
     at_contact=players[key]
