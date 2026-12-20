@@ -762,6 +762,92 @@ def predict_trajectory(state, steps, *, phase=0, surface=DEFAULT_SURFACE, atmosp
             break
 
 
+@dataclass(frozen=True)
+class BallPath:
+    initial: BallState
+    final: BallState
+    segments: tuple
+    events: tuple
+
+    def position_at(self, time):
+        if not self.initial.elapsed <= time <= self.final.elapsed:
+            raise ValueError('Time outside forecast')
+        if time == self.final.elapsed:
+            return self.final.position
+        for start,end,a,b in self.segments:
+            if start <= time <= end and end > start:
+                f=(time-start)/(end-start)
+                return tuple(x+f*(y-x) for x,y in zip(a,b))
+        return self.initial.position
+
+
+def forecast_ball(state, steps, **options):
+    segments,events=[],[]
+    initial=state
+    for state, impacts in predict_trajectory(state,steps,segments=segments,**options):
+        events.extend(impacts)
+    return BallPath(initial,state,tuple(segments),tuple(events))
+
+
+@dataclass(frozen=True)
+class Interception:
+    time: float
+    ball_position: tuple
+    player_state: tuple
+    facing: float
+    body_part: str
+    contact_point: tuple
+    jump: object = None
+
+
+def find_interception(player, state, facing, active, pending, path, horizon, *,
+                      height=1.8, jump=None, **limits):
+    """Earliest swept contact for one supplied movement/jump plan, not optimal pursuit.
+    Reaction timing belongs to the supplied intents. No live state is mutated.
+    """
+    from movement import _movement_samples
+    start=path.initial.elapsed
+    end=min(horizon,path.final.elapsed)
+    if end<=start:
+        return None
+    samples=iter(_movement_samples(state,facing,active,pending,start,end,**limits))
+    previous=next(samples)
+    index=0
+    for current in samples:
+        t0,p0,f0,_=previous
+        t1,p1,f1,_=current
+        z0,v0=jump.sample(t0) if jump else (0.,0.)
+        z1,v1=jump.sample(t1) if jump else (0.,0.)
+        zones0=standing_contact_zones(player,(*p0[:2],z0),(*p0[2:],v0),f0,height)
+        zones1=standing_contact_zones(player,(*p1[:2],z1),(*p1[2:],v1),f1,height)
+        best=None
+        while index<len(path.segments):
+            s,e,a,b=path.segments[index]
+            if s>=t1: break
+            lo,hi=max(s,t0),min(e,t1)
+            if hi>lo:
+                def lerp(a,b,f):
+                    return tuple(x+f*(y-x) for x,y in zip(a,b))
+                ba,bb=lerp(a,b,(lo-s)/(e-s)),lerp(a,b,(hi-s)/(e-s))
+                for u,v in zip(zones0,zones1):
+                    ca,cb=lerp(u.centre,v.centre,(lo-t0)/(t1-t0)),lerp(u.centre,v.centre,(hi-t0)/(t1-t0))
+                    fraction=swept_contact(tuple(x-y for x,y in zip(ba,ca)),tuple(x-y for x,y in zip(bb,cb)),(0,0,0),BALL_RADIUS+u.radius)
+                    if fraction is None: continue
+                    at=lo+fraction*(hi-lo)
+                    if best is not None and at>=best.time: continue
+                    bp,centre=lerp(ba,bb,fraction),lerp(ca,cb,fraction)
+                    distance=math.dist(bp,centre)
+                    point=lerp(bp,centre,min(1.,BALL_RADIUS/distance)) if distance else bp
+                    f=(at-t0)/(t1-t0)
+                    angle=math.atan2(math.sin(f1-f0),math.cos(f1-f0))
+                    best=Interception(at,bp,lerp(p0,p1,f),f0+f*angle,u.zone,point,jump)
+            if e>t1: break
+            index+=1
+        if best is not None: return best
+        previous=current
+    return None
+
+
 def trace_pass(state, direction, distance, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, properties=None):
     """Follow a pass to its target plane, a whole-ball exit or a stopped ball."""
     ux,uy=direction

@@ -6,6 +6,21 @@ from ball import contact_impulse, BALL_MASS, restitution_at, swept_goal_frame, P
 from ball import BallState, BALL_RADIUS, PHYSICS_DT, swept_ground, swept_contact, goal_crossing
 from movement import BodyPose, Jump, PlayerIntent, body_frame, step_facing, step_player, step_player_si, step_reacting_player, predict_player_movement, player_arrival_time
 
+class InterceptionTests(unittest.TestCase):
+    def test_ground_pass_and_unreachable_high_ball(self):
+        intent=PlayerIntent((20,34),0,-1,0)
+        limits=dict(top=8,accel=4,brake=6,turn_rate=math.pi,side_speed=4,back_speed=3)
+        def intercept(z):
+            path=ball.forecast_ball(BallState((18,34.17,z),(10,0,0)),120)
+            self.assertEqual(path.position_at(0),path.initial.position)
+            return ball.find_interception('p',(20,34,0,0),0,intent,None,path,.5,**limits)
+        hit=intercept(BALL_RADIUS)
+        self.assertIsNotNone(hit)
+        self.assertTrue(hit.body_part.endswith('foot'))
+        self.assertEqual(hit,intercept(BALL_RADIUS))
+        self.assertIsNone(intercept(4.0))
+
+
 class PlayerMovementTests(unittest.TestCase):
     def test_movement_prediction_matches_execution(self):
         initial=(20,34,6,0)
