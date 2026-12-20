@@ -1494,6 +1494,45 @@ class TrajectoryPredictionTests(unittest.TestCase):
 
 
 class MovementRestRegressionTests(unittest.TestCase):
+    def test_integrated_yaw_and_momentum(self):
+        from movement import yaw_rate_limit
+        dt=1/240
+        limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
+        for speed in (0,2,7):
+            state=(50,34,0,speed)
+            intent=PlayerIntent((50,60),math.pi/2,0,0)
+            result=step_reacting_player(state,0,intent,None,0,dt,**limits)
+            self.assertEqual(result,step_reacting_player(state,0,intent,None,0,dt,**limits))
+            self.assertAlmostEqual(result[1],yaw_rate_limit(speed)*dt)
+            self.assertGreater(result[0][1],34)
+            self.assertLessEqual(math.dist(state[2:],result[0][2:]),6*dt+1e-12)
+        state=(50,34,-7,0)
+        intent=PlayerIntent((60,34),math.pi,0,0)
+        result=step_reacting_player(state,0,intent,None,0,dt,**limits)
+        self.assertLess(result[0][2],0)
+        self.assertAlmostEqual(result[1],math.pi*dt)
+        self.assertLess(result[0][0],50)
+
+    def test_yaw_rotates_directional_limb_reach(self):
+        origin=(50,34,0)
+        limb=ball.LimbSweep('right_foot',(.1,0,0),(.1,0,0),1/240,20)
+        def foot(facing):
+            return next(z for z in ball.standing_contact_zones('p',origin,(0,0,0),facing,limb=limb) if z.zone=='right_foot')
+        before,after=foot(0),foot(math.pi)
+        self.assertGreater(math.dist(before.centre,after.centre),.1)
+        self.assertAlmostEqual(before.centre[0]+after.centre[0],100)
+        self.assertAlmostEqual(before.centre[1]+after.centre[1],68)
+        self.assertEqual(before.radius,after.radius)
+
+    def test_facing_command_deadband(self):
+        from movement import PhysicalPlayer
+        player=PhysicalPlayer.stationary(0,0,.5,0)
+        for angle in (.1,-.2,.49,-.49):
+            self.assertIs(player.target(player.position,math.radians(angle),1),player)
+        updated=player.target(player.position,math.radians(1),1)
+        self.assertIsNotNone(updated.pending)
+        self.assertIs(updated.target(player.position,math.radians(1.2),2),updated)
+
     def test_provisional_yaw_bands(self):
         from movement import yaw_rate_limit
         for speed,rate in ((0,360),(1,270),(4,180),(8,180)):

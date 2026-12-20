@@ -309,6 +309,8 @@ class PhysicalPlayer:
                        pending=None if active == self.pending else self.pending)
 
     def target(self, xy, facing, time, delay=0.):
+        old=self.pending or self.active
+        if abs(math.remainder(facing-old.facing,math.tau))<=math.radians(.5): facing=old.facing
         intent = PlayerIntent(xy, facing, time, delay)
         if (xy, facing) == ((self.pending or self.active).target, (self.pending or self.active).facing):
             return self
