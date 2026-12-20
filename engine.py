@@ -255,6 +255,7 @@ def match(s,h,a,r,*,shadow_movement=False):
     physical_states=MappingProxyType(physical_players)
     shadow_time=None; shadow_samples=0; shadow_error=0.; shadow_max_error=0.; shadow_max_speed=0.; shadow_max_excess=0.; shadow_seconds=0.
     shadow_errors=[]; target_jumps=[]; worst=[]; tick_metrics=Counter()
+    target_errors=[]
     shadow_limits=dict(top=8.,accel=4.,brake=6.,turn_rate=None,side_speed=4.,back_speed=3.)
     def advance_shadow(now, action='action_boundary', *, observe=True):
         nonlocal shadow_time, shadow_samples, shadow_error, shadow_max_error, shadow_max_speed, shadow_max_excess, shadow_seconds
@@ -283,9 +284,10 @@ def match(s,h,a,r,*,shadow_movement=False):
                 shadow_errors.append(error)
                 old=player.pending or player.active
                 target=movement_targets[t].get(k,xy)
+                target_errors.append(math.dist(player.position,old.target))
                 if target!=old.target: target_jumps.append(math.dist(target,old.target))
                 if len(worst)<10 or error>worst[-1]['error_m']:
-                    worst.append(dict(error_m=error,time=now,player=k,action=action,position=player.position,target=xy,velocity=player.state[2:],facing=player.facing,pending=player.pending is not None))
+                    worst.append(dict(error_m=error,time=now,player=k,action=action,position=player.position,legacy_position=xy,target=target,active_target=player.active.target,target_error_m=math.dist(player.position,player.active.target),velocity=player.state[2:],facing=player.facing,pending=player.pending is not None))
                     worst.sort(key=lambda x:x['error_m'],reverse=True); del worst[10:]
                 physical_players[k]=player.target(target,movement.target_facing(player.position,(player.position[0]+player.state[2],player.position[1]+player.state[3]),ball_state.position[:2] if math.hypot(*player.state[2:])<1 else None,player.facing),now)
     def position(k,team,phase):
@@ -516,7 +518,7 @@ def match(s,h,a,r,*,shadow_movement=False):
             for t in (i,j):
                 phase_name='attack' if t==i else 'defend'
                 for k in list(movement_positions[t]):
-                    if k not in line[t]: del movement_positions[t][k]
+                    if k not in line[t]: del movement_positions[t][k]; movement_targets[t].pop(k,None)
                 for k in line[t]:
                     pos,w,d=phase_assignments[t][phase_name].get(k,(p(k)['pos'],0,.055))
                     if phase_name=='attack' and pos in ('LW','RW','LM','RM','LB','RB') and w: w=math.copysign(.65+.33*width_preference[t],w)
@@ -1227,7 +1229,7 @@ def match(s,h,a,r,*,shadow_movement=False):
         ordered=sorted(values)
         return {str(q):ordered[round((len(ordered)-1)*q)] for q in (.5,.95,.99,1.)}
     team_stats={t:dict(sum((Counter(st) for k,st in stats.items() if k.startswith(t+'/')),Counter())) for t in sides}
-    return dict(physics_shadow=dict(reset_counts=dict(reset_counts),movement_enabled=shadow_movement,movement_samples=shadow_samples,mean_position_error_m=shadow_error/max(1,shadow_samples),max_position_error_m=shadow_max_error,max_speed_ms=shadow_max_speed,max_displacement_excess_m=shadow_max_excess,simulated_seconds=shadow_seconds,tick_metrics=dict(tick_metrics),position_error_distribution=distribution(shadow_errors),target_jump_distribution=distribution(target_jumps),target_changes=len(target_jumps),worst_discrepancies=worst,reset_details=reset_details),ball_events=ball_events,final_ball_xy=list(ball_state.position[:2]),restart_events=restart_events,aerial_events=aerial_events,defensive_events=defensive_events,tackle_events=tackle_events,dribble_events=dribble_events,movement_events=movement_events,pass_events=pass_events,shot_events=shot_events,coordinated=dict(coordinated),tactical_evidence=dict(shots=recent,turnovers=turnovers),phase_formations=dict(zip(sides,phase_shapes)),formations=dict(zip(sides,shapes)),zones={t:dict(zones[i]) for i,t in enumerate(sides)},team_stats=team_stats,day=s['day']+1,home=h,away=a,score=score,xg=[round(x,2) for x in xg],possession=[round(100*x/max(1,sum(poss))) for x in poss],goals=goals,events=events,ratings=ratings,stats={k:dict(v) for k,v in stats.items()})
+    return dict(physics_shadow=dict(reset_counts=dict(reset_counts),movement_enabled=shadow_movement,movement_samples=shadow_samples,mean_position_error_m=shadow_error/max(1,shadow_samples),max_position_error_m=shadow_max_error,max_speed_ms=shadow_max_speed,max_displacement_excess_m=shadow_max_excess,simulated_seconds=shadow_seconds,tick_metrics=dict(tick_metrics),position_error_distribution=distribution(shadow_errors),active_or_pending_target_error_distribution=distribution(target_errors),target_jump_distribution=distribution(target_jumps),target_changes=len(target_jumps),worst_discrepancies=worst,reset_details=reset_details),ball_events=ball_events,final_ball_xy=list(ball_state.position[:2]),restart_events=restart_events,aerial_events=aerial_events,defensive_events=defensive_events,tackle_events=tackle_events,dribble_events=dribble_events,movement_events=movement_events,pass_events=pass_events,shot_events=shot_events,coordinated=dict(coordinated),tactical_evidence=dict(shots=recent,turnovers=turnovers),phase_formations=dict(zip(sides,phase_shapes)),formations=dict(zip(sides,shapes)),zones={t:dict(zones[i]) for i,t in enumerate(sides)},team_stats=team_stats,day=s['day']+1,home=h,away=a,score=score,xg=[round(x,2) for x in xg],possession=[round(100*x/max(1,sum(poss))) for x in poss],goals=goals,events=events,ratings=ratings,stats={k:dict(v) for k,v in stats.items()})
 
 if __name__=='__main__':
     from main import main
