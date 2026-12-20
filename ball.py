@@ -769,10 +769,14 @@ class BallPath:
     segments: tuple
     events: tuple
 
+    @property
+    def end_time(self):
+        return self.segments[-1][1] if self.segments else self.final.elapsed
+
     def position_at(self, time):
-        if not self.initial.elapsed <= time <= self.final.elapsed:
+        if not self.initial.elapsed <= time <= self.end_time:
             raise ValueError('Time outside forecast')
-        if time == self.final.elapsed:
+        if time >= self.final.elapsed:
             return self.final.position
         for start,end,a,b in self.segments:
             if start <= time <= end and end > start:
@@ -786,6 +790,9 @@ def forecast_ball(state, steps, **options):
     initial=state
     for state, impacts in predict_trajectory(state,steps,segments=segments,**options):
         events.extend(impacts)
+    end=(initial.ticks+steps)*PHYSICS_DT
+    if state.elapsed<end and state.position[2]<=BALL_RADIUS and not any(state.velocity) and not any(state.spin[:2]) and not any(e['kind'] not in ('ground','goal_frame') for e in events):
+        segments.append((state.elapsed,end,state.position,state.position))
     return BallPath(initial,state,tuple(segments),tuple(events))
 
 
@@ -801,13 +808,13 @@ class Interception:
 
 
 def find_interception(player, state, facing, active, pending, path, horizon, *,
-                      height=1.8, jump=None, **limits):
+                      height=1.8, jump=None, limb=None, **limits):
     """Earliest swept contact for one supplied movement/jump plan, not optimal pursuit.
     Reaction timing belongs to the supplied intents. No live state is mutated.
     """
     from movement import _movement_samples
     start=path.initial.elapsed
-    end=min(horizon,path.final.elapsed)
+    end=min(horizon,path.end_time)
     if end<=start:
         return None
     samples=iter(_movement_samples(state,facing,active,pending,start,end,**limits))
@@ -818,8 +825,22 @@ def find_interception(player, state, facing, active, pending, path, horizon, *,
         t1,p1,f1,_=current
         z0,v0=jump.sample(t0) if jump else (0.,0.)
         z1,v1=jump.sample(t1) if jump else (0.,0.)
-        zones0=standing_contact_zones(player,(*p0[:2],z0),(*p0[2:],v0),f0,height)
-        zones1=standing_contact_zones(player,(*p1[:2],z1),(*p1[2:],v1),f1,height)
+        def zones(p,z,v,f,at):
+            origin=(*p[:2],z)
+            velocity=(*p[2:],v)
+            neutral=standing_contact_zones(player,origin,velocity,f,height)
+            if limb is None: return neutral
+            elapsed=min(limb.duration,max(0.,at-start))
+            swept=standing_contact_zones(player,origin,velocity,f,height,limb=limb)
+            endpoints=[zone for zone in swept if zone.zone==limb.zone and zone.active_from<=elapsed and (elapsed<zone.active_until or elapsed==limb.duration==zone.active_until)]
+            if not endpoints: return neutral
+            from dataclasses import replace
+            iterator=iter(endpoints)
+            return tuple(replace(zone,centre=tuple(c+s*elapsed for c,s in zip(endpoint.centre,endpoint.swing_velocity)))
+                         if zone.zone==limb.zone and (endpoint:=next(iterator,None)) is not None else zone
+                         for zone in neutral)
+        zones0=zones(p0,z0,v0,f0,t0)
+        zones1=zones(p1,z1,v1,f1,t1)
         best=None
         while index<len(path.segments):
             s,e,a,b=path.segments[index]

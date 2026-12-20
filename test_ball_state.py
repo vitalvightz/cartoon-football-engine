@@ -7,6 +7,18 @@ from ball import BallState, BALL_RADIUS, PHYSICS_DT, swept_ground, swept_contact
 from movement import BodyPose, Jump, PlayerIntent, body_frame, step_facing, step_player, step_player_si, step_reacting_player, predict_player_movement, player_arrival_time
 
 class InterceptionTests(unittest.TestCase):
+    def test_stationary_ball_and_jump(self):
+        limits=dict(top=8,accel=4,brake=6,turn_rate=math.pi,side_speed=4,back_speed=3)
+        intent=PlayerIntent((25,34),0,-1,0)
+        path=ball.forecast_ball(BallState((21,34.17,BALL_RADIUS)),240)
+        self.assertEqual(path.position_at(.5),path.initial.position)
+        self.assertIsNotNone(ball.find_interception('p',(20,34,0,0),0,intent,None,path,1,**limits))
+        path=ball.forecast_ball(BallState((20,34,2.1),(0,0,2)),60)
+        idle=PlayerIntent((20,34),0,-1,0)
+        args=('p',(20,34,0,0),0,idle,None,path,.25)
+        self.assertIsNone(ball.find_interception(*args,**limits))
+        self.assertIsNotNone(ball.find_interception(*args,jump=Jump(0,4,.25),**limits))
+
     def test_ground_pass_and_unreachable_high_ball(self):
         intent=PlayerIntent((20,34),0,-1,0)
         limits=dict(top=8,accel=4,brake=6,turn_rate=math.pi,side_speed=4,back_speed=3)
