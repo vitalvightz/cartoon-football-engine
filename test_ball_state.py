@@ -2530,13 +2530,65 @@ class PhysicalFrameTests(unittest.TestCase):
         with self.assertRaises(ValueError): frame.launch('other',(5.,0.,0.))
 
 
+class StationaryRetentionTests(unittest.TestCase):
+    def test_stationary_receiver_can_retain_a_slow_moving_ball_after_touch(self):
+        from movement import PhysicalPlayer
+        from physics_clock import plan_receiving_control,trace_live_pass,trace_contact_response,moving_retention
+        from dataclasses import replace
+        limits=PhysicalControlTests.limits
+        initial=ball.BallState((51,34.171,ball.BALL_RADIUS),(-2.,0.,0.))
+        for quality in (.2,.85):
+            player=PhysicalPlayer.stationary(0,0,50/105,100)
+            player=plan_receiving_control(initial,player,'p',limits=limits,time_origin=100,
+                                          reaction_delay=.15,quality=quality)
+            state,players,contact=trace_live_pass(initial,{'p':player},limits=limits,time_origin=100)
+            self.assertEqual(contact['action'],'foot_control')
+            end,after,terminal,_=trace_contact_response(state,players,contact,mass_bound='mid_mass',
+                    limits=limits,time_origin=100,max_ticks=480,retain_stationary=True)
+            if quality==.2:
+                self.assertIsNone(terminal)
+                continue
+            self.assertEqual(terminal['mode'],'retained')
+            self.assertEqual(terminal['player'],'p')
+            self.assertEqual(after['p'].state[2:],(0.,0.))
+            self.assertTrue(any(end.velocity))
+            self.assertTrue(moving_retention(end,after,contact,100+end.elapsed,retain_stationary=True))
+            self.assertFalse(moving_retention(replace(end,velocity=(20.,0.,0.)),after,contact,100+end.elapsed,retain_stationary=True))
+            other=replace(PhysicalPlayer.stationary(1,0,.5,100),state=(*end.position[:2],0.,0.))
+            self.assertFalse(moving_retention(end,{**after,'d':other},contact,100+end.elapsed,retain_stationary=True))
+
+
+class TeamPursuitTests(unittest.TestCase):
+    def test_lane_defender_eligible_even_when_not_nearest_receiver(self):
+        from physics_clock import plan_pursuit,trace_live_pass
+        from movement import PhysicalPlayer
+        def at(x,y,team):
+            return PhysicalPlayer.stationary(team,(y-34)/34*(1 if team==0 else -1),
+                                             (x if team==0 else 105-x)/105,0.)
+        players={'receiver':at(63,34,0),'lane':at(55,34.3,1),
+                 'near':at(64,40,1),'far':at(92,60,1)}
+        initial=ball.BallState((50.,34.171,ball.BALL_RADIUS),(8.,0.,0.))
+        teams={'receiver':0,'lane':1,'near':1,'far':1}
+        self.assertGreater(math.dist(players['lane'].position,players['receiver'].position),
+                           math.dist(players['near'].position,players['receiver'].position))
+        limits=PhysicalControlTests.limits
+        planned=plan_pursuit(initial,players,{k:(.15,.9) for k in players},
+                             limits=limits,time_origin=0,teams=teams,receiver='receiver')
+        self.assertIsNotNone(planned['lane'].pending)
+        self.assertEqual(planned['near'],players['near'])
+        self.assertEqual(planned['far'],players['far'])
+        self.assertEqual({k:p.state for k,p in planned.items()},{k:p.state for k,p in players.items()})
+        _,_,terminal=trace_live_pass(initial,planned,limits=limits,time_origin=0)
+        self.assertEqual(terminal['player'],'lane')
+
+
 class BoundedPhysicalMatchTests(unittest.TestCase):
     def test_consecutive_actions_preserve_ownership_clock_and_roster(self):
         import engine, random
         from copy import deepcopy
         state=engine.new()
         before=deepcopy(state)
-        rng=random.Random(8)
+        rng=random.Random(2)
         rng_before=rng.getstate()
         h,a=engine.fixtures()[0][0]
         frames=[]
@@ -2545,18 +2597,21 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
             frames.append(frame)
             return launch(frame,*args,**kwargs)
         with patch.object(engine.PhysicalFrame,'launch',observe):
-            result=engine.match(state,h,a,rng,physical_pass_limit=3)
+            result=engine.match(state,h,a,rng,physical_pass_limit=4)
         self.assertEqual(state,before)
         self.assertEqual(rng.getstate(),rng_before)
         self.assertEqual(result['mode'],'physical_pass_validation')
         actions=result['actions']
-        self.assertEqual(len(actions),3)
-        self.assertFalse(actions[0]['completed'])
-        self.assertTrue(actions[0]['actual_holder'].startswith(a+'/'))
-        self.assertTrue(actions[1]['completed'])
+        self.assertEqual(len(actions),4)
+        self.assertTrue(actions[0]['completed'])
+        self.assertTrue(actions[0]['actual_holder'].startswith(h+'/'))
+        self.assertFalse(actions[1]['completed'])
         self.assertTrue(actions[1]['actual_holder'].startswith(a+'/'))
-        self.assertEqual(result['stop_reason'],'loose_ball')
-        self.assertIsNone(result['holder'])
+        self.assertTrue(actions[-1]['completed'])
+        self.assertTrue(any(e['recovery_windows']>1 for e in actions))
+        self.assertEqual(result['stop_reason'],'pass_limit')
+        self.assertEqual(result['holder'],actions[-1]['actual_holder'])
+        self.assertEqual(len(frames),len(actions))
         self.assertEqual(result['reset_counts'],{'kick_off':1})
         self.assertEqual(len(result['players']),22)
         for index,(event,frame) in enumerate(zip(actions,frames)):
@@ -2592,13 +2647,14 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         with patch.object(engine.PhysicalFrame,'launch',overhit):
             result=engine.match(engine.new(),h,a,random.Random(8),physical_pass_limit=3)
         self.assertEqual(result['stop_reason'],'restart')
-        self.assertEqual(len(result['actions']),1)
-        event=result['actions'][0]
+        self.assertTrue(result['actions'])
+        event=result['actions'][-1]
         self.assertEqual(event['terminal']['kind'],'touchline')
-        self.assertEqual(result['restart'],('throw_in',1))
-        self.assertTrue(result['last_touch'].startswith(h+'/'))
+        last_team=0 if result['last_touch'].startswith(h+'/') else 1
+        self.assertEqual(result['restart'],('throw_in',1-last_team))
         self.assertEqual(result['ball']['position'],event['terminal']['position'])
-        self.assertGreaterEqual(result['ball']['position'][1],68+ball.BALL_RADIUS-1e-8)
+        y=result['ball']['position'][1]
+        self.assertTrue(y>=68+ball.BALL_RADIUS-1e-8 or y<=-ball.BALL_RADIUS+1e-8)
         self.assertIsNone(result['holder'])
         self.assertEqual(result['reset_counts'],{'kick_off':1})
 

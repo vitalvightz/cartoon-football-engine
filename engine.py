@@ -156,7 +156,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         launch=math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)*max(.1,1+physics_rng.gauss(0,.035+.12*(1-skill)+.035*execution_pressure))
         angle=physics_rng.gauss(0,.008+.035*(1-skill)+.012*execution_pressure+.12*execution_pressure**2*(1-skill)*min(1,5/max(distance,.1)))
         bobble=physics_rng.random()<.025*(1-skill)*(1+execution_pressure)
-        return (launch*math.cos(direction+angle),launch*math.sin(direction+angle),.8 if bobble else 0),bobble,launch
+        return (launch*math.cos(direction+angle),launch*math.sin(direction+angle),.8 if bobble else 0),bobble,launch,execution_pressure
 
     def pass_type(k,receiver,final=False):
         x,y=lane(k),lane(receiver)
@@ -322,7 +322,43 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
     def jump_speeds(keys):
         # Provisional capability mapping, not a probability of winning.
         return {k:math.sqrt(2*ball_logic.GRAVITY*(.2+.4*eff(k,'jumping_reach')/100)) for k in keys}
-    def shadow_recovery(state,players,bound,team,physical_surface,keeper_teams=None):
+    def physical_shape(team):
+        targets={}
+        for t in (0,1):
+            for k in line[t]:
+                _,w,d=phase_assignments[t]['attack' if t==team else 'defend'].get(k,(role(k),0,.5))
+                if role(k) in ('LW','RW','LM','RM','LB','RB') and t==team and w:
+                    w=math.copysign(.65+.33*width_preference[t],w)
+                targets[k]=(105*(d if t==0 else 1-d),34+34*(1 if t==0 else -1)*w)
+        return targets
+    def shadow_recovery(state,players,bound,team,physical_surface,keeper_teams=None,*,authority=False,previous_touch=None):
+        if authority:
+            teams={k:t for t in (0,1) for k in line[t] if k in players and role(k)!='GK'}
+            candidates={k:cue(k) for k in teams}
+            touches=[]
+            recovered,recovery_players=state,players
+            terminal=None
+            windows=0
+            deadline=state.elapsed+16.
+            # Keep one clock and momentum through each recovery window. The
+            # bounded validation stops explicitly if this safety budget expires.
+            for windows in range(1,17):
+                recovered,recovery_players,terminal=pursue_loose_ball(
+                    recovered,recovery_players,candidates,limits=shadow_limits,time_origin=clock,
+                    max_ticks=min(960,max(1,math.ceil((deadline-recovered.elapsed)/ball_logic.PHYSICS_DT))),
+                    surface=physical_surface,jump_speeds=jump_speeds(teams),teams=teams,previous_touch=previous_touch,shape_targets=physical_shape(team))
+                if terminal and terminal['kind']=='player_contact':
+                    touches.append(terminal)
+                    recovered,recovery_players,terminal,events=trace_contact_response(
+                        recovered,recovery_players,terminal,mass_bound=bound,limits=shadow_limits,
+                        time_origin=clock,max_ticks=480,surface=physical_surface,keeper_teams=keeper_teams,retain_stationary=True)
+                    touches.extend(e for e in events if e['kind']=='player_contact')
+                    previous_touch=touches[-1]['player']
+                if terminal is not None or recovered.elapsed>=deadline: break
+            result=dict(terminal=terminal,elapsed=recovered.elapsed,end_xyz=recovered.position,
+                        contacts=tuple(touches),windows=windows)
+            if touches: result['last_touch']=touches[-1]['player']
+            return recovered,recovery_players,result
         nearest=[min((k for k in line[t] if k in players),
                      key=lambda k:math.dist(players[k].position,state.position[:2]),
                      default=None) for t in (team,1-team)]
@@ -345,7 +381,12 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         physical_surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
         initial_players=dict(physical_states)
         if kicker not in initial_players: return None
-        if contenders:
+        if authority:
+            teams={k:t for t in (0,1) for k in line[t] if k in initial_players and role(k)!='GK' and k!=kicker}
+            candidates={k:cue(k) for k in teams if teams[k]!=team or k==receiver}
+            initial_players=plan_pursuit(initial,initial_players,candidates,limits=shadow_limits,
+                time_origin=clock,surface=physical_surface,jump_speeds=jump_speeds(candidates),teams=teams,receiver=receiver,shape_targets=physical_shape(team))
+        elif contenders:
             initial_players=plan_pursuit(initial,initial_players,{k:cue(k) for k in contenders if k in initial_players},
                 limits=shadow_limits,time_origin=clock,surface=physical_surface,jump_speeds=jump_speeds(contenders))
         elif receiver in initial_players:
@@ -380,10 +421,11 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     predicted,contact_players,contact,
                     mass_bound=bound,
                     limits=shadow_limits,time_origin=clock,
-                    exclude=(kicker,),max_ticks=480 if contact.get('action') else 120,surface=physical_surface,keeper_teams=keeper_teams)
+                    exclude=(kicker,),max_ticks=480 if contact.get('action') else 120,surface=physical_surface,keeper_teams=keeper_teams,retain_stationary=authority)
                 recovery_info=None
                 if next_contact is None:
-                    final,final_players,recovery_info=shadow_recovery(continued,continued_players,bound,team,physical_surface,keeper_teams)
+                    final,final_players,recovery_info=shadow_recovery(continued,continued_players,bound,team,physical_surface,keeper_teams,authority=authority,
+                        previous_touch=next((e['player'] for e in reversed(impacts) if e['kind']=='player_contact'),contacted))
                 else:
                     final,final_players=continued,continued_players
                 snapshots[bound]=(final,final_players)
@@ -403,7 +445,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         loose_recoveries={}
         if contact is None:
             for bound in bounds:
-                final,final_players,loose_recoveries[bound]=shadow_recovery(predicted,contact_players,bound,team,physical_surface,keeper_teams)
+                final,final_players,loose_recoveries[bound]=shadow_recovery(predicted,contact_players,bound,team,physical_surface,keeper_teams,authority=authority,previous_touch=kicker)
                 snapshots[bound]=(final,final_players)
         outcomes={}
         for bound in bounds:
@@ -422,7 +464,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
             outcomes[bound]=dict(terminal=terminal,last_touch=frame.last_touch,restart=boundary,handling_review=handling_review,
                 holder=frame.holder,elapsed=frame.ball.elapsed,end_xyz=frame.ball.position,clock=frame.clock,
                 active_players=len(frame.players))
-            if authority: outcomes[bound]['touches']=touches
+            if authority: outcomes[bound].update(touches=touches,recovery_windows=recovery.get('windows',0))
         if action=='shot' and contacted in keeper_teams:
             _,_,unopposed=trace_live_pass(initial,{},limits=shadow_limits,time_origin=clock,surface=physical_surface)
             for outcome in outcomes.values():
@@ -820,16 +862,20 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                              and math.dist(origin[:2],physical_states[k].position)<=30]
                     if not options: stop='no_short_receiver';break
                     receiver=select_receiver(carrier,options)
-                    target=physical_states[receiver].position
+                    receiving=physical_states[receiver]
+                    # Aim at the nearer actual receiving foot, not the space
+                    # between the feet. The receiver can still move or miss.
+                    feet=[z for z in ball_logic.standing_contact_zones(
+                        receiver,(*receiving.position,0.),(*receiving.state[2:],0.),receiving.facing)
+                          if z.zone.endswith('_foot')]
+                    target=min(feet,key=lambda z:math.dist(z.centre,origin)).centre[:2]
                     distance=math.dist(origin[:2],target)
                     direction=math.atan2(target[1]-origin[1],target[0]-origin[0])
                     nearest=min((math.dist(origin[:2],physical_states[k].position) for k in defenders),default=5.)
-                    velocity,_,_=short_launch(carrier,distance,direction,nearest)
+                    velocity,_,_,_=short_launch(carrier,distance,direction,nearest)
                     initial,launch_time=frame.launch(carrier,velocity)
                     if abs(launch_time-clock)>1e-8: raise RuntimeError('Physical clocks diverged')
-                    opponent=min(defenders,key=lambda k:math.dist(physical_states[k].position,target),default=None)
-                    proposed,diagnostic=shadow_execution(initial,carrier,i,receiver,
-                        tuple(k for k in (receiver,opponent) if k is not None),authority=True)
+                    proposed,diagnostic=shadow_execution(initial,carrier,i,receiver,authority=True)
                     outcome=diagnostic['outcomes']['mid_mass']
                     if outcome['handling_review']:
                         stop='handling_review';break
@@ -845,14 +891,15 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     event.update(intended_receiver=receiver,actual_holder=holder,physical_start=origin,
                                  physical_end=frame.ball.position,start_clock=launch_time,physical_clock=clock,
                                  last_touch=frame.last_touch,restart=frame.restart,terminal=outcome['terminal'],
-                                 touches=outcome['touches'])
+                                 touches=outcome['touches'],recovery_windows=outcome['recovery_windows'],
+                                 intended_target=target,launch_velocity=initial.velocity,first_contact=diagnostic['terminal'])
                     actions.append(event)
                     if frame.restart:
                         physical_path(0 if frame.last_touch in line[0] else 1,frame.last_touch,origin[:2],
                                       outcome['terminal'],'physical pass boundary','short')
                         stop='restart';break
                     if holder is None:
-                        stop='loose_ball';break
+                        stop='recovery_horizon';break
                 return dict(mode='physical_pass_validation',stop_reason=stop,actions=actions,
                     clock=frame.clock,holder=frame.holder,last_touch=frame.last_touch,restart=frame.restart,
                     ball=frame.ball.snapshot(),players={k:dict(state=p.state,facing=p.facing) for k,p in frame.players.items()},
@@ -969,7 +1016,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         sign=1 if i==0 else -1
                         direction=math.atan2(34+sign*34*attack_width(receiver,i)-pass_origin[1],105*(depth if i==0 else 1-depth)-pass_origin[0])
                         ux,uy=math.cos(direction),math.sin(direction)
-                        velocity,bobble,launch=short_launch(carrier,distance,direction,nearest)
+                        velocity,bobble,launch,execution_pressure=short_launch(carrier,distance,direction,nearest)
                         ball_state=ball_logic.BallState((*pass_origin,ball_logic.BALL_RADIUS),velocity)
                         contact_shadow=None
                         if shadow_contacts:

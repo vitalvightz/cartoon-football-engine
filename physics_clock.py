@@ -273,7 +273,7 @@ def plan_receiving_control(ball, player, key, *, limits, time_origin, reaction_d
 plan_foot_control=plan_receiving_control
 
 
-def plan_pursuit(ball, players, candidates, *, limits, time_origin, max_ticks=1920, surface=DEFAULT_SURFACE, jump_speeds=None):
+def plan_pursuit(ball, players, candidates, *, limits, time_origin, max_ticks=1920, surface=DEFAULT_SURFACE, jump_speeds=None, teams=None, receiver=None, shape_targets=None):
     """Give nominated players a delayed cue to a forecast intercept point.
 
     Candidates map IDs to (reaction delay, cushioning quality). Planning uses
@@ -286,7 +286,9 @@ def plan_pursuit(ball, players, candidates, *, limits, time_origin, max_ticks=19
     path=forecast_ball(ball,max_ticks,surface=surface) if moving else None
 
     def target_at(key,player,point,delay):
-        facing=math.atan2(point[1]-player.position[1],point[0]-player.position[0])
+        # Receive facing the incoming delivery rather than running through it.
+        look=ball.position if teams is not None and moving else point
+        facing=math.atan2(look[1]-player.position[1],look[0]-player.position[0])
         oriented=replace(player,facing=facing,control=None)
         zones=body_zones(key,oriented,now)
         legal=[zone for zone in zones if zone.zone.split('_')[-1] in ('foot','thigh','chest','head')]
@@ -295,9 +297,14 @@ def plan_pursuit(ball, players, candidates, *, limits, time_origin, max_ticks=19
         target=(min(105,max(0,target[0])),min(68,max(0,target[1])))
         return replace(player,control=None).target(target,facing,now,delay)
 
+    # Competitive planning considers every nominated player, but keeps tactical
+    # shape for those without an early interception opportunity.
+    plans={}
     for key,(delay,quality) in candidates.items():
         player=players[key]
         chosen=target_at(key,player,ball.position,delay)
+        at_best=now
+        best=math.dist(player.position,ball.position[:2])
         if path is not None:
             # A coarse cue search does not decide contact. Compare actual
             # predicted body geometry, rather than a virtual interception radius.
@@ -310,6 +317,8 @@ def plan_pursuit(ball, players, candidates, *, limits, time_origin, max_ticks=19
                 if at-ball.elapsed<delay:
                     continue
                 point=path.position_at(at)
+                if teams is not None and math.dist(player.position,point[:2])>max(limits['top'],math.hypot(*player.state[2:]))*(at-ball.elapsed)+3.6:
+                    continue
                 proposed=target_at(key,player,point,delay)
                 future=proposed.advance(now,time_origin+at,**limits)
                 def separation(snapshot):
@@ -331,19 +340,57 @@ def plan_pursuit(ball, players, candidates, *, limits, time_origin, max_ticks=19
                             proposed=replace(proposed,jump=jump)
                             gap=airborne
                 if gap<best:
-                    chosen,best=proposed,gap
+                    chosen,best,at_best=proposed,gap,time_origin+at
                 if gap<=0:
                     break
-        players[key]=plan_receiving_control(ball,chosen,key,limits=limits,time_origin=time_origin,
-                                             reaction_delay=delay,quality=quality,surface=surface)
+        if teams is None:
+            players[key]=plan_receiving_control(ball,chosen,key,limits=limits,time_origin=time_origin,
+                                                 reaction_delay=delay,quality=quality,surface=surface)
+        else:
+            if path is None:
+                # Rank a resting-ball pursuit by travel time using existing
+                # movement capabilities, not distance alone.
+                horizon=max_ticks*PHYSICS_DT
+                future=chosen.advance(now,now+horizon,**limits)
+                best=math.dist(future.position,chosen.pending.target if chosen.pending else chosen.active.target)
+                # Earliest arrival of the actual movement command.
+                target=(chosen.pending or chosen.active).target
+                from movement import player_arrival_time
+                arrival=player_arrival_time(chosen.state,chosen.facing,chosen.active,chosen.pending,now,now+horizon,target,.01,**limits)
+                at_best=arrival if arrival is not None else now+horizon
+                if arrival is not None: best=0.
+            plans[key]=(best,at_best,math.dist(player.position,ball.position[:2]),chosen,delay,quality)
+    if teams is not None:
+        selected={receiver} if receiver in plans else set()
+        for team in set(teams.values()):
+            eligible=[k for k in plans if teams[k]==team and k!=receiver]
+            if not eligible: continue
+            if receiver is not None and teams[receiver]==team: continue
+            if path is not None and receiver is not None:
+                deadline=plans[receiver][1] if plans[receiver][0]<=0 else time_origin+path.end_time
+                # All defenders with a reachable interception before the
+                # receiver's projected contact can challenge; others hold shape.
+                selected.update(k for k in eligible if plans[k][0]<=0 and plans[k][1]<=deadline)
+            else:
+                # Each team sends its best available pursuer; all other bodies
+                # still participate in the real chronological collision trace.
+                selected.add(min(eligible,key=lambda k:(plans[k][0]>0,plans[k][1] if plans[k][0]<=0 else plans[k][0],plans[k][2],k)))
+        for key,xy in (shape_targets or {}).items():
+            if key in players and key not in selected:
+                player=players[key]
+                players[key]=player.target(xy,player.facing,now)
+        for key in sorted(selected):
+            _,_,_,chosen,delay,quality=plans[key]
+            players[key]=plan_receiving_control(ball,chosen,key,limits=limits,time_origin=time_origin,
+                                                 reaction_delay=delay,quality=quality,surface=surface)
     return players
 
 
-def pursue_loose_ball(ball, players, candidates, *, limits, time_origin, max_ticks=1920, surface=DEFAULT_SURFACE, jump_speeds=None):
+def pursue_loose_ball(ball, players, candidates, *, limits, time_origin, max_ticks=1920, surface=DEFAULT_SURFACE, jump_speeds=None, teams=None, previous_touch=None, shape_targets=None):
     players=plan_pursuit(ball,players,candidates,limits=limits,time_origin=time_origin,
-                         max_ticks=max_ticks,surface=surface,jump_speeds=jump_speeds)
+                         max_ticks=max_ticks,surface=surface,jump_speeds=jump_speeds,teams=teams,shape_targets=shape_targets)
     return trace_live_pass(ball,players,limits=limits,time_origin=time_origin,
-                           max_ticks=max_ticks,stop_at_rest=False,surface=surface)
+                           max_ticks=max_ticks,stop_at_rest=False,surface=surface,passer=previous_touch)
 
 
 def contested_contact(ball, players, key, time):
@@ -371,7 +418,7 @@ def settled_control(ball, players, contact, time):
             not contested_contact(ball,players,contact['player'],time))
 
 
-def moving_retention(ball, players, contact, time):
+def moving_retention(ball, players, contact, time, *, retain_stationary=False):
     """Ground ball retained within actual leg reach at compatible relative speed.
 
     A moving reception must sustain this condition on the shared clock before
@@ -384,7 +431,7 @@ def moving_retention(ball, players, contact, time):
     player=players[key]
     command=player.control
     if player.dive and player.dive.launched_at<=time<player.dive.ready_at: return False
-    if (not isinstance(command,FootControl) or not any(player.state[2:])
+    if (not isinstance(command,FootControl) or not retain_stationary and not any(player.state[2:])
             or player.jump and player.jump.sample(time)[0]>0):
         return False
     relative=math.dist(ball.velocity,(*player.state[2:],0.))
@@ -427,7 +474,7 @@ def keeper_capture(state,players,event,time,team):
 
 
 def trace_contact_response(ball, players, contact, *, mass_bound, limits,
-                           time_origin=0., exclude=(), max_ticks=120, surface=DEFAULT_SURFACE, keeper_teams=None):
+                           time_origin=0., exclude=(), max_ticks=120, surface=DEFAULT_SURFACE, keeper_teams=None, retain_stationary=False):
     """Resolve successive touches on one clock at one mass bound.
 
     Control requires a deliberate settling action; boundary or horizon can
@@ -472,14 +519,14 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
             if caught is not None:
                 return caught,players,dict(kind='controlled',mode='held',player=key,
                     position=caught.position,time=caught.elapsed),tuple(impacts)
-        moving=moving_retention(state,players,last_contact,now)
+        moving=moving_retention(state,players,last_contact,now,retain_stationary=retain_stationary)
         retained_since=(state.elapsed if retained_since is None else retained_since) if moving else None
         sustained=moving and state.elapsed-retained_since>=max(
             PHYSICS_DT,players[last_contact['player']].control.sweep.duration/2)
         if settled_control(state,players,last_contact,now) or sustained:
             terminal=dict(kind='controlled',player=last_contact['player'],
                           position=state.position,time=state.elapsed)
-            if sustained: terminal['mode']='moving'
+            if sustained: terminal['mode']='moving' if any(players[last_contact['player']].state[2:]) else 'retained'
             return state,players,terminal,tuple(impacts)
         if (state.ticks>=end_tick and state.tick_fraction==1 or
                 not any(state.velocity) and state.position[2]<=BALL_RADIUS and not any(state.spin[:2])):
