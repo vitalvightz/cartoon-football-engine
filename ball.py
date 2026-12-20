@@ -414,6 +414,33 @@ def contact_impulse_envelope(state,event,*,restitution=.55,friction=.2):
                 mass_range=mass_range,model='provisional_effective_mass_bounds')
 
 
+
+def first_touch_assessment(state,event,first_touch):
+    """Describe first-touch control demands without deciding possession.
+
+    The contact solver supplies a bounded range of post-impact states. The
+    player's first_touch rating is retained as capability context; it is not
+    converted into an uncalibrated success probability or impulse multiplier.
+    """
+    if not isinstance(first_touch,(int,float)) or not math.isfinite(first_touch) or not 1<=first_touch<=99:
+        raise ValueError("First-touch rating must be finite and between 1 and 99")
+    envelope=contact_impulse_envelope(state,event)
+    body_velocity=event.get('body_velocity',event.get('surface_velocity'))
+    if body_velocity is None or len(body_velocity)!=3 or not all(math.isfinite(v) for v in body_velocity):
+        raise ValueError("First-touch assessment requires finite body velocity")
+    responses={}
+    for label in ('min_mass','max_mass'):
+        result=envelope[label]
+        relative=tuple(v-u for v,u in zip(result['velocity'],body_velocity))
+        responses[label]=dict(
+            velocity=result['velocity'],
+            spin=result['spin'],
+            relative_speed=math.hypot(*relative),
+            horizontal_relative_speed=math.hypot(*relative[:2]),
+            upward_relative_speed=max(0.,relative[2]))
+    return dict(first_touch_rating=float(first_touch),responses=responses,
+                mass_range=envelope['mass_range'],model='diagnostic_first_touch_demand')
+
 def contact_velocity(velocity,normal,surface_velocity=(0,0,0),restitution=.55,friction=.2):
     """Reflect relative normal velocity and reduce tangential velocity."""
     relative=tuple(v-u for v,u in zip(velocity,surface_velocity))

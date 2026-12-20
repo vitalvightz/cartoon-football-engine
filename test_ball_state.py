@@ -1848,5 +1848,33 @@ class PassContactClassificationTests(unittest.TestCase):
         self.assertIsNone(pass_contact_intent(before,at_contact,event))
 
 
+
+class FirstTouchAssessmentTests(unittest.TestCase):
+    def test_assessment_reports_post_contact_control_demands_without_deciding_control(self):
+        state=ball.BallState((1.,0.,1.),(8.,0.,0.))
+        event=dict(kind='player_contact',body_mass_range=(2.,6.),
+                   normal=(-1.,0.,0.),surface_velocity=(0.,0.,0.),
+                   body_velocity=(0.,0.,0.))
+        assessment=ball.first_touch_assessment(state,event,80)
+        self.assertEqual(assessment['first_touch_rating'],80.)
+        self.assertEqual(assessment['mass_range'],(2.,6.))
+        for response in assessment['responses'].values():
+            self.assertGreaterEqual(response['relative_speed'],0.)
+            self.assertGreaterEqual(response['horizontal_relative_speed'],0.)
+            self.assertGreaterEqual(response['upward_relative_speed'],0.)
+        self.assertEqual(assessment['model'],'diagnostic_first_touch_demand')
+        self.assertNotIn('controlled',assessment)
+
+    def test_assessment_rejects_invalid_first_touch_rating(self):
+        state=ball.BallState((1.,0.,1.),(8.,0.,0.))
+        event=dict(kind='player_contact',body_mass_range=(2.,6.),
+                   normal=(-1.,0.,0.),surface_velocity=(0.,0.,0.),
+                   body_velocity=(0.,0.,0.))
+        for rating in (0,100,float('nan'),float('inf'),None):
+            with self.assertRaises(ValueError):
+                ball.first_touch_assessment(state,event,rating)
+
+
+
 if __name__=='__main__':
     unittest.main()
