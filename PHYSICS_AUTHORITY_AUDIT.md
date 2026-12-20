@@ -141,3 +141,36 @@ Line references refer to baseline, not future edits. This is an engine entry-poi
 - Tests now cover a real braking preparation changing the movement cue after reaction, reduced speed at physical contact, no repositioning, and a difficult crossing run that can still fail. Existing low-quality overhit, passive/late, opponent-first, continuity, aerial and other action tests remain. All 179 unit tests, compilation and whitespace checks passed locally.
 - The matched deliberate-contact sample reaches the lower proposed in-motion acceptance range, but it is a small synthetic and uncontested scenario; not a professional first-touch rate or a representative match completion rate. Further A1 direction/turn/pressure and follow-up validation remains open before A2 or full-match authority.
 - The complete 30-match canonical legacy JSON regression remains identical (SHA-256 1fcf534d70fa25ce6ad407bc1af0bd99da0eeb0f5243e524c8b5f96c8712c3c1).
+
+## A1 — turning and contested reception benchmark (2026-12-20)
+
+Reproduce with `python benchmark_reception.py`. Per-attempt results are committed in `RECEPTION_BENCHMARK_2026-12-20.jsonl` (92 rows). Tested against engine revision 192baa41a3b6db36e17ec54389578d01ca64a5f9; no production physics or legacy changes. All 179 unit tests passed (69.384 s), benchmark clock, finite state, initial ball/body clearance and player displacement assertions passed. Previous 30-match regression hash is retained above; no new legacy run claimed.
+
+### External measurements (not hardcoded probabilities)
+
+| Source and sample | Observed | How to use |
+|---|---|---|
+| Carling (2010), 30 Ligue 1 matches, 28 players | Reception speed 10.3 ± 0.9 km/h (2.86 ± 0.25 m/s); possession 1.1 ± 0.1 s, 2.0 ± 0.2 touches | Weight future drills around normal running speeds; distinct from contact-event count or time to control. |
+| Dos'Santos et al. (2022), 18 EPL fixtures, LiDAR | About 90% of significant turns begin below 5.5 m/s; 63–70% have angles of 120–180° | Use 45/90/135/180° direction-change cues with low/moderate entry speeds and a rare high-speed stress case. Measured turns require deceleration and acceleration; our commanded angles are not measured match turns. |
+| SkillCorner / SCOUTED (2024), senior World Cup | 82.9% pressured pass completion; 51.1% difficult passes under high pressure (xPass below 65%) | Context only. These are whole-pass outcomes, not reception success or predefined defender-distance categories. |
+
+Source links: https://doi.org/10.1080/02640410903473851 ; https://doi.org/10.1080/02640414.2022.2109355 ; https://skillcorner.com/articles/making-the-leap-1 . See PHYSICAL_PASS_TARGETS.md for existing pass-length and pressure references. No directly comparable professional first-touch success rate was found; do not grade these equally weighted stress drills against match completion rates.
+
+### Measured synthetic results
+
+| Scenario | Intended receiver controls | Defender controls | Uncontrolled |
+|---|---:|---:|---:|
+| Moving, corrected initial placements | 33/36 (91.7%) | 0 | 3 |
+| Turning cue (0/45/90/135/180°, 2.5/5/7.5 m/s entry) | 23/30 (76.7%) | 0 | 7 |
+| Matched stationary pursuit, no opponent | 1/2 | 0 | 1 |
+| Defender contest, lane/side/beyond, 1/2/4/6 m initial separation | 7/24 (29.2%) | 6 | 11 |
+
+- Moving: previous 30/36 matched result remains recorded; three starts overlapped the launch ball before reaction. Replace only those three 7 m/s along-delivery launches (9 to 12 m/s): all three now control; all 36 starts clear. Actual contact speed below 4 m/s: 17/17; average 4.90 m/s (stress sample, higher than Carling's 2.86). Remaining three failures are .50-quality cross-running contacts at 6.90/8/8 m/s. Keep them as failures. Historical stationary/start-pursuit 24/24 remains unchanged in the prior benchmark, not rerun here.
+- Turning: 0/45/90/135/180-degree cues control 3/6, 6/6, 6/6, 5/6, 3/6. By entry speed 2.5/5/7.5 m/s: 8/10, 8/10, 7/10; actual mean contact speed 3.85 m/s. All .95-quality cases control (15/15); .50 quality 8/15. Every trial uses a 12 m/s launch towards a predicted foot, not a representative distribution of passes or actual completed turn angles.
+- Defender contest: receiver first contact in 14/24, defender first in 10/24. By initial separation 1/2/4/6 m, receiver control 1/6, 2/6, 2/6, 2/6; by lane/side/beyond 0/8, 3/8, 4/8. Quality .50: 0/12; .95: 7/12. The matched uncontested delivery itself defeats .50 quality at 12 m/s launch (10.07 m/s arrival). Therefore do not attribute every failed contest to pressure. Lane defenders can legitimately block a pass even when initially far from the receiver. Distances at first contact are logged independently from initial distances.
+
+### Failures found — do not advance authority yet
+
+1. Three nominally successful moving controls (1 m/s initial speed, along delivery, all qualities) register **115 player-contact events each**. One traced case confirms the 114 follow-up events are passive contacts on the same left foot between 0.968 and 1.438 s, not 114 intentional football touches. Initial contact was deliberate; end control at 1.446 s. Only 30/36 moving drills achieve control without this repeated-contact issue. A real two- or three-touch recovery is fine; repeated same-foot contacts nearly every tick are not. Investigate sustained contact/overlap exclusion before calibrating control further.
+2. Eight of 24 contest drills have receiver/defender centre separation below 0.5 m at first ball contact, with two at 0.0025 m. This suggests overlapping player bodies, not realistic shielding; the drill deliberately exposes the missing/insufficient player-player separation constraint. Do not interpret the 29.2% control figure as a calibrated pressure outcome until addressed.
+3. Test ordinary delivery speeds and matched no-defender baselines before changing the provisional cushioning capacity. Continue to keep contact, subsequent recovery, and pass completion distinct. Next isolate repeated same-foot collisions and player-player separation, then test a multi-touch follow-up and re-run this benchmark unchanged. A1 remains incomplete.
