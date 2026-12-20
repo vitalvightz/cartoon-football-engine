@@ -3140,7 +3140,7 @@ class TouchMechanicsTests(unittest.TestCase):
                                        (incoming+closing,0.,0.),restitution=restitution,body_mass=mass)
             self.assertAlmostEqual(out[0],desired,places=9)
 
-    def test_no_carrying_touch_when_ball_already_outpaces_the_run(self):
+    def test_ball_faster_than_the_run_is_braked_from_in_front_never_pushed(self):
         from movement import PlayerIntent
         from dataclasses import replace
         from physics_clock import plan_carry_touch
@@ -3149,9 +3149,13 @@ class TouchMechanicsTests(unittest.TestCase):
         planned,placement=plan_carry_touch(state,player,'a',(1.,0.),quality=.9,delay=0.,limits=self.limits,
                                            time_origin=0.,surface=ball.DEFAULT_SURFACE,duration=.2,
                                            swing_limit=8.,pace_target=(54.,34.))
+        # The foot is behind a ball that must slow down: no touch can be made
+        # (pushing it would speed it up). The planner asks the body to go
+        # where a foot would be in front of the ball's path instead.
         self.assertIsNone(planned.control)
-        # Nothing to correct, so also no request for the body to reposition.
-        self.assertIsNone(placement)
+        self.assertIsNotNone(placement)
+        (x,_),facing=placement
+        self.assertGreater(x,state.position[0])
 
     def test_unstarted_touch_is_revalidated_after_a_contact(self):
         from dataclasses import replace
@@ -3178,6 +3182,33 @@ class TouchMechanicsTests(unittest.TestCase):
                 self.assertGreaterEqual(row['deliberate_dribble_touches'],3)
                 # Not attached: the ball keeps rolling separately from the foot.
                 self.assertGreater(row['max_carrier_ball_separation_m'],ball.BALL_RADIUS+.2)
+
+    def test_standing_start_carry_and_turn_reach_the_target_with_the_ball(self):
+        # The cases the planner demonstrably satisfies: the only thing acting on
+        # the ball is the carrier's deliberate touches. Not a claim that carrying,
+        # turning or braking is solved in general; see the continuity suite.
+        import benchmark_batch4b_validation as v
+        from benchmark_batch4b_touch import penetration_probe
+        for name,angle,skill in (('carry',0.,55),('turn',90.,90)):
+            with self.subTest(name=name,skill=skill):
+                with penetration_probe() as probe:
+                    row=v.run_case('uncontested','carry',0.,angle,(skill,)*5,max_ticks=480,route_m=4.)
+                self.assertTrue(row['reached_target'])
+                self.assertTrue(row['kept_control_after_target'])
+                self.assertGreater(row['deliberate_dribble_touches'],0)
+                self.assertLess(probe.max_depth,.01)
+
+    @unittest.expectedFailure
+    def test_running_carrier_stops_at_the_target_with_the_ball_at_his_feet(self):
+        # Genuine open defect: a carrier running at 3 m/s and told to stop 8 m
+        # further on overshoots the target chasing a ball he pushed past it,
+        # because braking the ball needs a foot in front of it and the ball is
+        # beyond the foot's ~0.37 m ground reach by then.
+        import benchmark_batch4b_validation as v
+        row=v.run_case('uncontested','carry',3.,0.,(90,)*5,max_ticks=720,route_m=8.,arrive=None)
+        self.assertLess(row['carrier_target_distance_m'],1.)
+        self.assertLess(row['ball_carrier_distance_m'],.6)
+        self.assertEqual(row['final_control'],'carrier')
 
     def possession_fixture(self):
         from movement import PhysicalPlayer

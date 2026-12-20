@@ -143,6 +143,45 @@ def carry_matrix():
     return rows
 
 
+def continuity_suite():
+    """Constructed single-action scenarios a physically capable carrier should manage.
+
+    Unlike the stress matrix these start at speeds and turns a player could
+    realistically handle (ball 0.28 m ahead, moving with the body).
+
+    gate:  carry/turn through a target 1 m radius gate with the ball, then
+           keep control for another second of carrying on.
+    stop:  run the whole horizon with no early stop; success is the carrier
+           ending within 1 m of the target while still controlling the ball
+           (the carrier brakes to a stop there, so the ball has to stop too).
+    """
+    import benchmark_batch4b_validation as v
+    rows = []
+    for skill in (55, 90):
+        for kind, name, speed, angle, route in (
+                ('gate', 'carry_4m', 0., 0., 4.), ('gate', 'carry_4m', 2., 0., 4.), ('gate', 'carry_4m', 3., 0., 4.),
+                ('gate', 'carry_8m', 0., 0., 8.), ('gate', 'carry_8m', 3., 0., 8.),
+                ('gate', 'turn_90', 0., 90., 4.), ('gate', 'turn_90', 1., 90., 4.), ('gate', 'turn_90', 2., 90., 4.),
+                ('gate', 'turn_180', 0., 180., 4.), ('gate', 'turn_180', 1., 180., 4.),
+                ('stop', 'stop_2.5m', 2., 0., 2.5), ('stop', 'stop_3m', 3., 0., 3.), ('stop', 'stop_4m', 4., 0., 4.)):
+            with penetration_probe() as probe:
+                row = v.run_case('uncontested', 'carry', speed, angle, (skill,) * 5,
+                                 max_ticks=480 if kind == 'gate' else 720, route_m=route,
+                                 arrive=1. if kind == 'gate' else None)
+            if kind == 'gate':
+                success = bool(row['reached_target'] and row['kept_control_after_target'])
+            else:
+                success = row['final_control'] == 'carrier' and row['carrier_target_distance_m'] < 1.
+            rows.append(dict(kind=kind, scenario=name, skill=skill, speed=speed, angle=angle, route_m=route,
+                             final=row['final_control'], success=success,
+                             touches=row['deliberate_dribble_touches'],
+                             ball_progress_m=round(row['ball_progress_m'], 2),
+                             target_distance_m=round(row['carrier_target_distance_m'], 2),
+                             ball_carrier_distance_m=round(row['ball_carrier_distance_m'], 2),
+                             penetration_mm=round(1000 * probe.max_depth, 3)))
+    return rows
+
+
 def summarise(rows):
     out = {}
     for mode in ('uncontested', 'contested'):
@@ -159,6 +198,7 @@ def summarise(rows):
                 trials=len(group),
                 endpoint={k: sum(r['final_control'] == k for r in group) for k in ('carrier', 'defender', 'loose')},
                 reached_target_with_ball=sum(r['reached_target'] for r in group),
+                reached_and_kept_control=sum(bool(r['kept_control_after_target']) for r in group),
                 median_ball_progress_m=round(statistics.median(r['ball_progress_m'] for r in group), 3),
                 mean_controlled_fraction=round(statistics.mean(r['controlled_fraction'] for r in group), 4),
                 mean_deliberate_touches=round(statistics.mean(r['deliberate_dribble_touches'] for r in group), 3),

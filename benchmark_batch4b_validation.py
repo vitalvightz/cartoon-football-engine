@@ -14,7 +14,7 @@ from physics_clock import trace_ground_duel
 
 
 def run_case(mode, action, speed, angle_deg, attributes, seed=0, response="current",
-             max_ticks=480):
+             max_ticks=480, route_m=None, arrive=1.0):
     """Run one fixed physical start; only defender distance/action vary by mode."""
     del seed  # The physical integrator is deterministic; retained for paired records.
     pace, acceleration, agility, dribbling, defending = attributes
@@ -24,7 +24,7 @@ def run_case(mode, action, speed, angle_deg, attributes, seed=0, response="curre
     carrier = PhysicalPlayer.stationary(0, 0., origin[0] / 105, 0.)
     carrier = replace(carrier, state=(*origin, speed, 0.),
                       active=PlayerIntent((origin[0] + 12., origin[1]), 0., 0., 0.))
-    target_distance = 4.0 if action == "carry" else 8.0
+    target_distance = route_m if route_m is not None else 4.0 if action == "carry" else 8.0
     target = (origin[0] + target_distance * direction[0],
               origin[1] + target_distance * direction[1])
     gap = {"uncontested": 30.0, "contested": 2.0}[mode]
@@ -89,11 +89,28 @@ def run_case(mode, action, speed, angle_deg, attributes, seed=0, response="curre
                         "defender": .15 + .25 * (1 - defending / 100)},
                 limits=limits, max_ticks=max_ticks, mass_bound="mid_mass", surface=surface,
                 stability={"carrier": (pace + agility) / 200,
-                           "defender": (pace + defending) / 200}, controlled_start=True)
+                           "defender": (pace + defending) / 200}, controlled_start=True,
+                arrive=arrive)
         finally:
             physics_clock.resolve_contact = original
             physics_clock.advance_tick = original_advance
     end, players, trace = run_trace()
+    # A carry that reaches its target only counts if control then continues:
+    # carry on for another second along the same route, still without any
+    # help. Without this, "within 1 m of the target" is a knife-edge snapshot.
+    kept_after = None
+    if trace["controlled_by"] == "carrier" and math.dist(players["carrier"].position, target) < 1.0:
+        onward = (target[0] + 4.0 * direction[0], target[1] + 4.0 * direction[1])
+        _, _, follow = trace_ground_duel(
+            end, players, "carrier", "defender", target=onward,
+            technique="contain" if mode == "uncontested" else "standing",
+            quality={"carrier": dribbling / 100, "defender": defending / 100},
+            delays={"carrier": .15 + .25 * (1 - dribbling / 100),
+                    "defender": .15 + .25 * (1 - defending / 100)},
+            limits=limits, max_ticks=240, mass_bound="mid_mass", surface=surface,
+            stability={"carrier": (pace + agility) / 200,
+                       "defender": (pace + defending) / 200}, controlled_start=True)
+        kept_after = follow["controlled_by"] == "carrier"
     touches = [event for event in trace["contacts"] if event.get("action") == "dribble_touch"]
     defences = [event for event in trace["contacts"]
                 if event["player"] == "defender" and event.get("action") == "tackle_contact"]
@@ -120,6 +137,10 @@ def run_case(mode, action, speed, angle_deg, attributes, seed=0, response="curre
                 # needs the carrier at the route target, with the ball.
                 reached_target=(final == "carrier" and
                                 math.dist(players["carrier"].position, target) < 1.0),
+                kept_control_after_target=kept_after,
+                carrier_target_distance_m=math.dist(players["carrier"].position, target),
+                ball_carrier_distance_m=math.dist(end.position[:2], players["carrier"].position),
+                ball_speed_relative_to_carrier_ms=math.dist(end.velocity[:2], players["carrier"].state[2:]),
                 ball_progress_m=sum((b - o) * d for b, o, d in
                                     zip(end.position, origin, direction)),
                 carrier_progress_m=sum((b - o) * d for b, o, d in

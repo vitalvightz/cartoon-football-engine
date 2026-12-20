@@ -988,12 +988,13 @@ def plan_carry_touch(ball,player,key,direction,*,quality,delay,limits,time_origi
         after=runner.advance(now,at+nominal,**limits)
         wanted=(*after.state[2:],0.)
         change=tuple(w-v for w,v in zip(wanted,incoming))
-        pace=math.hypot(*wanted)
-        heading=tuple(w/pace for w in wanted) if pace>1e-6 else aim
-        # A carrying touch brings the ball up to the runner's predicted
-        # velocity (including its turn); it does not brake a faster ball.
-        if sum(c*h for c,h in zip(change,heading))<=0: return None
+        # The touch brings the ball to the runner's predicted velocity
+        # (including its turn): a push, a redirection or a brake, according to
+        # which way the required change points. Which side of the ball the
+        # foot must be on, and whether it can get there, follow from that
+        # direction below; nothing here distinguishes "carry" from "brake".
         size=math.hypot(*change)
+        if size<.05: return None
         normal=tuple(c/size for c in change)
         foot=min(feet,key=lambda z:math.dist(z.centre,point))
         # The foot must be on the far side of the ball from the push; if not,
@@ -1106,8 +1107,11 @@ def challenge_contact(tackler,attacker,before,after,start,end,technique=None,*,l
 
 
 def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,delays,limits,
-                      time_origin=0.,mass_bound='max_mass',max_ticks=480,surface=DEFAULT_SURFACE,stability=None,controlled_start=False):
-    """Continuous ground contest on the same clock. No attachment or result roll."""
+                      time_origin=0.,mass_bound='max_mass',max_ticks=480,surface=DEFAULT_SURFACE,stability=None,controlled_start=False,arrive=1.):
+    """Continuous ground contest on the same clock. No attachment or result roll.
+
+    A controlled start ends once the controlling carrier is within ``arrive``
+    metres of the target (None: run the whole horizon, so arrival can be held)."""
     players=dict(players)
     stability=stability or {}
     now=time_origin+ball.elapsed
@@ -1227,7 +1231,7 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                             math.hypot(*players[carrier].state[2:]),owner,
                             math.dist(players[carrier].position,ball.position[:2]),
                             math.dist(players[defender].position,ball.position[:2])))
-            if owner and (owner!=carrier or math.dist(players[carrier].position,target)<1.): break
+            if owner and (owner!=carrier or arrive is not None and math.dist(players[carrier].position,target)<arrive): break
     else:
         raise RuntimeError('Ground contest exceeded its event budget')
     return ball,players,dict(terminal=terminal,controlled_by=control.owner,contacts=tuple(contacts),
