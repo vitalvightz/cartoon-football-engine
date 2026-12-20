@@ -463,9 +463,14 @@ def moving_retention(ball, players, contact, time, *, limits):
     using the existing acceleration limit. It is a provisional constant-ball-
     velocity estimate, not an attachment or a second collision resolver.
     """
-    if contact is None or contact.get('action') not in ('foot_control','ground_receive','dribble_touch','tackle_contact') or ball.position[2]>BALL_RADIUS or ball.velocity[2]:
+    if contact is None or contact.get('action') not in ('foot_control','ground_receive','dribble_touch','tackle_contact'):
         return False
-    key=contact['player']
+    return retains_reach(ball,players,contact['player'],contact['zone'],time,limits)
+
+
+def retains_reach(ball,players,key,zone_name,time,limits):
+    if ball.position[2]>BALL_RADIUS or ball.velocity[2]:
+        return False
     player=players[key]
     if (player.dive and player.dive.launched_at<=time<player.dive.ready_at
             or player.jump and player.jump.sample(time)[0]>0):
@@ -478,8 +483,8 @@ def moving_retention(ball, players, contact, time, *, limits):
         return False
     drift=speed/(2*limits['accel']) if speed else 0.
     projected=tuple(x+v*drift for x,v in zip(ball.position,relative))
-    hip,reach=foot_anchor((*player.position,0.),player.facing,contact['zone'].split('_')[0])
-    foot=next(zone for zone in body_zones(key,player,time) if zone.zone==contact['zone'])
+    hip,reach=foot_anchor((*player.position,0.),player.facing,zone_name.split('_')[0])
+    foot=next(zone for zone in body_zones(key,player,time) if zone.zone==zone_name)
     return (max(math.dist(hip,ball.position),math.dist(hip,projected))<=reach+BALL_RADIUS+foot.radius
             and not contested_contact(ball,players,key,time))
 
@@ -890,8 +895,16 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
             elif event['kind'] not in ('ground','goal_frame'):
                 terminal=event
                 break
-        if terminal: break
-        if moving_retention(ball,players,last,time,limits=limits):
+        if terminal:
+            owner=None
+            break
+        if controlled_start and owner==carrier and last is None:
+            # The incoming frame already established control. Keep it only
+            # while at least one foot remains able to follow the moving ball.
+            if not any(retains_reach(ball,players,carrier,foot,time,limits)
+                       for foot in ('left_foot','right_foot')):
+                owner=None
+        elif moving_retention(ball,players,last,time,limits=limits):
             if retained is None: retained=ball.elapsed
             if ball.elapsed-retained>=PHYSICS_DT:
                 owner=last['player']
