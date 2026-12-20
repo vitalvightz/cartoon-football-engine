@@ -2168,6 +2168,74 @@ class ContinuousExecutionTests(unittest.TestCase):
         self.assertGreater(end.elapsed,state.elapsed)
 
 
+class KeeperDiveTests(unittest.TestCase):
+    limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
+
+    def planned(self,speed=8):
+        from movement import PhysicalPlayer
+        from physics_clock import plan_keeper
+        p=PhysicalPlayer.stationary(0,0,2/105,0)
+        initial=ball.BallState((9,36,1.4),(-speed,0,.3))
+        return initial,plan_keeper(initial,p,'g',0,limits=self.limits,time_origin=0,delay=.12,quality=1,dive_speed=3.2)
+
+    def test_lateral_dive_has_real_push_flight_and_landing(self):
+        from physics_clock import body_zones
+        _,player=self.planned()
+        dive=player.dive
+        self.assertIsNotNone(dive)
+        self.assertGreater(dive.launched_at,.12)
+        takeoff=player.advance(0,dive.launched_at,**self.limits)
+        self.assertGreater(math.hypot(*takeoff.state[2:]),0.)
+        during=player.advance(0,dive.launched_at+.15,**self.limits)
+        self.assertEqual(during.state[2:],takeoff.state[2:])
+        self.assertAlmostEqual(math.dist(takeoff.position,during.position),.15*math.hypot(*takeoff.state[2:]))
+        upright=body_zones('g',takeoff,dive.launched_at)
+        rotated=body_zones('g',during,dive.launched_at+.15)
+        head=lambda zones: next(z.centre for z in zones if z.zone=='head')
+        foot=lambda zones: next(z.centre for z in zones if z.zone=='left_foot')
+        self.assertGreater(math.dist(head(rotated)[:2],head(upright)[:2]),.1)
+        self.assertGreater(foot(rotated)[2],foot(upright)[2])
+        neutral_air=body_zones('g',during,dive.launched_at+.15,include_control=False)
+        self.assertAlmostEqual(math.dist(head(neutral_air),foot(neutral_air)),
+                               math.dist(head(upright),foot(upright)),places=8)
+        before=player.advance(0,dive.landing_at-1e-7,**self.limits)
+        after=player.advance(0,dive.landing_at,**self.limits)
+        self.assertLess(math.dist(head(body_zones('g',before,dive.landing_at-1e-7)),
+                                 head(body_zones('g',after,dive.landing_at))),1e-5)
+
+        # No sphere penetrates the ground, including the body landing.
+        for time in (dive.launched_at+.15,dive.landing_at-1e-7,dive.landing_at,dive.ready_at-1e-7,dive.ready_at):
+            p=player.advance(0,time,**self.limits)
+            self.assertGreaterEqual(min(z.centre[2]-z.radius for z in body_zones('g',p,time)),-1e-9)
+        rest=player.advance(0,dive.ready_at,**self.limits)
+        self.assertEqual(rest.state[2:],(0.,0.))
+
+    def test_dive_clock_converges_and_new_cue_cannot_steer_in_air(self):
+        _,player=self.planned()
+        dive=player.dive
+        start=player.advance(0,dive.launched_at,**self.limits)
+        redirected=start.target((80,2),0.,dive.launched_at)
+        at=dive.launched_at+.2
+        self.assertEqual(start.advance(dive.launched_at,at,**self.limits).state,
+                         redirected.advance(dive.launched_at,at,**self.limits).state)
+        once=player.advance(0,dive.ready_at,**self.limits)
+        many=player;prev=0.
+        for tick in range(1,math.ceil(dive.ready_at*240)+1):
+            t=min(tick/240,dive.ready_at)
+            many=many.advance(prev,t,**self.limits);prev=t
+        self.assertLess(math.dist(once.state,many.state),1e-8)
+
+    def test_actual_dive_hand_contact_and_fast_shot_miss(self):
+        from physics_clock import trace_live_pass
+        initial,player=self.planned()
+        _,_,contact=trace_live_pass(initial,{'g':player},limits=self.limits,time_origin=0,max_ticks=480)
+        self.assertEqual(contact['action'],'hand_save')
+        self.assertGreater(contact['time'],player.dive.launched_at)
+        self.assertLess(contact['time'],player.dive.landing_at)
+        fast,player=self.planned(16)
+        _,_,contact=trace_live_pass(fast,{'g':player},limits=self.limits,time_origin=0,max_ticks=480)
+        self.assertEqual(contact['kind'],'goal')
+
 class ContactCullingTests(unittest.TestCase):
     def test_culling_matches_reference(self):
         import random

@@ -400,6 +400,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                             launch_xyz=initial.position,launch_velocity=initial.velocity,launch_spin=initial.spin,
                             flight_impacts=tuple(flight_impacts),outcomes=outcomes,
                             keeper_contact=contacted if contacted is not None and role(contacted)=='GK' else None,
+                            keeper_dives={k:dict(takeoff=player.dive.launched_at-clock,landing=player.dive.landing_at-clock,
+                                recovery=player.dive.recovery,vertical_speed=player.dive.speed,direction=player.dive.direction)
+                                for k,player in initial_players.items() if player.dive is not None},
                             intent=contact_intent,response_envelope=response,
                             first_touch_assessment=touch_assessment,
                             loose_recoveries=loose_recoveries,

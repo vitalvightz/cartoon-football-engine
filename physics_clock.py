@@ -2,7 +2,7 @@
 from dataclasses import replace
 import math
 from ball import BALL_RADIUS, PHYSICS_DT, contact_impulse, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, forecast_ball, foot_anchor, swept_contact, in_box
-from movement import body_frame, BodyPose, Jump, GRAVITY
+from movement import body_frame, BodyPose, Jump, Dive, GRAVITY
 
 
 def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exclude=(), exclude_zones=(), time_origin=0., **ball_options):
@@ -22,7 +22,7 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
         raise ValueError('Invalid shared physics interval')
     return updated,{key:player.advance(absolute_start,time_origin+end,**limits) for key,player in players.items()},events
 
-def body_zones(key, player, time, *, include_control=True):
+def _upright_body_zones(key, player, time, *, include_control=True):
     z,vz=player.jump.sample(time) if player.jump else (0.,0.)
     pose=replace(player.pose,facing=player.facing) if player.pose else player.facing
     origin,velocity=(*player.position,z),(*player.state[2:],vz)
@@ -56,6 +56,51 @@ def body_zones(key, player, time, *, include_control=True):
                  else zone for zone in neutral)
 
 
+
+def dive_zones(zones,player,time):
+    dive=player.dive
+    if dive is None or not dive.launched_at<=time<dive.ready_at: return zones
+    hip=(*player.position,.55*1.8)
+    shift,_=dive.sample(time)
+    if time>=dive.landing_at:
+        # Grounded body rises only as the same rotated contact geometry permits.
+        neutral=standing_contact_zones(zones[0].player,(*player.position,0.),(0.,0.,0.),replace(player.pose,facing=player.facing) if player.pose else player.facing)
+        shift=max(z.radius-(hip[2]+dive.rotate(tuple(a-b for a,b in zip(z.centre,hip)),time)[2]) for z in neutral)
+    out=[]
+    for zone in zones:
+        point=tuple(a+v for a,v in zip(hip,dive.rotate(tuple(a-b for a,b in zip(zone.centre,hip)),time)))
+        point=point[:2]+(max(zone.radius,point[2]+shift),)
+        out.append(replace(zone,centre=point))
+    return tuple(out)
+
+
+def body_zones(key,player,time,*,include_control=True):
+    return dive_zones(_upright_body_zones(key,player,time,include_control=include_control),player,time)
+
+
+def build_dive(key,player,launch,speed,direction,rotation_rate,recovery=.45):
+    """Find first landing of the existing rotated body spheres, not a reach radius."""
+    neutral=standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),replace(player.pose,facing=player.facing) if player.pose else player.facing)
+    hip=(*player.position,.55*1.8)
+    relative=[(tuple(a-b for a,b in zip(z.centre,hip)),z.radius) for z in neutral]
+    trial=Dive(launch,speed,direction,rotation_rate,launch+2*speed/GRAVITY+1.,recovery)
+    def clearance(dt):
+        displacement,_=trial.sample(launch+dt)
+        return min(hip[2]+trial.rotate(p,launch+dt)[2]+displacement-radius for p,radius in relative)
+    before=0.
+    for tick in range(1,math.ceil((trial.landing_at-launch)/PHYSICS_DT)):
+        at=tick*PHYSICS_DT
+        if clearance(at)<=0:
+            lo,hi=before,at
+            for _ in range(24):
+                mid=(lo+hi)/2
+                if clearance(mid)>0: lo=mid
+                else: hi=mid
+            if hi<=1e-7: return None
+            return replace(trial,landing_at=launch+hi)
+        before=at
+    return None
+
 def overlapping(ball, players, excluded, time):
     return {key for key in excluded if key in players and
             any(math.dist(ball.position,zone.centre)<=BALL_RADIUS+zone.radius+1e-9
@@ -69,6 +114,8 @@ def swept_bodies(players,start,end,limits,*,time_origin=0.):
     contacts=[]
     for key,player in players.items():
         cuts=[start,end]
+        if player.dive:
+            cuts.extend(t for t in (player.dive.launched_at,player.dive.landing_at,player.dive.ready_at) if start<t<end)
         command=player.control
         if command is not None:
             segments=2 if isinstance(command,BodyControl) else len(command.sweep.waypoints)+1
@@ -102,6 +149,7 @@ def plan_receiving_control(ball, player, key, *, limits, time_origin, reaction_d
     Predict only the receiver's potential contact, not the result of the actual
     contested pass. The real shared trace may hit someone else or miss the intended zone.
     """
+    if player.dive and time_origin+ball.elapsed<player.dive.ready_at: return player
     predicted,players,contact=trace_live_pass(
         ball,{key:player},limits=limits,time_origin=time_origin,
         stop_at_rest=any(ball.velocity) or ball.position[2]>BALL_RADIUS,surface=surface)
@@ -240,6 +288,7 @@ def settled_control(ball, players, contact, time):
             or any(ball.spin[:2]) or ball.position[2]>BALL_RADIUS):
         return False
     player=players[contact['player']]
+    if player.dive and player.dive.launched_at<=time<player.dive.ready_at: return False
     if any(player.state[2:]):
         return False
     return (any(zone.zone==contact['zone'] and math.dist(ball.position,zone.centre)<=BALL_RADIUS+zone.radius+1e-9
@@ -259,6 +308,7 @@ def moving_retention(ball, players, contact, time):
     key=contact['player']
     player=players[key]
     command=player.control
+    if player.dive and player.dive.launched_at<=time<player.dive.ready_at: return False
     if (not isinstance(command,FootControl) or not any(player.state[2:])
             or player.jump and player.jump.sample(time)[0]>0):
         return False
@@ -290,9 +340,10 @@ def keeper_capture(state,players,event,time,team):
     if len(hands)!=2 or not all(math.dist(state.position,z.centre)<=BALL_RADIUS+z.radius+1e-8 for z in hands):
         return None
     _,right,_=body_frame(player.facing)
+    if player.dive and player.dive.launched_at<=time<player.dive.ready_at: right=player.dive.rotate(right,time)
     sides=[sum((a-b)*d for a,b,d in zip(z.centre,state.position,right)) for z in hands]
     if sides[0]*sides[1]>=0: return None
-    velocity=(*player.state[2:],player.jump.sample(time)[1] if player.jump else 0.)
+    velocity=(*player.state[2:],player.dive.sample(time)[1] if player.dive and player.dive.launched_at<=time<player.dive.landing_at else player.jump.sample(time)[1] if player.jump else 0.)
     # Provisional grip capacity compared to actual post-contact translation and spin.
     if math.dist(state.velocity,velocity)+BALL_RADIUS*math.hypot(*state.spin)>command.quality*command.sweep.max_speed:
         return None
@@ -390,6 +441,13 @@ def trace_live_pass(ball, players, *, limits, time_origin, passer=None, max_tick
 
 def limb_sweep_towards(key,player,point,zone,at,duration,speed,*,lean=(0.,0.),crouch=0.):
     """Bound a triangular limb movement using existing anatomical reach."""
+    if player.dive and player.dive.launched_at<=at<player.dive.landing_at:
+        hip=(*player.position,.55*1.8)
+        shift,_=player.dive.sample(at)
+        local=(point[0]-hip[0],point[1]-hip[1],point[2]-hip[2]-shift)
+        point=tuple(a+b for a,b in zip(hip,player.dive.rotate(local,at,True)))
+        # A sideways hand offset may have a downward component in upright
+        # coordinates; original anatomical reach still limits the swing.
     z,vz=player.jump.sample(at) if player.jump else (0.,0.)
     origin=(*player.position,z)
     velocity=(*player.state[2:],vz)
@@ -419,7 +477,7 @@ def limb_sweep_towards(key,player,point,zone,at,duration,speed,*,lean=(0.,0.),cr
 
 def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,time_origin,surface):
     """Present a real foot behind the anticipated ball; swing delivers the impulse."""
-    if ball.position[2]>BALL_RADIUS+1e-8: return player
+    if ball.position[2]>BALL_RADIUS+1e-8 or player.dive and time_origin+ball.elapsed<player.dive.ready_at: return player
     now=time_origin+ball.elapsed
     duration=.20
     at=now+delay+duration/2
@@ -438,14 +496,32 @@ def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,ti
 
 
 def plan_keeper(ball,player,key,team,*,limits,time_origin,delay,quality,dive_speed,surface=DEFAULT_SURFACE,max_ticks=960):
-    """Select a reachable catch/parry cue using the ball forecast and real movement.
-
-    Crouch/lean are bounded kinematic poses, not a goalkeeper reach radius.
-    """
+    """Select a reachable catch/parry cue using actual movement and body geometry."""
     now=time_origin+ball.elapsed
+    if player.dive and now<player.dive.ready_at: return player
     path=forecast_ball(ball,max_ticks,surface=surface)
     duration=.30
     best=None
+
+    def hand_plan(proposed,future,point,at,diving):
+        forward,right,_=body_frame(future.facing)
+        delta=(point[0]-future.position[0],point[1]-future.position[1],0.)
+        crouch=0. if diving else min(.45,max(0.,1.0-point[2]))
+        lean=(0.,0.) if diving else tuple(max(-.65,min(.65,sum(a*b for a,b in zip(delta,axis)))) for axis in (forward,right))
+        hands=[]
+        for side,sign in (('left',-1),('right',1)):
+            destination=(point[0]+sign*right[0]*(BALL_RADIUS+.01)-.05*forward[0],
+                         point[1]+sign*right[1]*(BALL_RADIUS+.01)-.05*forward[1],point[2])
+            sweep=limb_sweep_towards(key,future,destination,side+'_hand',at,duration,
+                                     limits['top'],lean=lean,crouch=crouch)
+            if sweep is not None: hands.append(sweep)
+        if not hands: return None
+        command=FootControl(hands[0],at-duration/2,quality,'hand_save',hands[1] if len(hands)==2 else None,lean,crouch)
+        candidate=replace(proposed,control=command)
+        zones=[z for z in body_zones(key,replace(future,control=command),at) if z.zone.endswith('_hand')]
+        gap=min(math.dist(point,z.centre)-BALL_RADIUS-z.radius for z in zones)
+        return gap,candidate
+
     for tick in range(12,max_ticks+1,12):
         t=ball.elapsed+tick*PHYSICS_DT
         if t>path.end_time: break
@@ -455,33 +531,44 @@ def plan_keeper(ball,player,key,team,*,limits,time_origin,delay,quality,dive_spe
         at=time_origin+t
         facing=math.atan2(ball.position[1]-player.position[1],ball.position[0]-player.position[0])
         target=(min(105,max(0,point[0])),min(68,max(0,point[1])))
-        proposed=player.target(target,facing,now,delay)
-        future=proposed.advance(now,at,**limits)
+        ground=player.target(target,facing,now,delay)
+        proposed=ground
+        future=ground.advance(now,at,**limits)
         if point[2]>1.7 and dive_speed>0:
             speed=min(dive_speed,math.sqrt(2*GRAVITY*(point[2]-1.7)))
             start=at-speed/GRAVITY
             if start>=now+delay and (player.jump is None or start>=player.jump.ready_at):
                 jump=Jump(start,speed,.25)
                 proposed=replace(proposed,jump=jump);future=replace(future,jump=jump)
-        crouch=min(.45,max(0.,1.0-point[2]))
-        forward,right,_=body_frame(future.facing)
-        delta=(point[0]-future.position[0],point[1]-future.position[1],0.)
-        lean=tuple(max(-.65,min(.65,sum(a*b for a,b in zip(delta,axis)))) for axis in (forward,right))
-        hands=[]
-        for side,sign in (('left',-1),('right',1)):
-            destination=(point[0]+sign*right[0]*(BALL_RADIUS+.01)-.05*forward[0],
-                         point[1]+sign*right[1]*(BALL_RADIUS+.01)-.05*forward[1],point[2])
-            sweep=limb_sweep_towards(key,future,destination,side+'_hand',at,duration,
-                                     limits['top'],lean=lean,crouch=crouch)
-            if sweep is not None: hands.append(sweep)
-        if not hands: continue
-        command=FootControl(hands[0],at-duration/2,quality,'hand_save',hands[1] if len(hands)==2 else None,lean,crouch)
-        candidate=replace(proposed,control=command)
-        sample=replace(future,control=command)
-        zones=[z for z in body_zones(key,sample,at) if z.zone.endswith('_hand')]
-        gap=min(math.dist(point,z.centre)-BALL_RADIUS-z.radius for z in zones)
-        if best is None or gap<best[0]: best=(gap,candidate)
-        if gap<=0: break
+        ordinary=hand_plan(proposed,future,point,at,False)
+        if ordinary and (best is None or ordinary[0]<best[0]): best=ordinary
+        if best and best[0]<=0: break
+        # A dive can extend the body only after a real reaction and ground push.
+        # Lower shots favour lateral rotation, higher shots greater vertical speed.
+        launch=max(now+delay+.20,at-.35)
+        if at-launch<.10 or dive_speed<=0 or player.jump and launch<player.jump.ready_at: continue
+        takeoff=ground.advance(now,launch,**limits)
+        delta=tuple(b-a for a,b in zip(takeoff.position,point[:2]))
+        distance=math.hypot(*delta)
+        if not distance: continue
+        direction=tuple(x/distance for x in delta)
+        height=min(1.,max(0.,point[2]/1.8))
+        dive=build_dive(key,takeoff,launch,dive_speed*(.35+.65*height),direction,math.pi/(.70+.50*height))
+        if dive is None or at>=dive.landing_at: continue
+        # The current pitch movement model is bounded. Do not choose a
+        # take-off whose momentum would force a boundary clamp on landing.
+        flight=dive.landing_at-launch
+        slide=min(dive.recovery,math.hypot(*takeoff.state[2:])/limits['brake'])
+        velocity=takeoff.state[2:]
+        speed=math.hypot(*velocity)
+        distance_factor=flight+slide-.5*limits['brake']*slide**2/speed if speed else flight
+        rest=tuple(x+v*distance_factor for x,v in zip(takeoff.position,velocity))
+        if not (0<=rest[0]<=105 and 0<=rest[1]<=68): continue
+        proposed=replace(ground,dive=dive,jump=None)
+        future=proposed.advance(now,at,**limits)
+        planned=hand_plan(proposed,future,point,at,True)
+        if planned and (best is None or planned[0]<best[0]): best=planned
+        if best and best[0]<=0: break
     return best[1] if best is not None else player
 
 

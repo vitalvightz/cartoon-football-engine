@@ -120,6 +120,11 @@ def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,t
     return state,facing,active
 
 
+def ballistic_vertical(speed,time):
+    """Vertical displacement and velocity under the shared gravity constant."""
+    return speed*time-.5*GRAVITY*time*time,speed-GRAVITY*time
+
+
 @dataclass(frozen=True)
 class Jump:
     """Ballistic vertical COM displacement after take-off, with landing recovery."""
@@ -143,12 +148,57 @@ class Jump:
         if not math.isfinite(time): raise ValueError('Invalid jump time')
         if time<self.launched_at or time>=self.landing_at: return 0.,0.
         t=time-self.launched_at
-        return max(0,self.speed*t-.5*GRAVITY*t*t),self.speed-GRAVITY*t
+        z,vz=ballistic_vertical(self.speed,t)
+        return max(0,z),vz
 
     def relaunch(self,time,speed,recovery):
         if time<self.ready_at: raise ValueError('Jump still airborne or recovering')
         return Jump(time,speed,recovery)
 
+
+
+@dataclass(frozen=True)
+class Dive:
+    """Whole-body take-off, ballistic flight and grounded recovery.
+
+    Ground push-off uses the normal movement integrator before launched_at.
+    In the air horizontal momentum is conserved; landing time is supplied by
+    the existing body geometry's first contact with the ground.
+    """
+    launched_at: float
+    speed: float
+    direction: tuple
+    rotation_rate: float
+    landing_at: float
+    recovery: float
+
+    def __post_init__(self):
+        if (len(self.direction)!=2 or not all(math.isfinite(x) for x in
+                (self.launched_at,self.speed,*self.direction,self.rotation_rate,self.landing_at,self.recovery))
+                or self.speed<=0 or self.rotation_rate<=0 or self.landing_at<=self.launched_at
+                or self.recovery<=0 or abs(math.hypot(*self.direction)-1)>1e-8):
+            raise ValueError('Invalid dive')
+
+    @property
+    def ready_at(self): return self.landing_at+self.recovery
+
+    def angle(self,time):
+        flight=min(max(0.,time-self.launched_at),self.landing_at-self.launched_at)
+        return min(math.pi/2,flight*self.rotation_rate)*clamp((self.ready_at-time)/self.recovery,0.,1.)
+
+    def sample(self,time):
+        if time<self.launched_at or time>=self.landing_at: return 0.,0.
+        t=time-self.launched_at
+        return ballistic_vertical(self.speed,t)
+
+    def rotate(self,vector,time,inverse=False):
+        """Rotate around the hip in the world-space dive plane."""
+        angle=self.angle(time)*(-1 if inverse else 1)
+        c,s=math.cos(angle),math.sin(angle)
+        dx,dy=self.direction
+        x,y,z=vector; along=x*dx+y*dy
+        change=along*(c-1)+z*s
+        return x+change*dx,y+change*dy,z*c-along*s
 
 def target_facing(position,target,ball_position,fallback):
     x,y=ball_position if ball_position is not None else target
@@ -274,6 +324,7 @@ class PhysicalPlayer:
     jump: Jump | None = None
     pose: BodyPose | None = None
     control: object | None = None
+    dive: Dive | None = None
 
     @property
     def position(self):
@@ -288,6 +339,26 @@ class PhysicalPlayer:
 
 
     def advance(self, start, end, *, metrics=None, **limits):
+        dive=self.dive
+        if dive and start<dive.ready_at and end>dive.launched_at:
+            current=self
+            if start<dive.launched_at:
+                current=replace(self,dive=None).advance(start,dive.launched_at,metrics=metrics,**limits)
+                current=replace(current,dive=dive)
+                start=dive.launched_at
+            x,y,vx,vy=current.state
+            flight=max(0.,min(end,dive.landing_at)-start)
+            x+=vx*flight; y+=vy*flight
+            recovery=max(0.,min(end,dive.ready_at)-max(start,dive.landing_at))
+            if recovery and math.hypot(vx,vy)>SPEED_EPSILON:
+                # Use the same ground braking law for the landing slide without
+                # allowing a new target to accelerate a grounded keeper.
+                braking=min(recovery,math.hypot(vx,vy)/limits['brake'])
+                x,y,vx,vy=step_player_si(x,y,vx,vy,x,y,limits['top'],limits['accel'],limits['brake'],braking)
+            current=replace(current,state=(x,y,vx,vy))
+            if end>dive.ready_at:
+                return replace(current,dive=None).advance(dive.ready_at,end,metrics=metrics,**limits)
+            return current
         if metrics is None:
             state, facing, active = predict_player_movement(
                 self.state, self.facing, self.active, self.pending, start, end, **limits)
