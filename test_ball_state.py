@@ -1739,6 +1739,18 @@ class SharedClockTests(unittest.TestCase):
         self.assertEqual(initial.ticks,0)
 
 class SharedBodyContactTests(unittest.TestCase):
+    def test_live_pass_excludes_passer_and_hits_receiver(self):
+        from physics_clock import trace_live_pass
+        from movement import PhysicalPlayer
+        limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
+        initial=ball.BallState((49.68,34,1.17),(37.5,0,0))
+        players={'passer':PhysicalPlayer.stationary(0,0,49.8/105,120),
+                 'receiver':PhysicalPlayer.stationary(0,0,50/105,120)}
+        state,updated,event=trace_live_pass(initial,players,limits=limits,time_origin=120,passer='passer')
+        self.assertEqual(event['player'],'receiver')
+        self.assertEqual(set(updated),set(players))
+        self.assertGreater(state.elapsed,0)
+
     def test_fast_ball_hits_body_before_tick_end(self):
         from physics_clock import advance_tick
         from movement import PhysicalPlayer

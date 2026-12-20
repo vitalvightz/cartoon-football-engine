@@ -1,6 +1,7 @@
 import squads, defending
 import ball as ball_logic
 import duels, discipline, passing, movement
+from physics_clock import trace_live_pass
 import random, math
 from collections import Counter
 from types import MappingProxyType
@@ -10,7 +11,9 @@ from ratings import match_rating
 from utils import clamp, mean
 from league import table, fixtures, advance, player_totals
 
-def match(s,h,a,r,*,shadow_movement=False):
+def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
+    if shadow_contacts and not shadow_movement:
+        raise ValueError('Contact shadow requires movement shadow')
     add_benches(s); P=s['players']; detail=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:detail")
     
     shot_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:shots")
@@ -684,6 +687,11 @@ def match(s,h,a,r,*,shadow_movement=False):
                         direction=math.atan2(34+sign*34*attack_width(receiver,i)-pass_origin[1],105*(depth if i==0 else 1-depth)-pass_origin[0])
                         ux,uy=math.cos(direction),math.sin(direction)
                         ball_state=ball_logic.BallState((*pass_origin,ball_logic.BALL_RADIUS),(launch*math.cos(direction+angle),launch*math.sin(direction+angle),.8 if bobble else 0))
+                        contact_shadow=None
+                        if shadow_contacts:
+                            advance_shadow(clock,observe=False)
+                            predicted,_,contact=trace_live_pass(ball_state,dict(physical_states),limits=shadow_limits,time_origin=clock,passer=carrier)
+                            contact_shadow=dict(terminal=contact,elapsed=predicted.elapsed,end_xyz=predicted.position)
                         ball_state,terminal=ball_logic.trace_pass(ball_state,(ux,uy),distance)
                         x,y,z=ball_state.position
                         lateral=-(x-pass_origin[0])*uy+(y-pass_origin[1])*ux
@@ -692,6 +700,7 @@ def match(s,h,a,r,*,shadow_movement=False):
                         complete=reachable
                         elapsed=ball_state.elapsed
                         execution=dict(launch_speed_ms=round(launch,2),arrival_speed_ms=round(arrival,2),flight_seconds=round(elapsed,2),lateral_error_m=round(lateral,2),bobble=bobble,reachable=reachable,end_xyz=list(ball_state.position),terminal=terminal)
+                        if contact_shadow is not None: execution['contact_shadow']=contact_shadow
                     # High deliveries may be contested at their destination, not the passer's location.
                     high_kind = 'goalkeeper launch' if role(carrier)=='GK' and kind=='chipped' else 'chipped pass' if kind=='chipped' else None
                     if high_kind:
