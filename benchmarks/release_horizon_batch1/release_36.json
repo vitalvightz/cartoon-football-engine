@@ -1,0 +1,3112 @@
+{
+  "mode": "36",
+  "runtime": 22.99232310001389,
+  "rows": [
+    {
+      "fixture": 0,
+      "seed": 0,
+      "home": "Omnitrix",
+      "minute": 1,
+      "team": "Omnitrix",
+      "player": "Gwen",
+      "recipient": "Grey Matter",
+      "technique": "short",
+      "completed": true,
+      "stage": "build_up",
+      "start_xy": [
+        52.5,
+        34
+      ],
+      "distance": 22.55,
+      "direction": "backward",
+      "length": "medium",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        30.81123138879419,
+        40.159340496232815
+      ],
+      "player_id": "Omnitrix/Gwen",
+      "intended_receiver": "Omnitrix/Grey Matter",
+      "actual_holder": "Omnitrix/Grey Matter",
+      "physical_start": [
+        52.5,
+        34,
+        0.11
+      ],
+      "physical_end": [
+        30.81123138879419,
+        40.159340496232815,
+        0.11
+      ],
+      "start_clock": 17.842028788481127,
+      "physical_clock": 20.083695455147794,
+      "last_touch": "Omnitrix/Grey Matter",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "Omnitrix/Grey Matter",
+        "position": [
+          30.81123138879419,
+          40.159340496232815,
+          0.11
+        ],
+        "time": 2.2416666666666667,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            30.80564371126272,
+            40.16088045402666,
+            0.11
+          ],
+          "time": 2.2360322278004503,
+          "player": "Omnitrix/Grey Matter",
+          "zone": "right_foot",
+          "normal": [
+            0.9415496174243713,
+            -0.26436820735392136,
+            0.20879120879120874
+          ],
+          "surface_velocity": [
+            0.997029517270448,
+            -0.27478024047867816,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            0.997029517270448,
+            -0.27478024047867816,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 1.0
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        24.87333333333333,
+        41.829
+      ],
+      "intended_distance": 28.71455993239512,
+      "launch_velocity": [
+        -11.812277390391648,
+        3.354514322685196,
+        0
+      ],
+      "passer_nearest_defender": 18.55000000000001,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          30.80564371126272,
+          40.16088045402666,
+          0.11
+        ],
+        "time": 2.2360322278004503,
+        "player": "Omnitrix/Grey Matter",
+        "zone": "right_foot",
+        "normal": [
+          0.9415496174243713,
+          -0.26436820735392136,
+          0.20879120879120874
+        ],
+        "surface_velocity": [
+          0.997029517270448,
+          -0.27478024047867816,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          0.997029517270448,
+          -0.27478024047867816,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 1.0
+      },
+      "first_contact_velocity": [
+        -7.592058340810982,
+        2.156033726707788,
+        0.0
+      ]
+    },
+    {
+      "fixture": 0,
+      "seed": 0,
+      "home": "Omnitrix",
+      "minute": 1,
+      "team": "Omnitrix",
+      "player": "Grey Matter",
+      "recipient": "Four Arms",
+      "technique": "short",
+      "completed": true,
+      "stage": "build_up",
+      "start_xy": [
+        30.81123138879419,
+        40.159340496232815
+      ],
+      "distance": 6.22,
+      "direction": "backward",
+      "length": "short",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        28.085036462482925,
+        34.567220175168565
+      ],
+      "player_id": "Omnitrix/Grey Matter",
+      "intended_receiver": "Omnitrix/Four Arms",
+      "actual_holder": "Omnitrix/Four Arms",
+      "physical_start": [
+        30.81123138879419,
+        40.159340496232815,
+        0.11
+      ],
+      "physical_end": [
+        28.085036462482925,
+        34.567220175168565,
+        0.11
+      ],
+      "start_clock": 20.083695455147794,
+      "physical_clock": 21.071195455147794,
+      "last_touch": "Omnitrix/Four Arms",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "Omnitrix/Four Arms",
+        "position": [
+          28.085036462482925,
+          34.567220175168565,
+          0.11
+        ],
+        "time": 0.9874999999999999,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            28.057856594856972,
+            34.56508826829528,
+            0.11
+          ],
+          "time": 0.9794334492686895,
+          "player": "Omnitrix/Four Arms",
+          "zone": "right_foot",
+          "normal": [
+            0.35912390709772346,
+            0.9096352293542569,
+            0.20879120879120872
+          ],
+          "surface_velocity": [
+            3.974355019838582,
+            0.795262661558854,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            3.974355019838582,
+            0.795262661558854,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 0.6422070897665993
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        27.840687233483735,
+        34.171
+      ],
+      "intended_distance": 6.684635702674529,
+      "launch_velocity": [
+        -3.2354833326615546,
+        -6.573790782879255,
+        0
+      ],
+      "passer_nearest_defender": 19.50838528641038,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          28.057856594856972,
+          34.56508826829528,
+          0.11
+        ],
+        "time": 0.9794334492686895,
+        "player": "Omnitrix/Four Arms",
+        "zone": "right_foot",
+        "normal": [
+          0.35912390709772346,
+          0.9096352293542569,
+          0.20879120879120872
+        ],
+        "surface_velocity": [
+          3.974355019838582,
+          0.795262661558854,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          3.974355019838582,
+          0.795262661558854,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 0.6422070897665993
+      },
+      "first_contact_velocity": [
+        -2.3869001926399727,
+        -4.849656410722991,
+        0.0
+      ]
+    },
+    {
+      "fixture": 0,
+      "seed": 0,
+      "home": "Omnitrix",
+      "minute": 1,
+      "team": "Omnitrix",
+      "player": "Four Arms",
+      "recipient": "Upgrade",
+      "technique": "short",
+      "completed": true,
+      "stage": "build_up",
+      "start_xy": [
+        28.085036462482925,
+        34.567220175168565
+      ],
+      "distance": 11.76,
+      "direction": "forward",
+      "length": "medium",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        36.75293794809848,
+        26.6234719552595
+      ],
+      "player_id": "Omnitrix/Four Arms",
+      "intended_receiver": "Omnitrix/Upgrade",
+      "actual_holder": "Omnitrix/Upgrade",
+      "physical_start": [
+        28.085036462482925,
+        34.567220175168565,
+        0.11
+      ],
+      "physical_end": [
+        36.75293794809848,
+        26.6234719552595,
+        0.11
+      ],
+      "start_clock": 21.071195455147794,
+      "physical_clock": 22.82536212181446,
+      "last_touch": "Omnitrix/Upgrade",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "Omnitrix/Upgrade",
+        "position": [
+          36.75293794809848,
+          26.6234719552595,
+          0.11
+        ],
+        "time": 1.7541666666666667,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            36.761585525975654,
+            26.622041044801446,
+            0.11
+          ],
+          "time": 1.7483406765004819,
+          "player": "Omnitrix/Upgrade",
+          "zone": "left_foot",
+          "normal": [
+            -0.9604234699068162,
+            0.1843718785055274,
+            0.20879120879120874
+          ],
+          "surface_velocity": [
+            -1.4899490386989946,
+            0.24654113460771024,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            -1.4899490386989946,
+            0.24654113460771024,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 0.9153962748747851
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        37.12627251851695,
+        26.171
+      ],
+      "intended_distance": 12.338576200309229,
+      "launch_velocity": [
+        6.227471499287002,
+        -5.7025409790253745,
+        0
+      ],
+      "passer_nearest_defender": 21.95990340705198,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          36.761585525975654,
+          26.622041044801446,
+          0.11
+        ],
+        "time": 1.7483406765004819,
+        "player": "Omnitrix/Upgrade",
+        "zone": "left_foot",
+        "normal": [
+          -0.9604234699068162,
+          0.1843718785055274,
+          0.20879120879120874
+        ],
+        "surface_velocity": [
+          -1.4899490386989946,
+          0.24654113460771024,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          -1.4899490386989946,
+          0.24654113460771024,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 0.9153962748747851
+      },
+      "first_contact_velocity": [
+        3.720646452335376,
+        -3.407023037413625,
+        0.0
+      ]
+    },
+    {
+      "fixture": 0,
+      "seed": 0,
+      "home": "Omnitrix",
+      "minute": 1,
+      "team": "Omnitrix",
+      "player": "Upgrade",
+      "recipient": "Four Arms",
+      "technique": "short",
+      "completed": true,
+      "stage": "build_up",
+      "start_xy": [
+        36.75293794809848,
+        26.6234719552595
+      ],
+      "distance": 14.27,
+      "direction": "backward",
+      "length": "medium",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        23.916363141263684,
+        32.85117322819631
+      ],
+      "player_id": "Omnitrix/Upgrade",
+      "intended_receiver": "Omnitrix/Four Arms",
+      "actual_holder": "Omnitrix/Four Arms",
+      "physical_start": [
+        36.75293794809848,
+        26.6234719552595,
+        0.11
+      ],
+      "physical_end": [
+        23.916363141263684,
+        32.85117322819631,
+        0.11
+      ],
+      "start_clock": 22.82536212181446,
+      "physical_clock": 24.533695455147793,
+      "last_touch": "Omnitrix/Four Arms",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "Omnitrix/Four Arms",
+        "position": [
+          23.916363141263684,
+          32.85117322819631,
+          0.11
+        ],
+        "time": 1.7083333333333333,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            23.91482085504886,
+            32.8490393236345,
+            0.11
+          ],
+          "time": 1.7039340225252584,
+          "player": "Omnitrix/Four Arms",
+          "zone": "left_foot",
+          "normal": [
+            0.3135124297716221,
+            -0.9263456091061261,
+            0.20879120879120874
+          ],
+          "surface_velocity": [
+            0.3531025422126023,
+            0.48855207183467475,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            0.3531025422126023,
+            0.48855207183467475,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 0.6422070897665993
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        20.25160825730423,
+        34.54551194543814
+      ],
+      "intended_distance": 18.30444206115765,
+      "launch_velocity": [
+        -9.038443914575929,
+        4.382997996328862,
+        0
+      ],
+      "passer_nearest_defender": 8.926243312614488,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          23.91482085504886,
+          32.8490393236345,
+          0.11
+        ],
+        "time": 1.7039340225252584,
+        "player": "Omnitrix/Four Arms",
+        "zone": "left_foot",
+        "normal": [
+          0.3135124297716221,
+          -0.9263456091061261,
+          0.20879120879120874
+        ],
+        "surface_velocity": [
+          0.3531025422126023,
+          0.48855207183467475,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          0.3531025422126023,
+          0.48855207183467475,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 0.6422070897665993
+      },
+      "first_contact_velocity": [
+        -6.030353035537435,
+        2.9242893491093325,
+        0.0
+      ]
+    },
+    {
+      "fixture": 1,
+      "seed": 1,
+      "home": "Horrid Henry",
+      "minute": 1,
+      "team": "Peppa Pig",
+      "player": "Peppa",
+      "recipient": "Mummy Pig",
+      "technique": "short",
+      "completed": true,
+      "stage": "build_up",
+      "start_xy": [
+        52.5,
+        34
+      ],
+      "distance": 17.9,
+      "direction": "backward",
+      "length": "medium",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        69.36203326310935,
+        40.018983067047095
+      ],
+      "player_id": "Peppa Pig/Peppa",
+      "intended_receiver": "Peppa Pig/Mummy Pig",
+      "actual_holder": "Peppa Pig/Mummy Pig",
+      "physical_start": [
+        52.5,
+        34,
+        0.11
+      ],
+      "physical_end": [
+        69.36203326310935,
+        40.018983067047095,
+        0.11
+      ],
+      "start_clock": 9.121283067054645,
+      "physical_clock": 11.104616400387979,
+      "last_touch": "Peppa Pig/Mummy Pig",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "Peppa Pig/Mummy Pig",
+        "position": [
+          69.36203326310935,
+          40.018983067047095,
+          0.11
+        ],
+        "time": 1.9833333333333334,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            69.36561568521381,
+            40.02053233857539,
+            0.11
+          ],
+          "time": 1.976542846208487,
+          "player": "Peppa Pig/Mummy Pig",
+          "zone": "left_foot",
+          "normal": [
+            -0.9196415111964213,
+            -0.33266457884161366,
+            0.20879120879120872
+          ],
+          "surface_velocity": [
+            -0.5336790210572265,
+            -0.2307974014399992,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            -0.5336790210572265,
+            -0.2307974014399992,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 0.9456879978679678
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        73.46,
+        41.829
+      ],
+      "intended_distance": 22.37442381381026,
+      "launch_velocity": [
+        10.359014614587664,
+        3.6978657433525046,
+        0
+      ],
+      "passer_nearest_defender": 9.149999999999999,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          69.36561568521381,
+          40.02053233857539,
+          0.11
+        ],
+        "time": 1.976542846208487,
+        "player": "Peppa Pig/Mummy Pig",
+        "zone": "left_foot",
+        "normal": [
+          -0.9196415111964213,
+          -0.33266457884161366,
+          0.20879120879120872
+        ],
+        "surface_velocity": [
+          -0.5336790210572265,
+          -0.2307974014399992,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          -0.5336790210572265,
+          -0.2307974014399992,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 0.9456879978679678
+      },
+      "first_contact_velocity": [
+        6.7067620850168765,
+        2.394118232836012,
+        0.0
+      ]
+    },
+    {
+      "fixture": 1,
+      "seed": 1,
+      "home": "Horrid Henry",
+      "minute": 1,
+      "team": "Peppa Pig",
+      "player": "Mummy Pig",
+      "recipient": "Daddy Pig",
+      "technique": "short",
+      "completed": true,
+      "stage": "build_up",
+      "start_xy": [
+        69.36203326310935,
+        40.018983067047095
+      ],
+      "distance": 10.31,
+      "direction": "backward",
+      "length": "medium",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        77.59744998373847,
+        33.81922933846344
+      ],
+      "player_id": "Peppa Pig/Mummy Pig",
+      "intended_receiver": "Peppa Pig/Daddy Pig",
+      "actual_holder": "Peppa Pig/Daddy Pig",
+      "physical_start": [
+        69.36203326310935,
+        40.018983067047095,
+        0.11
+      ],
+      "physical_end": [
+        77.59744998373847,
+        33.81922933846344,
+        0.11
+      ],
+      "start_clock": 11.104616400387979,
+      "physical_clock": 12.587949733721313,
+      "last_touch": "Peppa Pig/Daddy Pig",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "Peppa Pig/Daddy Pig",
+        "position": [
+          77.59744998373847,
+          33.81922933846344,
+          0.11
+        ],
+        "time": 1.4833333333333334,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            77.60216046728269,
+            33.819331126861385,
+            0.11
+          ],
+          "time": 1.4790025131019588,
+          "player": "Peppa Pig/Daddy Pig",
+          "zone": "left_foot",
+          "normal": [
+            -0.9040474260633887,
+            0.3729671333504703,
+            0.20879120879120872
+          ],
+          "surface_velocity": [
+            -1.0919129950150985,
+            -0.023595045693697535,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            -1.0919129950150985,
+            -0.023595045693697535,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 0.6485980436731004
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        76.91921216622104,
+        34.171
+      ],
+      "intended_distance": 9.555619233001385,
+      "launch_velocity": [
+        6.7308079203847395,
+        -5.064080365348768,
+        0
+      ],
+      "passer_nearest_defender": 19.117068940370977,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          77.60216046728269,
+          33.819331126861385,
+          0.11
+        ],
+        "time": 1.4790025131019588,
+        "player": "Peppa Pig/Daddy Pig",
+        "zone": "left_foot",
+        "normal": [
+          -0.9040474260633887,
+          0.3729671333504703,
+          0.20879120879120872
+        ],
+        "surface_velocity": [
+          -1.0919129950150985,
+          -0.023595045693697535,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          -1.0919129950150985,
+          -0.023595045693697535,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 0.6485980436731004
+      },
+      "first_contact_velocity": [
+        4.412009818225247,
+        -3.3194785167667553,
+        0.0
+      ]
+    },
+    {
+      "fixture": 1,
+      "seed": 1,
+      "home": "Horrid Henry",
+      "minute": 1,
+      "team": "Peppa Pig",
+      "player": "Daddy Pig",
+      "recipient": "Mummy Pig",
+      "technique": "short",
+      "completed": true,
+      "stage": "build_up",
+      "start_xy": [
+        77.59744998373847,
+        33.81922933846344
+      ],
+      "distance": 9.35,
+      "direction": "forward",
+      "length": "short",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        73.1357425542178,
+        42.03984602067152
+      ],
+      "player_id": "Peppa Pig/Daddy Pig",
+      "intended_receiver": "Peppa Pig/Mummy Pig",
+      "actual_holder": "Peppa Pig/Mummy Pig",
+      "physical_start": [
+        77.59744998373847,
+        33.81922933846344,
+        0.11
+      ],
+      "physical_end": [
+        73.1357425542178,
+        42.03984602067152,
+        0.11
+      ],
+      "start_clock": 12.587949733721313,
+      "physical_clock": 13.821283067054647,
+      "last_touch": "Peppa Pig/Mummy Pig",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "Peppa Pig/Mummy Pig",
+        "position": [
+          73.1357425542178,
+          42.03984602067152,
+          0.11
+        ],
+        "time": 1.2333333333333334,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            73.14321505560945,
+            42.04708177930454,
+            0.11
+          ],
+          "time": 1.226286000395313,
+          "player": "Peppa Pig/Mummy Pig",
+          "zone": "left_foot",
+          "normal": [
+            -0.5669062807576144,
+            -0.7968836175810585,
+            0.20879120879120874
+          ],
+          "surface_velocity": [
+            -1.0652969833416288,
+            -1.0315463912212994,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            -1.0652969833416288,
+            -1.0315463912212994,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 0.9456879978679678
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        73.4564338136099,
+        41.852943765636425
+      ],
+      "intended_distance": 9.038173621846045,
+      "launch_velocity": [
+        -4.205010236650354,
+        7.767485168079822,
+        0
+      ],
+      "passer_nearest_defender": 14.515242339473286,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          73.14321505560945,
+          42.04708177930454,
+          0.11
+        ],
+        "time": 1.226286000395313,
+        "player": "Peppa Pig/Mummy Pig",
+        "zone": "left_foot",
+        "normal": [
+          -0.5669062807576144,
+          -0.7968836175810585,
+          0.20879120879120874
+        ],
+        "surface_velocity": [
+          -1.0652969833416288,
+          -1.0315463912212994,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          -1.0652969833416288,
+          -1.0315463912212994,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 0.9456879978679678
+      },
+      "first_contact_velocity": [
+        -3.0595865324916502,
+        5.6516611551738825,
+        0.0
+      ]
+    },
+    {
+      "fixture": 1,
+      "seed": 1,
+      "home": "Horrid Henry",
+      "minute": 1,
+      "team": "Peppa Pig",
+      "player": "Mummy Pig",
+      "recipient": "Grandpa Pig",
+      "technique": "short",
+      "completed": true,
+      "stage": "build_up",
+      "start_xy": [
+        73.1357425542178,
+        42.03984602067152
+      ],
+      "distance": 19.71,
+      "direction": "backward",
+      "length": "medium",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        88.2302624303105,
+        54.71903987083585
+      ],
+      "player_id": "Peppa Pig/Mummy Pig",
+      "intended_receiver": "Peppa Pig/Grandpa Pig",
+      "actual_holder": "Peppa Pig/Grandpa Pig",
+      "physical_start": [
+        73.1357425542178,
+        42.03984602067152,
+        0.11
+      ],
+      "physical_end": [
+        88.2302624303105,
+        54.71903987083585,
+        0.11
+      ],
+      "start_clock": 13.821283067054647,
+      "physical_clock": 16.033783067054646,
+      "last_touch": "Peppa Pig/Grandpa Pig",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "Peppa Pig/Grandpa Pig",
+        "position": [
+          88.2302624303105,
+          54.71903987083585,
+          0.11
+        ],
+        "time": 2.2125,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            88.23026224575209,
+            54.719040046900005,
+            0.11
+          ],
+          "time": 2.2062063059449866,
+          "player": "Peppa Pig/Grandpa Pig",
+          "zone": "left_foot",
+          "normal": [
+            -0.8626988434171574,
+            -0.4606049681649177,
+            0.20879120879120874
+          ],
+          "surface_velocity": [
+            0.000586588431588131,
+            -0.000559590807824893,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            0.000586588431588131,
+            -0.000559590807824893,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 0.8310243292468874
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        91.52750995417571,
+        57.829
+      ],
+      "intended_distance": 24.239523334362396,
+      "launch_velocity": [
+        8.499062715771414,
+        7.139098654115359,
+        0
+      ],
+      "passer_nearest_defender": 8.041991316369035,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          88.23026224575209,
+          54.719040046900005,
+          0.11
+        ],
+        "time": 2.2062063059449866,
+        "player": "Peppa Pig/Grandpa Pig",
+        "zone": "left_foot",
+        "normal": [
+          -0.8626988434171574,
+          -0.4606049681649177,
+          0.20879120879120874
+        ],
+        "surface_velocity": [
+          0.000586588431588131,
+          -0.000559590807824893,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          0.000586588431588131,
+          -0.000559590807824893,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 0.8310243292468874
+      },
+      "first_contact_velocity": [
+        5.184628523506372,
+        4.355018400507634,
+        0.0
+      ]
+    },
+    {
+      "fixture": 2,
+      "seed": 2,
+      "home": "Bikini Bottom",
+      "minute": 1,
+      "team": "Cul-de-sac",
+      "player": "Double D",
+      "recipient": "Kevin",
+      "technique": "short",
+      "completed": true,
+      "stage": "build_up",
+      "start_xy": [
+        52.5,
+        34
+      ],
+      "distance": 19.46,
+      "direction": "sideways",
+      "length": "medium",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        53.23112046070572,
+        53.44828562465329
+      ],
+      "player_id": "Cul-de-sac/Double D",
+      "intended_receiver": "Cul-de-sac/Kevin",
+      "actual_holder": "Cul-de-sac/Kevin",
+      "physical_start": [
+        52.5,
+        34,
+        0.11
+      ],
+      "physical_end": [
+        53.23112046070572,
+        53.44828562465329,
+        0.11
+      ],
+      "start_clock": 9.11276691982725,
+      "physical_clock": 11.341933586493916,
+      "last_touch": "Cul-de-sac/Kevin",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "Cul-de-sac/Kevin",
+        "position": [
+          53.23112046070572,
+          53.44828562465329,
+          0.11
+        ],
+        "time": 2.2291666666666665,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            53.23110176688923,
+            53.447701864732615,
+            0.11
+          ],
+          "time": 2.222899354246395,
+          "player": "Cul-de-sac/Kevin",
+          "zone": "right_foot",
+          "normal": [
+            -0.03672979506058224,
+            -0.9772702560122831,
+            0.20879120879120872
+          ],
+          "surface_velocity": [
+            0.003179533233606161,
+            0.09928866423650216,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            0.003179533233606161,
+            0.09928866423650216,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 0.7860488885297738
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        53.46,
+        57.829
+      ],
+      "intended_distance": 23.8483299415284,
+      "launch_velocity": [
+        0.4108159780737854,
+        10.927926897019834,
+        0
+      ],
+      "passer_nearest_defender": 9.149999999999999,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          53.23110176688923,
+          53.447701864732615,
+          0.11
+        ],
+        "time": 2.222899354246395,
+        "player": "Cul-de-sac/Kevin",
+        "zone": "right_foot",
+        "normal": [
+          -0.03672979506058224,
+          -0.9772702560122831,
+          0.20879120879120872
+        ],
+        "surface_velocity": [
+          0.003179533233606161,
+          0.09928866423650216,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          0.003179533233606161,
+          0.09928866423650216,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 0.7860488885297738
+      },
+      "first_contact_velocity": [
+        0.2469753208741158,
+        6.569676925748801,
+        0.0
+      ]
+    },
+    {
+      "fixture": 2,
+      "seed": 2,
+      "home": "Bikini Bottom",
+      "minute": 1,
+      "team": "Cul-de-sac",
+      "player": "Kevin",
+      "recipient": "Nazz",
+      "technique": "short",
+      "completed": false,
+      "stage": "build_up",
+      "start_xy": [
+        53.23112046070572,
+        53.44828562465329
+      ],
+      "distance": 16.9,
+      "direction": "backward",
+      "length": "medium",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        64.43929447717146,
+        66.09663828111192
+      ],
+      "player_id": "Cul-de-sac/Kevin",
+      "intended_receiver": "Cul-de-sac/Nazz",
+      "actual_holder": "Bikini Bottom/Sandy",
+      "physical_start": [
+        53.23112046070572,
+        53.44828562465329,
+        0.11
+      ],
+      "physical_end": [
+        64.43929447717146,
+        66.09663828111192,
+        0.11
+      ],
+      "start_clock": 11.341933586493916,
+      "physical_clock": 16.04610025316058,
+      "last_touch": "Bikini Bottom/Sandy",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "Bikini Bottom/Sandy",
+        "position": [
+          64.43929447717146,
+          66.09663828111192,
+          0.11
+        ],
+        "time": 4.704166666666667,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            64.42169087840043,
+            66.08565094270023,
+            0.11
+          ],
+          "time": 4.696033344269715,
+          "player": "Bikini Bottom/Sandy",
+          "zone": "left_foot",
+          "normal": [
+            0.9657837474714897,
+            -0.15384402572551187,
+            0.20879120879120874
+          ],
+          "surface_velocity": [
+            2.1711483836180703,
+            1.3551287065275435,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            2.1711483836180703,
+            1.3551287065275435,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 0.9001729282744725
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        57.36079308779702,
+        57.829
+      ],
+      "intended_distance": 6.020369959173316,
+      "launch_velocity": [
+        4.5447152857537985,
+        5.132287737698253,
+        0
+      ],
+      "passer_nearest_defender": 10.360016253050993,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          64.42169087840043,
+          66.08565094270023,
+          0.11
+        ],
+        "time": 4.696033344269715,
+        "player": "Bikini Bottom/Sandy",
+        "zone": "left_foot",
+        "normal": [
+          0.9657837474714897,
+          -0.15384402572551187,
+          0.20879120879120874
+        ],
+        "surface_velocity": [
+          2.1711483836180703,
+          1.3551287065275435,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          2.1711483836180703,
+          1.3551287065275435,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 0.9001729282744725
+      },
+      "first_contact_velocity": [
+        0.9774735236383203,
+        1.1038481101377635,
+        0.0
+      ]
+    },
+    {
+      "fixture": 2,
+      "seed": 2,
+      "home": "Bikini Bottom",
+      "minute": 1,
+      "team": "Bikini Bottom",
+      "player": "Sandy",
+      "recipient": "Pearl",
+      "technique": "short",
+      "completed": false,
+      "stage": "build_up",
+      "start_xy": [
+        64.43929447717146,
+        66.09663828111192
+      ],
+      "distance": 2.5,
+      "direction": "sideways",
+      "length": "short",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        65.91647479111961,
+        68.11
+      ],
+      "player_id": "Bikini Bottom/Sandy",
+      "intended_receiver": "Bikini Bottom/Pearl",
+      "actual_holder": null,
+      "physical_start": [
+        64.43929447717146,
+        66.09663828111192,
+        0.11
+      ],
+      "physical_end": [
+        65.91647479111961,
+        68.11,
+        0.17165362559498035
+      ],
+      "start_clock": 16.04610025316058,
+      "physical_clock": 16.563760698674436,
+      "last_touch": "Bikini Bottom/Pearl",
+      "restart": [
+        "throw_in",
+        1
+      ],
+      "terminal": {
+        "kind": "touchline",
+        "side": "y_max",
+        "position": [
+          65.91647479111961,
+          68.11,
+          0.17165362559498035
+        ],
+        "time": 0.5176604455138557
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            64.2277600486206,
+            65.83354707019267,
+            0.11
+          ],
+          "time": 0.0652765829501476,
+          "player": "Bikini Bottom/Pearl",
+          "zone": "left_foot",
+          "normal": [
+            0.5870383495768016,
+            0.7821714692173646,
+            0.20879120879120874
+          ],
+          "surface_velocity": [
+            2.45018916155814,
+            2.9434380598162844,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            2.45018916155814,
+            2.9434380598162844,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ]
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        64.26863476315665,
+        65.86864428281284
+      ],
+      "intended_distance": 0.28479115373904645,
+      "launch_velocity": [
+        -3.2807489065668656,
+        -4.080358022397222,
+        0
+      ],
+      "passer_nearest_defender": 2.380334278875937,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          64.2277600486206,
+          65.83354707019267,
+          0.11
+        ],
+        "time": 0.0652765829501476,
+        "player": "Bikini Bottom/Pearl",
+        "zone": "left_foot",
+        "normal": [
+          0.5870383495768016,
+          0.7821714692173646,
+          0.20879120879120874
+        ],
+        "surface_velocity": [
+          2.45018916155814,
+          2.9434380598162844,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          2.45018916155814,
+          2.9434380598162844,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ]
+      },
+      "first_contact_velocity": [
+        -3.2004972480590275,
+        -3.9805468183310744,
+        0.0
+      ]
+    },
+    {
+      "fixture": 3,
+      "seed": 3,
+      "home": "Elmore",
+      "minute": 1,
+      "team": "Elmore",
+      "player": "Gumball",
+      "recipient": "Mr Small",
+      "technique": "short",
+      "completed": true,
+      "stage": "build_up",
+      "start_xy": [
+        52.5,
+        34
+      ],
+      "distance": 18.26,
+      "direction": "backward",
+      "length": "medium",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        35.38570628241787,
+        40.35710975150951
+      ],
+      "player_id": "Elmore/Gumball",
+      "intended_receiver": "Elmore/Mr Small",
+      "actual_holder": "Elmore/Mr Small",
+      "physical_start": [
+        52.5,
+        34,
+        0.11
+      ],
+      "physical_end": [
+        35.38570628241787,
+        40.35710975150951,
+        0.11
+      ],
+      "start_clock": 12.603375101867144,
+      "physical_clock": 14.586708435200478,
+      "last_touch": "Elmore/Mr Small",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "Elmore/Mr Small",
+        "position": [
+          35.38570628241787,
+          40.35710975150951,
+          0.11
+        ],
+        "time": 1.9833333333333334,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            35.382564052675605,
+            40.35827512105634,
+            0.11
+          ],
+          "time": 1.976136793176998,
+          "player": "Elmore/Mr Small",
+          "zone": "right_foot",
+          "normal": [
+            0.9167623410616155,
+            -0.34051878236410404,
+            0.20879120879120872
+          ],
+          "surface_velocity": [
+            0.4432498523681513,
+            -0.16438959654522958,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            0.4432498523681513,
+            -0.16438959654522958,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 0.7689965308807531
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        31.54,
+        41.829
+      ],
+      "intended_distance": 22.374423813810267,
+      "launch_velocity": [
+        -10.479342571406999,
+        3.8925539643814733,
+        0
+      ],
+      "passer_nearest_defender": 19.71159416293986,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          35.382564052675605,
+          40.35827512105634,
+          0.11
+        ],
+        "time": 1.976136793176998,
+        "player": "Elmore/Mr Small",
+        "zone": "right_foot",
+        "normal": [
+          0.9167623410616155,
+          -0.34051878236410404,
+          0.20879120879120872
+        ],
+        "surface_velocity": [
+          0.4432498523681513,
+          -0.16438959654522958,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          0.4432498523681513,
+          -0.16438959654522958,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 0.7689965308807531
+      },
+      "first_contact_velocity": [
+        -6.844801358169984,
+        2.5425028794121314,
+        0.0
+      ]
+    },
+    {
+      "fixture": 3,
+      "seed": 3,
+      "home": "Elmore",
+      "minute": 1,
+      "team": "Elmore",
+      "player": "Mr Small",
+      "recipient": "Tina Rex",
+      "technique": "short",
+      "completed": true,
+      "stage": "build_up",
+      "start_xy": [
+        35.38570628241787,
+        40.35710975150951
+      ],
+      "distance": 9.84,
+      "direction": "backward",
+      "length": "short",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        27.938415644781298,
+        33.91953217644434
+      ],
+      "player_id": "Elmore/Mr Small",
+      "intended_receiver": "Elmore/Tina Rex",
+      "actual_holder": "Elmore/Tina Rex",
+      "physical_start": [
+        35.38570628241787,
+        40.35710975150951,
+        0.11
+      ],
+      "physical_end": [
+        27.938415644781298,
+        33.91953217644434,
+        0.11
+      ],
+      "start_clock": 14.586708435200478,
+      "physical_clock": 16.090875101867145,
+      "last_touch": "Elmore/Tina Rex",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "Elmore/Tina Rex",
+        "position": [
+          27.938415644781298,
+          33.91953217644434,
+          0.11
+        ],
+        "time": 1.5041666666666667,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            27.931135330303185,
+            33.91948475553135,
+            0.11
+          ],
+          "time": 1.499466705410431,
+          "player": "Elmore/Tina Rex",
+          "zone": "right_foot",
+          "normal": [
+            0.9778282929091944,
+            0.016064268355471898,
+            0.20879120879120872
+          ],
+          "surface_velocity": [
+            1.5536264137237228,
+            0.010119670407676161,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            1.5536264137237228,
+            0.010119670407676161,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 0.7309091922755464
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        28.082042955917537,
+        34.171
+      ],
+      "intended_distance": 9.571387143177681,
+      "launch_velocity": [
+        -6.084782103378016,
+        -5.254701526809542,
+        0
+      ],
+      "passer_nearest_defender": 17.21664984218911,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          27.931135330303185,
+          33.91948475553135,
+          0.11
+        ],
+        "time": 1.499466705410431,
+        "player": "Elmore/Tina Rex",
+        "zone": "right_foot",
+        "normal": [
+          0.9778282929091944,
+          0.016064268355471898,
+          0.20879120879120872
+        ],
+        "surface_velocity": [
+          1.5536264137237228,
+          0.010119670407676161,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          1.5536264137237228,
+          0.010119670407676161,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 0.7309091922755464
+      },
+      "first_contact_velocity": [
+        -3.85818277054337,
+        -3.3318528996838124,
+        0.0
+      ]
+    },
+    {
+      "fixture": 3,
+      "seed": 3,
+      "home": "Elmore",
+      "minute": 1,
+      "team": "Elmore",
+      "player": "Tina Rex",
+      "recipient": "Mr Small",
+      "technique": "short",
+      "completed": true,
+      "stage": "build_up",
+      "start_xy": [
+        27.938415644781298,
+        33.91953217644434
+      ],
+      "distance": 7.91,
+      "direction": "forward",
+      "length": "short",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        31.15287663055832,
+        41.14590112967567
+      ],
+      "player_id": "Elmore/Tina Rex",
+      "intended_receiver": "Elmore/Mr Small",
+      "actual_holder": "Elmore/Mr Small",
+      "physical_start": [
+        27.938415644781298,
+        33.91953217644434,
+        0.11
+      ],
+      "physical_end": [
+        31.15287663055832,
+        41.14590112967567,
+        0.11
+      ],
+      "start_clock": 16.090875101867145,
+      "physical_clock": 17.09504176853381,
+      "last_touch": "Elmore/Mr Small",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "Elmore/Mr Small",
+        "position": [
+          31.15287663055832,
+          41.14590112967567,
+          0.11
+        ],
+        "time": 1.0041666666666667,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            31.15088153689439,
+            41.15525476102704,
+            0.11
+          ],
+          "time": 0.9970634449067789,
+          "player": "Elmore/Mr Small",
+          "zone": "left_foot",
+          "normal": [
+            0.7292271426575719,
+            -0.6516394751263762,
+            0.20879120879120872
+          ],
+          "surface_velocity": [
+            0.2823252616795618,
+            -1.3236302969961187,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            0.2823252616795618,
+            -1.3236302969961187,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 0.7689965308807531
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        31.291305731917323,
+        41.85294376563642
+      ],
+      "intended_distance": 8.612832947407151,
+      "launch_velocity": [
+        3.618828622546621,
+        8.151009496530767,
+        0
+      ],
+      "passer_nearest_defender": 20.941241602988136,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          31.15088153689439,
+          41.15525476102704,
+          0.11
+        ],
+        "time": 0.9970634449067789,
+        "player": "Elmore/Mr Small",
+        "zone": "left_foot",
+        "normal": [
+          0.7292271426575719,
+          -0.6516394751263762,
+          0.20879120879120872
+        ],
+        "surface_velocity": [
+          0.2823252616795618,
+          -1.3236302969961187,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          0.2823252616795618,
+          -1.3236302969961187,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 0.7689965308807531
+      },
+      "first_contact_velocity": [
+        2.825028779835251,
+        6.363063525292174,
+        0.0
+      ]
+    },
+    {
+      "fixture": 3,
+      "seed": 3,
+      "home": "Elmore",
+      "minute": 1,
+      "team": "Elmore",
+      "player": "Mr Small",
+      "recipient": "Tina Rex",
+      "technique": "short",
+      "completed": true,
+      "stage": "build_up",
+      "start_xy": [
+        31.15287663055832,
+        41.14590112967567
+      ],
+      "distance": 9.16,
+      "direction": "backward",
+      "length": "short",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        23.759811266849248,
+        35.74362613751422
+      ],
+      "player_id": "Elmore/Mr Small",
+      "intended_receiver": "Elmore/Tina Rex",
+      "actual_holder": "Elmore/Tina Rex",
+      "physical_start": [
+        31.15287663055832,
+        41.14590112967567,
+        0.11
+      ],
+      "physical_end": [
+        23.759811266849248,
+        35.74362613751422,
+        0.11
+      ],
+      "start_clock": 17.09504176853381,
+      "physical_clock": 18.303375101867143,
+      "last_touch": "Elmore/Tina Rex",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "Elmore/Tina Rex",
+        "position": [
+          23.759811266849248,
+          35.74362613751422,
+          0.11
+        ],
+        "time": 1.2083333333333333,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            23.7669788032972,
+            35.730463544984204,
+            0.11
+          ],
+          "time": 1.200595964707191,
+          "player": "Elmore/Tina Rex",
+          "zone": "right_foot",
+          "normal": [
+            0.4878366760431663,
+            0.847597551104686,
+            0.20879120879120874
+          ],
+          "surface_velocity": [
+            -0.929983185284637,
+            1.7078378068334648,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            -0.929983185284637,
+            1.7078378068334648,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 0.7309091922755464
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        21.807194388826172,
+        34.22669340615552
+      ],
+      "intended_distance": 11.628293601584394,
+      "launch_velocity": [
+        -7.101686858184866,
+        -5.207050358126316,
+        0
+      ],
+      "passer_nearest_defender": 12.722491524843903,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          23.7669788032972,
+          35.730463544984204,
+          0.11
+        ],
+        "time": 1.200595964707191,
+        "player": "Elmore/Tina Rex",
+        "zone": "right_foot",
+        "normal": [
+          0.4878366760431663,
+          0.847597551104686,
+          0.20879120879120874
+        ],
+        "surface_velocity": [
+          -0.929983185284637,
+          1.7078378068334648,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          -0.929983185284637,
+          1.7078378068334648,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 0.7309091922755464
+      },
+      "first_contact_velocity": [
+        -5.202035173054672,
+        -3.814200717625387,
+        0.0
+      ]
+    },
+    {
+      "fixture": 4,
+      "seed": 8,
+      "home": "The Park",
+      "minute": 1,
+      "team": "Land of Ooo",
+      "player": "Finn",
+      "recipient": "Marceline",
+      "technique": "short",
+      "completed": true,
+      "stage": "build_up",
+      "start_xy": [
+        52.5,
+        34
+      ],
+      "distance": 18.79,
+      "direction": "sideways",
+      "length": "medium",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        53.04643435685391,
+        52.78648573930562
+      ],
+      "player_id": "Land of Ooo/Finn",
+      "intended_receiver": "Land of Ooo/Marceline",
+      "actual_holder": "Land of Ooo/Marceline",
+      "physical_start": [
+        52.5,
+        34,
+        0.11
+      ],
+      "physical_end": [
+        53.04643435685391,
+        52.78648573930562,
+        0.11
+      ],
+      "start_clock": 12.070168495188225,
+      "physical_clock": 14.074335161854892,
+      "last_touch": "Land of Ooo/Marceline",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "Land of Ooo/Marceline",
+        "position": [
+          53.04643435685391,
+          52.78648573930562,
+          0.11
+        ],
+        "time": 2.0041666666666664,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            53.04700683468117,
+            52.795406050622,
+            0.11
+          ],
+          "time": 1.9980818286970645,
+          "player": "Land of Ooo/Marceline",
+          "zone": "right_foot",
+          "normal": [
+            -0.059891533475453944,
+            -0.9761246003197873,
+            0.20879120879120872
+          ],
+          "surface_velocity": [
+            -0.09446497391764379,
+            -1.4719469221604113,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            -0.09446497391764379,
+            -1.4719469221604113,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 0.9600364936980169
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        53.46,
+        57.829
+      ],
+      "intended_distance": 23.8483299415284,
+      "launch_velocity": [
+        0.3307876535830894,
+        11.366015690188844,
+        0
+      ],
+      "passer_nearest_defender": 9.149999999999999,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          53.04700683468117,
+          52.795406050622,
+          0.11
+        ],
+        "time": 1.9980818286970645,
+        "player": "Land of Ooo/Marceline",
+        "zone": "right_foot",
+        "normal": [
+          -0.059891533475453944,
+          -0.9761246003197873,
+          0.20879120879120872
+        ],
+        "surface_velocity": [
+          -0.09446497391764379,
+          -1.4719469221604113,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          -0.09446497391764379,
+          -1.4719469221604113,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 0.9600364936980169
+      },
+      "first_contact_velocity": [
+        0.21674443435246527,
+        7.447438303474554,
+        0.0
+      ]
+    },
+    {
+      "fixture": 4,
+      "seed": 8,
+      "home": "The Park",
+      "minute": 1,
+      "team": "Land of Ooo",
+      "player": "Marceline",
+      "recipient": "Lady Rainicorn",
+      "technique": "short",
+      "completed": false,
+      "stage": "build_up",
+      "start_xy": [
+        53.04643435685391,
+        52.78648573930562
+      ],
+      "distance": 19.25,
+      "direction": "backward",
+      "length": "medium",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        66.33519090171447,
+        66.70916665065032
+      ],
+      "player_id": "Land of Ooo/Marceline",
+      "intended_receiver": "Land of Ooo/Lady Rainicorn",
+      "actual_holder": "The Park/Techmo",
+      "physical_start": [
+        53.04643435685391,
+        52.78648573930562,
+        0.11
+      ],
+      "physical_end": [
+        66.33519090171447,
+        66.70916665065032,
+        0.11
+      ],
+      "start_clock": 14.074335161854892,
+      "physical_clock": 19.245168495188224,
+      "last_touch": "The Park/Techmo",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "The Park/Techmo",
+        "position": [
+          66.33519090171447,
+          66.70916665065032,
+          0.11
+        ],
+        "time": 5.170833333333333,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            66.32448487385854,
+            66.69728702861374,
+            0.11
+          ],
+          "time": 5.162655232256572,
+          "player": "The Park/Techmo",
+          "zone": "left_foot",
+          "normal": [
+            0.6405107260554866,
+            0.7390211370044697,
+            0.20879120879120874
+          ],
+          "surface_velocity": [
+            1.3144801568297064,
+            1.458573398822492,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            1.3144801568297064,
+            1.458573398822492,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 0.9348047735195985
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        57.707740254127465,
+        57.829
+      ],
+      "intended_distance": 6.866929644117774,
+      "launch_velocity": [
+        5.015564193011929,
+        5.254575342472578,
+        0
+      ],
+      "passer_nearest_defender": 11.376686631459041,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          66.32448487385854,
+          66.69728702861374,
+          0.11
+        ],
+        "time": 5.162655232256572,
+        "player": "The Park/Techmo",
+        "zone": "left_foot",
+        "normal": [
+          0.6405107260554866,
+          0.7390211370044697,
+          0.20879120879120874
+        ],
+        "surface_velocity": [
+          1.3144801568297064,
+          1.458573398822492,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          1.3144801568297064,
+          1.458573398822492,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 0.9348047735195985
+      },
+      "first_contact_velocity": [
+        0.9756704587903668,
+        1.0221649525055938,
+        0.0
+      ]
+    },
+    {
+      "fixture": 0,
+      "seed": 10,
+      "home": "Omnitrix",
+      "minute": 1,
+      "team": "Omnitrix",
+      "player": "Gwen",
+      "recipient": "Upgrade",
+      "technique": "short",
+      "completed": true,
+      "stage": "build_up",
+      "start_xy": [
+        52.5,
+        34
+      ],
+      "distance": 22.55,
+      "direction": "backward",
+      "length": "medium",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        30.79806518285368,
+        27.862885094463724
+      ],
+      "player_id": "Omnitrix/Gwen",
+      "intended_receiver": "Omnitrix/Upgrade",
+      "actual_holder": "Omnitrix/Upgrade",
+      "physical_start": [
+        52.5,
+        34,
+        0.11
+      ],
+      "physical_end": [
+        30.79806518285368,
+        27.862885094463724,
+        0.11
+      ],
+      "start_clock": 17.842028788481127,
+      "physical_clock": 20.083695455147794,
+      "last_touch": "Omnitrix/Upgrade",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "Omnitrix/Upgrade",
+        "position": [
+          30.79806518285368,
+          27.862885094463724,
+          0.11
+        ],
+        "time": 2.2416666666666667,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            30.79326341996337,
+            27.86154046301123,
+            0.11
+          ],
+          "time": 2.237058545367146,
+          "player": "Omnitrix/Upgrade",
+          "zone": "left_foot",
+          "normal": [
+            0.9413459840568204,
+            0.26509237905228855,
+            0.20879120879120872
+          ],
+          "surface_velocity": [
+            1.0463749194165102,
+            0.29301501550323183,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            1.0463749194165102,
+            0.29301501550323183,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 0.9666692573219301
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        24.87333333333333,
+        26.171
+      ],
+      "intended_distance": 28.71455993239512,
+      "launch_velocity": [
+        -11.814989756274732,
+        -3.341167212372788,
+        0
+      ],
+      "passer_nearest_defender": 18.55000000000001,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          30.79326341996337,
+          27.86154046301123,
+          0.11
+        ],
+        "time": 2.237058545367146,
+        "player": "Omnitrix/Upgrade",
+        "zone": "left_foot",
+        "normal": [
+          0.9413459840568204,
+          0.26509237905228855,
+          0.20879120879120872
+        ],
+        "surface_velocity": [
+          1.0463749194165102,
+          0.29301501550323183,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          1.0463749194165102,
+          0.29301501550323183,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 0.9666692573219301
+      },
+      "first_contact_velocity": [
+        -7.591510066787868,
+        -2.146807153521105,
+        0.0
+      ]
+    },
+    {
+      "fixture": 0,
+      "seed": 10,
+      "home": "Omnitrix",
+      "minute": 1,
+      "team": "Omnitrix",
+      "player": "Upgrade",
+      "recipient": "Four Arms",
+      "technique": "short",
+      "completed": true,
+      "stage": "build_up",
+      "start_xy": [
+        30.79806518285368,
+        27.862885094463724
+      ],
+      "distance": 6.22,
+      "direction": "backward",
+      "length": "short",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        28.031253908009123,
+        33.42897148080667
+      ],
+      "player_id": "Omnitrix/Upgrade",
+      "intended_receiver": "Omnitrix/Four Arms",
+      "actual_holder": "Omnitrix/Four Arms",
+      "physical_start": [
+        30.79806518285368,
+        27.862885094463724,
+        0.11
+      ],
+      "physical_end": [
+        28.031253908009123,
+        33.42897148080667,
+        0.11
+      ],
+      "start_clock": 20.083695455147794,
+      "physical_clock": 21.067028788481128,
+      "last_touch": "Omnitrix/Four Arms",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "Omnitrix/Four Arms",
+        "position": [
+          28.031253908009123,
+          33.42897148080667,
+          0.11
+        ],
+        "time": 0.9833333333333333,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            28.010887482112906,
+            33.43098302558372,
+            0.11
+          ],
+          "time": 0.9774292729262078,
+          "player": "Omnitrix/Four Arms",
+          "zone": "left_foot",
+          "normal": [
+            0.24793927014960226,
+            -0.9460086413184546,
+            0.20879120879120872
+          ],
+          "surface_velocity": [
+            3.972790806835404,
+            -0.7977432911963431,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            3.972790806835404,
+            -0.7977432911963431,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 0.6529183459460988
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        27.832686783005197,
+        33.829
+      ],
+      "intended_distance": 6.6624316972371345,
+      "launch_velocity": [
+        -3.2807406854258683,
+        6.554115806181391,
+        0
+      ],
+      "passer_nearest_defender": 19.53343341473274,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          28.010887482112906,
+          33.43098302558372,
+          0.11
+        ],
+        "time": 0.9774292729262078,
+        "player": "Omnitrix/Four Arms",
+        "zone": "left_foot",
+        "normal": [
+          0.24793927014960226,
+          -0.9460086413184546,
+          0.20879120879120872
+        ],
+        "surface_velocity": [
+          3.972790806835404,
+          -0.7977432911963431,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          3.972790806835404,
+          -0.7977432911963431,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 0.6529183459460988
+      },
+      "first_contact_velocity": [
+        -2.4223411257200134,
+        4.8392438727548335,
+        0.0
+      ]
+    },
+    {
+      "fixture": 0,
+      "seed": 10,
+      "home": "Omnitrix",
+      "minute": 1,
+      "team": "Omnitrix",
+      "player": "Four Arms",
+      "recipient": "Grey Matter",
+      "technique": "short",
+      "completed": true,
+      "stage": "build_up",
+      "start_xy": [
+        28.031253908009123,
+        33.42897148080667
+      ],
+      "distance": 12.87,
+      "direction": "forward",
+      "length": "medium",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        37.42618378131496,
+        42.22616427871187
+      ],
+      "player_id": "Omnitrix/Four Arms",
+      "intended_receiver": "Omnitrix/Grey Matter",
+      "actual_holder": "Omnitrix/Grey Matter",
+      "physical_start": [
+        28.031253908009123,
+        33.42897148080667,
+        0.11
+      ],
+      "physical_end": [
+        37.42618378131496,
+        42.22616427871187,
+        0.11
+      ],
+      "start_clock": 21.067028788481128,
+      "physical_clock": 23.037862121814463,
+      "last_touch": "Omnitrix/Grey Matter",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "Omnitrix/Grey Matter",
+        "position": [
+          37.42618378131496,
+          42.22616427871187,
+          0.11
+        ],
+        "time": 1.9708333333333332,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            37.42618387197501,
+            42.22616427178623,
+            0.11
+          ],
+          "time": 1.9634811063020066,
+          "player": "Omnitrix/Grey Matter",
+          "zone": "right_foot",
+          "normal": [
+            -0.7138576373357144,
+            -0.6684411004336714,
+            0.2087912087912088
+          ],
+          "surface_velocity": [
+            -0.0004826196999374862,
+            3.6867925246044526e-05,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            -0.0004826196999374862,
+            3.6867925246044526e-05,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 0.9558131642858609
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        37.126230222113605,
+        41.829
+      ],
+      "intended_distance": 12.38059260606627,
+      "launch_velocity": [
+        6.178624389645836,
+        5.785519439446363,
+        0
+      ],
+      "passer_nearest_defender": 21.99724814906014,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          37.42618387197501,
+          42.22616427178623,
+          0.11
+        ],
+        "time": 1.9634811063020066,
+        "player": "Omnitrix/Grey Matter",
+        "zone": "right_foot",
+        "normal": [
+          -0.7138576373357144,
+          -0.6684411004336714,
+          0.2087912087912088
+        ],
+        "surface_velocity": [
+          -0.0004826196999374862,
+          3.6867925246044526e-05,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          -0.0004826196999374862,
+          3.6867925246044526e-05,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 0.9558131642858609
+      },
+      "first_contact_velocity": [
+        3.5683128485667184,
+        3.3412847341886582,
+        0.0
+      ]
+    },
+    {
+      "fixture": 0,
+      "seed": 10,
+      "home": "Omnitrix",
+      "minute": 1,
+      "team": "Omnitrix",
+      "player": "Grey Matter",
+      "recipient": "Four Arms",
+      "technique": "short",
+      "completed": true,
+      "stage": "build_up",
+      "start_xy": [
+        37.42618378131496,
+        42.22616427871187
+      ],
+      "distance": 16.57,
+      "direction": "backward",
+      "length": "medium",
+      "switch": false,
+      "progressive": false,
+      "end_xy": [
+        22.409962991214545,
+        35.223836849377335
+      ],
+      "player_id": "Omnitrix/Grey Matter",
+      "intended_receiver": "Omnitrix/Four Arms",
+      "actual_holder": "Omnitrix/Four Arms",
+      "physical_start": [
+        37.42618378131496,
+        42.22616427871187,
+        0.11
+      ],
+      "physical_end": [
+        22.409962991214545,
+        35.223836849377335,
+        0.11
+      ],
+      "start_clock": 23.037862121814463,
+      "physical_clock": 25.00036212181446,
+      "last_touch": "Omnitrix/Four Arms",
+      "restart": null,
+      "terminal": {
+        "kind": "controlled",
+        "player": "Omnitrix/Four Arms",
+        "position": [
+          22.409962991214545,
+          35.223836849377335,
+          0.11
+        ],
+        "time": 1.9625,
+        "mode": "moving"
+      },
+      "touches": [
+        {
+          "kind": "player_contact",
+          "side": null,
+          "position": [
+            22.40996284526681,
+            35.22383695123645,
+            0.11
+          ],
+          "time": 1.9543947837114077,
+          "player": "Omnitrix/Four Arms",
+          "zone": "left_foot",
+          "normal": [
+            0.9455842540734609,
+            0.24955289936172337,
+            0.20879120879120874
+          ],
+          "surface_velocity": [
+            0.0005553202510100479,
+            -0.00038756633784944297,
+            0.0
+          ],
+          "swing_velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "body_velocity": [
+            0.0005553202510100479,
+            -0.00038756633784944297,
+            0.0
+          ],
+          "body_mass_range": [
+            1.0,
+            5.0
+          ],
+          "action": "ground_receive",
+          "control_quality": 0.6529183459460988
+        }
+      ],
+      "recovery_windows": 0,
+      "intended_target": [
+        18.93391192451597,
+        33.50706075655509
+      ],
+      "intended_distance": 20.44472755151916,
+      "launch_velocity": [
+        -9.420932631511178,
+        -4.393146204819844,
+        0
+      ],
+      "passer_nearest_defender": 8.666381478214744,
+      "first_contact": {
+        "kind": "player_contact",
+        "side": null,
+        "position": [
+          22.40996284526681,
+          35.22383695123645,
+          0.11
+        ],
+        "time": 1.9543947837114077,
+        "player": "Omnitrix/Four Arms",
+        "zone": "left_foot",
+        "normal": [
+          0.9455842540734609,
+          0.24955289936172337,
+          0.20879120879120874
+        ],
+        "surface_velocity": [
+          0.0005553202510100479,
+          -0.00038756633784944297,
+          0.0
+        ],
+        "swing_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "body_velocity": [
+          0.0005553202510100479,
+          -0.00038756633784944297,
+          0.0
+        ],
+        "body_mass_range": [
+          1.0,
+          5.0
+        ],
+        "action": "ground_receive",
+        "control_quality": 0.6529183459460988
+      },
+      "first_contact_velocity": [
+        -5.945688135180036,
+        -2.772578712508913,
+        0.0
+      ]
+    }
+  ]
+}

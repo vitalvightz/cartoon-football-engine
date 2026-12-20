@@ -2857,5 +2857,43 @@ class ReceptionPressureRegressionTests(unittest.TestCase):
                 else: hi=mid
             self.assertAlmostEqual(velocity[0],5+.06*d,places=5)
 
+class PhysicalPassReleaseTests(unittest.TestCase):
+    LIMITS=dict(top=8.,accel=4.,brake=6.,turn_rate=None,side_speed=4.,back_speed=3.)
+    SURFACE=ball.Surface(sliding=True)
+
+    def at(self,x,y):
+        from movement import PhysicalPlayer
+        return PhysicalPlayer.stationary(0,(y-34)/34,x/105,0.)
+
+    def clear(self,receiver,blocker=None,ticks=36):
+        import passing
+        players={'k':self.at(49.91,33.829),'r':receiver}
+        if blocker is not None: players['b']=blocker
+        return 'r' in passing.physical_pass_options((50.,34.,BALL_RADIUS),players,'k',['r'],[],(50.,34.),0.,self.LIMITS,lambda k:(.15,.85),self.SURFACE,release_ticks=ticks)[1]
+
+    def test_teammate_obstructs_release(self):
+        self.assertFalse(self.clear(self.at(65,34),self.at(50.7,34)))
+
+    def test_offline_body(self):
+        self.assertTrue(self.clear(self.at(65,34),self.at(51,40)))
+
+    def test_intended_receiver_legitimate_contact(self):
+        self.assertTrue(self.clear(self.at(51,34)))
+
+    def test_moving_defender_enters_lane(self):
+        from dataclasses import replace
+        p=replace(self.at(59.5,34),state=(59.5,34,-8.,0.),facing=math.pi,active=PlayerIntent((0.,34.),math.pi,0.,0.))
+        self.assertTrue(self.clear(self.at(80,34),p,36))
+        self.assertFalse(self.clear(self.at(80,34),p,120))
+
+    def test_passer_recontact_after_post(self):
+        from physics_clock import trace_live_pass
+        y=34+3.66+ball.POST_RADIUS
+        x=105-ball.BALL_RADIUS-.35
+        _,_,event=trace_live_pass(BallState((x,y,1.),(25.,0.,0.)),{'k':self.at(x,y)},limits=self.LIMITS,time_origin=0.,passer='k',max_ticks=120,surface=self.SURFACE)
+        self.assertIsNotNone(event)
+        self.assertEqual(event['kind'],'player_contact')
+        self.assertEqual(event['player'],'k')
+
 if __name__=='__main__':
     unittest.main()

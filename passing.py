@@ -1,6 +1,8 @@
 import math
 from utils import clamp, mean
 
+RELEASE_CLEARANCE_TICKS=36  # Batch 1 benchmark selected 36 over the slower 120-tick horizon.
+
 def pass_geometry(ball, i, j, position, attack_width, line, role, defensive_depth, defensive_width, eff, receiver):
     x=ball[0] if i==0 else 105-ball[0]
     y=(ball[1]-34)*(1 if i==0 else -1)
@@ -72,10 +74,12 @@ def lane_margin(origin, velocity, flight, defenders, players, cue, limits, surfa
     return margin
 
 
-def physical_pass_options(origin, players, carrier, options, defenders, kicker_target, clock, limits, cue, surface):
+def physical_pass_options(origin, players, carrier, options, defenders, kicker_target, clock, limits, cue, surface, release_ticks=None):
     """Forecast actual target geometry and check nominal release clearance."""
-    from ball import BallState, routine_ground_pass_speed
+    from ball import BallState, routine_ground_pass_speed, PHYSICS_DT
     from physics_clock import trace_live_pass
+    ticks=RELEASE_CLEARANCE_TICKS if release_ticks is None else release_ticks
+    window=ticks*PHYSICS_DT
     targets,clear,margins={},[],{}
     kicker=players[carrier].target(kicker_target,players[carrier].facing,clock)
     for option in options:
@@ -84,8 +88,12 @@ def physical_pass_options(origin, players, carrier, options, defenders, kicker_t
         if distance<.486: continue
         speed=routine_ground_pass_speed(distance,surface)
         velocity=tuple(speed*(b-a)/distance for a,b in zip(origin[:2],target))+(0.,)
-        _,_,contact=trace_live_pass(BallState(origin,velocity),{carrier:kicker},limits=limits,
-            time_origin=clock,passer=carrier,max_ticks=36,surface=surface)
+        # Conservative candidate radius, including current speeds above the nominal cap.
+        blockers={k:p for k,p in players.items() if k not in (carrier,option)
+                  and math.dist(p.position,origin[:2])<=4.5+(speed+max(limits['top'],math.hypot(*p.state[2:])))*window}
+        blockers[carrier]=kicker
+        _,_,contact=trace_live_pass(BallState(origin,velocity),blockers,limits=limits,
+            time_origin=clock,passer=carrier,max_ticks=ticks,surface=surface)
         if contact is None: clear.append(option)
         flight=2*distance/(speed+5+.06*distance)
         margins[option]=lane_margin(origin,velocity,flight,defenders,players,cue,limits,surface)
