@@ -648,27 +648,6 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             completion_candidate=controller in line[team] if controller is not None else None,
                             classification=defending.classify_pass_contact(contact,line[1-team],intent=contact_intent,controlled=controller==contacted and controller is not None))
         return (frame,diagnostic) if authority else diagnostic
-    def ground_intention(frame, carrier, team, defenders, defender, space, receiver, pass_target, safe):
-        player=frame.players[carrier]
-        x,y=frame.ball.position[:2]
-        sign=1 if team==0 else -1
-        # Compare progress over a local touch with the available passing lane.
-        reach=2+eff(carrier,'dribbling')/25
-        def value(target):
-            dx,dy=target[0]-x,target[1]-y
-            distance=max(.01,math.hypot(dx,dy))
-            room=min(math.dist(target,(p.state[0]+p.state[2]*.5,p.state[1]+p.state[3]*.5))
-                     for p in (frame.players[k] for k in defenders))
-            alignment=(dx*math.cos(player.facing)+dy*math.sin(player.facing))/distance
-            momentum=(dx*player.state[2]+dy*player.state[3])/distance
-            return sign*dx+min(room,reach)-min(space,reach)+alignment+.5*momentum
-        routes=[(clamp(x+sign*reach*math.cos(angle),.2,104.8),
-                 clamp(y+reach*math.sin(angle),.2,67.8)) for angle in (-1.,0.,1.)]
-        target=max(routes,key=value)
-        if receiver and safe and sign*(pass_target[0]-x)+direct[team]*reach+max(0,reach-space)>=value(target):
-            return None
-        return ('dribble' if space<reach else 'carry'),target,defender
-
     def execute_ground(frame, carrier, team, intention, surface):
         action,target,defender=intention
         initial=replace(frame.ball,ticks=0,tick_fraction=1.)
@@ -1116,7 +1095,12 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     if receiver is None and marker is None:
                         stop='no_short_receiver';break
                     target=targets.get(receiver)
-                    intention=ground_intention(frame,carrier,i,defenders,marker,nearest,receiver,target,unthreatened) if live_choice and marker else None
+                    intention=None
+                    if live_choice and marker and frame.ball.position[2]<=ball_logic.BALL_RADIUS+1e-8:
+                        touch_xy=ball_logic.ground_motion(origin,frame.ball.velocity,frame.ball.spin,cue(carrier)[0],surface)[0][:2]
+                        running=tuple(eff(carrier,k) for k in ('pace','acceleration','agility'))
+                        intention=duels.ground_intention(frame,carrier,i,defenders,marker,nearest,
+                            target if unthreatened else None,eff(carrier,'dribbling'),direct[i],running,touch_xy)
                     goal=(105. if i==0 else 0.,34.)
                     if live_choice and role(carrier)!='GK' and math.dist(origin[:2],goal)<eff(carrier,'finish')/6:
                         initial,aim=ball_logic.launch_shot(origin,i,'placed',eff(carrier,'shot_power'),
@@ -1132,6 +1116,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     elif intention:
                         proposed,event=execute_ground(frame,carrier,i,intention,surface)
                         frame=commit_physical_frame(proposed)
+                    elif target is None:
+                        stop='no_short_receiver';break
                     else:
                         distance=math.dist(origin[:2],target)
                         direction=math.atan2(target[1]-origin[1],target[0]-origin[0])

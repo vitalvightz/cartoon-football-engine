@@ -41,6 +41,31 @@ def run(scenario, seed, mixed, limit=4, dribbling=None):
                 seconds=time.perf_counter()-start, actions=rows)
 
 
+def sequence_trial(scenario, seed, turn):
+    """Submit ground then pass intentions. Every touch and owner remains physical."""
+    from unittest.mock import patch
+    import duels
+    from utils import clamp
+
+    choose = duels.ground_intention
+    requests = []
+    def intentions(frame, carrier, team, defenders, marker, space, pass_target, dribbling, directness, running, touch_xy):
+        if not requests:
+            intent = choose(frame, carrier, team, defenders, marker, space, None, dribbling, directness, running, touch_xy)
+        elif turn and len(requests)==1:
+            x,y = frame.players[carrier].position
+            intent = ("dribble" if space<2+dribbling/25 else "carry",
+                      (x,clamp(y+(5 if y<34 else -5),.2,67.8)),marker)
+        else:
+            intent = None
+        requests.append(intent[0] if intent else "pass")
+        return intent
+    with patch.object(duels,"ground_intention",intentions):
+        row = run(scenario,seed,True,4)
+    row["requested_open_play_actions"] = requests
+    return row
+
+
 def speed_trials():
     """Matched-speed stationary and running starts, one active tackler plus cover."""
     import math
@@ -81,7 +106,12 @@ if __name__ == "__main__":
     parser.add_argument("--dribbling", type=int)
     parser.add_argument("--mixed-only", action="store_true")
     parser.add_argument("--speed-trials", action="store_true")
+    parser.add_argument("--sequence-trials", action="store_true")
     args = parser.parse_args()
+    if args.sequence_trials:
+        for scenario, seed, turn in (("kickoff",0,False),("kickoff",1,False),("deep_build_up",0,True)):
+            print(json.dumps(sequence_trial(scenario,seed,turn)),flush=True)
+        parser.exit()
     if args.speed_trials:
         for row in speed_trials():
             print(json.dumps(row), flush=True)

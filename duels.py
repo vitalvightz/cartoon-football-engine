@@ -1,4 +1,5 @@
 import math
+import movement
 from utils import clamp, mean
 
 def aerial_skill(eff, k):
@@ -29,3 +30,28 @@ def ground_duel(stats, minute, tackle_events, k,attacker,kind,outcome):
     else: stats[attacker]['ground_duels_won']+=1
     tackle_events.append(dict(minute=minute,defender=k,attacker=attacker,technique=kind,outcome=outcome))
 
+
+
+def ground_intention(frame, carrier, team, defenders, defender, space, pass_target, dribbling, directness, running, touch_xy):
+    """Choose a ground route, or release to the available safe pass target."""
+    player=frame.players[carrier]
+    x,y=frame.ball.position[:2]
+    sign=1 if team==0 else -1
+    # Compare progress over a local touch with the available passing lane.
+    reach=2+dribbling/25
+    def value(target):
+        dx,dy=target[0]-x,target[1]-y
+        distance=max(.01,math.hypot(dx,dy))
+        room=min(math.dist(target,(p.state[0]+p.state[2]*.5,p.state[1]+p.state[3]*.5))
+                 for p in (frame.players[k] for k in defenders))
+        alignment=(dx*math.cos(player.facing)+dy*math.sin(player.facing))/distance
+        # Forecast the carrier's ability to accelerate or brake into this route.
+        px,py,*_=movement.step_player(*player.state,*target,*running,.5)
+        advance=((px-player.position[0])*dx+(py-player.position[1])*dy)/distance
+        return sign*dx+min(room,reach)-min(space,reach)+alignment+advance
+    routes=[(clamp(touch_xy[0]+sign*reach*math.cos(angle),.2,104.8),
+             clamp(touch_xy[1]+reach*math.sin(angle),.2,67.8)) for angle in (-1.,0.,1.)]
+    target=max(routes,key=value)
+    if pass_target is not None and sign*(pass_target[0]-x)+directness*reach+max(0,reach-space)>=value(target):
+        return None
+    return ('dribble' if space<reach else 'carry'),target,defender
