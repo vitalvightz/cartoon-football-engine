@@ -850,7 +850,8 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
                 fraction=swept_plane((ux*position[0]+uy*position[1],),(end_projection,),0,plane,1)
                 if fraction is not None and (terminal is None or fraction<terminal[0]):
                     terminal=(fraction,'target',None)
-        player_hit=earliest_player_contact(position,end,tick*PHYSICS_DT-remaining,remaining,players) if events is not None and players else None
+        candidates=players(position,end) if callable(players) else players
+        player_hit=earliest_player_contact(position,end,tick*PHYSICS_DT-remaining,remaining,candidates) if events is not None and candidates else None
         if player_hit is not None and (terminal is None or player_hit[0]<terminal[0]):
             terminal=(player_hit[0],'player_contact',None)
         if segments is not None:

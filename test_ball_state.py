@@ -2336,5 +2336,66 @@ class FirstTouchAssessmentTests(unittest.TestCase):
 
 
 
+class PhysicalFoulTests(unittest.TestCase):
+    def incident(self, **changes):
+        return dict(dict(time=120.2,player='d',victim='a',technique='poke',
+                         zone='left_shin',closing_speed=1.2,position=(70,34,.3),
+                         ball_position=(70.5,34,.11),lateral=1.,swing_start=120.1),**changes)
+
+    def judgement(self, incident, touches=()):
+        from discipline import physical_challenge
+        return physical_challenge(incident,touches,time_origin=120.,defending_team=1)
+
+    def test_ball_first_and_late_contact(self):
+        touch=dict(player='d',action='tackle_contact',time=.15)
+        self.assertIsNone(self.judgement(self.incident(),[touch]))
+        touch['time']=.25
+        foul=self.judgement(self.incident(),[touch])
+        self.assertEqual(foul['severity'],'careless')
+        self.assertIsNone(foul['card'])
+        self.assertEqual(foul['restart'],('direct_free_kick',0))
+        touch['time']=.05 # prior swing cannot excuse the new challenge
+        self.assertIsNotNone(self.judgement(self.incident(),[touch]))
+
+    def test_dangerous_ball_first_and_penalty(self):
+        touch=dict(player='d',action='tackle_contact',time=.15)
+        for speed,card in ((3.2,'yellow'),(5.2,'red')):
+            foul=self.judgement(self.incident(closing_speed=speed,position=(90,34,.4)),[touch])
+            self.assertTrue(foul['ball_first'])
+            self.assertEqual(foul['card'],card)
+            self.assertEqual(foul['restart'],('penalty',0))
+
+    def test_shoulder_and_advantage(self):
+        from discipline import physical_advantage
+        self.assertIsNone(self.judgement(self.incident(technique='shoulder')))
+        foul=self.judgement(self.incident(technique='shoulder',lateral=.1))
+        self.assertEqual(foul['severity'],'careless')
+        result=dict(terminal=None,controlled_by='a',possession=())
+        final=ball.BallState((73,34,.11))
+        self.assertTrue(physical_advantage(foul,result,final,{'a'},0))
+        self.assertFalse(physical_advantage(foul,dict(result,controlled_by='d'),final,{'a'},0))
+        self.assertFalse(physical_advantage(dict(foul,card='red'),result,final,{'a'},0))
+
+    def test_body_broad_phase_matches_unculled_clock(self):
+        from dataclasses import replace
+        from movement import PhysicalPlayer, Jump
+        from physics_clock import advance_tick, build_dive
+        limits=ContinuousExecutionTests.limits
+        close=PhysicalPlayer.stationary(0,0,50/105,120)
+        dive=build_dive('d',close,120.,2.,(1.,0.),2.)
+        players={'close':close,'jump':replace(close,jump=Jump(119.9,2.,.25)),
+                 'dive':replace(close,dive=dive), 'far':PhysicalPlayer.stationary(1,.8,.2,120)}
+        for initial in (ball.BallState((49.68,34,1.17),(37.5,0,0)),
+                        ball.BallState((40,34,.112),(40.,0,-3.)),
+                        ball.BallState((49.6,34,.3),(6.,0,0))):
+            state=initial
+            for _ in range(6):
+                a=advance_tick(state,players,limits=limits,body_contacts=True,time_origin=120.)
+                b=advance_tick(state,players,limits=limits,body_contacts=True,time_origin=120.,cull=False)
+                self.assertEqual(a,b)
+                state,players,events=a
+                if any(e['kind']=='player_contact' for e in events): break
+
+
 if __name__=='__main__':
     unittest.main()

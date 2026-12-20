@@ -427,21 +427,28 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                 technique=technique,quality=quality,delays=delays,limits=shadow_limits,time_origin=clock,
                 mass_bound=bound,surface=surface)
             end=result['terminal'];owner=result['controlled_by'];touch=result['last_touch']
-            # Continue a loose contest through the very same recovery path as a pass.
-            if end is None and owner is None:
+            foul=next((foul for incident in result['incidents']
+                        if (foul:=discipline.physical_challenge(incident,result['contacts'],time_origin=clock,defending_team=j)) is not None),None)
+            advantage=bool(foul and discipline.physical_advantage(foul,result,final,line[i],i))
+            # Continue only if play would remain live. A foul restart takes precedence.
+            if end is None and owner is None and foul is None:
                 recovery=shadow_recovery(final,updated,bound,i,surface)
                 end=recovery['terminal'];touch=recovery.get('last_touch',touch)
                 owner=end['player'] if end and end['kind']=='controlled' else None
                 result.update(recovery=recovery,terminal=end,controlled_by=owner,last_touch=touch)
             restart=ball_logic.boundary_restart(end,i if touch in line[i] else j) if touch is not None and end and end.get('side') else None
-            # Player contact during a challenge is evidence, not automatically a foul.
             first_tackle=result['tackle_contacts'][0]['time'] if result['tackle_contacts'] else None
-            foul_review=any(event['technique']!='shoulder' for event in result['incidents'])
+            foul_review=bool(foul)
+            if foul and not advantage:
+                restart=foul['restart']
+                owner=None
+                result.update(controlled_by=None,terminal=dict(kind='foul',time=foul['time'],position=foul['position']))
+            result.update(foul=foul,advantage_candidate=advantage,trace_elapsed=final.elapsed,trace_end_xyz=final.position)
             before_ball=any(event['time']-clock<(first_tackle if first_tackle is not None else math.inf) for event in result['incidents'])
             ahead=sign*(updated[carrier].position[0]-updated[defender].position[0])>0
-            result.update(end_xyz=result.get('recovery',{}).get('end_xyz',final.position),elapsed=result.get('recovery',{}).get('elapsed',final.elapsed),restart=restart,foul_review=foul_review,player_contact_before_ball=before_ball,
-                dribble_candidate=('completed' if owner==carrier and ahead else 'lost' if owner in line[j] else 'unresolved') if move else None,
-                tackle_candidate=('review' if foul_review else 'won' if owner in line[j] or (restart and restart[1]==j) else 'lost' if owner in line[i] else 'unresolved') if first_tackle is not None else None)
+            result.update(end_xyz=foul['ball_position'] if foul and not advantage else result.get('recovery',{}).get('end_xyz',final.position),elapsed=foul['time'] if foul and not advantage else result.get('recovery',{}).get('elapsed',final.elapsed),restart=restart,foul_review=foul_review,player_contact_before_ball=before_ball,
+                dribble_candidate=('fouled' if foul else 'completed' if owner==carrier and ahead else 'lost' if owner in line[j] else 'unresolved') if move else None,
+                tackle_candidate=('foul' if foul_review else 'won' if owner in line[j] or (restart and restart[1]==j) else 'lost' if owner in line[i] else 'unresolved') if foul_review or first_tackle is not None else None)
             results[bound]=result
         return results
     def long_pass_shadow(k,receiver,kind,pressure):

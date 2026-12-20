@@ -5,7 +5,7 @@ from ball import BALL_RADIUS, PHYSICS_DT, contact_impulse, step_ball_with_events
 from movement import body_frame, BodyPose, Jump, Dive, GRAVITY
 
 
-def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exclude=(), exclude_zones=(), time_origin=0., **ball_options):
+def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exclude=(), exclude_zones=(), time_origin=0., cull=True, **ball_options):
     """Advance immutable snapshots to the same instant, including terminal contacts.
 
     Optional body sweeps use predicted endpoints on the same tick.
@@ -15,7 +15,24 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
     absolute_start=time_origin+start
     if body_contacts:
         end=ball.ticks*PHYSICS_DT if ball.tick_fraction<1 else (ball.ticks+1)*PHYSICS_DT
-        contacts=(*contacts,*(zone for zone in swept_bodies({k:v for k,v in players.items() if k not in exclude},absolute_start,time_origin+end,limits,time_origin=time_origin) if (zone.player,zone.zone) not in exclude_zones))
+        fixed=contacts
+        available={k:v for k,v in players.items() if k not in exclude}
+        cached={}
+        def candidates(a,b):
+            # Twice nominal stature conservatively encloses every legal limb,
+            # lean and dive about the hip, including the zone radius.
+            result=list(fixed)
+            for key,player in available.items():
+                margin=3.6+BALL_RADIUS+max(limits['top'],math.hypot(*player.state[2:]))*(end-start)
+                if cull and any(x<min(lo,hi)-margin or x>max(lo,hi)+margin
+                                for x,lo,hi in zip(player.position,a,b)):
+                    continue
+                if key not in cached:
+                    cached[key]=tuple(zone for zone in swept_bodies({key:player},absolute_start,time_origin+end,limits,time_origin=time_origin)
+                                      if (zone.player,zone.zone) not in exclude_zones)
+                result.extend(cached[key])
+            return result
+        contacts=candidates
     updated,events=step_ball_with_events(ball,players=contacts,**ball_options)
     end=updated.elapsed
     if end<start or end-start>PHYSICS_DT+1e-10:
@@ -572,13 +589,24 @@ def plan_keeper(ball,player,key,team,*,limits,time_origin,delay,quality,dive_spe
     return best[1] if best is not None else player
 
 
-def challenge_contact(tackler,attacker,before,after,start,end,technique=None):
+def challenge_contact(tackler,attacker,before,after,start,end,technique=None,*,limits=None):
     """Swept foot-to-leg contact evidence; referee severity remains a separate decision."""
-    if end<=start: return None
+    if end<=start or technique=='contain': return None
     command=before[tackler].control
     shoulder=technique=='shoulder'
     if not shoulder and (not isinstance(command,FootControl) or command.action!='tackle_contact' or not command.ready_at<end or command.end_at<=start):
         return None
+    if not shoulder and limits is not None:
+        lo=max(start,command.ready_at);hi=min(end,command.end_at)
+        segments=len(command.sweep.waypoints)+1
+        cuts=[lo,*[t for i in range(1,segments) if lo<(t:=command.ready_at+i*command.sweep.duration/segments)<hi],hi]
+        if cuts!=[start,end]:
+            for a,b in zip(cuts,cuts[1:]):
+                first=challenge_contact(tackler,attacker,
+                    {k:before[k].advance(start,a,**limits) for k in (tackler,attacker)},
+                    {k:before[k].advance(start,b,**limits) for k in (tackler,attacker)},a,b,technique)
+                if first: return first
+            return None
     a0=body_zones(tackler,before[tackler],start);a1=body_zones(tackler,after[tackler],end)
     b0=body_zones(attacker,before[attacker],start);b1=body_zones(attacker,after[attacker],end)
     first=None
@@ -590,10 +618,18 @@ def challenge_contact(tackler,attacker,before,after,start,end,technique=None):
             if sum((y-x)*x for x,y in zip(p,q))>=0: continue
             f=swept_contact(p,q,(0,0,0),a.radius+b.radius)
             if f is not None:
+                separation=tuple(x+f*(y-x) for x,y in zip(p,q))
+                distance=math.hypot(*separation)
+                closing=-sum((y-x)*n for x,y,n in zip(p,q,separation))/(end-start)/distance if distance else 0.
+                if closing<=0: continue
+                position=tuple(x+f*(y-x) for x,y in zip(b.centre,d.centre))
                 at=start+f*(end-start)
                 if first is None or at<first['time']:
                     first=dict(kind='challenge_contact',time=at,player=tackler,victim=attacker,
-                               zone=b.zone,technique=technique,relative_speed=math.dist(p,q)/(end-start))
+                               zone=b.zone,technique=technique,relative_speed=math.dist(p,q)/(end-start),
+                               closing_speed=closing,position=position,
+                               swing_start=command.ready_at if not shoulder else start,
+                               lateral=abs(math.sin(math.atan2(separation[1],separation[0])-before[attacker].facing)))
     return first
 
 
@@ -631,12 +667,22 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
             players[key]=plan_ground_touch(ball,player,key,aim,action=action,quality=quality[key],
                                            delay=delays[key] if not contacts else 0.,limits=limits,time_origin=time_origin,surface=surface)
         excluded=overlapping(ball,players,excluded,now)
-        before=players
+        before=players;previous_ball=ball
         ball,players,events=advance_tick(ball,players,limits=limits,time_origin=time_origin,
                                         body_contacts=True,exclude=excluded,surface=surface)
         time=time_origin+ball.elapsed
-        incident=challenge_contact(defender,carrier,before,players,now,time,technique)
-        if incident and not incidents: incidents.append(incident)
+        incident=challenge_contact(defender,carrier,before,players,now,time,technique,limits=limits)
+        if incident:
+            # Interpolate the actual ball segment containing the challenge.
+            a=(previous_ball.elapsed,previous_ball.position)
+            for b in [(event['time'],event['position']) for event in events]+[(ball.elapsed,ball.position)]:
+                at=incident['time']-time_origin
+                if at<=b[0]+1e-10:
+                    f=min(1.,max(0.,(at-a[0])/(b[0]-a[0]))) if b[0]>a[0] else 0.
+                    incident['ball_position']=tuple(x+f*(y-x) for x,y in zip(a[1],b[1]))
+                    break
+                a=b
+            incidents.append(incident)
         for event in events:
             if event['kind']=='player_contact':
                 if event.get('action')=='tackle_contact' and event['player']==defender and owner==carrier:
