@@ -397,7 +397,8 @@ def moving_retention(ball, players, contact, time):
 
 
 def resolve_contact(state,event,mass_bound):
-    mass=event['body_mass_range'][mass_bound=='max_mass']
+    masses=event['body_mass_range']
+    mass=sum(masses)/2 if mass_bound=='mid_mass' else masses[mass_bound=='max_mass']
     velocity,spin=contact_impulse(state.velocity,state.spin,event['normal'],event['surface_velocity'],
                                 restitution=player_contact_restitution(event),body_mass=mass)
     return replace(state,velocity=velocity,spin=spin)
@@ -436,7 +437,7 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
         raise ValueError('A player-contact event is required')
     if type(max_ticks) is not int or max_ticks<=0:
         raise ValueError('Contact continuation requires a positive tick limit')
-    if mass_bound not in ('min_mass','max_mass'):
+    if mass_bound not in ('min_mass','mid_mass','max_mass'):
         raise ValueError('Unknown contact mass bound')
     excluded=set(exclude)
     excluded_zones=set()

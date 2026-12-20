@@ -3,6 +3,7 @@ import ball as ball_logic
 import duels, discipline, passing, movement
 from physics_clock import PhysicalFrame, plan_receiving_control, plan_pursuit, pursue_loose_ball, trace_contact_response, trace_live_pass, plan_keeper, trace_ground_duel
 import random, math
+from copy import deepcopy
 from collections import Counter
 from dataclasses import replace
 from types import MappingProxyType
@@ -12,7 +13,14 @@ from ratings import match_rating
 from utils import clamp, mean
 from league import table, fixtures, advance, player_totals
 
-def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
+def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_limit=None):
+    # Bounded validation only; never enter legacy play after physical execution.
+    if physical_pass_limit is not None:
+        if type(physical_pass_limit) is not int or physical_pass_limit<=0:
+            raise ValueError('Physical pass limit must be a positive integer')
+        s=deepcopy(s)
+        r=deepcopy(r)
+        shadow_movement=True
     if shadow_contacts and not shadow_movement:
         raise ValueError('Contact shadow requires movement shadow')
     add_benches(s); P=s['players']; detail=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:detail")
@@ -141,6 +149,15 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
     physics_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:pass_physics")
     delivery_shadow_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:delivery_shadow")
     cross_physics_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:cross_physics")
+    def short_launch(carrier,distance,direction,nearest):
+        skill=(eff(carrier,'passing')+eff(carrier,'technique'))/200
+        execution_pressure=clamp((5-nearest)/3,0,1)
+        desired=4+.08*distance
+        launch=math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)*max(.1,1+physics_rng.gauss(0,.035+.12*(1-skill)+.035*execution_pressure))
+        angle=physics_rng.gauss(0,.008+.035*(1-skill)+.012*execution_pressure+.12*execution_pressure**2*(1-skill)*min(1,5/max(distance,.1)))
+        bobble=physics_rng.random()<.025*(1-skill)*(1+execution_pressure)
+        return (launch*math.cos(direction+angle),launch*math.sin(direction+angle),.8 if bobble else 0),bobble,launch
+
     def pass_type(k,receiver,final=False):
         x,y=lane(k),lane(receiver)
         distance,advance,_=pass_geometry(receiver)
@@ -157,15 +174,15 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
         direct_option=1+awareness*(high+.6*(transition==i))
         types, weights=(['short','forward','backward','switch','through_ball','chipped','backheel','layoff','cutback'],[45 if distance<=25 else 0,25*direct_option if forward>.05 else 0,20 if forward<-.05 else 0,12*(1+awareness*(high+space)) if lateral>=30 else 0,(12 if final else 3)*(1+has(k,'vision'))*direct_option if forward>.1 and behind_line else 0,5*direct_option if distance>25 and (high>.4 or forward>.15) else 0,.10*(1+has(k,'flair')) if abs(forward)<.25 and x*y!=-1 else 0,8 if forward<-.05 and role(k)=='ST' else 0,15*(1+awareness*crowded) if final and x and not y and forward<0 else 0])
         return pass_rng.choices(types,weights)[0] if any(weights) else 'forward' if advance>0 else 'backward' if advance<0 else 'short'
-    def record_pass(k,receiver,kind,complete,stage,origin=None):
+    def record_pass(k,receiver,kind,complete,stage,origin=None,*,physical_end=None):
         nonlocal holder
         if stage=='build_up' and active_restart and active_restart[0]=='throw_in' and chain==step==0:
             kind='throw_in'
         e=dict(minute=minute,team=sides[i],player=p(k)['name'],recipient=p(receiver)['name'] if receiver else None,technique=kind,completed=complete,stage=stage)
         e["start_xy"]=list(ball_state.position[:2]) if origin is None else origin
         if receiver and kind!='throw_in' and stage!='cross':
-            advance=105*position(receiver,i,'attack')[2]-(e['start_xy'][0] if i==0 else 105-e['start_xy'][0])
-            lateral=abs(34*attack_width(receiver,i)-(e['start_xy'][1]-34)*(1 if i==0 else -1))
+            advance=105*position(receiver,i,'attack')[2]-(e['start_xy'][0] if i==0 else 105-e['start_xy'][0]) if physical_end is None else (1 if i==0 else -1)*(physical_end[0]-e['start_xy'][0])
+            lateral=abs(34*attack_width(receiver,i)-(e['start_xy'][1]-34)*(1 if i==0 else -1)) if physical_end is None else abs(physical_end[1]-e['start_xy'][1])
             distance=math.hypot(advance,lateral)
             e.update(distance=round(distance,2),direction='forward' if advance>2 else 'backward' if advance<-2 else 'sideways',length='short' if distance<10 else 'medium' if distance<=30 else 'long',switch=lateral>=36.576,progressive=advance>=10 and position(receiver,i,'attack')[2]>=.5)
             for category in ('direction','length'):
@@ -173,8 +190,10 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
             for category in ('switch','progressive'):
                 stats[k]['geometric_'+category]+=int(e[category])
                 stats[k]['geometric_'+category+'_completed']+=int(e[category] and complete)
-        holder=receiver if complete else None
-        if complete and receiver:
+        if physical_end is None: holder=receiver if complete else None
+        if physical_end is not None:
+            e['end_xy']=list(physical_end[:2])
+        elif complete and receiver:
             locate(i,position(receiver,i,"attack")[2],attack_width(receiver,i),action='reception')
             e["end_xy"]=list(ball_state.position[:2])
         e['player_id']=k
@@ -320,7 +339,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
             result['last_touch']=result['contacts'][-1]['player'] if result['contacts'] else result['first_contact']['player']
         result.update(terminal=recovery,elapsed=recovered.elapsed,end_xyz=recovered.position)
         return recovered,recovery_players,result
-    def shadow_execution(initial,kicker,team,receiver=None,contenders=(),*,action="short_pass",direct_goal=True):
+    def shadow_execution(initial,kicker,team,receiver=None,contenders=(),*,action="short_pass",direct_goal=True,authority=False):
         """All launched actions use the same clock, contacts and recovery."""
         advance_shadow(clock,observe=False)
         physical_surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
@@ -353,9 +372,10 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
             if contacted is not None and contact is not None
             and contact.get('kind')=='player_contact' else None)
         snapshots={}
+        bounds=('mid_mass',) if authority else ('min_mass','max_mass')
         if response is not None:
             continuations={}
-            for bound in ('min_mass','max_mass'):
+            for bound in bounds:
                 continued,continued_players,next_contact,impacts=trace_contact_response(
                     predicted,contact_players,contact,
                     mass_bound=bound,
@@ -382,11 +402,11 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
             response['continuations']=continuations
         loose_recoveries={}
         if contact is None:
-            for bound in ('min_mass','max_mass'):
+            for bound in bounds:
                 final,final_players,loose_recoveries[bound]=shadow_recovery(predicted,contact_players,bound,team,physical_surface,keeper_teams)
                 snapshots[bound]=(final,final_players)
         outcomes={}
-        for bound in ('min_mass','max_mass'):
+        for bound in bounds:
             branch=response['continuations'][bound] if response else {}
             recovery=branch.get('recovery') or loose_recoveries.get(bound) or {}
             terminal=recovery.get('terminal',branch.get('terminal',contact))
@@ -402,6 +422,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
             outcomes[bound]=dict(terminal=terminal,last_touch=frame.last_touch,restart=boundary,handling_review=handling_review,
                 holder=frame.holder,elapsed=frame.ball.elapsed,end_xyz=frame.ball.position,clock=frame.clock,
                 active_players=len(frame.players))
+            if authority: outcomes[bound]['touches']=touches
         if action=='shot' and contacted in keeper_teams:
             _,_,unopposed=trace_live_pass(initial,{},limits=shadow_limits,time_origin=clock,surface=physical_surface)
             for outcome in outcomes.values():
@@ -414,7 +435,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
         controller=terminals[0]['player'] if terminals and all(
             event and event['kind']=='controlled' and event['player']==terminals[0]['player']
             for event in terminals) else None
-        return dict(action=action,terminal=contact,elapsed=predicted.elapsed,end_xyz=predicted.position,
+        diagnostic=dict(action=action,terminal=contact,elapsed=predicted.elapsed,end_xyz=predicted.position,
                             launch_xyz=initial.position,launch_velocity=initial.velocity,launch_spin=initial.spin,
                             flight_impacts=tuple(flight_impacts),outcomes=outcomes,
                             keeper_contact=contacted if contacted is not None and role(contacted)=='GK' else None,
@@ -427,6 +448,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                             controlled_by=controller,
                             completion_candidate=controller in line[team] if controller is not None else None,
                             classification=defending.classify_pass_contact(contact,line[1-team],intent=contact_intent,controlled=controller==contacted and controller is not None))
+        return (frame,diagnostic) if authority else diagnostic
     def shadow_ground(carrier,defender,technique,move=None):
         if not shadow_contacts: return None
         advance_shadow(clock,observe=False)
@@ -490,6 +512,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                      key=lambda d:math.dist(physical_states[d].position,target),default=None)
         return shadow_execution(initial,k,i,receiver,tuple(d for d in (receiver,opponent) if d is not None),action='long_pass')
     def position(k,team,phase):
+        if physical_pass_limit is not None and k in physical_states:
+            x,y=physical_states[k].position
+            return role(k),(y-34)/34*(1 if team==0 else -1),(x if team==0 else 105-x)/105
         return movement_positions[team].get(k,phase_assignments[team][phase].get(k,(role(k),0,.5)))
     def defensive_width(k,team): return position(k,team,"defend")[1]
     def defensive_depth(k,team):
@@ -773,6 +798,66 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                 stats[receiver]['offsides']+=1
                 intervention(max(back,key=lambda d:eff(d,'decision')),'offsides_provoked','offside')
                 return True
+            if physical_pass_limit is not None:
+                if not active_restart or active_restart[0]!='kick_off':
+                    raise RuntimeError('Physical validation requires kickoff')
+                i=active_restart[1];j=1-i
+                holder=min((k for k in line[i] if role(k)!='GK'),
+                           key=lambda k:math.dist(physical_states[k].position,ball_state.position[:2]))
+                sign=1 if i==0 else -1
+                x,y=ball_state.position[:2]
+                physical_players[holder]=movement.PhysicalPlayer.stationary(
+                    i,(y-34)/34*sign-.171/34,(x if i==0 else 105-x)/105-.09/105,clock)
+                frame=PhysicalFrame(ball_state,MappingProxyType(dict(physical_players)),clock,holder,holder,None)
+                chain=step=0
+                stop='pass_limit';actions=[]
+                for _ in range(physical_pass_limit):
+                    carrier=frame.holder
+                    i=0 if carrier in line[0] else 1;j=1-i
+                    origin=frame.ball.position
+                    defenders=[k for k in line[j] if role(k)!='GK']
+                    options=[k for k in line[i] if k!=carrier and role(k)!='GK'
+                             and math.dist(origin[:2],physical_states[k].position)<=30]
+                    if not options: stop='no_short_receiver';break
+                    receiver=select_receiver(carrier,options)
+                    target=physical_states[receiver].position
+                    distance=math.dist(origin[:2],target)
+                    direction=math.atan2(target[1]-origin[1],target[0]-origin[0])
+                    nearest=min((math.dist(origin[:2],physical_states[k].position) for k in defenders),default=5.)
+                    velocity,_,_=short_launch(carrier,distance,direction,nearest)
+                    initial,launch_time=frame.launch(carrier,velocity)
+                    if abs(launch_time-clock)>1e-8: raise RuntimeError('Physical clocks diverged')
+                    opponent=min(defenders,key=lambda k:math.dist(physical_states[k].position,target),default=None)
+                    proposed,diagnostic=shadow_execution(initial,carrier,i,receiver,
+                        tuple(k for k in (receiver,opponent) if k is not None),authority=True)
+                    outcome=diagnostic['outcomes']['mid_mass']
+                    if outcome['handling_review']:
+                        stop='handling_review';break
+                    # Commit actual endpoint together, without legacy reception placement.
+                    frame=proposed
+                    ball_state=frame.ball
+                    physical_players.update(frame.players)
+                    clock=shadow_time=frame.clock
+                    holder=frame.holder
+                    complete=holder in line[i] and holder!=carrier and not any(e['player'] in line[j] for e in outcome['touches'])
+                    event=record_pass(carrier,holder if complete else receiver,'short',complete,'build_up',
+                                      list(origin[:2]),physical_end=frame.ball.position)
+                    event.update(intended_receiver=receiver,actual_holder=holder,physical_start=origin,
+                                 physical_end=frame.ball.position,start_clock=launch_time,physical_clock=clock,
+                                 last_touch=frame.last_touch,restart=frame.restart,terminal=outcome['terminal'],
+                                 touches=outcome['touches'])
+                    actions.append(event)
+                    if frame.restart:
+                        physical_path(0 if frame.last_touch in line[0] else 1,frame.last_touch,origin[:2],
+                                      outcome['terminal'],'physical pass boundary','short')
+                        stop='restart';break
+                    if holder is None:
+                        stop='loose_ball';break
+                return dict(mode='physical_pass_validation',stop_reason=stop,actions=actions,
+                    clock=frame.clock,holder=frame.holder,last_touch=frame.last_touch,restart=frame.restart,
+                    ball=frame.ball.snapshot(),players={k:dict(state=p.state,facing=p.facing) for k,p in frame.players.items()},
+                    score=score,ball_events=ball_events,reset_counts=dict(reset_counts))
+
             # Each minute contains several short possession chains. A failed pass ends its chain.
             creator=None; restart=None; next_transition=None
             if active_restart and active_restart[0] in ('corner','penalty','direct_free_kick'):
@@ -880,17 +965,12 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                     terminal=None
                     if kind=='short' and not from_goal_kick and not (active_restart and active_restart[0]=='throw_in' and chain==step==0):
                         distance,_,_=pass_geometry(receiver)
-                        skill=(eff(carrier,'passing')+eff(carrier,'technique'))/200
                         nearest=min((math.hypot(105*defensive_depth(d,j)-(pass_origin[0] if j==0 else 105-pass_origin[0]),34*defensive_width(d,j)-(pass_origin[1]-34)*(1 if j==0 else -1)) for d in defenders if d in line[j] and role(d)!='GK'),default=5)
-                        execution_pressure=clamp((5-nearest)/3,0,1)
-                        desired=4+.08*distance
-                        launch=math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)*max(.1,1+physics_rng.gauss(0,.035+.12*(1-skill)+.035*execution_pressure))
-                        angle=physics_rng.gauss(0,.008+.035*(1-skill)+.012*execution_pressure+.12*execution_pressure**2*(1-skill)*min(1,5/max(distance,.1)))
-                        bobble=physics_rng.random()<.025*(1-skill)*(1+execution_pressure)
                         sign=1 if i==0 else -1
                         direction=math.atan2(34+sign*34*attack_width(receiver,i)-pass_origin[1],105*(depth if i==0 else 1-depth)-pass_origin[0])
                         ux,uy=math.cos(direction),math.sin(direction)
-                        ball_state=ball_logic.BallState((*pass_origin,ball_logic.BALL_RADIUS),(launch*math.cos(direction+angle),launch*math.sin(direction+angle),.8 if bobble else 0))
+                        velocity,bobble,launch=short_launch(carrier,distance,direction,nearest)
+                        ball_state=ball_logic.BallState((*pass_origin,ball_logic.BALL_RADIUS),velocity)
                         contact_shadow=None
                         if shadow_contacts:
                             contact_shadow=shadow_execution(ball_state,carrier,i,receiver)

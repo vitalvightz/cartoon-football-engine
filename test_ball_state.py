@@ -2530,5 +2530,85 @@ class PhysicalFrameTests(unittest.TestCase):
         with self.assertRaises(ValueError): frame.launch('other',(5.,0.,0.))
 
 
+class BoundedPhysicalMatchTests(unittest.TestCase):
+    def test_consecutive_actions_preserve_ownership_clock_and_roster(self):
+        import engine, random
+        from copy import deepcopy
+        state=engine.new()
+        before=deepcopy(state)
+        rng=random.Random(8)
+        rng_before=rng.getstate()
+        h,a=engine.fixtures()[0][0]
+        frames=[]
+        launch=engine.PhysicalFrame.launch
+        def observe(frame,*args,**kwargs):
+            frames.append(frame)
+            return launch(frame,*args,**kwargs)
+        with patch.object(engine.PhysicalFrame,'launch',observe):
+            result=engine.match(state,h,a,rng,physical_pass_limit=3)
+        self.assertEqual(state,before)
+        self.assertEqual(rng.getstate(),rng_before)
+        self.assertEqual(result['mode'],'physical_pass_validation')
+        actions=result['actions']
+        self.assertEqual(len(actions),3)
+        self.assertFalse(actions[0]['completed'])
+        self.assertTrue(actions[0]['actual_holder'].startswith(a+'/'))
+        self.assertTrue(actions[1]['completed'])
+        self.assertTrue(actions[1]['actual_holder'].startswith(a+'/'))
+        self.assertEqual(result['stop_reason'],'loose_ball')
+        self.assertIsNone(result['holder'])
+        self.assertEqual(result['reset_counts'],{'kick_off':1})
+        self.assertEqual(len(result['players']),22)
+        for index,(event,frame) in enumerate(zip(actions,frames)):
+            self.assertEqual(len(frame.players),22)
+            self.assertEqual(event['player_id'],frame.holder)
+            self.assertEqual(event['physical_start'],frame.ball.position)
+            self.assertEqual(event['start_clock'],frame.clock)
+            self.assertGreater(event['physical_clock'],frame.clock)
+            if index:
+                previous=actions[index-1]
+                self.assertEqual(event['player_id'],previous['actual_holder'])
+                self.assertEqual(event['physical_start'],previous['physical_end'])
+                self.assertEqual(event['start_clock'],previous['physical_clock'])
+                self.assertEqual(set(frame.players),set(frames[index-1].players))
+                for key,player in frame.players.items():
+                    prior=frames[index-1].players[key]
+                    self.assertLessEqual(math.dist(player.position,prior.position),
+                                         8*(frame.clock-frames[index-1].clock)+1e-6)
+        self.assertEqual(result['ball']['position'],actions[-1]['physical_end'])
+        self.assertEqual(result['clock'],actions[-1]['physical_clock'])
+        for key,player in result['players'].items():
+            self.assertTrue(all(math.isfinite(v) for v in (*player['state'],player['facing'])))
+            self.assertLessEqual(math.dist(player['state'][:2],frames[-1].players[key].position),
+                                 8*(result['clock']-frames[-1].clock)+1e-6)
+
+    def test_actual_touchline_exit_sets_correct_restart(self):
+        import engine,random
+        h,a=engine.fixtures()[0][0]
+        launch=engine.PhysicalFrame.launch
+        # Force an overhit delivery, not its outcome; use the real shared solver.
+        def overhit(frame,kicker,velocity):
+            return launch(frame,kicker,(0.,35.,0.))
+        with patch.object(engine.PhysicalFrame,'launch',overhit):
+            result=engine.match(engine.new(),h,a,random.Random(8),physical_pass_limit=3)
+        self.assertEqual(result['stop_reason'],'restart')
+        self.assertEqual(len(result['actions']),1)
+        event=result['actions'][0]
+        self.assertEqual(event['terminal']['kind'],'touchline')
+        self.assertEqual(result['restart'],('throw_in',1))
+        self.assertTrue(result['last_touch'].startswith(h+'/'))
+        self.assertEqual(result['ball']['position'],event['terminal']['position'])
+        self.assertGreaterEqual(result['ball']['position'][1],68+ball.BALL_RADIUS-1e-8)
+        self.assertIsNone(result['holder'])
+        self.assertEqual(result['reset_counts'],{'kick_off':1})
+
+    def test_invalid_limit(self):
+        import engine,random
+        h,a=engine.fixtures()[0][0]
+        for limit in (0,-1,True,1.5,'3'):
+            with self.subTest(limit=limit),self.assertRaises(ValueError):
+                engine.match(engine.new(),h,a,random.Random(8),physical_pass_limit=limit)
+
+
 if __name__=='__main__':
     unittest.main()
