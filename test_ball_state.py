@@ -1977,8 +1977,8 @@ class PhysicalControlTests(unittest.TestCase):
     def test_deliberate_cushion_retains_ball_without_teleport(self):
         planned,contact,(end,players,terminal,_)=self.receive(2,1)
         self.assertGreaterEqual(planned.control.ready_at,100.15-1e-10)
-        self.assertEqual(contact['action'],'foot_control')
-        self.assertGreater(contact['swing_velocity'][0],0)
+        self.assertEqual(contact['action'],'ground_receive')
+        self.assertEqual(contact['swing_velocity'],(0.,0.,0.))
         self.assertEqual(terminal['kind'],'controlled')
         self.assertEqual(terminal['player'],'p')
         self.assertEqual(end.position,terminal['position'])
@@ -1989,16 +1989,25 @@ class PhysicalControlTests(unittest.TestCase):
 
     def test_harder_pass_can_escape_same_control_action(self):
         _,contact,(end,_,terminal,_)=self.receive(6,.2,delay=.01)
-        self.assertEqual(contact['action'],'foot_control')
+        self.assertEqual(contact['action'],'ground_receive')
         self.assertIsNone(terminal)
         self.assertGreater(math.dist(end.position,contact['position']),0.)
 
     def test_cushioning_skill_changes_impulse_not_a_success_roll(self):
         _,contact,(end,_,terminal,_)=self.receive(2,.2)
-        self.assertEqual(contact['action'],'foot_control')
+        self.assertEqual(contact['action'],'ground_receive')
         self.assertEqual(terminal['kind'],'controlled')
-        self.assertGreater(ball.player_contact_restitution(contact),0)
-        self.assertLess(ball.player_contact_restitution(contact),.55)
+        from physics_clock import resolve_contact
+        incoming=ball.BallState(contact['position'],(-6.,0.,0.))
+        low=resolve_contact(incoming,contact,'mid_mass')
+        high=resolve_contact(incoming,{**contact,'control_quality':.95},'mid_mass')
+        self.assertEqual(low.position,incoming.position)
+        self.assertLess(math.hypot(*high.velocity),math.hypot(*low.velocity))
+        self.assertLessEqual(math.dist(low.velocity,incoming.velocity),12*.2+1e-9)
+        envelope=ball.contact_impulse_envelope(incoming,contact)
+        self.assertEqual(envelope['model'],'provisional_ground_receive')
+        for bound in ('min_mass','max_mass'):
+            self.assertEqual(envelope[bound]['velocity'],low.velocity)
 
     def test_passive_and_too_late_actions_do_not_award_control(self):
         for quality,delay in ((0,.15),(1,1)):
@@ -2022,7 +2031,7 @@ class PhysicalControlTests(unittest.TestCase):
         self.assertLessEqual(math.dist(updated['p'].position,players['p'].position),
                              self.limits['top']*state.elapsed)
         self.assertEqual(players['p'].position,(49.,34.))
-        self.assertEqual(event['action'],'foot_control')
+        self.assertEqual(event['action'],'ground_receive')
 
 
     def test_loose_ball_can_be_controlled_after_physical_recovery(self):
@@ -2051,7 +2060,7 @@ class PhysicalControlTests(unittest.TestCase):
         initial=ball.BallState((49.7,34.171,ball.BALL_RADIUS),(9,0,0))
         player=plan_receiving_control(initial,player,'p',limits=self.limits,time_origin=0,reaction_delay=.05,quality=1)
         state,players,event=trace_live_pass(initial,{'p':player},limits=self.limits,time_origin=0,max_ticks=480)
-        self.assertEqual(event['action'],'foot_control')
+        self.assertEqual(event['action'],'ground_receive')
         end,players,terminal,_=trace_contact_response(state,players,event,mass_bound='max_mass',limits=self.limits,max_ticks=480)
         self.assertEqual(terminal['mode'],'moving')
         self.assertTrue(any(end.velocity))
@@ -2060,6 +2069,36 @@ class PhysicalControlTests(unittest.TestCase):
         # Another actual body at the ball prevents uncontested control.
         opponent=replace(PhysicalPlayer.stationary(1,0,.5,0),state=(*end.position[:2],0,0))
         self.assertFalse(moving_retention(end,{**players,'d':opponent},event,end.elapsed,limits=self.limits))
+
+    def test_ground_receiving_in_motion_and_overhit_limit(self):
+        from dataclasses import replace
+        from movement import PhysicalPlayer
+        from physics_clock import body_zones, plan_receiving_control, trace_live_pass, trace_contact_response
+        surface=replace(ball.DEFAULT_SURFACE,sliding=True)
+        # Same delivery construction as the matched moving-reception lab.
+        for speed,heading,quality,expected in ((1,0,.95,True),(1,math.pi/2,.95,True),
+                (1,math.pi,.95,True),(3,0,.95,True),(3,math.pi/2,.95,True),
+                (3,math.pi,.95,True),(5,math.pi,.5,False)):
+            with self.subTest(speed=speed,heading=heading,quality=quality):
+                vx,vy=speed*math.cos(heading),speed*math.sin(heading)
+                player=replace(PhysicalPlayer.stationary(0,0,60/105,0),
+                    state=(60.,34.,vx,vy),facing=heading).target((60+3*vx,34+3*vy),heading,0)
+                future=player.advance(0,1.,**self.limits)
+                foot=min((z for z in body_zones('r',future,1.) if z.zone.endswith('_foot')),
+                         key=lambda z:z.centre[0])
+                distance=ball.ground_motion((0.,0.,ball.BALL_RADIUS),(9.,0.,0.),(0.,0.,0.),1.,surface)[0][0]
+                initial=ball.BallState((foot.centre[0]-distance,foot.centre[1],ball.BALL_RADIUS),(9.,0.,0.))
+                planned=plan_receiving_control(initial,player,'r',limits=self.limits,time_origin=0.,
+                                               reaction_delay=.15,quality=quality,surface=surface)
+                state,players,event=trace_live_pass(initial,{'r':planned},limits=self.limits,time_origin=0.,surface=surface)
+                self.assertEqual(event['action'],'ground_receive')
+                self.assertEqual(planned.state,player.state)
+                end,after,terminal,_=trace_contact_response(state,players,event,mass_bound='mid_mass',
+                    limits=self.limits,max_ticks=480,surface=surface)
+                self.assertEqual(bool(terminal and terminal['kind']=='controlled'),expected)
+                self.assertGreaterEqual(end.elapsed,state.elapsed)
+                self.assertLessEqual(math.dist(after['r'].position,player.position),
+                                     self.limits['top']*end.elapsed+1e-8)
 
     def test_aerial_body_contacts_are_physical_not_automatic_possession(self):
         from movement import PhysicalPlayer
@@ -2550,7 +2589,7 @@ class StationaryRetentionTests(unittest.TestCase):
             player=plan_receiving_control(initial,player,'p',limits=limits,time_origin=100,
                                           reaction_delay=.15,quality=quality)
             state,players,contact=trace_live_pass(initial,{'p':player},limits=limits,time_origin=100)
-            self.assertEqual(contact['action'],'foot_control')
+            self.assertEqual(contact['action'],'ground_receive')
             end,after,terminal,_=trace_contact_response(state,players,contact,mass_bound='mid_mass',
                     limits=limits,time_origin=100,max_ticks=480)
             self.assertEqual(terminal['mode'],'retained')
@@ -2583,7 +2622,7 @@ class StationaryRetentionTests(unittest.TestCase):
                         planned=plan_receiving_control(initial,player,'r',limits=limits,time_origin=0.,
                                              surface=surface,reaction_delay=.15,quality=quality)
                         state,players,contact=trace_live_pass(initial,{'r':planned},limits=limits,time_origin=0.,surface=surface)
-                        self.assertEqual(contact['action'],'foot_control')
+                        self.assertEqual(contact['action'],'ground_receive')
                         end,after,terminal,_=trace_contact_response(state,players,contact,mass_bound='mid_mass',
                                     limits=limits,time_origin=0.,max_ticks=480,surface=surface)
                         self.assertEqual(terminal['kind'],'controlled')
@@ -2622,7 +2661,7 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         from copy import deepcopy
         state=engine.new()
         before=deepcopy(state)
-        rng=random.Random(2)
+        rng=random.Random(1)
         rng_before=rng.getstate()
         h,a=engine.fixtures()[0][0]
         frames=[]

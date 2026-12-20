@@ -405,13 +405,29 @@ def contact_impulse(velocity,spin,normal,surface_velocity=(0,0,0),restitution=.5
 def player_contact_restitution(event):
     # Provisional cushioning coefficient; only a deliberate cushioning
     # action can modify passive restitution. This is not a success probability.
-    return .55*(1-event['control_quality']) if event.get('action') in ('foot_control','thigh_control','chest_control','hand_save') else .55
+    return .55*(1-event['control_quality']) if event.get('action') in ('foot_control','ground_receive','thigh_control','chest_control','hand_save') else .55
+
+
+def player_contact_response(state,event,body_mass,*,restitution=None,friction=.2):
+    """Resolve an actual contact; routine ground receiving is an active technical touch."""
+    if event.get('action')=='ground_receive' and state.position[2]<=BALL_RADIUS and not state.velocity[2]:
+        # Provisional capacity: up to 12 m/s of relative ball-speed change,
+        # scaled by technique. Not a measured human limit or a success roll.
+        relative=tuple(v-u for v,u in zip(state.velocity,event['surface_velocity']))
+        speed=math.hypot(*relative)
+        fraction=min(1.,12.*event['control_quality']/speed) if speed else 1.
+        return (tuple(v-fraction*r for v,r in zip(state.velocity,relative)),
+                tuple(w*(1-fraction) for w in state.spin))
+    return contact_impulse(state.velocity,state.spin,event['normal'],event['surface_velocity'],
+                           restitution=player_contact_restitution(event) if restitution is None else restitution,
+                           friction=friction,body_mass=body_mass)
 
 
 def contact_impulse_envelope(state,event,*,restitution=None,friction=.2):
     """Return a deterministic impulse sensitivity envelope for a player contact.
 
     The player's provisional effective-mass interval is evaluated at both bounds.
+    Ground receiving uses the same mass-independent active touch at either bound.
     This is diagnostic shadow data: it does not mutate the player or claim control.
     """
     if event is None or event.get('kind')!='player_contact':
@@ -429,12 +445,10 @@ def contact_impulse_envelope(state,event,*,restitution=None,friction=.2):
         raise ValueError("Player contact requires a normal and surface velocity")
     results=[]
     for mass in mass_range:
-        velocity,spin=contact_impulse(
-            state.velocity,state.spin,normal,surface_velocity,
-            restitution=restitution,friction=friction,body_mass=mass)
+        velocity,spin=player_contact_response(state,event,mass,restitution=restitution,friction=friction)
         results.append(dict(body_mass=mass,velocity=velocity,spin=spin))
     return dict(min_mass=results[0],max_mass=results[1],
-                mass_range=mass_range,model='provisional_effective_mass_bounds')
+                mass_range=mass_range,model='provisional_ground_receive' if event.get('action')=='ground_receive' and state.position[2]<=BALL_RADIUS and not state.velocity[2] else 'provisional_effective_mass_bounds')
 
 
 
@@ -596,7 +610,7 @@ class MovingContact:
 # Foot and head are informed by kick/heading studies; others are sensitivity ranges.
 EFFECTIVE_MASS_RANGES={'foot':(1.,5.),'shin':(2.,6.),'thigh':(3.,12.),'head':(4.,6.),
                        'hand':(.5,3.),'arm':(1.,5.),'torso':(25.,40.),'chest':(10.,25.)}
-CONTACT_ACTION_ZONES={'kick':'foot','foot_control':'foot','shin_block':'shin','thigh_control':'thigh',
+CONTACT_ACTION_ZONES={'kick':'foot','foot_control':'foot','ground_receive':'foot','shin_block':'shin','thigh_control':'thigh',
                       'dribble_touch':'foot','tackle_contact':'foot','header':'head','braced_header':'head','hand_save':'hand','arm_block':'arm',
                       'chest_control':'chest','chest_block':'chest','body_block':'torso'}
 

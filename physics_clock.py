@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from types import MappingProxyType
 from collections.abc import Mapping
 import math
-from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, contact_impulse, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, forecast_ball, foot_anchor, swept_contact, in_box, boundary_restart
+from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, swept_contact, in_box, boundary_restart
 from movement import PhysicalPlayer, body_frame, BodyPose, Jump, Dive, GRAVITY
 
 
@@ -234,6 +234,12 @@ def plan_receiving_control(ball, player, key, *, limits, time_origin, reaction_d
     available=predicted.elapsed-ball.elapsed-reaction_delay
     if available<=0 or quality<=0:
         return player
+    # A routine ground touch uses the existing neutral foot geometry. Timing
+    # arms the contact, not a prescribed limb path or a guaranteed outcome.
+    if contact['zone'].endswith('_foot') and predicted.position[2]<=BALL_RADIUS and not predicted.velocity[2]:
+        ready=time_origin+ball.elapsed+reaction_delay
+        sweep=LimbSweep(contact['zone'],(0.,0.,0.),(0.,0.,0.),arrival-ready+PHYSICS_DT,limits['top'])
+        return replace(player,control=FootControl(sweep,ready,quality,'ground_receive'))
     at_contact=players[key]
     zone=next(zone for zone in body_zones(key,at_contact,arrival) if zone.zone==contact['zone'])
     forward,right,_=body_frame(at_contact.facing)
@@ -416,7 +422,7 @@ def moving_retention(ball, players, contact, time, *, limits):
     using the existing acceleration limit. It is a provisional constant-ball-
     velocity estimate, not an attachment or a second collision resolver.
     """
-    if contact is None or contact.get('action') not in ('foot_control','dribble_touch','tackle_contact') or ball.position[2]>BALL_RADIUS or ball.velocity[2]:
+    if contact is None or contact.get('action') not in ('foot_control','ground_receive','dribble_touch','tackle_contact') or ball.position[2]>BALL_RADIUS or ball.velocity[2]:
         return False
     key=contact['player']
     player=players[key]
@@ -440,8 +446,7 @@ def moving_retention(ball, players, contact, time, *, limits):
 def resolve_contact(state,event,mass_bound):
     masses=event['body_mass_range']
     mass=sum(masses)/2 if mass_bound=='mid_mass' else masses[mass_bound=='max_mass']
-    velocity,spin=contact_impulse(state.velocity,state.spin,event['normal'],event['surface_velocity'],
-                                restitution=player_contact_restitution(event),body_mass=mass)
+    velocity,spin=player_contact_response(state,event,mass)
     return replace(state,velocity=velocity,spin=spin)
 
 
@@ -497,13 +502,13 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
         if contact is not None:
             # A deliberate cushioning action uses a provisional restitution
             # coefficient, not a roll.
-            if contact.get('action') in ('foot_control','chest_control','thigh_control','header'):
+            if contact.get('action') in ('foot_control','ground_receive','chest_control','thigh_control','header'):
                 surface=replace(surface,sliding=True)
             state=resolve_contact(state,contact,mass_bound)
             key=contact['player']
             # A passive rebound off the receiver's own body does not erase
             # their deliberate reception; another player or deliberate action does.
-            if (last_contact is None or last_contact.get('action') not in ('foot_control','dribble_touch','tackle_contact')
+            if (last_contact is None or last_contact.get('action') not in ('foot_control','ground_receive','dribble_touch','tackle_contact')
                     or contact.get('action') is not None
                     or contact['player']!=last_contact['player']):
                 last_contact=contact
@@ -835,7 +840,7 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
             if event['kind']=='player_contact':
                 if event.get('action')=='tackle_contact' and event['player']==defender and owner==carrier:
                     tackle_contacts.append(event)
-                if owner!=event['player'] or event.get('action') not in ('dribble_touch','foot_control','tackle_contact'):
+                if owner!=event['player'] or event.get('action') not in ('dribble_touch','foot_control','ground_receive','tackle_contact'):
                     retained=None;owner=None
                 contacts.append(event);last=event
                 ball=resolve_contact(ball,event,mass_bound);excluded.add(event['player'])
