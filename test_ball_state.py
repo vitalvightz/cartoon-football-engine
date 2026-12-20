@@ -1696,8 +1696,6 @@ class MovementRestRegressionTests(unittest.TestCase):
             with self.assertRaises(ValueError): step_player_si(50,34,speed,0,60,34,8,4,6,1/240)
 
 
-if __name__=='__main__':
-    unittest.main()
 
 
 class SharedClockTests(unittest.TestCase):
@@ -1743,3 +1741,28 @@ class SharedBodyContactTests(unittest.TestCase):
         self.assertGreater(state.elapsed,0)
         self.assertLess(state.elapsed,ball.PHYSICS_DT)
         self.assertEqual(players['p'],player.advance(0,state.elapsed,**limits))
+
+
+class ContactCullingTests(unittest.TestCase):
+    def test_culling_matches_reference(self):
+        import random
+        rng=random.Random(718)
+        for _ in range(500):
+            start=(50.,34.,1.)
+            end=tuple(x+rng.uniform(-.2,.2) for x in start)
+            players=tuple(ball.MovingContact(str(i),tuple(x+rng.uniform(-1,1) for x in start),tuple(rng.uniform(-8,8) for _ in start),.15,'shin',ball.PHYSICS_DT) for i in range(22))
+            self.assertEqual(ball.earliest_player_contact(start,end,0,ball.PHYSICS_DT,players),ball.earliest_player_contact(start,end,0,ball.PHYSICS_DT,players,cull=False))
+
+    def test_culling_preserves_fast_crossing_and_inactive_zones(self):
+        dt=ball.PHYSICS_DT
+        start,end=(0.,0.,1.),(.2,0.,1.)
+        active=ball.MovingContact('active',(.3,0.,1.),(-8.,0.,0.),.1,'shin',dt)
+        inactive=ball.MovingContact('inactive',(.22,0.,1.),(0.,0.,0.),.1,'shin',0.)
+        hit=ball.earliest_player_contact(start,end,0,dt,(inactive,active))
+        self.assertIsNotNone(hit)
+        self.assertEqual(hit[1].player,'active')
+        self.assertEqual(hit,ball.earliest_player_contact(start,end,0,dt,(inactive,active),cull=False))
+
+
+if __name__=='__main__':
+    unittest.main()

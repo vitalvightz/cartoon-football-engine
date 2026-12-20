@@ -614,7 +614,7 @@ def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=N
     return tuple(out)
 
 
-def earliest_player_contact(start,end,elapsed,dt,players):
+def earliest_player_contact(start,end,elapsed,dt,players,*,cull=True):
     """Sweep in the player's moving reference frame, returning first approaching contact."""
     first=None
     for player in players:
@@ -624,7 +624,11 @@ def earliest_player_contact(start,end,elapsed,dt,players):
         lower,upper=(lo-elapsed)/dt,(hi-elapsed)/dt
         a=tuple(p+(q-p)*lower-c-v*lo for p,q,c,v in zip(start,end,player.centre,player.velocity))
         b=tuple(p+(q-p)*upper-c-v*hi for p,q,c,v in zip(start,end,player.centre,player.velocity))
-        fraction=swept_contact(a,b,(0,0,0),BALL_RADIUS+player.radius)
+        radius=BALL_RADIUS+player.radius
+        # A relative swept segment entirely outside any slab cannot hit the sphere.
+        if cull and any(min(x,y)>radius or max(x,y)<-radius for x,y in zip(a,b)):
+            continue
+        fraction=swept_contact(a,b,(0,0,0),radius)
         if fraction is None: continue
         offset=tuple(x+fraction*(y-x) for x,y in zip(a,b))
         length=math.hypot(*offset)
