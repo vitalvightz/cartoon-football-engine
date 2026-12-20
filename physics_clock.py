@@ -2,7 +2,7 @@
 from dataclasses import replace
 import math
 from ball import BALL_RADIUS, PHYSICS_DT, contact_impulse, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, forecast_ball, foot_anchor
-from movement import body_frame, BodyPose
+from movement import body_frame, BodyPose, Jump, GRAVITY
 
 
 def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exclude=(), time_origin=0., **ball_options):
@@ -141,13 +141,14 @@ def plan_receiving_control(ball, player, key, *, limits, time_origin, reaction_d
 plan_foot_control=plan_receiving_control
 
 
-def pursue_loose_ball(ball, players, candidates, *, limits, time_origin, max_ticks=1920, surface=DEFAULT_SURFACE):
+def plan_pursuit(ball, players, candidates, *, limits, time_origin, max_ticks=1920, surface=DEFAULT_SURFACE, jump_speeds=None):
     """Give nominated players a delayed cue to a forecast intercept point.
 
     Candidates map IDs to (reaction delay, cushioning quality). Planning uses
     spaced forecasts, but the shared 240 Hz sweep resolves the actual first touch.
     """
     players=dict(players)
+    jump_speeds=jump_speeds or {}
     now=time_origin+ball.elapsed
     moving=any(ball.velocity) or ball.position[2]>BALL_RADIUS or any(ball.spin[:2])
     path=forecast_ball(ball,max_ticks,surface=surface) if moving else None
@@ -179,15 +180,36 @@ def pursue_loose_ball(ball, players, candidates, *, limits, time_origin, max_tic
                 point=path.position_at(at)
                 proposed=target_at(key,player,point,delay)
                 future=proposed.advance(now,time_origin+at,**limits)
-                gap=min(math.dist(point,zone.centre)-BALL_RADIUS-zone.radius
-                        for zone in body_zones(key,future,time_origin+at)
-                        if zone.zone.split('_')[-1] in ('foot','thigh','chest','head'))
+                def separation(snapshot):
+                    return min(math.dist(point,zone.centre)-BALL_RADIUS-zone.radius
+                               for zone in body_zones(key,snapshot,time_origin+at)
+                               if zone.zone.split('_')[-1] in ('foot','thigh','chest','head'))
+                gap=separation(future)
+                # Choose a reachable jump from the same predicted trajectory.
+                # Take-off is a cue; actual contact still uses the shared sweep.
+                if gap>0 and key in jump_speeds:
+                    head=next(z for z in body_zones(key,future,time_origin+at) if z.zone=='head')
+                    rise=point[2]-head.centre[2]
+                    speed=min(jump_speeds[key],math.sqrt(2*GRAVITY*max(0.,rise)))
+                    start=time_origin+at-speed/GRAVITY
+                    if speed>0 and start>=now+delay and (player.jump is None or start>=player.jump.ready_at):
+                        jump=Jump(start,speed,.25)
+                        airborne=separation(replace(future,jump=jump))
+                        if airborne<gap:
+                            proposed=replace(proposed,jump=jump)
+                            gap=airborne
                 if gap<best:
                     chosen,best=proposed,gap
                 if gap<=0:
                     break
         players[key]=plan_receiving_control(ball,chosen,key,limits=limits,time_origin=time_origin,
                                              reaction_delay=delay,quality=quality,surface=surface)
+    return players
+
+
+def pursue_loose_ball(ball, players, candidates, *, limits, time_origin, max_ticks=1920, surface=DEFAULT_SURFACE, jump_speeds=None):
+    players=plan_pursuit(ball,players,candidates,limits=limits,time_origin=time_origin,
+                         max_ticks=max_ticks,surface=surface,jump_speeds=jump_speeds)
     return trace_live_pass(ball,players,limits=limits,time_origin=time_origin,
                            max_ticks=max_ticks,stop_at_rest=False,surface=surface)
 
@@ -305,7 +327,7 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
     return state,players,None,tuple(impacts)
 
 
-def trace_live_pass(ball, players, *, limits, time_origin, passer=None, max_ticks=1920, stop_at_rest=True, surface=DEFAULT_SURFACE):
+def trace_live_pass(ball, players, *, limits, time_origin, passer=None, max_ticks=1920, stop_at_rest=True, surface=DEFAULT_SURFACE, impacts=None):
     """Advance a launched pass until contact, exit, rest or the safety horizon."""
     excluded={passer} if passer is not None else set()
     for _ in range(max_ticks):
@@ -314,6 +336,7 @@ def trace_live_pass(ball, players, *, limits, time_origin, passer=None, max_tick
         excluded=overlapping(ball,players,excluded,time_origin+ball.elapsed)
         ball,players,events=advance_tick(ball,players,limits=limits,body_contacts=True,
                                         exclude=excluded,time_origin=time_origin,surface=surface)
+        if impacts is not None: impacts.extend(events)
         for event in events:
             if event['kind'] not in ('ground','goal_frame'):
                 return ball,players,event

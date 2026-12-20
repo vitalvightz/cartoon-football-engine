@@ -1,7 +1,7 @@
 import squads, defending
 import ball as ball_logic
 import duels, discipline, passing, movement
-from physics_clock import plan_receiving_control, pursue_loose_ball, trace_contact_response, trace_live_pass
+from physics_clock import plan_receiving_control, plan_pursuit, pursue_loose_ball, trace_contact_response, trace_live_pass
 import random, math
 from collections import Counter
 from dataclasses import replace
@@ -138,6 +138,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
     move_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:movement")
     pass_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:passes")
     physics_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:pass_physics")
+    delivery_shadow_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:delivery_shadow")
     cross_physics_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:cross_physics")
     def pass_type(k,receiver,final=False):
         x,y=lane(k),lane(receiver)
@@ -294,6 +295,113 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                     worst.append(dict(error_m=error,time=now,player=k,action=action,position=player.position,legacy_position=xy,target=target,active_target=player.active.target,target_error_m=math.dist(player.position,player.active.target),velocity=player.state[2:],facing=player.facing,pending=player.pending is not None))
                     worst.sort(key=lambda x:x['error_m'],reverse=True); del worst[10:]
                 physical_players[k]=player.target(target,movement.target_facing(player.position,(player.position[0]+player.state[2],player.position[1]+player.state[3]),ball_state.position[:2] if math.hypot(*player.state[2:])<1 else None,player.facing),now)
+    def shadow_execution(initial,kicker,team,receiver=None,contenders=(),*,action="short_pass",direct_goal=True):
+        """All launched actions use the same clock, contacts and recovery."""
+        advance_shadow(clock,observe=False)
+        physical_surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
+        initial_players=dict(physical_states)
+        def cue(k):
+            return .15+.25*(1-eff(k,'decision')/100),eff(k,'first_touch')/100
+        def jump_speeds(keys):
+            # Provisional capability mapping, not a probability of winning.
+            return {k:math.sqrt(2*ball_logic.GRAVITY*(.2+.4*eff(k,'jumping_reach')/100)) for k in keys}
+        if contenders:
+            initial_players=plan_pursuit(initial,initial_players,{k:cue(k) for k in contenders if k in initial_players},
+                limits=shadow_limits,time_origin=clock,surface=physical_surface,jump_speeds=jump_speeds(contenders))
+        elif receiver in initial_players:
+            delay,quality=cue(receiver)
+            initial_players[receiver]=plan_receiving_control(
+                initial,initial_players[receiver],receiver,limits=shadow_limits,
+                time_origin=clock,reaction_delay=delay,quality=quality,surface=physical_surface)
+        flight_impacts=[]
+        predicted,contact_players,contact=trace_live_pass(initial,initial_players,limits=shadow_limits,time_origin=clock,passer=kicker,surface=physical_surface,impacts=flight_impacts)
+        contacted=contact.get('player') if contact is not None else None
+        contact_intent=None
+        if contacted in line[1-team] and contacted in contact_players:
+            contact_intent=defending.pass_contact_intent(
+                initial_players[contacted],contact_players[contacted],contact)
+        response=(ball_logic.contact_impulse_envelope(predicted,contact)
+                  if contact is not None and contact.get('kind')=='player_contact' else None)
+        touch_assessment=(ball_logic.first_touch_assessment(
+            predicted,contact,min(99,eff(contacted,'first_touch')))
+            if contacted is not None and contact is not None
+            and contact.get('kind')=='player_contact' else None)
+        def shadow_recovery(state,players,bound):
+            nearest=[min((k for k in line[t] if k in players),
+                         key=lambda k:math.dist(players[k].position,state.position[:2]),
+                         default=None) for t in (team,1-team)]
+            recovered,recovery_players,recovery=pursue_loose_ball(
+                state,players,
+                {k:cue(k) for k in nearest if k is not None},
+                limits=shadow_limits,time_origin=clock,max_ticks=960,surface=physical_surface,jump_speeds=jump_speeds(k for k in nearest if k is not None))
+            result=dict(first_contact=recovery)
+            if recovery and recovery['kind']=='player_contact':
+                recovered,_,recovery,recovery_events=trace_contact_response(
+                    recovered,recovery_players,recovery,mass_bound=bound,
+                    limits=shadow_limits,time_origin=clock,max_ticks=480,surface=physical_surface)
+                result['contacts']=tuple(item for item in recovery_events if item['kind']=='player_contact')
+                result['last_touch']=result['contacts'][-1]['player'] if result['contacts'] else result['first_contact']['player']
+            result.update(terminal=recovery,elapsed=recovered.elapsed,end_xyz=recovered.position)
+            return result
+        if response is not None:
+            continuations={}
+            for bound in ('min_mass','max_mass'):
+                continued,continued_players,next_contact,impacts=trace_contact_response(
+                    predicted,contact_players,contact,
+                    mass_bound=bound,
+                    limits=shadow_limits,time_origin=clock,
+                    exclude=(kicker,),max_ticks=480 if contact.get('action') else 120,surface=physical_surface)
+                recovery_info=shadow_recovery(continued,continued_players,bound) if next_contact is None else None
+                continuations[bound]=dict(
+                    elapsed=continued.elapsed,end_xyz=continued.position,
+                    velocity=continued.velocity,spin=continued.spin,
+                    terminal=next_contact,
+                    termination=next_contact['kind'] if next_contact and next_contact['kind']=='controlled' else 'boundary' if next_contact else 'rest'
+                    if not any(continued.velocity) and continued.position[2]<=ball_logic.BALL_RADIUS
+                    and not any(continued.spin[:2]) else 'horizon',
+                    impacts=tuple(item['kind'] for item in impacts),
+                    contacts=tuple(item for item in impacts if item['kind']=='player_contact'),
+                    recovery=recovery_info,
+                    last_touch=next((item['player'] for item in reversed(impacts)
+                                     if item['kind']=='player_contact'),contacted))
+            response['continuations']=continuations
+        loose_recoveries={bound:shadow_recovery(predicted,contact_players,bound)
+                          for bound in ('min_mass','max_mass')} if contact is None else {}
+        outcomes={}
+        for bound in ('min_mass','max_mass'):
+            branch=response['continuations'][bound] if response else {}
+            recovery=branch.get('recovery') or loose_recoveries.get(bound) or {}
+            terminal=recovery.get('terminal',branch.get('terminal',contact))
+            last_touch=recovery.get('last_touch',branch.get('last_touch',kicker))
+            boundary=ball_logic.boundary_restart(terminal,team if last_touch in line[team] else 1-team,direct_goal) if terminal and terminal.get('side') is not None else None
+            outcomes[bound]=dict(terminal=terminal,last_touch=last_touch,restart=boundary)
+        terminals=[item['terminal'] for item in outcomes.values()]
+        controller=terminals[0]['player'] if terminals and all(
+            event and event['kind']=='controlled' and event['player']==terminals[0]['player']
+            for event in terminals) else None
+        return dict(action=action,terminal=contact,elapsed=predicted.elapsed,end_xyz=predicted.position,
+                            launch_xyz=initial.position,launch_velocity=initial.velocity,launch_spin=initial.spin,
+                            flight_impacts=tuple(flight_impacts),outcomes=outcomes,
+                            keeper_contact=contacted if contacted is not None and role(contacted)=='GK' else None,
+                            intent=contact_intent,response_envelope=response,
+                            first_touch_assessment=touch_assessment,
+                            loose_recoveries=loose_recoveries,
+                            controlled_by=controller,
+                            completion_candidate=controller in line[team] if controller is not None else None,
+                            classification=defending.classify_pass_contact(contact,line[1-team],intent=contact_intent,controlled=controller==contacted and controller is not None))
+    def long_pass_shadow(k,receiver,kind,pressure):
+        if not shadow_contacts or kind=='throw_in': return None
+        origin=ball_state.position[:2]
+        sign=1 if i==0 else -1
+        depth=position(receiver,i,'attack')[2]
+        target=(105*(depth if i==0 else 1-depth),34+sign*34*attack_width(receiver,i))
+        if kind not in ('chipped','switch') and math.dist(origin,target)<=30: return None
+        skill=(eff(k,'long_passing')+eff(k,'technique'))/200
+        initial,_=ball_logic.launch_delivery(origin,target,kind,skill,pressure,delivery_shadow_rng,i)
+        advance_shadow(clock,observe=False)
+        opponent=min((d for d in line[j] if d in physical_states and role(d)!='GK'),
+                     key=lambda d:math.dist(physical_states[d].position,target),default=None)
+        return shadow_execution(initial,k,i,receiver,tuple(d for d in (receiver,opponent) if d is not None),action='long_pass')
     def position(k,team,phase):
         return movement_positions[team].get(k,phase_assignments[team][phase].get(k,(role(k),0,.5)))
     def defensive_width(k,team): return position(k,team,"defend")[1]
@@ -361,8 +469,13 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
             reason=kind
         origin=list(ball_state.position[:2])
         sign=1 if j==0 else -1
-        ball_state,terminal=ball_logic.trace_clearance(origin,(sign*105*dx,sign*34*dy),kind=='long clearance')
-        if physical_path(j,k,origin,terminal,reason,'clearance') is not None: return True
+        displacement=(sign*105*dx,sign*34*dy)
+        initial=ball_logic.launch_clearance(origin,displacement,kind=='long clearance')
+        contact_shadow=shadow_execution(initial,k,j,action='clearance') if shadow_contacts else None
+        ball_state,terminal=ball_logic.trace_clearance(origin,displacement,kind=='long clearance',initial=initial)
+        restart_team=physical_path(j,k,origin,terminal,reason,'clearance')
+        if contact_shadow is not None: ball_events[-1]['contact_shadow']=contact_shadow
+        if restart_team is not None: return True
         a=[d for d in line[i] if role(d)!='GK']; b=[d for d in line[j] if role(d)!='GK']
         if not a or not b: return True
         # Contest the actual landing or rollout endpoint.
@@ -668,9 +781,11 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                             record_pass(carrier,receiver,kind,False,'build_up',pass_origin)
                             next_transition=clearance_recovery
                             break
+                    long_shadow=long_pass_shadow(carrier,receiver,kind,pressure) if kind!='short' and not (active_restart and active_restart[0]=='throw_in' and chain==step==0) else None
                     intercepted=read_pass(defenders,receiver,kind,carrier) if not from_goal_kick and not (active_restart and active_restart[0]=='throw_in' and chain==step==0) else None
                     if intercepted is not None:
                         record_pass(carrier,receiver,kind,False,'build_up',pass_origin); next_transition=intercepted
+                        if long_shadow is not None: pass_events[-1]['contact_shadow']=long_shadow
                         turnovers[i].append((minute,lane(carrier))); break
                     complete=r.random()<=pass_probability(carrier,receiver,kind)
                     execution=None
@@ -690,78 +805,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                         ball_state=ball_logic.BallState((*pass_origin,ball_logic.BALL_RADIUS),(launch*math.cos(direction+angle),launch*math.sin(direction+angle),.8 if bobble else 0))
                         contact_shadow=None
                         if shadow_contacts:
-                            advance_shadow(clock,observe=False)
-                            physical_surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
-                            initial_players=dict(physical_states)
-                            initial_players[receiver]=plan_receiving_control(
-                                ball_state,initial_players[receiver],receiver,limits=shadow_limits,
-                                time_origin=clock,reaction_delay=.15+.25*(1-eff(receiver,'decision')/100),
-                                quality=eff(receiver,'first_touch')/100,surface=physical_surface)
-                            predicted,contact_players,contact=trace_live_pass(ball_state,initial_players,limits=shadow_limits,time_origin=clock,passer=carrier,surface=physical_surface)
-                            contacted=contact.get('player') if contact is not None else None
-                            contact_intent=None
-                            if contacted in line[j] and contacted in contact_players:
-                                contact_intent=defending.pass_contact_intent(
-                                    initial_players[contacted],contact_players[contacted],contact)
-                            response=(ball_logic.contact_impulse_envelope(predicted,contact)
-                                      if contact is not None and contact.get('kind')=='player_contact' else None)
-                            touch_assessment=(ball_logic.first_touch_assessment(
-                                predicted,contact,min(99,eff(contacted,'first_touch')))
-                                if contacted is not None and contact is not None
-                                and contact.get('kind')=='player_contact' else None)
-                            def shadow_recovery(state,players,bound):
-                                nearest=[min((k for k in line[t] if k in players),
-                                             key=lambda k:math.dist(players[k].position,state.position[:2]),
-                                             default=None) for t in (i,j)]
-                                recovered,recovery_players,recovery=pursue_loose_ball(
-                                    state,players,
-                                    {k:(.15+.25*(1-eff(k,'decision')/100),eff(k,'first_touch')/100)
-                                     for k in nearest if k is not None},
-                                    limits=shadow_limits,time_origin=clock,max_ticks=960,surface=physical_surface)
-                                result=dict(first_contact=recovery)
-                                if recovery and recovery['kind']=='player_contact':
-                                    recovered,_,recovery,recovery_events=trace_contact_response(
-                                        recovered,recovery_players,recovery,mass_bound=bound,
-                                        limits=shadow_limits,time_origin=clock,max_ticks=480,surface=physical_surface)
-                                    result['contacts']=tuple(item for item in recovery_events if item['kind']=='player_contact')
-                                result.update(terminal=recovery,elapsed=recovered.elapsed,end_xyz=recovered.position)
-                                return result
-                            if response is not None:
-                                continuations={}
-                                for bound in ('min_mass','max_mass'):
-                                    continued,continued_players,next_contact,impacts=trace_contact_response(
-                                        predicted,contact_players,contact,
-                                        mass_bound=bound,
-                                        limits=shadow_limits,time_origin=clock,
-                                        exclude=(carrier,),max_ticks=480 if contact.get('action') else 120,surface=physical_surface)
-                                    recovery_info=shadow_recovery(continued,continued_players,bound) if next_contact is None else None
-                                    continuations[bound]=dict(
-                                        elapsed=continued.elapsed,end_xyz=continued.position,
-                                        velocity=continued.velocity,spin=continued.spin,
-                                        terminal=next_contact,
-                                        termination=next_contact['kind'] if next_contact and next_contact['kind']=='controlled' else 'boundary' if next_contact else 'rest'
-                                        if not any(continued.velocity) and continued.position[2]<=ball_logic.BALL_RADIUS
-                                        and not any(continued.spin[:2]) else 'horizon',
-                                        impacts=tuple(item['kind'] for item in impacts),
-                                        contacts=tuple(item for item in impacts if item['kind']=='player_contact'),
-                                        recovery=recovery_info,
-                                        last_touch=next((item['player'] for item in reversed(impacts)
-                                                         if item['kind']=='player_contact'),contacted))
-                                response['continuations']=continuations
-                            loose_recoveries={bound:shadow_recovery(predicted,contact_players,bound)
-                                              for bound in ('min_mass','max_mass')} if contact is None else {}
-                            terminals=[(item['recovery'] or item)['terminal'] for item in response['continuations'].values()] if response else [
-                                item['terminal'] if item else None for item in loose_recoveries.values()]
-                            controller=terminals[0]['player'] if terminals and all(
-                                event and event['kind']=='controlled' and event['player']==terminals[0]['player']
-                                for event in terminals) else None
-                            contact_shadow=dict(terminal=contact,elapsed=predicted.elapsed,end_xyz=predicted.position,
-                                                intent=contact_intent,response_envelope=response,
-                                                first_touch_assessment=touch_assessment,
-                                                loose_recoveries=loose_recoveries,
-                                                controlled_by=controller,
-                                                completion_candidate=controller in line[i] if controller is not None else None,
-                                                classification=defending.classify_pass_contact(contact,line[j],intent=contact_intent,controlled=controller==contacted and controller is not None))
+                            contact_shadow=shadow_execution(ball_state,carrier,i,receiver)
                         ball_state,terminal=ball_logic.trace_pass(ball_state,(ux,uy),distance)
                         x,y,z=ball_state.position
                         lateral=-(x-pass_origin[0])*uy+(y-pass_origin[1])*ux
@@ -789,6 +833,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                                     event['recovery_team']=sides[i] if aerial_rng.random()<(.65 if complete else .35) else sides[j]
                                 else: event['recovery_team']=sides[i] if complete else sides[j]
                                 record_pass(carrier,receiver,kind,complete,'build_up',pass_origin)
+                                if long_shadow is not None: pass_events[-1]['contact_shadow']=long_shadow
                                 if event['recovery_team']==sides[j]:
                                     next_transition=j; turnovers[i].append((minute,lane(receiver))); break
                                 carrier=receiver if complete and event['outcome']=='directed header' else choose(options,[coverage(k,lane(receiver),True,i)*eff(k,'decision') for k in options])
@@ -796,6 +841,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                                 continue
 
                     record_pass(carrier,receiver,kind,complete,'build_up',pass_origin)
+                    if long_shadow is not None: pass_events[-1]['contact_shadow']=long_shadow
                     if execution is not None: pass_events[-1]['physics']=execution
                     if not complete:
                         if execution is not None:
@@ -1073,10 +1119,23 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                     distance=math.hypot(105*(px-t*dx),34*(py-t*dy))
                     reach=math.exp(-max(0,distance-(2+eff(k,'pace')/15)*(1+press[j]))/(2+eff(k,'pace')/20))*(1-.65*t if aerial else 1)*(1-.25*t if kind in ('driven_cross','whipped_cross') else 1)
                     return reach,t
+                cross_origin=list(ball_state.position[:2])
+                sign=1 if i==0 else -1
+                rd=position(shooter,i,'attack')[2]; rw=attack_width(shooter,i)
+                target=(105*(rd if i==0 else 1-rd),34+sign*34*rw)
+                skill=(eff(creator,'passing')+eff(creator,'technique'))/200
+                cross_launch=None; contact_shadow=None
+                if shadow_contacts:
+                    # Copy the strike RNG: a blocked legacy delivery did not consume it.
+                    copied_rng=random.Random()
+                    copied_rng.setstate(cross_physics_rng.getstate())
+                    cross_launch=ball_logic.launch_delivery(cross_origin,target,kind,skill,pressure,copied_rng,i)
+                    contact_shadow=shadow_execution(cross_launch[0],creator,i,shooter,tuple(dict.fromkeys((shooter,marker))),action='cross',direct_goal=restart!='indirect_free_kick')
                 blocker=max((k for k in defenders if k in line[j] and role(k)!='GK'),key=lambda k:cross_contact(k)[0]*(eff(k,'defend')+eff(k,'decision')),default=None)
                 if restart is None and blocker is not None and defense_rng.random()<.35*cross_contact(blocker)[0]*(eff(blocker,'defend')+eff(blocker,'decision'))/150:
                     coordinated['cross_stage_blocked']+=1
                     delivery=record_pass(creator,shooter,kind,False,'cross'); intervention(blocker,'cross_blocks','delivery stopped')
+                    if contact_shadow is not None: delivery['contact_shadow']=contact_shadow
                     t=cross_contact(blocker)[1]
                     locate(j,x+t*dx,y+t*dy,action='shot_block')
                     angle=math.atan2(34*dy,105*dx)+restart_rng.uniform(-math.pi*.75,math.pi*.75)
@@ -1095,12 +1154,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                     delivery['deflection']=dict(end_xyz=list(ball_state.position),terminal=terminal,intent='corner' if corner_intent else 'block')
                     if physical_path(j,blocker,origin,terminal,'deflected cross','cross_deflection') is not None: continue
                     transition=recover_deflection(); continue
-                cross_origin=list(ball_state.position[:2])
-                sign=1 if i==0 else -1
-                rd=position(shooter,i,'attack')[2]; rw=attack_width(shooter,i)
-                target=(105*(rd if i==0 else 1-rd),34+sign*34*rw)
-                skill=(eff(creator,'passing')+eff(creator,'technique'))/200
-                ball_state,execution=ball_logic.trace_cross(cross_origin,target,kind,skill,pressure,cross_physics_rng,i)
+                if cross_launch is not None: cross_physics_rng.setstate(copied_rng.getstate())
+                ball_state,execution=ball_logic.trace_cross(cross_origin,target,kind,skill,pressure,cross_physics_rng,i,launch=cross_launch)
+                if contact_shadow is not None: execution['contact_shadow']=contact_shadow
                 terminal=execution['terminal']
                 if terminal is not None and terminal.get('side') is not None:
                     coordinated['cross_stage_inaccurate']+=1
@@ -1144,11 +1200,15 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                 kind=pass_type(creator,shooter,True)
                 if offside(shooter,creator,kind):
                     record_pass(creator,shooter,kind,False,'chance_creation'); transition=j; award('indirect_free_kick',j,'offside'); continue
+                long_shadow=long_pass_shadow(creator,shooter,kind,press[j])
                 intercepted=read_pass(defenders,shooter,kind,creator) if restart is None else None
                 if intercepted is not None:
-                    record_pass(creator,shooter,kind,False,'chance_creation'); transition=intercepted; continue
+                    record_pass(creator,shooter,kind,False,'chance_creation'); transition=intercepted
+                    if long_shadow is not None: pass_events[-1]['contact_shadow']=long_shadow
+                    continue
                 complete=pass_rng.random()<pass_probability(creator,shooter,kind)
                 delivery=record_pass(creator,shooter,kind,complete,'chance_creation')
+                if long_shadow is not None: delivery['contact_shadow']=long_shadow
                 if not complete:
                     # A deflected final pass can return to the ball carrier.
                     if pass_rng.random()>=.22:
@@ -1210,6 +1270,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
             shadow=ball_logic.shot_shadow(initial,aim,i,shot_physics_rng,keeper_attrs)
             shadow.update(strike=strike,pressure=pressure,contact_height_m=origin[2],incoming_velocity=incoming)
             shot['physics_shadow']=shadow
+            if shadow_contacts: shot['contact_shadow']=shadow_execution(initial,shooter,i,action='shot',direct_goal=restart!='indirect_free_kick')
             chance=clamp(quality*math.exp((eff(shooter,'finish')+2*has(shooter,'power')-75)/85-(keeper-75)/85),.008,.85)
             if restart=='penalty': chance=clamp(.76+(p(shooter)['penalty']-75)/300-(keeper-75)/400,.55,.9)
             if restart!='penalty':

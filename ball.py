@@ -1063,33 +1063,42 @@ def aim_speed(distance, direction, elevation, height, spin, atmosphere, properti
     return (low+high)/2
 
 
-def trace_clearance(origin, displacement, lofted, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, properties=None):
+def launch_clearance(origin, displacement, lofted, atmosphere=DEFAULT_ATMOSPHERE, properties=None):
     """Provisional launch from a legacy intended displacement, not a measured kick."""
     dx,dy=displacement
     distance=math.hypot(dx,dy)
     state=BallState((*origin,BALL_RADIUS))
-    if not distance: return state,None
+    if not distance: return state
     ux,uy=dx/distance,dy/distance
     if not lofted:
         # Provisional driven clearance: retain 8 m/s at the intended contest plane.
         speed=math.sqrt(8**2+2*ROLL_DECEL*distance)
-        return trace_pass(BallState(state.position,(speed*ux,speed*uy,0)),(ux,uy),distance,surface,atmosphere,properties)
+        return BallState(state.position,(speed*ux,speed*uy,0))
     elevation=math.radians(30)
     speed=aim_speed(distance,math.atan2(dy,dx),elevation,BALL_RADIUS,(0.,0.,0.),atmosphere,properties)
     horizontal=speed*math.cos(elevation)
     state=BallState(state.position,(horizontal*ux,horizontal*uy,speed*math.sin(elevation)))
+    return state
+
+
+def trace_clearance(origin, displacement, lofted, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, properties=None, *, initial=None):
+    state=initial if initial is not None else launch_clearance(origin,displacement,lofted,atmosphere,properties)
+    distance=math.hypot(*displacement)
+    if not distance: return state,None
+    if not lofted:
+        return trace_pass(state,tuple(v/distance for v in displacement),distance,surface,atmosphere,properties)
     state,event,_=trace_shot(state,landing=True,surface=surface,atmosphere=atmosphere,properties=properties)
     return state,event
 
-def trace_cross(origin, target, kind, skill, pressure, rng, team, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, properties=None):
-    """Provisional cross launch; accuracy comes from the actual reception plane."""
+def launch_delivery(origin, target, kind, skill, pressure, rng, team, atmosphere=DEFAULT_ATMOSPHERE, properties=None):
+    """One delivery strike for ground passes, chipped passes and crosses."""
     dx,dy=(b-a for a,b in zip(origin,target))
     distance=math.hypot(dx,dy)
     direction=math.atan2(dy,dx)
     skill=clamp(skill,0,1); pressure=clamp(pressure,0,1)
     angle=direction+rng.gauss(0,.025+.10*(1-skill)+.06*pressure)
-    elevation={'lofted_cross':30,'early_cross':25,'whipped_cross':22,'driven_cross':5}.get(kind,0)
-    aerial=kind in ('lofted_cross','early_cross','whipped_cross')
+    elevation={'lofted_cross':30,'early_cross':25,'whipped_cross':22,'driven_cross':5,'chipped':30,'switch':25}.get(kind,0)
+    aerial=kind in ('lofted_cross','early_cross','whipped_cross','chipped','switch')
     spin=(0.,0.,math.copysign(18,-dy*(1 if team==0 else -1))) if kind=='whipped_cross' else (0.,0.,0.)
     if elevation:
         e=math.radians(elevation)
@@ -1102,6 +1111,16 @@ def trace_cross(origin, target, kind, skill, pressure, rng, team, surface=DEFAUL
     speed*=max(.5,1+rng.gauss(0,.035+.09*(1-skill)+.05*pressure))
     horizontal=speed*math.cos(e)
     initial=BallState((*origin,BALL_RADIUS),(horizontal*math.cos(angle),horizontal*math.sin(angle),speed*math.sin(e)),spin)
+    return initial,speed
+
+
+def trace_cross(origin, target, kind, skill, pressure, rng, team, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, properties=None, *, launch=None):
+    """Legacy reception-plane trace uses exactly the same delivery launch."""
+    initial,speed=launch if launch is not None else launch_delivery(origin,target,kind,skill,pressure,rng,team,atmosphere,properties)
+    dx,dy=(b-a for a,b in zip(origin,target))
+    distance=math.hypot(dx,dy)
+    direction=math.atan2(dy,dx)
+    aerial=kind in ('lofted_cross','early_cross','whipped_cross')
     ux,uy=math.cos(direction),math.sin(direction)
     state,terminal=trace_pass(initial,(ux,uy),distance,surface,atmosphere,properties)
     x,y,z=state.position

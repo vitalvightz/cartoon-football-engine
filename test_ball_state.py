@@ -1854,6 +1854,77 @@ class SharedBodyContactTests(unittest.TestCase):
 
 
 
+class SharedDeliveryTests(unittest.TestCase):
+    limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
+
+    def test_cross_launch_is_identical_when_reused(self):
+        import random
+        for kind in ('ground_cross','whipped_cross','lofted_cross'):
+            args=((65,15),(87,34),kind,.8,.2)
+            rng=random.Random(9)
+            legacy=ball.trace_cross(*args,rng,0)
+            seeded=random.Random(9)
+            launch=ball.launch_delivery(*args,seeded,0)
+            self.assertEqual(rng.getstate(),seeded.getstate())
+            self.assertEqual(legacy,ball.trace_cross(*args,seeded,0,launch=launch))
+            self.assertEqual(rng.getstate(),seeded.getstate())
+
+    def test_long_pass_jumps_only_after_reaction_and_makes_real_contact(self):
+        from movement import PhysicalPlayer
+        from physics_clock import plan_pursuit, trace_live_pass
+        initial=ball.BallState((49,34,2.4),(2,0,2))
+        original={'p':PhysicalPlayer.stationary(0,0,50/105,0)}
+        planned=plan_pursuit(initial,original,{'p':(.05,1)},limits=self.limits,
+                             time_origin=0,max_ticks=480,jump_speeds={'p':3.4})
+        jump=planned['p'].jump
+        self.assertIsNotNone(jump)
+        self.assertGreaterEqual(jump.launched_at,.05)
+        self.assertLessEqual(jump.speed,3.4)
+        self.assertIsNone(original['p'].jump)
+        end,players,event=trace_live_pass(initial,planned,limits=self.limits,time_origin=0,max_ticks=480)
+        self.assertEqual(event['zone'],'head')
+        self.assertEqual(event['action'],'header')
+        self.assertGreater(jump.sample(end.elapsed)[0],0)
+        self.assertGreater(end.position[2],2)
+
+    def test_cross_can_hit_moving_defender_before_intended_receiver(self):
+        import random
+        from movement import PhysicalPlayer
+        from physics_clock import trace_live_pass
+        initial,_=ball.launch_delivery((45,34.171),(55,34.171),'ground_cross',1,0,random.Random(0),0)
+        players={'a':PhysicalPlayer.stationary(0,0,55/105,0).target((52,34),math.pi,0,.1),
+                 'd':PhysicalPlayer.stationary(1,0,1-50/105,0).target((50,34.2),math.pi,0,.1)}
+        end,updated,event=trace_live_pass(initial,players,limits=self.limits,time_origin=0,max_ticks=480)
+        self.assertEqual(event['player'],'d')
+        self.assertGreater(end.elapsed,.1)
+        self.assertNotEqual(updated['a'].position,players['a'].position)
+        self.assertNotEqual(updated['d'].position,players['d'].position)
+
+    def test_clearance_keeps_simulating_after_landing(self):
+        from physics_clock import trace_live_pass
+        origin=(30,34); displacement=(30,0)
+        initial=ball.launch_clearance(origin,displacement,True)
+        landed,event=ball.trace_clearance(origin,displacement,True,initial=initial)
+        self.assertEqual(event['kind'],'ground')
+        impacts=[]
+        end,_,terminal=trace_live_pass(initial,{},limits=self.limits,time_origin=0,max_ticks=1920,impacts=impacts)
+        self.assertGreater(end.elapsed,landed.elapsed)
+        self.assertGreater(end.position[0],landed.position[0])
+        self.assertIn('ground',[e['kind'] for e in impacts])
+
+    def test_shot_can_hit_body_or_cross_goal_line_on_same_clock(self):
+        from movement import PhysicalPlayer
+        from physics_clock import trace_live_pass
+        initial=ball.BallState((101,34,1.17),(25,0,0))
+        end,_,event=trace_live_pass(initial,{},limits=self.limits,time_origin=0)
+        self.assertEqual(event['kind'],'goal')
+        keeper=PhysicalPlayer.stationary(1,0,1-103/105,0)
+        state,_,contact=trace_live_pass(initial,{'keeper':keeper},limits=self.limits,time_origin=0)
+        self.assertEqual(contact['player'],'keeper')
+        self.assertLess(state.elapsed,end.elapsed)
+        self.assertEqual(contact['kind'],'player_contact')
+
+
 class PhysicalControlTests(unittest.TestCase):
     limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
 
