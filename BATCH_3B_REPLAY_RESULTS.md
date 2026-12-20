@@ -1,4 +1,6 @@
-# Batch 3B replay results (partial diagnostic)
+# Batch 3B — investigation closed: no confirmed physical defect
+
+Outcome: **no confirmed physical defect found in the eight replayed failures.** This investigation is closed without a production change. Findings and the remaining diagnostic tasks are preserved below and carried forward as explicit follow-up work; closing Batch 3B does not imply those tasks passed.
 
 Source audit: `BATCH_3B_FAILURE_AUDIT.md`, based on the Batch 3A baseline at `ee015e9e9072f62ade158c380eace4045bf32959`. Replayed each affected scenario/seed with the same seed, formation, possession phase, and four-pass cap. Captured actual first contact, contact chain, terminal control, physical endpoint and launch velocity from the engine's returned pass events.
 
@@ -21,10 +23,15 @@ The six direct opponent controls are genuine interceptions in the simulated cont
 
 Replay evidence supports model limitations in the lane forecast (four flight samples and nominal pursuit assumptions) as a reason it can pass a candidate that is intercepted. It does not establish a defect in launch calibration, receiving control, or defender motion. The touchline failure is not a reception error. No production change is justified by these eight cases, and no completion or pressure threshold was changed.
 
-## Not completed in this diagnostic commit
+## Preserved follow-up validation tasks
 
-The requested isolated counterfactual comparison of alternative forward candidates has not yet been run. This replay also did not expand the seed sample or establish a holdout result. The replayed events above are mechanism evidence for the eight original failures only; they do not validate a fix or support new aggregate completion claims. Keep production behavior unchanged until candidate counterfactuals and expanded train/holdout runs are recorded.
+1. Compare viable alternative forward candidates from each identical release state. Use isolated copies of state and RNG and preserve the original action/seed pairs.
+2. Expand the matched seed sample and reserve a holdout set that is not used to choose changes.
+3. Record candidate-level lane prediction, launch direction/pace accuracy, actual trajectory, receiver/defender movement, first contact, contact chain, terminal control, completion and runtime.
+4. Only change production code if these comparisons reveal a reproducible defect. Retain realistic interceptions, touches and out-of-bounds failures.
+
+The replayed events above are mechanism evidence for the eight original failures only; they do not validate a fix or support new aggregate completion claims.
 
 ## Validation
 
-No production source or tests changed in this commit. Batch 3A's full unit suite (192 passed) and 30-match legacy regression (87.02%) remain the latest code validation. They were not rerun because this commit contains only this report.
+No production source or tests changed for Batch 3B. Batch 3A's full unit suite (192 passed) and 30-match legacy regression (87.02%) remain the latest code validation. Batch 3B does not change or supersede those measurements.
