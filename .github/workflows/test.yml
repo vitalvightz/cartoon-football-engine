@@ -15,6 +15,27 @@ jobs:
       - run: python -m compileall -q .
 
       - run: python -m unittest -v test_ball_state
+      - name: Full shadow movement match
+        timeout-minutes: 10
+        run: |
+          python - <<'PY'
+          import engine, random, time, json, math
+          state=engine.new()
+          h,a=engine.fixtures()[0][0]
+          baseline=engine.match(state,h,a,random.Random(state['seed']))
+          state=engine.new()
+          start=time.perf_counter()
+          shadow=engine.match(state,h,a,random.Random(state['seed']),shadow_movement=True)
+          elapsed=time.perf_counter()-start
+          diagnostics=shadow.pop('physics_shadow')
+          baseline.pop('physics_shadow')
+          print('SHADOW_MATCH',json.dumps(dict(diagnostics,runtime_seconds=elapsed)),flush=True)
+          assert shadow==baseline, 'Shadow changed legacy outcomes'
+          assert diagnostics['movement_samples']>0 and diagnostics['simulated_seconds']>5000
+          assert all(math.isfinite(v) for v in diagnostics.values() if isinstance(v,(float,int)))
+          assert diagnostics['max_speed_ms']<=8+1e-8
+          assert diagnostics['max_displacement_excess_m']<1e-7
+          PY
       - run: |
           python - <<'PY'
           import math, random
