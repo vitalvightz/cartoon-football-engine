@@ -29,6 +29,12 @@ jobs:
           elapsed=time.perf_counter()-start
           diagnostics=shadow.pop('physics_shadow')
           baseline.pop('physics_shadow')
+          resets=diagnostics.pop('reset_details')
+          from collections import Counter
+          print('RESET_ACTIONS',json.dumps(dict(Counter(x['action'] for x in resets))),flush=True)
+          assert len(resets)==sum(diagnostics['reset_counts'].values())
+          assert all(x['action'] not in ('legacy_locate','legacy_ball_path') for x in resets)
+          assert diagnostics['tick_metrics']['ticks']>0
           print('SHADOW_MATCH',json.dumps(dict(diagnostics,runtime_seconds=elapsed)),flush=True)
           assert shadow==baseline, 'Shadow changed legacy outcomes'
           assert diagnostics['movement_samples']>0 and diagnostics['simulated_seconds']>5000

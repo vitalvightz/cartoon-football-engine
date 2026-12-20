@@ -262,9 +262,25 @@ class PhysicalPlayer:
         return cls((*xy, 0., 0.), facing, PlayerIntent(xy, facing, time, 0.))
 
 
-    def advance(self, start, end, **limits):
-        state, facing, active = predict_player_movement(
-            self.state, self.facing, self.active, self.pending, start, end, **limits)
+    def advance(self, start, end, *, metrics=None, **limits):
+        if metrics is None:
+            state, facing, active = predict_player_movement(
+                self.state, self.facing, self.active, self.pending, start, end, **limits)
+        else:
+            previous=self.state; heading=self.facing; before=start
+            for at,state,facing,active in _movement_samples(self.state,self.facing,self.active,self.pending,start,end,**limits):
+                dt=at-before
+                if dt>0:
+                    speed=math.hypot(*state[2:])
+                    metrics['ticks']+=1
+                    metrics['max_speed_ms']=max(metrics['max_speed_ms'],speed)
+                    metrics['max_acceleration_ms2']=max(metrics['max_acceleration_ms2'],math.dist(previous[2:],state[2:])/dt)
+                    metrics['max_turn_rate']=max(metrics['max_turn_rate'],abs(math.remainder(facing-heading,math.tau))/dt)
+                    excess=math.dist(previous[:2],state[:2])-limits['top']*dt
+                    metrics['max_displacement_excess_m']=max(metrics['max_displacement_excess_m'],excess)
+                    if excess>1e-8: raise AssertionError('Physical player displacement exceeded speed limit')
+                    if self.pending is not None and at<self.pending.ready_at: metrics['waiting_ticks']+=1
+                previous,heading,before=state,facing,at
         return replace(self, state=state, facing=facing, active=active,
                        pending=None if active == self.pending else self.pending)
 

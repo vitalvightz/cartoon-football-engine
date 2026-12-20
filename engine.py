@@ -22,7 +22,7 @@ def match(s,h,a,r,*,shadow_movement=False):
     def award(kind,team,reason):
         nonlocal next_restart
         if next_restart is None: next_restart=(kind,team,reason)
-    ball_state=ball_logic.BallState(); ball_events=[]; reset_counts=Counter()
+    ball_state=ball_logic.BallState(); ball_events=[]; reset_counts=Counter(); reset_details=[]
     def physical_path(team,player,origin,terminal,reason,technique,direct_goal=True):
         edge=None
         boundary=terminal is not None and terminal.get('side') is not None
@@ -42,19 +42,21 @@ def match(s,h,a,r,*,shadow_movement=False):
             award(kind,restart_team,reason)
         ball_events.append(dict(minute=minute,reason=reason,start=origin,end=list(ball_state.position[:2]),last_touch=sides[team],boundary=edge,physics=terminal))
         return restart_team if boundary else None
-    def reset_ball_state(xy, reason):
+    def reset_ball_state(xy, reason, action=None):
         nonlocal ball_state
         reset_counts[reason]+=1
+        if shadow_movement:
+            reset_details.append(dict(time=clock,action=action or reason,origin=ball_state.position,destination=(*xy,ball_logic.BALL_RADIUS),velocity=ball_state.velocity,airborne=ball_state.position[2]>ball_logic.BALL_RADIUS+1e-9))
         ball_state=ball_logic.BallState((*xy,ball_logic.BALL_RADIUS))
-    def locate(team,depth,wide,reason='legacy_locate'):
+    def locate(team,depth,wide,reason='legacy_locate',action=None):
         xy=list(ball_state.position[:2])
         ball_logic.locate(xy, team, depth, wide)
-        reset_ball_state(xy, reason)
+        reset_ball_state(xy, reason, action)
     def ball_path(team, dx, dy, reason):
         nonlocal ball_state
         xy=list(ball_state.position[:2])
         out=ball_logic.ball_path(xy, ball_events, minute, sides, award, team, dx, dy, reason)
-        reset_ball_state(xy, 'legacy_ball_path')
+        reset_ball_state(xy, 'legacy_ball_path', reason)
         return out
     def inaccurate_path(team,depth,wide,reason,skill,pressure,spread):
         return ball_logic.inaccurate_path(ball_state.position[:2], restart_rng, ball_path, team, depth, wide, reason, skill, pressure, spread)
@@ -167,7 +169,7 @@ def match(s,h,a,r,*,shadow_movement=False):
                 stats[k]['geometric_'+category+'_completed']+=int(e[category] and complete)
         holder=receiver if complete else None
         if complete and receiver:
-            locate(i,position(receiver,i,"attack")[2],attack_width(receiver,i))
+            locate(i,position(receiver,i,"attack")[2],attack_width(receiver,i),action='reception')
             e["end_xy"]=list(ball_state.position[:2])
         e['player_id']=k
         pass_events.append(e); stats[k]['pass_'+kind]+=1
@@ -251,19 +253,21 @@ def match(s,h,a,r,*,shadow_movement=False):
     physical_players={}
     physical_states=MappingProxyType(physical_players)
     shadow_time=None; shadow_samples=0; shadow_error=0.; shadow_max_error=0.; shadow_max_speed=0.; shadow_max_excess=0.; shadow_seconds=0.
+    shadow_errors=[]; target_jumps=[]; worst=[]; tick_metrics=Counter()
     shadow_limits=dict(top=8.,accel=4.,brake=6.,turn_rate=math.pi,side_speed=4.,back_speed=3.)
-    def advance_shadow(now):
+    def advance_shadow(now, action='action_boundary', *, observe=True):
         nonlocal shadow_time, shadow_samples, shadow_error, shadow_max_error, shadow_max_speed, shadow_max_excess, shadow_seconds
         if not shadow_movement: return
         if shadow_time is not None and now>shadow_time:
             duration=now-shadow_time
             shadow_seconds+=duration
             for k, player in physical_states.items():
-                updated=player.advance(shadow_time,now,**shadow_limits)
+                updated=player.advance(shadow_time,now,metrics=tick_metrics,**shadow_limits)
                 shadow_max_speed=max(shadow_max_speed,math.hypot(*updated.state[2:]))
                 shadow_max_excess=max(shadow_max_excess,math.dist(player.position,updated.position)-shadow_limits['top']*duration)
                 physical_players[k]=updated
         shadow_time=now
+        if not observe: return
         for t in (0,1):
             for k in line[t]:
                 if k not in physical_states or k not in movement_positions[t]: continue
@@ -272,6 +276,12 @@ def match(s,h,a,r,*,shadow_movement=False):
                 player=physical_states[k]
                 error=math.dist(player.position,xy)
                 shadow_error+=error; shadow_samples+=1; shadow_max_error=max(shadow_max_error,error)
+                shadow_errors.append(error)
+                old=player.pending or player.active
+                if xy!=old.target: target_jumps.append(math.dist(xy,old.target))
+                if len(worst)<10 or error>worst[-1]['error_m']:
+                    worst.append(dict(error_m=error,time=now,player=k,action=action,position=player.position,target=xy,velocity=player.state[2:],facing=player.facing,pending=player.pending is not None))
+                    worst.sort(key=lambda x:x['error_m'],reverse=True); del worst[10:]
                 physical_players[k]=player.target(xy,player.facing,now)
     def position(k,team,phase):
         return movement_positions[team].get(k,phase_assignments[team][phase].get(k,(role(k),0,.5)))
@@ -304,7 +314,7 @@ def match(s,h,a,r,*,shadow_movement=False):
         k=defense_rng.choices(active,[coverage(k,z,False,j)*(eff(k,'decision')+eff(k,'defend')) for k in active])[0]
         intervention(k,'blocked_passes' if defense_rng.random()<.10 else 'pass_errors_recovered','possession won')
         depth=position(receiver,i,"attack")[2]
-        locate(j,defensive_depth(k,j),defensive_width(k,j))
+        locate(j,defensive_depth(k,j),defensive_width(k,j),action='defensive_contact')
         if depth>=.65 and clear_danger(k,z,press[i],depth): return clearance_recovery
         return j
     clearance_recovery=None
@@ -319,7 +329,7 @@ def match(s,h,a,r,*,shadow_movement=False):
         outlets=sum(coverage(d,z,False,j) for d in cover if .30<defensive_depth(d,j)<=.55)
         urgency=clamp(.12+.48*depth+.32*pressure+.20*(1-eff(k,'decision')/100)-.055*outlets+.12*direct[j],.08,.95)
         if defense_rng.random()>=urgency: return False
-        if contact: locate(j,defensive_depth(k,j),defensive_width(k,j))
+        if contact: locate(j,defensive_depth(k,j),defensive_width(k,j),action='defensive_contact')
         pressure=clamp(pressure,0,1)
         facing_goal=defense_rng.random()<clamp(.2+.4*pressure+.2*depth-.2*eff(k,'decision')/100,.1,.8)
         kind=defense_rng.choices(['short clearance','touchline clearance','long clearance'],[3+5*pressure,2+4*facing_goal,3+3*direct[j]+3*(not facing_goal)*(1-pressure)])[0]
@@ -516,7 +526,7 @@ def match(s,h,a,r,*,shadow_movement=False):
                     fraction=min(1,(2+eff(k,'pace')/20)*(.5+eff(k,'stamina')/200)/max(distance,.01))
                     movement_positions[t][k]=(pos,old_w+(w-old_w)*fraction,old_d+(d-old_d)*fraction)
                     if distance>.01: coordinated['gradual_repositioning']+=1
-            advance_shadow(clock)
+            advance_shadow(clock,observe=False)
             # Initialise entrants and legal kickoff resets only; never copy tactical moves.
             for k in tuple(physical_states):
                 if k not in line[0] and k not in line[1]: del physical_players[k]
@@ -528,7 +538,7 @@ def match(s,h,a,r,*,shadow_movement=False):
             for k in line[j]:
                 if p(k)['pos']!='GK' and defensive_depth(k,j)>.30 and defense_rng.random()<.045*(eff(k,'stamina')/75)*(p(k)['professionalism']/10)*(1+.6*(score[j]>score[i]))*clamp((defensive_depth(k,j)-.30)/.45,.1,1)*(4 if p(k)['pos'] in ('LW','RW') else 1):
                     tracking.add(k); pos,w,d=position(k,j,'defend'); movement_positions[j][k]=(pos,w,max(.30,d-(3+eff(k,'pace')/15)/105)); coordinated['recovery_runs']+=1; coordinated['recovery_runs_'+p(k)['pos']]+=1
-            advance_shadow(clock)
+            advance_shadow(clock,'kickoff' if active_restart and active_restart[0]=='kick_off' else 'formation_and_recovery')
             if transition==i and i!=previous_team: coordinated['counterattacks']+=1
             else: transition=None
             assignments[i]=phase_assignments[i]['attack']; assignments[j]=phase_assignments[j]['defend']
@@ -681,7 +691,7 @@ def match(s,h,a,r,*,shadow_movement=False):
                             weights=[math.exp(-5*(defensive_depth(d,j)-(1-depth))**2-1.8*(lane(d)+lane(receiver))**2) for d in candidates]
                             opponent=aerial_rng.choices(candidates,weights)[0]
                             if aerial_rng.random()<(.95 if launch else .34)*weights[candidates.index(opponent)]*(.7+.6*direct[i]):
-                                locate(i,depth,attack_width(receiver,i))
+                                locate(i,depth,attack_width(receiver,i),action='pass_reception')
                                 winner,event=aerial_duel(receiver,opponent,high_kind,clamp(.5+(aerial_skill(receiver)-aerial_skill(opponent))/140,.12,.88))
                                 if winner is None: break
                                 complete=winner==receiver
@@ -901,7 +911,7 @@ def match(s,h,a,r,*,shadow_movement=False):
                         record_pass(creator,runner,'forward',complete,'progression')
                         if not complete:
                             transition=intercepted if intercepted is not None else j; continue
-                        locate(i,position(runner,i,"attack")[2],attack_width(runner,i))
+                        locate(i,position(runner,i,"attack")[2],attack_width(runner,i),action='runner_reception')
                         pass_events[-1]['end_xy']=list(ball_state.position[:2])
                         creator=runner
                         early_delivery=abs(ball_state.position[1]-34)>=7 and (ball_state.position[0] if i==0 else 105-ball_state.position[0])>=52.5 and r.random()<delivery_chance()
@@ -975,7 +985,7 @@ def match(s,h,a,r,*,shadow_movement=False):
                     coordinated['cross_stage_blocked']+=1
                     delivery=record_pass(creator,shooter,kind,False,'cross'); intervention(blocker,'cross_blocks','delivery stopped')
                     t=cross_contact(blocker)[1]
-                    locate(j,x+t*dx,y+t*dy)
+                    locate(j,x+t*dx,y+t*dy,action='shot_block')
                     angle=math.atan2(34*dy,105*dx)+restart_rng.uniform(-math.pi*.75,math.pi*.75)
                     # Under pressure near the byline, a defender can deliberately concede a corner.
                     distance=restart_rng.uniform(3,35)
@@ -1117,7 +1127,7 @@ def match(s,h,a,r,*,shadow_movement=False):
                 sx=ball_state.position[0]/105 if j==0 else 1-ball_state.position[0]/105
                 sy=(ball_state.position[1]-34)/34*(1 if j==0 else -1)
                 t=clamp((105**2*(defensive_depth(marker,j)-sx)*(-sx)+34**2*(defensive_width(marker,j)-sy)*(-sy))/(105**2*sx*sx+34**2*sy*sy+1e-9),0,1)
-                locate(j,sx*(1-t),sy*(1-t))
+                locate(j,sx*(1-t),sy*(1-t),action='shot_contact')
                 if deflect_path(j,'blocked shot',35*{'power':1.25,'volley':1.15,'chip':.55,'tap_in':.65}.get(technique,1),25,math.atan2(-(ball_state.position[1]-34)*(1 if j==0 else -1),-max(.5,ball_state.position[0] if j==0 else 105-ball_state.position[0])),eff(marker,'defend')): pass
                 else: transition=clearance_recovery if clear_danger(marker,-zone,.85) else j
             elif r.random()<chance:
@@ -1151,12 +1161,12 @@ def match(s,h,a,r,*,shadow_movement=False):
                         save_type=restart_rng.choices(['caught','collected','parried_safe','parried_danger','fumble','fingertip'],[32*control/force,15*control/force,24*force,15*force/control,3/control,11*force])[0]
                         shot['save_type']=save_type; stats[gk]['save_'+save_type]+=1
                         transition=j
-                        if save_type in ('caught','collected'): locate(j,.025,0)
+                        if save_type in ('caught','collected'): locate(j,.025,0,action='keeper_catch')
                         else:
                             dx,dy={'parried_safe':(restart_rng.uniform(-.09,.10),.38),'parried_danger':(restart_rng.uniform(-.04,.07),.12),'fumble':(.025,.04),'fingertip':(-.055,.18)}[save_type]
                             placement=restart_rng.uniform(-.108,.108)  # estimated on-target placement within goal width
                             shot['placement']=placement
-                            locate(j,.025,placement)
+                            locate(j,.025,placement,action='keeper_parry')
                             if not ball_path(j,dx*force*restart_rng.uniform(.5,1.5),dy*force*restart_rng.uniform(-1,1),'save '+save_type):
                                 x=max(attackers,key=lambda k:coverage(k,zone,True,i)*eff(k,'decision'))
                                 y=max(defenders,key=lambda k:coverage(k,-zone,False,j)*eff(k,'decision'))
@@ -1176,7 +1186,7 @@ def match(s,h,a,r,*,shadow_movement=False):
                         if not inaccurate_path(i,1,0,'mishit shot',eff(shooter,'finish'),press[j],.55): transition=j
                     else: # Woodwork: the ball rebounds into the field, not automatic keeper possession.
                         post=restart_rng.choice([-.108,.108])
-                        locate(j,0,post)  # shot reaches the post before rebounding
+                        locate(j,0,post,action='woodwork')  # shot reaches the post before rebounding
                         if not ball_path(j,restart_rng.uniform(.03,.18),restart_rng.uniform(-.25,.25),'woodwork rebound'):
                             x=max(attackers,key=lambda k:coverage(k,zone,True,i)*eff(k,'decision'))
                             y=max(defenders,key=lambda k:coverage(k,-zone,False,j)*eff(k,'decision'))
@@ -1199,9 +1209,13 @@ def match(s,h,a,r,*,shadow_movement=False):
             q['ban']=max(q['ban'],1); q['yellows']-=5
         if k in P:
             q['apps']+=1; q['rated_apps']+=1; q['rating_sum']+=ratings[k]; q['goals']+=st['goals']; q['assists']+=st['assists']; q['form']=clamp(.60*q['form']+(1.0+.01*q['ambition'])*(rating-6.8),-3,3)
-    advance_shadow(clock)
+    advance_shadow(clock,'match_end')
+    def distribution(values):
+        if not values: return {}
+        ordered=sorted(values)
+        return {str(q):ordered[round((len(ordered)-1)*q)] for q in (.5,.95,.99,1.)}
     team_stats={t:dict(sum((Counter(st) for k,st in stats.items() if k.startswith(t+'/')),Counter())) for t in sides}
-    return dict(physics_shadow=dict(reset_counts=dict(reset_counts),movement_enabled=shadow_movement,movement_samples=shadow_samples,mean_position_error_m=shadow_error/max(1,shadow_samples),max_position_error_m=shadow_max_error,max_speed_ms=shadow_max_speed,max_displacement_excess_m=shadow_max_excess,simulated_seconds=shadow_seconds),ball_events=ball_events,final_ball_xy=list(ball_state.position[:2]),restart_events=restart_events,aerial_events=aerial_events,defensive_events=defensive_events,tackle_events=tackle_events,dribble_events=dribble_events,movement_events=movement_events,pass_events=pass_events,shot_events=shot_events,coordinated=dict(coordinated),tactical_evidence=dict(shots=recent,turnovers=turnovers),phase_formations=dict(zip(sides,phase_shapes)),formations=dict(zip(sides,shapes)),zones={t:dict(zones[i]) for i,t in enumerate(sides)},team_stats=team_stats,day=s['day']+1,home=h,away=a,score=score,xg=[round(x,2) for x in xg],possession=[round(100*x/max(1,sum(poss))) for x in poss],goals=goals,events=events,ratings=ratings,stats={k:dict(v) for k,v in stats.items()})
+    return dict(physics_shadow=dict(reset_counts=dict(reset_counts),movement_enabled=shadow_movement,movement_samples=shadow_samples,mean_position_error_m=shadow_error/max(1,shadow_samples),max_position_error_m=shadow_max_error,max_speed_ms=shadow_max_speed,max_displacement_excess_m=shadow_max_excess,simulated_seconds=shadow_seconds,tick_metrics=dict(tick_metrics),position_error_distribution=distribution(shadow_errors),target_jump_distribution=distribution(target_jumps),target_changes=len(target_jumps),worst_discrepancies=worst,reset_details=reset_details),ball_events=ball_events,final_ball_xy=list(ball_state.position[:2]),restart_events=restart_events,aerial_events=aerial_events,defensive_events=defensive_events,tackle_events=tackle_events,dribble_events=dribble_events,movement_events=movement_events,pass_events=pass_events,shot_events=shot_events,coordinated=dict(coordinated),tactical_evidence=dict(shots=recent,turnovers=turnovers),phase_formations=dict(zip(sides,phase_shapes)),formations=dict(zip(sides,shapes)),zones={t:dict(zones[i]) for i,t in enumerate(sides)},team_stats=team_stats,day=s['day']+1,home=h,away=a,score=score,xg=[round(x,2) for x in xg],possession=[round(100*x/max(1,sum(poss))) for x in poss],goals=goals,events=events,ratings=ratings,stats={k:dict(v) for k,v in stats.items()})
 
 if __name__=='__main__':
     from main import main
