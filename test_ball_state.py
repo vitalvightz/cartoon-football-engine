@@ -1757,7 +1757,7 @@ class ContactCullingTests(unittest.TestCase):
         dt=ball.PHYSICS_DT
         start,end=(0.,0.,1.),(.2,0.,1.)
         active=ball.MovingContact('active',(.3,0.,1.),(-8.,0.,0.),.1,'shin',dt)
-        inactive=ball.MovingContact('inactive',(.22,0.,1.),(0.,0.,0.),.1,'shin',0.)
+        inactive=ball.MovingContact('inactive',(.22,0.,1.),(0.,0.,0.),.1,'shin',2*dt,active_from=dt)
         hit=ball.earliest_player_contact(start,end,0,dt,(inactive,active))
         self.assertIsNotNone(hit)
         self.assertEqual(hit[1].player,'active')
