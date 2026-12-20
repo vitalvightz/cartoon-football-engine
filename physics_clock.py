@@ -1,4 +1,4 @@
-"""Shared ball/player clock. No tactical decisions or contact response."""
+"""Shared ball/player clock and diagnostic post-contact continuation."""
 from dataclasses import replace
 from ball import BALL_RADIUS, PHYSICS_DT, contact_impulse, step_ball_with_events, standing_contact_zones, MovingContact
 
@@ -57,12 +57,19 @@ def trace_contact_response(ball, players, contact, *, body_mass, limits,
         body_mass=body_mass)
     state=replace(ball,velocity=velocity,spin=spin)
     impacts=[]
-    for _ in range(max_ticks):
+    contacted_player=contact.get('player')
+    for tick in range(max_ticks):
         if (not any(state.velocity) and state.position[2]<=BALL_RADIUS
                 and not any(state.spin[:2])):
             break
+        # The body is represented by overlapping proxy spheres. Ignore the
+        # just-contacted player's proxies only for this remaining tick so an
+        # adjacent zone cannot create a duplicate zero-time impulse. Re-enable
+        # that player on the next full tick.
+        exclude=(contacted_player,) if tick==0 and contacted_player else ()
         state,players,tick_events=advance_tick(
-            state,players,limits=limits,body_contacts=True,time_origin=time_origin)
+            state,players,limits=limits,body_contacts=True,exclude=exclude,
+            time_origin=time_origin)
         impacts.extend(tick_events)
         terminal=next((event for event in tick_events
                        if event['kind'] not in ('ground','goal_frame')),None)
