@@ -571,8 +571,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         return passing.pass_geometry(ball_state.position[:2], i, j, position, attack_width, line, role, defensive_depth, defensive_width, eff, receiver)
     def pass_probability(k,receiver,kind='short',geometry=None):
         return passing.pass_probability(pass_geometry, pressure_reach, j, line, role, press, eff, difficulty, k, receiver, kind, geometry)
-    def select_receiver(k,options,progressive=False):
-        return passing.select_receiver(pass_geometry, pass_probability, direct, i, transition, eff, choose, k, options, progressive, wide_space=lambda receiver: width_preference[i]*abs(attack_width(receiver,i))*(1-max((math.exp(-math.hypot(105*(1-defensive_depth(d,j)-position(receiver,i,'attack')[2]),34*(defensive_width(d,j)+attack_width(receiver,i)))/8) for d in line[j] if role(d)!='GK'),default=0)))
+    def select_receiver(k,options,progressive=False,pressure=0.):
+        return passing.select_receiver(pass_geometry, pass_probability, direct, i, transition, eff, choose, k, options, progressive, wide_space=lambda receiver: width_preference[i]*abs(attack_width(receiver,i))*(1-max((math.exp(-math.hypot(105*(1-defensive_depth(d,j)-position(receiver,i,'attack')[2]),34*(defensive_width(d,j)+attack_width(receiver,i)))/8) for d in line[j] if role(d)!='GK'),default=0)),pressure=pressure)
     def pressure_order(candidates,team):
         return defending.pressure_order(line, pressure_reach, eff, candidates, team)
     def intervention(k,kind,outcome):
@@ -860,10 +860,14 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     i=0 if carrier in line[0] else 1;j=1-i
                     origin=frame.ball.position
                     defenders=[k for k in line[j] if role(k)!='GK']
+                    # Do not choose a teammate occupying the carrier's body.
+                    # Approach to an overlapping body is not a pass option.
                     options=[k for k in line[i] if k!=carrier and role(k)!='GK'
-                             and math.dist(origin[:2],physical_states[k].position)<=30]
+                             and math.dist(physical_states[carrier].position,physical_states[k].position)>=.486
+                             and .486<=math.dist(origin[:2],physical_states[k].position)<=30]
                     if not options: stop='no_short_receiver';break
-                    receiver=select_receiver(carrier,options)
+                    nearest=min((math.dist(origin[:2],physical_states[k].position) for k in defenders),default=5.)
+                    receiver=select_receiver(carrier,options,pressure=clamp((5-nearest)/3,0,1))
                     receiving=physical_states[receiver]
                     # Aim at the nearer actual receiving foot, not the space
                     # between the feet. The receiver can still move or miss.
@@ -873,7 +877,6 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     target=min(feet,key=lambda z:math.dist(z.centre,origin)).centre[:2]
                     distance=math.dist(origin[:2],target)
                     direction=math.atan2(target[1]-origin[1],target[0]-origin[0])
-                    nearest=min((math.dist(origin[:2],physical_states[k].position) for k in defenders),default=5.)
                     velocity,_,_,_=short_launch(carrier,distance,direction,nearest)
                     initial,launch_time=frame.launch(carrier,velocity)
                     if abs(launch_time-clock)>1e-8: raise RuntimeError('Physical clocks diverged')

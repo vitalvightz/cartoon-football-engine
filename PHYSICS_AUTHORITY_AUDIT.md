@@ -224,3 +224,32 @@ Run `python benchmark_engine_pressure.py 0 1 2 3 8 10` on baseline and candidate
 One 0.195 m pass before and two after (0.230 m unsuccessful, 0.181 m completed) are retained in headline denominators. Excluding sub-1 m targets in a sensitivity view gives 12/23 before and 16/22 after. Their presence indicates a remaining close-player/selection issue; do not silently discard them. Passer proximity is a proxy only, not an active contest label; difficulty requires validated xPass or matched situational data. No honest one-to-one SkillCorner rate comparison yet. Need longer representative sample, actual pressure intent and contact geometry, and realistic teammate/defender spacing before authority. The legacy 30-match JSON hash remains identical (1fcf534d70fa25ce6ad407bc1af0bd99da0eeb0f5243e524c8b5f96c8712c3c1).
 
 Verification: all 182 unit tests passed (90.617 s); three added regressions cover grazing contact, close pursuit cues and length/arrival inversion. Continuity test now uses seed 0 rather than 1 to retain the actual opponent turnover assertion (seed 1 no longer turns over). Compilation and diff whitespace checks passed. Bounded opt-in only; no full-match switch.
+
+## A1 — real proximity baseline and pressure-aware decisions (2026-12-20)
+
+The next production change is decision-only: use existing nearest-opponent pressure cue to reduce the weight of forward ambition and increase weight of blocked lanes, while retaining every feasible risky option and the existing skill/decision-based selection. Physical pass options also exclude overlapping teammate body centres / targets immediately occupying the ball vicinity (nominal .486 m chest width); this is target selection, not a player-player collision response. In the previous probe, the 0.181 m pass went to a teammate whose centre was only 0.0081 m from the carrier. Actual player collision/avoidance during continuous play remains open. Legacy decision weights use pressure zero, and outcomes are still resolved by real swept contacts.
+
+Real data: StatsBomb Open Data 360, three Euro 2020 fixtures. Exact attribution, methodology, source SHA and 1,684 derived per-event rows are in PHYSICAL_PASS_TARGETS.md, STATS_BOMB_360_PASS_SOURCE.json and STATS_BOMB_360_PASS_BASELINE.csv. The geometric nearest-outfield-opponent bands now match the engine's launch proximity measurement; real lengths are recorded endpoints, engine lengths are intended targets. Visible-area filtering excludes 523 of 2,207 eligible passes. This is more directly useful than comparing receiver stress cases to SkillCorner's pressured pass completion. It is not an exact mapping to their xPass difficult-pressure category.
+
+Expanded bounded engine comparison: 12 runs per version, 48 attempts per main version, first three fixtures, first fixture seeds 0/1/2/3/8/10; holdout fixtures 1/2 seeds 0/1/2. Before baseline revision 246e4ab; after the 749c6ee contact/pace and the new selection change. All main runs hit four-pass cap. Reproduce engine with benchmark_engine_pressure.py --fixture N SEEDS. Full raw baseline, candidate and rejected experiments are in ENGINE_PRESSURE_EXPANDED_2026-12-20.jsonl.
+
+| Common distance proxy | Original engine | Revised engine | StatsBomb Euro 2020 |
+|---|---:|---:|---:|
+| All ground attempts | 24/48 (50.0%) | 38/48 (79.2%) | 1602/1684 (95.1%) |
+| Opponent <=4 m at launch | 11/27 (40.7%) | 14/20 (70.0%) | 799/866 (92.3%) |
+| Opponent <=2 m | 11/24 (45.8%) | 14/19 (73.7%) | 279/315 (88.6%) |
+| Opponent 2–4 m | 0/3 | 0/1 | 520/551 (94.4%) |
+| Opponent >4 m | 13/21 (61.9%) | 24/28 (85.7%) | 803/818 (98.2%) |
+| Length 5–20 m | 13/21 (61.9%) | 16/17 (94.1%) | 1292/1342 (96.3%) |
+| Length 5–20 m, opponent <=4 m | — | 4/5 (80.0%) | 665/703 (94.6%) |
+| Length 20–30 m, opponent <=4 m | — | 10/15 (66.7%) | 110/115 (95.7%) |
+| Length 20–30 m, opponent <=2 m | 6/12 (50.0%) | 10/15 (66.7%) | 36/38 (94.7%) |
+
+The last row is a measurable length/proximity scenario, NOT a model of difficult pass xPass <65%. It cannot be equated to SkillCorner's 51.1%. StatsBomb additionally tags 214/238 (89.9%) passes under pressure; the engine does not yet classify an equivalent active contest. Sample selection and differing recorded/intended endpoints matter. These small bounded chains must not be claimed as fully calibrated match rates. Revised main sample has zero sub-1 m targets (two in original), but too many long ground passes: average 21.77 m vs original 19.48 m and real 13.84 m. Holdout alone improved 12/24 to 20/24; proximity <=4 m improved 5/11 to 6/8.
+
+### Experiments deliberately not activated
+
+- Added a soft 15 m distance penalty to option weight (based on real mean distance); 37/48 completed, 13/21 <=4 m, mean 19.90 m. It did not convincingly improve the pressure benchmark, and kickoff-chain length mix is not representative. Rejected rather than tune the rate.
+- Tested a firmer length-dependent curve adding .10 × max(0,distance−10) to routine arrival speed; launches at 20/30 m became 11.42/13.97 m/s, intended arrivals 7.2/8.8 m/s. 37/46 completed, 14/19 <=4 m; one run stopped at restart after two passes. The matched pace lab (FIRM_PASS_PACE_EXPERIMENT_2026-12-20.jsonl, 'routine' label denotes the experimental firm curve) controlled 36/48 vs 39/48 on previous pace; three added loose outcomes at 30 m. Rejected for ordinary passes, so production retains the prior 6.91–12.32 m/s 5–30 m routine curve. A distinct driven-pass intent may be useful later; do not globally increase power to chase a completion rate.
+
+Verification: 182-test full suite passed (105.322 s), additional pressure-choice regression and strengthened bounded turnover/spacing assertion passed in focused run; 183 distinct tests verified across the two runs. Legacy 30-match canonical JSON hash identical (1fcf534d70fa25ce6ad407bc1af0bd99da0eeb0f5243e524c8b5f96c8712c3c1), compile and whitespace checks passed. Legacy unchanged. The geometric comparison gap has been resolved; matching real-world rate and full player-player collision authority remain open. Next isolate long-pass interception/reception and continuous body spacing, rather than applying success rolls or raising strike speed blindly.

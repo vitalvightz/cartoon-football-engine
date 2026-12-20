@@ -2699,6 +2699,8 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         for index,(event,frame) in enumerate(zip(actions,frames)):
             self.assertEqual(len(frame.players),22)
             self.assertEqual(event['player_id'],frame.holder)
+            self.assertGreaterEqual(math.dist(frame.players[frame.holder].position,
+                                              frame.players[event['intended_receiver']].position),.486)
             self.assertEqual(event['physical_start'],frame.ball.position)
             self.assertEqual(event['start_clock'],frame.clock)
             self.assertAlmostEqual(event['intended_distance'],math.dist(event['physical_start'][:2],event['intended_target']))
@@ -2770,6 +2772,18 @@ class ReceptionPressureRegressionTests(unittest.TestCase):
             d=b.player(60.+dx,34.+dy,heading=math.pi)
             result=b.measure(b.delivery(p,12.),{'r':p,'d':d},.95,pursuit=True)
             self.assertGreaterEqual(result['defender_distance'],.485)
+
+    def test_pressure_prefers_open_lane_without_forcing_completion(self):
+        import passing
+        geometry=lambda receiver: (15.,10.,float(receiver=='blocked'))
+        def weights(pressure):
+            return passing.select_receiver(geometry,lambda *a,**k:.85,[.5,.5],0,None,
+                lambda *a:75,lambda options,weights:weights,'k',['open','blocked'],
+                pressure=pressure)
+        normal=weights(0.)
+        rushed=weights(1.)
+        self.assertGreater(rushed[0]/rushed[1],normal[0]/normal[1])
+        self.assertGreater(rushed[1],0.)
 
     def test_routine_ground_speed_scales_with_distance(self):
         import benchmark_reception as b

@@ -67,3 +67,23 @@ References:
 Routine ground pace now targets 5 + .06 * distance m/s at the intended target; the existing slide/roll inverse determines the required launch speed. This is a **provisional engineering choice**, informed by the controlled reception drill, not a fitted match pace curve. Firm/driven passes and other delivery types still need separate intent and validation. The 14 m firm drill is not reproduced by the routine setting. The intended target arrival is not necessarily the actual first-contact speed; interception, error and movement can alter it. Continue to record both.
 
 FIFA passer pressure is judged when a pass is played, receiver pressure at first touch. Direct pressure involves an active contest; indirect pressure involves restricting the available directions. A nearest-opponent distance is only a proxy, distinct from those labels. SkillCorner difficult-pass completion also requires its xPass difficulty model (not just a lane defender). Do not claim the distance bands or lane drills reproduce SkillCorner categories.
+
+## Direct geometric pressure baseline — Hudl StatsBomb 360
+
+Data source: **StatsBomb**, [Open Data](https://github.com/hudl/open-data), [official media assets](https://statsbomb.com/media-pack/). Derived research counts from Euro 2020 matches 3788758 (Ukraine–North Macedonia), 3788773 (Portugal–France), and 3788765 (Switzerland–Turkey). Exact event/360 blob SHA, coverage and exclusions are in STATS_BOMB_360_PASS_SOURCE.json. Reproduce against those blobs with `python benchmark_statsbomb_360.py /path/to/open-data`; per-event derived rows live in STATS_BOMB_360_PASS_BASELINE.csv.
+
+Filter: ground passes without a special pass type, recorded length .486–30 m, converted from 120 × 80 normalized coordinates to 105 × 68 m. Match events to 360 frames by UUID. Only keep launches with a fully visible 4 m circle; measure nearest visible opposing outfield player from the launch event and count success when pass outcome is absent. 2,207 eligible attempts, 523 excluded for missing frame or incomplete visibility, 1,684 retained. The >4 m group cannot distinguish unobserved farther opponents; all within-4 m comparisons are conservative for visibility. Distances are normalized pitch metres, not each pitch's exact dimensions; recorded endpoints differ from the engine's intended destinations (especially failed passes). The sample may favour successful passes and is not a representative World Cup mix.
+
+| Real sample | Completed / attempts | Rate |
+|---|---:|---:|
+| All selected ground passes | 1602/1684 | 95.1% |
+| Nearest opponent <=4 m | 799/866 | 92.3% |
+| Nearest opponent <=2 m | 279/315 | 88.6% |
+| Opponent 2–4 m | 520/551 | 94.4% |
+| Opponent >4 m | 803/818 | 98.2% |
+| Tagged under_pressure by StatsBomb | 214/238 | 89.9% |
+| 20–30 m and opponent <=2 m | 36/38 | 94.7% |
+| 5–20 m and opponent <=4 m | 665/703 | 94.6% |
+| 20–30 m and opponent <=4 m | 110/115 | 95.7% |
+
+Mean recorded pass length 13.84 m. This is a genuine common **proximity proxy**, not FIFA direct pressure or SkillCorner xPass difficulty. In particular, long passes while a defender is near the passer can be easy if the recipient is open. Do not equate the 20–30 m / <=2 m subset with the senior World Cup 51.1% difficult-pressure category. The latter needs a comparable calibrated xPass model or provider data. Continue to publish both the raw counts and these limitations; no hardcoded percentages.
