@@ -1729,3 +1729,17 @@ class SharedClockTests(unittest.TestCase):
         self.assertLess(state.elapsed,ball.PHYSICS_DT)
         self.assertEqual(players['p'],player.advance(0,state.elapsed,**limits))
         self.assertEqual(initial.ticks,0)
+
+class SharedBodyContactTests(unittest.TestCase):
+    def test_fast_ball_hits_body_before_tick_end(self):
+        from physics_clock import advance_tick
+        from movement import PhysicalPlayer
+        limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
+        player=PhysicalPlayer.stationary(0,0,50/105,0)
+        initial=ball.BallState((49.68,34,1.17),(37.5,0,0))
+        state,players,events=advance_tick(initial,{'p':player},limits=limits,body_contacts=True)
+        self.assertEqual(events[-1]['kind'],'player_contact')
+        self.assertEqual(events[-1]['player'],'p')
+        self.assertGreater(state.elapsed,0)
+        self.assertLess(state.elapsed,ball.PHYSICS_DT)
+        self.assertEqual(players['p'],player.advance(0,state.elapsed,**limits))
