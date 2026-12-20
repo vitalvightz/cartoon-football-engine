@@ -255,7 +255,7 @@ def match(s,h,a,r,*,shadow_movement=False):
     physical_states=MappingProxyType(physical_players)
     shadow_time=None; shadow_samples=0; shadow_error=0.; shadow_max_error=0.; shadow_max_speed=0.; shadow_max_excess=0.; shadow_seconds=0.
     shadow_errors=[]; target_jumps=[]; worst=[]; tick_metrics=Counter()
-    shadow_limits=dict(top=8.,accel=4.,brake=6.,turn_rate=math.pi,side_speed=4.,back_speed=3.)
+    shadow_limits=dict(top=8.,accel=4.,brake=6.,turn_rate=None,side_speed=4.,back_speed=3.)
     def advance_shadow(now, action='action_boundary', *, observe=True):
         nonlocal shadow_time, shadow_samples, shadow_error, shadow_max_error, shadow_max_speed, shadow_max_excess, shadow_seconds
         if not shadow_movement: return
@@ -282,12 +282,12 @@ def match(s,h,a,r,*,shadow_movement=False):
                 shadow_error+=error; shadow_samples+=1; shadow_max_error=max(shadow_max_error,error)
                 shadow_errors.append(error)
                 old=player.pending or player.active
-                if xy!=old.target: target_jumps.append(math.dist(xy,old.target))
+                target=movement_targets[t].get(k,xy)
+                if target!=old.target: target_jumps.append(math.dist(target,old.target))
                 if len(worst)<10 or error>worst[-1]['error_m']:
                     worst.append(dict(error_m=error,time=now,player=k,action=action,position=player.position,target=xy,velocity=player.state[2:],facing=player.facing,pending=player.pending is not None))
                     worst.sort(key=lambda x:x['error_m'],reverse=True); del worst[10:]
-                target=movement_targets[t].get(k,xy)
-                physical_players[k]=player.target(target,movement.target_facing(player.position,target,ball_state.position[:2] if t!=possession_team else None,player.facing),now)
+                physical_players[k]=player.target(target,movement.target_facing(player.position,(player.position[0]+player.state[2],player.position[1]+player.state[3]),ball_state.position[:2] if math.hypot(*player.state[2:])<1 else None,player.facing),now)
     def position(k,team,phase):
         return movement_positions[team].get(k,phase_assignments[team][phase].get(k,(role(k),0,.5)))
     def defensive_width(k,team): return position(k,team,"defend")[1]

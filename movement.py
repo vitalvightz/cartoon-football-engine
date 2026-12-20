@@ -61,6 +61,11 @@ class BodyPose:
             raise ValueError('Invalid body pose')
 
 
+def yaw_rate_limit(speed):
+    # Provisional game-feel rates, not measured human yaw limits.
+    return math.radians(360 if speed<1 else 270 if speed<4 else 180)
+
+
 def step_facing(facing,target,turn_rate,dt):
     """Rotate towards an independently chosen heading at a bounded rad/s."""
     if not all(math.isfinite(v) for v in (facing,target,turn_rate,dt)) or turn_rate<0 or dt<=0:
@@ -106,9 +111,10 @@ def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,t
     waiting=dt if pending is None else clamp(pending.ready_at-time,0,dt)
     for duration,intent in ((waiting,active),(dt-waiting,pending)):
         if duration>0:
+            speed=math.hypot(*state[2:])
             state=step_player_si(*state,*intent.target,top,accel,brake,duration,
                                  facing=facing,side_speed=side_speed,back_speed=back_speed)
-            facing=step_facing(facing,intent.facing,turn_rate,duration)
+            facing=step_facing(facing,intent.facing,yaw_rate_limit(speed) if turn_rate is None else turn_rate,duration)
     if pending is not None and pending.ready_at<=time+dt:
         active=pending
     return state,facing,active

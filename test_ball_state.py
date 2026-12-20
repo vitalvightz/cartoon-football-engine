@@ -1494,6 +1494,17 @@ class TrajectoryPredictionTests(unittest.TestCase):
 
 
 class MovementRestRegressionTests(unittest.TestCase):
+    def test_provisional_yaw_bands(self):
+        from movement import yaw_rate_limit
+        for speed,rate in ((0,360),(1,270),(4,180),(8,180)):
+            self.assertAlmostEqual(yaw_rate_limit(speed),math.radians(rate))
+            for angle in (math.pi/2,math.pi):
+                for hz in (240,960):
+                    facing=0
+                    for _ in range(round(angle/yaw_rate_limit(speed)*hz)):
+                        facing=step_facing(facing,angle,yaw_rate_limit(speed),1/hz)
+                    self.assertAlmostEqual(facing,angle,places=10)
+
     def test_command_facing(self):
         from movement import target_facing
         self.assertAlmostEqual(target_facing((50,34),(50,44),None,0),math.pi/2)
