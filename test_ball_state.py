@@ -1956,8 +1956,78 @@ class PhysicalControlTests(unittest.TestCase):
         self.assertEqual(terminal['kind'],'controlled')
         self.assertEqual(terminal['player'],'p')
         self.assertGreater(end.elapsed,state.elapsed)
-        self.assertFalse(any(end.velocity))
-        self.assertFalse(any(final['p'].state[2:]))
+        if terminal.get('mode')=='moving':
+            self.assertTrue(any(final['p'].state[2:]))
+            self.assertLessEqual(math.dist(end.velocity,(*final['p'].state[2:],0.)),
+                                 final['p'].control.sweep.max_speed)
+        else:
+            self.assertFalse(any(end.velocity))
+            self.assertFalse(any(final['p'].state[2:]))
+
+    def test_moving_control_requires_sustained_reach_and_compatible_speed(self):
+        from dataclasses import replace
+        from movement import PhysicalPlayer
+        from physics_clock import plan_receiving_control, trace_live_pass, trace_contact_response, moving_retention
+        player=replace(PhysicalPlayer.stationary(0,0,50/105,0),state=(50,34,8,0)).target((80,34),0,0)
+        initial=ball.BallState((49.7,34.171,ball.BALL_RADIUS),(9,0,0))
+        player=plan_receiving_control(initial,player,'p',limits=self.limits,time_origin=0,reaction_delay=.05,quality=1)
+        state,players,event=trace_live_pass(initial,{'p':player},limits=self.limits,time_origin=0,max_ticks=480)
+        self.assertEqual(event['action'],'foot_control')
+        end,players,terminal,_=trace_contact_response(state,players,event,mass_bound='max_mass',limits=self.limits,max_ticks=480)
+        self.assertEqual(terminal['mode'],'moving')
+        self.assertTrue(any(end.velocity))
+        self.assertTrue(moving_retention(end,players,event,end.elapsed))
+        self.assertFalse(moving_retention(replace(end,velocity=(30,0,0)),players,event,end.elapsed))
+        # Another actual body at the ball prevents uncontested control.
+        opponent=replace(PhysicalPlayer.stationary(1,0,.5,0),state=(*end.position[:2],0,0))
+        self.assertFalse(moving_retention(end,{**players,'d':opponent},event,end.elapsed))
+
+    def test_aerial_body_contacts_are_physical_not_automatic_possession(self):
+        from movement import PhysicalPlayer
+        from physics_clock import plan_receiving_control, trace_live_pass, trace_contact_response
+        for y,z,zone,action in ((34.171,.95,'left_thigh','thigh_control'),
+                                (34,1.5,'chest','chest_control'),
+                                (34,1.95,'head','header')):
+            with self.subTest(zone=zone):
+                player=PhysicalPlayer.stationary(0,0,50/105,0)
+                initial=ball.BallState((51.3,y,z),(-5,0,0))
+                player=plan_receiving_control(initial,player,'p',limits=self.limits,time_origin=0,reaction_delay=.05,quality=1)
+                self.assertIsInstance(player.control,ball.BodyControl)
+                state,players,event=trace_live_pass(initial,{'p':player},limits=self.limits,time_origin=0,max_ticks=480)
+                self.assertEqual((event['zone'],event['action']),(zone,action))
+                end,_,terminal,_=trace_contact_response(state,players,event,mass_bound='max_mass',limits=self.limits,max_ticks=480)
+                self.assertIsNone(terminal)
+                self.assertGreater(end.elapsed,state.elapsed)
+                self.assertNotEqual(end.position,state.position)
+
+    def test_airborne_foot_contact_requires_actual_jump_and_reach(self):
+        from dataclasses import replace
+        from movement import PhysicalPlayer, Jump
+        from physics_clock import plan_receiving_control, trace_live_pass, trace_contact_response
+        player=replace(PhysicalPlayer.stationary(0,0,50/105,0),jump=Jump(0,3,.25))
+        initial=ball.BallState((51.3,34.171,.7),(-5,0,0))
+        planned=plan_receiving_control(initial,player,'p',limits=self.limits,time_origin=0,reaction_delay=.05,quality=1)
+        state,players,event=trace_live_pass(initial,{'p':planned},limits=self.limits,time_origin=0,max_ticks=480)
+        self.assertEqual(event['action'],'foot_control')
+        self.assertGreater(state.position[2],ball.BALL_RADIUS)
+        self.assertGreater(player.jump.sample(state.elapsed)[0],0)
+        _,_,terminal,_=trace_contact_response(state,players,event,mass_bound='max_mass',limits=self.limits,max_ticks=480)
+        self.assertIsNone(terminal)
+
+    def test_moving_loose_ball_race_is_resolved_by_actual_contact(self):
+        from movement import PhysicalPlayer
+        from physics_clock import pursue_loose_ball
+        initial=ball.BallState((50,34.171,ball.BALL_RADIUS),(5,0,0))
+        players={'p':PhysicalPlayer.stationary(0,0,49/105,0),
+                 'd':PhysicalPlayer.stationary(1,0,1-54/105,0)}
+        state,updated,event=pursue_loose_ball(initial,players,{'p':(.15,1),'d':(.15,1)},
+                                            limits=self.limits,time_origin=0,max_ticks=960)
+        self.assertEqual(event['player'],'d')
+        self.assertGreater(state.elapsed,.15)
+        self.assertGreater(state.position[0],initial.position[0])
+        for key in players:
+            self.assertLessEqual(math.dist(updated[key].position,players[key].position),
+                                 self.limits['top']*state.elapsed)
 
 
 class ContactCullingTests(unittest.TestCase):

@@ -1,9 +1,10 @@
 import squads, defending
 import ball as ball_logic
 import duels, discipline, passing, movement
-from physics_clock import plan_foot_control, pursue_loose_ball, trace_contact_response, trace_live_pass
+from physics_clock import plan_receiving_control, pursue_loose_ball, trace_contact_response, trace_live_pass
 import random, math
 from collections import Counter
+from dataclasses import replace
 from types import MappingProxyType
 from players import BENCHES, PROFILE_KEYS, ROSTERS, add_benches, add_universal_attributes, new
 from tactics import ENABLE_INSTRUCTIONS, FORMATIONS, MANAGERS, START_SHAPES, TACTICS, diagnose, formation_slots, player_fit, protect_result
@@ -690,12 +691,13 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                         contact_shadow=None
                         if shadow_contacts:
                             advance_shadow(clock,observe=False)
+                            physical_surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
                             initial_players=dict(physical_states)
-                            initial_players[receiver]=plan_foot_control(
+                            initial_players[receiver]=plan_receiving_control(
                                 ball_state,initial_players[receiver],receiver,limits=shadow_limits,
                                 time_origin=clock,reaction_delay=.15+.25*(1-eff(receiver,'decision')/100),
-                                quality=eff(receiver,'first_touch')/100)
-                            predicted,contact_players,contact=trace_live_pass(ball_state,initial_players,limits=shadow_limits,time_origin=clock,passer=carrier)
+                                quality=eff(receiver,'first_touch')/100,surface=physical_surface)
+                            predicted,contact_players,contact=trace_live_pass(ball_state,initial_players,limits=shadow_limits,time_origin=clock,passer=carrier,surface=physical_surface)
                             contacted=contact.get('player') if contact is not None else None
                             contact_intent=None
                             if contacted in line[j] and contacted in contact_players:
@@ -708,8 +710,6 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                                 if contacted is not None and contact is not None
                                 and contact.get('kind')=='player_contact' else None)
                             def shadow_recovery(state,players,bound):
-                                if any(state.velocity) or state.position[2]>ball_logic.BALL_RADIUS or any(state.spin[:2]):
-                                    return None
                                 nearest=[min((k for k in line[t] if k in players),
                                              key=lambda k:math.dist(players[k].position,state.position[:2]),
                                              default=None) for t in (i,j)]
@@ -717,12 +717,12 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                                     state,players,
                                     {k:(.15+.25*(1-eff(k,'decision')/100),eff(k,'first_touch')/100)
                                      for k in nearest if k is not None},
-                                    limits=shadow_limits,time_origin=clock)
+                                    limits=shadow_limits,time_origin=clock,max_ticks=960,surface=physical_surface)
                                 result=dict(first_contact=recovery)
                                 if recovery and recovery['kind']=='player_contact':
                                     recovered,_,recovery,recovery_events=trace_contact_response(
                                         recovered,recovery_players,recovery,mass_bound=bound,
-                                        limits=shadow_limits,time_origin=clock,max_ticks=480)
+                                        limits=shadow_limits,time_origin=clock,max_ticks=480,surface=physical_surface)
                                     result['contacts']=tuple(item for item in recovery_events if item['kind']=='player_contact')
                                 result.update(terminal=recovery,elapsed=recovered.elapsed,end_xyz=recovered.position)
                                 return result
@@ -733,7 +733,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                                         predicted,contact_players,contact,
                                         mass_bound=bound,
                                         limits=shadow_limits,time_origin=clock,
-                                        exclude=(carrier,),max_ticks=480 if contact.get('action')=='foot_control' else 120)
+                                        exclude=(carrier,),max_ticks=480 if contact.get('action') else 120,surface=physical_surface)
                                     recovery_info=shadow_recovery(continued,continued_players,bound) if next_contact is None else None
                                     continuations[bound]=dict(
                                         elapsed=continued.elapsed,end_xyz=continued.position,

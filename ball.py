@@ -388,9 +388,9 @@ def contact_impulse(velocity,spin,normal,surface_velocity=(0,0,0),restitution=.5
             tuple(w+j/inertia for w,j in zip(spin,cross(arm,impulse))))
 
 def player_contact_restitution(event):
-    # Provisional cushioning coefficient; only an explicitly executed foot
+    # Provisional cushioning coefficient; only a deliberate cushioning
     # action can modify passive restitution. This is not a success probability.
-    return .55*(1-event['control_quality']) if event.get('action')=='foot_control' else .55
+    return .55*(1-event['control_quality']) if event.get('action') in ('foot_control','thigh_control','chest_control') else .55
 
 
 def contact_impulse_envelope(state,event,*,restitution=None,friction=.2):
@@ -569,9 +569,9 @@ class MovingContact:
             not isinstance(v,tuple) or len(v)!=3 or not all(math.isfinite(x) for x in v)
             for v in (self.centre,self.velocity,self.swing_velocity)):
             raise ValueError("Invalid moving contact zone")
-        if self.control_quality is not None and (not self.zone.endswith('_foot') or
+        if self.control_quality is not None and (self.zone.split('_')[-1] not in ('foot','thigh','chest','head') or
                 not math.isfinite(self.control_quality) or not 0<=self.control_quality<=1):
-            raise ValueError("Invalid deliberate foot contact")
+            raise ValueError("Invalid deliberate receiving contact")
 
 
 # Provisional effective collision masses (kg), not anatomical segment masses.
@@ -649,7 +649,44 @@ class FootControl:
         return self.ready_at+self.sweep.duration
 
 
-def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=None):
+@dataclass(frozen=True)
+class BodyControl:
+    """Timed lean of the upper body or one leg, around the hip.
+
+    The triangular angle cue returns to the neutral pose. It is a provisional
+    kinematic model, not a separate collider or a guaranteed reception.
+    """
+    zone: str
+    ready_at: float
+    duration: float
+    quality: float
+    lean: tuple
+
+    def __post_init__(self):
+        if (self.zone not in ('chest','head','left_thigh','right_thigh') or
+                not all(math.isfinite(v) for v in (self.ready_at,self.duration,self.quality,*self.lean))
+                or len(self.lean)!=2 or not 0<self.duration or not 0<=self.quality<=1
+                or math.hypot(*self.lean)>=math.pi/2):
+            raise ValueError("Invalid body receiving action")
+
+    @property
+    def end_at(self):
+        return self.ready_at+self.duration
+
+    def sample(self,time):
+        fraction=clamp((time-self.ready_at)/self.duration,0,1)
+        return tuple(v*(1-abs(2*fraction-1)) for v in self.lean)
+
+
+def foot_anchor(origin,facing,side,height=1.8):
+    """Hip joint and maximum leg reach shared by foot actions and retention."""
+    _,right,_=body_frame(facing)
+    lateral=(-1 if side=='left' else 1)*.095*height
+    x,y,z=origin
+    return (x+lateral*right[0],y+lateral*right[1],z+.55*height),.55*height
+
+
+def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=None,leg_lean=None):
     """Approximate upright body as moving spheres; origin is the sole midpoint.
 
     Facing is in radians or a BodyPose; geometry scales with height (metres). The nominal
@@ -678,24 +715,30 @@ def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=N
             ('torso',.55,.085),('torso',.65,.085),('chest',.76,.09)))
     x,y,z=origin
     # Existing layout uses positive-left offsets; right is positive in the body frame.
-    if pose is not None and (angle:=math.hypot(*pose.lean)):
-        a,b=pose.lean[0]/angle,-pose.lean[1]/angle
+    def rotate(lean, predicate, lateral=0.):
+        angle=math.hypot(*lean)
+        if not angle:
+            return
+        a,b=lean[0]/angle,-lean[1]/angle
         c,s=math.cos(angle),math.sin(angle)
         for i,(zone,u,v,w,r) in enumerate(layout):
-            if zone in ('head','torso','chest') or zone.endswith(('_arm','_hand')):
-                # Rigid upper-body tilt about the hip; feet and leg zones are unchanged.
-                along=u*a+v*b
+            if predicate(zone):
+                along=u*a+(v-lateral)*b
                 delta=along*(c-1)+(w-.55)*s
-                layout[i]=(zone,u+a*delta,v+b*delta,.55+(w-.55)*c-along*s,r)
+                layout[i]=(zone,u+a*delta,v+b*delta,max(r,.55+(w-.55)*c-along*s) if zone.endswith('_foot') else .55+(w-.55)*c-along*s,r)
+    if pose is not None:
+        rotate(pose.lean,lambda zone:zone in ('head','torso','chest') or zone.endswith(('_arm','_hand')))
+    if leg_lean is not None:
+        side,lean=leg_lean
+        rotate(lean,lambda zone:zone.startswith(side+'_') and zone.endswith(('_foot','_shin','_thigh')),
+               .095 if side=='left' else -.095)
     zones=tuple(MovingContact(player,(x+height*(u*forward[0]-v*right[0]),y+height*(u*forward[1]-v*right[1]),z+height*w),
                                velocity,height*r,zone) for zone,u,v,w,r in layout)
     if limb is None: return zones
     # Replace the existing endpoint spheres; do not add an invisible reach collider.
     side,part=limb.zone.split('_')
     if part=='foot':
-        lateral=(-1 if side=='left' else 1)*.095*height
-        anchor=(x+lateral*right[0],y+lateral*right[1],z+.55*height)
-        reach=.55*height
+        anchor,reach=foot_anchor(origin,facing,side,height)
     else:
         anchor=next(zone.centre for zone in zones if zone.zone==side+'_arm')
         reach=.40*height
@@ -814,7 +857,8 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
                                   swing_velocity=player.swing_velocity,body_velocity=tuple(v-s for v,s in zip(player.velocity,player.swing_velocity)),
                                   body_mass_range=(effective_mass_range(player.zone) or EFFECTIVE_MASS_RANGES['torso'] if player.zone=='body' else effective_mass_range(player.zone)))
                 if player.control_quality is not None:
-                    events[-1].update(action='foot_control',control_quality=player.control_quality)
+                    part=player.zone.split('_')[-1]
+                    events[-1].update(action='header' if part=='head' else part+'_control',control_quality=player.control_quality)
             return BallState(position,velocity,spin,tick,clamp(1-remaining*(1-fraction)/PHYSICS_DT,0,1))
         if hit is None:
             return BallState(end,end_velocity,end_spin,tick)

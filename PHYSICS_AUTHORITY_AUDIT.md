@@ -36,3 +36,11 @@ Line references refer to baseline, not future edits. This is an engine entry-poi
 - Control is established only for a settled ground ball at the actual receiving foot, with the player stationary and no competing foot overlap. Moving and aerial control are not yet modelled.
 - A settled loose ball can produce delayed pursuit, a subsequent physical touch and a control outcome. Shadow mode nominates the nearest player per team; the physical trace, not that nomination, determines the first touch.
 - The live match remains on legacy authority. Shadow passes are still gated by legacy preselection; mass-bound disagreement and trace horizons remain unresolved rather than assigning a winner.
+
+## 7e.3f–h — moving and aerial reception, contested recovery
+
+- Moving control requires an executed foot touch, ground contact, compatible ball/player speed, actual leg reach and sustained retention on the shared clock. A competing legal body overlap prevents control. The ball remains free: ongoing dribbling is not implemented here.
+- Chest/thigh cushioning and headers reuse the same swept body geometry, timing and collision impulse. Airborne foot contact uses an existing jump command. Aerial touches continue the physical trajectory; they do not automatically grant possession. Automatic jump selection, aerial follow-up intent and specialist heading remain later work.
+- Uncontrolled moving or airborne balls now receive delayed pursuit cues from the existing ball forecast and movement integrator. A coarse forecast chooses a target, not an outcome; the shared physics clock still decides the first actual contact.
+- Rating-to-cushioning, body excursion and retention speed/duration are provisional capability models. No new success probability or artificial interception radius. The shadow recovery still nominates one nearest candidate per team, with a bounded trace and one follow-up recovery; this is not yet full continuous match execution.
+- Default match authority remains unchanged. The next action integrations must reuse this clock instead of introducing separate outcome solvers.
