@@ -1792,10 +1792,9 @@ class SharedBodyContactTests(unittest.TestCase):
         self.assertGreater(continued.elapsed,contact_state.elapsed)
         self.assertTrue(all(math.isfinite(v) for v in
                             (*continued.position,*continued.velocity,*continued.spin)))
-        self.assertIsNone(terminal) or self.assertNotIn(
-            terminal['kind'],('ground','goal_frame'))
-        self.assertEqual(tuple(e['kind'] for e in impacts),
-                         tuple(e['kind'] for e in impacts))
+        if terminal is not None:
+            self.assertNotIn(terminal['kind'],('ground','goal_frame'))
+        self.assertTrue(all(isinstance(e['kind'],str) for e in impacts))
 
     def test_fast_ball_hits_body_before_tick_end(self):
         from physics_clock import advance_tick
