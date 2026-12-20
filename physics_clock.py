@@ -41,7 +41,7 @@ def swept_bodies(players,start,end,limits,*,time_origin=0.):
 
 
 def trace_contact_response(ball, players, contact, *, body_mass, limits,
-                           time_origin=0., max_ticks=120):
+                           time_origin=0., exclude=(), max_ticks=120):
     """Apply one player impulse, then shadow the ball to its next interaction.
 
     The supplied player snapshots are already advanced to the contact instant.
@@ -67,7 +67,7 @@ def trace_contact_response(ball, players, contact, *, body_mass, limits,
         # just-contacted player's proxies until the ball has cleared all of
         # that player's zones; this prevents adjacent spheres from double-
         # counting one physical touch while allowing later re-contact.
-        exclude=()
+        excluded=set(exclude)
         if contacted_player is not None:
             player=players.get(contacted_player)
             if player is None:
@@ -84,9 +84,9 @@ def trace_contact_response(ball, players, contact, *, body_mass, limits,
                 if cleared:
                     contacted_player=None
                 else:
-                    exclude=(contacted_player,)
+                    excluded.add(contacted_player)
         state,players,tick_events=advance_tick(
-            state,players,limits=limits,body_contacts=True,exclude=exclude,
+            state,players,limits=limits,body_contacts=True,exclude=tuple(excluded),
             time_origin=time_origin)
         impacts.extend(tick_events)
         terminal=next((event for event in tick_events

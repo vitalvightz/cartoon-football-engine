@@ -709,7 +709,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                                     continued,_,next_contact,impacts=trace_contact_response(
                                         predicted,contact_players,contact,
                                         body_mass=response[bound]['body_mass'],
-                                        limits=shadow_limits,time_origin=clock)
+                                        limits=shadow_limits,time_origin=clock,
+                                        exclude=(carrier,))
                                     continuations[bound]=dict(
                                         elapsed=continued.elapsed,end_xyz=continued.position,
                                         velocity=continued.velocity,spin=continued.spin,

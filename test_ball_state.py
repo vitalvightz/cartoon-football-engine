@@ -1783,10 +1783,10 @@ class SharedBodyContactTests(unittest.TestCase):
         mass=event['body_mass_range'][0]
         first=trace_contact_response(
             contact_state,at_contact,event,body_mass=mass,
-            limits=limits,time_origin=120,max_ticks=120)
+            limits=limits,time_origin=120,exclude=('passer',),max_ticks=120)
         second=trace_contact_response(
             contact_state,at_contact,event,body_mass=mass,
-            limits=limits,time_origin=120,max_ticks=120)
+            limits=limits,time_origin=120,exclude=('passer',),max_ticks=120)
         self.assertEqual(first,second)
         continued,_,terminal,impacts=first
         self.assertGreater(continued.elapsed,contact_state.elapsed)
