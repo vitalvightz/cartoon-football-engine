@@ -171,11 +171,12 @@ class Dive:
     rotation_rate: float
     landing_at: float
     recovery: float
+    ground_decel: float = 0.
 
     def __post_init__(self):
         if (len(self.direction)!=2 or not all(math.isfinite(x) for x in
-                (self.launched_at,self.speed,*self.direction,self.rotation_rate,self.landing_at,self.recovery))
-                or self.speed<=0 or self.rotation_rate<=0 or self.landing_at<=self.launched_at
+                (self.launched_at,self.speed,*self.direction,self.rotation_rate,self.landing_at,self.recovery,self.ground_decel))
+                or self.ground_decel<0 or self.speed<0 or (not self.ground_decel and not self.speed) or self.rotation_rate<=0 or self.landing_at<=self.launched_at
                 or self.recovery<=0 or abs(math.hypot(*self.direction)-1)>1e-8):
             raise ValueError('Invalid dive')
 
@@ -184,10 +185,11 @@ class Dive:
 
     def angle(self,time):
         flight=min(max(0.,time-self.launched_at),self.landing_at-self.launched_at)
-        return min(math.pi/2,flight*self.rotation_rate)*clamp((self.ready_at-time)/self.recovery,0.,1.)
+        rise=min(self.recovery,.35) if self.ground_decel else self.recovery
+        return min(math.pi/2,flight*self.rotation_rate)*clamp((self.ready_at-time)/rise,0.,1.)
 
     def sample(self,time):
-        if time<self.launched_at or time>=self.landing_at: return 0.,0.
+        if self.ground_decel or time<self.launched_at or time>=self.landing_at: return 0.,0.
         t=time-self.launched_at
         return ballistic_vertical(self.speed,t)
 
@@ -347,14 +349,15 @@ class PhysicalPlayer:
                 current=replace(current,dive=dive)
                 start=dive.launched_at
             x,y,vx,vy=current.state
-            flight=max(0.,min(end,dive.landing_at)-start)
+            flight=0. if dive.ground_decel else max(0.,min(end,dive.landing_at)-start)
             x+=vx*flight; y+=vy*flight
-            recovery=max(0.,min(end,dive.ready_at)-max(start,dive.landing_at))
+            recovery=max(0.,min(end,dive.ready_at)-max(start,dive.launched_at if dive.ground_decel else dive.landing_at))
             if recovery and math.hypot(vx,vy)>SPEED_EPSILON:
                 # Use the same ground braking law for the landing slide without
                 # allowing a new target to accelerate a grounded keeper.
-                braking=min(recovery,math.hypot(vx,vy)/limits['brake'])
-                x,y,vx,vy=step_player_si(x,y,vx,vy,x,y,limits['top'],limits['accel'],limits['brake'],braking)
+                decel=dive.ground_decel or limits['brake']
+                braking=min(recovery,math.hypot(vx,vy)/decel)
+                x,y,vx,vy=step_player_si(x,y,vx,vy,x,y,limits['top'],limits['accel'],decel,braking)
             current=replace(current,state=(x,y,vx,vy))
             if end>dive.ready_at:
                 return replace(current,dive=None).advance(dive.ready_at,end,metrics=metrics,**limits)

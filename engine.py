@@ -425,7 +425,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
         for bound in ('min_mass','max_mass'):
             final,updated,result=trace_ground_duel(initial,physical_states,carrier,defender,target=target,
                 technique=technique,quality=quality,delays=delays,limits=shadow_limits,time_origin=clock,
-                mass_bound=bound,surface=surface)
+                mass_bound=bound,surface=surface,stability={k:(eff(k,'strength')+eff(k,'balance'))/200 for k in (carrier,defender)})
             end=result['terminal'];owner=result['controlled_by'];touch=result['last_touch']
             foul=next((foul for incident in result['incidents']
                         if (foul:=discipline.physical_challenge(incident,result['contacts'],time_origin=clock,defending_team=j)) is not None),None)

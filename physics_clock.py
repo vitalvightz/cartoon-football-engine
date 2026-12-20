@@ -45,7 +45,7 @@ def _upright_body_zones(key, player, time, *, include_control=True):
     origin,velocity=(*player.position,z),(*player.state[2:],vz)
     command=player.control
     crouch=0.
-    if include_control and isinstance(command,FootControl) and command.action=='hand_save' and command.ready_at<=time<command.end_at:
+    if include_control and isinstance(command,FootControl) and command.action in ('hand_save','tackle_contact') and command.ready_at<=time<command.end_at:
         fraction=(time-command.ready_at)/command.sweep.duration
         amount=1-abs(2*fraction-1)
         base=pose if isinstance(pose,BodyPose) else BodyPose(player.facing,(0.,0.),(.2,.25))
@@ -74,15 +74,19 @@ def _upright_body_zones(key, player, time, *, include_control=True):
 
 
 
+def grounded_shift(key,player,time):
+    dive=player.dive
+    if not dive.ground_decel and time<dive.landing_at: return dive.sample(time)[0]
+    hip=(*player.position,.55*1.8)
+    neutral=standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),replace(player.pose,facing=player.facing) if player.pose else player.facing)
+    return max(z.radius-(hip[2]+dive.rotate(tuple(a-b for a,b in zip(z.centre,hip)),time)[2]) for z in neutral)
+
+
 def dive_zones(zones,player,time):
     dive=player.dive
     if dive is None or not dive.launched_at<=time<dive.ready_at: return zones
     hip=(*player.position,.55*1.8)
-    shift,_=dive.sample(time)
-    if time>=dive.landing_at:
-        # Grounded body rises only as the same rotated contact geometry permits.
-        neutral=standing_contact_zones(zones[0].player,(*player.position,0.),(0.,0.,0.),replace(player.pose,facing=player.facing) if player.pose else player.facing)
-        shift=max(z.radius-(hip[2]+dive.rotate(tuple(a-b for a,b in zip(z.centre,hip)),time)[2]) for z in neutral)
+    shift=grounded_shift(zones[0].player,player,time)
     out=[]
     for zone in zones:
         point=tuple(a+v for a,v in zip(hip,dive.rotate(tuple(a-b for a,b in zip(zone.centre,hip)),time)))
@@ -133,6 +137,8 @@ def swept_bodies(players,start,end,limits,*,time_origin=0.):
         cuts=[start,end]
         if player.dive:
             cuts.extend(t for t in (player.dive.launched_at,player.dive.landing_at,player.dive.ready_at) if start<t<end)
+            if player.dive.ground_decel and start<player.dive.ready_at-.35<end:
+                cuts.append(player.dive.ready_at-.35)
         command=player.control
         if command is not None:
             segments=2 if isinstance(command,BodyControl) else len(command.sweep.waypoints)+1
@@ -143,6 +149,7 @@ def swept_bodies(players,start,end,limits,*,time_origin=0.):
         for lo,hi in zip(cuts,cuts[1:]):
             future=current.advance(lo,hi,**limits)
             active=command is not None and command.ready_at<=(lo+hi)/2<command.end_at
+            sliding=player.dive and player.dive.ground_decel and player.dive.launched_at<=(lo+hi)/2<player.dive.ready_at-.35 and isinstance(command,FootControl) and command.action=='tackle_contact'
             initial_zones=body_zones(key,current,lo)
             final_zones=body_zones(key,future,hi)
             neutral_start=body_zones(key,current,lo,include_control=False) if active else initial_zones
@@ -150,7 +157,7 @@ def swept_bodies(players,start,end,limits,*,time_origin=0.):
             for a,b,na,nb in zip(initial_zones,final_zones,neutral_start,neutral_end):
                 velocity=tuple((y-x)/(hi-lo) for x,y in zip(a.centre,b.centre))
                 centre=tuple(x-v*(lo-time_origin) for x,v in zip(a.centre,velocity))
-                quality=command.quality if active and a.zone in ((command.zone,) if isinstance(command,BodyControl) else (command.sweep.zone,command.second.zone if command.second else None)) else None
+                quality=command.quality if (active or sliding) and a.zone in ((command.zone,) if isinstance(command,BodyControl) else (command.sweep.zone,command.second.zone if command.second else None)) else None
                 action=command.action if quality is not None and isinstance(command,FootControl) else None
                 swing=tuple(v-(y-x)/(hi-lo) for v,x,y in zip(velocity,na.centre,nb.centre)) if active else (0.,0.,0.)
                 contacts.append(MovingContact(key,centre,velocity,a.radius,a.zone,hi-time_origin,
@@ -458,9 +465,9 @@ def trace_live_pass(ball, players, *, limits, time_origin, passer=None, max_tick
 
 def limb_sweep_towards(key,player,point,zone,at,duration,speed,*,lean=(0.,0.),crouch=0.):
     """Bound a triangular limb movement using existing anatomical reach."""
-    if player.dive and player.dive.launched_at<=at<player.dive.landing_at:
+    if player.dive and player.dive.launched_at<=at<(player.dive.ready_at if player.dive.ground_decel else player.dive.landing_at):
         hip=(*player.position,.55*1.8)
-        shift,_=player.dive.sample(at)
+        shift=grounded_shift(key,player,at)
         local=(point[0]-hip[0],point[1]-hip[1],point[2]-hip[2]-shift)
         point=tuple(a+b for a,b in zip(hip,player.dive.rotate(local,at,True)))
         # A sideways hand offset may have a downward component in upright
@@ -492,24 +499,45 @@ def limb_sweep_towards(key,player,point,zone,at,duration,speed,*,lean=(0.,0.),cr
     return None
 
 
-def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,time_origin,surface):
+def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,time_origin,surface,technique=None,balance=.5):
     """Present a real foot behind the anticipated ball; swing delivers the impulse."""
     if ball.position[2]>BALL_RADIUS+1e-8 or player.dive and time_origin+ball.elapsed<player.dive.ready_at: return player
     now=time_origin+ball.elapsed
-    duration=.20
+    # Technique changes the physical cue, not the chance of success.
+    duration={'standing':.24,'poke':.12,'block':.16,'recovery':.26,'sliding':.24}.get(technique,.20)
+    crouch={'standing':.14,'block':.20,'recovery':.10}.get(technique,0.)*(.5+.5*balance)
+    original=player
+    if technique=='sliding':
+        launch=now+delay
+        entry=player.advance(now,launch,**limits)
+        decel=.5*GRAVITY # provisional player/turf kinetic friction; not ball friction
+        lower=.18
+        recovery=max(duration,math.hypot(*entry.state[2:])/decel-lower)+.35
+        # Feet lead towards the ball; the intended deflection can differ.
+        delta=tuple(b-a for a,b in zip(entry.position,ball.position[:2]))
+        distance=math.hypot(*delta)
+        slide=Dive(launch,0.,tuple(-x/distance for x in delta) if distance else tuple(-x for x in direction),math.pi/(2*lower),
+                   launch+lower,recovery,decel)
+        player=replace(player,dive=slide,jump=None)
+        delay+=lower
     at=now+delay+duration/2
     path=forecast_ball(ball,max(1,math.ceil((delay+duration/2)/PHYSICS_DT)),surface=surface)
     point=path.position_at(min(path.end_time,at-time_origin))
     future=player.advance(now,at,**limits)
     feet=[z for z in body_zones(key,future,at,include_control=False) if z.zone.endswith('_foot')]
-    if not feet or point[2]>BALL_RADIUS+1e-8: return player
+    if not feet or point[2]>BALL_RADIUS+1e-8: return original
     # Pick a face of the ball consistent with the desired touch direction.
     foot=min(feet,key=lambda z:math.dist(z.centre,point))
     target=tuple(b-d*(BALL_RADIUS+foot.radius-.015) for b,d in zip(point,(*direction,0.)))
-    speed=limits['top']*(.4+.6*quality)
-    sweep=limb_sweep_towards(key,future,target,foot.zone,at,duration,speed)
-    if sweep is None: return player
-    return replace(player,control=FootControl(sweep,now+delay,quality,action))
+    speed=limits['top']*(.4+.6*quality)*({'block':.5,'poke':.75}.get(technique,1.))
+    sweep=limb_sweep_towards(key,future,target,foot.zone,at,duration,speed,crouch=crouch)
+    if sweep is None: return original
+    command=FootControl(sweep,now+delay,quality,action,crouch=crouch)
+    if technique=='sliding':
+        zones=body_zones(key,replace(future,control=command),at)
+        if not any(z.zone==sweep.zone and math.dist(point,z.centre)<=BALL_RADIUS+z.radius for z in zones):
+            return original
+    return replace(player,control=command)
 
 
 def plan_keeper(ball,player,key,team,*,limits,time_origin,delay,quality,dive_speed,surface=DEFAULT_SURFACE,max_ticks=960):
@@ -594,12 +622,19 @@ def challenge_contact(tackler,attacker,before,after,start,end,technique=None,*,l
     if end<=start or technique=='contain': return None
     command=before[tackler].control
     shoulder=technique=='shoulder'
-    if not shoulder and (not isinstance(command,FootControl) or command.action!='tackle_contact' or not command.ready_at<end or command.end_at<=start):
+    dive=before[tackler].dive
+    sliding=technique=='sliding' and dive and dive.ground_decel
+    if not shoulder and (not isinstance(command,FootControl) or command.action!='tackle_contact'):
         return None
+    ready=dive.launched_at if sliding else command.ready_at if not shoulder else start
+    finish=dive.ready_at if sliding else command.end_at if not shoulder else end
+    if ready>=end or finish<=start: return None
     if not shoulder and limits is not None:
-        lo=max(start,command.ready_at);hi=min(end,command.end_at)
+        lo=max(start,ready);hi=min(end,finish)
         segments=len(command.sweep.waypoints)+1
-        cuts=[lo,*[t for i in range(1,segments) if lo<(t:=command.ready_at+i*command.sweep.duration/segments)<hi],hi]
+        cuts=[lo,hi,*(t for i in range(segments+1) if lo<(t:=command.ready_at+i*command.sweep.duration/segments)<hi)]
+        if sliding: cuts.extend(t for t in (dive.landing_at,dive.ready_at-.35) if lo<t<hi)
+        cuts=sorted(set(cuts))
         if cuts!=[start,end]:
             for a,b in zip(cuts,cuts[1:]):
                 first=challenge_contact(tackler,attacker,
@@ -611,7 +646,7 @@ def challenge_contact(tackler,attacker,before,after,start,end,technique=None,*,l
     b0=body_zones(attacker,before[attacker],start);b1=body_zones(attacker,after[attacker],end)
     first=None
     for a,c in zip(a0,a1):
-        if (a.zone not in ('torso','chest') if shoulder else a.zone!=command.sweep.zone): continue
+        if (a.zone not in ('torso','chest') if shoulder else not a.zone.endswith(('_foot','_shin','_thigh')) if sliding else a.zone!=command.sweep.zone): continue
         for b,d in zip(b0,b1):
             if (b.zone not in ('torso','chest') if shoulder else not b.zone.endswith(('_foot','_shin','_thigh'))): continue
             p=tuple(x-y for x,y in zip(a.centre,b.centre));q=tuple(x-y for x,y in zip(c.centre,d.centre))
@@ -627,16 +662,17 @@ def challenge_contact(tackler,attacker,before,after,start,end,technique=None,*,l
                 if first is None or at<first['time']:
                     first=dict(kind='challenge_contact',time=at,player=tackler,victim=attacker,
                                zone=b.zone,technique=technique,relative_speed=math.dist(p,q)/(end-start),
-                               closing_speed=closing,position=position,
-                               swing_start=command.ready_at if not shoulder else start,
+                               closing_speed=closing,position=position,normal=tuple(n/distance for n in separation),
+                               swing_start=ready,
                                lateral=abs(math.sin(math.atan2(separation[1],separation[0])-before[attacker].facing)))
     return first
 
 
 def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,delays,limits,
-                      time_origin=0.,mass_bound='max_mass',max_ticks=480,surface=DEFAULT_SURFACE):
+                      time_origin=0.,mass_bound='max_mass',max_ticks=480,surface=DEFAULT_SURFACE,stability=None):
     """Continuous ground contest on the same clock. No attachment or result roll."""
     players=dict(players)
+    stability=stability or {}
     now=time_origin+ball.elapsed
     initial=players[carrier].position
     direction=(target[0]-initial[0],target[1]-initial[1])
@@ -657,7 +693,8 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                     players[key]=player.target(target_point,facing,now,delays[key])
                 continue
             player=players[key]
-            if player.control is not None and now<player.control.end_at: continue
+            if (player.control is not None and now<player.control.end_at or
+                    player.dive and now<player.dive.ready_at): continue
             # Move towards the loose ball until control, then keep tactical intent.
             if key==carrier and owner==carrier: destination=target; aim=direction
             else:
@@ -665,7 +702,8 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                 destination=tuple(b-.12*d for b,d in zip(ball.position[:2],aim))
             player=player.target(destination,math.atan2(aim[1],aim[0]),now,delays[key] if not contacts else 0.)
             players[key]=plan_ground_touch(ball,player,key,aim,action=action,quality=quality[key],
-                                           delay=delays[key] if not contacts else 0.,limits=limits,time_origin=time_origin,surface=surface)
+                                           delay=delays[key] if not contacts else 0.,limits=limits,time_origin=time_origin,surface=surface,
+                                           technique=technique if key==defender else None,balance=stability.get(key,.5))
         excluded=overlapping(ball,players,excluded,now)
         before=players;previous_ball=ball
         ball,players,events=advance_tick(ball,players,limits=limits,time_origin=time_origin,
@@ -683,6 +721,19 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                     break
                 a=b
             incidents.append(incident)
+            if technique=='shoulder':
+                a,b=players[defender],players[carrier]
+                normal=incident['normal'][:2]
+                length=math.hypot(*normal)
+                if length:
+                    normal=tuple(x/length for x in normal)
+                    closing=sum((v-u)*n for u,v,n in zip(a.state[2:],b.state[2:],normal))
+                    if closing>0:
+                        # Effective resistance from strength/balance, not a tackle win roll.
+                        ma=.75+.5*stability.get(defender,.5);mb=.75+.5*stability.get(carrier,.5)
+                        impulse=closing/(1/ma+1/mb)
+                        for key,p,change in ((defender,a,impulse/ma),(carrier,b,-impulse/mb)):
+                            players[key]=replace(p,state=(*p.position,*(v+n*change for v,n in zip(p.state[2:],normal))))
         for event in events:
             if event['kind']=='player_contact':
                 if event.get('action')=='tackle_contact' and event['player']==defender and owner==carrier:

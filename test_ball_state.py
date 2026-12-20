@@ -2397,5 +2397,81 @@ class PhysicalFoulTests(unittest.TestCase):
                 if any(e['kind']=='player_contact' for e in events): break
 
 
+class TackleTechniqueTests(unittest.TestCase):
+    limits=ContinuousExecutionTests.limits
+
+    def plan(self,technique,x=51.,velocity=0.):
+        from dataclasses import replace
+        from movement import PhysicalPlayer
+        from physics_clock import plan_ground_touch
+        player=PhysicalPlayer.stationary(1,0,1-x/105,0)
+        player=replace(player,state=(*player.position,velocity,0.))
+        state=ball.BallState((50.,34.171,ball.BALL_RADIUS))
+        planned=plan_ground_touch(state,player,'d',(-1.,0.),action='tackle_contact',
+            quality=1,delay=0,limits=self.limits,time_origin=0,surface=ball.DEFAULT_SURFACE,
+            technique=technique)
+        return state,planned
+
+    def test_tackle_types_change_execution_not_probability(self):
+        plans={name:self.plan(name,50.4)[1].control for name in ('standing','poke','block','recovery')}
+        self.assertTrue(all(plans.values()))
+        self.assertLess(plans['poke'].sweep.duration,plans['standing'].sweep.duration)
+        self.assertLess(plans['block'].sweep.max_speed,plans['standing'].sweep.max_speed)
+        self.assertGreater(plans['standing'].crouch,plans['poke'].crouch)
+        self.assertGreater(plans['recovery'].sweep.duration,plans['standing'].sweep.duration)
+
+    def test_slide_contact_and_grounded_geometry(self):
+        from physics_clock import body_zones,trace_live_pass
+        state,player=self.plan('sliding')
+        self.assertIsNotNone(player.dive)
+        final,_,event=trace_live_pass(state,{'d':player},limits=self.limits,time_origin=0,
+                                    stop_at_rest=False,max_ticks=120)
+        self.assertEqual(event['action'],'tackle_contact')
+        self.assertLess(final.elapsed,player.dive.ready_at)
+        at=player.dive.landing_at
+        snapshot=player.advance(0,at,**self.limits)
+        zones=body_zones('d',snapshot,at)
+        self.assertLess(max(z.centre[2] for z in zones),.6)
+        self.assertTrue(all(z.centre[2]>=z.radius-1e-9 for z in zones))
+        self.assertIsNone(self.plan('sliding',55)[1].dive)
+
+    def test_slide_friction_recovery_and_convergence(self):
+        from dataclasses import replace
+        from movement import Dive,PhysicalPlayer,GRAVITY
+        player=PhysicalPlayer.stationary(0,0,.5,0)
+        decel=.5*GRAVITY
+        slide=Dive(0,0,(-1.,0.),math.pi/(2*.18),.18,1.1,decel)
+        player=replace(player,state=(*player.position,4.,0.),dive=slide).target((52.5,60),math.pi/2,0)
+        time=.5
+        whole=player.advance(0,time,**self.limits)
+        split=player
+        for k in range(120): split=split.advance(k/240,(k+1)/240,**self.limits)
+        self.assertLess(math.dist(whole.state,split.state),1e-9)
+        self.assertAlmostEqual(whole.state[2],4-decel*time)
+        self.assertAlmostEqual(whole.position[0],52.5+4*time-.5*decel*time*time)
+        self.assertEqual(whole.position[1],34.)
+        stopped=whole.advance(time,slide.ready_at,**self.limits)
+        self.assertEqual(stopped.state[2:],(0.,0.))
+        recovered=stopped.advance(slide.ready_at,slide.ready_at+.5,**self.limits)
+        self.assertGreater(recovered.position[1],34.)
+
+    def test_shoulder_strength_balance_change_physical_response(self):
+        from movement import PhysicalPlayer
+        from physics_clock import trace_ground_duel
+        from dataclasses import replace
+        a=PhysicalPlayer.stationary(0,0,50/105,0)
+        d=PhysicalPlayer.stationary(1,0,1-50.4/105,0)
+        d=replace(d,state=(*d.position,-2.,0.))
+        initial=ball.BallState((50.28,34.171,ball.BALL_RADIUS))
+        states=[]
+        for stability in (0.,1.):
+            _,players,result=trace_ground_duel(initial,{'a':a,'d':d},'a','d',
+                target=(56,34),technique='shoulder',quality={'a':1,'d':1},delays={'a':.05,'d':.15},
+                limits=self.limits,max_ticks=48,stability={'a':.5,'d':stability})
+            self.assertTrue(result['incidents'])
+            states.append(players['a'].state)
+        self.assertNotEqual(states[0],states[1])
+
+
 if __name__=='__main__':
     unittest.main()

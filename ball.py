@@ -652,7 +652,7 @@ class FootControl:
             raise ValueError("Invalid receiving action")
         if self.second is not None and (self.action!='hand_save' or self.second.zone==self.sweep.zone or not self.second.zone.endswith('_hand') or self.second.duration!=self.sweep.duration or self.second.start!=(0,0,0) or self.second.end!=(0,0,0) or len(self.second.waypoints)!=len(self.sweep.waypoints)):
             raise ValueError("Invalid paired hand sweep")
-        if len(self.lean)!=2 or not all(math.isfinite(x) for x in self.lean) or math.hypot(*self.lean)>=math.pi/2 or not 0<=self.crouch<=.45 or (self.action!='hand_save' and (any(self.lean) or self.crouch)):
+        if len(self.lean)!=2 or not all(math.isfinite(x) for x in self.lean) or math.hypot(*self.lean)>=math.pi/2 or not 0<=self.crouch<=.45 or (self.action not in ('hand_save','tackle_contact') and (any(self.lean) or self.crouch)):
             raise ValueError("Invalid keeper stance")
 
     @property
