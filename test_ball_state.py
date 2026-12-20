@@ -1516,6 +1516,22 @@ class MovementRestRegressionTests(unittest.TestCase):
                 state=step_player_si(*state,state[0],34,8,4,6,dt)
             self.assertEqual(state[2:],(0.,0.))
 
+    def test_moving_lateral_acceleration(self):
+        from movement import step_player_si
+        dt=1/240
+        for speed in (2.,5.,7.):
+            state=step_player_si(50,34,speed,0,50,44,8,4,6,dt,facing=0,side_speed=4,back_speed=3)
+            ax=(state[2]-speed)/dt; ay=state[3]/dt
+            self.assertLess(ax,0)
+            self.assertGreater(ay,1.)
+            self.assertAlmostEqual(math.hypot(ax/6,ay/4),1.)
+
+    def test_prediction_error_has_tick_and_state(self):
+        from movement import PlayerIntent, predict_player_movement
+        active=PlayerIntent((60,34),0,0,0)
+        with self.assertRaisesRegex(ValueError,r'tick=240.*state=.*nan'):
+            predict_player_movement((50,34,float('nan'),0),0,active,None,1,1+1/240,top=8,accel=4,brake=6,turn_rate=math.pi,side_speed=4,back_speed=3)
+
     def test_invalid_velocity_rejected(self):
         from movement import step_player_si
         for speed in (float('nan'),float('inf')):

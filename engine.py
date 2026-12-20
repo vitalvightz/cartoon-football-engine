@@ -262,7 +262,10 @@ def match(s,h,a,r,*,shadow_movement=False):
             duration=now-shadow_time
             shadow_seconds+=duration
             for k, player in physical_states.items():
-                updated=player.advance(shadow_time,now,metrics=tick_metrics,**shadow_limits)
+                try:
+                    updated=player.advance(shadow_time,now,metrics=tick_metrics,**shadow_limits)
+                except (ValueError, AssertionError) as exc:
+                    raise ValueError(f'Player {k}: movement interval {shadow_time:.9f}–{now:.9f}s, start state={player.state!r}: {exc}') from exc
                 shadow_max_speed=max(shadow_max_speed,math.hypot(*updated.state[2:]))
                 shadow_max_excess=max(shadow_max_excess,math.dist(player.position,updated.position)-shadow_limits['top']*duration)
                 physical_players[k]=updated

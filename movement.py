@@ -203,7 +203,10 @@ def _movement_samples(state,facing,active,pending,time,arrival,*,dt=1/240,**limi
         start=time+i*dt
         end=min(arrival,time+(i+1)*dt)
         if end>start:
-            state,facing,active=step_reacting_player(state,facing,active,pending,start,end-start,**limits)
+            try:
+                state,facing,active=step_reacting_player(state,facing,active,pending,start,end-start,**limits)
+            except ValueError as exc:
+                raise ValueError(f'time={start:.9f}s tick={math.floor(start*240)} state={state!r}: {exc}') from exc
             if active == pending: pending=None
             yield end,state,facing,active
 
