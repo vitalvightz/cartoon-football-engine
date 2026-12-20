@@ -407,6 +407,10 @@ def contact_impulse(velocity,spin,normal,surface_velocity=(0,0,0),restitution=.5
     return (tuple(v+j/BALL_MASS for v,j in zip(velocity,impulse)),
             tuple(w+j/inertia for w,j in zip(spin,cross(arm,impulse))))
 
+# Legacy low-speed resting cutoff (m/s); slower landings do not rebound.
+GROUND_REST_SPEED=.8
+
+
 def player_contact_restitution(event):
     # Provisional cushioning coefficient; only a deliberate cushioning
     # action can modify passive restitution. This is not a success probability.
@@ -896,6 +900,9 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
         if terminal is not None and (hit is None or terminal[0]<hit[0]):
             fraction,kind,side=terminal
             position=tuple(a+fraction*(b-a) for a,b in zip(position,end))
+            # The chord of a hop that starts and lands within this tick can
+            # dip below the pitch (error <= g*dt^2/8); the ball cannot.
+            if position[2]<BALL_RADIUS: position=position[:2]+(BALL_RADIUS,)
             velocity=tuple(a+fraction*(b-a) for a,b in zip(velocity,end_velocity))
             spin=tuple(a+fraction*(b-a) for a,b in zip(spin,end_spin))
             events.append(dict(kind=kind,side=side,position=position,
@@ -920,7 +927,7 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
             restitution=restitution_at(abs(velocity[2]),surface.restitution_table) if surface.restitution_table else surface.restitution
             position=position[:2]+(BALL_RADIUS,)
             # Legacy low-speed resting cutoff; to be calibrated with turf.
-            if velocity[2]>=-.8: restitution=0.
+            if velocity[2]>=-GROUND_REST_SPEED: restitution=0.
         if properties is not None:
             restitution*=properties.rebound_ratio(atmosphere)
         velocity,spin=contact_impulse(velocity,spin,normal,restitution=restitution,friction=surface.friction if contact_surface=='ground' else .2)

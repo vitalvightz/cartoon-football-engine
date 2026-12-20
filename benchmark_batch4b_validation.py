@@ -180,13 +180,13 @@ def main():
                 sum(r["deliberate_dribble_touches"] for r in group) / len(group), 6),
             trials_with_tackle_contact=sum(r["defender_tackle_contacts"] > 0 for r in group))
     data = dict(
-        description="Paired deterministic 2-second trace_ground_duel scenarios; aligned active movement intent is preserved during the new target's reaction delay.",
+        description="Paired deterministic trace_ground_duel scenarios bounded to 480 ticks (2s at 240Hz; 240 ticks with --quick); aligned active movement intent is preserved during the new target's reaction delay.",
         definitions={
-            "uncontested": "defender starts 30m away, receives contain intent, and cannot make a tackle within the 1s trace horizon",
+            "uncontested": "defender starts 30m away, receives contain intent, and cannot reach the ball within the 2s (480-tick) trace horizon",
             "contested": "defender starts 2m away and receives standing-tackle intent",
-            "carry": "4m route target; same repeated dribble-touch mechanics as dribble, different target distance",
-            "dribble": "8m route target; same repeated dribble-touch mechanics as carry, different target distance",
-            "final_control": "controller after the 240-tick (1s) bounded physical trace; loose means no current controller, not necessarily a stopped ball",
+            "carry": "4m route target; identical touch mechanics to dribble. The two differ only in target distance, i.e. in when the trace's early stop (controlling carrier within 1m of target) can fire; they are not independent scenarios",
+            "dribble": "8m route target; identical touch mechanics to carry (see carry)",
+            "final_control": "controller at the trace endpoint: 480 ticks (2s at 240Hz) unless a controlling carrier reaches within 1m of the target earlier; loose means no current controller, not necessarily a stopped ball or a turnover",
             "attributes": "lower and higher synthetic profiles set movement limits, reach quality, stability, and reaction delay; they are controlled scenarios, not population estimates"},
         summary=summary, runs=runs)
     Path(args.out).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")

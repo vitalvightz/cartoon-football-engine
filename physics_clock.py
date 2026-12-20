@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from types import MappingProxyType
 from collections.abc import Mapping
 import math
-from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, swept_contact, in_box, boundary_restart
+from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, effective_mass_range, GROUND_REST_SPEED, swept_contact, in_box, boundary_restart
 from movement import PhysicalPlayer, body_frame, BodyPose, Jump, Dive, GRAVITY
 
 
@@ -173,12 +173,73 @@ def build_dive(key,player,launch,speed,direction,rotation_rate,recovery=.45):
         before=at
     return None
 
-def overlapping(ball, players, excluded, time):
-    # A 0.1 mm release tolerance prevents grazing swept contacts from
-    # being rediscovered due to numerical interpolation error.
-    return {key for key in excluded if key in players and
-            any(math.dist(ball.position,zone.centre)<=BALL_RADIUS+zone.radius+1e-4
-                for zone in body_zones(key,players[key],time))}
+def closing_speed(ball, zone):
+    """Normal approach speed of a body zone towards the ball (m/s, >0 closes).
+
+    Uses the same surface velocity (body plus limb swing) and contact-point
+    slip as contact_impulse, so a positive value means the solver would
+    apply an impulse.
+    """
+    offset=tuple(b-c for b,c in zip(ball.position,zone.centre))
+    distance=math.hypot(*offset)
+    if not distance: return 0.
+    normal=tuple(o/distance for o in offset)
+    surface=tuple(v+s for v,s in zip(zone.velocity,zone.swing_velocity or (0.,0.,0.)))
+    # Same contact-point slip as contact_impulse, including the spin term, so
+    # "closing" here means exactly "the solver would apply an impulse".
+    arm=tuple(-BALL_RADIUS*n for n in normal)
+    w=ball.spin
+    spin=(w[1]*arm[2]-w[2]*arm[1],w[2]*arm[0]-w[0]*arm[2],w[0]*arm[1]-w[1]*arm[0])
+    return -sum((v+s-u)*n for v,s,u,n in zip(ball.velocity,spin,surface,normal))
+
+
+# A 0.1 mm release tolerance prevents grazing swept contacts from
+# being rediscovered due to numerical interpolation error.
+RELEASE_TOLERANCE=1e-4
+
+
+def overlapping(ball, players, excluded, time, hold=(), release=()):
+    """Excluded players whose bodies still overlap the ball.
+
+    Exclusion suppresses numerical rediscovery of a contact already resolved.
+    For contacts resolved inside the current trace (``release``), a body zone
+    still closing on the ball faster than the release tolerance per tick is
+    released, so the existing solver resolves a new contact instead of letting
+    the limb pass through the ball. Caller-supplied exclusions (a kicker at
+    launch) keep the original rule. ``hold`` keeps players resolved at this
+    exact instant excluded, so no contact is re-resolved in zero time.
+    """
+    kept=set()
+    for key in excluded:
+        if key not in players: continue
+        touching=[zone for zone in body_zones(key,players[key],time)
+                  if math.dist(ball.position,zone.centre)<=BALL_RADIUS+zone.radius+RELEASE_TOLERANCE]
+        if not touching: continue
+        if (key in release and key not in hold and
+                any(closing_speed(ball,zone)*PHYSICS_DT>RELEASE_TOLERANCE for zone in touching)):
+            continue
+        kept.add(key)
+    return kept
+
+
+def consume_deliberate(event, players, consumed):
+    """One deliberate impulse per limb command (measured contact ~10 ms).
+
+    Later contacts from the same, already used command are passive collisions:
+    the existing restitution and friction resolve them, and they carry no
+    control label. This prevents repeated artificial control impulses. The
+    command is identified by player, zone and start time, because the swept
+    tick can label a contact after the command itself has expired.
+    """
+    if event.get('kind')!='player_contact' or event.get('action') is None: return event
+    key=event['player']
+    command=players[key].control if key in players else None
+    identity=(event['zone'],command.ready_at if command is not None else None)
+    used=consumed.get(key)
+    if used is not None and (command is None or identity==used):
+        return {k:v for k,v in event.items() if k not in ('action','control_quality')}
+    consumed[key]=identity
+    return event
 
 
 def swept_bodies(players,start,end,limits,*,time_origin=0.):
@@ -468,8 +529,20 @@ def moving_retention(ball, players, contact, time, *, limits):
     return retains_reach(ball,players,contact['player'],contact['zone'],time,limits)
 
 
+def ground_playable(ball):
+    """On the ground, or a hop that the existing ground model absorbs.
+
+    Landing speed below the legacy rest cutoff means restitution zero: the
+    ball settles without rebounding, so it remains a ground ball for control.
+    """
+    height=ball.position[2]-BALL_RADIUS
+    vz=ball.velocity[2]
+    if height<=0 and not vz: return True
+    return vz*vz+2*GRAVITY*max(0.,height)<GROUND_REST_SPEED**2
+
+
 def retains_reach(ball,players,key,zone_name,time,limits):
-    if ball.position[2]>BALL_RADIUS or ball.velocity[2]:
+    if not ground_playable(ball):
         return False
     player=players[key]
     if (player.dive and player.dive.launched_at<=time<player.dive.ready_at
@@ -533,6 +606,8 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
         raise ValueError('Unknown contact mass bound')
     excluded=set(exclude)
     excluded_zones=set()
+    consumed={}; resolved={}
+    contact=consume_deliberate(contact,players,consumed)
     impacts=[]
     state=ball
     last_contact=None
@@ -541,7 +616,8 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
     # the same physical horizon, irrespective of how many contacts occur.
     end_tick=ball.ticks+max_ticks-int(ball.tick_fraction<1)
     for _ in range(max_ticks*(len(players)+1)+1):
-        excluded=overlapping(state,players,excluded,time_origin+state.elapsed)
+        excluded=overlapping(state,players,excluded,time_origin+state.elapsed,release=resolved,
+                             hold={k for k,t in resolved.items() if t==state.elapsed})
         excluded_zones={(key,part) for key,part in excluded_zones
                         if any(z.zone==part and math.dist(z.centre,state.position)<=BALL_RADIUS+z.radius+1e-9
                                for z in body_zones(key,players[key],time_origin+state.elapsed))}
@@ -554,13 +630,15 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
             key=contact['player']
             # A passive rebound off the receiver's own body does not erase
             # their deliberate reception; another player or deliberate action does.
+            # A re-strike by an already used command is that same touch whose
+            # cushion capacity was exceeded, resolved as a second impulse.
             if (last_contact is None or last_contact.get('action') not in ('foot_control','ground_receive','dribble_touch','tackle_contact')
                     or contact.get('action') is not None
                     or contact['player']!=last_contact['player']):
                 last_contact=contact
             retained_since=None
             if contact.get('action')=='hand_save': excluded_zones.add((key,contact['zone']))
-            else: excluded.add(key)
+            else: excluded.add(key); resolved[key]=state.elapsed
             contact=None
         now=time_origin+state.elapsed
         if last_contact and keeper_teams and last_contact['player'] in keeper_teams:
@@ -589,7 +667,7 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
         if terminal is not None:
             if terminal['kind']!='player_contact':
                 return state,players,terminal,tuple(impacts)
-            contact=terminal
+            contact=consume_deliberate(terminal,players,consumed)
     else:
         raise RuntimeError('Contact continuation exceeded its event budget')
     return state,players,None,tuple(impacts)
@@ -647,7 +725,7 @@ def limb_sweep_towards(key,player,point,zone,at,duration,speed,*,lean=(0.,0.),cr
     return None
 
 
-def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,time_origin,surface,technique=None,balance=.5):
+def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,time_origin,surface,technique=None,balance=.5,pace_target=None):
     """Present a real foot behind the anticipated ball; swing delivers the impulse."""
     if ball.position[2]>BALL_RADIUS+1e-8 or player.dive and time_origin+ball.elapsed<player.dive.ready_at: return player
     now=time_origin+ball.elapsed
@@ -668,6 +746,11 @@ def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,ti
                    launch+lower,recovery,decel)
         player=replace(player,dive=slide,jump=None)
         delay+=lower
+    speed=limits['top']*(.4+.6*quality)*({'block':.5,'poke':.75}.get(technique,1.))
+    if action=='dribble_touch' and technique is None:
+        return plan_carry_touch(ball,player,key,direction,quality=quality,delay=delay,
+                                limits=limits,time_origin=time_origin,surface=surface,
+                                duration=duration,swing_limit=speed,pace_target=pace_target)
     at=now+delay+duration/2
     path=forecast_ball(ball,max(1,math.ceil((delay+duration/2)/PHYSICS_DT)),surface=surface)
     point=path.position_at(min(path.end_time,at-time_origin))
@@ -677,7 +760,6 @@ def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,ti
     # Pick a face of the ball consistent with the desired touch direction.
     foot=min(feet,key=lambda z:math.dist(z.centre,point))
     target=tuple(b-d*(BALL_RADIUS+foot.radius-.015) for b,d in zip(point,(*direction,0.)))
-    speed=limits['top']*(.4+.6*quality)*({'block':.5,'poke':.75}.get(technique,1.))
     sweep=limb_sweep_towards(key,future,target,foot.zone,at,duration,speed,crouch=crouch)
     if sweep is None: return original
     command=FootControl(sweep,now+delay,quality,action,crouch=crouch)
@@ -765,6 +847,136 @@ def plan_keeper(ball,player,key,team,*,limits,time_origin,delay,quality,dive_spe
     return best[1] if best is not None else player
 
 
+def touch_closing_speed(ball_speed, desired_speed, body_mass, restitution):
+    """Invert the contact_impulse normal response for one deliberate touch.
+
+    Along the contact normal the existing solver gives
+    dv = (1+e)*closing*M/(M+m_b). Return the surface closing speed needed to
+    change the ball's normal speed from ball_speed to desired_speed.
+    """
+    return (desired_speed-ball_speed)*(body_mass+BALL_MASS)/((1+restitution)*body_mass)
+
+
+def positioned_sweep(key,player,zone,approach,contact,duration,max_speed):
+    """Three equally timed segments: position, push, return to neutral.
+
+    Offsets are body-local (forward, right, up). The push segment's relative
+    velocity is (contact-approach)/segment. The existing LimbSweep speed bound
+    and anatomical reach validation apply to every segment; None if invalid.
+    """
+    try:
+        sweep=LimbSweep(zone,(0.,0.,0.),(0.,0.,0.),duration,max_speed,(approach,contact))
+        origin=(*player.position,0.)
+        pose=replace(player.pose,facing=player.facing) if player.pose else BodyPose(player.facing,(0.,0.),(.2,.25))
+        standing_contact_zones(key,origin,(*player.state[2:],0.),pose,limb=sweep)
+        return sweep
+    except ValueError:
+        return None
+
+
+def plan_carry_touch(ball,player,key,direction,*,quality,delay,limits,time_origin,surface,duration,swing_limit,pace_target=None):
+    """Schedule a carrying touch only when one is needed and physically possible.
+
+    The desired outgoing ball speed is the carrier's own predicted running
+    speed along the route one nominal limb duration after contact, so the ball
+    rolls with the player instead of being launched or attached. The impulse
+    direction is the required change of ball velocity, so a lateral drift is
+    corrected by the same touch. The required surface speed comes from
+    inverting the shared contact solver and is bounded by the limb's existing
+    swing budget; any shortfall remains as residual ball speed.
+
+    The limb positions just outside the ball, pushes through the existing
+    planned overlap at that relative speed, and returns, within the existing
+    nominal limb duration, swing-speed bound and leg reach; the push stroke
+    length and speed fix the timing. A plan whose positioning would carry the
+    limb into the ball early (for example while the body turns) is rejected.
+    No touch is scheduled
+    when the ball already moves at least that fast along the route (carrying
+    touches do not brake), when no foot is on the far side of the ball, or
+    when no feasible sweep exists yet; the planner re-checks on the next tick,
+    so touch timing emerges from geometry rather than a frequency.
+    """
+    now=time_origin+ball.elapsed
+    mass=sum(effective_mass_range('left_foot'))/2
+    restitution=player_contact_restitution(dict(action='dribble_touch'))
+    aim=(*direction,0.)
+    nominal=duration
+    runner=player if pace_target is None else player.target(pace_target,math.atan2(direction[1],direction[0]),now,0.)
+    def evaluate(segment):
+        """Plan for a contact at the start of the push segment."""
+        at=now+delay+segment
+        path=forecast_ball(ball,max(1,math.ceil((delay+segment)/PHYSICS_DT)),surface=surface)
+        point=path.position_at(min(path.end_time,at-time_origin))
+        if point[2]>BALL_RADIUS+1e-8: return None
+        incoming=(*path.final.velocity[:2],0.)
+        future=player.advance(now,at,**limits)
+        feet=[z for z in body_zones(key,future,at,include_control=False) if z.zone.endswith('_foot')]
+        if not feet: return None
+        # Fixed horizon: the nominal limb duration after contact, so the
+        # target cannot shrink with the trial sweep time.
+        after=runner.advance(now,at+nominal,**limits)
+        desired=max(0.,sum(v*d for v,d in zip(after.state[2:],direction)))
+        change=tuple(desired*d-v for d,v in zip(aim,incoming))
+        # A carrying touch pushes along the route; it does not brake the ball.
+        if sum(c*d for c,d in zip(change,aim))<=0: return None
+        size=math.hypot(*change)
+        normal=tuple(c/size for c in change)
+        foot=min(feet,key=lambda z:math.dist(z.centre,point))
+        # The foot must be on the far side of the ball from the push.
+        if sum((p-c)*n for p,c,n in zip(point,foot.centre,normal))<=0: return None
+        ball_speed=sum(v*n for v,n in zip(incoming,normal))
+        # Neutral foot velocity from the movement prediction, including the
+        # body's turning (body-local limb offsets rotate with facing).
+        later=player.advance(now,at+PHYSICS_DT,**limits)
+        moved=min((z for z in body_zones(key,later,at+PHYSICS_DT,include_control=False)
+                   if z.zone==foot.zone),key=lambda z:math.dist(z.centre,foot.centre))
+        body=sum((b-a)/PHYSICS_DT*n for a,b,n in zip(foot.centre,moved.centre,normal))
+        swing=min(swing_limit,ball_speed+touch_closing_speed(ball_speed,ball_speed+size,mass,restitution)-body)
+        if swing<=0:
+            # The run alone closes faster than required: present the foot
+            # without a swing; the over-push is the passive solver's result.
+            return dict(segment=segment,next=segment,
+                        sweep=LimbSweep(foot.zone,(0.,0.,0.),(0.,0.,0.),max(at-(now+delay)+nominal/2,PHYSICS_DT),limits['top']))
+        # Symmetric push stroke: approach the existing 1.5 cm planned overlap
+        # outside the ball, then push the same distance into it, so small
+        # prediction differences cannot make the positioning limb strike it.
+        overlap=.015
+        depth=2*overlap
+        surface_gap=BALL_RADIUS+foot.radius+overlap
+        approach_world=tuple(b-n*surface_gap-c for b,n,c in zip(point,normal,foot.centre))
+        contact_world=tuple(a+n*depth for a,n in zip(approach_world,normal))
+        forward,right,_=body_frame(future.facing)
+        def local(v): return (sum(a*b for a,b in zip(v,forward)),sum(a*b for a,b in zip(v,right)),v[2])
+        sweep=positioned_sweep(key,future,foot.zone,local(approach_world),local(contact_world),3*segment,swing_limit)
+        if sweep is not None:
+            # Feasibility: while positioning, the moving and turning body must
+            # not carry the limb into the ball before the push begins.
+            command=FootControl(sweep,now+delay,quality,'dribble_touch')
+            for fraction in (.25,.5,.75,1.):
+                t=now+delay+fraction*segment
+                moved=replace(player.advance(now,t,**limits),control=command)
+                at_ball=path.position_at(min(path.end_time,t-time_origin))
+                if any(z.zone==foot.zone and math.dist(z.centre,at_ball)<BALL_RADIUS+z.radius
+                       for z in body_zones(key,moved,t)):
+                    sweep=None
+                    break
+        # The push segment length fixes its duration at the required speed.
+        return dict(segment=segment,next=depth/swing,sweep=sweep)
+    plan=None
+    segment=nominal/3
+    for _ in range(6):
+        result=evaluate(segment)
+        if result is None: return player
+        if abs(result['next']-segment)<PHYSICS_DT/4:
+            plan=result
+            break
+        segment=result['next']
+        # Slower than one nominal limb duration allows: not feasible yet.
+        if 3*segment>nominal: return player
+    if plan is None or plan['sweep'] is None: return player
+    return replace(player,control=FootControl(plan['sweep'],now+delay,quality,'dribble_touch'))
+
+
 def challenge_contact(tackler,attacker,before,after,start,end,technique=None,*,limits=None):
     """Swept foot-to-leg contact evidence; referee severity remains a separate decision."""
     if end<=start or technique=='contain': return None
@@ -827,6 +1039,10 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
     length=math.hypot(*direction)
     direction=tuple(x/length for x in direction) if length else (math.cos(players[carrier].facing),math.sin(players[carrier].facing))
     excluded=set(); contacts=[]; incidents=[]; possession=[]; owner=None; last=None; retained=None; terminal=None
+    # control: the deliberate contact whose retained reach currently supports
+    # ownership. Losing reach clears it, so returning to proximity alone
+    # cannot restore control; a new deliberate contact is required.
+    control=None; consumed={}; planned={}; resolved={}
     if controlled_start:
         owner=carrier
         # The previous action already resolved contact with the holder.
@@ -847,6 +1063,13 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                     players[key]=player.target(target_point,facing,now,delays[key])
                 continue
             player=players[key]
+            # Revalidate a committed but unstarted touch: between contacts the
+            # ball forecast is deterministic, so a plan is stale only if a
+            # contact changed the ball after it was made. A limb already in
+            # motion is not cancelled (that would teleport it).
+            if (player.control is not None and now<player.control.ready_at
+                    and planned.get(key,0)<len(contacts)):
+                player=replace(player,control=None)
             if (player.control is not None and now<player.control.end_at or
                     player.dive and now<player.dive.ready_at): continue
             # Move towards the loose ball until control, then keep tactical intent.
@@ -854,11 +1077,18 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
             else:
                 aim=direction if key==carrier else tuple(-x for x in direction)
                 destination=tuple(b-.12*d for b,d in zip(ball.position[:2],aim))
-            player=player.target(destination,math.atan2(aim[1],aim[0]),now,delays[key] if not contacts else 0.)
+            # Reaction delay models response to an external change. A holder
+            # executing their own carry is not reacting, so their run and
+            # touch start together; delay applies once control is lost.
+            delay=0. if (key==carrier and owner==carrier) or contacts else delays[key]
+            player=player.target(destination,math.atan2(aim[1],aim[0]),now,delay)
             players[key]=plan_ground_touch(ball,player,key,aim,action=action,quality=quality[key],
-                                           delay=delays[key] if not contacts else 0.,limits=limits,time_origin=time_origin,surface=surface,
-                                           technique=technique if key==defender else None,balance=stability.get(key,.5))
-        excluded=overlapping(ball,players,excluded,now)
+                                           delay=delay,limits=limits,time_origin=time_origin,surface=surface,
+                                           technique=technique if key==defender else None,balance=stability.get(key,.5),
+                                           pace_target=target if key==carrier else None)
+            planned[key]=len(contacts)
+        excluded=overlapping(ball,players,excluded,now,release=resolved,
+                             hold={k for k,t in resolved.items() if t==ball.elapsed})
         before=players;previous_ball=ball
         ball,players,events=advance_tick(ball,players,limits=limits,time_origin=time_origin,
                                         body_contacts=True,exclude=excluded,surface=surface)
@@ -889,7 +1119,8 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                         for key,p,change in ((defender,a,impulse/ma),(carrier,b,-impulse/mb)):
                             players[key]=replace(p,state=(*p.position,*(v+n*change for v,n in zip(p.state[2:],normal))))
         for event in events:
-            if (controlled_start and owner==carrier and event.get('kind')=='player_contact'
+            event=consume_deliberate(event,players,consumed)
+            if (controlled_start and owner==carrier and last is None and event.get('kind')=='player_contact'
                     and event.get('player')==carrier and event.get('action') is None
                     and event.get('zone','').endswith('_foot')):
                 # The incoming frame already says this player controls the ball.
@@ -899,10 +1130,18 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
             if event['kind']=='player_contact':
                 if event.get('action')=='tackle_contact' and event['player']==defender and owner==carrier:
                     tackle_contacts.append(event)
-                if owner!=event['player'] or event.get('action') not in ('dribble_touch','foot_control','ground_receive','tackle_contact'):
+                deliberate=event.get('action') in ('dribble_touch','foot_control','ground_receive','tackle_contact')
+                # As in trace_contact_response: a passive rebound off the
+                # player's own body does not erase their deliberate contact;
+                # reach still decides. Another player's contact always does.
+                own=(not deliberate and control is not None
+                     and control['player']==event['player'])
+                if not own and (owner!=event['player'] or not deliberate):
                     retained=None;owner=None
+                control=event if deliberate else control if own else None
                 contacts.append(event);last=event
                 ball=resolve_contact(ball,event,mass_bound);excluded.add(event['player'])
+                resolved[event['player']]=ball.elapsed
             elif event['kind'] not in ('ground','goal_frame'):
                 terminal=event
                 break
@@ -915,11 +1154,11 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
             if not any(retains_reach(ball,players,carrier,foot,time,limits)
                        for foot in ('left_foot','right_foot')):
                 owner=None
-        elif moving_retention(ball,players,last,time,limits=limits):
+        elif moving_retention(ball,players,control,time,limits=limits):
             if retained is None: retained=ball.elapsed
             if ball.elapsed-retained>=PHYSICS_DT:
-                owner=last['player']
-        else: retained=None;owner=None
+                owner=control['player']
+        else: retained=None;owner=None;control=None
         if owner!=previous_owner:
             possession.append(dict(time=ball.elapsed,player=owner));previous_owner=owner
         if controlled_start:
