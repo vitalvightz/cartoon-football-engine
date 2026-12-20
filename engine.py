@@ -958,6 +958,22 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     advance_shadow(clock)
                     clock+=timing_rng.uniform(2,6)*(1.15-.3*press[j])
                     options=[k for k in attackers if k!=carrier]
+                    # Keep close support players spread across distinct passing angles.
+                    if not (kick and step==0):
+                        bx=ball_state.position[0]/105 if i==0 else 1-ball_state.position[0]/105
+                        by=(ball_state.position[1]-34)/34*(1 if i==0 else -1)
+                        available=[k for k in options if math.hypot(105*(position(k,i,'attack')[2]-bx),34*(attack_width(k,i)-by))<=30]
+                        for dx,dy in ((-10,0),(5,-12),(5,12)):
+                            if not available: break
+                            td=clamp(bx+dx/105,.03,.97); tw=clamp(by+dy/34,-.95,.95)
+                            if len(line[j])>=2: td=min(td,max(bx,.5,1-sorted(defensive_depth(d,j) for d in line[j])[1]))
+                            k=min(available,key=lambda k:math.hypot(105*(position(k,i,'attack')[2]-td),34*(attack_width(k,i)-tw)))
+                            available.remove(k)
+                            pos,ow,od=position(k,i,'attack')
+                            distance=math.hypot(105*(td-od),34*(tw-ow))
+                            fraction=min(1,(2+eff(k,'acceleration')/20)*(eff(k,'off_the_ball')+eff(k,'teamwork'))/200/max(distance,.01))
+                            movement_positions[i][k]=(pos,ow+(tw-ow)*fraction,od+(td-od)*fraction)
+                            coordinated['support_moves']+=int(distance>.5)
                     receiver=select_receiver(carrier,options)
                     nearby=pressure_order(defenders,j)[:2]
                     pressure=press[j]*mean([eff(k,'stamina')/100 for k in nearby])

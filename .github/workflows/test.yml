@@ -144,7 +144,7 @@ jobs:
                       for st in m['team_stats'].values():
                           totals.update(st)
                       totals['aerial_duels'] += len(m['aerial_events'])
-                      totals.update({k:v for k,v in m['coordinated'].items() if k.startswith('cross_stage_') or k in ('cross_attempts','cross_pressure_sum','wide_overload','wide_underload','wide_even','box_runs','box_tracking','delivery_runs')})
+                      totals.update({k:v for k,v in m['coordinated'].items() if k.startswith('cross_stage_') or k in ('cross_attempts','cross_pressure_sum','wide_overload','wide_underload','wide_even','box_runs','box_tracking','delivery_runs','support_moves')})
                       for e in m['restart_events']:
                           totals['restart_'+e['type']] += 1
               assert count == 30
