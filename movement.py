@@ -1,5 +1,5 @@
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from utils import GRAVITY, clamp, mean
 
 def coverage(position, defensive_depth, eff, press, instructions, transition, k,z,attacking,team):
@@ -260,3 +260,16 @@ class PhysicalPlayer:
         xy = (105 * (depth if team == 0 else 1-depth), 34+34*direction*wide)
         facing = 0. if team == 0 else math.pi
         return cls((*xy, 0., 0.), facing, PlayerIntent(xy, facing, time, 0.))
+
+
+    def advance(self, start, end, **limits):
+        state, facing, active = predict_player_movement(
+            self.state, self.facing, self.active, self.pending, start, end, **limits)
+        return replace(self, state=state, facing=facing, active=active,
+                       pending=None if active == self.pending else self.pending)
+
+    def target(self, xy, facing, time, delay=0.):
+        intent = PlayerIntent(xy, facing, time, delay)
+        if (xy, facing) == ((self.pending or self.active).target, (self.pending or self.active).facing):
+            return self
+        return replace(self, pending=intent)

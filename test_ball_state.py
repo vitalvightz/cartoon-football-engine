@@ -7,6 +7,20 @@ from ball import BallState, BALL_RADIUS, PHYSICS_DT, swept_ground, swept_contact
 from movement import BodyPose, Jump, PlayerIntent, body_frame, step_facing, step_player, step_player_si, step_reacting_player, predict_player_movement, player_arrival_time
 
 class PhysicalPlayerTests(unittest.TestCase):
+    def test_shadow_advances_without_teleporting_or_restarting_reaction(self):
+        from movement import PhysicalPlayer
+        limits=dict(top=8.,accel=4.,brake=6.,turn_rate=math.pi,side_speed=4.,back_speed=3.)
+        start=PhysicalPlayer.stationary(0,0,.4,0)
+        command=start.target((90.,34.),0.,0.,.2)
+        waiting=command.advance(0,.1,**limits)
+        self.assertEqual(waiting.position,start.position)
+        self.assertIs(waiting.target((90.,34.),0.,.1),waiting)
+        moved=waiting.advance(.1,1.,**limits)
+        self.assertGreater(moved.position[0],start.position[0])
+        self.assertLess(moved.position[0],50.)
+        self.assertIsNone(moved.pending)
+        self.assertEqual(moved,waiting.advance(.1,1.,**limits))
+
     def test_stationary_kickoff_coordinates(self):
         from movement import PhysicalPlayer
         from dataclasses import FrozenInstanceError
