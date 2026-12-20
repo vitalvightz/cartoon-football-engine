@@ -1023,6 +1023,20 @@ class BallStateTests(unittest.TestCase):
                     self.assertLess(out.velocity[0],0)
 
 class SurfaceTests(unittest.TestCase):
+    def test_ground_launch_inverts_sliding_and_rolling(self):
+        for surface in (ball.Surface(),ball.Surface(sliding=True),ball.Surface(sliding=True,friction=.1)):
+            for distance in (1.,5.,10.,30.):
+                for arrival in (2.,5.,8.):
+                    launch=ball.ground_launch_speed(distance,arrival,surface)
+                    lo,hi=0.,30.
+                    for _ in range(48):
+                        t=(lo+hi)/2
+                        position,velocity,_=ball.ground_motion((0.,0.,BALL_RADIUS),(launch,0.,0.),(0.,0.,0.),t,surface)
+                        if position[0]<distance: lo=t
+                        else: hi=t
+                    self.assertAlmostEqual(position[0],distance,places=8)
+                    self.assertAlmostEqual(velocity[0],arrival,places=8)
+
     def test_slide_to_roll(self):
         surface=ball.Surface(sliding=True)
         p,v,w=ball.ground_motion((50,34,ball.BALL_RADIUS),(10,0,0),(0,0,0),3,surface)
@@ -1964,7 +1978,7 @@ class PhysicalControlTests(unittest.TestCase):
         planned,contact,(end,players,terminal,_)=self.receive(2,1)
         self.assertGreaterEqual(planned.control.ready_at,100.15-1e-10)
         self.assertEqual(contact['action'],'foot_control')
-        self.assertLess(contact['swing_velocity'][0],0)
+        self.assertGreater(contact['swing_velocity'][0],0)
         self.assertEqual(terminal['kind'],'controlled')
         self.assertEqual(terminal['player'],'p')
         self.assertEqual(end.position,terminal['position'])
@@ -2563,18 +2577,19 @@ class StationaryRetentionTests(unittest.TestCase):
                     target=min(feet,key=lambda z:math.dist(z.centre,origin)).centre
                     direction=math.atan2(target[1]-origin[1],target[0]-origin[0])
                     d=math.dist(origin[:2],target[:2])
-                    speed=math.sqrt((4+.08*d)**2+2*ball.ROLL_DECEL*d)
-                    initial=ball.BallState(origin,(speed*math.cos(direction),speed*math.sin(direction),0.))
-                    planned=plan_receiving_control(initial,player,'r',limits=limits,time_origin=0.,
-                                         surface=surface,reaction_delay=.15,quality=quality)
-                    state,players,contact=trace_live_pass(initial,{'r':planned},limits=limits,time_origin=0.,surface=surface)
-                    self.assertEqual(contact['action'],'foot_control')
-                    end,after,terminal,_=trace_contact_response(state,players,contact,mass_bound='mid_mass',
-                                limits=limits,time_origin=0.,max_ticks=480,surface=surface)
-                    self.assertEqual(terminal['kind'],'controlled')
-                    self.assertEqual(terminal['player'],'r')
-                    self.assertEqual(terminal['position'],end.position)
-                    self.assertEqual(after['r'].position,player.position)
+                    for speed in (math.sqrt((4+.08*d)**2+2*ball.ROLL_DECEL*d),
+                                  ball.ground_launch_speed(d,4+.08*d,surface)):
+                        initial=ball.BallState(origin,(speed*math.cos(direction),speed*math.sin(direction),0.))
+                        planned=plan_receiving_control(initial,player,'r',limits=limits,time_origin=0.,
+                                             surface=surface,reaction_delay=.15,quality=quality)
+                        state,players,contact=trace_live_pass(initial,{'r':planned},limits=limits,time_origin=0.,surface=surface)
+                        self.assertEqual(contact['action'],'foot_control')
+                        end,after,terminal,_=trace_contact_response(state,players,contact,mass_bound='mid_mass',
+                                    limits=limits,time_origin=0.,max_ticks=480,surface=surface)
+                        self.assertEqual(terminal['kind'],'controlled')
+                        self.assertEqual(terminal['player'],'r')
+                        self.assertEqual(terminal['position'],end.position)
+                        self.assertEqual(after['r'].position,player.position)
 
 
 class TeamPursuitTests(unittest.TestCase):
@@ -2607,7 +2622,7 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         from copy import deepcopy
         state=engine.new()
         before=deepcopy(state)
-        rng=random.Random(1)
+        rng=random.Random(2)
         rng_before=rng.getstate()
         h,a=engine.fixtures()[0][0]
         frames=[]
@@ -2638,6 +2653,11 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
             self.assertEqual(event['player_id'],frame.holder)
             self.assertEqual(event['physical_start'],frame.ball.position)
             self.assertEqual(event['start_clock'],frame.clock)
+            self.assertAlmostEqual(event['intended_distance'],math.dist(event['physical_start'][:2],event['intended_target']))
+            self.assertGreaterEqual(event['passer_nearest_defender'],0.)
+            if event['first_contact'] and event['first_contact']['kind']=='player_contact':
+                self.assertTrue(all(math.isfinite(v) for v in event['first_contact_velocity']))
+                self.assertLessEqual(event['start_clock']+event['first_contact']['time'],event['physical_clock']+1e-8)
             self.assertGreater(event['physical_clock'],frame.clock)
             if index:
                 previous=actions[index-1]

@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from types import MappingProxyType
 from collections.abc import Mapping
 import math
-from ball import BallState, BALL_RADIUS, PHYSICS_DT, contact_impulse, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, forecast_ball, foot_anchor, swept_contact, in_box, boundary_restart
+from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, contact_impulse, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, forecast_ball, foot_anchor, swept_contact, in_box, boundary_restart
 from movement import PhysicalPlayer, body_frame, BodyPose, Jump, Dive, GRAVITY
 
 
@@ -250,11 +250,20 @@ def plan_receiving_control(ball, player, key, *, limits, time_origin, reaction_d
     # Present the foot early and withdraw with the incoming ball. The
     # provisional speed budget is a fraction of approach speed, not a kick.
     speed=min(limits['top'],approach/4)*quality
+    if contact['zone'].endswith('_foot'):
+        # Invert the same normal impulse at nominal effective foot mass: a
+        # soft touch should reduce residual speed, not withdraw faster merely
+        # because the player has higher technique.
+        mass=sum(contact['body_mass_range'])/2
+        restitution=player_contact_restitution(dict(action='foot_control',control_quality=quality))
+        swing=quality*approach*(BALL_MASS/mass-restitution)/(1+restitution)
+        speed=min(limits['top'],abs(swing)/math.hypot(*direction))
+        half=min(available/1.5,zone.radius/speed) if speed else available/1.5
+        offset=tuple(-math.copysign(speed,swing)*v*half/math.hypot(*direction) for v in direction)
+        sweep=LimbSweep(contact['zone'],(0.,0.,0.),(0.,0.,0.),2*half,limits['top'],(offset,))
+        return replace(player,control=FootControl(sweep,arrival-1.5*half,quality))
     half=min(available/1.5,zone.radius/speed)
     offset=tuple(v*speed*half/math.hypot(*direction) for v in direction)
-    if contact['zone'].endswith('_foot'):
-        sweep=LimbSweep(contact['zone'],(0.,0.,0.),(0.,0.,0.),2*half,speed,(offset,))
-        return replace(player,control=FootControl(sweep,arrival-1.5*half,quality))
     lever=abs(zone.centre[2]-(at_contact.jump.sample(arrival)[0] if at_contact.jump else 0.)-.55*1.8)
     if not lever:
         return player
@@ -492,11 +501,11 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
                 surface=replace(surface,sliding=True)
             state=resolve_contact(state,contact,mass_bound)
             key=contact['player']
-            # Passive recontact with the same foot does not erase the preceding
-            # deliberate cushion. A different body zone or player still does.
+            # A passive rebound off the receiver's own body does not erase
+            # their deliberate reception; another player or deliberate action does.
             if (last_contact is None or last_contact.get('action') not in ('foot_control','dribble_touch','tackle_contact')
                     or contact.get('action') is not None
-                    or (contact['player'],contact['zone'])!=(last_contact['player'],last_contact['zone'])):
+                    or contact['player']!=last_contact['player']):
                 last_contact=contact
             retained_since=None
             if contact.get('action')=='hand_save': excluded_zones.add((key,contact['zone']))

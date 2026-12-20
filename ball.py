@@ -162,6 +162,21 @@ def ground_motion(position,velocity,spin,dt,surface):
     distance=(1+scale)*duration/2
     return (x+vx*distance,y+vy*distance,BALL_RADIUS),(vx*scale,vy*scale,0.),(sx*scale if surface.sliding else sx,sy*scale if surface.sliding else sy,sz)
 
+def ground_launch_speed(distance, arrival_speed, surface):
+    """Invert ground_motion for a straight, initially non-spinning delivery."""
+    if not surface.sliding:
+        return math.sqrt(arrival_speed**2+2*surface.rolling_decel*distance)
+    acceleration=surface.friction*GRAVITY
+    if not acceleration:
+        return arrival_speed
+    # The thin-shell sliding phase ends at 60% of the original speed.
+    sliding=math.sqrt(arrival_speed**2+2*acceleration*distance)
+    if arrival_speed>=.6*sliding:
+        return sliding
+    return math.sqrt((arrival_speed**2+2*surface.rolling_decel*distance)/
+                     (.36+.64*surface.rolling_decel/acceleration))
+
+
 DEFAULT_SURFACE=Surface()
 
 @dataclass(frozen=True)

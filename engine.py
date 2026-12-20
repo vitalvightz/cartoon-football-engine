@@ -153,7 +153,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         skill=(eff(carrier,'passing')+eff(carrier,'technique'))/200
         execution_pressure=clamp((5-nearest)/3,0,1)
         desired=4+.08*distance
-        launch=math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)*max(.1,1+physics_rng.gauss(0,.035+.12*(1-skill)+.035*execution_pressure))
+        speed=ball_logic.ground_launch_speed(distance,desired,replace(ball_logic.DEFAULT_SURFACE,sliding=True)) if physical_pass_limit is not None else math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)
+        launch=speed*max(.1,1+physics_rng.gauss(0,.035+.12*(1-skill)+.035*execution_pressure))
         angle=physics_rng.gauss(0,.008+.035*(1-skill)+.012*execution_pressure+.12*execution_pressure**2*(1-skill)*min(1,5/max(distance,.1)))
         bobble=physics_rng.random()<.025*(1-skill)*(1+execution_pressure)
         return (launch*math.cos(direction+angle),launch*math.sin(direction+angle),.8 if bobble else 0),bobble,launch,execution_pressure
@@ -464,7 +465,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
             outcomes[bound]=dict(terminal=terminal,last_touch=frame.last_touch,restart=boundary,handling_review=handling_review,
                 holder=frame.holder,elapsed=frame.ball.elapsed,end_xyz=frame.ball.position,clock=frame.clock,
                 active_players=len(frame.players))
-            if authority: outcomes[bound].update(touches=touches,recovery_windows=recovery.get('windows',0))
+            if authority: outcomes[bound].update(touches=touches,recovery_windows=recovery.get('windows',0),
+                first_contact_velocity=predicted.velocity if contacted is not None else None)
         if action=='shot' and contacted in keeper_teams:
             _,_,unopposed=trace_live_pass(initial,{},limits=shadow_limits,time_origin=clock,surface=physical_surface)
             for outcome in outcomes.values():
@@ -892,7 +894,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                                  physical_end=frame.ball.position,start_clock=launch_time,physical_clock=clock,
                                  last_touch=frame.last_touch,restart=frame.restart,terminal=outcome['terminal'],
                                  touches=outcome['touches'],recovery_windows=outcome['recovery_windows'],
-                                 intended_target=target,launch_velocity=initial.velocity,first_contact=diagnostic['terminal'])
+                                 intended_target=target,intended_distance=distance,launch_velocity=initial.velocity,
+                                 passer_nearest_defender=nearest,first_contact=diagnostic['terminal'],
+                                 first_contact_velocity=outcome['first_contact_velocity'])
                     actions.append(event)
                     if frame.restart:
                         physical_path(0 if frame.last_touch in line[0] else 1,frame.last_touch,origin[:2],
