@@ -1715,6 +1715,16 @@ class SharedClockTests(unittest.TestCase):
         self.assertEqual(expected.active,players['p'].active)
         self.assertEqual(expected.pending,players['p'].pending)
 
+    def test_shared_clock_at_nonzero_match_time(self):
+        from physics_clock import advance_tick
+        from movement import PhysicalPlayer
+        limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
+        initial=ball.BallState((49.68,34,1.17),(37.5,0,0))
+        player=PhysicalPlayer.stationary(0,0,50/105,120)
+        state,players,events=advance_tick(initial,{'p':player},limits=limits,body_contacts=True,time_origin=120)
+        self.assertEqual(events[-1]['kind'],'player_contact')
+        self.assertEqual(players['p'],player.advance(120,120+state.elapsed,**limits))
+
     def test_shared_clock_stops_at_fractional_boundary(self):
         from physics_clock import advance_tick
         from movement import PhysicalPlayer
