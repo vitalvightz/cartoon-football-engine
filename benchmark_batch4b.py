@@ -1,4 +1,5 @@
 """Record paired, bounded action chains. Times include policy and physics."""
+import argparse
 import json
 import random
 import time
@@ -6,12 +7,16 @@ import time
 import engine
 
 
-def run(scenario, seed, mixed):
+def run(scenario, seed, mixed, limit=4, dribbling=None):
     teams = engine.fixtures()[0][int(scenario != "high_press")]
     start = time.perf_counter()
-    result = engine.match(engine.new(), *teams, random.Random(seed),
-                          physical_mixed_actions=mixed, physical_pass_limit=4,
-                          physical_scenario=scenario)
+    state = engine.new()
+    if dribbling is not None:
+        for player in state["players"].values():
+            player["dribbling"] = dribbling
+    result = engine.match(state, *teams, random.Random(seed),
+                          physical_mixed_actions=mixed, physical_pass_limit=limit,
+                          physical_scenario=None if scenario == "kickoff" else scenario)
     rows = []
     for event in result["actions"]:
         fields = ("action", "carrier", "role", "actual_holder", "start_clock", "physical_clock",
@@ -37,6 +42,16 @@ def run(scenario, seed, mixed):
 
 
 if __name__ == "__main__":
-    for scenario in ("deep_build_up", "midfield_possession", "high_press", "attacking_third"):
-        for mixed in (False, True):
-            print(json.dumps(run(scenario, 0, mixed)), flush=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scenario", action="append")
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--limit", type=int, default=4)
+    parser.add_argument("--dribbling", type=int)
+    parser.add_argument("--mixed-only", action="store_true")
+    args = parser.parse_args()
+    for scenario in args.scenario or ("deep_build_up", "midfield_possession", "high_press", "attacking_third"):
+        for mixed in ((True,) if args.mixed_only else (False, True)):
+            row = run(scenario, args.seed, mixed, args.limit, args.dribbling)
+            if args.dribbling is not None:
+                row["dribbling_rating"] = args.dribbling
+            print(json.dumps(row), flush=True)

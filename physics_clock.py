@@ -827,7 +827,11 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
     length=math.hypot(*direction)
     direction=tuple(x/length for x in direction) if length else (math.cos(players[carrier].facing),math.sin(players[carrier].facing))
     excluded=set(); contacts=[]; incidents=[]; possession=[]; owner=None; last=None; retained=None; terminal=None
-    if controlled_start: owner=carrier
+    if controlled_start:
+        owner=carrier
+        # The previous action already resolved contact with the holder.
+        # Re-enable that body as soon as the existing release test clears it.
+        excluded.add(carrier)
     previous_owner=owner; tackle_contacts=[]
     samples=[]
     deadline=ball.ticks+max_ticks
