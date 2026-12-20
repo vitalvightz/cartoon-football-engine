@@ -3,6 +3,7 @@ import ball as ball_logic
 import duels, discipline, passing, movement
 import random, math
 from collections import Counter
+from types import MappingProxyType
 from players import BENCHES, PROFILE_KEYS, ROSTERS, add_benches, add_universal_attributes, new
 from tactics import ENABLE_INSTRUCTIONS, FORMATIONS, MANAGERS, START_SHAPES, TACTICS, diagnose, formation_slots, player_fit, protect_result
 from ratings import match_rating
@@ -21,7 +22,7 @@ def match(s,h,a,r):
     def award(kind,team,reason):
         nonlocal next_restart
         if next_restart is None: next_restart=(kind,team,reason)
-    ball_state=ball_logic.BallState(); ball_events=[]
+    ball_state=ball_logic.BallState(); ball_events=[]; reset_counts=Counter()
     def physical_path(team,player,origin,terminal,reason,technique,direct_goal=True):
         edge=None
         boundary=terminal is not None and terminal.get('side') is not None
@@ -41,16 +42,19 @@ def match(s,h,a,r):
             award(kind,restart_team,reason)
         ball_events.append(dict(minute=minute,reason=reason,start=origin,end=list(ball_state.position[:2]),last_touch=sides[team],boundary=edge,physics=terminal))
         return restart_team if boundary else None
-    def locate(team,depth,wide):
+    def reset_ball_state(xy, reason):
         nonlocal ball_state
+        reset_counts[reason]+=1
+        ball_state=ball_logic.BallState((*xy,ball_logic.BALL_RADIUS))
+    def locate(team,depth,wide,reason='legacy_locate'):
         xy=list(ball_state.position[:2])
         ball_logic.locate(xy, team, depth, wide)
-        ball_state=ball_logic.BallState((*xy,ball_logic.BALL_RADIUS))
+        reset_ball_state(xy, reason)
     def ball_path(team, dx, dy, reason):
         nonlocal ball_state
         xy=list(ball_state.position[:2])
         out=ball_logic.ball_path(xy, ball_events, minute, sides, award, team, dx, dy, reason)
-        ball_state=ball_logic.BallState((*xy,ball_logic.BALL_RADIUS))
+        reset_ball_state(xy, 'legacy_ball_path')
         return out
     def inaccurate_path(team,depth,wide,reason,skill,pressure,spread):
         return ball_logic.inaccurate_path(ball_state.position[:2], restart_rng, ball_path, team, depth, wide, reason, skill, pressure, spread)
@@ -244,6 +248,8 @@ def match(s,h,a,r):
         return wide if k in movement_positions[team] else math.copysign(.65+.33*width_preference[team],wide) if pos in ('LW','RW','LM','RM','LB','RB') and wide else wide
     tracking=set(); clearance_chance=None
     movement_positions=[{},{}]
+    physical_players={}
+    physical_states=MappingProxyType(physical_players)
     def position(k,team,phase):
         return movement_positions[team].get(k,phase_assignments[team][phase].get(k,(role(k),0,.5)))
     def defensive_width(k,team): return position(k,team,"defend")[1]
@@ -450,11 +456,11 @@ def match(s,h,a,r):
                 holder=None
                 kind,team,reason=active_restart
                 clock+=timing_rng.uniform(*{"throw_in":(8,20),"corner":(15,30),"goal_kick":(12,25),"kick_off":(8,18),"free_kick":(10,25),"indirect_free_kick":(10,25)}.get(kind,(10,25)))
-                if kind=="kick_off": locate(team,.5,0)
-                elif kind=="goal_kick": locate(team,.055,0)
+                if kind=="kick_off": locate(team,.5,0,reason="kick_off")
+                elif kind=="goal_kick": locate(team,.055,0,reason="goal_kick")
                 elif kind in ('throw_in','corner'):
                     x,y=ball_state.position[:2]
-                    ball_state=ball_logic.BallState((clamp(x,0,105),clamp(y,0,68),ball_logic.BALL_RADIUS))
+                    reset_ball_state((clamp(x,0,105),clamp(y,0,68)), kind)
                 restart_events.append(dict(minute=minute,type=kind,team=sides[team],reason=reason)); coordinated[kind+'_restarts']+=1
                 if goal_kick is None: poss[i]-=1; i=team; j=1-i; poss[i]+=1; transition=None
             if goal_kick is not None:
@@ -484,6 +490,14 @@ def match(s,h,a,r):
                     fraction=min(1,(2+eff(k,'pace')/20)*(.5+eff(k,'stamina')/200)/max(distance,.01))
                     movement_positions[t][k]=(pos,old_w+(w-old_w)*fraction,old_d+(d-old_d)*fraction)
                     if distance>.01: coordinated['gradual_repositioning']+=1
+            # Initialise entrants and legal kickoff resets only; never copy tactical moves.
+            for k in tuple(physical_states):
+                if k not in line[0] and k not in line[1]: del physical_players[k]
+            for t in (0,1):
+                for k in line[t]:
+                    if k not in physical_states or (active_restart and active_restart[0]=='kick_off'):
+                        _,w,d=movement_positions[t][k]
+                        physical_players[k]=movement.PhysicalPlayer.stationary(t,w,d,clock)
             for k in line[j]:
                 if p(k)['pos']!='GK' and defensive_depth(k,j)>.30 and defense_rng.random()<.045*(eff(k,'stamina')/75)*(p(k)['professionalism']/10)*(1+.6*(score[j]>score[i]))*clamp((defensive_depth(k,j)-.30)/.45,.1,1)*(4 if p(k)['pos'] in ('LW','RW') else 1):
                     tracking.add(k); pos,w,d=position(k,j,'defend'); movement_positions[j][k]=(pos,w,max(.30,d-(3+eff(k,'pace')/15)/105)); coordinated['recovery_runs']+=1; coordinated['recovery_runs_'+p(k)['pos']]+=1
@@ -1156,7 +1170,7 @@ def match(s,h,a,r):
         if k in P:
             q['apps']+=1; q['rated_apps']+=1; q['rating_sum']+=ratings[k]; q['goals']+=st['goals']; q['assists']+=st['assists']; q['form']=clamp(.60*q['form']+(1.0+.01*q['ambition'])*(rating-6.8),-3,3)
     team_stats={t:dict(sum((Counter(st) for k,st in stats.items() if k.startswith(t+'/')),Counter())) for t in sides}
-    return dict(ball_events=ball_events,final_ball_xy=list(ball_state.position[:2]),restart_events=restart_events,aerial_events=aerial_events,defensive_events=defensive_events,tackle_events=tackle_events,dribble_events=dribble_events,movement_events=movement_events,pass_events=pass_events,shot_events=shot_events,coordinated=dict(coordinated),tactical_evidence=dict(shots=recent,turnovers=turnovers),phase_formations=dict(zip(sides,phase_shapes)),formations=dict(zip(sides,shapes)),zones={t:dict(zones[i]) for i,t in enumerate(sides)},team_stats=team_stats,day=s['day']+1,home=h,away=a,score=score,xg=[round(x,2) for x in xg],possession=[round(100*x/max(1,sum(poss))) for x in poss],goals=goals,events=events,ratings=ratings,stats={k:dict(v) for k,v in stats.items()})
+    return dict(physics_shadow=dict(reset_counts=dict(reset_counts)),ball_events=ball_events,final_ball_xy=list(ball_state.position[:2]),restart_events=restart_events,aerial_events=aerial_events,defensive_events=defensive_events,tackle_events=tackle_events,dribble_events=dribble_events,movement_events=movement_events,pass_events=pass_events,shot_events=shot_events,coordinated=dict(coordinated),tactical_evidence=dict(shots=recent,turnovers=turnovers),phase_formations=dict(zip(sides,phase_shapes)),formations=dict(zip(sides,shapes)),zones={t:dict(zones[i]) for i,t in enumerate(sides)},team_stats=team_stats,day=s['day']+1,home=h,away=a,score=score,xg=[round(x,2) for x in xg],possession=[round(100*x/max(1,sum(poss))) for x in poss],goals=goals,events=events,ratings=ratings,stats={k:dict(v) for k,v in stats.items()})
 
 if __name__=='__main__':
     from main import main

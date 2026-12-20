@@ -6,6 +6,20 @@ from ball import contact_impulse, BALL_MASS, restitution_at, swept_goal_frame, P
 from ball import BallState, BALL_RADIUS, PHYSICS_DT, swept_ground, swept_contact, goal_crossing
 from movement import BodyPose, Jump, PlayerIntent, body_frame, step_facing, step_player, step_player_si, step_reacting_player, predict_player_movement, player_arrival_time
 
+class PhysicalPlayerTests(unittest.TestCase):
+    def test_stationary_kickoff_coordinates(self):
+        from movement import PhysicalPlayer
+        from dataclasses import FrozenInstanceError
+        for team, expected in ((0,(42.,42.5)),(1,(63.,25.5))):
+            player=PhysicalPlayer.stationary(team,.25,.4,10)
+            self.assertEqual(player.position,expected)
+            self.assertEqual(player.state[2:],(0.,0.))
+            self.assertEqual(player.active.target,expected)
+            self.assertEqual(player.active.ready_at,10)
+            with self.assertRaises(FrozenInstanceError):
+                player.facing=1
+
+
 class InterceptionTests(unittest.TestCase):
     def test_stationary_ball_and_jump(self):
         limits=dict(top=8,accel=4,brake=6,turn_rate=math.pi,side_speed=4,back_speed=3)

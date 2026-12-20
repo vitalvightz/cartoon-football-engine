@@ -238,3 +238,25 @@ def player_arrival_time(state,facing,active,pending,time,horizon,target,radius,*
                     return before+(at-before)*fraction
         previous=at,dx,dy
     return None
+
+
+@dataclass(frozen=True)
+class PhysicalPlayer:
+    """Persistent SI snapshot; tactical coordinates are not physical state."""
+    state: tuple
+    facing: float
+    active: PlayerIntent
+    pending: PlayerIntent | None = None
+    jump: Jump | None = None
+    pose: BodyPose | None = None
+
+    @property
+    def position(self):
+        return self.state[:2]
+
+    @classmethod
+    def stationary(cls, team, wide, depth, time):
+        direction = 1 if team == 0 else -1
+        xy = (105 * (depth if team == 0 else 1-depth), 34+34*direction*wide)
+        facing = 0. if team == 0 else math.pi
+        return cls((*xy, 0., 0.), facing, PlayerIntent(xy, facing, time, 0.))
