@@ -1,25 +1,23 @@
-# Batch 4A — persistent physical frame handover
+# Batch 4A — physical frame continuity and restart resumption
 
-## Change
+## Implementation
 
-The bounded physical execution path now hands every completed physical action through one `commit_physical_frame` operation. It validates a nondecreasing shared clock and unchanged active roster, then commits the frame's ball, complete player map, holder, clock and shadow clock together. The next action and any possession change use the committed `PhysicalFrame` as their source. The physical match result now returns that same terminal frame, including its last touch and legal restart classification, rather than dropping frame identity at the boundary.
+The bounded physical loop commits each completed action through one `commit_physical_frame` handover. It validates a monotonic shared clock and unchanged roster, then synchronizes the frame's ball, complete player map, holder and clock. Possession changes are taken from the committed frame.
 
-The change reuses `PhysicalFrame`, `PhysicalPlayer`, `advance_shadow` and the existing ball/contact solvers. It adds no action mechanics, outcome probabilities, pass filters or new movement rules. Legacy match authority is unchanged.
+After a boundary, the loop classifies the legal restart from the physical frame, places the ball at the existing restart location, chooses a taker, and moves the complete roster with the existing `PhysicalPlayer` integrator through the restart delay. Players retain velocity and facing; only their intent changes for setup. Kickoffs wait for the taker and circle/half constraints; corners and throw-ins wait for opponent distance; goal kicks use the existing goal-kick spot. The ready frame carries the advanced clock and roster into the next pass decision. If the taker and restart constraints do not become legal within 20 s beyond the existing delay, the run stops as `restart_unresolved` with the boundary frame preserved rather than forcing play.
+
+No pass filters, contact models, probabilities, action types or legacy match behavior were changed.
 
 ## Validation
 
-- Focused continuity tests: three passed, including multi-action ownership/clock continuity, possession-phase handover and the touchline restart frame.
-- Full suite: `python -m unittest -v test_ball_state` — **192 passed** in 50.198 s.
-- Legacy regression: **30 matches; 24,435 passes; 21,264 completed; 87.02%**, unchanged from the recorded baseline.
-- Fixed physical benchmark: `python benchmark_batch3a_possession.py` rerun with the same scenarios/seeds as the committed Batch 3A diagnostic. Completion, pressure bands, selected directions, pass distance and stop reasons exactly match the prior commit's raw summary. Runtime was 64.157 s baseline and 66.346 s phase in this run; these totals vary with host load and no performance improvement is claimed.
+- Focused tests passed for repeated throw-in restarts and for corner → goal kick → kickoff, resumed launch timing, complete roster, opponent distance and identical seeded replay.
+- Full suite: `python -m unittest -v test_ball_state` — **193 passed** in 57.207 s.
+- Legacy regression: **30 matches; 24,435 passes; 21,264 completed; 87.02%**, unchanged from baseline.
+- Fixed Batch 3A scenario/seed benchmark: baseline **45/48** completed; phase **40/48**. All twelve phase runs reached the four-attempt cap after restart continuation; one throw-in setup resumed a phase run. Directions F/B/S were 16/27/5 baseline and 16/27/5 phase. Total measured runtime was 64.198 s baseline and 68.657 s phase; timings vary with host load. Per-run positions, intents, restart setups, outcomes and timings are in `benchmark_batch3a_possession.json`.
 - `python -m py_compile benchmark_batch3a_possession.py engine.py test_ball_state.py` and `git diff --check` passed.
 
-## Measured physical results
+## Interpretation and limitations
 
-The fixed benchmark remained 45/48 completed for baseline and 39/47 for the possession-phase runs. The candidate phase remains a diagnostic feature and did not improve aggregate completion. That result is preserved without tuning.
+The phase sample has one additional attempt relative to Batch 3A because play resumed after a restart. It completed 40/48 versus 45/48 baseline. No outcomes were tuned; the restart continuation naturally changes subsequent state and attempts.
 
-## Scope and limitations
-
-This change makes the bounded physical path's action-to-action frame handover atomic and returns a complete frame at a legal restart. The bounded validation still stops at the restart; it does not yet execute a subsequent restart from that frame or switch the standard 90-minute loop to physical authority. Those are still required before claiming complete continuous authority across legal restarts or live match play. The legacy loop remains authoritative, so Batch 4A's full live-authority gate is not yet passed.
-
-The test and benchmark evidence validates state continuity at completed actions and preservation of the boundary frame. It does not establish a full-match physical mode. StatsBomb 360 remains contextual pass evidence only and does not validate clock/state handover or restart execution. No real-world parameter was tuned.
+This is continuous state and restart execution inside the bounded physical pass loop. The ordinary 90-minute loop remains legacy-authoritative. This path handles boundary-generated throw-ins, corners, goal kicks and kickoffs. It does not yet integrate foul, advantage, penalty or direct/indirect free-kick continuations into physical authority. StatsBomb 360 is contextual pass evidence and does not validate restart setup or clock continuity. No real-world parameter was calibrated.

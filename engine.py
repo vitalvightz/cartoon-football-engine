@@ -426,6 +426,65 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         ball_state=frame.ball
         holder=frame.holder
         return frame
+    def setup_physical_restart(frame):
+        """Run the existing restart delay with live player momentum, then hand back a ready frame."""
+        nonlocal clock,ball_state,shadow_time,shadow_seconds
+        if frame.restart is None: return frame
+        kind,team=frame.restart
+        edge=frame.ball.position
+        if kind=='kick_off': spot=(52.5,34.)
+        elif kind=='goal_kick': spot=(105*.055 if team==0 else 105*(1-.055),34.)
+        elif kind=='corner': spot=(.11 if edge[0]<52.5 else 104.89,.11 if edge[1]<34 else 67.89)
+        elif kind=='throw_in': spot=(clamp(edge[0],.11,104.89),.11 if edge[1]<34 else 67.89)
+        else: return None
+        ball_state=ball_logic.BallState((*spot,ball_logic.BALL_RADIUS))
+        targets=physical_shape(team,kickoff=kind=='kick_off')
+        minimum=9.15 if kind=='kick_off' else 9.15 if kind=='corner' else 2. if kind=='throw_in' else 0.
+        takers=[k for k in line[team] if kind=='goal_kick' or role(k)!='GK']
+        if not takers: return None
+        kicker=(next((k for k in takers if role(k)=='GK'),None) if kind=='goal_kick' else None)
+        kicker=kicker or min(takers,key=lambda k:math.dist(physical_states[k].position,spot))
+        for k in line[team]:
+            x,y=targets[k]
+            if kind=='kick_off' and role(k)!='GK':
+                x=min(x,52.5) if team==0 else max(x,52.5)
+            targets[k]=(x,y)
+        targets[kicker]=spot
+        for k in line[1-team]:
+            x,y=targets[k]
+            if minimum and math.dist((x,y),spot)<minimum:
+                dx,dy=physical_states[k].position[0]-spot[0],physical_states[k].position[1]-spot[1]
+                length=math.hypot(dx,dy) or 1.
+                targets[k]=(spot[0]+minimum*dx/length,spot[1]+minimum*dy/length)
+        start=frame.clock
+        delay=timing_rng.uniform(*{'throw_in':(8,20),'corner':(15,30),'goal_kick':(12,25),'kick_off':(8,18)}[kind])
+        deadline=start+delay; now=start; maximum=deadline+20.
+        for k,target in targets.items():
+            player=physical_states[k]
+            facing=math.atan2(target[1]-player.position[1],target[0]-player.position[0]) if math.dist(target,player.position)>.05 else player.facing
+            physical_players[k]=player.target(target,facing,start,0. if k==kicker else cue(k)[0])
+        while now<maximum-1e-9:
+            remaining=maximum-now
+            dt=min(1/60,remaining)
+            updated={k:player.advance(now,now+dt,metrics=tick_metrics,**shadow_limits)
+                     for k,player in physical_states.items()}
+            physical_players.update(updated); now+=dt
+            ready=now>=deadline and math.dist(physical_states[kicker].position,spot)<=1.
+            if kind=='kick_off':
+                ready=ready and all(math.dist(physical_states[k].position,spot)>=9.15-.02
+                    for k in line[1-team] if role(k)!='GK')
+                ready=ready and all((physical_states[k].position[0]<=52.5+.02 if team==0 else physical_states[k].position[0]>=52.5-.02)
+                    for k in line[team] if k!=kicker and role(k)!='GK')
+            elif minimum:
+                ready=ready and all(math.dist(physical_states[k].position,spot)>=minimum-.02
+                    for k in line[1-team] if role(k)!='GK')
+            if ready: break
+        if now>=maximum-1e-9 and (math.dist(physical_states[kicker].position,spot)>1. or
+                minimum and any(math.dist(physical_states[k].position,spot)<minimum-.02 for k in line[1-team] if role(k)!='GK')):
+            return None
+        shadow_seconds+=now-start; clock=shadow_time=now
+        return PhysicalFrame(ball_logic.BallState((*spot,ball_logic.BALL_RADIUS)),
+            MappingProxyType(dict(physical_players)),now,kicker,kicker,None)
     def shadow_recovery(state,players,bound,team,physical_surface,keeper_teams=None,*,authority=False,previous_touch=None):
         if authority:
             teams={k:t for t in (0,1) for k in line[t] if k in players and role(k)!='GK'}
@@ -961,7 +1020,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                 physical_players[holder]=movement.PhysicalPlayer.stationary(i,(y-34)/34*sign-.171/34,(x if i==0 else 105-x)/105-.09/105,clock)
                 frame=PhysicalFrame(ball_state,MappingProxyType(dict(physical_players)),clock,holder,holder,None)
                 chain=step=0
-                stop='pass_limit';actions=[]
+                stop='pass_limit';actions=[];restart_setups=[]
                 for _ in range(physical_pass_limit):
                     # The first kick must preserve the statutory centre-circle exclusion.
                     # Begin the hold/press phase after kickoff has put the ball in play.
@@ -1014,16 +1073,24 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                                  first_contact_velocity=outcome['first_contact_velocity'])
                     actions.append(event)
                     if frame.restart:
+                        restart=frame.restart; stopped_at=frame.clock
                         physical_path(0 if frame.last_touch in line[0] else 1,frame.last_touch,origin[:2],
                                       outcome['terminal'],'physical pass boundary','short')
-                        stop='restart';break
+                        ready=setup_physical_restart(frame)
+                        if ready is None:
+                            stop='restart_unresolved';break
+                        restart_setups.append(dict(kind=restart[0],team=restart[1],
+                            whistle_clock=stopped_at,restart_clock=ready.clock,
+                            taker=ready.holder,spot=ready.ball.position[:2]))
+                        frame=commit_physical_frame(ready)
+                        continue
                     if holder is None:
                         stop='recovery_horizon';break
                 return dict(mode='physical_pass_validation',stop_reason=stop,actions=actions,
                     clock=frame.clock,holder=frame.holder,last_touch=frame.last_touch,restart=frame.restart,
                     physical_frame=frame,ball=frame.ball.snapshot(),
                     players={k:dict(state=p.state,facing=p.facing) for k,p in frame.players.items()},
-                    score=score,ball_events=ball_events,reset_counts=dict(reset_counts))
+                    restart_setups=restart_setups,score=score,ball_events=ball_events,reset_counts=dict(reset_counts))
 
             # Each minute contains several short possession chains. A failed pass ends its chain.
             creator=None; restart=None; next_transition=None

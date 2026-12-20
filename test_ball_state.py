@@ -2804,29 +2804,63 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         import engine,random
         h,a=engine.fixtures()[0][0]
         launch=engine.PhysicalFrame.launch
+        launch_frames=[]
         # Force an overhit delivery, not its outcome; use the real shared solver.
         def overhit(frame,kicker,velocity):
+            launch_frames.append(frame)
             return launch(frame,kicker,(0.,35.,0.))
         with patch.object(engine.PhysicalFrame,'launch',overhit):
             result=engine.match(engine.new(),h,a,random.Random(8),physical_pass_limit=3)
-        self.assertEqual(result['stop_reason'],'restart')
-        self.assertTrue(result['actions'])
-        event=result['actions'][-1]
+            replay=engine.match(engine.new(),h,a,random.Random(8),physical_pass_limit=3)
+        key=lambda r: (r['stop_reason'],r['actions'],r['restart_setups'],r['physical_frame'])
+        self.assertEqual(key(result),key(replay))
+        self.assertNotEqual(result['stop_reason'],'restart_unresolved')
+        self.assertEqual(len(result['actions']),3)
+        self.assertGreaterEqual(len(result['restart_setups']),1)
+        event=next(e for e in result['actions'] if e['restart'] is not None)
         self.assertEqual(event['terminal']['kind'],'touchline')
-        last_team=0 if result['last_touch'].startswith(h+'/') else 1
-        self.assertEqual(result['restart'],('throw_in',1-last_team))
-        self.assertEqual(result['ball']['position'],event['terminal']['position'])
+        last_team=0 if event['last_touch'].startswith(h+'/') else 1
+        self.assertEqual(event['restart'],('throw_in',1-last_team))
+        after_restart=next(frame for frame in launch_frames if frame.clock>result['restart_setups'][0]['restart_clock'])
+        self.assertEqual(after_restart.holder,result['restart_setups'][0]['taker'])
         frame=result['physical_frame']
         self.assertEqual(frame.clock,result['clock'])
-        self.assertEqual(frame.ball.position,event['terminal']['position'])
-        self.assertEqual(frame.restart,result['restart'])
+        self.assertIsNone(frame.restart)
         self.assertEqual(set(frame.players),set(result['players']))
         self.assertEqual(frame.last_touch,result['last_touch'])
         self.assertGreaterEqual(frame.clock,event['start_clock'])
-        y=result['ball']['position'][1]
-        self.assertTrue(y>=68+ball.BALL_RADIUS-1e-8 or y<=-ball.BALL_RADIUS+1e-8)
-        self.assertIsNone(result['holder'])
+        y=result['restart_setups'][-1]['spot'][1]
+        self.assertTrue(ball.BALL_RADIUS<=y<=68-ball.BALL_RADIUS)
+        restart_team=result['restart_setups'][-1]['team']
+        opponent=a if restart_team==0 else h
+        self.assertTrue(all(math.dist(player.position,result['restart_setups'][-1]['spot'])>=1.98
+                            for key,player in frame.players.items() if key.startswith(opponent+'/') and not key.endswith('/GK')))
         self.assertEqual(result['reset_counts'],{'kick_off':1})
+
+    def test_corner_goal_kick_and_kickoff_resume_on_persistent_clock(self):
+        import engine,random
+        h,a=engine.fixtures()[0][0]; launch=engine.PhysicalFrame.launch; launches=[]
+        def overhit(frame,kicker,velocity):
+            launches.append(frame)
+            return launch(frame,kicker,(35.,0.,0.))
+        with patch.object(engine.PhysicalFrame,'launch',overhit):
+            result=engine.match(engine.new(),h,a,random.Random(8),physical_pass_limit=3)
+            first_launches=tuple(launches)
+            replay=engine.match(engine.new(),h,a,random.Random(8),physical_pass_limit=3)
+        self.assertEqual([setup['kind'] for setup in result['restart_setups']],
+                         ['corner','goal_kick','kick_off'])
+        self.assertEqual([(e['terminal']['kind'],e['restart']) for e in result['actions']],
+                         [(e['terminal']['kind'],e['restart']) for e in replay['actions']])
+        self.assertEqual(result['restart_setups'],replay['restart_setups'])
+        self.assertEqual(len(first_launches),3)
+        for index,setup in enumerate(result['restart_setups'][:2]):
+            resumed=first_launches[index+1]
+            self.assertGreater(resumed.clock,setup['restart_clock'])
+            self.assertEqual(resumed.holder,setup['taker'])
+            self.assertEqual(set(resumed.players),set(result['players']))
+        self.assertEqual(result['physical_frame'].clock,result['clock'])
+        self.assertEqual(result['physical_frame'].holder,result['holder'])
+        self.assertIsNone(result['physical_frame'].restart)
 
     def test_invalid_limit(self):
         import engine,random

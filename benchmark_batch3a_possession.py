@@ -97,7 +97,8 @@ def run(scenario, seed, phase):
     return dict(
         scenario=scenario, fixture=fixture, seed=seed, phase=phase,
         runtime_seconds=round(time.perf_counter() - start, 4),
-        stop=result["stop_reason"], actions=actions, telemetry=telemetry)
+        stop=result["stop_reason"], restart_setups=result.get("restart_setups",[]),
+        actions=actions, telemetry=telemetry)
 
 
 def summarize(runs):
