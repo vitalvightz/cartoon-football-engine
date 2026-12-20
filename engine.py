@@ -305,9 +305,9 @@ def match(s,h,a,r,*,shadow_movement=False):
     def recover_deflection():
         return defending.recover_deflection(position, i, defensive_depth, ball_state.position[:2], attack_width, defensive_width, eff, coordinated, j, line, defense_rng)
     def read_pass(candidates,receiver,kind,passer):
-        return defending.read_pass(line, j, role, ball_state.position[:2], i, position, attack_width, defensive_depth, defensive_width, eff, defense_rng, locate, press, intervention, deflect_path, recover_deflection, candidates, receiver, kind, passer)
+        return defending.read_pass(line, j, role, ball_state.position[:2], i, position, attack_width, defensive_depth, defensive_width, eff, defense_rng, lambda *args: locate(*args,action='pass_interception'), press, intervention, deflect_path, recover_deflection, candidates, receiver, kind, passer)
     def goal_line_deflection(marker):
-        return defending.goal_line_deflection(locate, j, restart_rng, deflect_path, eff, recover_deflection, marker)
+        return defending.goal_line_deflection(lambda *args: locate(*args,action='goal_line_deflection'), j, restart_rng, deflect_path, eff, recover_deflection, marker)
     def intercept(candidates,z,receiver,kind):
         active=[k for k in candidates if k in line[j]]
         if not active: return j
