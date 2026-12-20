@@ -2722,7 +2722,7 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
             frames.append(frame)
             return launch(frame,*args,**kwargs)
         with patch.object(engine.PhysicalFrame,'launch',observe):
-            result=engine.match(state,h,a,rng,physical_pass_limit=4)
+            result=engine.match(state,h,a,rng,physical_pass_limit=4,physical_possession_phase=False)
         self.assertEqual(state,before)
         self.assertEqual(rng.getstate(),rng_before)
         self.assertEqual(result['mode'],'physical_pass_validation')
@@ -2753,6 +2753,7 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
                 if other!=key:
                     self.assertGreaterEqual(math.dist(player.position,kickoff.players[other].position),.486-1e-8)
         self.assertEqual(result['reset_counts'],{'kick_off':1})
+
         self.assertEqual(len(result['players']),22)
         for index,(event,frame) in enumerate(zip(actions,frames)):
             self.assertEqual(len(frame.players),22)
@@ -2783,6 +2784,21 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
             self.assertTrue(all(math.isfinite(v) for v in (*player['state'],player['facing'])))
             self.assertLessEqual(math.dist(player['state'][:2],frames[-1].players[key].position),
                                  8*(result['clock']-frames[-1].clock)+1e-6)
+
+    def test_physical_possession_phase_advances_shared_clock_after_kickoff(self):
+        import engine, random
+        h,a=engine.fixtures()[0][0]
+        frames=[]; launch=engine.PhysicalFrame.launch
+        def observe(frame,*args,**kwargs):
+            frames.append(frame)
+            return launch(frame,*args,**kwargs)
+        with patch.object(engine.PhysicalFrame,'launch',observe):
+            result=engine.match(engine.new(),h,a,random.Random(0),physical_pass_limit=2,physical_possession_phase=True)
+        self.assertGreaterEqual(len(frames),2)
+        self.assertEqual(frames[0].clock,result['actions'][0]['start_clock'])
+        self.assertGreater(frames[1].clock,result['actions'][0]['physical_clock'])
+        self.assertEqual(frames[1].holder,result['actions'][0]['actual_holder'])
+        self.assertLessEqual(math.dist(frames[1].ball.position[:2],frames[1].players[frames[1].holder].position),1.2)
 
     def test_actual_touchline_exit_sets_correct_restart(self):
         import engine,random

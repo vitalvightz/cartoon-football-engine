@@ -13,7 +13,7 @@ from ratings import match_rating
 from utils import clamp, mean
 from league import table, fixtures, advance, player_totals
 
-def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_limit=None):
+def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_limit=None, physical_possession_phase=True, physical_scenario=None):
     # Bounded validation only; never enter legacy play after physical execution.
     if physical_pass_limit is not None:
         if type(physical_pass_limit) is not int or physical_pass_limit<=0:
@@ -345,6 +345,74 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     depth=min(depth,52.5-math.sqrt(9.15**2-(y-34)**2))
                 targets[k]=(depth if t==0 else 105-depth,y)
         return targets
+    def assess_physical_possession(frame,team):
+        """Advance a controlled hold before the next pass decision on the shared clock."""
+        nonlocal clock,ball_state,shadow_time,shadow_seconds,shadow_max_speed,shadow_max_excess
+        duration=1.0  # provisional assessment window; benchmarked explicitly in Batch 3A
+        start=frame.clock; holder=frame.holder; ball_xy=frame.ball.position[:2]
+        if holder is None: return frame
+        inherited_top={k:max(3+7*eff(k,'pace')/99,math.hypot(*p.state[2:])) for k,p in physical_states.items()}
+        def limits(k):
+            top=inherited_top[k]
+            accel=1+5*eff(k,'acceleration')/99
+            return dict(top=top,accel=accel,brake=accel*(1+eff(k,'agility')/99),turn_rate=None,
+                        side_speed=.5*top,back_speed=.375*top)
+        opponent=1-team
+        defenders=[k for k in line[opponent] if role(k)!='GK']
+        reachable=[]
+        for k in defenders:
+            player=physical_states[k]; delay,_=cue(k)
+            facing=math.atan2(ball_xy[1]-player.position[1],ball_xy[0]-player.position[0])
+            intent=player.target(ball_xy,facing,start,delay)
+            try:
+                arrival=movement.player_arrival_time(player.state,player.facing,player.active,intent.pending,
+                    start,start+duration,ball_xy,1.25,**limits(k))
+            except (ValueError,AssertionError):
+                arrival=None
+            if arrival is not None: reachable.append((arrival,math.dist(player.position,ball_xy),-eff(k,'defend'),k))
+        pressers=max(1,min(3,math.ceil(press[opponent]*3)))
+        reachable.sort()
+        chosen=[item[3] for item in reachable[:pressers]]
+        if instructions[opponent] and instructions[opponent][0] in [item[3] for item in reachable]:
+            instructed=instructions[opponent][0]
+            chosen=[instructed]+[k for k in chosen if k!=instructed]
+            chosen=chosen[:pressers]
+        targets={}
+        cover=physical_shape(opponent)
+        targets.update({k:cover[k] for k in defenders if k not in chosen})
+        for index,k in enumerate(chosen):
+            p=physical_states[k]; angle=math.atan2(p.position[1]-ball_xy[1],p.position[0]-ball_xy[0])+index*math.pi/2
+            targets[k]=(clamp(ball_xy[0]+1.15*math.cos(angle),.3,104.7),clamp(ball_xy[1]+1.15*math.sin(angle),.3,67.7))
+        targets[holder]=ball_xy
+        sign=1 if team==0 else -1
+        slots=[(-6.,0.),(6.,-8.),(6.,8.)]
+        available=[k for k in line[team] if k!=holder and role(k)!='GK']
+        for dx,dy in slots:
+            target=(clamp(ball_xy[0]+sign*dx,.3,104.7),clamp(ball_xy[1]+dy,.3,67.7))
+            if not available: break
+            k=min(available,key=lambda q:math.dist(physical_states[q].position,target)); available.remove(k); targets[k]=target
+        shape=physical_shape(team)
+        for k in available: targets[k]=shape[k]
+        for k,target in targets.items():
+            player=physical_states[k]
+            facing=math.atan2(target[1]-player.position[1],target[0]-player.position[0]) if math.dist(target,player.position)>.05 else player.facing
+            delay=0. if k==holder else cue(k)[0]
+            physical_players[k]=player.target(target,facing,start,delay)
+        now=start; dt=1/60
+        while now<start+duration-1e-9:
+            end=min(start+duration,now+dt); updated={}
+            for k,player in physical_states.items():
+                updated[k]=player.advance(now,end,metrics=tick_metrics if shadow_movement else None,**limits(k))
+                shadow_max_speed=max(shadow_max_speed,math.hypot(*updated[k].state[2:]))
+                shadow_max_excess=max(shadow_max_excess,math.dist(player.position,updated[k].position)-limits(k)['top']*(end-now))
+            # Keep possession only while the integrated carrier remains in immediate ball-control range.
+            if math.dist(updated[holder].position,ball_xy)>1.2: break
+            physical_players.update(updated); now=end
+        if now==start: return frame
+        clock=shadow_time=now; shadow_seconds+=now-start
+        held=replace(frame.ball,ticks=0,tick_fraction=1.)
+        ball_state=held
+        return PhysicalFrame(held,MappingProxyType(dict(physical_players)),now,holder,frame.last_touch,frame.restart)
     def shadow_recovery(state,players,bound,team,physical_surface,keeper_teams=None,*,authority=False,previous_touch=None):
         if authority:
             teams={k:t for t in (0,1) for k in line[t] if k in players and role(k)!='GK'}
@@ -856,24 +924,37 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                 intervention(max(back,key=lambda d:eff(d,'decision')),'offsides_provoked','offside')
                 return True
             if physical_pass_limit is not None:
-                if not active_restart or active_restart[0]!='kick_off':
-                    raise RuntimeError('Physical validation requires kickoff')
-                i=active_restart[1];j=1-i
-                for k,(x,y) in physical_shape(i,kickoff=True).items():
-                    t=0 if k in line[0] else 1
-                    sign=1 if t==0 else -1
-                    physical_players[k]=movement.PhysicalPlayer.stationary(
-                        t,(y-34)/34*sign,(x if t==0 else 105-x)/105,clock)
-                holder=min((k for k in line[i] if role(k)!='GK'),
-                           key=lambda k:math.dist(physical_states[k].position,ball_state.position[:2]))
-                sign=1 if i==0 else -1
-                x,y=ball_state.position[:2]
-                physical_players[holder]=movement.PhysicalPlayer.stationary(
-                    i,(y-34)/34*sign-.171/34,(x if i==0 else 105-x)/105-.09/105,clock)
+                if physical_scenario is None:
+                    if not active_restart or active_restart[0]!='kick_off':
+                        raise RuntimeError('Physical validation requires kickoff')
+                    i=active_restart[1]
+                    for k,(x,y) in physical_shape(i,kickoff=True).items():
+                        t=0 if k in line[0] else 1; sign=1 if t==0 else -1
+                        physical_players[k]=movement.PhysicalPlayer.stationary(
+                            t,(y-34)/34*sign,(x if t==0 else 105-x)/105,clock)
+                else:
+                    zones={'deep_build_up':15.,'midfield_possession':52.5,'high_press':52.5,'attacking_third':82.}
+                    if physical_scenario not in zones: raise ValueError(f'Unknown physical diagnostic scenario: {physical_scenario}')
+                    # Explicit diagnostic-only open-play start; standard kickoff path remains unchanged.
+                    ball_state=ball_logic.BallState((zones[physical_scenario],34.,ball_logic.BALL_RADIUS))
+                    i=0
+                    for t in (0,1):
+                        sign=1 if t==0 else -1
+                        for k,(x,y) in physical_shape(t).items():
+                            physical_players[k]=movement.PhysicalPlayer.stationary(
+                                t,(y-34)/34*sign,(x if t==0 else 105-x)/105,clock)
+                holder=min((k for k in line[i] if role(k)!='GK'),key=lambda k:math.dist(physical_states[k].position,ball_state.position[:2]))
+                sign=1 if i==0 else -1; x,y=ball_state.position[:2]
+                physical_players[holder]=movement.PhysicalPlayer.stationary(i,(y-34)/34*sign-.171/34,(x if i==0 else 105-x)/105-.09/105,clock)
                 frame=PhysicalFrame(ball_state,MappingProxyType(dict(physical_players)),clock,holder,holder,None)
                 chain=step=0
                 stop='pass_limit';actions=[]
                 for _ in range(physical_pass_limit):
+                    # The first kick must preserve the statutory centre-circle exclusion.
+                    # Begin the hold/press phase after kickoff has put the ball in play.
+                    if physical_possession_phase and (actions or physical_scenario is not None):
+                        frame=assess_physical_possession(frame,0 if frame.holder in line[0] else 1)
+                        clock=frame.clock; ball_state=frame.ball
                     carrier=frame.holder
                     i=0 if carrier in line[0] else 1;j=1-i
                     origin=frame.ball.position
