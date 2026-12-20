@@ -273,6 +273,7 @@ class PhysicalPlayer:
     pending: PlayerIntent | None = None
     jump: Jump | None = None
     pose: BodyPose | None = None
+    control: object | None = None
 
     @property
     def position(self):

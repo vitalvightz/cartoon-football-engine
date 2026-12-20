@@ -387,7 +387,13 @@ def contact_impulse(velocity,spin,normal,surface_velocity=(0,0,0),restitution=.5
     return (tuple(v+j/BALL_MASS for v,j in zip(velocity,impulse)),
             tuple(w+j/inertia for w,j in zip(spin,cross(arm,impulse))))
 
-def contact_impulse_envelope(state,event,*,restitution=.55,friction=.2):
+def player_contact_restitution(event):
+    # Provisional cushioning coefficient; only an explicitly executed foot
+    # action can modify passive restitution. This is not a success probability.
+    return .55*(1-event['control_quality']) if event.get('action')=='foot_control' else .55
+
+
+def contact_impulse_envelope(state,event,*,restitution=None,friction=.2):
     """Return a deterministic impulse sensitivity envelope for a player contact.
 
     The player's provisional effective-mass interval is evaluated at both bounds.
@@ -395,6 +401,8 @@ def contact_impulse_envelope(state,event,*,restitution=.55,friction=.2):
     """
     if event is None or event.get('kind')!='player_contact':
         raise ValueError("A player-contact event is required")
+    if restitution is None:
+        restitution=player_contact_restitution(event)
     mass_range=event.get('body_mass_range')
     if (not isinstance(mass_range,tuple) or len(mass_range)!=2
             or not all(math.isfinite(m) and m>0 for m in mass_range)
@@ -554,12 +562,16 @@ class MovingContact:
     active_until: float = math.inf
     swing_velocity: tuple = (0.,0.,0.)
     active_from: float = 0.
+    control_quality: float | None = None
 
     def __post_init__(self):
         if not self.player or not isinstance(self.zone,str) or not self.zone or not math.isfinite(self.radius) or self.radius<=0 or not math.isfinite(self.active_from) or not 0<=self.active_from<self.active_until or any(
             not isinstance(v,tuple) or len(v)!=3 or not all(math.isfinite(x) for x in v)
             for v in (self.centre,self.velocity,self.swing_velocity)):
             raise ValueError("Invalid moving contact zone")
+        if self.control_quality is not None and (not self.zone.endswith('_foot') or
+                not math.isfinite(self.control_quality) or not 0<=self.control_quality<=1):
+            raise ValueError("Invalid deliberate foot contact")
 
 
 # Provisional effective collision masses (kg), not anatomical segment masses.
@@ -613,6 +625,28 @@ class LimbSweep:
         points=tuple(tuple((1-t)**2*a+2*(1-t)*t*b+t*t*c for a,b,c in zip(start,control,end))
                      for t in (i/segments for i in range(1,segments)))
         return cls(zone,start,end,duration,max_speed,points)
+
+
+@dataclass(frozen=True)
+class FootControl:
+    """A timed receiving action, not a guaranteed reception.
+
+    Quality is a provisional cushioning capability (0–1), not a success chance.
+    The sweep begins and ends in the neutral pose so activation cannot teleport a foot.
+    """
+    sweep: LimbSweep
+    ready_at: float
+    quality: float
+
+    def __post_init__(self):
+        if (not self.sweep.zone.endswith('_foot') or self.sweep.start!=(0,0,0)
+                or self.sweep.end!=(0,0,0) or not math.isfinite(self.ready_at)
+                or not math.isfinite(self.quality) or not 0<=self.quality<=1):
+            raise ValueError("Invalid receiving action")
+
+    @property
+    def end_at(self):
+        return self.ready_at+self.sweep.duration
 
 
 def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=None):
@@ -779,6 +813,8 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
                 events[-1].update(player=player.player,zone=player.zone,normal=normal,surface_velocity=player.velocity,
                                   swing_velocity=player.swing_velocity,body_velocity=tuple(v-s for v,s in zip(player.velocity,player.swing_velocity)),
                                   body_mass_range=(effective_mass_range(player.zone) or EFFECTIVE_MASS_RANGES['torso'] if player.zone=='body' else effective_mass_range(player.zone)))
+                if player.control_quality is not None:
+                    events[-1].update(action='foot_control',control_quality=player.control_quality)
             return BallState(position,velocity,spin,tick,clamp(1-remaining*(1-fraction)/PHYSICS_DT,0,1))
         if hit is None:
             return BallState(end,end_velocity,end_spin,tick)

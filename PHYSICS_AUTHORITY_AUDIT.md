@@ -28,3 +28,11 @@ Line references refer to baseline, not future edits. This is an engine entry-poi
 - Integrate and test short passes, then other actions; do not enable partial authority in ordinary matches.
 - Remove superseded outcome rolls only after their replacements are operational.
 - Record unresolved contact/control limitations explicitly.
+
+## 7e.3e — controlled reception milestone
+
+- Timed foot sweeps execute on the shared clock; player intent cannot itself award possession.
+- Deliberate contact uses a provisional rating-to-cushioning coefficient. Swing speed is bounded by the existing movement capability and approach speed; neither mapping is calibrated against first-touch data.
+- Control is established only for a settled ground ball at the actual receiving foot, with the player stationary and no competing foot overlap. Moving and aerial control are not yet modelled.
+- A settled loose ball can produce delayed pursuit, a subsequent physical touch and a control outcome. Shadow mode nominates the nearest player per team; the physical trace, not that nomination, determines the first touch.
+- The live match remains on legacy authority. Shadow passes are still gated by legacy preselection; mass-bound disagreement and trace horizons remain unresolved rather than assigning a winner.
