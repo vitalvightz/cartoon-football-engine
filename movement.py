@@ -144,6 +144,12 @@ class Jump:
         return Jump(time,speed,recovery)
 
 
+def target_facing(position,target,ball_position,fallback):
+    x,y=ball_position if ball_position is not None else target
+    dx,dy=x-position[0],y-position[1]
+    return math.atan2(dy,dx) if math.hypot(dx,dy)>SPEED_EPSILON else fallback
+
+
 def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None):
     """Move towards a target using metres, seconds and explicit physical limits.
 

@@ -1494,6 +1494,12 @@ class TrajectoryPredictionTests(unittest.TestCase):
 
 
 class MovementRestRegressionTests(unittest.TestCase):
+    def test_command_facing(self):
+        from movement import target_facing
+        self.assertAlmostEqual(target_facing((50,34),(50,44),None,0),math.pi/2)
+        self.assertAlmostEqual(target_facing((50,34),(50,44),(40,34),0),math.pi)
+        self.assertEqual(target_facing((50,34),(50,34),None,1),1)
+
     def test_absolute_tick_alignment(self):
         from movement import PlayerIntent, _movement_samples
         dt=1/240

@@ -250,6 +250,7 @@ def match(s,h,a,r,*,shadow_movement=False):
         return wide if k in movement_positions[team] else math.copysign(.65+.33*width_preference[team],wide) if pos in ('LW','RW','LM','RM','LB','RB') and wide else wide
     tracking=set(); clearance_chance=None
     movement_positions=[{},{}]
+    movement_targets=[{},{}]
     physical_players={}
     physical_states=MappingProxyType(physical_players)
     shadow_time=None; shadow_samples=0; shadow_error=0.; shadow_max_error=0.; shadow_max_speed=0.; shadow_max_excess=0.; shadow_seconds=0.
@@ -285,7 +286,8 @@ def match(s,h,a,r,*,shadow_movement=False):
                 if len(worst)<10 or error>worst[-1]['error_m']:
                     worst.append(dict(error_m=error,time=now,player=k,action=action,position=player.position,target=xy,velocity=player.state[2:],facing=player.facing,pending=player.pending is not None))
                     worst.sort(key=lambda x:x['error_m'],reverse=True); del worst[10:]
-                physical_players[k]=player.target(xy,player.facing,now)
+                target=movement_targets[t].get(k,xy)
+                physical_players[k]=player.target(target,movement.target_facing(player.position,target,ball_state.position[:2] if t!=possession_team else None,player.facing),now)
     def position(k,team,phase):
         return movement_positions[team].get(k,phase_assignments[team][phase].get(k,(role(k),0,.5)))
     def defensive_width(k,team): return position(k,team,"defend")[1]
@@ -523,11 +525,13 @@ def match(s,h,a,r,*,shadow_movement=False):
                         d=min(d,limit+.04*(1-eff(k,'decision')/100))
                     if active_restart and active_restart[0]=='kick_off' or k not in movement_positions[t]:
                         movement_positions[t][k]=(pos,w,min(d,.49) if active_restart and active_restart[0]=='kick_off' else d)
+                        movement_targets[t].pop(k,None)
                         continue
                     _,old_w,old_d=movement_positions[t][k]
                     distance=math.hypot(34*(w-old_w),105*(d-old_d))
                     fraction=min(1,(2+eff(k,'pace')/20)*(.5+eff(k,'stamina')/200)/max(distance,.01))
                     movement_positions[t][k]=(pos,old_w+(w-old_w)*fraction,old_d+(d-old_d)*fraction)
+                    if shadow_movement: movement_targets[t][k]=(105*(d if t==0 else 1-d),34+34*(1 if t==0 else -1)*w)
                     if distance>.01: coordinated['gradual_repositioning']+=1
             advance_shadow(clock,observe=False)
             # Initialise entrants and legal kickoff resets only; never copy tactical moves.
@@ -540,7 +544,7 @@ def match(s,h,a,r,*,shadow_movement=False):
                         physical_players[k]=movement.PhysicalPlayer.stationary(t,w,d,clock)
             for k in line[j]:
                 if p(k)['pos']!='GK' and defensive_depth(k,j)>.30 and defense_rng.random()<.045*(eff(k,'stamina')/75)*(p(k)['professionalism']/10)*(1+.6*(score[j]>score[i]))*clamp((defensive_depth(k,j)-.30)/.45,.1,1)*(4 if p(k)['pos'] in ('LW','RW') else 1):
-                    tracking.add(k); pos,w,d=position(k,j,'defend'); movement_positions[j][k]=(pos,w,max(.30,d-(3+eff(k,'pace')/15)/105)); coordinated['recovery_runs']+=1; coordinated['recovery_runs_'+p(k)['pos']]+=1
+                    tracking.add(k); pos,w,d=position(k,j,'defend'); movement_targets[j].pop(k,None); movement_positions[j][k]=(pos,w,max(.30,d-(3+eff(k,'pace')/15)/105)); coordinated['recovery_runs']+=1; coordinated['recovery_runs_'+p(k)['pos']]+=1
             advance_shadow(clock,'kickoff' if active_restart and active_restart[0]=='kick_off' else 'formation_and_recovery')
             if transition==i and i!=previous_team: coordinated['counterattacks']+=1
             else: transition=None
@@ -801,6 +805,7 @@ def match(s,h,a,r,*,shadow_movement=False):
                     distance=math.hypot(105*(td-d),34*(tw-width))
                     fraction=min(1,(8+eff(k,'pace')/8)/max(distance,.01))
                     movement_positions[i][k]=(pos,width+(tw-width)*fraction,d+(td-d)*fraction)
+                    movement_targets[i].pop(k,None)
                     used_runners.add(k)
                     coordinated['box_runs']+=1
                     options=[op for op in defenders if role(op)!='GK' and op not in tracked and op!=marker]
@@ -810,6 +815,7 @@ def match(s,h,a,r,*,shadow_movement=False):
                             op_pos,ow,od=position(op,j,'defend')
                             _,nw,nd=movement_positions[i][k]
                             movement_positions[j][op]=(op_pos,ow+(-nw-ow)*.5,od+(1-nd-od)*.5)
+                            movement_targets[j].pop(op,None)
                             tracked.add(op)
                             coordinated['box_tracking']+=1
             def delivery_chance():
@@ -891,6 +897,7 @@ def match(s,h,a,r,*,shadow_movement=False):
                         distance=math.hypot(34*(tw-w),105*(td-d))
                         fraction=min(1,(4+eff(k,'pace')/8)*(.6+eff(k,'decision')/200)/max(distance,.01))
                         movement_positions[team][k]=(pos,clamp(w+(tw-w)*fraction,-.98,.98),clamp(d+(td-d)*fraction,.02,.98))
+                        movement_targets[team].pop(k,None)
                     tw,td=targets[run]
                     if run in ('blindside','in_behind','overlap','underlap') and len(line[j])>=2:
                         limit=max(.5,bx,1-sorted(defensive_depth(k,j) for k in line[j])[1])
@@ -963,12 +970,14 @@ def match(s,h,a,r,*,shadow_movement=False):
                     advance=min(.98-rd,flight*(3+eff(shooter,'pace')/20)*anticipation(shooter)/105)
                     if kind=='cutback_cross': advance=0
                     movement_positions[i][shooter]=(pos,rw,rd+advance)
+                    movement_targets[i].pop(shooter,None)
                     coordinated['delivery_runs']+=1
                     if marker in opponents:
                         mp,mw,md=position(marker,j,'defend')
                         distance=math.hypot(105*(1-rd-advance-md),34*(-rw-mw))
                         reach=min(1,flight*(3+eff(marker,'pace')/20)*anticipation(marker)/max(distance,.01))
                         movement_positions[j][marker]=(mp,mw+(-rw-mw)*reach,md+(1-rd-advance-md)*reach)
+                        movement_targets[j].pop(marker,None)
                 skill='aerial' if aerial else 'decision'
                 duel=clamp(.5+(eff(shooter,skill)-eff(marker,skill))/140+(space(shooter)-3)/35,.12,.88)
                 # Delivery pressure is separate from marking the receiver.
