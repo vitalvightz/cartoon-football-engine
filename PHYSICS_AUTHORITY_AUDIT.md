@@ -174,3 +174,53 @@ Source links: https://doi.org/10.1080/02640410903473851 ; https://doi.org/10.108
 1. Three nominally successful moving controls (1 m/s initial speed, along delivery, all qualities) register **115 player-contact events each**. One traced case confirms the 114 follow-up events are passive contacts on the same left foot between 0.968 and 1.438 s, not 114 intentional football touches. Initial contact was deliberate; end control at 1.446 s. Only 30/36 moving drills achieve control without this repeated-contact issue. A real two- or three-touch recovery is fine; repeated same-foot contacts nearly every tick are not. Investigate sustained contact/overlap exclusion before calibrating control further.
 2. Eight of 24 contest drills have receiver/defender centre separation below 0.5 m at first ball contact, with two at 0.0025 m. This suggests overlapping player bodies, not realistic shielding; the drill deliberately exposes the missing/insufficient player-player separation constraint. Do not interpret the 29.2% control figure as a calibrated pressure outcome until addressed.
 3. Test ordinary delivery speeds and matched no-defender baselines before changing the provisional cushioning capacity. Continue to keep contact, subsequent recovery, and pass completion distinct. Next isolate repeated same-foot collisions and player-player separation, then test a multi-touch follow-up and re-run this benchmark unchanged. A1 remains incomplete.
+
+## A1 — contact release, pursuit spacing and length-aware pace (2026-12-20)
+
+Baseline: 246e4abaabd57c8bdf52663a82900a4d5d3d3280. Raw baseline reception data retained. Changes:
+- Same-foot chatter was caused by roughly 14–16 micrometre gaps between the swept contact and actual advanced body. Use a 0.1 mm numerical release tolerance only for an already-excluded player, not an expanded collision radius. The three affected cases now have one actual contact event each rather than 115, with successful retention preserved.
+- In competitive pursuit, a defender whose planned body target would occupy the receiver's projected body centre approaches from its own side instead. Nominal chest width is derived from the existing body spheres (2 × 1.8 × (.045 + .09) = .486 m); this changes an intent, not a live position or outcome. It is NOT a full player-player collision solver. The original 24 contest cases have zero first-contact separations below .485 m, versus eight before. In the expanded pace drill three side contests at 10 m still have a .4552 m separation, and the full match can still contain unrealistically close teammates. These are open issues, not removed from the data.
+- The opt-in physical routine pass aims for 5 + .06 × distance m/s at the target, inverted through the current sliding and rolling law; legacy short launch remains unchanged. The prior pace was 4 + .08 × distance. Preserve execution errors, quality, reaction times, contact geometry and actual outcome. This is a provisional ordinary pace, not a fitted match rate.
+
+See PHYSICAL_PASS_TARGETS.md for real sources/limitations. Published short-pass drills report 11.7–13.3 m/s at 4.2–7.9 m and 20.5–20.6 m/s initial speed at 14 m; the standardized reception drill used 5.28 m/s. These are different tasks, not interchangeable launch/arrival figures. No distance-stratified representative match ground-pass speed distribution has been verified.
+
+| Intended length (m) | Previous launch (m/s) | Routine launch (m/s) | New intended arrival (m/s) |
+|---:|---:|---:|---:|
+| 5 | 6.24 | 6.91 | 5.30 |
+| 10 | 7.89 | 8.40 | 5.60 |
+| 14 | 8.85 | 9.44 | 5.84 |
+| 20 | 10.10 | 10.65 | 6.20 |
+| 30 | 11.97 | 12.32 | 6.80 |
+
+### Reproducible drill checks
+
+Run `python benchmark_reception.py` (92 cases; unchanged coordinates) and `python benchmark_pass_pace.py` (96 cases; paired old/new pace using revised shared contact/pursuit code, 5/10/20/30 m × three receive qualities × four defender layouts). Raw results: RECEPTION_BENCHMARK_AFTER_2026-12-20.jsonl and PASS_PACE_BENCHMARK_2026-12-20.jsonl.
+
+| Scenario | Before control | After control |
+|---|---:|---:|
+| Corrected moving reception | 33/36 (three had chatter) | 33/36 (no chatter; maximum one contact) |
+| Turning | 23/30 | 23/30 |
+| Original defender contest | 7/24 | 8/24 (four defender controls, 12 loose) |
+| Matched uncontested fast delivery | 1/2 | 1/2 |
+| Pace comparison: open | 12/12 | 12/12 |
+| Pace comparison: defender 2 m beside receiver | 12/12 | 12/12 |
+| Pace comparison: defender in lane | 3/12 | 3/12 |
+| Pace comparison: defender 1.5 m beside launch | 12/12 | 12/12 |
+
+Pace comparison alone changes no completion counts (39/48 each). The pass-side drill starts after a known successful strike, so it does not model the kick execution error under direct pressure; do not count it as FIFA pressured pass completion. Intentional contact, interception and subsequent recovery can differ. All original benchmark assertion checks passed.
+
+### Bounded engine comparison
+
+Run `python benchmark_engine_pressure.py 0 1 2 3 8 10` on baseline and candidate; first fixture (Omnitrix vs Titans), four-pass cap, independently seeded RNG. All twelve runs reach cap. Raw records including distance, launch, passer-nearest-defender distance, first contact and outcome: ENGINE_PRESSURE_BENCHMARK_2026-12-20.jsonl. These are six kickoff chains, not representative full matches or independently identical pass attempts after the first action.
+
+| Measure | Before | After | Real-world context |
+|---|---:|---:|---|
+| All bounded ground passes | 12/24 (50.0%) | 17/24 (70.8%) | Short/medium match completion ~85–86% all heights |
+| Passer nearest defender <=4 m (distance proxy) | 6/16 (37.5%) | 9/15 (60.0%) | Senior WC pressured passes 82.9%; different definition |
+| Passer nearest defender <=2 m | 6/13 (46.2%) | 8/13 (61.5%) | No direct comparable reference |
+| Passer nearest defender >4 m | 6/8 (75.0%) | 8/9 (88.9%) | No direct comparable reference |
+| In-lane defended drill, paired pace | 3/12 (25%) | 3/12 (25%) | Difficult high-pressure senior WC passes 51.1%; NOT the same category |
+
+One 0.195 m pass before and two after (0.230 m unsuccessful, 0.181 m completed) are retained in headline denominators. Excluding sub-1 m targets in a sensitivity view gives 12/23 before and 16/22 after. Their presence indicates a remaining close-player/selection issue; do not silently discard them. Passer proximity is a proxy only, not an active contest label; difficulty requires validated xPass or matched situational data. No honest one-to-one SkillCorner rate comparison yet. Need longer representative sample, actual pressure intent and contact geometry, and realistic teammate/defender spacing before authority. The legacy 30-match JSON hash remains identical (1fcf534d70fa25ce6ad407bc1af0bd99da0eeb0f5243e524c8b5f96c8712c3c1).
+
+Verification: all 182 unit tests passed (90.617 s); three added regressions cover grazing contact, close pursuit cues and length/arrival inversion. Continuity test now uses seed 0 rather than 1 to retain the actual opponent turnover assertion (seed 1 no longer turns over). Compilation and diff whitespace checks passed. Bounded opt-in only; no full-match switch.

@@ -153,7 +153,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         skill=(eff(carrier,'passing')+eff(carrier,'technique'))/200
         execution_pressure=clamp((5-nearest)/3,0,1)
         desired=4+.08*distance
-        speed=ball_logic.ground_launch_speed(distance,desired,replace(ball_logic.DEFAULT_SURFACE,sliding=True)) if physical_pass_limit is not None else math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)
+        speed=ball_logic.routine_ground_pass_speed(distance,replace(ball_logic.DEFAULT_SURFACE,sliding=True)) if physical_pass_limit is not None else math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)
         launch=speed*max(.1,1+physics_rng.gauss(0,.035+.12*(1-skill)+.035*execution_pressure))
         angle=physics_rng.gauss(0,.008+.035*(1-skill)+.012*execution_pressure+.12*execution_pressure**2*(1-skill)*min(1,5/max(distance,.1)))
         bobble=physics_rng.random()<.025*(1-skill)*(1+execution_pressure)

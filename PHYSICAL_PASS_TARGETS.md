@@ -44,3 +44,26 @@ Reception ranges are provisional engineering goals, not published first-touch ra
 - Test stationary and moving receivers (1–7 m/s, toward, across and away from delivery), quality, delivery pace, 5/10/20/30 m, defender in lane vs approaching receiver, and chance to choose a safer outlet.
 - For representative calibration, target at least 1,000 physical attempts over diverse fixtures/seeds and stratify by length/direction/pressure. Record sample counts and uncertainty. Small smoke sweeps are diagnostics, not a calibrated match benchmark.
 - Existing legacy outcomes must remain unchanged while opt-in physical validation is developed; keep full match authority disabled pending validation.
+
+## Ground delivery pace — A1 (2026-12-20)
+
+Available empirical anchors (do not treat different drills as one distance-speed curve):
+
+| Evidence | Distance | Ball speed | Caveat |
+|---|---:|---:|---|
+| Adult recreational/pro short passing (reported in 2017 study) | 4.2–7.9 m | 42/48 km/h (11.7/13.3 m/s) | Test task, not a distribution of match arrivals |
+| Football boot padding study (2018) | 14 m | 20.6 ± 1.3 / 20.5 ± 1.3 m/s initial | 64 ground passes per boot type; preselected match-pace drill, faster than a routine cushioned delivery |
+| Reception technique study (2021) | Isolated machine-fed ground ball | 19 ± 0.5 km/h (5.28 ± 0.14 m/s) | Standardized test, not match arrival distribution |
+| SIAM modelling report, Mjällby AIF tracking | Selected passes ≥0.8 s | 16.2 m/s estimated initial mean | Student modelling report, selected smooth traces; no distance-stratified ground-only distribution |
+
+References:
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC5617197/
+- https://doi.org/10.1007/s12283-018-0284-z
+- https://www.researchgate.net/publication/351644613_A_Novel_Approach_for_Comparison_of_Reception_Performance_in_a_Technique_Test_and_Small-Sided_Games
+- https://www.siam.org/media/3xfb1w2c/s166633r.pdf
+- https://www.fifatrainingcentre.com/en/resources-tools/football-language/in-possession/distributing-the-ball/pass/pass-pressure/index.php
+- https://www.fifatrainingcentre.com/en/resources-tools/football-language/in-possession/receiving-the-ball/receiving-pressure/index.php
+
+Routine ground pace now targets 5 + .06 * distance m/s at the intended target; the existing slide/roll inverse determines the required launch speed. This is a **provisional engineering choice**, informed by the controlled reception drill, not a fitted match pace curve. Firm/driven passes and other delivery types still need separate intent and validation. The 14 m firm drill is not reproduced by the routine setting. The intended target arrival is not necessarily the actual first-contact speed; interception, error and movement can alter it. Continue to record both.
+
+FIFA passer pressure is judged when a pass is played, receiver pressure at first touch. Direct pressure involves an active contest; indirect pressure involves restricting the available directions. A nearest-opponent distance is only a proxy, distinct from those labels. SkillCorner difficult-pass completion also requires its xPass difficulty model (not just a lane defender). Do not claim the distance bands or lane drills reproduce SkillCorner categories.

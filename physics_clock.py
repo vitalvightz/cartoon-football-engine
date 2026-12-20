@@ -174,8 +174,10 @@ def build_dive(key,player,launch,speed,direction,rotation_rate,recovery=.45):
     return None
 
 def overlapping(ball, players, excluded, time):
+    # A 0.1 mm release tolerance prevents grazing swept contacts from
+    # being rediscovered due to numerical interpolation error.
     return {key for key in excluded if key in players and
-            any(math.dist(ball.position,zone.centre)<=BALL_RADIUS+zone.radius+1e-9
+            any(math.dist(ball.position,zone.centre)<=BALL_RADIUS+zone.radius+1e-4
                 for zone in body_zones(key,players[key],time))}
 
 
@@ -420,7 +422,21 @@ def plan_pursuit(ball, players, candidates, *, limits, time_origin, max_ticks=19
                 player=players[key]
                 players[key]=player.target(xy,player.facing,now)
         for key in sorted(selected):
-            _,_,_,chosen,delay,quality=plans[key]
+            _,at,_,chosen,delay,quality=plans[key]
+            if receiver in plans and key!=receiver:
+                # Approach on the near side of the projected receiver instead
+                # of targeting the same body centre. Nominal chest width is
+                # 2 * 1.8 * (.045 + .09) = .486 m; this is a movement cue,
+                # not a player collision solver.
+                receiving=plans[receiver][3].advance(now,at,**limits).position
+                intent=chosen.pending or chosen.active
+                if math.dist(intent.target,receiving)<.486:
+                    dx,dy=(a-b for a,b in zip(players[key].position,receiving))
+                    separation=math.hypot(dx,dy)
+                    if separation:
+                        target=(receiving[0]+.486*dx/separation,receiving[1]+.486*dy/separation)
+                        chosen=chosen.target((min(105,max(0,target[0])),min(68,max(0,target[1]))),
+                                             intent.facing,now,delay)
             players[key]=plan_receiving_control(ball,chosen,key,limits=limits,time_origin=time_origin,
                                                  reaction_delay=delay,quality=quality,surface=surface)
     return players

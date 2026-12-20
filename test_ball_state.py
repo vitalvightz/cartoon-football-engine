@@ -2670,7 +2670,7 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         from copy import deepcopy
         state=engine.new()
         before=deepcopy(state)
-        rng=random.Random(1)
+        rng=random.Random(0)
         rng_before=rng.getstate()
         h,a=engine.fixtures()[0][0]
         frames=[]
@@ -2752,6 +2752,38 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
             with self.subTest(limit=limit),self.assertRaises(ValueError):
                 engine.match(engine.new(),h,a,random.Random(8),physical_pass_limit=limit)
 
+
+
+class ReceptionPressureRegressionTests(unittest.TestCase):
+    def test_grazing_contact_is_not_repeated_each_tick(self):
+        import benchmark_reception as b
+        p=b.player(60.,34.,1.,0.).target((63.,34.),0.,0.)
+        for quality in (.5,.8,.95):
+            result=b.measure(b.delivery(p,9.),{'r':p},quality)
+            self.assertEqual(result['holder'],'r')
+            self.assertEqual(result['contact_events'],1)
+
+    def test_pursuit_does_not_target_receiver_body_centre(self):
+        import benchmark_reception as b
+        p=b.player(60.,34.,heading=math.pi)
+        for dx,dy in ((-1,0),(0,1),(1,0)):
+            d=b.player(60.+dx,34.+dy,heading=math.pi)
+            result=b.measure(b.delivery(p,12.),{'r':p,'d':d},.95,pursuit=True)
+            self.assertGreaterEqual(result['defender_distance'],.485)
+
+    def test_routine_ground_speed_scales_with_distance(self):
+        import benchmark_reception as b
+        speeds=[ball.routine_ground_pass_speed(d,b.SURFACE) for d in (5,10,20,30)]
+        self.assertEqual(speeds,sorted(set(speeds)))
+        for d,speed in zip((5,10,20,30),speeds):
+            lo,hi=0.,10.
+            for _ in range(40):
+                mid=(lo+hi)/2
+                position,velocity,_=ball.ground_motion((0.,0.,ball.BALL_RADIUS),
+                    (speed,0.,0.),(0.,0.,0.),mid,b.SURFACE)
+                if position[0]<d: lo=mid
+                else: hi=mid
+            self.assertAlmostEqual(velocity[0],5+.06*d,places=5)
 
 if __name__=='__main__':
     unittest.main()

@@ -177,6 +177,11 @@ def ground_launch_speed(distance, arrival_speed, surface):
                      (.36+.64*surface.rolling_decel/acceleration))
 
 
+def routine_ground_pass_speed(distance, surface):
+    """Provisional playable arrival pace (m/s), increasing with pass length."""
+    return ground_launch_speed(distance, 5+.06*distance, surface)
+
+
 DEFAULT_SURFACE=Surface()
 
 @dataclass(frozen=True)
