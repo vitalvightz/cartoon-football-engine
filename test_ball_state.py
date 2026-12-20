@@ -2473,5 +2473,62 @@ class TackleTechniqueTests(unittest.TestCase):
         self.assertNotEqual(states[0],states[1])
 
 
+class PhysicalFrameTests(unittest.TestCase):
+    limits=ContinuousExecutionTests.limits
+
+    def received_frame(self):
+        from physics_clock import PhysicalFrame
+        player,_,(end,players,terminal,_)=PhysicalControlTests().receive(2,1)
+        initial=ball.BallState((51.,34.171,ball.BALL_RADIUS),(-2.,0.,0.))
+        return PhysicalFrame.from_trace(initial,end,{'p':player},players,terminal,
+                                        time_origin=100.,last_touch='p',teams={'p':0})
+
+    def test_controlled_reception_then_physical_launch_preserves_state(self):
+        from physics_clock import PhysicalFrame,trace_live_pass
+        frame=self.received_frame()
+        self.assertEqual(frame.holder,'p')
+        launch,origin=frame.launch('p',(35.,0.,2.))
+        self.assertEqual(launch.position,frame.ball.position)
+        self.assertEqual(origin,frame.clock)
+        end,players,terminal=trace_live_pass(launch,frame.players,limits=self.limits,
+                                             time_origin=origin,passer='p')
+        next_frame=PhysicalFrame.from_trace(launch,end,frame.players,players,terminal,
+                                           time_origin=origin,last_touch='p',teams={'p':0})
+        self.assertGreater(next_frame.clock,frame.clock)
+        self.assertIsNone(next_frame.holder)
+        self.assertEqual(next_frame.restart,ball.boundary_restart(terminal,0))
+        with self.assertRaises(ValueError): next_frame.launch('p',(10.,0.,0.))
+        self.assertEqual(frame.players['p'].position,players['p'].position)
+
+    def test_loose_ball_preserves_fractional_clock_and_momentum(self):
+        from physics_clock import PhysicalFrame,advance_tick
+        from movement import PhysicalPlayer
+        player=PhysicalPlayer.stationary(0,0,10/105,120).target((12,34),0,120)
+        initial=ball.BallState((50,34,1),(3.,0.,0.),ticks=1,tick_fraction=.5)
+        players={'p':player}
+        state,updated,events=advance_tick(initial,players,limits=self.limits,time_origin=120.)
+        frame=PhysicalFrame.from_trace(initial,state,players,updated,None,time_origin=120.,
+                                        last_touch='p',teams={'p':0})
+        self.assertIsNone(frame.holder)
+        self.assertIsNone(frame.restart)
+        with self.assertRaises(ValueError): frame.launch('p',(5.,0.,0.))
+        with self.assertRaises(TypeError): frame.players['p']=player
+        end,after,_=advance_tick(frame.ball,frame.players,limits=self.limits,time_origin=frame.time_origin)
+        expected,expected_players,_=advance_tick(state,updated,limits=self.limits,time_origin=120.)
+        self.assertEqual((end,after),(expected,expected_players))
+        self.assertAlmostEqual(frame.clock,120.+state.elapsed)
+
+    def test_reject_disconnected_frames(self):
+        from physics_clock import PhysicalFrame
+        frame=self.received_frame()
+        terminal=dict(kind='controlled',player='p',time=frame.ball.elapsed,position=frame.ball.position)
+        with self.assertRaises(ValueError):
+            PhysicalFrame.from_trace(frame.ball,frame.ball,frame.players,{},terminal,time_origin=100.,last_touch='p',teams={'p':0})
+        with self.assertRaises(ValueError):
+            PhysicalFrame.from_trace(frame.ball,frame.ball,frame.players,frame.players,
+                    dict(terminal,position=(1.,1.,.11)),time_origin=100.,last_touch='p',teams={'p':0})
+        with self.assertRaises(ValueError): frame.launch('other',(5.,0.,0.))
+
+
 if __name__=='__main__':
     unittest.main()
