@@ -57,6 +57,36 @@ def goal_line_deflection(locate, j, restart_rng, deflect_path, eff, recover_defl
 
 
 
+def pass_contact_intent(before, at_contact, event):
+    """Return an interception intent only when the active movement cue targets the contact corridor.
+
+    The contact itself is not evidence of intent. The target must be a forward,
+    aligned continuation of the defender's already-active movement command.
+    A cue that is still pending at contact is not treated as active.
+    """
+    if event is None or event.get('kind') != 'player_contact':
+        return None
+    if before is None or at_contact is None:
+        return None
+    active = getattr(at_contact, 'active', None)
+    target = getattr(active, 'target', None)
+    origin = getattr(before, 'position', None)
+    point = event.get('position')
+    if target is None or origin is None or point is None or len(point) < 2:
+        return None
+    ix, iy = target[0]-origin[0], target[1]-origin[1]
+    cx, cy = point[0]-origin[0], point[1]-origin[1]
+    intent_distance = math.hypot(ix, iy)
+    contact_distance = math.hypot(cx, cy)
+    if min(intent_distance, contact_distance) <= .05:
+        return None
+    alignment = (ix*cx+iy*cy)/(intent_distance*contact_distance)
+    lateral_error = abs(ix*cy-iy*cx)/intent_distance
+    if alignment < math.cos(math.radians(45)) or lateral_error > 1.5:
+        return None
+    return 'intercept'
+
+
 def classify_pass_contact(event, opponents, *, intent=None, controlled=False):
     """Opta-aligned classification; contact alone establishes neither intent nor control."""
     if event is None or event['kind']!='player_contact':

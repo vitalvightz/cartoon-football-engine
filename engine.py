@@ -690,9 +690,16 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False):
                         contact_shadow=None
                         if shadow_contacts:
                             advance_shadow(clock,observe=False)
-                            predicted,_,contact=trace_live_pass(ball_state,dict(physical_states),limits=shadow_limits,time_origin=clock,passer=carrier)
+                            initial_players=dict(physical_states)
+                            predicted,contact_players,contact=trace_live_pass(ball_state,initial_players,limits=shadow_limits,time_origin=clock,passer=carrier)
+                            contacted=contact.get('player') if contact is not None else None
+                            contact_intent=None
+                            if contacted in line[j] and contacted in contact_players:
+                                contact_intent=defending.pass_contact_intent(
+                                    initial_players[contacted],contact_players[contacted],contact)
                             contact_shadow=dict(terminal=contact,elapsed=predicted.elapsed,end_xyz=predicted.position,
-                                                classification=defending.classify_pass_contact(contact,line[j]))
+                                                intent=contact_intent,
+                                                classification=defending.classify_pass_contact(contact,line[j],intent=contact_intent))
                         ball_state,terminal=ball_logic.trace_pass(ball_state,(ux,uy),distance)
                         x,y,z=ball_state.position
                         lateral=-(x-pass_origin[0])*uy+(y-pass_origin[1])*ux
