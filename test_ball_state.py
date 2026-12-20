@@ -2862,6 +2862,27 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         self.assertEqual(result['physical_frame'].holder,result['holder'])
         self.assertIsNone(result['physical_frame'].restart)
 
+    def test_mixed_actions_commit_and_replay_physical_endpoints(self):
+        import engine, random
+        teams=engine.fixtures()[0][1]
+        def run():
+            return engine.match(engine.new(),*teams,random.Random(0),physical_pass_limit=4,
+                                physical_scenario='midfield_possession',physical_mixed_actions=True)
+        result=run()
+        replay=run()
+        self.assertEqual(result['actions'],replay['actions'])
+        self.assertEqual(result['physical_frame'],replay['physical_frame'])
+        actions=result['actions']
+        self.assertGreaterEqual(len(actions),2)
+        self.assertTrue(any(a['action'] in ('carry','dribble') for a in actions))
+        for before,after in zip(actions,actions[1:]):
+            if any(r['whistle_clock']==before['physical_clock'] for r in result['restart_setups']):
+                continue
+            self.assertEqual(before['actual_holder'],after['carrier'])
+            self.assertEqual(before['physical_end'],after['physical_start'])
+            self.assertEqual(before['physical_clock'],after['start_clock'])
+            self.assertGreater(after['physical_clock'],after['start_clock'])
+
     def test_invalid_limit(self):
         import engine,random
         h,a=engine.fixtures()[0][0]

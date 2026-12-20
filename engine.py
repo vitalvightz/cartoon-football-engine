@@ -13,8 +13,10 @@ from ratings import match_rating
 from utils import clamp, mean
 from league import table, fixtures, advance, player_totals
 
-def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_limit=None, physical_possession_phase=True, physical_scenario=None):
+def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_limit=None, physical_possession_phase=True, physical_scenario=None, physical_mixed_actions=False):
     # Bounded validation only; never enter legacy play after physical execution.
+    if physical_mixed_actions and physical_pass_limit is None:
+        raise ValueError('Mixed actions require a bounded physical run')
     if physical_pass_limit is not None:
         if type(physical_pass_limit) is not int or physical_pass_limit<=0:
             raise ValueError('Physical pass limit must be a positive integer')
@@ -646,6 +648,66 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             completion_candidate=controller in line[team] if controller is not None else None,
                             classification=defending.classify_pass_contact(contact,line[1-team],intent=contact_intent,controlled=controller==contacted and controller is not None))
         return (frame,diagnostic) if authority else diagnostic
+    def ground_intention(frame, carrier, team, defenders, receiver, pass_target, safe):
+        player=frame.players[carrier]
+        x,y=frame.ball.position[:2]
+        sign=1 if team==0 else -1
+        defender=min(defenders,key=lambda k:math.dist(frame.players[k].position,(x,y)))
+        space=math.dist(frame.players[defender].position,(x,y))
+        # Compare progress over a local touch with the available passing lane.
+        reach=2+eff(carrier,'dribbling')/25
+        def value(target):
+            dx,dy=target[0]-x,target[1]-y
+            distance=max(.01,math.hypot(dx,dy))
+            room=min(math.dist(target,(p.state[0]+p.state[2]*.5,p.state[1]+p.state[3]*.5))
+                     for p in (frame.players[k] for k in defenders))
+            alignment=(dx*math.cos(player.facing)+dy*math.sin(player.facing))/distance
+            momentum=(dx*player.state[2]+dy*player.state[3])/distance
+            return sign*dx+min(room,reach)-min(space,reach)+alignment+.5*momentum
+        routes=[(clamp(x+sign*reach*math.cos(angle),.2,104.8),
+                 clamp(y+reach*math.sin(angle),.2,67.8)) for angle in (-1.,0.,1.)]
+        target=max(routes,key=value)
+        if receiver and safe and sign*(pass_target[0]-x)+direct[team]*reach+max(0,reach-space)>=value(target):
+            return None
+        return ('dribble' if space<reach else 'carry'),target,defender
+
+    def execute_ground(frame, carrier, team, intention, surface):
+        action,target,defender=intention
+        initial=replace(frame.ball,ticks=0,tick_fraction=1.)
+        keys=(carrier,defender)
+        players=dict(frame.players)
+        for k,xy in physical_shape(team).items():
+            if k not in keys:
+                player=players[k]
+                facing=movement.target_facing(player.position,xy,initial.position[:2],player.facing)
+                players[k]=player.target(xy,facing,frame.clock,cue(k)[0])
+        final,players,result=trace_ground_duel(initial,players,carrier,defender,target=target,
+            technique='standing',quality={carrier:eff(carrier,'dribbling')/100,defender:eff(defender,'defend')/100},
+            delays={k:cue(k)[0] for k in keys},limits=shadow_limits,time_origin=frame.clock,
+            mass_bound='mid_mass',surface=surface,stability={k:(eff(k,'strength')+eff(k,'balance'))/200 for k in keys},
+            controlled_start=True)
+        last=result['last_touch'] or frame.last_touch
+        end=result['terminal']
+        owner=result['controlled_by']
+        touches=list(result['contacts'])
+        if owner:
+            end=dict(kind='controlled',player=owner,time=final.elapsed,position=final.position)
+        elif end is None:
+            final,players,recovery=shadow_recovery(final,players,'mid_mass',team,surface,authority=True,previous_touch=last)
+            last=recovery.get('last_touch',last)
+            touches.extend(recovery['contacts'])
+            end=recovery['terminal']
+        teams={k:t for t in (0,1) for k in line[t]}
+        proposed=PhysicalFrame.from_trace(initial,final,frame.players,players,end,time_origin=frame.clock,
+            last_touch=last,teams=teams)
+        event=dict(action=action,carrier=carrier,role=role(carrier),defender=defender,target=target,
+            start_clock=frame.clock,physical_clock=proposed.clock,physical_start=initial.position,
+            physical_end=final.position,actual_holder=proposed.holder,terminal=end,touches=touches,
+            attacker_start=frame.players[carrier].state,attacker_end=players[carrier].state,
+            defender_start=frame.players[defender].state,defender_end=players[defender].state,
+            incidents=result['incidents'],segments=result['samples'],possession=result['possession'])
+        return proposed,event
+
     def shadow_ground(carrier,defender,technique,move=None):
         if not shadow_contacts: return None
         advance_shadow(clock,observe=False)
@@ -1012,7 +1074,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     i=0
                     for t in (0,1):
                         sign=1 if t==0 else -1
-                        for k,(x,y) in physical_shape(t).items():
+                        for k,(x,y) in physical_shape(i if physical_mixed_actions else t).items():
+                            if physical_mixed_actions and k not in line[t]: continue
                             physical_players[k]=movement.PhysicalPlayer.stationary(
                                 t,(y-34)/34*sign,(x if t==0 else 105-x)/105,clock)
                 holder=min((k for k in line[i] if role(k)!='GK'),key=lambda k:math.dist(physical_states[k].position,ball_state.position[:2]))
@@ -1020,11 +1083,11 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                 physical_players[holder]=movement.PhysicalPlayer.stationary(i,(y-34)/34*sign-.171/34,(x if i==0 else 105-x)/105-.09/105,clock)
                 frame=PhysicalFrame(ball_state,MappingProxyType(dict(physical_players)),clock,holder,holder,None)
                 chain=step=0
-                stop='pass_limit';actions=[];restart_setups=[]
+                stop='action_limit' if physical_mixed_actions else 'pass_limit';actions=[];restart_setups=[]
                 for _ in range(physical_pass_limit):
                     # The first kick must preserve the statutory centre-circle exclusion.
                     # Begin the hold/press phase after kickoff has put the ball in play.
-                    if physical_possession_phase and (actions or physical_scenario is not None):
+                    if not physical_mixed_actions and physical_possession_phase and (actions or physical_scenario is not None):
                         frame=assess_physical_possession(frame,0 if frame.holder in line[0] else 1)
                         frame=commit_physical_frame(frame)
                     carrier=frame.holder
@@ -1036,7 +1099,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     options=[k for k in line[i] if k!=carrier and role(k)!='GK'
                              and math.dist(physical_states[carrier].position,physical_states[k].position)>=.486
                              and .486<=math.dist(origin[:2],physical_states[k].position)<=30]
-                    if not options: stop='no_short_receiver';break
+                    live_choice=physical_mixed_actions and (actions or physical_scenario is not None) and not (restart_setups and restart_setups[-1]['restart_clock']==clock)
+                    if not options and not live_choice: stop='no_short_receiver';break
                     nearest=min((math.dist(origin[:2],physical_states[k].position) for k in defenders),default=5.)
                     surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
                     targets,clear,margins=passing.physical_pass_options(
@@ -1044,38 +1108,62 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         clock,shadow_limits,cue,surface)
                     viable=clear or options
                     safe=[k for k in viable if margins.get(k,-math.inf)>0]
-                    if not safe:
+                    unthreatened=bool(safe)
+                    if viable and not safe:
                         # No unthreatened route: keep the least exposed options.
                         best=max(margins.get(k,-math.inf) for k in viable)
                         safe=[k for k in viable if margins.get(k,-math.inf)>=best-1.]
-                    receiver=select_receiver(carrier,safe or viable,pressure=clamp((5-nearest)/3,0,1))
-                    target=targets[receiver]
-                    distance=math.dist(origin[:2],target)
-                    direction=math.atan2(target[1]-origin[1],target[0]-origin[0])
-                    velocity,_,_,_=short_launch(carrier,distance,direction,nearest)
-                    initial,launch_time=frame.launch(carrier,velocity)
-                    if abs(launch_time-clock)>1e-8: raise RuntimeError('Physical clocks diverged')
-                    proposed,diagnostic=shadow_execution(initial,carrier,i,receiver,authority=True)
-                    outcome=diagnostic['outcomes']['mid_mass']
-                    if outcome['handling_review']:
-                        stop='handling_review';break
-                    # Commit actual endpoint together, without legacy reception placement.
-                    frame=commit_physical_frame(proposed)
-                    complete=holder in line[i] and holder!=carrier and not any(e['player'] in line[j] for e in outcome['touches'])
-                    event=record_pass(carrier,holder if complete else receiver,'short',complete,'build_up',
-                                      list(origin[:2]),physical_end=frame.ball.position)
-                    event.update(intended_receiver=receiver,actual_holder=holder,physical_start=origin,
-                                 physical_end=frame.ball.position,start_clock=launch_time,physical_clock=clock,
-                                 last_touch=frame.last_touch,restart=frame.restart,terminal=outcome['terminal'],
-                                 touches=outcome['touches'],recovery_windows=outcome['recovery_windows'],
-                                 intended_target=target,intended_distance=distance,launch_velocity=initial.velocity,
-                                 passer_nearest_defender=nearest,first_contact=diagnostic['terminal'],
-                                 first_contact_velocity=outcome['first_contact_velocity'])
+                    receiver=select_receiver(carrier,safe or viable,pressure=clamp((5-nearest)/3,0,1)) if viable else None
+                    target=targets.get(receiver)
+                    intention=ground_intention(frame,carrier,i,defenders,receiver,target,unthreatened) if live_choice else None
+                    goal=(105. if i==0 else 0.,34.)
+                    if live_choice and role(carrier)!='GK' and math.dist(origin[:2],goal)<eff(carrier,'finish')/6:
+                        initial,aim=ball_logic.launch_shot(origin,i,'placed',eff(carrier,'shot_power'),
+                            eff(carrier,'technique'),eff(carrier,'finish'),eff(carrier,'composure'),eff(carrier,'balance'),
+                            clamp((5-nearest)/4,0,1),shot_physics_rng,incoming=frame.ball.velocity)
+                        proposed,diagnostic=shadow_execution(initial,carrier,i,action='shot',authority=True)
+                        outcome=diagnostic['outcomes']['mid_mass']
+                        event=dict(action='shot',carrier=carrier,role=role(carrier),target=aim,
+                            start_clock=clock,physical_clock=proposed.clock,physical_start=origin,
+                            physical_end=proposed.ball.position,actual_holder=proposed.holder,
+                            terminal=outcome['terminal'],touches=outcome['touches'])
+                        frame=commit_physical_frame(proposed)
+                        if outcome['handling_review']:
+                            actions.append(event)
+                            stop='handling_review';break
+                    elif intention:
+                        proposed,event=execute_ground(frame,carrier,i,intention,surface)
+                        frame=commit_physical_frame(proposed)
+                    else:
+                        distance=math.dist(origin[:2],target)
+                        direction=math.atan2(target[1]-origin[1],target[0]-origin[0])
+                        velocity,_,_,_=short_launch(carrier,distance,direction,nearest)
+                        initial,launch_time=frame.launch(carrier,velocity)
+                        if abs(launch_time-clock)>1e-8: raise RuntimeError('Physical clocks diverged')
+                        proposed,diagnostic=shadow_execution(initial,carrier,i,receiver,authority=True)
+                        outcome=diagnostic['outcomes']['mid_mass']
+                        if outcome['handling_review']:
+                            stop='handling_review';break
+                        # Commit actual endpoint together, without legacy reception placement.
+                        frame=commit_physical_frame(proposed)
+                        complete=holder in line[i] and holder!=carrier and not any(e['player'] in line[j] for e in outcome['touches'])
+                        event=record_pass(carrier,holder if complete else receiver,'short',complete,'build_up',
+                                          list(origin[:2]),physical_end=frame.ball.position)
+                        event.update(intended_receiver=receiver,actual_holder=holder,physical_start=origin,
+                                     physical_end=frame.ball.position,start_clock=launch_time,physical_clock=clock,
+                                     last_touch=frame.last_touch,restart=frame.restart,terminal=outcome['terminal'],
+                                     touches=outcome['touches'],recovery_windows=outcome['recovery_windows'],
+                                     intended_target=target,intended_distance=distance,launch_velocity=initial.velocity,
+                                     passer_nearest_defender=nearest,first_contact=diagnostic['terminal'],
+                                     first_contact_velocity=outcome['first_contact_velocity'])
+                        if physical_mixed_actions: event.update(action='pass',carrier=carrier,role=role(carrier))
+                    if physical_mixed_actions:
+                        event.update(nearest_defender=nearest,directness=direct[i],opponent_press=press[j])
                     actions.append(event)
                     if frame.restart:
                         restart=frame.restart; stopped_at=frame.clock
                         physical_path(0 if frame.last_touch in line[0] else 1,frame.last_touch,origin[:2],
-                                      outcome['terminal'],'physical pass boundary','short')
+                                      event['terminal'],'physical action boundary',event.get('action','short'))
                         ready=setup_physical_restart(frame)
                         if ready is None:
                             stop='restart_unresolved';break
@@ -1086,7 +1174,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         continue
                     if holder is None:
                         stop='recovery_horizon';break
-                return dict(mode='physical_pass_validation',stop_reason=stop,actions=actions,
+                return dict(mode='physical_mixed_actions' if physical_mixed_actions else 'physical_pass_validation',stop_reason=stop,actions=actions,
                     clock=frame.clock,holder=frame.holder,last_touch=frame.last_touch,restart=frame.restart,
                     physical_frame=frame,ball=frame.ball.snapshot(),
                     players={k:dict(state=p.state,facing=p.facing) for k,p in frame.players.items()},

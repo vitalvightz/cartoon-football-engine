@@ -812,7 +812,7 @@ def challenge_contact(tackler,attacker,before,after,start,end,technique=None,*,l
 
 
 def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,delays,limits,
-                      time_origin=0.,mass_bound='max_mass',max_ticks=480,surface=DEFAULT_SURFACE,stability=None):
+                      time_origin=0.,mass_bound='max_mass',max_ticks=480,surface=DEFAULT_SURFACE,stability=None,controlled_start=False):
     """Continuous ground contest on the same clock. No attachment or result roll."""
     players=dict(players)
     stability=stability or {}
@@ -822,7 +822,9 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
     length=math.hypot(*direction)
     direction=tuple(x/length for x in direction) if length else (math.cos(players[carrier].facing),math.sin(players[carrier].facing))
     excluded=set(); contacts=[]; incidents=[]; possession=[]; owner=None; last=None; retained=None; terminal=None
-    previous_owner=None; tackle_contacts=[]
+    if controlled_start: owner=carrier
+    previous_owner=owner; tackle_contacts=[]
+    samples=[]
     deadline=ball.ticks+max_ticks
     for _ in range(max_ticks*(len(players)+1)+1):
         now=time_origin+ball.elapsed
@@ -896,7 +898,14 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
         else: retained=None;owner=None
         if owner!=previous_owner:
             possession.append(dict(time=ball.elapsed,player=owner));previous_owner=owner
+        if controlled_start:
+            # One sample per physical segment, including fractional contact ticks.
+            samples.append((time-now,math.dist(before[carrier].position,players[carrier].position),
+                            math.hypot(*players[carrier].state[2:]),owner,
+                            math.dist(players[carrier].position,ball.position[:2]),
+                            math.dist(players[defender].position,ball.position[:2])))
+            if owner and (owner!=carrier or math.dist(players[carrier].position,target)<1.): break
     else:
         raise RuntimeError('Ground contest exceeded its event budget')
     return ball,players,dict(terminal=terminal,controlled_by=owner,contacts=tuple(contacts),
-                             incidents=tuple(incidents),possession=tuple(possession),tackle_contacts=tuple(tackle_contacts),last_touch=last['player'] if last else None)
+                             samples=samples,incidents=tuple(incidents),possession=tuple(possession),tackle_contacts=tuple(tackle_contacts),last_touch=last['player'] if last else None)
