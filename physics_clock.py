@@ -64,8 +64,11 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
     excluded=set(exclude)
     impacts=[]
     state=ball
-    # Apply each impulse even if its contact occurs on the last iteration.
-    for step in range(max_ticks+1):
+    # Contact events can split a tick. Both sensitivity branches must have
+    # the same physical horizon, irrespective of how many contacts occur.
+    end_tick=ball.ticks+max_ticks-int(ball.tick_fraction<1)
+    for _ in range(max_ticks*(len(players)+1)+1):
+        excluded=overlapping(state,players,excluded,time_origin+state.elapsed)
         if contact is not None:
             mass=contact['body_mass_range'][mass_bound=='max_mass']
             velocity,spin=contact_impulse(
@@ -74,9 +77,9 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
             state=replace(state,velocity=velocity,spin=spin)
             excluded.add(contact['player'])
             contact=None
-        if step==max_ticks or (not any(state.velocity) and state.position[2]<=BALL_RADIUS and not any(state.spin[:2])):
+        if (state.ticks>=end_tick and state.tick_fraction==1 or
+                not any(state.velocity) and state.position[2]<=BALL_RADIUS and not any(state.spin[:2])):
             break
-        excluded=overlapping(state,players,excluded,time_origin+state.elapsed)
         state,players,tick_events=advance_tick(
             state,players,limits=limits,body_contacts=True,exclude=excluded,
             time_origin=time_origin)
@@ -87,6 +90,8 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
             if terminal['kind']!='player_contact':
                 return state,players,terminal,tuple(impacts)
             contact=terminal
+    else:
+        raise RuntimeError('Contact continuation exceeded its event budget')
     return state,players,None,tuple(impacts)
 
 

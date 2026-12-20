@@ -1815,6 +1815,13 @@ class SharedBodyContactTests(unittest.TestCase):
         self.assertLess(touches[1]['time'],end.elapsed)
         self.assertIsNone(terminal)
         self.assertEqual(updated,players)
+        expected_tick=state.ticks+120-int(state.tick_fraction<1)
+        self.assertEqual(end.ticks,expected_tick)
+        self.assertEqual(end.tick_fraction,1)
+        other,_,_,_=trace_contact_response(
+            state,at_contact,event,mass_bound='min_mass',limits=limits,
+            exclude=('passer',),max_ticks=120)
+        self.assertEqual(other.elapsed,end.elapsed)
 
     def test_rebound_stops_at_actual_boundary(self):
         from physics_clock import trace_contact_response, trace_live_pass
