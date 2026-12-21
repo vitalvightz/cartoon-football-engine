@@ -56,12 +56,14 @@ jobs:
       fail-fast: false
       matrix:
         scenario: [deep_build_up, midfield_possession, high_press, attacking_third, box_possession]
+        batch: [0, 1, 2]
     steps:
       - uses: actions/checkout@v4
       - name: Detailed physical actions
         timeout-minutes: 5
         env:
           SCENARIO: ${{ matrix.scenario }}
+          BATCH: ${{ matrix.batch }}
         run: |
           python - <<'PY'
           import engine, random, os, json, math, time
@@ -69,10 +71,11 @@ jobs:
           scenario=os.environ['SCENARIO']
           counts=Counter()
           start=time.perf_counter()
-          for seed in range(3):
+          batch=int(os.environ['BATCH'])
+          for seed in range(batch*4,batch*4+4):
               fixtures=engine.fixtures()[0]
               result=engine.match(engine.new(),*fixtures[seed%len(fixtures)],random.Random(seed),
-                  physical_pass_limit=4,physical_mixed_actions=True,physical_scenario=scenario)
+                  physical_pass_limit=8,physical_mixed_actions=True,physical_scenario=scenario)
               assert result['mode']=='physical_mixed_actions'
               previous=0
               for e in result['actions']:
@@ -81,15 +84,25 @@ jobs:
                   assert all(math.isfinite(x) for x in (*e['physical_start'],*e['physical_end']))
                   counts['actions']+=1
                   counts[e.get('action','pass')]+=1
+                  counts['pressure_samples']+=1
+                  counts['pressure_distance_sum']+=e.get('nearest_defender',0)
+                  scores=e.get('decision_scores',[])
+                  if scores:
+                      counts['candidate_count']+=len(scores)
+                      counts['decision_samples']+=1
+                      print('DECISION',json.dumps(dict(seed=seed,action=e.get('action'),selected=e.get('selected_route'),candidates=scores)),flush=True)
                   if 'intended_distance' not in e: continue
                   d=e['intended_distance']
                   band='short' if d<10 else 'medium' if d<=30 else 'long'
-                  for key in ('all',band,e.get('delivery','ground')):
+                  sign=1 if e['team']==fixtures[seed%len(fixtures)][0] else -1
+                  forward=sign*(e['intended_target'][0]-e['physical_start'][0])
+                  direction='forward' if forward>3 else 'backward' if forward<-3 else 'sideways'
+                  for key in ('all',band,e.get('delivery','ground'),direction):
                       counts[key+'_attempts']+=1
                       counts[key+'_completed']+=int(e['completed'])
                   counts['distance_sum']+=d
                   counts['retained']+=int(bool(e.get('actual_holder') and e['actual_holder'].startswith(e['team']+'/')))
               counts['stop_'+result['stop_reason']]+=1
           assert counts['actions']>0
-          print('DETAILED',json.dumps(dict(scenario=scenario,seconds=time.perf_counter()-start,counts=counts)),flush=True)
+          print('DETAILED',json.dumps(dict(scenario=scenario,batch=batch,seconds=time.perf_counter()-start,counts=counts)),flush=True)
           PY
