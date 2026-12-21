@@ -1150,16 +1150,17 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             demand=(relative/35+max(0.,height-ball_logic.BALL_RADIUS)/2.6)*(.5+.5*receiving_pressure)
                             skill=eff(k,'long_passing' if delivery or distance>30 else 'passing')
                             return clamp(.96+(skill-70)/350-.0018*distance-.07*pressure*press[j]-.25*demand*(1-ability)*awareness,.35,.99)
-                        def tactical_value(route,safety):
-                            point=route_target(route)
-                            receiver=route[0]
-                            _,_,future,clearance=(aerial_arrivals if route[1] else ground_arrivals)[receiver]
+                        def action_value(point,receiver,velocity,clearance,safety):
                             room=1/(1+math.exp(-clamp(clearance,-30,30)))
                             gain=passing.pitch_value(point,i)*room-passing.pitch_value(origin[:2],i)
                             cover=sum((p.position[0]-point[0])*(1 if i==0 else -1)<0 for k,p in physical_states.items() if k in line[i] and k!=carrier and k!=receiver)
                             danger=passing.pitch_value(point,j)/(1+cover)
-                            continuation=passing.pitch_value((clamp(point[0]+future.state[2],0,105),clamp(point[1]+future.state[3],0,68)),i)-passing.pitch_value(point,i)
+                            continuation=passing.pitch_value((clamp(point[0]+velocity[0],0,105),clamp(point[1]+velocity[1],0,68)),i)-passing.pitch_value(point,i)
                             return 3*awareness*(gain+room*continuation-(1-clamp(safety,0,1))*danger)
+                        def tactical_value(route,safety):
+                            receiver=route[0]
+                            _,_,future,clearance=(aerial_arrivals if route[1] else ground_arrivals)[receiver]
+                            return action_value(route_target(route),receiver,future.state[2:],clearance,safety)
                         # Compare delivery clearance using the existing receiver scoring.
                         route_space={route:receiver_space[route[0]] for route in routes}
                         def route_eff(route,attribute):
@@ -1196,8 +1197,14 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     if live_choice and marker and frame.ball.position[2]<=ball_logic.BALL_RADIUS+1e-8:
                         touch_xy=ball_logic.ground_motion(origin,frame.ball.velocity,frame.ball.spin,cue(carrier)[0],surface)[0][:2]
                         running=tuple(eff(carrier,k) for k in ('pace','acceleration','agility'))
+                        def ground_value(point,velocity,room):
+                            clearance=room-1.
+                            safety=1/(1+math.exp(-clamp(clearance,-30,30)))
+                            return action_value(point,carrier,velocity,clearance,safety)
                         intention=duels.ground_intention(frame,carrier,i,defenders,marker,nearest,
-                            target if unthreatened else None,eff(carrier,'dribbling'),direct[i],running,touch_xy)
+                            target if physical_mixed_actions or unthreatened else None,eff(carrier,'dribbling'),direct[i],running,touch_xy,
+                            tactical_value=ground_value if physical_mixed_actions else None,
+                            pass_value=tactical_value(selected,route_probability(carrier,selected,route_geometry(selected))) if physical_mixed_actions and selected else None)
                     goal=(105. if i==0 else 0.,34.)
                     if live_choice and role(carrier)!='GK' and math.dist(origin[:2],goal)<eff(carrier,'finish')/6:
                         initial,aim=ball_logic.launch_shot(origin,i,'placed',eff(carrier,'shot_power'),
