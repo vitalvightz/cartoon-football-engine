@@ -795,3 +795,64 @@ class StyleTests(unittest.TestCase):
                 for s in ('left','right'):
                     ha=next(z.centre for z in a[4] if z.zone==s+'_hand'); hb=next(z.centre for z in b[4] if z.zone==s+'_hand')
                     self.assertLess(math.dist(ha,hb)*240,2*8.)
+
+
+class GaitStyleTests(unittest.TestCase):
+    def test_fifteen_presets_stay_inside_the_athlete_spread(self):
+        from body import GAIT_STYLES, STYLE_SPREAD, MAX_ASYMMETRY, movement_style, STYLE
+        self.assertEqual(len(GAIT_STYLES),15)
+        for preset,centre in GAIT_STYLES.items():
+            self.assertTrue(set(centre)<=set(STYLE_SPREAD),preset)
+            for i in range(200):
+                s=movement_style(f'p{i}',preset)
+                for name,(norm,spread,limit) in STYLE_SPREAD.items():
+                    self.assertLessEqual(abs(getattr(s,name)-norm),spread*limit+1e-12,(preset,name))
+                self.assertLessEqual(abs(s.arm_asymmetry),MAX_ASYMMETRY)
+            # Players of one style vary around its centre, not at it.
+            self.assertNotEqual(movement_style('a',preset),movement_style('b',preset))
+        self.assertEqual(movement_style('Peppa',None),movement_style('Peppa'))
+
+    def test_role_and_standout_ability_tilt_the_style(self):
+        from players import gait_weights
+        winger=gait_weights(dict(pos='LW',flair=60))
+        centre=gait_weights(dict(pos='CB',flair=60))
+        self.assertGreater(winger['loose_elbows']/sum(winger.values()),2*centre['loose_elbows']/sum(centre.values()))
+        self.assertGreater(centre['stiff_hips'],winger['stiff_hips'])
+        plain=gait_weights(dict(pos='CM',pace=70))
+        quick=gait_weights(dict(pos='CM',pace=99))
+        self.assertAlmostEqual(quick['long_strider']/plain['long_strider'],3.)
+        self.assertEqual(quick['tucked'],plain['tucked'])
+        self.assertGreater(gait_weights(dict(pos='ST',traits=['physical']))['powerful'],gait_weights(dict(pos='ST'))['powerful'])
+
+    def test_every_squad_player_has_a_fixed_style(self):
+        import collections
+        from players import new, choose_gait_style
+        from body import GAIT_STYLES
+        players=new()['players']
+        styles=collections.Counter(p['gait_style'] for p in players.values())
+        self.assertTrue(set(styles)<=set(GAIT_STYLES))
+        self.assertEqual(styles.most_common(1)[0][0],'textbook')
+        self.assertGreaterEqual(len(styles),12)
+        k,p=next(iter(players.items()))
+        self.assertEqual(choose_gait_style(p,k),p['gait_style'])
+
+    def test_style_reaches_the_moving_body(self):
+        from movement import PhysicalPlayer
+        from physics_clock import with_gait
+        from body import movement_style
+        player=PhysicalPlayer.stationary(0,0,.2,0.,1.8,'loose_elbows')
+        self.assertEqual(with_gait('k',player,0.).gait.style,movement_style('k','loose_elbows'))
+
+    def test_distinct_presets_stay_continuous_and_anatomical(self):
+        from body import movement_style, SHOULDER_FLEXION
+        for preset in ('powerful','quick_stepper','loose_elbows','off_beat'):
+            style=movement_style('edge',preset)
+            for kw in (dict(target=(30.,34.),seconds=4.),dict(turn=(2.,(40.,60.)),seconds=4.)):
+                rows=_gait_run(style=style,**kw)
+                for a,b in zip(rows,rows[1:]):
+                    for angle in b[2].arms[:2]:
+                        self.assertTrue(SHOULDER_FLEXION[0]<=angle<=SHOULDER_FLEXION[1])
+                    for s in ('left','right'):
+                        ha=next(z.centre for z in a[4] if z.zone==s+'_hand'); hb=next(z.centre for z in b[4] if z.zone==s+'_hand')
+                        self.assertLess(math.dist(ha,hb)*240,2*8.,(preset,s))
+                    self.assertTrue(all(z.centre[2]>=z.radius-1e-9 for z in b[4]),preset)

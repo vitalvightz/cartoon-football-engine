@@ -389,14 +389,42 @@ STYLE_SPREAD = dict(
 MAX_ASYMMETRY = .25
 
 
-def movement_style(key):
+# Fifteen ways athletes run, each a centre in the spread above (in standard
+# deviations) that the player's own variation scatters around. Every one is
+# the same gait model inside the same limits: no style is a caricature.
+GAIT_STYLES = dict(
+    textbook={},
+    long_strider=dict(stride=1.5, arm_swing=-.5),
+    quick_stepper=dict(stride=-1.5, arm_swing=.5),
+    pumping_arms=dict(arm_swing=1.4, run_elbow=1.),
+    compact_arms=dict(arm_swing=-1.3, shoulder_width=-1.),
+    loose_elbows=dict(run_elbow=-1.3, arm_swing=.8, shoulder_width=.8),
+    wide_carriage=dict(shoulder_width=1.5, arm_width=.8),
+    tucked=dict(shoulder_width=-1.3, arm_width=-1., run_elbow=.8),
+    rolling_hips=dict(pelvis=1.5),
+    stiff_hips=dict(pelvis=-1.3, stride=.7),
+    left_dominant=dict(arm_asymmetry=1.2),
+    right_dominant=dict(arm_asymmetry=-1.5),
+    off_beat=dict(arm_phase=1.5, arm_asymmetry=.5),
+    uneven_elbows=dict(elbow_difference=1.5),
+    powerful=dict(stride=1.2, arm_swing=1.2, pelvis=1., shoulder_width=.5))
+# Around a named style a player varies by this much of the population spread.
+STYLE_VARIATION = .6
+
+
+def movement_style(key, preset=None):
     """A player's persistent style: each trait drawn once from a normal
-    spread, cut at two standard deviations, so most sit near the norm."""
+    spread, cut at two standard deviations, so most sit near the norm.
+    A named preset moves the centre; the player still varies around it."""
     import random
     rng = random.Random(f'{key}:movement')
+    centre = GAIT_STYLES.get(preset) if preset else None
     values = {}
     for name, (norm, spread, limit) in STYLE_SPREAD.items():
-        values[name] = norm+spread*max(-limit, min(limit, rng.gauss(0., 1.)))
+        z = rng.gauss(0., 1.)
+        if centre is not None:
+            z = centre.get(name, 0.)+STYLE_VARIATION*z
+        values[name] = norm+spread*max(-limit, min(limit, z))
     values['arm_asymmetry'] = max(-MAX_ASYMMETRY, min(MAX_ASYMMETRY, values['arm_asymmetry']))
     return Style(**values)
 

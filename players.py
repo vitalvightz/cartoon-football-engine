@@ -47,6 +47,50 @@ def estimate_height(p, key):
     z = AERIAL_CORRELATION*aerial + (1-AERIAL_CORRELATION**2)**.5*own
     return round(STATURE.get(p.get('pos'), 1.81) + STATURE_SD*clamp(z, -2.5, 2.5), 2)
 
+# How often each running style turns up, before a player's position, standout
+# attributes and traits tilt the odds. These are game-design weights, not
+# measured frequencies: the plain style is the most common, distinctive ones rarer.
+GAIT_BASE = dict(textbook=3., long_strider=1., quick_stepper=1., pumping_arms=1., compact_arms=1.,
+                 loose_elbows=.8, wide_carriage=.8, tucked=.8, rolling_hips=.8, stiff_hips=.8,
+                 left_dominant=1., right_dominant=.5, off_beat=.5, uneven_elbows=.5, powerful=.8)
+GAIT_POSITION = dict(
+    GK=dict(textbook=1.5, wide_carriage=1.5, stiff_hips=1.5),
+    CB=dict(powerful=1.5, stiff_hips=2., wide_carriage=1.5, long_strider=1.3),
+    LB=dict(pumping_arms=1.5, long_strider=1.5), RB=dict(pumping_arms=1.5, long_strider=1.5),
+    DM=dict(textbook=1.5, compact_arms=1.5, tucked=1.3), CM=dict(textbook=1.5, compact_arms=1.5),
+    LM=dict(quick_stepper=1.5, loose_elbows=1.8), RM=dict(quick_stepper=1.5, loose_elbows=1.8),
+    AM=dict(loose_elbows=1.5, rolling_hips=1.5, off_beat=1.3),
+    LW=dict(loose_elbows=2.5, quick_stepper=1.5, off_beat=1.5, rolling_hips=1.3),
+    RW=dict(loose_elbows=2.5, quick_stepper=1.5, off_beat=1.5, rolling_hips=1.3),
+    ST=dict(powerful=2., pumping_arms=1.5))
+# A standout attribute (above 70, most at 99) makes the styles it fits up to
+# three times as likely.
+GAIT_ATTRIBUTE = dict(
+    pace=('long_strider', 'pumping_arms'), acceleration=('quick_stepper', 'pumping_arms'),
+    flair=('loose_elbows', 'off_beat', 'rolling_hips'), strength=('powerful', 'wide_carriage'),
+    agility=('quick_stepper', 'compact_arms'), decision=('textbook', 'compact_arms'))
+GAIT_TRAIT = dict(flair=('loose_elbows', 'rolling_hips'), rapid=('pumping_arms', 'quick_stepper'),
+                  physical=('powerful', 'wide_carriage'), power=('powerful',), dribbler=('quick_stepper', 'loose_elbows'),
+                  composed=('textbook',), lazy=('compact_arms', 'stiff_hips'), slow=('stiff_hips', 'long_strider'))
+
+def gait_weights(p):
+    weights = dict(GAIT_BASE)
+    for name, bias in GAIT_POSITION.get(p.get('pos'), {}).items():
+        weights[name] *= bias
+    for attr, names in GAIT_ATTRIBUTE.items():
+        standout = clamp((p.get(attr, 60)-70)/29, 0., 1.)
+        for name in names:
+            weights[name] *= 1+2*standout
+    for trait in p.get('traits', ()):
+        for name in GAIT_TRAIT.get(trait, ()):
+            weights[name] *= 2.
+    return weights
+
+def choose_gait_style(p, key):
+    """A player's running style, fixed per player, tilted by role and ability."""
+    weights = gait_weights(p)
+    return random.Random(key+':gait').choices(list(weights), list(weights.values()))[0]
+
 def add_universal_attributes(p, key):
     if 'aerial' in p: p.setdefault('jumping_reach',p['aerial'])
     p.setdefault('height', estimate_height(p, key))
@@ -60,6 +104,7 @@ def add_universal_attributes(p, key):
         if attr=='concentration' and 'distracted' in tr: adjustment-=20
         if attr=='work_rate' and 'lazy' in tr: adjustment-=20
         p.setdefault(attr,round(clamp(base+adjustment+rng.randint(-7,7),1,99)))
+    p.setdefault('gait_style', choose_gait_style(p, key))
 
 def add_benches(s):
     for t,raw in BENCHES.items():
