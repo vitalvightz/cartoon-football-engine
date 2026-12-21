@@ -1144,7 +1144,7 @@ def trace_clearance(origin, displacement, lofted, surface=DEFAULT_SURFACE, atmos
     state,event,_=trace_shot(state,landing=True,surface=surface,atmosphere=atmosphere,properties=properties)
     return state,event
 
-def launch_delivery(origin, target, kind, skill, pressure, rng, team, atmosphere=DEFAULT_ATMOSPHERE, properties=None):
+def launch_delivery(origin, target, kind, skill, pressure, rng, team, atmosphere=DEFAULT_ATMOSPHERE, properties=None, max_speed=math.inf):
     """One delivery strike for ground passes, chipped passes and crosses."""
     dx,dy=(b-a for a,b in zip(origin,target))
     distance=math.hypot(dx,dy)
@@ -1162,7 +1162,7 @@ def launch_delivery(origin, target, kind, skill, pressure, rng, team, atmosphere
     else:
         e=0.
         speed=math.sqrt(8**2+2*ROLL_DECEL*distance)
-    speed*=max(.5,1+rng.gauss(0,.035+.09*(1-skill)+.05*pressure))
+    speed=min(max_speed,speed*max(.5,1+rng.gauss(0,.035+.09*(1-skill)+.05*pressure)))
     horizontal=speed*math.cos(e)
     initial=BallState((*origin,BALL_RADIUS),(horizontal*math.cos(angle),horizontal*math.sin(angle),speed*math.sin(e)),spin)
     return initial,speed
