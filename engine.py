@@ -152,7 +152,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
     delivery_shadow_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:delivery_shadow")
     cross_physics_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:cross_physics")
     def short_launch(carrier,distance,direction,nearest):
-        skill=(eff(carrier,'passing')+eff(carrier,'technique'))/200
+        skill=(eff(carrier,'long_passing' if distance>30 else 'passing')+eff(carrier,'technique'))/200
         execution_pressure=clamp((5-nearest)/3,0,1)
         desired=4+.08*distance
         speed=ball_logic.routine_ground_pass_speed(distance,replace(ball_logic.DEFAULT_SURFACE,sliding=True)) if physical_pass_limit is not None else math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)
@@ -347,6 +347,22 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     depth=min(depth,52.5-math.sqrt(9.15**2-(y-34)**2))
                 targets[k]=(depth if t==0 else 105-depth,y)
         return targets
+    def physical_support(team,carrier,ball_xy):
+        """Reuse shared support intelligence; movement still follows physical intents."""
+        sign=1 if team==0 else -1
+        rel=lambda xy: (xy[0] if team==0 else 105-xy[0],sign*(xy[1]-34))
+        available=[k for k in line[team] if k!=carrier and role(k)!='GK']
+        defenders=[k for k in line[1-team] if role(k)!='GK']
+        if not available or not defenders: return {}
+        ball=rel(ball_xy)
+        teammates={k:rel(physical_states[k].position) for k in available}
+        opponents=[rel(physical_states[k].position) for k in defenders]
+        second_last=sorted((rel(physical_states[k].position)[0] for k in line[1-team]),reverse=True)[1]
+        offside=max(52.5,ball[0],second_last)
+        intelligence={k:mean([eff(k,a) for a in ('decision','anticipation','off_the_ball','teamwork')])/100 for k in available}
+        return {k:(x if team==0 else 105-x,34+sign*y) for k,(x,y) in
+                movement.support_targets(ball,teammates,opponents,offside,intelligence).items()}
+
     def assess_physical_possession(frame,team):
         """Advance a controlled hold before the next pass decision on the shared clock."""
         nonlocal clock,ball_state,shadow_time,shadow_seconds,shadow_max_speed,shadow_max_excess
@@ -386,15 +402,11 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
             p=physical_states[k]; angle=math.atan2(p.position[1]-ball_xy[1],p.position[0]-ball_xy[0])+index*math.pi/2
             targets[k]=(clamp(ball_xy[0]+1.15*math.cos(angle),.3,104.7),clamp(ball_xy[1]+1.15*math.sin(angle),.3,67.7))
         targets[holder]=ball_xy
-        sign=1 if team==0 else -1
-        slots=[(-6.,0.),(6.,-8.),(6.,8.)]
-        available=[k for k in line[team] if k!=holder and role(k)!='GK']
-        for dx,dy in slots:
-            target=(clamp(ball_xy[0]+sign*dx,.3,104.7),clamp(ball_xy[1]+dy,.3,67.7))
-            if not available: break
-            k=min(available,key=lambda q:math.dist(physical_states[q].position,target)); available.remove(k); targets[k]=target
+        support=physical_support(team,holder,ball_xy)
+        targets.update(support)
         shape=physical_shape(team)
-        for k in available: targets[k]=shape[k]
+        for k in line[team]:
+            if k!=holder and k not in support: targets[k]=shape[k]
         for k,target in targets.items():
             player=physical_states[k]
             facing=math.atan2(target[1]-player.position[1],target[0]-player.position[0]) if math.dist(target,player.position)>.05 else player.facing
@@ -1059,6 +1071,12 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                 sign=1 if i==0 else -1; x,y=ball_state.position[:2]
                 physical_players[holder]=movement.PhysicalPlayer.stationary(i,(y-34)/34*sign-.171/34,(x if i==0 else 105-x)/105-.09/105,clock)
                 frame=PhysicalFrame(ball_state,MappingProxyType(dict(physical_players)),clock,holder,holder,None)
+                if physical_mixed_actions:
+                    for k,target in physical_support(i,holder,frame.ball.position[:2]).items():
+                        player=physical_states[k]
+                        physical_players[k]=player.target(target,
+                            movement.target_facing(player.position,target,frame.ball.position[:2],player.facing),clock,cue(k)[0])
+                    frame=PhysicalFrame(frame.ball,MappingProxyType(dict(physical_players)),clock,holder,holder,None)
                 chain=step=0
                 stop='action_limit' if physical_mixed_actions else 'pass_limit';actions=[];restart_setups=[]
                 for _ in range(physical_pass_limit):
@@ -1075,7 +1093,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     # Approach to an overlapping body is not a pass option.
                     options=[k for k in line[i] if k!=carrier and role(k)!='GK'
                              and math.dist(physical_states[carrier].position,physical_states[k].position)>=.486
-                             and .486<=math.dist(origin[:2],physical_states[k].position)<=30]
+                             and .486<=math.dist(origin[:2],physical_states[k].position)<=(60 if physical_mixed_actions else 30)]
                     live_choice=physical_mixed_actions and (actions or physical_scenario is not None) and not (restart_setups and restart_setups[-1]['restart_clock']==clock)
                     if not options and not live_choice: stop='no_short_receiver';break
                     marker=min(defenders,key=lambda k:math.dist(origin[:2],frame.players[k].position),default=None)
@@ -1083,7 +1101,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
                     targets,clear,margins=passing.physical_pass_options(
                         origin,physical_states,carrier,options,defenders,physical_shape(i)[carrier],
-                        clock,shadow_limits,cue,surface)
+                        clock,shadow_limits,cue,surface,max_distance=60 if physical_mixed_actions else 30)
                     viable=clear or options
                     safe=[k for k in viable if margins.get(k,-math.inf)>0]
                     unthreatened=bool(safe)
@@ -1091,7 +1109,10 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         # No unthreatened route: keep the least exposed options.
                         best=max(margins.get(k,-math.inf) for k in viable)
                         safe=[k for k in viable if margins.get(k,-math.inf)>=best-1.]
-                    receiver=select_receiver(carrier,safe or viable,pressure=clamp((5-nearest)/3,0,1)) if viable else None
+                    receiver_space={k:1-max((math.exp(-math.dist(physical_states[k].position,physical_states[d].position)/8)
+                        for d in defenders),default=0) for k in (safe or viable)}
+                    receiver=passing.select_receiver(pass_geometry,pass_probability,direct,i,transition,eff,choose,
+                        carrier,safe or viable,pressure=clamp((5-nearest)/3,0,1),receiver_space=receiver_space) if viable else None
                     if receiver is None and marker is None:
                         stop='no_short_receiver';break
                     target=targets.get(receiver)
@@ -1131,7 +1152,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         # Commit actual endpoint together, without legacy reception placement.
                         frame=commit_physical_frame(proposed)
                         complete=holder in line[i] and holder!=carrier and not any(e['player'] in line[j] for e in outcome['touches'])
-                        event=record_pass(carrier,holder if complete else receiver,'short',complete,'build_up',
+                        event=record_pass(carrier,holder if complete else receiver,'forward' if distance>30 else 'short',complete,'build_up',
                                           list(origin[:2]),physical_end=frame.ball.position)
                         event.update(intended_receiver=receiver,actual_holder=holder,physical_start=origin,
                                      physical_end=frame.ball.position,start_clock=launch_time,physical_clock=clock,

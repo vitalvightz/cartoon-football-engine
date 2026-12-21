@@ -23,20 +23,30 @@ def pass_probability(pass_geometry, pressure_reach, j, line, role, press, eff, d
     pressure=max((pressure_reach(d,j) for d in line[j] if role(d)!='GK'),default=0)*press[j]
     return clamp(.96+(eff(k,'passing')-70)/350-.0018*distance-.07*pressure+.4*difficulty.get(kind,0),.35,.99)
 
-def select_receiver(pass_geometry, pass_probability, direct, i, transition, eff, choose, k,options,progressive=False,wide_space=None,pressure=0.):
+def select_receiver(pass_geometry, pass_probability, direct, i, transition, eff, choose, k,options,progressive=False,wide_space=None,pressure=0.,receiver_space=None):
     weights=[]
+    if receiver_space is not None:
+        geometries={receiver:pass_geometry(receiver) for receiver in options}
+        awareness=.5+mean([eff(k,a) for a in ('decision','vision','anticipation')])/100
+        scale=max(1,len(options)-1)
     for receiver in options:
-        geometry=pass_geometry(receiver)
+        geometry=geometries[receiver] if receiver_space is not None else pass_geometry(receiver)
         distance,forward,_=geometry
         safety=pass_probability(k,receiver,geometry=geometry)-(.12+.18*pressure)*geometry[2]
         ambition=(.4+direct[i]+.35*progressive+.3*(transition==i))*(1-.5*pressure)
         reward=clamp(forward/35,-1,1)*ambition
+        if receiver_space is not None:
+            # Relative option ranks: proximity and loose marking inform the choice,
+            # not the eventual pass success. Coefficients informed by DOI 10.3389/fpsyg.2018.00361.
+            closer=sum(g[0]<distance for g in geometries.values())
+            freer=sum(space<receiver_space[receiver] for space in receiver_space.values())
+            reward+=awareness*(.85*freer-1.28*closer)/scale
         weights.append(math.exp((2+8*eff(k,'decision')/100)*safety+reward+(wide_space(receiver)*eff(k,'decision')/100 if wide_space else 0))*(.7+.3*eff(receiver,'decision')/100))
     return choose(options,weights)
 
 
 
-def lead_target(origin, key, player, clock, limits, surface):
+def lead_target(origin, key, player, clock, limits, surface, max_distance=30):
     """Predict a receiving foot at nominal flight time, without moving live state."""
     from ball import routine_ground_pass_speed, standing_contact_zones
     distance=math.dist(origin[:2],player.position)
@@ -48,8 +58,8 @@ def lead_target(origin, key, player, clock, limits, surface):
               if z.zone.endswith('_foot')]
         target=min(feet,key=lambda z:math.dist(z.centre,origin)).centre[:2]
         distance=math.dist(origin[:2],target)
-    if distance>30:
-        target=tuple(a+(b-a)*30/distance for a,b in zip(origin[:2],target))
+    if distance>max_distance:
+        target=tuple(a+(b-a)*max_distance/distance for a,b in zip(origin[:2],target))
     return target
 
 
@@ -74,7 +84,7 @@ def lane_margin(origin, velocity, flight, defenders, players, cue, limits, surfa
     return margin
 
 
-def physical_pass_options(origin, players, carrier, options, defenders, kicker_target, clock, limits, cue, surface, release_ticks=None):
+def physical_pass_options(origin, players, carrier, options, defenders, kicker_target, clock, limits, cue, surface, release_ticks=None, max_distance=30):
     """Forecast actual target geometry and check nominal release clearance."""
     from ball import BallState, routine_ground_pass_speed, PHYSICS_DT
     from physics_clock import trace_live_pass
@@ -83,8 +93,8 @@ def physical_pass_options(origin, players, carrier, options, defenders, kicker_t
     targets,clear,margins={},[],{}
     kicker=players[carrier].target(kicker_target,players[carrier].facing,clock)
     for option in options:
-        target=targets[option]=lead_target(origin,option,players[option],clock,limits,surface)
-        distance=min(30.,math.dist(origin[:2],target))
+        target=targets[option]=lead_target(origin,option,players[option],clock,limits,surface,max_distance)
+        distance=min(max_distance,math.dist(origin[:2],target))
         if distance<.486: continue
         speed=routine_ground_pass_speed(distance,surface)
         velocity=tuple(speed*(b-a)/distance for a,b in zip(origin[:2],target))+(0.,)

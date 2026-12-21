@@ -2759,7 +2759,7 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         actions=result['actions']
         self.assertEqual(len(actions),4)
         self.assertTrue(any(event['completed'] for event in actions))
-        self.assertTrue(any(event['actual_holder'].split('/')[0]!=event['player_id'].split('/')[0] for event in actions))
+        self.assertTrue(all(event['actual_holder']!=event['player_id'] for event in actions))
         for event in actions:
             if event['completed']:
                 self.assertEqual(event['actual_holder'].split('/')[0],event['player_id'].split('/')[0])
@@ -2929,6 +2929,31 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
             self.assertEqual(before['physical_end'],after['physical_start'])
             self.assertEqual(before['physical_clock'],after['start_clock'])
             self.assertGreater(after['physical_clock'],after['start_clock'])
+
+    def test_mixed_mode_uses_shared_support_intelligence(self):
+        import engine, movement, random
+        home,away=engine.fixtures()[0][0]
+        with patch.object(movement,'support_targets',wraps=movement.support_targets) as support:
+            result=engine.match(engine.new(),home,away,random.Random(42),
+                                physical_pass_limit=2,physical_mixed_actions=True)
+        self.assertTrue(support.called)
+        self.assertEqual(len(result['actions']),2)
+        self.assertEqual(result['mode'],'physical_mixed_actions')
+
+    def test_long_ground_pass_can_target_beyond_thirty_metres(self):
+        import passing, movement, ball
+        from dataclasses import replace
+        stationary=movement.PhysicalPlayer.stationary
+        players={'carrier':stationary(0,0,50/105,0),
+                 'receiver':stationary(0,0,95/105,0),
+                 'defender':stationary(1,.75,.3,0)}
+        limits=dict(top=8.,accel=4.,brake=6.,turn_rate=None,side_speed=4.,back_speed=3.)
+        origin=(50.3,34.171,ball.BALL_RADIUS)
+        targets,clear,_=passing.physical_pass_options(origin,players,'carrier',
+            ['receiver'],['defender'],players['carrier'].position,0,limits,
+            lambda _: (.2,.8),replace(ball.DEFAULT_SURFACE,sliding=True),max_distance=60)
+        self.assertGreater(math.dist(origin[:2],targets['receiver']),40)
+        self.assertEqual(clear,['receiver'])
 
     def test_invalid_limit(self):
         import engine,random
