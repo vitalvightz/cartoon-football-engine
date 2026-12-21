@@ -23,6 +23,37 @@ def coverage(position, defensive_depth, eff, press, instructions, transition, k,
     target=.75 if attacking else .35
     return math.exp(-1.8*(x-z*.75)**2-2*(y-target)**2)*(.8+.2*eff(k,'off_the_ball' if attacking else 'positioning')/100)
 
+def support_targets(ball, teammates, opponents, offside, intelligence):
+    """Choose distinct support targets in team-relative metres, not live positions."""
+    targets={}
+    for dx,dy in ((-8,0),(4,-8),(4,8)):
+        if len(targets)==len(teammates):
+            break
+        candidates=[]
+        for offset in (0,-3,3):
+            target=(min(clamp(ball[0]+dx,3.15,101.85),offside),clamp(ball[1]+dy+offset,-32.3,32.3))
+            x,y=target[0]-ball[0],target[1]-ball[1]
+            length=x*x+y*y
+            if length<1:
+                continue
+            clearance=5.
+            for px,py in opponents:
+                px-=ball[0]; py-=ball[1]
+                t=clamp((px*x+py*y)/length,0,1)
+                clearance=min(clearance,math.hypot(px-t*x,py-t*y))
+            spacing=min((math.dist(target,v) for v in targets.values()),default=8.)
+            if spacing<2:
+                continue
+            candidates.append((target,clearance,min(spacing,8.)))
+        if not candidates:
+            continue
+        _,k,target=min((math.dist(position,target)-(1+2*intelligence[k])*clearance-intelligence[k]*spacing,k,target)
+                       for k,position in teammates.items() if k not in targets
+                       for target,clearance,spacing in candidates)
+        targets[k]=target
+    return targets
+
+
 def pressure_reach(ball, defensive_width, defensive_depth, eff, k,team):
     x=ball[0]/105 if team==0 else 1-ball[0]/105
     y=(ball[1]-34)/34*(1 if team==0 else -1)
