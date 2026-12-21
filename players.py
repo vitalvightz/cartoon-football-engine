@@ -29,8 +29,76 @@ BENCHES = {
 'Danville':'Jeremy:ST:80,Ginger:LM:72,Major Monogram:GK:80,Carl:CM:78,Monty:CB:77,Irving:AM:72,Coltrane:RB:75',
 'The Park':'Anti-Pops:ST:94,Guardians of Eternal Youth:GK:92,Thomas:CB:86,Party Horse:RW:77,CJ:CM:76,The Hammer:CB:75,Muscle Dad:LB:73',
 'Land of Ooo':'Prismo:AM:92,Death:CB:91,Peppermint Butler:GK:85,Susan Strong:CB:83,Lemongrab:CM:59,LSP:LW:48,Tree Trunks:ST:42'}
+# Professional footballers' mean stature by position, metres. CIES Football
+# Observatory Monthly Report 79 (2022): GK 189.95, CB 187.44, DM 180.36,
+# FB 179.25, AM 177.75 cm; forwards 181.7 cm (Report 22, 2017); central and
+# wide midfielders take the midfield mean of 179.1 cm (Report 22).
+STATURE = dict(GK=1.900, CB=1.874, DM=1.804, LB=1.793, RB=1.793, CM=1.791,
+               LM=1.791, RM=1.791, AM=1.778, LW=1.778, RW=1.778, ST=1.817)
+# Within-position spread of professional players (Eastern Mediterranean
+# professionals, n=308: SD 4.3-6.0 cm). Height explains about 22% of aerial
+# performance (StatsBomb HOPS), a correlation of about .47.
+STATURE_SD, AERIAL_CORRELATION = .055, .47
+
+def estimate_height(p, key):
+    """Human-equivalent stature of a professional at this position, metres."""
+    aerial = clamp((p.get('aerial', 60)-60)/18, -2.5, 2.5)
+    own = clamp(random.Random(key+':height').gauss(0., 1.), -2.5, 2.5)
+    z = AERIAL_CORRELATION*aerial + (1-AERIAL_CORRELATION**2)**.5*own
+    return round(STATURE.get(p.get('pos'), 1.81) + STATURE_SD*clamp(z, -2.5, 2.5), 2)
+
+# How often each running style turns up before a player's body, standout
+# attributes and traits tilt the odds; the plain style is the most common.
+# Base weights are game-design choices; the tilts follow sprint research:
+# athletes rely on either step length or step frequency, a personal signature
+# (Salo et al. 2011, 52 elite sprinters), taller ones more on length; early
+# acceleration comes from longer steps driven by propulsive force, later from
+# step frequency (Nagahara et al. 2018, soccer players); faster sprinters
+# reach top speed on frequency; the arms counter the legs' push. Position is
+# not used: it sets what a player runs to do, not how they run.
+GAIT_BASE = dict(textbook=3., long_strider=1., quick_stepper=1., pumping_arms=1., compact_arms=1.,
+                 loose_elbows=.8, wide_carriage=.8, tucked=.8, rolling_hips=.8, stiff_hips=.8,
+                 left_dominant=1., right_dominant=.5, off_beat=.5, uneven_elbows=.5, powerful=.8)
+# A standout attribute (above 80, most at 99) makes the styles it fits up to
+# three times as likely.
+GAIT_ATTRIBUTE = dict(
+    strength=('powerful', 'long_strider', 'wide_carriage'),   # propulsive force: longer steps
+    acceleration=('quick_stepper', 'pumping_arms'),         # frequency, strong arm drive
+    pace=('pumping_arms', 'powerful'),                      # top speed: strong drive and force
+    agility=('quick_stepper', 'compact_arms'),
+    balance=('textbook', 'tucked'), flair=('loose_elbows', 'off_beat', 'rolling_hips'),
+    technique=('textbook', 'compact_arms'))
+# Stature: about two thirds of the way from 1.70 to 1.95 m doubles a
+# length-reliant style, and the reverse for a frequency-reliant one.
+GAIT_HEIGHT = dict(long_strider=1., stiff_hips=.5, quick_stepper=-1.)
+GAIT_TRAIT = dict(flair=('loose_elbows', 'rolling_hips'), rapid=('pumping_arms', 'quick_stepper'),
+                  physical=('powerful', 'wide_carriage'), power=('powerful', 'long_strider'),
+                  dribbler=('quick_stepper', 'loose_elbows'), composed=('textbook',),
+                  lazy=('compact_arms', 'stiff_hips'), slow=('stiff_hips', 'long_strider'),
+                  tireless=('textbook', 'compact_arms'))
+
+def gait_weights(p):
+    weights = dict(GAIT_BASE)
+    for attr, names in GAIT_ATTRIBUTE.items():
+        standout = clamp((p.get(attr, 60)-80)/19, 0., 1.)
+        for name in names:
+            weights[name] *= 1+2*standout
+    tall = clamp((p.get('height', 1.82)-1.82)/.125, -1., 1.)
+    for name, sign in GAIT_HEIGHT.items():
+        weights[name] *= 2**(sign*tall)
+    for trait in p.get('traits', ()):
+        for name in GAIT_TRAIT.get(trait, ()):
+            weights[name] *= 2.
+    return weights
+
+def choose_gait_style(p, key):
+    """A player's running style, fixed per player, tilted by role and ability."""
+    weights = gait_weights(p)
+    return random.Random(key+':gait').choices(list(weights), list(weights.values()))[0]
+
 def add_universal_attributes(p, key):
     if 'aerial' in p: p.setdefault('jumping_reach',p['aerial'])
+    p.setdefault('height', estimate_height(p, key))
     rng=random.Random(key+':attributes')
     tr=p['traits']
     d,pa,de,pace=p['decision'],p['passing'],p['defend'],p['pace']
@@ -47,6 +115,7 @@ def add_universal_attributes(p, key):
         if attr=='shot_power':
             # Frozen legacy reference keeps its original derivation and draw.
             p.setdefault('legacy_shot_power',round(clamp(.6*p['finish']+.4*p['strength']+draw,1,99)))
+    p.setdefault('gait_style', choose_gait_style(p, key))
 
 def add_benches(s):
     for t,raw in BENCHES.items():

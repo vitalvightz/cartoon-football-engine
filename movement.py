@@ -132,12 +132,16 @@ class PlayerIntent:
     observed_at: float
     delay: float
     expected_at: float | None = None
+    # Velocity to pass through the target with; None means stop there.
+    arrival: tuple | None = None
 
     def __post_init__(self):
         if not isinstance(self.target,tuple) or len(self.target)!=2 or not all(math.isfinite(v) for v in (*self.target,self.facing,self.observed_at,self.delay,self.ready_at)) or self.delay<0:
             raise ValueError('Invalid player intent')
         if self.expected_at is not None and (not math.isfinite(self.expected_at) or self.expected_at<self.observed_at):
             raise ValueError('Invalid predicted arrival time')
+        if self.arrival is not None and (not isinstance(self.arrival,tuple) or len(self.arrival)!=2 or not all(math.isfinite(v) for v in self.arrival)):
+            raise ValueError('Invalid arrival velocity')
 
     @property
     def ready_at(self):
@@ -159,7 +163,9 @@ def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,t
         if duration>0:
             speed=math.hypot(*state[2:])
             state=step_player_si(*state,*intent.target,top,accel,brake,duration,
-                                 facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper)
+                                 facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper,
+                                 arrival=intent.arrival,
+                                 remaining=None if intent.expected_at is None else intent.expected_at-(time+dt-duration if intent is pending else time))
             # Individual body rotation slows with speed; balance reduces the penalty.
             rate=(yaw_rate_limit(speed) if turn_rate is None else
                   turn_rate/(1+turn_slow*min(1.,speed/top)**1.35) if turn_slow is not None else turn_rate)
@@ -174,15 +180,88 @@ def ballistic_vertical(speed,time):
     return speed*time-.5*GRAVITY*time*time,speed-GRAVITY*time
 
 
+# Take-off. The legs give one push: the attribute sets its vertical speed V,
+# and a flatter push is faster, V*(1+PUSH_FLAT*cos(elevation)). PUSH_FLAT is
+# fitted to two sources: elite keepers' far-leg push of 2.7 m/s sideways and
+# 3.1 m/s up (Ibrahim et al. 2019), and standing long jumps leaving at about
+# 35 degrees faster than a vertical jump (Wakai & Linthorne 2005).
+PUSH_FLAT=.3
+# Backward pushes are weaker than forward or sideways ones (estimate).
+PUSH_BACK=.5
+# (vertical capacity standing, extra with a full run-up, share of the run-up
+# kept in the air). One foot alone gives about .77 of a two-foot jump's speed
+# (unipodal 20-21 cm against CMJ 34 cm); with a run-up the two styles reach
+# about as high (J Appl Biomech 1996), one foot keeping more of its speed.
+# The run-up gain and kept shares are estimates.
+TAKEOFF={'two':(1.,.08,.5),'one':(.77,.18,.8)}
+RUNUP=3.  # m/s of approach that gives the whole run-up gain (estimate)
+
+
+def push_speed(capacity,elevation):
+    """Push speed (m/s) at an elevation angle (rad) for vertical capacity V."""
+    return capacity*(1+PUSH_FLAT*math.cos(elevation))
+
+
+def push_elevation(capacity,vertical):
+    """Flattest elevation whose push still gives this vertical speed, or None."""
+    top=math.radians(82)  # push_speed*sin peaks here for PUSH_FLAT .3
+    if vertical>push_speed(capacity,top)*math.sin(top): return None
+    low,high=0.,top
+    for _ in range(40):
+        mid=(low+high)/2
+        if push_speed(capacity,mid)*math.sin(mid)<vertical: low=mid
+        else: high=mid
+    return high
+
+
+def push_reach(facing,direction):
+    """Share of the forward horizontal push available in a world direction."""
+    f,r,_=body_frame(facing)
+    forward=direction[0]*f[0]+direction[1]*f[1]
+    side=direction[0]*r[0]+direction[1]*r[1]
+    return 1/math.hypot(forward/(1 if forward>=0 else PUSH_BACK),side)
+
+
+def plan_takeoff(capacity,approach,facing,vertical,wanted,top,foot='two'):
+    """Jump for a planned vertical speed and wanted air velocity (m/s).
+
+    The run-up is braked to the style's kept share; the rest of the push is
+    shared between height and the horizontal change still wanted. Returns
+    (Jump fields: vertical speed, horizontal push) or None if out of reach.
+    """
+    base,gain,kept=TAKEOFF[foot]
+    capacity*=base+gain*min(1.,math.hypot(*approach)/RUNUP)
+    vertical=min(vertical,capacity)
+    elevation=push_elevation(capacity,vertical)
+    if elevation is None or vertical<=0: return None
+    carried=tuple(kept*v for v in approach)
+    change=tuple(w-c for w,c in zip(wanted,carried))
+    size=math.hypot(*change)
+    if size>SPEED_EPSILON:
+        most=push_speed(capacity,elevation)*math.cos(elevation)*push_reach(facing,tuple(c/size for c in change))
+        change=tuple(c*min(1.,most/size) for c in change)
+    # The legs cannot throw the body faster than the player can run.
+    air=tuple(c+d for c,d in zip(carried,change))
+    if math.hypot(*air)>top:
+        air=tuple(a*top/math.hypot(*air) for a in air)
+    return vertical,tuple(a-v for a,v in zip(air,approach))
+
+
 @dataclass(frozen=True)
 class Jump:
-    """Ballistic vertical COM displacement after take-off, with landing recovery."""
+    """Ballistic COM flight after take-off, with landing recovery.
+
+    ``push`` is the horizontal velocity change at take-off. In the air the
+    body keeps its horizontal velocity: a new cue cannot steer it.
+    """
     launched_at: float
     speed: float
     recovery: float
+    push: tuple = (0.,0.)
 
     def __post_init__(self):
-        if not all(math.isfinite(v) for v in (self.launched_at,self.speed,self.recovery)) or self.speed<=0 or self.recovery<=0:
+        if (not all(math.isfinite(v) for v in (self.launched_at,self.speed,self.recovery,*self.push))
+                or len(self.push)!=2 or self.speed<=0 or self.recovery<=0):
             raise ValueError('Invalid jump')
 
     @property
@@ -200,9 +279,9 @@ class Jump:
         z,vz=ballistic_vertical(self.speed,t)
         return max(0,z),vz
 
-    def relaunch(self,time,speed,recovery):
+    def relaunch(self,time,speed,recovery,push=(0.,0.)):
         if time<self.ready_at: raise ValueError('Jump still airborne or recovering')
-        return Jump(time,speed,recovery)
+        return Jump(time,speed,recovery,push)
 
 
 
@@ -221,10 +300,12 @@ class Dive:
     landing_at: float
     recovery: float
     ground_decel: float = 0.
+    # Horizontal velocity change from the leg push at take-off.
+    push: tuple = (0.,0.)
 
     def __post_init__(self):
-        if (len(self.direction)!=2 or not all(math.isfinite(x) for x in
-                (self.launched_at,self.speed,*self.direction,self.rotation_rate,self.landing_at,self.recovery,self.ground_decel))
+        if (len(self.direction)!=2 or len(self.push)!=2 or not all(math.isfinite(x) for x in
+                (self.launched_at,self.speed,*self.direction,self.rotation_rate,self.landing_at,self.recovery,self.ground_decel,*self.push))
                 or self.ground_decel<0 or self.speed<0 or (not self.ground_decel and not self.speed) or self.rotation_rate<=0 or self.landing_at<=self.launched_at
                 or self.recovery<=0 or abs(math.hypot(*self.direction)-1)>1e-8):
             raise ValueError('Invalid dive')
@@ -257,7 +338,7 @@ def target_facing(position,target,ball_position,fallback):
     return math.atan2(dy,dx) if math.hypot(dx,dy)>SPEED_EPSILON else fallback
 
 
-def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None,lateral_accel=None,falloff=None,brake_taper=None):
+def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None,lateral_accel=None,falloff=None,brake_taper=None,arrival=None,remaining=None):
     """Move towards a target using metres, seconds and explicit physical limits.
 
     Braking can be stronger than acceleration; turning still costs lateral
@@ -278,12 +359,28 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
     distance=math.hypot(dx,dy)
     def braking(v):
         return brake if brake_taper is None else brake*(1-brake_taper*min(1.,v/top)**2)
-    if brake_taper is None:
-        speed=min(top,math.sqrt(2*brake*distance),distance/dt)
+    # A target is passed through with ``arrival`` velocity (default: at rest),
+    # so the braking profile ends at that speed instead of always at zero.
+    passing=math.hypot(*arrival) if arrival is not None else 0.
+    if passing and dx*arrival[0]+dy*arrival[1]<=passing*passing*dt:
+        # At or past the target: continue with the intended arrival velocity.
+        dx,dy=arrival[0]*dt,arrival[1]*dt
+        distance=math.hypot(dx,dy)
+        speed=min(top,passing)
     else:
-        # Fastest speed from which the tapered braking law still stops in `distance`.
-        reach=(1-math.exp(-2*brake_taper*brake*distance/(top*top)))/brake_taper
-        speed=min(top,top*math.sqrt(min(1.,reach)),distance/dt)
+        if brake_taper is None:
+            reach=math.sqrt(passing*passing+2*brake*distance)
+        else:
+            # Fastest speed from which the tapered braking law still ends at
+            # the arrival speed within `distance` (arrival 0: stops in it).
+            sq=top*top
+            reach=math.sqrt(max(0.,sq/brake_taper*(1-(1-brake_taper*min(1.,passing*passing/sq))*math.exp(-2*brake_taper*brake*distance/sq))))
+        speed=min(top,reach,distance/dt if not passing else math.inf)
+        if remaining is not None and remaining>dt:
+            # Arrive when expected, not early: the uniform-acceleration speed
+            # that covers the distance in the remaining time and ends at the
+            # arrival speed ((v + arrival)/2 = distance / remaining).
+            speed=min(speed,max(0.,2*distance/remaining-passing))
     if any(v is not None for v in (facing,side_speed,back_speed)):
         if any(v is None or not math.isfinite(v) for v in (facing,side_speed,back_speed)) or not (0<side_speed<=top and 0<back_speed<=top):
             raise ValueError('Invalid directional speed limits')
@@ -300,7 +397,7 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
         lateral=(vx*dvy-vy*dvx)/current
         if along < -current and abs(lateral)<=SPEED_EPSILON and current/braking(current)<dt:
             stop=current/braking(current)
-            return step_player_si(clamp(x+vx*stop/2,0,105),clamp(y+vy*stop/2,0,68),0.,0.,tx,ty,top,accel,brake,dt-stop,facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper)
+            return step_player_si(clamp(x+vx*stop/2,0,105),clamp(y+vy*stop/2,0,68),0.,0.,tx,ty,top,accel,brake,dt-stop,facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper,arrival=arrival,remaining=None if remaining is None else remaining-stop)
         if along>0 and falloff is not None:
             # Propulsive force falls as speed approaches the player's maximum.
             gain=accel*max(0.,1-(current/top)**falloff)*dt
@@ -318,6 +415,22 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
     if nx==0 and nvx<0 or nx==105 and nvx>0: nvx=0.
     if ny==0 and nvy<0 or ny==68 and nvy>0: nvy=0.
     return nx,ny,nvx,nvy
+
+
+def resolve_player_normal_contact(first, second, normal, first_mass, second_mass):
+    """Apply an inelastic impulse along the normal from second to first."""
+    length=math.hypot(*normal)
+    if not length:
+        return first,second
+    normal=tuple(x/length for x in normal)
+    closing=sum((b-a)*n for a,b,n in zip(first.state[2:],second.state[2:],normal))
+    if closing<=0:
+        return first,second
+    impulse=closing/(1/first_mass+1/second_mass)
+    first_velocity=tuple(v+n*(impulse/first_mass) for v,n in zip(first.state[2:],normal))
+    second_velocity=tuple(v+n*(-impulse/second_mass) for v,n in zip(second.state[2:],normal))
+    return (replace(first,state=(*first.position,*first_velocity)),
+            replace(second,state=(*second.position,*second_velocity)))
 
 
 def _movement_samples(state,facing,active,pending,time,arrival,*,dt=1/240,**limits):
@@ -397,29 +510,45 @@ class PhysicalPlayer:
     capacity: dict | None = None
     # Individual jump capability: max height (m), recovery (s), agility, balance (0-1).
     leap: dict | None = None
+    mass: float = 75.
+    height: float = 1.8
+    gait: object | None = None  # body.Gait; experimental connected body only
+    gait_style: str | None = None  # body.GAIT_STYLES name; None draws from the norm
+    balance: float | None = None   # balance attribute (0-99); None: the norm
 
     @property
     def position(self):
         return self.state[:2]
 
     @classmethod
-    def stationary(cls, team, wide, depth, time):
+    def stationary(cls, team, wide, depth, time, height=1.8, gait_style=None, balance=None):
         direction = 1 if team == 0 else -1
         xy = (105 * (depth if team == 0 else 1-depth), 34+34*direction*wide)
         facing = 0. if team == 0 else math.pi
-        return cls((*xy, 0., 0.), facing, PlayerIntent(xy, facing, time, 0.))
+        return cls((*xy, 0., 0.), facing, PlayerIntent(xy, facing, time, 0.), height=height, gait_style=gait_style, balance=balance)
 
 
     def advance(self, start, end, *, metrics=None, **limits):
         if self.capacity: limits={**limits,**self.capacity}
+        return self._step_gait(self._move(start, end, metrics=metrics, **limits), start, end)
+
+    def _step_gait(self, after, start, end):
+        """Carry the gait, if any, with the movement model's own state."""
+        if after.gait is None or end <= start:
+            return after
+        from body import step_gait
+        return replace(after, gait=step_gait(self.gait, after.position, after.state[2:], after.facing, after.height, start, end))
+
+    def _move(self, start, end, *, metrics=None, **limits):
         dive=self.dive
         if dive and start<dive.ready_at and end>dive.launched_at:
             current=self
             if start<dive.launched_at:
-                current=replace(self,dive=None).advance(start,dive.launched_at,metrics=metrics,**limits)
+                current=replace(self,dive=None)._move(start,dive.launched_at,metrics=metrics,**limits)
                 current=replace(current,dive=dive)
                 start=dive.launched_at
             x,y,vx,vy=current.state
+            if start<=dive.launched_at: vx+=dive.push[0]; vy+=dive.push[1]
             flight=0. if dive.ground_decel else max(0.,min(end,dive.landing_at)-start)
             x+=vx*flight; y+=vy*flight
             recovery=max(0.,min(end,dive.ready_at)-max(start,dive.launched_at if dive.ground_decel else dive.landing_at))
@@ -431,7 +560,25 @@ class PhysicalPlayer:
                 x,y,vx,vy=step_player_si(x,y,vx,vy,x,y,limits['top'],limits['accel'],decel,braking)
             current=replace(current,state=(x,y,vx,vy))
             if end>dive.ready_at:
-                return replace(current,dive=None).advance(dive.ready_at,end,metrics=metrics,**limits)
+                return replace(current,dive=None)._move(dive.ready_at,end,metrics=metrics,**limits)
+            return current
+        jump=self.jump
+        if jump and start<jump.landing_at and end>jump.launched_at:
+            # Ground movement up to take-off, then free flight: the push is
+            # added once, and no cue can change horizontal velocity in the air.
+            current=self
+            if start<jump.launched_at:
+                current=self._move(start,jump.launched_at,metrics=metrics,**limits)
+                start=jump.launched_at
+            x,y,vx,vy=current.state
+            if start<=jump.launched_at: vx+=jump.push[0]; vy+=jump.push[1]
+            flight=min(end,jump.landing_at)-start
+            x,y=clamp(x+vx*flight,0,105),clamp(y+vy*flight,0,68)
+            if x in (0,105): vx=0.
+            if y in (0,68): vy=0.
+            current=replace(current,state=(x,y,vx,vy))
+            if end>jump.landing_at:
+                return current._move(jump.landing_at,end,metrics=metrics,**limits)
             return current
         if metrics is None:
             state, facing, active = predict_player_movement(
@@ -455,11 +602,40 @@ class PhysicalPlayer:
         return replace(self, state=state, facing=facing, active=active,
                        pending=None if active == self.pending else self.pending)
 
-    def target(self, xy, facing, time, delay=0.):
+    def advance_many(self, start, times, *, dt=1/240, **limits):
+        """``[self.advance(start, t) for t in times]`` in one pass over the movement grid.
+
+        ``advance`` integrates whole grid ticks and then one partial tick up to
+        its end time, so every result is the grid state before ``t`` plus that
+        same partial tick: identical arithmetic, without re-simulating from
+        ``start`` for each time. ``times`` must be ascending.
+        """
+        if self.dive is not None or self.jump is not None:
+            return [self.advance(start, t, **limits) for t in times]
+        first = math.floor(start/dt)
+        grid = [(start, self.state, self.facing, self.active, self.pending)]
+        out = []
+        for t in times:
+            k = max(0, math.ceil(t/dt)-first-1)
+            while len(grid) <= k:
+                at, state, facing, active, pending = grid[-1]
+                end = max(start, (first+len(grid))*dt)
+                if end > at:
+                    state, facing, active = step_reacting_player(state, facing, active, pending, at, end-at, **limits)
+                    if active == pending: pending = None
+                grid.append((end, state, facing, active, pending))
+            at, state, facing, active, pending = grid[k]
+            if t > at:
+                state, facing, active = step_reacting_player(state, facing, active, pending, at, t-at, **limits)
+            out.append(self._step_gait(replace(self, state=state, facing=facing, active=active,
+                               pending=None if active == self.pending else self.pending), start, t))
+        return out
+
+    def target(self, xy, facing, time, delay=0., *, expected_at=None, arrival=None):
         old=self.pending or self.active
         if abs(math.remainder(facing-old.facing,math.tau))<=math.radians(.5): facing=old.facing
-        intent = PlayerIntent(xy, facing, time, delay)
-        if (xy, facing) == ((self.pending or self.active).target, (self.pending or self.active).facing):
+        intent = PlayerIntent(xy, facing, time, delay, expected_at, arrival)
+        if (xy, facing, expected_at, arrival) == (old.target, old.facing, old.expected_at, old.arrival):
             return self
         return replace(self, pending=intent)
 

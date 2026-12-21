@@ -78,7 +78,7 @@ def lead_target(origin, key, player, clock, limits, surface, max_distance=30):
         speed=routine_ground_pass_speed(distance,surface)
         time=2*distance/(speed+5+.06*distance)
         future=player.advance(clock,clock+time,**limits)
-        feet=[z for z in standing_contact_zones(key,(*future.position,0.),(*future.state[2:],0.),future.facing)
+        feet=[z for z in standing_contact_zones(key,(*future.position,0.),(*future.state[2:],0.),future.facing,future.height)
               if z.zone.endswith('_foot')]
         target=min(feet,key=lambda z:math.dist(z.centre,origin)).centre[:2]
         distance=math.dist(origin[:2],target)
