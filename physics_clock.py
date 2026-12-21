@@ -74,7 +74,7 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
             # lean and dive about the hip, including the zone radius.
             result=list(fixed)
             for key,player in available.items():
-                margin=3.6+BALL_RADIUS+max(limits['top'],math.hypot(*player.state[2:]))*(end-start)
+                margin=3.6+BALL_RADIUS+max((player.capacity or limits)['top'],math.hypot(*player.state[2:]))*(end-start)
                 if cull and any(x<min(lo,hi)-margin or x>max(lo,hi)+margin
                                 for x,lo,hi in zip(player.position,a,b)):
                     continue
@@ -324,6 +324,7 @@ def earliest_reach(ball, path, key, player, delay, *, limits, time_origin, max_t
     movement: the first touch is unchanged, the closest miss is not reported.
     """
     now=time_origin+ball.elapsed
+    if player.capacity: limits={**limits,**player.capacity}
     def target_at(point):
         # Receive facing the incoming delivery rather than running through it.
         look=ball.position if face_launch else point

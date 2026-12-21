@@ -122,7 +122,7 @@ def release_contact(initial, players, passer, receiver, ticks, clock, limits, su
     speed=math.hypot(*initial.velocity)
     # Conservative candidate radius, including current speeds above the nominal cap.
     bodies={k:p for k,p in players.items() if k not in (passer,receiver)
-            and math.dist(p.position,initial.position[:2])<=4.5+(speed+max(limits['top'],math.hypot(*p.state[2:])))*window}
+            and math.dist(p.position,initial.position[:2])<=4.5+(speed+max((p.capacity or limits)['top'],math.hypot(*p.state[2:])))*window}
     bodies[passer]=kicker or players[passer]
     return trace_live_pass(initial,bodies,limits=limits,time_origin=clock,passer=passer,max_ticks=ticks,surface=surface)
 

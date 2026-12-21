@@ -373,6 +373,8 @@ class PhysicalPlayer:
     pose: BodyPose | None = None
     control: object | None = None
     dive: Dive | None = None
+    # Individual movement limits; they override the caller's shared limits.
+    capacity: dict | None = None
 
     @property
     def position(self):
@@ -387,6 +389,7 @@ class PhysicalPlayer:
 
 
     def advance(self, start, end, *, metrics=None, **limits):
+        if self.capacity: limits={**limits,**self.capacity}
         dive=self.dive
         if dive and start<dive.ready_at and end>dive.launched_at:
             current=self

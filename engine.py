@@ -302,7 +302,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                 except (ValueError, AssertionError) as exc:
                     raise ValueError(f'Player {k}: movement interval {shadow_time:.9f}–{now:.9f}s, start state={player.state!r}: {exc}') from exc
                 shadow_max_speed=max(shadow_max_speed,math.hypot(*updated.state[2:]))
-                shadow_max_excess=max(shadow_max_excess,math.dist(player.position,updated.position)-shadow_limits['top']*duration)
+                shadow_max_excess=max(shadow_max_excess,math.dist(player.position,updated.position)-(player.capacity or shadow_limits)['top']*duration)
                 physical_players[k]=updated
         shadow_time=now
         for k in tuple(physical_states):
@@ -326,10 +326,22 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     worst.sort(key=lambda x:x['error_m'],reverse=True); del worst[10:]
                 physical_players[k]=player.target(target,movement.target_facing(player.position,(player.position[0]+player.state[2],player.position[1]+player.state[3]),ball_state.position[:2] if math.hypot(*player.state[2:])<1 else None,player.facing),now)
     def cue(k):
-        return .15+.25*(1-eff(k,'decision')/100),eff(k,'first_touch')/100
+        # Visual reaction floor ~0.18 s (fastest measured pros ~0.19 s).
+        w=.6*eff(k,'anticipation')/99+.4*eff(k,'decision')/99
+        return .18+.20*(1-min(1.,w)),eff(k,'first_touch')/100
     def jump_speeds(keys):
-        # Provisional capability mapping, not a probability of winning.
-        return {k:math.sqrt(2*ball_logic.GRAVITY*(.2+.4*eff(k,'jumping_reach')/100)) for k in keys}
+        # Countermovement jump height 0.25-0.85 m (pro average ~0.52-0.56 m); no fatigue model yet.
+        return {k:math.sqrt(2*ball_logic.GRAVITY*(.25+.60*min(1.,eff(k,'jumping_reach')/99)**1.10)) for k in keys}
+    def capacity(k):
+        """Individual movement limits for the shared integrator (constant acceleration, no turn limit yet)."""
+        n=lambda a:min(1.,max(0.,eff(k,a)/99))
+        top=4.5+6.4*n('pace')**1.40
+        ease=3*n('acceleration')**2-2*n('acceleration')**3
+        accel=2.2+5.0*ease
+        # Peak deceleration exceeds acceleration in footballers (Harper et al. 2019): 99/99/99 -> 9.4 m/s^2.
+        brake=accel*(1.+.20*n('agility')+.10*n('balance'))
+        # Directional limits keep the shared proportions (side 1/2, back 3/8 of top).
+        return dict(top=top,accel=accel,brake=brake,side_speed=.5*top,back_speed=.375*top)
     def physical_shape(team, *, kickoff=False):
         targets={}
         for t in (0,1):
@@ -1112,6 +1124,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     for n,k in enumerate(sorted((k for k in line[1] if role(k)!='GK'),key=lambda k:math.dist(physical_states[k].position,(x,y)))[:3]):
                         px,py=x+2+n,y+(n-1)*3
                         physical_players[k]=movement.PhysicalPlayer.stationary(1,(34-py)/34,(105-px)/105,clock)
+                for k,player in physical_players.items():
+                    if player.capacity is None: physical_players[k]=replace(player,capacity=capacity(k))
                 frame=PhysicalFrame(ball_state,MappingProxyType(dict(physical_players)),clock,holder,holder,None)
                 if physical_mixed_actions:
                     for k,target in physical_support(i,holder,frame.ball.position[:2]).items():
@@ -1165,7 +1179,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                                    (rate(carrier,'long_passing' if kind or c['distance']>30 else 'passing')+rate(carrier,'technique'))/2)/100
                             # Anticipated execution error (metres) is time an opponent gains.
                             error=0. if carry else c['distance']*((.025+.10*(1-skill)+.06*pressure) if kind else (.008+.035*(1-skill)+.012*pressure))
-                            margin=c['margin']-error/shadow_limits['top']
+                            margin=c['margin']-error/(physical_states[carrier].capacity or shadow_limits)['top']
                             # Vision recognises threats; composure keeps that recognition under pressure.
                             vision=rate(carrier,'vision')/100*(1-.5*pressure*(1-rate(carrier,'composure')/100))
                             # Danger the passer misses scales a losing margin towards zero (safe for infinities).
