@@ -47,40 +47,45 @@ def estimate_height(p, key):
     z = AERIAL_CORRELATION*aerial + (1-AERIAL_CORRELATION**2)**.5*own
     return round(STATURE.get(p.get('pos'), 1.81) + STATURE_SD*clamp(z, -2.5, 2.5), 2)
 
-# How often each running style turns up, before a player's position, standout
-# attributes and traits tilt the odds. These are game-design weights, not
-# measured frequencies: the plain style is the most common, distinctive ones rarer.
+# How often each running style turns up before a player's body, standout
+# attributes and traits tilt the odds; the plain style is the most common.
+# Base weights are game-design choices; the tilts follow sprint research:
+# athletes rely on either step length or step frequency, a personal signature
+# (Salo et al. 2011, 52 elite sprinters), taller ones more on length; early
+# acceleration comes from longer steps driven by propulsive force, later from
+# step frequency (Nagahara et al. 2018, soccer players); faster sprinters
+# reach top speed on frequency; the arms counter the legs' push. Position is
+# not used: it sets what a player runs to do, not how they run.
 GAIT_BASE = dict(textbook=3., long_strider=1., quick_stepper=1., pumping_arms=1., compact_arms=1.,
                  loose_elbows=.8, wide_carriage=.8, tucked=.8, rolling_hips=.8, stiff_hips=.8,
                  left_dominant=1., right_dominant=.5, off_beat=.5, uneven_elbows=.5, powerful=.8)
-GAIT_POSITION = dict(
-    GK=dict(textbook=1.5, wide_carriage=1.5, stiff_hips=1.5),
-    CB=dict(powerful=1.5, stiff_hips=2., wide_carriage=1.5, long_strider=1.3),
-    LB=dict(pumping_arms=1.5, long_strider=1.5), RB=dict(pumping_arms=1.5, long_strider=1.5),
-    DM=dict(textbook=1.5, compact_arms=1.5, tucked=1.3), CM=dict(textbook=1.5, compact_arms=1.5),
-    LM=dict(quick_stepper=1.5, loose_elbows=1.8), RM=dict(quick_stepper=1.5, loose_elbows=1.8),
-    AM=dict(loose_elbows=1.5, rolling_hips=1.5, off_beat=1.3),
-    LW=dict(loose_elbows=2.5, quick_stepper=1.5, off_beat=1.5, rolling_hips=1.3),
-    RW=dict(loose_elbows=2.5, quick_stepper=1.5, off_beat=1.5, rolling_hips=1.3),
-    ST=dict(powerful=2., pumping_arms=1.5))
 # A standout attribute (above 70, most at 99) makes the styles it fits up to
 # three times as likely.
 GAIT_ATTRIBUTE = dict(
-    pace=('long_strider', 'pumping_arms'), acceleration=('quick_stepper', 'pumping_arms'),
-    flair=('loose_elbows', 'off_beat', 'rolling_hips'), strength=('powerful', 'wide_carriage'),
-    agility=('quick_stepper', 'compact_arms'), decision=('textbook', 'compact_arms'))
+    strength=('powerful', 'long_strider', 'wide_carriage'),   # propulsive force: longer steps
+    acceleration=('quick_stepper', 'pumping_arms'),         # frequency, strong arm drive
+    pace=('pumping_arms', 'powerful'),                      # top speed: strong drive and force
+    agility=('quick_stepper', 'compact_arms'),
+    balance=('textbook', 'tucked'), flair=('loose_elbows', 'off_beat', 'rolling_hips'),
+    technique=('textbook', 'compact_arms'))
+# Stature: about two thirds of the way from 1.70 to 1.95 m doubles a
+# length-reliant style, and the reverse for a frequency-reliant one.
+GAIT_HEIGHT = dict(long_strider=1., stiff_hips=.5, quick_stepper=-1.)
 GAIT_TRAIT = dict(flair=('loose_elbows', 'rolling_hips'), rapid=('pumping_arms', 'quick_stepper'),
-                  physical=('powerful', 'wide_carriage'), power=('powerful',), dribbler=('quick_stepper', 'loose_elbows'),
-                  composed=('textbook',), lazy=('compact_arms', 'stiff_hips'), slow=('stiff_hips', 'long_strider'))
+                  physical=('powerful', 'wide_carriage'), power=('powerful', 'long_strider'),
+                  dribbler=('quick_stepper', 'loose_elbows'), composed=('textbook',),
+                  lazy=('compact_arms', 'stiff_hips'), slow=('stiff_hips', 'long_strider'),
+                  tireless=('textbook', 'compact_arms'))
 
 def gait_weights(p):
     weights = dict(GAIT_BASE)
-    for name, bias in GAIT_POSITION.get(p.get('pos'), {}).items():
-        weights[name] *= bias
     for attr, names in GAIT_ATTRIBUTE.items():
         standout = clamp((p.get(attr, 60)-70)/29, 0., 1.)
         for name in names:
             weights[name] *= 1+2*standout
+    tall = clamp((p.get('height', 1.82)-1.82)/.125, -1., 1.)
+    for name, sign in GAIT_HEIGHT.items():
+        weights[name] *= 2**(sign*tall)
     for trait in p.get('traits', ()):
         for name in GAIT_TRAIT.get(trait, ()):
             weights[name] *= 2.

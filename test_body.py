@@ -812,17 +812,19 @@ class GaitStyleTests(unittest.TestCase):
             self.assertNotEqual(movement_style('a',preset),movement_style('b',preset))
         self.assertEqual(movement_style('Peppa',None),movement_style('Peppa'))
 
-    def test_role_and_standout_ability_tilt_the_style(self):
+    def test_body_and_standout_ability_tilt_the_style(self):
         from players import gait_weights
-        winger=gait_weights(dict(pos='LW',flair=60))
-        centre=gait_weights(dict(pos='CB',flair=60))
-        self.assertGreater(winger['loose_elbows']/sum(winger.values()),2*centre['loose_elbows']/sum(centre.values()))
-        self.assertGreater(centre['stiff_hips'],winger['stiff_hips'])
-        plain=gait_weights(dict(pos='CM',pace=70))
-        quick=gait_weights(dict(pos='CM',pace=99))
-        self.assertAlmostEqual(quick['long_strider']/plain['long_strider'],3.)
-        self.assertEqual(quick['tucked'],plain['tucked'])
-        self.assertGreater(gait_weights(dict(pos='ST',traits=['physical']))['powerful'],gait_weights(dict(pos='ST'))['powerful'])
+        # Position alone changes nothing.
+        self.assertEqual(gait_weights(dict(pos='LW')),gait_weights(dict(pos='CB')))
+        plain=gait_weights(dict(acceleration=70,flair=60))
+        quick=gait_weights(dict(acceleration=99,flair=99))
+        self.assertAlmostEqual(quick['quick_stepper']/plain['quick_stepper'],3.)
+        self.assertAlmostEqual(quick['loose_elbows']/plain['loose_elbows'],3.)
+        self.assertEqual(quick['stiff_hips'],plain['stiff_hips'])
+        tall,short=gait_weights(dict(height=1.95)),gait_weights(dict(height=1.69))
+        self.assertGreater(tall['long_strider']/short['long_strider'],3.)
+        self.assertLess(tall['quick_stepper'],short['quick_stepper'])
+        self.assertGreater(gait_weights(dict(traits=['physical']))['powerful'],gait_weights({})['powerful'])
 
     def test_every_squad_player_has_a_fixed_style(self):
         import collections
