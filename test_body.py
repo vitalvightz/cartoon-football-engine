@@ -816,7 +816,8 @@ class GaitStyleTests(unittest.TestCase):
         from players import gait_weights
         # Position alone changes nothing.
         self.assertEqual(gait_weights(dict(pos='LW')),gait_weights(dict(pos='CB')))
-        plain=gait_weights(dict(acceleration=70,flair=60))
+        plain=gait_weights(dict(acceleration=80,flair=60))
+        self.assertEqual(plain,gait_weights(dict(acceleration=50)))
         quick=gait_weights(dict(acceleration=99,flair=99))
         self.assertAlmostEqual(quick['quick_stepper']/plain['quick_stepper'],3.)
         self.assertAlmostEqual(quick['loose_elbows']/plain['loose_elbows'],3.)

@@ -59,7 +59,7 @@ def estimate_height(p, key):
 GAIT_BASE = dict(textbook=3., long_strider=1., quick_stepper=1., pumping_arms=1., compact_arms=1.,
                  loose_elbows=.8, wide_carriage=.8, tucked=.8, rolling_hips=.8, stiff_hips=.8,
                  left_dominant=1., right_dominant=.5, off_beat=.5, uneven_elbows=.5, powerful=.8)
-# A standout attribute (above 70, most at 99) makes the styles it fits up to
+# A standout attribute (above 80, most at 99) makes the styles it fits up to
 # three times as likely.
 GAIT_ATTRIBUTE = dict(
     strength=('powerful', 'long_strider', 'wide_carriage'),   # propulsive force: longer steps
@@ -80,7 +80,7 @@ GAIT_TRAIT = dict(flair=('loose_elbows', 'rolling_hips'), rapid=('pumping_arms',
 def gait_weights(p):
     weights = dict(GAIT_BASE)
     for attr, names in GAIT_ATTRIBUTE.items():
-        standout = clamp((p.get(attr, 60)-70)/29, 0., 1.)
+        standout = clamp((p.get(attr, 60)-80)/19, 0., 1.)
         for name in names:
             weights[name] *= 1+2*standout
     tall = clamp((p.get('height', 1.82)-1.82)/.125, -1., 1.)
