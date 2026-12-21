@@ -294,7 +294,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
     shadow_time=None; shadow_samples=0; shadow_error=0.; shadow_max_error=0.; shadow_max_speed=0.; shadow_max_excess=0.; shadow_seconds=0.
     shadow_errors=[]; target_jumps=[]; worst=[]; tick_metrics=Counter()
     target_errors=[]
-    shadow_limits=dict(top=8.,accel=4.,brake=6.,turn_rate=None,side_speed=4.,back_speed=3.)
+    shadow_limits=dict(top=8.,accel=4.,brake=6.,turn_rate=None,side_speed=movement.SIDE_SPEED_SHARE*8.,back_speed=movement.BACK_SPEED_SHARE*8.)
     def advance_shadow(now, action='action_boundary', *, observe=True):
         nonlocal shadow_time, shadow_samples, shadow_error, shadow_max_error, shadow_max_speed, shadow_max_excess, shadow_seconds
         if not shadow_movement: return
@@ -329,7 +329,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                 if len(worst)<10 or error>worst[-1]['error_m']:
                     worst.append(dict(error_m=error,time=now,player=k,action=action,position=player.position,legacy_position=xy,target=target,active_target=player.active.target,target_error_m=math.dist(player.position,player.active.target),velocity=player.state[2:],facing=player.facing,pending=player.pending is not None))
                     worst.sort(key=lambda x:x['error_m'],reverse=True); del worst[10:]
-                physical_players[k]=player.target(target,movement.target_facing(player.position,(player.position[0]+player.state[2],player.position[1]+player.state[3]),ball_state.position[:2] if math.hypot(*player.state[2:])<1 else None,player.facing),now)
+                # Players keep an eye on the ball; the body picks backpedal,
+                # shuffle or turn-and-run (movement.travel_facing).
+                physical_players[k]=player.target(target,player.facing,now,watch=tuple(ball_state.position[:2]))
     def cue(k):
         # Visual reaction floor ~0.18 s (fastest measured pros ~0.19 s).
         w=.6*eff(k,'anticipation')/99+.4*eff(k,'decision')/99
@@ -749,8 +751,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         for k,xy in targets.items():
             if k not in keys:
                 player=players[k]
-                facing=movement.target_facing(player.position,xy,initial.position[:2],player.facing)
-                players[k]=player.target(xy,facing,frame.clock,cue(k)[0])
+                players[k]=player.target(xy,player.facing,frame.clock,cue(k)[0],watch=tuple(initial.position[:2]))
         final,players,result=trace_ground_duel(initial,players,carrier,defender,target=target,
             technique='standing',quality={carrier:eff(carrier,'dribbling')/100,defender:eff(defender,'defend')/100},
             delays={k:cue(k)[0] for k in keys},limits=shadow_limits,time_origin=frame.clock,
@@ -1181,8 +1182,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                 if physical_mixed_actions:
                     for k,target in physical_support(i,holder,frame.ball.position[:2]).items():
                         player=physical_states[k]
-                        physical_players[k]=player.target(target,
-                            movement.target_facing(player.position,target,frame.ball.position[:2],player.facing),clock,cue(k)[0])
+                        physical_players[k]=player.target(target,player.facing,clock,cue(k)[0],
+                                                          watch=tuple(frame.ball.position[:2]))
                     frame=PhysicalFrame(frame.ball,MappingProxyType(dict(physical_players)),clock,holder,holder,None)
                 chain=step=0
                 stop='action_limit' if physical_mixed_actions else 'pass_limit';actions=[];restart_setups=[]

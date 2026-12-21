@@ -883,7 +883,9 @@ class GaitStyleTests(unittest.TestCase):
 class PlacementTests(unittest.TestCase):
     def test_touchdown_distance_follows_walking_jogging_and_sprint_data(self):
         from body import touchdown_share, gait_timing
-        for speed,ahead in ((1.34,.19),(3.,.067),(9.,.21)):
+        # Sprint: the toe .24 of stature ahead (Garden et al., ISBS 2022),
+        # the ankle .77 of a .152-stature foot behind it.
+        for speed,ahead in ((1.34,.19),(3.,.067),(9.,.123)):
             _,period,duty=gait_timing(speed,1.8)
             self.assertAlmostEqual(touchdown_share(speed,1.8)*duty*period*speed/1.8,ahead,places=6)
 
