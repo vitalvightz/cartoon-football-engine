@@ -151,6 +151,31 @@ def match(s,h,a,r):
         bobble=physics_rng.random()<.025*(1-skill)*(1+execution_pressure)
         return (launch*math.cos(direction+angle),launch*math.sin(direction+angle),.8 if bobble else 0),bobble,launch,execution_pressure
 
+    def nearest_opponent(origin):
+        return min((math.hypot(105*defensive_depth(d,j)-(origin[0] if j==0 else 105-origin[0]),
+            34*defensive_width(d,j)-(origin[1]-34)*(1 if j==0 else -1)) for d in line[j] if role(d)!='GK'),default=5)
+
+    def long_delivery(k,receiver,kind):
+        origin=ball_state.position[:2]
+        sign=1 if i==0 else -1
+        depth=position(receiver,i,'attack')[2]
+        target=(105*(depth if i==0 else 1-depth),34+sign*34*attack_width(receiver,i))
+        distance=math.dist(origin,target)
+        if distance<=30 or kind=='throw_in': return None
+        skill=mean([eff(k,'long_passing'),eff(k,'technique')])/100
+        pressure=clamp((5-nearest_opponent(origin))/3,0,1)
+        initial,speed=ball_logic.launch_delivery(origin,target,kind,skill,pressure,delivery_shadow_rng,i)
+        direction=tuple((b-a)/distance for a,b in zip(origin,target))
+        state,terminal=ball_logic.trace_pass(initial,direction,distance)
+        lateral=-(state.position[0]-origin[0])*direction[1]+(state.position[1]-origin[1])*direction[0]
+        aerial=kind in ('chipped','switch')
+        # Legacy receiving envelope: time to adjust, with a bounded recovery distance.
+        reach=(1.6 if aerial else 1.2)+min(1.5,max(0,state.elapsed-.25)*mean([eff(receiver,'anticipation'),eff(receiver,'acceleration'),eff(receiver,'first_touch')])/100)
+        reachable=terminal is not None and terminal['kind']=='target' and abs(lateral)<=reach and state.position[2]<=(2.6 if aerial else 1.5)
+        return state,dict(launch_speed_ms=round(speed,2),arrival_speed_ms=round(math.hypot(*state.velocity),2),
+            flight_seconds=round(state.elapsed,2),lateral_error_m=round(lateral,2),reach_m=round(reach,2),execution_pressure=round(pressure,2),
+            reachable=reachable,end_xyz=list(state.position),terminal=terminal)
+
     def pass_type(k,receiver,final=False):
         x,y=lane(k),lane(receiver)
         distance,advance,_=pass_geometry(receiver)
@@ -167,8 +192,8 @@ def match(s,h,a,r):
         direct_option=1+awareness*(high+.6*(transition==i))
         types, weights=(['short','forward','backward','switch','through_ball','chipped','backheel','layoff','cutback'],[45 if distance<=25 else 0,25*direct_option if forward>.05 else 0,20 if forward<-.05 else 0,12*(1+awareness*(high+space)) if lateral>=30 else 0,(12 if final else 3)*(1+has(k,'vision'))*direct_option if forward>.1 and behind_line else 0,5*direct_option if distance>25 and (high>.4 or forward>.15) else 0,.10*(1+has(k,'flair')) if abs(forward)<.25 and x*y!=-1 else 0,8 if forward<-.05 and role(k)=='ST' else 0,15*(1+awareness*crowded) if final and x and not y and forward<0 else 0])
         return pass_rng.choices(types,weights)[0] if any(weights) else 'forward' if advance>0 else 'backward' if advance<0 else 'short'
-    def record_pass(k,receiver,kind,complete,stage,origin=None,*,physical_end=None):
-        nonlocal holder
+    def record_pass(k,receiver,kind,complete,stage,origin=None,*,physical_end=None,long_execution=None):
+        nonlocal holder,ball_state
         if stage=='build_up' and active_restart and active_restart[0]=='throw_in' and chain==step==0:
             kind='throw_in'
         e=dict(minute=minute,team=sides[i],player=p(k)['name'],recipient=p(receiver)['name'] if receiver else None,technique=kind,completed=complete,stage=stage)
@@ -189,6 +214,15 @@ def match(s,h,a,r):
         elif complete and receiver:
             locate(i,position(receiver,i,"attack")[2],attack_width(receiver,i),action='reception')
             e["end_xy"]=list(ball_state.position[:2])
+        if long_execution is not None:
+            state,diagnostic=long_execution
+            e['physics']=diagnostic
+            if not complete:
+                ball_state=state
+                e['end_xy']=list(state.position[:2])
+                terminal=diagnostic['terminal']
+                if terminal is not None and terminal['side'] is not None:
+                    physical_path(i,k,e['start_xy'],terminal,'misplaced pass',kind)
         e['player_id']=k
         pass_events.append(e); stats[k]['pass_'+kind]+=1
         if kind!='throw_in' and stage!='cross':
@@ -688,10 +722,11 @@ def match(s,h,a,r):
                         record_pass(carrier,receiver,kind,False,'build_up',pass_origin); next_transition=intercepted
                         if long_shadow is not None: pass_events[-1]['contact_shadow']=long_shadow
                         turnovers[i].append((minute,lane(carrier))); break
-                    complete=r.random()<=pass_probability(carrier,receiver,kind)
+                    long_execution=long_delivery(carrier,receiver,kind) if not (active_restart and active_restart[0]=='throw_in' and chain==step==0) else None
+                    complete=long_execution[1]['reachable'] if long_execution is not None else r.random()<=pass_probability(carrier,receiver,kind)
                     execution=None
                     terminal=None
-                    if kind=='short' and not from_goal_kick and not (active_restart and active_restart[0]=='throw_in' and chain==step==0):
+                    if long_execution is None and kind=='short' and not from_goal_kick and not (active_restart and active_restart[0]=='throw_in' and chain==step==0):
                         distance,_,_=pass_geometry(receiver)
                         nearest=min((math.hypot(105*defensive_depth(d,j)-(pass_origin[0] if j==0 else 105-pass_origin[0]),34*defensive_width(d,j)-(pass_origin[1]-34)*(1 if j==0 else -1)) for d in defenders if d in line[j] and role(d)!='GK'),default=5)
                         sign=1 if i==0 else -1
@@ -713,7 +748,7 @@ def match(s,h,a,r):
                         if contact_shadow is not None: execution['contact_shadow']=contact_shadow
                     # High deliveries may be contested at their destination, not the passer's location.
                     high_kind = 'goalkeeper launch' if role(carrier)=='GK' and kind=='chipped' else 'chipped pass' if kind=='chipped' else None
-                    if high_kind:
+                    if high_kind and (long_execution is None or complete):
                         candidates=[d for d in defenders if d in line[j]]
                         if candidates:
                             weights=[math.exp(-5*(defensive_depth(d,j)-(1-depth))**2-1.8*(lane(d)+lane(receiver))**2) for d in candidates]
@@ -728,7 +763,7 @@ def match(s,h,a,r):
                                     coordinated['second_ball_contests']+=1
                                     event['recovery_team']=sides[i] if aerial_rng.random()<(.65 if complete else .35) else sides[j]
                                 else: event['recovery_team']=sides[i] if complete else sides[j]
-                                record_pass(carrier,receiver,kind,complete,'build_up',pass_origin)
+                                record_pass(carrier,receiver,kind,complete,'build_up',pass_origin,long_execution=long_execution)
                                 if long_shadow is not None: pass_events[-1]['contact_shadow']=long_shadow
                                 if event['recovery_team']==sides[j]:
                                     next_transition=j; turnovers[i].append((minute,lane(receiver))); break
@@ -736,7 +771,7 @@ def match(s,h,a,r):
                                 holder=carrier
                                 continue
 
-                    record_pass(carrier,receiver,kind,complete,'build_up',pass_origin)
+                    record_pass(carrier,receiver,kind,complete,'build_up',pass_origin,long_execution=long_execution)
                     if long_shadow is not None: pass_events[-1]['contact_shadow']=long_shadow
                     if execution is not None: pass_events[-1]['physics']=execution
                     if not complete:
@@ -745,6 +780,8 @@ def match(s,h,a,r):
                             if terminal is not None and terminal['side'] is not None:
                                 next_transition=physical_path(i,carrier,pass_origin,terminal,'misplaced pass','short')
                                 break
+                        elif long_execution is not None:
+                            if next_restart is not None: next_transition=j; break
                         elif inaccurate_path(i,depth,attack_width(receiver,i),'misplaced pass',eff(carrier,'passing'),pressure,.18 if kind=='short' else .32):
                             next_transition=j; break
                         turnovers[i].append((minute,lane(carrier))); zones[i][{-1:"left",0:"centre",1:"right"}[lane(carrier)]+"_turnovers"]+=1
@@ -879,7 +916,8 @@ def match(s,h,a,r):
                 if intercepted is not None:
                     record_pass(creator,target,kind,False,'progression'); transition=intercepted; continue
                 physical=shadow_ground(creator,marker,tackle,move) if dribble else None
-                complete=restart is not None or r.random()<=success
+                long_execution=long_delivery(creator,target,kind) if not dribble and restart is None else None
+                complete=long_execution[1]['reachable'] if long_execution is not None else restart is not None or r.random()<=success
                 if dribble:
                     outcome='beaten defender' if complete else 'forced wide' if tackle=='contain' else move_rng.choice(['dispossessed','heavy touch','forced wide'])
                     if tackle!='contain' and (outcome in ('dispossessed','loose ball retained') or outcome=='beaten defender') and challenge_foul(marker,creator,tackle,i,j): continue
@@ -892,11 +930,11 @@ def match(s,h,a,r):
                     if physical is not None: dribble_events[-1]['contact_shadow']=physical
                     stats[creator]['dribble_'+move]+=1
                 if dribble and out: continue
-                if not dribble: record_pass(creator,target,kind,complete,'progression')
+                if not dribble: record_pass(creator,target,kind,complete,'progression',long_execution=long_execution)
                 if not complete:
                     if dribble and outcome in ('forced wide','loose ball retained'): transition=i; continue
                     if not dribble:
-                        transition=intercept(defenders,-lane(target),target,kind); continue
+                        transition=j if next_restart is not None else intercept(defenders,-lane(target),target,kind); continue
                     transition=clearance_recovery if outcome=='dispossessed' and clear_danger(marker,-zone,.45+max(0,overload)/3) else j; continue
                 stats[creator]['completed']+=1; stats[creator]['dribbles_completed' if dribble else 'progressive_passes_completed']+=1
                 if not dribble and restart is None: creator=target
@@ -942,8 +980,9 @@ def match(s,h,a,r):
                     movement_events[-1]['end_position']=[rd,rw]
                     if run=='overlap' and runner is not None and not early_delivery and lane(runner)==lane(creator) and lane(runner)!=0:
                         intercepted=read_pass(defenders,runner,'forward',creator)
-                        complete=intercepted is None and pass_rng.random()<pass_probability(creator,runner,'forward')
-                        record_pass(creator,runner,'forward',complete,'progression')
+                        long_execution=long_delivery(creator,runner,'forward') if intercepted is None else None
+                        complete=intercepted is None and (long_execution[1]['reachable'] if long_execution is not None else pass_rng.random()<pass_probability(creator,runner,'forward'))
+                        record_pass(creator,runner,'forward',complete,'progression',long_execution=long_execution)
                         if not complete:
                             transition=intercepted if intercepted is not None else j; continue
                         locate(i,position(runner,i,"attack")[2],attack_width(runner,i),action='runner_reception')
@@ -1104,10 +1143,12 @@ def match(s,h,a,r):
                     record_pass(creator,shooter,kind,False,'chance_creation'); transition=intercepted
                     if long_shadow is not None: pass_events[-1]['contact_shadow']=long_shadow
                     continue
-                complete=pass_rng.random()<pass_probability(creator,shooter,kind)
-                delivery=record_pass(creator,shooter,kind,complete,'chance_creation')
+                long_execution=long_delivery(creator,shooter,kind) if restart is None else None
+                complete=long_execution[1]['reachable'] if long_execution is not None else pass_rng.random()<pass_probability(creator,shooter,kind)
+                delivery=record_pass(creator,shooter,kind,complete,'chance_creation',long_execution=long_execution)
                 if long_shadow is not None: delivery['contact_shadow']=long_shadow
                 if not complete:
+                    if next_restart is not None: transition=j; continue
                     # A deflected final pass can return to the ball carrier.
                     if pass_rng.random()>=.22:
                         transition=clearance_recovery if clear_danger(marker,-zone,.8+max(0,overload)/3,contact=True) else j; continue
