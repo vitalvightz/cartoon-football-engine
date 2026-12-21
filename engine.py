@@ -553,8 +553,11 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         if authority:
             teams={k:t for t in (0,1) for k in line[t] if k in initial_players and role(k)!='GK' and k!=kicker}
             candidates={k:cue(k) for k in teams if teams[k]!=team or k==receiver}
+            shape_targets=physical_shape(team)
+            if physical_mixed_actions:
+                shape_targets.update(physical_support(team,kicker,initial.position[:2]))
             initial_players=plan_pursuit(initial,initial_players,candidates,limits=shadow_limits,
-                time_origin=clock,surface=physical_surface,jump_speeds=jump_speeds(candidates),teams=teams,receiver=receiver,shape_targets=physical_shape(team))
+                time_origin=clock,surface=physical_surface,jump_speeds=jump_speeds(candidates),teams=teams,receiver=receiver,shape_targets=shape_targets)
         elif contenders:
             initial_players=plan_pursuit(initial,initial_players,{k:cue(k) for k in contenders if k in initial_players},
                 limits=shadow_limits,time_origin=clock,surface=physical_surface,jump_speeds=jump_speeds(contenders))
@@ -1142,7 +1145,10 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             if 0<t<=1:
                                 obstruction=max(obstruction,math.exp(-math.hypot(px-t*dx,py-t*dy)/3)*eff(d,'defend')/100)
                         return distance,dx*(1 if i==0 else -1),obstruction
-                    receiver=passing.select_receiver(live_geometry,pass_probability,direct,i,transition,eff,choose,
+                    def live_probability(k,receiver,geometry=None):
+                        distance,_,_=geometry if geometry is not None else live_geometry(receiver)
+                        return clamp(.96+(eff(k,'passing')-70)/350-.0018*distance-.07*clamp((5-nearest)/3,0,1)*press[j],.35,.99)
+                    receiver=passing.select_receiver(live_geometry if physical_mixed_actions else pass_geometry,live_probability if physical_mixed_actions else pass_probability,direct,i,transition,eff,choose,
                         carrier,safe or viable,pressure=clamp((5-nearest)/3,0,1),receiver_space=receiver_space) if viable else None
                     if receiver is None and marker is None:
                         stop='no_short_receiver';break
