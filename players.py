@@ -29,8 +29,27 @@ BENCHES = {
 'Danville':'Jeremy:ST:80,Ginger:LM:72,Major Monogram:GK:80,Carl:CM:78,Monty:CB:77,Irving:AM:72,Coltrane:RB:75',
 'The Park':'Anti-Pops:ST:94,Guardians of Eternal Youth:GK:92,Thomas:CB:86,Party Horse:RW:77,CJ:CM:76,The Hammer:CB:75,Muscle Dad:LB:73',
 'Land of Ooo':'Prismo:AM:92,Death:CB:91,Peppermint Butler:GK:85,Susan Strong:CB:83,Lemongrab:CM:59,LSP:LW:48,Tree Trunks:ST:42'}
+# Professional footballers' mean stature by position, metres. CIES Football
+# Observatory Monthly Report 79 (2022): GK 189.95, CB 187.44, DM 180.36,
+# FB 179.25, AM 177.75 cm; forwards 181.7 cm (Report 22, 2017); central and
+# wide midfielders take the midfield mean of 179.1 cm (Report 22).
+STATURE = dict(GK=1.900, CB=1.874, DM=1.804, LB=1.793, RB=1.793, CM=1.791,
+               LM=1.791, RM=1.791, AM=1.778, LW=1.778, RW=1.778, ST=1.817)
+# Within-position spread of professional players (Eastern Mediterranean
+# professionals, n=308: SD 4.3-6.0 cm). Height explains about 22% of aerial
+# performance (StatsBomb HOPS), a correlation of about .47.
+STATURE_SD, AERIAL_CORRELATION = .055, .47
+
+def estimate_height(p, key):
+    """Human-equivalent stature of a professional at this position, metres."""
+    aerial = clamp((p.get('aerial', 60)-60)/18, -2.5, 2.5)
+    own = clamp(random.Random(key+':height').gauss(0., 1.), -2.5, 2.5)
+    z = AERIAL_CORRELATION*aerial + (1-AERIAL_CORRELATION**2)**.5*own
+    return round(STATURE.get(p.get('pos'), 1.81) + STATURE_SD*clamp(z, -2.5, 2.5), 2)
+
 def add_universal_attributes(p, key):
     if 'aerial' in p: p.setdefault('jumping_reach',p['aerial'])
+    p.setdefault('height', estimate_height(p, key))
     rng=random.Random(key+':attributes')
     tr=p['traits']
     d,pa,de,pace=p['decision'],p['passing'],p['defend'],p['pace']

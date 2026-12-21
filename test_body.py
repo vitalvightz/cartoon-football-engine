@@ -320,3 +320,41 @@ class AnatomyTests(unittest.TestCase):
                         self.assertTrue(SHOULDER_FLEXION[0]-1e-9<=flexion<=SHOULDER_FLEXION[1]+1e-9)
                         self.assertGreaterEqual(abduction,SHOULDER_ABDUCTION-1e-9)
 
+
+
+class StatureTests(unittest.TestCase):
+    def test_squad_heights_match_professional_footballers(self):
+        import statistics
+        from players import new, STATURE
+        players=new()['players'].values()
+        heights=[p['height'] for p in players]
+        # CIES 2022 overall professional mean 182.3 cm; positional spread a few cm.
+        self.assertLess(abs(statistics.mean(heights)-1.823),.02)
+        self.assertLess(statistics.pstdev(heights),.09)
+        for p in players:
+            self.assertLessEqual(abs(p['height']-STATURE[p['pos']]),2.5*.055+1e-9)
+        keepers=[p['height'] for p in players if p['pos']=='GK']
+        wide=[p['height'] for p in players if p['pos'] in ('LW','RW','LM','RM','AM')]
+        self.assertGreater(statistics.mean(keepers)-statistics.mean(wide),.06)
+        self.assertGreater(statistics.correlation([p['aerial'] for p in players],heights),.3)
+
+    def test_height_is_fixed_per_player(self):
+        from players import estimate_height
+        p=dict(pos='CM',aerial=70)
+        self.assertEqual(estimate_height(p,'Team/A'),estimate_height(dict(p),'Team/A'))
+
+    def test_physical_body_scales_with_player_height(self):
+        from dataclasses import replace
+        from unittest.mock import patch
+        from movement import PhysicalPlayer
+        from physics_clock import body_zones
+        base=PhysicalPlayer.stationary(0,0,10/105,0)
+        self.assertEqual(base.height,1.8)
+        for flag in (False,True):
+            with patch('physics_clock.CONNECTED_LEG_GEOMETRY',flag):
+                for height in (1.66,1.8,1.99):
+                    zones=body_zones('p',replace(base,height=height),0.)
+                    head=next(z for z in zones if z.zone=='head')
+                    self.assertAlmostEqual(head.centre[2]/height,.94)
+                    self.assertAlmostEqual(head.radius/height,.06)
+                    self.assertTrue(all(z.centre[2]>=z.radius-1e-9 for z in zones))
