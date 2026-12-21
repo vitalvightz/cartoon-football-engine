@@ -44,6 +44,12 @@ jobs:
           PY
 
 
+  legacy-equivalence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python test_engine_separation.py
+
   shadow-match:
     runs-on: ubuntu-latest
     steps:
@@ -87,7 +93,7 @@ jobs:
           from collections import Counter
           sys.path.insert(0, '/tmp')
           from pathlib import Path
-          p=Path('engine.py')
+          p=Path('engine_legacy.py')
           s=p.read_text()
           assert 'execution=dict(launch_speed_ms=' in s
           p.write_text(s.replace('execution=dict(launch_speed_ms=', 'execution=dict(pressure=execution_pressure,nearest_defender_m=nearest,launch_speed_ms='))
@@ -95,7 +101,7 @@ jobs:
           s2=s2.replace("            if restart!='penalty' and defense_rng.random()<clamp(.18*(eff(marker,'defend')/75)*coverage(marker,-zone,False,j)*(1+.25*has(marker,'blocker')),.03,.32):", "            block_probability=0 if restart=='penalty' else clamp(.18*(eff(marker,'defend')/75)*coverage(marker,-zone,False,j)*(1+.25*has(marker,'blocker')),.03,.32)\n            shot.update(block_probability=block_probability,conditional_goal_probability=chance,expected_goal_probability=chance*(1-block_probability)*(1-(.025*eff(marker,'decision')/75 if restart!='penalty' else 0)))\n            if restart!='penalty' and defense_rng.random()<block_probability:")
           assert 'expected_goal_probability=chance' in s2
           p.write_text(s2)
-          import engine
+          import engine_legacy as engine
           for label, mod in [('Z14.22', engine)]:
               state = mod.new()
               totals = Counter()
@@ -166,7 +172,7 @@ jobs:
               print('SHOT_PHYSICS',json.dumps({k:v for k,v in totals.items() if k.startswith('shot_physics_')}),flush=True)
               print('SHOOT_CALIBRATION',json.dumps({k:v for k,v in totals.items() if k.startswith('shoot_')}),flush=True)
               print('PRESSURE_FREQUENCY',json.dumps({k:v for k,v in totals.items() if k.startswith('pressure_')}),flush=True)
-          Path('engine.py').write_text(s)
+          Path('engine_legacy.py').write_text(s)
           PY
 
       - if: github.event_name == 'workflow_dispatch'
@@ -176,7 +182,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           for directory in ('/tmp/baseline','/tmp/overlap','.'):
-              p=Path(directory)/'engine.py'
+              p=Path(directory)/('engine_legacy.py' if directory=='.' else 'engine.py')
               s=p.read_text()
               s=s.replace('ROSTERS, add_benches, new','ROSTERS, add_benches, add_universal_attributes, new')
               if 'add_universal_attributes(q,slot)' not in s: s=s.replace('                    P[slot]=q','                    add_universal_attributes(q,slot)\n                    P[slot]=q')
@@ -184,7 +190,11 @@ jobs:
               p.write_text(s)
           PY
           cat >/tmp/quality.py <<'PY'
-          import engine, sys, json
+          import sys, json
+          if sys.argv[1] in ('/tmp/baseline','/tmp/overlap'):
+              import engine
+          else:
+              import engine_legacy as engine
           from collections import Counter
           for level in (55,70,85):
               state=engine.new()
