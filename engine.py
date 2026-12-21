@@ -179,17 +179,20 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         direct_option=1+awareness*(high+.6*(transition==i))
         types, weights=(['short','forward','backward','switch','through_ball','chipped','backheel','layoff','cutback'],[45 if distance<=25 else 0,25*direct_option if forward>.05 else 0,20 if forward<-.05 else 0,12*(1+awareness*(high+space)) if lateral>=30 else 0,(12 if final else 3)*(1+has(k,'vision'))*direct_option if forward>.1 and behind_line else 0,5*direct_option if distance>25 and (high>.4 or forward>.15) else 0,.10*(1+has(k,'flair')) if abs(forward)<.25 and x*y!=-1 else 0,8 if forward<-.05 and role(k)=='ST' else 0,15*(1+awareness*crowded) if final and x and not y and forward<0 else 0])
         return pass_rng.choices(types,weights)[0] if any(weights) else 'forward' if advance>0 else 'backward' if advance<0 else 'short'
-    def record_pass(k,receiver,kind,complete,stage,origin=None,*,physical_end=None):
+    def record_pass(k,receiver,kind,complete,stage,origin=None,*,physical_end=None,intended=None):
         nonlocal holder
         if stage=='build_up' and active_restart and active_restart[0]=='throw_in' and chain==step==0:
             kind='throw_in'
         e=dict(minute=minute,team=sides[i],player=p(k)['name'],recipient=p(receiver)['name'] if receiver else None,technique=kind,completed=complete,stage=stage)
         e["start_xy"]=list(ball_state.position[:2]) if origin is None else origin
         if receiver and kind!='throw_in' and stage!='cross':
-            advance=105*position(receiver,i,'attack')[2]-(e['start_xy'][0] if i==0 else 105-e['start_xy'][0]) if physical_end is None else (1 if i==0 else -1)*(physical_end[0]-e['start_xy'][0])
-            lateral=abs(34*attack_width(receiver,i)-(e['start_xy'][1]-34)*(1 if i==0 else -1)) if physical_end is None else abs(physical_end[1]-e['start_xy'][1])
+            # A physical pass is described by where it was aimed, not where it ended.
+            aim=intended if intended is not None else physical_end
+            advance=105*position(receiver,i,'attack')[2]-(e['start_xy'][0] if i==0 else 105-e['start_xy'][0]) if aim is None else (1 if i==0 else -1)*(aim[0]-e['start_xy'][0])
+            lateral=abs(34*attack_width(receiver,i)-(e['start_xy'][1]-34)*(1 if i==0 else -1)) if aim is None else abs(aim[1]-e['start_xy'][1])
+            depth=position(receiver,i,'attack')[2] if aim is None else (aim[0] if i==0 else 105-aim[0])/105
             distance=math.hypot(advance,lateral)
-            e.update(distance=round(distance,2),direction='forward' if advance>2 else 'backward' if advance<-2 else 'sideways',length='short' if distance<10 else 'medium' if distance<=30 else 'long',switch=lateral>=36.576,progressive=advance>=10 and position(receiver,i,'attack')[2]>=.5)
+            e.update(distance=round(distance,2),direction='forward' if advance>2 else 'backward' if advance<-2 else 'sideways',length='short' if distance<10 else 'medium' if distance<=30 else 'long',switch=lateral>=36.576,progressive=advance>=10 and depth>=.5)
             for category in ('direction','length'):
                 stats[k]['pass_'+category+'_'+e[category]]+=1
             for category in ('switch','progressive'):
@@ -1265,8 +1268,11 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         # Commit actual endpoint together, without legacy reception placement.
                         frame=commit_physical_frame(proposed)
                         complete=holder in line[i] and holder!=carrier and not any(e['player'] in line[j] for e in outcome['touches'])
-                        event=record_pass(carrier,holder if complete else receiver,'forward' if distance>30 else 'short',complete,'build_up',
-                                          list(origin[:2]),physical_end=frame.ball.position)
+                        # Technique from the actual delivery and aimed direction, not from length alone.
+                        progress=(1 if i==0 else -1)*(target[0]-origin[0])
+                        technique=delivery or ('forward' if progress>2 else 'backward' if progress<-2 else 'short')
+                        event=record_pass(carrier,holder if complete else receiver,technique,complete,'build_up',
+                                          list(origin[:2]),physical_end=frame.ball.position,intended=target)
                         event.update(delivery=delivery or 'ground',intended_receiver=receiver,actual_holder=holder,physical_start=origin,
                                      physical_end=frame.ball.position,start_clock=launch_time,physical_clock=clock,
                                      last_touch=frame.last_touch,restart=frame.restart,terminal=outcome['terminal'],
