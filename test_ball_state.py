@@ -2706,6 +2706,8 @@ class TackleTechniqueTests(unittest.TestCase):
         initial=ball.BallState((50.28,34.171,ball.BALL_RADIUS))
         states=[]
         for stability in (0.,1.):
+            # The body itself carries both ratings where real contact is on.
+            d=replace(d,strength=99*stability,balance=99*stability)
             _,players,result=trace_ground_duel(initial,{'a':a,'d':d},'a','d',
                 target=(56,34),technique='shoulder',quality={'a':1,'d':1},delays={'a':.05,'d':.15},
                 limits=self.limits,max_ticks=48,stability={'a':.5,'d':stability})

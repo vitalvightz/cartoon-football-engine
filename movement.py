@@ -298,6 +298,13 @@ class Jump:
 
 
 
+# A tipping body reaches the turf about .45 s after its feet lose it (a rod
+# falling from its recovery lean); an athlete is up from the ground in about
+# a second (estimate). It slides on kit and skin with about half its weight.
+FALL_TIME,GET_UP,SLIDE_FRICTION=.45,1.,.5
+STRIDE_FADE=.25  # s; how fast the legs of a body on the ground stop striding (estimate)
+
+
 @dataclass(frozen=True)
 class Dive:
     """Whole-body take-off, ballistic flight and grounded recovery.
@@ -315,6 +322,9 @@ class Dive:
     ground_decel: float = 0.
     # Horizontal velocity change from the leg push at take-off.
     push: tuple = (0.,0.)
+    # Tipped over, not a chosen slide: it gathers speed on the way down, only
+    # slides once it is down, and getting up takes GET_UP seconds.
+    fall: bool = False
 
     def __post_init__(self):
         if (len(self.direction)!=2 or len(self.push)!=2 or not all(math.isfinite(x) for x in
@@ -326,7 +336,15 @@ class Dive:
     @property
     def ready_at(self): return self.landing_at+self.recovery
 
+    def lying(self,time):
+        """1 until a fallen body starts getting up, 0 once it stands."""
+        up=clamp((self.ready_at-time)/GET_UP,0.,1.)
+        return up*up*(3-2*up)
+
     def angle(self,time):
+        if self.fall:
+            down=clamp((time-self.launched_at)/(self.landing_at-self.launched_at),0.,1.)
+            return math.pi/2*down*down*self.lying(time)
         flight=min(max(0.,time-self.launched_at),self.landing_at-self.launched_at)
         rise=min(self.recovery,.35) if self.ground_decel else self.recovery
         return min(math.pi/2,flight*self.rotation_rate)*clamp((self.ready_at-time)/rise,0.,1.)
@@ -616,6 +634,29 @@ def player_arrival_time(state,facing,active,pending,time,horizon,target,radius,*
     return None
 
 
+# The hardest horizontal push against a fixed body, m/s^2 at no strength and
+# what full strength adds: footballers reach 10.1+-1.6 N/kg (isometric
+# horizontal push test, PMC9331346), within what studs hold (.97+-.19 g).
+BRACE=(7.,4.)
+STRENGTH=BALANCE=.75    # the norm's share of the strength and balance scales
+# The furthest lean young adults recover from in one step; more steps add
+# about a degree (Cyr & Smeesters 2009). Balance scales what a player manages.
+RECOVERY_LEAN=dict(front=math.radians(30.9),side=math.radians(22.),back=math.radians(16.4))
+BALANCE_RANGE=(.8,1.3)  # estimate; footballers do better than untrained adults
+CENTRE_OF_MASS=.55      # of stature, standing (Winter)
+HIP_HEIGHT=.53
+TRUNK_INERTIA=.037      # trunk, head and arms about the hips, of mass*stature^2 (Winter)
+# Balance answers a push with a delay of 200 ms (Hof et al. 2010).
+BALANCE_RATE=5.
+
+
+def body_mass(height, strength=None):
+    """Footballers average 23.4 kg/m^2 (75.8 kg at 1.80 m, Serie A) with a
+    spread of about 5%, which stronger players sit at the top of (estimate)."""
+    if strength is None: return 75.
+    return 23.4*height**2*(1+.2*(min(1.,max(0.,strength/99))-STRENGTH))
+
+
 @dataclass(frozen=True)
 class PhysicalPlayer:
     """Persistent SI snapshot; tactical coordinates are not physical state."""
@@ -636,17 +677,22 @@ class PhysicalPlayer:
     gait: object | None = None  # body.Gait; experimental connected body only
     gait_style: str | None = None  # body.GAIT_STYLES name; None draws from the norm
     balance: float | None = None   # balance attribute (0-99); None: the norm
+    strength: float | None = None  # strength attribute (0-99); None: the norm
+    # Out of balance after contact, (x, y) pairs: velocity the feet are not yet
+    # under, m/s; how much of it is the body turning over them; the push they
+    # answer it with, m/s^2. None: balanced.
+    sway: tuple | None = None
 
     @property
     def position(self):
         return self.state[:2]
 
     @classmethod
-    def stationary(cls, team, wide, depth, time, height=1.8, gait_style=None, balance=None):
+    def stationary(cls, team, wide, depth, time, height=1.8, gait_style=None, balance=None, strength=None):
         direction = 1 if team == 0 else -1
         xy = (105 * (depth if team == 0 else 1-depth), 34+34*direction*wide)
         facing = 0. if team == 0 else math.pi
-        return cls((*xy, 0., 0.), facing, PlayerIntent(xy, facing, time, 0.), height=height, gait_style=gait_style, balance=balance)
+        return cls((*xy, 0., 0.), facing, PlayerIntent(xy, facing, time, 0.), height=height, gait_style=gait_style, balance=balance, strength=strength, mass=body_mass(height, strength))
 
 
     def advance(self, start, end, *, metrics=None, **limits):
@@ -656,12 +702,135 @@ class PhysicalPlayer:
             # longer look ahead uses the stride's average, one body weight.
             from body import flight_time
             limits.update(load=self.gait.rise[2],coast=flight_time(math.hypot(*self.state[2:]),self.height,self.gait.style))
+            if self.sway is not None: limits.update(self._braced(limits))
         return self._step_gait(self._move(start, end, metrics=metrics, **limits), start, end)
+
+    @property
+    def stride_velocity(self):
+        """The velocity its legs are striding at: its own, unless it is down."""
+        return self.state[2:] if self.dive is None or self.gait is None else self.gait.velocity
+
+    @property
+    def bracing(self):
+        """The hardest it can push along the ground against a body, m/s^2."""
+        return BRACE[0]+BRACE[1]*(STRENGTH if self.strength is None else min(1.,max(0.,self.strength/99)))
+
+    def _braced(self, limits):
+        """Movement limits of a body pushing back at a contact.
+
+        Leaning into it, the feet push harder than they do unopposed, up to
+        ``bracing``; what keeps the body upright is not there to steer it.
+        """
+        spare=1-min(1.,self.imbalance)
+        extra=math.hypot(*self.sway[4:])
+        return {name:max(1e-6,spare*max(limits[name],min(self.bracing,limits[name]+extra)))
+                for name in ('accel','brake','lateral_accel') if limits.get(name) is not None}
+
+    @property
+    def imbalance(self):
+        """How far out of balance it is: at 1 its feet can no longer save it.
+
+        A body goes over only as fast as it moves or turns that way: one
+        stopped in its tracks has lost its stride, not its balance.
+        """
+        if self.sway is None: return 0.
+        ux,uy,wx,wy,*_=self.sway
+        size=math.hypot(ux,uy)
+        if not size: return 0.
+        moving=max(0.,(self.state[2]*ux+self.state[3]*uy)/size)+max(0.,(wx*ux+wy*uy)/size)
+        return min(size,moving)/self.balance_limit((ux,uy))
+
+    def balance_limit(self, direction):
+        """The sudden velocity (m/s) that direction the feet can still get under."""
+        length=math.hypot(*direction)
+        forward,right,_=body_frame(self.facing)
+        ahead,across=((direction[0]*a[0]+direction[1]*a[1])/length if length else 0. for a in (forward,right))
+        lean=1/math.hypot(ahead/math.tan(RECOVERY_LEAN['front' if ahead>=0 else 'back']),across/math.tan(RECOVERY_LEAN['side'])) if length else 1.
+        rating=BALANCE if self.balance is None else min(1.,max(0.,self.balance/99))
+        centre=CENTRE_OF_MASS*self.height
+        return lean*math.sqrt(GRAVITY*centre)*(BALANCE_RANGE[0]+(BALANCE_RANGE[1]-BALANCE_RANGE[0])*rating)
+
+    def pushed(self, pushes, time, dt, caught=None):
+        """This body after ``pushes`` ((impulse N s, height m), ...) over ``dt``.
+
+        They change its velocity by impulse/mass. Its feet answer after a
+        delay, as in balance experiments, so a brief knock is carried until
+        they get under it, a steady push is leant into, and one harder than
+        the player can push back at throws it further and further off, until
+        it falls. ``caught`` is (side, direction from the obstacle) of a leg
+        something stopped in its swing, or swept off the turf.
+        """
+        x=sum(i[0] for i,_ in pushes)/self.mass; y=sum(i[1] for i,_ in pushes)/self.mass
+        centre=CENTRE_OF_MASS*self.height
+        ux,uy,wx,wy,ax,ay=self.sway or (0.,)*6
+        size=math.hypot(x,y)
+        if self.gait is not None and size:
+            # As far as it leans into the push, its weight already meets it.
+            forward,right,_=body_frame(self.facing)
+            along=(x/size,y/size)
+            lean=-sum((self.gait.lean[0]*f+self.gait.lean[1]*r)*a for f,r,a in zip(forward,right,along))
+            more=GRAVITY*math.tan(max(0.,lean))-(ax*along[0]+ay*along[1])
+            if more>0: ax+=more*along[0]; ay+=more*along[1]
+        gait=self.gait
+        short=(0.,0.)
+        if caught and gait is not None:
+            from body import catch_foot
+            gait,short=catch_foot(gait,*caught,self.position,self.state[2:],self.facing,self.height,time)
+        load=gait.rise[2] if gait is not None and gait.rise is not None else 1.
+        if self.jump is not None and time<self.jump.landing_at: load=0.
+        # About the foot it stands or next lands on, a push above the centre of
+        # mass tips the body more, and one below it less.
+        tip=[sum(i[k]*h for i,h in pushes)/self.mass/centre for k in (0,1)]
+        # Proportional and integral feedback, critically damped.
+        ax+=BALANCE_RATE**2*ux*dt; ay+=BALANCE_RATE**2*uy*dt
+        rx,ry=ax+2*BALANCE_RATE*ux,ay+2*BALANCE_RATE*uy
+        most=self.bracing*min(1.,load)
+        size=math.hypot(rx,ry)
+        if size>most:
+            # All they have: the rest is not stored up for later.
+            rx,ry=rx*most/size,ry*most/size
+            kept=min(1.,self.bracing/max(1e-9,math.hypot(ax,ay))); ax*=kept; ay*=kept
+        ux+=tip[0]; uy+=tip[1]; wx+=tip[0]-x; wy+=tip[1]-y
+        before=math.hypot(ux,uy)
+        ux-=rx*dt; uy-=ry*dt
+        if before:
+            left=min(1.,math.hypot(ux,uy)/before); wx*=left; wy*=left
+        # A caught foot comes down short of where it was to hold the body up:
+        # the same as so much more velocity to get under (XcoM, Hof 2005).
+        rate=math.sqrt(GRAVITY/centre)
+        ux+=short[0]*rate; uy+=short[1]*rate
+        sway=(ux,uy,wx,wy,ax,ay)
+        if not pushes and math.hypot(ux,uy)<1e-3 and math.hypot(ax,ay)<1e-2: sway=None
+        vx,vy=self.state[2]+x,self.state[3]+y
+        down=self.dive is not None and self.dive.launched_at<=time<self.dive.ready_at
+        if gait is not None and pushes and not down:
+            # The ground did not give this push, so the trunk does not line up
+            # with it; it is turned by it, about the hips.
+            forward,right,_=body_frame(self.facing)
+            turn=[sum(i[k]*(h-HIP_HEIGHT*self.height) for i,h in pushes)/(TRUNK_INERTIA*self.mass*self.height**2) for k in (0,1)]
+            gait=replace(gait,velocity=(gait.velocity[0]+x,gait.velocity[1]+y),
+                         lean_rate=tuple(r+turn[0]*a[0]+turn[1]*a[1] for r,a in zip(gait.lean_rate,(forward,right))))
+        after=replace(self,state=(*self.state[:2],vx,vy),gait=gait,sway=None if down else sway)
+        if after.imbalance<=1 or self.jump is not None and time<self.jump.landing_at: return after
+        length,speed=math.hypot(ux,uy),math.hypot(vx,vy)
+        decel=SLIDE_FRICTION*GRAVITY
+        fall=Dive(time,0.,(ux/length,uy/length),math.pi/2/FALL_TIME,time+FALL_TIME,speed/decel+GET_UP,decel,fall=True)
+        control=self.control if self.control is not None and self.control.ready_at<=time else None
+        return replace(after,sway=None,dive=fall,control=control)
 
     def _step_gait(self, after, start, end):
         """Carry the gait, if any, with the movement model's own state."""
         if after.gait is None or end <= start:
             return after
+        dive=self.dive
+        if dive is not None and end>dive.launched_at and start<dive.ready_at:
+            # Off its feet, the body carries its legs along as they were; the
+            # stride they were in dies away.
+            moved=tuple(b-a for a,b in zip(self.position,after.position))
+            feet={side:replace(foot,anchor=tuple(a+m for a,m in zip(foot.anchor,moved)))
+                  for side in ('left','right') for foot in (getattr(self.gait,side),)}
+            fade=math.exp(-(end-start)/STRIDE_FADE)
+            return replace(after, gait=replace(self.gait,velocity=tuple(v*fade for v in self.gait.velocity),**feet))
         from body import step_gait
         return replace(after, gait=step_gait(self.gait, after.position, after.state[2:], after.facing, after.height, start, end))
 
@@ -675,9 +844,10 @@ class PhysicalPlayer:
                 start=dive.launched_at
             x,y,vx,vy=current.state
             if start<=dive.launched_at: vx+=dive.push[0]; vy+=dive.push[1]
-            flight=0. if dive.ground_decel else max(0.,min(end,dive.landing_at)-start)
+            grounded=dive.ground_decel and not dive.fall
+            flight=0. if grounded else max(0.,min(end,dive.landing_at)-start)
             x+=vx*flight; y+=vy*flight
-            recovery=max(0.,min(end,dive.ready_at)-max(start,dive.launched_at if dive.ground_decel else dive.landing_at))
+            recovery=max(0.,min(end,dive.ready_at)-max(start,dive.launched_at if grounded else dive.landing_at))
             if recovery and math.hypot(vx,vy)>SPEED_EPSILON:
                 # Use the same ground braking law for the landing slide without
                 # allowing a new target to accelerate a grounded keeper.

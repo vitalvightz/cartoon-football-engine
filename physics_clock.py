@@ -10,7 +10,7 @@ import zlib
 # Experimental geometry; enable only in isolated validation.
 CONNECTED_LEG_GEOMETRY = False
 from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, effective_mass_range, EFFECTIVE_MASS_RANGES, GROUND_REST_SPEED, ground_launch_speed, ground_motion, swept_contact, in_box, boundary_restart
-from movement import PhysicalPlayer, PlayerIntent, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
+from movement import PhysicalPlayer, PlayerIntent, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, ballistic_vertical, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
 
 
 @dataclass(frozen=True)
@@ -86,42 +86,109 @@ def touching_companions(event, players, limits, time_origin):
     return tuple(found)
 
 
-def first_player_pair_contact(players, start, end, limits):
-    """Sweep upper-body colliders for approaching player pairs."""
-    poses={}
-    first=None
-    for (a, left),(b, right) in combinations(players.items(),2):
-        speed=max(limits['top'],math.hypot(*left.state[2:]),math.hypot(*right.state[2:]))
-        if math.dist(left.position,right.position)>3.6+2*speed*(end-start):
-            continue
-        for key,player in ((a,left),(b,right)):
-            if key not in poses:
-                future=player.advance(start,end,**limits)
-                poses[key]=[(before,after) for before,after in
-                            zip(body_zones(key,player,start),body_zones(key,future,end))
-                            if before.zone in ('torso','chest','head')
-                            or before.zone.endswith(('_arm','_hand'))]
-        relative_velocity=tuple(u-v for u,v in zip(left.state[2:],right.state[2:]))
-        for old_a,new_a in poses[a]:
-            for old_b,new_b in poses[b]:
-                before=tuple(u-v for u,v in zip(old_a.centre,old_b.centre))
-                after=tuple(u-v for u,v in zip(new_a.centre,new_b.centre))
-                delta=tuple(v-u for u,v in zip(before,after))
-                if sum(x*d for x,d in zip(before,delta))>=0:
-                    continue
-                radius=old_a.radius+old_b.radius
-                if any(min(u,v)>radius or max(u,v)<-radius for u,v in zip(before,after)):
-                    continue
-                fraction=swept_contact(before,after,(0.,0.,0.),radius)
-                if fraction is None or first is not None and fraction>=first[0]:
-                    continue
-                normal=tuple(x+fraction*d for x,d in zip(before[:2],delta[:2]))
-                length=math.hypot(*normal)
-                if length and sum(v*n for v,n in zip(relative_velocity,normal)) < -1e-8*length:
-                    first=(fraction,a,b,normal)
-    if first is not None:
-        fraction,a,b,normal=first
-        return start+fraction*(end-start),a,b,normal
+# Two bodies pressing together: a spring and damper, the damper coming in over
+# the first SETTLED_DEPTH so that contact starts from nothing. Fitted to
+# instrumented shoulder tackles (Seminati et al. 2016: 50 kg at 3.7 m/s gives
+# 2.8 kN and 170 N s over about .1 s); bodies part at a third of the speed
+# they meet at.
+CONTACT_STIFFNESS, CONTACT_DAMPING, SETTLED_DEPTH = 15e3, 700., .03     # N/m, N s/m, m
+# Heads, arms, lower legs and lifted thighs give way at their joints far sooner than trunks do
+# (estimate: about 200 N, a fending push, at 10 cm).
+LIMB_STIFFNESS = 2e3
+# A foot or shin this deep in a planted leg, or in a body on the ground, is
+# stopped, or swept off the turf, by it; a lighter brush slides past (estimate).
+CAUGHT = .03
+SWEPT_MASS = .06        # of the body's: a leg as felt at its foot (Winter)
+
+
+def body_parts(player,zones):
+    """(what stands firm, limbs that give way) of a body's collision spheres:
+    trunk, shoulders and the thighs it stands on; head, arms and other legs."""
+    firm,limbs,seen=[],[],set()
+    down=player.dive is not None
+    for zone in zones:
+        side,_,part=zone.zone.partition('_')
+        stands=part=='thigh' and getattr(player.gait,side).lift is None
+        shoulder=part=='arm' and zone.zone not in seen
+        seen.add(zone.zone)
+        (firm if zone.zone in ('torso','chest') or shoulder or stands or down and part in ('foot','shin','thigh') else limbs).append(zone)
+    return firm,limbs
+
+
+def pressing(firsts,seconds):
+    """How deep two groups of spheres overlap at most, along which horizontal
+    direction (from second to first) and at what height, or None."""
+    deepest,nx,ny,height,total=0.,0.,0.,0.,0.
+    for a in firsts:
+        for b in seconds:
+            dx,dy,dz=(u-v for u,v in zip(a.centre,b.centre))
+            reach=a.radius+b.radius
+            square=dx*dx+dy*dy+dz*dz
+            if square>=reach*reach or not square: continue
+            distance=math.sqrt(square)
+            depth=reach-distance
+            deepest=max(deepest,depth)
+            nx+=depth*dx/distance; ny+=depth*dy/distance; total+=depth
+            height+=depth*(a.centre[2]+b.centre[2])/2
+    # The overlaps' mean direction; its length is how much of it is horizontal.
+    return (deepest,(nx/total,ny/total),height/total) if total else None
+
+
+def caught_leg(player,limbs,other,blocks):
+    """(side, normal, height) of an upright player's lower leg that runs into
+    ``other``'s planted leg, or that ``other``'s fallen body runs into."""
+    if player.jump is not None or player.dive is not None: return None
+    travel=tuple(u-v for u,v in zip(player.state[2:],other.state[2:]))
+    for zone in limbs:
+        side,_,part=zone.zone.partition('_')
+        if part not in ('foot','shin'): continue
+        swinging=getattr(player.gait,side).lift is not None
+        for block in blocks:
+            if other.dive is None:
+                blocker,_,part=block.zone.partition('_')
+                if not swinging or part not in ('foot','shin') or getattr(other.gait,blocker).lift is not None: continue
+            gap=tuple(u-v for u,v in zip(zone.centre,block.centre))
+            apart=math.hypot(*gap[:2])
+            if (apart and math.hypot(*gap)<zone.radius+block.radius-CAUGHT
+                    and travel[0]*gap[0]+travel[1]*gap[1]<0): return side,(gap[0]/apart,gap[1]/apart),zone.centre[2]
+
+
+def press_players(players, time, dt):
+    """Bodies touching at ``time`` push each other apart for ``dt``, equally
+    and oppositely; how far each one gives way follows from its mass, its
+    push on the turf and its balance."""
+    bodies,pushes,caught={},{},{}
+    def body(key):
+        if key not in bodies: bodies[key]=body_parts(players[key],body_zones(key,players[key],time))
+        return bodies[key]
+    def reach(player):
+        return player.height*(1.1 if player.dive is not None else .5)
+    for (a,first),(b,second) in combinations(players.items(),2):
+        if math.dist(first.position,second.position)>reach(first)+reach(second): continue
+        (firm_a,limbs_a),(firm_b,limbs_b)=body(a),body(b)
+        closing=tuple(v-u for u,v in zip(first.state[2:],second.state[2:]))
+        for key,limbs,other,blocks in ((a,limbs_a,b,firm_b+limbs_b),(b,limbs_b,a,firm_a+limbs_a)):
+            leg=caught_leg(players[key],limbs,players[other],blocks) if key not in caught else None
+            if leg is None: continue
+            side,normal,height=leg
+            caught[key]=side,normal
+            if getattr(players[key].gait,side).lift is None:
+                # A planted leg is swept along by the body that hits it.
+                speed=sum((v-u)*n for u,v,n in zip(players[key].state[2:],players[other].state[2:],normal))
+                impulse=tuple(SWEPT_MASS*players[key].mass*speed*n for n in normal)
+                pushes.setdefault(key,[]).append((impulse,height))
+                pushes.setdefault(other,[]).append((tuple(-i for i in impulse),height))
+        for stiffness,one,other in ((CONTACT_STIFFNESS,firm_a,firm_b),(LIMB_STIFFNESS,limbs_a,firm_b+limbs_b),(LIMB_STIFFNESS,firm_a,limbs_b)):
+            touch=pressing(one,other)
+            if touch is None: continue
+            depth,normal,height=touch
+            speed=sum(v*n for v,n in zip(closing,normal))
+            force=stiffness*max(0.,depth+CONTACT_DAMPING/CONTACT_STIFFNESS*speed*min(1.,depth/SETTLED_DEPTH))
+            impulse=tuple(force*n*dt for n in normal)
+            pushes.setdefault(a,[]).append((impulse,height))
+            pushes.setdefault(b,[]).append((tuple(-i for i in impulse),height))
+    return {key:player.pushed(pushes.get(key,()),time,dt,caught.get(key)) if key in pushes or key in caught or player.sway is not None else player
+            for key,player in players.items()}
 
 
 def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exclude=(), exclude_zones=(), time_origin=0., cull=True, **ball_options):
@@ -134,11 +201,8 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
     absolute_start=time_origin+start
     if CONNECTED_LEG_GEOMETRY:
         players={key:with_gait(key,player,absolute_start) for key,player in players.items()}
-    pair=None
     if body_contacts:
         end=ball.ticks*PHYSICS_DT if ball.tick_fraction<1 else (ball.ticks+1)*PHYSICS_DT
-        if CONNECTED_LEG_GEOMETRY and len(players)>1:
-            pair=first_player_pair_contact(players,absolute_start,time_origin+end,limits)
         fixed=contacts
         available={k:v for k,v in players.items() if k not in exclude}
         cached={}
@@ -157,8 +221,7 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
                 result.extend(cached[key])
             return result
         contacts=candidates
-    clock_stop=pair[0]-time_origin if pair is not None else None
-    updated,events=step_ball_with_events(ball,players=contacts,clock_stop=clock_stop,**ball_options)
+    updated,events=step_ball_with_events(ball,players=contacts,**ball_options)
     end=updated.elapsed
     if end<start or end-start>PHYSICS_DT+1e-10:
         raise ValueError('Invalid shared physics interval')
@@ -169,11 +232,8 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
                 if companions: event['companions']=companions
     snapshots={key:player.advance(absolute_start,time_origin+end,**limits)
                for key,player in players.items()}
-    if events and events[-1]['kind']=='clock_stop':
-        events.pop()
-        _,a,b,normal=pair
-        left,right=snapshots[a],snapshots[b]
-        snapshots[a],snapshots[b]=resolve_player_normal_contact(left,right,normal,left.mass,right.mass)
+    if CONNECTED_LEG_GEOMETRY and body_contacts and end>start:
+        snapshots=press_players(snapshots,time_origin+end,end-start)
     return updated,snapshots,events
 
 def _upright_body_zones(key, player, time, *, include_control=True):
@@ -181,10 +241,10 @@ def _upright_body_zones(key, player, time, *, include_control=True):
     if CONNECTED_LEG_GEOMETRY:
         # Boots lift the standing body by their sole; the gait lowers it.
         z+=BOOT_SOLE
-        if player.gait is not None and player.jump is None and player.dive is None:
-            z-=pelvis_drop(player.gait,player.position,player.state[2:],player.facing,player.height,time)
+        if player.gait is not None and player.jump is None:
+            z-=pelvis_drop(player.gait,player.position,player.stride_velocity,player.facing,player.height,time)
     pose=replace(player.pose,facing=player.facing) if player.pose else player.facing
-    if CONNECTED_LEG_GEOMETRY and player.gait is not None and player.jump is None and player.dive is None:
+    if CONNECTED_LEG_GEOMETRY and player.gait is not None and player.jump is None:
         # The trunk leans with the gait's push, on top of any chosen lean.
         base=pose if isinstance(pose,BodyPose) else BodyPose(player.facing,(0.,0.),(.2,.25))
         pose=replace(base,lean=tuple(a+b for a,b in zip(base.lean,player.gait.lean)))
@@ -201,9 +261,9 @@ def _upright_body_zones(key, player, time, *, include_control=True):
         pose=replace(base,lean=bounded_lean(combined) if CONNECTED_LEG_GEOMETRY else combined)
         crouch=amount*command.crouch
     neutral=standing_contact_zones(key,origin,velocity,pose,player.height,crouch=crouch)
-    if CONNECTED_LEG_GEOMETRY and player.gait is not None and player.jump is None and player.dive is None:
+    if CONNECTED_LEG_GEOMETRY and player.gait is not None and player.jump is None:
         # The pelvis turns with the legs: each thigh comes forward with its hip.
-        turn,tilt=current_pelvis(player.gait,math.hypot(*player.state[2:]),player.height)
+        turn,tilt=current_pelvis(player.gait,math.hypot(*player.stride_velocity),player.height)
         forward,left=(math.cos(player.facing),math.sin(player.facing)),(-math.sin(player.facing),math.cos(player.facing))
         def turned(z):
             if not z.zone.endswith('_thigh'): return z
@@ -251,7 +311,13 @@ def grounded_shift(key,player,time):
              if CONNECTED_LEG_GEOMETRY else
              standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),
                                     replace(player.pose,facing=player.facing) if player.pose else player.facing,player.height))
-    return max(z.radius-(hip[2]+dive.rotate(tuple(a-b for a,b in zip(z.centre,hip)),time)[2]) for z in neutral)
+    ground=max(z.radius-(hip[2]+dive.rotate(tuple(a-b for a,b in zip(z.centre,hip)),time)[2]) for z in neutral)
+    if not dive.fall or ground>=0: return ground
+    # Knocked over in mid-stride, it drops to the turf first; back on its
+    # feet, the gait takes its height over again.
+    t=time-dive.launched_at
+    rise=player.gait.rise[1] if player.gait is not None and player.gait.rise is not None else 0.
+    return max(ground*dive.lying(time),min(0.,ballistic_vertical(rise,t)[0]))
 
 
 def dive_zones(zones,player,time):
@@ -289,12 +355,12 @@ def gait_feet(zones,player,time,include_control):
             owned={command.zone.split('_')[0]+'_foot'}
     free=[side for side in ('left','right') if side+'_foot' not in owned]
     pitches={}
-    drop=pelvis_drop(player.gait,player.position,player.state[2:],player.facing,player.height,time) if free else 0.
+    drop=pelvis_drop(player.gait,player.position,player.stride_velocity,player.facing,player.height,time) if free else 0.
     for side in free:
         name=side+'_foot'
         feet=[z for z in zones if z.zone==name]
         middle=tuple(sum(z.centre[i] for z in feet)/len(feet) for i in range(3))
-        target,pitches[side]=gait_foot(player.gait,side,player.position,player.state[2:],player.facing,player.height,time,drop)
+        target,pitches[side]=gait_foot(player.gait,side,player.position,player.stride_velocity,player.facing,player.height,time,drop)
         shift=tuple(t-m for t,m in zip(target,middle))
         zones=tuple(replace(z,centre=tuple(c+d for c,d in zip(z.centre,shift))) if z.zone==name else z for z in zones)
     return zones,{side:foot_yaw(player.gait,side,player.facing) for side in free},pitches
@@ -310,7 +376,7 @@ def body_zones(key,player,time,*,include_control=True):
         forward=body_frame(player.facing)[0]
         ground=player.jump.sample(time)[0] if player.jump else 0.
         yaws,pitches={},{}
-        if player.gait is not None and player.jump is None and player.dive is None:
+        if player.gait is not None and player.jump is None:
             zones,yaws,pitches = gait_feet(zones,player,time,include_control)
         for side in ("left", "right"):
             yaw=yaws.get(side)
@@ -319,11 +385,11 @@ def body_zones(key,player,time,*,include_control=True):
                                   foot_pitch=pitches.get(side))
         # The gait swings the arms unless an action is using them.
         swing=(arm_swing(player.gait,player.height)
-               if player.gait is not None and player.jump is None and player.dive is None
+               if player.gait is not None and player.jump is None
                and not (include_control and command is not None and command.ready_at<=time<command.end_at) else None)
         # The arms swing in the plane of the trunk, turned into a curve.
         upper=(body_frame(player.facing+trunk_turn(player.gait))[0]
-               if player.gait is not None and player.jump is None and player.dive is None else forward)
+               if player.gait is not None and player.jump is None else forward)
         zones = connected_arms(zones,upper,swing)
     return dive_zones(zones,player,time)
 
@@ -1816,7 +1882,7 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                     break
                 a=b
             incidents.append(incident)
-            if technique=='shoulder':
+            if technique=='shoulder' and not CONNECTED_LEG_GEOMETRY:
                 # Effective resistance from strength and balance.
                 ma=.75+.5*stability.get(defender,.5)
                 mb=.75+.5*stability.get(carrier,.5)

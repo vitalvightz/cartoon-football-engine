@@ -494,6 +494,9 @@ class Foot:
     yaw: float | None = None      # heading the boot points while planted
     landed: float | None = None   # clock time it last met the turf, if seen
     pitch: float | None = None    # boot pitch it left or met the turf with, if seen
+    # A swing something stopped: how high the foot was when it was caught. It
+    # drops to the turf there (``anchor``) instead of where it was heading.
+    caught: float | None = None
 
 
 @dataclass(frozen=True)
@@ -792,7 +795,7 @@ def meets_turf(gait, side, position, velocity, facing, height):
 
 
 # A swing is hurried or held back at most this much to meet the turf.
-SWING_HURRY = 2.5
+SWING_HURRY = 1.8
 
 
 def landing_rate(gait, position, velocity, facing, height, rate, dt):
@@ -872,6 +875,30 @@ def _keep_rhythm(angles, phase, beat, now, rate, dt):
             tuple(u+e for u,(_,e) in zip(speed, settled)))
 
 
+def catch_foot(gait, side, normal, position, velocity, facing, height, time):
+    """The gait once something stops a swinging foot or sweeps a planted one
+    away, and how much further ahead (x, y, m) of the body a stopped foot was
+    to hold it up. ``normal`` points from the obstacle to the foot: a foot
+    already swinging away from it is not stopped."""
+    foot = getattr(gait, side)
+    rate = _rate(gait, math.hypot(*velocity), height, side)
+    if foot.lift is None:
+        # Swept off the turf, it starts its next step.
+        at = dict(SIDES)[side]
+        return replace(gait, **{side: replace(foot, lift=gait.phase, land=at+math.ceil(gait.phase+.25-at), landed=None)}), (0., 0.)
+    if foot.caught is not None or not rate:
+        return gait, (0., 0.)
+    point, _, z = _foot_path(gait, side, position, velocity, facing, height, time, True)
+    left = max(0., foot.land-gait.phase)/rate
+    drop = min(left, max(1/240, math.sqrt(2*max(0., z)/GRAVITY)))
+    planned = touchdown(gait, side, position, velocity, facing, height, time, left)
+    pitch = gait_foot(gait, side, position, velocity, facing, height, time, pelvis_drop(gait, position, velocity, facing, height, time))[1]
+    short = tuple((a-v*left)-(b-v*drop) for a,b,v in zip(planned, point, velocity))
+    if sum(a*n for a,n in zip(short, normal)) >= 0:
+        return gait, (0., 0.)
+    return replace(gait, **{side: replace(foot, anchor=point, lift=gait.phase, land=gait.phase+rate*drop, pitch=pitch, caught=z)}), short
+
+
 def step_gait(gait, position, velocity, facing, height, start, end):
     """Advance the gait over [start, end] with the body's state at ``end``.
 
@@ -909,7 +936,7 @@ def step_gait(gait, position, velocity, facing, height, start, end):
             # It met the turf when its phase came round, part way through the tick.
             late = (phase-foot.land)/rate
             then = tuple(p-v*late for p,v in zip(position, velocity))
-            foot = Foot(touchdown(gait, side, then, velocity, facing, height, end-late), yaw=facing, landed=end-late)
+            foot = Foot(foot.anchor if foot.caught is not None else touchdown(gait, side, then, velocity, facing, height, end-late), yaw=facing, landed=end-late)
         feet[side] = foot
     def behind(side):
         hip = tuple(p+o for p,o in zip(position, _foot_offset(side, facing, height, velocity)))
@@ -1154,6 +1181,8 @@ def foot_point(gait, side, position, velocity, facing, height, radius, time=None
         return (*foot.anchor, radius)
     speed = math.hypot(*velocity)
     s = min(1., max(0., (gait.phase-foot.lift)/(foot.land-foot.lift)))
+    if foot.caught is not None:
+        return (*foot.anchor, radius+foot.caught*(1-s*s))
     rate = _rate(gait, speed, height, side)
     target = landing_point(side, position, velocity, facing, height, (foot.land-gait.phase)/rate if rate else 0., gait.style, gait.lean)
     blend = s*s*(3-2*s)
@@ -1337,7 +1366,7 @@ def _foot_path(gait, side, position, velocity, facing, height, time, reachable=F
         return foot.anchor, yaw, 0.
     x, y, z = foot_point(gait, side, position, velocity, facing, height, 0., time)
     s = (gait.phase-foot.lift)/(foot.land-foot.lift)
-    if reachable and s > .5:
+    if reachable and s > .5 and foot.caught is None:
         # Over the second half of the swing the foot heads for where it will
         # meet the turf (touchdown), which the body may not let it reach as
         # far as planned, so it lands where it was going.

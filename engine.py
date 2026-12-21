@@ -1118,7 +1118,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                 for k in line[t]:
                     if k not in physical_states or (active_restart and active_restart[0]=='kick_off'):
                         _,w,d=movement_positions[t][k]
-                        physical_players[k]=movement.PhysicalPlayer.stationary(t,w,d,clock,stature(k),gait_style(k),eff(k,'balance'))
+                        physical_players[k]=movement.PhysicalPlayer.stationary(t,w,d,clock,stature(k),gait_style(k),eff(k,'balance'),eff(k,'strength'))
             for k in line[j]:
                 if p(k)['pos']!='GK' and defensive_depth(k,j)>.30 and defense_rng.random()<.045*(eff(k,'stamina')/75)*(p(k)['professionalism']/10)*(1+.6*(score[j]>score[i]))*clamp((defensive_depth(k,j)-.30)/.45,.1,1)*(4 if p(k)['pos'] in ('LW','RW') else 1):
                     tracking.add(k); pos,w,d=position(k,j,'defend'); movement_targets[j].pop(k,None); movement_positions[j][k]=(pos,w,max(.30,d-(3+eff(k,'pace')/15)/105)); coordinated['recovery_runs']+=1; coordinated['recovery_runs_'+p(k)['pos']]+=1
@@ -1154,7 +1154,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     for k,(x,y) in physical_shape(i,kickoff=True).items():
                         t=0 if k in line[0] else 1; sign=1 if t==0 else -1
                         physical_players[k]=movement.PhysicalPlayer.stationary(
-                            t,(y-34)/34*sign,(x if t==0 else 105-x)/105,clock,stature(k),gait_style(k),eff(k,'balance'))
+                            t,(y-34)/34*sign,(x if t==0 else 105-x)/105,clock,stature(k),gait_style(k),eff(k,'balance'),eff(k,'strength'))
                 else:
                     zones={'deep_build_up':15.,'midfield_possession':52.5,'high_press':52.5,'attacking_third':82.,'box_possession':94.}
                     if physical_scenario not in zones: raise ValueError(f'Unknown physical diagnostic scenario: {physical_scenario}')
@@ -1166,16 +1166,16 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         for k,(x,y) in physical_shape(i if physical_mixed_actions else t).items():
                             if physical_mixed_actions and k not in line[t]: continue
                             physical_players[k]=movement.PhysicalPlayer.stationary(
-                                t,(y-34)/34*sign,(x if t==0 else 105-x)/105,clock,stature(k),gait_style(k),eff(k,'balance'))
+                                t,(y-34)/34*sign,(x if t==0 else 105-x)/105,clock,stature(k),gait_style(k),eff(k,'balance'),eff(k,'strength'))
                 holder=min((k for k in line[i] if role(k)!='GK'),key=lambda k:math.dist(physical_states[k].position,ball_state.position[:2]))
                 sign=1 if i==0 else -1; x,y=ball_state.position[:2]
                 # Stand the holder's left foot (stature units .095 across, .05 ahead) at the ball.
                 tall=stature(holder)
-                physical_players[holder]=movement.PhysicalPlayer.stationary(i,(y-34)/34*sign-.095*tall/34,(x if i==0 else 105-x)/105-.05*tall/105,clock,tall,gait_style(holder),eff(holder,'balance'))
+                physical_players[holder]=movement.PhysicalPlayer.stationary(i,(y-34)/34*sign-.095*tall/34,(x if i==0 else 105-x)/105-.05*tall/105,clock,tall,gait_style(holder),eff(holder,'balance'),eff(holder,'strength'))
                 if physical_scenario=='high_press':
                     for n,k in enumerate(sorted((k for k in line[1] if role(k)!='GK'),key=lambda k:math.dist(physical_states[k].position,(x,y)))[:3]):
                         px,py=x+2+n,y+(n-1)*3
-                        physical_players[k]=movement.PhysicalPlayer.stationary(1,(34-py)/34,(105-px)/105,clock,stature(k),gait_style(k),eff(k,'balance'))
+                        physical_players[k]=movement.PhysicalPlayer.stationary(1,(34-py)/34,(105-px)/105,clock,stature(k),gait_style(k),eff(k,'balance'),eff(k,'strength'))
                 for k,player in physical_players.items():
                     if player.capacity is None: physical_players[k]=replace(player,capacity=capacity(k),leap=leap(k))
                 frame=PhysicalFrame(ball_state,MappingProxyType(dict(physical_players)),clock,holder,holder,None)

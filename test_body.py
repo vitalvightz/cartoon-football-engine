@@ -255,52 +255,119 @@ class BodyGeometryTests(unittest.TestCase):
             self.assertAlmostEqual(loss,.5*(ma*mb/(ma+mb))*4**2)
             self.assertEqual(resolve_player_normal_contact(b,a,(-1.,0.),mb,ma),(b,a))
 
-    def test_shared_clock_applies_player_contact_between_ticks(self):
-        from dataclasses import replace
-        from unittest.mock import patch
-        from ball import BallState, BALL_RADIUS, PHYSICS_DT
-        from movement import PhysicalPlayer
-        from physics_clock import advance_tick,with_gait
 
-        a=PhysicalPlayer.stationary(0,0,50/105,0)
-        b=PhysicalPlayer.stationary(0,0,50.334/105,0)
-        a=replace(a,state=(*a.position,3.,0.),mass=55.).target((60.,34.),0.,0.)
-        b=replace(b,state=(*b.position,-1.,0.),mass=95.).target((40.,34.),0.,0.)
-        limits=dict(top=8.,accel=4.,brake=5.,turn_rate=4.,side_speed=4.,back_speed=3.)
-        initial=BallState((15.,20.,BALL_RADIUS))
-        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',False):
-            unrestricted,_,_=advance_tick(initial,{'a':a,'b':b},limits=limits,body_contacts=True)
-        self.assertAlmostEqual(unrestricted.elapsed,PHYSICS_DT)
-        # Connected legs swing ahead of the trunk, so start the bodies apart
-        # (no limb overlap) and let them close until their first contact.
-        a=replace(a,state=(a.position[0]-.6,*a.state[1:]))
+class PlayerContactTests(unittest.TestCase):
+    """Bodies that press, knock, trip and fall on the live clock."""
+    limits=dict(top=8.5,accel=5.5,brake=7.,lateral_accel=6.,turn_rate=7.,side_speed=4.5,back_speed=5.5)
+
+    def player(self, x, y, vx, vy, target, facing=0., mass=76., strength=75, balance=75, **more):
+        from movement import PhysicalPlayer, PlayerIntent
+        return PhysicalPlayer((x,y,vx,vy),facing,PlayerIntent(target,facing,0.,0.),mass=mass,strength=strength,balance=balance,**more)
+
+    def run_pair(self, a, b, seconds):
+        """[(time, players, pushes on a in N)] of two players on the shared clock."""
+        from unittest.mock import patch
+        from ball import BallState, BALL_RADIUS
+        from movement import PhysicalPlayer
+        from physics_clock import advance_tick
+        ball,players,rows,pushed=BallState((80.,10.,BALL_RADIUS)),{'a':a,'b':b},[],PhysicalPlayer.pushed
         with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
-            ball,players=initial,{'a':a,'b':b}
-            while round(ball.elapsed/PHYSICS_DT,9).is_integer() and ball.elapsed<.5:
-                before=ball
-                ball,players,events=advance_tick(ball,players,limits=limits,body_contacts=True)
-            after,_,_=advance_tick(ball,players,limits=limits,body_contacts=True)
-        self.assertGreater(ball.elapsed,before.elapsed)
-        self.assertLess(ball.elapsed,before.elapsed+PHYSICS_DT)
-        self.assertGreater(after.elapsed,ball.elapsed)
-        self.assertEqual(events,[])
-        # Alone, over the same ticks: a step's push goes with the feet's load,
-        # so only the live clock's own steps give the same path.
-        before_a,before_b=(with_gait(k,p,0.) for k,p in (('a',a),('b',b)))
-        now=0.
-        while now<ball.elapsed-1e-12:
-            then=min(ball.elapsed,(round(now/PHYSICS_DT)+1)*PHYSICS_DT)
-            before_a,before_b=(p.advance(now,then,**limits) for p in (before_a,before_b))
-            now=then
-        self.assertEqual((players['a'].position,players['b'].position),
-                         (before_a.position,before_b.position))
-        # Swinging arms lead the bodies, so the first touch can be a hand on
-        # the other trunk at an angle: momentum is kept on both axes and the
-        # bodies stop closing along the line they ran on.
-        for i in (2,3):
-            self.assertAlmostEqual(players['a'].state[i]*a.mass+players['b'].state[i]*b.mass,
-                                   before_a.state[i]*a.mass+before_b.state[i]*b.mass)
-        self.assertLess(players['a'].state[2]-players['b'].state[2],before_a.state[2]-before_b.state[2])
+            for _ in range(round(seconds*240)):
+                force={}
+                def spy(player, pushes, time, dt, caught=None):
+                    after=pushed(player,pushes,time,dt,caught)
+                    force[player.mass,player.position]=tuple(sum(i[k] for i,_ in pushes)/dt for k in (0,1)),after,player
+                    return after
+                with patch.object(PhysicalPlayer,'pushed',spy):
+                    ball,players,_=advance_tick(ball,players,limits=self.limits,body_contacts=True)
+                rows.append((ball.elapsed,players,list(force.values())))
+        return rows
+
+    def falls(self, rows, key):
+        return [t for t,p,_ in rows if p[key].dive is not None][:1]
+
+    def test_contact_matches_measured_shoulder_tackles(self):
+        # Seminati et al. (2016): a 50 kg bag at 3.7 m/s gives the tackler
+        # 2.4-3.4 kN and 160-180 N s over .095-.111 s.
+        from physics_clock import CONTACT_STIFFNESS as k, CONTACT_DAMPING as c, SETTLED_DEPTH as settled
+        dt,mass=1/240,50*80/130
+        speed,depth,peak,impulse,time=3.74,0.,0.,0.,0.  # s above 100 N, a sensor's threshold
+        while True:
+            depth+=speed*dt
+            if depth<=0: break
+            force=max(0.,k*depth+c*speed*min(1.,depth/settled))
+            speed-=force/mass*dt; peak=max(peak,force); impulse+=force*dt; time+=dt*(force>100)
+        self.assertTrue(2400<peak<3400,peak)
+        self.assertTrue(140<impulse<190,impulse)
+        self.assertTrue(.085<time<.125,time)
+
+    def test_pushes_are_equal_and_opposite(self):
+        rows=self.run_pair(self.player(20.,33.6,6.,.8,(80.,33.6),mass=90.),self.player(20.,34.4,6.,-.8,(80.,34.4),mass=65.),.5)
+        touching=0
+        for _,_,force in rows:
+            if len(force)<2 or not any(map(any,(f for f,_,_ in force))): continue
+            touching+=1
+            for k in (0,1):
+                self.assertAlmostEqual(sum(f[k] for f,_,_ in force),0.,delta=1e-6)
+                self.assertAlmostEqual(sum(p.mass*(p.state[2+k]-q.state[2+k]) for _,p,q in force),0.,delta=1e-9)
+        self.assertGreater(touching,12)     # sustained over many ticks, not one impulse
+
+    def test_a_shoulder_bump_staggers_the_lighter_player_more(self):
+        rows=self.run_pair(self.player(20.,33.67,6.,1.,(80.,33.67),mass=90.),self.player(20.,34.33,6.,-1.,(80.,34.33),mass=65.),1.)
+        heavy,light=(max(p[k].imbalance for _,p,_ in rows) for k in 'ab')
+        self.assertLess(heavy,light)
+        self.assertEqual(self.falls(rows,'a')+self.falls(rows,'b'),[])
+
+    def test_the_stronger_player_wins_a_sustained_push(self):
+        moved={}
+        for a,b in ((75,75),(95,40),(40,95)):
+            rows=self.run_pair(self.player(20.,34.,0.,0.,(20.45,34.),strength=a),self.player(20.5,34.,0.,0.,(20.05,34.),math.pi,strength=b),.5)
+            moved[a]=sum(p.position[0] for p in rows[-1][1].values())/2-20.25
+        self.assertLess(abs(moved[75]),.01)
+        self.assertGreater(moved[95],.05)
+        self.assertLess(moved[40],-.05)
+
+    def test_a_hard_hit_topples_and_a_soft_one_does_not(self):
+        for speed,down in ((1.,False),(5.,True)):
+            with self.subTest(speed=speed):
+                rows=self.run_pair(self.player(20.,34.,0.,0.,(20.,34.)),self.player(19.4,34.,speed,0.,(25.,34.) if down else (19.6,34.)),.8)
+                self.assertEqual(bool(self.falls(rows,'a')),down)
+
+    def test_a_fall_and_getting_up_are_continuous(self):
+        from physics_clock import body_zones
+        from unittest.mock import patch
+        rows=self.run_pair(self.player(17.,34.,5.,0.,(60.,34.)),self.player(20.,34.,0.,0.,(20.,34.)),4.)
+        self.assertTrue(self.falls(rows,'a')+self.falls(rows,'b'))
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            for key in 'ab':
+                before=None; lowest=9.
+                for t,players,_ in rows:
+                    player=players[key]
+                    zones=body_zones(key,player,t)
+                    self.assertGreater(min(z.centre[2]-z.radius for z in zones),-1e-6)
+                    lowest=min(lowest,next(z.centre[2] for z in zones if z.zone=='head'))
+                    down=player.dive is not None
+                    if down and before is not None:
+                        # No part of a falling body outruns a sprinter's foot.
+                        self.assertLess(max(math.dist(p.centre,q.centre) for p,q in zip(before,zones))*240,20.)
+                    before=zones
+                if self.falls(rows,key):
+                    self.assertLess(lowest,.4)
+                    self.assertIsNone(rows[-1][1][key].dive)
+
+    def test_a_stopped_foot_takes_the_support_with_it(self):
+        from body import steady_gait, catch_foot
+        for speed,trips in ((1.4,False),(7.,True)):
+            with self.subTest(speed=speed):
+                gait=steady_gait((20.,34.),(speed,0.),0.,1.8,.7,1.)  # left in mid-swing
+                self.assertIsNotNone(gait.left.lift)
+                caught,short=catch_foot(gait,'left',(-1.,0.),(20.,34.),(speed,0.),0.,1.8,1.)
+                self.assertIsNotNone(caught.left.caught)
+                self.assertGreater(short[0],0.)
+                player=self.player(20.,34.,speed,0.,(60.,34.),gait=gait).pushed((),1.,1/240,('left',(-1.,0.)))
+                self.assertEqual(player.dive is not None,trips)
+                # A foot swinging away from the obstacle is not stopped.
+                self.assertIs(catch_foot(gait,'left',(1.,0.),(20.,34.),(speed,0.),0.,1.8,1.)[0],gait)
 
 
 class AnatomyTests(unittest.TestCase):
