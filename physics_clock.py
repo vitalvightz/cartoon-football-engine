@@ -201,6 +201,9 @@ def swept_bodies(players,start,end,limits,*,time_origin=0.):
         current=player
         for lo,hi in zip(cuts,cuts[1:]):
             future=current.advance(lo,hi,**limits)
+            # Cuts a rounding error apart collapse once the origin is subtracted.
+            if hi-time_origin<=lo-time_origin:
+                current=future;continue
             active=command is not None and command.ready_at<=(lo+hi)/2<command.end_at
             sliding=player.dive and player.dive.ground_decel and player.dive.launched_at<=(lo+hi)/2<player.dive.ready_at-.35 and isinstance(command,FootControl) and command.action=='tackle_contact'
             initial_zones=body_zones(key,current,lo)

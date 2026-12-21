@@ -1222,7 +1222,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                                    (rate(carrier,'long_passing' if kind or c['distance']>30 else 'passing')+rate(carrier,'technique'))/2)/100
                             # Anticipated execution error (metres) is time an opponent gains.
                             error=0. if carry else c['distance']*((.025+.10*(1-skill)+.06*pressure) if kind else (.008+.035*(1-skill)+.012*pressure))
-                            margin=c['margin']-error/shadow_limits['top']
+                            # Metres of error become time for the opponent who threatens this route.
+                            rival_top=capacity(c['rival'])['top'] if c.get('rival') else shadow_limits['top']
+                            margin=c['margin']-error/rival_top
                             # Vision recognises threats; composure keeps that recognition under pressure.
                             vision=rate(carrier,'vision')/100*(1-.5*pressure*(1-rate(carrier,'composure')/100))
                             # Danger the passer misses scales a losing margin towards zero (safe for infinities).
@@ -1234,7 +1236,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             control=1-vision if c['controlled'] is False else 1.
                             # Time to act: the closing opponent must outlast the receiver's reaction.
                             # Arriving into a challenge is part of keeping the ball, for every route.
-                            room=1/(1+math.exp(-clamp((c['closing']/shadow_limits['top']-cue(receiver)[0])/.25,-30,30)))
+                            room=1/(1+math.exp(-clamp((c['closing']/rival_top-cue(receiver)[0])/.25,-30,30)))
                             safety=win*control*room
                             point=c['point'][:2]
                             onward=c['receiver'].state[2:]
@@ -1287,12 +1289,18 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             temperature=.5*(1.5-eff(carrier,'decision')/100)*spread+1e-9
                             # Control can only lower a value: test the physical reception only
                             # where the route could still carry at least 1% of the best weight.
-                            best=max(optimistic)
-                            for route,v in zip(keys,optimistic):
-                                c=routes[route]
-                                if c['controlled'] is None and math.exp((v-best)/temperature)>=.01:
+                            # Repeat against the current best: a downgraded leader can lift an
+                            # unchecked route above the 1% threshold, and it must be checked too.
+                            values=optimistic
+                            while True:
+                                best=max(values)
+                                pending=[route for route,v in zip(keys,values)
+                                         if routes[route]['controlled'] is None and math.exp((v-best)/temperature)>=.01]
+                                if not pending: break
+                                for route in pending:
+                                    c=routes[route]
                                     c['controlled']=passing.receivable(c['launch'],physical_states,route[0],cue,shadow_limits,clock,surface)
-                            values=[route_value(route,routes[route]) for route in keys]
+                                values=[route_value(route,routes[route]) for route in keys]
                             # Shooting competes on the same terms as every pass and carry.
                             choices=keys+[SHOT] if shooting_possible else keys
                             scores=values+[shot_value()] if shooting_possible else values

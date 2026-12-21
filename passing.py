@@ -84,7 +84,12 @@ def lead_target(origin, key, player, clock, limits, surface, max_distance=30):
         distance=math.dist(origin[:2],target)
     if distance>max_distance:
         target=tuple(a+(b-a)*max_distance/distance for a,b in zip(origin[:2],target))
-    return target
+    return on_pitch(target)
+
+
+def on_pitch(point):
+    """A ball delivered past a line is out of play: meet the receiver's run at the line."""
+    return (clamp(point[0],0.,105.),clamp(point[1],0.,68.))
 
 
 def lane_margin(origin, velocity, flight, defenders, players, cue, limits, surface):
@@ -103,8 +108,9 @@ def lane_margin(origin, velocity, flight, defenders, players, cue, limits, surfa
             delay,_=cue(d)
             run=max(0.,at-delay)
             approach=sum(v*(b-a)/gap for v,a,b in zip(body.state[2:],body.position,point))
-            ramp=min(run,max(0.,(limits['top']-approach)/limits['accel']))
-            travel=approach*at+.5*limits['accel']*ramp*ramp+limits['accel']*ramp*(run-ramp)
+            own={**limits,**(body.capacity or {})}
+            ramp=min(run,max(0.,(own['top']-approach)/own['accel']))
+            travel=approach*at+.5*own['accel']*ramp*ramp+own['accel']*ramp*(run-ramp)
             clearance=min(clearance,gap-travel-.5)
         margin=min(margin,clearance)
     return margin
@@ -256,7 +262,7 @@ def delivery_routes(origin, players, carrier, options, opponents, ground_targets
     A lofted target is refined to where the receiver will be when the flight ends;
     feasibility is the receiver's reach of the forecast path, not a height band.
     """
-    from ball import BallState, DEFAULT_ATMOSPHERE, aim_speed, routine_ground_pass_speed, trace_pass, forecast_ball, PHYSICS_DT
+    from ball import BallState, delivery_height, DEFAULT_ATMOSPHERE, aim_speed, routine_ground_pass_speed, trace_pass, forecast_ball, PHYSICS_DT
     routes={}
     team=(*options,carrier)
     for receiver in options:
@@ -278,7 +284,7 @@ def delivery_routes(origin, players, carrier, options, opponents, ground_targets
             if distance<.486: break
             kind='switch' if abs(dy)>25 and distance>30 else 'chipped'
             elevation=math.radians(25 if kind=='switch' else 30)
-            speed=aim_speed(distance,math.atan2(dy,dx),elevation,1.6,(0.,0.,0.),DEFAULT_ATMOSPHERE,None)
+            speed=aim_speed(distance,math.atan2(dy,dx),elevation,delivery_height(kind,distance,elevation),(0.,0.,0.),DEFAULT_ATMOSPHERE,None)
             if speed>max_speed: break
             horizontal=speed*math.cos(elevation)
             initial=BallState(origin,(horizontal*dx/distance,horizontal*dy/distance,speed*math.sin(elevation)))
@@ -293,5 +299,5 @@ def delivery_routes(origin, players, carrier, options, opponents, ground_targets
                     blocked=obstruction(initial,players,carrier,receiver,team,opponents,cue,jump_speeds,limits,clock,surface)
                     routes[receiver,kind]={**dict(race,target=target,distance=distance,launch=initial,controlled=None,obstructed=None),**(blocked or {})}
                 break
-            target=predicted
+            target=on_pitch(predicted)
     return routes

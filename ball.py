@@ -1151,6 +1151,13 @@ def trace_clearance(origin, displacement, lofted, surface=DEFAULT_SURFACE, atmos
     state,event,_=trace_shot(state,landing=True,surface=surface,atmosphere=atmosphere,properties=properties)
     return state,event
 
+def delivery_height(kind, distance, elevation):
+    """Aimed arrival height at the target. A pass to a receiver lands at them, dropping
+    through foot, thigh and chest height; a cross arrives at a descending, playable
+    height (short ones have less room to rise)."""
+    if kind in ('chipped','switch'): return BALL_RADIUS
+    return min(1.6,BALL_RADIUS+.5*distance*math.tan(elevation))
+
 def launch_delivery(origin, target, kind, skill, pressure, rng, team, atmosphere=DEFAULT_ATMOSPHERE, properties=None, max_speed=math.inf):
     """One delivery strike for ground passes, chipped passes and crosses."""
     dx,dy=(b-a for a,b in zip(origin,target))
@@ -1163,8 +1170,7 @@ def launch_delivery(origin, target, kind, skill, pressure, rng, team, atmosphere
     spin=(0.,0.,math.copysign(18,-dy*(1 if team==0 else -1))) if kind=='whipped_cross' else (0.,0.,0.)
     if elevation:
         e=math.radians(elevation)
-        # Aim for a descending, playable height; short deliveries have less room to rise.
-        height=min(1.6,BALL_RADIUS+.5*distance*math.tan(e)) if aerial else BALL_RADIUS
+        height=delivery_height(kind,distance,e) if aerial else BALL_RADIUS
         speed=aim_speed(distance,direction,e,height,spin,atmosphere,properties)
     else:
         e=0.
