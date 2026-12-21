@@ -369,3 +369,14 @@ Legacy regression: three fresh seeded legacy matches (first three fixtures, seed
 - Steady shuffles and backpedals have a smooth vertical path: at most 0.09 m/s change of pelvis vertical speed per tick, 2.7-3.3 cm travel.
 - The trunk lean followed its target through a first-order lag, so a step in the push (the movement model brakes at full rate from one tick to the next) set the lean turning at full rate at once. The head's velocity jumped by about 2.1 m/s in one tick as a shuffle began braking. The lean now turns critically damped (`LEAN_STIFFNESS`, 63% of a change after `LEAN_TIME` as before), carried in `Gait.lean_rate`. The jump is gone and gait metrics are unchanged.
 - Remaining: the arms are rate-limited without an acceleration limit, so an elbow that starts to straighten as a shuffle stops moves the hand by about 1.8 m/s in one tick. Not changed, since it would alter the validated arm swing.
+
+## Crossover steps: investigated, deferred to Stage 3
+
+Footballers use crossover steps in diagonal movement, defensive recovery, acceleration and shallow cuts (Premier League movement analysis). The body module never lets a foot cross the midline: `own_side` keeps each foot at least `STANCE_NARROWEST` (.04 of stature) on its own side when it lands, during its swing, in the steady gait and in the running level, and a planted foot lifts before the body's midline would pass it.
+
+Not a low-risk change, because that rule is currently the only thing keeping the legs apart:
+- No limb-against-limb contact is resolved. Leg separation is only asserted by a test (`test_shuffle_backpedal_and_diagonal_keep_the_feet_apart_and_smooth`).
+- The swing is a placeholder straight blend from lift point to landing point (`foot_point`, "until the swing is driven by knee flexion (A4)"). A crossover swing would sweep straight through the stance shin, so it needs a swing path routed in front of or behind the planted leg.
+- Choosing a crossover over a shuffle is a movement decision (readiness to reverse against ground covered). The existing turn-and-run choice (`travel_facing`) already covers longer recoveries by turning the hips.
+
+The anatomy allows it: hip adduction to 30° (`HIP_ABDUCTION`) and hip rotation to 45° (`HIP_ROTATION`) are already in the joint solver. Stage 3 plan: leg-to-leg contact between the swing and stance leg zones (preventing penetration, not midline crossing), a knee-driven swing that routes around the stance leg, then lifting the midline rule for crossover steps while shuffles keep their stance. The balance cost should come from the resulting base of support, not a penalty.
