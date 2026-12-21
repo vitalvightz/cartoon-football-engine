@@ -5,6 +5,7 @@ from unittest.mock import patch
 import engine
 import engine_legacy
 import movement
+import passing
 
 
 def verify():
@@ -31,5 +32,25 @@ def verify():
     print('Mental attributes, legal targets and spacing verified')
 
 
+def verify_receiver_selection():
+    def weights(geometries, room, skill):
+        return passing.select_receiver(geometries.__getitem__, lambda *a, **kw: .9,
+            [.5, .5], 0, None, lambda k, a: skill, lambda options, weights: weights,
+            'carrier', list(geometries), receiver_space=room)
+
+    # Equal safety/progression: proximity and space increase selection odds.
+    geometries={'near': (10, 0, 0), 'far': (40, 0, 0)}
+    low=weights(geometries, {'near': .5, 'far': .5}, 10)
+    high=weights(geometries, {'near': .5, 'far': .5}, 90)
+    assert high[0]/high[1] > low[0]/low[1] > 1
+    assert high[1] > 0  # Longer passes remain possible.
+    geometries={'marked': (20, 0, 0), 'open': (20, 0, 0)}
+    marked, free=weights(geometries, {'marked': .1, 'open': .9}, 80)
+    assert free > marked
+    assert weights({'only': (10, 0, 0)}, {'only': .5}, 80)[0] > 0
+    print('Receiver proximity, room and mental attributes verified')
+
+
 if __name__ == '__main__':
     verify()
+    verify_receiver_selection()
