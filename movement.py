@@ -43,10 +43,10 @@ class Capability:
         acc=n['acceleration']
         a0=2.2+4.6*(3*acc**2-2*acc**3)
         return cls(top=top, side_speed=top*(.55+.10*agi), back_speed=top*(.55+.12*agi),
-                   accel=a0*fatigue(1.6), brake=a0*(.50+.06*agi+.04*bal)*fatigue(1.9),
+                   accel=a0*fatigue(1.6), brake=a0*(.80+.12*agi+.08*bal)*fatigue(1.9),
                    lat_accel=a0*(.85+.25*agi+.10*bal)*fatigue(1.6),
                    turn_rate=math.radians(180+280*agi), turn_slow=1.90-.50*bal,
-                   jump_max=(.25+.47*n['jumping_reach']**1.10)*fatigue(1.7),
+                   jump_max=(.25+.35*n['jumping_reach']**1.10)*fatigue(1.7),
                    jump_sprint_loss=.40-.15*agi-.10*bal,
                    jump_recovery=.32+.78*(1-(.60*n['conditioning']+.40*bal))**1.20,
                    reaction_delay=.15+.20*(1-(.60*n['anticipation']+.40*n['decision'])),
