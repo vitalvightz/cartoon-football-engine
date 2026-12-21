@@ -3028,14 +3028,16 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         def overhit(frame,kicker,velocity):
             launches.append(frame)
             return launch(frame,kicker,(35.,0.,0.))
-        # Seed chosen for a corner -> goal kick -> goal sequence. Seed 8 relied on the
-        # reach search stepping over a defender beside a 35 m/s ball; she now receives it.
+        # Seed chosen for a goal followed by a corner. The overhit ball now
+        # deflects off players' legs (Batch 4B) and the shared reach search sees
+        # close bodies, so the earlier corner -> goal kick -> goal sequence (and
+        # seed 8) no longer occur; no seed below 48 reproduces it.
         with patch.object(engine.PhysicalFrame,'launch',overhit):
-            result=engine.match(engine.new(),h,a,random.Random(2),physical_pass_limit=3)
+            result=engine.match(engine.new(),h,a,random.Random(37),physical_pass_limit=3)
             first_launches=tuple(launches)
-            replay=engine.match(engine.new(),h,a,random.Random(2),physical_pass_limit=3)
+            replay=engine.match(engine.new(),h,a,random.Random(37),physical_pass_limit=3)
         self.assertEqual([setup['kind'] for setup in result['restart_setups']],
-                         ['corner','goal_kick','kick_off'])
+                         ['kick_off','corner'])
         self.assertEqual([(e['terminal']['kind'],e['restart']) for e in result['actions']],
                          [(e['terminal']['kind'],e['restart']) for e in replay['actions']])
         self.assertEqual(result['restart_setups'],replay['restart_setups'])
