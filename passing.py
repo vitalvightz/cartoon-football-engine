@@ -116,31 +116,24 @@ def physical_aerial_options(origin, targets, max_speed, surface, *, defenders=()
     from ball import BallState, BALL_RADIUS, DEFAULT_ATMOSPHERE, aim_speed, trace_pass, predict_trajectory, PHYSICS_DT
     feasible={}
     for receiver,target in targets.items():
-        if aerial_targets is not None:
-            # Iterate receiving position using this delivery's own flight time.
-            for _ in range(2):
-                dx,dy=target[0]-origin[0],target[1]-origin[1]
-                distance=math.hypot(dx,dy)
-                if distance<.486: break
-                elevation=math.radians(25 if abs(dy)>25 and distance>30 else 30)
-                direction=math.atan2(dy,dx)
-                speed=aim_speed(distance,direction,elevation,1.6,(0.,0.,0.),DEFAULT_ATMOSPHERE,None)
-                if speed>max_speed: break
-                horizontal=speed*math.cos(elevation)
-                end,event=trace_pass(BallState(origin,(horizontal*dx/distance,horizontal*dy/distance,speed*math.sin(elevation))),(dx/distance,dy/distance),distance,surface)
-                if not event or event['kind']!='target': break
-                target=players[receiver].advance(clock,clock+end.elapsed,**limits).position
-        dx,dy=target[0]-origin[0],target[1]-origin[1]
-        distance=math.hypot(dx,dy)
-        if distance<.486: continue
-        kind='switch' if abs(dy)>25 and distance>30 else 'chipped'
-        elevation=math.radians(25 if kind=='switch' else 30)
-        direction=math.atan2(dy,dx)
-        speed=aim_speed(distance,direction,elevation,1.6,(0.,0.,0.),DEFAULT_ATMOSPHERE,None)
-        if speed>max_speed: continue
-        horizontal=speed*math.cos(elevation)
-        initial=BallState(origin,(horizontal*dx/distance,horizontal*dy/distance,speed*math.sin(elevation)))
-        end,event=trace_pass(initial,(dx/distance,dy/distance),distance,surface)
+        # Reuse the same flight calculation for prediction and final evaluation.
+        for iteration in range(3 if aerial_targets is not None else 1):
+            dx,dy=target[0]-origin[0],target[1]-origin[1]
+            distance=math.hypot(dx,dy)
+            event=None
+            if distance<.486: break
+            kind='switch' if abs(dy)>25 and distance>30 else 'chipped'
+            elevation=math.radians(25 if kind=='switch' else 30)
+            direction=math.atan2(dy,dx)
+            speed=aim_speed(distance,direction,elevation,1.6,(0.,0.,0.),DEFAULT_ATMOSPHERE,None)
+            if speed>max_speed: break
+            horizontal=speed*math.cos(elevation)
+            initial=BallState(origin,(horizontal*dx/distance,horizontal*dy/distance,speed*math.sin(elevation)))
+            end,event=trace_pass(initial,(dx/distance,dy/distance),distance,surface)
+            if aerial_targets is None or iteration==2 or not event or event['kind']!='target': break
+            predicted=players[receiver].advance(clock,clock+end.elapsed,**limits).position
+            if math.dist(predicted,target)<.05: break
+            target=predicted
         if event and event['kind']=='target' and .5<=end.position[2]<=2.6:
             feasible[receiver]=kind
             if aerial_targets is not None: aerial_targets[receiver]=target
