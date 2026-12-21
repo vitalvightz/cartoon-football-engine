@@ -328,7 +328,7 @@ def body_zones(key,player,time,*,include_control=True):
     return dive_zones(zones,player,time)
 
 
-def takeoff_jump(ground,now,at,rise,capacity,foot,limits):
+def takeoff_jump(ground,now,at,rise,capacity,foot,limits,runup=True):
     """Take-off for an apex near ``at``, keeping to the ground plan's path.
 
     The air velocity aims at where the planned ground movement would be at
@@ -336,12 +336,12 @@ def takeoff_jump(ground,now,at,rise,capacity,foot,limits):
     """
     if rise<=0: return None
     base,gain,_=TAKEOFF[foot]
-    vertical=min(capacity*(base+gain),math.sqrt(2*GRAVITY*rise))
+    vertical=min(capacity*(base+(gain if runup else 0.)),math.sqrt(2*GRAVITY*rise))
     start=at-vertical/GRAVITY
     if start<=now: return None
     launch,end=ground.advance(now,start,**limits),ground.advance(now,at,**limits)
     wanted=tuple((b-a)/(at-start) for a,b in zip(launch.position,end.position))
-    planned=plan_takeoff(capacity,launch.state[2:],launch.facing,vertical,wanted,limits['top'],foot)
+    planned=plan_takeoff(capacity,launch.state[2:],launch.facing,vertical,wanted,limits['top'],foot,runup)
     if planned is None: return None
     vertical,push=planned
     return Jump(start,vertical,.25,push)
@@ -657,7 +657,8 @@ def earliest_reach(ball, path, key, player, delay, *, limits, time_origin, max_t
             ground=proposed
             # One-foot and two-foot take-offs; physics decides which reaches.
             for foot in TAKEOFF:
-                jump=takeoff_jump(ground,now,time_origin+at,rise,ceiling,foot,limits)
+                # A V2 ceiling already includes the approach speed: no second run-up gain.
+                jump=takeoff_jump(ground,now,time_origin+at,rise,ceiling,foot,limits,runup=not player.leap)
                 if jump is None or jump.launched_at<now+delay or player.jump and jump.launched_at<player.jump.ready_at:
                     continue
                 candidate=replace(ground,jump=replace(jump,recovery=recovery))

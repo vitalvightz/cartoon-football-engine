@@ -3022,22 +3022,17 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
                             for key,player in frame.players.items() if key.startswith(opponent+'/') and not key.endswith('/GK')))
         self.assertEqual(result['reset_counts'],{'kick_off':1})
 
-    def test_corner_goal_kick_and_kickoff_resume_on_persistent_clock(self):
+    def check_restarts_resume_on_persistent_clock(self,seed,kinds):
         import engine,random
         h,a=engine.fixtures()[0][0]; launch=engine.PhysicalFrame.launch; launches=[]
         def overhit(frame,kicker,velocity):
             launches.append(frame)
             return launch(frame,kicker,(35.,0.,0.))
-        # Seed chosen for a goal followed by a corner. The overhit ball now
-        # deflects off players' legs (Batch 4B) and the shared reach search sees
-        # close bodies, so the earlier corner -> goal kick -> goal sequence (and
-        # seed 8) no longer occur; no seed below 48 reproduces it.
         with patch.object(engine.PhysicalFrame,'launch',overhit):
-            result=engine.match(engine.new(),h,a,random.Random(37),physical_pass_limit=3)
+            result=engine.match(engine.new(),h,a,random.Random(seed),physical_pass_limit=3)
             first_launches=tuple(launches)
-            replay=engine.match(engine.new(),h,a,random.Random(37),physical_pass_limit=3)
-        self.assertEqual([setup['kind'] for setup in result['restart_setups']],
-                         ['kick_off','corner'])
+            replay=engine.match(engine.new(),h,a,random.Random(seed),physical_pass_limit=3)
+        self.assertEqual([setup['kind'] for setup in result['restart_setups']],kinds)
         self.assertEqual([(e['terminal']['kind'],e['restart']) for e in result['actions']],
                          [(e['terminal']['kind'],e['restart']) for e in replay['actions']])
         self.assertEqual(result['restart_setups'],replay['restart_setups'])
@@ -3055,6 +3050,17 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         self.assertEqual(result['physical_frame'].clock,result['clock'])
         self.assertEqual(result['physical_frame'].holder,result['holder'])
         self.assertIsNone(result['physical_frame'].restart)
+
+
+    # The overhit ball now deflects off players' legs (Batch 4B) and the shared
+    # reach search sees close bodies, so the earlier corner -> goal kick -> goal
+    # sequence no longer occurs for any seed below 48. Its parts are covered
+    # separately: seed 2 gives corner -> goal kick, seed 37 goal -> corner.
+    def test_corner_and_goal_kick_resume_on_persistent_clock(self):
+        self.check_restarts_resume_on_persistent_clock(2,['corner','goal_kick'])
+
+    def test_goal_kickoff_and_corner_resume_on_persistent_clock(self):
+        self.check_restarts_resume_on_persistent_clock(37,['kick_off','corner'])
 
     def test_mixed_actions_commit_and_replay_physical_endpoints(self):
         import engine, random
@@ -3335,6 +3341,17 @@ class IndividualMovementLimitTests(unittest.TestCase):
         self.assertAlmostEqual(movement.jump_height(leap,4.,10.),.7)
         sprint=movement.jump_height(leap,10.,10.)/.7
         self.assertTrue(.60<=sprint<=.85)
+
+    def test_v2_jump_ceiling_gets_no_second_runup_gain(self):
+        import movement
+        leap=dict(height=.7,agility=.5,balance=.5,recovery=.5)
+        for approach in (0.,3.,8.):
+            ceiling=math.sqrt(2*movement.GRAVITY*movement.jump_height(leap,approach,8.))
+            for runup,limit in ((False,1.),(True,1.08)):
+                vertical,_=movement.plan_takeoff(ceiling,(approach,0.),0.,10.,(approach,0.),8.,'two',runup)
+                self.assertLessEqual(vertical,ceiling*limit+1e-9)
+            # Without the second gain a two-foot jump reaches exactly the V2 ceiling.
+            self.assertAlmostEqual(movement.plan_takeoff(ceiling,(approach,0.),0.,10.,(approach,0.),8.,'two',False)[0],ceiling)
 
     def test_engine_applies_fatigue_once_per_capability(self):
         import engine,random

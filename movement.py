@@ -222,15 +222,17 @@ def push_reach(facing,direction):
     return 1/math.hypot(forward/(1 if forward>=0 else PUSH_BACK),side)
 
 
-def plan_takeoff(capacity,approach,facing,vertical,wanted,top,foot='two'):
+def plan_takeoff(capacity,approach,facing,vertical,wanted,top,foot='two',runup=True):
     """Jump for a planned vertical speed and wanted air velocity (m/s).
 
     The run-up is braked to the style's kept share; the rest of the push is
     shared between height and the horizontal change still wanted. Returns
     (Jump fields: vertical speed, horizontal push) or None if out of reach.
+    ``runup`` False means the capacity already includes the approach speed
+    (V2 jump_height), so the run-up gain is not applied a second time.
     """
     base,gain,kept=TAKEOFF[foot]
-    capacity*=base+gain*min(1.,math.hypot(*approach)/RUNUP)
+    capacity*=base+(gain*min(1.,math.hypot(*approach)/RUNUP) if runup else 0.)
     vertical=min(vertical,capacity)
     elevation=push_elevation(capacity,vertical)
     if elevation is None or vertical<=0: return None
