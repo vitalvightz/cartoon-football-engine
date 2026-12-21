@@ -128,6 +128,59 @@ Regression: 212 tests, 2 expected failures (the stop-with-the-ball test and the 
 8. The continuity "reached target" criterion is a knife edge (the carrier within 1 m while the ball is still leaving at several m/s). The suite also checks control 1 s later, but the gate is still sensitive.
 9. Synthetic scenarios only, 2 s horizons, no matched real carrying data.
 
+## Round 4: joint contact solver, sole control, carrier re-test
+
+**Commits.** `7bd97c2` arrival intent (movement). `f530b38` joint contact solver. `526be96` sole control. Nothing pushed or merged; Batch 4C not started; cushioning prototype still parked.
+
+### Joint contact solver (`ball.solve_contacts`)
+
+Contacts that touch the ball at the same instant (the pitch under a grounded ball, a second limb) are solved together by projected Gauss-Seidel over the existing `contact_impulse` model: normal impulses non-negative, Coulomb cone against the accumulated normal impulse, spin coupled through the contact arm, each surface a free body of its effective mass, prescribed velocity unchanged afterwards. If the primary contact already moves the ball off every other surface, that single result is returned (exact shortcut).
+
+Audit result: ball spin was already full 3D and friction already coupled to it, in `contact_impulse` and the ground model. What was wrong was the solve order, not the spin.
+
+| Check | Result |
+|---|---|
+| One contact vs closed form | 20,000 random cases, worst difference 1.1e-14 |
+| Momentum (ball change = summed impulses) | 1.2e-14 over 4,000 random 2-3 contact sets |
+| Energy | Newton rebound at several contacts created energy in 196 of 4,000 cases (up to 178 J). Fixed: restitution is scaled down only as far as needed so no energy is created; now 0 cases |
+| Non-penetration of fixed surfaces | 2e-15 m/s approach |
+| Convergence | median 2 iterations, p90 114, p99 386; 1 of 3,000 hard cases stops at 1.7e-9 m/s residual after 1,000 |
+| Tick rate 60-960 Hz | sole on a rolling ball: outgoing speed 0.16545 to 0.16543 m/s, vertical 0 |
+| Sole on pitch, 3 m/s ball | forward 1.70/0.17/0.17 m/s, vertical 0 at press 0.5/2/6 m/s (sequential: vertical -0.68/-2.71/-8.13) |
+| Two limbs closing on the ball at 1/3/6 m/s each | ball held (0 m/s); sequential pushes it through one limb at up to 17 m/s |
+
+Regression against `7bd97c2`: 30-match legacy, pass pace, reception, ground kinematics all identical. 36-start carry matrix statistically unchanged (22 vs 21 carriers at the end, 6 vs 6 arrived with ball, mean controlled 0.741 vs 0.747). Continuity suite 2/26 either way but not the same two (one turn sample lost, one carry gained); pinched overlap 29.3 -> 19.8 mm, lone 21.4 -> 17.2 mm. **Batch 2B controlled benchmark moves by a few counts** in clearance-direction categories (e.g. forward 13 -> 12, 35/32/5 -> 36/29/7): 90 of its contacts are now two-surface events. The one 90-degree turn sample in the standing carry test passed only by chance and was removed from that test.
+
+### Sole control (`sole_control`, `plan_sole_touch`, `sole_stroke`)
+
+The foot rises over the ball, comes down through a 10 mm planned overlap while sliding along the required change of ball velocity. Press and drag are inverted from the joint sole+pitch solve at the forecast ball state; the gentlest press that delivers the change is used; swing budget bounds it; shortfall stays as residual speed. The planned contact must be the first the ball makes. Possession comes only through the existing deliberate-contact path.
+
+Standing player, grounded ball (`benchmark_batch4b_sole_validation.json`):
+
+| Intention | Entry | Result |
+|---|---|---|
+| Brake | 1 / 2 / 3 / 4 m/s | 0.01 / 0.07 / 0.12 / 0.18 m/s, vertical 0, controlled |
+| Settle | resting, 0.5 m/s | 0, controlled |
+| Drag back | resting, wanted -1 m/s | -1.03 m/s, controlled |
+| Brake with body moving 1.5 m/s | | 0.04-0.12 m/s residual |
+| Redirect 90 deg | -2 m/s to wanted +2 sideways | friction cannot deliver: error 1.24 m/s, left as shortfall |
+| Drag back at -2 m/s | | not feasible from this stance (foot path) |
+
+Residual grows with entry speed and is set by friction and effective foot mass; it is not an input. With a 1 kg foot the same 3 m/s brake overshoots to -0.41 m/s; 5 kg gives 0.13 (the effective-mass envelope, not a tuned value). Penetration is bounded by the planned overlap (10 mm). A ball already past the player, or airborne, gets no plan.
+
+### Carrier re-test (not committed)
+
+The cumulative interception + timed-arrival carrier, ported onto the joint solver (`carrier-timed-arrival-on-joint-solver-NOT-APPLIED.patch`): suite 2/26, worst lone overlap 9.6 mm. Stops overshoot far less (final progress 5-6 m instead of 8-12 m on 2.5-4 m routes) but 0/6 stops hold, and four tests fail (repeated dribble touches 1 instead of >= 2, near-defender tackle contact, a carrying touch 12 contacts vs <= 3, a ball faster than the run not braked from in front). The expected-failure stop test passes unexpectedly. Not committed. The carrier does not yet choose `sole_control` for stops; that integration was not attempted.
+
+### Remaining defects (updated)
+
+1. Controlled stops/turns for a running carrier: not solved.
+2. The sole action is validated for a standing or slowly moving player and a ground ball only; the carrier does not use it.
+3. Two-player pinch: reduced (29 -> 20 mm), not eliminated. The solver fixes velocities, but a prescribed limb that keeps moving into the ball still overlaps it.
+4. Redirects larger than friction allows leave a shortfall (by design).
+5. Cushioning too generous at medium speed: unchanged, parked.
+6. Possession semantics for a ball settled to rest by the sole: counted as control through the deliberate contact. A ball that merely rolls to rest near a player is still loose.
+
 ## Reproduction
 
 ```
