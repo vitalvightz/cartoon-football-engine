@@ -1103,15 +1103,16 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     marker=min(defenders,key=lambda k:math.dist(origin[:2],frame.players[k].position),default=None)
                     nearest=math.dist(origin[:2],frame.players[marker].position) if marker else 5.
                     surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
+                    ground_arrivals,aerial_arrivals={},{}
                     targets,clear,margins=passing.physical_pass_options(
                         origin,physical_states,carrier,options,defenders,physical_shape(i)[carrier],
-                        clock,shadow_limits,cue,surface,max_distance=math.inf if physical_mixed_actions else 30, max_speed=ball_logic.striking_speed(eff(carrier,'shot_power')) if physical_mixed_actions else math.inf)
+                        clock,shadow_limits,cue,surface,max_distance=math.inf if physical_mixed_actions else 30, max_speed=ball_logic.striking_speed(eff(carrier,'shot_power')) if physical_mixed_actions else math.inf, arrivals=ground_arrivals if physical_mixed_actions else None)
                     aerial_margins={}
                     aerial_targets={}
                     aerial=passing.physical_aerial_options(origin,targets,ball_logic.striking_speed(eff(carrier,'shot_power')),surface,
                         defenders=defenders,players=physical_states,cue=cue,limits=shadow_limits,
                         skill=(eff(carrier,'long_passing')+eff(carrier,'technique'))/200,
-                        pressure=clamp((5-nearest)/3,0,1),margins=aerial_margins,clock=clock,aerial_targets=aerial_targets) if physical_mixed_actions else {}
+                        pressure=clamp((5-nearest)/3,0,1),margins=aerial_margins,clock=clock,aerial_targets=aerial_targets,arrivals=aerial_arrivals) if physical_mixed_actions else {}
                     if physical_mixed_actions:
                         # Perceived clearance: technical error and imperfect awareness, not an outcome roll.
                         awareness=mean([eff(carrier,a) for a in ('decision','vision','anticipation')])/100
@@ -1138,7 +1139,14 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             return distance,forward,1/(1+math.exp(clamp(routes[route],-30,30)))
                         def route_probability(k,route,geometry=None):
                             distance,_,_=geometry
-                            return clamp(.96+(eff(k,'passing')-70)/350-.0018*distance-.07*pressure*press[j],.35,.99)
+                            receiver,delivery=route
+                            velocity,height,flight=(aerial_arrivals if delivery else ground_arrivals)[receiver]
+                            future=physical_states[receiver].advance(clock,clock+flight,**shadow_limits)
+                            relative=math.dist(velocity,(*future.state[2:],0.))
+                            ability=mean([eff(receiver,a) for a in ('first_touch','technique','anticipation')])/100
+                            demand=(relative/35+max(0.,height-ball_logic.BALL_RADIUS)/2.6)*(1-.5*receiver_space[receiver])
+                            skill=eff(k,'long_passing' if delivery or distance>30 else 'passing')
+                            return clamp(.96+(skill-70)/350-.0018*distance-.07*pressure*press[j]-.25*demand*(1-ability)*awareness,.35,.99)
                         # Compare delivery clearance using the existing receiver scoring.
                         route_space={route:receiver_space[route[0]] for route in routes}
                         def route_eff(route,attribute):
