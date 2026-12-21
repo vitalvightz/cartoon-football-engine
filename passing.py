@@ -148,7 +148,7 @@ def contest(initial, path, players, receiver, opponents, cue, jump_speeds, limit
     from ball import PHYSICS_DT
     if arrival is None:
         gap,at,plan=earliest_reach(initial,path,receiver,players[receiver],cue(receiver)[0],limits=limits,time_origin=clock,
-            max_ticks=max(60,math.ceil(path.end_time/PHYSICS_DT)),jump_speed=jump_speeds.get(receiver),face_launch=True,prune=True)
+            max_ticks=max(60,math.ceil(path.end_time/PHYSICS_DT)),jump_speed=jump_speeds.get(receiver),face_launch=True,prune=True,bounded=True)
         if gap>0: return None
     else:
         at,plan=arrival,players[receiver]
@@ -157,17 +157,38 @@ def contest(initial, path, players, receiver, opponents, cue, jump_speeds, limit
     future=plan.advance(clock,at,**limits)
     # Nearest bodies first; each found touch shortens the horizon left to search.
     for k in sorted(opponents,key=lambda k:math.dist(players[k].position,future.position)):
-        g,t,intent=earliest_reach(initial,path,k,players[k],cue(k)[0],limits=limits,time_origin=clock,max_ticks=ticks,
-            jump_speed=jump_speeds.get(k),face_launch=True,prune=True)
+        g,t,_=earliest_reach(initial,path,k,players[k],cue(k)[0],limits=limits,time_origin=clock,max_ticks=ticks,
+            jump_speed=jump_speeds.get(k),face_launch=True,prune=True,bounded=True)
         if g<=0 and t<first:
             first=t
             ticks=max(1,math.ceil((first-clock)/PHYSICS_DT)-1)
-        # Reception pressure: where this opponent's own pursuit leaves them at the touch.
-        closing=min(closing,math.dist(intent.advance(clock,at,**limits).position,future.position))
+    # Reception pressure: the nearest opponent running at the receiving point.
+    for k in sorted(opponents,key=lambda k:math.dist(players[k].position,future.position))[:3]:
+        body=players[k]
+        chase=body.target(future.position,math.atan2(future.position[1]-body.position[1],future.position[0]-body.position[0]),clock,cue(k)[0])
+        closing=min(closing,math.dist(chase.advance(clock,at,**limits).position,future.position))
     point=path.position_at(min(path.end_time,at-clock))
     later=path.position_at(min(path.end_time,at-clock+PHYSICS_DT))
     velocity=tuple((b-a)/PHYSICS_DT for a,b in zip(point,later))
     return dict(time=at-clock,margin=first-at,point=point,velocity=velocity,receiver=future,jump=plan.jump is not None,closing=closing)
+
+
+def receivable(initial, players, receiver, cue, limits, clock, surface):
+    """Would the receiver, alone, bring this delivery under control?
+
+    Runs the authoritative reception chain (planned cushioning, first contact,
+    contact response) without other bodies, so it isolates control difficulty
+    from interference. The live trace still decides the real outcome.
+    """
+    from physics_clock import plan_receiving_control, trace_live_pass, trace_contact_response
+    delay,quality=cue(receiver)
+    planned=plan_receiving_control(initial,players[receiver],receiver,limits=limits,time_origin=clock,
+                                   reaction_delay=delay,quality=quality,surface=surface)
+    state,solo,contact=trace_live_pass(initial,{receiver:planned},limits=limits,time_origin=clock,surface=surface)
+    if contact is None or contact.get('kind')!='player_contact': return False
+    _,_,terminal,_=trace_contact_response(state,solo,contact,mass_bound='mid_mass',limits=limits,
+                                          time_origin=clock,max_ticks=240,surface=surface)
+    return bool(terminal and terminal['kind']=='controlled')
 
 
 def delivery_routes(origin, players, carrier, options, opponents, ground_targets, clock, limits, cue, jump_speeds, surface, max_speed):
@@ -188,7 +209,7 @@ def delivery_routes(origin, players, carrier, options, opponents, ground_targets
             initial=BallState(origin,velocity)
             path=forecast_ball(initial,math.ceil((2*distance/(speed+5+.06*distance)+1.)/PHYSICS_DT),surface=surface)
             race=contest(initial,path,players,receiver,opponents,cue,jump_speeds,limits,clock)
-            if race: routes[receiver,None]=dict(race,target=target,distance=distance)
+            if race: routes[receiver,None]=dict(race,target=target,distance=distance,launch=initial,controlled=None)
         for iteration in range(3):
             dx,dy=target[0]-origin[0],target[1]-origin[1]
             distance=math.hypot(dx,dy)
@@ -206,7 +227,7 @@ def delivery_routes(origin, players, carrier, options, opponents, ground_targets
                 # Include the first bounce: a receiver may take it on the drop.
                 path=forecast_ball(initial,math.ceil((end.elapsed+.75)/PHYSICS_DT),surface=surface)
                 race=contest(initial,path,players,receiver,opponents,cue,jump_speeds,limits,clock)
-                if race: routes[receiver,kind]=dict(race,target=target,distance=distance)
+                if race: routes[receiver,kind]=dict(race,target=target,distance=distance,launch=initial,controlled=None)
                 break
             target=predicted
     return routes

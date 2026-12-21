@@ -562,6 +562,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
             shape_targets=physical_shape(team)
             if physical_mixed_actions:
                 shape_targets.update(physical_support(team,kicker,initial.position[:2]))
+                if receiver in initial_players:
+                    # Instructed pressers close the intended receiver while the ball travels.
+                    shape_targets.update(press_targets(1-team,initial_players[receiver].position,clock,lambda k:shadow_limits))
             initial_players=plan_pursuit(initial,initial_players,candidates,limits=shadow_limits,
                 time_origin=clock,surface=physical_surface,jump_speeds=jump_speeds(candidates),teams=teams,receiver=receiver,shape_targets=shape_targets)
         elif contenders:
@@ -1163,10 +1166,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             margin+=(1-vision)*max(0.,-margin)*.75
                             # Seconds, compared on the pursuit planner's 60-tick cue resolution.
                             win=1/(1+math.exp(-clamp(margin/.25,-30,30)))
-                            # Control demand: ball speed relative to the receiving body, in running-speed units.
-                            relative=math.dist(c['velocity'],(*c['receiver'].state[2:],0.))
-                            ability=(skill if carry else mean([rate(receiver,a) for a in ('first_touch','technique')])/100)
-                            control=1/(1+(relative/shadow_limits['top'])*(1-ability)*(1+c['jump']))
+                            # Reception difficulty comes from the physical receiving chain; vision is
+                            # how much of it the passer recognises (the unaware assume it will be controlled).
+                            control=1-vision if c['controlled'] is False else 1.
                             safety=win*control
                             # Time to act: the closing opponent must outlast the receiver's reaction.
                             room=1/(1+math.exp(-clamp((c['closing']/shadow_limits['top']-cue(receiver)[0])/.25,-30,30)))
@@ -1182,11 +1184,19 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                                     -(1-safety)*risk*passing.pitch_value(point,j)*exposure-passing.pitch_value(origin[:2],i))
                         if routes:
                             keys=list(routes)
-                            values=[route_value(route,routes[route]) for route in keys]
+                            optimistic=[route_value(route,routes[route]) for route in keys]
                             # Decision sharpens the choice relative to how distinct the options are;
                             # poorer deciders sample more widely. Scale-free across pitch zones.
-                            spread=statistics.pstdev(values) if len(values)>1 else 0.
+                            spread=statistics.pstdev(optimistic) if len(optimistic)>1 else 0.
                             temperature=.5*(1.5-eff(carrier,'decision')/100)*spread+1e-9
+                            # Control can only lower a value: test the physical reception only
+                            # where the route could still carry at least 1% of the best weight.
+                            best=max(optimistic)
+                            for route,v in zip(keys,optimistic):
+                                c=routes[route]
+                                if c['controlled'] is None and math.exp((v-best)/temperature)>=.01:
+                                    c['controlled']=passing.receivable(c['launch'],physical_states,route[0],cue,shadow_limits,clock,surface)
+                            values=[route_value(route,routes[route]) for route in keys]
                             top=max(values)
                             weights=[math.exp((v-top)/temperature) for v in values]
                             selected=choose(keys,weights)
@@ -1194,7 +1204,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             for route,v,nv,w in zip(keys,values,neutral,weights):
                                 c=routes[route]
                                 decision_scores.append(dict(receiver=route[0],delivery=route[1] or 'ground',value=v,neutral_value=nv,weight=w,
-                                    margin=c['margin'],closing=c['closing'],distance=c['distance'],jump=c['jump']))
+                                    margin=c['margin'],closing=c['closing'],distance=c['distance'],jump=c['jump'],controlled=c['controlled']))
                             preferences=dict(preferred=keys[values.index(top)],preferred_neutral=keys[neutral.index(max(neutral))])
                             receiver,delivery=selected
                             target=routes[selected]['target']

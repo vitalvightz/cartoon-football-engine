@@ -63,5 +63,5 @@ def carry_routes(frame, carrier, defenders, marker, touch_xy, dribbling, cue, ju
         along=((body[0]-origin[0])*dx+(body[1]-origin[1])*dy)/length
         across=abs((body[0]-origin[0])*dy-(body[1]-origin[1])*dx)/length
         kind='dribble' if 0<along<length+1. and across<1. else 'carry'
-        routes[carrier+'#'+str(n),kind]=dict(race,target=target,distance=length,defender=marker)
+        routes[carrier+'#'+str(n),kind]=dict(race,target=target,distance=length,defender=marker,controlled=True)
     return routes
