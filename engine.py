@@ -1132,7 +1132,17 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         safe=[k for k in viable if route_margins[k]>=best-1.]
                     receiver_space={k:1-max((math.exp(-math.dist(physical_states[k].position,physical_states[d].position)/8)
                         for d in defenders),default=0) for k in (safe or viable)}
-                    receiver=passing.select_receiver(pass_geometry,pass_probability,direct,i,transition,eff,choose,
+                    def live_geometry(receiver):
+                        dx,dy=(b-a for a,b in zip(origin[:2],targets[receiver]))
+                        distance=math.hypot(dx,dy)
+                        obstruction=0.
+                        for d in defenders:
+                            px,py=(b-a for a,b in zip(origin[:2],physical_states[d].position))
+                            t=(px*dx+py*dy)/(distance**2+1e-9)
+                            if 0<t<=1:
+                                obstruction=max(obstruction,math.exp(-math.hypot(px-t*dx,py-t*dy)/3)*eff(d,'defend')/100)
+                        return distance,dx*(1 if i==0 else -1),obstruction
+                    receiver=passing.select_receiver(live_geometry,pass_probability,direct,i,transition,eff,choose,
                         carrier,safe or viable,pressure=clamp((5-nearest)/3,0,1),receiver_space=receiver_space) if viable else None
                     if receiver is None and marker is None:
                         stop='no_short_receiver';break
