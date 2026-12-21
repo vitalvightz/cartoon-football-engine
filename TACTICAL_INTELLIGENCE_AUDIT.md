@@ -233,10 +233,9 @@ its rate is not comparable with take-ons.
   reaction cue: it models *deliberate* touches, so a body already standing in the
   line of the ball is invisible to the decision, while the physics sweep
   correctly registers the contact. This exists in every run (18 such blocks in D,
-  19 in F, 33 in B) and rises to 27 in E. The likely link with support is that
-  supporters now form around the receiver rather than the passer, so the carrier
-  under press is left with fewer short outlets away from the presser. That link is
-  a hypothesis; the blind spot itself is measured.
+  19 in F, 33 in B) and rises to 27 in E. My first explanation, that the new
+  support leaves a pressed carrier with fewer short outlets, was **refuted** by
+  §6: with the blind spot fixed, old and new support offer the same outlets.
 
 ## 5. Remaining limitations and regressions
 
@@ -250,15 +249,14 @@ its rate is not comparable with take-ons.
    valuation (xG in place of xT at goal) with a physically aimed target.
 3. **Turnover exposure** is a goal-side count. It should be the existing reach
    search applied to the loss point (the counter race), limited to 2–3 bodies.
-4. **Passive blocking is invisible to the decision (regression in high press).**
-   `contest` races only deliberate touches; a body already in the ball's line in
-   the first ~0.25 s (opponent or teammate) is found only by physics. Fix: in
-   `contest`, sweep the early path against each nearby body's current motion
-   (the clear check `trace_live_pass` already performs at release) and treat a
-   hit as margin ≤ 0. This is the first thing to do next; it needs one more
-   controlled run to confirm it restores high-press reliability.
-5. **Runtime.** A detailed sequence takes 41–47 s vs 32 s on PR #8 (≈ +30–45 %;
-   run-to-run variation on this machine is about ±10 %),
+4. **Deliberate-search resolution.** Passive obstruction is now recognised
+   (§6). The deliberate reach search still samples every 0.25 s, so a touch
+   between its first and second sample can be missed: about 5 early touches per
+   run at 0.23–0.27 s. Finer early sampling in `earliest_reach` would close this,
+   at a cost in `contest`, the decision's largest expense.
+5. **Runtime.** A detailed sequence takes 41–62 s vs 32 s on PR #8. The
+   obstruction check adds a release trace per pass route (≈ +20 %); run-to-run
+   variation on this machine is large (±10–20 %, more when other work shares the CPUs),
    because the decision now evaluates ~22 physical routes per choice instead of a handful.
    The receiving-chain check is lazy; the next cost is the per-opponent reach
    search in `contest`.
@@ -270,3 +268,85 @@ its rate is not comparable with take-ons.
 8. Sample size: 60 sequences per run. Differences of a few percentage points
    (e.g. ground-pass 72 vs 75 %) are within noise; the chip, miscontrol,
    action-mix and high-press changes are not.
+9. **Possession after a block** uses the mid-mass contact response only; the
+   min/max mass branches the physics also evaluates are not raced.
+
+## 6. Passive obstruction, support outlets and choice sampling
+
+### 6.1 Passive obstruction (commits `ed98b6a`, `66441ff`)
+
+The release-clearance trace from `physical_pass_options` is extracted as
+`release_contact` and reused, not duplicated: the launched ball is traced
+against the bodies near it on their *current* motion, with their real body
+zones, momentum and the actual launch. Two kinds of touch are now distinct:
+
+* **Passive obstruction**: a contact before the body's first deliberate reach
+  sample (its reaction cue rounded up to the 0.25 s search step). Nobody reacts;
+  the ball meets a body already in its line.
+* **Deliberate interception**: everything later, raced by `contest` with
+  perception (cue), movement and reach as before.
+
+A block is **not** scored as a loss. The physical contact response
+(`trace_contact_response`, mid mass) deflects the ball, a further passive touch
+settles it outright, and otherwise the same reach race over the next 4 s decides
+which side gets there first. The route is then valued at that point with no time
+to act (`closing = 0`). A teammate in the line is handled the same way.
+
+The first run (G) exposed a bug: when the passing side could not reach the
+deflection the margin was −∞, the vision term added +∞, and the NaN was clamped
+to +30, so a lost route looked like a certain win (13 of 20 obstructed passes
+chosen). Unreached sides now arrive at the race horizon, and the vision term is
+written as the equivalent scaling of a losing margin.
+
+### 6.2 Do the new support positions give a pressed carrier outlets?
+
+Measured from each decision's own candidate set, with a pressed carrier meaning
+the nearest defender is under 3 m, and an outlet meaning a teammate under 15 m
+with a lead over 0.25 s and no obstruction. F2 is G2 with the support commit
+reverse-applied: old fixed slots, same obstruction fix.
+
+| | F2: old slots | G2: new support | H2: G2 + support during carries |
+|---|---|---|---|
+| short open outlets when pressed | 1.28 | 1.26 | 1.31 |
+| pressed decisions with none | 22 % | 20 % | 22 % |
+| pass intended | 68.0 % | 73.1 % | 70.6 % |
+| ground pass intended | 73.1 % | 78.5 % | 76.2 % |
+| high-press pass intended (n) | 70.0 % (50) | 63.0 % (54) | 55.6 % (54) |
+| other scenarios, pass intended | 65–73 % | 73–78 % | 69–78 % |
+| carry retained | 73.4 % | 73.1 % | 68.6 % |
+
+* Outlets are the same with either system. The new support is better in four
+  of five scenarios; its high-press gap (7 points) is about one standard error.
+  It is kept.
+* Support only forms while a pass travels: during carries teammates return to
+  shape. Reusing `physical_support` during carries (H2) did not add outlets,
+  because a carry lasts too short a time for supporters to reach new space. It
+  was measured and **not adopted**.
+* About a fifth of pressed decisions have no short open outlet under either
+  system. That is the shape of the opposing press against these squads, not a
+  support defect this data can attribute.
+
+### 6.3 Choice sampling (commit `8fdc05b`)
+
+The shared `choose` helper floors every weight at 0.01. With about 25 routes
+that put roughly 6 % of pass choices on routes rated below 1 %, on top of a
+temperature that already scales with `decision`. The detailed decision now
+samples its own softmax weights (G3); legacy and pass-only paths are unchanged.
+
+| | E | G | G2 | G3 (head) |
+|---|---|---|---|---|
+| change | – | + obstruction | + NaN fix | + no floor |
+| passes / carries / take-ons / shots | 250 / 165 / 18 / 36 | 253 / 170 / 19 / 34 | 253 / 171 / 17 / 35 | 234 / 185 / 19 / 38 |
+| pass intended / kept | 68.8 / 80.8 % | 68.0 / 77.9 % | 73.1 / 84.2 % | 72.2 / 83.8 % |
+| passes intercepted | 40 | 48 | 32 | 32 |
+| ground pass intended | 72.4 % | 71.5 % | 78.5 % | 75.7 % |
+| chips (intended) | 17 (41 %) | 22 (36 %) | 21 (29 %) | 9 (11 %) |
+| high-press pass intended | 51.0 % | 54.0 % | 63.0 % | 68.6 % |
+| opponent touch ≤ 0.35 s after strike | 27 | 27 | 20 | 17 |
+| carry retained | 72.7 % | 71.2 % | 73.1 % | 74.6 % |
+| sequence seconds mean | 43 | 51 | 51 | 62 |
+
+From E to the head, high-press passing recovers from 51 % to 69 % (D/F: 76 %),
+and early blocks fall from 27 to 17. Chips are now rare and still mostly fail;
+too few remain (9) to diagnose their reception further.
+
