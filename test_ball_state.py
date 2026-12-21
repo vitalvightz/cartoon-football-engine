@@ -3020,6 +3020,8 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         blocked=route({'d':at(31.2,34.)},['d'])
         self.assertEqual(blocked['obstructed'],'d')
         self.assertLess(blocked['obstruction_time'],.25)
+        # Bounded by the race horizon: the perceived value must never become NaN.
+        self.assertTrue(math.isfinite(blocked['margin']))
         # The same body beside the line is not an obstruction.
         self.assertIsNone(route({'d':at(31.2,37.)},['d'])['obstructed'])
         # Momentum counts: a body already running into the line meets the ball.

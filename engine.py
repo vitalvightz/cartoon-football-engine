@@ -1168,7 +1168,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             margin=c['margin']-error/shadow_limits['top']
                             # Vision recognises threats; composure keeps that recognition under pressure.
                             vision=rate(carrier,'vision')/100*(1-.5*pressure*(1-rate(carrier,'composure')/100))
-                            margin+=(1-vision)*max(0.,-margin)*.75
+                            # Danger the passer misses scales a losing margin towards zero (safe for infinities).
+                            if margin<0: margin*=1-.75*(1-vision)
                             # Seconds, compared on the pursuit planner's 60-tick cue resolution.
                             win=1/(1+math.exp(-clamp(margin/.25,-30,30)))
                             # Reception difficulty comes from the physical receiving chain; vision is

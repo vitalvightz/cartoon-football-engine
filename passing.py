@@ -150,7 +150,8 @@ def obstruction(initial, players, passer, receiver, own, opponents, cue, jump_sp
     at=clock+continued.elapsed
     bodies={k:after.get(k) or p.advance(clock,at,**limits) for k,p in players.items()}
     side_of={**{k:True for k in own},**{k:False for k in opponents}}
-    first={True:math.inf,False:math.inf}
+    # A side that cannot reach the ball within the race horizon arrives after it.
+    first={True:at+4.,False:at+4.}
     if touch is not None and touch.get('player') in side_of:
         # A further passive touch decides the loose ball outright.
         first[side_of[touch['player']]]=at
@@ -166,7 +167,7 @@ def obstruction(initial, players, passer, receiver, own, opponents, cue, jump_sp
                 if gap<=0 and t<first[side]:
                     first[side]=t
                     if side or t<first[True]: point=path.position_at(min(path.end_time,t-clock))
-    margin=0. if first[True]==first[False]==math.inf else first[False]-first[True]
+    margin=first[False]-first[True]
     # A scramble leaves no time to act: room and onward value follow from closing=0.
     return dict(margin=margin,point=point,closing=0.,controlled=True,obstructed=blocker,obstruction_time=state.elapsed-initial.elapsed)
 
