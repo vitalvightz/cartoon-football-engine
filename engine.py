@@ -364,7 +364,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
     def capacity(k):
         """Individual movement limits for the shared integrator (V2 sections 3-5)."""
         pace,acc,agi,bal=(rated(k,a) for a in ('pace','acceleration','agility','balance'))
-        top=4.5+6.4*pace**1.40
+        top=5.0+5.6*pace**0.85
         a0=2.2+5.0*(3*acc**2-2*acc**3)
         speed,push,stop=fatigue(k,1.4),fatigue(k,1.6),fatigue(k,1.9)
         return dict(top=top*speed,side_speed=top*(.55+.10*agi)*speed,back_speed=top*(.55+.12*agi)*speed,
