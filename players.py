@@ -34,13 +34,19 @@ def add_universal_attributes(p, key):
     rng=random.Random(key+':attributes')
     tr=p['traits']
     d,pa,de,pace=p['decision'],p['passing'],p['defend'],p['pace']
-    bases=dict(vision=.6*d+.4*pa, anticipation=.7*d+.3*de, concentration=.5*d+2.5*p['consistency'], positioning=.6*de+.4*d, off_the_ball=.7*d+.3*pace, teamwork=.5*d+2.5*p['professionalism'], technique=.6*pa+.4*p['finish'], first_touch=.7*pa+.3*d, dribbling=.5*pa+.3*pace+.2*p['finish'], agility=.7*pace+.3*d, acceleration=pace, balance=.5*p['strength']+.5*pace, work_rate=.6*p['stamina']+2*p['professionalism'], flair=.5*pa+.5*p['finish'], aggression=40+2*p['dirtiness'], long_passing=.8*pa+.2*d, heading=.6*p['jumping_reach']+.4*p['finish'], marking=.7*de+.3*d, long_shots=.8*p['finish']+.2*pa, shot_power=p['ovr'], free_kicks=.6*p['delivery']+.4*p['finish'], gk_reflexes=.8*p['keeping']+.2*pace, gk_handling=.9*p['keeping']+.1*d, gk_positioning=.8*p['keeping']+.2*d, gk_diving=.8*p['keeping']+.2*pace, gk_kicking=.6*p['keeping']+.4*pa, determination=2.5*p['professionalism']+2.5*p['ambition'], bravery=.5*p['strength']+.5*d, leadership=.5*d+2.5*p['professionalism'], pressure=2.5*p['temperament']+2.5*p['important_matches'])
-    bonuses={'vision':('vision',), 'concentration':('consistent','composed'), 'dribbling':('dribbler','flair'), 'acceleration':('rapid',), 'work_rate':('press','tireless'), 'flair':('flair',), 'aggression':('aggressive',)}
+    bases=dict(vision=.6*d+.4*pa, anticipation=.7*d+.3*de, concentration=.5*d+2.5*p['consistency'], positioning=.6*de+.4*d, off_the_ball=.7*d+.3*pace, teamwork=.5*d+2.5*p['professionalism'], technique=.6*pa+.4*p['finish'], first_touch=.7*pa+.3*d, dribbling=.5*pa+.3*pace+.2*p['finish'], agility=.7*pace+.3*d, acceleration=pace, balance=.5*p['strength']+.5*pace, work_rate=.6*p['stamina']+2*p['professionalism'], flair=.5*pa+.5*p['finish'], aggression=40+2*p['dirtiness'], long_passing=.8*pa+.2*d, heading=.6*p['jumping_reach']+.4*p['finish'], marking=.7*de+.3*d, long_shots=.8*p['finish']+.2*pa, shot_power=.5*p['strength']+.3*pace+.2*p['jumping_reach'], free_kicks=.6*p['delivery']+.4*p['finish'], gk_reflexes=.8*p['keeping']+.2*pace, gk_handling=.9*p['keeping']+.1*d, gk_positioning=.8*p['keeping']+.2*d, gk_diving=.8*p['keeping']+.2*pace, gk_kicking=.6*p['keeping']+.4*pa, determination=2.5*p['professionalism']+2.5*p['ambition'], bravery=.5*p['strength']+.5*d, leadership=.5*d+2.5*p['professionalism'], pressure=2.5*p['temperament']+2.5*p['important_matches'])
+    # Physical striking power: peak foot speed from lower-limb strength and explosive
+    # power (sprint, jump). Contact quality belongs to technique, applied as execution error.
+    bonuses={'vision':('vision',), 'concentration':('consistent','composed'), 'dribbling':('dribbler','flair'), 'acceleration':('rapid',), 'work_rate':('press','tireless'), 'flair':('flair',), 'aggression':('aggressive',), 'shot_power':('power',)}
     for attr,base in bases.items():
         adjustment=10*any(t in tr for t in bonuses.get(attr,()))
         if attr=='concentration' and 'distracted' in tr: adjustment-=20
         if attr=='work_rate' and 'lazy' in tr: adjustment-=20
-        p.setdefault(attr,round(clamp(base+adjustment+rng.randint(-7,7),1,99)))
+        draw=rng.randint(-7,7)
+        p.setdefault(attr,round(clamp(base+adjustment+draw,1,99)))
+        if attr=='shot_power':
+            # Frozen legacy reference keeps its original derivation and draw.
+            p.setdefault('legacy_shot_power',round(clamp(.6*p['finish']+.4*p['strength']+draw,1,99)))
 
 def add_benches(s):
     for t,raw in BENCHES.items():

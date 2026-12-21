@@ -2956,6 +2956,30 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         self.assertEqual(clear,['receiver'])
 
 
+    def test_receiver_selection_uses_proximity_and_room(self):
+        import passing
+        def weights(geometries, room, skill):
+            return passing.select_receiver(geometries.__getitem__, lambda *a, **kw: .9,
+                [.5, .5], 0, None, lambda k, a: skill, lambda options, weights: weights,
+                'carrier', list(geometries), receiver_space=room)
+        geometries={'near': (10, 0, 0), 'far': (40, 0, 0)}
+        low=weights(geometries, {'near': .5, 'far': .5}, 10)
+        high=weights(geometries, {'near': .5, 'far': .5}, 90)
+        self.assertGreater(high[0]/high[1], low[0]/low[1])
+        self.assertGreater(low[0]/low[1], 1)
+        marked, free=weights({'marked': (20, 0, 0), 'open': (20, 0, 0)}, {'marked': .1, 'open': .9}, 80)
+        self.assertGreater(free, marked)
+
+    def test_striking_power_is_physical_and_legacy_keeps_its_own(self):
+        import players
+        P=players.new()['players']
+        for q in P.values():
+            # Driven by strength, pace and jump, not by overall or finishing ability.
+            self.assertLessEqual(abs(q['shot_power']-(.5*q['strength']+.3*q['pace']+.2*q['jumping_reach'])),17)
+        weak=P['Omnitrix/Grey Matter']
+        self.assertLess(weak['shot_power'],weak['ovr']-40)
+        self.assertIn('legacy_shot_power',weak)
+
     def test_delivery_routes_race_receiver_against_opponents_on_forecast_path(self):
         import passing, movement, ball
         from dataclasses import replace

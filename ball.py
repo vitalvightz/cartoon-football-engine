@@ -344,7 +344,7 @@ def strike_velocity(kind,direction,shot_power,technique,rng,foot=1,placement=70,
     stress=pressure*(1-clamp(composure,1,99)/100)
     direction+=rng.gauss(0,.01+.08*placement_error+.04*error+.04*stability+.08*stress)
     elevation=math.radians((elevation if aim_elevation is None else aim_elevation)+rng.gauss(0,1+5*error+3*stability+4*stress))
-    speed*= (15+20*clamp(shot_power,1,99)/99)*max(.5,1+rng.gauss(0,.03+.12*error))
+    speed*=striking_speed(shot_power)*max(.5,1+rng.gauss(0,.03+.12*error))
     side=2*math.pi*(foot*side+rng.gauss(0,.15+2*error))
     top=2*math.pi*(top+rng.gauss(0,.15+2*error))
     c,s=math.cos(direction),math.sin(direction)
