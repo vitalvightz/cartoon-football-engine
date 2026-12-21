@@ -403,6 +403,33 @@ class PhysicalPlayer:
         return replace(self, state=state, facing=facing, active=active,
                        pending=None if active == self.pending else self.pending)
 
+    def advance_many(self, start, times, *, dt=1/240, **limits):
+        """``[self.advance(start, t) for t in times]`` in one pass over the movement grid.
+
+        ``advance`` integrates whole grid ticks and then one partial tick up to
+        its end time, so every result is the grid state before ``t`` plus that
+        same partial tick: identical arithmetic, without re-simulating from
+        ``start`` for each time. ``times`` must be ascending.
+        """
+        if self.dive is not None:
+            return [self.advance(start, t, **limits) for t in times]
+        first = math.floor(start/dt)
+        grid = [(start, self.state, self.facing, self.active, self.pending)]
+        out = []
+        for t in times:
+            k = max(0, math.ceil(t/dt)-first-1)
+            while len(grid) <= k:
+                at, state, facing, active, pending = grid[-1]
+                end = (first+len(grid))*dt
+                state, facing, active = step_reacting_player(state, facing, active, pending, at, end-at, **limits)
+                grid.append((end, state, facing, active, None if active == pending else pending))
+            at, state, facing, active, pending = grid[k]
+            if t > at:
+                state, facing, active = step_reacting_player(state, facing, active, pending, at, t-at, **limits)
+            out.append(replace(self, state=state, facing=facing, active=active,
+                               pending=None if active == self.pending else self.pending))
+        return out
+
     def target(self, xy, facing, time, delay=0., *, expected_at=None, arrival=None):
         old=self.pending or self.active
         if abs(math.remainder(facing-old.facing,math.tau))<=math.radians(.5): facing=old.facing

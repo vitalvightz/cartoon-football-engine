@@ -1210,19 +1210,21 @@ def plan_sole_touch(ball,player,key,wanted,*,quality,delay,limits,time_origin,su
     # The foot rises to a point above its approach before coming down; the
     # lowest lift that clears the ball on every tick of the approach is used.
     steps=max(1,math.ceil((touch-ready)/PHYSICS_DT))
+    # The body's run does not depend on the lift height: predict it once.
+    checks=[ready+(touch-ready)*i/steps-(PHYSICS_DT if i==steps else 0.) for i in range(1,steps+1)]
+    bodies=None
     sweep=None
     for height in (.10,.20,.30):
         lift_world=tuple(a+(height if i==2 else 0.) for i,a in enumerate(approach_world))
         candidate=positioned_sweep(key,future,foot.zone,local(approach_world),local(contact_world),4*segment,swing_limit,lift=local(lift_world))
         if candidate is None: continue
         command=FootControl(candidate,ready,quality,'sole_control')
+        if bodies is None: bodies=player.advance_many(now,checks,**limits)
         clear=True
-        for i in range(1,steps+1):
-            t=ready+(touch-ready)*i/steps-(PHYSICS_DT if i==steps else 0.)
-            moved_player=replace(player.advance(now,t,**limits),control=command)
+        for t,body_at in zip(checks,bodies):
             at_ball=path.position_at(min(path.end_time,t-time_origin))
             if any(z.zone==foot.zone and math.dist(z.centre,at_ball)<BALL_RADIUS+z.radius-1e-9
-                   for z in body_zones(key,moved_player,t)):
+                   for z in body_zones(key,replace(body_at,control=command),t)):
                 clear=False
                 break
         if clear:
