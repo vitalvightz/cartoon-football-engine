@@ -82,15 +82,29 @@ def ankle_tilt(shin, forward, clearance, half_length, side):
 
 
 # The ankle stays within about the AAOS hip range from the hip: up to 1.4
-# times its depth ahead (flexion) and .55 times behind (30° extension).
-REACH_AHEAD, REACH_BEHIND = 1.4, .55
+# times its depth ahead (flexion) and, behind, as far as the thigh at the
+# hip's 30° of extension carries it with the knee bent to reach that depth.
+REACH_AHEAD = 1.4
+
+
+def reach_behind(depth, upper, lower, thigh=None):
+    """Furthest the ankle can be behind the hip at ``depth`` below it, with
+    the thigh extended by ``thigh`` (default the hip's range) and the knee
+    bent as far as that depth needs."""
+    thigh = -HIP_FLEXION[0] if thigh is None else thigh
+    if depth > (upper+lower)*math.cos(thigh):
+        # Deeper than the straight leg at that angle: the leg reaches its
+        # full length before the hip's range (the knee never bends back).
+        return math.sqrt(max(0., (upper+lower)**2-depth*depth))
+    rest = depth-upper*math.cos(thigh)
+    return upper*math.sin(thigh)+math.sqrt(max(0., lower*lower-rest*rest))
 
 
 def leg_target(hip, target, floor, upper, lower, forward):
     """Keep the ankle below the hip and inside the reachable ground slice."""
     x,y,z = (t-h for h,t in zip(hip,target))
     z = max(floor-hip[2], min(-.35*upper, z))
-    ahead = max(REACH_BEHIND*z, min(-REACH_AHEAD*z, x*forward[0]+y*forward[1]))
+    ahead = max(-reach_behind(-z, upper, lower), min(-REACH_AHEAD*z, x*forward[0]+y*forward[1]))
     across = max(.63*z, min(-.63*z, -x*forward[1]+y*forward[0]))
     span = math.hypot(ahead, across)
     reach = math.sqrt(max(0., (upper+lower)**2-z*z))
@@ -315,9 +329,11 @@ CONTACT_LENGTH = .9
 # 1.34 m/s, Balasubramanian et al. 2010, so the ankle about .19 of stature);
 # joggers land nearly under the body (heel 9 cm ahead of the centre of mass
 # at about 3 m/s, Heiderscheit et al. 2011: the ankle about .067); sprinting
-# footballers reach out again (.24 of stature at the foot, ISBS 2022: the
-# ankle about .21 at 9 m/s).
-TOUCHDOWN_WALK, TOUCHDOWN_JOG, TOUCHDOWN_SPRINT = .19, .067, .21
+# footballers reach out again (toe .24 ± .03 of stature ahead of the centre
+# of mass at about 9 m/s, Garden et al., ISBS 2022, with the foot about flat
+# at touchdown: the ankle .77 of a .152-stature foot behind its toe, so
+# about .123 of stature ahead).
+TOUCHDOWN_WALK, TOUCHDOWN_JOG, TOUCHDOWN_SPRINT = .19, .067, .123
 JOG_SPEED, SPRINT_SPEED = 3., 9.
 # A body speeding up, braking or turning inclines over its feet: the ground
 # force passes through the centre of mass, so the feet land behind it,
@@ -721,9 +737,30 @@ def step_gait(gait, position, velocity, facing, height, start, end):
         foot = getattr(now, side)
         yaw = foot.yaw if foot.yaw is not None else facing
         ankle = roll_ankle(foot.anchor, yaw, stance_pitch(hip, foot.anchor, yaw, height, side, leg=stance_leg(speed, height, now.style)), height, side)
-        back = sum((h-a)*f for h,a,f in zip(hip, ankle, _frame(facing)[0]))
-        if back > REACH_BEHIND*(hip[2]-ankle[2]):
+        # Toe-off: a foot stays down while, rolled as far onto its ball as
+        # the ankle allows, the leg can keep it with the thigh extended no
+        # further than this speed's push-off (the knee wherever the leg's
+        # geometry puts it: rolling the heel up lets it bend). Once the
+        # other foot bears weight (walking's double support) the push-off
+        # is over: the foot rolls through pre-swing until its rhythm lifts
+        # it, bounded only by the hip's range.
+        other = now.right if side == 'left' else now.left
+        limit = toe_off_thigh(speed) if other.lift is not None else -HIP_FLEXION[0]
+        upper, lower = THIGH*height, SHIN*height
+        forward = (*_frame(facing)[0], 0.)
+        def extension(pitch):
+            at = roll_ankle(foot.anchor, yaw, pitch, height, side)
+            knee, _ = solve_limb(hip, at, forward, upper, lower, max_bend=KNEE_FLEXION)
+            return -hip_angles(hip, knee, forward, side)[0]
+        if min(map(extension, _pitches(hip, foot.anchor, yaw, height))) > limit:
             return True
+        # Nor does a runner sink to keep a foot down: alone on the turf, it
+        # leaves once the stance leg, rolled onto the ball, no longer reaches
+        # it from where the body's flight and bounce carry the hip.
+        if other.lift is not None:
+            carried = hip[2]+stance_drop(now, position, velocity, facing, height, end)-stance_drop(now, position, velocity, facing, height, end, free=side)
+            if _top((*hip[:2], carried), foot.anchor, yaw, height, side, leg=stance_leg(speed, height, now.style)) < carried-1e-9:
+                return True
         # A shuffling body arriving over its lead foot pushes off from it
         # before crossing it (by the next tick): the feet never cross.
         ahead = tuple(p+v*dt for p,v in zip(position, velocity))
@@ -731,8 +768,7 @@ def step_gait(gait, position, velocity, facing, height, start, end):
             return True
         # Sideways too: a foot the leg can no longer reach in a hard turn or
         # shuffle leaves the turf rather than being dragged along it.
-        upper, lower = THIGH*height, SHIN*height
-        reach = leg_target(hip, ankle, ankle_height(height), upper, lower, _frame(facing)[0])
+        reach = leg_target(hip, ankle, ankle_height(height), upper, lower, forward)
         return math.dist(reach, ankle) > 1e-6
     for side, at in SIDES:
         foot = feet[side]
@@ -985,6 +1021,29 @@ def _pitches(hip, anchor, yaw, height):
 STANCE_KNEE = tuple(map(math.radians, (10, 25)))
 
 
+# Push-off: the thigh's extension behind the vertical at toe-off rises
+# with speed and levels off: 15.5, 18.1, 21.6 and 24.7° at 2.78-4.44 m/s
+# (treadmill running, ISBS 2008), 28.7 ± 3.6° in maximal sprinting
+# (Frontiers 2019), and a hip extension of 6-10° walking at 0.8-1.7 m/s.
+# 29°·(1-exp(-v/2.9 m/s)) passes within about 2.4° of each, with no
+# threshold between walking and running.
+TOE_OFF_THIGH, TOE_OFF_SPEED = math.radians(29), 2.9
+
+
+def toe_off_thigh(speed):
+    """Thigh extension behind the vertical at toe-off, at this speed."""
+    return TOE_OFF_THIGH*(1-math.exp(-max(0., speed)/TOE_OFF_SPEED))
+
+
+def push_off_behind(speed, height, leg):
+    """How far behind the hip the ankle pushes off: the thigh at its
+    toe-off extension, the knee bent to the stance leg's length ``leg``."""
+    upper, lower = THIGH*height, SHIN*height
+    bend = math.acos(max(-1., min(1., (leg*leg-upper*upper-lower*lower)/(2*upper*lower))))
+    thigh = toe_off_thigh(speed)
+    return upper*math.sin(thigh)+lower*math.sin(thigh+bend)
+
+
 def stance_leg(speed, height, style=STYLE):
     """Hip-to-ankle length of the stance leg at this speed's least knee bend."""
     _, period, duty = gait_timing(speed, height, style)
@@ -1151,13 +1210,14 @@ def _walking_transfer(gait, position, velocity, facing, height, period, leg, tim
     return hold, descent
 
 
-def stance_drop(gait, position, velocity, facing, height, time):
+def stance_drop(gait, position, velocity, facing, height, time, free=None):
     """How far the pelvis sits below standing in boots.
 
     Walking forwards vaults over the planted leg; running, and moving
     sideways or backwards, holds a level low enough for the feet to land and
     push off where the gait puts them (running bounces on it). Either way
-    the legs always reach their feet, which roll on heel and ball.
+    the legs always reach their feet, which roll on heel and ball. With
+    ``free`` a side, that foot does not hold the body down.
     """
     standing = HIP*height+BOOT_SOLE
     speed = math.hypot(*velocity)
@@ -1181,8 +1241,15 @@ def stance_drop(gait, position, velocity, facing, height, time):
     slowing = braking(gait.lean, velocity, facing, height, gait.style)
     drop = 0.
     for side, _ in SIDES:
+        if side == free:
+            continue
         point, yaw, lift = _foot_path(gait, side, position, velocity, facing, height, time)
-        top = _top(_hip(side, position, facing, height, pelvis), point, yaw, height, side, lift, leg)
+        hip = _hip(side, position, facing, height, pelvis)
+        # A swinging foot behind the hip hangs from a folding knee (the heel
+        # rises towards the buttock): only the leg's full length bounds it.
+        trailing = (getattr(gait, side).lift is not None
+                    and sum((p-h)*v for p,h,v in zip(point, hip, velocity)) < 0)
+        top = _top(hip, point, yaw, height, side, lift, (THIGH+SHIN)*height if trailing else leg)
         need = standing+_hip_rise(side, pelvis, height)-top
         # A walker's landing foot draws the body down before it touches; a
         # runner's or shuffler's swinging leg does not pull the body off its
@@ -1222,7 +1289,7 @@ def stance_drop(gait, position, velocity, facing, height, time):
             # Touchdown, then push-off a duty factor of the stride later.
             # A foot lifts once the hip extends past its range behind it
             # (``overextended``), so it never pushes off further back.
-            behind = min(contact*(1-share), REACH_BEHIND*leg)
+            behind = min(contact*(1-share), push_off_behind(speed, height, leg))
             for reach, phase in ((contact*share, at), (-behind, at+duty)):
                 pelvis = pelvis_turn(phase, speed, height, gait.style)
                 hip = _hip(side, position, facing, height, pelvis)
