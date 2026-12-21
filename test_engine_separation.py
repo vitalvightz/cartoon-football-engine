@@ -17,6 +17,12 @@ def verify():
         result = engine_legacy.match(engine.new(), home, away, random.Random(42))
         assert support.called
     assert result == engine_legacy.match(engine.new(), home, away, random.Random(42))
+    long_passes=[p for p in result['pass_events'] if p.get('distance',0)>30 and 'reach_m' in p.get('physics',{})]
+    assert long_passes and any(p['completed'] for p in long_passes) and any(not p['completed'] for p in long_passes)
+    assert all(not p['completed'] or p['physics']['reachable'] for p in long_passes)
+    assert all(p['physics']['terminal']['kind']=='target' for p in long_passes if p['completed'])
+    assert all(p['end_xy']==p['physics']['end_xyz'][:2] for p in long_passes if not p['completed'])
+    print('Long passes derive completion from the existing trajectory')
     print('Legacy support isolated and deterministic')
 
     players = {'a': (43, 0), 'b': (54, -8), 'c': (54, 8)}
