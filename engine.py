@@ -1074,6 +1074,10 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                 holder=min((k for k in line[i] if role(k)!='GK'),key=lambda k:math.dist(physical_states[k].position,ball_state.position[:2]))
                 sign=1 if i==0 else -1; x,y=ball_state.position[:2]
                 physical_players[holder]=movement.PhysicalPlayer.stationary(i,(y-34)/34*sign-.171/34,(x if i==0 else 105-x)/105-.09/105,clock)
+                if physical_scenario=='high_press':
+                    for n,k in enumerate(sorted((k for k in line[1] if role(k)!='GK'),key=lambda k:math.dist(physical_states[k].position,(x,y)))[:3]):
+                        px,py=x+2+n,y+(n-1)*3
+                        physical_players[k]=movement.PhysicalPlayer.stationary(1,(34-py)/34,(105-px)/105,clock)
                 frame=PhysicalFrame(ball_state,MappingProxyType(dict(physical_players)),clock,holder,holder,None)
                 if physical_mixed_actions:
                     for k,target in physical_support(i,holder,frame.ball.position[:2]).items():
@@ -1126,6 +1130,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             for k,margin in routes.items():
                                 routes[k]=margin+(1-awareness)*max(0.,-margin)*.75
                     delivery=None
+                    decision_scores=[]
                     if physical_mixed_actions:
                         routes={(k,None):min(margins[k],0.) if k not in clear else margins[k] for k in margins}
                         routes.update({(k,aerial[k]):margin for k,margin in aerial_margins.items()})
@@ -1167,6 +1172,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             return eff(route[0] if isinstance(route,tuple) else route,attribute)
                         def choose_route(options,weights):
                             best={}
+                            decision_scores.extend(dict(receiver=route[0],delivery=route[1] or 'ground',weight=weight,tactical=tactical_value(route,route_probability(carrier,route,route_geometry(route)))) for route,weight in zip(options,weights))
                             for route,weight in zip(options,weights):
                                 if route[0] not in best or weight>best[route[0]][1]:
                                     best[route[0]]=(route,weight)
@@ -1252,7 +1258,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                                      first_contact_velocity=outcome['first_contact_velocity'])
                         if physical_mixed_actions: event.update(action='pass',carrier=carrier,role=role(carrier))
                     if physical_mixed_actions:
-                        event.update(nearest_defender=nearest,directness=direct[i],opponent_press=press[j])
+                        event.update(nearest_defender=nearest,directness=direct[i],opponent_press=press[j],decision_scores=decision_scores,selected_route=selected)
                     actions.append(event)
                     if physical_mixed_actions and event['action'] in ('pass','shot') and outcome['handling_review']:
                         stop='handling_review';break
