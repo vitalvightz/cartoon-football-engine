@@ -81,11 +81,16 @@ def ankle_tilt(shin, forward, clearance, half_length, side):
     return max(-limit, min(limit, pitch)), roll
 
 
+# The ankle stays within about the AAOS hip range from the hip: up to 1.4
+# times its depth ahead (flexion) and .55 times behind (30° extension).
+REACH_AHEAD, REACH_BEHIND = 1.4, .55
+
+
 def leg_target(hip, target, floor, upper, lower, forward):
     """Keep the ankle below the hip and inside the reachable ground slice."""
     x,y,z = (t-h for h,t in zip(hip,target))
     z = max(floor-hip[2], min(-.35*upper, z))
-    ahead = max(.55*z, min(-1.4*z, x*forward[0]+y*forward[1]))
+    ahead = max(REACH_BEHIND*z, min(-REACH_AHEAD*z, x*forward[0]+y*forward[1]))
     across = max(.63*z, min(-.63*z, -x*forward[1]+y*forward[0]))
     span = math.hypot(ahead, across)
     reach = math.sqrt(max(0., (upper+lower)**2-z*z))
@@ -134,7 +139,7 @@ def solve_leg(hip, target, floor, upper, lower, forward, side):
     return knee,end
 
 
-def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None):
+def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None, foot_pitch=None):
     """Pose existing leg spheres from the same hip, knee and foot target.
 
     Segment lengths scale with stature; no new colliders.
@@ -155,7 +160,8 @@ def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None
     knee,end=solve_leg(hip,target,ground+ankle_height(height),upper,lower,forward,side)
     from dataclasses import replace
     shin_axis=tuple(k-e for k,e in zip(knee,end))
-    pitch,roll=ankle_tilt(shin_axis,forward,1.,1.,side)
+    # A planted boot keeps the pitch it rolls to on the turf.
+    pitch,roll=ankle_tilt(shin_axis,forward,1.,1.,side) if foot_pitch is None else (foot_pitch,0.)
     boot=fit_boot(end,foot_forward or forward,pitch,roll,ground,height,side)
     out=[]
     fractions={shin: iter((.35,.78)), thigh: iter((.18,.61))}
@@ -265,6 +271,10 @@ STRIDE_COEFFICIENT, STRIDE_EXPONENT = 2.3, .3
 # 1.4 m/s, .36 running at 3.5 m/s and .22 sprinting at 8 m/s, and a swing time
 # of .37-.44 s at every running speed, as Weyand et al. (2000) measured.
 CONTACT_LENGTH = .9
+# Share of that travel done before the hip passes over the foot: footballers
+# touch down .24 of stature ahead of the body and push off .30 behind it
+# (ISBS sprint kinematics), so a foot lands a little under half ahead.
+TOUCHDOWN_SHARE = .24/.54
 # Slowest walking keeps a foot down for at most about three quarters of a stride.
 MAX_DUTY = .75
 # A leg's swing takes about .35-.45 s at every gait speed (Weyand et al. 2000);
@@ -329,12 +339,31 @@ def _rate(gait, speed, height):
 
 
 def landing_point(side, position, velocity, facing, height, remaining):
-    """Where a swinging foot lands: under the hip at mid-stance of the step."""
+    """Where a swinging foot lands: TOUCHDOWN_SHARE of its contact ahead of the hip."""
     speed = math.hypot(*velocity)
     _, period, duty = gait_timing(speed, height)
-    ahead = remaining+(duty*period/2 if speed else 0.)
+    ahead = remaining+(duty*period*TOUCHDOWN_SHARE if speed else 0.)
     offset = _foot_offset(side, facing, height)
     return tuple(p+v*ahead+o for p,v,o in zip(position,velocity,offset))
+
+
+def touchdown(gait, side, position, velocity, facing, height, time):
+    """Where a landing foot meets the turf: its landing point, or as far
+    towards it as the leg reaches from the hip where the body now is (a
+    runner's body is in flight and cannot drop to meet a far landing)."""
+    point = landing_point(side, position, velocity, facing, height, 0.)
+    hip = (*_hip(side, position, facing, height),
+           HIP*height+BOOT_SOLE-stance_drop(gait, position, velocity, facing, height, time))
+    def reaches(t):
+        at = tuple(h+t*(p-h) for h,p in zip(hip, point))
+        return _top(hip, at, facing, height, side) >= hip[2]
+    if reaches(1.):
+        return point
+    low, high = 0., 1.
+    for _ in range(16):
+        mid = (low+high)/2
+        low, high = (mid, high) if reaches(mid) else (low, mid)
+    return tuple(h+low*(p-h) for h,p in zip(hip, point))
 
 
 def steady_gait(position, velocity, facing, height, phase, time=None):
@@ -347,11 +376,11 @@ def steady_gait(position, velocity, facing, height, phase, time=None):
         local = (phase-start) % 1.
         if not speed or local < duty:
             since = local*period if speed else 0.
-            back = duty*period/2-since if speed else 0.
+            back = duty*period*TOUCHDOWN_SHARE-since if speed else 0.
             feet[side] = Foot(tuple(p+v*back+o for p,v,o in zip(position,velocity,offset)), yaw=facing)
         else:
             lift = phase-(local-duty)
-            back = (local-duty)*period+duty*period/2
+            back = (local-duty)*period+duty*period*TOUCHDOWN_SHARE
             feet[side] = Foot(tuple(p-v*back+o for p,v,o in zip(position,velocity,offset)), lift, phase-local+1, facing)
     return Gait(phase, feet['left'], feet['right'])
 
@@ -360,8 +389,8 @@ def step_gait(gait, position, velocity, facing, height, start, end):
     """Advance the gait over [start, end] with the body's state at ``end``.
 
     A foot lands at its stride phase where landing_point puts it, lifts when
-    its stance ends, or earlier once the body has passed it by half a contact
-    length (an acceleration, turn or stop the stride did not anticipate).
+    its stance ends, or earlier once the body has passed it further than its
+    push-off point (an acceleration, turn or stop the stride did not anticipate).
     """
     dt = end-start
     speed = math.hypot(*velocity)
@@ -370,12 +399,12 @@ def step_gait(gait, position, velocity, facing, height, start, end):
     # Over a long prediction the history is unknown: use the steady gait.
     if dt > .25:
         return steady_gait(position, velocity, facing, height, phase)
-    half = CONTACT_LENGTH*HIP*height/2
+    behind_limit = CONTACT_LENGTH*HIP*height*(1-TOUCHDOWN_SHARE)
     feet = {}
     for side, at in SIDES:
         foot = getattr(gait, side)
         if foot.lift is not None and phase >= foot.land:
-            foot = Foot(landing_point(side, position, velocity, facing, height, 0.), yaw=facing)
+            foot = Foot(touchdown(gait, side, position, velocity, facing, height, end), yaw=facing)
         feet[side] = foot
     def behind(side):
         hip = tuple(p+o for p,o in zip(position, _foot_offset(side, facing, height)))
@@ -386,6 +415,16 @@ def step_gait(gait, position, velocity, facing, height, start, end):
         side, at = min(SIDES, key=lambda s: (s[1]+duty-phase) % 1)
         phase = at+duty+math.floor(phase-at-duty)
         feet[side] = Foot(feet[side].anchor, phase, at+math.ceil(phase-at), feet[side].yaw)
+    def overextended(now, side):
+        # A planted foot the hip can no longer reach behind it without
+        # extending past its range pushes off (toe-off), as a person's does.
+        hip = (*_hip(side, position, facing, height),
+               HIP*height+BOOT_SOLE-stance_drop(now, position, velocity, facing, height, end))
+        foot = getattr(now, side)
+        yaw = foot.yaw if foot.yaw is not None else facing
+        ankle = roll_ankle(foot.anchor, yaw, stance_pitch(hip, foot.anchor, yaw, height, side), height, side)
+        back = sum((h-a)*f for h,a,f in zip(hip, ankle, _frame(facing)[0]))
+        return back > REACH_BEHIND*(hip[2]-ankle[2])
     for side, at in SIDES:
         foot = feet[side]
         other = feet['right' if side == 'left' else 'left']
@@ -398,7 +437,8 @@ def step_gait(gait, position, velocity, facing, height, start, end):
             behind = sum((a-h)*v for a,h,v in zip(foot.anchor, hip, velocity)) < 0
             if ends:
                 foot = Foot(foot.anchor, phase, at+math.ceil(phase-at), foot.yaw)
-            elif behind and math.dist(hip, foot.anchor) > half:
+            elif behind and (math.dist(hip, foot.anchor) > behind_limit
+                             or overextended(Gait(phase, feet['left'], feet['right']), side)):
                 if other.lift is None:
                     # The body outran the stride (a start, turn or speed-up):
                     # the rhythm restarts from this step, as a person's does.
@@ -447,23 +487,138 @@ def foot_point(gait, side, position, velocity, facing, height, radius, time=None
     return (*(a+blend*(b-a) for a,b in zip(foot.anchor,target)), radius+lift)
 
 
-def stance_drop(gait, position, velocity, facing, height, time):
-    """How far the pelvis sits below standing in boots so both legs reach their feet.
+def _hip(side, position, facing, height):
+    lateral = (.095 if side == 'left' else -.095)*height
+    return tuple(p+lateral*l for p,l in zip(position, _frame(facing)[1]))
 
-    The hips stay as high as the straight legs allow: walking vaults over the
-    planted foot and lowers between feet, and a foot about to land already
-    draws the body down before touchdown, so height changes continuously.
+
+def roll_ankle(anchor, yaw, pitch, height, side):
+    """Ankle of a planted boot pitched on the turf.
+
+    The boot rolls about the ball of the foot (pitch < 0, heel up) or its
+    heel (pitch > 0, toes up); that sphere stays where it touches the turf.
     """
+    x, _, z, _, _ = boot_spheres(height, side)[0 if pitch < 0 else 5]
+    c, s = math.cos(pitch), math.sin(pitch)
+    ahead = x-(x*c-z*s)
+    return (anchor[0]+ahead*math.cos(yaw), anchor[1]+ahead*math.sin(yaw),
+            ankle_height(height)+z-(x*s+z*c))
+
+
+# A boot pitches within the ankle's range: ahead of the hip it rolls on its
+# heel, toes up to the AAOS 20° dorsiflexion (heel strike); behind it, on
+# the ball of the foot, heel up to the 50° plantarflexion (push-off).
+def _pitches(hip, anchor, yaw):
+    ahead = (anchor[0]-hip[0])*math.cos(yaw)+(anchor[1]-hip[1])*math.sin(yaw)
+    limit = ANKLE_DORSIFLEXION if ahead > 0 else -ANKLE_PLANTARFLEXION
+    return tuple(limit*i/8 for i in range(9))
+
+
+def _reach(hip, anchor, yaw, pitch, height, side, lift=0.):
+    # Highest hip a straight leg allows over a boot at this pitch and lift.
     leg = (THIGH+SHIN)*height
-    forward, left = _frame(facing)
+    ankle = roll_ankle(anchor, yaw, pitch, height, side)
+    d = math.dist(hip[:2], ankle[:2])
+    return ankle[2]+lift+math.sqrt(max(0., leg*leg-d*d))
+
+
+def _top(hip, anchor, yaw, height, side, lift=0.):
+    return max(_reach(hip, anchor, yaw, p, height, side, lift) for p in _pitches(hip, anchor, yaw))
+
+
+def stance_pitch(hip, anchor, yaw, height, side, lift=0.):
+    """Least boot pitch that lets the leg reach a hip at this height.
+
+    A foot under the body stays flat; it rolls onto its heel ahead of the
+    body or its ball behind it only as far as the leg needs.
+    """
+    if _reach(hip, anchor, yaw, 0., height, side, lift) >= hip[2]:
+        return 0.
+    best = max(_pitches(hip, anchor, yaw), key=lambda p: _reach(hip, anchor, yaw, p, height, side, lift))
+    low, high = 0., best
+    for _ in range(16):
+        mid = (low+high)/2
+        low, high = (low, mid) if _reach(hip, anchor, yaw, mid, height, side, lift) >= hip[2] else (mid, high)
+    return high
+
+
+def _foot_path(gait, side, position, velocity, facing, height, time):
+    # (turf point under the ankle, boot heading, height above the turf).
+    foot = getattr(gait, side)
+    yaw = foot_yaw(gait, side, facing)
+    if foot.lift is None:
+        return foot.anchor, yaw, 0.
+    x, y, z = foot_point(gait, side, position, velocity, facing, height, 0., time)
+    return (x, y), yaw, z
+
+
+def gait_foot(gait, side, position, velocity, facing, height, time, drop):
+    """Ankle target and boot pitch of a foot the gait moves, with the pelvis
+    ``drop`` below standing: planted, it rolls on its heel or ball as far as
+    the leg needs; swinging, it carries the pitch it left or meets the turf with."""
+    point, yaw, lift = _foot_path(gait, side, position, velocity, facing, height, time)
+    hip = (*_hip(side, position, facing, height), HIP*height+BOOT_SOLE-drop)
+    pitch = stance_pitch(hip, point, yaw, height, side, lift)
+    x, y, z = roll_ankle(point, yaw, pitch, height, side)
+    return (x, y, z+lift), pitch
+
+
+def bounce(gait, speed, height):
+    """How far running lowers the pelvis below its height at mid-flight.
+
+    Morin et al. (2005) sine-wave spring-mass model with this gait's contact
+    and flight times: ballistic in the air, a half-sine ground force in stance.
+    It gives about 7 cm of vertical travel jogging and 4 cm sprinting.
+    """
+    _, period, duty = gait_timing(speed, height)
+    contact, flight = duty*period, period/2-duty*period
+    if not speed or flight <= 0:
+        return 0.
+    since = min((gait.phase-at) % 1 for _,at in SIDES)*period    # since touchdown
+    g = GRAVITY
+    if since < contact:
+        w = math.pi/contact
+        peak = g*math.pi/2*(flight/contact+1)                       # Fmax/m
+        z = -g*flight/2*since+peak/w*(since-math.sin(w*since)/w)-g*since*since/2
+        return g*flight*flight/8-z
+    since -= contact+flight/2
+    return g*since*since/2
+
+
+def stance_drop(gait, position, velocity, facing, height, time):
+    """How far the pelvis sits below standing in boots.
+
+    Walking vaults over the planted leg; running bounces on it at a level
+    low enough for its feet to land and push off where the gait puts them.
+    Either way the legs always reach their feet, which roll on heel and ball.
+    """
+    standing = HIP*height+BOOT_SOLE
+    speed = math.hypot(*velocity)
+    _, period, duty = gait_timing(speed, height)
+    flight = period/2-duty*period
+    # Running takes over from walking within about a step (flight time grows
+    # from nothing to a fifth of the step).
+    running = min(1., flight/(.2*period/2)) if speed and flight > 0 else 0.
     drop = 0.
-    for side in ('left', 'right'):
-        lateral = (.095 if side == 'left' else -.095)*height
-        hip = tuple(p+lateral*l for p,l in zip(position, left))
-        foot = foot_point(gait, side, position, velocity, facing, height, ankle_height(height), time)
-        d = math.dist(hip, foot[:2])
-        top = foot[2]+math.sqrt(max(0., leg*leg-d*d))
-        drop = max(drop, HIP*height+BOOT_SOLE-top)
+    for side, _ in SIDES:
+        point, yaw, lift = _foot_path(gait, side, position, velocity, facing, height, time)
+        need = standing-_top(_hip(side, position, facing, height), point, yaw, height, side, lift)
+        # A walker's landing foot draws the body down before it touches; a
+        # runner's swinging leg cannot pull the body out of its flight.
+        drop = max(drop, need if getattr(gait, side).lift is None else (1-running)*need)
+    if running:
+        # The running level: low enough to land where the gait puts a foot
+        # ahead of the hip and push off where it leaves it behind.
+        unit = tuple(v/speed for v in velocity)
+        contact = CONTACT_LENGTH*HIP*height
+        level = 0.
+        for side, _ in SIDES:
+            hip = _hip(side, position, facing, height)
+            for reach in (contact*TOUCHDOWN_SHARE, -contact*(1-TOUCHDOWN_SHARE)):
+                anchor = tuple(h+reach*u for h,u in zip(hip, unit))
+                level = max(level, standing-_top(hip, anchor, facing, height, side))
+        level -= GRAVITY*flight*flight/8
+        drop = max(drop, running*(max(0., level)+bounce(gait, speed, height)))
     return drop
 
 
@@ -524,8 +679,10 @@ def boot_spheres(height, side):
 
 def _mtp_axis(rows):
     (x1,y1,z1,_,_),(x5,y5,z5,_,_) = rows[0], rows[1]
-    length = math.dist((x1,y1,z1), (x5,y5,z5))
-    return (x5,y5,z5), ((x1-x5)/length, (y1-y5)/length, (z1-z5)/length)
+    # Oriented towards the foot's own left on either foot, so a positive
+    # turn about it bends the toes the same way on both.
+    sign = math.copysign(1/math.dist((x1,y1,z1), (x5,y5,z5)), y1-y5)
+    return (x5,y5,z5), ((x1-x5)*sign, (y1-y5)*sign, (z1-z5)*sign)
 
 
 def _rotate(v, axis, angle):

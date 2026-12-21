@@ -431,7 +431,7 @@ class GaitTests(unittest.TestCase):
             self.assertTrue(.4<froude<.6,froude)
         self.assertGreater(transition(1.99),transition(1.66))
 
-    def test_planted_feet_hold_their_spot(self):
+    def test_planted_feet_roll_without_sliding(self):
         for kwargs in (dict(stop_at=4.),dict(turn=(2.,(40.,60.))),dict(height=1.66),dict(height=1.99)):
             rows=_gait_run(**kwargs)
             for (t,_,before,a,_),(_,_,after,b,_) in zip(rows,rows[1:]):
@@ -441,8 +441,11 @@ class GaitTests(unittest.TestCase):
                         # A planted boot rests on the turf.
                         self.assertAlmostEqual(min(c[2]-r for c,r in b[side]),0.,places=9)
                     if first.lift is None and second.lift is None and first.anchor==second.anchor:
-                        for (p,_),(q,_) in zip(a[side],b[side]):
-                            self.assertLess(math.dist(p,q),1e-9,(kwargs,t,side))
+                        # It may roll on heel or ball, never slide: a sphere
+                        # touching the turf before and after stays put.
+                        touching=[(p,q) for (p,r),(q,s) in zip(a[side],b[side]) if p[2]-r<1e-4 and q[2]-s<1e-4]
+                        self.assertTrue(touching,(kwargs,t,side))
+                        self.assertLess(min(math.dist(p,q) for p,q in touching),1e-4,(kwargs,t,side))
 
     def test_steady_rhythm_matches_timing(self):
         from body import gait_timing
@@ -513,25 +516,114 @@ class FootTests(unittest.TestCase):
 
     def test_standing_boot_rests_flat_and_turned_boot_stays_rigid(self):
         from body import fit_boot, pose_boot, boot_spheres, TOE_EXTENSION
+        for side in ('left','right'):
+            self._boot_on_turf(side)
+
+    def _boot_on_turf(self,side):
+        from body import fit_boot, pose_boot, boot_spheres, TOE_EXTENSION
         height=1.8; ankle=(0.,0.,.0822)
-        rows=boot_spheres(height,'right')
-        flat=fit_boot(ankle,(1.,0.,0.),0.,0.,0.,height,'right')
+        rows=boot_spheres(height,side)
+        flat=fit_boot(ankle,(1.,0.,0.),0.,0.,0.,height,side)
         self.assertTrue(all(abs(c[2]-r)<1e-9 for c,r in flat))
         lifted=(0.,0.,.2)
         for pitch in (-.8,-.3,.3):
             for roll in (-.3,0.,.3):
                 for ankle_at in (ankle,lifted):
-                    boot=fit_boot(ankle_at,(.6,.8,0.),pitch,roll,0.,height,'right')
+                    boot=fit_boot(ankle_at,(.6,.8,0.),pitch,roll,0.,height,side)
                     self.assertTrue(all(c[2]-r>=-1e-9 for c,r in boot))
                     rigid=[c for (c,_),row in zip(boot,rows) if not row[4]]
-                    ref=[c for (c,_),row in zip(pose_boot(ankle,(1.,0.,0.),0.,0.,0.,height,'right'),rows) if not row[4]]
+                    ref=[c for (c,_),row in zip(pose_boot(ankle,(1.,0.,0.),0.,0.,0.,height,side),rows) if not row[4]]
                     for i in range(len(rigid)):
                         for j in range(i):
                             self.assertAlmostEqual(math.dist(rigid[i],rigid[j]),math.dist(ref[i],ref[j]))
                     # toes turn about the ball of the foot, never past 70°
                     ball=boot[0][0]; tip=boot[2][0]
-                    straight=pose_boot(ankle,(1.,0.,0.),0.,0.,0.,height,'right')
+                    straight=pose_boot(ankle,(1.,0.,0.),0.,0.,0.,height,side)
                     self.assertAlmostEqual(math.dist(ball,tip),math.dist(straight[0][0],straight[2][0]))
-        bent=pose_boot(ankle,(1.,0.,0.),-.8,0.,TOE_EXTENSION,height,'right')
-        over=pose_boot(ankle,(1.,0.,0.),-.8,0.,TOE_EXTENSION+.3,height,'right')
+        bent=pose_boot(ankle,(1.,0.,0.),-.8,0.,TOE_EXTENSION,height,side)
+        over=pose_boot(ankle,(1.,0.,0.),-.8,0.,TOE_EXTENSION+.3,height,side)
         self.assertNotEqual(bent[2][0],over[2][0])
+        # Bending the toes lifts them, on either foot.
+        level=pose_boot(ankle,(1.,0.,0.),0.,0.,0.,height,side)
+        raised=pose_boot(ankle,(1.,0.,0.),0.,0.,.5,height,side)
+        self.assertGreater(raised[2][0][2],level[2][0][2]+.01)
+        self.assertGreater(raised[3][0][2],level[3][0][2]+.005)
+
+
+def _steady(top, ticks=240):
+    rows=_gait_run(top=top,target=(90.,34.),seconds=9.)
+    return [r for r in rows if r[1]==top][-ticks:]
+
+
+def _pelvis(row):
+    return next(z.centre[2] for z in row[4] if z.zone=='torso')
+
+
+def _support(row):
+    down=sum(getattr(row[2],s).lift is None for s in ('left','right'))
+    return ('flight','single','double')[down]
+
+
+def _knee_flexion(zones,side):
+    thigh=[z.centre for z in zones if z.zone==side+'_thigh']   # knee end first
+    shin=[z.centre for z in zones if z.zone==side+'_shin']     # ankle end first
+    a=[k-h for k,h in zip(thigh[0],thigh[1])]; b=[x-k for x,k in zip(shin[0],shin[1])]
+    return math.degrees(math.acos(sum(x*y for x,y in zip(a,b))/math.hypot(*a)/math.hypot(*b)))
+
+
+def _boot_pitch(spheres):
+    heel,ball=spheres[5][0],spheres[0][0]
+    return math.degrees(math.atan2(ball[2]-heel[2],math.hypot(ball[0]-heel[0],ball[1]-heel[1])))
+
+
+class StanceTests(unittest.TestCase):
+    def test_spring_mass_bounce_is_continuous_and_matches_morin(self):
+        from body import bounce, gait_timing, Gait, Foot
+        foot=Foot((0.,0.))
+        for speed in (3.,5.,8.,9.):
+            _,period,duty=gait_timing(speed,1.8)
+            z=[bounce(Gait(i/2000,foot,foot),speed,1.8) for i in range(2001)]
+            self.assertLess(max(abs(a-b) for a,b in zip(z,z[1:])),.002)
+            self.assertAlmostEqual(min(z),0.,places=4)          # mid-flight peak
+        # Footballers' sprint: 109 ms contact at 4.49 steps/s gives about 4 cm.
+        _,period,duty=gait_timing(9.,1.8)
+        travel=max(bounce(Gait(i/1000,foot,foot),9.,1.8) for i in range(1000))
+        self.assertTrue(.03<travel<.05,travel)
+
+    def test_running_is_highest_in_flight_and_lowest_in_stance(self):
+        # Pelvis travel: about 6-10 cm jogging, 4-6 cm sprinting.
+        for top,low,high in ((3.5,.05,.09),(8.,.035,.06)):
+            rows=_steady(top)
+            z=[_pelvis(r) for r in rows]
+            self.assertTrue(low<max(z)-min(z)<high,(top,max(z)-min(z)))
+            self.assertEqual(_support(rows[z.index(max(z))]),'flight')
+            self.assertEqual(_support(rows[z.index(min(z))]),'single')
+
+    def test_walking_vaults_over_the_stance_leg(self):
+        rows=_steady(1.4)
+        z=[_pelvis(r) for r in rows]
+        self.assertEqual(_support(rows[z.index(max(z))]),'single')
+        # Known limit: about 8.5 cm against roughly 5 cm measured.
+        self.assertLess(max(z)-min(z),.1)
+
+    def test_running_knee_bends_in_stance(self):
+        rows=_steady(3.5)
+        flexion=[_knee_flexion(r[4],s) for r in rows for s in ('left','right') if getattr(r[2],s).lift is None]
+        # Runners peak near 45° at mid-stance; this body bends further (about 60°).
+        self.assertTrue(35<max(flexion)<65,max(flexion))
+
+    def test_boot_strikes_on_its_heel_and_pushes_off_its_ball(self):
+        from body import pose_boot
+        level=_boot_pitch(pose_boot((0.,0.,.1),(1.,0.,0.),0.,0.,0.,1.8,'left'))
+        for top in (1.4,3.5):
+            rows=_steady(top)
+            pairs=list(zip(rows,rows[1:]))
+            lands=[_boot_pitch(b[3]['left'])-level for a,b in pairs if a[2].left.lift is not None and b[2].left.lift is None]
+            offs=[(_boot_pitch(a[3]['left'])-level,a[3]['left']) for a,b in pairs if a[2].left.lift is None and b[2].left.lift is not None]
+            self.assertTrue(lands and offs)
+            # Foot-ground angle at heel strike: 15-25° in heel-striking runners.
+            self.assertTrue(all(10<p<=20.001 for p in lands),lands)
+            for pitch,spheres in offs:
+                self.assertLess(pitch,-10)
+                # The toes stay on the turf, bent up at the ball of the foot.
+                self.assertLess(spheres[2][0][2]-spheres[2][1],1e-4)
