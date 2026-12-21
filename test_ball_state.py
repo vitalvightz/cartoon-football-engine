@@ -3000,6 +3000,36 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         self.assertTrue(math.isinf(routes(80.)['r',None]['margin']))
         self.assertNotIn(('r','chipped'),routes(40.,1.))
 
+    def test_passive_obstruction_needs_no_reaction_and_is_not_a_certain_loss(self):
+        import passing, movement, ball
+        from dataclasses import replace
+        P,I=movement.PhysicalPlayer,movement.PlayerIntent
+        stationary=P.stationary
+        limits=dict(top=8.,accel=4.,brake=6.,turn_rate=None,side_speed=4.,back_speed=3.)
+        surface=replace(ball.DEFAULT_SURFACE,sliding=True)
+        origin=(30.,34.,ball.BALL_RADIUS)
+        def route(others,opponents):
+            players={'k':stationary(0,0,29.7/105,0),'r':stationary(0,0,50/105,0),**others}
+            team=[k for k in others if k not in opponents]
+            # Slow reactions: no deliberate touch is possible in the first half second.
+            return passing.delivery_routes(origin,players,'k',['r',*team],opponents,{'r':(49.5,34.),**{k:(60.,10.) for k in team}},0.,
+                limits,lambda _:(.4,.8),{},surface,35.)['r',None]
+        def at(x,y,v=(0.,0.)):
+            return P((x,y,*v),0.,I((x+v[0],y+v[1]),0.,0.,0.))
+        # A body standing in the ball's line is hit before anyone could react.
+        blocked=route({'d':at(31.2,34.)},['d'])
+        self.assertEqual(blocked['obstructed'],'d')
+        self.assertLess(blocked['obstruction_time'],.25)
+        # The same body beside the line is not an obstruction.
+        self.assertIsNone(route({'d':at(31.2,37.)},['d'])['obstructed'])
+        # Momentum counts: a body already running into the line meets the ball.
+        self.assertEqual(route({'d':at(32.,35.2,(0.,-6.))},['d'])['obstructed'],'d')
+        # A block deflects the ball; possession then follows the reach race,
+        # so a teammate in the line is not scored as a turnover.
+        own=route({'t':at(31.2,34.),'d':at(45.,60.)},['d'])
+        self.assertEqual(own['obstructed'],'t')
+        self.assertGreater(own['margin'],0)
+
     def test_invalid_limit(self):
         import engine,random
         h,a=engine.fixtures()[0][0]

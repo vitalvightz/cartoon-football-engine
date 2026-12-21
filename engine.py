@@ -1209,7 +1209,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             for route,v,nv,w in zip(keys,values,neutral,weights):
                                 c=routes[route]
                                 decision_scores.append(dict(receiver=route[0],delivery=route[1] or 'ground',value=v,neutral_value=nv,weight=w,
-                                    margin=c['margin'],closing=c['closing'],distance=c['distance'],jump=c['jump'],controlled=c['controlled']))
+                                    margin=c['margin'],closing=c['closing'],distance=c['distance'],jump=c['jump'],controlled=c['controlled'],obstructed=c.get('obstructed')))
                             preferences=dict(preferred=keys[values.index(top)],preferred_neutral=keys[neutral.index(max(neutral))])
                             receiver,delivery=selected
                             target=routes[selected]['target']
