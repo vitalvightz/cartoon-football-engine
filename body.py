@@ -197,8 +197,13 @@ def trunk_axis(zones):
     return tuple(v/length for v in delta)
 
 
-def connected_arms(zones, forward):
-    """Repose existing arm spheres from shoulder, elbow and hand targets."""
+def connected_arms(zones, forward, swing=None):
+    """Repose existing arm spheres from shoulder, elbow and hand targets.
+
+    ``swing`` maps a side to (shoulder, elbow) angles of a gait's arm swing:
+    the upper arm turns forward from hanging along the trunk by the first,
+    the forearm further forward by the second; the elbow points back.
+    """
     from dataclasses import replace
     out = list(zones)
     for side in ('left', 'right'):
@@ -234,6 +239,20 @@ def connected_arms(zones, forward):
         bend = tuple(p-carry*(a+b) for p,a,b in zip(pole,rest,axis))
         target = tuple(a+b for a,b in zip(shoulder,delta))
         upper, lower = UPPER_ARM*height, FOREARM*height
+        if swing and side in swing:
+            angle, elbow_angle = swing[side]
+            along = sum(a*b for a,b in zip(forward, up))
+            ahead = tuple(f-along*u for f,u in zip((*forward[:2], 0.), up))
+            size = math.hypot(*ahead)
+            ahead = tuple(v/size for v in ahead)
+            def direction(a):
+                return tuple(math.sin(a)*f-math.cos(a)*u for f,u in zip(ahead, up))
+            elbow = tuple(s+upper*d for s,d in zip(shoulder, direction(angle)))
+            wrist = tuple(e+lower*d for e,d in zip(elbow, direction(angle+elbow_angle)))
+            out[indices[1]] = replace(zones[indices[1]], centre=tuple((a+b)/2 for a,b in zip(shoulder,elbow)))
+            out[indices[2]] = replace(zones[indices[2]], centre=tuple((a+b)/2 for a,b in zip(elbow,wrist)))
+            out[hand] = replace(zones[hand], centre=wrist)
+            continue
         def solve(at):
             return solve_limb(shoulder, at, bend, upper, lower, max_bend=ELBOW_FLEXION)
         def allowed(elbow):
@@ -312,6 +331,7 @@ class Gait:
     right: Foot
     velocity: tuple = (0., 0.)    # body velocity when the gait last stepped
     lean: tuple = (0., 0.)        # trunk lean (forward, right), radians
+    arms: tuple | None = None     # (left shoulder, right shoulder, elbow), radians
 
 
 # Runners carry the trunk about 5-10° forward at a steady speed.
@@ -408,7 +428,8 @@ def steady_gait(position, velocity, facing, height, phase, time=None):
             lift = phase-(local-duty)
             back = (local-duty)*period+duty*period*TOUCHDOWN_SHARE
             feet[side] = Foot(tuple(p-v*back+o for p,v,o in zip(position,velocity,offset)), lift, phase-local+1, facing)
-    return Gait(phase, feet['left'], feet['right'], tuple(velocity), trunk_lean(velocity, (0., 0.), facing, height))
+    gait = Gait(phase, feet['left'], feet['right'], tuple(velocity), trunk_lean(velocity, (0., 0.), facing, height))
+    return Gait(gait.phase, gait.left, gait.right, gait.velocity, gait.lean, _arm_angles(gait, height))
 
 
 def step_gait(gait, position, velocity, facing, height, start, end):
@@ -485,7 +506,43 @@ def step_gait(gait, position, velocity, facing, height, start, end):
     target = trunk_lean(velocity, acceleration, facing, height)
     follow = 1-math.exp(-dt/LEAN_TIME)
     lean = tuple(a+follow*(b-a) for a,b in zip(gait.lean, target))
-    return Gait(phase, feet['left'], feet['right'], tuple(velocity), lean)
+    new = Gait(phase, feet['left'], feet['right'], tuple(velocity), lean)
+    # The arms keep the rhythm but cannot jump when the stride rephases:
+    # they turn no faster than about 1000°/s, sprinters' peak shoulder speed.
+    target = _arm_angles(new, height)
+    previous = target if gait.arms is None else gait.arms
+    step = ARM_SPEED*dt
+    arms = tuple(p+max(-step, min(step, t-p)) for p,t in zip(previous, target))
+    return Gait(phase, feet['left'], feet['right'], tuple(velocity), lean, arms)
+
+
+# Arm swing, opposite the legs: each shoulder flexes furthest near the other
+# foot's heel strike. Walkers swing about 25-30° of shoulder range with a
+# nearly straight elbow (about 20°); runners hold the elbow near 90° (Pontzer
+# et al. 2019: 1.5-1.6 rad) and swing wider as they speed up.
+WALK_SWING, RUN_SWING, SPRINT_SWING = map(math.radians, (14, 30, 50))
+WALK_ELBOW, RUN_ELBOW = map(math.radians, (20, 90))
+ARM_SPEED = math.radians(1000)
+
+
+def arm_swing(gait, height):
+    """(shoulder, elbow) angles of each arm, as the gait carries them."""
+    left, right, elbow = gait.arms or _arm_angles(gait, height)
+    return {'left': (left, elbow), 'right': (right, elbow)}
+
+
+def _arm_angles(gait, height):
+    """(left shoulder, right shoulder, elbow) for the gait's speed and phase."""
+    speed = math.hypot(*gait.velocity)
+    _, period, duty = gait_timing(speed, height)
+    flight = period/2-duty*period
+    running = min(1., flight/(.2*period/2)) if speed and flight > 0 else 0.
+    walk = WALK_SWING*min(1.5, speed/1.4)
+    run = RUN_SWING+(SPRINT_SWING-RUN_SWING)*min(1., max(0., (speed-3.)/6.))
+    swing = walk+running*(run-walk)
+    elbow = WALK_ELBOW+running*(RUN_ELBOW-WALK_ELBOW)
+    back = math.cos(2*math.pi*gait.phase)
+    return (-swing*back, swing*back, elbow)
 
 
 def foot_yaw(gait, side, facing):

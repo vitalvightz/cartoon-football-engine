@@ -288,9 +288,13 @@ class BodyGeometryTests(unittest.TestCase):
         before_b=b.advance(0.,ball.elapsed,**limits)
         self.assertEqual((players['a'].position,players['b'].position),
                          (before_a.position,before_b.position))
-        self.assertAlmostEqual(players['a'].state[2],players['b'].state[2])
-        self.assertAlmostEqual(players['a'].state[2]*a.mass+players['b'].state[2]*b.mass,
-                               before_a.state[2]*a.mass+before_b.state[2]*b.mass)
+        # Swinging arms lead the bodies, so the first touch can be a hand on
+        # the other trunk at an angle: momentum is kept on both axes and the
+        # bodies stop closing along the line they ran on.
+        for i in (2,3):
+            self.assertAlmostEqual(players['a'].state[i]*a.mass+players['b'].state[i]*b.mass,
+                                   before_a.state[i]*a.mass+before_b.state[i]*b.mass)
+        self.assertLess(players['a'].state[2]-players['b'].state[2],before_a.state[2]-before_b.state[2])
 
 
 class AnatomyTests(unittest.TestCase):
@@ -670,3 +674,44 @@ class LeanTests(unittest.TestCase):
             facing=math.atan2(*reversed(r[2].velocity))
             left=(-math.sin(facing),math.cos(facing))
             self.assertGreater(sum((h-t)*l for h,t,l in zip(head,torso,left)),.1)
+
+
+class ArmSwingTests(unittest.TestCase):
+    def test_arms_swing_against_the_legs(self):
+        for top in (1.4,8.):
+            rows=_steady(top)
+            pairs=list(zip(rows,rows[1:]))
+            lands=[b for a,b in pairs if a[2].left.lift is not None and b[2].left.lift is None]
+            self.assertTrue(lands)
+            for r in lands:
+                # Left foot lands ahead: left arm back, right arm forward.
+                left,right,_=r[2].arms
+                self.assertLess(left,0.); self.assertGreater(right,0.)
+
+    def test_shoulder_range_and_elbow_bend_follow_the_gait(self):
+        import math
+        for top,low,high,elbow in ((1.4,20,35,20),(3.5,55,70,90),(8.,85,105,90)):
+            rows=_steady(top)
+            angles=[r[2].arms for r in rows]
+            rom=math.degrees(max(a[0] for a in angles)-min(a[0] for a in angles))
+            # Walkers swing about 25-30° of shoulder range; runners more.
+            self.assertTrue(low<rom<high,(top,rom))
+            self.assertAlmostEqual(math.degrees(angles[-1][2]),elbow,delta=1)
+            r=rows[-1]
+            for side in ('left','right'):
+                arm=[z.centre for z in r[4] if z.zone==side+'_arm']
+                wrist=next(z.centre for z in r[4] if z.zone==side+'_hand')
+                elbow_at=tuple(2*p-w for p,w in zip(arm[2],wrist))
+                shoulder=tuple(2*p-e for p,e in zip(arm[1],elbow_at))
+                # The elbow points back: behind the shoulder-to-wrist line.
+                facing=math.atan2(*reversed(r[2].velocity))
+                fwd=(math.cos(facing),math.sin(facing),0.)
+                mid=tuple((s+w)/2 for s,w in zip(shoulder,wrist))
+                self.assertLess(sum((e-m)*f for e,m,f in zip(elbow_at,mid,fwd)),0.,(top,side))
+
+    def test_hands_move_continuously(self):
+        rows=_gait_run(target=(30.,34.),seconds=4.)
+        hand=lambda r,s: next(z.centre for z in r[4] if z.zone==s+'_hand')
+        for a,b in zip(rows,rows[1:]):
+            for s in ('left','right'):
+                self.assertLess(math.dist(hand(a,s),hand(b,s))*240,2*8.)

@@ -4,7 +4,7 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from itertools import combinations
-from body import bounded_lean, connected_leg, connected_arms, foot_point, foot_yaw, stance_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE
+from body import bounded_lean, connected_leg, connected_arms, arm_swing, foot_point, foot_yaw, stance_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE
 import zlib
 
 # Experimental geometry; enable only in isolated validation.
@@ -297,7 +297,11 @@ def body_zones(key,player,time,*,include_control=True):
             zones = connected_leg(zones,neutral,side,forward,ground=ground,
                                   foot_forward=None if yaw is None else (math.cos(yaw),math.sin(yaw),0.),
                                   foot_pitch=pitches.get(side))
-        zones = connected_arms(zones,forward)
+        # The gait swings the arms unless an action is using them.
+        swing=(arm_swing(player.gait,player.height)
+               if player.gait is not None and player.jump is None and player.dive is None
+               and not (include_control and command is not None and command.ready_at<=time<command.end_at) else None)
+        zones = connected_arms(zones,forward,swing)
     return dive_zones(zones,player,time)
 
 
