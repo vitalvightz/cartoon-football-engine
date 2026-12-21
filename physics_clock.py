@@ -4,7 +4,7 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from itertools import combinations
-from body import movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, arm_swing, foot_point, foot_yaw, stance_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE
+from body import movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE
 import zlib
 
 # Experimental geometry; enable only in isolated validation.
@@ -182,7 +182,7 @@ def _upright_body_zones(key, player, time, *, include_control=True):
         # Boots lift the standing body by their sole; the gait lowers it.
         z+=BOOT_SOLE
         if player.gait is not None and player.jump is None and player.dive is None:
-            z-=stance_drop(player.gait,player.position,player.state[2:],player.facing,player.height,time)
+            z-=pelvis_drop(player.gait,player.position,player.state[2:],player.facing,player.height,time)
     pose=replace(player.pose,facing=player.facing) if player.pose else player.facing
     if CONNECTED_LEG_GEOMETRY and player.gait is not None and player.jump is None and player.dive is None:
         # The trunk leans with the gait's push, on top of any chosen lean.
@@ -289,7 +289,7 @@ def gait_feet(zones,player,time,include_control):
             owned={command.zone.split('_')[0]+'_foot'}
     free=[side for side in ('left','right') if side+'_foot' not in owned]
     pitches={}
-    drop=stance_drop(player.gait,player.position,player.state[2:],player.facing,player.height,time) if free else 0.
+    drop=pelvis_drop(player.gait,player.position,player.state[2:],player.facing,player.height,time) if free else 0.
     for side in free:
         name=side+'_foot'
         feet=[z for z in zones if z.zone==name]
