@@ -914,7 +914,9 @@ def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=N
                .095 if side=='left' else -.095)
     if crouch:
         layout=[(zone,u,v,w-min(1,max(0,(w-.04)/.51))*crouch/height,r) for zone,u,v,w,r in layout]
-    zones=tuple(MovingContact(player,(x+height*(u*forward[0]-v*right[0]),y+height*(u*forward[1]-v*right[1]),z+height*w),
+    # A body lowered below standing bends its knees: the feet stay on the turf.
+    zones=tuple(MovingContact(player,(x+height*(u*forward[0]-v*right[0]),y+height*(u*forward[1]-v*right[1]),
+                                      max(height*r,z+height*w) if zone.endswith('_foot') else z+height*w),
                                velocity,height*r,zone) for zone,u,v,w,r in layout)
     if limb is None: return zones
     # Replace the existing endpoint spheres; do not add an invisible reach collider.

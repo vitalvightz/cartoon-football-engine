@@ -380,3 +380,13 @@ Not a low-risk change, because that rule is currently the only thing keeping the
 - Choosing a crossover over a shuffle is a movement decision (readiness to reverse against ground covered). The existing turn-and-run choice (`travel_facing`) already covers longer recoveries by turning the hips.
 
 The anatomy allows it: hip adduction to 30° (`HIP_ABDUCTION`) and hip rotation to 45° (`HIP_ROTATION`) are already in the joint solver. Stage 3 plan: leg-to-leg contact between the swing and stance leg zones (preventing penetration, not midline crossing), a knee-driven swing that routes around the stance leg, then lifting the midline rule for crossover steps while shuffles keep their stance. The balance cost should come from the resulting base of support, not a penalty.
+
+## Ball control with locomotion enabled (retest, 2026-12-21)
+
+The ball-control classes (TouchMechanics, SoleControl, StationaryRetention, JointContactSolver, PhysicalControl, ContinuousExecution; 48 tests) were run with `CONNECTED_LEG_GEOMETRY` off and on. The flag is off by default.
+
+- Off: 46 pass. The 2 failures are the documented TouchMechanics carrier issues (standing-start carry, skill 55, and turn, skill 90).
+- On, before the fix below: 41 errors. A moving carrier's pelvis drop exceeds the 12 mm boot sole, so the standing layout's foot sphere sat fractionally below the turf, and every limb sweep starting from it was rejected ("Limb outside reach or below pitch"). Fixed in `standing_contact_zones`: a body lowered below standing bends its knees, so its feet stay on the turf. This has no effect with the flag off.
+- On, after the fix: 13 pass, 22 fail and 13 error. One cause underlies them: touch, carry, sole and receiving actions are still planned and swept from the standing leg layout, while with locomotion on the legs are posed by the gait. Receivers never reach a controlled state (10 passes), carries do not reach their target with the ball, touches are not planned, and limb probes penetrate the ball by more than 1 cm. Several tests also place the ball from the standing layout's foot, so their setup assumes flag-off geometry.
+
+This is the football-action integration that Batch 4B resumes with, now that locomotion is in place: actions need to start from, and be bounded by, the gait-posed leg (hip, knee, planted foot). Not patched here, per the rule that football actions are not adjusted to compensate for the body.
