@@ -346,6 +346,14 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         combined=.8*depletion+.2*min(1.,sprint_load.get(k,0.)/36)
         max_loss=.42-.32*rated(k,'stamina')
         return 1-max_loss*(1-(1-combined)**exponent)
+    def brake_taper(ratio):
+        """k such that a full stop from top speed under P*(1-k*(v/top)^2) averages ratio*P."""
+        low,high=1e-6,1-1e-9
+        for _ in range(60):
+            k=(low+high)/2
+            if k/-math.log(1-k)>ratio: low=k
+            else: high=k
+        return k
     def capacity(k):
         """Individual movement limits for the shared integrator (V2 sections 3-5)."""
         pace,acc,agi,bal=(rated(k,a) for a in ('pace','acceleration','agility','balance'))
@@ -354,8 +362,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         speed,push,stop=fatigue(k,1.4),fatigue(k,1.6),fatigue(k,1.9)
         return dict(top=top*speed,side_speed=top*(.55+.10*agi)*speed,back_speed=top*(.55+.12*agi)*speed,
                     accel=a0*push,lateral_accel=a0*(.85+.25*agi+.10*bal)*push,
-                    # One sustained braking capacity (Harper: ~3.9 m/s^2 average over a full stop).
-                    brake=a0*(.55+.06*agi+.04*bal)*stop,
+                    # Peak braking at low speed, tapering so a full stop from top speed still
+                    # averages the V2 sustained value (Harper: ~3.9 m/s^2 over a full stop).
+                    brake=1.3*a0*stop,brake_taper=brake_taper((.55+.06*agi+.04*bal)/1.3),
                     # gamma=2 reproduces elite 10 m / 30 m splits with a 0.5 m run-in.
                     falloff=2.,turn_rate=math.radians(180+320*agi),turn_slow=1.90-.50*bal)
     def leap(k):

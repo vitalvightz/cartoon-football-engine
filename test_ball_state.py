@@ -3187,7 +3187,9 @@ class IndividualMovementLimitTests(unittest.TestCase):
             engine.match(engine.new(),h,a,random.Random(0),physical_pass_limit=1)
         k,player=next((k,p) for k,p in captured.items() if p.capacity)
         c=player.capacity
-        self.assertLessEqual(c['brake'],c['accel'])
+        # Peak deceleration exceeds acceleration; near top speed it tapers below it.
+        self.assertGreater(c['brake'],c['accel'])
+        self.assertLess(c['brake']*(1-c['brake_taper']),c['accel'])
         self.assertLess(c['side_speed'],c['top'])
         self.assertTrue(.25<=player.leap['height']<=.85)
 

@@ -144,7 +144,7 @@ class PlayerIntent:
         return self.observed_at+self.delay
 
 
-def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,turn_rate,side_speed,back_speed,lateral_accel=None,falloff=None,turn_slow=None):
+def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,turn_rate,side_speed,back_speed,lateral_accel=None,falloff=None,turn_slow=None,brake_taper=None):
     """Continue the current intent until a new one is ready; split at that time.
 
     Returns (movement state, facing, active intent). Passive collisions are
@@ -159,7 +159,7 @@ def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,t
         if duration>0:
             speed=math.hypot(*state[2:])
             state=step_player_si(*state,*intent.target,top,accel,brake,duration,
-                                 facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff)
+                                 facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper)
             # Individual body rotation slows with speed; balance reduces the penalty.
             rate=(yaw_rate_limit(speed) if turn_rate is None else
                   turn_rate/(1+turn_slow*min(1.,speed/top)**1.35) if turn_slow is not None else turn_rate)
@@ -257,7 +257,7 @@ def target_facing(position,target,ball_position,fallback):
     return math.atan2(dy,dx) if math.hypot(dx,dy)>SPEED_EPSILON else fallback
 
 
-def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None,lateral_accel=None,falloff=None):
+def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None,lateral_accel=None,falloff=None,brake_taper=None):
     """Move towards a target using metres, seconds and explicit physical limits.
 
     Braking can be stronger than acceleration; turning still costs lateral
@@ -268,13 +268,22 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
     Optional individual limits: forward acceleration falls off as
     accel*(1-(v/top)**falloff) and direction changes use lateral_accel;
     without them the original constant-acceleration law applies.
+    With brake_taper k, brake is the peak deceleration at low speed and capacity
+    falls as brake*(1-k*(v/top)**2); approach speeds use the same law.
     """
     if not all(math.isfinite(v) for v in (x,y,vx,vy,tx,ty,top,accel,brake,dt)) or min(top,accel,brake,dt)<=0:
         raise ValueError('Invalid movement state or limits')
     if math.hypot(vx,vy)<SPEED_EPSILON: vx=vy=0.
     dx,dy=tx-x,ty-y
     distance=math.hypot(dx,dy)
-    speed=min(top,math.sqrt(2*brake*distance),distance/dt)
+    def braking(v):
+        return brake if brake_taper is None else brake*(1-brake_taper*min(1.,v/top)**2)
+    if brake_taper is None:
+        speed=min(top,math.sqrt(2*brake*distance),distance/dt)
+    else:
+        # Fastest speed from which the tapered braking law still stops in `distance`.
+        reach=(1-math.exp(-2*brake_taper*brake*distance/(top*top)))/brake_taper
+        speed=min(top,top*math.sqrt(min(1.,reach)),distance/dt)
     if any(v is not None for v in (facing,side_speed,back_speed)):
         if any(v is None or not math.isfinite(v) for v in (facing,side_speed,back_speed)) or not (0<side_speed<=top and 0<back_speed<=top):
             raise ValueError('Invalid directional speed limits')
@@ -289,15 +298,15 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
     if current:
         along=(vx*dvx+vy*dvy)/current
         lateral=(vx*dvy-vy*dvx)/current
-        if along < -current and abs(lateral)<=SPEED_EPSILON and current/brake<dt:
-            stop=current/brake
-            return step_player_si(clamp(x+vx*stop/2,0,105),clamp(y+vy*stop/2,0,68),0.,0.,tx,ty,top,accel,brake,dt-stop,facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff)
+        if along < -current and abs(lateral)<=SPEED_EPSILON and current/braking(current)<dt:
+            stop=current/braking(current)
+            return step_player_si(clamp(x+vx*stop/2,0,105),clamp(y+vy*stop/2,0,68),0.,0.,tx,ty,top,accel,brake,dt-stop,facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper)
         if along>0 and falloff is not None:
             # Propulsive force falls as speed approaches the player's maximum.
             gain=accel*max(0.,1-(current/top)**falloff)*dt
             if along>gain:
                 dvx-=(along-gain)*vx/current; dvy-=(along-gain)*vy/current; along=gain
-        limit=min(brake,current/dt) if along<0 else accel
+        limit=min(braking(current),current/dt) if along<0 else accel
         required=math.hypot(along/limit if along else 0.,lateral/(lateral_accel or accel))
     else:
         required=math.hypot(dvx,dvy)/accel
