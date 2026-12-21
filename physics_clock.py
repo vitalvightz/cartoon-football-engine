@@ -442,13 +442,19 @@ def plan_pursuit(ball, players, candidates, *, limits, time_origin, max_ticks=19
         for team in set(teams.values()):
             eligible=[k for k in plans if teams[k]==team and k!=receiver]
             if not eligible: continue
-            if receiver is not None and teams[receiver]==team: continue
-            if path is not None and receiver is not None:
+            # The receiver's side leaves the ball to them, unless they cannot reach it:
+            # then the pass is a loose ball for that side too (keeper included).
+            if receiver in plans and teams[receiver]==team and plans[receiver][0]<=0: continue
+            if path is not None and receiver in plans and teams[receiver]!=team:
                 deadline=plans[receiver][1] if plans[receiver][0]<=0 else time_origin+path.end_time
                 # All defenders with a reachable interception before the
                 # receiver's projected contact can challenge; others hold shape.
                 selected.update(k for k in eligible if plans[k][0]<=0 and plans[k][1]<=deadline)
             else:
+                # A ball nobody on this side can reach before it leaves play is
+                # not chased: they hold shape for the restart instead.
+                if path is not None and any(e['kind'] not in ('ground','goal_frame') for e in path.events) and not any(plans[k][0]<=0 for k in eligible):
+                    continue
                 # Each team sends its best available pursuer; all other bodies
                 # still participate in the real chronological collision trace.
                 selected.add(min(eligible,key=lambda k:(plans[k][0]>0,plans[k][1] if plans[k][0]<=0 else plans[k][0],plans[k][2],k)))

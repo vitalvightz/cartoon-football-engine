@@ -566,7 +566,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
             MappingProxyType(dict(physical_players)),now,kicker,kicker,None)
     def shadow_recovery(state,players,bound,team,physical_surface,keeper_teams=None,*,authority=False,previous_touch=None):
         if authority:
-            teams={k:t for t in (0,1) for k in line[t] if k in players and role(k)!='GK'}
+            # Keepers chase loose balls like anyone else; hands only through keeper_teams.
+            teams={k:t for t in (0,1) for k in line[t] if k in players}
             candidates={k:cue(k) for k in teams}
             touches=[]
             recovered,recovery_players=state,players
@@ -615,8 +616,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         initial_players=dict(physical_states)
         if kicker not in initial_players: return None
         if authority:
-            teams={k:t for t in (0,1) for k in line[t] if k in initial_players and role(k)!='GK' and k!=kicker}
-            candidates={k:cue(k) for k in teams if teams[k]!=team or k==receiver}
+            teams={k:t for t in (0,1) for k in line[t] if k in initial_players and k!=kicker}
+            candidates={k:cue(k) for k in teams}
             shape_targets=physical_shape(team)
             if physical_mixed_actions:
                 # Support forms around where the ball is going, not where it was struck.
@@ -636,7 +637,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                 initial,initial_players[receiver],receiver,limits=shadow_limits,
                 time_origin=clock,reaction_delay=delay,quality=quality,surface=physical_surface)
         keeper_teams={k:1-team for k in line[1-team] if k in initial_players and role(k)=='GK'}
-        for k,t in keeper_teams.items() if action in ('shot','cross') else ():
+        # The opposing keeper may handle any ball reaching their box, not only shots and
+        # crosses; where no hand plan reaches it, the pursuit plan (feet) stands.
+        for k,t in keeper_teams.items():
             initial_players[k]=plan_keeper(initial,initial_players[k],k,t,limits=shadow_limits,time_origin=clock,
                 delay=.35-.002*eff(k,'gk_reflexes'),quality=eff(k,'gk_handling')/100,
                 dive_speed=math.sqrt(2*ball_logic.GRAVITY*(.2+.4*eff(k,'gk_diving')/100)),surface=physical_surface)
@@ -1188,6 +1191,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     i=0 if carrier in line[0] else 1;j=1-i
                     origin=frame.ball.position
                     defenders=[k for k in line[j] if role(k)!='GK']
+                    # The keeper races passes and carries like any opponent (shots model them apart).
+                    rivals=[k for k in line[j] if k in physical_states]
                     # Do not choose a teammate occupying the carrier's body.
                     # Approach to an overlapping body is not a pass option.
                     options=[k for k in line[i] if k!=carrier and role(k)!='GK'
@@ -1202,14 +1207,14 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     if physical_mixed_actions:
                         # One choice over every physical opportunity, valued on identical terms.
                         max_speed=ball_logic.striking_speed(eff(carrier,'shot_power'))
-                        jumps=jump_speeds([*options,*defenders])
+                        jumps=jump_speeds([*options,*rivals])
                         ground_targets={k:passing.lead_target(origin,k,physical_states[k],clock,shadow_limits,surface,math.inf) for k in options}
-                        routes=passing.delivery_routes(origin,physical_states,carrier,options,defenders,ground_targets,
+                        routes=passing.delivery_routes(origin,physical_states,carrier,options,rivals,ground_targets,
                             clock,shadow_limits,cue,jumps,surface,max_speed)
                         on_ground=frame.ball.position[2]<=ball_logic.BALL_RADIUS+1e-8
                         if live_choice and marker and on_ground:
                             touch_xy=ball_logic.ground_motion(origin,frame.ball.velocity,frame.ball.spin,cue(carrier)[0],surface)[0][:2]
-                            routes.update(duels.carry_routes(frame,carrier,defenders,marker,touch_xy,eff(carrier,'dribbling'),
+                            routes.update(duels.carry_routes(frame,carrier,rivals,marker,touch_xy,eff(carrier,'dribbling'),
                                 cue,jumps,shadow_limits,clock))
                         pressure=clamp((5-nearest)/3,0,1)
                         def route_value(route,c,neutral=False):
