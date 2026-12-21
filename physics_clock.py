@@ -4,7 +4,7 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from itertools import combinations
-from body import movement_style, pelvis_turn, current_pelvis, bounded_lean, connected_leg, connected_arms, arm_swing, foot_point, foot_yaw, stance_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE
+from body import movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, arm_swing, foot_point, foot_yaw, stance_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE
 import zlib
 
 # Experimental geometry; enable only in isolated validation.
@@ -212,6 +212,15 @@ def _upright_body_zones(key, player, time, *, include_control=True):
             rise=sign*.095*player.height*math.sin(tilt)
             return replace(z,centre=(z.centre[0]+ahead*forward[0]-inward*left[0],z.centre[1]+ahead*forward[1]-inward*left[1],z.centre[2]+rise))
         neutral=tuple(map(turned,neutral))
+        # The trunk turns into a curve ahead of the hips, about the spine.
+        yaw=trunk_turn(player.gait)
+        if yaw:
+            c,s=math.cos(yaw),math.sin(yaw)
+            def twisted(z):
+                if not (z.zone in ('head','torso','chest') or z.zone.endswith(('_arm','_hand'))): return z
+                dx,dy=z.centre[0]-origin[0],z.centre[1]-origin[1]
+                return replace(z,centre=(origin[0]+c*dx-s*dy,origin[1]+s*dx+c*dy,z.centre[2]))
+            neutral=tuple(map(twisted,neutral))
     if not include_control or command is None or not command.ready_at<=time<command.end_at:
         return neutral
     if isinstance(command,BodyControl):
@@ -312,7 +321,10 @@ def body_zones(key,player,time,*,include_control=True):
         swing=(arm_swing(player.gait,player.height)
                if player.gait is not None and player.jump is None and player.dive is None
                and not (include_control and command is not None and command.ready_at<=time<command.end_at) else None)
-        zones = connected_arms(zones,forward,swing)
+        # The arms swing in the plane of the trunk, turned into a curve.
+        upper=(body_frame(player.facing+trunk_turn(player.gait))[0]
+               if player.gait is not None and player.jump is None and player.dive is None else forward)
+        zones = connected_arms(zones,upper,swing)
     return dive_zones(zones,player,time)
 
 

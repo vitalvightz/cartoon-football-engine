@@ -336,3 +336,16 @@ Legacy regression: three fresh seeded legacy matches (first three fixtures, seed
 - Keeper dives: the far leg pushes at 27° (low balls) to 49° (high balls) above horizontal, adding sideways speed at take-off; recovery lasts until ground braking stops the slide.
 - Sources: Ibrahim et al. 2019 (keeper push 2.7 m/s sideways, 3.1 m/s up; low dives more horizontal); Wakai & Linthorne 2005 (take-off speed falls as the angle rises); J Appl Biomech 1996 and Tai et al. (one-foot versus two-foot jumps); unipodal against CMJ heights (20–21 cm against 34 cm). The constant 0.3 and the 27–49° range are fitted to those figures; the run-up gain (.08/.18 of V at 3 m/s), the kept shares and the backward share (.5) are estimates.
 - Not yet modelled: a takeoff-foot preference per player, the free leg raising the take-off height on one-foot jumps, rotation for acrobatic actions (bicycle and scissor kicks), and arm swing adding to the jump.
+
+## Curve running (body module, experimental)
+
+- Inside-foot contact is longer than the outside foot's without any added rule: the turn places both feet outside the body, so the outside leg reaches its limit sooner. Measured in the model: +13% on a 12 m curve at 6 m/s and +4 to +8% on a 20 m curve at 7.7 m/s. Published values are +6 to +12% (Churchill et al. 2015; Chang & Kram 2007; Filter et al. 2020).
+- A planted foot's "too far behind" check now measures along the direction of travel. Before, the sideways offset of a curve's wide-planted foot counted as contact used up, so feet lifted early.
+- The trunk turns into a curve ahead of the hips, by the heading change of about 0.2 s (`TRUNK_LEAD`, an estimate), capped at 30°. That is about 5° on a 12 m curve at 6 m/s. The arms swing in the turned trunk's plane.
+- Not changed: at full sprint the leg's reach caps the touchdown distance (ankle about 0.29 m ahead against 0.37 m measured), so steady sprint contact ends at hip extension, not on the stride rhythm.
+
+## Direction speed caps (not changed; decision pending)
+
+- Measured backward sprint is about 70% of forward (Arata: 5.1 against 7.3 m/s; footballers 29% slower backward). The engine's `back_speed=.375*top` is slower than that, not faster.
+- Raising it to .7 removed every turnover in the bounded match scenarios (0 of 14 seeds, against 5 of 14 before). The planner keeps players facing the ball and never turns them to run, and backward movement gets full forward acceleration. Raising the cap needs backward acceleration limits or turn-and-run choices first.
+- Sideways `.5*top` reproduces college basketball 5-5 shuffle times (3.3 to 3.9 s simulated against 3.6 to 3.9 s measured). Kept.

@@ -960,6 +960,69 @@ class DirectionTests(unittest.TestCase):
                 self.assertGreater(1.-sum(steady)/len(steady),.06,target)
 
 
+def _curve_run(radius, top, turn):
+    """Run a steady curve (turn +1 left, -1 right), facing along the travel.
+
+    Returns the stance times of each foot after 5 s and the player then."""
+    import physics_clock as pc
+    from unittest.mock import patch
+    from movement import PhysicalPlayer
+    from dataclasses import replace
+    from body import STYLE
+    cx, cy = 50., 34.+turn*radius
+    dt = 1/240
+    limits = dict(top=top, accel=4., brake=5., turn_rate=None, side_speed=4., back_speed=5.6)
+    player = pc.with_gait('k', PhysicalPlayer.stationary(50/105, 0., 34/68, 0., 1.8), 0.)
+    player = replace(player, gait=replace(player.gait, style=STYLE))
+    contacts, down = {'left': [], 'right': []}, {}
+    with patch('physics_clock.CONNECTED_LEG_GEOMETRY', True):
+        for i in range(round(8/dt)):
+            t = i*dt
+            (x, y), (vx, vy) = player.position, player.state[2:]
+            a = math.atan2(y-cy, x-cx)+turn*.6
+            target = (cx+radius*math.cos(a), cy+radius*math.sin(a)) if t > 2 else (x+20, y)
+            facing = math.atan2(vy, vx) if math.hypot(vx, vy) > .5 else 0.
+            player = player.target(target, facing, t)
+            before = player.gait
+            player = player.advance(t, t+dt, **limits)
+            for side in contacts:
+                was, now = getattr(before, side), getattr(player.gait, side)
+                if was.lift is not None and now.lift is None: down[side] = t+dt
+                if was.lift is None and now.lift is not None and down.get(side, 0) > 5:
+                    contacts[side].append(t+dt-down[side])
+        zones = pc.body_zones('k', player, t+dt)
+    return contacts, player, zones
+
+
+class CurveTests(unittest.TestCase):
+    def test_inside_foot_stays_down_longer_in_a_curve(self):
+        # Inside contact 6-12% longer than outside (Churchill et al. 2015;
+        # Chang & Kram 2007; footballers 0.148 against 0.137 s, Filter et
+        # al. 2020). The turn sets both feet outside the body, so the outside
+        # leg runs out of reach sooner: no rule is added for it.
+        for turn, inside, outside in ((1, 'left', 'right'), (-1, 'right', 'left')):
+            contacts, _, _ = _curve_run(12., 6., turn)
+            mean = lambda s: sum(contacts[s])/len(contacts[s])
+            self.assertGreater(mean(inside), 1.05*mean(outside), turn)
+            self.assertLess(mean(inside), 1.2*mean(outside), turn)
+
+    def test_trunk_turns_into_the_curve_above_the_hips(self):
+        from body import trunk_turn, TRUNK_ROTATION
+        for turn in (1, -1):
+            _, player, zones = _curve_run(12., 6., turn)
+            yaw = trunk_turn(player.gait)
+            self.assertGreater(turn*yaw, math.radians(2)); self.assertLess(abs(yaw), TRUNK_ROTATION)
+            # The torso's left-right axis turns by the yaw; the hips stay square.
+            torso = [z.centre for z in zones if z.zone == 'torso']
+            left, right = torso[0], torso[2]
+            angle = math.atan2(left[1]-right[1], left[0]-right[0])-(player.facing+math.pi/2)
+            # (The sideways lean tilts that axis too, by up to about 2°.)
+            self.assertAlmostEqual(math.remainder(angle, math.tau), yaw, delta=math.radians(2))
+        # Running straight it stays square.
+        from body import Gait, Foot
+        self.assertEqual(trunk_turn(Gait(0., Foot((0., 0.)), Foot((0., 0.)), (8., 0.), (.1, 0.))), 0.)
+
+
 class BalanceArmTests(unittest.TestCase):
     def test_outside_arm_lifts_in_a_turn_and_both_when_braking(self):
         from body import balance_arms, Gait, Foot, STYLE, RUNNING_LEAN, BALANCE_ARM

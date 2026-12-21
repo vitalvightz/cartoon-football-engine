@@ -746,7 +746,9 @@ def step_gait(gait, position, velocity, facing, height, start, end):
             behind = sum((a-h)*v for a,h,v in zip(foot.anchor, hip, velocity)) < 0
             if ends:
                 foot = Foot(foot.anchor, phase, at+math.ceil(phase-at), foot.yaw)
-            elif behind and (math.dist(hip, foot.anchor) > behind_limit
+            # How far behind along the travel: a curve's feet land wide of
+            # the body, and that sideways offset is not contact used up.
+            elif behind and (-sum((a-h)*v for a,h,v in zip(foot.anchor, hip, velocity))/speed > behind_limit
                              or overextended(Gait(phase, feet['left'], feet['right'], gait.velocity, gait.lean, style=gait.style, pelvis=gait.pelvis), side)):
                 if other.lift is None:
                     # The body outran the stride (a start, turn or speed-up):
@@ -802,6 +804,22 @@ ARM_SPEED = math.radians(1000)
 # the norm at no balance to .7 at the most.
 BALANCE_ARM = math.radians(45)
 ARM_BALANCE = (1.3, .7)
+
+
+# The trunk turns into a curve ahead of the hips, towards where the body is
+# heading: by the heading change of about a step (an estimate; football
+# sprints are mostly curved and mostly run with trunk rotation, EPL video
+# analysis, PLoS One 2022), within the thoracolumbar spine's rotation of
+# about 30° each way.
+TRUNK_LEAD = .2
+TRUNK_ROTATION = math.radians(30)
+
+
+def trunk_turn(gait):
+    """Trunk yaw relative to the hips, positive to the left."""
+    across = -math.tan(gait.lean[1])*GRAVITY    # sideways acceleration, to the left
+    rate = across/max(1., math.hypot(*gait.velocity))
+    return max(-TRUNK_ROTATION, min(TRUNK_ROTATION, TRUNK_LEAD*rate))
 
 
 def balance_arms(gait, height):
