@@ -177,6 +177,11 @@ def ground_launch_speed(distance, arrival_speed, surface):
                      (.36+.64*surface.rolling_decel/acceleration))
 
 
+def striking_speed(power):
+    """Existing provisional shot-power mapping, in m/s."""
+    return 15+20*clamp(power,1,99)/99
+
+
 def routine_ground_pass_speed(distance, surface):
     """Provisional playable arrival pace (m/s), increasing with pass length."""
     return ground_launch_speed(distance, 5+.06*distance, surface)
@@ -1139,7 +1144,7 @@ def trace_clearance(origin, displacement, lofted, surface=DEFAULT_SURFACE, atmos
     state,event,_=trace_shot(state,landing=True,surface=surface,atmosphere=atmosphere,properties=properties)
     return state,event
 
-def launch_delivery(origin, target, kind, skill, pressure, rng, team, atmosphere=DEFAULT_ATMOSPHERE, properties=None):
+def launch_delivery(origin, target, kind, skill, pressure, rng, team, atmosphere=DEFAULT_ATMOSPHERE, properties=None, max_speed=math.inf):
     """One delivery strike for ground passes, chipped passes and crosses."""
     dx,dy=(b-a for a,b in zip(origin,target))
     distance=math.hypot(dx,dy)
@@ -1157,7 +1162,7 @@ def launch_delivery(origin, target, kind, skill, pressure, rng, team, atmosphere
     else:
         e=0.
         speed=math.sqrt(8**2+2*ROLL_DECEL*distance)
-    speed*=max(.5,1+rng.gauss(0,.035+.09*(1-skill)+.05*pressure))
+    speed=min(max_speed,speed*max(.5,1+rng.gauss(0,.035+.09*(1-skill)+.05*pressure)))
     horizontal=speed*math.cos(e)
     initial=BallState((*origin,BALL_RADIUS),(horizontal*math.cos(angle),horizontal*math.sin(angle),speed*math.sin(e)),spin)
     return initial,speed
@@ -1193,7 +1198,7 @@ def launch_shot(origin, team, kind, power, technique, placement, composure, bala
     if kind in ('chip','panenka','dipping'): aim_z=rng.uniform(1.3,2.1)
     dx,dy=goal_x-origin[0],aim_y-origin[1]
     distance=max(.2,math.hypot(dx,dy))
-    speed=STRIKES[kind][0]*(15+20*clamp(power,1,99)/99)
+    speed=STRIKES[kind][0]*striking_speed(power)
     # First approximation to drag-adjusted flight time and required elevation.
     duration=math.expm1(AIR_DRAG*min(distance,80))/(AIR_DRAG*speed)
     elevation=math.degrees(math.atan2(aim_z-origin[2]+.5*GRAVITY*duration**2,distance))

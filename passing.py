@@ -84,7 +84,7 @@ def lane_margin(origin, velocity, flight, defenders, players, cue, limits, surfa
     return margin
 
 
-def physical_pass_options(origin, players, carrier, options, defenders, kicker_target, clock, limits, cue, surface, release_ticks=None, max_distance=30):
+def physical_pass_options(origin, players, carrier, options, defenders, kicker_target, clock, limits, cue, surface, release_ticks=None, max_distance=30, max_speed=math.inf):
     """Forecast actual target geometry and check nominal release clearance."""
     from ball import BallState, routine_ground_pass_speed, PHYSICS_DT
     from physics_clock import trace_live_pass
@@ -97,6 +97,7 @@ def physical_pass_options(origin, players, carrier, options, defenders, kicker_t
         distance=min(max_distance,math.dist(origin[:2],target))
         if distance<.486: continue
         speed=routine_ground_pass_speed(distance,surface)
+        if speed>max_speed: continue
         velocity=tuple(speed*(b-a)/distance for a,b in zip(origin[:2],target))+(0.,)
         # Conservative candidate radius, including current speeds above the nominal cap.
         blockers={k:p for k,p in players.items() if k not in (carrier,option)
@@ -108,3 +109,47 @@ def physical_pass_options(origin, players, carrier, options, defenders, kicker_t
         flight=2*distance/(speed+5+.06*distance)
         margins[option]=lane_margin(origin,velocity,flight,defenders,players,cue,limits,surface)
     return targets,clear,margins
+
+def physical_aerial_options(origin, targets, max_speed, surface, *, defenders=(), players=None,
+                            cue=None, limits=None, skill=1., pressure=0., margins=None):
+    """Offer lofted deliveries only when the existing flight physics can reach a playable height."""
+    from ball import BallState, BALL_RADIUS, DEFAULT_ATMOSPHERE, aim_speed, trace_pass, predict_trajectory, PHYSICS_DT
+    feasible={}
+    for receiver,target in targets.items():
+        dx,dy=target[0]-origin[0],target[1]-origin[1]
+        distance=math.hypot(dx,dy)
+        if distance<.486: continue
+        kind='switch' if abs(dy)>25 and distance>30 else 'chipped'
+        elevation=math.radians(25 if kind=='switch' else 30)
+        direction=math.atan2(dy,dx)
+        speed=aim_speed(distance,direction,elevation,1.6,(0.,0.,0.),DEFAULT_ATMOSPHERE,None)
+        if speed>max_speed: continue
+        horizontal=speed*math.cos(elevation)
+        initial=BallState(origin,(horizontal*dx/distance,horizontal*dy/distance,speed*math.sin(elevation)))
+        end,event=trace_pass(initial,(dx/distance,dy/distance),distance,surface)
+        if event and event['kind']=='target' and .5<=end.position[2]<=2.6:
+            feasible[receiver]=kind
+            if margins is not None:
+                margin=math.inf
+                # Sample the actual flight, including the rising and descending phases.
+                stride=max(1,round(.08/PHYSICS_DT))
+                for tick,(state,_) in enumerate(predict_trajectory(initial,math.ceil(end.elapsed/PHYSICS_DT),surface=surface)):
+                    if tick%stride and state.elapsed<end.elapsed-PHYSICS_DT: continue
+                    if state.elapsed>=end.elapsed: state=end
+                    # Provisional jumping reach, not a collision or guaranteed interception.
+                    if state.position[2]>2.6: continue
+                    at=state.elapsed
+                    point=state.position[:2]
+                    for d in defenders:
+                        body=players[d]
+                        gap=math.dist(point,body.position)
+                        delay,_=cue(d)
+                        run=max(0.,at-delay)
+                        approach=sum(v*(b-a)/gap for v,a,b in zip(body.state[2:],body.position,point)) if gap else 0.
+                        ramp=min(run,max(0.,(limits['top']-approach)/limits['accel']))
+                        travel=approach*at+.5*limits['accel']*ramp*ramp+limits['accel']*ramp*(run-ramp)
+                        # Match launch_delivery's angular error scale in metres.
+                        uncertainty=math.dist(origin[:2],point)*(.025+.10*(1-skill)+.06*pressure)
+                        margin=min(margin,gap-travel-.5-uncertainty)
+                margins[receiver]=margin
+    return feasible
