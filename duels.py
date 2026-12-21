@@ -56,12 +56,14 @@ def carry_routes(frame, carrier, defenders, marker, touch_xy, dribbling, cue, ju
         end=(*target,origin[2])
         path=BallPath(BallState(origin),BallState(end,ticks=math.ceil(duration/PHYSICS_DT)),((0.,duration,origin,end),),())
         race=contest(BallState(origin),path,dict(frame.players,**{carrier:intent}),carrier,defenders,cue,jump_speeds,limits,clock,arrival)
-        # Take-on intent: the route runs across the marker's body, not merely near it.
-        body=frame.players[marker].position
+        # The duel is with the opponent the race says threatens this route.
+        rival=race['rival'] or marker
+        # Take-on intent: the route runs across that opponent's body, not merely near it.
+        body=frame.players[rival].position
         dx,dy=target[0]-origin[0],target[1]-origin[1]
         length=math.hypot(dx,dy)
         along=((body[0]-origin[0])*dx+(body[1]-origin[1])*dy)/length
         across=abs((body[0]-origin[0])*dy-(body[1]-origin[1])*dx)/length
         kind='dribble' if 0<along<length+1. and across<1. else 'carry'
-        routes[carrier+'#'+str(n),kind]=dict(race,target=target,distance=length,defender=marker,controlled=True)
+        routes[carrier+'#'+str(n),kind]=dict(race,target=target,distance=length,defender=rival,controlled=True)
     return routes

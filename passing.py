@@ -166,7 +166,7 @@ def obstruction(initial, players, passer, receiver, own, opponents, cue, jump_sp
                     jump_speed=jump_speeds.get(k),prune=True,bounded=True)
                 if gap<=0 and t<first[side]:
                     first[side]=t
-                    if side or t<first[True]: point=path.position_at(min(path.end_time,t-clock))
+                    if side or t<first[True]: point=path.position_at(min(path.end_time,max(path.initial.elapsed,t-clock)))
     margin=first[False]-first[True]
     # A scramble leaves no time to act: room and onward value follow from closing=0.
     return dict(margin=margin,point=point,closing=0.,controlled=True,obstructed=blocker,obstruction_time=state.elapsed-initial.elapsed)
@@ -208,24 +208,28 @@ def contest(initial, path, players, receiver, opponents, cue, jump_speeds, limit
     else:
         at,plan=arrival,players[receiver]
     ticks=max(1,math.ceil((at-clock)/PHYSICS_DT))
-    first,closing=math.inf,math.inf
+    first,closing,rival=math.inf,math.inf,None
     future=plan.advance(clock,at,**limits)
     # Nearest bodies first; each found touch shortens the horizon left to search.
     for k in sorted(opponents,key=lambda k:math.dist(players[k].position,future.position)):
         g,t,_=earliest_reach(initial,path,k,players[k],cue(k)[0],limits=limits,time_origin=clock,max_ticks=ticks,
             jump_speed=jump_speeds.get(k),face_launch=True,prune=True,bounded=True)
         if g<=0 and t<first:
-            first=t
+            first,rival=t,k
             ticks=max(1,math.ceil((first-clock)/PHYSICS_DT)-1)
     # Reception pressure: the nearest opponent running at the receiving point.
     for k in sorted(opponents,key=lambda k:math.dist(players[k].position,future.position))[:3]:
         body=players[k]
         chase=body.target(future.position,math.atan2(future.position[1]-body.position[1],future.position[0]-body.position[0]),clock,cue(k)[0])
-        closing=min(closing,math.dist(chase.advance(clock,at,**limits).position,future.position))
-    point=path.position_at(min(path.end_time,at-clock))
+        gap=math.dist(chase.advance(clock,at,**limits).position,future.position)
+        if gap<closing:
+            closing=gap
+            # The opponent who threatens the route: first to the path, else first to the receiver.
+            if first==math.inf: rival=k
+    point=path.position_at(min(path.end_time,max(path.initial.elapsed,at-clock)))
     later=path.position_at(min(path.end_time,at-clock+PHYSICS_DT))
     velocity=tuple((b-a)/PHYSICS_DT for a,b in zip(point,later))
-    return dict(time=at-clock,margin=first-at,point=point,velocity=velocity,receiver=future,jump=plan.jump is not None,closing=closing)
+    return dict(time=at-clock,margin=first-at,point=point,velocity=velocity,receiver=future,jump=plan.jump is not None,closing=closing,rival=rival)
 
 
 def receivable(initial, players, receiver, cue, limits, clock, surface):

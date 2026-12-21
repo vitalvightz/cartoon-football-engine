@@ -335,15 +335,21 @@ STRIKES={
     'overhead_kick':(.82,10,0,3), 'panenka':(.42,40,0,-6)
 }
 
+def strike_error(technique,placement,balance,composure,pressure):
+    """Strike execution spread: direction (rad) and elevation (deg) standard deviations."""
+    error=1-clamp(technique,1,99)/100
+    stability=1-clamp(balance,1,99)/100
+    stress=clamp(pressure,0,1)*(1-clamp(composure,1,99)/100)
+    return (.01+.08*(1-clamp(placement,1,99)/100)+.04*error+.04*stability+.08*stress,
+            1+5*error+3*stability+4*stress)
+
+
 def strike_velocity(kind,direction,shot_power,technique,rng,foot=1,placement=70,composure=70,balance=70,pressure=0,incoming=(0,0,0),aim_elevation=None):
     speed,elevation,side,top=STRIKES[kind]
     error=1-clamp(technique,1,99)/100
-    pressure=clamp(pressure,0,1)
-    stability=1-clamp(balance,1,99)/100
-    placement_error=1-clamp(placement,1,99)/100
-    stress=pressure*(1-clamp(composure,1,99)/100)
-    direction+=rng.gauss(0,.01+.08*placement_error+.04*error+.04*stability+.08*stress)
-    elevation=math.radians((elevation if aim_elevation is None else aim_elevation)+rng.gauss(0,1+5*error+3*stability+4*stress))
+    direction_sd,elevation_sd=strike_error(technique,placement,balance,composure,pressure)
+    direction+=rng.gauss(0,direction_sd)
+    elevation=math.radians((elevation if aim_elevation is None else aim_elevation)+rng.gauss(0,elevation_sd))
     speed*=striking_speed(shot_power)*max(.5,1+rng.gauss(0,.03+.12*error))
     side=2*math.pi*(foot*side+rng.gauss(0,.15+2*error))
     top=2*math.pi*(top+rng.gauss(0,.15+2*error))

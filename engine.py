@@ -8,6 +8,8 @@ from copy import deepcopy
 from collections import Counter
 from dataclasses import replace
 from types import MappingProxyType
+
+GOAL_HALF_WIDTH=3.66
 from players import BENCHES, PROFILE_KEYS, ROSTERS, add_benches, add_universal_attributes, new
 from tactics import ENABLE_INSTRUCTIONS, FORMATIONS, MANAGERS, START_SHAPES, TACTICS, diagnose, formation_slots, player_fit, protect_result
 from ratings import match_rating
@@ -1196,7 +1198,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     marker=min(defenders,key=lambda k:math.dist(origin[:2],frame.players[k].position),default=None)
                     nearest=math.dist(origin[:2],frame.players[marker].position) if marker else 5.
                     surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
-                    delivery=selected=preferences=None;decision_scores=[];target=None;intention=None
+                    delivery=selected=preferences=None;decision_scores=[];target=None;intention=None;shooting=False
                     if physical_mixed_actions:
                         # One choice over every physical opportunity, valued on identical terms.
                         max_speed=ball_logic.striking_speed(eff(carrier,'shot_power'))
@@ -1230,9 +1232,10 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             # Reception difficulty comes from the physical receiving chain; vision is
                             # how much of it the passer recognises (the unaware assume it will be controlled).
                             control=1-vision if c['controlled'] is False else 1.
-                            safety=win*control
                             # Time to act: the closing opponent must outlast the receiver's reaction.
+                            # Arriving into a challenge is part of keeping the ball, for every route.
                             room=1/(1+math.exp(-clamp((c['closing']/shadow_limits['top']-cue(receiver)[0])/.25,-30,30)))
+                            safety=win*control*room
                             point=c['point'][:2]
                             onward=c['receiver'].state[2:]
                             continuation=passing.pitch_value((clamp(point[0]+onward[0],0,105),clamp(point[1]+onward[1],0,68)),i)-passing.pitch_value(point,i)
@@ -1241,8 +1244,40 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                                                    if k in line[team] and k not in (carrier,receiver) and role(k)!='GK')
                             exposure=1/(1+math.exp(behind(i)-behind(j)))
                             risk=1.5-(.5 if neutral else direct[i])
-                            return (safety*(passing.pitch_value(point,i)+room*max(0.,continuation))
+                            return (safety*(passing.pitch_value(point,i)+max(0.,continuation))
                                     -(1-safety)*risk*passing.pitch_value(point,j)*exposure-passing.pitch_value(origin[:2],i))
+                        def shot_value(neutral=False):
+                            """Goal value of shooting now on route_value's scale (xT: a goal is 1).
+
+                            Spread comes from the strike's own execution error; the keeper and
+                            blockers are raced with the same movement estimates as a pass."""
+                            rate=(lambda k,a:70.) if neutral else eff
+                            goal=(105. if i==0 else 0.,34.)
+                            distance=math.dist(origin[:2],goal)
+                            speed=ball_logic.STRIKES['placed'][0]*max_speed
+                            flight=distance/speed
+                            sd_y,sd_z=ball_logic.strike_error(rate(carrier,'technique'),rate(carrier,'finish'),rate(carrier,'balance'),
+                                                              rate(carrier,'composure'),clamp((5-nearest)/4,0,1))
+                            keeper=next((k for k in line[j] if role(k)=='GK'),None)
+                            reach=capacity(keeper)['top']*max(0.,flight-cue(keeper)[0]) if keeper else 0.
+                            keeper_y=physical_states[keeper].position[1] if keeper else 34.
+                            normal=lambda x:.5*(1+math.erf(x/math.sqrt(2)))
+                            # launch_shot aims uniformly .4-3.2 m either side of centre, .25-2.1 m high.
+                            scored=0.
+                            for offset in (.4,1.8,3.2):
+                                for side in (-1,1):
+                                    aim=34+side*offset
+                                    wide=normal((34+GOAL_HALF_WIDTH-aim)/(distance*sd_y+1e-9))-normal((34-GOAL_HALF_WIDTH-aim)/(distance*sd_y+1e-9))
+                                    high=mean([normal((2.44-z)/(distance*math.radians(sd_z)+1e-9)) for z in (.25,1.18,2.1)])
+                                    scored+=wide*high*(abs(aim-keeper_y)>reach)/6
+                            direction=((goal[0]-origin[0])/distance,(goal[1]-origin[1])/distance)
+                            lane=passing.lane_margin(origin,(direction[0]*speed,direction[1]*speed,0.),flight,defenders,
+                                                     physical_states,cue,shadow_limits,surface) if defenders else math.inf
+                            scored*=1/(1+math.exp(-clamp(lane/.25,-30,30)))
+                            risk=1.5-(.5 if neutral else direct[i])
+                            return scored-(1-scored)*risk*passing.pitch_value(origin[:2],j)-passing.pitch_value(origin[:2],i)
+                        SHOT=('shot',None)
+                        shooting_possible=live_choice and role(carrier)!='GK' and on_ground
                         if routes:
                             keys=list(routes)
                             optimistic=[route_value(route,routes[route]) for route in keys]
@@ -1258,20 +1293,29 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                                 if c['controlled'] is None and math.exp((v-best)/temperature)>=.01:
                                     c['controlled']=passing.receivable(c['launch'],physical_states,route[0],cue,shadow_limits,clock,surface)
                             values=[route_value(route,routes[route]) for route in keys]
-                            top=max(values)
-                            weights=[math.exp((v-top)/temperature) for v in values]
+                            # Shooting competes on the same terms as every pass and carry.
+                            choices=keys+[SHOT] if shooting_possible else keys
+                            scores=values+[shot_value()] if shooting_possible else values
+                            top=max(scores)
+                            weights=[math.exp((v-top)/temperature) for v in scores]
                             # Temperature already sets how widely a decider samples; no floor weight
                             # for routes the softmax rules out.
-                            selected=r.choices(keys,weights=weights,k=1)[0]
+                            selected=r.choices(choices,weights=weights,k=1)[0]
+                            shooting=selected==SHOT
                             neutral=[route_value(route,routes[route],True) for route in keys]
                             for route,v,nv,w in zip(keys,values,neutral,weights):
                                 c=routes[route]
                                 decision_scores.append(dict(receiver=route[0],delivery=route[1] or 'ground',value=v,neutral_value=nv,weight=w,
                                     margin=c['margin'],closing=c['closing'],distance=c['distance'],jump=c['jump'],controlled=c['controlled'],obstructed=c.get('obstructed')))
-                            preferences=dict(preferred=keys[values.index(top)],preferred_neutral=keys[neutral.index(max(neutral))])
-                            receiver,delivery=selected
-                            target=routes[selected]['target']
-                            if delivery in ('carry','dribble'):
+                            preferences=dict(preferred=choices[scores.index(top)],preferred_neutral=keys[neutral.index(max(neutral))])
+                            if shooting:
+                                receiver=delivery=None
+                                decision_scores.append(dict(receiver=None,delivery='shot',value=scores[-1],neutral_value=shot_value(True),weight=weights[-1]))
+                            else:
+                                receiver,delivery=selected
+                                target=routes[selected]['target']
+                            if shooting: pass
+                            elif delivery in ('carry','dribble'):
                                 intention=(delivery,target,routes[selected]['defender']);receiver=delivery=None
                         else:
                             receiver=None
@@ -1290,10 +1334,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         receiver=passing.select_receiver(pass_geometry,pass_probability,direct,i,transition,eff,choose,
                             carrier,safe or viable,pressure=clamp((5-nearest)/3,0,1),receiver_space=receiver_space) if viable else None
                         target=targets.get(receiver)
-                    if receiver is None and intention is None and marker is None:
+                    if receiver is None and intention is None and marker is None and not shooting:
                         stop='no_short_receiver';break
-                    goal=(105. if i==0 else 0.,34.)
-                    if live_choice and role(carrier)!='GK' and math.dist(origin[:2],goal)<eff(carrier,'finish')/6:
+                    if shooting:
                         initial,aim=ball_logic.launch_shot(origin,i,'placed',eff(carrier,'shot_power'),
                             eff(carrier,'technique'),eff(carrier,'finish'),eff(carrier,'composure'),eff(carrier,'balance'),
                             clamp((5-nearest)/4,0,1),shot_physics_rng,incoming=frame.ball.velocity)
