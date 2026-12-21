@@ -1,46 +1,91 @@
 name: Engine tests
-on: [push, workflow_dispatch]
+# Tier 1 (every push): unit tests, frozen-legacy check and a short detailed smoke run.
+# Tier 2 (pull requests, manual dispatch): the detailed behaviour benchmark.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
 concurrency:
-  group: engine-tests
+  group: engine-tests-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  realism:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m compileall -q .
+      - run: python -m unittest test_ball_state test_body
+      - name: Physics smoke
+        run: |
+          python - <<'PY'
+          import math, random
+          from ball import BallState, strike_velocity, swept_contact, contact_velocity, goal_crossing, STRIKES, BALL_RADIUS
+          from movement import step_player
+          state=BallState((50,34,2)).step()
+          assert state.position[2]<2 and state.velocity[2]<0
+          state=BallState((50,34,BALL_RADIUS),(5,0,0)).step()
+          assert 0<state.velocity[0]<5 and state.position[2]==BALL_RADIUS
+          state=BallState((50,34,.2),(0,0,-3))
+          for _ in range(24): state=state.step()
+          assert state.position[2]>=BALL_RADIUS and state.velocity[2]>0
+          assert swept_contact((0,0,0),(10,0,0),(5,0,0),1)==.4
+          assert swept_contact((0,0,0),(10,0,0),(5,2,0),1) is None
+          assert contact_velocity((-10,0,0),(1,0,0))[0]>0
+          assert goal_crossing((104,34,1),(106,34,1),0)
+          assert not goal_crossing((104,34,1),(105.05,34,1),0)
+          assert not goal_crossing((104,38,1),(106,38,1),0)
+          for kind in STRIKES:
+              v,s=strike_velocity(kind,0,80,80,random.Random(1))
+              assert all(math.isfinite(x) for x in (*v,*s))
+          x,y,vx,vy=step_player(10,34,0,0,50,34,80,80,80,.1)
+          assert 10<x<11 and 0<vx<1
+          x,y,vx,vy=step_player(10,34,5,0,10,34,80,80,80,.1)
+          assert 0<vx<5
+          print('Physics smoke tests passed')
+          PY
+
+  legacy-frozen:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - run: python -m compileall -q .
+      - name: Legacy reproduces its frozen commit
+        run: |
+          git worktree add /tmp/frozen 46bac37
+          python test_legacy_frozen.py /tmp/frozen
 
-      - run: |
-          python - <<'PY'
-          import sys, json
-          from collections import Counter
-          sys.path.insert(0, '/tmp')
-          import engine
-          for label, mod in [('Z14.31', engine)]:
-              state = mod.new()
-              totals = Counter()
-              count = 0
-              while count < 30:
-                  games = mod.advance(state)
-                  for m in games:
-                      count += 1
-                      totals['match_goals'] += sum(m['score'])
-                      totals['match_xg'] += sum(m['xg'])
-                      for st in m['team_stats'].values():
-                          totals.update(st)
-                      totals['aerial_duels'] += len(m['aerial_events'])
-                      totals.update({k:v for k,v in m['coordinated'].items() if k in ('wide_overload','wide_underload','wide_even','box_runs','box_tracking','delivery_runs','support_moves')})
-                      for e in m['restart_events']:
-                          totals['restart_'+e['type']] += 1
-              assert count == 30
-              keys = ['goals','xg','shots','on_target','passes','passes_completed','clearances','aerial_duels','interceptions','restart_corner','restart_throw_in','crosses','crosses_completed','open_play_crosses','set_piece_crosses','shot_blocks','cross_blocks','fouls','restart_penalty','offsides','tackles','tackle_attempts','tackle_contacts','missed_tackles','containments','pass_through_ball','pass_backward','pass_switch','pass_direction_forward','pass_direction_backward','pass_direction_sideways','pass_length_short','pass_length_medium','pass_length_long','geometric_switch','geometric_progressive','geometric_progressive_completed','yellow','red','arm_contacts','handballs','handball_penalties','dribbles','dribbles_completed','wide_overload','wide_underload','wide_even','box_runs','box_tracking','delivery_runs','support_moves']
-              totals['goals'] = totals['match_goals']
-              totals['xg'] = totals['match_xg']
-              report = {k: round(totals[k]/count, 2) for k in keys}
-              report['pass_accuracy'] = round(100*totals['passes_completed']/max(1,totals['passes']),2)
-              report['cross_accuracy'] = round(100*totals['crosses_completed']/max(1,totals['crosses']),2)
-              report['dribble_accuracy'] = round(100*totals['dribbles_completed']/max(1,totals['dribbles']),2)
-              print(label, json.dumps(report), flush=True)
-          PY
+  detailed-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: One short sequence per scenario
+        run: python benchmark_detailed.py run --seeds 0 --actions 4
+
+  benchmark:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [deep_build_up, midfield_possession, high_press, attacking_third, box_possession]
+        seeds: ['0-2', '3-5']
+    steps:
+      - uses: actions/checkout@v4
+      - run: python benchmark_detailed.py run --scenarios ${{ matrix.scenario }} --seeds ${{ matrix.seeds }} --actions 8 --out result.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-${{ matrix.scenario }}-${{ matrix.seeds }}
+          path: result.json
+
+  benchmark-summary:
+    needs: benchmark
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: results
+      - run: python benchmark_detailed.py summary results/*/result.json | tee -a "$GITHUB_STEP_SUMMARY"

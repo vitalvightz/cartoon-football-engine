@@ -30,14 +30,19 @@ def read_pass(line, j, role, ball, i, position, attack_width, defensive_depth, d
     dy=attack_width(receiver,i)-y
     def reach(k):
         px=1-defensive_depth(k,j)-x; py=-defensive_width(k,j)-y
-        px,py,ax,ay=105*px,34*py,105*dx,34*dy
-        t=(px*ax+py*ay)/(ax*ax+ay*ay+1e-9)
-        return math.exp(-math.hypot(px-t*ax,py-t*ay)/3) if 0<t<=1 else 0
-    k=max(active,key=lambda k:reach(k)*(eff(k,'anticipation')+eff(k,'defend')))
-    chance=.035*reach(k)*(eff(k,'anticipation')+eff(k,'defend'))/150*(.5+.5*eff(k,'concentration')/100)*(1+.35*(kind in ('forward','through_ball','cutback')))*(1.5-eff(passer,'passing')/150)
+        t=clamp((105**2*px*dx+34**2*py*dy)/(105**2*dx*dx+34**2*dy*dy+1e-9),0,1)
+        distance=math.hypot(105*(px-t*dx),34*(py-t*dy))
+        time=max(0,t*math.hypot(105*dx,34*dy)/15-(.15+.25*(1-eff(k,'decision')/100)))
+        speed=3+7*eff(k,'pace')/99
+        acceleration=2+4*eff(k,'acceleration')/99
+        ramp=min(time,speed/acceleration)
+        reachable=.8+.5*acceleration*ramp*ramp+speed*(time-ramp)
+        return math.exp(-max(0,distance-reachable)**2)
+    k=max(active,key=lambda k:reach(k)*(eff(k,'decision')+eff(k,'defend')))
+    chance=.035*reach(k)*(eff(k,'decision')+eff(k,'defend'))/150*(1+.35*(kind in ('forward','through_ball','cutback')))*(1.5-eff(passer,'passing')/150)
     if defense_rng.random()<chance:
         locate(j,defensive_depth(k,j),defensive_width(k,j))
-        control=clamp((eff(k,'first_touch')+eff(k,'passing'))/200-.12*press[i]-.12*(kind in ('forward','through_ball','cutback')),.25,.95)
+        control=clamp((eff(k,'decision')+eff(k,'passing'))/200-.12*press[i]-.12*(kind in ('forward','through_ball','cutback')),.25,.95)
         if defense_rng.random()<control:
             intervention(k,'interceptions','possession won')
             return j
@@ -50,3 +55,46 @@ def goal_line_deflection(locate, j, restart_rng, deflect_path, eff, recover_defl
     if deflect_path(j,'goal line block',30,30,math.pi,eff(marker,'defend')): return j
     return recover_deflection()
 
+
+
+def pass_contact_intent(before, at_contact, event):
+    """Return an interception intent only when the active movement cue targets the contact corridor.
+
+    The contact itself is not evidence of intent. The target must be a forward,
+    aligned continuation of the defender's already-active movement command.
+    A cue that is still pending at contact is not treated as active.
+    """
+    if event is None or event.get('kind') != 'player_contact':
+        return None
+    if before is None or at_contact is None:
+        return None
+    active = getattr(at_contact, 'active', None)
+    target = getattr(active, 'target', None)
+    origin = getattr(before, 'position', None)
+    point = event.get('position')
+    if target is None or origin is None or point is None or len(point) < 2:
+        return None
+    ix, iy = target[0]-origin[0], target[1]-origin[1]
+    cx, cy = point[0]-origin[0], point[1]-origin[1]
+    intent_distance = math.hypot(ix, iy)
+    contact_distance = math.hypot(cx, cy)
+    if min(intent_distance, contact_distance) <= .05:
+        return None
+    alignment = (ix*cx+iy*cy)/(intent_distance*contact_distance)
+    lateral_error = abs(ix*cy-iy*cx)/intent_distance
+    if alignment < math.cos(math.radians(45)) or lateral_error > 1.5:
+        return None
+    return 'intercept'
+
+
+def classify_pass_contact(event, opponents, *, intent=None, controlled=False):
+    """Opta-aligned classification; contact alone establishes neither intent nor control."""
+    if event is None or event['kind']!='player_contact':
+        return None
+    if event['player'] not in opponents:
+        return 'reception' if controlled else 'touch'
+    if intent=='intercept':
+        return 'interceptions'
+    if intent=='block':
+        return 'blocked_passes'
+    return 'touch'

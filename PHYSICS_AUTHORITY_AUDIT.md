@@ -1,0 +1,442 @@
+# 1.18b.7e — authority migration audit
+
+Baseline: 7a47afbee47e7bae2c81e60dbe8aff5a7a2e3bf9. Scope: engine.py match state writers and physical execution entry points. Legacy mode remains default until both player and ball authority can switch together.
+
+| Writer / entry point | Classification | Migration |
+|---|---|---|
+| Initial BallState (25) | Initialization | Retain |
+| reset_ball_state / locate / ball_path (45–59) | Mixed restart and legacy teleport | Restrict resets to initialization/restarts; replace open-play displacements with physical actions |
+| record_pass (172), aerial reception (703), runner reception (926) | Reception teleport | Resolve actual contact and control |
+| read_pass, goal_line_deflection, intercept, clear_danger (315–339) | Preselected defensive contact | Resolve chronological contact before awarding outcome |
+| Restart placement (502–506) | Legitimate restart | Retain under restart gate |
+| movement_positions (529,535,549,809,819,901,974,981) | Legacy tactical/positional writes | Keep as intent inputs only, not physical coordinates |
+| physical_players (273,292,546) | Physics advancement, intent update, initialization | Retain; ensure synchronized advancement and legal reset |
+| Short pass launch and trace (686–687) | Physical flight, legacy origin/receiver | Connect shared clock and actual player contacts |
+| Clearance and cross traces (360,1015,1024) | Physical flight, legacy outcomes | Same shared execution path |
+| Shot block/contact (1002,1144) | Legacy contact placement | Actual chronological contact |
+| shot_shadow (1131) | Independent physical prediction | Connect actual execution |
+| Keeper catch/parry and woodwork (1178–1204) | Legacy contact placement/rebound | Physical contact response; provisional classification until later specialist models |
+
+Line references refer to baseline, not future edits. This is an engine entry-point audit, not a proof that every downstream writer is covered.
+
+## Acceptance
+
+- One opt-in authority switch for both ball and player state, not independent half-switches.
+- Tactics supply intent; physics supplies actual position, contact and boundary; match rules classify outcomes.
+- Retain legitimate restart/substitution placement. No open-play teleportation.
+- Preserve the legacy benchmark for comparison, not as a target for tuning physics.
+- Integrate and test short passes, then other actions; do not enable partial authority in ordinary matches.
+- Remove superseded outcome rolls only after their replacements are operational.
+- Record unresolved contact/control limitations explicitly.
+
+## 7e.3e — controlled reception milestone
+
+- Timed foot sweeps execute on the shared clock; player intent cannot itself award possession.
+- Deliberate contact uses a provisional rating-to-cushioning coefficient. Swing speed is bounded by the existing movement capability and approach speed; neither mapping is calibrated against first-touch data.
+- Control is established only for a settled ground ball at the actual receiving foot, with the player stationary and no competing foot overlap. Moving and aerial control are not yet modelled.
+- A settled loose ball can produce delayed pursuit, a subsequent physical touch and a control outcome. Shadow mode nominates the nearest player per team; the physical trace, not that nomination, determines the first touch.
+- The live match remains on legacy authority. Shadow passes are still gated by legacy preselection; mass-bound disagreement and trace horizons remain unresolved rather than assigning a winner.
+
+## 7e.3f–h — moving and aerial reception, contested recovery
+
+- Moving control requires an executed foot touch, ground contact, compatible ball/player speed, actual leg reach and sustained retention on the shared clock. A competing legal body overlap prevents control. The ball remains free: ongoing dribbling is not implemented here.
+- Chest/thigh cushioning and headers reuse the same swept body geometry, timing and collision impulse. Airborne foot contact uses an existing jump command. Aerial touches continue the physical trajectory; they do not automatically grant possession. Automatic jump selection, aerial follow-up intent and specialist heading remain later work.
+- Uncontrolled moving or airborne balls now receive delayed pursuit cues from the existing ball forecast and movement integrator. A coarse forecast chooses a target, not an outcome; the shared physics clock still decides the first actual contact.
+- Rating-to-cushioning, body excursion and retention speed/duration are provisional capability models. No new success probability or artificial interception radius. The shadow recovery still nominates one nearest candidate per team, with a bounded trace and one follow-up recovery; this is not yet full continuous match execution.
+- Default match authority remains unchanged. The next action integrations must reuse this clock instead of introducing separate outcome solvers.
+
+## 7e.3 — Batch 2: shared delivery and shot execution
+
+- Short passes, selected long/chipped/switch passes, crosses, clearances and shots now call the same shadow execution function: one launch, chronological moving-body contact, impulse continuation, loose-ball pursuit, and terminal boundary/restart classification at both effective-mass bounds.
+- Cross and clearance launch generation is shared with the existing legacy flight trace. The legacy trace remains only for comparison/default authority. Cross shadowing observes the intended delivery before the legacy block roll and does not consume the legacy strike RNG if that delivery is blocked.
+- Long deliveries use the existing delivery aiming and strike-error mechanics (provisional chipped/switch elevation and long-passing capability). Receiver/marker pursuit supplies movement cues, not coordinates. Jump timing is chosen from the existing ball forecast and ballistic jump model, after reaction delay; the provisional rating-based jump height is 0.2–0.6 m and requires later validation.
+- Shots use the existing strike and all live body zones, including goalkeeper body contact, ground impacts, woodwork and actual boundary crossing. Specialist keeper reach/catching/parrying, intentional heading direction, handball and restart legality are still incomplete; the legacy keeper trace is not authoritative in the new shadow path.
+- Launch origins and some action selections still come from legacy state; the shadow does not trigger a new match outcome. Long-pass shadow applies to chipped/switch passes and deliveries over 30 m in the selected build-up/final-pass paths. Clearance initiation and interception/other pass gating remain legacy-dependent. Dribbling/tackles and continuous authority are later work.
+
+## 7e.3 — Batch 3: ground contests and goalkeeper contact
+
+- Repeated dribbling and tackle cues reuse existing timed limb sweeps, ball impulses and the common player/ball clock. Ball ownership follows sustained physical retention and can be lost and recovered between touches; the ball is never attached to a foot. Containment/shoulder cues use movement targets; swept foot-to-leg and torso contact evidence is recorded for rules review. No player-player contact impulse or complete sliding/shoulder biomechanics yet; tackle techniques share the provisional foot swing.
+- Goalkeeper shot/cross reactions use the existing movement/jump model and timed bounded upper-body lean/crouch and paired hand sweeps. A catch requires actual hand contact, physical support by both hands and compatible residual speed/spin inside the permitted penalty area. One hand or failed grip remains a live rebound. The current stance/push-off and grip capability mappings are provisional; full lateral dive/landing biomechanics and sustained held-ball carrying/release are not yet modelled.
+- Shadow possession transitions, tackle/dribble candidates, goalkeeper catch/deflection candidates, last touch, and boundary restart use actual simulated events, not legacy outcome rolls. Detected challenge contact is review evidence rather than an automatic foul; full referee judgement, handball/backpass/restart legality and disciplinary integration remain unresolved. Keeper hand planning is currently limited to opponent shots/crosses, so teammate passes cannot trigger this catch path.
+- Both mass bounds remain diagnostic; no authority transfer. Ground contests sample legacy launch positions and selected duel intents, then reuse the shared loose-ball pursuit if control remains unresolved. The bounded traces are not yet a continuous full match; performance and technique calibration still need validation. Legacy success rolls and keeper-only traces remain for default comparison, not new physical outcome calculation.
+
+## 7e.3k — whole-body goalkeeper dive
+
+- The keeper planner now compares a normal reach/step/jump with a dive using the same forecast and limb geometry. Reaction precedes the normal ground movement push-off; take-off retains actual horizontal velocity and uses the same vertical gravity equation as Jump. Airborne steering is disabled.
+- A Dive rotates all existing body zones around the hip rather than increasing a save radius. Ground contact is found from the rotated neutral sphere geometry; horizontal landing momentum is braked with the existing ground movement law, and a timed grounded recovery prevents immediate re-diving. The hand command is bounded in upright anatomical coordinates and rotated with the body; both catches and misses still use chronological swept contact. The body stays continuous from take-off through recovery.
+- Ibrahim et al., *J Sports Sci* (2019), doi:10.1080/02640414.2018.1499413 (ten elite goalkeepers), found different horizontal/vertical momentum demands for low/high dives and greater contralateral-leg contribution. The current heights, angular rates, minimum push-off interval and recovery duration are provisional capability mappings inspired by the direction of those findings, not fitted force/torque values.
+- This is a reduced rigid-body/kinematic dive, not articulated biomechanics. Leg-specific ground reaction forces, measured angular momentum, ground-contact dynamics when hands touch first, detailed landing/recovery times and goalkeeper-specific attributes require validation. Diagnostic traces remain isolated; no authority transfer. Full-match runtime and physical foul adjudication remain open.
+
+## 7e.3 — Batch 4: tackle evidence, referee and collision cost
+
+- Ground contests already use the shared foot sweeps, ball impulse and retention path. Challenge evidence now observes the active swing interval, closes on the victim's actual body zones, and records contact location, normal closing speed, approach angle and the ball position at contact. Later challenge contacts are not discarded merely because an earlier one occurred. Touch chronology is scoped to the same tackle cue, not an earlier challenge.
+- IFAB Law 12 (https://www.theifab.com/laws/latest/fouls-and-misconduct/) separates careless, reckless and excessive-force challenges; getting the ball first does not excuse dangerous contact. The shadow rules path assigns a direct free kick or penalty at the incident location and no card/yellow/red respectively. Approach, speed bands and playing-distance estimates are provisional judgement proxies, not validated force or injury thresholds. Shoulder geometry is approximate; holding, off-ball offences, studs orientation, player-player impulse, sliding-specific biomechanics, DOGSO and full disciplinary/advantage administration remain unresolved. Advantage is a conservative candidate based on observed retained attacking possession and forward progress, never an automatic decision on a penalty or serious foul.
+- The shadow trace may continue beyond the first offence for evidence; the proposed restart takes precedence over the hypothetical boundary/possession outcome unless an advantage candidate exists. Raw trace duration/end remain separately visible. No live cards, statistics, positions or possession are changed by this diagnosis.
+- The shared ball step requests candidate sweeps for each actual movement segment (including post-bounce segments). A conservative body envelope rejects distant players before building their spheres, and per-tick sweeps are cached, without skipping player movement or lowering the physics clock. The existing narrow-phase collision test remains authoritative; uncullable reference mode is available for tests. A profiled 22-player one-second trace ran in 8.93 s before and 0.70 s after with exactly identical snapshots and events; this is a local scenario, not a full-match speed claim.
+
+## 7e.3 — tackle-specific physical cues before migration
+
+- Preserve existing tactical tackle selection and legacy outcomes. Standing, poke, recovery and block challenges now select different timed foot sweeps and bounded stance depths/speed budgets; the common ball collision and impulse decide contact. The same defensive skill and decision/reaction inputs remain in use. Strength and balance supply the provisional stance/contact resistance.
+- Sliding uses the existing whole-body rotation, limb bounds, swept zones and shared movement clock, in a grounded mode: feet lead toward the ball, body lowers continuously, current momentum decays using kinetic friction, and steering/re-tackling is locked until recovery. The planner waits until the projected foot can actually contact the ball; live motion can still cause a miss. Grounded geometry is supported by the existing spheres. Contact during lowering, active slide and rising can be reviewed rather than only the swing peak.
+- Shoulder contact uses a horizontal, inelastic two-body normal velocity response based on existing swept torso evidence and strength/balance-derived effective resistance. No ball possession is awarded by the collision itself. The response occurs at the end of the contact tick; full player-player collision solving, actual mass/force, rotational balance, foot planting and fall dynamics remain future refinements.
+- Van den Eijnde et al., J Sports Med Phys Fitness (2017), PMID 27385545, DOI 10.23736/S0022-4707.16.06404-5, observed distinct sliding-in and horizontal-jump techniques and different player-surface impact loads. This implementation models only the grounded sliding-in approximation; friction (.5g), stance/sweep/recovery timings and effective resistance are provisional, not fitted to that study. No new outcome probabilities or change to legacy default authority.
+
+## 7e.4a — atomic action-state handover
+
+- The original shadow execution discarded player snapshots after loose recovery and contact continuation. Recovery now returns the actual final ball and full player roster together; both mass-bound delivery branches, and unfouled ground contests, build the same immutable PhysicalFrame from that endpoint.
+- The handover validates the complete active roster, chronological elapsed time and matching physical terminal location/time. Control comes only from the physical control terminal (or sustained ground-contest retention); boundary restarts come only from the actual exit and last touching team. No position is written by the handover. Diagnostics now include final elapsed time, match clock, actual holder, last touch and restart rather than only the first contact.
+- A subsequent strike can be initiated only by the physical holder from the actual ball location. A loose-ball continuation preserves motion, fractional ticks and time origin; a boundary blocks another strike until the match's restart machinery places the ball. The frame API is tested with sequential physical actions, loose-ball continuation and invalid/incomplete endpoints.
+- This is an action-level handover, not yet full match authority. The legacy match still selects actions and records its own results. Both contact mass bounds are still compared; a single explicit mass model must be selected before live use. Handling review and foul-at-contact rewind/advantage, restart execution and exact match-clock/statistics integration must be finished before allowing a live switch. In particular a foul candidate has no committed physical frame yet: its trace may extend past the whistle. No partial authority is enabled in the standard match.
+
+## 7e.4b — bounded physical short-pass authority
+
+- Explicit opt-in `match(..., physical_pass_limit=N)` begins at a legal kickoff, copies the input league state and caller RNG, and never falls through to legacy play. Shared strike mechanics and tactical receiver selection are retained; targets are restricted to 30 m. Receiver and nearest opposing outfield player receive pursuit cues, while the entire active roster participates in physical collision detection.
+- The shared execution path selects a single midpoint effective contact mass (provisional, not measured or calibrated). Existing shadow diagnostics still evaluate both mass bounds. Possession, ball, complete player roster and clock are committed from the same PhysicalFrame; recording a physical pass cannot relocate the ball or assign possession. Boundary classification uses the final terminal and actual last touch.
+- Seed 8, Omnitrix vs Titans, executes three consecutive passes: opponent control, completed teammate reception, loose ball. Physical time advances 17.842 to 35.000 s, with exactly one kickoff reset. The controlled overhit scenario crosses the touchline and awards the opposing team a throw-in. Tests verify ownership, 3D ball position, clock, roster, displacement bounds, input/RNG isolation and invalid limits.
+- Local verification on the files obtained from branch head 73d196236d4fcae7d746326d490c8b3989c0c1ee: 171 existing ball-state tests and 3 new bounded-match tests passed. Thirty seeded legacy matches before and after produced identical complete canonical JSON hashes (3d52d479cf349493842a62c22e055165e599fffb6d7d4376e1e23957969e677b). Compilation and diff whitespace checks passed.
+- This is not a full authority switch. Pursuit planning remains limited, short-pass selection still uses legacy tactical heuristics, and the bounded run stops at loose ball, boundary, handling review or the pass limit. Many sampled kickoff deliveries ended loose after one action; reception/control calibration remains unresolved. Restart execution beyond the first kickoff, fouls and continuous tactical/match administration remain pending.
+
+## 7e.4c — continuous bounded pursuit, reception and recovery
+
+- Diagnosis on Omnitrix vs Titans, seeds 0, 1, 2, 3, 8, 10 (four-pass cap): the previous bounded mode executed 9 actions total, only one completed pass, and all six runs stopped with a loose ball. Traces contained numerous passive ricochets, with recovery ending after a single bounded follow-up.
+- Reuse the shared pursuit planner and actual body-zone sweep. In bounded authority mode all opposing outfield players are considered, not just the nearest to the receiver. Defenders with projected reachable contact before the intended receiver can pursue; others return towards their tactical phase targets. For loose balls both teams nominate a pursuer using predicted movement/contact availability rather than a nearest-player-only rule. All 22 active bodies still participate in the chronological physical trace. This coarse planner is not a full tactical assignment/optimal interception solver.
+- Short passes aim towards a real receiving foot, and pursuit prepares facing towards the incoming delivery. Stationary players can now retain a slowly moving ground ball after a deliberate foot touch using sustained anatomical reach, relative velocity and competing-body checks, just as moving receivers do. No probability or inflated interception radius; the existing provisional restitution, swing and mass mappings remain.
+- Repeated loose-ball recovery retains the physical clock, fractional tick, full player states, momentum, last touch and actual boundary/control classification. Do not rediscover an already overlapping last toucher as a new collision before separation. Replan on the next bounded window, up to a 16-second search budget and 16 windows (a final contact response may extend beyond the search deadline). An unresolved safety horizon is reported explicitly, not awarded to a player.
+- Final six-seed sample: 24 actions, all six reached the four-pass limit; 8 completed passes and actual opposing possession changes. This is a small diagnostic sample, not a representative completion-rate benchmark; 8/24 remains far below a credible full-match completion rate. Four-action runs took approximately 23–33 s locally, so planner/runtime optimisation is still needed.
+- Verified existing and new tests (176), compilation, whitespace checks, and lane-defender, stationary retention, four-action receipt/turnover/clock/roster continuity and actual boundary/restart scenarios. The failed 7e.4b CI realism instrumentation referenced a pressure variable moved into short_launch; return that unchanged scalar to the original caller. The extracted CI realism script completed locally with the instrumentation restored.
+- FIFA Training Centre, “Directing the ball with the first touch” (2023), https://www.fifatrainingcentre.com/en/practice/elite-sessions/in-possession/directing-the-ball-with-the-first-touch.php, supports preparing body orientation and a receiving foot, not any numeric calibration of the provisional physical models.
+- Scope remains isolated to bounded physical execution. Full physical restart execution, handling/foul decisions, open-body directional first touches, calibrated reception reliability, individual movement limits, continuous tactics and full-match performance remain open. Do not enable partial authority in a standard match.
+- Final 30-match seeded legacy regression: exact complete canonical JSON SHA-256 unchanged (`3d52d479cf349493842a62c22e055165e599fffb6d7d4376e1e23957969e677b`).
+
+## 7e.4d — simplify ground-ball retention
+
+- Remove exact stationary foot overlap and the unrelated foot-swing speed cap. A deliberate real ground-foot contact is still required. One shared reach check uses current and projected ball position relative to the player's leg geometry, with estimated relative drift while matching velocity using existing movement acceleration/top speed. This is a provisional kinematic estimate, not a measured human model, probability roll, guarantee of the next touch, or ball attachment. Another player's simultaneous contact blocks control. The criterion must hold over a real physics tick; the ball retains its integrated position, velocity and spin.
+- Passive repeated contact with the same foot does not discard the preceding intentional cushion; a different player/zone or new deliberate action does. The shared ground duel uses the same reach check; keeper capture and actual contact impulse formulas are unchanged. The tested stationary-receiver pursuit alternative was rejected because it worsened contested passing. Tactical selection and pursuit are unchanged.
+- Isolated accurate ground delivery sample (5/10/20/30 m, three qualities, stationary/pursuit): 2/24 before, 20/24 after (12/12 stationary, 8/12 pursuit). The remaining moving-reception failures and non-monotonic quality response still need investigation. Added deterministic stationary delivery coverage and retained fast-ball, contested, passive, late-contact and movement controls.
+- Same six bounded Omnitrix/Titans seeds: 8/24 completed before, 9/23 after; completed without loose recovery 2 to 7, recovery required 22 to 16, median action duration 7.81 to 3.57 s. Five four-pass runs and one actual restart after three passes. Team retention 18/24 to 16/23; overall pass completion still insufficient and sample is not a full-match benchmark. Do not switch standard match authority.
+- Local verification: 177 unit tests passed; compile and whitespace checks passed. Thirty seeded legacy matches across the first 30 fixtures before/after produced identical canonical JSON hash 1fcf534d70fa25ce6ad407bc1af0bd99da0eeb0f5243e524c8b5f96c8712c3c1.
+
+## 7e.4e — physically consistent pass pace and foot cushioning
+
+- Real-world evidence and provisional acceptance ranges are recorded in [PHYSICAL_PASS_TARGETS.md](PHYSICAL_PASS_TARGETS.md); these are validation targets, not success probabilities.
+- The old strike pace inverted rolling resistance even though the shared contact solver models an initially unspun ball sliding before rolling. The bounded authority strike now inverts the existing two-phase ground-motion model for the original desired arrival speed. The legacy launch path and RNG order are unchanged. Actual struck ball pace still varies with existing execution skill/errors; the target speed is provisional and not fitted to the published drill data. The inverse is tested across distance, surface and target arrival speed.
+- Faster deliveries alone reduced isolated controls from 20/24 to 5/24. A nominal-midpoint foot normal-impulse inverse now guides the timed swing, allowing a cushion or brace instead of increasing withdrawal speed with skill. It does not change the actual impulse solver, force a successful result or set the ball speed after collision. Nominal mass and restitution remain provisional. Keeping intentional reception evidence across passive own-body rebounds permits physically reachable, uncontested control after a shin ricochet; another player's touch clears that evidence. Faster deliveries plus the revised cue and evidence rule: 23/24 controls (12/12 stationary; 11/12 pursuit).
+- Same six seeded bounded fixtures: 9/23 completed before, 15/24 after; direct completions without loose-ball recovery 7 to 14; recovery required 16 to 6; median action duration 3.57 to 3.29 s. Team retained 16/23 before and 16/24 after. All final runs reached the four-pass cap. Small sample only; 62.5% is still below the representative 80–90% target. Added measured intended distance, actual first-contact ball velocity and nearest passer-defender distance to bounded diagnostics, not legacy stats.
+- Separate 36-case synthetic test of receivers already moving at 1/3/5/7 m/s towards, across or away from a 9 m/s launch, with three skill levels: 10/36 before versus 9/36 after (33 versus 31 deliberate foot contacts). This is not the stationary-start pursuit test and it exposes an unresolved moving-control issue; the receiver follows a fixed movement intent, so some deliveries are not physically reachable or playable. Do not claim the moving-reception target has been met. Next investigate post-contact movement intent and actual directional control, then physically informed pass selection. No full-match authority switch.
+- Local verification: 178 tests passed, followed by 3 bounded-match diagnostic tests passed; compile and whitespace checks passed. The 30-match canonical legacy JSON hash was unchanged from 7e.4d (1fcf534d70fa25ce6ad407bc1af0bd99da0eeb0f5243e524c8b5f96c8712c3c1). GitHub CI is a separate gate.
+
+## A1 — routine ground receiving (first validated increment; phase still open)
+
+- Replace the moving triangular foot-swing cue for routine ground reception with a timed, neutral-foot technical intent. The existing shared body sweep must generate a real foot contact after reaction; the ball is neither attached nor repositioned. The same contact-response function drives both diagnostics and actual continuation.
+- A deliberate ground touch can reduce relative ball velocity and spin, with a provisional maximum velocity change of 12 m/s multiplied by control quality, independent of sprint-speed capability and effective contact mass. It is an engineering approximation of active cushioning, not a measured biomechanical limit, calibrated reception probability, or guaranteed outcome. Existing sustained reach and competing-player checks still decide possession. Airborne, passive, tackle and keeper responses retain the existing impulse model.
+- Identical 24-case stationary/start-pursuit lab: 23/24 to 24/24 (12/12 stationary, 12/12 pursuit). Identical already-running lab: 9/36 to 22/36 (33 actual deliberate receiving contacts, 3 contacts before reaction). By initial speed 1/3/5/7 m/s: 9/9, 6/9, 5/9, 2/9; by quality .50/.80/.95: 5/12, 8/12, 9/12. Same 9 m/s launch and predicted foot target; starting speeds are not necessarily contact speeds. Some high-closing-speed failures exceed the provisional touch capacity; do not remove them from the denominator or treat this synthetic sample as a representative match rate.
+- The full 179-test suite passed, including deterministic moving control in three directions, an overhit low-quality miss, late/passive contact, actual opposing turnover, shared clock/roster and no teleport. The four-pass continuity test uses seed 1 rather than seed 2 because the latter no longer produces a turnover; the turnover assertion is retained. Compilation and whitespace checks passed. The 30-match legacy canonical JSON regression is unchanged (1fcf534d70fa25ce6ad407bc1af0bd99da0eeb0f5243e524c8b5f96c8712c3c1).
+- A1 is **not complete**: ordinary reachable in-motion reception has not been validated against the 90–98% target; the unfiltered moving result is 61.1% (22/36). Next isolate actual contact speed and direction, turning/deceleration, wrong-foot/late intent and physically playable follow-up touches. Do not raise the capacity merely to meet a percentage, start A2, or activate full-match physical authority. The legacy default remains unchanged.
+
+## A1 — prepare movement for a reachable first touch
+
+- Diagnosis: some receivers starting at 3 m/s accelerated to roughly 7 m/s by contact; a player sprinting against or across a pass needs a much larger change of relative ball velocity than a player receiving at normal running pace. Quoted initial speeds must not be treated as measured speed at reception.
+- Before the contact, if the existing predicted foot touch would fail the reach/retention check, the player can issue a reaction-delayed movement cue to brake at that predicted point, or aim at the next quarter-second of unimpeded ball travel. Test at most two alternative cues using the existing movement and swept-body trace, keep only a lower relative-speed reachable foot contact, and prefer a playable predicted touch. Neither the forecast nor the cue writes actual position, possession or a completion result. Actual opponents and ball contact still resolve chronologically. The 12 m/s provisional touch capacity, skill mapping, and legacy match path are unchanged.
+- Matched moving lab: 22/36 to 30/36 (83.3% unfiltered). 30/33 deliberate contacts controlled (90.9%); three initial-overlap contacts occur before the specified reaction delay and remain passive. Three further failed controls are .50-quality players moving across the delivery at roughly 7–8 m/s at impact. By initial speed 1/3/5/7 m/s: 9/9, 8/9, 8/9, 5/9; by quality .50/.80/.95: 8/12, 11/12, 11/12. Matched stationary/start-pursuit lab remains 24/24. Do not force the remaining difficult cases to succeed.
+- Tests now cover a real braking preparation changing the movement cue after reaction, reduced speed at physical contact, no repositioning, and a difficult crossing run that can still fail. Existing low-quality overhit, passive/late, opponent-first, continuity, aerial and other action tests remain. All 179 unit tests, compilation and whitespace checks passed locally.
+- The matched deliberate-contact sample reaches the lower proposed in-motion acceptance range, but it is a small synthetic and uncontested scenario; not a professional first-touch rate or a representative match completion rate. Further A1 direction/turn/pressure and follow-up validation remains open before A2 or full-match authority.
+- The complete 30-match canonical legacy JSON regression remains identical (SHA-256 1fcf534d70fa25ce6ad407bc1af0bd99da0eeb0f5243e524c8b5f96c8712c3c1).
+
+## A1 — turning and contested reception benchmark (2026-12-20)
+
+Reproduce with `python benchmark_reception.py`. Per-attempt results are committed in `RECEPTION_BENCHMARK_2026-12-20.jsonl` (92 rows). Tested against engine revision 192baa41a3b6db36e17ec54389578d01ca64a5f9; no production physics or legacy changes. All 179 unit tests passed (69.384 s), benchmark clock, finite state, initial ball/body clearance and player displacement assertions passed. Previous 30-match regression hash is retained above; no new legacy run claimed.
+
+### External measurements (not hardcoded probabilities)
+
+| Source and sample | Observed | How to use |
+|---|---|---|
+| Carling (2010), 30 Ligue 1 matches, 28 players | Reception speed 10.3 ± 0.9 km/h (2.86 ± 0.25 m/s); possession 1.1 ± 0.1 s, 2.0 ± 0.2 touches | Weight future drills around normal running speeds; distinct from contact-event count or time to control. |
+| Dos'Santos et al. (2022), 18 EPL fixtures, LiDAR | About 90% of significant turns begin below 5.5 m/s; 63–70% have angles of 120–180° | Use 45/90/135/180° direction-change cues with low/moderate entry speeds and a rare high-speed stress case. Measured turns require deceleration and acceleration; our commanded angles are not measured match turns. |
+| SkillCorner / SCOUTED (2024), senior World Cup | 82.9% pressured pass completion; 51.1% difficult passes under high pressure (xPass below 65%) | Context only. These are whole-pass outcomes, not reception success or predefined defender-distance categories. |
+
+Source links: https://doi.org/10.1080/02640410903473851 ; https://doi.org/10.1080/02640414.2022.2109355 ; https://skillcorner.com/articles/making-the-leap-1 . See PHYSICAL_PASS_TARGETS.md for existing pass-length and pressure references. No directly comparable professional first-touch success rate was found; do not grade these equally weighted stress drills against match completion rates.
+
+### Measured synthetic results
+
+| Scenario | Intended receiver controls | Defender controls | Uncontrolled |
+|---|---:|---:|---:|
+| Moving, corrected initial placements | 33/36 (91.7%) | 0 | 3 |
+| Turning cue (0/45/90/135/180°, 2.5/5/7.5 m/s entry) | 23/30 (76.7%) | 0 | 7 |
+| Matched stationary pursuit, no opponent | 1/2 | 0 | 1 |
+| Defender contest, lane/side/beyond, 1/2/4/6 m initial separation | 7/24 (29.2%) | 6 | 11 |
+
+- Moving: previous 30/36 matched result remains recorded; three starts overlapped the launch ball before reaction. Replace only those three 7 m/s along-delivery launches (9 to 12 m/s): all three now control; all 36 starts clear. Actual contact speed below 4 m/s: 17/17; average 4.90 m/s (stress sample, higher than Carling's 2.86). Remaining three failures are .50-quality cross-running contacts at 6.90/8/8 m/s. Keep them as failures. Historical stationary/start-pursuit 24/24 remains unchanged in the prior benchmark, not rerun here.
+- Turning: 0/45/90/135/180-degree cues control 3/6, 6/6, 6/6, 5/6, 3/6. By entry speed 2.5/5/7.5 m/s: 8/10, 8/10, 7/10; actual mean contact speed 3.85 m/s. All .95-quality cases control (15/15); .50 quality 8/15. Every trial uses a 12 m/s launch towards a predicted foot, not a representative distribution of passes or actual completed turn angles.
+- Defender contest: receiver first contact in 14/24, defender first in 10/24. By initial separation 1/2/4/6 m, receiver control 1/6, 2/6, 2/6, 2/6; by lane/side/beyond 0/8, 3/8, 4/8. Quality .50: 0/12; .95: 7/12. The matched uncontested delivery itself defeats .50 quality at 12 m/s launch (10.07 m/s arrival). Therefore do not attribute every failed contest to pressure. Lane defenders can legitimately block a pass even when initially far from the receiver. Distances at first contact are logged independently from initial distances.
+
+### Failures found — do not advance authority yet
+
+1. Three nominally successful moving controls (1 m/s initial speed, along delivery, all qualities) register **115 player-contact events each**. One traced case confirms the 114 follow-up events are passive contacts on the same left foot between 0.968 and 1.438 s, not 114 intentional football touches. Initial contact was deliberate; end control at 1.446 s. Only 30/36 moving drills achieve control without this repeated-contact issue. A real two- or three-touch recovery is fine; repeated same-foot contacts nearly every tick are not. Investigate sustained contact/overlap exclusion before calibrating control further.
+2. Eight of 24 contest drills have receiver/defender centre separation below 0.5 m at first ball contact, with two at 0.0025 m. This suggests overlapping player bodies, not realistic shielding; the drill deliberately exposes the missing/insufficient player-player separation constraint. Do not interpret the 29.2% control figure as a calibrated pressure outcome until addressed.
+3. Test ordinary delivery speeds and matched no-defender baselines before changing the provisional cushioning capacity. Continue to keep contact, subsequent recovery, and pass completion distinct. Next isolate repeated same-foot collisions and player-player separation, then test a multi-touch follow-up and re-run this benchmark unchanged. A1 remains incomplete.
+
+## A1 — contact release, pursuit spacing and length-aware pace (2026-12-20)
+
+Baseline: 246e4abaabd57c8bdf52663a82900a4d5d3d3280. Raw baseline reception data retained. Changes:
+- Same-foot chatter was caused by roughly 14–16 micrometre gaps between the swept contact and actual advanced body. Use a 0.1 mm numerical release tolerance only for an already-excluded player, not an expanded collision radius. The three affected cases now have one actual contact event each rather than 115, with successful retention preserved.
+- In competitive pursuit, a defender whose planned body target would occupy the receiver's projected body centre approaches from its own side instead. Nominal chest width is derived from the existing body spheres (2 × 1.8 × (.045 + .09) = .486 m); this changes an intent, not a live position or outcome. It is NOT a full player-player collision solver. The original 24 contest cases have zero first-contact separations below .485 m, versus eight before. In the expanded pace drill three side contests at 10 m still have a .4552 m separation, and the full match can still contain unrealistically close teammates. These are open issues, not removed from the data.
+- The opt-in physical routine pass aims for 5 + .06 × distance m/s at the target, inverted through the current sliding and rolling law; legacy short launch remains unchanged. The prior pace was 4 + .08 × distance. Preserve execution errors, quality, reaction times, contact geometry and actual outcome. This is a provisional ordinary pace, not a fitted match rate.
+
+See PHYSICAL_PASS_TARGETS.md for real sources/limitations. Published short-pass drills report 11.7–13.3 m/s at 4.2–7.9 m and 20.5–20.6 m/s initial speed at 14 m; the standardized reception drill used 5.28 m/s. These are different tasks, not interchangeable launch/arrival figures. No distance-stratified representative match ground-pass speed distribution has been verified.
+
+| Intended length (m) | Previous launch (m/s) | Routine launch (m/s) | New intended arrival (m/s) |
+|---:|---:|---:|---:|
+| 5 | 6.24 | 6.91 | 5.30 |
+| 10 | 7.89 | 8.40 | 5.60 |
+| 14 | 8.85 | 9.44 | 5.84 |
+| 20 | 10.10 | 10.65 | 6.20 |
+| 30 | 11.97 | 12.32 | 6.80 |
+
+### Reproducible drill checks
+
+Run `python benchmark_reception.py` (92 cases; unchanged coordinates) and `python benchmark_pass_pace.py` (96 cases; paired old/new pace using revised shared contact/pursuit code, 5/10/20/30 m × three receive qualities × four defender layouts). Raw results: RECEPTION_BENCHMARK_AFTER_2026-12-20.jsonl and PASS_PACE_BENCHMARK_2026-12-20.jsonl.
+
+| Scenario | Before control | After control |
+|---|---:|---:|
+| Corrected moving reception | 33/36 (three had chatter) | 33/36 (no chatter; maximum one contact) |
+| Turning | 23/30 | 23/30 |
+| Original defender contest | 7/24 | 8/24 (four defender controls, 12 loose) |
+| Matched uncontested fast delivery | 1/2 | 1/2 |
+| Pace comparison: open | 12/12 | 12/12 |
+| Pace comparison: defender 2 m beside receiver | 12/12 | 12/12 |
+| Pace comparison: defender in lane | 3/12 | 3/12 |
+| Pace comparison: defender 1.5 m beside launch | 12/12 | 12/12 |
+
+Pace comparison alone changes no completion counts (39/48 each). The pass-side drill starts after a known successful strike, so it does not model the kick execution error under direct pressure; do not count it as FIFA pressured pass completion. Intentional contact, interception and subsequent recovery can differ. All original benchmark assertion checks passed.
+
+### Bounded engine comparison
+
+Run `python benchmark_engine_pressure.py 0 1 2 3 8 10` on baseline and candidate; first fixture (Omnitrix vs Titans), four-pass cap, independently seeded RNG. All twelve runs reach cap. Raw records including distance, launch, passer-nearest-defender distance, first contact and outcome: ENGINE_PRESSURE_BENCHMARK_2026-12-20.jsonl. These are six kickoff chains, not representative full matches or independently identical pass attempts after the first action.
+
+| Measure | Before | After | Real-world context |
+|---|---:|---:|---|
+| All bounded ground passes | 12/24 (50.0%) | 17/24 (70.8%) | Short/medium match completion ~85–86% all heights |
+| Passer nearest defender <=4 m (distance proxy) | 6/16 (37.5%) | 9/15 (60.0%) | Senior WC pressured passes 82.9%; different definition |
+| Passer nearest defender <=2 m | 6/13 (46.2%) | 8/13 (61.5%) | No direct comparable reference |
+| Passer nearest defender >4 m | 6/8 (75.0%) | 8/9 (88.9%) | No direct comparable reference |
+| In-lane defended drill, paired pace | 3/12 (25%) | 3/12 (25%) | Difficult high-pressure senior WC passes 51.1%; NOT the same category |
+
+One 0.195 m pass before and two after (0.230 m unsuccessful, 0.181 m completed) are retained in headline denominators. Excluding sub-1 m targets in a sensitivity view gives 12/23 before and 16/22 after. Their presence indicates a remaining close-player/selection issue; do not silently discard them. Passer proximity is a proxy only, not an active contest label; difficulty requires validated xPass or matched situational data. No honest one-to-one SkillCorner rate comparison yet. Need longer representative sample, actual pressure intent and contact geometry, and realistic teammate/defender spacing before authority. The legacy 30-match JSON hash remains identical (1fcf534d70fa25ce6ad407bc1af0bd99da0eeb0f5243e524c8b5f96c8712c3c1).
+
+Verification: all 182 unit tests passed (90.617 s); three added regressions cover grazing contact, close pursuit cues and length/arrival inversion. Continuity test now uses seed 0 rather than 1 to retain the actual opponent turnover assertion (seed 1 no longer turns over). Compilation and diff whitespace checks passed. Bounded opt-in only; no full-match switch.
+
+## A1 — real proximity baseline and pressure-aware decisions (2026-12-20)
+
+The next production change is decision-only: use existing nearest-opponent pressure cue to reduce the weight of forward ambition and increase weight of blocked lanes, while retaining every feasible risky option and the existing skill/decision-based selection. Physical pass options also exclude overlapping teammate body centres / targets immediately occupying the ball vicinity (nominal .486 m chest width); this is target selection, not a player-player collision response. In the previous probe, the 0.181 m pass went to a teammate whose centre was only 0.0081 m from the carrier. Actual player collision/avoidance during continuous play remains open. Legacy decision weights use pressure zero, and outcomes are still resolved by real swept contacts.
+
+Real data: StatsBomb Open Data 360, three Euro 2020 fixtures. Exact attribution, methodology, source SHA and 1,684 derived per-event rows are in PHYSICAL_PASS_TARGETS.md, STATS_BOMB_360_PASS_SOURCE.json and STATS_BOMB_360_PASS_BASELINE.csv. The geometric nearest-outfield-opponent bands now match the engine's launch proximity measurement; real lengths are recorded endpoints, engine lengths are intended targets. Visible-area filtering excludes 523 of 2,207 eligible passes. This is more directly useful than comparing receiver stress cases to SkillCorner's pressured pass completion. It is not an exact mapping to their xPass difficult-pressure category.
+
+Expanded bounded engine comparison: 12 runs per version, 48 attempts per main version, first three fixtures, first fixture seeds 0/1/2/3/8/10; holdout fixtures 1/2 seeds 0/1/2. Before baseline revision 246e4ab; after the 749c6ee contact/pace and the new selection change. All main runs hit four-pass cap. Reproduce engine with benchmark_engine_pressure.py --fixture N SEEDS. Full raw baseline, candidate and rejected experiments are in ENGINE_PRESSURE_EXPANDED_2026-12-20.jsonl.
+
+| Common distance proxy | Original engine | Revised engine | StatsBomb Euro 2020 |
+|---|---:|---:|---:|
+| All ground attempts | 24/48 (50.0%) | 38/48 (79.2%) | 1602/1684 (95.1%) |
+| Opponent <=4 m at launch | 11/27 (40.7%) | 14/20 (70.0%) | 799/866 (92.3%) |
+| Opponent <=2 m | 11/24 (45.8%) | 14/19 (73.7%) | 279/315 (88.6%) |
+| Opponent 2–4 m | 0/3 | 0/1 | 520/551 (94.4%) |
+| Opponent >4 m | 13/21 (61.9%) | 24/28 (85.7%) | 803/818 (98.2%) |
+| Length 5–20 m | 13/21 (61.9%) | 16/17 (94.1%) | 1292/1342 (96.3%) |
+| Length 5–20 m, opponent <=4 m | — | 4/5 (80.0%) | 665/703 (94.6%) |
+| Length 20–30 m, opponent <=4 m | — | 10/15 (66.7%) | 110/115 (95.7%) |
+| Length 20–30 m, opponent <=2 m | 6/12 (50.0%) | 10/15 (66.7%) | 36/38 (94.7%) |
+
+The last row is a measurable length/proximity scenario, NOT a model of difficult pass xPass <65%. It cannot be equated to SkillCorner's 51.1%. StatsBomb additionally tags 214/238 (89.9%) passes under pressure; the engine does not yet classify an equivalent active contest. Sample selection and differing recorded/intended endpoints matter. These small bounded chains must not be claimed as fully calibrated match rates. Revised main sample has zero sub-1 m targets (two in original), but too many long ground passes: average 21.77 m vs original 19.48 m and real 13.84 m. Holdout alone improved 12/24 to 20/24; proximity <=4 m improved 5/11 to 6/8.
+
+### Experiments deliberately not activated
+
+- Added a soft 15 m distance penalty to option weight (based on real mean distance); 37/48 completed, 13/21 <=4 m, mean 19.90 m. It did not convincingly improve the pressure benchmark, and kickoff-chain length mix is not representative. Rejected rather than tune the rate.
+- Tested a firmer length-dependent curve adding .10 × max(0,distance−10) to routine arrival speed; launches at 20/30 m became 11.42/13.97 m/s, intended arrivals 7.2/8.8 m/s. 37/46 completed, 14/19 <=4 m; one run stopped at restart after two passes. The matched pace lab (FIRM_PASS_PACE_EXPERIMENT_2026-12-20.jsonl, 'routine' label denotes the experimental firm curve) controlled 36/48 vs 39/48 on previous pace; three added loose outcomes at 30 m. Rejected for ordinary passes, so production retains the prior 6.91–12.32 m/s 5–30 m routine curve. A distinct driven-pass intent may be useful later; do not globally increase power to chase a completion rate.
+
+Verification: 182-test full suite passed (105.322 s), additional pressure-choice regression and strengthened bounded turnover/spacing assertion passed in focused run; 183 distinct tests verified across the two runs. Legacy 30-match canonical JSON hash identical (1fcf534d70fa25ce6ad407bc1af0bd99da0eeb0f5243e524c8b5f96c8712c3c1), compile and whitespace checks passed. Legacy unchanged. The geometric comparison gap has been resolved; matching real-world rate and full player-player collision authority remain open. Next isolate long-pass interception/reception and continuous body spacing, rather than applying success rolls or raising strike speed blindly.
+
+## A2 — legal kickoff, collective spacing and pass selection (2026-12-20)
+
+Baseline remote commit e3b813d29b1b785e64b8ec859512656304263e03. Sources and exact measured contexts in PHYSICAL_PASS_TARGETS.md (A2). Under the old code, formation depth was clipped at .49 for every advanced row, producing identical centres and opponents only 1.05 m from the ball. That violates the 9.15 m kickoff rule. In the bounded physical mode only, distribute formation rows across provisional 40 m in-possession / 35 m out-of-possession blocks, with widths 48 / 40 m; enforce legal kickoff placement and retain player movement instead of teleporting them during play. Subsequent targets follow the ball at the action boundary; the current action uses the same physical clock and all actual contacts. The centre offsets of 4 and 8 m and shape dimensions are provisional tactical choices, not measured constants. Legacy play and ball contact physics are unchanged.
+
+Reproduce `python benchmark_spacing_pressure.py` (12 four-pass chains, first three fixtures, seeds 0/1/2/3/8/10 and 0/1/2 on each holdout). All 36 runs across three versions reached four-pass cap. Raw launch snapshots of 22 players, velocities and nominal positions, pass endpoints, intended lengths, outcomes, first contacts, pressure geometry and team metrics are committed in SPACING_PRESSURE_BASELINE_2026-12-20.jsonl, SPACING_PRESSURE_KICKOFF_2026-12-20.jsonl and SPACING_PRESSURE_CANDIDATE_2026-12-20.jsonl. The candidate is the retained bounded implementation. For the isolation experiment, apply SPACING_KICKOFF_EXPERIMENT.patch to the baseline (not to the candidate). No raw rows removed. Team shapes are measured at launch, excluding goalkeepers, not time-weighted. Stretch is mean Euclidean distance from the outfield centroid; area is convex hull. Line groups use nominal player roles, not live tactical roles; nearest player metrics are centre distances and lane clearance is static perpendicular distance to the interior of the intended segment. Close pairs (<.486 m) are a nominal chest-width proxy, not proved collisions.
+
+| Measure | Old baseline | Legal kickoff only | Legal kickoff + compact targets (retained) | Real-world context |
+|---|---:|---:|---:|---|
+| Kickoff minimum opponent gap (m) | 1.05 | 9.15 | 9.15 | IFAB >=9.15 |
+| IP length / width (m) | 44.35 / 57.63 | 50.64 / 51.91 | 39.09 / 45.57 | 31–46 / 35–48 |
+| OOP length / width (m) | 43.39 / 52.34 | 46.98 / 50.43 | 35.29 / 43.73 | same heterogeneous review |
+| IP / OOP stretch (m) | 25.52 / 24.77 | 25.39 / 23.39 | 20.81 / 19.60 | 7–16; differing definitions |
+| IP / OOP hull area (m²) | 2319 / 2051 | 2239 / 2109 | 1557 / 1397 | ~900 review |
+| OOP nominal line gaps (m) | 24.00 / 14.84 | 20.93 / 21.86 | 15.22 / 16.99 | 10.22 / 13.30 (not nominal roles) |
+| OOP GK nearest (m) | 13.72 | 10.97 | 17.59 | 9–30 context |
+| Close teammate pair samples | 35 | 0 | 0 | Not measured in source |
+| Cross-team close pair samples | 11 | 9 | 4 | Not measured in source |
+| Mean intended pass length (m) | 21.77 | 16.56 | 18.20 | WC all-height 20.5; Euro 2020 selected ground recorded 13.84 |
+| All bounded completion | 38/48 | 28/48 | 27/48 | WC 81.3% all-height; not comparable samples |
+| Passer gap <=2 m | 14/19 | 4/4 | 6/9 | Euro 2020 selected ground 279/315 |
+| Passer gap 2–4 m | 0/1 | 1/4 | 1/5 | Euro 2020 selected ground 520/551 |
+| Passer gap >4 m | 24/28 | 23/40 | 20/34 | Euro 2020 selected ground 803/818 |
+| After kickoff, mean passer gap (m) | 9.19 | 11.45 | 8.70 | No universal pressure-distance target |
+| After kickoff, mean nearest-defender closing speed (m/s) | 1.42 | 2.95 | 2.53 | No verified match distribution |
+| Pass length bins <10 / 10–<30 / >=30 m | 4/44/0 | 9/39/0 | 6/42/0 | WC 19.4/62.9/17.7%; bounded ground candidates capped near 30 m |
+
+The more realistic shape reduced width, stretch and overlap but did NOT improve completion vs the old illegal start. Legal kickoff alone explains most of the change (28 vs 27 completions with compact shape); one pass difference does not establish equivalence. Keep the legal shape and compact target experiment in opt-in mode because the measured geometry is better, not because a match rate has been solved. All 12 corrected kickoff snapshots per revised version satisfied own-half, centre-circle and nominal body-separation checks. Live cross-team overlap and excessive stretch remain open; not a full player collision solver.
+
+Critical failure: by pass stage, completions were 10/10/8/10 of 12 per stage before, 9/0/11/8 after legal kickoff only, 9/1/8/9 with compact targets. Intended receivers at the second launch averaged 1.73 m/s originally, 7.51 m/s with legal kickoff, and 7.73 m/s with compact targets. An example (fixture 0, seed 1, second pass) targets the nearer foot at (34.68,26.17) while the intended receiver is moving at 8 m/s; the first contact is an opponent at (36.48,19.87), 3.21 s after launch. This is evidence of a moving-target problem, not proof all misses share one cause. Next isolate passer lead and receiver braking/intent versus lane interception using identical launch frames. Do not increase pass power or add completion rolls. Do not interpret pressure bands, all-height World Cup mix, or these kickoff samples as full-match calibration; PPDA and representative multi-phase 11v11 tracking remain pending.
+
+Verification: 183 unit tests passed with compact targets (77.305 s); 183 passed with the kickoff-only isolation (84.301 s). Focused bounded tests passed with the final compact version (3 tests, 15.590 s), including actual turnover, chronological possession and ball continuity, kickoff geometry and touchline restart. Compile and whitespace checks passed.
+
+Legacy regression: isolated kickoff implementation compared 30 fresh seeded matches (first 30 league fixtures, seeds 0–29) byte-for-byte against the remote baseline: 30/30 identical; concatenated canonical JSON SHA-256 76c4a08e3c433075b3fa64a667be3e4d0035f2ac2269ee6d78725f123400690d (new serialization protocol, not the prior historical hash). Final compact implementation separately compared the first three fixtures with seeds 0–2: 3/3 identical. The changed functions are only involved in the bounded physical path; full 30-match repeat for the final compact variant was not run locally.
+
+## A3 — moving receivers and time-aware ground-pass decisions (2026-12-20)
+
+Baseline remote revision fd0e074e1c895802aa24749141631de0af40fc48. The poor 27/48 bounded completion was not evidence for raising pass power or adjusting the contact impulse. The second-pass receivers travelled ~7.73 m/s, while the aim was their old static foot location. Eight first contacts were the passer's own body (seven failed deliveries within ~0.03 s); numerous other misses came from opponents reaching the lane before the receiver. Some failures were genuine possession contests. These causes overlap; counts are not independent.
+
+Changes, restricted to the opt-in bounded ground build-up mode:
+- `passing.lead_target` forecasts the receiving foot using the existing movement integrator and nominal distance-dependent delivery speed (three iterations of approximate mean-speed travel time); no live position is moved. Cap the target at 30 m to keep this bounded ground-pass experiment in scope.
+- `physical_pass_options` checks the nominal release against the passer's actual swept body for 36 ticks (0.15 s), with the same post-strike movement target as the live solver. Prefer physically clear options, while retaining a fallback when none is clear. The actual noisy strike and all interactions still run through the original shared solver.
+- `lane_margin` estimates projected defender reach at four points along the nominal ground delivery using current velocity, existing reaction cue, acceleration and top speed. The .5 m planning allowance, four flight samples, 3 iterations and 1 m fallback shortlist are provisional decision heuristics, not collision tolerances or measured human response distributions. First prefer positive-margin options; if none exists, rank the least exposed options and retain existing tactical selection within the shortlist. The shortlist is deliberately cautious for routine build-up and does not represent progressive or risky passing policy. It does not predict/assign a completed pass or an actual interception.
+- Receiver reaction, turning, braking, contact preparation, cushioning, shared clock and actual outcomes are still supplied by the existing `plan_pursuit` and `plan_receiving_control` pathways. No change to launch-power law, ball physics, movement limits, attributes or legacy selection/outcome math.
+
+### Experiments and independent sample
+
+Reproduce the original 12 chains with `python benchmark_spacing_pressure.py`. Each experiment patch with its matching name applies to the baseline revision independently. Original A2 baseline raw data retained in SPACING_PRESSURE_CANDIDATE_2026-12-20.jsonl. Four variants logged in MOVING_PASS_*_EXPERIMENT_2026-12-20.jsonl; the final refactored build reproduced the lane experiment byte-for-byte in MOVING_PASS_FINAL_2026-12-20.jsonl. Source patches establish the precise experimental variants.
+
+| Measure | A2 baseline | Lead only | Lead + release | Lead + release + lane shortlist (retained) | Continuous lane risk weighting |
+|---|---:|---:|---:|---:|---:|
+| Complete / launched | 27/48 | 30/47 | 26/47 | 43/47 | 31/47 |
+| Completion | 56.3% | 63.8% | 55.3% | 91.5% | 66.0% |
+| Second pass completed (of 12) | 1 | 4 | 4 | 10 | 5 |
+| First contact with passer | 8 | 3 | 0 | 0 | 0 |
+| Completed with intended player | 26 | 29 | 25 | 43 | 31 |
+| Mean intended length (m) | 18.20 | 17.51 | 19.01 | 17.17 | 16.68 |
+| Mean launch speed (m/s) | 10.02 | 9.76 | 10.11 | 9.71 | 9.58 |
+| Forward >2 m (counts) | 12 | 16 | 16 | 13 | 11 |
+
+Each revised variant had one chain stop after its third attempt on a restart; retain that boundary event and the missing scheduled slot. Relative to 48 scheduled pass slots, the retained version was 43/48 (89.6%). The softer continuous risk variant used original tactical weights with forecast geometry and a logistic margin risk (3 m scale); it was rejected because it still chose many physically contested routes in routine build-up. Lead and release in isolation were insufficient; no changes to physical success rules were made to force a rate.
+
+Independent holdout, not used to choose the initial lane shortlist: fixtures/seeds (0,17), (1,19), (2,23), (3,5), (3,17), (4,11), four-pass cap. Replay via `benchmark_spacing_pressure.run(fixture,seed,4)` on the baseline and retained lane patch. Raw labelled output MOVING_PASS_HOLDOUT_2026-12-20.jsonl. Baseline 13/24 (54.2%); revised 21/23 (91.3%, or 21/24 scheduled slots). Second pass 1/6 to 5/6. Own-body first contact 6 to 0. Mean intended length 21.33 to 16.14 m; forward >2 m 10/24 to 5/23. Combined original + holdout: 40/72 (55.6%) to 64/70 (91.4%), or 64/72 scheduled slots (88.9%). No independent evidence yet that the more cautious choice policy is calibrated across every tactical phase.
+
+### Limitations and next gate
+
+- The 81.3% all-height World Cup reference is not interchangeable with this repeated short ground build-up sample. The filtered Euro 2020 ground-pass sample was 95.1%; its selection and recorded-versus-intended endpoint caveats are in PHYSICAL_PASS_TARGETS.md. Do not lower the new success rate artificially to match an all-pass mean.
+- Pressure distribution changed substantially: original A2 7/14 completed with opponent <=4 m; revised 0/1. More completed actions reduce turnovers and close contests. Holdout <=4 m: 0/2 before, 0/1 revised. These tiny pressured subsets cannot establish pressured completion, pressing quality or 81–83% representative match calibration. Matched pressure/release/receiving scenarios and broader phase/long-pass mix remain the next gate.
+- Mean actual shape at launch, primary sample: IP 40.30 m length / 48.26 m width, OOP 32.41 / 40.93 m (A2 39.09/45.57 and 35.29/43.73). Same shape parameters, different action history. Two nominal close teammate pairs and one cross-team close pair remain; no full body-separation solver. One projected sub-.486 m target was chosen in the no-clear-option fallback and resulted in a failed pass and restart; the holdout encountered a similar failure. Do not relabel or discard these failures. Live overlap and what to do when no feasible immediate pass exists require preparation/dribble/hold-up actions rather than a forced short pass.
+- 43/47 completions went to the intended player; 44/47 first contacts were intended receiver. New mean launch speed declined rather than rising. The second-pass intended runners still averaged ~7.99 m/s, so success does not come from silently slowing players.
+- 186/186 unit tests passed (89.095 s), including new tests for stationary vs moving target, closing defender margin and own-body release rejection. Final bounded turnover fixture changed to fixture 1 seed 2 because old fixture 0 seed 1 no longer turns over; preserves original turnover, continuity, legal kickoff and no-teleport assertions. Final benchmark exactly equals lane experiment bytes; compile and whitespace checks pass.
+
+Legacy regression: three fresh seeded legacy matches (first three fixtures, seeds 0–2) compared against fd0e074 byte-for-byte using sorted JSON: 3/3 identical. The final compact variant's full 30-match replay was not repeated here.
+
+## Take-off model (jumps and dives)
+
+- Height and distance are not separate formulas. The legs give one push at take-off (`movement.plan_takeoff`, `push_speed`): its vertical capacity comes from the rating (jumping reach, or goalkeeper diving), and a flatter push is faster, V·(1+0.3·cos elevation). From then on the centre of mass is a projectile: height, flight time and distance all follow from the take-off velocity.
+- Jumps now keep horizontal momentum in the air, as dives already did; a new cue cannot steer a player who is airborne. Take-off velocity = the run-up kept by the take-off style + the push.
+- One-foot and two-foot take-offs: standing, one foot gives about .77 of the two-foot vertical speed; with a run-up both reach about as high, and one foot keeps more of the run-up (.8 against .5). Header planning tries both and keeps whichever makes the earlier real contact. Keepers' catching jumps use two feet.
+- Direction: forward and sideways pushes are equal; backward pushes are half as strong. Air speed never exceeds the player's top running speed.
+- Keeper dives: the far leg pushes at 27° (low balls) to 49° (high balls) above horizontal, adding sideways speed at take-off; recovery lasts until ground braking stops the slide.
+- Sources: Ibrahim et al. 2019 (keeper push 2.7 m/s sideways, 3.1 m/s up; low dives more horizontal); Wakai & Linthorne 2005 (take-off speed falls as the angle rises); J Appl Biomech 1996 and Tai et al. (one-foot versus two-foot jumps); unipodal against CMJ heights (20–21 cm against 34 cm). The constant 0.3 and the 27–49° range are fitted to those figures; the run-up gain (.08/.18 of V at 3 m/s), the kept shares and the backward share (.5) are estimates.
+- Not yet modelled: a takeoff-foot preference per player, the free leg raising the take-off height on one-foot jumps, rotation for acrobatic actions (bicycle and scissor kicks), and arm swing adding to the jump.
+
+## Curve running (body module, experimental)
+
+- Inside-foot contact is longer than the outside foot's without any added rule: the turn places both feet outside the body, so the outside leg reaches its limit sooner. Measured in the model: +13% on a 12 m curve at 6 m/s and +4 to +8% on a 20 m curve at 7.7 m/s. Published values are +6 to +12% (Churchill et al. 2015; Chang & Kram 2007; Filter et al. 2020).
+- A planted foot's "too far behind" check now measures along the direction of travel. Before, the sideways offset of a curve's wide-planted foot counted as contact used up, so feet lifted early.
+- The trunk turns into a curve ahead of the hips, by the heading change of about 0.2 s (`TRUNK_LEAD`, an estimate), capped at 30°. That is about 5° on a 12 m curve at 6 m/s. The arms swing in the turned trunk's plane.
+- Not changed: at full sprint the leg's reach caps the touchdown distance (ankle about 0.29 m ahead against 0.37 m measured), so steady sprint contact ends at hip extension, not on the stride rhythm.
+
+## Direction speed caps and movement orientation
+
+- Backward speed is capped at 70% of forward (`BACK_SPEED_SHARE`; Arata: 5.1 against 7.3 m/s; footballers 29% slower backward). Backward acceleration is half of forward (`BACK_ACCEL_SHARE`): handball players take 1.41-1.65 s for 5 m backward against 1.07-1.17 s forward. Simulated backward/forward time ratio: 1.41 over 5 m and 10 m. Sideways stays at `.5*top` (college basketball 5-5 shuffle times).
+- An intent can name a point to watch (`PlayerIntent.watch`), such as the ball. The body then picks its heading each tick (`movement.travel_facing`). It keeps watching (backpedal or shuffle) unless turning the hips and running is faster by more than `MONITOR_MARGIN` (0.3 s, an estimate). With 8 m/s top speed and 4 m/s² acceleration, drops up to about 7 m are backpedalled and longer recoveries turn and run. The player faces the point again on arrival. The shadow match and off-ball players in ground duels use it; players no longer face the ball whatever direction they move.
+- The pursuit planner also tries the moment the ball passes closest to a player, so a defender standing in the lane meets the ball there instead of relying on a coarse 0.25 s time grid.
+- Turnover coverage in the bounded match scenarios (seeds 1-14): 5 of 14 with the old limits, 0 of 14 with only the 70% cap, 7 of 14 with the cap, the lower backward acceleration and the watch-based facing.
+
+## Speed-dependent push-off (body module, experimental)
+
+- Toe-off thigh extension rises with speed, 29°·(1-e^(-v/2.9 m/s)): 15.5-24.7° at 2.8-4.4 m/s (ISBS 2008), 28.7 ± 3.6° sprinting (Frontiers 2019). It bounds single support only. Walking's push-off ends at the other foot's heel strike, and the rhythm then ends contact, so walking is unchanged.
+- A running foot alone on the turf also lifts once the stance leg, rolled onto the ball, can no longer reach as far behind it from the height the body's flight and bounce carry. The body no longer sinks to keep a foot down. A trailing swing foot is bounded by the full leg length (folding knee).
+- Sprint touchdown: toe .24 ± .03 of stature ahead (Garden et al., ISBS 2022 footballers), ankle .123. The model gives .236-.245 at 8-9 m/s. Pelvis travel 5.0-5.9 cm at 8-9 m/s, 6-7 cm jogging. Slip 0 mm.
+- Running contact is longer than before but 10-18% below published contact times. The toe-off positions agree with the segment-angle studies, which imply shorter contacts than the timing studies; not tuned to either.
+- Known kink (kept for validation): starting from standing towards 8 m/s, the pelvis rises at up to 1.22 m/s in the first flight phases (about 5.7 m/s), against the 1.2 m/s bound of `test_starting_from_standing_has_no_pelvis_jolt`, and its vertical speed then halves in one tick. While both feet are in the air, a just-lifted foot's need fades over the first 30% of its swing and holds the pelvis down, until the running level takes over at a hard corner. The 30% release is kept; a shorter release (15%) passes the test but has no better justification, so it is not used. To revisit in final validation with a physically justified correction.
+
+## Stopping without overshoot (movement model)
+
+- `step_player_si` picked its desired speed from the continuous profile sqrt(arrival² + 2·brake·distance) at the start of a tick, but moves on the tick's average velocity, so the profile lagged a tick behind and a stopping player crossed the target at 0.4-0.6 m/s. It overshot by about 25 mm, reversed and settled about 0.3 s later. A full player flickered between rest and up to 0.28 m/s after first stopping.
+- The desired end-of-tick speed v1 now solves the discrete balance: (v0 + v1)/2·dt + (v1² − arrival²)/(2·brake) = distance, with v0 the current closing speed. Overshoot is 0 mm at 3, 6 and 8 m/s, and the player stops once and stays at rest. No limit changed.
+
+## Shuffle smoothness and trunk inertia (body module, experimental)
+
+- Steady shuffles and backpedals have a smooth vertical path: at most 0.09 m/s change of pelvis vertical speed per tick, 2.7-3.3 cm travel.
+- The trunk lean followed its target through a first-order lag, so a step in the push (the movement model brakes at full rate from one tick to the next) set the lean turning at full rate at once. The head's velocity jumped by about 2.1 m/s in one tick as a shuffle began braking. The lean now turns critically damped (`LEAN_STIFFNESS`, 63% of a change after `LEAN_TIME` as before), carried in `Gait.lean_rate`. The jump is gone and gait metrics are unchanged.
+- Remaining: the arms are rate-limited without an acceleration limit, so an elbow that starts to straighten as a shuffle stops moves the hand by about 1.8 m/s in one tick. Not changed, since it would alter the validated arm swing.
+
+## Crossover steps: investigated, deferred to Stage 3
+
+Footballers use crossover steps in diagonal movement, defensive recovery, acceleration and shallow cuts (Premier League movement analysis). The body module never lets a foot cross the midline: `own_side` keeps each foot at least `STANCE_NARROWEST` (.04 of stature) on its own side when it lands, during its swing, in the steady gait and in the running level, and a planted foot lifts before the body's midline would pass it.
+
+Not a low-risk change, because that rule is currently the only thing keeping the legs apart:
+- No limb-against-limb contact is resolved. Leg separation is only asserted by a test (`test_shuffle_backpedal_and_diagonal_keep_the_feet_apart_and_smooth`).
+- The swing is a placeholder straight blend from lift point to landing point (`foot_point`, "until the swing is driven by knee flexion (A4)"). A crossover swing would sweep straight through the stance shin, so it needs a swing path routed in front of or behind the planted leg.
+- Choosing a crossover over a shuffle is a movement decision (readiness to reverse against ground covered). The existing turn-and-run choice (`travel_facing`) already covers longer recoveries by turning the hips.
+
+The anatomy allows it: hip adduction to 30° (`HIP_ABDUCTION`) and hip rotation to 45° (`HIP_ROTATION`) are already in the joint solver. Stage 3 plan: leg-to-leg contact between the swing and stance leg zones (preventing penetration, not midline crossing), a knee-driven swing that routes around the stance leg, then lifting the midline rule for crossover steps while shuffles keep their stance. The balance cost should come from the resulting base of support, not a penalty.
+
+## Ball control with locomotion enabled (retest, 2026-12-21)
+
+The ball-control classes (TouchMechanics, SoleControl, StationaryRetention, JointContactSolver, PhysicalControl, ContinuousExecution; 48 tests) were run with `CONNECTED_LEG_GEOMETRY` off and on. The flag is off by default.
+
+- Off: 46 pass. The 2 failures are the documented TouchMechanics carrier issues (standing-start carry, skill 55, and turn, skill 90).
+- On, before the fix below: 41 errors. A moving carrier's pelvis drop exceeds the 12 mm boot sole, so the standing layout's foot sphere sat fractionally below the turf, and every limb sweep starting from it was rejected ("Limb outside reach or below pitch"). Fixed in `standing_contact_zones`: a body lowered below standing bends its knees, so its feet stay on the turf. This has no effect with the flag off.
+- On, after the fix: 13 pass, 22 fail and 13 error. One cause underlies them: touch, carry, sole and receiving actions are still planned and swept from the standing leg layout, while with locomotion on the legs are posed by the gait. Receivers never reach a controlled state (10 passes), carries do not reach their target with the ball, touches are not planned, and limb probes penetrate the ball by more than 1 cm. Several tests also place the ball from the standing layout's foot, so their setup assumes flag-off geometry.
+
+This is the football-action integration that Batch 4B resumes with, now that locomotion is in place: actions need to start from, and be bounded by, the gait-posed leg (hip, knee, planted foot). Not patched here, per the rule that football actions are not adjusted to compensate for the body.
+
+## Stage 2 locomotion: final targeted validation (2026-12-21)
+
+Body tests: 69 of 70 pass. Movement and match tests (player movement, arrival, rest, orientation, interception, pursuit, shared clock, frames, body contact, bounded match): 63 of 64 pass. The 30-match benchmark was not run.
+
+| v (m/s) | contact (s) | rhythm (s) | pelvis travel (m) | knee (°) | slip |
+|---|---|---|---|---|---|
+| 1.0 | .840 | .841 | .048 | 10-35 | 0 mm |
+| 1.4 | .613 | .613 | .046 | 10-24 | 0 mm |
+| 2.0 | .429 | .429 | .050 | 10-16 | 0 mm |
+| 2.5 | .286 | .343 | .026 | 19-32 | 0 mm |
+| 3.0 | .222 | .286 | .068 | 25-42 | 0 mm |
+| 3.5 | .192 | .245 | .067 | 25-41 | 0 mm |
+| 4.5 | .150 | .191 | .064 | 25-39 | 0 mm |
+| 6.0 | .123 | .143 | .057 | 25-45 | 0 mm |
+| 8.0 | .098 | .107 | .050 | 25-50 | 0 mm |
+| 9.0 | .090 | .095 | .059 | 25-52 | 0 mm |
+
+Also validated: sprint toe touchdown .236-.245 of stature (measured .24 ± .03); stopping with 0 mm overshoot and no rest flicker; shuffles and backpedals with no per-tick jumps of the trunk or head; inside-foot contact in a curve 9% longer than outside (measured 6-12%); swing feet below 2.5 times top speed, with no one-tick jumps.
+
+### Pelvis start-up kink: root cause (deferred to Stage 4)
+
+`test_starting_from_standing_has_no_pelvis_jolt` still fails at 1.22 m/s against 1.2. Investigation: after an anatomical toe-off at 1.387 s (+0.65 m/s upward, realistic), the pelvis's upward speed falls to +0.04 m/s and then rises to +1.23 m/s within five ticks with both feet in the air: about 60 m/s² of upward acceleration with nothing pushing. A ballistic body loses 0.04 m/s per tick. The swing-foot release is not the cause; the running level is. Its spring-mass bounce (Morin et al. 2005) is timed by the stride rhythm (`duty*period`), but since toe-off became anatomical, running contact ends 8-22% before the rhythm's contact (table above). The bounce keeps applying the stance push while the body is airborne, then switches to its flight arc late and from the wrong state.
+
+Physically justified correction: time the spring-mass bounce from the feet, stance while a foot is actually planted and a ballistic arc from the actual toe-off height and vertical speed. That needs vertical centre-of-mass state on the body and changes vertical motion at every running speed, so it belongs with Stage 4 (momentum and energy validation). The 30% swing release is unchanged, and the test bound is not loosened.
+
+### Default-config regression: restart test fixture
+
+`BoundedPhysicalMatchTests.test_corner_goal_kick_and_kickoff_resume_on_persistent_clock` fails since the stopping fix (519b731). Its seed-8 scenario forces every launch to 35 m/s. With players no longer overshooting their targets, a teammate now controls each overhit ball 4-9 s after launch, once it has rolled and deflected, so no corner or throw-in occurs and the test has no restart to check. The braking fix is verified on its own (0 mm overshoot), so this is a scenario fixture outdated by the movement change. The seed and assertion are left unchanged pending a decision.
+
+### Ball control with locomotion enabled: 35 outstanding integration issues
+
+These run with `CONNECTED_LEG_GEOMETRY` on, which stays experimental and off by default. With it off, all but the 2 documented carrier tests pass.
+
+**Confirmed locomotion-side issues (2):**
+- `ContinuousExecutionTests.test_leg_contact_tackle_exists_over_a_range_of_gaps_not_one_distance`: ground contest exceeded its event budget. The attacker's and defender's gait feet pinch the ball between them, 137 passive contacts in 0.44 s. Gait foot placement takes no account of the ball (no step adjustment), and the two-foot pinch is a sustained contact. Stage 3 (sustained contact), then ball-aware foot placement in Batch 4B.
+- `PhysicalControlTests.test_loose_ball_can_be_controlled_after_physical_recovery`: contact continuation exceeded its event budget. The ball comes to rest against a planted gait foot, and the resting contact is re-resolved in zero time. Stage 3 sustained contact.
+
+**Outdated action planning, still built on the standing leg layout rather than the gait-posed legs (29):**
+- Ground receiving: `StationaryRetentionTests.test_accurate_ground_passes_are_playable_from_stationary_receivers` (6, never controlled) and `PhysicalControlTests.test_ground_receiving_in_motion_and_overhit_limit` (7: 3 never controlled, 4 wrong controlled result).
+- Carrying and dribbling: `test_straight_carry_is_repeated_deliberate_touches_with_retained_control` (2, carrier loses control), `test_standing_start_carry_and_turn_reach_the_target_with_the_ball` (2, target not reached), `test_a_carrying_touch_is_a_brief_collision_not_a_sustained_push` (1, 8 contact episodes against at most 3), `ContinuousExecutionTests.test_dribble_is_repeated_touches_not_ball_attachment` (1, no touches).
+- `test_turning_carrier_never_sweeps_a_limb_through_the_ball` (3): a limb sinks 2.8-3.3 cm into the ball against a 1 cm bound. The sweep paths are planned from the standing layout; whether the gait leg or the sweep penetrates is to be confirmed when actions start from the body state.
+- Retention and control decisions: `test_stationary_receiver_can_retain_a_slow_moving_ball_after_touch`, `test_moving_control_requires_sustained_reach_and_compatible_speed` (retention not ended by an opponent's contact), `test_loose_ball_pursuit_starts_after_cue_and_resolves_earliest_contact` (no control), `test_near_defender_can_make_actual_tackle_and_leg_contact` (no tackle contact).
+- Sole control: `test_sole_braking_from_above_leaves_only_a_friction_limited_residual` (2) and `test_sole_drags_a_resting_ball_backwards` (1, no control).
+
+**Test fixtures that assume flag-off geometry (4):**
+- `test_closing_limb_after_resolved_contact_is_released_not_passed_through`, `test_grazing_closing_below_release_tolerance_is_not_released` and `test_unstarted_touch_is_revalidated_after_a_contact` place the ball at a 5 mm overlap with the standing layout's foot of a gait-less runner. With the flag on, the boots raise the body 12 mm, so the planned overlap no longer exists.
+- `test_foot_sweep_activates_inside_shared_tick`: its sweep timing (more than 1 ms in) assumes the standing-layout limb position.
+
+None of these is fixed by changing locomotion or anatomy. They are to be resolved in Batch 4B by starting every action from the actual body state, after Stage 3 (physical resistance, including sustained contact) and Stage 4 (physical validation).

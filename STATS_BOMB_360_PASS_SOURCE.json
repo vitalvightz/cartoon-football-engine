@@ -1,0 +1,32 @@
+[
+  {
+    "match": 3788758,
+    "event_blob": "5e5881876f166ad75c4da6d5d392f4a44e29bfa5",
+    "frame_blob": "f40e9be49c09d85e7c3f4abea8361016cca6cf5f",
+    "eligible": 613,
+    "missing_frame": 71,
+    "not_visible": 61,
+    "missing_opponent": 0,
+    "kept": 481
+  },
+  {
+    "match": 3788773,
+    "event_blob": "4a6dcb16846b7b07cb8913516a400146fa573ae1",
+    "frame_blob": "c447f258994b12f31e8ec2939756941dc0738b81",
+    "eligible": 927,
+    "missing_frame": 141,
+    "not_visible": 128,
+    "missing_opponent": 0,
+    "kept": 658
+  },
+  {
+    "match": 3788765,
+    "event_blob": "c0dfddb48778720508b31870941996c7a31cdb48",
+    "frame_blob": "b5fc97443510d2161cc7822bb9e0972c4456a363",
+    "eligible": 667,
+    "missing_frame": 63,
+    "not_visible": 59,
+    "missing_opponent": 0,
+    "kept": 545
+  }
+]

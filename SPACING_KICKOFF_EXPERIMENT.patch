@@ -1,0 +1,29 @@
+--- a/engine.py
++++ b/engine.py
+@@ -332,6 +332,18 @@
+                     w=math.copysign(.65+.33*width_preference[t],w)
+                 targets[k]=(105*(d if t==0 else 1-d),34+34*(1 if t==0 else -1)*w)
+         return targets
++    def physical_kickoff(team):
++        for t in (0,1):
++            attack=t==team
++            # Compact legal restart shape; don't collapse formation rows at halfway.
++            length,width=(40.,48.) if attack else (35.,40.)
++            for k in line[t]:
++                pos,w,d=phase_assignments[t]['attack' if attack else 'defend'].get(k,(role(k),0,.055))
++                depth=105*d if pos=='GK' else 51.45-length*(.88-d)/.63
++                y=34+w*width/1.5
++                if not attack and abs(y-34)<9.15:
++                    depth=min(depth,52.5-math.sqrt(9.15**2-(y-34)**2))
++                physical_players[k]=movement.PhysicalPlayer.stationary(t,(y-34)/34,depth/105,clock)
+     def shadow_recovery(state,players,bound,team,physical_surface,keeper_teams=None,*,authority=False,previous_touch=None):
+         if authority:
+             teams={k:t for t in (0,1) for k in line[t] if k in players and role(k)!='GK'}
+@@ -846,6 +858,7 @@
+                 if not active_restart or active_restart[0]!='kick_off':
+                     raise RuntimeError('Physical validation requires kickoff')
+                 i=active_restart[1];j=1-i
++                physical_kickoff(i)
+                 holder=min((k for k in line[i] if role(k)!='GK'),
+                            key=lambda k:math.dist(physical_states[k].position,ball_state.position[:2]))
+                 sign=1 if i==0 else -1

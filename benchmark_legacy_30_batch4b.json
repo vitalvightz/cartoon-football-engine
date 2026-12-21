@@ -1,0 +1,342 @@
+{
+  "matches": 30,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+  ],
+  "passes": 25628,
+  "completed": 21767,
+  "completion_pct": 84.93,
+  "canonical_json_sha256": "891063d4fa757a7dfaa191da695b2939b43ce2f4402443b1f833d6008abc8776",
+  "runtime_seconds": 98.171,
+  "per_match": [
+    {
+      "home": "Omnitrix",
+      "away": "Titans",
+      "score": [
+        3,
+        1
+      ],
+      "passes": 855,
+      "completed": 708
+    },
+    {
+      "home": "Horrid Henry",
+      "away": "Peppa Pig",
+      "score": [
+        1,
+        2
+      ],
+      "passes": 881,
+      "completed": 758
+    },
+    {
+      "home": "Bikini Bottom",
+      "away": "Cul-de-sac",
+      "score": [
+        3,
+        0
+      ],
+      "passes": 807,
+      "completed": 653
+    },
+    {
+      "home": "Elmore",
+      "away": "Danville",
+      "score": [
+        2,
+        0
+      ],
+      "passes": 813,
+      "completed": 688
+    },
+    {
+      "home": "The Park",
+      "away": "Land of Ooo",
+      "score": [
+        1,
+        1
+      ],
+      "passes": 854,
+      "completed": 735
+    },
+    {
+      "home": "Peppa Pig",
+      "away": "Omnitrix",
+      "score": [
+        2,
+        2
+      ],
+      "passes": 824,
+      "completed": 701
+    },
+    {
+      "home": "Titans",
+      "away": "Cul-de-sac",
+      "score": [
+        4,
+        2
+      ],
+      "passes": 838,
+      "completed": 685
+    },
+    {
+      "home": "Danville",
+      "away": "Horrid Henry",
+      "score": [
+        3,
+        0
+      ],
+      "passes": 912,
+      "completed": 790
+    },
+    {
+      "home": "Bikini Bottom",
+      "away": "Land of Ooo",
+      "score": [
+        0,
+        1
+      ],
+      "passes": 827,
+      "completed": 710
+    },
+    {
+      "home": "The Park",
+      "away": "Elmore",
+      "score": [
+        3,
+        0
+      ],
+      "passes": 842,
+      "completed": 725
+    },
+    {
+      "home": "Omnitrix",
+      "away": "Cul-de-sac",
+      "score": [
+        3,
+        1
+      ],
+      "passes": 900,
+      "completed": 753
+    },
+    {
+      "home": "Danville",
+      "away": "Peppa Pig",
+      "score": [
+        1,
+        0
+      ],
+      "passes": 890,
+      "completed": 773
+    },
+    {
+      "home": "Titans",
+      "away": "Land of Ooo",
+      "score": [
+        0,
+        0
+      ],
+      "passes": 847,
+      "completed": 710
+    },
+    {
+      "home": "The Park",
+      "away": "Horrid Henry",
+      "score": [
+        3,
+        0
+      ],
+      "passes": 812,
+      "completed": 691
+    },
+    {
+      "home": "Bikini Bottom",
+      "away": "Elmore",
+      "score": [
+        0,
+        0
+      ],
+      "passes": 866,
+      "completed": 743
+    },
+    {
+      "home": "Danville",
+      "away": "Omnitrix",
+      "score": [
+        0,
+        0
+      ],
+      "passes": 907,
+      "completed": 788
+    },
+    {
+      "home": "Cul-de-sac",
+      "away": "Land of Ooo",
+      "score": [
+        1,
+        3
+      ],
+      "passes": 844,
+      "completed": 700
+    },
+    {
+      "home": "The Park",
+      "away": "Peppa Pig",
+      "score": [
+        1,
+        0
+      ],
+      "passes": 770,
+      "completed": 643
+    },
+    {
+      "home": "Titans",
+      "away": "Elmore",
+      "score": [
+        2,
+        1
+      ],
+      "passes": 867,
+      "completed": 741
+    },
+    {
+      "home": "Bikini Bottom",
+      "away": "Horrid Henry",
+      "score": [
+        2,
+        4
+      ],
+      "passes": 862,
+      "completed": 728
+    },
+    {
+      "home": "Omnitrix",
+      "away": "Land of Ooo",
+      "score": [
+        0,
+        1
+      ],
+      "passes": 827,
+      "completed": 708
+    },
+    {
+      "home": "The Park",
+      "away": "Danville",
+      "score": [
+        2,
+        3
+      ],
+      "passes": 877,
+      "completed": 766
+    },
+    {
+      "home": "Cul-de-sac",
+      "away": "Elmore",
+      "score": [
+        0,
+        2
+      ],
+      "passes": 823,
+      "completed": 689
+    },
+    {
+      "home": "Bikini Bottom",
+      "away": "Peppa Pig",
+      "score": [
+        2,
+        1
+      ],
+      "passes": 864,
+      "completed": 742
+    },
+    {
+      "home": "Titans",
+      "away": "Horrid Henry",
+      "score": [
+        1,
+        0
+      ],
+      "passes": 881,
+      "completed": 740
+    },
+    {
+      "home": "The Park",
+      "away": "Omnitrix",
+      "score": [
+        2,
+        1
+      ],
+      "passes": 870,
+      "completed": 743
+    },
+    {
+      "home": "Land of Ooo",
+      "away": "Elmore",
+      "score": [
+        1,
+        0
+      ],
+      "passes": 832,
+      "completed": 722
+    },
+    {
+      "home": "Bikini Bottom",
+      "away": "Danville",
+      "score": [
+        2,
+        2
+      ],
+      "passes": 832,
+      "completed": 714
+    },
+    {
+      "home": "Cul-de-sac",
+      "away": "Horrid Henry",
+      "score": [
+        0,
+        4
+      ],
+      "passes": 883,
+      "completed": 729
+    },
+    {
+      "home": "Titans",
+      "away": "Peppa Pig",
+      "score": [
+        0,
+        1
+      ],
+      "passes": 921,
+      "completed": 791
+    }
+  ]
+}
