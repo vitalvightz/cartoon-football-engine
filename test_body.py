@@ -37,14 +37,17 @@ class BodyGeometryTests(unittest.TestCase):
         neutral=standing_contact_zones('p',(0.,0.,0.),(0.,0.,0.),0.)
         moved=tuple(replace(z,centre=(z.centre[0]+.2,z.centre[1],z.centre[2]+.2)) if z.zone=='left_foot' else z for z in neutral)
         posed=connected_leg(moved,neutral,'left',(1.,0.))
-        self.assertEqual(len(posed),len(neutral))
+        # The two layout foot spheres become the boot's six.
+        self.assertEqual(len(posed),len(neutral)+4)
+        self.assertEqual(sum(z.zone=='left_foot' for z in posed),6)
         baseline=connected_leg(neutral,neutral,'left',(1.,0.))
         tiny=tuple(replace(z,centre=(z.centre[0]+1e-7,*z.centre[1:])) if z.zone=='left_foot' else z for z in neutral)
         self.assertLess(max(math.dist(a.centre,b.centre) for a,b in zip(baseline,connected_leg(tiny,neutral,'left',(1.,0.)))),1e-5)
-        for a,b in zip(posed,neutral):
+        others=[z for z in posed if z.zone!='left_foot']
+        for a,b in zip(others,[z for z in neutral if z.zone!='left_foot']):
             if a.zone in ('left_shin','left_thigh'):
                 self.assertNotEqual(a.centre,b.centre)
-            elif a.zone!='left_foot':
+            else:
                 self.assertEqual(a,b)
 
     def test_stature_scaled_leg_proportions(self):
@@ -107,23 +110,32 @@ class BodyGeometryTests(unittest.TestCase):
             legacy=body_zones('p',player,0.)
         with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
             connected=body_zones('p',player,0.)
-        self.assertEqual(len(legacy),len(connected))
-        self.assertTrue(any(a.centre!=b.centre for a,b in zip(legacy,connected) if a.zone.endswith('_arm')))
-        self.assertTrue(all(a==b for a,b in zip(legacy,connected) if not a.zone.endswith(('_arm','_hand','_foot','_shin','_thigh'))))
+        from body import BOOT_SOLE
+        limbs=('_arm','_hand','_foot','_shin','_thigh')
+        trunk=lambda zones:[z for z in zones if not z.zone.endswith(limbs)]
+        arms=lambda zones:[z for z in zones if z.zone.endswith('_arm')]
+        self.assertTrue(any(a.centre!=b.centre for a,b in zip(arms(legacy),arms(connected))))
+        # Standing in boots lifts the trunk by the sole and changes nothing else.
+        for a,b in zip(trunk(legacy),trunk(connected)):
+            self.assertEqual(a.zone,b.zone)
+            self.assertAlmostEqual(b.centre[2]-a.centre[2],BOOT_SOLE)
+            self.assertEqual((a.centre[:2],a.radius),(b.centre[:2],b.radius))
 
     def test_foot_rotation_preserves_geometry(self):
         from ball import standing_contact_zones
-        from body import connected_leg
+        from body import connected_leg, boot_spheres
         from dataclasses import replace
         neutral=standing_contact_zones('p',(0.,0.,0.),(0.,0.,0.),0.)
         for x in (-.6,-.3,0.,.3,.6):
             moved=tuple(replace(z,centre=(z.centre[0]+x,z.centre[1],z.centre[2]+.3)) if z.zone=='left_foot' else z for z in neutral)
             posed=connected_leg(moved,neutral,'left',(1.,0.))
-            a=[z.centre for z in moved if z.zone=='left_foot']
+            rest=[(r[:3],r[4]) for r in boot_spheres(1.8,'left')]
             b=[z.centre for z in posed if z.zone=='left_foot']
-            for i in range(len(a)):
+            # The boot is rigid, and the toes bend as one piece.
+            for i in range(len(b)):
                 for j in range(i):
-                    self.assertAlmostEqual(math.dist(a[i],a[j]),math.dist(b[i],b[j]))
+                    if rest[i][1]==rest[j][1]:
+                        self.assertAlmostEqual(math.dist(rest[i][0],rest[j][0]),math.dist(b[i],b[j]))
 
     def test_foot_clearance_at_workspace_edges(self):
         from ball import standing_contact_zones
@@ -354,6 +366,7 @@ class StatureTests(unittest.TestCase):
         from unittest.mock import patch
         from movement import PhysicalPlayer
         from physics_clock import body_zones
+        from body import BOOT_SOLE
         base=PhysicalPlayer.stationary(0,0,10/105,0)
         self.assertEqual(base.height,1.8)
         for flag in (False,True):
@@ -361,7 +374,8 @@ class StatureTests(unittest.TestCase):
                 for height in (1.66,1.8,1.99):
                     zones=body_zones('p',replace(base,height=height),0.)
                     head=next(z for z in zones if z.zone=='head')
-                    self.assertAlmostEqual(head.centre[2]/height,.94)
+                    # Boots lift the connected body by their sole.
+                    self.assertAlmostEqual(head.centre[2]-(BOOT_SOLE if flag else 0.),.94*height)
                     self.assertAlmostEqual(head.radius/height,.06)
                     self.assertTrue(all(z.centre[2]>=z.radius-1e-9 for z in zones))
 
@@ -382,7 +396,7 @@ def _gait_run(height=1.8, target=(80.,34.), top=8., stop_at=None, turn=None, sec
             if turn is not None and abs(t-turn[0])<dt/2:
                 x,y=turn[1]; player=player.target(turn[1],math.atan2(y-player.position[1],x-player.position[0]),t)
             zones=pc.body_zones('k',player,t)
-            feet={s:tuple(sum(z.centre[j] for z in zones if z.zone==s+'_foot')/2 for j in range(3)) for s in ('left','right')}
+            feet={s:tuple((z.centre,z.radius) for z in zones if z.zone==s+'_foot') for s in ('left','right')}
             rows.append((t,math.hypot(*player.state[2:]),player.gait,feet,zones))
             player=player.advance(t,t+dt,**limits)
     return rows
@@ -419,12 +433,16 @@ class GaitTests(unittest.TestCase):
 
     def test_planted_feet_hold_their_spot(self):
         for kwargs in (dict(stop_at=4.),dict(turn=(2.,(40.,60.))),dict(height=1.66),dict(height=1.99)):
-            for t,v,gait,feet,_ in _gait_run(**kwargs):
+            rows=_gait_run(**kwargs)
+            for (t,_,before,a,_),(_,_,after,b,_) in zip(rows,rows[1:]):
                 for side in ('left','right'):
-                    foot=getattr(gait,side)
-                    if foot.lift is None:
-                        self.assertLess(math.dist(feet[side][:2],foot.anchor),1e-9,(kwargs,t,side))
-                        self.assertAlmostEqual(feet[side][2],.04*(kwargs.get('height',1.8)))
+                    first,second=getattr(before,side),getattr(after,side)
+                    if second.lift is None:
+                        # A planted boot rests on the turf.
+                        self.assertAlmostEqual(min(c[2]-r for c,r in b[side]),0.,places=9)
+                    if first.lift is None and second.lift is None and first.anchor==second.anchor:
+                        for (p,_),(q,_) in zip(a[side],b[side]):
+                            self.assertLess(math.dist(p,q),1e-9,(kwargs,t,side))
 
     def test_steady_rhythm_matches_timing(self):
         from body import gait_timing
@@ -447,7 +465,8 @@ class GaitTests(unittest.TestCase):
         for (_,_,_,a,_),(_,_,_,b,_) in zip(rows,rows[1:]):
             for side in ('left','right'):
                 # A swinging foot peaks near twice body speed in sprinting.
-                self.assertLess(math.dist(a[side],b[side])*240,2.5*8.)
+                for (p,_),(q,_) in zip(a[side],b[side]):
+                    self.assertLess(math.dist(p,q)*240,2.5*8.)
         t,v,gait,feet,zones=rows[-1]
         self.assertEqual(v,0.)
         self.assertTrue(gait.left.lift is None and gait.right.lift is None)
@@ -459,3 +478,60 @@ class GaitTests(unittest.TestCase):
         player=PhysicalPlayer.stationary(0,0,20/105,0.).target((80.,34.),0.,0.)
         self.assertIsNone(player.advance(0.,1.,**limits).gait)
         self.assertIsNone(player.advance_many(0.,[.5,1.],**limits)[-1].gait)
+
+
+class FootTests(unittest.TestCase):
+    def test_boot_matches_foot_anthropometry(self):
+        from body import boot_spheres, ankle_height, FOOT, TOE_ROOM, BOOT_UPPER, ANKLE
+        for height in (1.66,1.8,1.99):
+            fl=FOOT*height
+            rows=boot_spheres(height,'left')
+            back=min(x-r for x,y,z,r,_ in rows); front=max(x+r for x,y,z,r,_ in rows)
+            wide=max(y+r for x,y,z,r,_ in rows)-min(y-r for x,y,z,r,_ in rows)
+            self.assertAlmostEqual(front-back,fl+TOE_ROOM+2*BOOT_UPPER,delta=1e-9)
+            self.assertAlmostEqual(wide,.38*fl+2*BOOT_UPPER,delta=.01*fl)
+            self.assertAlmostEqual(min(z-r for x,y,z,r,_ in rows),-ankle_height(height),delta=1e-12)
+            self.assertAlmostEqual(ankle_height(height)-.012,ANKLE*height)
+        # ANSUR II men's medians at a median-height 1.76 m man: foot 27.1 cm,
+        # breadth 10.2 cm, lateral malleolus 7.3 cm (the ankle sits just below).
+        self.assertAlmostEqual(FOOT*1.76,.271,delta=.005)
+        self.assertAlmostEqual(.38*FOOT*1.76,.102,delta=.003)
+        self.assertLess(ANKLE*1.76,.073)
+
+    def test_left_and_right_boots_mirror(self):
+        from body import boot_spheres
+        for (x,y,z,r,t),(x2,y2,z2,r2,t2) in zip(boot_spheres(1.8,'left'),boot_spheres(1.8,'right')):
+            self.assertEqual((x,-y,z,r,t),(x2,y2,z2,r2,t2))
+
+    def test_shoe_size_follows_iso_conversions(self):
+        from body import shoe_size
+        self.assertEqual(shoe_size(1.8),dict(foot_mm=274,mondopoint=275,uk=9.5,us=10.5,eu=43.))
+        sizes=[shoe_size(h/100) for h in range(160,206)]
+        for a,b in zip(sizes,sizes[1:]):
+            self.assertLessEqual(a['uk'],b['uk']); self.assertLessEqual(a['eu'],b['eu'])
+        self.assertEqual((shoe_size(1.66)['uk'],shoe_size(1.99)['uk']),(7.,12.5))
+
+    def test_standing_boot_rests_flat_and_turned_boot_stays_rigid(self):
+        from body import fit_boot, pose_boot, boot_spheres, TOE_EXTENSION
+        height=1.8; ankle=(0.,0.,.0822)
+        rows=boot_spheres(height,'right')
+        flat=fit_boot(ankle,(1.,0.,0.),0.,0.,0.,height,'right')
+        self.assertTrue(all(abs(c[2]-r)<1e-9 for c,r in flat))
+        lifted=(0.,0.,.2)
+        for pitch in (-.8,-.3,.3):
+            for roll in (-.3,0.,.3):
+                for ankle_at in (ankle,lifted):
+                    boot=fit_boot(ankle_at,(.6,.8,0.),pitch,roll,0.,height,'right')
+                    self.assertTrue(all(c[2]-r>=-1e-9 for c,r in boot))
+                    rigid=[c for (c,_),row in zip(boot,rows) if not row[4]]
+                    ref=[c for (c,_),row in zip(pose_boot(ankle,(1.,0.,0.),0.,0.,0.,height,'right'),rows) if not row[4]]
+                    for i in range(len(rigid)):
+                        for j in range(i):
+                            self.assertAlmostEqual(math.dist(rigid[i],rigid[j]),math.dist(ref[i],ref[j]))
+                    # toes turn about the ball of the foot, never past 70°
+                    ball=boot[0][0]; tip=boot[2][0]
+                    straight=pose_boot(ankle,(1.,0.,0.),0.,0.,0.,height,'right')
+                    self.assertAlmostEqual(math.dist(ball,tip),math.dist(straight[0][0],straight[2][0]))
+        bent=pose_boot(ankle,(1.,0.,0.),-.8,0.,TOE_EXTENSION,height,'right')
+        over=pose_boot(ankle,(1.,0.,0.),-.8,0.,TOE_EXTENSION+.3,height,'right')
+        self.assertNotEqual(bent[2][0],over[2][0])

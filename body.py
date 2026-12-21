@@ -1,4 +1,5 @@
 """Connected two-segment limb geometry. No independent physics or animation clock."""
+import functools
 import math
 
 # Joint landmark heights above the floor as fractions of stature: Drillis and
@@ -65,10 +66,14 @@ def bounded_lean(lean):
     return tuple(angle / scale for angle in lean)
 
 
+# AAOS adult ankle range: 20° dorsiflexion, 50° plantarflexion.
+ANKLE_DORSIFLEXION, ANKLE_PLANTARFLEXION = math.radians(20), math.radians(50)
+
+
 def ankle_tilt(shin, forward, clearance, half_length, side):
     pitch = -math.atan2(sum(a*b for a,b in zip(shin, forward[:2])), shin[2])
     roll = -math.atan2(shin[1]*forward[0]-shin[0]*forward[1], shin[2])
-    pitch += max(math.radians(-45), min(math.radians(20), -pitch))
+    pitch += max(-ANKLE_PLANTARFLEXION, min(ANKLE_DORSIFLEXION, -pitch))
     # Brockett and Chapman (2016): about 23° inversion and 12° eversion.
     sign=1 if side=='left' else -1
     roll += sign*max(math.radians(-23), min(math.radians(12), -sign*roll))
@@ -129,7 +134,7 @@ def solve_leg(hip, target, floor, upper, lower, forward, side):
     return knee,end
 
 
-def connected_leg(zones, neutral, side, forward, *, ground=0.):
+def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None):
     """Pose existing leg spheres from the same hip, knee and foot target.
 
     Segment lengths scale with stature; no new colliders.
@@ -146,25 +151,21 @@ def connected_leg(zones, neutral, side, forward, *, ground=0.):
     height=next(z.radius for z in neutral if z.zone==foot)/.04
     upper,lower=THIGH*height,SHIN*height
     hip=tuple(a+(HIP-THIGH_SPHERE)*height*b for a,b in zip(thighs[-1],axis))
-    radius=next(z.radius for z in neutral if z.zone==foot)
-    knee,end=solve_leg(hip,target,ground+radius,upper,lower,forward,side)
+    # The ankle never sinks below its standing height in a boot.
+    knee,end=solve_leg(hip,target,ground+ankle_height(height),upper,lower,forward,side)
     from dataclasses import replace
     shin_axis=tuple(k-e for k,e in zip(knee,end))
-    pitch,roll=ankle_tilt(shin_axis,forward,end[2]-ground-radius,.035*height,side)
-    cp,sp,cr,sr=math.cos(pitch),math.sin(pitch),math.cos(roll),math.sin(roll)
+    pitch,roll=ankle_tilt(shin_axis,forward,1.,1.,side)
+    boot=fit_boot(end,foot_forward or forward,pitch,roll,ground,height,side)
     out=[]
     fractions={shin: iter((.35,.78)), thigh: iter((.18,.61))}
     for z in zones:
         if z.zone==foot:
-            offset=tuple(p-t for p,t in zip(z.centre,target))
-            along=sum(a*b for a,b in zip(offset,forward))
-            lateral=-offset[0]*forward[1]+offset[1]*forward[0]
-            across=lateral*cr-offset[2]*sr
-            up=lateral*sr+offset[2]*cr
-            axial=along*cp-up*sp
-            centre=(end[0]+axial*forward[0]-across*forward[1],
-                    end[1]+axial*forward[1]+across*forward[0],
-                    end[2]+along*sp+up*cp)
+            # The two layout spheres become the boot's six, in their place.
+            if boot:
+                out.extend(replace(z,centre=c,radius=r) for c,r in boot)
+                boot=()
+            continue
         elif z.zone in (shin,thigh):
             a,b=(end,knee) if z.zone==shin else (knee,hip)
             # Preserve the original ordering and relative spacing of spheres.
@@ -269,6 +270,8 @@ MAX_DUTY = .75
 # A leg's swing takes about .35-.45 s at every gait speed (Weyand et al. 2000);
 # a slow shuffle does not hang a foot in the air for longer.
 MAX_SWING = .45
+# AAOS hip internal and external rotation, 45° each.
+HIP_ROTATION = math.radians(45)
 
 
 def gait_timing(speed, height):
@@ -289,6 +292,7 @@ class Foot:
     anchor: tuple                 # (x, y) where it is (or was last) planted
     lift: float | None = None     # stride phase at lift-off; None while planted
     land: float | None = None     # stride phase at which it lands
+    yaw: float | None = None      # heading the boot points while planted
 
 
 @dataclass(frozen=True)
@@ -344,11 +348,11 @@ def steady_gait(position, velocity, facing, height, phase, time=None):
         if not speed or local < duty:
             since = local*period if speed else 0.
             back = duty*period/2-since if speed else 0.
-            feet[side] = Foot(tuple(p+v*back+o for p,v,o in zip(position,velocity,offset)))
+            feet[side] = Foot(tuple(p+v*back+o for p,v,o in zip(position,velocity,offset)), yaw=facing)
         else:
             lift = phase-(local-duty)
             back = (local-duty)*period+duty*period/2
-            feet[side] = Foot(tuple(p-v*back+o for p,v,o in zip(position,velocity,offset)), lift, phase-local+1)
+            feet[side] = Foot(tuple(p-v*back+o for p,v,o in zip(position,velocity,offset)), lift, phase-local+1, facing)
     return Gait(phase, feet['left'], feet['right'])
 
 
@@ -371,7 +375,7 @@ def step_gait(gait, position, velocity, facing, height, start, end):
     for side, at in SIDES:
         foot = getattr(gait, side)
         if foot.lift is not None and phase >= foot.land:
-            foot = Foot(landing_point(side, position, velocity, facing, height, 0.))
+            foot = Foot(landing_point(side, position, velocity, facing, height, 0.), yaw=facing)
         feet[side] = foot
     def behind(side):
         hip = tuple(p+o for p,o in zip(position, _foot_offset(side, facing, height)))
@@ -381,7 +385,7 @@ def step_gait(gait, position, velocity, facing, height, start, end):
         # with the foot whose turn comes first; the rhythm starts there.
         side, at = min(SIDES, key=lambda s: (s[1]+duty-phase) % 1)
         phase = at+duty+math.floor(phase-at-duty)
-        feet[side] = Foot(feet[side].anchor, phase, at+math.ceil(phase-at))
+        feet[side] = Foot(feet[side].anchor, phase, at+math.ceil(phase-at), feet[side].yaw)
     for side, at in SIDES:
         foot = feet[side]
         other = feet['right' if side == 'left' else 'left']
@@ -393,21 +397,42 @@ def step_gait(gait, position, velocity, facing, height, start, end):
             hip = tuple(p+o for p,o in zip(position, _foot_offset(side, facing, height)))
             behind = sum((a-h)*v for a,h,v in zip(foot.anchor, hip, velocity)) < 0
             if ends:
-                foot = Foot(foot.anchor, phase, at+math.ceil(phase-at))
+                foot = Foot(foot.anchor, phase, at+math.ceil(phase-at), foot.yaw)
             elif behind and math.dist(hip, foot.anchor) > half:
                 if other.lift is None:
                     # The body outran the stride (a start, turn or speed-up):
                     # the rhythm restarts from this step, as a person's does.
                     phase = at+duty+math.floor(phase-at-duty)
-                    foot = Foot(foot.anchor, phase, at+math.ceil(phase-at))
+                    foot = Foot(foot.anchor, phase, at+math.ceil(phase-at), foot.yaw)
                 else:
-                    foot = Foot(foot.anchor, phase, at+math.ceil(phase+(1-duty)/2-at))
+                    foot = Foot(foot.anchor, phase, at+math.ceil(phase+(1-duty)/2-at), foot.yaw)
         feet[side] = foot
+    # A body that turns beyond the hip's rotation range over a planted boot
+    # steps round with it, one foot at a time (AAOS: 45° each way).
+    for side, at in SIDES:
+        foot, other = feet[side], feet['right' if side == 'left' else 'left']
+        if (foot.lift is None and other.lift is None and foot.yaw is not None
+                and abs(math.remainder(facing-foot.yaw, math.tau)) > HIP_ROTATION):
+            feet[side] = Foot(foot.anchor, phase, at+math.ceil(phase-at), foot.yaw)
+            break
     return Gait(phase, feet['left'], feet['right'])
 
 
+def foot_yaw(gait, side, facing):
+    """Heading of one boot: held while planted, turned with the swing."""
+    foot = getattr(gait, side)
+    held = facing if foot.yaw is None else foot.yaw
+    if foot.lift is None:
+        return held
+    s = min(1., max(0., (gait.phase-foot.lift)/(foot.land-foot.lift)))
+    return held+s*s*(3-2*s)*math.remainder(facing-held, math.tau)
+
+
 def foot_point(gait, side, position, velocity, facing, height, radius, time=None):
-    """Sole-midpoint target of one foot now: on the pitch or in its swing."""
+    """Ankle target of one foot now: on the pitch or in its swing.
+
+    ``radius`` is the ankle's standing height above the turf.
+    """
     foot = getattr(gait, side)
     if foot.lift is None:
         return (*foot.anchor, radius)
@@ -423,7 +448,7 @@ def foot_point(gait, side, position, velocity, facing, height, radius, time=None
 
 
 def stance_drop(gait, position, velocity, facing, height, time):
-    """How far the pelvis sits below standing so both legs reach their feet.
+    """How far the pelvis sits below standing in boots so both legs reach their feet.
 
     The hips stay as high as the straight legs allow: walking vaults over the
     planted foot and lowers between feet, and a foot about to land already
@@ -435,8 +460,129 @@ def stance_drop(gait, position, velocity, facing, height, time):
     for side in ('left', 'right'):
         lateral = (.095 if side == 'left' else -.095)*height
         hip = tuple(p+lateral*l for p,l in zip(position, left))
-        foot = foot_point(gait, side, position, velocity, facing, height, .04*height, time)
+        foot = foot_point(gait, side, position, velocity, facing, height, ankle_height(height), time)
         d = math.dist(hip, foot[:2])
         top = foot[2]+math.sqrt(max(0., leg*leg-d*d))
-        drop = max(drop, HIP*height-top)
+        drop = max(drop, HIP*height+BOOT_SOLE-top)
     return drop
+
+
+# --- Feet and boots (experimental). Proportions of the foot, as fractions of
+# foot length FL from the back of the heel unless stated:
+# foot length .152 of stature (Drillis & Contini; 15.1% in adult men, Robbins
+# 1986); breadth at the ball .38 FL and heel breadth .26 FL (ANSUR II men's
+# medians 10.2 and 7.2 cm on a 27.1 cm foot); ankle joint .23 FL, first and
+# fifth metatarsal heads .72 and .63 FL (3D foot scans, Bioengineering 2023;
+# ANSUR II heel-to-ball 20.1 cm); joint heights from the ankle landmark above.
+FOOT, BALL_BREADTH, HEEL_BREADTH = .152, .38, .26
+ANKLE_FROM_HEEL, FIRST_MTP, FIFTH_MTP = .23, .72, .63
+# AAOS: the big toe extends up to 70° at the ball of the foot.
+TOE_EXTENSION = math.radians(70)
+# A boot is two sizes (2 x 8.47 mm) longer than the foot (ISO/TS 19407). The
+# sole and upper are estimates for a firm-ground football boot; studs sink
+# into the turf, so the outsole meets the surface.
+TOE_ROOM, BOOT_SOLE, BOOT_UPPER = 2*8.47e-3, .012, .003
+
+
+def shoe_size(height, foot=FOOT):
+    """Estimated boot size from stature, by the ISO/TS 19407 conversions."""
+    length = foot*height*1000
+    half = lambda x: round(2*x)/2
+    uk = half((length+2*8.47)/8.47-25)
+    return dict(foot_mm=round(length), mondopoint=5*round(length/5),
+                uk=uk, us=uk+1, eu=half((length+2*6.67)/6.67))
+
+
+def ankle_height(height):
+    """Ankle joint above the turf when standing in boots."""
+    return ANKLE*height+BOOT_SOLE
+
+
+@functools.lru_cache(maxsize=256)
+def boot_spheres(height, side):
+    """Boot collision spheres in the foot frame, the ankle joint at the origin.
+
+    x runs from heel to toe, y towards the foot's own left, z up. Returns
+    (x, y, z, radius, is_toe) rows: two at the ball of the foot (first and
+    fifth metatarsal heads), two in the toe box, the midfoot and the heel.
+    The toe rows turn about the line through the two metatarsal heads.
+    """
+    fl = FOOT*height
+    out = 1. if side == 'left' else -1.     # towards the little toe
+    sole = -ankle_height(height)
+    def row(at, across, radius, toe=False):
+        r = radius*fl+BOOT_UPPER
+        return ((at-ANKLE_FROM_HEEL)*fl, out*across*fl, sole+r, r, toe)
+    toe_tip = 1+TOE_ROOM/fl
+    return (row(FIRST_MTP, -(BALL_BREADTH/2-.075), .075),
+            row(FIFTH_MTP, BALL_BREADTH/2-.065, .065),
+            row(toe_tip-.055, -.08, .055, True),
+            row(.86, .08, .045, True),
+            row(.45, .05, .12),
+            row(HEEL_BREADTH/2, 0., HEEL_BREADTH/2))
+
+
+def _mtp_axis(rows):
+    (x1,y1,z1,_,_),(x5,y5,z5,_,_) = rows[0], rows[1]
+    length = math.dist((x1,y1,z1), (x5,y5,z5))
+    return (x5,y5,z5), ((x1-x5)/length, (y1-y5)/length, (z1-z5)/length)
+
+
+def _rotate(v, axis, angle):
+    # Rodrigues rotation of v about a unit axis.
+    c, s = math.cos(angle), math.sin(angle)
+    d = sum(a*b for a,b in zip(v,axis))
+    cross = (axis[1]*v[2]-axis[2]*v[1], axis[2]*v[0]-axis[0]*v[2], axis[0]*v[1]-axis[1]*v[0])
+    return tuple(a*c+b*s+k*d*(1-c) for a,b,k in zip(v,cross,axis))
+
+
+def pose_boot(ankle, forward, pitch, roll, toe, height, side):
+    """World (centre, radius) of each boot sphere.
+
+    pitch > 0 lifts the toes, roll > 0 lifts the foot's right edge, as in
+    ankle_tilt; toe > 0 bends the toes up at the ball of the foot.
+    """
+    rows = boot_spheres(height, side)
+    point, axis = _mtp_axis(rows)
+    cp, sp, cr, sr = math.cos(pitch), math.sin(pitch), math.cos(roll), math.sin(roll)
+    out = []
+    for x, y, z, r, is_toe in rows:
+        if is_toe and toe:
+            x, y, z = (p+q for p,q in zip(point, _rotate((x-point[0], y-point[1], z-point[2]), axis, -toe)))
+        across, up = y*cr-z*sr, y*sr+z*cr
+        axial, up = x*cp-up*sp, x*sp+up*cp
+        out.append((tuple((ankle[0]+axial*forward[0]-across*forward[1],
+                           ankle[1]+axial*forward[1]+across*forward[0],
+                           ankle[2]+up)), r))
+    return out
+
+
+def fit_boot(ankle, forward, pitch, roll, ground, height, side):
+    """Turn the boot as the ankle asks, but never into the turf.
+
+    The foot gives up pitch and roll towards level until its heel, midfoot
+    and ball clear the ground and the toes can too, bent up at the ball of
+    the foot within their 70° limit; then the toes bend only as far as needed.
+    """
+    rows = boot_spheres(height, side)
+    def lowest(spheres, toes):
+        return min(c[2]-r-ground for (c,r),row in zip(spheres,rows) if row[4] == toes)
+    def clears(scale, toe, toes):
+        return lowest(pose_boot(ankle, forward, scale*pitch, scale*roll, toe, height, side), toes) >= -1e-12
+    def fits(scale):
+        return clears(scale, 0., False) and clears(scale, TOE_EXTENSION, True)
+    scale = 1.
+    if not fits(1.):
+        low, high = 0., 1.
+        for _ in range(14):
+            mid = (low+high)/2
+            low, high = (mid, high) if fits(mid) else (low, mid)
+        scale = low
+    toe = 0.
+    if not clears(scale, 0., True):
+        low, high = 0., TOE_EXTENSION
+        for _ in range(14):
+            mid = (low+high)/2
+            low, high = (low, mid) if clears(scale, mid, True) else (mid, high)
+        toe = high
+    return pose_boot(ankle, forward, scale*pitch, scale*roll, toe, height, side)

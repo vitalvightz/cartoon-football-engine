@@ -4,7 +4,7 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from itertools import combinations
-from body import bounded_lean, connected_leg, connected_arms, foot_point, stance_drop, steady_gait
+from body import bounded_lean, connected_leg, connected_arms, foot_point, foot_yaw, stance_drop, steady_gait, ankle_height, BOOT_SOLE
 import zlib
 
 # Experimental geometry; enable only in isolated validation.
@@ -178,8 +178,11 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
 
 def _upright_body_zones(key, player, time, *, include_control=True):
     z,vz=player.jump.sample(time) if player.jump else (0.,0.)
-    if CONNECTED_LEG_GEOMETRY and player.gait is not None and player.jump is None and player.dive is None:
-        z-=stance_drop(player.gait,player.position,player.state[2:],player.facing,player.height,time)
+    if CONNECTED_LEG_GEOMETRY:
+        # Boots lift the standing body by their sole; the gait lowers it.
+        z+=BOOT_SOLE
+        if player.gait is not None and player.jump is None and player.dive is None:
+            z-=stance_drop(player.gait,player.position,player.state[2:],player.facing,player.height,time)
     pose=replace(player.pose,facing=player.facing) if player.pose else player.facing
     if CONNECTED_LEG_GEOMETRY and isinstance(pose,BodyPose):
         pose=replace(pose,lean=bounded_lean(pose.lean))
@@ -260,15 +263,15 @@ def gait_feet(zones,player,time,include_control):
             owned={sweep.zone for sweep in (command.sweep,command.second) if sweep is not None}
         elif isinstance(command,BodyControl):
             owned={command.zone.split('_')[0]+'_foot'}
-    for side in ('left','right'):
+    free=[side for side in ('left','right') if side+'_foot' not in owned]
+    for side in free:
         name=side+'_foot'
-        if name in owned: continue
         feet=[z for z in zones if z.zone==name]
         middle=tuple(sum(z.centre[i] for z in feet)/len(feet) for i in range(3))
-        target=foot_point(player.gait,side,player.position,player.state[2:],player.facing,player.height,feet[0].radius,time)
+        target=foot_point(player.gait,side,player.position,player.state[2:],player.facing,player.height,ankle_height(player.height),time)
         shift=tuple(t-m for t,m in zip(target,middle))
         zones=tuple(replace(z,centre=tuple(c+d for c,d in zip(z.centre,shift))) if z.zone==name else z for z in zones)
-    return zones
+    return zones,{side:foot_yaw(player.gait,side,player.facing) for side in free}
 
 
 def body_zones(key,player,time,*,include_control=True):
@@ -280,10 +283,13 @@ def body_zones(key,player,time,*,include_control=True):
                    else zones)
         forward=body_frame(player.facing)[0]
         ground=player.jump.sample(time)[0] if player.jump else 0.
+        yaws={}
         if player.gait is not None and player.jump is None and player.dive is None:
-            zones = gait_feet(zones,player,time,include_control)
+            zones,yaws = gait_feet(zones,player,time,include_control)
         for side in ("left", "right"):
-            zones = connected_leg(zones,neutral,side,forward,ground=ground)
+            yaw=yaws.get(side)
+            zones = connected_leg(zones,neutral,side,forward,ground=ground,
+                                  foot_forward=None if yaw is None else (math.cos(yaw),math.sin(yaw),0.))
         zones = connected_arms(zones,forward)
     return dive_zones(zones,player,time)
 
