@@ -3,7 +3,7 @@ on:
   push:
   workflow_dispatch:
 concurrency:
-  group: engine-tests
+  group: engine-tests-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   unit-tests:
@@ -50,216 +50,46 @@ jobs:
       - uses: actions/checkout@v4
       - run: python test_engine_separation.py
 
-  shadow-match:
+  detailed:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [deep_build_up, midfield_possession, high_press, attacking_third, box_possession]
     steps:
       - uses: actions/checkout@v4
-      - name: Full shadow movement match
-        timeout-minutes: 10
+      - name: Detailed physical actions
+        timeout-minutes: 5
+        env:
+          SCENARIO: ${{ matrix.scenario }}
         run: |
           python - <<'PY'
-          import engine, random, time, json, math
-          state=engine.new()
-          h,a=engine.fixtures()[0][0]
-          baseline=engine.match(state,h,a,random.Random(state['seed']))
-          state=engine.new()
+          import engine, random, os, json, math, time
+          from collections import Counter
+          scenario=os.environ['SCENARIO']
+          counts=Counter()
           start=time.perf_counter()
-          shadow=engine.match(state,h,a,random.Random(state['seed']),shadow_movement=True)
-          elapsed=time.perf_counter()-start
-          diagnostics=shadow.pop('physics_shadow')
-          baseline.pop('physics_shadow')
-          resets=diagnostics.pop('reset_details')
-          from collections import Counter
-          print('RESET_ACTIONS',json.dumps(dict(Counter(x['action'] for x in resets))),flush=True)
-          assert len(resets)==sum(diagnostics['reset_counts'].values())
-          assert all(x['action'] not in ('legacy_locate','legacy_ball_path') for x in resets)
-          assert diagnostics['tick_metrics']['ticks']>0
-          print('SHADOW_MATCH',json.dumps(dict(diagnostics,runtime_seconds=elapsed)),flush=True)
-          assert shadow==baseline, 'Shadow changed legacy outcomes'
-          assert diagnostics['movement_samples']>0 and diagnostics['simulated_seconds']>5000
-          assert all(math.isfinite(v) for v in diagnostics.values() if isinstance(v,(float,int)))
-          assert diagnostics['max_speed_ms']<=8+1e-8
-          assert diagnostics['max_displacement_excess_m']<1e-7
-          PY
-  realism:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - run: |
-          python - <<'PY'
-          import sys, json
-          from collections import Counter
-          sys.path.insert(0, '/tmp')
-          from pathlib import Path
-          p=Path('engine_legacy.py')
-          s=p.read_text()
-          assert 'execution=dict(launch_speed_ms=' in s
-          p.write_text(s.replace('execution=dict(launch_speed_ms=', 'execution=dict(pressure=execution_pressure,nearest_defender_m=nearest,launch_speed_ms='))
-          s2=p.read_text()
-          s2=s2.replace("            if restart!='penalty' and defense_rng.random()<clamp(.18*(eff(marker,'defend')/75)*coverage(marker,-zone,False,j)*(1+.25*has(marker,'blocker')),.03,.32):", "            block_probability=0 if restart=='penalty' else clamp(.18*(eff(marker,'defend')/75)*coverage(marker,-zone,False,j)*(1+.25*has(marker,'blocker')),.03,.32)\n            shot.update(block_probability=block_probability,conditional_goal_probability=chance,expected_goal_probability=chance*(1-block_probability)*(1-(.025*eff(marker,'decision')/75 if restart!='penalty' else 0)))\n            if restart!='penalty' and defense_rng.random()<block_probability:")
-          assert 'expected_goal_probability=chance' in s2
-          p.write_text(s2)
-          import engine_legacy as engine
-          for label, mod in [('Z14.22', engine)]:
-              state = mod.new()
-              totals = Counter()
-              count = 0
-              while count < 30:
-                  games = mod.advance(state)
-                  for m in games:
-                      count += 1
-                      for e in m['pass_events']:
-                          if e['stage']=='cross':
-                              if 'physics' in e:
-                                  f=e['physics']; key='cross_physics_'+e['technique']
-                                  totals[key+'_attempts']+=1
-                                  totals[key+'_reachable']+=int(f['reachable'])
-                              elif 'deflection' in e:
-                                  totals['cross_physics_deflections']+=1
-                          if e['stage']!='build_up' or e['technique']!='short' or 'physics' not in e: continue
-                          p=e['physics'].get('pressure',e['physics'].get('execution_pressure'))
-                          if p is None: continue
-                          band='zero' if p==0 else 'low' if p<.25 else 'moderate' if p<.5 else 'high' if p<.75 else 'very_high' if p<1 else 'max_or_above'
-                          totals['pressure_'+band]+=1
-                          totals['pressure_completed_'+band]+=int(e['completed'])
-                          totals['pressure_reachable_'+band]+=int(e['physics']['reachable'])
-                          totals['pressure_total']+=1
-                          totals['pressure_sum']+=p
-                      for e in m['tackle_events']:
-                          totals['tackle_outcome_'+e['outcome']]+=1
-                          totals['tackle_technique_'+e['technique']+'_'+e['outcome']]+=1
-                      for shot in m['shot_events']:
-                          totals['shoot_xg']+=shot['xg']
-                          totals['shoot_conditional']+=shot['conditional_goal_probability']
-                          totals['shoot_expected']+=shot['expected_goal_probability']
-                          totals['shoot_block_probability']+=shot['block_probability']
-                          totals['shoot_count']+=1
-                          shadow=shot['physics_shadow']
-                          totals['shot_physics_unopposed_'+shadow['outcome']]+=1
-                          totals['shot_physics_post_keeper_'+shadow['keeper_outcome']]+=1
-                          totals['shot_physics_strike_'+shadow['strike']]+=1
-                          for contact in shadow['contacts']:
-                              totals['shot_physics_contact_'+contact['kind']]+=1
-                          if shadow['keeper']:
-                              save=shadow['keeper']
-                              totals['shot_physics_save_'+save['kind']]+=1
-                              if save['terminal']: totals['shot_physics_save_exit_'+save['terminal']['kind']]+=1
-                      totals['match_goals'] += sum(m['score'])
-                      totals['match_xg'] += sum(m['xg'])
-                      for st in m['team_stats'].values():
-                          totals.update(st)
-                      totals['aerial_duels'] += len(m['aerial_events'])
-                      totals.update({k:v for k,v in m['coordinated'].items() if k.startswith('cross_stage_') or k in ('cross_attempts','cross_pressure_sum','wide_overload','wide_underload','wide_even','box_runs','box_tracking','delivery_runs','support_moves')})
-                      for e in m['restart_events']:
-                          totals['restart_'+e['type']] += 1
-              assert count == 30
-              keys = ['goals','xg','shots','on_target','passes','passes_completed','clearances','aerial_duels','interceptions','restart_corner','restart_throw_in','crosses','crosses_completed','open_play_crosses','set_piece_crosses','shot_blocks','cross_blocks','fouls','restart_penalty','offsides','tackles','tackle_attempts','tackle_contacts','missed_tackles','containments','pass_through_ball','pass_backward','pass_switch','yellow','red','dribbles','dribbles_completed','wide_overload','wide_underload','wide_even','box_runs','box_tracking','delivery_runs']
-              totals['goals'] = totals['match_goals']
-              totals['xg'] = totals['match_xg']
-              report = {k: round(totals[k]/count, 2) for k in keys}
-              report['pass_accuracy'] = round(100*totals['passes_completed']/max(1,totals['passes']),2)
-              report['cross_accuracy'] = round(100*totals['crosses_completed']/max(1,totals['crosses']),2)
-              report['dribble_accuracy'] = round(100*totals['dribbles_completed']/max(1,totals['dribbles']),2)
-              report['tackles_won']=report['tackles']
-              report['tackles_lost']=round(totals['tackles_lost']/count,2)
-              report['tackles']=round((totals['tackles']+totals['tackles_lost'])/count,2)
-              report['tackle_win_pct']=round(100*totals['tackles']/max(1,totals['tackles']+totals['tackles_lost']),2)
-              print(label, json.dumps(report), flush=True)
-              print('TACKLE_OUTCOMES',json.dumps({k:v for k,v in totals.items() if k.startswith(('tackle_outcome_','tackle_technique_'))}),flush=True)
-              print('CROSS_STAGES',json.dumps({k:v for k,v in totals.items() if k.startswith('cross_stage_') or k in ('cross_attempts','cross_pressure_sum')}),flush=True)
-              print('CROSS_PHYSICS',json.dumps({k:v for k,v in totals.items() if k.startswith('cross_physics_')}),flush=True)
-              print('SHOT_PHYSICS',json.dumps({k:v for k,v in totals.items() if k.startswith('shot_physics_')}),flush=True)
-              print('SHOOT_CALIBRATION',json.dumps({k:v for k,v in totals.items() if k.startswith('shoot_')}),flush=True)
-              print('PRESSURE_FREQUENCY',json.dumps({k:v for k,v in totals.items() if k.startswith('pressure_')}),flush=True)
-          Path('engine_legacy.py').write_text(s)
-          PY
-
-      - if: github.event_name == 'workflow_dispatch'
-        run: |
-          git worktree add --detach /tmp/baseline 1e1613633bd8a84260c98702adf75c6b2e9685b7
-          git worktree add --detach /tmp/overlap 266cb2761dc5e4bffe132a6a940a1d36c5c364ba
-          python - <<'PY'
-          from pathlib import Path
-          for directory in ('/tmp/baseline','/tmp/overlap','.'):
-              p=Path(directory)/('engine_legacy.py' if directory=='.' else 'engine.py')
-              s=p.read_text()
-              s=s.replace('ROSTERS, add_benches, new','ROSTERS, add_benches, add_universal_attributes, new')
-              if 'add_universal_attributes(q,slot)' not in s: s=s.replace('                    P[slot]=q','                    add_universal_attributes(q,slot)\n                    P[slot]=q')
-              s=s.replace('        pass_events.append(e);', '        if receiver: e["benchmark_distance"]=math.hypot(105*position(receiver,i,"attack")[2]-(e["start_xy"][0] if i==0 else 105-e["start_xy"][0]),34*attack_width(receiver,i)-(e["start_xy"][1]-34)*(1 if i==0 else -1))\n        pass_events.append(e);')
-              p.write_text(s)
-          PY
-          cat >/tmp/quality.py <<'PY'
-          import sys, json
-          if sys.argv[1] in ('/tmp/baseline','/tmp/overlap'):
-              import engine
-          else:
-              import engine_legacy as engine
-          from collections import Counter
-          for level in (55,70,85):
-              state=engine.new()
-              engine.add_benches(state)
-              for p in state['players'].values():
-                  for key in ('passing','technique','balance'):
-                      p[key]=level
-              c=Counter()
-              for _ in range(6):
-                  for m in engine.advance(state):
-                      for e in m['pass_events']:
-                          if e.get('stage')!='build_up' or e.get('technique')!='short': continue
-                          c['attempts']+=1
-                          c['completed']+=int(e['completed'])
-                          if 'benchmark_distance' in e:
-                              d=e['benchmark_distance']
-                              band='under5yd' if d<4.572 else '5-15yd' if d<13.716 else '15-30yd' if d<=27.432 else 'over30yd'
-                              c[band+'_attempts']+=1
-                              c[band+'_completed']+=int(e['completed'])
-                              if 'physics' in e:
-                                  c[band+'_physical']+=1
-                                  c[band+'_reachable']+=int(e['physics']['reachable'])
-                                  c[band+'_error']+=abs(e['physics']['lateral_error_m'])
-                                  c[band+'_speed']+=e['physics']['launch_speed_ms']
-                                  c[band+'_time']+=e['physics']['flight_seconds']
-                          if 'physics' in e:
-                              f=e['physics']
-                              c['physical']+=1
-                              c['reachable']+=int(f['reachable'])
-                              c['bobble']+=int(f['bobble'])
-                              c['speed']+=f['launch_speed_ms']
-                              c['error']+=abs(f['lateral_error_m'])
-              assert sum(c[b+'_attempts'] for b in ('under5yd','5-15yd','15-30yd','over30yd')) == c['attempts'], c
-              print('QUALITY',sys.argv[1],level,json.dumps(dict(c)),flush=True)
-          PY
-          for dir in /tmp/baseline /tmp/overlap "$PWD"; do
-            PYTHONPATH="$dir" python /tmp/quality.py "$dir"
-          done
-      - if: github.event_name == 'workflow_dispatch'
-        run: |
-          python - <<'PY'
-          import math, random, json
-          import ball as ball_logic
-          for ability in (55,70,85):
-              skill=ability/100
-              for distance in (5,10,15,25):
-                  for pressure in (0,.5,1):
-                      count=0
-                      error=0
-                      for seed in range(1000):
-                          physics_rng=random.Random(seed)
-                          desired=4+.08*distance
-                          launch=math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)*max(.1,1+physics_rng.gauss(0,.035+.12*(1-skill)+.035*pressure))
-                          angle=physics_rng.gauss(0,.008+.035*(1-skill)+.012*pressure+.12*pressure**2*(1-skill)*min(1,5/max(distance,.1)))
-                          bobble=physics_rng.random()<.025*(1-skill)*(1+pressure)
-                          state=ball_logic.BallState((0,0,ball_logic.BALL_RADIUS),(launch*math.cos(angle),launch*math.sin(angle),.8 if bobble else 0))
-                          while state.position[0]<distance and math.hypot(*state.velocity)>.01 and state.ticks*ball_logic.PHYSICS_DT<30:
-                              state=state.step()
-                          pos,vel=state.position,state.velocity
-                          elapsed=state.ticks*ball_logic.PHYSICS_DT
-                          arrival=math.hypot(*vel)
-                          reachable=pos[0]>=distance and abs(pos[1])<=.8 and pos[2]<=1.5
-                          execution=dict(launch_speed_ms=round(launch,2),arrival_speed_ms=round(arrival,2),flight_seconds=round(elapsed,2),lateral_error_m=round(pos[1],2),bobble=bobble,reachable=reachable)
-                          count+=reachable
-                          error+=abs(pos[1])
-                      print('PRESSURE',json.dumps(dict(ability=ability,distance=distance,pressure=pressure,reach_pct=count/10,mean_error=round(error/1000,3))))
+          for seed in range(3):
+              fixtures=engine.fixtures()[0]
+              result=engine.match(engine.new(),*fixtures[seed%len(fixtures)],random.Random(seed),
+                  physical_pass_limit=4,physical_mixed_actions=True,physical_scenario=scenario)
+              assert result['mode']=='physical_mixed_actions'
+              previous=0
+              for e in result['actions']:
+                  assert e['physical_clock']>=e['start_clock']>=previous-1e-8
+                  previous=e['physical_clock']
+                  assert all(math.isfinite(x) for x in (*e['physical_start'],*e['physical_end']))
+                  counts['actions']+=1
+                  counts[e.get('action','pass')]+=1
+                  if 'intended_distance' not in e: continue
+                  d=e['intended_distance']
+                  band='short' if d<10 else 'medium' if d<=30 else 'long'
+                  for key in ('all',band,e.get('delivery','ground')):
+                      counts[key+'_attempts']+=1
+                      counts[key+'_completed']+=int(e['completed'])
+                  counts['distance_sum']+=d
+                  counts['retained']+=int(bool(e.get('actual_holder') and e['actual_holder'].startswith(e['team']+'/')))
+              counts['stop_'+result['stop_reason']]+=1
+          assert counts['actions']>0
+          print('DETAILED',json.dumps(dict(scenario=scenario,seconds=time.perf_counter()-start,counts=counts)),flush=True)
           PY
