@@ -1132,8 +1132,10 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         unthreatened=any(m>0 for m in routes.values())
                         receiver_space={k:1-max((math.exp(-math.dist(physical_states[k].position,physical_states[d].position)/8)
                             for d in defenders),default=0) for k in options}
+                        def route_target(route):
+                            return aerial_targets[route[0]] if route[1] else targets[route[0]]
                         def route_geometry(route):
-                            point=aerial_targets[route[0]] if route[1] else targets[route[0]]
+                            point=route_target(route)
                             distance=math.dist(origin[:2],point)
                             forward=(point[0]-origin[0])*(1 if i==0 else -1)
                             return distance,forward,1/(1+math.exp(clamp(routes[route],-30,30)))
@@ -1148,6 +1150,16 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             demand=(relative/35+max(0.,height-ball_logic.BALL_RADIUS)/2.6)*(.5+.5*receiving_pressure)
                             skill=eff(k,'long_passing' if delivery or distance>30 else 'passing')
                             return clamp(.96+(skill-70)/350-.0018*distance-.07*pressure*press[j]-.25*demand*(1-ability)*awareness,.35,.99)
+                        def tactical_value(route,safety):
+                            point=route_target(route)
+                            receiver=route[0]
+                            _,_,future,clearance=(aerial_arrivals if route[1] else ground_arrivals)[receiver]
+                            room=1/(1+math.exp(-clamp(clearance,-30,30)))
+                            gain=passing.pitch_value(point,i)*room-passing.pitch_value(origin[:2],i)
+                            cover=sum((p.position[0]-point[0])*(1 if i==0 else -1)<0 for k,p in physical_states.items() if k in line[i] and k!=carrier and k!=receiver)
+                            danger=passing.pitch_value(point,j)/(1+cover)
+                            continuation=passing.pitch_value((clamp(point[0]+future.state[2],0,105),clamp(point[1]+future.state[3],0,68)),i)-passing.pitch_value(point,i)
+                            return 3*awareness*(gain+room*continuation-(1-clamp(safety,0,1))*danger)
                         # Compare delivery clearance using the existing receiver scoring.
                         route_space={route:receiver_space[route[0]] for route in routes}
                         def route_eff(route,attribute):
@@ -1159,7 +1171,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                                     best[route[0]]=(route,weight)
                             return choose([r for r,w in best.values()],[w for r,w in best.values()])
                         selected=passing.select_receiver(route_geometry,route_probability,direct,i,transition,route_eff,choose_route,
-                            carrier,list(routes),pressure=pressure,receiver_space=route_space) if routes else None
+                            carrier,list(routes),pressure=pressure,receiver_space=route_space,tactical_value=tactical_value) if routes else None
                         receiver,delivery=selected if selected else (None,None)
                         unthreatened=bool(selected and routes[selected]>0)
                     else:
