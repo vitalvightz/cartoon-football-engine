@@ -365,6 +365,7 @@ class PhysicalPlayer:
     dive: Dive | None = None
     mass: float = 75.
     height: float = 1.8
+    gait: object | None = None  # body.Gait; experimental connected body only
 
     @property
     def position(self):
@@ -379,11 +380,21 @@ class PhysicalPlayer:
 
 
     def advance(self, start, end, *, metrics=None, **limits):
+        return self._step_gait(self._move(start, end, metrics=metrics, **limits), start, end)
+
+    def _step_gait(self, after, start, end):
+        """Carry the gait, if any, with the movement model's own state."""
+        if after.gait is None or end <= start:
+            return after
+        from body import step_gait
+        return replace(after, gait=step_gait(self.gait, after.position, after.state[2:], after.facing, after.height, start, end))
+
+    def _move(self, start, end, *, metrics=None, **limits):
         dive=self.dive
         if dive and start<dive.ready_at and end>dive.launched_at:
             current=self
             if start<dive.launched_at:
-                current=replace(self,dive=None).advance(start,dive.launched_at,metrics=metrics,**limits)
+                current=replace(self,dive=None)._move(start,dive.launched_at,metrics=metrics,**limits)
                 current=replace(current,dive=dive)
                 start=dive.launched_at
             x,y,vx,vy=current.state
@@ -398,7 +409,7 @@ class PhysicalPlayer:
                 x,y,vx,vy=step_player_si(x,y,vx,vy,x,y,limits['top'],limits['accel'],decel,braking)
             current=replace(current,state=(x,y,vx,vy))
             if end>dive.ready_at:
-                return replace(current,dive=None).advance(dive.ready_at,end,metrics=metrics,**limits)
+                return replace(current,dive=None)._move(dive.ready_at,end,metrics=metrics,**limits)
             return current
         if metrics is None:
             state, facing, active = predict_player_movement(
@@ -446,8 +457,8 @@ class PhysicalPlayer:
             at, state, facing, active, pending = grid[k]
             if t > at:
                 state, facing, active = step_reacting_player(state, facing, active, pending, at, t-at, **limits)
-            out.append(replace(self, state=state, facing=facing, active=active,
-                               pending=None if active == self.pending else self.pending))
+            out.append(self._step_gait(replace(self, state=state, facing=facing, active=active,
+                               pending=None if active == self.pending else self.pending), start, t))
         return out
 
     def target(self, xy, facing, time, delay=0., *, expected_at=None, arrival=None):

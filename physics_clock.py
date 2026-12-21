@@ -4,7 +4,8 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from itertools import combinations
-from body import bounded_lean, connected_leg, connected_arms
+from body import bounded_lean, connected_leg, connected_arms, foot_point, stance_drop, steady_gait
+import zlib
 
 # Experimental geometry; enable only in isolated validation.
 CONNECTED_LEG_GEOMETRY = False
@@ -131,6 +132,8 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
     """
     start=ball.elapsed
     absolute_start=time_origin+start
+    if CONNECTED_LEG_GEOMETRY:
+        players={key:with_gait(key,player,absolute_start) for key,player in players.items()}
     pair=None
     if body_contacts:
         end=ball.ticks*PHYSICS_DT if ball.tick_fraction<1 else (ball.ticks+1)*PHYSICS_DT
@@ -175,6 +178,8 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
 
 def _upright_body_zones(key, player, time, *, include_control=True):
     z,vz=player.jump.sample(time) if player.jump else (0.,0.)
+    if CONNECTED_LEG_GEOMETRY and player.gait is not None and player.jump is None and player.dive is None:
+        z-=stance_drop(player.gait,player.position,player.state[2:],player.facing,player.height,time)
     pose=replace(player.pose,facing=player.facing) if player.pose else player.facing
     if CONNECTED_LEG_GEOMETRY and isinstance(pose,BodyPose):
         pose=replace(pose,lean=bounded_lean(pose.lean))
@@ -239,6 +244,33 @@ def dive_zones(zones,player,time):
                  for zone,point in zip(zones,points))
 
 
+def with_gait(key,player,time):
+    """Start a player's gait at a fixed, player-specific point of the stride."""
+    if player.gait is not None: return player
+    phase=zlib.crc32(str(key).encode())/2**32
+    return replace(player,gait=steady_gait(player.position,player.state[2:],player.facing,player.height,phase,time))
+
+
+def gait_feet(zones,player,time,include_control):
+    """Move each foot the gait owns to its gait point; actions keep theirs."""
+    command=player.control if include_control else None
+    owned=set()
+    if command is not None and command.ready_at<=time<command.end_at:
+        if isinstance(command,FootControl):
+            owned={sweep.zone for sweep in (command.sweep,command.second) if sweep is not None}
+        elif isinstance(command,BodyControl):
+            owned={command.zone.split('_')[0]+'_foot'}
+    for side in ('left','right'):
+        name=side+'_foot'
+        if name in owned: continue
+        feet=[z for z in zones if z.zone==name]
+        middle=tuple(sum(z.centre[i] for z in feet)/len(feet) for i in range(3))
+        target=foot_point(player.gait,side,player.position,player.state[2:],player.facing,player.height,feet[0].radius,time)
+        shift=tuple(t-m for t,m in zip(target,middle))
+        zones=tuple(replace(z,centre=tuple(c+d for c,d in zip(z.centre,shift))) if z.zone==name else z for z in zones)
+    return zones
+
+
 def body_zones(key,player,time,*,include_control=True):
     zones = _upright_body_zones(key,player,time,include_control=include_control)
     if CONNECTED_LEG_GEOMETRY:
@@ -248,6 +280,8 @@ def body_zones(key,player,time,*,include_control=True):
                    else zones)
         forward=body_frame(player.facing)[0]
         ground=player.jump.sample(time)[0] if player.jump else 0.
+        if player.gait is not None and player.jump is None and player.dive is None:
+            zones = gait_feet(zones,player,time,include_control)
         for side in ("left", "right"):
             zones = connected_leg(zones,neutral,side,forward,ground=ground)
         zones = connected_arms(zones,forward)

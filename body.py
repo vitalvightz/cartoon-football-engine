@@ -251,3 +251,192 @@ def connected_arms(zones, forward):
         out[indices[2]] = replace(zones[indices[2]], centre=tuple((a+b)/2 for a,b in zip(elbow,wrist)))
         out[hand] = replace(zones[hand], centre=wrist)
     return tuple(out)
+
+
+# --- Locomotion (experimental). The gait phase advances only with the movement
+# model's own state, never on a separate animation clock.
+from utils import GRAVITY
+# Alexander (1976, Nature 261:129): relative stride length of walking and
+# running animals, stride/h = 2.3 (v^2/gh)^0.3, with h the hip height.
+STRIDE_COEFFICIENT, STRIDE_EXPONENT = 2.3, .3
+# Distance the body travels over a planted foot, as a fraction of hip height.
+# With Alexander's stride this gives duty factors of about .62 walking at
+# 1.4 m/s, .36 running at 3.5 m/s and .22 sprinting at 8 m/s, and a swing time
+# of .37-.44 s at every running speed, as Weyand et al. (2000) measured.
+CONTACT_LENGTH = .9
+# Slowest walking keeps a foot down for at most about three quarters of a stride.
+MAX_DUTY = .75
+# A leg's swing takes about .35-.45 s at every gait speed (Weyand et al. 2000);
+# a slow shuffle does not hang a foot in the air for longer.
+MAX_SWING = .45
+
+
+def gait_timing(speed, height):
+    """(stride length m, stride time s, duty factor) at a forward speed."""
+    hip = HIP*height
+    if speed <= 0:
+        return 0., math.inf, MAX_DUTY
+    stride = STRIDE_COEFFICIENT*hip*(speed*speed/(GRAVITY*hip))**STRIDE_EXPONENT
+    return stride, stride/speed, min(MAX_DUTY, CONTACT_LENGTH*hip/stride)
+
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Foot:
+    """A planted foot holds its pitch point; a swinging one is in the air."""
+    anchor: tuple                 # (x, y) where it is (or was last) planted
+    lift: float | None = None     # stride phase at lift-off; None while planted
+    land: float | None = None     # stride phase at which it lands
+
+
+@dataclass(frozen=True)
+class Gait:
+    phase: float                  # strides; left lands at whole, right at half
+    left: Foot
+    right: Foot
+
+
+SIDES = (('left', 0.), ('right', .5))
+
+
+def _frame(facing):
+    c, s = math.cos(facing), math.sin(facing)
+    return (c, s), (-s, c)        # forward, left
+
+
+def _foot_offset(side, facing, height):
+    # Sole midpoint of the standing layout: .015 ahead, .095 beside (stature units).
+    forward, left = _frame(facing)
+    lateral = (.095 if side == 'left' else -.095)*height
+    return tuple(.015*height*f+lateral*l for f,l in zip(forward,left))
+
+
+def _rate(gait, speed, height):
+    """Strides per second; a foot in the air always lands within MAX_SWING."""
+    _, period, _ = gait_timing(speed, height)
+    rate = 1/period if speed else 0.
+    for side, _ in SIDES:
+        foot = getattr(gait, side)
+        if foot.lift is not None:
+            rate = max(rate, (foot.land-foot.lift)/MAX_SWING)
+    return rate
+
+
+def landing_point(side, position, velocity, facing, height, remaining):
+    """Where a swinging foot lands: under the hip at mid-stance of the step."""
+    speed = math.hypot(*velocity)
+    _, period, duty = gait_timing(speed, height)
+    ahead = remaining+(duty*period/2 if speed else 0.)
+    offset = _foot_offset(side, facing, height)
+    return tuple(p+v*ahead+o for p,v,o in zip(position,velocity,offset))
+
+
+def steady_gait(position, velocity, facing, height, phase, time=None):
+    """The gait of a body that has moved at this velocity for a while."""
+    speed = math.hypot(*velocity)
+    _, period, duty = gait_timing(speed, height)
+    feet = {}
+    for side, start in SIDES:
+        offset = _foot_offset(side, facing, height)
+        local = (phase-start) % 1.
+        if not speed or local < duty:
+            since = local*period if speed else 0.
+            back = duty*period/2-since if speed else 0.
+            feet[side] = Foot(tuple(p+v*back+o for p,v,o in zip(position,velocity,offset)))
+        else:
+            lift = phase-(local-duty)
+            back = (local-duty)*period+duty*period/2
+            feet[side] = Foot(tuple(p-v*back+o for p,v,o in zip(position,velocity,offset)), lift, phase-local+1)
+    return Gait(phase, feet['left'], feet['right'])
+
+
+def step_gait(gait, position, velocity, facing, height, start, end):
+    """Advance the gait over [start, end] with the body's state at ``end``.
+
+    A foot lands at its stride phase where landing_point puts it, lifts when
+    its stance ends, or earlier once the body has passed it by half a contact
+    length (an acceleration, turn or stop the stride did not anticipate).
+    """
+    dt = end-start
+    speed = math.hypot(*velocity)
+    _, period, duty = gait_timing(speed, height)
+    phase = gait.phase+_rate(gait, speed, height)*dt
+    # Over a long prediction the history is unknown: use the steady gait.
+    if dt > .25:
+        return steady_gait(position, velocity, facing, height, phase)
+    half = CONTACT_LENGTH*HIP*height/2
+    feet = {}
+    for side, at in SIDES:
+        foot = getattr(gait, side)
+        if foot.lift is not None and phase >= foot.land:
+            foot = Foot(landing_point(side, position, velocity, facing, height, 0.))
+        feet[side] = foot
+    def behind(side):
+        hip = tuple(p+o for p,o in zip(position, _foot_offset(side, facing, height)))
+        return sum((a-h)*v for a,h,v in zip(feet[side].anchor, hip, velocity)) < 0
+    if speed and all(feet[s].lift is None and behind(s) for s,_ in SIDES):
+        # Gait initiation: a body moving past both planted feet steps off
+        # with the foot whose turn comes first; the rhythm starts there.
+        side, at = min(SIDES, key=lambda s: (s[1]+duty-phase) % 1)
+        phase = at+duty+math.floor(phase-at-duty)
+        feet[side] = Foot(feet[side].anchor, phase, at+math.ceil(phase-at))
+    for side, at in SIDES:
+        foot = feet[side]
+        other = feet['right' if side == 'left' else 'left']
+        if foot.lift is None and speed:
+            # Walking (a foot down for over half the stride) never leaves the
+            # ground with both feet on its own rhythm; running has a flight phase.
+            ends = (math.floor(gait.phase-at-duty) < math.floor(phase-at-duty)
+                    and (duty < .5 or other.lift is None))
+            hip = tuple(p+o for p,o in zip(position, _foot_offset(side, facing, height)))
+            behind = sum((a-h)*v for a,h,v in zip(foot.anchor, hip, velocity)) < 0
+            if ends:
+                foot = Foot(foot.anchor, phase, at+math.ceil(phase-at))
+            elif behind and math.dist(hip, foot.anchor) > half:
+                if other.lift is None:
+                    # The body outran the stride (a start, turn or speed-up):
+                    # the rhythm restarts from this step, as a person's does.
+                    phase = at+duty+math.floor(phase-at-duty)
+                    foot = Foot(foot.anchor, phase, at+math.ceil(phase-at))
+                else:
+                    foot = Foot(foot.anchor, phase, at+math.ceil(phase+(1-duty)/2-at))
+        feet[side] = foot
+    return Gait(phase, feet['left'], feet['right'])
+
+
+def foot_point(gait, side, position, velocity, facing, height, radius, time=None):
+    """Sole-midpoint target of one foot now: on the pitch or in its swing."""
+    foot = getattr(gait, side)
+    if foot.lift is None:
+        return (*foot.anchor, radius)
+    speed = math.hypot(*velocity)
+    s = min(1., max(0., (gait.phase-foot.lift)/(foot.land-foot.lift)))
+    rate = _rate(gait, speed, height)
+    target = landing_point(side, position, velocity, facing, height, (foot.land-gait.phase)/rate if rate else 0.)
+    blend = s*s*(3-2*s)
+    stride, _, _ = gait_timing(speed, height)
+    # Placeholder clearance until the swing is driven by knee flexion (A4).
+    lift = .1*stride*math.sin(math.pi*s)
+    return (*(a+blend*(b-a) for a,b in zip(foot.anchor,target)), radius+lift)
+
+
+def stance_drop(gait, position, velocity, facing, height, time):
+    """How far the pelvis sits below standing so both legs reach their feet.
+
+    The hips stay as high as the straight legs allow: walking vaults over the
+    planted foot and lowers between feet, and a foot about to land already
+    draws the body down before touchdown, so height changes continuously.
+    """
+    leg = (THIGH+SHIN)*height
+    forward, left = _frame(facing)
+    drop = 0.
+    for side in ('left', 'right'):
+        lateral = (.095 if side == 'left' else -.095)*height
+        hip = tuple(p+lateral*l for p,l in zip(position, left))
+        foot = foot_point(gait, side, position, velocity, facing, height, .04*height, time)
+        d = math.dist(hip, foot[:2])
+        top = foot[2]+math.sqrt(max(0., leg*leg-d*d))
+        drop = max(drop, HIP*height-top)
+    return drop

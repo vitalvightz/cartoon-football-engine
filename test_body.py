@@ -259,11 +259,17 @@ class BodyGeometryTests(unittest.TestCase):
         with patch('physics_clock.CONNECTED_LEG_GEOMETRY',False):
             unrestricted,_,_=advance_tick(initial,{'a':a,'b':b},limits=limits,body_contacts=True)
         self.assertAlmostEqual(unrestricted.elapsed,PHYSICS_DT)
+        # Connected legs swing ahead of the trunk, so start the bodies apart
+        # (no limb overlap) and let them close until their first contact.
+        a=replace(a,state=(a.position[0]-.6,*a.state[1:]))
         with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
-            ball,players,events=advance_tick(initial,{'a':a,'b':b},limits=limits,body_contacts=True)
+            ball,players=initial,{'a':a,'b':b}
+            while round(ball.elapsed/PHYSICS_DT,9).is_integer() and ball.elapsed<.5:
+                before=ball
+                ball,players,events=advance_tick(ball,players,limits=limits,body_contacts=True)
             after,_,_=advance_tick(ball,players,limits=limits,body_contacts=True)
-        self.assertGreater(ball.elapsed,0.)
-        self.assertLess(ball.elapsed,PHYSICS_DT)
+        self.assertGreater(ball.elapsed,before.elapsed)
+        self.assertLess(ball.elapsed,before.elapsed+PHYSICS_DT)
         self.assertGreater(after.elapsed,ball.elapsed)
         self.assertEqual(events,[])
         before_a=a.advance(0.,ball.elapsed,**limits)
@@ -358,3 +364,98 @@ class StatureTests(unittest.TestCase):
                     self.assertAlmostEqual(head.centre[2]/height,.94)
                     self.assertAlmostEqual(head.radius/height,.06)
                     self.assertTrue(all(z.centre[2]>=z.radius-1e-9 for z in zones))
+
+
+def _gait_run(height=1.8, target=(80.,34.), top=8., stop_at=None, turn=None, seconds=6.):
+    """Drive one player on the live movement model; pose feet every tick."""
+    import physics_clock as pc
+    from unittest.mock import patch
+    from movement import PhysicalPlayer
+    limits=dict(top=top,accel=4.,brake=5.,turn_rate=4.,side_speed=min(4.,top),back_speed=min(3.,top))
+    dt=1/240
+    player=pc.with_gait('k',PhysicalPlayer.stationary(0,0,20/105,0.,height).target(target,0.,0.),0.)
+    rows=[]
+    with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+        for i in range(round(seconds/dt)):
+            t=i*dt
+            if stop_at is not None and abs(t-stop_at)<dt/2: player=player.target(player.position,player.facing,t)
+            if turn is not None and abs(t-turn[0])<dt/2:
+                x,y=turn[1]; player=player.target(turn[1],math.atan2(y-player.position[1],x-player.position[0]),t)
+            zones=pc.body_zones('k',player,t)
+            feet={s:tuple(sum(z.centre[j] for z in zones if z.zone==s+'_foot')/2 for j in range(3)) for s in ('left','right')}
+            rows.append((t,math.hypot(*player.state[2:]),player.gait,feet,zones))
+            player=player.advance(t,t+dt,**limits)
+    return rows
+
+
+class GaitTests(unittest.TestCase):
+    def test_timing_matches_published_gait(self):
+        from body import gait_timing
+        for height in (1.66,1.8,1.99):
+            for speed in (3.,4.,6.,8.,9.):
+                stride,period,duty=gait_timing(speed,height)
+                self.assertAlmostEqual(stride/period,speed)
+                # Swing time stays near .37 s at every running speed (Weyand 2000).
+                self.assertTrue(.33<(1-duty)*period<.47,(height,speed))
+        # Walking at 1.4 m/s keeps a foot down about 60% of the stride.
+        self.assertTrue(.55<gait_timing(1.4,1.8)[2]<.68)
+        # Professional footballers at top speed: about 4.5 steps/s, 109 ms contact.
+        stride,period,duty=gait_timing(9.,1.8)
+        self.assertLess(abs(2/period-4.49)/4.49,.06)
+        self.assertTrue(.08<duty*period<.13)
+
+    def test_walk_turns_to_run_near_froude_one_half_and_later_when_taller(self):
+        from body import gait_timing, HIP
+        def transition(height):
+            lo,hi=.5,5.
+            for _ in range(40):
+                mid=(lo+hi)/2
+                lo,hi=(mid,hi) if gait_timing(mid,height)[2]>.5 else (lo,mid)
+            return lo
+        for height in (1.66,1.8,1.99):
+            froude=transition(height)**2/(9.81*HIP*height)
+            self.assertTrue(.4<froude<.6,froude)
+        self.assertGreater(transition(1.99),transition(1.66))
+
+    def test_planted_feet_hold_their_spot(self):
+        for kwargs in (dict(stop_at=4.),dict(turn=(2.,(40.,60.))),dict(height=1.66),dict(height=1.99)):
+            for t,v,gait,feet,_ in _gait_run(**kwargs):
+                for side in ('left','right'):
+                    foot=getattr(gait,side)
+                    if foot.lift is None:
+                        self.assertLess(math.dist(feet[side][:2],foot.anchor),1e-9,(kwargs,t,side))
+                        self.assertAlmostEqual(feet[side][2],.04*(kwargs.get('height',1.8)))
+
+    def test_steady_rhythm_matches_timing(self):
+        from body import gait_timing
+        rows=_gait_run(seconds=5.)
+        lands=[t for (t,v,g,_,_),(_,_,h,_,_) in zip(rows,rows[1:]) if v==8. and g.left.lift is not None and h.left.lift is None]
+        _,period,_=gait_timing(8.,1.8)
+        gaps=[b-a for a,b in zip(lands,lands[1:])]
+        self.assertGreaterEqual(len(gaps),3)
+        self.assertTrue(all(abs(g-period)<2/240 for g in gaps),(gaps,period))
+
+    def test_walking_always_keeps_a_foot_down(self):
+        rows=_gait_run(top=1.4,target=(40.,34.),seconds=8.)
+        steady=[g for t,v,g,_,_ in rows if v==1.4]
+        self.assertGreater(len(steady),240*3)
+        self.assertTrue(all(g.left.lift is None or g.right.lift is None for g in steady))
+        self.assertTrue(any(g.left.lift is not None for g in steady) and any(g.right.lift is not None for g in steady))
+
+    def test_feet_move_continuously_and_settle_when_stopped(self):
+        rows=_gait_run(target=(30.,34.),seconds=8.)
+        for (_,_,_,a,_),(_,_,_,b,_) in zip(rows,rows[1:]):
+            for side in ('left','right'):
+                # A swinging foot peaks near twice body speed in sprinting.
+                self.assertLess(math.dist(a[side],b[side])*240,2.5*8.)
+        t,v,gait,feet,zones=rows[-1]
+        self.assertEqual(v,0.)
+        self.assertTrue(gait.left.lift is None and gait.right.lift is None)
+        self.assertTrue(all(z.centre[2]>=z.radius-1e-9 for z in zones))
+
+    def test_gait_is_off_without_the_connected_body(self):
+        from movement import PhysicalPlayer
+        limits=dict(top=8.,accel=4.,brake=5.,turn_rate=4.,side_speed=4.,back_speed=3.)
+        player=PhysicalPlayer.stationary(0,0,20/105,0.).target((80.,34.),0.,0.)
+        self.assertIsNone(player.advance(0.,1.,**limits).gait)
+        self.assertIsNone(player.advance_many(0.,[.5,1.],**limits)[-1].gait)
