@@ -631,8 +631,17 @@ class StanceTests(unittest.TestCase):
         # with the knee flexing up to 25° in the loading response.
         v=[(b-a)*240 for a,b in zip(z,z[1:])]
         self.assertLess(max(abs(b-a) for a,b in zip(v,v[1:])),.35)
-        flexion=[_knee_flexion(r[4],s) for r in rows for s in ('left','right') if getattr(r[2],s).lift is None]
-        self.assertTrue(15<max(flexion)<=25.5,max(flexion))
+        # Then, once the other foot bears weight, the trailing knee folds to
+        # about 40° before its foot leaves (pre-swing, Perry & Burnfield).
+        loading,trailing=[],[]
+        for r in rows:
+            for s,o in (('left','right'),('right','left')):
+                foot,other=getattr(r[2],s),getattr(r[2],o)
+                if foot.lift is None:
+                    last=other.lift is None and other.landed>foot.landed
+                    (trailing if last else loading).append(_knee_flexion(r[4],s))
+        self.assertTrue(15<max(loading)<=25.5,max(loading))
+        self.assertTrue(35<max(trailing)<45,max(trailing))
 
     def test_starting_from_standing_has_no_pelvis_jolt(self):
         # The first steps rephase the stride; the pelvis follows the new

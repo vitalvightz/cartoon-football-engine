@@ -487,6 +487,7 @@ class Foot:
     land: float | None = None     # stride phase at which it lands
     yaw: float | None = None      # heading the boot points while planted
     landed: float | None = None   # clock time it last met the turf, if seen
+    pitch: float | None = None    # boot pitch it left the turf with, if seen
 
 
 @dataclass(frozen=True)
@@ -669,8 +670,9 @@ def _rate(gait, speed, height, only=None):
 
 # Moving sideways, athletes shuffle: the lead foot steps out, the trailing
 # one closes in, and the feet never cross; each stays on its own side of
-# the body, far enough from the midline (their radius) for the shins to clear.
-STANCE_NARROWEST = .048
+# the body, far enough from the midline (their radius, and a centimetre for
+# the pelvis swaying) for the shins to clear.
+STANCE_NARROWEST = .054
 # How low players carry the hips over their steps, even braking or cutting:
 # the centre of mass comes down to about .45 of stature from .56 standing
 # (an estimate from change-of-direction studies). Feet that would land
@@ -725,15 +727,26 @@ def landing_point(side, position, velocity, facing, height, remaining, style=STY
     return own_side(own_side(point, side, position, velocity, facing, height), side, after, velocity, facing, height)
 
 
-def touchdown(gait, side, position, velocity, facing, height, time):
-    """Where a landing foot meets the turf: its landing point, or as far
-    towards it as the leg reaches from the hip where the body now is (a
-    runner's body is in flight and cannot drop to meet a far landing)."""
+def touchdown(gait, side, position, velocity, facing, height, time, remaining=0.):
+    """Where a foot landing in ``remaining`` seconds meets the turf: its
+    landing point, or as far towards it as the leg then reaches from the hip
+    (a runner's body is in flight and cannot drop to meet a far landing)."""
+    drop = pelvis_drop(gait, position, velocity, facing, height, time)
+    if remaining:
+        position = tuple(p+v*remaining for p,v in zip(position, velocity))
+        if gait.rise is not None and gait.left.lift is not None and gait.right.lift is not None:
+            drop -= gait.rise[1]*remaining-GRAVITY*remaining*remaining/2
+        else:
+            # Its push carries a runner to the height it lands at.
+            running = _running(math.hypot(*velocity), height, gait.style)
+            if running:
+                level = running_level(gait, position, velocity, facing, height, braking(gait.lean, velocity, facing, height, gait.style),
+                                      stance_leg(math.hypot(*velocity), height, gait.style))
+                drop += running*(level-drop)
     point = landing_point(side, position, velocity, facing, height, 0., gait.style, gait.lean)
     leg = stance_leg(math.hypot(*velocity), height, gait.style)
     pelvis = current_pelvis(gait, math.hypot(*velocity), height)
-    hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)
-           -pelvis_drop(gait, position, velocity, facing, height, time))
+    hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)-drop)
     def margin(t):
         at = tuple(h+t*(p-h) for h,p in zip(hip, point))
         return _top(hip, at, facing, height, side, leg=leg)-hip[2]
@@ -968,6 +981,13 @@ def step_gait(gait, position, velocity, facing, height, start, end):
     rate = PELVIS_CATCH_UP*2*math.pi*_rate(gait, speed, height)*dt
     pelvis = tuple(p+max(-rate*a, min(rate*a, t-p)) for p,t,a in zip(previous, target, (turn, tilt)))
     new = Gait(phase, feet['left'], feet['right'], tuple(velocity), lean, None, gait.style, pelvis, lean_rate, gait.rise)
+    for side, _ in SIDES:
+        before = getattr(gait, side)
+        if before.lift is None and feet[side].lift is not None:
+            # It leaves the turf at the pitch it pushed off with.
+            pitch = gait_foot(replace(new, **{side: before}), side, position, velocity, facing, height, end,
+                              pelvis_drop(new, position, velocity, facing, height, end))[1]
+            new = replace(new, **{side: replace(feet[side], pitch=pitch)})
     if risen is not None:
         if any((getattr(gait, s).lift is None) != (feet[s].lift is None) for s,_ in SIDES):
             # Another leg now sets the height to aim for: that is a new aim,
@@ -1077,6 +1097,12 @@ def foot_yaw(gait, side, facing):
     return held+s*s*(3-2*s)*math.remainder(facing-held, math.tau)
 
 
+# A swinging foot rises about a tenth of the stride (an estimate) and meets
+# the turf coming down at a quarter of the running speed: sprinters' feet
+# land at 2.0-2.5 m/s vertically at 9-10 m/s (Nemtsev; PMC8580521).
+SWING_HEIGHT, LANDING_SPEED = .1, .25
+
+
 def foot_point(gait, side, position, velocity, facing, height, radius, time=None):
     """Ankle target of one foot now: on the pitch or in its swing.
 
@@ -1091,8 +1117,11 @@ def foot_point(gait, side, position, velocity, facing, height, radius, time=None
     target = landing_point(side, position, velocity, facing, height, (foot.land-gait.phase)/rate if rate else 0., gait.style, gait.lean)
     blend = s*s*(3-2*s)
     stride, _, _ = gait_timing(speed, height, gait.style)
-    # Placeholder clearance until the swing is driven by knee flexion (A4).
-    lift = .1*stride*math.sin(math.pi*s)
+    # The heel comes up early in the swing and the foot then eases down to
+    # the turf: a second harmonic sets how fast it lands (LANDING_SPEED).
+    high = SWING_HEIGHT*stride
+    early = (high-LANDING_SPEED*stride*(foot.land-foot.lift)/math.pi)/2
+    lift = high*math.sin(math.pi*s)+early*math.sin(2*math.pi*s)
     # Through the swing too the foot keeps to its own side of the body, and
     # passes the planted leg under its own hip. A foot the body had already
     # passed when it left the turf comes back over there as it swings.
@@ -1273,19 +1302,32 @@ def _foot_path(gait, side, position, velocity, facing, height, time, reachable=F
         return foot.anchor, yaw, 0.
     x, y, z = foot_point(gait, side, position, velocity, facing, height, 0., time)
     s = (gait.phase-foot.lift)/(foot.land-foot.lift)
-    strength = max(braking(gait.lean, velocity, facing, height, gait.style),
-                   _running(math.hypot(*velocity), height, gait.style)) if reachable else 0.
-    if strength and s > .5:
-        # Over the second half of the swing the foot heads for where it can
-        # meet the turf (touchdown), which a runner's or braking body may not
-        # let it reach as far as planned, so it lands where it was going (a
-        # walker's body drops to meet its foot instead).
-        w = min(1., (s-.5)/.5)
-        w = strength*w*w*(3-2*w)
-        aim = touchdown(gait, side, position, velocity, facing, height, time)
-        plan = landing_point(side, position, velocity, facing, height, 0., gait.style, gait.lean)
+    if reachable and s > .5:
+        # Over the second half of the swing the foot heads for where it will
+        # meet the turf (touchdown), which the body may not let it reach as
+        # far as planned, so it lands where it was going.
+        w = _smooth((s-.5)/.5)
+        rate = _rate(gait, math.hypot(*velocity), height, side)
+        left = max(0., foot.land-gait.phase)/rate if rate else 0.
+        aim = touchdown(gait, side, position, velocity, facing, height, time, left)
+        then = tuple(p+v*left for p,v in zip(position, velocity))
+        plan = landing_point(side, then, velocity, facing, height, 0., gait.style, gait.lean)
         x, y = (p+w*(a-q) for p,a,q in zip((x, y), aim, plan))
     return (x, y), yaw, z
+
+
+def _pre_swing(gait, side, velocity, height, time):
+    """How far a walker's trailing foot has rolled up onto its toes: once the
+    other foot bears weight, the heel rises and the knee folds (about 40° by
+    toe-off, Perry & Burnfield) before the foot leaves the turf."""
+    other = gait.right if side == 'left' else gait.left
+    speed = math.hypot(*velocity)
+    if not speed or time is None or other.lift is not None or other.landed is None:
+        return 0.
+    _, period, duty = gait_timing(speed, height, gait.style)
+    if duty <= .5:
+        return 0.
+    return min(1., speed)*_smooth((time-other.landed)/((duty-.5)*period))
 
 
 def gait_foot(gait, side, position, velocity, facing, height, time, drop):
@@ -1295,7 +1337,18 @@ def gait_foot(gait, side, position, velocity, facing, height, time, drop):
     point, yaw, lift = _foot_path(gait, side, position, velocity, facing, height, time, True)
     pelvis = current_pelvis(gait, math.hypot(*velocity), height)
     hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)-drop)
-    pitch = stance_pitch(hip, point, yaw, height, side, lift, stance_leg(math.hypot(*velocity), height, gait.style))
+    leg = stance_leg(math.hypot(*velocity), height, gait.style)
+    foot = getattr(gait, side)
+    if foot.lift is not None:
+        # A swinging foot hangs from its leg: no lower than the leg reaches.
+        lift += max(0., hip[2]-_top(hip, point, yaw, height, side, lift, leg))
+    pitch = stance_pitch(hip, point, yaw, height, side, lift, leg)
+    if foot.lift is not None:
+        # It levels out over the first half of its swing.
+        if foot.pitch is not None:
+            pitch += (1-_smooth(2*(gait.phase-foot.lift)/(foot.land-foot.lift)))*(foot.pitch-pitch)
+    else:
+        pitch += _pre_swing(gait, side, velocity, height, time)*(min(pitch, _pitches(hip, point, yaw, height)[-1])-pitch)
     x, y, z = roll_ankle(point, yaw, pitch, height, side)
     return (x, y, z+lift), pitch
 
