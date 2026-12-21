@@ -109,3 +109,23 @@ def physical_pass_options(origin, players, carrier, options, defenders, kicker_t
         flight=2*distance/(speed+5+.06*distance)
         margins[option]=lane_margin(origin,velocity,flight,defenders,players,cue,limits,surface)
     return targets,clear,margins
+
+def physical_aerial_options(origin, targets, max_speed, surface):
+    """Offer lofted deliveries only when the existing flight physics can reach a playable height."""
+    from ball import BallState, BALL_RADIUS, DEFAULT_ATMOSPHERE, aim_speed, trace_pass
+    feasible={}
+    for receiver,target in targets.items():
+        dx,dy=target[0]-origin[0],target[1]-origin[1]
+        distance=math.hypot(dx,dy)
+        if distance<.486: continue
+        kind='switch' if abs(dy)>25 and distance>30 else 'chipped'
+        elevation=math.radians(25 if kind=='switch' else 30)
+        direction=math.atan2(dy,dx)
+        speed=aim_speed(distance,direction,elevation,1.6,(0.,0.,0.),DEFAULT_ATMOSPHERE,None)
+        if speed>max_speed: continue
+        horizontal=speed*math.cos(elevation)
+        initial=BallState(origin,(horizontal*dx/distance,horizontal*dy/distance,speed*math.sin(elevation)))
+        end,event=trace_pass(initial,(dx/distance,dy/distance),distance,surface)
+        if event and event['kind']=='target' and .5<=end.position[2]<=2.6:
+            feasible[receiver]=kind
+    return feasible
