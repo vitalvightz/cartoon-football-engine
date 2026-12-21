@@ -1107,10 +1107,11 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         origin,physical_states,carrier,options,defenders,physical_shape(i)[carrier],
                         clock,shadow_limits,cue,surface,max_distance=math.inf if physical_mixed_actions else 30, max_speed=ball_logic.striking_speed(eff(carrier,'shot_power')) if physical_mixed_actions else math.inf)
                     aerial_margins={}
+                    aerial_targets={}
                     aerial=passing.physical_aerial_options(origin,targets,ball_logic.striking_speed(eff(carrier,'shot_power')),surface,
                         defenders=defenders,players=physical_states,cue=cue,limits=shadow_limits,
                         skill=(eff(carrier,'long_passing')+eff(carrier,'technique'))/200,
-                        pressure=clamp((5-nearest)/3,0,1),margins=aerial_margins) if physical_mixed_actions else {}
+                        pressure=clamp((5-nearest)/3,0,1),margins=aerial_margins,clock=clock,aerial_targets=aerial_targets) if physical_mixed_actions else {}
                     if physical_mixed_actions:
                         # Perceived clearance: technical error and imperfect awareness, not an outcome roll.
                         awareness=mean([eff(carrier,a) for a in ('decision','vision','anticipation')])/100
@@ -1144,7 +1145,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             distance,_,_=geometry if geometry is not None else live_geometry(receiver)
                             return clamp(.96+(eff(k,'passing')-70)/350-.0018*distance-.07*clamp((5-nearest)/3,0,1)*press[j],.35,.99)
                         def route_geometry(route):
-                            distance,forward,_=live_geometry(route[0])
+                            point=aerial_targets[route[0]] if route[1] else targets[route[0]]
+                            distance=math.dist(origin[:2],point)
+                            forward=(point[0]-origin[0])*(1 if i==0 else -1)
                             return distance,forward,1/(1+math.exp(clamp(routes[route],-30,30)))
                         def route_probability(k,route,geometry=None):
                             return live_probability(k,route[0],geometry)
@@ -1185,7 +1188,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             carrier,safe or viable,pressure=clamp((5-nearest)/3,0,1),receiver_space=receiver_space) if viable else None
                     if receiver is None and marker is None:
                         stop='no_short_receiver';break
-                    target=targets.get(receiver)
+                    target=aerial_targets[receiver] if delivery else targets.get(receiver)
                     intention=None
                     if live_choice and marker and frame.ball.position[2]<=ball_logic.BALL_RADIUS+1e-8:
                         touch_xy=ball_logic.ground_motion(origin,frame.ball.velocity,frame.ball.spin,cue(carrier)[0],surface)[0][:2]
