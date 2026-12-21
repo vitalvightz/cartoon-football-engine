@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from types import MappingProxyType
 from collections.abc import Mapping
 import math
-from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, swept_contact, in_box, boundary_restart
+from ball import ground_launch_speed, effective_mass_range, BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, swept_contact, in_box, boundary_restart
 from movement import PhysicalPlayer, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height
 
 
@@ -345,9 +345,16 @@ def earliest_reach(ball, path, key, player, delay, *, limits, time_origin, max_t
     times=[ball.elapsed+step*PHYSICS_DT for step in range(60,max_ticks+1,60)
            if ball.elapsed+step*PHYSICS_DT<end]
     if end>ball.elapsed: times.append(end)
+    # Coarse samples can step over a body standing on the path: also test the
+    # moment the path passes closest to this player (path positions only, cheap).
+    fine=[ball.elapsed+step*PHYSICS_DT for step in range(0,max_ticks+1,6) if ball.elapsed+step*PHYSICS_DT<=end]
+    if fine:
+        nearest=min(fine,key=lambda t:math.dist(path.position_at(t)[:2],player.position))
+        if nearest not in times: times=sorted([*times,nearest])
     for at in times:
-        if at-ball.elapsed<delay:
-            continue
+        # Before the cue the body has not reacted, but it still occupies space:
+        # the ball can meet it passively on its current motion.
+        passive=at-ball.elapsed<delay
         point=path.position_at(at)
         if prune and math.dist(player.position,point[:2])>max(limits['top'],math.hypot(*player.state[2:]))*(at-ball.elapsed)+3.6:
             continue
@@ -359,7 +366,7 @@ def earliest_reach(ball, path, key, player, delay, *, limits, time_origin, max_t
             rate=max(limits['accel'],limits['brake'],limits.get('lateral_accel') or 0.)
             if math.dist(player.position,point[:2])>min(speed*tau+.5*rate*tau*tau,max(limits['top'],speed)*tau)+1.5:
                 continue
-        proposed=target_at(point)
+        proposed=player if passive else target_at(point)
         future=proposed.advance(now,time_origin+at,**limits)
         def separation(snapshot):
             return min(math.dist(point,zone.centre)-BALL_RADIUS-zone.radius
@@ -368,7 +375,7 @@ def earliest_reach(ball, path, key, player, delay, *, limits, time_origin, max_t
         gap=separation(future)
         # Choose a reachable jump from the same predicted trajectory.
         # Take-off is a cue; actual contact still uses the shared sweep.
-        if gap>0 and (jump_speed or player.leap):
+        if gap>0 and not passive and (jump_speed or player.leap):
             head=next(z for z in body_zones(key,future,time_origin+at) if z.zone=='head')
             rise=point[2]-head.centre[2]
             recovery=.25
@@ -672,7 +679,7 @@ def limb_sweep_towards(key,player,point,zone,at,duration,speed,*,lean=(0.,0.),cr
     return None
 
 
-def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,time_origin,surface,technique=None,balance=.5):
+def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,time_origin,surface,technique=None,balance=.5,exit_speed=None):
     """Present a real foot behind the anticipated ball; swing delivers the impulse."""
     if ball.position[2]>BALL_RADIUS+1e-8 or player.dive and time_origin+ball.elapsed<player.dive.ready_at: return player
     now=time_origin+ball.elapsed
@@ -703,6 +710,18 @@ def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,ti
     foot=min(feet,key=lambda z:math.dist(z.centre,point))
     target=tuple(b-d*(BALL_RADIUS+foot.radius-.015) for b,d in zip(point,(*direction,0.)))
     speed=limits['top']*(.4+.6*quality)*({'block':.5,'poke':.75}.get(technique,1.))
+    if exit_speed is not None:
+        # A deliberate touch is sized to its intent: invert the foot impulse
+        # (effective mass, passive restitution) for the wanted ball exit speed.
+        later=path.position_at(min(path.end_time,at-time_origin+PHYSICS_DT))
+        along=sum((b-a)/PHYSICS_DT*d for a,b,d in zip(point[:2],later[:2],direction))
+        body=sum(v*d for v,d in zip(future.state[2:],direction))
+        mass=sum(effective_mass_range('foot'))/2
+        gain=(1+player_contact_restitution(dict(action=action,control_quality=quality)))*mass/(mass+BALL_MASS)
+        wanted=(exit_speed-along)/gain+along-body
+        # Already rolling fast enough: no touch, follow the ball.
+        if wanted<=0: return original
+        speed=min(speed,wanted)
     sweep=limb_sweep_towards(key,future,target,foot.zone,at,duration,speed,crouch=crouch)
     if sweep is None: return original
     command=FootControl(sweep,now+delay,quality,action,crouch=crouch)
@@ -880,9 +899,11 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                 aim=direction if key==carrier else tuple(-x for x in direction)
                 destination=tuple(b-.12*d for b,d in zip(ball.position[:2],aim))
             player=player.target(destination,math.atan2(aim[1],aim[0]),now,delays[key] if not contacts else 0.)
+            # The carrier's touch rolls the ball to rest at the intended target.
+            exit_speed=ground_launch_speed(math.dist(ball.position[:2],target),0.,surface) if key==carrier else None
             players[key]=plan_ground_touch(ball,player,key,aim,action=action,quality=quality[key],
                                            delay=delays[key] if not contacts else 0.,limits=limits,time_origin=time_origin,surface=surface,
-                                           technique=technique if key==defender else None,balance=stability.get(key,.5))
+                                           technique=technique if key==defender else None,balance=stability.get(key,.5),exit_speed=exit_speed)
         excluded=overlapping(ball,players,excluded,now)
         before=players;previous_ball=ball
         ball,players,events=advance_tick(ball,players,limits=limits,time_origin=time_origin,
