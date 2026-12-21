@@ -1123,33 +1123,66 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         for routes in (margins,aerial_margins):
                             for k,margin in routes.items():
                                 routes[k]=margin+(1-awareness)*max(0.,-margin)*.75
-                    viable=list(dict.fromkeys([*clear,*margins,*aerial]))
-                    # Prefer controllable ground delivery when its route is already safe.
-                    route_margins={k:(margins[k] if k in clear and margins.get(k,-math.inf)>0 else
-                                         max(min(0.,margins.get(k,-math.inf)),aerial_margins.get(k,-math.inf))) for k in viable}
-                    safe=[k for k in viable if route_margins[k]>0]
-                    unthreatened=bool(safe)
-                    if viable and not safe:
-                        # No unthreatened route: keep the least exposed options.
-                        best=max(route_margins.values())
-                        safe=[k for k in viable if route_margins[k]>=best-1.]
-                    receiver_space={k:1-max((math.exp(-math.dist(physical_states[k].position,physical_states[d].position)/8)
-                        for d in defenders),default=0) for k in (safe or viable)}
-                    def live_geometry(receiver):
-                        dx,dy=(b-a for a,b in zip(origin[:2],targets[receiver]))
-                        distance=math.hypot(dx,dy)
-                        obstruction=0.
-                        for d in defenders:
-                            px,py=(b-a for a,b in zip(origin[:2],physical_states[d].position))
-                            t=(px*dx+py*dy)/(distance**2+1e-9)
-                            if 0<t<=1:
-                                obstruction=max(obstruction,math.exp(-math.hypot(px-t*dx,py-t*dy)/3)*eff(d,'defend')/100)
-                        return distance,dx*(1 if i==0 else -1),obstruction
-                    def live_probability(k,receiver,geometry=None):
-                        distance,_,_=geometry if geometry is not None else live_geometry(receiver)
-                        return clamp(.96+(eff(k,'passing')-70)/350-.0018*distance-.07*clamp((5-nearest)/3,0,1)*press[j],.35,.99)
-                    receiver=passing.select_receiver(live_geometry if physical_mixed_actions else pass_geometry,live_probability if physical_mixed_actions else pass_probability,direct,i,transition,eff,choose,
-                        carrier,safe or viable,pressure=clamp((5-nearest)/3,0,1),receiver_space=receiver_space) if viable else None
+                    delivery=None
+                    if physical_mixed_actions:
+                        routes={(k,None):min(margins[k],0.) if k not in clear else margins[k] for k in margins}
+                        routes.update({(k,aerial[k]):margin for k,margin in aerial_margins.items()})
+                        unthreatened=any(m>0 for m in routes.values())
+                        receiver_space={k:1-max((math.exp(-math.dist(physical_states[k].position,physical_states[d].position)/8)
+                            for d in defenders),default=0) for k in options}
+                        def live_geometry(receiver):
+                            dx,dy=(b-a for a,b in zip(origin[:2],targets[receiver]))
+                            distance=math.hypot(dx,dy)
+                            obstruction=0.
+                            for d in defenders:
+                                px,py=(b-a for a,b in zip(origin[:2],physical_states[d].position))
+                                t=(px*dx+py*dy)/(distance**2+1e-9)
+                                if 0<t<=1:
+                                    obstruction=max(obstruction,math.exp(-math.hypot(px-t*dx,py-t*dy)/3)*eff(d,'defend')/100)
+                            return distance,dx*(1 if i==0 else -1),obstruction
+                        def live_probability(k,receiver,geometry=None):
+                            distance,_,_=geometry if geometry is not None else live_geometry(receiver)
+                            return clamp(.96+(eff(k,'passing')-70)/350-.0018*distance-.07*clamp((5-nearest)/3,0,1)*press[j],.35,.99)
+                        def route_geometry(route):
+                            distance,forward,_=live_geometry(route[0])
+                            return distance,forward,1/(1+math.exp(clamp(routes[route],-30,30)))
+                        def route_probability(k,route,geometry=None):
+                            return live_probability(k,route[0],geometry)
+                        # Rank each receiver once for proximity and space; compare delivery clearance separately.
+                        route_space={route:receiver_space[route[0]] for route in routes}
+                        def route_eff(route,attribute):
+                            return eff(route[0] if isinstance(route,tuple) else route,attribute)
+                        selected=passing.select_receiver(route_geometry,route_probability,direct,i,transition,route_eff,choose,
+                            carrier,list(routes),pressure=pressure,receiver_space=route_space) if routes else None
+                        receiver,delivery=selected if selected else (None,None)
+                    else:
+                        viable=list(dict.fromkeys([*clear,*margins,*aerial]))
+                        # Prefer controllable ground delivery when its route is already safe.
+                        route_margins={k:(margins[k] if k in clear and margins.get(k,-math.inf)>0 else
+                                             max(min(0.,margins.get(k,-math.inf)),aerial_margins.get(k,-math.inf))) for k in viable}
+                        safe=[k for k in viable if route_margins[k]>0]
+                        unthreatened=bool(safe)
+                        if viable and not safe:
+                            # No unthreatened route: keep the least exposed options.
+                            best=max(route_margins.values())
+                            safe=[k for k in viable if route_margins[k]>=best-1.]
+                        receiver_space={k:1-max((math.exp(-math.dist(physical_states[k].position,physical_states[d].position)/8)
+                            for d in defenders),default=0) for k in (safe or viable)}
+                        def live_geometry(receiver):
+                            dx,dy=(b-a for a,b in zip(origin[:2],targets[receiver]))
+                            distance=math.hypot(dx,dy)
+                            obstruction=0.
+                            for d in defenders:
+                                px,py=(b-a for a,b in zip(origin[:2],physical_states[d].position))
+                                t=(px*dx+py*dy)/(distance**2+1e-9)
+                                if 0<t<=1:
+                                    obstruction=max(obstruction,math.exp(-math.hypot(px-t*dx,py-t*dy)/3)*eff(d,'defend')/100)
+                            return distance,dx*(1 if i==0 else -1),obstruction
+                        def live_probability(k,receiver,geometry=None):
+                            distance,_,_=geometry if geometry is not None else live_geometry(receiver)
+                            return clamp(.96+(eff(k,'passing')-70)/350-.0018*distance-.07*clamp((5-nearest)/3,0,1)*press[j],.35,.99)
+                        receiver=passing.select_receiver(live_geometry if physical_mixed_actions else pass_geometry,live_probability if physical_mixed_actions else pass_probability,direct,i,transition,eff,choose,
+                            carrier,safe or viable,pressure=clamp((5-nearest)/3,0,1),receiver_space=receiver_space) if viable else None
                     if receiver is None and marker is None:
                         stop='no_short_receiver';break
                     target=targets.get(receiver)
@@ -1179,8 +1212,6 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     else:
                         distance=math.dist(origin[:2],target)
                         direction=math.atan2(target[1]-origin[1],target[0]-origin[0])
-                        delivery=aerial.get(receiver) if receiver in aerial and not (receiver in clear and margins.get(receiver,-math.inf)>0) and (
-                            receiver not in margins or aerial_margins[receiver]>min(0.,margins[receiver])) else None
                         if delivery:
                             skill=(eff(carrier,'long_passing')+eff(carrier,'technique'))/200
                             launch,_=ball_logic.launch_delivery(origin[:2],target,delivery,skill,clamp((5-nearest)/3,0,1),delivery_shadow_rng,i,
