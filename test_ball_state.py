@@ -2806,14 +2806,15 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
                 self.assertEqual(set(frame.players),set(frames[index-1].players))
                 for key,player in frame.players.items():
                     prior=frames[index-1].players[key]
+                    # Each body is bounded by its own top speed (individual limits).
                     self.assertLessEqual(math.dist(player.position,prior.position),
-                                         8*(frame.clock-frames[index-1].clock)+1e-6)
+                                         (prior.capacity or {'top':8})['top']*(frame.clock-frames[index-1].clock)+1e-6)
         self.assertEqual(result['ball']['position'],actions[-1]['physical_end'])
         self.assertEqual(result['clock'],actions[-1]['physical_clock'])
         for key,player in result['players'].items():
             self.assertTrue(all(math.isfinite(v) for v in (*player['state'],player['facing'])))
             self.assertLessEqual(math.dist(player['state'][:2],frames[-1].players[key].position),
-                                 8*(result['clock']-frames[-1].clock)+1e-6)
+                                 (frames[-1].players[key].capacity or {'top':8})['top']*(result['clock']-frames[-1].clock)+1e-6)
 
     def test_physical_possession_phase_advances_shared_clock_after_kickoff(self):
         import engine, random
@@ -2836,9 +2837,11 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         launch=engine.PhysicalFrame.launch
         launch_frames=[]
         # Force an overhit delivery, not its outcome; use the real shared solver.
+        # Towards the touchline no defender can reach first: with individual
+        # movement limits a quick defender intercepts the overhit to the other side.
         def overhit(frame,kicker,velocity):
             launch_frames.append(frame)
-            return launch(frame,kicker,(0.,35.,0.))
+            return launch(frame,kicker,(0.,-35.,0.))
         with patch.object(engine.PhysicalFrame,'launch',overhit):
             result=engine.match(engine.new(),h,a,random.Random(8),physical_pass_limit=3)
             replay=engine.match(engine.new(),h,a,random.Random(8),physical_pass_limit=3)

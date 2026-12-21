@@ -1179,7 +1179,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                                    (rate(carrier,'long_passing' if kind or c['distance']>30 else 'passing')+rate(carrier,'technique'))/2)/100
                             # Anticipated execution error (metres) is time an opponent gains.
                             error=0. if carry else c['distance']*((.025+.10*(1-skill)+.06*pressure) if kind else (.008+.035*(1-skill)+.012*pressure))
-                            margin=c['margin']-error/(physical_states[carrier].capacity or shadow_limits)['top']
+                            margin=c['margin']-error/shadow_limits['top']
                             # Vision recognises threats; composure keeps that recognition under pressure.
                             vision=rate(carrier,'vision')/100*(1-.5*pressure*(1-rate(carrier,'composure')/100))
                             # Danger the passer misses scales a losing margin towards zero (safe for infinities).
