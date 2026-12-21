@@ -377,7 +377,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
     def leap(k):
         """Jump capability at take-off (V2 section 6). Stamina stands in for conditioning."""
         agi,bal=rated(k,'agility'),rated(k,'balance')
-        return dict(height=(.25+.60*rated(k,'jumping_reach')**1.10)*fatigue(k,1.7),
+        return dict(height=(.25+.60*rated(k,'jumping_reach')**1.30)*fatigue(k,1.7),
                     recovery=.32+.78*(1-(.60*rated(k,'stamina')+.40*bal))**1.20,agility=agi,balance=bal)
     def stability(k):
         return .35+.61*(.45*rated(k,'balance')+.55*rated(k,'strength'))
