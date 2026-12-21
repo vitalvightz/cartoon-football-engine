@@ -358,11 +358,19 @@ each `PhysicalPlayer` carries `capacity` (movement) and `leap` (jumping), which
 override the shared limits wherever a body moves or a reach bound is pruned.
 
 * Speeds: forward, sideways and backward from pace and agility.
-* Acceleration falloff `a0·(1−(v/v_fwd)²)`. γ = 2 was chosen by sweep: with the
-  0.5 m run-in used by timing-gate tests, rating 90 gives 10 m / 30 m in 1.57 / 3.63 s
-  (elite 1.60–1.66 / 3.78–3.90). γ ≥ 2.5 is faster than elite; linear (the classic
-  force–velocity model) is too slow at these a0 values. Splits measured from a dead
-  start are 0.2 s slower and must not be used to judge the coefficients.
+* Acceleration falloff `a0·(1−(v/v_fwd)²)`, γ = 2 by sweep. Sprint splits must be
+  compared protocol for protocol:
+  * Standing start 0.5 m behind the first gate (clock at the gate): rating 75 /
+    85 / 90 give 10 m in 1.68 / 1.59 / 1.56 s and 30 m in 4.00 / 3.74 / 3.62 s.
+  * First movement (dead start): Haugen et al. add 0.5 s to their start-pad times
+    for this; Norwegian national-team men average 2.01 s (10 m) / 4.39 s (30 m).
+    The model's rating 75 gives 2.01 / 4.34 s, matching "75 = average professional".
+  * The contract's 1.60–1.66 / 3.78–3.90 s (source not identified) corresponds to
+    rating ~82–86 on the 0.5 m protocol, so rating 90 runs 0.04–0.10 s (10 m) and
+    0.16–0.28 s (30 m) faster. Both distances point to the same rating, so the curve
+    shape (γ) is consistent; the open question is the rating anchor for "elite",
+    to settle before freezing V2.
+  * γ ≥ 2.5 is faster still; linear falloff is too slow at these a0 values.
 * Lateral acceleration `a_lat` governs direction changes (curving at speed is limited
   by sideways force), separately from body yaw.
 * Body yaw: `turn_base/(1+(1.9−0.5·balance)·(v/v_fwd)^1.35)`; replaces the uniform
