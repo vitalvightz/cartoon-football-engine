@@ -3,8 +3,13 @@ from dataclasses import dataclass, replace
 from types import MappingProxyType
 from collections.abc import Mapping
 import math
+from itertools import combinations
+from body import bounded_lean, connected_leg, connected_arms
+
+# Experimental geometry; enable only in isolated validation.
+CONNECTED_LEG_GEOMETRY = False
 from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, effective_mass_range, EFFECTIVE_MASS_RANGES, GROUND_REST_SPEED, ground_launch_speed, ground_motion, swept_contact, in_box, boundary_restart
-from movement import PhysicalPlayer, PlayerIntent, body_frame, BodyPose, Jump, Dive, GRAVITY
+from movement import PhysicalPlayer, PlayerIntent, body_frame, BodyPose, Jump, Dive, GRAVITY, resolve_player_normal_contact
 
 
 @dataclass(frozen=True)
@@ -80,6 +85,44 @@ def touching_companions(event, players, limits, time_origin):
     return tuple(found)
 
 
+def first_player_pair_contact(players, start, end, limits):
+    """Sweep upper-body colliders for approaching player pairs."""
+    poses={}
+    first=None
+    for (a, left),(b, right) in combinations(players.items(),2):
+        speed=max(limits['top'],math.hypot(*left.state[2:]),math.hypot(*right.state[2:]))
+        if math.dist(left.position,right.position)>3.6+2*speed*(end-start):
+            continue
+        for key,player in ((a,left),(b,right)):
+            if key not in poses:
+                future=player.advance(start,end,**limits)
+                poses[key]=[(before,after) for before,after in
+                            zip(body_zones(key,player,start),body_zones(key,future,end))
+                            if before.zone in ('torso','chest','head')
+                            or before.zone.endswith(('_arm','_hand'))]
+        relative_velocity=tuple(u-v for u,v in zip(left.state[2:],right.state[2:]))
+        for old_a,new_a in poses[a]:
+            for old_b,new_b in poses[b]:
+                before=tuple(u-v for u,v in zip(old_a.centre,old_b.centre))
+                after=tuple(u-v for u,v in zip(new_a.centre,new_b.centre))
+                delta=tuple(v-u for u,v in zip(before,after))
+                if sum(x*d for x,d in zip(before,delta))>=0:
+                    continue
+                radius=old_a.radius+old_b.radius
+                if any(min(u,v)>radius or max(u,v)<-radius for u,v in zip(before,after)):
+                    continue
+                fraction=swept_contact(before,after,(0.,0.,0.),radius)
+                if fraction is None or first is not None and fraction>=first[0]:
+                    continue
+                normal=tuple(x+fraction*d for x,d in zip(before[:2],delta[:2]))
+                length=math.hypot(*normal)
+                if length and sum(v*n for v,n in zip(relative_velocity,normal)) < -1e-8*length:
+                    first=(fraction,a,b,normal)
+    if first is not None:
+        fraction,a,b,normal=first
+        return start+fraction*(end-start),a,b,normal
+
+
 def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exclude=(), exclude_zones=(), time_origin=0., cull=True, **ball_options):
     """Advance immutable snapshots to the same instant, including terminal contacts.
 
@@ -88,8 +131,11 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
     """
     start=ball.elapsed
     absolute_start=time_origin+start
+    pair=None
     if body_contacts:
         end=ball.ticks*PHYSICS_DT if ball.tick_fraction<1 else (ball.ticks+1)*PHYSICS_DT
+        if CONNECTED_LEG_GEOMETRY and len(players)>1:
+            pair=first_player_pair_contact(players,absolute_start,time_origin+end,limits)
         fixed=contacts
         available={k:v for k,v in players.items() if k not in exclude}
         cached={}
@@ -108,7 +154,8 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
                 result.extend(cached[key])
             return result
         contacts=candidates
-    updated,events=step_ball_with_events(ball,players=contacts,**ball_options)
+    clock_stop=pair[0]-time_origin if pair is not None else None
+    updated,events=step_ball_with_events(ball,players=contacts,clock_stop=clock_stop,**ball_options)
     end=updated.elapsed
     if end<start or end-start>PHYSICS_DT+1e-10:
         raise ValueError('Invalid shared physics interval')
@@ -117,11 +164,20 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
             if event['kind']=='player_contact':
                 companions=touching_companions(event,players,limits,time_origin)
                 if companions: event['companions']=companions
-    return updated,{key:player.advance(absolute_start,time_origin+end,**limits) for key,player in players.items()},events
+    snapshots={key:player.advance(absolute_start,time_origin+end,**limits)
+               for key,player in players.items()}
+    if events and events[-1]['kind']=='clock_stop':
+        events.pop()
+        _,a,b,normal=pair
+        left,right=snapshots[a],snapshots[b]
+        snapshots[a],snapshots[b]=resolve_player_normal_contact(left,right,normal,left.mass,right.mass)
+    return updated,snapshots,events
 
 def _upright_body_zones(key, player, time, *, include_control=True):
     z,vz=player.jump.sample(time) if player.jump else (0.,0.)
     pose=replace(player.pose,facing=player.facing) if player.pose else player.facing
+    if CONNECTED_LEG_GEOMETRY and isinstance(pose,BodyPose):
+        pose=replace(pose,lean=bounded_lean(pose.lean))
     origin,velocity=(*player.position,z),(*player.state[2:],vz)
     command=player.control
     crouch=0.
@@ -129,7 +185,8 @@ def _upright_body_zones(key, player, time, *, include_control=True):
         fraction=(time-command.ready_at)/command.sweep.duration
         amount=1-abs(2*fraction-1)
         base=pose if isinstance(pose,BodyPose) else BodyPose(player.facing,(0.,0.),(.2,.25))
-        pose=replace(base,lean=tuple(a+amount*b for a,b in zip(base.lean,command.lean)))
+        combined=tuple(a+amount*b for a,b in zip(base.lean,command.lean))
+        pose=replace(base,lean=bounded_lean(combined) if CONNECTED_LEG_GEOMETRY else combined)
         crouch=amount*command.crouch
     neutral=standing_contact_zones(key,origin,velocity,pose,crouch=crouch)
     if not include_control or command is None or not command.ready_at<=time<command.end_at:
@@ -140,7 +197,7 @@ def _upright_body_zones(key, player, time, *, include_control=True):
             return standing_contact_zones(key,origin,velocity,pose,leg_lean=(command.zone.split('_')[0],lean))
         base=pose if isinstance(pose,BodyPose) else BodyPose(player.facing,(0.,0.),(.2,.25))
         combined=tuple(a+b for a,b in zip(base.lean,lean))
-        return standing_contact_zones(key,origin,velocity,replace(base,lean=combined))
+        return standing_contact_zones(key,origin,velocity,replace(base,lean=bounded_lean(combined) if CONNECTED_LEG_GEOMETRY else combined))
     elapsed=min(command.sweep.duration,max(0.,time-command.ready_at))
     sweeps=(command.sweep,) if command.second is None else (command.sweep,command.second)
     endpoints={sweep.zone:iter([zone for zone in standing_contact_zones(
@@ -158,7 +215,10 @@ def grounded_shift(key,player,time):
     dive=player.dive
     if not dive.ground_decel and time<dive.landing_at: return dive.sample(time)[0]
     hip=(*player.position,.55*1.8)
-    neutral=standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),replace(player.pose,facing=player.facing) if player.pose else player.facing)
+    neutral=(body_zones(key,replace(player,dive=None),time,include_control=False)
+             if CONNECTED_LEG_GEOMETRY else
+             standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),
+                                    replace(player.pose,facing=player.facing) if player.pose else player.facing))
     return max(z.radius-(hip[2]+dive.rotate(tuple(a-b for a,b in zip(z.centre,hip)),time)[2]) for z in neutral)
 
 
@@ -167,21 +227,39 @@ def dive_zones(zones,player,time):
     if dive is None or not dive.launched_at<=time<dive.ready_at: return zones
     hip=(*player.position,.55*1.8)
     shift=grounded_shift(zones[0].player,player,time)
-    out=[]
-    for zone in zones:
-        point=tuple(a+v for a,v in zip(hip,dive.rotate(tuple(a-b for a,b in zip(zone.centre,hip)),time)))
-        point=point[:2]+(max(zone.radius,point[2]+shift),)
-        out.append(replace(zone,centre=point))
-    return tuple(out)
+    points=tuple(tuple(a+v for a,v in zip(hip,dive.rotate(tuple(a-b for a,b in zip(zone.centre,hip)),time)))
+                 for zone in zones)
+    if CONNECTED_LEG_GEOMETRY:
+        # Move the whole body out of the ground, preserving distances between
+        # collision zones. Independently clipping spheres folds their limbs.
+        shift=max(shift,max(zone.radius-point[2] for zone,point in zip(zones,points)))
+        return tuple(replace(zone,centre=(*point[:2],point[2]+shift))
+                     for zone,point in zip(zones,points))
+    return tuple(replace(zone,centre=(*point[:2],max(zone.radius,point[2]+shift)))
+                 for zone,point in zip(zones,points))
 
 
 def body_zones(key,player,time,*,include_control=True):
-    return dive_zones(_upright_body_zones(key,player,time,include_control=include_control),player,time)
+    zones = _upright_body_zones(key,player,time,include_control=include_control)
+    if CONNECTED_LEG_GEOMETRY:
+        command=player.control
+        neutral = (_upright_body_zones(key,player,time,include_control=False)
+                   if include_control and command is not None and command.ready_at<=time<command.end_at
+                   else zones)
+        forward=body_frame(player.facing)[0]
+        ground=player.jump.sample(time)[0] if player.jump else 0.
+        for side in ("left", "right"):
+            zones = connected_leg(zones,neutral,side,forward,ground=ground)
+        zones = connected_arms(zones,forward)
+    return dive_zones(zones,player,time)
 
 
 def build_dive(key,player,launch,speed,direction,rotation_rate,recovery=.45):
     """Find first landing of the existing rotated body spheres, not a reach radius."""
-    neutral=standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),replace(player.pose,facing=player.facing) if player.pose else player.facing)
+    neutral=(body_zones(key,replace(player,dive=None),launch,include_control=False)
+             if CONNECTED_LEG_GEOMETRY else
+             standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),
+                                    replace(player.pose,facing=player.facing) if player.pose else player.facing))
     hip=(*player.position,.55*1.8)
     relative=[(tuple(a-b for a,b in zip(z.centre,hip)),z.radius) for z in neutral]
     trial=Dive(launch,speed,direction,rotation_rate,launch+2*speed/GRAVITY+1.,recovery)
@@ -1590,18 +1668,11 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                 a=b
             incidents.append(incident)
             if technique=='shoulder':
-                a,b=players[defender],players[carrier]
-                normal=incident['normal'][:2]
-                length=math.hypot(*normal)
-                if length:
-                    normal=tuple(x/length for x in normal)
-                    closing=sum((v-u)*n for u,v,n in zip(a.state[2:],b.state[2:],normal))
-                    if closing>0:
-                        # Effective resistance from strength/balance, not a tackle win roll.
-                        ma=.75+.5*stability.get(defender,.5);mb=.75+.5*stability.get(carrier,.5)
-                        impulse=closing/(1/ma+1/mb)
-                        for key,p,change in ((defender,a,impulse/ma),(carrier,b,-impulse/mb)):
-                            players[key]=replace(p,state=(*p.position,*(v+n*change for v,n in zip(p.state[2:],normal))))
+                # Effective resistance from strength and balance.
+                ma=.75+.5*stability.get(defender,.5)
+                mb=.75+.5*stability.get(carrier,.5)
+                players[defender],players[carrier]=resolve_player_normal_contact(
+                    players[defender],players[carrier],incident['normal'][:2],ma,mb)
         for event in events:
             event=consume_deliberate(event,players,consumed)
             if event['kind']=='player_contact':

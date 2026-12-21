@@ -964,7 +964,7 @@ def earliest_player_contact(start,end,elapsed,dt,players,*,cull=True):
     return first
 
 
-def step_ball_with_events(state, phase=0, target=None, landing=False, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, players=(), properties=None):
+def step_ball_with_events(state, phase=0, target=None, landing=False, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, players=(), properties=None, *, clock_stop=None):
     """Return (state, chronological events). Stop at a boundary, target or requested landing.
 
     Event time is in seconds; terminal positions are interpolated within the tick.
@@ -972,9 +972,9 @@ def step_ball_with_events(state, phase=0, target=None, landing=False, surface=DE
     A boundary state must not be stepped again before the restart.
     """
     events=[]
-    return step_ball_with_contacts(state,phase,events,target,landing,surface,atmosphere,players,properties),events
+    return step_ball_with_contacts(state,phase,events,target,landing,surface,atmosphere,players,properties,clock_stop=clock_stop),events
 
-def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=False, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, players=(), properties=None, *, segments=None):
+def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=False, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, players=(), properties=None, *, segments=None, clock_stop=None):
     """Authoritative fixed tick: sweep, resolve impulse, advance remaining time.
 
     Impact time is interpolated along the swept segment. Providing an
@@ -1017,6 +1017,10 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
         player_hit=earliest_player_contact(position,end,tick*PHYSICS_DT-remaining,remaining,candidates) if events is not None and candidates else None
         if player_hit is not None and (terminal is None or player_hit[0]<terminal[0]):
             terminal=(player_hit[0],'player_contact',None)
+        if clock_stop is not None:
+            fraction=clamp(1-(tick*PHYSICS_DT-clock_stop)/remaining,0.,1.)
+            if terminal is None or fraction<terminal[0]:
+                terminal=(fraction,'clock_stop',None)
         if segments is not None:
             fraction = min(1., hit[0] if hit else 1., terminal[0] if terminal else 1.)
             start_time = tick*PHYSICS_DT-remaining

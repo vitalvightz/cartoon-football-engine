@@ -274,6 +274,22 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
     return nx,ny,nvx,nvy
 
 
+def resolve_player_normal_contact(first, second, normal, first_mass, second_mass):
+    """Apply an inelastic impulse along the normal from second to first."""
+    length=math.hypot(*normal)
+    if not length:
+        return first,second
+    normal=tuple(x/length for x in normal)
+    closing=sum((b-a)*n for a,b,n in zip(first.state[2:],second.state[2:],normal))
+    if closing<=0:
+        return first,second
+    impulse=closing/(1/first_mass+1/second_mass)
+    first_velocity=tuple(v+n*(impulse/first_mass) for v,n in zip(first.state[2:],normal))
+    second_velocity=tuple(v+n*(-impulse/second_mass) for v,n in zip(second.state[2:],normal))
+    return (replace(first,state=(*first.position,*first_velocity)),
+            replace(second,state=(*second.position,*second_velocity)))
+
+
 def _movement_samples(state,facing,active,pending,time,arrival,*,dt=1/240,**limits):
     """Forecast one proposed intent on the live movement model, not an optimal reach envelope.
 
@@ -347,6 +363,7 @@ class PhysicalPlayer:
     pose: BodyPose | None = None
     control: object | None = None
     dive: Dive | None = None
+    mass: float = 75.
 
     @property
     def position(self):
