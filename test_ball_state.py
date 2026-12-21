@@ -308,6 +308,42 @@ class PlayerMovementTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 step_player_si(20,34,0,0,90,34,*limits)
 
+class ArrivalIntentTests(unittest.TestCase):
+    """A target is a point to pass through at an intended velocity and time.
+
+    Defaults keep the old behaviour (stop at the target), so legacy paths are
+    unchanged; the 30-match benchmark is identical apart from runtime.
+    """
+    limits=dict(top=8.,accel=4.,brake=6.,turn_rate=None,side_speed=4.,back_speed=3.)
+
+    def player(self):
+        from movement import PhysicalPlayer
+        return PhysicalPlayer.stationary(0,0,50/105,0)
+
+    def test_default_target_still_stops_there(self):
+        end=self.player().target((60.,34.),0.,0.).advance(0,4.,**self.limits)
+        self.assertAlmostEqual(end.position[0],60.,places=6)
+        self.assertEqual(end.state[2:],(0.,0.))
+
+    def test_target_is_passed_through_at_the_arrival_velocity(self):
+        moving=self.player().target((60.,34.),0.,0.,arrival=(3.,0.))
+        at=moving.advance(0,3.,**self.limits)
+        self.assertGreater(at.position[0],60.)
+        self.assertAlmostEqual(at.state[2],3.,places=6)
+        # Within the existing limits: never above top speed or acceleration.
+        metrics=dict(ticks=0,max_speed_ms=0.,max_acceleration_ms2=0.,max_turn_rate=0.,max_displacement_excess_m=0.,waiting_ticks=0)
+        moving.advance(0,4.,metrics=metrics,**self.limits)
+        self.assertLessEqual(metrics['max_speed_ms'],self.limits['top']+1e-9)
+        self.assertLessEqual(metrics['max_acceleration_ms2'],max(self.limits['accel'],self.limits['brake'])+1e-6)
+
+    def test_expected_arrival_time_is_met_not_beaten(self):
+        timed=self.player().target((56.,34.),0.,0.,expected_at=4.,arrival=(2.,0.))
+        self.assertLess(timed.advance(0,3.9,**self.limits).position[0],56.)
+        at=timed.advance(0,4.,**self.limits)
+        self.assertAlmostEqual(at.position[0],56.,delta=.02)
+        self.assertAlmostEqual(at.state[2],2.,delta=.05)
+
+
 class BallStateTests(unittest.TestCase):
     def test_invalid_state(self):
         for kwargs in (

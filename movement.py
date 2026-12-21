@@ -86,12 +86,16 @@ class PlayerIntent:
     observed_at: float
     delay: float
     expected_at: float | None = None
+    # Velocity to pass through the target with; None means stop there.
+    arrival: tuple | None = None
 
     def __post_init__(self):
         if not isinstance(self.target,tuple) or len(self.target)!=2 or not all(math.isfinite(v) for v in (*self.target,self.facing,self.observed_at,self.delay,self.ready_at)) or self.delay<0:
             raise ValueError('Invalid player intent')
         if self.expected_at is not None and (not math.isfinite(self.expected_at) or self.expected_at<self.observed_at):
             raise ValueError('Invalid predicted arrival time')
+        if self.arrival is not None and (not isinstance(self.arrival,tuple) or len(self.arrival)!=2 or not all(math.isfinite(v) for v in self.arrival)):
+            raise ValueError('Invalid arrival velocity')
 
     @property
     def ready_at(self):
@@ -113,7 +117,9 @@ def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,t
         if duration>0:
             speed=math.hypot(*state[2:])
             state=step_player_si(*state,*intent.target,top,accel,brake,duration,
-                                 facing=facing,side_speed=side_speed,back_speed=back_speed)
+                                 facing=facing,side_speed=side_speed,back_speed=back_speed,
+                                 arrival=intent.arrival,
+                                 remaining=None if intent.expected_at is None else intent.expected_at-(time+dt-duration if intent is pending else time))
             facing=step_facing(facing,intent.facing,yaw_rate_limit(speed) if turn_rate is None else turn_rate,duration)
     if pending is not None and pending.ready_at<=time+dt:
         active=pending
@@ -208,7 +214,7 @@ def target_facing(position,target,ball_position,fallback):
     return math.atan2(dy,dx) if math.hypot(dx,dy)>SPEED_EPSILON else fallback
 
 
-def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None):
+def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None,arrival=None,remaining=None):
     """Move towards a target using metres, seconds and explicit physical limits.
 
     Braking can be stronger than acceleration; turning still costs lateral
@@ -222,7 +228,21 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
     if math.hypot(vx,vy)<SPEED_EPSILON: vx=vy=0.
     dx,dy=tx-x,ty-y
     distance=math.hypot(dx,dy)
-    speed=min(top,math.sqrt(2*brake*distance),distance/dt)
+    # A target is passed through with ``arrival`` velocity (default: at rest),
+    # so the braking profile ends at that speed instead of always at zero.
+    passing=math.hypot(*arrival) if arrival is not None else 0.
+    if passing and dx*arrival[0]+dy*arrival[1]<=passing*passing*dt:
+        # At or past the target: continue with the intended arrival velocity.
+        dx,dy=arrival[0]*dt,arrival[1]*dt
+        distance=math.hypot(dx,dy)
+        speed=min(top,passing)
+    else:
+        speed=min(top,math.sqrt(passing*passing+2*brake*distance),distance/dt if not passing else math.inf)
+        if remaining is not None and remaining>dt:
+            # Arrive when expected, not early: the uniform-acceleration speed
+            # that covers the distance in the remaining time and ends at the
+            # arrival speed ((v + arrival)/2 = distance / remaining).
+            speed=min(speed,max(0.,2*distance/remaining-passing))
     if any(v is not None for v in (facing,side_speed,back_speed)):
         if any(v is None or not math.isfinite(v) for v in (facing,side_speed,back_speed)) or not (0<side_speed<=top and 0<back_speed<=top):
             raise ValueError('Invalid directional speed limits')
@@ -239,7 +259,7 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
         lateral=(vx*dvy-vy*dvx)/current
         if along < -current and abs(lateral)<=SPEED_EPSILON and current/brake<dt:
             stop=current/brake
-            return step_player_si(clamp(x+vx*stop/2,0,105),clamp(y+vy*stop/2,0,68),0.,0.,tx,ty,top,accel,brake,dt-stop,facing=facing,side_speed=side_speed,back_speed=back_speed)
+            return step_player_si(clamp(x+vx*stop/2,0,105),clamp(y+vy*stop/2,0,68),0.,0.,tx,ty,top,accel,brake,dt-stop,facing=facing,side_speed=side_speed,back_speed=back_speed,arrival=arrival,remaining=None if remaining is None else remaining-stop)
         limit=min(brake,current/dt) if along<0 else accel
         required=math.hypot(along/limit,lateral/accel)
     else:
@@ -383,10 +403,10 @@ class PhysicalPlayer:
         return replace(self, state=state, facing=facing, active=active,
                        pending=None if active == self.pending else self.pending)
 
-    def target(self, xy, facing, time, delay=0.):
+    def target(self, xy, facing, time, delay=0., *, expected_at=None, arrival=None):
         old=self.pending or self.active
         if abs(math.remainder(facing-old.facing,math.tau))<=math.radians(.5): facing=old.facing
-        intent = PlayerIntent(xy, facing, time, delay)
-        if (xy, facing) == ((self.pending or self.active).target, (self.pending or self.active).facing):
+        intent = PlayerIntent(xy, facing, time, delay, expected_at, arrival)
+        if (xy, facing, expected_at, arrival) == (old.target, old.facing, old.expected_at, old.arrival):
             return self
         return replace(self, pending=intent)
