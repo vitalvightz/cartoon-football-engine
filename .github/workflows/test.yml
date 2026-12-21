@@ -119,7 +119,8 @@ jobs:
                               elif 'deflection' in e:
                                   totals['cross_physics_deflections']+=1
                           if e['stage']!='build_up' or e['technique']!='short' or 'physics' not in e: continue
-                          p=e['physics']['pressure']
+                          p=e['physics'].get('pressure',e['physics'].get('execution_pressure'))
+                          if p is None: continue
                           band='zero' if p==0 else 'low' if p<.25 else 'moderate' if p<.5 else 'high' if p<.75 else 'very_high' if p<1 else 'max_or_above'
                           totals['pressure_'+band]+=1
                           totals['pressure_completed_'+band]+=int(e['completed'])
