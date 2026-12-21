@@ -23,34 +23,49 @@ def coverage(position, defensive_depth, eff, press, instructions, transition, k,
     target=.75 if attacking else .35
     return math.exp(-1.8*(x-z*.75)**2-2*(y-target)**2)*(.8+.2*eff(k,'off_the_ball' if attacking else 'positioning')/100)
 
-def support_targets(ball, teammates, opponents, offside, intelligence):
-    """Choose distinct support targets in team-relative metres, not live positions."""
+def support_targets(ball, teammates, opponents, offside, intelligence, supporters=3):
+    """Coordinated support from live space, in team-relative metres (x attacks, y from centre).
+
+    Candidate points ring the ball; each offers an open lane, free space and a gain
+    in positional threat (xT). Football intelligence decides how much a player
+    weighs that opportunity against the run it costs. Greedy assignment keeps
+    supporters apart, so the shape emerges from space instead of fixed slots.
+    """
+    from passing import pitch_value
+    def lane(target):
+        x,y=target[0]-ball[0],target[1]-ball[1]
+        length=x*x+y*y
+        clearance=5.
+        for px,py in opponents:
+            t=clamp(((px-ball[0])*x+(py-ball[1])*y)/length,0,1)
+            clearance=min(clearance,math.hypot(px-ball[0]-t*x,py-ball[1]-t*y))
+        return clearance
+    here=pitch_value((ball[0],34+ball[1]),0)
+    opportunities=[]
+    for radius in (7.,13.,20.):
+        for step in range(12):
+            angle=step*math.pi/6
+            target=(min(clamp(ball[0]+radius*math.cos(angle),3.15,101.85),offside),clamp(ball[1]+radius*math.sin(angle),-32.3,32.3))
+            if math.dist(target,ball)<1: continue
+            space=min((math.dist(target,o) for o in opponents),default=10.)
+            gain=pitch_value((target[0],34+target[1]),0)-here
+            opportunities.append((target,lane(target),min(space,10.),gain))
+    if not opportunities: return {}
+    scale=max(abs(o[3]) for o in opportunities) or 1.
     targets={}
-    for dx,dy in ((-8,0),(4,-8),(4,8)):
-        if len(targets)==len(teammates):
-            break
-        candidates=[]
-        for offset in (0,-3,3):
-            target=(min(clamp(ball[0]+dx,3.15,101.85),offside),clamp(ball[1]+dy+offset,-32.3,32.3))
-            x,y=target[0]-ball[0],target[1]-ball[1]
-            length=x*x+y*y
-            if length<1:
-                continue
-            clearance=5.
-            for px,py in opponents:
-                px-=ball[0]; py-=ball[1]
-                t=clamp((px*x+py*y)/length,0,1)
-                clearance=min(clearance,math.hypot(px-t*x,py-t*y))
-            spacing=min((math.dist(target,v) for v in targets.values()),default=8.)
-            if spacing<2:
-                continue
-            candidates.append((target,clearance,min(spacing,8.)))
-        if not candidates:
-            continue
-        _,k,target=min((math.dist(position,target)-(1+2*intelligence[k])*clearance-intelligence[k]*spacing,k,target)
-                       for k,position in teammates.items() if k not in targets
-                       for target,clearance,spacing in candidates)
-        targets[k]=target
+    while len(targets)<min(supporters,len(teammates)):
+        best=None
+        for k,position in teammates.items():
+            if k in targets: continue
+            for target,clearance,space,gain in opportunities:
+                spacing=min((math.dist(target,v) for v in targets.values()),default=10.)
+                if spacing<6: continue
+                # Opportunity in [0,3]: open lane, free space, threat gain relative to the options.
+                value=clearance/5+space/10+gain/scale
+                score=intelligence[k]*value-math.dist(position,target)/10
+                if best is None or score>best[0]: best=(score,k,target)
+        if best is None: break
+        targets[best[1]]=best[2]
     return targets
 
 

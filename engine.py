@@ -564,7 +564,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
             candidates={k:cue(k) for k in teams if teams[k]!=team or k==receiver}
             shape_targets=physical_shape(team)
             if physical_mixed_actions:
-                shape_targets.update(physical_support(team,kicker,initial.position[:2]))
+                # Support forms around where the ball is going, not where it was struck.
+                hub=receiver if receiver in initial_players else kicker
+                shape_targets.update(physical_support(team,hub,initial_players[hub].position))
                 if receiver in initial_players:
                     # Instructed pressers close the intended receiver while the ball travels.
                     shape_targets.update(press_targets(1-team,initial_players[receiver].position,clock,lambda k:shadow_limits))
