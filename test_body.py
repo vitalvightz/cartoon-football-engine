@@ -869,14 +869,18 @@ class PlacementTests(unittest.TestCase):
             self.assertAlmostEqual(touchdown_share(speed,1.8)*duty*period*speed/1.8,ahead,places=6)
 
     def test_body_inclines_over_its_feet(self):
-        from body import placement, HIP
+        from body import placement, braking, HIP, RUNNING_LEAN
+        v=(8.,0.)
         # Turning left at a/g = .5: the foot lands outside (right of) the body
-        # by the hip height times a/g.
-        x,y=placement((0.,-math.atan(.5)),0.,0.,1.8)
+        # by the hip height times a/g (a runner's steady lean pushes nothing).
+        x,y=placement((RUNNING_LEAN,-math.atan(.5)),0.,v,1.8)
         self.assertAlmostEqual(y,-HIP*1.8*.5); self.assertAlmostEqual(x,0.)
-        accelerating=placement((math.atan(.4),0.),0.,0.,1.8)[0]
-        braking=placement((-math.atan(.3),0.),0.,0.,1.8)[0]
-        self.assertLess(accelerating,0.); self.assertGreater(braking,-accelerating)
+        accelerating=placement((RUNNING_LEAN+math.atan(.4),0.),0.,v,1.8)[0]
+        slowing=placement((RUNNING_LEAN-math.atan(.3),0.),0.,v,1.8)[0]
+        self.assertLess(accelerating,0.); self.assertGreater(slowing,-accelerating)
+        # Leaning back while backpedalling speeds the body up: not braking.
+        self.assertEqual(braking((-math.atan(.3),0.),(-3.,0.),0.,1.8),0.)
+        self.assertGreater(braking((-math.atan(.3),0.),(3.,0.),0.,1.8),.8)
 
     def test_turning_feet_land_outside_the_turn(self):
         rows=_gait_run(turn=(2.,(40.,60.)))
@@ -897,7 +901,39 @@ class PlacementTests(unittest.TestCase):
 
     def test_braking_lowers_the_body_and_plants_feet_ahead(self):
         rows=_gait_run(target=(30.,34.),seconds=4.)
-        at=lambda t: min(rows,key=lambda r:abs(r[0]-t))
-        cruising,braking=at(1.9),at(2.5)
-        self.assertLess(braking[2].lean[0],0.)
-        self.assertLess(_pelvis(braking),_pelvis(cruising))
+        mean=lambda a,b: (lambda z: sum(z)/len(z))([_pelvis(r) for r in rows if a<r[0]<b])
+        # Speeding up (1.0-1.6 s) against braking hard (2.0-2.9 s).
+        self.assertTrue(all(r[2].lean[0]<0 for r in rows if 2.<r[0]<2.9))
+        self.assertLess(mean(2.,2.9),mean(1.,1.6)-.015)
+
+
+class DirectionTests(unittest.TestCase):
+    def test_steps_shorten_sideways_and_backwards_within_step_rate(self):
+        from body import heading_style, gait_timing, STYLE, SIDE_REACH, BACK_REACH, MAX_STEP_RATE
+        reach=lambda d: heading_style(STYLE,(2*math.cos(d),2*math.sin(d)),0.).reach
+        self.assertAlmostEqual(reach(0.),1.); self.assertAlmostEqual(reach(math.pi/2),SIDE_REACH)
+        self.assertAlmostEqual(reach(math.pi),BACK_REACH)
+        self.assertTrue(SIDE_REACH<reach(math.pi/4)<1.)
+        for d in (0.,math.pi/4,math.pi/2,math.pi):
+            for v in (1.,2.,4.,9.):
+                stride,period,_=gait_timing(v,1.8,heading_style(STYLE,(v*math.cos(d),v*math.sin(d)),0.))
+                self.assertLessEqual(2/period,MAX_STEP_RATE+1e-9)
+                self.assertAlmostEqual(stride/period,v)
+
+    def test_shuffle_backpedal_and_diagonal_keep_the_feet_apart_and_smooth(self):
+        for target in ((20.,44.),(20.,24.),(10.,34.),(28.,40.)):
+            rows=_gait_run(target=target,top=4.,seconds=4.)
+            for a,b in zip(rows,rows[1:]):
+                # Facing stays along +x: the left foot keeps left of the right.
+                left=sum(c[1] for c,_ in b[3]['left'])/6; right=sum(c[1] for c,_ in b[3]['right'])/6
+                self.assertGreater(left-right,.14,(target,b[0]))
+                legs=lambda s:[z for z in b[4] if z.zone.startswith(s) and z.zone.endswith(('foot','shin'))]
+                self.assertTrue(all(math.dist(p.centre,q.centre)>p.radius+q.radius for p in legs('left_') for q in legs('right_')),(target,b[0]))
+                for s in ('left','right'):
+                    self.assertLess(max(math.dist(p,q) for (p,_),(q,_) in zip(a[3][s],b[3][s]))*240,20.,(target,b[0],s))
+                # Known limit: the first steps from standing rephase the stride
+                # and can jolt the pelvis; once moving it stays smooth, sinking
+                # into a stop or vaulting back up over a planted foot at up to
+                # about 2 m/s (a jolt between ticks shows 3-8 m/s).
+                if b[0]>.75:
+                    self.assertLess(abs(_pelvis(b)-_pelvis(a))*240,2.5,(target,b[0]))
