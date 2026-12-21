@@ -507,7 +507,7 @@ GROUND_REST_SPEED=.8
 def player_contact_restitution(event):
     # Provisional cushioning coefficient; only a deliberate cushioning
     # action can modify passive restitution. This is not a success probability.
-    return .55*(1-event['control_quality']) if event.get('action') in ('foot_control','ground_receive','thigh_control','chest_control','hand_save') else .55
+    return .55*(1-event['control_quality']) if event.get('action') in ('foot_control','sole_control','ground_receive','thigh_control','chest_control','hand_save') else .55
 
 
 def _slip_normal(velocity,spin,normal,surface_velocity):
@@ -744,7 +744,7 @@ class MovingContact:
 # Foot and head are informed by kick/heading studies; others are sensitivity ranges.
 EFFECTIVE_MASS_RANGES={'foot':(1.,5.),'shin':(2.,6.),'thigh':(3.,12.),'head':(4.,6.),
                        'hand':(.5,3.),'arm':(1.,5.),'torso':(25.,40.),'chest':(10.,25.)}
-CONTACT_ACTION_ZONES={'kick':'foot','foot_control':'foot','ground_receive':'foot','shin_block':'shin','thigh_control':'thigh',
+CONTACT_ACTION_ZONES={'kick':'foot','foot_control':'foot','sole_control':'foot','ground_receive':'foot','shin_block':'shin','thigh_control':'thigh',
                       'dribble_touch':'foot','tackle_contact':'foot','header':'head','braced_header':'head','hand_save':'hand','arm_block':'arm',
                       'chest_control':'chest','chest_block':'chest','body_block':'torso'}
 

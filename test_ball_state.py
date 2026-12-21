@@ -3398,5 +3398,62 @@ class JointContactSolverTests(unittest.TestCase):
         self.assertEqual(got,ref)
 
 
+
+class SoleControlTests(unittest.TestCase):
+    def run_case(self,*args,**kwargs):
+        import benchmark_batch4b_sole as sole
+        from benchmark_batch4b_touch import penetration_probe
+        with penetration_probe() as probe:
+            row=sole.run(*args,**kwargs)
+        return row,probe
+
+    def test_sole_braking_from_above_leaves_only_a_friction_limited_residual(self):
+        residuals=[]
+        for speed in (1.,2.,3.,4.):
+            with self.subTest(speed=speed):
+                row,probe=self.run_case((50.45+speed*.45,34.1),(-speed,0.),(0.,0.))
+                self.assertTrue(row['planned'])
+                self.assertEqual(row['contact']['action'],'sole_control')
+                self.assertTrue(row['controlled'])
+                self.assertAlmostEqual(row['vertical_speed'],0.,places=9)
+                self.assertLess(row['error'],.25*speed)
+                from physics_clock import SOLE_OVERLAP
+                self.assertLessEqual(probe.max_depth,SOLE_OVERLAP+.001)
+                residuals.append(row['error'])
+        # Not instant stopping: what is left grows with the speed taken off.
+        self.assertEqual(residuals,sorted(residuals))
+        self.assertGreater(residuals[-1],residuals[0])
+
+    def test_settling_a_resting_ball_is_a_deliberate_contact_not_proximity(self):
+        row,_=self.run_case((50.45,34.1),(0.,0.),(0.,0.))
+        self.assertEqual(row['contact']['action'],'sole_control')
+        self.assertTrue(row['controlled'])
+        from physics_clock import Possession
+        near=Possession()
+        self.assertIsNone(near.update(ball.BallState((50.45,34.1,ball.BALL_RADIUS)),{},0.,dict(top=8.,accel=4.,brake=6.,turn_rate=None,side_speed=4.,back_speed=3.)))
+
+    def test_sole_drags_a_resting_ball_backwards(self):
+        row,_=self.run_case((50.45,34.1),(0.,0.),(-1.,0.))
+        self.assertTrue(row['controlled'])
+        self.assertLess(row['outgoing_ball_velocity'][0],-.8)
+        self.assertLess(row['error'],.15)
+
+    def test_a_sole_touch_that_friction_cannot_deliver_leaves_the_shortfall(self):
+        row,_=self.run_case((51.35,34.1),(-2.,0.),(0.,2.))
+        self.assertTrue(row['planned'])
+        self.assertGreater(row['error'],.5)
+
+    def test_no_sole_touch_for_an_airborne_ball_or_one_already_past(self):
+        import benchmark_batch4b_sole as sole, physics_clock as pc
+        from movement import PhysicalPlayer, PlayerIntent
+        flying=ball.BallState((50.45,34.1,1.0),(0.,0.,0.))
+        player=PhysicalPlayer((50.,34.,0.,0.),0.,PlayerIntent((50.,34.),0.,0.,0.))
+        planned,placement=pc.plan_sole_touch(flying,player,'p',(0.,0.),quality=.8,delay=.15,limits=sole.LIMITS,time_origin=0.,
+                                             surface=sole.SURFACE,duration=.5,swing_limit=5.)
+        self.assertIsNone(planned.control); self.assertIsNone(placement)
+        row,_=self.run_case((51.8,34.1),(-3.,0.),(0.,0.),delay=.3)
+        self.assertFalse(row['planned'])
+
+
 if __name__=='__main__':
     unittest.main()

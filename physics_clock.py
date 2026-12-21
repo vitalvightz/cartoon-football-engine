@@ -558,7 +558,7 @@ def moving_retention(ball, players, contact, time, *, limits):
     using the existing acceleration limit. It is a provisional constant-ball-
     velocity estimate, not an attachment or a second collision resolver.
     """
-    if contact is None or contact.get('action') not in ('foot_control','ground_receive','dribble_touch','tackle_contact'):
+    if contact is None or contact.get('action') not in ('foot_control','sole_control','ground_receive','dribble_touch','tackle_contact'):
         return False
     return retains_reach(ball,players,contact['player'],contact['zone'],time,limits)
 
@@ -706,7 +706,7 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
         if contact is not None:
             # A deliberate cushioning action uses a provisional restitution
             # coefficient, not a roll.
-            if contact.get('action') in ('foot_control','ground_receive','chest_control','thigh_control','header'):
+            if contact.get('action') in ('foot_control','sole_control','ground_receive','chest_control','thigh_control','header'):
                 surface=replace(surface,sliding=True)
             state=resolve_contact(state,contact,mass_bound,surface)
             key=contact['player']
@@ -714,7 +714,7 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
             # their deliberate reception; another player or deliberate action does.
             # A re-strike by an already used command is that same touch whose
             # cushion capacity was exceeded, resolved as a second impulse.
-            if (last_contact is None or last_contact.get('action') not in ('foot_control','ground_receive','dribble_touch','tackle_contact')
+            if (last_contact is None or last_contact.get('action') not in ('foot_control','sole_control','ground_receive','dribble_touch','tackle_contact')
                     or contact.get('action') is not None
                     or contact['player']!=last_contact['player']):
                 last_contact=contact
@@ -939,7 +939,7 @@ def touch_closing_speed(ball_speed, desired_speed, body_mass, restitution):
     return (desired_speed-ball_speed)*(body_mass+BALL_MASS)/((1+restitution)*body_mass)
 
 
-def positioned_sweep(key,player,zone,approach,contact,duration,max_speed):
+def positioned_sweep(key,player,zone,approach,contact,duration,max_speed,lift=None):
     """Three equally timed segments: position, push, return to neutral.
 
     Offsets are body-local (forward, right, up). The push segment's relative
@@ -947,13 +947,31 @@ def positioned_sweep(key,player,zone,approach,contact,duration,max_speed):
     and anatomical reach validation apply to every segment; None if invalid.
     """
     try:
-        sweep=LimbSweep(zone,(0.,0.,0.),(0.,0.,0.),duration,max_speed,(approach,contact))
+        sweep=LimbSweep(zone,(0.,0.,0.),(0.,0.,0.),duration,max_speed,(approach,contact) if lift is None else (lift,approach,contact))
         origin=(*player.position,0.)
         pose=replace(player.pose,facing=player.facing) if player.pose else BodyPose(player.facing,(0.,0.),(.2,.25))
         standing_contact_zones(key,origin,(*player.state[2:],0.),pose,limb=sweep)
         return sweep
     except ValueError:
         return None
+
+
+def foot_placement(key,player,now,point,normal,radius,overlap):
+    """Body position and heading that put the nearest neutral foot on a contact's approach point.
+
+    The body faces the ball it is going to, as plan_pursuit does, so the
+    approach is a run rather than a side-step or back-pedal. ``normal`` points
+    from the foot toward the ball.
+    """
+    facing=math.atan2(point[1]-player.position[1],point[0]-player.position[0])
+    wanted=tuple(p-n*(BALL_RADIUS+radius+overlap) for p,n in zip(point,normal))
+    best=None
+    for zone in body_zones(key,replace(player,facing=facing,control=None),now,include_control=False):
+        if not zone.zone.endswith('_foot'): continue
+        offset=tuple(c-p for c,p in zip(zone.centre,player.position))
+        spot=tuple(w-o for w,o in zip(wanted,offset))
+        if best is None or math.dist(spot,player.position)<math.dist(best,player.position): best=spot
+    return None if best is None else ((min(105.,max(0.,best[0])),min(68.,max(0.,best[1]))),facing)
 
 
 def plan_carry_touch(ball,player,key,direction,*,quality,delay,limits,time_origin,surface,duration,swing_limit,pace_target=None):
@@ -993,20 +1011,7 @@ def plan_carry_touch(ball,player,key,direction,*,quality,delay,limits,time_origi
     runner=player if pace_target is None else player.target(pace_target,math.atan2(direction[1],direction[0]),now,0.)
     overlap=.015
     def place(at,point,normal,foot):
-        """Body position and heading that put the nearest neutral foot on this touch's approach point.
-
-        The body faces the ball it is going to, as plan_pursuit does, so the
-        approach is a run rather than a side-step or back-pedal.
-        """
-        facing=math.atan2(point[1]-player.position[1],point[0]-player.position[0])
-        wanted=tuple(p-n*(BALL_RADIUS+foot.radius+overlap) for p,n in zip(point,normal))
-        best=None
-        for zone in body_zones(key,replace(player,facing=facing,control=None),now,include_control=False):
-            if not zone.zone.endswith('_foot'): continue
-            offset=tuple(c-p for c,p in zip(zone.centre,player.position))
-            spot=tuple(w-o for w,o in zip(wanted,offset))
-            if best is None or math.dist(spot,player.position)<math.dist(best,player.position): best=spot
-        return None if best is None else ((min(105.,max(0.,best[0])),min(68.,max(0.,best[1]))),facing)
+        return foot_placement(key,player,now,point,normal,foot.radius,overlap)
     def evaluate(segment):
         """Plan for a contact at the start of the push segment."""
         at=now+delay+segment
@@ -1087,6 +1092,152 @@ def plan_carry_touch(ball,player,key,direction,*,quality,delay,limits,time_origi
         if 3*segment>nominal: return player,None
     if plan is None: return player,None
     return replace(player,control=FootControl(plan['sweep'],now+delay,quality,'dribble_touch')),None
+
+
+# Planned push of the descending foot past first touch (m). It absorbs the
+# forecast's timing error at ball speeds of a few m/s (one tick moves the ball
+# 1.2 cm at 3 m/s); it is the deepest the prescribed sole can overlap the ball.
+SOLE_OVERLAP=.010
+
+
+def sole_stroke(velocity, spin, foot_velocity, wanted, mass, restitution, friction, limit, *, tolerance=.02):
+    """Smallest sole stroke that takes the ball's ground velocity to ``wanted``.
+
+    The foot comes down on the ball (press speed ``p``) while sliding along
+    the required change of ball velocity (drag speed ``s``). Both are chosen
+    by running the same joint solver the contact itself uses (the sole and the
+    pitch together), so braking, settling, drag-back and redirect are one
+    mechanism. Presses are tried from gentlest upward and the first that can
+    deliver the change wins; a request the friction cone or the swing budget
+    cannot meet leaves its shortfall as residual ball speed.
+
+    Returns ``(press, drag, direction, outgoing velocity)``.
+    """
+    from ball import solve_contacts
+    ground=dict(normal=(0,0,1),surface_velocity=(0,0,0),restitution=0.,friction=friction,body_mass=math.inf)
+    change=(wanted[0]-velocity[0],wanted[1]-velocity[1])
+    need=math.hypot(*change)
+    direction=(change[0]/need,change[1]/need) if need>1e-9 else (0.,0.)
+    def outcome(press,drag):
+        surface=(foot_velocity[0]+drag*direction[0],foot_velocity[1]+drag*direction[1],-press)
+        sole=dict(normal=(0,0,-1),surface_velocity=surface,restitution=restitution,friction=friction,body_mass=mass)
+        return solve_contacts(velocity,spin,[sole,ground],tolerance=1e-10)[0]
+    def gap(press,drag):
+        out=outcome(press,drag)
+        return need-((out[0]-velocity[0])*direction[0]+(out[1]-velocity[1])*direction[1])
+    best=None
+    press=.25
+    while press<=limit:
+        top=math.sqrt(max(0.,limit*limit-press*press))
+        if need<=tolerance or gap(press,0.)<=tolerance:
+            return press,0.,direction,outcome(press,0.)
+        if gap(press,top)<=tolerance:
+            lo,hi=0.,top
+            for _ in range(40):
+                mid=(lo+hi)/2
+                if gap(press,mid)>tolerance: lo=mid
+                else: hi=mid
+            return press,hi,direction,outcome(press,hi)
+        shortfall=gap(press,top)
+        if best is None or shortfall<best[0]: best=(shortfall,press,top)
+        press*=1.35
+    if best is None: return None
+    return best[1],best[2],direction,outcome(best[1],best[2])
+
+
+def plan_sole_touch(ball,player,key,wanted,*,quality,delay,limits,time_origin,surface,duration,swing_limit):
+    """Schedule a deliberate sole-of-foot contact on a ground ball.
+
+    ``wanted`` is the ball's intended horizontal velocity after the touch: zero
+    to brake or settle, backward for a drag, any other direction to redirect.
+    Returns ``(player, placement)`` like ``plan_carry_touch``: ``placement`` is
+    the (body position, heading) from which the same contact would be reachable
+    when it is not yet reachable, and both are None when no sole contact is
+    possible (airborne ball, nothing to meet).
+
+    The foot rises to a point above the ball, comes down onto it through the
+    existing planned overlap while sliding along the required change of ball
+    velocity, and returns, in three equal segments of the nominal limb duration.
+    Press and drag speed are inverted from the joint sole-and-pitch solve
+    (``sole_stroke``) at the ball state forecast for the touch, so the gentlest
+    press that delivers the change is used; the height the foot starts its
+    descent from, press speed times segment time, is the only place that speed
+    enters the geometry. The foot meets the ball where the forecast puts it
+    when the descending foot reaches its top, so it leads a rolling ball.
+    """
+    now=time_origin+ball.elapsed
+    mass=sum(effective_mass_range('left_foot'))/2
+    restitution=player_contact_restitution(dict(action='sole_control',control_quality=quality))
+    overlap=SOLE_OVERLAP
+    segment=duration/4
+    ready=now+delay
+    press=.5
+    for _ in range(8):
+        touch=ready+3*segment-overlap/press
+        path=forecast_ball(ball,max(1,math.ceil((touch-now)/PHYSICS_DT)+1),surface=surface)
+        point=path.position_at(min(path.end_time,touch-time_origin))
+        if point[2]>BALL_RADIUS+1e-8 or path.final.position[2]>BALL_RADIUS+1e-8: return player,None
+        future=player.advance(now,ready+2*segment,**limits)
+        feet=[z for z in body_zones(key,future,ready+2*segment,include_control=False) if z.zone.endswith('_foot')]
+        if not feet: return player,None
+        foot=min(feet,key=lambda z:math.dist(z.centre,point))
+        later=player.advance(now,ready+2*segment+PHYSICS_DT,**limits)
+        moved=min((z for z in body_zones(key,later,ready+2*segment+PHYSICS_DT,include_control=False)
+                   if z.zone==foot.zone),key=lambda z:math.dist(z.centre,foot.centre))
+        body=tuple((b-a)/PHYSICS_DT for a,b in zip(foot.centre,moved.centre))
+        state=path.final
+        stroke=sole_stroke(state.velocity,state.spin,body,wanted,mass,restitution,surface.friction,swing_limit)
+        if stroke is None: return player,None
+        wanted_press,drag,direction,_=stroke
+        if abs(wanted_press-press)<1e-6: break
+        press=wanted_press
+    else:
+        return player,None
+    z_touch=BALL_RADIUS+BALL_RADIUS+foot.radius
+    swing=(drag*direction[0],drag*direction[1],-press)
+    wait=touch-(ready+2*segment)
+    # Where the foot (neutral at the end of positioning) must be at the start
+    # of the push: it moves with the body plus the swing until it meets the ball.
+    contact_world=(point[0]-(body[0]+swing[0])*wait,point[1]-(body[1]+swing[1])*wait,z_touch+press*wait-press*wait)
+    approach_world=(contact_world[0],contact_world[1],z_touch-overlap+press*segment)
+    contact_world=(approach_world[0]+swing[0]*segment,approach_world[1]+swing[1]*segment,z_touch-overlap)
+    # The foot is on the ball's top when the descent reaches z_touch:
+    # shift horizontally so that instant, not the segment end, matches the ball.
+    approach_world=tuple(a-c for a,c in zip(approach_world,foot.centre))
+    contact_world=tuple(a-c for a,c in zip(contact_world,foot.centre))
+    forward,right,_=body_frame(future.facing)
+    def local(v): return (sum(a*b for a,b in zip(v,forward)),sum(a*b for a,b in zip(v,right)),v[2])
+    # The foot rises to a point above its approach before coming down; the
+    # lowest lift that clears the ball on every tick of the approach is used.
+    steps=max(1,math.ceil((touch-ready)/PHYSICS_DT))
+    sweep=None
+    for height in (.10,.20,.30):
+        lift_world=tuple(a+(height if i==2 else 0.) for i,a in enumerate(approach_world))
+        candidate=positioned_sweep(key,future,foot.zone,local(approach_world),local(contact_world),4*segment,swing_limit,lift=local(lift_world))
+        if candidate is None: continue
+        command=FootControl(candidate,ready,quality,'sole_control')
+        clear=True
+        for i in range(1,steps+1):
+            t=ready+(touch-ready)*i/steps-(PHYSICS_DT if i==steps else 0.)
+            moved_player=replace(player.advance(now,t,**limits),control=command)
+            at_ball=path.position_at(min(path.end_time,t-time_origin))
+            if any(z.zone==foot.zone and math.dist(z.centre,at_ball)<BALL_RADIUS+z.radius-1e-9
+                   for z in body_zones(key,moved_player,t)):
+                clear=False
+                break
+        if clear:
+            sweep=candidate
+            break
+    if sweep is None:
+        return player,foot_placement(key,player,now,point,(0.,0.,-1.),foot.radius,overlap)
+    planned=replace(player,control=FootControl(sweep,ready,quality,'sole_control'))
+    # The ball must reach this foot's sole first: a shin, the other foot or
+    # the body in its path would be struck before the planned touch.
+    _,_,first=trace_live_pass(ball,{key:planned},limits=limits,time_origin=time_origin,stop_at_rest=False,surface=surface,
+                              max_ticks=max(1,math.ceil((touch-now)/PHYSICS_DT)+2))
+    if first is None or first['kind']!='player_contact' or first.get('action')!='sole_control':
+        return player,None
+    return planned,None
 
 
 def challenge_contact(tackler,attacker,before,after,start,end,technique=None,*,limits=None):
@@ -1246,7 +1397,7 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                     tackle_contacts.append(event)
                 # As in trace_contact_response, only a deliberate action
                 # confers control; reach alone decides whether it continues.
-                control.contact(event,event.get('action') in ('dribble_touch','foot_control','ground_receive','tackle_contact'))
+                control.contact(event,event.get('action') in ('dribble_touch','foot_control','sole_control','ground_receive','tackle_contact'))
                 contacts.append(event);last=event
                 ball=resolve_contact(ball,event,mass_bound,surface);excluded.add(event['player'])
                 resolved[event['player']]=ball.elapsed
