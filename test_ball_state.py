@@ -3228,7 +3228,7 @@ class TouchMechanicsTests(unittest.TestCase):
         # carrying, turning or braking is solved; see the continuity suite.
         import benchmark_batch4b_validation as v
         from benchmark_batch4b_touch import penetration_probe
-        for name,angle,skill in (('carry',0.,55),):
+        for name,angle,skill in (('carry',0.,55),('turn',90.,90)):
             with self.subTest(name=name,skill=skill):
                 with penetration_probe() as probe:
                     row=v.run_case('uncontested','carry',0.,angle,(skill,)*5,max_ticks=480,route_m=4.)
