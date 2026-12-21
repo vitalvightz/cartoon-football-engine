@@ -2876,10 +2876,12 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         def overhit(frame,kicker,velocity):
             launches.append(frame)
             return launch(frame,kicker,(35.,0.,0.))
+        # Seed chosen for a corner -> goal kick -> goal sequence. Seed 8 relied on the
+        # reach search stepping over a defender beside a 35 m/s ball; she now receives it.
         with patch.object(engine.PhysicalFrame,'launch',overhit):
-            result=engine.match(engine.new(),h,a,random.Random(8),physical_pass_limit=3)
+            result=engine.match(engine.new(),h,a,random.Random(2),physical_pass_limit=3)
             first_launches=tuple(launches)
-            replay=engine.match(engine.new(),h,a,random.Random(8),physical_pass_limit=3)
+            replay=engine.match(engine.new(),h,a,random.Random(2),physical_pass_limit=3)
         self.assertEqual([setup['kind'] for setup in result['restart_setups']],
                          ['corner','goal_kick','kick_off'])
         self.assertEqual([(e['terminal']['kind'],e['restart']) for e in result['actions']],
