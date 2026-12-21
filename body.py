@@ -609,13 +609,17 @@ def _foot_offset(side, facing, height):
     return tuple(.015*height*f+lateral*l for f,l in zip(forward,left))
 
 
-def _rate(gait, speed, height):
-    """Strides per second; a foot in the air always lands within MAX_SWING."""
+def _rate(gait, speed, height, only=None):
+    """Strides per second; a foot in the air always lands within MAX_SWING.
+
+    With ``only`` a side, the rate that foot's own swing needs: another
+    foot's hurry ends when it lands, so it does not bring this one down sooner.
+    """
     _, period, _ = gait_timing(speed, height, gait.style)
     rate = 1/period if speed else 0.
     for side, _ in SIDES:
         foot = getattr(gait, side)
-        if foot.lift is not None:
+        if foot.lift is not None and only in (None, side):
             rate = max(rate, (foot.land-foot.lift)/MAX_SWING)
     return rate
 
@@ -644,7 +648,10 @@ def landing_point(side, position, velocity, facing, height, remaining, style=STY
     offset = _foot_offset(side, facing, height)
     shift = placement(lean, facing, velocity, height, style)
     point = tuple(p+v*ahead+o+s for p,v,o,s in zip(position,velocity,offset,shift))
-    return own_side(point, side, position, facing, height)
+    # It lands on its own side of the body as it is now and as it will be
+    # when this contact ends, so drifting sideways over it does not cross it.
+    after = tuple(p+v*(remaining+duty*period) for p,v in zip(position, velocity))
+    return own_side(own_side(point, side, position, facing, height), side, after, facing, height)
 
 
 def touchdown(gait, side, position, velocity, facing, height, time):
@@ -656,10 +663,14 @@ def touchdown(gait, side, position, velocity, facing, height, time):
     pelvis = current_pelvis(gait, math.hypot(*velocity), height)
     hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)
            -stance_drop(gait, position, velocity, facing, height, time))
-    def reaches(t):
+    def margin(t):
         at = tuple(h+t*(p-h) for h,p in zip(hip, point))
-        # A landing the body already drops to meet sits at the edge of reach.
-        return _top(hip, at, facing, height, side, leg=leg) >= hip[2]-1e-4
+        return _top(hip, at, facing, height, side, leg=leg)-hip[2]
+    # A landing the body already drops to meet sits at the edge of reach;
+    # a body still too high to meet the turf even under the hip falls that
+    # far anyway, so only the reach lost to distance shortens the landing.
+    under = min(0., margin(0.))
+    reaches = lambda t: margin(t) >= under-1e-4
     if reaches(1.):
         return point
     low, high = 0., 1.
@@ -756,10 +767,14 @@ def step_gait(gait, position, velocity, facing, height, start, end):
             return True
         # Nor does a runner sink to keep a foot down: alone on the turf, it
         # leaves once the stance leg, rolled onto the ball, no longer reaches
-        # it from where the body's flight and bounce carry the hip.
+        # as far behind it from where the body's flight and bounce carry the
+        # hip (reach to the side, as in a curve, is the leg slice's below).
         if other.lift is not None:
             carried = hip[2]+stance_drop(now, position, velocity, facing, height, end)-stance_drop(now, position, velocity, facing, height, end, free=side)
-            if _top((*hip[:2], carried), foot.anchor, yaw, height, side, leg=stance_leg(speed, height, now.style)) < carried-1e-9:
+            unit = tuple(v/speed for v in velocity)
+            back = sum((a-h)*u for a,h,u in zip(foot.anchor, hip, unit))
+            behind = tuple(h+back*u for h,u in zip(hip, unit))
+            if _top((*hip[:2], carried), behind, yaw, height, side, leg=stance_leg(speed, height, now.style)) < carried-1e-9:
                 return True
         # A shuffling body arriving over its lead foot pushes off from it
         # before crossing it (by the next tick): the feet never cross.
@@ -926,7 +941,7 @@ def foot_point(gait, side, position, velocity, facing, height, radius, time=None
         return (*foot.anchor, radius)
     speed = math.hypot(*velocity)
     s = min(1., max(0., (gait.phase-foot.lift)/(foot.land-foot.lift)))
-    rate = _rate(gait, speed, height)
+    rate = _rate(gait, speed, height, side)
     target = landing_point(side, position, velocity, facing, height, (foot.land-gait.phase)/rate if rate else 0., gait.style, gait.lean)
     blend = s*s*(3-2*s)
     stride, _, _ = gait_timing(speed, height, gait.style)
@@ -1024,9 +1039,10 @@ STANCE_KNEE = tuple(map(math.radians, (10, 25)))
 # Push-off: the thigh's extension behind the vertical at toe-off rises
 # with speed and levels off: 15.5, 18.1, 21.6 and 24.7° at 2.78-4.44 m/s
 # (treadmill running, ISBS 2008), 28.7 ± 3.6° in maximal sprinting
-# (Frontiers 2019), and a hip extension of 6-10° walking at 0.8-1.7 m/s.
-# 29°·(1-exp(-v/2.9 m/s)) passes within about 2.4° of each, with no
-# threshold between walking and running.
+# (Frontiers 2019). 29°·(1-exp(-v/2.9 m/s)) passes within about 2.4° of
+# each with no threshold between gaits. It bounds single support only:
+# walking's push-off ends at the other foot's heel strike, and its rhythm
+# then ends contact (``overextended``).
 TOE_OFF_THIGH, TOE_OFF_SPEED = math.radians(29), 2.9
 
 
