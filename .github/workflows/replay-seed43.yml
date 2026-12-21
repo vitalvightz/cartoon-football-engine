@@ -5,14 +5,14 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        ref: ['305bdcd528af8f562cc1bd5a267264d6590cc787','d5d7556c739b76776a607330c2e2a4de7a47a5fb']
+        ref: ['305bdcd528af8f562cc1bd5a267264d6590cc787','38308922b3e1a2dd12c97bceb90e6467d8a992a9']
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ matrix.ref }}
       - run: |
           python - <<'PY'
-          import engine, random, json, statistics, collections
+          import engine_legacy as engine, random, json, statistics, collections
           m=engine.match(engine.new(),'Titans','Cul-de-sac',random.Random(43))
           p=[e for e in m['pass_events'] if 'distance' in e]
           print('REPLAY',json.dumps(dict(score=m['score'],passes=len(p),distance=statistics.mean(e['distance'] for e in p),accuracy=100*sum(e['completed'] for e in p)/len(p),lengths=dict(collections.Counter(e['length'] for e in p)),long_by_stage=dict(collections.Counter(e['stage'] for e in p if e['length']=='long')),possession=m['possession'],xg=m['xg'])))
