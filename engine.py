@@ -1108,6 +1108,18 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         defenders=defenders,players=physical_states,cue=cue,limits=shadow_limits,
                         skill=(eff(carrier,'long_passing')+eff(carrier,'technique'))/200,
                         pressure=clamp((5-nearest)/3,0,1),margins=aerial_margins) if physical_mixed_actions else {}
+                    if physical_mixed_actions:
+                        # Perceived clearance: technical error and imperfect awareness, not an outcome roll.
+                        awareness=mean([eff(carrier,a) for a in ('decision','vision','anticipation')])/100
+                        pressure=clamp((5-nearest)/3,0,1)
+                        for k,margin in margins.items():
+                            distance=math.dist(origin[:2],targets[k])
+                            skill=(eff(carrier,'long_passing' if distance>30 else 'passing')+eff(carrier,'technique'))/200
+                            margins[k]=margin-distance*(.008+.035*(1-skill)+.012*pressure)
+                        # Less aware players underestimate threats; physical execution is unchanged.
+                        for routes in (margins,aerial_margins):
+                            for k,margin in routes.items():
+                                routes[k]=margin+(1-awareness)*max(0.,-margin)*.75
                     viable=list(dict.fromkeys([*clear,*margins,*aerial]))
                     route_margins={k:max(margins.get(k,-math.inf) if k in clear else min(0.,margins.get(k,-math.inf)),
                                          aerial_margins.get(k,-math.inf)) for k in viable}
