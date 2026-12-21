@@ -217,3 +217,22 @@ class BodyGeometryTests(unittest.TestCase):
                         poses.append(connected_arms(zones,forward))
                     displacement = max(math.dist(a.centre,b.centre) for a,b in zip(*poses))
                     self.assertLess(displacement,.00025)
+
+    def test_normal_contact_conserves_momentum_across_effective_masses(self):
+        from dataclasses import replace
+        from movement import PhysicalPlayer, resolve_player_normal_contact
+
+        a=PhysicalPlayer.stationary(0,0,.4,0)
+        b=PhysicalPlayer.stationary(0,0,.41,0)
+        a=replace(a,state=(*a.position,3.,1.))
+        b=replace(b,state=(*b.position,-1.,-.5))
+        for ma,mb in ((55.,95.),(95.,55.),(75.,75.)):
+            c,d=resolve_player_normal_contact(a,b,(-1.,0.),ma,mb)
+            self.assertEqual((c.position,d.position),(a.position,b.position))
+            self.assertAlmostEqual(c.state[2],d.state[2])
+            self.assertEqual((c.state[3],d.state[3]),(a.state[3],b.state[3]))
+            self.assertAlmostEqual(ma*c.state[2]+mb*d.state[2],ma*3-mb)
+            loss=(ma*math.hypot(*a.state[2:])**2+mb*math.hypot(*b.state[2:])**2
+                  -ma*math.hypot(*c.state[2:])**2-mb*math.hypot(*d.state[2:])**2)/2
+            self.assertAlmostEqual(loss,.5*(ma*mb/(ma+mb))*4**2)
+            self.assertEqual(resolve_player_normal_contact(b,a,(-1.,0.),mb,ma),(b,a))

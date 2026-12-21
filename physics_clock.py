@@ -8,7 +8,7 @@ from body import bounded_lean, connected_leg, connected_arms
 # Experimental geometry; enable only in isolated validation.
 CONNECTED_LEG_GEOMETRY = False
 from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, effective_mass_range, EFFECTIVE_MASS_RANGES, GROUND_REST_SPEED, ground_launch_speed, ground_motion, swept_contact, in_box, boundary_restart
-from movement import PhysicalPlayer, PlayerIntent, body_frame, BodyPose, Jump, Dive, GRAVITY
+from movement import PhysicalPlayer, PlayerIntent, body_frame, BodyPose, Jump, Dive, GRAVITY, resolve_player_normal_contact
 
 
 @dataclass(frozen=True)
@@ -1618,18 +1618,11 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                 a=b
             incidents.append(incident)
             if technique=='shoulder':
-                a,b=players[defender],players[carrier]
-                normal=incident['normal'][:2]
-                length=math.hypot(*normal)
-                if length:
-                    normal=tuple(x/length for x in normal)
-                    closing=sum((v-u)*n for u,v,n in zip(a.state[2:],b.state[2:],normal))
-                    if closing>0:
-                        # Effective resistance from strength/balance, not a tackle win roll.
-                        ma=.75+.5*stability.get(defender,.5);mb=.75+.5*stability.get(carrier,.5)
-                        impulse=closing/(1/ma+1/mb)
-                        for key,p,change in ((defender,a,impulse/ma),(carrier,b,-impulse/mb)):
-                            players[key]=replace(p,state=(*p.position,*(v+n*change for v,n in zip(p.state[2:],normal))))
+                # Effective resistance from strength and balance.
+                ma=.75+.5*stability.get(defender,.5)
+                mb=.75+.5*stability.get(carrier,.5)
+                players[defender],players[carrier]=resolve_player_normal_contact(
+                    players[defender],players[carrier],incident['normal'][:2],ma,mb)
         for event in events:
             event=consume_deliberate(event,players,consumed)
             if event['kind']=='player_contact':
