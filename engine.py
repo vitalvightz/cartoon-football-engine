@@ -1143,10 +1143,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             velocity,height,future,clearance=(aerial_arrivals if delivery else ground_arrivals)[receiver]
                             relative=math.dist(velocity,(*future.state[2:],0.))
                             ability=mean([eff(receiver,a) for a in ('first_touch','technique','anticipation')])/100
-                            incoming=math.atan2(-velocity[1],-velocity[0])
-                            orientation=(1-math.cos(incoming-future.facing))/2 if math.hypot(*velocity[:2]) else 0.
+                            # Control demand follows relative motion, not whether the receiver faces the passer.
                             receiving_pressure=1/(1+math.exp(clamp(clearance,-30,30)))
-                            demand=(relative/35+max(0.,height-ball_logic.BALL_RADIUS)/2.6)*(1+.5*orientation)*( .5+.5*receiving_pressure)
+                            demand=(relative/35+max(0.,height-ball_logic.BALL_RADIUS)/2.6)*(.5+.5*receiving_pressure)
                             skill=eff(k,'long_passing' if delivery or distance>30 else 'passing')
                             return clamp(.96+(skill-70)/350-.0018*distance-.07*pressure*press[j]-.25*demand*(1-ability)*awareness,.35,.99)
                         # Compare delivery clearance using the existing receiver scoring.
