@@ -63,24 +63,27 @@ def lead_target(origin, key, player, clock, limits, surface, max_distance=30):
     return target
 
 
-def lane_margin(origin, velocity, flight, defenders, players, cue, limits, surface):
+def lane_margin(origin, velocity, flight, defenders, players, cue, limits, surface, arrival_margin=None):
     """Coarse time-to-lane estimate for a decision, not a physical collision."""
     from ball import ground_motion
     margin=math.inf
     for fraction in (.25,.5,.75,1.):
         at=flight*fraction
         point=ground_motion(origin,velocity,(0.,0.,0.),at,surface)[0][:2]
+        clearance=math.inf
         for d in defenders:
             body=players[d]
             gap=math.dist(point,body.position)
             if not gap:
-                margin=min(margin,-.5);continue
+                clearance=min(clearance,-.5);continue
             delay,_=cue(d)
             run=max(0.,at-delay)
             approach=sum(v*(b-a)/gap for v,a,b in zip(body.state[2:],body.position,point))
             ramp=min(run,max(0.,(limits['top']-approach)/limits['accel']))
             travel=approach*at+.5*limits['accel']*ramp*ramp+limits['accel']*ramp*(run-ramp)
-            margin=min(margin,gap-travel-.5)
+            clearance=min(clearance,gap-travel-.5)
+        margin=min(margin,clearance)
+    if arrival_margin is not None: arrival_margin.append(clearance)
     return margin
 
 
@@ -107,9 +110,10 @@ def physical_pass_options(origin, players, carrier, options, defenders, kicker_t
             time_origin=clock,passer=carrier,max_ticks=ticks,surface=surface)
         if contact is None: clear.append(option)
         flight=2*distance/(speed+5+.06*distance)
+        arrival_margin=[] if arrivals is not None else None
+        margins[option]=lane_margin(origin,velocity,flight,defenders,players,cue,limits,surface,arrival_margin)
         if arrivals is not None:
-            arrivals[option]=(ground_motion(origin,velocity,(0.,0.,0.),flight,surface)[1],origin[2],flight)
-        margins[option]=lane_margin(origin,velocity,flight,defenders,players,cue,limits,surface)
+            arrivals[option]=(ground_motion(origin,velocity,(0.,0.,0.),flight,surface)[1],origin[2],players[option].advance(clock,clock+flight,**limits),arrival_margin[0])
     return targets,clear,margins
 
 def physical_aerial_options(origin, targets, max_speed, surface, *, defenders=(), players=None,
@@ -138,7 +142,6 @@ def physical_aerial_options(origin, targets, max_speed, surface, *, defenders=()
             target=predicted
         if event and event['kind']=='target' and .5<=end.position[2]<=2.6:
             feasible[receiver]=kind
-            if arrivals is not None: arrivals[receiver]=(end.velocity,end.position[2],end.elapsed)
             if aerial_targets is not None: aerial_targets[receiver]=target
             if margins is not None:
                 margin=math.inf
@@ -163,4 +166,6 @@ def physical_aerial_options(origin, targets, max_speed, surface, *, defenders=()
                         uncertainty=math.dist(origin[:2],point)*(.025+.10*(1-skill)+.06*pressure)
                         margin=min(margin,gap-travel-.5-uncertainty)
                 margins[receiver]=margin
+            if arrivals is not None:
+                arrivals[receiver]=(end.velocity,end.position[2],players[receiver].advance(clock,clock+end.elapsed,**limits),margin if margins is not None else math.inf)
     return feasible
