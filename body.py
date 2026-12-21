@@ -479,6 +479,12 @@ def gait_timing(speed, height, style=None):
 from dataclasses import dataclass, replace
 
 
+def flight_time(speed, height, style=None):
+    """Seconds of each step with no foot down: none walking."""
+    _, period, duty = gait_timing(speed, height, style)
+    return max(0., period/2-duty*period) if speed else 0.
+
+
 @dataclass(frozen=True)
 class Foot:
     """A planted foot holds its pitch point; a swinging one is in the air."""
@@ -487,7 +493,7 @@ class Foot:
     land: float | None = None     # stride phase at which it lands
     yaw: float | None = None      # heading the boot points while planted
     landed: float | None = None   # clock time it last met the turf, if seen
-    pitch: float | None = None    # boot pitch it left the turf with, if seen
+    pitch: float | None = None    # boot pitch it left or met the turf with, if seen
 
 
 @dataclass(frozen=True)
@@ -593,6 +599,8 @@ class Gait:
     # The body's vertical state: (pelvis height above standing, its speed,
     # ground force on the feet in body weights, height the legs aim for).
     rise: tuple | None = None
+    pelvis_rate: tuple | None = None    # how fast the pelvis and arm angles
+    arm_rate: tuple | None = None       # change, rad/s
 
 
 # Runners carry the trunk about 5-10° forward at a steady speed.
@@ -700,10 +708,17 @@ def own_side(point, side, position, velocity, facing, height, least=0.):
 
 
 def crosses(point, side, position, velocity, facing, height):
-    """Whether the body is past a foot's turf point, onto its other side."""
+    """Whether the body is past a foot's turf point, onto its other side.
+
+    A body travelling sideways towards the foot needs room for the shins; one
+    running ahead may have it as near its midline as its line of travel puts it.
+    """
     _, left = _frame(facing)
-    across = sum((p-q)*l for p,q,l in zip(point, position, left))
-    return (across if side == 'left' else -across) < _narrowest(velocity, facing)*height
+    sign = 1. if side == 'left' else -1.
+    across, towards = (sign*sum(a*l for a,l in zip(v, left)) for v in (tuple(p-q for p,q in zip(point, position)), velocity))
+    speed = math.hypot(*velocity)
+    sideways = _smooth(2*towards/speed) if speed else 0.
+    return across < sideways*_narrowest(velocity, facing)*height
 
 
 def landing_point(side, position, velocity, facing, height, remaining, style=STYLE, lean=(0., 0.)):
@@ -830,6 +845,33 @@ def steady_gait(position, velocity, facing, height, phase, time=None, style=STYL
     return replace(gait, rise=(now, (then-now)/dt, float(down), now))
 
 
+def _settle(offset, rate, dt):
+    """An offset and its rate after ``dt`` of critically damped return to nothing."""
+    w = LEAN_STIFFNESS
+    decay, push = math.exp(-w*dt), rate+w*offset
+    return (offset+push*dt)*decay, (rate-w*push*dt)*decay
+
+
+def _keep_rhythm(angles, phase, beat, now, rate, dt):
+    """Angles that swing with the stride, carried over a tick, and their rates.
+
+    ``angles`` gives them at a stride phase and ``beat`` is the strides per
+    second. A limb in rhythm follows exactly. When the stride rephases or
+    changes, the limb's inertia carries on its motion and it falls in with
+    the new rhythm as the trunk follows a new lean, without a jump of speed.
+    """
+    def swing(p):
+        h = 1e-4
+        return tuple((b-a)/(2*h)*beat for a,b in zip(angles(p-h), angles(p+h)))
+    target, speed = angles(phase), swing(phase)
+    if now is None or rate is None:
+        return target, speed
+    before = phase-beat*dt
+    settled = [_settle(a-t, v-u, dt) for a,t,v,u in zip(now, angles(before), rate, swing(before))]
+    return (tuple(t+e for t,(e,_) in zip(target, settled)),
+            tuple(u+e for u,(_,e) in zip(speed, settled)))
+
+
 def step_gait(gait, position, velocity, facing, height, start, end):
     """Advance the gait over [start, end] with the body's state at ``end``.
 
@@ -838,6 +880,7 @@ def step_gait(gait, position, velocity, facing, height, start, end):
     push-off point (an acceleration, turn or stop the stride did not anticipate).
     """
     dt = end-start
+    was = gait
     # A foot's stance ends where the phase passes the duty factor, which a
     # speeding-up body shortens as it goes: each end of the tick has its own.
     duty_before = gait_timing(math.hypot(*gait.velocity), height, gait.style)[2]
@@ -968,25 +1011,26 @@ def step_gait(gait, position, velocity, facing, height, start, end):
                 and abs(math.remainder(facing-foot.yaw, math.tau)) > HIP_ROTATION):
             feet[side] = Foot(foot.anchor, phase, at+math.ceil(phase-at), foot.yaw)
             break
-    acceleration = tuple((v-u)/dt for u,v in zip(gait.velocity, velocity))
-    target = trunk_lean(velocity, acceleration, facing, height, gait.style)
-    w = LEAN_STIFFNESS
-    decay = math.exp(-w*dt)
-    lean, lean_rate = zip(*((b+(a-b+(v+w*(a-b))*dt)*decay, (v-w*(v+w*(a-b))*dt)*decay)
-                            for a,b,v in zip(gait.lean, target, gait.lean_rate)))
-    # The pelvis keeps the rhythm too, but follows a rephased stride smoothly.
-    target = pelvis_turn(phase, speed, height, gait.style)
-    previous = target if gait.pelvis is None else gait.pelvis
-    turn, tilt, _ = pelvis_range(speed, height, gait.style)
-    rate = PELVIS_CATCH_UP*2*math.pi*_rate(gait, speed, height)*dt
-    pelvis = tuple(p+max(-rate*a, min(rate*a, t-p)) for p,t,a in zip(previous, target, (turn, tilt)))
-    new = Gait(phase, feet['left'], feet['right'], tuple(velocity), lean, None, gait.style, pelvis, lean_rate, gait.rise)
+    # The trunk lines up with the push of the ground, whose sideways part went
+    # with how hard the feet pressed on it (movement.step_player_si); in the
+    # air there is no push to line up with.
+    load = 1. if risen is None else risen[2]
+    target = gait.lean
+    if load:
+        acceleration = tuple((v-u)/dt/load for u,v in zip(gait.velocity, velocity))
+        target = trunk_lean(velocity, acceleration, facing, height, gait.style)
+    settled = [_settle(a-b, v, dt) for a,b,v in zip(gait.lean, target, gait.lean_rate)]
+    lean = tuple(b+e for b,(e,_) in zip(target, settled))
+    lean_rate = tuple(e for _,e in settled)
+    # The pelvis keeps the rhythm too, but has inertia.
+    beat = 1/period if speed else 0.
+    pelvis, pelvis_rate = _keep_rhythm(lambda p: pelvis_turn(p, speed, height, gait.style), phase, beat, gait.pelvis, gait.pelvis_rate, dt)
+    new = Gait(phase, feet['left'], feet['right'], tuple(velocity), lean, None, gait.style, pelvis, lean_rate, gait.rise, pelvis_rate)
     for side, _ in SIDES:
-        before = getattr(gait, side)
-        if before.lift is None and feet[side].lift is not None:
-            # It leaves the turf at the pitch it pushed off with.
-            pitch = gait_foot(replace(new, **{side: before}), side, position, velocity, facing, height, end,
-                              pelvis_drop(new, position, velocity, facing, height, end))[1]
+        if (getattr(was, side).lift is None) != (feet[side].lift is None):
+            # It leaves or meets the turf at the pitch it had.
+            pitch = gait_foot(was, side, tuple(p-v*dt for p,v in zip(position, velocity)), was.velocity, facing, height, start,
+                              pelvis_drop(was, position, was.velocity, facing, height, start))[1]
             new = replace(new, **{side: replace(feet[side], pitch=pitch)})
     if risen is not None:
         if any((getattr(gait, s).lift is None) != (feet[s].lift is None) for s,_ in SIDES):
@@ -994,13 +1038,11 @@ def step_gait(gait, position, velocity, facing, height, start, end):
             # not a movement of the old one to be followed at its speed.
             risen = (*risen[:3], None)
         new = replace(new, rise=step_rise(new, risen, position, velocity, facing, height, end, dt))
-    # The arms keep the rhythm but cannot jump when the stride rephases:
-    # they turn no faster than about 1000°/s, sprinters' peak shoulder speed.
-    target = _arm_angles(new, height)
-    previous = target if gait.arms is None else gait.arms
-    step = ARM_SPEED*dt
-    arms = tuple(p+max(-step, min(step, t-p)) for p,t in zip(previous, target))
-    return replace(new, arms=arms)
+    arms, arm_rate = _keep_rhythm(lambda p: _arm_angles(replace(new, phase=p), height), phase, beat, gait.arms, gait.arm_rate, dt)
+    # The shoulder and elbow stop at their range.
+    ranges = (SHOULDER_FLEXION, SHOULDER_FLEXION, (0., ELBOW_FLEXION), (0., ELBOW_FLEXION))
+    arms = tuple(max(low, min(high, a)) for a,(low,high) in zip(arms, ranges))
+    return replace(new, arms=arms, arm_rate=arm_rate)
 
 
 # Arm swing, opposite the legs: each shoulder flexes furthest near the other
@@ -1008,7 +1050,6 @@ def step_gait(gait, position, velocity, facing, height, start, end):
 # nearly straight elbow (about 20°); runners hold the elbow near 90° (Pontzer
 # et al. 2019: 1.5-1.6 rad) and swing wider as they speed up.
 WALK_SWING, RUN_SWING, SPRINT_SWING = map(math.radians, (14, 30, 50))
-ARM_SPEED = math.radians(1000)
 
 
 # Arms keep balance as well as swinging: free arm movement improves balance,
@@ -1162,12 +1203,6 @@ def pelvis_turn(phase, speed, height, style=STYLE):
     return (turn*math.cos(2*math.pi*phase), tilt*math.cos(2*math.pi*(phase-middle)))
 
 
-# A rephased stride's new rhythm is taken up by the pelvis at no more than
-# this multiple of the fastest it turns and tilts in its steady rhythm, so
-# the change takes about a quarter of a stride (an estimate).
-PELVIS_CATCH_UP = 1.5
-
-
 def current_pelvis(gait, speed, height):
     """The pelvis (rotation, list) the gait carries now."""
     turn, tilt = gait.pelvis if gait.pelvis is not None else pelvis_turn(gait.phase, speed, height, gait.style)
@@ -1316,6 +1351,11 @@ def _foot_path(gait, side, position, velocity, facing, height, time, reachable=F
     return (x, y), yaw, z
 
 
+# A boot landing on its heel is flat about this many seconds later (the
+# first 8% of a walking stride, Perry & Burnfield; a fifth of a run's contact).
+FOOT_FLAT = .05
+
+
 def _pre_swing(gait, side, velocity, height, time):
     """How far a walker's trailing foot has rolled up onto its toes: once the
     other foot bears weight, the heel rises and the knee folds (about 40° by
@@ -1327,7 +1367,8 @@ def _pre_swing(gait, side, velocity, height, time):
     _, period, duty = gait_timing(speed, height, gait.style)
     if duty <= .5:
         return 0.
-    return min(1., speed)*_smooth((time-other.landed)/((duty-.5)*period))
+    # It comes in as walking does: both feet share a tenth of the stride.
+    return min(1., speed)*_smooth(10*(duty-.5))*_smooth((time-other.landed)/((duty-.5)*period))
 
 
 def gait_foot(gait, side, position, velocity, facing, height, time, drop):
@@ -1346,8 +1387,13 @@ def gait_foot(gait, side, position, velocity, facing, height, time, drop):
     if foot.lift is not None:
         # It levels out over the first half of its swing.
         if foot.pitch is not None:
-            pitch += (1-_smooth(2*(gait.phase-foot.lift)/(foot.land-foot.lift)))*(foot.pitch-pitch)
+            # Its heel stays up at least as far as the leg needs to reach it.
+            held = pitch+(1-_smooth(2*(gait.phase-foot.lift)/(foot.land-foot.lift)))*(foot.pitch-pitch)
+            pitch = held if pitch >= 0 else min(pitch, held)
     else:
+        if foot.pitch and foot.landed is not None and time is not None:
+            # Landing on its heel or toes, it rolls flat, not at once.
+            pitch += (1-_smooth((time-foot.landed)/FOOT_FLAT))*(foot.pitch-pitch)
         pitch += _pre_swing(gait, side, velocity, height, time)*(min(pitch, _pitches(hip, point, yaw, height)[-1])-pitch)
     x, y, z = roll_ankle(point, yaw, pitch, height, side)
     return (x, y, z+lift), pitch
@@ -1494,6 +1540,9 @@ LEG_FORCE = 4.5
 # critically damped rate that gives a 1.4 m/s walk its measured 4.5-5 cm of
 # travel and 25° of loading-response knee flexion.
 VAULT_RATE = 10.5
+# A walk raises and lowers the pelvis at up to about .5 m/s (5 cm twice a
+# stride). A height that changes faster is a new aim, taken up at VAULT_RATE.
+VAULT_SPEED = .5
 
 
 def pelvis_drop(gait, position, velocity, facing, height, time):
@@ -1541,16 +1590,20 @@ def step_rise(gait, rise, position, velocity, facing, height, time, dt):
     force, target = 0., None
     if running < 1:
         target = -stance_drop(gait, position, velocity, facing, height, time, False)
-        rate = v if aim is None else (target-aim)/dt
+        rate = v if aim is None else max(-VAULT_SPEED, min(VAULT_SPEED, (target-aim)/dt))
         walking = GRAVITY+VAULT_RATE*(VAULT_RATE*(target-z)+2*(rate-v))
         # A walker does not push itself off the ground: gravity can still stop
-        # its rise before a leg it stands on is straight.
+        # its rise before a leg it stands on, which its travel may be
+        # leaving behind, is straight.
         pelvis = current_pelvis(gait, speed, height)
         for side, _ in planted:
-            foot, hip = getattr(gait, side), _hip(side, position, facing, height, pelvis)
-            room = (_top(hip, foot.anchor, facing if foot.yaw is None else foot.yaw, height, side)
-                    -_hip_rise(side, pelvis, height)-HIP*height-BOOT_SOLE-z)
-            walking = min(walking, GRAVITY+(math.sqrt(2*GRAVITY*max(0., room))-v)/dt)
+            foot = getattr(gait, side)
+            def room(at):
+                return (_top(_hip(side, at, facing, height, pelvis), foot.anchor, facing if foot.yaw is None else foot.yaw, height, side)
+                        -_hip_rise(side, pelvis, height)-HIP*height-BOOT_SOLE-z)
+            left = room(tuple(p+u*dt for p,u in zip(position, velocity)))
+            closing = min(0., left-room(position))/dt
+            walking = min(walking, GRAVITY+(closing+math.sqrt(2*GRAVITY*max(0., left))-v)/dt)
         force += (1-running)*walking
     if running:
         leg = stance_leg(speed, height, gait.style)
@@ -1569,7 +1622,14 @@ def step_rise(gait, rise, position, velocity, facing, height, time, dt):
         elapsed = min((ahead+behind)/speed, max(dt/2, elapsed))
         flight = min(MAX_FLIGHT, max(0., (other.land-gait.phase)*period-remaining)) if other.lift is not None else 0.
         level = -running_level(gait, position, velocity, facing, height, slowing, leg)
-        force += running*_push_off_force(z, v, elapsed, remaining, level, GRAVITY*flight/2)
+        off = GRAVITY*flight/2
+        push = _push_off_force(z, v, elapsed, remaining, level, off)
+        # Rising from a crouch, as in braking, it keeps weight on the foot
+        # rather than springing up and floating to its height: over the
+        # take-off speed, it rises only as fast as a walker's legs would
+        # take up that change of height at the most (VAULT_RATE).
+        fastest = off+VAULT_RATE/math.e*max(0., level-z)
+        force += running*min(push, GRAVITY+(fastest-v)/dt)
     force = max(0., min(LEG_FORCE*GRAVITY*len(planted), force))
     a = force-GRAVITY
     return z+v*dt+a*dt*dt/2, v+a*dt, force/GRAVITY, target
@@ -1602,15 +1662,15 @@ def stance_drop(gait, position, velocity, facing, height, time, bouncing=True):
     # Shuffling sideways or backpedalling, athletes stay low and level in an
     # athletic stance rather than vaulting over each step; the share grows as
     # the travel turns away from straight ahead (and from 1 m/s, below which
-    # the direction is noise).
+    # the direction is noise). A braking body stays low until it has stopped.
+    slowing = braking(gait.lean, velocity, facing, height, gait.style)
     level_share = running
     if speed:
         forward, _ = _frame(facing)
         ahead = max(0., sum(v*f for v,f in zip(velocity, forward))/speed)
-        level_share = max(running, min(1., speed)*_smooth(1-ahead))
+        level_share = max(running, min(1., speed)*max(slowing, _smooth(1-ahead)))
     leg = stance_leg(speed, height, gait.style)
     pelvis = current_pelvis(gait, speed, height)
-    slowing = braking(gait.lean, velocity, facing, height, gait.style)
     drop = 0.
     for side, _ in SIDES:
         point, yaw, lift = _foot_path(gait, side, position, velocity, facing, height, time)

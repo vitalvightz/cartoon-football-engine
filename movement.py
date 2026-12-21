@@ -2,6 +2,7 @@ import math
 from dataclasses import dataclass, replace
 from utils import GRAVITY, clamp, mean
 
+TICK = 1/240+1e-9  # s; the longest step of the live clock
 SPEED_EPSILON = 1e-9  # m/s; less than 5e-12 m per 240 Hz tick
 
 def coverage(position, defensive_depth, eff, press, instructions, transition, k,z,attacking,team):
@@ -155,7 +156,7 @@ class PlayerIntent:
         return self.observed_at+self.delay
 
 
-def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,turn_rate,side_speed,back_speed,lateral_accel=None,falloff=None,turn_slow=None,brake_taper=None):
+def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,turn_rate,side_speed,back_speed,lateral_accel=None,falloff=None,turn_slow=None,brake_taper=None,load=1.,coast=0.):
     """Continue the current intent until a new one is ready; split at that time.
 
     Returns (movement state, facing, active intent). Passive collisions are
@@ -170,7 +171,7 @@ def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,t
         if duration>0:
             speed=math.hypot(*state[2:])
             state=step_player_si(*state,*intent.target,top,accel,brake,duration,
-                                 facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper,
+                                 facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper,load=load,coast=coast,
                                  arrival=intent.arrival,
                                  remaining=None if intent.expected_at is None else intent.expected_at-(time+dt-duration if intent is pending else time))
             # Individual body rotation slows with speed; balance reduces the penalty.
@@ -436,7 +437,7 @@ def _tapered_speed(room,passing,brake,taper,top,dt):
     return v
 
 
-def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None,lateral_accel=None,falloff=None,brake_taper=None,arrival=None,remaining=None):
+def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None,lateral_accel=None,falloff=None,brake_taper=None,arrival=None,remaining=None,load=1.,coast=0.):
     """Move towards a target using metres, seconds and explicit physical limits.
 
     Braking can be stronger than acceleration; turning still costs lateral
@@ -449,6 +450,10 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
     without them the original constant-acceleration law applies.
     With brake_taper k, brake is the peak deceleration at low speed and capacity
     falls as brake*(1-k*(v/top)**2); approach speeds use the same law.
+    ``load`` is how hard the feet press on the ground, in body weights: the
+    push they can give goes with it, none at all in the air. The limits are
+    what a stride averages (one body weight), and what the player plans on,
+    allowing for the ``coast`` seconds a step may spend in the air first.
     """
     if not all(math.isfinite(v) for v in (x,y,vx,vy,tx,ty,top,accel,brake,dt)) or min(top,accel,brake,dt)<=0:
         raise ValueError('Invalid movement state or limits')
@@ -472,7 +477,7 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
         # continuous sqrt(arrival^2 + 2*brake*distance) lags a tick behind it
         # and carries a stopping player past the target.
         closing=max(0.,(vx*dx+vy*dy)/distance) if distance else 0.
-        room=distance-closing*dt/2
+        room=distance-closing*(dt/2+coast)
         if brake_taper is None:
             rest=room+passing*passing/(2*brake)
             reach=brake*(math.sqrt(dt*dt/4+2*rest/brake)-dt/2) if rest>0 else 0.
@@ -494,28 +499,37 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
             speed=min(speed,1/math.hypot(forward/(top if forward>=0 else back_speed),lateral/side_speed))
             # Speeding up backwards is weaker than forwards (BACK_ACCEL_SHARE).
             accel=accel/math.hypot(forward/(1. if forward>=0 else BACK_ACCEL_SHARE),lateral)
+    if load<=0:
+        # In the air nothing pushes the body: it keeps its velocity.
+        return step_coasting(x,y,vx,vy,dt)
     ux,uy=(dx/distance*speed,dy/distance*speed) if distance else (0,0)
     dvx,dvy=ux-vx,uy-vy
     current=math.hypot(vx,vy)
     if current:
         along=(vx*dvx+vy*dvy)/current
         lateral=(vx*dvy-vy*dvx)/current
-        if along < -current and abs(lateral)<=SPEED_EPSILON and current/braking(current)<dt:
-            stop=current/braking(current)
-            return step_player_si(clamp(x+vx*stop/2,0,105),clamp(y+vy*stop/2,0,68),0.,0.,tx,ty,top,accel,brake,dt-stop,facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper,arrival=arrival,remaining=None if remaining is None else remaining-stop)
+        if along < -current and abs(lateral)<=SPEED_EPSILON and current/(load*braking(current))<dt:
+            stop=current/(load*braking(current))
+            return step_player_si(clamp(x+vx*stop/2,0,105),clamp(y+vy*stop/2,0,68),0.,0.,tx,ty,top,accel,brake,dt-stop,facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper,arrival=arrival,remaining=None if remaining is None else remaining-stop,load=load,coast=coast)
         if along>0 and falloff is not None:
             # Propulsive force falls as speed approaches the player's maximum.
-            gain=accel*max(0.,1-(current/top)**falloff)*dt
+            gain=load*accel*max(0.,1-(current/top)**falloff)*dt
             if along>gain:
                 dvx-=(along-gain)*vx/current; dvy-=(along-gain)*vy/current; along=gain
         # Tapered capacity rises as the player slows: take it at the tick's
         # mid speed, so the tick keeps the braking profile it planned on.
-        limit=min(braking(max(0.,current-braking(current)*dt/2)),current/dt) if along<0 else accel
-        required=math.hypot(along/limit if along else 0.,lateral/(lateral_accel or accel))
+        limit=min(load*braking(max(0.,current-load*braking(current)*dt/2)),current/dt) if along<0 else load*accel
+        required=math.hypot(along/limit if along else 0.,lateral/(load*(lateral_accel or accel)))
     else:
-        required=math.hypot(dvx,dvy)/accel
+        required=math.hypot(dvx,dvy)/(load*accel)
     fraction=min(1,dt/required) if required else 0
     nvx,nvy=vx+dvx*fraction,vy+dvy*fraction
+    return step_coasting(x,y,vx,vy,dt,nvx,nvy)
+
+
+def step_coasting(x,y,vx,vy,dt,nvx=None,nvy=None):
+    """Move for a tick from one velocity to another (default: unchanged)."""
+    if nvx is None: nvx,nvy=vx,vy
     if math.hypot(nvx,nvy)<SPEED_EPSILON: nvx=nvy=0.
     nx=clamp(x+(vx+nvx)*dt/2,0,105)
     ny=clamp(y+(vy+nvy)*dt/2,0,68)
@@ -637,6 +651,11 @@ class PhysicalPlayer:
 
     def advance(self, start, end, *, metrics=None, **limits):
         if self.capacity: limits={**limits,**self.capacity}
+        if self.gait is not None and self.gait.rise is not None and end-start<=TICK:
+            # Live, the feet push only as hard as they press on the turf; a
+            # longer look ahead uses the stride's average, one body weight.
+            from body import flight_time
+            limits.update(load=self.gait.rise[2],coast=flight_time(math.hypot(*self.state[2:]),self.height,self.gait.style))
         return self._step_gait(self._move(start, end, metrics=metrics, **limits), start, end)
 
     def _step_gait(self, after, start, end):

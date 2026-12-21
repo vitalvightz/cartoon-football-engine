@@ -260,7 +260,7 @@ class BodyGeometryTests(unittest.TestCase):
         from unittest.mock import patch
         from ball import BallState, BALL_RADIUS, PHYSICS_DT
         from movement import PhysicalPlayer
-        from physics_clock import advance_tick
+        from physics_clock import advance_tick,with_gait
 
         a=PhysicalPlayer.stationary(0,0,50/105,0)
         b=PhysicalPlayer.stationary(0,0,50.334/105,0)
@@ -284,8 +284,14 @@ class BodyGeometryTests(unittest.TestCase):
         self.assertLess(ball.elapsed,before.elapsed+PHYSICS_DT)
         self.assertGreater(after.elapsed,ball.elapsed)
         self.assertEqual(events,[])
-        before_a=a.advance(0.,ball.elapsed,**limits)
-        before_b=b.advance(0.,ball.elapsed,**limits)
+        # Alone, over the same ticks: a step's push goes with the feet's load,
+        # so only the live clock's own steps give the same path.
+        before_a,before_b=(with_gait(k,p,0.) for k,p in (('a',a),('b',b)))
+        now=0.
+        while now<ball.elapsed-1e-12:
+            then=min(ball.elapsed,(round(now/PHYSICS_DT)+1)*PHYSICS_DT)
+            before_a,before_b=(p.advance(now,then,**limits) for p in (before_a,before_b))
+            now=then
         self.assertEqual((players['a'].position,players['b'].position),
                          (before_a.position,before_b.position))
         # Swinging arms lead the bodies, so the first touch can be a hand on
@@ -672,8 +678,10 @@ class StanceTests(unittest.TestCase):
         from body import pose_boot
         level=_boot_pitch(pose_boot((0.,0.,.1),(1.,0.,0.),0.,0.,0.,1.8,'left'))
         # Foot-ground angle at touchdown: about 20° walking; joggers landing
-        # under the body 5.5 ± 7.6° (Heiderscheit et al. 2011).
-        for top,low,high in ((1.4,10,20.001),(3.5,-2.,13.)):
+        # under the body 5.5 ± 7.6° (Heiderscheit et al. 2011), and rearfoot
+        # strikers over 8° (Altman & Davis 2012). The boot now rolls flat over
+        # 50 ms, so this is the angle it lands at, not the one it snapped to.
+        for top,low,high in ((1.4,10,20.001),(3.5,-2.,14.)):
             rows=_steady(top)
             pairs=list(zip(rows,rows[1:]))
             lands=[_boot_pitch(b[3]['left'])-level for a,b in pairs if a[2].left.lift is not None and b[2].left.lift is None]
@@ -742,17 +750,18 @@ class ArmSwingTests(unittest.TestCase):
             # Walkers swing about 25-30° of shoulder range; runners more.
             self.assertTrue(low<rom<high,(top,rom))
             self.assertAlmostEqual(math.degrees(angles[-1][2]),elbow,delta=1)
-            r=rows[-1]
-            for side in ('left','right'):
+            for side,r in ((s,r) for s in ('left','right') for r in rows):
                 arm=[z.centre for z in r[4] if z.zone==side+'_arm']
                 wrist=next(z.centre for z in r[4] if z.zone==side+'_hand')
                 elbow_at=tuple(2*p-w for p,w in zip(arm[2],wrist))
                 shoulder=tuple(2*p-e for p,e in zip(arm[1],elbow_at))
-                # The elbow points back: behind the shoulder-to-wrist line.
+                # The elbow only bends forward, wherever the upper arm swings:
+                # the forearm turns up and ahead from the line of the arm.
                 facing=math.atan2(*reversed(r[2].velocity))
-                fwd=(math.cos(facing),math.sin(facing),0.)
-                mid=tuple((s+w)/2 for s,w in zip(shoulder,wrist))
-                self.assertLess(sum((e-m)*f for e,m,f in zip(elbow_at,mid,fwd)),0.,(top,side))
+                ahead=lambda a,b:(b[0]-a[0])*math.cos(facing)+(b[1]-a[1])*math.sin(facing)
+                upper=(ahead(shoulder,elbow_at),elbow_at[2]-shoulder[2])
+                fore=(ahead(elbow_at,wrist),wrist[2]-elbow_at[2])
+                self.assertGreater(upper[0]*fore[1]-upper[1]*fore[0],0.,(top,side,r[0]))
 
     def test_hands_move_continuously(self):
         rows=_gait_run(target=(30.,34.),seconds=4.)
@@ -961,7 +970,9 @@ class DirectionTests(unittest.TestCase):
             for a,b in zip(rows,rows[1:]):
                 # Facing stays along +x: the left foot keeps left of the right.
                 left=sum(c[1] for c,_ in b[3]['left'])/6; right=sum(c[1] for c,_ in b[3]['right'])/6
-                self.assertGreater(left-right,.14,(target,b[0]))
+                # A shuffle keeps its base; slowing on a diagonal the boots, 10 cm
+                # broad at the ball, may pass closer than that but never touch.
+                self.assertGreater(left-right,.14 if target[0]<=20. else .11,(target,b[0]))
                 legs=lambda s:[z for z in b[4] if z.zone.startswith(s) and z.zone.endswith(('foot','shin'))]
                 self.assertTrue(all(math.dist(p.centre,q.centre)>p.radius+q.radius for p in legs('left_') for q in legs('right_')),(target,b[0]))
                 for s in ('left','right'):
