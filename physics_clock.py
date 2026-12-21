@@ -10,7 +10,7 @@ import zlib
 # Experimental geometry; enable only in isolated validation.
 CONNECTED_LEG_GEOMETRY = False
 from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, effective_mass_range, EFFECTIVE_MASS_RANGES, GROUND_REST_SPEED, ground_launch_speed, ground_motion, swept_contact, in_box, boundary_restart
-from movement import PhysicalPlayer, PlayerIntent, body_frame, BodyPose, Jump, Dive, GRAVITY, resolve_player_normal_contact
+from movement import PhysicalPlayer, PlayerIntent, body_frame, BodyPose, Jump, Dive, GRAVITY, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
 
 
 @dataclass(frozen=True)
@@ -316,6 +316,25 @@ def body_zones(key,player,time,*,include_control=True):
     return dive_zones(zones,player,time)
 
 
+def takeoff_jump(ground,now,at,rise,capacity,foot,limits):
+    """Take-off for an apex near ``at``, keeping to the ground plan's path.
+
+    The air velocity aims at where the planned ground movement would be at
+    ``at``; plan_takeoff decides how much of it the push can give.
+    """
+    if rise<=0: return None
+    base,gain,_=TAKEOFF[foot]
+    vertical=min(capacity*(base+gain),math.sqrt(2*GRAVITY*rise))
+    start=at-vertical/GRAVITY
+    if start<=now: return None
+    launch,end=ground.advance(now,start,**limits),ground.advance(now,at,**limits)
+    wanted=tuple((b-a)/(at-start) for a,b in zip(launch.position,end.position))
+    planned=plan_takeoff(capacity,launch.state[2:],launch.facing,vertical,wanted,limits['top'],foot)
+    if planned is None: return None
+    vertical,push=planned
+    return Jump(start,vertical,.25,push)
+
+
 def build_dive(key,player,launch,speed,direction,rotation_rate,recovery=.45):
     """Find first landing of the existing rotated body spheres, not a reach radius."""
     neutral=(body_zones(key,replace(player,dive=None),launch,include_control=False)
@@ -608,14 +627,16 @@ def plan_pursuit(ball, players, candidates, *, limits, time_origin, max_ticks=19
                 if gap>0 and key in jump_speeds:
                     head=next(z for z in body_zones(key,future,time_origin+at) if z.zone=='head')
                     rise=point[2]-head.centre[2]
-                    speed=min(jump_speeds[key],math.sqrt(2*GRAVITY*max(0.,rise)))
-                    start=time_origin+at-speed/GRAVITY
-                    if speed>0 and start>=now+delay and (player.jump is None or start>=player.jump.ready_at):
-                        jump=Jump(start,speed,.25)
-                        airborne=separation(replace(future,jump=jump))
+                    ground=proposed
+                    # One-foot and two-foot take-offs; physics decides which reaches.
+                    for foot in TAKEOFF:
+                        jump=takeoff_jump(ground,now,time_origin+at,rise,jump_speeds[key],foot,limits)
+                        if jump is None or jump.launched_at<now+delay or player.jump and jump.launched_at<player.jump.ready_at:
+                            continue
+                        candidate=replace(ground,jump=jump)
+                        airborne=separation(candidate.advance(now,time_origin+at,**limits))
                         if airborne<gap:
-                            proposed=replace(proposed,jump=jump)
-                            gap=airborne
+                            proposed,gap=candidate,airborne
                 if gap<best:
                     chosen,best,at_best=proposed,gap,time_origin+at
                 if gap<=0:
@@ -1034,11 +1055,9 @@ def plan_keeper(ball,player,key,team,*,limits,time_origin,delay,quality,dive_spe
         proposed=ground
         future=ground.advance(now,at,**limits)
         if point[2]>1.7 and dive_speed>0:
-            speed=min(dive_speed,math.sqrt(2*GRAVITY*(point[2]-1.7)))
-            start=at-speed/GRAVITY
-            if start>=now+delay and (player.jump is None or start>=player.jump.ready_at):
-                jump=Jump(start,speed,.25)
-                proposed=replace(proposed,jump=jump);future=replace(future,jump=jump)
+            jump=takeoff_jump(ground,now,at,point[2]-1.7,dive_speed,'two',limits)
+            if jump and jump.launched_at>=now+delay and (player.jump is None or jump.launched_at>=player.jump.ready_at):
+                proposed=replace(proposed,jump=jump);future=proposed.advance(now,at,**limits)
         ordinary=hand_plan(proposed,future,point,at,False)
         if ordinary and (best is None or ordinary[0]<best[0]): best=ordinary
         if best and best[0]<=0: break
@@ -1052,13 +1071,25 @@ def plan_keeper(ball,player,key,team,*,limits,time_origin,delay,quality,dive_spe
         if not distance: continue
         direction=tuple(x/distance for x in delta)
         height=min(1.,max(0.,point[2]/takeoff.height))
-        dive=build_dive(key,takeoff,launch,dive_speed*(.35+.65*height),direction,math.pi/(.70+.50*height))
+        # The far leg pushes towards the ball: flatter for low balls, steeper
+        # for high ones (high dives about 3.1 m/s up and 2.7 m/s sideways,
+        # low dives with more sideways and less vertical momentum: Ibrahim
+        # et al. 2019). The 27-49 degree elevations are fitted to those.
+        elevation=math.radians(27+22*height)
+        push=push_speed(dive_speed,elevation)
+        across=push*math.cos(elevation)*push_reach(takeoff.facing,direction)
+        air=tuple(v+across*d for v,d in zip(takeoff.state[2:],direction))
+        if math.hypot(*air)>limits['top']: air=tuple(a*limits['top']/math.hypot(*air) for a in air)
+        dive=build_dive(key,takeoff,launch,push*math.sin(elevation),direction,math.pi/(.70+.50*height))
         if dive is None or at>=dive.landing_at: continue
+        # The body slides until ground braking has stopped it, then stands.
+        dive=replace(dive,push=tuple(a-v for a,v in zip(air,takeoff.state[2:])),
+                     recovery=max(dive.recovery,math.hypot(*air)/limits['brake']))
         # The current pitch movement model is bounded. Do not choose a
         # take-off whose momentum would force a boundary clamp on landing.
         flight=dive.landing_at-launch
         slide=min(dive.recovery,math.hypot(*takeoff.state[2:])/limits['brake'])
-        velocity=takeoff.state[2:]
+        velocity=air
         speed=math.hypot(*velocity)
         distance_factor=flight+slide-.5*limits['brake']*slide**2/speed if speed else flight
         rest=tuple(x+v*distance_factor for x,v in zip(takeoff.position,velocity))

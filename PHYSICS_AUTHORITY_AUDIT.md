@@ -326,3 +326,13 @@ Independent holdout, not used to choose the initial lane shortlist: fixtures/see
 - 186/186 unit tests passed (89.095 s), including new tests for stationary vs moving target, closing defender margin and own-body release rejection. Final bounded turnover fixture changed to fixture 1 seed 2 because old fixture 0 seed 1 no longer turns over; preserves original turnover, continuity, legal kickoff and no-teleport assertions. Final benchmark exactly equals lane experiment bytes; compile and whitespace checks pass.
 
 Legacy regression: three fresh seeded legacy matches (first three fixtures, seeds 0–2) compared against fd0e074 byte-for-byte using sorted JSON: 3/3 identical. The final compact variant's full 30-match replay was not repeated here.
+
+## Take-off model (jumps and dives)
+
+- Height and distance are not separate formulas. The legs give one push at take-off (`movement.plan_takeoff`, `push_speed`): its vertical capacity comes from the rating (jumping reach, or goalkeeper diving), and a flatter push is faster, V·(1+0.3·cos elevation). From then on the centre of mass is a projectile: height, flight time and distance all follow from the take-off velocity.
+- Jumps now keep horizontal momentum in the air, as dives already did; a new cue cannot steer a player who is airborne. Take-off velocity = the run-up kept by the take-off style + the push.
+- One-foot and two-foot take-offs: standing, one foot gives about .77 of the two-foot vertical speed; with a run-up both reach about as high, and one foot keeps more of the run-up (.8 against .5). Header planning tries both and keeps whichever makes the earlier real contact. Keepers' catching jumps use two feet.
+- Direction: forward and sideways pushes are equal; backward pushes are half as strong. Air speed never exceeds the player's top running speed.
+- Keeper dives: the far leg pushes at 27° (low balls) to 49° (high balls) above horizontal, adding sideways speed at take-off; recovery lasts until ground braking stops the slide.
+- Sources: Ibrahim et al. 2019 (keeper push 2.7 m/s sideways, 3.1 m/s up; low dives more horizontal); Wakai & Linthorne 2005 (take-off speed falls as the angle rises); J Appl Biomech 1996 and Tai et al. (one-foot versus two-foot jumps); unipodal against CMJ heights (20–21 cm against 34 cm). The constant 0.3 and the 27–49° range are fitted to those figures; the run-up gain (.08/.18 of V at 3 m/s), the kept shares and the backward share (.5) are estimates.
+- Not yet modelled: a takeoff-foot preference per player, the free leg raising the take-off height on one-foot jumps, rotation for acrobatic actions (bicycle and scissor kicks), and arm swing adding to the jump.

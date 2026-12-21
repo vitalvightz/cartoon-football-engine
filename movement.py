@@ -131,15 +131,88 @@ def ballistic_vertical(speed,time):
     return speed*time-.5*GRAVITY*time*time,speed-GRAVITY*time
 
 
+# Take-off. The legs give one push: the attribute sets its vertical speed V,
+# and a flatter push is faster, V*(1+PUSH_FLAT*cos(elevation)). PUSH_FLAT is
+# fitted to two sources: elite keepers' far-leg push of 2.7 m/s sideways and
+# 3.1 m/s up (Ibrahim et al. 2019), and standing long jumps leaving at about
+# 35 degrees faster than a vertical jump (Wakai & Linthorne 2005).
+PUSH_FLAT=.3
+# Backward pushes are weaker than forward or sideways ones (estimate).
+PUSH_BACK=.5
+# (vertical capacity standing, extra with a full run-up, share of the run-up
+# kept in the air). One foot alone gives about .77 of a two-foot jump's speed
+# (unipodal 20-21 cm against CMJ 34 cm); with a run-up the two styles reach
+# about as high (J Appl Biomech 1996), one foot keeping more of its speed.
+# The run-up gain and kept shares are estimates.
+TAKEOFF={'two':(1.,.08,.5),'one':(.77,.18,.8)}
+RUNUP=3.  # m/s of approach that gives the whole run-up gain (estimate)
+
+
+def push_speed(capacity,elevation):
+    """Push speed (m/s) at an elevation angle (rad) for vertical capacity V."""
+    return capacity*(1+PUSH_FLAT*math.cos(elevation))
+
+
+def push_elevation(capacity,vertical):
+    """Flattest elevation whose push still gives this vertical speed, or None."""
+    top=math.radians(82)  # push_speed*sin peaks here for PUSH_FLAT .3
+    if vertical>push_speed(capacity,top)*math.sin(top): return None
+    low,high=0.,top
+    for _ in range(40):
+        mid=(low+high)/2
+        if push_speed(capacity,mid)*math.sin(mid)<vertical: low=mid
+        else: high=mid
+    return high
+
+
+def push_reach(facing,direction):
+    """Share of the forward horizontal push available in a world direction."""
+    f,r,_=body_frame(facing)
+    forward=direction[0]*f[0]+direction[1]*f[1]
+    side=direction[0]*r[0]+direction[1]*r[1]
+    return 1/math.hypot(forward/(1 if forward>=0 else PUSH_BACK),side)
+
+
+def plan_takeoff(capacity,approach,facing,vertical,wanted,top,foot='two'):
+    """Jump for a planned vertical speed and wanted air velocity (m/s).
+
+    The run-up is braked to the style's kept share; the rest of the push is
+    shared between height and the horizontal change still wanted. Returns
+    (Jump fields: vertical speed, horizontal push) or None if out of reach.
+    """
+    base,gain,kept=TAKEOFF[foot]
+    capacity*=base+gain*min(1.,math.hypot(*approach)/RUNUP)
+    vertical=min(vertical,capacity)
+    elevation=push_elevation(capacity,vertical)
+    if elevation is None or vertical<=0: return None
+    carried=tuple(kept*v for v in approach)
+    change=tuple(w-c for w,c in zip(wanted,carried))
+    size=math.hypot(*change)
+    if size>SPEED_EPSILON:
+        most=push_speed(capacity,elevation)*math.cos(elevation)*push_reach(facing,tuple(c/size for c in change))
+        change=tuple(c*min(1.,most/size) for c in change)
+    # The legs cannot throw the body faster than the player can run.
+    air=tuple(c+d for c,d in zip(carried,change))
+    if math.hypot(*air)>top:
+        air=tuple(a*top/math.hypot(*air) for a in air)
+    return vertical,tuple(a-v for a,v in zip(air,approach))
+
+
 @dataclass(frozen=True)
 class Jump:
-    """Ballistic vertical COM displacement after take-off, with landing recovery."""
+    """Ballistic COM flight after take-off, with landing recovery.
+
+    ``push`` is the horizontal velocity change at take-off. In the air the
+    body keeps its horizontal velocity: a new cue cannot steer it.
+    """
     launched_at: float
     speed: float
     recovery: float
+    push: tuple = (0.,0.)
 
     def __post_init__(self):
-        if not all(math.isfinite(v) for v in (self.launched_at,self.speed,self.recovery)) or self.speed<=0 or self.recovery<=0:
+        if (not all(math.isfinite(v) for v in (self.launched_at,self.speed,self.recovery,*self.push))
+                or len(self.push)!=2 or self.speed<=0 or self.recovery<=0):
             raise ValueError('Invalid jump')
 
     @property
@@ -157,9 +230,9 @@ class Jump:
         z,vz=ballistic_vertical(self.speed,t)
         return max(0,z),vz
 
-    def relaunch(self,time,speed,recovery):
+    def relaunch(self,time,speed,recovery,push=(0.,0.)):
         if time<self.ready_at: raise ValueError('Jump still airborne or recovering')
-        return Jump(time,speed,recovery)
+        return Jump(time,speed,recovery,push)
 
 
 
@@ -178,10 +251,12 @@ class Dive:
     landing_at: float
     recovery: float
     ground_decel: float = 0.
+    # Horizontal velocity change from the leg push at take-off.
+    push: tuple = (0.,0.)
 
     def __post_init__(self):
-        if (len(self.direction)!=2 or not all(math.isfinite(x) for x in
-                (self.launched_at,self.speed,*self.direction,self.rotation_rate,self.landing_at,self.recovery,self.ground_decel))
+        if (len(self.direction)!=2 or len(self.push)!=2 or not all(math.isfinite(x) for x in
+                (self.launched_at,self.speed,*self.direction,self.rotation_rate,self.landing_at,self.recovery,self.ground_decel,*self.push))
                 or self.ground_decel<0 or self.speed<0 or (not self.ground_decel and not self.speed) or self.rotation_rate<=0 or self.landing_at<=self.launched_at
                 or self.recovery<=0 or abs(math.hypot(*self.direction)-1)>1e-8):
             raise ValueError('Invalid dive')
@@ -400,6 +475,7 @@ class PhysicalPlayer:
                 current=replace(current,dive=dive)
                 start=dive.launched_at
             x,y,vx,vy=current.state
+            if start<=dive.launched_at: vx+=dive.push[0]; vy+=dive.push[1]
             flight=0. if dive.ground_decel else max(0.,min(end,dive.landing_at)-start)
             x+=vx*flight; y+=vy*flight
             recovery=max(0.,min(end,dive.ready_at)-max(start,dive.launched_at if dive.ground_decel else dive.landing_at))
@@ -412,6 +488,24 @@ class PhysicalPlayer:
             current=replace(current,state=(x,y,vx,vy))
             if end>dive.ready_at:
                 return replace(current,dive=None)._move(dive.ready_at,end,metrics=metrics,**limits)
+            return current
+        jump=self.jump
+        if jump and start<jump.landing_at and end>jump.launched_at:
+            # Ground movement up to take-off, then free flight: the push is
+            # added once, and no cue can change horizontal velocity in the air.
+            current=self
+            if start<jump.launched_at:
+                current=self._move(start,jump.launched_at,metrics=metrics,**limits)
+                start=jump.launched_at
+            x,y,vx,vy=current.state
+            if start<=jump.launched_at: vx+=jump.push[0]; vy+=jump.push[1]
+            flight=min(end,jump.landing_at)-start
+            x,y=clamp(x+vx*flight,0,105),clamp(y+vy*flight,0,68)
+            if x in (0,105): vx=0.
+            if y in (0,68): vy=0.
+            current=replace(current,state=(x,y,vx,vy))
+            if end>jump.landing_at:
+                return current._move(jump.landing_at,end,metrics=metrics,**limits)
             return current
         if metrics is None:
             state, facing, active = predict_player_movement(
@@ -442,7 +536,7 @@ class PhysicalPlayer:
         same partial tick: identical arithmetic, without re-simulating from
         ``start`` for each time. ``times`` must be ascending.
         """
-        if self.dive is not None:
+        if self.dive is not None or self.jump is not None:
             return [self.advance(start, t, **limits) for t in times]
         first = math.floor(start/dt)
         grid = [(start, self.state, self.facing, self.active, self.pending)]

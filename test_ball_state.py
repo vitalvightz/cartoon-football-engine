@@ -2346,6 +2346,62 @@ class ContinuousExecutionTests(unittest.TestCase):
         self.assertGreater(end.elapsed,state.elapsed)
 
 
+class TakeoffTests(unittest.TestCase):
+    limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
+
+    def test_push_matches_keeper_and_long_jump_data(self):
+        from movement import push_speed
+        # Elite far-leg push on a high dive: 2.7 m/s sideways, 3.1 m/s up.
+        push=push_speed(3.4,math.radians(49))
+        self.assertAlmostEqual(push*math.cos(math.radians(49)),2.7,delta=.3)
+        self.assertAlmostEqual(push*math.sin(math.radians(49)),3.1,delta=.3)
+        # A flatter push is faster, so height trades against distance.
+        def flight(degrees):
+            e=math.radians(degrees); u=push_speed(2.8,e)
+            return 2*u*u*math.sin(e)*math.cos(e)/ball.GRAVITY,(u*math.sin(e))**2/(2*ball.GRAVITY)
+        distances,heights=zip(*map(flight,(35,50,65,80)))
+        self.assertEqual(list(heights),sorted(heights))
+        self.assertEqual(list(distances),sorted(distances,reverse=True))
+        self.assertGreater(push_speed(2.8,math.radians(35)),push_speed(2.8,math.pi/2))
+
+    def test_one_and_two_foot_takeoffs(self):
+        from movement import plan_takeoff
+        up=lambda approach,foot: plan_takeoff(3.,approach,0.,10.,(0.,0.),8.,foot)[0]
+        # Standing, two feet jump higher than one; a run-up helps both.
+        self.assertGreater(up((0.,0.),'two'),up((0.,0.),'one')*1.2)
+        self.assertGreater(up((5.,0.),'one'),up((0.,0.),'one'))
+        self.assertGreater(up((5.,0.),'two'),up((0.,0.),'two'))
+        # Keeping running through the jump: one foot carries more of the run-up.
+        kept=lambda foot: 5+plan_takeoff(3.,(5.,0.),0.,2.,(9.,0.),8.,foot)[1][0]
+        self.assertGreater(kept('one'),kept('two'))
+        self.assertLessEqual(kept('one'),8.)
+
+    def test_backward_push_is_weaker_and_air_speed_bounded(self):
+        from movement import plan_takeoff
+        side=lambda wanted: math.hypot(*plan_takeoff(3.,(0.,0.),0.,2.,wanted,8.)[1])
+        self.assertLess(side((-9.,0.)),.6*side((9.,0.)))
+        self.assertAlmostEqual(side((0.,9.)),side((9.,0.)))
+        fast=plan_takeoff(3.,(8.,0.),0.,1.,(20.,0.),8.,'one')[1]
+        self.assertLessEqual(math.hypot(8.+fast[0],fast[1]),8.+1e-9)
+
+    def test_no_steering_in_the_air(self):
+        from dataclasses import replace
+        from movement import PhysicalPlayer, Jump
+        runner=PhysicalPlayer.stationary(0,0,50/105,0).target((90.,34.),0.,0.)
+        moving=runner.advance(0,1.,**self.limits)
+        jump=Jump(1.,3.,.25,(0.,1.))
+        jumping=replace(moving,jump=jump)
+        air=tuple(v+p for v,p in zip(moving.state[2:],jump.push))
+        straight=jumping.advance(1.,1.3,**self.limits)
+        turned=jumping.target((10.,60.),math.pi,1.).advance(1.,1.3,**self.limits)
+        self.assertEqual(straight.state,turned.state)
+        self.assertAlmostEqual(math.dist(straight.position,moving.position),.3*math.hypot(*air))
+        # Split steps give the same flight as one step.
+        many=jumping;prev=1.
+        for t in (1.05,1.1,1.2,1.3): many=many.advance(prev,t,**self.limits);prev=t
+        self.assertLess(math.dist(many.state,straight.state),1e-9)
+
+
 class KeeperDiveTests(unittest.TestCase):
     limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
 
@@ -2365,8 +2421,12 @@ class KeeperDiveTests(unittest.TestCase):
         takeoff=player.advance(0,dive.launched_at,**self.limits)
         self.assertGreater(math.hypot(*takeoff.state[2:]),0.)
         during=player.advance(0,dive.launched_at+.15,**self.limits)
-        self.assertEqual(during.state[2:],takeoff.state[2:])
-        self.assertAlmostEqual(math.dist(takeoff.position,during.position),.15*math.hypot(*takeoff.state[2:]))
+        # The far-leg push adds sideways speed once, at take-off; in the air
+        # horizontal velocity stays constant.
+        air=tuple(v+p for v,p in zip(takeoff.state[2:],dive.push))
+        self.assertGreater(math.hypot(*air),math.hypot(*takeoff.state[2:])+1.)
+        self.assertEqual(during.state[2:],air)
+        self.assertAlmostEqual(math.dist(takeoff.position,during.position),.15*math.hypot(*air))
         upright=body_zones('g',takeoff,dive.launched_at)
         rotated=body_zones('g',during,dive.launched_at+.15)
         head=lambda zones: next(z.centre for z in zones if z.zone=='head')
