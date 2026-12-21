@@ -386,7 +386,14 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
         distance=math.hypot(dx,dy)
         speed=min(top,passing)
     else:
-        speed=min(top,math.sqrt(passing*passing+2*brake*distance),distance/dt if not passing else math.inf)
+        # The braking profile the tick itself keeps: this tick's travel on
+        # its average velocity, (v0 + v1)/2*dt, plus the braking distance
+        # from its end speed v1 to the arrival speed fills the distance. The
+        # continuous sqrt(arrival^2 + 2*brake*distance) lags a tick behind it
+        # and carries a stopping player past the target.
+        closing=max(0.,(vx*dx+vy*dy)/distance) if distance else 0.
+        rest=distance-closing*dt/2+passing*passing/(2*brake)
+        speed=min(top,brake*(math.sqrt(dt*dt/4+2*rest/brake)-dt/2) if rest>0 else 0.,distance/dt if not passing else math.inf)
         if remaining is not None and remaining>dt:
             # Arrive when expected, not early: the uniform-acceleration speed
             # that covers the distance in the remaining time and ends at the
