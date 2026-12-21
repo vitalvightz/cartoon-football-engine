@@ -1103,8 +1103,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     targets,clear,margins=passing.physical_pass_options(
                         origin,physical_states,carrier,options,defenders,physical_shape(i)[carrier],
                         clock,shadow_limits,cue,surface,max_distance=math.inf if physical_mixed_actions else 30, max_speed=ball_logic.striking_speed(eff(carrier,'shot_power')) if physical_mixed_actions else math.inf)
-                    viable=clear or list(margins)
-                    safe=[k for k in viable if margins.get(k,-math.inf)>0]
+                    aerial=passing.physical_aerial_options(origin,targets,ball_logic.striking_speed(eff(carrier,'shot_power')),surface) if physical_mixed_actions else {}
+                    viable=list(dict.fromkeys([*clear,*margins,*aerial]))
+                    safe=[k for k in viable if k in aerial or k in clear and margins.get(k,-math.inf)>0]
                     unthreatened=bool(safe)
                     if viable and not safe:
                         # No unthreatened route: keep the least exposed options.
@@ -1143,8 +1144,15 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     else:
                         distance=math.dist(origin[:2],target)
                         direction=math.atan2(target[1]-origin[1],target[0]-origin[0])
-                        velocity,_,_,_=short_launch(carrier,distance,direction,nearest)
-                        initial,launch_time=frame.launch(carrier,velocity)
+                        delivery=aerial.get(receiver) if receiver in aerial and (receiver not in clear or margins.get(receiver,-math.inf)<=0) else None
+                        if delivery:
+                            skill=(eff(carrier,'long_passing')+eff(carrier,'technique'))/200
+                            launch,_=ball_logic.launch_delivery(origin[:2],target,delivery,skill,clamp((5-nearest)/3,0,1),delivery_shadow_rng,i,
+                                                                 max_speed=ball_logic.striking_speed(eff(carrier,'shot_power')))
+                            initial,launch_time=frame.launch(carrier,launch.velocity,launch.spin)
+                        else:
+                            velocity,_,_,_=short_launch(carrier,distance,direction,nearest)
+                            initial,launch_time=frame.launch(carrier,velocity)
                         if abs(launch_time-clock)>1e-8: raise RuntimeError('Physical clocks diverged')
                         proposed,diagnostic=shadow_execution(initial,carrier,i,receiver,authority=True)
                         outcome=diagnostic['outcomes']['mid_mass']
@@ -1155,7 +1163,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         complete=holder in line[i] and holder!=carrier and not any(e['player'] in line[j] for e in outcome['touches'])
                         event=record_pass(carrier,holder if complete else receiver,'forward' if distance>30 else 'short',complete,'build_up',
                                           list(origin[:2]),physical_end=frame.ball.position)
-                        event.update(intended_receiver=receiver,actual_holder=holder,physical_start=origin,
+                        event.update(delivery=delivery or 'ground',intended_receiver=receiver,actual_holder=holder,physical_start=origin,
                                      physical_end=frame.ball.position,start_clock=launch_time,physical_clock=clock,
                                      last_touch=frame.last_touch,restart=frame.restart,terminal=outcome['terminal'],
                                      touches=outcome['touches'],recovery_windows=outcome['recovery_windows'],
