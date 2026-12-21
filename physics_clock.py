@@ -3,6 +3,10 @@ from dataclasses import dataclass, replace
 from types import MappingProxyType
 from collections.abc import Mapping
 import math
+from body import connected_leg, connected_arms
+
+# Experimental geometry; enable only in isolated validation.
+CONNECTED_LEG_GEOMETRY = False
 from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, effective_mass_range, EFFECTIVE_MASS_RANGES, GROUND_REST_SPEED, ground_launch_speed, ground_motion, swept_contact, in_box, boundary_restart
 from movement import PhysicalPlayer, PlayerIntent, body_frame, BodyPose, Jump, Dive, GRAVITY
 
@@ -176,7 +180,13 @@ def dive_zones(zones,player,time):
 
 
 def body_zones(key,player,time,*,include_control=True):
-    return dive_zones(_upright_body_zones(key,player,time,include_control=include_control),player,time)
+    zones = _upright_body_zones(key,player,time,include_control=include_control)
+    if CONNECTED_LEG_GEOMETRY:
+        neutral = _upright_body_zones(key,player,time,include_control=False)
+        for side in ("left", "right"):
+            zones = connected_leg(zones,neutral,side,body_frame(player.facing)[0])
+        zones = connected_arms(zones,body_frame(player.facing)[0])
+    return dive_zones(zones,player,time)
 
 
 def build_dive(key,player,launch,speed,direction,rotation_rate,recovery=.45):

@@ -1,0 +1,120 @@
+import math
+import unittest
+from body import solve_limb
+
+class BodyGeometryTests(unittest.TestCase):
+    def test_lengths_and_reach(self):
+        root=(0.,0.,1.)
+        for x in range(-10,11):
+            for z in range(-10,11):
+                knee,ankle=solve_limb(root,(x/10,0.,z/10),(1.,0.,0.),.5,.4,max_bend=2.4)
+                self.assertAlmostEqual(math.dist(root,knee),.5)
+                self.assertAlmostEqual(math.dist(knee,ankle),.4)
+                self.assertLessEqual(math.dist(root,ankle),.9+1e-12)
+                self.assertGreaterEqual(math.dist(root,ankle),math.sqrt(.41+.4*math.cos(2.4))-1e-12)
+
+    def test_reachable_target(self):
+        target=(.2,.1,.3)
+        _,end=solve_limb((0.,0.,1.),target,(1.,0.,0.),.5,.4)
+        self.assertLess(math.dist(end,target),1e-12)
+
+    def test_bend_direction(self):
+        knee,_=solve_limb((0.,0.,1.),(0.,0.,.3),(1.,0.,0.),.5,.4)
+        self.assertGreater(knee[0],0)
+
+    def test_folded_equal_segments(self):
+        knee,end=solve_limb((0.,0.,0.),(0.,0.,0.),(1.,0.,0.),.5,.5)
+        self.assertAlmostEqual(math.dist(knee,end),.5)
+
+    def test_invalid_lengths(self):
+        with self.assertRaises(ValueError):
+            solve_limb((0,0,0),(0,0,0),(1,0,0),0,.5)
+
+    def test_connected_collision_geometry(self):
+        from ball import standing_contact_zones
+        from dataclasses import replace
+        from body import connected_leg
+        neutral=standing_contact_zones('p',(0.,0.,0.),(0.,0.,0.),0.)
+        moved=tuple(replace(z,centre=(z.centre[0]+.2,z.centre[1],z.centre[2]+.2)) if z.zone=='left_foot' else z for z in neutral)
+        posed=connected_leg(moved,neutral,'left',(1.,0.))
+        self.assertEqual(len(posed),len(neutral))
+        baseline=connected_leg(neutral,neutral,'left',(1.,0.))
+        tiny=tuple(replace(z,centre=(z.centre[0]+1e-7,*z.centre[1:])) if z.zone=='left_foot' else z for z in neutral)
+        self.assertLess(max(math.dist(a.centre,b.centre) for a,b in zip(baseline,connected_leg(tiny,neutral,'left',(1.,0.)))),1e-5)
+        for a,b in zip(posed,neutral):
+            if a.zone in ('left_shin','left_thigh'):
+                self.assertNotEqual(a.centre,b.centre)
+            elif a.zone!='left_foot':
+                self.assertEqual(a,b)
+
+    def test_stature_scaled_leg_proportions(self):
+        from ball import standing_contact_zones
+        from body import connected_leg
+        from dataclasses import replace
+        for height in (1.55,1.8,2.0):
+            neutral=standing_contact_zones('p',(0.,0.,0.),(0.,0.,0.),0.,height=height)
+            moved=tuple(replace(z,centre=(z.centre[0]+.1,z.centre[1],z.centre[2]+.2)) if z.zone=='left_foot' else z for z in neutral)
+            posed=connected_leg(moved,neutral,'left',(1.,0.))
+            for zone,ratio,spacing in [('left_thigh',.232,.43),('left_shin',.247,.43)]:
+                a,b=[z.centre for z in posed if z.zone==zone]
+                self.assertAlmostEqual(math.dist(a,b),height*ratio*spacing)
+
+    def test_upper_body_reference_lengths(self):
+        from body import segment_lengths
+        for height in (1.55, 1.8, 2.0):
+            lengths = segment_lengths(height)
+            for name, ratio in (('upper_arm', .172), ('forearm', .157), ('trunk', .30)):
+                self.assertAlmostEqual(lengths[name], height * ratio)
+            elbow, wrist = solve_limb((0,0,0), (.1,0,-.3), (0,1,0),
+                                      lengths['upper_arm'], lengths['forearm'])
+            self.assertAlmostEqual(math.dist((0,0,0), elbow), lengths['upper_arm'])
+            self.assertAlmostEqual(math.dist(elbow, wrist), lengths['forearm'])
+        with self.assertRaises(ValueError):
+            segment_lengths(0)
+
+    def test_connected_arms(self):
+        from ball import standing_contact_zones
+        from body import connected_arms, UPPER_ARM, FOREARM
+        from dataclasses import replace
+        for height in (1.55,1.8,2.):
+            neutral=standing_contact_zones('p',(0.,0.,0.),(0.,0.,0.),0.,height=height)
+            for offset in (0.,.000001,.15,.4,1.):
+                moved=tuple(replace(z,centre=(z.centre[0]+offset,*z.centre[1:])) if z.zone=='left_hand' else z for z in neutral)
+                posed=connected_arms(moved,(1.,0.,0.))
+                self.assertEqual([(z.zone,z.radius) for z in posed],[(z.zone,z.radius) for z in neutral])
+                shoulder,mid,lower=[z.centre for z in posed if z.zone=='left_arm']
+                wrist=next(z.centre for z in posed if z.zone=='left_hand')
+                elbow=tuple(2*b-a for a,b in zip(shoulder,mid))
+                self.assertAlmostEqual(math.dist(shoulder,elbow),height*UPPER_ARM)
+                self.assertAlmostEqual(math.dist(elbow,wrist),height*FOREARM)
+                self.assertLess(math.dist(lower,tuple((a+b)/2 for a,b in zip(elbow,wrist))),1e-12)
+                if offset==0: baseline=posed
+                if offset==.000001:
+                    self.assertLess(max(math.dist(a.centre,b.centre) for a,b in zip(baseline,posed)),.0001)
+
+    def test_arm_integration_flag(self):
+        from unittest.mock import patch
+        from movement import PhysicalPlayer
+        from physics_clock import body_zones
+        player=PhysicalPlayer.stationary(0,0,10/105,0)
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',False):
+            legacy=body_zones('p',player,0.)
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            connected=body_zones('p',player,0.)
+        self.assertEqual(len(legacy),len(connected))
+        self.assertTrue(any(a.centre!=b.centre for a,b in zip(legacy,connected) if a.zone.endswith('_arm')))
+        self.assertTrue(all(a==b for a,b in zip(legacy,connected) if not a.zone.endswith(('_arm','_hand','_foot','_shin','_thigh'))))
+
+    def test_foot_rotation_preserves_geometry(self):
+        from ball import standing_contact_zones
+        from body import connected_leg
+        from dataclasses import replace
+        neutral=standing_contact_zones('p',(0.,0.,0.),(0.,0.,0.),0.)
+        for x in (-.6,-.3,0.,.3,.6):
+            moved=tuple(replace(z,centre=(z.centre[0]+x,z.centre[1],z.centre[2]+.3)) if z.zone=='left_foot' else z for z in neutral)
+            posed=connected_leg(moved,neutral,'left',(1.,0.))
+            a=[z.centre for z in moved if z.zone=='left_foot']
+            b=[z.centre for z in posed if z.zone=='left_foot']
+            for i in range(len(a)):
+                for j in range(i):
+                    self.assertAlmostEqual(math.dist(a[i],a[j]),math.dist(b[i],b[j]))
