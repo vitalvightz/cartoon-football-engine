@@ -84,7 +84,7 @@ def lane_margin(origin, velocity, flight, defenders, players, cue, limits, surfa
     return margin
 
 
-def physical_pass_options(origin, players, carrier, options, defenders, kicker_target, clock, limits, cue, surface, release_ticks=None, max_distance=30):
+def physical_pass_options(origin, players, carrier, options, defenders, kicker_target, clock, limits, cue, surface, release_ticks=None, max_distance=30, max_speed=math.inf):
     """Forecast actual target geometry and check nominal release clearance."""
     from ball import BallState, routine_ground_pass_speed, PHYSICS_DT
     from physics_clock import trace_live_pass
@@ -97,6 +97,7 @@ def physical_pass_options(origin, players, carrier, options, defenders, kicker_t
         distance=min(max_distance,math.dist(origin[:2],target))
         if distance<.486: continue
         speed=routine_ground_pass_speed(distance,surface)
+        if speed>max_speed: continue
         velocity=tuple(speed*(b-a)/distance for a,b in zip(origin[:2],target))+(0.,)
         # Conservative candidate radius, including current speeds above the nominal cap.
         blockers={k:p for k,p in players.items() if k not in (carrier,option)
