@@ -315,11 +315,13 @@ def plan_receiving_control(ball, player, key, *, limits, time_origin, reaction_d
 plan_foot_control=plan_receiving_control
 
 
-def earliest_reach(ball, path, key, player, delay, *, limits, time_origin, max_ticks=1920, jump_speed=None, face_launch=False, prune=False):
+def earliest_reach(ball, path, key, player, delay, *, limits, time_origin, max_ticks=1920, jump_speed=None, face_launch=False, prune=False, bounded=False):
     """Closest legal-zone approach of one player to a forecast ball path: (gap, absolute time, intent).
 
     gap<=0 means the player's executable movement (and optional jump) can
     touch the path. A coarse 60-tick cue search; the shared sweep still decides contact.
+    bounded skips sample times the body provably cannot reach, without integrating
+    movement: the first touch is unchanged, the closest miss is not reported.
     """
     now=time_origin+ball.elapsed
     def target_at(point):
@@ -348,6 +350,14 @@ def earliest_reach(ball, path, key, player, delay, *, limits, time_origin, max_t
         point=path.position_at(at)
         if prune and math.dist(player.position,point[:2])>max(limits['top'],math.hypot(*player.state[2:]))*(at-ball.elapsed)+3.6:
             continue
+        if bounded:
+            # step_player_si never exceeds max(top, current speed) nor changes
+            # velocity faster than max(accel, brake); 1.5 m encloses every legal
+            # zone's horizontal offset (upright lean included) plus ball radius.
+            speed=math.hypot(*player.state[2:]); tau=at-ball.elapsed
+            rate=max(limits['accel'],limits['brake'])
+            if math.dist(player.position,point[:2])>min(speed*tau+.5*rate*tau*tau,max(limits['top'],speed)*tau)+1.5:
+                continue
         proposed=target_at(point)
         future=proposed.advance(now,time_origin+at,**limits)
         def separation(snapshot):

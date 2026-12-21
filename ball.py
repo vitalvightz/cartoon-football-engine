@@ -605,9 +605,10 @@ class MovingContact:
     action: str | None = None
 
     def __post_init__(self):
+        vectors=(self.centre,self.velocity,self.swing_velocity)
+        # A sum of three finite floats is finite; any NaN or infinity propagates.
         if not self.player or not isinstance(self.zone,str) or not self.zone or not math.isfinite(self.radius) or self.radius<=0 or not math.isfinite(self.active_from) or not 0<=self.active_from<self.active_until or any(
-            not isinstance(v,tuple) or len(v)!=3 or not all(math.isfinite(x) for x in v)
-            for v in (self.centre,self.velocity,self.swing_velocity)):
+            not isinstance(v,tuple) or len(v)!=3 or not math.isfinite(v[0]+v[1]+v[2]) for v in vectors):
             raise ValueError("Invalid moving contact zone")
         if self.control_quality is not None and (self.zone.split('_')[-1] not in ('foot','thigh','chest','head','hand') or
                 not math.isfinite(self.control_quality) or not 0<=self.control_quality<=1):
