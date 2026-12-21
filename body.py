@@ -1,9 +1,23 @@
 """Connected two-segment limb geometry. No independent physics or animation clock."""
 import math
 
-# Nominal stature ratios; upper-body values are provisional reference lengths.
-THIGH, SHIN = .232, .247
-UPPER_ARM, FOREARM, TRUNK = .172, .157, .30
+# Joint landmark heights above the floor as fractions of stature: Drillis and
+# Contini (1966), as tabulated in Winter (2009), Fig. 4.1. Segment lengths are
+# their differences, so the limb chain is consistent by construction.
+ANKLE, KNEE, HIP, WRIST, ELBOW, SHOULDER = .039, .285, .530, .485, .630, .818
+THIGH, SHIN = HIP-KNEE, KNEE-ANKLE
+UPPER_ARM, FOREARM, TRUNK = SHOULDER-ELBOW, ELBOW-WRIST, SHOULDER-HIP
+# Upper thigh sphere height in ball.standing_contact_zones' layout (stature units).
+THIGH_SPHERE = .45
+
+# Adult reference ranges of motion, AAOS (Norkin and White, Measurement of
+# Joint Motion, 5th ed., 2016), measured from anatomical neutral.
+HIP_FLEXION = tuple(map(math.radians, (-30, 120)))
+HIP_ABDUCTION = tuple(map(math.radians, (-30, 45)))
+KNEE_FLEXION = math.radians(135)
+SHOULDER_FLEXION = tuple(map(math.radians, (-60, 180)))
+SHOULDER_ABDUCTION = math.radians(-40)
+ELBOW_FLEXION = math.radians(150)
 
 
 def segment_lengths(height):
@@ -82,8 +96,6 @@ def hip_angles(hip, knee, forward, side):
     return math.atan2(ahead,-z), math.atan2(across,math.hypot(ahead,z))
 
 
-HIP_FLEXION = tuple(map(math.radians, (-25, 115)))
-HIP_ABDUCTION = tuple(map(math.radians, (-20, 40)))
 
 
 def solve_leg(hip, target, floor, upper, lower, forward, side):
@@ -91,7 +103,7 @@ def solve_leg(hip, target, floor, upper, lower, forward, side):
     bend=(*forward[:2],0.)
 
     def solve(at):
-        return solve_limb(hip,at,bend,upper,lower,max_bend=math.radians(135))
+        return solve_limb(hip,at,bend,upper,lower,max_bend=KNEE_FLEXION)
 
     def allowed(knee):
         flex,abduction=hip_angles(hip,knee,forward,side)
@@ -133,7 +145,7 @@ def connected_leg(zones, neutral, side, forward, *, ground=0.):
     axis=tuple((b-a)/math.dist(*thighs) for a,b in zip(*thighs))
     height=next(z.radius for z in neutral if z.zone==foot)/.04
     upper,lower=THIGH*height,SHIN*height
-    hip=tuple(a+.0383333333333333*height*b for a,b in zip(thighs[-1],axis))
+    hip=tuple(a+(HIP-THIGH_SPHERE)*height*b for a,b in zip(thighs[-1],axis))
     radius=next(z.radius for z in neutral if z.zone==foot)
     knee,end=solve_leg(hip,target,ground+radius,upper,lower,forward,side)
     from dataclasses import replace
@@ -164,6 +176,20 @@ def connected_leg(zones, neutral, side, forward, *, ground=0.):
     return tuple(out)
 
 
+# Upper arm sphere height in ball.standing_contact_zones' layout (stature units).
+ARM_SPHERE = .77
+
+
+def trunk_axis(zones):
+    """Unit vector from the torso spheres to the chest spheres."""
+    def mean(name):
+        points = [z.centre for z in zones if z.zone == name]
+        return tuple(sum(p[i] for p in points)/len(points) for i in range(3))
+    delta = tuple(b-a for a,b in zip(mean('torso'), mean('chest')))
+    length = math.hypot(*delta)
+    return tuple(v/length for v in delta)
+
+
 def connected_arms(zones, forward):
     """Repose existing arm spheres from shoulder, elbow and hand targets."""
     from dataclasses import replace
@@ -171,8 +197,11 @@ def connected_arms(zones, forward):
     for side in ('left', 'right'):
         indices = [i for i,z in enumerate(zones) if z.zone == side+'_arm']
         hand = next(i for i,z in enumerate(zones) if z.zone == side+'_hand')
-        shoulder = zones[indices[0]].centre
         height = zones[hand].radius/.04
+        # The glenohumeral joint sits above the shoulder collider sphere,
+        # along the trunk's own axis (so trunk lean carries it).
+        up = trunk_axis(zones)
+        shoulder = tuple(c+(SHOULDER-ARM_SPHERE)*height*u for c,u in zip(zones[indices[0]].centre, up))
         # Transport the resting elbow plane to the wrist direction. Projecting
         # a fixed pole onto that direction flips the elbow when they coincide.
         # The forward/down reach plane keeps the wrist away from both the
@@ -197,9 +226,27 @@ def connected_arms(zones, forward):
         carry = sum(a*b for a,b in zip(pole,axis))/(1+sum(a*b for a,b in zip(rest,axis)))
         bend = tuple(p-carry*(a+b) for p,a,b in zip(pole,rest,axis))
         target = tuple(a+b for a,b in zip(shoulder,delta))
-        elbow, wrist = solve_limb(shoulder, target, bend,
-                                  UPPER_ARM*height, FOREARM*height,
-                                  max_bend=math.radians(145))
+        upper, lower = UPPER_ARM*height, FOREARM*height
+        def solve(at):
+            return solve_limb(shoulder, at, bend, upper, lower, max_bend=ELBOW_FLEXION)
+        def allowed(elbow):
+            flexion, abduction = hip_angles(shoulder, elbow, forward, side)
+            return SHOULDER_FLEXION[0] <= flexion <= SHOULDER_FLEXION[1] and abduction >= SHOULDER_ABDUCTION
+        elbow, wrist = solve(target)
+        if not allowed(elbow):
+            # As at the hip: shorten the reach towards the resting arm until
+            # the shoulder is back inside its range.
+            hanging = tuple(s+.999*(upper+lower)*r for s,r in zip(shoulder, rest))
+            low, high = 0., 1.
+            elbow, wrist = solve(hanging)
+            for _ in range(18):
+                mid = (low+high)/2
+                candidate = solve(tuple(a+mid*(b-a) for a,b in zip(hanging, target)))
+                if allowed(candidate[0]):
+                    low = mid
+                    elbow, wrist = candidate
+                else:
+                    high = mid
         out[indices[1]] = replace(zones[indices[1]], centre=tuple((a+b)/2 for a,b in zip(shoulder,elbow)))
         out[indices[2]] = replace(zones[indices[2]], centre=tuple((a+b)/2 for a,b in zip(elbow,wrist)))
         out[hand] = replace(zones[hand], centre=wrist)
