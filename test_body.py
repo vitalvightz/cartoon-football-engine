@@ -148,3 +148,27 @@ class BodyGeometryTests(unittest.TestCase):
                 self.assertAlmostEqual(math.hypot(
                     x/math.radians(45 if forward > 0 else 20), y/math.radians(25)), 1.)
         self.assertEqual(bounded_lean((.1,.1)), (.1,.1))
+
+    def test_hip_limits_keep_connected_segments(self):
+        from body import HIP_ABDUCTION, HIP_FLEXION, hip_angles, solve_leg
+        hip = (0.,0.,.86)
+        for side in ('left','right'):
+            for z in (-.1,.07,.45,.75,1.):
+                for x in (-1.,-.3,0.,.3,1.):
+                    for y in (-1.,-.3,0.,.3,1.):
+                        knee,ankle=solve_leg(hip,(x,y,z),.07,.42,.45,(1.,0.),side)
+                        flex,abduction=hip_angles(hip,knee,(1.,0.),side)
+                        self.assertTrue(HIP_FLEXION[0]<=flex<=HIP_FLEXION[1])
+                        self.assertTrue(HIP_ABDUCTION[0]<=abduction<=HIP_ABDUCTION[1])
+                        self.assertAlmostEqual(math.dist(hip,knee),.42)
+                        self.assertAlmostEqual(math.dist(knee,ankle),.45)
+                        self.assertGreaterEqual(ankle[2]+1e-12,.07)
+
+    def test_ankle_roll_mirrors_inversion_and_eversion(self):
+        from body import ankle_tilt
+        _, left = ankle_tilt((0.,-1.,1.),(1.,0.),.1,.06,'left')
+        _, right = ankle_tilt((0.,1.,1.),(1.,0.),.1,.06,'right')
+        self.assertAlmostEqual(left,math.radians(45-23))
+        self.assertAlmostEqual(right,-left)
+        _, left = ankle_tilt((0.,1.,1.),(1.,0.),.1,.06,'left')
+        self.assertAlmostEqual(left,-math.radians(45-12))

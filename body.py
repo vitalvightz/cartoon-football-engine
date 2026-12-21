@@ -51,11 +51,13 @@ def bounded_lean(lean):
     return tuple(angle / scale for angle in lean)
 
 
-def ankle_tilt(shin, forward, clearance, half_length):
+def ankle_tilt(shin, forward, clearance, half_length, side):
     pitch = -math.atan2(sum(a*b for a,b in zip(shin, forward[:2])), shin[2])
     roll = -math.atan2(shin[1]*forward[0]-shin[0]*forward[1], shin[2])
     pitch += max(math.radians(-45), min(math.radians(20), -pitch))
-    roll += max(math.radians(-15), min(math.radians(15), -roll))
+    # Brockett and Chapman (2016): about 23° inversion and 12° eversion.
+    sign=1 if side=='left' else -1
+    roll += sign*max(math.radians(-23), min(math.radians(12), -sign*roll))
     limit = math.asin(min(1., max(0., clearance) / half_length))
     return max(-limit, min(limit, pitch)), roll
 
@@ -71,6 +73,48 @@ def leg_target(hip, target, floor, upper, lower, forward):
     scale = min(1., reach/span) if span else 1.
     return (hip[0]+scale*(ahead*forward[0]-across*forward[1]),
             hip[1]+scale*(ahead*forward[1]+across*forward[0]), hip[2]+z)
+
+
+def hip_angles(hip, knee, forward, side):
+    x,y,z = (b-a for a,b in zip(hip,knee))
+    ahead=x*forward[0]+y*forward[1]
+    across=(y*forward[0]-x*forward[1])*(1 if side=='left' else -1)
+    return math.atan2(ahead,-z), math.atan2(across,math.hypot(ahead,z))
+
+
+HIP_FLEXION = tuple(map(math.radians, (-25, 115)))
+HIP_ABDUCTION = tuple(map(math.radians, (-20, 40)))
+
+
+def solve_leg(hip, target, floor, upper, lower, forward, side):
+    ankle=leg_target(hip,target,floor,upper,lower,forward)
+    bend=(*forward[:2],0.)
+
+    def solve(at):
+        return solve_limb(hip,at,bend,upper,lower,max_bend=math.radians(135))
+
+    def allowed(knee):
+        flex,abduction=hip_angles(hip,knee,forward,side)
+        return HIP_FLEXION[0]<=flex<=HIP_FLEXION[1] and HIP_ABDUCTION[0]<=abduction<=HIP_ABDUCTION[1]
+
+    knee,end=solve(ankle)
+    if allowed(knee):
+        return knee,end
+    # Shorten the requested excursion towards a grounded stance. Re-solve
+    # both segments so a joint limit cannot separate the ankle from the knee.
+    rest=leg_target(hip,(hip[0],hip[1],floor),floor,upper,lower,forward)
+    knee,end=solve(rest)
+    low,high=0.,1.
+    for _ in range(18):
+        mid=(low+high)/2
+        trial=tuple(a+mid*(b-a) for a,b in zip(rest,ankle))
+        candidate,foot=solve(trial)
+        if allowed(candidate):
+            low=mid
+            knee,end=candidate,foot
+        else:
+            high=mid
+    return knee,end
 
 
 def connected_leg(zones, neutral, side, forward, *, ground=0.):
@@ -91,11 +135,10 @@ def connected_leg(zones, neutral, side, forward, *, ground=0.):
     upper,lower=THIGH*height,SHIN*height
     hip=tuple(a+.0383333333333333*height*b for a,b in zip(thighs[-1],axis))
     radius=next(z.radius for z in neutral if z.zone==foot)
-    ankle=leg_target(hip,target,ground+radius,upper,lower,forward)
-    knee,end=solve_limb(hip,ankle,(*forward[:2],0.),upper,lower,max_bend=math.radians(135))
+    knee,end=solve_leg(hip,target,ground+radius,upper,lower,forward,side)
     from dataclasses import replace
     shin_axis=tuple(k-e for k,e in zip(knee,end))
-    pitch,roll=ankle_tilt(shin_axis,forward,end[2]-ground-radius,.035*height)
+    pitch,roll=ankle_tilt(shin_axis,forward,end[2]-ground-radius,.035*height,side)
     cp,sp,cr,sr=math.cos(pitch),math.sin(pitch),math.cos(roll),math.sin(roll)
     out=[]
     fractions={shin: iter((.35,.78)), thigh: iter((.18,.61))}
