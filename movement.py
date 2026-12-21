@@ -420,9 +420,11 @@ class PhysicalPlayer:
             k = max(0, math.ceil(t/dt)-first-1)
             while len(grid) <= k:
                 at, state, facing, active, pending = grid[-1]
-                end = (first+len(grid))*dt
-                state, facing, active = step_reacting_player(state, facing, active, pending, at, end-at, **limits)
-                grid.append((end, state, facing, active, None if active == pending else pending))
+                end = max(start, (first+len(grid))*dt)
+                if end > at:
+                    state, facing, active = step_reacting_player(state, facing, active, pending, at, end-at, **limits)
+                    if active == pending: pending = None
+                grid.append((end, state, facing, active, pending))
             at, state, facing, active, pending = grid[k]
             if t > at:
                 state, facing, active = step_reacting_player(state, facing, active, pending, at, t-at, **limits)
