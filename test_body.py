@@ -384,7 +384,7 @@ class StatureTests(unittest.TestCase):
                     self.assertTrue(all(z.centre[2]>=z.radius-1e-9 for z in zones))
 
 
-def _gait_run(height=1.8, target=(80.,34.), top=8., stop_at=None, turn=None, seconds=6.):
+def _gait_run(height=1.8, target=(80.,34.), top=8., stop_at=None, turn=None, seconds=6., style=None):
     """Drive one player on the live movement model; pose feet every tick."""
     import physics_clock as pc
     from unittest.mock import patch
@@ -392,6 +392,10 @@ def _gait_run(height=1.8, target=(80.,34.), top=8., stop_at=None, turn=None, sec
     limits=dict(top=top,accel=4.,brake=5.,turn_rate=4.,side_speed=min(4.,top),back_speed=min(3.,top))
     dt=1/240
     player=pc.with_gait('k',PhysicalPlayer.stationary(0,0,20/105,0.,height).target(target,0.,0.),0.)
+    from dataclasses import replace
+    from body import STYLE
+    # The published norm unless a test asks for a player's own style.
+    player=replace(player,gait=replace(player.gait,style=style or STYLE))
     rows=[]
     with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
         for i in range(round(seconds/dt)):
@@ -690,7 +694,7 @@ class ArmSwingTests(unittest.TestCase):
 
     def test_shoulder_range_and_elbow_bend_follow_the_gait(self):
         import math
-        for top,low,high,elbow in ((1.4,20,35,20),(3.5,55,70,90),(8.,85,105,90)):
+        for top,low,high,elbow in ((1.4,20,35,35),(3.5,55,70,92),(8.,85,105,92)):
             rows=_steady(top)
             angles=[r[2].arms for r in rows]
             rom=math.degrees(max(a[0] for a in angles)-min(a[0] for a in angles))
@@ -715,3 +719,55 @@ class ArmSwingTests(unittest.TestCase):
         for a,b in zip(rows,rows[1:]):
             for s in ('left','right'):
                 self.assertLess(math.dist(hand(a,s),hand(b,s))*240,2*8.)
+
+
+class StyleTests(unittest.TestCase):
+    def test_styles_cluster_near_the_norm_within_bounds(self):
+        from body import movement_style, STYLE_SPREAD, MAX_ASYMMETRY
+        styles=[movement_style(f'p{i}') for i in range(3000)]
+        for name,(norm,spread,limit) in STYLE_SPREAD.items():
+            values=[getattr(s,name) for s in styles]
+            z=[(v-norm)/spread for v in values]
+            self.assertLessEqual(max(map(abs,z)),limit+1e-9,name)
+            self.assertLess(abs(sum(z)/len(z)),.08,name)
+            # Most players near the norm, few at the edges.
+            self.assertGreater(sum(abs(x)<1 for x in z)/len(z),.62,name)
+            self.assertLess(sum(abs(x)>1.5 for x in z)/len(z),.16,name)
+        self.assertTrue(all(abs(s.arm_asymmetry)<=MAX_ASYMMETRY for s in styles))
+        # Left-dominant swing is the more common, as measured.
+        self.assertGreater(sum(s.arm_asymmetry>0 for s in styles),1.3*sum(s.arm_asymmetry<0 for s in styles))
+        self.assertTrue(all(s.arm_width>=0 for s in styles))
+
+    def test_style_is_fixed_per_player(self):
+        from body import movement_style
+        self.assertEqual(movement_style('Peppa'),movement_style('Peppa'))
+        self.assertNotEqual(movement_style('Peppa'),movement_style('Finn'))
+
+    def test_style_shapes_every_gait_within_anatomy(self):
+        from body import Style, SHOULDER_FLEXION
+        lopsided=Style(arm_swing=1.6,arm_asymmetry=.25,walk_elbow=math.radians(43),
+                       run_elbow=math.radians(116),arm_width=math.radians(9.8),pelvis=1.4)
+        for top in (1.4,3.5,8.):
+            rows=_gait_run(top=top,target=(90.,34.),seconds=9.,style=lopsided)
+            steady=[r for r in rows if r[1]==top][-240:]
+            left=[r[2].arms[0] for r in steady]; right=[r[2].arms[1] for r in steady]
+            # The left arm swings 25% more than the right at every speed.
+            ratio=(max(right)-min(right))/(max(left)-min(left))
+            self.assertAlmostEqual(ratio,.75,delta=.02)
+            elbow=steady[-1][2].arms[2]
+            self.assertAlmostEqual(elbow,lopsided.walk_elbow if top<2 else lopsided.run_elbow,delta=.01)
+            for r in rows:
+                for angle in r[2].arms[:2]:
+                    self.assertTrue(SHOULDER_FLEXION[0]<=angle<=SHOULDER_FLEXION[1])
+                # The hands never pass into the trunk.
+                trunk=[z for z in r[4] if z.zone in ('torso','chest')]
+                for side in ('left','right'):
+                    hand=next(z for z in r[4] if z.zone==side+'_hand')
+                    self.assertTrue(all(math.dist(hand.centre,z.centre)>z.radius for z in trunk),(top,r[0],side))
+        # Through a sprint start, a stop and a turn the style stays continuous.
+        for kw in (dict(target=(30.,34.),seconds=4.),dict(turn=(2.,(40.,60.)))):
+            rows=_gait_run(style=lopsided,**kw)
+            for a,b in zip(rows,rows[1:]):
+                for s in ('left','right'):
+                    ha=next(z.centre for z in a[4] if z.zone==s+'_hand'); hb=next(z.centre for z in b[4] if z.zone==s+'_hand')
+                    self.assertLess(math.dist(ha,hb)*240,2*8.)

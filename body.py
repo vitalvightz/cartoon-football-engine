@@ -240,7 +240,7 @@ def connected_arms(zones, forward, swing=None):
         target = tuple(a+b for a,b in zip(shoulder,delta))
         upper, lower = UPPER_ARM*height, FOREARM*height
         if swing and side in swing:
-            angle, elbow_angle = swing[side]
+            angle, elbow_angle, width = swing[side]
             along = sum(a*b for a,b in zip(forward, up))
             ahead = tuple(f-along*u for f,u in zip((*forward[:2], 0.), up))
             size = math.hypot(*ahead)
@@ -248,7 +248,25 @@ def connected_arms(zones, forward, swing=None):
             def direction(a):
                 return tuple(math.sin(a)*f-math.cos(a)*u for f,u in zip(ahead, up))
             elbow = tuple(s+upper*d for s,d in zip(shoulder, direction(angle)))
-            wrist = tuple(e+lower*d for e,d in zip(elbow, direction(angle+elbow_angle)))
+            # A forearm carried forward turns in towards the midline by the
+            # arm width; hanging, it stays by the side.
+            inward = tuple(-opposite*v for v in lateral)
+            reach = direction(angle+elbow_angle)
+            trunk = [z for z in zones if z.zone in ('torso', 'chest')]
+            def hand_at(turn_in):
+                d = tuple(math.cos(turn_in)*r+math.sin(turn_in)*i for r,i in zip(reach, inward))
+                return tuple(e+lower*v for e,v in zip(elbow, d))
+            def clear(point):
+                return all(math.dist(point, z.centre) > z.radius for z in trunk)
+            turn_in = width*max(0., math.sin(angle+elbow_angle))
+            wrist = hand_at(turn_in)
+            if turn_in and not clear(wrist):
+                # The hand comes in only as far as the trunk lets it.
+                low, high = 0., turn_in
+                for _ in range(14):
+                    mid = (low+high)/2
+                    low, high = (mid, high) if clear(hand_at(mid)) else (low, mid)
+                wrist = hand_at(low)
             out[indices[1]] = replace(zones[indices[1]], centre=tuple((a+b)/2 for a,b in zip(shoulder,elbow)))
             out[indices[2]] = replace(zones[indices[2]], centre=tuple((a+b)/2 for a,b in zip(elbow,wrist)))
             out[hand] = replace(zones[hand], centre=wrist)
@@ -316,7 +334,7 @@ def gait_timing(speed, height):
     return stride, stride/speed, min(MAX_DUTY, CONTACT_LENGTH*hip/stride)
 
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -329,6 +347,51 @@ class Foot:
 
 
 @dataclass(frozen=True)
+class Style:
+    """One player's persistent way of moving, as departures from the norm.
+
+    Each scales or replaces a value of the shared gait model, so it carries
+    through walking, running, sprinting, speeding up, braking and turning.
+    """
+    arm_swing: float = 1.         # shoulder swing range, times the norm
+    arm_asymmetry: float = 0.     # (left-right)/larger swing; positive: left swings more
+    walk_elbow: float = math.radians(35)
+    run_elbow: float = math.radians(92)
+    arm_width: float = math.radians(5)   # forearm turned in towards the midline
+    pelvis: float = 1.            # pelvis rotation and list, times the norm
+
+
+STYLE = Style()
+
+# Spread between people, as (norm, standard deviation, hard limit in SD).
+# Arm swing range 25.9 ± 10.3° walking (Punt et al. 2015, PLoS One); the
+# asymmetry index averages 12.5 ± 24 with left-dominant swing about twice as
+# common, above 50 counts as abnormal (Kuhtz-Buschbeck et al. 2008; Killeen
+# et al. 2018), so athletes keep within ±25; elbow 0.61 ± 0.07 rad walking
+# and 1.61 ± 0.27 rad running (Pontzer et al. 2019); pelvis rotation range
+# about 10-16° in running men (IMU study, Sensors 2023), ±20%. Arm width has
+# no published spread: an estimate of 5 ± 3°, never across the body.
+STYLE_SPREAD = dict(
+    arm_swing=(1., .3, 2.), arm_asymmetry=(.06, .12, 2.),
+    walk_elbow=(math.radians(35), math.radians(4), 2.),
+    run_elbow=(math.radians(92), math.radians(12), 2.),
+    arm_width=(math.radians(5), math.radians(3), 1.6), pelvis=(1., .2, 2.))
+MAX_ASYMMETRY = .25
+
+
+def movement_style(key):
+    """A player's persistent style: each trait drawn once from a normal
+    spread, cut at two standard deviations, so most sit near the norm."""
+    import random
+    rng = random.Random(f'{key}:movement')
+    values = {}
+    for name, (norm, spread, limit) in STYLE_SPREAD.items():
+        values[name] = norm+spread*max(-limit, min(limit, rng.gauss(0., 1.)))
+    values['arm_asymmetry'] = max(-MAX_ASYMMETRY, min(MAX_ASYMMETRY, values['arm_asymmetry']))
+    return Style(**values)
+
+
+@dataclass(frozen=True)
 class Gait:
     phase: float                  # strides; left lands at whole, right at half
     left: Foot
@@ -336,6 +399,7 @@ class Gait:
     velocity: tuple = (0., 0.)    # body velocity when the gait last stepped
     lean: tuple = (0., 0.)        # trunk lean (forward, right), radians
     arms: tuple | None = None     # (left shoulder, right shoulder, elbow), radians
+    style: Style = STYLE
 
 
 # Runners carry the trunk about 5-10° forward at a steady speed.
@@ -402,7 +466,7 @@ def touchdown(gait, side, position, velocity, facing, height, time):
     runner's body is in flight and cannot drop to meet a far landing)."""
     point = landing_point(side, position, velocity, facing, height, 0.)
     leg = stance_leg(math.hypot(*velocity), height)
-    pelvis = pelvis_turn(gait.phase, math.hypot(*velocity), height)
+    pelvis = pelvis_turn(gait.phase, math.hypot(*velocity), height, gait.style)
     hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)
            -stance_drop(gait, position, velocity, facing, height, time))
     def reaches(t):
@@ -417,7 +481,7 @@ def touchdown(gait, side, position, velocity, facing, height, time):
     return tuple(h+low*(p-h) for h,p in zip(hip, point))
 
 
-def steady_gait(position, velocity, facing, height, phase, time=None):
+def steady_gait(position, velocity, facing, height, phase, time=None, style=STYLE):
     """The gait of a body that has moved at this velocity for a while."""
     speed = math.hypot(*velocity)
     _, period, duty = gait_timing(speed, height)
@@ -433,8 +497,8 @@ def steady_gait(position, velocity, facing, height, phase, time=None):
             lift = phase-(local-duty)
             back = (local-duty)*period+duty*period*TOUCHDOWN_SHARE
             feet[side] = Foot(tuple(p-v*back+o for p,v,o in zip(position,velocity,offset)), lift, phase-local+1, facing)
-    gait = Gait(phase, feet['left'], feet['right'], tuple(velocity), trunk_lean(velocity, (0., 0.), facing, height))
-    return Gait(gait.phase, gait.left, gait.right, gait.velocity, gait.lean, _arm_angles(gait, height))
+    gait = Gait(phase, feet['left'], feet['right'], tuple(velocity), trunk_lean(velocity, (0., 0.), facing, height), None, style)
+    return replace(gait, arms=_arm_angles(gait, height))
 
 
 def step_gait(gait, position, velocity, facing, height, start, end):
@@ -450,7 +514,7 @@ def step_gait(gait, position, velocity, facing, height, start, end):
     phase = gait.phase+_rate(gait, speed, height)*dt
     # Over a long prediction the history is unknown: use the steady gait.
     if dt > .25:
-        return steady_gait(position, velocity, facing, height, phase)
+        return steady_gait(position, velocity, facing, height, phase, style=gait.style)
     behind_limit = CONTACT_LENGTH*HIP*height*(1-TOUCHDOWN_SHARE)
     feet = {}
     for side, at in SIDES:
@@ -470,7 +534,7 @@ def step_gait(gait, position, velocity, facing, height, start, end):
     def overextended(now, side):
         # A planted foot the hip can no longer reach behind it without
         # extending past its range pushes off (toe-off), as a person's does.
-        pelvis = pelvis_turn(now.phase, speed, height)
+        pelvis = pelvis_turn(now.phase, speed, height, now.style)
         hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)
                -stance_drop(now, position, velocity, facing, height, end))
         foot = getattr(now, side)
@@ -512,14 +576,14 @@ def step_gait(gait, position, velocity, facing, height, start, end):
     target = trunk_lean(velocity, acceleration, facing, height)
     follow = 1-math.exp(-dt/LEAN_TIME)
     lean = tuple(a+follow*(b-a) for a,b in zip(gait.lean, target))
-    new = Gait(phase, feet['left'], feet['right'], tuple(velocity), lean)
+    new = Gait(phase, feet['left'], feet['right'], tuple(velocity), lean, None, gait.style)
     # The arms keep the rhythm but cannot jump when the stride rephases:
     # they turn no faster than about 1000°/s, sprinters' peak shoulder speed.
     target = _arm_angles(new, height)
     previous = target if gait.arms is None else gait.arms
     step = ARM_SPEED*dt
     arms = tuple(p+max(-step, min(step, t-p)) for p,t in zip(previous, target))
-    return Gait(phase, feet['left'], feet['right'], tuple(velocity), lean, arms)
+    return Gait(phase, feet['left'], feet['right'], tuple(velocity), lean, arms, gait.style)
 
 
 # Arm swing, opposite the legs: each shoulder flexes furthest near the other
@@ -527,14 +591,14 @@ def step_gait(gait, position, velocity, facing, height, start, end):
 # nearly straight elbow (about 20°); runners hold the elbow near 90° (Pontzer
 # et al. 2019: 1.5-1.6 rad) and swing wider as they speed up.
 WALK_SWING, RUN_SWING, SPRINT_SWING = map(math.radians, (14, 30, 50))
-WALK_ELBOW, RUN_ELBOW = map(math.radians, (20, 90))
 ARM_SPEED = math.radians(1000)
 
 
 def arm_swing(gait, height):
     """(shoulder, elbow) angles of each arm, as the gait carries them."""
     left, right, elbow = gait.arms or _arm_angles(gait, height)
-    return {'left': (left, elbow), 'right': (right, elbow)}
+    width = gait.style.arm_width
+    return {'left': (left, elbow, width), 'right': (right, elbow, width)}
 
 
 def _arm_angles(gait, height):
@@ -545,10 +609,19 @@ def _arm_angles(gait, height):
     running = min(1., flight/(.2*period/2)) if speed and flight > 0 else 0.
     walk = WALK_SWING*min(1.5, speed/1.4)
     run = RUN_SWING+(SPRINT_SWING-RUN_SWING)*min(1., max(0., (speed-3.)/6.))
-    swing = walk+running*(run-walk)
-    elbow = WALK_ELBOW+running*(RUN_ELBOW-WALK_ELBOW)
+    style = gait.style
+    swing = (walk+running*(run-walk))*style.arm_swing
+    elbow = style.walk_elbow+running*(style.run_elbow-style.walk_elbow)
+    # One arm swings less than the other by the asymmetry index; together
+    # they keep the style's mean swing.
+    lean = style.arm_asymmetry
+    mean = 1-abs(lean)/2
+    left, right = (1. if lean >= 0 else 1+lean)/mean, (1. if lean <= 0 else 1-lean)/mean
+    # Neither arm swings back past the shoulder's 60° of extension (AAOS);
+    # a wide swing is held there with its left-right balance kept.
+    swing *= min(1., -SHOULDER_FLEXION[0]/(swing*max(left, right) or 1.))
     back = math.cos(2*math.pi*gait.phase)
-    return (-swing*back, swing*back, elbow)
+    return (-swing*left*back, swing*right*back, elbow)
 
 
 def foot_yaw(gait, side, facing):
@@ -591,7 +664,7 @@ PELVIS_TURN = tuple(map(math.radians, (4, 8)))
 PELVIS_LIST = tuple(map(math.radians, (5, 7)))
 
 
-def pelvis_turn(phase, speed, height):
+def pelvis_turn(phase, speed, height, style=STYLE):
     """(rotation, list) of the pelvis, each positive with the left hip
     forward or up."""
     _, period, duty = gait_timing(speed, height)
@@ -601,6 +674,7 @@ def pelvis_turn(phase, speed, height):
     turn = walking*PELVIS_TURN[0]+running*(PELVIS_TURN[1]-PELVIS_TURN[0])
     tilt = walking*PELVIS_LIST[0]+running*(PELVIS_LIST[1]-PELVIS_LIST[0])
     middle = duty*TOUCHDOWN_SHARE if speed else 0.      # left mid-stance
+    turn, tilt = turn*style.pelvis, tilt*style.pelvis
     return (turn*math.cos(2*math.pi*phase), tilt*math.cos(2*math.pi*(phase-middle)))
 
 
@@ -701,7 +775,7 @@ def gait_foot(gait, side, position, velocity, facing, height, time, drop):
     ``drop`` below standing: planted, it rolls on its heel or ball as far as
     the leg needs; swinging, it carries the pitch it left or meets the turf with."""
     point, yaw, lift = _foot_path(gait, side, position, velocity, facing, height, time)
-    pelvis = pelvis_turn(gait.phase, math.hypot(*velocity), height)
+    pelvis = pelvis_turn(gait.phase, math.hypot(*velocity), height, gait.style)
     hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)-drop)
     pitch = stance_pitch(hip, point, yaw, height, side, lift, stance_leg(math.hypot(*velocity), height))
     x, y, z = roll_ankle(point, yaw, pitch, height, side)
@@ -745,7 +819,7 @@ def stance_drop(gait, position, velocity, facing, height, time):
     # from nothing to a fifth of the step).
     running = min(1., flight/(.2*period/2)) if speed and flight > 0 else 0.
     leg = stance_leg(speed, height)
-    pelvis = pelvis_turn(gait.phase, speed, height)
+    pelvis = pelvis_turn(gait.phase, speed, height, gait.style)
     drop = 0.
     for side, _ in SIDES:
         point, yaw, lift = _foot_path(gait, side, position, velocity, facing, height, time)
@@ -764,7 +838,7 @@ def stance_drop(gait, position, velocity, facing, height, time):
             base = _hip(side, position, facing, height)
             # Touchdown, then push-off a duty factor of the stride later.
             for reach, phase in ((contact*TOUCHDOWN_SHARE, at), (-contact*(1-TOUCHDOWN_SHARE), at+duty)):
-                pelvis = pelvis_turn(phase, speed, height)
+                pelvis = pelvis_turn(phase, speed, height, gait.style)
                 hip = _hip(side, position, facing, height, pelvis)
                 anchor = tuple(h+reach*u for h,u in zip(base, unit))
                 level = max(level, standing+_hip_rise(side, pelvis, height)-_top(hip, anchor, facing, height, side, leg=leg))
