@@ -4,7 +4,7 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from itertools import combinations
-from body import movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE
+from body import movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE, HIP_JOINT
 import zlib
 
 # Experimental geometry; enable only in isolated validation.
@@ -208,8 +208,8 @@ def _upright_body_zones(key, player, time, *, include_control=True):
         def turned(z):
             if not z.zone.endswith('_thigh'): return z
             sign=1. if z.zone.startswith('left') else -1.
-            ahead,inward=sign*.095*player.height*math.sin(turn),sign*.095*player.height*(1-math.cos(turn))
-            rise=sign*.095*player.height*math.sin(tilt)
+            ahead,inward=sign*HIP_JOINT*player.height*math.sin(turn),sign*HIP_JOINT*player.height*(1-math.cos(turn))
+            rise=sign*HIP_JOINT*player.height*math.sin(tilt)
             return replace(z,centre=(z.centre[0]+ahead*forward[0]-inward*left[0],z.centre[1]+ahead*forward[1]-inward*left[1],z.centre[2]+rise))
         neutral=tuple(map(turned,neutral))
         # The trunk turns into a curve ahead of the hips, about the spine.

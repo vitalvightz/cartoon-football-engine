@@ -651,11 +651,13 @@ class StanceTests(unittest.TestCase):
         self.assertTrue(38<max(flexion)<50,max(flexion))
 
     def test_stance_knee_never_locks_straight(self):
-        # About 10° walking, up to 25° running, even at touchdown and push-off.
-        for top,least in ((1.4,9.5),(3.5,24.5),(8.,24.5)):
+        # About 10° walking; running 17° at 2.78 m/s to 23° at 8.33 m/s at
+        # touchdown and 17-20° at push-off (Willer et al. 2024), the same or
+        # less at top speed: never straighter than those less a deviation.
+        for top,least,most in ((1.4,9.5,12.),(3.5,14.5,21.),(8.,16.,26.2)):
             rows=_steady(top)
             flexion=[_knee_flexion(r[4],s) for r in rows for s in ('left','right') if getattr(r[2],s).lift is None]
-            self.assertGreater(min(flexion),least,(top,min(flexion)))
+            self.assertTrue(least<min(flexion)<most,(top,min(flexion)))
 
     def test_boot_strikes_on_its_heel_and_pushes_off_its_ball(self):
         from body import pose_boot
@@ -884,8 +886,11 @@ class PlacementTests(unittest.TestCase):
     def test_touchdown_distance_follows_walking_jogging_and_sprint_data(self):
         from body import touchdown_share, gait_timing
         # Sprint: the toe .24 of stature ahead (Garden et al., ISBS 2022),
-        # the ankle .77 of a .152-stature foot behind it.
-        for speed,ahead in ((1.34,.19),(3.,.067),(9.,.123)):
+        # the ankle .77 of a .152-stature foot behind it. Jogging: the heel 9 cm
+        # ahead (Heiderscheit et al. 2011), the ankle .23 of a foot before it.
+        # Both are measured from the centre of mass, which a runner's lean
+        # carries .016 (jogging) and .024 (sprinting) of stature past the hip.
+        for speed,ahead in ((1.34,.19),(3.,.085+.016),(9.,.123+.024)):
             _,period,duty=gait_timing(speed,1.8)
             self.assertAlmostEqual(touchdown_share(speed,1.8)*duty*period*speed/1.8,ahead,places=6)
 
