@@ -249,7 +249,9 @@ class PlayerMovementTests(unittest.TestCase):
                 state=step_player_si(*state,90,34,8,4,6,1/240,facing=facing,side_speed=4,back_speed=3)
             return state
         forward,side,back=map(run,(0,math.pi/2,math.pi))
-        for state,speed,distance in ((forward,8,8),(side,4,6),(back,3,4.875)):
+        # Backwards the body also speeds up at half the rate (BACK_ACCEL_SHARE):
+        # 2 m/s^2 to 3 m/s in 1.5 s (2.25 m), then 3 m/s for .5 s.
+        for state,speed,distance in ((forward,8,8),(side,4,6),(back,3,3.75)):
             self.assertAlmostEqual(state[0]-20,distance)
             self.assertAlmostEqual(state[2],speed)
             self.assertEqual((state[1],state[3]),(34,0))
@@ -1589,7 +1591,8 @@ class MovementRestRegressionTests(unittest.TestCase):
             self.assertEqual(facing,0.)
             self.assertLessEqual(state[2],0.)
         self.assertLess(state[0],49)
-        self.assertAlmostEqual(state[2],-3)
+        # Backpedalling speeds up at half the forward rate: 2 m/s after 1 s.
+        self.assertAlmostEqual(state[2],-2)
 
     def test_deadband_exact_boundary_and_equal_heading(self):
         from movement import PhysicalPlayer
@@ -2887,6 +2890,49 @@ class MovingPassDecisionTests(unittest.TestCase):
         self.assertEqual(set(targets),{'left','right'})
         self.assertEqual(clear,['right'])
         self.assertEqual(players['k'].position,(50.,34.))
+
+
+class MovementOrientationTests(unittest.TestCase):
+    limits=dict(top=8.,accel=4.,brake=6.,turn_rate=None,side_speed=4.,back_speed=5.6)
+
+    def drive(self,start,target,watch,seconds):
+        from movement import PlayerIntent, step_reacting_player
+        intent=PlayerIntent(target,0.,0.,0.,watch=watch)
+        state,facing=(*start,0.,0.),0.
+        rows=[]
+        for tick in range(round(seconds*240)):
+            state,facing,_=step_reacting_player(state,facing,intent,None,tick/240,1/240,**self.limits)
+            rows.append((state,facing))
+        return rows
+
+    def test_short_drop_is_backpedalled_watching_the_ball(self):
+        # Facing the ball at +x, a 3 m drop: the player keeps watching.
+        rows=self.drive((50.,34.),(47.,34.),(70.,34.),3.)
+        self.assertTrue(all(abs(f)<1e-9 for _,f in rows))
+        self.assertAlmostEqual(rows[-1][0][0],47.,places=2)
+
+    def test_long_recovery_turns_and_runs_then_watches_again(self):
+        rows=self.drive((50.,34.),(20.,34.),(70.,34.),9.)
+        # Turned to run (hips towards own goal) on the way...
+        self.assertTrue(any(abs(abs(f)-math.pi)<.05 for _,f in rows[240:720]))
+        # ...faster than a 30 m backpedal could (the backward speed cap).
+        self.assertLess(min(s[2] for s,_ in rows),-5.6-1e-6)
+        # ...and faces the play again once there.
+        self.assertAlmostEqual(rows[-1][0][0],20.,places=2)
+        self.assertLess(abs(rows[-1][1]),1e-6)
+
+    def test_sideways_cover_is_shuffled(self):
+        rows=self.drive((50.,34.),(50.,38.),(70.,34.),3.)
+        # The hips stay square to the ball (its bearing shifts as they move).
+        for state,f in rows:
+            self.assertLess(abs(f-math.atan2(34.-state[1],70.-state[0])),math.radians(1))
+        self.assertAlmostEqual(rows[-1][0][1],38.,places=2)
+
+    def test_backward_speeds_up_at_half_rate(self):
+        from movement import step_player_si,BACK_ACCEL_SHARE
+        forward=step_player_si(50,34,0,0,60,34,8,4,6,.25,facing=0.,side_speed=4,back_speed=5.6)
+        back=step_player_si(50,34,0,0,40,34,8,4,6,.25,facing=0.,side_speed=4,back_speed=5.6)
+        self.assertAlmostEqual(-back[2],BACK_ACCEL_SHARE*forward[2])
 
 
 class BoundedPhysicalMatchTests(unittest.TestCase):

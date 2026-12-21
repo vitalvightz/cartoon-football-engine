@@ -88,12 +88,19 @@ class PlayerIntent:
     expected_at: float | None = None
     # Velocity to pass through the target with; None means stop there.
     arrival: tuple | None = None
+    # A point the player keeps an eye on (the ball, an attacker). With one,
+    # the body chooses its heading as it moves (travel_facing): it watches
+    # while backpedalling or shuffling, turns to run over a longer recovery,
+    # and faces the point again once there. ``facing`` is then unused.
+    watch: tuple | None = None
 
     def __post_init__(self):
         if not isinstance(self.target,tuple) or len(self.target)!=2 or not all(math.isfinite(v) for v in (*self.target,self.facing,self.observed_at,self.delay,self.ready_at)) or self.delay<0:
             raise ValueError('Invalid player intent')
         if self.expected_at is not None and (not math.isfinite(self.expected_at) or self.expected_at<self.observed_at):
             raise ValueError('Invalid predicted arrival time')
+        if self.watch is not None and (not isinstance(self.watch,tuple) or len(self.watch)!=2 or not all(math.isfinite(v) for v in self.watch)):
+            raise ValueError('Invalid watch point')
         if self.arrival is not None and (not isinstance(self.arrival,tuple) or len(self.arrival)!=2 or not all(math.isfinite(v) for v in self.arrival)):
             raise ValueError('Invalid arrival velocity')
 
@@ -120,7 +127,10 @@ def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,t
                                  facing=facing,side_speed=side_speed,back_speed=back_speed,
                                  arrival=intent.arrival,
                                  remaining=None if intent.expected_at is None else intent.expected_at-(time+dt-duration if intent is pending else time))
-            facing=step_facing(facing,intent.facing,yaw_rate_limit(speed) if turn_rate is None else turn_rate,duration)
+            heading=intent.facing if intent.watch is None else travel_facing(
+                state[:2],state[2:],facing,intent.target,intent.watch,top=top,accel=accel,
+                side_speed=side_speed,back_speed=back_speed,turn_rate=turn_rate)
+            facing=step_facing(facing,heading,yaw_rate_limit(speed) if turn_rate is None else turn_rate,duration)
     if pending is not None and pending.ready_at<=time+dt:
         active=pending
     return state,facing,active
@@ -289,6 +299,70 @@ def target_facing(position,target,ball_position,fallback):
     return math.atan2(dy,dx) if math.hypot(dx,dy)>SPEED_EPSILON else fallback
 
 
+# Speed and acceleration by direction relative to facing, as shares of the
+# forward values. Backward sprint: about 70% of forward speed (Arata: 5.1
+# against 7.3 m/s; collegiate footballers 29% slower backward, J Sports Sci
+# 2021), and backward acceleration about half of forward (handball players
+# 1.41-1.65 s for 5 m backward against 1.07-1.17 s forward, Frontiers 2023;
+# time from rest goes as 1/sqrt(a)). Sideways shuffle: .5 of top speed
+# reproduces college basketball 5-5 shuffle times (3.6-3.9 s), an estimate.
+SIDE_SPEED_SHARE=.5
+BACK_SPEED_SHARE=.7
+BACK_ACCEL_SHARE=.5
+
+
+def direction_shares(facing,direction):
+    """(forward, lateral) components of a unit direction in the body frame."""
+    f,r,_=body_frame(facing)
+    return direction[0]*f[0]+direction[1]*f[1],direction[0]*r[0]+direction[1]*r[1]
+
+
+def _cover_time(distance,cap,accel,start=0.):
+    """Time to cover a distance speeding up from ``start`` to ``cap``."""
+    start=min(max(0.,start),cap)
+    ramp=(cap*cap-start*start)/(2*accel)
+    if distance<=ramp:
+        return (math.sqrt(start*start+2*accel*distance)-start)/accel
+    return (cap-start)/accel+(distance-ramp)/cap
+
+
+# A player keeps watching the play (backpedalling or shuffling) while that
+# costs at most this much time against turning to run (an estimate).
+MONITOR_MARGIN=.3
+
+
+def travel_facing(position,velocity,facing,target,watch,*,top,accel,side_speed,back_speed,turn_rate=None,**_):
+    """Heading for moving to ``target`` while watching ``watch``.
+
+    Keeping the watch heading moves the body backwards or sideways, slower
+    and with less acceleration; turning the hips costs turning time but then
+    runs forwards. The player keeps watching unless turning to run is
+    faster by more than MONITOR_MARGIN: short drops are backpedalled, long
+    recoveries run. With nothing to watch the player faces the run.
+    """
+    dx,dy=target[0]-position[0],target[1]-position[1]
+    distance=math.hypot(dx,dy)
+    look=None
+    if watch is not None:
+        wx,wy=watch[0]-position[0],watch[1]-position[1]
+        if math.hypot(wx,wy)>SPEED_EPSILON: look=math.atan2(wy,wx)
+    if distance<=SPEED_EPSILON:
+        return look if look is not None else facing
+    run=math.atan2(dy,dx)
+    if look is None:
+        return run
+    speed=math.hypot(*velocity)
+    rate=yaw_rate_limit(speed) if turn_rate is None else turn_rate
+    along=(velocity[0]*dx+velocity[1]*dy)/distance
+    unit=(dx/distance,dy/distance)
+    ahead,across=direction_shares(look,unit)
+    cap=min(top,1/math.hypot(ahead/(top if ahead>=0 else back_speed),across/side_speed))
+    gain=accel/math.hypot(ahead/(1. if ahead>=0 else BACK_ACCEL_SHARE),across)
+    watching=abs(math.remainder(look-facing,math.tau))/rate+_cover_time(distance,cap,gain,along)
+    running=abs(math.remainder(run-facing,math.tau))/rate+_cover_time(distance,top,accel,along)
+    return look if watching<=running+MONITOR_MARGIN else run
+
+
 def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None,arrival=None,remaining=None):
     """Move towards a target using metres, seconds and explicit physical limits.
 
@@ -326,6 +400,8 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
             forward=(dx*f[0]+dy*f[1])/distance
             lateral=(dx*r[0]+dy*r[1])/distance
             speed=min(speed,1/math.hypot(forward/(top if forward>=0 else back_speed),lateral/side_speed))
+            # Speeding up backwards is weaker than forwards (BACK_ACCEL_SHARE).
+            accel=accel/math.hypot(forward/(1. if forward>=0 else BACK_ACCEL_SHARE),lateral)
     ux,uy=(dx/distance*speed,dy/distance*speed) if distance else (0,0)
     dvx,dvy=ux-vx,uy-vy
     current=math.hypot(vx,vy)
@@ -557,10 +633,10 @@ class PhysicalPlayer:
                                pending=None if active == self.pending else self.pending), start, t))
         return out
 
-    def target(self, xy, facing, time, delay=0., *, expected_at=None, arrival=None):
+    def target(self, xy, facing, time, delay=0., *, expected_at=None, arrival=None, watch=None):
         old=self.pending or self.active
         if abs(math.remainder(facing-old.facing,math.tau))<=math.radians(.5): facing=old.facing
-        intent = PlayerIntent(xy, facing, time, delay, expected_at, arrival)
-        if (xy, facing, expected_at, arrival) == (old.target, old.facing, old.expected_at, old.arrival):
+        intent = PlayerIntent(xy, facing, time, delay, expected_at, arrival, watch)
+        if (xy, facing, expected_at, arrival, watch) == (old.target, old.facing, old.expected_at, old.arrival, old.watch):
             return self
         return replace(self, pending=intent)

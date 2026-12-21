@@ -621,6 +621,12 @@ def plan_pursuit(ball, players, candidates, *, limits, time_origin, max_ticks=19
             times=[ball.elapsed+step*PHYSICS_DT for step in range(60,max_ticks+1,60)
                    if ball.elapsed+step*PHYSICS_DT<end]
             if end>ball.elapsed: times.append(end)
+            # Also where the ball passes closest to the player: a player in
+            # the lane meets it there without having to move far.
+            fine=[ball.elapsed+step*PHYSICS_DT for step in range(6,max_ticks+1,6) if ball.elapsed+step*PHYSICS_DT<end]
+            if fine:
+                closest=min(fine,key=lambda t:math.dist(path.position_at(t)[:2],player.position))
+                times=sorted(set(times)|{closest})
             for at in times:
                 if at-ball.elapsed<delay:
                     continue

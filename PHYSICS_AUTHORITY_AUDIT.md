@@ -344,8 +344,9 @@ Legacy regression: three fresh seeded legacy matches (first three fixtures, seed
 - The trunk turns into a curve ahead of the hips, by the heading change of about 0.2 s (`TRUNK_LEAD`, an estimate), capped at 30°. That is about 5° on a 12 m curve at 6 m/s. The arms swing in the turned trunk's plane.
 - Not changed: at full sprint the leg's reach caps the touchdown distance (ankle about 0.29 m ahead against 0.37 m measured), so steady sprint contact ends at hip extension, not on the stride rhythm.
 
-## Direction speed caps (not changed; decision pending)
+## Direction speed caps and movement orientation
 
-- Measured backward sprint is about 70% of forward (Arata: 5.1 against 7.3 m/s; footballers 29% slower backward). The engine's `back_speed=.375*top` is slower than that, not faster.
-- Raising it to .7 removed every turnover in the bounded match scenarios (0 of 14 seeds, against 5 of 14 before). The planner keeps players facing the ball and never turns them to run, and backward movement gets full forward acceleration. Raising the cap needs backward acceleration limits or turn-and-run choices first.
-- Sideways `.5*top` reproduces college basketball 5-5 shuffle times (3.3 to 3.9 s simulated against 3.6 to 3.9 s measured). Kept.
+- Backward speed is capped at 70% of forward (`BACK_SPEED_SHARE`; Arata: 5.1 against 7.3 m/s; footballers 29% slower backward). Backward acceleration is half of forward (`BACK_ACCEL_SHARE`): handball players take 1.41-1.65 s for 5 m backward against 1.07-1.17 s forward. Simulated backward/forward time ratio: 1.41 over 5 m and 10 m. Sideways stays at `.5*top` (college basketball 5-5 shuffle times).
+- An intent can name a point to watch (`PlayerIntent.watch`), such as the ball. The body then picks its heading each tick (`movement.travel_facing`). It keeps watching (backpedal or shuffle) unless turning the hips and running is faster by more than `MONITOR_MARGIN` (0.3 s, an estimate). With 8 m/s top speed and 4 m/s² acceleration, drops up to about 7 m are backpedalled and longer recoveries turn and run. The player faces the point again on arrival. The shadow match and off-ball players in ground duels use it; players no longer face the ball whatever direction they move.
+- The pursuit planner also tries the moment the ball passes closest to a player, so a defender standing in the lane meets the ball there instead of relying on a coarse 0.25 s time grid.
+- Turnover coverage in the bounded match scenarios (seeds 1-14): 5 of 14 with the old limits, 0 of 14 with only the 70% cap, 7 of 14 with the cap, the lower backward acceleration and the watch-based facing.
