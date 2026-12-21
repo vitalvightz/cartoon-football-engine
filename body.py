@@ -240,14 +240,15 @@ def connected_arms(zones, forward, swing=None):
         target = tuple(a+b for a,b in zip(shoulder,delta))
         upper, lower = UPPER_ARM*height, FOREARM*height
         if swing and side in swing:
-            angle, elbow_angle, width = swing[side]
+            angle, elbow_angle, width, spread = swing[side]
             along = sum(a*b for a,b in zip(forward, up))
             ahead = tuple(f-along*u for f,u in zip((*forward[:2], 0.), up))
             size = math.hypot(*ahead)
             ahead = tuple(v/size for v in ahead)
             def direction(a):
                 return tuple(math.sin(a)*f-math.cos(a)*u for f,u in zip(ahead, up))
-            elbow = tuple(s+upper*d for s,d in zip(shoulder, direction(angle)))
+            elbow = tuple(s+upper*(math.cos(spread)*d+math.sin(spread)*o)
+                          for s,d,o in zip(shoulder, direction(angle), outward))
             # A forearm carried forward turns in towards the midline by the
             # arm width; hanging, it stays by the side.
             inward = tuple(-opposite*v for v in lateral)
@@ -325,12 +326,13 @@ MAX_SWING = .45
 HIP_ROTATION = math.radians(45)
 
 
-def gait_timing(speed, height):
+def gait_timing(speed, height, style=None):
     """(stride length m, stride time s, duty factor) at a forward speed."""
     hip = HIP*height
     if speed <= 0:
         return 0., math.inf, MAX_DUTY
     stride = STRIDE_COEFFICIENT*hip*(speed*speed/(GRAVITY*hip))**STRIDE_EXPONENT
+    stride *= style.stride if style is not None else 1.
     return stride, stride/speed, min(MAX_DUTY, CONTACT_LENGTH*hip/stride)
 
 
@@ -358,6 +360,10 @@ class Style:
     walk_elbow: float = math.radians(35)
     run_elbow: float = math.radians(92)
     arm_width: float = math.radians(5)   # forearm turned in towards the midline
+    shoulder_width: float = 0.
+    elbow_difference: float = 0.
+    arm_phase: float = 0.
+    stride: float = 1.
     pelvis: float = 1.            # pelvis rotation and list, times the norm
 
 
@@ -375,7 +381,11 @@ STYLE_SPREAD = dict(
     arm_swing=(1., .3, 2.), arm_asymmetry=(.06, .12, 2.),
     walk_elbow=(math.radians(35), math.radians(4), 2.),
     run_elbow=(math.radians(92), math.radians(12), 2.),
-    arm_width=(math.radians(5), math.radians(3), 1.6), pelvis=(1., .2, 2.))
+    arm_width=(math.radians(5), math.radians(3), 1.6), pelvis=(1., .2, 2.),
+    # Provisional estimates, not measured population ranges.
+    shoulder_width=(math.radians(8), math.radians(4), 2.),
+    elbow_difference=(0., math.radians(4), 2.),
+    arm_phase=(0., .015, 2.), stride=(1., .04, 2.))
 MAX_ASYMMETRY = .25
 
 
@@ -398,7 +408,7 @@ class Gait:
     right: Foot
     velocity: tuple = (0., 0.)    # body velocity when the gait last stepped
     lean: tuple = (0., 0.)        # trunk lean (forward, right), radians
-    arms: tuple | None = None     # (left shoulder, right shoulder, elbow), radians
+    arms: tuple | None = None     # (left shoulder, right shoulder, left elbow, right elbow), radians
     style: Style = STYLE
 
 
@@ -408,7 +418,7 @@ RUNNING_LEAN = math.radians(7)
 LEAN_TIME = .15
 
 
-def trunk_lean(velocity, acceleration, facing, height):
+def trunk_lean(velocity, acceleration, facing, height, style=STYLE):
     """Trunk lean (forward, right) that keeps the body over its push.
 
     The body tilts with the ground force it needs: forward by atan(a/g)
@@ -419,7 +429,7 @@ def trunk_lean(velocity, acceleration, facing, height):
     ahead = sum(a*f for a,f in zip(acceleration, forward))
     across = sum(a*l for a,l in zip(acceleration, left))
     speed = math.hypot(*velocity)
-    _, period, duty = gait_timing(speed, height)
+    _, period, duty = gait_timing(speed, height, style)
     flight = period/2-duty*period
     running = min(1., flight/(.2*period/2)) if speed and flight > 0 else 0.
     return bounded_lean((math.atan2(ahead, GRAVITY)+running*RUNNING_LEAN, -math.atan2(across, GRAVITY)))
@@ -442,7 +452,7 @@ def _foot_offset(side, facing, height):
 
 def _rate(gait, speed, height):
     """Strides per second; a foot in the air always lands within MAX_SWING."""
-    _, period, _ = gait_timing(speed, height)
+    _, period, _ = gait_timing(speed, height, gait.style)
     rate = 1/period if speed else 0.
     for side, _ in SIDES:
         foot = getattr(gait, side)
@@ -451,10 +461,10 @@ def _rate(gait, speed, height):
     return rate
 
 
-def landing_point(side, position, velocity, facing, height, remaining):
+def landing_point(side, position, velocity, facing, height, remaining, style=STYLE):
     """Where a swinging foot lands: TOUCHDOWN_SHARE of its contact ahead of the hip."""
     speed = math.hypot(*velocity)
-    _, period, duty = gait_timing(speed, height)
+    _, period, duty = gait_timing(speed, height, style)
     ahead = remaining+(duty*period*TOUCHDOWN_SHARE if speed else 0.)
     offset = _foot_offset(side, facing, height)
     return tuple(p+v*ahead+o for p,v,o in zip(position,velocity,offset))
@@ -464,8 +474,8 @@ def touchdown(gait, side, position, velocity, facing, height, time):
     """Where a landing foot meets the turf: its landing point, or as far
     towards it as the leg reaches from the hip where the body now is (a
     runner's body is in flight and cannot drop to meet a far landing)."""
-    point = landing_point(side, position, velocity, facing, height, 0.)
-    leg = stance_leg(math.hypot(*velocity), height)
+    point = landing_point(side, position, velocity, facing, height, 0., gait.style)
+    leg = stance_leg(math.hypot(*velocity), height, gait.style)
     pelvis = pelvis_turn(gait.phase, math.hypot(*velocity), height, gait.style)
     hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)
            -stance_drop(gait, position, velocity, facing, height, time))
@@ -484,7 +494,7 @@ def touchdown(gait, side, position, velocity, facing, height, time):
 def steady_gait(position, velocity, facing, height, phase, time=None, style=STYLE):
     """The gait of a body that has moved at this velocity for a while."""
     speed = math.hypot(*velocity)
-    _, period, duty = gait_timing(speed, height)
+    _, period, duty = gait_timing(speed, height, style)
     feet = {}
     for side, start in SIDES:
         offset = _foot_offset(side, facing, height)
@@ -497,7 +507,7 @@ def steady_gait(position, velocity, facing, height, phase, time=None, style=STYL
             lift = phase-(local-duty)
             back = (local-duty)*period+duty*period*TOUCHDOWN_SHARE
             feet[side] = Foot(tuple(p-v*back+o for p,v,o in zip(position,velocity,offset)), lift, phase-local+1, facing)
-    gait = Gait(phase, feet['left'], feet['right'], tuple(velocity), trunk_lean(velocity, (0., 0.), facing, height), None, style)
+    gait = Gait(phase, feet['left'], feet['right'], tuple(velocity), trunk_lean(velocity, (0., 0.), facing, height, style), None, style)
     return replace(gait, arms=_arm_angles(gait, height))
 
 
@@ -510,7 +520,7 @@ def step_gait(gait, position, velocity, facing, height, start, end):
     """
     dt = end-start
     speed = math.hypot(*velocity)
-    _, period, duty = gait_timing(speed, height)
+    _, period, duty = gait_timing(speed, height, gait.style)
     phase = gait.phase+_rate(gait, speed, height)*dt
     # Over a long prediction the history is unknown: use the steady gait.
     if dt > .25:
@@ -539,7 +549,7 @@ def step_gait(gait, position, velocity, facing, height, start, end):
                -stance_drop(now, position, velocity, facing, height, end))
         foot = getattr(now, side)
         yaw = foot.yaw if foot.yaw is not None else facing
-        ankle = roll_ankle(foot.anchor, yaw, stance_pitch(hip, foot.anchor, yaw, height, side, leg=stance_leg(speed, height)), height, side)
+        ankle = roll_ankle(foot.anchor, yaw, stance_pitch(hip, foot.anchor, yaw, height, side, leg=stance_leg(speed, height, now.style)), height, side)
         back = sum((h-a)*f for h,a,f in zip(hip, ankle, _frame(facing)[0]))
         return back > REACH_BEHIND*(hip[2]-ankle[2])
     for side, at in SIDES:
@@ -555,7 +565,7 @@ def step_gait(gait, position, velocity, facing, height, start, end):
             if ends:
                 foot = Foot(foot.anchor, phase, at+math.ceil(phase-at), foot.yaw)
             elif behind and (math.dist(hip, foot.anchor) > behind_limit
-                             or overextended(Gait(phase, feet['left'], feet['right']), side)):
+                             or overextended(Gait(phase, feet['left'], feet['right'], style=gait.style), side)):
                 if other.lift is None:
                     # The body outran the stride (a start, turn or speed-up):
                     # the rhythm restarts from this step, as a person's does.
@@ -573,7 +583,7 @@ def step_gait(gait, position, velocity, facing, height, start, end):
             feet[side] = Foot(foot.anchor, phase, at+math.ceil(phase-at), foot.yaw)
             break
     acceleration = tuple((v-u)/dt for u,v in zip(gait.velocity, velocity))
-    target = trunk_lean(velocity, acceleration, facing, height)
+    target = trunk_lean(velocity, acceleration, facing, height, gait.style)
     follow = 1-math.exp(-dt/LEAN_TIME)
     lean = tuple(a+follow*(b-a) for a,b in zip(gait.lean, target))
     new = Gait(phase, feet['left'], feet['right'], tuple(velocity), lean, None, gait.style)
@@ -596,15 +606,16 @@ ARM_SPEED = math.radians(1000)
 
 def arm_swing(gait, height):
     """(shoulder, elbow) angles of each arm, as the gait carries them."""
-    left, right, elbow = gait.arms or _arm_angles(gait, height)
+    left, right, elbow, other_elbow = gait.arms or _arm_angles(gait, height)
     width = gait.style.arm_width
-    return {'left': (left, elbow, width), 'right': (right, elbow, width)}
+    return {'left': (left, elbow, width, gait.style.shoulder_width),
+            'right': (right, other_elbow, width, gait.style.shoulder_width)}
 
 
 def _arm_angles(gait, height):
-    """(left shoulder, right shoulder, elbow) for the gait's speed and phase."""
+    """(left shoulder, right shoulder, left elbow, right elbow) for the gait's speed and phase."""
     speed = math.hypot(*gait.velocity)
-    _, period, duty = gait_timing(speed, height)
+    _, period, duty = gait_timing(speed, height, gait.style)
     flight = period/2-duty*period
     running = min(1., flight/(.2*period/2)) if speed and flight > 0 else 0.
     walk = WALK_SWING*min(1.5, speed/1.4)
@@ -621,7 +632,9 @@ def _arm_angles(gait, height):
     # a wide swing is held there with its left-right balance kept.
     swing *= min(1., -SHOULDER_FLEXION[0]/(swing*max(left, right) or 1.))
     back = math.cos(2*math.pi*gait.phase)
-    return (-swing*left*back, swing*right*back, elbow)
+    return (-swing*left*back, swing*right*math.cos(2*math.pi*(gait.phase+style.arm_phase)),
+            max(0., min(ELBOW_FLEXION, elbow+style.elbow_difference/2)),
+            max(0., min(ELBOW_FLEXION, elbow-style.elbow_difference/2)))
 
 
 def foot_yaw(gait, side, facing):
@@ -645,9 +658,9 @@ def foot_point(gait, side, position, velocity, facing, height, radius, time=None
     speed = math.hypot(*velocity)
     s = min(1., max(0., (gait.phase-foot.lift)/(foot.land-foot.lift)))
     rate = _rate(gait, speed, height)
-    target = landing_point(side, position, velocity, facing, height, (foot.land-gait.phase)/rate if rate else 0.)
+    target = landing_point(side, position, velocity, facing, height, (foot.land-gait.phase)/rate if rate else 0., gait.style)
     blend = s*s*(3-2*s)
-    stride, _, _ = gait_timing(speed, height)
+    stride, _, _ = gait_timing(speed, height, gait.style)
     # Placeholder clearance until the swing is driven by knee flexion (A4).
     lift = .1*stride*math.sin(math.pi*s)
     return (*(a+blend*(b-a) for a,b in zip(foot.anchor,target)), radius+lift)
@@ -667,7 +680,7 @@ PELVIS_LIST = tuple(map(math.radians, (5, 7)))
 def pelvis_turn(phase, speed, height, style=STYLE):
     """(rotation, list) of the pelvis, each positive with the left hip
     forward or up."""
-    _, period, duty = gait_timing(speed, height)
+    _, period, duty = gait_timing(speed, height, style)
     flight = period/2-duty*period
     running = min(1., flight/(.2*period/2)) if speed and flight > 0 else 0.
     walking = min(1., speed/1.4)
@@ -721,9 +734,9 @@ def _pitches(hip, anchor, yaw, height):
 STANCE_KNEE = tuple(map(math.radians, (10, 25)))
 
 
-def stance_leg(speed, height):
+def stance_leg(speed, height, style=STYLE):
     """Hip-to-ankle length of the stance leg at this speed's least knee bend."""
-    _, period, duty = gait_timing(speed, height)
+    _, period, duty = gait_timing(speed, height, style)
     flight = period/2-duty*period
     running = min(1., flight/(.2*period/2)) if speed and flight > 0 else 0.
     # Standing still the knees straighten; walking brings in the first 10°.
@@ -777,7 +790,7 @@ def gait_foot(gait, side, position, velocity, facing, height, time, drop):
     point, yaw, lift = _foot_path(gait, side, position, velocity, facing, height, time)
     pelvis = pelvis_turn(gait.phase, math.hypot(*velocity), height, gait.style)
     hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)-drop)
-    pitch = stance_pitch(hip, point, yaw, height, side, lift, stance_leg(math.hypot(*velocity), height))
+    pitch = stance_pitch(hip, point, yaw, height, side, lift, stance_leg(math.hypot(*velocity), height, gait.style))
     x, y, z = roll_ankle(point, yaw, pitch, height, side)
     return (x, y, z+lift), pitch
 
@@ -789,7 +802,7 @@ def bounce(gait, speed, height):
     and flight times: ballistic in the air, a half-sine ground force in stance.
     It gives about 7 cm of vertical travel jogging and 4 cm sprinting.
     """
-    _, period, duty = gait_timing(speed, height)
+    _, period, duty = gait_timing(speed, height, gait.style)
     contact, flight = duty*period, period/2-duty*period
     if not speed or flight <= 0:
         return 0.
@@ -813,12 +826,12 @@ def stance_drop(gait, position, velocity, facing, height, time):
     """
     standing = HIP*height+BOOT_SOLE
     speed = math.hypot(*velocity)
-    _, period, duty = gait_timing(speed, height)
+    _, period, duty = gait_timing(speed, height, gait.style)
     flight = period/2-duty*period
     # Running takes over from walking within about a step (flight time grows
     # from nothing to a fifth of the step).
     running = min(1., flight/(.2*period/2)) if speed and flight > 0 else 0.
-    leg = stance_leg(speed, height)
+    leg = stance_leg(speed, height, gait.style)
     pelvis = pelvis_turn(gait.phase, speed, height, gait.style)
     drop = 0.
     for side, _ in SIDES:

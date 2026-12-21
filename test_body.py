@@ -411,6 +411,17 @@ def _gait_run(height=1.8, target=(80.,34.), top=8., stop_at=None, turn=None, sec
 
 
 class GaitTests(unittest.TestCase):
+    def test_shorter_players_take_shorter_more_frequent_strides(self):
+        from body import gait_timing, Style
+        for speed in (1.4, 3., 6., 9.):
+            for style in (Style(stride=.92), Style(), Style(stride=1.08)):
+                short_stride, short_period, _ = gait_timing(speed, 1.65, style)
+                tall_stride, tall_period, _ = gait_timing(speed, 2., style)
+                self.assertLess(short_stride, tall_stride)
+                self.assertGreater(1/short_period, 1/tall_period)
+                self.assertAlmostEqual(short_stride/short_period, speed)
+                self.assertAlmostEqual(tall_stride/tall_period, speed)
+
     def test_timing_matches_published_gait(self):
         from body import gait_timing
         for height in (1.66,1.8,1.99):
@@ -689,7 +700,7 @@ class ArmSwingTests(unittest.TestCase):
             self.assertTrue(lands)
             for r in lands:
                 # Left foot lands ahead: left arm back, right arm forward.
-                left,right,_=r[2].arms
+                left,right,_,_=r[2].arms
                 self.assertLess(left,0.); self.assertGreater(right,0.)
 
     def test_shoulder_range_and_elbow_bend_follow_the_gait(self):
@@ -737,6 +748,19 @@ class StyleTests(unittest.TestCase):
         # Left-dominant swing is the more common, as measured.
         self.assertGreater(sum(s.arm_asymmetry>0 for s in styles),1.3*sum(s.arm_asymmetry<0 for s in styles))
         self.assertTrue(all(s.arm_width>=0 for s in styles))
+
+    def test_independent_arms_and_stride_timing(self):
+        from body import Style, steady_gait, arm_swing, gait_timing
+        style=Style(shoulder_width=.2, elbow_difference=.1, arm_phase=.03, stride=1.08)
+        for speed in (1.4, 3.5, 8.):
+            gait=steady_gait((30.,34.),(speed,0.),0.,1.8,.25,style=style)
+            arms=arm_swing(gait,1.8)
+            self.assertAlmostEqual(arms['left'][1]-arms['right'][1],.1)
+            self.assertAlmostEqual(arms['left'][3],.2)
+            self.assertNotAlmostEqual(arms['left'][0],-arms['right'][0])
+            stride,period,_=gait_timing(speed,1.8,style)
+            self.assertAlmostEqual(stride,1.08*gait_timing(speed,1.8)[0])
+            self.assertAlmostEqual(stride/period,speed)
 
     def test_style_is_fixed_per_player(self):
         from body import movement_style
