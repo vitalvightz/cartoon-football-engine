@@ -390,3 +390,53 @@ The ball-control classes (TouchMechanics, SoleControl, StationaryRetention, Join
 - On, after the fix: 13 pass, 22 fail and 13 error. One cause underlies them: touch, carry, sole and receiving actions are still planned and swept from the standing leg layout, while with locomotion on the legs are posed by the gait. Receivers never reach a controlled state (10 passes), carries do not reach their target with the ball, touches are not planned, and limb probes penetrate the ball by more than 1 cm. Several tests also place the ball from the standing layout's foot, so their setup assumes flag-off geometry.
 
 This is the football-action integration that Batch 4B resumes with, now that locomotion is in place: actions need to start from, and be bounded by, the gait-posed leg (hip, knee, planted foot). Not patched here, per the rule that football actions are not adjusted to compensate for the body.
+
+## Stage 2 locomotion: final targeted validation (2026-12-21)
+
+Body tests: 69 of 70 pass. Movement and match tests (player movement, arrival, rest, orientation, interception, pursuit, shared clock, frames, body contact, bounded match): 63 of 64 pass. The 30-match benchmark was not run.
+
+| v (m/s) | contact (s) | rhythm (s) | pelvis travel (m) | knee (°) | slip |
+|---|---|---|---|---|---|
+| 1.0 | .840 | .841 | .048 | 10-35 | 0 mm |
+| 1.4 | .613 | .613 | .046 | 10-24 | 0 mm |
+| 2.0 | .429 | .429 | .050 | 10-16 | 0 mm |
+| 2.5 | .286 | .343 | .026 | 19-32 | 0 mm |
+| 3.0 | .222 | .286 | .068 | 25-42 | 0 mm |
+| 3.5 | .192 | .245 | .067 | 25-41 | 0 mm |
+| 4.5 | .150 | .191 | .064 | 25-39 | 0 mm |
+| 6.0 | .123 | .143 | .057 | 25-45 | 0 mm |
+| 8.0 | .098 | .107 | .050 | 25-50 | 0 mm |
+| 9.0 | .090 | .095 | .059 | 25-52 | 0 mm |
+
+Also validated: sprint toe touchdown .236-.245 of stature (measured .24 ± .03); stopping with 0 mm overshoot and no rest flicker; shuffles and backpedals with no per-tick jumps of the trunk or head; inside-foot contact in a curve 9% longer than outside (measured 6-12%); swing feet below 2.5 times top speed, with no one-tick jumps.
+
+### Pelvis start-up kink: root cause (deferred to Stage 4)
+
+`test_starting_from_standing_has_no_pelvis_jolt` still fails at 1.22 m/s against 1.2. Investigation: after an anatomical toe-off at 1.387 s (+0.65 m/s upward, realistic), the pelvis's upward speed falls to +0.04 m/s and then rises to +1.23 m/s within five ticks with both feet in the air: about 60 m/s² of upward acceleration with nothing pushing. A ballistic body loses 0.04 m/s per tick. The swing-foot release is not the cause; the running level is. Its spring-mass bounce (Morin et al. 2005) is timed by the stride rhythm (`duty*period`), but since toe-off became anatomical, running contact ends 8-22% before the rhythm's contact (table above). The bounce keeps applying the stance push while the body is airborne, then switches to its flight arc late and from the wrong state.
+
+Physically justified correction: time the spring-mass bounce from the feet, stance while a foot is actually planted and a ballistic arc from the actual toe-off height and vertical speed. That needs vertical centre-of-mass state on the body and changes vertical motion at every running speed, so it belongs with Stage 4 (momentum and energy validation). The 30% swing release is unchanged, and the test bound is not loosened.
+
+### Default-config regression: restart test fixture
+
+`BoundedPhysicalMatchTests.test_corner_goal_kick_and_kickoff_resume_on_persistent_clock` fails since the stopping fix (519b731). Its seed-8 scenario forces every launch to 35 m/s. With players no longer overshooting their targets, a teammate now controls each overhit ball 4-9 s after launch, once it has rolled and deflected, so no corner or throw-in occurs and the test has no restart to check. The braking fix is verified on its own (0 mm overshoot), so this is a scenario fixture outdated by the movement change. The seed and assertion are left unchanged pending a decision.
+
+### Ball control with locomotion enabled: 35 outstanding integration issues
+
+These run with `CONNECTED_LEG_GEOMETRY` on, which stays experimental and off by default. With it off, all but the 2 documented carrier tests pass.
+
+**Confirmed locomotion-side issues (2):**
+- `ContinuousExecutionTests.test_leg_contact_tackle_exists_over_a_range_of_gaps_not_one_distance`: ground contest exceeded its event budget. The attacker's and defender's gait feet pinch the ball between them, 137 passive contacts in 0.44 s. Gait foot placement takes no account of the ball (no step adjustment), and the two-foot pinch is a sustained contact. Stage 3 (sustained contact), then ball-aware foot placement in Batch 4B.
+- `PhysicalControlTests.test_loose_ball_can_be_controlled_after_physical_recovery`: contact continuation exceeded its event budget. The ball comes to rest against a planted gait foot, and the resting contact is re-resolved in zero time. Stage 3 sustained contact.
+
+**Outdated action planning, still built on the standing leg layout rather than the gait-posed legs (29):**
+- Ground receiving: `StationaryRetentionTests.test_accurate_ground_passes_are_playable_from_stationary_receivers` (6, never controlled) and `PhysicalControlTests.test_ground_receiving_in_motion_and_overhit_limit` (7: 3 never controlled, 4 wrong controlled result).
+- Carrying and dribbling: `test_straight_carry_is_repeated_deliberate_touches_with_retained_control` (2, carrier loses control), `test_standing_start_carry_and_turn_reach_the_target_with_the_ball` (2, target not reached), `test_a_carrying_touch_is_a_brief_collision_not_a_sustained_push` (1, 8 contact episodes against at most 3), `ContinuousExecutionTests.test_dribble_is_repeated_touches_not_ball_attachment` (1, no touches).
+- `test_turning_carrier_never_sweeps_a_limb_through_the_ball` (3): a limb sinks 2.8-3.3 cm into the ball against a 1 cm bound. The sweep paths are planned from the standing layout; whether the gait leg or the sweep penetrates is to be confirmed when actions start from the body state.
+- Retention and control decisions: `test_stationary_receiver_can_retain_a_slow_moving_ball_after_touch`, `test_moving_control_requires_sustained_reach_and_compatible_speed` (retention not ended by an opponent's contact), `test_loose_ball_pursuit_starts_after_cue_and_resolves_earliest_contact` (no control), `test_near_defender_can_make_actual_tackle_and_leg_contact` (no tackle contact).
+- Sole control: `test_sole_braking_from_above_leaves_only_a_friction_limited_residual` (2) and `test_sole_drags_a_resting_ball_backwards` (1, no control).
+
+**Test fixtures that assume flag-off geometry (4):**
+- `test_closing_limb_after_resolved_contact_is_released_not_passed_through`, `test_grazing_closing_below_release_tolerance_is_not_released` and `test_unstarted_touch_is_revalidated_after_a_contact` place the ball at a 5 mm overlap with the standing layout's foot of a gait-less runner. With the flag on, the boots raise the body 12 mm, so the planned overlap no longer exists.
+- `test_foot_sweep_activates_inside_shared_tick`: its sweep timing (more than 1 ms in) assumes the standing-layout limb position.
+
+None of these is fixed by changing locomotion or anatomy. They are to be resolved in Batch 4B by starting every action from the actual body state, after Stage 3 (physical resistance, including sustained contact) and Stage 4 (physical validation).
