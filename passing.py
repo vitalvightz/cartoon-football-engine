@@ -111,11 +111,25 @@ def physical_pass_options(origin, players, carrier, options, defenders, kicker_t
     return targets,clear,margins
 
 def physical_aerial_options(origin, targets, max_speed, surface, *, defenders=(), players=None,
-                            cue=None, limits=None, skill=1., pressure=0., margins=None):
+                            cue=None, limits=None, skill=1., pressure=0., margins=None, clock=0., aerial_targets=None):
     """Offer lofted deliveries only when the existing flight physics can reach a playable height."""
     from ball import BallState, BALL_RADIUS, DEFAULT_ATMOSPHERE, aim_speed, trace_pass, predict_trajectory, PHYSICS_DT
     feasible={}
     for receiver,target in targets.items():
+        if aerial_targets is not None:
+            # Iterate receiving position using this delivery's own flight time.
+            for _ in range(2):
+                dx,dy=target[0]-origin[0],target[1]-origin[1]
+                distance=math.hypot(dx,dy)
+                if distance<.486: break
+                elevation=math.radians(25 if abs(dy)>25 and distance>30 else 30)
+                direction=math.atan2(dy,dx)
+                speed=aim_speed(distance,direction,elevation,1.6,(0.,0.,0.),DEFAULT_ATMOSPHERE,None)
+                if speed>max_speed: break
+                horizontal=speed*math.cos(elevation)
+                end,event=trace_pass(BallState(origin,(horizontal*dx/distance,horizontal*dy/distance,speed*math.sin(elevation))),(dx/distance,dy/distance),distance,surface)
+                if not event or event['kind']!='target': break
+                target=players[receiver].advance(clock,clock+end.elapsed,**limits).position
         dx,dy=target[0]-origin[0],target[1]-origin[1]
         distance=math.hypot(dx,dy)
         if distance<.486: continue
@@ -129,6 +143,7 @@ def physical_aerial_options(origin, targets, max_speed, surface, *, defenders=()
         end,event=trace_pass(initial,(dx/distance,dy/distance),distance,surface)
         if event and event['kind']=='target' and .5<=end.position[2]<=2.6:
             feasible[receiver]=kind
+            if aerial_targets is not None: aerial_targets[receiver]=target
             if margins is not None:
                 margin=math.inf
                 # Sample the actual flight, including the rising and descending phases.
