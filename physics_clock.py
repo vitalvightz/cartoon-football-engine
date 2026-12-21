@@ -315,6 +315,66 @@ def plan_receiving_control(ball, player, key, *, limits, time_origin, reaction_d
 plan_foot_control=plan_receiving_control
 
 
+def earliest_reach(ball, path, key, player, delay, *, limits, time_origin, max_ticks=1920, jump_speed=None, face_launch=False, prune=False):
+    """Closest legal-zone approach of one player to a forecast ball path: (gap, absolute time, intent).
+
+    gap<=0 means the player's executable movement (and optional jump) can
+    touch the path. A coarse 60-tick cue search; the shared sweep still decides contact.
+    """
+    now=time_origin+ball.elapsed
+    def target_at(point):
+        # Receive facing the incoming delivery rather than running through it.
+        look=ball.position if face_launch else point
+        facing=math.atan2(look[1]-player.position[1],look[0]-player.position[0])
+        oriented=replace(player,facing=facing,control=None)
+        zones=body_zones(key,oriented,now)
+        legal=[zone for zone in zones if zone.zone.split('_')[-1] in ('foot','thigh','chest','head')]
+        zone=min(legal,key=lambda zone:math.dist(zone.centre,point))
+        target=tuple(b-(c-p) for b,c,p in zip(point[:2],zone.centre[:2],player.position))
+        target=(min(105,max(0,target[0])),min(68,max(0,target[1])))
+        return replace(player,control=None).target(target,facing,now,delay)
+    chosen=target_at(ball.position)
+    if path is None:
+        return math.dist(player.position,ball.position[:2]),now,chosen
+    # Compare actual predicted body geometry, rather than a virtual interception radius.
+    best,at_best=math.inf,now
+    end=path.end_time
+    times=[ball.elapsed+step*PHYSICS_DT for step in range(60,max_ticks+1,60)
+           if ball.elapsed+step*PHYSICS_DT<end]
+    if end>ball.elapsed: times.append(end)
+    for at in times:
+        if at-ball.elapsed<delay:
+            continue
+        point=path.position_at(at)
+        if prune and math.dist(player.position,point[:2])>max(limits['top'],math.hypot(*player.state[2:]))*(at-ball.elapsed)+3.6:
+            continue
+        proposed=target_at(point)
+        future=proposed.advance(now,time_origin+at,**limits)
+        def separation(snapshot):
+            return min(math.dist(point,zone.centre)-BALL_RADIUS-zone.radius
+                       for zone in body_zones(key,snapshot,time_origin+at)
+                       if zone.zone.split('_')[-1] in ('foot','thigh','chest','head'))
+        gap=separation(future)
+        # Choose a reachable jump from the same predicted trajectory.
+        # Take-off is a cue; actual contact still uses the shared sweep.
+        if gap>0 and jump_speed:
+            head=next(z for z in body_zones(key,future,time_origin+at) if z.zone=='head')
+            rise=point[2]-head.centre[2]
+            speed=min(jump_speed,math.sqrt(2*GRAVITY*max(0.,rise)))
+            start=time_origin+at-speed/GRAVITY
+            if speed>0 and start>=now+delay and (player.jump is None or start>=player.jump.ready_at):
+                jump=Jump(start,speed,.25)
+                airborne=separation(replace(future,jump=jump))
+                if airborne<gap:
+                    proposed=replace(proposed,jump=jump)
+                    gap=airborne
+        if gap<best:
+            chosen,best,at_best=proposed,gap,time_origin+at
+        if gap<=0:
+            break
+    return best,at_best,chosen
+
+
 def plan_pursuit(ball, players, candidates, *, limits, time_origin, max_ticks=1920, surface=DEFAULT_SURFACE, jump_speeds=None, teams=None, receiver=None, shape_targets=None):
     """Give nominated players a delayed cue to a forecast intercept point.
 
@@ -327,64 +387,11 @@ def plan_pursuit(ball, players, candidates, *, limits, time_origin, max_ticks=19
     moving=any(ball.velocity) or ball.position[2]>BALL_RADIUS or any(ball.spin[:2])
     path=forecast_ball(ball,max_ticks,surface=surface) if moving else None
 
-    def target_at(key,player,point,delay):
-        # Receive facing the incoming delivery rather than running through it.
-        look=ball.position if teams is not None and moving else point
-        facing=math.atan2(look[1]-player.position[1],look[0]-player.position[0])
-        oriented=replace(player,facing=facing,control=None)
-        zones=body_zones(key,oriented,now)
-        legal=[zone for zone in zones if zone.zone.split('_')[-1] in ('foot','thigh','chest','head')]
-        zone=min(legal,key=lambda zone:math.dist(zone.centre,point))
-        target=tuple(b-(c-p) for b,c,p in zip(point[:2],zone.centre[:2],player.position))
-        target=(min(105,max(0,target[0])),min(68,max(0,target[1])))
-        return replace(player,control=None).target(target,facing,now,delay)
-
-    # Competitive planning considers every nominated player, but keeps tactical
-    # shape for those without an early interception opportunity.
     plans={}
     for key,(delay,quality) in candidates.items():
         player=players[key]
-        chosen=target_at(key,player,ball.position,delay)
-        at_best=now
-        best=math.dist(player.position,ball.position[:2])
-        if path is not None:
-            # A coarse cue search does not decide contact. Compare actual
-            # predicted body geometry, rather than a virtual interception radius.
-            best=math.inf
-            end=path.end_time
-            times=[ball.elapsed+step*PHYSICS_DT for step in range(60,max_ticks+1,60)
-                   if ball.elapsed+step*PHYSICS_DT<end]
-            if end>ball.elapsed: times.append(end)
-            for at in times:
-                if at-ball.elapsed<delay:
-                    continue
-                point=path.position_at(at)
-                if teams is not None and math.dist(player.position,point[:2])>max(limits['top'],math.hypot(*player.state[2:]))*(at-ball.elapsed)+3.6:
-                    continue
-                proposed=target_at(key,player,point,delay)
-                future=proposed.advance(now,time_origin+at,**limits)
-                def separation(snapshot):
-                    return min(math.dist(point,zone.centre)-BALL_RADIUS-zone.radius
-                               for zone in body_zones(key,snapshot,time_origin+at)
-                               if zone.zone.split('_')[-1] in ('foot','thigh','chest','head'))
-                gap=separation(future)
-                # Choose a reachable jump from the same predicted trajectory.
-                # Take-off is a cue; actual contact still uses the shared sweep.
-                if gap>0 and key in jump_speeds:
-                    head=next(z for z in body_zones(key,future,time_origin+at) if z.zone=='head')
-                    rise=point[2]-head.centre[2]
-                    speed=min(jump_speeds[key],math.sqrt(2*GRAVITY*max(0.,rise)))
-                    start=time_origin+at-speed/GRAVITY
-                    if speed>0 and start>=now+delay and (player.jump is None or start>=player.jump.ready_at):
-                        jump=Jump(start,speed,.25)
-                        airborne=separation(replace(future,jump=jump))
-                        if airborne<gap:
-                            proposed=replace(proposed,jump=jump)
-                            gap=airborne
-                if gap<best:
-                    chosen,best,at_best=proposed,gap,time_origin+at
-                if gap<=0:
-                    break
+        best,at_best,chosen=earliest_reach(ball,path,key,player,delay,limits=limits,time_origin=time_origin,
+            max_ticks=max_ticks,jump_speed=jump_speeds.get(key),face_launch=teams is not None and moving,prune=teams is not None)
         if teams is None:
             players[key]=plan_receiving_control(ball,chosen,key,limits=limits,time_origin=time_origin,
                                                  reaction_delay=delay,quality=quality,surface=surface)

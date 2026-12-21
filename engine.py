@@ -1,3 +1,4 @@
+import statistics
 import squads, defending
 import ball as ball_logic
 import duels, discipline, passing, movement
@@ -364,19 +365,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         return {k:(x if team==0 else 105-x,34+sign*y) for k,(x,y) in
                 movement.support_targets(ball,teammates,opponents,offside,intelligence).items()}
 
-    def assess_physical_possession(frame,team):
-        """Advance a controlled hold before the next pass decision on the shared clock."""
-        nonlocal clock,ball_state,shadow_time,shadow_seconds,shadow_max_speed,shadow_max_excess
-        duration=1.0  # provisional assessment window; benchmarked explicitly in Batch 3A
-        start=frame.clock; holder=frame.holder; ball_xy=frame.ball.position[:2]
-        if holder is None: return frame
-        inherited_top={k:max(3+7*eff(k,'pace')/99,math.hypot(*p.state[2:])) for k,p in physical_states.items()}
-        def limits(k):
-            top=inherited_top[k]
-            accel=1+5*eff(k,'acceleration')/99
-            return dict(top=top,accel=accel,brake=accel*(1+eff(k,'agility')/99),turn_rate=None,
-                        side_speed=.5*top,back_speed=.375*top)
-        opponent=1-team
+    def press_targets(opponent,ball_xy,start,limits):
+        """Instructed pressers close the ball by earliest arrival; the rest hold the defensive shape."""
+        duration=1.0
         defenders=[k for k in line[opponent] if role(k)!='GK']
         reachable=[]
         for k in defenders:
@@ -402,6 +393,21 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         for index,k in enumerate(chosen):
             p=physical_states[k]; angle=math.atan2(p.position[1]-ball_xy[1],p.position[0]-ball_xy[0])+index*math.pi/2
             targets[k]=(clamp(ball_xy[0]+1.15*math.cos(angle),.3,104.7),clamp(ball_xy[1]+1.15*math.sin(angle),.3,67.7))
+        return targets
+
+    def assess_physical_possession(frame,team):
+        """Advance a controlled hold before the next pass decision on the shared clock."""
+        nonlocal clock,ball_state,shadow_time,shadow_seconds,shadow_max_speed,shadow_max_excess
+        duration=1.0  # provisional assessment window; benchmarked explicitly in Batch 3A
+        start=frame.clock; holder=frame.holder; ball_xy=frame.ball.position[:2]
+        if holder is None: return frame
+        inherited_top={k:max(3+7*eff(k,'pace')/99,math.hypot(*p.state[2:])) for k,p in physical_states.items()}
+        def limits(k):
+            top=inherited_top[k]
+            accel=1+5*eff(k,'acceleration')/99
+            return dict(top=top,accel=accel,brake=accel*(1+eff(k,'agility')/99),turn_rate=None,
+                        side_speed=.5*top,back_speed=.375*top)
+        targets=press_targets(1-team,ball_xy,start,limits)
         targets[holder]=ball_xy
         support=physical_support(team,holder,ball_xy)
         targets.update(support)
@@ -669,7 +675,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         initial=replace(frame.ball,ticks=0,tick_fraction=1.)
         keys=(carrier,defender)
         players=dict(frame.players)
-        for k,xy in physical_shape(team).items():
+        targets=physical_shape(team)
+        targets.update(press_targets(1-team,initial.position[:2],frame.clock,lambda k:shadow_limits))
+        for k,xy in targets.items():
             if k not in keys:
                 player=players[k]
                 facing=movement.target_facing(player.position,xy,initial.position[:2],player.facing)
@@ -699,7 +707,25 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
             attacker_start=frame.players[carrier].state,attacker_end=players[carrier].state,
             defender_start=frame.players[defender].state,defender_end=players[defender].state,
             incidents=result['incidents'],segments=result['samples'],possession=result['possession'])
+        event['outcome']=physical_outcome(event,team,carrier)
+        if action=='dribble' and event['outcome']=='retained':
+            # A take-on succeeds only if the carrier finishes past the opponent along the route.
+            heading=(target[0]-initial.position[0],target[1]-initial.position[1])
+            ahead=lambda state:state[0]*heading[0]+state[1]*heading[1]
+            event['outcome']='beaten' if ahead(players[carrier].state)>ahead(players[defender].state) else 'not_beaten'
         return proposed,event
+
+    def physical_outcome(event,team,intended):
+        """Classify what the physics produced, without changing it."""
+        holder=event['actual_holder']
+        touches=[t for t in event['touches'] if t.get('player')]
+        terminal=event.get('terminal') or {}
+        if holder==intended: return 'intended' if event.get('action')=='pass' else 'retained'
+        if holder in line[team]: return 'teammate'
+        if any(t['player']==intended for t in touches) and event.get('action')=='pass': return 'miscontrolled'
+        if holder is not None: return 'intercepted' if any(t['player'] in line[1-team] for t in touches) else 'opponent'
+        if terminal.get('side'): return 'out_of_play'
+        return 'loose'
 
     def shadow_ground(carrier,defender,technique,move=None):
         if not shadow_contacts: return None
@@ -1107,87 +1133,81 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     marker=min(defenders,key=lambda k:math.dist(origin[:2],frame.players[k].position),default=None)
                     nearest=math.dist(origin[:2],frame.players[marker].position) if marker else 5.
                     surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
-                    ground_arrivals,aerial_arrivals={},{}
-                    targets,clear,margins=passing.physical_pass_options(
-                        origin,physical_states,carrier,options,defenders,physical_shape(i)[carrier],
-                        clock,shadow_limits,cue,surface,max_distance=math.inf if physical_mixed_actions else 30, max_speed=ball_logic.striking_speed(eff(carrier,'shot_power')) if physical_mixed_actions else math.inf, arrivals=ground_arrivals if physical_mixed_actions else None)
-                    aerial_margins={}
-                    aerial_targets={}
-                    aerial=passing.physical_aerial_options(origin,targets,ball_logic.striking_speed(eff(carrier,'shot_power')),surface,
-                        defenders=defenders,players=physical_states,cue=cue,limits=shadow_limits,
-                        skill=(eff(carrier,'long_passing')+eff(carrier,'technique'))/200,
-                        pressure=clamp((5-nearest)/3,0,1),margins=aerial_margins,clock=clock,aerial_targets=aerial_targets,arrivals=aerial_arrivals) if physical_mixed_actions else {}
+                    delivery=selected=preferences=None;decision_scores=[];target=None;intention=None
                     if physical_mixed_actions:
-                        # Perceived clearance: technical error and imperfect awareness, not an outcome roll.
-                        awareness=mean([eff(carrier,a) for a in ('decision','vision','anticipation')])/100
+                        # One choice over every physical opportunity, valued on identical terms.
+                        max_speed=ball_logic.striking_speed(eff(carrier,'shot_power'))
+                        jumps=jump_speeds([*options,*defenders])
+                        ground_targets={k:passing.lead_target(origin,k,physical_states[k],clock,shadow_limits,surface,math.inf) for k in options}
+                        routes=passing.delivery_routes(origin,physical_states,carrier,options,defenders,ground_targets,
+                            clock,shadow_limits,cue,jumps,surface,max_speed)
+                        on_ground=frame.ball.position[2]<=ball_logic.BALL_RADIUS+1e-8
+                        if live_choice and marker and on_ground:
+                            touch_xy=ball_logic.ground_motion(origin,frame.ball.velocity,frame.ball.spin,cue(carrier)[0],surface)[0][:2]
+                            routes.update(duels.carry_routes(frame,carrier,defenders,marker,touch_xy,eff(carrier,'dribbling'),
+                                cue,jumps,shadow_limits,clock))
                         pressure=clamp((5-nearest)/3,0,1)
-                        for k,margin in margins.items():
-                            distance=math.dist(origin[:2],targets[k])
-                            skill=(eff(carrier,'long_passing' if distance>30 else 'passing')+eff(carrier,'technique'))/200
-                            margins[k]=margin-distance*(.008+.035*(1-skill)+.012*pressure)
-                        # Less aware players underestimate threats; physical execution is unchanged.
-                        for routes in (margins,aerial_margins):
-                            for k,margin in routes.items():
-                                routes[k]=margin+(1-awareness)*max(0.,-margin)*.75
-                    delivery=None
-                    decision_scores=[]
-                    if physical_mixed_actions:
-                        routes={(k,None):min(margins[k],0.) if k not in clear else margins[k] for k in margins}
-                        routes.update({(k,aerial[k]):margin for k,margin in aerial_margins.items()})
-                        unthreatened=any(m>0 for m in routes.values())
-                        receiver_space={k:1-max((math.exp(-math.dist(physical_states[k].position,physical_states[d].position)/8)
-                            for d in defenders),default=0) for k in options}
-                        def route_target(route):
-                            return aerial_targets[route[0]] if route[1] else targets[route[0]]
-                        def route_geometry(route):
-                            point=route_target(route)
-                            distance=math.dist(origin[:2],point)
-                            forward=(point[0]-origin[0])*(1 if i==0 else -1)
-                            return distance,forward,1/(1+math.exp(clamp(routes[route],-30,30)))
-                        def route_probability(k,route,geometry=None):
-                            distance,_,_=geometry
-                            receiver,delivery=route
-                            velocity,height,future,clearance=(aerial_arrivals if delivery else ground_arrivals)[receiver]
-                            relative=math.dist(velocity,(*future.state[2:],0.))
-                            ability=mean([eff(receiver,a) for a in ('first_touch','technique','anticipation')])/100
-                            # Control demand follows relative motion, not whether the receiver faces the passer.
-                            receiving_pressure=1/(1+math.exp(clamp(clearance,-30,30)))
-                            demand=(relative/35+max(0.,height-ball_logic.BALL_RADIUS)/2.6)*(.5+.5*receiving_pressure)
-                            skill=eff(k,'long_passing' if delivery or distance>30 else 'passing')
-                            return clamp(.96+(skill-70)/350-.0018*distance-.07*pressure*press[j]-.25*demand*(1-ability)*awareness,.35,.99)
-                        def action_value(point,receiver,velocity,clearance,safety):
-                            room=1/(1+math.exp(-clamp(clearance,-30,30)))
-                            gain=passing.pitch_value(point,i)*room-passing.pitch_value(origin[:2],i)
-                            cover=sum((p.position[0]-point[0])*(1 if i==0 else -1)<0 for k,p in physical_states.items() if k in line[i] and k!=carrier and k!=receiver)
-                            danger=passing.pitch_value(point,j)/(1+cover)
-                            continuation=passing.pitch_value((clamp(point[0]+velocity[0],0,105),clamp(point[1]+velocity[1],0,68)),i)-passing.pitch_value(point,i)
-                            return 3*awareness*(gain+room*continuation-(1-clamp(safety,0,1))*danger)
-                        def tactical_value(route,safety):
-                            receiver=route[0]
-                            _,_,future,clearance=(aerial_arrivals if route[1] else ground_arrivals)[receiver]
-                            return action_value(route_target(route),receiver,future.state[2:],clearance,safety)
-                        # Compare delivery clearance using the existing receiver scoring.
-                        route_space={route:receiver_space[route[0]] for route in routes}
-                        def route_eff(route,attribute):
-                            return eff(route[0] if isinstance(route,tuple) else route,attribute)
-                        def choose_route(options,weights):
-                            best={}
-                            decision_scores.extend(dict(receiver=route[0],delivery=route[1] or 'ground',weight=weight,tactical=tactical_value(route,route_probability(carrier,route,route_geometry(route)))) for route,weight in zip(options,weights))
-                            for route,weight in zip(options,weights):
-                                if route[0] not in best or weight>best[route[0]][1]:
-                                    best[route[0]]=(route,weight)
-                            return choose([r for r,w in best.values()],[w for r,w in best.values()])
-                        selected=passing.select_receiver(route_geometry,route_probability,direct,i,transition,route_eff,choose_route,
-                            carrier,list(routes),pressure=pressure,receiver_space=route_space,tactical_value=tactical_value) if routes else None
-                        receiver,delivery=selected if selected else (None,None)
-                        unthreatened=bool(selected and routes[selected]>0)
+                        def route_value(route,c,neutral=False):
+                            """Expected change in possession value (EPV form): success gain against turnover cost."""
+                            receiver,kind=route
+                            rate=(lambda k,a:70.) if neutral else eff
+                            carry=kind in ('carry','dribble')
+                            if carry: receiver=carrier
+                            skill=(rate(carrier,'dribbling') if carry else
+                                   (rate(carrier,'long_passing' if kind or c['distance']>30 else 'passing')+rate(carrier,'technique'))/2)/100
+                            # Anticipated execution error (metres) is time an opponent gains.
+                            error=0. if carry else c['distance']*((.025+.10*(1-skill)+.06*pressure) if kind else (.008+.035*(1-skill)+.012*pressure))
+                            margin=c['margin']-error/shadow_limits['top']
+                            # Vision recognises threats; composure keeps that recognition under pressure.
+                            vision=rate(carrier,'vision')/100*(1-.5*pressure*(1-rate(carrier,'composure')/100))
+                            margin+=(1-vision)*max(0.,-margin)*.75
+                            # Seconds, compared on the pursuit planner's 60-tick cue resolution.
+                            win=1/(1+math.exp(-clamp(margin/.25,-30,30)))
+                            # Control demand: ball speed relative to the receiving body, in running-speed units.
+                            relative=math.dist(c['velocity'],(*c['receiver'].state[2:],0.))
+                            ability=(skill if carry else mean([rate(receiver,a) for a in ('first_touch','technique')])/100)
+                            control=1/(1+(relative/shadow_limits['top'])*(1-ability)*(1+c['jump']))
+                            safety=win*control
+                            # Time to act: the closing opponent must outlast the receiver's reaction.
+                            room=1/(1+math.exp(-clamp((c['closing']/shadow_limits['top']-cue(receiver)[0])/.25,-30,30)))
+                            point=c['point'][:2]
+                            onward=c['receiver'].state[2:]
+                            continuation=passing.pitch_value((clamp(point[0]+onward[0],0,105),clamp(point[1]+onward[1],0,68)),i)-passing.pitch_value(point,i)
+                            # Turnover cost: opponent threat at the loss, scaled by goal-side numbers.
+                            behind=lambda team:sum((p.position[0]-point[0])*(1 if i==0 else -1)<0 for k,p in physical_states.items()
+                                                   if k in line[team] and k not in (carrier,receiver) and role(k)!='GK')
+                            exposure=1/(1+math.exp(behind(i)-behind(j)))
+                            risk=1.5-(.5 if neutral else direct[i])
+                            return (safety*(passing.pitch_value(point,i)+room*max(0.,continuation))
+                                    -(1-safety)*risk*passing.pitch_value(point,j)*exposure-passing.pitch_value(origin[:2],i))
+                        if routes:
+                            keys=list(routes)
+                            values=[route_value(route,routes[route]) for route in keys]
+                            # Decision sharpens the choice relative to how distinct the options are;
+                            # poorer deciders sample more widely. Scale-free across pitch zones.
+                            spread=statistics.pstdev(values) if len(values)>1 else 0.
+                            temperature=.5*(1.5-eff(carrier,'decision')/100)*spread+1e-9
+                            top=max(values)
+                            weights=[math.exp((v-top)/temperature) for v in values]
+                            selected=choose(keys,weights)
+                            neutral=[route_value(route,routes[route],True) for route in keys]
+                            for route,v,nv,w in zip(keys,values,neutral,weights):
+                                c=routes[route]
+                                decision_scores.append(dict(receiver=route[0],delivery=route[1] or 'ground',value=v,neutral_value=nv,weight=w,
+                                    margin=c['margin'],closing=c['closing'],distance=c['distance'],jump=c['jump']))
+                            preferences=dict(preferred=keys[values.index(top)],preferred_neutral=keys[neutral.index(max(neutral))])
+                            receiver,delivery=selected
+                            target=routes[selected]['target']
+                            if delivery in ('carry','dribble'):
+                                intention=(delivery,target,routes[selected]['defender']);receiver=delivery=None
+                        else:
+                            receiver=None
                     else:
-                        viable=list(dict.fromkeys([*clear,*margins,*aerial]))
-                        # Prefer controllable ground delivery when its route is already safe.
-                        route_margins={k:(margins[k] if k in clear and margins.get(k,-math.inf)>0 else
-                                             max(min(0.,margins.get(k,-math.inf)),aerial_margins.get(k,-math.inf))) for k in viable}
+                        targets,clear,margins=passing.physical_pass_options(
+                            origin,physical_states,carrier,options,defenders,physical_shape(i)[carrier],clock,shadow_limits,cue,surface)
+                        viable=list(dict.fromkeys([*clear,*margins]))
+                        route_margins={k:margins[k] if k in clear else min(0.,margins[k]) for k in viable}
                         safe=[k for k in viable if route_margins[k]>0]
-                        unthreatened=bool(safe)
                         if viable and not safe:
                             # No unthreatened route: keep the least exposed options.
                             best=max(route_margins.values())
@@ -1196,21 +1216,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             for d in defenders),default=0) for k in (safe or viable)}
                         receiver=passing.select_receiver(pass_geometry,pass_probability,direct,i,transition,eff,choose,
                             carrier,safe or viable,pressure=clamp((5-nearest)/3,0,1),receiver_space=receiver_space) if viable else None
-                    if receiver is None and marker is None:
+                        target=targets.get(receiver)
+                    if receiver is None and intention is None and marker is None:
                         stop='no_short_receiver';break
-                    target=aerial_targets[receiver] if delivery else targets.get(receiver)
-                    intention=None
-                    if live_choice and marker and frame.ball.position[2]<=ball_logic.BALL_RADIUS+1e-8:
-                        touch_xy=ball_logic.ground_motion(origin,frame.ball.velocity,frame.ball.spin,cue(carrier)[0],surface)[0][:2]
-                        running=tuple(eff(carrier,k) for k in ('pace','acceleration','agility'))
-                        def ground_value(point,velocity,room):
-                            clearance=room-1.
-                            safety=1/(1+math.exp(-clamp(clearance,-30,30)))
-                            return action_value(point,carrier,velocity,clearance,safety)
-                        intention=duels.ground_intention(frame,carrier,i,defenders,marker,nearest,
-                            target if physical_mixed_actions or unthreatened else None,eff(carrier,'dribbling'),direct[i],running,touch_xy,
-                            tactical_value=ground_value if physical_mixed_actions else None,
-                            pass_value=tactical_value(selected,route_probability(carrier,selected,route_geometry(selected))) if physical_mixed_actions and selected else None)
                     goal=(105. if i==0 else 0.,34.)
                     if live_choice and role(carrier)!='GK' and math.dist(origin[:2],goal)<eff(carrier,'finish')/6:
                         initial,aim=ball_logic.launch_shot(origin,i,'placed',eff(carrier,'shot_power'),
@@ -1256,9 +1264,11 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                                      intended_target=target,intended_distance=distance,launch_velocity=initial.velocity,
                                      passer_nearest_defender=nearest,first_contact=diagnostic['terminal'],
                                      first_contact_velocity=outcome['first_contact_velocity'])
-                        if physical_mixed_actions: event.update(action='pass',carrier=carrier,role=role(carrier))
+                        if physical_mixed_actions:
+                            event.update(action='pass',carrier=carrier,role=role(carrier))
+                            event['outcome']=physical_outcome(event,i,receiver)
                     if physical_mixed_actions:
-                        event.update(nearest_defender=nearest,directness=direct[i],opponent_press=press[j],decision_scores=decision_scores,selected_route=selected)
+                        event.update(nearest_defender=nearest,directness=direct[i],opponent_press=press[j],decision_scores=decision_scores,selected_route=selected,preferences=preferences)
                     actions.append(event)
                     if physical_mixed_actions and event['action'] in ('pass','shot') and outcome['handling_review']:
                         stop='handling_review';break

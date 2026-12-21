@@ -84,13 +84,20 @@ jobs:
                   assert all(math.isfinite(x) for x in (*e['physical_start'],*e['physical_end']))
                   counts['actions']+=1
                   counts[e.get('action','pass')]+=1
+                  counts[e.get('action','pass')+'_'+str(e.get('outcome'))]+=1
                   counts['pressure_samples']+=1
                   counts['pressure_distance_sum']+=e.get('nearest_defender',0)
                   scores=e.get('decision_scores',[])
                   if scores:
                       counts['candidate_count']+=len(scores)
                       counts['decision_samples']+=1
-                      print('DECISION',json.dumps(dict(seed=seed,action=e.get('action'),selected=e.get('selected_route'),candidates=scores)),flush=True)
+                      for c in scores: counts['candidates_'+c['delivery']]+=1
+                      preferences=e.get('preferences') or {}
+                      # Did individual perception or team instructions change the preferred action?
+                      counts['attributes_changed_preference']+=int(preferences.get('preferred')!=preferences.get('preferred_neutral'))
+                      counts['chose_preferred']+=int(preferences.get('preferred')==e.get('selected_route'))
+                      print('DECISION',json.dumps(dict(seed=seed,action=e.get('action'),outcome=e.get('outcome'),selected=e.get('selected_route'),
+                          preferences=preferences,candidates=scores)),flush=True)
                   if 'intended_distance' not in e: continue
                   d=e['intended_distance']
                   band='short' if d<10 else 'medium' if d<=30 else 'long'

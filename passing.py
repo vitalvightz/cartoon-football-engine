@@ -23,7 +23,7 @@ def pass_probability(pass_geometry, pressure_reach, j, line, role, press, eff, d
     pressure=max((pressure_reach(d,j) for d in line[j] if role(d)!='GK'),default=0)*press[j]
     return clamp(.96+(eff(k,'passing')-70)/350-.0018*distance-.07*pressure+.4*difficulty.get(kind,0),.35,.99)
 
-def select_receiver(pass_geometry, pass_probability, direct, i, transition, eff, choose, k,options,progressive=False,wide_space=None,pressure=0.,receiver_space=None,tactical_value=None):
+def select_receiver(pass_geometry, pass_probability, direct, i, transition, eff, choose, k,options,progressive=False,wide_space=None,pressure=0.,receiver_space=None):
     weights=[]
     if receiver_space is not None:
         geometries={receiver:pass_geometry(receiver) for receiver in options}
@@ -34,7 +34,7 @@ def select_receiver(pass_geometry, pass_probability, direct, i, transition, eff,
         distance,forward,_=geometry
         safety=pass_probability(k,receiver,geometry=geometry)-(.12+.18*pressure)*geometry[2]
         ambition=(.4+direct[i]+.35*progressive+.3*(transition==i))*(1-.5*pressure)
-        reward=(clamp(forward/35,-1,1) if tactical_value is None else tactical_value(receiver,safety))*ambition
+        reward=clamp(forward/35,-1,1)*ambition
         if receiver_space is not None:
             # Relative option ranks: proximity and loose marking inform the choice,
             # not the eventual pass success. Coefficients informed by DOI 10.3389/fpsyg.2018.00361.
@@ -46,12 +46,28 @@ def select_receiver(pass_geometry, pass_probability, direct, i, transition, eff,
 
 
 
+# Karun Singh's open Expected Threat grid (12 columns along the attack x 8 rows),
+# https://karun.in/blog/expected-threat.html. Empirical event-data values, used as
+# a static positional prior; live geometry decides whether a location is reachable.
+XT=(
+    (0.00638,0.00780,0.00845,0.00978,0.01126,0.01248,0.01474,0.01745,0.02122,0.02756,0.03485,0.03793),
+    (0.00750,0.00879,0.00942,0.01059,0.01215,0.01385,0.01612,0.01870,0.02402,0.02953,0.04067,0.04648),
+    (0.00888,0.00978,0.01001,0.01110,0.01269,0.01429,0.01686,0.01935,0.02412,0.02855,0.05491,0.06443),
+    (0.00941,0.01083,0.01017,0.01132,0.01263,0.01485,0.01690,0.01997,0.02385,0.03511,0.10805,0.25745),
+    (0.00941,0.01083,0.01017,0.01132,0.01263,0.01485,0.01690,0.01997,0.02385,0.03511,0.10805,0.25745),
+    (0.00888,0.00978,0.01001,0.01110,0.01269,0.01429,0.01686,0.01935,0.02412,0.02855,0.05491,0.06443),
+    (0.00750,0.00879,0.00942,0.01059,0.01215,0.01385,0.01612,0.01870,0.02402,0.02953,0.04067,0.04648),
+    (0.00638,0.00780,0.00845,0.00978,0.01126,0.01248,0.01474,0.01745,0.02122,0.02756,0.03485,0.03793))
+
+
 def pitch_value(point, team):
-    """Continuous positional threat proxy, not a calibrated xT model."""
+    """Bilinearly interpolated xT for team attacking +x (team 0) or -x (team 1)."""
     x,y=point
-    depth=clamp((x if team==0 else 105-x)/105,0.,1.)
-    centrality=1-abs(y-34)/34
-    return depth*(.5+.5*centrality)*depth
+    u=clamp((x if team==0 else 105-x)/105*12-.5,0.,11.)
+    v=clamp((y if team==0 else 68-y)/68*8-.5,0.,7.)
+    c,r=min(int(u),10),min(int(v),6)
+    fu,fv=u-c,v-r
+    return ((XT[r][c]*(1-fu)+XT[r][c+1]*fu)*(1-fv)+(XT[r+1][c]*(1-fu)+XT[r+1][c+1]*fu)*fv)
 
 
 def lead_target(origin, key, player, clock, limits, surface, max_distance=30):
@@ -71,7 +87,7 @@ def lead_target(origin, key, player, clock, limits, surface, max_distance=30):
     return target
 
 
-def lane_margin(origin, velocity, flight, defenders, players, cue, limits, surface, arrival_margin=None):
+def lane_margin(origin, velocity, flight, defenders, players, cue, limits, surface):
     """Coarse time-to-lane estimate for a decision, not a physical collision."""
     from ball import ground_motion
     margin=math.inf
@@ -91,13 +107,12 @@ def lane_margin(origin, velocity, flight, defenders, players, cue, limits, surfa
             travel=approach*at+.5*limits['accel']*ramp*ramp+limits['accel']*ramp*(run-ramp)
             clearance=min(clearance,gap-travel-.5)
         margin=min(margin,clearance)
-    if arrival_margin is not None: arrival_margin.append(clearance)
     return margin
 
 
-def physical_pass_options(origin, players, carrier, options, defenders, kicker_target, clock, limits, cue, surface, release_ticks=None, max_distance=30, max_speed=math.inf, arrivals=None):
+def physical_pass_options(origin, players, carrier, options, defenders, kicker_target, clock, limits, cue, surface, release_ticks=None, max_distance=30, max_speed=math.inf):
     """Forecast actual target geometry and check nominal release clearance."""
-    from ball import BallState, routine_ground_pass_speed, PHYSICS_DT, ground_motion
+    from ball import BallState, routine_ground_pass_speed, PHYSICS_DT
     from physics_clock import trace_live_pass
     ticks=RELEASE_CLEARANCE_TICKS if release_ticks is None else release_ticks
     window=ticks*PHYSICS_DT
@@ -118,62 +133,80 @@ def physical_pass_options(origin, players, carrier, options, defenders, kicker_t
             time_origin=clock,passer=carrier,max_ticks=ticks,surface=surface)
         if contact is None: clear.append(option)
         flight=2*distance/(speed+5+.06*distance)
-        arrival_margin=[] if arrivals is not None else None
-        margins[option]=lane_margin(origin,velocity,flight,defenders,players,cue,limits,surface,arrival_margin)
-        if arrivals is not None:
-            arrivals[option]=(ground_motion(origin,velocity,(0.,0.,0.),flight,surface)[1],origin[2],players[option].advance(clock,clock+flight,**limits),arrival_margin[0])
+        margins[option]=lane_margin(origin,velocity,flight,defenders,players,cue,limits,surface)
     return targets,clear,margins
 
-def physical_aerial_options(origin, targets, max_speed, surface, *, defenders=(), players=None,
-                            cue=None, limits=None, skill=1., pressure=0., margins=None, clock=0., aerial_targets=None, arrivals=None):
-    """Offer lofted deliveries only when the existing flight physics can reach a playable height."""
-    from ball import BallState, BALL_RADIUS, DEFAULT_ATMOSPHERE, aim_speed, trace_pass, predict_trajectory, PHYSICS_DT
-    feasible={}
-    for receiver,target in targets.items():
-        # Reuse the same flight calculation for prediction and final evaluation.
-        for iteration in range(3 if aerial_targets is not None else 1):
+def contest(initial, path, players, receiver, opponents, cue, jump_speeds, limits, clock, arrival=None):
+    """Race one forecast ball path: the intended player's earliest legal touch against opponents'.
+
+    Reuses the pursuit planner's reach search (body zones, movement limits,
+    reaction cue, jumps). Returns None if the intended player cannot touch it.
+    Time margin: seconds before the first opponent could touch the same path.
+    A carrier who keeps the ball supplies their own arrival time instead.
+    """
+    from physics_clock import earliest_reach
+    from ball import PHYSICS_DT
+    if arrival is None:
+        gap,at,plan=earliest_reach(initial,path,receiver,players[receiver],cue(receiver)[0],limits=limits,time_origin=clock,
+            max_ticks=max(60,math.ceil(path.end_time/PHYSICS_DT)),jump_speed=jump_speeds.get(receiver),face_launch=True,prune=True)
+        if gap>0: return None
+    else:
+        at,plan=arrival,players[receiver]
+    ticks=max(1,math.ceil((at-clock)/PHYSICS_DT))
+    first,closing=math.inf,math.inf
+    future=plan.advance(clock,at,**limits)
+    # Nearest bodies first; each found touch shortens the horizon left to search.
+    for k in sorted(opponents,key=lambda k:math.dist(players[k].position,future.position)):
+        g,t,intent=earliest_reach(initial,path,k,players[k],cue(k)[0],limits=limits,time_origin=clock,max_ticks=ticks,
+            jump_speed=jump_speeds.get(k),face_launch=True,prune=True)
+        if g<=0 and t<first:
+            first=t
+            ticks=max(1,math.ceil((first-clock)/PHYSICS_DT)-1)
+        # Reception pressure: where this opponent's own pursuit leaves them at the touch.
+        closing=min(closing,math.dist(intent.advance(clock,at,**limits).position,future.position))
+    point=path.position_at(min(path.end_time,at-clock))
+    later=path.position_at(min(path.end_time,at-clock+PHYSICS_DT))
+    velocity=tuple((b-a)/PHYSICS_DT for a,b in zip(point,later))
+    return dict(time=at-clock,margin=first-at,point=point,velocity=velocity,receiver=future,jump=plan.jump is not None,closing=closing)
+
+
+def delivery_routes(origin, players, carrier, options, opponents, ground_targets, clock, limits, cue, jump_speeds, surface, max_speed):
+    """Every executable ground and lofted delivery to each option, with its physical contest.
+
+    A lofted target is refined to where the receiver will be when the flight ends;
+    feasibility is the receiver's reach of the forecast path, not a height band.
+    """
+    from ball import BallState, DEFAULT_ATMOSPHERE, aim_speed, routine_ground_pass_speed, trace_pass, forecast_ball, PHYSICS_DT
+    routes={}
+    for receiver in options:
+        target=ground_targets[receiver]
+        distance=math.dist(origin[:2],target)
+        if distance<.486: continue
+        speed=routine_ground_pass_speed(distance,surface)
+        if speed<=max_speed:
+            velocity=tuple(speed*(b-a)/distance for a,b in zip(origin[:2],target))+(0.,)
+            initial=BallState(origin,velocity)
+            path=forecast_ball(initial,math.ceil((2*distance/(speed+5+.06*distance)+1.)/PHYSICS_DT),surface=surface)
+            race=contest(initial,path,players,receiver,opponents,cue,jump_speeds,limits,clock)
+            if race: routes[receiver,None]=dict(race,target=target,distance=distance)
+        for iteration in range(3):
             dx,dy=target[0]-origin[0],target[1]-origin[1]
             distance=math.hypot(dx,dy)
-            event=None
             if distance<.486: break
             kind='switch' if abs(dy)>25 and distance>30 else 'chipped'
             elevation=math.radians(25 if kind=='switch' else 30)
-            direction=math.atan2(dy,dx)
-            speed=aim_speed(distance,direction,elevation,1.6,(0.,0.,0.),DEFAULT_ATMOSPHERE,None)
+            speed=aim_speed(distance,math.atan2(dy,dx),elevation,1.6,(0.,0.,0.),DEFAULT_ATMOSPHERE,None)
             if speed>max_speed: break
             horizontal=speed*math.cos(elevation)
             initial=BallState(origin,(horizontal*dx/distance,horizontal*dy/distance,speed*math.sin(elevation)))
             end,event=trace_pass(initial,(dx/distance,dy/distance),distance,surface)
-            if aerial_targets is None or iteration==2 or not event or event['kind']!='target': break
+            if not event or event['kind']!='target': break
             predicted=players[receiver].advance(clock,clock+end.elapsed,**limits).position
-            if math.dist(predicted,target)<.05: break
+            if math.dist(predicted,target)<.05 or iteration==2:
+                # Include the first bounce: a receiver may take it on the drop.
+                path=forecast_ball(initial,math.ceil((end.elapsed+.75)/PHYSICS_DT),surface=surface)
+                race=contest(initial,path,players,receiver,opponents,cue,jump_speeds,limits,clock)
+                if race: routes[receiver,kind]=dict(race,target=target,distance=distance)
+                break
             target=predicted
-        if event and event['kind']=='target' and .5<=end.position[2]<=2.6:
-            feasible[receiver]=kind
-            if aerial_targets is not None: aerial_targets[receiver]=target
-            if margins is not None:
-                margin=math.inf
-                # Sample the actual flight, including the rising and descending phases.
-                stride=max(1,round(.08/PHYSICS_DT))
-                for tick,(state,_) in enumerate(predict_trajectory(initial,math.ceil(end.elapsed/PHYSICS_DT),surface=surface)):
-                    if tick%stride and state.elapsed<end.elapsed-PHYSICS_DT: continue
-                    if state.elapsed>=end.elapsed: state=end
-                    # Provisional jumping reach, not a collision or guaranteed interception.
-                    if state.position[2]>2.6: continue
-                    at=state.elapsed
-                    point=state.position[:2]
-                    for d in defenders:
-                        body=players[d]
-                        gap=math.dist(point,body.position)
-                        delay,_=cue(d)
-                        run=max(0.,at-delay)
-                        approach=sum(v*(b-a)/gap for v,a,b in zip(body.state[2:],body.position,point)) if gap else 0.
-                        ramp=min(run,max(0.,(limits['top']-approach)/limits['accel']))
-                        travel=approach*at+.5*limits['accel']*ramp*ramp+limits['accel']*ramp*(run-ramp)
-                        # Match launch_delivery's angular error scale in metres.
-                        uncertainty=math.dist(origin[:2],point)*(.025+.10*(1-skill)+.06*pressure)
-                        margin=min(margin,gap-travel-.5-uncertainty)
-                margins[receiver]=margin
-            if arrivals is not None:
-                arrivals[receiver]=(end.velocity,end.position[2],players[receiver].advance(clock,clock+end.elapsed,**limits),margin if margins is not None else math.inf)
-    return feasible
+    return routes

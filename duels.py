@@ -32,28 +32,36 @@ def ground_duel(stats, minute, tackle_events, k,attacker,kind,outcome):
 
 
 
-def ground_intention(frame, carrier, team, defenders, defender, space, pass_target, dribbling, directness, running, touch_xy, tactical_value=None, pass_value=None):
-    """Choose a ground route, or release to the available safe pass target."""
+def carry_routes(frame, carrier, defenders, marker, touch_xy, dribbling, cue, jump_speeds, limits, clock):
+    """Carry opportunities in every direction, raced against opponents like a delivery.
+
+    The ball travels with the carrier's own predicted movement to a touch target;
+    opponents use the same reach search as for a pass. A route is a take-on
+    ('dribble') only when it is aimed past the nearest opponent's body.
+    """
+    from ball import BallState, BallPath, PHYSICS_DT
+    from passing import contest
+    from movement import player_arrival_time
     player=frame.players[carrier]
-    x,y=frame.ball.position[:2]
-    sign=1 if team==0 else -1
-    # Compare progress over a local touch with the available passing lane.
     reach=2+dribbling/25
-    def value(target):
-        dx,dy=target[0]-x,target[1]-y
-        distance=max(.01,math.hypot(dx,dy))
-        room=min(math.dist(target,(p.state[0]+p.state[2]*.5,p.state[1]+p.state[3]*.5))
-                 for p in (frame.players[k] for k in defenders))
-        alignment=(dx*math.cos(player.facing)+dy*math.sin(player.facing))/distance
-        # Forecast the carrier's ability to accelerate or brake into this route.
-        px,py,vx,vy=movement.step_player(*player.state,*target,*running,.5)
-        if tactical_value is not None:
-            return tactical_value((px,py),(vx,vy),room)
-        advance=((px-player.position[0])*dx+(py-player.position[1])*dy)/distance
-        return sign*dx+min(room,reach)-min(space,reach)+alignment+advance
-    routes=[(clamp(touch_xy[0]+sign*reach*math.cos(angle),.2,104.8),
-             clamp(touch_xy[1]+reach*math.sin(angle),.2,67.8)) for angle in (-1.,0.,1.)]
-    target=max(routes,key=value)
-    if pass_target is not None and (pass_value if tactical_value is not None else sign*(pass_target[0]-x)+directness*reach+max(0,reach-space))>=value(target):
-        return None
-    return ('dribble' if space<reach else 'carry'),target,defender
+    origin=frame.ball.position
+    routes={}
+    for n in range(8):
+        angle=player.facing+n*math.pi/4
+        target=(clamp(touch_xy[0]+reach*math.cos(angle),.2,104.8),clamp(touch_xy[1]+reach*math.sin(angle),.2,67.8))
+        intent=player.target(target,angle,clock)
+        arrival=player_arrival_time(intent.state,intent.facing,intent.active,intent.pending,clock,clock+2.,target,.3,**limits)
+        if arrival is None: continue
+        duration=max(PHYSICS_DT,arrival-clock)
+        end=(*target,origin[2])
+        path=BallPath(BallState(origin),BallState(end,ticks=math.ceil(duration/PHYSICS_DT)),((0.,duration,origin,end),),())
+        race=contest(BallState(origin),path,dict(frame.players,**{carrier:intent}),carrier,defenders,cue,jump_speeds,limits,clock,arrival)
+        # Take-on intent: the route runs across the marker's body, not merely near it.
+        body=frame.players[marker].position
+        dx,dy=target[0]-origin[0],target[1]-origin[1]
+        length=math.hypot(dx,dy)
+        along=((body[0]-origin[0])*dx+(body[1]-origin[1])*dy)/length
+        across=abs((body[0]-origin[0])*dy-(body[1]-origin[1])*dx)/length
+        kind='dribble' if 0<along<length+1. and across<1. else 'carry'
+        routes[carrier+'#'+str(n),kind]=dict(race,target=target,distance=length,defender=marker)
+    return routes

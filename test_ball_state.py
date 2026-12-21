@@ -2183,20 +2183,20 @@ class ContinuousExecutionTests(unittest.TestCase):
         self.assertLessEqual(math.dist(players['a'].position,updated['a'].position),self.limits['top']*end.elapsed+1e-8)
         self.assertFalse(any(e.get('action')=='tackle_contact' for e in result['contacts']))
 
-    def test_ground_choice_responds_to_pressure_and_directness(self):
+    def test_carry_routes_classify_take_on_by_route_not_distance(self):
         import duels
         from movement import PhysicalPlayer
         from physics_clock import PhysicalFrame
-        def choose(marker_x,directness):
-            players={'a':PhysicalPlayer.stationary(0,0,50/105,0),
-                     'd':PhysicalPlayer.stationary(1,0,1-marker_x/105,0)}
-            frame=PhysicalFrame(ball.BallState((50.,34.,ball.BALL_RADIUS)),players,0.,'a','a',None)
-            return duels.ground_intention(frame,'a',0,['d'],'d',abs(marker_x-50),(53.5,34.),
-                                          80.,directness,(80.,80.,80.),(50.,34.))
-        self.assertEqual(choose(65.,0.)[0],'carry')
-        self.assertIsNone(choose(65.,1.))
-        self.assertEqual(choose(65.,.5)[0],'carry')
-        self.assertIsNone(choose(52.,.5))
+        players={'a':PhysicalPlayer.stationary(0,0,50/105,0),
+                 'd':PhysicalPlayer.stationary(1,0,1-53/105,0)}
+        frame=PhysicalFrame(ball.BallState((50.,34.,ball.BALL_RADIUS)),players,0.,'a','a',None)
+        routes=duels.carry_routes(frame,'a',['d'],'d',(50.,34.),80.,lambda k:(.2,.8),{},self.limits,0.)
+        kinds={key[0].split('#')[1]:key[1] for key in routes}
+        # Straight at the close opponent is a take-on; turning away is a carry.
+        self.assertEqual(kinds['0'],'dribble')
+        self.assertEqual(kinds['4'],'carry')
+        exposure={key[0].split('#')[1]:route['margin'] for key,route in routes.items()}
+        self.assertLess(exposure['0'],exposure['4'])
 
     def test_control_handover_does_not_repeat_overlapping_contact(self):
         from movement import PhysicalPlayer
@@ -2956,28 +2956,25 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         self.assertEqual(clear,['receiver'])
 
 
-    def test_lofted_delivery_uses_existing_ball_flight_and_power_limit(self):
-        import passing, ball
+    def test_delivery_routes_race_receiver_against_opponents_on_forecast_path(self):
+        import passing, movement, ball
         from dataclasses import replace
-        origin=(25.,34.,ball.BALL_RADIUS)
-        targets={'receiver':(65.,34.)}
+        stationary=movement.PhysicalPlayer.stationary
+        limits=dict(top=8.,accel=4.,brake=6.,turn_rate=None,side_speed=4.,back_speed=3.)
         surface=replace(ball.DEFAULT_SURFACE,sliding=True)
-        choices=passing.physical_aerial_options(origin,targets,35.,surface)
-        self.assertEqual(choices,{'receiver':'chipped'})
-        self.assertEqual(passing.physical_aerial_options(origin,targets,1.,surface),{})
-        import random
-        launch,speed=ball.launch_delivery(origin[:2],targets['receiver'],'chipped',1.,0.,random.Random(1),0,max_speed=20.)
-        self.assertLessEqual(speed,20.)
-        self.assertAlmostEqual(math.hypot(*launch.velocity),speed)
-
-    def test_mixed_mode_considers_aerial_delivery_intelligence(self):
-        import engine, passing, random
-        home,away=engine.fixtures()[0][0]
-        with patch.object(passing,'physical_aerial_options',wraps=passing.physical_aerial_options) as aerial:
-            result=engine.match(engine.new(),home,away,random.Random(42),
-                                physical_pass_limit=2,physical_mixed_actions=True)
-        self.assertTrue(aerial.called)
-        self.assertEqual(result['mode'],'physical_mixed_actions')
+        origin=(30.,34.,ball.BALL_RADIUS)
+        def routes(defender_x,power=35.):
+            players={'k':stationary(0,0,29.7/105,0),'r':stationary(0,0,50/105,0),
+                     'd':stationary(1,0,1-defender_x/105,0)}
+            return passing.delivery_routes(origin,players,'k',['r'],['d'],{'r':(49.5,34.)},0.,limits,
+                                           lambda _:(.2,.8),{'r':3.,'d':3.},surface,power)
+        blocked=routes(40.)
+        # A defender standing in the lane can touch the ground pass first;
+        # the lofted ball clears them and stays playable for the receiver.
+        self.assertLess(blocked['r',None]['margin'],0)
+        self.assertGreater(blocked['r','chipped']['margin'],blocked['r',None]['margin'])
+        self.assertTrue(math.isinf(routes(80.)['r',None]['margin']))
+        self.assertNotIn(('r','chipped'),routes(40.,1.))
 
     def test_invalid_limit(self):
         import engine,random
