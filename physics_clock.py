@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from types import MappingProxyType
 from collections.abc import Mapping
 import math
-from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, effective_mass_range, GROUND_REST_SPEED, swept_contact, in_box, boundary_restart
+from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, effective_mass_range, EFFECTIVE_MASS_RANGES, GROUND_REST_SPEED, swept_contact, in_box, boundary_restart
 from movement import PhysicalPlayer, body_frame, BodyPose, Jump, Dive, GRAVITY
 
 
@@ -56,6 +56,30 @@ class PhysicalFrame:
         return replace(self.ball,velocity=velocity,spin=spin,ticks=0,tick_fraction=1.),self.clock
 
 
+def touching_companions(event, players, limits, time_origin):
+    """Other body zones touching the ball at a contact instant, excluded ones too.
+
+    The contact solver resolves them together with the event's own zone, so a
+    ball held between two limbs is not pushed through one by the other. A zone
+    counts as touching inside the same tolerance that keeps a resolved contact
+    from being rediscovered.
+    """
+    at=time_origin+event['time']
+    found=[]
+    for key,player in players.items():
+        if math.dist(player.position,event['position'][:2])>4.5: continue
+        for zone in swept_bodies({key:player},at,at+PHYSICS_DT,limits,time_origin=time_origin):
+            if (zone.player,zone.zone)==(event['player'],event['zone']): continue
+            centre=tuple(c+v*event['time'] for c,v in zip(zone.centre,zone.velocity))
+            gap=math.dist(event['position'],centre)
+            if not 0<gap<=BALL_RADIUS+zone.radius+RELEASE_TOLERANCE: continue
+            found.append(dict(player=zone.player,zone=zone.zone,
+                              normal=tuple((p-c)/gap for p,c in zip(event['position'],centre)),
+                              surface_velocity=zone.velocity,action=zone.action,control_quality=zone.control_quality,
+                              body_mass_range=effective_mass_range(zone.zone) or EFFECTIVE_MASS_RANGES['torso']))
+    return tuple(found)
+
+
 def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exclude=(), exclude_zones=(), time_origin=0., cull=True, **ball_options):
     """Advance immutable snapshots to the same instant, including terminal contacts.
 
@@ -88,6 +112,11 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
     end=updated.elapsed
     if end<start or end-start>PHYSICS_DT+1e-10:
         raise ValueError('Invalid shared physics interval')
+    if body_contacts:
+        for event in events:
+            if event['kind']=='player_contact':
+                companions=touching_companions(event,players,limits,time_origin)
+                if companions: event['companions']=companions
     return updated,{key:player.advance(absolute_start,time_origin+end,**limits) for key,player in players.items()},events
 
 def _upright_body_zones(key, player, time, *, include_control=True):
@@ -615,10 +644,10 @@ def retains_reach(ball,players,key,zone_name,time,limits):
             and not contested_contact(ball,players,key,time))
 
 
-def resolve_contact(state,event,mass_bound):
+def resolve_contact(state,event,mass_bound,surface=DEFAULT_SURFACE):
     masses=event['body_mass_range']
     mass=sum(masses)/2 if mass_bound=='mid_mass' else masses[mass_bound=='max_mass']
-    velocity,spin=player_contact_response(state,event,mass)
+    velocity,spin=player_contact_response(state,event,mass,surface=surface)
     return replace(state,velocity=velocity,spin=spin)
 
 
@@ -679,7 +708,7 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
             # coefficient, not a roll.
             if contact.get('action') in ('foot_control','ground_receive','chest_control','thigh_control','header'):
                 surface=replace(surface,sliding=True)
-            state=resolve_contact(state,contact,mass_bound)
+            state=resolve_contact(state,contact,mass_bound,surface)
             key=contact['player']
             # A passive rebound off the receiver's own body does not erase
             # their deliberate reception; another player or deliberate action does.
@@ -1219,7 +1248,7 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                 # confers control; reach alone decides whether it continues.
                 control.contact(event,event.get('action') in ('dribble_touch','foot_control','ground_receive','tackle_contact'))
                 contacts.append(event);last=event
-                ball=resolve_contact(ball,event,mass_bound);excluded.add(event['player'])
+                ball=resolve_contact(ball,event,mass_bound,surface);excluded.add(event['player'])
                 resolved[event['player']]=ball.elapsed
             elif event['kind'] not in ('ground','goal_frame'):
                 terminal=event

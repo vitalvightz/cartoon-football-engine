@@ -44,14 +44,14 @@ def run_case(mode, action, speed, angle_deg, attributes, seed=0, response="curre
         carrier_delay = 0. if response in ("immediate_carrier_touch",
                                              "immediate_active_touch") else (
             .15 + .25 * (1 - dribbling / 100))
-        def resolved(state, event, mass_bound):
+        def resolved(state, event, mass_bound, *extra):
             original_event = event
             if response in ("active_dribble_touch", "immediate_active_touch") and event.get("action") == "dribble_touch":
                 event = dict(event, action="ground_receive")
             if response == "initial_holder_control" and event.get("player") == "carrier" and event.get("action") is None:
                 event = dict(event, action="ground_receive",
                              control_quality=dribbling / 100)
-            outgoing = original(state, event, mass_bound)
+            outgoing = original(state, event, mass_bound, *extra)
             if len(contact_responses) < 12:
                 contact_responses.append(dict(
                     action=original_event.get("action"), player=original_event.get("player"),
