@@ -172,3 +172,26 @@ class BodyGeometryTests(unittest.TestCase):
         self.assertAlmostEqual(right,-left)
         _, left = ankle_tilt((0.,1.,1.),(1.,0.),.1,.06,'left')
         self.assertAlmostEqual(left,-math.radians(45-12))
+
+    def test_connected_dive_keeps_rigid_distances_through_landing(self):
+        from dataclasses import replace
+        from itertools import combinations
+        from unittest.mock import patch
+        from movement import PhysicalPlayer
+        from physics_clock import body_zones, build_dive
+        player=PhysicalPlayer.stationary(0,0,50/105,0)
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            dive=build_dive('p',player,0.,2.8,(0.,1.),5.)
+            self.assertIsNotNone(dive)
+            diving=replace(player,dive=dive)
+            for time in (dive.landing_at-.00001,dive.landing_at,dive.landing_at+.00001,
+                         (dive.landing_at+dive.ready_at)/2):
+                upright=body_zones('p',player,time)
+                posed=body_zones('p',diving,time)
+                for zone in posed:
+                    self.assertGreaterEqual(zone.centre[2]+1e-12,zone.radius)
+                for (a,b),(c,d) in zip(combinations(upright,2),combinations(posed,2)):
+                    self.assertAlmostEqual(math.dist(a.centre,b.centre),math.dist(c.centre,d.centre))
+            before=body_zones('p',diving,dive.landing_at-.00001)
+            after=body_zones('p',diving,dive.landing_at+.00001)
+            self.assertLess(max(math.dist(a.centre,b.centre) for a,b in zip(before,after)),.001)

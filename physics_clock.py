@@ -165,7 +165,10 @@ def grounded_shift(key,player,time):
     dive=player.dive
     if not dive.ground_decel and time<dive.landing_at: return dive.sample(time)[0]
     hip=(*player.position,.55*1.8)
-    neutral=standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),replace(player.pose,facing=player.facing) if player.pose else player.facing)
+    neutral=(body_zones(key,replace(player,dive=None),time,include_control=False)
+             if CONNECTED_LEG_GEOMETRY else
+             standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),
+                                    replace(player.pose,facing=player.facing) if player.pose else player.facing))
     return max(z.radius-(hip[2]+dive.rotate(tuple(a-b for a,b in zip(z.centre,hip)),time)[2]) for z in neutral)
 
 
@@ -174,12 +177,16 @@ def dive_zones(zones,player,time):
     if dive is None or not dive.launched_at<=time<dive.ready_at: return zones
     hip=(*player.position,.55*1.8)
     shift=grounded_shift(zones[0].player,player,time)
-    out=[]
-    for zone in zones:
-        point=tuple(a+v for a,v in zip(hip,dive.rotate(tuple(a-b for a,b in zip(zone.centre,hip)),time)))
-        point=point[:2]+(max(zone.radius,point[2]+shift),)
-        out.append(replace(zone,centre=point))
-    return tuple(out)
+    points=tuple(tuple(a+v for a,v in zip(hip,dive.rotate(tuple(a-b for a,b in zip(zone.centre,hip)),time)))
+                 for zone in zones)
+    if CONNECTED_LEG_GEOMETRY:
+        # Move the whole body out of the ground, preserving distances between
+        # collision zones. Independently clipping spheres folds their limbs.
+        shift=max(shift,max(zone.radius-point[2] for zone,point in zip(zones,points)))
+        return tuple(replace(zone,centre=(*point[:2],point[2]+shift))
+                     for zone,point in zip(zones,points))
+    return tuple(replace(zone,centre=(*point[:2],max(zone.radius,point[2]+shift)))
+                 for zone,point in zip(zones,points))
 
 
 def body_zones(key,player,time,*,include_control=True):
@@ -199,7 +206,10 @@ def body_zones(key,player,time,*,include_control=True):
 
 def build_dive(key,player,launch,speed,direction,rotation_rate,recovery=.45):
     """Find first landing of the existing rotated body spheres, not a reach radius."""
-    neutral=standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),replace(player.pose,facing=player.facing) if player.pose else player.facing)
+    neutral=(body_zones(key,replace(player,dive=None),launch,include_control=False)
+             if CONNECTED_LEG_GEOMETRY else
+             standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),
+                                    replace(player.pose,facing=player.facing) if player.pose else player.facing))
     hip=(*player.position,.55*1.8)
     relative=[(tuple(a-b for a,b in zip(z.centre,hip)),z.radius) for z in neutral]
     trial=Dive(launch,speed,direction,rotation_rate,launch+2*speed/GRAVITY+1.,recovery)
