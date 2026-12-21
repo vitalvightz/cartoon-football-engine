@@ -118,3 +118,33 @@ class BodyGeometryTests(unittest.TestCase):
             for i in range(len(a)):
                 for j in range(i):
                     self.assertAlmostEqual(math.dist(a[i],a[j]),math.dist(b[i],b[j]))
+
+    def test_foot_clearance_at_workspace_edges(self):
+        from ball import standing_contact_zones
+        from body import connected_leg
+        from dataclasses import replace
+        for height in (1.55, 1.8, 2.0):
+            for heading in (0., .77, 2.4):
+                neutral = standing_contact_zones('p', (0., 0., 0.), (0., 0., 0.),
+                                                 heading, height=height)
+                forward = math.cos(heading), math.sin(heading)
+                for x in (-1., -.2, 0., .2, 1.):
+                    for y in (-.6, 0., .6):
+                        for z in (-.2, 0., .1, .7):
+                            desired = tuple(
+                                replace(zone, centre=tuple(a+b for a,b in zip(zone.centre,(x,y,z))))
+                                if zone.zone == 'left_foot' else zone
+                                for zone in neutral)
+                            posed = connected_leg(desired, neutral, 'left', forward)
+                            for zone in posed:
+                                if zone.zone.startswith('left_') and zone.zone.endswith(('foot','shin','thigh')):
+                                    self.assertGreaterEqual(zone.centre[2]+1e-12, zone.radius)
+
+    def test_coupled_trunk_lean_limits(self):
+        from body import bounded_lean
+        for forward in (-1., 1.):
+            for sideways in (-1., 1.):
+                x,y = bounded_lean((forward,sideways))
+                self.assertAlmostEqual(math.hypot(
+                    x/math.radians(45 if forward > 0 else 20), y/math.radians(25)), 1.)
+        self.assertEqual(bounded_lean((.1,.1)), (.1,.1))

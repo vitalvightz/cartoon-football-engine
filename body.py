@@ -43,7 +43,37 @@ def solve_limb(root, target, bend, upper, lower, *, min_bend=0., max_bend=math.p
     return joint,end
 
 
-def connected_leg(zones, neutral, side, forward):
+def bounded_lean(lean):
+    """Project trunk lean onto a coupled sagittal and lateral envelope."""
+    sagittal = math.radians(45 if lean[0] >= 0 else 20)
+    lateral = math.radians(25)
+    scale = max(1., math.hypot(lean[0] / sagittal, lean[1] / lateral))
+    return tuple(angle / scale for angle in lean)
+
+
+def ankle_tilt(shin, forward, clearance, half_length):
+    pitch = -math.atan2(sum(a*b for a,b in zip(shin, forward[:2])), shin[2])
+    roll = -math.atan2(shin[1]*forward[0]-shin[0]*forward[1], shin[2])
+    pitch += max(math.radians(-45), min(math.radians(20), -pitch))
+    roll += max(math.radians(-15), min(math.radians(15), -roll))
+    limit = math.asin(min(1., max(0., clearance) / half_length))
+    return max(-limit, min(limit, pitch)), roll
+
+
+def leg_target(hip, target, floor, upper, lower, forward):
+    """Keep the ankle below the hip and inside the reachable ground slice."""
+    x,y,z = (t-h for h,t in zip(hip,target))
+    z = max(floor-hip[2], min(-.35*upper, z))
+    ahead = max(.55*z, min(-1.4*z, x*forward[0]+y*forward[1]))
+    across = max(.63*z, min(-.63*z, -x*forward[1]+y*forward[0]))
+    span = math.hypot(ahead, across)
+    reach = math.sqrt(max(0., (upper+lower)**2-z*z))
+    scale = min(1., reach/span) if span else 1.
+    return (hip[0]+scale*(ahead*forward[0]-across*forward[1]),
+            hip[1]+scale*(ahead*forward[1]+across*forward[0]), hip[2]+z)
+
+
+def connected_leg(zones, neutral, side, forward, *, ground=0.):
     """Pose existing leg spheres from the same hip, knee and foot target.
 
     Segment lengths scale with stature; no new colliders.
@@ -60,22 +90,30 @@ def connected_leg(zones, neutral, side, forward):
     height=next(z.radius for z in neutral if z.zone==foot)/.04
     upper,lower=THIGH*height,SHIN*height
     hip=tuple(a+.0383333333333333*height*b for a,b in zip(thighs[-1],axis))
-    knee,end=solve_limb(hip,target,(*forward[:2],0.),upper,lower,max_bend=math.radians(135))
+    radius=next(z.radius for z in neutral if z.zone==foot)
+    ankle=leg_target(hip,target,ground+radius,upper,lower,forward)
+    knee,end=solve_limb(hip,ankle,(*forward[:2],0.),upper,lower,max_bend=math.radians(135))
     from dataclasses import replace
-    # Foot pitch is relative to the shin, not the world. Prefer a level foot
-    # where the ankle range permits it; retain existing sphere spacing.
-    shin_pitch=-math.atan2(sum((k-e)*f for k,e,f in zip(knee,end,forward)),knee[2]-end[2])
-    pitch=shin_pitch+max(math.radians(-45),min(math.radians(20),-shin_pitch))
+    shin_axis=tuple(k-e for k,e in zip(knee,end))
+    pitch,roll=ankle_tilt(shin_axis,forward,end[2]-ground-radius,.035*height)
+    cp,sp,cr,sr=math.cos(pitch),math.sin(pitch),math.cos(roll),math.sin(roll)
     out=[]
+    fractions={shin: iter((.35,.78)), thigh: iter((.18,.61))}
     for z in zones:
         if z.zone==foot:
             offset=tuple(p-t for p,t in zip(z.centre,target))
             along=sum(a*b for a,b in zip(offset,forward))
-            centre=tuple(end[i]+offset[i]+forward[i]*(along*(math.cos(pitch)-1)-offset[2]*math.sin(pitch)) for i in range(2))+(end[2]+along*math.sin(pitch)+offset[2]*math.cos(pitch),)
+            lateral=-offset[0]*forward[1]+offset[1]*forward[0]
+            across=lateral*cr-offset[2]*sr
+            up=lateral*sr+offset[2]*cr
+            axial=along*cp-up*sp
+            centre=(end[0]+axial*forward[0]-across*forward[1],
+                    end[1]+axial*forward[1]+across*forward[0],
+                    end[2]+along*sp+up*cp)
         elif z.zone in (shin,thigh):
             a,b=(end,knee) if z.zone==shin else (knee,hip)
             # Preserve the original ordering and relative spacing of spheres.
-            fraction=(.35 if z.zone==shin else .18) if z.centre==next(n.centre for n in neutral if n.zone==z.zone) else (.78 if z.zone==shin else .61)
+            fraction=next(fractions[z.zone])
             centre=tuple(x+fraction*(y-x) for x,y in zip(a,b))
         else:
             out.append(z); continue

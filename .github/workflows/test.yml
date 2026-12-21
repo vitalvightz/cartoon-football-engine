@@ -14,7 +14,7 @@ jobs:
           fetch-depth: 0
       - run: python -m compileall -q .
 
-      - run: python -m unittest -v test_ball_state
+      - run: python -m unittest -v test_ball_state test_body
       - run: |
           python - <<'PY'
           import math, random

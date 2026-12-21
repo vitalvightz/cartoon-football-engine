@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from types import MappingProxyType
 from collections.abc import Mapping
 import math
-from body import connected_leg, connected_arms
+from body import bounded_lean, connected_leg, connected_arms
 
 # Experimental geometry; enable only in isolated validation.
 CONNECTED_LEG_GEOMETRY = False
@@ -126,6 +126,8 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
 def _upright_body_zones(key, player, time, *, include_control=True):
     z,vz=player.jump.sample(time) if player.jump else (0.,0.)
     pose=replace(player.pose,facing=player.facing) if player.pose else player.facing
+    if CONNECTED_LEG_GEOMETRY and isinstance(pose,BodyPose):
+        pose=replace(pose,lean=bounded_lean(pose.lean))
     origin,velocity=(*player.position,z),(*player.state[2:],vz)
     command=player.control
     crouch=0.
@@ -133,7 +135,8 @@ def _upright_body_zones(key, player, time, *, include_control=True):
         fraction=(time-command.ready_at)/command.sweep.duration
         amount=1-abs(2*fraction-1)
         base=pose if isinstance(pose,BodyPose) else BodyPose(player.facing,(0.,0.),(.2,.25))
-        pose=replace(base,lean=tuple(a+amount*b for a,b in zip(base.lean,command.lean)))
+        combined=tuple(a+amount*b for a,b in zip(base.lean,command.lean))
+        pose=replace(base,lean=bounded_lean(combined) if CONNECTED_LEG_GEOMETRY else combined)
         crouch=amount*command.crouch
     neutral=standing_contact_zones(key,origin,velocity,pose,crouch=crouch)
     if not include_control or command is None or not command.ready_at<=time<command.end_at:
@@ -144,7 +147,7 @@ def _upright_body_zones(key, player, time, *, include_control=True):
             return standing_contact_zones(key,origin,velocity,pose,leg_lean=(command.zone.split('_')[0],lean))
         base=pose if isinstance(pose,BodyPose) else BodyPose(player.facing,(0.,0.),(.2,.25))
         combined=tuple(a+b for a,b in zip(base.lean,lean))
-        return standing_contact_zones(key,origin,velocity,replace(base,lean=combined))
+        return standing_contact_zones(key,origin,velocity,replace(base,lean=bounded_lean(combined) if CONNECTED_LEG_GEOMETRY else combined))
     elapsed=min(command.sweep.duration,max(0.,time-command.ready_at))
     sweeps=(command.sweep,) if command.second is None else (command.sweep,command.second)
     endpoints={sweep.zone:iter([zone for zone in standing_contact_zones(
@@ -182,10 +185,15 @@ def dive_zones(zones,player,time):
 def body_zones(key,player,time,*,include_control=True):
     zones = _upright_body_zones(key,player,time,include_control=include_control)
     if CONNECTED_LEG_GEOMETRY:
-        neutral = _upright_body_zones(key,player,time,include_control=False)
+        command=player.control
+        neutral = (_upright_body_zones(key,player,time,include_control=False)
+                   if include_control and command is not None and command.ready_at<=time<command.end_at
+                   else zones)
+        forward=body_frame(player.facing)[0]
+        ground=player.jump.sample(time)[0] if player.jump else 0.
         for side in ("left", "right"):
-            zones = connected_leg(zones,neutral,side,body_frame(player.facing)[0])
-        zones = connected_arms(zones,body_frame(player.facing)[0])
+            zones = connected_leg(zones,neutral,side,forward,ground=ground)
+        zones = connected_arms(zones,forward)
     return dive_zones(zones,player,time)
 
 
