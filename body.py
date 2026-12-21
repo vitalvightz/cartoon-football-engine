@@ -309,14 +309,26 @@ STRIDE_COEFFICIENT, STRIDE_EXPONENT = 2.3, .3
 # 1.4 m/s, .36 running at 3.5 m/s and .22 sprinting at 8 m/s, and a swing time
 # of .37-.44 s at every running speed, as Weyand et al. (2000) measured.
 CONTACT_LENGTH = .9
-# Share of that travel done before the hip passes over the foot: footballers
-# touch down .24 of stature ahead of the body and push off .30 behind it
-# (ISBS sprint kinematics), so a foot lands a little under half ahead.
-TOUCHDOWN_SHARE = .24/.54
-# Known limit: with this placement and straight-line leg geometry, walking
-# pelvis travel is about 8 cm (measured about 5) and the jogging stance knee
-# peaks near 63° (measured about 45°); jogging and walking foot placement
-# data would settle whether feet land too far ahead at those speeds.
+# How far ahead of the hip the ankle lands, as a fraction of stature. It is
+# not one share of the contact at every speed: walkers vault over a foot
+# planted well ahead (foot centre of mass about .40 m ahead of the pelvis at
+# 1.34 m/s, Balasubramanian et al. 2010, so the ankle about .19 of stature);
+# joggers land nearly under the body (heel 9 cm ahead of the centre of mass
+# at about 3 m/s, Heiderscheit et al. 2011: the ankle about .067); sprinting
+# footballers reach out again (.24 of stature at the foot, ISBS 2022: the
+# ankle about .21 at 9 m/s).
+TOUCHDOWN_WALK, TOUCHDOWN_JOG, TOUCHDOWN_SPRINT = .19, .067, .21
+JOG_SPEED, SPRINT_SPEED = 3., 9.
+# A body speeding up, braking or turning inclines over its feet: the ground
+# force passes through the centre of mass, so the feet land behind it,
+# ahead of it or outside the turn by about the hip height times a/g.
+# Sideways that holds fully (curve sprinting); in the line of running,
+# accelerating footballers still land close under the body (touchdown .12
+# of stature in the first steps against .24 at top speed, ISBS 2022), so
+# only part of it, and braking steps reach further out (an estimate).
+PLACE_ACCELERATING, PLACE_BRAKING = .2, .6
+# The trunk extends back at most 20° (bounded_lean): the hardest braking.
+BRAKING_LEAN = math.radians(-20)
 # Slowest walking keeps a foot down for at most about three quarters of a stride.
 MAX_DUTY = .75
 # A leg's swing takes about .35-.45 s at every gait speed (Weyand et al. 2000);
@@ -324,6 +336,37 @@ MAX_DUTY = .75
 MAX_SWING = .45
 # AAOS hip internal and external rotation, 45° each.
 HIP_ROTATION = math.radians(45)
+
+
+def _running(speed, height, style=None):
+    """0 walking, 1 once flight lasts a fifth of a step."""
+    _, period, duty = gait_timing(speed, height, style)
+    flight = period/2-duty*period
+    return min(1., flight/(.2*period/2)) if speed and flight > 0 else 0.
+
+
+def touchdown_share(speed, height, style=None):
+    """Share of a foot's contact travel done before the hip passes over it."""
+    if speed <= 0:
+        return 0.
+    running = _running(speed, height, style)
+    sprint = min(1., max(0., (speed-JOG_SPEED)/(SPRINT_SPEED-JOG_SPEED)))
+    ahead = TOUCHDOWN_WALK+running*(TOUCHDOWN_JOG+sprint*(TOUCHDOWN_SPRINT-TOUCHDOWN_JOG)-TOUCHDOWN_WALK)
+    _, period, duty = gait_timing(speed, height, style)
+    return min(1., ahead*height/(duty*period*speed))
+
+
+def placement(lean, facing, speed, height, style=None):
+    """(x, y) shift of a landing foot for a body inclined by its push.
+
+    ``lean`` is the gait's trunk lean, which carries the body's a/g.
+    """
+    forward, left = _frame(facing)
+    ahead = math.tan(lean[0]-_running(speed, height, style)*RUNNING_LEAN)
+    across = -math.tan(lean[1])
+    hip = HIP*height
+    shift = -hip*ahead*(PLACE_ACCELERATING if ahead > 0 else PLACE_BRAKING)
+    return tuple(shift*f-hip*across*l for f,l in zip(forward, left))
 
 
 def gait_timing(speed, height, style=None):
@@ -489,20 +532,22 @@ def _rate(gait, speed, height):
     return rate
 
 
-def landing_point(side, position, velocity, facing, height, remaining, style=STYLE):
-    """Where a swinging foot lands: TOUCHDOWN_SHARE of its contact ahead of the hip."""
+def landing_point(side, position, velocity, facing, height, remaining, style=STYLE, lean=(0., 0.)):
+    """Where a swinging foot lands: its touchdown share of the contact ahead
+    of the hip, shifted as the body inclines to speed up, brake or turn."""
     speed = math.hypot(*velocity)
     _, period, duty = gait_timing(speed, height, style)
-    ahead = remaining+(duty*period*TOUCHDOWN_SHARE if speed else 0.)
+    ahead = remaining+(duty*period*touchdown_share(speed, height, style) if speed else 0.)
     offset = _foot_offset(side, facing, height)
-    return tuple(p+v*ahead+o for p,v,o in zip(position,velocity,offset))
+    shift = placement(lean, facing, speed, height, style)
+    return tuple(p+v*ahead+o+s for p,v,o,s in zip(position,velocity,offset,shift))
 
 
 def touchdown(gait, side, position, velocity, facing, height, time):
     """Where a landing foot meets the turf: its landing point, or as far
     towards it as the leg reaches from the hip where the body now is (a
     runner's body is in flight and cannot drop to meet a far landing)."""
-    point = landing_point(side, position, velocity, facing, height, 0., gait.style)
+    point = landing_point(side, position, velocity, facing, height, 0., gait.style, gait.lean)
     leg = stance_leg(math.hypot(*velocity), height, gait.style)
     pelvis = pelvis_turn(gait.phase, math.hypot(*velocity), height, gait.style)
     hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)
@@ -523,17 +568,18 @@ def steady_gait(position, velocity, facing, height, phase, time=None, style=STYL
     """The gait of a body that has moved at this velocity for a while."""
     speed = math.hypot(*velocity)
     _, period, duty = gait_timing(speed, height, style)
+    share = touchdown_share(speed, height, style)
     feet = {}
     for side, start in SIDES:
         offset = _foot_offset(side, facing, height)
         local = (phase-start) % 1.
         if not speed or local < duty:
             since = local*period if speed else 0.
-            back = duty*period*TOUCHDOWN_SHARE-since if speed else 0.
+            back = duty*period*share-since if speed else 0.
             feet[side] = Foot(tuple(p+v*back+o for p,v,o in zip(position,velocity,offset)), yaw=facing)
         else:
             lift = phase-(local-duty)
-            back = (local-duty)*period+duty*period*TOUCHDOWN_SHARE
+            back = (local-duty)*period+duty*period*share
             feet[side] = Foot(tuple(p-v*back+o for p,v,o in zip(position,velocity,offset)), lift, phase-local+1, facing)
     gait = Gait(phase, feet['left'], feet['right'], tuple(velocity), trunk_lean(velocity, (0., 0.), facing, height, style), None, style)
     return replace(gait, arms=_arm_angles(gait, height))
@@ -553,7 +599,7 @@ def step_gait(gait, position, velocity, facing, height, start, end):
     # Over a long prediction the history is unknown: use the steady gait.
     if dt > .25:
         return steady_gait(position, velocity, facing, height, phase, style=gait.style)
-    behind_limit = CONTACT_LENGTH*HIP*height*(1-TOUCHDOWN_SHARE)
+    behind_limit = CONTACT_LENGTH*HIP*height*(1-touchdown_share(speed, height, gait.style))
     feet = {}
     for side, at in SIDES:
         foot = getattr(gait, side)
@@ -593,7 +639,7 @@ def step_gait(gait, position, velocity, facing, height, start, end):
             if ends:
                 foot = Foot(foot.anchor, phase, at+math.ceil(phase-at), foot.yaw)
             elif behind and (math.dist(hip, foot.anchor) > behind_limit
-                             or overextended(Gait(phase, feet['left'], feet['right'], style=gait.style), side)):
+                             or overextended(Gait(phase, feet['left'], feet['right'], gait.velocity, gait.lean, style=gait.style), side)):
                 if other.lift is None:
                     # The body outran the stride (a start, turn or speed-up):
                     # the rhythm restarts from this step, as a person's does.
@@ -686,7 +732,7 @@ def foot_point(gait, side, position, velocity, facing, height, radius, time=None
     speed = math.hypot(*velocity)
     s = min(1., max(0., (gait.phase-foot.lift)/(foot.land-foot.lift)))
     rate = _rate(gait, speed, height)
-    target = landing_point(side, position, velocity, facing, height, (foot.land-gait.phase)/rate if rate else 0., gait.style)
+    target = landing_point(side, position, velocity, facing, height, (foot.land-gait.phase)/rate if rate else 0., gait.style, gait.lean)
     blend = s*s*(3-2*s)
     stride, _, _ = gait_timing(speed, height, gait.style)
     # Placeholder clearance until the swing is driven by knee flexion (A4).
@@ -714,7 +760,7 @@ def pelvis_turn(phase, speed, height, style=STYLE):
     walking = min(1., speed/1.4)
     turn = walking*PELVIS_TURN[0]+running*(PELVIS_TURN[1]-PELVIS_TURN[0])
     tilt = walking*PELVIS_LIST[0]+running*(PELVIS_LIST[1]-PELVIS_LIST[0])
-    middle = duty*TOUCHDOWN_SHARE if speed else 0.      # left mid-stance
+    middle = duty*touchdown_share(speed, height, style)      # left mid-stance
     turn, tilt = turn*style.pelvis, tilt*style.pelvis
     return (turn*math.cos(2*math.pi*phase), tilt*math.cos(2*math.pi*(phase-middle)))
 
@@ -861,14 +907,17 @@ def stance_drop(gait, position, velocity, facing, height, time):
     running = min(1., flight/(.2*period/2)) if speed and flight > 0 else 0.
     leg = stance_leg(speed, height, gait.style)
     pelvis = pelvis_turn(gait.phase, speed, height, gait.style)
+    braking = min(1., max(0., -math.tan(gait.lean[0])/math.tan(-BRAKING_LEAN)))
     drop = 0.
     for side, _ in SIDES:
         point, yaw, lift = _foot_path(gait, side, position, velocity, facing, height, time)
         top = _top(_hip(side, position, facing, height, pelvis), point, yaw, height, side, lift, leg)
         need = standing+_hip_rise(side, pelvis, height)-top
         # A walker's landing foot draws the body down before it touches; a
-        # runner's swinging leg cannot pull the body out of its flight.
-        drop = max(drop, need if getattr(gait, side).lift is None else (1-running)*need)
+        # runner's swinging leg cannot pull the body out of its flight,
+        # except when braking: athletes lower the centre of mass in the
+        # steps before a stop or cut (the penultimate-step strategy).
+        drop = max(drop, need if getattr(gait, side).lift is None else max(1-running, braking)*need)
     if running:
         # The running level: low enough to land where the gait puts a foot
         # ahead of the hip and push off where it leaves it behind.
@@ -878,7 +927,11 @@ def stance_drop(gait, position, velocity, facing, height, time):
         for side, at in SIDES:
             base = _hip(side, position, facing, height)
             # Touchdown, then push-off a duty factor of the stride later.
-            for reach, phase in ((contact*TOUCHDOWN_SHARE, at), (-contact*(1-TOUCHDOWN_SHARE), at+duty)):
+            share = touchdown_share(speed, height, gait.style)
+            # A foot lifts once the hip extends past its range behind it
+            # (``overextended``), so it never pushes off further back.
+            behind = min(contact*(1-share), REACH_BEHIND*leg)
+            for reach, phase in ((contact*share, at), (-behind, at+duty)):
                 pelvis = pelvis_turn(phase, speed, height, gait.style)
                 hip = _hip(side, position, facing, height, pelvis)
                 anchor = tuple(h+reach*u for h,u in zip(base, unit))

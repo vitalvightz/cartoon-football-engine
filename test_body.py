@@ -622,15 +622,14 @@ class StanceTests(unittest.TestCase):
         rows=_steady(1.4)
         z=[_pelvis(r) for r in rows]
         self.assertEqual(_support(rows[z.index(max(z))]),'single')
-        # Known limit: about 8 cm against roughly 5 cm measured.
-        self.assertLess(max(z)-min(z),.1)
+        # About 6.5 cm; measured pelvis travel is 4-5 cm (known limit).
+        self.assertLess(max(z)-min(z),.075)
 
     def test_running_knee_bends_in_stance(self):
         rows=_steady(3.5)
         flexion=[_knee_flexion(r[4],s) for r in rows for s in ('left','right') if getattr(r[2],s).lift is None]
-        # Runners peak near 45° at mid-stance; this body bends further (about
-        # 63°), a known limit: see the foot placement note in body.py.
-        self.assertTrue(35<max(flexion)<70,max(flexion))
+        # Runners peak near 45° at mid-stance, landing nearly under the body.
+        self.assertTrue(38<max(flexion)<50,max(flexion))
 
     def test_stance_knee_never_locks_straight(self):
         # About 10° walking, up to 25° running, even at touchdown and push-off.
@@ -642,14 +641,15 @@ class StanceTests(unittest.TestCase):
     def test_boot_strikes_on_its_heel_and_pushes_off_its_ball(self):
         from body import pose_boot
         level=_boot_pitch(pose_boot((0.,0.,.1),(1.,0.,0.),0.,0.,0.,1.8,'left'))
-        for top in (1.4,3.5):
+        # Foot-ground angle at touchdown: about 20° walking; joggers landing
+        # under the body 5.5 ± 7.6° (Heiderscheit et al. 2011).
+        for top,low,high in ((1.4,10,20.001),(3.5,-2.,13.)):
             rows=_steady(top)
             pairs=list(zip(rows,rows[1:]))
             lands=[_boot_pitch(b[3]['left'])-level for a,b in pairs if a[2].left.lift is not None and b[2].left.lift is None]
             offs=[(_boot_pitch(a[3]['left'])-level,a[3]['left']) for a,b in pairs if a[2].left.lift is None and b[2].left.lift is not None]
             self.assertTrue(lands and offs)
-            # Foot-ground angle at heel strike: 15-25° in heel-striking runners.
-            self.assertTrue(all(10<p<=20.001 for p in lands),lands)
+            self.assertTrue(all(low<p<=high for p in lands),lands)
             for pitch,spheres in offs:
                 self.assertLess(pitch,-5)
                 # The toes stay on the turf, bent up at the ball of the foot.
@@ -859,3 +859,45 @@ class GaitStyleTests(unittest.TestCase):
                         ha=next(z.centre for z in a[4] if z.zone==s+'_hand'); hb=next(z.centre for z in b[4] if z.zone==s+'_hand')
                         self.assertLess(math.dist(ha,hb)*240,2*8.,(preset,s))
                     self.assertTrue(all(z.centre[2]>=z.radius-1e-9 for z in b[4]),preset)
+
+
+class PlacementTests(unittest.TestCase):
+    def test_touchdown_distance_follows_walking_jogging_and_sprint_data(self):
+        from body import touchdown_share, gait_timing
+        for speed,ahead in ((1.34,.19),(3.,.067),(9.,.21)):
+            _,period,duty=gait_timing(speed,1.8)
+            self.assertAlmostEqual(touchdown_share(speed,1.8)*duty*period*speed/1.8,ahead,places=6)
+
+    def test_body_inclines_over_its_feet(self):
+        from body import placement, HIP
+        # Turning left at a/g = .5: the foot lands outside (right of) the body
+        # by the hip height times a/g.
+        x,y=placement((0.,-math.atan(.5)),0.,0.,1.8)
+        self.assertAlmostEqual(y,-HIP*1.8*.5); self.assertAlmostEqual(x,0.)
+        accelerating=placement((math.atan(.4),0.),0.,0.,1.8)[0]
+        braking=placement((-math.atan(.3),0.),0.,0.,1.8)[0]
+        self.assertLess(accelerating,0.); self.assertGreater(braking,-accelerating)
+
+    def test_turning_feet_land_outside_the_turn(self):
+        rows=_gait_run(turn=(2.,(40.,60.)))
+        pairs=list(zip(rows,rows[1:]))
+        outside=[]
+        for a,b in pairs:
+            if 2.75<b[0]<4.25:
+                for s in ('left','right'):
+                    if getattr(a[2],s).lift is not None and getattr(b[2],s).lift is None:
+                        foot=getattr(b[2],s).anchor
+                        facing=math.atan2(*reversed(b[2].velocity))
+                        left=(-math.sin(facing),math.cos(facing))
+                        body=next(z.centre for z in b[4] if z.zone=='torso')
+                        outside.append(sum((f-p)*l for f,p,l in zip(foot,body,left)))
+        self.assertTrue(outside)
+        # Turning left, the planted feet sit on the right, out of the turn.
+        self.assertLess(sum(outside)/len(outside),-.05)
+
+    def test_braking_lowers_the_body_and_plants_feet_ahead(self):
+        rows=_gait_run(target=(30.,34.),seconds=4.)
+        at=lambda t: min(rows,key=lambda r:abs(r[0]-t))
+        cruising,braking=at(1.9),at(2.5)
+        self.assertLess(braking[2].lean[0],0.)
+        self.assertLess(_pelvis(braking),_pelvis(cruising))
