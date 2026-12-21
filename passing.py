@@ -46,7 +46,7 @@ def select_receiver(pass_geometry, pass_probability, direct, i, transition, eff,
 
 
 
-def lead_target(origin, key, player, clock, limits, surface):
+def lead_target(origin, key, player, clock, limits, surface, max_distance=30):
     """Predict a receiving foot at nominal flight time, without moving live state."""
     from ball import routine_ground_pass_speed, standing_contact_zones
     distance=math.dist(origin[:2],player.position)
@@ -58,8 +58,8 @@ def lead_target(origin, key, player, clock, limits, surface):
               if z.zone.endswith('_foot')]
         target=min(feet,key=lambda z:math.dist(z.centre,origin)).centre[:2]
         distance=math.dist(origin[:2],target)
-    if distance>30:
-        target=tuple(a+(b-a)*30/distance for a,b in zip(origin[:2],target))
+    if distance>max_distance:
+        target=tuple(a+(b-a)*max_distance/distance for a,b in zip(origin[:2],target))
     return target
 
 
@@ -84,7 +84,7 @@ def lane_margin(origin, velocity, flight, defenders, players, cue, limits, surfa
     return margin
 
 
-def physical_pass_options(origin, players, carrier, options, defenders, kicker_target, clock, limits, cue, surface, release_ticks=None):
+def physical_pass_options(origin, players, carrier, options, defenders, kicker_target, clock, limits, cue, surface, release_ticks=None, max_distance=30):
     """Forecast actual target geometry and check nominal release clearance."""
     from ball import BallState, routine_ground_pass_speed, PHYSICS_DT
     from physics_clock import trace_live_pass
@@ -93,8 +93,8 @@ def physical_pass_options(origin, players, carrier, options, defenders, kicker_t
     targets,clear,margins={},[],{}
     kicker=players[carrier].target(kicker_target,players[carrier].facing,clock)
     for option in options:
-        target=targets[option]=lead_target(origin,option,players[option],clock,limits,surface)
-        distance=min(30.,math.dist(origin[:2],target))
+        target=targets[option]=lead_target(origin,option,players[option],clock,limits,surface,max_distance)
+        distance=min(max_distance,math.dist(origin[:2],target))
         if distance<.486: continue
         speed=routine_ground_pass_speed(distance,surface)
         velocity=tuple(speed*(b-a)/distance for a,b in zip(origin[:2],target))+(0.,)
