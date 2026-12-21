@@ -355,6 +355,17 @@ class PlayerContactTests(unittest.TestCase):
                     self.assertLess(lowest,.4)
                     self.assertIsNone(rows[-1][1][key].dive)
 
+    def test_a_body_with_no_foot_down_falls_rather_than_sinking(self):
+        # Pushing on over a man it has knocked down, it finds no footing.
+        from physics_clock import body_zones
+        from unittest.mock import patch
+        rows=self.run_pair(self.player(20.,34.,0.,0.,(40.,34.),strength=95),self.player(20.5,34.,0.,0.,(0.,34.),math.pi,strength=40),2.)
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            for t,players,_ in rows[::4]:
+                for key,player in players.items():
+                    self.assertGreater(min(z.centre[2]-z.radius for z in body_zones(key,player,t)),-1e-6)
+                    if player.dive is None: self.assertGreater(player.gait.rise[0],-.15*player.height)
+
     def test_a_stopped_foot_takes_the_support_with_it(self):
         from body import steady_gait, catch_foot
         for speed,trips in ((1.4,False),(7.,True)):

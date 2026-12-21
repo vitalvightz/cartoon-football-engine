@@ -4,7 +4,7 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from itertools import combinations
-from body import movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE, HIP_JOINT
+from body import movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE, HIP_JOINT, ANKLE_PLANTARFLEXION
 import zlib
 
 # Experimental geometry; enable only in isolated validation.
@@ -237,12 +237,13 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
     return updated,snapshots,events
 
 def _upright_body_zones(key, player, time, *, include_control=True):
+    stride=1-(player.dive.laid_out(time) if player.dive else 0.)
     z,vz=player.jump.sample(time) if player.jump else (0.,0.)
     if CONNECTED_LEG_GEOMETRY:
         # Boots lift the standing body by their sole; the gait lowers it.
         z+=BOOT_SOLE
         if player.gait is not None and player.jump is None:
-            z-=pelvis_drop(player.gait,player.position,player.stride_velocity,player.facing,player.height,time)
+            z-=stride*pelvis_drop(player.gait,player.position,player.stride_velocity,player.facing,player.height,time)
     pose=replace(player.pose,facing=player.facing) if player.pose else player.facing
     if CONNECTED_LEG_GEOMETRY and player.gait is not None and player.jump is None:
         # The trunk leans with the gait's push, on top of any chosen lean.
@@ -303,15 +304,20 @@ def _upright_body_zones(key, player, time, *, include_control=True):
 
 
 
-def grounded_shift(key,player,time):
+def grounded_shift(key,player,time,points=None):
+    """Height a dive adds to the standing body: flight, then lying on the turf.
+
+    ``points`` are the turned (centre, radius) of the body it lifts clear of
+    the ground, by default the standing layout's.
+    """
     dive=player.dive
     if not dive.ground_decel and time<dive.landing_at: return dive.sample(time)[0]
-    hip=(*player.position,.55*player.height)
-    neutral=(body_zones(key,replace(player,dive=None),time,include_control=False)
-             if CONNECTED_LEG_GEOMETRY else
-             standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),
-                                    replace(player.pose,facing=player.facing) if player.pose else player.facing,player.height))
-    ground=max(z.radius-(hip[2]+dive.rotate(tuple(a-b for a,b in zip(z.centre,hip)),time)[2]) for z in neutral)
+    if points is None:
+        points=dive_points(body_zones(key,replace(player,dive=None),time,include_control=False)
+                           if CONNECTED_LEG_GEOMETRY else
+                           standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),
+                                                  replace(player.pose,facing=player.facing) if player.pose else player.facing,player.height),player,time)
+    ground=max(radius-point[2] for point,radius in points)
     if not dive.fall or ground>=0: return ground
     # Knocked over in mid-stride, it drops to the turf first; back on its
     # feet, the gait takes its height over again.
@@ -320,21 +326,25 @@ def grounded_shift(key,player,time):
     return max(ground*dive.lying(time),min(0.,ballistic_vertical(rise,t)[0]))
 
 
+def dive_points(zones,player,time):
+    hip=(*player.position,.55*player.height)
+    return [(tuple(a+v for a,v in zip(hip,player.dive.rotate(tuple(a-b for a,b in zip(zone.centre,hip)),time))),zone.radius)
+            for zone in zones]
+
+
 def dive_zones(zones,player,time):
     dive=player.dive
     if dive is None or not dive.launched_at<=time<dive.ready_at: return zones
-    hip=(*player.position,.55*player.height)
-    shift=grounded_shift(zones[0].player,player,time)
-    points=tuple(tuple(a+v for a,v in zip(hip,dive.rotate(tuple(a-b for a,b in zip(zone.centre,hip)),time)))
-                 for zone in zones)
+    points=dive_points(zones,player,time)
+    shift=grounded_shift(zones[0].player,player,time,points if dive.fall else None)
     if CONNECTED_LEG_GEOMETRY:
         # Move the whole body out of the ground, preserving distances between
         # collision zones. Independently clipping spheres folds their limbs.
-        shift=max(shift,max(zone.radius-point[2] for zone,point in zip(zones,points)))
+        shift=max(shift,max(radius-point[2] for point,radius in points))
         return tuple(replace(zone,centre=(*point[:2],point[2]+shift))
-                     for zone,point in zip(zones,points))
+                     for zone,(point,_) in zip(zones,points))
     return tuple(replace(zone,centre=(*point[:2],max(zone.radius,point[2]+shift)))
-                 for zone,point in zip(zones,points))
+                 for zone,(point,_) in zip(zones,points))
 
 
 def with_gait(key,player,time):
@@ -355,13 +365,16 @@ def gait_feet(zones,player,time,include_control):
             owned={command.zone.split('_')[0]+'_foot'}
     free=[side for side in ('left','right') if side+'_foot' not in owned]
     pitches={}
-    drop=pelvis_drop(player.gait,player.position,player.stride_velocity,player.facing,player.height,time) if free else 0.
+    laid=player.dive.laid_out(time) if player.dive else 0.
+    drop=(1-laid)*pelvis_drop(player.gait,player.position,player.stride_velocity,player.facing,player.height,time) if free else 0.
     for side in free:
         name=side+'_foot'
         feet=[z for z in zones if z.zone==name]
         middle=tuple(sum(z.centre[i] for z in feet)/len(feet) for i in range(3))
         target,pitches[side]=gait_foot(player.gait,side,player.position,player.stride_velocity,player.facing,player.height,time,drop)
-        shift=tuple(t-m for t,m in zip(target,middle))
+        # On the ground the legs lie out straight, toes pointed.
+        pitches[side]-=laid*(pitches[side]+ANKLE_PLANTARFLEXION)
+        shift=tuple((1-laid)*(t-m) for t,m in zip(target,middle))
         zones=tuple(replace(z,centre=tuple(c+d for c,d in zip(z.centre,shift))) if z.zone==name else z for z in zones)
     return zones,{side:foot_yaw(player.gait,side,player.facing) for side in free},pitches
 

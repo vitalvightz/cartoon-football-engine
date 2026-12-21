@@ -341,6 +341,10 @@ class Dive:
         up=clamp((self.ready_at-time)/GET_UP,0.,1.)
         return up*up*(3-2*up)
 
+    def laid_out(self,time):
+        """How far a fallen body has relaxed from its stride: 1 on the ground."""
+        return self.angle(time)/(math.pi/2) if self.fall else 0.
+
     def angle(self,time):
         if self.fall:
             down=clamp((time-self.launched_at)/(self.landing_at-self.launched_at),0.,1.)
@@ -812,11 +816,16 @@ class PhysicalPlayer:
                          lean_rate=tuple(r+turn[0]*a[0]+turn[1]*a[1] for r,a in zip(gait.lean_rate,(forward,right))))
         after=replace(self,state=(*self.state[:2],vx,vy),gait=gait,sway=None if down else sway)
         if after.imbalance<=1 or self.jump is not None and time<self.jump.landing_at: return after
-        length,speed=math.hypot(ux,uy),math.hypot(vx,vy)
+        return after._fall((ux,uy),time)
+
+    def _fall(self,direction,time):
+        """Go down ``direction`` (x, y) from now, sliding as fast as it moved."""
+        length=math.hypot(*direction)
+        unit=tuple(d/length for d in direction) if length else (math.cos(self.facing),math.sin(self.facing))
         decel=SLIDE_FRICTION*GRAVITY
-        fall=Dive(time,0.,(ux/length,uy/length),math.pi/2/FALL_TIME,time+FALL_TIME,speed/decel+GET_UP,decel,fall=True)
+        fall=Dive(time,0.,unit,math.pi/2/FALL_TIME,time+FALL_TIME,math.hypot(*self.state[2:])/decel+GET_UP,decel,fall=True)
         control=self.control if self.control is not None and self.control.ready_at<=time else None
-        return replace(after,sway=None,dive=fall,control=control)
+        return replace(self,sway=None,dive=fall,control=control)
 
     def _step_gait(self, after, start, end):
         """Carry the gait, if any, with the movement model's own state."""
@@ -829,10 +838,26 @@ class PhysicalPlayer:
             moved=tuple(b-a for a,b in zip(self.position,after.position))
             feet={side:replace(foot,anchor=tuple(a+m for a,m in zip(foot.anchor,moved)))
                   for side in ('left','right') for foot in (getattr(self.gait,side),)}
-            fade=math.exp(-(end-start)/STRIDE_FADE)
-            return replace(after, gait=replace(self.gait,velocity=tuple(v*fade for v in self.gait.velocity),**feet))
-        from body import step_gait
-        return replace(after, gait=step_gait(self.gait, after.position, after.state[2:], after.facing, after.height, start, end))
+            if dive.fall and start<dive.landing_at<=end:
+                # Laid out on the turf its legs are straight whatever the
+                # stride was, and it gets up onto both feet from there.
+                from body import steady_gait
+                standing=steady_gait(after.position,(0.,0.),after.facing,after.height,self.gait.phase,end,self.gait.style)
+                return replace(after,gait=replace(standing,arms=self.gait.arms,pelvis=self.gait.pelvis,
+                                               arm_rate=(0.,)*4,pelvis_rate=(0.,)*2))
+            fade=((1-dive.laid_out(end))/max(1e-9,1-dive.laid_out(start)) if dive.fall and end<dive.landing_at
+                  else math.exp(-(end-start)/STRIDE_FADE))
+            lean=tuple(x*fade for x in self.gait.lean) if dive.fall else self.gait.lean
+            return replace(after, gait=replace(self.gait,velocity=tuple(v*fade for v in self.gait.velocity),lean=lean,**feet))
+        from body import step_gait, LOWEST_HIPS
+        after=replace(after, gait=step_gait(self.gait, after.position, after.state[2:], after.facing, after.height, start, end))
+        gait=after.gait
+        if (after.jump is None and gait.left.lift is not None and gait.right.lift is not None
+                and gait.rise is not None and gait.rise[0]<-LOWEST_HIPS*after.height):
+            # Lower than its legs ever carry it, with neither foot down to
+            # stop it (stumbling over someone, say): it has fallen.
+            return after._fall(after.state[2:],end)
+        return after
 
     def _move(self, start, end, *, metrics=None, **limits):
         dive=self.dive
