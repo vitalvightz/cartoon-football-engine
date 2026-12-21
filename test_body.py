@@ -622,8 +622,27 @@ class StanceTests(unittest.TestCase):
         rows=_steady(1.4)
         z=[_pelvis(r) for r in rows]
         self.assertEqual(_support(rows[z.index(max(z))]),'single')
-        # About 6.5 cm; measured pelvis travel is 4-5 cm (known limit).
-        self.assertLess(max(z)-min(z),.075)
+        # Measured walking travel is 4-5 cm (COM 4.4-4.8 cm at 1.2-1.6 m/s).
+        self.assertTrue(.04<max(z)-min(z)<.055,max(z)-min(z))
+        # Lowest around heel strike, when weight passes to the new leg.
+        low=rows[z.index(min(z))][2]
+        self.assertLess(min(abs(math.remainder(low.phase-at,1.)) for at in (0.,.5)),.1)
+        # The weight transfer is smooth: vertical velocity changes gradually,
+        # with the knee flexing up to 25° in the loading response.
+        v=[(b-a)*240 for a,b in zip(z,z[1:])]
+        self.assertLess(max(abs(b-a) for a,b in zip(v,v[1:])),.35)
+        flexion=[_knee_flexion(r[4],s) for r in rows for s in ('left','right') if getattr(r[2],s).lift is None]
+        self.assertTrue(15<max(flexion)<=25.5,max(flexion))
+
+    def test_starting_from_standing_has_no_pelvis_jolt(self):
+        # The first steps rephase the stride; the pelvis follows the new
+        # rhythm smoothly and running takes over from walking without a kink.
+        for top in (1.4,8.):
+            rows=_gait_run(top=top,target=(90.,34.),seconds=1.5)
+            z=[_pelvis(r) for r in rows]
+            v=[(b-a)*240 for a,b in zip(z,z[1:])]
+            self.assertLess(max(abs(x) for x in v),1.2,top)
+            self.assertLess(max(abs(b-a) for a,b in zip(v,v[1:])),.45,top)
 
     def test_running_knee_bends_in_stance(self):
         rows=_steady(3.5)
@@ -931,12 +950,14 @@ class DirectionTests(unittest.TestCase):
                 self.assertTrue(all(math.dist(p.centre,q.centre)>p.radius+q.radius for p in legs('left_') for q in legs('right_')),(target,b[0]))
                 for s in ('left','right'):
                     self.assertLess(max(math.dist(p,q) for (p,_),(q,_) in zip(a[3][s],b[3][s]))*240,20.,(target,b[0],s))
-                # Known limit: the first steps from standing rephase the stride
-                # and can jolt the pelvis; once moving it stays smooth, sinking
-                # into a stop or vaulting back up over a planted foot at up to
-                # about 2 m/s (a jolt between ticks shows 3-8 m/s).
-                if b[0]>.75:
-                    self.assertLess(abs(_pelvis(b)-_pelvis(a))*240,2.5,(target,b[0]))
+                # From the first step on, the pelvis never jolts: it moves at
+                # most about 2 m/s, sinking into a stop (a jolt shows 3-8 m/s).
+                self.assertLess(abs(_pelvis(b)-_pelvis(a))*240,2.5,(target,b[0]))
+            # Shuffling and backpedalling hold a low, level athletic stance.
+            steady=[_pelvis(r) for r in rows if 1.5<r[0]<2.5]
+            if target[0]==20.:
+                self.assertLess(max(steady)-min(steady),.045,target)
+                self.assertGreater(1.-sum(steady)/len(steady),.06,target)
 
 
 class BalanceArmTests(unittest.TestCase):
