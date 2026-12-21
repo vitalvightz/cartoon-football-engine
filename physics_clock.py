@@ -1121,7 +1121,9 @@ def sole_stroke(velocity, spin, foot_velocity, wanted, mass, restitution, fricti
     def outcome(press,drag):
         surface=(foot_velocity[0]+drag*direction[0],foot_velocity[1]+drag*direction[1],-press)
         sole=dict(normal=(0,0,-1),surface_velocity=surface,restitution=restitution,friction=friction,body_mass=mass)
-        return solve_contacts(velocity,spin,[sole,ground],tolerance=1e-10)[0]
+        # Planning precision: far finer than the 2 cm/s the plan accepts. The
+        # contact itself is resolved later by the solver at its full default.
+        return solve_contacts(velocity,spin,[sole,ground],tolerance=1e-7)[0]
     def gap(press,drag):
         out=outcome(press,drag)
         return need-((out[0]-velocity[0])*direction[0]+(out[1]-velocity[1])*direction[1])
@@ -1131,14 +1133,15 @@ def sole_stroke(velocity, spin, foot_velocity, wanted, mass, restitution, fricti
         top=math.sqrt(max(0.,limit*limit-press*press))
         if need<=tolerance or gap(press,0.)<=tolerance:
             return press,0.,direction,outcome(press,0.)
-        if gap(press,top)<=tolerance:
+        shortfall=gap(press,top)
+        if shortfall<=tolerance:
+            # Drag to 0.1 mm/s: its effect on the ball is far inside tolerance.
             lo,hi=0.,top
-            for _ in range(40):
+            while hi-lo>1e-4:
                 mid=(lo+hi)/2
                 if gap(press,mid)>tolerance: lo=mid
                 else: hi=mid
             return press,hi,direction,outcome(press,hi)
-        shortfall=gap(press,top)
         if best is None or shortfall<best[0]: best=(shortfall,press,top)
         press*=1.35
     if best is None: return None
