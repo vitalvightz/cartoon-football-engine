@@ -173,11 +173,31 @@ def connected_arms(zones, forward):
         hand = next(i for i,z in enumerate(zones) if z.zone == side+'_hand')
         shoulder = zones[indices[0]].centre
         height = zones[hand].radius/.04
-        bend = tuple(a-b for a,b in zip(zones[indices[1]].centre, shoulder))
-        # Prefer the original outward elbow direction; forward breaks a straight-pose tie.
-        if math.hypot(*bend) < 1e-12:
-            bend = forward
-        elbow, wrist = solve_limb(shoulder, zones[hand].centre, bend,
+        # Transport the resting elbow plane to the wrist direction. Projecting
+        # a fixed pole onto that direction flips the elbow when they coincide.
+        # The forward/down reach plane keeps the wrist away from both the
+        # shoulder origin and the antipode of the resting arm.
+        lateral = (-forward[1], forward[0], 0.)
+        opposite = 1. if side == 'left' else -1.
+        rest_delta = tuple(b-a for a,b in zip(shoulder, zones[indices[2]].centre))
+        rest_length = math.hypot(*rest_delta)
+        rest = tuple(v/rest_length for v in rest_delta)
+        normal = tuple(f+.35*d for f,d in zip((*forward[:2],0.), rest))
+        normal_length = math.hypot(*normal)
+        normal = tuple(v/normal_length for v in normal)
+        delta = tuple(b-a for a,b in zip(shoulder, zones[hand].centre))
+        forward_depth = sum(a*b for a,b in zip(delta,normal))
+        correction = max(0., .015*height-forward_depth)
+        delta = tuple(a+correction*b for a,b in zip(delta,normal))
+        distance = math.hypot(*delta)
+        axis = tuple(v/distance for v in delta)
+        outward = tuple(opposite*v for v in lateral)
+        rest_projection = sum(a*b for a,b in zip(rest,outward))
+        pole = tuple(a-rest_projection*b for a,b in zip(outward,rest))
+        carry = sum(a*b for a,b in zip(pole,axis))/(1+sum(a*b for a,b in zip(rest,axis)))
+        bend = tuple(p-carry*(a+b) for p,a,b in zip(pole,rest,axis))
+        target = tuple(a+b for a,b in zip(shoulder,delta))
+        elbow, wrist = solve_limb(shoulder, target, bend,
                                   UPPER_ARM*height, FOREARM*height,
                                   max_bend=math.radians(145))
         out[indices[1]] = replace(zones[indices[1]], centre=tuple((a+b)/2 for a,b in zip(shoulder,elbow)))

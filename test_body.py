@@ -195,3 +195,25 @@ class BodyGeometryTests(unittest.TestCase):
             before=body_zones('p',diving,dive.landing_at-.00001)
             after=body_zones('p',diving,dive.landing_at+.00001)
             self.assertLess(max(math.dist(a.centre,b.centre) for a,b in zip(before,after)),.001)
+
+    def test_arm_continuity_crosses_the_old_pole_and_shoulder(self):
+        from dataclasses import replace
+        from ball import standing_contact_zones
+        from body import connected_arms
+
+        for heading in (0., .7, 2.9):
+            forward = (math.cos(heading), math.sin(heading))
+            neutral = standing_contact_zones('p',(0.,0.,0.),(0.,0.,0.),heading)
+            for side in ('left','right'):
+                shoulder, upper, _ = [zone.centre for zone in neutral if zone.zone == side+'_arm']
+                pole = tuple(b-a for a,b in zip(shoulder,upper))
+                for distance in (-.45, 0., .45):
+                    target = tuple(a+b*distance/math.hypot(*pole) for a,b in zip(shoulder,pole))
+                    poses = []
+                    for epsilon in (-1e-5,1e-5):
+                        desired = (target[0]+epsilon*forward[0],target[1]+epsilon*forward[1],target[2])
+                        zones = tuple(replace(zone,centre=desired) if zone.zone == side+'_hand'
+                                      else zone for zone in neutral)
+                        poses.append(connected_arms(zones,forward))
+                    displacement = max(math.dist(a.centre,b.centre) for a,b in zip(*poses))
+                    self.assertLess(displacement,.00025)
