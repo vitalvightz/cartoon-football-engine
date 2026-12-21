@@ -144,7 +144,7 @@ class PlayerIntent:
         return self.observed_at+self.delay
 
 
-def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,turn_rate,side_speed,back_speed):
+def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,turn_rate,side_speed,back_speed,lateral_accel=None,falloff=None,turn_slow=None):
     """Continue the current intent until a new one is ready; split at that time.
 
     Returns (movement state, facing, active intent). Passive collisions are
@@ -159,8 +159,11 @@ def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,t
         if duration>0:
             speed=math.hypot(*state[2:])
             state=step_player_si(*state,*intent.target,top,accel,brake,duration,
-                                 facing=facing,side_speed=side_speed,back_speed=back_speed)
-            facing=step_facing(facing,intent.facing,yaw_rate_limit(speed) if turn_rate is None else turn_rate,duration)
+                                 facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff)
+            # Individual body rotation slows with speed; balance reduces the penalty.
+            rate=(yaw_rate_limit(speed) if turn_rate is None else
+                  turn_rate/(1+turn_slow*min(1.,speed/top)**1.35) if turn_slow is not None else turn_rate)
+            facing=step_facing(facing,intent.facing,rate,duration)
     if pending is not None and pending.ready_at<=time+dt:
         active=pending
     return state,facing,active
@@ -254,7 +257,7 @@ def target_facing(position,target,ball_position,fallback):
     return math.atan2(dy,dx) if math.hypot(dx,dy)>SPEED_EPSILON else fallback
 
 
-def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None):
+def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None,lateral_accel=None,falloff=None):
     """Move towards a target using metres, seconds and explicit physical limits.
 
     Braking can be stronger than acceleration; turning still costs lateral
@@ -262,6 +265,9 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
     using separate braking and acceleration rates to model a planted cut.
     Optional body-relative speed limits constrain the desired velocity, not
     existing momentum. Facing need not match the movement direction.
+    Optional individual limits: forward acceleration falls off as
+    accel*(1-(v/top)**falloff) and direction changes use lateral_accel;
+    without them the original constant-acceleration law applies.
     """
     if not all(math.isfinite(v) for v in (x,y,vx,vy,tx,ty,top,accel,brake,dt)) or min(top,accel,brake,dt)<=0:
         raise ValueError('Invalid movement state or limits')
@@ -285,9 +291,14 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
         lateral=(vx*dvy-vy*dvx)/current
         if along < -current and abs(lateral)<=SPEED_EPSILON and current/brake<dt:
             stop=current/brake
-            return step_player_si(clamp(x+vx*stop/2,0,105),clamp(y+vy*stop/2,0,68),0.,0.,tx,ty,top,accel,brake,dt-stop,facing=facing,side_speed=side_speed,back_speed=back_speed)
+            return step_player_si(clamp(x+vx*stop/2,0,105),clamp(y+vy*stop/2,0,68),0.,0.,tx,ty,top,accel,brake,dt-stop,facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff)
+        if along>0 and falloff is not None:
+            # Propulsive force falls as speed approaches the player's maximum.
+            gain=accel*max(0.,1-(current/top)**falloff)*dt
+            if along>gain:
+                dvx-=(along-gain)*vx/current; dvy-=(along-gain)*vy/current; along=gain
         limit=min(brake,current/dt) if along<0 else accel
-        required=math.hypot(along/limit,lateral/accel)
+        required=math.hypot(along/limit if along else 0.,lateral/(lateral_accel or accel))
     else:
         required=math.hypot(dvx,dvy)/accel
     fraction=min(1,dt/required) if required else 0
@@ -375,6 +386,8 @@ class PhysicalPlayer:
     dive: Dive | None = None
     # Individual movement limits; they override the caller's shared limits.
     capacity: dict | None = None
+    # Individual jump capability: max height (m), recovery (s), agility, balance (0-1).
+    leap: dict | None = None
 
     @property
     def position(self):
@@ -424,7 +437,8 @@ class PhysicalPlayer:
                     metrics['max_speed_ms']=max(metrics['max_speed_ms'],speed)
                     metrics['max_acceleration_ms2']=max(metrics['max_acceleration_ms2'],math.dist(previous[2:],state[2:])/dt)
                     metrics['max_turn_rate']=max(metrics['max_turn_rate'],abs(math.remainder(facing-heading,math.tau))/dt)
-                    excess=math.dist(previous[:2],state[:2])-limits['top']*dt
+                    # Momentum above a (fatigued) top speed is braked, so bound by the entry speed too.
+                    excess=math.dist(previous[:2],state[:2])-max(limits['top'],math.hypot(*previous[2:]))*dt
                     metrics['max_displacement_excess_m']=max(metrics['max_displacement_excess_m'],excess)
                     if excess>1e-8: raise AssertionError('Physical player displacement exceeded speed limit')
                     if self.pending is not None and at<self.pending.ready_at: metrics['waiting_ticks']+=1
@@ -439,3 +453,11 @@ class PhysicalPlayer:
         if (xy, facing) == ((self.pending or self.active).target, (self.pending or self.active).facing):
             return self
         return replace(self, pending=intent)
+
+
+def jump_height(leap, approach, top):
+    """V2 jump execution: best from a controlled run-up (40% of top speed), less standing or sprinting."""
+    s=min(1.,max(0.,approach/top))
+    return leap['height']*(1-.20*max(0.,1-s/.4)**2
+                           -(.40-.15*leap['agility']-.10*leap['balance'])*max(0.,(s-.4)/.6)**2)
+

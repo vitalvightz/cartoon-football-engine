@@ -350,3 +350,40 @@ From E to the head, high-press passing recovers from 51 % to 69 % (D/F: 76 %),
 and early blocks fall from 27 to 17. Chips are now rare and still mostly fail;
 too few remain (9) to diagnose their reception further.
 
+
+## 7. Individual physical limits (V2 physical attribute contract)
+
+Every V2 formula now drives the shared integrator, for prediction and live play alike:
+each `PhysicalPlayer` carries `capacity` (movement) and `leap` (jumping), which
+override the shared limits wherever a body moves or a reach bound is pruned.
+
+* Speeds: forward, sideways and backward from pace and agility.
+* Acceleration falloff `a0·(1−(v/v_fwd)²)`. γ = 2 was chosen by sweep: with the
+  0.5 m run-in used by timing-gate tests, rating 90 gives 10 m / 30 m in 1.57 / 3.63 s
+  (elite 1.60–1.66 / 3.78–3.90). γ ≥ 2.5 is faster than elite; linear (the classic
+  force–velocity model) is too slow at these a0 values. Splits measured from a dead
+  start are 0.2 s slower and must not be used to judge the coefficients.
+* Lateral acceleration `a_lat` governs direction changes (curving at speed is limited
+  by sideways force), separately from body yaw.
+* Body yaw: `turn_base/(1+(1.9−0.5·balance)·(v/v_fwd)^1.35)`; replaces the uniform
+  provisional 360/270/180 °/s for equipped players.
+* One sustained braking capacity, as frozen.
+* Jumps: maximum height at take-off, scaled by approach speed (best at 40 % of top
+  speed), horizontal momentum kept, individual recovery. The goalkeeper dive keeps
+  its own mechanics.
+* Reaction from anticipation and decisions; stability from strength and balance in
+  the ground duel's existing resistance term.
+* Fatigue applied once per capability. Depletion reuses the per-minute match fitness.
+  Transient load is time above 70 % of own top speed between action commits,
+  saturating at ~36 s (about six maximal efforts) and recovering with a 45 s time
+  constant (phosphocreatine resynthesis).
+* Conditioning does not exist as an attribute; stamina stands in for it in jump
+  recovery only.
+
+Not changed: limb sweep speeds still use the shared 8 m/s (a separate limb-speed model
+is future work), and the goalkeeper's dive.
+
+Contract note: the §12 reference table disagrees with the §4–§7 formulas in several
+cells (e.g. sideways 99: 7.09 vs 6.54; braking 99: 4.68 vs 5.04; forward 40: 6.30 vs
+6.16), apparently from an earlier forward-speed formula. The formulas are implemented.
+No benchmark was run for this change, by request.

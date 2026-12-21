@@ -4,7 +4,7 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, swept_contact, in_box, boundary_restart
-from movement import PhysicalPlayer, body_frame, BodyPose, Jump, Dive, GRAVITY
+from movement import PhysicalPlayer, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height
 
 
 @dataclass(frozen=True)
@@ -356,7 +356,7 @@ def earliest_reach(ball, path, key, player, delay, *, limits, time_origin, max_t
             # velocity faster than max(accel, brake); 1.5 m encloses every legal
             # zone's horizontal offset (upright lean included) plus ball radius.
             speed=math.hypot(*player.state[2:]); tau=at-ball.elapsed
-            rate=max(limits['accel'],limits['brake'])
+            rate=max(limits['accel'],limits['brake'],limits.get('lateral_accel') or 0.)
             if math.dist(player.position,point[:2])>min(speed*tau+.5*rate*tau*tau,max(limits['top'],speed)*tau)+1.5:
                 continue
         proposed=target_at(point)
@@ -368,13 +368,20 @@ def earliest_reach(ball, path, key, player, delay, *, limits, time_origin, max_t
         gap=separation(future)
         # Choose a reachable jump from the same predicted trajectory.
         # Take-off is a cue; actual contact still uses the shared sweep.
-        if gap>0 and jump_speed:
+        if gap>0 and (jump_speed or player.leap):
             head=next(z for z in body_zones(key,future,time_origin+at) if z.zone=='head')
             rise=point[2]-head.centre[2]
-            speed=min(jump_speed,math.sqrt(2*GRAVITY*max(0.,rise)))
+            recovery=.25
+            if player.leap:
+                # Capability is set at take-off by the approach speed; momentum carries through.
+                ceiling=math.sqrt(2*GRAVITY*max(0.,jump_height(player.leap,math.hypot(*future.state[2:]),limits['top'])))
+                recovery=player.leap['recovery']
+            else:
+                ceiling=jump_speed
+            speed=min(ceiling,math.sqrt(2*GRAVITY*max(0.,rise)))
             start=time_origin+at-speed/GRAVITY
             if speed>0 and start>=now+delay and (player.jump is None or start>=player.jump.ready_at):
-                jump=Jump(start,speed,.25)
+                jump=Jump(start,speed,recovery)
                 airborne=separation(replace(future,jump=jump))
                 if airborne<gap:
                     proposed=replace(proposed,jump=jump)

@@ -302,7 +302,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                 except (ValueError, AssertionError) as exc:
                     raise ValueError(f'Player {k}: movement interval {shadow_time:.9f}–{now:.9f}s, start state={player.state!r}: {exc}') from exc
                 shadow_max_speed=max(shadow_max_speed,math.hypot(*updated.state[2:]))
-                shadow_max_excess=max(shadow_max_excess,math.dist(player.position,updated.position)-(player.capacity or shadow_limits)['top']*duration)
+                shadow_max_excess=max(shadow_max_excess,math.dist(player.position,updated.position)-max((player.capacity or shadow_limits)['top'],math.hypot(*player.state[2:]))*duration)
                 physical_players[k]=updated
         shadow_time=now
         for k in tuple(physical_states):
@@ -330,18 +330,41 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         w=.6*eff(k,'anticipation')/99+.4*eff(k,'decision')/99
         return .18+.20*(1-min(1.,w)),eff(k,'first_touch')/100
     def jump_speeds(keys):
-        # Countermovement jump height 0.25-0.85 m (pro average ~0.52-0.56 m); no fatigue model yet.
-        return {k:math.sqrt(2*ball_logic.GRAVITY*(.25+.60*min(1.,eff(k,'jumping_reach')/99)**1.10)) for k in keys}
+        return {k:math.sqrt(2*ball_logic.GRAVITY*leap(k)['height']) for k in keys}
+    # V2 physical attribute contract. Ratings are normalised to 0-1 at 99.
+    def rated(k,a):
+        return min(1.,max(0.,eff(k,a)/99))
+    sprint_load={}; physical_states_at_commit={}
+    def fatigue(k,exponent):
+        """Fatigue multiplier, applied once per capability (V2 section 8).
+
+        Depletion reuses the per-minute match fitness (100 -> 35). Transient load is
+        recent high-speed running: about six maximal efforts (~36 s) saturate it and
+        it recovers with the ~45 s time constant of phosphocreatine resynthesis.
+        """
+        depletion=clamp((100-p(k)['fitness'])/65,0,1)
+        combined=.8*depletion+.2*min(1.,sprint_load.get(k,0.)/36)
+        max_loss=.42-.32*rated(k,'stamina')
+        return 1-max_loss*(1-(1-combined)**exponent)
     def capacity(k):
-        """Individual movement limits for the shared integrator (constant acceleration, no turn limit yet)."""
-        n=lambda a:min(1.,max(0.,eff(k,a)/99))
-        top=4.5+6.4*n('pace')**1.40
-        ease=3*n('acceleration')**2-2*n('acceleration')**3
-        accel=2.2+5.0*ease
-        # Peak deceleration exceeds acceleration in footballers (Harper et al. 2019): 99/99/99 -> 9.4 m/s^2.
-        brake=accel*(1.+.20*n('agility')+.10*n('balance'))
-        # Directional limits keep the shared proportions (side 1/2, back 3/8 of top).
-        return dict(top=top,accel=accel,brake=brake,side_speed=.5*top,back_speed=.375*top)
+        """Individual movement limits for the shared integrator (V2 sections 3-5)."""
+        pace,acc,agi,bal=(rated(k,a) for a in ('pace','acceleration','agility','balance'))
+        top=4.5+6.4*pace**1.40
+        a0=2.2+5.0*(3*acc**2-2*acc**3)
+        speed,push,stop=fatigue(k,1.4),fatigue(k,1.6),fatigue(k,1.9)
+        return dict(top=top*speed,side_speed=top*(.55+.10*agi)*speed,back_speed=top*(.55+.12*agi)*speed,
+                    accel=a0*push,lateral_accel=a0*(.85+.25*agi+.10*bal)*push,
+                    # One sustained braking capacity (Harper: ~3.9 m/s^2 average over a full stop).
+                    brake=a0*(.55+.06*agi+.04*bal)*stop,
+                    # gamma=2 reproduces elite 10 m / 30 m splits with a 0.5 m run-in.
+                    falloff=2.,turn_rate=math.radians(180+320*agi),turn_slow=1.90-.50*bal)
+    def leap(k):
+        """Jump capability at take-off (V2 section 6). Stamina stands in for conditioning."""
+        agi,bal=rated(k,'agility'),rated(k,'balance')
+        return dict(height=(.25+.60*rated(k,'jumping_reach')**1.10)*fatigue(k,1.7),
+                    recovery=.32+.78*(1-(.60*rated(k,'stamina')+.40*bal))**1.20,agility=agi,balance=bal)
+    def stability(k):
+        return .35+.61*(.45*rated(k,'balance')+.55*rated(k,'strength'))
     def physical_shape(team, *, kickoff=False):
         targets={}
         for t in (0,1):
@@ -416,12 +439,11 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         duration=1.0  # provisional assessment window; benchmarked explicitly in Batch 3A
         start=frame.clock; holder=frame.holder; ball_xy=frame.ball.position[:2]
         if holder is None: return frame
-        inherited_top={k:max(3+7*eff(k,'pace')/99,math.hypot(*p.state[2:])) for k,p in physical_states.items()}
+        inherited={k:(capacity(k),math.hypot(*p.state[2:])) for k,p in physical_states.items()}
         def limits(k):
-            top=inherited_top[k]
-            accel=1+5*eff(k,'acceleration')/99
-            return dict(top=top,accel=accel,brake=accel*(1+eff(k,'agility')/99),turn_rate=None,
-                        side_speed=.5*top,back_speed=.375*top)
+            # Same V2 limits as the mixed mode; momentum above them is braked, not erased.
+            own,speed=inherited[k]
+            return {**own,'top':max(own['top'],speed)}
         targets=press_targets(1-team,ball_xy,start,limits)
         targets[holder]=ball_xy
         support=physical_support(team,holder,ball_xy)
@@ -456,8 +478,18 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
             raise RuntimeError('Physical frame clock moved backwards')
         if set(frame.players)!=set(physical_states):
             raise RuntimeError('Physical frame roster changed across an action boundary')
+        elapsed=frame.clock-clock
         physical_players.clear()
         physical_players.update(frame.players)
+        if elapsed>0:
+            for k,player in frame.players.items():
+                if player.capacity is None: continue
+                # Transient load: time spent above 70% of own top speed, recovering meanwhile.
+                before=physical_states_at_commit.get(k,player)
+                fast=math.dist(before.position,player.position)/elapsed>=.7*player.capacity['top']
+                sprint_load[k]=sprint_load.get(k,0.)*math.exp(-elapsed/45)+(elapsed if fast else 0.)
+                physical_players[k]=replace(player,capacity=capacity(k),leap=leap(k))
+        physical_states_at_commit.clear(); physical_states_at_commit.update(physical_players)
         clock=shadow_time=frame.clock
         ball_state=frame.ball
         holder=frame.holder
@@ -705,7 +737,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         final,players,result=trace_ground_duel(initial,players,carrier,defender,target=target,
             technique='standing',quality={carrier:eff(carrier,'dribbling')/100,defender:eff(defender,'defend')/100},
             delays={k:cue(k)[0] for k in keys},limits=shadow_limits,time_origin=frame.clock,
-            mass_bound='mid_mass',surface=surface,stability={k:(eff(k,'strength')+eff(k,'balance'))/200 for k in keys},
+            mass_bound='mid_mass',surface=surface,stability={k:stability(k) for k in keys},
             controlled_start=True)
         last=result['last_touch'] or frame.last_touch
         end=result['terminal']
@@ -1125,7 +1157,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         px,py=x+2+n,y+(n-1)*3
                         physical_players[k]=movement.PhysicalPlayer.stationary(1,(34-py)/34,(105-px)/105,clock)
                 for k,player in physical_players.items():
-                    if player.capacity is None: physical_players[k]=replace(player,capacity=capacity(k))
+                    if player.capacity is None: physical_players[k]=replace(player,capacity=capacity(k),leap=leap(k))
                 frame=PhysicalFrame(ball_state,MappingProxyType(dict(physical_players)),clock,holder,holder,None)
                 if physical_mixed_actions:
                     for k,target in physical_support(i,holder,frame.ball.position[:2]).items():
