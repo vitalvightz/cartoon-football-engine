@@ -1,21 +1,22 @@
 name: Engine tests
+# Tier 1 (every push): unit tests, frozen-legacy check and a short detailed smoke run.
+# Tier 2 (pull requests, manual dispatch): the detailed behaviour benchmark.
 on:
   push:
+  pull_request:
   workflow_dispatch:
 concurrency:
-  group: engine-tests-${{ github.ref }}
+  group: engine-tests-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   unit-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - run: python -m compileall -q .
-
-      - run: python -m unittest -v test_ball_state
-      - run: |
+      - run: python -m unittest test_ball_state
+      - name: Physics smoke
+        run: |
           python - <<'PY'
           import math, random
           from ball import BallState, strike_velocity, swept_contact, contact_velocity, goal_crossing, STRIKES, BALL_RADIUS
@@ -43,73 +44,48 @@ jobs:
           print('Physics smoke tests passed')
           PY
 
-
-  legacy-equivalence:
+  legacy-frozen:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python test_engine_separation.py
+        with:
+          fetch-depth: 0
+      - name: Legacy reproduces its frozen commit
+        run: |
+          git worktree add /tmp/frozen 46bac37
+          python test_legacy_frozen.py /tmp/frozen
 
-  detailed:
+  detailed-smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: One short sequence per scenario
+        run: python benchmark_detailed.py run --seeds 0 --actions 4
+
+  benchmark:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
         scenario: [deep_build_up, midfield_possession, high_press, attacking_third, box_possession]
-        batch: [0, 1, 2]
+        seeds: ['0-2', '3-5']
     steps:
       - uses: actions/checkout@v4
-      - name: Detailed physical actions
-        timeout-minutes: 5
-        env:
-          SCENARIO: ${{ matrix.scenario }}
-          BATCH: ${{ matrix.batch }}
-        run: |
-          python - <<'PY'
-          import engine, random, os, json, math, time
-          from collections import Counter
-          scenario=os.environ['SCENARIO']
-          counts=Counter()
-          start=time.perf_counter()
-          batch=int(os.environ['BATCH'])
-          for seed in range(batch*4,batch*4+4):
-              fixtures=engine.fixtures()[0]
-              result=engine.match(engine.new(),*fixtures[seed%len(fixtures)],random.Random(seed),
-                  physical_pass_limit=8,physical_mixed_actions=True,physical_scenario=scenario)
-              assert result['mode']=='physical_mixed_actions'
-              previous=0
-              for e in result['actions']:
-                  assert e['physical_clock']>=e['start_clock']>=previous-1e-8
-                  previous=e['physical_clock']
-                  assert all(math.isfinite(x) for x in (*e['physical_start'],*e['physical_end']))
-                  counts['actions']+=1
-                  counts[e.get('action','pass')]+=1
-                  counts[e.get('action','pass')+'_'+str(e.get('outcome'))]+=1
-                  counts['pressure_samples']+=1
-                  counts['pressure_distance_sum']+=e.get('nearest_defender',0)
-                  scores=e.get('decision_scores',[])
-                  if scores:
-                      counts['candidate_count']+=len(scores)
-                      counts['decision_samples']+=1
-                      for c in scores: counts['candidates_'+c['delivery']]+=1
-                      preferences=e.get('preferences') or {}
-                      # Did individual perception or team instructions change the preferred action?
-                      counts['attributes_changed_preference']+=int(preferences.get('preferred')!=preferences.get('preferred_neutral'))
-                      counts['chose_preferred']+=int(preferences.get('preferred')==e.get('selected_route'))
-                      print('DECISION',json.dumps(dict(seed=seed,action=e.get('action'),outcome=e.get('outcome'),selected=e.get('selected_route'),
-                          preferences=preferences,candidates=scores)),flush=True)
-                  if 'intended_distance' not in e: continue
-                  d=e['intended_distance']
-                  band='short' if d<10 else 'medium' if d<=30 else 'long'
-                  sign=1 if e['team']==fixtures[seed%len(fixtures)][0] else -1
-                  forward=sign*(e['intended_target'][0]-e['physical_start'][0])
-                  direction='forward' if forward>3 else 'backward' if forward<-3 else 'sideways'
-                  for key in ('all',band,e.get('delivery','ground'),direction):
-                      counts[key+'_attempts']+=1
-                      counts[key+'_completed']+=int(e['completed'])
-                  counts['distance_sum']+=d
-                  counts['retained']+=int(bool(e.get('actual_holder') and e['actual_holder'].startswith(e['team']+'/')))
-              counts['stop_'+result['stop_reason']]+=1
-          assert counts['actions']>0
-          print('DETAILED',json.dumps(dict(scenario=scenario,batch=batch,seconds=time.perf_counter()-start,counts=counts)),flush=True)
-          PY
+      - run: python benchmark_detailed.py run --scenarios ${{ matrix.scenario }} --seeds ${{ matrix.seeds }} --actions 8 --out result.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-${{ matrix.scenario }}-${{ matrix.seeds }}
+          path: result.json
+
+  benchmark-summary:
+    needs: benchmark
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: results
+      - run: python benchmark_detailed.py summary results/*/result.json | tee -a "$GITHUB_STEP_SUMMARY"
