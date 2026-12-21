@@ -184,6 +184,10 @@ def _upright_body_zones(key, player, time, *, include_control=True):
         if player.gait is not None and player.jump is None and player.dive is None:
             z-=stance_drop(player.gait,player.position,player.state[2:],player.facing,player.height,time)
     pose=replace(player.pose,facing=player.facing) if player.pose else player.facing
+    if CONNECTED_LEG_GEOMETRY and player.gait is not None and player.jump is None and player.dive is None:
+        # The trunk leans with the gait's push, on top of any chosen lean.
+        base=pose if isinstance(pose,BodyPose) else BodyPose(player.facing,(0.,0.),(.2,.25))
+        pose=replace(base,lean=tuple(a+b for a,b in zip(base.lean,player.gait.lean)))
     if CONNECTED_LEG_GEOMETRY and isinstance(pose,BodyPose):
         pose=replace(pose,lean=bounded_lean(pose.lean))
     origin,velocity=(*player.position,z),(*player.state[2:],vz)

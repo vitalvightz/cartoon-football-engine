@@ -635,3 +635,38 @@ class StanceTests(unittest.TestCase):
                 self.assertLess(pitch,-5)
                 # The toes stay on the turf, bent up at the ball of the foot.
                 self.assertLess(spheres[2][0][2]-spheres[2][1],1e-4)
+
+
+class LeanTests(unittest.TestCase):
+    def test_trunk_leans_with_the_push(self):
+        from body import RUNNING_LEAN
+        rows=_gait_run(target=(30.,34.),seconds=4.)
+        at=lambda t: min(rows,key=lambda r:abs(r[0]-t))
+        # Accelerating at 4 m/s² while running: atan(4/g) plus the running lean.
+        self.assertAlmostEqual(at(1.25)[2].lean[0],math.atan2(4.,9.81)+RUNNING_LEAN,delta=math.radians(1.5))
+        # Braking at 5 m/s² leans back, as far as the trunk extends (20°).
+        self.assertLess(at(2.5)[2].lean[0],math.radians(-15))
+        self.assertGreaterEqual(at(2.5)[2].lean[0],math.radians(-20)-1e-9)
+        # Standing still it is upright.
+        self.assertLess(abs(at(3.9)[2].lean[0]),math.radians(.5))
+        for a,b in zip(rows,rows[1:]):
+            heads=[next(z.centre for z in r[4] if z.zone=='head') for r in (a,b)]
+            self.assertLess(math.dist(*heads)*240,2*8.)
+
+    def test_steady_running_leans_slightly_forward_and_walking_stays_upright(self):
+        from body import RUNNING_LEAN
+        self.assertAlmostEqual(_steady(8.,10)[-1][2].lean[0],RUNNING_LEAN,delta=math.radians(.5))
+        self.assertLess(abs(_steady(1.4,10)[-1][2].lean[0]),math.radians(.5))
+
+    def test_body_leans_into_a_turn(self):
+        rows=_gait_run(turn=(2.,(40.,60.)))
+        turning=[r for r in rows if 2.75<r[0]<4.25]
+        for r in turning:
+            # Turning left: the trunk tilts left (negative right lean), and
+            # the head sits inside the pelvis on the turn's side.
+            self.assertLess(r[2].lean[1],math.radians(-10))
+            head=next(z.centre for z in r[4] if z.zone=='head')
+            torso=next(z.centre for z in r[4] if z.zone=='torso')
+            facing=math.atan2(*reversed(r[2].velocity))
+            left=(-math.sin(facing),math.cos(facing))
+            self.assertGreater(sum((h-t)*l for h,t,l in zip(head,torso,left)),.1)

@@ -310,6 +310,31 @@ class Gait:
     phase: float                  # strides; left lands at whole, right at half
     left: Foot
     right: Foot
+    velocity: tuple = (0., 0.)    # body velocity when the gait last stepped
+    lean: tuple = (0., 0.)        # trunk lean (forward, right), radians
+
+
+# Runners carry the trunk about 5-10° forward at a steady speed.
+RUNNING_LEAN = math.radians(7)
+# The trunk follows a change of acceleration within about a step.
+LEAN_TIME = .15
+
+
+def trunk_lean(velocity, acceleration, facing, height):
+    """Trunk lean (forward, right) that keeps the body over its push.
+
+    The body tilts with the ground force it needs: forward by atan(a/g)
+    when speeding up, back when braking, and into a turn by atan(a/g) of
+    the sideways (centripetal) acceleration; running adds a slight forward lean.
+    """
+    forward, left = _frame(facing)
+    ahead = sum(a*f for a,f in zip(acceleration, forward))
+    across = sum(a*l for a,l in zip(acceleration, left))
+    speed = math.hypot(*velocity)
+    _, period, duty = gait_timing(speed, height)
+    flight = period/2-duty*period
+    running = min(1., flight/(.2*period/2)) if speed and flight > 0 else 0.
+    return bounded_lean((math.atan2(ahead, GRAVITY)+running*RUNNING_LEAN, -math.atan2(across, GRAVITY)))
 
 
 SIDES = (('left', 0.), ('right', .5))
@@ -383,7 +408,7 @@ def steady_gait(position, velocity, facing, height, phase, time=None):
             lift = phase-(local-duty)
             back = (local-duty)*period+duty*period*TOUCHDOWN_SHARE
             feet[side] = Foot(tuple(p-v*back+o for p,v,o in zip(position,velocity,offset)), lift, phase-local+1, facing)
-    return Gait(phase, feet['left'], feet['right'])
+    return Gait(phase, feet['left'], feet['right'], tuple(velocity), trunk_lean(velocity, (0., 0.), facing, height))
 
 
 def step_gait(gait, position, velocity, facing, height, start, end):
@@ -456,7 +481,11 @@ def step_gait(gait, position, velocity, facing, height, start, end):
                 and abs(math.remainder(facing-foot.yaw, math.tau)) > HIP_ROTATION):
             feet[side] = Foot(foot.anchor, phase, at+math.ceil(phase-at), foot.yaw)
             break
-    return Gait(phase, feet['left'], feet['right'])
+    acceleration = tuple((v-u)/dt for u,v in zip(gait.velocity, velocity))
+    target = trunk_lean(velocity, acceleration, facing, height)
+    follow = 1-math.exp(-dt/LEAN_TIME)
+    lean = tuple(a+follow*(b-a) for a,b in zip(gait.lean, target))
+    return Gait(phase, feet['left'], feet['right'], tuple(velocity), lean)
 
 
 def foot_yaw(gait, side, facing):
