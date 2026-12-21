@@ -84,9 +84,9 @@ def lane_margin(origin, velocity, flight, defenders, players, cue, limits, surfa
     return margin
 
 
-def physical_pass_options(origin, players, carrier, options, defenders, kicker_target, clock, limits, cue, surface, release_ticks=None, max_distance=30, max_speed=math.inf):
+def physical_pass_options(origin, players, carrier, options, defenders, kicker_target, clock, limits, cue, surface, release_ticks=None, max_distance=30, max_speed=math.inf, arrivals=None):
     """Forecast actual target geometry and check nominal release clearance."""
-    from ball import BallState, routine_ground_pass_speed, PHYSICS_DT
+    from ball import BallState, routine_ground_pass_speed, PHYSICS_DT, ground_motion
     from physics_clock import trace_live_pass
     ticks=RELEASE_CLEARANCE_TICKS if release_ticks is None else release_ticks
     window=ticks*PHYSICS_DT
@@ -107,11 +107,13 @@ def physical_pass_options(origin, players, carrier, options, defenders, kicker_t
             time_origin=clock,passer=carrier,max_ticks=ticks,surface=surface)
         if contact is None: clear.append(option)
         flight=2*distance/(speed+5+.06*distance)
+        if arrivals is not None:
+            arrivals[option]=(ground_motion(origin,velocity,(0.,0.,0.),flight,surface)[1],origin[2],flight)
         margins[option]=lane_margin(origin,velocity,flight,defenders,players,cue,limits,surface)
     return targets,clear,margins
 
 def physical_aerial_options(origin, targets, max_speed, surface, *, defenders=(), players=None,
-                            cue=None, limits=None, skill=1., pressure=0., margins=None, clock=0., aerial_targets=None):
+                            cue=None, limits=None, skill=1., pressure=0., margins=None, clock=0., aerial_targets=None, arrivals=None):
     """Offer lofted deliveries only when the existing flight physics can reach a playable height."""
     from ball import BallState, BALL_RADIUS, DEFAULT_ATMOSPHERE, aim_speed, trace_pass, predict_trajectory, PHYSICS_DT
     feasible={}
@@ -136,6 +138,7 @@ def physical_aerial_options(origin, targets, max_speed, surface, *, defenders=()
             target=predicted
         if event and event['kind']=='target' and .5<=end.position[2]<=2.6:
             feasible[receiver]=kind
+            if arrivals is not None: arrivals[receiver]=(end.velocity,end.position[2],end.elapsed)
             if aerial_targets is not None: aerial_targets[receiver]=target
             if margins is not None:
                 margin=math.inf
