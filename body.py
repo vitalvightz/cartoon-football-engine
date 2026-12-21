@@ -473,6 +473,9 @@ class Style:
     # Step and contact length for the direction of travel (set each tick
     # from the body's heading; 1 running forwards). Not a personal trait.
     reach: float = 1.
+    # How much the arms work to keep balance, times the norm: set from the
+    # player's balance (a well-balanced player needs smaller corrections).
+    arm_balance: float = 1.
 
 
 STYLE = Style()
@@ -520,7 +523,7 @@ GAIT_STYLES = dict(
 STYLE_VARIATION = .6
 
 
-def movement_style(key, preset=None):
+def movement_style(key, preset=None, balance=None):
     """A player's persistent style: each trait drawn once from a normal
     spread, cut at two standard deviations, so most sit near the norm.
     A named preset moves the centre; the player still varies around it."""
@@ -534,6 +537,8 @@ def movement_style(key, preset=None):
             z = centre.get(name, 0.)+STYLE_VARIATION*z
         values[name] = norm+spread*max(-limit, min(limit, z))
     values['arm_asymmetry'] = max(-MAX_ASYMMETRY, min(MAX_ASYMMETRY, values['arm_asymmetry']))
+    if balance is not None:
+        values['arm_balance'] = ARM_BALANCE[0]+(ARM_BALANCE[1]-ARM_BALANCE[0])*min(1., max(0., balance/99))
     return Style(**values)
 
 
@@ -772,12 +777,39 @@ WALK_SWING, RUN_SWING, SPRINT_SWING = map(math.radians, (14, 30, 50))
 ARM_SPEED = math.radians(1000)
 
 
+# Arms keep balance as well as swinging: free arm movement improves balance,
+# most in the hardest tasks (meta-analysis of 25 studies, PLoS One 2025), as
+# counterweights and against the body's rotation. Turning, the arm on the
+# outside of the turn lifts out from the side, the inside one less; braking
+# both come out. They lift in proportion to the push the body resists, up
+# to about 45° at the trunk's sideways limit (an estimate: studies give the
+# pattern, not angles). Balance sets how much a player needs: from 1.3 times
+# the norm at no balance to .7 at the most.
+BALANCE_ARM = math.radians(45)
+ARM_BALANCE = (1.3, .7)
+
+
+def balance_arms(gait, height):
+    """Extra shoulder abduction (left, right) the arms use to keep balance."""
+    speed = math.hypot(*gait.velocity)
+    ahead = math.tan(gait.lean[0]-_running(speed, height, gait.style)*RUNNING_LEAN)
+    across = -math.tan(gait.lean[1])              # towards the body's left
+    limit = math.tan(math.radians(25))
+    turning = min(1., abs(across)/limit)
+    stopping = min(1., max(0., -ahead)/math.tan(-BRAKING_LEAN))
+    outside, inside = turning, .4*turning
+    left, right = (inside, outside) if across > 0 else (outside, inside)
+    scale = BALANCE_ARM*gait.style.arm_balance
+    return (scale*min(1., max(left, .6*stopping)), scale*min(1., max(right, .6*stopping)))
+
+
 def arm_swing(gait, height):
     """(shoulder, elbow) angles of each arm, as the gait carries them."""
     left, right, elbow, other_elbow = gait.arms or _arm_angles(gait, height)
     width = gait.style.arm_width
-    return {'left': (left, elbow, width, gait.style.shoulder_width),
-            'right': (right, other_elbow, width, gait.style.shoulder_width)}
+    out_left, out_right = balance_arms(gait, height)
+    return {'left': (left, elbow, width, gait.style.shoulder_width+out_left),
+            'right': (right, other_elbow, width, gait.style.shoulder_width+out_right)}
 
 
 def _arm_angles(gait, height):

@@ -367,17 +367,18 @@ class PhysicalPlayer:
     height: float = 1.8
     gait: object | None = None  # body.Gait; experimental connected body only
     gait_style: str | None = None  # body.GAIT_STYLES name; None draws from the norm
+    balance: float | None = None   # balance attribute (0-99); None: the norm
 
     @property
     def position(self):
         return self.state[:2]
 
     @classmethod
-    def stationary(cls, team, wide, depth, time, height=1.8, gait_style=None):
+    def stationary(cls, team, wide, depth, time, height=1.8, gait_style=None, balance=None):
         direction = 1 if team == 0 else -1
         xy = (105 * (depth if team == 0 else 1-depth), 34+34*direction*wide)
         facing = 0. if team == 0 else math.pi
-        return cls((*xy, 0., 0.), facing, PlayerIntent(xy, facing, time, 0.), height=height, gait_style=gait_style)
+        return cls((*xy, 0., 0.), facing, PlayerIntent(xy, facing, time, 0.), height=height, gait_style=gait_style, balance=balance)
 
 
     def advance(self, start, end, *, metrics=None, **limits):

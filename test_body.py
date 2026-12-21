@@ -937,3 +937,46 @@ class DirectionTests(unittest.TestCase):
                 # about 2 m/s (a jolt between ticks shows 3-8 m/s).
                 if b[0]>.75:
                     self.assertLess(abs(_pelvis(b)-_pelvis(a))*240,2.5,(target,b[0]))
+
+
+class BalanceArmTests(unittest.TestCase):
+    def test_outside_arm_lifts_in_a_turn_and_both_when_braking(self):
+        from body import balance_arms, Gait, Foot, STYLE, RUNNING_LEAN, BALANCE_ARM
+        from dataclasses import replace
+        foot=Foot((0.,0.))
+        still=Gait(0.,foot,foot,(8.,0.),(RUNNING_LEAN,0.))
+        self.assertEqual(balance_arms(still,1.8),(0.,0.))
+        # Turning left: the right arm is on the outside.
+        left,right=balance_arms(replace(still,lean=(RUNNING_LEAN,math.radians(-20))),1.8)
+        self.assertGreater(right,2*left); self.assertLessEqual(right,BALANCE_ARM)
+        l2,r2=balance_arms(replace(still,lean=(RUNNING_LEAN,math.radians(20))),1.8)
+        self.assertAlmostEqual(l2,right); self.assertAlmostEqual(r2,left)
+        l3,r3=balance_arms(replace(still,lean=(RUNNING_LEAN-math.radians(20),0.)),1.8)
+        self.assertGreater(l3,0.); self.assertAlmostEqual(l3,r3)
+        # A well-balanced player corrects less than a poorly balanced one.
+        from body import movement_style
+        steady=replace(still,lean=(RUNNING_LEAN,math.radians(-20)))
+        good=balance_arms(replace(steady,style=movement_style('k',balance=95)),1.8)
+        poor=balance_arms(replace(steady,style=movement_style('k',balance=30)),1.8)
+        self.assertLess(good[1],poor[1])
+
+    def test_balance_attribute_reaches_the_body(self):
+        from movement import PhysicalPlayer
+        from physics_clock import with_gait
+        from body import movement_style
+        player=PhysicalPlayer.stationary(0,0,.2,0.,1.8,'textbook',90.)
+        self.assertEqual(with_gait('k',player,0.).gait.style.arm_balance,movement_style('k','textbook',90.).arm_balance)
+
+    def test_turning_arms_stay_continuous_clear_and_within_range(self):
+        from body import SHOULDER_FLEXION
+        rows=_gait_run(turn=(2.,(40.,60.)))
+        for a,b in zip(rows,rows[1:]):
+            for s in ('left','right'):
+                ha=next(z.centre for z in a[4] if z.zone==s+'_hand'); hb=next(z.centre for z in b[4] if z.zone==s+'_hand')
+                self.assertLess(math.dist(ha,hb)*240,2*8.)
+                hand=next(z for z in b[4] if z.zone==s+'_hand')
+                self.assertTrue(all(math.dist(hand.centre,z.centre)>z.radius for z in b[4] if z.zone in ('torso','chest')))
+        # Mid-turn (left), the outside (right) hand is further from the trunk.
+        mid=[r for r in rows if 2.75<r[0]<4.25]
+        gap=lambda r,s: math.dist(next(z.centre for z in r[4] if z.zone==s+'_hand'),next(z.centre for z in r[4] if z.zone=='chest'))
+        self.assertGreater(sum(gap(r,'right')-gap(r,'left') for r in mid)/len(mid),.03)

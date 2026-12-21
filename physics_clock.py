@@ -266,7 +266,7 @@ def with_gait(key,player,time):
     """Start a player's gait at a fixed, player-specific point of the stride."""
     if player.gait is not None: return player
     phase=zlib.crc32(str(key).encode())/2**32
-    return replace(player,gait=steady_gait(player.position,player.state[2:],player.facing,player.height,phase,time,movement_style(key,player.gait_style)))
+    return replace(player,gait=steady_gait(player.position,player.state[2:],player.facing,player.height,phase,time,movement_style(key,player.gait_style,player.balance)))
 
 
 def gait_feet(zones,player,time,include_control):
