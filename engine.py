@@ -1121,8 +1121,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             for k,margin in routes.items():
                                 routes[k]=margin+(1-awareness)*max(0.,-margin)*.75
                     viable=list(dict.fromkeys([*clear,*margins,*aerial]))
-                    route_margins={k:max(margins.get(k,-math.inf) if k in clear else min(0.,margins.get(k,-math.inf)),
-                                         aerial_margins.get(k,-math.inf)) for k in viable}
+                    # Prefer controllable ground delivery when its route is already safe.
+                    route_margins={k:(margins[k] if k in clear and margins.get(k,-math.inf)>0 else
+                                         max(min(0.,margins.get(k,-math.inf)),aerial_margins.get(k,-math.inf))) for k in viable}
                     safe=[k for k in viable if route_margins[k]>0]
                     unthreatened=bool(safe)
                     if viable and not safe:
@@ -1162,8 +1163,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     else:
                         distance=math.dist(origin[:2],target)
                         direction=math.atan2(target[1]-origin[1],target[0]-origin[0])
-                        delivery=aerial.get(receiver) if receiver in aerial and (receiver not in margins or
-                            aerial_margins[receiver]>(margins[receiver] if receiver in clear else min(0.,margins[receiver]))) else None
+                        delivery=aerial.get(receiver) if receiver in aerial and not (receiver in clear and margins.get(receiver,-math.inf)>0) and (
+                            receiver not in margins or aerial_margins[receiver]>min(0.,margins[receiver])) else None
                         if delivery:
                             skill=(eff(carrier,'long_passing')+eff(carrier,'technique'))/200
                             launch,_=ball_logic.launch_delivery(origin[:2],target,delivery,skill,clamp((5-nearest)/3,0,1),delivery_shadow_rng,i,
