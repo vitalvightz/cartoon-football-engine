@@ -1103,14 +1103,20 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     targets,clear,margins=passing.physical_pass_options(
                         origin,physical_states,carrier,options,defenders,physical_shape(i)[carrier],
                         clock,shadow_limits,cue,surface,max_distance=math.inf if physical_mixed_actions else 30, max_speed=ball_logic.striking_speed(eff(carrier,'shot_power')) if physical_mixed_actions else math.inf)
-                    aerial=passing.physical_aerial_options(origin,targets,ball_logic.striking_speed(eff(carrier,'shot_power')),surface) if physical_mixed_actions else {}
+                    aerial_margins={}
+                    aerial=passing.physical_aerial_options(origin,targets,ball_logic.striking_speed(eff(carrier,'shot_power')),surface,
+                        defenders=defenders,players=physical_states,cue=cue,limits=shadow_limits,
+                        skill=(eff(carrier,'long_passing')+eff(carrier,'technique'))/200,
+                        pressure=clamp((5-nearest)/3,0,1),margins=aerial_margins) if physical_mixed_actions else {}
                     viable=list(dict.fromkeys([*clear,*margins,*aerial]))
-                    safe=[k for k in viable if k in aerial or k in clear and margins.get(k,-math.inf)>0]
+                    route_margins={k:max(margins.get(k,-math.inf) if k in clear else min(0.,margins.get(k,-math.inf)),
+                                         aerial_margins.get(k,-math.inf)) for k in viable}
+                    safe=[k for k in viable if route_margins[k]>0]
                     unthreatened=bool(safe)
                     if viable and not safe:
                         # No unthreatened route: keep the least exposed options.
-                        best=max(margins.get(k,-math.inf) for k in viable)
-                        safe=[k for k in viable if margins.get(k,-math.inf)>=best-1.]
+                        best=max(route_margins.values())
+                        safe=[k for k in viable if route_margins[k]>=best-1.]
                     receiver_space={k:1-max((math.exp(-math.dist(physical_states[k].position,physical_states[d].position)/8)
                         for d in defenders),default=0) for k in (safe or viable)}
                     receiver=passing.select_receiver(pass_geometry,pass_probability,direct,i,transition,eff,choose,
@@ -1144,7 +1150,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     else:
                         distance=math.dist(origin[:2],target)
                         direction=math.atan2(target[1]-origin[1],target[0]-origin[0])
-                        delivery=aerial.get(receiver) if receiver in aerial and (receiver not in clear or margins.get(receiver,-math.inf)<=0) else None
+                        delivery=aerial.get(receiver) if receiver in aerial and (receiver not in margins or
+                            aerial_margins[receiver]>(margins[receiver] if receiver in clear else min(0.,margins[receiver]))) else None
                         if delivery:
                             skill=(eff(carrier,'long_passing')+eff(carrier,'technique'))/200
                             launch,_=ball_logic.launch_delivery(origin[:2],target,delivery,skill,clamp((5-nearest)/3,0,1),delivery_shadow_rng,i,
