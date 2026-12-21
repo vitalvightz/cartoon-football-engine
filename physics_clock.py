@@ -4,7 +4,7 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from itertools import combinations
-from body import bounded_lean, connected_leg, connected_arms, arm_swing, foot_point, foot_yaw, stance_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE
+from body import pelvis_turn, bounded_lean, connected_leg, connected_arms, arm_swing, foot_point, foot_yaw, stance_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE
 import zlib
 
 # Experimental geometry; enable only in isolated validation.
@@ -201,6 +201,17 @@ def _upright_body_zones(key, player, time, *, include_control=True):
         pose=replace(base,lean=bounded_lean(combined) if CONNECTED_LEG_GEOMETRY else combined)
         crouch=amount*command.crouch
     neutral=standing_contact_zones(key,origin,velocity,pose,player.height,crouch=crouch)
+    if CONNECTED_LEG_GEOMETRY and player.gait is not None and player.jump is None and player.dive is None:
+        # The pelvis turns with the legs: each thigh comes forward with its hip.
+        turn,tilt=pelvis_turn(player.gait.phase,math.hypot(*player.state[2:]),player.height)
+        forward,left=(math.cos(player.facing),math.sin(player.facing)),(-math.sin(player.facing),math.cos(player.facing))
+        def turned(z):
+            if not z.zone.endswith('_thigh'): return z
+            sign=1. if z.zone.startswith('left') else -1.
+            ahead,inward=sign*.095*player.height*math.sin(turn),sign*.095*player.height*(1-math.cos(turn))
+            rise=sign*.095*player.height*math.sin(tilt)
+            return replace(z,centre=(z.centre[0]+ahead*forward[0]-inward*left[0],z.centre[1]+ahead*forward[1]-inward*left[1],z.centre[2]+rise))
+        neutral=tuple(map(turned,neutral))
     if not include_control or command is None or not command.ready_at<=time<command.end_at:
         return neutral
     if isinstance(command,BodyControl):

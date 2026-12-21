@@ -607,14 +607,14 @@ class StanceTests(unittest.TestCase):
         rows=_steady(1.4)
         z=[_pelvis(r) for r in rows]
         self.assertEqual(_support(rows[z.index(max(z))]),'single')
-        # Known limit: about 8.5 cm against roughly 5 cm measured.
+        # Known limit: about 8 cm against roughly 5 cm measured.
         self.assertLess(max(z)-min(z),.1)
 
     def test_running_knee_bends_in_stance(self):
         rows=_steady(3.5)
         flexion=[_knee_flexion(r[4],s) for r in rows for s in ('left','right') if getattr(r[2],s).lift is None]
         # Runners peak near 45° at mid-stance; this body bends further (about
-        # 68°), a known limit until the pelvis and trunk move (A5).
+        # 63°), a known limit: see the foot placement note in body.py.
         self.assertTrue(35<max(flexion)<70,max(flexion))
 
     def test_stance_knee_never_locks_straight(self):
