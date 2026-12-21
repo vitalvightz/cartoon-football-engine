@@ -1,0 +1,79 @@
+--- a/engine.py
++++ b/engine.py
+@@ -885,14 +885,68 @@
+                              and .486<=math.dist(origin[:2],physical_states[k].position)<=30]
+                     if not options: stop='no_short_receiver';break
+                     nearest=min((math.dist(origin[:2],physical_states[k].position) for k in defenders),default=5.)
+-                    receiver=select_receiver(carrier,options,pressure=clamp((5-nearest)/3,0,1))
+-                    receiving=physical_states[receiver]
+-                    # Aim at the nearer actual receiving foot, not the space
+-                    # between the feet. The receiver can still move or miss.
+-                    feet=[z for z in ball_logic.standing_contact_zones(
+-                        receiver,(*receiving.position,0.),(*receiving.state[2:],0.),receiving.facing)
+-                          if z.zone.endswith('_foot')]
+-                    target=min(feet,key=lambda z:math.dist(z.centre,origin)).centre[:2]
++                    surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
++                    targets={}
++                    clear=[]
++                    margins={}
++                    kicker=physical_states[carrier]
++                    kicker=kicker.target(physical_shape(i)[carrier],kicker.facing,clock)
++                    # A pass into one's own moving leg isn't a viable outlet.
++                    # Check the nominal strike, not the contested pass outcome.
++                    for option in options:
++                        receiving=physical_states[option]
++                        distance=math.dist(origin[:2],receiving.position)
++                        for _ in range(3):
++                            speed=ball_logic.routine_ground_pass_speed(distance,surface)
++                            time=2*distance/(speed+5+.06*distance)
++                            future=receiving.advance(clock,clock+time,**shadow_limits)
++                            feet=[z for z in ball_logic.standing_contact_zones(
++                                option,(*future.position,0.),(*future.state[2:],0.),future.facing)
++                                  if z.zone.endswith('_foot')]
++                            target=min(feet,key=lambda z:math.dist(z.centre,origin)).centre[:2]
++                            distance=math.dist(origin[:2],target)
++                        if distance>30:
++                            target=tuple(a+(b-a)*30/distance for a,b in zip(origin[:2],target))
++                            distance=30.
++                        targets[option]=target
++                        if distance<.486: continue
++                        speed=ball_logic.routine_ground_pass_speed(distance,surface)
++                        velocity=tuple(speed*(b-a)/distance for a,b in zip(origin[:2],target))+(0.,)
++                        trial=ball_logic.BallState(origin,velocity)
++                        _,_,contact=trace_live_pass(trial,{carrier:kicker},limits=shadow_limits,
++                            time_origin=clock,passer=carrier,max_ticks=36,surface=surface)
++                        if contact is None: clear.append(option)
++                        # Forecast how much time defenders have to close each
++                        # segment before arrival, using acceleration and the
++                        # running speed cap. This is an intent risk estimate,
++                        # not a collision or a selected interception outcome.
++                        margin=math.inf
++                        flight=2*distance/(speed+5+.06*distance)
++                        for fraction in (.25,.5,.75,1.):
++                            at=flight*fraction
++                            point=ball_logic.ground_motion(origin,velocity,(0.,0.,0.),at,surface)[0][:2]
++                            for d in defenders:
++                                body=physical_states[d]
++                                gap=math.dist(point,body.position)
++                                if not gap:
++                                    margin=min(margin,-.5);continue
++                                delay,_=cue(d)
++                                run=max(0.,at-delay)
++                                approach=sum(v*(b-a)/gap for v,a,b in zip(body.state[2:],body.position,point))
++                                limits=shadow_limits
++                                ramp=min(run,max(0.,(limits['top']-approach)/limits['accel']))
++                                travel=approach*at+.5*limits['accel']*ramp*ramp+limits['accel']*ramp*(run-ramp)
++                                margin=min(margin,gap-travel-.5)
++                        margins[option]=margin
++                    viable=clear or options
++                    safe=[k for k in viable if margins.get(k,-math.inf)>0]
++                    if not safe:
++                        # No unthreatened route: retain the least exposed
++                        # options instead of inventing a free pass.
++                        best=max((margins.get(k,-math.inf) for k in viable))
++                        safe=[k for k in viable if margins.get(k,-math.inf)>=best-1.]
++                    receiver=select_receiver(carrier,safe or viable,pressure=clamp((5-nearest)/3,0,1))
++                    target=targets[receiver]
+                     distance=math.dist(origin[:2],target)
+                     direction=math.atan2(target[1]-origin[1],target[0]-origin[0])
+                     velocity,_,_,_=short_launch(carrier,distance,direction,nearest)

@@ -1,0 +1,34 @@
+{
+  "original": {
+    "passes": 21,
+    "completed": 18,
+    "completion_pct": 85.71,
+    "mean_nearest_defender_m": 14.358,
+    "mean_selected_distance_m": 14.881,
+    "runtime_seconds": 22.886
+  },
+  "36": {
+    "passes": 21,
+    "completed": 18,
+    "completion_pct": 85.71,
+    "mean_nearest_defender_m": 14.358,
+    "mean_selected_distance_m": 14.881,
+    "runtime_seconds": 22.992,
+    "selection_identical_to_original": true
+  },
+  "120": {
+    "passes": 21,
+    "completed": 18,
+    "completion_pct": 85.71,
+    "mean_nearest_defender_m": 14.358,
+    "mean_selected_distance_m": 14.881,
+    "runtime_seconds": 25.073,
+    "selection_identical_to_original": true
+  },
+  "scope": {
+    "fixture_seed_cases": 6,
+    "physical_pass_limit_per_case": 4,
+    "actual_passes_per_variant": 21,
+    "limitations": "Bounded physical sample, not a population-wide calibration; runtime measured on this local Windows host."
+  }
+}

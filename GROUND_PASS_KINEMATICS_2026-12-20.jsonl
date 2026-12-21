@@ -1,0 +1,10 @@
+{"arrival_ms": 5.3, "average_ms": 6.10362, "distance_m": 5, "launch_ms": 6.90724, "travel_s": 0.81919, "type": "pass"}
+{"arrival_ms": 5.6, "average_ms": 7.00119, "distance_m": 10, "launch_ms": 8.40238, "travel_s": 1.42833, "type": "pass"}
+{"arrival_ms": 5.9, "average_ms": 7.78916, "distance_m": 15, "launch_ms": 9.67833, "travel_s": 1.92575, "type": "pass"}
+{"arrival_ms": 6.2, "average_ms": 8.30072, "distance_m": 20, "launch_ms": 10.65071, "travel_s": 2.40943, "type": "pass"}
+{"arrival_ms": 6.8, "average_ms": 9.22774, "distance_m": 30, "launch_ms": 12.31931, "travel_s": 3.25107, "type": "pass"}
+{"arrival_ms": 7.4, "average_ms": 10.14838, "distance_m": 40, "launch_ms": 13.82942, "travel_s": 3.94152, "type": "pass"}
+{"decel_mss": 0.8, "launch_ms": 5.0, "stop_m": 15.625, "stop_s": 6.25417, "type": "rolling"}
+{"launch_ms": 5.0, "stop_m": 9.70247, "stop_s": 4.77083, "type": "slide_to_roll"}
+{"decel_mss": 0.8, "launch_ms": 11.0, "stop_m": 75.625, "stop_s": 13.75417, "type": "rolling"}
+{"launch_ms": 11.0, "stop_m": 46.95996, "stop_s": 10.49583, "type": "slide_to_roll"}

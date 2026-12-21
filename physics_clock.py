@@ -1,0 +1,983 @@
+"""Shared ball/player clock and diagnostic post-contact continuation."""
+from dataclasses import dataclass, replace
+from types import MappingProxyType
+from collections.abc import Mapping
+import math
+from ball import ground_launch_speed, effective_mass_range, BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, swept_contact, in_box, boundary_restart
+from movement import PhysicalPlayer, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height
+
+
+@dataclass(frozen=True)
+class PhysicalFrame:
+    """A whole-action snapshot: ball, roster and ownership on one clock.
+
+    No reception placement or legacy outcome is permitted in this frame.
+    A loose ball preserves its original clock and momentum for continuation.
+    """
+    ball: BallState
+    players: Mapping[str,PhysicalPlayer]
+    time_origin: float
+    holder: str | None
+    last_touch: str | None
+    restart: tuple | None
+
+    @property
+    def clock(self):
+        return self.time_origin+self.ball.elapsed
+
+    @classmethod
+    def from_trace(cls, initial, final, before, after, terminal, *, time_origin, last_touch, teams, direct_goal=True):
+        if final.elapsed<initial.elapsed or before.keys()!=after.keys() or set(after)!=set(teams):
+            raise ValueError('Physical action must advance the complete roster together')
+        if not math.isfinite(time_origin):
+            raise ValueError('Invalid physical match clock')
+        if last_touch is not None and last_touch not in after:
+            raise ValueError('Last touch must be an active player')
+        holder=None;restart=None
+        if terminal is not None:
+            if (not math.isfinite(terminal['time']) or not all(math.isfinite(x) for x in terminal['position'])
+                    or abs(terminal['time']-final.elapsed)>1e-8 or math.dist(terminal['position'],final.position)>1e-8):
+                raise ValueError('Outcome does not match the physical endpoint')
+            if terminal['kind']=='controlled':
+                holder=terminal['player']
+                if holder not in after or holder!=last_touch:
+                    raise ValueError('Control must follow an actual touch')
+            elif terminal.get('side') is not None:
+                if last_touch is None: raise ValueError('Boundary requires a last touch')
+                restart=boundary_restart(terminal,teams[last_touch],direct_goal)
+            else:
+                raise ValueError('Unresolved contact cannot commit a terminal outcome')
+        return cls(final,MappingProxyType(dict(after)),time_origin,holder,last_touch,restart)
+
+    def launch(self,kicker,velocity,spin=(0.,0.,0.)):
+        """A controlled player may strike from the actual ball position only."""
+        if self.restart is not None or self.holder is None or kicker!=self.holder:
+            raise ValueError('Cannot strike without physical control or during a restart')
+        return replace(self.ball,velocity=velocity,spin=spin,ticks=0,tick_fraction=1.),self.clock
+
+
+def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exclude=(), exclude_zones=(), time_origin=0., cull=True, **ball_options):
+    """Advance immutable snapshots to the same instant, including terminal contacts.
+
+    Optional body sweeps use predicted endpoints on the same tick.
+    Ball elapsed time is the authoritative clock.
+    """
+    start=ball.elapsed
+    absolute_start=time_origin+start
+    if body_contacts:
+        end=ball.ticks*PHYSICS_DT if ball.tick_fraction<1 else (ball.ticks+1)*PHYSICS_DT
+        fixed=contacts
+        available={k:v for k,v in players.items() if k not in exclude}
+        cached={}
+        def candidates(a,b):
+            # Twice nominal stature conservatively encloses every legal limb,
+            # lean and dive about the hip, including the zone radius.
+            result=list(fixed)
+            for key,player in available.items():
+                margin=3.6+BALL_RADIUS+max((player.capacity or limits)['top'],math.hypot(*player.state[2:]))*(end-start)
+                if cull and any(x<min(lo,hi)-margin or x>max(lo,hi)+margin
+                                for x,lo,hi in zip(player.position,a,b)):
+                    continue
+                if key not in cached:
+                    cached[key]=tuple(zone for zone in swept_bodies({key:player},absolute_start,time_origin+end,limits,time_origin=time_origin)
+                                      if (zone.player,zone.zone) not in exclude_zones)
+                result.extend(cached[key])
+            return result
+        contacts=candidates
+    updated,events=step_ball_with_events(ball,players=contacts,**ball_options)
+    end=updated.elapsed
+    if end<start or end-start>PHYSICS_DT+1e-10:
+        raise ValueError('Invalid shared physics interval')
+    return updated,{key:player.advance(absolute_start,time_origin+end,**limits) for key,player in players.items()},events
+
+def _upright_body_zones(key, player, time, *, include_control=True):
+    z,vz=player.jump.sample(time) if player.jump else (0.,0.)
+    pose=replace(player.pose,facing=player.facing) if player.pose else player.facing
+    origin,velocity=(*player.position,z),(*player.state[2:],vz)
+    command=player.control
+    crouch=0.
+    if include_control and isinstance(command,FootControl) and command.action in ('hand_save','tackle_contact') and command.ready_at<=time<command.end_at:
+        fraction=(time-command.ready_at)/command.sweep.duration
+        amount=1-abs(2*fraction-1)
+        base=pose if isinstance(pose,BodyPose) else BodyPose(player.facing,(0.,0.),(.2,.25))
+        pose=replace(base,lean=tuple(a+amount*b for a,b in zip(base.lean,command.lean)))
+        crouch=amount*command.crouch
+    neutral=standing_contact_zones(key,origin,velocity,pose,crouch=crouch)
+    if not include_control or command is None or not command.ready_at<=time<command.end_at:
+        return neutral
+    if isinstance(command,BodyControl):
+        lean=command.sample(time)
+        if command.zone.endswith('_thigh'):
+            return standing_contact_zones(key,origin,velocity,pose,leg_lean=(command.zone.split('_')[0],lean))
+        base=pose if isinstance(pose,BodyPose) else BodyPose(player.facing,(0.,0.),(.2,.25))
+        combined=tuple(a+b for a,b in zip(base.lean,lean))
+        return standing_contact_zones(key,origin,velocity,replace(base,lean=combined))
+    elapsed=min(command.sweep.duration,max(0.,time-command.ready_at))
+    sweeps=(command.sweep,) if command.second is None else (command.sweep,command.second)
+    endpoints={sweep.zone:iter([zone for zone in standing_contact_zones(
+        key,origin,velocity,pose,limb=sweep,crouch=crouch)
+        if zone.zone==sweep.zone and zone.active_from<=elapsed
+        and (elapsed<zone.active_until or elapsed==sweep.duration==zone.active_until)]) for sweep in sweeps}
+    return tuple(replace(zone,centre=tuple(c+v*elapsed for c,v in zip(endpoint.centre,endpoint.swing_velocity)),
+                         swing_velocity=endpoint.swing_velocity,control_quality=command.quality)
+                 if zone.zone in endpoints and (endpoint:=next(endpoints[zone.zone],None)) is not None
+                 else zone for zone in neutral)
+
+
+
+def grounded_shift(key,player,time):
+    dive=player.dive
+    if not dive.ground_decel and time<dive.landing_at: return dive.sample(time)[0]
+    hip=(*player.position,.55*1.8)
+    neutral=standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),replace(player.pose,facing=player.facing) if player.pose else player.facing)
+    return max(z.radius-(hip[2]+dive.rotate(tuple(a-b for a,b in zip(z.centre,hip)),time)[2]) for z in neutral)
+
+
+def dive_zones(zones,player,time):
+    dive=player.dive
+    if dive is None or not dive.launched_at<=time<dive.ready_at: return zones
+    hip=(*player.position,.55*1.8)
+    shift=grounded_shift(zones[0].player,player,time)
+    out=[]
+    for zone in zones:
+        point=tuple(a+v for a,v in zip(hip,dive.rotate(tuple(a-b for a,b in zip(zone.centre,hip)),time)))
+        point=point[:2]+(max(zone.radius,point[2]+shift),)
+        out.append(replace(zone,centre=point))
+    return tuple(out)
+
+
+def body_zones(key,player,time,*,include_control=True):
+    return dive_zones(_upright_body_zones(key,player,time,include_control=include_control),player,time)
+
+
+def build_dive(key,player,launch,speed,direction,rotation_rate,recovery=.45):
+    """Find first landing of the existing rotated body spheres, not a reach radius."""
+    neutral=standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),replace(player.pose,facing=player.facing) if player.pose else player.facing)
+    hip=(*player.position,.55*1.8)
+    relative=[(tuple(a-b for a,b in zip(z.centre,hip)),z.radius) for z in neutral]
+    trial=Dive(launch,speed,direction,rotation_rate,launch+2*speed/GRAVITY+1.,recovery)
+    def clearance(dt):
+        displacement,_=trial.sample(launch+dt)
+        return min(hip[2]+trial.rotate(p,launch+dt)[2]+displacement-radius for p,radius in relative)
+    before=0.
+    for tick in range(1,math.ceil((trial.landing_at-launch)/PHYSICS_DT)):
+        at=tick*PHYSICS_DT
+        if clearance(at)<=0:
+            lo,hi=before,at
+            for _ in range(24):
+                mid=(lo+hi)/2
+                if clearance(mid)>0: lo=mid
+                else: hi=mid
+            if hi<=1e-7: return None
+            return replace(trial,landing_at=launch+hi)
+        before=at
+    return None
+
+def overlapping(ball, players, excluded, time):
+    # A 0.1 mm release tolerance prevents grazing swept contacts from
+    # being rediscovered due to numerical interpolation error.
+    return {key for key in excluded if key in players and
+            any(math.dist(ball.position,zone.centre)<=BALL_RADIUS+zone.radius+1e-4
+                for zone in body_zones(key,players[key],time))}
+
+
+def swept_bodies(players,start,end,limits,*,time_origin=0.):
+    """Linear body-zone sweeps over one tick, including rotation and jump."""
+    dt=end-start
+    if dt<=0: return ()
+    contacts=[]
+    for key,player in players.items():
+        cuts=[start,end]
+        if player.dive:
+            cuts.extend(t for t in (player.dive.launched_at,player.dive.landing_at,player.dive.ready_at) if start<t<end)
+            if player.dive.ground_decel and start<player.dive.ready_at-.35<end:
+                cuts.append(player.dive.ready_at-.35)
+        command=player.control
+        if command is not None:
+            segments=2 if isinstance(command,BodyControl) else len(command.sweep.waypoints)+1
+            cuts.extend(t for i in range(segments+1)
+                        if start<(t:=command.ready_at+i*(command.end_at-command.ready_at)/segments)<end)
+        cuts=sorted(set(cuts))
+        current=player
+        for lo,hi in zip(cuts,cuts[1:]):
+            future=current.advance(lo,hi,**limits)
+            # Cuts a rounding error apart collapse once the origin is subtracted.
+            if hi-time_origin<=lo-time_origin:
+                current=future;continue
+            active=command is not None and command.ready_at<=(lo+hi)/2<command.end_at
+            sliding=player.dive and player.dive.ground_decel and player.dive.launched_at<=(lo+hi)/2<player.dive.ready_at-.35 and isinstance(command,FootControl) and command.action=='tackle_contact'
+            initial_zones=body_zones(key,current,lo)
+            final_zones=body_zones(key,future,hi)
+            neutral_start=body_zones(key,current,lo,include_control=False) if active else initial_zones
+            neutral_end=body_zones(key,future,hi,include_control=False) if active else final_zones
+            for a,b,na,nb in zip(initial_zones,final_zones,neutral_start,neutral_end):
+                velocity=tuple((y-x)/(hi-lo) for x,y in zip(a.centre,b.centre))
+                centre=tuple(x-v*(lo-time_origin) for x,v in zip(a.centre,velocity))
+                quality=command.quality if (active or sliding) and a.zone in ((command.zone,) if isinstance(command,BodyControl) else (command.sweep.zone,command.second.zone if command.second else None)) else None
+                action=command.action if quality is not None and isinstance(command,FootControl) else None
+                swing=tuple(v-(y-x)/(hi-lo) for v,x,y in zip(velocity,na.centre,nb.centre)) if active else (0.,0.,0.)
+                contacts.append(MovingContact(key,centre,velocity,a.radius,a.zone,hi-time_origin,
+                                              swing,lo-time_origin,quality,action))
+            current=future
+    return tuple(contacts)
+
+
+
+def plan_receiving_control(ball, player, key, *, limits, time_origin, reaction_delay, quality, surface=DEFAULT_SURFACE):
+    """Choose a bounded receiving action from the observed launch and own movement.
+
+    Predict only the receiver's potential contact, not the result of the actual
+    contested pass. The real shared trace may hit someone else or miss the intended zone.
+    """
+    if player.dive and time_origin+ball.elapsed<player.dive.ready_at: return player
+    predicted,players,contact=trace_live_pass(
+        ball,{key:player},limits=limits,time_origin=time_origin,
+        stop_at_rest=any(ball.velocity) or ball.position[2]>BALL_RADIUS,surface=surface)
+    if contact is None or contact['kind']!='player_contact' or contact['zone'].split('_')[-1] not in ('foot','thigh','chest','head'):
+        return player
+    arrival=time_origin+predicted.elapsed
+    available=predicted.elapsed-ball.elapsed-reaction_delay
+    if available<=0 or quality<=0:
+        return player
+    # A routine ground touch uses the existing neutral foot geometry. Timing
+    # arms the contact, not a prescribed limb path or a guaranteed outcome.
+    if contact['zone'].endswith('_foot') and predicted.position[2]<=BALL_RADIUS and not predicted.velocity[2]:
+        ready=time_origin+ball.elapsed+reaction_delay
+        # If running through the projected touch would leave the ball out of
+        # reach, prepare to slow at that interception point instead.
+        deliberate=dict(contact,action='ground_receive',control_quality=quality)
+        if any(players[key].state[2:]) and not moving_retention(resolve_contact(predicted,deliberate,'mid_mass'),
+                  players,deliberate,arrival,limits=limits):
+            # Try reaching the same reception point in a braking posture, or
+            # the next predicted point if slowing would otherwise miss it.
+            path=forecast_ball(predicted,60,surface=surface)
+            original=player
+            best=math.dist(predicted.velocity,contact['surface_velocity'])
+            for point in (predicted.position,path.position_at(path.end_time)):
+                target=tuple(x+b-a for x,b,a in zip(players[key].position,point,predicted.position))
+                target=(min(105,max(0,target[0])),min(68,max(0,target[1])))
+                prepared=original.target(target,original.facing,time_origin+ball.elapsed,reaction_delay)
+                adjusted,snapshots,touch=trace_live_pass(ball,{key:prepared},limits=limits,time_origin=time_origin,surface=surface)
+                if (touch is not None and touch['kind']=='player_contact' and touch['zone'].endswith('_foot')
+                        and adjusted.position[2]<=BALL_RADIUS and not adjusted.velocity[2]
+                        and time_origin+adjusted.elapsed>ready
+                        and math.dist(adjusted.velocity,touch['surface_velocity'])<best):
+                    player,contact,arrival=prepared,touch,time_origin+adjusted.elapsed
+                    best=math.dist(adjusted.velocity,touch['surface_velocity'])
+                    deliberate=dict(touch,action='ground_receive',control_quality=quality)
+                    if moving_retention(resolve_contact(adjusted,deliberate,'mid_mass'),snapshots,
+                                        deliberate,arrival,limits=limits):
+                        break
+        sweep=LimbSweep(contact['zone'],(0.,0.,0.),(0.,0.,0.),arrival-ready+PHYSICS_DT,limits['top'])
+        return replace(player,control=FootControl(sweep,ready,quality,'ground_receive'))
+    at_contact=players[key]
+    zone=next(zone for zone in body_zones(key,at_contact,arrival) if zone.zone==contact['zone'])
+    forward,right,_=body_frame(at_contact.facing)
+    normal=contact['normal']
+    direction=(sum(a*b for a,b in zip(normal,forward)),sum(a*b for a,b in zip(normal,right)),0.)
+    if not math.hypot(*direction):
+        return player
+    # Use the existing proxy radius and a provisional swing-speed budget
+    # bounded by the movement capability; no invisible receiving radius.
+    approach=max(0.,sum((u-v)*n for u,v,n in zip(
+        contact['surface_velocity'],predicted.velocity,normal)))
+    if not approach:
+        return player
+    # Present the foot early and withdraw with the incoming ball. The
+    # provisional speed budget is a fraction of approach speed, not a kick.
+    speed=min(limits['top'],approach/4)*quality
+    if contact['zone'].endswith('_foot'):
+        # Invert the same normal impulse at nominal effective foot mass: a
+        # soft touch should reduce residual speed, not withdraw faster merely
+        # because the player has higher technique.
+        mass=sum(contact['body_mass_range'])/2
+        restitution=player_contact_restitution(dict(action='foot_control',control_quality=quality))
+        swing=quality*approach*(BALL_MASS/mass-restitution)/(1+restitution)
+        speed=min(limits['top'],abs(swing)/math.hypot(*direction))
+        half=min(available/1.5,zone.radius/speed) if speed else available/1.5
+        offset=tuple(-math.copysign(speed,swing)*v*half/math.hypot(*direction) for v in direction)
+        sweep=LimbSweep(contact['zone'],(0.,0.,0.),(0.,0.,0.),2*half,limits['top'],(offset,))
+        return replace(player,control=FootControl(sweep,arrival-1.5*half,quality))
+    half=min(available/1.5,zone.radius/speed)
+    offset=tuple(v*speed*half/math.hypot(*direction) for v in direction)
+    lever=abs(zone.centre[2]-(at_contact.jump.sample(arrival)[0] if at_contact.jump else 0.)-.55*1.8)
+    if not lever:
+        return player
+    # Existing hip-centred geometry turns the linear speed budget into an
+    # angular excursion. Thigh rotation moves the whole leg, not one sphere.
+    sign=-1 if contact['zone'].endswith('_thigh') else 1
+    lean=tuple(sign*v/lever for v in offset[:2])
+    base=math.hypot(*at_contact.pose.lean) if at_contact.pose and sign==1 else 0.
+    amplitude=math.hypot(*lean)
+    if amplitude>=math.pi/2-base:
+        return player
+    return replace(player,control=BodyControl(contact['zone'],arrival-1.5*half,2*half,quality,lean))
+
+
+# Existing callers of foot-only planning share the generalized receiving logic.
+plan_foot_control=plan_receiving_control
+
+
+def earliest_reach(ball, path, key, player, delay, *, limits, time_origin, max_ticks=1920, jump_speed=None, face_launch=False, prune=False, bounded=False):
+    """Closest legal-zone approach of one player to a forecast ball path: (gap, absolute time, intent).
+
+    gap<=0 means the player's executable movement (and optional jump) can
+    touch the path. A coarse 60-tick cue search; the shared sweep still decides contact.
+    bounded skips sample times the body provably cannot reach, without integrating
+    movement: the first touch is unchanged, the closest miss is not reported.
+    """
+    now=time_origin+ball.elapsed
+    if player.capacity: limits={**limits,**player.capacity}
+    def target_at(point):
+        # Receive facing the incoming delivery rather than running through it.
+        look=ball.position if face_launch else point
+        facing=math.atan2(look[1]-player.position[1],look[0]-player.position[0])
+        oriented=replace(player,facing=facing,control=None)
+        zones=body_zones(key,oriented,now)
+        legal=[zone for zone in zones if zone.zone.split('_')[-1] in ('foot','thigh','chest','head')]
+        zone=min(legal,key=lambda zone:math.dist(zone.centre,point))
+        target=tuple(b-(c-p) for b,c,p in zip(point[:2],zone.centre[:2],player.position))
+        target=(min(105,max(0,target[0])),min(68,max(0,target[1])))
+        return replace(player,control=None).target(target,facing,now,delay)
+    chosen=target_at(ball.position)
+    if path is None:
+        return math.dist(player.position,ball.position[:2]),now,chosen
+    # Compare actual predicted body geometry, rather than a virtual interception radius.
+    best,at_best=math.inf,now
+    end=path.end_time
+    times=[ball.elapsed+step*PHYSICS_DT for step in range(60,max_ticks+1,60)
+           if ball.elapsed+step*PHYSICS_DT<end]
+    if end>ball.elapsed: times.append(end)
+    # Coarse samples can step over a body standing on the path: also test the
+    # moment the path passes closest to this player (path positions only, cheap).
+    fine=[ball.elapsed+step*PHYSICS_DT for step in range(0,max_ticks+1,6) if ball.elapsed+step*PHYSICS_DT<=end]
+    if fine:
+        nearest=min(fine,key=lambda t:math.dist(path.position_at(t)[:2],player.position))
+        if nearest not in times: times=sorted([*times,nearest])
+    for at in times:
+        # Before the cue the body has not reacted, but it still occupies space:
+        # the ball can meet it passively on its current motion.
+        passive=at-ball.elapsed<delay
+        point=path.position_at(at)
+        if prune and math.dist(player.position,point[:2])>max(limits['top'],math.hypot(*player.state[2:]))*(at-ball.elapsed)+3.6:
+            continue
+        if bounded:
+            # step_player_si never exceeds max(top, current speed) nor changes
+            # velocity faster than max(accel, brake); 1.5 m encloses every legal
+            # zone's horizontal offset (upright lean included) plus ball radius.
+            speed=math.hypot(*player.state[2:]); tau=at-ball.elapsed
+            rate=max(limits['accel'],limits['brake'],limits.get('lateral_accel') or 0.)
+            if math.dist(player.position,point[:2])>min(speed*tau+.5*rate*tau*tau,max(limits['top'],speed)*tau)+1.5:
+                continue
+        proposed=player if passive else target_at(point)
+        future=proposed.advance(now,time_origin+at,**limits)
+        def separation(snapshot):
+            return min(math.dist(point,zone.centre)-BALL_RADIUS-zone.radius
+                       for zone in body_zones(key,snapshot,time_origin+at)
+                       if zone.zone.split('_')[-1] in ('foot','thigh','chest','head'))
+        gap=separation(future)
+        # Choose a reachable jump from the same predicted trajectory.
+        # Take-off is a cue; actual contact still uses the shared sweep.
+        if gap>0 and not passive and (jump_speed or player.leap):
+            head=next(z for z in body_zones(key,future,time_origin+at) if z.zone=='head')
+            rise=point[2]-head.centre[2]
+            recovery=.25
+            if player.leap:
+                # Capability is set at take-off by the approach speed; momentum carries through.
+                ceiling=math.sqrt(2*GRAVITY*max(0.,jump_height(player.leap,math.hypot(*future.state[2:]),limits['top'])))
+                recovery=player.leap['recovery']
+            else:
+                ceiling=jump_speed
+            speed=min(ceiling,math.sqrt(2*GRAVITY*max(0.,rise)))
+            start=time_origin+at-speed/GRAVITY
+            if speed>0 and start>=now+delay and (player.jump is None or start>=player.jump.ready_at):
+                jump=Jump(start,speed,recovery)
+                airborne=separation(replace(future,jump=jump))
+                if airborne<gap:
+                    proposed=replace(proposed,jump=jump)
+                    gap=airborne
+        if gap<best:
+            chosen,best,at_best=proposed,gap,time_origin+at
+        if gap<=0:
+            break
+    return best,at_best,chosen
+
+
+def plan_pursuit(ball, players, candidates, *, limits, time_origin, max_ticks=1920, surface=DEFAULT_SURFACE, jump_speeds=None, teams=None, receiver=None, shape_targets=None):
+    """Give nominated players a delayed cue to a forecast intercept point.
+
+    Candidates map IDs to (reaction delay, cushioning quality). Planning uses
+    spaced forecasts, but the shared 240 Hz sweep resolves the actual first touch.
+    """
+    players=dict(players)
+    jump_speeds=jump_speeds or {}
+    now=time_origin+ball.elapsed
+    moving=any(ball.velocity) or ball.position[2]>BALL_RADIUS or any(ball.spin[:2])
+    path=forecast_ball(ball,max_ticks,surface=surface) if moving else None
+
+    plans={}
+    for key,(delay,quality) in candidates.items():
+        player=players[key]
+        best,at_best,chosen=earliest_reach(ball,path,key,player,delay,limits=limits,time_origin=time_origin,
+            max_ticks=max_ticks,jump_speed=jump_speeds.get(key),face_launch=teams is not None and moving,prune=teams is not None)
+        if teams is None:
+            players[key]=plan_receiving_control(ball,chosen,key,limits=limits,time_origin=time_origin,
+                                                 reaction_delay=delay,quality=quality,surface=surface)
+        else:
+            if path is None:
+                # Rank a resting-ball pursuit by travel time using existing
+                # movement capabilities, not distance alone.
+                horizon=max_ticks*PHYSICS_DT
+                future=chosen.advance(now,now+horizon,**limits)
+                best=math.dist(future.position,chosen.pending.target if chosen.pending else chosen.active.target)
+                # Earliest arrival of the actual movement command.
+                target=(chosen.pending or chosen.active).target
+                from movement import player_arrival_time
+                arrival=player_arrival_time(chosen.state,chosen.facing,chosen.active,chosen.pending,now,now+horizon,target,.01,**limits)
+                at_best=arrival if arrival is not None else now+horizon
+                if arrival is not None: best=0.
+            plans[key]=(best,at_best,math.dist(player.position,ball.position[:2]),chosen,delay,quality)
+    if teams is not None:
+        selected={receiver} if receiver in plans else set()
+        for team in set(teams.values()):
+            eligible=[k for k in plans if teams[k]==team and k!=receiver]
+            if not eligible: continue
+            # The receiver's side leaves the ball to them, unless they cannot reach it:
+            # then the pass is a loose ball for that side too (keeper included).
+            if receiver in plans and teams[receiver]==team and plans[receiver][0]<=0: continue
+            if path is not None and receiver in plans and teams[receiver]!=team:
+                deadline=plans[receiver][1] if plans[receiver][0]<=0 else time_origin+path.end_time
+                # All defenders with a reachable interception before the
+                # receiver's projected contact can challenge; others hold shape.
+                selected.update(k for k in eligible if plans[k][0]<=0 and plans[k][1]<=deadline)
+            else:
+                # A ball nobody on this side can reach before it leaves play is
+                # not chased: they hold shape for the restart instead.
+                if path is not None and any(e['kind'] not in ('ground','goal_frame') for e in path.events) and not any(plans[k][0]<=0 for k in eligible):
+                    continue
+                # Each team sends its best available pursuer; all other bodies
+                # still participate in the real chronological collision trace.
+                selected.add(min(eligible,key=lambda k:(plans[k][0]>0,plans[k][1] if plans[k][0]<=0 else plans[k][0],plans[k][2],k)))
+        for key,xy in (shape_targets or {}).items():
+            if key in players and key not in selected:
+                player=players[key]
+                players[key]=player.target(xy,player.facing,now)
+        for key in sorted(selected):
+            _,at,_,chosen,delay,quality=plans[key]
+            if receiver in plans and key!=receiver:
+                # Approach on the near side of the projected receiver instead
+                # of targeting the same body centre. Nominal chest width is
+                # 2 * 1.8 * (.045 + .09) = .486 m; this is a movement cue,
+                # not a player collision solver.
+                receiving=plans[receiver][3].advance(now,at,**limits).position
+                intent=chosen.pending or chosen.active
+                if math.dist(intent.target,receiving)<.486:
+                    dx,dy=(a-b for a,b in zip(players[key].position,receiving))
+                    separation=math.hypot(dx,dy)
+                    if separation:
+                        target=(receiving[0]+.486*dx/separation,receiving[1]+.486*dy/separation)
+                        chosen=chosen.target((min(105,max(0,target[0])),min(68,max(0,target[1]))),
+                                             intent.facing,now,delay)
+            players[key]=plan_receiving_control(ball,chosen,key,limits=limits,time_origin=time_origin,
+                                                 reaction_delay=delay,quality=quality,surface=surface)
+    return players
+
+
+def pursue_loose_ball(ball, players, candidates, *, limits, time_origin, max_ticks=1920, surface=DEFAULT_SURFACE, jump_speeds=None, teams=None, previous_touch=None, shape_targets=None):
+    players=plan_pursuit(ball,players,candidates,limits=limits,time_origin=time_origin,
+                         max_ticks=max_ticks,surface=surface,jump_speeds=jump_speeds,teams=teams,shape_targets=shape_targets)
+    return trace_live_pass(ball,players,limits=limits,time_origin=time_origin,
+                           max_ticks=max_ticks,stop_at_rest=False,surface=surface,passer=previous_touch)
+
+
+def contested_contact(ball, players, key, time):
+    return any(math.dist(ball.position,zone.centre)<=BALL_RADIUS+zone.radius+1e-9
+               for other,p in players.items() if other!=key
+               for zone in body_zones(other,p,time)
+               if not zone.zone.endswith(('_hand','_arm')))
+
+
+def moving_retention(ball, players, contact, time, *, limits):
+    """After a deliberate foot touch, can the player keep the ball leg-reachable?
+
+    Approximate the relative drift while the player matches the ball's speed
+    using the existing acceleration limit. It is a provisional constant-ball-
+    velocity estimate, not an attachment or a second collision resolver.
+    """
+    if contact is None or contact.get('action') not in ('foot_control','ground_receive','dribble_touch','tackle_contact'):
+        return False
+    return retains_reach(ball,players,contact['player'],contact['zone'],time,limits)
+
+
+def retains_reach(ball,players,key,zone_name,time,limits):
+    if ball.position[2]>BALL_RADIUS or ball.velocity[2]:
+        return False
+    player=players[key]
+    if (player.dive and player.dive.launched_at<=time<player.dive.ready_at
+            or player.jump and player.jump.sample(time)[0]>0):
+        return False
+    relative=tuple(v-u for v,u in zip(ball.velocity,(*player.state[2:],0.)))
+    # Estimated relative drift before matching the velocity. Both
+    # endpoints must fit inside the real leg reach, not a reception radius.
+    speed=math.hypot(*relative)
+    if math.hypot(*ball.velocity[:2])>limits['top'] or speed and limits['accel']<=0:
+        return False
+    drift=speed/(2*limits['accel']) if speed else 0.
+    projected=tuple(x+v*drift for x,v in zip(ball.position,relative))
+    hip,reach=foot_anchor((*player.position,0.),player.facing,zone_name.split('_')[0])
+    foot=next(zone for zone in body_zones(key,player,time) if zone.zone==zone_name)
+    return (max(math.dist(hip,ball.position),math.dist(hip,projected))<=reach+BALL_RADIUS+foot.radius
+            and not contested_contact(ball,players,key,time))
+
+
+def resolve_contact(state,event,mass_bound):
+    masses=event['body_mass_range']
+    mass=sum(masses)/2 if mass_bound=='mid_mass' else masses[mass_bound=='max_mass']
+    velocity,spin=player_contact_response(state,event,mass)
+    return replace(state,velocity=velocity,spin=spin)
+
+
+def keeper_capture(state,players,event,time,team):
+    """Two reachable hands and a bounded residual speed are required to secure the ball."""
+    if event.get('action')!='hand_save' or not in_box(state.position,team):
+        return None
+    player=players[event['player']]
+    command=player.control
+    if not isinstance(command,FootControl) or command.second is None or not command.ready_at<=time<command.end_at:
+        return None
+    hands=[z for z in body_zones(event['player'],player,time) if z.zone.endswith('_hand')]
+    if len(hands)!=2 or not all(math.dist(state.position,z.centre)<=BALL_RADIUS+z.radius+1e-8 for z in hands):
+        return None
+    _,right,_=body_frame(player.facing)
+    if player.dive and player.dive.launched_at<=time<player.dive.ready_at: right=player.dive.rotate(right,time)
+    sides=[sum((a-b)*d for a,b,d in zip(z.centre,state.position,right)) for z in hands]
+    if sides[0]*sides[1]>=0: return None
+    velocity=(*player.state[2:],player.dive.sample(time)[1] if player.dive and player.dive.launched_at<=time<player.dive.landing_at else player.jump.sample(time)[1] if player.jump else 0.)
+    # Provisional grip capacity compared to actual post-contact translation and spin.
+    if math.dist(state.velocity,velocity)+BALL_RADIUS*math.hypot(*state.spin)>command.quality*command.sweep.max_speed:
+        return None
+    return replace(state,velocity=velocity,spin=(0.,0.,0.))
+
+
+def trace_contact_response(ball, players, contact, *, mass_bound, limits,
+                           time_origin=0., exclude=(), max_ticks=120, surface=DEFAULT_SURFACE, keeper_teams=None):
+    """Resolve successive touches on one clock at one mass bound.
+
+    Control requires a deliberate settling action; boundary or horizon can
+    leave the ball uncontrolled. Caller decides whether to commit the snapshots.
+    """
+    if contact is None or contact.get('kind')!='player_contact':
+        raise ValueError('A player-contact event is required')
+    if type(max_ticks) is not int or max_ticks<=0:
+        raise ValueError('Contact continuation requires a positive tick limit')
+    if mass_bound not in ('min_mass','mid_mass','max_mass'):
+        raise ValueError('Unknown contact mass bound')
+    excluded=set(exclude)
+    excluded_zones=set()
+    impacts=[]
+    state=ball
+    last_contact=None
+    retained_since=None
+    # Contact events can split a tick. Both sensitivity branches must have
+    # the same physical horizon, irrespective of how many contacts occur.
+    end_tick=ball.ticks+max_ticks-int(ball.tick_fraction<1)
+    for _ in range(max_ticks*(len(players)+1)+1):
+        excluded=overlapping(state,players,excluded,time_origin+state.elapsed)
+        excluded_zones={(key,part) for key,part in excluded_zones
+                        if any(z.zone==part and math.dist(z.centre,state.position)<=BALL_RADIUS+z.radius+1e-9
+                               for z in body_zones(key,players[key],time_origin+state.elapsed))}
+        if contact is not None:
+            # A deliberate cushioning action uses a provisional restitution
+            # coefficient, not a roll.
+            if contact.get('action') in ('foot_control','ground_receive','chest_control','thigh_control','header'):
+                surface=replace(surface,sliding=True)
+            state=resolve_contact(state,contact,mass_bound)
+            key=contact['player']
+            # A passive rebound off the receiver's own body does not erase
+            # their deliberate reception; another player or deliberate action does.
+            if (last_contact is None or last_contact.get('action') not in ('foot_control','ground_receive','dribble_touch','tackle_contact')
+                    or contact.get('action') is not None
+                    or contact['player']!=last_contact['player']):
+                last_contact=contact
+            retained_since=None
+            if contact.get('action')=='hand_save': excluded_zones.add((key,contact['zone']))
+            else: excluded.add(key)
+            contact=None
+        now=time_origin+state.elapsed
+        if last_contact and keeper_teams and last_contact['player'] in keeper_teams:
+            key=last_contact['player']
+            caught=keeper_capture(state,players,last_contact,now,keeper_teams[key])
+            if caught is not None:
+                return caught,players,dict(kind='controlled',mode='held',player=key,
+                    position=caught.position,time=caught.elapsed),tuple(impacts)
+        moving=moving_retention(state,players,last_contact,now,limits=limits)
+        retained_since=(state.elapsed if retained_since is None else retained_since) if moving else None
+        sustained=moving and state.elapsed-retained_since>=PHYSICS_DT-1e-10
+        if sustained:
+            terminal=dict(kind='controlled',player=last_contact['player'],
+                          position=state.position,time=state.elapsed)
+            terminal['mode']='moving' if any(players[last_contact['player']].state[2:]) else 'retained'
+            return state,players,terminal,tuple(impacts)
+        if (state.ticks>=end_tick and state.tick_fraction==1 or
+                not moving and not any(state.velocity) and state.position[2]<=BALL_RADIUS and not any(state.spin[:2])):
+            break
+        state,players,tick_events=advance_tick(
+            state,players,limits=limits,body_contacts=True,exclude=excluded,exclude_zones=excluded_zones,
+            time_origin=time_origin,surface=surface)
+        impacts.extend(tick_events)
+        terminal=next((event for event in tick_events
+                       if event['kind'] not in ('ground','goal_frame')),None)
+        if terminal is not None:
+            if terminal['kind']!='player_contact':
+                return state,players,terminal,tuple(impacts)
+            contact=terminal
+    else:
+        raise RuntimeError('Contact continuation exceeded its event budget')
+    return state,players,None,tuple(impacts)
+
+
+def trace_live_pass(ball, players, *, limits, time_origin, passer=None, max_ticks=1920, stop_at_rest=True, surface=DEFAULT_SURFACE, impacts=None):
+    """Advance a launched pass until contact, exit, rest or the safety horizon."""
+    excluded={passer} if passer is not None else set()
+    for _ in range(max_ticks):
+        if stop_at_rest and not any(ball.velocity) and ball.position[2]<=BALL_RADIUS and (not surface.sliding or not any(ball.spin[:2])):
+            break
+        excluded=overlapping(ball,players,excluded,time_origin+ball.elapsed)
+        ball,players,events=advance_tick(ball,players,limits=limits,body_contacts=True,
+                                        exclude=excluded,time_origin=time_origin,surface=surface)
+        if impacts is not None: impacts.extend(events)
+        for event in events:
+            if event['kind'] not in ('ground','goal_frame'):
+                return ball,players,event
+    return ball,players,None
+
+
+def limb_sweep_towards(key,player,point,zone,at,duration,speed,*,lean=(0.,0.),crouch=0.):
+    """Bound a triangular limb movement using existing anatomical reach."""
+    if player.dive and player.dive.launched_at<=at<(player.dive.ready_at if player.dive.ground_decel else player.dive.landing_at):
+        hip=(*player.position,.55*1.8)
+        shift=grounded_shift(key,player,at)
+        local=(point[0]-hip[0],point[1]-hip[1],point[2]-hip[2]-shift)
+        point=tuple(a+b for a,b in zip(hip,player.dive.rotate(local,at,True)))
+        # A sideways hand offset may have a downward component in upright
+        # coordinates; original anatomical reach still limits the swing.
+    z,vz=player.jump.sample(at) if player.jump else (0.,0.)
+    origin=(*player.position,z)
+    velocity=(*player.state[2:],vz)
+    pose=replace(player.pose,facing=player.facing) if player.pose else BodyPose(player.facing,(0.,0.),(.2,.25))
+    posed=replace(pose,lean=tuple(a+b for a,b in zip(pose.lean,lean)))
+    zones=standing_contact_zones(key,origin,velocity,posed,crouch=crouch)
+    selected=min((x for x in zones if x.zone==zone),key=lambda x:math.dist(point,x.centre))
+    forward,right,_=body_frame(player.facing)
+    delta=tuple(b-a for a,b in zip(selected.centre,point))
+    offset=(sum(a*b for a,b in zip(delta,forward)),sum(a*b for a,b in zip(delta,right)),delta[2])
+    length=math.hypot(*offset)
+    if not length: return None
+    fraction=min(1.,speed*duration/(2*length))
+    # Both ends of the timed triangular sweep and intermediate poses must fit
+    # the original limb geometry, never expand a collider.
+    for _ in range(16):
+        sweep=LimbSweep(zone,(0.,0.,0.),(0.,0.,0.),duration,speed,(tuple(x*fraction for x in offset),))
+        try:
+            for f in (0.,.5,1.):
+                shape=replace(pose,lean=tuple(a+f*b for a,b in zip(pose.lean,lean)))
+                standing_contact_zones(key,origin,(*velocity[:2],0.),shape,limb=sweep,crouch=f*crouch)
+            return sweep
+        except ValueError:
+            fraction*=.5
+    return None
+
+
+def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,time_origin,surface,technique=None,balance=.5,exit_speed=None):
+    """Present a real foot behind the anticipated ball; swing delivers the impulse."""
+    if ball.position[2]>BALL_RADIUS+1e-8 or player.dive and time_origin+ball.elapsed<player.dive.ready_at: return player
+    now=time_origin+ball.elapsed
+    # Technique changes the physical cue, not the chance of success.
+    duration={'standing':.24,'poke':.12,'block':.16,'recovery':.26,'sliding':.24}.get(technique,.20)
+    crouch={'standing':.14,'block':.20,'recovery':.10}.get(technique,0.)*(.5+.5*balance)
+    original=player
+    if technique=='sliding':
+        launch=now+delay
+        entry=player.advance(now,launch,**limits)
+        decel=.5*GRAVITY # provisional player/turf kinetic friction; not ball friction
+        lower=.18
+        recovery=max(duration,math.hypot(*entry.state[2:])/decel-lower)+.35
+        # Feet lead towards the ball; the intended deflection can differ.
+        delta=tuple(b-a for a,b in zip(entry.position,ball.position[:2]))
+        distance=math.hypot(*delta)
+        slide=Dive(launch,0.,tuple(-x/distance for x in delta) if distance else tuple(-x for x in direction),math.pi/(2*lower),
+                   launch+lower,recovery,decel)
+        player=replace(player,dive=slide,jump=None)
+        delay+=lower
+    at=now+delay+duration/2
+    path=forecast_ball(ball,max(1,math.ceil((delay+duration/2)/PHYSICS_DT)),surface=surface)
+    point=path.position_at(min(path.end_time,at-time_origin))
+    future=player.advance(now,at,**limits)
+    feet=[z for z in body_zones(key,future,at,include_control=False) if z.zone.endswith('_foot')]
+    if not feet or point[2]>BALL_RADIUS+1e-8: return original
+    # Pick a face of the ball consistent with the desired touch direction.
+    foot=min(feet,key=lambda z:math.dist(z.centre,point))
+    target=tuple(b-d*(BALL_RADIUS+foot.radius-.015) for b,d in zip(point,(*direction,0.)))
+    speed=limits['top']*(.4+.6*quality)*({'block':.5,'poke':.75}.get(technique,1.))
+    if exit_speed is not None:
+        # A deliberate touch is sized to its intent: invert the foot impulse
+        # (effective mass, passive restitution) for the wanted ball exit speed.
+        later=path.position_at(min(path.end_time,at-time_origin+PHYSICS_DT))
+        along=sum((b-a)/PHYSICS_DT*d for a,b,d in zip(point[:2],later[:2],direction))
+        body=sum(v*d for v,d in zip(future.state[2:],direction))
+        mass=sum(effective_mass_range('foot'))/2
+        gain=(1+player_contact_restitution(dict(action=action,control_quality=quality)))*mass/(mass+BALL_MASS)
+        wanted=(exit_speed-along)/gain+along-body
+        # Already rolling fast enough: no touch, follow the ball.
+        if wanted<=0: return original
+        speed=min(speed,wanted)
+    sweep=limb_sweep_towards(key,future,target,foot.zone,at,duration,speed,crouch=crouch)
+    if sweep is None: return original
+    command=FootControl(sweep,now+delay,quality,action,crouch=crouch)
+    if technique=='sliding':
+        zones=body_zones(key,replace(future,control=command),at)
+        if not any(z.zone==sweep.zone and math.dist(point,z.centre)<=BALL_RADIUS+z.radius for z in zones):
+            return original
+    return replace(player,control=command)
+
+
+def plan_keeper(ball,player,key,team,*,limits,time_origin,delay,quality,dive_speed,surface=DEFAULT_SURFACE,max_ticks=960):
+    """Select a reachable catch/parry cue using actual movement and body geometry."""
+    now=time_origin+ball.elapsed
+    if player.dive and now<player.dive.ready_at: return player
+    path=forecast_ball(ball,max_ticks,surface=surface)
+    duration=.30
+    best=None
+
+    def hand_plan(proposed,future,point,at,diving):
+        forward,right,_=body_frame(future.facing)
+        delta=(point[0]-future.position[0],point[1]-future.position[1],0.)
+        crouch=0. if diving else min(.45,max(0.,1.0-point[2]))
+        lean=(0.,0.) if diving else tuple(max(-.65,min(.65,sum(a*b for a,b in zip(delta,axis)))) for axis in (forward,right))
+        hands=[]
+        for side,sign in (('left',-1),('right',1)):
+            destination=(point[0]+sign*right[0]*(BALL_RADIUS+.01)-.05*forward[0],
+                         point[1]+sign*right[1]*(BALL_RADIUS+.01)-.05*forward[1],point[2])
+            sweep=limb_sweep_towards(key,future,destination,side+'_hand',at,duration,
+                                     limits['top'],lean=lean,crouch=crouch)
+            if sweep is not None: hands.append(sweep)
+        if not hands: return None
+        command=FootControl(hands[0],at-duration/2,quality,'hand_save',hands[1] if len(hands)==2 else None,lean,crouch)
+        candidate=replace(proposed,control=command)
+        zones=[z for z in body_zones(key,replace(future,control=command),at) if z.zone.endswith('_hand')]
+        gap=min(math.dist(point,z.centre)-BALL_RADIUS-z.radius for z in zones)
+        return gap,candidate
+
+    for tick in range(12,max_ticks+1,12):
+        t=ball.elapsed+tick*PHYSICS_DT
+        if t>path.end_time: break
+        if t-ball.elapsed<delay+duration/2: continue
+        point=path.position_at(t)
+        if not in_box(point,team): continue
+        at=time_origin+t
+        facing=math.atan2(ball.position[1]-player.position[1],ball.position[0]-player.position[0])
+        target=(min(105,max(0,point[0])),min(68,max(0,point[1])))
+        ground=player.target(target,facing,now,delay)
+        proposed=ground
+        future=ground.advance(now,at,**limits)
+        if point[2]>1.7 and dive_speed>0:
+            speed=min(dive_speed,math.sqrt(2*GRAVITY*(point[2]-1.7)))
+            start=at-speed/GRAVITY
+            if start>=now+delay and (player.jump is None or start>=player.jump.ready_at):
+                jump=Jump(start,speed,.25)
+                proposed=replace(proposed,jump=jump);future=replace(future,jump=jump)
+        ordinary=hand_plan(proposed,future,point,at,False)
+        if ordinary and (best is None or ordinary[0]<best[0]): best=ordinary
+        if best and best[0]<=0: break
+        # A dive can extend the body only after a real reaction and ground push.
+        # Lower shots favour lateral rotation, higher shots greater vertical speed.
+        launch=max(now+delay+.20,at-.35)
+        if at-launch<.10 or dive_speed<=0 or player.jump and launch<player.jump.ready_at: continue
+        takeoff=ground.advance(now,launch,**limits)
+        delta=tuple(b-a for a,b in zip(takeoff.position,point[:2]))
+        distance=math.hypot(*delta)
+        if not distance: continue
+        direction=tuple(x/distance for x in delta)
+        height=min(1.,max(0.,point[2]/1.8))
+        dive=build_dive(key,takeoff,launch,dive_speed*(.35+.65*height),direction,math.pi/(.70+.50*height))
+        if dive is None or at>=dive.landing_at: continue
+        # The current pitch movement model is bounded. Do not choose a
+        # take-off whose momentum would force a boundary clamp on landing.
+        flight=dive.landing_at-launch
+        slide=min(dive.recovery,math.hypot(*takeoff.state[2:])/limits['brake'])
+        velocity=takeoff.state[2:]
+        speed=math.hypot(*velocity)
+        distance_factor=flight+slide-.5*limits['brake']*slide**2/speed if speed else flight
+        rest=tuple(x+v*distance_factor for x,v in zip(takeoff.position,velocity))
+        if not (0<=rest[0]<=105 and 0<=rest[1]<=68): continue
+        proposed=replace(ground,dive=dive,jump=None)
+        future=proposed.advance(now,at,**limits)
+        planned=hand_plan(proposed,future,point,at,True)
+        if planned and (best is None or planned[0]<best[0]): best=planned
+        if best and best[0]<=0: break
+    return best[1] if best is not None else player
+
+
+def challenge_contact(tackler,attacker,before,after,start,end,technique=None,*,limits=None):
+    """Swept foot-to-leg contact evidence; referee severity remains a separate decision."""
+    if end<=start or technique=='contain': return None
+    command=before[tackler].control
+    shoulder=technique=='shoulder'
+    dive=before[tackler].dive
+    sliding=technique=='sliding' and dive and dive.ground_decel
+    if not shoulder and (not isinstance(command,FootControl) or command.action!='tackle_contact'):
+        return None
+    ready=dive.launched_at if sliding else command.ready_at if not shoulder else start
+    finish=dive.ready_at if sliding else command.end_at if not shoulder else end
+    if ready>=end or finish<=start: return None
+    if not shoulder and limits is not None:
+        lo=max(start,ready);hi=min(end,finish)
+        segments=len(command.sweep.waypoints)+1
+        cuts=[lo,hi,*(t for i in range(segments+1) if lo<(t:=command.ready_at+i*command.sweep.duration/segments)<hi)]
+        if sliding: cuts.extend(t for t in (dive.landing_at,dive.ready_at-.35) if lo<t<hi)
+        cuts=sorted(set(cuts))
+        if cuts!=[start,end]:
+            for a,b in zip(cuts,cuts[1:]):
+                first=challenge_contact(tackler,attacker,
+                    {k:before[k].advance(start,a,**limits) for k in (tackler,attacker)},
+                    {k:before[k].advance(start,b,**limits) for k in (tackler,attacker)},a,b,technique)
+                if first: return first
+            return None
+    a0=body_zones(tackler,before[tackler],start);a1=body_zones(tackler,after[tackler],end)
+    b0=body_zones(attacker,before[attacker],start);b1=body_zones(attacker,after[attacker],end)
+    first=None
+    for a,c in zip(a0,a1):
+        if (a.zone not in ('torso','chest') if shoulder else not a.zone.endswith(('_foot','_shin','_thigh')) if sliding else a.zone!=command.sweep.zone): continue
+        for b,d in zip(b0,b1):
+            if (b.zone not in ('torso','chest') if shoulder else not b.zone.endswith(('_foot','_shin','_thigh'))): continue
+            p=tuple(x-y for x,y in zip(a.centre,b.centre));q=tuple(x-y for x,y in zip(c.centre,d.centre))
+            if sum((y-x)*x for x,y in zip(p,q))>=0: continue
+            f=swept_contact(p,q,(0,0,0),a.radius+b.radius)
+            if f is not None:
+                separation=tuple(x+f*(y-x) for x,y in zip(p,q))
+                distance=math.hypot(*separation)
+                closing=-sum((y-x)*n for x,y,n in zip(p,q,separation))/(end-start)/distance if distance else 0.
+                if closing<=0: continue
+                position=tuple(x+f*(y-x) for x,y in zip(b.centre,d.centre))
+                at=start+f*(end-start)
+                if first is None or at<first['time']:
+                    first=dict(kind='challenge_contact',time=at,player=tackler,victim=attacker,
+                               zone=b.zone,technique=technique,relative_speed=math.dist(p,q)/(end-start),
+                               closing_speed=closing,position=position,normal=tuple(n/distance for n in separation),
+                               swing_start=ready,
+                               lateral=abs(math.sin(math.atan2(separation[1],separation[0])-before[attacker].facing)))
+    return first
+
+
+def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,delays,limits,
+                      time_origin=0.,mass_bound='max_mass',max_ticks=480,surface=DEFAULT_SURFACE,stability=None,controlled_start=False):
+    """Continuous ground contest on the same clock. No attachment or result roll."""
+    players=dict(players)
+    stability=stability or {}
+    now=time_origin+ball.elapsed
+    initial=players[carrier].position
+    direction=(target[0]-initial[0],target[1]-initial[1])
+    length=math.hypot(*direction)
+    direction=tuple(x/length for x in direction) if length else (math.cos(players[carrier].facing),math.sin(players[carrier].facing))
+    excluded=set(); contacts=[]; incidents=[]; possession=[]; owner=None; last=None; retained=None; terminal=None
+    if controlled_start:
+        owner=carrier
+        # The previous action already resolved contact with the holder.
+        # Re-enable that body as soon as the existing release test clears it.
+        excluded.add(carrier)
+    previous_owner=owner; tackle_contacts=[]
+    samples=[]
+    deadline=ball.ticks+max_ticks
+    for _ in range(max_ticks*(len(players)+1)+1):
+        now=time_origin+ball.elapsed
+        if ball.ticks>=deadline and ball.tick_fraction==1: break
+        for key,action in ((carrier,'dribble_touch'),(defender,'tackle_contact')):
+            if key==defender and technique in ('contain','shoulder'):
+                player=players[key]
+                target_point=tuple(b+d*(.8 if technique=='contain' else .4) for b,d in zip(ball.position[:2],direction))
+                facing=math.atan2(ball.position[1]-player.position[1],ball.position[0]-player.position[0])
+                if player.pending is None and (ball.ticks%24==0):
+                    players[key]=player.target(target_point,facing,now,delays[key])
+                continue
+            player=players[key]
+            if (player.control is not None and now<player.control.end_at or
+                    player.dive and now<player.dive.ready_at): continue
+            # Move towards the loose ball until control, then keep tactical intent.
+            if key==carrier and owner==carrier: destination=target; aim=direction
+            else:
+                aim=direction if key==carrier else tuple(-x for x in direction)
+                destination=tuple(b-.12*d for b,d in zip(ball.position[:2],aim))
+            player=player.target(destination,math.atan2(aim[1],aim[0]),now,delays[key] if not contacts else 0.)
+            # The carrier's touch rolls the ball to rest at the intended target.
+            exit_speed=ground_launch_speed(math.dist(ball.position[:2],target),0.,surface) if key==carrier else None
+            players[key]=plan_ground_touch(ball,player,key,aim,action=action,quality=quality[key],
+                                           delay=delays[key] if not contacts else 0.,limits=limits,time_origin=time_origin,surface=surface,
+                                           technique=technique if key==defender else None,balance=stability.get(key,.5),exit_speed=exit_speed)
+        excluded=overlapping(ball,players,excluded,now)
+        before=players;previous_ball=ball
+        ball,players,events=advance_tick(ball,players,limits=limits,time_origin=time_origin,
+                                        body_contacts=True,exclude=excluded,surface=surface)
+        time=time_origin+ball.elapsed
+        incident=challenge_contact(defender,carrier,before,players,now,time,technique,limits=limits)
+        if incident:
+            # Interpolate the actual ball segment containing the challenge.
+            a=(previous_ball.elapsed,previous_ball.position)
+            for b in [(event['time'],event['position']) for event in events]+[(ball.elapsed,ball.position)]:
+                at=incident['time']-time_origin
+                if at<=b[0]+1e-10:
+                    f=min(1.,max(0.,(at-a[0])/(b[0]-a[0]))) if b[0]>a[0] else 0.
+                    incident['ball_position']=tuple(x+f*(y-x) for x,y in zip(a[1],b[1]))
+                    break
+                a=b
+            incidents.append(incident)
+            if technique=='shoulder':
+                a,b=players[defender],players[carrier]
+                normal=incident['normal'][:2]
+                length=math.hypot(*normal)
+                if length:
+                    normal=tuple(x/length for x in normal)
+                    closing=sum((v-u)*n for u,v,n in zip(a.state[2:],b.state[2:],normal))
+                    if closing>0:
+                        # Effective resistance from strength/balance, not a tackle win roll.
+                        ma=.75+.5*stability.get(defender,.5);mb=.75+.5*stability.get(carrier,.5)
+                        impulse=closing/(1/ma+1/mb)
+                        for key,p,change in ((defender,a,impulse/ma),(carrier,b,-impulse/mb)):
+                            players[key]=replace(p,state=(*p.position,*(v+n*change for v,n in zip(p.state[2:],normal))))
+        for event in events:
+            if event['kind']=='player_contact':
+                if event.get('action')=='tackle_contact' and event['player']==defender and owner==carrier:
+                    tackle_contacts.append(event)
+                if owner!=event['player'] or event.get('action') not in ('dribble_touch','foot_control','ground_receive','tackle_contact'):
+                    retained=None;owner=None
+                contacts.append(event);last=event
+                ball=resolve_contact(ball,event,mass_bound);excluded.add(event['player'])
+            elif event['kind'] not in ('ground','goal_frame'):
+                terminal=event
+                break
+        if terminal:
+            owner=None
+            break
+        if controlled_start and owner==carrier and last is None:
+            # The incoming frame already established control. Keep it only
+            # while at least one foot remains able to follow the moving ball.
+            if not any(retains_reach(ball,players,carrier,foot,time,limits)
+                       for foot in ('left_foot','right_foot')):
+                owner=None
+        elif moving_retention(ball,players,last,time,limits=limits):
+            if retained is None: retained=ball.elapsed
+            if ball.elapsed-retained>=PHYSICS_DT:
+                owner=last['player']
+        else: retained=None;owner=None
+        if owner!=previous_owner:
+            possession.append(dict(time=ball.elapsed,player=owner));previous_owner=owner
+        if controlled_start:
+            # One sample per physical segment, including fractional contact ticks.
+            samples.append((time-now,math.dist(before[carrier].position,players[carrier].position),
+                            math.hypot(*players[carrier].state[2:]),owner,
+                            math.dist(players[carrier].position,ball.position[:2]),
+                            math.dist(players[defender].position,ball.position[:2])))
+            if owner and (owner!=carrier or math.dist(players[carrier].position,target)<1.): break
+    else:
+        raise RuntimeError('Ground contest exceeded its event budget')
+    return ball,players,dict(terminal=terminal,controlled_by=owner,contacts=tuple(contacts),
+                             samples=samples,incidents=tuple(incidents),possession=tuple(possession),tackle_contacts=tuple(tackle_contacts),last_touch=last['player'] if last else None)
