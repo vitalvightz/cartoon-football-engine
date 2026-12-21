@@ -1,0 +1,28 @@
+name: Compare detailed PR6 PR7
+on: [push]
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        ref: ['305bdcd528af8f562cc1bd5a267264d6590cc787','d5d7556c739b76776a607330c2e2a4de7a47a5fb']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - run: |
+          python - <<'PY'
+          import engine, random, math, json, collections, time
+          rows=[]
+          start=time.perf_counter()
+          for seed in range(30):
+              h,a=engine.fixtures()[0][seed%len(engine.fixtures()[0])]
+              m=engine.match(engine.new(),h,a,random.Random(seed),physical_pass_limit=4,physical_mixed_actions=True)
+              for e in m['actions']:
+                  if e.get('action','pass')!='pass' or 'intended_distance' not in e: continue
+                  rows.append(dict(distance=e['intended_distance'],completed=bool(e['completed']),delivery=e.get('delivery','ground'),opponent_contact=bool((e.get('first_contact') or {}).get('player') and not (e.get('first_contact') or {}).get('player','').startswith(e['team']+'/')),retained=bool(e.get('actual_holder') and e['actual_holder'].startswith(e['team']+'/'))))
+          def summary(a):
+              n=len(a)
+              return dict(n=n,completion=100*sum(x['completed'] for x in a)/max(n,1),distance=sum(x['distance'] for x in a)/max(n,1),opponent_contact=100*sum(x['opponent_contact'] for x in a)/max(n,1),retained=100*sum(x['retained'] for x in a)/max(n,1))
+          print('RESULT',json.dumps(dict(all=summary(rows),long=summary([x for x in rows if x['distance']>30]),delivery={k:summary([x for x in rows if x['delivery']==k]) for k in sorted(set(x['delivery'] for x in rows))},seconds=time.perf_counter()-start)),flush=True)
+          PY
