@@ -90,7 +90,7 @@ def first_player_pair_contact(players, start, end, limits):
     poses={}
     first=None
     for (a, left),(b, right) in combinations(players.items(),2):
-        speed=max(limits['top'],math.hypot(*left.state[2:]),math.hypot(*right.state[2:]))
+        speed=max(left.effective(limits)['top'],right.effective(limits)['top'],math.hypot(*left.state[2:]),math.hypot(*right.state[2:]))
         if math.dist(left.position,right.position)>3.6+2*speed*(end-start):
             continue
         for key,player in ((a,left),(b,right)):
@@ -144,7 +144,7 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
             # lean and dive about the hip, including the zone radius.
             result=list(fixed)
             for key,player in available.items():
-                margin=3.6+BALL_RADIUS+max(limits['top'],math.hypot(*player.state[2:]))*(end-start)
+                margin=3.6+BALL_RADIUS+max(player.effective(limits)['top'],math.hypot(*player.state[2:]))*(end-start)
                 if cull and any(x<min(lo,hi)-margin or x>max(lo,hi)+margin
                                 for x,lo,hi in zip(player.position,a,b)):
                     continue
@@ -532,7 +532,7 @@ def plan_pursuit(ball, players, candidates, *, limits, time_origin, max_ticks=19
                 if at-ball.elapsed<delay:
                     continue
                 point=path.position_at(at)
-                if teams is not None and math.dist(player.position,point[:2])>max(limits['top'],math.hypot(*player.state[2:]))*(at-ball.elapsed)+3.6:
+                if teams is not None and math.dist(player.position,point[:2])>max(player.effective(limits)['top'],math.hypot(*player.state[2:]))*(at-ball.elapsed)+3.6:
                     continue
                 proposed=target_at(key,player,point,delay)
                 future=proposed.advance(now,time_origin+at,**limits)
@@ -546,10 +546,21 @@ def plan_pursuit(ball, players, candidates, *, limits, time_origin, max_ticks=19
                 if gap>0 and key in jump_speeds:
                     head=next(z for z in body_zones(key,future,time_origin+at) if z.zone=='head')
                     rise=point[2]-head.centre[2]
-                    speed=min(jump_speeds[key],math.sqrt(2*GRAVITY*max(0.,rise)))
+                    capability=jump_speeds[key]; needed=math.sqrt(2*GRAVITY*max(0.,rise))
+                    if isinstance(capability,(int,float)):
+                        speed=min(capability,needed); recovery=.25
+                    else:
+                        # V2: capability is evaluated at take-off from the
+                        # approach speed there (one refinement of the estimate).
+                        speed=min(capability.jump_speed(math.hypot(*future.state[2:])),needed)
+                        start=time_origin+at-speed/GRAVITY
+                        if speed>0 and now<=start<time_origin+at:
+                            takeoff=proposed.advance(now,start,**limits)
+                            speed=min(capability.jump_speed(math.hypot(*takeoff.state[2:])),needed)
+                        recovery=capability.jump_recovery
                     start=time_origin+at-speed/GRAVITY
                     if speed>0 and start>=now+delay and (player.jump is None or start>=player.jump.ready_at):
-                        jump=Jump(start,speed,.25)
+                        jump=Jump(start,speed,recovery)
                         airborne=separation(replace(future,jump=jump))
                         if airborne<gap:
                             proposed=replace(proposed,jump=jump)
@@ -571,7 +582,7 @@ def plan_pursuit(ball, players, candidates, *, limits, time_origin, max_ticks=19
                 # Earliest arrival of the actual movement command.
                 target=(chosen.pending or chosen.active).target
                 from movement import player_arrival_time
-                arrival=player_arrival_time(chosen.state,chosen.facing,chosen.active,chosen.pending,now,now+horizon,target,.01,**limits)
+                arrival=player_arrival_time(chosen.state,chosen.facing,chosen.active,chosen.pending,now,now+horizon,target,.01,**chosen.effective(limits))
                 at_best=arrival if arrival is not None else now+horizon
                 if arrival is not None: best=0.
             plans[key]=(best,at_best,math.dist(player.position,ball.position[:2]),chosen,delay,quality)
@@ -704,7 +715,7 @@ def ground_playable(ball):
 def retains_reach(ball,players,key,zone_name,time,limits):
     if not ground_playable(ball):
         return False
-    player=players[key]
+    player=players[key]; limits=player.effective(limits)
     if (player.dive and player.dive.launched_at<=time<player.dive.ready_at
             or player.jump and player.jump.sample(time)[0]>0):
         return False
@@ -993,10 +1004,11 @@ def plan_keeper(ball,player,key,team,*,limits,time_origin,delay,quality,dive_spe
         # The current pitch movement model is bounded. Do not choose a
         # take-off whose momentum would force a boundary clamp on landing.
         flight=dive.landing_at-launch
-        slide=min(dive.recovery,math.hypot(*takeoff.state[2:])/limits['brake'])
+        brake=takeoff.effective(limits)['brake']
+        slide=min(dive.recovery,math.hypot(*takeoff.state[2:])/brake)
         velocity=takeoff.state[2:]
         speed=math.hypot(*velocity)
-        distance_factor=flight+slide-.5*limits['brake']*slide**2/speed if speed else flight
+        distance_factor=flight+slide-.5*brake*slide**2/speed if speed else flight
         rest=tuple(x+v*distance_factor for x,v in zip(takeoff.position,velocity))
         if not (0<=rest[0]<=105 and 0<=rest[1]<=68): continue
         proposed=replace(ground,dive=dive,jump=None)

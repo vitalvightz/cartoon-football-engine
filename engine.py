@@ -320,11 +320,20 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     worst.append(dict(error_m=error,time=now,player=k,action=action,position=player.position,legacy_position=xy,target=target,active_target=player.active.target,target_error_m=math.dist(player.position,player.active.target),velocity=player.state[2:],facing=player.facing,pending=player.pending is not None))
                     worst.sort(key=lambda x:x['error_m'],reverse=True); del worst[10:]
                 physical_players[k]=player.target(target,movement.target_facing(player.position,(player.position[0]+player.state[2],player.position[1]+player.state[3]),ball_state.position[:2] if math.hypot(*player.state[2:])<1 else None,player.facing),now)
+    def physical_capability(k):
+        # V2 physical contract: raw ratings plus fatigue applied once inside
+        # Capability (eff() already scales by fitness, which would compound).
+        q=p(k); return movement.Capability.from_ratings(q,depletion=1-q['fitness']/100)
+    def capability(k):
+        player=physical_states.get(k)
+        return player.capability if player is not None and player.capability else physical_capability(k)
+    def stationary(k,*args):
+        return replace(movement.PhysicalPlayer.stationary(*args),capability=physical_capability(k))
     def cue(k):
-        return .15+.25*(1-eff(k,'decision')/100),eff(k,'first_touch')/100
+        return capability(k).reaction_delay,eff(k,'first_touch')/100
     def jump_speeds(keys):
-        # Provisional capability mapping, not a probability of winning.
-        return {k:math.sqrt(2*ball_logic.GRAVITY*(.2+.4*eff(k,'jumping_reach')/100)) for k in keys}
+        # Take-off height is evaluated from approach speed at take-off.
+        return {k:capability(k) for k in keys}
     def physical_shape(team, *, kickoff=False):
         targets={}
         for t in (0,1):
@@ -357,8 +366,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         def limits(k):
             top=inherited_top[k]
             accel=1+5*eff(k,'acceleration')/99
-            return dict(top=top,accel=accel,brake=accel*(1+eff(k,'agility')/99),turn_rate=None,
-                        side_speed=.5*top,back_speed=.375*top)
+            return physical_states[k].effective(dict(top=top,accel=accel,brake=accel*(1+eff(k,'agility')/99),turn_rate=None,
+                        side_speed=.5*top,back_speed=.375*top))
         opponent=1-team
         defenders=[k for k in line[opponent] if role(k)!='GK']
         reachable=[]
@@ -661,7 +670,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         final,players,result=trace_ground_duel(initial,players,carrier,defender,target=target,
             technique='standing',quality={carrier:eff(carrier,'dribbling')/100,defender:eff(defender,'defend')/100},
             delays={k:cue(k)[0] for k in keys},limits=shadow_limits,time_origin=frame.clock,
-            mass_bound='mid_mass',surface=surface,stability={k:(eff(k,'strength')+eff(k,'balance'))/200 for k in keys},
+            mass_bound='mid_mass',surface=surface,stability={k:capability(k).stability for k in keys},
             controlled_start=True)
         last=result['last_touch'] or frame.last_touch
         end=result['terminal']
@@ -701,7 +710,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         for bound in ('min_mass','max_mass'):
             final,updated,result=trace_ground_duel(initial,physical_states,carrier,defender,target=target,
                 technique=technique,quality=quality,delays=delays,limits=shadow_limits,time_origin=clock,
-                mass_bound=bound,surface=surface,stability={k:(eff(k,'strength')+eff(k,'balance'))/200 for k in (carrier,defender)})
+                mass_bound=bound,surface=surface,stability={k:capability(k).stability for k in (carrier,defender)})
             trace_final=final
             end=result['terminal'];owner=result['controlled_by'];touch=result['last_touch']
             foul=next((foul for incident in result['incidents']
@@ -939,6 +948,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         for i,keys in enumerate(line):
             for k in keys:
                 stats[k]['minutes']+=1; q=p(k); q['fitness']=max(35,q['fitness']-(.20+.16*press[i])*(1.35-q['stamina']/150)*(.90 if has(k,'tireless') else 1.08 if has(k,'press') else 1))
+                if k in physical_players: physical_players[k]=replace(physical_players[k],capability=physical_capability(k))
         if not line[0] or not line[1]: break
         if minute in (1,46):
             clock=(minute-1)*60
@@ -1006,7 +1016,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                 for k in line[t]:
                     if k not in physical_states or (active_restart and active_restart[0]=='kick_off'):
                         _,w,d=movement_positions[t][k]
-                        physical_players[k]=movement.PhysicalPlayer.stationary(t,w,d,clock)
+                        physical_players[k]=stationary(k,t,w,d,clock)
             for k in line[j]:
                 if p(k)['pos']!='GK' and defensive_depth(k,j)>.30 and defense_rng.random()<.045*(eff(k,'stamina')/75)*(p(k)['professionalism']/10)*(1+.6*(score[j]>score[i]))*clamp((defensive_depth(k,j)-.30)/.45,.1,1)*(4 if p(k)['pos'] in ('LW','RW') else 1):
                     tracking.add(k); pos,w,d=position(k,j,'defend'); movement_targets[j].pop(k,None); movement_positions[j][k]=(pos,w,max(.30,d-(3+eff(k,'pace')/15)/105)); coordinated['recovery_runs']+=1; coordinated['recovery_runs_'+p(k)['pos']]+=1
@@ -1041,7 +1051,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     i=active_restart[1]
                     for k,(x,y) in physical_shape(i,kickoff=True).items():
                         t=0 if k in line[0] else 1; sign=1 if t==0 else -1
-                        physical_players[k]=movement.PhysicalPlayer.stationary(
+                        physical_players[k]=stationary(k,
                             t,(y-34)/34*sign,(x if t==0 else 105-x)/105,clock)
                 else:
                     zones={'deep_build_up':15.,'midfield_possession':52.5,'high_press':52.5,'attacking_third':82.,'box_possession':94.}
@@ -1053,11 +1063,11 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         sign=1 if t==0 else -1
                         for k,(x,y) in physical_shape(i if physical_mixed_actions else t).items():
                             if physical_mixed_actions and k not in line[t]: continue
-                            physical_players[k]=movement.PhysicalPlayer.stationary(
+                            physical_players[k]=stationary(k,
                                 t,(y-34)/34*sign,(x if t==0 else 105-x)/105,clock)
                 holder=min((k for k in line[i] if role(k)!='GK'),key=lambda k:math.dist(physical_states[k].position,ball_state.position[:2]))
                 sign=1 if i==0 else -1; x,y=ball_state.position[:2]
-                physical_players[holder]=movement.PhysicalPlayer.stationary(i,(y-34)/34*sign-.171/34,(x if i==0 else 105-x)/105-.09/105,clock)
+                physical_players[holder]=stationary(holder,i,(y-34)/34*sign-.171/34,(x if i==0 else 105-x)/105-.09/105,clock)
                 frame=PhysicalFrame(ball_state,MappingProxyType(dict(physical_players)),clock,holder,holder,None)
                 chain=step=0
                 stop='action_limit' if physical_mixed_actions else 'pass_limit';actions=[];restart_setups=[]

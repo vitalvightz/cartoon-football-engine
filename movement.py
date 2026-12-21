@@ -3,6 +3,68 @@ from dataclasses import dataclass, replace
 from utils import GRAVITY, clamp, mean
 
 SPEED_EPSILON = 1e-9  # m/s; less than 5e-12 m per 240 Hz tick
+ACCEL_FALLOFF = 3.0  # V2 falloff gamma, chosen from the 2.0/2.5/3.0/4.0 sprint sweep (benchmark_physical_v2.py)
+
+
+def _norm(rating):
+    return min(99.,max(0.,float(rating)))/99
+
+
+@dataclass(frozen=True)
+class Capability:
+    """V2 physical attribute contract: one player's fatigued physical limits.
+
+    Built once per fatigue update and read by both prediction and live
+    execution through ``PhysicalPlayer.advance``. Speeds m/s, accelerations
+    m/s^2, rotation rad/s, jump height m (centre of mass), times s.
+    """
+    top: float
+    side_speed: float
+    back_speed: float
+    accel: float
+    brake: float
+    lat_accel: float
+    turn_rate: float
+    turn_slow: float
+    jump_max: float
+    jump_sprint_loss: float
+    jump_recovery: float
+    reaction_delay: float
+    stability: float
+
+    @classmethod
+    def from_ratings(cls, r, depletion=0., transient=0.):
+        n={k:_norm(r.get(k,50)) for k in ('pace','acceleration','agility','balance','strength','jumping_reach','conditioning','stamina','anticipation','decision')}
+        combined=.80*clamp(depletion,0,1)+.20*clamp(transient,0,1)
+        max_loss=.42-.32*n['stamina']
+        def fatigue(exp): return 1-max_loss*(1-(1-combined)**exp)
+        agi,bal=n['agility'],n['balance']
+        top=(4.5+5.8*n['pace']**1.40)*fatigue(1.4)
+        acc=n['acceleration']
+        a0=2.2+4.6*(3*acc**2-2*acc**3)
+        return cls(top=top, side_speed=top*(.55+.10*agi), back_speed=top*(.55+.12*agi),
+                   accel=a0*fatigue(1.6), brake=a0*(.50+.06*agi+.04*bal)*fatigue(1.9),
+                   lat_accel=a0*(.85+.25*agi+.10*bal)*fatigue(1.6),
+                   turn_rate=math.radians(180+280*agi), turn_slow=1.90-.50*bal,
+                   jump_max=(.25+.47*n['jumping_reach']**1.10)*fatigue(1.7),
+                   jump_sprint_loss=.40-.15*agi-.10*bal,
+                   jump_recovery=.32+.78*(1-(.60*n['conditioning']+.40*bal))**1.20,
+                   reaction_delay=.15+.20*(1-(.60*n['anticipation']+.40*n['decision'])),
+                   stability=.35+.61*(.45*bal+.55*n['strength']))
+
+    @property
+    def limits(self):
+        return dict(top=self.top,accel=self.accel,brake=self.brake,turn_rate=self.turn_rate,
+                    side_speed=self.side_speed,back_speed=self.back_speed,
+                    lat_accel=self.lat_accel,turn_slow=self.turn_slow,falloff=ACCEL_FALLOFF)
+
+    def jump_height(self, approach_speed):
+        """Takeoff COM rise; best at 40% of top speed, reduced standing and sprinting."""
+        s=clamp(approach_speed/self.top,0,1)
+        return self.jump_max*(1-.20*max(0.,1-s/.4)**2-self.jump_sprint_loss*max(0.,(s-.4)/.6)**2)
+
+    def jump_speed(self, approach_speed):
+        return math.sqrt(2*GRAVITY*self.jump_height(approach_speed))
 
 def coverage(position, defensive_depth, eff, press, instructions, transition, k,z,attacking,team):
     pos,base_x,depth=position(k,team,"attack" if attacking else "defend"); side=base_x/.75
@@ -102,7 +164,7 @@ class PlayerIntent:
         return self.observed_at+self.delay
 
 
-def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,turn_rate,side_speed,back_speed):
+def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,turn_rate,side_speed,back_speed,lat_accel=None,turn_slow=None,falloff=None):
     """Continue the current intent until a new one is ready; split at that time.
 
     Returns (movement state, facing, active intent). Passive collisions are
@@ -118,9 +180,13 @@ def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,t
             speed=math.hypot(*state[2:])
             state=step_player_si(*state,*intent.target,top,accel,brake,duration,
                                  facing=facing,side_speed=side_speed,back_speed=back_speed,
-                                 arrival=intent.arrival,
+                                 arrival=intent.arrival,lat_accel=lat_accel,falloff=falloff,
                                  remaining=None if intent.expected_at is None else intent.expected_at-(time+dt-duration if intent is pending else time))
-            facing=step_facing(facing,intent.facing,yaw_rate_limit(speed) if turn_rate is None else turn_rate,duration)
+            if turn_rate is None: rate=yaw_rate_limit(speed)
+            elif turn_slow is None: rate=turn_rate
+            # V2: moving rotation slows with speed; balance reduces the penalty.
+            else: rate=turn_rate/(1+turn_slow*min(1.,speed/top)**1.35)
+            facing=step_facing(facing,intent.facing,rate,duration)
     if pending is not None and pending.ready_at<=time+dt:
         active=pending
     return state,facing,active
@@ -214,7 +280,7 @@ def target_facing(position,target,ball_position,fallback):
     return math.atan2(dy,dx) if math.hypot(dx,dy)>SPEED_EPSILON else fallback
 
 
-def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None,arrival=None,remaining=None):
+def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None,arrival=None,remaining=None,lat_accel=None,falloff=None):
     """Move towards a target using metres, seconds and explicit physical limits.
 
     Braking can be stronger than acceleration; turning still costs lateral
@@ -259,9 +325,17 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
         lateral=(vx*dvy-vy*dvx)/current
         if along < -current and abs(lateral)<=SPEED_EPSILON and current/brake<dt:
             stop=current/brake
-            return step_player_si(clamp(x+vx*stop/2,0,105),clamp(y+vy*stop/2,0,68),0.,0.,tx,ty,top,accel,brake,dt-stop,facing=facing,side_speed=side_speed,back_speed=back_speed,arrival=arrival,remaining=None if remaining is None else remaining-stop)
-        limit=min(brake,current/dt) if along<0 else accel
-        required=math.hypot(along/limit,lateral/accel)
+            return step_player_si(clamp(x+vx*stop/2,0,105),clamp(y+vy*stop/2,0,68),0.,0.,tx,ty,top,accel,brake,dt-stop,facing=facing,side_speed=side_speed,back_speed=back_speed,arrival=arrival,remaining=None if remaining is None else remaining-stop,lat_accel=lat_accel,falloff=falloff)
+        side=lat_accel or accel
+        if along<0: limit=min(brake,current/dt)
+        # V2: forward acceleration falls off as speed approaches the top speed.
+        else: limit=accel if falloff is None else accel*max(0.,1-(current/top)**falloff)
+        if along>0 and limit<=SPEED_EPSILON:
+            # No forward drive left: only the lateral (turning) component remains.
+            dvx,dvy=-vy/current*lateral,vx/current*lateral
+            required=abs(lateral)/side
+        else:
+            required=math.hypot(along/limit,lateral/side)
     else:
         required=math.hypot(dvx,dvy)/accel
     fraction=min(1,dt/required) if required else 0
@@ -364,6 +438,11 @@ class PhysicalPlayer:
     control: object | None = None
     dive: Dive | None = None
     mass: float = 75.
+    capability: Capability | None = None
+
+    def effective(self, limits):
+        """Shared limits overridden by this player's own V2 capability."""
+        return {**limits,**self.capability.limits} if self.capability else limits
 
     @property
     def position(self):
@@ -378,6 +457,20 @@ class PhysicalPlayer:
 
 
     def advance(self, start, end, *, metrics=None, **limits):
+        limits=self.effective(limits)
+        jump=self.jump
+        if jump and self.dive is None and start<jump.landing_at and end>jump.launched_at:
+            # Airborne: no ground force, so horizontal momentum is conserved.
+            current=self
+            if start<jump.launched_at:
+                current=replace(self,jump=None).advance(start,jump.launched_at,metrics=metrics,**limits)
+                current=replace(current,jump=jump); start=jump.launched_at
+            x,y,vx,vy=current.state
+            flight=min(end,jump.landing_at)-start
+            current=replace(current,state=(clamp(x+vx*flight,0,105),clamp(y+vy*flight,0,68),vx,vy))
+            if end>jump.landing_at:
+                return replace(replace(current,jump=None).advance(jump.landing_at,end,metrics=metrics,**limits),jump=jump)
+            return current
         dive=self.dive
         if dive and start<dive.ready_at and end>dive.launched_at:
             current=self
@@ -412,7 +505,7 @@ class PhysicalPlayer:
                     metrics['max_speed_ms']=max(metrics['max_speed_ms'],speed)
                     metrics['max_acceleration_ms2']=max(metrics['max_acceleration_ms2'],math.dist(previous[2:],state[2:])/dt)
                     metrics['max_turn_rate']=max(metrics['max_turn_rate'],abs(math.remainder(facing-heading,math.tau))/dt)
-                    excess=math.dist(previous[:2],state[:2])-limits['top']*dt
+                    excess=math.dist(previous[:2],state[:2])-max(limits['top'],math.hypot(*previous[2:]))*dt
                     metrics['max_displacement_excess_m']=max(metrics['max_displacement_excess_m'],excess)
                     if excess>1e-8: raise AssertionError('Physical player displacement exceeded speed limit')
                     if self.pending is not None and at<self.pending.ready_at: metrics['waiting_ticks']+=1
@@ -428,8 +521,9 @@ class PhysicalPlayer:
         same partial tick: identical arithmetic, without re-simulating from
         ``start`` for each time. ``times`` must be ascending.
         """
-        if self.dive is not None:
+        if self.dive is not None or self.jump is not None and times and self.jump.landing_at>start and self.jump.launched_at<times[-1]:
             return [self.advance(start, t, **limits) for t in times]
+        limits = self.effective(limits)
         first = math.floor(start/dt)
         grid = [(start, self.state, self.facing, self.active, self.pending)]
         out = []
