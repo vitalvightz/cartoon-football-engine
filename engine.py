@@ -1205,7 +1205,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             values=[route_value(route,routes[route]) for route in keys]
                             top=max(values)
                             weights=[math.exp((v-top)/temperature) for v in values]
-                            selected=choose(keys,weights)
+                            # Temperature already sets how widely a decider samples; no floor weight
+                            # for routes the softmax rules out.
+                            selected=r.choices(keys,weights=weights,k=1)[0]
                             neutral=[route_value(route,routes[route],True) for route in keys]
                             for route,v,nv,w in zip(keys,values,neutral,weights):
                                 c=routes[route]
