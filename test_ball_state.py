@@ -2955,6 +2955,30 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         self.assertGreater(math.dist(origin[:2],targets['receiver']),40)
         self.assertEqual(clear,['receiver'])
 
+
+    def test_lofted_delivery_uses_existing_ball_flight_and_power_limit(self):
+        import passing, ball
+        from dataclasses import replace
+        origin=(25.,34.,ball.BALL_RADIUS)
+        targets={'receiver':(65.,34.)}
+        surface=replace(ball.DEFAULT_SURFACE,sliding=True)
+        choices=passing.physical_aerial_options(origin,targets,35.,surface)
+        self.assertEqual(choices,{'receiver':'chipped'})
+        self.assertEqual(passing.physical_aerial_options(origin,targets,1.,surface),{})
+        import random
+        launch,speed=ball.launch_delivery(origin[:2],targets['receiver'],'chipped',1.,0.,random.Random(1),0,max_speed=20.)
+        self.assertLessEqual(speed,20.)
+        self.assertAlmostEqual(math.hypot(*launch.velocity),speed)
+
+    def test_mixed_mode_considers_aerial_delivery_intelligence(self):
+        import engine, passing, random
+        home,away=engine.fixtures()[0][0]
+        with patch.object(passing,'physical_aerial_options',wraps=passing.physical_aerial_options) as aerial:
+            result=engine.match(engine.new(),home,away,random.Random(42),
+                                physical_pass_limit=2,physical_mixed_actions=True)
+        self.assertTrue(aerial.called)
+        self.assertEqual(result['mode'],'physical_mixed_actions')
+
     def test_invalid_limit(self):
         import engine,random
         h,a=engine.fixtures()[0][0]
