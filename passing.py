@@ -23,7 +23,7 @@ def pass_probability(pass_geometry, pressure_reach, j, line, role, press, eff, d
     pressure=max((pressure_reach(d,j) for d in line[j] if role(d)!='GK'),default=0)*press[j]
     return clamp(.96+(eff(k,'passing')-70)/350-.0018*distance-.07*pressure+.4*difficulty.get(kind,0),.35,.99)
 
-def select_receiver(pass_geometry, pass_probability, direct, i, transition, eff, choose, k,options,progressive=False,wide_space=None,pressure=0.,receiver_space=None):
+def select_receiver(pass_geometry, pass_probability, direct, i, transition, eff, choose, k,options,progressive=False,wide_space=None,pressure=0.,receiver_space=None,tactical_value=None):
     weights=[]
     if receiver_space is not None:
         geometries={receiver:pass_geometry(receiver) for receiver in options}
@@ -34,7 +34,7 @@ def select_receiver(pass_geometry, pass_probability, direct, i, transition, eff,
         distance,forward,_=geometry
         safety=pass_probability(k,receiver,geometry=geometry)-(.12+.18*pressure)*geometry[2]
         ambition=(.4+direct[i]+.35*progressive+.3*(transition==i))*(1-.5*pressure)
-        reward=clamp(forward/35,-1,1)*ambition
+        reward=(clamp(forward/35,-1,1) if tactical_value is None else tactical_value(receiver,safety))*ambition
         if receiver_space is not None:
             # Relative option ranks: proximity and loose marking inform the choice,
             # not the eventual pass success. Coefficients informed by DOI 10.3389/fpsyg.2018.00361.
@@ -44,6 +44,14 @@ def select_receiver(pass_geometry, pass_probability, direct, i, transition, eff,
         weights.append(math.exp((2+8*eff(k,'decision')/100)*safety+reward+(wide_space(receiver)*eff(k,'decision')/100 if wide_space else 0))*(.7+.3*eff(receiver,'decision')/100))
     return choose(options,weights)
 
+
+
+def pitch_value(point, team):
+    """Continuous positional threat proxy, not a calibrated xT model."""
+    x,y=point
+    depth=clamp((x if team==0 else 105-x)/105,0.,1.)
+    centrality=1-abs(y-34)/34
+    return depth*(.5+.5*centrality)*depth
 
 
 def lead_target(origin, key, player, clock, limits, surface, max_distance=30):
