@@ -150,7 +150,9 @@ def obstruction(initial, players, passer, receiver, own, opponents, cue, jump_sp
     if contact is None or contact.get('kind')!='player_contact': return None
     blocker=contact['player']
     # Past its cue the body acts deliberately, and `contest` already races that.
-    if blocker==passer or state.elapsed-initial.elapsed>horizon(blocker)+PHYSICS_DT: return None
+    # The passer is no exception: a ball struck across their own legs meets them
+    # once it has cleared the striking overlap, exactly as in execution.
+    if state.elapsed-initial.elapsed>horizon(blocker)+PHYSICS_DT: return None
     continued,after,touch,_=trace_contact_response(state,moved,contact,mass_bound='mid_mass',limits=limits,
         time_origin=clock,exclude=(passer,),max_ticks=120,surface=surface)
     at=clock+continued.elapsed
