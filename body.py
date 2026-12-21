@@ -569,12 +569,17 @@ class Gait:
     arms: tuple | None = None     # (left shoulder, right shoulder, left elbow, right elbow), radians
     style: Style = STYLE          # the player's style, reach set for the heading
     pelvis: tuple | None = None   # (rotation, list) now, radians; see pelvis_turn
+    lean_rate: tuple = (0., 0.)   # how fast the trunk lean changes, rad/s
 
 
 # Runners carry the trunk about 5-10° forward at a steady speed.
 RUNNING_LEAN = math.radians(7)
-# The trunk follows a change of acceleration within about a step.
+# The trunk follows a change of acceleration within about a step. It has
+# rotational inertia, so its lean turns critically damped: a sudden change
+# of push sets it turning gradually, never at once, and it is 63% of the way
+# there after LEAN_TIME, as a first-order follow would be.
 LEAN_TIME = .15
+LEAN_STIFFNESS = 2.146/LEAN_TIME        # rad/s: 1-(1+x)e^-x = .63 at x = 2.146
 
 
 def trunk_lean(velocity, acceleration, facing, height, style=STYLE):
@@ -819,15 +824,17 @@ def step_gait(gait, position, velocity, facing, height, start, end):
             break
     acceleration = tuple((v-u)/dt for u,v in zip(gait.velocity, velocity))
     target = trunk_lean(velocity, acceleration, facing, height, gait.style)
-    follow = 1-math.exp(-dt/LEAN_TIME)
-    lean = tuple(a+follow*(b-a) for a,b in zip(gait.lean, target))
+    w = LEAN_STIFFNESS
+    decay = math.exp(-w*dt)
+    lean, lean_rate = zip(*((b+(a-b+(v+w*(a-b))*dt)*decay, (v-w*(v+w*(a-b))*dt)*decay)
+                            for a,b,v in zip(gait.lean, target, gait.lean_rate)))
     # The pelvis keeps the rhythm too, but follows a rephased stride smoothly.
     target = pelvis_turn(phase, speed, height, gait.style)
     previous = target if gait.pelvis is None else gait.pelvis
     turn, tilt, _ = pelvis_range(speed, height, gait.style)
     rate = PELVIS_CATCH_UP*2*math.pi*_rate(gait, speed, height)*dt
     pelvis = tuple(p+max(-rate*a, min(rate*a, t-p)) for p,t,a in zip(previous, target, (turn, tilt)))
-    new = Gait(phase, feet['left'], feet['right'], tuple(velocity), lean, None, gait.style, pelvis)
+    new = Gait(phase, feet['left'], feet['right'], tuple(velocity), lean, None, gait.style, pelvis, lean_rate)
     # The arms keep the rhythm but cannot jump when the stride rephases:
     # they turn no faster than about 1000°/s, sprinters' peak shoulder speed.
     target = _arm_angles(new, height)

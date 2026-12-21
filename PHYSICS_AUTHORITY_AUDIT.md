@@ -363,3 +363,9 @@ Legacy regression: three fresh seeded legacy matches (first three fixtures, seed
 
 - `step_player_si` picked its desired speed from the continuous profile sqrt(arrival² + 2·brake·distance) at the start of a tick, but moves on the tick's average velocity, so the profile lagged a tick behind and a stopping player crossed the target at 0.4-0.6 m/s. It overshot by about 25 mm, reversed and settled about 0.3 s later. A full player flickered between rest and up to 0.28 m/s after first stopping.
 - The desired end-of-tick speed v1 now solves the discrete balance: (v0 + v1)/2·dt + (v1² − arrival²)/(2·brake) = distance, with v0 the current closing speed. Overshoot is 0 mm at 3, 6 and 8 m/s, and the player stops once and stays at rest. No limit changed.
+
+## Shuffle smoothness and trunk inertia (body module, experimental)
+
+- Steady shuffles and backpedals have a smooth vertical path: at most 0.09 m/s change of pelvis vertical speed per tick, 2.7-3.3 cm travel.
+- The trunk lean followed its target through a first-order lag, so a step in the push (the movement model brakes at full rate from one tick to the next) set the lean turning at full rate at once. The head's velocity jumped by about 2.1 m/s in one tick as a shuffle began braking. The lean now turns critically damped (`LEAN_STIFFNESS`, 63% of a change after `LEAN_TIME` as before), carried in `Gait.lean_rate`. The jump is gone and gait metrics are unchanged.
+- Remaining: the arms are rate-limited without an acceleration limit, so an elbow that starts to straighten as a shuffle stops moves the hand by about 1.8 m/s in one tick. Not changed, since it would alter the validated arm swing.
