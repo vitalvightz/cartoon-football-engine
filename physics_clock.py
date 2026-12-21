@@ -3,6 +3,7 @@ from dataclasses import dataclass, replace
 from types import MappingProxyType
 from collections.abc import Mapping
 import math
+from itertools import combinations
 from body import bounded_lean, connected_leg, connected_arms
 
 # Experimental geometry; enable only in isolated validation.
@@ -84,6 +85,44 @@ def touching_companions(event, players, limits, time_origin):
     return tuple(found)
 
 
+def first_player_pair_contact(players, start, end, limits):
+    """Sweep upper-body colliders for approaching player pairs."""
+    poses={}
+    first=None
+    for (a, left),(b, right) in combinations(players.items(),2):
+        speed=max(limits['top'],math.hypot(*left.state[2:]),math.hypot(*right.state[2:]))
+        if math.dist(left.position,right.position)>3.6+2*speed*(end-start):
+            continue
+        for key,player in ((a,left),(b,right)):
+            if key not in poses:
+                future=player.advance(start,end,**limits)
+                poses[key]=[(before,after) for before,after in
+                            zip(body_zones(key,player,start),body_zones(key,future,end))
+                            if before.zone in ('torso','chest','head')
+                            or before.zone.endswith(('_arm','_hand'))]
+        relative_velocity=tuple(u-v for u,v in zip(left.state[2:],right.state[2:]))
+        for old_a,new_a in poses[a]:
+            for old_b,new_b in poses[b]:
+                before=tuple(u-v for u,v in zip(old_a.centre,old_b.centre))
+                after=tuple(u-v for u,v in zip(new_a.centre,new_b.centre))
+                delta=tuple(v-u for u,v in zip(before,after))
+                if sum(x*d for x,d in zip(before,delta))>=0:
+                    continue
+                radius=old_a.radius+old_b.radius
+                if any(min(u,v)>radius or max(u,v)<-radius for u,v in zip(before,after)):
+                    continue
+                fraction=swept_contact(before,after,(0.,0.,0.),radius)
+                if fraction is None or first is not None and fraction>=first[0]:
+                    continue
+                normal=tuple(x+fraction*d for x,d in zip(before[:2],delta[:2]))
+                length=math.hypot(*normal)
+                if length and sum(v*n for v,n in zip(relative_velocity,normal)) < -1e-8*length:
+                    first=(fraction,a,b,normal)
+    if first is not None:
+        fraction,a,b,normal=first
+        return start+fraction*(end-start),a,b,normal
+
+
 def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exclude=(), exclude_zones=(), time_origin=0., cull=True, **ball_options):
     """Advance immutable snapshots to the same instant, including terminal contacts.
 
@@ -92,8 +131,11 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
     """
     start=ball.elapsed
     absolute_start=time_origin+start
+    pair=None
     if body_contacts:
         end=ball.ticks*PHYSICS_DT if ball.tick_fraction<1 else (ball.ticks+1)*PHYSICS_DT
+        if CONNECTED_LEG_GEOMETRY and len(players)>1:
+            pair=first_player_pair_contact(players,absolute_start,time_origin+end,limits)
         fixed=contacts
         available={k:v for k,v in players.items() if k not in exclude}
         cached={}
@@ -112,7 +154,8 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
                 result.extend(cached[key])
             return result
         contacts=candidates
-    updated,events=step_ball_with_events(ball,players=contacts,**ball_options)
+    clock_stop=pair[0]-time_origin if pair is not None else None
+    updated,events=step_ball_with_events(ball,players=contacts,clock_stop=clock_stop,**ball_options)
     end=updated.elapsed
     if end<start or end-start>PHYSICS_DT+1e-10:
         raise ValueError('Invalid shared physics interval')
@@ -121,7 +164,14 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
             if event['kind']=='player_contact':
                 companions=touching_companions(event,players,limits,time_origin)
                 if companions: event['companions']=companions
-    return updated,{key:player.advance(absolute_start,time_origin+end,**limits) for key,player in players.items()},events
+    snapshots={key:player.advance(absolute_start,time_origin+end,**limits)
+               for key,player in players.items()}
+    if events and events[-1]['kind']=='clock_stop':
+        events.pop()
+        _,a,b,normal=pair
+        left,right=snapshots[a],snapshots[b]
+        snapshots[a],snapshots[b]=resolve_player_normal_contact(left,right,normal,left.mass,right.mass)
+    return updated,snapshots,events
 
 def _upright_body_zones(key, player, time, *, include_control=True):
     z,vz=player.jump.sample(time) if player.jump else (0.,0.)

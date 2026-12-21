@@ -363,6 +363,7 @@ class PhysicalPlayer:
     pose: BodyPose | None = None
     control: object | None = None
     dive: Dive | None = None
+    mass: float = 75.
 
     @property
     def position(self):

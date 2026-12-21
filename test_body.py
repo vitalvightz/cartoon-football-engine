@@ -236,3 +236,34 @@ class BodyGeometryTests(unittest.TestCase):
                   -ma*math.hypot(*c.state[2:])**2-mb*math.hypot(*d.state[2:])**2)/2
             self.assertAlmostEqual(loss,.5*(ma*mb/(ma+mb))*4**2)
             self.assertEqual(resolve_player_normal_contact(b,a,(-1.,0.),mb,ma),(b,a))
+
+    def test_shared_clock_applies_player_contact_between_ticks(self):
+        from dataclasses import replace
+        from unittest.mock import patch
+        from ball import BallState, BALL_RADIUS, PHYSICS_DT
+        from movement import PhysicalPlayer
+        from physics_clock import advance_tick
+
+        a=PhysicalPlayer.stationary(0,0,50/105,0)
+        b=PhysicalPlayer.stationary(0,0,50.334/105,0)
+        a=replace(a,state=(*a.position,3.,0.),mass=55.).target((60.,34.),0.,0.)
+        b=replace(b,state=(*b.position,-1.,0.),mass=95.).target((40.,34.),0.,0.)
+        limits=dict(top=8.,accel=4.,brake=5.,turn_rate=4.,side_speed=4.,back_speed=3.)
+        initial=BallState((15.,20.,BALL_RADIUS))
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',False):
+            unrestricted,_,_=advance_tick(initial,{'a':a,'b':b},limits=limits,body_contacts=True)
+        self.assertAlmostEqual(unrestricted.elapsed,PHYSICS_DT)
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            ball,players,events=advance_tick(initial,{'a':a,'b':b},limits=limits,body_contacts=True)
+            after,_,_=advance_tick(ball,players,limits=limits,body_contacts=True)
+        self.assertGreater(ball.elapsed,0.)
+        self.assertLess(ball.elapsed,PHYSICS_DT)
+        self.assertGreater(after.elapsed,ball.elapsed)
+        self.assertEqual(events,[])
+        before_a=a.advance(0.,ball.elapsed,**limits)
+        before_b=b.advance(0.,ball.elapsed,**limits)
+        self.assertEqual((players['a'].position,players['b'].position),
+                         (before_a.position,before_b.position))
+        self.assertAlmostEqual(players['a'].state[2],players['b'].state[2])
+        self.assertAlmostEqual(players['a'].state[2]*a.mass+players['b'].state[2]*b.mass,
+                               before_a.state[2]*a.mass+before_b.state[2]*b.mass)
