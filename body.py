@@ -75,10 +75,10 @@ def bounded_lean(lean):
 ANKLE_DORSIFLEXION, ANKLE_PLANTARFLEXION = math.radians(20), math.radians(50)
 
 
-def ankle_tilt(shin, forward, clearance, half_length, side):
+def ankle_tilt(shin, forward, clearance, half_length, side, level=0.):
     pitch = -math.atan2(sum(a*b for a,b in zip(shin, forward[:2])), shin[2])
     roll = -math.atan2(shin[1]*forward[0]-shin[0]*forward[1], shin[2])
-    pitch += max(-ANKLE_PLANTARFLEXION, min(ANKLE_DORSIFLEXION, -pitch))
+    pitch += max(-ANKLE_PLANTARFLEXION, min(ANKLE_DORSIFLEXION, level-pitch))
     # Brockett and Chapman (2016): about 23° inversion and 12° eversion.
     sign=1 if side=='left' else -1
     roll += sign*max(math.radians(-23), min(math.radians(12), -sign*roll))
@@ -128,8 +128,17 @@ def hip_angles(hip, knee, forward, side):
 
 
 def solve_leg(hip, target, floor, upper, lower, forward, side, bend=None):
-    ankle=leg_target(hip,target,floor,upper,lower,forward)
-    bend=(*(bend or forward)[:2],0.)
+    """(knee, ankle) of a leg to ``target``. With no ``floor`` the body is off
+    its feet: the ankle goes wherever hip and knee let it, not only below."""
+    if floor is None:
+        ankle=target
+        gone=[t-h for h,t in zip(hip,target)]
+        ahead=gone[0]*forward[0]+gone[1]*forward[1]; size=math.hypot(ahead,gone[2]) or 1.
+        # The knee bends forwards of the line from hip to ankle.
+        bend=(-gone[2]/size*forward[0],-gone[2]/size*forward[1],ahead/size)
+    else:
+        ankle=leg_target(hip,target,floor,upper,lower,forward)
+        bend=(*(bend or forward)[:2],0.)
 
     def solve(at):
         return solve_limb(hip,at,bend,upper,lower,max_bend=KNEE_FLEXION)
@@ -143,7 +152,7 @@ def solve_leg(hip, target, floor, upper, lower, forward, side, bend=None):
         return knee,end
     # Shorten the requested excursion towards a grounded stance. Re-solve
     # both segments so a joint limit cannot separate the ankle from the knee.
-    rest=leg_target(hip,(hip[0],hip[1],floor),floor,upper,lower,forward)
+    rest=(hip[0],hip[1],hip[2]-.999*(upper+lower)) if floor is None else leg_target(hip,(hip[0],hip[1],floor),floor,upper,lower,forward)
     knee,end=solve(rest)
     low,high=0.,1.
     for _ in range(18):
@@ -158,8 +167,11 @@ def solve_leg(hip, target, floor, upper, lower, forward, side, bend=None):
     return knee,end
 
 
-def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None, foot_pitch=None, bend=None):
+def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None, foot_pitch=None, bend=None, fallen=None):
     """Pose existing leg spheres from the same hip, knee and foot target.
+
+    ``fallen`` is (pitch of level turf to a falling body, how far it still
+    holds its foot as the gait does, how far its leg has gone loose).
 
     Segment lengths scale with stature; no new colliders.
     This is an experimental geometric pose, not a contact constraint.
@@ -179,11 +191,17 @@ def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None
     inward=(LAYOUT_HIP-HIP_JOINT)*height*(1 if side=='left' else -1)
     hip=(hip[0]+inward*forward[1],hip[1]-inward*forward[0],hip[2])
     # The ankle never sinks below its standing height in a boot.
-    knee,end=solve_leg(hip,target,ground+ankle_height(height),upper,lower,forward,side,bend)
+    knee,end=solve_leg(hip,target,ground+ankle_height(height) if fallen is None else None,upper,lower,forward,side,bend)
     from dataclasses import replace
     shin_axis=tuple(k-e for k,e in zip(knee,end))
-    pitch,roll=ankle_tilt(shin_axis,forward,1.,1.,side)
-    if foot_pitch is not None:
+    pitch,roll=ankle_tilt(shin_axis,forward,1.,1.,side,fallen[0] if fallen else 0.)
+    if fallen is not None:
+        _,held,loose=fallen
+        shin_pitch=-math.atan2(sum(a*b for a,b in zip(shin_axis,forward[:2])),shin_axis[2])
+        # Toes half pointed once nothing presses on the sole.
+        pitch+=held*(foot_pitch[0]-pitch)+loose*(shin_pitch-ANKLE_PLANTARFLEXION/2-pitch)
+        roll*=(1-held)*(1-loose)
+    elif foot_pitch is not None:
         # A boot keeps the pitch its gait gives it, but for its share in an action.
         given,share,*on_shin=foot_pitch
         if on_shin: given-=math.atan2(sum(a*b for a,b in zip(shin_axis,(foot_forward or forward)[:2])),shin_axis[2])
