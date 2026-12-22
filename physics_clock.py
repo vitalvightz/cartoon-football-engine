@@ -157,13 +157,16 @@ def press_players(players, time, dt):
     """Bodies touching at ``time`` push each other apart for ``dt``, equally
     and oppositely; how far each one gives way follows from its mass, its
     push on the turf and its balance."""
-    bodies,pushes,caught={},{},{}
+    bodies,pushes,caught,awaited={},{},{},{}
     def body(key):
         if key not in bodies: bodies[key]=body_parts(players[key],body_zones(key,players[key],time))
         return bodies[key]
     def reach(player):
         return player.height*(1.1 if player.dive is not None else .5)
     for (a,first),(b,second) in combinations(players.items(),2):
+        for key,one,other in ((a,first,second),(b,second,first)):
+            push=one.foresees(other)
+            if push is not None and math.hypot(*push)>math.hypot(*awaited.get(key,(0.,0.))): awaited[key]=push
         if math.dist(first.position,second.position)>reach(first)+reach(second): continue
         (firm_a,limbs_a),(firm_b,limbs_b)=body(a),body(b)
         closing=tuple(v-u for u,v in zip(first.state[2:],second.state[2:]))
@@ -187,7 +190,8 @@ def press_players(players, time, dt):
             impulse=tuple(force*n*dt for n in normal)
             pushes.setdefault(a,[]).append((impulse,height))
             pushes.setdefault(b,[]).append((tuple(-i for i in impulse),height))
-    return {key:player.pushed(pushes.get(key,()),time,dt,caught.get(key)) if key in pushes or key in caught or player.sway is not None else player
+    return {key:player.pushed(pushes.get(key,()),time,dt,caught.get(key)) if key in pushes or key in caught or player.sway is not None
+            else replace(player,awaited=awaited.get(key,(0.,0.))) if key in awaited or any(player.awaited) else player
             for key,player in players.items()}
 
 

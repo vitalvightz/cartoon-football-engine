@@ -652,6 +652,10 @@ HIP_HEIGHT=.53
 TRUNK_INERTIA=.037      # trunk, head and arms about the hips, of mass*stature^2 (Winter)
 # Balance answers a push with a delay of 200 ms (Hof et al. 2010).
 BALANCE_RATE=5.
+# A collision seen coming is got ready for from about .3 s before it (Santos
+# et al. 2010), by a player of average reactions; the eyes take in about 100
+# degrees to each side. Trunks meet about BODY_WIDTH apart.
+READY,FIELD_OF_VIEW,BODY_WIDTH=.3,math.radians(100),.5
 
 
 def body_mass(height, strength=None):
@@ -686,6 +690,11 @@ class PhysicalPlayer:
     # under, m/s; how much of it is the body turning over them; the push they
     # answer it with, m/s^2. None: balanced.
     sway: tuple | None = None
+    # The push (x, y), m/s^2, of a collision it sees coming, and how long it
+    # takes to react (s), which sets how early it gets ready for one.
+    awaited: tuple = (0.,0.)
+    reaction: float = .28
+    freshness: float = 1.   # share of its strength and balance left
 
     @property
     def position(self):
@@ -706,7 +715,10 @@ class PhysicalPlayer:
             # longer look ahead uses the stride's average, one body weight.
             from body import flight_time
             limits.update(load=self.gait.rise[2],coast=flight_time(math.hypot(*self.state[2:]),self.height,self.gait.style))
-            if self.sway is not None: limits.update(self._braced(limits))
+            if self.sway is not None:
+                # Leaning into a body, the feet push harder than they run.
+                limits.update({name:max(limits[name],self.bracing) for name in ('accel','brake','lateral_accel') if limits.get(name) is not None})
+                return self._step_gait(self._braced(self._move(start, end, metrics=metrics, **limits), end-start), start, end)
         return self._step_gait(self._move(start, end, metrics=metrics, **limits), start, end)
 
     @property
@@ -717,18 +729,38 @@ class PhysicalPlayer:
     @property
     def bracing(self):
         """The hardest it can push along the ground against a body, m/s^2."""
-        return BRACE[0]+BRACE[1]*(STRENGTH if self.strength is None else min(1.,max(0.,self.strength/99)))
+        return self.freshness*(BRACE[0]+BRACE[1]*(STRENGTH if self.strength is None else min(1.,max(0.,self.strength/99))))
 
-    def _braced(self, limits):
-        """Movement limits of a body pushing back at a contact.
+    @property
+    def _met(self):
+        """The lasting push of another body its feet mean to meet, over g:
+        the next step goes where that can come from. (A knock is stepped
+        under by the stride itself, at the velocity it gave.)"""
+        return tuple(-a/GRAVITY for a in (self.sway[4:] if self.sway else self.awaited))
 
-        Leaning into it, the feet push harder than they do unopposed, up to
-        ``bracing``; what keeps the body upright is not there to steer it.
-        """
-        spare=1-min(1.,self.imbalance)
-        extra=math.hypot(*self.sway[4:])
-        return {name:max(1e-6,spare*max(limits[name],min(self.bracing,limits[name]+extra)))
-                for name in ('accel','brake','lateral_accel') if limits.get(name) is not None}
+    def _answer(self, gait, load):
+        """(direction its feet answer its sway in, how hard they mean to,
+        how hard they can from where they stand), m/s^2."""
+        ux,uy,_,_,ax,ay=self.sway
+        rx,ry=ax+2*BALANCE_RATE*ux,ay+2*BALANCE_RATE*uy
+        size=math.hypot(rx,ry)
+        if not size: return (0.,0.),0.,0.
+        along=(rx/size,ry/size)
+        most=self.bracing*min(1.,load)
+        if gait is not None:
+            from body import footing
+            most=min(most,load*GRAVITY*footing(gait,along,self.position,self.facing,self.height))
+        return along,size,most
+
+    def _braced(self, after, dt):
+        """``after`` this tick's own movement, with no more push against its
+        sway than its feet can give."""
+        if after.dive is not None or after.jump is not None: return after
+        along,_,most=self._answer(self.gait,self.gait.rise[2])
+        over=-sum((v-u)*a for u,v,a in zip(self.state[2:],after.state[2:],along))-most*dt
+        if over<=0: return after
+        x,y,vx,vy=after.state
+        return replace(after,state=(x+along[0]*over*dt/2,y+along[1]*over*dt/2,vx+along[0]*over,vy+along[1]*over))
 
     @property
     def imbalance(self):
@@ -752,7 +784,30 @@ class PhysicalPlayer:
         lean=1/math.hypot(ahead/math.tan(RECOVERY_LEAN['front' if ahead>=0 else 'back']),across/math.tan(RECOVERY_LEAN['side'])) if length else 1.
         rating=BALANCE if self.balance is None else min(1.,max(0.,self.balance/99))
         centre=CENTRE_OF_MASS*self.height
-        return lean*math.sqrt(GRAVITY*centre)*(BALANCE_RANGE[0]+(BALANCE_RANGE[1]-BALANCE_RANGE[0])*rating)
+        return self.freshness*lean*math.sqrt(GRAVITY*centre)*(BALANCE_RANGE[0]+(BALANCE_RANGE[1]-BALANCE_RANGE[0])*rating)
+
+    def foresees(self, other):
+        """The push it gets ready for from ``other``, if it sees them about to
+        collide (Santos et al. 2010), or None."""
+        gap=[b-a for a,b in zip(self.position,other.position)]
+        travel=[b-a for a,b in zip(self.state[2:],other.state[2:])]
+        apart,speed=math.hypot(*gap),math.hypot(*travel)
+        if self.sway is not None or self.dive is not None or not apart or not speed: return None
+        until=-(gap[0]*travel[0]+gap[1]*travel[1])/speed**2
+        miss=abs(gap[0]*travel[1]-gap[1]*travel[0])/speed
+        if until<=0 or miss>=BODY_WIDTH: return None
+        until-=math.sqrt(BODY_WIDTH**2-miss**2)/speed
+        seen=(gap[0]*math.cos(self.facing)+gap[1]*math.sin(self.facing))/apart>math.cos(FIELD_OF_VIEW)
+        if not seen or until>READY+.28-self.reaction: return None
+        # Along the line between them when they meet.
+        meet=[-(g+t*max(0.,until)) for g,t in zip(gap,travel)]
+        size=math.hypot(*meet)
+        closing=sum(m*t for m,t in zip(meet,travel))/size
+        # Standing off its feet by v*sqrt(l/g), it would be balanced once the
+        # hit has changed its speed by v: what a lasting v*sqrt(g/l) asks.
+        knock=closing*other.mass/(self.mass+other.mass)
+        push=min(self.bracing,knock*math.sqrt(GRAVITY/(CENTRE_OF_MASS*self.height)))
+        return tuple(m/size*push for m in meet)
 
     def pushed(self, pushes, time, dt, caught=None):
         """This body after ``pushes`` ((impulse N s, height m), ...) over ``dt``.
@@ -766,7 +821,7 @@ class PhysicalPlayer:
         """
         x=sum(i[0] for i,_ in pushes)/self.mass; y=sum(i[1] for i,_ in pushes)/self.mass
         centre=CENTRE_OF_MASS*self.height
-        ux,uy,wx,wy,ax,ay=self.sway or (0.,)*6
+        ux,uy,wx,wy,ax,ay=self.sway or (0.,0.,0.,0.,*self.awaited)
         size=math.hypot(x,y)
         if self.gait is not None and size:
             # As far as it leans into the push, its weight already meets it.
@@ -785,15 +840,11 @@ class PhysicalPlayer:
         # About the foot it stands or next lands on, a push above the centre of
         # mass tips the body more, and one below it less.
         tip=[sum(i[k]*h for i,h in pushes)/self.mass/centre for k in (0,1)]
-        # Proportional and integral feedback, critically damped.
-        ax+=BALANCE_RATE**2*ux*dt; ay+=BALANCE_RATE**2*uy*dt
-        rx,ry=ax+2*BALANCE_RATE*ux,ay+2*BALANCE_RATE*uy
-        most=self.bracing*min(1.,load)
-        size=math.hypot(rx,ry)
-        if size>most:
-            # All they have: the rest is not stored up for later.
-            rx,ry=rx*most/size,ry*most/size
-            kept=min(1.,self.bracing/max(1e-9,math.hypot(ax,ay))); ax*=kept; ay*=kept
+        # It meets the push it feels, up to what it can give, and what is left over.
+        felt=min(1.,self.bracing*dt/max(1e-9,math.hypot(x,y)))/dt
+        ax+=(x*felt-ax)*BALANCE_RATE*dt; ay+=(y*felt-ay)*BALANCE_RATE*dt
+        along,wanted,most=replace(self,sway=(ux,uy,wx,wy,ax,ay))._answer(gait,load)
+        rx,ry=(min(wanted,most)*a for a in along)
         ux+=tip[0]; uy+=tip[1]; wx+=tip[0]-x; wy+=tip[1]-y
         before=math.hypot(ux,uy)
         ux-=rx*dt; uy-=ry*dt
@@ -814,7 +865,7 @@ class PhysicalPlayer:
             turn=[sum(i[k]*(h-HIP_HEIGHT*self.height) for i,h in pushes)/(TRUNK_INERTIA*self.mass*self.height**2) for k in (0,1)]
             gait=replace(gait,velocity=(gait.velocity[0]+x,gait.velocity[1]+y),
                          lean_rate=tuple(r+turn[0]*a[0]+turn[1]*a[1] for r,a in zip(gait.lean_rate,(forward,right))))
-        after=replace(self,state=(*self.state[:2],vx,vy),gait=gait,sway=None if down else sway)
+        after=replace(self,state=(*self.state[:2],vx,vy),gait=gait,sway=None if down else sway,awaited=(0.,0.))
         if after.imbalance<=1 or self.jump is not None and time<self.jump.landing_at: return after
         return after._fall((ux,uy),time)
 
@@ -847,11 +898,27 @@ class PhysicalPlayer:
                                                arm_rate=(0.,)*4,pelvis_rate=(0.,)*2))
             fade=((1-dive.laid_out(end))/max(1e-9,1-dive.laid_out(start)) if dive.fall and end<dive.landing_at
                   else math.exp(-(end-start)/STRIDE_FADE))
-            lean=tuple(x*fade for x in self.gait.lean) if dive.fall else self.gait.lean
-            return replace(after, gait=replace(self.gait,velocity=tuple(v*fade for v in self.gait.velocity),lean=lean,**feet))
-        from body import step_gait, LOWEST_HIPS
-        after=replace(after, gait=step_gait(self.gait, after.position, after.state[2:], after.facing, after.height, start, end))
-        gait=after.gait
+            gait=replace(self.gait,velocity=tuple(v*fade for v in self.gait.velocity),**feet)
+            if dive.fall:
+                # Trunk and arms come to lie along the body too.
+                gait=replace(gait,lean=tuple(x*fade for x in gait.lean),arms=gait.arms and tuple(x*fade for x in gait.arms))
+            return replace(after, gait=gait)
+        from body import step_gait, landed_short, LOWEST_HIPS
+        pose=after.position,after.state[2:],after.facing,after.height
+        gait=step_gait(self.gait, *pose, start, end, self._met)
+        after=replace(after, gait=gait)
+        short=landed_short(self.gait,gait,*pose,end) if after.sway is not None else None
+        if short is not None:
+            # A step taken for the velocity a knock gave puts the feet back
+            # under it, but for what the trunk still turns and as far as the
+            # leg could not go where it was needed (Hof et al. 2010).
+            ux,uy,*rest=after.sway
+            size=math.hypot(ux,uy)
+            if size:
+                rate=math.sqrt(GRAVITY/(CENTRE_OF_MASS*self.height))
+                left=max(0.,sum((w+s*rate)*u for w,s,u in zip(rest,short,(ux,uy)))/size**2)
+                if after.imbalance>1: return after._fall((ux,uy),end)
+                if left<1: after=replace(after,sway=(ux*left,uy*left,*rest))
         if (after.jump is None and gait.left.lift is not None and gait.right.lift is not None
                 and gait.rise is not None and gait.rise[0]<-LOWEST_HIPS*after.height):
             # Lower than its legs ever carry it, with neither foot down to

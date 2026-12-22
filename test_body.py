@@ -1,5 +1,6 @@
 import math
 import unittest
+from dataclasses import replace
 from body import solve_limb
 
 class BodyGeometryTests(unittest.TestCase):
@@ -319,13 +320,45 @@ class PlayerContactTests(unittest.TestCase):
         self.assertEqual(self.falls(rows,'a')+self.falls(rows,'b'),[])
 
     def test_the_stronger_player_wins_a_sustained_push(self):
+        # They walk into each other, get their feet back and lean in; one that
+        # does so harder, or weighs more, gains ground.
         moved={}
-        for a,b in ((75,75),(95,40),(40,95)):
-            rows=self.run_pair(self.player(20.,34.,0.,0.,(20.45,34.),strength=a),self.player(20.5,34.,0.,0.,(20.05,34.),math.pi,strength=b),.5)
-            moved[a]=sum(p.position[0] for p in rows[-1][1].values())/2-20.25
-        self.assertLess(abs(moved[75]),.01)
-        self.assertGreater(moved[95],.05)
-        self.assertLess(moved[40],-.05)
+        for a,b,mass in ((75,75,76.),(95,40,76.),(40,95,76.),(75,75,90.)):
+            rows=self.run_pair(self.player(20.,34.,0.,0.,(23.,34.),strength=a,mass=mass),self.player(20.6,34.,0.,0.,(17.6,34.),math.pi,strength=b,mass=76. if mass==76. else 65.),2.)
+            self.assertEqual(self.falls(rows,'a')+self.falls(rows,'b'),[])
+            moved[a,mass]=sum(p.position[0] for p in rows[-1][1].values())/2-20.3
+        self.assertLess(abs(moved[75,76.]),.12)
+        self.assertGreater(moved[95,76.],moved[75,76.]+.1)
+        self.assertLess(moved[40,76.],moved[95,76.]-.2)
+        self.assertGreater(moved[75,90.],.4)
+
+    def test_feet_push_only_from_where_they_stand(self):
+        from body import steady_gait, footing
+        gait=steady_gait((20.,34.),(0.,0.),0.,1.8,0.,0.)
+        # Upright, a sole reaches a little ahead of the ankle, less behind it.
+        self.assertTrue(.1<footing(gait,(1.,0.),(20.,34.),0.,1.8)<.25)
+        self.assertLess(footing(gait,(-1.,0.),(20.,34.),0.,1.8),footing(gait,(1.,0.),(20.,34.),0.,1.8))
+        # A foot set back meets a push from the front.
+        back=replace(gait,left=replace(gait.left,anchor=(gait.left.anchor[0]-.4,gait.left.anchor[1])))
+        self.assertGreater(footing(back,(-1.,0.),(20.,34.),0.,1.8),.35)
+        air=replace(gait,**{s:replace(getattr(gait,s),lift=0.,land=.5) for s in ('left','right')})
+        self.assertEqual(footing(air,(1.,0.),(20.,34.),0.,1.8),0.)
+
+    def test_only_a_collision_seen_coming_is_got_ready_for(self):
+        still=self.player(20.,34.,0.,0.,(20.,34.))
+        far,near,behind=(self.player(x,34.,v,0.,(20.,34.)) for x,v in ((26.,-4.),(21.2,-4.),(18.8,4.)))
+        self.assertIsNone(still.foresees(far))
+        self.assertIsNone(still.foresees(behind))
+        self.assertLess(still.foresees(near)[0],0.)
+        passing=self.player(21.2,35.5,-4.,0.,(10.,35.5))
+        self.assertIsNone(still.foresees(passing))
+        # Slower reactions leave less time for it.
+        self.assertIsNone(replace(still,reaction=.45).foresees(near))
+
+    def test_tired_players_brace_and_balance_less(self):
+        fresh,tired=(replace(self.player(20.,34.,0.,0.,(20.,34.)),freshness=f) for f in (1.,.88))
+        self.assertAlmostEqual(tired.bracing/fresh.bracing,.88)
+        self.assertAlmostEqual(tired.balance_limit((1.,0.))/fresh.balance_limit((1.,0.)),.88)
 
     def test_a_hard_hit_topples_and_a_soft_one_does_not(self):
         for speed,down in ((1.,False),(5.,True)):
@@ -353,7 +386,8 @@ class PlayerContactTests(unittest.TestCase):
                     before=zones
                 if self.falls(rows,key):
                     self.assertLess(lowest,.4)
-                    self.assertIsNone(rows[-1][1][key].dive)
+                    # Up again (they may well run into each other once more).
+                    self.assertTrue(any(p[key].dive is None for t,p,_ in rows if t>self.falls(rows,key)[0]))
 
     def test_a_body_with_no_foot_down_falls_rather_than_sinking(self):
         # Pushing on over a man it has knocked down, it finds no footing.
