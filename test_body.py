@@ -773,6 +773,35 @@ class PlayerContactTests(unittest.TestCase):
         self.assertTrue(meet(math.pi/2,6.,.4)[1])
         self.assertFalse(meet(math.radians(20),8.,.2)[0])
 
+    def test_a_slide_seen_early_enough_is_stepped_out_of_the_way_of(self):
+        from ball import BallState, BALL_RADIUS, DEFAULT_SURFACE
+        from physics_clock import plan_ground_touch, with_gait
+        from unittest.mock import patch
+        def meet(speed,arrives,late,reaction):
+            """(what it meant to change, its legs, fell, where it got to) of a
+            player at ``speed`` a slide crosses ``late`` m short of."""
+            angle=math.radians(130); c,s=math.cos(angle),math.sin(angle); mx,my=30+speed*arrives-late,34.; back=6*arrives+.75
+            with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+                there=(30+speed*10,34.) if speed else (30.,34.)
+                one=replace(self.player(30.,34.,speed,0.,there,0.),reaction=reaction)
+                if speed: one=replace(one,active=replace(one.active,arrival=(speed,0.),expected_at=10.))
+                one=with_gait('b',one,0.)
+                slider=with_gait('a',self.player(mx-c*back,my-s*back,6*c,6*s,(mx+c,my+s),angle),0.)
+                slider=plan_ground_touch(BallState((mx+.25*c,my+.25*s,BALL_RADIUS)),slider,'a',(c,s),action='tackle_contact',quality=.75,delay=.02,
+                                         limits=self.limits,time_origin=0.,surface=DEFAULT_SURFACE,technique='sliding')
+            rows=self.run_pair(slider,one,1.2); bodies=[p['b'] for _,p,_ in rows]
+            meant=next((q.swerve[0] for q in bodies if q.swerve),None)
+            caught=any(f.caught is not None for q in bodies for f in (q.gait.left,q.gait.right))
+            return meant and meant.arrival,caught,bool(self.falls(rows,'b')),bodies[-1].position
+        # Standing, it steps aside; seen too late, it is caught where it stands.
+        meant,caught,fell,(x,y)=meet(0.,.7,0.,.2)
+        self.assertIsNotNone(meant); self.assertEqual((caught,fell),(False,False)); self.assertGreater(math.dist((x,y),(30.,34.)),.4)
+        meant,caught,_,_=meet(0.,.55,0.,.35)
+        self.assertIsNone(meant); self.assertTrue(caught)
+        # Walking, it holds back and lets the slide go by in front.
+        _,caught,fell,(x,_)=meet(1.5,.65,-.3,.2)
+        self.assertEqual((caught,fell),(False,False)); self.assertLess(x,31.5)
+
     def slide_alone(self, ball, speed=5., still=None, secs=2.4, **how):
         """The planned slider of a slide at ``ball`` and the clock's
         (time, slider, ball) of it."""

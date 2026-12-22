@@ -851,6 +851,12 @@ LIGHT_TOUCH=.25
 # far it readily draws its feet up (stature), how high it jumps when that is
 # not known (m), and how upset it can be and still try (estimates).
 HOP_BERTH,HOP_TUCK,HOP_HEIGHT,HOP_BALANCE=.12,.22,.45,.5
+HOP_ARMS=.6     # how far its arms come out as it goes over, 1 as in a fall (estimate)
+# A standing player springs so long (s) before it is there at the earliest.
+HOP_SPARE=.12
+# Going round it instead: how far off it means to pass (stature, estimate)
+# and the changes of velocity it weighs up, m/s, the least that does first.
+SWERVE_BERTH,SWERVES=.16,(1.,2.,3.,4.5)
 
 
 def body_mass(height, strength=None):
@@ -948,6 +954,7 @@ class PhysicalPlayer:
     wet: float = 0.         # its kit and skin: 0 dry, 1 soaked
     grip: float = TRACTION  # hardest horizontal push of its boots, over their load
     hurt: tuple | None = None   # (part hit, how hard 0-1, when) of the last knock worth feeling
+    swerve: tuple | None = None     # (PlayerIntent, until when) that takes it round something in its way
     theatre: float = 0.     # how much it makes of a fall: 0 nothing, 1 all it can
     spin: float = 0.        # rad/s to the left, as an off-centre hit turned it
     arms: tuple = (None,None)       # Reach meant for the left and right arm
@@ -1182,46 +1189,117 @@ class PhysicalPlayer:
         push=sure*min(self.bracing,knock*math.sqrt(GRAVITY/self.centre))
         return tuple(m/size*push for m in meet)
 
-    def hops(self, other, parts, since, time):
-        """This player, set to go over ``other``, who lies or slides in its way
-        and whom it has seen there ``since`` then, or None. ``parts`` are the
-        (centre, radius) of ``other``'s body."""
+    def avoids(self, other, parts, since, time, limits):
+        """This player, set to keep clear of ``other``, who lies or slides in
+        its way and whom it has seen there ``since`` then, or None.
+
+        ``parts`` gives the (centre, radius) of ``other``'s body as it will be
+        laid out so long from now. It goes round, speeds up, holds back or
+        hops over: whichever changes its velocity least of those that the foot
+        it is on and the time left allow.
+        """
         gait,(x,y),(vx,vy)=self.gait,self.position,self.state[2:]
         if gait is None or gait.rise is None or gait.hop or self.dive is not None or self.jump is not None or self.control is not None: return None
-        if time-since<self.reaction or self.imbalance>HOP_BALANCE: return None
-        from body import HIP, SHIN, KNEE_FLEXION, LEG_FORCE, gait_timing, hop_share, meeting_rise, stance_left
-        leaves=stance_left(gait,(vx,vy),(x,y),self.facing,self.height)
-        if leaves is None: return None
+        if time-since<self.reaction or self.imbalance>HOP_BALANCE or self.swerve is not None and time<self.swerve[1]: return None
         (ux,uy),decel=other.state[2:],other.dive.ground_decel; pace=math.hypot(ux,uy)
-        def under(t):
+        shapes=[parts(t) for t in (.1,.3,.6)]
+        def under(t,berth=HOP_BERTH,off=(0.,0.)):
             # How high what lies under it then is.
             gone=(min(t,pace/decel)-decel*min(t,pace/decel)**2/2/pace) if pace and decel else t
-            at=(x+vx*t-ux*gone,y+vy*t-uy*gone)
-            return max((c[2]+r for c,r in parts if math.dist(at,c[:2])<r+HOP_BERTH*self.height),default=0.)
+            at=(x+vx*t+off[0]-ux*gone,y+vy*t+off[1]-uy*gone)
+            return max((c[2]+r for c,r in shapes[(t>.2)+(t>.45)] if math.dist(at,c[:2])<r+berth*self.height),default=0.)
         times=[n*.02 for n in range(1,41)]; high=[under(t) for t in times]
         way=[t for t,h in zip(times,high) if h]
-        if not way or way[0]<=leaves: return None
+        if not way: return None
+        up,over=self._over(times,high,way)
+        around=self._round(under,times,way,time,{**limits,**(self.capacity or {})},up)
+        return over if around is None else replace(self,swerve=around)
+
+    def _round(self, under, times, way, time, limits, most):
+        """(intent, until when) of the least change of velocity that keeps it
+        clear of what is ``under`` its path, no more than ``most``, or None."""
+        from body import SIDES, gait_timing
+        gait,(x,y),(vx,vy)=self.gait,self.position,self.state[2:]; speed=math.hypot(vx,vy)
+        _,period,duty=gait_timing(speed,self.height,gait.style)
+        def pushes(side):
+            # When that foot can next push: a step is steered as it lands.
+            foot=getattr(gait,side); down=foot.lift is None
+            if not speed: return 0.
+            if down and ((dict(SIDES)[side]+duty-gait.phase)%1)>duty/2: return 0.
+            land=foot.land if not down else dict(SIDES)[side]+math.ceil(gait.phase-dict(SIDES)[side])
+            return max(0.,land-gait.phase)*period
+        when={side:pushes(side) for side,_ in SIDES}
+        (fx,fy),(rx,ry)=(a[:2] for a in body_frame(self.facing)[:2])
+        for change in SWERVES:
+            if change>most: break
+            best=None
+            for n in range(8):
+                ahead,right=math.cos(n*math.pi/4),math.sin(n*math.pi/4)
+                # Holding back it stops at the most, unless it stood already.
+                along=vx*fx+vy*fy; size=min(change,along) if n==4 and along>1. else change
+                wx,wy=vx+size*(ahead*fx+right*rx),vy+size*(ahead*fy+right*ry); goes=math.hypot(wx,wy)
+                if goes>limits['top']: continue
+                # Off the right foot to the left, off the left foot to the right.
+                delay=when['left'] if right>.1 else when['right'] if right<-.1 else min(when.values())
+                if delay>=way[0]: continue
+                brake=limits['brake']*(1-(limits.get('brake_taper') or 0.)*min(1.,speed/limits['top'])**2)
+                drive=limits['accel']*max(.05,1-(speed/limits['top'])**(limits.get('falloff') or 2.))
+                back=brake if along>-size*ahead-1e-9 else limits['accel']*BACK_ACCEL_SHARE
+                hard=1/math.hypot(ahead/(drive if ahead>0 else back),right/min(limits['accel'],limits.get('lateral_accel') or limits['accel']))
+                def off(t,delay=delay,hard=hard,size=size,ahead=ahead,right=right):
+                    gone=max(0.,t-delay); took=min(gone,size/hard); far=hard*took*took/2+size*(gone-took)
+                    return far*(ahead*fx+right*rx),far*(ahead*fy+right*ry)
+                if any(under(t,SWERVE_BERTH,off(t)) for t in times): continue
+                # Of those that do, the soonest begun.
+                if best is None or delay<best[0]: best=delay,(wx,wy),goes
+            if best is not None:
+                delay,went,goes=best
+                target=(x+went[0]*2,y+went[1]*2) if goes>.3 else (x,y)
+                return PlayerIntent(target,self.facing,time,delay,arrival=went if goes>.3 else None),time+way[-1]+.02
+        return None
+
+    def _over(self, times, high, way):
+        """(the speed it must leave the turf with to go over what is ``high``
+        in its ``way``, this player set to, or None if it is not time yet)."""
+        no=math.inf,None
+        gait,(x,y),(vx,vy)=self.gait,self.position,self.state[2:]
+        from body import HIP, SHIN, KNEE_FLEXION, LEG_FORCE, SPRINGS, gait_timing, hop_share, meeting_rise, stance_left
+        down=sum(f.lift is None for f in (gait.left,gait.right))
+        if not down: return no
+        left=leaves=stance_left(gait,(vx,vy),(x,y),self.facing,self.height); springs=leaves is None
+        if springs:
+            # Standing or walking, it dips and springs, as long as that takes.
+            fall,drive=SPRINGS[0]*GRAVITY,SPRINGS[down]*GRAVITY
+            takes=lambda up: up/math.sqrt(1+drive/fall)*(1/fall+1/drive)+up/drive
+        elif way[0]<=leaves: return no
         _,period,_=gait_timing(math.hypot(vx,vy),self.height,gait.style)
         # There is another step to take first.
-        if leaves+period/2<way[0]-.06: return None
+        waits=not springs and leaves+period/2<way[0]-.06
+        # That one leaves the turf last before it.
+        if waits: left=leaves=leaves+math.floor((way[0]-.02-leaves)/(period/2))*period/2
         leap=self.leap or dict(height=HOP_HEIGHT,agility=AGILITY,balance=BALANCE)
-        base,gain,_=TAKEOFF['one']; top=self.capacity['top'] if self.capacity else 9.
+        base,gain,_=TAKEOFF['two' if down==2 else 'one']; top=self.capacity['top'] if self.capacity else 9.
         most=(base+(0. if self.leap else gain))*math.sqrt(2*GRAVITY*jump_height(leap,math.hypot(vx,vy),top))
         # What its leg can still give before that foot leaves (a half sine's mean).
-        most=min(most,gait.rise[1]+(LEG_FORCE*2/math.pi-1)*GRAVITY*leaves)
-        if most<=.3: return None
+        if not springs: most=min(most,gait.rise[1]+(LEG_FORCE*2/math.pi-1)*GRAVITY*leaves)
+        if most<=.3: return no
         end=next((t for t,h in zip(times,high) if t>way[0] and not h),way[-1]); tall=max(high)+.03
         fold=(HIP-SHIN*math.sin(KNEE_FLEXION))*self.height
-        up,clear=most,fold; meets=meeting_rise(gait,'left',(x,y),(vx,vy),self.facing,self.height)-gait.rise[0]
+        up,clear,over=most,fold,False; meets=meeting_rise(gait,'left',(x,y),(vx,vy),self.facing,self.height)-gait.rise[0]
         def raised(t,rises):
             # How far its feet are up then.
+            leaves=takes(rises*GRAVITY) if springs else left
             flight=rises+math.sqrt(2*max(0.,GRAVITY*rises**2/2-meets)/GRAVITY)
             return hop_share(t-leaves,leaves+flight-t)
         for n in range(4,int(most*10)+1):
             rises=n/10/GRAVITY; share=min(raised(t,rises) for t in (way[0],end))
             # As low as it can, its feet drawn up no more than is easy.
-            if share>0 and tall/share<=HOP_TUCK*self.height+n*n/200/GRAVITY: up,clear=n/10,tall/share; break
-        return replace(self,gait=replace(gait,hop=(up,clear)))
+            if share>0 and tall/share<=HOP_TUCK*self.height+n*n/200/GRAVITY: up,clear,over=n/10,tall/share,True; break
+        if springs:
+            if takes(up)>=way[0]: return no
+            waits=takes(up)<way[0]-HOP_SPARE
+        # One that will not clear it is a last resort.
+        return up if over else math.inf,None if waits else replace(self,gait=replace(gait,hop=(up,clear)))
 
     def pushed(self, pushes, time, dt, caught=()):
         """This body after ``pushes`` ((impulse N s, height m, angular impulse
@@ -1436,8 +1514,9 @@ class PhysicalPlayer:
         falling=self.dive if self.dive is not None and self.dive.fall else None
         if falling is not None: off,size=falling.direction,float(end<falling.landing_at)
         elif self.sway is not None: off,size=self.sway[:2],min(1.,self.imbalance)
+        elif gait.hop: off,size=body_frame(self.facing)[0][:2],HOP_ARMS
         else: size=0.
-        if size and end-self.upset_at>=ARM_LATENCY*self.reaction/REACTION:
+        if size and (gait.hop or end-self.upset_at>=ARM_LATENCY*self.reaction/REACTION):
             forward,right,_=body_frame(self.facing); length=math.hypot(*off)
             wanted=tuple(size*(off[0]*a[0]+off[1]*a[1])/length for a in (forward,right))
         was=self.gait
@@ -1577,6 +1656,12 @@ class PhysicalPlayer:
             if end>jump.landing_at:
                 return current._move(jump.landing_at,end,metrics=metrics,**limits)
             return current
+        if self.swerve is not None and start<self.swerve[1]:
+            # Out of something's way first; what it was about waits.
+            intent,_=self.swerve; intent=intent if intent.ready_at<=start else self.active
+            state,facing,_=predict_player_movement(self.state,self.facing,intent,None,start,end,**limits)
+            late=self.pending is not None and self.pending.ready_at<=end
+            return replace(self,state=state,facing=facing,active=self.pending if late else self.active,pending=None if late else self.pending)
         if metrics is None:
             state, facing, active = predict_player_movement(
                 self.state, self.facing, self.active, self.pending, start, end, **limits)
@@ -1607,7 +1692,7 @@ class PhysicalPlayer:
         same partial tick: identical arithmetic, without re-simulating from
         ``start`` for each time. ``times`` must be ascending.
         """
-        if self.dive is not None or self.jump is not None:
+        if self.dive is not None or self.jump is not None or self.swerve is not None:
             return [self.advance(start, t, **limits) for t in times]
         first = math.floor(start/dt)
         grid = [(start, self.state, self.facing, self.active, self.pending)]

@@ -448,7 +448,7 @@ def give_way(players,near,zones,time,dt):
 HOP_SIGHT=9.   # m; no hop starts further off than this
 
 
-def press_players(players, time, dt, before):
+def press_players(players, time, dt, before, limits):
     """Bodies touching at ``time`` push each other apart for ``dt``, equally
     and oppositely; how far each one gives way follows from its mass, its
     push on the turf and its balance. ``before`` is where they were a tick ago."""
@@ -480,10 +480,10 @@ def press_players(players, time, dt, before):
             push=one.foresees(other,one.sure_of(rival,time))
             if push is not None and math.hypot(*push)>math.hypot(*awaited.get(key,(0.,0.))): awaited[key]=push
             if other.dive is not None and other.dive.launched_at<=time and one.dive is None and math.dist(one.position,other.position)<HOP_SIGHT:
-                # One on the ground in its way it goes over, if it saw them in time.
+                # One on the ground in its way it goes round or over, if it saw them in time.
                 seen=next((since for k,since,last in one.aware if k==rival and time-last<.1),None)
-                hop=None if seen is None else one.hops(other,[(z.centre,z.radius) for z in zones(rival)],max(seen,other.dive.launched_at),time)
-                if hop is not None: players[key]=hop
+                clear=None if seen is None else one.avoids(other,lambda ahead: [(z.centre,z.radius) for z in body_zones(rival,players[rival],time+ahead)],max(seen,other.dive.launched_at),time,limits)
+                if clear is not None: players[key]=clear
         first,second=players[a],players[b]
         if math.dist(first.position,second.position)>reach(first)+reach(second): continue
         near.setdefault(a,[]).append(b); near.setdefault(b,[]).append(a)
@@ -617,7 +617,7 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
     snapshots={key:player.advance(absolute_start,time_origin+end,**limits)
                for key,player in players.items()}
     if CONNECTED_LEG_GEOMETRY and body_contacts and end>start:
-        snapshots=press_players(snapshots,time_origin+end,end-start,players)
+        snapshots=press_players(snapshots,time_origin+end,end-start,players,limits)
     return updated,snapshots,events
 
 def _upright_body_zones(key, player, time, *, include_control=True):
@@ -834,8 +834,8 @@ def fall_arms(zones,player,time,frame,shift):
         behind=-sum((p-s)*(sign*r+.5*f) for p,s,r,f in zip(turf,local,right,forward))/max(1e-6,1.12*math.dist(turf,local))
         goal=round_front(local,turf,fold,max(tucks,ease(clamp((behind-.2)/.5,0.,1.))),forward)
         held=nursing(player,time)
-        if held:
-            # Both hands go to it, one above the other or one either side.
+        if held and not player.hurt[0].startswith((side+'_arm',side+'_hand')):
+            # Both hands go to it, one above the other or one either side (a hurt arm holds nothing).
             sore=[z for z in zones if z.zone==player.hurt[0]]; z=sore[0 if side=='left' else -1]
             aim=[a-c+(len(sore)<2)*sign*.1*h*r for a,c,r in zip(local,z.centre,right)]; size=math.hypot(*aim)
             goal=round_front(local,goal,tuple(c+(z.radius+.03*h)*v/size for c,v in zip(z.centre,aim)),held,forward)

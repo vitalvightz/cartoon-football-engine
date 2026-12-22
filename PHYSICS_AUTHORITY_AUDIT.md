@@ -584,12 +584,31 @@ Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), 
 | Reaction .2 s, from the side or front (6) | 6 | 2 | 1 | 3 |
 | Reaction .35 s, from the side or front (6) | 2 | 0 | 1 | 5 |
 | From behind, either reaction (6) | 0 | 0 | 2 | 4 |
-| No hop allowed, all nine | 0 | 0 | 3 | 6 |
+| No hop allowed, all nine | 0 | 0 | 4 | 5 |
 
 - So a hop is no guarantee, and against a slide that would only have clipped him it can cost more than it saves. Young adults stepped over a sudden obstacle about 20% of the time with .2 s of warning and 97% with .45 s (Chen et al. 1994).
 - A leg fully taken up with stopping a collapse still drove the body back under its trunk, so a clipped runner sped up from 7.7 to 8.8 m/s while falling. That push now has only what the leg has left, as the running push already did.
 - Small knocks at 5 m/s: hits of .5-1 m/s sideways cost 9-26% of the balance limit, 2 m/s about half (a 2 m stumble, stays up), 3 m/s a fall. A player standing still and quite unaware is on the edge at 1.8 m/s (4 of 6 fall; 3 of 6 before the falls were reworked) and never falls at 1.2 m/s.
-- Open: no hop from standing or walking, no sidestep or chopped step, and it is a reflex, not a choice. A runner clipped at 8 m/s can go on for most of a second with his hips 30-40 cm low, hardly slowing. Letting a bent leg push less (it does: peak squat force falls from 150 to 90 degrees of knee angle, Palmer et al. 2017) ended that but put players down after a 1 m/s knock, so it was taken out. No reference picture of a player hopping a slide has been found to compare with.
+- Open: it is a reflex, not a choice. A runner clipped at 8 m/s can go on for most of a second with his hips 30-40 cm low, hardly slowing. Letting a bent leg push less (it does: peak squat force falls from 150 to 90 degrees of knee angle, Palmer et al. 2017) ended that but put players down after a 1 m/s knock, so it was taken out. Reference: Pexels photo 37980266, a player striding over an opponent on the turf, arms out.
+
+### Keeping clear of a slide
+
+- One reaction, `PhysicalPlayer.avoids`: once he has seen it for his reaction time, he weighs up small changes of velocity in eight directions (sideways, back, on, and between) and a hop, and takes the smallest that clears where the slide will be. So the same rule steps aside, holds back with shorter steps, speeds past or hops.
+- Time and feet decide. A runner steers as a foot lands, to the left off the right foot and to the right off the left one: steering has to be planned a step ahead, stepping over does not (Patla et al. 1991). His own acceleration, braking, turning and jump limit all of it. Arms come from the lean and, in a hop, go out.
+- From standing or walking he dips, then drives up off the feet he has down, at 2.3 body weights off two and 1.8 off one (estimates). A 2.2 m/s hop takes .47 s to leave the turf.
+- 60 slides, reaction .25 s, crossing his path .65 or .8 s on, 12 at each speed:
+
+| Speed, m/s | Changed course (clear) | Hopped (clear) | Did neither (clear) | Fell |
+| --- | --- | --- | --- | --- |
+| 0 | 12 (11) | 0 | 0 | 0 |
+| 1.5 | 12 (10) | 0 | 0 | 1 |
+| 3.5 | 6 (4) | 5 (5) | 1 (0) | 0 |
+| 5 | 6 (6) | 5 (4) | 1 (1) | 0 |
+| 7 | 6 (5) | 6 (1) | 0 | 1 |
+
+- With .55 s, a standing player rarely gets away. He almost never hops: a step aside costs less. With steps switched off the hop works, but he often comes down on a tackler who has stopped under him.
+- Fixed on the way: with both feet down after a hop the foot that had just landed lifted again, and the runner fell with nobody touching him; an arm told to hold itself when it was the part hurt crashed.
+- Open: he plans on the slide going as it goes now and sees only bodies on the ground, not a standing tackle. It is still a reflex; decisions, bravery and wanting the foul do not enter yet.
 
 ### Limbs that moved too fast
 

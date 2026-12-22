@@ -1228,7 +1228,8 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
         for foot in (gait.left, gait.right):
             if foot.lift is not None and quick: rate = min(rate, max(1/period if speed else 0., (foot.land-foot.lift)/quick))
     # With both feet down it stays as it stands until it knows.
-    startled = startled and len(down) == 2
+    # So it does while it dips to spring off them.
+    startled = (startled or gait.hop is not None and len(gait.hop) == 2 and not _running(speed, height, gait.style)) and len(down) == 2
     phase = gait.phase+(0. if startled else rate*dt)
     # Over a long prediction the history is unknown: use the steady gait.
     if dt > .25:
@@ -1253,7 +1254,8 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
             gait = replace(gait, **{side: foot})
         if foot.lift is not None and phase >= foot.land and gait.rise is not None and not meets_turf(gait, side, position, velocity, facing, height):
             # A body still too high for its leg comes down first.
-            foot = replace(foot, land=phase+rate*dt/2)
+            late = phase+rate*dt/2-foot.land
+            foot = replace(foot, lift=foot.lift+late, land=foot.land+late)
         elif foot.lift is not None and phase >= foot.land:
             # It met the turf when its phase came round, part way through the tick.
             late = (phase-foot.land)/rate
@@ -1286,7 +1288,7 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
         lead = ('left' if across > 0 else 'right') if abs(across) > abs(ahead) else None
         # A foot the body has all but left behind goes before one just landed.
         spent = lambda s: max(behind_limit, used(s[0], feet[s[0]]))
-        side, at = misplaced() or min(SIDES, key=lambda s: (-spent(s), s[0] != lead, (s[1]+duty-phase) % 1))
+        side, at = misplaced() or min(SIDES, key=lambda s: (-spent(s), s[0] != lead, duty < .5 and feet[s[0]].landed or 0., (s[1]+duty-phase) % 1))
         phase = at+duty+math.floor(phase-at-duty)
         feet[side] = Foot(feet[side].anchor, phase, at+math.ceil(phase-at), feet[side].yaw)
     running = _running(speed, height, gait.style)
@@ -1369,6 +1371,10 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
                 else:
                     foot = Foot(foot.anchor, phase, at+math.ceil(phase+(1-duty)/2-at), foot.yaw)
         feet[side] = foot
+    if gait.hop and len(gait.hop) == 2 and not running and risen is not None and risen[1] >= gait.hop[0]-.05:
+        # Sprung off, it leaves the turf with every foot.
+        for side, at in SIDES:
+            if feet[side].lift is None: feet[side] = Foot(feet[side].anchor, phase, at+math.ceil(phase+1e-9-at), feet[side].yaw)
     # A body that turns beyond the hip's rotation range over a planted boot
     # steps round with it, one foot at a time (AAOS: 45° each way).
     for side, at in SIDES:
@@ -1752,6 +1758,10 @@ def stance_pitch(hip, anchor, yaw, height, side, lift=0., leg=None):
 
 # Legs take this long (s) to fold up under a hop, and again to come down (estimate).
 HOP_FOLDS = .15
+# To spring from standing or walking it first drops at this share of g, then
+# drives up at these net shares off one foot and off two: about 1.8 and 2.3
+# body weights of push, as in jumps with a dip (estimates).
+SPRINGS = .7, .8, 1.3
 
 
 def hop_share(since, left):
@@ -2058,6 +2068,13 @@ def step_rise(gait, rise, position, velocity, facing, height, time, dt):
             left = room(tuple(p+u*dt for p,u in zip(position, velocity)))
             closing = min(0., left-room(position))/dt
             walking = min(walking, GRAVITY+(closing+math.sqrt(2*GRAVITY*max(0., left))-v)/dt)
+        if gait.hop and len(gait.hop) == 2:
+            # Springing, it dips until its drive just straightens its legs as
+            # it reaches the speed it leaves with.
+            space = min(_top(_hip(side, position, facing, height, pelvis), getattr(gait, side).anchor, facing if getattr(gait, side).yaw is None else getattr(gait, side).yaw, height, side)
+                        -_hip_rise(side, pelvis, height) for side, _ in planted)-HIP*height-BOOT_SOLE-z
+            drive = SPRINGS[len(planted)]*GRAVITY
+            walking = GRAVITY+(drive if v > 0 or (gait.hop[0]**2-v*v)/2/drive <= space else -SPRINGS[0]*GRAVITY)
         force += (1-running)*walking
     if running:
         leg = stance_leg(speed, height, gait.style)
