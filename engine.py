@@ -266,9 +266,6 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     q.update({attr:rng.randint(48,62) for attr in PROFILE_KEYS[:8]})
                     q['keeping']=55 if pos=='GK' else 15
                     q.update({attr:rng.randint(8,12) for attr in PROFILE_KEYS[9:]})
-                    q['composure']=round((q['decision']+5*q['temperament'])/2)
-                    q['delivery']=round(.65*q['passing']+.35*q['decision'])
-                    q['penalty']=round(.65*q['finish']+.35*q['composure'])
                     add_universal_attributes(q,slot)
                     P[slot]=q
                 k=slot
@@ -364,7 +361,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
     # V2 physical attribute contract. Ratings are normalised to 0-1 at 99.
     # Tiredness is left to fatigue() below, which would otherwise count it twice.
     def rated(k,a):
-        return min(1.,max(0.,(eff(k,a)+.28*p(k)[a]*(1-p(k)['fitness']/100))/99))
+        return p(k)[a]/99
     sprint_load={}; physical_states_at_commit={}; wet={}; air=ball_logic.DEFAULT_ATMOSPHERE
     def fatigue(k,exponent):
         """Fatigue multiplier, applied once per capability (V2 section 8).

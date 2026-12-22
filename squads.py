@@ -22,13 +22,18 @@ def refresh(shapes, phase_assignments, assignments, assign, line, P, phase_shape
         if mean([player_fit(P[k],v[0]) for k,v in a.items()] or [1])<.78: name=base; a=assign(line[t],base)
         phase_shapes[t][phase]=name; phase_assignments[t][phase]=a
 
+# What the body can do. Tiredness weakens it; form, nerves and the day do not.
+BODY = {'pace','acceleration','agility','balance','strength','stamina','jumping_reach','shot_power','gk_diving'}
+
 def eff(p, score, variation, entered, minute, role, k,attr):
-    q=p(k); tr=q['traits']; pressure=abs(score[0]-score[1])<=1
+    q=p(k); tired=q[attr]*(.72+.28*q['fitness']/100)
+    if attr in BODY: return clamp(tired,5,100)
+    tr=q['traits']; pressure=abs(score[0]-score[1])<=1
     modifier=variation[k]- (2 if k in entered and minute-entered[k]<3 and attr in ('decision','passing','defend') else 0)+(1 if pressure and 'composed' in tr else 0)-(2 if pressure and 'nervous' in tr else 0)
     if attr=='decision' and 'distracted' in tr: modifier-=1
     if attr in ('decision','passing','defend'): modifier-=8*(1-player_fit(q,role(k)))
     if attr=='keeping' and 'reflexes' in tr: modifier+=2
-    return clamp(q[attr]*(.72+.28*q['fitness']/100)+q['form']+modifier+(.12*(q['important_matches']-10) if pressure else 0)+(.08*(q['adaptability']-10) if minute>60 else 0),5,100)
+    return clamp(tired+q['form']+modifier+(.12*(q['important_matches']-10) if pressure else 0)+(.08*(q['adaptability']-10) if minute>60 else 0),5,100)
 
 def substitute(used, minute, windows, p, sides, benches, score, detail, stats, instructions, line, entered, variation, r, events, i,k,forced=False):
     if used[i]>=5 or (minute!=46 and minute not in windows[i] and len(windows[i])>=3): return False

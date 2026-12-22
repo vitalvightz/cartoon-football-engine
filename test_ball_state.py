@@ -3290,6 +3290,47 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         marked, free=weights({'marked': (20, 0, 0), 'open': (20, 0, 0)}, {'marked': .1, 'open': .9}, 80)
         self.assertGreater(free, marked)
 
+    def test_ratings_are_a_players_own(self):
+        import players, statistics as stats
+        P=[q for q in players.new()['players'].values() if q['pos']!='GK' and q['ovr']>=60]
+        def beyond_level(attr):
+            level=[q['ovr'] for q in P]; own=[q[attr] for q in P]
+            slope,start=stats.linear_regression(level,own); return [o-slope*l-start for l,o in zip(level,own)]
+        # No rating follows another so closely that it says nothing new.
+        for one,other in (('passing','dribbling'),('passing','first_touch'),('passing','delivery'),('finish','long_shots'),('finish','penalty'),
+                          ('defend','marking'),('decision','vision'),('aerial','jumping_reach'),('strength','jumping_reach')):
+            self.assertLess(stats.correlation(beyond_level(one),beyond_level(other)),.8,(one,other))
+        # What one body does stays together (Hornikova et al. 2021: .39-.65 and .60-.74).
+        self.assertGreater(stats.correlation(beyond_level('acceleration'),beyond_level('agility')),.39)
+        self.assertGreater(stats.correlation(beyond_level('pace'),beyond_level('agility')),.6)
+        # A rating given to a player is kept.
+        given=dict(P[0],dribbling=31); players.add_universal_attributes(given,'anyone'); self.assertEqual(given['dribbling'],31)
+
+    def test_every_rating_has_one_place_on_the_card(self):
+        import attributes, pathlib, players
+        P=players.new()['players']; listed=[a for group in attributes.GROUPS.values() for a in group]+list(attributes.TOTALS)
+        self.assertEqual(len(listed),len(set(listed)))
+        about={'ovr','fitness','form','ban','injury','yellows','goals','assists','apps','rating_sum','rated_apps'}
+        for q in P.values(): self.assertEqual({a for a,v in q.items() if isinstance(v,(int,float))}-about,set(listed))
+        for parts in (*attributes.HEADLINES.values(),*attributes.KEEPER_HEADLINES.values()):
+            self.assertEqual(sum(parts.values()),100); self.assertLessEqual(set(parts),set(listed))
+        level=dict.fromkeys(listed,70)
+        self.assertEqual(set(attributes.headline(dict(level,pos='ST')).values()),{70})
+        self.assertEqual(attributes.headline(dict(level,pos='ST',pace=90))['Pace'],81)
+        self.assertEqual(list(attributes.headline(dict(level,pos='GK'))),list(attributes.KEEPER_HEADLINES))
+        self.assertEqual(pathlib.Path(attributes.__file__).with_name('ATTRIBUTES.md').read_text(),attributes.guide())
+
+    def test_mood_changes_the_mind_and_not_the_body(self):
+        import players, squads
+        q=dict(players.new()['players']['Omnitrix/Ben 10'],important_matches=4,adaptability=4)
+        def value(attr,**state):
+            now=dict(q,**state); return squads.eff(lambda _:now,[0,0],{'k':state.get('luck',0)},{},70,lambda _:now['pos'],'k',attr)
+        calm,low=dict(traits=[],important_matches=10,adaptability=10),dict(traits=['nervous'],form=-6,luck=-5)
+        for attr in ('pace','acceleration','agility','balance','strength','stamina','jumping_reach','shot_power','gk_diving'):
+            self.assertEqual(value(attr,**calm),value(attr,**low),attr)
+            self.assertLess(value(attr,fitness=50),value(attr),attr)
+        for attr in ('first_touch','composure','decision','finish'): self.assertLess(value(attr,**low),value(attr,**calm)-10,attr)
+
     def test_striking_power_is_physical(self):
         import players
         P=players.new()['players']
