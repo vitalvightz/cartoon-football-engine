@@ -197,9 +197,10 @@ class Atmosphere:
     pressure_pa: float=101325.
     gust: tuple=(0.,0.,0.)
     gust_period: float=5.
+    rain: float=0.    # mm/h: wets the players, not yet the ball or the pitch
 
     def __post_init__(self):
-        if any(not isinstance(v,tuple) or len(v)!=3 or not all(math.isfinite(x) for x in v) for v in (self.wind,self.gust)) or not all(math.isfinite(v) for v in (self.temperature_c,self.pressure_pa,self.gust_period)) or self.temperature_c<=-273.15 or self.pressure_pa<=0 or self.gust_period<=0:
+        if any(not isinstance(v,tuple) or len(v)!=3 or not all(math.isfinite(x) for x in v) for v in (self.wind,self.gust)) or not all(math.isfinite(v) for v in (self.temperature_c,self.pressure_pa,self.gust_period,self.rain)) or self.rain<0 or self.temperature_c<=-273.15 or self.pressure_pa<=0 or self.gust_period<=0:
             raise ValueError('Invalid atmosphere')
 
     @property

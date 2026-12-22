@@ -710,6 +710,12 @@ TRACTION,TURNING_GRIP,TURN_INERTIA=.97,.05,.0049
 # et al. 2010), by a player of average reactions; the eyes take in about 100
 # degrees to each side. Trunks meet about BODY_WIDTH apart.
 READY,FIELD_OF_VIEW,BODY_WIDTH=.3,math.radians(100),.5
+# Someone last seen or felt there is kept in mind, less and less surely, for as
+# long as footballers go between looks round (.44 a second, Jordet et al. 2020).
+MEMORY=1/.44
+# A touch that has moved it no faster than this, m/s, has not taken its balance
+# but tells it who is there (estimate: a light hand for .2 s).
+LIGHT_TOUCH=.25
 
 
 def body_mass(height, strength=None):
@@ -723,6 +729,24 @@ def body_mass(height, strength=None):
 # Das & Wang 2004), and grips about 490 N: over their mass times their 6.2
 # N/kg of bracing, so that strength, size and tiredness count once.
 ARM_PUSH,ARM_PULL,HAND_GRIP=.53,.85,1.05
+
+
+# Water, litres and hours. A match in the cool sweats 1.0 +- .3 l/h (BJSM 2011;45:A13), and
+# one at 43 C 1.6 times one at 21 C, 3% a degree (Mohr et al. 2012). Trained
+# players sweat sooner and more (Baker 2017), here by up to a tenth. What kit
+# and skin hold, how fast they dry (still air, and per m/s of it) and the area
+# rain falls on, m^2, are estimates.
+SWEAT,SWEAT_HEAT,KIT_HOLDS,DRIES,DRIES_WIND,RAIN_AREA=1.,.03,.5,.5,.3,.4
+PLAYING_SPEED=3.    # m/s: the air a player meets by moving about at match pace
+
+
+def wetness(wet, hours, work, air, stamina=.75):
+    """How wet (0 dry, 1 soaked) a player's kit and skin are after ``hours`` at
+    ``work`` (1: match pace, 0: rest) in ``air`` (ball.Atmosphere)."""
+    gains=SWEAT*work*max(0.,1+SWEAT_HEAT*(air.temperature_c-15))*(.85+.2*stamina)+air.rain*RAIN_AREA
+    loses=DRIES+DRIES_WIND*(math.hypot(*air.wind[:2])+PLAYING_SPEED*work)
+    settles=gains/loses
+    return min(1.,settles+(wet-settles)*math.exp(-loses/KIT_HOLDS*hours))
 
 
 @dataclass(frozen=True)
@@ -782,7 +806,10 @@ class PhysicalPlayer:
     # takes to react (s), which sets how early it gets ready for one.
     awaited: tuple = (0.,0.)
     reaction: float = .28
+    # Whom it knows to be about: (key, since when, last seen or felt) of each.
+    aware: tuple = ()
     freshness: float = 1.   # share of its strength and balance left
+    wet: float = 0.         # its kit and skin: 0 dry, 1 soaked
     grip: float = TRACTION  # hardest horizontal push of its boots, over their load
     spin: float = 0.        # rad/s to the left, as an off-centre hit turned it
     arms: tuple = (None,None)       # Reach meant for the left and right arm
@@ -937,19 +964,33 @@ class PhysicalPlayer:
             limit+=rate*(1-math.exp(-rate*STEP_TIME))*max(0.,reach-(FEET_STANDING*abs(across)+sole)*self.height)
         return self.freshness*limit
 
-    def foresees(self, other):
-        """The push it gets ready for from ``other``, if it sees them about to
-        collide (Santos et al. 2010), or None."""
+    def sees(self, other):
+        ahead=[b-a for a,b in zip(self.position,other.position)]
+        return ahead[0]*math.cos(self.facing)+ahead[1]*math.sin(self.facing)>math.hypot(*ahead)*math.cos(FIELD_OF_VIEW)
+
+    def notices(self, key, time):
+        """This player, having seen or felt ``key`` at ``time``."""
+        since=next((s for k,s,last in self.aware if k==key and time-last<MEMORY),time)
+        return replace(self,aware=(*(a for a in self.aware if a[0]!=key and time-a[2]<MEMORY),(key,since,time)))
+
+    def sure_of(self, key, time):
+        """How surely (0-1) it knows, unseen, where ``key`` is: what it saw or
+        felt takes its reaction time to tell it anything, and fades."""
+        return next((max(0.,1-(time-last)/MEMORY) for k,since,last in self.aware if k==key and time-since>=self.reaction),0.)
+
+    def foresees(self, other, sure=0.):
+        """The push it gets ready for from ``other`` if it sees them about to
+        collide (Santos et al. 2010), or is ``sure`` of them unseen, or None."""
         gap=[b-a for a,b in zip(self.position,other.position)]
         travel=[b-a for a,b in zip(self.state[2:],other.state[2:])]
         apart,speed=math.hypot(*gap),math.hypot(*travel)
-        if self.sway is not None or self.dive is not None or not apart or not speed: return None
+        if self.sway is not None and math.hypot(*self.sway[:2])>LIGHT_TOUCH or self.dive is not None or not apart or not speed: return None
         until=-(gap[0]*travel[0]+gap[1]*travel[1])/speed**2
         miss=abs(gap[0]*travel[1]-gap[1]*travel[0])/speed
         if until<=0 or miss>=BODY_WIDTH: return None
         until-=math.sqrt(BODY_WIDTH**2-miss**2)/speed
-        seen=(gap[0]*math.cos(self.facing)+gap[1]*math.sin(self.facing))/apart>math.cos(FIELD_OF_VIEW)
-        if not seen or until>READY+.28-self.reaction: return None
+        if self.sees(other): sure=1.
+        if not sure or until>READY+.28-self.reaction: return None
         # Along the line between them when they meet.
         meet=[-(g+t*max(0.,until)) for g,t in zip(gap,travel)]
         size=math.hypot(*meet)
@@ -957,7 +998,7 @@ class PhysicalPlayer:
         # Standing off its feet by v*sqrt(l/g), it would be balanced once the
         # hit has changed its speed by v: what a lasting v*sqrt(g/l) asks.
         knock=closing*other.mass/(self.mass+other.mass)
-        push=min(self.bracing,knock*math.sqrt(GRAVITY/self.centre))
+        push=sure*min(self.bracing,knock*math.sqrt(GRAVITY/self.centre))
         return tuple(m/size*push for m in meet)
 
     def pushed(self, pushes, time, dt, caught=()):

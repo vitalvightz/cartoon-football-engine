@@ -96,10 +96,13 @@ CONTACT_STIFFNESS, CONTACT_DAMPING, SETTLED_DEPTH = 15e3, 700., .03     # N/m, N
 # Heads, arms, lower legs and lifted thighs give way at their joints far sooner than trunks do
 # (estimate: about 200 N, a fending push, at 10 cm).
 LIMB_STIFFNESS = 2e3
-# Bodies hold each other sideways by this much of what presses them together.
-# Skin on cloth gives .42, on soaked cloth .91 (Gerhardt et al. 2008); shirt
-# on shirt is an estimate.
-BODY_GRIP = .5
+# Bodies hold each other sideways by this much of what presses them together,
+# dry and soaked. Skin on cloth: .42 dry (Gerhardt et al. 2008); they measured
+# .91 soaked at light pressure, but wet skin grips less the harder it is
+# pressed (Derler & Gerhardt 2012), so .7 in a duel is an estimate. Cloth on
+# cloth grips a little more damp, to a limit (Oglakcioglu & Marmarali 2008);
+# both its values, used for skin on skin too, are estimates.
+SKIN_GRIP, CLOTH_GRIP = (.42,.7), (.45,.55)
 # A swinging foot or shin this deep in a planted leg, or any this deep in a
 # body on the ground, is stopped, or swept off the turf, by it; a lighter
 # brush slides past (estimate).
@@ -121,11 +124,12 @@ def body_parts(player,zones):
     return firm,limbs
 
 
-def pressing(firsts,seconds,motion=None):
+def pressing(firsts,seconds,motion=None,bare=()):
     """How deep two groups of spheres overlap at most, along which horizontal
     direction (from second to first), about which point and, given the
-    spheres' own ``motion``, how fast they close there; or None."""
-    deepest,nx,ny,total,point,closing=0.,0.,0.,0.,[0.,0.,0.],[0.,0.]
+    spheres' own ``motion``, how fast they close there, and how much of it is
+    skin (ids in ``bare``) on cloth; or None."""
+    deepest,nx,ny,total,point,closing,skin=0.,0.,0.,0.,[0.,0.,0.],[0.,0.],0.
     for a in firsts:
         for b in seconds:
             dx,dy,dz=(u-v for u,v in zip(a.centre,b.centre))
@@ -137,10 +141,11 @@ def pressing(firsts,seconds,motion=None):
             deepest=max(deepest,depth)
             nx+=depth*dx/distance; ny+=depth*dy/distance; total+=depth
             for k in range(3): point[k]+=depth*(a.centre[k]+b.centre[k])/2
+            if (id(a) in bare)!=(id(b) in bare): skin+=depth
             if motion:
                 for k in (0,1): closing[k]+=depth*(motion(b)[k]-motion(a)[k])
     # The overlaps' mean direction; its length is how much of it is horizontal.
-    return (deepest,(nx/total,ny/total),tuple(p/total for p in point),(closing[0]*nx+closing[1]*ny)/total**2) if total else None
+    return (deepest,(nx/total,ny/total),tuple(p/total for p in point),(closing[0]*nx+closing[1]*ny)/total**2,skin/total) if total else None
 
 
 def leg_swings(player,side,time):
@@ -369,7 +374,7 @@ def press_players(players, time, dt, before):
     """Bodies touching at ``time`` push each other apart for ``dt``, equally
     and oppositely; how far each one gives way follows from its mass, its
     push on the turf and its balance. ``before`` is where they were a tick ago."""
-    bodies,posed,pushes,caught,awaited={},{},{},{},{}
+    bodies,posed,pushes,caught,awaited,noticed={},{},{},{},{},{}
     def zones(key):
         if key not in posed: posed[key]=body_zones(key,players[key],time)
         return posed[key]
@@ -387,8 +392,9 @@ def press_players(players, time, dt, before):
     def reach(player):
         return player.height*(1.1 if player.dive is not None else .5)
     for (a,first),(b,second) in combinations(players.items(),2):
-        for key,one,other in ((a,first,second),(b,second,first)):
-            push=one.foresees(other)
+        for key,one,rival,other in ((a,first,b,second),(b,second,a,first)):
+            if one.sees(other): noticed[key,rival]=True
+            push=one.foresees(other,one.sure_of(rival,time))
             if push is not None and math.hypot(*push)>math.hypot(*awaited.get(key,(0.,0.))): awaited[key]=push
         if math.dist(first.position,second.position)>reach(first)+reach(second): continue
         (firm_a,limbs_a),(firm_b,limbs_b)=body(a),body(b)
@@ -416,14 +422,17 @@ def press_players(players, time, dt, before):
         legs=[[z for z in limbs if z.zone.endswith(('_foot','_shin','_thigh'))] for limbs in (limbs_a,limbs_b)]
         upper=[[z for z in limbs if z not in own] for limbs,own in zip((limbs_a,limbs_b),legs)]
         held=[]
+        bare={id(z) for zones in upper for z in zones}      # heads, arms and hands
+        wet=(first.wet+second.wet)/2
         for stiffness,one,other in ((CONTACT_STIFFNESS,firm_a,firm_b),(LIMB_STIFFNESS,limbs_a,firm_b+upper[1]),(LIMB_STIFFNESS,firm_a,limbs_b),
                                     (LIMB_STIFFNESS,upper[0],legs[1]),(LIMB_STIFFNESS,*legs)):
-            touch=pressing(one,other,motion if one is legs[0] else None)
+            touch=pressing(one,other,motion if one is legs[0] else None,bare)
             if touch is None: continue
             if one is legs[0] and any(p.dive is not None and p.dive.lead and p.dive.trail!='fold' for p in (first,second)):
                 # Straight locked legs do not give: the whole body is behind them.
                 stiffness=CONTACT_STIFFNESS
-            depth,normal,(*point,height),met=touch
+            depth,normal,(*point,height),met,skin=touch
+            noticed[a,b]=noticed[b,a]=True
             # How far the push passes to the left of each body's long axis.
             arms=[(point[0]-p.position[0])*normal[1]-(point[1]-p.position[1])*normal[0] for p in (first,second)]
             # Legs swing far faster than the bodies they belong to.
@@ -432,10 +441,12 @@ def press_players(players, time, dt, before):
             impulse=tuple(force*n*dt for n in normal)
             pushes.setdefault(a,[]).append((impulse,height,force*dt*arms[0]))
             pushes.setdefault(b,[]).append((tuple(-i for i in impulse),height,-force*dt*arms[1]))
-            if one is not legs[0]: held.append((force*dt,normal,point,height))
+            if one is not legs[0]:
+                rough=sum(share*(dry+(soaked-dry)*wet) for share,(dry,soaked) in ((skin,SKIN_GRIP),(1-skin,CLOTH_GRIP)))
+                held.append((force*dt,normal,point,height,rough))
         total=sum(i for i,*_ in held)
         turns=[math.remainder(p.facing-before[key].facing,math.tau)/dt for key,p in ((a,first),(b,second))]
-        for pressed,normal,point,height in held if total else ():
+        for pressed,normal,point,height,rough in held if total else ():
             # Friction, no more than would stop the two sliding past each other.
             flat=math.hypot(*normal)
             if not flat: continue
@@ -443,17 +454,25 @@ def press_players(players, time, dt, before):
             out=[(point[0]-p.position[0])*nx+(point[1]-p.position[1])*ny for p in (first,second)]
             slip=closing[1]*nx-closing[0]*ny+turns[1]*out[1]-turns[0]*out[0]
             gives=sum((1+o*o/(TURN_INERTIA*p.height**2))/p.mass for o,p in zip(out,(first,second)))
-            grip=math.copysign(min(BODY_GRIP*pressed,abs(slip)/gives*pressed/total),slip)
+            grip=math.copysign(min(rough*pressed,abs(slip)/gives*pressed/total),slip)
             impulse=(-ny*grip,nx*grip)
             pushes[a].append((impulse,height,grip*out[0]))
             pushes[b].append((tuple(-i for i in impulse),height,-grip*out[1]))
     hands,given,ready=use_arms(players,time,dt,zones)
     awaited={**awaited,**ready}
     for key,other,impulse,at in given:
+        noticed[key,other]=noticed[other,key]=True
         for one,sign in ((other,1),(key,-1)):
             i=tuple(sign*v for v in impulse); p=players[one].position
             pushes.setdefault(one,[]).append((i,at[2],(at[0]-p[0])*i[1]-(at[1]-p[1])*i[0]))
     players={key:replace(player,hands=hands[key]) if key in hands else player for key,player in players.items()}
+    for key,rival in noticed:
+        # Looked at again often enough to stay in mind.
+        if not any(k==rival and time-last<.1 for k,_,last in players[key].aware): players[key]=players[key].notices(rival,time)
+    for key,push in awaited.items():
+        # Touched lightly, it still tenses for the hit it knows is coming.
+        sway=players[key].sway
+        if sway is not None and key not in ready and math.hypot(*push)>math.hypot(*sway[4:]): players[key]=replace(players[key],sway=(*sway[:4],*push))
     return {key:replace(player.pushed(pushes.get(key,()),time,dt,caught.get(key,())),awaited=ready.get(key,(0.,0.))) if key in pushes or key in caught or player.sway is not None
             else replace(player,awaited=awaited.get(key,(0.,0.))) if key in awaited or any(player.awaited) else player
             for key,player in players.items()}

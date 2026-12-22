@@ -342,7 +342,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
     # Tiredness is left to fatigue() below, which would otherwise count it twice.
     def rated(k,a):
         return min(1.,max(0.,(eff(k,a)+.28*p(k)[a]*(1-p(k)['fitness']/100))/99))
-    sprint_load={}; physical_states_at_commit={}
+    sprint_load={}; physical_states_at_commit={}; wet={}; air=ball_logic.DEFAULT_ATMOSPHERE
     def fatigue(k,exponent):
         """Fatigue multiplier, applied once per capability (V2 section 8).
 
@@ -386,7 +386,16 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
     def abilities(k):
         """What it does: tired footballers have lost 11-14% of their muscle
         strength by full time (Rampinini 2011, Brownstein 2017)."""
-        return dict(capacity=capacity(k),leap=leap(k),reaction=cue(k)[0],freshness=fatigue(k,3.5))
+        return dict(capacity=capacity(k),leap=leap(k),reaction=cue(k)[0],freshness=fatigue(k,3.5),wet=wet.get(k,0.))
+    def sweat(k,tempo):
+        """A minute's play on its kit, from the work that tires it: a tired
+        player does less. It comes on damp from warming up, and half-time
+        dries it a little."""
+        stamina=rated(k,'stamina')
+        if k not in wet: wet[k]=movement.wetness(0.,1/3,.6,air,stamina)
+        elif minute==46: wet[k]=movement.wetness(wet[k],1/4,0.,replace(air,rain=0.),stamina)
+        work=tempo/.28*fatigue(k,1.4)*(1+.5*min(1.,sprint_load.get(k,0.)/36))
+        wet[k]=movement.wetness(wet[k],1/60,work,air,stamina)
     def stability(k):
         return .35+.61*(.45*rated(k,'balance')+.55*rated(k,'strength'))
     def physical_shape(team, *, kickoff=False):
@@ -1058,7 +1067,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                 press[z]=clamp(TACTICS[sides[z]][1]+(.12 if score[z]<score[1-z] else -.10 if score[z]>score[1-z] else 0),.15,.9)
         for i,keys in enumerate(line):
             for k in keys:
-                stats[k]['minutes']+=1; q=p(k); q['fitness']=max(35,q['fitness']-(.20+.16*press[i])*(1.35-q['stamina']/150)*(.90 if has(k,'tireless') else 1.08 if has(k,'press') else 1))
+                stats[k]['minutes']+=1; q=p(k); sweat(k,.20+.16*press[i]); q['fitness']=max(35,q['fitness']-(.20+.16*press[i])*(1.35-q['stamina']/150)*(.90 if has(k,'tireless') else 1.08 if has(k,'press') else 1))
         if not line[0] or not line[1]: break
         if minute in (1,46):
             clock=(minute-1)*60

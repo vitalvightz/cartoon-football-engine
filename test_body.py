@@ -332,10 +332,67 @@ class PlayerContactTests(unittest.TestCase):
                 self.assertEqual(self.falls(rows,'a')+self.falls(rows,'b'),[])
         self.assertLess(heavy,light)
 
+    def test_a_player_knows_who_is_behind_it_by_memory_and_touch(self):
+        from movement import Reach
+        back,runner=self.player(20.,34.,0.,0.,(20.,34.)),self.player(19.2,34.,3.,0.,(25.,34.))
+        self.assertIsNone(back.foresees(runner,back.sure_of('a',1.)))
+        seen=back.notices('a',0.).notices('a',.7)
+        just,later=(seen.foresees(runner,seen.sure_of('a',t))[0] for t in (.8,2.))
+        self.assertGreater(just,later)                  # it fades
+        self.assertGreater(later,0.)
+        self.assertEqual(seen.sure_of('a',4.),0.)
+        self.assertEqual(back.notices('a',1.).sure_of('a',1.1),0.)      # no quicker than it reacts
+        # Someone it looked at just before moves it less than one it never saw.
+        def shifted(player):
+            capacity=dict(self.limits,top=2.5,side_speed=2.5,back_speed=2.5)
+            return sum(self.run_pair(self.player(x,34.,2.5,0.,(20.4,34.),capacity=capacity),player,1.3)[-1][1]['b'].position[0] for x in (18.,18.1,18.2,18.3))/4
+        self.assertLess(shifted(back.notices('a',-.4).notices('a',-.3)),shifted(back)-.05)
+        # A hand on its back tells it too.
+        rows=self.run_pair(self.player(19.,34.,.8,0.,(20.6,34.),arms=(Reach('b',.1),None)),back,.7)
+        first=next(t for t,p,_ in rows if any(h and h.force for h in p['a'].hands))
+        self.assertEqual(rows[round(first*240)-3][1]['b'].aware,())
+        self.assertGreater(rows[-1][1]['b'].sure_of('a',rows[-1][0]),.9)
+
+    def test_leaning_into_a_push_holds_more_ground(self):
+        from movement import BodyPose
+        def gave(lean):
+            total=0.
+            for x in (20.7,20.75,20.85):
+                a=replace(self.player(20.,34.,0.,0.,(20.,34.),math.pi/2),pose=BodyPose(math.pi/2,(.1,lean),(.2,.25),((0.,.55),(0.,-.25)),.12))
+                total+=20-self.run_pair(a,self.player(x,34.,0.,0.,(x-3,34.),math.pi),.9)[-1][1]['a'].position[0]
+            return total/3
+        self.assertGreater(gave(-.2),gave(.3)+.1)
+
+    def test_wet_players_hold_each_other_a_little_more(self):
+        def past(wet):
+            total=0.
+            for x in (18.96,19.,19.04):
+                rows=self.run_pair(self.player(x,34.42,4.,0.,(26.,34.42),wet=wet),self.player(20.,34.,0.,0.,(20.,34.),math.pi,wet=wet),.6)
+                total+=rows[-1][1]['a'].position[0]-rows[-1][1]['b'].position[0]
+            return total/3
+        dry,soaked=past(0.),past(1.)
+        self.assertLess(soaked,dry); self.assertGreater(soaked,.7*dry)
+        # Nothing slides when they push straight at each other.
+        def push(wet): return self.run_pair(self.player(20.,34.,0.,0.,(23.,34.),wet=wet),self.player(20.6,34.,0.,0.,(17.6,34.),math.pi,wet=wet),.8)[-1][1]['a'].position[0]
+        self.assertAlmostEqual(push(0.),push(1.),delta=.05)
+
+    def test_kit_gets_wet_with_work_heat_and_rain_and_dries(self):
+        from ball import Atmosphere
+        from movement import wetness
+        cool=Atmosphere(); hours=[wetness(0.,m/60,1.,cool) for m in (0,5,15,45)]
+        self.assertEqual(hours,sorted(hours)); self.assertEqual(hours[0],0.); self.assertLess(hours[-1],.9)
+        self.assertAlmostEqual(wetness(wetness(.2,.25,1.,cool),.5,1.,cool),wetness(.2,.75,1.,cool))
+        self.assertGreater(wetness(0.,.5,1.,Atmosphere(temperature_c=30.)),hours[2])
+        self.assertGreater(hours[-1],wetness(0.,.75,.5,cool))
+        self.assertLess(wetness(.7,.25,0.,cool),.7)                 # half-time
+        rain=[wetness(0.,.1,.0,Atmosphere(rain=r)) for r in (0.,1.,5.)]
+        self.assertEqual(rain,sorted(rain)); self.assertLess(rain[-1],.5)   # 6 min of it
+        self.assertEqual(wetness(0.,.5,1.,Atmosphere(rain=20.)),1.)
+
     def test_bodies_drag_on_each_other_as_they_slide_past(self):
         from unittest.mock import patch
-        def round_the_back(grip):
-            with patch('physics_clock.BODY_GRIP',grip):
+        def round_the_back(grip):  # the same for skin and cloth
+            with patch.multiple('physics_clock',SKIN_GRIP=(grip,)*2,CLOTH_GRIP=(grip,)*2):
                 rows=self.run_pair(self.player(19.3,34.2,1.,0.,(21.6,34.1)),self.player(20.,34.,0.,0.,(20.,34.)),1.4)
             for _,_,forces in rows:
                 pushed=[f[0] for f in forces]

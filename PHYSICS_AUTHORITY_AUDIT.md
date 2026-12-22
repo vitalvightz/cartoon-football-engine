@@ -498,10 +498,37 @@ Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), 
 ### Friction between bodies
 
 - Was: touching bodies pushed straight apart only, so a player slid round another as if both were oiled.
-- Now each pressed contact also resists sliding, by up to .5 of the force pressing it (`BODY_GRIP`) and never by more than stops the slide. It acts at the point of contact, so it turns a body as well as slowing it, and it is equal and opposite. Swinging legs and hands are left out: hands have their own grip.
-- Skin on cloth measures .42 dry and .91 against soaked cloth (Gerhardt et al. 2008). Shirt on shirt was not found measured, so .5 is an estimate; a wet-shirt value is not modelled.
+- Now each pressed contact also resists sliding, by a share of the force pressing it and never by more than stops the slide. It acts at the point of contact, so it turns a body as well as slowing it, and it is equal and opposite. Swinging legs and hands are left out: hands have their own grip.
 - Single runs, grip 0 against .5: walking round a shielder's back at 1 m/s, .2 m off centre, the walker got past at 1.38 s, now not within 1.4 s; brushing past at 4 m/s, .45 m off centre, slowest speed 3.34, now 3.16 m/s. Wider or faster runs still get round, a little later.
 - `test_a_shoulder_bump_staggers_the_lighter_player_more` now averages ten starts: one bump turns on where in the stride it lands. Over 30 starts the lighter player swayed more on average both without friction (.46 against .35) and with it (.51 against .34).
+
+### Leaning into contact
+
+- Reported at first as making falls worse. That was a mistake in the comparison: the foot had been set towards the defender, not away from them. No code was changed.
+- Side-on against a defender who keeps driving, 9 starts each, foot set away: leaning away (.2 rad) gave .65 m of ground in 1 s and 8 of 9 fell in that time; leaning in (.4 rad) gave .18 m and 2 of 9 fell. With the foot towards the defender leaning in also gave less ground (.50 against .79 m) but fell more (6 against 2 of 9 by 1.8 s).
+- Open: held for 1.8 s against a non-stop drive, 7 to 9 of 9 still fall with the foot away.
+
+### Knowing who is behind
+
+- Was: a player got ready only for what was within 100 degrees of where it faced, and any touch, however light, stopped it getting ready at all.
+- Now it keeps in mind whoever it last saw or touched, less and less surely over 2.3 s, the time footballers go between looks round (.44 a second, Jordet et al. 2020; the even fade is an estimate). Neither sight kept in mind nor touch tells it anything sooner than its reaction time. `PhysicalPlayer.notices` lets decisions add a look over the shoulder; nobody chooses one yet.
+- Run into from behind at 2.5 m/s, 15 starts each: moved 1.05 m unaware, .81 m having looked just before; falls 5 against 4. At 1.8 m/s no difference: the memory had faded by the hit.
+- A hand on the back from a slow marker doubles how braced it is when the body arrives (.6 to 1.2 m/s2) but hardly changes the result. A hand that lands .16 s before a fast barge is too late to help.
+
+### Wetness
+
+- One number a player, `wet`, 0 dry to 1 soaked, moved on once a match minute (`movement.wetness`). It gains from the workload that already tires the player, less as it tires, more with recent sprints and heat; it dries with air and wind. Players come on damp from the warm-up and dry a little at half-time. Rain adds by its rate and the time spent in it.
+- Sources: 1.0 l/h in a cool match (BJSM 2011;45:A13); 1.6 times as much at 43 as at 21 C (Mohr et al. 2012); trained players sweat sooner and more (Baker 2017), so stamina adds up to a tenth. What kit holds, drying and the area rain falls on are estimates.
+- At 15 C in a match: .32 after the first minute, .70 at 45, .56 after the break, .64 at 90 with substitutes. At 35 C it is soaked by half-time. Rain at 3 mm/h soaks in about 25 minutes, at 10 mm/h in under 10. Matches have no weather set yet, so they use 15 C, still and dry.
+
+| Surface | Dry | Soaked | Basis |
+|---|---|---|---|
+| Skin on cloth | .42 | .70 | dry measured (Gerhardt et al. 2008); soaked was .91 at light pressure, and wet skin grips less when pressed harder, so .70 is an estimate |
+| Cloth on cloth, skin on skin | .45 | .55 | estimates; knits grip more when damp, up to a limit (Oglakcioglu & Marmarali 2008) |
+| Hand gripping a shirt | unchanged | unchanged | a closed fist; no measurement found either way |
+
+- Identical scenes, dry, half wet and soaked: standing chest to chest and shoves identical; shoulder to shoulder -.11, -.13, -.13 m; walking round a back .68, .57, .47 m ahead. Brushing past at 4 m/s (12 starts) slowest 3.54, 3.47, 3.38 m/s, with the same 8 of 12 falls. Strength 50 instead of 75 costs as much as going from dry to soaked, or more. In no scene did wetness change who won.
+- Rain does not yet wet the ball or the pitch.
 
 ### Hazard step and staying on the feet
 
