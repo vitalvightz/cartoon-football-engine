@@ -67,11 +67,11 @@ def tackle(tech,ax,ay,avx,bx,by,bvx,ballx,bally,face_b,secs=1.2,ballv=0.,trail='
     a=body(D,ax,ay,avx,0,aim or (ballx,bally),0); b=body(D,bx,by,bvx,0,(bx+10*bvx,by) if bvx else (bx,by),face_b)
     pl={k:pc.with_gait(k,p,0.) for k,p in dict(a=a,b=b).items()}; ball=BallState((ballx,bally,BALL_RADIUS),(ballv,0.,0.))
     pl['a']=pc.plan_ground_touch(ball,pl['a'],'a',(1.,0.),action='tackle_contact',quality=.75,delay=.02,limits=dict(L,**(pl['a'].capacity or {})),time_origin=0.,surface=pc.DEFAULT_SURFACE,technique=tech,trail=trail,drive=drive,**more)
-    ex=set(); res={}; used={}; rows=[]
+    struck={}; used={}; rows=[]
     for n in range(int(secs*260)):
-        t0=ball.elapsed; ex=pc.overlapping(ball,pl,ex,t0,L,release=res,hold={k for k,v in res.items() if v==t0}); ball,pl,ev=pc.advance_tick(ball,pl,limits=L,body_contacts=True,exclude=ex,time_origin=0.)
+        struck=pc.still_struck(ball,pl,struck,ball.elapsed,L); ball,pl,ev=pc.advance_tick(ball,pl,limits=L,body_contacts=True,exclude_zones=struck,time_origin=0.)
         for e in ev:
-            if e['kind']=='player_contact': e=pc.consume_deliberate(e,pl,used); ball=pc.resolve_contact(ball,e,'max_mass',pc.DEFAULT_SURFACE); ex=set(ex)|{e['player']}; res[e['player']]=ball.elapsed
+            if e['kind']=='player_contact': e=pc.consume_deliberate(e,pl,used); ball=pc.resolve_contact(ball,e,'max_mass',pc.DEFAULT_SURFACE); struck[e['player'],e['zone']]=ball.elapsed
         rows.append((ball.elapsed,pl,ball))
     return rows
 def pair(x,y,lean=.25,accel=5.5,feet=FEET,qa={},qb={},low=.12):
@@ -295,3 +295,18 @@ SCN.update({f'lone_header_again_{n}':(f'Same player, jump {n+1}','P','x',(lambda
 # A jump pushed each way at 1.5 m/s (he faces the x axis).
 SCN.update({f'lone_header_{n}':(f'Jumping {n}','P','x',(lambda v: lambda:HEADER('p1',push=v))(v),-50,(.8,1.5))
             for n,v in dict(ahead=(1.5,0.),back=(-1.5,0.),left=(0.,1.5),right=(0.,-1.5)).items()})
+def TOUCH(rating,speed=12.5,luck=(1.,1.,-1.,1.),secs=1.6):
+    """A rolling pass to a waiting player's foot, which is as far off its plan
+    as this rating's usually is, each time in the same way."""
+    from ball import touch_spread
+    surface=replace(pc.DEFAULT_SURFACE,sliding=True); a=pc.with_gait('a',body(D,20,34,0,0,(20,34),0.),0.); struck,used,rows={},{},[]
+    ball=BallState((20.2+.9*speed,34.17,BALL_RADIUS),(-speed,0.,0.),(0.,-speed/BALL_RADIUS,0.))
+    pl={'a':pc.plan_receiving_control(ball,a,'a',limits=L,time_origin=0.,reaction_delay=.25,surface=surface,
+                                      miss=tuple(n*s for n,s in zip(luck,touch_spread(rating,70))))}
+    while ball.elapsed<secs:
+        struck=pc.still_struck(ball,pl,struck,ball.elapsed,L); ball,pl,ev=pc.advance_tick(ball,pl,limits=L,body_contacts=True,exclude_zones=struck,time_origin=0.,surface=surface)
+        for e in ev:
+            if e['kind']=='player_contact': e=pc.consume_deliberate(e,pl,used); ball=pc.resolve_contact(ball,e,'mid_mass',surface,pl,ball.elapsed); struck[e['player'],e['zone']]=ball.elapsed
+        rows.append((ball.elapsed,pl,ball))
+    return rows
+SCN.update({f'lone_touch_{r}':(f'First touch rated {r}: a hard pass, the same bad luck','Receiver','x',(lambda r=r:TOUCH(r)),-75,(-.3,.4)) for r in (40,70,95)})

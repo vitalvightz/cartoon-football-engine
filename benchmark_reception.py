@@ -33,13 +33,13 @@ def measure(initial, players, quality, pursuit=False):
     assert clearance > 0, ('initial overlap', clearance)
     if pursuit:
         players = pc.plan_pursuit(initial, players,
-                                  {k: (.15, quality if k == 'r' else .8) for k in players},
+                                  {k: (.15, ball.touch_spread(100*(quality if k == 'r' else .8), 70)) for k in players},
                                   limits=LIMITS, time_origin=0., surface=SURFACE,
                                   teams={k: int(k != 'r') for k in players}, receiver='r')
     else:
         players['r'] = pc.plan_receiving_control(initial, players['r'], 'r', limits=LIMITS,
                                                 time_origin=0., reaction_delay=.15,
-                                                quality=quality, surface=SURFACE)
+                                                miss=ball.touch_spread(100*quality, 70), surface=SURFACE)
     first, at_contact, touch = pc.trace_live_pass(initial, players, limits=LIMITS,
                                                   time_origin=0., surface=SURFACE)
     first_player = touch['player'] if touch and touch['kind'] == 'player_contact' else None

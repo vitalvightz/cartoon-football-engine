@@ -31,7 +31,7 @@ Recommendations 1-5 and 7-9, and turning on the spot from 6. Harder elbows, knee
 ![Shielding, collision bodies](images/fix_body_shield.jpg)
 ![Sliding tackle, collision bodies](images/fix_body_slide.jpg)
 
-The body is one capsule per bone (five across the trunk), with girths fitted to 1,807 men under 36 of BMI 18.5-28 (ANSUR II) and scaled by height and weight. An arm is as thick at the wrist as at the elbow.
+The body is one capsule per bone (five across the trunk), with girths fitted to 1,807 men under 36 of BMI 18.5-28 (ANSUR II) and scaled by height and weight.
 
 ![Three scanned feet, the boot before and after](images/fix_boot.jpg)
 ![Boot through a running step, from outside and inside](images/fix_boot_run.jpg)
@@ -76,7 +76,9 @@ A hand bends, tilts and twists at the wrist within measured ranges, has its own 
 
 **The shin** (`body.SHIN_TAPER`, `MovingContact.taper`): one bar that thins evenly from below the knee to an ankle set a little to the inside, which reaches 43 mm to the inside and 30 to the outside at 1.80 m, as 91 scanned feet do (doi 10.48610/a559c92); it was 44 mm all round. The ball, other bodies and the turf all meet the sloping surface itself, so the ball gets about 14 mm nearer the outside of the ankle before it touches. The calf's bulge is left out: the shin is thickest just below the knee, not a third of the way down.
 
-**The thigh** (`body.THIGH_TAPER`) thins the same way, from 57.9 cm round under the crotch to 38.7 above the knee at 1.80 m and 76 kg (ANSUR II); it was 50 all along. Its middle is as thick as before, and it now meets the shin without a step. The hips come out about 38 cm across against 33 measured: a round bar cannot be flatter at its side. Arms and trunk are still even.
+**The thigh** (`body.THIGH_TAPER`) thins the same way, from 57.9 cm round under the crotch to 38.7 above the knee at 1.80 m and 76 kg (ANSUR II); it was 50 all along. Its middle is as thick as before, and it now meets the shin without a step. At the hip a thigh is deeper than wide; as a round bar it lies further in instead, so that it stands out no wider than the pelvis (35 cm; 33 measured).
+
+**The forearm** (`body.FORE_TAPER`) thins from the elbow to the wrist: 27.2 cm round at its thickest and 16.8 at the wrist, as professionals' (JSMT 2019, aid1047); it was 22.6 all along. The upper arm and the trunk are still even.
 
 Not right yet:
 
