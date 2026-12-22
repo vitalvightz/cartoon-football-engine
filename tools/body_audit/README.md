@@ -34,13 +34,19 @@ The body is one capsule per bone (five across the trunk), with girths fitted to 
 
 A hand bends, tilts and twists at the wrist within measured ranges, has its own weight, and is held by muscles of 1.2 N m/rad when loose and 26 locked. It is loose with nothing to do, locks to push, grip, land, stop a ball or brace, opens wide on its way to a grab and shuts on contact. How firm, closed, spread and turned it is belongs to each player's running style and own variation (`body.STYLE_SPREAD`): those spreads are estimates from photos, not measurements. To the solver a hand is one capsule; the fingers are drawn from its state. The forearm's taper at the wrist is only drawn.
 
+![Arms and lean in the air: jumps each way, and two header duels](images/fix_arms_lean.jpg)
+
+**In the air** the arms are up, bent about square and uneven, ahead as the body rises and driven back as it falls. Each player has their own way, and no two jumps are alike: the less balance and freshness and the harder the jump, the wilder. A free arm holds off a rival alongside, as hard as its player is brave. **Shielding**, a guarding arm folds to a forearm bar once the other's body is too near for a hand, and pushes only where the forearm touches.
+
+**A jump's push along the turf** is given by the legs over the drive, no harder than the boots grip, in any direction and on top of a run. The trunk leans the way it jumps because of that push, not by a rule: 9-13° for 1.5 m/s sideways (measured in headers to the side: about 10°, J-STAGE jssfenfs 5-7). Springing beside a rival they see or feel, brave and strong players tip up to about 16° into them and timid ones a little away. How the attributes count, and the size of the variation, are estimates.
+
 Not right yet:
 
-- An arm held out to guard is lost once the other's chest is against the shoulder: it does not fold into a forearm bar. Arms do not lift for an aerial duel by themselves.
+- An arm makes no forearm bar against someone squarely behind (more than about 50° behind the shoulder).
+- The arms do not themselves add height to a jump (measured: 6-10% of its speed); the leap already includes it.
 - The sole still rolls outward 25-36° in cuts, curves, shielding and backing in.
 - A runner leaves on its nearest step, up to about 90 ms from the moment meant; its height at that moment is within about 10 cm up to 6 m/s and up to 15 cm short at 7 m/s.
 - Walking (0.4-2.4 m/s) it waits for a step that suits, which can miss the moment by up to about 280 ms: at the moment meant it can then be up to 37 cm too low. From standing it is within 25 ms and 2 cm.
-- A jump's sideways push still arrives in one tick.
 
 ## Finding
 

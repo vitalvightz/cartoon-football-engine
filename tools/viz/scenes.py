@@ -280,15 +280,18 @@ def DUEL(secs=2.,gap=.62,v=0.,late=0.,arms_a=(N,N),styles=(None,None),up=2.8,**k
     return rows
 SCN.update(header=('Two players go up for the same header','Blue','Red',lambda:DUEL(),-20,(.8,1.6)),
  header_run=('Two players run and jump for the same header','Blue','Red',lambda:DUEL(v=3.,late=.05),-20,(.8,1.6)))
-def HEADER(key='a',at=1.,balance=75,style=None,up=2.8):
+def HEADER(key='a',at=1.,balance=75,style=None,up=2.8,push=(0.,0.)):
     """One player's standing header that leaves about ``at`` s: his arms are his own, and a little different each time."""
     from movement import Jump
     pl={'a':replace(body(ath(),30,30,0,0,(30,30),0),balance=balance,gait_style=style)}; ball=BallState((80.,60.,BALL_RADIUS)); rows=[]
     pl={'a':pc.with_gait(key,pl['a'],0.)}
     for n in range(int((at+.5)*240)):
-        if n==round((at-.5)*240): pl={'a':replace(pl['a'],jump=Jump(at,up,.25,(0.,0.)))}
+        if n==round((at-.5)*240): pl={'a':replace(pl['a'],jump=Jump(at,up,.25,push))}
         ball,pl,_=pc.advance_tick(ball,pl,limits=L,body_contacts=True)
         if ball.elapsed>at-1.: rows.append((ball.elapsed-at+1.,pl,ball))       # all on the clock of the jump
     return rows
 SCN.update({f'lone_header_{n}':(f'Player {n+1}','P','x',(lambda n: lambda:HEADER(f'p{n}',balance=(35,50,65,75,85,95)[n]))(n),-50,(.8,1.5)) for n in range(6)})
 SCN.update({f'lone_header_again_{n}':(f'Same player, jump {n+1}','P','x',(lambda n: lambda:HEADER('p1',1.+.13*n,balance=50))(n),-50,(.8,1.5)) for n in range(6)})
+# A jump pushed each way at 1.5 m/s (he faces the x axis).
+SCN.update({f'lone_header_{n}':(f'Jumping {n}','P','x',(lambda v: lambda:HEADER('p1',push=v))(v),-50,(.8,1.5))
+            for n,v in dict(ahead=(1.5,0.),back=(-1.5,0.),left=(0.,1.5),right=(0.,-1.5)).items()})

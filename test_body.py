@@ -1756,6 +1756,46 @@ class JumpTests(unittest.TestCase):
             for n in range(30): player=player.advance(t+n/240,t+(n+1)/240,**limits)
             for up,_ in self._elbows(pc.body_zones('k',player,t+30/240)): self.assertGreater(up,35.)
 
+    def _pushed_off(self, push, speed=0., **player):
+        """(time, player, trunk's lean (ahead, left) degrees) of a jump with that sideways push."""
+        import physics_clock as pc
+        from body import trunk_axis
+        from movement import Jump, PhysicalPlayer, PlayerIntent
+        limits=dict(top=8.,accel=6.,brake=7.,turn_rate=math.radians(420),side_speed=4.,back_speed=5.); rows=[]
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            p=pc.with_gait('k',PhysicalPlayer((30.,34.,speed,0.),0.,PlayerIntent((60.,34.) if speed else (30.,34.),0.,0.,speed),**player),0.)
+            for i in range(360):
+                if i==96: p=replace(p,jump=Jump(.9,2.8,.25,push))
+                p=p.advance(i/240,(i+1)/240,**limits); up=trunk_axis(pc.body_zones('k',p,(i+1)/240))
+                rows.append(((i+1)/240,p,[math.degrees(math.atan2(up[n],up[2])) for n in (0,1)]))
+        return rows
+
+    def test_the_legs_build_a_push_to_the_side_before_they_leave_the_turf(self):
+        for push in ((0.,1.5),(-1.5,0.),(1.,-1.)):
+            rows=self._pushed_off(push)
+            fly=[n for n,(_,p,_) in enumerate(rows) if p.gait.hop and len(p.gait.hop)>2]
+            got=rows[fly[0]+2][1].state[2:]
+            for v,w in zip(got,push): self.assertAlmostEqual(v,w,delta=.12*math.hypot(*push),msg=push)
+            jolts=[math.dist(b[1].state[2:],a[1].state[2:]) for a,b in zip(rows[:fly[2]],rows[1:])]
+            self.assertLess(max(jolts),.15*math.hypot(*push),push)
+
+    def test_a_pushed_jump_goes_where_it_was_foretold(self):
+        limits=dict(top=8.,accel=6.,brake=7.,turn_rate=math.radians(420),side_speed=4.,back_speed=5.)
+        for push in ((0.,1.5),(1.5,0.),(-.8,0.)):
+            rows=self._pushed_off(push); t,top,_=next(r for r in rows if r[1].gait.hop and len(r[1].gait.hop)>2 and r[1].gait.rise[1]<=0)
+            for n in (100,150,172):         # before, in the dip and as it drives
+                at,p,_=rows[n]; said=p.advance(at,t,**limits).position
+                self.assertLess(math.dist(said,top.position),.06,(push,n))
+
+    def test_the_trunk_leans_the_way_it_jumps(self):
+        def lean(push):
+            rows=self._pushed_off(push); fly=[r for r in rows if r[1].gait.hop and len(r[1].gait.hop)>2]
+            return fly[len(fly)//2][2]
+        for push in ((1.5,0.),(-1.5,0.),(0.,1.5),(0.,-1.5)):
+            tilt=lean(push); along=sum(t*v for t,v in zip(tilt,push))/1.5; across=abs(tilt[0]*push[1]-tilt[1]*push[0])/1.5
+            self.assertTrue(5.<along<25.,(push,tilt)); self.assertLess(across,3.,(push,tilt))
+        self.assertLess(math.hypot(*lean((0.,0.))),2.)
+
     def test_a_running_jump_leaves_off_one_foot_with_its_legs_apart(self):
         for speed in (3.,5.):
             rows=self._jumped(speed,2.6); off,on=self._flight(rows)
@@ -2405,6 +2445,24 @@ class HandTests(unittest.TestCase):
         self.assertGreater(brave,30)
         self.assertGreater(given,1.)
         self.assertEqual(timid,0)
+
+    def test_a_brave_jumper_leans_into_the_rival_beside_him(self):
+        import physics_clock as pc
+        from body import trunk_axis
+        from movement import Jump
+        t=PlayerContactTests()
+        def lean(bravery,at=.8,**more):
+            pair=[t.player(20.,y,0.,0.,(20.,y),bravery=b,**w) for y,b,w in ((34.,bravery,more),(34.75,0.,{}))]
+            def go(n,players): return {k:replace(p,jump=Jump(at,2.8,.25,(0.,0.))) for k,p in players.items()} if n==round((at-.5)*240) else players
+            rows=t.run_pair(*pair,at+.15,go); tm,p,_=rows[-1]
+            with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True): up=trunk_axis(pc.body_zones('a',p['a'],tm))
+            return math.degrees(math.atan2(up[1],up[2]))
+        brave,timid=lean(1.,strength=85),lean(0.,strength=85)
+        self.assertGreater(brave,timid+6.)
+        self.assertLess(brave,25.)
+        self.assertGreater(brave,lean(1.,strength=30)+1.)
+        again=[lean(1.,at,strength=85) for at in (.8,.95,1.1)]
+        self.assertGreater(max(again)-min(again),.5)     # no two alike
 
     def _guards(self, key='a', closes=1.5):
         """A side-on shielder's arms and the defender who comes in on it, from when their bodies are close."""

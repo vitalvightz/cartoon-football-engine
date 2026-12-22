@@ -364,6 +364,28 @@ def holds_off(key,player,players):
     return tuple(arms)
 
 
+# How far a brave, strong one tips into the rival it jumps beside, and how much
+# that varies between the jumps of one with no control (estimates).
+LEAN_IN,LEAN_MESS=math.radians(16),math.radians(5)
+
+
+def leans_in(key,player,players):
+    """The player tipping, as it springs, into a rival beside it that it sees
+    or feels: the braver and stronger the more, the timid a little away.
+    Once off the turf it has nothing to change that with."""
+    jump,gait=player.jump,player.gait
+    if jump is None or gait is None or not gait.hop or len(gait.hop)>2: return player
+    known={k for k,*_ in player.aware}; tips=(0.,0.)
+    near=min(((math.dist(player.position,rival.position),other) for other,rival in players.items()
+              if other!=key and (player.sees(rival) or other in known)),default=(math.inf,None))
+    if 0<near[0]<.6*player.height:
+        strong=.5 if player.strength is None else clamp(player.strength/99,0.,1.)
+        steady=(.7 if player.balance is None else clamp(player.balance/99,0.,1.))*player.freshness
+        size=LEAN_IN*(1.25*player.bravery-.25)*(.4+.6*strong)*player.freshness+LEAN_MESS*(1.2-steady)*math.sin(97*jump.launched_at)
+        tips=tuple(size*(b-a)/near[0] for a,b in zip(player.position,players[near[1]].position))
+    return replace(player,jump=replace(jump,lean=tips))
+
+
 def use_arms(players,time,dt,zones):
     """(what every reaching hand does this tick, its pushes on both bodies,
     the push each player gets ready for by meaning to push or pull).
@@ -745,7 +767,7 @@ def press_players(players, time, dt, before, limits, ball=None):
         if sway is not None and key not in ready and math.hypot(*push)>math.hypot(*sway[4:]): players[key]=replace(players[key],sway=(*sway[:4],*push))
     out={}
     for key,player in players.items():
-        joints=zones(key)
+        joints=zones(key); player=leans_in(key,player,players)
         if key in pushes or key in caught or player.sway is not None: player=replace(player.pushed(pushes.get(key,()),time,dt,caught.get(key,())),awaited=ready.get(key,(0.,0.)))
         elif key in awaited or any(player.awaited): player=replace(player,awaited=awaited.get(key,(0.,0.)))
         out[key]=use_wrists(player,joints,time,dt,ball is not None and math.dist(ball[:2],player.position)<ON_BALL)
@@ -1379,6 +1401,11 @@ def takeoff_jump(ground,now,at,rise,capacity,foot,limits,runup=True):
     if start<=now: return None
     launch,end=ground.advance(now,start,**limits),ground.advance(now,at,**limits)
     wanted=tuple((b-a)/(at-start) for a,b in zip(launch.position,end.position))
+    if ground.gait is not None:
+        # Its legs already carry it along as they push off.
+        from body import spring_carry
+        speed=math.hypot(*launch.state[2:]); rises=at-start
+        wanted=tuple(v+(w-v)*rises/(rises+spring_carry(vertical,ground.height,speed,ground.gait.style)) for v,w in zip(launch.state[2:],wanted))
     planned=plan_takeoff(capacity,launch.state[2:],launch.facing,vertical,wanted,limits['top'],foot,runup)
     if planned is None: return None
     vertical,push=planned

@@ -290,11 +290,16 @@ class Jump:
 
     ``push`` is the horizontal velocity change at take-off. In the air the
     body keeps its horizontal velocity: a new cue cannot steer it.
+    A connected body's legs give it as they drive: ``given`` is where, and how
+    much faster, that has taken it so far. ``lean`` is how far it means to tip
+    its trunk (x, y rad) into who is beside it.
     """
     launched_at: float
     speed: float
     recovery: float
     push: tuple = (0.,0.)
+    given: tuple = (0.,)*4
+    lean: tuple = (0.,0.)
 
     def __post_init__(self):
         if (not all(math.isfinite(v) for v in (self.launched_at,self.speed,self.recovery,*self.push))
@@ -886,6 +891,7 @@ def jump_contact(contact):
 
 # With its hips this low (m) in a jump the trunk is this far forward (estimate).
 JUMP_DIPS=.25,math.radians(30)
+SPRUNG=.9       # the share of its take-off speed by which its push along the turf is all given
 AIR_FULL=3.1     # m/s up: about as hard as footballers jump (.5 m)
 HOP_ARMS=.6     # how far its arms come out as it goes over, or gets set for a hit, 1 as in a fall (estimate)
 # A standing player springs so long (s) before it is there at the earliest.
@@ -1074,7 +1080,7 @@ class PhysicalPlayer:
             if load and feet:
                 limits.update(lateral_accel=limits.get('lateral_accel') or limits['accel'],
                               accel=max(1e-9,min(limits['accel'],math.sqrt(max(0.,LEG_FORCE**2-load**2))*GRAVITY/load)))
-            after=self._move(start, end, metrics=metrics, **limits)
+            after=self._driven(start,end,trusts,metrics,limits) if self.jump is not None and self.gait.hop and len(self.gait.hop)==2 else self._move(start, end, metrics=metrics, **limits)
             heading=None
             if self.dive is None and not self.airborne(start):
                 # It turns over its boots, and steps round to where it means to face.
@@ -1146,6 +1152,21 @@ class PhysicalPlayer:
     def airborne(self, time):
         """Whether it is in the air of a jump at ``time``."""
         return self.jump is not None and self.jump.launched_at<=time<self.jump.landing_at
+
+    def _driven(self, start, end, grips, metrics, limits):
+        """Moved a tick as it springs: its legs, driving it up, also give its
+        jump's push along the turf, spread over what is left of the drive."""
+        jump,load,dt=self.jump,self.gait.rise[2],end-start
+        gave=jump.given; left=[p-g for p,g in zip(jump.push,gave[2:])]; size=math.hypot(*left)
+        adds=(0.,0.)
+        if size and load>1:
+            # (It may leave a little sooner than it means to.)
+            most=(SPRUNG*self.gait.hop[0]-self.gait.rise[1])/((load-1)*GRAVITY)
+            adds=tuple(v*min(1.,dt/max(dt,most),grips*load*GRAVITY*dt/size) for v in left)
+        # What it does on the turf goes on as if it had not been pushed.
+        after=replace(self,jump=replace(jump,push=(0.,0.),given=(0.,)*4),state=tuple(s-g for s,g in zip(self.state,gave)))._move(start,end,metrics=metrics,**limits)
+        gave=(*(g+(v+a/2)*dt for g,v,a in zip(gave[:2],gave[2:],adds)),*(g+a for g,a in zip(gave[2:],adds)))
+        return replace(after,state=tuple(s+g for s,g in zip(after.state,gave)),jump=replace(jump,given=gave))
 
     def _springing(self, start, end):
         """This player as its legs get ready for the jump it means to make,
@@ -1350,7 +1371,8 @@ class PhysicalPlayer:
         if self.pose is None:
             # Dipping to jump and taking the landing, the trunk leans over the knees.
             dips=min(1.,max(0.,-self.gait.rise[0]/JUMP_DIPS[0])) if self.jump is not None and self.gait.rise is not None and self.gait.rise[1]<.5 else 0.
-            return (JUMP_DIPS[1]*dips,*(0.,)*5,down)
+            tips=self.jump.lean if self.jump is not None else (0.,0.); ahead,right=(tips[0]*a[0]+tips[1]*a[1] for a in body_frame(self.facing)[:2])
+            return (JUMP_DIPS[1]*dips+ahead,right,*(0.,)*4,down)
         from body import FEET_STANDING, TRUNK_BALANCE
         ahead,right=self.pose.lean
         # The feet stand under the centre of mass, which a leaning trunk moves.
@@ -1851,7 +1873,7 @@ class PhysicalPlayer:
         after=replace(after, gait=gait)
         if after.jump is not None and start<after.jump.launched_at and was.hop and len(was.hop)==2 and (gait.hop is None or len(gait.hop)>2):
             # Its feet are off the turf: the jump is what they gave it.
-            after=replace(after,jump=replace(after.jump,launched_at=end,speed=gait.rise[1]) if gait.hop else None)
+            after=replace(after,jump=replace(after.jump,launched_at=end,speed=gait.rise[1],push=(0.,0.),given=(0.,)*4) if gait.hop else None)
         _,rate=self.topples
         tripped=any(getattr(was,side).caught is not None and getattr(gait,side).lift is None for side in ('left','right'))
         short=landed_short(was,gait,*pose,end,rate) if tripped or after.sway is not None else None
@@ -1917,12 +1939,18 @@ class PhysicalPlayer:
         if jump and start<jump.landing_at and end>jump.launched_at:
             # Ground movement up to take-off, then free flight: the push is
             # added once, and no cue can change horizontal velocity in the air.
-            current=self
-            if start<jump.launched_at:
-                current=self._move(start,jump.launched_at,metrics=metrics,**limits)
-                start=jump.launched_at
+            current=self; gave=jump.given[2:]; wait=max(0.,jump.launched_at-start)
+            if wait:
+                current=replace(self,jump=None,state=(*self.position,*(v-g for v,g in zip(self.state[2:],gave))))._move(start,jump.launched_at,metrics=metrics,**limits)
+                current=replace(current,jump=jump); start=jump.launched_at
             x,y,vx,vy=current.state
-            if start<=jump.launched_at: vx+=jump.push[0]; vy+=jump.push[1]
+            if start<=jump.launched_at:
+                if self.gait is not None:
+                    # Its legs move it along already as they give the push.
+                    from body import spring_carry
+                    carry=min(wait/(2 if any(gave) else 1),spring_carry(jump.speed,self.height,math.hypot(vx,vy),self.gait.style))
+                    x,y=(q+g*wait+carry*(p-g) for q,g,p in zip((x,y),gave,jump.push))
+                vx+=jump.push[0]; vy+=jump.push[1]
             flight=min(end,jump.landing_at)-start
             x,y=clamp(x+vx*flight,0,105),clamp(y+vy*flight,0,68)
             if x in (0,105): vx=0.

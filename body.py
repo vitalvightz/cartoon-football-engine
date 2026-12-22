@@ -1666,9 +1666,9 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
         for foot in (gait.left, gait.right):
             if foot.lift is not None and quick: rate = min(rate, max(1/period if speed else 0., (foot.land-foot.lift)/quick))
     # With both feet down it stays as it stands until it knows.
-    # So it does while it dips to spring off them.
+    # So it does while it dips to spring off them, and as it drives off both.
     springing = gait.hop is not None and len(gait.hop) == 2 and not _running(speed, height, gait.style)
-    startled = (startled or springing and speed <= WALKS_IN) and len(down) == 2
+    startled = (startled or springing and (speed <= WALKS_IN or gait.rise[2] > 1)) and len(down) == 2
     phase = gait.phase+(0. if startled else rate*dt)
     # Over a long prediction the history is unknown: use the steady gait.
     if dt > .25:
@@ -1781,7 +1781,9 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
         # the body is still coming down on that foot alone and needs it.
         ahead = tuple(p+v*dt for p,v in zip(position, velocity))
         falling = other.lift is not None and now.rise is not None and now.rise[1] < 0
-        if not falling and crosses(foot.anchor, side, ahead, velocity, facing, height):
+        # One driving it into the air stays till it has.
+        driving = gait.hop is not None and len(gait.hop) == 2
+        if not falling and not driving and crosses(foot.anchor, side, ahead, velocity, facing, height):
             return True
         # Sideways too: a foot the leg can no longer reach in a hard turn or
         # shuffle leaves the turf rather than being dragged along it, but a
@@ -2021,8 +2023,8 @@ def arm_swing(gait, height):
         bent = gait.aloft*(ahead > 0)       # in a jump the elbows stay bent, the forearms in front
         elbow, other_elbow = (e+size*(bent*(bend-e)-(1-bent)*.6*e) for e in (elbow, other_elbow))
     # Thrown out, the forearm goes with the upper arm rather than hang from it.
-    return {'left': (left, elbow, width*(1-size), gait.style.shoulder_width+out_left, size*(1-.7*bent)*out_left),
-            'right': (right, other_elbow, width*(1-size), gait.style.shoulder_width+out_right, size*(1-.7*bent)*out_right)}
+    return {'left': (left, elbow, width*(1-size), gait.style.shoulder_width+out_left, size*(1-bent)*out_left),
+            'right': (right, other_elbow, width*(1-size), gait.style.shoulder_width+out_right, size*(1-bent)*out_right)}
 
 
 def _arm_angles(gait, height):
@@ -2385,6 +2387,15 @@ def spring_time(up, feet, height, speed=0.):
     return _spring_time(up, spring_drive(up, feet, height, speed))
 
 
+def spring_carry(up, height, speed=0., style=None):
+    """How long (s) at the speed its push along the turf ends up giving is as
+    far as a body goes while its legs give that push, evenly but for the last
+    tenth (movement.SPRUNG). A running contact is too short for it to matter."""
+    if _running(speed, height, style): return 0.
+    drive = spring_drive(up, 2 if speed <= WALKS_IN else 1, height, speed)
+    return ((up/math.sqrt(1+drive/(SPRINGS[0]*GRAVITY))+.9*up)/2+.1*up)/drive
+
+
 def springs_from(gait, position, velocity, facing, height, up):
     """Whether a standing or walking body can spring now to leave at ``up``
     m/s: walking, a foot has to stay under it for as long as that takes."""
@@ -2745,7 +2756,7 @@ def step_rise(gait, rise, position, velocity, facing, height, time, dt, floats=0
     in time for the next foot's landing, a walker to vault over the stance
     leg. The ground force is therefore whatever the motion took.
     """
-    z, v, _, aim = rise
+    z, v, was, aim = rise
     planted = [(side, at) for side, at in SIDES if getattr(gait, side).lift is None]
     if not planted:
         return z+v*dt-GRAVITY*dt*dt/2, v-GRAVITY*dt, 0., None
@@ -2772,7 +2783,8 @@ def step_rise(gait, rise, position, velocity, facing, height, time, dt, floats=0
             # (On its toes it is that much higher already as it leaves.)
             up, most = math.sqrt(max(1., gait.hop[0]**2-2*GRAVITY*max(0., space+z))), spring_drive(gait.hop[0], len(planted), height, speed)
             needs = (up*up-v*v)/2/space if space > 0 else math.inf
-            drives = needs <= 1.1*most or v > .8*up or z < -SPRING_DIP*height
+            # (Once it drives, it drives on, however its leg comes to stand.)
+            drives = needs <= 1.1*most or v > .8*up or was > 1.5 and v > 0 or z < -SPRING_DIP*height
             walking = GRAVITY+(min(needs, 1.5*most, (up-v)/dt) if drives else -SPRINGS[0]*GRAVITY)
         force += (1-running)*walking
     if running:
