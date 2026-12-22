@@ -4,7 +4,7 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from itertools import combinations
-from body import bones, build, shoulder_joint, movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, in_front, arm_joints, footing, _settle, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE, FOOT, HIP, HIP_JOINT, ANKLE_PLANTARFLEXION, THIGH, SHIN, SHOULDER, trunk_axis
+from body import bones, with_hands, move_wrist, lay_hand, WRIST_OFF, build, shoulder_joint, movement_style, STYLE, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, in_front, arm_joints, footing, _settle, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE, FOOT, HIP, HIP_JOINT, ANKLE_PLANTARFLEXION, THIGH, SHIN, SHOULDER, trunk_axis
 import zlib
 
 # Experimental geometry; enable only in isolated validation.
@@ -323,7 +323,7 @@ def use_arms(players,time,dt,zones):
             if other is None and hand is None: new.append(None); continue
             shoulder,_,wrist=arm_joints(zones(key),side)
             full=.999*(UPPER_ARM+FOREARM)*player.height
-            palm=.04*player.height
+            palm=WRIST_OFF*player.height
             goal=None
             if other is not None:
                 trunk=[z for z in zones(want.player) if z.zone in ('torso','chest')]
@@ -532,10 +532,11 @@ def give_way(players,near,zones,time,dt):
 HOP_SIGHT=9.   # m; no hop starts further off than this
 
 
-def press_players(players, time, dt, before, limits):
+def press_players(players, time, dt, before, limits, ball=None):
     """Bodies touching at ``time`` push each other apart for ``dt``, equally
     and oppositely; how far each one gives way follows from its mass, its
-    push on the turf and its balance. ``before`` is where they were a tick ago."""
+    push on the turf and its balance. ``before`` is where they were a tick
+    ago, ``ball`` where the ball is."""
     bodies,posed,pushes,caught,awaited,noticed,near,bent={},{},{},{},{},{},{},{}
     def zones(key):
         # What bends out of the way is part of how deep the two are pressed.
@@ -658,9 +659,55 @@ def press_players(players, time, dt, before, limits):
         # Touched lightly, it still tenses for the hit it knows is coming.
         sway=players[key].sway
         if sway is not None and key not in ready and math.hypot(*push)>math.hypot(*sway[4:]): players[key]=replace(players[key],sway=(*sway[:4],*push))
-    return {key:replace(player.pushed(pushes.get(key,()),time,dt,caught.get(key,())),awaited=ready.get(key,(0.,0.))) if key in pushes or key in caught or player.sway is not None
-            else replace(player,awaited=awaited.get(key,(0.,0.))) if key in awaited or any(player.awaited) else player
-            for key,player in players.items()}
+    out={}
+    for key,player in players.items():
+        joints=zones(key)
+        if key in pushes or key in caught or player.sway is not None: player=replace(player.pushed(pushes.get(key,()),time,dt,caught.get(key,())),awaited=ready.get(key,(0.,0.)))
+        elif key in awaited or any(player.awaited): player=replace(player,awaited=awaited.get(key,(0.,0.)))
+        out[key]=use_wrists(player,joints,time,dt,ball is not None and math.dist(ball[:2],player.position)<ON_BALL)
+    return out
+
+
+# The wrist and fingers (body.Wrist), beside how its style holds them:
+# gripping a shirt (as hands grip hardest; O'Driscoll 1992) and behind a ball
+# it stops, (back, to the thumb) degrees; how curled the fingers are pressing
+# or landing and braced; how low a stance is a braced one, of stature; and,
+# within how many metres of the ball, how much more its habit shows: the loose
+# go looser, the tight tighter (estimates).
+GRIPS,STOPS=((math.radians(b),math.radians(t)) for b,t in ((35,-7),(30,0)))
+CURL_FLAT,CURL_BRACED=.1,.25
+BRACED_LOW,ON_BALL,SHOWS=.05,1.5,.6
+
+
+def use_wrists(player,zones,time,dt,on_ball=False):
+    """The player with both its wrists a tick later: loose when its hands do
+    nothing, locked as they press, grip, land or stop a ball, and as it braces
+    for a hit, shields or fights for its balance."""
+    forward,_,_=body_frame(player.facing); up=(0.,0.,1.); down=(0.,0.,-1.)
+    dive,command,gait=player.dive,player.control,player.gait
+    style=gait.style if gait is not None else STYLE; moves=min(1.,math.hypot(*player.state[2:])/3.)
+    tone=clamp(style.hand_tone+on_ball*SHOWS*(style.hand_tone-STYLE.hand_tone),0.,1.)
+    rests=(style.hand_back,0.)
+    braced=max(min(1.,getattr(player.pose,'low',0.)/(BRACED_LOW*player.height)),
+               min(1.,2*math.hypot(*player.awaited)/player.bracing),
+               min(1.,player.imbalance),min(1.,math.hypot(*gait.thrown)) if gait is not None else 0.)
+    wrists=[]
+    for side,wrist,hand in zip(('left','right'),player.wrists,player.hands):
+        joints=arm_joints(zones,side); along=tuple(b-a for a,b in zip(*joints[1:]))
+        does,twist,bend,curl=0.,0.,rests,CURL_FLAT
+        if dive is not None and (dive.fall or dive.lead and dive.trail=='fold' and side!=dive.lead):
+            does=dive.saves(time) if dive.fall else dive.laid_out(time)
+            twist,bend=lay_hand(joints,side,forward,down,(*dive.direction,0.) if dive.fall else forward)
+        elif isinstance(command,FootControl) and command.sweep.zone.endswith('_hand') and command.ready_at<=time<command.end_at:
+            does=1.; twist,bend=lay_hand(joints,side,forward,along,up)[0],STOPS
+        elif hand is not None:
+            does=clamp(hand.share,0.,1.)
+            twist,bend=lay_hand(joints,side,forward,(*along[:2],0.),up)
+            if hand.force<0: bend,curl=GRIPS,1.
+        rest=style.hand_curl+braced*(CURL_BRACED-style.hand_curl); turn=moves*style.hand_turn
+        wrists.append(move_wrist(wrist,joints,side,player.height,forward,
+                                 (turn+does*(twist-turn),tuple(r+does*(b-r) for r,b in zip(rests,bend)),rest+does*(curl-rest),max(does,braced,tone*moves)),dt))
+    return replace(player,wrists=tuple(wrists))
 
 
 def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exclude=(), exclude_zones=(), time_origin=0., cull=True, **ball_options):
@@ -705,7 +752,7 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
     snapshots={key:player.advance(absolute_start,time_origin+end,**limits)
                for key,player in players.items()}
     if CONNECTED_LEG_GEOMETRY and body_contacts and end>start:
-        snapshots=press_players(snapshots,time_origin+end,end-start,players,limits)
+        snapshots=press_players(snapshots,time_origin+end,end-start,players,limits,updated.position)
     return updated,snapshots,events
 
 def _upright_body_zones(key, player, time, *, include_control=True):
@@ -936,12 +983,12 @@ def fall_arms(zones,player,time,frame,shift,wanted=False):
         ahead,wide,chest=SAVES
         off=[h*(ahead*dive.direction[k]*math.cos(dive.tipped)*max(.3,.3-front[2])+wide*aside[k]+chest*front[k]) for k in (0,1)]
         far=math.hypot(*off)
-        clear=math.sqrt(far*far+max(0.,(SAVES_CLEAR*h)**2-(shoulder[2]-.045*h)**2))/far
+        clear=math.sqrt(far*far+max(0.,(SAVES_CLEAR*h)**2-(shoulder[2]-WRIST_OFF*h)**2))/far
         point=[shoulder[k]+clear*off[k] for k in (0,1)]
         # The side that comes down first reaches first.
         late=.06*(1+aside[2])
         fold=[a+h*(TUCKED[0]*f-TUCKED[1]*sign*r) for a,f,r in zip(local,forward,right)]
-        turf=frame((*point,.045*h))
+        turf=frame((*point,WRIST_OFF*h))
         # The turf behind its back is out of reach of an arm it lies on: that one tucks in.
         behind=-sum((p-s)*(sign*r+.5*f) for p,s,r,f in zip(turf,local,right,forward))/max(1e-6,1.12*math.dist(turf,local))
         goal=round_front(local,turf,fold,max(tucks,ease(clamp((behind-.2)/.5,0.,1.))),forward)
@@ -1182,7 +1229,7 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
             over=lying[2]+high*player.height-build(player.height,player.mass)['upper'][0]
             wide=max(SLIDE_HAND,math.sqrt(max(0.,UPPER_ARM**2-(over/player.height)**2))+FOREARM*(over<UPPER_ARM*player.height))*player.height
             beside=[wide*(1 if side=="right" else -1)*r for r in right]
-            hand=(lying[0]+beside[0],lying[1]+beside[1],(.045-high)*player.height)
+            hand=(lying[0]+beside[0],lying[1]+beside[1],(WRIST_OFF-high)*player.height)
             low,high=SLIDE_TRUNK
             leant=clamp((player.dive.recline-low)/(high-low)+.5,0.,1.)
             for arm in ('left','right'):
@@ -1203,13 +1250,16 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
         zones = connected_arms(zones,upper,swing,reach,aside)
         if fallen: zones=tucked_head(zones,player,time)
     if CONNECTED_LEG_GEOMETRY: zones=bones(zones,player.height,player.mass)
-    if not turned: return zones
+    def handed(zones):
+        if not CONNECTED_LEG_GEOMETRY: return zones
+        return with_hands(zones,player.height,body_frame(player.facing)[0],player.wrists)
+    if not turned: return handed(zones)
     zones=dive_zones(zones,player,time)
     if player.bent:
         # Bent at the waist: hips stay, the belly goes half as far as the chest.
         zones=tuple(z if z.zone.endswith(('_foot','_shin','_thigh')) else
                     replace(z,centre=(*(c+b*(.5 if z.zone=='torso' else 1.) for c,b in zip(z.centre,player.bent)),z.centre[2])) for z in zones)
-    return zones
+    return handed(zones)
 
 
 def takeoff_jump(ground,now,at,rise,capacity,foot,limits,runup=True):
@@ -1768,7 +1818,7 @@ def keeper_capture(state,players,event,time,team):
     if not isinstance(command,FootControl) or command.second is None or not command.ready_at<=time<command.end_at:
         return None
     hands=[z for z in body_zones(event['player'],player,time) if z.zone.endswith('_hand')]
-    if len(hands)!=2 or not all(math.dist(state.position,z.centre)<=BALL_RADIUS+z.radius+1e-8 for z in hands):
+    if len(hands)!=2 or not all(room(z,state.position)<=BALL_RADIUS+1e-8 for z in hands):
         return None
     _,right,_=body_frame(player.facing)
     if player.dive and player.dive.launched_at<=time<player.dive.ready_at: right=player.dive.rotate(right,time)
@@ -2196,7 +2246,7 @@ def plan_keeper(ball,player,key,team,*,limits,time_origin,delay,quality,dive_spe
         command=FootControl(hands[0],at-duration/2,quality,'hand_save',hands[1] if len(hands)==2 else None,lean,crouch)
         candidate=replace(proposed,control=command)
         zones=[z for z in body_zones(key,replace(future,control=command),at) if z.zone.endswith('_hand')]
-        gap=min(math.dist(point,z.centre)-BALL_RADIUS-z.radius for z in zones)
+        gap=min(room(z,point)-BALL_RADIUS for z in zones)
         return gap,candidate
 
     for tick in range(12,max_ticks+1,12):

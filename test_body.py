@@ -2185,12 +2185,138 @@ class BodyShapeTests(unittest.TestCase):
             thigh,shin,upper,fore=bones
             hand=next(z for z in zones if z.zone==side+'_hand')
             ends=lambda z,s: tuple(c+s*a for c,a in zip(z.centre,z.axis))
-            for a,b in ((ends(thigh,-1),ends(shin,1)),(ends(upper,-1),ends(fore,1)),(ends(fore,-1),hand.centre)):
+            for a,b in ((ends(thigh,-1),ends(shin,1)),(ends(upper,-1),ends(fore,1)),(ends(fore,-1),ends(hand,1))):
                 self.assertLess(math.dist(a,b),1e-9)
             boot=[z for z in zones if z.zone==side+'_foot']
             self.assertLess(min(math.dist(ends(shin,-1),z.centre)-z.radius-shin.radius for z in boot),0.)
         head,neck=(next(z for z in zones if z.zone==name) for name in ('head','neck'))
         self.assertLess(math.dist(nearest_part(neck,head.centre).centre,head.centre),head.radius)
+
+
+class HandTests(unittest.TestCase):
+    def _bends(self,zones,side):
+        """(degrees from the forearm's line, its two ends, thickness) of a hand."""
+        from physics_clock import on_bone
+        _,elbow,wrist=arm_joints(zones,side); hand=next(z for z in zones if z.zone==side+'_hand')
+        fore,way=(tuple(b-a for a,b in zip(*ends)) for ends in ((elbow,wrist),(on_bone(hand,1.),on_bone(hand,-1.))))
+        return math.degrees(math.acos(max(-1.,min(1.,sum(u*v for u,v in zip(fore,way))/math.hypot(*fore)/math.hypot(*way))))),on_bone(hand,1.),on_bone(hand,-1.),hand.radius
+
+    def test_a_hanging_hand_goes_on_from_the_wrist_half_curled(self):
+        # Open it is .109 of stature long and .049 wide (ANSUR II); half
+        # curled the knuckles reach about .08, and it fills about .43 L.
+        zones=BodyShapeTests().body()
+        for side in ('left','right'):
+            bend,wrist,end,thick=self._bends(zones,side); long=math.dist(wrist,end)
+            self.assertLess(math.dist(wrist,arm_joints(zones,side)[2]),1e-9)
+            self.assertLess(bend,20.)       # about 16 back at rest (Lee & Jung 2014)
+            self.assertAlmostEqual((long+thick)/1.8,.08,delta=.005)
+            self.assertAlmostEqual(1000*(math.pi*thick**2*long+math.tau/3*thick**3),.43,delta=.06)
+
+    def test_a_pushing_hand_bends_back_to_lie_on_who_it_pushes(self):
+        from physics_clock import body_zones, meeting
+        rows=PlayerContactTests().reaching(1.)
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            seen=0
+            for t,p,_ in rows[::6]:
+                a,b=(body_zones(k,p[k],t) for k in 'ab')
+                for side,hand in zip(('left','right'),p['a'].hands):
+                    if not (hand and hand.held and hand.share>.95): continue
+                    seen+=1; self.assertLess(self._bends(a,side)[0],81.)
+                    own=next(z for z in a if z.zone==side+'_hand')
+                    self.assertGreater(-own.axis[2]/math.hypot(*own.axis),math.cos(math.radians(30)))      # upright on their chest
+                    self.assertLess(max((own.radius+z.radius-m[3] for z in b if z.zone in ('torso','chest') for m in meeting(own,z)),default=0.),.02)
+            self.assertGreater(seen,10)
+
+    def _shaken(self,tense,push,steps=480):
+        """(back, to the thumb) degrees of a wrist, tick by tick, as its forearm is shaken."""
+        from movement import Wrist
+        from body import move_wrist
+        wrist=Wrist(tense=tense); out=[]
+        for n in range(steps):
+            t=n/240; at=tuple(a*math.sin(w*t+f) for a,w,f in push)
+            wrist=move_wrist(wrist,((0.,0.,1.4),(0.,0.,1.1),(.3+at[0],at[1],1.1+at[2])),'left',1.8,(1.,0.,0.),(0.,(0.,0.),.5,tense),1/240)
+            out.append(tuple(map(math.degrees,wrist.bend)))
+        return out
+
+    def test_a_loose_wrist_trails_and_a_locked_one_does_not(self):
+        # Relaxed about 1.2 N m/rad, tensed about 26 (Lakie 1980, Sinkjaer & Hayashi 1989).
+        jog=((0.,1.,0.),(.05,14.,0.),(0.,1.,0.))
+        swings=[max(b for b,_ in rows[120:])-min(b for b,_ in rows[120:]) for rows in (self._shaken(0.,jog),self._shaken(1.,jog))]
+        self.assertGreater(swings[0],15.); self.assertLess(swings[1],4.)
+
+    def test_a_wrist_goes_all_the_way_round_within_its_range(self):
+        # Circled hard it reaches every way, and no further than wrists go.
+        rows=self._shaken(0.,((0.,1.,0.),(.12,14.,0.),(.12,14.,math.pi/2)),960)
+        for back,tilt in rows:
+            self.assertLessEqual((back/(80. if back>0 else 75.))**2+(tilt/(20. if tilt>0 else 31.))**2,1.001)
+        self.assertEqual({(b>0,t>0) for b,t in rows if abs(b)>5 and abs(t)>5},{(True,True),(True,False),(False,True),(False,False)})
+
+    def test_hands_stiffen_to_shield_and_for_a_hit_they_see_coming(self):
+        t=PlayerContactTests(); from movement import BodyPose
+        far=t.player(60.,10.,0.,0.,(60.,10.))
+        easy,low=(t.run_pair(t.player(20.,34.,0.,0.,(20.,34.),pose=pose),far,.8)[-1][1]['a'].wrists for pose in (None,BodyPose(0.,(.1,.35),(.2,.25),((.05,.25),(.05,-.25)),.12)))
+        self.assertLess(max(w.tense for w in easy),.1); self.assertGreater(min(w.tense for w in low),.5)
+        # Muscles tighten 100-150 ms before a blow that is seen coming (Lacquaniti & Maioli 1989).
+        rows=t.run_pair(t.player(20.,34.,0.,0.,(20.,34.),0.),t.player(22.2,34.,-3.,0.,(10.,34.),math.pi),1.)
+        hit=next(n for n,(_,p,_) in enumerate(rows) if p['a'].sway is not None)
+        self.assertGreater(max(w.tense for w in rows[hit][1]['a'].wrists),.3)
+
+    def _flops(self,preset,ball=(40.,20.)):
+        """(degrees a jogger's left hand flops through, how curled and how turned down it is)."""
+        import numpy as np
+        from movement import PhysicalPlayer, PlayerIntent
+        import physics_clock as P
+        p=PhysicalPlayer((20.,34.,4.,0.),0.,PlayerIntent((80.,34.),0.,0.,4.),height=1.8,gait_style=preset); rows=[]
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            players={'winger':p}
+            for n in range(300):
+                before={k:P.with_gait(k,q,n/240) for k,q in players.items()}
+                after={k:q.advance(n/240,(n+1)/240,top=8.,accel=5.,lateral=8.,turn_rate=10.) for k,q in before.items()}
+                near=after['winger'].position if ball is None else ball
+                players=P.press_players(after,(n+1)/240,1/240,before,dict(top=8.,accel=5.,lateral=8.,turn_rate=10.),near)
+                rows.append(players['winger'].wrists[0])
+        rows=rows[140:]; bends=np.degrees([w.bend for w in rows])
+        return float(np.linalg.norm(bends.std(0))),rows[-1].curl,math.degrees(rows[-1].twist)
+
+    def test_each_running_style_has_its_own_hand_habits(self):
+        # Runners hold theirs open, half closed or in a fist, firm or flopping.
+        loose,tight=self._flops('loose_elbows'),self._flops('powerful')
+        self.assertGreater(loose[0],2*tight[0]); self.assertLess(loose[1],tight[1]-.15)
+        # With the ball at its feet the loose player loosens up further.
+        self.assertGreater(self._flops('loose_elbows',None)[0],1.1*loose[0])
+        self.assertLessEqual(self._flops('powerful',None)[0],1.05*tight[0])
+
+    def test_fingers_open_rest_and_close(self):
+        from body import fingers, HAND_LENGTH
+        zones=BodyShapeTests().body(); long=HAND_LENGTH*1.8
+        reach={}
+        for curl in (0.,.5,1.):
+            all_five=fingers(zones,'left',1.8,(1.,0.,0.),curl); self.assertEqual(len(all_five),5)
+            _,wrist,end,_=self._bends(zones,'left'); way=tuple((b-a)/math.dist(wrist,end) for a,b in zip(wrist,end))
+            reach[curl]=max(sum((x-w)*v for x,w,v in zip(finger[-1],wrist,way)) for finger in all_five[1:])
+            lengths=[sum(math.dist(a,b) for a,b in zip(f,f[1:])) for f in all_five]
+            self.assertEqual(max(lengths[1:]),lengths[2])       # the middle one is the longest
+        self.assertAlmostEqual(reach[0.],long,delta=.006)
+        self.assertLess(reach[.5],.8*long); self.assertLess(reach[1.],.6*long)
+
+    def test_the_turf_bends_a_falling_hand_back(self):
+        # Filmed falls: wrists bent back about 80 degrees at most (50-110),
+        # and no hand goes into the ground.
+        from physics_clock import body_zones
+        t=PlayerContactTests(); most=[]
+        def knock(tick,players):
+            a=players['a']
+            return {**players,'a':a.pushed((((a.mass*4/24,0.),1.05,0.),),tick/240,1/240)} if 48<=tick<72 else players
+        rows=t.run_pair(t.player(20.,34.,0.,0.,(20.,34.)),t.player(60.,10.,0.,0.,(60.,10.)),1.6,knock)
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            down=[(time,p['a']) for time,p,_ in rows if p['a'].dive is not None]
+            self.assertTrue(down)
+            for time,player in down[::2]:
+                zones=body_zones('a',player,time)
+                for side in ('left','right'):
+                    bend,wrist,end,thick=self._bends(zones,side); most.append(bend)
+                    self.assertGreater(min(wrist[2],end[2])-thick,-.002,(side,round(time,3)))
+        self.assertTrue(40<max(most)<=110,max(most))
 
 
 class CapsuleTests(unittest.TestCase):

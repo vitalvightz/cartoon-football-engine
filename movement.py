@@ -959,6 +959,22 @@ class Hand:
 
 
 @dataclass(frozen=True)
+class Wrist:
+    """How a hand is held on its forearm (body.move_wrist)."""
+    bend: tuple = (math.radians(16),0.)     # (back, to the thumb's side), radians
+    twist: float = 0.               # of the forearm from thumb up, + palm down
+    curl: float = .5                # of the fingers: 0 straight, .5 at rest, 1 a fist
+    tense: float = 0.               # 0 loose, 1 locked
+    # Where the hand points in the world and how fast that turns, where its
+    # rest is, and where the wrist was and how fast it went, a tick ago.
+    way: tuple | None = None
+    rate: tuple = (0.,0.,0.)
+    rest: tuple | None = None
+    at: tuple | None = None
+    goes: tuple = (0.,0.,0.)
+
+
+@dataclass(frozen=True)
 class PhysicalPlayer:
     """Persistent SI snapshot; tactical coordinates are not physical state."""
     state: tuple
@@ -1005,6 +1021,7 @@ class PhysicalPlayer:
     spin: float = 0.        # rad/s to the left, as an off-centre hit turned it
     arms: tuple = (None,None)       # Reach meant for the left and right arm
     hands: tuple = (None,None)      # Hand: what each is doing
+    wrists: tuple = (Wrist(),)*2    # left and right
     bent: tuple | None = None   # (x, y) m its chest is driven back by a body pressed into it
     aside: tuple = (None,)*4        # (forward, left, up) m another body has pushed each hand and lying foot out of its way
 

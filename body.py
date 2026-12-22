@@ -286,7 +286,7 @@ def trunk_axis(zones):
 
 def arm_joints(zones, side):
     """(shoulder, elbow, wrist) of a posed arm, before or after it has its bones."""
-    wrist = next(z.centre for z in zones if z.zone == side+'_hand')
+    hand = next(z for z in zones if z.zone == side+'_hand'); wrist = hand.centre if hand.axis is None else tuple(c+a for c,a in zip(hand.centre, hand.axis))
     arm = [z for z in zones if z.zone == side+'_arm']
     if arm[0].axis is not None:
         return *(tuple(c+s*a for c,a in zip(arm[0].centre, arm[0].axis)) for s in (1, -1)), wrist
@@ -306,7 +306,7 @@ def arm_joints(zones, side):
 # radius; what is left of its girth is its half breadth beyond that.
 AVERAGE_BUILD, AVERAGE_STATURE, SLIMMER = 23.4, 1.76, -.4
 THICK = dict(head=(.0515, .09), neck=(.0341, .32), shoulders=(.0265, .64), chest=(.0650, .63), waist=(.0582, .72), pelvis=(.0628, .66),
-             upper=(.0265, .64), fore=(.0200, .30), thigh=(.0445, .58), shin=(.0250, .37))
+             upper=(.0265, .64), fore=(.0200, .30), thigh=(.0445, .58), shin=(.0250, .37), hand=(.0175, .13))
 GIRTH = dict(chest=(.5534, .50), waist=(.4713, .67), pelvis=(.5400, .46))
 # Shoulder joints sit this far from the midline: half the shoulders' breadth
 # over the arms (.2745 of stature, ANSUR II) less an arm's own thickness.
@@ -329,8 +329,8 @@ def build(height, mass):
 
 def bones(zones, height, mass):
     """A posed body's collision parts: a capsule round each bone, across the
-    body for the trunk's, as thick as its owner is. Boots and hands keep
-    their spheres: nothing bends at the wrist yet."""
+    body for the trunk's, as thick as its owner is. Boots keep their
+    spheres; a hand is its wrist until ``with_hands``."""
     from dataclasses import replace
     size = build(height, mass); by = {}
     for z in zones: by.setdefault(z.zone, []).append(z)
@@ -355,7 +355,7 @@ def bones(zones, height, mass):
         shoulder, elbow, wrist = arms[side]
         bone(by[side+'_arm'][0], shoulder, elbow, 'upper')
         bone(by[side+'_arm'][0], elbow, wrist, 'fore')
-        out.extend(by[side+'_hand'])
+        out.extend(replace(z, radius=size['hand'][0]) for z in by[side+'_hand'])
     # From the hips up, between the three pairs the layout gives the trunk.
     torso, chest = [z.centre for z in by['torso']], [z.centre for z in by['chest']]
     levels = ((.55, torso[0], torso[2]), (.65, torso[1], torso[3]), (.76, *chest))
@@ -394,6 +394,183 @@ def in_front(point, side):
     if math.acos(along) <= REACH_ROUND: return tuple(point)
     across = tuple(p/size-along*f for p,f in zip(point, first)); wide = max(1e-9, math.hypot(*across))
     return tuple(size*(math.cos(REACH_ROUND)*f+math.sin(REACH_ROUND)*a/wide) for f,a in zip(first, across))
+
+
+# An open hand's length (ANSUR II), where its knuckles are and how long the
+# parts of its fingers are, as shares of that (thumb to little; Buryanov &
+# Kotiuk 2010), and each finger's place across it, from the thumb's side.
+HAND_LENGTH = .1092
+KNUCKLES = .51
+FINGERS = ((.17, .17, .13), (.21, .12, .10), (.235, .14, .115), (.22, .135, .11), (.17, .095, .10))
+ACROSS = (.17, .14, .045, -.05, -.14)
+# How far their three joints bend open, at rest (Lee & Jung 2014) and in a fist.
+CURLS = ((0., 5., 0.), (45., 40., 10.), (85., 100., 70.))
+# How far a wrist bends back, forward, to the thumb and to the little finger
+# (circled, it stays in the oval these make); how far a forearm twists either
+# way; and how far off what the hand lies flat on that leaves the wrist.
+WRIST = tuple(map(math.radians, (80, 75, 20, 31)))
+TWIST = math.radians(90)
+WRIST_OFF = THICK['hand'][0]+.0625*math.cos(WRIST[0])
+# A hand swings from its wrist like a weight this far off (share of stature:
+# .0034 kg m^2 for .46 kg), held by muscles of 1.2 N m/rad when loose and 26
+# locked, over that inertia; its damping, of critical (.2 measured loose, the
+# other an estimate); how fast it tenses, eases, twists and closes, 1/s; and
+# the fastest it turns, rad/s.
+HAND_SWINGS, HAND_HELD, HAND_DAMPING = .06, (353., 7650.), (.2, .5)
+TENSES, EASES, TWISTS, CLOSES, WRIST_RATE = 8., 4., 10., 6., 25.
+
+
+def _unit(v):
+    size = math.hypot(*v)
+    return tuple(a/size for a in v)
+
+
+def _square(v, along):
+    """``v`` less what of it goes ``along``."""
+    part = sum(a*b for a,b in zip(v, along))
+    return tuple(a-part*b for a,b in zip(v, along))
+
+
+def _cross(a, b):
+    return (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
+
+
+def forearm_frame(joints, side, forward, twist=0.):
+    """(along the forearm, the way the back of the hand faces, the thumb's
+    way): untwisted the thumb is on the side the elbow bends to, as when a
+    hand hangs palm in or shakes another."""
+    shoulder, elbow, wrist = joints
+    along = _unit(tuple(b-a for a,b in zip(elbow, wrist))); upper = _unit(tuple(b-a for a,b in zip(shoulder, elbow)))
+    # A straight arm bends no way: the straighter, the more it points ahead, or up.
+    thumb = _unit(_square(tuple(-u+.5*(f+k) for u,f,k in zip(upper, forward, (0., 0., 1.))), along))
+    back = _cross(thumb, along) if side == 'left' else _cross(along, thumb)
+    c, s = math.cos(twist), math.sin(twist)
+    return along, tuple(c*b+s*t for b,t in zip(back, thumb)), tuple(c*t-s*b for b,t in zip(back, thumb))
+
+
+def _hand_way(frame, bend):
+    """Where a hand bent (back, to the thumb) points."""
+    along, back, thumb = frame; angle = math.hypot(*bend)
+    if not angle: return along
+    c, s = math.cos(angle), math.sin(angle)/angle
+    return tuple(c*a+s*(bend[0]*b+bend[1]*t) for a,b,t in zip(*frame))
+
+
+def _hand_bend(frame, way):
+    """(back, to the thumb) of a hand that points ``way``."""
+    on, back, tilt = (sum(a*b for a,b in zip(way, axis)) for axis in frame); off = math.hypot(back, tilt)
+    angle = math.atan2(off, on)
+    return (angle*back/off, angle*tilt/off) if off > 1e-9 else (0., 0.)
+
+
+def _off_turf(way, wrist, height, thick, long, forward):
+    """The same unless the turf is there: then flat enough on it, the fingers going ``forward``."""
+    least = max(-1., min(1., (thick-wrist[2])/long))
+    if way[2] >= least: return way
+    along = way[0]*forward[0]+way[1]*forward[1]
+    more = math.sqrt(max(0., along*along+1-least*least-way[0]**2-way[1]**2))-along
+    return way[0]+more*forward[0], way[1]+more*forward[1], least
+
+
+def finger_bends(curl):
+    """Radians a finger's three joints are bent."""
+    low, high, share = (*CURLS[:2], 2*curl) if curl < .5 else (*CURLS[1:], 2*curl-1)
+    return tuple(math.radians(a+share*(b-a)) for a,b in zip(low, high))
+
+
+def hand_reach(curl):
+    """How far from the wrist the furthest of a hand is (share of stature)."""
+    at, turned, most = KNUCKLES, 0., KNUCKLES
+    for long,bent in zip(FINGERS[2], finger_bends(curl)):
+        turned += bent; at += long*math.cos(turned); most = max(most, at)
+    return HAND_LENGTH*most+THICK['hand'][0]*min(1., 2*curl)*.4
+
+
+def lay_hand(joints, side, forward, palm, fingers):
+    """(twist, bend) that lays a hand flat with its palm to ``palm`` and its
+    fingers to ``fingers``, as nearly as forearm and wrist go."""
+    along, back, thumb = forearm_frame(joints, side, forward)
+    up = _square(tuple(f-p for f,p in zip(fingers, palm)), along)
+    twist = max(-TWIST, min(TWIST, math.atan2(sum(a*b for a,b in zip(up, thumb)), sum(a*b for a,b in zip(up, back)))))
+    bend = _hand_bend(forearm_frame(joints, side, forward, twist), fingers)
+    over = math.hypot(bend[0]/WRIST[bend[0] < 0], bend[1]/WRIST[2+(bend[1] < 0)])
+    return twist, tuple(b/max(1., over) for b in bend)
+
+
+def move_wrist(wrist, joints, side, height, forward, wants, dt):
+    """A ``Wrist`` a tick later. The hand has its own weight: it is left
+    behind as the forearm swings, and muscles, stiffer the more they are
+    tensed, bring it back to where it is wanted: ``wants`` is (twist, bend,
+    curl, tense)."""
+    from dataclasses import replace
+    def near(now, goal, up, down=None): return max(now-(down or up)*dt, min(now+up*dt, goal))
+    twist, bend, curl, tense = wants
+    twist = near(wrist.twist, max(-TWIST, min(TWIST, twist)), TWISTS)
+    tense = near(wrist.tense, tense, TENSES, EASES)
+    frame = forearm_frame(joints, side, forward, twist); at = joints[2]
+    rest = _hand_way(frame, bend)
+    kept = dict(twist=twist, tense=tense, curl=near(wrist.curl, curl, CLOSES), rest=rest, at=at)
+    if wrist.way is None:
+        return replace(wrist, bend=bend, way=rest, **kept)
+    goes = tuple((a-b)/dt for a,b in zip(at, wrist.at))
+    held = HAND_HELD[0]+(HAND_HELD[1]-HAND_HELD[0])*tense
+    damped = 2*math.sqrt(held)*(HAND_DAMPING[0]+(HAND_DAMPING[1]-HAND_DAMPING[0])*tense)
+    # What the wrist's own jolt does to it, and its muscles (they carry its
+    # weight already where it rests).
+    jolt = tuple((b-a)/dt/(HAND_SWINGS*height) for a,b in zip(goes, wrist.goes))
+    way = wrist.way
+    push = _square(tuple(j+held*(r-w)-damped*(v-(r-q)/dt) for j,r,w,v,q in zip(jolt, rest, way, wrist.rate, wrist.rest)), way)
+    rate = tuple(v+a*dt for v,a in zip(wrist.rate, push)); fast = math.hypot(*rate)
+    if fast > WRIST_RATE: rate = tuple(v*WRIST_RATE/fast for v in rate)
+    way = free = _unit(tuple(w+v*dt for w,v in zip(way, rate)))
+    # The joint stops it at the edge of its range, the turf above itself.
+    now = _hand_bend(frame, way)
+    over = math.hypot(now[0]/WRIST[now[0] < 0], now[1]/WRIST[2+(now[1] < 0)])
+    if over > 1: now = tuple(b/over for b in now); way = _hand_way(frame, now)
+    thick = THICK['hand'][0]*height; flat = _off_turf(way, at, height, thick, hand_reach(kept['curl'])*height-thick, forward)
+    if flat != way: way = flat; now = _hand_bend(frame, way)
+    if way != free: rate = tuple((a-b)/dt for a,b in zip(way, wrist.way)) if math.dist(way, wrist.way) < WRIST_RATE*dt else (0., 0., 0.)
+    return replace(wrist, bend=now, way=way, rate=_square(rate, way), goes=goes, **kept)
+
+
+def with_hands(zones, height, forward, wrists):
+    """The body with its hands: each a bone from its wrist to as far as its
+    fingers go, held as its ``Wrist`` says and never through the turf."""
+    from dataclasses import replace
+    out = []
+    for z in zones:
+        side, _, part = z.zone.partition('_')
+        if part != 'hand': out.append(z); continue
+        joints = arm_joints(zones, side); wrist = wrists[side == 'right']
+        long = hand_reach(wrist.curl)*height-z.radius
+        way = _off_turf(_hand_way(forearm_frame(joints, side, forward, wrist.twist), wrist.bend), joints[2], height, z.radius, long, forward)
+        out.append(replace(z, centre=tuple(w+long/2*v for w,v in zip(joints[2], way)), axis=tuple(-long/2*v for v in way)))
+    return tuple(out)
+
+
+def fingers(zones, side, height, forward, curl, twist=0.):
+    """A posed hand's thumb and four fingers, each its joints from knuckle to tip."""
+    joints = arm_joints(zones, side); hand = next(z for z in zones if z.zone == side+'_hand')
+    long = HAND_LENGTH*height; way = _unit(tuple(-a for a in hand.axis)); wrist = joints[2]
+    along, back, thumb = forearm_frame(joints, side, forward, twist)
+    # The hand's own back and thumb, as the wrist's bend carried them.
+    turn = _cross(along, way); on = sum(a*b for a,b in zip(along, way))
+    def carried(v): return tuple(on*a+b+c*sum(p*q for p,q in zip(turn, v))/(1+on) for a,b,c in zip(v, _cross(turn, v), turn))
+    back, thumb = carried(back), carried(thumb)
+    out = []
+    for n,(parts,across) in enumerate(zip(FINGERS, ACROSS)):
+        if n: at, ahead, bends = tuple(w+long*(KNUCKLES*h+across*t) for w,h,t in zip(wrist, way, thumb)), way, finger_bends(curl)
+        else:
+            # The thumb leaves the palm near the wrist, out and a little in front of it.
+            at = tuple(w+long*(.16*h+.1*t) for w,h,t in zip(wrist, way, thumb))
+            ahead = _unit(tuple(h+(.75-.45*curl)*t-.5*curl*b for h,t,b in zip(way, thumb, back))); bends = (0., .5*curl, .6*curl)
+        finger, turned = [at], 0.
+        down = _unit(_square(tuple(-b for b in back), ahead))
+        for length,bent in zip(parts, bends):
+            turned += bent
+            at = tuple(a+long*length*(math.cos(turned)*h+math.sin(turned)*d) for a,h,d in zip(at, ahead, down)); finger.append(at)
+        out.append(finger)
+    return out
 
 
 def shoulder_joint(zones, side, height):
@@ -776,6 +953,12 @@ class Style:
     # How much the arms work to keep balance, times the norm: set from the
     # player's balance (a well-balanced player needs smaller corrections).
     arm_balance: float = 1.
+    # How it holds its hands when they have nothing to do: how firm on the
+    # run (0 floppy, 1 locked), how closed, how far back and palm down.
+    hand_tone: float = .35
+    hand_curl: float = .45
+    hand_back: float = math.radians(16)
+    hand_turn: float = math.radians(20)
 
 
 STYLE = Style()
@@ -796,7 +979,12 @@ STYLE_SPREAD = dict(
     # Provisional estimates, not measured population ranges.
     shoulder_width=(math.radians(8), math.radians(4), 2.),
     elbow_difference=(0., math.radians(4), 2.),
-    arm_phase=(0., .015, 2.), stride=(1., .04, 2.))
+    arm_phase=(0., .015, 2.), stride=(1., .04, 2.),
+    # Runners' hands are open, half closed or in a loose fist, firm or
+    # flopping, as each one likes; seen in photos, nowhere measured. Only
+    # the wrist's rest is (16 back; Lee & Jung 2014).
+    hand_tone=(.35, .12, 2.), hand_curl=(.45, .15, 2.),
+    hand_back=(math.radians(16), math.radians(10), 2.), hand_turn=(math.radians(20), math.radians(20), 2.))
 MAX_ASYMMETRY = .25
 
 
@@ -805,20 +993,21 @@ MAX_ASYMMETRY = .25
 # the same gait model inside the same limits: no style is a caricature.
 GAIT_STYLES = dict(
     textbook={},
-    long_strider=dict(stride=1.5, arm_swing=-.5),
-    quick_stepper=dict(stride=-1.5, arm_swing=.5),
-    pumping_arms=dict(arm_swing=1.4, run_elbow=1.),
-    compact_arms=dict(arm_swing=-1.3, shoulder_width=-1.),
-    loose_elbows=dict(run_elbow=-1.3, arm_swing=.8, shoulder_width=.8),
-    wide_carriage=dict(shoulder_width=1.5, arm_width=.8),
-    tucked=dict(shoulder_width=-1.3, arm_width=-1., run_elbow=.8),
-    rolling_hips=dict(pelvis=1.5),
-    stiff_hips=dict(pelvis=-1.3, stride=.7),
+    long_strider=dict(stride=1.5, arm_swing=-.5, hand_curl=-1.),
+    quick_stepper=dict(stride=-1.5, arm_swing=.5, hand_tone=-1., hand_curl=-1.),
+    pumping_arms=dict(arm_swing=1.4, run_elbow=1., hand_tone=1.2, hand_curl=-1.5, hand_turn=-1.),
+    compact_arms=dict(arm_swing=-1.3, shoulder_width=-1., hand_curl=.8),
+    loose_elbows=dict(run_elbow=-1.3, arm_swing=.8, shoulder_width=.8,
+                      hand_tone=-1.8, hand_curl=-.6, hand_back=-1.3, hand_turn=1.),
+    wide_carriage=dict(shoulder_width=1.5, arm_width=.8, hand_curl=-1.2, hand_back=1., hand_turn=1.5),
+    tucked=dict(shoulder_width=-1.3, arm_width=-1., run_elbow=.8, hand_curl=1.),
+    rolling_hips=dict(pelvis=1.5, hand_tone=-1.2, hand_turn=.8),
+    stiff_hips=dict(pelvis=-1.3, stride=.7, hand_tone=1.2, hand_curl=.8),
     left_dominant=dict(arm_asymmetry=1.2),
     right_dominant=dict(arm_asymmetry=-1.5),
     off_beat=dict(arm_phase=1.5, arm_asymmetry=.5),
     uneven_elbows=dict(elbow_difference=1.5),
-    powerful=dict(stride=1.2, arm_swing=1.2, pelvis=1., shoulder_width=.5))
+    powerful=dict(stride=1.2, arm_swing=1.2, pelvis=1., shoulder_width=.5, hand_tone=1.5, hand_curl=1.6))
 # Around a named style a player varies by this much of the population spread.
 STYLE_VARIATION = .6
 
