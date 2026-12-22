@@ -1103,6 +1103,7 @@ class Foot:
     # It slid on the turf, until it next lands: (since when, its velocity x, y,
     # how far it has slid).
     slip: tuple | None = None
+    heel: float = 0.              # planted, the pitch its heel is still held up at (hold_heels)
 
 
 @dataclass(frozen=True)
@@ -2116,6 +2117,7 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
             if getattr(was, side).lift is not None:
                 at, to = (_foot_path(g, side, position, velocity, facing, height, end, True)[0] for g in (new, replace(new, hop=None)))
                 new = moved(new, side, at, to)
+    new = hold_heels(new, position, velocity, facing, height, end, dt)
     arms, arm_rate = _keep_rhythm(lambda p: _arm_angles(replace(new, phase=p), height), phase, beat, gait.arms, gait.arm_rate, dt)
     # The shoulder and elbow stop at their range.
     ranges = (SHOULDER_FLEXION, SHOULDER_FLEXION, (0., ELBOW_FLEXION), (0., ELBOW_FLEXION))
@@ -2795,6 +2797,8 @@ def gait_foot(gait, side, position, velocity, facing, height, time, drop):
         # The leg lifts it clear of the turf rather than the turf bending it up.
         return (x, y, max(z+lift, roll_ankle(point, yaw, pitch, height, side)[2])), pitch, pitch+lean
     pitch = heel_up(pitch, hip, point, yaw, height, side)
+    if foot.heel:
+        pitch = min(pitch, foot.heel)
     since = foot.landed if foot.eased is None else foot.eased
     if foot.pitch and since is not None and time is not None:
         # Landing on its heel or toes, it rolls flat, not at once.
@@ -2802,6 +2806,27 @@ def gait_foot(gait, side, position, velocity, facing, height, time, drop):
     pitch += _pre_swing(gait, side, velocity, height, time)*(min(pitch, _pitches(hip, point, yaw, height)[-1])-pitch)
     ankle = roll_ankle(point, yaw, pitch, height, side)
     return ankle, pitch, pitch+shin_lean(hip, ankle, yaw, height)
+
+
+# Once the calf has a heel up it holds it there while the leg straightens to
+# push off; it comes down no faster than this (rad/s, an estimate).
+HEEL_LOWERS = math.radians(40)
+
+
+def hold_heels(gait, position, velocity, facing, height, time, dt):
+    """The gait with each planted heel as far up as it has come this tick."""
+    drop = pelvis_drop(gait, position, velocity, facing, height, time)
+    pelvis = current_pelvis(gait, math.hypot(*velocity), height)
+    leg = meeting_leg(gait, math.hypot(*velocity), height)
+    for side, _ in SIDES:
+        foot = getattr(gait, side)
+        up = 0.
+        if foot.lift is None:
+            point, yaw, _ = _foot_path(gait, side, position, velocity, facing, height, time, True)
+            hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)-drop)
+            up = min(0., foot.heel+HEEL_LOWERS*dt, heel_up(stance_pitch(hip, point, yaw, height, side, 0., leg), hip, point, yaw, height, side))
+        if up != foot.heel: gait = replace(gait, **{side: replace(foot, heel=up)})
+    return gait
 
 
 def bounce(gait, speed, height):

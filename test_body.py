@@ -1756,6 +1756,18 @@ class AnkleTests(unittest.TestCase):
                     self.assertTrue(-50.5<bend<20.5,(top,s,bend))
                     if .5<s<.6: self.assertLess(abs(bend),10,(top,s))
 
+    def test_a_heel_coming_up_to_push_off_does_not_dip(self):
+        for kwargs in (dict(seconds=3.),dict(turn=(2.,(40.,60.)),seconds=4.5),dict(top=3.,seconds=4.)):
+            highest={'left':0.,'right':0.}; dips=[]
+            for t,_,gait,feet,_ in _gait_run(**kwargs):
+                for side in highest:
+                    foot=getattr(gait,side)
+                    # (Landing on its toes it does come down.)
+                    if foot.lift is not None or foot.landed is not None and t-foot.landed<.1: highest[side]=0.; continue
+                    up=-_boot_pitch(feet[side]); highest[side]=max(highest[side],up)
+                    dips.append((highest[side]-up,round(t,3),side))
+            self.assertLess(max(dips)[0],1.5,(kwargs,max(dips)))
+
     def test_a_planted_heel_rises_before_the_ankle_runs_out(self):
         from body import stance_pitch, heel_up, roll_ankle, solve_limb, THIGH, SHIN
         height=1.8

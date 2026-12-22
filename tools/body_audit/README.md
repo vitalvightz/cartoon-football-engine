@@ -90,6 +90,8 @@ The audit called 25-36° between shin and sole a fault. Part of that was the mea
 
 **Hips first, chest after** (`body.trunk_tilt`). Sideways the hips lean with the push and the chest follows more slowly (`CHEST_TIME`, .5 s, an estimate). In a 90° cut the chest is 4-11° off upright while the body leans up to 23°, the waist bending up to 18°; measured: chest 9 ± 4° (PMC12952934), waist 20 ± 6° (PMC8766617). In those the chest tips back over the pushing foot; here it still leans a little into the turn. Round a long curve the whole body leans as one.
 
+**The heel at push-off** (`body.hold_heels`). Between the ankle running out and the leg running out the heel dropped and rose again: 15° to 9° to 19° within about 20 ms at a run. Once up it now stays up, coming down no faster than 40°/s (`HEEL_LOWERS`, an estimate).
+
 **Wide arms.** An arm held out for balance takes its forearm out with it, where it used to hang (from match photos).
 
 ![Feet in a curve](images/fix_feet.jpg)
@@ -102,7 +104,6 @@ Not right yet:
 - A tumbling body still rolls with fixed inertias, more or less by how far it is curled up. The limbs' own swing does not turn the body.
 - An arm makes no forearm bar against someone squarely behind (more than about 50° behind the shoulder).
 - The arms do not themselves add height to a jump (measured: 6-10% of its speed); the leap already includes it.
-- Pushing off, the heel can dip and rise again within about 15 ms (up to 10°), in straight running too: two rules for the heel hand over there.
 - A runner leaves on its nearest step, up to about 90 ms from the moment meant; its height at that moment is within about 10 cm up to 6 m/s and up to 15 cm short at 7 m/s.
 - Walking (0.4-2.4 m/s) it waits for a step that suits, which can miss the moment by up to about 280 ms: at the moment meant it can then be up to 37 cm too low. From standing it is within 25 ms and 2 cm.
 
