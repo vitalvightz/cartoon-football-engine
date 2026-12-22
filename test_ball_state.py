@@ -120,9 +120,9 @@ class PlayerMovementTests(unittest.TestCase):
 
     def test_prediction_work_bound(self):
         active=PlayerIntent((90,34),0,-1,0)
-        with patch('movement.step_reacting_player', wraps=step_reacting_player) as step:
-            for n in range(22):
-                predict_player_movement((20,10+2*n,0,0),0,active,None,0,1,**self.reaction_limits)
+        with patch('movement._C',None), patch('movement.step_reacting_player', wraps=step_reacting_player) as step:
+            for _ in range(22):
+                predict_player_movement((20,34,0,0),0,active,None,0,1,**self.reaction_limits)
             self.assertEqual(step.call_count,22*240)
 
     def test_movement_prediction_interval(self):
@@ -3320,14 +3320,29 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         self.assertEqual(list(attributes.headline(dict(level,pos='GK'))),list(attributes.KEEPER_HEADLINES))
         self.assertEqual(pathlib.Path(attributes.__file__).with_name('ATTRIBUTES.md').read_text(),attributes.guide())
 
-    def test_a_run_kept_for_later_gives_the_same_answer(self):
-        import movement
-        limits=dict(top=8.,accel=5.,brake=6.,turn_rate=5.,side_speed=4.,back_speed=5.6,lateral_accel=6.,falloff=2.,turn_slow=.5,brake_taper=.3)
-        state,old=(40.,30.,3.,-2.),movement.PlayerIntent((40.,30.),.4,1.3,0.)
-        new=movement.PlayerIntent((47.,38.),1.2,1.3,.27)
-        for arrival in (2.9,1.31,2.017,4.,1.3,2.9):
-            *_,(_,*fresh)=movement._movement_samples(state,.4,old,new,1.3,arrival,**limits)
-            self.assertEqual(tuple(fresh),movement.predict_player_movement(state,.4,old,new,1.3,arrival,**limits))
+    def test_movement_in_c_is_the_python_one_to_the_last_bit(self):
+        import movement, random
+        from dataclasses import replace
+        if not movement._C: self.skipTest('no C compiler')
+        r=random.Random(3); near=lambda: (r.uniform(0,105),r.uniform(0,68)); maybe=lambda v: r.choice((None,v))
+        def intent(at,delay): return movement.PlayerIntent(near(),r.uniform(-3,3),at,delay,maybe(at+r.uniform(0,3)),maybe((r.uniform(-7,7),r.uniform(-7,7))),maybe(near()))
+        in_c=0
+        def counted(*args,**limits):
+            nonlocal in_c
+            rows=movement_in_c(*args,**limits); in_c+=rows is not None
+            return rows
+        movement_in_c=movement._step_in_c
+        for _ in range(120):
+            start=r.uniform(0,9); old=intent(start-1,.5); new=r.choice((None,intent(start,r.uniform(0,.4)),old,replace(old)))
+            run=((*near(),r.uniform(-8,8),r.uniform(-8,8)),r.uniform(-3,3),old,new,start,start+r.uniform(0,1.5))
+            limits=dict(top=8.,accel=5.,brake=6.,turn_rate=maybe(5.),side_speed=4.,back_speed=5.6,lateral_accel=maybe(6.),falloff=maybe(2.),
+                        turn_slow=maybe(.5),brake_taper=maybe(.3),load=r.choice((None,0.,r.uniform(0,3))),coast=r.choice((0.,.05)))
+            with patch('movement._step_in_c',counted): fast=list(movement._movement_samples(*run,**limits))
+            with patch('movement._C',None): self.assertEqual(fast,list(movement._movement_samples(*run,**limits)))
+            self.assertEqual(movement.predict_player_movement(*run,**limits),fast[-1][1:])
+        self.assertEqual(in_c,120)
+        with self.assertRaisesRegex(ValueError,'Invalid movement state or limits'):
+            movement.predict_player_movement(*run[:-1],start+1,**{**limits,'accel':0.})
 
     def test_mood_changes_the_mind_and_not_the_body(self):
         import players, squads

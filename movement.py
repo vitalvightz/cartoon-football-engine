@@ -1,7 +1,15 @@
+import ctypes
 import math
+import os
+import platform
 import random
+import struct
+import subprocess
+import sys
+import tempfile
 import zlib
 from dataclasses import dataclass, replace
+from pathlib import Path
 from utils import GRAVITY, clamp, mean
 
 TICK = 1/240+1e-9  # s; the longest step of the live clock
@@ -749,11 +757,50 @@ def resolve_player_normal_contact(first, second, normal, first_mass, second_mass
             replace(second,state=(*second.position,*second_velocity)))
 
 
-def _movement_samples(state,facing,active,pending,time,arrival,*,dt=1/240,**limits):
+def _load_c():
+    """movement_step.c, the steps below in C, built on first use; None without a C compiler."""
+    try:
+        source=Path(__file__).with_name('movement_step.c')
+        built=source.parent/'__pycache__'/f'movement_step-{zlib.crc32(source.read_bytes()):08x}-{sys.platform}-{platform.machine()}.so'
+        if not built.exists():
+            built.parent.mkdir(exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=built.parent) as made:
+                # No fused or rewritten sums: they would round differently from Python.
+                subprocess.run([os.environ.get('CC','cc'),'-O2','-ffp-contract=off','-fno-builtin','-shared','-fPIC',
+                                str(source),'-o',f'{made}/step','-lm'],check=True,capture_output=True)
+                os.replace(f'{made}/step',built)
+        run=ctypes.CDLL(str(built)).movement_run
+    except (OSError,subprocess.CalledProcessError):
+        return None
+    run.argtypes=ctypes.c_char_p,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_char_p
+    return run
+
+
+_C=_load_c()
+_IN,_ROW=struct.Struct('40d'),struct.Struct('7d')
+
+
+def _step_in_c(state,facing,active,pending,time,arrival,dt,steps,last,*,top,accel,brake,turn_rate,side_speed,back_speed,lateral_accel=None,falloff=None,turn_slow=None,brake_taper=None,load=None,coast=0.):
+    """The steps from ``time`` to ``arrival`` as rows (time, state, facing, whether the
+    pending intent is on), or None for Python to run them: C refuses what Python would."""
+    none=math.nan
+    def numbers(intent):
+        return (*intent.target,intent.facing,intent.ready_at,intent.observed_at,none if intent.expected_at is None else intent.expected_at,
+                *(intent.arrival or (none,none)),*(intent.watch or (none,none)))
+    now=numbers(active)
+    given=_IN.pack(*state,facing,time,arrival,dt,*now,*(now if pending is None else numbers(pending)),
+                   top,accel,brake,*(none if v is None else v for v in (turn_rate,side_speed,back_speed,lateral_accel,falloff,turn_slow,brake_taper,load)),coast)
+    out=ctypes.create_string_buffer(56*(1 if last else steps))
+    rows=_C(given,pending is not None,2 if active is pending else active==pending,steps,not last,out)
+    return None if rows<0 else _ROW.iter_unpack(out.raw[:56*rows])
+
+
+def _movement_samples(state,facing,active,pending,time,arrival,*,dt=1/240,last=False,**limits):
     """Forecast one proposed intent on the live movement model, not an optimal reach envelope.
 
     Absolute times share the ball clock. Return position, velocity, heading and
     active intent at arrival without changing the input or restarting reaction.
+    ``last`` asks only for the start and the arrival.
     """
     if not all(math.isfinite(v) for v in (time,arrival,dt)) or dt<=0 or arrival<time:
         raise ValueError('Invalid movement prediction interval')
@@ -762,6 +809,10 @@ def _movement_samples(state,facing,active,pending,time,arrival,*,dt=1/240,**limi
     if steps>10000:
         raise ValueError('Movement prediction exceeds step budget')
     yield time,state,facing,active
+    run=_step_in_c(state,facing,active,pending,time,arrival,dt,steps,last,**limits) if _C and steps>0 else None
+    if run is not None:
+        for end,x,y,vx,vy,facing,changed in run: yield end,(x,y,vx,vy),facing,pending if changed else active
+        return
     for i in range(steps):
         start=max(time,(first+i)*dt)
         end=min(arrival,(first+i+1)*dt)
@@ -775,28 +826,10 @@ def _movement_samples(state,facing,active,pending,time,arrival,*,dt=1/240,**limi
 
 
 def predict_player_movement(state,facing,active,pending,time,arrival,*,dt=1/240,**limits):
-    """Return the executable pose at an absolute time, without changing live state.
-
-    One run is often asked about at several times (would it get there, where
-    does it take off, where does it land), so recent ones are kept, tick by tick.
-    """
-    def ahead(pose,start,end):
-        for _,*pose in _movement_samples(*pose,None if pose[2]==pending else pending,start,end,dt=dt,**limits): pass
-        return tuple(pose)
-    ticks=math.ceil(arrival/dt)-math.floor(time/dt)-1 if dt>0 and math.isfinite(arrival-time) else 0
-    if ticks<2 or ticks>=10000: return ahead((state,facing,active),time,arrival)
-    key=(state,facing,active,pending,time,dt,*limits.values())
-    run=_RUNS.pop(key,None) or [(state,facing,active)]
-    _RUNS[key]=run
-    if len(_RUNS)>256: del _RUNS[next(iter(_RUNS))]
-    at=lambda n: max(time,(math.floor(time/dt)+n)*dt)
-    if len(run)<=ticks:
-        poses={end:pose for end,*pose in _movement_samples(*run[-1],None if run[-1][2]==pending else pending,at(len(run)-1),at(ticks),dt=dt,**limits)}
-        for n in range(len(run),ticks+1): run.append(tuple(poses[at(n)]))
-    return ahead(run[ticks],at(ticks),arrival)
-
-
-_RUNS={}
+    """Return the executable pose at an absolute time, without changing live state."""
+    for _,state,facing,active in _movement_samples(state,facing,active,pending,time,arrival,dt=dt,last=True,**limits):
+        pass
+    return state,facing,active
 
 
 def player_arrival_time(state,facing,active,pending,time,horizon,target,radius,*,dt=1/240,**limits):
