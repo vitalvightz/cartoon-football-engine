@@ -363,6 +363,27 @@ class PlayerContactTests(unittest.TestCase):
             return total/3
         self.assertGreater(gave(-.2),gave(.3)+.1)
 
+    def test_a_knock_is_answered_once_felt_and_as_fast_as_legs_swing(self):
+        def knocked(speed,**more):
+            """(when the near foot leaves the turf and lands, s after a sideways
+            knock of ``speed`` m/s over .1 s; whether it falls)"""
+            def knock(tick,players):
+                a=players['a']
+                return {**players,'a':a.pushed((((0.,a.mass*speed/24),a.centre,0.),),tick/240,1/240)} if 48<=tick<72 else players
+            rows=self.run_pair(self.player(20.,34.,0.,0.,(20.,34.),**more),self.player(60.,10.,0.,0.,(60.,10.)),1.2,knock)
+            up=[p['a'].gait.left.lift is not None for t,p,_ in rows if t>=.2] if not self.falls(rows,'a') else []
+            off=up.index(True) if True in up else None
+            return (off/240,(off+up[off:].index(False))/240,False) if off is not None else (None,None,bool(self.falls(rows,'a')))
+        clumsy=dict(height=.4,recovery=.8,agility=.45,balance=.75)
+        lift,land,_=knocked(1.2)
+        self.assertGreater(lift,.1); self.assertLess(lift,.18)          # young adults: .13 s
+        self.assertGreater(land-lift,.22); self.assertLess(land-lift,.34)     # and .27 s sideways
+        self.assertGreater(knocked(1.2,reaction=.36)[0],lift+.02)
+        slow=knocked(1.2,leap=clumsy); self.assertGreater(slow[1]-slow[0],land-lift+.01)
+        # Neither saves it from everything, nor is any knock too much for all.
+        self.assertFalse(knocked(1.9,reaction=.2,leap={**clumsy,'agility':.95},balance=95,strength=95)[2])
+        self.assertTrue(knocked(1.9,reaction=.34,leap=clumsy,balance=45,strength=45)[2])
+
     def test_an_overpowered_shielder_gives_ground_on_its_feet(self):
         from movement import BodyPose
         def shielded(lean=.4,low=.12,feet=((0.,.55),(0.,-.25)),speed=0.,**defender):
@@ -813,9 +834,12 @@ class PlayerContactTests(unittest.TestCase):
             return 1. if self.falls(rows,'a') else max(p['a'].imbalance for _,p,_ in rows)
         walk,sprint=snagged(1.4),snagged(8.5)
         # A walker brings the foot on and lands it nearly under the body; a
-        # sprinter is thrown much further off, and one with poor balance falls.
+        # sprinter is thrown much further off, and one poor all round falls.
         self.assertLess(walk,.4); self.assertGreater(sprint,2*walk)
-        self.assertEqual(snagged(8.5,strength=20,balance=20),1.)
+        unsteady=snagged(8.5,strength=20,balance=20)
+        self.assertGreater(unsteady,sprint)
+        # Slow to notice and to bring its legs through as well, it goes down.
+        self.assertEqual(snagged(8.5,strength=20,balance=20,reaction=.34,leap=dict(height=.4,recovery=.8,agility=.2,balance=.2)),1.)
         pose=(20.,34.),(7.,0.),0.,1.8
         gait=steady_gait(*pose,.7,1.)
         self.assertIsNotNone(gait.left.lift)

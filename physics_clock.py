@@ -530,7 +530,8 @@ def _upright_body_zones(key, player, time, *, include_control=True):
         # Boots lift the standing body by their sole; the gait lowers it.
         z+=BOOT_SOLE
         if player.gait is not None and player.jump is None:
-            z-=stride*pelvis_drop(player.gait,player.position,player.stride_velocity,player.facing,player.height,time)
+            # (easing out: a leg all but straight swings its foot centimetres for millimetres of hip.)
+            z-=stride*stride*pelvis_drop(player.gait,player.position,player.stride_velocity,player.facing,player.height,time)
     pose=replace(player.pose,facing=player.facing) if player.pose else player.facing
     if CONNECTED_LEG_GEOMETRY and player.gait is not None and player.jump is None:
         # The trunk leans with the gait's push, on top of any chosen lean.
@@ -710,7 +711,7 @@ def gait_feet(zones,player,time,include_control,neutral):
     free=[side for side in ('left','right') if side+'_foot' not in owned]
     pitches={}
     laid=player.dive.laid_out(time) if player.dive else 0.
-    drop=(1-laid)*pelvis_drop(player.gait,player.position,player.stride_velocity,player.facing,player.height,time) if free or away else 0.
+    drop=(1-laid)**2*pelvis_drop(player.gait,player.position,player.stride_velocity,player.facing,player.height,time) if free or away else 0.
     for side in ('left','right'):
         name=side+'_foot'
         if side not in free and away.get(name,1.)==1.: continue
@@ -940,8 +941,8 @@ def swept_bodies(players,start,end,limits,*,time_origin=0.):
         current=player
         for lo,hi in zip(cuts,cuts[1:]):
             future=current.advance(lo,hi,**limits)
-            # Cuts a rounding error apart collapse once the origin is subtracted.
-            if hi-time_origin<=lo-time_origin:
+            # Cuts a rounding error apart are one moment: dividing by them gives no speed.
+            if hi-lo<1e-9 or hi-time_origin<=lo-time_origin:
                 current=future;continue
             active=command is not None and command.ready_at<=(lo+hi)/2<command.end_at
             sliding=player.dive and player.dive.ground_decel and player.dive.launched_at<=(lo+hi)/2<player.dive.ready_at-player.dive.rising and isinstance(command,FootControl) and command.action=='tackle_contact'

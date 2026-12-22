@@ -403,7 +403,7 @@ MAX_SWING = .45
 # forwards or backwards and .27 s sideways (McIlroy & Maki 1996). No leg
 # comes through faster than sprinters', about a metre of contact in .37 s
 # (Weyand et al. 2000).
-RESCUE_SWING, LEG_SPEED = .2, 2.8
+RESCUE_SWING, LEG_SPEED = (.16, .27), 2.8
 # AAOS hip internal and external rotation, 45° each.
 HIP_ROTATION = math.radians(45)
 
@@ -1023,6 +1023,43 @@ def foothold(gait, side, direction, position, facing, height):
     return reach/(HIP*height+(gait.rise[0] if gait.rise is not None else 0.))
 
 
+# What a leg's joints hold, N m per kg, (fore and aft, sideways), for a player of
+# the norm's strength. Hip: abduction 2.25-2.35 in elite footballers, adduction
+# 2.4; fore and aft an estimate. Knee: extension 3.0-3.35 (PMC11307174);
+# sideways its ligaments hold 96 N m and tensed muscles take that to 135 (IRCOBI
+# 2010 3-8), of 75 kg. Ankle: to its side 24 N m in young women (Ottaviani et
+# al. 2001); fore and aft an estimate.
+JOINT_HOLD = dict(hip=(3., 2.3), knee=(3.2, .5), ankle=(2., .4))
+KNEE_LIGAMENTS = 1.3
+
+
+def leg_bears(gait, side, direction, push, position, velocity, facing, height, strength):
+    """The most of its weight (over g) this planted leg bears while the turf
+    pushes back at ``push`` of that along ``direction``, before a joint gives.
+
+    The ground's force passes through the centre of mass, so each joint
+    carries it times how far beside the joint it goes. ``strength`` is over the
+    norm's.
+    """
+    forward, left = _frame(facing)
+    ahead, right = (a+b for a,b in zip(gait.lean, gait.posture))
+    drop = -gait.rise[0] if gait.rise is not None else 0.
+    pelvis = current_pelvis(gait, math.hypot(*velocity), height)
+    hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)-drop)
+    ankle, _ = gait_foot(gait, side, position, velocity, facing, height, None, drop)
+    knee, ankle = solve_leg(hip, ankle, ankle_height(height), THIGH*height, SHIN*height, (*forward, 0.), side)
+    ahead, right = TRUNK_BALANCE*height*math.sin(ahead), TRUNK_BALANCE*height*math.sin(right)
+    beyond = sum(d*(p+ahead*f-right*l) for d,p,f,l in zip(direction, position, forward, left))
+    along, across = (sum(d*a for d,a in zip(direction, axis)) for axis in (forward, left))
+    worst = 0.
+    for joint, at in zip(('hip', 'knee', 'ankle'), (hip, knee, ankle)):
+        aside = abs(beyond-sum(d*a for d,a in zip(direction, at))+push*(HIP*height-drop-at[2]))
+        fore, side_hold = (strength*h for h in JOINT_HOLD[joint])
+        if joint == 'knee': side_hold += KNEE_LIGAMENTS
+        worst = max(worst, GRAVITY*aside*math.hypot(along/fore, across/side_hold))
+    return 1/worst if worst else math.inf
+
+
 def catch_foot(gait, side, normal, position, velocity, facing, height, time, swept=None):
     """The gait once something stops a swinging foot or sweeps a planted one
     away. ``normal`` points from the obstacle to the foot: a foot
@@ -1056,7 +1093,7 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
                                           astray=tuple(a+o for a,o in zip(foot.astray, off)), astray_rate=(0., 0.))})
 
 
-def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0.), posture=(0.,)*7, upset=0., pressed=False):
+def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0.), posture=(0.,)*7, upset=0., pressed=False, startled=False, slow=1.):
     """Advance the gait over [start, end] with the body's state at ``end``.
 
     A foot lands at its stride phase where landing_point puts it, lifts when
@@ -1065,7 +1102,9 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
     ``brace`` is the push over g it means its feet to meet another body with,
     ``posture`` the one it means to hold (Gait.posture). ``upset`` is how far
     out of balance it is, 0 to 1: it hurries its steps. ``pressed`` is whether
-    another body has hold of its balance already.
+    another body has hold of its balance already, ``startled`` whether it has
+    been knocked and does not know it yet. ``slow`` is
+    how long its rescue steps take, over an average player's.
     """
     dt = end-start
     was = gait
@@ -1081,7 +1120,9 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
         hip = tuple(p+o for p,o in zip(position, _foot_offset(side, facing, height, velocity)))
         return -sum((a-h)*v for a,h,v in zip(foot.anchor, hip, velocity))/speed if speed else 0.
     down = [side for side,_ in SIDES if getattr(gait, side).lift is None]
-    quick = min(MAX_SWING, max(RESCUE_SWING, duty*period*speed/LEG_SPEED if speed else 0.))
+    ahead, across = (sum(v*x for v,x in zip(velocity, axis))/speed if speed else 0. for axis in _frame(facing))
+    rescue = slow*math.hypot(RESCUE_SWING[0]*ahead, RESCUE_SWING[1]*across)
+    quick = min(MAX_SWING, max(rescue, duty*period*speed/LEG_SPEED if speed else 0.))
     gait = replace(gait, swing=gait.swing+(MAX_SWING+upset*(quick-MAX_SWING)-gait.swing)*(1-math.exp(-SWING_CORRECTION/2*dt)))
     if len(down) == 1 and speed and duty >= .5:
         # A walker brings its next foot down, if it can, by the time the one
@@ -1091,9 +1132,15 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
         if foot.land > gait.phase:
             gait = replace(gait, swing=min(gait.swing, max(quick, (foot.land-foot.lift)/(foot.land-gait.phase)*due)))
     rate = _rate(gait, speed, height)
+    if upset and len(down) == 1 and rescue:
+        # However short its steps, a leg saving it comes through no sooner.
+        foot = gait.right if down[0] == 'left' else gait.left
+        rate = min(rate, (foot.land-foot.lift)/rescue)
     if dt <= .25:
         rate = landing_rate(gait, position, velocity, facing, height, rate, dt)
-    phase = gait.phase+rate*dt
+    # With both feet down it stays as it stands until it knows.
+    startled = startled and len(down) == 2
+    phase = gait.phase+(0. if startled else rate*dt)
     # Over a long prediction the history is unknown: use the steady gait.
     if dt > .25:
         return replace(steady_gait(position, velocity, facing, height, phase, end, gait.style), posture=posture)
@@ -1140,7 +1187,7 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
             return math.dist(feet[side].anchor, touchdown(replace(gait, posture=posture), side, position, velocity, facing, height, end))
         side = max(SIDES, key=lambda s: (not holding(s[0]), away(s[0])))
         return side if away(side[0]) > SOLE_STEP*height and not holding(side[0]) else None
-    if speed and all(feet[s].lift is None and used(s, feet[s]) > 0 for s,_ in SIDES):
+    if speed and not startled and all(feet[s].lift is None and used(s, feet[s]) > 0 for s,_ in SIDES):
         # Gait initiation: a body moving past both planted feet steps off
         # with the foot whose turn comes first; the rhythm starts there. Going
         # sideways that is the lead foot: closing the other would trip it.
@@ -1213,7 +1260,7 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
         if foot.lift is None and speed:
             # Walking (a foot down for over half the stride) never leaves the
             # ground with both feet on its own rhythm; running has a flight phase.
-            ends = (math.floor(gait.phase-at-duty_before) < math.floor(phase-at-duty)
+            ends = (not startled and math.floor(gait.phase-at-duty_before) < math.floor(phase-at-duty)
                     and (duty < .5 or other.lift is None)
                     and not (duty >= .5 and holding(side)))
             behind = used(side, foot)
@@ -1222,7 +1269,7 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
             # How far behind along the travel: a curve's feet land wide of
             # the body, and that sideways offset is not contact used up. A
             # walker's last foot stays down: it settles onto that leg.
-            elif behind > 0 and (other.lift is None or running) and (behind > behind_limit
+            elif not startled and behind > 0 and (other.lift is None or running) and (behind > behind_limit
                              or overextended(Gait(phase, feet['left'], feet['right'], gait.velocity, gait.lean, style=gait.style, pelvis=gait.pelvis, rise=gait.rise, brace=gait.brace), side)):
                 if other.lift is None:
                     # The body outran the stride (a start, turn or speed-up):
@@ -1242,8 +1289,8 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
             break
     # Standing, it sets a foot where its player means it to be, or where
     # another body's push will be met from.
-    step = misplaced() if speed < 1. else None
-    if step is None and math.hypot(*brace) > SET_FOR and speed < 1. and all(f.lift is None for f in feet.values()):
+    step = misplaced() if speed < 1. and not startled else None
+    if step is None and not startled and math.hypot(*brace) > SET_FOR and speed < 1. and all(f.lift is None for f in feet.values()):
         def nearer(side):
             to = landing_point(replace(gait, brace=brace), side, position, velocity, facing, height, 0.)
             return -sum((t-a)*b for t,a,b in zip(to, feet[side].anchor, brace))/math.hypot(*brace)

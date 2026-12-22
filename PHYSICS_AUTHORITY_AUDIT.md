@@ -536,6 +536,36 @@ Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), 
 - Joint resistance is only the leg-force and bracing limits; knees and ankles do not buckle sideways. Samples are small and nearly level starts can go either way.
 - The Hazard step and fall counts elsewhere in this file were measured before this change.
 
+### Lateral balance and recovery
+
+- Was: every tested hit above 3.5 m/s put the shielder down; strength was never checked against the joints; the feet answered a knock the moment it came, for everyone; a rescue step swung .2 s in any direction and could land .16 s after the hit; agility and reactions had no part in it.
+- Now:
+  - `body.leg_bears`: a planted leg pushes only as hard as its hip, knee and ankle can hold, fore-aft and sideways, from published joint strengths (hip 2.3, knee .5 by muscle and 1.3 by its ligaments, ankle .4 N m/kg sideways). Strength and tiredness scale the muscle part.
+  - The body topples as a body with its own inertia, a pendulum 1.24 leg lengths long, not as a point (Massen & Kodde 1979, in Hof 2005).
+  - `PhysicalPlayer.latency`: a knock not seen coming goes unanswered for .13 s, longer or shorter with the player's reactions (130 +- 20 ms, PMC7815571). One seen coming is answered at once.
+  - Rescue steps swing .16 s forwards or back and .27 s sideways (McIlroy & Maki 1996), a tenth more or less for 25 points of agility (estimate). The balance attribute's own range is narrower for it, so nothing is counted twice.
+- Two old faults found on the way: a foot jumped as a falling body landed (its hips now ease out), and a limb's speed over a rounding error of time could reach 1e14 m/s (such slivers are now skipped).
+- Hardest sideways knock survived (over .1 s, at the centre of mass, 4 stride phases, 24 profiles):
+
+| Player | Standing, m/s | Running 4 m/s | Against the norm |
+| --- | --- | --- | --- |
+| Norm (75s, 1.80 m, 76 kg) | 1.79 | 1.70 | |
+| Balance 45 / 95 | 1.70 / 1.88 | 1.60 / 1.79 | -5% / +5% |
+| Strength 45 / 95 | 1.74 / 1.84 | 1.65 / 1.74 | -3% / +3% |
+| Agility 45 / 95 | 1.70 / 1.88 | 1.60 / 1.79 | -5% / +5% |
+| Reactions .34 / .20 s | 1.70 / 2.02 | 1.55 / 1.88 | -5% / +13% |
+| Tired (.85 fresh) | 1.55 | 1.46 | -13% |
+| 1.68 m, 66 kg / 1.95 m, 89 kg | 1.74 / 1.88 | 1.74 / 1.79 | -3% / +5% |
+| All 45 / all 95 | 1.46 / 2.21 | 1.37 / 2.16 | -18% / +24% |
+| Hit at the shoulder / thigh | 1.23 / 2.49 | 1.18 / 2.54 | -31% / +39% |
+| Pushed from behind / in front | 2.63 / 1.27 | 2.49 / 3.48 | +47% / -29% standing |
+
+- Mass changes the blow needed, not the speed: 68, 76 and 88 kg go at 122, 136 and 157 N s.
+- Steps: standing, always a sidestep with the near foot (what young adults mostly do, Mille et al. 2005). Running, half are sidesteps; when the free foot is on the wrong side it lands narrow or across the other. A crossover does not yet swing round the standing leg.
+- Shielder set low, run into (4 starts each, before the reaction and step-time changes): falls at 2, 2.75, 3.5, 4.25 and 5 m/s were 0, 1, 1, 3, 4; at 90 kg 0, 0, 0, 1, 4; at 65 kg 1, 1, 3, 4, 4.
+- Drawn from the engine's shapes: the sidestep, shielding, Hazard and late-tackle scenes read right. Falls do not: the body goes over straight, arms at its sides. Bodies also overlap, up to 17 cm (thigh in thigh) while both are up and 22 cm (shin in hip, hip in head) once one is down. Both belong to the falling and non-penetration work.
+- Not done: how far results depend on the friction estimates (body on body about .5, boots .97), and the wider Hazard, shielding and tackling counts after these changes.
+
 ### Knowing who is behind
 
 - Was: a player got ready only for what was within 100 degrees of where it faced, and any touch, however light, stopped it getting ready at all.

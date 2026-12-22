@@ -686,16 +686,28 @@ STRENGTH=BALANCE=.75    # the norm's share of the strength and balance scales
 # The furthest lean young adults recover from in one step; more steps add
 # about a degree (Cyr & Smeesters 2009). Balance scales what a player manages.
 RECOVERY_LEAN=dict(front=math.radians(30.9),side=math.radians(22.),back=math.radians(16.4))
-BALANCE_RANGE=(.8,1.3)  # estimate; footballers do better than untrained adults
+# (Estimate; footballers do better than untrained adults. Reactions and agility
+# account for the rest of the spread: PhysicalPlayer.latency, step_slowness.)
+BALANCE_RANGE=(.875,1.275)
 # Holding a body on the leg it lands on takes strength as well as balance
 # (weaker legs limit the lean older adults recover from; the split is an
 # estimate).
 BALANCE_SHARE=.7
 CENTRE_OF_MASS=.55      # of stature, standing (Winter)
 HIP_HEIGHT=.53
+# A standing body topples as a pendulum 1.24 leg lengths long, not as a point at
+# its centre of mass (Massen & Kodde 1979, in Hof 2005): the difference is its
+# own inertia, stature^2.
+OWN_INERTIA=(1.24*HIP_HEIGHT-CENTRE_OF_MASS)*CENTRE_OF_MASS
 TRUNK_INERTIA=.037      # trunk, head and arms about the hips, of mass*stature^2 (Winter)
-# Balance answers a push with a delay of 200 ms (Hof et al. 2010).
-BALANCE_RATE=5.
+# Balance answers a push with a delay of 200 ms (Hof et al. 2010). Of that,
+# 130+-20 ms go by before the feet do anything (young adults' lateral steps,
+# PMC7815571): that much of it is its player's own reactions, for those of
+# average ones (PhysicalPlayer.reaction).
+BALANCE_DELAY,LATENCY,REACTION=.2,.13,.28
+# An agile player's rescue steps swing faster: a tenth for 25 points either
+# side of the norm (estimate: explosive strength and swing time, r=-.58).
+AGILITY,STEP_AGILITY=.75,.4
 # A step to save it takes at least 300 ms (Hof et al. 2010).
 STEP_TIME=.3
 # Hips dropping this fast as the saving step lands, a slipping body falls even
@@ -808,6 +820,7 @@ class PhysicalPlayer:
     reaction: float = .28
     # Whom it knows to be about: (key, since when, last seen or felt) of each.
     aware: tuple = ()
+    upset_at: float = 0.    # when what its sway answers began
     freshness: float = 1.   # share of its strength and balance left
     wet: float = 0.         # its kit and skin: 0 dry, 1 soaked
     grip: float = TRACTION  # hardest horizontal push of its boots, over their load
@@ -880,14 +893,19 @@ class PhysicalPlayer:
         """(direction its feet answer its sway in, how hard they mean to,
         how hard they can from where they stand), m/s^2."""
         ux,uy,_,_,ax,ay=self.sway
-        rx,ry=ax+2*BALANCE_RATE*ux,ay+2*BALANCE_RATE*uy
+        rx,ry=ax+2*self.balance_rate*ux,ay+2*self.balance_rate*uy
         size=math.hypot(rx,ry)
         if not size: return (0.,0.),0.,0.
         along=(rx/size,ry/size)
         most=self.bracing*min(1.,load)
         if gait is not None:
-            from body import footing
-            most=min(most,load*GRAVITY*min(self.grip,footing(gait,along,self.position,self.facing,self.height)))
+            # Each foot pushes as far as it stands out that way, as it grips,
+            # and as much of the body's weight as its joints bear so.
+            from body import SIDES, foothold, leg_bears
+            pose=self.position,self.state[2:],self.facing,self.height
+            strong=self.bracing/(BRACE[0]+BRACE[1]*STRENGTH)
+            holds=[(min(self.grip,foothold(gait,side,along,self.position,self.facing,self.height)),side) for side,_ in SIDES]
+            most=min(most,GRAVITY*max(hold*min(load,leg_bears(gait,side,along,hold,*pose,strong)) if hold>0 else 0. for hold,side in holds))
         return along,size,most
 
     def _turned(self, after, dt):
@@ -942,6 +960,27 @@ class PhysicalPlayer:
         """Height of its centre of mass over the feet, m."""
         return CENTRE_OF_MASS*self.height+self.lowered
 
+    @property
+    def latency(self):
+        """How long a knock it did not see coming goes unanswered (s)."""
+        return LATENCY*self.reaction/REACTION
+
+    @property
+    def balance_rate(self):
+        return 1/(BALANCE_DELAY-LATENCY+self.latency)
+
+    @property
+    def step_slowness(self):
+        """How long its rescue steps swing, over an average player's."""
+        return 1-STEP_AGILITY*((self.leap['agility'] if self.leap else AGILITY)-AGILITY)
+
+    @property
+    def topples(self):
+        """How fast it topples (1/s), and the knock (m/s) whose tipping a foot
+        set 1 m further out would catch."""
+        length=self.centre+OWN_INERTIA*self.height**2/self.centre
+        return math.sqrt(GRAVITY/length),math.sqrt(GRAVITY*length)/self.centre
+
     def _posture(self,time):
         """The posture it means to hold at ``time``, as body.Gait keeps it."""
         # A foot action goes down with its hips, from when it is meant.
@@ -964,15 +1003,17 @@ class PhysicalPlayer:
         balance,strength=(norm if rated is None else min(1.,max(0.,rated/99)) for norm,rated in ((BALANCE,self.balance),(STRENGTH,self.strength)))
         rating=BALANCE_SHARE*balance+(1-BALANCE_SHARE)*strength
         # A step reaches as far from lowered hips, which topple over it faster.
-        rate=math.sqrt(GRAVITY/self.centre)
-        limit=lean*CENTRE_OF_MASS*self.height*rate*(BALANCE_RANGE[0]+(BALANCE_RANGE[1]-BALANCE_RANGE[0])*rating)
+        rate,caught=self.topples
+        # One that comes later, for slower reactions or legs, catches less.
+        step=STEP_TIME+self.latency-LATENCY+(self.step_slowness-1)*(STEP_TIME-LATENCY)
+        limit=math.exp(rate*(STEP_TIME-step))*lean*CENTRE_OF_MASS*self.height*caught*(BALANCE_RANGE[0]+(BALANCE_RANGE[1]-BALANCE_RANGE[0])*rating)
         if length and self.gait is not None:
             # That is from an ordinary stance. Over a foot already set further
             # out that way it topples later, by the time the step takes.
             from body import footing, FEET_STANDING, FOOT, BALL_BREADTH, HIP
             sole=FOOT*math.hypot((.75 if ahead>0 else .25)*ahead,BALL_BREADTH/2*across)
             reach=footing(self.gait,(direction[0]/length,direction[1]/length),self.position,self.facing,self.height)*(HIP*self.height+self.lowered)
-            limit+=rate*(1-math.exp(-rate*STEP_TIME))*max(0.,reach-(FEET_STANDING*abs(across)+sole)*self.height)
+            limit+=caught*(1-math.exp(-rate*step))*max(0.,reach-(FEET_STANDING*abs(across)+sole)*self.height)
         return self.freshness*limit
 
     def sees(self, other):
@@ -1027,6 +1068,8 @@ class PhysicalPlayer:
         x=sum(i[0] for i,_,_ in pushes)/self.mass; y=sum(i[1] for i,_,_ in pushes)/self.mass
         centre=self.centre
         ux,uy,wx,wy,ax,ay=self.sway or (0.,0.,0.,0.,*self.awaited)
+        # One it was ready for, it answers at once.
+        since=self.upset_at if self.sway else time-(self.latency if any(self.awaited) else 0.)
         size=math.hypot(x,y)
         if self.gait is not None and size:
             # As far as it leans into the push, its weight already meets it.
@@ -1053,7 +1096,7 @@ class PhysicalPlayer:
         tip=[sum(i[k]*h for i,h,_ in pushes)/self.mass/centre for k in (0,1)]
         # It meets the push it feels, up to what it can give, and what is left over.
         felt=min(1.,self.bracing*dt/max(1e-9,math.hypot(x,y)))/dt
-        ax+=(x*felt-ax)*BALANCE_RATE*dt; ay+=(y*felt-ay)*BALANCE_RATE*dt
+        ax+=(x*felt-ax)*self.balance_rate*dt; ay+=(y*felt-ay)*self.balance_rate*dt
         along,wanted,most=replace(self,sway=(ux,uy,wx,wy,ax,ay))._answer(gait,load)
         rx,ry=(min(wanted,most)*a for a in along)
         ux+=tip[0]; uy+=tip[1]; wx+=tip[0]-x; wy+=tip[1]-y
@@ -1070,7 +1113,7 @@ class PhysicalPlayer:
             turn=[sum(i[k]*(h-HIP_HEIGHT*self.height-self.lowered) for i,h,_ in pushes)/(TRUNK_INERTIA*self.mass*self.height**2) for k in (0,1)]
             gait=replace(gait,velocity=(gait.velocity[0]+x,gait.velocity[1]+y),
                          lean_rate=tuple(r+turn[0]*a[0]+turn[1]*a[1] for r,a in zip(gait.lean_rate,(forward,right))))
-        after=replace(self,state=(*self.state[:2],vx,vy),gait=gait,sway=None if down else sway,awaited=(0.,0.),
+        after=replace(self,state=(*self.state[:2],vx,vy),gait=gait,sway=None if down else sway,upset_at=since,awaited=(0.,0.),
                       spin=0. if down else self.spin+sum(t for _,_,t in pushes)/(TURN_INERTIA*self.mass*self.height**2))
         if after.imbalance<=1 or self.jump is not None and time<self.jump.landing_at: return after
         return after._fall((ux,uy),time)
@@ -1125,10 +1168,11 @@ class PhysicalPlayer:
         pose=after.position,after.state[2:],after.facing,after.height
         was=self.gait
         # It steps as fast against a body it feels or sees coming as to save itself.
-        gait=step_gait(was, *pose, start, end, self._met, self._posture(end), 1. if any(self.awaited) or self.sway is not None else 0.,
-                       pressed=self.sway is not None)
+        startled=self.sway is not None and end-self.upset_at<self.latency
+        gait=step_gait(was, *pose, start, end, self._met, self._posture(end), 1. if any(self.awaited) or self.sway is not None and not startled else 0.,
+                       pressed=self.sway is not None, startled=startled, slow=self.step_slowness)
         after=replace(after, gait=gait)
-        rate=math.sqrt(GRAVITY/self.centre)
+        _,rate=self.topples
         tripped=any(getattr(was,side).caught is not None and getattr(gait,side).lift is None for side in ('left','right'))
         short=landed_short(was,gait,*pose,end,rate) if tripped or after.sway is not None else None
         if tripped:
