@@ -714,7 +714,7 @@ What was there, read from the live engine:
 | Professionalism | less will; fewer fouls and milder cards when booked | the same, but no milder card for a foul he meant |
 | Temperament | less will; part of composure | sets temper in the will |
 | Aggression | nothing read it; the trait `aggressive` was used instead | sets temper in the will |
-| Composure | shooting only | keeps the risk in mind late in a close match |
+| Composure | vision, passing, carrying and shooting under pressure | also keeps the risk in mind late in a close match |
 | Bravery | nothing read it | whether he takes a hit |
 | Leadership, pressure, determination | nothing reads them | unchanged |
 | Consistency, important matches, adaptability, ambition, injury proneness | form, big games, substitutions, injuries | unchanged |
