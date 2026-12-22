@@ -35,6 +35,8 @@ def physical_challenge(incident, touches, *, time_origin, defending_team):
 
     Speed bands are explicit model assumptions, not IFAB force limits. A glancing
     ball-first touch or fair side-on challenge can be legal; danger overrides order.
+    Whoever steps into an opponent's way may do so to shield a ball within
+    playing distance, and otherwise impedes them (evidence ``moved_in``).
     """
     at=incident['time']
     ball_first=any(e.get('action')=='tackle_contact' and e['player']==incident['player']
@@ -43,6 +45,8 @@ def physical_challenge(incident, touches, *, time_origin, defending_team):
     shoulder=incident['technique']=='shoulder'
     # Approximate playing distance, not a collider or an automatic ball touch.
     near=math.dist(incident['position'][:2],incident['ball_position'][:2])<=1.3
+    if incident.get('moved_in'):
+        return None if near else dict(_sanction(incident,'careless',time_origin,defending_team),ball_first=False,offence='impeding')
     if speed>=5:
         severity='excessive'
     elif speed>=3 or (not shoulder and incident['zone'].endswith('_thigh') and speed>=2):

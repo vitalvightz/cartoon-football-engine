@@ -878,7 +878,7 @@ def limb_anchor(zones, origin, facing, zone, height=1.8):
         next(z.centre for z in zones if z.zone==side+'_arm'),.40*height)
 
 
-def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=None,leg_lean=None,crouch=0.):
+def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=None,leg_lean=None,crouch=0.,bounded=True):
     """Approximate upright body as moving spheres; origin is the sole midpoint.
 
     Facing is in radians or a BodyPose; geometry scales with height (metres). The nominal
@@ -886,6 +886,8 @@ def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=N
     Callers can supply individual MovingContact zones for other limb poses.
     An optional LimbSweep replaces only the named endpoint for its duration;
     callers must refresh that endpoint at the next segment, not trace it forever.
+    It must stay within reach unless ``bounded`` is off, for a connected body,
+    whose own joints limit it.
     Supply jump displacement and vertical velocity in origin/velocity.
     Hands/arms exist for every player; legality is a separate decision.
     """
@@ -944,7 +946,7 @@ def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=N
                 t0,t1=i*dt,(i+1)*dt
                 a=tuple(p+d for p,d in zip(zone.centre,start))
                 b=tuple(p+d for p,d in zip(zone.centre,end))
-                if max(math.dist(a,anchor),math.dist(b,anchor))>reach+1e-12 or min(a[2]+velocity[2]*t0,b[2]+velocity[2]*t1)<zone.radius-1e-12:
+                if bounded and (max(math.dist(a,anchor),math.dist(b,anchor))>reach+1e-12 or min(a[2]+velocity[2]*t0,b[2]+velocity[2]*t1)<zone.radius-1e-12):
                     raise ValueError('Limb outside reach or below pitch')
                 swing=tuple((b-a)/dt for a,b in zip(start,end))
                 centre=tuple(p-s*t0 for p,s in zip(a,swing))
