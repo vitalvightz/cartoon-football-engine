@@ -1124,7 +1124,7 @@ class PhysicalPlayer:
         leaning on, and topples over the foot that went."""
         gait=self.gait; feet={side:foot for side in ('left','right') if (foot:=getattr(gait,side)).lift is None}
         load=gait.rise[2]
-        if after.dive is not None or after.jump is not None or not feet or load<=0: return self,after
+        if after.dive is not None or after.jump is not None or not feet or load<=0 or dt<1e-12: return self,after
         push=[v-u for u,v in zip(self.state[2:],after.state[2:])]; size=math.hypot(*push); full=GRAVITY*load*dt
         want=size/full; sliding=self.slipping
         # No turf holds less than this, so most steps need no look at it.

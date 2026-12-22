@@ -1047,6 +1047,17 @@ class PlayerContactTests(unittest.TestCase):
 
 
 
+class ZeroTickTests(unittest.TestCase):
+    def test_a_touch_at_the_start_of_a_tick_takes_no_time(self):
+        # The ball met a body as the tick began: every player advances by 0 s.
+        import physics_clock as pc
+        from movement import PhysicalPlayer
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            player=pc.with_gait('k',PhysicalPlayer.stationary(0,0,20/105,0.,1.8).target((40.,34.),0.,0.),0.)
+            same=player.advance(.1,.1,top=8.,accel=4.,brake=5.)
+        self.assertEqual((same.state,same.gait),(player.state,player.gait))
+
+
 class AnatomyTests(unittest.TestCase):
     def test_landmarks_match_drillis_and_contini(self):
         import body
