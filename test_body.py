@@ -800,6 +800,21 @@ class PlayerContactTests(unittest.TestCase):
         self.assertGreater(tried,100)
         self.assertLess(worst,.02)
 
+    def test_a_fall_starts_from_where_the_legs_are(self):
+        # Low on bent legs with its feet turned out, a player who starts to go
+        # over has not moved a leg yet.
+        from physics_clock import body_zones, with_gait
+        from movement import BodyPose
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            for low in (.12,.3):
+                player,t=with_gait('a',replace(self.player(20.,34.,0.,0.,(20.,34.)),pose=BodyPose(0.,(0.,.2),(.2,.25),low=low)),0.),0.
+                for _ in range(120): player,t=player.advance(t,t+1/240,**self.limits),t+1/240
+                for out in (0,25,45):
+                    feet={side:replace(getattr(player.gait,side),yaw=sign*math.radians(out)) for side,sign in (('left',1),('right',-1))}
+                    stands=replace(player,gait=replace(player.gait,**feet))
+                    for p,q in zip(*(body_zones('a',one,t) for one in (stands,stands._fall((1.,0.),t)))):
+                        self.assertLess(math.dist(p.centre,q.centre),.001,(low,out,p.zone))
+
     def test_limbs_tangled_in_a_pile_come_free_no_faster_than_limbs_move(self):
         # Trapped feet keep the way they point as they are caught and lift
         # from where the leg has them; a rolling man's hands travel.

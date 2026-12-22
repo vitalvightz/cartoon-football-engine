@@ -221,7 +221,7 @@ def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None
     hip=(hip[0]+inward*forward[1],hip[1]-inward*forward[0],hip[2])
     # The ankle never sinks below its standing height in a boot.
     if fallen is None or fallen[1]:
-        if bend is None and foot_forward is not None and fallen is None:
+        if bend is None and foot_forward is not None:
             # The knee points over the boot, as far as the hip turns.
             facing=math.atan2(forward[1],forward[0])
             turn=facing+max(-HIP_ROTATION,min(HIP_ROTATION,math.remainder(math.atan2(foot_forward[1],foot_forward[0])-facing,math.tau)))

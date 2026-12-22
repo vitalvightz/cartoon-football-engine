@@ -1289,9 +1289,9 @@ def gait_feet(zones,player,time,include_control,neutral):
         zones=tuple(replace(z,centre=tuple(c+d for c,d in zip(z.centre,shift))) if z.zone==name else z for z in zones)
     yaws={side:foot_yaw(player.gait,side,player.facing) for side in free}
     if falling:
-        # It keeps its heading less the further the body has swung from it.
+        # It keeps its heading until the body has swung a quarter turn from it, then less and less.
         away={side:math.remainder(yaw-player.facing,math.tau) for side,yaw in yaws.items()}
-        yaws={side:player.facing+(1-loose)*turn*(1+math.cos(turn))/2 for side,turn in away.items()}
+        yaws={side:player.facing+(1-loose)*turn*min(1.,1+math.cos(turn)) for side,turn in away.items()}
     if player.dive and player.dive.turn:
         side=player.dive.lead
         yaws[side]=player.facing+laid*player.dive.turn
