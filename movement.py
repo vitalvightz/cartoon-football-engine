@@ -689,6 +689,10 @@ TRUNK_INERTIA=.037      # trunk, head and arms about the hips, of mass*stature^2
 BALANCE_RATE=5.
 # A step to save it takes at least 300 ms (Hof et al. 2010).
 STEP_TIME=.3
+# Hips dropping this fast as the saving step lands, a slipping body falls even
+# if balanced: speed over sqrt(g stature) by hip height over stature (69 young
+# adults, Yang et al. 2011: all falls and 98% of recoveries told apart).
+LIMB_SUPPORT=.25
 # Boots on turf hold .97+-.19 of the load on them, and turn against about
 # 30 N m at 580 N (27-59 measured, players use 23-36). A standing body's
 # inertia about its long axis is about 1.2 kg m^2 (75 kg, 1.8 m).
@@ -947,7 +951,7 @@ class PhysicalPlayer:
         push=min(self.bracing,knock*math.sqrt(GRAVITY/self.centre))
         return tuple(m/size*push for m in meet)
 
-    def pushed(self, pushes, time, dt, caught=None):
+    def pushed(self, pushes, time, dt, caught=()):
         """This body after ``pushes`` ((impulse N s, height m, angular impulse
         about its long axis N m s), ...) over ``dt``.
 
@@ -955,8 +959,9 @@ class PhysicalPlayer:
         delay, as in balance experiments, so a brief knock is carried until
         they get under it, a steady push is leant into, and one harder than
         the player can push back at throws it further and further off, until
-        it falls. ``caught`` is (side, direction from the obstacle) of a leg
-        something stopped in its swing, or swept off the turf.
+        it falls. ``caught`` has (side, direction from the obstacle, how far
+        it was taken along) of each leg something stopped in its swing, or
+        swept off the turf.
         """
         x=sum(i[0] for i,_,_ in pushes)/self.mass; y=sum(i[1] for i,_,_ in pushes)/self.mass
         centre=self.centre
@@ -972,7 +977,7 @@ class PhysicalPlayer:
         gait=self.gait
         if caught and gait is not None:
             from body import catch_foot
-            gait=catch_foot(gait,*caught,self.position,self.state[2:],self.facing,self.height,time)
+            for leg in caught: gait=catch_foot(gait,*leg[:2],self.position,self.state[2:],self.facing,self.height,time,swept=leg[2])
         vx,vy=self.state[2]+x,self.state[3]+y
         down=self.dive is not None and self.dive.launched_at<=time<self.dive.ready_at
         if gait is not None and not down:
@@ -1069,7 +1074,12 @@ class PhysicalPlayer:
             # velocity still to get under (XcoM, Hof 2005).
             rest=after.sway[2:] if after.sway is not None else (0.,)*4
             after=replace(after,sway=(*(w+s*rate for w,s in zip(rest,short)),*rest))
-            if after.imbalance>1: return after._fall(after.sway[:2],end)
+            # With both legs taken from under it, the hips drop meanwhile, and
+            # that and its balance decide together whether the step holds it.
+            dropping=0.
+            if was.rise is not None and was.left.caught is not None and was.right.caught is not None:
+                dropping=max(0.,-was.rise[1])/math.sqrt(GRAVITY*self.height)/((HIP_HEIGHT*self.height+was.rise[0])/self.height)/LIMB_SUPPORT
+            if after.imbalance+dropping>1: return after._fall(after.sway[:2],end)
         elif short is not None:
             # A step taken for the velocity a knock gave puts the feet back
             # under it, but for what the trunk still turns and as far as the

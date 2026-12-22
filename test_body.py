@@ -556,6 +556,37 @@ class PlayerContactTests(unittest.TestCase):
         self.assertGreater(lies[-1],lies[0]+.3)
         self.assertEqual(leads,{'left','right'})
 
+    def slide_into(self, trail, across, drive=0., speed=6.):
+        """(opponent fell, both their legs were taken, slider's entry speed)
+        of a slide at a ball beside a standing opponent's legs."""
+        from ball import BallState, BALL_RADIUS, DEFAULT_SURFACE
+        from physics_clock import plan_ground_touch, with_gait
+        from unittest.mock import patch
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            slider=with_gait('a',self.player(17.6,34.,speed,0.,(20.3,33.9),0.),0.)
+            other=with_gait('b',self.player(20.65,across,0.,0.,(20.65,across),math.pi/2),0.)
+            slider=plan_ground_touch(BallState((20.3,33.9,BALL_RADIUS)),slider,'a',(1.,0.),action='tackle_contact',quality=.75,delay=.02,
+                                     limits=self.limits,time_origin=0.,surface=DEFAULT_SURFACE,technique='sliding',trail=trail,drive=drive)
+        self.assertIsNotNone(slider.dive)
+        rows=self.run_pair(slider,other,1.4)
+        return (any(p['b'].dive for _,p,_ in rows),any(p['b'].gait.left.caught is not None and p['b'].gait.right.caught is not None for _,p,_ in rows),
+                max(math.hypot(*p['a'].state[2:]) for _,p,_ in rows))
+
+    def test_a_slide_fells_a_player_only_by_taking_both_legs(self):
+        # Neither the kind of slide nor a chance decides it: a body through
+        # both legs leaves nothing to stand on, a brush past one does not.
+        for trail in ('fold','along','apart'):
+            fell,both,_=self.slide_into(trail,33.9)
+            self.assertTrue(both and fell,trail)
+            fell,both,_=self.slide_into(trail,34.35)
+            self.assertFalse(both or fell,trail)
+
+    def test_a_lunge_adds_only_what_the_leg_can_push(self):
+        slow,fast=(self.slide_into('fold',34.6,1.,v)[2]-v for v in (4.5,6.5))
+        self.assertGreater(slow,fast)
+        self.assertGreater(fast,.1)
+        self.assertLess(slow,1.2)
+
     def test_a_runner_left_alone_does_not_fall(self):
         # A curve carries the hips low and the feet wide: that is no fall.
         from movement import PhysicalPlayer
@@ -602,7 +633,7 @@ class PlayerContactTests(unittest.TestCase):
         def snagged(speed,**more):
             gait=steady_gait((20.,34.),(speed,0.),0.,1.8,.7,0.)  # left in mid-swing
             def snag(tick,players):
-                return players if tick else {**players,'a':players['a'].pushed((),0.,1/240,('left',(-1.,0.)))}
+                return players if tick else {**players,'a':players['a'].pushed((),0.,1/240,(('left',(-1.,0.),None),))}
             rows=self.run_pair(self.player(20.,34.,speed,0.,(80.,34.),gait=gait,**more),self.player(60.,10.,0.,0.,(60.,10.)),.6,snag)
             return 1. if self.falls(rows,'a') else max(p['a'].imbalance for _,p,_ in rows)
         walk,sprint=snagged(1.4),snagged(8.5)

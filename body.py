@@ -1019,10 +1019,11 @@ def footing(gait, direction, position, facing, height):
     return most/(HIP*height+(gait.rise[0] if gait.rise is not None else 0.))
 
 
-def catch_foot(gait, side, normal, position, velocity, facing, height, time):
+def catch_foot(gait, side, normal, position, velocity, facing, height, time, swept=None):
     """The gait once something stops a swinging foot or sweeps a planted one
     away. ``normal`` points from the obstacle to the foot: a foot
-    already swinging away from it is not stopped."""
+    already swinging away from it is not stopped. A body sliding through takes
+    the foot along by ``swept`` (m), and it cannot step until that is clear."""
     foot = getattr(gait, side)
     rate = _rate(gait, math.hypot(*velocity), height, side)
     if foot.lift is not None and not rate:
@@ -1037,6 +1038,9 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time):
             land = min(land, gait.phase+rate*gait.swing)
         return replace(gait, **{side: replace(foot, lift=gait.phase, land=land, landed=None, pitch=pitch)})
     point, _, z = _foot_path(gait, side, position, velocity, facing, height, time, True)
+    if swept is not None:
+        point = tuple(p+swept*n for p,n in zip(point, normal))
+        return replace(gait, **{side: replace(foot, anchor=point, lift=gait.phase, land=gait.phase+(rate*gait.swing or .25), pitch=pitch, caught=z)})
     planned = landing_point(gait, side, position, velocity, facing, height, max(0., foot.land-gait.phase)/rate)
     off = tuple(a-b for a,b in zip(point, planned))
     if sum(a*n for a,n in zip(off, normal)) <= 0:

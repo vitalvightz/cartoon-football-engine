@@ -477,11 +477,13 @@ Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), 
 ### Sliding tackle
 
 - Was: the whole body tipped flat back with its legs still in mid-stride, so it rested on one bent leg with the hips up and a boot at chest height.
-- Now (body module only): it slides on seat and outer thigh, one leg folded under, the other leading. No kind of slide is picked. The planner tries both legs, each from the stride that has it in the air, and every moment until the slide stops, and takes the first that puts a foot on the ball. The trunk lies back 30 degrees with the ball close and up to 80 at full stretch.
-- The hips fall freely from the speed the stride gave them (about .4 s) and take .7 s to get up (estimate). The trunk angles are read off photos, not measured.
-- Checked from 1.2 to 3.2 m away at 3, 4.5 and 6 m/s: 15 of 18 starts slide and touch the ball with the leading foot first; the other three, at 3 m/s from 2.4 m or more, would stop short and stay up. Hips .15-.17 m high throughout, feet under .4 m, no part faster than about 15 m/s.
+- Now (body module only): it slides on seat and outer thigh, one leg folded under, the other leading. The planner tries both legs, each from the stride that has it in the air, and every moment until the slide stops, and takes the first that puts a foot on the ball. The trunk lies back 30 degrees with the ball close and up to 75 at full stretch, where it also rolls 30 degrees onto the folded leg's side with that forearm or hand to the turf. Angles are read off photos, not measured.
+- Rasher slides are the player's choice (`trail`, `drive`): both legs straight ('along', two-footed), a leg either side closing in .35 s ('apart', scissors), and a push off the standing leg for one ground contact. That push adds about .9 m/s from 3 m/s and .4 from 6. Straight locked legs meet a leg with the body's stiffness, not a bending limb's.
+- The hips fall freely from the speed the stride gave them (about .4 s), and only then does the turf slow it: it was braked in the air before. Up in .7 s (estimate).
+- What it does to the other: a swept foot now goes along with the body sweeping it and cannot land until that is clear (it was put straight back through the slider). With both legs taken, the hips drop, and a step that lands with them dropping faster than Yang et al. (2011) found recoverable does not hold: speed / sqrt(g stature) over hip height / stature, .25 when balanced, less when not.
+- Checked against a standing player at 6 m/s, five lines .1 m apart: ordinary 4 falls, two-footed with a full push 3, scissors with a full push 4; at 3.5 m/s ordinary 1. In each fall both legs were taken; on the lines where they were not, it stayed up.
 - Fixed with it: a tick left with only rounding error (1e-17 s) divided by zero in the gait.
-- Open: it lies on its back at full stretch where players roll onto their side; no supporting hand or elbow on the turf; both legs together (scissor) and a foot hooked round the ball are missing.
+- Open: nobody chooses the rash kinds yet, and the referee judges them like any other slide; the slider is not hurt or thrown by its own lunge; the propping arm bears no weight; it keeps most of its speed through the other's legs; no foot hooked round the ball. A leg hit gives its whole push in one tick, so its peak force means nothing; compare its impulse.
 
 ### Hazard step and staying on the feet
 
