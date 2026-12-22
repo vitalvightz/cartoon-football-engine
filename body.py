@@ -179,15 +179,15 @@ def folded_leg(hip, target, upper, lower, forward, side):
         above = .9*folded; fall = up-above; size = ahead**2+fall**2
         out_by = (math.sqrt((above*fall)**2+size*(folded**2-above**2))-above*fall)/size
         ahead,up = out_by*ahead,above+out_by*fall
-    distance = max(1e-6,min(.9999*(upper+lower),math.hypot(ahead,up)))
+    # A leg that bears nothing never locks its knee straight.
+    distance = max(1e-6,min(.995*(upper+lower),math.hypot(ahead,up)))
     # From hanging down, forward positive; a foot above the hip is behind it.
     towards = math.atan2(ahead,-up)
     if towards>math.radians(150): towards-=2*math.pi
     inside = max(-1.,min(1.,(upper**2+distance**2-lower**2)/(2*upper*distance)))
     thigh = max(HIP_FLEXION[0],min(HIP_FLEXION[1],towards+math.acos(inside)))
-    gone = ahead-upper*math.sin(thigh),-up-upper*math.cos(thigh)
-    # The shin points at the foot from there, as far as the knee folds.
-    knee = max(0.,min(KNEE_FLEXION,math.remainder(thigh-math.atan2(*gone)-KNEE_FLEXION/2,2*math.pi)+KNEE_FLEXION/2))
+    # The knee bends for how near the foot is, wherever the hip lets it go.
+    knee = min(KNEE_FLEXION,math.acos(max(-1.,min(1.,(distance**2-upper**2-lower**2)/(2*upper*lower)))))
     def bone(angle,length):
         flat,tall = length*math.cos(away)*math.sin(angle),length*math.cos(away)*math.cos(angle)
         return tuple(flat*f+length*math.sin(away)*o for f,o in zip(forward,out))+(-tall,)
@@ -299,8 +299,7 @@ def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
     ``swing`` maps a side to (shoulder, elbow) angles of a gait's arm swing:
     the upper arm turns forward from hanging along the trunk by the first,
     the forearm further forward by the second; the elbow points back.
-    ``reaching`` maps a side to (hand target, share of the way there) and, if
-    not a little behind the arm, how far ahead of it the elbow bends.
+    ``reaching`` maps a side to (hand target, share of the way there).
     ``aside`` maps a side to how far something in the way moves the hand;
     the elbow bends, and the shoulder turns, as far as they need to.
     """
@@ -370,36 +369,39 @@ def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
                 wrist = hand_at(low)
         carried = (elbow, wrist) if swing and side in swing else None
         reached = reaching.get(side) if reaching else None
-        def solve(at):
-            return solve_limb(shoulder, at, bend, upper, lower, max_bend=ELBOW_FLEXION)
         def allowed(elbow):
             flexion, abduction = hip_angles(shoulder, elbow, forward, side)
             return SHOULDER_FLEXION[0] <= flexion <= SHOULDER_FLEXION[1] and abduction >= SHOULDER_ABDUCTION
-        def towards(target):
-            elbow, wrist = solve(target)
+        def towards(target, bend=bend):
+            elbow, wrist = solve_limb(shoulder, target, bend, upper, lower, max_bend=ELBOW_FLEXION)
             if allowed(elbow): return elbow, wrist
-            # As at the hip: shorten the reach towards the resting arm until
-            # the shoulder is back inside its range.
-            hanging = tuple(s+.999*(upper+lower)*r for s,r in zip(shoulder, rest))
-            low, high = 0., 1.
-            elbow, wrist = solve(hanging)
-            for _ in range(18):
-                mid = (low+high)/2
-                candidate = solve(tuple(a+mid*(b-a) for a,b in zip(hanging, target)))
-                if allowed(candidate[0]):
-                    low = mid
-                    elbow, wrist = candidate
-                else:
-                    high = mid
-            return elbow, wrist
+            # Past its shoulder's range the whole arm turns back to the edge of it.
+            (least, most), (flexion, abduction) = SHOULDER_FLEXION, hip_angles(shoulder, elbow, forward, side)
+            middling = (least+most)/2
+            flexion = max(least, min(most, middling+math.remainder(flexion-middling, math.tau)))
+            abduction = max(SHOULDER_ABDUCTION, abduction)
+            was = tuple((e-s)/upper for e,s in zip(elbow, shoulder))
+            edge = tuple(math.cos(abduction)*math.sin(flexion)*f+math.sin(abduction)*o+math.cos(abduction)*math.cos(flexion)*d
+                         for f,o,d in zip((*forward[:2], 0.), outward, (0., 0., -1.)))
+            fore = tuple(w-e for w,e in zip(wrist, elbow))
+            both = tuple(a+b for a,b in zip(was, edge))
+            back, on = sum(v*b for v,b in zip(fore, both))/max(1e-9, sum(b*b for b in both)/2), 2*sum(v*a for v,a in zip(fore, was))
+            elbow = tuple(s+upper*e for s,e in zip(shoulder, edge))
+            return elbow, tuple(k+v-back*b+on*e for k,v,b,e in zip(elbow, fore, both, edge))
         elbow, wrist = carried or towards(target)
         if reached:
             # Each bone turns from where it is carried to where the reach has it.
-            point, share, *ahead_of = reached
-            ahead_of = ahead_of[0] if ahead_of else -.3
-            # Reaching out, the elbow hangs below the arm, a little out and back.
-            bend = tuple(d+.6*o+ahead_of*f for d,o,f in zip(rest, outward, (*forward[:2], 0.)))
-            there = towards(point)
+            point, share = reached
+            # Reaching out, the elbow hangs below the arm, a little out and
+            # back. That turns evenly with the arm wherever it reaches, all but
+            # up behind the back, where no arm goes.
+            out_front, hangs = ((.81, .41, -.42), (-.3, .6, -1.))
+            axis = tuple(q-p for p,q in zip(shoulder, point)); size = max(1e-9, math.hypot(*axis))
+            axis = tuple(v/size for v in axis)
+            first, pole = (tuple(a*f+b*o+c*u for f,o,u in zip((*forward[:2], 0.), outward, (0., 0., 1.))) for a,b,c in (out_front, hangs))
+            across = sum(p*v for p,v in zip(pole, first)); pole = tuple(p-across*v for p,v in zip(pole, first))
+            carry = sum(p*a for p,a in zip(pole, axis))/max(1e-3, 1+sum(v*a for v,a in zip(first, axis)))
+            there = towards(point, tuple(p-carry*(v+a) for p,v,a in zip(pole, first, axis)))
             bent = tuple(s+v for s,v in zip(shoulder, _between((shoulder, shoulder), elbow, there[0], share)))
             wrist = tuple(e+v for e,v in zip(bent, _between((elbow, there[0]), wrist, there[1], share)))
             elbow = bent
@@ -739,8 +741,7 @@ class Gait:
     thrown: tuple = (0., 0.)
     thrown_rate: tuple = (0., 0.)
     # Going over something it saw coming: (speed its push-off is to give, how
-    # high it draws its feet, m; hip height at take-off and at the top, once off;
-    # how far they were still drawn up as one landed, and when).
+    # high it draws its feet, m; when it took off, once it has).
     hop: tuple | None = None
 
 
@@ -1223,6 +1224,9 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
         rate = min(rate, (foot.land-foot.lift)/rescue)
     if dt <= .25:
         rate = landing_rate(gait, position, velocity, facing, height, rate, dt)
+        # However it is hurried, no leg comes through faster than legs can.
+        for foot in (gait.left, gait.right):
+            if foot.lift is not None and quick: rate = min(rate, max(1/period if speed else 0., (foot.land-foot.lift)/quick))
     # With both feet down it stays as it stands until it knows.
     startled = startled and len(down) == 2
     phase = gait.phase+(0. if startled else rate*dt)
@@ -1407,12 +1411,8 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
                posture=tuple(b+e for b,(e,_) in zip(posture, held)), posture_rate=tuple(e for _,e in held), swing=gait.swing, hop=gait.hop)
     if gait.hop and gait.rise is not None:
         flying = all(foot.lift is not None for foot in feet.values())
-        if len(gait.hop) > 4: new = replace(new, hop=gait.hop if end < gait.hop[5]+HOP_LOWERS else None)
-        elif len(gait.hop) > 2:
-            if not flying: new = replace(new, hop=(*gait.hop, hop_raise(was, position, velocity, facing, height, start), start))
-        elif flying:
-            low, up = gait.rise[:2]
-            new = replace(new, hop=(*gait.hop, low, low+up*up/2/GRAVITY) if up > .1 else None)
+        if len(gait.hop) > 2: new = replace(new, hop=gait.hop if flying else None)
+        elif flying: new = replace(new, hop=(*gait.hop, end) if gait.rise[1] > .1 else None)
     for side, _ in SIDES:
         if (getattr(was, side).lift is None) != (feet[side].lift is None):
             # It leaves or meets the turf at the pitch it had.
@@ -1750,22 +1750,21 @@ def stance_pitch(hip, anchor, yaw, height, side, lift=0., leg=None):
     return high
 
 
-# A hop's feet come down over at least this fall of the hips (stature), and one
-# still swinging when the other lands comes down within this long (s) (estimates).
-HOP_REACH, HOP_LOWERS = .02, .15
+# Legs take this long (s) to fold up under a hop, and again to come down (estimate).
+HOP_FOLDS = .15
+
+
+def hop_share(since, left):
+    """How far (0-1) feet are drawn up ``since`` s after a hop's take-off and
+    ``left`` s before its legs reach the turf: in a short one, hardly."""
+    return _smooth(since/HOP_FOLDS)*_smooth(left/HOP_FOLDS)
 
 
 def hop_raise(gait, position, velocity, facing, height, time):
-    """How far (0-1) a hop has its feet drawn up: as its hips rise, and down
-    again by the time its legs can reach the turf."""
+    """How far (0-1) a hop has its feet drawn up now."""
     if not gait.hop or len(gait.hop) < 3: return 0.
-    _, _, low, top, *landed = gait.hop
-    if landed:
-        share, since = landed
-        return share*(1-_smooth((time-since)/HOP_LOWERS))
-    if gait.rise[1] < 0:
-        low = min(top-HOP_REACH*height, meeting_rise(gait, 'left', position, velocity, facing, height))
-    return min(1., max(0., (gait.rise[0]-low)/(top-low)))
+    high = max(0., gait.rise[0]-meeting_rise(gait, 'left', position, velocity, facing, height))
+    return hop_share(time-gait.hop[2], (gait.rise[1]+math.sqrt(gait.rise[1]**2+2*GRAVITY*high))/GRAVITY if high else 0.)
 
 
 def _foot_path(gait, side, position, velocity, facing, height, time, reachable=False):

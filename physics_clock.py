@@ -4,7 +4,7 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from itertools import combinations
-from body import movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, arm_joints, footing, _settle, _between, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, _foot_path, steady_gait, ankle_height, BOOT_SOLE, FOOT, HIP, HIP_JOINT, ANKLE_PLANTARFLEXION, THIGH, SHIN, SHOULDER, trunk_axis
+from body import movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, arm_joints, footing, _settle, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE, FOOT, HIP, HIP_JOINT, ANKLE_PLANTARFLEXION, THIGH, SHIN, SHOULDER, trunk_axis
 import zlib
 
 # Experimental geometry; enable only in isolated validation.
@@ -730,8 +730,8 @@ SHIN_DROP,LEG_DROP=1.5*9.81/.5,1.5*9.81/.9
 NECK=math.radians(40)
 # Where a hand goes to break a fall, from its shoulder (stature): on along the
 # fall, out to its own side, and out in front of the chest; no nearer to the
-# shoulder than a well bent elbow has it. The elbow bends ahead of the chest.
-SAVES,SAVES_CLEAR,SAVES_ELBOW=(.07,.05,.10),.17,.5
+# shoulder than a well bent elbow has it.
+SAVES,SAVES_CLEAR=(.07,.05,.10),.17
 # Rolling too fast to put a hand down, from the first of these to the second
 # (rad/s), it folds its arms to its chest: ahead of the shoulder and in.
 TUCKS,TUCKED=(3.,9.),(.14,.05)
@@ -798,6 +798,16 @@ def fall_frame(player,time,shift):
     return frame
 
 
+def round_front(shoulder,one,other,share,forward):
+    """The point ``share`` of the way from ``one`` to ``other`` for a hand that
+    goes round in front of its shoulder: straight through it the elbow would flip over."""
+    a,b=(tuple(p-s for p,s in zip(point,shoulder)) for point in (one,other))
+    (near,far)=(max(1e-6,math.hypot(*v)) for v in (a,b))
+    way=[(1-share)**2*u/near+2*share*(1-share)*f+share**2*v/far for u,f,v in zip(a,forward,b)]
+    size=max(1e-6,math.hypot(*way))
+    return tuple(s+(near+share*(far-near))*w/size for s,w in zip(shoulder,way))
+
+
 def fall_arms(zones,player,time,frame,shift):
     """Each hand on its way to the turf, where its shoulder comes down."""
     dive=player.dive; h=player.height; hip=(*player.position,HIP_CENTRE*h)
@@ -819,14 +829,16 @@ def fall_arms(zones,player,time,frame,shift):
         # The side that comes down first reaches first.
         late=.06*(1+aside[2]) if aside[2]>-.2 else 0.
         fold=[a+h*(TUCKED[0]*f-TUCKED[1]*sign*r) for a,f,r in zip(local,forward,right)]
-        goal=tuple(a+tucks*(b-a) for a,b in zip(frame((*point,.045*h)),fold))
+        turf=frame((*point,.045*h))
+        # The turf behind its back is out of reach of an arm it lies on: that one tucks in.
+        behind=-sum((p-s)*(sign*r+.5*f) for p,s,r,f in zip(turf,local,right,forward))/max(1e-6,1.12*math.dist(turf,local))
+        goal=round_front(local,turf,fold,max(tucks,ease(clamp((behind-.2)/.5,0.,1.))),forward)
         held=nursing(player,time)
         if held:
             # Both hands go to it, one above the other or one either side.
             sore=[z for z in zones if z.zone==player.hurt[0]]; z=sore[0 if side=='left' else -1]
             aim=[a-c+(len(sore)<2)*sign*.1*h*r for a,c,r in zip(local,z.centre,right)]; size=math.hypot(*aim)
-            # Round the shoulder: straight through it the elbow would flip over.
-            goal=tuple(o+v for o,v in zip(local,_between((local,local),goal,tuple(c+(z.radius+.03*h)*v/size for c,v in zip(z.centre,aim)),held)))
+            goal=round_front(local,goal,tuple(c+(z.radius+.03*h)*v/size for c,v in zip(z.centre,aim)),held,forward)
         out[side]=(goal,dive.saves(time,late))
     return out
 
@@ -951,12 +963,10 @@ def gait_feet(zones,player,time,include_control,neutral):
             # bend, until the legs come to lie as the body does.
             # Getting up it sets them a little ahead, under its bent body.
             under=.1*player.height*falling.hips(time)*(time>falling.rising_at)
-            # The leg that held it up no longer sets where a foot is.
-            held=max(0.,1-5*laid); free_at=_foot_path(player.gait,side,player.position,player.stride_velocity,player.facing,player.height,time,True)
-            target=tuple(held*a+(1-held)*b for a,b in zip(target,(*free_at[0],free_at[2]+ankle_height(player.height))))
-            # One off the turf when the legs went drops there like the rest.
+            # Going down, they are where they were when the legs went.
+            if time<falling.rising_at: target=falling.foot(side,player.position,time)
             # As it stands again its heels are up as far as its stance has them.
-            high=max(ankle_height(player.height),target[2]-GRAVITY*(time-falling.launched_at)**2/2)
+            high=max(ankle_height(player.height),target[2]) if time<falling.rising_at else ankle_height(player.height)
             high+=falling.up(time,.5,1.)*(target[2]-high)
             planted=frame((target[0]+under*forward[0],target[1]+under*forward[1],high))
             ahead,up=lying_leg(player,side,time); out=(-1 if side=='left' else 1)*HIP_JOINT*player.height
@@ -986,7 +996,10 @@ def gait_feet(zones,player,time,include_control,neutral):
             shift=tuple(s+laid*(t-m) for s,t,m in zip(shift,tucked,middle))
         zones=tuple(replace(z,centre=tuple(c+d for c,d in zip(z.centre,shift))) if z.zone==name else z for z in zones)
     yaws={side:foot_yaw(player.gait,side,player.facing) for side in free}
-    if falling: yaws={side:player.facing+(1-loose)*math.remainder(yaw-player.facing,math.tau) for side,yaw in yaws.items()}
+    if falling:
+        # It keeps its heading less the further the body has swung from it.
+        away={side:math.remainder(yaw-player.facing,math.tau) for side,yaw in yaws.items()}
+        yaws={side:player.facing+(1-loose)*turn*(1+math.cos(turn))/2 for side,turn in away.items()}
     if player.dive and player.dive.turn:
         side=player.dive.lead
         yaws[side]=player.facing+laid*player.dive.turn
@@ -1055,7 +1068,7 @@ def body_zones(key,player,time,*,include_control=True,turned=True):
             shift=fall_shift(player,time,zones)
             for side,(point,share) in fall_arms(zones,player,time,fall_frame(player,time,shift),shift).items():
                 was=reach.get(side,(point,0.)); total=was[1]+share
-                if total: reach[side]=tuple(a+share/total*(b-a) for a,b in zip(was[0],point)),max(was[1],share),(share*SAVES_ELBOW-.3*was[1])/total
+                if total: reach[side]=tuple(a+share/total*(b-a) for a,b in zip(was[0],point)),max(was[1],share)
         aside={side:_from_frame(player.facing,v) for side,v in zip(('left','right'),player.aside) if v}
         zones = connected_arms(zones,upper,swing,reach,aside)
         if fallen: zones=tucked_head(zones,player,time)

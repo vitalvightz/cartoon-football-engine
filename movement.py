@@ -363,6 +363,10 @@ ACTS,ACT_SPIN,ACT_PUSH=2.5,6.,70.
 STRIDE_FADE=.25  # s; how fast the legs of a body on the ground stop striding (estimate)
 
 
+# A swinging leg goes on swinging about this long (s) once its body falls (estimate).
+SWINGS_ON=.05
+
+
 @dataclass(frozen=True)
 class Dive:
     """Whole-body take-off, ballistic flight and grounded recovery.
@@ -417,6 +421,9 @@ class Dive:
     curl: float = 0.
     # How far (rad) it still means to roll on by itself, for show.
     acts: float = 0.
+    # Where its feet were as its legs went, left and right: (ankle, how fast it
+    # was swinging), from the body, or the turf (no speed) for one on it.
+    feet: tuple = ()
 
     def __post_init__(self):
         if (len(self.direction)!=2 or len(self.push)!=2 or not all(math.isfinite(x) for x in
@@ -427,6 +434,15 @@ class Dive:
 
     @property
     def ready_at(self): return self.landing_at+self.recovery
+
+    def foot(self, side, position, time):
+        """Where a falling body's ankle would be if only its leg held it: on
+        the turf where it stood, or swinging on and dropping there."""
+        at,swings=self.feet[side=='right']
+        if swings is None: return at
+        t=time-self.launched_at; on=SWINGS_ON*(1-math.exp(-t/SWINGS_ON))
+        x,y,z=(a+v*on for a,v in zip(at,swings))
+        return x+position[0],y+position[1],z-GRAVITY*t*t/2
 
     @property
     def rising(self):
@@ -1173,7 +1189,7 @@ class PhysicalPlayer:
         gait,(x,y),(vx,vy)=self.gait,self.position,self.state[2:]
         if gait is None or gait.rise is None or gait.hop or self.dive is not None or self.jump is not None or self.control is not None: return None
         if time-since<self.reaction or self.imbalance>HOP_BALANCE: return None
-        from body import HIP, SHIN, KNEE_FLEXION, LEG_FORCE, HOP_REACH, gait_timing, meeting_rise, stance_left
+        from body import HIP, SHIN, KNEE_FLEXION, LEG_FORCE, gait_timing, hop_share, meeting_rise, stance_left
         leaves=stance_left(gait,(vx,vy),(x,y),self.facing,self.height)
         if leaves is None: return None
         (ux,uy),decel=other.state[2:],other.dive.ground_decel; pace=math.hypot(ux,uy)
@@ -1198,9 +1214,9 @@ class PhysicalPlayer:
         fold=(HIP-SHIN*math.sin(KNEE_FLEXION))*self.height
         up,clear=most,fold; meets=meeting_rise(gait,'left',(x,y),(vx,vy),self.facing,self.height)-gait.rise[0]
         def raised(t,rises):
-            # How far its feet are up then: with its hips, but down before them.
-            top=GRAVITY*rises**2/2; off=t-leaves-rises
-            return 1-GRAVITY*off**2/2/(top if off<0 else max(HOP_REACH*self.height,top-meets))
+            # How far its feet are up then.
+            flight=rises+math.sqrt(2*max(0.,GRAVITY*rises**2/2-meets)/GRAVITY)
+            return hop_share(t-leaves,leaves+flight-t)
         for n in range(4,int(most*10)+1):
             rises=n/10/GRAVITY; share=min(raised(t,rises) for t in (way[0],end))
             # As low as it can, its feet drawn up no more than is easy.
@@ -1296,10 +1312,23 @@ class PhysicalPlayer:
         bears=LEGS_BEAR*min(1.5,self.bracing/(BRACE[0]+BRACE[1]*STRENGTH)) if stands else 0.
         takes=math.sqrt(2*FALL_DROP*self.height/GRAVITY/(1-bears))
         slow=self.step_slowness/self.freshness
+        feet=()
+        if gait is not None:
+            from body import _rate, gait_foot, pelvis_drop
+            body=self.position,self.stride_velocity,self.facing,self.height,time
+            def ankle(side,gait): return gait_foot(gait,side,*body,pelvis_drop(gait,*body))[0]
+            for side in ('left','right'):
+                at,swings=ankle(side,gait),None
+                if getattr(gait,side).lift is not None:
+                    rate=_rate(gait,math.hypot(*self.stride_velocity),self.height,side)
+                    before=ankle(side,replace(gait,phase=gait.phase-.004))
+                    swings=tuple((a-b)/.004*rate for a,b in zip(at,before))
+                    at=(at[0]-self.position[0],at[1]-self.position[1],at[2])
+                feet+=((at,swings),)
         fall=Dive(time,0.,unit,math.pi/2/takes,time+takes,takes/2+speed/decel+GET_UP*slow,decel,fall=True,
                   alert=max(time,self.upset_at+ARM_LATENCY*self.reaction/REACTION),slow=slow,
                   tip_rate=over,acts=math.tau*(ACTS*self.theatre*min(1.,speed/SPRINT_FALL)+GOES_WITH*clamp((speed-ROLLS[1])/(SPRINT_FALL-ROLLS[1]),0.,1.))*random.Random(repr((time,self.state))).uniform(.5,1.5),get_up=GET_UP*slow,
-                  bent=1. if gait is not None and gait.left.lift is not None else -1.)
+                  bent=1. if gait is not None and gait.left.lift is not None else -1.,feet=feet)
         control=self.control if self.control is not None and self.control.ready_at<=time else None
         return replace(self,sway=None,dive=fall,control=control)
 
@@ -1493,10 +1522,9 @@ class PhysicalPlayer:
                 left=max(0.,sum((w+s*rate)*u for w,s,u in zip(rest,short,(ux,uy)))/size**2)
                 if after.imbalance>1: return after._fall((ux,uy),end)
                 if left<1: after=replace(after,sway=(ux*left,uy*left,*rest))
-        if (after.jump is None and gait.left.lift is not None and gait.right.lift is not None
-                and gait.rise is not None and gait.rise[1]<0 and gait.rise[0]<-THIGH*after.height):
-            # Its hips sinking past its knees with neither foot down to stop
-            # it (stumbling over someone, say), it has fallen.
+        if after.jump is None and gait.rise is not None and gait.rise[1]<0 and gait.rise[0]<-THIGH*after.height:
+            # Its hips sinking past its knees (stumbling over someone, say),
+            # it has fallen: a foot put down by then finds the knee on the turf.
             # The way it was being turned over, if it was.
             turned=after.sway[:2] if after.sway is not None and math.hypot(*after.sway[:2])>.3 else after.state[2:]
             return after._fall(turned,end)

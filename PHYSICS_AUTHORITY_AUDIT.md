@@ -581,15 +581,23 @@ Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), 
 
 | Runner | Hopped | Clear | Clipped, stayed up | Fell |
 | --- | --- | --- | --- | --- |
-| Reaction .2 s, from the side or front (6) | 6 | 3 | 2 | 1 |
-| Reaction .35 s, from the side or front (6) | 2 | 0 | 5 | 1 |
-| From behind, either reaction (6) | 0 | 0 | 4 | 2 |
-| No hop allowed, all nine | 0 | 0 | 7 | 2 |
+| Reaction .2 s, from the side or front (6) | 6 | 2 | 1 | 3 |
+| Reaction .35 s, from the side or front (6) | 2 | 0 | 1 | 5 |
+| From behind, either reaction (6) | 0 | 0 | 2 | 4 |
+| No hop allowed, all nine | 0 | 0 | 3 | 6 |
 
 - So a hop is no guarantee, and against a slide that would only have clipped him it can cost more than it saves. Young adults stepped over a sudden obstacle about 20% of the time with .2 s of warning and 97% with .45 s (Chen et al. 1994).
-- Changed, not yet settled: a leg fully taken up with stopping a collapse still drove the body back under its trunk, so a clipped runner sped up from 7.7 to 8.8 m/s while falling. That push now has only what the leg has left, as the running push already did. Since then `test_a_fall_and_getting_up_are_continuous` fails: a body part moves at 33 m/s for a frame (limit 20). The cause has not been found.
-- Small knocks at 5 m/s: hits of .5-1 m/s sideways cost 10-19% of the balance limit, 2 m/s about half (a 2 m stumble, stays up), 3 m/s a fall. A player standing still and quite unaware is on the edge at 1.8 m/s (4 of 6 fall; 3 of 6 before the falls were reworked) and never falls at 1.2 m/s.
-- Open: no hop from standing or walking, no sidestep or chopped step, and it is a reflex, not a choice. A clipped limb can still move at about 29 m/s for a frame, against 16 m/s at most in plain running at 7 m/s. No reference picture of a player hopping a slide has been found to compare with.
+- A leg fully taken up with stopping a collapse still drove the body back under its trunk, so a clipped runner sped up from 7.7 to 8.8 m/s while falling. That push now has only what the leg has left, as the running push already did.
+- Small knocks at 5 m/s: hits of .5-1 m/s sideways cost 9-26% of the balance limit, 2 m/s about half (a 2 m stumble, stays up), 3 m/s a fall. A player standing still and quite unaware is on the edge at 1.8 m/s (4 of 6 fall; 3 of 6 before the falls were reworked) and never falls at 1.2 m/s.
+- Open: no hop from standing or walking, no sidestep or chopped step, and it is a reflex, not a choice. A runner clipped at 8 m/s can go on for most of a second with his hips 30-40 cm low, hardly slowing. Letting a bent leg push less (it does: peak squat force falls from 150 to 90 degrees of knee angle, Palmer et al. 2017) ended that but put players down after a 1 m/s knock, so it was taken out. No reference picture of a player hopping a slide has been found to compare with.
+
+### Limbs that moved too fast
+
+- Measured over 25 scenes of slides, falls, trips and a pile at 240 frames a second, any body part above 20 m/s relative to the body: 292 frames before, the fastest 112 m/s; 72 now, the fastest 49. The earlier figure of 29 m/s here was too low: it came from too few scenes. Plain running at 7 m/s peaks at 16.
+- Causes, each fixed where it arose: a hop still held the foot up when it landed; a hurried swing had no limit once both feet were off the turf; a falling body went on following its stride's plan as it slowed and turned, which moved the feet about; the knee and elbow flipped over when a foot or hand passed close to its own hip or shoulder; a shoulder at the edge of its range jumped to another pose.
+- Now a falling player's feet stay where they were, or swing on for about .05 s and drop. His hands go round the front of the shoulder, and an arm he lies on tucks in. Hips sinking past the knees are a fall even with a foot down, since the knee is then on the turf.
+- Side effect: clipped runners fall more often (table above), because their legs no longer come through faster than legs can to save them. No target was set for that.
+- Left: one 49 m/s frame as a foot trapped a metre ahead in a pile comes free, one 41 m/s elbow in the longest roll, and swings of 21-28 m/s after a clip.
 
 ### Knowing who is behind
 
