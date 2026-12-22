@@ -654,6 +654,9 @@ class Foot:
     # should land, and how fast that changes.
     astray: tuple = (0., 0.)
     astray_rate: tuple = (0., 0.)
+    # It slid on the turf, until it next lands: (since when, its velocity x, y,
+    # how far it has slid).
+    slip: tuple | None = None
 
 
 @dataclass(frozen=True)

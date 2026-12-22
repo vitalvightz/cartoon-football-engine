@@ -757,3 +757,15 @@ So no new attribute was added. `discipline.temptation` replaces the old factor i
 - In duels, hands reach only trunks, not arms; no vertical contact force or crossover steps. In a pile one body sinks up to about 18 cm into the other.
 - A long light push adds up in the referee's evidence as a short hard one does.
 - `test_inside_foot_stays_down_longer_in_a_curve` still fails (.140 against .145), as before this work.
+
+### Feet that slip
+
+- Before: the feet's push was cut to the turf's grip, so a player turned or stopped a little wider and no boot ever moved.
+- Now a foot asked for more than the turf under it holds slides away the way it pushes. The body gets only what is left of that push, topples over the foot that went and tips its trunk; the next step, the arms and any fall come from the balance model already there. There is no chance of slipping anywhere: it depends on the spot, the move and the player.
+- Grip varies over a pitch in patches a few metres across and tufts the size of a boot (`turf_grip`, fixed for each pitch). Worn, wet or diseased patches grip less (Straw et al. 2020; Veith 2026). The 10% spread is an estimate.
+- Studs let go at their hardest hold (Koerber et al. 2026) and leave the friction and shear under the sole (Forrester et al. 2019), here .6 of it (estimate).
+- `trusts`: a player keeps in hand what his decisions tell him to, eases off once he has felt the slip (his reaction), and leaves the foot alone until it lands again.
+- Flat-out stops, cuts and turns by an average player, 24 of each: at .97 grip one slip (26 cm) and no fall; at .7 (wet) eight slips of 7-39 cm at up to 2.2 m/s and two falls. Slipping feet in walking falls move at least 10 cm at .8 m/s (Cham and Redfern 2002).
+- One attribute at a time over five wet slips: good reading and decisions (95 rather than 40) cut the slides from 31 to 20 cm on average and the falls from three to none. Balance and strength change how far he tips, agility when the next foot is there. No attribute rules a slip out.
+- He pushes harder than he runs only while a body pushes him, as the comment there always said; it used to go for any loss of balance.
+- Left: kicks do not load the standing foot yet, so it cannot slip under a shot. After a clip, six of 14 crouches last over .3 s, the longest .46 (four and .40 before). A 2 m/s knock takes about 2 s to shake off rather than 1, and a 4 m/s one now fells a player of poor balance (35), who used to save it.

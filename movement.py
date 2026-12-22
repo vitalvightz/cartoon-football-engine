@@ -1,5 +1,6 @@
 import math
 import random
+import zlib
 from dataclasses import dataclass, replace
 from utils import GRAVITY, clamp, mean
 
@@ -127,6 +128,21 @@ def step_facing(facing,target,turn_rate,dt):
         raise ValueError('Invalid facing or turn rate')
     delta=math.remainder(target-facing,math.tau)
     return math.remainder(facing+clamp(delta,-turn_rate*dt,turn_rate*dt),math.tau)
+
+
+def turf_grip(point,grip,turf):
+    """How hard the turf at ``point`` holds a boot, over its load: ``grip`` on
+    the whole, on a pitch (how uneven, which) ``turf``."""
+    uneven,pitch=turf
+    if not uneven: return grip
+    total=0.
+    for size in PATCHES:
+        x,y=(p/size for p in point); i,j=math.floor(x),math.floor(y)
+        u,v=((3-2*f)*f*f for f in (x-i,y-j))
+        a,b,c,d=(zlib.crc32(b'%d,%d,%d,%d'%(pitch,size*10,i+n,j+m))/2**32 for m in (0,1) for n in (0,1))
+        total+=(a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v
+    # The two together have a mean of 1 and vary by .3035.
+    return grip*(1+uneven*(total-1)/.3035)
 
 
 @dataclass(frozen=True)
@@ -834,6 +850,14 @@ LIMB_SUPPORT=.25
 # 30 N m at 580 N (27-59 measured, players use 23-36). A standing body's
 # inertia about its long axis is about 1.2 kg m^2 (75 kg, 1.8 m).
 TRACTION,TURNING_GRIP,TURN_INERTIA=.97,.05,.0049
+# No pitch grips the same all over: worn, wet or diseased patches hold less
+# (Straw et al. 2020, Veith 2026). How uneven it is (sd over mean), and how far
+# across a patch and a boot-sized tuft are, m (estimates; grids of 3-10 m show
+# them). Studs let go at their hardest hold (Koerber et al. 2026), and leave
+# the friction and shear under the sole (Forrester et al. 2019): .6 of it, and
+# a leg pushes its foot along no faster than about 5 m/s (estimates: slipping
+# feet reach 1-3 m/s).
+UNEVEN,PATCHES,TORN,SLIP_SPEED=.1,(3.,.3),.6,5.
 # Radius of gyration of a running body end over end (stature), and how far a
 # knock of 1 m/s throws the arms, as a rate (1/s) (estimates).
 GYRATION,ARMS_LAG=.27,20.
@@ -965,6 +989,7 @@ class PhysicalPlayer:
     freshness: float = 1.   # share of its strength and balance left
     wet: float = 0.         # its kit and skin: 0 dry, 1 soaked
     grip: float = TRACTION  # hardest horizontal push of its boots, over their load
+    turf: tuple = (UNEVEN,0)    # how uneven the pitch's grip is, and which pitch it is
     hurt: tuple | None = None   # (part hit, how hard 0-1, when) of the last knock worth feeling
     swerve: tuple | None = None     # (PlayerIntent, until when) that takes it round something in its way
     theatre: float = 0.     # how much it makes of a fall: 0 nothing, 1 all it can
@@ -994,10 +1019,13 @@ class PhysicalPlayer:
             load=self.gait.rise[2]
             limits.update(load=load,coast=flight_time(math.hypot(*self.state[2:]),self.height,self.gait.style))
             feet=[name for name in ('accel','brake','lateral_accel') if limits.get(name) is not None]
-            limits.update({name:min(limits[name],self.grip*GRAVITY) for name in feet})
-            if self.sway is not None:
+            trusts=self.trusts
+            slips=[side for side in self.slipping if start-getattr(self.gait,side).slip[0]>self.latency]
+            if slips: trusts=min(trusts,*(self.holds(self.gait,side) for side in slips))
+            limits.update({name:min(limits[name],trusts*GRAVITY) for name in feet})
+            if self.sway is not None and math.hypot(*self.sway[4:])>.1:
                 # Leaning into a body, the feet push harder than they run.
-                limits.update({name:max(limits[name],min(self.bracing,self.grip*GRAVITY)) for name in feet})
+                limits.update({name:max(limits[name],min(self.bracing,trusts*GRAVITY)) for name in feet})
             if self.dive is None and self.jump is None:
                 # Its hips knocked low, it slows until its legs can raise them.
                 from body import rising_speed
@@ -1011,9 +1039,11 @@ class PhysicalPlayer:
             if load and feet:
                 limits.update(lateral_accel=limits.get('lateral_accel') or limits['accel'],
                               accel=max(1e-9,min(limits['accel'],math.sqrt(max(0.,LEG_FORCE**2-load**2))*GRAVITY/load)))
-            if self.sway is not None:
-                return self._step_gait(self._braced(self._turned(self._move(start, end, metrics=metrics, **limits), end-start), end-start), start, end)
-            if self.spin: return self._step_gait(self._turned(self._move(start, end, metrics=metrics, **limits), end-start), start, end)
+            after=self._move(start, end, metrics=metrics, **limits)
+            if self.sway is not None or self.spin: after=self._turned(after, end-start)
+            if self.sway is not None: after=self._braced(after, end-start)
+            slid,after=self._slipped(after, start, end-start)
+            return slid._step_gait(after, start, end)
         return self._step_gait(self._move(start, end, metrics=metrics, **limits), start, end)
 
     @property
@@ -1057,7 +1087,7 @@ class PhysicalPlayer:
             from body import SIDES, foothold, leg_bears
             pose=self.position,self.state[2:],self.facing,self.height
             strong=self.bracing/(BRACE[0]+BRACE[1]*STRENGTH)
-            holds=[(min(self.grip,foothold(gait,side,along,self.position,self.facing,self.height)),side) for side,_ in SIDES]
+            holds=[(min(self.holds(gait,side),foothold(gait,side,along,self.position,self.facing,self.height)),side) for side,_ in SIDES]
             most=min(most,GRAVITY*max(hold*min(load,leg_bears(gait,side,along,hold,*pose,strong)) if hold>0 else 0. for hold,side in holds))
         return along,size,most
 
@@ -1069,6 +1099,68 @@ class PhysicalPlayer:
         slowed=math.copysign(max(0.,abs(self.spin)-TURNING_GRIP*GRAVITY*load/(TURN_INERTIA*self.height**2)*dt),self.spin)
         return replace(after,facing=math.remainder(self.facing+(self.spin+slowed)/2*dt,math.tau),spin=slowed)
 
+    @property
+    def trusts(self):
+        """How hard it dares push along the turf, over the load: it knows how
+        the pitch grips on the whole, and the better its decisions the more it
+        keeps in hand for a bad patch."""
+        return self.grip*(1-self.turf[0]*self.judgement)
+
+    @property
+    def slipping(self):
+        """The sides of the feet whose turf has given way under them."""
+        return [side for side in ('left','right') if (foot:=getattr(self.gait,side)).slip and foot.lift is None]
+
+    def holds(self, gait, side):
+        """The hardest the turf under that foot can be pushed, over its load."""
+        foot=getattr(gait,side)
+        return turf_grip(foot.anchor,self.grip,self.turf)*(TORN if foot.slip else 1.)
+
+    def _slipped(self, after, start, dt):
+        """This body and ``after`` this tick once its feet have pushed no
+        harder than the turf holds them. A foot asked for more slides away
+        the way it pushes; the body gets only what is left of the push it was
+        leaning on, and topples over the foot that went."""
+        gait=self.gait; feet={side:foot for side in ('left','right') if (foot:=getattr(gait,side)).lift is None}
+        load=gait.rise[2]
+        if after.dive is not None or after.jump is not None or not feet or load<=0: return self,after
+        push=[v-u for u,v in zip(self.state[2:],after.state[2:])]; size=math.hypot(*push); full=GRAVITY*load*dt
+        want=size/full; sliding=self.slipping
+        # No turf holds less than this, so most steps need no look at it.
+        if not sliding and want<self.grip*(1-self.turf[0]/.3035): return self,after
+        holds={side:self.holds(gait,side) for side in feet}
+        have=sum(holds.values())/len(holds)
+        if not sliding and want<=have*(1+1e-9): return self,after
+        from physics_clock import SWEPT_MASS
+        way=[p/size for p in push] if size else [0.,0.]; moved={}; gone=0.
+        for side,foot in feet.items():
+            since,vx,vy,far=foot.slip or (start,0.,0.,0.)
+            speed=math.hypot(vx,vy); hold=holds[side]
+            if not speed and want<=(hold if foot.slip else max(hold,have)): continue
+            # The leg drives it one way and the turf drags on it the other.
+            drives=want*max(0.,1-max(0.,-(vx*way[0]+vy*way[1]))/SLIP_SPEED)*full/len(feet)/SWEPT_MASS
+            drags=hold*full/len(feet)/SWEPT_MASS
+            vx-=way[0]*drives; vy-=way[1]*drives; quick=math.hypot(vx,vy)
+            left=max(0.,1-drags/quick) if quick else 0.
+            vx*=left; vy*=left; step=math.hypot(vx,vy)*dt
+            far+=step
+            if left: gone+=far/len(feet)
+            moved[side]=replace(foot,slip=(since,vx,vy,far),anchor=(foot.anchor[0]+vx*dt,foot.anchor[1]+vy*dt))
+        slid=replace(self,gait=replace(gait,**moved))
+        short=max(0.,want-have)*full
+        if short:
+            x,y,vx,vy=after.state; dx,dy=(-short*w for w in way)
+            after=replace(after,state=(x+dx*dt/2,y+dy*dt/2,vx+dx,vy+dy))
+        tip=short+GRAVITY*gone/self.centre*dt
+        if tip and any(way):
+            ux,uy,wx,wy,*answer=after.sway or (0.,0.,0.,0.,*self.awaited)
+            after=replace(after,sway=(ux+tip*way[0],uy+tip*way[1],wx+tip*way[0],wy+tip*way[1],*answer),
+                          upset_at=after.upset_at if after.sway else start)
+            # The trunk goes over with the rest of the body.
+            slid=replace(slid,gait=replace(slid.gait,lean_rate=tuple(r+tip/self.centre*(way[0]*a[0]+way[1]*a[1])
+                                                                     for r,a in zip(slid.gait.lean_rate,body_frame(self.facing)))))
+        return slid,after
+
     def _braced(self, after, dt):
         """``after`` this tick's own movement, with no more push against its
         sway than its feet can give."""
@@ -1079,7 +1171,7 @@ class PhysicalPlayer:
         dx,dy=(over*a for a in along)
         ux,uy,wx,wy,*push=after.sway or self.sway
         turning=math.hypot(wx,wy)
-        if wanted>most and turning:
+        if wanted>most and turning and not self.slipping:
             # Overpowered, it gives ground: what its legs have left drives it
             # the way it topples, back under its trunk, and it topples that
             # much less. (A leg that is all taken up with holding it up has none.)
@@ -1555,9 +1647,9 @@ class PhysicalPlayer:
         if falling is not None: off,size=falling.direction,float(end<falling.landing_at)
         elif self.sway is not None:
             off,size=self.sway[:2],min(1.,self.imbalance)
-            tripped=[side for side in ('left','right') if getattr(gait,side).caught is not None]
+            tripped=[side for side in ('left','right') if getattr(gait,side).caught is not None or getattr(gait,side).slip]
             if tripped and any(off):
-                # A leg taken from it brings the arms out however little it
+                # A leg taken from it, or sliding away, brings the arms out however little it
                 # tips, the one on the other side most (Pijnappels et al. 2010).
                 size=max(size,HOP_ARMS)
                 if len(tripped)==1:

@@ -692,6 +692,38 @@ class PlayerContactTests(unittest.TestCase):
         self.assertFalse(any(players['a'].dive for _,players,_ in rows))
         self.assertLess(sum(players['a'].gait.rise[0]<-.15 for _,players,_ in rows)/240,.5)
 
+    def test_a_foot_slides_only_when_asked_for_more_than_the_turf_holds(self):
+        # A hard stop from 5 m/s: on turf that holds it no boot moves; on turf
+        # that gives, the foot goes ahead of him, he stops later and tips back.
+        from ball import BallState, BALL_RADIUS
+        from movement import PlayerIntent
+        from physics_clock import advance_tick, with_gait
+        def stop(grip):
+            runner=self.player(40.,34.,5.,0.,(60.,34.),turf=(0.,0),judgement=0.); feet=[]; ran=[]; ball=BallState((90.,5.,BALL_RADIUS))
+            players={'a':with_gait('a',runner,0.)}
+            for tick in range(290):
+                if tick==60:
+                    # He trusts the pitch as he found it; here it holds less.
+                    x=players['a'].position[0]; players={'a':replace(players['a'],active=PlayerIntent((x+.01,34.),0.,tick/240,0.),turf=(.3,1))}
+                with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True), patch('movement.turf_grip',lambda point,has,turf: grip if turf[1] else has):
+                    ball,players,_=advance_tick(ball,players,limits=self.limits,body_contacts=True)
+                now=players['a']; ran.append(now); feet+=[foot.slip for foot in (now.gait.left,now.gait.right) if foot.slip]
+            return ran,feet
+        held,still=stop(.97); gone,slid=stop(.4)
+        self.assertFalse(still)
+        far=max(slip[3] for slip in slid); quick=max(math.hypot(*slip[1:3]) for slip in slid)
+        self.assertGreater(far,.03); self.assertLess(far,1.); self.assertLess(quick,5.)
+        self.assertGreater(gone[-1].position[0]-gone[60].position[0],held[-1].position[0]-held[60].position[0])
+        self.assertLess(min(p.sway[0] for p in gone if p.sway),-.05)
+
+    def test_turf_is_uneven_by_the_spot_and_alike_from_day_to_day(self):
+        from movement import turf_grip
+        spots=[turf_grip((x*.9,y*1.1),1.,(.1,3)) for x in range(60) for y in range(40)]
+        mean=sum(spots)/len(spots); sd=math.sqrt(sum((s-mean)**2 for s in spots)/len(spots))
+        self.assertAlmostEqual(mean,1.,delta=.02); self.assertAlmostEqual(sd,.1,delta=.02)
+        self.assertEqual(spots[7],turf_grip((0.,7*1.1),1.,(.1,3)))
+        self.assertLess(abs(turf_grip((10.,10.),1.,(.1,3))-turf_grip((10.01,10.),1.,(.1,3))),.02)
+
     def test_a_runner_whose_legs_are_swept_steps_and_throws_its_arms_out(self):
         # Both legs taken along by a body on the turf: one reaches ahead to
         # land and the other follows, rather than both together, and the arms
