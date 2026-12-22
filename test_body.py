@@ -363,13 +363,30 @@ class PlayerContactTests(unittest.TestCase):
             return total/3
         self.assertGreater(gave(-.2),gave(.3)+.1)
 
+    def test_an_overpowered_shielder_gives_ground_on_its_feet(self):
+        from movement import BodyPose
+        def shielded(lean=.4,low=.12,feet=((0.,.55),(0.,-.25)),speed=0.,**defender):
+            ground=falls=0
+            for x,y in ((20.7,33.95),(20.76,34.05),(20.84,33.95)):
+                shielder=replace(self.player(20.,34.,0.,0.,(20.,34.),math.pi/2),pose=BodyPose(math.pi/2,(.1,lean),(.2,.25),feet,low))
+                rows=self.run_pair(shielder,self.player(x+.3*(speed>0),y,-speed,0.,(x-3.,34.),math.pi,**defender),1.4)
+                ground+=(20.-rows[-1][1]['a'].position[0])/3; falls+=bool(self.falls(rows,'a'))
+            return ground,falls
+        upright=dict(lean=0.,low=0.,feet=((0.,.12),(0.,-.12)))
+        (held,_),(given,fell),(light,_),(heavy,_)=shielded(),shielded(**upright),shielded(mass=62.),shielded(mass=95.)
+        self.assertGreater(given,held+.5)               # walked back
+        self.assertEqual(fell,0)                        # but not over
+        self.assertGreater(heavy,light)
+        self.assertGreater(shielded(**upright,speed=5.)[1],0)       # run into, it can still go down
+
     def test_wet_players_hold_each_other_a_little_more(self):
         def past(wet):
+            # (over several overlaps: whether the one brushed falls moves a single one more than its kit does)
             total=0.
-            for x in (18.96,19.,19.04):
-                rows=self.run_pair(self.player(x,34.42,4.,0.,(26.,34.42),wet=wet),self.player(20.,34.,0.,0.,(20.,34.),math.pi,wet=wet),.6)
+            for x,y in ((x,y) for x in (18.96,19.04) for y in (34.38,34.42,34.46)):
+                rows=self.run_pair(self.player(x,y,4.,0.,(26.,y),wet=wet),self.player(20.,34.,0.,0.,(20.,34.),math.pi,wet=wet),.6)
                 total+=rows[-1][1]['a'].position[0]-rows[-1][1]['b'].position[0]
-            return total/3
+            return total/6
         dry,soaked=past(0.),past(1.)
         self.assertLess(soaked,dry); self.assertGreater(soaked,.7*dry)
         # Nothing slides when they push straight at each other.

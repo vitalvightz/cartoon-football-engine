@@ -901,11 +901,22 @@ class PhysicalPlayer:
         """``after`` this tick's own movement, with no more push against its
         sway than its feet can give."""
         if after.dive is not None or after.jump is not None: return after
-        along,_,most=self._answer(self.gait,self.gait.rise[2])
-        over=-sum((v-u)*a for u,v,a in zip(self.state[2:],after.state[2:],along))-most*dt
-        if over<=0: return after
+        load=self.gait.rise[2]
+        along,wanted,most=self._answer(self.gait,load)
+        over=max(0.,-sum((v-u)*a for u,v,a in zip(self.state[2:],after.state[2:],along))-most*dt)
+        dx,dy=(over*a for a in along)
+        ux,uy,wx,wy,*push=after.sway or self.sway
+        turning=math.hypot(wx,wy)
+        if wanted>most and turning:
+            # Overpowered, it gives ground: what its legs have left drives it
+            # the way it topples, back under its trunk, and it topples that
+            # much less.
+            goes=min(turning,max(0.,load*min(self.bracing,GRAVITY*self.grip)-most)*dt)/turning
+            dx+=wx*goes; dy+=wy*goes
+            after=replace(after,sway=(ux,uy,wx*(1-goes),wy*(1-goes),*push))
+        if not (dx or dy): return after
         x,y,vx,vy=after.state
-        return replace(after,state=(x+along[0]*over*dt/2,y+along[1]*over*dt/2,vx+along[0]*over,vy+along[1]*over))
+        return replace(after,state=(x+dx*dt/2,y+dy*dt/2,vx+dx,vy+dy))
 
     @property
     def imbalance(self):
@@ -1114,7 +1125,8 @@ class PhysicalPlayer:
         pose=after.position,after.state[2:],after.facing,after.height
         was=self.gait
         # It steps as fast against a body it feels or sees coming as to save itself.
-        gait=step_gait(was, *pose, start, end, self._met, self._posture(end), 1. if any(self.awaited) or self.sway is not None else 0.)
+        gait=step_gait(was, *pose, start, end, self._met, self._posture(end), 1. if any(self.awaited) or self.sway is not None else 0.,
+                       pressed=self.sway is not None)
         after=replace(after, gait=gait)
         rate=math.sqrt(GRAVITY/self.centre)
         tripped=any(getattr(was,side).caught is not None and getattr(gait,side).lift is None for side in ('left','right'))

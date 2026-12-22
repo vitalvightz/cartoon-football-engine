@@ -1003,21 +1003,24 @@ def footing(gait, direction, position, facing, height):
     """The push over g the planted feet can meet a fall along ``direction``
     (unit x, y) with: the ground's force passes from under a sole through the
     centre of mass, so it slants only as far as a sole reaches past that."""
+    return max(0., *(foothold(gait, side, direction, position, facing, height) for side, _ in SIDES))
+
+
+def foothold(gait, side, direction, position, facing, height):
+    """``footing`` of one foot; below 0 it stands on the wrong side to help."""
+    foot = getattr(gait, side)
+    if foot.lift is not None:
+        return -math.inf
     forward, left = _frame(facing)
     # The trunk carries the centre of mass over its lean.
     ahead, right = (a+b for a,b in zip(gait.lean, gait.posture))
     centre = tuple(TRUNK_BALANCE*height*(math.sin(ahead)*f-math.sin(right)*l) for f,l in zip(forward, left))
-    most = 0.
-    for side, _ in SIDES:
-        foot = getattr(gait, side)
-        if foot.lift is not None:
-            continue
-        toe, _ = _frame(facing if foot.yaw is None else foot.yaw)
-        along = sum(t*d for t,d in zip(toe, direction))
-        sole = height*math.hypot((.75 if along > 0 else .25)*FOOT*along, FOOT*BALL_BREADTH/2*math.sqrt(max(0., 1-along*along)))
-        most = max(most, sum((a-p-c)*d for a,p,c,d in zip(foot.anchor, position, centre, direction))+sole)
+    toe, _ = _frame(facing if foot.yaw is None else foot.yaw)
+    along = sum(t*d for t,d in zip(toe, direction))
+    sole = height*math.hypot((.75 if along > 0 else .25)*FOOT*along, FOOT*BALL_BREADTH/2*math.sqrt(max(0., 1-along*along)))
+    reach = sum((a-p-c)*d for a,p,c,d in zip(foot.anchor, position, centre, direction))+sole
     # From lower hips the same feet push at a flatter angle.
-    return most/(HIP*height+(gait.rise[0] if gait.rise is not None else 0.))
+    return reach/(HIP*height+(gait.rise[0] if gait.rise is not None else 0.))
 
 
 def catch_foot(gait, side, normal, position, velocity, facing, height, time, swept=None):
@@ -1053,7 +1056,7 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
                                           astray=tuple(a+o for a,o in zip(foot.astray, off)), astray_rate=(0., 0.))})
 
 
-def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0.), posture=(0.,)*7, upset=0.):
+def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0.), posture=(0.,)*7, upset=0., pressed=False):
     """Advance the gait over [start, end] with the body's state at ``end``.
 
     A foot lands at its stride phase where landing_point puts it, lifts when
@@ -1061,7 +1064,8 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
     push-off point (an acceleration, turn or stop the stride did not anticipate).
     ``brace`` is the push over g it means its feet to meet another body with,
     ``posture`` the one it means to hold (Gait.posture). ``upset`` is how far
-    out of balance it is, 0 to 1: it hurries its steps.
+    out of balance it is, 0 to 1: it hurries its steps. ``pressed`` is whether
+    another body has hold of its balance already.
     """
     dt = end-start
     was = gait
@@ -1119,14 +1123,23 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
             then = tuple(p-v*late for p,v in zip(position, velocity))
             foot = Foot(touchdown(gait, side, then, velocity, facing, height, end-late), yaw=facing, landed=end-late)
         feet[side] = foot
+    def holding(side):
+        # Pressed by another body, a player keeps down the foot that holds it
+        # up, whatever its rhythm or stance, until the other holds as well or
+        # the body has come over it.
+        size = math.hypot(*brace)
+        if not pressed or size <= SET_FOR: return False
+        one, other = (foothold(replace(gait, **feet), s, tuple(-b/size for b in brace), position, facing, height)
+                      for s in (side, 'right' if side == 'left' else 'left'))
+        return one > max(0., other)
     def misplaced():
         # (the planted foot furthest from where its player means it to stand
         # now, its turn), one at least half a boot from there, if any.
         if not any(posture) or any(foot.lift is not None for foot in feet.values()): return None
         def away(side):
             return math.dist(feet[side].anchor, touchdown(replace(gait, posture=posture), side, position, velocity, facing, height, end))
-        side = max(SIDES, key=lambda s: away(s[0]))
-        return side if away(side[0]) > SOLE_STEP*height else None
+        side = max(SIDES, key=lambda s: (not holding(s[0]), away(s[0])))
+        return side if away(side[0]) > SOLE_STEP*height and not holding(side[0]) else None
     if speed and all(feet[s].lift is None and used(s, feet[s]) > 0 for s,_ in SIDES):
         # Gait initiation: a body moving past both planted feet steps off
         # with the foot whose turn comes first; the rhythm starts there. Going
@@ -1201,7 +1214,8 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
             # Walking (a foot down for over half the stride) never leaves the
             # ground with both feet on its own rhythm; running has a flight phase.
             ends = (math.floor(gait.phase-at-duty_before) < math.floor(phase-at-duty)
-                    and (duty < .5 or other.lift is None))
+                    and (duty < .5 or other.lift is None)
+                    and not (duty >= .5 and holding(side)))
             behind = used(side, foot)
             if ends:
                 foot = Foot(foot.anchor, phase, at+math.ceil(phase-at), foot.yaw)
@@ -1233,8 +1247,8 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
         def nearer(side):
             to = landing_point(replace(gait, brace=brace), side, position, velocity, facing, height, 0.)
             return -sum((t-a)*b for t,a,b in zip(to, feet[side].anchor, brace))/math.hypot(*brace)
-        side = max(SIDES, key=lambda s: nearer(s[0]))
-        step = side if nearer(side[0]) > SOLE_STEP*height else None
+        side = max(SIDES, key=lambda s: (not holding(s[0]), nearer(s[0])))
+        step = side if nearer(side[0]) > SOLE_STEP*height and not holding(side[0]) else None
     if step:
         side, at = step
         feet[side] = Foot(feet[side].anchor, phase, at+math.ceil(phase+1e-9-at), feet[side].yaw)

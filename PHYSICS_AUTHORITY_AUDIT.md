@@ -506,7 +506,35 @@ Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), 
 
 - Reported at first as making falls worse. That was a mistake in the comparison: the foot had been set towards the defender, not away from them. No code was changed.
 - Side-on against a defender who keeps driving, 9 starts each, foot set away: leaning away (.2 rad) gave .65 m of ground in 1 s and 8 of 9 fell in that time; leaning in (.4 rad) gave .18 m and 2 of 9 fell. With the foot towards the defender leaning in also gave less ground (.50 against .79 m) but fell more (6 against 2 of 9 by 1.8 s).
-- Open: held for 1.8 s against a non-stop drive, 7 to 9 of 9 still fall with the foot away.
+- Those falls came from the fault below, now fixed.
+
+### Giving ground side-on
+
+- Was: a player the push was too much for could only topple. The part of the push its feet could not answer built up as falling speed, and its feet never followed it, so being overpowered and falling were the same thing. It also lifted the propping foot in its turn, or to tidy its stance, with nothing else holding it up.
+- Now (`PhysicalPlayer._braced`, `body.step_gait`): what its legs and grip have left over drives it the way it is toppling, so it moves off its spot and topples that much less; and while a body presses on it, it keeps the propping foot down until the other foot holds as well or the body has come over it. No new outcome: ground given, sidesteps and falls all come from the same balance state.
+- Research: people pushed for longer than about 1.5 s step at a force of only about a tenth of their weight (Journal of Biomechanics 2018, S0021929018303580), young adults with one sidestep (PMC6501204); lower and wider bodies hold more in a scrum, and players reposition their feet in it (review, PMC7249338).
+- A 76 kg defender driving non-stop for 1.8 s, 6 starts each. "Beaten" is the defender getting past to the side:
+
+| Shielder, or defender where named | Held (<.3 m) | Gave ground | Beaten | Fell | Mean ground, m |
+| --- | --- | --- | --- | --- | --- |
+| Level, low, far foot out, lean .25 | 1 | 3 | 2 | 0 | .62 |
+| 65 kg | 0 | 4 | 0 | 2 | 1.13 |
+| 90 kg | 5 | 0 | 1 | 0 | .08 |
+| Strength 45 | 2 | 2 | 2 | 0 | .40 |
+| Strength 95 | 0 | 4 | 2 | 0 | .62 |
+| Balance 45 | 1 | 4 | 1 | 0 | .61 |
+| Balance 95 | 1 | 3 | 2 | 0 | .59 |
+| Tired | 2 | 1 | 1 | 2 | .40 |
+| Defender 95 kg, strength 95 | 0 | 5 | 0 | 1 | 1.20 |
+| Defender 62 kg, strength 45 | 6 | 0 | 0 | 0 | .02 |
+| Leaning in .4 | 4 | 1 | 1 | 0 | .12 |
+| Leaning away .2 | 0 | 6 | 0 | 0 | 1.46 |
+| Upright, feet level | 0 | 6 | 0 | 0 | 1.87 |
+
+- Run into instead, 6 starts each: at 2 m/s none fell, at 3.5 and 5 m/s all did.
+- Mass and posture decide it. The shielder's own strength and balance hardly do: over 10 more starts strength 45, 75 and 95 gave .21, .23 and .23 m. Where the feet are limits the push before the legs do, so extra strength has nothing to push from. Whether that is too little is open.
+- Joint resistance is only the leg-force and bracing limits; knees and ankles do not buckle sideways. Samples are small and nearly level starts can go either way.
+- The Hazard step and fall counts elsewhere in this file were measured before this change.
 
 ### Knowing who is behind
 
@@ -527,7 +555,17 @@ Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), 
 | Cloth on cloth, skin on skin | .45 | .55 | estimates; knits grip more when damp, up to a limit (Oglakcioglu & Marmarali 2008) |
 | Hand gripping a shirt | unchanged | unchanged | a closed fist; no measurement found either way |
 
-- Identical scenes, dry, half wet and soaked: standing chest to chest and shoves identical; shoulder to shoulder -.11, -.13, -.13 m; walking round a back .68, .57, .47 m ahead. Brushing past at 4 m/s (12 starts) slowest 3.54, 3.47, 3.38 m/s, with the same 8 of 12 falls. Going from dry to soaked costs about as much as strength 50 instead of 75: less in walking round and shoulder to shoulder, a little more in brushing past (3.38 against 3.43 m/s). Wetness never changed who came out ahead.
+- Identical scenes, dry, half wet and soaked: standing chest to chest and shoves identical; shoulder to shoulder -.11, -.13, -.13 m; walking round a back .68, .57, .47 m ahead. Brushing past at 4 m/s (12 starts) slowest 3.54, 3.47, 3.38 m/s, with the same 8 of 12 falls.
+- "Soaked costs as much as 25 strength points", said here before, was misleading and is withdrawn. Change in the runner's (or shielder's) lead from dry, 9 paired starts, +- standard error, m:
+
+| Scene | Wet .3 | Wet .7 | Soaked | Own strength 50 for 75 |
+| --- | --- | --- | --- | --- |
+| Brushing past | -.12 +- .04 | -.22 +- .09 | -.33 +- .11 | -.13 +- .04 |
+| Round the back | -.01 +- .00 | -.01 +- .02 | +.01 +- .03 | +.02 +- .02 |
+| Side-on shielding | -.02 +- .01 | -.02 +- .02 | -.04 +- .03 | -.00 +- .03 |
+| Shoulder to shoulder | +.01 +- .00 | +.01 +- .01 | +.02 +- .01 | -.17 +- .04 |
+
+- So no one exchange rate exists. Wetness matters only where bodies slide past each other, strength mostly where they push. Wetness is also shared by both players, while strength is one player's edge. Matches run from about .3 to .7, worth about .1 m in a brush, against .64 m between one start and another. The effect itself stays as it was: proportionate, only wrongly described.
 - Rain does not yet wet the ball or the pitch.
 
 ### Hazard step and staying on the feet
