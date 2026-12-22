@@ -1683,6 +1683,79 @@ class JumpTests(unittest.TestCase):
                 self.assertGreater(max(h[2] for h in hand[off:on]),1.05,(speed,side))
                 self.assertGreater(max(math.dist(h,hand[off]) for h in hand[off:on]),.1,(speed,side))
 
+    def _elbows(self, zones):
+        """(how far the upper arm is up from hanging, how far the elbow is bent), degrees, left and right."""
+        from body import arm_joints
+        out=[]
+        for side in ('left','right'):
+            shoulder,elbow,wrist=arm_joints(zones,side)
+            upper,fore=(tuple(b-a for a,b in zip(*ends)) for ends in ((shoulder,elbow),(elbow,wrist)))
+            out.append((math.degrees(math.acos(-upper[2]/math.hypot(*upper))),math.degrees(math.acos(max(-1.,min(1.,sum(u*f for u,f in zip(upper,fore))/math.hypot(*upper)/math.hypot(*fore)))))))
+        return out
+
+    def test_arms_are_up_and_bent_in_the_air(self):
+        # For balance and to keep others off (Kristensen et al. 2004; the upper
+        # arm at or above the shoulder in most elbows to the head, BJSM 2004).
+        for speed in (0.,4.):
+            rows=self._jumped(speed,2.8); off,on=self._flight(rows)
+            for up,bent in self._elbows(rows[(off+on)//2][2]):
+                self.assertGreater(up,35.,speed); self.assertLess(up,125.,speed)
+                self.assertGreater(bent,45.,speed); self.assertLess(bent,130.,speed)
+
+    def test_no_two_players_hold_their_arms_alike_in_the_air(self):
+        from body import Gait, arm_swing, movement_style, steady_gait
+        def held(key):
+            gait=replace(steady_gait((0.,0.),(0.,0.),0.,1.8,0.,0.,movement_style(key)),thrown=(1.,0.),aloft=1.,hop=(2.8,0.,1.))
+            swing=arm_swing(gait,1.8); return [swing[side][3] for side in ('left','right')]
+        players=[held(f'p{n}') for n in range(40)]
+        lifts=[l for pair in players for l in pair]
+        self.assertGreater(max(lifts)-min(lifts),math.radians(40))
+        self.assertGreater(sum(abs(l-r)>math.radians(10) for l,r in players),15)
+
+    def test_the_elbows_drive_back_through_the_flight(self):
+        from body import arm_joints
+        for speed in (0.,4.):
+            rows=self._jumped(speed,2.8); off,on=self._flight(rows)
+            for side in ('left','right'):
+                early,late=(arm_joints(rows[i][2],side) for i in (off+(on-off)//5,off+(on-off)*4//5))
+                self.assertGreater((early[1][0]-early[0][0])-(late[1][0]-late[0][0]),.06,(speed,side))
+
+    def _held_in_the_air(self, at=1., up=2.8, **player):
+        """How (lifted, bent) each arm is halfway up a standing jump that leaves about ``at`` s."""
+        import physics_clock as pc
+        from movement import Jump, PhysicalPlayer, PlayerIntent
+        limits=dict(top=8.,accel=6.,brake=7.,turn_rate=math.radians(420),side_speed=4.,back_speed=5.); dt=1/240
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            p=pc.with_gait('k',PhysicalPlayer((30.,34.,0.,0.),0.,PlayerIntent((30.,34.),0.,0.,0.),**player),0.); top=0.
+            for i in range(round((at+.9*up/9.81)*240)):
+                if i==round((at-.5)*240): p=replace(p,jump=Jump(at,up,.25,(0.,0.)))
+                p=p.advance(i*dt,(i+1)*dt,**limits)
+            return self._elbows(pc.body_zones('k',p,(i+1)*dt))
+
+    def test_no_two_jumps_by_one_player_are_the_same(self):
+        def spread(**player):
+            held=[self._held_in_the_air(at,**player) for at in (.8,.95,1.1,1.25,1.4)]
+            return sum(max(h[s][n] for h in held)-min(h[s][n] for h in held) for s in (0,1) for n in (0,1))/4
+        clumsy,steady=spread(balance=25,freshness=.7),spread(balance=95)
+        self.assertGreater(clumsy,12.)
+        self.assertGreater(steady,1.)
+        self.assertGreater(clumsy,1.8*steady)       # precise ones are more controlled
+
+    def test_a_harder_jump_swings_the_arms_higher(self):
+        # The arms give a jump about a tenth of its speed (Lees et al. 2004).
+        little,big=(sum(a[0] for at in (.8,.95,1.1,1.25) for a in self._held_in_the_air(at,up=up,balance=90))/8 for up in (1.4,3.))
+        self.assertGreater(big,little+10.)
+
+    def test_a_knock_in_the_air_does_not_drop_the_arms(self):
+        rows=self._jumped(0.,2.8); off,on=self._flight(rows); player=rows[off+30][1]; t=rows[off+30][0]
+        import physics_clock as pc
+        limits=dict(top=8.,accel=6.,brake=7.,turn_rate=math.radians(420),side_speed=4.,back_speed=5.)
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            player=player.pushed([((0.,20.),1.2,0.)],t,1/240)
+            self.assertIsNotNone(player.sway)
+            for n in range(30): player=player.advance(t+n/240,t+(n+1)/240,**limits)
+            for up,_ in self._elbows(pc.body_zones('k',player,t+30/240)): self.assertGreater(up,35.)
+
     def test_a_running_jump_leaves_off_one_foot_with_its_legs_apart(self):
         for speed in (3.,5.):
             rows=self._jumped(speed,2.6); off,on=self._flight(rows)
@@ -2319,6 +2392,53 @@ class HandTests(unittest.TestCase):
         for n in (0,1):
             held=next((tm for tm,p,_ in rows if p['a'].hands[n] and p['a'].hands[n].held),9.)
             self.assertLess(held,.25)
+
+    def test_who_jumps_beside_a_rival_holds_him_off_as_bravely_as_he_is(self):
+        from movement import Jump
+        t=PlayerContactTests()
+        def touches(bravery):
+            pair=[t.player(20.,y,0.,0.,(20.,y),bravery=bravery) for y in (34.,34.6)]
+            def go(n,players): return {k:replace(p,jump=Jump(n/240+.5,2.8,.25,(0.,0.))) for k,p in players.items()} if n==72 else players
+            rows=t.run_pair(*pair,1.3,go)
+            return sum(bool(h and h.held) for tm,p,_ in rows if p['a'].jump and tm>.8 for h in p['a'].hands), max((h.pushed for _,p,_ in rows for h in p['a'].hands if h),default=0.)
+        (brave,given),(timid,_)=touches(1.),touches(0.)
+        self.assertGreater(brave,30)
+        self.assertGreater(given,1.)
+        self.assertEqual(timid,0)
+
+    def _guards(self, key='a', closes=1.5):
+        """A side-on shielder's arms and the defender who comes in on it, from when their bodies are close."""
+        import physics_clock as pc
+        from body import arm_joints
+        from movement import BodyPose, Reach
+        t=PlayerContactTests()
+        shielder=replace(t.player(20.,34.,0.,0.,(20.,34.),math.pi/2,arms=(None,Reach('b',.5))),pose=BodyPose(math.pi/2,(.1,.1),(.2,.25),((0.,.35),(0.,-.35)),.12))
+        rows=t.run_pair(shielder,t.player(20.95,34.,-closes,0.,(18.,34.),math.pi),1.2); out=[]
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            for tm,p,_ in rows:
+                mine,his=(pc.body_zones(k,p[k],tm) for k in 'ab'); trunk=[z for z in his if z.zone in ('torso','chest')]
+                joints=arm_joints(mine,'right'); fore=[z for z in mine if z.zone=='right_arm'][1]
+                near=min(math.dist(joints[0],pc.nearest_part(z,joints[0]).centre)-z.radius for z in trunk)
+                gap=min(m[3]-fore.radius-z.radius for z in trunk for m in pc.meeting(fore,z,9.))
+                out.append((tm,p['a'].hands[1],joints,near,gap))
+        return out
+
+    def test_a_guarding_arm_folds_to_a_forearm_bar_as_the_body_closes(self):
+        rows=[r for r in self._guards() if r[3]<.14]
+        first=rows[0][0]; settled=[r for r in rows if r[0]>first+.25]
+        self.assertGreater(len(settled),40)
+        self.assertGreater(sum(bool(h and h.held) for _,h,*_ in settled)/len(settled),.9)
+        for tm,hand,(shoulder,elbow,wrist),near,gap in settled[::6]:
+            upper,fore=(tuple(b-a for a,b in zip(*e)) for e in ((shoulder,elbow),(elbow,wrist)))
+            bent=math.degrees(math.acos(sum(u*f for u,f in zip(upper,fore))/math.hypot(*upper)/math.hypot(*fore)))
+            self.assertTrue(55<bent<140,(tm,bent))          # about square, as coached
+            self.assertLess(gap,.03,tm)                     # the forearm is what touches
+            self.assertGreater(gap,-.04,tm)
+
+    def test_an_arm_folds_to_a_bar_without_a_jump(self):
+        rows=self._guards()
+        for a,b in zip(rows,rows[1:]):
+            for n in (1,2): self.assertLess(math.dist(tuple(x-y for x,y in zip(a[2][n],a[2][0])),tuple(x-y for x,y in zip(b[2][n],b[2][0])))*240,12.,(b[0],n))
 
     def test_no_two_players_hold_their_hands_alike(self):
         from body import movement_style, GAIT_STYLES

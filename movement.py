@@ -886,6 +886,7 @@ def jump_contact(contact):
 
 # With its hips this low (m) in a jump the trunk is this far forward (estimate).
 JUMP_DIPS=.25,math.radians(30)
+AIR_FULL=3.1     # m/s up: about as hard as footballers jump (.5 m)
 HOP_ARMS=.6     # how far its arms come out as it goes over, or gets set for a hit, 1 as in a fall (estimate)
 # A standing player springs so long (s) before it is there at the earliest.
 HOP_SPARE=.12
@@ -956,6 +957,11 @@ class Hand:
     since: float | None = None      # when it touched
     pushed: float = 0.              # N s given so far, pushing and pulling
     pulled: float = 0.
+    # How far the arm is folded into a forearm bar, how fast that changes, and
+    # where its elbow and wrist are as one, in its own body's frame, m.
+    bar: float = 0.
+    bar_rate: float = 0.
+    folded: tuple | None = None
 
 
 @dataclass(frozen=True)
@@ -1763,6 +1769,10 @@ class PhysicalPlayer:
                 if len(tripped)==1:
                     right=body_frame(self.facing)[1]; lost=(.5 if tripped[0]=='right' else -.5)*math.hypot(*off)
                     off=[o+lost*r for o,r in zip(off,right)]
+            elif gait.hop:
+                # Knocked in the air, its arms stay up, and answer the knock as far as it tips.
+                tips=size/(math.hypot(*off) or 1.)
+                off,size=[(1-size)*f+tips*o for f,o in zip(body_frame(self.facing)[0],off)],1. if self.jump else HOP_ARMS
         elif gait.hop:
             # Jumping it swings them back as it dips, then up.
             off,size=body_frame(self.facing)[0][:2],HOP_ARMS if self.jump is None else 1.
@@ -1773,12 +1783,19 @@ class PhysicalPlayer:
             forward,right,_=body_frame(self.facing); length=math.hypot(*off)
             wanted=tuple(size*(off[0]*a[0]+off[1]*a[1])/length for a in (forward,right))
         was=self.gait
-        if not (any(wanted) or any(was.thrown) or any(was.thrown_rate)): return gait
-        from body import _settle
+        # From a jump's arms to a fall's and back in about .1 s.
+        aloft=was.aloft+(bool(gait.hop)-was.aloft)*min(1.,(end-start)/.1)
+        if not (any(wanted) or any(was.thrown) or any(was.thrown_rate)): return replace(gait,aloft=0.,air=None) if gait.aloft or gait.air else gait
+        from body import _settle, jump_arms
+        air=was.air
+        if self.jump is not None and air is None:
+            # Steady, fresh and well within itself it holds them as it likes to.
+            most=math.sqrt(2*GRAVITY*self.leap['height']) if self.leap else AIR_FULL
+            air=jump_arms(was.style,self.jump.launched_at,(self.balance/99 if self.balance is not None else .7)*self.freshness*(1-.2*min(1.,self.jump.speed/most)))
         moved=[_settle(t-w,r,end-start) for t,w,r in zip(was.thrown,wanted,was.thrown_rate)]
         thrown,rate=tuple(w+o for w,(o,_) in zip(wanted,moved)),tuple(r for _,r in moved)
         if not any(wanted) and math.hypot(*thrown)<1e-3 and math.hypot(*rate)<1e-2: thrown=rate=(0.,0.)
-        return replace(gait,thrown=thrown,thrown_rate=rate)
+        return replace(gait,thrown=thrown,thrown_rate=rate,aloft=aloft,air=air)
 
     def _gait_stepped(self, after, start, end, heading=None):
         dive=self.dive

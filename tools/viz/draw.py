@@ -118,7 +118,7 @@ if mode=='strip':
     for n in range(COUNT):
         i=min(range(len(rows)),key=lambda q:abs(rows[q][0]-(t0+OFF+n*step))); t,pl,b=rows[i]
         c=list(pl['b'].position) if name.startswith('sprint') and t-t0>.3 else [sum(p.position[q] for p in pl.values())/len(pl) for q in (0,1)]
-        im,*_=render(i,yaw,16,W,H,88 if lone else 72,42,c); d=ImageDraw.Draw(im); d.text((5*K,4*K),f"{t-t0:+.2f}s",fill=(20,20,30),font=FB(12))
+        im,*_=render(i,yaw,16,W,H,68 if 'head' in name or 'jump' in name else 88 if lone else 72,42,c); d=ImageDraw.Draw(im); d.text((5*K,4*K),f"{t-t0:+.2f}s",fill=(20,20,30),font=FB(12))
         sheet.paste(im,((n%cols)*(W+4)*K,24*K+(n//cols)*(H+4)*K))
     sheet.save(out)
 elif mode=='hands':

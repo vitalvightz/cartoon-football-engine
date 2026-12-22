@@ -11,7 +11,7 @@ import zlib
 CONNECTED_LEG_GEOMETRY = False
 from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, effective_mass_range, EFFECTIVE_MASS_RANGES, GROUND_REST_SPEED, ground_launch_speed, ground_motion, swept_contact, nearest_part, part_at, along_bone, room, in_box, boundary_restart
 from utils import clamp
-from movement import PhysicalPlayer, PlayerIntent, Hand, FALL_DROP, TOPPLED, ease, ARM_PUSH, ARM_PULL, HAND_GRIP, READY, ARM_EFFORT, TURN_INERTIA, HURTFUL, HURTS, ARM_SAVE, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, ballistic_vertical, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
+from movement import PhysicalPlayer, PlayerIntent, Hand, Reach, FALL_DROP, TOPPLED, ease, ARM_PUSH, ARM_PULL, HAND_GRIP, READY, ARM_EFFORT, TURN_INERTIA, HURTFUL, HURTS, ARM_SAVE, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, ballistic_vertical, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
 
 
 @dataclass(frozen=True)
@@ -301,6 +301,67 @@ def _from_frame(facing,v):
 # (none at about 4 m/s) and up to 1.3 times as much giving way (Hill).
 TOUCH,SLIP=.02,math.cos(math.radians(40))
 FORCE_RATE,ARM_SPEED,YIELDING=10.,4.,1.3
+# With a body this near its shoulder (shares of stature) no hand fits between:
+# the arm folds, the elbow about square, and the forearm bars it (coaches: "bent
+# and firm, never extended"). It opens again once there is room. The elbow is
+# this far behind the shoulder and the forearm this much uphill (photos).
+BAR_IN,BAR_OUT=.12,.15
+BAR_BEHIND=math.cos(math.radians(50))
+BAR_LOW=.165
+BAR_BACK,BAR_UP=math.radians(20),math.radians(5)
+
+
+def bar_gap(elbow,wrist,trunk,radius):
+    """How far a forearm is from touching a body; negative pressed into it."""
+    return min(room(z,tuple(e+s*(w-e) for e,w in zip(elbow,wrist))) for z in trunk for s in (.2,.5,.8))-radius
+
+
+def forearm_bar(player,side,shoulder,spot,trunk):
+    """(elbow, wrist) of an arm folded with its forearm on a body whose nearest
+    point to the shoulder is ``spot``; None if that is behind."""
+    forward,right,_=body_frame(player.facing); inward=right if side=='left' else tuple(-v for v in right)
+    off=[s-c for s,c in zip(shoulder[:2],spot)]; size=math.hypot(*off)
+    if not size: return None
+    off=[v/size for v in off]
+    if sum(o*f for o,f in zip(off,forward))>BAR_BEHIND: return None
+    along=[f+i for f,i in zip(forward[:2],inward)]; into=sum(a*o for a,o in zip(along,off))
+    along=[a-into*o for a,o in zip(along,off)]; size=math.hypot(*along)
+    along=[a/size for a in along]
+    h=player.height; upper,fore=UPPER_ARM*h,FOREARM*h
+    # Those who hold their arms high in the air hold the bar high too.
+    style=player.gait.style if player.gait is not None else STYLE
+    back=BAR_BACK+.5*(style.air_lift-STYLE.air_lift)
+    depth=0.
+    for _ in range(4):      # out, or in, until it touches
+        rest=math.sqrt(upper*upper-depth*depth)
+        elbow=tuple(s-depth*o-rest*math.sin(back)*a for s,o,a in zip(shoulder,off,along))+(shoulder[2]-rest*math.cos(back),)
+        wrist=tuple(e+fore*math.cos(BAR_UP)*a for e,a in zip(elbow,along))+(elbow[2]+fore*math.sin(BAR_UP),)
+        depth=max(-.5*upper,min(.7*upper,depth+bar_gap(elbow,wrist,trunk,build(h,player.mass)['fore'][0])))
+    return elbow,wrist
+
+
+def towards(was,to,most):
+    """``to``, or as far on the way there from ``was``, if anywhere, as ``most`` goes."""
+    step=math.dist(was,to) if was else 0.
+    return tuple(a+(b-a)*most/step for a,b in zip(was,to)) if step>most else to
+
+
+def holds_off(key,player,players):
+    """What its arms are meant to do; in the air one free arm also goes to a
+    rival beside it that it sees or feels, as hard as it is brave, but gently
+    if it thinks of the referee (estimates)."""
+    if player.jump is None or player.gait is None or not (player.gait.hop and len(player.gait.hop)>2): return player.arms
+    push=.5*player.bravery*(1-.4*player.judgement)
+    if push<.05: return player.arms
+    forward,right,_=body_frame(player.facing); arms=list(player.arms)
+    known={k for k,*_ in player.aware}
+    for other,rival in players.items():
+        gap=[b-a for a,b in zip(player.position,rival.position)]; apart=math.hypot(*gap)
+        if other==key or not 0<apart<.55*player.height: continue
+        ahead,across=(sum(g*v for g,v in zip(gap,way))/apart for way in (forward,right))
+        n=int(across>0)
+        if arms[n] is None and abs(across)>.3 and (ahead>-.2 or other in known): arms[n]=Reach(other,push)
+    return tuple(arms)
 
 
 def use_arms(players,time,dt,zones):
@@ -313,15 +374,16 @@ def use_arms(players,time,dt,zones):
     means to push or pull harder than their feet and momentum can hold."""
     hands,pushes,ready={},[],{}
     for key,player in players.items():
-        if player.arms==(None,None)==player.hands: continue
+        arms=holds_off(key,player,players)
+        if arms==(None,None)==player.hands: continue
         down=player.dive is not None
         able=player.bracing*player.mass
-        using=sum(want is not None for want in player.arms)
+        using=sum(want is not None for want in arms)
         new=[]
-        for side,want,hand in zip(('left','right'),player.arms,player.hands):
+        for side,want,hand in zip(('left','right'),arms,player.hands):
             other=players.get(want.player) if want and not down else None
             if other is None and hand is None: new.append(None); continue
-            shoulder,_,wrist=arm_joints(zones(key),side)
+            shoulder,elbow,wrist=arm_joints(zones(key),side)
             full=.999*(UPPER_ARM+FOREARM)*player.height
             palm=WRIST_OFF*player.height
             goal=None
@@ -333,6 +395,22 @@ def use_arms(players,time,dt,zones):
                 zone=trunk[hand.zone]; skin=zone.radius+palm
                 # It goes for the part of it nearest the shoulder.
                 spot=nearest_part(zone,shoulder).centre
+                near=math.dist(shoulder,spot)-zone.radius
+                # As a bar it lies lower, on whatever sticks out most there.
+                low=(*shoulder[:2],shoulder[2]-BAR_LOW*player.height)
+                block=min(trunk,key=lambda z:room(z,low)); at_bar=nearest_part(block,low).centre
+                folds=want.push>=0 and not want.grip and near<(BAR_OUT if hand.bar>.5 else BAR_IN)*player.height
+                folded=forearm_bar(player,side,shoulder,at_bar,trunk) if folds or hand.bar>.005 else None
+                folds=folds and folded is not None
+                left,rate=_settle(hand.bar-folds,hand.bar_rate,dt)
+                hand=replace(hand,bar=clamp(folds+left,0.,1.),bar_rate=rate,folded=folded and tuple(
+                    # It slides along what it bars no faster than an arm moves.
+                    towards(was,_in_frame(player.facing,tuple(g-p for g,p in zip(at,(*player.position,0.)))),ARM_SPEED*dt)
+                    for at,was in zip(folded,hand.folded or (None,None))))
+                if hand.folded is None: hand=replace(hand,bar=0.,bar_rate=0.)
+                barred=hand.bar>.5
+                rests=barred and bar_gap(elbow,wrist,trunk,build(player.height,player.mass)['fore'][0])<TOUCH
+                if barred and not rests: hand=replace(hand,held=None,force=0.)
                 # Its feet go where the push it means can come from, already
                 # as it reaches: they give no more until they are there.
                 gap=[s-c for s,c in zip(player.position,other.position)]; apart=math.hypot(*gap)
@@ -345,13 +423,17 @@ def use_arms(players,time,dt,zones):
                     if size-skin<full+palm+max(0.,coming)*READY: goal=tuple(c+skin*o/size for c,o in zip(spot,out))
                     # Met by the body on its way, a hand not too far round it is on it too.
                     lands=tuple(w-c for w,c in zip(wrist,nearest_part(zone,wrist).centre)); far=math.hypot(*lands)
-                    if goal and (math.dist(wrist,goal)<=TOUCH or far<=skin and sum(l*o for l,o in zip(lands,out))>SLIP*far*size):
+                    if goal and (rests if barred else math.dist(wrist,goal)<=TOUCH or far<=skin and sum(l*o for l,o in zip(lands,out))>SLIP*far*size):
                         hand=replace(hand,held=_in_frame(other.facing,tuple(g-c for g,c in zip(goal,zone.centre))),since=time,force=0.,pushed=0.,pulled=0.)
                 if hand.held is not None:
+                    if barred:
+                        # The forearm rolls round what it bars: it presses where that is nearest.
+                        spot,skin=at_bar,block.radius+palm; out=tuple(s-c for s,c in zip(low,spot)); size=math.hypot(*out)
+                        hand=replace(hand,held=_in_frame(other.facing,tuple(c+skin*o/size-z for c,o,z in zip(spot,out,zone.centre))))
                     goal=tuple(c+n for c,n in zip(zone.centre,_from_frame(other.facing,hand.held)))
                     normal=tuple(g-c for g,c in zip(goal,nearest_part(zone,goal).centre))
                     line=tuple(g-s for g,s in zip(goal,shoulder)); length=math.hypot(*line)
-                    line=tuple(v/length for v in line)
+                    line=tuple(v/length for v in line) if not barred else tuple(-n/math.hypot(*normal) for n in normal)
                     parting=sum((v-u)*n for u,v,n in zip(player.state[2:],other.state[2:],line))
                     if want.push>=0:
                         meant=want.push*ARM_PUSH*min(1.,max(0.,(full-length)/(.05*player.height)))
@@ -383,11 +465,11 @@ def use_arms(players,time,dt,zones):
             left,rate=_settle(hand.share-aim,hand.rate,dt)
             hand=replace(hand,share=aim+left,rate=rate)
             if goal:
-                goal=_in_frame(player.facing,tuple(g-p for g,p in zip(goal,(*player.position,0.))))
-                step=math.dist(goal,hand.goal)
-                if hand.held is None and hand.share>.1 and step>ARM_SPEED*dt:
+                # Folding, the hand goes to where the bar has it, not into the gap that closes.
+                goal=hand.folded[1] if hand.bar and folds else _in_frame(player.facing,tuple(g-p for g,p in zip(goal,(*player.position,0.))))
+                if (hand.held is None or .005<hand.bar<.995) and hand.share>.1:
                     # A hand moves no faster than its arm to a new place.
-                    goal=tuple(h+(g-h)*ARM_SPEED*dt/step for g,h in zip(goal,hand.goal))
+                    goal=towards(hand.goal,goal,ARM_SPEED*dt)
                 hand=replace(hand,goal=goal)
             new.append(None if not goal and hand.share<.005 else hand)
         hands[key]=tuple(new)
@@ -716,6 +798,9 @@ def use_wrists(player,zones,time,dt,on_ball=False):
                 if grip: bend,curl,spread=GRIPS,CURL_FLAT+(CURL_GRIP-CURL_FLAT)*min(1.,.5+grip/2),0.
                 else: spread=1-.7*clamp(want.push,0.,1.)
             else: spread=1.     # open wide, to take hold or to keep another off
+            if hand.bar:        # Barring with the forearm, the hand is as it braces.
+                twist,curl,spread=twist*(1-hand.bar),curl+hand.bar*(style.hand_brace-curl),spread*(1-hand.bar)
+                bend=tuple(b+hand.bar*(r-b) for b,r in zip(bend,rests))
         rest=clamp(style.hand_curl+braced*(style.hand_brace-style.hand_curl)+(.5-n)*style.hand_uneven+drifts(n),0.,1.); turn=moves*style.hand_turn
         wrists.append(move_wrist(wrist,joints,side,player.height,forward,
                                  (turn+does*(twist-turn),tuple(r+does*(b-r) for r,b in zip(rests,bend)),rest+does*(curl-rest),max(does,braced,tone*moves),
@@ -1232,6 +1317,8 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
                if player.gait is not None else forward)
         reach={side:(tuple(p+v for p,v in zip((*player.position,0.),_from_frame(player.facing,hand.goal))),hand.share)
                for side,hand in zip(('left','right'),player.hands) if hand is not None}
+        for side,hand in zip(('left','right'),player.hands):
+            if hand is not None and hand.bar: reach[side]=(*reach[side],tuple(tuple(p+v for p,v in zip((*player.position,0.),_from_frame(player.facing,at))) for at in hand.folded),hand.bar)
         if propping and player.dive.laid_out(time)>0.:
             # The hand on that side goes to the turf beside and behind it.
             side,out='right' if player.dive.lead=='left' else 'left',player.dive.laid_out(time)
@@ -1257,7 +1344,7 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
             shift=fall_shift(player,time,zones)
             if wanted: return fall_arms(zones,player,time,fall_frame(player,time,shift),shift,True)
             for side,(point,share) in fall_arms(zones,player,time,fall_frame(player,time,shift),shift).items():
-                was=reach.get(side,(point,0.)); total=was[1]+share
+                was=reach.get(side,(point,0.))[:2]; total=was[1]+share
                 if total: reach[side]=tuple(a+share/total*(b-a) for a,b in zip(was[0],point)),max(was[1],share)
         aside={side:_from_frame(player.facing,v) for side,v in zip(('left','right'),player.aside) if v}
         zones = connected_arms(zones,upper,swing,reach,aside)

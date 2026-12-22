@@ -593,7 +593,8 @@ def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
     ``swing`` maps a side to (shoulder, elbow) angles of a gait's arm swing:
     the upper arm turns forward from hanging along the trunk by the first,
     the forearm further forward by the second; the elbow points back.
-    ``reaching`` maps a side to (hand target, share of the way there).
+    ``reaching`` maps a side to (hand target, share of the way there), and as a
+    forearm bar also to its (elbow, wrist) and how far it is folded into it.
     ``aside`` maps a side to how far something in the way moves the hand;
     the elbow bends, and the shoulder turns, as far as they need to.
     """
@@ -686,7 +687,7 @@ def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
         elbow, wrist = carried or towards(target)
         if reached:
             # Each bone turns from where it is carried to where the reach has it.
-            point, share = reached
+            point, share, *folded = reached
             # Reaching out, the elbow hangs below the arm, a little out and
             # back. That turns evenly with the arm wherever it reaches, all but
             # up behind the back, where no arm goes.
@@ -697,6 +698,10 @@ def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
             across = sum(p*v for p,v in zip(pole, first)); pole = tuple(p-across*v for p,v in zip(pole, first))
             carry = sum(p*a for p,a in zip(pole, axis))/max(1e-3, 1+sum(v*a for v,a in zip(first, axis)))
             there = towards(point, tuple(p-carry*(v+a) for p,v,a in zip(pole, first, axis)))
+            if folded:
+                (bar_elbow, bar_wrist), bar = folded
+                bent = tuple(s+v for s,v in zip(shoulder, _between((shoulder, shoulder), there[0], bar_elbow, bar)))
+                there = bent, tuple(e+v for e,v in zip(bent, _between((there[0], bar_elbow), there[1], bar_wrist, bar)))
             bent = tuple(s+v for s,v in zip(shoulder, _between((shoulder, shoulder), elbow, there[0], share)))
             wrist = tuple(e+v for e,v in zip(bent, _between((elbow, there[0]), wrist, there[1], share)))
             elbow = bent
@@ -970,6 +975,12 @@ class Style:
     hand_uneven: float = 0.
     hand_fan: float = .08
     hand_wander: float = .06
+    # Its arms in the air: how far up they come from hanging, how much higher
+    # the left than the right, how bent, how far forward.
+    air_lift: float = math.radians(68)
+    air_uneven: float = 0.
+    air_bend: float = math.radians(85)
+    air_ahead: float = math.radians(15)
 
 
 STYLE = Style()
@@ -996,7 +1007,11 @@ STYLE_SPREAD = dict(
     # the wrist's rest is (16 back; Lee & Jung 2014).
     hand_tone=(.35, .12, 2.), hand_curl=(.45, .15, 2.),
     hand_back=(math.radians(16), math.radians(10), 2.), hand_turn=(math.radians(20), math.radians(20), 2.),
-    hand_brace=(.45, .2, 2.), hand_uneven=(0., .08, 2.), hand_fan=(.08, .035, 2.), hand_wander=(.06, .025, 2.))
+    hand_brace=(.45, .2, 2.), hand_uneven=(0., .08, 2.), hand_fan=(.08, .035, 2.), hand_wander=(.06, .025, 2.),
+    # Arms in headers "differ from player to player" (Kristensen et al. 2004)
+    # and are for balance and protection; the angles are read off match photos.
+    air_lift=(math.radians(68), math.radians(16), 1.5), air_uneven=(0., math.radians(15), 2.),
+    air_bend=(math.radians(85), math.radians(15), 2.), air_ahead=(math.radians(15), math.radians(12), 2.))
 MAX_ASYMMETRY = .25
 
 
@@ -1072,6 +1087,8 @@ class Gait:
     # can save it, as its arms answer it; and how fast that changes, 1/s.
     thrown: tuple = (0., 0.)
     thrown_rate: tuple = (0., 0.)
+    aloft: float = 0.             # how far its arms are held as in a jump, not as in a fall
+    air: tuple | None = None      # how it holds them this time (jump_arms)
     # Going over something it saw coming: (speed its push-off is to give, how
     # high it draws its feet, m; when it took off, once it has).
     hop: tuple | None = None
@@ -1917,6 +1934,13 @@ THROWN_ARMS = tuple(map(math.radians, (80, 45, 50)))
 # Dipping to jump, the arms swing back this far, and up as it leaves the turf
 # (Lees et al. 2004; the angle an estimate within the shoulder's 60°).
 ARMS_BACK = math.radians(-45)
+# In the air they come up in front and drive back as the head goes to the
+# ball: this far ahead at 2.5 m/s up and as far back at 2.5 m/s down (estimate).
+AIR_SWING, AIR_SPEED = math.radians(30), 2.5
+# How far off its own way a jump with no control at all has its arms (lift,
+# unevenness, bend, ahead; standard deviations, estimates), and how far they go.
+AIR_MESS = tuple(map(math.radians, (25, 35, 25, 20)))
+AIR_LIFT, AIR_BEND = (tuple(map(math.radians, r)) for r in ((25, 120), (30, 130)))
 
 
 # The trunk turns into a curve ahead of the hips, towards where the body is
@@ -1962,26 +1986,43 @@ def balance_arms(gait, height):
     return (scale*min(1., max(left, .6*stopping)), scale*min(1., max(right, .6*stopping)))
 
 
+def jump_arms(style, launched_at, control):
+    """(lift, how much higher the left, bend, ahead) of the arms in one jump:
+    the player's own way, and off it by chance the more the less ``control``
+    (0-1) it has. No two of its jumps are alike."""
+    import random
+    rng = random.Random(f'{launched_at:.3f}:{style.air_lift:.6f}')
+    lift, uneven, bend, ahead = (own+(1-control)*wild*max(-2., min(2., rng.gauss(0., 1.)))
+                                 for own,wild in zip((style.air_lift, style.air_uneven, style.air_bend, style.air_ahead), AIR_MESS))
+    return max(AIR_LIFT[0], min(AIR_LIFT[1], lift)), uneven, max(AIR_BEND[0], min(AIR_BEND[1], bend)), ahead
+
+
 def arm_swing(gait, height):
     """Each arm as the gait carries it: shoulder and elbow angles forward, how
     far the hand turns in, how far upper arm and forearm go out to the side."""
     left, right, elbow, other_elbow = gait.arms or _arm_angles(gait, height)
     width = gait.style.arm_width
     out_left, out_right = balance_arms(gait, height)
-    size = 0.
+    size = bent = 0.
     if any(gait.thrown):
         away, near, forward = THROWN_ARMS
-        ahead, across = gait.thrown
+        ahead, across = gait.thrown; style = gait.style
+        lift, higher, bend, before = gait.air or (style.air_lift, style.air_uneven, style.air_bend, style.air_ahead)
+        air = (0., 0., ARMS_BACK) if ahead < 0 else (lift, lift,
+                                                       before+AIR_SWING*max(-1., min(1., (gait.rise[1] if gait.rise else 0.)/AIR_SPEED)))
         size = min(1., math.hypot(ahead, across))
-        if gait.hop and ahead < 0: away = near = 0.; forward = ARMS_BACK
+        away, near, forward = ((1-gait.aloft)*a+gait.aloft*b for a,b in zip(THROWN_ARMS, air))
         right_share = (1-across/math.hypot(ahead, across))/2    # 1: thrown to its left
         out_left = max(out_left, size*(away+right_share*(near-away)))
         out_right = max(out_right, size*(near+right_share*(away-near)))
+        if ahead > 0:
+            uneven = size*gait.aloft*higher/2; out_left += uneven; out_right -= uneven
         left, right = (a+size*(.5+.5*abs(ahead))*(forward-a) for a in (left, right))
-        elbow, other_elbow = (e*(1-.6*size) for e in (elbow, other_elbow))
+        bent = gait.aloft*(ahead > 0)       # in a jump the elbows stay bent, the forearms in front
+        elbow, other_elbow = (e+size*(bent*(bend-e)-(1-bent)*.6*e) for e in (elbow, other_elbow))
     # Thrown out, the forearm goes with the upper arm rather than hang from it.
-    return {'left': (left, elbow, width*(1-size), gait.style.shoulder_width+out_left, size*out_left),
-            'right': (right, other_elbow, width*(1-size), gait.style.shoulder_width+out_right, size*out_right)}
+    return {'left': (left, elbow, width*(1-size), gait.style.shoulder_width+out_left, size*(1-.7*bent)*out_left),
+            'right': (right, other_elbow, width*(1-size), gait.style.shoulder_width+out_right, size*(1-.7*bent)*out_right)}
 
 
 def _arm_angles(gait, height):

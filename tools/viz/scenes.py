@@ -266,3 +266,29 @@ def SOLO(secs,v=0.,turn=None,jump=None,face=0.,to=(30.,30.)):
 SCN.update(lone_turn90=('Turning 90 degrees on the spot','P','x',lambda:SOLO(1.4,turn=90),-70,0),lone_turn180=('Turning 180 degrees on the spot','P','x',lambda:SOLO(1.6,turn=180),-70,0),
  lone_jump=('Jumping from standing','P','x',lambda:SOLO(1.8,jump=(2.8,(0.,0.))),-70,0),lone_jumprun=('Jumping off a run at 5 m/s','P','x',lambda:SOLO(1.8,5.,jump=(2.6,(0.,0.))),-90,0),
  lone_run5=('Running at 5 m/s','P','x',lambda:SOLO(1.2,5.),-90,0),lone_cut90=('Cutting 90 degrees at 6 m/s','P','x',lambda:SOLO(1.6,6.,turn=90,to=(32.,60.)),-60,0))
+
+def DUEL(secs=2.,gap=.62,v=0.,late=0.,arms_a=(N,N),styles=(None,None),up=2.8,**k):
+    """Two players side by side who both jump for a high ball, ``b`` ``late`` s after ``a``."""
+    from movement import Jump
+    pl={key:replace(body(ath(),30,30+y,v,0,(60,30+y) if v else (30,30+y),0),gait_style=style) for key,y,style in (('a',0,styles[0]),('b',gap,styles[1]))}
+    pl['a']=replace(pl['a'],arms=arms_a); ball=BallState((80.,60.,BALL_RADIUS)); rows=[]
+    for n in range(int(secs*240)):
+        t=n/240
+        for key,at in (('a',.4),('b',.4+late)):
+            if n==round(at*240): pl={**pl,key:replace(pl[key],jump=Jump(t+.5,up,.25,(0.,0.)))}
+        ball,pl,_=pc.advance_tick(ball,pl,limits=L,body_contacts=True); rows.append((ball.elapsed,pl,ball))
+    return rows
+SCN.update(header=('Two players go up for the same header','Blue','Red',lambda:DUEL(),-20,(.8,1.6)),
+ header_run=('Two players run and jump for the same header','Blue','Red',lambda:DUEL(v=3.,late=.05),-20,(.8,1.6)))
+def HEADER(key='a',at=1.,balance=75,style=None,up=2.8):
+    """One player's standing header that leaves about ``at`` s: his arms are his own, and a little different each time."""
+    from movement import Jump
+    pl={'a':replace(body(ath(),30,30,0,0,(30,30),0),balance=balance,gait_style=style)}; ball=BallState((80.,60.,BALL_RADIUS)); rows=[]
+    pl={'a':pc.with_gait(key,pl['a'],0.)}
+    for n in range(int((at+.5)*240)):
+        if n==round((at-.5)*240): pl={'a':replace(pl['a'],jump=Jump(at,up,.25,(0.,0.)))}
+        ball,pl,_=pc.advance_tick(ball,pl,limits=L,body_contacts=True)
+        if ball.elapsed>at-1.: rows.append((ball.elapsed-at+1.,pl,ball))       # all on the clock of the jump
+    return rows
+SCN.update({f'lone_header_{n}':(f'Player {n+1}','P','x',(lambda n: lambda:HEADER(f'p{n}',balance=(35,50,65,75,85,95)[n]))(n),-50,(.8,1.5)) for n in range(6)})
+SCN.update({f'lone_header_again_{n}':(f'Same player, jump {n+1}','P','x',(lambda n: lambda:HEADER('p1',1.+.13*n,balance=50))(n),-50,(.8,1.5)) for n in range(6)})
