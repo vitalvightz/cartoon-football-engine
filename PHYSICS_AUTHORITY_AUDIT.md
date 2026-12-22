@@ -527,7 +527,7 @@ Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), 
 | Cloth on cloth, skin on skin | .45 | .55 | estimates; knits grip more when damp, up to a limit (Oglakcioglu & Marmarali 2008) |
 | Hand gripping a shirt | unchanged | unchanged | a closed fist; no measurement found either way |
 
-- Identical scenes, dry, half wet and soaked: standing chest to chest and shoves identical; shoulder to shoulder -.11, -.13, -.13 m; walking round a back .68, .57, .47 m ahead. Brushing past at 4 m/s (12 starts) slowest 3.54, 3.47, 3.38 m/s, with the same 8 of 12 falls. Strength 50 instead of 75 costs as much as going from dry to soaked, or more. In no scene did wetness change who won.
+- Identical scenes, dry, half wet and soaked: standing chest to chest and shoves identical; shoulder to shoulder -.11, -.13, -.13 m; walking round a back .68, .57, .47 m ahead. Brushing past at 4 m/s (12 starts) slowest 3.54, 3.47, 3.38 m/s, with the same 8 of 12 falls. Going from dry to soaked costs about as much as strength 50 instead of 75: less in walking round and shoulder to shoulder, a little more in brushing past (3.38 against 3.43 m/s). Wetness never changed who came out ahead.
 - Rain does not yet wet the ball or the pitch.
 
 ### Hazard step and staying on the feet
