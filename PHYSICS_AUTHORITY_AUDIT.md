@@ -469,10 +469,26 @@ Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), 
 | --- | --- |
 | Shove, both standing | up to 94 N a hand; behind: no ground lost; front: .12 m |
 | Shove from 2.5 m/s | up to 430 N a hand; the standing opponent falls. Strength 95: 2.03 m; 40: .74 m and stays up. 95 kg opponent: .68 m and stays up |
-| Arm held out against a 1 m/s walk | ground lost .38 m, .74 m without the arm (one run each; at other limits both may fall) |
+| Arm held out against a 1 m/s walk | no less ground lost: .62 m without, .61-.63 m with (72 runs). An earlier single-run figure of .38 m against .74 m was not representative |
 | Hold on a player setting off | 289 N a hand; stopped at arm's length; free once let go |
 | Shirt pull while sprinting | about 400 N, 1.2 m/s taken |
 | Heads | 12-28 cm apart in shoves; 10 cm overlap in chest-to-chest pushing without arms, none with them |
+
+### Hazard step and staying on the feet
+
+- Fixed: a step taken for a hit seen coming, or under another body's push, now has a rescue step's speed; before, a ready player was caught with the supporting foot in the air. A foot already planted wide on the side of the push raises the fall limit by what it holds over the .3 s a step takes (Hof et al. 2010). Rescue steps keep their speed from tick to tick, and curves no longer count as falls. The largest single-frame foot jump seen is about 7 cm (.57 m before).
+- 24 defenders at 1-4 m/s, the same each time (small samples):
+
+| Shielder | Shielder fell | Defender fell | Shielder still in front |
+| --- | --- | --- | --- |
+| Waiting, unaware | 18 | 0 | 24 |
+| Waiting, not set | 17 | 0 | 24 |
+| Waiting, set wide and low | 15 | 0 | 24 |
+| Bursting across at 1.5 m/s and into the defender at 1 m/s | 1 | 1 | 3 |
+| Bursting across at 3 m/s and into the defender at 1 m/s | 0 | 2 | 3 |
+
+- In the burst (20 runs each), mean peak imbalance: balance 95 .39, 35 .46; strength 95 .41, 35 .44; 90 kg .36, 62 kg .48; tired .55, fresh .42; low hips .44, upright .40.
+- Open: a waiting shielder still falls often; the bursting one usually lets the defender past; low hips show no benefit; anticipation has not been tested since the fix; opponents behind are not sensed; the running version is little tested.
 
 ### Referee
 

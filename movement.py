@@ -674,6 +674,8 @@ HIP_HEIGHT=.53
 TRUNK_INERTIA=.037      # trunk, head and arms about the hips, of mass*stature^2 (Winter)
 # Balance answers a push with a delay of 200 ms (Hof et al. 2010).
 BALANCE_RATE=5.
+# A step to save it takes at least 300 ms (Hof et al. 2010).
+STEP_TIME=.3
 # Boots on turf hold .97+-.19 of the load on them, and turn against about
 # 30 N m at 580 N (27-59 measured, players use 23-36). A standing body's
 # inertia about its long axis is about 1.2 kg m^2 (75 kg, 1.8 m).
@@ -898,7 +900,16 @@ class PhysicalPlayer:
         balance,strength=(norm if rated is None else min(1.,max(0.,rated/99)) for norm,rated in ((BALANCE,self.balance),(STRENGTH,self.strength)))
         rating=BALANCE_SHARE*balance+(1-BALANCE_SHARE)*strength
         # A step reaches as far from lowered hips, which topple over it faster.
-        return self.freshness*lean*CENTRE_OF_MASS*self.height*math.sqrt(GRAVITY/self.centre)*(BALANCE_RANGE[0]+(BALANCE_RANGE[1]-BALANCE_RANGE[0])*rating)
+        rate=math.sqrt(GRAVITY/self.centre)
+        limit=lean*CENTRE_OF_MASS*self.height*rate*(BALANCE_RANGE[0]+(BALANCE_RANGE[1]-BALANCE_RANGE[0])*rating)
+        if length and self.gait is not None:
+            # That is from an ordinary stance. Over a foot already set further
+            # out that way it topples later, by the time the step takes.
+            from body import footing, FEET_STANDING, FOOT, BALL_BREADTH, HIP
+            sole=FOOT*math.hypot((.75 if ahead>0 else .25)*ahead,BALL_BREADTH/2*across)
+            reach=footing(self.gait,(direction[0]/length,direction[1]/length),self.position,self.facing,self.height)*(HIP*self.height+self.lowered)
+            limit+=rate*(1-math.exp(-rate*STEP_TIME))*max(0.,reach-(FEET_STANDING*abs(across)+sole)*self.height)
+        return self.freshness*limit
 
     def foresees(self, other):
         """The push it gets ready for from ``other``, if it sees them about to
@@ -1034,7 +1045,8 @@ class PhysicalPlayer:
         from body import step_gait, landed_short, THIGH
         pose=after.position,after.state[2:],after.facing,after.height
         was=self.gait
-        gait=step_gait(was, *pose, start, end, self._met, self._posture(end), min(1.,after.imbalance))
+        # It steps as fast against a body it feels or sees coming as to save itself.
+        gait=step_gait(was, *pose, start, end, self._met, self._posture(end), 1. if any(self.awaited) or self.sway is not None else 0.)
         after=replace(after, gait=gait)
         rate=math.sqrt(GRAVITY/self.centre)
         tripped=any(getattr(was,side).caught is not None and getattr(gait,side).lift is None for side in ('left','right'))
