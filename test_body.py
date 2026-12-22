@@ -2380,6 +2380,92 @@ class WeightTests(unittest.TestCase):
         self.assertGreater(max(p.spin for p in fly),1.1*min(p.spin for p in fly))
 
 
+class FirmnessTests(unittest.TestCase):
+    """How hard the body is depends on exactly where it is touched."""
+
+    def _body(self, speed=0., **more):
+        import physics_clock as pc
+        t=PlayerContactTests()
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            p=pc.with_gait('k',t.player(20.,34.,speed,0.,(90.,34.) if speed else (20.,34.),**more),0.)
+            for i in range(60): p=p.advance(i/240,(i+1)/240,**t.limits)
+            return p,pc.body_zones('k',p,.25)
+
+    def _at(self, speed=0.):
+        """firm(part, way, s, n): N/m where the skin faces ``way``, at ``s`` along the part's nth bone."""
+        from body import firmness
+        p,zones=self._body(speed); firm=firmness(zones,p.height,(1.,0.,0.))
+        def at(part,way,s=0.,n=0):
+            z=[z for z in zones if z.zone==part][n]
+            return firm(z,tuple(c+s*a+z.radius*w for c,a,w in zip(z.centre,z.axis,way)))
+        return p,zones,at
+
+    def test_only_the_point_of_the_elbow_is_hard(self):
+        from body import arm_joints
+        for speed in (0.,6.):
+            _,zones,at=self._at(speed)
+            for side in ('left','right'):
+                shoulder,elbow,wrist=arm_joints(zones,side)
+                out=[(e-a)/math.dist(shoulder,elbow)+(e-b)/math.dist(wrist,elbow) for a,e,b in zip(shoulder,elbow,wrist)]; size=math.hypot(*out)
+                self.assertGreater(size,.2)     # bent enough to say which side is out
+                tip=tuple(v/size for v in out); inside=tuple(-v for v in tip)
+                hard,soft=at(side+'_arm',tip,1.,1),at(side+'_arm',inside,1.,1)
+                self.assertGreater(hard,100e3); self.assertLess(soft,30e3)
+                self.assertLess(at(side+'_arm',tip,.5,1),50e3)      # a few cm down the forearm
+
+    def test_the_kneecap_is_hard_and_the_back_of_the_knee_soft(self):
+        _,_,at=self._at()
+        for side in ('left','right'):
+            self.assertGreater(at(side+'_shin',(1.,0.,0.),1.),100e3)
+            self.assertLess(at(side+'_shin',(-1.,0.,0.),1.),30e3)
+            for s in (.6,.4,.2,0.): self.assertEqual(at(side+'_shin',(1.,0.,0.),s),60e3)        # shinbone, all the way down
+            self.assertLess(at(side+'_shin',(-1.,0.,0.),.4),30e3)                               # calf
+
+    def test_the_forehead_is_harder_than_the_face_and_the_belly_softest(self):
+        _,_,at=self._at()
+        self.assertGreater(at('head',(.8,0.,.6)),1.8*at('head',(.9,0.,-.4),-1.))
+        self.assertLess(at('torso',(1.,0.,0.),0.,1),at('chest',(1.,0.,0.),0.,0))
+
+    def test_a_ball_springs_off_the_forehead_as_measured_and_dies_on_the_belly(self):
+        from body import rebound
+        self.assertAlmostEqual(rebound(150e3),.7,delta=.05)    # .7 +- .11 off players' heads
+        self.assertAlmostEqual(rebound(25e3),.55,delta=.06)    # what the engine gave every part
+        self.assertLess(rebound(10e3),.45)
+
+    def test_a_ball_leaves_as_hard_as_the_spot_it_hits(self):
+        import physics_clock as pc
+        from ball import BallState, BALL_RADIUS
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            p,zones=self._body()
+            def off(part,n,way):
+                z=[z for z in zones if z.zone==part][n]; at=tuple(c+(z.radius+BALL_RADIUS)*w for c,w in zip(z.centre,way))
+                ball=BallState(at,tuple(-15.*w for w in way))
+                event=dict(kind='player_contact',player='k',zone=part,normal=way,surface_velocity=(0.,0.,0.),body_mass_range=(1e6,1e6),position=at)
+                return [math.hypot(*pc.resolve_contact(ball,event,'mid_mass',**more).velocity)/15 for more in ({},dict(players={'k':p},time=.25))]
+            plain,brow=off('head',0,(.8,0.,.6)); _,belly=off('torso',1,(1.,0.,0.))
+            self.assertAlmostEqual(plain,.55,places=4); self.assertGreater(brow,.65); self.assertLess(belly,.45)
+            foot=off('left_foot',0,(0.,0.,1.)); self.assertEqual(*foot)       # boots are not skin
+
+    def test_an_arm_strikes_as_fast_as_it_moves_not_as_the_body_does(self):
+        import physics_clock as pc
+        t=PlayerContactTests(); a=t.player(20.,34.,0.,0.,(20.,34.)); b=t.player(20.,34.52,0.,0.,(20.,34.52))
+        def hurts(swing):
+            with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+                players={'a':pc.with_gait('a',a,0.),'b':pc.with_gait('b',b,0.)}
+                # A tick ago its limbs were that much further back.
+                before={**players,'a':replace(players['a'],state=(20.,34.-swing/240,0.,0.))}
+                return pc.press_players(players,.25,1/240,before,t.limits)
+        still,swung=hurts(0.),hurts(8.)
+        self.assertIsNone(still['b'].hurt); self.assertEqual(swung['b'].hurt[0].split('_')[1],'arm')
+        self.assertEqual(still['b'].state[2:],swung['b'].state[2:])      # it hurts more; it does not shove more
+
+    def test_heads_and_elbows_hurt_at_speeds_a_shoulder_does_not(self):
+        from physics_clock import hurts_like
+        self.assertAlmostEqual(hurts_like(4.,35e3,25e3),4.,delta=.2)
+        self.assertGreater(hurts_like(4.,150e3,150e3),8.)
+        self.assertLess(hurts_like(4.,10e3,25e3),3.)
+
+
 class HandTests(unittest.TestCase):
     def _bends(self,zones,side):
         """(degrees from the forearm's line, its two ends, thickness) of a hand."""

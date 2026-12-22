@@ -4,7 +4,7 @@ The audit covers the body in pull request #10 (`b8e3c8c`), before any fix. What 
 
 ## Fixed since
 
-Recommendations 1-5, 7 and 8, and turning on the spot from 6. Still open, in the agreed order: harder elbows, knees and heads, 9, the rest of 6, then 10.
+Recommendations 1-5, 7 and 8, and turning on the spot from 6. Harder elbows, knees and heads are in too. Still open, in the agreed order: 9, the rest of 6, then 10.
 
 | | Before | Now |
 |---|---|---|
@@ -44,8 +44,16 @@ A hand bends, tilts and twists at the wrist within measured ranges, has its own 
 
 **Balance and spin** come from the pose (`body.weigh`): each part's share of the mass, centre and radii of gyration from de Leva 1996, on the collision bones, every tick. A standing 76 kg body comes to 1.30 kg m² about its long axis (measured: 1.2-1.4) with its centre at 56.6% of its height in boots; running, 1.4-4.5 as its limbs go out and in. That inertia replaces the fixed 1.2, and an estimate for bodies in the air. Pushes turn a body about its real centre, how far its feet can hold it is measured from there, and a turn speeds up as the limbs come in. A jogger clipped from the side used to spin at 2-4 rad/s and now does at 0.2-1.1; a player holding another back leans away and keeps his feet, where both used to go down. How hard a knock topples a standing player has not moved: about 2 m/s, give or take a few tenths by where in the stride it lands. A foot stopped in mid-swing also stays where it is, where its ankle used to jump by up to 20 cm in one tick.
 
+![How hard the body is, front, side and back](images/fix_firm.png)
+
+**How hard each spot is** (`body.firmness`, drawn by `draw.py firm`): 10 kN/m on the belly to 150 on the skull, by region from ISO/TS 15066. Bone lies under the skin only at the elbow's point and the kneecap (44 mm across, measured); the inside of the elbow, the back of the knee and the calf are muscle. Estimates: that those two are as hard as the skull, the elbow point's 25 mm, how far the soft spots reach.
+
+- The ball (35 kN/m, springs back with .8 of its speed) and the spot it hits are squashed by the same push, and only the ball gives it back. That makes .72 off a forehead, where players' headers gave .7 +- .11, with nothing fitted; every part gave .55 before. A 15 m/s ball now leaves a kneecap at 9.4 m/s (was 7.0), a forehead at 8.8 (6.4), a chest at 7.2 (7.7) and a belly at 5.4 (7.9). `ball.py` is unchanged. Boots keep the one value the touches are planned with.
+- A knock hurts as the push it would make: by its speed, by how hard both spots are, and by the limb's own swing. Heads meeting at 4 m/s hurt as a shoulder does at 9. Bodies push each other as hard as before, as an elbow folds.
+
 Not right yet:
 
+- A hurt shows only once a player is down; standing, nobody winces yet.
 - A tumbling body still rolls with fixed inertias, more or less by how far it is curled up. The limbs' own swing does not turn the body.
 - An arm makes no forearm bar against someone squarely behind (more than about 50° behind the shoulder).
 - The arms do not themselves add height to a jump (measured: 6-10% of its speed); the leap already includes it.

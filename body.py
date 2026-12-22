@@ -409,6 +409,68 @@ def weigh(zones, height):
     return (x, y, z), turn/whole, level/whole
 
 
+# How hard each part is to press in, N/m (ISO/TS 15066:2016, table A.3), and the
+# muscle on the inside of a limb (forearms, DGUV IFA 5160). Bone right under the
+# skin, at the points of the elbow and the knee, as on the skull (estimate).
+FIRM = dict(head=150e3, neck=50e3, shoulders=35e3, chest=25e3, ribs=25e3, waist=10e3, pelvis=25e3,
+            upper=30e3, fore=40e3, hand=75e3, thigh=50e3, shin=60e3, foot=75e3)
+BONE, FACE, FLESH = 150e3, 75e3, 21e3
+# How far those spots reach, of stature: a kneecap is 44 mm across (PMC2311467),
+# an elbow's point about 25; the hollows behind them, the calf and the face (estimates).
+KNEECAP_SPOT, ELBOW_SPOT, HOLLOW, CALF, FACED = .0125, .007, .02, .025, .031
+
+
+def firmness(zones, height, forward):
+    """What tells how hard (N/m) a posed body is under the skin of one of its
+    bones (``zones``) nearest to a point."""
+    by = {}
+    for z in zones: by.setdefault(z.zone, []).append(z)
+    base = {id(z): FIRM[z.zone.rpartition('_')[2]] for z in zones if z.zone in ('head', 'neck') or z.zone.endswith(('hand', 'thigh', 'shin', 'foot'))}
+    for z,name in zip((*by['torso'], *by['chest']), ('pelvis', 'waist', 'ribs', 'chest', 'shoulders')): base[id(z)] = FIRM[name]
+    spots = {}
+    def spot(z, s, way, reach, hard):
+        spots.setdefault(id(z), []).append((tuple(c+s*a+z.radius*w for c,a,w in zip(z.centre, z.axis, way)), reach*height, hard))
+    def inside(one, joint, other, straight):
+        # The side a joint folds to; straight, the one it would.
+        return _unit(tuple(a+b+.02*c for a,b,c in zip(*(_unit(tuple(p-q for p,q in zip(end, joint))) for end in (one, other)), straight)))
+    skull = by['head'][0]
+    spot(skull, -1., _unit(_square(forward, _unit(skull.axis))), FACED, FACE)
+    for side in ('left', 'right'):
+        upper, fore = by[side+'_arm']; base[id(upper)], base[id(fore)] = FIRM['upper'], FIRM['fore']
+        joints = arm_joints(zones, side)
+        fold = inside(*joints, forearm_frame(joints, side, forward)[2])
+        thigh, shin = by[side+'_thigh'][0], by[side+'_shin'][0]
+        hip, knee, ankle = (tuple(c+s*a for c,a in zip(z.centre, z.axis)) for z,s in ((thigh, 1), (shin, 1), (shin, -1)))
+        back = inside(hip, knee, ankle, tuple(-f for f in forward))
+        for z,s,way,reach in ((upper, -1., fold, ELBOW_SPOT), (fore, 1., fold, ELBOW_SPOT), (thigh, -1., back, KNEECAP_SPOT), (shin, 1., back, KNEECAP_SPOT)):
+            spot(z, s, tuple(-w for w in way), reach, BONE); spot(z, s, way, HOLLOW, FLESH)
+        for s in (.6, .2): spot(shin, s, _unit(_square(back, _unit(shin.axis))), CALF, FLESH)
+    def firm(z, point):
+        hard, on = base[id(z)], z.centre
+        if z.axis is not None:
+            s = sum((p-c)*a for p,c,a in zip(point, z.centre, z.axis))/sum(a*a for a in z.axis)
+            on = tuple(c+min(1., max(-1., s))*a for c,a in zip(z.centre, z.axis))
+        far = math.dist(point, on) or 1.
+        skin = tuple(o+z.radius*(p-o)/far for o,p in zip(on, point))
+        for at,reach,there in spots.get(id(z), ()):
+            # All of it as far as it reaches, none from half as far again.
+            hard += (1-_smooth(2*(math.dist(skin, at)/reach-1)))*(there-hard)
+        return hard
+    return firm
+
+
+# A football presses in like a spring of 35.4 kN/m and springs back with .8 of
+# its speed (Tierney et al. 2021; Townend 1988).
+BALL_FIRM, BALL_SPRINGS = 35.4e3, .8
+
+
+def rebound(firm):
+    """The share of its speed a ball keeps off a body that hard: the two are
+    squashed by the same push, and only the ball gives back what went into it.
+    .72 off a forehead, where players' own headers gave .7 +- .11."""
+    return BALL_SPRINGS*math.sqrt(firm/(firm+BALL_FIRM))
+
+
 def _between(origin, one, other, share):
     """The end of a bone ``share`` of the way from pointing at ``one`` to ``other``."""
     a, b = (tuple(p-o for p,o in zip(point, start)) for point,start in zip((one, other), origin))
