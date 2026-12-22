@@ -423,21 +423,27 @@ class PlayerContactTests(unittest.TestCase):
         self.assertFalse(knocked(1.9,reaction=.2,leap={**clumsy,'agility':.95},balance=95,strength=95)[2])
         self.assertTrue(knocked(1.9,reaction=.34,leap=clumsy,balance=45,strength=45)[2])
 
-    def test_an_overpowered_shielder_gives_ground_on_its_feet(self):
+    BRACED=dict(lean=.4,low=.12,feet=((0.,.55),(0.,-.25))); UPRIGHT=dict(lean=0.,low=0.,feet=((0.,.12),(0.,-.12)))
+    def shielded(self, lean, low, feet, speed=0., starts=((20.7,33.95),(20.76,34.05),(20.84,33.95)), **defender):
+        """(Metres a shielder is driven back in 1.4 s, on average over ``starts``, and how often it falls.)"""
         from movement import BodyPose
-        def shielded(lean=.4,low=.12,feet=((0.,.55),(0.,-.25)),speed=0.,**defender):
-            ground=falls=0
-            for x,y in ((20.7,33.95),(20.76,34.05),(20.84,33.95)):
-                shielder=replace(self.player(20.,34.,0.,0.,(20.,34.),math.pi/2),pose=BodyPose(math.pi/2,(.1,lean),(.2,.25),feet,low))
-                rows=self.run_pair(shielder,self.player(x+.3*(speed>0),y,-speed,0.,(x-3.,34.),math.pi,**defender),1.4)
-                ground+=(20.-rows[-1][1]['a'].position[0])/3; falls+=bool(self.falls(rows,'a'))
-            return ground,falls
-        upright=dict(lean=0.,low=0.,feet=((0.,.12),(0.,-.12)))
-        (held,_),(given,fell),(light,_),(heavy,_)=shielded(),shielded(**upright),shielded(mass=62.),shielded(mass=95.)
+        ground=falls=0
+        for x,y in starts:
+            shielder=replace(self.player(20.,34.,0.,0.,(20.,34.),math.pi/2),pose=BodyPose(math.pi/2,(.1,lean),(.2,.25),feet,low))
+            rows=self.run_pair(shielder,self.player(x+.3*(speed>0),y,-speed,0.,(x-3.,34.),math.pi,**defender),1.4)
+            ground+=(20.-rows[-1][1]['a'].position[0])/len(starts); falls+=bool(self.falls(rows,'a'))
+        return ground,falls
+
+    def test_an_overpowered_shielder_gives_ground_on_its_feet(self):
+        # (over many starts: now and then the defender slips past, and the one he drove back steps up again)
+        starts=tuple((x,y) for x in (20.7,20.76,20.8,20.84) for y in (33.95,34.05))
+        (held,_),(given,fell)=self.shielded(**self.BRACED,starts=starts),self.shielded(**self.UPRIGHT,starts=starts)
         self.assertGreater(given,held+.5)               # walked back
-        self.assertLess(fell,2)                         # and as a rule not over, though their knees can catch
-        self.assertGreater(heavy,light)
-        self.assertGreater(shielded(**upright,speed=5.)[1],0)       # run into, it can still go down
+        self.assertLessEqual(fell,len(starts)/3)        # and as a rule not over, though their knees can catch
+
+    def test_a_shielder_gives_more_ground_to_a_heavier_or_faster_opponent(self):
+        self.assertGreater(self.shielded(**self.BRACED,mass=95.)[0],self.shielded(**self.BRACED,mass=62.)[0])
+        self.assertGreater(self.shielded(**self.UPRIGHT,speed=5.)[1],0)       # run into, it can still go down
 
     def test_wet_players_hold_each_other_a_little_more(self):
         def past(wet):
