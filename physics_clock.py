@@ -4,13 +4,14 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from itertools import combinations
-from body import movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, arm_swing, foot_point, foot_yaw, stance_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE
+from body import movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, in_front, arm_joints, footing, _settle, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE, FOOT, HIP, HIP_JOINT, ANKLE_PLANTARFLEXION, THIGH, SHIN, SHOULDER, trunk_axis
 import zlib
 
 # Experimental geometry; enable only in isolated validation.
 CONNECTED_LEG_GEOMETRY = False
 from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, effective_mass_range, EFFECTIVE_MASS_RANGES, GROUND_REST_SPEED, ground_launch_speed, ground_motion, swept_contact, in_box, boundary_restart
-from movement import PhysicalPlayer, PlayerIntent, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
+from utils import clamp
+from movement import PhysicalPlayer, PlayerIntent, Hand, FALL_DROP, TOPPLED, ease, ARM_PUSH, ARM_PULL, HAND_GRIP, READY, ARM_EFFORT, TURN_INERTIA, HURTFUL, HURTS, ARM_SAVE, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, ballistic_vertical, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
 
 
 @dataclass(frozen=True)
@@ -86,42 +87,514 @@ def touching_companions(event, players, limits, time_origin):
     return tuple(found)
 
 
-def first_player_pair_contact(players, start, end, limits):
-    """Sweep upper-body colliders for approaching player pairs."""
-    poses={}
-    first=None
-    for (a, left),(b, right) in combinations(players.items(),2):
-        speed=max(limits['top'],math.hypot(*left.state[2:]),math.hypot(*right.state[2:]))
-        if math.dist(left.position,right.position)>3.6+2*speed*(end-start):
-            continue
-        for key,player in ((a,left),(b,right)):
-            if key not in poses:
-                future=player.advance(start,end,**limits)
-                poses[key]=[(before,after) for before,after in
-                            zip(body_zones(key,player,start),body_zones(key,future,end))
-                            if before.zone in ('torso','chest','head')
-                            or before.zone.endswith(('_arm','_hand'))]
-        relative_velocity=tuple(u-v for u,v in zip(left.state[2:],right.state[2:]))
-        for old_a,new_a in poses[a]:
-            for old_b,new_b in poses[b]:
-                before=tuple(u-v for u,v in zip(old_a.centre,old_b.centre))
-                after=tuple(u-v for u,v in zip(new_a.centre,new_b.centre))
-                delta=tuple(v-u for u,v in zip(before,after))
-                if sum(x*d for x,d in zip(before,delta))>=0:
+# Two bodies pressing together: a spring and damper, the damper coming in over
+# the first SETTLED_DEPTH so that contact starts from nothing. Fitted to
+# instrumented shoulder tackles (Seminati et al. 2016: 50 kg at 3.7 m/s gives
+# 2.8 kN and 170 N s over about .1 s); bodies part at a third of the speed
+# they meet at.
+CONTACT_STIFFNESS, CONTACT_DAMPING, SETTLED_DEPTH = 15e3, 700., .03     # N/m, N s/m, m
+# Heads, arms, lower legs and lifted thighs give way at their joints far sooner than trunks do
+# (estimate: about 200 N, a fending push, at 10 cm).
+LIMB_STIFFNESS = 2e3
+# Bodies hold each other sideways by this much of what presses them together,
+# dry and soaked. Skin on cloth: .42 dry (Gerhardt et al. 2008); they measured
+# .91 soaked at light pressure, but wet skin grips less the harder it is
+# pressed (Derler & Gerhardt 2012), so .7 in a duel is an estimate. Cloth on
+# cloth grips a little more damp, to a limit (Oglakcioglu & Marmarali 2008);
+# both its values, used for skin on skin too, are estimates.
+SKIN_GRIP, CLOTH_GRIP = (.42,.7), (.45,.55)
+# A swinging foot or shin this deep in a planted leg, or any this deep in a
+# body on the ground, is stopped, or swept off the turf, by it; a lighter
+# brush slides past (estimate).
+CAUGHT = .03
+SWEPT_MASS = .06        # of the body's: a leg as felt at its foot (Winter)
+# A limb another body is in the way of bends round it: each tick it makes up
+# this share of what it is in too deep, its end no faster nor further than
+# this, and swings back in about this long.
+GIVES, GIVE_SPEED, GIVE_MOST, GIVE_BACK, BRUSH = .4, 6., .2, .15, .01      # -, m/s, of stature, s, m
+# Two bodies' flesh is squashed this deep between them (a thigh sat on
+# flattens by 36 +- 8 mm, Mischo et al. 2026); past that each trunk bends
+# away from the other, at most this far at the chest (estimate).
+SQUASH, BENDS = .07, .1     # m
+
+
+def body_parts(player,zones):
+    """(what stands firm, limbs that give way) of a body's collision spheres:
+    trunk, shoulders and the thighs it stands on; head, arms and other legs."""
+    firm,limbs,seen=[],[],set()
+    down=player.dive is not None
+    for zone in zones:
+        side,_,part=zone.zone.partition('_')
+        stands=part=='thigh' and getattr(player.gait,side).lift is None
+        shoulder=part=='arm' and zone.zone not in seen
+        seen.add(zone.zone)
+        (firm if zone.zone in ('torso','chest') or shoulder or stands or down and part in ('foot','shin','thigh') else limbs).append(zone)
+    return firm,limbs
+
+
+def pressing(firsts,seconds,motion=None,bare=()):
+    """How deep two groups of spheres overlap at most, along which horizontal
+    direction (from second to first), about which point and, given the
+    spheres' own ``motion``, how fast they close there, and how much of it is
+    skin (ids in ``bare``) on cloth; or None."""
+    deepest,nx,ny,total,point,closing,skin=0.,0.,0.,0.,[0.,0.,0.],[0.,0.],0.
+    for a in firsts:
+        for b in seconds:
+            dx,dy,dz=(u-v for u,v in zip(a.centre,b.centre))
+            reach=a.radius+b.radius
+            square=dx*dx+dy*dy+dz*dz
+            if square>=reach*reach or not square: continue
+            distance=math.sqrt(square)
+            depth=reach-distance
+            deepest=max(deepest,depth)
+            nx+=depth*dx/distance; ny+=depth*dy/distance; total+=depth
+            for k in range(3): point[k]+=depth*(a.centre[k]+b.centre[k])/2
+            if (id(a) in bare)!=(id(b) in bare): skin+=depth
+            if motion:
+                for k in (0,1): closing[k]+=depth*(motion(b)[k]-motion(a)[k])
+    # The overlaps' mean direction; its length is how much of it is horizontal.
+    return (deepest,(nx/total,ny/total),tuple(p/total for p in point),(closing[0]*nx+closing[1]*ny)/total**2,skin/total) if total else None
+
+
+def bend(first,second):
+    """How far (x, y) ``first``'s chest is driven back where the two trunks
+    are deeper in each other than flesh gives; ``second``'s goes as far the
+    other way."""
+    trunk=[[z for z in zones if z.zone in ('head','chest','torso')] for zones in (first,second)]
+    touch=pressing(*trunk)
+    if touch is None or touch[0]<=SQUASH: return None
+    nx,ny=touch[1]; flat=math.hypot(nx,ny)
+    far=min(BENDS,(touch[0]-SQUASH)/2)*flat
+    return (far*nx/flat,far*ny/flat) if flat else None
+
+
+def leg_swings(player,side,time):
+    """Whether a leg is in the air: in its stride, or by a foot action."""
+    command=player.control
+    if isinstance(command,FootControl) and command.ready_at<=time<command.end_at and command.sweep.zone==side+'_foot': return True
+    return getattr(player.gait,side).lift is not None
+
+
+def swept_away(player,speed):
+    """Whether a planted foot hit by another's swinging leg at ``speed``
+    slides more than half its boot before the turf stops it: the two legs
+    share the speed, and only the weight on the foot holds it."""
+    feet=sum(getattr(player.gait,side).lift is None for side in ('left','right'))
+    holds=player.grip*GRAVITY*player.gait.rise[2]/max(1,feet)/SWEPT_MASS
+    return (speed/2)**2>holds*FOOT*player.height
+
+
+def caught_leg(player,limbs,other,blocks,time,motion):
+    """(side, normal, height, closing speed, swept) of an upright player's lower leg that swings
+    into ``other``'s planted leg, is kicked from under it by ``other``'s
+    swinging one, or that ``other``'s fallen body runs into and, for as
+    long as it is in the way, takes along by ``swept``."""
+    if player.jump is not None or player.dive is not None: return None
+    for zone in limbs:
+        side,_,part=zone.zone.partition('_')
+        if part not in ('foot','shin'): continue
+        for block in blocks:
+            gap=tuple(u-v for u,v in zip(zone.centre,block.centre))
+            apart=math.hypot(*gap[:2])
+            if not apart or math.hypot(*gap)>=zone.radius+block.radius-CAUGHT: continue
+            normal=(gap[0]/apart,gap[1]/apart)
+            closing=sum((v-u)*n for u,v,n in zip(motion(zone),motion(block),normal))
+            if closing<=0: continue
+            if other.dive is None:
+                blocker,_,part=block.zone.partition('_')
+                if part not in ('foot','shin') or other.jump is not None: continue
+                swinging,struck=leg_swings(player,side,time),leg_swings(other,blocker,time)
+                # Of two swinging legs neither is stopped, of two planted neither moved.
+                if swinging==struck: continue
+                if struck and not swept_away(player,closing): continue
+                # Kicking the other away, a leg keeps half its speed: enough
+                # to go on if that still carries it ahead of its own body.
+                body=-sum((u-v)*n for u,v,n in zip(player.state[2:],other.state[2:],normal))
+                if swinging and closing/2>body and swept_away(other,closing): continue
+            swept=None if other.dive is None else min(zone.radius+block.radius-CAUGHT-math.hypot(*gap),2*closing*PHYSICS_DT)
+            return side,normal,zone.centre[2],closing,swept
+
+
+def _in_frame(facing,v):
+    c,s=math.cos(facing),math.sin(facing)
+    return (c*v[0]+s*v[1],c*v[1]-s*v[0],v[2])
+
+
+def _from_frame(facing,v):
+    c,s=math.cos(facing),math.sin(facing)
+    return (c*v[0]-s*v[1],s*v[0]+c*v[1],v[2])
+
+
+# A hand presses once within 2 cm of where it goes, and slides off a push
+# more than about 40 degrees from square (friction of about .8, estimate).
+# Muscle takes about .1 s to give its force, less the faster it shortens
+# (none at about 4 m/s) and up to 1.3 times as much giving way (Hill).
+TOUCH,SLIP=.02,math.cos(math.radians(40))
+FORCE_RATE,ARM_SPEED,YIELDING=10.,4.,1.3
+
+
+def use_arms(players,time,dt,zones):
+    """(what every reaching hand does this tick, its pushes on both bodies,
+    the push each player gets ready for by meaning to push or pull).
+
+    An arm carries its force along its own line, from shoulder to hand, no
+    more than its muscles give and none once it is straight. A closed hand
+    also holds back what pulls it straight, until its grip gives. Nobody
+    means to push or pull harder than their feet and momentum can hold."""
+    hands,pushes,ready={},[],{}
+    for key,player in players.items():
+        if player.arms==(None,None)==player.hands: continue
+        down=player.dive is not None
+        able=player.bracing*player.mass
+        using=sum(want is not None for want in player.arms)
+        new=[]
+        for side,want,hand in zip(('left','right'),player.arms,player.hands):
+            other=players.get(want.player) if want and not down else None
+            if other is None and hand is None: new.append(None); continue
+            shoulder,_,wrist=arm_joints(zones(key),side)
+            full=.999*(UPPER_ARM+FOREARM)*player.height
+            palm=.04*player.height
+            goal=None
+            if other is not None:
+                trunk=[z for z in zones(want.player) if z.zone in ('torso','chest')]
+                if hand is None or hand.player!=want.player:
+                    nearest=min(range(len(trunk)),key=lambda n:math.dist(trunk[n].centre,shoulder)-trunk[n].radius)
+                    hand=Hand(want.player,nearest,_in_frame(player.facing,tuple(w-p for w,p in zip(wrist,(*player.position,0.)))))
+                zone=trunk[hand.zone]
+                skin=zone.radius+palm
+                # Its feet go where the push it means can come from, already
+                # as it reaches: they give no more until they are there.
+                gap=[s-c for s,c in zip(player.position,other.position)]; apart=math.hypot(*gap)
+                if apart and apart-skin<full+palm:
+                    ready[key]=tuple(math.copysign(ARM_EFFORT*player.bracing*min(1.,abs(want.push)),want.push)*v/apart for v in gap)
+                if hand.held is None:
+                    out=tuple(s-c for s,c in zip(shoulder,zone.centre)); size=math.hypot(*out)
+                    # The arm goes out for a body about to come within its reach.
+                    coming=sum((v-u)*o for u,v,o in zip(player.state[2:],other.state[2:],out))/size
+                    if size-skin<full+palm+max(0.,coming)*READY: goal=tuple(c+skin*o/size for c,o in zip(zone.centre,out))
+                    # Met by the body on its way, a hand not too far round it is on it too.
+                    lands=tuple(w-c for w,c in zip(wrist,zone.centre)); far=math.hypot(*lands)
+                    if goal and (math.dist(wrist,goal)<=TOUCH or far<=skin and sum(l*o for l,o in zip(lands,out))>SLIP*far*size):
+                        hand=replace(hand,held=_in_frame(other.facing,tuple(g-c for g,c in zip(goal,zone.centre))),since=time,force=0.,pushed=0.,pulled=0.)
+                if hand.held is not None:
+                    normal=_from_frame(other.facing,hand.held)
+                    goal=tuple(c+n for c,n in zip(zone.centre,normal))
+                    line=tuple(g-s for g,s in zip(goal,shoulder)); length=math.hypot(*line)
+                    line=tuple(v/length for v in line)
+                    parting=sum((v-u)*n for u,v,n in zip(player.state[2:],other.state[2:],line))
+                    if want.push>=0:
+                        meant=want.push*ARM_PUSH*min(1.,max(0.,(full-length)/(.05*player.height)))
+                        meant*=min(YIELDING,max(0.,1-parting/ARM_SPEED))
+                    else:
+                        meant=want.push*ARM_PULL*min(1.,max(0.,(length-.4*full)/(.05*player.height)))
+                        meant*=min(YIELDING,max(0.,1+parting/ARM_SPEED))
+                    meant*=able
+                    away=tuple(-math.copysign(v,want.push*v) for v in line[:2]); flat=math.hypot(*away)
+                    away=tuple(v/flat for v in away) if flat else (0.,0.)
+                    if player.gait is not None and (player.gait.left.lift is None or player.gait.right.lift is None):
+                        holds=GRAVITY*min(player.grip,footing(player.gait,away,player.position,player.facing,player.height))
+                        # Moving into the push, its own momentum gives some of it too.
+                        if want.push>0: holds+=max(0.,-parting)/READY
+                        holds*=player.mass/using
+                        meant=max(-holds,min(holds,meant))
+                    force=hand.force+(meant-hand.force)*min(1.,FORCE_RATE*dt)
+                    taut=LIMB_STIFFNESS*(length-full) if want.grip and length>full else 0.
+                    force=min(force,-taut) if taut else force
+                    square=-sum(l*n for l,n in zip(line,normal))/skin
+                    if force<-want.grip*HAND_GRIP*able or not want.grip and (length>full or square<SLIP):
+                        hand=replace(hand,held=None,force=0.)     # torn loose, or slid off
+                    else:
+                        impulse=tuple(force*dt*n for n in line[:2]); given=math.hypot(*impulse)
+                        hand=replace(hand,force=force,pushed=hand.pushed+(given if force>0 else 0.),pulled=hand.pulled+(given if force<0 else 0.))
+                        pushes.append((key,want.player,impulse,goal))
+            else: hand=replace(hand,held=None,force=0.)
+            aim=1. if goal else 0.
+            left,rate=_settle(hand.share-aim,hand.rate,dt)
+            hand=replace(hand,share=aim+left,rate=rate)
+            if goal:
+                goal=_in_frame(player.facing,tuple(g-p for g,p in zip(goal,(*player.position,0.))))
+                step=math.dist(goal,hand.goal)
+                if hand.held is None and hand.share>.1 and step>ARM_SPEED*dt:
+                    # A hand moves no faster than its arm to a new place.
+                    goal=tuple(h+(g-h)*ARM_SPEED*dt/step for g,h in zip(goal,hand.goal))
+                hand=replace(hand,goal=goal)
+            new.append(None if not goal and hand.share<.005 else hand)
+        hands[key]=tuple(new)
+    return hands,pushes,ready
+
+
+def arm_contacts(players,time,ball_position):
+    """What each player's hands have done to another since they touched, as
+    evidence for the referee (discipline.arm_challenge): the speed (m/s) they
+    gave and took. Nothing here says whether it is a foul."""
+    found=[]
+    for key,player in players.items():
+        for victim in {hand.player for hand in player.hands if hand and hand.held}:
+            hands=[hand for hand in player.hands if hand and hand.held and hand.player==victim]
+            body=players[victim]
+            found.append(dict(kind='arm_contact',time=time,player=key,victim=victim,since=min(h.since for h in hands),
+                              pushed_off=sum(h.pushed for h in hands)/body.mass,held_back=sum(h.pulled for h in hands)/body.mass,
+                              position=(*body.position,0.),ball_position=ball_position))
+    return tuple(found)
+
+
+def body_challenges(before,start,end,limits,ball_position):
+    """Bodies and legs that come together during this tick, as evidence for
+    the referee in the shape of ``challenge_contact``. The one who brings the
+    most speed into it is the ``player``, unless the other had only just
+    stepped into the way (``moved_in``), too late to be avoided."""
+    if not CONNECTED_LEG_GEOMETRY or end<=start: return ()
+    found=[]
+    before={key:with_gait(key,player,start) for key,player in before.items()}
+    after={key:player.advance(start,end,**limits) for key,player in before.items()}
+    for a,b in combinations(after,2):
+        pair={a:after[a],b:after[b]}
+        if math.dist(pair[a].position,pair[b].position)>pair[a].height+pair[b].height: continue
+        zones={key:body_zones(key,player,end) for key,player in pair.items()}
+        was={key:body_zones(key,before[key],start) for key in pair}
+        moves={id(z):tuple((v-u)/(end-start) for u,v in zip(y.centre,z.centre)) for key in pair for y,z in zip(was[key],zones[key])}
+        parts={key:body_parts(player,zones[key]) for key,player in pair.items()}
+        def record(mover,other,normal,position,zone,moved_in,speed=None,since=start):
+            # ``normal`` points from the other body to the mover.
+            own=max(0.,-sum(v*n for v,n in zip(pair[mover].state[2:],normal)))
+            player,victim=(other,mover) if moved_in else (mover,other)
+            found.append(dict(kind='challenge_contact',time=end,player=player,victim=victim,zone=zone,technique='shoulder' if zone=='body' else 'leg',
+                              relative_speed=math.dist(pair[a].state[2:],pair[b].state[2:]),closing_speed=own if speed is None else speed,
+                              position=position,normal=(*normal,0.),swing_start=since,moved_in=moved_in,ball_position=ball_position,
+                              lateral=abs(math.sin(math.atan2(normal[1],normal[0])-pair[other].facing))))
+        for key,other in ((a,b),(b,a)):
+            leg=caught_leg(pair[key],parts[key][1],pair[other],parts[other][1],end,lambda z:moves[id(z)]) if pair[other].dive is None else None
+            if leg is None: continue
+            side,normal,height,*_=leg
+            if not leg_swings(pair[key],side,end): continue     # told from the leg that kicked it
+            command=pair[key].control
+            acts=isinstance(command,FootControl) and command.ready_at<=end<command.end_at and command.sweep.zone==side+'_foot'
+            foot=min((z for z in parts[key][1] if z.zone in (side+'_foot',side+'_shin')),key=lambda z:abs(z.centre[2]-height))
+            block=min((z for z in parts[other][1] if z.zone.endswith(('_foot','_shin'))),key=lambda z:math.dist(z.centre,foot.centre))
+            landed=getattr(pair[other].gait,block.zone.split('_')[0]).landed
+            swing=max(0.,sum((v-u)*n for u,v,n in zip(moves[id(foot)],moves[id(block)],normal)))
+            record(key,other,normal,block.centre,block.zone,not acts and landed is not None and end-landed<READY,
+                   *((swing,command.ready_at) if acts else ()))
+        touch=pressing(parts[a][0],parts[b][0])
+        if touch and not pressing(body_parts(before[a],was[a])[0],body_parts(before[b],was[b])[0]):
+            normal=touch[1]; size=math.hypot(*normal)
+            if not size: continue
+            normal=tuple(n/size for n in normal)
+            mover,other,normal=((a,b,normal) if -sum(v*n for v,n in zip(pair[a].state[2:],normal))>=sum(v*n for v,n in zip(pair[b].state[2:],normal))
+                                else (b,a,tuple(-n for n in normal)))
+            (vx,vy),gap=pair[mover].state[2:],tuple(p-q for p,q in zip(pair[other].position,pair[mover].position))
+            speed=math.hypot(vx,vy)
+            # How far off the mover's path the other was a reaction ago.
+            off=abs(sum((g-v*READY)*c for g,v,c in zip(gap,pair[other].state[2:],(-vy,vx))))/speed if speed else 0.
+            record(mover,other,normal,touch[2],'body',off>math.hypot(*gap))
+    return tuple(found)
+
+
+def give_way(players,near,zones,time,dt):
+    """Each player's arms, fallen legs and swinging feet moved out of the
+    bodies in ``near`` (key: who is close): a limb is far lighter than the
+    body it meets, so it is the limb that goes round. Of two limbs, both do."""
+    out={}
+    for key,player in players.items():
+        if not near.get(key) and not any(player.aside): continue
+        fallen=player.dive is not None and player.dive.fall
+        def local(v):
+            return _in_frame(player.facing,player.dive.rotate(v,time,True) if fallen else
+                             slide_turn(player.dive,v,time,True) if player.dive is not None else v)
+        aside,gait=[],player.gait
+        acts=player.control if player.control is not None and player.control.ready_at<=time<player.control.end_at else None
+        for n,(side,limb) in enumerate((s,l) for l in ('arm','leg') for s in ('left','right')):
+            given=player.aside[n]
+            moved=[v*math.exp(-dt/GIVE_BACK) for v in given] if given else [0.,0.,0.]
+            swings=limb=='leg' and player.dive is None and player.jump is None and gait is not None and getattr(gait,side).lift is not None and acts is None
+            hand=player.hands[n] if limb=='arm' else None
+            if near.get(key) and (limb=='arm' and not (acts and acts.sweep.zone.endswith('_hand')) and not (hand and hand.held) or limb=='leg' and (fallen or swings)):
+                parts=[z for z in zones(key) if z.zone in ((side+'_arm',side+'_hand') if limb=='arm' else (side+'_thigh',side+'_shin',side+'_foot'))]
+                # Layout order: from the joint out, but the foot first.
+                parts=sorted(parts,key=lambda z:('_thigh','_arm','_shin','_hand','_foot').index(z.zone[len(side):]))
+                root,end=(parts[0] if limb=='arm' else next(z for z in reversed(parts) if z.zone==side+'_thigh')).centre,parts[-1].centre
+                length=math.dist(root,end) or 1.
+                worst=None
+                for rival in near[key]:
+                    for block in zones(rival):
+                        for z in parts[1:]:
+                            deep=z.radius+block.radius-math.dist(z.centre,block.centre)-BRUSH
+                            if block.zone.endswith(('_arm','_hand')): deep/=2
+                            if deep>(worst[0] if worst else 0.): worst=deep,z,block
+                if worst:
+                    deep,z,block=worst
+                    apart=math.dist(z.centre,block.centre) or 1.
+                    # Pushed in the middle, its end goes further.
+                    push=min(GIVE_SPEED*dt,GIVES*deep/clamp(math.dist(root,z.centre)/length,.35,1.))/apart
+                    v=[push*(a-b) for a,b in zip(z.centre,block.centre)]
+                    if fallen: v[2]=max(0.,v[2])        # the turf is there
+                    if swings:
+                        foot=getattr(gait,side)
+                        gait=replace(gait,**{side:replace(foot,astray=tuple(a+b for a,b in zip(foot.astray,v)))})
+                    else:
+                        moved=[a+b for a,b in zip(moved,local(v))]
+                        most=GIVE_MOST*player.height/(math.hypot(*moved) or 1.)
+                        if most<1.: moved=[most*a for a in moved]
+            aside.append(tuple(moved) if math.hypot(*moved)>1e-3 else None)
+        out[key]=replace(player,aside=tuple(aside),gait=gait)
+        # A body that comes down over one on the ground lies on it, and that
+        # one waits for it to be off. With no foot down it goes over it.
+        lifted=0.
+        for rival in near.get(key,()):
+            under=players[rival].dive
+            if under is None or not under.fall: continue
+            if fallen and (under.launched_at,str(rival))>(player.dive.launched_at,str(key)):
+                if under.over>CAUGHT and time<player.dive.rising_at:
+                    out[key]=replace(out[key],dive=replace(player.dive,recovery=player.dive.recovery+dt))
+                continue
+            for z in zones(key):
+                if z.zone not in ('torso','chest'): continue        # its limbs go round
+                for block in body_parts(players[rival],zones(rival))[0]:
+                    apart=math.dist(z.centre,block.centre)
+                    deep=z.radius+block.radius-apart-BRUSH
+                    if deep>0. and apart: lifted=max(lifted,deep*(z.centre[2]-block.centre[2])/apart)
+        if fallen and (lifted or player.dive.over):
+            rate=0. if lifted else player.dive.over_rate-GRAVITY*dt
+            out[key]=replace(out[key],dive=replace(out[key].dive,over=max(0.,player.dive.over+GIVES*lifted+rate*dt),over_rate=rate))
+        elif lifted>CAUGHT and player.dive is None and player.jump is None and gait is not None and None not in (gait.left.lift,gait.right.lift):
+            out[key]=out[key]._fall(player.state[2:],time)
+    return out
+
+
+HOP_SIGHT=9.   # m; no hop starts further off than this
+
+
+def press_players(players, time, dt, before, limits):
+    """Bodies touching at ``time`` push each other apart for ``dt``, equally
+    and oppositely; how far each one gives way follows from its mass, its
+    push on the turf and its balance. ``before`` is where they were a tick ago."""
+    bodies,posed,pushes,caught,awaited,noticed,near,bent={},{},{},{},{},{},{},{}
+    def zones(key):
+        # What bends out of the way is part of how deep the two are pressed.
+        if key not in posed: posed[key]=body_zones(key,replace(players[key],bent=None),time)
+        return posed[key]
+    def body(key):
+        if key not in bodies: bodies[key]=body_parts(players[key],zones(key))
+        return bodies[key]
+    moves={}
+    def motion(zone):
+        # The surface's own velocity: body, stride and foot action together.
+        key=zone.player
+        if key not in moves:
+            moves[key]={id(z):tuple((b-a)/dt for a,b in zip(was.centre,z.centre))
+                        for was,z in zip(body_zones(key,replace(before[key],bent=None),time-dt),zones(key))}
+        return moves[key][id(zone)]
+    def feel(key,part,speed):
+        # Of two knocks the harder is the one it holds.
+        hard=clamp((speed-HURTFUL[0])/(HURTFUL[1]-HURTFUL[0]),0.,1.); was=players[key].hurt
+        if hard and (was is None or time-was[2]>HURTS or hard>was[1]): players[key]=replace(players[key],hurt=(part,hard,time))
+    players=dict(players)
+    def reach(player):
+        return player.height*(1.1 if player.dive is not None else .5)
+    for (a,first),(b,second) in combinations(players.items(),2):
+        for key,one,rival,other in ((a,first,b,second),(b,second,a,first)):
+            if one.sees(other): noticed[key,rival]=True
+            push=one.foresees(other,one.sure_of(rival,time))
+            if push is not None and math.hypot(*push)>math.hypot(*awaited.get(key,(0.,0.))): awaited[key]=push
+            if other.dive is not None and other.dive.launched_at<=time and one.dive is None and math.dist(one.position,other.position)<HOP_SIGHT:
+                # One on the ground in its way it goes round or over, if it saw them in time.
+                seen=next((since for k,since,last in one.aware if k==rival and time-last<.1),None)
+                clear=None if seen is None else one.avoids(other,lambda ahead: [(z.centre,z.radius) for z in body_zones(rival,players[rival],time+ahead)],max(seen,other.dive.launched_at),time,limits)
+                if clear is not None: players[key]=clear
+        first,second=players[a],players[b]
+        if math.dist(first.position,second.position)>reach(first)+reach(second): continue
+        near.setdefault(a,[]).append(b); near.setdefault(b,[]).append(a)
+        (firm_a,limbs_a),(firm_b,limbs_b)=body(a),body(b)
+        driven=bend(zones(a),zones(b))
+        if driven:
+            for key,sign in ((a,1),(b,-1)): bent[key]=tuple(w+sign*v for w,v in zip(bent.get(key,(0.,0.)),driven))
+        closing=tuple(v-u for u,v in zip(first.state[2:],second.state[2:]))
+        for key,limbs,other,blocks in ((a,limbs_a,b,firm_b+limbs_b),(b,limbs_b,a,firm_a+limbs_a)):
+            # A body on the ground can take both legs at once, a leg only one.
+            for own in (limbs,) if players[other].dive is None else ([z for z in limbs if z.zone.startswith(side)] for side in ('left','right')):
+                leg=caught_leg(players[key],own,players[other],blocks,time,motion) if key not in caught or players[other].dive is not None else None
+                if leg is None: continue
+                side,normal,height,speed,swept=leg
+                command=players[key].control
+                if getattr(command,'ready_at',time+1)<=time<command.end_at and command.sweep.zone==side+'_foot':
+                    # The action goes no further: the foot is drawn back the way it came.
+                    gone=time-command.ready_at
+                    if 2*gone<command.sweep.duration:
+                        players={**players,key:replace(players[key],control=replace(command,ready_at=command.ready_at-(command.sweep.duration-2*gone)))}
                     continue
-                radius=old_a.radius+old_b.radius
-                if any(min(u,v)>radius or max(u,v)<-radius for u,v in zip(before,after)):
-                    continue
-                fraction=swept_contact(before,after,(0.,0.,0.),radius)
-                if fraction is None or first is not None and fraction>=first[0]:
-                    continue
-                normal=tuple(x+fraction*d for x,d in zip(before[:2],delta[:2]))
-                length=math.hypot(*normal)
-                if length and sum(v*n for v,n in zip(relative_velocity,normal)) < -1e-8*length:
-                    first=(fraction,a,b,normal)
-    if first is not None:
-        fraction,a,b,normal=first
-        return start+fraction*(end-start),a,b,normal
+                caught.setdefault(key,[]).append((side,normal,swept))
+                if players[other].dive is not None: feel(key,side+'_shin',speed)
+                foot=getattr(players[key].gait,side); planted=foot.lift is None
+                if players[other].dive is not None and foot.caught is None:
+                    # A planted leg is swept along by the body that hits it; a
+                    # swinging one stops, and its hip takes the jolt.
+                    if planted: speed=sum((v-u)*n for u,v,n in zip(players[key].state[2:],players[other].state[2:],normal))
+                    impulse=tuple(SWEPT_MASS*players[key].mass*speed*n for n in normal)
+                    out=(-1 if side=='left' else 1)*HIP_JOINT*players[key].height*(not planted)
+                    right=body_frame(players[key].facing)[1]
+                    pushes.setdefault(key,[]).append((impulse,height,out*(right[0]*impulse[1]-right[1]*impulse[0])))
+                    pushes.setdefault(other,[]).append((tuple(-i for i in impulse),height,0.))
+        legs=[[z for z in limbs if z.zone.endswith(('_foot','_shin','_thigh'))] for limbs in (limbs_a,limbs_b)]
+        upper=[[z for z in limbs if z not in own] for limbs,own in zip((limbs_a,limbs_b),legs)]
+        held=[]
+        bare={id(z) for zones in upper for z in zones}      # heads, arms and hands
+        wet=(first.wet+second.wet)/2
+        for stiffness,one,other in ((CONTACT_STIFFNESS,firm_a,firm_b),(LIMB_STIFFNESS,limbs_a,firm_b+upper[1]),(LIMB_STIFFNESS,firm_a,limbs_b),
+                                    (LIMB_STIFFNESS,upper[0],legs[1]),(LIMB_STIFFNESS,*legs)):
+            touch=pressing(one,other,motion if one is legs[0] else None,bare)
+            if touch is None: continue
+            if one is legs[0] and any(p.dive is not None and p.dive.lead and p.dive.trail!='fold' for p in (first,second)):
+                # Straight locked legs do not give: the whole body is behind them.
+                stiffness=CONTACT_STIFFNESS
+            depth,normal,(*point,height),met,skin=touch
+            noticed[a,b]=noticed[b,a]=True
+            # How far the push passes to the left of each body's long axis.
+            arms=[(point[0]-p.position[0])*normal[1]-(point[1]-p.position[1])*normal[0] for p in (first,second)]
+            # Legs swing far faster than the bodies they belong to.
+            speed=met if one is legs[0] else sum(v*n for v,n in zip(closing,normal))+second.spin*arms[1]-first.spin*arms[0]
+            for key in (a,b): feel(key,min(zones(key),key=lambda z:math.dist(z.centre,(*point,height))-z.radius).zone,speed)
+            force=stiffness*max(0.,depth+CONTACT_DAMPING/CONTACT_STIFFNESS*speed*min(1.,depth/SETTLED_DEPTH))
+            impulse=tuple(force*n*dt for n in normal)
+            pushes.setdefault(a,[]).append((impulse,height,force*dt*arms[0]))
+            pushes.setdefault(b,[]).append((tuple(-i for i in impulse),height,-force*dt*arms[1]))
+            if one is not legs[0]:
+                rough=sum(share*(dry+(soaked-dry)*wet) for share,(dry,soaked) in ((skin,SKIN_GRIP),(1-skin,CLOTH_GRIP)))
+                held.append((force*dt,normal,point,height,rough))
+        total=sum(i for i,*_ in held)
+        turns=[math.remainder(p.facing-before[key].facing,math.tau)/dt for key,p in ((a,first),(b,second))]
+        for pressed,normal,point,height,rough in held if total else ():
+            # Friction, no more than would stop the two sliding past each other.
+            flat=math.hypot(*normal)
+            if not flat: continue
+            nx,ny=(n/flat for n in normal)
+            out=[(point[0]-p.position[0])*nx+(point[1]-p.position[1])*ny for p in (first,second)]
+            slip=closing[1]*nx-closing[0]*ny+turns[1]*out[1]-turns[0]*out[0]
+            gives=sum((1+o*o/(TURN_INERTIA*p.height**2))/p.mass for o,p in zip(out,(first,second)))
+            grip=math.copysign(min(rough*pressed,abs(slip)/gives*pressed/total),slip)
+            impulse=(-ny*grip,nx*grip)
+            pushes[a].append((impulse,height,grip*out[0]))
+            pushes[b].append((tuple(-i for i in impulse),height,-grip*out[1]))
+    hands,given,ready=use_arms(players,time,dt,zones)
+    awaited={**awaited,**ready}
+    for key,other,impulse,at in given:
+        noticed[key,other]=noticed[other,key]=True
+        for one,sign in ((other,1),(key,-1)):
+            i=tuple(sign*v for v in impulse); p=players[one].position
+            pushes.setdefault(one,[]).append((i,at[2],(at[0]-p[0])*i[1]-(at[1]-p[1])*i[0]))
+    players={key:replace(player,hands=hands[key]) if key in hands else player for key,player in players.items()}
+    players.update(give_way(players,near,zones,time,dt))
+    for key,player in players.items():
+        if key in bent or player.bent: players[key]=replace(player,bent=bent.get(key))
+    for key,rival in noticed:
+        # Looked at again often enough to stay in mind.
+        if not any(k==rival and time-last<.1 for k,_,last in players[key].aware): players[key]=players[key].notices(rival,time)
+    for key,push in awaited.items():
+        # Touched lightly, it still tenses for the hit it knows is coming.
+        sway=players[key].sway
+        if sway is not None and key not in ready and math.hypot(*push)>math.hypot(*sway[4:]): players[key]=replace(players[key],sway=(*sway[:4],*push))
+    return {key:replace(player.pushed(pushes.get(key,()),time,dt,caught.get(key,())),awaited=ready.get(key,(0.,0.))) if key in pushes or key in caught or player.sway is not None
+            else replace(player,awaited=awaited.get(key,(0.,0.))) if key in awaited or any(player.awaited) else player
+            for key,player in players.items()}
 
 
 def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exclude=(), exclude_zones=(), time_origin=0., cull=True, **ball_options):
@@ -134,11 +607,8 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
     absolute_start=time_origin+start
     if CONNECTED_LEG_GEOMETRY:
         players={key:with_gait(key,player,absolute_start) for key,player in players.items()}
-    pair=None
     if body_contacts:
         end=ball.ticks*PHYSICS_DT if ball.tick_fraction<1 else (ball.ticks+1)*PHYSICS_DT
-        if CONNECTED_LEG_GEOMETRY and len(players)>1:
-            pair=first_player_pair_contact(players,absolute_start,time_origin+end,limits)
         fixed=contacts
         available={k:v for k,v in players.items() if k not in exclude}
         cached={}
@@ -157,8 +627,7 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
                 result.extend(cached[key])
             return result
         contacts=candidates
-    clock_stop=pair[0]-time_origin if pair is not None else None
-    updated,events=step_ball_with_events(ball,players=contacts,clock_stop=clock_stop,**ball_options)
+    updated,events=step_ball_with_events(ball,players=contacts,**ball_options)
     end=updated.elapsed
     if end<start or end-start>PHYSICS_DT+1e-10:
         raise ValueError('Invalid shared physics interval')
@@ -169,25 +638,24 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
                 if companions: event['companions']=companions
     snapshots={key:player.advance(absolute_start,time_origin+end,**limits)
                for key,player in players.items()}
-    if events and events[-1]['kind']=='clock_stop':
-        events.pop()
-        _,a,b,normal=pair
-        left,right=snapshots[a],snapshots[b]
-        snapshots[a],snapshots[b]=resolve_player_normal_contact(left,right,normal,left.mass,right.mass)
+    if CONNECTED_LEG_GEOMETRY and body_contacts and end>start:
+        snapshots=press_players(snapshots,time_origin+end,end-start,players,limits)
     return updated,snapshots,events
 
 def _upright_body_zones(key, player, time, *, include_control=True):
+    stride=1-(player.dive.laid_out(time) if player.dive else 0.)
     z,vz=player.jump.sample(time) if player.jump else (0.,0.)
     if CONNECTED_LEG_GEOMETRY:
         # Boots lift the standing body by their sole; the gait lowers it.
         z+=BOOT_SOLE
-        if player.gait is not None and player.jump is None and player.dive is None:
-            z-=stance_drop(player.gait,player.position,player.state[2:],player.facing,player.height,time)
+        if player.gait is not None and player.jump is None:
+            # (easing out: a leg all but straight swings its foot centimetres for millimetres of hip.)
+            z-=stride*stride*pelvis_drop(player.gait,player.position,player.stride_velocity,player.facing,player.height,time)
     pose=replace(player.pose,facing=player.facing) if player.pose else player.facing
-    if CONNECTED_LEG_GEOMETRY and player.gait is not None and player.jump is None and player.dive is None:
+    if CONNECTED_LEG_GEOMETRY and player.gait is not None and player.jump is None:
         # The trunk leans with the gait's push, on top of any chosen lean.
         base=pose if isinstance(pose,BodyPose) else BodyPose(player.facing,(0.,0.),(.2,.25))
-        pose=replace(base,lean=tuple(a+b for a,b in zip(base.lean,player.gait.lean)))
+        pose=replace(base,lean=tuple(a+b for a,b in zip(player.gait.posture,player.gait.lean)))
     if CONNECTED_LEG_GEOMETRY and isinstance(pose,BodyPose):
         pose=replace(pose,lean=bounded_lean(pose.lean))
     origin,velocity=(*player.position,z),(*player.state[2:],vz)
@@ -199,17 +667,18 @@ def _upright_body_zones(key, player, time, *, include_control=True):
         base=pose if isinstance(pose,BodyPose) else BodyPose(player.facing,(0.,0.),(.2,.25))
         combined=tuple(a+amount*b for a,b in zip(base.lean,command.lean))
         pose=replace(base,lean=bounded_lean(combined) if CONNECTED_LEG_GEOMETRY else combined)
-        crouch=amount*command.crouch
+        # A connected body crouches with its legs instead (Gait.posture).
+        if player.gait is None or command.action=='hand_save': crouch=amount*command.crouch
     neutral=standing_contact_zones(key,origin,velocity,pose,player.height,crouch=crouch)
-    if CONNECTED_LEG_GEOMETRY and player.gait is not None and player.jump is None and player.dive is None:
+    if CONNECTED_LEG_GEOMETRY and player.gait is not None and player.jump is None:
         # The pelvis turns with the legs: each thigh comes forward with its hip.
-        turn,tilt=current_pelvis(player.gait,math.hypot(*player.state[2:]),player.height)
+        turn,tilt=current_pelvis(player.gait,math.hypot(*player.stride_velocity),player.height)
         forward,left=(math.cos(player.facing),math.sin(player.facing)),(-math.sin(player.facing),math.cos(player.facing))
         def turned(z):
             if not z.zone.endswith('_thigh'): return z
             sign=1. if z.zone.startswith('left') else -1.
-            ahead,inward=sign*.095*player.height*math.sin(turn),sign*.095*player.height*(1-math.cos(turn))
-            rise=sign*.095*player.height*math.sin(tilt)
+            ahead,inward=sign*HIP_JOINT*player.height*math.sin(turn),sign*HIP_JOINT*player.height*(1-math.cos(turn))
+            rise=sign*HIP_JOINT*player.height*math.sin(tilt)
             return replace(z,centre=(z.centre[0]+ahead*forward[0]-inward*left[0],z.centre[1]+ahead*forward[1]-inward*left[1],z.centre[2]+rise))
         neutral=tuple(map(turned,neutral))
         # The trunk turns into a curve ahead of the hips, about the spine.
@@ -233,7 +702,7 @@ def _upright_body_zones(key, player, time, *, include_control=True):
     elapsed=min(command.sweep.duration,max(0.,time-command.ready_at))
     sweeps=(command.sweep,) if command.second is None else (command.sweep,command.second)
     endpoints={sweep.zone:iter([zone for zone in standing_contact_zones(
-        key,origin,velocity,pose,player.height,limb=sweep,crouch=crouch)
+        key,origin,velocity,pose,player.height,limb=sweep,crouch=crouch,bounded=player.gait is None or player.jump is not None)
         if zone.zone==sweep.zone and zone.active_from<=elapsed
         and (elapsed<zone.active_until or elapsed==sweep.duration==zone.active_until)]) for sweep in sweeps}
     return tuple(replace(zone,centre=tuple(c+v*elapsed for c,v in zip(endpoint.centre,endpoint.swing_velocity)),
@@ -243,32 +712,261 @@ def _upright_body_zones(key, player, time, *, include_control=True):
 
 
 
-def grounded_shift(key,player,time):
+HIP_CENTRE=.55      # of stature: the point a dive turns about
+
+
+# Sliding, the trunk lies back 30 degrees when the ball is close and 75 at full
+# stretch (read off photos of slide tackles). The other leg is folded under with
+# its knee bent about 100 degrees: its ankle is this far below, inside and
+# behind the hip (stature). The wait is a stride, for the other leg to lead.
+SLIDE_TRUNK,SLIDE_TUCK,SLIDE_WAIT=(30/90,75/90),(.30,.10,.03),.4
+# A leg still pushing off behind stays further out and straighter, as far
+# towards a hurdler's (photos) as the hip goes without its rotation.
+SLIDE_HURDLE=(.36,-.02,.0)
+# At full stretch it rolls this far onto the folded leg's side, that hand or
+# forearm on the turf (photos); its hips lie this high (stature).
+SLIDE_ROLL,SLIDE_HIP,SLIDE_HAND=math.radians(30),.085,(.22,.0)
+# The other arm is thrown out: this far to the side, ahead and up (photos).
+SLIDE_ARM=(.24,.08,.06)
+# Legs that go in apart start this wide (the hip's own limit) and close in
+# this long; a lunge gets one ground contact's push out of the standing leg.
+# A trailing foot this far behind the hips (stature) folds like a hurdler's.
+HURDLE_FROM=(.1,.45)
+# A hook goes there in two of these steps (s), this wide of the ball (m), foot
+# turned by hip, shin and the roll of the body together; then draws in this
+# far. The ball needs this much room ahead of the hips (stature), and the
+# foot's middle stays this far to its player's side of the ball (m).
+HOOK_PART,HOOK_WIDE,HOOK_TURN,HOOK_DRAW,HOOK_ROOM,HOOK_SIDE=20*PHYSICS_DT,.34,math.radians(85),.08,.15,.08
+LEGS_APART,LEGS_CLOSE,LUNGE_PUSH=math.radians(40),.35,.15
+
+
+# How a fallen body lies: (thigh, knee) bend of each leg, degrees, on its front,
+# on its back and on its side, the leg it bends more first (on its side, the upper one).
+LIES=dict(front=((4,12),(0,5)),back=((48,96),(20,45)),side=((55,85),(20,40)))
+# Landing on its front the knees are still bent this much more; the shins, or
+# on its back the legs, swing on as the body stops turning and drop at about
+# the rate of a rod hinged there: 1.5g over its length (rad/s^2).
+FALLEN_SHINS=(45,25)
+SHIN_DROP,LEG_DROP=1.5*9.81/.5,1.5*9.81/.9
+# The neck bends this far to keep the head off the turf, less at rest.
+NECK=math.radians(40)
+# Where a hand goes to break a fall, from its shoulder (stature): on along the
+# fall, out to its own side, and out in front of the chest; no nearer to the
+# shoulder than a well bent elbow has it.
+SAVES,SAVES_CLEAR=(.07,.05,.10),.17
+# Rolling too fast to put a hand down, from the first of these to the second
+# (rad/s), it folds its arms to its chest: ahead of the shoulder and in.
+TUCKS,TUCKED=(3.,9.),(.14,.05)
+# (thigh, knee) bend of the leg it bends more, and the other, curled up.
+CURLED=((115,130),(95,115))
+
+
+# A hurt leg is drawn up this far (thigh, knee) for the hands to hold it (photos).
+NURSED=(105,115)
+
+
+def nursing(player,time):
+    """How far (0-1) a fallen player's hands have gone to what hurts."""
     dive=player.dive
+    return player.aches and ease(clamp((time-dive.settled_at)/(ARM_SAVE*dive.slow),0.,1.))*(1-dive.up(time,0.,.3))
+
+
+def lying_leg(player,side,time,both=False):
+    """Where a fallen body's ankle lies from its hip joint, and ``both`` it
+    and its knee: (ahead, up), m."""
+    dive=player.dive; dx,dy=dive.direction
+    forward,right,_=body_frame(player.facing)
+    prone=(forward[0]*dx+forward[1]*dy)*math.cos(dive.tipped)
+    sign=1. if side=='left' else -1.
+    upper=(1+sign*(right[0]*dx+right[1]*dy)*math.cos(dive.tipped))/2      # 1: this leg's side is up
+    more=(1+sign*dive.bent)/2
+    def bends(kind,share): return [share*a+(1-share)*b for a,b in zip(*LIES[kind])]
+    shares=max(0.,prone)**2,max(0.,-prone)**2,1-prone*prone
+    thigh,knee=(math.radians(sum(w*b[i] for w,b in zip(shares,(bends('front',more),bends('back',more),bends('side',upper))))) for i in (0,1))
+    t=max(0.,time-dive.landing_at); rate=2*TOPPLED/(dive.landing_at-dive.launched_at)
+    bent=math.radians(more*FALLEN_SHINS[0]+(1-more)*FALLEN_SHINS[1])
+    knee+=shares[0]*max(0.,bent+rate*t-SHIN_DROP/2*t*t)
+    thigh+=shares[1]*max(0.,rate*t-LEG_DROP/2*t*t)
+    if player.aches and player.hurt[0].startswith(side):
+        # It draws the leg that hurts up to its hands.
+        held=nursing(player,time)*(1-.5*shares[0])
+        thigh,knee=(a+held*(math.radians(b)-a) for a,b in zip((thigh,knee),NURSED))
+    curl=dive.curl*dive.loose(time)*(1-.5*shares[0])     # no further than the turf under it lets the knees
+    thigh,knee=(a+curl*(math.radians(more*b+(1-more)*c)-a) for a,b,c in zip((thigh,knee),*CURLED))
+    joint=player.height*THIGH*math.sin(thigh),-player.height*THIGH*math.cos(thigh)
+    ankle=joint[0]+player.height*SHIN*math.sin(thigh-knee),joint[1]-player.height*SHIN*math.cos(thigh-knee)
+    return (joint,ankle) if both else ankle
+
+
+def fall_shift(player,time,zones):
+    """How far a falling body's hips are above (below: negative) standing: its
+    legs give way at a steady rate until trunk or hips meet the turf."""
+    dive=player.dive; t=time-dive.launched_at; takes=dive.landing_at-dive.launched_at
+    rests=max(radius-z for (_,_,z),radius in dive_points([z for z in zones if z.zone in ('head','torso','chest')],player,time))
+    if dive.curl:
+        # Curled up, it goes over on its knees and feet as well.
+        hip=HIP_CENTRE*player.height
+        legs=[dive.rotate((*(a*d for d in body_frame(player.facing)[0][:2]),b),time)[2] for side in ('left','right') for a,b in lying_leg(player,side,time,True)]
+        rests+=dive.curl*dive.loose(time)*max(0.,.02*player.height-hip-min(legs)-rests)
+    rise=player.gait.rise[1] if player.gait is not None and player.gait.rise is not None else 0.
+    return max(rests,min(0.,rise*t-FALL_DROP*player.height*(t/takes)**2))*dive.hips(time)+dive.over
+
+
+def fall_frame(player,time,shift):
+    """A world point as it stands to the upright body before it is turned."""
+    hip=(*player.position,HIP_CENTRE*player.height)
+    def frame(point):
+        return tuple(h+v for h,v in zip(hip,player.dive.rotate(tuple(p-h for p,h in zip(point,(*hip[:2],hip[2]+shift))),time,True)))
+    return frame
+
+
+def round_front(shoulder,one,other,share,forward):
+    """The point ``share`` of the way from ``one`` to ``other`` for a hand that
+    goes round in front of its shoulder: straight through it the elbow would flip over."""
+    a,b=(tuple(p-s for p,s in zip(point,shoulder)) for point in (one,other))
+    (near,far)=(max(1e-6,math.hypot(*v)) for v in (a,b))
+    way=[(1-share)**2*u/near+2*share*(1-share)*f+share**2*v/far for u,f,v in zip(a,forward,b)]
+    size=max(1e-6,math.hypot(*way))
+    return tuple(s+(near+share*(far-near))*w/size for s,w in zip(shoulder,way))
+
+
+def hands_led(player,time,dt):
+    """A falling player's hands a tick later (Dive.hands): on their way to
+    where each is wanted, round the shoulder, no faster than arms go."""
+    out=[]; wanted=body_zones('faller',player,time,wanted=True)
+    for n,side in enumerate(('left','right')):
+        shoulder,goal=wanted[side]
+        to=in_front(_in_frame(player.facing,tuple(g-s for g,s in zip(goal,shoulder))),side)
+        if player.dive.hands:
+            was=player.dive.hands[n]
+            near,far=(max(1e-6,math.hypot(*v)) for v in (was,to))
+            a,b=[v/near for v in was],[v/far for v in to]
+            turn=lambda: math.acos(clamp(sum(u*v for u,v in zip(a,b)),-1.,1.))
+            # Right behind where it is, the way round is by the front.
+            if turn()>3.: b=[1.,0.,0.]
+            angle=turn(); share=min(1.,GIVE_SPEED*dt/max(1e-9,math.hypot(angle*(near+far)/2,far-near)))
+            if share<1. and 1e-6<angle<math.pi-1e-6:
+                long=near+share*(far-near)
+                to=[long*(math.sin((1-share)*angle)*u+math.sin(share*angle)*v)/math.sin(angle) for u,v in zip(a,b)]
+        out.append(in_front(to,side))
+    return tuple(out)
+
+
+def fall_arms(zones,player,time,frame,shift,wanted=False):
+    """Each hand on its way to the turf, where its shoulder comes down, or
+    with ``wanted`` (its shoulder, where it should be by now)."""
+    dive=player.dive; h=player.height; hip=(*player.position,HIP_CENTRE*h)
+    low=(*hip[:2],hip[2]+shift)
+    tucks=max(dive.curl*dive.loose(time),ease(clamp((abs(player.spin)-TUCKS[0])/(TUCKS[1]-TUCKS[0]),0.,1.)))
+    forward,right,_=body_frame(player.facing)
+    out={}
+    for side in ('left','right'):
+        sign=-1. if side=='left' else 1.
+        local=next(z.centre for z in zones if z.zone==side+'_arm')
+        turned=lambda v: dive.rotate(v,time)
+        shoulder=tuple(a+b for a,b in zip(low,turned(tuple(a-b for a,b in zip(local,hip)))))
+        aside,front=turned(tuple(sign*r for r in right)),turned(forward)
+        ahead,wide,chest=SAVES
+        off=[h*(ahead*dive.direction[k]*math.cos(dive.tipped)*max(.3,.3-front[2])+wide*aside[k]+chest*front[k]) for k in (0,1)]
+        far=math.hypot(*off)
+        clear=math.sqrt(far*far+max(0.,(SAVES_CLEAR*h)**2-(shoulder[2]-.045*h)**2))/far
+        point=[shoulder[k]+clear*off[k] for k in (0,1)]
+        # The side that comes down first reaches first.
+        late=.06*(1+aside[2]) if aside[2]>-.2 else 0.
+        fold=[a+h*(TUCKED[0]*f-TUCKED[1]*sign*r) for a,f,r in zip(local,forward,right)]
+        turf=frame((*point,.045*h))
+        # The turf behind its back is out of reach of an arm it lies on: that one tucks in.
+        behind=-sum((p-s)*(sign*r+.5*f) for p,s,r,f in zip(turf,local,right,forward))/max(1e-6,1.12*math.dist(turf,local))
+        goal=round_front(local,turf,fold,max(tucks,ease(clamp((behind-.2)/.5,0.,1.))),forward)
+        held=nursing(player,time)
+        if held and not player.hurt[0].startswith((side+'_arm',side+'_hand')):
+            # Both hands go to it, one above the other or one either side (a hurt arm holds nothing).
+            sore=[z for z in zones if z.zone==player.hurt[0]]; z=sore[0 if side=='left' else -1]
+            aim=[a-c+(len(sore)<2)*sign*.1*h*r for a,c,r in zip(local,z.centre,right)]; size=math.hypot(*aim)
+            goal=round_front(local,goal,tuple(c+(z.radius+.03*h)*v/size for c,v in zip(z.centre,aim)),held,forward)
+        if wanted: out[side]=local,goal; continue
+        if dive.hands: goal=tuple(a+b for a,b in zip(local,_from_frame(player.facing,dive.hands[side=='right'])))
+        out[side]=(goal,dive.saves(time,late))
+    return out
+
+
+def tucked_head(zones,player,time):
+    """The head held off the turf by the neck as the body goes over."""
+    dive=player.dive; h=player.height
+    angle=NECK*math.sin(dive.angle(time)+dive.tipped)*dive.saves(time)*(1-.6*ease(clamp((time-dive.settled_at)/.4,0.,1.)))
+    if not angle: return zones
+    chest=[z.centre for z in zones if z.zone=='chest']; up=trunk_axis(zones)
+    neck=tuple((a+b)/2+(SHOULDER+.01-.76)*h*u for a,b,u in zip(*chest,up))
+    away=[-d-u*sum(-e*v for e,v in zip((*dive.direction,0.),up)) for d,u in zip((*dive.direction,0.),up)]
+    size=math.hypot(*away); c,s=math.cos(angle),math.sin(angle)
+    def bent(z):
+        long=math.dist(z.centre,neck)
+        return replace(z,centre=tuple(n+long*(c*u+s*a/size) for n,u,a in zip(neck,up,away)))
+    return tuple(bent(z) if z.zone=='head' else z for z in zones)
+
+
+def slide_turn(dive,vector,time,inverse=False):
+    """Turn a trunk ``vector`` from the hip as a slide lays and rolls it."""
+    low,high=SLIDE_TRUNK
+    stretch=clamp((dive.recline-low)/(high-low),0.,1.) if dive.trail=='fold' else 0.
+    roll=SLIDE_ROLL*stretch*dive.laid_out(time)*(-1 if inverse else 1)
+    # Onto the side of the folded leg: its front turns that way.
+    side=1 if dive.lead=='left' else -1
+    dx,dy=dive.direction; across=(-side*dy,side*dx)
+    c,s=math.cos(roll),math.sin(roll)
+    def rolled(v):
+        out=v[0]*across[0]+v[1]*across[1]
+        change=out*(c-1)+v[2]*s
+        return v[0]+change*across[0],v[1]+change*across[1],v[2]*c-out*s
+    if inverse: return dive.rotate(rolled(vector),time,True,dive.recline)
+    return rolled(dive.rotate(vector,time,share=dive.recline))
+
+
+def grounded_shift(key,player,time,points=None):
+    """Height a dive adds to the standing body: flight, then lying on the turf.
+
+    ``points`` are the turned (centre, radius) of the body it lifts clear of
+    the ground, by default the standing layout's.
+    """
+    dive=player.dive
+    if dive.fall: return fall_shift(player,time,_upright_body_zones(key,player,time))
     if not dive.ground_decel and time<dive.landing_at: return dive.sample(time)[0]
-    hip=(*player.position,.55*player.height)
-    neutral=(body_zones(key,replace(player,dive=None),time,include_control=False)
-             if CONNECTED_LEG_GEOMETRY else
-             standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),
-                                    replace(player.pose,facing=player.facing) if player.pose else player.facing,player.height))
-    return max(z.radius-(hip[2]+dive.rotate(tuple(a-b for a,b in zip(z.centre,hip)),time)[2]) for z in neutral)
+    if points is None:
+        points=dive_points(body_zones(key,player if dive.lead else replace(player,dive=None),time,include_control=False,turned=False)
+                           if CONNECTED_LEG_GEOMETRY else
+                           standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),
+                                                  replace(player.pose,facing=player.facing) if player.pose else player.facing,player.height),player,time)
+    ground=max(radius-point[2] for point,radius in points)
+    if not dive.lead or ground>=0 or time>=dive.landing_at: return ground
+    # In mid-stride, it drops to the turf first.
+    t=time-dive.launched_at
+    rise=player.gait.rise[1] if player.gait is not None and player.gait.rise is not None else 0.
+    return max(ground,min(0.,ballistic_vertical(rise+dive.speed,t)[0]))
+
+
+def dive_points(zones,player,time):
+    hip=(*player.position,HIP_CENTRE*player.height)
+    # A slide goes on seat and thigh: the trunk bends at the waist.
+    def turned(zone):
+        vector=tuple(a-b for a,b in zip(zone.centre,hip))
+        if player.dive.lead and not zone.zone.endswith(('_foot','_shin','_thigh')): return slide_turn(player.dive,vector,time)
+        return player.dive.rotate(vector,time)
+    return [(tuple(a+v for a,v in zip(hip,turned(zone))),zone.radius) for zone in zones]
 
 
 def dive_zones(zones,player,time):
     dive=player.dive
     if dive is None or not dive.launched_at<=time<dive.ready_at: return zones
-    hip=(*player.position,.55*player.height)
-    shift=grounded_shift(zones[0].player,player,time)
-    points=tuple(tuple(a+v for a,v in zip(hip,dive.rotate(tuple(a-b for a,b in zip(zone.centre,hip)),time)))
-                 for zone in zones)
+    points=dive_points(zones,player,time)
+    shift=fall_shift(player,time,zones) if dive.fall else grounded_shift(zones[0].player,player,time,points if dive.lead else None)
     if CONNECTED_LEG_GEOMETRY:
         # Move the whole body out of the ground, preserving distances between
         # collision zones. Independently clipping spheres folds their limbs.
-        shift=max(shift,max(zone.radius-point[2] for zone,point in zip(zones,points)))
+        shift=max(shift,max(radius-point[2] for point,radius in points))
         return tuple(replace(zone,centre=(*point[:2],point[2]+shift))
-                     for zone,point in zip(zones,points))
+                     for zone,(point,_) in zip(zones,points))
     return tuple(replace(zone,centre=(*point[:2],max(zone.radius,point[2]+shift)))
-                 for zone,point in zip(zones,points))
+                 for zone,(point,_) in zip(zones,points))
 
 
 def with_gait(key,player,time):
@@ -278,54 +976,161 @@ def with_gait(key,player,time):
     return replace(player,gait=steady_gait(player.position,player.state[2:],player.facing,player.height,phase,time,movement_style(key,player.gait_style,player.balance)))
 
 
-def gait_feet(zones,player,time,include_control):
-    """Move each foot the gait owns to its gait point; actions keep theirs."""
+def gait_feet(zones,player,time,include_control,neutral):
+    """Move each foot the gait owns to its gait point. An action's foot goes
+    from there to its first point and comes back there from its last, as the
+    sweep takes it from the ``neutral`` layout's."""
     command=player.control if include_control else None
-    owned=set()
+    owned,away=set(),{}
     if command is not None and command.ready_at<=time<command.end_at:
         if isinstance(command,FootControl):
             owned={sweep.zone for sweep in (command.sweep,command.second) if sweep is not None}
+            for sweep in (command.sweep,command.second):
+                if sweep is not None:
+                    part=sweep.duration/(len(sweep.waypoints)+1)
+                    away[sweep.zone]=min(1.,(time-command.ready_at)/part,(command.end_at-time)/part)
         elif isinstance(command,BodyControl):
             owned={command.zone.split('_')[0]+'_foot'}
     free=[side for side in ('left','right') if side+'_foot' not in owned]
     pitches={}
-    drop=stance_drop(player.gait,player.position,player.state[2:],player.facing,player.height,time) if free else 0.
-    for side in free:
+    laid=player.dive.laid_out(time) if player.dive else 0.
+    falling=player.dive if player.dive and player.dive.fall else None
+    if falling:
+        shift=fall_shift(player,time,zones); frame=fall_frame(player,time,shift); loose=falling.loose(time)
+        forward,right,_=body_frame(player.facing)
+    drop=(1-laid)**2*pelvis_drop(player.gait,player.position,player.stride_velocity,player.facing,player.height,time) if free or away else 0.
+    for side in ('left','right'):
         name=side+'_foot'
-        feet=[z for z in zones if z.zone==name]
+        if side not in free and away.get(name,1.)==1.: continue
+        feet=[z for z in (zones if side in free else neutral) if z.zone==name]
         middle=tuple(sum(z.centre[i] for z in feet)/len(feet) for i in range(3))
-        target,pitches[side]=gait_foot(player.gait,side,player.position,player.state[2:],player.facing,player.height,time,drop)
-        shift=tuple(t-m for t,m in zip(target,middle))
+        target,pitch=gait_foot(player.gait,side,player.position,player.stride_velocity,player.facing,player.height,time,drop)
+        if falling:
+            # Its feet stay on the turf as its hips go down, so its knees
+            # bend, until the legs come to lie as the body does.
+            # Getting up it sets them a little ahead, under its bent body.
+            under=.1*player.height*falling.hips(time)*(time>falling.rising_at)
+            # Going down, they are where they were when the legs went.
+            if time<falling.rising_at: target=falling.foot(side,player.position,time)
+            # As it stands again its heels are up as far as its stance has them.
+            high=max(ankle_height(player.height),target[2]) if time<falling.rising_at else ankle_height(player.height)
+            high+=falling.up(time,.5,1.)*(target[2]-high)
+            planted=frame((target[0]+under*forward[0],target[1]+under*forward[1],high))
+            ahead,up=lying_leg(player,side,time); out=(-1 if side=='left' else 1)*HIP_JOINT*player.height
+            lies=(*(p+ahead*f+out*r for p,f,r in zip(player.position,forward,right)),HIP*player.height+up)
+            gone=player.aside[2 if side=='left' else 3]; gone=_from_frame(player.facing,gone) if gone else (0.,0.,0.)
+            shift_=tuple((1-away.get(name,0.))*(a+loose*(b-a)+g-m) for a,b,m,g in zip(planted,lies,middle,gone))
+            zones=tuple(replace(z,centre=tuple(c+d for c,d in zip(z.centre,shift_))) if z.zone==name else z for z in zones)
+            pitches[side]=pitch,1.
+            continue
+        # A slide's legs lie out straight, toes pointed; it leads with its ankle locked.
+        lead,trail=(player.dive.lead,player.dive.trail) if player.dive else (None,None)
+        pitches[side]=pitch-laid*(pitch+ANKLE_PLANTARFLEXION),1-away.get(name,0.)
+        if lead and (lead==side or trail!='fold'):
+            # The ankle is its own, wherever the leg swings.
+            pitches[side]=(1-laid)*pitch-laid*ANKLE_PLANTARFLEXION*(1-player.dive.toes),max(laid,pitches[side][1]),True
+        shift=tuple((1-laid)*(1-away.get(name,0.))*(t-m) for t,m in zip(target,middle))
+        if lead and lead!=side and trail=='apart':
+            _,right,_=body_frame(player.facing)
+            open_=LEGS_APART*(1-clamp((time-player.dive.landing_at)/LEGS_CLOSE,0.,1.))
+            out,length=(1 if side=='right' else -1)*math.sin(open_)*HIP*player.height,(1-math.cos(open_))*HIP*player.height
+            shift=tuple(s+laid*v for s,v in zip(shift,(out*right[0],out*right[1],length)))
+        if lead and lead!=side and trail=='fold':
+            down,inside,behind=((u+player.dive.tuck*(v-u))*player.height for u,v in zip(SLIDE_TUCK,SLIDE_HURDLE))
+            forward,right,_=body_frame(player.facing)
+            across=(1 if side=='left' else -1)*(inside-HIP_JOINT*player.height)
+            tucked=(*(p-behind*f+across*r for p,f,r in zip(player.position,forward,right)),HIP*player.height-down)
+            shift=tuple(s+laid*(t-m) for s,t,m in zip(shift,tucked,middle))
+        gone=player.aside[2 if side=='left' else 3]
+        if gone:
+            # On its way back after getting up.
+            shift=tuple(s+(1-away.get(name,0.))*g for s,g in zip(shift,_from_frame(player.facing,gone)))
         zones=tuple(replace(z,centre=tuple(c+d for c,d in zip(z.centre,shift))) if z.zone==name else z for z in zones)
-    return zones,{side:foot_yaw(player.gait,side,player.facing) for side in free},pitches
+    yaws={side:foot_yaw(player.gait,side,player.facing) for side in free}
+    if falling:
+        # It keeps its heading less the further the body has swung from it.
+        away={side:math.remainder(yaw-player.facing,math.tau) for side,yaw in yaws.items()}
+        yaws={side:player.facing+(1-loose)*turn*(1+math.cos(turn))/2 for side,turn in away.items()}
+    if player.dive and player.dive.turn:
+        side=player.dive.lead
+        yaws[side]=player.facing+laid*player.dive.turn
+    return zones,yaws,pitches
 
 
-def body_zones(key,player,time,*,include_control=True):
+def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
     zones = _upright_body_zones(key,player,time,include_control=include_control)
     if CONNECTED_LEG_GEOMETRY:
         command=player.control
         neutral = (_upright_body_zones(key,player,time,include_control=False)
                    if include_control and command is not None and command.ready_at<=time<command.end_at
                    else zones)
-        forward=body_frame(player.facing)[0]
+        forward,right,_=body_frame(player.facing)
         ground=player.jump.sample(time)[0] if player.jump else 0.
-        yaws,pitches={},{}
-        if player.gait is not None and player.jump is None and player.dive is None:
-            zones,yaws,pitches = gait_feet(zones,player,time,include_control)
+        yaws,pitches,knees={},{},{}
+        propping=player.dive is not None and player.dive.lead and player.dive.trail=='fold'
+        if propping:
+            # The folded leg lies on its outside, knee out.
+            side,out='right' if player.dive.lead=='left' else 'left',player.dive.laid_out(time)
+            knees[side]=tuple((1-out)*f+out*(1 if side=='right' else -1)*r for f,r in zip(forward,right))
+        if player.gait is not None and player.jump is None:
+            zones,yaws,pitches = gait_feet(zones,player,time,include_control,neutral)
+        # Laid out, the turf is no longer under its soles.
+        if player.dive is not None and player.dive.lead: ground-=player.dive.laid_out(time)*FOOT*player.height
+        fallen=None
+        if player.dive is not None and player.dive.fall and player.gait is not None:
+            dive,over=player.dive,player.dive.angle(time)
+            held=max(0.,1-5*dive.laid_out(time))
+            fallen=over*sum(a*b for a,b in zip(forward,dive.direction)),held,dive.loose(time)
         for side in ("left", "right"):
             yaw=yaws.get(side)
             zones = connected_leg(zones,neutral,side,forward,ground=ground,
                                   foot_forward=None if yaw is None else (math.cos(yaw),math.sin(yaw),0.),
-                                  foot_pitch=pitches.get(side))
-        # The gait swings the arms unless an action is using them.
+                                  foot_pitch=pitches.get(side),bend=knees.get(side),fallen=fallen)
+        # The gait swings the arms unless an action is using the hands.
         swing=(arm_swing(player.gait,player.height)
-               if player.gait is not None and player.jump is None and player.dive is None
-               and not (include_control and command is not None and command.ready_at<=time<command.end_at) else None)
+               if player.gait is not None and player.jump is None
+               and not (include_control and isinstance(command,FootControl) and command.sweep.zone.endswith('_hand')
+                        and command.ready_at<=time<command.end_at) else None)
         # The arms swing in the plane of the trunk, turned into a curve.
         upper=(body_frame(player.facing+trunk_turn(player.gait))[0]
-               if player.gait is not None and player.jump is None and player.dive is None else forward)
-        zones = connected_arms(zones,upper,swing)
-    return dive_zones(zones,player,time)
+               if player.gait is not None and player.jump is None else forward)
+        reach={side:(tuple(p+v for p,v in zip((*player.position,0.),_from_frame(player.facing,hand.goal))),hand.share)
+               for side,hand in zip(('left','right'),player.hands) if hand is not None}
+        if propping and player.dive.laid_out(time)>0.:
+            # The hand on that side goes to the turf beside and behind it.
+            side,out='right' if player.dive.lead=='left' else 'left',player.dive.laid_out(time)
+            hip=(*player.position,HIP_CENTRE*player.height)
+            shoulder=next(z.centre for z in zones if z.zone==side+'_arm')
+            lying=slide_turn(player.dive,tuple(a-b for a,b in zip(shoulder,hip)),time)
+            beside=[SLIDE_HAND[0]*player.height*(1 if side=="right" else -1)*r-SLIDE_HAND[1]*player.height*f for f,r in zip(forward,right)]
+            high=(1-out)*HIP_CENTRE+out*SLIDE_HIP
+            hand=(lying[0]+beside[0],lying[1]+beside[1],(.045-high)*player.height)
+            low,high=SLIDE_TRUNK
+            leant=clamp((player.dive.recline-low)/(high-low)+.5,0.,1.)
+            for arm in ('left','right'):
+                # Out wide for balance, high on the free side.
+                away=1 if arm=='right' else -1
+                top=next(z.centre for z in zones if z.zone==arm+'_arm')
+                wide=[t+player.height*(SLIDE_ARM[0]*away*r+SLIDE_ARM[1]*f) for t,f,r in zip(top,forward,right)]
+                wide[2]+=SLIDE_ARM[2]*player.height*(arm!=side)
+                down=tuple(a+b for a,b in zip(hip,slide_turn(player.dive,hand,time,True)))
+                reach[arm]=(tuple(w+leant*(d-w) for w,d in zip(wide,down)) if arm==side else tuple(wide)),out
+        if fallen:
+            shift=fall_shift(player,time,zones)
+            if wanted: return fall_arms(zones,player,time,fall_frame(player,time,shift),shift,True)
+            for side,(point,share) in fall_arms(zones,player,time,fall_frame(player,time,shift),shift).items():
+                was=reach.get(side,(point,0.)); total=was[1]+share
+                if total: reach[side]=tuple(a+share/total*(b-a) for a,b in zip(was[0],point)),max(was[1],share)
+        aside={side:_from_frame(player.facing,v) for side,v in zip(('left','right'),player.aside) if v}
+        zones = connected_arms(zones,upper,swing,reach,aside)
+        if fallen: zones=tucked_head(zones,player,time)
+    if not turned: return zones
+    zones=dive_zones(zones,player,time)
+    if player.bent:
+        # Bent at the waist: hips stay, the belly goes half as far as the chest.
+        zones=tuple(z if z.zone.endswith(('_foot','_shin','_thigh')) else
+                    replace(z,centre=(*(c+b*(.5 if z.zone=='torso' else 1.) for c,b in zip(z.centre,player.bent)),z.centre[2])) for z in zones)
+    return zones
 
 
 def takeoff_jump(ground,now,at,rise,capacity,foot,limits,runup=True):
@@ -353,7 +1158,7 @@ def build_dive(key,player,launch,speed,direction,rotation_rate,recovery=.45):
              if CONNECTED_LEG_GEOMETRY else
              standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),
                                     replace(player.pose,facing=player.facing) if player.pose else player.facing,player.height))
-    hip=(*player.position,.55*player.height)
+    hip=(*player.position,HIP_CENTRE*player.height)
     relative=[(tuple(a-b for a,b in zip(z.centre,hip)),z.radius) for z in neutral]
     trial=Dive(launch,speed,direction,rotation_rate,launch+2*speed/GRAVITY+1.,recovery)
     def clearance(dt):
@@ -456,8 +1261,8 @@ def swept_bodies(players,start,end,limits,*,time_origin=0.):
         cuts=[start,end]
         if player.dive:
             cuts.extend(t for t in (player.dive.launched_at,player.dive.landing_at,player.dive.ready_at) if start<t<end)
-            if player.dive.ground_decel and start<player.dive.ready_at-.35<end:
-                cuts.append(player.dive.ready_at-.35)
+            if player.dive.ground_decel and start<player.dive.ready_at-player.dive.rising<end:
+                cuts.append(player.dive.ready_at-player.dive.rising)
         command=player.control
         if command is not None:
             segments=2 if isinstance(command,BodyControl) else len(command.sweep.waypoints)+1
@@ -467,11 +1272,11 @@ def swept_bodies(players,start,end,limits,*,time_origin=0.):
         current=player
         for lo,hi in zip(cuts,cuts[1:]):
             future=current.advance(lo,hi,**limits)
-            # Cuts a rounding error apart collapse once the origin is subtracted.
-            if hi-time_origin<=lo-time_origin:
+            # Cuts a rounding error apart are one moment: dividing by them gives no speed.
+            if hi-lo<1e-9 or hi-time_origin<=lo-time_origin:
                 current=future;continue
             active=command is not None and command.ready_at<=(lo+hi)/2<command.end_at
-            sliding=player.dive and player.dive.ground_decel and player.dive.launched_at<=(lo+hi)/2<player.dive.ready_at-.35 and isinstance(command,FootControl) and command.action=='tackle_contact'
+            sliding=player.dive and player.dive.ground_decel and player.dive.launched_at<=(lo+hi)/2<player.dive.ready_at-player.dive.rising and isinstance(command,FootControl) and command.action=='tackle_contact'
             initial_zones=body_zones(key,current,lo)
             final_zones=body_zones(key,future,hi)
             neutral_start=body_zones(key,current,lo,include_control=False) if active else initial_zones
@@ -991,13 +1796,16 @@ def trace_live_pass(ball, players, *, limits, time_origin, passer=None, max_tick
 def limb_sweep_towards(key,player,point,zone,at,duration,speed,*,lean=(0.,0.),crouch=0.):
     """Bound a triangular limb movement using existing anatomical reach."""
     if player.dive and player.dive.launched_at<=at<(player.dive.ready_at if player.dive.ground_decel else player.dive.landing_at):
-        hip=(*player.position,.55*player.height)
+        hip=(*player.position,HIP_CENTRE*player.height)
         shift=grounded_shift(key,player,at)
         local=(point[0]-hip[0],point[1]-hip[1],point[2]-hip[2]-shift)
         point=tuple(a+b for a,b in zip(hip,player.dive.rotate(local,at,True)))
         # A sideways hand offset may have a downward component in upright
         # coordinates; original anatomical reach still limits the swing.
     z,vz=player.jump.sample(at) if player.jump else (0.,0.)
+    lowered=CONNECTED_LEG_GEOMETRY and player.gait is not None and player.jump is None and player.dive is None and zone.endswith('_foot')
+    # A leg reaches further from lower hips.
+    if lowered: z,crouch=BOOT_SOLE+player.lowered,0.
     origin=(*player.position,z)
     velocity=(*player.state[2:],vz)
     pose=replace(player.pose,facing=player.facing) if player.pose else BodyPose(player.facing,(0.,0.),(.2,.25))
@@ -1012,7 +1820,8 @@ def limb_sweep_towards(key,player,point,zone,at,duration,speed,*,lean=(0.,0.),cr
     fraction=min(1.,speed*duration/(2*length))
     # Both ends of the timed triangular sweep and intermediate poses must fit
     # the original limb geometry, never expand a collider.
-    for _ in range(16):
+    fine=lowered or player.dive is not None and player.dive.lead
+    for _ in range(64 if fine else 16):
         sweep=LimbSweep(zone,(0.,0.,0.),(0.,0.,0.),duration,speed,(tuple(x*fraction for x in offset),))
         try:
             for f in (0.,.5,1.):
@@ -1020,18 +1829,49 @@ def limb_sweep_towards(key,player,point,zone,at,duration,speed,*,lean=(0.,0.),cr
                 standing_contact_zones(key,origin,(*velocity[:2],0.),shape,player.height,limb=sweep,crouch=f*crouch)
             return sweep
         except ValueError:
-            fraction*=.5
+            fraction*=.95 if fine else .5
     return None
 
 
-def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,time_origin,surface,technique=None,balance=.5,pace_target=None):
-    """Present a real foot behind the anticipated ball; swing delivers the impulse."""
+def round_legs(key,player,others,command,at):
+    """The foot action ``command``, routed beside the legs of ``others`` that
+    are in the straight way to its point at ``at``, if that leg can go there
+    in the time; as it was if nothing is in the way or no way round is."""
+    sweep=command.sweep
+    legs=[z for name,other in others.items() for z in body_zones(name,other,at) if z.zone.endswith(('_foot','_shin','_thigh'))]
+    side=sweep.zone.split('_')[0]
+    def clear(path):
+        for i in range(1,5):
+            t=command.ready_at+i/8*sweep.duration
+            own=[z for z in body_zones(key,replace(player,control=replace(command,sweep=path)),t) if z.zone in (side+'_foot',side+'_shin')]
+            if any(math.dist(a.centre,b.centre)<a.radius+b.radius for a in own for b in legs): return False
+        return True
+    if not legs or clear(sweep): return command
+    goal,=sweep.waypoints
+    flat=math.hypot(*goal[:2])
+    if not flat: return command
+    for out in (.1,.2,.3,.4):
+        for sign in (1,-1):
+            via=(goal[0]/2-sign*out*goal[1]/flat,goal[1]/2+sign*out*goal[0]/flat,goal[2]/2)
+            try: path=replace(sweep,waypoints=(via,goal,via))
+            except ValueError: continue     # faster than the leg swings
+            if clear(path): return replace(command,sweep=path)
+    return command
+
+
+def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,time_origin,surface,technique=None,balance=.5,pace_target=None,others=None,**slide):
+    """Present a real foot behind the anticipated ball; swing delivers the
+    impulse. Given ``others``, it goes round their legs where it can.
+    ``slide`` is how it slides (plan_slide)."""
     if ball.position[2]>BALL_RADIUS+1e-8 or player.dive and time_origin+ball.elapsed<player.dive.ready_at: return player
     now=time_origin+ball.elapsed
     # Technique changes the physical cue, not the chance of success.
     duration={'standing':.24,'poke':.12,'block':.16,'recovery':.26,'sliding':.24}.get(technique,.20)
     crouch={'standing':.14,'block':.20,'recovery':.10}.get(technique,0.)*(.5+.5*balance)
     original=player
+    if technique=='sliding' and CONNECTED_LEG_GEOMETRY and player.gait is not None:
+        return plan_slide(ball,player,key,direction,action=action,quality=quality,delay=delay,duration=duration,
+                          limits=limits,time_origin=time_origin,surface=surface,**slide)
     if technique=='sliding':
         launch=now+delay
         entry=player.advance(now,launch,**limits)
@@ -1062,11 +1902,188 @@ def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,ti
     sweep=limb_sweep_towards(key,future,target,foot.zone,at,duration,speed,crouch=crouch)
     if sweep is None: return original
     command=FootControl(sweep,now+delay,quality,action,crouch=crouch)
+    if CONNECTED_LEG_GEOMETRY and future.gait is not None and technique!='sliding' and crouch:
+        # Its hips come down with the action, as far as they get by then.
+        future,step=replace(player,control=command),now
+        while step<at-1e-9: future,step=future.advance(step,min(at,step+PHYSICS_DT),**limits),min(at,step+PHYSICS_DT)
+        sweep=limb_sweep_towards(key,future,target,foot.zone,at,duration,speed) or sweep
+        command=replace(command,sweep=sweep)
+    if others: command=round_legs(key,future,{k:p.advance(now,at,**limits) for k,p in others.items()},command,at)
     if technique=='sliding':
         zones=body_zones(key,replace(future,control=command),at)
         if not any(z.zone==sweep.zone and math.dist(point,z.centre)<=BALL_RADIUS+z.radius for z in zones):
             return original
     return replace(player,control=command)
+
+
+def left_with(ball,key,player,time_origin,limits,surface):
+    """How far from a slider the ball is as they start to get up, if nobody
+    else comes to it."""
+    players,excluded,released,used={key:player},set(),{},{}
+    while time_origin+ball.elapsed<player.dive.ready_at-player.dive.rising:
+        at=ball.elapsed
+        excluded=overlapping(ball,players,excluded,time_origin+at,limits,release=released,hold={k for k,t in released.items() if t==at})
+        ball,players,events=advance_tick(ball,players,limits=limits,body_contacts=True,exclude=excluded,time_origin=time_origin,surface=surface)
+        for event in events:
+            if event['kind']!='player_contact': continue
+            ball=resolve_contact(ball,consume_deliberate(event,players,used),'mid_mass',surface)
+            excluded={key}; released[key]=ball.elapsed
+    return math.dist(ball.position[:2],players[key].position)
+
+
+def ticks_on(player,start,end,limits):
+    """``player`` moved on tick by tick, as the clock would."""
+    count=max(1,round((end-start)/PHYSICS_DT))
+    for i in range(count): player=player.advance(start+(end-start)*i/count,start+(end-start)*(i+1)/count,**limits)
+    return player
+
+
+def slide_hook(key,player,path,*,now,stop,time_origin,quality,action,speed,limits):
+    """``player``, sliding from ``now`` until it stops at ``stop``, with the
+    foot action that takes the ball along, or None.
+
+    The foot passes a ball that runs with the slide on its player's side of
+    it, turns towards it and stays in front, drawn in a little: the outer leg
+    toe first, the near one heel first. Turf slows the slider more than the
+    ball, so the ball settles against the foot and stops with them.
+    """
+    side=player.dive.lead; name=side+'_foot'; boot=.04*player.height
+    turn=math.copysign(1,player.dive.turn); step=HOOK_PART/5; track=[player]
+    for i in range(math.ceil((stop-now)/step)): track.append(ticks_on(track[-1],now+i*step,now+(i+1)*step,limits))
+    where=lambda i: path.position_at(min(path.end_time,now+i*step-time_origin))
+    def touches(p,i): return {z.zone for z in body_zones(key,p,now+i*step) if math.dist(z.centre,where(i))<BALL_RADIUS+z.radius}
+    for i in range(10,len(track)-15,2):
+        # It starts before anything has touched the ball.
+        if touches(track[i-10],i-10): return None
+        p,at,point=track[i],now+i*step,where(i)
+        pace=math.hypot(*p.state[2:])
+        if at-2*HOOK_PART<p.dive.launched_at or point[2]>BALL_RADIUS+1e-8 or pace<.5: continue
+        along=tuple(v/pace for v in p.state[2:]); out=(turn*along[1],-turn*along[0])
+        ball=tuple((b-a)/step for a,b in zip(point[:2],where(i+1)[:2]))
+        (ahead,across),(gap,_)=([sum(v*x for v,x in zip(vector,axis)) for axis in (along,out)] for vector in (ball,tuple(b-q for b,q in zip(point,p.position))))
+        # Slower than the slide it falls back towards the body first; there has
+        # to be room for that, and for its drift across, before it settles.
+        settle=p.dive.ground_decel-DEFAULT_SURFACE.rolling_decel
+        if not HOOK_ROOM*p.height<gap-max(0.,pace-ahead)**2/(2*settle)<HIP*p.height or abs(across)*(stop-at)>FOOT*p.height: continue
+        place=lambda forth,wide: tuple(c+forth*a+wide*o for c,a,o in zip(point,(*along,0.),(*out,0.)))
+        fits=False; goal=place(BALL_RADIUS+boot,HOOK_SIDE)
+        def offset(q,when,to):
+            sweep=limb_sweep_towards(key,q,to,name,when,1.,99.)
+            return sweep and sweep.waypoints[0]
+        # Where its foot has to go for the boot to be there.
+        for _ in range(6):
+            fits,reach=False,offset(p,at,goal)
+            if reach is None: break
+            try: trial=FootControl(LimbSweep(name,(0.,0.,0.),(0.,0.,0.),4*HOOK_PART,speed,(reach,)),at-2*HOOK_PART,quality,action)
+            except ValueError: break
+            foot=[z.centre for z in body_zones(key,replace(p,control=trial),at) if z.zone==name]
+            # Its forefoot goes in front, the ankle and shin stay beside.
+            sides=[(sum((c-b)*o for c,b,o in zip(z,point,out)),sum((c-b)*a for c,b,a in zip(z,point,along))) for z in foot]
+            wide=sum(x for x,_ in sides)/len(sides)-HOOK_SIDE
+            front=min(y for _,y in sorted(sides,key=lambda x: abs(x[0]))[:3])
+            high=sum(z[2] for z in foot)/len(foot)-point[2]
+            if fits:=abs(BALL_RADIUS+boot-front)<.02 and abs(wide)<.03 and high<.03: break
+            goal=tuple(g+(BALL_RADIUS+boot-front)*a-wide*o-u for g,a,o,u in zip(goal,(*along,0.),(*out,0.),(0.,0.,high)))
+        if not fits: continue
+        forth=sum((g-c)*a for g,c,a in zip(goal,point,along))
+        way=[offset(track[i-5],at-HOOK_PART,place(forth-HOOK_PART*ahead-.1,HOOK_WIDE))]
+        for n,q in enumerate(track[i::5]):
+            drawn=HOOK_DRAW*p.height*n*5/(len(track)-i)
+            way.append(offset(q,at+n*HOOK_PART,(*(g+u-v-drawn*a for g,u,v,a in zip(goal,q.position,p.position,along)),goal[2])))
+        if None in way: continue
+        way.append(tuple(v/2 for v in way[-1]))
+        try: command=FootControl(LimbSweep(name,(0.,0.,0.),(0.,0.,0.),HOOK_PART*(len(way)+1),speed,tuple(way)),at-2*HOOK_PART,quality,action)
+        except ValueError: continue
+        # Its foot is the first of it to meet the ball, once it is in front.
+        first=next(((j,z) for j in range(i-9,len(track)) if (z:=touches(replace(track[j],control=command),j))),None)
+        if first and first[0]>=i and first[1]=={name}: return replace(player,control=command)
+    return None
+
+
+def plan_slide(ball,player,key,direction,*,action,quality,delay,duration,limits,time_origin,surface,trail='fold',drive=0.,leap=0.,studs=0.,keep=False):
+    """Go down so that a foot meets the ball wherever along the slide it can.
+
+    Either leg leads, from the stride that has it in the air, and the other
+    folds; the body lies back as far as the leg has to stretch. The slide
+    that gets to the ball first is taken, and none if no foot gets there.
+
+    How rash it is belongs to the player: the other leg may go in ``trail``
+    'along' (two-footed) or 'apart' (scissors) instead, and ``drive``, 0 to 1,
+    is how hard it throws itself in off the standing leg; ``leap`` (m/s) is how
+    much of that goes up, and ``studs``, 0 to 1, how far its toes are up.
+
+    To ``keep`` the ball it hooks a foot round it where it can (slide_hook),
+    so that the ball stops where it gets up, and else plays it as it would.
+    """
+    now=time_origin+ball.elapsed
+    decel=.5*GRAVITY # provisional player/turf kinetic friction; not ball friction
+    speed=limits['top']*(.4+.6*quality)
+    leg=HIP*player.height
+    path=forecast_ball(ball,math.ceil((delay+SLIDE_WAIT+1.+math.hypot(*player.state[2:])/decel+duration)/PHYSICS_DT),surface=surface)
+    where=lambda at: path.position_at(min(path.end_time,at-time_origin))
+    def going_down(entry,launch,away,lead,**pose):
+        # The faster it already runs, the less a push still adds.
+        push=drive*LUNGE_PUSH*player.grip*GRAVITY*max(0.,1-math.hypot(*entry.state[2:])/limits['top'])
+        push=tuple(-push*x for x in away)
+        run=math.hypot(*(v+p for v,p in zip(entry.state[2:],push)))
+        other=getattr(entry.gait,'left' if lead=='right' else 'right')
+        left=sum((p-a)*f for p,a,f in zip(entry.position,other.anchor,body_frame(entry.facing)[0]))/player.height
+        down=Dive(launch,leap,away,math.pi/2,launch+1.,1.7,decel,push=push,lead=lead,recline=SLIDE_TRUNK[0],trail=trail,
+                  tuck=clamp((left-HURDLE_FROM[0])/(HURDLE_FROM[1]-HURDLE_FROM[0]),0.,1.),**pose)
+        # The hips drop to the turf no faster than they would fall, from
+        # as fast as the stride was lifting them.
+        fall=-grounded_shift(key,replace(entry,dive=down,jump=None),launch+1.)
+        up=leap+(entry.gait.rise[1] if entry.gait.rise is not None else 0.)
+        lower=(up+math.sqrt(up*up+2*GRAVITY*fall))/GRAVITY
+        stops=max(duration,run/decel)
+        return replace(player,dive=replace(down,rotation_rate=math.pi/(2*lower),landing_at=launch+lower,recovery=stops+.7),jump=None),launch+lower+stops
+    def leading(entry):
+        up=[side for side in ('left','right') if getattr(entry.gait,side).lift is not None]
+        return up[0] if up else None
+    step,launch,entry=PHYSICS_DT,now+delay,ticks_on(player,now,now+delay,limits)
+    best,nearest=player,player.height     # a step from where it stands up
+    if keep:
+        for wait in range(math.ceil(SLIDE_WAIT/HOOK_PART)):
+            start=launch+wait*HOOK_PART
+            waited=entry if not wait else ticks_on(waited,start-HOOK_PART,start,limits)
+            pace,lead=math.hypot(*waited.state[2:]),leading(waited)
+            if pace<1. or not lead: continue
+            # Its feet go past the ball, not at it, on whichever side it is.
+            along=tuple(v/pace for v in waited.state[2:]); point=where(start)
+            beside=along[0]*(point[1]-waited.position[1])-along[1]*(point[0]-waited.position[0])
+            sliding,stop=going_down(waited,start,tuple(-x for x in along),lead,toes=1.,turn=math.copysign(HOOK_TURN,beside or (1 if lead=='right' else -1)))
+            kept=slide_hook(key,sliding,path,now=now,stop=stop,time_origin=time_origin,quality=quality,action=action,speed=speed,limits=limits)
+            left=kept and left_with(ball,key,kept,time_origin,limits,surface)
+            if kept and left<nearest: best,nearest=kept,left
+        if best is not player: return best
+    met,tried=math.inf,set()
+    while launch<=now+delay+SLIDE_WAIT and launch<met and len(tried)<2:
+        lead=leading(entry) or (None if tried else 'right')
+        if lead and lead not in tried:
+            tried.add(lead)
+            delta=tuple(b-a for a,b in zip(entry.position,where(launch)[:2])); distance=math.hypot(*delta)
+            away=tuple(-x/distance for x in delta) if distance else tuple(-x for x in direction)
+            sliding,stop=going_down(entry,launch,away,lead,toes=studs)
+            slide,future,at=sliding.dive,sliding,now
+            while at<launch+duration/2: future=future.advance(at,at+step,**limits); at+=step
+            while at<min(met,stop):
+                point=where(at)
+                gap=math.dist(future.position,point[:2])
+                if point[2]<=BALL_RADIUS+1e-8 and gap<leg+2*BALL_RADIUS:
+                    stretch=min(1.,max(0.,2*gap/leg-1))
+                    laid=replace(slide,recline=SLIDE_TRUNK[0]+stretch*(SLIDE_TRUNK[1]-SLIDE_TRUNK[0]))
+                    there=replace(future,dive=laid)
+                    foot=min((z for z in body_zones(key,there,at,include_control=False) if z.zone==lead+'_foot'),key=lambda z:math.dist(z.centre,point))
+                    target=tuple(b-d*(BALL_RADIUS+foot.radius-.015) for b,d in zip(point,(*direction,0.)))
+                    sweep=limb_sweep_towards(key,there,target,foot.zone,at,duration,speed)
+                    command=sweep and FootControl(sweep,at-duration/2,quality,action)
+                    if command and any(z.zone==sweep.zone and math.dist(point,z.centre)<=BALL_RADIUS+z.radius
+                                       for z in body_zones(key,replace(there,control=command),at)):
+                        best,met=replace(sliding,dive=laid,control=command),at
+                        break
+                for _ in range(4): future=future.advance(at,at+step,**limits); at+=step
+        entry=entry.advance(launch,launch+step,**limits); launch+=step
+    return best
 
 
 def plan_keeper(ball,player,key,team,*,limits,time_origin,delay,quality,dive_speed,surface=DEFAULT_SURFACE,max_ticks=960):
@@ -1665,7 +2682,7 @@ def challenge_contact(tackler,attacker,before,after,start,end,technique=None,*,l
         lo=max(start,ready);hi=min(end,finish)
         segments=len(command.sweep.waypoints)+1
         cuts=[lo,hi,*(t for i in range(segments+1) if lo<(t:=command.ready_at+i*command.sweep.duration/segments)<hi)]
-        if sliding: cuts.extend(t for t in (dive.landing_at,dive.ready_at-.35) if lo<t<hi)
+        if sliding: cuts.extend(t for t in (dive.landing_at,dive.ready_at-dive.rising) if lo<t<hi)
         cuts=sorted(set(cuts))
         if cuts!=[start,end]:
             for a,b in zip(cuts,cuts[1:]):
@@ -1796,7 +2813,8 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
             else:
                 players[key]=plan_ground_touch(ball,player,key,aim,action=action,quality=quality[key],
                                                delay=delay,limits=limits,time_origin=time_origin,surface=surface,
-                                               technique=technique,balance=stability.get(key,.5))
+                                               technique=technique,balance=stability.get(key,.5),
+                                               others={carrier:players[carrier]} if CONNECTED_LEG_GEOMETRY else None)
             planned[key]=len(contacts)
         excluded=overlapping(ball,players,excluded,now,limits,release=resolved,
                              hold={k for k,t in resolved.items() if t==ball.elapsed})
@@ -1816,7 +2834,7 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                     break
                 a=b
             incidents.append(incident)
-            if technique=='shoulder':
+            if technique=='shoulder' and not CONNECTED_LEG_GEOMETRY:
                 # Effective resistance from strength and balance.
                 ma=.75+.5*stability.get(defender,.5)
                 mb=.75+.5*stability.get(carrier,.5)

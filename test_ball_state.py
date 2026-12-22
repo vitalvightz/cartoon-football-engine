@@ -2706,6 +2706,8 @@ class TackleTechniqueTests(unittest.TestCase):
         initial=ball.BallState((50.28,34.171,ball.BALL_RADIUS))
         states=[]
         for stability in (0.,1.):
+            # The body itself carries both ratings where real contact is on.
+            d=replace(d,strength=99*stability,balance=99*stability)
             _,players,result=trace_ground_duel(initial,{'a':a,'d':d},'a','d',
                 target=(56,34),technique='shoulder',quality={'a':1,'d':1},delays={'a':.05,'d':.15},
                 limits=self.limits,max_ticks=48,stability={'a':.5,'d':stability})
@@ -3767,6 +3769,46 @@ class SoleControlTests(unittest.TestCase):
         self.assertIsNone(planned.control); self.assertIsNone(placement)
         row,_=self.run_case((51.8,34.1),(-3.,0.),(0.,0.),delay=.3)
         self.assertFalse(row['planned'])
+
+
+class DirtinessTests(unittest.TestCase):
+    """Dirtiness sets what a player means to do, not what his body can do or
+    what the referee makes of it."""
+    def will(self, kind='shirt pull', judgement=.75, composure=.7, **how):
+        from discipline import temptation
+        character=dict(dirtiness=8,professionalism=14,temperament=14,aggression=55)
+        context={k:how.pop(k) for k in ('booked','stake','own_box') if k in how}
+        return temptation({**character,**how},kind,judgement=judgement,composure=composure,**context)
+
+    def test_each_trait_moves_the_will_to_break_the_rules(self):
+        usual=self.will()
+        self.assertGreater(self.will(dirtiness=19),usual); self.assertLess(self.will(dirtiness=1),usual)
+        self.assertGreater(self.will(aggression=90),usual); self.assertGreater(self.will(temperament=4),usual)
+        self.assertLess(self.will(professionalism=20),usual)
+        # Never certain, never out of the question.
+        self.assertLess(self.will(dirtiness=20,professionalism=5,temperament=4,aggression=90)*.14,1.)
+        self.assertGreater(self.will(dirtiness=0),0.)
+        # Temper matters more to a kick off the ball than to a dive.
+        hot=lambda kind: self.will(kind,temperament=4)/self.will(kind)
+        self.assertGreater(hot('off-ball retaliation'),hot('simulation'))
+
+    def test_punishment_and_the_match_weigh_on_it(self):
+        for kind in ('tactical trip','shirt pull','deliberate handball','simulation'):
+            self.assertLess(self.will(kind,booked=True),self.will(kind))
+            self.assertGreater(self.will(kind,stake=1.),self.will(kind))
+        self.assertLess(self.will('holding',own_box=True),self.will('holding'))
+        # Good decisions mind the booking more; without composure it is forgotten late on.
+        minds=lambda **how: self.will(booked=True,**how)/self.will(**how)
+        self.assertLess(minds(judgement=.95),minds(judgement=.3))
+        self.assertGreater(minds(stake=1.,composure=.3),minds(stake=1.,composure=.95))
+
+    def test_the_referee_and_the_body_do_not_know_who_is_dirty(self):
+        import inspect, discipline, movement, physics_clock
+        self.assertEqual(list(inspect.signature(discipline.sees).parameters),['kind','strictness','roll'])
+        for judge in (discipline.physical_challenge,discipline.arm_challenge,discipline.foul_type):
+            self.assertNotIn('dirt',inspect.getsource(judge))
+        for body in (movement,physics_clock): self.assertNotIn('dirtiness',inspect.getsource(body))
+        self.assertTrue(discipline.sees('shirt pull',1.,.6)); self.assertFalse(discipline.sees('shirt pull',1.,.8))
 
 
 if __name__=='__main__':

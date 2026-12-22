@@ -197,9 +197,10 @@ class Atmosphere:
     pressure_pa: float=101325.
     gust: tuple=(0.,0.,0.)
     gust_period: float=5.
+    rain: float=0.    # mm/h: wets the players, not yet the ball or the pitch
 
     def __post_init__(self):
-        if any(not isinstance(v,tuple) or len(v)!=3 or not all(math.isfinite(x) for x in v) for v in (self.wind,self.gust)) or not all(math.isfinite(v) for v in (self.temperature_c,self.pressure_pa,self.gust_period)) or self.temperature_c<=-273.15 or self.pressure_pa<=0 or self.gust_period<=0:
+        if any(not isinstance(v,tuple) or len(v)!=3 or not all(math.isfinite(x) for x in v) for v in (self.wind,self.gust)) or not all(math.isfinite(v) for v in (self.temperature_c,self.pressure_pa,self.gust_period,self.rain)) or self.rain<0 or self.temperature_c<=-273.15 or self.pressure_pa<=0 or self.gust_period<=0:
             raise ValueError('Invalid atmosphere')
 
     @property
@@ -878,7 +879,7 @@ def limb_anchor(zones, origin, facing, zone, height=1.8):
         next(z.centre for z in zones if z.zone==side+'_arm'),.40*height)
 
 
-def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=None,leg_lean=None,crouch=0.):
+def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=None,leg_lean=None,crouch=0.,bounded=True):
     """Approximate upright body as moving spheres; origin is the sole midpoint.
 
     Facing is in radians or a BodyPose; geometry scales with height (metres). The nominal
@@ -886,6 +887,8 @@ def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=N
     Callers can supply individual MovingContact zones for other limb poses.
     An optional LimbSweep replaces only the named endpoint for its duration;
     callers must refresh that endpoint at the next segment, not trace it forever.
+    It must stay within reach unless ``bounded`` is off, for a connected body,
+    whose own joints limit it.
     Supply jump displacement and vertical velocity in origin/velocity.
     Hands/arms exist for every player; legality is a separate decision.
     """
@@ -944,7 +947,7 @@ def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=N
                 t0,t1=i*dt,(i+1)*dt
                 a=tuple(p+d for p,d in zip(zone.centre,start))
                 b=tuple(p+d for p,d in zip(zone.centre,end))
-                if max(math.dist(a,anchor),math.dist(b,anchor))>reach+1e-12 or min(a[2]+velocity[2]*t0,b[2]+velocity[2]*t1)<zone.radius-1e-12:
+                if bounded and (max(math.dist(a,anchor),math.dist(b,anchor))>reach+1e-12 or min(a[2]+velocity[2]*t0,b[2]+velocity[2]*t1)<zone.radius-1e-12):
                     raise ValueError('Limb outside reach or below pitch')
                 swing=tuple((b-a)/dt for a,b in zip(start,end))
                 centre=tuple(p-s*t0 for p,s in zip(a,swing))
@@ -978,7 +981,7 @@ def earliest_player_contact(start,end,elapsed,dt,players,*,cull=True):
     return first
 
 
-def step_ball_with_events(state, phase=0, target=None, landing=False, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, players=(), properties=None, *, clock_stop=None):
+def step_ball_with_events(state, phase=0, target=None, landing=False, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, players=(), properties=None):
     """Return (state, chronological events). Stop at a boundary, target or requested landing.
 
     Event time is in seconds; terminal positions are interpolated within the tick.
@@ -986,9 +989,9 @@ def step_ball_with_events(state, phase=0, target=None, landing=False, surface=DE
     A boundary state must not be stepped again before the restart.
     """
     events=[]
-    return step_ball_with_contacts(state,phase,events,target,landing,surface,atmosphere,players,properties,clock_stop=clock_stop),events
+    return step_ball_with_contacts(state,phase,events,target,landing,surface,atmosphere,players,properties),events
 
-def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=False, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, players=(), properties=None, *, segments=None, clock_stop=None):
+def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=False, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, players=(), properties=None, *, segments=None):
     """Authoritative fixed tick: sweep, resolve impulse, advance remaining time.
 
     Impact time is interpolated along the swept segment. Providing an
@@ -1031,10 +1034,6 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
         player_hit=earliest_player_contact(position,end,tick*PHYSICS_DT-remaining,remaining,candidates) if events is not None and candidates else None
         if player_hit is not None and (terminal is None or player_hit[0]<terminal[0]):
             terminal=(player_hit[0],'player_contact',None)
-        if clock_stop is not None:
-            fraction=clamp(1-(tick*PHYSICS_DT-clock_stop)/remaining,0.,1.)
-            if terminal is None or fraction<terminal[0]:
-                terminal=(fraction,'clock_stop',None)
         if segments is not None:
             fraction = min(1., hit[0] if hit else 1., terminal[0] if terminal else 1.)
             start_time = tick*PHYSICS_DT-remaining
