@@ -316,6 +316,9 @@ LAYOUT_SHOULDER, SHOULDER_JOINT = .135, .1108
 # feet reach 43 mm to its inside and 30 to its outside, 70-110 mm over the sole
 # (Schuster et al., doi 10.48610/a559c92).
 SHIN_TAPER, SHIN_INSIDE = .22, .0036
+# A thigh is this much thicker than that at the hip and thinner at the knee: 57.9
+# cm round under the crotch and 38.7 above the knee at 1.80 m and 76 kg (ANSUR II).
+THIGH_TAPER = .27
 # Heights the trunk's parts lie across at (stature), and how far the skull
 # goes on either side of its middle beyond its radius, from chin to crown (.128).
 TRUNK_LEVELS = dict(pelvis=.55, waist=.62, ribs=.70, chest=.78)
@@ -391,7 +394,7 @@ def bones(zones, height, mass, limbs=(1.,)*4):
             a, b = (z.centre for z in by[side+'_'+part])
             top, end = (tuple(x+(share-low)/(high-low)*(y-x) for x,y in zip(a, b)) for share in (1., 0.))
             if part == 'shin': end = tuple(e+i for e,i in zip(end, shin_inside(side, top, end, by[side+'_foot'], height)))
-            bone(by[side+'_'+part][0], top, end, part, taper=SHIN_TAPER*(part == 'shin'))
+            bone(by[side+'_'+part][0], top, end, part, taper=SHIN_TAPER if part == 'shin' else THIGH_TAPER)
         shoulder, elbow, wrist = arms[side]
         bone(by[side+'_arm'][0], shoulder, elbow, 'upper')
         bone(by[side+'_arm'][0], elbow, wrist, 'fore')

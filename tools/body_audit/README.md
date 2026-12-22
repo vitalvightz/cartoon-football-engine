@@ -31,7 +31,7 @@ Recommendations 1-5 and 7-9, and turning on the spot from 6. Harder elbows, knee
 ![Shielding, collision bodies](images/fix_body_shield.jpg)
 ![Sliding tackle, collision bodies](images/fix_body_slide.jpg)
 
-The body is one capsule per bone (five across the trunk), with girths fitted to 1,807 men under 36 of BMI 18.5-28 (ANSUR II) and scaled by height and weight. A thigh is as thick at the knee as in the middle.
+The body is one capsule per bone (five across the trunk), with girths fitted to 1,807 men under 36 of BMI 18.5-28 (ANSUR II) and scaled by height and weight. An arm is as thick at the wrist as at the elbow.
 
 ![Three scanned feet, the boot before and after](images/fix_boot.jpg)
 ![Boot through a running step, from outside and inside](images/fix_boot_run.jpg)
@@ -72,9 +72,11 @@ A hand bends, tilts and twists at the wrist within measured ranges, has its own 
 
 **Players of one height and weight** differ a little in how thick their limbs are, as men do: 3% in the thigh, 4% in shin and forearm, 5% in the upper arm (one standard deviation; ANSUR II), at most twice that, drawn once per player. Strength and pace have no say in it, except that weight already grows with strength.
 
-![The shin, before and after, and at a run](images/fix_shin.jpg)
+![The legs, before and after, and at a run](images/fix_shin.jpg)
 
-**The shin** (`body.SHIN_TAPER`, `MovingContact.taper`): one bar that thins evenly from below the knee to an ankle set a little to the inside, which reaches 43 mm to the inside and 30 to the outside at 1.80 m, as 91 scanned feet do (doi 10.48610/a559c92); it was 44 mm all round. The ball, other bodies and the turf all meet the sloping surface itself, so the ball gets about 14 mm nearer the outside of the ankle before it touches. Any bone can taper this way; the others are still even. The calf's bulge is left out: the shin is thickest just below the knee, not a third of the way down.
+**The shin** (`body.SHIN_TAPER`, `MovingContact.taper`): one bar that thins evenly from below the knee to an ankle set a little to the inside, which reaches 43 mm to the inside and 30 to the outside at 1.80 m, as 91 scanned feet do (doi 10.48610/a559c92); it was 44 mm all round. The ball, other bodies and the turf all meet the sloping surface itself, so the ball gets about 14 mm nearer the outside of the ankle before it touches. The calf's bulge is left out: the shin is thickest just below the knee, not a third of the way down.
+
+**The thigh** (`body.THIGH_TAPER`) thins the same way, from 57.9 cm round under the crotch to 38.7 above the knee at 1.80 m and 76 kg (ANSUR II); it was 50 all along. Its middle is as thick as before, and it now meets the shin without a step. The hips come out about 38 cm across against 33 measured: a round bar cannot be flatter at its side. Arms and trunk are still even.
 
 Not right yet:
 
