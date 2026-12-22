@@ -4,7 +4,7 @@ The audit covers the body in pull request #10 (`b8e3c8c`), before any fix. What 
 
 ## Fixed since
 
-Recommendations 1-5 and 7-9, and turning on the spot from 6. Harder elbows, knees and heads are in too. Still open, in the agreed order: the rest of 6, then 10.
+Recommendations 1-9. Harder elbows, knees and heads are in too. Still open: 10.
 
 | | Before | Now |
 |---|---|---|
