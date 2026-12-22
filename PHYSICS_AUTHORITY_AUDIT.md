@@ -566,6 +566,31 @@ Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), 
 - Drawn from the engine's shapes: the sidestep, shielding, Hazard and late-tackle scenes read right. Falls do not: the body goes over straight, arms at its sides. Bodies also overlap, up to 17 cm (thigh in thigh) while both are up and 22 cm (shin in hip, hip in head) once one is down. Both belong to the falling and non-penetration work.
 - Not done: how far results depend on the friction estimates (body on body about .5, boots .97), and the wider Hazard, shielding and tackling counts after these changes.
 
+### Falls, rolling and holding what was hit
+
+- Rolls go along the body, over shoulder and back. A body goes end over end only if a hit lifts it over the end of its own length. No spin is added for show: it comes from the hit, turf friction and momentum. Above about 5 m/s a player means to go round about once more (estimate, varied per fall).
+- With no foot down, a knock below the middle turns the body over its legs at once. The trunk and head move passively before the muscles answer: about 60-80 ms in rear impacts (O'Driscoll Olive et al. 2019).
+- A contact above 3 m/s is felt at the part it struck (9 m/s is the most). Both hands go to that part, a hurt leg is drawn up, and getting up waits. `theatre` lengthens this but nothing sets it yet: it belongs with hidden attributes.
+- Slides that brought a sprinter down: from the side at 8 m/s about .6 of a turn, front side at 7.5 m/s about .8, from behind at 7 m/s 1.8 to 5.3 turns over 5 to 9.5 m. He is falling .06-.24 s after the hit (about .6 s before). These were measured before the hop below; a runner who sees the slide may now hop it.
+- Reference: 34 match clips downloaded, 25 studied as stills (none is in the project). None clearly shows a mistimed slide at full sprint, so the roll counts at that speed rest on the physics and on written accounts of single falls.
+
+### Hopping a slide seen coming
+
+- A runner who has seen a slide or a fallen body for his reaction time, and is not already off balance, pushes harder off the foot he stands on and draws his feet up. It is the running stride with a higher take-off, limited by how much push that foot has left and how well he jumps. He can still be clipped in the air.
+- 27 slides, one runner at 6.5-7 m/s:
+
+| Runner | Hopped | Clear | Clipped, stayed up | Fell |
+| --- | --- | --- | --- | --- |
+| Reaction .2 s, from the side or front (6) | 6 | 3 | 2 | 1 |
+| Reaction .35 s, from the side or front (6) | 2 | 0 | 5 | 1 |
+| From behind, either reaction (6) | 0 | 0 | 4 | 2 |
+| No hop allowed, all nine | 0 | 0 | 7 | 2 |
+
+- So a hop is no guarantee, and against a slide that would only have clipped him it can cost more than it saves. Young adults stepped over a sudden obstacle about 20% of the time with .2 s of warning and 97% with .45 s (Chen et al. 1994).
+- Changed, not yet settled: a leg fully taken up with stopping a collapse still drove the body back under its trunk, so a clipped runner sped up from 7.7 to 8.8 m/s while falling. That push now has only what the leg has left, as the running push already did. Since then `test_a_fall_and_getting_up_are_continuous` fails: a body part moves at 33 m/s for a frame (limit 20). The cause has not been found.
+- Small knocks at 5 m/s: hits of .5-1 m/s sideways cost 10-19% of the balance limit, 2 m/s about half (a 2 m stumble, stays up), 3 m/s a fall. A player standing still and quite unaware is on the edge at 1.8 m/s (4 of 6 fall; 3 of 6 before the falls were reworked) and never falls at 1.2 m/s.
+- Open: no hop from standing or walking, no sidestep or chopped step, and it is a reflex, not a choice. A clipped limb can still move at about 29 m/s for a frame, against 16 m/s at most in plain running at 7 m/s. No reference picture of a player hopping a slide has been found to compare with.
+
 ### Knowing who is behind
 
 - Was: a player got ready only for what was within 100 degrees of where it faced, and any touch, however light, stopped it getting ready at all.
@@ -638,6 +663,6 @@ Trunk-only results (24-32 runs a row): mass, momentum, contact height, angle and
 - Heads and trunks still overlap in head-on hits without arms (up to about 20 cm at 4 m/s): the rigid pose shows give in the neck and tissue as overlap.
 - One and two planted feet gave the same result in the matrix; strength v balance and agility rows differ little.
 - Two players driving into each other fall in about a quarter of 2 s shoves.
-- Hands reach only trunks, not arms; no vertical contact force, arm reaction in falls, or crossover steps.
+- In duels, hands reach only trunks, not arms; no vertical contact force or crossover steps. In a pile one body sinks up to about 18 cm into the other.
 - A long light push adds up in the referee's evidence as a short hard one does.
 - `test_inside_foot_stays_down_longer_in_a_curve` still fails (.140 against .145), as before this work.

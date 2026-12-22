@@ -1039,8 +1039,10 @@ class PhysicalPlayer:
         if wanted>most and turning:
             # Overpowered, it gives ground: what its legs have left drives it
             # the way it topples, back under its trunk, and it topples that
-            # much less.
-            goes=min(turning,max(0.,load*min(self.bracing,GRAVITY*self.grip)-most)*dt)/turning
+            # much less. (A leg that is all taken up with holding it up has none.)
+            from body import LEG_FORCE
+            left=min(load*min(self.bracing,GRAVITY*self.grip),GRAVITY*math.sqrt(max(0.,LEG_FORCE**2-load**2)))
+            goes=min(turning,max(0.,left-most)*dt)/turning
             dx+=wx*goes; dy+=wy*goes
             after=replace(after,sway=(ux,uy,wx*(1-goes),wy*(1-goes),*push))
         if not (dx or dy): return after
