@@ -1,7 +1,11 @@
 import math
 import unittest
 from dataclasses import replace
-from body import solve_limb
+from unittest.mock import patch
+from body import solve_limb, arm_joints, UPPER_ARM, FOREARM
+from discipline import arm_challenge
+from movement import Reach, ARM_PUSH
+from physics_clock import arm_contacts, body_zones
 
 class BodyGeometryTests(unittest.TestCase):
     def test_lengths_and_reach(self):
@@ -265,19 +269,21 @@ class PlayerContactTests(unittest.TestCase):
         from movement import PhysicalPlayer, PlayerIntent
         return PhysicalPlayer((x,y,vx,vy),facing,PlayerIntent(target,facing,0.,0.),mass=mass,strength=strength,balance=balance,**more)
 
-    def run_pair(self, a, b, seconds):
-        """[(time, players, pushes on a in N)] of two players on the shared clock."""
+    def run_pair(self, a, b, seconds, change=None):
+        """[(time, players, pushes on a in N)] of two players on the shared clock,
+        with their intentions as ``change`` (tick, players) leaves them."""
         from unittest.mock import patch
         from ball import BallState, BALL_RADIUS
         from movement import PhysicalPlayer
         from physics_clock import advance_tick
         ball,players,rows,pushed=BallState((80.,10.,BALL_RADIUS)),{'a':a,'b':b},[],PhysicalPlayer.pushed
         with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
-            for _ in range(round(seconds*240)):
+            for tick in range(round(seconds*240)):
                 force={}
+                if change: players=change(tick,players)
                 def spy(player, pushes, time, dt, caught=None):
                     after=pushed(player,pushes,time,dt,caught)
-                    force[player.mass,player.position]=tuple(sum(i[k] for i,_ in pushes)/dt for k in (0,1)),after,player
+                    force[player.mass,player.position]=tuple(sum(i[k] for i,*_ in pushes)/dt for k in (0,1)),after,player
                     return after
                 with patch.object(PhysicalPlayer,'pushed',spy):
                     ball,players,_=advance_tick(ball,players,limits=self.limits,body_contacts=True)
@@ -354,6 +360,93 @@ class PlayerContactTests(unittest.TestCase):
         self.assertIsNone(still.foresees(passing))
         # Slower reactions leave less time for it.
         self.assertIsNone(replace(still,reaction=.45).foresees(near))
+
+    def test_an_off_centre_hit_turns_a_player_and_boots_stop_it(self):
+        def turned(across):
+            rows=self.run_pair(self.player(20.,34.,0.,0.,(20.,34.),math.pi),self.player(18.9,34.+across,1.6,0.,(20.1,34.+across),grip=.1),1.)
+            self.assertEqual(self.falls(rows,'a'),[])
+            return max((p['a'].spin for _,p,_ in rows),key=abs)
+        right,middle,left=(turned(y) for y in (-.35,0.,.35))
+        # Hit on one side or the other, it turns one way or the other.
+        self.assertGreater(right,.5); self.assertLess(left,-.5)
+        self.assertLess(abs(middle),min(right,-left)/2)
+        # Its boots stop a turn within a fraction of a second.
+        spun=self.run_pair(self.player(20.,34.,0.,0.,(20.,34.),spin=5.),self.player(30.,34.,0.,0.,(30.,34.)),.4)
+        self.assertGreater(max(p['a'].facing for _,p,_ in spun),math.radians(10))
+        self.assertEqual(spun[-1][1]['a'].spin,0.)
+
+    def test_a_player_with_no_grip_loses_ground(self):
+        rows=self.run_pair(self.player(20.,34.,0.,0.,(23.,34.)),self.player(20.6,34.,0.,0.,(17.6,34.),math.pi,grip=.3),1.5)
+        self.assertGreater(sum(p.position[0] for p in rows[-1][1].values())/2-20.3,.1)
+
+    def test_a_ready_player_sets_a_foot_and_a_balanced_one_is_steadier(self):
+        def hit(**more):
+            return self.run_pair(self.player(20.,34.,0.,0.,(20.,34.),math.pi/2,**more),self.player(18.73,34.,1.6,0.,(20.1,34.),grip=.1),.9)
+        def stepped(rows):
+            return any(None in (p['a'].gait.left.lift,p['a'].gait.right.lift) and p['a'].gait.left.lift!=p['a'].gait.right.lift for _,p,_ in rows if p['a'].sway is None and any(p['a'].awaited))
+        self.assertTrue(stepped(hit()))
+        self.assertFalse(stepped(hit(reaction=9.)))
+        self.assertLess(*(max(p['a'].imbalance for _,p,_ in hit(balance=b)) for b in (95,40)))
+
+    def reaching(self,push,grip=0.,runs=0.,other=(20.6,0.),target=20.6,seconds=1.4,start=0.,**more):
+        both=(Reach('b',push,grip),)*2
+        a=self.player(20.6-.6-runs*.7,34.,runs,0.,(20.6 if runs else 20.,34.),arms=both,**more)
+        return self.run_pair(a,self.player(other[0],34.,other[1],0.,(target,34.)),seconds)
+
+    def test_hands_push_no_harder_than_arms_and_feet_can(self):
+        for strength in (40,95):
+            for runs in (0.,2.5):
+                rows=self.reaching(1.,runs=runs,strength=strength)
+                forces=[h.force for _,p,_ in rows for h in p['a'].hands if h]
+                a=rows[0][1]['a']
+                self.assertGreater(max(forces),30.)
+                self.assertLessEqual(max(forces),1.3*ARM_PUSH*a.bracing*a.mass)
+        # A body moving in shoves harder than one standing.
+        moved=[self.reaching(1.,runs=runs,seconds=1.)[-1][1]['b'].position[0]-20.6 for runs in (0.,2.5)]
+        self.assertGreater(moved[1],moved[0]+.1)
+
+    def test_a_held_player_is_slowed_until_let_go(self):
+        def went(arms,let_go=None):
+            def change(tick,players):
+                if tick==120: players={**players,'b':players['b'].target((30.,34.),0.,tick/240,0.)}
+                return {k:replace(p,arms=(None,None)) for k,p in players.items()} if tick==let_go else players
+            rows=self.run_pair(self.player(20.,34.,0.,0.,(20.,34.),arms=arms),self.player(20.55,34.,0.,0.,(20.55,34.)),1.6,change)
+            taken=[e['held_back'] for t,p,_ in rows for e in arm_contacts(p,t,(80.,10.,.1))]
+            return rows[-1][1]['b'].position[0]-20.55,max(taken,default=0.)
+        (free,_),(held,taken),(released,_)=went((None,None)),went((Reach('b',0.,1.),)*2),went((Reach('b',0.,1.),)*2,120)
+        self.assertLess(held,free/2)
+        self.assertGreater(taken,.3)
+        self.assertGreater(released,free*.8)
+
+    def test_a_weak_grip_tears_loose(self):
+        def change(tick,players):
+            return {**players,'b':players['b'].target((30.,34.),0.,tick/240,0.)} if tick==120 else players
+        for grip,holds in ((.05,False),(1.,True)):
+            rows=self.run_pair(self.player(20.,34.,0.,0.,(20.,34.),arms=(Reach('b',0.,grip),)*2),self.player(20.55,34.,0.,0.,(20.55,34.)),1.4,change)
+            self.assertTrue(rows[119][1]['a'].hands[0].held)
+            self.assertEqual(any(h and h.held for h in rows[-1][1]['a'].hands),holds)
+
+    @patch('physics_clock.CONNECTED_LEG_GEOMETRY',True)
+    def test_arms_keep_heads_apart_and_move_like_arms(self):
+        def heads(p,t): return [next(z for z in body_zones(k,p[k],t) if z.zone=='head') for k in 'ab']
+        before=None
+        for time,players,_ in self.reaching(1.,runs=2.5,seconds=.7):
+            one,two=heads(players,time)
+            self.assertGreater(math.dist(one.centre,two.centre),one.radius+two.radius)
+            zones=body_zones('a',players['a'],time)
+            joints=[j for side in ('left','right') for j in arm_joints(zones,side)]
+            for side in (0,3):
+                self.assertAlmostEqual(math.dist(joints[side],joints[side+1]),UPPER_ARM*1.8,places=4)
+                self.assertAlmostEqual(math.dist(joints[side+1],joints[side+2]),FOREARM*1.8,places=4)
+            if before: self.assertLess(max(math.dist(a,b) for a,b in zip(joints,before))*240,15.)
+            before=joints
+
+    def test_the_referee_judges_hands_from_what_they_did(self):
+        def foul(**what):
+            return arm_challenge(dict(dict(time=1.,player='a',victim='b',pushed_off=0.,held_back=0.,position=(50.,34.,0.),ball_position=(50.,34.,.1)),**what),time_origin=0.,defending_team=1)
+        self.assertIsNone(foul(pushed_off=.2,held_back=.1))
+        self.assertEqual(foul(held_back=.6)['offence'],'holding')
+        self.assertEqual([foul(pushed_off=v)['card'] for v in (1.,3.5,6.)],[None,'yellow','red'])
 
     def test_tired_players_brace_and_balance_less(self):
         fresh,tired=(replace(self.player(20.,34.,0.,0.,(20.,34.)),freshness=f) for f in (1.,.88))

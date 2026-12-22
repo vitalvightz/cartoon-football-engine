@@ -440,3 +440,64 @@ These run with `CONNECTED_LEG_GEOMETRY` on, which stays experimental and off by 
 - `test_foot_sweep_activates_inside_shared_tick`: its sweep timing (more than 1 ms in) assumes the standing-layout limb position.
 
 None of these is fixed by changing locomotion or anatomy. They are to be resolved in Batch 4B by starting every action from the actual body state, after Stage 3 (physical resistance, including sustained contact) and Stage 4 (physical validation).
+
+## Stage 3 physical resistance: audit so far (2026-12-22, still open)
+
+Runs only with `CONNECTED_LEG_GEOMETRY` on (off by default). Outcomes come from impulses, footing and balance; no attribute is compared with another.
+
+### Contact and balance
+
+| Mechanic | Now | Research | Status |
+| --- | --- | --- | --- |
+| Trunk contact | spring and damper, equal and opposite, at its own point and height | Seminati et al. 2016: 2.4-3.4 kN, about .1 s | validated against a tackle bag; no football shoulder-charge forces were found |
+| Turning | off-centre hits turn a body until its boots stop it | boots 27-59 N m at 580 N | approximate |
+| Grip | horizontal push at most .97 of load | .97 ± .19 | measured value |
+| Hardest push | 1.8 + 11 x strength N/kg | footballers 10.1, recreational 6.2 (PMC9331346) | fitted to two points; the ratings put on them are estimates |
+| Recovery | feet push only from where they stand; steps cover the rest; falls past the measured recovery lean | Cyr & Smeesters 2009, Hof 2010 | approximate |
+| Preparation | a collision seen coming has a standing player set a foot | Santos et al. 2010 | direction right, size below the measured 1.6 times |
+
+### Arms
+
+Before: arms only swung or balanced. Shoulder-to-shoulder contact, sustained trunk pressure and balance recovery existed; holding off, pushing, pulling, holding and letting go did not, so heads and chests met first.
+
+Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), is an intention only. The arm solver poses the arm within its joint limits, and the hand's force acts equally and oppositely on both bodies through the same balance and fall model as any contact.
+
+- Hold off: a small push. Shove: a large push. Hold: grip only. Shirt pull: negative push with grip. Let go: no reach.
+- Limits: 250 N push and 400 N pull for average men (Das & Wang 2004), scaled by strength, mass and tiredness; the force builds over about .1 s, falls as the arm shortens faster, and stops at full extension. Nobody means to push harder than their feet and closing momentum hold. A stretched hold pulls until the grip tears. Grip strength, hand friction and the stiffness of a stretched arm and shirt are estimates.
+
+| Scenario | Result |
+| --- | --- |
+| Shove, both standing | up to 94 N a hand; behind: no ground lost; front: .12 m |
+| Shove from 2.5 m/s | up to 430 N a hand; the standing opponent falls. Strength 95: 2.03 m; 40: .74 m and stays up. 95 kg opponent: .68 m and stays up |
+| Arm held out against a 1 m/s walk | ground lost .38 m, .74 m without the arm (one run each; at other limits both may fall) |
+| Hold on a player setting off | 289 N a hand; stopped at arm's length; free once let go |
+| Shirt pull while sprinting | about 400 N, 1.2 m/s taken |
+| Heads | 12-28 cm apart in shoves; 10 cm overlap in chest-to-chest pushing without arms, none with them |
+
+### Referee
+
+`physics_clock.arm_contacts` reports what hands gave and took, without judging. `discipline.arm_challenge` judges separately: holding once it has impeded (.3 m/s taken), pushing careless, reckless or excessive at .5, 3 and 5 m/s given. These bands are model assumptions; Law 12 gives none. Neither is called by the engine yet.
+
+### Attributes
+
+| Attribute | Physical path |
+| --- | --- |
+| Weight, height | momentum, inertia, reach, centre of mass |
+| Strength | hardest push, arm push, pull and grip, part of recovery |
+| Balance | recovery limit, arm balance |
+| Stamina, fitness | freshness scales strength and balance; movement limits |
+| Pace, acceleration, agility | movement limits only |
+| Anticipation, decisions | reaction time, so how early a player gets ready |
+| Aggression, composure, temperament, bravery | none, on purpose: they are to choose `arms` (whether, how hard, how long) when football intelligence resumes |
+
+Trunk-only results (24-32 runs a row): mass, momentum, contact height, angle and direction matter most. In an upright shove leg geometry limits the push to about .4 of body weight, so strength 99 gained only .13 m on 30 in 1.6 s; with arms its effect is clear. A taller player of equal mass is steadier, because he topples more slowly.
+
+### Open
+
+- Arms are used only when told to. Reflex guarding, and choosing when to use arms within the Laws, belong with intentions.
+- Heads and trunks still overlap in head-on hits without arms (up to about 20 cm at 4 m/s): the rigid pose shows give in the neck and tissue as overlap.
+- One and two planted feet gave the same result in the matrix; strength v balance and agility rows differ little.
+- Two players driving into each other fall in about a quarter of 2 s shoves.
+- Hands reach only trunks, not arms; no vertical contact force, body-to-body friction, arm reaction in falls, or crossover steps.
+- A long light push adds up in the referee's evidence as a short hard one does.
+- `test_inside_foot_stays_down_longer_in_a_curve` still fails (.140 against .145), as before this work.

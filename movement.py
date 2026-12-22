@@ -639,19 +639,30 @@ def player_arrival_time(state,facing,active,pending,time,horizon,target,radius,*
 
 
 # The hardest horizontal push against a fixed body, m/s^2 at no strength and
-# what full strength adds: footballers reach 10.1+-1.6 N/kg (isometric
-# horizontal push test, PMC9331346), within what studs hold (.97+-.19 g).
-BRACE=(7.,4.)
+# what full strength adds: footballers reach 10.1+-1.6 N/kg, recreational
+# players, put at 40, 6.2 (isometric horizontal push test, PMC9331346).
+BRACE=(1.8,11.)
+# The share of it a player means to give for longer than a moment; feet set
+# for more would be further back than the legs reach (estimate).
+EFFORT=.3
 STRENGTH=BALANCE=.75    # the norm's share of the strength and balance scales
 # The furthest lean young adults recover from in one step; more steps add
 # about a degree (Cyr & Smeesters 2009). Balance scales what a player manages.
 RECOVERY_LEAN=dict(front=math.radians(30.9),side=math.radians(22.),back=math.radians(16.4))
 BALANCE_RANGE=(.8,1.3)  # estimate; footballers do better than untrained adults
+# Holding a body on the leg it lands on takes strength as well as balance
+# (weaker legs limit the lean older adults recover from; the split is an
+# estimate).
+BALANCE_SHARE=.7
 CENTRE_OF_MASS=.55      # of stature, standing (Winter)
 HIP_HEIGHT=.53
 TRUNK_INERTIA=.037      # trunk, head and arms about the hips, of mass*stature^2 (Winter)
 # Balance answers a push with a delay of 200 ms (Hof et al. 2010).
 BALANCE_RATE=5.
+# Boots on turf hold .97+-.19 of the load on them, and turn against about
+# 30 N m at 580 N (27-59 measured, players use 23-36). A standing body's
+# inertia about its long axis is about 1.2 kg m^2 (75 kg, 1.8 m).
+TRACTION,TURNING_GRIP,TURN_INERTIA=.97,.05,.0049
 # A collision seen coming is got ready for from about .3 s before it (Santos
 # et al. 2010), by a player of average reactions; the eyes take in about 100
 # degrees to each side. Trunks meet about BODY_WIDTH apart.
@@ -663,6 +674,40 @@ def body_mass(height, strength=None):
     spread of about 5%, which stronger players sit at the top of (estimate)."""
     if strength is None: return 75.
     return 23.4*height**2*(1+.2*(min(1.,max(0.,strength/99))-STRENGTH))
+
+
+# One hand pushes about 250 N and pulls 400 N at most, standing (average men,
+# Das & Wang 2004), and grips about 490 N: over their mass times their 6.2
+# N/kg of bracing, so that strength, size and tiredness count once.
+ARM_PUSH,ARM_PULL,HAND_GRIP=.53,.85,1.05
+
+
+@dataclass(frozen=True)
+class Reach:
+    """What a player means an arm to do to another body: an intention only.
+
+    ``push`` is the share of its strength it pushes with (negative: pulls),
+    ``grip`` how hard the hand closes on what it touches. A hand held out
+    pushes a little, a shove pushes hard, a hold only grips, a shirt pull
+    does both."""
+    player: object
+    push: float = .3
+    grip: float = 0.
+
+
+@dataclass(frozen=True)
+class Hand:
+    """Where a reaching arm is and what it has done since it touched."""
+    player: object
+    zone: int                       # which of the other's trunk spheres it goes for
+    goal: tuple                     # (forward, left, up) of its own body, m
+    share: float = 0.               # of the way from the arm's own swing to there
+    rate: float = 0.
+    held: tuple | None = None       # the point it touches, from that sphere, in the other's frame
+    force: float = 0.               # N, pushing; negative pulling
+    since: float | None = None      # when it touched
+    pushed: float = 0.              # N s given so far, pushing and pulling
+    pulled: float = 0.
 
 
 @dataclass(frozen=True)
@@ -695,6 +740,10 @@ class PhysicalPlayer:
     awaited: tuple = (0.,0.)
     reaction: float = .28
     freshness: float = 1.   # share of its strength and balance left
+    grip: float = TRACTION  # hardest horizontal push of its boots, over their load
+    spin: float = 0.        # rad/s to the left, as an off-centre hit turned it
+    arms: tuple = (None,None)       # Reach meant for the left and right arm
+    hands: tuple = (None,None)      # Hand: what each is doing
 
     @property
     def position(self):
@@ -715,10 +764,13 @@ class PhysicalPlayer:
             # longer look ahead uses the stride's average, one body weight.
             from body import flight_time
             limits.update(load=self.gait.rise[2],coast=flight_time(math.hypot(*self.state[2:]),self.height,self.gait.style))
+            feet=[name for name in ('accel','brake','lateral_accel') if limits.get(name) is not None]
+            limits.update({name:min(limits[name],self.grip*GRAVITY) for name in feet})
             if self.sway is not None:
                 # Leaning into a body, the feet push harder than they run.
-                limits.update({name:max(limits[name],self.bracing) for name in ('accel','brake','lateral_accel') if limits.get(name) is not None})
-                return self._step_gait(self._braced(self._move(start, end, metrics=metrics, **limits), end-start), start, end)
+                limits.update({name:max(limits[name],min(self.bracing,self.grip*GRAVITY)) for name in feet})
+                return self._step_gait(self._braced(self._turned(self._move(start, end, metrics=metrics, **limits), end-start), end-start), start, end)
+            if self.spin: return self._step_gait(self._turned(self._move(start, end, metrics=metrics, **limits), end-start), start, end)
         return self._step_gait(self._move(start, end, metrics=metrics, **limits), start, end)
 
     @property
@@ -736,7 +788,16 @@ class PhysicalPlayer:
         """The lasting push of another body its feet mean to meet, over g:
         the next step goes where that can come from. (A knock is stepped
         under by the stride itself, at the velocity it gave.)"""
-        return tuple(-a/GRAVITY for a in (self.sway[4:] if self.sway else self.awaited))
+        ax,ay=self.sway[4:] if self.sway else self.awaited
+        size=math.hypot(ax,ay)
+        ahead=[b-a for a,b in zip(self.position,self.active.target)]
+        far=math.hypot(*ahead)
+        if self.sway and size>1. and far:
+            # Meaning to go through it, the feet go where its hardest push can come from.
+            drive=max(0.,-(ahead[0]*ax+ahead[1]*ay)/size/max(far,.3))
+            more=max(1.,drive*EFFORT*self.bracing/size)
+            ax*=more; ay*=more
+        return -ax/GRAVITY,-ay/GRAVITY
 
     def _answer(self, gait, load):
         """(direction its feet answer its sway in, how hard they mean to,
@@ -749,8 +810,15 @@ class PhysicalPlayer:
         most=self.bracing*min(1.,load)
         if gait is not None:
             from body import footing
-            most=min(most,load*GRAVITY*footing(gait,along,self.position,self.facing,self.height))
+            most=min(most,load*GRAVITY*min(self.grip,footing(gait,along,self.position,self.facing,self.height)))
         return along,size,most
+
+    def _turned(self, after, dt):
+        """``after`` this tick, turning as a hit has it until its boots stop it."""
+        if not self.spin or after.dive is not None: return replace(after,spin=0.) if self.spin else after
+        load=self.gait.rise[2] if self.jump is None else 0.
+        slowed=math.copysign(max(0.,abs(self.spin)-TURNING_GRIP*GRAVITY*load/(TURN_INERTIA*self.height**2)*dt),self.spin)
+        return replace(after,facing=math.remainder(self.facing+(self.spin+slowed)/2*dt,math.tau),spin=slowed)
 
     def _braced(self, after, dt):
         """``after`` this tick's own movement, with no more push against its
@@ -782,7 +850,8 @@ class PhysicalPlayer:
         forward,right,_=body_frame(self.facing)
         ahead,across=((direction[0]*a[0]+direction[1]*a[1])/length if length else 0. for a in (forward,right))
         lean=1/math.hypot(ahead/math.tan(RECOVERY_LEAN['front' if ahead>=0 else 'back']),across/math.tan(RECOVERY_LEAN['side'])) if length else 1.
-        rating=BALANCE if self.balance is None else min(1.,max(0.,self.balance/99))
+        balance,strength=(norm if rated is None else min(1.,max(0.,rated/99)) for norm,rated in ((BALANCE,self.balance),(STRENGTH,self.strength)))
+        rating=BALANCE_SHARE*balance+(1-BALANCE_SHARE)*strength
         centre=CENTRE_OF_MASS*self.height
         return self.freshness*lean*math.sqrt(GRAVITY*centre)*(BALANCE_RANGE[0]+(BALANCE_RANGE[1]-BALANCE_RANGE[0])*rating)
 
@@ -810,7 +879,8 @@ class PhysicalPlayer:
         return tuple(m/size*push for m in meet)
 
     def pushed(self, pushes, time, dt, caught=None):
-        """This body after ``pushes`` ((impulse N s, height m), ...) over ``dt``.
+        """This body after ``pushes`` ((impulse N s, height m, angular impulse
+        about its long axis N m s), ...) over ``dt``.
 
         They change its velocity by impulse/mass. Its feet answer after a
         delay, as in balance experiments, so a brief knock is carried until
@@ -819,7 +889,7 @@ class PhysicalPlayer:
         it falls. ``caught`` is (side, direction from the obstacle) of a leg
         something stopped in its swing, or swept off the turf.
         """
-        x=sum(i[0] for i,_ in pushes)/self.mass; y=sum(i[1] for i,_ in pushes)/self.mass
+        x=sum(i[0] for i,_,_ in pushes)/self.mass; y=sum(i[1] for i,_,_ in pushes)/self.mass
         centre=CENTRE_OF_MASS*self.height
         ux,uy,wx,wy,ax,ay=self.sway or (0.,0.,0.,0.,*self.awaited)
         size=math.hypot(x,y)
@@ -839,7 +909,7 @@ class PhysicalPlayer:
         if self.jump is not None and time<self.jump.landing_at: load=0.
         # About the foot it stands or next lands on, a push above the centre of
         # mass tips the body more, and one below it less.
-        tip=[sum(i[k]*h for i,h in pushes)/self.mass/centre for k in (0,1)]
+        tip=[sum(i[k]*h for i,h,_ in pushes)/self.mass/centre for k in (0,1)]
         # It meets the push it feels, up to what it can give, and what is left over.
         felt=min(1.,self.bracing*dt/max(1e-9,math.hypot(x,y)))/dt
         ax+=(x*felt-ax)*BALANCE_RATE*dt; ay+=(y*felt-ay)*BALANCE_RATE*dt
@@ -862,10 +932,11 @@ class PhysicalPlayer:
             # The ground did not give this push, so the trunk does not line up
             # with it; it is turned by it, about the hips.
             forward,right,_=body_frame(self.facing)
-            turn=[sum(i[k]*(h-HIP_HEIGHT*self.height) for i,h in pushes)/(TRUNK_INERTIA*self.mass*self.height**2) for k in (0,1)]
+            turn=[sum(i[k]*(h-HIP_HEIGHT*self.height) for i,h,_ in pushes)/(TRUNK_INERTIA*self.mass*self.height**2) for k in (0,1)]
             gait=replace(gait,velocity=(gait.velocity[0]+x,gait.velocity[1]+y),
                          lean_rate=tuple(r+turn[0]*a[0]+turn[1]*a[1] for r,a in zip(gait.lean_rate,(forward,right))))
-        after=replace(self,state=(*self.state[:2],vx,vy),gait=gait,sway=None if down else sway,awaited=(0.,0.))
+        after=replace(self,state=(*self.state[:2],vx,vy),gait=gait,sway=None if down else sway,awaited=(0.,0.),
+                      spin=0. if down else self.spin+sum(t for _,_,t in pushes)/(TURN_INERTIA*self.mass*self.height**2))
         if after.imbalance<=1 or self.jump is not None and time<self.jump.landing_at: return after
         return after._fall((ux,uy),time)
 
@@ -876,7 +947,7 @@ class PhysicalPlayer:
         decel=SLIDE_FRICTION*GRAVITY
         fall=Dive(time,0.,unit,math.pi/2/FALL_TIME,time+FALL_TIME,math.hypot(*self.state[2:])/decel+GET_UP,decel,fall=True)
         control=self.control if self.control is not None and self.control.ready_at<=time else None
-        return replace(self,sway=None,dive=fall,control=control)
+        return replace(self,sway=None,spin=0.,dive=fall,control=control)
 
     def _step_gait(self, after, start, end):
         """Carry the gait, if any, with the movement model's own state."""

@@ -36,7 +36,6 @@ def physical_challenge(incident, touches, *, time_origin, defending_team):
     Speed bands are explicit model assumptions, not IFAB force limits. A glancing
     ball-first touch or fair side-on challenge can be legal; danger overrides order.
     """
-    from ball import in_box
     at=incident['time']
     ball_first=any(e.get('action')=='tackle_contact' and e['player']==incident['player']
                    and incident['swing_start']-1e-9<=time_origin+e['time']<=at+1e-9 for e in touches)
@@ -54,8 +53,27 @@ def physical_challenge(incident, touches, *, time_origin, defending_team):
         severity='careless' if speed>=.5 and (not ball_first or speed>=2) else None
     if severity is None:
         return None
-    return dict(time=at-time_origin,player=incident['player'],victim=incident['victim'],
-                position=incident['position'],ball_position=incident['ball_position'],severity=severity,ball_first=ball_first,
+    return dict(_sanction(incident,severity,time_origin,defending_team),ball_first=ball_first)
+
+
+def arm_challenge(incident, *, time_origin, defending_team):
+    """Provisional Law 12 judgement of what a player's hands did to another.
+
+    Holding is an offence once it impedes, whatever its manner; a push once it
+    is careless. Both are judged by the speed the hands took or gave, on the
+    bands of physical_challenge: model assumptions, not IFAB limits.
+    """
+    if incident['held_back']>=.3:
+        return dict(_sanction(incident,'careless',time_origin,defending_team),offence='holding')
+    speed=incident['pushed_off']
+    severity='excessive' if speed>=5 else 'reckless' if speed>=3 else 'careless' if speed>=.5 else None
+    return severity and dict(_sanction(incident,severity,time_origin,defending_team),offence='pushing')
+
+
+def _sanction(incident, severity, time_origin, defending_team):
+    from ball import in_box
+    return dict(time=incident['time']-time_origin,player=incident['player'],victim=incident['victim'],
+                position=incident['position'],ball_position=incident['ball_position'],severity=severity,
                 card={'careless':None,'reckless':'yellow','excessive':'red'}[severity],
                 restart=('penalty' if in_box(incident['position'],defending_team) else 'direct_free_kick',1-defending_team))
 

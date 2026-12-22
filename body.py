@@ -219,12 +219,30 @@ def trunk_axis(zones):
     return tuple(v/length for v in delta)
 
 
-def connected_arms(zones, forward, swing=None):
+def arm_joints(zones, side):
+    """(shoulder, elbow, wrist) of a posed arm."""
+    wrist = next(z.centre for z in zones if z.zone == side+'_hand')
+    _, upper, lower = (z.centre for z in zones if z.zone == side+'_arm')
+    elbow = tuple(2*l-w for l,w in zip(lower, wrist))
+    return tuple(2*u-e for u,e in zip(upper, elbow)), elbow, wrist
+
+
+def _between(origin, one, other, share):
+    """The end of a bone ``share`` of the way from pointing at ``one`` to ``other``."""
+    a, b = (tuple(p-o for p,o in zip(point, start)) for point,start in zip((one, other), origin))
+    turn = math.acos(max(-1., min(1., sum(u*v for u,v in zip(a, b))/math.hypot(*a)/math.hypot(*b))))
+    if math.sin(turn) < 1e-3: return tuple((1-share)*u+share*v for u,v in zip(a, b)) if turn < 1 else (a if share < .5 else b)
+    # At an even rate, however far apart the two are.
+    return tuple((math.sin((1-share)*turn)*u+math.sin(share*turn)*v)/math.sin(turn) for u,v in zip(a, b))
+
+
+def connected_arms(zones, forward, swing=None, reaching=None):
     """Repose existing arm spheres from shoulder, elbow and hand targets.
 
     ``swing`` maps a side to (shoulder, elbow) angles of a gait's arm swing:
     the upper arm turns forward from hanging along the trunk by the first,
     the forearm further forward by the second; the elbow points back.
+    ``reaching`` maps a side to (hand target, share of the way there).
     """
     from dataclasses import replace
     out = list(zones)
@@ -290,17 +308,16 @@ def connected_arms(zones, forward, swing=None):
                     mid = (low+high)/2
                     low, high = (mid, high) if clear(hand_at(mid)) else (low, mid)
                 wrist = hand_at(low)
-            out[indices[1]] = replace(zones[indices[1]], centre=tuple((a+b)/2 for a,b in zip(shoulder,elbow)))
-            out[indices[2]] = replace(zones[indices[2]], centre=tuple((a+b)/2 for a,b in zip(elbow,wrist)))
-            out[hand] = replace(zones[hand], centre=wrist)
-            continue
+        carried = (elbow, wrist) if swing and side in swing else None
+        reached = reaching.get(side) if reaching else None
         def solve(at):
             return solve_limb(shoulder, at, bend, upper, lower, max_bend=ELBOW_FLEXION)
         def allowed(elbow):
             flexion, abduction = hip_angles(shoulder, elbow, forward, side)
             return SHOULDER_FLEXION[0] <= flexion <= SHOULDER_FLEXION[1] and abduction >= SHOULDER_ABDUCTION
-        elbow, wrist = solve(target)
-        if not allowed(elbow):
+        def towards(target):
+            elbow, wrist = solve(target)
+            if allowed(elbow): return elbow, wrist
             # As at the hip: shorten the reach towards the resting arm until
             # the shoulder is back inside its range.
             hanging = tuple(s+.999*(upper+lower)*r for s,r in zip(shoulder, rest))
@@ -314,6 +331,17 @@ def connected_arms(zones, forward, swing=None):
                     elbow, wrist = candidate
                 else:
                     high = mid
+            return elbow, wrist
+        elbow, wrist = carried or towards(target)
+        if reached:
+            # Each bone turns from where it is carried to where the reach has it.
+            point, share = reached
+            # Reaching out, the elbow hangs below the arm, a little out and back.
+            bend = tuple(d+.6*o-.3*f for d,o,f in zip(rest, outward, (*forward[:2], 0.)))
+            there = towards(point)
+            bent = tuple(s+v for s,v in zip(shoulder, _between((shoulder, shoulder), elbow, there[0], share)))
+            wrist = tuple(e+v for e,v in zip(bent, _between((elbow, there[0]), wrist, there[1], share)))
+            elbow = bent
         out[indices[1]] = replace(zones[indices[1]], centre=tuple((a+b)/2 for a,b in zip(shoulder,elbow)))
         out[indices[2]] = replace(zones[indices[2]], centre=tuple((a+b)/2 for a,b in zip(elbow,wrist)))
         out[hand] = replace(zones[hand], centre=wrist)
@@ -357,6 +385,9 @@ PLACE_ACCELERATING, PLACE_BRAKING = .2, .6
 # How far the trunk, head and arms, .678 of the body's mass .18 of stature
 # above the hips, carry its centre of mass when they lean (Winter).
 TRUNK_BALANCE = .122
+# A push that a standing body's soles cannot meet (over g) has it set a foot
+# for it, if that puts the foot at least half its length further out.
+SET_FOR, SOLE_STEP = .1, .08
 # The trunk extends back at most 20° (bounded_lean): the hardest braking.
 BRAKING_LEAN = math.radians(-20)
 # Slowest walking keeps a foot down for at most about three quarters of a stride.
@@ -1086,6 +1117,14 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
                 and abs(math.remainder(facing-foot.yaw, math.tau)) > HIP_ROTATION):
             feet[side] = Foot(foot.anchor, phase, at+math.ceil(phase-at), foot.yaw)
             break
+    # Standing, it sets a foot where another body's push will be met from.
+    if math.hypot(*brace) > SET_FOR and speed < 1. and all(f.lift is None for f in feet.values()):
+        def nearer(side):
+            to = landing_point(side, position, velocity, facing, height, 0., gait.style, gait.lean, brace)
+            return -sum((t-a)*b for t,a,b in zip(to, feet[side].anchor, brace))/math.hypot(*brace)
+        side, at = max(SIDES, key=lambda s: nearer(s[0]))
+        if nearer(side) > SOLE_STEP*height:
+            feet[side] = Foot(feet[side].anchor, phase, at+math.ceil(phase+1e-9-at), feet[side].yaw)
     # The trunk lines up with the push of the ground, whose sideways part went
     # with how hard the feet pressed on it (movement.step_player_si); in the
     # air there is no push to line up with.

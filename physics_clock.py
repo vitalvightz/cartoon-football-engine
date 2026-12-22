@@ -4,13 +4,13 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from itertools import combinations
-from body import movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE, HIP_JOINT, ANKLE_PLANTARFLEXION
+from body import movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, arm_joints, footing, _settle, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE, HIP_JOINT, ANKLE_PLANTARFLEXION
 import zlib
 
 # Experimental geometry; enable only in isolated validation.
 CONNECTED_LEG_GEOMETRY = False
 from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, effective_mass_range, EFFECTIVE_MASS_RANGES, GROUND_REST_SPEED, ground_launch_speed, ground_motion, swept_contact, in_box, boundary_restart
-from movement import PhysicalPlayer, PlayerIntent, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, ballistic_vertical, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
+from movement import PhysicalPlayer, PlayerIntent, Hand, ARM_PUSH, ARM_PULL, HAND_GRIP, READY, EFFORT, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, ballistic_vertical, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
 
 
 @dataclass(frozen=True)
@@ -117,8 +117,8 @@ def body_parts(player,zones):
 
 def pressing(firsts,seconds):
     """How deep two groups of spheres overlap at most, along which horizontal
-    direction (from second to first) and at what height, or None."""
-    deepest,nx,ny,height,total=0.,0.,0.,0.,0.
+    direction (from second to first) and about which point, or None."""
+    deepest,nx,ny,total,point=0.,0.,0.,0.,[0.,0.,0.]
     for a in firsts:
         for b in seconds:
             dx,dy,dz=(u-v for u,v in zip(a.centre,b.centre))
@@ -129,9 +129,9 @@ def pressing(firsts,seconds):
             depth=reach-distance
             deepest=max(deepest,depth)
             nx+=depth*dx/distance; ny+=depth*dy/distance; total+=depth
-            height+=depth*(a.centre[2]+b.centre[2])/2
+            for k in range(3): point[k]+=depth*(a.centre[k]+b.centre[k])/2
     # The overlaps' mean direction; its length is how much of it is horizontal.
-    return (deepest,(nx/total,ny/total),height/total) if total else None
+    return (deepest,(nx/total,ny/total),tuple(p/total for p in point)) if total else None
 
 
 def caught_leg(player,limbs,other,blocks):
@@ -153,13 +153,133 @@ def caught_leg(player,limbs,other,blocks):
                     and travel[0]*gap[0]+travel[1]*gap[1]<0): return side,(gap[0]/apart,gap[1]/apart),zone.centre[2]
 
 
+def _in_frame(facing,v):
+    c,s=math.cos(facing),math.sin(facing)
+    return (c*v[0]+s*v[1],c*v[1]-s*v[0],v[2])
+
+
+def _from_frame(facing,v):
+    c,s=math.cos(facing),math.sin(facing)
+    return (c*v[0]-s*v[1],s*v[0]+c*v[1],v[2])
+
+
+# A hand presses once within 2 cm of where it goes, and slides off a push
+# more than about 40 degrees from square (friction of about .8, estimate).
+# Muscle takes about .1 s to give its force, less the faster it shortens
+# (none at about 4 m/s) and up to 1.3 times as much giving way (Hill).
+TOUCH,SLIP=.02,math.cos(math.radians(40))
+FORCE_RATE,ARM_SPEED,YIELDING=10.,4.,1.3
+
+
+def use_arms(players,time,dt,zones):
+    """(what every reaching hand does this tick, its pushes on both bodies,
+    the push each player gets ready for by meaning to push or pull).
+
+    An arm carries its force along its own line, from shoulder to hand, no
+    more than its muscles give and none once it is straight. A closed hand
+    also holds back what pulls it straight, until its grip gives. Nobody
+    means to push or pull harder than their feet and momentum can hold."""
+    hands,pushes,ready={},[],{}
+    for key,player in players.items():
+        if player.arms==(None,None)==player.hands: continue
+        down=player.dive is not None
+        able=player.bracing*player.mass
+        using=sum(want is not None for want in player.arms)
+        new=[]
+        for side,want,hand in zip(('left','right'),player.arms,player.hands):
+            other=players.get(want.player) if want and not down else None
+            if other is None and hand is None: new.append(None); continue
+            shoulder,_,wrist=arm_joints(zones(key),side)
+            full=.999*(UPPER_ARM+FOREARM)*player.height
+            palm=.04*player.height
+            goal=None
+            if other is not None:
+                trunk=[z for z in zones(want.player) if z.zone in ('torso','chest')]
+                if hand is None or hand.player!=want.player:
+                    nearest=min(range(len(trunk)),key=lambda n:math.dist(trunk[n].centre,shoulder)-trunk[n].radius)
+                    hand=Hand(want.player,nearest,_in_frame(player.facing,tuple(w-p for w,p in zip(wrist,(*player.position,0.)))))
+                zone=trunk[hand.zone]
+                skin=zone.radius+palm
+                if hand.held is None:
+                    out=tuple(s-c for s,c in zip(shoulder,zone.centre)); size=math.hypot(*out)
+                    # The arm goes out for a body about to come within its reach.
+                    coming=sum((v-u)*o for u,v,o in zip(player.state[2:],other.state[2:],out))/size
+                    if size-skin<full+palm+max(0.,coming)*READY: goal=tuple(c+skin*o/size for c,o in zip(zone.centre,out))
+                    if goal and math.dist(wrist,goal)<=TOUCH:
+                        hand=replace(hand,held=_in_frame(other.facing,tuple(g-c for g,c in zip(goal,zone.centre))),since=time,force=0.,pushed=0.,pulled=0.)
+                if hand.held is not None:
+                    normal=_from_frame(other.facing,hand.held)
+                    goal=tuple(c+n for c,n in zip(zone.centre,normal))
+                    line=tuple(g-s for g,s in zip(goal,shoulder)); length=math.hypot(*line)
+                    line=tuple(v/length for v in line)
+                    parting=sum((v-u)*n for u,v,n in zip(player.state[2:],other.state[2:],line))
+                    if want.push>=0:
+                        meant=want.push*ARM_PUSH*min(1.,max(0.,(full-length)/(.05*player.height)))
+                        meant*=min(YIELDING,max(0.,1-parting/ARM_SPEED))
+                    else:
+                        meant=want.push*ARM_PULL*min(1.,max(0.,(length-.4*full)/(.05*player.height)))
+                        meant*=min(YIELDING,max(0.,1+parting/ARM_SPEED))
+                    meant*=able
+                    away=tuple(-math.copysign(v,want.push*v) for v in line[:2]); flat=math.hypot(*away)
+                    away=tuple(v/flat for v in away) if flat else (0.,0.)
+                    ready[key]=tuple(EFFORT*player.bracing*abs(want.push)*v for v in away)
+                    if player.gait is not None and (player.gait.left.lift is None or player.gait.right.lift is None):
+                        holds=GRAVITY*min(player.grip,footing(player.gait,away,player.position,player.facing,player.height))
+                        # Moving into the push, its own momentum gives some of it too.
+                        if want.push>0: holds+=max(0.,-parting)/READY
+                        holds*=player.mass/using
+                        meant=max(-holds,min(holds,meant))
+                    force=hand.force+(meant-hand.force)*min(1.,FORCE_RATE*dt)
+                    taut=LIMB_STIFFNESS*(length-full) if want.grip and length>full else 0.
+                    force=min(force,-taut) if taut else force
+                    square=-sum(l*n for l,n in zip(line,normal))/skin
+                    if force<-want.grip*HAND_GRIP*able or not want.grip and (length>full or square<SLIP):
+                        hand=replace(hand,held=None,force=0.)     # torn loose, or slid off
+                    else:
+                        impulse=tuple(force*dt*n for n in line[:2]); given=math.hypot(*impulse)
+                        hand=replace(hand,force=force,pushed=hand.pushed+(given if force>0 else 0.),pulled=hand.pulled+(given if force<0 else 0.))
+                        pushes.append((key,want.player,impulse,goal))
+            else: hand=replace(hand,held=None,force=0.)
+            aim=1. if goal else 0.
+            left,rate=_settle(hand.share-aim,hand.rate,dt)
+            hand=replace(hand,share=aim+left,rate=rate)
+            if goal:
+                goal=_in_frame(player.facing,tuple(g-p for g,p in zip(goal,(*player.position,0.))))
+                step=math.dist(goal,hand.goal)
+                if hand.held is None and hand.share>.1 and step>ARM_SPEED*dt:
+                    # A hand moves no faster than its arm to a new place.
+                    goal=tuple(h+(g-h)*ARM_SPEED*dt/step for g,h in zip(goal,hand.goal))
+                hand=replace(hand,goal=goal)
+            new.append(None if not goal and hand.share<.005 else hand)
+        hands[key]=tuple(new)
+    return hands,pushes,ready
+
+
+def arm_contacts(players,time,ball_position):
+    """What each player's hands have done to another since they touched, as
+    evidence for the referee (discipline.arm_challenge): the speed (m/s) they
+    gave and took. Nothing here says whether it is a foul."""
+    found=[]
+    for key,player in players.items():
+        for victim in {hand.player for hand in player.hands if hand and hand.held}:
+            hands=[hand for hand in player.hands if hand and hand.held and hand.player==victim]
+            body=players[victim]
+            found.append(dict(kind='arm_contact',time=time,player=key,victim=victim,since=min(h.since for h in hands),
+                              pushed_off=sum(h.pushed for h in hands)/body.mass,held_back=sum(h.pulled for h in hands)/body.mass,
+                              position=(*body.position,0.),ball_position=ball_position))
+    return tuple(found)
+
+
 def press_players(players, time, dt):
     """Bodies touching at ``time`` push each other apart for ``dt``, equally
     and oppositely; how far each one gives way follows from its mass, its
     push on the turf and its balance."""
-    bodies,pushes,caught,awaited={},{},{},{}
+    bodies,posed,pushes,caught,awaited={},{},{},{},{}
+    def zones(key):
+        if key not in posed: posed[key]=body_zones(key,players[key],time)
+        return posed[key]
     def body(key):
-        if key not in bodies: bodies[key]=body_parts(players[key],body_zones(key,players[key],time))
+        if key not in bodies: bodies[key]=body_parts(players[key],zones(key))
         return bodies[key]
     def reach(player):
         return player.height*(1.1 if player.dive is not None else .5)
@@ -179,17 +299,26 @@ def press_players(players, time, dt):
                 # A planted leg is swept along by the body that hits it.
                 speed=sum((v-u)*n for u,v,n in zip(players[key].state[2:],players[other].state[2:],normal))
                 impulse=tuple(SWEPT_MASS*players[key].mass*speed*n for n in normal)
-                pushes.setdefault(key,[]).append((impulse,height))
-                pushes.setdefault(other,[]).append((tuple(-i for i in impulse),height))
+                pushes.setdefault(key,[]).append((impulse,height,0.))
+                pushes.setdefault(other,[]).append((tuple(-i for i in impulse),height,0.))
         for stiffness,one,other in ((CONTACT_STIFFNESS,firm_a,firm_b),(LIMB_STIFFNESS,limbs_a,firm_b+limbs_b),(LIMB_STIFFNESS,firm_a,limbs_b)):
             touch=pressing(one,other)
             if touch is None: continue
-            depth,normal,height=touch
-            speed=sum(v*n for v,n in zip(closing,normal))
+            depth,normal,(*point,height)=touch
+            # How far the push passes to the left of each body's long axis.
+            arms=[(point[0]-p.position[0])*normal[1]-(point[1]-p.position[1])*normal[0] for p in (first,second)]
+            speed=sum(v*n for v,n in zip(closing,normal))+second.spin*arms[1]-first.spin*arms[0]
             force=stiffness*max(0.,depth+CONTACT_DAMPING/CONTACT_STIFFNESS*speed*min(1.,depth/SETTLED_DEPTH))
             impulse=tuple(force*n*dt for n in normal)
-            pushes.setdefault(a,[]).append((impulse,height))
-            pushes.setdefault(b,[]).append((tuple(-i for i in impulse),height))
+            pushes.setdefault(a,[]).append((impulse,height,force*dt*arms[0]))
+            pushes.setdefault(b,[]).append((tuple(-i for i in impulse),height,-force*dt*arms[1]))
+    hands,given,ready=use_arms(players,time,dt,zones)
+    awaited={**awaited,**ready}
+    for key,other,impulse,at in given:
+        for one,sign in ((other,1),(key,-1)):
+            i=tuple(sign*v for v in impulse); p=players[one].position
+            pushes.setdefault(one,[]).append((i,at[2],(at[0]-p[0])*i[1]-(at[1]-p[1])*i[0]))
+    players={key:replace(player,hands=hands[key]) if key in hands else player for key,player in players.items()}
     return {key:player.pushed(pushes.get(key,()),time,dt,caught.get(key)) if key in pushes or key in caught or player.sway is not None
             else replace(player,awaited=awaited.get(key,(0.,0.))) if key in awaited or any(player.awaited) else player
             for key,player in players.items()}
@@ -407,7 +536,9 @@ def body_zones(key,player,time,*,include_control=True):
         # The arms swing in the plane of the trunk, turned into a curve.
         upper=(body_frame(player.facing+trunk_turn(player.gait))[0]
                if player.gait is not None and player.jump is None else forward)
-        zones = connected_arms(zones,upper,swing)
+        reach={side:(tuple(p+v for p,v in zip((*player.position,0.),_from_frame(player.facing,hand.goal))),hand.share)
+               for side,hand in zip(('left','right'),player.hands) if hand is not None}
+        zones = connected_arms(zones,upper,swing,reach)
     return dive_zones(zones,player,time)
 
 
