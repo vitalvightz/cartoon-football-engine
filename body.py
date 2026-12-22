@@ -317,22 +317,40 @@ TRUNK_LEVELS = dict(pelvis=.55, waist=.62, ribs=.70, chest=.78)
 SKULL = .0125
 
 
+# How much a limb's thickness still varies between men of one height and weight
+# (standard deviation, of the thickness), and how a big upper arm goes with a big
+# forearm: 1,464 men under 36 of 20-27 kg/m^2 (ANSUR II).
+LIMB_SPREAD = dict(thigh=.031, shin=.039, upper=.051, fore=.040)
+FOREARM_WITH_ARM = .66
+
+
+def own_limbs(key):
+    """How thick a player's own limbs are for its size, times the norm's, as in
+    ``LIMB_SPREAD``: drawn once, within two standard deviations."""
+    import random
+    rng = random.Random(f'{key}:limbs')
+    z = {part: max(-2., min(2., rng.gauss(0., 1.))) for part in LIMB_SPREAD}
+    z['fore'] = max(-2., min(2., FOREARM_WITH_ARM*z['upper']+math.sqrt(1-FOREARM_WITH_ARM**2)*z['fore']))
+    return tuple(1+spread*z[part] for part,spread in LIMB_SPREAD.items())
+
+
 @functools.lru_cache(maxsize=256)
-def build(height, mass):
+def build(height, mass, limbs=(1.,)*4):
     """{part: (radius, half breadth beyond it)} of a body of that size, m."""
     heavy = mass/height**2/AVERAGE_BUILD
     slim = height*(height/AVERAGE_STATURE)**SLIMMER
-    size = {part: slim*share*heavy**power for part,(share,power) in THICK.items()}
+    own = dict(zip(LIMB_SPREAD, limbs))
+    size = {part: slim*share*heavy**power*own.get(part, 1.) for part,(share,power) in THICK.items()}
     wide = {part: (slim*share*heavy**power-math.tau*size[part])/4 for part,(share,power) in GIRTH.items()}
     return {part: (radius, wide.get(part, 0.)) for part,radius in size.items()}
 
 
-def bones(zones, height, mass):
+def bones(zones, height, mass, limbs=(1.,)*4):
     """A posed body's collision parts: a capsule round each bone, across the
     body for the trunk's, as thick as its owner is. Boots keep their
     spheres; a hand is its wrist until ``with_hands``."""
     from dataclasses import replace
-    size = build(height, mass); by = {}
+    size = build(height, mass, limbs); by = {}
     for z in zones: by.setdefault(z.zone, []).append(z)
     out = []
     def bone(like, upper, lower, part, zone=None):
@@ -1083,6 +1101,7 @@ class Style:
     air_uneven: float = 0.
     air_bend: float = math.radians(85)
     air_ahead: float = math.radians(15)
+    limbs: tuple = (1.,)*4        # how thick its limbs are for its size; see own_limbs
 
 
 STYLE = Style()
@@ -1157,7 +1176,7 @@ def movement_style(key, preset=None, balance=None):
     values['arm_asymmetry'] = max(-MAX_ASYMMETRY, min(MAX_ASYMMETRY, values['arm_asymmetry']))
     if balance is not None:
         values['arm_balance'] = ARM_BALANCE[0]+(ARM_BALANCE[1]-ARM_BALANCE[0])*min(1., max(0., balance/99))
-    return Style(**values)
+    return Style(**values, limbs=own_limbs(key))
 
 
 @dataclass(frozen=True)

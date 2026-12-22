@@ -2336,6 +2336,21 @@ class BodyShapeTests(unittest.TestCase):
         head,neck=(next(z for z in zones if z.zone==name) for name in ('head','neck'))
         self.assertLess(math.dist(nearest_part(neck,head.centre).centre,head.centre),head.radius)
 
+    def test_players_of_one_size_differ_a_little_as_men_do(self):
+        import statistics as st, physics_clock as pc
+        from body import movement_style, LIMB_SPREAD
+        from movement import PhysicalPlayer, PlayerIntent
+        own=[movement_style(f'p{i}').limbs for i in range(1500)]
+        for spread,values in zip(LIMB_SPREAD.values(),zip(*own)):
+            self.assertAlmostEqual(st.mean(values),1.,delta=.004); self.assertAlmostEqual(st.pstdev(values),spread,delta=.006)
+            self.assertLess(max(abs(v-1) for v in values),2*spread+1e-9)
+        def radii(key,**more):
+            player=pc.with_gait(key,PhysicalPlayer((20.,34.,0.,0.),0.,PlayerIntent((20.,34.),0.,0.,0.),**more),0.)
+            with unittest.mock.patch('physics_clock.CONNECTED_LEG_GEOMETRY',True): return {z.zone:z.radius for z in pc.body_zones(key,player,0.)}
+        self.assertNotEqual(radii('Finn')['left_shin'],radii('Peppa')['left_shin'])
+        self.assertEqual(radii('Finn'),radii('Finn',strength=99))       # its attributes have no say
+        self.assertGreater(radii('Finn',mass=90.)['left_shin'],radii('Finn')['left_shin'])
+
 
 class WeightTests(unittest.TestCase):
     """Balance and spin come from where the body's parts are."""

@@ -338,7 +338,7 @@ def forearm_bar(player,side,shoulder,spot,trunk):
         rest=math.sqrt(upper*upper-depth*depth)
         elbow=tuple(s-depth*o-rest*math.sin(back)*a for s,o,a in zip(shoulder,off,along))+(shoulder[2]-rest*math.cos(back),)
         wrist=tuple(e+fore*math.cos(BAR_UP)*a for e,a in zip(elbow,along))+(elbow[2]+fore*math.sin(BAR_UP),)
-        depth=max(-.5*upper,min(.7*upper,depth+bar_gap(elbow,wrist,trunk,build(h,player.mass)['fore'][0])))
+        depth=max(-.5*upper,min(.7*upper,depth+bar_gap(elbow,wrist,trunk,build(h,player.mass,limb_sizes(player))['fore'][0])))
     return elbow,wrist
 
 
@@ -426,7 +426,7 @@ def use_arms(players,time,dt,zones):
                 folds=want.push>=0 and not want.grip and near<(BAR_OUT if hand.bar>.5 else BAR_IN)*player.height
                 folded=forearm_bar(player,side,shoulder,at_bar,trunk) if folds or hand.bar>.005 else None
                 # Where the forearm no longer gets to it, the hand goes out to it instead.
-                fore=build(player.height,player.mass)['fore'][0]
+                fore=build(player.height,player.mass,limb_sizes(player))['fore'][0]
                 folds=folds and folded is not None and bar_gap(*folded,trunk,fore)<TOUCH
                 left,rate=_settle(hand.bar-folds,hand.bar_rate,dt)
                 hand=replace(hand,bar=clamp(folds+left,0.,1.),bar_rate=rate,folded=folded and tuple(
@@ -1107,7 +1107,7 @@ def fall_shift(player,time,zones):
     """How far a falling body's hips are above (below: negative) standing: its
     legs give way at a steady rate until trunk or hips meet the turf."""
     dive=player.dive; t=time-dive.launched_at; takes=dive.landing_at-dive.launched_at
-    rests=max(radius-z for (_,_,z),radius in dive_points([z for z in (zones if any(z.zone=='neck' for z in zones) else bones(zones,player.height,player.mass)) if z.zone in ('head','neck','torso','chest')],player,time))
+    rests=max(radius-z for (_,_,z),radius in dive_points([z for z in (zones if any(z.zone=='neck' for z in zones) else bones(zones,player.height,player.mass,limb_sizes(player))) if z.zone in ('head','neck','torso','chest')],player,time))
     if dive.curl:
         # Curled up, it goes over on its knees and feet as well.
         hip=HIP_CENTRE*player.height
@@ -1279,6 +1279,10 @@ def dive_zones(zones,player,time):
                  for zone,(point,_) in zip(zones,points))
 
 
+def limb_sizes(player):
+    return (STYLE if player.gait is None else player.gait.style).limbs
+
+
 def with_gait(key,player,time):
     """Start a player's gait at a fixed, player-specific point of the stride."""
     if player.gait is not None: return player
@@ -1420,7 +1424,7 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
             lying=slide_turn(player.dive,tuple(a-b for a,b in zip(shoulder_joint(zones,side,player.height),hip)),time)
             high=(1-out)*HIP_CENTRE+out*SLIDE_HIP
             # Once its shoulder is no higher than its elbow is long, it lies on its forearm.
-            over=lying[2]+high*player.height-build(player.height,player.mass)['upper'][0]
+            over=lying[2]+high*player.height-build(player.height,player.mass,limb_sizes(player))['upper'][0]
             wide=max(SLIDE_HAND,math.sqrt(max(0.,UPPER_ARM**2-(over/player.height)**2))+FOREARM*(over<UPPER_ARM*player.height))*player.height
             beside=[wide*(1 if side=="right" else -1)*r for r in right]
             hand=(lying[0]+beside[0],lying[1]+beside[1],(WRIST_OFF-high)*player.height)
@@ -1443,7 +1447,7 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
         aside={side:_from_frame(player.facing,v) for side,v in zip(('left','right'),player.aside) if v}
         zones = connected_arms(zones,upper,swing,reach,aside)
         if fallen: zones=tucked_head(zones,player,time)
-    if CONNECTED_LEG_GEOMETRY: zones=bones(zones,player.height,player.mass)
+    if CONNECTED_LEG_GEOMETRY: zones=bones(zones,player.height,player.mass,limb_sizes(player))
     def handed(zones):
         if not CONNECTED_LEG_GEOMETRY: return zones
         return with_hands(zones,player.height,body_frame(player.facing)[0],player.wrists)
