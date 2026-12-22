@@ -240,7 +240,9 @@ def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None
         _,held,loose=fallen
         shin_pitch=-math.atan2(sum(a*b for a,b in zip(shin_axis,forward[:2])),shin_axis[2])
         # Toes half pointed once nothing presses on the sole.
-        pitch+=held*(foot_pitch[0]-pitch)+loose*(shin_pitch-ANKLE_PLANTARFLEXION/2-pitch)
+        given,_,*on_shin=foot_pitch
+        if on_shin: given+=shin_pitch
+        pitch+=held*(given-pitch)+loose*(shin_pitch-ANKLE_PLANTARFLEXION/2-pitch)
         roll*=(1-held)*(1-loose)
     elif foot_pitch is not None:
         # A boot keeps the pitch its gait gives it, but for its share in an action.

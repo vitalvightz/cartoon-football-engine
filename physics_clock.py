@@ -1005,7 +1005,7 @@ def gait_feet(zones,player,time,include_control,neutral):
         if side not in free and away.get(name,1.)==1.: continue
         feet=[z for z in (zones if side in free else neutral) if z.zone==name]
         middle=tuple(sum(z.centre[i] for z in feet)/len(feet) for i in range(3))
-        target,pitch,_=gait_foot(player.gait,side,player.position,player.stride_velocity,player.facing,player.height,time,drop)
+        target,pitch,bent=gait_foot(player.gait,side,player.position,player.stride_velocity,player.facing,player.height,time,drop)
         if falling:
             # Its feet stay on the turf as its hips go down, so its knees
             # bend, until the legs come to lie as the body does.
@@ -1022,7 +1022,8 @@ def gait_feet(zones,player,time,include_control,neutral):
             gone=player.aside[2 if side=='left' else 3]; gone=_from_frame(player.facing,gone) if gone else (0.,0.,0.)
             shift_=tuple((1-away.get(name,0.))*(a+loose*(b-a)+g-m) for a,b,m,g in zip(planted,lies,middle,gone))
             zones=tuple(replace(z,centre=tuple(c+d for c,d in zip(z.centre,shift_))) if z.zone==name else z for z in zones)
-            pitches[side]=pitch,1.
+            # Off the turf its boot hangs from the shin it falls with.
+            pitches[side]=(pitch,1.) if getattr(player.gait,side).lift is None else (bent,1.,True)
             continue
         # A slide's legs lie out straight, toes pointed; it leads with its ankle locked.
         lead,trail=(player.dive.lead,player.dive.trail) if player.dive else (None,None)
@@ -1069,7 +1070,8 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
                    else zones)
         forward,right,_=body_frame(player.facing)
         ground=player.jump.sample(time)[0] if player.jump else 0.
-        yaws,pitches,knees={},{},{}
+        # Down on the turf no planted boot turns a slider's knees.
+        yaws,pitches,knees={},{},dict.fromkeys(('left','right'),forward) if player.dive is not None and player.dive.lead else {}
         propping=player.dive is not None and player.dive.lead and player.dive.trail=='fold'
         if propping:
             # The folded leg lies on its outside, knee out.
