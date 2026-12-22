@@ -437,6 +437,18 @@ def strike_error(technique,placement,balance,composure,pressure):
             1+5*error+3*stability+4*stress)
 
 
+def touch_spread(first_touch,composure,pressure=0.):
+    """How far off its plan a receiving foot usually is: late (s), aside and high (m), too firm (share).
+
+    A skilled hand meets a moving ball within about 20 ms and 5 mm, at best 6-12 ms
+    (Brenner & Smeets 2009). How it widens with the rating is estimated, so that
+    traps leave the ball as fast as measured (Tahara 2013).
+    """
+    lapse=1-clamp(first_touch,1,99)/100
+    stress=1+clamp(pressure,0,1)*(1-clamp(composure,1,99)/100)
+    return tuple(stress*(best+more*lapse) for best,more in ((.007,.045),(.005,.045),(.005,.045),(.05,.5)))
+
+
 def strike_velocity(kind,direction,shot_power,technique,rng,foot=1,placement=70,composure=70,balance=70,pressure=0,incoming=(0,0,0),aim_elevation=None):
     speed,elevation,side,top=STRIKES[kind]
     error=1-clamp(technique,1,99)/100
@@ -609,9 +621,9 @@ GROUND_REST_SPEED=.8
 
 
 def player_contact_restitution(event):
-    # Provisional cushioning coefficient; only a deliberate cushioning
-    # action can modify passive restitution. This is not a success probability.
-    return .55*(1-event['control_quality']) if event.get('action') in ('foot_control','sole_control','ground_receive','thigh_control','chest_control','hand_save') else .55
+    # Provisional cushioning coefficient of a sole and of a keeper's hands. A foot,
+    # thigh or chest that receives a ball cushions it by moving (plan_receiving_control).
+    return .55*(1-event['control_quality']) if event.get('action') in ('sole_control','hand_save') else .55
 
 
 def _slip_normal(velocity,spin,normal,surface_velocity):
@@ -622,21 +634,13 @@ def _slip_normal(velocity,spin,normal,surface_velocity):
 
 
 def player_contact_response(state,event,body_mass,*,restitution=None,friction=.2,surface=None):
-    """Resolve an actual contact; routine ground receiving is an active technical touch.
+    """Resolve an actual contact.
 
     Other surfaces touching the ball at that instant (the pitch under a ball
     on the ground, and any limb the event lists as a companion) are resolved
     in the same solve. When the primary contact alone already leaves the ball
     moving off every one of them, the joint solution is that single result.
     """
-    if event.get('action')=='ground_receive' and state.position[2]<=BALL_RADIUS and not state.velocity[2]:
-        # Provisional capacity: up to 12 m/s of relative ball-speed change,
-        # scaled by technique. Not a measured human limit or a success roll.
-        relative=tuple(v-u for v,u in zip(state.velocity,event['surface_velocity']))
-        speed=math.hypot(*relative)
-        fraction=min(1.,12.*event['control_quality']/speed) if speed else 1.
-        return (tuple(v-fraction*r for v,r in zip(state.velocity,relative)),
-                tuple(w*(1-fraction) for w in state.spin))
     primary=dict(normal=event['normal'],surface_velocity=event['surface_velocity'],
                  restitution=player_contact_restitution(event) if restitution is None else restitution,
                  friction=friction,body_mass=body_mass)
@@ -663,7 +667,6 @@ def contact_impulse_envelope(state,event,*,restitution=None,friction=.2):
     """Return a deterministic impulse sensitivity envelope for a player contact.
 
     The player's provisional effective-mass interval is evaluated at both bounds.
-    Ground receiving uses the same mass-independent active touch at either bound.
     This is diagnostic shadow data: it does not mutate the player or claim control.
     """
     if event is None or event.get('kind')!='player_contact':
@@ -684,7 +687,7 @@ def contact_impulse_envelope(state,event,*,restitution=None,friction=.2):
         velocity,spin=player_contact_response(state,event,mass,restitution=restitution,friction=friction)
         results.append(dict(body_mass=mass,velocity=velocity,spin=spin))
     return dict(min_mass=results[0],max_mass=results[1],
-                mass_range=mass_range,model='provisional_ground_receive' if event.get('action')=='ground_receive' and state.position[2]<=BALL_RADIUS and not state.velocity[2] else 'provisional_effective_mass_bounds')
+                mass_range=mass_range,model='provisional_effective_mass_bounds')
 
 
 

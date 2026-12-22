@@ -295,3 +295,18 @@ SCN.update({f'lone_header_again_{n}':(f'Same player, jump {n+1}','P','x',(lambda
 # A jump pushed each way at 1.5 m/s (he faces the x axis).
 SCN.update({f'lone_header_{n}':(f'Jumping {n}','P','x',(lambda v: lambda:HEADER('p1',push=v))(v),-50,(.8,1.5))
             for n,v in dict(ahead=(1.5,0.),back=(-1.5,0.),left=(0.,1.5),right=(0.,-1.5)).items()})
+def TOUCH(rating,speed=12.5,luck=(1.,1.,-1.,1.),secs=1.6):
+    """A rolling pass to a waiting player's foot, which is as far off its plan
+    as this rating's usually is, each time in the same way."""
+    from ball import touch_spread
+    surface=replace(pc.DEFAULT_SURFACE,sliding=True); a=pc.with_gait('a',body(D,20,34,0,0,(20,34),0.),0.); struck,used,rows={},{},[]
+    ball=BallState((20.2+.9*speed,34.17,BALL_RADIUS),(-speed,0.,0.),(0.,-speed/BALL_RADIUS,0.))
+    pl={'a':pc.plan_receiving_control(ball,a,'a',limits=L,time_origin=0.,reaction_delay=.25,surface=surface,
+                                      miss=tuple(n*s for n,s in zip(luck,touch_spread(rating,70))))}
+    while ball.elapsed<secs:
+        struck=pc.still_struck(ball,pl,struck,ball.elapsed,L); ball,pl,ev=pc.advance_tick(ball,pl,limits=L,body_contacts=True,exclude_zones=struck,time_origin=0.,surface=surface)
+        for e in ev:
+            if e['kind']=='player_contact': e=pc.consume_deliberate(e,pl,used); ball=pc.resolve_contact(ball,e,'mid_mass',surface,pl,ball.elapsed); struck[e['player'],e['zone']]=ball.elapsed
+        rows.append((ball.elapsed,pl,ball))
+    return rows
+SCN.update({f'lone_touch_{r}':(f'First touch rated {r}: a hard pass, the same bad luck','Receiver','x',(lambda r=r:TOUCH(r)),-75,(-.3,.4)) for r in (40,70,95)})
