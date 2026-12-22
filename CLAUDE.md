@@ -2,11 +2,11 @@
 
 ## Plugin Usage
 
-Automatically use relevant available plugins:
+Use plugins selectively, only where a task needs them:
 
 - **Superpowers:** planning, debugging, implementation and testing.
 - **Code Simplifier:** minimal, maintainable code and removal of unnecessary complexity.
-- **GitHub:** repository inspection, history and pull requests.
+- **GitHub:** repository inspection, history and pull requests. Use the Git CLI if the plugin is unavailable.
 - **Consensus, Bio Research and Deep Research:** scientific validation of physics, biomechanics, physiology and football mechanics.
 - **Skill Creator:** reusable workflows where beneficial.
 - **Design:** visualisation and interface development.
@@ -21,5 +21,10 @@ Automatically use relevant available plugins:
 - Inspect actual simulated movements in slow motion and from multiple angles where necessary.
 - Investigate unrealistic movement even when tests pass.
 - Avoid cosmetic corrections that conceal physical flaws.
-- Avoid unnecessary plugin calls, duplicated research, excessive agent usage and redundant testing.
-- Use targeted tests rather than full-match benchmarks unless requested.
+
+## Token Efficiency
+
+- Reuse existing research before searching again.
+- Render only the physical scenarios relevant to the change.
+- Run targeted tests before any broader validation; no full-match benchmarks unless requested.
+- Avoid redundant agents, audits, testing and repeated explanations.
