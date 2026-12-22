@@ -20,6 +20,33 @@ def misconduct_risk(p, stats, k):
     q=p(k)
     return (.5+q['dirtiness']/20)*(1.5-q['professionalism']/20)*(1.5-q['temperament']/20)*(.65 if stats[k]['yellow'] else 1)
 
+# Breaking the rules on purpose: what it can gain, how likely a referee is to
+# see it, and how much of it is temper rather than calculation, all 0-1
+# (estimates).
+BREACHES = {'tactical trip': (.9, .95, .2), 'shirt pull': (.7, .7, .3), 'holding': (.6, .6, .2),
+            'obstruction': (.5, .6, .1), 'deliberate handball': (.8, .9, 0.), 'simulation': (.6, .5, 0.),
+            'off-ball holding': (.3, .25, .4), 'off-ball retaliation': (0., .7, .8), 'time wasting': (.5, .5, 0.)}
+
+def temptation(q, kind, *, judgement, composure, booked=False, stake=0., own_box=False):
+    """How willing a player is to do ``kind`` on purpose, about .7 on average.
+
+    It sets only what he means to do: his body carries it out, and the referee
+    judges what he sees without knowing who is dirty. Dirtiness is the
+    appetite and professionalism the conscience; temperament and aggression
+    are the temper. Decisions weigh the gain against being caught, which costs
+    more on a yellow card or in his own box. As more hangs on the match
+    (``stake`` 0-1) the gain grows, and without composure the risk is forgotten.
+    """
+    gain, seen, hot = BREACHES[kind]
+    cold = (.5+q['dirtiness']/20)*(1.5-q['professionalism']/20)
+    temper = (1.5-q['temperament']/20)*(.5+q['aggression']/99)
+    fear = seen*(1+booked+.5*own_box)*(1-stake*(1-composure))
+    return cold**(1-hot)*temper**hot*math.exp(judgement*(gain*(1+.5*stake)-fear))
+
+def sees(kind, strictness, roll):
+    """Whether the referee sees a deliberate breach; nothing about who did it."""
+    return roll < min(1., BREACHES[kind][1]*strictness)
+
 def foul_type(has, discipline_rng, eff, p, k,v,severity,straight,caution):
     physical=1+has(k,'physical'); aggressive=1+has(k,'aggressive')
     if straight:
@@ -35,8 +62,9 @@ def physical_challenge(incident, touches, *, time_origin, defending_team):
 
     Speed bands are explicit model assumptions, not IFAB force limits. A glancing
     ball-first touch or fair side-on challenge can be legal; danger overrides order.
+    Whoever steps into an opponent's way may do so to shield a ball within
+    playing distance, and otherwise impedes them (evidence ``moved_in``).
     """
-    from ball import in_box
     at=incident['time']
     ball_first=any(e.get('action')=='tackle_contact' and e['player']==incident['player']
                    and incident['swing_start']-1e-9<=time_origin+e['time']<=at+1e-9 for e in touches)
@@ -44,6 +72,8 @@ def physical_challenge(incident, touches, *, time_origin, defending_team):
     shoulder=incident['technique']=='shoulder'
     # Approximate playing distance, not a collider or an automatic ball touch.
     near=math.dist(incident['position'][:2],incident['ball_position'][:2])<=1.3
+    if incident.get('moved_in'):
+        return None if near else dict(_sanction(incident,'careless',time_origin,defending_team),ball_first=False,offence='impeding')
     if speed>=5:
         severity='excessive'
     elif speed>=3 or (not shoulder and incident['zone'].endswith('_thigh') and speed>=2):
@@ -54,8 +84,27 @@ def physical_challenge(incident, touches, *, time_origin, defending_team):
         severity='careless' if speed>=.5 and (not ball_first or speed>=2) else None
     if severity is None:
         return None
-    return dict(time=at-time_origin,player=incident['player'],victim=incident['victim'],
-                position=incident['position'],ball_position=incident['ball_position'],severity=severity,ball_first=ball_first,
+    return dict(_sanction(incident,severity,time_origin,defending_team),ball_first=ball_first)
+
+
+def arm_challenge(incident, *, time_origin, defending_team):
+    """Provisional Law 12 judgement of what a player's hands did to another.
+
+    Holding is an offence once it impedes, whatever its manner; a push once it
+    is careless. Both are judged by the speed the hands took or gave, on the
+    bands of physical_challenge: model assumptions, not IFAB limits.
+    """
+    if incident['held_back']>=.3:
+        return dict(_sanction(incident,'careless',time_origin,defending_team),offence='holding')
+    speed=incident['pushed_off']
+    severity='excessive' if speed>=5 else 'reckless' if speed>=3 else 'careless' if speed>=.5 else None
+    return severity and dict(_sanction(incident,severity,time_origin,defending_team),offence='pushing')
+
+
+def _sanction(incident, severity, time_origin, defending_team):
+    from ball import in_box
+    return dict(time=incident['time']-time_origin,player=incident['player'],victim=incident['victim'],
+                position=incident['position'],ball_position=incident['ball_position'],severity=severity,
                 card={'careless':None,'reckless':'yellow','excessive':'red'}[severity],
                 restart=('penalty' if in_box(incident['position'],defending_team) else 'direct_free_kick',1-defending_team))
 

@@ -1,0 +1,160 @@
+# Body module audit (2026-12-22)
+
+The audit covers the body in pull request #10 (`b8e3c8c`), before any fix. What has been fixed since is just below; the rest describes the body as it was.
+
+## Fixed since
+
+Recommendations 1-5 and 7-9, and turning on the spot from 6. Harder elbows, knees and heads are in too. Still open, in the agreed order: the rest of 6, then 10.
+
+| | Before | Now |
+|---|---|---|
+| Swinging ankle, 5 m/s run | bent up to 84° | 6° |
+| Planted ankle, 90° cut | 57° | 32° |
+| RMS ankle error against runners, 2.5/3.5/4.5 m/s | 33/40/46° | 8/10/12° |
+| Foot twisted on the shin, hips backed in | 50° | 9° |
+| 180° turn on the spot | feet slide round, 2 mm off the turf | three steps, 4-9 cm off the turf, about .7 s |
+| Standing jump | frozen, straight legs | dips to about 90° at the knee, arms back then up, tucks to 68°, lands and gives to about 55° |
+| Jump off a run | frozen, feet together | off one foot, leading thigh about 45° up, trailing leg 30° back, runs on |
+| Collision body, 1.80 m: 62 / 78 / 95 kg | 121 L for everyone | 60 / 77 / 93 L (real bodies: about 58 / 73 / 89) |
+| Shoulder width, 1.80 m, 78 kg | 648 mm | 530 mm (517 measured) |
+| Gaps at the elbow, knee, ankle and neck | 20-34% of each bone bare | none |
+| Boot | six separate balls, instep 1.6 cm too low | seven joined bars and studs, 1.5 mm off the mean of 91 scanned feet where a level foot meets a ball |
+| Where a level foot pushes the ball, 48 spots along both sides, 0-9 cm up | not compared | 5° sideways and 7° up from the mean real foot (rms); one real foot is 4° from another |
+| Going over on bent legs with the feet turned out 25-45° | knees jump 5-13 cm in one tick | none |
+| Trunk push in a charge at 3.7 m/s | 2.7-3.1 kN, 137-151 N s | 2.9 kN, 141-147 N s (measured, Seminati et al. 2016: 2.8 kN, 170 N s) |
+
+![Run and cut](images/fix_ankles.jpg)
+![Turning on the spot](images/fix_turn.jpg)
+![Standing jump](images/fix_jump.jpg)
+![Jump off a run](images/fix_run_jump.jpg)
+![Collision body by weight](images/fix_body.jpg)
+![Shielding, collision bodies](images/fix_body_shield.jpg)
+![Sliding tackle, collision bodies](images/fix_body_slide.jpg)
+
+The body is one capsule per bone (five across the trunk), with girths fitted to 1,807 men under 36 of BMI 18.5-28 (ANSUR II) and scaled by height and weight. An arm is as thick at the wrist as at the elbow.
+
+![Three scanned feet, the boot before and after](images/fix_boot.jpg)
+![Boot through a running step, from outside and inside](images/fix_boot_run.jpg)
+
+**Boots** (`body.boot_parts`) are seven bars: inside, outside, instep, heel, big toe, little toes and a cap round the toe tips, with three rows of studs under the heel, the ball of the foot and the toes. The toes bend at their roots, and the inside bar leaves the sole for the arch. Sizes are fitted to 91 feet scanned in 3D under full body weight (Schuster et al.), in a boot; more bars came no closer. The studs, 12 mm (firm-ground boots: 10-12), sink into the turf, so they hold nobody up and no touch is planned from them, but a ball under the sole or a leg meets them first.
+
+- A real foot flat on the turf does not push the ball straight: swung square to its inside edge it pushes it 5-21° towards the toes and 4-32° up, depending on where along the foot. The boot is within 9 and 13° of that, and is not made to push straight.
+- Moving that contact a centimetre along the inside of the foot turns the push by up to 12°; real feet, 11° at the median and 18° at nine in ten.
+- Estimates: the sole's 12 mm, and where the studs sit. The upper's 3 mm is leather (1.75-2.6 mm measured) and a sock. The plate has a groove of up to 3 mm between its bars. A ball dropped on the outer half of the forefoot can turn 17° over half a centimetre (real feet: 14° at nine in ten).
+- A tick takes 5% less for a player alone and 10% less for two pressing than before the boot, and 4% more dribbling: parts out of each other's reach are no longer compared.
+
+Scanned feet: R. Schuster, "Foot shape, deformation and plantar aponeurosis stiffness", The University of Queensland (data collection, doi [10.48610/a559c92](https://doi.org/10.48610/a559c92)), re-used with acknowledgement; drawn here from the scans. Studs: [Appl Bionics Biomech 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5480019). Upper: doi 10.1088/1757-899X/50/1/012028.
+
+![Hands](images/fix_hands.jpg)
+
+A hand bends, tilts and twists at the wrist within measured ranges, has its own weight, and is held by muscles of 1.2 N m/rad when loose and 26 locked. It is loose with nothing to do, locks to push, grip, land, stop a ball or brace, opens wide on its way to a grab and shuts on contact. How firm, closed, spread and turned it is belongs to each player's running style and own variation (`body.STYLE_SPREAD`): those spreads are estimates from photos, not measurements. To the solver a hand is one capsule; the fingers are drawn from its state. The forearm's taper at the wrist is only drawn.
+
+![Arms and lean in the air: jumps each way, and two header duels](images/fix_arms_lean.jpg)
+
+**In the air** the arms are up, bent about square and uneven, ahead as the body rises and driven back as it falls. Each player has their own way, and no two jumps are alike: the less balance and freshness and the harder the jump, the wilder. A free arm holds off a rival alongside, as hard as its player is brave. **Shielding**, a guarding arm folds to a forearm bar once the other's body is too near for a hand, and pushes only where the forearm touches.
+
+**A jump's push along the turf** is given by the legs over the drive, no harder than the boots grip, in any direction and on top of a run. The trunk leans the way it jumps because of that push, not by a rule: 9-13° for 1.5 m/s sideways (measured in headers to the side: about 10°, J-STAGE jssfenfs 5-7). Springing beside a rival they see or feel, brave and strong players tip up to about 16° into them and timid ones a little away. How the attributes count, and the size of the variation, are estimates.
+
+![Balance and spin, before and after](images/fix_balance.jpg)
+
+**Balance and spin** come from the pose (`body.weigh`): each part's share of the mass, centre and radii of gyration from de Leva 1996, on the collision bones, every tick. A standing 76 kg body comes to 1.30 kg m² about its long axis (measured: 1.2-1.4) with its centre at 56.6% of its height in boots; running, 1.4-4.5 as its limbs go out and in. That inertia replaces the fixed 1.2, and an estimate for bodies in the air. Pushes turn a body about its real centre, how far its feet can hold it is measured from there, and a turn speeds up as the limbs come in. A jogger clipped from the side used to spin at 2-4 rad/s and now does at 0.2-1.1; a player holding another back leans away and keeps his feet, where both used to go down. How hard a knock topples a standing player has not moved: about 2 m/s, give or take a few tenths by where in the stride it lands. A foot stopped in mid-swing also stays where it is, where its ankle used to jump by up to 20 cm in one tick.
+
+![How hard the body is, front, side and back](images/fix_firm.png)
+
+**How hard each spot is** (`body.firmness`, drawn by `draw.py firm`): 10 kN/m on the belly to 150 on the skull, by region from ISO/TS 15066. Bone lies under the skin only at the elbow's point and the kneecap (44 mm across, measured); the inside of the elbow, the back of the knee and the calf are muscle. Estimates: that those two are as hard as the skull, the elbow point's 25 mm, how far the soft spots reach.
+
+- The ball (35 kN/m, springs back with .8 of its speed) and the spot it hits are squashed by the same push, and only the ball gives it back. That makes .72 off a forehead, where players' headers gave .7 +- .11, with nothing fitted; every part gave .55 before. A 15 m/s ball now leaves a kneecap at 9.4 m/s (was 7.0), a forehead at 8.8 (6.4), a chest at 7.2 (7.7) and a belly at 5.4 (7.9). `ball.py` is unchanged. Boots keep the one value the touches are planned with.
+- A knock hurts as the push it would make: by its speed, by how hard both spots are, and by the limb's own swing. Heads meeting at 4 m/s hurt as a shoulder does at 9. Bodies push each other as hard as before, as an elbow folds.
+
+![Pelvis, waist and neck, before and after](images/fix_spine.jpg)
+
+**Pelvis, waist and neck** (`body.spine`, `body.shoulders_turn`, `physics_clock.use_neck`): the pelvis turns and tilts with the hips, the ribs turn against it with the arms (up to 43°), the back rounds when a player chooses to bend, and the head looks at the ball, leads a turn, and brings the ribs along past 50°. Ranges are measured (J Biomech 2018, S0021929018300356; JTSS 2023, 33042; Ford et al. 2013; Pontzer et al. 2009). Estimates: the eyes' first 20°, the neck's easy 50°, how far the head levels itself, and that the waist holds about 150 N m: an off-centre hit harder than that turns the shoulders square. An arm folds to a forearm bar only where the forearm reaches the rival; it used to hover short of one drifting away.
+
+**Players of one height and weight** differ a little in how thick their limbs are, as men do: 3% in the thigh, 4% in shin and forearm, 5% in the upper arm (one standard deviation; ANSUR II), at most twice that, drawn once per player. Strength and pace have no say in it, except that weight already grows with strength.
+
+![The legs, before and after, and at a run](images/fix_shin.jpg)
+
+**The shin** (`body.SHIN_TAPER`, `MovingContact.taper`): one bar that thins evenly from below the knee to an ankle set a little to the inside, which reaches 43 mm to the inside and 30 to the outside at 1.80 m, as 91 scanned feet do (doi 10.48610/a559c92); it was 44 mm all round. The ball, other bodies and the turf all meet the sloping surface itself, so the ball gets about 14 mm nearer the outside of the ankle before it touches. The calf's bulge is left out: the shin is thickest just below the knee, not a third of the way down.
+
+**The thigh** (`body.THIGH_TAPER`) thins the same way, from 57.9 cm round under the crotch to 38.7 above the knee at 1.80 m and 76 kg (ANSUR II); it was 50 all along. Its middle is as thick as before, and it now meets the shin without a step. The hips come out about 38 cm across against 33 measured: a round bar cannot be flatter at its side. Arms and trunk are still even.
+
+Not right yet:
+
+- A hurt shows only once a player is down; standing, nobody winces yet.
+- A tumbling body still rolls with fixed inertias, more or less by how far it is curled up. The limbs' own swing does not turn the body.
+- An arm makes no forearm bar against someone squarely behind (more than about 50° behind the shoulder).
+- The arms do not themselves add height to a jump (measured: 6-10% of its speed); the leap already includes it.
+- The sole still rolls outward 25-36° in cuts, curves, shielding and backing in.
+- A runner leaves on its nearest step, up to about 90 ms from the moment meant; its height at that moment is within about 10 cm up to 6 m/s and up to 15 cm short at 7 m/s.
+- Walking (0.4-2.4 m/s) it waits for a step that suits, which can miss the moment by up to about 280 ms: at the moment meant it can then be up to 37 cm too low. From standing it is within 25 ms and 2 cm.
+
+## Finding
+
+The skeleton is sound: bone lengths, joint joins, knee, hip and toe ranges all hold in 40 movements. The unnatural foot and shin angles come from movement targets, plus an ankle limit that `connected_leg` computes and then overwrites when `foot_pitch` is given.
+
+![One leg through a stride at 3.5 m/s: engine, test and measured runners](images/legs.jpg)
+
+![Ankle angle over a stride at 2.5, 3.5 and 4.5 m/s](images/ankle.jpg)
+
+Red: engine. Blue: test with the shin leading the boot. Black with grey band: 28 measured runners, mean ± 1 SD. RMS ankle error falls from 33/40/46° to 8/10/12°.
+
+## Causes
+
+The same recorded states were re-posed with one cause removed at a time.
+
+| Fault | Cause | Now | Cause removed |
+|---|---|---|---|
+| Foot folded under the shin in swing | Target: `gait_foot` levels the boot to the turf. Limit: bypassed | up to 90° | in line with runners |
+| Shin too far over a planted foot | Target: `stance_pitch` lifts the heel only when leg length runs out | 57° in a 90° cut | 30° (test limit, an estimate) |
+| Foot twisted on the shin | Knee plane follows the body, not the planted boot | 50° backing the hips in | 9° |
+| Boot left behind in turns on the spot | Step timing | 89° in a 90° turn | not fixed by any test |
+| Sole rolled outward | Foot placement | 36° shielding | not fixed by any test |
+| Legs and arms frozen after a jump | A finished `player.jump` is never cleared | knees 0° for good | 20–126° |
+| Rigid upper body | No waist or neck joint | shoulders turn 0° in a sprint | not tested |
+
+![Sprint](images/sprint.jpg)
+![90° cut](images/cut90.jpg)
+![Running on after a jump](images/jump_run.jpg)
+![Shielding, from the front](images/shield_hold.jpg)
+![Turning on the spot](images/turn180.jpg)
+
+## Shape and mass
+
+- Collision spheres fill 121 L; a 76 kg man fills about 72 L. At 1.80 m the shoulders are 648 mm against 517 mm measured (924 men, ANSUR II).
+- No collision cover on 31% of the upper arm, 25% of the forearm, 20% of the shin and 34% of the neck.
+- 62 kg and 95 kg players of the same height have identical shapes and poses.
+- Long-axis inertia is fixed at 1.20 kg·m². From the actual poses it averages 2.8 in a sprint and reaches 4.9 in a cut.
+- The true centre of mass is up to 97 mm from the point the engine balances.
+- Trunk stiffness (15 kN/m) agrees with measured shoulder checks (12.8 kN/m).
+
+Twelve bodies (1.65–2.00 m, 60–100 kg, varied attributes) show the same joint faults.
+
+## Recommended order
+
+1. Clear a jump once it has landed.
+2. Set the swinging boot's angle on the shin, using the existing `on_shin` mode, and apply the ankle limit last.
+3. Raise the heel when the ankle reaches its limit.
+4. Point the knee over the planted boot, up to 45° of hip rotation.
+5. One capsule per bone, sized from body measurements and weight, with its own relative stiffness.
+6. Place and time steps by what the ankle allows (shielding, turning on the spot).
+7. Move headers onto the existing hop mechanics and delete the frozen jump pose.
+8. Take centre of mass and inertia from the pose.
+9. Pelvis, waist and neck joints. (done)
+10. A real kicking swing, with ball control.
+
+1–4 are small edits to existing rules. Not recommended: a multi-bone foot, OpenSim or a ragdoll solver.
+
+## Limits
+
+Re-posing shows causes, not knock-on effects on balance or contact. Runners were on a treadmill at 2.5–4.5 m/s; other movements were judged against joint limits.
+
+Sources: Fukuchi 2017 (doi 10.7717/peerj.3298), Willer 2024 (doi 10.1111/sms.14690), ANSUR II (TR-15/007), de Leva 1996, Aguiar 2021, Tang 2025 (Leather and Footwear Journal 25(3)), Sacco 2023 (doi 10.3390/bioengineering10080968), Allan 2023 (doi 10.1186/s13047-023-00617-z), Ishii & Maruyama 2008 (doi 10.32226/jjbse.2008_002).
+
+## Re-running
+
+The numbers above, apart from *Fixed since*, are from the pull request #10 tree. Results are cached in `~/.cache/body_audit` (or `$BODY_AUDIT_CACHE`); delete it after changing the engine.
+
+    python3 cause.py                 # which cause explains which fault
+    python3 matrix.py                # twelve bodies
+    python3 fetch_runners.py ~/.cache/body_audit/human
+    python3 cycles.py; python3 vd.py # stride curves against measured runners
