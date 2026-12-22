@@ -15,7 +15,7 @@ def one(j):
         state='+'.join(sorted('up' if p[k].dive is None else 'down' if p[k].dive.fall and t>=p[k].dive.landing_at else 'falling' if p[k].dive.fall else 'slide' for k in 'ab'))
         for x in a:
             for y in b:
-                D=x.radius+y.radius-math.dist(x.centre,y.centre)
+                D=scenes.deep(x,y)
                 if D>.02:
                     k=(state,*sorted(z.zone.split('_')[-1] for z in(x,y))); kinds[k]=max(kinds.get(k,0),D); w=max(w,D)
                     if D>top[0]: top=(D,round(t,2),state,x.zone,y.zone)

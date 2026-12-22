@@ -31,8 +31,8 @@ def rep(a):
     prev={}; mv={}; head=9.; trunk=9.
     for t,pl in rows:
         Z={k:pc.body_zones(k,p,t) for k,p in pl.items()}
-        h={k:next(z for z in Z[k] if z.zone=='head') for k in Z}; head=min(head,math.dist(h['a'].centre,h['b'].centre)-2*h['a'].radius)
-        T={k:[z for z in Z[k] if z.zone in('torso','chest')] for k in Z}; trunk=min(trunk,min(math.dist(x.centre,y.centre)-x.radius-y.radius for x in T['a'] for y in T['b']))
+        h={k:next(z for z in Z[k] if z.zone=='head') for k in Z}; head=min(head,-deep(h['a'],h['b']))
+        T={k:[z for z in Z[k] if z.zone in('torso','chest')] for k in Z}; trunk=min(trunk,min(-deep(x,y) for x in T['a'] for y in T['b']))
         for k in pl:
             for s in('left','right'):
                 for nm,pt in zip(('sh','elb','wr'),arm_joints(Z[k],s)):

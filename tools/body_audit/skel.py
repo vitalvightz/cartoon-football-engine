@@ -1,4 +1,4 @@
-"""Recover the skeleton the engine's collision spheres imply, and joint angles from it. Read-only."""
+"""Read the skeleton from the engine's collision parts, and joint angles from it. Read-only."""
 import sys,math,os,pickle
 import numpy as np
 from myscenes import *
@@ -11,11 +11,10 @@ def kabsch(P,Q):
 def skeleton(zs,h):
     by={}
     for z in zs: by.setdefault(z.zone,[]).append(V(z.centre))
-    J={}
+    J={}; ends=lambda name: [V(pc.on_bone(next(z for z in zs if z.zone==name),e)) for e in (1.,-1.)]
     for s in ('left','right'):
-        a,b=by[s+'_shin']; d=(b-a)/(.78-.35); J[s,'ankle']=a-.35*d; J[s,'knee']=a+.65*d
-        a,b=by[s+'_thigh']; d=(b-a)/(.61-.18); J[s,'knee2']=a-.18*d; J[s,'hip']=a+.82*d
-        w=by[s+'_hand'][0]; A=by[s+'_arm']; J[s,'wrist']=w; J[s,'elbow']=2*A[2]-w; J[s,'shoulder']=2*A[1]-J[s,'elbow']; J[s,'cap']=A[0]
+        J[s,'knee'],J[s,'ankle']=ends(s+'_shin'); J[s,'hip'],_=ends(s+'_thigh')
+        J[s,'shoulder'],J[s,'elbow'],J[s,'wrist']=(V(q) for q in B.arm_joints(zs,s))
         F=by[s+'_foot']; J[s,'feet']=F
         if len(F)==6:
             rows=V([r[:3] for r in B.boot_spheres(h,s)]); idx=[0,1,4,5]; R,t=kabsch(rows[idx],V([F[i] for i in idx])); J[s,'R']=R; J[s,'ankleF']=t
@@ -26,7 +25,7 @@ def skeleton(zs,h):
 def angles(J,f):
     """Joint angles, degrees. f: facing. J in the body's upright frame (body_zones(turned=False))."""
     F=V((math.cos(f),math.sin(f),0.)); Lf=V((-math.sin(f),math.cos(f),0.)); U=V((0.,0.,1.)); out={}
-    up=unit((J['chest'][0]+J['chest'][1])/2-(J['torso'][0]+J['torso'][2])/2); out['trunk_fwd']=D(math.atan2(up@F,up@U)); out['trunk_left']=D(math.atan2(up@Lf,up@U))
+    up=unit(J['chest'][1]-J['torso'][0]); out['trunk_fwd']=D(math.atan2(up@F,up@U)); out['trunk_left']=D(math.atan2(up@Lf,up@U))
     sh=J['left','shoulder']-J['right','shoulder']; out['trunk_yaw']=D(math.atan2(-(sh@F),sh@Lf))
     for s,sg in (('left',1),('right',-1)):
         th=J[s,'knee']-J[s,'hip']; sk=J[s,'ankle']-J[s,'knee']; t,k=unit(th),unit(sk)

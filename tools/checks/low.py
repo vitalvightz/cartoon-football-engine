@@ -41,7 +41,7 @@ def repl(name,rows):
         Z={k:pc.body_zones(k,p,t) for k,p in pl.items()}; seen=set()
         for x in Z['a']:
             for y in Z['b']:
-                d=x.radius+y.radius-math.dist(x.centre,y.centre)
+                d=deep(x,y)
                 if d>0: c=f"{cls(x)}-{cls(y)}"; ov[c]=max(ov.get(c,0),d); seen.add(c)
         for c in seen: time[c]=time.get(c,0)+1/240
     out=[name]

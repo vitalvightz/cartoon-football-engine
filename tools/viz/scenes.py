@@ -13,6 +13,9 @@ from movement import PhysicalPlayer as P,PlayerIntent as I,BodyPose,Reach
 pc.CONNECTED_LEG_GEOMETRY=True
 pi=math.pi; N=None; cl=lambda x,a,b:max(a,min(b,x)); TEST=test_body.PlayerContactTests(); PLAYER=TEST.player; FEET=((0.,.55),(0.,-.25))
 L=dict(top=8.5,accel=5.5,brake=7.,lateral_accel=6.,turn_rate=math.radians(400),side_speed=4.5,back_speed=5.5)
+def deep(x,y):
+    """How far two collision parts are into each other (m); negative apart."""
+    return x.radius+y.radius-min(m[3] for m in pc.meeting(x,y,math.inf))
 def ath(kg=76,s=75,b=75,h=1.80,agi=75,pace=75,acc=75,stam=75,ant=75,dec=75,fit=100,aggr=75,**more):
     """the engine's own attribute mapping (engine.capacity/abilities)"""
     P_,A_,G_,B_,ST=(x/99 for x in (pace,acc,agi,b,stam))
@@ -94,7 +97,7 @@ def hip(kind='late',c=2.5,u=2.5,face=0.,lean=.35,low=.12,secs=1.8,qa=None,qb=Non
             P={'a':a,'b':b}
             ball,P,_=pc.advance_tick(ball,P,limits=L,body_contacts=True)
             Z={i:pc.body_zones(i,P[i],ball.elapsed) for i in 'ab'}
-            tc=sorted((m.radius+n.radius-math.dist(m.centre,n.centre),m.zone,n.zone) for m in Z['a'] for n in Z['b'] if math.dist(m.centre,n.centre)<m.radius+n.radius)
+            tc=sorted((deep(m,n),m.zone,n.zone) for m in Z['a'] for n in Z['b'] if deep(m,n)>0)
             if tc and hit is None: hit=ball.elapsed
             rows.append((ball.elapsed,P,tc[::-1][:3],stage,ball))
     return [(t,P,ball) for t,P,_,_,ball in rows]

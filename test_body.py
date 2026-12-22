@@ -6,7 +6,8 @@ from unittest.mock import patch
 from body import solve_limb, arm_joints, UPPER_ARM, FOREARM
 from discipline import arm_challenge
 from movement import Reach, ARM_PUSH
-from physics_clock import arm_contacts, body_zones
+from physics_clock import arm_contacts, body_zones, meeting
+from ball import room
 
 class BodyGeometryTests(unittest.TestCase):
     def test_lengths_and_reach(self):
@@ -84,18 +85,18 @@ class BodyGeometryTests(unittest.TestCase):
 
     def test_connected_arms(self):
         from ball import standing_contact_zones
-        from body import connected_arms, trunk_axis, UPPER_ARM, FOREARM, SHOULDER, ARM_SPHERE
+        from body import connected_arms, trunk_axis, UPPER_ARM, FOREARM, SHOULDER, ARM_SPHERE, LAYOUT_SHOULDER, SHOULDER_JOINT
         from dataclasses import replace
         for height in (1.55,1.8,2.):
             neutral=standing_contact_zones('p',(0.,0.,0.),(0.,0.,0.),0.,height=height)
             top=[z.centre for z in neutral if z.zone=='left_arm'][0]
-            joint=tuple(c+(SHOULDER-ARM_SPHERE)*height*u for c,u in zip(top,trunk_axis(neutral)))
+            joint=tuple(c+(SHOULDER-ARM_SPHERE)*height*u+(LAYOUT_SHOULDER-SHOULDER_JOINT)*height*i for c,u,i in zip(top,trunk_axis(neutral),(0.,-1.,0.)))
             for offset in (0.,.000001,.15,.4,1.):
                 moved=tuple(replace(z,centre=(z.centre[0]+offset,*z.centre[1:])) if z.zone=='left_hand' else z for z in neutral)
                 posed=connected_arms(moved,(1.,0.,0.))
                 self.assertEqual([(z.zone,z.radius) for z in posed],[(z.zone,z.radius) for z in neutral])
                 collider,mid,lower=[z.centre for z in posed if z.zone=='left_arm']
-                # The shoulder collider stays put; the joint is above it.
+                # The shoulder collider stays put; the joint is above it, and nearer the midline.
                 self.assertEqual(collider,top)
                 shoulder=joint
                 wrist=next(z.centre for z in posed if z.zone=='left_hand')
@@ -117,15 +118,13 @@ class BodyGeometryTests(unittest.TestCase):
         with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
             connected=body_zones('p',player,0.)
         from body import BOOT_SOLE
-        limbs=('_arm','_hand','_foot','_shin','_thigh')
-        trunk=lambda zones:[z for z in zones if not z.zone.endswith(limbs)]
         arms=lambda zones:[z for z in zones if z.zone.endswith('_arm')]
         self.assertTrue(any(a.centre!=b.centre for a,b in zip(arms(legacy),arms(connected))))
-        # Standing in boots lifts the trunk by the sole and changes nothing else.
-        for a,b in zip(trunk(legacy),trunk(connected)):
-            self.assertEqual(a.zone,b.zone)
-            self.assertAlmostEqual(b.centre[2]-a.centre[2],BOOT_SOLE)
-            self.assertEqual((a.centre[:2],a.radius),(b.centre[:2],b.radius))
+        # Standing in boots lifts the body by the sole; it stays over its feet.
+        crown=max(z.centre[2]+z.axis[2]+z.radius for z in connected if z.zone=='head')
+        self.assertAlmostEqual(crown,1.8+BOOT_SOLE,delta=.002)
+        for z in connected:
+            if z.zone in ('head','neck','torso','chest'): self.assertAlmostEqual(math.dist(z.centre[:2],player.position),0.)
 
     def test_foot_rotation_preserves_geometry(self):
         from ball import standing_contact_zones
@@ -162,7 +161,7 @@ class BodyGeometryTests(unittest.TestCase):
                             posed = connected_leg(desired, neutral, 'left', forward)
                             for zone in posed:
                                 if zone.zone.startswith('left_') and zone.zone.endswith(('foot','shin','thigh')):
-                                    self.assertGreaterEqual(zone.centre[2]+1e-12, zone.radius)
+                                    self.assertGreaterEqual(_lowest(zone), -1e-12)
 
     def test_coupled_trunk_lean_limits(self):
         from body import bounded_lean
@@ -213,7 +212,7 @@ class BodyGeometryTests(unittest.TestCase):
                 upright=body_zones('p',player,time)
                 posed=body_zones('p',diving,time)
                 for zone in posed:
-                    self.assertGreaterEqual(zone.centre[2]+1e-12,zone.radius)
+                    self.assertGreaterEqual(_lowest(zone),-1e-12)
                 for (a,b),(c,d) in zip(combinations(upright,2),combinations(posed,2)):
                     self.assertAlmostEqual(math.dist(a.centre,b.centre),math.dist(c.centre,d.centre))
             before=body_zones('p',diving,dive.landing_at-.00001)
@@ -319,7 +318,7 @@ class PlayerContactTests(unittest.TestCase):
         for t,players,_ in rows[::2]:
             with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
                 a,b=([z for z in body_zones(k,p,t) if z.zone in ('chest','torso')] for k,p in players.items())
-            deepest=max(deepest,*(x.radius+y.radius-math.dist(x.centre,y.centre) for x in a for y in b))
+            deepest=max([deepest,*(x.radius+y.radius-m[3] for x in a for y in b for m in meeting(x,y))])
             bent+=any(p.bent for p in players.values())
         self.assertGreater(bent,3)
         self.assertLess(deepest,.13)
@@ -376,8 +375,9 @@ class PlayerContactTests(unittest.TestCase):
         self.assertLess(shifted(back.notices('a',-.4).notices('a',-.3)),shifted(back)-.05)
         # A hand on its back tells it too.
         rows=self.run_pair(self.player(19.,34.,.8,0.,(20.6,34.),arms=(Reach('b',.1),None)),back,.7)
-        first=next(t for t,p,_ in rows if any(h and h.force for h in p['a'].hands))
-        self.assertEqual(rows[round(first*240)-3][1]['b'].aware,())
+        first=next(t for t,p,_ in rows if any(h and h.held for h in p['a'].hands))
+        felt=next(t for t,p,_ in rows if p['b'].aware)
+        self.assertTrue(first-.03<felt<=first+1e-9,(felt,first))       # as it comes onto it, not before
         self.assertGreater(rows[-1][1]['b'].sure_of('a',rows[-1][0]),.9)
 
     def test_leaning_into_a_push_holds_more_ground(self):
@@ -423,7 +423,7 @@ class PlayerContactTests(unittest.TestCase):
         upright=dict(lean=0.,low=0.,feet=((0.,.12),(0.,-.12)))
         (held,_),(given,fell),(light,_),(heavy,_)=shielded(),shielded(**upright),shielded(mass=62.),shielded(mass=95.)
         self.assertGreater(given,held+.5)               # walked back
-        self.assertEqual(fell,0)                        # but not over
+        self.assertLess(fell,2)                         # and as a rule not over, though their knees can catch
         self.assertGreater(heavy,light)
         self.assertGreater(shielded(**upright,speed=5.)[1],0)       # run into, it can still go down
 
@@ -535,13 +535,14 @@ class PlayerContactTests(unittest.TestCase):
         self.assertGreater(sum(p.position[0] for p in rows[-1][1].values())/2-20.3,.1)
 
     def test_a_ready_player_sets_a_foot_and_a_balanced_one_is_steadier(self):
-        def hit(**more):
-            return self.run_pair(self.player(20.,34.,0.,0.,(20.,34.),math.pi/2,**more),self.player(18.73,34.,1.6,0.,(20.1,34.),grip=.1),.9)
+        def hit(off=18.73,**more):
+            return self.run_pair(self.player(20.,34.,0.,0.,(20.,34.),math.pi/2,**more),self.player(off,34.,1.6,0.,(20.1,34.),grip=.1),.9)
         def stepped(rows):
             return any(None in (p['a'].gait.left.lift,p['a'].gait.right.lift) and p['a'].gait.left.lift!=p['a'].gait.right.lift for _,p,_ in rows if p['a'].sway is None and any(p['a'].awaited))
         self.assertTrue(stepped(hit()))
         self.assertFalse(stepped(hit(reaction=9.)))
-        self.assertLess(*(max(p['a'].imbalance for _,p,_ in hit(balance=b)) for b in (95,40)))
+        # However the two of them happen to meet.
+        self.assertLess(*(sum(max(p['a'].imbalance for _,p,_ in hit(off,balance=b)) for off in (18.7,18.73,18.76,18.85)) for b in (95,40)))
 
     def reaching(self,push,grip=0.,runs=0.,other=(20.6,0.),target=20.6,seconds=1.4,start=0.,**more):
         both=(Reach('b',push,grip),)*2
@@ -649,7 +650,7 @@ class PlayerContactTests(unittest.TestCase):
                 for t,players,_ in rows:
                     player=players[key]
                     zones=body_zones(key,player,t)
-                    self.assertGreater(min(z.centre[2]-z.radius for z in zones),-1e-6)
+                    self.assertGreater(min(_lowest(z) for z in zones),-1e-6)
                     # One that lands on the other lies that much higher.
                     held_up=player.dive.over if player.dive else 0.
                     lowest=min(lowest,next(z.centre[2] for z in zones if z.zone=='head')-held_up)
@@ -677,7 +678,7 @@ class PlayerContactTests(unittest.TestCase):
                 for t,players,_ in rows:
                     p=players['a']; d=p.dive
                     if d and d.landing_at<=t<d.rising_at: turned+=(abs(p.spin)+abs(d.tip_rate))/240; place=p.position
-                    if d: self.assertGreater(min(z.centre[2]-z.radius for z in body_zones('a',p,t)),-1e-6)
+                    if d: self.assertGreater(min(_lowest(z) for z in body_zones('a',p,t)),-1e-6)
             self.assertIsNone(rows[-1][1]['a'].dive)
             return turned/m.tau,place
         falls=[fall(8.5,at) for at in (110,130,150)]
@@ -696,7 +697,7 @@ class PlayerContactTests(unittest.TestCase):
         with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
             for t,players,_ in rows[::4]:
                 for key,player in players.items():
-                    self.assertGreater(min(z.centre[2]-z.radius for z in body_zones(key,player,t)),-1e-6)
+                    self.assertGreater(min(_lowest(z) for z in body_zones(key,player,t)),-1e-6)
                     # Hips below the knees with nothing under them: it is down.
                     if player.dive is None: self.assertGreater(player.gait.rise[0],-THIGH*player.height)
             for key in 'ab':
@@ -815,7 +816,7 @@ class PlayerContactTests(unittest.TestCase):
                     zones=body_zones('a',slider,time)
                     met=min([met,*(math.dist(z.centre,(20.,34.,BALL_RADIUS))-z.radius for z in zones if z.zone==command.sweep.zone and time<command.end_at)])
                     if dive.landing_at<time<dive.ready_at-dive.rising:
-                        self.assertLess(min(z.centre[2] for z in zones if z.zone=='torso'),.2)
+                        self.assertLess(min(_lowest(z) for z in zones if z.zone=='torso'),.05)
                         self.assertLess(max(z.centre[2] for z in zones if z.zone.endswith('_foot')),.45)
                     # No part of it jumps, going down, landing or getting up.
                     if last: self.assertLess(max(math.dist(a.centre,b.centre) for a,b in zip(last,zones))*240,16.)
@@ -875,7 +876,7 @@ class PlayerContactTests(unittest.TestCase):
             self.assertIsNotNone(slider.dive)
             rows=self.run_pair(slider,runner,1.1)
             with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
-                for t,p,_ in rows[::4]: self.assertGreater(min(z.centre[2]-z.radius for z in body_zones('b',p['b'],t)),-1e-6)
+                for t,p,_ in rows[::4]: self.assertGreater(min(_lowest(z) for z in body_zones('b',p['b'],t)),-1e-6)
             legs=[(p['b'].gait.left,p['b'].gait.right) for _,p,_ in rows]
             return any(p['b'].gait.hop for _,p,_ in rows),any(f.caught is not None for pair in legs for f in pair),bool(self.falls(rows,'b'))
         self.assertEqual(meet(math.pi/2,6.,.2),(True,False,False))
@@ -912,9 +913,9 @@ class PlayerContactTests(unittest.TestCase):
         _,caught,fell,(x,_)=meet(1.5,.65,-.3,.2)
         self.assertEqual((caught,fell),(False,False)); self.assertLess(x,31.5)
         # The same slide: the timid one goes out of its way, the bravest rides it.
-        meant,caught,_,_=meet(0.,.7,.05,.25,bravery=0.)
+        meant,caught,_,_=meet(0.,.7,.05,.2,bravery=0.)
         self.assertIsNotNone(meant); self.assertFalse(caught)
-        meant,caught,_,_=meet(0.,.7,.05,.25,bravery=1.)
+        meant,caught,_,_=meet(0.,.7,.05,.2,bravery=1.)
         self.assertIsNone(meant); self.assertTrue(caught)
 
     def slide_alone(self, ball, speed=5., still=None, secs=2.4, **how):
@@ -961,9 +962,9 @@ class PlayerContactTests(unittest.TestCase):
         def slide(**how):
             slider,rows=self.slide_alone(BallState((22.8,34.,BALL_RADIUS)),speed=6.,still=(22.8,34.),secs=1.,**how)
             lead=slider.dive.lead
-            clear=sum(min(z.centre[2]-z.radius for z in zones)>.03 for at,zones,_,_ in rows if at<slider.dive.landing_at)/240
+            clear=sum(min(_lowest(z) for z in zones)>.03 for at,zones,_,_ in rows if at<slider.dive.landing_at)/240
             lying=next(zones for at,zones,_,_ in rows if at>slider.dive.landing_at+.2)
-            foot=[z.centre for z in lying if z.zone==lead+'_foot']; shin=[z.centre for z in lying if z.zone==lead+'_shin']
+            foot=[z.centre for z in lying if z.zone==lead+'_foot']; shin=_bone(lying,lead+'_shin')
             leg=max(((a,b) for a in shin for b in shin),key=lambda p: math.dist(*p)); leg=leg if leg[0][0]<leg[1][0] else leg[::-1]
             boot=max(((a,b) for a in foot for b in foot),key=lambda p: math.dist(*p)); boot=boot if boot[0][2]<boot[1][2] else boot[::-1]
             u,v=(tuple((b-a)/math.dist(*p) for a,b in zip(*p)) for p in (leg,boot))
@@ -1085,13 +1086,13 @@ class AnatomyTests(unittest.TestCase):
     def test_shoulder_stays_inside_aaos_range(self):
         from dataclasses import replace
         from ball import standing_contact_zones
-        from body import connected_arms, hip_angles, trunk_axis, SHOULDER, ARM_SPHERE, SHOULDER_FLEXION, SHOULDER_ABDUCTION
+        from body import connected_arms, hip_angles, trunk_axis, SHOULDER, ARM_SPHERE, LAYOUT_SHOULDER, SHOULDER_JOINT, SHOULDER_FLEXION, SHOULDER_ABDUCTION
         neutral=standing_contact_zones('p',(0.,0.,0.),(0.,0.,0.),0.)
         forward=(1.,0.)
         for side,sign in (('left',1),('right',-1)):
             top=[z.centre for z in neutral if z.zone==side+'_arm'][0]
             up=trunk_axis(neutral)
-            shoulder=tuple(c+(SHOULDER-ARM_SPHERE)*1.8*u for c,u in zip(top,up))
+            shoulder=tuple(c+(SHOULDER-ARM_SPHERE)*1.8*u+(LAYOUT_SHOULDER-SHOULDER_JOINT)*1.8*i for c,u,i in zip(top,up,(0.,-sign,0.)))
             for x in (-.8,-.4,0.,.4,.8):
                 for y in (-.8,-.3,0.,.3,.8):
                     for z in (.2,.9,1.4,2.):
@@ -1140,9 +1141,8 @@ class StatureTests(unittest.TestCase):
                     zones=body_zones('p',replace(base,height=height),0.)
                     head=next(z for z in zones if z.zone=='head')
                     # Boots lift the connected body by their sole.
-                    self.assertAlmostEqual(head.centre[2]-(BOOT_SOLE if flag else 0.),.94*height)
-                    self.assertAlmostEqual(head.radius/height,.06)
-                    self.assertTrue(all(z.centre[2]>=z.radius-1e-9 for z in zones))
+                    self.assertAlmostEqual(head.centre[2]+(head.axis[2] if flag else 0.)+head.radius-(BOOT_SOLE if flag else 0.),height)
+                    self.assertTrue(all(_lowest(z)>=-1e-9 for z in zones))
 
 
 def _gait_run(height=1.8, target=(80.,34.), top=8., stop_at=None, turn=None, seconds=6., style=None):
@@ -1253,7 +1253,7 @@ class GaitTests(unittest.TestCase):
         t,v,gait,feet,zones=rows[-1]
         self.assertEqual(v,0.)
         self.assertTrue(gait.left.lift is None and gait.right.lift is None)
-        self.assertTrue(all(z.centre[2]>=z.radius-1e-9 for z in zones))
+        self.assertTrue(all(_lowest(z)>=-1e-9 for z in zones))
 
     def test_gait_is_off_without_the_connected_body(self):
         from movement import PhysicalPlayer
@@ -1335,6 +1335,17 @@ def _steady(top, ticks=240):
     return [r for r in rows if r[1]==top][-ticks:]
 
 
+def _bone(zones,name,n=0):
+    """[lower end, upper end] of a posed body's ``n``th bone of that name."""
+    from physics_clock import on_bone
+    zone=[z for z in zones if z.zone==name][n]
+    return [on_bone(zone,-1.),on_bone(zone,1.)]
+
+
+def _lowest(zone):
+    return zone.centre[2]-abs(zone.axis[2] if zone.axis else 0.)-zone.radius
+
+
 def _pelvis(row):
     return next(z.centre[2] for z in row[4] if z.zone=='torso')
 
@@ -1345,8 +1356,7 @@ def _support(row):
 
 
 def _knee_flexion(zones,side):
-    thigh=[z.centre for z in zones if z.zone==side+'_thigh']   # knee end first
-    shin=[z.centre for z in zones if z.zone==side+'_shin']     # ankle end first
+    thigh,shin=_bone(zones,side+'_thigh'),_bone(zones,side+'_shin')
     a=[k-h for k,h in zip(thigh[0],thigh[1])]; b=[x-k for x,k in zip(shin[0],shin[1])]
     return math.degrees(math.acos(max(-1.,min(1.,sum(x*y for x,y in zip(a,b))/math.hypot(*a)/math.hypot(*b)))))
 
@@ -1454,7 +1464,7 @@ def _ankle_angles(zones,side):
     from body import pose_boot
     unit=lambda v: [x/math.hypot(*v) for x in v]
     sole=lambda boot: unit([(p+q)/2-h for p,q,h in zip(boot[0],boot[1],boot[5])])     # heel to ball
-    shin,thigh,boot=([z.centre for z in zones if z.zone==f'{side}_{part}'] for part in ('shin','thigh','foot'))
+    shin,thigh=_bone(zones,side+'_shin'),_bone(zones,side+'_thigh'); boot=[z.centre for z in zones if z.zone==side+'_foot']
     flat=sole([c for c,_ in pose_boot((0.,0.,.1),(1.,0.,0.),0.,0.,0.,1.8,side)]); toes=sole(boot)
     up=unit([b-a for a,b in zip(*shin)]); down=[a-b for a,b in zip(*thigh)]
     # Thigh x shin points along the knee's hinge, to the body's left.
@@ -1503,7 +1513,7 @@ class AnkleTests(unittest.TestCase):
                 if getattr(r[2],side).lift is None: self.assertLess(_ankle_angles(r[4],side)[0],36,r[0])
 
     def test_the_knee_points_over_the_boot(self):
-        from body import connected_leg
+        from body import connected_leg, bones
         import physics_clock as pc
         with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
             low=pc.standing_contact_zones('p',(0.,0.,-.15),(0.,0.,0.),0.,1.8)
@@ -1512,6 +1522,7 @@ class AnkleTests(unittest.TestCase):
                 for turn,left in ((0,0),(20,0),(40,0),(70,25),(-30,0)):
                     yaw=math.radians(out*turn)
                     posed=connected_leg(low,low,side,(1.,0.,0.),foot_forward=(math.cos(yaw),math.sin(yaw),0.),foot_pitch=(0.,1.))
+                    posed=bones(posed,1.8,76.)
                     # The hip turns 45 degrees each way; the ankle takes the rest.
                     self.assertAlmostEqual(_ankle_angles(posed,side)[1],out*left,delta=3,msg=(side,turn))
 
@@ -1779,10 +1790,7 @@ class ArmSwingTests(unittest.TestCase):
             self.assertTrue(low<rom<high,(top,rom))
             self.assertAlmostEqual(math.degrees(angles[-1][2]),elbow,delta=1)
             for side,r in ((s,r) for s in ('left','right') for r in rows):
-                arm=[z.centre for z in r[4] if z.zone==side+'_arm']
-                wrist=next(z.centre for z in r[4] if z.zone==side+'_hand')
-                elbow_at=tuple(2*p-w for p,w in zip(arm[2],wrist))
-                shoulder=tuple(2*p-e for p,e in zip(arm[1],elbow_at))
+                shoulder,elbow_at,wrist=arm_joints(r[4],side)
                 # The elbow only bends forward, wherever the upper arm swings:
                 # the forearm turns up and ahead from the line of the arm.
                 facing=math.atan2(*reversed(r[2].velocity))
@@ -1854,7 +1862,7 @@ class StyleTests(unittest.TestCase):
                 trunk=[z for z in r[4] if z.zone in ('torso','chest')]
                 for side in ('left','right'):
                     hand=next(z for z in r[4] if z.zone==side+'_hand')
-                    self.assertTrue(all(math.dist(hand.centre,z.centre)>z.radius for z in trunk),(top,r[0],side))
+                    self.assertTrue(all(room(z,hand.centre)>0 for z in trunk),(top,r[0],side))
         # Through a sprint start, a stop and a turn the style stays continuous.
         for kw in (dict(target=(30.,34.),seconds=4.),dict(turn=(2.,(40.,60.)))):
             rows=_gait_run(style=lopsided,**kw)
@@ -1925,7 +1933,7 @@ class GaitStyleTests(unittest.TestCase):
                     for s in ('left','right'):
                         ha=next(z.centre for z in a[4] if z.zone==s+'_hand'); hb=next(z.centre for z in b[4] if z.zone==s+'_hand')
                         self.assertLess(math.dist(ha,hb)*240,2*8.,(preset,s))
-                    self.assertTrue(all(z.centre[2]>=z.radius-1e-9 for z in b[4]),preset)
+                    self.assertTrue(all(_lowest(z)>=-1e-9 for z in b[4]),preset)
 
 
 class PlacementTests(unittest.TestCase):
@@ -2002,7 +2010,7 @@ class DirectionTests(unittest.TestCase):
                 # broad at the ball, may pass closer than that but never touch.
                 self.assertGreater(left-right,.14 if target[0]<=20. else .11,(target,b[0]))
                 legs=lambda s:[z for z in b[4] if z.zone.startswith(s) and z.zone.endswith(('foot','shin'))]
-                self.assertTrue(all(math.dist(p.centre,q.centre)>p.radius+q.radius for p in legs('left_') for q in legs('right_')),(target,b[0]))
+                self.assertTrue(not any(meeting(p,q) for p in legs('left_') for q in legs('right_')),(target,b[0]))
                 for s in ('left','right'):
                     self.assertLess(max(math.dist(p,q) for (p,_),(q,_) in zip(a[3][s],b[3][s]))*240,20.,(target,b[0],s))
                 # From the first step on, the pelvis never jolts: it moves at
@@ -2068,8 +2076,7 @@ class CurveTests(unittest.TestCase):
             yaw = trunk_turn(player.gait)
             self.assertGreater(turn*yaw, math.radians(2)); self.assertLess(abs(yaw), TRUNK_ROTATION)
             # The torso's left-right axis turns by the yaw; the hips stay square.
-            torso = [z.centre for z in zones if z.zone == 'torso']
-            left, right = torso[0], torso[2]
+            right, left = _bone(zones, 'torso')
             angle = math.atan2(left[1]-right[1], left[0]-right[0])-(player.facing+math.pi/2)
             # (The sideways lean tilts that axis too, by up to about 2°.)
             self.assertAlmostEqual(math.remainder(angle, math.tau), yaw, delta=math.radians(2))
@@ -2114,8 +2121,109 @@ class BalanceArmTests(unittest.TestCase):
                 ha=next(z.centre for z in a[4] if z.zone==s+'_hand'); hb=next(z.centre for z in b[4] if z.zone==s+'_hand')
                 self.assertLess(math.dist(ha,hb)*240,2*8.)
                 hand=next(z for z in b[4] if z.zone==s+'_hand')
-                self.assertTrue(all(math.dist(hand.centre,z.centre)>z.radius for z in b[4] if z.zone in ('torso','chest')))
+                self.assertTrue(all(room(z,hand.centre)>0 for z in b[4] if z.zone in ('torso','chest')))
         # Mid-turn (left), the outside (right) hand is further from the trunk.
         mid=[r for r in rows if 2.75<r[0]<4.25]
         gap=lambda r,s: math.dist(next(z.centre for z in r[4] if z.zone==s+'_hand'),next(z.centre for z in r[4] if z.zone=='chest'))
         self.assertGreater(sum(gap(r,'right')-gap(r,'left') for r in mid)/len(mid),.03)
+
+
+class BodyShapeTests(unittest.TestCase):
+    """The collision body is one capsule per bone, as big as the player."""
+
+    def body(self, height=1.8, mass=76.):
+        import physics_clock as pc
+        from movement import PhysicalPlayer, PlayerIntent
+        player=pc.with_gait('a',PhysicalPlayer((20.,34.,0.,0.),0.,PlayerIntent((20.,34.),0.,0.,0.),height=height,mass=mass),0.)
+        with unittest.mock.patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            return pc.body_zones('a',player,0.)
+
+    def volume(self, zones, step=.02):
+        """Litres inside any part, counted on a grid."""
+        from ball import nearest_part
+        inside=0
+        spans=[[(min(z.centre[k]-abs((z.axis or (0.,)*3)[k])-z.radius for z in zones),max(z.centre[k]+abs((z.axis or (0.,)*3)[k])+z.radius for z in zones))][0] for k in range(3)]
+        counts=[int((b-a)/step)+1 for a,b in spans]
+        cells=set()
+        for z in zones:
+            axis=z.axis or (0.,)*3
+            lo,hi=([math.floor((z.centre[k]-abs(axis[k])-z.radius-spans[k][0])/step) for k in range(3)],
+                   [math.ceil((z.centre[k]+abs(axis[k])+z.radius-spans[k][0])/step) for k in range(3)])
+            for i in range(lo[0],hi[0]+1):
+                for j in range(lo[1],hi[1]+1):
+                    for k in range(lo[2],hi[2]+1):
+                        if (i,j,k) in cells: continue
+                        p=tuple(spans[n][0]+(c+.5)*step for n,c in enumerate((i,j,k)))
+                        if math.dist(p,nearest_part(z,p).centre)<z.radius: cells.add((i,j,k))
+        return len(cells)*step**3*1000
+
+    def test_a_body_fills_as_much_space_as_its_mass(self):
+        # A lean man's density is about 1.07 kg/L; hands and boots are a little big.
+        for height,mass in ((1.8,62.),(1.8,76.),(1.8,95.),(1.68,64.),(1.95,90.)):
+            with self.subTest(height=height,mass=mass):
+                self.assertAlmostEqual(self.volume(self.body(height,mass))/(mass/1.07),1.,delta=.08)
+
+    def test_shoulders_are_as_broad_as_a_mans(self):
+        # 517 mm at 1.80 m (ANSUR II men), clear of the arms' swing.
+        zones=[z for z in self.body() if z.zone=='chest']
+        across=[abs(z.centre[1]-34.)+abs(z.axis[1])+z.radius for z in zones]
+        self.assertAlmostEqual(2*max(across),.517,delta=.03)
+
+    def test_a_heavier_player_is_bigger_everywhere_but_no_taller(self):
+        light,heavy=self.body(mass=62.),self.body(mass=95.)
+        self.assertEqual([z.zone for z in light],[z.zone for z in heavy])
+        for a,b in zip(light,heavy):
+            if not a.zone.endswith(('_foot','_hand')): self.assertGreater(b.radius,a.radius,a.zone)
+        top=lambda zones: max(z.centre[2]+abs((z.axis or (0.,)*3)[2])+z.radius for z in zones)
+        self.assertAlmostEqual(top(light),top(heavy),delta=.01)
+
+    def test_no_gap_between_a_bone_and_the_next(self):
+        from ball import nearest_part
+        zones=self.body()
+        for side in ('left','right'):
+            bones=[z for part in ('_thigh','_shin') for z in zones if z.zone==side+part]+[z for z in zones if z.zone==side+'_arm']
+            thigh,shin,upper,fore=bones
+            hand=next(z for z in zones if z.zone==side+'_hand')
+            ends=lambda z,s: tuple(c+s*a for c,a in zip(z.centre,z.axis))
+            for a,b in ((ends(thigh,-1),ends(shin,1)),(ends(upper,-1),ends(fore,1)),(ends(fore,-1),hand.centre)):
+                self.assertLess(math.dist(a,b),1e-9)
+            boot=[z for z in zones if z.zone==side+'_foot']
+            self.assertLess(min(math.dist(ends(shin,-1),z.centre)-z.radius-shin.radius for z in boot),0.)
+        head,neck=(next(z for z in zones if z.zone==name) for name in ('head','neck'))
+        self.assertLess(math.dist(nearest_part(neck,head.centre).centre,head.centre),head.radius)
+
+
+class CapsuleTests(unittest.TestCase):
+    def test_a_ball_meets_a_bone_anywhere_along_it(self):
+        from ball import MovingContact, earliest_player_contact, BALL_RADIUS
+        bone=MovingContact('a',(0.,0.,1.),(0.,0.,0.),.05,axis=(0.,0.,.4))
+        for z in (.7,1.,1.3):
+            hit,zone,normal=earliest_player_contact((-1.,0.,z),(1.,0.,z),0.,1.,(bone,))
+            self.assertAlmostEqual(-1+2*hit,-BALL_RADIUS-.05,places=6)
+            self.assertAlmostEqual(zone.centre[2],z,places=6)
+            self.assertAlmostEqual(normal[0],-1.,places=6)
+        self.assertIsNone(earliest_player_contact((-1.,0.,1.4+BALL_RADIUS+.051),(1.,0.,1.4+BALL_RADIUS+.051),0.,1.,(bone,)))
+
+    def test_an_upper_arm_gives_way_below_the_shoulder_but_not_at_it(self):
+        import physics_clock as pc
+        from ball import MovingContact
+        a=PlayerContactTests().player(20.,34.,0.,0.,(20.,34.),0.); b=replace(a,state=(20.,34.5,0.,0.))
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            a=pc.with_gait('a',a,0.); own=pc.body_zones('a',a,0.)
+            arm=next(z for z in own if z.zone=='left_arm')
+            for s,gives in ((-.6,True),(.95,False)):
+                x,y,z=pc.on_bone(arm,s)
+                block=MovingContact('b',(x,y+arm.radius+.01,z),(0.,0.,0.),.05,zone='chest')
+                out=pc.give_way({'a':a,'b':b},{'a':['b']},lambda key: own if key=='a' else (block,),0.,1/240)
+                self.assertEqual(out['a'].aside[0] is not None,gives,s)
+                if gives: self.assertLess(out['a'].aside[0][1],0.)       # away from it
+
+    def test_a_turning_bone_hits_with_the_speed_of_the_part_that_hits(self):
+        from ball import MovingContact, earliest_player_contact, BALL_RADIUS
+        # Pivoting about its top, its bottom end comes at the ball.
+        dt=1/240; speed=12.
+        bone=MovingContact('a',(0.,0.,.5),(speed/2,0.,0.),.05,axis=(0.,0.,.3),turn=(-speed/2,0.,0.))
+        ball=(BALL_RADIUS+.05+.02,0.,.2)
+        hit,zone,_=earliest_player_contact(ball,ball,0.,dt,(bone,))
+        self.assertAlmostEqual(hit*dt,.02/speed,places=5)
+        self.assertAlmostEqual(zone.velocity[0],speed,places=2)

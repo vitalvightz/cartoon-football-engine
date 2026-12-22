@@ -285,11 +285,88 @@ def trunk_axis(zones):
 
 
 def arm_joints(zones, side):
-    """(shoulder, elbow, wrist) of a posed arm."""
+    """(shoulder, elbow, wrist) of a posed arm, before or after it has its bones."""
     wrist = next(z.centre for z in zones if z.zone == side+'_hand')
-    _, upper, lower = (z.centre for z in zones if z.zone == side+'_arm')
+    arm = [z for z in zones if z.zone == side+'_arm']
+    if arm[0].axis is not None:
+        return *(tuple(c+s*a for c,a in zip(arm[0].centre, arm[0].axis)) for s in (1, -1)), wrist
+    _, upper, lower = (z.centre for z in arm)
     elbow = tuple(2*l-w for l,w in zip(lower, wrist))
     return tuple(2*u-e for u,e in zip(upper, elbow)), elbow, wrist
+
+
+# How thick each part is, as a share of stature, on an average footballer's
+# 23.4 kg/m^2, and the power of weight for height it grows with: girths of
+# 1,807 men under 36 of 18.5-28 kg/m^2 (ANSUR II, 2012), which 179
+# professional players' own agree with (chest 96.7, mid-thigh 54.0, calf 36.7
+# cm, PMC6332936). Of two men as heavy for their height the taller is slimmer,
+# by this power of stature (-.3 to -.5 for all but the head) round the mean.
+# A limb is as thick all along as fills about the volume it has: between the
+# mean girth of its ends and its middle's. The trunk's depth is twice its
+# radius; what is left of its girth is its half breadth beyond that.
+AVERAGE_BUILD, AVERAGE_STATURE, SLIMMER = 23.4, 1.76, -.4
+THICK = dict(head=(.0515, .09), neck=(.0341, .32), shoulders=(.0265, .64), chest=(.0650, .63), waist=(.0582, .72), pelvis=(.0628, .66),
+             upper=(.0265, .64), fore=(.0200, .30), thigh=(.0445, .58), shin=(.0250, .37))
+GIRTH = dict(chest=(.5534, .50), waist=(.4713, .67), pelvis=(.5400, .46))
+# Shoulder joints sit this far from the midline: half the shoulders' breadth
+# over the arms (.2745 of stature, ANSUR II) less an arm's own thickness.
+LAYOUT_SHOULDER, SHOULDER_JOINT = .135, .1108
+# Heights the trunk's parts lie across at (stature), and how far the skull
+# goes on either side of its middle beyond its radius, from chin to crown (.128).
+TRUNK_LEVELS = dict(pelvis=.55, waist=.62, ribs=.70, chest=.78)
+SKULL = .0125
+
+
+@functools.lru_cache(maxsize=256)
+def build(height, mass):
+    """{part: (radius, half breadth beyond it)} of a body of that size, m."""
+    heavy = mass/height**2/AVERAGE_BUILD
+    slim = height*(height/AVERAGE_STATURE)**SLIMMER
+    size = {part: slim*share*heavy**power for part,(share,power) in THICK.items()}
+    wide = {part: (slim*share*heavy**power-math.tau*size[part])/4 for part,(share,power) in GIRTH.items()}
+    return {part: (radius, wide.get(part, 0.)) for part,radius in size.items()}
+
+
+def bones(zones, height, mass):
+    """A posed body's collision parts: a capsule round each bone, across the
+    body for the trunk's, as thick as its owner is. Boots and hands keep
+    their spheres: nothing bends at the wrist yet."""
+    from dataclasses import replace
+    size = build(height, mass); by = {}
+    for z in zones: by.setdefault(z.zone, []).append(z)
+    out = []
+    def bone(like, upper, lower, part, zone=None):
+        out.append(replace(like, zone=zone or like.zone, radius=size[part][0],
+                           centre=tuple((a+b)/2 for a,b in zip(upper, lower)), axis=tuple((a-b)/2 for a,b in zip(upper, lower))))
+    arms = {side: arm_joints(zones, side) for side in ('left', 'right')}
+    left, right = arms['left'][0], arms['right'][0]
+    throat = tuple((a+b)/2 for a,b in zip(left, right))
+    skull = by['head'][0]; up = tuple(h-t for h,t in zip(skull.centre, throat)); long = math.hypot(*up)
+    # Its crown is where the player's height is measured to.
+    middle = tuple(c+((1-SKULL-.94)*height-size['head'][0])*u/long for c,u in zip(skull.centre, up))
+    bone(skull, *(tuple(c+s*SKULL*height*u/long for c,u in zip(middle, up)) for s in (1, -1)), 'head')
+    bone(skull, middle, throat, 'neck', 'neck')
+    for side in ('left', 'right'):
+        out.extend(by[side+'_foot'])
+        # The layout's spheres lie at these shares of the bone from its lower end.
+        for part,(low,high) in (('shin', (.35, .78)), ('thigh', (.18, .61))):
+            a, b = (z.centre for z in by[side+'_'+part])
+            bone(by[side+'_'+part][0], *(tuple(x+(share-low)/(high-low)*(y-x) for x,y in zip(a, b)) for share in (1., 0.)), part)
+        shoulder, elbow, wrist = arms[side]
+        bone(by[side+'_arm'][0], shoulder, elbow, 'upper')
+        bone(by[side+'_arm'][0], elbow, wrist, 'fore')
+        out.extend(by[side+'_hand'])
+    # From the hips up, between the three pairs the layout gives the trunk.
+    torso, chest = [z.centre for z in by['torso']], [z.centre for z in by['chest']]
+    levels = ((.55, torso[0], torso[2]), (.65, torso[1], torso[3]), (.76, *chest))
+    for level,at in TRUNK_LEVELS.items():
+        part = 'chest' if level == 'ribs' else level
+        (low, *a), (high, *b) = levels[:2] if at < .65 else levels[1:]
+        ends = [tuple(x+(at-low)/(high-low)*(y-x) for x,y in zip(p, q)) for p,q in zip(a, b)]
+        apart = math.dist(*ends); wide = size[part][1]/apart
+        bone(by['torso' if at < .65 else 'chest'][0], *(tuple((x+y)/2+s*wide*(x-y) for x,y in zip(*ends)) for s in (1, -1)), part)
+    bone(by['chest'][0], left, right, 'shoulders')
+    return tuple(out)
 
 
 def _between(origin, one, other, share):
@@ -319,6 +396,16 @@ def in_front(point, side):
     return tuple(size*(math.cos(REACH_ROUND)*f+math.sin(REACH_ROUND)*a/wide) for f,a in zip(first, across))
 
 
+def shoulder_joint(zones, side, height):
+    """Where the arm of a body not yet given its bones hangs from: above the
+    layout's shoulder sphere along the trunk's own axis (so trunk lean
+    carries it) and, like the thighs, further in."""
+    top = next(z.centre for z in zones if z.zone == side+'_arm')
+    chest = [z.centre for z in zones if z.zone == 'chest']; apart = math.dist(*chest)
+    inward = ((b-a)/apart*(1 if side == 'left' else -1) for a,b in zip(*chest))
+    return tuple(c+(SHOULDER-ARM_SPHERE)*height*u+(LAYOUT_SHOULDER-SHOULDER_JOINT)*height*i for c,u,i in zip(top, trunk_axis(zones), inward))
+
+
 def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
     """Repose existing arm spheres from shoulder, elbow and hand targets.
 
@@ -335,10 +422,8 @@ def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
         indices = [i for i,z in enumerate(zones) if z.zone == side+'_arm']
         hand = next(i for i,z in enumerate(zones) if z.zone == side+'_hand')
         height = zones[hand].radius/.04
-        # The glenohumeral joint sits above the shoulder collider sphere,
-        # along the trunk's own axis (so trunk lean carries it).
         up = trunk_axis(zones)
-        shoulder = tuple(c+(SHOULDER-ARM_SPHERE)*height*u for c,u in zip(zones[indices[0]].centre, up))
+        shoulder = shoulder_joint(zones, side, height)
         # Transport the resting elbow plane to the wrist direction. Projecting
         # a fixed pole onto that direction flips the elbow when they coincide.
         # The forward/down reach plane keeps the wrist away from both the
@@ -1045,9 +1130,10 @@ def within_reach(gait, side, point, position, velocity, facing, height, drop):
     leg = stance_leg(math.hypot(*velocity), height, gait.style)
     pelvis = current_pelvis(gait, math.hypot(*velocity), height)
     hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)-drop)
+    yaw = foot_yaw(gait, side, facing)     # as its boot points, which in a stagger is not where the body faces
     def margin(t):
         at = tuple(h+t*(p-h) for h,p in zip(hip, point))
-        return _top(hip, at, facing, height, side, leg=leg)-hip[2]
+        return _top(hip, at, yaw, height, side, leg=leg)-hip[2]
     # A landing the body already drops to meet sits at the edge of reach;
     # a body still too high to meet the turf even under the hip falls that
     # far anyway, so only the reach lost to distance shortens the landing.

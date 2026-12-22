@@ -31,7 +31,7 @@ def one(n):
         if i%6: continue
         by={}; [by.setdefault(z.zone,[]).append(z) for z in pc.body_zones('a',pl['a'],t)]
         for A,C in PAIRS:
-            d=max(1000*(x.radius+y.radius-math.dist(x.centre,y.centre)) for x in by[A] for y in by[C]); ov[A,C]=max(ov.get((A,C),0),d)
+            d=max(1000*deep(x,y) for x in by[A] for y in by[C]); ov[A,C]=max(ov.get((A,C),0),d)
     r={k:(min(x['ang'][s,k] for x in S for s in('left','right')),max(x['ang'][s,k] for x in S for s in('left','right'))) for k in K}
     return n,top,(np.percentile(slip,95),max(slip)),{k:round(v) for k,v in ov.items() if v>5},r,[sum(p[1]['a'].gait is not None for p in rows)]
 if __name__=='__main__':

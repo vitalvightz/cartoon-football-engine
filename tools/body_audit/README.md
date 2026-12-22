@@ -4,7 +4,7 @@ The audit covers the body in pull request #10 (`b8e3c8c`), before any fix. What 
 
 ## Fixed since
 
-Recommendations 1-4 and 7, and turning on the spot from 6. Still open: 5, the rest of 6, 8, 9 and 10.
+Recommendations 1-5 and 7, and turning on the spot from 6. Still open, in the agreed order: 8, 9, the rest of 6, then 10.
 
 | | Before | Now |
 |---|---|---|
@@ -15,11 +15,20 @@ Recommendations 1-4 and 7, and turning on the spot from 6. Still open: 5, the re
 | 180° turn on the spot | feet slide round, 2 mm off the turf | three steps, 4-9 cm off the turf, about .7 s |
 | Standing jump | frozen, straight legs | dips to about 90° at the knee, arms back then up, tucks to 68°, lands and gives to about 55° |
 | Jump off a run | frozen, feet together | off one foot, leading thigh about 45° up, trailing leg 30° back, runs on |
+| Collision body, 1.80 m: 62 / 78 / 95 kg | 121 L for everyone | 60 / 77 / 93 L (real bodies: about 58 / 73 / 89) |
+| Shoulder width, 1.80 m, 78 kg | 648 mm | 530 mm (517 measured) |
+| Gaps at the elbow, knee, ankle and neck | 20-34% of each bone bare | none |
+| Trunk push in a charge at 3.7 m/s | 2.7-3.1 kN, 137-151 N s | 2.9 kN, 141-147 N s (measured, Seminati et al. 2016: 2.8 kN, 170 N s) |
 
 ![Run and cut](images/fix_ankles.jpg)
 ![Turning on the spot](images/fix_turn.jpg)
 ![Standing jump](images/fix_jump.jpg)
 ![Jump off a run](images/fix_run_jump.jpg)
+![Collision body by weight](images/fix_body.jpg)
+![Shielding, collision bodies](images/fix_body_shield.jpg)
+![Sliding tackle, collision bodies](images/fix_body_slide.jpg)
+
+The body is one capsule per bone (five across the trunk), with girths fitted to 1,807 men under 36 of BMI 18.5-28 (ANSUR II) and scaled by height and weight. Hands and boots are still spheres; a capsule is as thick at the knee as in mid-thigh.
 
 Not right yet:
 

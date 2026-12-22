@@ -26,7 +26,7 @@ def scene(q,n):
 def one(a):
     (name,kw),n=a; q=ath(**kw); rows=scene(q,n); S=pose_series(n,'a','',1,rows); h=q['height']; f=lambda k,st:[x['ang'][s,k] for x in S for i,s in enumerate(('left','right')) if x['down'][i]==st]
     sl=slip(S,h); v=max(math.hypot(*r[1]['a'].state[2:]) for r in rows)
-    Z=pc.body_zones('a',rows[0][1]['a'],rows[0][0]); r={z.zone:z.radius*1000 for z in Z}
+    Z=pc.body_zones('a',rows[0][1]['a'],rows[0][0]); r={z.zone:z.radius*1000 for z in reversed(Z)}
     return name,n,v,max(f('df',True)),max(f('df',False)),max(abs(y) for y in f('foot_ext',True)),max(f('inv',True)),max(max(f('knee',True)),0),max(f('knee',False)),np.percentile(sl,95),max(sl),r['left_thigh'],r['chest'],max(x['ang']['left','gap'] for x in S)
 if __name__=='__main__':
     print(SCN['hazard_hip'][:3])

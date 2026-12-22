@@ -68,9 +68,9 @@ def measure(name,secs=None,make=None):
                 if p.dive is not None and k not in r['fall']: r['fall'][k]=round(t,2)
                 if p.dive is None: r['lean'][k]=max(r['lean'].get(k,0),math.degrees(math.hypot(*p.gait.lean))) if p.gait else 0
                 r['turn'][k]=max(r['turn'].get(k,0),abs(math.degrees(math.remainder(p.facing-f0[k],math.tau))))
-                r['turf']=min(r['turf'],min(z.centre[2]-z.radius for z in Z[k]))
+                r['turf']=min(r['turf'],min(z.centre[2]-abs(z.axis[2] if z.axis else 0.)-z.radius for z in Z[k]))
                 lz=[z for z in Z[k] if z.zone in('left_foot','left_shin')]; rz=[z for z in Z[k] if z.zone in('right_foot','right_shin')]
-                r['self']=max(r['self'],max(a.radius+b.radius-math.dist(a.centre,b.centre) for a in lz for b in rz))
+                r['self']=max(r['self'],max(deep(a,b) for a in lz for b in rz))
                 if k in prev:
                     V=[tuple((u-v)*240 for u,v in zip(x.centre,y.centre)) for x,y in zip(Z[k],prev[k])]
                     for z,v in zip(Z[k],V): 
@@ -89,7 +89,7 @@ def measure(name,secs=None,make=None):
                     for tag,X,Y in(('trunk',fk,fm),('limb-trunk',lk,fm),('limb-trunk',fk,lm),('limbs',lk,lm)):
                         for a in X:
                             for b in Y:
-                                d=a.radius+b.radius-math.dist(a.centre,b.centre)
+                                d=deep(a,b)
                                 if d>r['peakpen'].get(tag,(0,))[0]: r['peakpen'][tag]=(round(d,3),a.zone,b.zone,round(t,2))
     finally: P.pushed=orig
     r['end']={k:[round(x,2) for x in p.state] for k,p in pl.items()}

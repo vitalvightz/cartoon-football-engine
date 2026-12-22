@@ -8,19 +8,18 @@ Scenes are in scenes.py. Needs numpy and Pillow (not engine dependencies)."""
 import sys,math; ARGV=sys.argv[:]      # the scene helpers overwrite argv
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
-from scenes import SCN,pc,P,BALL_RADIUS
+from scenes import SCN,pc,P,BALL_RADIUS,deep
+from body import arm_joints
 mode,name,*rest=ARGV[1:]; out=rest.pop(0) if rest else None
 title,na,nb,make,yaw,_=SCN[name]; zs=pc.body_zones
 def joints(zs):
     by={}
     for z in zs: by.setdefault(z.zone,[]).append((z.centre,z.radius))
     J={'zones':by}
-    ext=lambda a,b,fa,fb: (tuple(x-(y-x)*fa/(fb-fa) for x,y in zip(a,b)),tuple(x+(y-x)*(1-fa)/(fb-fa) for x,y in zip(a,b)))
+    ends=lambda name: [pc.on_bone(next(z for z in zs if z.zone==name),e) for e in (-1.,1.)]
     for s in('left','right'):
-        a,b=[c for c,_ in by[s+'_shin']]; J[s,'ankle'],J[s,'knee']=ext(a,b,.35,.78)
-        a,b=[c for c,_ in by[s+'_thigh']]; k,J[s,'hip']=ext(a,b,.18,.61); J[s,'gap']=math.dist(k,J[s,'knee'])
-        arm=[c for c,_ in by[s+'_arm']]; w=by[s+'_hand'][0][0]
-        J[s,'wrist']=w; J[s,'elbow']=tuple(2*p-q for p,q in zip(arm[2],w)); J[s,'shoulder']=tuple(2*p-q for p,q in zip(arm[1],J[s,'elbow']))
+        (J[s,'ankle'],J[s,'knee']),(_,J[s,'hip'])=ends(s+'_shin'),ends(s+'_thigh')
+        J[s,'shoulder'],J[s,'elbow'],J[s,'wrist']=arm_joints(zs,s)
     m=lambda *P: tuple(sum(c)/len(P) for c in zip(*P))
     J['pelvis']=m(J['left','hip'],J['right','hip']); J['neck']=m(J['left','shoulder'],J['right','shoulder']); J['head']=by['head'][0][0]
     # Winter's segment masses (hand with forearm); trunk mass taken midway hip-shoulder.
@@ -33,24 +32,25 @@ def joints(zs):
 # colours: shirt, shorts, socks (left limbs a shade lighter)
 KIT=dict(a=((38,104,205),(245,246,250),(38,104,205)),b=((214,62,44),(40,42,52),(214,62,44))); SKIN=(226,178,142); BOOT=(28,28,32); HAIR=dict(a=(70,45,30),b=(25,22,22))
 def caps(k,p,t):
-    J=joints(zs(k,p,t)); Zb=J['zones']; f=J['com']; s1,s2,s3=KIT[k]; out=[]
-    def c(a,b,ra,rb,col): out.append((a,b,ra,rb,col))
+    """The body's own collision parts, as (end, end, radius, radius, colour)."""
+    Z=zs(k,p,t); J=joints(Z); s1,s2,s3=KIT[k]; out=[]; seen=set()
     mid=lambda a,b,w:tuple(x+(y-x)*w for x,y in zip(a,b))
-    for s in('left','right'):
-        lt=(lambda q:tuple(min(255,int(v+(255-v)*.28)) for v in q)) if s=='left' else (lambda q:q)
-        h,kn,an=J[s,'hip'],J[s,'knee'],J[s,'ankle']; m=mid(h,kn,.55)
-        c(h,m,.105,.09,lt(s2) if k=='b' else (s2 if s=='left' else (214,218,228))); c(m,kn,.075,.058,SKIN); c(kn,mid(kn,an,.18),.058,.056,SKIN); c(mid(kn,an,.18),an,.06,.042,lt(s3))
-        F=Zb[s+'_foot']; tip=max(F,key=lambda q:math.dist(q[0],F[-1][0])); c(F[-1][0],tip[0],.04,.034,BOOT); c(an,F[-1][0],.042,.04,BOOT);
-        for q,r in F[:-1]: c(F[-2][0],q,.036,max(r,.026),BOOT)
-        sh,el,w=J[s,'shoulder'],J[s,'elbow'],J[s,'wrist']; c(sh,mid(sh,el,.6),.062,.054,lt(s1)); c(mid(sh,el,.6),el,.044,.04,SKIN); c(el,w,.04,.03,SKIN); c(w,w,.045,.045,SKIN)
-    T_=[q for q in Zb['torso']]; Ch=[q for q in Zb['chest']]; n=len(T_)//2; L_,R_=T_[:n],T_[n:]
-    for side in (L_+[Ch[0]],R_+[Ch[1]]):
-        for (a,ra),(b,rb) in zip(side,side[1:]): c(a,b,ra*.86,rb*.86,s1)
-    c(L_[0][0],R_[0][0],.128,.128,s2 if k=='b' else (232,235,242)); c(Ch[0][0],Ch[1][0],.138,.138,s1)
-    c(J['left','shoulder'],J['right','shoulder'],.068,.068,s1); hd,hr=Zb['head'][0]; c(J['neck'],hd,.052,.052,SKIN); c(hd,hd,hr,hr,SKIN)
+    for z in Z:
+        side,_,part=z.zone.rpartition('_'); r=z.radius; a,b=pc.on_bone(z,1.),pc.on_bone(z,-1.)
+        lt=(lambda q:tuple(min(255,int(v+(255-v)*.28)) for v in q)) if side=='left' else (lambda q:q)
+        dress=dict(thigh=((.6,s2),(1.,SKIN)),shin=((.2,SKIN),(1.,s3)),arm=((.6,s1),(1.,SKIN)) if z.zone not in seen else ((1.,SKIN),),foot=((1.,BOOT),)).get(part)
+        if part=='torso': dress=((1.,s2 if 'torso' not in seen else s1),)
+        dress=dress or ((1.,s1 if part=='chest' else SKIN),); seen.add(z.zone); was=0.
+        for upto,col in dress: out.append((mid(a,b,was),mid(a,b,upto),r,r,lt(col))); was=upto
+    c=lambda a,b,ra,rb,col: out.append((a,b,ra,rb,col))
+    for s in ('left','right'):      # the boot between the six spheres it is made of
+        F=J['zones'][s+'_foot']; heel,ball_=F[-1],F[-2]
+        c(J[s,'ankle'],heel[0],.035,heel[1],BOOT); c(J[s,'ankle'],ball_[0],.03,ball_[1],BOOT); c(heel[0],ball_[0],heel[1],ball_[1],BOOT)
+        for q,r in F[:-2]: c(ball_[0],q,ball_[1],r,BOOT)
+    hd,hr=J['head'],J['zones']['head'][0][1]
     fw=(math.cos(p.facing),math.sin(p.facing));
     up=[a-b for a,b in zip(hd,J['neck'])]; n_=math.hypot(*up) or 1; up=[v/n_ for v in up]; f3=(*fw,0.); dt_=sum(a*b for a,b in zip(f3,up)); f3=[a-dt_*b for a,b in zip(f3,up)]
-    q=tuple(h_-.025*a+.025*b for h_,a,b in zip(hd,f3,up)); c(q,q,hr*.99,hr*.99,HAIR[k]); q=tuple(h_+hr*a-.01*b for h_,a,b in zip(hd,f3,up)); c(q,q,.02,.02,SKIN)
+    q=tuple(h_-.025*a+.025*b for h_,a,b in zip(hd,f3,up)); c(tuple(x-.02*b for x,b in zip(q,up)),q,hr*.99,hr*.99,HAIR[k]); q=tuple(h_+hr*a-.01*b for h_,a,b in zip(hd,f3,up)); c(q,q,.02,.02,SKIN)
     return out,J
 K=2
 def view(cx,cy,yaw,pitch,W,H,sc,base):
@@ -117,20 +117,20 @@ else:
         if pushes: got.append((time+dt,self.position,sum(i[0] for i,*_ in pushes)/dt,sum(i[1] for i,*_ in pushes)/dt))
         return orig(self,pushes,time,dt,c)
     P.pushed=spy; rows=make(); P.pushed=orig
-    PART=dict(torso='trunk',chest='trunk',thigh='thigh',shin='shin',foot='foot',head='head',arm='arm',hand='hand')
+    PART=dict(torso='trunk',chest='trunk',neck='neck',thigh='thigh',shin='shin',foot='foot',head='head',arm='arm',hand='hand')
     def word(z): return 'hip' if z.zone=='torso' and z.centre[2]<1.1 else PART[z.zone.split('_')[-1]]
     def touching(pl,t):
         Z={k:zs(k,p,t) for k,p in pl.items()}; best=None
         for x in Z['a']:
             for y in Z['b']:
-                d=x.radius+y.radius-math.dist(x.centre,y.centre)
+                d=deep(x,y)
                 if best is None or d>best[0]: best=(d,x,y)
         return best
     def pairs(pl,t):
         Z={k:zs(k,p,t) for k,p in pl.items()}; best={}
         for x in Z['a']:
             for y in Z['b']:
-                d=x.radius+y.radius-math.dist(x.centre,y.centre); w=(word(x),word(y))
+                d=deep(x,y); w=(word(x),word(y))
                 if d>-.004: best[w]=max(best.get(w,-1),d)
         return [w for w,_ in sorted(best.items(),key=lambda q:-q[1])]
     hit=next((i for i,r in enumerate(rows) if touching(r[1],r[0])[0]>0),None)
@@ -149,7 +149,7 @@ else:
             Z={k:zs(k,p,t) for k,p in pl.items()}; st='someone down' if any(p.dive for p in pl.values()) else 'both up'
             for x in Z['a']:
                 for y in Z['b']:
-                    d=x.radius+y.radius-math.dist(x.centre,y.centre); w=(st,word(x),word(y))
+                    d=deep(x,y); w=(st,word(x),word(y))
                     if d>best.get(w,(0,))[0]: best[w]=(d,t)
         print(name);
         for st in ('both up','someone down'): print('   ',st,', '.join(f"{a} in {b} {100*d:.0f} cm" for (q,a,b),(d,t) in sorted(best.items(),key=lambda q:-q[1][0]) if q==st and d>.02) if 0 else ', '.join(f"{w[1]} in {w[2]} {100*v[0]:.0f} cm" for w,v in sorted(best.items(),key=lambda q:-q[1][0]) if w[0]==st)[:150])
@@ -193,7 +193,7 @@ else:
                 if not mine: continue
                 g=max(mine,key=lambda g:math.hypot(g[2],g[3])) if not name.startswith('slide') else (t,p.position,sum(g[2] for g in mine)/12,sum(g[3] for g in mine)/12); m=math.hypot(g[2],g[3])
                 if m<60: continue
-                q=tuple((a*con[2].radius+b*con[1].radius)/(con[1].radius+con[2].radius) for a,b in zip(con[1].centre,con[2].centre)); ux,uy=g[2]/m,g[3]/m; L_=.22+min(.5,m/3000)
+                q=pc.nearest_part(con[1],con[2].centre).centre; ux,uy=g[2]/m,g[3]/m; L_=.22+min(.5,m/3000)
                 A_=pr((q[0]+ux*.04,q[1]+uy*.04,q[2]))[:2]; B_=pr((q[0]+ux*(.04+L_),q[1]+uy*(.04+L_),q[2]))[:2]; arrow(d,A_,B_,PINK,4 if kind=='main' else 3); lab=max(lab or 0,m)
             if n==0: d.text((8*K,6*K),'From the side' if kind=='main' else 'From above',fill=INK,font=FB(11))
             sheet.paste(im,(x0*K,y0*K))

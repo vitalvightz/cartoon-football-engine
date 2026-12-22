@@ -1,5 +1,5 @@
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from utils import GRAVITY, clamp, mean
 from movement import BodyPose, body_frame
 
@@ -726,7 +726,9 @@ def earliest_boundary(start,end):
 
 @dataclass(frozen=True)
 class MovingContact:
-    """Opt-in spherical contact zone, moving linearly from trace time zero.
+    """Opt-in contact zone, moving linearly from trace time zero: a sphere, or
+    with an ``axis`` a capsule round the bone from ``centre-axis`` to
+    ``centre+axis`` (its joint nearer the trunk), which changes by ``turn`` a second.
     Radius is body-zone radius, not including the ball. No reach or skill model.
     """
     player: str
@@ -739,9 +741,12 @@ class MovingContact:
     active_from: float = 0.
     control_quality: float | None = None
     action: str | None = None
+    axis: tuple | None = None
+    turn: tuple = (0.,0.,0.)
+    swing_turn: tuple = (0.,0.,0.)     # and of that, by its own swing
 
     def __post_init__(self):
-        vectors=(self.centre,self.velocity,self.swing_velocity)
+        vectors=(self.centre,self.velocity,self.swing_velocity) if self.axis is None else (self.centre,self.velocity,self.swing_velocity,self.axis,self.turn,self.swing_turn)
         # A sum of three finite floats is finite; any NaN or infinity propagates.
         if not self.player or not isinstance(self.zone,str) or not self.zone or not math.isfinite(self.radius) or self.radius<=0 or not math.isfinite(self.active_from) or not 0<=self.active_from<self.active_until or any(
             not isinstance(v,tuple) or len(v)!=3 or not math.isfinite(v[0]+v[1]+v[2]) for v in vectors):
@@ -753,10 +758,35 @@ class MovingContact:
             raise ValueError("Invalid contact action")
 
 
+def along_bone(point,centre,axis):
+    """Where on a bone ``point`` is nearest, from -1 to 1 (its ``axis`` end)."""
+    x,y,z=axis
+    return min(1.,max(-1.,((point[0]-centre[0])*x+(point[1]-centre[1])*y+(point[2]-centre[2])*z)/(x*x+y*y+z*z)))
+
+
+def part_at(zone,s):
+    """The sphere of a capsule at ``s`` along its bone, moving as it does there."""
+    return replace(zone,centre=tuple(c+s*a for c,a in zip(zone.centre,zone.axis)),
+                   velocity=tuple(v+s*t for v,t in zip(zone.velocity,zone.turn)),
+                   swing_velocity=tuple(v+s*t for v,t in zip(zone.swing_velocity,zone.swing_turn)),axis=None,turn=(0.,0.,0.),swing_turn=(0.,0.,0.))
+
+
+def nearest_part(zone,point):
+    """The sphere of a zone nearest to ``point``: itself, unless it is a capsule."""
+    return zone if zone.axis is None else part_at(zone,along_bone(point,zone.centre,zone.axis))
+
+
+def room(zone,point):
+    """How far ``point`` is from a zone's surface; negative inside it."""
+    if zone.axis is None: return math.dist(point,zone.centre)-zone.radius
+    s=along_bone(point,zone.centre,zone.axis)
+    return math.dist(point,tuple(c+s*a for c,a in zip(zone.centre,zone.axis)))-zone.radius
+
+
 # Provisional effective collision masses (kg), not anatomical segment masses.
 # Foot and head are informed by kick/heading studies; others are sensitivity ranges.
 EFFECTIVE_MASS_RANGES={'foot':(1.,5.),'shin':(2.,6.),'thigh':(3.,12.),'head':(4.,6.),
-                       'hand':(.5,3.),'arm':(1.,5.),'torso':(25.,40.),'chest':(10.,25.)}
+                       'neck':(4.,6.),'hand':(.5,3.),'arm':(1.,5.),'torso':(25.,40.),'chest':(10.,25.)}
 CONTACT_ACTION_ZONES={'kick':'foot','foot_control':'foot','sole_control':'foot','ground_receive':'foot','shin_block':'shin','thigh_control':'thigh',
                       'dribble_touch':'foot','tackle_contact':'foot','header':'head','braced_header':'head','hand_save':'hand','arm_block':'arm',
                       'chest_control':'chest','chest_block':'chest','body_block':'torso'}
@@ -956,6 +986,28 @@ def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=N
     return tuple(out)
 
 
+def bone_contact(start,end,elapsed,dt,lo,hi,bone):
+    """(time, sphere it meets) at which a ball first touches a moving capsule, or None.
+
+    It steps on by the gap that is left over the fastest it can close, so it
+    never steps past the first touch."""
+    reach=BALL_RADIUS+bone.radius
+    flight=tuple((b-a)/dt for a,b in zip(start,end))
+    fastest=math.dist(flight,bone.velocity)+math.hypot(*bone.turn)
+    t=lo
+    for _ in range(200):
+        point=tuple(a+v*(t-elapsed) for a,v in zip(start,flight))
+        centre=tuple(c+v*t for c,v in zip(bone.centre,bone.velocity))
+        axis=tuple(a+v*t for a,v in zip(bone.axis,bone.turn))
+        s=along_bone(point,centre,axis)
+        left=math.dist(point,tuple(c+s*a for c,a in zip(centre,axis)))-reach
+        if left<1e-10: return t,part_at(bone,s)
+        if not fastest: return None
+        t+=left/fastest
+        if t>hi: return None
+    return None     # grazing past
+
+
 def earliest_player_contact(start,end,elapsed,dt,players,*,cull=True):
     """Sweep in the player's moving reference frame, returning first approaching contact."""
     first=None
@@ -967,6 +1019,17 @@ def earliest_player_contact(start,end,elapsed,dt,players,*,cull=True):
         a=tuple(p+(q-p)*lower-c-v*lo for p,q,c,v in zip(start,end,player.centre,player.velocity))
         b=tuple(p+(q-p)*upper-c-v*hi for p,q,c,v in zip(start,end,player.centre,player.velocity))
         radius=BALL_RADIUS+player.radius
+        if player.axis is not None:
+            far=radius+max(math.hypot(*(a+v*t for a,v in zip(player.axis,player.turn))) for t in (lo,hi))
+            if cull and any(min(x,y)>far or max(x,y)<-far for x,y in zip(a,b)): continue
+            hit=bone_contact(start,end,elapsed,dt,lo,hi,player)
+            if hit is None: continue
+            at,player=hit
+            offset=tuple(p+(q-p)*(at-elapsed)/dt-c-v*at for p,q,c,v in zip(start,end,player.centre,player.velocity))
+            length=math.hypot(*offset)
+            if not length or sum(((q-p)/dt-v)*n for p,q,v,n in zip(start,end,player.velocity,offset))>=0: continue
+            if first is None or (at-elapsed)/dt<first[0]: first=((at-elapsed)/dt,player,tuple(n/length for n in offset))
+            continue
         # A relative swept segment entirely outside any slab cannot hit the sphere.
         if cull and any(min(x,y)>radius or max(x,y)<-radius for x,y in zip(a,b)):
             continue

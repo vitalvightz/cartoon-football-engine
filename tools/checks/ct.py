@@ -5,6 +5,7 @@ import physics_clock as pc
 from movement import PhysicalPlayer as P, PlayerIntent as I
 from ball import BallState,BALL_RADIUS
 from dataclasses import replace
+deep=lambda x,y: x.radius+y.radius-min(m[3] for m in pc.meeting(x,y,math.inf))     # how far two parts are into each other
 pc.CONNECTED_LEG_GEOMETRY=True
 L=dict(top=8.5,accel=5.5,brake=7.,lateral_accel=6.,turn_rate=math.radians(400),side_speed=4.5,back_speed=5.5)
 def mk(x,y,vx,vy,tg,f,m=76.,s=75,b=75,watch=None): return P((x,y,vx,vy),f,I(tg,f,0.,0.),mass=m,strength=s,balance=b)
