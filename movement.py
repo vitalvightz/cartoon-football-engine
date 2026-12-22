@@ -336,6 +336,9 @@ class Dive:
     lead: str | None = None
     # How far back its trunk lies: 0 upright, 1 flat along the turf.
     recline: float = 1.
+    # What its other leg does: 'fold' under, go in 'along' with the lead, or
+    # 'apart' from it to close on whatever is between them.
+    trail: str = 'fold'
 
     def __post_init__(self):
         if (len(self.direction)!=2 or len(self.push)!=2 or not all(math.isfinite(x) for x in
@@ -1094,7 +1097,7 @@ class PhysicalPlayer:
                 start=dive.launched_at
             x,y,vx,vy=current.state
             if start<=dive.launched_at: vx+=dive.push[0]; vy+=dive.push[1]
-            grounded=dive.ground_decel and not dive.fall
+            grounded=dive.ground_decel and not (dive.fall or dive.lead)
             flight=0. if grounded else max(0.,min(end,dive.landing_at)-start)
             x+=vx*flight; y+=vy*flight
             recovery=max(0.,min(end,dive.ready_at)-max(start,dive.launched_at if grounded else dive.landing_at))
