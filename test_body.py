@@ -443,10 +443,10 @@ class PlayerContactTests(unittest.TestCase):
         def past(wet):
             # (over several overlaps: whether the one brushed falls moves a single one more than its kit does)
             total=0.
-            for x,y in ((x,y) for x in (18.96,19.04) for y in (34.38,34.42,34.46)):
+            for x,y in ((x,y) for x in (18.92,18.96,19.,19.04,19.08) for y in (34.36,34.38,34.4,34.42,34.44,34.46)):
                 rows=self.run_pair(self.player(x,y,4.,0.,(26.,y),wet=wet),self.player(20.,34.,0.,0.,(20.,34.),math.pi,wet=wet),.6)
                 total+=rows[-1][1]['a'].position[0]-rows[-1][1]['b'].position[0]
-            return total/6
+            return total/30
         dry,soaked=past(0.),past(1.)
         self.assertLess(soaked,dry); self.assertGreater(soaked,.7*dry)
         # Nothing slides when they push straight at each other.
@@ -2558,6 +2558,24 @@ class BodyShapeTests(unittest.TestCase):
         # Men of this size: 38.7 cm just above the knee and 57.9 just under the crotch (ANSUR II).
         self.assertAlmostEqual(girth(.11),.387,delta=.015); self.assertAlmostEqual(girth(.75),.579,delta=.02)
         self.assertLess(abs(pc.thick(thigh,-1.)-pc.thick(shin,1.)),.005)       # and no step at the knee
+
+    def test_a_forearm_narrows_evenly_to_the_wrist(self):
+        import physics_clock as pc
+        real=pc.bones
+        with patch.object(pc,'bones',lambda zones,height,mass,limbs: real(zones,height,mass)): zones=self.body()  # the norm's limbs
+        upper,fore=(z for z in zones if z.zone=='left_arm')
+        # Professionals' forearms are 27.2 cm round, a quarter of the way down, and their wrists 16.8 (JSMT 2019).
+        self.assertAlmostEqual(math.tau*pc.thick(fore,.5),.272,delta=.01); self.assertAlmostEqual(math.tau*pc.thick(fore,-.9),.168,delta=.01)
+        self.assertLess(abs(pc.thick(fore,1.)-pc.thick(upper,-1.)),.003)       # and no step at the elbow
+
+    def test_the_thighs_stand_out_no_wider_than_the_pelvis(self):
+        import physics_clock as pc
+        for height,mass in ((1.8,62.),(1.8,76.),(1.7,80.),(1.92,95.)):
+            zones=self.body(height,mass)
+            out=lambda z: max(abs(pc.on_bone(z,s)[1]-34.)+pc.thick(z,s) for s in (-1.,1.))
+            pelvis=next(z for z in zones if z.zone=='torso')
+            for thigh in (z for z in zones if z.zone.endswith('_thigh')):
+                self.assertLess(abs(pc.on_bone(thigh,1.)[1]-34.)+pc.thick(thigh,1.),out(pelvis)+.004)
 
     def test_a_heavier_player_is_bigger_everywhere_but_no_taller(self):
         light,heavy=self.body(mass=62.),self.body(mass=95.)

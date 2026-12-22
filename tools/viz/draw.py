@@ -61,7 +61,7 @@ def firm_map(k,p,t,W=430,H=760):
 KIT=dict(a=((38,104,205),(245,246,250),(38,104,205)),b=((214,62,44),(40,42,52),(214,62,44))); SKIN=(226,178,142); BOOT=(28,28,32); HAIR=dict(a=(70,45,30),b=(25,22,22))
 def caps(k,p,t):
     """The body's own collision parts, as (end, end, radius, radius, colour)."""
-    Z=zs(k,p,t); J=joints(Z); s1,s2,s3=KIT[k]; out=[]; seen=set(); seen_arms=set()
+    Z=zs(k,p,t); J=joints(Z); s1,s2,s3=KIT[k]; out=[]; seen=set()
     mid=lambda a,b,w:tuple(x+(y-x)*w for x,y in zip(a,b))
     for z in Z:
         side,_,part=z.zone.rpartition('_'); r=z.radius
@@ -71,9 +71,8 @@ def caps(k,p,t):
         dress=dict(thigh=((.6,s2),(1.,SKIN)),shin=((.2,SKIN),(1.,s3)),arm=((.6,s1),(1.,SKIN)) if z.zone not in seen else ((1.,SKIN),),foot=((1.,BOOT),)).get(part)
         if part=='torso': dress=((1.,s2 if 'torso' not in seen else s1),)
         dress=dress or ((1.,s1 if part=='chest' else SKIN),); seen.add(z.zone); was=0.
-        thin=min(r,.0165*p.height) if part=='arm' and z.zone in seen_arms else r-z.taper; r+=z.taper     # a forearm narrows to the wrist
+        thin=r-z.taper; r+=z.taper
         for upto,col in dress: out.append((mid(a,b,was),mid(a,b,upto),r+(thin-r)*was,r+(thin-r)*upto,lt(col))); was=upto
-        if part=='arm': seen_arms.add(z.zone)
     c=lambda a,b,ra,rb,col: out.append((a,b,ra,rb,col))
     for s,w in zip(('left','right'),p.wrists):      # the hand: palm, thumb and fingers
         five=fingers(Z,s,p.height,(math.cos(p.facing),math.sin(p.facing),0.),w.curl,w.twist,p.gait.style.hand_fan if p.gait else 0.,w.spread); at=J[s,'wrist']; h=p.height
