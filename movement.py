@@ -863,9 +863,8 @@ TRACTION,TURNING_GRIP,TURN_INERTIA=.97,.05,.0049
 # a leg pushes its foot along no faster than about 5 m/s (estimates: slipping
 # feet reach 1-3 m/s).
 UNEVEN,PATCHES,TORN,SLIP_SPEED=.1,(3.,.3),.6,5.
-# Radius of gyration of a running body end over end (stature), and how far a
-# knock of 1 m/s throws the arms, as a rate (1/s) (estimates).
-GYRATION,ARMS_LAG=.27,20.
+# How far a knock of 1 m/s throws the arms, as a rate (1/s) (estimate).
+ARMS_LAG=20.
 # A collision seen coming is got ready for from about .3 s before it (Santos
 # et al. 2010), by a player of average reactions; the eyes take in about 100
 # degrees to each side. Trunks meet about BODY_WIDTH apart.
@@ -1032,6 +1031,7 @@ class PhysicalPlayer:
     swerve: tuple | None = None     # (PlayerIntent, until when) that takes it round something in its way
     theatre: float = 0.     # how much it makes of a fall: 0 nothing, 1 all it can
     spin: float = 0.        # rad/s to the left, as an off-centre hit turned it
+    weight: tuple | None = None     # body.weigh of its pose, the centre from its position; None: not posed yet
     arms: tuple = (None,None)       # Reach meant for the left and right arm
     hands: tuple = (None,None)      # Hand: what each is doing
     wrists: tuple = (Wrist(),)*2    # left and right
@@ -1145,7 +1145,7 @@ class PhysicalPlayer:
             from body import SIDES, foothold, leg_bears
             pose=self.position,self.state[2:],self.facing,self.height
             strong=self.bracing/(BRACE[0]+BRACE[1]*STRENGTH)
-            holds=[(min(self.holds(gait,side),foothold(gait,side,along,self.position,self.facing,self.height)),side) for side,_ in SIDES]
+            holds=[(min(self.holds(gait,side),foothold(gait,side,along,self.position,self.facing,self.height,self.offset)),side) for side,_ in SIDES]
             most=min(most,GRAVITY*max(hold*min(load,leg_bears(gait,side,along,hold,*pose,strong)) if hold>0 else 0. for hold,side in holds))
         return along,size,most
 
@@ -1231,7 +1231,7 @@ class PhysicalPlayer:
         if after.dive is not None and after.dive.fall: return after
         if not self.spin or after.dive is not None: return replace(after,spin=0.) if self.spin else after
         load=self.gait.rise[2]
-        slowed=math.copysign(max(0.,abs(self.spin)-TURNING_GRIP*GRAVITY*load/(TURN_INERTIA*self.height**2)*dt),self.spin)
+        slowed=math.copysign(max(0.,abs(self.spin)-TURNING_GRIP*GRAVITY*load/self.turn_inertia*dt),self.spin)
         return replace(after,facing=math.remainder(self.facing+(self.spin+slowed)/2*dt,math.tau),spin=slowed)
 
     @property
@@ -1341,7 +1341,41 @@ class PhysicalPlayer:
     @property
     def centre(self):
         """Height of its centre of mass over the feet, m."""
-        return CENTRE_OF_MASS*self.height+self.lowered
+        return self.weight[0][2] if self.poised else CENTRE_OF_MASS*self.height+self.lowered
+
+    @property
+    def poised(self):
+        """Whether it is up, and its weight known from its pose."""
+        return self.weight is not None and self.dive is None
+
+    @property
+    def middle(self):
+        """(x, y) of its centre of mass."""
+        return tuple(p+o for p,o in zip(self.position,self.offset or (0.,0.)))
+
+    @property
+    def offset(self):
+        """(x, y) of its centre of mass from its position, if known."""
+        return self.weight[0][:2] if self.poised else None
+
+    @property
+    def turn_inertia(self):
+        """Its inertia about its long axis, m^2 (per kg)."""
+        return self.weight[1] if self.poised else TURN_INERTIA*self.height**2
+
+    @property
+    def tip_inertia(self):
+        """Its inertia about a level axis, m^2 (per kg)."""
+        return self.weight[2] if self.poised else OWN_INERTIA*self.height**2
+
+    def weighed(self, zones):
+        """This player as its pose weighs up. What turns it is not lost as its
+        limbs come in or go out: it turns faster or slower."""
+        from body import weigh
+        (x,y,z),turn,level=weigh(zones,self.height)
+        was=self.turn_inertia
+        after=replace(self,weight=((x-self.position[0],y-self.position[1],z),turn,level))
+        return replace(after,spin=self.spin*was/after.turn_inertia) if self.spin and self.poised else after
 
     @property
     def latency(self):
@@ -1361,7 +1395,7 @@ class PhysicalPlayer:
     def topples(self):
         """How fast it topples (1/s), and the knock (m/s) whose tipping a foot
         set 1 m further out would catch."""
-        length=self.centre+OWN_INERTIA*self.height**2/self.centre
+        length=self.centre+self.tip_inertia/self.centre
         return math.sqrt(GRAVITY/length),math.sqrt(GRAVITY*length)/self.centre
 
     def _posture(self,time):
@@ -1399,7 +1433,7 @@ class PhysicalPlayer:
             # out that way it topples later, by the time the step takes.
             from body import footing, FEET_STANDING, FOOT, BALL_BREADTH, HIP
             sole=FOOT*math.hypot((.75 if ahead>0 else .25)*ahead,BALL_BREADTH/2*across)
-            reach=footing(self.gait,(direction[0]/length,direction[1]/length),self.position,self.facing,self.height)*(HIP*self.height+self.lowered)
+            reach=footing(self.gait,(direction[0]/length,direction[1]/length),self.position,self.facing,self.height,self.offset)*(HIP*self.height+self.lowered)
             limit+=caught*(1-math.exp(-rate*step))*max(0.,reach-(FEET_STANDING*abs(across)+sole)*self.height)
         return self.freshness*limit
 
@@ -1600,7 +1634,7 @@ class PhysicalPlayer:
         # mass tips the body more, and one below it less.
         # With no foot down, one below it turns the body over its legs instead.
         stands=gait is None or self.jump is not None or any(f.lift is None and f.caught is None for f in (gait.left,gait.right))
-        def tips(h): return h/centre if stands or h>=centre else 1+(h-centre)*centre/(GYRATION*self.height)**2
+        def tips(h): return h/centre if stands or h>=centre else 1+(h-centre)*centre/self.tip_inertia
         tip=[sum(i[k]*tips(h) for i,h,_ in pushes)/self.mass for k in (0,1)]
         if gait is not None and size and not down:
             # The arms stay behind as the body is knocked from under them.
@@ -1626,7 +1660,7 @@ class PhysicalPlayer:
             gait=replace(gait,velocity=(gait.velocity[0]+x,gait.velocity[1]+y),
                          lean_rate=tuple(r+turn[0]*a[0]+turn[1]*a[1] for r,a in zip(gait.lean_rate,(forward,right))))
         after=replace(self,state=(*self.state[:2],vx,vy),gait=gait,sway=None if down else sway,upset_at=since,awaited=(0.,0.),
-                      spin=(self.spin if self.dive.fall else 0.) if down else self.spin+sum(t for _,_,t in pushes)/(TURN_INERTIA*self.mass*self.height**2))
+                      spin=(self.spin if self.dive.fall else 0.) if down else self.spin+sum(t for _,_,t in pushes)/(self.turn_inertia*self.mass))
         if after.imbalance<=1 or self.jump is not None and time<self.jump.landing_at: return after
         return after._fall((ux,uy),time,math.hypot(ux,uy)*(1-1/after.imbalance)/centre)
 

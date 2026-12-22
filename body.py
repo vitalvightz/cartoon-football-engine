@@ -369,6 +369,46 @@ def bones(zones, height, mass):
     return tuple(out)
 
 
+# Each part's share of the mass, how far down it its centre lies, and its radii of
+# gyration across and along it, of its length (100 young men, de Leva 1996).
+LIMBS = dict(upper=(.0271, .5772, .285, .158), fore=(.0162, .4574, .276, .121),
+             thigh=(.1416, .4095, .329, .149), shin=(.0433, .4395, .251, .102))
+HEAD_MASS, HAND_MASS, FOOT_MASS = .0694, .0061, .0137
+# The trunk's lower, middle and upper thirds: mass, and radii about an upright
+# axis and across it, of stature. They lie between its capsules, from the hips up.
+TRUNK_MASS = (.1117, .049, .046), (.1633, .058, .060), (.1596, .046, .050)
+
+
+def weigh(zones, height):
+    """(centre of mass (x, y, z), inertia about the upright axis through it,
+    and about a level one, both m² (per kg)) of a posed body's bones."""
+    by = {}
+    for z in zones: by.setdefault(z.zone, []).append(z)
+    parts = []
+    def bone(z, name):
+        share, down, across, along = LIMBS[name]
+        square = 4*sum(a*a for a in z.axis); up = 4*z.axis[2]**2/square
+        parts.append((share, *(c+(1-2*down)*a for c,a in zip(z.centre, z.axis)),
+                      square*(across**2*(1-up)+along**2*up), square*across**2))
+    for side in ('left', 'right'):
+        for z,name in zip(by[side+'_arm'], ('upper', 'fore')): bone(z, name)
+        for name in ('thigh', 'shin'): bone(by[side+'_'+name][0], name)
+        parts.append((HAND_MASS, *by[side+'_hand'][0].centre, 0., 0.))
+        foot = by[side+'_foot']; own = (.25*FOOT*height)**2
+        parts.append((FOOT_MASS, *(sum(z.centre[k] for z in foot)/len(foot) for k in range(3)), own, own))
+    parts.append((HEAD_MASS, *by['head'][0].centre, (.045*height)**2, (.055*height)**2))
+    pelvis, waist, ribs, chest = (z.centre for z in (*by['torso'], *by['chest'][:2]))
+    for (share, round_, over), one, other in zip(TRUNK_MASS, (pelvis, waist, chest), (pelvis, ribs, chest)):
+        parts.append((share, *((a+b)/2 for a,b in zip(one, other)), (round_*height)**2, (over*height)**2))
+    whole = sum(p[0] for p in parts)
+    x, y, z = (sum(p[0]*p[k] for p in parts)/whole for k in (1, 2, 3))
+    turn = level = 0.
+    for share, a, b, c, own, across in parts:
+        flat = (a-x)**2+(b-y)**2
+        turn += share*(own+flat); level += share*(across+flat/2+(c-z)**2)
+    return (x, y, z), turn/whole, level/whole
+
+
 def _between(origin, one, other, share):
     """The end of a bone ``share`` of the way from pointing at ``one`` to ``other``."""
     a, b = (tuple(p-o for p,o in zip(point, start)) for point,start in zip((one, other), origin))
@@ -1481,14 +1521,15 @@ def _keep_rhythm(angles, phase, beat, now, rate, dt):
             tuple(u+e for u,(_,e) in zip(speed, settled)))
 
 
-def footing(gait, direction, position, facing, height):
+def footing(gait, direction, position, facing, height, centre=None):
     """The push over g the planted feet can meet a fall along ``direction``
     (unit x, y) with: the ground's force passes from under a sole through the
-    centre of mass, so it slants only as far as a sole reaches past that."""
-    return max(0., *(foothold(gait, side, direction, position, facing, height) for side, _ in SIDES))
+    centre of mass (from ``position``, if known), so it slants only as far as
+    a sole reaches past that."""
+    return max(0., *(foothold(gait, side, direction, position, facing, height, centre) for side, _ in SIDES))
 
 
-def foothold(gait, side, direction, position, facing, height):
+def foothold(gait, side, direction, position, facing, height, centre=None):
     """``footing`` of one foot; below 0 it stands on the wrong side to help."""
     foot = getattr(gait, side)
     if foot.lift is not None:
@@ -1496,7 +1537,7 @@ def foothold(gait, side, direction, position, facing, height):
     forward, left = _frame(facing)
     # The trunk carries the centre of mass over its lean.
     ahead, right = (a+b for a,b in zip(gait.lean, gait.posture))
-    centre = tuple(TRUNK_BALANCE*height*(math.sin(ahead)*f-math.sin(right)*l) for f,l in zip(forward, left))
+    centre = centre or tuple(TRUNK_BALANCE*height*(math.sin(ahead)*f-math.sin(right)*l) for f,l in zip(forward, left))
     toe, _ = _frame(facing if foot.yaw is None else foot.yaw)
     along = sum(t*d for t,d in zip(toe, direction))
     sole = height*math.hypot((.75 if along > 0 else .25)*FOOT*along, FOOT*BALL_BREADTH/2*math.sqrt(max(0., 1-along*along)))
@@ -1564,7 +1605,7 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
     if foot.lift is not None and not rate:
         return gait
     drop = pelvis_drop(gait, position, velocity, facing, height, time)
-    _, pitch, bend = gait_foot(gait, side, position, velocity, facing, height, time, drop)
+    ankle, pitch, bend = gait_foot(gait, side, position, velocity, facing, height, time, drop)
     if foot.lift is None:
         # Swept off the turf, it starts its next step.
         at = dict(SIDES)[side]
@@ -1579,10 +1620,20 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
         return replace(gait, **{side: replace(foot, anchor=anchor, lift=gait.phase, land=land, landed=None, pitch=pitch, bend=bend)})
     # Its next swing starts turned the way it is now.
     point, yaw, z = _foot_path(gait, side, position, velocity, facing, height, time, True)
+    def stopped(**parts):
+        # Its boot hangs otherwise as a swing starts: the ankle stays where it is.
+        for _ in range(3):
+            new = replace(gait, **{side: replace(foot, **parts)})
+            x, y, up = (a-b for a,b in zip(ankle, gait_foot(new, side, position, velocity, facing, height, time, drop)[0]))
+            parts['anchor'] = (parts['anchor'][0]+x, parts['anchor'][1]+y)
+            parts['caught'] = max(0., min(highest, parts['caught']+up))
+        return replace(gait, **{side: replace(foot, **parts)})
     # However often it is caught, thigh level and knee folded is as high as it goes.
-    z = min(z, (HIP-SHIN*math.sin(KNEE_FLEXION))*height-drop)
+    highest = (HIP-SHIN*math.sin(KNEE_FLEXION))*height-drop
+    z = min(z, highest)
     if swept is not None:
         point = tuple(p+swept*n for p,n in zip(point, normal))
+        ankle = (*(a+swept*n for a,n in zip(ankle, normal)), ankle[2])
         # It comes down again on its own beat, not together with the other leg.
         at = dict(SIDES)[side]
         land = at+round(gait.phase+(rate*gait.swing or .25)-at)
@@ -1590,7 +1641,7 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
         if other.lift is not None and abs(other.land-land) < .25:
             # The other leg, freer, goes ahead to land and this one follows it.
             land = other.land+.5
-        return replace(gait, **{side: replace(foot, anchor=point, yaw=yaw, lift=gait.phase, land=land, pitch=pitch, bend=bend, caught=z)})
+        return stopped(anchor=point, yaw=yaw, lift=gait.phase, land=land, pitch=pitch, bend=bend, caught=z)
     planned = landing_point(gait, side, position, velocity, facing, height, max(0., foot.land-gait.phase)/rate)
     off = tuple(a-b for a,b in zip(point, planned))
     if sum(a*n for a,n in zip(off, normal)) <= 0:
@@ -1598,8 +1649,8 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
     # Stopped dead, it was going to come down where it is until the leg
     # brings it on: lifted over early in its swing, put down short late in
     # it, for want of time (Eng et al. 1994).
-    return replace(gait, **{side: replace(foot, anchor=point, yaw=yaw, lift=gait.phase, land=max(foot.land, gait.phase+1e-6), pitch=pitch, bend=bend, caught=z,
-                                          astray=tuple(a+o for a,o in zip(foot.astray, off)), astray_rate=(0., 0.))})
+    return stopped(anchor=point, yaw=yaw, lift=gait.phase, land=max(foot.land, gait.phase+1e-6), pitch=pitch, bend=bend, caught=z,
+                   astray=tuple(a+o for a,o in zip(foot.astray, off)), astray_rate=(0., 0.))
 
 
 def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0.), posture=(0.,)*7, upset=0., pressed=False, startled=False, slow=1., heading=None, turning=0., floats=0.):

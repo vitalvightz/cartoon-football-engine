@@ -4,7 +4,7 @@ The audit covers the body in pull request #10 (`b8e3c8c`), before any fix. What 
 
 ## Fixed since
 
-Recommendations 1-5 and 7, and turning on the spot from 6. Still open, in the agreed order: 8, 9, the rest of 6, then 10.
+Recommendations 1-5, 7 and 8, and turning on the spot from 6. Still open, in the agreed order: harder elbows, knees and heads, 9, the rest of 6, then 10.
 
 | | Before | Now |
 |---|---|---|
@@ -40,8 +40,13 @@ A hand bends, tilts and twists at the wrist within measured ranges, has its own 
 
 **A jump's push along the turf** is given by the legs over the drive, no harder than the boots grip, in any direction and on top of a run. The trunk leans the way it jumps because of that push, not by a rule: 9-13° for 1.5 m/s sideways (measured in headers to the side: about 10°, J-STAGE jssfenfs 5-7). Springing beside a rival they see or feel, brave and strong players tip up to about 16° into them and timid ones a little away. How the attributes count, and the size of the variation, are estimates.
 
+![Balance and spin, before and after](images/fix_balance.jpg)
+
+**Balance and spin** come from the pose (`body.weigh`): each part's share of the mass, centre and radii of gyration from de Leva 1996, on the collision bones, every tick. A standing 76 kg body comes to 1.30 kg m² about its long axis (measured: 1.2-1.4) with its centre at 56.6% of its height in boots; running, 1.4-4.5 as its limbs go out and in. That inertia replaces the fixed 1.2, and an estimate for bodies in the air. Pushes turn a body about its real centre, how far its feet can hold it is measured from there, and a turn speeds up as the limbs come in. A jogger clipped from the side used to spin at 2-4 rad/s and now does at 0.2-1.1; a player holding another back leans away and keeps his feet, where both used to go down. How hard a knock topples a standing player has not moved: about 2 m/s, give or take a few tenths by where in the stride it lands. A foot stopped in mid-swing also stays where it is, where its ankle used to jump by up to 20 cm in one tick.
+
 Not right yet:
 
+- A tumbling body still rolls with fixed inertias, more or less by how far it is curled up. The limbs' own swing does not turn the body.
 - An arm makes no forearm bar against someone squarely behind (more than about 50° behind the shoulder).
 - The arms do not themselves add height to a jump (measured: 6-10% of its speed); the leap already includes it.
 - The sole still rolls outward 25-36° in cuts, curves, shielding and backing in.

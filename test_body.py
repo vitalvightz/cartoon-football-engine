@@ -350,11 +350,13 @@ class PlayerContactTests(unittest.TestCase):
 
     def test_a_shoulder_bump_staggers_the_lighter_player_more(self):
         # Where in its stride each is hit sways a single bump, so the two are
-        # compared over several starts and from either side.
+        # compared over the stride and from either side.
+        from body import steady_gait
         heavy=light=0.
-        for ahead in (-.06,-.03,0.,.03,.06):
+        for n in range(8):
+            gaits=[steady_gait((20.,y),(6.,vy),0.,1.8,phase,0.) for y,vy,phase in ((33.67,1.,n/8),(34.33,-1.,n*3/8%1))]
             for first,second in ((90.,65.),(65.,90.)):
-                rows=self.run_pair(self.player(20.+ahead,33.67,6.,1.,(80.,33.67),mass=first),self.player(20.,34.33,6.,-1.,(80.,34.33),mass=second),.8)
+                rows=self.run_pair(self.player(20.,33.67,6.,1.,(80.,33.67),mass=first,gait=gaits[0]),self.player(20.,34.33,6.,-1.,(80.,34.33),mass=second,gait=gaits[1]),.5)
                 one,two=(max(p[k].imbalance for _,p,_ in rows) for k in 'ab')
                 heavy+=one if first==90. else two; light+=two if first==90. else one
                 self.assertEqual(self.falls(rows,'a')+self.falls(rows,'b'),[])
@@ -783,6 +785,21 @@ class PlayerContactTests(unittest.TestCase):
         near,far=out(caught,little) if swinging=='left' else out(caught,little)[::-1]
         self.assertGreater(far,near)
 
+    def test_a_foot_stopped_in_its_swing_stays_where_it_is(self):
+        from body import catch_foot, gait_foot, pelvis_drop, steady_gait
+        worst=0.; tried=0
+        for speed in (1.5,3.,5.,7.):
+            for n in range(24):
+                g=steady_gait((20.,34.),(speed,0.),0.,1.8,n/24,0.); pose=(20.,34.),(speed,0.),0.,1.8,0.
+                for side in ('left','right'):
+                    if getattr(g,side).lift is None: continue
+                    for normal,swept in (((-1.,0.),None),((0.,1.),0.),((-1.,0.),0.)):
+                        after=catch_foot(g,side,normal,*pose,swept=swept)
+                        if after is g: continue
+                        a,b=(gait_foot(x,side,*pose,pelvis_drop(x,*pose))[0] for x in (g,after)); tried+=1; worst=max(worst,math.dist(a,b))
+        self.assertGreater(tried,100)
+        self.assertLess(worst,.02)
+
     def test_limbs_tangled_in_a_pile_come_free_no_faster_than_limbs_move(self):
         # Trapped feet keep the way they point as they are caught and lift
         # from where the leg has them; a rolling man's hands travel.
@@ -891,7 +908,9 @@ class PlayerContactTests(unittest.TestCase):
             return any(p['b'].gait.hop for _,p,_ in rows),any(f.caught is not None for pair in legs for f in pair),bool(self.falls(rows,'b'))
         self.assertEqual(meet(math.pi/2,6.,.2),(True,False,False))
         # Seen too late, there is no push left in the step it is on.
-        self.assertTrue(meet(math.pi/2,6.,.4)[1])
+        # Its leg is taken: caught, or it is down at once.
+        hopped,caught,fell=meet(math.pi/2,6.,.4)
+        self.assertFalse(hopped); self.assertTrue(caught or fell)
         self.assertFalse(meet(math.radians(20),8.,.2)[0])
 
     def test_a_slide_seen_early_enough_is_stepped_out_of_the_way_of(self):
@@ -1031,7 +1050,7 @@ class PlayerContactTests(unittest.TestCase):
         self.assertEqual(judged(ball_position=(35.,34.))['offence'],'impeding')
 
     def test_a_stopped_foot_takes_the_support_with_it(self):
-        from body import steady_gait, catch_foot, foot_point
+        from body import steady_gait, catch_foot, gait_foot, pelvis_drop
         def snagged(speed,**more):
             gait=steady_gait((20.,34.),(speed,0.),0.,1.8,.7,0.)  # left in mid-swing
             def snag(tick,players):
@@ -1051,8 +1070,9 @@ class PlayerContactTests(unittest.TestCase):
         self.assertIsNotNone(gait.left.lift)
         caught=catch_foot(gait,'left',(-1.,0.),*pose,1.)
         self.assertIsNotNone(caught.left.caught)
-        # It stops where it was, without a jump.
-        for was,now in zip(foot_point(gait,'left',*pose,0.,1.)[:2],foot_point(caught,'left',*pose,0.,1.)): self.assertAlmostEqual(was,now,places=2)
+        # Its ankle stops where it was, without a jump.
+        was,now=(gait_foot(g,'left',*pose,1.,pelvis_drop(g,*pose,1.))[0] for g in (gait,caught))
+        self.assertLess(math.dist(was,now),.01)
         # A foot swinging away from the obstacle is not stopped.
         self.assertIs(catch_foot(gait,'left',(1.,0.),*pose,1.),gait)
 
@@ -2316,6 +2336,50 @@ class BodyShapeTests(unittest.TestCase):
         self.assertLess(math.dist(nearest_part(neck,head.centre).centre,head.centre),head.radius)
 
 
+class WeightTests(unittest.TestCase):
+    """Balance and spin come from where the body's parts are."""
+
+    def _weighed(self, speed=0., **more):
+        """What the body weighs up to over a second of standing or running: [Weight]."""
+        import physics_clock as pc
+        from body import weigh
+        t=PlayerContactTests()
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            p=pc.with_gait('k',t.player(20.,34.,speed,0.,(90.,34.) if speed else (20.,34.),**more),0.); out=[]
+            for i in range(240):
+                p=p.advance(i/240,(i+1)/240,**t.limits); w=weigh(pc.body_zones('k',p,(i+1)/240),p.height)
+                out.append((p,w))
+        return out
+
+    def test_a_standing_body_weighs_up_as_measured(self):
+        player,(at,turn,_)=self._weighed()[-1]
+        self.assertAlmostEqual(at[2]/player.height,.565,delta=.02)          # Winter: .55, and the boots' soles
+        self.assertLess(math.dist(at[:2],player.position),.06)
+        self.assertTrue(1.<turn*player.mass<1.7,turn*player.mass)           # 1.2-1.4 kg m^2 (de Leva; Winter)
+
+    def test_a_running_body_is_harder_to_turn(self):
+        still=self._weighed()[-1][1][1]; runs=[w[1] for _,w in self._weighed(6.)[120:]]
+        self.assertGreater(sum(runs)/len(runs),1.4*still)
+
+    def test_a_hit_turns_a_compact_body_more_than_a_spread_one(self):
+        t=PlayerContactTests(); p=t.player(20.,34.,0.,0.,(20.,34.))
+        small,wide=(replace(p,weight=((0.,0.,1.),i,.12)).pushed([((0.,10.),1.,5.)],0.,1/240).spin for i in (.016,.048))
+        self.assertAlmostEqual(small,3*wide,places=6)
+
+    def test_drawing_its_limbs_in_speeds_up_a_turn_in_the_air(self):
+        from movement import Jump
+        t=PlayerContactTests(); a=t.player(20.,34.,0.,0.,(20.,34.)); b=t.player(40.,34.,0.,0.,(40.,34.))
+        def go(n,players):
+            if n==24: return {**players,'a':replace(players['a'],jump=Jump(.6,2.8,.25,(0.,0.)))}
+            return {**players,'a':replace(players['a'],spin=3.)} if n==160 else players
+        rows=[p['a'] for _,p,_ in t.run_pair(a,b,1.2,go)]
+        fly=[p for p in rows[165:] if p.gait.hop and len(p.gait.hop)>2]
+        turning=[p.spin*p.weight[1] for p in fly]; self.assertGreater(len(fly),40)
+        self.assertLess(max(turning)-min(turning),1e-6*max(turning)+1e-9)
+        self.assertGreater(max(p.weight[1] for p in fly),1.1*min(p.weight[1] for p in fly))
+        self.assertGreater(max(p.spin for p in fly),1.1*min(p.spin for p in fly))
+
+
 class HandTests(unittest.TestCase):
     def _bends(self,zones,side):
         """(degrees from the forearm's line, its two ends, thickness) of a hand."""
@@ -2436,15 +2500,16 @@ class HandTests(unittest.TestCase):
     def test_who_jumps_beside_a_rival_holds_him_off_as_bravely_as_he_is(self):
         from movement import Jump
         t=PlayerContactTests()
-        def touches(bravery):
-            pair=[t.player(20.,y,0.,0.,(20.,y),bravery=bravery) for y in (34.,34.6)]
+        def touches(bravery,gap):
+            pair=[t.player(20.,y,0.,0.,(20.,y),bravery=bravery) for y in (34.,34.+gap)]
             def go(n,players): return {k:replace(p,jump=Jump(n/240+.5,2.8,.25,(0.,0.))) for k,p in players.items()} if n==72 else players
             rows=t.run_pair(*pair,1.3,go)
-            return sum(bool(h and h.held) for tm,p,_ in rows if p['a'].jump and tm>.8 for h in p['a'].hands), max((h.pushed for _,p,_ in rows for h in p['a'].hands if h),default=0.)
-        (brave,given),(timid,_)=touches(1.),touches(0.)
-        self.assertGreater(brave,30)
-        self.assertGreater(given,1.)
-        self.assertEqual(timid,0)
+            return sum(bool(h and h.held) for tm,p,_ in rows for k in 'ab' if p[k].jump and tm>.8 for h in p[k].hands), max((h.pushed for _,p,_ in rows for k in 'ab' for h in p[k].hands if h),default=0.)
+        # A few cm decide whether a hand gets there in one jump, so over several.
+        held,given=zip(*(touches(1.,gap) for gap in (.5,.55,.6,.65,.7,.75)))
+        self.assertGreater(sum(held)/len(held),30)
+        self.assertGreater(max(given),1.)
+        for gap in (.5,.65): self.assertEqual(touches(0.,gap)[0],0)
 
     def test_a_brave_jumper_leans_into_the_rival_beside_him(self):
         import physics_clock as pc

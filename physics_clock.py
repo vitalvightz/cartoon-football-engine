@@ -11,7 +11,7 @@ import zlib
 CONNECTED_LEG_GEOMETRY = False
 from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, effective_mass_range, EFFECTIVE_MASS_RANGES, GROUND_REST_SPEED, ground_launch_speed, ground_motion, swept_contact, nearest_part, part_at, along_bone, room, in_box, boundary_restart
 from utils import clamp
-from movement import PhysicalPlayer, PlayerIntent, Hand, Reach, FALL_DROP, TOPPLED, ease, ARM_PUSH, ARM_PULL, HAND_GRIP, READY, ARM_EFFORT, TURN_INERTIA, HURTFUL, HURTS, ARM_SAVE, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, ballistic_vertical, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
+from movement import PhysicalPlayer, PlayerIntent, Hand, Reach, FALL_DROP, TOPPLED, ease, ARM_PUSH, ARM_PULL, HAND_GRIP, READY, ARM_EFFORT, HURTFUL, HURTS, ARM_SAVE, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, ballistic_vertical, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
 
 
 @dataclass(frozen=True)
@@ -467,7 +467,7 @@ def use_arms(players,time,dt,zones):
                     away=tuple(-math.copysign(v,want.push*v) for v in line[:2]); flat=math.hypot(*away)
                     away=tuple(v/flat for v in away) if flat else (0.,0.)
                     if player.gait is not None and (player.gait.left.lift is None or player.gait.right.lift is None):
-                        holds=GRAVITY*min(player.grip,footing(player.gait,away,player.position,player.facing,player.height))
+                        holds=GRAVITY*min(player.grip,footing(player.gait,away,player.position,player.facing,player.height,player.offset))
                         # Moving into the push, its own momentum gives some of it too.
                         if want.push>0: holds+=max(0.,-parting)/READY
                         holds*=player.mass/using
@@ -661,7 +661,8 @@ def press_players(players, time, dt, before, limits, ball=None):
         # Of two knocks the harder is the one it holds.
         hard=clamp((speed-HURTFUL[0])/(HURTFUL[1]-HURTFUL[0]),0.,1.); was=players[key].hurt
         if hard and (was is None or time-was[2]>HURTS or hard>was[1]): players[key]=replace(players[key],hurt=(part,hard,time))
-    players=dict(players)
+    # Each as its pose weighs up now: what the pushes on it turn and tip.
+    players={key:player.weighed(zones(key)) if CONNECTED_LEG_GEOMETRY and player.gait is not None and player.dive is None else player for key,player in players.items()}
     def reach(player):
         return player.height*(1.1 if player.dive is not None else .5)
     for (a,first),(b,second) in combinations(players.items(),2):
@@ -722,7 +723,7 @@ def press_players(players, time, dt, before, limits, ball=None):
             depth,normal,(*point,height),met,skin=touch
             noticed[a,b]=noticed[b,a]=True
             # How far the push passes to the left of each body's long axis.
-            arms=[(point[0]-p.position[0])*normal[1]-(point[1]-p.position[1])*normal[0] for p in (first,second)]
+            arms=[(point[0]-p.middle[0])*normal[1]-(point[1]-p.middle[1])*normal[0] for p in (first,second)]
             # Legs swing far faster than the bodies they belong to.
             speed=met if one is legs[0] else sum(v*n for v,n in zip(closing,normal))+second.spin*arms[1]-first.spin*arms[0]
             for key in (a,b): feel(key,min(zones(key),key=lambda z:room(z,(*point,height))).zone,speed)
@@ -740,9 +741,9 @@ def press_players(players, time, dt, before, limits, ball=None):
             flat=math.hypot(*normal)
             if not flat: continue
             nx,ny=(n/flat for n in normal)
-            out=[(point[0]-p.position[0])*nx+(point[1]-p.position[1])*ny for p in (first,second)]
+            out=[(point[0]-p.middle[0])*nx+(point[1]-p.middle[1])*ny for p in (first,second)]
             slip=closing[1]*nx-closing[0]*ny+turns[1]*out[1]-turns[0]*out[0]
-            gives=sum((1+o*o/(TURN_INERTIA*p.height**2))/p.mass for o,p in zip(out,(first,second)))
+            gives=sum((1+o*o/p.turn_inertia)/p.mass for o,p in zip(out,(first,second)))
             grip=math.copysign(min(rough*pressed,abs(slip)/gives*pressed/total),slip)
             impulse=(-ny*grip,nx*grip)
             pushes[a].append((impulse,height,grip*out[0]))
@@ -752,7 +753,7 @@ def press_players(players, time, dt, before, limits, ball=None):
     for key,other,impulse,at in given:
         noticed[key,other]=noticed[other,key]=True
         for one,sign in ((other,1),(key,-1)):
-            i=tuple(sign*v for v in impulse); p=players[one].position
+            i=tuple(sign*v for v in impulse); p=players[one].middle
             pushes.setdefault(one,[]).append((i,at[2],(at[0]-p[0])*i[1]-(at[1]-p[1])*i[0]))
     players={key:replace(player,hands=hands[key]) if key in hands else player for key,player in players.items()}
     players.update(give_way(players,near,zones,time,dt))
