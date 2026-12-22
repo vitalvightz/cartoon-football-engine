@@ -100,7 +100,7 @@ def reception(incoming_speed, quality, receiver_speed=0.):
     y = 34. + .095 * 1.8
     initial = ball.BallState((66., y, ball.BALL_RADIUS), (-incoming_speed, 0., 0.))
     planned = plan_receiving_control(initial, player, 'r', limits=LIMITS, time_origin=0.,
-                                     reaction_delay=.15, quality=quality, surface=SURFACE)
+                                     reaction_delay=.15, miss=ball.touch_spread(100*quality, 70), surface=SURFACE)
     state, players, contact = trace_live_pass(initial, {'r': planned}, limits=LIMITS,
                                               time_origin=0., surface=SURFACE)
     row = dict(incoming_ms=incoming_speed, quality=quality, receiver_ms=receiver_speed,

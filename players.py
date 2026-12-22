@@ -110,11 +110,7 @@ def add_universal_attributes(p, key):
         adjustment=10*any(t in tr for t in bonuses.get(attr,()))
         if attr=='concentration' and 'distracted' in tr: adjustment-=20
         if attr=='work_rate' and 'lazy' in tr: adjustment-=20
-        draw=rng.randint(-7,7)
-        p.setdefault(attr,round(clamp(base+adjustment+draw,1,99)))
-        if attr=='shot_power':
-            # Frozen legacy reference keeps its original derivation and draw.
-            p.setdefault('legacy_shot_power',round(clamp(.6*p['finish']+.4*p['strength']+draw,1,99)))
+        p.setdefault(attr,round(clamp(base+adjustment+rng.randint(-7,7),1,99)))
     p.setdefault('gait_style', choose_gait_style(p, key))
 
 def add_benches(s):

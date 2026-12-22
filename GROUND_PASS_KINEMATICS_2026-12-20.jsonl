@@ -1,10 +1,10 @@
-{"arrival_ms": 5.3, "average_ms": 6.10362, "distance_m": 5, "launch_ms": 6.90724, "travel_s": 0.81919, "type": "pass"}
-{"arrival_ms": 5.6, "average_ms": 7.00119, "distance_m": 10, "launch_ms": 8.40238, "travel_s": 1.42833, "type": "pass"}
-{"arrival_ms": 5.9, "average_ms": 7.78916, "distance_m": 15, "launch_ms": 9.67833, "travel_s": 1.92575, "type": "pass"}
-{"arrival_ms": 6.2, "average_ms": 8.30072, "distance_m": 20, "launch_ms": 10.65071, "travel_s": 2.40943, "type": "pass"}
-{"arrival_ms": 6.8, "average_ms": 9.22774, "distance_m": 30, "launch_ms": 12.31931, "travel_s": 3.25107, "type": "pass"}
-{"arrival_ms": 7.4, "average_ms": 10.14838, "distance_m": 40, "launch_ms": 13.82942, "travel_s": 3.94152, "type": "pass"}
-{"decel_mss": 0.8, "launch_ms": 5.0, "stop_m": 15.625, "stop_s": 6.25417, "type": "rolling"}
-{"launch_ms": 5.0, "stop_m": 9.70247, "stop_s": 4.77083, "type": "slide_to_roll"}
-{"decel_mss": 0.8, "launch_ms": 11.0, "stop_m": 75.625, "stop_s": 13.75417, "type": "rolling"}
-{"launch_ms": 11.0, "stop_m": 46.95996, "stop_s": 10.49583, "type": "slide_to_roll"}
+{"arrival_ms": 5.3, "average_ms": 6.4226, "distance_m": 5, "launch_ms": 7.64341, "travel_s": 0.7785, "type": "pass"}
+{"arrival_ms": 5.6, "average_ms": 7.67968, "distance_m": 10, "launch_ms": 10.1381, "travel_s": 1.30214, "type": "pass"}
+{"arrival_ms": 5.9, "average_ms": 8.87526, "distance_m": 15, "launch_ms": 12.59224, "travel_s": 1.69009, "type": "pass"}
+{"arrival_ms": 6.2, "average_ms": 9.99497, "distance_m": 20, "launch_ms": 14.48771, "travel_s": 2.00101, "type": "pass"}
+{"arrival_ms": 6.8, "average_ms": 11.73617, "distance_m": 30, "launch_ms": 17.58992, "travel_s": 2.5562, "type": "pass"}
+{"arrival_ms": 7.4, "average_ms": 13.31759, "distance_m": 40, "launch_ms": 20.78296, "travel_s": 3.00355, "type": "pass"}
+{"decel_mss": 0.9764, "launch_ms": 5.0, "stop_m": 12.80219, "stop_s": 5.47917, "type": "rolling"}
+{"launch_ms": 5.0, "stop_m": 8.16187, "stop_s": 4.27083, "type": "slide_to_roll"}
+{"decel_mss": 1.534, "launch_ms": 11.0, "stop_m": 39.43937, "stop_s": 8.98333, "type": "rolling"}
+{"launch_ms": 11.0, "stop_m": 25.95155, "stop_s": 7.19583, "type": "slide_to_roll"}

@@ -243,14 +243,15 @@ def contest(initial, path, players, receiver, opponents, cue, jump_speeds, limit
 def receivable(initial, players, receiver, cue, limits, clock, surface):
     """Would the receiver, alone, bring this delivery under control?
 
-    Runs the authoritative reception chain (planned cushioning, first contact,
+    Judged by a touch as far off as theirs usually are. Runs the
+    authoritative reception chain (the planned foot, first contact,
     contact response) without other bodies, so it isolates control difficulty
     from interference. The live trace still decides the real outcome.
     """
     from physics_clock import plan_receiving_control, trace_live_pass, trace_contact_response
-    delay,quality=cue(receiver)
+    delay,usual=cue(receiver)
     planned=plan_receiving_control(initial,players[receiver],receiver,limits=limits,time_origin=clock,
-                                   reaction_delay=delay,quality=quality,surface=surface)
+                                   reaction_delay=delay,miss=usual,surface=surface)
     state,solo,contact=trace_live_pass(initial,{receiver:planned},limits=limits,time_origin=clock,surface=surface)
     if contact is None or contact.get('kind')!='player_contact': return False
     _,_,terminal,_=trace_contact_response(state,solo,contact,mass_bound='mid_mass',limits=limits,

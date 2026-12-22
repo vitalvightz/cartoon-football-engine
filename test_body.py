@@ -996,14 +996,13 @@ class PlayerContactTests(unittest.TestCase):
             slider=pc.with_gait('a',self.player(20.,34.,speed,0.,still or (60.,34.),0.),0.)
             slider=pc.plan_ground_touch(ball,slider,'a',(1.,0.),action='tackle_contact',quality=.75,delay=.02,limits=self.limits,
                                         time_origin=0.,surface=DEFAULT_SURFACE,technique='sliding',**how)
-            players,rows,out,freed,used={'a':slider},[],set(),{},{}
+            players,rows,struck,used={'a':slider},[],{},{}
             while slider.dive and ball.elapsed<secs:
-                at=ball.elapsed
-                out=pc.overlapping(ball,players,out,at,self.limits,release=freed,hold={k for k,t in freed.items() if t==at})
-                ball,players,events=pc.advance_tick(ball,players,limits=self.limits,body_contacts=True,exclude=out)
+                struck=pc.still_struck(ball,players,struck,ball.elapsed,self.limits)
+                ball,players,events=pc.advance_tick(ball,players,limits=self.limits,body_contacts=True,exclude_zones=struck)
                 for event in events:
                     if event['kind']=='player_contact':
-                        ball=pc.resolve_contact(ball,pc.consume_deliberate(event,players,used),'mid_mass',DEFAULT_SURFACE); out={'a'}; freed['a']=ball.elapsed
+                        ball=pc.resolve_contact(ball,pc.consume_deliberate(event,players,used),'mid_mass',DEFAULT_SURFACE); struck['a',event['zone']]=ball.elapsed
                 rows.append((ball.elapsed,pc.body_zones('a',players['a'],ball.elapsed),players['a'],ball))
         return slider,rows
 
@@ -1607,8 +1606,17 @@ def _support(row):
     return ('flight','single','double')[down]
 
 
+def _thigh(zones,side):
+    """[knee, hip joint] of a posed body 1.8 m tall. A thigh's bar starts further
+    in than the joint it swings on, along the line between the two."""
+    from body import HIP_JOINT
+    tops=[_bone(zones,s+'_thigh')[1] for s in ('left','right')]; knee,top=_bone(zones,side+'_thigh')
+    middle=[(p+q)/2 for p,q in zip(*tops)]; out=HIP_JOINT*1.8/math.dist(top,middle)
+    return [knee,tuple(m+out*(t-m) for t,m in zip(top,middle))]
+
+
 def _knee_flexion(zones,side):
-    thigh,shin=_bone(zones,side+'_thigh'),_bone(zones,side+'_shin')
+    thigh,shin=_thigh(zones,side),_bone(zones,side+'_shin')
     a=[k-h for k,h in zip(thigh[0],thigh[1])]; b=[x-k for x,k in zip(shin[0],shin[1])]
     return math.degrees(math.acos(max(-1.,min(1.,sum(x*y for x,y in zip(a,b))/math.hypot(*a)/math.hypot(*b)))))
 
@@ -1728,14 +1736,10 @@ class StanceTests(unittest.TestCase):
 
 def _ankle_angles(zones,side):
     """(dorsiflexion, turn of the boot to the left of the knee's plane) of a posed leg, degrees."""
-    from body import pose_boot, shin_inside, HIP_JOINT
+    from body import pose_boot
     unit=lambda v: [x/math.hypot(*v) for x in v]
     sole=lambda boot: unit([(p+q)/2-h for p,q,h in zip(boot[BALL_IN],boot[BALL_OUT],boot[HEEL])])     # heel to ball
-    shin,thigh=_bone(zones,side+'_shin'),_bone(zones,side+'_thigh'); boot=[c for c,_ in _boot(zones,side)]
-    # The bones as shaped lie inside of the hip's and the ankle's joints: back to those.
-    hips=[_bone(zones,s+'_thigh')[1] for s in (side,'right' if side=='left' else 'left')]; apart=math.dist(*hips)
-    thigh=(thigh[0],tuple(h+(HIP_JOINT*1.8/apart-.5)*(h-o) for h,o in zip(*hips)))
-    shin=(tuple(a-i for a,i in zip(shin[0],shin_inside(side,shin[1],shin[0],[z for z in zones if z.zone==side+'_foot'],1.8))),shin[1])
+    shin,thigh=_bone(zones,side+'_shin'),_thigh(zones,side); boot=[c for c,_ in _boot(zones,side)]
     flat=sole([c for c,_ in _ends(pose_boot((0.,0.,.1),(1.,0.,0.),0.,0.,0.,1.8,side))]); toes=sole(boot)
     up=unit([b-a for a,b in zip(*shin)]); down=[a-b for a,b in zip(*thigh)]
     # Thigh x shin points along the knee's hinge, to the body's left.
@@ -1805,7 +1809,8 @@ class AnkleTests(unittest.TestCase):
                 for turn,left in ((0,0),(20,0),(40,0),(70,25),(-30,0)):
                     yaw=math.radians(out*turn)
                     posed=low
-                    for leg in ('left','right'): posed=connected_leg(posed,low,leg,(1.,0.,0.),foot_forward=(math.cos(yaw),math.sin(yaw),0.),foot_pitch=(0.,1.))
+                    for leg in ('left','right'):
+                        posed=connected_leg(posed,low,leg,(1.,0.,0.),foot_forward=(math.cos(yaw),math.sin(yaw),0.) if leg==side else (1.,0.,0.),foot_pitch=(0.,1.))
                     posed=bones(posed,1.8,76.)
                     # The hip turns 45 degrees each way; the ankle takes the rest.
                     self.assertAlmostEqual(_ankle_angles(posed,side)[1],out*left,delta=3,msg=(side,turn))

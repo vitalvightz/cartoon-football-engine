@@ -168,13 +168,14 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
     move_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:movement")
     pass_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:passes")
     physics_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:pass_physics")
+    touch_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:touches")
     delivery_shadow_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:delivery_shadow")
     cross_physics_rng=random.Random(f"{s['seed']}:{s['day']}:{h}:{a}:cross_physics")
     def short_launch(carrier,distance,direction,nearest):
         skill=(eff(carrier,'long_passing' if distance>30 else 'passing')+eff(carrier,'technique'))/200
         execution_pressure=clamp((5-nearest)/3,0,1)
         desired=4+.08*distance
-        speed=ball_logic.routine_ground_pass_speed(distance,replace(ball_logic.DEFAULT_SURFACE,sliding=True)) if physical_pass_limit is not None else math.sqrt(desired**2+2*ball_logic.ROLL_DECEL*distance)
+        speed=ball_logic.routine_ground_pass_speed(distance,replace(ball_logic.DEFAULT_SURFACE,sliding=True)) if physical_pass_limit is not None else ball_logic.ground_launch_speed(distance,desired,ball_logic.DEFAULT_SURFACE)
         launch=speed*max(.1,1+physics_rng.gauss(0,.035+.12*(1-skill)+.035*execution_pressure))
         if physical_mixed_actions: launch=min(launch,ball_logic.striking_speed(eff(carrier,'shot_power')))
         angle=physics_rng.gauss(0,.008+.035*(1-skill)+.012*execution_pressure+.12*execution_pressure**2*(1-skill)*min(1,5/max(distance,.1)))
@@ -351,7 +352,13 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
     def cue(k):
         # Visual reaction floor ~0.18 s (fastest measured pros ~0.19 s).
         w=.6*eff(k,'anticipation')/99+.4*eff(k,'decision')/99
-        return .18+.20*(1-min(1.,w)),eff(k,'first_touch')/100
+        return .18+.20*(1-min(1.,w)),ball_logic.touch_spread(eff(k,'first_touch'),eff(k,'composure'))
+    def attempt(k):
+        """The reaction, and how far off its plan this one touch is."""
+        rivals=[physical_states[d].position for d in line[k in line[0]] if d in physical_states]
+        nearest=min((math.dist(physical_states[k].position,xy) for xy in rivals),default=5.)
+        spread=ball_logic.touch_spread(eff(k,'first_touch'),eff(k,'composure'),(5-nearest)/3)
+        return cue(k)[0],tuple(touch_rng.gauss(0,s) for s in spread)
     def jump_speeds(keys):
         return {k:math.sqrt(2*ball_logic.GRAVITY*leap(k)['height']) for k in keys}
     # V2 physical attribute contract. Ratings are normalised to 0-1 at 99.
@@ -608,7 +615,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         if authority:
             # Keepers chase loose balls like anyone else; hands only through keeper_teams.
             teams={k:t for t in (0,1) for k in line[t] if k in players}
-            candidates={k:cue(k) for k in teams}
+            candidates={k:attempt(k) for k in teams}
             touches=[]
             recovered,recovery_players=state,players
             terminal=None
@@ -638,7 +645,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                      default=None) for t in (team,1-team)]
         recovered,recovery_players,recovery=pursue_loose_ball(
             state,players,
-            {k:cue(k) for k in nearest if k is not None},
+            {k:attempt(k) for k in nearest if k is not None},
             limits=shadow_limits,time_origin=clock,max_ticks=960,surface=physical_surface,jump_speeds=jump_speeds(k for k in nearest if k is not None))
         result=dict(first_contact=recovery)
         if recovery and recovery['kind']=='player_contact':
@@ -657,7 +664,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         if kicker not in initial_players: return None
         if authority:
             teams={k:t for t in (0,1) for k in line[t] if k in initial_players and k!=kicker}
-            candidates={k:cue(k) for k in teams}
+            candidates={k:attempt(k) for k in teams}
             shape_targets=physical_shape(team)
             if physical_mixed_actions:
                 # Support forms around where the ball is going, not where it was struck.
@@ -669,13 +676,13 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
             initial_players=plan_pursuit(initial,initial_players,candidates,limits=shadow_limits,
                 time_origin=clock,surface=physical_surface,jump_speeds=jump_speeds(candidates),teams=teams,receiver=receiver,shape_targets=shape_targets)
         elif contenders:
-            initial_players=plan_pursuit(initial,initial_players,{k:cue(k) for k in contenders if k in initial_players},
+            initial_players=plan_pursuit(initial,initial_players,{k:attempt(k) for k in contenders if k in initial_players},
                 limits=shadow_limits,time_origin=clock,surface=physical_surface,jump_speeds=jump_speeds(contenders))
         elif receiver in initial_players:
-            delay,quality=cue(receiver)
+            delay,miss=attempt(receiver)
             initial_players[receiver]=plan_receiving_control(
                 initial,initial_players[receiver],receiver,limits=shadow_limits,
-                time_origin=clock,reaction_delay=delay,quality=quality,surface=physical_surface)
+                time_origin=clock,reaction_delay=delay,miss=miss,surface=physical_surface)
         keeper_teams={k:1-team for k in line[1-team] if k in initial_players and role(k)=='GK'}
         # The opposing keeper may handle any ball reaching their box, not only shots and
         # crosses; where no hand plan reaches it, the pursuit plan (feet) stands.

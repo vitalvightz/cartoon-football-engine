@@ -41,7 +41,8 @@ def benchmark():
     for speed in (5., 11.):
         duration, stop, spin = trace(speed, initially_rolling=True)
         decel = speed * speed / (2 * stop)
-        assert abs(decel - SURFACE.rolling_decel) < .005
+        # The turf's resistance and the air's: more than the turf alone, less than at launch.
+        assert SURFACE.rolling_decel < decel < SURFACE.rolling_decel + ball.air_drag(speed) * speed ** 2
         yield dict(type='rolling', launch_ms=speed, decel_mss=round(decel, 5),
                    stop_m=round(stop, 5), stop_s=round(duration, 5))
         duration, stop, spin = trace(speed)

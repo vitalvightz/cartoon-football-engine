@@ -22,6 +22,6 @@ def player_totals(s):
             if k in totals: totals[k].update(st)
     return {k:dict(v, historical_goals=s['players'][k]['goals'], historical_apps=s['players'][k]['apps']) for k,v in totals.items()}
 def advance(s):
-    from engine_legacy import match
+    from engine import match
     if s['day']>=18: return []
     r=random.Random(s['seed']+s['day']); ms=[match(s,h,a,r) for h,a in fixtures()[s['day']]]; s['history']+=ms; s['day']+=1; return ms
