@@ -9,7 +9,7 @@ import zlib
 
 # Experimental geometry; enable only in isolated validation.
 CONNECTED_LEG_GEOMETRY = False
-from ball import thick, BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, effective_mass_range, EFFECTIVE_MASS_RANGES, GROUND_REST_SPEED, ground_launch_speed, ground_motion, swept_contact, nearest_part, part_at, along_bone, room, in_box, boundary_restart
+from ball import thick, ROLLING_SHARE, air_drag, BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, effective_mass_range, EFFECTIVE_MASS_RANGES, GROUND_REST_SPEED, ground_launch_speed, ground_run, swept_contact, nearest_part, part_at, along_bone, room, in_box, boundary_restart
 from utils import clamp
 from movement import PhysicalPlayer, PlayerIntent, Hand, Reach, FALL_DROP, TOPPLED, ease, ARM_PUSH, ARM_PULL, HAND_GRIP, READY, ARM_EFFORT, HURTFUL, HURTS, ARM_SAVE, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, ballistic_vertical, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
 
@@ -1556,31 +1556,33 @@ def closing_speed(ball, zone):
 RELEASE_TOLERANCE=1e-4
 
 
-def overlapping(ball, players, excluded, time, limits, hold=(), release=()):
-    """Excluded players whose bodies still overlap the ball.
+def still_touching(ball, players, keys, time, limits):
+    """The body zones of ``keys`` that touch the ball, by player: those the
+    contact solver sweeps over the next tick, so a turning or swinging limb is
+    judged by the surface velocity the solver would use."""
+    return {key:[nearest_part(zone,ball.position) for zone in swept_bodies({key:players[key]},time,time+PHYSICS_DT,limits,time_origin=time)
+                 if room(zone,ball.position)<=BALL_RADIUS+RELEASE_TOLERANCE] for key in keys if key in players}
 
-    Exclusion suppresses numerical rediscovery of a contact already resolved.
-    For contacts resolved inside the current trace (``release``), a body zone
-    still closing on the ball faster than the release tolerance per tick is
-    released, so the existing solver resolves a new contact instead of letting
-    the limb pass through the ball. Caller-supplied exclusions (a kicker at
-    launch) keep the original rule. ``hold`` keeps players resolved at this
-    exact instant excluded, so no contact is re-resolved in zero time.
 
-    Zones are the ones the contact solver sweeps over the next tick, so a
-    turning or swinging limb is judged by the surface velocity the solver
-    would use, not by a rotation-free snapshot.
+def overlapping(ball, players, excluded, time, limits):
+    """Players a caller excluded whole (a kicker at launch) whose bodies still overlap the ball."""
+    return {key for key,zones in still_touching(ball,players,excluded,time,limits).items() if zones}
+
+
+def still_struck(ball, players, struck, time, limits):
+    """The body parts just hit that still overlap the ball: {(player, zone): when}.
+
+    Skipping them suppresses numerical rediscovery of a contact already
+    resolved. The player's other parts meet the ball as ever, and so does this
+    one once it closes on the ball faster than the release tolerance per tick,
+    but never at the very instant (trace time) it was resolved.
     """
-    kept=set()
-    for key in excluded:
-        if key not in players: continue
-        touching=[nearest_part(zone,ball.position) for zone in swept_bodies({key:players[key]},time,time+PHYSICS_DT,limits,time_origin=time)
-                  if room(zone,ball.position)<=BALL_RADIUS+RELEASE_TOLERANCE]
-        if not touching: continue
-        if (key in release and key not in hold and
-                any(closing_speed(ball,zone)*PHYSICS_DT>RELEASE_TOLERANCE for zone in touching)):
-            continue
-        kept.add(key)
+    touching=still_touching(ball,players,{key for key,_ in struck},time,limits)
+    kept={}
+    for (key,part),at in struck.items():
+        zones=[z for z in touching.get(key,()) if z.zone==part]
+        if zones and (at==ball.elapsed or not any(closing_speed(ball,z)*PHYSICS_DT>RELEASE_TOLERANCE for z in zones)):
+            kept[key,part]=at
     return kept
 
 
@@ -1989,10 +1991,10 @@ class Possession:
 
 
 def ground_playable(ball):
-    """On the ground, or a hop that the existing ground model absorbs.
+    """On the ground, or in a hop too low to matter for control.
 
-    Landing speed below the legacy rest cutoff means restitution zero: the
-    ball settles without rebounding, so it remains a ground ball for control.
+    Below this landing speed the grass takes a growing share of the bounce
+    (Surface.rebound), so the ball stays under 3 cm up and soon settles.
     """
     height=ball.position[2]-BALL_RADIUS
     vz=ball.velocity[2]
@@ -2076,8 +2078,7 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
     if mass_bound not in ('min_mass','mid_mass','max_mass'):
         raise ValueError('Unknown contact mass bound')
     excluded=set(exclude)
-    excluded_zones=set()
-    consumed={}; resolved={}
+    consumed={}; struck={}
     contact=consume_deliberate(contact,players,consumed)
     impacts=[]
     state=ball
@@ -2087,18 +2088,14 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
     # the same physical horizon, irrespective of how many contacts occur.
     end_tick=ball.ticks+max_ticks-int(ball.tick_fraction<1)
     for _ in range(max_ticks*(len(players)+1)+1):
-        excluded=overlapping(state,players,excluded,time_origin+state.elapsed,limits,release=resolved,
-                             hold={k for k,t in resolved.items() if t==state.elapsed})
-        excluded_zones={(key,part) for key,part in excluded_zones
-                        if any(z.zone==part and room(z,state.position)<=BALL_RADIUS+1e-9
-                               for z in body_zones(key,players[key],time_origin+state.elapsed))}
+        excluded=overlapping(state,players,excluded,time_origin+state.elapsed,limits)
+        struck=still_struck(state,players,struck,time_origin+state.elapsed,limits)
         if contact is not None:
             # A deliberate cushioning action uses a provisional restitution
             # coefficient, not a roll.
             if contact.get('action') in ('foot_control','sole_control','ground_receive','chest_control','thigh_control','header'):
                 surface=replace(surface,sliding=True)
             state=resolve_contact(state,contact,mass_bound,surface,players,time_origin+state.elapsed)
-            key=contact['player']
             # A passive rebound off the receiver's own body does not erase
             # their deliberate reception; another player or deliberate action does.
             # A re-strike by an already used command is that same touch whose
@@ -2108,8 +2105,7 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
                     or contact['player']!=last_contact['player']):
                 last_contact=contact
             retained_since=None
-            if contact.get('action')=='hand_save': excluded_zones.add((key,contact['zone']))
-            else: excluded.add(key); resolved[key]=state.elapsed
+            struck[contact['player'],contact['zone']]=state.elapsed
             contact=None
         now=time_origin+state.elapsed
         if last_contact and keeper_teams and last_contact['player'] in keeper_teams:
@@ -2130,7 +2126,7 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
                 not moving and not any(state.velocity) and state.position[2]<=BALL_RADIUS and not any(state.spin[:2])):
             break
         state,players,tick_events=advance_tick(
-            state,players,limits=limits,body_contacts=True,exclude=excluded,exclude_zones=excluded_zones,
+            state,players,limits=limits,body_contacts=True,exclude=excluded,exclude_zones=struck,
             time_origin=time_origin,surface=surface)
         impacts.extend(tick_events)
         terminal=next((event for event in tick_events
@@ -2286,15 +2282,14 @@ def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,ti
 def left_with(ball,key,player,time_origin,limits,surface):
     """How far from a slider the ball is as they start to get up, if nobody
     else comes to it."""
-    players,excluded,released,used={key:player},set(),{},{}
+    players,struck,used={key:player},{},{}
     while time_origin+ball.elapsed<player.dive.ready_at-player.dive.rising:
-        at=ball.elapsed
-        excluded=overlapping(ball,players,excluded,time_origin+at,limits,release=released,hold={k for k,t in released.items() if t==at})
-        ball,players,events=advance_tick(ball,players,limits=limits,body_contacts=True,exclude=excluded,time_origin=time_origin,surface=surface)
+        struck=still_struck(ball,players,struck,time_origin+ball.elapsed,limits)
+        ball,players,events=advance_tick(ball,players,limits=limits,body_contacts=True,exclude_zones=struck,time_origin=time_origin,surface=surface)
         for event in events:
             if event['kind']!='player_contact': continue
             ball=resolve_contact(ball,consume_deliberate(event,players,used),'mid_mass',surface,players,time_origin+ball.elapsed)
-            excluded={key}; released[key]=ball.elapsed
+            struck[key,event['zone']]=ball.elapsed
     return math.dist(ball.position[:2],players[key].position)
 
 
@@ -2330,7 +2325,7 @@ def slide_hook(key,player,path,*,now,stop,time_origin,quality,action,speed,limit
         (ahead,across),(gap,_)=([sum(v*x for v,x in zip(vector,axis)) for axis in (along,out)] for vector in (ball,tuple(b-q for b,q in zip(point,p.position))))
         # Slower than the slide it falls back towards the body first; there has
         # to be room for that, and for its drift across, before it settles.
-        settle=p.dive.ground_decel-DEFAULT_SURFACE.rolling_decel
+        settle=p.dive.ground_decel-DEFAULT_SURFACE.rolling_decel-ROLLING_SHARE*air_drag(ahead)*ahead**2
         if not HOOK_ROOM*p.height<gap-max(0.,pace-ahead)**2/(2*settle)<HIP*p.height or abs(across)*(stop-at)>FOOT*p.height: continue
         place=lambda forth,wide: tuple(c+forth*a+wide*o for c,a,o in zip(point,(*along,0.),(*out,0.)))
         fits=False; goal=place(BALL_RADIUS+boot,HOOK_SIDE)
@@ -2587,21 +2582,11 @@ def foot_placement(key,player,now,point,normal,radius,overlap):
 def ground_rest(position,velocity,spin,surface):
     """Where and when (s from now) a free ground ball comes to rest.
 
-    The ground model itself, stepped once through its slip phase and once
-    through its roll: its phases are closed-form, so no forecast is needed.
+    The ground model itself, run to the end: no forecast is needed.
     """
-    elapsed=0.
-    if surface.sliding:
-        acceleration=surface.friction*GRAVITY
-        slip=math.hypot(velocity[0]-BALL_RADIUS*spin[1],velocity[1]+BALL_RADIUS*spin[0])
-        if slip>1e-9 and acceleration:
-            elapsed=slip/(2.5*acceleration)
-            position,velocity,spin=ground_motion(position,velocity,spin,elapsed,surface)
-    speed=math.hypot(*velocity[:2])
-    if not speed: return position,elapsed
     if not surface.rolling_decel: return None,math.inf
-    roll=speed/surface.rolling_decel
-    return ground_motion(position,velocity,spin,roll,surface)[0],elapsed+roll
+    position,_,_,elapsed=ground_run(position,velocity,spin,math.inf,surface)
+    return position,elapsed
 
 
 def ball_goal(key,player,target,facing,now,near):
@@ -3107,16 +3092,15 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
     direction=(target[0]-initial[0],target[1]-initial[1])
     length=math.hypot(*direction)
     direction=tuple(x/length for x in direction) if length else (math.cos(players[carrier].facing),math.sin(players[carrier].facing))
-    excluded=set(); contacts=[]; incidents=[]; possession=[]; last=None; terminal=None
+    struck={}; contacts=[]; incidents=[]; possession=[]; last=None; terminal=None
     control=Possession(carrier if controlled_start else None)
-    consumed={}; planned={}; resolved={}
+    consumed={}; planned={}
     if controlled_start:
         # The previous action already resolved contact with the holder.
-        # Re-enable that body as soon as the existing release test clears it,
-        # and, as for any contact resolved in this trace, as soon as one of
-        # its limbs closes on the ball (a stroke carried over from the
+        # Re-enable each part as soon as the existing release test clears it,
+        # and, as for any contact resolved in this trace, as soon as it closes on the ball (a stroke carried over from the
         # previous action must collide, not pass through).
-        excluded.add(carrier); resolved[carrier]=None
+        struck={(carrier,z.zone):None for z in body_zones(carrier,players[carrier],now)}
     previous_owner=control.owner; tackle_contacts=[]
     samples=[]
     deadline=ball.ticks+max_ticks
@@ -3189,11 +3173,10 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                                                technique=technique,balance=stability.get(key,.5),
                                                others={carrier:players[carrier]} if CONNECTED_LEG_GEOMETRY else None)
             planned[key]=len(contacts)
-        excluded=overlapping(ball,players,excluded,now,limits,release=resolved,
-                             hold={k for k,t in resolved.items() if t==ball.elapsed})
+        struck=still_struck(ball,players,struck,now,limits)
         before=players;previous_ball=ball
         ball,players,events=advance_tick(ball,players,limits=limits,time_origin=time_origin,
-                                        body_contacts=True,exclude=excluded,surface=surface)
+                                        body_contacts=True,exclude_zones=struck,surface=surface)
         time=time_origin+ball.elapsed
         incident=challenge_contact(defender,carrier,before,players,now,time,technique,limits=limits)
         if incident:
@@ -3222,8 +3205,8 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                 # confers control; reach alone decides whether it continues.
                 control.contact(event,event.get('action') in ('dribble_touch','foot_control','sole_control','ground_receive','tackle_contact'))
                 contacts.append(event);last=event
-                ball=resolve_contact(ball,event,mass_bound,surface,players,time_origin+ball.elapsed);excluded.add(event['player'])
-                resolved[event['player']]=ball.elapsed
+                ball=resolve_contact(ball,event,mass_bound,surface,players,time_origin+ball.elapsed)
+                struck[event['player'],event['zone']]=ball.elapsed
             elif event['kind'] not in ('ground','goal_frame'):
                 terminal=event
                 break

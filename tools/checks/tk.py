@@ -12,16 +12,16 @@ def tackle(tech,ax,ay,avx,bx,by,bvx,ballx,bally,face_b,name,secs=1.2,ballv=0.,de
     if low: pl['b']=settled(pl['b'])
     ball=BallState((ballx,bally,BALL_RADIUS),(ballv,0.,0.))
     lim=dict(L,**(pl['a'].capacity or {})); p=pc.plan_ground_touch(ball,pl['a'],'a',(1.,0.),action='tackle_contact',quality=.75,delay=delay,limits=lim,time_origin=to,surface=pc.DEFAULT_SURFACE,technique=tech,others={'b':pl['b']} if rnd else None,trail=trail,drive=drive,**more)
-    ex=set(); res={}; used={}; planned=p is not pl['a']; pl['a']=p; rows=[]; inc=None; push={}; orig=P.pushed
+    struck={}; used={}; planned=p is not pl['a']; pl['a']=p; rows=[]; inc=None; push={}; orig=P.pushed
     def spy(self,pushes,time,dt,c=None):
         k=(round(self.position[0],6),round(self.position[1],6)); push[k]=(sum(i[0] for i,*_ in pushes),sum(i[1] for i,*_ in pushes),c is not None); return orig(self,pushes,time,dt,c)
     P.pushed=spy; J={'a':[0,0,0],'b':[0,0,0]}; hits=[]
     try:
         for n in range(int(secs*260)):
             push.clear(); t0=ball.elapsed; before=pl
-            ex=pc.overlapping(ball,pl,ex,to+t0,L,release=res,hold={k for k,v in res.items() if v==t0}); ball,pl,ev=pc.advance_tick(ball,pl,limits=L,body_contacts=True,exclude=ex,time_origin=to)
+            struck=pc.still_struck(ball,pl,struck,to+t0,L); ball,pl,ev=pc.advance_tick(ball,pl,limits=L,body_contacts=True,exclude_zones=struck,time_origin=to)
             for e in ev:
-                if e['kind']=='player_contact': e=pc.consume_deliberate(e,pl,used); ball=pc.resolve_contact(ball,e,'max_mass',pc.DEFAULT_SURFACE); ex=set(ex)|{e['player']}; res[e['player']]=ball.elapsed
+                if e['kind']=='player_contact': e=pc.consume_deliberate(e,pl,used); ball=pc.resolve_contact(ball,e,'max_mass',pc.DEFAULT_SURFACE); struck[e['player'],e['zone']]=ball.elapsed
             hits+=[(round(e['time'] if 'time' in e else ball.elapsed,2),e.get('player'),e.get('zone'),e.get('action')) for e in ev if e['kind']=='player_contact']
             if inc is None: inc=pc.challenge_contact('a','b',before,pl,to+t0,to+ball.elapsed,tech)
             for k,p in pl.items():

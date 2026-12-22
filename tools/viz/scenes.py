@@ -67,11 +67,11 @@ def tackle(tech,ax,ay,avx,bx,by,bvx,ballx,bally,face_b,secs=1.2,ballv=0.,trail='
     a=body(D,ax,ay,avx,0,aim or (ballx,bally),0); b=body(D,bx,by,bvx,0,(bx+10*bvx,by) if bvx else (bx,by),face_b)
     pl={k:pc.with_gait(k,p,0.) for k,p in dict(a=a,b=b).items()}; ball=BallState((ballx,bally,BALL_RADIUS),(ballv,0.,0.))
     pl['a']=pc.plan_ground_touch(ball,pl['a'],'a',(1.,0.),action='tackle_contact',quality=.75,delay=.02,limits=dict(L,**(pl['a'].capacity or {})),time_origin=0.,surface=pc.DEFAULT_SURFACE,technique=tech,trail=trail,drive=drive,**more)
-    ex=set(); res={}; used={}; rows=[]
+    struck={}; used={}; rows=[]
     for n in range(int(secs*260)):
-        t0=ball.elapsed; ex=pc.overlapping(ball,pl,ex,t0,L,release=res,hold={k for k,v in res.items() if v==t0}); ball,pl,ev=pc.advance_tick(ball,pl,limits=L,body_contacts=True,exclude=ex,time_origin=0.)
+        struck=pc.still_struck(ball,pl,struck,ball.elapsed,L); ball,pl,ev=pc.advance_tick(ball,pl,limits=L,body_contacts=True,exclude_zones=struck,time_origin=0.)
         for e in ev:
-            if e['kind']=='player_contact': e=pc.consume_deliberate(e,pl,used); ball=pc.resolve_contact(ball,e,'max_mass',pc.DEFAULT_SURFACE); ex=set(ex)|{e['player']}; res[e['player']]=ball.elapsed
+            if e['kind']=='player_contact': e=pc.consume_deliberate(e,pl,used); ball=pc.resolve_contact(ball,e,'max_mass',pc.DEFAULT_SURFACE); struck[e['player'],e['zone']]=ball.elapsed
         rows.append((ball.elapsed,pl,ball))
     return rows
 def pair(x,y,lean=.25,accel=5.5,feet=FEET,qa={},qb={},low=.12):

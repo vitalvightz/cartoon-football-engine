@@ -989,14 +989,13 @@ class PlayerContactTests(unittest.TestCase):
             slider=pc.with_gait('a',self.player(20.,34.,speed,0.,still or (60.,34.),0.),0.)
             slider=pc.plan_ground_touch(ball,slider,'a',(1.,0.),action='tackle_contact',quality=.75,delay=.02,limits=self.limits,
                                         time_origin=0.,surface=DEFAULT_SURFACE,technique='sliding',**how)
-            players,rows,out,freed,used={'a':slider},[],set(),{},{}
+            players,rows,struck,used={'a':slider},[],{},{}
             while slider.dive and ball.elapsed<secs:
-                at=ball.elapsed
-                out=pc.overlapping(ball,players,out,at,self.limits,release=freed,hold={k for k,t in freed.items() if t==at})
-                ball,players,events=pc.advance_tick(ball,players,limits=self.limits,body_contacts=True,exclude=out)
+                struck=pc.still_struck(ball,players,struck,ball.elapsed,self.limits)
+                ball,players,events=pc.advance_tick(ball,players,limits=self.limits,body_contacts=True,exclude_zones=struck)
                 for event in events:
                     if event['kind']=='player_contact':
-                        ball=pc.resolve_contact(ball,pc.consume_deliberate(event,players,used),'mid_mass',DEFAULT_SURFACE); out={'a'}; freed['a']=ball.elapsed
+                        ball=pc.resolve_contact(ball,pc.consume_deliberate(event,players,used),'mid_mass',DEFAULT_SURFACE); struck['a',event['zone']]=ball.elapsed
                 rows.append((ball.elapsed,pc.body_zones('a',players['a'],ball.elapsed),players['a'],ball))
         return slider,rows
 

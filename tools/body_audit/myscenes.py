@@ -55,11 +55,11 @@ def kick(bx=.45,by=-.1,v=0.,vball=0.,t0=.0,action='kick',secs=.8,tech=None):
     p=body(ath(),20,34,v,0,(20+v*3+.0,34),0.); p=pc.with_gait('a',p,0.); ball=BallState((20+bx+v*.17,34+by,BALL_RADIUS),(vball,0.,0.)); pl={'a':p}
     pl['a']=pc.plan_ground_touch(ball,p,'a',(1.,0.),action=action,quality=.9,delay=.07,limits=dict(L,**p.capacity),time_origin=0.,surface=pc.DEFAULT_SURFACE,technique=tech)
     assert pl['a'].control is not None,'no kick planned'
-    ex=set();res={};used={};rows=[]
+    struck={};used={};rows=[]
     for n in range(int(secs*260)):
-        t0=ball.elapsed; ex=pc.overlapping(ball,pl,ex,t0,L,release=res,hold={k for k,w in res.items() if w==t0}); ball,pl,ev=pc.advance_tick(ball,pl,limits=L,body_contacts=True,exclude=ex,time_origin=0.)
+        struck=pc.still_struck(ball,pl,struck,ball.elapsed,L); ball,pl,ev=pc.advance_tick(ball,pl,limits=L,body_contacts=True,exclude_zones=struck,time_origin=0.)
         for e in ev:
-            if e['kind']=='player_contact': e=pc.consume_deliberate(e,pl,used); ball=pc.resolve_contact(ball,e,'max_mass',pc.DEFAULT_SURFACE); ex=set(ex)|{e['player']}; res[e['player']]=ball.elapsed
+            if e['kind']=='player_contact': e=pc.consume_deliberate(e,pl,used); ball=pc.resolve_contact(ball,e,'max_mass',pc.DEFAULT_SURFACE); struck[e['player'],e['zone']]=ball.elapsed
         rows.append((ball.elapsed,pl,ball))
     return rows
 MY=dict(stand=lambda:solo(body(ath(),30,30,0,0,(30,30),0.),.3),walk=lambda:run(1.4,3.,1.),jog=lambda:run(3.),run5=lambda:run(5.),sprint=lambda:run(8.5),

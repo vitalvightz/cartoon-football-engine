@@ -1,5 +1,6 @@
 import math
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from utils import GRAVITY, clamp, mean
 from movement import BodyPose, body_frame
 
@@ -64,29 +65,55 @@ def air_drag(speed):
 
 DROP_DRAG=air_drag(7)
 AIR_DRAG=air_drag(20)  # Supercritical reference for approximate launch aiming.
+
+@lru_cache(None)
+def band_drag(band,density,coefficient):
+    """Air drag (per metre) in one half-metre-per-second band of ball speed."""
+    return max(1e-9,density*(air_drag((band+.5)/2*density) if coefficient is None else DRAG_SCALE*coefficient))
+
+def air_lift(speed,spin_rate):
+    """Sideways acceleration per unit of spin x velocity (both in SI units).
+
+    Lift coefficient against spin ratio: .20 to .29 at .14 to .34 in the wind
+    tunnel (Asai et al. 2007) and in tracked kicks; within 7% of each point.
+    """
+    if not speed or not spin_rate: return 0.
+    return DRAG_SCALE*speed/spin_rate*.32*-math.expm1(-BALL_RADIUS*spin_rate/speed/.15)
+
 ROLL_DECEL=.8
-RESTITUTION=.55  # Goal-frame contact.
+# A push at the centre of a rolling thin shell also has to turn it.
+ROLLING_SHARE=3/5
+# Ball off a rigid wall, speed in (m/s) and share kept (Iga et al.).
+WALL_REBOUND=((9.05,.797),(11.36,.783),(13.68,.772),(16.27,.753),(19.46,.740))
 GROUND_RESTITUTION=math.sqrt(math.expm1(2*DROP_DRAG*.8)/(-math.expm1(-4*DROP_DRAG)))
-MAGNUS=.001
 PHYSICS_DT=1/240  # Numerical resolution; convergence must be validated.
 
 @dataclass(frozen=True)
 class Surface:
     """Effective coefficients; default rebound targets 0.8 m from a 2 m drop.
-    Sliding and impact friction share one coefficient; spin decay affects vertical spin only."""
+    Grip is the friction of a bounce: at 50 km/h and 15 degrees a ball keeps 56-69% of
+    its speed on dry natural grass (Univ. of Tennessee 2024). Spin decay affects vertical spin only."""
     rolling_decel: float=ROLL_DECEL
     restitution: float=GROUND_RESTITUTION
     friction: float=.2
+    grip: float=.8
     sliding: bool=False
     spin_decay: float=0.
     restitution_table: tuple=()
 
     def __post_init__(self):
-        if not all(math.isfinite(v) and v>=0 for v in (self.rolling_decel,self.restitution,self.friction,self.spin_decay)) or self.restitution>1:
+        if not all(math.isfinite(v) and v>=0 for v in (self.rolling_decel,self.restitution,self.friction,self.grip,self.spin_decay)) or self.restitution>1:
             raise ValueError("Invalid surface coefficients")
         if self.restitution_table:
             restitution_at(0,self.restitution_table)
 
+    def rebound(self,speed):
+        """Share of a vertical landing speed returned. The ball wastes more of a
+        harder hit; below GROUND_REST_SPEED the grass takes a growing share
+        (estimate), and a hop shorter than a tick is rest."""
+        e=restitution_at(speed,self.restitution_table) if self.restitution_table else self.restitution*restitution_at(speed,WALL_REBOUND)/WALL_REBOUND[0][1]
+        e*=min(1.,speed/GROUND_REST_SPEED)
+        return e if 2*e*speed>GRAVITY*PHYSICS_DT else 0.
 
     @classmethod
     def from_pitch_tests(cls, roll_speed_mps, roll_distance_m, rebound_height_m, *,
@@ -96,13 +123,14 @@ class Surface:
         Friction and spin decay remain provisional unless measured independently.
         """
         if not all(math.isfinite(v) for v in (roll_speed_mps,roll_distance_m,rebound_height_m)) or not (
-            roll_speed_mps>0 and roll_distance_m>0 and 0<=rebound_height_m<=2):
+            0<roll_speed_mps<=7 and roll_distance_m>0 and 0<=rebound_height_m<=2):
             raise ValueError("Invalid pitch test measurements")
-        # Constant rolling deceleration; invert the vertical quadratic drag model.
+        # Rolling resistance beside the air's (constant below 7 m/s); invert the vertical quadratic drag model.
+        air=ROLLING_SHARE*DROP_DRAG
         e=math.sqrt(math.expm1(2*DROP_DRAG*rebound_height_m)/(-math.expm1(-4*DROP_DRAG)))
         if e>1:
             raise ValueError("Rebound exceeds passive model limit")
-        return cls(rolling_decel=roll_speed_mps**2/(2*roll_distance_m),
+        return cls(rolling_decel=air*roll_speed_mps**2/math.expm1(2*air*roll_distance_m),
                    restitution=e,friction=friction,sliding=True,spin_decay=spin_decay)
 
 
@@ -130,51 +158,121 @@ def estimate_pitch_roll(dry_roll_m, *, mowing_change_mm=0., irrigated_turf=None)
     return distance
 
 
-def ground_motion(position,velocity,spin,dt,surface):
-    """Coulomb sliding followed by rolling resistance for a thin-shell ball."""
-    x,y,z=position
+def slowed(speed,decel,dt,drag,*,share=1.,surface_speed=None,floor=0.):
+    """(speed, distance, time) of a ball slowed by a constant force and the air.
+
+    Ends after ``dt``, at the ``floor`` speed, or when a slide becomes a roll:
+    ``surface_speed`` is that of the ball's spin, which the slide speeds up.
+    Exact within each band of drag, so any split of ``dt`` gives the same motion.
+    """
+    density,coefficient=drag
+    decel=max(decel,1e-9)
+    distance=elapsed=0.
+    while speed>floor and elapsed<dt:
+        band=0 if coefficient is not None or speed*density<=7 else math.ceil(2*speed)-1
+        k=share*band_drag(band,density,coefficient); low=max(floor,band/2)
+        c,rate=math.sqrt(decel/k),math.sqrt(decel*k)
+        angle=math.atan(speed/c)
+        at=lambda t: c*math.tan(angle-rate*t)
+        t=(angle-math.atan(low/c))/rate
+        end=low
+        if t>dt-elapsed: t=dt-elapsed; end=at(t)
+        rolls=surface_speed is not None and end<=surface_speed+1.5*decel*t
+        if rolls:
+            t=(speed-surface_speed)/(2.5*decel)
+            for _ in range(6): end=at(t); t+=(end-surface_speed-1.5*decel*t)/(2.5*decel+k*end*end)
+            end=at(t)
+        elif surface_speed is not None: surface_speed+=1.5*decel*t
+        distance+=math.log1p(k*(speed-end)*(speed+end)/(decel+k*end*end))/(2*k)
+        speed=max(0.,end); elapsed+=t
+        if rolls: break
+    return speed,distance,elapsed
+
+
+def ground_run(position,velocity,spin,dt,surface,flight_time=0.,atmosphere=None,properties=None):
+    """Coulomb sliding, then rolling, of a thin-shell ball through the air it flies in.
+
+    Returns position, velocity, spin and the time taken: ``dt``, or less if it
+    comes to rest first.
+    """
+    x,y,_=position
     vx,vy,_=velocity
     sx,sy,sz=spin
-    sz*=math.exp(-surface.spin_decay*dt)
-    if surface.sliding:
+    atmosphere=atmosphere or DEFAULT_ATMOSPHERE
+    drag=(atmosphere.density_ratio,None if properties is None else properties.drag_coefficient)
+    windy=any(atmosphere.wind) or any(atmosphere.gust)
+    elapsed=0.
+    while elapsed<dt:
+        speed=math.hypot(vx,vy)
         ux,uy=vx-BALL_RADIUS*sy,vy+BALL_RADIUS*sx
         slip=math.hypot(ux,uy)
-        acceleration=surface.friction*GRAVITY
-        transition=slip/(2.5*acceleration) if acceleration else math.inf
-        if slip and acceleration:
-            duration=min(dt,transition)
-            dx,dy=-acceleration*duration*ux/slip,-acceleration*duration*uy/slip
-            x+=(vx+dx/2)*duration
-            y+=(vy+dy/2)*duration
-            vx+=dx
-            vy+=dy
-            sx+=1.5*dy/BALL_RADIUS
-            sy-=1.5*dx/BALL_RADIUS
-            dt-=duration
-        if slip<1e-9 or acceleration and transition<=duration:
-            sx,sy=-vy/BALL_RADIUS,vx/BALL_RADIUS
+        sliding=surface.sliding and surface.friction>0 and slip>1e-9
+        if surface.sliding and not sliding and slip<=1e-9: sx,sy=-vy/BALL_RADIUS,vx/BALL_RADIUS
+        if not speed and not sliding and not windy: break
+        decel=surface.friction*GRAVITY if sliding else surface.rolling_decel
+        along=(ux*vx+uy*vy)/speed if speed else 0.
+        if not windy and (not sliding or slip-along<1e-12*slip):
+            # In one straight line: the whole span at once.
+            end,distance,t=slowed(speed,decel,dt-elapsed,drag,share=1. if sliding else ROLLING_SHARE,
+                                  surface_speed=speed-slip if sliding else None)
+            x+=vx/speed*distance; y+=vy/speed*distance
+            scale=end/speed
+            if sliding: sx-=1.5*decel*t*uy/slip/BALL_RADIUS; sy+=1.5*decel*t*ux/slip/BALL_RADIUS
+            elif surface.sliding: sx*=scale; sy*=scale
+            vx*=scale; vy*=scale
         else:
-            return (x+vx*dt,y+vy*dt,BALL_RADIUS),(vx,vy,0.),(sx,sy,sz)
-    speed=math.hypot(vx,vy)
-    decel=surface.rolling_decel
-    duration=min(dt,speed/decel) if decel else dt
-    scale=max(0,1-decel*dt/speed) if speed else 0
-    distance=(1+scale)*duration/2
-    return (x+vx*distance,y+vy*distance,BALL_RADIUS),(vx*scale,vy*scale,0.),(sx*scale if surface.sliding else sx,sy*scale if surface.sliding else sy,sz)
+            t=min(dt-elapsed,PHYSICS_DT,slip/(2.5*decel) if sliding else math.inf)
+            wx,wy,_=atmosphere.wind_at(flight_time+elapsed+t/2)
+            rx,ry=vx-wx,vy-wy
+            k=(1. if sliding else ROLLING_SHARE)*drag[0]*(air_drag(math.hypot(rx,ry)*drag[0]) if drag[1] is None else DRAG_SCALE*drag[1])*math.hypot(rx,ry)
+            ax,ay=-k*rx,-k*ry
+            if sliding: ax-=decel*ux/slip; ay-=decel*uy/slip
+            elif speed: ax-=decel*vx/speed; ay-=decel*vy/speed
+            else:
+                push=math.hypot(ax,ay)          # the wind moves a resting ball only past its rolling resistance
+                hold=max(0.,1-decel/push) if push else 0.
+                ax*=hold; ay*=hold
+            if not sliding and speed and (vx+ax*t)*vx+(vy+ay*t)*vy<=0: ax,ay=-vx/t,-vy/t     # stops, not reverses
+            x+=(vx+ax*t/2)*t; y+=(vy+ay*t/2)*t
+            vx+=ax*t; vy+=ay*t
+            if sliding: sx-=1.5*decel*t*uy/slip/BALL_RADIUS; sy+=1.5*decel*t*ux/slip/BALL_RADIUS
+            elif surface.sliding: sx,sy=-vy/BALL_RADIUS,vx/BALL_RADIUS
+        elapsed+=t
+        if t<=0: break
+    if surface.spin_decay: sz*=math.exp(-surface.spin_decay*dt)
+    return (x,y,BALL_RADIUS),(vx,vy,0.),(sx,sy,sz),elapsed
+
+
+def ground_motion(*args,**options):
+    return ground_run(*args,**options)[:3]
+
 
 def ground_launch_speed(distance, arrival_speed, surface):
-    """Invert ground_motion for a straight, initially non-spinning delivery."""
-    if not surface.sliding:
-        return math.sqrt(arrival_speed**2+2*surface.rolling_decel*distance)
-    acceleration=surface.friction*GRAVITY
-    if not acceleration:
-        return arrival_speed
-    # The thin-shell sliding phase ends at 60% of the original speed.
-    sliding=math.sqrt(arrival_speed**2+2*acceleration*distance)
-    if arrival_speed>=.6*sliding:
-        return sliding
-    return math.sqrt((arrival_speed**2+2*surface.rolling_decel*distance)/
-                     (.36+.64*surface.rolling_decel/acceleration))
+    """Invert ground_motion in still air for a straight, initially non-spinning delivery."""
+    air=(1.,None)
+    def run(launch):
+        speed,slid=launch,0.
+        if surface.sliding:
+            speed,slid,_=slowed(launch,surface.friction*GRAVITY,math.inf,air,surface_speed=0.,floor=arrival_speed)
+        return slid+slowed(speed,surface.rolling_decel,math.inf,air,share=ROLLING_SHARE,floor=arrival_speed)[1]
+    if distance<=0: return arrival_speed
+    low,high=arrival_speed,math.sqrt(arrival_speed**2+2*distance*(surface.rolling_decel+DROP_DRAG*arrival_speed**2))+1.
+    short,over=-distance,run(high)-distance
+    while over<0: low,short=high,over; high*=1.5; over=run(high)-distance
+    # Distance grows with launch speed: false position, kept bracketed.
+    last=0.
+    for _ in range(60):
+        speed=high-over*(high-low)/(over-short)
+        miss=run(speed)-distance
+        if abs(miss)<1e-10: break
+        if miss>0:
+            high,over=speed,miss
+            if last>0: short/=2
+        else:
+            low,short=speed,miss
+            if last<0: over/=2
+        last=miss
+    return speed
 
 
 def striking_speed(power):
@@ -286,28 +384,22 @@ class BallState:
         return step_ball_with_contacts(self,phase,surface=surface,atmosphere=atmosphere,properties=properties)
 
 def advance_ball(position,velocity,spin,dt,flight_time=0,phase=0,atmosphere=DEFAULT_ATMOSPHERE,properties=None):
-    """Advance motion without resolving airborne impacts; legacy rolling retained."""
-    x,y,z=position
-    vx,vy,vz=velocity
+    """Advance motion without resolving airborne impacts."""
+    if position[2]<=BALL_RADIUS and velocity[2]<=0:
+        return ground_motion(position,velocity,spin,dt,DEFAULT_SURFACE,flight_time,atmosphere,properties)[:2]
     sx,sy,sz=spin  # radians per second
-    if z<=BALL_RADIUS and vz<=0:
-        z=BALL_RADIUS
-        speed=math.hypot(vx,vy)
-        duration=min(dt,speed/ROLL_DECEL) if ROLL_DECEL else dt
-        scale=max(0,1-ROLL_DECEL*dt/speed) if speed else 0
-        distance_factor=(1+scale)*duration/2
-        return (x+vx*distance_factor,y+vy*distance_factor,z),(vx*scale,vy*scale,0)
     density=atmosphere.density_ratio
+    spin_rate=math.sqrt(sx*sx+sy*sy+sz*sz)
     def acceleration(velocity,t):
         ux,uy,uz=(v-w for v,w in zip(velocity,atmosphere.wind_at(t))) if atmosphere!=DEFAULT_ATMOSPHERE else velocity
         speed=math.sqrt(ux*ux+uy*uy+uz*uz)
         # Density scales Reynolds number approximately (viscosity held constant).
         drag=air_drag(speed*density) if properties is None or properties.drag_coefficient is None else properties.drag
-        ax=density*(-drag*speed*ux+MAGNUS*(sy*uz-sz*uy))
-        ay=density*(-drag*speed*uy+MAGNUS*(sz*ux-sx*uz))
-        az=-GRAVITY-density*drag*speed*uz+density*MAGNUS*(sx*uy-sy*ux)
+        lift=air_lift(speed,spin_rate)
+        ax=density*(-drag*speed*ux+lift*(sy*uz-sz*uy))
+        ay=density*(-drag*speed*uy+lift*(sz*ux-sx*uz))
+        az=-GRAVITY-density*drag*speed*uz+density*lift*(sx*uy-sy*ux)
         # Low-spin wake instability: bounded, time-varying transverse force.
-        spin_rate=math.sqrt(sx*sx+sy*sy+sz*sz)
         wake=density*.002*speed*speed*math.exp(-(spin_rate/5)**2)
         horizontal=math.hypot(ux,uy)
         if horizontal:
@@ -512,7 +604,7 @@ def solve_contacts(velocity,spin,contacts,*,tolerance=1e-12,max_iterations=1000)
     return (tuple(v),tuple(w),dict(iterations=iterations,converged=converged,residual=residual,restitution_scale=scale,
             normal=tuple(r['jn'] for r in rows),tangent=tuple(tuple(r['jt']) for r in rows)))
 
-# Legacy low-speed resting cutoff (m/s); slower landings do not rebound.
+# Below this landing speed (m/s) a bounce fades out (Surface.rebound).
 GROUND_REST_SPEED=.8
 
 
@@ -560,9 +652,7 @@ def player_contact_response(state,event,body_mass,*,restitution=None,friction=.2
                            friction=friction,body_mass=lo+share*(hi-lo)))
     surface=surface or DEFAULT_SURFACE
     if state.position[2]<=BALL_RADIUS+1e-9 and state.velocity[2]<=0:
-        rest=state.velocity[2]>=-GROUND_REST_SPEED
-        e=0. if rest else (restitution_at(abs(state.velocity[2]),surface.restitution_table) if surface.restitution_table else surface.restitution)
-        others.append(dict(normal=(0,0,1),surface_velocity=(0,0,0),restitution=e,friction=surface.friction,body_mass=math.inf))
+        others.append(dict(normal=(0,0,1),surface_velocity=(0,0,0),restitution=surface.rebound(abs(state.velocity[2])),friction=surface.friction,body_mass=math.inf))
     if all(_slip_normal(velocity,spin,o['normal'],o['surface_velocity'])>=-1e-12 for o in others):
         return velocity,spin
     velocity,spin,_=solve_contacts(state.velocity,state.spin,[primary]+others,tolerance=1e-10)
@@ -794,7 +884,7 @@ def room(zone,point):
 
 # Provisional effective collision masses (kg), not anatomical segment masses.
 # Foot and head are informed by kick/heading studies; others are sensitivity ranges.
-EFFECTIVE_MASS_RANGES={'foot':(1.,5.),'shin':(2.,6.),'thigh':(3.,12.),'head':(4.,6.),
+EFFECTIVE_MASS_RANGES={'foot':(1.,5.),'shin':(2.,6.),'thigh':(3.,12.),'head':(8.,12.),
                        'neck':(4.,6.),'hand':(.5,3.),'arm':(1.,5.),'torso':(25.,40.),'chest':(10.,25.)}
 CONTACT_ACTION_ZONES={'kick':'foot','foot_control':'foot','sole_control':'foot','ground_receive':'foot','shin_block':'shin','thigh_control':'thigh',
                       'dribble_touch':'foot','tackle_contact':'foot','header':'head','braced_header':'head','hand_save':'hand','arm_block':'arm',
@@ -804,13 +894,13 @@ CONTACT_ACTION_ZONES={'kick':'foot','foot_control':'foot','sole_control':'foot',
 def effective_mass_range(zone,action=None):
     """Provisional bounds by struck anatomy and optional compatible action.
 
-    The braced-header sensitivity range is retained separately because measured
-    effective mass can exceed anatomical head mass. No contact selects a value yet.
+    A header's measured mass (about 10 kg, Kristensen) exceeds the head's own: the neck
+    and trunk are behind it.
     """
     part=zone.split('_')[-1]
     if action is not None and CONTACT_ACTION_ZONES.get(action)!=part:
         raise ValueError('Contact action does not match body zone')
-    return (6.,12.) if action=='braced_header' else EFFECTIVE_MASS_RANGES.get(part)
+    return EFFECTIVE_MASS_RANGES.get(part)
 
 
 @dataclass(frozen=True)
@@ -1074,15 +1164,16 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
     remaining=PHYSICS_DT if state.tick_fraction==1 else PHYSICS_DT*(1-state.tick_fraction)
     for _ in range(8):
         end_spin=spin
-        if surface!=DEFAULT_SURFACE and position[2]<=BALL_RADIUS and abs(velocity[2])<1e-6:
+        if position[2]<=BALL_RADIUS and abs(velocity[2])<1e-6:
             velocity=velocity[:2]+(0.,)
         if position[2]<=BALL_RADIUS and velocity[2]<0:
             # Do not let the legacy rolling branch swallow a downward impact.
             end,end_velocity=position,velocity
             hit=(0.,(0,0,1),'ground')
         else:
-            if position[2]<=BALL_RADIUS and velocity[2]==0 and surface!=DEFAULT_SURFACE:
-                end,end_velocity,end_spin=ground_motion(position,velocity,spin,remaining,surface)
+            if position[2]<=BALL_RADIUS and velocity[2]==0:
+                end,end_velocity,end_spin=ground_motion(position,velocity,spin,remaining,surface,
+                    tick*PHYSICS_DT-remaining,atmosphere,properties)
             else:
                 end,end_velocity=advance_ball(position,velocity,spin,remaining,
                     tick*PHYSICS_DT-remaining,phase,atmosphere,properties)
@@ -1135,15 +1226,15 @@ def step_ball_with_contacts(state, phase=0, events=None, target=None, landing=Fa
         position=tuple(a+fraction*(b-a) for a,b in zip(position,end))
         velocity=tuple(a+fraction*(b-a) for a,b in zip(velocity,end_velocity))
         spin=tuple(a+fraction*(b-a) for a,b in zip(spin,end_spin))
-        restitution=RESTITUTION
         if contact_surface=='ground':
-            restitution=restitution_at(abs(velocity[2]),surface.restitution_table) if surface.restitution_table else surface.restitution
+            restitution=surface.rebound(abs(velocity[2]))
             position=position[:2]+(BALL_RADIUS,)
-            # Legacy low-speed resting cutoff; to be calibrated with turf.
-            if velocity[2]>=-GROUND_REST_SPEED: restitution=0.
+        else:
+            # A post or bar, taken as the rigid wall of WALL_REBOUND.
+            restitution=restitution_at(-sum(v*n for v,n in zip(velocity,normal)),WALL_REBOUND)
         if properties is not None:
             restitution*=properties.rebound_ratio(atmosphere)
-        velocity,spin=contact_impulse(velocity,spin,normal,restitution=restitution,friction=surface.friction if contact_surface=='ground' else .2)
+        velocity,spin=contact_impulse(velocity,spin,normal,restitution=restitution,friction=surface.grip if contact_surface=='ground' else .2)
         if contact_surface=='ground' and restitution==0.:
             velocity=velocity[:2]+(0.,)
         remaining*=1-fraction
@@ -1332,6 +1423,25 @@ def aim_speed(distance, direction, elevation, height, spin, atmosphere, properti
     return (low+high)/2
 
 
+def flight_at(distance, speed, elevation, side=0., top=0., rise=0., direction=0., atmosphere=DEFAULT_ATMOSPHERE, properties=None):
+    """(sideways, height) of a ball struck along ``direction`` when it is
+    ``distance`` out, on the 60 Hz aiming probe; None if it never is."""
+    # The wind as it blows seen along the strike.
+    c,s=math.cos(direction),math.sin(direction)
+    atmosphere=replace(atmosphere,**{k:(w[0]*c+w[1]*s,w[1]*c-w[0]*s,w[2]) for k,w in (('wind',atmosphere.wind),('gust',atmosphere.gust))}) if atmosphere!=DEFAULT_ATMOSPHERE else atmosphere
+    position=(0.,0.,rise); velocity=(speed*math.cos(elevation),0.,speed*math.sin(elevation)); dt=1/60
+    for tick in range(8*60):
+        # Aimed as an unhindered flight, so the turf does not catch it.
+        end,velocity=advance_ball((*position[:2],position[2]+100.),velocity,(0.,top,side),dt,tick*dt,atmosphere=atmosphere,properties=properties)
+        end=(*end[:2],end[2]-100.)
+        if end[0]>=distance:
+            f=(distance-position[0])/(end[0]-position[0])
+            return tuple(a+f*(b-a) for a,b in zip(position[1:],end[1:]))
+        if velocity[0]<=0: return None
+        position=end
+    return None
+
+
 def launch_clearance(origin, displacement, lofted, atmosphere=DEFAULT_ATMOSPHERE, properties=None):
     """Provisional launch from a legacy intended displacement, not a measured kick."""
     dx,dy=displacement
@@ -1341,7 +1451,7 @@ def launch_clearance(origin, displacement, lofted, atmosphere=DEFAULT_ATMOSPHERE
     ux,uy=dx/distance,dy/distance
     if not lofted:
         # Provisional driven clearance: retain 8 m/s at the intended contest plane.
-        speed=math.sqrt(8**2+2*ROLL_DECEL*distance)
+        speed=ground_launch_speed(distance,8.,DEFAULT_SURFACE)
         return BallState(state.position,(speed*ux,speed*uy,0))
     elevation=math.radians(30)
     speed=aim_speed(distance,math.atan2(dy,dx),elevation,BALL_RADIUS,(0.,0.,0.),atmosphere,properties)
@@ -1380,9 +1490,17 @@ def launch_delivery(origin, target, kind, skill, pressure, rng, team, atmosphere
         e=math.radians(elevation)
         height=delivery_height(kind,distance,e) if aerial else BALL_RADIUS
         speed=aim_speed(distance,direction,e,height,spin,atmosphere,properties)
+        if any(spin):
+            # Struck off line by what it bends, with the pace for that longer way.
+            ahead,turn=distance,0.
+            for _ in range(3):
+                bend=(flight_at(ahead,speed,e,spin[2],0.,BALL_RADIUS,direction-turn,atmosphere,properties) or (0.,0.))[0]
+                ahead=math.sqrt(max(0.,distance**2-bend**2)); turn=math.atan2(bend,ahead)
+                speed=aim_speed(ahead,direction-turn,e,height,spin,atmosphere,properties)
+            angle-=turn
     else:
         e=0.
-        speed=math.sqrt(8**2+2*ROLL_DECEL*distance)
+        speed=ground_launch_speed(distance,8.,DEFAULT_SURFACE)
     speed=min(max_speed,speed*max(.5,1+rng.gauss(0,.035+.09*(1-skill)+.05*pressure)))
     horizontal=speed*math.cos(e)
     initial=BallState((*origin,BALL_RADIUS),(horizontal*math.cos(angle),horizontal*math.sin(angle),speed*math.sin(e)),spin)
@@ -1420,14 +1538,21 @@ def launch_shot(origin, team, kind, power, technique, placement, composure, bala
     dx,dy=goal_x-origin[0],aim_y-origin[1]
     distance=max(.2,math.hypot(dx,dy))
     speed=STRIKES[kind][0]*striking_speed(power)
-    # First approximation to drag-adjusted flight time and required elevation.
+    # First approximation to drag-adjusted flight time and required elevation,
+    # then corrected by the flight itself, with the strike's nominal spin.
     duration=math.expm1(AIR_DRAG*min(distance,80))/(AIR_DRAG*speed)
     elevation=math.degrees(math.atan2(aim_z-origin[2]+.5*GRAVITY*duration**2,distance))
-    if kind in ('chip','panenka'): elevation=max(elevation,30)
-    elevation=clamp(elevation,-35,55)
     direction=math.atan2(dy,dx)
-    # Allow for nominal curl, then apply technique and pressure error.
-    direction-=MAGNUS*2*math.pi*foot*STRIKES[kind][2]*duration/2
+    turn=0.
+    _,_,side,top=STRIKES[kind]
+    for correct in (True,True,True,False):
+        if kind in ('chip','panenka'): elevation=max(elevation,30)
+        elevation=clamp(elevation,-35,55)
+        reached=flight_at(distance,speed,math.radians(elevation),2*math.pi*foot*side,2*math.pi*top,origin[2])
+        if reached is None: break
+        turn=math.atan2(reached[0],distance)
+        if correct: elevation+=math.degrees(math.atan2(aim_z-reached[1],distance))
+    direction-=turn
     velocity,spin=strike_velocity(kind,direction,power,technique,rng,foot,placement,composure,balance,pressure,incoming,elevation)
     return BallState(origin,velocity,spin),(goal_x,aim_y,aim_z)
 
