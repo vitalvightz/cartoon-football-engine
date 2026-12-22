@@ -614,7 +614,7 @@ class PlayerContactTests(unittest.TestCase):
     def test_a_fall_and_getting_up_are_continuous(self):
         from physics_clock import body_zones
         from unittest.mock import patch
-        rows=self.run_pair(self.player(17.,34.,5.,0.,(60.,34.)),self.player(20.,34.,0.,0.,(20.,34.)),4.)
+        rows=self.run_pair(self.player(17.,34.,5.,0.,(60.,34.)),self.player(20.,34.,0.,0.,(20.,34.)),4.5)
         self.assertTrue(self.falls(rows,'a')+self.falls(rows,'b'))
         with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
             for key in 'ab':
@@ -623,7 +623,9 @@ class PlayerContactTests(unittest.TestCase):
                     player=players[key]
                     zones=body_zones(key,player,t)
                     self.assertGreater(min(z.centre[2]-z.radius for z in zones),-1e-6)
-                    lowest=min(lowest,next(z.centre[2] for z in zones if z.zone=='head'))
+                    # One that lands on the other lies that much higher.
+                    held_up=player.dive.over if player.dive else 0.
+                    lowest=min(lowest,next(z.centre[2] for z in zones if z.zone=='head')-held_up)
                     down=player.dive is not None
                     if down and before is not None:
                         # No part of a falling body outruns a sprinter's foot.
@@ -633,6 +635,30 @@ class PlayerContactTests(unittest.TestCase):
                     self.assertLess(lowest,.4)
                     # Up again (they may well run into each other once more).
                     self.assertTrue(any(p[key].dive is None for t,p,_ in rows if t>self.falls(rows,key)[0]))
+
+    def test_a_fast_fall_rolls_on_and_a_slow_one_does_not(self):
+        import math as m
+        from physics_clock import body_zones
+        from unittest.mock import patch
+        def fall(speed,at,theatre=0.):
+            """Turns made, sideways and end over end, once its legs are taken; and where it lay down."""
+            me=replace(self.player(20.,34.,speed,0.,(20.+20*speed,34.)),theatre=theatre)
+            me=replace(me,capacity=dict(self.limits,top=speed,**{k:min(speed,self.limits[k]) for k in ('side_speed','back_speed')}))
+            def trip(tick,players): return {**players,'a':players['a']._fall((1.,0.),tick/240)} if tick==at else players
+            rows=self.run_pair(me,self.player(60.,10.,0.,0.,(60.,10.)),8.,trip); turned=0.
+            with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+                for t,players,_ in rows:
+                    p=players['a']; d=p.dive
+                    if d and d.landing_at<=t<d.rising_at: turned+=(abs(p.spin)+abs(d.tip_rate))/240; place=p.position
+                    if d: self.assertGreater(min(z.centre[2]-z.radius for z in body_zones('a',p,t)),-1e-6)
+            self.assertIsNone(rows[-1][1]['a'].dive)
+            return turned/m.tau,place
+        falls=[fall(8.5,at) for at in (110,130,150)]
+        self.assertLess(fall(3.5,120)[0],.5)
+        for turns,_ in falls: self.assertGreater(turns,.9); self.assertLess(turns,5.5)
+        # One who makes the most of it adds to that, and no two are the same.
+        self.assertGreater(fall(6.,120,1.)[0],fall(6.,120)[0]+.4)
+        self.assertEqual(len({(round(turns,2),*(round(c,1) for c in place)) for turns,place in falls}),3)
 
     def test_a_body_with_no_foot_down_falls_rather_than_sinking(self):
         # Pushing on over a man it has knocked down, it finds no footing.
@@ -698,7 +724,7 @@ class PlayerContactTests(unittest.TestCase):
         self.assertEqual(leads,{'left','right'})
 
     def slide_into(self, trail, across, drive=0., speed=6.):
-        """(opponent fell, both their legs were taken, slider's entry speed)
+        """(opponent fell, neither leg was left to stand on, slider's entry speed)
         of a slide at a ball beside a standing opponent's legs."""
         from ball import BallState, BALL_RADIUS, DEFAULT_SURFACE
         from physics_clock import plan_ground_touch, with_gait
@@ -710,17 +736,42 @@ class PlayerContactTests(unittest.TestCase):
                                      limits=self.limits,time_origin=0.,surface=DEFAULT_SURFACE,technique='sliding',trail=trail,drive=drive)
         self.assertIsNotNone(slider.dive)
         rows=self.run_pair(slider,other,1.4)
-        return (any(p['b'].dive for _,p,_ in rows),any(p['b'].gait.left.caught is not None and p['b'].gait.right.caught is not None for _,p,_ in rows),
+        return (any(p['b'].dive for _,p,_ in rows),any(all(f.lift is not None or f.caught is not None for f in legs) and any(f.caught is not None for f in legs)
+                    for _,p,_ in rows for legs in [(p['b'].gait.left,p['b'].gait.right)]),
                 max(math.hypot(*p['a'].state[2:]) for _,p,_ in rows))
 
     def test_a_slide_fells_a_player_only_by_taking_both_legs(self):
         # Neither the kind of slide nor a chance decides it: a body through
-        # both legs leaves nothing to stand on, a brush past one does not.
+        # both legs, or through one with the other in the air, leaves nothing to
+        # stand on; a brush past one does not.
         for trail in ('fold','along','apart'):
             fell,both,_=self.slide_into(trail,33.9)
             self.assertTrue(both and fell,trail)
             fell,both,_=self.slide_into(trail,34.35)
             self.assertFalse(both or fell,trail)
+
+    def test_a_slide_seen_in_time_is_hopped_and_one_from_behind_is_not(self):
+        from ball import BallState, BALL_RADIUS, DEFAULT_SURFACE
+        from physics_clock import plan_ground_touch, with_gait, body_zones
+        from unittest.mock import patch
+        def meet(angle,speed,reaction):
+            """(hopped, a leg was caught, fell) of a runner a slide crosses .55 s on."""
+            c,s=math.cos(angle),math.sin(angle); mx,my=33.85,34.; back=speed*.55+.75
+            with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+                runner=with_gait('b',replace(self.player(30.,34.,7.,0.,(60.,34.)),reaction=reaction,capacity=dict(self.limits,top=7.)),0.)
+                slider=with_gait('a',self.player(mx-c*back,my-s*back,speed*c,speed*s,(mx+c,my+s),angle),0.)
+                slider=plan_ground_touch(BallState((mx+.25*c,my+.25*s,BALL_RADIUS)),slider,'a',(c,s),action='tackle_contact',quality=.75,delay=.02,
+                                         limits=self.limits,time_origin=0.,surface=DEFAULT_SURFACE,technique='sliding')
+            self.assertIsNotNone(slider.dive)
+            rows=self.run_pair(slider,runner,1.1)
+            with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+                for t,p,_ in rows[::4]: self.assertGreater(min(z.centre[2]-z.radius for z in body_zones('b',p['b'],t)),-1e-6)
+            legs=[(p['b'].gait.left,p['b'].gait.right) for _,p,_ in rows]
+            return any(p['b'].gait.hop for _,p,_ in rows),any(f.caught is not None for pair in legs for f in pair),bool(self.falls(rows,'b'))
+        self.assertEqual(meet(math.pi/2,6.,.2),(True,False,False))
+        # Seen too late, there is no push left in the step it is on.
+        self.assertTrue(meet(math.pi/2,6.,.4)[1])
+        self.assertFalse(meet(math.radians(20),8.,.2)[0])
 
     def slide_alone(self, ball, speed=5., still=None, secs=2.4, **how):
         """The planned slider of a slide at ``ball`` and the clock's

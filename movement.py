@@ -1,4 +1,5 @@
 import math
+import random
 from dataclasses import dataclass, replace
 from utils import GRAVITY, clamp, mean
 
@@ -322,11 +323,43 @@ ARM_LATENCY,ARM_SAVE,TWIST_LATENCY,TWIST=.15,.3,.23,2.6
 BOW=math.radians(40)
 # A body on the turf rolls about its long axis like a log this thick: (its
 # radius, how much higher it lies on its side than on its front, and how far
-# ahead of the middle the turf holds it back), of stature (estimates).
-LOG,ON_SIDE,HOLDS_BACK=.1,.04,.028
+# ahead of the middle the turf holds it back), of stature (estimates; the last
+# from Neymar rolling to a stop over 8 m in 3.5 s against Serbia, 2018).
+LOG,ON_SIDE,HOLDS_BACK=.1,.04,.02
+# Going down fast (from the first of these to the second, m/s) it turns a
+# shoulder under and curls up, knees to chest, to roll the speed off as sliding
+# tackles' victims do, as soon as its limbs can (s), and opens as it slows.
+ROLLS,CURLS=(2.,5.),.3
+# A hit this fast begins to hurt and one this fast hurts most (m/s); it is still
+# felt this long after (s), and keeps a player down up to this long (estimates).
+HURTFUL,HURTS,ACHES=(3.,9.),1.5,2.
+SPRINT_FALL=8.  # m/s; as fast as a sprint's fall gets
+SHOULDER_UNDER=math.radians(60)
+# Stretched out and curled up: how thick it rolls end over end, how much higher
+# it is on its head than lying, how far its middle is from its hips, and its
+# inertia about that (stature, stature^2; estimates); how much more about its
+# long axis, and how much less it rises on its side.
+OVER,ON_HEAD,MIDDLE,OVER_INERTIA,ROUND,ROUNDER=(.1,.17),(.3,.2),(0.,.12),(.06,.03),(1.,2.2),(1.,.4)
+# How far to its lower side of its long axis the turf drags it, on the hand and
+# shoulder that came down first (stature).
+DRAGS_ASIDE=.2
+# How far ahead of its middle it still lies on the turf, stretched out and
+# curled up (stature, estimates).
+LIES_ON=(.3,.15)
 # Braced on hands and shoulders, it drags most ahead of its middle, so it
 # swings round across the way it slides: rad/s^2 square to it (estimate).
 SWINGS=3.4
+# Wider at the shoulders than at the ankles by this much over its length, a body
+# stretched out rolls round a curve like a cone (estimate).
+TAPER=.06
+# Rolls a full actor adds of his own to a sprint's fall, how fast (rad/s; that
+# roll's four turns in 3.5 s, or a little less) and how hard he pushes
+# himself round (rad/s^2, estimate).
+# How many differs by half from one fall to the next (estimate).
+# Coming down at a sprint anyone means to go round about this often, helping
+# the roll on where it falls short, which takes the speed off gently (Dai et al. 2020, Puddle & Maulder 2013; estimate).
+GOES_WITH=1.
+ACTS,ACT_SPIN,ACT_PUSH=2.5,6.,70.
 STRIDE_FADE=.25  # s; how fast the legs of a body on the ground stop striding (estimate)
 
 
@@ -377,6 +410,13 @@ class Dive:
     # How far a body under it holds a fallen one up, and how fast that changes.
     over: float = 0.
     over_rate: float = 0.
+    # How far a fallen body has gone on over its head (rad), how fast, and how
+    # far it is curled up (0-1).
+    tipped: float = 0.
+    tip_rate: float = 0.
+    curl: float = 0.
+    # How far (rad) it still means to roll on by itself, for show.
+    acts: float = 0.
 
     def __post_init__(self):
         if (len(self.direction)!=2 or len(self.push)!=2 or not all(math.isfinite(x) for x in
@@ -442,7 +482,7 @@ class Dive:
 
     def rotate(self,vector,time,inverse=False,share=1.):
         """Rotate around the hip in the world-space dive plane."""
-        angle=self.angle(time)*(-share if inverse else share)
+        angle=(self.angle(time)+self.tipped*(1-self.up(time,0.,.4)))*(-share if inverse else share)
         c,s=math.cos(angle),math.sin(angle)
         dx,dy=self.direction
         x,y,z=vector; along=x*dx+y*dy
@@ -776,6 +816,9 @@ LIMB_SUPPORT=.25
 # 30 N m at 580 N (27-59 measured, players use 23-36). A standing body's
 # inertia about its long axis is about 1.2 kg m^2 (75 kg, 1.8 m).
 TRACTION,TURNING_GRIP,TURN_INERTIA=.97,.05,.0049
+# Radius of gyration of a running body end over end (stature), and how far a
+# knock of 1 m/s throws the arms, as a rate (1/s) (estimates).
+GYRATION,ARMS_LAG=.27,20.
 # A collision seen coming is got ready for from about .3 s before it (Santos
 # et al. 2010), by a player of average reactions; the eyes take in about 100
 # degrees to each side. Trunks meet about BODY_WIDTH apart.
@@ -786,6 +829,12 @@ MEMORY=1/.44
 # A touch that has moved it no faster than this, m/s, has not taken its balance
 # but tells it who is there (estimate: a light hand for .2 s).
 LIGHT_TOUCH=.25
+
+
+# Going over someone on the ground: how far from its middle it keeps them, how
+# far it readily draws its feet up (stature), how high it jumps when that is
+# not known (m), and how upset it can be and still try (estimates).
+HOP_BERTH,HOP_TUCK,HOP_HEIGHT,HOP_BALANCE=.12,.22,.45,.5
 
 
 def body_mass(height, strength=None):
@@ -882,6 +931,8 @@ class PhysicalPlayer:
     freshness: float = 1.   # share of its strength and balance left
     wet: float = 0.         # its kit and skin: 0 dry, 1 soaked
     grip: float = TRACTION  # hardest horizontal push of its boots, over their load
+    hurt: tuple | None = None   # (part hit, how hard 0-1, when) of the last knock worth feeling
+    theatre: float = 0.     # how much it makes of a fall: 0 nothing, 1 all it can
     spin: float = 0.        # rad/s to the left, as an off-centre hit turned it
     arms: tuple = (None,None)       # Reach meant for the left and right arm
     hands: tuple = (None,None)      # Hand: what each is doing
@@ -1113,6 +1164,47 @@ class PhysicalPlayer:
         push=sure*min(self.bracing,knock*math.sqrt(GRAVITY/self.centre))
         return tuple(m/size*push for m in meet)
 
+    def hops(self, other, parts, since, time):
+        """This player, set to go over ``other``, who lies or slides in its way
+        and whom it has seen there ``since`` then, or None. ``parts`` are the
+        (centre, radius) of ``other``'s body."""
+        gait,(x,y),(vx,vy)=self.gait,self.position,self.state[2:]
+        if gait is None or gait.rise is None or gait.hop or self.dive is not None or self.jump is not None or self.control is not None: return None
+        if time-since<self.reaction or self.imbalance>HOP_BALANCE: return None
+        from body import HIP, SHIN, KNEE_FLEXION, LEG_FORCE, HOP_REACH, gait_timing, meeting_rise, stance_left
+        leaves=stance_left(gait,(vx,vy),(x,y),self.facing,self.height)
+        if leaves is None: return None
+        (ux,uy),decel=other.state[2:],other.dive.ground_decel; pace=math.hypot(ux,uy)
+        def under(t):
+            # How high what lies under it then is.
+            gone=(min(t,pace/decel)-decel*min(t,pace/decel)**2/2/pace) if pace and decel else t
+            at=(x+vx*t-ux*gone,y+vy*t-uy*gone)
+            return max((c[2]+r for c,r in parts if math.dist(at,c[:2])<r+HOP_BERTH*self.height),default=0.)
+        times=[n*.02 for n in range(1,41)]; high=[under(t) for t in times]
+        way=[t for t,h in zip(times,high) if h]
+        if not way or way[0]<=leaves: return None
+        _,period,_=gait_timing(math.hypot(vx,vy),self.height,gait.style)
+        # There is another step to take first.
+        if leaves+period/2<way[0]-.06: return None
+        leap=self.leap or dict(height=HOP_HEIGHT,agility=AGILITY,balance=BALANCE)
+        base,gain,_=TAKEOFF['one']; top=self.capacity['top'] if self.capacity else 9.
+        most=(base+(0. if self.leap else gain))*math.sqrt(2*GRAVITY*jump_height(leap,math.hypot(vx,vy),top))
+        # What its leg can still give before that foot leaves (a half sine's mean).
+        most=min(most,gait.rise[1]+(LEG_FORCE*2/math.pi-1)*GRAVITY*leaves)
+        if most<=.3: return None
+        end=next((t for t,h in zip(times,high) if t>way[0] and not h),way[-1]); tall=max(high)+.03
+        fold=(HIP-SHIN*math.sin(KNEE_FLEXION))*self.height
+        up,clear=most,fold; meets=meeting_rise(gait,'left',(x,y),(vx,vy),self.facing,self.height)-gait.rise[0]
+        def raised(t,rises):
+            # How far its feet are up then: with its hips, but down before them.
+            top=GRAVITY*rises**2/2; off=t-leaves-rises
+            return 1-GRAVITY*off**2/2/(top if off<0 else max(HOP_REACH*self.height,top-meets))
+        for n in range(4,int(most*10)+1):
+            rises=n/10/GRAVITY; share=min(raised(t,rises) for t in (way[0],end))
+            # As low as it can, its feet drawn up no more than is easy.
+            if share>0 and tall/share<=HOP_TUCK*self.height+n*n/200/GRAVITY: up,clear=n/10,tall/share; break
+        return replace(self,gait=replace(gait,hop=(up,clear)))
+
     def pushed(self, pushes, time, dt, caught=()):
         """This body after ``pushes`` ((impulse N s, height m, angular impulse
         about its long axis N m s), ...) over ``dt``.
@@ -1153,7 +1245,14 @@ class PhysicalPlayer:
         if self.jump is not None and time<self.jump.landing_at: load=0.
         # About the foot it stands or next lands on, a push above the centre of
         # mass tips the body more, and one below it less.
-        tip=[sum(i[k]*h for i,h,_ in pushes)/self.mass/centre for k in (0,1)]
+        # With no foot down, one below it turns the body over its legs instead.
+        stands=gait is None or self.jump is not None or any(f.lift is None and f.caught is None for f in (gait.left,gait.right))
+        def tips(h): return h/centre if stands or h>=centre else 1+(h-centre)*centre/(GYRATION*self.height)**2
+        tip=[sum(i[k]*tips(h) for i,h,_ in pushes)/self.mass for k in (0,1)]
+        if gait is not None and size and not down:
+            # The arms stay behind as the body is knocked from under them.
+            forward,right,_=body_frame(self.facing); jolt=(x-ax*dt,y-ay*dt)
+            gait=replace(gait,thrown_rate=tuple(r+ARMS_LAG*(jolt[0]*a[0]+jolt[1]*a[1]) for r,a in zip(gait.thrown_rate,(forward,right))))
         # It meets the push it feels, up to what it can give, and what is left over.
         felt=min(1.,self.bracing*dt/max(1e-9,math.hypot(x,y)))/dt
         ax+=(x*felt-ax)*self.balance_rate*dt; ay+=(y*felt-ay)*self.balance_rate*dt
@@ -1176,10 +1275,16 @@ class PhysicalPlayer:
         after=replace(self,state=(*self.state[:2],vx,vy),gait=gait,sway=None if down else sway,upset_at=since,awaited=(0.,0.),
                       spin=(self.spin if self.dive.fall else 0.) if down else self.spin+sum(t for _,_,t in pushes)/(TURN_INERTIA*self.mass*self.height**2))
         if after.imbalance<=1 or self.jump is not None and time<self.jump.landing_at: return after
-        return after._fall((ux,uy),time)
+        return after._fall((ux,uy),time,math.hypot(ux,uy)*(1-1/after.imbalance)/centre)
 
-    def _fall(self,direction,time):
-        """Go down ``direction`` (x, y) from now, sliding as fast as it moved."""
+    @property
+    def aches(self):
+        """Seconds it stays down holding what was hit, longer for show."""
+        return ACHES*self.hurt[1]*(1+2*self.theatre) if self.hurt and self.dive is not None and self.hurt[2]>self.dive.launched_at-HURTS else 0.
+
+    def _fall(self,direction,time,over=0.):
+        """Go down ``direction`` (x, y) from now, sliding as fast as it moved, and
+        turning ``over`` (rad/s) faster than it needs to."""
         length=math.hypot(*direction)
         unit=tuple(d/length for d in direction) if length else (math.cos(self.facing),math.sin(self.facing))
         decel,speed=SLIDE_FRICTION*GRAVITY,math.hypot(*self.state[2:])
@@ -1190,7 +1295,8 @@ class PhysicalPlayer:
         takes=math.sqrt(2*FALL_DROP*self.height/GRAVITY/(1-bears))
         slow=self.step_slowness/self.freshness
         fall=Dive(time,0.,unit,math.pi/2/takes,time+takes,takes/2+speed/decel+GET_UP*slow,decel,fall=True,
-                  alert=max(time,self.upset_at+ARM_LATENCY*self.reaction/REACTION),slow=slow,get_up=GET_UP*slow,
+                  alert=max(time,self.upset_at+ARM_LATENCY*self.reaction/REACTION),slow=slow,
+                  tip_rate=over,acts=math.tau*(ACTS*self.theatre*min(1.,speed/SPRINT_FALL)+GOES_WITH*clamp((speed-ROLLS[1])/(SPRINT_FALL-ROLLS[1]),0.,1.))*random.Random(repr((time,self.state))).uniform(.5,1.5),get_up=GET_UP*slow,
                   bent=1. if gait is not None and gait.left.lift is not None else -1.)
         control=self.control if self.control is not None and self.control.ready_at<=time else None
         return replace(self,sway=None,dive=fall,control=control)
@@ -1204,34 +1310,79 @@ class PhysicalPlayer:
         facing,spin=self.facing,self.spin
         (ux,uy),turning=dive.direction,dive.turning
         steps=max(1,math.ceil((end-start)*120-1e-6)); dt=(end-start)/steps
-        inertia,radius=TURN_INERTIA*self.height**2,LOG*self.height
+        tipped,tip_rate,curl,acts=dive.tipped,dive.tip_rate,dive.curl,dive.acts
+        impact=2*FALL_DROP*self.height/(dive.landing_at-dive.launched_at)/GRAVITY/(dive.settled_at-dive.landing_at)
         for n in range(steps):
             now=start+(n+.5)*dt
             roll=math.remainder(facing-math.atan2(uy,ux),math.tau)
+            thick,head,middle,end_over=((a+(b-a)*curl)*self.height for a,b in (OVER,ON_HEAD,MIDDLE,OVER_INERTIA))
+            inertia,radius=TURN_INERTIA*self.height**2*(ROUND[0]+(ROUND[1]-ROUND[0])*curl),LOG*self.height+(thick-LOG*self.height)*curl
+            end_over*=self.height
+            hurry=max(math.hypot(vx,vy),radius*abs(spin),thick*abs(tip_rate))
+            fast=ease(clamp((hurry-ROLLS[0])/(ROLLS[1]-ROLLS[0]),0.,1.)) if now>dive.alert and now<dive.rising_at else 0.
+            # It does not open up on its way over its head, nor before it has slowed.
+            stays=max(min(1.,2*abs(math.sin(tipped))),clamp(hurry/ROLLS[0]-.5,0.,1.)*(now<dive.rising_at))
+            curl+=clamp(max(fast,curl*stays)-curl,-dt/CURLS/dive.slow,dt/CURLS/dive.slow)
+            # The way it already turns, or over the leg that was left behind.
+            # Stood on its head it cannot roll like a log (level: 1 lying, 0 on its head).
+            across,level=vy*ux-vx*uy,math.cos(tipped)
+            over=math.copysign(1.,-across*level if abs(across*level)>.5 and now>=dive.landing_at else spin if abs(spin)>.5 else math.sin(roll) if abs(math.sin(roll))>.05 else dive.bent)
             if now<dive.landing_at:
                 # It turns to meet the turf with its front, or its back if that is nearer.
                 if now>dive.alert+(TWIST_LATENCY-ARM_LATENCY)*self.reaction/REACTION:
-                    aim=0. if abs(roll)<=math.radians(100) else math.copysign(math.pi,roll)
+                    aim=over*fast*SHOULDER_UNDER if abs(roll)<=math.radians(100) else math.copysign(math.pi,roll)
                     wanted=clamp((aim-roll)*8,-TWIST/dive.slow,TWIST/dive.slow)
                     spin+=clamp(wanted-spin,-30*dt,30*dt)
             else:
-                along,across=vx*ux+vy*uy,vy*ux-vx*uy
-                slip=across+spin*radius
-                size=math.hypot(along,slip)
+                along=vx*ux+vy*uy
+                slip=across+spin*radius*level
+                # It comes down with more than its weight on the turf.
+                load=1+impact*(now<dive.settled_at)
+                skid=along-thick*tip_rate
+                size=math.hypot(skid,slip)
                 if size:
                     # Friction works against the way its surface slides, no
                     # further than to a stop, or to rolling without sliding.
-                    drag=dive.ground_decel*dt/size
-                    a=-along*min(1.,drag); b=-slip*min(drag,1/(1+radius*radius/inertia))
-                    vx+=a*ux-b*uy; vy+=a*uy+b*ux; spin+=b*radius/inertia
+                    drag=load*dive.ground_decel*dt/size
+                    a=-skid*min(drag,1/(1+thick*thick/end_over)); b=-slip*min(drag,1/(1+(radius*level)**2/inertia))
+                    vx+=a*ux-b*uy; vy+=a*uy+b*ux; spin+=b*radius*level/inertia
+                    tip_rate-=a*thick/end_over
+                    turning+=a*DRAGS_ASIDE*self.height*math.sin(roll)*level/(OVER_INERTIA[0]*self.height**2)
                 # Lying on its side it is higher than on its front or back.
-                spin-=GRAVITY*ON_SIDE*self.height*math.sin(2*roll)/inertia*dt
-                holds=HOLDS_BACK*self.height*GRAVITY/inertia*dt
-                spin-=clamp(spin,-holds,holds)
-                speed=math.hypot(vx,vy)
-                if speed>SPEED_EPSILON: turning-=(ux*vy-uy*vx)/speed*SWINGS*dt
-                # Friction along a sliding rod slows its turning at decel/speed.
-                turning*=math.exp(-dive.ground_decel/max(speed,abs(turning)*self.height/3,.05)*dt)
+                spin-=GRAVITY*ON_SIDE*(ROUNDER[0]+(ROUNDER[1]-ROUNDER[0])*curl)*self.height*level**2*math.sin(2*roll)/inertia*dt
+                if acts and hurry<ROLLS[1] and abs(level)>.5 and now>dive.settled_at:
+                    if over*math.sin(2*roll)>=0:
+                        # Slowing down, it swings itself up onto its side and lets
+                        # go over it, more lazily the nearer it is to done.
+                        aim=ACT_SPIN*min(1.,.5+acts/math.tau/2)/dive.slow
+                        spin+=over*clamp(aim-over*spin,0.,ACT_PUSH/dive.slow*dt)
+                    acts=max(0.,acts-abs(spin)*dt)
+                # Knees and elbows make it no rounder a drum curled up.
+                holds=HOLDS_BACK*radius/LOG*GRAVITY*dt
+                spin-=clamp(spin,-holds/inertia,holds/inertia)
+                # It lies on its length, less of it curled up, and must be
+                # lifted over the end of that: dragging on the turf does not
+                # do it, only a hit that sent it over hard enough.
+                flat=GRAVITY*(LIES_ON[0]+(LIES_ON[1]-LIES_ON[0])*curl)*self.height*abs(level)*dt
+                # Curled up it still has to be lifted to come up over its feet.
+                if tipped<0: head=ON_HEAD[0]*self.height
+                tip_rate-=(GRAVITY*head*math.sin(2*tipped)*dt+math.copysign(flat,tipped)*(tipped!=0))/end_over
+                holds=(2*holds*abs(level)+flat*(tipped==0))/end_over
+                tip_rate-=clamp(tip_rate,-holds,holds)
+                was,tipped=tipped,tipped+tip_rate*dt
+                if was*tipped<0: tip_rate*=curl; tipped*=curl>.5
+                # Its middle goes on, and the hips go round that.
+                x+=middle*math.sin(tipped)*tip_rate*dt*ux; y+=middle*math.sin(tipped)*tip_rate*dt*uy
+                if abs(tipped)>math.radians(135):
+                    # The same body, told from its other end.
+                    ux,uy=-ux,-uy; tipped=math.copysign(math.pi,tipped)-tipped; tip_rate=-tip_rate
+                # What drags sideways ahead of its middle swings it round; once it
+                # rolls nothing does.
+                if size: turning-=slip/size*SWINGS*load*min(1.,size)*dt
+                # Friction along a sliding rod slows its turning at decel/speed,
+                # sooner once it rolls, down to the curve it rolls round.
+                curve=-spin*TAPER*(1-curl)*level
+                turning=curve+(turning-curve)*math.exp(-dive.ground_decel/max(size,abs(turning)*self.height/3,.05)*dt)
                 c,s=math.cos(turning*dt),math.sin(turning*dt)
                 ux,uy=c*ux-s*uy,s*ux+c*uy
                 facing+=turning*dt
@@ -1239,7 +1390,7 @@ class PhysicalPlayer:
             x,y=clamp(x+vx*dt,0,105),clamp(y+vy*dt,0,68)
         size=math.hypot(ux,uy)
         return replace(self,state=(x,y,vx,vy),facing=math.remainder(facing,math.tau),spin=spin,
-                       dive=replace(dive,direction=(ux/size,uy/size),turning=turning))
+                       dive=replace(dive,direction=(ux/size,uy/size),turning=turning,tipped=tipped,tip_rate=tip_rate,curl=curl,acts=acts))
 
     def _step_gait(self, after, start, end):
         """Carry the gait, if any, with the movement model's own state."""
@@ -1286,7 +1437,7 @@ class PhysicalPlayer:
                     high=foot_point(self.gait,side,after.position,*pose,0.,end)[2]
                     feet[side]=replace(foot,anchor=within_reach(self.gait,side,foot.anchor,after.position,*pose,drop+high))
             falling=dive.fall and after.dive is not None
-            if falling and dive.settled_at<end<dive.rising_at and (math.hypot(*after.state[2:])>.3 or abs(after.spin)>1.):
+            if falling and dive.settled_at<end<dive.rising_at and (math.hypot(*after.state[2:])>.3 or max(abs(after.spin),abs(after.dive.tip_rate))>1. or after.dive.curl>.05 or end<dive.settled_at+self.aches):
                 # It does not get up before it has come to rest.
                 after=replace(after,dive=replace(after.dive,recovery=max(after.dive.recovery,end+.05+dive.get_up-dive.landing_at)))
             rises=falling and start<after.dive.rising_at<=end
@@ -1344,7 +1495,9 @@ class PhysicalPlayer:
                 and gait.rise is not None and gait.rise[1]<0 and gait.rise[0]<-THIGH*after.height):
             # Its hips sinking past its knees with neither foot down to stop
             # it (stumbling over someone, say), it has fallen.
-            return after._fall(after.state[2:],end)
+            # The way it was being turned over, if it was.
+            turned=after.sway[:2] if after.sway is not None and math.hypot(*after.sway[:2])>.3 else after.state[2:]
+            return after._fall(turned,end)
         return after
 
     def _move(self, start, end, *, metrics=None, **limits):
@@ -1357,9 +1510,9 @@ class PhysicalPlayer:
                 start=dive.launched_at
             if dive.fall:
                 current=current._tumble(start,min(end,dive.ready_at))
-                if end>dive.ready_at:
-                    return replace(current,dive=None,spin=0.)._move(dive.ready_at,end,metrics=metrics,**limits)
-                return current
+                if end<dive.ready_at: return current
+                current=replace(current,dive=None,spin=0.)
+                return current._move(dive.ready_at,end,metrics=metrics,**limits) if end>dive.ready_at else current
             x,y,vx,vy=current.state
             if start<=dive.launched_at: vx+=dive.push[0]; vy+=dive.push[1]
             grounded=dive.ground_decel and not (dive.fall or dive.lead)

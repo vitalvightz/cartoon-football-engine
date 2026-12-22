@@ -4,14 +4,14 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from itertools import combinations
-from body import movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, arm_joints, footing, _settle, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, _foot_path, steady_gait, ankle_height, BOOT_SOLE, FOOT, HIP, HIP_JOINT, ANKLE_PLANTARFLEXION, THIGH, SHIN, SHOULDER, trunk_axis
+from body import movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, arm_joints, footing, _settle, _between, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, _foot_path, steady_gait, ankle_height, BOOT_SOLE, FOOT, HIP, HIP_JOINT, ANKLE_PLANTARFLEXION, THIGH, SHIN, SHOULDER, trunk_axis
 import zlib
 
 # Experimental geometry; enable only in isolated validation.
 CONNECTED_LEG_GEOMETRY = False
 from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, effective_mass_range, EFFECTIVE_MASS_RANGES, GROUND_REST_SPEED, ground_launch_speed, ground_motion, swept_contact, in_box, boundary_restart
 from utils import clamp
-from movement import PhysicalPlayer, PlayerIntent, Hand, FALL_DROP, TOPPLED, ease, ARM_PUSH, ARM_PULL, HAND_GRIP, READY, ARM_EFFORT, TURN_INERTIA, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, ballistic_vertical, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
+from movement import PhysicalPlayer, PlayerIntent, Hand, FALL_DROP, TOPPLED, ease, ARM_PUSH, ARM_PULL, HAND_GRIP, READY, ARM_EFFORT, TURN_INERTIA, HURTFUL, HURTS, ARM_SAVE, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, ballistic_vertical, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
 
 
 @dataclass(frozen=True)
@@ -169,7 +169,7 @@ def swept_away(player,speed):
 
 
 def caught_leg(player,limbs,other,blocks,time,motion):
-    """(side, normal, height, swept) of an upright player's lower leg that swings
+    """(side, normal, height, closing speed, swept) of an upright player's lower leg that swings
     into ``other``'s planted leg, is kicked from under it by ``other``'s
     swinging one, or that ``other``'s fallen body runs into and, for as
     long as it is in the way, takes along by ``swept``."""
@@ -196,7 +196,7 @@ def caught_leg(player,limbs,other,blocks,time,motion):
                 body=-sum((u-v)*n for u,v,n in zip(player.state[2:],other.state[2:],normal))
                 if swinging and closing/2>body and swept_away(other,closing): continue
             swept=None if other.dive is None else min(zone.radius+block.radius-CAUGHT-math.hypot(*gap),2*closing*PHYSICS_DT)
-            return side,normal,zone.centre[2],swept
+            return side,normal,zone.centre[2],closing,swept
 
 
 def _in_frame(facing,v):
@@ -349,7 +349,7 @@ def body_challenges(before,start,end,limits,ball_position):
         for key,other in ((a,b),(b,a)):
             leg=caught_leg(pair[key],parts[key][1],pair[other],parts[other][1],end,lambda z:moves[id(z)]) if pair[other].dive is None else None
             if leg is None: continue
-            side,normal,height,_=leg
+            side,normal,height,*_=leg
             if not leg_swings(pair[key],side,end): continue     # told from the leg that kicked it
             command=pair[key].control
             acts=isinstance(command,FootControl) and command.ready_at<=end<command.end_at and command.sweep.zone==side+'_foot'
@@ -445,6 +445,9 @@ def give_way(players,near,zones,time,dt):
     return out
 
 
+HOP_SIGHT=9.   # m; no hop starts further off than this
+
+
 def press_players(players, time, dt, before):
     """Bodies touching at ``time`` push each other apart for ``dt``, equally
     and oppositely; how far each one gives way follows from its mass, its
@@ -464,6 +467,11 @@ def press_players(players, time, dt, before):
             moves[key]={id(z):tuple((b-a)/dt for a,b in zip(was.centre,z.centre))
                         for was,z in zip(body_zones(key,before[key],time-dt),zones(key))}
         return moves[key][id(zone)]
+    def feel(key,part,speed):
+        # Of two knocks the harder is the one it holds.
+        hard=clamp((speed-HURTFUL[0])/(HURTFUL[1]-HURTFUL[0]),0.,1.); was=players[key].hurt
+        if hard and (was is None or time-was[2]>HURTS or hard>was[1]): players[key]=replace(players[key],hurt=(part,hard,time))
+    players=dict(players)
     def reach(player):
         return player.height*(1.1 if player.dive is not None else .5)
     for (a,first),(b,second) in combinations(players.items(),2):
@@ -471,6 +479,12 @@ def press_players(players, time, dt, before):
             if one.sees(other): noticed[key,rival]=True
             push=one.foresees(other,one.sure_of(rival,time))
             if push is not None and math.hypot(*push)>math.hypot(*awaited.get(key,(0.,0.))): awaited[key]=push
+            if other.dive is not None and other.dive.launched_at<=time and one.dive is None and math.dist(one.position,other.position)<HOP_SIGHT:
+                # One on the ground in its way it goes over, if it saw them in time.
+                seen=next((since for k,since,last in one.aware if k==rival and time-last<.1),None)
+                hop=None if seen is None else one.hops(other,[(z.centre,z.radius) for z in zones(rival)],max(seen,other.dive.launched_at),time)
+                if hop is not None: players[key]=hop
+        first,second=players[a],players[b]
         if math.dist(first.position,second.position)>reach(first)+reach(second): continue
         near.setdefault(a,[]).append(b); near.setdefault(b,[]).append(a)
         (firm_a,limbs_a),(firm_b,limbs_b)=body(a),body(b)
@@ -480,7 +494,7 @@ def press_players(players, time, dt, before):
             for own in (limbs,) if players[other].dive is None else ([z for z in limbs if z.zone.startswith(side)] for side in ('left','right')):
                 leg=caught_leg(players[key],own,players[other],blocks,time,motion) if key not in caught or players[other].dive is not None else None
                 if leg is None: continue
-                side,normal,height,swept=leg
+                side,normal,height,speed,swept=leg
                 command=players[key].control
                 if getattr(command,'ready_at',time+1)<=time<command.end_at and command.sweep.zone==side+'_foot':
                     # The action goes no further: the foot is drawn back the way it came.
@@ -489,11 +503,16 @@ def press_players(players, time, dt, before):
                         players={**players,key:replace(players[key],control=replace(command,ready_at=command.ready_at-(command.sweep.duration-2*gone)))}
                     continue
                 caught.setdefault(key,[]).append((side,normal,swept))
-                if players[other].dive is not None and getattr(players[key].gait,side).lift is None:
-                    # A planted leg is swept along by the body that hits it.
-                    speed=sum((v-u)*n for u,v,n in zip(players[key].state[2:],players[other].state[2:],normal))
+                if players[other].dive is not None: feel(key,side+'_shin',speed)
+                foot=getattr(players[key].gait,side); planted=foot.lift is None
+                if players[other].dive is not None and foot.caught is None:
+                    # A planted leg is swept along by the body that hits it; a
+                    # swinging one stops, and its hip takes the jolt.
+                    if planted: speed=sum((v-u)*n for u,v,n in zip(players[key].state[2:],players[other].state[2:],normal))
                     impulse=tuple(SWEPT_MASS*players[key].mass*speed*n for n in normal)
-                    pushes.setdefault(key,[]).append((impulse,height,0.))
+                    out=(-1 if side=='left' else 1)*HIP_JOINT*players[key].height*(not planted)
+                    right=body_frame(players[key].facing)[1]
+                    pushes.setdefault(key,[]).append((impulse,height,out*(right[0]*impulse[1]-right[1]*impulse[0])))
                     pushes.setdefault(other,[]).append((tuple(-i for i in impulse),height,0.))
         legs=[[z for z in limbs if z.zone.endswith(('_foot','_shin','_thigh'))] for limbs in (limbs_a,limbs_b)]
         upper=[[z for z in limbs if z not in own] for limbs,own in zip((limbs_a,limbs_b),legs)]
@@ -513,6 +532,7 @@ def press_players(players, time, dt, before):
             arms=[(point[0]-p.position[0])*normal[1]-(point[1]-p.position[1])*normal[0] for p in (first,second)]
             # Legs swing far faster than the bodies they belong to.
             speed=met if one is legs[0] else sum(v*n for v,n in zip(closing,normal))+second.spin*arms[1]-first.spin*arms[0]
+            for key in (a,b): feel(key,min(zones(key),key=lambda z:math.dist(z.centre,(*point,height))-z.radius).zone,speed)
             force=stiffness*max(0.,depth+CONTACT_DAMPING/CONTACT_STIFFNESS*speed*min(1.,depth/SETTLED_DEPTH))
             impulse=tuple(force*n*dt for n in normal)
             pushes.setdefault(a,[]).append((impulse,height,force*dt*arms[0]))
@@ -715,15 +735,28 @@ SAVES,SAVES_CLEAR,SAVES_ELBOW=(.07,.05,.10),.17,.5
 # Rolling too fast to put a hand down, from the first of these to the second
 # (rad/s), it folds its arms to its chest: ahead of the shoulder and in.
 TUCKS,TUCKED=(3.,9.),(.14,.05)
+# (thigh, knee) bend of the leg it bends more, and the other, curled up.
+CURLED=((115,130),(95,115))
 
 
-def lying_leg(player,side,time):
-    """Where a fallen body's ankle lies from its hip joint: (ahead, up), m."""
+# A hurt leg is drawn up this far (thigh, knee) for the hands to hold it (photos).
+NURSED=(105,115)
+
+
+def nursing(player,time):
+    """How far (0-1) a fallen player's hands have gone to what hurts."""
+    dive=player.dive
+    return player.aches and ease(clamp((time-dive.settled_at)/(ARM_SAVE*dive.slow),0.,1.))*(1-dive.up(time,0.,.3))
+
+
+def lying_leg(player,side,time,both=False):
+    """Where a fallen body's ankle lies from its hip joint, and ``both`` it
+    and its knee: (ahead, up), m."""
     dive=player.dive; dx,dy=dive.direction
     forward,right,_=body_frame(player.facing)
-    prone=forward[0]*dx+forward[1]*dy
+    prone=(forward[0]*dx+forward[1]*dy)*math.cos(dive.tipped)
     sign=1. if side=='left' else -1.
-    upper=(1+sign*(right[0]*dx+right[1]*dy))/2      # 1: this leg's side is up
+    upper=(1+sign*(right[0]*dx+right[1]*dy)*math.cos(dive.tipped))/2      # 1: this leg's side is up
     more=(1+sign*dive.bent)/2
     def bends(kind,share): return [share*a+(1-share)*b for a,b in zip(*LIES[kind])]
     shares=max(0.,prone)**2,max(0.,-prone)**2,1-prone*prone
@@ -732,8 +765,15 @@ def lying_leg(player,side,time):
     bent=math.radians(more*FALLEN_SHINS[0]+(1-more)*FALLEN_SHINS[1])
     knee+=shares[0]*max(0.,bent+rate*t-SHIN_DROP/2*t*t)
     thigh+=shares[1]*max(0.,rate*t-LEG_DROP/2*t*t)
-    return (player.height*(THIGH*math.sin(thigh)+SHIN*math.sin(thigh-knee)),
-            -player.height*(THIGH*math.cos(thigh)+SHIN*math.cos(thigh-knee)))
+    if player.aches and player.hurt[0].startswith(side):
+        # It draws the leg that hurts up to its hands.
+        held=nursing(player,time)*(1-.5*shares[0])
+        thigh,knee=(a+held*(math.radians(b)-a) for a,b in zip((thigh,knee),NURSED))
+    curl=dive.curl*dive.loose(time)*(1-.5*shares[0])     # no further than the turf under it lets the knees
+    thigh,knee=(a+curl*(math.radians(more*b+(1-more)*c)-a) for a,b,c in zip((thigh,knee),*CURLED))
+    joint=player.height*THIGH*math.sin(thigh),-player.height*THIGH*math.cos(thigh)
+    ankle=joint[0]+player.height*SHIN*math.sin(thigh-knee),joint[1]-player.height*SHIN*math.cos(thigh-knee)
+    return (joint,ankle) if both else ankle
 
 
 def fall_shift(player,time,zones):
@@ -741,6 +781,11 @@ def fall_shift(player,time,zones):
     legs give way at a steady rate until trunk or hips meet the turf."""
     dive=player.dive; t=time-dive.launched_at; takes=dive.landing_at-dive.launched_at
     rests=max(radius-z for (_,_,z),radius in dive_points([z for z in zones if z.zone in ('head','torso','chest')],player,time))
+    if dive.curl:
+        # Curled up, it goes over on its knees and feet as well.
+        hip=HIP_CENTRE*player.height
+        legs=[dive.rotate((*(a*d for d in body_frame(player.facing)[0][:2]),b),time)[2] for side in ('left','right') for a,b in lying_leg(player,side,time,True)]
+        rests+=dive.curl*dive.loose(time)*max(0.,.02*player.height-hip-min(legs)-rests)
     rise=player.gait.rise[1] if player.gait is not None and player.gait.rise is not None else 0.
     return max(rests,min(0.,rise*t-FALL_DROP*player.height*(t/takes)**2))*dive.hips(time)+dive.over
 
@@ -757,7 +802,7 @@ def fall_arms(zones,player,time,frame,shift):
     """Each hand on its way to the turf, where its shoulder comes down."""
     dive=player.dive; h=player.height; hip=(*player.position,HIP_CENTRE*h)
     low=(*hip[:2],hip[2]+shift)
-    tucks=ease(clamp((abs(player.spin)-TUCKS[0])/(TUCKS[1]-TUCKS[0]),0.,1.))
+    tucks=max(dive.curl*dive.loose(time),ease(clamp((abs(player.spin)-TUCKS[0])/(TUCKS[1]-TUCKS[0]),0.,1.)))
     forward,right,_=body_frame(player.facing)
     out={}
     for side in ('left','right'):
@@ -767,21 +812,29 @@ def fall_arms(zones,player,time,frame,shift):
         shoulder=tuple(a+b for a,b in zip(low,turned(tuple(a-b for a,b in zip(local,hip)))))
         aside,front=turned(tuple(sign*r for r in right)),turned(forward)
         ahead,wide,chest=SAVES
-        off=[h*(ahead*dive.direction[k]*max(.3,.3-front[2])+wide*aside[k]+chest*front[k]) for k in (0,1)]
+        off=[h*(ahead*dive.direction[k]*math.cos(dive.tipped)*max(.3,.3-front[2])+wide*aside[k]+chest*front[k]) for k in (0,1)]
         far=math.hypot(*off)
         clear=math.sqrt(far*far+max(0.,(SAVES_CLEAR*h)**2-(shoulder[2]-.045*h)**2))/far
         point=[shoulder[k]+clear*off[k] for k in (0,1)]
         # The side that comes down first reaches first.
         late=.06*(1+aside[2]) if aside[2]>-.2 else 0.
         fold=[a+h*(TUCKED[0]*f-TUCKED[1]*sign*r) for a,f,r in zip(local,forward,right)]
-        out[side]=(tuple(a+tucks*(b-a) for a,b in zip(frame((*point,.045*h)),fold)),dive.saves(time,late))
+        goal=tuple(a+tucks*(b-a) for a,b in zip(frame((*point,.045*h)),fold))
+        held=nursing(player,time)
+        if held:
+            # Both hands go to it, one above the other or one either side.
+            sore=[z for z in zones if z.zone==player.hurt[0]]; z=sore[0 if side=='left' else -1]
+            aim=[a-c+(len(sore)<2)*sign*.1*h*r for a,c,r in zip(local,z.centre,right)]; size=math.hypot(*aim)
+            # Round the shoulder: straight through it the elbow would flip over.
+            goal=tuple(o+v for o,v in zip(local,_between((local,local),goal,tuple(c+(z.radius+.03*h)*v/size for c,v in zip(z.centre,aim)),held)))
+        out[side]=(goal,dive.saves(time,late))
     return out
 
 
 def tucked_head(zones,player,time):
     """The head held off the turf by the neck as the body goes over."""
     dive=player.dive; h=player.height
-    angle=NECK*math.sin(dive.angle(time))*dive.saves(time)*(1-.6*ease(clamp((time-dive.settled_at)/.4,0.,1.)))
+    angle=NECK*math.sin(dive.angle(time)+dive.tipped)*dive.saves(time)*(1-.6*ease(clamp((time-dive.settled_at)/.4,0.,1.)))
     if not angle: return zones
     chest=[z.centre for z in zones if z.zone=='chest']; up=trunk_axis(zones)
     neck=tuple((a+b)/2+(SHOULDER+.01-.76)*h*u for a,b,u in zip(*chest,up))
@@ -902,8 +955,10 @@ def gait_feet(zones,player,time,include_control,neutral):
             held=max(0.,1-5*laid); free_at=_foot_path(player.gait,side,player.position,player.stride_velocity,player.facing,player.height,time,True)
             target=tuple(held*a+(1-held)*b for a,b in zip(target,(*free_at[0],free_at[2]+ankle_height(player.height))))
             # One off the turf when the legs went drops there like the rest.
-            high=target[2]-GRAVITY*(time-falling.launched_at)**2/2
-            planted=frame((target[0]+under*forward[0],target[1]+under*forward[1],max(high,ankle_height(player.height))))
+            # As it stands again its heels are up as far as its stance has them.
+            high=max(ankle_height(player.height),target[2]-GRAVITY*(time-falling.launched_at)**2/2)
+            high+=falling.up(time,.5,1.)*(target[2]-high)
+            planted=frame((target[0]+under*forward[0],target[1]+under*forward[1],high))
             ahead,up=lying_leg(player,side,time); out=(-1 if side=='left' else 1)*HIP_JOINT*player.height
             lies=(*(p+ahead*f+out*r for p,f,r in zip(player.position,forward,right)),HIP*player.height+up)
             gone=player.aside[2 if side=='left' else 3]; gone=_from_frame(player.facing,gone) if gone else (0.,0.,0.)
