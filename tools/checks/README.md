@@ -1,0 +1,15 @@
+# Body checks
+
+Working scripts behind the figures in `PHYSICS_AUTHORITY_AUDIT.md`. Run from the repository root. Each takes about a minute or less and uses up to 4 processes. Nothing here is used by the engine.
+
+| Script | What it measures | Last figures (a208eb7) |
+|---|---|---|
+| `deep.py` | how deep bodies go into each other in run-ins and slides | over 8 cm for 1.25 s, deepest 16 cm |
+| `fast.py` | frames with a body part over 20 m/s across 25 scenes | 33 frames, fastest 28 m/s |
+| `pilevar.py` | the same for 20 pile starts | 20 frames, fastest 34 m/s |
+| `crouch.py` | low crouches after a clip | 4 of 14 over .3 s, longest .46 |
+| `knocks.py` | sideways knocks: recovered or fell | falls at 3 m/s |
+| `slip.py GRIP UNEVEN` | slips in flat-out stops and cuts | 1 slip at .97 grip, 8 at .7 |
+| `onematch.py . 1` | the statistical match with the body module off | `[1, 1] 3ef1ba38dd35` (same after merging `Mainn`) |
+
+The rest are shared set-up. Drawings: `tools/viz/draw.py`.
