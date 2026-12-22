@@ -1194,7 +1194,7 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
     away. ``normal`` points from the obstacle to the foot: a foot
     already swinging away from it is not stopped. A body sliding through takes
     the foot along by ``swept`` (m), and it cannot step until that is clear."""
-    foot = getattr(gait, side)
+    foot, other = getattr(gait, side), gait.right if side == 'left' else gait.left
     rate = _rate(gait, math.hypot(*velocity), height, side)
     if foot.lift is not None and not rate:
         return gait
@@ -1207,6 +1207,9 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
         if rate:
             # Out of rhythm, it does not hurry the other leg.
             land = min(land, gait.phase+rate*gait.swing)
+        if other.caught is not None and abs(other.land-land) < .5:
+            # The one already caught is on its way, and this one follows it.
+            land = other.land+.5
         anchor = left_at(gait, side, position, velocity, facing, height, time)
         return replace(gait, **{side: replace(foot, anchor=anchor, lift=gait.phase, land=land, landed=None, pitch=pitch)})
     # Its next swing starts turned the way it is now.
@@ -1215,7 +1218,14 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
     z = min(z, (HIP-SHIN*math.sin(KNEE_FLEXION))*height-drop)
     if swept is not None:
         point = tuple(p+swept*n for p,n in zip(point, normal))
-        return replace(gait, **{side: replace(foot, anchor=point, yaw=yaw, lift=gait.phase, land=gait.phase+(rate*gait.swing or .25), pitch=pitch, caught=z)})
+        # It comes down again on its own beat, not together with the other leg.
+        at = dict(SIDES)[side]
+        land = at+round(gait.phase+(rate*gait.swing or .25)-at)
+        if land < gait.phase+.25: land += 1
+        if other.lift is not None and abs(other.land-land) < .25:
+            # The other leg, freer, goes ahead to land and this one follows it.
+            land = other.land+.5
+        return replace(gait, **{side: replace(foot, anchor=point, yaw=yaw, lift=gait.phase, land=land, pitch=pitch, caught=z)})
     planned = landing_point(gait, side, position, velocity, facing, height, max(0., foot.land-gait.phase)/rate)
     off = tuple(a-b for a,b in zip(point, planned))
     if sum(a*n for a,n in zip(off, normal)) <= 0:

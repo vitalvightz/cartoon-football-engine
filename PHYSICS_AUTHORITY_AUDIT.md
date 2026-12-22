@@ -642,8 +642,9 @@ Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), 
 
 - Was: of 24 sprints clipped at 7-9 m/s, 14 caught a leg and stayed up but for one. Six of those ran with the hips over 15 cm low for more than .3 s, the longest .78 s. At 9 m/s a foot is down for about .08 s, so holding the body up already takes about 4.1 of the 4.5 body weights a leg can push.
 - Now a runner whose hips are too low keeps each foot down for as long as the leg reaches, pushes off both when both land together, and slows to a speed at which its legs can raise it (`body.rising_speed`). No leg is stronger. After a trip people push up off the support leg and rise over the next steps (Pijnappels et al. 2004; Debelle et al. 2020).
-- Same 24: two over .3 s (.33 and .59), one fall, as before. Plain running at 3-9 m/s is never slowed. Knocks at .5-2 m/s still fell nobody, and at 3 m/s still do.
-- Left: the .59 s case rises over three steps with its balance still upset. Caught by both feet, the runner draws both knees up together, and its arms stay close to its running swing.
+- Two swept legs used to restart their swings together, so the runner drew both knees up like a hop. Now a caught leg comes down on its own beat of the stride, and the other goes ahead of it.
+- A leg taken from it brings a runner's arms out .15 s later at .6 of a fall's throw however little it tips, the arm away from a single caught leg furthest: shoulder muscles answer a trip within .1 s, most on the untripped side (Pijnappels et al. 2010), and young adults' arms raise the centre of mass and take up 13% of the rotation (Roos et al. 2007). How far they come out is an estimate from film.
+- Same 24: four over .3 s, the longest .40, no falls. Plain running at 3-9 m/s is never slowed. Knocks at .5-2 m/s still fell nobody, and at 3 m/s still do. The pile above now gives 19 frames over 20 m/s rather than 11, the fastest still 34.
 
 ### Knowing who is behind
 

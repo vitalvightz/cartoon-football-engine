@@ -1553,7 +1553,16 @@ class PhysicalPlayer:
         wanted=(0.,0.)
         falling=self.dive if self.dive is not None and self.dive.fall else None
         if falling is not None: off,size=falling.direction,float(end<falling.landing_at)
-        elif self.sway is not None: off,size=self.sway[:2],min(1.,self.imbalance)
+        elif self.sway is not None:
+            off,size=self.sway[:2],min(1.,self.imbalance)
+            tripped=[side for side in ('left','right') if getattr(gait,side).caught is not None]
+            if tripped and any(off):
+                # A leg taken from it brings the arms out however little it
+                # tips, the one on the other side most (Pijnappels et al. 2010).
+                size=max(size,HOP_ARMS)
+                if len(tripped)==1:
+                    right=body_frame(self.facing)[1]; lost=(.5 if tripped[0]=='right' else -.5)*math.hypot(*off)
+                    off=[o+lost*r for o,r in zip(off,right)]
         elif gait.hop: off,size=body_frame(self.facing)[0][:2],HOP_ARMS
         elif any(self.awaited): off,size=[-a for a in self.awaited],HOP_ARMS*min(1.,math.hypot(*self.awaited)/self.bracing)
         else: size=0.

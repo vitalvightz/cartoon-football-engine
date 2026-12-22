@@ -692,6 +692,27 @@ class PlayerContactTests(unittest.TestCase):
         self.assertFalse(any(players['a'].dive for _,players,_ in rows))
         self.assertLess(sum(players['a'].gait.rise[0]<-.15 for _,players,_ in rows)/240,.5)
 
+    def test_a_runner_whose_legs_are_swept_steps_and_throws_its_arms_out(self):
+        # Both legs taken along by a body on the turf: one reaches ahead to
+        # land and the other follows, rather than both together, and the arms
+        # come out, the one away from a single caught leg furthest.
+        from body import arm_swing, catch_foot, steady_gait
+        for phase in (.1,.3,.6,.8):
+            gait=steady_gait((20.,34.),(8.,0.),0.,1.8,phase,0.)
+            for _ in range(6):
+                for side in ('left','right'): gait=catch_foot(gait,side,(1.,0.),(20.,34.),(8.,0.),0.,1.8,0.,swept=.01)
+            self.assertGreaterEqual(abs(gait.left.land-gait.right.land),.3,phase)
+        runner=self.player(20.,34.,8.,0.,(60.,34.)); gait=steady_gait(runner.position,(8.,0.),0.,runner.height,.6,0.)
+        def out(gait,sway):
+            player=replace(runner,gait=gait,sway=sway,upset_at=-1.)
+            for n in range(60): player=replace(player,gait=player._throw_arms(player.gait,n/240,(n+1)/240))
+            arms=arm_swing(player.gait,runner.height); return arms['left'][3],arms['right'][3]
+        little=(.1,0.,0.,0.,0.,0.); swinging=[s for s in ('left','right') if getattr(gait,s).lift is not None][0]
+        caught=catch_foot(gait,swinging,(1.,0.),runner.position,(8.,0.),0.,runner.height,0.,swept=.01)
+        self.assertGreater(min(out(caught,little)),max(out(gait,little))+math.radians(10))
+        near,far=out(caught,little) if swinging=='left' else out(caught,little)[::-1]
+        self.assertGreater(far,near)
+
     def test_limbs_tangled_in_a_pile_come_free_no_faster_than_limbs_move(self):
         # Trapped feet keep the way they point as they are caught and lift
         # from where the leg has them; a rolling man's hands travel.
