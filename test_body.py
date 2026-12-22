@@ -436,8 +436,9 @@ class PlayerContactTests(unittest.TestCase):
 
     def test_an_overpowered_shielder_gives_ground_on_its_feet(self):
         # (over many starts: now and then the defender slips past, and the one he drove back steps up again)
-        starts=tuple((x,y) for x in (20.7,20.76,20.8,20.84) for y in (33.95,34.05))
-        (held,_),(given,fell)=self.shielded(**self.BRACED,starts=starts),self.shielded(**self.UPRIGHT,starts=starts)
+        # About one in four goes over, so it takes this many to tell that from one in three.
+        starts=tuple((x,y) for x in (20.7,20.73,20.76,20.78,20.8,20.82,20.84,20.86) for y in (33.95,34.,34.05))
+        (held,_),(given,fell)=self.shielded(**self.BRACED,starts=starts[::3]),self.shielded(**self.UPRIGHT,starts=starts)
         self.assertGreater(given,held+.5)               # walked back
         self.assertLessEqual(fell,len(starts)/3)        # and as a rule not over, though their knees can catch
 
@@ -2350,6 +2351,36 @@ class PlacementTests(unittest.TestCase):
             self.assertLess(max(left,right),-.2,turn)
             self.assertGreater(turn*(left-right),0.)        # and do not cross
 
+    def test_a_cut_drops_the_hips_in_and_tips_the_boots_on_edge(self):
+        # Footballers' chests stay within about 10 degrees of upright in a 90 degree cut (PMC12952934), the
+        # waist bending about 20 (PMC8766617); their boots meet the turf on edge (Driscoll, side-cut).
+        from body import STUD_TIP, _unit
+        from physics_clock import on_bone
+        bends,tilts,ankles=[],[],[]
+        for t,speed,gait,_,zones in _gait_run(turn=(2.,(40.,60.))):
+            if not 2.<t<4.5: continue
+            hips=[_bone(zones,side+'_thigh')[1] for side in ('left','right')]
+            left=_unit((hips[0][0]-hips[1][0],hips[0][1]-hips[1][1],0.))
+            angle=lambda v,way: math.atan2(sum(a*b for a,b in zip(v,way)),v[2])
+            low,high=([sum(v)/2 for v in zip(*ends)] for ends in (hips,_bone(zones,'chest',1)))
+            bends.append((t,-gait.lean[1],angle([b-a for a,b in zip(low,high)],left)))
+            for side in ('left','right'):
+                foot=getattr(gait,side)
+                if foot.lift is not None: continue
+                heel=[z for z in zones if z.zone==side+'_foot' and z.radius==STUD_TIP][0]
+                a,b=on_bone(heel,1.),on_bone(heel,-1.); v=[y-x for x,y in zip(a,b)]
+                if min(a[2],b[2])-STUD_TIP>.004: continue           # up on its toes
+                if v[0]*left[0]+v[1]*left[1]<0: v=[-x for x in v]
+                ankle,knee=_bone(zones,side+'_shin'); shin=[k-e for k,e in zip(knee,ankle)]
+                tilts.append(abs(math.asin(v[2]/math.hypot(*v))))
+                ankles.append(math.asin(sum(a*b for a,b in zip(shin,v))/math.hypot(*shin)/math.hypot(*v))*(1 if side=='left' else -1))
+                self.assertGreater(min(_lowest(z) for z in zones if z.zone==side+'_foot'),-1e-3)
+        self.assertGreater(max(tilts),math.radians(5))
+        # The ankle's own range: about 23 degrees rolled in and 12 out, a little more as the heel comes up.
+        self.assertLess(max(ankles),math.radians(18)); self.assertGreater(min(ankles),math.radians(-26))
+        hard=max(b for _,b,_ in bends); first=next(row for row in bends if row[1]>.8*hard)
+        self.assertLess(first[2],first[1]-math.radians(8))
+
     def test_turning_feet_land_outside_the_turn(self):
         rows=_gait_run(turn=(2.,(40.,60.)))
         pairs=list(zip(rows,rows[1:]))
@@ -2491,6 +2522,9 @@ class BalanceArmTests(unittest.TestCase):
         self.assertAlmostEqual(l2,right); self.assertAlmostEqual(r2,left)
         l3,r3=balance_arms(replace(still,lean=(RUNNING_LEAN-math.radians(20),0.)),1.8)
         self.assertGreater(l3,0.); self.assertAlmostEqual(l3,r3)
+        # The forearm goes out with the upper arm, not hanging from it.
+        from body import arm_swing
+        self.assertGreater(arm_swing(replace(still,lean=(RUNNING_LEAN,math.radians(-20))),1.8)['right'][4],.9*right)
         # A well-balanced player corrects less than a poorly balanced one.
         from body import movement_style
         steady=replace(still,lean=(RUNNING_LEAN,math.radians(-20)))

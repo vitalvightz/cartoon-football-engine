@@ -1895,7 +1895,7 @@ class PhysicalPlayer:
             gait=replace(self.gait,phase=phase,velocity=tuple(v*fade for v in self.gait.velocity),**feet)
             if dive.fall or dive.lead:
                 # Trunk and arms come to lie along the body too.
-                gait=replace(gait,lean=tuple(x*fade for x in gait.lean),arms=gait.arms and tuple(x*fade for x in gait.arms),
+                gait=replace(gait,lean=tuple(x*fade for x in gait.lean),chest=tuple(x*fade for x in gait.chest),arms=gait.arms and tuple(x*fade for x in gait.arms),
                              posture=tuple(x*fade for x in gait.posture),brace=tuple(x*fade for x in gait.brace))
             return replace(after, gait=gait)
         from body import step_gait, landed_short, THIGH

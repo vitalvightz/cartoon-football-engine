@@ -248,7 +248,14 @@ def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None
         # A boot keeps the pitch its gait gives it, but for its share in an action.
         given,share,*on_shin=foot_pitch
         if on_shin: given-=math.atan2(sum(a*b for a,b in zip(shin_axis,(foot_forward or forward)[:2])),shin_axis[2])
-        pitch,roll=pitch+share*(given-pitch),roll*(1-share)
+        if on_shin: edge=0.
+        else:
+            # Leaning further than the ankle rolls, the shin tips the boot onto
+            # its edge, less as the heel comes up and the toes lie flat.
+            edge=share*max(0.,1+min(0.,given)/HEEL_LIFTS)**2*ankle_tilt(shin_axis,foot_forward or forward,1.,1.,side,0.)[1]
+            target=on_edge(end,foot_forward or forward,given,edge,height,side)
+            knee,end=solve_leg(hip,target,ground+ankle_height(height),upper,lower,forward,side,bend)
+        pitch,roll=pitch+share*(given-pitch),roll*(1-share)+edge
     boot=fit_boot(end,foot_forward or forward,pitch,roll,ground,height,side)
     out=[]
     fractions={shin: iter((.35,.78)), thigh: iter((.18,.61))}
@@ -1259,6 +1266,9 @@ class Gait:
     aim_rate: float = 0.
     spin: float = 0.
     spin_rate: float = 0.
+    # The sideways lean its own push asks for and as the chest follows it, and
+    # how fast each changes: the hips go into a cut first (trunk_tilt).
+    chest: tuple = (0.,)*4
 
 
 # Runners carry the trunk about 5-10° forward at a steady speed.
@@ -1269,6 +1279,11 @@ RUNNING_LEAN = math.radians(7)
 # there after LEAN_TIME, as a first-order follow would be.
 LEAN_TIME = .15
 LEAN_STIFFNESS = 2.146/LEAN_TIME        # rad/s: 1-(1+x)e^-x = .63 at x = 2.146
+# Sideways the hips lean with the push but the chest comes after them: in a 90
+# degree cut it stays within about 10 degrees of upright (PMC12952934), the waist bent
+# about 20 (PMC8766617), where round a curve the whole body leans as one. The
+# time it takes is an estimate, longer than a cut's one contact of about .3 s.
+CHEST_TIME = .5
 
 
 def trunk_lean(velocity, acceleration, facing, height, style=STYLE):
@@ -1657,6 +1672,12 @@ def _keep_rhythm(angles, phase, beat, now, rate, dt):
             tuple(u+e for u,(_,e) in zip(speed, settled)))
 
 
+def trunk_tilt(gait):
+    """The trunk's own lean (forward, right), with the posture held by choice."""
+    ahead, right = (a+b for a,b in zip(gait.lean, gait.posture))
+    return ahead, right+gait.chest[1]-gait.chest[0]
+
+
 def footing(gait, direction, position, facing, height, centre=None):
     """The push over g the planted feet can meet a fall along ``direction``
     (unit x, y) with: the ground's force passes from under a sole through the
@@ -1672,7 +1693,7 @@ def foothold(gait, side, direction, position, facing, height, centre=None):
         return -math.inf
     forward, left = _frame(facing)
     # The trunk carries the centre of mass over its lean.
-    ahead, right = (a+b for a,b in zip(gait.lean, gait.posture))
+    ahead, right = trunk_tilt(gait)
     centre = centre or tuple(TRUNK_BALANCE*height*(math.sin(ahead)*f-math.sin(right)*l) for f,l in zip(forward, left))
     toe, _ = _frame(facing if foot.yaw is None else foot.yaw)
     along = sum(t*d for t,d in zip(toe, direction))
@@ -1701,7 +1722,7 @@ def leg_bears(gait, side, direction, push, position, velocity, facing, height, s
     norm's.
     """
     forward, left = _frame(facing)
-    ahead, right = (a+b for a,b in zip(gait.lean, gait.posture))
+    ahead, right = trunk_tilt(gait)
     drop = -gait.rise[0] if gait.rise is not None else 0.
     pelvis = current_pelvis(gait, math.hypot(*velocity), height)
     hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)-drop)
@@ -2042,6 +2063,10 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
         acceleration = tuple((v-u)/dt/load for u,v in zip(gait.velocity, velocity))
         target = trunk_lean(velocity, acceleration, facing, height, gait.style)
     settled = [_settle(a-b, v, dt) for a,b,v in zip(gait.lean, target, gait.lean_rate)]
+    # In the air both hold.
+    aims = [target[1] if load else a for a in gait.chest[:2]]
+    (hips, hips_rate), (chest, chest_rate) = (_settle(a-b, v, dt, 2.146/time)
+                                              for a,b,v,time in zip(gait.chest, aims, gait.chest[2:], (LEAN_TIME, CHEST_TIME)))
     lean = tuple(b+e for b,(e,_) in zip(target, settled))
     lean_rate = tuple(e for _,e in settled)
     # Its feet go to meet another body's push no sooner than its trunk does.
@@ -2057,7 +2082,8 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
     new = Gait(phase, feet['left'], feet['right'], tuple(velocity), lean, None, gait.style, pelvis, lean_rate, gait.rise, pelvis_rate,
                brace=tuple(b+e for b,(e,_) in zip(brace, met)), brace_rate=tuple(e for _,e in met),
                posture=tuple(b+e for b,(e,_) in zip(posture, held)), posture_rate=tuple(e for _,e in held), swing=gait.swing, hop=gait.hop,
-               aim=gait.aim, aim_rate=gait.aim_rate, spin=turning+spin, spin_rate=spin_rate)
+               aim=gait.aim, aim_rate=gait.aim_rate, spin=turning+spin, spin_rate=spin_rate,
+               chest=(aims[0]+hips, aims[1]+chest, hips_rate, chest_rate))
     if gait.hop and gait.rise is not None:
         flying = all(foot.lift is not None for foot in feet.values())
         if len(gait.hop) > 2: new = replace(new, hop=gait.hop if flying else None)
@@ -2275,9 +2301,9 @@ def arm_swing(gait, height):
         left, right = (a+size*(.5+.5*abs(ahead))*(forward-a) for a in (left, right))
         bent = gait.aloft*(ahead > 0)       # in a jump the elbows stay bent, the forearms in front
         elbow, other_elbow = (e+size*(bent*(bend-e)-(1-bent)*.6*e) for e in (elbow, other_elbow))
-    # Thrown out, the forearm goes with the upper arm rather than hang from it.
-    return {'left': (left, elbow, width*(1-size), gait.style.shoulder_width+out_left, size*(1-bent)*out_left),
-            'right': (right, other_elbow, width*(1-size), gait.style.shoulder_width+out_right, size*(1-bent)*out_right)}
+    # Held out, the forearm goes with the upper arm rather than hang from it.
+    return {'left': (left, elbow, width*(1-size), gait.style.shoulder_width+out_left, (1-size*bent)*out_left),
+            'right': (right, other_elbow, width*(1-size), gait.style.shoulder_width+out_right, (1-size*bent)*out_right)}
 
 
 def _arm_angles(gait, height):
@@ -3255,6 +3281,20 @@ def _toes(height, side, toe):
     point, axis = _mtp_axis(rows)
     bend = lambda end: tuple(p+q for p,q in zip(point, _rotate(tuple(a-b for a,b in zip(end, point)), axis, -toe)))
     return tuple((bend(a), bend(b), *rest) for a,b,*rest in rows if rest[1])
+
+
+def on_edge(ankle, forward, pitch, roll, height, side):
+    """Where the ankle of a boot goes as it tips by ``roll``, the edge of the
+    sole it tips onto staying where it is at the ball of the foot."""
+    rows = boot_parts(height, side)
+    # (The toes bend out of the way, all but their roots.)
+    ends = [(*end, r) for a,b,r,toe,stud in rows if not stud for end in ((b,) if toe else (a, b))]
+    cp, sp, cr, sr = math.cos(pitch), math.sin(pitch), math.cos(roll), math.sin(roll)
+    def lowest(cr, sr): return min(x*sp+(y*sr+z*cr)*cp-r for x,y,z,r in ends)
+    _, y, z = min((rows[0][0], rows[1][0]), key=lambda end: end[1]*roll)
+    ahead, across = (y*sr+z*cr-z)*sp, y-(y*cr-z*sr)
+    return (ankle[0]+ahead*forward[0]-across*forward[1], ankle[1]+ahead*forward[1]+across*forward[0],
+            ankle[2]+lowest(1., 0.)-lowest(cr, sr))
 
 
 def pose_boot(ankle, forward, pitch, roll, toe, height, side):

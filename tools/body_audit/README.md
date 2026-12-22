@@ -84,7 +84,13 @@ A hand bends, tilts and twists at the wrist within measured ranges, has its own 
 
 **Where the feet land** (`body.leaned`). A runner leans into a curve from the feet, but the inside foot was held to its own side of the upright midline: it landed 2° short of straight under him, while the outside one was 20° out. Now both keep to their side of the leaning line: 11° and 18° in a 9 m curve. The hips' real height sets how far out that is, and a runner's step ends when the leg runs out, not when the body passes over the foot. A 90° turn at 7 m/s is done about .3 s sooner.
 
-The audit called 25-36° between shin and sole a fault. That limit was the ankle's range at rest: footballers' 90° cuts peak at 28 ± 7° (preprint rs-11602254), side-steps at 22.6 ± 7.7° (app16020718). The engine's 29° in a 90° cut and 26-29° shielding are within it.
+The audit called 25-36° between shin and sole a fault. Part of that was the measure, which also counted the shin's forward lean: against the boot's own axis the ankle never rolled in more than 24°, about its range (23°).
+
+**The boot's edge** (`body.on_edge`). Leaning further than the ankle rolls (23° in, 12° out), the shin now tips the boot onto its edge, as boots meet the turf in a side-cut (38° on landing, 25° soon after; Driscoll, Sheffield Hallam thesis). It lies flat again as the heel comes up. With the feet out to the side the inside ankle would roll out 28° in a 9 m curve; it rolls 17° and the boot tips up to 15°. A foot does not yet land further on its edge than that.
+
+**Hips first, chest after** (`body.trunk_tilt`). Sideways the hips lean with the push and the chest follows more slowly (`CHEST_TIME`, .5 s, an estimate). In a 90° cut the chest is 4-11° off upright while the body leans up to 23°, the waist bending up to 18°; measured: chest 9 ± 4° (PMC12952934), waist 20 ± 6° (PMC8766617). In those the chest tips back over the pushing foot; here it still leans a little into the turn. Round a long curve the whole body leans as one.
+
+**Wide arms.** An arm held out for balance takes its forearm out with it, where it used to hang (from match photos).
 
 ![Feet in a curve](images/fix_feet.jpg)
 
@@ -96,7 +102,7 @@ Not right yet:
 - A tumbling body still rolls with fixed inertias, more or less by how far it is curled up. The limbs' own swing does not turn the body.
 - An arm makes no forearm bar against someone squarely behind (more than about 50° behind the shoulder).
 - The arms do not themselves add height to a jump (measured: 6-10% of its speed); the leap already includes it.
-- In a 5 to 9 m curve at 5-6 m/s the inside ankle turns out up to 40°. The body's line at that push is 35-40° (Chang and Kram 2007) and tight-curve runners were measured over 35° (Luo), but the boot stays flat there where a real one would also tip onto its edge.
+- Pushing off, the heel can dip and rise again within about 15 ms (up to 10°), in straight running too: two rules for the heel hand over there.
 - A runner leaves on its nearest step, up to about 90 ms from the moment meant; its height at that moment is within about 10 cm up to 6 m/s and up to 15 cm short at 7 m/s.
 - Walking (0.4-2.4 m/s) it waits for a step that suits, which can miss the moment by up to about 280 ms: at the moment meant it can then be up to 37 cm too low. From standing it is within 25 ms and 2 cm.
 
@@ -120,7 +126,7 @@ The same recorded states were re-posed with one cause removed at a time.
 | Shin too far over a planted foot | Target: `stance_pitch` lifts the heel only when leg length runs out | 57° in a 90° cut | 30° (test limit, an estimate) |
 | Foot twisted on the shin | Knee plane follows the body, not the planted boot | 50° backing the hips in | 9° |
 | Boot left behind in turns on the spot | Step timing | 89° in a 90° turn | not fixed by any test |
-| Sole rolled outward | Foot placement | 36° shielding | not fixed by any test |
+| Sole rolled outward | Foot placement | 36° shielding (24° at most against the boot's own axis) | 17-22°, the boot tipping onto its edge past the ankle's range |
 | Legs and arms frozen after a jump | A finished `player.jump` is never cleared | knees 0° for good | 20–126° |
 | Rigid upper body | No waist or neck joint | shoulders turn 0° in a sprint | not tested |
 

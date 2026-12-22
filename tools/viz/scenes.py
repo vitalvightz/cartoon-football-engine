@@ -303,4 +303,5 @@ def CURVE(radius,v,secs=1.8):
         if n%12==0: pl={'a':a.target(tuple(p+4*w for p,w in zip(a.position,(math.cos(g),math.sin(g)))),h,n/240,0.)}
         ball,pl,_=pc.advance_tick(ball,pl,limits=L,body_contacts=True); rows.append((ball.elapsed,pl,ball))
     return rows
+SCN['lone_cut_front']=('Cutting 90 degrees at 5 m/s, seen from behind','P','x',lambda:SOLO(1.5,5.,turn=90,to=(31.5,36.)),180,0)
 SCN['lone_curve']=('Running a tight curve at 6 m/s','P','x',lambda:CURVE(9.,6.),45,(-.1,.9))
