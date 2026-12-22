@@ -1507,8 +1507,9 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
             shift=fall_shift(player,time,zones)
             if wanted: return fall_arms(zones,player,time,fall_frame(player,time,shift),shift,True)
             for side,(point,share) in fall_arms(zones,player,time,fall_frame(player,time,shift),shift).items():
-                was=reach.get(side,(point,0.))[:2]; total=was[1]+share
-                if total: reach[side]=tuple(a+share/total*(b-a) for a,b in zip(was[0],point)),max(was[1],share)
+                at,held,*bar=reach.get(side,(point,0.)); total=held+share
+                # Folded as a bar, it opens as it goes to the turf.
+                if total: reach[side]=(tuple(a+share/total*(b-a) for a,b in zip(at,point)),max(held,share),*(bar and (bar[0],bar[1]*held/total)))
         aside={side:_from_frame(player.facing,v) for side,v in zip(('left','right'),player.aside) if v}
         zones = connected_arms(zones,upper,swing,reach,aside)
         if fallen: zones=tucked_head(zones,player,time)
