@@ -75,10 +75,12 @@ def bounded_lean(lean):
 ANKLE_DORSIFLEXION, ANKLE_PLANTARFLEXION = math.radians(20), math.radians(50)
 
 
-def ankle_tilt(shin, forward, clearance, half_length, side, level=0.):
+def ankle_tilt(shin, forward, clearance, half_length, side, level=None):
     pitch = -math.atan2(sum(a*b for a,b in zip(shin, forward[:2])), shin[2])
-    roll = -math.atan2(shin[1]*forward[0]-shin[0]*forward[1], shin[2])
-    pitch += max(-ANKLE_PLANTARFLEXION, min(ANKLE_DORSIFLEXION, level-pitch))
+    across = shin[1]*forward[0]-shin[0]*forward[1]
+    # Off its feet (``level``: the turf's pitch to it) a shin points anywhere.
+    roll = -math.atan2(across, shin[2]) if level is None else -math.asin(across/math.hypot(*shin))
+    pitch += max(-ANKLE_PLANTARFLEXION, min(ANKLE_DORSIFLEXION, (level or 0.)-pitch))
     # Brockett and Chapman (2016): about 23° inversion and 12° eversion.
     sign=1 if side=='left' else -1
     roll += sign*max(math.radians(-23), min(math.radians(12), -sign*roll))
@@ -168,9 +170,15 @@ def folded_leg(hip, target, upper, lower, forward, side):
     away = max(-.99,min(.99,(x*out[0]+y*out[1])/(upper+lower)))
     away = max(HIP_ABDUCTION[0],min(HIP_ABDUCTION[1],math.asin(away)))
     ahead,up = ahead/math.cos(away),up/math.cos(away)
-    # Nearer the hip than a folded knee brings it, the leg folds under the body.
+    # A foot behind the body comes no higher than the hip.
+    up = min(up,max(0.,3*ahead))
+    # Nearer the hip than a folded knee brings it, the leg folds under the
+    # body: it is moved out to there, evenly, away from a point above the hip.
     folded = math.sqrt(upper**2+lower**2+2*upper*lower*math.cos(KNEE_FLEXION))
-    if math.hypot(ahead,up)<folded: up = -math.sqrt(folded**2-ahead**2)
+    if math.hypot(ahead,up)<folded:
+        above = .9*folded; fall = up-above; size = ahead**2+fall**2
+        out_by = (math.sqrt((above*fall)**2+size*(folded**2-above**2))-above*fall)/size
+        ahead,up = out_by*ahead,above+out_by*fall
     distance = max(1e-6,min(.9999*(upper+lower),math.hypot(ahead,up)))
     # From hanging down, forward positive; a foot above the hip is behind it.
     towards = math.atan2(ahead,-up)
@@ -214,11 +222,14 @@ def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None
     if fallen is None or fallen[1]:
         knee,end=solve_leg(hip,target,ground+ankle_height(height),upper,lower,forward,side,bend)
     if fallen is not None:
-        if fallen[1]: target=tuple(t+fallen[1]*(e-t) for t,e in zip(target,end))
+        held,was=fallen[1],knee if fallen[1] else None
+        if held: target=tuple(t+held*(e-t) for t,e in zip(target,end))
         knee,end=folded_leg(hip,target,upper,lower,forward,side)
+        # Its knee goes from where the stride had it.
+        if held: knee,end=solve_limb(hip,end,tuple(k-h+held*(w-k) for h,k,w in zip(hip,knee,was)),upper,lower,max_bend=KNEE_FLEXION)
     from dataclasses import replace
     shin_axis=tuple(k-e for k,e in zip(knee,end))
-    pitch,roll=ankle_tilt(shin_axis,forward,1.,1.,side,fallen[0] if fallen else 0.)
+    pitch,roll=ankle_tilt(shin_axis,forward,1.,1.,side,fallen[0] if fallen else None)
     if fallen is not None:
         _,held,loose=fallen
         shin_pitch=-math.atan2(sum(a*b for a,b in zip(shin_axis,forward[:2])),shin_axis[2])
@@ -282,7 +293,7 @@ def _between(origin, one, other, share):
     return tuple((math.sin((1-share)*turn)*u+math.sin(share*turn)*v)/math.sin(turn) for u,v in zip(a, b))
 
 
-def connected_arms(zones, forward, swing=None, reaching=None):
+def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
     """Repose existing arm spheres from shoulder, elbow and hand targets.
 
     ``swing`` maps a side to (shoulder, elbow) angles of a gait's arm swing:
@@ -290,6 +301,8 @@ def connected_arms(zones, forward, swing=None, reaching=None):
     the forearm further forward by the second; the elbow points back.
     ``reaching`` maps a side to (hand target, share of the way there) and, if
     not a little behind the arm, how far ahead of it the elbow bends.
+    ``aside`` maps a side to how far something in the way moves the hand;
+    the elbow bends, and the shoulder turns, as far as they need to.
     """
     from dataclasses import replace
     out = list(zones)
@@ -327,7 +340,7 @@ def connected_arms(zones, forward, swing=None, reaching=None):
         target = tuple(a+b for a,b in zip(shoulder,delta))
         upper, lower = UPPER_ARM*height, FOREARM*height
         if swing and side in swing:
-            angle, elbow_angle, width, spread = swing[side]
+            angle, elbow_angle, width, spread, fore_spread = swing[side]
             along = sum(a*b for a,b in zip(forward, up))
             ahead = tuple(f-along*u for f,u in zip((*forward[:2], 0.), up))
             size = math.hypot(*ahead)
@@ -339,7 +352,7 @@ def connected_arms(zones, forward, swing=None, reaching=None):
             # A forearm carried forward turns in towards the midline by the
             # arm width; hanging, it stays by the side.
             inward = tuple(-opposite*v for v in lateral)
-            reach = direction(angle+elbow_angle)
+            reach = tuple(math.cos(fore_spread)*d+math.sin(fore_spread)*o for d,o in zip(direction(angle+elbow_angle), outward))
             trunk = [z for z in zones if z.zone in ('torso', 'chest')]
             def hand_at(turn_in):
                 d = tuple(math.cos(turn_in)*r+math.sin(turn_in)*i for r,i in zip(reach, inward))
@@ -390,6 +403,17 @@ def connected_arms(zones, forward, swing=None, reaching=None):
             bent = tuple(s+v for s,v in zip(shoulder, _between((shoulder, shoulder), elbow, there[0], share)))
             wrist = tuple(e+v for e,v in zip(bent, _between((elbow, there[0]), wrist, there[1], share)))
             elbow = bent
+        if aside and side in aside:
+            held = tuple(e-s for e,s in zip(elbow, shoulder))
+            def given(share):
+                return solve_limb(shoulder, tuple(w+share*v for w,v in zip(wrist, aside[side])), held, upper, lower, max_bend=ELBOW_FLEXION)
+            low, high = 0., 1.
+            if allowed(given(1.)[0]): low = 1.
+            else:
+                for _ in range(12):
+                    mid = (low+high)/2
+                    low, high = (mid, high) if allowed(given(mid)[0]) else (low, mid)
+            elbow, wrist = given(low)
         out[indices[1]] = replace(zones[indices[1]], centre=tuple((a+b)/2 for a,b in zip(shoulder,elbow)))
         out[indices[2]] = replace(zones[indices[2]], centre=tuple((a+b)/2 for a,b in zip(elbow,wrist)))
         out[hand] = replace(zones[hand], centre=wrist)
@@ -1451,10 +1475,12 @@ def balance_arms(gait, height):
 
 
 def arm_swing(gait, height):
-    """(shoulder, elbow) angles of each arm, as the gait carries them."""
+    """Each arm as the gait carries it: shoulder and elbow angles forward, how
+    far the hand turns in, how far upper arm and forearm go out to the side."""
     left, right, elbow, other_elbow = gait.arms or _arm_angles(gait, height)
     width = gait.style.arm_width
     out_left, out_right = balance_arms(gait, height)
+    size = 0.
     if any(gait.thrown):
         away, near, forward = THROWN_ARMS
         ahead, across = gait.thrown
@@ -1464,8 +1490,9 @@ def arm_swing(gait, height):
         out_right = max(out_right, size*(near+right_share*(away-near)))
         left, right = (a+size*(.5+.5*abs(ahead))*(forward-a) for a in (left, right))
         elbow, other_elbow = (e*(1-.6*size) for e in (elbow, other_elbow))
-    return {'left': (left, elbow, width, gait.style.shoulder_width+out_left),
-            'right': (right, other_elbow, width, gait.style.shoulder_width+out_right)}
+    # Thrown out, the forearm goes with the upper arm rather than hang from it.
+    return {'left': (left, elbow, width*(1-size), gait.style.shoulder_width+out_left, size*out_left),
+            'right': (right, other_elbow, width*(1-size), gait.style.shoulder_width+out_right, size*out_right)}
 
 
 def _arm_angles(gait, height):

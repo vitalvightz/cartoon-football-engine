@@ -374,6 +374,9 @@ class Dive:
     bent: float = 1.
     get_up: float = GET_UP
     front: float = 1.
+    # How far a body under it holds a fallen one up, and how fast that changes.
+    over: float = 0.
+    over_rate: float = 0.
 
     def __post_init__(self):
         if (len(self.direction)!=2 or len(self.push)!=2 or not all(math.isfinite(x) for x in
@@ -882,6 +885,7 @@ class PhysicalPlayer:
     spin: float = 0.        # rad/s to the left, as an off-centre hit turned it
     arms: tuple = (None,None)       # Reach meant for the left and right arm
     hands: tuple = (None,None)      # Hand: what each is doing
+    aside: tuple = (None,)*4        # (forward, left, up) m another body has pushed each hand and lying foot out of its way
 
     @property
     def position(self):
@@ -1254,9 +1258,10 @@ class PhysicalPlayer:
         if size and end-self.upset_at>=ARM_LATENCY*self.reaction/REACTION:
             forward,right,_=body_frame(self.facing); length=math.hypot(*off)
             wanted=tuple(size*(off[0]*a[0]+off[1]*a[1])/length for a in (forward,right))
-        if not (any(wanted) or any(gait.thrown) or any(gait.thrown_rate)): return gait
+        was=self.gait
+        if not (any(wanted) or any(was.thrown) or any(was.thrown_rate)): return gait
         from body import _settle
-        moved=[_settle(t-w,r,end-start) for t,w,r in zip(gait.thrown,wanted,gait.thrown_rate)]
+        moved=[_settle(t-w,r,end-start) for t,w,r in zip(was.thrown,wanted,was.thrown_rate)]
         thrown,rate=tuple(w+o for w,(o,_) in zip(wanted,moved)),tuple(r for _,r in moved)
         if not any(wanted) and math.hypot(*thrown)<1e-3 and math.hypot(*rate)<1e-2: thrown=rate=(0.,0.)
         return replace(gait,thrown=thrown,thrown_rate=rate)
@@ -1293,7 +1298,7 @@ class PhysicalPlayer:
                 # stride was, and it gets up onto both feet from there.
                 from body import steady_gait
                 standing=steady_gait(after.position,(0.,0.),after.facing,after.height,self.gait.phase,end,self.gait.style)
-                return replace(after,gait=replace(standing,arms=self.gait.arms,pelvis=self.gait.pelvis,thrown=self.gait.thrown,thrown_rate=self.gait.thrown_rate,
+                return replace(after,gait=replace(standing,arms=self.gait.arms,pelvis=self.gait.pelvis,
                                                arm_rate=(0.,)*4,pelvis_rate=(0.,)*2))
             fade=((1-dive.laid_out(end))/max(1e-9,1-dive.laid_out(start)) if (dive.fall or dive.lead) and end<dive.settled_at
                   else math.exp(-(end-start)/STRIDE_FADE))
