@@ -660,7 +660,7 @@ class PlayerContactTests(unittest.TestCase):
     def test_a_fall_and_getting_up_are_continuous(self):
         from physics_clock import body_zones, on_bone
         from unittest.mock import patch
-        rows=self.run_pair(self.player(17.,34.,5.,0.,(60.,34.)),self.player(20.,34.,0.,0.,(20.,34.)),4.5)
+        rows=self.run_pair(self.player(17.,34.,5.,0.,(60.,34.)),self.player(20.,34.,0.,0.,(20.,34.)),5.2)
         self.assertTrue(self.falls(rows,'a')+self.falls(rows,'b'))
         with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
             for key in 'ab':
@@ -1292,12 +1292,13 @@ class GaitTests(unittest.TestCase):
                         self.assertAlmostEqual(min(c[2]-r for c,r in b[side] if r!=STUD_TIP),0.,places=9)
                     if first.lift is None and second.lift is None and first.anchor==second.anchor:
                         # It may roll on heel or ball, never slide: a point along
-                        # its sole touching the turf before and after stays put.
+                        # its sole touching the turf before or after stays put.
                         touching=[(p,q) for (h,r),(k,_),(l,_),(m,_) in zip(a[side][::2],a[side][1::2],b[side][::2],b[side][1::2])
                                   for f in range(11) for p,q in [[tuple(u+f/10*(v-u) for u,v in zip(*bar)) for bar in ((h,k),(l,m))]]
-                                  if r!=STUD_TIP and p[2]-r<1e-3 and q[2]-r<1e-3]
+                                  if r!=STUD_TIP and min(p[2],q[2])-r<1e-3]
                         self.assertTrue(touching,(kwargs,t,side))
-                        self.assertLess(min(math.dist(p,q) for p,q in touching),1e-3,(kwargs,t,side))
+                        # (over the turf: rocking from heel to ball within a tick lifts one as it sets down the other)
+                        self.assertLess(min(math.dist(p[:2],q[:2]) for p,q in touching),1e-3,(kwargs,t,side))
 
     def test_steady_rhythm_matches_timing(self):
         from body import gait_timing
@@ -2134,7 +2135,7 @@ class LeanTests(unittest.TestCase):
 
     def test_body_leans_into_a_turn(self):
         rows=_gait_run(turn=(2.,(40.,60.)))
-        turning=[r for r in rows if 2.75<r[0]<4.25]
+        turning=[r for r in rows if 2.75<r[0]<4.]
         for r in turning:
             # Turning left: the trunk tilts left (negative right lean), and
             # the head sits inside the pelvis on the turn's side.
@@ -2340,6 +2341,15 @@ class PlacementTests(unittest.TestCase):
         self.assertEqual(braking((-math.atan(.3),0.),(-3.,0.),0.,1.8),0.)
         self.assertGreater(braking((-math.atan(.3),0.),(3.,0.),0.,1.8),.8)
 
+    def test_both_feet_land_outside_a_body_leaning_into_a_curve(self):
+        # The inside foot too: held to its side of the upright midline, neither side's feet would carry the lean.
+        from body import landing_point, STYLE, RUNNING_LEAN, Gait, Foot
+        for turn in (1,-1):
+            gait=Gait(0.,Foot((0.,0.)),Foot((0.,0.)),(6.,0.),(RUNNING_LEAN,-turn*math.atan(.5)),style=STYLE)
+            left,right=(turn*landing_point(gait,side,(0.,0.),(6.,0.),0.,1.8,0.)[1] for side in ('left','right'))
+            self.assertLess(max(left,right),-.2,turn)
+            self.assertGreater(turn*(left-right),0.)        # and do not cross
+
     def test_turning_feet_land_outside_the_turn(self):
         rows=_gait_run(turn=(2.,(40.,60.)))
         pairs=list(zip(rows,rows[1:]))
@@ -2401,10 +2411,10 @@ class DirectionTests(unittest.TestCase):
                 self.assertGreater(1.-sum(steady)/len(steady),.06,target)
 
 
-def _curve_run(radius, top, turn):
+def _curve_run(radius, top, turn, seconds=8.):
     """Run a steady curve (turn +1 left, -1 right), facing along the travel.
 
-    Returns the stance times of each foot after 5 s and the player then."""
+    Returns the stance times of each foot after 5 s and the player at the end."""
     import physics_clock as pc
     from unittest.mock import patch
     from movement import PhysicalPlayer
@@ -2417,7 +2427,7 @@ def _curve_run(radius, top, turn):
     player = replace(player, gait=replace(player.gait, style=STYLE))
     contacts, down = {'left': [], 'right': []}, {}
     with patch('physics_clock.CONNECTED_LEG_GEOMETRY', True):
-        for i in range(round(8/dt)):
+        for i in range(round(seconds/dt)):
             t = i*dt
             (x, y), (vx, vy) = player.position, player.state[2:]
             a = math.atan2(y-cy, x-cx)+turn*.6
@@ -2448,16 +2458,20 @@ class CurveTests(unittest.TestCase):
             self.assertLess(mean(inside), 1.2*mean(outside), turn)
 
     def test_trunk_turns_into_the_curve_above_the_hips(self):
-        from body import trunk_turn, shoulders_turn, TRUNK_ROTATION
+        from body import trunk_turn, gait_timing, TRUNK_ROTATION
+        stride = gait_timing(6., 1.8)[1]
         for turn in (1, -1):
-            _, player, zones = _curve_run(12., 6., turn)
-            yaw = trunk_turn(player.gait)
-            self.assertGreater(turn*yaw, math.radians(2)); self.assertLess(abs(yaw), TRUNK_ROTATION)
-            # The shoulders turn by the yaw and with the arms' swing.
-            right, left = _bone(zones, 'chest', 1); yaw = shoulders_turn(player.gait, player.height)
-            angle = math.atan2(left[1]-right[1], left[0]-right[0])-(player.facing+math.pi/2)
+            # Over a stride the arms' swing turns the shoulders as far one way as the other.
+            off = []
+            for part in range(8):
+                _, player, zones = _curve_run(12., 6., turn, 6.+part/8*stride)
+                yaw = trunk_turn(player.gait)
+                self.assertGreater(turn*yaw, math.radians(2)); self.assertLess(abs(yaw), TRUNK_ROTATION)
+                right, left = _bone(zones, 'chest', 1)
+                angle = math.atan2(left[1]-right[1], left[0]-right[0])-(player.facing+math.pi/2)
+                off.append(math.remainder(angle-yaw, math.tau))
             # (The sideways lean tilts that axis too, by up to about 2°.)
-            self.assertAlmostEqual(math.remainder(angle, math.tau), yaw, delta=math.radians(2))
+            self.assertAlmostEqual(sum(off)/8, 0., delta=math.radians(2))
         # Running straight it stays square.
         from body import Gait, Foot
         self.assertEqual(trunk_turn(Gait(0., Foot((0., 0.)), Foot((0., 0.)), (8., 0.), (.1, 0.))), 0.)

@@ -82,6 +82,12 @@ A hand bends, tilts and twists at the wrist within measured ranges, has its own 
 
 **The thigh** (`body.THIGH_TAPER`) thins the same way, from 57.9 cm round under the crotch to 38.7 above the knee at 1.80 m and 76 kg (ANSUR II); it was 50 all along. Its middle is as thick as before, and it now meets the shin without a step. At the hip a thigh is deeper than wide; as a round bar it lies further in instead, so that it stands out no wider than the pelvis (35 cm; 33 measured).
 
+**Where the feet land** (`body.leaned`). A runner leans into a curve from the feet, but the inside foot was held to its own side of the upright midline: it landed 2° short of straight under him, while the outside one was 20° out. Now both keep to their side of the leaning line: 11° and 18° in a 9 m curve. The hips' real height sets how far out that is, and a runner's step ends when the leg runs out, not when the body passes over the foot. A 90° turn at 7 m/s is done about .3 s sooner.
+
+The audit called 25-36° between shin and sole a fault. That limit was the ankle's range at rest: footballers' 90° cuts peak at 28 ± 7° (preprint rs-11602254), side-steps at 22.6 ± 7.7° (app16020718). The engine's 29° in a 90° cut and 26-29° shielding are within it.
+
+![Feet in a curve](images/fix_feet.jpg)
+
 **The forearm** (`body.FORE_TAPER`) thins from the elbow to the wrist: 27.2 cm round at its thickest and 16.8 at the wrist, as professionals' (JSMT 2019, aid1047); it was 22.6 all along. The upper arm and the trunk are still even.
 
 Not right yet:
@@ -90,7 +96,7 @@ Not right yet:
 - A tumbling body still rolls with fixed inertias, more or less by how far it is curled up. The limbs' own swing does not turn the body.
 - An arm makes no forearm bar against someone squarely behind (more than about 50° behind the shoulder).
 - The arms do not themselves add height to a jump (measured: 6-10% of its speed); the leap already includes it.
-- The sole still rolls outward 25-36° in cuts, curves, shielding and backing in.
+- In a 5 to 9 m curve at 5-6 m/s the inside ankle turns out up to 40°. The body's line at that push is 35-40° (Chang and Kram 2007) and tight-curve runners were measured over 35° (Luo), but the boot stays flat there where a real one would also tip onto its edge.
 - A runner leaves on its nearest step, up to about 90 ms from the moment meant; its height at that moment is within about 10 cm up to 6 m/s and up to 15 cm short at 7 m/s.
 - Walking (0.4-2.4 m/s) it waits for a step that suits, which can miss the moment by up to about 280 ms: at the moment meant it can then be up to 37 cm too low. From standing it is within 25 ms and 2 cm.
 

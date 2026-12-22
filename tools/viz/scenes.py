@@ -295,3 +295,12 @@ SCN.update({f'lone_header_again_{n}':(f'Same player, jump {n+1}','P','x',(lambda
 # A jump pushed each way at 1.5 m/s (he faces the x axis).
 SCN.update({f'lone_header_{n}':(f'Jumping {n}','P','x',(lambda v: lambda:HEADER('p1',push=v))(v),-50,(.8,1.5))
             for n,v in dict(ahead=(1.5,0.),back=(-1.5,0.),left=(0.,1.5),right=(0.,-1.5)).items()})
+def CURVE(radius,v,secs=1.8):
+    """One player running a curve to the left, facing where they go."""
+    pl={'a':body(ath(),30.,30.,v,0.,(60.,30.),0.)}; ball=BallState((80.,60.,BALL_RADIUS)); rows=[]
+    for n in range(int(secs*240)):
+        a=pl['a']; h=math.atan2(a.state[3],a.state[2]); g=h+2/radius+.04
+        if n%12==0: pl={'a':a.target(tuple(p+4*w for p,w in zip(a.position,(math.cos(g),math.sin(g)))),h,n/240,0.)}
+        ball,pl,_=pc.advance_tick(ball,pl,limits=L,body_contacts=True); rows.append((ball.elapsed,pl,ball))
+    return rows
+SCN['lone_curve']=('Running a tight curve at 6 m/s','P','x',lambda:CURVE(9.,6.),45,(-.1,.9))

@@ -1015,7 +1015,7 @@ def braking(lean, velocity, facing, height, style=None):
     return min(1., speed)*min(1., max(0., against/math.tan(-BRAKING_LEAN)))
 
 
-def placement(lean, facing, velocity, height, style=None, brace=(0., 0.)):
+def placement(lean, facing, velocity, height, style=None, brace=(0., 0.), rise=None):
     """(x, y) shift of a landing foot for a body inclined by its push.
 
     ``lean`` is the gait's trunk lean, which carries the body's a/g. Along
@@ -1025,7 +1025,8 @@ def placement(lean, facing, velocity, height, style=None, brace=(0., 0.)):
     et al. 2005): from there the leg would push it back again. Across the
     travel feet land outside the turn in full. So they do along it for the
     part of the push, ``brace`` (over g), that meets another body: that one
-    does not carry the body on over its feet.
+    does not carry the body on over its feet. ``rise`` is the gait's: a
+    runner's line from lowered hips meets the turf nearer for the same lean.
     """
     speed = math.hypot(*velocity)
     a = push(lean, facing, speed, height, style)
@@ -1043,7 +1044,8 @@ def placement(lean, facing, velocity, height, style=None, brace=(0., 0.)):
         shift = min(-PLACE_BRAKING*hip*along, max(0., speed*math.sqrt(hip/GRAVITY)-ahead))
     against = sum(b*u for b,u in zip(brace, unit))
     shift -= (1-(PLACE_ACCELERATING if against > 0 else PLACE_BRAKING))*hip*against
-    moving = tuple(shift*u-hip*(x-along*u) for x,u in zip(a, unit))
+    low = hip+(_running(speed, height, style)*min(0., rise[0]) if rise else 0.)
+    moving = tuple(shift*u-low*(x-along*u) for x,u in zip(a, unit))
     # Barely moving, the direction of travel is noise: the same in every
     # direction until 1 m/s.
     return tuple(s+min(1., speed)*(m-s) for s,m in zip(still, moving))
@@ -1372,27 +1374,42 @@ def _narrowest(velocity, facing):
     return min(STANCE_NARROWEST, _foot_line(velocity, facing)-FEET_LINE)
 
 
-def own_side(point, side, position, velocity, facing, height, least=0.):
-    """Keep a foot's turf point on its own side of the body, within reach."""
+def leaned(gait, velocity, facing, height):
+    """How far left (m) of the body its midline meets the turf: a runner leans
+    into a curve from the feet, which both land outside it; a shuffler, whose
+    feet must not cross, keeps them under it."""
+    speed = math.hypot(*velocity)
+    if not speed:
+        return 0.
+    shift = placement(gait.lean, facing, velocity, height, gait.style, gait.brace, gait.rise)
+    forward, left = _frame(facing)
+    ahead = max(0., sum(v*f for v,f in zip(velocity, forward)))/speed
+    return ahead**2*_running(speed, height, gait.style)*sum(s*l for s,l in zip(shift, left))
+
+
+def own_side(point, side, position, velocity, facing, height, line, least=0.):
+    """Keep a foot's turf point on its own side of the body's midline, which
+    meets the turf ``line`` to its left (``leaned``), within reach."""
     _, left = _frame(facing)
     sign = 1. if side == 'left' else -1.
     across = sum((p-q)*l for p,q,l in zip(point, position, left))
-    out = min(STANCE_WIDEST*height, max(max(least, _narrowest(velocity, facing))*height, sign*across))
+    out = min(STANCE_WIDEST*height, max(max(least, _narrowest(velocity, facing))*height+sign*line, sign*across))
     return tuple(p+(out-sign*across)*sign*l for p,l in zip(point, left))
 
 
-def crosses(point, side, position, velocity, facing, height):
-    """Whether the body is past a foot's turf point, onto its other side.
+def crosses(point, side, position, velocity, facing, height, line, running=0.):
+    """Whether the body's midline (``leaned``) is past a foot's turf point, onto its other side.
 
     A body travelling sideways towards the foot needs room for the shins; one
     running ahead may have it as near its midline as its line of travel puts it.
+    A runner's other leg is in the air: only what the leg reaches ends its step.
     """
     _, left = _frame(facing)
     sign = 1. if side == 'left' else -1.
     across, towards = (sign*sum(a*l for a,l in zip(v, left)) for v in (tuple(p-q for p,q in zip(point, position)), velocity))
     speed = math.hypot(*velocity)
     sideways = _smooth(2*towards/speed) if speed else 0.
-    return across < sideways*_narrowest(velocity, facing)*height
+    return across < sideways*_narrowest(velocity, facing)*height+sign*line-(1-sideways)*running*STANCE_WIDEST*height
 
 
 def landing_point(gait, side, position, velocity, facing, height, remaining):
@@ -1402,7 +1419,8 @@ def landing_point(gait, side, position, velocity, facing, height, remaining):
     point, after = _landing_aim(gait, side, position, velocity, facing, height, remaining)
     # It lands on its own side of the body as it is now and as it will be
     # when this contact ends, so drifting sideways over it does not cross it.
-    point = own_side(own_side(point, side, position, velocity, facing, height), side, after, velocity, facing, height)
+    line = leaned(gait, velocity, facing, height)
+    point = own_side(own_side(point, side, position, velocity, facing, height, line), side, after, velocity, facing, height, line)
     return tuple(p+a for p,a in zip(point, getattr(gait, side).astray))
 
 
@@ -1444,7 +1462,7 @@ def _landing_aim(gait, side, position, velocity, facing, height, remaining):
     offset = _foot_offset(side, facing, height, velocity)
     there = gait.posture[2:4] if side == 'left' else gait.posture[4:6]
     offset = tuple(o+there[0]*f+there[1]*l for o,f,l in zip(offset, *_frame(facing)))
-    shift = placement(lean, facing, velocity, height, style, brace)
+    shift = placement(lean, facing, velocity, height, style, brace, gait.rise)
     point = tuple(p+v*ahead+o+s for p,v,o,s in zip(position,velocity,offset,shift))
     # A turning body goes round an arc meanwhile.
     stay = remaining+duty*period if speed else 0.
@@ -1590,12 +1608,12 @@ def steady_gait(position, velocity, facing, height, phase, time=None, style=STYL
         if not speed or local < duty:
             since = local*period if speed else 0.
             back = duty*period*share-since if speed else 0.
-            feet[side] = Foot(own_side(tuple(p+v*back+o for p,v,o in zip(position,velocity,offset)), side, position, velocity, facing, height), yaw=facing,
+            feet[side] = Foot(own_side(tuple(p+v*back+o for p,v,o in zip(position,velocity,offset)), side, position, velocity, facing, height, 0.), yaw=facing,
                               landed=time-since if time is not None and speed else None)
         else:
             lift = phase-(local-duty)
             back = (local-duty)*period+duty*period*share
-            feet[side] = Foot(own_side(tuple(p-v*back+o for p,v,o in zip(position,velocity,offset)), side, position, velocity, facing, height), lift, phase-local+1, facing)
+            feet[side] = Foot(own_side(tuple(p-v*back+o for p,v,o in zip(position,velocity,offset)), side, position, velocity, facing, height, 0.), lift, phase-local+1, facing)
     gait = Gait(phase, feet['left'], feet['right'], tuple(velocity), trunk_lean(velocity, (0., 0.), facing, height, style), None, style,
                 pelvis_turn(phase, speed, height, style))
     gait = replace(gait, arms=_arm_angles(gait, height))
@@ -1952,7 +1970,7 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
         falling = other.lift is not None and now.rise is not None and now.rise[1] < 0
         # One driving it into the air stays till it has.
         driving = gait.hop is not None and len(gait.hop) == 2
-        if not falling and not driving and crosses(foot.anchor, side, ahead, velocity, facing, height):
+        if not falling and not driving and crosses(foot.anchor, side, ahead, velocity, facing, height, leaned(now, velocity, facing, height), running):
             return True
         # Sideways too: a foot the leg can no longer reach in a hard turn or
         # shuffle leaves the turf rather than being dragged along it, but a
@@ -2371,7 +2389,7 @@ def foot_point(gait, side, position, velocity, facing, height, radius, time=None
     line = tuple(a+blend*(b-o-a) for a,b,o in zip(foot.anchor, target, foot.astray))
     # Stepping round, it goes round the standing leg with the body, not across.
     wide = HIP_JOINT+_on_the_spot(speed)*min(1., turns/HIP_ROTATION)*(FEET_STANDING-HIP_JOINT)
-    beside = own_side(line, side, position, velocity, facing, height, wide*math.sin(math.pi*s))
+    beside = own_side(line, side, position, velocity, facing, height, leaned(gait, velocity, facing, height), wide*math.sin(math.pi*s))
     # From far across, it takes the time a leg swings over in.
     over = 1.5*math.dist(line, beside)*rate/((foot.land-foot.lift)*CROSS_SPEED)
     away = _smooth(s/max(.1, min(1., over)))
@@ -2680,7 +2698,7 @@ def _foot_path(gait, side, position, velocity, facing, height, time, reachable=F
         then = tuple(p+v*left for p,v in zip(position, velocity))
         # (How far it has been thrown off is on top of that, as in foot_point.)
         plan = tuple(p-o for p,o in zip(landing_point(gait, side, then, velocity, facing, height, 0.), foot.astray))
-        plan = tuple(p+o for p,o in zip(own_side(plan, side, then, velocity, facing, height), foot.astray))
+        plan = tuple(p+o for p,o in zip(own_side(plan, side, then, velocity, facing, height, leaned(gait, velocity, facing, height)), foot.astray))
         x, y = (p+w*(a-q) for p,a,q in zip((x, y), aim, plan))
     times = hop_times(gait, position, velocity, facing, height, time)
     if times and foot.caught is None:
@@ -2867,7 +2885,7 @@ def contact_travel(gait, velocity, facing, height, slowing, leg):
     behind = min(contact*(1-share), push_off_behind(speed, height, leg)+rolled)
     # The foot lands shifted by the body's push (``placement``): braking feet
     # reach ahead and a curve's stay outside it all through the contact.
-    shift = placement(gait.lean, facing, velocity, height, gait.style, gait.brace)
+    shift = placement(gait.lean, facing, velocity, height, gait.style, gait.brace, gait.rise)
     along = sum(s*u for s,u in zip(shift, unit))
     return (tuple(contact*share*u+s for u,s in zip(unit, shift)),
             tuple(s-(along+behind)*u for u,s in zip(unit, shift)))
@@ -2889,7 +2907,7 @@ def running_level(gait, position, velocity, facing, height, slowing, leg):
             turn, tilt = pelvis_turn(phase, speed, height, gait.style)
             pelvis = turn, tilt+pelvis_lean(gait, speed, height)
             hip = _hip(side, position, facing, height, pelvis)
-            anchor = own_side(tuple(h+r for h,r in zip(base, reach)), side, position, velocity, facing, height)
+            anchor = own_side(tuple(h+r for h,r in zip(base, reach)), side, position, velocity, facing, height, leaned(gait, velocity, facing, height))
             level = max(level, HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)-_top(hip, anchor, facing, height, side, leg=leg))
     return min(LOWEST_HIPS*height, level)
 
