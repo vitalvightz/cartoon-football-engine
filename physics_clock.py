@@ -11,7 +11,7 @@ import zlib
 CONNECTED_LEG_GEOMETRY = False
 from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, effective_mass_range, EFFECTIVE_MASS_RANGES, GROUND_REST_SPEED, ground_launch_speed, ground_motion, swept_contact, in_box, boundary_restart
 from utils import clamp
-from movement import PhysicalPlayer, PlayerIntent, Hand, ARM_PUSH, ARM_PULL, HAND_GRIP, READY, ARM_EFFORT, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, ballistic_vertical, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
+from movement import PhysicalPlayer, PlayerIntent, Hand, ARM_PUSH, ARM_PULL, HAND_GRIP, READY, ARM_EFFORT, TURN_INERTIA, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, ballistic_vertical, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
 
 
 @dataclass(frozen=True)
@@ -96,6 +96,10 @@ CONTACT_STIFFNESS, CONTACT_DAMPING, SETTLED_DEPTH = 15e3, 700., .03     # N/m, N
 # Heads, arms, lower legs and lifted thighs give way at their joints far sooner than trunks do
 # (estimate: about 200 N, a fending push, at 10 cm).
 LIMB_STIFFNESS = 2e3
+# Bodies hold each other sideways by this much of what presses them together.
+# Skin on cloth gives .42, on soaked cloth .91 (Gerhardt et al. 2008); shirt
+# on shirt is an estimate.
+BODY_GRIP = .5
 # A swinging foot or shin this deep in a planted leg, or any this deep in a
 # body on the ground, is stopped, or swept off the turf, by it; a lighter
 # brush slides past (estimate).
@@ -411,6 +415,7 @@ def press_players(players, time, dt, before):
                     pushes.setdefault(other,[]).append((tuple(-i for i in impulse),height,0.))
         legs=[[z for z in limbs if z.zone.endswith(('_foot','_shin','_thigh'))] for limbs in (limbs_a,limbs_b)]
         upper=[[z for z in limbs if z not in own] for limbs,own in zip((limbs_a,limbs_b),legs)]
+        held=[]
         for stiffness,one,other in ((CONTACT_STIFFNESS,firm_a,firm_b),(LIMB_STIFFNESS,limbs_a,firm_b+upper[1]),(LIMB_STIFFNESS,firm_a,limbs_b),
                                     (LIMB_STIFFNESS,upper[0],legs[1]),(LIMB_STIFFNESS,*legs)):
             touch=pressing(one,other,motion if one is legs[0] else None)
@@ -427,6 +432,21 @@ def press_players(players, time, dt, before):
             impulse=tuple(force*n*dt for n in normal)
             pushes.setdefault(a,[]).append((impulse,height,force*dt*arms[0]))
             pushes.setdefault(b,[]).append((tuple(-i for i in impulse),height,-force*dt*arms[1]))
+            if one is not legs[0]: held.append((force*dt,normal,point,height))
+        total=sum(i for i,*_ in held)
+        turns=[math.remainder(p.facing-before[key].facing,math.tau)/dt for key,p in ((a,first),(b,second))]
+        for pressed,normal,point,height in held if total else ():
+            # Friction, no more than would stop the two sliding past each other.
+            flat=math.hypot(*normal)
+            if not flat: continue
+            nx,ny=(n/flat for n in normal)
+            out=[(point[0]-p.position[0])*nx+(point[1]-p.position[1])*ny for p in (first,second)]
+            slip=closing[1]*nx-closing[0]*ny+turns[1]*out[1]-turns[0]*out[0]
+            gives=sum((1+o*o/(TURN_INERTIA*p.height**2))/p.mass for o,p in zip(out,(first,second)))
+            grip=math.copysign(min(BODY_GRIP*pressed,abs(slip)/gives*pressed/total),slip)
+            impulse=(-ny*grip,nx*grip)
+            pushes[a].append((impulse,height,grip*out[0]))
+            pushes[b].append((tuple(-i for i in impulse),height,-grip*out[1]))
     hands,given,ready=use_arms(players,time,dt,zones)
     awaited={**awaited,**ready}
     for key,other,impulse,at in given:

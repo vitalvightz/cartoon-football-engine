@@ -495,6 +495,14 @@ Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), 
 - From a run at 1 to 2.5 m/s the opponent falls, and the pusher then trips over them if still running on.
 - Open: an arm held out still does not keep a side-on shielder up, and a marker holding a runner still falls.
 
+### Friction between bodies
+
+- Was: touching bodies pushed straight apart only, so a player slid round another as if both were oiled.
+- Now each pressed contact also resists sliding, by up to .5 of the force pressing it (`BODY_GRIP`) and never by more than stops the slide. It acts at the point of contact, so it turns a body as well as slowing it, and it is equal and opposite. Swinging legs and hands are left out: hands have their own grip.
+- Skin on cloth measures .42 dry and .91 against soaked cloth (Gerhardt et al. 2008). Shirt on shirt was not found measured, so .5 is an estimate; a wet-shirt value is not modelled.
+- Single runs, grip 0 against .5: walking round a shielder's back at 1 m/s, .2 m off centre, the walker got past at 1.38 s, now not within 1.4 s; brushing past at 4 m/s, .45 m off centre, slowest speed 3.34, now 3.16 m/s. Wider or faster runs still get round, a little later.
+- `test_a_shoulder_bump_staggers_the_lighter_player_more` now averages ten starts: one bump turns on where in the stride it lands. Over 30 starts the lighter player swayed more on average both without friction (.46 against .35) and with it (.51 against .34).
+
 ### Hazard step and staying on the feet
 
 - Fixed: a step taken for a hit seen coming, or under another body's push, now has a rescue step's speed; before, a ready player was caught with the supporting foot in the air. A foot already planted wide on the side of the push raises the fall limit by what it holds over the .3 s a step takes (Hof et al. 2010). Rescue steps keep their speed from tick to tick, and curves no longer count as falls. The largest single-frame foot jump seen is about 7 cm (.57 m before).
@@ -535,6 +543,6 @@ Trunk-only results (24-32 runs a row): mass, momentum, contact height, angle and
 - Heads and trunks still overlap in head-on hits without arms (up to about 20 cm at 4 m/s): the rigid pose shows give in the neck and tissue as overlap.
 - One and two planted feet gave the same result in the matrix; strength v balance and agility rows differ little.
 - Two players driving into each other fall in about a quarter of 2 s shoves.
-- Hands reach only trunks, not arms; no vertical contact force, body-to-body friction, arm reaction in falls, or crossover steps.
+- Hands reach only trunks, not arms; no vertical contact force, arm reaction in falls, or crossover steps.
 - A long light push adds up in the referee's evidence as a short hard one does.
 - `test_inside_foot_stays_down_longer_in_a_curve` still fails (.140 against .145), as before this work.

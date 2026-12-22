@@ -321,10 +321,29 @@ class PlayerContactTests(unittest.TestCase):
         self.assertGreater(touching,12)     # sustained over many ticks, not one impulse
 
     def test_a_shoulder_bump_staggers_the_lighter_player_more(self):
-        rows=self.run_pair(self.player(20.,33.67,6.,1.,(80.,33.67),mass=90.),self.player(20.,34.33,6.,-1.,(80.,34.33),mass=65.),1.)
-        heavy,light=(max(p[k].imbalance for _,p,_ in rows) for k in 'ab')
+        # Where in its stride each is hit sways a single bump, so the two are
+        # compared over several starts and from either side.
+        heavy=light=0.
+        for ahead in (-.06,-.03,0.,.03,.06):
+            for first,second in ((90.,65.),(65.,90.)):
+                rows=self.run_pair(self.player(20.+ahead,33.67,6.,1.,(80.,33.67),mass=first),self.player(20.,34.33,6.,-1.,(80.,34.33),mass=second),.8)
+                one,two=(max(p[k].imbalance for _,p,_ in rows) for k in 'ab')
+                heavy+=one if first==90. else two; light+=two if first==90. else one
+                self.assertEqual(self.falls(rows,'a')+self.falls(rows,'b'),[])
         self.assertLess(heavy,light)
-        self.assertEqual(self.falls(rows,'a')+self.falls(rows,'b'),[])
+
+    def test_bodies_drag_on_each_other_as_they_slide_past(self):
+        from unittest.mock import patch
+        def round_the_back(grip):
+            with patch('physics_clock.BODY_GRIP',grip):
+                rows=self.run_pair(self.player(19.3,34.2,1.,0.,(21.6,34.1)),self.player(20.,34.,0.,0.,(20.,34.)),1.4)
+            for _,_,forces in rows:
+                pushed=[f[0] for f in forces]
+                if len(pushed)==2: self.assertLess(math.hypot(*map(sum,zip(*pushed))),1e-6)
+            return rows[-1][1]
+        slick,real=round_the_back(0.),round_the_back(.5)
+        ahead=lambda p: p['a'].position[0]-p['b'].position[0]
+        self.assertGreater(ahead(slick),ahead(real)+.2)
 
     def test_the_stronger_player_wins_a_sustained_push(self):
         # They walk into each other, get their feet back and lean in; one that
@@ -442,7 +461,6 @@ class PlayerContactTests(unittest.TestCase):
             end=next((p for _,p,_ in rows if p['a'].dive is not None),rows[-1][1])
             self.assertEqual(any(h and h.held for h in end['a'].hands),holds)
 
-    @patch('physics_clock.CONNECTED_LEG_GEOMETRY',True)
     def test_a_shove_comes_from_a_leg_set_back_and_a_lean(self):
         from movement import Reach
         both=lambda push: (Reach('b',push),Reach('b',push))
@@ -465,6 +483,7 @@ class PlayerContactTests(unittest.TestCase):
         self.assertGreater(min(weak[0],strong[0]),150.)
         self.assertGreater(strong[3],weak[3]+.2)
 
+    @patch('physics_clock.CONNECTED_LEG_GEOMETRY',True)
     def test_arms_keep_heads_apart_and_move_like_arms(self):
         def heads(p,t): return [next(z for z in body_zones(k,p[k],t) if z.zone=='head') for k in 'ab']
         before=None
