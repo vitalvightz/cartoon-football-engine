@@ -17,10 +17,24 @@ Use plugins selectively, only where a task needs them:
 - Prefer deletion and simplification over adding code.
 - Distinguish scientific evidence from estimates and assumptions.
 - Reuse existing mechanics, anatomy and physical solvers.
-- Validate physical changes numerically and visually using the existing Stage 2 drawings and 3D visualisation system.
+- Validate physical changes numerically and visually with the existing drawing tool below.
 - Inspect actual simulated movements in slow motion and from multiple angles where necessary.
 - Investigate unrealistic movement even when tests pass.
 - Avoid cosmetic corrections that conceal physical flaws.
+
+## Drawing Tool (`tools/viz/`)
+
+Reuse this; do not build another visualiser.
+
+```
+python3 tools/viz/draw.py strip SCENE OUT.png [step_s] [frames] [offset_s]  # movement frames; small step = slow motion
+python3 tools/viz/draw.py solid SCENE OUT.png                               # five moments, side and top views, pushes
+python3 tools/viz/draw.py overlap SCENE                                     # deepest body overlap, cm
+```
+
+- Scenes are the `SCN` entries in `tools/viz/scenes.py` (`lone*` = one player). Add scenes there; use `strip` for `lone*`.
+- Needs numpy, Pillow and DejaVu fonts (not engine dependencies).
+- Needs the connected body module (`Reach`, body contacts), which is not yet on `Mainn`. It fails with `ImportError` until that work is merged; it ran on `claude/adoring-dirac-ozcq2d`.
 
 ## Token Efficiency
 
