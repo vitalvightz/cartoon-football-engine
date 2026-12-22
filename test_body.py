@@ -443,6 +443,28 @@ class PlayerContactTests(unittest.TestCase):
             self.assertEqual(any(h and h.held for h in end['a'].hands),holds)
 
     @patch('physics_clock.CONNECTED_LEG_GEOMETRY',True)
+    def test_a_shove_comes_from_a_leg_set_back_and_a_lean(self):
+        from movement import Reach
+        both=lambda push: (Reach('b',push),Reach('b',push))
+        def shove(push=1.,strength=75,walk=0.):
+            a=self.player(20.,34.,0.,0.,(20.+walk,34.),strength=strength,arms=both(push))
+            rows=self.run_pair(a,self.player(20.6,34.,0.,0.,(20.6,34.)),1.2)
+            pusher=[p['a'] for _,p,_ in rows]
+            force=[sum(h.force for h in p.hands if h) for p in pusher]
+            back=max(p.position[0]-min(p.gait.left.anchor[0],p.gait.right.anchor[0]) for p in pusher)
+            return max(force),back,max(p.gait.lean[0] for p in pusher),rows[-1][1]['b'].position[0]-20.6
+        hard,light=shove(),shove(.3)
+        self.assertGreater(hard[0],233.)        # N, young men pushing at elbow height (Halim et al. 2022)
+        self.assertLess(hard[0],10.1*76)        # N, footballers against a fixed bar
+        self.assertGreater(hard[1],.35)         # m, a foot well behind it
+        self.assertGreater(math.degrees(hard[2]),15)
+        self.assertGreater(hard[3],light[3]+.1)
+        # Walking in, the hands meet the body before the chest does the work,
+        # and the stronger pusher moves the same opponent further.
+        weak,strong=(shove(strength=s,walk=2.) for s in (35,95))
+        self.assertGreater(min(weak[0],strong[0]),150.)
+        self.assertGreater(strong[3],weak[3]+.2)
+
     def test_arms_keep_heads_apart_and_move_like_arms(self):
         def heads(p,t): return [next(z for z in body_zones(k,p[k],t) if z.zone=='head') for k in 'ab']
         before=None

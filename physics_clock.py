@@ -11,7 +11,7 @@ import zlib
 CONNECTED_LEG_GEOMETRY = False
 from ball import BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, effective_mass_range, EFFECTIVE_MASS_RANGES, GROUND_REST_SPEED, ground_launch_speed, ground_motion, swept_contact, in_box, boundary_restart
 from utils import clamp
-from movement import PhysicalPlayer, PlayerIntent, Hand, ARM_PUSH, ARM_PULL, HAND_GRIP, READY, EFFORT, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, ballistic_vertical, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
+from movement import PhysicalPlayer, PlayerIntent, Hand, ARM_PUSH, ARM_PULL, HAND_GRIP, READY, ARM_EFFORT, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, ballistic_vertical, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
 
 
 @dataclass(frozen=True)
@@ -233,12 +233,19 @@ def use_arms(players,time,dt,zones):
                     hand=Hand(want.player,nearest,_in_frame(player.facing,tuple(w-p for w,p in zip(wrist,(*player.position,0.)))))
                 zone=trunk[hand.zone]
                 skin=zone.radius+palm
+                # Its feet go where the push it means can come from, already
+                # as it reaches: they give no more until they are there.
+                gap=[s-c for s,c in zip(player.position,other.position)]; apart=math.hypot(*gap)
+                if apart and apart-skin<full+palm:
+                    ready[key]=tuple(math.copysign(ARM_EFFORT*player.bracing*min(1.,abs(want.push)),want.push)*v/apart for v in gap)
                 if hand.held is None:
                     out=tuple(s-c for s,c in zip(shoulder,zone.centre)); size=math.hypot(*out)
                     # The arm goes out for a body about to come within its reach.
                     coming=sum((v-u)*o for u,v,o in zip(player.state[2:],other.state[2:],out))/size
                     if size-skin<full+palm+max(0.,coming)*READY: goal=tuple(c+skin*o/size for c,o in zip(zone.centre,out))
-                    if goal and math.dist(wrist,goal)<=TOUCH:
+                    # Met by the body on its way, a hand not too far round it is on it too.
+                    lands=tuple(w-c for w,c in zip(wrist,zone.centre)); far=math.hypot(*lands)
+                    if goal and (math.dist(wrist,goal)<=TOUCH or far<=skin and sum(l*o for l,o in zip(lands,out))>SLIP*far*size):
                         hand=replace(hand,held=_in_frame(other.facing,tuple(g-c for g,c in zip(goal,zone.centre))),since=time,force=0.,pushed=0.,pulled=0.)
                 if hand.held is not None:
                     normal=_from_frame(other.facing,hand.held)
@@ -255,7 +262,6 @@ def use_arms(players,time,dt,zones):
                     meant*=able
                     away=tuple(-math.copysign(v,want.push*v) for v in line[:2]); flat=math.hypot(*away)
                     away=tuple(v/flat for v in away) if flat else (0.,0.)
-                    ready[key]=tuple(EFFORT*player.bracing*abs(want.push)*v for v in away)
                     if player.gait is not None and (player.gait.left.lift is None or player.gait.right.lift is None):
                         holds=GRAVITY*min(player.grip,footing(player.gait,away,player.position,player.facing,player.height))
                         # Moving into the push, its own momentum gives some of it too.
@@ -428,7 +434,7 @@ def press_players(players, time, dt, before):
             i=tuple(sign*v for v in impulse); p=players[one].position
             pushes.setdefault(one,[]).append((i,at[2],(at[0]-p[0])*i[1]-(at[1]-p[1])*i[0]))
     players={key:replace(player,hands=hands[key]) if key in hands else player for key,player in players.items()}
-    return {key:player.pushed(pushes.get(key,()),time,dt,caught.get(key,())) if key in pushes or key in caught or player.sway is not None
+    return {key:replace(player.pushed(pushes.get(key,()),time,dt,caught.get(key,())),awaited=ready.get(key,(0.,0.))) if key in pushes or key in caught or player.sway is not None
             else replace(player,awaited=awaited.get(key,(0.,0.))) if key in awaited or any(player.awaited) else player
             for key,player in players.items()}
 

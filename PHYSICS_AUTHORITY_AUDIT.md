@@ -487,6 +487,14 @@ Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), 
 - Fixed with it: planning moved the player in steps longer than a tick, so the landing came at the wrong height and the body jumped (up to 160 m/s in one frame). A tick left with only rounding error (1e-17 s) divided by zero in the gait.
 - Open: nobody chooses the rash kinds yet, and the referee judges them like any other slide; the slider is not hurt or thrown by its own lunge; the propping arm bears no weight; it keeps most of its speed through the other's legs. A hook takes 3 to 7 s to plan, too slow for matches. The true hurdler's fold, thigh out flat to the side, needs hip rotation the leg does not have. A leg hit gives its whole push in one tick, so its peak force means nothing; compare its impulse.
 
+### Shove
+
+- Was: 161 N after 1.6 s, the pusher upright, the opponent unmoved. The feet went back only for a push already felt, and the push was held to what the feet could give, so each waited for the other.
+- Now the feet go where the meant push can come from as the hands reach out, for .5 of the player's hardest push (`ARM_EFFORT`, estimate; Halim et al. 2022 measured 233 N in young men). A hand the body meets on its way counts as on it; before, it had to come within 2 cm of one spot, so the chest arrived first.
+- Standing: 380 N by .6 s, 454 N peak, 24 degrees of lean, a foot .4 to .5 m back; the opponent goes .46 m. Real pushers set one foot back and lean about it (Chaffin et al. 1981). Stepping in, single runs of 1.6 s: average pusher moves an equal .81 m, strength 95 1.23 m, strength 35 .20 m; a 95 kg opponent goes .27 m, a 62 kg one 1.11 m.
+- From a run at 1 to 2.5 m/s the opponent falls, and the pusher then trips over them if still running on.
+- Open: an arm held out still does not keep a side-on shielder up, and a marker holding a runner still falls.
+
 ### Hazard step and staying on the feet
 
 - Fixed: a step taken for a hit seen coming, or under another body's push, now has a rescue step's speed; before, a ready player was caught with the supporting foot in the air. A foot already planted wide on the side of the push raises the fall limit by what it holds over the .3 s a step takes (Hof et al. 2010). Rescue steps keep their speed from tick to tick, and curves no longer count as falls. The largest single-frame foot jump seen is about 7 cm (.57 m before).

@@ -680,6 +680,8 @@ BRACE=(1.8,11.)
 # The share of it a player means to give for longer than a moment; feet set
 # for more would be further back than the legs reach (estimate).
 EFFORT=.3
+# And with its arms, feet apart: young men push 233 N so (Halim et al. 2022).
+ARM_EFFORT=.5
 STRENGTH=BALANCE=.75    # the norm's share of the strength and balance scales
 # The furthest lean young adults recover from in one step; more steps add
 # about a degree (Cyr & Smeesters 2009). Balance scales what a player manages.
@@ -836,7 +838,7 @@ class PhysicalPlayer:
         """The lasting push of another body its feet mean to meet, over g:
         the next step goes where that can come from. (A knock is stepped
         under by the stride itself, at the velocity it gave.)"""
-        ax,ay=self.sway[4:] if self.sway else self.awaited
+        ax,ay=max(self.sway[4:],self.awaited,key=lambda v: math.hypot(*v)) if self.sway else self.awaited
         size=math.hypot(ax,ay)
         ahead=[b-a for a,b in zip(self.position,self.active.target)]
         far=math.hypot(*ahead)
