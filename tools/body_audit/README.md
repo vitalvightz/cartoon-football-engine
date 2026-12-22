@@ -1,0 +1,74 @@
+# Body module audit (2026-12-22)
+
+Audit only: no engine file was changed. It covers the body in pull request #10 (`b8e3c8c`), because this branch still holds the older `body.py`.
+
+## Finding
+
+The skeleton is sound: bone lengths, joint joins, knee, hip and toe ranges all hold in 40 movements. The unnatural foot and shin angles come from movement targets, plus an ankle limit that `connected_leg` computes and then overwrites when `foot_pitch` is given.
+
+![One leg through a stride at 3.5 m/s: engine, test and measured runners](images/legs.jpg)
+
+![Ankle angle over a stride at 2.5, 3.5 and 4.5 m/s](images/ankle.jpg)
+
+Red: engine. Blue: test with the shin leading the boot. Black with grey band: 28 measured runners, mean ± 1 SD. RMS ankle error falls from 33/40/46° to 8/10/12°.
+
+## Causes
+
+The same recorded states were re-posed with one cause removed at a time.
+
+| Fault | Cause | Now | Cause removed |
+|---|---|---|---|
+| Foot folded under the shin in swing | Target: `gait_foot` levels the boot to the turf. Limit: bypassed | up to 90° | in line with runners |
+| Shin too far over a planted foot | Target: `stance_pitch` lifts the heel only when leg length runs out | 57° in a 90° cut | 30° (test limit, an estimate) |
+| Foot twisted on the shin | Knee plane follows the body, not the planted boot | 50° backing the hips in | 9° |
+| Boot left behind in turns on the spot | Step timing | 89° in a 90° turn | not fixed by any test |
+| Sole rolled outward | Foot placement | 36° shielding | not fixed by any test |
+| Legs and arms frozen after a jump | A finished `player.jump` is never cleared | knees 0° for good | 20–126° |
+| Rigid upper body | No waist or neck joint | shoulders turn 0° in a sprint | not tested |
+
+![Sprint](images/sprint.jpg)
+![90° cut](images/cut90.jpg)
+![Running on after a jump](images/jump_run.jpg)
+![Shielding, from the front](images/shield_hold.jpg)
+![Turning on the spot](images/turn180.jpg)
+
+## Shape and mass
+
+- Collision spheres fill 121 L; a 76 kg man fills about 72 L. At 1.80 m the shoulders are 648 mm against 517 mm measured (924 men, ANSUR II).
+- No collision cover on 31% of the upper arm, 25% of the forearm, 20% of the shin and 34% of the neck.
+- 62 kg and 95 kg players of the same height have identical shapes and poses.
+- Long-axis inertia is fixed at 1.20 kg·m². From the actual poses it averages 2.8 in a sprint and reaches 4.9 in a cut.
+- The true centre of mass is up to 97 mm from the point the engine balances.
+- Trunk stiffness (15 kN/m) agrees with measured shoulder checks (12.8 kN/m).
+
+Twelve bodies (1.65–2.00 m, 60–100 kg, varied attributes) show the same joint faults.
+
+## Recommended order
+
+1. Clear a jump once it has landed.
+2. Set the swinging boot's angle on the shin, using the existing `on_shin` mode, and apply the ankle limit last.
+3. Raise the heel when the ankle reaches its limit.
+4. Point the knee over the planted boot, up to 45° of hip rotation.
+5. One capsule per bone, sized from body measurements and weight, with its own relative stiffness.
+6. Place and time steps by what the ankle allows (shielding, turning on the spot).
+7. Move headers onto the existing hop mechanics and delete the frozen jump pose.
+8. Take centre of mass and inertia from the pose.
+9. Pelvis, waist and neck joints.
+10. A real kicking swing, with ball control.
+
+1–4 are small edits to existing rules. Not recommended: a multi-bone foot, OpenSim or a ragdoll solver.
+
+## Limits
+
+Re-posing shows causes, not knock-on effects on balance or contact. Runners were on a treadmill at 2.5–4.5 m/s; other movements were judged against joint limits.
+
+Sources: Fukuchi 2017 (doi 10.7717/peerj.3298), Willer 2024 (doi 10.1111/sms.14690), ANSUR II (TR-15/007), de Leva 1996, Aguiar 2021.
+
+## Re-running
+
+The scripts need the pull request #10 tree plus `tools/viz` from `claude/determined-turing-1t74tm`. Results are cached in `~/.cache/body_audit` (or `$BODY_AUDIT_CACHE`); delete it after changing the engine.
+
+    python3 cause.py                 # which cause explains which fault
+    python3 matrix.py                # twelve bodies
+    python3 fetch_runners.py ~/.cache/body_audit/human
+    python3 cycles.py; python3 vd.py # stride curves against measured runners
