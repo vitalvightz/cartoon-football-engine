@@ -4,6 +4,7 @@ draw.py strip SCENE OUT.png [step s] [frames] [offset s]   frames of one movemen
 draw.py solid SCENE OUT.png                                five moments round contact, side and top view, with pushes
 draw.py hands SCENE OUT.png [step s] [frames] [offset s]   close-ups of the first player's hands
 draw.py feet SCENE OUT.png [step s] [frames] [offset s]    close-ups of the first player's left boot, each collision part its own colour
+draw.py firm SCENE OUT.png [seconds in]                    how hard the first player is all over, front, side and back
 draw.py overlap SCENE                                      deepest overlap between the two bodies, in cm
 
 Scenes are in scenes.py. Needs numpy and Pillow (not engine dependencies)."""
@@ -32,6 +33,30 @@ def joints(zs):
         tot+=[(.0145,f),(.0465,mix(J[s,'knee'],J[s,'ankle'],.433)),(.1,mix(J[s,'hip'],J[s,'knee'],.433)),(.028,mix(J[s,'shoulder'],J[s,'elbow'],.436)),(.022,mix(J[s,'elbow'],J[s,'wrist'],.68))]
     M=sum(w for w,_ in tot); J['com']=tuple(sum(w*c[i] for w,c in tot)/M for i in range(3))
     return J
+def firm_map(k,p,t,W=430,H=760):
+    """The body's skin coloured by how hard it is there, pale soft to dark hard."""
+    from body import firmness
+    Z=zs(k,p,t); ahead=pc.body_frame(p.facing)[0]; firm=firmness(Z,p.height,ahead); pts=[]
+    for z in Z:
+        ax=np.array(z.axis or (0.,0.,0.)); size=np.linalg.norm(ax); u=ax/size if size else np.array((0.,0.,1.))
+        e=np.cross(u,(1.,0.,0.) if abs(u[0])<.8 else (0.,1.,0.)); e/=np.linalg.norm(e); f=np.cross(u,e)
+        rows=[(0.,l*size,1.) for l in np.linspace(-1,1,max(2,int(size/.002)))]+[(q,math.copysign(size,q),math.cos(q)) for q in np.linspace(-math.pi/2,math.pi/2,40)]
+        for q,along,wide in rows:
+            for g in np.linspace(0,math.tau,140,endpoint=False):
+                w=wide*(math.cos(g)*e+math.sin(g)*f)+math.sin(q)*u; at=np.array(z.centre)+along*u+z.radius*w
+                pts.append((*at,*w,firm(z,tuple(at))))
+    pts=np.array(pts); mid=np.array((*p.position,0.)); pts[:,:3]-=mid; sc=H/2.02; im=Image.new('RGB',(3*W+150,H+30),'white')
+    lo,hi=np.array((222,235,247.)),np.array((8,48,107.)); shade=lambda v:lo+np.clip(np.log(v/1e4)/math.log(15),0,1)[...,None]*(hi-lo)
+    for n,(name,turn) in enumerate((('Front',0.),('Side',math.pi/2),('Back',math.pi))):
+        a=p.facing+turn; eye=np.array((math.cos(a),math.sin(a),0.)); side=np.array((-eye[1],eye[0],0.))
+        d=pts[:,:3]@eye; x=(W/2+sc*(pts[:,:3]@side)).astype(int); y=(H-12-sc*pts[:,2]).astype(int); order=np.argsort(d); px=np.full((H,W,3),255.)
+        col=shade(pts[:,6])*(.72+.28*np.clip(pts[:,3:6]@eye,0,1))[:,None]
+        o=order; X=np.clip(np.stack([x[o],x[o]+1,x[o],x[o]+1],1),0,W-1).ravel(); Y=np.clip(np.stack([y[o],y[o],y[o]+1,y[o]+1],1),0,H-1).ravel(); px[Y,X]=np.repeat(col[o],4,0)
+        im.paste(Image.fromarray(px.astype('uint8')),(n*W,30)); ImageDraw.Draw(im).text((n*W+W/2-20,6),name,fill='black',font=FB(16))
+    dr=ImageDraw.Draw(im); small=FR(14)
+    for n,(v,word) in enumerate(((150,'bone'),(75,'face, hands'),(50,'thigh'),(35,'shoulder'),(21,'muscle'),(10,'belly'))):
+        dr.rectangle((3*W,60+n*44,3*W+26,90+n*44),fill=tuple(int(c) for c in shade(np.array(v*1e3)))); dr.text((3*W+34,58+n*44),f'{v} N/mm',fill='black',font=small); dr.text((3*W+34,74+n*44),word,fill=(90,90,90),font=small)
+    return im
 # colours: shirt, shorts, socks (left limbs a shade lighter)
 KIT=dict(a=((38,104,205),(245,246,250),(38,104,205)),b=((214,62,44),(40,42,52),(214,62,44))); SKIN=(226,178,142); BOOT=(28,28,32); HAIR=dict(a=(70,45,30),b=(25,22,22))
 def caps(k,p,t):
@@ -119,16 +144,19 @@ if mode=='strip':
         im,*_=render(i,yaw,16,W,H,68 if 'head' in name or 'jump' in name else 88 if lone else 72,42,c); d=ImageDraw.Draw(im); d.text((5*K,4*K),f"{t-t0:+.2f}s",fill=(20,20,30),font=FB(12))
         sheet.paste(im,((n%cols)*(W+4)*K,24*K+(n//cols)*(H+4)*K))
     sheet.save(out)
+elif mode=='firm':
+    rows=make(); t,p,_=rows[min(len(rows)-1,round(float(rest[0])*240) if rest else 0)]; K=1
+    firm_map('a',p['a'],t).save(out)
 elif mode in ('hands','feet'):
     step=float(rest[0]) if rest else .1; COUNT=int(rest[1]) if len(rest)>1 else 6; OFF=float(rest[2]) if len(rest)>2 else 0.
     rows=make(); rows=[(t,{'a':p['a']},b) for t,p,b in rows]; down=next((r[0] for r in rows if r[1]['a'].dive),0.)
     looks,words,part,sc=(('left',yaw,16),('right',yaw,16)),' (left hand above, right below)','_hand',420
     if mode=='feet':
         looks,words,part,sc=(('left',90,4),('left',-90,4),('left',0,4),('left',-90,89.9)),' (left boot from outside, inside, the front and above)','_foot',480
-        SHADES=((222,96,60),(64,120,200),(240,180,50),(150,95,190),(70,170,110),(235,130,160),(95,185,205),(150,150,158))
+        SHADES=((222,96,60),(64,120,200),(240,180,50),(150,95,190),(70,170,110),(235,130,160))+((60,60,70),)*3      # and the studs
         def caps(k,p,t):
             Z=zs(k,p,t); boot=[z for z in Z if z.zone=='left_foot']; ends=lambda z: (pc.on_bone(z,1.),pc.on_bone(z,-1.),z.radius,z.radius)
-            return [(*ends(z),SHADES[n%8]) for n,z in enumerate(boot)]+[(*ends(z),SKIN) for z in Z if z.zone=='left_shin'],joints(Z)
+            return [(*ends(z),SHADES[n]) for n,z in enumerate(boot)]+[(*ends(z),SKIN) for z in Z if z.zone=='left_shin'],joints(Z)
     W=H=200; sheet=Image.new('RGB',((W+4)*COUNT*K,(H+4)*len(looks)*K+24*K),'white'); D=ImageDraw.Draw(sheet); D.text((6*K,4*K),title+words,fill=(20,20,30),font=FB(12))
     for n in range(COUNT):
         i=min(range(len(rows)),key=lambda q:abs(rows[q][0]-(down+OFF+n*step))); t,pl,b=rows[i]; Z=zs('a',pl['a'],t)

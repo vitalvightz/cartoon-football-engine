@@ -135,7 +135,7 @@ class BodyGeometryTests(unittest.TestCase):
         for x in (-.6,-.3,0.,.3,.6):
             moved=tuple(replace(z,centre=(z.centre[0]+x,z.centre[1],z.centre[2]+.3)) if z.zone=='left_foot' else z for z in neutral)
             posed=connected_leg(moved,neutral,'left',(1.,0.))
-            rest=[(end,toe) for *ends,_,toe in boot_parts(1.8,'left') for end in ends]
+            rest=[(end,toe) for *ends,_,toe,_ in boot_parts(1.8,'left') for end in ends]
             b=[c for c,_ in _boot(posed,'left')]
             # The boot is rigid, and the toes bend as one piece.
             for i in range(len(b)):
@@ -1258,6 +1258,7 @@ class GaitTests(unittest.TestCase):
         self.assertGreater(transition(1.99),transition(1.66))
 
     def test_planted_feet_roll_without_sliding(self):
+        from body import STUD_TIP
         for kwargs in (dict(stop_at=4.),dict(turn=(2.,(40.,60.))),dict(height=1.66),dict(height=1.99)):
             rows=_gait_run(**kwargs)
             for (t,_,before,a,_),(_,_,after,b,_) in zip(rows,rows[1:]):
@@ -1265,13 +1266,13 @@ class GaitTests(unittest.TestCase):
                     first,second=getattr(before,side),getattr(after,side)
                     if second.lift is None:
                         # A planted boot rests on the turf.
-                        self.assertAlmostEqual(min(c[2]-r for c,r in b[side]),0.,places=9)
+                        self.assertAlmostEqual(min(c[2]-r for c,r in b[side] if r!=STUD_TIP),0.,places=9)
                     if first.lift is None and second.lift is None and first.anchor==second.anchor:
                         # It may roll on heel or ball, never slide: a point along
                         # its sole touching the turf before and after stays put.
                         touching=[(p,q) for (h,r),(k,_),(l,_),(m,_) in zip(a[side][::2],a[side][1::2],b[side][::2],b[side][1::2])
                                   for f in range(11) for p,q in [[tuple(u+f/10*(v-u) for u,v in zip(*bar)) for bar in ((h,k),(l,m))]]
-                                  if p[2]-r<1e-3 and q[2]-r<1e-3]
+                                  if r!=STUD_TIP and p[2]-r<1e-3 and q[2]-r<1e-3]
                         self.assertTrue(touching,(kwargs,t,side))
                         self.assertLess(min(math.dist(p,q) for p,q in touching),1e-3,(kwargs,t,side))
 
@@ -1316,7 +1317,7 @@ class FootTests(unittest.TestCase):
         from body import boot_parts, ankle_height, FOOT, TOE_ROOM, BOOT_UPPER, ANKLE
         for height in (1.66,1.8,1.99):
             fl=FOOT*height
-            ends=[(*end,r) for *two,r,_ in boot_parts(height,'left') for end in two]
+            ends=[(*end,r) for *two,r,_,stud in boot_parts(height,'left') if not stud for end in two]
             back=min(x-r for x,y,z,r in ends); front=max(x+r for x,y,z,r in ends)
             wide=max(y+r for x,y,z,r in ends)-min(y-r for x,y,z,r in ends)
             self.assertAlmostEqual(front-back,fl+TOE_ROOM+2*BOOT_UPPER,delta=1e-9)
@@ -1344,64 +1345,93 @@ class FootTests(unittest.TestCase):
         from body import pose_boot, ankle_height, FOOT, BOOT_SOLE, BOOT_UPPER, ANKLE_FROM_HEEL
         height=1.8; fl=FOOT*height
         boot=pose_boot((ANKLE_FROM_HEEL*fl,0.,ankle_height(height)),(1.,0.,0.),0.,0.,0.,height,'left')
-        # Highest point at a share of foot length from the heel: half way along
-        # .267 (scans of 664 men, Tang et al. 2025); elsewhere the outline of a
-        # scanned foot (J Foot Ankle Res 2023, 16:24, fig. 3) brought to that
-        # instep. A boot adds its sole and upper.
-        for share,top in ((.40,.323),(.50,.267),(.60,.215),(.70,.155),(.80,.106),(.90,.090)):
+        # 91 feet scanned under full body weight (Schuster et al., doi
+        # 10.48610/a559c92), as shares of foot length: the mean height, and how
+        # far the inner and outer edges lie from the middle. One foot differs
+        # from another by about 4 mm. A boot adds its sole and upper; further
+        # back than half way the shin stands on it.
+        for share,top in ((.50,.273),(.60,.223),(.72,.165),(.80,.130),(.90,.095)):
             tops=[self._probe(boot,(share*fl,y/200,.3),(0.,0.,-1.)) for y in range(-14,15)]
-            found=max(p[2] for p in tops if p)
-            self.assertAlmostEqual(found,BOOT_SOLE+top*fl+BOOT_UPPER,delta=.006,msg=share)
-        # Its inner edge runs all but straight from the heel to the big toe.
-        for share,edge in ((.13,.130),(.30,.1525),(.40,.160),(.50,.174),(.60,.182),(.72,.198)):
-            sides=[self._probe(boot,(share*fl,-.3,z/200),(0.,1.,0.)) for z in range(1,20)]
-            found=max(-p[1] for p in sides if p)
-            self.assertAlmostEqual(found,edge*fl+BOOT_UPPER,delta=.006,msg=share)
+            self.assertAlmostEqual(max(p[2] for p in tops if p),BOOT_SOLE+top*fl+BOOT_UPPER,delta=.006,msg=share)
+        for share,inner,outer in ((.13,.122,.126),(.30,.156,.140),(.40,.159,.158),(.50,.162,.179),(.60,.172,.192),(.72,.194,.184),(.80,.191,.173)):
+            for out,edge in ((-1,inner),(1,outer)):
+                sides=[self._probe(boot,(share*fl,out*.3,z/200),(0.,-out,0.)) for z in range(1,14)]
+                self.assertAlmostEqual(max(out*p[1] for p in sides if p),edge*fl+BOOT_UPPER,delta=.005,msg=(share,out))
 
-    def _strike(self,parts,swing,ball,speed=15.):
-        """The ball's velocity and spin after a boot moving at ``speed`` along ``swing`` meets it."""
-        from ball import MovingContact, BallState, step_ball_with_events, contact_impulse
+    def test_the_inside_of_the_boot_leaves_the_sole_for_the_arch(self):
+        from body import pose_boot, ankle_height, FOOT, ANKLE_FROM_HEEL
+        height=1.8; fl=FOOT*height
+        for side,out in (('left',1),('right',-1)):
+            boot=pose_boot((ANKLE_FROM_HEEL*fl,0.,ankle_height(height)),(1.,0.,0.),0.,0.,0.,height,side)
+            under=lambda share: self._probe(boot,(share*fl,-out*.1*fl,-.1),(0.,0.,1.))[2]
+            self.assertGreater(under(.45),under(.72)+.005)
+
+    def test_studs_stand_out_of_the_sole_and_sink_into_the_turf(self):
+        from body import fit_boot, boot_parts, ankle_height, STUDS
+        for side in ('left','right'):
+            studs=[row[4] for row in boot_parts(1.8,side)]
+            for lift in (0.,.1):
+                boot=fit_boot((0.,0.,ankle_height(1.8)+lift),(1.,0.,0.),0.,0.,0.,1.8,side)
+                low={kind:min(end[2]-r for (*ends,r),stud in zip(boot,studs) if stud==kind for end in ends) for kind in (False,True)}
+                self.assertAlmostEqual(low[False],lift); self.assertAlmostEqual(low[True],lift-STUDS)
+
+    def _meets(self,parts,swing,ball,speed=15.):
+        """How a ball is met by a boot moving at ``speed`` along ``swing``."""
+        from ball import MovingContact, BallState, step_ball_with_events
         zones=tuple(MovingContact('p',tuple((p+q)/2 for p,q in zip(a,b)),tuple(speed*w for w in swing),r,'left_foot',1.,
                                   axis=tuple((p-q)/2 for p,q in zip(a,b))) for a,b,r in parts)
         state=BallState(ball)
         for _ in range(24):
             state,events=step_ball_with_events(state,players=zones)
             hit=next((e for e in events if e['kind']=='player_contact'),None)
-            if hit: return contact_impulse((0.,0.,0.),(0.,0.,0.),hit['normal'],hit['surface_velocity'],body_mass=3.)
+            if hit: return hit
         return None
 
-    def test_a_square_inside_foot_pass_goes_where_the_foot_swings(self):
-        # Side-foot kicks with the inside of the foot square to its swing put no
-        # spin on the ball, wherever along the foot they meet it (Ishii &
-        # Maruyama 2008). Here a ball in the air is met from the heel to the ball of the foot.
+    def test_a_flat_side_foot_pass_leaves_as_it_does_off_real_feet(self):
+        # A ball on the turf met by the inside of a flat foot, swung square to
+        # that edge: the foot's own slopes push it towards the toes and up. How
+        # far, in degrees, on the mean of 91 scanned feet in a boot; one foot
+        # differs from another by 2-8. Friction then takes up to 11 off that.
+        from ball import BALL_RADIUS
         from body import pose_boot, ankle_height, FOOT, ANKLE_FROM_HEEL
         height=1.8; fl=FOOT*height
         for side,out in (('left',1),('right',-1)):
-            boot=pose_boot((ANKLE_FROM_HEEL*fl,0.,1.+ankle_height(height)),(1.,0.,0.),0.,0.,0.,height,side)
-            inner=[self._probe(boot,(share*fl,-out*.3,1.03),(0.,out,0.)) for share in (.13,.72)]
-            along=math.atan2(inner[1][1]-inner[0][1],inner[1][0]-inner[0][0]); swing=(out*math.sin(along),-out*math.cos(along),0.)
-            for up in (.02,.03,.04,.05):
-                for share in range(20,71,5):
-                    ball=(share/100*fl+.25*swing[0],inner[0][1]+.25*swing[1],1.+up)
-                    velocity,spin=self._strike(boot,swing,ball)
-                    off=math.degrees(math.asin(sum(a*b for a,b in zip(velocity,(-swing[1],swing[0],0.)))/math.hypot(*velocity[:2])))
-                    self.assertLess(abs(off),3.,(side,up,share)); self.assertLess(abs(spin[2]),5.,(side,up,share))
+            boot=pose_boot((ANKLE_FROM_HEEL*fl,0.,ankle_height(height)),(1.,0.,0.),0.,0.,0.,height,side)
+            inner=[max((p for p in (self._probe(boot,(share*fl,-out*.3,z/200),(0.,out,0.)) for z in range(1,12)) if p),key=lambda p:-out*p[1]) for share in (.13,.72)]
+            along=math.atan2(out*(inner[1][1]-inner[0][1]),inner[1][0]-inner[0][0]); swing=(math.sin(along),-out*math.cos(along),0.)
+            for share,aside,rise in ((.3,5.7,3.5),(.4,15.6,3.8),(.5,21.2,9.2),(.6,16.3,22.),(.7,4.7,31.9)):
+                ball=(share*fl+.3*swing[0],inner[0][1]+.3*swing[1],BALL_RADIUS)
+                x,y,z=self._meets(boot,swing,ball)['normal']
+                off=math.degrees(math.atan2(out*(y*swing[0]-x*swing[1]),x*swing[0]+y*swing[1]))
+                self.assertLess(abs(off-aside),9.,(side,share)); self.assertLess(abs(math.degrees(math.asin(z))-rise),13.,(side,share))
 
     def test_a_centimetre_along_the_boot_changes_a_strike_only_a_little(self):
-        # A foot has no dents a ball can drop into: from one spot to the next a
-        # centimetre on, the way the ball leaves turns by no more than a
-        # rounded edge turns it, 1 cm over the ball's and the edge's radius.
-        from body import pose_boot, ankle_height, FOOT, ANKLE_FROM_HEEL
+        # A foot has no dents a ball can drop into. The sharpest turn a ball
+        # takes from one spot to the next a centimetre on is 11 degrees at the
+        # median of 91 scanned feet and 18 at nine in ten of them.
+        from body import pose_boot, boot_parts, ankle_height, FOOT, ANKLE_FROM_HEEL
         height=1.8; fl=FOOT*height
         flat=pose_boot((ANKLE_FROM_HEEL*fl,0.,1.+ankle_height(height)),(1.,0.,0.),0.,0.,0.,height,'left')
+        flat=[part for part,row in zip(flat,boot_parts(height,'left')) if not row[4]]      # studs do stand out
         surfaces=dict(inside=((0.,-1.,0.),lambda s: (s*fl,-.3,1.03)),outside=((0.,1.,0.),lambda s: (s*fl,.3,1.03)),
-                      instep=((0.,0.,1.),lambda s: (s*fl,-.02,1.35)),sole=((0.,0.,-1.),lambda s: (s*fl,0.,.7)))
+                      instep=((0.,0.,1.),lambda s: (s*fl,-.02,1.35)))
         for name,(swing,at) in surfaces.items():
             was=None
             for mm in range(round(200*fl),round(650*fl),10):
-                velocity,_=self._strike(flat,swing,at(mm/1000/fl)); speed=math.hypot(*velocity)
-                if was: self.assertLess(math.degrees(math.acos(min(1.,sum(a*b for a,b in zip(velocity,was[0]))/speed/was[1]))),8.,(name,mm))
-                was=velocity,speed
+                normal=self._meets(flat,swing,at(mm/1000/fl))['normal']
+                if was: self.assertLess(math.degrees(math.acos(min(1.,sum(a*b for a,b in zip(normal,was))))),15.,(name,mm))
+                was=normal
+
+    def test_a_ball_under_the_ball_of_the_foot_is_not_pushed_sideways(self):
+        # The studs reach it first, level from one edge of the sole to the other.
+        from body import pose_boot, ankle_height, FOOT, ANKLE_FROM_HEEL
+        fl=FOOT*1.8
+        for side in ('left','right'):
+            boot=pose_boot((ANKLE_FROM_HEEL*fl,0.,1.+ankle_height(1.8)),(1.,0.,0.),0.,0.,0.,1.8,side)
+            for share in (.6,.7,.8):
+                for across in (-.08,-.04,0.,.04,.08):
+                    normal=self._meets(boot,(0.,0.,-1.),(share*fl,across*fl,.7))['normal']
+                    self.assertLess(abs(math.degrees(math.asin(normal[1]))),8.,(side,share,across))
 
     def test_a_touch_is_planned_from_the_tip_of_the_boot_not_its_middle(self):
         # The ball in front of a standing player lies against the boot's toes,
@@ -1413,6 +1443,8 @@ class FootTests(unittest.TestCase):
             player=pc.with_gait('k',PhysicalPlayer.stationary(0,0,20/105,0.,1.8),0.)
             x,y=player.position; ahead=pc.ball_goal('k',player,(x,y),0.,0.,(x+2.,y+.15))
             boots=[z for z in pc.body_zones('k',player,0.) if z.zone.endswith('_foot')]
+            # Nor from a stud, which is only an edge of the sole.
+            self.assertGreater(min(z.radius for z in pc.foot_points(boots)),.01)
             self.assertGreater(min(room(z,(*ahead,z.centre[2])) for z in boots),BALL_RADIUS-.001)
 
     def test_a_standing_player_can_put_the_sole_on_the_ball(self):
@@ -1433,9 +1465,9 @@ class FootTests(unittest.TestCase):
 
     def test_left_and_right_boots_mirror(self):
         from body import boot_parts
-        for (a,b,r,t),(a2,b2,r2,t2) in zip(boot_parts(1.8,'left'),boot_parts(1.8,'right')):
+        for (a,b,*kind),(a2,b2,*kind2) in zip(boot_parts(1.8,'left'),boot_parts(1.8,'right')):
             for (x,y,z),end in ((a,a2),(b,b2)): self.assertEqual((x,-y,z),end)
-            self.assertEqual((r,t),(r2,t2))
+            self.assertEqual(kind,kind2)
 
     def test_shoe_size_follows_iso_conversions(self):
         from body import shoe_size
@@ -1445,6 +1477,16 @@ class FootTests(unittest.TestCase):
             self.assertLessEqual(a['uk'],b['uk']); self.assertLessEqual(a['eu'],b['eu'])
         self.assertEqual((shoe_size(1.66)['uk'],shoe_size(1.99)['uk']),(7.,12.5))
 
+    def test_a_boot_pressed_into_the_turf_is_still_posed(self):
+        # A falling body can hold an ankle lower than any boot fits under.
+        from body import fit_boot, boot_parts, ankle_height
+        for side in ('left','right'):
+            for low in (0.,.03,.06):
+                for pitch,roll in ((0.,0.),(-.8,.3),(.3,-.3)):
+                    boot=fit_boot((0.,0.,low),(1.,0.,0.),pitch,roll,0.,1.8,side)
+                    self.assertEqual(len(boot),len(boot_parts(1.8,side)))
+                    self.assertTrue(all(math.isfinite(v) for *ends,r in boot for end in ends for v in end))
+
     def test_standing_boot_rests_flat_and_turned_boot_stays_rigid(self):
         from body import fit_boot, pose_boot, boot_parts, TOE_EXTENSION
         for side in ('left','right'):
@@ -1453,7 +1495,7 @@ class FootTests(unittest.TestCase):
     def _boot_on_turf(self,side):
         from body import fit_boot, pose_boot, boot_parts, TOE_EXTENSION
         height=1.8; ankle=(0.,0.,.0822)
-        toes=[row[3] for row in boot_parts(height,side) for _ in (0,1)]
+        toes,studs=([row[n] for row in boot_parts(height,side) for _ in (0,1)] for n in (3,4))
         flat=_ends(fit_boot(ankle,(1.,0.,0.),0.,0.,0.,height,side))
         for end in (BALL_IN,BALL_OUT,TIP,HEEL): self.assertAlmostEqual(flat[end][0][2],flat[end][1])
         lifted=(0.,0.,.2)
@@ -1461,7 +1503,7 @@ class FootTests(unittest.TestCase):
             for roll in (-.3,0.,.3):
                 for ankle_at in (ankle,lifted):
                     boot=_ends(fit_boot(ankle_at,(.6,.8,0.),pitch,roll,0.,height,side))
-                    self.assertTrue(all(c[2]-r>=-1e-9 for c,r in boot))
+                    self.assertTrue(all(c[2]-r>=-1e-9 for (c,r),stud in zip(boot,studs) if not stud))
                     straight=_ends(pose_boot(ankle,(1.,0.,0.),0.,0.,0.,height,side))
                     rigid,ref=([c for (c,_),toe in zip(ends,toes) if not toe] for ends in (boot,straight))
                     for i in range(len(rigid)):
@@ -1493,7 +1535,9 @@ def _bone(zones,name,n=0):
 
 
 def _lowest(zone):
-    return zone.centre[2]-abs(zone.axis[2] if zone.axis else 0.)-zone.radius
+    """How high a part's lowest point is, if it is one that rests on the turf rather than a stud, which sinks in."""
+    from body import rests_at
+    return zone.centre[2]-abs(zone.axis[2] if zone.axis else 0.)-rests_at(zone)
 
 
 def _pelvis(row):
@@ -2513,6 +2557,92 @@ class WeightTests(unittest.TestCase):
         self.assertLess(max(turning)-min(turning),1e-6*max(turning)+1e-9)
         self.assertGreater(max(p.weight[1] for p in fly),1.1*min(p.weight[1] for p in fly))
         self.assertGreater(max(p.spin for p in fly),1.1*min(p.spin for p in fly))
+
+
+class FirmnessTests(unittest.TestCase):
+    """How hard the body is depends on exactly where it is touched."""
+
+    def _body(self, speed=0., **more):
+        import physics_clock as pc
+        t=PlayerContactTests()
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            p=pc.with_gait('k',t.player(20.,34.,speed,0.,(90.,34.) if speed else (20.,34.),**more),0.)
+            for i in range(60): p=p.advance(i/240,(i+1)/240,**t.limits)
+            return p,pc.body_zones('k',p,.25)
+
+    def _at(self, speed=0.):
+        """firm(part, way, s, n): N/m where the skin faces ``way``, at ``s`` along the part's nth bone."""
+        from body import firmness
+        p,zones=self._body(speed); firm=firmness(zones,p.height,(1.,0.,0.))
+        def at(part,way,s=0.,n=0):
+            z=[z for z in zones if z.zone==part][n]
+            return firm(z,tuple(c+s*a+z.radius*w for c,a,w in zip(z.centre,z.axis,way)))
+        return p,zones,at
+
+    def test_only_the_point_of_the_elbow_is_hard(self):
+        from body import arm_joints
+        for speed in (0.,6.):
+            _,zones,at=self._at(speed)
+            for side in ('left','right'):
+                shoulder,elbow,wrist=arm_joints(zones,side)
+                out=[(e-a)/math.dist(shoulder,elbow)+(e-b)/math.dist(wrist,elbow) for a,e,b in zip(shoulder,elbow,wrist)]; size=math.hypot(*out)
+                self.assertGreater(size,.2)     # bent enough to say which side is out
+                tip=tuple(v/size for v in out); inside=tuple(-v for v in tip)
+                hard,soft=at(side+'_arm',tip,1.,1),at(side+'_arm',inside,1.,1)
+                self.assertGreater(hard,100e3); self.assertLess(soft,30e3)
+                self.assertLess(at(side+'_arm',tip,.5,1),50e3)      # a few cm down the forearm
+
+    def test_the_kneecap_is_hard_and_the_back_of_the_knee_soft(self):
+        _,_,at=self._at()
+        for side in ('left','right'):
+            self.assertGreater(at(side+'_shin',(1.,0.,0.),1.),100e3)
+            self.assertLess(at(side+'_shin',(-1.,0.,0.),1.),30e3)
+            for s in (.6,.4,.2,0.): self.assertEqual(at(side+'_shin',(1.,0.,0.),s),60e3)        # shinbone, all the way down
+            self.assertLess(at(side+'_shin',(-1.,0.,0.),.4),30e3)                               # calf
+
+    def test_the_forehead_is_harder_than_the_face_and_the_belly_softest(self):
+        _,_,at=self._at()
+        self.assertGreater(at('head',(.8,0.,.6)),1.8*at('head',(.9,0.,-.4),-1.))
+        self.assertLess(at('torso',(1.,0.,0.),0.,1),at('chest',(1.,0.,0.),0.,0))
+
+    def test_a_ball_springs_off_the_forehead_as_measured_and_dies_on_the_belly(self):
+        from body import rebound
+        self.assertAlmostEqual(rebound(150e3),.7,delta=.05)    # .7 +- .11 off players' heads
+        self.assertAlmostEqual(rebound(25e3),.55,delta=.06)    # what the engine gave every part
+        self.assertLess(rebound(10e3),.45)
+
+    def test_a_ball_leaves_as_hard_as_the_spot_it_hits(self):
+        import physics_clock as pc
+        from ball import BallState, BALL_RADIUS
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            p,zones=self._body()
+            def off(part,n,way):
+                z=[z for z in zones if z.zone==part][n]; at=tuple(c+(z.radius+BALL_RADIUS)*w for c,w in zip(z.centre,way))
+                ball=BallState(at,tuple(-15.*w for w in way))
+                event=dict(kind='player_contact',player='k',zone=part,normal=way,surface_velocity=(0.,0.,0.),body_mass_range=(1e6,1e6),position=at)
+                return [math.hypot(*pc.resolve_contact(ball,event,'mid_mass',**more).velocity)/15 for more in ({},dict(players={'k':p},time=.25))]
+            plain,brow=off('head',0,(.8,0.,.6)); _,belly=off('torso',1,(1.,0.,0.))
+            self.assertAlmostEqual(plain,.55,places=4); self.assertGreater(brow,.65); self.assertLess(belly,.45)
+            foot=off('left_foot',0,(0.,0.,1.)); self.assertEqual(*foot)       # boots are not skin
+
+    def test_an_arm_strikes_as_fast_as_it_moves_not_as_the_body_does(self):
+        import physics_clock as pc
+        t=PlayerContactTests(); a=t.player(20.,34.,0.,0.,(20.,34.)); b=t.player(20.,34.52,0.,0.,(20.,34.52))
+        def hurts(swing):
+            with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+                players={'a':pc.with_gait('a',a,0.),'b':pc.with_gait('b',b,0.)}
+                # A tick ago its limbs were that much further back.
+                before={**players,'a':replace(players['a'],state=(20.,34.-swing/240,0.,0.))}
+                return pc.press_players(players,.25,1/240,before,t.limits)
+        still,swung=hurts(0.),hurts(8.)
+        self.assertIsNone(still['b'].hurt); self.assertEqual(swung['b'].hurt[0].split('_')[1],'arm')
+        self.assertEqual(still['b'].state[2:],swung['b'].state[2:])      # it hurts more; it does not shove more
+
+    def test_heads_and_elbows_hurt_at_speeds_a_shoulder_does_not(self):
+        from physics_clock import hurts_like
+        self.assertAlmostEqual(hurts_like(4.,35e3,25e3),4.,delta=.2)
+        self.assertGreater(hurts_like(4.,150e3,150e3),8.)
+        self.assertLess(hurts_like(4.,10e3,25e3),3.)
 
 
 class HandTests(unittest.TestCase):

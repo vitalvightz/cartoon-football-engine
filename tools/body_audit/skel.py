@@ -10,7 +10,7 @@ def kabsch(P,Q):
     return R,b-R@a
 def boot_ends(h,s):
     """[(centre, radius, is_toe)] of both ends of each part of a boot, in the foot frame."""
-    return [(V(e),r,toe) for *two,r,toe in B.boot_parts(h,s) for e in two]
+    return [(V(e),r,toe or stud) for *two,r,toe,stud in B.boot_parts(h,s) for e in two]
 def skeleton(zs,h):
     by={}
     for z in zs: by.setdefault(z.zone,[]).append(V(z.centre))

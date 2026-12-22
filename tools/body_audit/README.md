@@ -4,7 +4,7 @@ The audit covers the body in pull request #10 (`b8e3c8c`), before any fix. What 
 
 ## Fixed since
 
-Recommendations 1-5, 7 and 8, and turning on the spot from 6. Still open, in the agreed order: harder elbows, knees and heads, 9, the rest of 6, then 10.
+Recommendations 1-5, 7 and 8, and turning on the spot from 6. Harder elbows, knees and heads are in too. Still open, in the agreed order: 9, the rest of 6, then 10.
 
 | | Before | Now |
 |---|---|---|
@@ -18,9 +18,8 @@ Recommendations 1-5, 7 and 8, and turning on the spot from 6. Still open, in the
 | Collision body, 1.80 m: 62 / 78 / 95 kg | 121 L for everyone | 60 / 77 / 93 L (real bodies: about 58 / 73 / 89) |
 | Shoulder width, 1.80 m, 78 kg | 648 mm | 530 mm (517 measured) |
 | Gaps at the elbow, knee, ankle and neck | 20-34% of each bone bare | none |
-| Boot | six separate balls, instep 1.6 cm too low | eight joined bars, within 6 mm of a scanned foot |
-| Square side-foot pass off a foot lifted 2-5 cm, heel to ball of the foot | up to 23° off the swing, 42 rad/s of sidespin | up to 2°, 4 rad/s (measured: no spin) |
-| The same, foot flat on the turf | up to 26°, rising 20-31° | up to 11°, rising 8-19° |
+| Boot | six separate balls, instep 1.6 cm too low | six joined bars and studs, 1.5 mm off the mean of 91 scanned feet where a level foot meets a ball |
+| Where a level foot pushes the ball, 48 spots along both sides, 0-9 cm up | not compared | 5° sideways and 7° up from the mean real foot (rms); one real foot is 4° from another |
 | Going over on bent legs with the feet turned out 25-45° | knees jump 5-13 cm in one tick | none |
 | Trunk push in a charge at 3.7 m/s | 2.7-3.1 kN, 137-151 N s | 2.9 kN, 141-147 N s (measured, Seminati et al. 2016: 2.8 kN, 170 N s) |
 
@@ -34,12 +33,17 @@ Recommendations 1-5, 7 and 8, and turning on the spot from 6. Still open, in the
 
 The body is one capsule per bone (five across the trunk), with girths fitted to 1,807 men under 36 of BMI 18.5-28 (ANSUR II) and scaled by height and weight. A capsule is as thick at the knee as in mid-thigh.
 
-![Boot beside a scanned foot, before and after](images/fix_boot.jpg)
+![Three scanned feet, the boot before and after](images/fix_boot.jpg)
 ![Boot through a running step, from outside and inside](images/fix_boot_run.jpg)
 
-**Boots** (`body.boot_parts`) are bars along the edges a ball can meet: inside, outside, instep and its outer slope, heel, big toe, little toes and across the toes. The toes bend at their roots. Heights and widths, as shares of foot length, are the means of 664 men (Tang et al. 2025), the ball of the foot from a scanner's validation (Sacco et al. 2023: 20 people, mostly women), and in between the outline of one scanned foot (Allan et al. 2023), traced by hand and brought to that instep height; sole and upper, 12 and 3 mm, are estimates. The hollow under the arch is left out: it is about 1 cm deep and no ball reaches into it. Studs are not modelled. A tick takes about 10% longer for a player alone and 18% for two pressing.
+**Boots** (`body.boot_parts`) are six bars: inside, outside, instep, heel, big toe and little toes, with three rows of studs under the heel, the ball of the foot and the toes. The toes bend at their roots, and the inside bar leaves the sole for the arch. Sizes are fitted to 91 feet scanned in 3D under full body weight (Schuster et al.), in a boot; a seventh and eighth bar came no closer. The studs, 12 mm (firm-ground boots: 10-12), sink into the turf, so they hold nobody up and no touch is planned from them, but a ball under the sole or a leg meets them first.
 
-Scanned foot: Allan et al. 2023, fig. 3 (doi 10.1186/s13047-023-00617-z), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cropped, turned and mirrored.
+- A real foot flat on the turf does not push the ball straight: swung square to its inside edge it pushes it 5-21° towards the toes and 4-32° up, depending on where along the foot. The boot is within 9 and 13° of that, and is not made to push straight.
+- Moving that contact a centimetre along the inside of the foot turns the push by up to 12°; real feet, 11° at the median and 18° at nine in ten.
+- Estimates: the sole's 12 mm, and where the studs sit. The upper's 3 mm is leather (1.75-2.6 mm measured) and a sock. The plate has a groove of up to 3 mm between its bars, and the big toe a gap of 2 cm to the others.
+- A tick takes 5% less for a player alone and 10% less for two pressing than before the boot, and 4% more dribbling: parts out of each other's reach are no longer compared.
+
+Scanned feet: R. Schuster, "Foot shape, deformation and plantar aponeurosis stiffness", The University of Queensland (data collection, doi [10.48610/a559c92](https://doi.org/10.48610/a559c92)), re-used with acknowledgement; drawn here from the scans. Studs: [Appl Bionics Biomech 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5480019). Upper: doi 10.1088/1757-899X/50/1/012028.
 
 ![Hands](images/fix_hands.jpg)
 
@@ -55,8 +59,16 @@ A hand bends, tilts and twists at the wrist within measured ranges, has its own 
 
 **Balance and spin** come from the pose (`body.weigh`): each part's share of the mass, centre and radii of gyration from de Leva 1996, on the collision bones, every tick. A standing 76 kg body comes to 1.30 kg m² about its long axis (measured: 1.2-1.4) with its centre at 56.6% of its height in boots; running, 1.4-4.5 as its limbs go out and in. That inertia replaces the fixed 1.2, and an estimate for bodies in the air. Pushes turn a body about its real centre, how far its feet can hold it is measured from there, and a turn speeds up as the limbs come in. A jogger clipped from the side used to spin at 2-4 rad/s and now does at 0.2-1.1; a player holding another back leans away and keeps his feet, where both used to go down. How hard a knock topples a standing player has not moved: about 2 m/s, give or take a few tenths by where in the stride it lands. A foot stopped in mid-swing also stays where it is, where its ankle used to jump by up to 20 cm in one tick.
 
+![How hard the body is, front, side and back](images/fix_firm.png)
+
+**How hard each spot is** (`body.firmness`, drawn by `draw.py firm`): 10 kN/m on the belly to 150 on the skull, by region from ISO/TS 15066. Bone lies under the skin only at the elbow's point and the kneecap (44 mm across, measured); the inside of the elbow, the back of the knee and the calf are muscle. Estimates: that those two are as hard as the skull, the elbow point's 25 mm, how far the soft spots reach.
+
+- The ball (35 kN/m, springs back with .8 of its speed) and the spot it hits are squashed by the same push, and only the ball gives it back. That makes .72 off a forehead, where players' headers gave .7 +- .11, with nothing fitted; every part gave .55 before. A 15 m/s ball now leaves a kneecap at 9.4 m/s (was 7.0), a forehead at 8.8 (6.4), a chest at 7.2 (7.7) and a belly at 5.4 (7.9). `ball.py` is unchanged. Boots keep the one value the touches are planned with.
+- A knock hurts as the push it would make: by its speed, by how hard both spots are, and by the limb's own swing. Heads meeting at 4 m/s hurt as a shoulder does at 9. Bodies push each other as hard as before, as an elbow folds.
+
 Not right yet:
 
+- A hurt shows only once a player is down; standing, nobody winces yet.
 - A tumbling body still rolls with fixed inertias, more or less by how far it is curled up. The limbs' own swing does not turn the body.
 - An arm makes no forearm bar against someone squarely behind (more than about 50° behind the shoulder).
 - The arms do not themselves add height to a jump (measured: 6-10% of its speed); the leap already includes it.

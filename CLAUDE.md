@@ -31,6 +31,7 @@ python3 tools/viz/draw.py strip SCENE OUT.png [step_s] [frames] [offset_s]  # mo
 python3 tools/viz/draw.py solid SCENE OUT.png                               # five moments, side and top views, pushes
 python3 tools/viz/draw.py hands SCENE OUT.png [step_s] [frames] [offset_s]  # close-ups of the first player's hands
 python3 tools/viz/draw.py feet SCENE OUT.png [step_s] [frames] [offset_s]   # close-ups of the first player's left boot, each part its own colour
+python3 tools/viz/draw.py firm SCENE OUT.png [seconds_in]                   # how hard the first player's body is, all over
 python3 tools/viz/draw.py overlap SCENE                                     # deepest body overlap, cm
 ```
 

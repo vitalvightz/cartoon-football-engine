@@ -4,7 +4,7 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from itertools import combinations
-from body import bones, with_hands, move_wrist, lay_hand, WRIST_OFF, build, shoulder_joint, movement_style, STYLE, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, in_front, arm_joints, footing, _settle, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, ANKLE, BOOT_SOLE, FOOT, HIP, HIP_JOINT, ANKLE_PLANTARFLEXION, THIGH, SHIN, SHOULDER, trunk_axis
+from body import bones, firmness, rebound, BONE, with_hands, move_wrist, lay_hand, WRIST_OFF, build, shoulder_joint, movement_style, STYLE, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, in_front, arm_joints, footing, _settle, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, ANKLE, BOOT_SOLE, STUD_TIP, rests_at, FOOT, HIP, HIP_JOINT, ANKLE_PLANTARFLEXION, THIGH, SHIN, SHOULDER, trunk_axis
 import zlib
 
 # Experimental geometry; enable only in isolated validation.
@@ -89,8 +89,8 @@ def touching_companions(event, players, limits, time_origin):
 
 
 def foot_points(zones,name='_foot'):
-    """The spheres at both ends of every part of the feet (heel, balls, toes, instep), which touches are planned from."""
-    return [end for z in zones if z.zone.endswith(name) for end in ((z,) if z.axis is None else (part_at(z,1.),part_at(z,-1.)))]
+    """The spheres at both ends of every part of the feet (heel, balls, toes, instep) but their studs, which touches are planned from."""
+    return [end for z in zones if z.zone.endswith(name) and z.radius!=STUD_TIP for end in ((z,) if z.axis is None else (part_at(z,1.),part_at(z,-1.)))]
 
 
 def part_near(zone,point,time):
@@ -210,15 +210,17 @@ def on_bone(zone,s):
 def pressing(firsts,seconds,motion=None,bare=()):
     """How deep two groups of parts overlap at most, along which horizontal
     direction (from second to first), about which point and, given the
-    parts' own ``motion``, how fast they close there, and how much of it is
-    skin (ids in ``bare``) on cloth; or None."""
+    parts' own ``motion``, how fast they close there, how much of it is skin
+    (ids in ``bare``) on cloth, and which two parts meet deepest, where along
+    each; or None."""
     deepest,nx,ny,total,point,closing,skin=0.,0.,0.,0.,[0.,0.,0.],[0.,0.],0.
     seconds=in_reach(firsts,seconds); firsts=in_reach(seconds,firsts)
     for a in firsts:
         for b in seconds:
             for s,t,(dx,dy,dz),distance,counts in meeting(a,b):
                 depth=a.radius+b.radius-distance
-                deepest=max(deepest,depth); depth*=counts
+                if depth>deepest: deepest,where=depth,(a,s,b,t)
+                depth*=counts
                 nx+=depth*dx/distance; ny+=depth*dy/distance; total+=depth
                 for k,(u,v) in enumerate(zip(on_bone(a,s),on_bone(b,t))): point[k]+=depth*(u+v)/2
                 if (id(a) in bare)!=(id(b) in bare): skin+=depth
@@ -226,7 +228,7 @@ def pressing(firsts,seconds,motion=None,bare=()):
                     own,others=motion(a,s),motion(b,t)
                     for k in (0,1): closing[k]+=depth*(others[k]-own[k])
     # The overlaps' mean direction; its length is how much of it is horizontal.
-    return (deepest,(nx/total,ny/total),tuple(p/total for p in point),(closing[0]*nx+closing[1]*ny)/total**2,skin/total) if total else None
+    return (deepest,(nx/total,ny/total),tuple(p/total for p in point),(closing[0]*nx+closing[1]*ny)/total**2,skin/total,where) if total else None
 
 
 def moving(was,now,dt):
@@ -651,6 +653,15 @@ def give_way(players,near,zones,time,dt):
     return out
 
 
+def hurts_like(speed,one,other):
+    """The speed (m/s) at which two bodies as firm as most would press as hard
+    as these two spots (N/m) do at ``speed``: the push grows with the speed
+    and the root of how hard both are."""
+    return speed*math.sqrt(one*other/(one+other)/CONTACT_STIFFNESS)
+
+
+# Below this no two spots hurt: the hardest two press as HURTFUL's slowest at it.
+HURTS_AT_LEAST=HURTFUL[0]/hurts_like(1.,BONE,BONE)
 HOP_SIGHT=9.   # m; no hop starts further off than this
 
 
@@ -667,6 +678,10 @@ def press_players(players, time, dt, before, limits, ball=None):
     def body(key):
         if key not in bodies: bodies[key]=body_parts(players[key],zones(key))
         return bodies[key]
+    hard={}
+    def firm(key):
+        if key not in hard: hard[key]=firmness(zones(key),players[key].height,body_frame(players[key].facing)[0])
+        return hard[key]
     moves={}
     def motion(zone,s=0.):
         # The surface's own velocity: body, stride and foot action together.
@@ -736,13 +751,19 @@ def press_players(players, time, dt, before, limits, ball=None):
             if one is legs[0] and any(p.dive is not None and p.dive.lead and p.dive.trail!='fold' for p in (first,second)):
                 # Straight locked legs do not give: the whole body is behind them.
                 stiffness=CONTACT_STIFFNESS
-            depth,normal,(*point,height),met,skin=touch
+            depth,normal,(*point,height),met,skin,(part,s,rival,t)=touch
             noticed[a,b]=noticed[b,a]=True
             # How far the push passes to the left of each body's long axis.
             arms=[(point[0]-p.middle[0])*normal[1]-(point[1]-p.middle[1])*normal[0] for p in (first,second)]
             # Legs swing far faster than the bodies they belong to.
             speed=met if one is legs[0] else sum(v*n for v,n in zip(closing,normal))+second.spin*arms[1]-first.spin*arms[0]
-            for key in (a,b): feel(key,min(zones(key),key=lambda z:room(z,(*point,height))).zone,speed)
+            # An arm, head or leg strikes as fast as it is itself swung.
+            strikes=speed if one is firm_a and other is firm_b else max(speed,sum((v-u)*n for u,v,n in zip(motion(part,s),motion(rival,t),normal)))
+            if strikes>HURTS_AT_LEAST:
+                # A sharp elbow or a head hurts where a shoulder would not.
+                mine,yours=on_bone(part,s),on_bone(rival,t)
+                hurts=hurts_like(strikes,firm(a)(part,yours),firm(b)(rival,mine))
+                feel(a,part.zone,hurts); feel(b,rival.zone,hurts)
             force=stiffness*max(0.,depth+CONTACT_DAMPING/CONTACT_STIFFNESS*speed*min(1.,depth/SETTLED_DEPTH))
             impulse=tuple(force*n*dt for n in normal)
             pushes.setdefault(a,[]).append((impulse,height,force*dt*arms[0]))
@@ -1176,7 +1197,7 @@ def slide_turn(dive,vector,time,inverse=False):
 def grounded_shift(key,player,time,points=None):
     """Height a dive adds to the standing body: flight, then lying on the turf.
 
-    ``points`` are the turned (centre, radius) of the body it lifts clear of
+    ``points`` are the turned (centre, height it rests at) of the body it lifts clear of
     the ground, by default the standing layout's.
     """
     dive=player.dive
@@ -1203,7 +1224,7 @@ def dive_points(zones,player,time):
         if player.dive.lead and not zone.zone.endswith(('_foot','_shin','_thigh')): return slide_turn(player.dive,vector,time)
         return player.dive.rotate(vector,time)
     # A bone turns with its two ends, and lies on whichever is lower.
-    return [(tuple(a+v for a,v in zip(hip,turned(zone,on_bone(zone,s)))),zone.radius) for zone in zones for s in ((0.,) if zone.axis is None else (1.,-1.))]
+    return [(tuple(a+v for a,v in zip(hip,turned(zone,on_bone(zone,s)))),rests_at(zone)) for zone in zones for s in ((0.,) if zone.axis is None else (1.,-1.))]
 
 
 def dive_zones(zones,player,time):
@@ -1436,7 +1457,7 @@ def build_dive(key,player,launch,speed,direction,rotation_rate,recovery=.45):
              standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),
                                     replace(player.pose,facing=player.facing) if player.pose else player.facing,player.height))
     hip=(*player.position,HIP_CENTRE*player.height)
-    relative=[(tuple(a-b for a,b in zip(on_bone(z,s),hip)),z.radius) for z in neutral for s in ((0.,) if z.axis is None else (-1.,1.))]
+    relative=[(tuple(a-b for a,b in zip(on_bone(z,s),hip)),rests_at(z)) for z in neutral for s in ((0.,) if z.axis is None else (-1.,1.))]
     trial=Dive(launch,speed,direction,rotation_rate,launch+2*speed/GRAVITY+1.,recovery)
     def clearance(dt):
         displacement,_=trial.sample(launch+dt)
@@ -1946,10 +1967,22 @@ def retains_reach(ball,players,key,zone_name,time,limits):
             and not contested_contact(ball,players,key,time))
 
 
-def resolve_contact(state,event,mass_bound,surface=DEFAULT_SURFACE):
+def surface_bounce(state,event,player,time):
+    """How springy ``player`` is just where the ball meets them, or None for
+    the engine's one value for all; a boot is not skin."""
+    if not CONNECTED_LEG_GEOMETRY or player.gait is None or event['zone'].endswith('_foot'): return None
+    zones=body_zones(event['player'],player,time)
+    zone=min((z for z in zones if z.zone==event['zone']),key=lambda z:room(z,state.position),default=None)
+    if zone is None: return None
+    passive=player_contact_restitution({})
+    return rebound(firmness(zones,player.height,body_frame(player.facing)[0])(zone,state.position))*player_contact_restitution(event)/passive
+
+
+def resolve_contact(state,event,mass_bound,surface=DEFAULT_SURFACE,players=None,time=None):
     masses=event['body_mass_range']
     mass=sum(masses)/2 if mass_bound=='mid_mass' else masses[mass_bound=='max_mass']
-    velocity,spin=player_contact_response(state,event,mass,surface=surface)
+    bounce=surface_bounce(state,event,players[event['player']],time) if players else None
+    velocity,spin=player_contact_response(state,event,mass,restitution=bounce,surface=surface)
     return replace(state,velocity=velocity,spin=spin)
 
 
@@ -2010,7 +2043,7 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
             # coefficient, not a roll.
             if contact.get('action') in ('foot_control','sole_control','ground_receive','chest_control','thigh_control','header'):
                 surface=replace(surface,sliding=True)
-            state=resolve_contact(state,contact,mass_bound,surface)
+            state=resolve_contact(state,contact,mass_bound,surface,players,time_origin+state.elapsed)
             key=contact['player']
             # A passive rebound off the receiver's own body does not erase
             # their deliberate reception; another player or deliberate action does.
@@ -2206,7 +2239,7 @@ def left_with(ball,key,player,time_origin,limits,surface):
         ball,players,events=advance_tick(ball,players,limits=limits,body_contacts=True,exclude=excluded,time_origin=time_origin,surface=surface)
         for event in events:
             if event['kind']!='player_contact': continue
-            ball=resolve_contact(ball,consume_deliberate(event,players,used),'mid_mass',surface)
+            ball=resolve_contact(ball,consume_deliberate(event,players,used),'mid_mass',surface,players,time_origin+ball.elapsed)
             excluded={key}; released[key]=ball.elapsed
     return math.dist(ball.position[:2],players[key].position)
 
@@ -2874,7 +2907,7 @@ def plan_sole_touch(ball,player,key,wanted,*,quality,delay,limits,time_origin,su
         point=path.position_at(min(path.end_time,touch-time_origin))
         if point[2]>BALL_RADIUS+1e-8 or path.final.position[2]>BALL_RADIUS+1e-8: return player,None
         future=player.advance(now,ready+2*segment,**limits)
-        feet=foot_points(body_zones(key,future,ready+2*segment,include_control=False))
+        neutral=body_zones(key,future,ready+2*segment,include_control=False); feet=foot_points(neutral)
         if not feet: return player,None
         foot=min(feet,key=lambda z:math.dist(z.centre,point))
         later=player.advance(now,ready+2*segment+PHYSICS_DT,**limits)
@@ -2889,8 +2922,8 @@ def plan_sole_touch(ball,player,key,wanted,*,quality,delay,limits,time_origin,su
         press=wanted_press
     else:
         return player,None
-    # Its sole comes down on the ball, whichever part of the foot is over it.
-    z_touch=BALL_RADIUS+BALL_RADIUS+foot.centre[2]-min(z.centre[2]-z.radius for z in feet if z.zone==foot.zone)
+    # Its sole comes down on the ball, studs first, whichever part of the foot is over it.
+    z_touch=BALL_RADIUS+BALL_RADIUS+foot.centre[2]-min(z.centre[2]-abs(z.axis[2] if z.axis else 0.)-z.radius for z in neutral if z.zone==foot.zone)
     if CONNECTED_LEG_GEOMETRY and future.gait is not None:
         # An action's foot rides with the hips, a little into the turf when they are low.
         z_touch+=(ANKLE-.04)*future.height-future.lowered
@@ -3135,7 +3168,7 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                 # confers control; reach alone decides whether it continues.
                 control.contact(event,event.get('action') in ('dribble_touch','foot_control','sole_control','ground_receive','tackle_contact'))
                 contacts.append(event);last=event
-                ball=resolve_contact(ball,event,mass_bound,surface);excluded.add(event['player'])
+                ball=resolve_contact(ball,event,mass_bound,surface,players,time_origin+ball.elapsed);excluded.add(event['player'])
                 resolved[event['player']]=ball.elapsed
             elif event['kind'] not in ('ground','goal_frame'):
                 terminal=event
