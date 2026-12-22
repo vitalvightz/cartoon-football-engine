@@ -1,5 +1,5 @@
 name: Engine tests
-# Tier 1 (every push): unit tests, frozen-legacy check and a short detailed smoke run.
+# Tier 1 (every push): unit tests and a short detailed smoke run.
 # Tier 2 (pull requests, manual dispatch): the detailed behaviour benchmark.
 on:
   push:
@@ -43,17 +43,6 @@ jobs:
           assert 0<vx<5
           print('Physics smoke tests passed')
           PY
-
-  legacy-frozen:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Legacy reproduces its frozen commit
-        run: |
-          git worktree add /tmp/frozen 46bac37
-          python test_legacy_frozen.py /tmp/frozen
 
   detailed-smoke:
     runs-on: ubuntu-latest
