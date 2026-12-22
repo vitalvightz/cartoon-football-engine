@@ -1513,7 +1513,7 @@ def _knee_flexion(zones,side):
 
 # Which ends of the boot's parts lie at the balls of the big and little toe,
 # the tip, the roots of those toes and the heel, in the order _boot gives them.
-BALL_IN, BALL_OUT, TIP, TOE_IN, TOE_OUT, HEEL = 0, 2, 4, 5, 9, -1
+BALL_IN, BALL_OUT, TIP, TOE_IN, TOE_OUT, HEEL = 0, 2, 4, 5, 7, 11
 
 
 def _ends(parts):

@@ -143,6 +143,15 @@ def body_parts(player,zones):
     return firm,limbs
 
 
+def in_reach(parts,others):
+    """Those of ``others`` near enough to touch any of ``parts``: the rest lie outside a ball round them all."""
+    if not parts: return []
+    span=lambda z: z.radius+(math.hypot(*z.axis) if z.axis else 0.)
+    middle=tuple(sum(z.centre[k] for z in parts)/len(parts) for k in range(3))
+    far=max(math.dist(middle,z.centre)+span(z) for z in parts)
+    return [z for z in others if math.dist(middle,z.centre)<far+span(z)]
+
+
 def meeting(a,b,margin=0.):
     """Where two parts are within ``margin`` of touching: [(where on a, where
     on b, apart (dx, dy, dz), distance, how much it counts)], at the ends of
@@ -204,6 +213,7 @@ def pressing(firsts,seconds,motion=None,bare=()):
     parts' own ``motion``, how fast they close there, and how much of it is
     skin (ids in ``bare``) on cloth; or None."""
     deepest,nx,ny,total,point,closing,skin=0.,0.,0.,0.,[0.,0.,0.],[0.,0.],0.
+    seconds=in_reach(firsts,seconds); firsts=in_reach(seconds,firsts)
     for a in firsts:
         for b in seconds:
             for s,t,(dx,dy,dz),distance,counts in meeting(a,b):
@@ -265,9 +275,10 @@ def caught_leg(player,limbs,other,blocks,time,motion):
     swinging one, or that ``other``'s fallen body runs into and, for as
     long as it is in the way, takes along by ``swept``."""
     if player.jump is not None or player.dive is not None: return None
-    for zone in limbs:
-        side,_,part=zone.zone.partition('_')
-        if part not in ('foot','shin'): continue
+    lower=[z for z in limbs if z.zone.endswith(('_foot','_shin'))]
+    blocks=in_reach(lower,blocks)
+    for zone in in_reach(blocks,lower):
+        side=zone.zone.partition('_')[0]
         for block in blocks:
             s,t,between,distance,_=min(meeting(zone,block,-CAUGHT),key=lambda m:m[3],default=(0.,0.,(0.,0.),0.,0.))
             apart=math.hypot(*between[:2])
@@ -593,7 +604,7 @@ def give_way(players,near,zones,time,dt):
                 length=math.dist(root,end) or 1.
                 worst=None
                 for rival in near[key]:
-                    for block in zones(rival):
+                    for block in in_reach(parts,zones(rival)):
                         for z in parts:
                             # A hand lands on the body it goes for.
                             if hand and rival==hand.player and z.zone.endswith('_hand') and block.zone in ('torso','chest'): continue
