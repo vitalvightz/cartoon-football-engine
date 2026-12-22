@@ -128,17 +128,8 @@ def hip_angles(hip, knee, forward, side):
 
 
 def solve_leg(hip, target, floor, upper, lower, forward, side, bend=None):
-    """(knee, ankle) of a leg to ``target``. With no ``floor`` the body is off
-    its feet: the ankle goes wherever hip and knee let it, not only below."""
-    if floor is None:
-        ankle=target
-        gone=[t-h for h,t in zip(hip,target)]
-        ahead=gone[0]*forward[0]+gone[1]*forward[1]; size=math.hypot(ahead,gone[2]) or 1.
-        # The knee bends forwards of the line from hip to ankle.
-        bend=(-gone[2]/size*forward[0],-gone[2]/size*forward[1],ahead/size)
-    else:
-        ankle=leg_target(hip,target,floor,upper,lower,forward)
-        bend=(*(bend or forward)[:2],0.)
+    ankle=leg_target(hip,target,floor,upper,lower,forward)
+    bend=(*(bend or forward)[:2],0.)
 
     def solve(at):
         return solve_limb(hip,at,bend,upper,lower,max_bend=KNEE_FLEXION)
@@ -152,7 +143,7 @@ def solve_leg(hip, target, floor, upper, lower, forward, side, bend=None):
         return knee,end
     # Shorten the requested excursion towards a grounded stance. Re-solve
     # both segments so a joint limit cannot separate the ankle from the knee.
-    rest=(hip[0],hip[1],hip[2]-.999*(upper+lower)) if floor is None else leg_target(hip,(hip[0],hip[1],floor),floor,upper,lower,forward)
+    rest=leg_target(hip,(hip[0],hip[1],floor),floor,upper,lower,forward)
     knee,end=solve(rest)
     low,high=0.,1.
     for _ in range(18):
@@ -165,6 +156,35 @@ def solve_leg(hip, target, floor, upper, lower, forward, side, bend=None):
         else:
             high=mid
     return knee,end
+
+
+def folded_leg(hip, target, upper, lower, forward, side):
+    """(knee, ankle) of the leg of a body off its feet, as near ``target`` as
+    hip and knee bend. Their angles are held within range one by one, so
+    they change evenly wherever the foot is, beside or above the hip too."""
+    x,y,up = (t-h for h,t in zip(hip,target))
+    out = (-forward[1],forward[0]) if side=='left' else (forward[1],-forward[0])
+    ahead = x*forward[0]+y*forward[1]
+    away = max(-.99,min(.99,(x*out[0]+y*out[1])/(upper+lower)))
+    away = max(HIP_ABDUCTION[0],min(HIP_ABDUCTION[1],math.asin(away)))
+    ahead,up = ahead/math.cos(away),up/math.cos(away)
+    # Nearer the hip than a folded knee brings it, the leg folds under the body.
+    folded = math.sqrt(upper**2+lower**2+2*upper*lower*math.cos(KNEE_FLEXION))
+    if math.hypot(ahead,up)<folded: up = -math.sqrt(folded**2-ahead**2)
+    distance = max(1e-6,min(.9999*(upper+lower),math.hypot(ahead,up)))
+    # From hanging down, forward positive; a foot above the hip is behind it.
+    towards = math.atan2(ahead,-up)
+    if towards>math.radians(150): towards-=2*math.pi
+    inside = max(-1.,min(1.,(upper**2+distance**2-lower**2)/(2*upper*distance)))
+    thigh = max(HIP_FLEXION[0],min(HIP_FLEXION[1],towards+math.acos(inside)))
+    gone = ahead-upper*math.sin(thigh),-up-upper*math.cos(thigh)
+    # The shin points at the foot from there, as far as the knee folds.
+    knee = max(0.,min(KNEE_FLEXION,math.remainder(thigh-math.atan2(*gone)-KNEE_FLEXION/2,2*math.pi)+KNEE_FLEXION/2))
+    def bone(angle,length):
+        flat,tall = length*math.cos(away)*math.sin(angle),length*math.cos(away)*math.cos(angle)
+        return tuple(flat*f+length*math.sin(away)*o for f,o in zip(forward,out))+(-tall,)
+    bent = tuple(h+v for h,v in zip(hip,bone(thigh,upper)))
+    return bent,tuple(k+v for k,v in zip(bent,bone(thigh-knee,lower)))
 
 
 def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None, foot_pitch=None, bend=None, fallen=None):
@@ -191,7 +211,11 @@ def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None
     inward=(LAYOUT_HIP-HIP_JOINT)*height*(1 if side=='left' else -1)
     hip=(hip[0]+inward*forward[1],hip[1]-inward*forward[0],hip[2])
     # The ankle never sinks below its standing height in a boot.
-    knee,end=solve_leg(hip,target,ground+ankle_height(height) if fallen is None else None,upper,lower,forward,side,bend)
+    if fallen is None or fallen[1]:
+        knee,end=solve_leg(hip,target,ground+ankle_height(height),upper,lower,forward,side,bend)
+    if fallen is not None:
+        if fallen[1]: target=tuple(t+fallen[1]*(e-t) for t,e in zip(target,end))
+        knee,end=folded_leg(hip,target,upper,lower,forward,side)
     from dataclasses import replace
     shin_axis=tuple(k-e for k,e in zip(knee,end))
     pitch,roll=ankle_tilt(shin_axis,forward,1.,1.,side,fallen[0] if fallen else 0.)
@@ -264,7 +288,8 @@ def connected_arms(zones, forward, swing=None, reaching=None):
     ``swing`` maps a side to (shoulder, elbow) angles of a gait's arm swing:
     the upper arm turns forward from hanging along the trunk by the first,
     the forearm further forward by the second; the elbow points back.
-    ``reaching`` maps a side to (hand target, share of the way there).
+    ``reaching`` maps a side to (hand target, share of the way there) and, if
+    not a little behind the arm, how far ahead of it the elbow bends.
     """
     from dataclasses import replace
     out = list(zones)
@@ -357,9 +382,10 @@ def connected_arms(zones, forward, swing=None, reaching=None):
         elbow, wrist = carried or towards(target)
         if reached:
             # Each bone turns from where it is carried to where the reach has it.
-            point, share = reached
+            point, share, *ahead_of = reached
+            ahead_of = ahead_of[0] if ahead_of else -.3
             # Reaching out, the elbow hangs below the arm, a little out and back.
-            bend = tuple(d+.6*o-.3*f for d,o,f in zip(rest, outward, (*forward[:2], 0.)))
+            bend = tuple(d+.6*o+ahead_of*f for d,o,f in zip(rest, outward, (*forward[:2], 0.)))
             there = towards(point)
             bent = tuple(s+v for s,v in zip(shoulder, _between((shoulder, shoulder), elbow, there[0], share)))
             wrist = tuple(e+v for e,v in zip(bent, _between((elbow, there[0]), wrist, there[1], share)))
@@ -684,6 +710,10 @@ class Gait:
     posture: tuple = (0.,)*7
     posture_rate: tuple = (0.,)*7
     swing: float = MAX_SWING      # longest its feet stay in the air now, s
+    # How far it is being thrown off balance (forward, right), 1 when no step
+    # can save it, as its arms answer it; and how fast that changes, 1/s.
+    thrown: tuple = (0., 0.)
+    thrown_rate: tuple = (0., 0.)
 
 
 # Runners carry the trunk about 5-10° forward at a steady speed.
@@ -1087,7 +1117,8 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
     rate = _rate(gait, math.hypot(*velocity), height, side)
     if foot.lift is not None and not rate:
         return gait
-    pitch = gait_foot(gait, side, position, velocity, facing, height, time, pelvis_drop(gait, position, velocity, facing, height, time))[1]
+    drop = pelvis_drop(gait, position, velocity, facing, height, time)
+    pitch = gait_foot(gait, side, position, velocity, facing, height, time, drop)[1]
     if foot.lift is None:
         # Swept off the turf, it starts its next step.
         at = dict(SIDES)[side]
@@ -1097,6 +1128,8 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
             land = min(land, gait.phase+rate*gait.swing)
         return replace(gait, **{side: replace(foot, lift=gait.phase, land=land, landed=None, pitch=pitch)})
     point, _, z = _foot_path(gait, side, position, velocity, facing, height, time, True)
+    # However often it is caught, thigh level and knee folded is as high as it goes.
+    z = min(z, (HIP-SHIN*math.sin(KNEE_FLEXION))*height-drop)
     if swept is not None:
         point = tuple(p+swept*n for p,n in zip(point, normal))
         return replace(gait, **{side: replace(foot, anchor=point, lift=gait.phase, land=gait.phase+(rate*gait.swing or .25), pitch=pitch, caught=z)})
@@ -1379,6 +1412,12 @@ WALK_SWING, RUN_SWING, SPRINT_SWING = map(math.radians, (14, 30, 50))
 # the norm at no balance to .7 at the most.
 BALANCE_ARM = math.radians(45)
 ARM_BALANCE = (1.3, .7)
+# Losing its balance altogether, a body throws its arms out and forward with
+# the elbows opening, most on the side away from the fall (shoulder muscles
+# within .1 s, larger opposite the tripped side, Pijnappels et al. 2010; the
+# arms take up 13% of the body's rotation, Roos et al. 2007). The angles are
+# estimates from falls on film: (away side out, near side out, forward).
+THROWN_ARMS = tuple(map(math.radians, (80, 45, 50)))
 
 
 # The trunk turns into a curve ahead of the hips, towards where the body is
@@ -1416,6 +1455,15 @@ def arm_swing(gait, height):
     left, right, elbow, other_elbow = gait.arms or _arm_angles(gait, height)
     width = gait.style.arm_width
     out_left, out_right = balance_arms(gait, height)
+    if any(gait.thrown):
+        away, near, forward = THROWN_ARMS
+        ahead, across = gait.thrown
+        size = min(1., math.hypot(ahead, across))
+        right_share = (1-across/math.hypot(ahead, across))/2    # 1: thrown to its left
+        out_left = max(out_left, size*(away+right_share*(near-away)))
+        out_right = max(out_right, size*(near+right_share*(away-near)))
+        left, right = (a+size*(.5+.5*abs(ahead))*(forward-a) for a in (left, right))
+        elbow, other_elbow = (e*(1-.6*size) for e in (elbow, other_elbow))
     return {'left': (left, elbow, width, gait.style.shoulder_width+out_left),
             'right': (right, other_elbow, width, gait.style.shoulder_width+out_right)}
 
@@ -1461,6 +1509,10 @@ def foot_yaw(gait, side, facing):
 SWING_HEIGHT, LANDING_SPEED = .1, .25
 
 
+# Fastest a leg swings a crossed foot back over to its own side (m/s; an estimate).
+CROSS_SPEED = 8.
+
+
 def foot_point(gait, side, position, velocity, facing, height, radius, time=None):
     """Ankle target of one foot now: on the pitch or in its swing.
 
@@ -1489,7 +1541,9 @@ def foot_point(gait, side, position, velocity, facing, height, radius, time=None
     # How far something has thrown it off that way is on top, as it lands.
     line = tuple(a+blend*(b-o-a) for a,b,o in zip(foot.anchor, target, foot.astray))
     beside = own_side(line, side, position, velocity, facing, height, HIP_JOINT*math.sin(math.pi*s))
-    away = _smooth(s/.1)
+    # From far across, it takes the time a leg swings over in.
+    over = 1.5*math.dist(line, beside)*rate/((foot.land-foot.lift)*CROSS_SPEED)
+    away = _smooth(s/max(.1, min(1., over)))
     point = tuple(p+away*(q-p)+blend*o for p,q,o in zip(line, beside, foot.astray))
     return (*point, radius+lift)
 
