@@ -339,6 +339,13 @@ class Dive:
     # What its other leg does: 'fold' under, go in 'along' with the lead, or
     # 'apart' from it to close on whatever is between them.
     trail: str = 'fold'
+    # Its feet: 0 toes pointed, 1 pulled up square to the shin, studs first.
+    toes: float = 0.
+    # Where the folded leg went, from the stride it left: 0 under the seat,
+    # 1 out to the side, straighter.
+    tuck: float = 0.
+    # How far its leading foot is turned round the ball, left positive (rad).
+    turn: float = 0.
 
     def __post_init__(self):
         if (len(self.direction)!=2 or len(self.push)!=2 or not all(math.isfinite(x) for x in

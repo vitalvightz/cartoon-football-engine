@@ -1,5 +1,6 @@
 import math
 import unittest
+import unittest.mock
 from dataclasses import replace
 from unittest.mock import patch
 from body import solve_limb, arm_joints, UPPER_ARM, FOREARM
@@ -552,6 +553,10 @@ class PlayerContactTests(unittest.TestCase):
             slow=with_gait('a',self.player(16.8,34.,3.,0.,(20.,34.),0.),0.)
             self.assertIs(plan_ground_touch(BallState((20.,34.,BALL_RADIUS)),slow,'a',(0.,1.),action='tackle_contact',quality=.75,
                                             delay=.02,limits=limits,time_origin=0.,surface=DEFAULT_SURFACE,technique='sliding'),slow)
+            # Part of a stride later the other leg is the one in the air.
+            later=with_gait('a',self.player(18.,34.,4.5,0.,(20.,34.),0.),0.)
+            leads.add(plan_ground_touch(BallState((20.,34.,BALL_RADIUS)),later,'a',(0.,1.),action='tackle_contact',quality=.75,
+                                        delay=.2,limits=limits,time_origin=0.,surface=DEFAULT_SURFACE,technique='sliding').dive.lead)
         self.assertEqual(lies,sorted(lies))
         self.assertGreater(lies[-1],lies[0]+.3)
         self.assertEqual(leads,{'left','right'})
@@ -580,6 +585,61 @@ class PlayerContactTests(unittest.TestCase):
             self.assertTrue(both and fell,trail)
             fell,both,_=self.slide_into(trail,34.35)
             self.assertFalse(both or fell,trail)
+
+    def slide_alone(self, ball, speed=5., still=None, secs=2.4, **how):
+        """The planned slider of a slide at ``ball`` and the clock's
+        (time, slider, ball) of it."""
+        import physics_clock as pc
+        from ball import DEFAULT_SURFACE
+        with unittest.mock.patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            slider=pc.with_gait('a',self.player(20.,34.,speed,0.,still or (60.,34.),0.),0.)
+            slider=pc.plan_ground_touch(ball,slider,'a',(1.,0.),action='tackle_contact',quality=.75,delay=.02,limits=self.limits,
+                                        time_origin=0.,surface=DEFAULT_SURFACE,technique='sliding',**how)
+            players,rows,out,freed,used={'a':slider},[],set(),{},{}
+            while slider.dive and ball.elapsed<secs:
+                at=ball.elapsed
+                out=pc.overlapping(ball,players,out,at,self.limits,release=freed,hold={k for k,t in freed.items() if t==at})
+                ball,players,events=pc.advance_tick(ball,players,limits=self.limits,body_contacts=True,exclude=out)
+                for event in events:
+                    if event['kind']=='player_contact':
+                        ball=pc.resolve_contact(ball,pc.consume_deliberate(event,players,used),'mid_mass',DEFAULT_SURFACE); out={'a'}; freed['a']=ball.elapsed
+                rows.append((ball.elapsed,pc.body_zones('a',players['a'],ball.elapsed),players['a'],ball))
+        return slider,rows
+
+    def test_a_hook_slide_comes_up_with_a_ball_that_ran_with_it(self):
+        from ball import BallState, BALL_RADIUS
+        ends={}
+        for keep in (True,False):
+            slider,rows=self.slide_alone(BallState((21.2,33.5,BALL_RADIUS),(4.5,0.,0.)),keep=keep)
+            self.assertIsNotNone(slider.dive)
+            rising=next(r for r in rows if r[0]>=slider.dive.ready_at-slider.dive.rising)
+            ends[keep]=math.dist(rising[3].position[:2],rising[2].position)
+            for (_,was,_,_),(at,now,_,_) in zip(rows,rows[1:]):
+                self.assertLess(max(math.dist(a.centre,b.centre) for a,b in zip(was,now))*240,30,at)
+        self.assertLess(ends[True],1.83)        # a step away; played on, it is gone
+        self.assertGreater(ends[False],3.)
+
+    def test_a_hook_is_not_forced(self):
+        from ball import BallState, BALL_RADIUS
+        # A ball it cannot get a foot in front of is played as any slide would.
+        slider,_=self.slide_alone(BallState((22.,34.,BALL_RADIUS)),keep=True,secs=0.)
+        self.assertTrue(slider.dive is None or not slider.dive.turn)
+
+    def test_toes_and_height_of_a_slide_are_the_players_own(self):
+        from ball import BallState, BALL_RADIUS
+        def slide(**how):
+            slider,rows=self.slide_alone(BallState((22.8,34.,BALL_RADIUS)),speed=6.,still=(22.8,34.),secs=1.,**how)
+            lead=slider.dive.lead
+            clear=sum(min(z.centre[2]-z.radius for z in zones)>.03 for at,zones,_,_ in rows if at<slider.dive.landing_at)/240
+            lying=next(zones for at,zones,_,_ in rows if at>slider.dive.landing_at+.2)
+            foot=[z.centre for z in lying if z.zone==lead+'_foot']; shin=[z.centre for z in lying if z.zone==lead+'_shin']
+            leg=max(((a,b) for a in shin for b in shin),key=lambda p: math.dist(*p)); leg=leg if leg[0][0]<leg[1][0] else leg[::-1]
+            boot=max(((a,b) for a in foot for b in foot),key=lambda p: math.dist(*p)); boot=boot if boot[0][2]<boot[1][2] else boot[::-1]
+            u,v=(tuple((b-a)/math.dist(*p) for a,b in zip(*p)) for p in (leg,boot))
+            return clear,math.degrees(math.acos(min(1.,abs(sum(a*b for a,b in zip(u,v))))))
+        clean,rash=slide(),slide(leap=1.5,studs=1.)
+        self.assertGreater(rash[0],clean[0]+.15)        # s off the floor
+        self.assertGreater(rash[1],clean[1]+25)         # deg, boot to shin
 
     def test_a_lunge_adds_only_what_the_leg_can_push(self):
         slow,fast=(self.slide_into('fold',34.6,1.,v)[2]-v for v in (4.5,6.5))
