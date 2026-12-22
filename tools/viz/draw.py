@@ -43,7 +43,7 @@ def firm_map(k,p,t,W=430,H=760):
         rows=[(0.,l*size,1.) for l in np.linspace(-1,1,max(2,int(size/.002)))]+[(q,math.copysign(size,q),math.cos(q)) for q in np.linspace(-math.pi/2,math.pi/2,40)]
         for q,along,wide in rows:
             for g in np.linspace(0,math.tau,140,endpoint=False):
-                w=wide*(math.cos(g)*e+math.sin(g)*f)+math.sin(q)*u; at=np.array(z.centre)+along*u+z.radius*w
+                w=wide*(math.cos(g)*e+math.sin(g)*f)+math.sin(q)*u; at=np.array(z.centre)+along*u+(z.radius+(along/size*z.taper if size else 0.))*w
                 pts.append((*at,*w,firm(z,tuple(at))))
     pts=np.array(pts); mid=np.array((*p.position,0.)); pts[:,:3]-=mid; sc=H/2.02; im=Image.new('RGB',(3*W+150,H+30),'white')
     lo,hi=np.array((222,235,247.)),np.array((8,48,107.)); shade=lambda v:lo+np.clip(np.log(v/1e4)/math.log(15),0,1)[...,None]*(hi-lo)
@@ -71,7 +71,7 @@ def caps(k,p,t):
         dress=dict(thigh=((.6,s2),(1.,SKIN)),shin=((.2,SKIN),(1.,s3)),arm=((.6,s1),(1.,SKIN)) if z.zone not in seen else ((1.,SKIN),),foot=((1.,BOOT),)).get(part)
         if part=='torso': dress=((1.,s2 if 'torso' not in seen else s1),)
         dress=dress or ((1.,s1 if part=='chest' else SKIN),); seen.add(z.zone); was=0.
-        thin=min(r,.0165*p.height) if part=='arm' and z.zone in seen_arms else r     # a forearm narrows to the wrist
+        thin=min(r,.0165*p.height) if part=='arm' and z.zone in seen_arms else r-z.taper; r+=z.taper     # a forearm narrows to the wrist
         for upto,col in dress: out.append((mid(a,b,was),mid(a,b,upto),r+(thin-r)*was,r+(thin-r)*upto,lt(col))); was=upto
         if part=='arm': seen_arms.add(z.zone)
     c=lambda a,b,ra,rb,col: out.append((a,b,ra,rb,col))

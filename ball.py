@@ -744,6 +744,7 @@ class MovingContact:
     axis: tuple | None = None
     turn: tuple = (0.,0.,0.)
     swing_turn: tuple = (0.,0.,0.)     # and of that, by its own swing
+    taper: float = 0.   # how much thicker than ``radius`` a bone is at its ``axis`` end, and thinner at its other
 
     def __post_init__(self):
         vectors=(self.centre,self.velocity,self.swing_velocity) if self.axis is None else (self.centre,self.velocity,self.swing_velocity,self.axis,self.turn,self.swing_turn)
@@ -758,29 +759,37 @@ class MovingContact:
             raise ValueError("Invalid contact action")
 
 
-def along_bone(point,centre,axis):
-    """Where on a bone ``point`` is nearest, from -1 to 1 (its ``axis`` end)."""
-    x,y,z=axis
-    return min(1.,max(-1.,((point[0]-centre[0])*x+(point[1]-centre[1])*y+(point[2]-centre[2])*z)/(x*x+y*y+z*z)))
+def along_bone(point,centre,axis,taper=0.):
+    """Where on a bone ``point`` is nearest its surface, from -1 to 1 (its ``axis`` end)."""
+    x,y,z=axis; dx,dy,dz=point[0]-centre[0],point[1]-centre[1],point[2]-centre[2]; square=x*x+y*y+z*z
+    s=(dx*x+dy*y+dz*z)/square
+    # A sloping side is met square to it, so nearer the thick end.
+    if taper: s+=taper*math.sqrt(max(0.,dx*dx+dy*dy+dz*dz-s*s*square)/(square*(square-taper*taper)))
+    return min(1.,max(-1.,s))
+
+
+def thick(zone,s):
+    """A zone's radius at ``s`` along its bone."""
+    return zone.radius+s*zone.taper
 
 
 def part_at(zone,s):
     """The sphere of a capsule at ``s`` along its bone, moving as it does there."""
-    return replace(zone,centre=tuple(c+s*a for c,a in zip(zone.centre,zone.axis)),
+    return replace(zone,centre=tuple(c+s*a for c,a in zip(zone.centre,zone.axis)),radius=thick(zone,s),taper=0.,
                    velocity=tuple(v+s*t for v,t in zip(zone.velocity,zone.turn)),
                    swing_velocity=tuple(v+s*t for v,t in zip(zone.swing_velocity,zone.swing_turn)),axis=None,turn=(0.,0.,0.),swing_turn=(0.,0.,0.))
 
 
 def nearest_part(zone,point):
     """The sphere of a zone nearest to ``point``: itself, unless it is a capsule."""
-    return zone if zone.axis is None else part_at(zone,along_bone(point,zone.centre,zone.axis))
+    return zone if zone.axis is None else part_at(zone,along_bone(point,zone.centre,zone.axis,zone.taper))
 
 
 def room(zone,point):
     """How far ``point`` is from a zone's surface; negative inside it."""
     if zone.axis is None: return math.dist(point,zone.centre)-zone.radius
-    s=along_bone(point,zone.centre,zone.axis)
-    return math.dist(point,tuple(c+s*a for c,a in zip(zone.centre,zone.axis)))-zone.radius
+    s=along_bone(point,zone.centre,zone.axis,zone.taper)
+    return math.dist(point,tuple(c+s*a for c,a in zip(zone.centre,zone.axis)))-thick(zone,s)
 
 
 # Provisional effective collision masses (kg), not anatomical segment masses.
@@ -991,7 +1000,6 @@ def bone_contact(start,end,elapsed,dt,lo,hi,bone):
 
     It steps on by the gap that is left over the fastest it can close, so it
     never steps past the first touch."""
-    reach=BALL_RADIUS+bone.radius
     flight=tuple((b-a)/dt for a,b in zip(start,end))
     fastest=math.dist(flight,bone.velocity)+math.hypot(*bone.turn)
     t=lo
@@ -999,8 +1007,8 @@ def bone_contact(start,end,elapsed,dt,lo,hi,bone):
         point=tuple(a+v*(t-elapsed) for a,v in zip(start,flight))
         centre=tuple(c+v*t for c,v in zip(bone.centre,bone.velocity))
         axis=tuple(a+v*t for a,v in zip(bone.axis,bone.turn))
-        s=along_bone(point,centre,axis)
-        left=math.dist(point,tuple(c+s*a for c,a in zip(centre,axis)))-reach
+        s=along_bone(point,centre,axis,bone.taper)
+        left=math.dist(point,tuple(c+s*a for c,a in zip(centre,axis)))-BALL_RADIUS-thick(bone,s)
         if left<1e-10: return t,part_at(bone,s)
         if not fastest: return None
         t+=left/fastest
@@ -1020,7 +1028,7 @@ def earliest_player_contact(start,end,elapsed,dt,players,*,cull=True):
         b=tuple(p+(q-p)*upper-c-v*hi for p,q,c,v in zip(start,end,player.centre,player.velocity))
         radius=BALL_RADIUS+player.radius
         if player.axis is not None:
-            far=radius+max(math.hypot(*(a+v*t for a,v in zip(player.axis,player.turn))) for t in (lo,hi))
+            far=radius+abs(player.taper)+max(math.hypot(*(a+v*t for a,v in zip(player.axis,player.turn))) for t in (lo,hi))
             if cull and any(min(x,y)>far or max(x,y)<-far for x,y in zip(a,b)): continue
             hit=bone_contact(start,end,elapsed,dt,lo,hi,player)
             if hit is None: continue

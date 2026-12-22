@@ -15,7 +15,7 @@ pi=math.pi; N=None; cl=lambda x,a,b:max(a,min(b,x)); TEST=test_body.PlayerContac
 L=dict(top=8.5,accel=5.5,brake=7.,lateral_accel=6.,turn_rate=math.radians(400),side_speed=4.5,back_speed=5.5)
 def deep(x,y):
     """How far two collision parts are into each other (m); negative apart."""
-    return x.radius+y.radius-min(m[3] for m in pc.meeting(x,y,math.inf))
+    return max(pc.thick(x,m[0])+pc.thick(y,m[1])-m[3] for m in pc.meeting(x,y,math.inf))
 def ath(kg=76,s=75,b=75,h=1.80,agi=75,pace=75,acc=75,stam=75,ant=75,dec=75,fit=100,aggr=75,**more):
     """the engine's own attribute mapping (engine.capacity/abilities)"""
     P_,A_,G_,B_,ST=(x/99 for x in (pace,acc,agi,b,stam))

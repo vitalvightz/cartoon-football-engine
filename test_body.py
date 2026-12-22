@@ -1570,7 +1570,7 @@ def _bone(zones,name,n=0):
 def _lowest(zone):
     """How high a part's lowest point is, if it is one that rests on the turf rather than a stud, which sinks in."""
     from body import rests_at
-    return zone.centre[2]-abs(zone.axis[2] if zone.axis else 0.)-rests_at(zone)
+    return min(zone.centre[2]+s*(zone.axis[2] if zone.axis else 0.)-rests_at(zone,s) for s in (-1.,1.))
 
 
 def _pelvis(row):
@@ -2524,6 +2524,26 @@ class BodyShapeTests(unittest.TestCase):
         across=[abs(z.centre[1]-34.)+abs(z.axis[1])+z.radius for z in zones]
         self.assertAlmostEqual(2*max(across),.517,delta=.03)
 
+    def test_a_shin_narrows_evenly_to_an_ankle_that_lies_to_the_inside(self):
+        from ball import room
+        from body import SHIN_INSIDE
+        import physics_clock as pc
+        real=pc.bones
+        with patch.object(pc,'bones',lambda zones,height,mass,limbs: real(zones,height,mass)): zones=self.body()  # the norm's limbs
+        for side,out in (('left',1.),('right',-1.)):
+            shin,=(z for z in zones if z.zone==side+'_shin')
+            low,top=pc.on_bone(shin,-1.),pc.on_bone(shin,1.); low=(low[0],low[1]+out*SHIN_INSIDE*1.8,low[2])
+            def reach(up,way):
+                at=tuple(a+up/math.dist(low,top)*(b-a) for a,b in zip(low,top)); far=0.
+                while room(shin,(at[0],at[1]+far*way,at[2]))<0: far+=.0005
+                return far
+            # 91 scanned feet reach 43 mm to the inside and 30 to the outside of the
+            # ankle 70-110 mm over the sole (Schuster et al.); the joint is 70 over it.
+            for up in (.02,.04):
+                self.assertAlmostEqual(reach(up,-out),.043,delta=.004); self.assertAlmostEqual(reach(up,out),.030,delta=.004)
+            wide=[reach(.04*k,1.)+reach(.04*k,-1.) for k in range(1,11)]
+            for a,b in zip(wide,wide[1:]): self.assertTrue(.001<b-a<.008,wide)
+
     def test_a_heavier_player_is_bigger_everywhere_but_no_taller(self):
         light,heavy=self.body(mass=62.),self.body(mass=95.)
         self.assertEqual([z.zone for z in light],[z.zone for z in heavy])
@@ -3083,6 +3103,35 @@ class CapsuleTests(unittest.TestCase):
                 out=pc.give_way({'a':a,'b':b},{'a':['b']},lambda key: own if key=='a' else (block,),0.,1/240)
                 self.assertEqual(out['a'].aside[0] is not None,gives,s)
                 if gives: self.assertLess(out['a'].aside[0][1],0.)       # away from it
+
+    def test_a_ball_meets_a_tapering_bone_on_its_sloping_side(self):
+        from ball import MovingContact, earliest_player_contact, room, nearest_part, BALL_RADIUS
+        cone=MovingContact('a',(0.,0.,1.),(0.,0.,0.),.05,axis=(0.,0.,.4),taper=.02)
+        # The surface nearest a point is that of the nearest of all the spheres along it.
+        for point in ((.3,0.,1.),(.1,.05,.7),(.2,0.,1.5),(0.,.4,.55),(.06,0.,1.2)):
+            spheres=min(math.dist(point,(0.,0.,1.+.4*k/5000))-.05-.02*k/5000 for k in range(-5000,5001))
+            self.assertAlmostEqual(room(cone,point),spheres,places=6)
+        near=nearest_part(cone,(.3,0.,1.)); self.assertEqual((near.axis,near.taper),(None,0.))
+        gaps=[]
+        for z in (.7,1.,1.3):
+            hit,zone,normal=earliest_player_contact((-1.,0.,z),(1.,0.,z),0.,1.,(cone,))
+            at=(-1+2*hit,0.,z); gaps.append(-at[0]-BALL_RADIUS)
+            self.assertAlmostEqual(room(cone,at),BALL_RADIUS,places=6)
+            self.assertAlmostEqual(normal[2],-.02/.4,places=6)       # square to the slope
+            self.assertAlmostEqual(math.dist(at,zone.centre),BALL_RADIUS+zone.radius,places=6)
+        self.assertLess(gaps[0],gaps[1]-.01); self.assertLess(gaps[1],gaps[2]-.01)
+        thick=.05+.02+BALL_RADIUS       # its thick end counts where the ball only just reaches it
+        self.assertIsNotNone(earliest_player_contact((-1.,0.,1.4+thick-.001),(1.,0.,1.4+thick-.001),0.,1.,(cone,)))
+        self.assertIsNone(earliest_player_contact((-1.,0.,1.4+thick+.001),(1.,0.,1.4+thick+.001),0.,1.,(cone,)))
+
+    def test_bodies_meet_a_tapering_bone_where_it_is(self):
+        import physics_clock as pc
+        from ball import MovingContact
+        cone=MovingContact('a',(0.,0.,1.),(0.,0.,0.),.05,axis=(0.,0.,.4),taper=.02)
+        for z,thick in ((.65,.0325),(1.35,.0675)):
+            other=MovingContact('b',(thick+.045,0.,z),(0.,0.,0.),.05)
+            self.assertAlmostEqual(pc.pressing((cone,),(other,))[0],.005,delta=.0005)
+            self.assertIsNone(pc.pressing((cone,),(replace(other,centre=(thick+.052,0.,z)),)))
 
     def test_a_turning_bone_hits_with_the_speed_of_the_part_that_hits(self):
         from ball import MovingContact, earliest_player_contact, BALL_RADIUS
