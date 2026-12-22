@@ -36,7 +36,7 @@ def joints(zs):
 def firm_map(k,p,t,W=430,H=760):
     """The body's skin coloured by how hard it is there, pale soft to dark hard."""
     from body import firmness
-    Z=zs(k,p,t); ahead=pc.body_frame(p.facing)[0]; firm=firmness(Z,p.height,ahead); pts=[]
+    Z=zs(k,p,t); firm=firmness(Z,p.height,*pc.fronts(p)); pts=[]
     for z in Z:
         ax=np.array(z.axis or (0.,0.,0.)); size=np.linalg.norm(ax); u=ax/size if size else np.array((0.,0.,1.))
         e=np.cross(u,(1.,0.,0.) if abs(u[0])<.8 else (0.,1.,0.)); e/=np.linalg.norm(e); f=np.cross(u,e)
@@ -82,7 +82,7 @@ def caps(k,p,t):
             for a,b in zip(f,f[1:]): c(a,b,(.0058 if n else .0066)*h,(.0048 if n else .0058)*h,SKIN)
         for a,b in zip(five[1:],five[2:]): c(a[0],b[0],.0085*h,.0085*h,SKIN)
     hd,hr=J['head'],J['zones']['head'][0][1]
-    fw=(math.cos(p.facing),math.sin(p.facing));
+    fw=pc.fronts(p)[1][:2]
     up=[a-b for a,b in zip(hd,J['neck'])]; n_=math.hypot(*up) or 1; up=[v/n_ for v in up]; f3=(*fw,0.); dt_=sum(a*b for a,b in zip(f3,up)); f3=[a-dt_*b for a,b in zip(f3,up)]
     q=tuple(h_-.025*a+.025*b for h_,a,b in zip(hd,f3,up)); c(tuple(x-.02*b for x,b in zip(q,up)),q,hr*.99,hr*.99,HAIR[k]); q=tuple(h_+hr*a-.01*b for h_,a,b in zip(hd,f3,up)); c(q,q,.02,.02,SKIN)
     return out,J

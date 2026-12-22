@@ -387,8 +387,9 @@ class PlayerContactTests(unittest.TestCase):
             def gap(t,p):
                 hand=next(z for z in body_zones('a',p['a'],t) if z.zone=='left_hand')
                 return min(m[3]-hand.radius-z.radius for z in body_zones('b',p['b'],t) for m in meeting(hand,z,9.))
-            touch=next(t for t,p,_ in rows if t>.05 and gap(t,p)<.01)
-        self.assertTrue(touch-.02<felt<=touch+.02 and felt<=first+1e-9,(felt,touch,first))     # as its fingers come onto it, not before
+            gaps=[(t,gap(t,p)) for t,p,_ in rows if .05<t<=felt]
+        # As its fingers come onto it, about 1 cm ahead of the hand, not before or after.
+        self.assertLess(gaps[-1][1],.012); self.assertGreater(min(g for t,g in gaps if t<felt-.02),.006); self.assertLessEqual(felt,first+1e-9)
         self.assertGreater(rows[-1][1]['b'].sure_of('a',rows[-1][0]),.9)
 
     def test_leaning_into_a_push_holds_more_ground(self):
@@ -685,6 +686,13 @@ class PlayerContactTests(unittest.TestCase):
               for part in ('head','left_arm','right_hand','left_shin','right_foot')}
         self.assertEqual(lies['left_arm'],lies['head']); self.assertEqual(lies['right_hand'],lies['head'])
         self.assertNotEqual(lies['left_shin'][0],lies['head'][0]); self.assertNotEqual(lies['right_foot'][1],lies['head'][1])
+
+    def test_a_player_hurt_while_down_takes_time_to_draw_the_leg_up(self):
+        from physics_clock import lying_leg
+        down=replace(self.player(20.,34.,3.,0.,(60.,34.))._fall((1.,0.),0.),theatre=1.); hit=down.dive.settled_at+.5
+        lies=[lying_leg(down if t<=0 else replace(down,hurt=('left_shin',1.,hit)),'left',hit+t) for t in (n/240 for n in range(-2,200))]
+        self.assertLess(max(math.dist(p,q) for p,q in zip(lies,lies[1:]))*240,20.)
+        self.assertGreater(max(math.dist(lies[0],p) for p in lies),.1)
 
     def test_a_fast_fall_rolls_on_and_a_slow_one_does_not(self):
         import math as m
@@ -2417,13 +2425,13 @@ class CurveTests(unittest.TestCase):
             self.assertLess(mean(inside), 1.2*mean(outside), turn)
 
     def test_trunk_turns_into_the_curve_above_the_hips(self):
-        from body import trunk_turn, TRUNK_ROTATION
+        from body import trunk_turn, shoulders_turn, TRUNK_ROTATION
         for turn in (1, -1):
             _, player, zones = _curve_run(12., 6., turn)
             yaw = trunk_turn(player.gait)
             self.assertGreater(turn*yaw, math.radians(2)); self.assertLess(abs(yaw), TRUNK_ROTATION)
-            # The torso's left-right axis turns by the yaw; the hips stay square.
-            right, left = _bone(zones, 'torso')
+            # The shoulders turn by the yaw and with the arms' swing.
+            right, left = _bone(zones, 'chest', 1); yaw = shoulders_turn(player.gait, player.height)
             angle = math.atan2(left[1]-right[1], left[0]-right[0])-(player.facing+math.pi/2)
             # (The sideways lean tilts that axis too, by up to about 2°.)
             self.assertAlmostEqual(math.remainder(angle, math.tau), yaw, delta=math.radians(2))
@@ -2539,6 +2547,21 @@ class BodyShapeTests(unittest.TestCase):
         head,neck=(next(z for z in zones if z.zone==name) for name in ('head','neck'))
         self.assertLess(math.dist(nearest_part(neck,head.centre).centre,head.centre),head.radius)
 
+    def test_players_of_one_size_differ_a_little_as_men_do(self):
+        import statistics as st, physics_clock as pc
+        from body import movement_style, LIMB_SPREAD
+        from movement import PhysicalPlayer, PlayerIntent
+        own=[movement_style(f'p{i}').limbs for i in range(1500)]
+        for spread,values in zip(LIMB_SPREAD.values(),zip(*own)):
+            self.assertAlmostEqual(st.mean(values),1.,delta=.004); self.assertAlmostEqual(st.pstdev(values),spread,delta=.006)
+            self.assertLess(max(abs(v-1) for v in values),2*spread+1e-9)
+        def radii(key,**more):
+            player=pc.with_gait(key,PhysicalPlayer((20.,34.,0.,0.),0.,PlayerIntent((20.,34.),0.,0.,0.),**more),0.)
+            with unittest.mock.patch('physics_clock.CONNECTED_LEG_GEOMETRY',True): return {z.zone:z.radius for z in pc.body_zones(key,player,0.)}
+        self.assertNotEqual(radii('Finn')['left_shin'],radii('Peppa')['left_shin'])
+        self.assertEqual(radii('Finn'),radii('Finn',strength=99))       # its attributes have no say
+        self.assertGreater(radii('Finn',mass=90.)['left_shin'],radii('Finn')['left_shin'])
+
 
 class WeightTests(unittest.TestCase):
     """Balance and spin come from where the body's parts are."""
@@ -2582,6 +2605,141 @@ class WeightTests(unittest.TestCase):
         self.assertLess(max(turning)-min(turning),1e-6*max(turning)+1e-9)
         self.assertGreater(max(p.weight[1] for p in fly),1.1*min(p.weight[1] for p in fly))
         self.assertGreater(max(p.spin for p in fly),1.1*min(p.spin for p in fly))
+
+
+class SpineTests(unittest.TestCase):
+    """Pelvis, waist and neck: the trunk bends and twists between hips and head."""
+    LIMITS=dict(top=8.5,accel=5.5,brake=7.,lateral_accel=6.,turn_rate=math.radians(400),side_speed=4.5,back_speed=5.5)
+
+    def _seen(self, secs, ball, speed=0., low=None, face=None):
+        """[(time, player, zones)] of a player with the ball at ``ball`` (x, y from it), who
+        runs on at ``speed``, stands bent by ``low`` or turns to ``face`` at .2 s."""
+        import physics_clock as pc
+        from ball import BallState,BALL_RADIUS
+        from movement import BodyPose,PhysicalPlayer
+        from dataclasses import replace
+        from unittest.mock import patch
+        x,y=30.,34.; player=PhysicalPlayer.stationary(0,0.,x/105,0.,1.8); rows=[]
+        if speed: player=replace(player,state=(x,y,speed,0.)).target((x+60.,y),0.,0.,0.)
+        if low is not None: player=replace(player,pose=BodyPose(0.,(low,0.),(.2,.25)))
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            players={'k':player}
+            for i in range(round(secs*240)):
+                if face is not None and i==48: players={'k':players['k'].target((x,y),face,i/240,0.)}
+                at=BallState(tuple(p+b for p,b in zip(players['k'].position,ball))+(BALL_RADIUS,),(0.,0.,0.))
+                _,players,_=pc.advance_tick(at,players,limits=self.LIMITS,time_origin=i/240,body_contacts=True)
+                t=(i+1)/240; rows.append((t,players['k'],pc.body_zones('k',players['k'],t)))
+        return rows
+
+    @staticmethod
+    def _turned(player, line):
+        """How far a (right end, left end) line across the body is turned to the left, degrees."""
+        right,left=line
+        return math.degrees(math.remainder(math.atan2(left[1]-right[1],left[0]-right[0])-player.facing-math.pi/2,math.tau))
+
+    @staticmethod
+    def _across(zones, name, n=-1):
+        """[right end, left end] of the trunk's ``n``th bone of that name."""
+        from physics_clock import on_bone
+        zone=[z for z in zones if z.zone==name][n]
+        return sorted((on_bone(zone,-1.),on_bone(zone,1.)),key=lambda p: math.dist(p,next(z.centre for z in zones if z.zone=='left_arm')),reverse=True)
+
+    def test_shoulders_turn_against_the_hips_in_a_run(self):
+        # Men's shoulders turn 23 degrees in all (22.6 +- 3.5, Ford et al. 2013; 23.8 at 3 m/s, Pontzer et al. 2009).
+        rows=self._seen(2.,(6.,0.),3.)[240:]
+        chest=[self._turned(p,self._across(z,'chest')) for _,p,z in rows]
+        hips=[self._turned(p,self._across(z,'torso',0)) for _,p,z in rows]
+        self.assertTrue(16<max(chest)-min(chest)<32,max(chest)-min(chest))
+        self.assertTrue(8<max(hips)-min(hips)<20,max(hips)-min(hips))
+        self.assertLess(sum(a*b for a,b in zip(chest,hips)),0.)
+        # The arms' swing carries the shoulders: each goes forward with its own arm.
+        from body import arm_swing
+        ahead=[arm_swing(p.gait,1.8) for _,p,_ in rows]
+        self.assertLess(sum(c*(a['left'][0]-a['right'][0]) for c,a in zip(chest,ahead)),0.)
+
+    def test_the_pelvis_lies_across_its_hips(self):
+        for _,p,z in self._seen(1.5,(6.,0.),6.)[240::7]:
+            hips=[_bone(z,s+'_thigh')[1] for s in ('right','left')]; pelvis=self._across(z,'torso',0)
+            self.assertAlmostEqual(self._turned(p,hips),self._turned(p,pelvis),delta=1.)
+            slope=lambda q: math.degrees(math.asin((q[1][2]-q[0][2])/math.dist(*q)))
+            self.assertAlmostEqual(slope(hips),slope(pelvis),delta=1.)
+
+    def test_the_head_turns_to_the_ball_and_the_body_does_not(self):
+        for side in (1,-1):
+            rows=self._seen(1.2,(0.,side*8.))
+            looks=[math.degrees(math.remainder(p.gaze[0]-p.facing,math.tau)) for _,p,_ in rows]
+            self.assertTrue(55<side*looks[-1]<90,looks[-1])
+            self.assertLess(abs(math.degrees(rows[-1][1].facing)),1.)
+            # Heads turn at some 300 degrees a second when hurried.
+            self.assertTrue(150<max(abs(b-a)*240 for a,b in zip(looks,looks[1:]))<320)
+            # The neck turns 71 degrees (JTSS 2023); the ribs do a little of it.
+            trunk=self._turned(rows[-1][1],self._across(rows[-1][2],'chest'))
+            self.assertTrue(0<side*trunk<35,trunk); self.assertLess(abs(looks[-1]-trunk),71.)
+
+    def test_a_ball_behind_is_not_looked_at_through_its_own_neck(self):
+        p=self._seen(1.,(-8.,.1))[-1][1]
+        self.assertLess(abs(math.degrees(math.remainder(p.gaze[0]-p.facing,math.tau))),1.)
+
+    def test_the_head_looks_down_to_a_ball_at_its_feet(self):
+        near,far=(self._seen(1.,(d,0.))[-1] for d in (.6,20.))
+        self.assertTrue(20<math.degrees(near[1].gaze[1])<50); self.assertLess(abs(math.degrees(far[1].gaze[1])),5.)
+        head=lambda row: next(z.centre for z in row[2] if z.zone=='head')
+        self.assertGreater(head(near)[0],head(far)[0]+.02)
+
+    def test_in_a_turn_the_head_goes_first_then_the_chest_then_the_hips(self):
+        # Head, then trunk, then pelvis (Khobkhun et al. 2021).
+        rows=self._seen(1.4,(0.,8.),face=math.radians(100)); rows=rows[48:]
+        when=lambda angles: next(i for i,a in enumerate(angles) if a>45)
+        head=when([math.degrees(p.gaze[0]) for _,p,_ in rows])
+        chest=when([math.degrees(p.facing)+self._turned(p,self._across(z,'chest')) for _,p,z in rows])
+        hips=when([math.degrees(p.facing)+self._turned(p,self._across(z,'torso',0)) for _,p,z in rows])
+        self.assertTrue(head<chest<hips,(head,chest,hips))
+
+    def test_bent_over_the_back_rounds_and_the_head_stays_up(self):
+        low=self._seen(1.,(20.,0.),low=math.radians(35))[-1][2]
+        mid=lambda name,n: [z.centre for z in low if z.zone==name][n]
+        pelvis,waist,ribs,shoulders=mid('torso',0),mid('torso',1),mid('chest',0),mid('chest',2)
+        tilt=lambda a,b: math.degrees(math.atan2(b[0]-a[0],b[2]-a[2]))
+        # Of 98 degrees people bend forward, 55 are the back's and 43 the hips' (J Biomech 2018).
+        self.assertGreater(tilt(waist,ribs),tilt(pelvis,waist)+3.); self.assertGreater(tilt(ribs,shoulders),tilt(pelvis,waist)+5.)
+        self.assertAlmostEqual(tilt(pelvis,shoulders),35.,delta=2.)
+        neck=_bone(low,'neck'); self.assertLess(tilt(*neck),25.)
+
+    def test_the_spine_never_jumps_or_overturns(self):
+        import physics_clock as pc
+        for rows in (self._seen(1.5,(0.,6.),7.),self._seen(1.4,(-3.,4.),face=math.radians(-150))):
+            twist=[]; heads=[]
+            for _,p,z in rows:
+                chest,hips=self._turned(p,self._across(z,'chest')),self._turned(p,self._across(z,'torso',0))
+                twist.append(chest-hips); self.assertLess(abs(twist[-1]),46.)
+                self.assertLess(abs(math.degrees(pc.look_round(p))-chest),75.)
+                head=next(q.centre for q in z if q.zone=='head'); heads.append([h-c for h,c in zip(head,p.position)])
+            self.assertLess(max(abs(b-a)*240 for a,b in zip(twist,twist[1:])),600.)
+            self.assertLess(max(math.dist(a,b)*240 for a,b in zip(heads,heads[1:])),2.5)
+
+    def test_a_hit_turns_the_shoulders_square(self):
+        # Two runners meeting shoulder first sink no deeper than square ones: 3 kN on a shoulder outdoes the waist.
+        from unittest.mock import patch
+        pair=PlayerContactTests()
+        rows=pair.run_pair(pair.player(18.1,34.15,4.,0.,(60.,34.15)),pair.player(21.4,34.,-4.,0.,(0.,34.),math.pi),.5)
+        self.assertGreater(max(p['a'].squared for _,p,_ in rows),.5)
+        from physics_clock import meeting
+        import physics_clock as pc
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            trunks=lambda t,p,k: [z for z in pc.body_zones(k,p[k],t) if z.zone in ('torso','chest')]
+            deep=max(a.radius+b.radius-m[3] for t,p,_ in rows[60::3] for a in trunks(t,p,'a') for b in trunks(t,p,'b') for m in meeting(a,b,math.inf))
+        self.assertLess(deep,.15)
+
+    def test_a_hurt_neck_is_held_as_a_head_is(self):
+        from unittest.mock import patch
+        import physics_clock as pc
+        from dataclasses import replace
+        pair=PlayerContactTests()
+        rows=pair.run_pair(pair.player(18.1,34.,4.,0.,(60.,34.)),pair.player(21.4,34.,-4.,0.,(0.,34.),math.pi),1.)
+        t,p=next((t,p['a']) for t,p,_ in reversed(rows) if p['a'].dive)
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            neck,head=(pc.body_zones('a',replace(p,hurt=(part,1.,p.dive.launched_at)),t) for part in ('neck','head'))
+        self.assertEqual(neck,head)
 
 
 class FirmnessTests(unittest.TestCase):

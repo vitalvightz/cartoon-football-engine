@@ -4,7 +4,7 @@ The audit covers the body in pull request #10 (`b8e3c8c`), before any fix. What 
 
 ## Fixed since
 
-Recommendations 1-5, 7 and 8, and turning on the spot from 6. Harder elbows, knees and heads are in too. Still open, in the agreed order: 9, the rest of 6, then 10.
+Recommendations 1-5 and 7-9, and turning on the spot from 6. Harder elbows, knees and heads are in too. Still open, in the agreed order: the rest of 6, then 10.
 
 | | Before | Now |
 |---|---|---|
@@ -65,6 +65,12 @@ A hand bends, tilts and twists at the wrist within measured ranges, has its own 
 
 - The ball (35 kN/m, springs back with .8 of its speed) and the spot it hits are squashed by the same push, and only the ball gives it back. That makes .72 off a forehead, where players' headers gave .7 +- .11, with nothing fitted; every part gave .55 before. A 15 m/s ball now leaves a kneecap at 9.4 m/s (was 7.0), a forehead at 8.8 (6.4), a chest at 7.2 (7.7) and a belly at 5.4 (7.9). `ball.py` is unchanged. Boots keep the one value the touches are planned with.
 - A knock hurts as the push it would make: by its speed, by how hard both spots are, and by the limb's own swing. Heads meeting at 4 m/s hurt as a shoulder does at 9. Bodies push each other as hard as before, as an elbow folds.
+
+![Pelvis, waist and neck, before and after](images/fix_spine.jpg)
+
+**Pelvis, waist and neck** (`body.spine`, `body.shoulders_turn`, `physics_clock.use_neck`): the pelvis turns and tilts with the hips, the ribs turn against it with the arms (up to 43°), the back rounds when a player chooses to bend, and the head looks at the ball, leads a turn, and brings the ribs along past 50°. Ranges are measured (J Biomech 2018, S0021929018300356; JTSS 2023, 33042; Ford et al. 2013; Pontzer et al. 2009). Estimates: the eyes' first 20°, the neck's easy 50°, how far the head levels itself, and that the waist holds about 150 N m: an off-centre hit harder than that turns the shoulders square. An arm folds to a forearm bar only where the forearm reaches the rival; it used to hover short of one drifting away.
+
+**Players of one height and weight** differ a little in how thick their limbs are, as men do: 3% in the thigh, 4% in shin and forearm, 5% in the upper arm (one standard deviation; ANSUR II), at most twice that, drawn once per player. Strength and pace have no say in it, except that weight already grows with strength. A shin is still one even bar: at the ankle it reaches about 15 mm too far to the outside.
 
 Not right yet:
 
@@ -127,7 +133,7 @@ Twelve bodies (1.65–2.00 m, 60–100 kg, varied attributes) show the same join
 6. Place and time steps by what the ankle allows (shielding, turning on the spot).
 7. Move headers onto the existing hop mechanics and delete the frozen jump pose.
 8. Take centre of mass and inertia from the pose.
-9. Pelvis, waist and neck joints.
+9. Pelvis, waist and neck joints. (done)
 10. A real kicking swing, with ball control.
 
 1–4 are small edits to existing rules. Not recommended: a multi-bone foot, OpenSim or a ragdoll solver.

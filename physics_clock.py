@@ -4,7 +4,7 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from itertools import combinations
-from body import bones, firmness, rebound, BONE, with_hands, move_wrist, lay_hand, WRIST_OFF, build, shoulder_joint, movement_style, STYLE, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, in_front, arm_joints, footing, _settle, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, ANKLE, BOOT_SOLE, STUD_TIP, rests_at, FOOT, HIP, HIP_JOINT, ANKLE_PLANTARFLEXION, THIGH, SHIN, SHOULDER, trunk_axis
+from body import LEAN_TIME, bones, firmness, rebound, BONE, with_hands, move_wrist, lay_hand, WRIST_OFF, build, shoulder_joint, movement_style, STYLE, pelvis_turn, current_pelvis, spine, shoulders_turn, trunk_turn, NECK_EASY, SPINE_TWIST, EYES, NECK_LOOKS, _unit, bounded_lean, connected_leg, connected_arms, in_front, arm_joints, footing, _settle, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, ANKLE, BOOT_SOLE, STUD_TIP, rests_at, FOOT, HIP, HIP_JOINT, ANKLE_PLANTARFLEXION, THIGH, SHIN, SHOULDER, trunk_axis
 import zlib
 
 # Experimental geometry; enable only in isolated validation.
@@ -354,7 +354,7 @@ def forearm_bar(player,side,shoulder,spot,trunk):
         rest=math.sqrt(upper*upper-depth*depth)
         elbow=tuple(s-depth*o-rest*math.sin(back)*a for s,o,a in zip(shoulder,off,along))+(shoulder[2]-rest*math.cos(back),)
         wrist=tuple(e+fore*math.cos(BAR_UP)*a for e,a in zip(elbow,along))+(elbow[2]+fore*math.sin(BAR_UP),)
-        depth=max(-.5*upper,min(.7*upper,depth+bar_gap(elbow,wrist,trunk,build(h,player.mass)['fore'][0])))
+        depth=max(-.5*upper,min(.7*upper,depth+bar_gap(elbow,wrist,trunk,build(h,player.mass,limb_sizes(player))['fore'][0])))
     return elbow,wrist
 
 
@@ -441,7 +441,9 @@ def use_arms(players,time,dt,zones):
                 block=min(trunk,key=lambda z:room(z,low)); at_bar=nearest_part(block,low).centre
                 folds=want.push>=0 and not want.grip and near<(BAR_OUT if hand.bar>.5 else BAR_IN)*player.height
                 folded=forearm_bar(player,side,shoulder,at_bar,trunk) if folds or hand.bar>.005 else None
-                folds=folds and folded is not None
+                # Where the forearm no longer gets to it, the hand goes out to it instead.
+                fore=build(player.height,player.mass,limb_sizes(player))['fore'][0]
+                folds=folds and folded is not None and bar_gap(*folded,trunk,fore)<TOUCH
                 left,rate=_settle(hand.bar-folds,hand.bar_rate,dt)
                 hand=replace(hand,bar=clamp(folds+left,0.,1.),bar_rate=rate,folded=folded and tuple(
                     # It slides along what it bars no faster than an arm moves.
@@ -449,7 +451,7 @@ def use_arms(players,time,dt,zones):
                     for at,was in zip(folded,hand.folded or (None,None))))
                 if hand.folded is None: hand=replace(hand,bar=0.,bar_rate=0.)
                 barred=hand.bar>.5
-                rests=barred and bar_gap(elbow,wrist,trunk,build(player.height,player.mass)['fore'][0])<TOUCH
+                rests=barred and bar_gap(elbow,wrist,trunk,fore)<TOUCH
                 if barred and not rests: hand=replace(hand,held=None,force=0.)
                 # Its feet go where the push it means can come from, already
                 # as it reaches: they give no more until they are there.
@@ -665,12 +667,19 @@ HURTS_AT_LEAST=HURTFUL[0]/hurts_like(1.,BONE,BONE)
 HOP_SIGHT=9.   # m; no hop starts further off than this
 
 
+# A push on a twisted trunk meets one shoulder first, some .15 m from the spine.
+# Where that turns it back by as much as the waist can hold (N m, estimate) ribs,
+# head and arms (.3 kg m^2) go all the way square, by less one part of it, no
+# faster than this (s): 3 kN there does 20 degrees in .02.
+TWIST_HOLDS,TWIST_GIVES=150.,.02
+
+
 def press_players(players, time, dt, before, limits, ball=None):
     """Bodies touching at ``time`` push each other apart for ``dt``, equally
     and oppositely; how far each one gives way follows from its mass, its
     push on the turf and its balance. ``before`` is where they were a tick
     ago, ``ball`` where the ball is."""
-    bodies,posed,pushes,caught,awaited,noticed,near,bent={},{},{},{},{},{},{},{}
+    bodies,posed,pushes,caught,awaited,noticed,near,bent,turned={},{},{},{},{},{},{},{},{}
     def zones(key):
         # What bends out of the way is part of how deep the two are pressed.
         if key not in posed: posed[key]=body_zones(key,replace(players[key],bent=None),time)
@@ -680,7 +689,7 @@ def press_players(players, time, dt, before, limits, ball=None):
         return bodies[key]
     hard={}
     def firm(key):
-        if key not in hard: hard[key]=firmness(zones(key),players[key].height,body_frame(players[key].facing)[0])
+        if key not in hard: hard[key]=firmness(zones(key),players[key].height,*fronts(players[key]))
         return hard[key]
     moves={}
     def motion(zone,s=0.):
@@ -766,6 +775,7 @@ def press_players(players, time, dt, before, limits, ball=None):
                 feel(a,part.zone,hurts); feel(b,rival.zone,hurts)
             force=stiffness*max(0.,depth+CONTACT_DAMPING/CONTACT_STIFFNESS*speed*min(1.,depth/SETTLED_DEPTH))
             impulse=tuple(force*n*dt for n in normal)
+            if one is firm_a and other is firm_b: turned[a],turned[b]=force*arms[0],-force*arms[1]
             pushes.setdefault(a,[]).append((impulse,height,force*dt*arms[0]))
             pushes.setdefault(b,[]).append((tuple(-i for i in impulse),height,-force*dt*arms[1]))
             if one is not legs[0]:
@@ -808,6 +818,11 @@ def press_players(players, time, dt, before, limits, ball=None):
         joints=zones(key); player=leans_in(key,player,players)
         if key in pushes or key in caught or player.sway is not None: player=replace(player.pushed(pushes.get(key,()),time,dt,caught.get(key,())),awaited=ready.get(key,(0.,0.)))
         elif key in awaited or any(player.awaited): player=replace(player,awaited=awaited.get(key,(0.,0.)))
+        if key in turned or player.squared:
+            against=-math.copysign(turned.get(key,0.),turned.get(key,0.)*shoulders_turn(player.gait,player.height,look_round(player)))
+            gives=clamp(against/TWIST_HOLDS,0.,1.)-player.squared
+            player=replace(player,squared=player.squared+clamp(gives,-dt/LEAN_TIME,dt/TWIST_GIVES))
+        player=use_neck(player,time,dt,ball)
         out[key]=use_wrists(player,joints,time,dt,ball is not None and math.dist(ball[:2],player.position)<ON_BALL)
     return out
 
@@ -821,6 +836,42 @@ def press_players(players, time, dt, before, limits, ball=None):
 GRIPS,STOPS=((math.radians(b),math.radians(t)) for b,t in ((35,-7),(30,0)))
 CURL_FLAT,CURL_GRIP=.1,.95      # a fist round a handful of shirt
 BRACED_LOW,ON_BALL,SHOWS=.05,1.5,.6
+
+
+# A head turns critically damped (rad/s), but no faster than LOOK_FASTEST, 300 degrees
+# a second, as in a hurried full turn (Khobkhun et al. 2023). Nobody looks at what is further
+# round than eyes, neck and ribs go together (estimate).
+LOOK_RATE,LOOK_FASTEST,LOOK_ROUND,LOOK_MOST=12.,math.radians(300),math.radians(130),NECK_EASY+SPINE_TWIST
+
+
+def use_neck(player,time,dt,ball=None):
+    """The player with its head turned further to what it looks at: the ball,
+    or, with that behind it or itself going down, the way it is turning."""
+    h=player.height; turn=math.remainder(player.gait.aim-player.facing,math.tau) if player.gait is not None and player.gait.aim is not None else 0.; down=0.
+    _,pitch,*rates=player.gaze or (player.facing,0.,0.,0.)
+    if ball is not None and player.dive is None:
+        x,y=(b-p for b,p in zip(ball,player.position)); far=math.hypot(x,y)
+        round_=math.remainder(math.atan2(y,x)-player.facing,math.tau)
+        if far>.1 and abs(round_)<LOOK_ROUND: turn=math.copysign(max(0.,abs(round_)-EYES),round_)
+        drop=math.atan2(.94*h-(*ball,BALL_RADIUS)[2],max(far,.1))
+        down=clamp(math.copysign(max(0.,abs(drop)-EYES),drop),*NECK_LOOKS)*(abs(round_)<LOOK_ROUND)
+    # From side to side it goes round by the front, and it stays where it looks as the body turns under it.
+    turn=clamp(turn,-LOOK_MOST,LOOK_MOST)
+    # Far off, it heads for a point as far ahead as gives it its top speed.
+    far=2*LOOK_FASTEST/LOOK_RATE; now=look_round(player); turn=clamp(turn,now-far,now+far)
+    (off,rates[0]),(over,rates[1])=(_settle(a,r,dt,LOOK_RATE) for a,r in ((now-turn,rates[0]),(pitch-down,rates[1])))
+    return replace(player,gaze=(player.facing+turn+off,down+over,*rates))
+
+
+def look_round(player):
+    """How far to the left of its heading its head is turned, as far as its
+    neck and ribs let it."""
+    return 0. if player.gaze is None else clamp(math.remainder(player.gaze[0]-player.facing,math.tau),-LOOK_MOST,LOOK_MOST)
+
+
+def fronts(player):
+    """Which way its body and its face are to the front."""
+    return body_frame(player.facing)[0],body_frame(player.facing+look_round(player))[0]
 
 
 def use_wrists(player,zones,time,dt,on_ball=False):
@@ -946,6 +997,11 @@ def _upright_body_zones(key, player, time, *, include_control=True):
         # The pelvis turns with the legs: each thigh comes forward with its hip.
         turn,tilt=current_pelvis(player.gait,math.hypot(*player.stride_velocity),player.height)
         forward,left=(math.cos(player.facing),math.sin(player.facing)),(-math.sin(player.facing),math.cos(player.facing))
+        look=look_round(player)
+        def bend_spine(zones):
+            # Laid out, it is as straight as it fell.
+            return spine(zones,player.height,player.facing,(stride*turn,stride*tilt),stride*(1-player.squared)*shoulders_turn(player.gait,player.height,look),
+                         stride*max(0.,player.gait.posture[0]),(player.facing+stride*look,player.gaze[1] if player.gaze else 0.),stride)
         def turned(z):
             if not z.zone.endswith('_thigh'): return z
             sign=1. if z.zone.startswith('left') else -1.
@@ -953,15 +1009,7 @@ def _upright_body_zones(key, player, time, *, include_control=True):
             rise=sign*HIP_JOINT*player.height*math.sin(tilt)
             return replace(z,centre=(z.centre[0]+ahead*forward[0]-inward*left[0],z.centre[1]+ahead*forward[1]-inward*left[1],z.centre[2]+rise))
         neutral=tuple(map(turned,neutral))
-        # The trunk turns into a curve ahead of the hips, about the spine.
-        yaw=trunk_turn(player.gait)
-        if yaw:
-            c,s=math.cos(yaw),math.sin(yaw)
-            def twisted(z):
-                if not (z.zone in ('head','torso','chest') or z.zone.endswith(('_arm','_hand'))): return z
-                dx,dy=z.centre[0]-origin[0],z.centre[1]-origin[1]
-                return replace(z,centre=(origin[0]+c*dx-s*dy,origin[1]+s*dx+c*dy,z.centre[2]))
-            neutral=tuple(map(twisted,neutral))
+        neutral=bend_spine(neutral)
     if not include_control or command is None or not command.ready_at<=time<command.end_at:
         return neutral
     if isinstance(command,BodyControl):
@@ -970,7 +1018,8 @@ def _upright_body_zones(key, player, time, *, include_control=True):
             return standing_contact_zones(key,origin,velocity,pose,player.height,leg_lean=(command.zone.split('_')[0],lean))
         base=pose if isinstance(pose,BodyPose) else BodyPose(player.facing,(0.,0.),(.2,.25))
         combined=tuple(a+b for a,b in zip(base.lean,lean))
-        return standing_contact_zones(key,origin,velocity,replace(base,lean=bounded_lean(combined) if CONNECTED_LEG_GEOMETRY else combined),player.height)
+        leant=standing_contact_zones(key,origin,velocity,replace(base,lean=bounded_lean(combined) if CONNECTED_LEG_GEOMETRY else combined),player.height)
+        return bend_spine(leant) if CONNECTED_LEG_GEOMETRY and player.gait is not None else leant
     elapsed=min(command.sweep.duration,max(0.,time-command.ready_at))
     sweeps=(command.sweep,) if command.second is None else (command.sweep,command.second)
     endpoints={sweep.zone:iter([zone for zone in standing_contact_zones(
@@ -1040,7 +1089,7 @@ NURSED=(105,115)
 def nursing(player,time):
     """How far (0-1) a fallen player's hands have gone to what hurts."""
     dive=player.dive
-    return player.aches and ease(clamp((time-dive.settled_at)/(ARM_SAVE*dive.slow),0.,1.))*(1-dive.up(time,0.,.3))
+    return player.aches and ease(clamp((time-max(dive.settled_at,player.hurt[2]))/(ARM_SAVE*dive.slow),0.,1.))*(1-dive.up(time,0.,.3))
 
 
 def lying_leg(player,side,time,both=False):
@@ -1074,7 +1123,7 @@ def fall_shift(player,time,zones):
     """How far a falling body's hips are above (below: negative) standing: its
     legs give way at a steady rate until trunk or hips meet the turf."""
     dive=player.dive; t=time-dive.launched_at; takes=dive.landing_at-dive.launched_at
-    rests=max(radius-z for (_,_,z),radius in dive_points([z for z in (zones if any(z.zone=='neck' for z in zones) else bones(zones,player.height,player.mass)) if z.zone in ('head','neck','torso','chest')],player,time))
+    rests=max(radius-z for (_,_,z),radius in dive_points([z for z in (zones if any(z.zone=='neck' for z in zones) else bones(zones,player.height,player.mass,limb_sizes(player))) if z.zone in ('head','neck','torso','chest')],player,time))
     if dive.curl:
         # Curled up, it goes over on its knees and feet as well.
         hip=HIP_CENTRE*player.height
@@ -1153,7 +1202,7 @@ def fall_arms(zones,player,time,frame,shift,wanted=False):
         held=nursing(player,time)
         if held and not player.hurt[0].startswith((side+'_arm',side+'_hand')):
             # Both hands go to it, one above the other or one either side (a hurt arm holds nothing).
-            sore=[z for z in zones if z.zone==player.hurt[0]]; z=sore[0 if side=='left' else -1]
+            sore=[z for z in zones if z.zone==player.hurt[0].replace('neck','head')]; z=sore[0 if side=='left' else -1]
             aim=[a-c+(len(sore)<2)*sign*.1*h*r for a,c,r in zip(local,z.centre,right)]; size=math.hypot(*aim)
             goal=round_front(local,goal,tuple(c+(z.radius+.03*h)*v/size for c,v in zip(z.centre,aim)),held,forward)
         if wanted: out[side]=local,goal; continue
@@ -1173,7 +1222,7 @@ def tucked_head(zones,player,time):
     size=math.hypot(*away); c,s=math.cos(angle),math.sin(angle)
     def bent(z):
         long=math.dist(z.centre,neck)
-        return replace(z,centre=tuple(n+long*(c*u+s*a/size) for n,u,a in zip(neck,up,away)))
+        return replace(z,centre=tuple(n+long*d for n,d in zip(neck,_unit(tuple(c*(p-n)/long+s*a/size for p,n,a in zip(z.centre,neck,away))))))
     return tuple(bent(z) if z.zone=='head' else z for z in zones)
 
 
@@ -1244,6 +1293,10 @@ def dive_zones(zones,player,time):
         return tuple(out)
     return tuple(replace(zone,centre=(*point[:2],max(zone.radius,point[2]+shift)))
                  for zone,(point,_) in zip(zones,points))
+
+
+def limb_sizes(player):
+    return (STYLE if player.gait is None else player.gait.style).limbs
 
 
 def with_gait(key,player,time):
@@ -1372,7 +1425,8 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
                if player.gait is not None
                and not (include_control and isinstance(command,FootControl) and command.sweep.zone.endswith('_hand')
                         and command.ready_at<=time<command.end_at) else None)
-        # The arms swing in the plane of the trunk, turned into a curve.
+        # The arms swing the way the trunk is turned into a curve, not as their
+        # own swing and a look round turn it.
         upper=(body_frame(player.facing+trunk_turn(player.gait))[0]
                if player.gait is not None else forward)
         reach={side:(tuple(p+v for p,v in zip((*player.position,0.),_from_frame(player.facing,hand.goal))),hand.share)
@@ -1386,7 +1440,7 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
             lying=slide_turn(player.dive,tuple(a-b for a,b in zip(shoulder_joint(zones,side,player.height),hip)),time)
             high=(1-out)*HIP_CENTRE+out*SLIDE_HIP
             # Once its shoulder is no higher than its elbow is long, it lies on its forearm.
-            over=lying[2]+high*player.height-build(player.height,player.mass)['upper'][0]
+            over=lying[2]+high*player.height-build(player.height,player.mass,limb_sizes(player))['upper'][0]
             wide=max(SLIDE_HAND,math.sqrt(max(0.,UPPER_ARM**2-(over/player.height)**2))+FOREARM*(over<UPPER_ARM*player.height))*player.height
             beside=[wide*(1 if side=="right" else -1)*r for r in right]
             hand=(lying[0]+beside[0],lying[1]+beside[1],(WRIST_OFF-high)*player.height)
@@ -1409,7 +1463,7 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
         aside={side:_from_frame(player.facing,v) for side,v in zip(('left','right'),player.aside) if v}
         zones = connected_arms(zones,upper,swing,reach,aside)
         if fallen: zones=tucked_head(zones,player,time)
-    if CONNECTED_LEG_GEOMETRY: zones=bones(zones,player.height,player.mass)
+    if CONNECTED_LEG_GEOMETRY: zones=bones(zones,player.height,player.mass,limb_sizes(player))
     def handed(zones):
         if not CONNECTED_LEG_GEOMETRY: return zones
         return with_hands(zones,player.height,body_frame(player.facing)[0],player.wrists)
@@ -1975,7 +2029,7 @@ def surface_bounce(state,event,player,time):
     zone=min((z for z in zones if z.zone==event['zone']),key=lambda z:room(z,state.position),default=None)
     if zone is None: return None
     passive=player_contact_restitution({})
-    return rebound(firmness(zones,player.height,body_frame(player.facing)[0])(zone,state.position))*player_contact_restitution(event)/passive
+    return rebound(firmness(zones,player.height,*fronts(player))(zone,state.position))*player_contact_restitution(event)/passive
 
 
 def resolve_contact(state,event,mass_bound,surface=DEFAULT_SURFACE,players=None,time=None):
