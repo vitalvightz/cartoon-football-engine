@@ -241,13 +241,13 @@ SCN['slip_cutside']=(*SCN['slip_cut'][:4],100,(-.1,.9))
 
 SCN['headon6']=('Runs into a standing player at 6.5 m/s','Runner','Standing',lambda:far3(TEST.run_pair(PLAYER(17.,34.04,6.5,0.,(60.,34.04)),PLAYER(20.,34.,0.,0.,(20.,34.)),1.6)),-90,(-.1,.9))
 def SOLO(secs,v=0.,turn=None,jump=None,face=0.):
-    """One player on their own: turned to ``turn`` degrees at .2 s, or jumping (up m/s, push) at .5 s."""
+    """One player on their own: turned to ``turn`` degrees at .2 s, or jumping (up m/s, push) at 1 s, meant from .5 s."""
     from movement import Jump
     p=body(ath(),30,30,v*math.cos(face),v*math.sin(face),(60,30) if v else (30,30),face); pl={'a':p}; ball=BallState((80.,60.,BALL_RADIUS)); rows=[]
     for n in range(int(secs*240)):
         t=n/240; a=pl['a']
         if turn is not None and n==48: pl={'a':a.target((30.,30.),math.radians(turn),t,0.)}
-        if jump and n==120: pl={'a':replace(a,jump=Jump(t,jump[0],.25,jump[1]))}
+        if jump and n==120: pl={'a':replace(a,jump=Jump(t+.5,jump[0],.25,jump[1]))}
         ball,pl,_=pc.advance_tick(ball,pl,limits=L,body_contacts=True); rows.append((ball.elapsed,pl,ball))
     return rows
 SCN.update(lone_turn90=('Turning 90 degrees on the spot','P','x',lambda:SOLO(1.4,turn=90),-70,0),lone_turn180=('Turning 180 degrees on the spot','P','x',lambda:SOLO(1.6,turn=180),-70,0),

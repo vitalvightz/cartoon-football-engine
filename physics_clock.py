@@ -648,11 +648,12 @@ def _upright_body_zones(key, player, time, *, include_control=True):
     if CONNECTED_LEG_GEOMETRY:
         # Boots lift the standing body by their sole; the gait lowers it.
         z+=BOOT_SOLE
-        if player.gait is not None and player.jump is None:
+        if player.gait is not None:
+            if player.gait.hop and len(player.gait.hop)>2: vz=player.gait.rise[1]
             # (easing out: a leg all but straight swings its foot centimetres for millimetres of hip.)
             z-=stride*stride*pelvis_drop(player.gait,player.position,player.stride_velocity,player.facing,player.height,time)
     pose=replace(player.pose,facing=player.facing) if player.pose else player.facing
-    if CONNECTED_LEG_GEOMETRY and player.gait is not None and player.jump is None:
+    if CONNECTED_LEG_GEOMETRY and player.gait is not None:
         # The trunk leans with the gait's push, on top of any chosen lean.
         base=pose if isinstance(pose,BodyPose) else BodyPose(player.facing,(0.,0.),(.2,.25))
         pose=replace(base,lean=tuple(a+b for a,b in zip(player.gait.posture,player.gait.lean)))
@@ -670,7 +671,7 @@ def _upright_body_zones(key, player, time, *, include_control=True):
         # A connected body crouches with its legs instead (Gait.posture).
         if player.gait is None or command.action=='hand_save': crouch=amount*command.crouch
     neutral=standing_contact_zones(key,origin,velocity,pose,player.height,crouch=crouch)
-    if CONNECTED_LEG_GEOMETRY and player.gait is not None and player.jump is None:
+    if CONNECTED_LEG_GEOMETRY and player.gait is not None:
         # The pelvis turns with the legs: each thigh comes forward with its hip.
         turn,tilt=current_pelvis(player.gait,math.hypot(*player.stride_velocity),player.height)
         forward,left=(math.cos(player.facing),math.sin(player.facing)),(-math.sin(player.facing),math.cos(player.facing))
@@ -702,7 +703,7 @@ def _upright_body_zones(key, player, time, *, include_control=True):
     elapsed=min(command.sweep.duration,max(0.,time-command.ready_at))
     sweeps=(command.sweep,) if command.second is None else (command.sweep,command.second)
     endpoints={sweep.zone:iter([zone for zone in standing_contact_zones(
-        key,origin,velocity,pose,player.height,limb=sweep,crouch=crouch,bounded=player.gait is None or player.jump is not None)
+        key,origin,velocity,pose,player.height,limb=sweep,crouch=crouch,bounded=player.gait is None)
         if zone.zone==sweep.zone and zone.active_from<=elapsed
         and (elapsed<zone.active_until or elapsed==sweep.duration==zone.active_until)]) for sweep in sweeps}
     return tuple(replace(zone,centre=tuple(c+v*elapsed for c,v in zip(endpoint.centre,endpoint.swing_velocity)),
@@ -1058,8 +1059,8 @@ def gait_feet(zones,player,time,include_control,neutral):
 
 
 def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
-    # A jump holds the body only while it is in the air.
-    if player.jump is not None and not player.jump.launched_at<=time<player.jump.landing_at: player=replace(player,jump=None)
+    # A jump holds the body only while it is in the air; a gait carries that itself.
+    if player.jump is not None and (CONNECTED_LEG_GEOMETRY and player.gait is not None or not player.airborne(time)): player=replace(player,jump=None)
     zones = _upright_body_zones(key,player,time,include_control=include_control)
     if CONNECTED_LEG_GEOMETRY:
         command=player.control
@@ -1074,7 +1075,7 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
             # The folded leg lies on its outside, knee out.
             side,out='right' if player.dive.lead=='left' else 'left',player.dive.laid_out(time)
             knees[side]=tuple((1-out)*f+out*(1 if side=='right' else -1)*r for f,r in zip(forward,right))
-        if player.gait is not None and player.jump is None:
+        if player.gait is not None:
             zones,yaws,pitches = gait_feet(zones,player,time,include_control,neutral)
         # Laid out, the turf is no longer under its soles.
         if player.dive is not None and player.dive.lead: ground-=player.dive.laid_out(time)*FOOT*player.height
@@ -1090,12 +1091,12 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
                                   foot_pitch=pitches.get(side),bend=knees.get(side),fallen=fallen)
         # The gait swings the arms unless an action is using the hands.
         swing=(arm_swing(player.gait,player.height)
-               if player.gait is not None and player.jump is None
+               if player.gait is not None
                and not (include_control and isinstance(command,FootControl) and command.sweep.zone.endswith('_hand')
                         and command.ready_at<=time<command.end_at) else None)
         # The arms swing in the plane of the trunk, turned into a curve.
         upper=(body_frame(player.facing+trunk_turn(player.gait))[0]
-               if player.gait is not None and player.jump is None else forward)
+               if player.gait is not None else forward)
         reach={side:(tuple(p+v for p,v in zip((*player.position,0.),_from_frame(player.facing,hand.goal))),hand.share)
                for side,hand in zip(('left','right'),player.hands) if hand is not None}
         if propping and player.dive.laid_out(time)>0.:
@@ -1144,6 +1145,10 @@ def takeoff_jump(ground,now,at,rise,capacity,foot,limits,runup=True):
     if rise<=0: return None
     base,gain,_=TAKEOFF[foot]
     vertical=min(capacity*(base+(gain if runup else 0.)),math.sqrt(2*GRAVITY*rise))
+    if ground.gait is not None:
+        # The faster it runs, the less of a contact its leg has to throw it up in.
+        from body import running_spring
+        vertical=min(vertical,running_spring(math.hypot(*ground.advance(now,at,**limits).state[2:]),ground.height,ground.gait.style))
     start=at-vertical/GRAVITY
     if start<=now: return None
     launch,end=ground.advance(now,start,**limits),ground.advance(now,at,**limits)
@@ -1466,7 +1471,7 @@ def earliest_reach(ball, path, key, player, delay, *, limits, time_origin, max_t
             for foot in TAKEOFF:
                 # A V2 ceiling already includes the approach speed: no second run-up gain.
                 jump=takeoff_jump(ground,now,time_origin+at,rise,ceiling,foot,limits,runup=not player.leap)
-                if jump is None or jump.launched_at<now+delay or player.jump and jump.launched_at<player.jump.ready_at:
+                if jump is None or jump.launched_at<now+delay+player.jump_lead(jump.speed) or player.jump and jump.launched_at<player.jump.ready_at:
                     continue
                 candidate=replace(ground,jump=replace(jump,recovery=recovery))
                 airborne=separation(candidate.advance(now,time_origin+at,**limits))
@@ -1805,7 +1810,7 @@ def limb_sweep_towards(key,player,point,zone,at,duration,speed,*,lean=(0.,0.),cr
         # A sideways hand offset may have a downward component in upright
         # coordinates; original anatomical reach still limits the swing.
     z,vz=player.jump.sample(at) if player.jump else (0.,0.)
-    lowered=CONNECTED_LEG_GEOMETRY and player.gait is not None and player.jump is None and player.dive is None and zone.endswith('_foot')
+    lowered=CONNECTED_LEG_GEOMETRY and player.gait is not None and player.dive is None and zone.endswith('_foot')
     # A leg reaches further from lower hips.
     if lowered: z,crouch=BOOT_SOLE+player.lowered,0.
     origin=(*player.position,z)
@@ -2129,7 +2134,7 @@ def plan_keeper(ball,player,key,team,*,limits,time_origin,delay,quality,dive_spe
         future=ground.advance(now,at,**limits)
         if point[2]>1.7 and dive_speed>0:
             jump=takeoff_jump(ground,now,at,point[2]-1.7,dive_speed,'two',limits)
-            if jump and jump.launched_at>=now+delay and (player.jump is None or jump.launched_at>=player.jump.ready_at):
+            if jump and jump.launched_at>=now+delay+player.jump_lead(jump.speed) and (player.jump is None or jump.launched_at>=player.jump.ready_at):
                 proposed=replace(proposed,jump=jump);future=proposed.advance(now,at,**limits)
         ordinary=hand_plan(proposed,future,point,at,False)
         if ordinary and (best is None or ordinary[0]<best[0]): best=ordinary

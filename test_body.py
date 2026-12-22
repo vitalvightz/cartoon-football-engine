@@ -1525,6 +1525,8 @@ class AnkleTests(unittest.TestCase):
             knees,hands={'before':[],'after':[]},{'before':[],'after':[]}
             for i in range(480):
                 t=i*dt
+                # The jump it makes: it leaves off the step nearest the moment meant.
+                jump=player.jump or jump
                 when='before' if t<jump.launched_at else 'after' if t>=jump.landing_at else None
                 # It waits out its recovery before it can jump again.
                 self.assertEqual(player.jump is None,t>=jump.ready_at-1e-9,t)
@@ -1600,6 +1602,124 @@ class TurnTests(unittest.TestCase):
                     c,s=math.cos(p.facing),math.sin(p.facing); hand.append((c*x+s*y,c*y-s*x))
                 self.assertGreater(max(math.dist(h,hand[0]) for h in hand),.1,(degrees,side))
                 self.assertLess(math.dist(hand[-1],hand[0]),.03,(degrees,side))
+
+
+class JumpTests(unittest.TestCase):
+    """A jumping body springs, flies and lands with its legs and arms."""
+
+    def _jumped(self, speed, up=2.8, ahead=.6, push=(0.,0.)):
+        """(s, player, zones) of a jump meant to leave ``ahead`` s after .5 s."""
+        import physics_clock as pc
+        from movement import Jump, PhysicalPlayer, PlayerIntent
+        limits=dict(top=8.,accel=6.,brake=7.,turn_rate=math.radians(420),side_speed=4.,back_speed=5.); dt=1/240; rows=[]
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            player=PhysicalPlayer((30.,34.,speed,0.),0.,PlayerIntent((90. if speed else 30.,34.),0.,0.,0.))
+            player=pc.with_gait('k',replace(player,capacity=dict(top=speed,side_speed=speed/2,back_speed=speed/2)) if speed else player,0.)
+            for i in range(480):
+                t=i*dt
+                if i==120: player=replace(player,jump=Jump(t+ahead,up,.25,push))
+                player=player.advance(t,t+dt,**limits)
+                rows.append((t+dt,player,pc.body_zones('k',player,t+dt)))
+        return rows
+
+    def _flight(self, rows):
+        """The rows between the last foot leaving the turf for the jump and the first one back."""
+        air=[i for i,(t,p,_) in enumerate(rows) if t>.6 and p.gait.hop and len(p.gait.hop)>2]
+        self.assertTrue(air)
+        self.assertEqual(air,list(range(air[0],air[-1]+1)))
+        return air[0],air[-1]
+
+    def test_a_standing_jump_dips_springs_and_lands_softly(self):
+        rows=self._jumped(0.); off,on=self._flight(rows)
+        knee=[max(_knee_flexion(z,s) for s in ('left','right')) for _,_,z in rows]
+        hips=[p.gait.rise[0] for _,p,_ in rows]
+        # Push-offs bend the knee 70-97 degrees at the deepest and all but straighten it.
+        self.assertTrue(55<max(knee[:off])<105,max(knee[:off]))
+        self.assertLess(knee[off],35)
+        # In the air it bends again, and reaches for the turf nearly straight
+        # (19-24 degrees at contact, 69-93 at the deepest after headers).
+        self.assertGreater(max(knee[off:on]),40)
+        self.assertLess(knee[on],40)
+        self.assertTrue(50<max(knee[on:on+120])<110,max(knee[on:on+120]))
+        # As high as it was meant to go, and a jump's flight long.
+        self.assertAlmostEqual(max(hips),2.8**2/2/9.81,delta=.04)
+        self.assertTrue(.45<rows[on][0]-rows[off][0]<.65)
+        self.assertLess(abs(hips[-1]),.03)
+
+    def test_both_boots_hang_alike_in_a_standing_jump(self):
+        rows=self._jumped(0.); off,on=self._flight(rows)
+        for _,_,zones in rows[off:on]:
+            low=[min(z.centre[2]-z.radius for z in zones if z.zone==s+'_foot') for s in ('left','right')]
+            self.assertAlmostEqual(*low,delta=.01)
+
+    def test_a_jump_swings_the_arms(self):
+        # Back as the body dips and up as it leaves the turf (Lees et al. 2004).
+        for speed in (0.,5.):
+            rows=self._jumped(speed,2.6); off,on=self._flight(rows)
+            for side in ('left','right'):
+                hand=[tuple(a-b for a,b in zip(next(z.centre for z in zones if z.zone==side+'_hand'),(*p.position,p.gait.rise[0]))) for _,p,zones in rows]
+                if not speed: self.assertLess(min(h[0] for h in hand[120:off]),-.12,side)
+                self.assertGreater(max(h[2] for h in hand[off:on]),1.05,(speed,side))
+                self.assertGreater(max(math.dist(h,hand[off]) for h in hand[off:on]),.1,(speed,side))
+
+    def test_a_running_jump_leaves_off_one_foot_with_its_legs_apart(self):
+        for speed in (3.,5.):
+            rows=self._jumped(speed,2.6); off,on=self._flight(rows)
+            was=rows[off-1][1].gait
+            self.assertEqual(sum(f.lift is None for f in (was.left,was.right)),1,speed)
+            feet=[[next(z.centre[0] for z in zones if z.zone==s+'_foot') for s in ('left','right')] for _,_,zones in rows[off:on]]
+            self.assertGreater(max(abs(a-b) for a,b in feet),.35,speed)
+            # The player keeps running once it is down.
+            self.assertGreater(rows[-1][1].state[2],.9*speed)
+
+    def test_a_jump_is_as_high_as_meant_when_it_is_meant_to(self):
+        # A runner can only leave off a foot it has down, so it goes a little
+        # sooner or later than the moment asked for and is still near its top.
+        for speed in (0.,3.,5.):
+            for ahead in (.5,.7):
+                rows=self._jumped(speed,2.6,ahead); top=.5+ahead+2.6/9.81
+                then=min(rows,key=lambda r:abs(r[0]-top))[1].gait.rise[0]
+                self.assertAlmostEqual(then,2.6**2/2/9.81,delta=.08,msg=(speed,ahead))
+
+    def test_only_jumps_there_is_time_and_force_for_are_planned(self):
+        # Legs need about half a second to dip and spring from standing, a
+        # step to come to it running, and have less of a contact the faster they go.
+        import physics_clock as pc
+        from body import running_spring
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            stands,runs=(self._jumped(speed)[100][1] for speed in (0.,7.))
+        self.assertTrue(.3<stands.jump_lead(2.6)<.6,stands.jump_lead(2.6))
+        self.assertTrue(.1<runs.jump_lead(2.6)<.3,runs.jump_lead(2.6))
+        self.assertEqual(replace(stands,gait=None).jump_lead(2.6),0.)
+        limits=dict(top=8.,accel=6.,brake=7.,turn_rate=math.radians(420))
+        plan=lambda player: pc.takeoff_jump(player,.42,1.2,.4,3.,'one',limits)
+        self.assertLessEqual(plan(runs).speed,running_spring(7.,runs.height,runs.gait.style)+1e-6)
+        self.assertGreater(plan(replace(runs,gait=None)).speed,2.7)
+
+    def test_one_with_no_time_to_spring_leaves_later(self):
+        rows=self._jumped(0.,2.6,0.); off,_=self._flight(rows)
+        self.assertTrue(.25<rows[off][0]-.5<.6,rows[off][0])
+
+    def test_nothing_jumps_as_a_jump_starts_or_ends(self):
+        for speed in (0.,3.,6.):
+            rows=self._jumped(speed,2.6)
+            for (_,a,za),(t,b,zb) in zip(rows,rows[1:]):
+                for one,two in zip(za,zb):
+                    moved=math.dist([y-x for x,y in zip((*a.position,0.),one.centre)],[y-x for x,y in zip((*b.position,0.),two.centre)])
+                    self.assertLess(moved,.09,(speed,round(t,3),two.zone))
+
+    def test_a_jump_looked_ahead_to_is_the_one_it_makes(self):
+        # Headers are planned from a look ahead.
+        import physics_clock as pc
+        limits=dict(top=8.,accel=6.,brake=7.,turn_rate=math.radians(420),side_speed=4.,back_speed=5.)
+        for speed in (0.,5.):
+            rows=self._jumped(speed,2.6)
+            with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+                start=rows[120][1]; at=.5+.6+2.6/9.81
+                ahead=pc.body_zones('k',start.advance(rows[120][0],at,**limits),at)
+            live=min(rows,key=lambda r:abs(r[0]-at))[2]
+            one,two=(next(z.centre for z in zones if z.zone=='head') for zones in (ahead,live))
+            self.assertLess(math.dist(one,two),.08,speed)
 
 
 class LeanTests(unittest.TestCase):

@@ -147,11 +147,12 @@ def solve_leg(hip, target, floor, upper, lower, forward, side, bend=None):
     # both segments so a joint limit cannot separate the ankle from the knee.
     rest=leg_target(hip,(hip[0],hip[1],floor),floor,upper,lower,forward)
     knee,end=solve(rest)
-    low,high=0.,1.
-    for _ in range(18):
+    # (The first that is allowed on the way there: past it may lie more that are not.)
+    reach=lambda share: solve(tuple(a+share*(b-a) for a,b in zip(rest,ankle)))
+    low=next((k/16 for k in range(15,0,-1) if allowed(reach(k/16)[0])),0.); high=low+1/16
+    for _ in range(14):
         mid=(low+high)/2
-        trial=tuple(a+mid*(b-a) for a,b in zip(rest,ankle))
-        candidate,foot=solve(trial)
+        candidate,foot=reach(mid)
         if allowed(candidate):
             low=mid
             knee,end=candidate,foot
@@ -853,11 +854,22 @@ def _foot_offset(side, facing, height, velocity):
     return tuple(lateral*l for l in left)
 
 
+def jumping(gait):
+    """Whether it is in the air of a jump, not of a hop over something."""
+    return bool(gait.hop) and len(gait.hop) > 2 and not gait.hop[1] and None not in (gait.left.lift, gait.right.lift)
+
+
+def leads(gait, speed):
+    """The phase the first foot lands at out of a jump: from standing, both."""
+    return (min if speed > WALKS_IN else max)(gait.left.land, gait.right.land)
+
+
 def _rate(gait, speed, height, only=None):
     """Strides per second; a foot in the air always lands within gait.swing.
 
     With ``only`` a side, the rate that foot's own swing needs: another
     foot's hurry ends when it lands, so it does not bring this one down sooner.
+    In a jump the leading foot swings for as long as the body is in the air.
     """
     _, period, _ = gait_timing(speed, height, gait.style)
     rate = 1/period if speed else 0.
@@ -865,6 +877,13 @@ def _rate(gait, speed, height, only=None):
         foot = getattr(gait, side)
         if foot.lift is not None and only in (None, side):
             rate = max(rate, (foot.land-foot.lift)/gait.swing)
+    if jumping(gait):
+        z, v, *_ = gait.rise
+        # It is there just before the turf is.
+        first = leads(gait, speed)
+        due = first if only is None else max(first, getattr(gait, only).land)
+        left = max(1/240, (v+math.sqrt(max(0., v*v+2*GRAVITY*z)))/GRAVITY-.03)
+        return max(0., due-gait.phase)/(left+(due-first)/rate)
     return rate
 
 
@@ -927,6 +946,13 @@ def landing_point(gait, side, position, velocity, facing, height, remaining):
 # Walkers correct a swinging foot about .155 s after its landing place moves
 # (Zhang et al. 2020): a critically damped return lags a moving aim by 2/rate.
 SWING_CORRECTION = 2/.155       # rad/s
+
+
+def moved(gait, side, at, to):
+    """The gait with a swinging foot where ``to`` is instead of ``at``, on its
+    way from there to where it was going to land."""
+    foot = getattr(gait, side)
+    return replace(gait, **{side: replace(foot, **{part: tuple(p+b-a for p,a,b in zip(getattr(foot, part), at, to)) for part in ('anchor', 'astray')})})
 
 
 def knocked(gait, position, before, after, facing, height):
@@ -1034,6 +1060,23 @@ def within_reach(gait, side, point, position, velocity, facing, height, drop):
     return tuple(h+low*(p-h) for h,p in zip(hip, point))
 
 
+def hung(gait, side, at, high, position, velocity, facing, height, time, drop):
+    """Where a foot in the air ``high`` over a turf point comes along with a
+    leg that is too short for it, straight towards the hip, or a hip that
+    extends no further."""
+    leg = meeting_leg(gait, math.hypot(*velocity), height)
+    pelvis = current_pelvis(gait, math.hypot(*velocity), height)
+    hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)-drop)
+    short = max(0., hip[2]-_top(hip, at, facing, height, side, high, leg))
+    out = min(leg, math.dist(hip[:2], at))
+    share = min(1., leg/math.hypot(out, math.sqrt(leg*leg-out*out)+short))
+    point = tuple(h+share*(p-h) for h,p in zip(hip, at))
+    ankle, *_ = gait_foot(moved(gait, side, at, point), side, position, velocity, facing, height, time, drop)
+    behind = sum((h-a)*f for h,a,f in zip(hip, ankle, _frame(facing)[0]))
+    more = max(0., behind-reach_behind(hip[2]-ankle[2], THIGH*height, SHIN*height))
+    return tuple(p+more*f for p,f in zip(point, _frame(facing)[0]))
+
+
 def meets_turf(gait, side, position, velocity, facing, height):
     """Whether a leg reaches the turf at all from the hip's height now, under
     the hip and stretched to its full length; always, with the other foot down."""
@@ -1047,7 +1090,7 @@ def meeting_rise(gait, side, position, velocity, facing, height):
     pelvis = current_pelvis(gait, math.hypot(*velocity), height)
     stands = HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)
     hip = (*_hip(side, position, facing, height, pelvis), stands+gait.rise[0])
-    leg = stance_leg(math.hypot(*velocity), height, gait.style)
+    leg = meeting_leg(gait, math.hypot(*velocity), height)
     return _reach(hip, hip[:2], facing, 0., height, side, leg=leg)-stands
 
 
@@ -1253,7 +1296,7 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
                                           astray=tuple(a+o for a,o in zip(foot.astray, off)), astray_rate=(0., 0.))})
 
 
-def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0.), posture=(0.,)*7, upset=0., pressed=False, startled=False, slow=1., heading=None, turning=0.):
+def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0.), posture=(0.,)*7, upset=0., pressed=False, startled=False, slow=1., heading=None, turning=0., floats=0.):
     """Advance the gait over [start, end] with the body's state at ``end``.
 
     A foot lands at its stride phase where landing_point puts it, lifts when
@@ -1266,6 +1309,8 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
     been knocked and does not know it yet. ``slow`` is
     how long its rescue steps take, over an average player's. ``heading`` is
     the one it is turning to, if any, and ``turning`` how fast it does, rad/s.
+    ``floats`` is how much longer than usual a runner means its next flight to
+    be, s, to come to a jump on the right foot.
     """
     dt = end-start
     was = gait
@@ -1316,7 +1361,8 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
             if foot.lift is not None and quick: rate = min(rate, max(1/period if speed else 0., (foot.land-foot.lift)/quick))
     # With both feet down it stays as it stands until it knows.
     # So it does while it dips to spring off them.
-    startled = (startled or gait.hop is not None and len(gait.hop) == 2 and not _running(speed, height, gait.style)) and len(down) == 2
+    springing = gait.hop is not None and len(gait.hop) == 2 and not _running(speed, height, gait.style)
+    startled = (startled or springing and speed <= WALKS_IN) and len(down) == 2
     phase = gait.phase+(0. if startled else rate*dt)
     # Over a long prediction the history is unknown: use the steady gait.
     if dt > .25:
@@ -1335,12 +1381,16 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
         if foot.lift is not None and (foot.caught is not None or gait.hop):
             # Held up by what stopped it, or left behind in a long flight, it
             # comes along once its leg is straight.
-            *at, high = foot_point(gait, side, position, velocity, facing, height, 0., end)
-            to = within_reach(gait, side, tuple(at), position, velocity, facing, height, pelvis_drop(gait, position, velocity, facing, height, end)+high)
-            foot = replace(foot, **{part: tuple(p+b-a for p,a,b in zip(getattr(foot, part), at, to)) for part in ('anchor', 'astray')})
-            gait = replace(gait, **{side: foot})
-        if foot.lift is not None and phase >= foot.land and gait.rise is not None and not meets_turf(gait, side, position, velocity, facing, height):
-            # A body still too high for its leg comes down first.
+            at, _, high = _foot_path(gait, side, position, velocity, facing, height, end)
+            drop = pelvis_drop(gait, position, velocity, facing, height, end)
+            to = (within_reach(gait, side, tuple(at), position, velocity, facing, height, drop+high) if foot.caught is not None
+                  else hung(gait, side, at, high, position, velocity, facing, height, end, drop))
+            gait = moved(gait, side, at, to)
+            foot = getattr(gait, side)
+        if foot.lift is not None and phase >= foot.land and gait.rise is not None and (
+                springing and speed > WALKS_IN or not meets_turf(gait, side, position, velocity, facing, height)):
+            # A body still too high for its leg comes down first, and one
+            # springing off the other foot has no use for this one yet.
             late = phase+rate*dt/2-foot.land
             foot = replace(foot, lift=foot.lift+late, land=foot.land+late)
         elif foot.lift is not None and phase >= foot.land:
@@ -1463,7 +1513,8 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
                 else:
                     foot = Foot(foot.anchor, phase, at+math.ceil(phase+(1-duty)/2-at), foot.yaw)
         feet[side] = foot
-    if gait.hop and len(gait.hop) == 2 and not running and risen is not None and risen[1] >= gait.hop[0]-.05:
+    if springing and risen is not None and (risen[1] >= gait.hop[0]-1e-6 or risen[1] > gait.hop[0]/2 and any(
+            foot.lift is None and gait.rise[0] > leg_room(replace(gait, **feet), side, position, velocity, facing, height)-.005 for side, foot in feet.items())):
         # Sprung off, it leaves the turf with every foot.
         for side, at in SIDES:
             if feet[side].lift is None: feet[side] = Foot(feet[side].anchor, phase, at+math.ceil(phase+1e-9-at), feet[side].yaw)
@@ -1537,7 +1588,13 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
             # Another leg now sets the height to aim for: that is a new aim,
             # not a movement of the old one to be followed at its speed.
             risen = (*risen[:3], None)
-        new = replace(new, rise=step_rise(new, risen, position, velocity, facing, height, end, dt))
+        new = replace(new, rise=step_rise(new, risen, position, velocity, facing, height, end, dt, floats))
+    if jumping(new) and not jumping(was):
+        # A foot that was swinging as it took off is still where it was.
+        for side, _ in SIDES:
+            if getattr(was, side).lift is not None:
+                at, to = (_foot_path(g, side, position, velocity, facing, height, end, True)[0] for g in (new, replace(new, hop=None)))
+                new = moved(new, side, at, to)
     arms, arm_rate = _keep_rhythm(lambda p: _arm_angles(replace(new, phase=p), height), phase, beat, gait.arms, gait.arm_rate, dt)
     # The shoulder and elbow stop at their range.
     ranges = (SHOULDER_FLEXION, SHOULDER_FLEXION, (0., ELBOW_FLEXION), (0., ELBOW_FLEXION))
@@ -1568,6 +1625,9 @@ ARM_BALANCE = (1.3, .7)
 # arms take up 13% of the body's rotation, Roos et al. 2007). The angles are
 # estimates from falls on film: (away side out, near side out, forward).
 THROWN_ARMS = tuple(map(math.radians, (80, 45, 50)))
+# Dipping to jump, the arms swing back this far, and up as it leaves the turf
+# (Lees et al. 2004; the angle an estimate within the shoulder's 60°).
+ARMS_BACK = math.radians(-45)
 
 
 # The trunk turns into a curve ahead of the hips, towards where the body is
@@ -1624,6 +1684,7 @@ def arm_swing(gait, height):
         away, near, forward = THROWN_ARMS
         ahead, across = gait.thrown
         size = min(1., math.hypot(ahead, across))
+        if gait.hop and ahead < 0: away = near = 0.; forward = ARMS_BACK
         right_share = (1-across/math.hypot(ahead, across))/2    # 1: thrown to its left
         out_left = max(out_left, size*(away+right_share*(near-away)))
         out_right = max(out_right, size*(near+right_share*(away-near)))
@@ -1886,6 +1947,14 @@ def stance_leg(speed, height, style=STYLE):
     return math.sqrt(upper*upper+lower*lower+2*upper*lower*math.cos(bend))
 
 
+def meeting_leg(gait, speed, height):
+    """The leg a foot in the air is put down with: as this speed's stance has
+    it, but out of a jump its knee is bent as a runner's (19-24° at landing
+    after headers, Mancini 2022)."""
+    leg = stance_leg(speed, height, gait.style)
+    return min(leg, stance_leg(JOG_SPEED, height, gait.style)) if gait.hop and len(gait.hop) > 2 else leg
+
+
 def _reach(hip, anchor, yaw, pitch, height, side, lift=0., leg=None):
     # Highest hip the stance leg allows over a boot at this pitch and lift.
     leg = leg or (THIGH+SHIN)*height
@@ -1937,10 +2006,69 @@ def heel_up(pitch, hip, anchor, yaw, height, side):
 
 # Legs take this long (s) to fold up under a hop, and again to come down (estimate).
 HOP_FOLDS = .15
+# In a jump the toes hang this far (18-22° at landing after headers, Mancini
+# 2022, Weinhandl 2024).
+JUMP_ANKLE = math.radians(-20)
+# and its feet are this far (stature) up under it: knees at about 65° (estimate).
+JUMP_TUCK = .085
 # To spring from standing or walking it first drops at this share of g, then
 # drives up at these net shares off one foot and off two: about 1.8 and 2.3
 # body weights of push, as in jumps with a dip (estimates).
 SPRINGS = .7, .8, 1.3
+
+
+# It dips no further than this (stature; knees at about 90-100°, as they are at
+# the deepest of a jump, 70-97°): to go higher it drives harder.
+SPRING_DIP = .14
+
+
+# Walking into it, it springs while the foot it stands on goes from about half
+# this (m) ahead of it to half this behind (estimate); slower, off both feet.
+SPRING_TRAVEL, WALKS_IN = .6, .5
+
+
+def _spring_time(up, drive):
+    fall = SPRINGS[0]*GRAVITY
+    return up/math.sqrt(1+drive/fall)*(1/fall+1/drive)+up/drive
+
+
+def spring_drive(up, feet, height, speed=0.):
+    """The net push (m/s²) that body gives off one or two feet to leave at
+    ``up`` m/s, moving at ``speed``."""
+    drive = max(SPRINGS[feet]*GRAVITY, up*up/2/(SPRING_DIP*height))
+    while speed > WALKS_IN and drive < (LEG_FORCE-1)*GRAVITY and _spring_time(up, drive)*speed > SPRING_TRAVEL:
+        drive *= 1.1
+    return drive
+
+
+def running_spring(speed, height, style=None):
+    """The fastest a runner's leg throws it up (m/s) in the contact it has: a
+    half sine's mean of its hardest push, and no more than over the few
+    centimetres a running leg straightens (2.8 m/s, .4 m, as this gait has it
+    at 3-5 m/s). Slower than that it dips first."""
+    _, period, duty = gait_timing(speed, height, style)
+    return min(2.8, (LEG_FORCE*2/math.pi-1)*GRAVITY*duty*period) if _running(speed, height, style) else math.inf
+
+
+def spring_time(up, feet, height, speed=0.):
+    """Seconds a body dips and drives, off one or two feet, to leave at ``up`` m/s."""
+    return _spring_time(up, spring_drive(up, feet, height, speed))
+
+
+def springs_from(gait, position, velocity, facing, height, up):
+    """Whether a standing or walking body can spring now to leave at ``up``
+    m/s: walking, a foot has to stay under it for as long as that takes."""
+    speed = math.hypot(*velocity)
+    if speed <= WALKS_IN: return True
+    ahead = max(sum((a-p)*v for a,p,v in zip(foot.anchor, position, velocity))/speed for foot in (gait.left, gait.right) if foot.lift is None)
+    return ahead+SPRING_TRAVEL/2 >= speed*spring_time(up, 1, height, speed)
+
+
+def in_flight(gait, rise, hop):
+    """``gait`` with the body in the air, as a look ahead sees a jump."""
+    def up(foot):
+        return foot if foot.lift is not None else replace(foot, lift=gait.phase-.1, land=gait.phase+.3)
+    return replace(gait, left=up(gait.left), right=up(gait.right), rise=(*rise, 0., None), hop=hop)
 
 
 def hop_share(since, left):
@@ -1949,11 +2077,11 @@ def hop_share(since, left):
     return _smooth(since/HOP_FOLDS)*_smooth(left/HOP_FOLDS)
 
 
-def hop_raise(gait, position, velocity, facing, height, time):
-    """How far (0-1) a hop has its feet drawn up now."""
-    if not gait.hop or len(gait.hop) < 3: return 0.
-    high = max(0., gait.rise[0]-meeting_rise(gait, 'left', position, velocity, facing, height))
-    return hop_share(time-gait.hop[2], (gait.rise[1]+math.sqrt(gait.rise[1]**2+2*GRAVITY*high))/GRAVITY if high else 0.)
+def hop_times(gait, position, velocity, facing, height, time):
+    """Seconds since a hop's take-off and until its legs reach the turf, or None."""
+    if not gait.hop or len(gait.hop) < 3: return None
+    high = gait.rise[0]-meeting_rise(gait, 'left', position, velocity, facing, height)
+    return time-gait.hop[2], max(0., gait.rise[1]+math.sqrt(max(0., gait.rise[1]**2+2*GRAVITY*high)))/GRAVITY
 
 
 def _foot_path(gait, side, position, velocity, facing, height, time, reachable=False):
@@ -1964,7 +2092,7 @@ def _foot_path(gait, side, position, velocity, facing, height, time, reachable=F
         return foot.anchor, yaw, 0.
     x, y, z = foot_point(gait, side, position, velocity, facing, height, 0., time)
     s = (gait.phase-foot.lift)/(foot.land-foot.lift)
-    if reachable and s > .5:
+    if reachable and s > .5 and not jumping(gait):
         # Over the second half of the swing the foot heads for where it will
         # meet the turf (touchdown), which the body may not let it reach as
         # far as planned, so it lands where it was going.
@@ -1977,8 +2105,10 @@ def _foot_path(gait, side, position, velocity, facing, height, time, reachable=F
         plan = tuple(p-o for p,o in zip(landing_point(gait, side, then, velocity, facing, height, 0.), foot.astray))
         plan = tuple(p+o for p,o in zip(own_side(plan, side, then, velocity, facing, height), foot.astray))
         x, y = (p+w*(a-q) for p,a,q in zip((x, y), aim, plan))
-    if gait.hop and foot.caught is None:
-        z += max(0., gait.hop[1]-z)*hop_raise(gait, position, velocity, facing, height, time)
+    times = hop_times(gait, position, velocity, facing, height, time)
+    if times and foot.caught is None:
+        # Over something they come up as high as it takes, in a jump as far under the hips.
+        z += max(0., (gait.hop[1] or gait.rise[0]+JUMP_TUCK*height)-z)*hop_share(*times)
     return (x, y), yaw, z
 
 
@@ -2010,7 +2140,7 @@ def gait_foot(gait, side, position, velocity, facing, height, time, drop):
     point, yaw, lift = _foot_path(gait, side, position, velocity, facing, height, time, True)
     pelvis = current_pelvis(gait, math.hypot(*velocity), height)
     hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)-drop)
-    leg = stance_leg(math.hypot(*velocity), height, gait.style)
+    leg = meeting_leg(gait, math.hypot(*velocity), height)
     foot = getattr(gait, side)
     if foot.lift is not None:
         # A swinging foot hangs from its leg: no lower than the leg reaches.
@@ -2019,6 +2149,13 @@ def gait_foot(gait, side, position, velocity, facing, height, time, drop):
     if foot.lift is not None:
         s = (gait.phase-foot.lift)/(foot.land-foot.lift)
         left, lands = 1-_smooth(2*s), _smooth((s-.6)/.4)
+        away = 0.
+        if jumping(gait):
+            # In a jump the turf, not the stride, says when.
+            away = _smooth((time-gait.hop[2])/HOP_FOLDS)
+            speed = math.hypot(*velocity)
+            due = (max(leads(gait, speed), foot.land)-gait.phase)/(_rate(gait, speed, height, side) or 1.)
+            left, lands = min(left, 1-away), max((1-away)*lands, 1-_smooth(due/HOP_FOLDS))
         if lands:
             pitch += lands*(heel_up(pitch, hip, point, yaw, height, side)-pitch)
         meets = pitch
@@ -2028,8 +2165,10 @@ def gait_foot(gait, side, position, velocity, facing, height, time, drop):
             pitch = held if pitch >= 0 else min(pitch, held)
         x, y, z = roll_ankle(point, yaw, pitch, height, side)
         lean = shin_lean(hip, (x, y, z+lift), yaw, height)
-        # Stepping on the spot, it holds the boot as level as the ankle can.
+        # Stepping on the spot, it holds the boot as level as the ankle can;
+        # in a jump the toes come to hang.
         held = SWING_ANKLE+_on_the_spot(math.hypot(*velocity))*max(0., min(ANKLE_DORSIFLEXION, lean)-SWING_ANKLE)
+        held += away*(JUMP_ANKLE-held)
         bend = held+left*((foot.bend or 0.)-held)
         pitch = (1-lands)*(bend-lean)+lands*meets
         # The leg lifts it clear of the turf rather than the turf bending it up.
@@ -2261,7 +2400,14 @@ def stance_left(gait, velocity, position, facing, height):
     return max(0., min((behind-back)/speed, ((at+duty-gait.phase) % 1)*period))
 
 
-def step_rise(gait, rise, position, velocity, facing, height, time, dt):
+def leg_room(gait, side, position, velocity, facing, height):
+    """The highest pelvis (as Gait.rise) that planted leg holds up, on its toes."""
+    pelvis, foot = current_pelvis(gait, math.hypot(*velocity), height), getattr(gait, side)
+    return (_top(_hip(side, position, facing, height, pelvis), foot.anchor, facing if foot.yaw is None else foot.yaw, height, side)
+            -_hip_rise(side, pelvis, height)-HIP*height-BOOT_SOLE)
+
+
+def step_rise(gait, rise, position, velocity, facing, height, time, dt, floats=0.):
     """Advance the body's vertical state over the tick ending now.
 
     With no foot down the body is a projectile. With one down, the legs push
@@ -2284,22 +2430,20 @@ def step_rise(gait, rise, position, velocity, facing, height, time, dt):
         # A walker does not push itself off the ground: gravity can still stop
         # its rise before a leg it stands on, which its travel may be
         # leaving behind, is straight.
-        pelvis = current_pelvis(gait, speed, height)
         for side, _ in planted:
-            foot = getattr(gait, side)
-            def room(at):
-                return (_top(_hip(side, at, facing, height, pelvis), foot.anchor, facing if foot.yaw is None else foot.yaw, height, side)
-                        -_hip_rise(side, pelvis, height)-HIP*height-BOOT_SOLE-z)
-            left = room(tuple(p+u*dt for p,u in zip(position, velocity)))
-            closing = min(0., left-room(position))/dt
+            left = leg_room(gait, side, tuple(p+u*dt for p,u in zip(position, velocity)), velocity, facing, height)-z
+            closing = min(0., left-(leg_room(gait, side, position, velocity, facing, height)-z))/dt
             walking = min(walking, GRAVITY+(closing+math.sqrt(2*GRAVITY*max(0., left))-v)/dt)
         if gait.hop and len(gait.hop) == 2:
             # Springing, it dips until its drive just straightens its legs as
-            # it reaches the speed it leaves with.
-            space = min(_top(_hip(side, position, facing, height, pelvis), getattr(gait, side).anchor, facing if getattr(gait, side).yaw is None else getattr(gait, side).yaw, height, side)
-                        -_hip_rise(side, pelvis, height) for side, _ in planted)-HIP*height-BOOT_SOLE-z
-            drive = SPRINGS[len(planted)]*GRAVITY
-            walking = GRAVITY+(drive if v > 0 or (gait.hop[0]**2-v*v)/2/drive <= space else -SPRINGS[0]*GRAVITY)
+            # it reaches the speed it leaves with, however it was moving: a
+            # leg already straight has nothing to push with.
+            space = min(leg_room(gait, side, position, velocity, facing, height) for side, _ in planted)-z
+            # (On its toes it is that much higher already as it leaves.)
+            up, most = math.sqrt(max(1., gait.hop[0]**2-2*GRAVITY*max(0., space+z))), spring_drive(gait.hop[0], len(planted), height, speed)
+            needs = (up*up-v*v)/2/space if space > 0 else math.inf
+            drives = needs <= 1.1*most or v > .8*up or z < -SPRING_DIP*height
+            walking = GRAVITY+(min(needs, 1.5*most, (up-v)/dt) if drives else -SPRINGS[0]*GRAVITY)
         force += (1-running)*walking
     if running:
         leg = stance_leg(speed, height, gait.style)
@@ -2320,6 +2464,7 @@ def step_rise(gait, rise, position, velocity, facing, height, time, dt):
         flight = min(MAX_FLIGHT, max(0., (other.land-gait.phase)*period-remaining)) if other.lift is not None else 0.
         usual = (.5-duty)*period
         if low and other.lift is None: flight = min(MAX_FLIGHT, usual)
+        if floats: flight = min(MAX_FLIGHT, max(.03, flight+floats))
         level = -running_level(gait, position, velocity, facing, height, slowing, leg)
         off = max(GRAVITY*flight/2, gait.hop[0] if gait.hop and len(gait.hop) == 2 else 0.)
         # Hopping, its leg straightens as hard as it can, wherever that takes it.
