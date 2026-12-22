@@ -112,6 +112,10 @@ SWEPT_MASS = .06        # of the body's: a leg as felt at its foot (Winter)
 # this share of what it is in too deep, its end no faster nor further than
 # this, and swings back in about this long.
 GIVES, GIVE_SPEED, GIVE_MOST, GIVE_BACK, BRUSH = .4, 6., .2, .15, .01      # -, m/s, of stature, s, m
+# Two bodies' flesh is squashed this deep between them (a thigh sat on
+# flattens by 36 +- 8 mm, Mischo et al. 2026); past that each trunk bends
+# away from the other, at most this far at the chest (estimate).
+SQUASH, BENDS = .07, .1     # m
 
 
 def body_parts(player,zones):
@@ -150,6 +154,18 @@ def pressing(firsts,seconds,motion=None,bare=()):
                 for k in (0,1): closing[k]+=depth*(motion(b)[k]-motion(a)[k])
     # The overlaps' mean direction; its length is how much of it is horizontal.
     return (deepest,(nx/total,ny/total),tuple(p/total for p in point),(closing[0]*nx+closing[1]*ny)/total**2,skin/total) if total else None
+
+
+def bend(first,second):
+    """How far (x, y) ``first``'s chest is driven back where the two trunks
+    are deeper in each other than flesh gives; ``second``'s goes as far the
+    other way."""
+    trunk=[[z for z in zones if z.zone in ('head','chest','torso')] for zones in (first,second)]
+    touch=pressing(*trunk)
+    if touch is None or touch[0]<=SQUASH: return None
+    nx,ny=touch[1]; flat=math.hypot(nx,ny)
+    far=min(BENDS,(touch[0]-SQUASH)/2)*flat
+    return (far*nx/flat,far*ny/flat) if flat else None
 
 
 def leg_swings(player,side,time):
@@ -392,7 +408,7 @@ def give_way(players,near,zones,time,dt):
             moved=[v*math.exp(-dt/GIVE_BACK) for v in given] if given else [0.,0.,0.]
             swings=limb=='leg' and player.dive is None and player.jump is None and gait is not None and getattr(gait,side).lift is not None and acts is None
             hand=player.hands[n] if limb=='arm' else None
-            if near.get(key) and (limb=='arm' and not acts and not (hand and hand.held) or limb=='leg' and (fallen or swings)):
+            if near.get(key) and (limb=='arm' and not (acts and acts.sweep.zone.endswith('_hand')) and not (hand and hand.held) or limb=='leg' and (fallen or swings)):
                 parts=[z for z in zones(key) if z.zone in ((side+'_arm',side+'_hand') if limb=='arm' else (side+'_thigh',side+'_shin',side+'_foot'))]
                 # Layout order: from the joint out, but the foot first.
                 parts=sorted(parts,key=lambda z:('_thigh','_arm','_shin','_hand','_foot').index(z.zone[len(side):]))
@@ -452,9 +468,10 @@ def press_players(players, time, dt, before, limits):
     """Bodies touching at ``time`` push each other apart for ``dt``, equally
     and oppositely; how far each one gives way follows from its mass, its
     push on the turf and its balance. ``before`` is where they were a tick ago."""
-    bodies,posed,pushes,caught,awaited,noticed,near={},{},{},{},{},{},{}
+    bodies,posed,pushes,caught,awaited,noticed,near,bent={},{},{},{},{},{},{},{}
     def zones(key):
-        if key not in posed: posed[key]=body_zones(key,players[key],time)
+        # What bends out of the way is part of how deep the two are pressed.
+        if key not in posed: posed[key]=body_zones(key,replace(players[key],bent=None),time)
         return posed[key]
     def body(key):
         if key not in bodies: bodies[key]=body_parts(players[key],zones(key))
@@ -465,7 +482,7 @@ def press_players(players, time, dt, before, limits):
         key=zone.player
         if key not in moves:
             moves[key]={id(z):tuple((b-a)/dt for a,b in zip(was.centre,z.centre))
-                        for was,z in zip(body_zones(key,before[key],time-dt),zones(key))}
+                        for was,z in zip(body_zones(key,replace(before[key],bent=None),time-dt),zones(key))}
         return moves[key][id(zone)]
     def feel(key,part,speed):
         # Of two knocks the harder is the one it holds.
@@ -488,6 +505,9 @@ def press_players(players, time, dt, before, limits):
         if math.dist(first.position,second.position)>reach(first)+reach(second): continue
         near.setdefault(a,[]).append(b); near.setdefault(b,[]).append(a)
         (firm_a,limbs_a),(firm_b,limbs_b)=body(a),body(b)
+        driven=bend(zones(a),zones(b))
+        if driven:
+            for key,sign in ((a,1),(b,-1)): bent[key]=tuple(w+sign*v for w,v in zip(bent.get(key,(0.,0.)),driven))
         closing=tuple(v-u for u,v in zip(first.state[2:],second.state[2:]))
         for key,limbs,other,blocks in ((a,limbs_a,b,firm_b+limbs_b),(b,limbs_b,a,firm_a+limbs_a)):
             # A body on the ground can take both legs at once, a leg only one.
@@ -563,6 +583,8 @@ def press_players(players, time, dt, before, limits):
             pushes.setdefault(one,[]).append((i,at[2],(at[0]-p[0])*i[1]-(at[1]-p[1])*i[0]))
     players={key:replace(player,hands=hands[key]) if key in hands else player for key,player in players.items()}
     players.update(give_way(players,near,zones,time,dt))
+    for key,player in players.items():
+        if key in bent or player.bent: players[key]=replace(player,bent=bent.get(key))
     for key,rival in noticed:
         # Looked at again often enough to stay in mind.
         if not any(k==rival and time-last<.1 for k,_,last in players[key].aware): players[key]=players[key].notices(rival,time)
@@ -1019,6 +1041,10 @@ def gait_feet(zones,player,time,include_control,neutral):
             across=(1 if side=='left' else -1)*(inside-HIP_JOINT*player.height)
             tucked=(*(p-behind*f+across*r for p,f,r in zip(player.position,forward,right)),HIP*player.height-down)
             shift=tuple(s+laid*(t-m) for s,t,m in zip(shift,tucked,middle))
+        gone=player.aside[2 if side=='left' else 3]
+        if gone:
+            # On its way back after getting up.
+            shift=tuple(s+(1-away.get(name,0.))*g for s,g in zip(shift,_from_frame(player.facing,gone)))
         zones=tuple(replace(z,centre=tuple(c+d for c,d in zip(z.centre,shift))) if z.zone==name else z for z in zones)
     yaws={side:foot_yaw(player.gait,side,player.facing) for side in free}
     if falling:
@@ -1098,7 +1124,13 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
         aside={side:_from_frame(player.facing,v) for side,v in zip(('left','right'),player.aside) if v}
         zones = connected_arms(zones,upper,swing,reach,aside)
         if fallen: zones=tucked_head(zones,player,time)
-    return dive_zones(zones,player,time) if turned else zones
+    if not turned: return zones
+    zones=dive_zones(zones,player,time)
+    if player.bent:
+        # Bent at the waist: hips stay, the belly goes half as far as the chest.
+        zones=tuple(z if z.zone.endswith(('_foot','_shin','_thigh')) else
+                    replace(z,centre=(*(c+b*(.5 if z.zone=='torso' else 1.) for c,b in zip(z.centre,player.bent)),z.centre[2])) for z in zones)
+    return zones
 
 
 def takeoff_jump(ground,now,at,rise,capacity,foot,limits,runup=True):

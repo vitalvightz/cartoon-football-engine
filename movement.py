@@ -996,6 +996,7 @@ class PhysicalPlayer:
     spin: float = 0.        # rad/s to the left, as an off-centre hit turned it
     arms: tuple = (None,None)       # Reach meant for the left and right arm
     hands: tuple = (None,None)      # Hand: what each is doing
+    bent: tuple | None = None   # (x, y) m its chest is driven back by a body pressed into it
     aside: tuple = (None,)*4        # (forward, left, up) m another body has pushed each hand and lying foot out of its way
 
     @property

@@ -309,6 +309,33 @@ class PlayerContactTests(unittest.TestCase):
         self.assertTrue(140<impulse<190,impulse)
         self.assertTrue(.085<time<.125,time)
 
+    def test_trunks_bend_rather_than_sink_into_each_other(self):
+        # Flesh gives about 3.5 cm on each side; what a hard hit presses past
+        # that the trunks give at the waist, and come back when it is over.
+        from unittest.mock import patch
+        from physics_clock import body_zones
+        rows=self.run_pair(self.player(17.,34.,6.5,0.,(60.,34.)),self.player(20.,34.,0.,0.,(20.,34.)),1.2)
+        deepest,bent=0.,0
+        for t,players,_ in rows[::2]:
+            with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+                a,b=([z for z in body_zones(k,p,t) if z.zone in ('chest','torso')] for k,p in players.items())
+            deepest=max(deepest,*(x.radius+y.radius-math.dist(x.centre,y.centre) for x in a for y in b))
+            bent+=any(p.bent for p in players.values())
+        self.assertGreater(bent,3)
+        self.assertLess(deepest,.13)
+        self.assertTrue(all(p.bent is None for p in rows[-1][1].values()))
+
+    def test_a_leg_pushed_aside_is_not_snapped_back_once_its_player_is_up(self):
+        from dataclasses import replace
+        from unittest.mock import patch
+        from physics_clock import body_zones
+        t,players,_=self.run_pair(self.player(20.,34.,0.,0.,(20.,34.)),self.player(30.,34.,0.,0.,(30.,34.)),.1)[-1]
+        up=players['a']
+        def foot(player): return next(z.centre for z in body_zones('a',player,t) if z.zone=='left_foot')
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            moved=math.dist(foot(up),foot(replace(up,aside=(None,None,(0.,.05,.03),None))))
+        self.assertGreater(moved,.03); self.assertLess(moved,.09)
+
     def test_pushes_are_equal_and_opposite(self):
         rows=self.run_pair(self.player(20.,33.6,6.,.8,(80.,33.6),mass=90.),self.player(20.,34.4,6.,-.8,(80.,34.4),mass=65.),.5)
         touching=0

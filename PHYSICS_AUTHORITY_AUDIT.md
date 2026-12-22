@@ -751,10 +751,9 @@ So no new attribute was added. `discipline.temptation` replaces the old factor i
 ### Open
 
 - Arms are used only when told to. Reflex guarding, and choosing when to use arms within the Laws, belong with intentions.
-- Heads and trunks still overlap in head-on hits without arms (up to about 20 cm at 4 m/s): the rigid pose shows give in the neck and tissue as overlap.
 - One and two planted feet gave the same result in the matrix; strength v balance and agility rows differ little.
 - Two players driving into each other fall in about a quarter of 2 s shoves.
-- In duels, hands reach only trunks, not arms; no vertical contact force or crossover steps. In a pile one body sinks up to about 18 cm into the other.
+- In duels, hands reach only trunks, not arms; no vertical contact force or crossover steps. Limbs in a pile: see "Bodies pressed into each other".
 - A long light push adds up in the referee's evidence as a short hard one does.
 - `test_inside_foot_stays_down_longer_in_a_curve` still fails (.140 against .145), as before this work.
 
@@ -768,4 +767,14 @@ So no new attribute was added. `discipline.temptation` replaces the old factor i
 - Flat-out stops, cuts and turns by an average player, 24 of each: at .97 grip one slip (26 cm) and no fall; at .7 (wet) eight slips of 7-39 cm at up to 2.2 m/s and two falls. Slipping feet in walking falls move at least 10 cm at .8 m/s (Cham and Redfern 2002).
 - One attribute at a time over five wet slips: good reading and decisions (95 rather than 40) cut the slides from 31 to 20 cm on average and the falls from three to none. Balance and strength change how far he tips, agility when the next foot is there. No attribute rules a slip out.
 - He pushes harder than he runs only while a body pushes him, as the comment there always said; it used to go for any loss of balance.
-- Left: kicks do not load the standing foot yet, so it cannot slip under a shot. After a clip, six of 14 crouches last over .3 s, the longest .46 (four and .40 before). A 2 m/s knock takes about 2 s to shake off rather than 1, and a 4 m/s one now fells a player of poor balance (35), who used to save it.
+- Left: kicks do not load the standing foot yet, so it cannot slip under a shot. After a clip, four of 14 crouches last over .3 s, the longest .46. A 2 m/s knock takes about 2 s to shake off rather than 1, and a 4 m/s one now fells a player of poor balance (35), who used to save it.
+
+### Bodies pressed into each other
+
+- Before: the contact force (fitted to instrumented tackles) lets two trunks come 10 cm closer at 4 m/s and 20 cm at 6.5 m/s, and the rigid pose showed all of it as one chest inside the other.
+- Now flesh takes the first 7 cm between them (a thigh sat on flattens by 36 +- 8 mm, Mischo et al. 2026) and past that each trunk bends back at the waist, the chest at most 10 cm (estimate). The force between them is unchanged: it is worked out from how far the two are pressed together, bent or not.
+- Arms give way during a kick or a slide too; before, any foot action froze them in place.
+- A leg pushed aside in a pile is no longer snapped back when its player is up. That was the 43 m/s foot.
+- Twelve run-ins at 3.5-6.5 m/s and six slides: chest in chest at most 11 cm (20 before); time with anything over 8 cm deep 1.25 s (1.53 before). Over 25 scenes 33 frames above 20 m/s (41 before), the fastest 28 (43 before). Twenty pile starts are no better: 20 frames, the fastest 34 (19 and 34 before).
+- Tried and dropped: limbs moved aside faster (9 m/s), and a slider's straight legs giving. Neither lowered the overlaps for sure, and feet jumped at up to 50 m/s.
+- Left: limbs. A slider's shin still passes up to 16 cm into the other's thigh for under .2 s, a trapped arm up to 14 cm into a trunk and a shin 13 cm into a body lying down. A limb pressed from both sides, or hit faster than it moves aside, has nowhere to go.
