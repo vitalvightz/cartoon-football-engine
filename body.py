@@ -306,11 +306,16 @@ def arm_joints(zones, side):
 # radius; what is left of its girth is its half breadth beyond that.
 AVERAGE_BUILD, AVERAGE_STATURE, SLIMMER = 23.4, 1.76, -.4
 THICK = dict(head=(.0515, .09), neck=(.0341, .32), shoulders=(.0265, .64), chest=(.0650, .63), waist=(.0582, .72), pelvis=(.0628, .66),
-             upper=(.0265, .64), fore=(.0200, .30), thigh=(.0445, .58), shin=(.0250, .37), hand=(.0175, .13))
+             upper=(.0265, .64), fore=(.0200, .30), thigh=(.0445, .58), shin=(.0255, .37), hand=(.0175, .13))
 GIRTH = dict(chest=(.5534, .50), waist=(.4713, .67), pelvis=(.5400, .46))
 # Shoulder joints sit this far from the midline: half the shoulders' breadth
 # over the arms (.2745 of stature, ANSUR II) less an arm's own thickness.
 LAYOUT_SHOULDER, SHOULDER_JOINT = .135, .1108
+# A shin is this much thicker than that at the knee and thinner at the ankle, and
+# comes down this far (stature) to the inside of the ankle's joint: 91 scanned
+# feet reach 43 mm to its inside and 30 to its outside, 70-110 mm over the sole
+# (Schuster et al., doi 10.48610/a559c92).
+SHIN_TAPER, SHIN_INSIDE = .22, .0036
 # Heights the trunk's parts lie across at (stature), and how far the skull
 # goes on either side of its middle beyond its radius, from chin to crown (.128).
 TRUNK_LEVELS = dict(pelvis=.55, waist=.62, ribs=.70, chest=.78)
@@ -345,6 +350,14 @@ def build(height, mass, limbs=(1.,)*4):
     return {part: (radius, wide.get(part, 0.)) for part,radius in size.items()}
 
 
+def shin_inside(side, knee, ankle, boot, height):
+    """From an ankle's joint to the end of the shin inside of it. It faces as
+    the toes do, the boot's part furthest from the ankle."""
+    up = _unit(tuple(k-a for k,a in zip(knee, ankle)))
+    toes = max((tuple(c-a for c,a in zip(z.centre, ankle)) for z in boot), key=lambda v: sum(x*x for x in v))
+    return tuple(SHIN_INSIDE*height*(1 if side == 'right' else -1)*v for v in _cross(up, _unit(_square(toes, up))))
+
+
 def bones(zones, height, mass, limbs=(1.,)*4):
     """A posed body's collision parts: a capsule round each bone, across the
     body for the trunk's, as thick as its owner is. Boots keep their
@@ -353,8 +366,8 @@ def bones(zones, height, mass, limbs=(1.,)*4):
     size = build(height, mass, limbs); by = {}
     for z in zones: by.setdefault(z.zone, []).append(z)
     out = []
-    def bone(like, upper, lower, part, zone=None):
-        out.append(replace(like, zone=zone or like.zone, radius=size[part][0],
+    def bone(like, upper, lower, part, zone=None, taper=0.):
+        out.append(replace(like, zone=zone or like.zone, radius=size[part][0], taper=taper*size[part][0],
                            centre=tuple((a+b)/2 for a,b in zip(upper, lower)), axis=tuple((a-b)/2 for a,b in zip(upper, lower))))
     arms = {side: arm_joints(zones, side) for side in ('left', 'right')}
     left, right = arms['left'][0], arms['right'][0]
@@ -369,7 +382,9 @@ def bones(zones, height, mass, limbs=(1.,)*4):
         # The layout's spheres lie at these shares of the bone from its lower end.
         for part,(low,high) in (('shin', (.35, .78)), ('thigh', (.18, .61))):
             a, b = (z.centre for z in by[side+'_'+part])
-            bone(by[side+'_'+part][0], *(tuple(x+(share-low)/(high-low)*(y-x) for x,y in zip(a, b)) for share in (1., 0.)), part)
+            top, end = (tuple(x+(share-low)/(high-low)*(y-x) for x,y in zip(a, b)) for share in (1., 0.))
+            if part == 'shin': end = tuple(e+i for e,i in zip(end, shin_inside(side, top, end, by[side+'_foot'], height)))
+            bone(by[side+'_'+part][0], top, end, part, taper=SHIN_TAPER*(part == 'shin'))
         shoulder, elbow, wrist = arms[side]
         bone(by[side+'_arm'][0], shoulder, elbow, 'upper')
         bone(by[side+'_arm'][0], elbow, wrist, 'fore')
@@ -447,7 +462,7 @@ def firmness(zones, height, forward, face=None):
     for z,name in zip((*by['torso'], *by['chest']), ('pelvis', 'waist', 'ribs', 'chest', 'shoulders')): base[id(z)] = FIRM[name]
     spots = {}
     def spot(z, s, way, reach, hard):
-        spots.setdefault(id(z), []).append((tuple(c+s*a+z.radius*w for c,a,w in zip(z.centre, z.axis, way)), reach*height, hard))
+        spots.setdefault(id(z), []).append((tuple(c+s*a+(z.radius+s*z.taper)*w for c,a,w in zip(z.centre, z.axis, way)), reach*height, hard))
     def inside(one, joint, other, straight):
         # The side a joint folds to; straight, the one it would.
         return _unit(tuple(a+b+.02*c for a,b,c in zip(*(_unit(tuple(p-q for p,q in zip(end, joint))) for end in (one, other)), straight)))
@@ -459,17 +474,18 @@ def firmness(zones, height, forward, face=None):
         fold = inside(*joints, forearm_frame(joints, side, forward)[2])
         thigh, shin = by[side+'_thigh'][0], by[side+'_shin'][0]
         hip, knee, ankle = (tuple(c+s*a for c,a in zip(z.centre, z.axis)) for z,s in ((thigh, 1), (shin, 1), (shin, -1)))
+        ankle = tuple(a-i for a,i in zip(ankle, shin_inside(side, knee, ankle, by[side+'_foot'], height)))
         back = inside(hip, knee, ankle, tuple(-f for f in forward))
         for z,s,way,reach in ((upper, -1., fold, ELBOW_SPOT), (fore, 1., fold, ELBOW_SPOT), (thigh, -1., back, KNEECAP_SPOT), (shin, 1., back, KNEECAP_SPOT)):
             spot(z, s, tuple(-w for w in way), reach, BONE); spot(z, s, way, HOLLOW, FLESH)
         for s in (.6, .2): spot(shin, s, _unit(_square(back, _unit(shin.axis))), CALF, FLESH)
     def firm(z, point):
-        hard, on = base[id(z)], z.centre
+        hard, on, thick = base[id(z)], z.centre, z.radius
         if z.axis is not None:
             s = sum((p-c)*a for p,c,a in zip(point, z.centre, z.axis))/sum(a*a for a in z.axis)
-            on = tuple(c+min(1., max(-1., s))*a for c,a in zip(z.centre, z.axis))
+            s = min(1., max(-1., s)); on = tuple(c+s*a for c,a in zip(z.centre, z.axis)); thick += s*z.taper
         far = math.dist(point, on) or 1.
-        skin = tuple(o+z.radius*(p-o)/far for o,p in zip(on, point))
+        skin = tuple(o+thick*(p-o)/far for o,p in zip(on, point))
         for at,reach,there in spots.get(id(z), ()):
             # All of it as far as it reaches, none from half as far again.
             hard += (1-_smooth(2*(math.dist(skin, at)/reach-1)))*(there-hard)

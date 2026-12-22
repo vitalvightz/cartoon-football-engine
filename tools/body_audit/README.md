@@ -28,7 +28,7 @@ Recommendations 1-5 and 7-9, and turning on the spot from 6. Harder elbows, knee
 ![Shielding, collision bodies](images/fix_body_shield.jpg)
 ![Sliding tackle, collision bodies](images/fix_body_slide.jpg)
 
-The body is one capsule per bone (five across the trunk), with girths fitted to 1,807 men under 36 of BMI 18.5-28 (ANSUR II) and scaled by height and weight. Boots are still spheres; a capsule is as thick at the knee as in mid-thigh.
+The body is one capsule per bone (five across the trunk), with girths fitted to 1,807 men under 36 of BMI 18.5-28 (ANSUR II) and scaled by height and weight. Boots are still spheres; a thigh is as thick at the knee as in the middle.
 
 ![Hands](images/fix_hands.jpg)
 
@@ -55,7 +55,11 @@ A hand bends, tilts and twists at the wrist within measured ranges, has its own 
 
 **Pelvis, waist and neck** (`body.spine`, `body.shoulders_turn`, `physics_clock.use_neck`): the pelvis turns and tilts with the hips, the ribs turn against it with the arms (up to 43°), the back rounds when a player chooses to bend, and the head looks at the ball, leads a turn, and brings the ribs along past 50°. Ranges are measured (J Biomech 2018, S0021929018300356; JTSS 2023, 33042; Ford et al. 2013; Pontzer et al. 2009). Estimates: the eyes' first 20°, the neck's easy 50°, how far the head levels itself, and that the waist holds about 150 N m: an off-centre hit harder than that turns the shoulders square. An arm folds to a forearm bar only where the forearm reaches the rival; it used to hover short of one drifting away.
 
-**Players of one height and weight** differ a little in how thick their limbs are, as men do: 3% in the thigh, 4% in shin and forearm, 5% in the upper arm (one standard deviation; ANSUR II), at most twice that, drawn once per player. Strength and pace have no say in it, except that weight already grows with strength. A shin is still one even bar: at the ankle it reaches about 15 mm too far to the outside.
+**Players of one height and weight** differ a little in how thick their limbs are, as men do: 3% in the thigh, 4% in shin and forearm, 5% in the upper arm (one standard deviation; ANSUR II), at most twice that, drawn once per player. Strength and pace have no say in it, except that weight already grows with strength.
+
+![The shin, before and after, and at a run](images/fix_shin.jpg)
+
+**The shin** (`body.SHIN_TAPER`, `MovingContact.taper`): one bar that thins evenly from below the knee to an ankle set a little to the inside, which reaches 43 mm to the inside and 30 to the outside at 1.80 m, as 91 scanned feet do (doi 10.48610/a559c92); it was 44 mm all round. The ball, other bodies and the turf all meet the sloping surface itself, so the ball gets about 14 mm nearer the outside of the ankle before it touches. Any bone can taper this way; the others are still even. The calf's bulge is left out: the shin is thickest just below the knee, not a third of the way down.
 
 Not right yet:
 
