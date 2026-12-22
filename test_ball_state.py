@@ -121,8 +121,8 @@ class PlayerMovementTests(unittest.TestCase):
     def test_prediction_work_bound(self):
         active=PlayerIntent((90,34),0,-1,0)
         with patch('movement.step_reacting_player', wraps=step_reacting_player) as step:
-            for _ in range(22):
-                predict_player_movement((20,34,0,0),0,active,None,0,1,**self.reaction_limits)
+            for n in range(22):
+                predict_player_movement((20,10+2*n,0,0),0,active,None,0,1,**self.reaction_limits)
             self.assertEqual(step.call_count,22*240)
 
     def test_movement_prediction_interval(self):
@@ -3319,6 +3319,15 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         self.assertEqual(attributes.headline(dict(level,pos='ST',pace=90))['Pace'],81)
         self.assertEqual(list(attributes.headline(dict(level,pos='GK'))),list(attributes.KEEPER_HEADLINES))
         self.assertEqual(pathlib.Path(attributes.__file__).with_name('ATTRIBUTES.md').read_text(),attributes.guide())
+
+    def test_a_run_kept_for_later_gives_the_same_answer(self):
+        import movement
+        limits=dict(top=8.,accel=5.,brake=6.,turn_rate=5.,side_speed=4.,back_speed=5.6,lateral_accel=6.,falloff=2.,turn_slow=.5,brake_taper=.3)
+        state,old=(40.,30.,3.,-2.),movement.PlayerIntent((40.,30.),.4,1.3,0.)
+        new=movement.PlayerIntent((47.,38.),1.2,1.3,.27)
+        for arrival in (2.9,1.31,2.017,4.,1.3,2.9):
+            *_,(_,*fresh)=movement._movement_samples(state,.4,old,new,1.3,arrival,**limits)
+            self.assertEqual(tuple(fresh),movement.predict_player_movement(state,.4,old,new,1.3,arrival,**limits))
 
     def test_mood_changes_the_mind_and_not_the_body(self):
         import players, squads

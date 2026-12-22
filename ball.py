@@ -840,10 +840,13 @@ class MovingContact:
     taper: float = 0.   # how much thicker than ``radius`` a bone is at its ``axis`` end, and thinner at its other
 
     def __post_init__(self):
-        vectors=(self.centre,self.velocity,self.swing_velocity) if self.axis is None else (self.centre,self.velocity,self.swing_velocity,self.axis,self.turn,self.swing_turn)
+        vectors=self.centre,self.velocity,self.swing_velocity
+        if self.axis is not None: vectors+=self.axis,self.turn,self.swing_turn
+        sound=True
+        for v in vectors:
+            if not isinstance(v,tuple) or len(v)!=3 or not math.isfinite(v[0]+v[1]+v[2]): sound=False
         # A sum of three finite floats is finite; any NaN or infinity propagates.
-        if not self.player or not isinstance(self.zone,str) or not self.zone or not math.isfinite(self.radius) or self.radius<=0 or not math.isfinite(self.active_from) or not 0<=self.active_from<self.active_until or any(
-            not isinstance(v,tuple) or len(v)!=3 or not math.isfinite(v[0]+v[1]+v[2]) for v in vectors):
+        if not self.player or not isinstance(self.zone,str) or not self.zone or not math.isfinite(self.radius) or self.radius<=0 or not math.isfinite(self.active_from) or not 0<=self.active_from<self.active_until or not sound:
             raise ValueError("Invalid moving contact zone")
         if self.control_quality is not None and (self.zone.split('_')[-1] not in ('foot','thigh','chest','head','hand') or
                 not math.isfinite(self.control_quality) or not 0<=self.control_quality<=1):

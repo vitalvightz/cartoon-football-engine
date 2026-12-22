@@ -124,7 +124,8 @@ def yaw_rate_limit(speed):
 
 def step_facing(facing,target,turn_rate,dt):
     """Rotate towards an independently chosen heading at a bounded rad/s."""
-    if not all(math.isfinite(v) for v in (facing,target,turn_rate,dt)) or turn_rate<0 or dt<=0:
+    # (A sum is finite only if all its parts are: one check instead of many.)
+    if not math.isfinite(facing+target+turn_rate+dt) or turn_rate<0 or dt<=0:
         raise ValueError('Invalid facing or turn rate')
     delta=math.remainder(target-facing,math.tau)
     return math.remainder(facing+clamp(delta,-turn_rate*dt,turn_rate*dt),math.tau)
@@ -186,7 +187,7 @@ def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,t
     Returns (movement state, facing, active intent). Passive collisions are
     independent of this command delay. The caller can replace pending cues.
     """
-    if not all(math.isfinite(v) for v in (time,dt,time+dt)) or dt<=0 or active.ready_at>time+1e-12:
+    if not math.isfinite(time+dt) or dt<=0 or active.ready_at>time+1e-12:
         raise ValueError('Invalid reaction step or active intent')
     if pending is not None and pending.observed_at<active.observed_at:
         raise ValueError('Stale pending intent')
@@ -645,7 +646,7 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
     # pace they overshoot the way they turn to by up to a tick's acceleration.
     live=load is not None
     if not live: load=1.
-    if not all(math.isfinite(v) for v in (x,y,vx,vy,tx,ty,top,accel,brake,dt)) or min(top,accel,brake,dt)<=0:
+    if not math.isfinite(x+y+vx+vy+tx+ty+top+accel+brake+dt) or top<=0 or accel<=0 or brake<=0 or dt<=0:
         raise ValueError('Invalid movement state or limits')
     if math.hypot(vx,vy)<SPEED_EPSILON: vx=vy=0.
     dx,dy=tx-x,ty-y
@@ -679,8 +680,8 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
             # that covers the distance in the remaining time and ends at the
             # arrival speed ((v + arrival)/2 = distance / remaining).
             speed=min(speed,max(0.,2*distance/remaining-passing))
-    if any(v is not None for v in (facing,side_speed,back_speed)):
-        if any(v is None or not math.isfinite(v) for v in (facing,side_speed,back_speed)) or not (0<side_speed<=top and 0<back_speed<=top):
+    if facing is not None or side_speed is not None or back_speed is not None:
+        if facing is None or side_speed is None or back_speed is None or not math.isfinite(facing+side_speed+back_speed) or not (0<side_speed<=top and 0<back_speed<=top):
             raise ValueError('Invalid directional speed limits')
         if distance:
             f,r,_=body_frame(facing)
@@ -774,10 +775,28 @@ def _movement_samples(state,facing,active,pending,time,arrival,*,dt=1/240,**limi
 
 
 def predict_player_movement(state,facing,active,pending,time,arrival,*,dt=1/240,**limits):
-    """Return the executable pose at an absolute time, without changing live state."""
-    for _,state,facing,active in _movement_samples(state,facing,active,pending,time,arrival,dt=dt,**limits):
-        pass
-    return state,facing,active
+    """Return the executable pose at an absolute time, without changing live state.
+
+    One run is often asked about at several times (would it get there, where
+    does it take off, where does it land), so recent ones are kept, tick by tick.
+    """
+    def ahead(pose,start,end):
+        for _,*pose in _movement_samples(*pose,None if pose[2]==pending else pending,start,end,dt=dt,**limits): pass
+        return tuple(pose)
+    ticks=math.ceil(arrival/dt)-math.floor(time/dt)-1 if dt>0 and math.isfinite(arrival-time) else 0
+    if ticks<2 or ticks>=10000: return ahead((state,facing,active),time,arrival)
+    key=(state,facing,active,pending,time,dt,*limits.values())
+    run=_RUNS.pop(key,None) or [(state,facing,active)]
+    _RUNS[key]=run
+    if len(_RUNS)>256: del _RUNS[next(iter(_RUNS))]
+    at=lambda n: max(time,(math.floor(time/dt)+n)*dt)
+    if len(run)<=ticks:
+        poses={end:pose for end,*pose in _movement_samples(*run[-1],None if run[-1][2]==pending else pending,at(len(run)-1),at(ticks),dt=dt,**limits)}
+        for n in range(len(run),ticks+1): run.append(tuple(poses[at(n)]))
+    return ahead(run[ticks],at(ticks),arrival)
+
+
+_RUNS={}
 
 
 def player_arrival_time(state,facing,active,pending,time,horizon,target,radius,*,dt=1/240,**limits):
