@@ -829,14 +829,17 @@ def _landing_aim(gait, side, position, velocity, facing, height, remaining):
     offset = tuple(o+there[0]*f+there[1]*l for o,f,l in zip(offset, *_frame(facing)))
     shift = placement(lean, facing, velocity, height, style, brace)
     point = tuple(p+v*ahead+o+s for p,v,o,s in zip(position,velocity,offset,shift))
-    # A turning body curves away from its line meanwhile.
+    # A turning body goes round an arc meanwhile.
     stay = remaining+duty*period if speed else 0.
-    turning = 0.
+    along, aside = stay, 0.
     if speed:
         # The part of its push that meets another body turns nothing.
         a = tuple(x-b for x,b in zip(push(lean, facing, speed, height, style), brace))
-        turning = GRAVITY*(velocity[0]*a[1]-velocity[1]*a[0])/speed*min(1., speed)*stay*stay/2/speed
-    after = (position[0]+velocity[0]*stay-velocity[1]*turning, position[1]+velocity[1]*stay+velocity[0]*turning)
+        turning = GRAVITY*(velocity[0]*a[1]-velocity[1]*a[0])/speed**2
+        turn = max(-math.pi, min(math.pi, turning*stay))
+        if abs(turn) > 1e-9:
+            along, aside = stay*math.sin(turn)/turn, stay*(1-math.cos(turn))/turn
+    after = (position[0]+velocity[0]*along-velocity[1]*aside, position[1]+velocity[1]*along+velocity[0]*aside)
     return point, after
 
 
@@ -1399,10 +1402,11 @@ def foot_point(gait, side, position, velocity, facing, height, radius, time=None
     # Through the swing too the foot keeps to its own side of the body, and
     # passes the planted leg under its own hip. A foot the body had already
     # passed when it left the turf comes back over there as it swings.
-    line = tuple(a+blend*(b-a) for a,b in zip(foot.anchor,target))
+    # How far something has thrown it off that way is on top, as it lands.
+    line = tuple(a+blend*(b-o-a) for a,b,o in zip(foot.anchor, target, foot.astray))
     beside = own_side(line, side, position, velocity, facing, height, HIP_JOINT*math.sin(math.pi*s))
     away = _smooth(s/.1)
-    point = tuple(p+away*(q-p) for p,q in zip(line, beside))
+    point = tuple(p+away*(q-p)+blend*o for p,q,o in zip(line, beside, foot.astray))
     return (*point, radius+lift)
 
 
