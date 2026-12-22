@@ -4,7 +4,7 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from itertools import combinations
-from body import bones, with_hands, move_wrist, lay_hand, WRIST_OFF, build, shoulder_joint, movement_style, STYLE, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, in_front, arm_joints, footing, _settle, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE, FOOT, HIP, HIP_JOINT, ANKLE_PLANTARFLEXION, THIGH, SHIN, SHOULDER, trunk_axis
+from body import bones, with_hands, move_wrist, lay_hand, WRIST_OFF, build, shoulder_joint, movement_style, STYLE, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, in_front, arm_joints, footing, _settle, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, ANKLE, BOOT_SOLE, FOOT, HIP, HIP_JOINT, ANKLE_PLANTARFLEXION, THIGH, SHIN, SHOULDER, trunk_axis
 import zlib
 
 # Experimental geometry; enable only in isolated validation.
@@ -86,6 +86,11 @@ def touching_companions(event, players, limits, time_origin):
                               surface_velocity=zone.velocity,action=zone.action,control_quality=zone.control_quality,
                               body_mass_range=effective_mass_range(zone.zone) or EFFECTIVE_MASS_RANGES['torso']))
     return tuple(found)
+
+
+def foot_points(zones,name='_foot'):
+    """The spheres at both ends of every part of the feet (heel, balls, toes, instep), which touches are planned from."""
+    return [end for z in zones if z.zone.endswith(name) for end in ((z,) if z.axis is None else (part_at(z,1.),part_at(z,-1.)))]
 
 
 def part_near(zone,point,time):
@@ -2158,7 +2163,7 @@ def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,ti
     path=forecast_ball(ball,max(1,math.ceil((delay+duration/2)/PHYSICS_DT)),surface=surface)
     point=path.position_at(min(path.end_time,at-time_origin))
     future=player.advance(now,at,**limits)
-    feet=[z for z in body_zones(key,future,at,include_control=False) if z.zone.endswith('_foot')]
+    feet=foot_points(body_zones(key,future,at,include_control=False))
     if not feet or point[2]>BALL_RADIUS+1e-8: return original
     # Pick a face of the ball consistent with the desired touch direction.
     foot=min(feet,key=lambda z:math.dist(z.centre,point))
@@ -2175,7 +2180,7 @@ def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,ti
     if others: command=round_legs(key,future,{k:p.advance(now,at,**limits) for k,p in others.items()},command,at)
     if technique=='sliding':
         zones=body_zones(key,replace(future,control=command),at)
-        if not any(z.zone==sweep.zone and math.dist(point,z.centre)<=BALL_RADIUS+z.radius for z in zones):
+        if not any(z.zone==sweep.zone and room(z,point)<=BALL_RADIUS for z in zones):
             return original
     return replace(player,control=command)
 
@@ -2337,11 +2342,11 @@ def plan_slide(ball,player,key,direction,*,action,quality,delay,duration,limits,
                     stretch=min(1.,max(0.,2*gap/leg-1))
                     laid=replace(slide,recline=SLIDE_TRUNK[0]+stretch*(SLIDE_TRUNK[1]-SLIDE_TRUNK[0]))
                     there=replace(future,dive=laid)
-                    foot=min((z for z in body_zones(key,there,at,include_control=False) if z.zone==lead+'_foot'),key=lambda z:math.dist(z.centre,point))
+                    foot=min(foot_points(body_zones(key,there,at,include_control=False),lead+'_foot'),key=lambda z:math.dist(z.centre,point))
                     target=tuple(b-d*(BALL_RADIUS+foot.radius-.015) for b,d in zip(point,(*direction,0.)))
                     sweep=limb_sweep_towards(key,there,target,foot.zone,at,duration,speed)
                     command=sweep and FootControl(sweep,at-duration/2,quality,action)
-                    if command and any(z.zone==sweep.zone and math.dist(point,z.centre)<=BALL_RADIUS+z.radius
+                    if command and any(z.zone==sweep.zone and room(z,point)<=BALL_RADIUS
                                        for z in body_zones(key,replace(there,control=command),at)):
                         best,met=replace(sliding,dive=laid,control=command),at
                         break
@@ -2474,8 +2479,7 @@ def foot_placement(key,player,now,point,normal,radius,overlap):
     facing=math.atan2(point[1]-player.position[1],point[0]-player.position[0])
     wanted=tuple(p-n*(BALL_RADIUS+radius+overlap) for p,n in zip(point,normal))
     best=None
-    for zone in body_zones(key,replace(player,facing=facing,control=None),now,include_control=False):
-        if not zone.zone.endswith('_foot'): continue
+    for zone in foot_points(body_zones(key,replace(player,facing=facing,control=None),now,include_control=False)):
         offset=tuple(c-p for c,p in zip(zone.centre,player.position))
         spot=tuple(w-o for w,o in zip(wanted,offset))
         if best is None or math.dist(spot,player.position)<math.dist(best,player.position): best=spot
@@ -2512,7 +2516,7 @@ def ball_goal(key,player,target,facing,now,near):
     standing=replace(player,state=(*target,0.,0.),facing=facing,control=None)
     forward=(math.cos(facing),math.sin(facing))
     return min(((z.centre[0]+forward[0]*(BALL_RADIUS+z.radius),z.centre[1]+forward[1]*(BALL_RADIUS+z.radius))
-                for z in body_zones(key,standing,now,include_control=False) if z.zone.endswith('_foot')),
+                for z in foot_points(body_zones(key,standing,now,include_control=False))),
                key=lambda p:math.dist(p,near[:2]))
 
 
@@ -2674,7 +2678,7 @@ def plan_carry_touch(ball,player,key,direction,*,quality,delay,limits,time_origi
         if point[2]>BALL_RADIUS+1e-8: return None
         incoming=(*path.final.velocity[:2],0.)
         future=player.advance(now,at,**limits)
-        feet=[z for z in body_zones(key,future,at,include_control=False) if z.zone.endswith('_foot')]
+        feet=foot_points(body_zones(key,future,at,include_control=False))
         if not feet: return None
         # Fixed horizon: the nominal limb duration after contact, so the
         # target cannot shrink with the trial sweep time.
@@ -2701,8 +2705,7 @@ def plan_carry_touch(ball,player,key,direction,*,quality,delay,limits,time_origi
         # Neutral foot velocity from the movement prediction, including the
         # body's turning (body-local limb offsets rotate with facing).
         later=player.advance(now,at+PHYSICS_DT,**limits)
-        moved=min((z for z in body_zones(key,later,at+PHYSICS_DT,include_control=False)
-                   if z.zone==foot.zone),key=lambda z:math.dist(z.centre,foot.centre))
+        moved=min(foot_points(body_zones(key,later,at+PHYSICS_DT,include_control=False),foot.zone),key=lambda z:math.dist(z.centre,foot.centre))
         body=sum((b-a)/PHYSICS_DT*n for a,b,n in zip(foot.centre,moved.centre,normal))
         swing=min(swing_limit,ball_speed+touch_closing_speed(ball_speed,ball_speed+size,mass,restitution)-body)
         if swing<=0:
@@ -2728,7 +2731,7 @@ def plan_carry_touch(ball,player,key,direction,*,quality,delay,limits,time_origi
                 t=now+delay+fraction*segment
                 moved=replace(player.advance(now,t,**limits),control=command)
                 at_ball=path.position_at(min(path.end_time,t-time_origin))
-                if any(z.zone==foot.zone and math.dist(z.centre,at_ball)<BALL_RADIUS+z.radius
+                if any(z.zone==foot.zone and room(z,at_ball)<BALL_RADIUS
                        for z in body_zones(key,moved,t)):
                     sweep=None
                     break
@@ -2860,12 +2863,11 @@ def plan_sole_touch(ball,player,key,wanted,*,quality,delay,limits,time_origin,su
         point=path.position_at(min(path.end_time,touch-time_origin))
         if point[2]>BALL_RADIUS+1e-8 or path.final.position[2]>BALL_RADIUS+1e-8: return player,None
         future=player.advance(now,ready+2*segment,**limits)
-        feet=[z for z in body_zones(key,future,ready+2*segment,include_control=False) if z.zone.endswith('_foot')]
+        feet=foot_points(body_zones(key,future,ready+2*segment,include_control=False))
         if not feet: return player,None
         foot=min(feet,key=lambda z:math.dist(z.centre,point))
         later=player.advance(now,ready+2*segment+PHYSICS_DT,**limits)
-        moved=min((z for z in body_zones(key,later,ready+2*segment+PHYSICS_DT,include_control=False)
-                   if z.zone==foot.zone),key=lambda z:math.dist(z.centre,foot.centre))
+        moved=min(foot_points(body_zones(key,later,ready+2*segment+PHYSICS_DT,include_control=False),foot.zone),key=lambda z:math.dist(z.centre,foot.centre))
         body=tuple((b-a)/PHYSICS_DT for a,b in zip(foot.centre,moved.centre))
         state=path.final
         intended=wanted(point) if callable(wanted) else wanted
@@ -2876,7 +2878,11 @@ def plan_sole_touch(ball,player,key,wanted,*,quality,delay,limits,time_origin,su
         press=wanted_press
     else:
         return player,None
-    z_touch=BALL_RADIUS+BALL_RADIUS+foot.radius
+    # Its sole comes down on the ball, whichever part of the foot is over it.
+    z_touch=BALL_RADIUS+BALL_RADIUS+foot.centre[2]-min(z.centre[2]-z.radius for z in feet if z.zone==foot.zone)
+    if CONNECTED_LEG_GEOMETRY and future.gait is not None:
+        # An action's foot rides with the hips, a little into the turf when they are low.
+        z_touch+=(ANKLE-.04)*future.height-future.lowered
     swing=(drag*direction[0],drag*direction[1],-press)
     wait=touch-(ready+2*segment)
     # Where the foot (neutral at the end of positioning) must be at the start
@@ -2906,7 +2912,7 @@ def plan_sole_touch(ball,player,key,wanted,*,quality,delay,limits,time_origin,su
         clear=True
         for t,body_at in zip(checks,bodies):
             at_ball=path.position_at(min(path.end_time,t-time_origin))
-            if any(z.zone==foot.zone and math.dist(z.centre,at_ball)<BALL_RADIUS+z.radius-1e-9
+            if any(z.zone==foot.zone and room(z,at_ball)<BALL_RADIUS-1e-9
                    for z in body_zones(key,replace(body_at,control=command),t)):
                 clear=False
                 break

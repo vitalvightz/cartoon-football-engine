@@ -25,7 +25,7 @@ def series_D(rows,who='a',step=1,heel=True):
             for s in('left','right'):
                 if getattr(g,s).lift is None: lo[s]=math.radians(a[s,'df'])
             if i%step: continue
-            low={s:min(z.centre[2]-z.radius for z in zs if z.zone==s+'_foot') for s in('left','right')}
+            low={s:min(z.centre[2]-abs(z.axis[2] if z.axis else 0.)-z.radius for z in zs if z.zone==s+'_foot') for s in('left','right')}
             out.append(dict(t=t,ang=a,J=J,zs=zs,down=tuple(getattr(g,s).lift is None for s in('left','right')),lowf=low,swing=dict((s,v[0]) for s,v in SW.items()),facing=p.facing,pos=p.position,phase=g.phase))
     finally: X.pc.connected_leg=BASE_LEG; B.stance_pitch=BASE_SP
     return out

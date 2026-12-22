@@ -18,6 +18,10 @@ Recommendations 1-5, 7 and 8, and turning on the spot from 6. Still open, in the
 | Collision body, 1.80 m: 62 / 78 / 95 kg | 121 L for everyone | 60 / 77 / 93 L (real bodies: about 58 / 73 / 89) |
 | Shoulder width, 1.80 m, 78 kg | 648 mm | 530 mm (517 measured) |
 | Gaps at the elbow, knee, ankle and neck | 20-34% of each bone bare | none |
+| Boot | six separate balls, instep 1.6 cm too low | eight joined bars, within 6 mm of a scanned foot |
+| Square side-foot pass off a foot lifted 2-5 cm, heel to ball of the foot | up to 23° off the swing, 42 rad/s of sidespin | up to 2°, 4 rad/s (measured: no spin) |
+| The same, foot flat on the turf | up to 26°, rising 20-31° | up to 11°, rising 8-19° |
+| Going over on bent legs with the feet turned out 25-45° | knees jump 5-13 cm in one tick | none |
 | Trunk push in a charge at 3.7 m/s | 2.7-3.1 kN, 137-151 N s | 2.9 kN, 141-147 N s (measured, Seminati et al. 2016: 2.8 kN, 170 N s) |
 
 ![Run and cut](images/fix_ankles.jpg)
@@ -28,7 +32,14 @@ Recommendations 1-5, 7 and 8, and turning on the spot from 6. Still open, in the
 ![Shielding, collision bodies](images/fix_body_shield.jpg)
 ![Sliding tackle, collision bodies](images/fix_body_slide.jpg)
 
-The body is one capsule per bone (five across the trunk), with girths fitted to 1,807 men under 36 of BMI 18.5-28 (ANSUR II) and scaled by height and weight. Boots are still spheres; a capsule is as thick at the knee as in mid-thigh.
+The body is one capsule per bone (five across the trunk), with girths fitted to 1,807 men under 36 of BMI 18.5-28 (ANSUR II) and scaled by height and weight. A capsule is as thick at the knee as in mid-thigh.
+
+![Boot beside a scanned foot, before and after](images/fix_boot.jpg)
+![Boot through a running step, from outside and inside](images/fix_boot_run.jpg)
+
+**Boots** (`body.boot_parts`) are bars along the edges a ball can meet: inside, outside, instep and its outer slope, heel, big toe, little toes and across the toes. The toes bend at their roots. Heights and widths, as shares of foot length, are the means of 664 men (Tang et al. 2025), the ball of the foot from a scanner's validation (Sacco et al. 2023: 20 people, mostly women), and in between the outline of one scanned foot (Allan et al. 2023), traced by hand and brought to that instep height; sole and upper, 12 and 3 mm, are estimates. The hollow under the arch is left out: it is about 1 cm deep and no ball reaches into it. Studs are not modelled. A tick takes about 10% longer for a player alone and 18% for two pressing.
+
+Scanned foot: Allan et al. 2023, fig. 3 (doi 10.1186/s13047-023-00617-z), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cropped, turned and mirrored.
 
 ![Hands](images/fix_hands.jpg)
 
@@ -113,7 +124,7 @@ Twelve bodies (1.65–2.00 m, 60–100 kg, varied attributes) show the same join
 
 Re-posing shows causes, not knock-on effects on balance or contact. Runners were on a treadmill at 2.5–4.5 m/s; other movements were judged against joint limits.
 
-Sources: Fukuchi 2017 (doi 10.7717/peerj.3298), Willer 2024 (doi 10.1111/sms.14690), ANSUR II (TR-15/007), de Leva 1996, Aguiar 2021.
+Sources: Fukuchi 2017 (doi 10.7717/peerj.3298), Willer 2024 (doi 10.1111/sms.14690), ANSUR II (TR-15/007), de Leva 1996, Aguiar 2021, Tang 2025 (Leather and Footwear Journal 25(3)), Sacco 2023 (doi 10.3390/bioengineering10080968), Allan 2023 (doi 10.1186/s13047-023-00617-z), Ishii & Maruyama 2008 (doi 10.32226/jjbse.2008_002).
 
 ## Re-running
 

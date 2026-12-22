@@ -3,6 +3,7 @@
 draw.py strip SCENE OUT.png [step s] [frames] [offset s]   frames of one movement
 draw.py solid SCENE OUT.png                                five moments round contact, side and top view, with pushes
 draw.py hands SCENE OUT.png [step s] [frames] [offset s]   close-ups of the first player's hands
+draw.py feet SCENE OUT.png [step s] [frames] [offset s]    close-ups of the first player's left boot, each collision part its own colour
 draw.py overlap SCENE                                      deepest overlap between the two bodies, in cm
 
 Scenes are in scenes.py. Needs numpy and Pillow (not engine dependencies)."""
@@ -11,6 +12,7 @@ import numpy as np
 from PIL import Image,ImageDraw,ImageFont
 from scenes import SCN,pc,P,BALL_RADIUS,deep
 from body import arm_joints, fingers
+from ball import room
 mode,name,*rest=ARGV[1:]; out=rest.pop(0) if rest else None
 title,na,nb,make,yaw,_=SCN[name]; zs=pc.body_zones
 def joints(zs):
@@ -54,10 +56,6 @@ def caps(k,p,t):
             c(at,f[0],.0135*h,.0085*h,SKIN) if n else c(at,f[0],.012*h,.0075*h,SKIN)
             for a,b in zip(f,f[1:]): c(a,b,(.0058 if n else .0066)*h,(.0048 if n else .0058)*h,SKIN)
         for a,b in zip(five[1:],five[2:]): c(a[0],b[0],.0085*h,.0085*h,SKIN)
-    for s in ('left','right'):      # the boot between the six spheres it is made of
-        F=J['zones'][s+'_foot']; heel,ball_=F[-1],F[-2]
-        c(J[s,'ankle'],heel[0],.035,heel[1],BOOT); c(J[s,'ankle'],ball_[0],.03,ball_[1],BOOT); c(heel[0],ball_[0],heel[1],ball_[1],BOOT)
-        for q,r in F[:-2]: c(ball_[0],q,ball_[1],r,BOOT)
     hd,hr=J['head'],J['zones']['head'][0][1]
     fw=(math.cos(p.facing),math.sin(p.facing));
     up=[a-b for a,b in zip(hd,J['neck'])]; n_=math.hypot(*up) or 1; up=[v/n_ for v in up]; f3=(*fw,0.); dt_=sum(a*b for a,b in zip(f3,up)); f3=[a-dt_*b for a,b in zip(f3,up)]
@@ -121,15 +119,22 @@ if mode=='strip':
         im,*_=render(i,yaw,16,W,H,68 if 'head' in name or 'jump' in name else 88 if lone else 72,42,c); d=ImageDraw.Draw(im); d.text((5*K,4*K),f"{t-t0:+.2f}s",fill=(20,20,30),font=FB(12))
         sheet.paste(im,((n%cols)*(W+4)*K,24*K+(n//cols)*(H+4)*K))
     sheet.save(out)
-elif mode=='hands':
+elif mode in ('hands','feet'):
     step=float(rest[0]) if rest else .1; COUNT=int(rest[1]) if len(rest)>1 else 6; OFF=float(rest[2]) if len(rest)>2 else 0.
     rows=make(); rows=[(t,{'a':p['a']},b) for t,p,b in rows]; down=next((r[0] for r in rows if r[1]['a'].dive),0.)
-    W=H=200; sc=420; sheet=Image.new('RGB',((W+4)*COUNT*K,(H+4)*2*K+24*K),'white'); D=ImageDraw.Draw(sheet); D.text((6*K,4*K),title+' (left hand above, right below)',fill=(20,20,30),font=FB(12))
+    looks,words,part,sc=(('left',yaw,16),('right',yaw,16)),' (left hand above, right below)','_hand',420
+    if mode=='feet':
+        looks,words,part,sc=(('left',90,4),('left',-90,4),('left',0,4),('left',-90,89.9)),' (left boot from outside, inside, the front and above)','_foot',480
+        SHADES=((222,96,60),(64,120,200),(240,180,50),(150,95,190),(70,170,110),(235,130,160),(95,185,205),(150,150,158))
+        def caps(k,p,t):
+            Z=zs(k,p,t); boot=[z for z in Z if z.zone=='left_foot']; ends=lambda z: (pc.on_bone(z,1.),pc.on_bone(z,-1.),z.radius,z.radius)
+            return [(*ends(z),SHADES[n%8]) for n,z in enumerate(boot)]+[(*ends(z),SKIN) for z in Z if z.zone=='left_shin'],joints(Z)
+    W=H=200; sheet=Image.new('RGB',((W+4)*COUNT*K,(H+4)*len(looks)*K+24*K),'white'); D=ImageDraw.Draw(sheet); D.text((6*K,4*K),title+words,fill=(20,20,30),font=FB(12))
     for n in range(COUNT):
         i=min(range(len(rows)),key=lambda q:abs(rows[q][0]-(down+OFF+n*step))); t,pl,b=rows[i]; Z=zs('a',pl['a'],t)
-        for m,s in enumerate(('left','right')):
-            q=next(z.centre for z in Z if z.zone==s+'_hand'); *_r,u=view(0,0,yaw,16,W,H,sc,0)
-            im,*_=render(i,yaw,16,W,H,sc,H/2-q[2]*u[2]*sc,q[:2]); ImageDraw.Draw(im).text((5*K,4*K),f"{t-down:+.2f}s",fill=(20,20,30),font=FB(11))
+        for m,(s,turn,tilt) in enumerate(looks):
+            at=[z.centre for z in Z if z.zone==s+part]; q=tuple(sum(c)/len(at) for c in zip(*at)); *_r,u=view(0,0,turn,tilt,W,H,sc,0)
+            im,*_=render(i,turn,tilt,W,H,sc,H/2-q[2]*u[2]*sc,q[:2]); ImageDraw.Draw(im).text((5*K,4*K),f"{t-down:+.2f}s",fill=(20,20,30),font=FB(11))
             sheet.paste(im,(n*(W+4)*K,24*K+m*(H+4)*K))
     sheet.save(out)
 else:
@@ -156,7 +161,7 @@ else:
                 if d>-.004: best[w]=max(best.get(w,-1),d)
         return [w for w,_ in sorted(best.items(),key=lambda q:-q[1])]
     hit=next((i for i,r in enumerate(rows) if touching(r[1],r[0])[0]>0),None)
-    tb=lambda r:min(math.dist(z.centre,r[2].position)-z.radius for z in zs('a',r[1]['a'],r[0]) if z.zone.endswith('_foot'))-BALL_RADIUS
+    tb=lambda r:min(room(z,r[2].position) for z in zs('a',r[1]['a'],r[0]) if z.zone.endswith('_foot'))-BALL_RADIUS
     ballhit=next((i for i in range(1,len(rows)) if tb(rows[i])<.012 and math.dist(rows[i][2].velocity,rows[i-1][2].velocity)>.3),None) if 'ackl' in na else None
     legs=('thigh','shin','foot')
     if name=='leg_to_leg': hit=next(i for i,r in enumerate(rows) if any(a in legs and b in legs for a,b in pairs(r[1],r[0])))

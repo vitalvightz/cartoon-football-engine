@@ -7,8 +7,8 @@ def slip(S,q):
         dt=b['t']-a['t']
         for i,s in enumerate(('left','right')):
             if a['down'][i] and b['down'][i] and 0<dt<.01:
-                Ra,ta,Rb,tb=a['J'][s,'R'],a['J'][s,'ankleF'],b['J'][s,'R'],b['J'][s,'ankleF']; rows=B.boot_spheres(q,s); k=[0,1,4,5]
-                c=[(Ra@V(rows[j][:3])+ta) for j in k]; m=min(range(4),key=lambda j:c[j][2]-rows[k[j]][3]); x=c[m]-V((0,0,rows[k[m]][3])); loc=Ra.T@(x-ta); y=Rb@loc+tb; out.append(np.hypot(*(y-x)[:2])/dt)
+                Ra,ta,Rb,tb=a['J'][s,'R'],a['J'][s,'ankleF'],b['J'][s,'R'],b['J'][s,'ankleF']; rows=[e for e in boot_ends(q,s) if not e[2]]
+                c=[Ra@e+ta for e,_,_ in rows]; m=min(range(len(c)),key=lambda j:c[j][2]-rows[j][1]); x=c[m]-V((0,0,rows[m][1])); loc=Ra.T@(x-ta); y=Rb@loc+tb; out.append(np.hypot(*(y-x)[:2])/dt)
     return out
 BODIES=[('1.65 m 60 kg',dict(h=1.65,kg=60)),('1.70 m 78 kg',dict(h=1.70,kg=78)),('1.80 m 62 kg',dict(h=1.80,kg=62)),('1.80 m 76 kg',dict()),('1.80 m 95 kg',dict(h=1.80,kg=95)),('1.95 m 78 kg',dict(h=1.95,kg=78)),('2.00 m 100 kg',dict(h=2.0,kg=100)),
  ('weak, poor balance',dict(s=30,b=30)),('strong, balanced',dict(s=95,b=95)),('slow 40/40',dict(pace=40,acc=40,agi=40)),('fast 97/97',dict(pace=97,acc=97,agi=95)),('tired',dict(fit=30,stam=40))]

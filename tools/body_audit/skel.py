@@ -8,6 +8,9 @@ def unit(v): n=np.linalg.norm(v); return v/n if n>1e-12 else v
 def kabsch(P,Q):
     a,b=P.mean(0),Q.mean(0); H=(P-a).T@(Q-b); U,_,Vt=np.linalg.svd(H); d=np.sign(np.linalg.det(Vt.T@U.T)); R=Vt.T@np.diag([1,1,d])@U.T
     return R,b-R@a
+def boot_ends(h,s):
+    """[(centre, radius, is_toe)] of both ends of each part of a boot, in the foot frame."""
+    return [(V(e),r,toe) for *two,r,toe in B.boot_parts(h,s) for e in two]
 def skeleton(zs,h):
     by={}
     for z in zs: by.setdefault(z.zone,[]).append(V(z.centre))
@@ -15,10 +18,10 @@ def skeleton(zs,h):
     for s in ('left','right'):
         J[s,'knee'],J[s,'ankle']=ends(s+'_shin'); J[s,'hip'],_=ends(s+'_thigh')
         J[s,'shoulder'],J[s,'elbow'],J[s,'wrist']=(V(q) for q in B.arm_joints(zs,s))
-        F=by[s+'_foot']; J[s,'feet']=F
-        if len(F)==6:
-            rows=V([r[:3] for r in B.boot_spheres(h,s)]); idx=[0,1,4,5]; R,t=kabsch(rows[idx],V([F[i] for i in idx])); J[s,'R']=R; J[s,'ankleF']=t
-            local=R.T@(F[2]-t); p,ax=B._mtp_axis(B.boot_spheres(h,s)); p=V(p); u=rows[2]-p; v=local-p; ax=V(ax); u-=ax*(u@ax); v-=ax*(v@ax); J[s,'toe']=math.atan2(np.cross(u,v)@ax,u@v)*-1
+        F=[V(pc.on_bone(z,e)) for z in zs if z.zone==s+'_foot' for e in (1.,-1.)]; J[s,'feet']=F; boot=boot_ends(h,s)
+        if len(F)==len(boot):
+            rows=V([e for e,_,_ in boot]); idx=[i for i,e in enumerate(boot) if not e[2]]; tip=4; R,t=kabsch(rows[idx],V([F[i] for i in idx])); J[s,'R']=R; J[s,'ankleF']=t
+            local=R.T@(F[tip]-t); p,ax=B._mtp_axis(B.boot_parts(h,s)); p=V(p); u=rows[tip]-p; v=local-p; ax=V(ax); u-=ax*(u@ax); v-=ax*(v@ax); J[s,'toe']=math.atan2(np.cross(u,v)@ax,u@v)*-1
     T=by['torso']; C=by['chest']; J['torso']=T; J['chest']=C; J['head']=by['head'][0]
     J['pelvis']=(J['left','hip']+J['right','hip'])/2; J['neck']=(J['left','shoulder']+J['right','shoulder'])/2
     return J

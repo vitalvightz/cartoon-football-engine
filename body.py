@@ -254,9 +254,9 @@ def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None
     fractions={shin: iter((.35,.78)), thigh: iter((.18,.61))}
     for z in zones:
         if z.zone==foot:
-            # The two layout spheres become the boot's six, in their place.
+            # The two layout spheres become the boot's parts, in their place.
             if boot:
-                out.extend(replace(z,centre=c,radius=r) for c,r in boot)
+                out.extend(replace(z,centre=tuple((p+q)/2 for p,q in zip(a,b)),radius=r,axis=tuple((p-q)/2 for p,q in zip(a,b))) for a,b,r in boot)
                 boot=()
             continue
         elif z.zone in (shin,thigh):
@@ -329,8 +329,8 @@ def build(height, mass):
 
 def bones(zones, height, mass):
     """A posed body's collision parts: a capsule round each bone, across the
-    body for the trunk's, as thick as its owner is. Boots keep their
-    spheres; a hand is its wrist until ``with_hands``."""
+    body for the trunk's, as thick as its owner is. Boots keep their own
+    parts; a hand is its wrist until ``with_hands``."""
     from dataclasses import replace
     size = build(height, mass); by = {}
     for z in zones: by.setdefault(z.zone, []).append(z)
@@ -2254,9 +2254,10 @@ def roll_ankle(anchor, yaw, pitch, height, side):
     """Ankle of a planted boot pitched on the turf.
 
     The boot rolls about the ball of the foot (pitch < 0, heel up) or its
-    heel (pitch > 0, toes up); that sphere stays where it touches the turf.
+    heel (pitch > 0, toes up), which stays where it touches the turf.
     """
-    x, _, z, _, _ = boot_spheres(height, side)[0 if pitch < 0 else 5]
+    parts = boot_parts(height, side)
+    x, _, z = parts[0][0] if pitch < 0 else parts[-1][1]
     c, s = math.cos(pitch), math.sin(pitch)
     ahead = x-(x*c-z*s)
     return (anchor[0]+ahead*math.cos(yaw), anchor[1]+ahead*math.sin(yaw),
@@ -2990,31 +2991,43 @@ def ankle_height(height):
 
 
 @functools.lru_cache(maxsize=256)
-def boot_spheres(height, side):
-    """Boot collision spheres in the foot frame, the ankle joint at the origin.
+def boot_parts(height, side):
+    """The boot's collision parts in the foot frame, the ankle joint at the origin.
 
-    x runs from heel to toe, y towards the foot's own left, z up. Returns
-    (x, y, z, radius, is_toe) rows: two at the ball of the foot (first and
-    fifth metatarsal heads), two in the toe box, the midfoot and the heel.
-    The toe rows turn about the line through the two metatarsal heads.
+    x runs from heel to toe, y towards the foot's own left, z up. Each row is
+    a bar along an edge a ball can meet: (one end, the other, radius, is_toe).
+    The toe rows turn about the line through their roots at the first and
+    fifth metatarsal heads.
+
+    Shares of foot length: along from the heel, across towards the little toe
+    and, where a bar does not lie on the sole, how high its top is. The inner
+    edge runs straight from the heel to the ball of the foot, as a scanned
+    foot's does (J Foot Ankle Res 2023, 16:24, fig. 3). The instep falls from
+    .32 at .40 to .16 at .70, through the .267 half way along of 664 scanned
+    men (Tang et al. 2025), highest on the big toe's side; that toe is .096
+    high and the ball of the foot behind it .163 (Sacco et al. 2023).
     """
     fl = FOOT*height
     out = 1. if side == 'left' else -1.     # towards the little toe
-    sole = -ankle_height(height)
-    def row(at, across, radius, toe=False):
+    sole, half = -ankle_height(height), HEEL_BREADTH/2
+    def bar(radius, *ends, toe=False):
         r = radius*fl+BOOT_UPPER
-        return ((at-ANKLE_FROM_HEEL)*fl, out*across*fl, sole+r, r, toe)
-    toe_tip = 1+TOE_ROOM/fl
-    return (row(FIRST_MTP, -(BALL_BREADTH/2-.075), .075),
-            row(FIFTH_MTP, BALL_BREADTH/2-.065, .065),
-            row(toe_tip-.055, -.08, .055, True),
-            row(.86, .08, .045, True),
-            row(.45, .05, .12),
-            row(HEEL_BREADTH/2, 0., HEEL_BREADTH/2))
+        return (*(((at-ANKLE_FROM_HEEL)*fl, out*across*fl,
+                   sole+(BOOT_SOLE+top[0]*fl+BOOT_UPPER-r if top else r)) for at,across,*top in ends), r, toe)
+    fifth = FIFTH_MTP, BALL_BREADTH/2-.065
+    tip, fourth = (1+TOE_ROOM/fl-.066, -.08), (.87, .075)
+    return (bar(.095, (FIRST_MTP, .095-BALL_BREADTH/2), (half, .095-half)),     # inside
+            bar(.065, fifth, (half, half-.065)),                    # outside
+            bar(.066, tip, (FIRST_MTP, .066-BALL_BREADTH/2), toe=True),     # big toe
+            bar(.060, tip, fourth, toe=True),                       # across the toes
+            bar(.055, fourth, fifth, toe=True),                     # little toes
+            bar(.090, (.68, -.096, .154), (.32, -.059, .352)),      # instep, over the laces: flush with the inside
+            bar(.070, (.64, .046, .132), (.32, .016, .320)),        # its outer slope
+            bar(half, (.45, -.033, .285), (half, 0.)))              # heel, and on under the ankle
 
 
 def _mtp_axis(rows):
-    (x1,y1,z1,_,_),(x5,y5,z5,_,_) = rows[0], rows[1]
+    (x1,y1,z1), (x5,y5,z5) = rows[2][1], rows[4][1]     # the roots of the big and little toes
     # Oriented towards the foot's own left on either foot, so a positive
     # turn about it bends the toes the same way on both.
     sign = math.copysign(1/math.dist((x1,y1,z1), (x5,y5,z5)), y1-y5)
@@ -3029,25 +3042,25 @@ def _rotate(v, axis, angle):
     return tuple(a*c+b*s+k*d*(1-c) for a,b,k in zip(v,cross,axis))
 
 
-def pose_boot(ankle, forward, pitch, roll, toe, height, side):
-    """World (centre, radius) of each boot sphere.
+def pose_boot(ankle, forward, pitch, roll, toe, height, side, toes=None):
+    """World (one end, the other, radius) of each part of the boot.
 
     pitch > 0 lifts the toes, roll > 0 lifts the foot's right edge, as in
-    ankle_tilt; toe > 0 bends the toes up at the ball of the foot.
+    ankle_tilt; toe > 0 bends the toes up at the ball of the foot. Only the
+    toe parts if ``toes``, all but them if it is False.
     """
-    rows = boot_spheres(height, side)
+    rows = boot_parts(height, side)
     point, axis = _mtp_axis(rows)
     cp, sp, cr, sr = math.cos(pitch), math.sin(pitch), math.cos(roll), math.sin(roll)
-    out = []
-    for x, y, z, r, is_toe in rows:
-        if is_toe and toe:
+    def place(x, y, z, bends):
+        if bends:
             x, y, z = (p+q for p,q in zip(point, _rotate((x-point[0], y-point[1], z-point[2]), axis, -toe)))
         across, up = y*cr-z*sr, y*sr+z*cr
         axial, up = x*cp-up*sp, x*sp+up*cp
-        out.append((tuple((ankle[0]+axial*forward[0]-across*forward[1],
-                           ankle[1]+axial*forward[1]+across*forward[0],
-                           ankle[2]+up)), r))
-    return out
+        return (ankle[0]+axial*forward[0]-across*forward[1],
+                ankle[1]+axial*forward[1]+across*forward[0],
+                ankle[2]+up)
+    return [(place(*a, is_toe and toe), place(*b, is_toe and toe), r) for a,b,r,is_toe in rows if toes is None or is_toe == toes]
 
 
 def fit_boot(ankle, forward, pitch, roll, ground, height, side):
@@ -3057,11 +3070,9 @@ def fit_boot(ankle, forward, pitch, roll, ground, height, side):
     and ball clear the ground and the toes can too, bent up at the ball of
     the foot within their 70° limit; then the toes bend only as far as needed.
     """
-    rows = boot_spheres(height, side)
-    def lowest(spheres, toes):
-        return min(c[2]-r-ground for (c,r),row in zip(spheres,rows) if row[4] == toes)
     def clears(scale, toe, toes):
-        return lowest(pose_boot(ankle, forward, scale*pitch, scale*roll, toe, height, side), toes) >= -1e-12
+        return all(min(a[2], b[2])-r-ground >= -1e-12
+                   for a,b,r in pose_boot(ankle, forward, scale*pitch, scale*roll, toe, height, side, toes))
     def fits(scale):
         return clears(scale, 0., False) and clears(scale, TOE_EXTENSION, True)
     scale = 1.
