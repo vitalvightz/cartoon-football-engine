@@ -3306,6 +3306,20 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         # A rating given to a player is kept.
         given=dict(P[0],dribbling=31); players.add_universal_attributes(given,'anyone'); self.assertEqual(given['dribbling'],31)
 
+    def test_every_rating_has_one_place_on_the_card(self):
+        import attributes, pathlib, players
+        P=players.new()['players']; listed=[a for group in attributes.GROUPS.values() for a in group]+list(attributes.TOTALS)
+        self.assertEqual(len(listed),len(set(listed)))
+        about={'ovr','fitness','form','ban','injury','yellows','goals','assists','apps','rating_sum','rated_apps'}
+        for q in P.values(): self.assertEqual({a for a,v in q.items() if isinstance(v,(int,float))}-about,set(listed))
+        for parts in (*attributes.HEADLINES.values(),*attributes.KEEPER_HEADLINES.values()):
+            self.assertEqual(sum(parts.values()),100); self.assertLessEqual(set(parts),set(listed))
+        level=dict.fromkeys(listed,70)
+        self.assertEqual(set(attributes.headline(dict(level,pos='ST')).values()),{70})
+        self.assertEqual(attributes.headline(dict(level,pos='ST',pace=90))['Pace'],81)
+        self.assertEqual(list(attributes.headline(dict(level,pos='GK'))),list(attributes.KEEPER_HEADLINES))
+        self.assertEqual(pathlib.Path(attributes.__file__).with_name('ATTRIBUTES.md').read_text(),attributes.guide())
+
     def test_mood_changes_the_mind_and_not_the_body(self):
         import players, squads
         q=dict(players.new()['players']['Omnitrix/Ben 10'],important_matches=4,adaptability=4)
