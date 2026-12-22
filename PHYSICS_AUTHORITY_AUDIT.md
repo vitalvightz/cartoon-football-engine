@@ -699,9 +699,45 @@ Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), 
 | Stamina, fitness | freshness scales strength and balance; movement limits |
 | Pace, acceleration, agility | movement limits only |
 | Anticipation, decisions | reaction time, so how early a player gets ready |
-| Aggression, composure, temperament, bravery | none, on purpose: they are to choose `arms` (whether, how hard, how long) when football intelligence resumes |
+| Bravery | none on the body: whether he takes a hit (above) |
+| Aggression, composure, temperament, dirtiness | none, on purpose: they set intentions (below), and are to choose `arms` when football intelligence resumes |
 
 Trunk-only results (24-32 runs a row): mass, momentum, contact height, angle and direction matter most. In an upright shove leg geometry limits the push to about .4 of body weight, so strength 99 gained only .13 m on 30 in 1.6 s; with arms its effect is clear. A taller player of equal mass is steadier, because he topples more slowly.
+
+### Hidden attributes and dirtiness
+
+What was there, read from the live engine:
+
+| Attribute | What it did | Now |
+| --- | --- | --- |
+| Dirtiness (0-20) | will to foul on purpose, dive and waste time, and also made the referee's cards harsher | will only |
+| Professionalism | less will; fewer fouls and milder cards when booked | the same, but no milder card for a foul he meant |
+| Temperament | less will; part of composure | sets temper in the will |
+| Aggression | nothing read it; the trait `aggressive` was used instead | sets temper in the will |
+| Composure | shooting only | keeps the risk in mind late in a close match |
+| Bravery | nothing read it | whether he takes a hit |
+| Leadership, pressure, determination | nothing reads them | unchanged |
+| Consistency, important matches, adaptability, ambition, injury proneness | form, big games, substitutions, injuries | unchanged |
+
+So no new attribute was added. `discipline.temptation` replaces the old factor in the detailed engine (the frozen legacy engine keeps it):
+
+- Three separate steps: is he tempted, does he do it, does the referee see it. `discipline.sees` is given only the kind of act and how strict the referee is.
+- Acts: tactical trip, shirt pull, holding, obstruction, deliberate handball, simulation, holding off the ball, retaliation, time wasting. `BREACHES` holds what each gains, how visible it is and how much is temper; all estimates.
+- Dirtiness and professionalism are the appetite, temperament and aggression the temper. Decisions weigh gain against being caught, dearer on a yellow card or in his own box. Late in a close match the gain grows (fouls and cards rise as matches go on and are most common a goal apart: Zhao et al. 2022), and without composure the risk is forgotten.
+- A dive was always caught. Now it may be seen, waved on or, rarely, believed.
+- `PhysicalPlayer.theatre`, how much he makes of a fall, now comes from the same will to simulate, so rolling out of pain or momentum stays separate from rolling for effect.
+- 8 matches a row, whole teams set alike (small samples):
+
+| | Fouls given | Meant | Of those unseen | Yellow |
+| --- | --- | --- | --- | --- |
+| Before | 21.8 | not recorded | - | 5.8 |
+| Now | 21.4 | 1.25 | .75 | 4.0 |
+| Dirtiness 1 | 21.1 | .6 | .4 | 4.3 |
+| Dirtiness 20 | 21.8 | 1.25 | .9 | 4.0 |
+| Dirtiness 20, hot-headed | 22.8 | 1.75 | .9 | 4.9 |
+
+- Eight other matches gave 5.3 yellows now against 5.8 before. The rate of deliberate fouls given per chance is as before (.08).
+- Open: this is the statistical match engine. A foul the referee misses changes nothing yet, because shirt pulls and holds are not carried out by the bodies' own hands, which can already do both. Accidental fouls are still a dice roll there. How often each act happens has no source; deliberate fouls look rare.
 
 ### Open
 

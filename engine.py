@@ -16,6 +16,10 @@ from ratings import match_rating
 from utils import clamp, mean
 from league import table, fixtures, advance, player_totals
 
+# How often a beaten marker gets the chance to foul on purpose. Set so that the
+# fouls given for it stay as common as before the referee could miss one.
+DELIBERATE = .14
+
 def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_limit=None, physical_possession_phase=True, physical_scenario=None, physical_mixed_actions=False):
     # Bounded validation only; never enter legacy play after physical execution.
     if physical_mixed_actions and physical_pass_limit is None:
@@ -85,11 +89,23 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         return duels.aerial_skill(eff, k)
     def aerial_duel(x,y,context,chance):
         return duels.aerial_duel(contest_foul, aerial_rng, stats, minute, aerial_events, x, y, context, chance)
-    def challenge_foul(marker,victim,kind,i,j,base=.26):
+    def tempted(k,t,kind,chance):
+        lead=abs(score[t]-score[1-t])
+        return discipline_rng.random()<chance*discipline.temptation(p(k),kind,judgement=eff(k,'decision')/100,composure=eff(k,'composure')/100,
+            booked=bool(stats[k]['yellow']),stake=clamp((minute-45)/45,0,1)*(1 if lead<=1 else .3),own_box=in_box(t))
+    def breach(marker,victim,i,j,chance,options):
+        """A foul he means to commit, if he is tempted, and the referee's part in it."""
+        kind=discipline_rng.choices(list(options),list(options.values()))[0]
+        if not tempted(marker,j,kind,chance): return False
+        stats[marker]['deliberate_fouls']+=1
+        if discipline.sees(kind,referee,discipline_rng.random()): return challenge_foul(marker,victim,kind,i,j,meant=True)
+        stats[marker]['fouls_unseen']+=1
+        return False
+    def challenge_foul(marker,victim,kind,i,j,base=.26,meant=False):
         booked=bool(stats[marker]['yellow']); aggression=has(marker,'aggressive')
         risk=base*(1+.20*aggression+.14*(press[j]-.5))*((.25+.4*(20-p(marker)['professionalism'])/20) if booked else 1)
         if kind in ('aerial','second-ball','holding','push','tactical trip','obstruction','attacking holding') and in_box(j): risk*=.35
-        if discipline_rng.random()>=risk: return False
+        if not meant and discipline_rng.random()>=risk: return False
         q=p(marker); st=stats[marker]
         st['fouls']+=1; stats[victim]['fouls_won']+=1
         if kind in ('standing','sliding','recovery','shoulder','poke','block'): ground_duel(marker,victim,kind,'foul')
@@ -97,9 +113,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         contact_y=ball_state.position[1]
         distance=math.hypot(105-contact_x,contact_y-34)
         restart='indirect_free_kick' if kind=='obstruction' else 'penalty' if contact_x>=88.5 and abs(contact_y-34)<=20.16 else 'direct_free_kick' if distance<=28 and abs(contact_y-34)<=15 and detail.random()<eff(victim,'decision')/100 else 'free_kick'
-        severity=detail.random()+.025*aggression+.002*(q['dirtiness']-10)+.025*(1-eff(marker,'decision')/100)-(.10+.10*q['professionalism']/20)*booked
+        severity=detail.random()+.025*aggression+.025*(1-eff(marker,'decision')/100)-(.10+.10*q['professionalism']/20)*(booked and not meant)
         straight=severity>1.022
-        caution=kind in ('tactical trip','holding') and transition==i or severity>1-.21*referee or (st['fouls']>=3 and detail.random()<.12*referee*(.25 if booked else 1))
+        caution=kind in ('tactical trip','holding','shirt pull','obstruction','deliberate handball') and transition==i or severity>1-.21*referee or (st['fouls']>=3 and detail.random()<.12*referee*(.25 if booked else 1))
         incident=foul_type(marker,victim,severity,straight,caution) if kind in ('standing','sliding','recovery','shoulder','poke','block') else kind
         events.append([minute,'foul',sides[j],q['name'],incident,p(victim)['name']])
         st['foul_'+incident.replace(' ','_')]+=1
@@ -387,6 +403,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         """What it does: tired footballers have lost 11-14% of their muscle
         strength by full time (Rampinini 2011, Brownstein 2017)."""
         return dict(capacity=capacity(k),leap=leap(k),reaction=cue(k)[0],freshness=fatigue(k,3.5),wet=wet.get(k,0.),
+                    theatre=clamp(discipline.temptation(p(k),'simulation',judgement=eff(k,'decision')/100,composure=1.)-.5,0.,1.),
                     **{name:clamp(eff(k,a)/99,0.,1.) for name,a in (('reading','anticipation'),('judgement','decision'),('bravery','bravery'))})
     def sweat(k,tempo):
         """A minute's play on its kit, from the work that tires it: a tired
@@ -1002,10 +1019,10 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         for t in (0,1):
             desire=protect_result(minute,score[t]-score[1-t],strength[1-t]-strength[t],ranks[sides[t]]-ranks[sides[1-t]],points[sides[1-t]]-points[sides[t]],s['day'])
             if line[t] and waste_rng.random()<.14*desire:
-                k=waste_rng.choices(line[t],weights=[(4 if p(k)['pos'] in ('GK','LB','RB') else 1)*misconduct_risk(k) for k in line[t]])[0]
+                k=waste_rng.choices(line[t],weights=[(4 if p(k)['pos'] in ('GK','LB','RB') else 1)*discipline.temptation(p(k),'time wasting',judgement=eff(k,'decision')/100,composure=eff(k,'composure')/100,booked=bool(stats[k]['yellow'])) for k in line[t]])[0]
                 reason=waste_rng.choice(['delaying restart','kicking ball away','carrying ball away','delaying throw-in']+(['delaying goal kick']*3 if p(k)['pos']=='GK' else []))
                 stats[k]['time_wasting_attempts']+=1
-                if waste_rng.random()<.32*min(1,misconduct_risk(k)):
+                if waste_rng.random()<.2*referee:
                     misconduct(k,t,reason)
                 else:
                     events.append([minute,'time_wasting',sides[t],p(k)['name'],reason])
@@ -1523,7 +1540,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                     # Pressing challenges can interrupt a pass before it is attempted.
                     if not (kick and step==0) and role(carrier)!='GK' and nearby and duel_rng.random()<.0455*(.7+pressure):
                         opponent=nearby[0]
-                        if transition==i and not in_box(j) and eff(carrier,'pace')>eff(opponent,'pace') and challenge_foul(opponent,carrier,'tactical trip',i,j,.12*misconduct_risk(opponent)): break
+                        if transition==i and not in_box(j) and eff(carrier,'pace')>eff(opponent,'pace') and breach(opponent,carrier,i,j,DELIBERATE,{'tactical trip':5,'shirt pull':3,'obstruction':1.5,'deliberate handball':.2}): break
                         tackle=tackle_type(opponent,carrier)
                         physical=shadow_ground(carrier,opponent,tackle)
                         if tackle=='contain':
@@ -1651,8 +1668,14 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
             if next_restart is not None: continue
             if creator is None: transition=next_transition; continue
             q=p(creator)
-            if discipline_rng.random()<.0015*misconduct_risk(creator):
-                misconduct(creator,i,'diving to win a free kick'); transition=j; continue
+            if tempted(creator,i,'simulation',.003):
+                stats[creator]['dives']+=1
+                if discipline.sees('simulation',referee,discipline_rng.random()):
+                    misconduct(creator,i,'diving to win a free kick'); transition=j; continue
+                if discipline_rng.random()<.3:
+                    # Taken in, he gives what he thinks he saw; otherwise play goes on.
+                    stats[creator]['dives_rewarded']+=1
+                    award('penalty' if in_box(j) else 'free_kick',i,'simulation'); continue
             counterattack=transition==i; transition=None
             zone=detail.choices([-1,0,1],weights=[(3 if z==lane(creator) else 1)*(1+eff(creator,'decision')/100*(1-mean([coverage(d,-z,False,j) for d in defenders]))) for z in (-1,0,1)])[0]
             wide=zone!=0
@@ -1680,7 +1703,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         intervention(marker,'jockeying','attacker delayed')
                         intervention(helper,'covering_runs','space protected')
                         support+=.5; overload=max(-3,overload-.5)
-            if discipline_rng.random()<.00012*misconduct_risk(marker)*(1+has(marker,'aggressive')):
+            away=[d for d in defenders if d!=marker and role(d)!='GK']; free=[k for k in attackers if k!=creator and role(k)!='GK']
+            if away and free and breach(discipline_rng.choice(away),discipline_rng.choice(free),i,j,.003,{'off-ball holding':1}): continue
+            if tempted(marker,j,'off-ball retaliation',.0002):
                 stats[marker]['misconduct']+=1
                 dismiss(marker,j,discipline_rng.choices(['off-ball retaliation','punching','headbutting','spitting','biting','abusive language'],[8,4,2,1,.3,4])[0]); continue
             if r.random()<.005:
@@ -1744,7 +1769,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
             attack=skill if dribble else eff(creator,'passing'); defense=eff(marker,'defend')+2*has(marker,'press')+(.18*(eff(marker,'strength')-eff(creator,'strength')) if dribble else 0)+2*has(marker,'blocker')
             success=clamp(.65+(attack-defense)/180+.01*has(creator,'adaptable')-.06*press[j]+.018*overload,.22,.90)
             if dribble:
-                if counterattack and not in_box(j) and eff(creator,'pace')>eff(marker,'pace') and challenge_foul(marker,creator,'holding',i,j,.12*misconduct_risk(marker)): continue
+                if counterattack and not in_box(j) and eff(creator,'pace')>eff(marker,'pace') and breach(marker,creator,i,j,DELIBERATE,{'holding':4,'shirt pull':4,'tactical trip':2,'deliberate handball':.2}): continue
                 if move=='body_feint' and challenge_foul(marker,creator,'push',i,j,.04): continue
                 tackle=tackle_type(marker,creator)
                 success=clamp(success-penalty-(0 if tackle=='contain' else tackle_adjust(marker,creator,tackle)),.15,.90)

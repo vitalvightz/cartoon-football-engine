@@ -20,6 +20,33 @@ def misconduct_risk(p, stats, k):
     q=p(k)
     return (.5+q['dirtiness']/20)*(1.5-q['professionalism']/20)*(1.5-q['temperament']/20)*(.65 if stats[k]['yellow'] else 1)
 
+# Breaking the rules on purpose: what it can gain, how likely a referee is to
+# see it, and how much of it is temper rather than calculation, all 0-1
+# (estimates).
+BREACHES = {'tactical trip': (.9, .95, .2), 'shirt pull': (.7, .7, .3), 'holding': (.6, .6, .2),
+            'obstruction': (.5, .6, .1), 'deliberate handball': (.8, .9, 0.), 'simulation': (.6, .5, 0.),
+            'off-ball holding': (.3, .25, .4), 'off-ball retaliation': (0., .7, .8), 'time wasting': (.5, .5, 0.)}
+
+def temptation(q, kind, *, judgement, composure, booked=False, stake=0., own_box=False):
+    """How willing a player is to do ``kind`` on purpose, about .7 on average.
+
+    It sets only what he means to do: his body carries it out, and the referee
+    judges what he sees without knowing who is dirty. Dirtiness is the
+    appetite and professionalism the conscience; temperament and aggression
+    are the temper. Decisions weigh the gain against being caught, which costs
+    more on a yellow card or in his own box. As more hangs on the match
+    (``stake`` 0-1) the gain grows, and without composure the risk is forgotten.
+    """
+    gain, seen, hot = BREACHES[kind]
+    cold = (.5+q['dirtiness']/20)*(1.5-q['professionalism']/20)
+    temper = (1.5-q['temperament']/20)*(.5+q['aggression']/99)
+    fear = seen*(1+booked+.5*own_box)*(1-stake*(1-composure))
+    return cold**(1-hot)*temper**hot*math.exp(judgement*(gain*(1+.5*stake)-fear))
+
+def sees(kind, strictness, roll):
+    """Whether the referee sees a deliberate breach; nothing about who did it."""
+    return roll < min(1., BREACHES[kind][1]*strictness)
+
 def foul_type(has, discipline_rng, eff, p, k,v,severity,straight,caution):
     physical=1+has(k,'physical'); aggressive=1+has(k,'aggressive')
     if straight:
