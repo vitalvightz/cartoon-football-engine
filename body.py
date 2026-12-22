@@ -220,6 +220,11 @@ def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None
     hip=(hip[0]+inward*forward[1],hip[1]-inward*forward[0],hip[2])
     # The ankle never sinks below its standing height in a boot.
     if fallen is None or fallen[1]:
+        if bend is None and foot_forward is not None and fallen is None:
+            # The knee points over the boot, as far as the hip turns.
+            facing=math.atan2(forward[1],forward[0])
+            turn=facing+max(-HIP_ROTATION,min(HIP_ROTATION,math.remainder(math.atan2(foot_forward[1],foot_forward[0])-facing,math.tau)))
+            bend=(math.cos(turn),math.sin(turn))
         knee,end=solve_leg(hip,target,ground+ankle_height(height),upper,lower,forward,side,bend)
     if fallen is not None:
         held,was=fallen[1],knee if fallen[1] else None
@@ -644,7 +649,8 @@ class Foot:
     land: float | None = None     # stride phase at which it lands
     yaw: float | None = None      # heading the boot points while planted
     landed: float | None = None   # clock time it last met the turf, if seen
-    pitch: float | None = None    # boot pitch it left or met the turf with, if seen
+    pitch: float | None = None    # boot pitch it left or met the turf with, if seen,
+    bend: float | None = None     # and how far its ankle was bent (toes up, from square to the shin)
     eased: float | None = None    # when it began to roll flat from there, if not as it landed
     # A swing something stopped: how high the foot was when it was caught, at
     # ``anchor``. From there it swings on as far as its time still lets it.
@@ -1166,7 +1172,7 @@ def leg_bears(gait, side, direction, push, position, velocity, facing, height, s
     drop = -gait.rise[0] if gait.rise is not None else 0.
     pelvis = current_pelvis(gait, math.hypot(*velocity), height)
     hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)-drop)
-    ankle, _ = gait_foot(gait, side, position, velocity, facing, height, None, drop)
+    ankle = gait_foot(gait, side, position, velocity, facing, height, None, drop)[0]
     knee, ankle = solve_leg(hip, ankle, ankle_height(height), THIGH*height, SHIN*height, (*forward, 0.), side)
     ahead, right = TRUNK_BALANCE*height*math.sin(ahead), TRUNK_BALANCE*height*math.sin(right)
     beyond = sum(d*(p+ahead*f-right*l) for d,p,f,l in zip(direction, position, forward, left))
@@ -1187,7 +1193,7 @@ def left_at(gait, side, position, velocity, facing, height, time):
     drop = pelvis_drop(gait, position, velocity, facing, height, time)
     pelvis = current_pelvis(gait, math.hypot(*velocity), height)
     hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)-drop)
-    ankle, _ = gait_foot(gait, side, position, velocity, facing, height, time, drop)
+    ankle = gait_foot(gait, side, position, velocity, facing, height, time, drop)[0]
     _, held = solve_leg(hip, ankle, ankle_height(height), THIGH*height, SHIN*height, (*_frame(facing)[0], 0.), side)
     return tuple(p+h-a for p,h,a in zip(anchor, held, ankle))
 
@@ -1202,7 +1208,7 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
     if foot.lift is not None and not rate:
         return gait
     drop = pelvis_drop(gait, position, velocity, facing, height, time)
-    pitch = gait_foot(gait, side, position, velocity, facing, height, time, drop)[1]
+    _, pitch, bend = gait_foot(gait, side, position, velocity, facing, height, time, drop)
     if foot.lift is None:
         # Swept off the turf, it starts its next step.
         at = dict(SIDES)[side]
@@ -1214,7 +1220,7 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
             # The one already caught is on its way, and this one follows it.
             land = other.land+.5
         anchor = left_at(gait, side, position, velocity, facing, height, time)
-        return replace(gait, **{side: replace(foot, anchor=anchor, lift=gait.phase, land=land, landed=None, pitch=pitch)})
+        return replace(gait, **{side: replace(foot, anchor=anchor, lift=gait.phase, land=land, landed=None, pitch=pitch, bend=bend)})
     # Its next swing starts turned the way it is now.
     point, yaw, z = _foot_path(gait, side, position, velocity, facing, height, time, True)
     # However often it is caught, thigh level and knee folded is as high as it goes.
@@ -1228,7 +1234,7 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
         if other.lift is not None and abs(other.land-land) < .25:
             # The other leg, freer, goes ahead to land and this one follows it.
             land = other.land+.5
-        return replace(gait, **{side: replace(foot, anchor=point, yaw=yaw, lift=gait.phase, land=land, pitch=pitch, caught=z)})
+        return replace(gait, **{side: replace(foot, anchor=point, yaw=yaw, lift=gait.phase, land=land, pitch=pitch, bend=bend, caught=z)})
     planned = landing_point(gait, side, position, velocity, facing, height, max(0., foot.land-gait.phase)/rate)
     off = tuple(a-b for a,b in zip(point, planned))
     if sum(a*n for a,n in zip(off, normal)) <= 0:
@@ -1236,7 +1242,7 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
     # Stopped dead, it was going to come down where it is until the leg
     # brings it on: lifted over early in its swing, put down short late in
     # it, for want of time (Eng et al. 1994).
-    return replace(gait, **{side: replace(foot, anchor=point, yaw=yaw, lift=gait.phase, land=max(foot.land, gait.phase+1e-6), pitch=pitch, caught=z,
+    return replace(gait, **{side: replace(foot, anchor=point, yaw=yaw, lift=gait.phase, land=max(foot.land, gait.phase+1e-6), pitch=pitch, bend=bend, caught=z,
                                           astray=tuple(a+o for a,o in zip(foot.astray, off)), astray_rate=(0., 0.))})
 
 
@@ -1488,13 +1494,13 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
     for side, _ in SIDES:
         if (getattr(was, side).lift is None) != (feet[side].lift is None):
             # It leaves or meets the turf at the pitch it had.
-            pitch = gait_foot(was, side, tuple(p-v*dt for p,v in zip(position, velocity)), was.velocity, facing, height, start,
-                              pelvis_drop(was, position, was.velocity, facing, height, start))[1]
+            _, pitch, bend = gait_foot(was, side, tuple(p-v*dt for p,v in zip(position, velocity)), was.velocity, facing, height, start,
+                                       pelvis_drop(was, position, was.velocity, facing, height, start))
             anchor = feet[side].anchor
             if feet[side].lift is not None:
                 # One the body has left out of reach has come along with its leg.
                 anchor = left_at(was, side, tuple(p-v*dt for p,v in zip(position, velocity)), was.velocity, facing, height, start)
-            new = replace(new, **{side: replace(feet[side], pitch=pitch, anchor=anchor)})
+            new = replace(new, **{side: replace(feet[side], pitch=pitch, bend=bend, anchor=anchor)})
             # A foot that was about to push off, left to stand alone, rolls flat again.
             other = 'right' if side == 'left' else 'left'
             if feet[side].lift is not None and feet[other].lift is None and _pre_swing(was, other, was.velocity, height, start):
@@ -1745,6 +1751,13 @@ def roll_ankle(anchor, yaw, pitch, height, side):
 # 67°. The shank leans forward by then, so the ankle itself is well short of
 # its 50° plantarflexion.
 HEEL_RISE = math.radians(67)
+# Bearing weight, the ankle bends further than the AAOS 20°: 22.5-26° running
+# (Fukuchi et al. 2017), about 47° at most in a lunge. The heel leaves the
+# turf in between (estimate).
+HEEL_LIFTS = math.radians(30)
+# Swinging, the ankle comes back to about level on its shin by mid-swing and
+# stays there until it sets the boot for the turf (Fukuchi et al. 2017).
+SWING_ANKLE = math.radians(3)
 
 
 def _pitches(hip, anchor, yaw, height):
@@ -1826,6 +1839,27 @@ def stance_pitch(hip, anchor, yaw, height, side, lift=0., leg=None):
     return high
 
 
+def shin_lean(hip, ankle, yaw, height):
+    """How far the shin leans forward over a boot heading ``yaw``."""
+    forward = (math.cos(yaw), math.sin(yaw), 0.)
+    knee, ankle = solve_limb(hip, ankle, forward, THIGH*height, SHIN*height, max_bend=KNEE_FLEXION)
+    return math.atan2(sum((k-a)*f for k,a,f in zip(knee, ankle, forward)), knee[2]-ankle[2])
+
+
+def heel_up(pitch, hip, anchor, yaw, height, side):
+    """``pitch``, or as far up on the ball of the foot from there as the ankle
+    needs where the shin leans further over the boot than it bends."""
+    def bends(p):
+        return p+shin_lean(hip, roll_ankle(anchor, yaw, p, height, side), yaw, height) <= HEEL_LIFTS
+    if bends(pitch):
+        return pitch
+    low, high = pitch, -HEEL_RISE
+    for _ in range(16):
+        mid = (low+high)/2
+        low, high = (low, mid) if bends(mid) else (mid, high)
+    return high
+
+
 # Legs take this long (s) to fold up under a hop, and again to come down (estimate).
 HOP_FOLDS = .15
 # To spring from standing or walking it first drops at this share of g, then
@@ -1892,9 +1926,10 @@ def _pre_swing(gait, side, velocity, height, time):
 
 
 def gait_foot(gait, side, position, velocity, facing, height, time, drop):
-    """Ankle target and boot pitch of a foot the gait moves, with the pelvis
+    """Ankle target, boot pitch and ankle bend of a foot the gait moves, with the pelvis
     ``drop`` below standing: planted, it rolls on its heel or ball as far as
-    the leg needs; swinging, it carries the pitch it left or meets the turf with."""
+    the leg needs; swinging, it hangs from the shin between the pitch it left
+    the turf with and the one it meets it with."""
     point, yaw, lift = _foot_path(gait, side, position, velocity, facing, height, time, True)
     pelvis = current_pelvis(gait, math.hypot(*velocity), height)
     hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)-drop)
@@ -1905,19 +1940,28 @@ def gait_foot(gait, side, position, velocity, facing, height, time, drop):
         lift += max(0., hip[2]-_top(hip, point, yaw, height, side, lift, leg))
     pitch = stance_pitch(hip, point, yaw, height, side, lift, leg)
     if foot.lift is not None:
-        # It levels out over the first half of its swing.
+        s = (gait.phase-foot.lift)/(foot.land-foot.lift)
+        left, lands = 1-_smooth(2*s), _smooth((s-.6)/.4)
+        if lands:
+            pitch += lands*(heel_up(pitch, hip, point, yaw, height, side)-pitch)
+        meets = pitch
         if foot.pitch is not None:
             # Its heel stays up at least as far as the leg needs to reach it.
-            held = pitch+(1-_smooth(2*(gait.phase-foot.lift)/(foot.land-foot.lift)))*(foot.pitch-pitch)
+            held = pitch+left*(foot.pitch-pitch)
             pitch = held if pitch >= 0 else min(pitch, held)
-    else:
-        since = foot.landed if foot.eased is None else foot.eased
-        if foot.pitch and since is not None and time is not None:
-            # Landing on its heel or toes, it rolls flat, not at once.
-            pitch += (1-_smooth((time-since)/FOOT_FLAT))*(foot.pitch-pitch)
-        pitch += _pre_swing(gait, side, velocity, height, time)*(min(pitch, _pitches(hip, point, yaw, height)[-1])-pitch)
-    x, y, z = roll_ankle(point, yaw, pitch, height, side)
-    return (x, y, z+lift), pitch
+        x, y, z = roll_ankle(point, yaw, pitch, height, side)
+        lean = shin_lean(hip, (x, y, z+lift), yaw, height)
+        bend = SWING_ANKLE+left*((foot.bend or 0.)-SWING_ANKLE)
+        pitch = (1-lands)*(bend-lean)+lands*meets
+        return (x, y, z+lift), pitch, pitch+lean
+    pitch = heel_up(pitch, hip, point, yaw, height, side)
+    since = foot.landed if foot.eased is None else foot.eased
+    if foot.pitch and since is not None and time is not None:
+        # Landing on its heel or toes, it rolls flat, not at once.
+        pitch += (1-_smooth((time-since)/FOOT_FLAT))*(foot.pitch-pitch)
+    pitch += _pre_swing(gait, side, velocity, height, time)*(min(pitch, _pitches(hip, point, yaw, height)[-1])-pitch)
+    ankle = roll_ankle(point, yaw, pitch, height, side)
+    return ankle, pitch, pitch+shin_lean(hip, ankle, yaw, height)
 
 
 def bounce(gait, speed, height):

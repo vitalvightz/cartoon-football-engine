@@ -1449,6 +1449,95 @@ class StanceTests(unittest.TestCase):
                 self.assertLess(spheres[2][0][2]-spheres[2][1],1e-4)
 
 
+def _ankle_angles(zones,side):
+    """(dorsiflexion, turn of the boot to the left of the knee's plane) of a posed leg, degrees."""
+    from body import pose_boot
+    unit=lambda v: [x/math.hypot(*v) for x in v]
+    sole=lambda boot: unit([(p+q)/2-h for p,q,h in zip(boot[0],boot[1],boot[5])])     # heel to ball
+    shin,thigh,boot=([z.centre for z in zones if z.zone==f'{side}_{part}'] for part in ('shin','thigh','foot'))
+    flat=sole([c for c,_ in pose_boot((0.,0.,.1),(1.,0.,0.),0.,0.,0.,1.8,side)]); toes=sole(boot)
+    up=unit([b-a for a,b in zip(*shin)]); down=[a-b for a,b in zip(*thigh)]
+    # Thigh x shin points along the knee's hinge, to the body's left.
+    hinge=(down[2]*up[1]-down[1]*up[2],down[0]*up[2]-down[2]*up[0])
+    turn=math.atan2(toes[1],toes[0])-math.atan2(flat[1],flat[0])-math.atan2(-hinge[0],hinge[1])
+    return (math.degrees(math.asin(sum(t*u for t,u in zip(toes,up)))-math.asin(flat[2])),
+            math.degrees(math.remainder(turn,math.pi)))
+
+
+class AnkleTests(unittest.TestCase):
+    """The boot moves on its shin as an ankle lets it, planted or swinging."""
+
+    def test_a_swinging_boot_hangs_from_its_shin(self):
+        # Runners' ankles go from about 20 degrees pointed at toe-off to near
+        # neutral by mid-swing and stay there (Fukuchi et al. 2017).
+        for top in (1.4,3.5,8.):
+            for r in _steady(top):
+                for side in ('left','right'):
+                    foot=getattr(r[2],side)
+                    if foot.lift is None: continue
+                    s=(r[2].phase-foot.lift)/(foot.land-foot.lift); bend,_=_ankle_angles(r[4],side)
+                    self.assertTrue(-50.5<bend<20.5,(top,s,bend))
+                    if .5<s<.6: self.assertLess(abs(bend),10,(top,s))
+
+    def test_a_planted_heel_rises_before_the_ankle_runs_out(self):
+        from body import stance_pitch, heel_up, roll_ankle, solve_limb, THIGH, SHIN
+        height=1.8
+        def bend(hip,pitch):
+            ankle=roll_ankle((0.,0.),0.,pitch,height,'left')
+            knee,end=solve_limb(hip,ankle,(1.,0.,0.),THIGH*height,SHIN*height)
+            return math.degrees(pitch+math.atan2(knee[0]-end[0],knee[2]-end[2]))
+        was=0.
+        for i in range(60):
+            # Deep over the foot, the hip coming forward past it.
+            hip=(-.2+.01*i,0.,.62)
+            pitch=heel_up(stance_pitch(hip,(0.,0.),0.,height,'left'),hip,(0.,0.),0.,height,'left')
+            self.assertLessEqual(bend(hip,pitch),30.1,hip)
+            # Its heel stays down while the ankle has range left, and comes up evenly.
+            if bend(hip,0.)<30: self.assertEqual(pitch,0.)
+            self.assertLess(abs(pitch-was),math.radians(6)); was=pitch
+        self.assertLess(pitch,math.radians(-20))
+        # A sharp turn at a run bends it no further either.
+        rows=_gait_run(top=6.,target=(60.,34.),turn=(2.,(29.,60.)),seconds=3.2)
+        for r in rows[430:]:
+            for side in ('left','right'):
+                if getattr(r[2],side).lift is None: self.assertLess(_ankle_angles(r[4],side)[0],36,r[0])
+
+    def test_the_knee_points_over_the_boot(self):
+        from body import connected_leg
+        import physics_clock as pc
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            low=pc.standing_contact_zones('p',(0.,0.,-.15),(0.,0.,0.),0.,1.8)
+            low=tuple(replace(z,centre=(*z.centre[:2],.1)) if z.zone.endswith('_foot') else z for z in low)
+            for side,out in (('left',1),('right',-1)):
+                for turn,left in ((0,0),(20,0),(40,0),(70,25),(-30,0)):
+                    yaw=math.radians(out*turn)
+                    posed=connected_leg(low,low,side,(1.,0.,0.),foot_forward=(math.cos(yaw),math.sin(yaw),0.),foot_pitch=(0.,1.))
+                    # The hip turns 45 degrees each way; the ankle takes the rest.
+                    self.assertAlmostEqual(_ankle_angles(posed,side)[1],out*left,delta=3,msg=(side,turn))
+
+    def test_after_a_jump_the_body_runs_on(self):
+        import physics_clock as pc
+        from movement import Jump, PhysicalPlayer
+        limits=dict(top=5.,accel=4.,brake=5.,turn_rate=4.,side_speed=4.,back_speed=3.); dt=1/240
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            player=pc.with_gait('k',replace(PhysicalPlayer.stationary(0,0,20/105,0.,1.8),state=(20.,34.,5.,0.)).target((80.,34.),0.,0.),0.)
+            jump=Jump(1.,2.6,.25); player=replace(player,jump=jump)
+            knees,hands={'before':[],'after':[]},{'before':[],'after':[]}
+            for i in range(480):
+                t=i*dt
+                when='before' if t<jump.launched_at else 'after' if t>=jump.landing_at else None
+                # It waits out its recovery before it can jump again.
+                self.assertEqual(player.jump is None,t>=jump.ready_at-1e-9,t)
+                if when:
+                    zones=pc.body_zones('k',player,t)
+                    knees[when].append(_knee_flexion(zones,'left'))
+                    hands[when].append(next(z.centre[0] for z in zones if z.zone=='left_hand')-player.position[0])
+                player=player.advance(t,t+dt,**limits)
+        for when in knees:
+            self.assertGreater(max(knees[when])-min(knees[when]),60,when)
+            self.assertGreater(max(hands[when])-min(hands[when]),.15,when)
+
+
 class LeanTests(unittest.TestCase):
     def test_trunk_leans_with_the_push(self):
         from body import RUNNING_LEAN

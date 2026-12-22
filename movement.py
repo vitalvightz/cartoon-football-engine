@@ -1044,8 +1044,10 @@ class PhysicalPlayer:
             if self.sway is not None or self.spin: after=self._turned(after, end-start)
             if self.sway is not None: after=self._braced(after, end-start)
             slid,after=self._slipped(after, start, end-start)
-            return slid._step_gait(after, start, end)
-        return self._step_gait(self._move(start, end, metrics=metrics, **limits), start, end)
+            after=slid._step_gait(after, start, end)
+        else: after=self._step_gait(self._move(start, end, metrics=metrics, **limits), start, end)
+        # Landed and ready for the next, a jump is over.
+        return replace(after,jump=None) if after.jump is not None and end>=after.jump.ready_at else after
 
     @property
     def stride_velocity(self):

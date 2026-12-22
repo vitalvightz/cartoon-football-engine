@@ -1004,7 +1004,7 @@ def gait_feet(zones,player,time,include_control,neutral):
         if side not in free and away.get(name,1.)==1.: continue
         feet=[z for z in (zones if side in free else neutral) if z.zone==name]
         middle=tuple(sum(z.centre[i] for z in feet)/len(feet) for i in range(3))
-        target,pitch=gait_foot(player.gait,side,player.position,player.stride_velocity,player.facing,player.height,time,drop)
+        target,pitch,_=gait_foot(player.gait,side,player.position,player.stride_velocity,player.facing,player.height,time,drop)
         if falling:
             # Its feet stay on the turf as its hips go down, so its knees
             # bend, until the legs come to lie as the body does.
@@ -1058,6 +1058,8 @@ def gait_feet(zones,player,time,include_control,neutral):
 
 
 def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
+    # A jump holds the body only while it is in the air.
+    if player.jump is not None and not player.jump.launched_at<=time<player.jump.landing_at: player=replace(player,jump=None)
     zones = _upright_body_zones(key,player,time,include_control=include_control)
     if CONNECTED_LEG_GEOMETRY:
         command=player.control
