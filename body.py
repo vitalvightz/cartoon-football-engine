@@ -275,11 +275,11 @@ ARM_SPHERE = .77
 
 
 def trunk_axis(zones):
-    """Unit vector from the torso spheres to the chest spheres."""
-    def mean(name):
-        points = [z.centre for z in zones if z.zone == name]
+    """Unit vector up the ribs: from the foot of them to the chest."""
+    def mean(name, every=1):
+        points = [z.centre for z in zones if z.zone == name][every-1::every]
         return tuple(sum(p[i] for p in points)/len(points) for i in range(3))
-    delta = tuple(b-a for a,b in zip(mean('torso'), mean('chest')))
+    delta = tuple(b-a for a,b in zip(mean('torso', 2), mean('chest')))
     length = math.hypot(*delta)
     return tuple(v/length for v in delta)
 
@@ -420,7 +420,7 @@ BONE, FACE, FLESH = 150e3, 75e3, 21e3
 KNEECAP_SPOT, ELBOW_SPOT, HOLLOW, CALF, FACED = .0125, .007, .02, .025, .031
 
 
-def firmness(zones, height, forward):
+def firmness(zones, height, forward, face=None):
     """What tells how hard (N/m) a posed body is under the skin of one of its
     bones (``zones``) nearest to a point."""
     by = {}
@@ -434,7 +434,7 @@ def firmness(zones, height, forward):
         # The side a joint folds to; straight, the one it would.
         return _unit(tuple(a+b+.02*c for a,b,c in zip(*(_unit(tuple(p-q for p,q in zip(end, joint))) for end in (one, other)), straight)))
     skull = by['head'][0]
-    spot(skull, -1., _unit(_square(forward, _unit(skull.axis))), FACED, FACE)
+    spot(skull, -1., _unit(_square(face or forward, _unit(skull.axis))), FACED, FACE)
     for side in ('left', 'right'):
         upper, fore = by[side+'_arm']; base[id(upper)], base[id(fore)] = FIRM['upper'], FIRM['fore']
         joints = arm_joints(zones, side)
@@ -2070,6 +2070,72 @@ TRUNK_ROTATION = math.radians(30)
 def _on_the_spot(speed):
     """How far (0-1) a body moves its feet to turn rather than to travel."""
     return 1-min(1., speed)
+
+
+# The shoulders are carried round by the arms, .4 of their swing, which makes
+# the 23 degrees in all men's turn in a run (22.6 +- 3.5, Ford et al. 2013; 23.8 at
+# 3 m/s, Pontzer et al. 2009). The back twists 43 degrees each way at most, a fifth
+# of it below the ribs, and bends 55 of the 98 a body bends forward, the hips
+# the rest (22 healthy adults, J Biomech 2018).
+SHOULDERS_SWING, SPINE_TWIST, LOW_TWIST, BACK_BENDS = .4, math.radians(43), .2, 55/98
+# The neck turns 71 +- 10 degrees each way and bends 57 forward, 59 back and 42 sideways
+# (300 young adults, JTSS 2023). Past NECK_EASY the ribs help it round, and at
+# its end they go with it. The eyes
+# do the first EYES of a look (estimates). A head bobs and leans less than the
+# trunk under it: half of the neck's bending back upright is below it (estimate).
+NECK_TURN, NECK_EASY, EYES = map(math.radians, (71, 50, 20))
+NECK_LOOKS, NECK_LEVELS = (math.radians(-45), math.radians(45)), .5
+
+
+def shoulders_turn(gait, height, look=0.):
+    """How far the ribs and shoulders face to the left of the hips' heading:
+    with a turn, with the arms, and to help the neck to ``look`` that far round."""
+    arms = arm_swing(gait, height)
+    helps = math.copysign(max(0., abs(look)-NECK_EASY), look)
+    turn = trunk_turn(gait)-SHOULDERS_SWING*(arms['left'][0]-arms['right'][0])/2+helps
+    return max(-SPINE_TWIST, min(SPINE_TWIST, max(look-NECK_TURN, min(look+NECK_TURN, turn))))
+
+
+def spine(zones, height, facing, pelvis, turn, bend, gaze, upright=1.):
+    """A leaning layout's trunk bent and twisted between its joints: the pelvis
+    lies across the hips (its ``pelvis`` rotation and list), the ribs ``turn`` about
+    their own line, the back rounds by its share of the ``bend`` forward from
+    the hips, and the neck holds the head up and to its ``gaze`` (heading, down)."""
+    from dataclasses import replace
+    forward, left = ((*v, 0.) for v in _frame(facing))
+    torso = [z.centre for z in zones if z.zone == 'torso']
+    hips = tuple((a+b)/2 for a,b in zip(torso[0], torso[2])); up = trunk_axis(zones)
+    back = _unit(_square(tuple(-f for f in forward), up))
+    # Hips and neck stay on the line it leans along; between, the low back
+    # bends evenly up to the ribs, which are straight.
+    ribs, neck = .10, SHOULDER+.01-.55
+    bow = BACK_BENDS/(1-BACK_BENDS/2)*bend/2*ribs*(1-ribs/neck)*height
+    turned, tilted = pelvis
+    across = tuple(math.cos(tilted)*(math.cos(turned)*l+math.sin(turned)*f)+math.sin(tilted)*u for l,f,u in zip(left, forward, (0., 0., 1.)))
+    def moved(z, at, share):
+        v = tuple(a-b for a,b in zip(z.centre, hips)); high = sum(a*b for a,b in zip(v, up))
+        flat = tuple(a-high*u for a,u in zip(v, up)); c, s = math.cos(share*turn), math.sin(share*turn)
+        side = (up[1]*flat[2]-up[2]*flat[1], up[2]*flat[0]-up[0]*flat[2], up[0]*flat[1]-up[1]*flat[0])
+        out = bow*max(0., (neck-at)/(neck-ribs))
+        return replace(z, centre=tuple(h+high*u+c*f+s*q+out*b for h,u,f,q,b in zip(hips, up, flat, side, back)))
+    out, seen = [], 0
+    for z in zones:
+        if z.zone == 'torso':
+            low = seen%2 == 0; seen += 1
+            if low:
+                wide = math.dist(torso[0], torso[2])/2*(1 if seen < 3 else -1)
+                z = replace(z, centre=tuple(h+wide*a for h,a in zip(hips, across)))
+            else: z = moved(z, ribs, LOW_TWIST)
+        elif z.zone == 'chest': z = moved(z, .21, 1.)
+        elif z.zone.endswith(('_arm', '_hand')): z = moved(z, .22, 1.)
+        out.append(z)
+    joint = tuple(h+neck*height*u for h,u in zip(hips, up)); line = trunk_axis(out)
+    line = _unit(tuple(a+upright*NECK_LEVELS*(b-a) for a,b in zip(line, (0., 0., 1.))))
+    heading, down = gaze
+    # (the skull nods on top of the neck: half of it moves the head.)
+    ahead = _unit(_square((math.cos(heading), math.sin(heading), 0.), line)); c, s = math.cos(upright*down/2), math.sin(upright*down/2)
+    return tuple(replace(z, centre=tuple(j+math.dist(z.centre, joint)*(c*a+s*b) for j,a,b in zip(joint, line, ahead)))
+                 if z.zone == 'head' else z for z in out)
 
 
 def trunk_turn(gait):
