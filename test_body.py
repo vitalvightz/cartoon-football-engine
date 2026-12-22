@@ -518,6 +518,47 @@ class PlayerContactTests(unittest.TestCase):
                     longest=max(longest,low)
                 self.assertLess(longest/240,.25,key)
 
+    def test_a_runner_left_alone_does_not_fall(self):
+        # A curve carries the hips low and the feet wide: that is no fall.
+        from movement import PhysicalPlayer
+        from unittest.mock import patch
+        fallen,fall=[],PhysicalPlayer._fall
+        with patch.object(PhysicalPlayer,'_fall',lambda player,direction,time:(fallen.append(time),fall(player,direction,time))[1]):
+            for target in ((40.,60.),(40.,45.)): _gait_run(turn=(2.,target),seconds=5.2)
+        self.assertEqual(fallen,[])
+
+    def test_a_leg_stepped_across_a_runner_moves_without_jumps(self):
+        # A late hazard step meets the runner's legs: feet are stopped, not
+        # moved, and near standstill they still go where they were going.
+        from physics_clock import body_zones
+        from movement import BodyPose
+        from body import steady_gait
+        from unittest.mock import patch
+        for speed in (2.,6.):
+            still=replace(self.player(20.,34.,0.,0.,(20.,34.1),math.pi/2),pose=BodyPose(math.pi/2,(0.,0.),(.2,.25),((.55,.05),None),.15))
+            start=(20.2+speed*.75,34.55)
+            runner=self.player(*start,-speed,0.,(5.,34.55),math.pi,gait=steady_gait(start,(-speed,0.),math.pi,1.8,.2,0.))
+            rows=self.run_pair(still,runner,1.2)
+            before={}
+            with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+                for t,players,_ in rows:
+                    for key,player in players.items():
+                        zones=body_zones(key,player,t)
+                        for side in ('left','right'):
+                            foot=[z.centre for z in zones if z.zone==side+'_foot'][0]
+                            if (key,side) in before: self.assertLess(math.dist(foot,before[key,side]),.13,(speed,t,key,side))
+                            before[key,side]=foot
+
+    def test_the_referee_judges_stepping_across(self):
+        from discipline import physical_challenge
+        def judged(**what):
+            return physical_challenge(dict(dict(kind='challenge_contact',time=1.,player='b',victim='a',zone='body',technique='shoulder',relative_speed=2.,closing_speed=1.,
+                position=(20.,34.),normal=(1.,0.,0.),swing_start=.9,moved_in=True,lateral=1.),**what),(),time_origin=0.,defending_team=0)
+        # Between an opponent and a ball in playing distance it may stand; far
+        # from it, moving into their way is an offence.
+        self.assertIsNone(judged(ball_position=(20.8,34.)))
+        self.assertEqual(judged(ball_position=(35.,34.))['offence'],'impeding')
+
     def test_a_stopped_foot_takes_the_support_with_it(self):
         from body import steady_gait, catch_foot, foot_point
         def snagged(speed,**more):
