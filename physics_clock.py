@@ -1059,7 +1059,7 @@ def lying_leg(player,side,time,both=False):
     bent=math.radians(more*FALLEN_SHINS[0]+(1-more)*FALLEN_SHINS[1])
     knee+=shares[0]*max(0.,bent+rate*t-SHIN_DROP/2*t*t)
     thigh+=shares[1]*max(0.,rate*t-LEG_DROP/2*t*t)
-    if player.aches and player.hurt[0].startswith(side):
+    if player.aches and player.hurt[0].startswith(side) and not player.hurt[0].endswith(('_arm','_hand')):
         # It draws the leg that hurts up to its hands.
         held=nursing(player,time)*(1-.5*shares[0])
         thigh,knee=(a+held*(math.radians(b)-a) for a,b in zip((thigh,knee),NURSED))

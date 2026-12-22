@@ -153,7 +153,7 @@ elif mode in ('hands','feet'):
     looks,words,part,sc=(('left',yaw,16),('right',yaw,16)),' (left hand above, right below)','_hand',420
     if mode=='feet':
         looks,words,part,sc=(('left',90,4),('left',-90,4),('left',0,4),('left',-90,89.9)),' (left boot from outside, inside, the front and above)','_foot',480
-        SHADES=((222,96,60),(64,120,200),(240,180,50),(150,95,190),(70,170,110),(235,130,160))+((60,60,70),)*3      # and the studs
+        SHADES=((222,96,60),(64,120,200),(240,180,50),(150,95,190),(70,170,110),(235,130,160),(95,185,205))+((60,60,70),)*3      # and the studs
         def caps(k,p,t):
             Z=zs(k,p,t); boot=[z for z in Z if z.zone=='left_foot']; ends=lambda z: (pc.on_bone(z,1.),pc.on_bone(z,-1.),z.radius,z.radius)
             return [(*ends(z),SHADES[n]) for n,z in enumerate(boot)]+[(*ends(z),SKIN) for z in Z if z.zone=='left_shin'],joints(Z)

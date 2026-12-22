@@ -3093,6 +3093,7 @@ def boot_parts(height, side):
             bar(.055, (.858, .089), (FIFTH_MTP, .134), toe=True),   # little toes
             bar(.119, (.537, -.033, .102), (.231, -.017, .251)),    # instep
             bar(.106, (.333, -.042, .126), (.106, -.005)),          # heel, and up under the ankle
+            bar(.058, (.997, -.074), (.843, .096), toe=True),       # toe cap, from the big toe round to the little ones
             studs((.12, -.06), (.12, .05)),
             studs((.70, -.13), (.60, .13)),
             studs((.87, -.14), (.87, .06), toe=True))
@@ -3167,12 +3168,13 @@ def fit_boot(ankle, forward, pitch, roll, ground, height, side):
             mid = (low+high)/2
             low, high = (mid, high) if fits(mid) else (low, mid)
         scale = low
-    # Turning about the axis, the tip of a toe rises as a cosine of the bend:
-    # it bends to where that first has it on the turf. Its root is on the axis.
+    # Turning about the axis, an end of a toe part rises as a cosine of the bend:
+    # it bends to where that first has it on the turf. The roots are on the axis.
     toe, (point, axis) = 0., _mtp_axis(boot_parts(height, side))
     cp, sp, cr, sr = math.cos(scale*pitch), math.sin(scale*pitch), math.cos(scale*roll), math.sin(scale*roll)
     height_of = lambda x, y, z: x*sp+(y*sr+z*cr)*cp
-    for tip,_,r in flat:
+    roots = [row[1] for row in flat[:2]]
+    for tip,r in ((end,r) for *ends,r in flat for end in ends if end not in roots):
         if height_of(*tip)-r >= floor: continue
         off = [p-q for p,q in zip(tip, point)]; along = sum(p*q for p,q in zip(off, axis))
         still = height_of(*(p+along*q for p,q in zip(point, axis)))-r-floor

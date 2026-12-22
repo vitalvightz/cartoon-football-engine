@@ -18,7 +18,7 @@ Recommendations 1-5, 7 and 8, and turning on the spot from 6. Harder elbows, kne
 | Collision body, 1.80 m: 62 / 78 / 95 kg | 121 L for everyone | 60 / 77 / 93 L (real bodies: about 58 / 73 / 89) |
 | Shoulder width, 1.80 m, 78 kg | 648 mm | 530 mm (517 measured) |
 | Gaps at the elbow, knee, ankle and neck | 20-34% of each bone bare | none |
-| Boot | six separate balls, instep 1.6 cm too low | six joined bars and studs, 1.5 mm off the mean of 91 scanned feet where a level foot meets a ball |
+| Boot | six separate balls, instep 1.6 cm too low | seven joined bars and studs, 1.5 mm off the mean of 91 scanned feet where a level foot meets a ball |
 | Where a level foot pushes the ball, 48 spots along both sides, 0-9 cm up | not compared | 5° sideways and 7° up from the mean real foot (rms); one real foot is 4° from another |
 | Going over on bent legs with the feet turned out 25-45° | knees jump 5-13 cm in one tick | none |
 | Trunk push in a charge at 3.7 m/s | 2.7-3.1 kN, 137-151 N s | 2.9 kN, 141-147 N s (measured, Seminati et al. 2016: 2.8 kN, 170 N s) |
@@ -36,11 +36,11 @@ The body is one capsule per bone (five across the trunk), with girths fitted to 
 ![Three scanned feet, the boot before and after](images/fix_boot.jpg)
 ![Boot through a running step, from outside and inside](images/fix_boot_run.jpg)
 
-**Boots** (`body.boot_parts`) are six bars: inside, outside, instep, heel, big toe and little toes, with three rows of studs under the heel, the ball of the foot and the toes. The toes bend at their roots, and the inside bar leaves the sole for the arch. Sizes are fitted to 91 feet scanned in 3D under full body weight (Schuster et al.), in a boot; a seventh and eighth bar came no closer. The studs, 12 mm (firm-ground boots: 10-12), sink into the turf, so they hold nobody up and no touch is planned from them, but a ball under the sole or a leg meets them first.
+**Boots** (`body.boot_parts`) are seven bars: inside, outside, instep, heel, big toe, little toes and a cap round the toe tips, with three rows of studs under the heel, the ball of the foot and the toes. The toes bend at their roots, and the inside bar leaves the sole for the arch. Sizes are fitted to 91 feet scanned in 3D under full body weight (Schuster et al.), in a boot; more bars came no closer. The studs, 12 mm (firm-ground boots: 10-12), sink into the turf, so they hold nobody up and no touch is planned from them, but a ball under the sole or a leg meets them first.
 
 - A real foot flat on the turf does not push the ball straight: swung square to its inside edge it pushes it 5-21° towards the toes and 4-32° up, depending on where along the foot. The boot is within 9 and 13° of that, and is not made to push straight.
 - Moving that contact a centimetre along the inside of the foot turns the push by up to 12°; real feet, 11° at the median and 18° at nine in ten.
-- Estimates: the sole's 12 mm, and where the studs sit. The upper's 3 mm is leather (1.75-2.6 mm measured) and a sock. The plate has a groove of up to 3 mm between its bars, and the big toe a gap of 2 cm to the others.
+- Estimates: the sole's 12 mm, and where the studs sit. The upper's 3 mm is leather (1.75-2.6 mm measured) and a sock. The plate has a groove of up to 3 mm between its bars. A ball dropped on the outer half of the forefoot can turn 17° over half a centimetre (real feet: 14° at nine in ten).
 - A tick takes 5% less for a player alone and 10% less for two pressing than before the boot, and 4% more dribbling: parts out of each other's reach are no longer compared.
 
 Scanned feet: R. Schuster, "Foot shape, deformation and plantar aponeurosis stiffness", The University of Queensland (data collection, doi [10.48610/a559c92](https://doi.org/10.48610/a559c92)), re-used with acknowledgement; drawn here from the scans. Studs: [Appl Bionics Biomech 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5480019). Upper: doi 10.1088/1757-899X/50/1/012028.

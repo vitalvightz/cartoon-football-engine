@@ -677,6 +677,15 @@ class PlayerContactTests(unittest.TestCase):
                     # Up again (they may well run into each other once more).
                     self.assertTrue(any(p[key].dive is None for t,p,_ in rows if t>self.falls(rows,key)[0]))
 
+    def test_a_fallen_player_draws_up_a_hurt_leg_but_no_leg_for_a_hurt_arm(self):
+        from physics_clock import lying_leg
+        down=replace(self.player(20.,34.,3.,0.,(60.,34.))._fall((1.,0.),0.),theatre=1.)
+        late=down.dive.rising_at-.3
+        lies={part:[lying_leg(replace(down,hurt=(part,1.,0.)),side,late) for side in ('left','right')]
+              for part in ('head','left_arm','right_hand','left_shin','right_foot')}
+        self.assertEqual(lies['left_arm'],lies['head']); self.assertEqual(lies['right_hand'],lies['head'])
+        self.assertNotEqual(lies['left_shin'][0],lies['head'][0]); self.assertNotEqual(lies['right_foot'][1],lies['head'][1])
+
     def test_a_fast_fall_rolls_on_and_a_slow_one_does_not(self):
         import math as m
         from physics_clock import body_zones
@@ -1421,6 +1430,22 @@ class FootTests(unittest.TestCase):
                 normal=self._meets(flat,swing,at(mm/1000/fl))['normal']
                 if was: self.assertLess(math.degrees(math.acos(min(1.,sum(a*b for a,b in zip(normal,was))))),15.,(name,mm))
                 was=normal
+
+    def test_the_toes_meet_a_ball_as_one_rounded_cap(self):
+        # A boot closes round the toes. How far (degrees) a toe poke pushes a
+        # ball on the turf to the side of the little toe, by how far across the
+        # foot it meets it, on the mean of 91 scanned feet in a boot; scooping
+        # under one, a step of 5.5 mm turns the push by 15 at most on nine in ten.
+        from ball import BALL_RADIUS
+        from body import pose_boot, ankle_height, FOOT, ANKLE_FROM_HEEL
+        fl=FOOT*1.8
+        for side,out in (('left',1),('right',-1)):
+            boot=pose_boot((ANKLE_FROM_HEEL*fl,0.,ankle_height(1.8)),(1.,0.,0.),0.,0.,0.,1.8,side)
+            aside=lambda swing,ball: math.degrees(math.asin(out*self._meets(boot,swing,ball)['normal'][1]))
+            for across,push in ((-.16,-4.),(-.08,6.),(0.,14.),(.06,18.),(.10,18.),(.14,21.)):
+                self.assertLess(abs(aside((1.,0.,0.),(1.6*fl,out*across*fl,BALL_RADIUS))-push),8.,(side,across))
+            under=[aside((0.,0.,1.),(1.02*fl,out*n/50*fl,.3)) for n in range(-10,9)]
+            self.assertLess(max(abs(p-q) for p,q in zip(under,under[1:])),15.,side)
 
     def test_a_ball_under_the_ball_of_the_foot_is_not_pushed_sideways(self):
         # The studs reach it first, level from one edge of the sole to the other.
