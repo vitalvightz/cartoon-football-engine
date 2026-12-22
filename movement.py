@@ -334,6 +334,8 @@ class Dive:
     fall: bool = False
     # A slide leads with this leg ('left' or 'right') and folds the other.
     lead: str | None = None
+    # How far back its trunk lies: 0 upright, 1 flat along the turf.
+    recline: float = 1.
 
     def __post_init__(self):
         if (len(self.direction)!=2 or len(self.push)!=2 or not all(math.isfinite(x) for x in
@@ -1042,10 +1044,10 @@ class PhysicalPlayer:
                 standing=steady_gait(after.position,(0.,0.),after.facing,after.height,self.gait.phase,end,self.gait.style)
                 return replace(after,gait=replace(standing,arms=self.gait.arms,pelvis=self.gait.pelvis,
                                                arm_rate=(0.,)*4,pelvis_rate=(0.,)*2))
-            fade=((1-dive.laid_out(end))/max(1e-9,1-dive.laid_out(start)) if dive.fall and end<dive.landing_at
+            fade=((1-dive.laid_out(end))/max(1e-9,1-dive.laid_out(start)) if (dive.fall or dive.lead) and end<dive.landing_at
                   else math.exp(-(end-start)/STRIDE_FADE))
             gait=replace(self.gait,phase=phase,velocity=tuple(v*fade for v in self.gait.velocity),**feet)
-            if dive.fall:
+            if dive.fall or dive.lead:
                 # Trunk and arms come to lie along the body too.
                 gait=replace(gait,lean=tuple(x*fade for x in gait.lean),arms=gait.arms and tuple(x*fade for x in gait.arms),
                              posture=tuple(x*fade for x in gait.posture),brace=tuple(x*fade for x in gait.brace))

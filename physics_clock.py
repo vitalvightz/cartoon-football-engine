@@ -539,10 +539,11 @@ def _upright_body_zones(key, player, time, *, include_control=True):
 
 
 
-# Lying back 50 degrees from upright as the legs lie flat (read off photos of
-# slide tackles), the other leg folded under with its knee bent about 100
-# degrees: its ankle is this far below, inside and behind the hip (stature).
-SLIDE_TRUNK,SLIDE_TUCK=50/90,(.31,.07,.03)
+# Sliding, the trunk lies back 30 degrees when the ball is close and 80 at full
+# stretch (read off photos of slide tackles). The other leg is folded under with
+# its knee bent about 100 degrees: its ankle is this far below, inside and
+# behind the hip (stature). The wait is a stride, for the other leg to lead.
+SLIDE_TRUNK,SLIDE_TUCK,SLIDE_WAIT=(30/90,80/90),(.31,.07,.03),.4
 
 
 def grounded_shift(key,player,time,points=None):
@@ -559,7 +560,7 @@ def grounded_shift(key,player,time,points=None):
                            standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),
                                                   replace(player.pose,facing=player.facing) if player.pose else player.facing,player.height),player,time)
     ground=max(radius-point[2] for point,radius in points)
-    if not (dive.fall or dive.lead) or ground>=0: return ground
+    if not (dive.fall or dive.lead) or ground>=0 or dive.lead and time>=dive.landing_at: return ground
     # Knocked over in mid-stride, it drops to the turf first; back on its
     # feet, the gait takes its height over again.
     t=time-dive.launched_at
@@ -569,8 +570,8 @@ def grounded_shift(key,player,time,points=None):
 
 def dive_points(zones,player,time):
     hip=(*player.position,.55*player.height)
-    # A slide goes on seat and thigh: the trunk bends at the waist, half up.
-    share=lambda zone: SLIDE_TRUNK if player.dive.lead and not zone.zone.endswith(('_foot','_shin','_thigh')) else 1.
+    # A slide goes on seat and thigh: the trunk bends at the waist.
+    share=lambda zone: player.dive.recline if player.dive.lead and not zone.zone.endswith(('_foot','_shin','_thigh')) else 1.
     return [(tuple(a+v for a,v in zip(hip,player.dive.rotate(tuple(a-b for a,b in zip(zone.centre,hip)),time,share=share(zone)))),zone.radius)
             for zone in zones]
 
@@ -1359,7 +1360,8 @@ def limb_sweep_towards(key,player,point,zone,at,duration,speed,*,lean=(0.,0.),cr
     fraction=min(1.,speed*duration/(2*length))
     # Both ends of the timed triangular sweep and intermediate poses must fit
     # the original limb geometry, never expand a collider.
-    for _ in range(64 if lowered else 16):
+    fine=lowered or player.dive is not None and player.dive.lead
+    for _ in range(64 if fine else 16):
         sweep=LimbSweep(zone,(0.,0.,0.),(0.,0.,0.),duration,speed,(tuple(x*fraction for x in offset),))
         try:
             for f in (0.,.5,1.):
@@ -1367,7 +1369,7 @@ def limb_sweep_towards(key,player,point,zone,at,duration,speed,*,lean=(0.,0.),cr
                 standing_contact_zones(key,origin,(*velocity[:2],0.),shape,player.height,limb=sweep,crouch=f*crouch)
             return sweep
         except ValueError:
-            fraction*=.95 if lowered else .5
+            fraction*=.95 if fine else .5
     return None
 
 
@@ -1406,22 +1408,20 @@ def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,ti
     duration={'standing':.24,'poke':.12,'block':.16,'recovery':.26,'sliding':.24}.get(technique,.20)
     crouch={'standing':.14,'block':.20,'recovery':.10}.get(technique,0.)*(.5+.5*balance)
     original=player
+    if technique=='sliding' and CONNECTED_LEG_GEOMETRY and player.gait is not None:
+        return plan_slide(ball,player,key,direction,action=action,quality=quality,delay=delay,duration=duration,
+                          limits=limits,time_origin=time_origin,surface=surface)
     if technique=='sliding':
         launch=now+delay
         entry=player.advance(now,launch,**limits)
         decel=.5*GRAVITY # provisional player/turf kinetic friction; not ball friction
-        lower,lead=.18,None
-        if CONNECTED_LEG_GEOMETRY and entry.gait is not None:
-            # The hips drop to the turf no faster than they would fall; the
-            # leg in the air leads, the one it stands on folds.
-            lower=math.sqrt(2*(HIP-.09)*player.height/GRAVITY)
-            lead='left' if entry.gait.left.lift is not None else 'right'
-        recovery=max(duration,math.hypot(*entry.state[2:])/decel-lower)+(.7 if lead else .35)
+        lower=.18
+        recovery=max(duration,math.hypot(*entry.state[2:])/decel-lower)+.35
         # Feet lead towards the ball; the intended deflection can differ.
         delta=tuple(b-a for a,b in zip(entry.position,ball.position[:2]))
         distance=math.hypot(*delta)
         slide=Dive(launch,0.,tuple(-x/distance for x in delta) if distance else tuple(-x for x in direction),math.pi/(2*lower),
-                   launch+lower,recovery,decel,lead=lead)
+                   launch+lower,recovery,decel)
         player=replace(player,dive=slide,jump=None)
         delay+=lower
     speed=limits['top']*(.4+.6*quality)*({'block':.5,'poke':.75}.get(technique,1.))
@@ -1434,7 +1434,6 @@ def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,ti
     point=path.position_at(min(path.end_time,at-time_origin))
     future=player.advance(now,at,**limits)
     feet=[z for z in body_zones(key,future,at,include_control=False) if z.zone.endswith('_foot')]
-    if technique=='sliding' and lead: feet=[z for z in feet if z.zone==lead+'_foot']
     if not feet or point[2]>BALL_RADIUS+1e-8: return original
     # Pick a face of the ball consistent with the desired touch direction.
     foot=min(feet,key=lambda z:math.dist(z.centre,point))
@@ -1454,6 +1453,60 @@ def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,ti
         if not any(z.zone==sweep.zone and math.dist(point,z.centre)<=BALL_RADIUS+z.radius for z in zones):
             return original
     return replace(player,control=command)
+
+
+def plan_slide(ball,player,key,direction,*,action,quality,delay,duration,limits,time_origin,surface):
+    """Go down so that a foot meets the ball wherever along the slide it can.
+
+    Either leg leads, from the stride that has it in the air, and the other
+    folds; the body lies back as far as the leg has to stretch. The slide
+    that gets to the ball first is taken, and none if no foot gets there.
+    """
+    now=time_origin+ball.elapsed
+    decel=.5*GRAVITY # provisional player/turf kinetic friction; not ball friction
+    speed=limits['top']*(.4+.6*quality)
+    leg=HIP*player.height
+    path=forecast_ball(ball,math.ceil((delay+SLIDE_WAIT+1.+math.hypot(*player.state[2:])/decel+duration)/PHYSICS_DT),surface=surface)
+    where=lambda at: path.position_at(min(path.end_time,at-time_origin))
+    best,met,tried=player,math.inf,set()
+    step,launch,entry=PHYSICS_DT,now+delay,player.advance(now,now+delay,**limits)
+    while launch<=now+delay+SLIDE_WAIT and launch<met and len(tried)<2:
+        up=[side for side in ('left','right') if getattr(entry.gait,side).lift is not None]
+        lead=up[0] if up else None if tried else 'right'
+        if lead and lead not in tried:
+            tried.add(lead)
+            run=math.hypot(*entry.state[2:])
+            delta=tuple(b-a for a,b in zip(entry.position,where(launch)[:2])); distance=math.hypot(*delta)
+            away=tuple(-x/distance for x in delta) if distance else tuple(-x for x in direction)
+            # The hips drop to the turf no faster than they would fall, from
+            # as fast as the stride was lifting them.
+            down=Dive(launch,0.,away,math.pi/2,launch+1.,1.7,decel,lead=lead,recline=SLIDE_TRUNK[0])
+            fall=-grounded_shift(key,replace(entry,dive=down,jump=None),launch+1.)
+            up=entry.gait.rise[1] if entry.gait.rise is not None else 0.
+            lower=(up+math.sqrt(up*up+2*GRAVITY*fall))/GRAVITY
+            stops=max(duration,run/decel-lower)
+            slide=replace(down,rotation_rate=math.pi/(2*lower),landing_at=launch+lower,recovery=stops+.7)
+            sliding,at=replace(player,dive=slide,jump=None),now
+            future=sliding
+            while at<launch+duration/2: future=future.advance(at,at+step,**limits); at+=step
+            while at<min(met,launch+lower+stops):
+                point=where(at)
+                gap=math.dist(future.position,point[:2])
+                if point[2]<=BALL_RADIUS+1e-8 and gap<leg+2*BALL_RADIUS:
+                    stretch=min(1.,max(0.,2*gap/leg-1))
+                    laid=replace(slide,recline=SLIDE_TRUNK[0]+stretch*(SLIDE_TRUNK[1]-SLIDE_TRUNK[0]))
+                    there=replace(future,dive=laid)
+                    foot=min((z for z in body_zones(key,there,at,include_control=False) if z.zone==lead+'_foot'),key=lambda z:math.dist(z.centre,point))
+                    target=tuple(b-d*(BALL_RADIUS+foot.radius-.015) for b,d in zip(point,(*direction,0.)))
+                    sweep=limb_sweep_towards(key,there,target,foot.zone,at,duration,speed)
+                    command=sweep and FootControl(sweep,at-duration/2,quality,action)
+                    if command and any(z.zone==sweep.zone and math.dist(point,z.centre)<=BALL_RADIUS+z.radius
+                                       for z in body_zones(key,replace(there,control=command),at)):
+                        best,met=replace(sliding,dive=laid,control=command),at
+                        break
+                for _ in range(4): future=future.advance(at,at+step,**limits); at+=step
+        entry=entry.advance(launch,launch+step,**limits); launch+=step
+    return best
 
 
 def plan_keeper(ball,player,key,team,*,limits,time_origin,delay,quality,dive_speed,surface=DEFAULT_SURFACE,max_ticks=960):

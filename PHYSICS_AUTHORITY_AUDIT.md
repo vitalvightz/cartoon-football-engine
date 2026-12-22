@@ -477,9 +477,11 @@ Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), 
 ### Sliding tackle
 
 - Was: the whole body tipped flat back with its legs still in mid-stride, so it rested on one bent leg with the hips up and a boot at chest height.
-- Now (body module only): the leg it stands on folds under, the other leads with the ankle locked, the trunk lies 50 degrees back, and it slides on seat and outer thigh, as coaching guides and photos show it. The hips take .4 s to come down (free fall over the same height) and .7 s to get up (estimate). The tacklers' angles are read off pictures, not measured.
+- Now (body module only): it slides on seat and outer thigh, one leg folded under, the other leading. No kind of slide is picked. The planner tries both legs, each from the stride that has it in the air, and every moment until the slide stops, and takes the first that puts a foot on the ball. The trunk lies back 30 degrees with the ball close and up to 80 at full stretch.
+- The hips fall freely from the speed the stride gave them (about .4 s) and take .7 s to get up (estimate). The trunk angles are read off photos, not measured.
+- Checked from 1.2 to 3.2 m away at 3, 4.5 and 6 m/s: 15 of 18 starts slide and touch the ball with the leading foot first; the other three, at 3 m/s from 2.4 m or more, would stop short and stay up. Hips .15-.17 m high throughout, feet under .4 m, no part faster than about 15 m/s.
 - Fixed with it: a tick left with only rounding error (1e-17 s) divided by zero in the gait.
-- Open: the leading foot strikes at one moment, just after landing, so few starting distances give a slide (4 of 32 tried); the supporting hand carries no weight.
+- Open: it lies on its back at full stretch where players roll onto their side; no supporting hand or elbow on the turf; both legs together (scissor) and a foot hooked round the ball are missing.
 
 ### Hazard step and staying on the feet
 
