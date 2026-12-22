@@ -6,33 +6,34 @@ soles.py OUT.png    all ten from below
 Each stud is (along from the heel, across towards the little toe, in foot
 lengths; shape; degrees it is turned from pointing at the toes, + to the little
 toe). Read off photos of the soles of popular firm-ground boots; where a photo
-hid the heel its four studs are an estimate."""
+hid the heel its four studs are an estimate. Those that hung over the edge of
+the engine's boot, which is narrower at the toes, are moved in by up to 16 mm."""
 import sys,os,math,random; sys.path[:0]=[os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))]
 from body import boot_parts, ankle_height, FOOT, ANKLE_FROM_HEEL, FIRST_MTP, STUDS
 
-_HEEL=((.08,.08,'round',0),(.09,-.08,'round',0),(.22,.09,'round',0),(.235,-.06,'round',0))
-_BLADES=((.075,.07,'blade',15),(.08,-.085,'blade',-15),(.23,.075,'blade',20),(.235,-.075,'blade',-20))
+_HEEL=((.085,.073,'round',0),(.09,-.08,'round',0),(.22,.09,'round',0),(.235,-.06,'round',0))
+_BLADES=((.077,.068,'blade',15),(.083,-.083,'blade',-15),(.23,.075,'blade',20),(.235,-.075,'blade',-20))
 SOLES=dict(
-    arrows=((.95,.085,'chevron',25),(.95,-.06,'chevron',-10),(.86,.13,'chevron',30),(.86,-.115,'chevron',-30),       # Nike Mercurial Vapor
-            (.66,.12,'chevron',30),(.69,-.11,'chevron',-30),(.075,.10,'blade',30),(.08,-.10,'blade',-30),(.22,.06,'blade',35),(.255,-.07,'blade',-35)),
+    arrows=((.907,.045,'chevron',25),(.95,-.06,'chevron',-10),(.843,.115,'chevron',30),(.86,-.115,'chevron',-30),       # Nike Mercurial Vapor
+            (.66,.12,'chevron',30),(.69,-.11,'chevron',-30),(.082,.08,'blade',30),(.09,-.08,'blade',-30),(.22,.06,'blade',35),(.255,-.07,'blade',-35)),
     ring=tuple((round(.775+.125*math.cos(math.radians(g)),3),round(.135*math.sin(math.radians(g)),3),'blade',g+90) for g in (28,-28,85,-85,180))     # Nike Phantom GX
          +((.60,.115,'blade',60),(.61,-.09,'blade',-60),*_BLADES),
-    dots=((.95,.06,'chevron',10),(.95,-.06,'chevron',-10),(.83,.125,'round',0),(.83,-.13,'round',0),(.70,.14,'round',0),(.69,-.12,'round',0),      # Nike Tiempo Legend
+    dots=((.922,.033,'chevron',10),(.95,-.06,'chevron',-10),(.83,.125,'round',0),(.83,-.13,'round',0),(.70,.14,'round',0),(.69,-.12,'round',0),      # Nike Tiempo Legend
           (.74,.015,'blade',90),(.57,.125,'round',0),(.59,-.075,'round',0),*_HEEL),
-    triangles=((.945,.058,'triangle',20),(.938,-.12,'triangle',-20),(.925,-.036,'triangle',0),(.764,.12,'round',0),(.764,-.013,'triangle',0),       # adidas F50
-               (.779,-.14,'round',0),(.596,.11,'round',0),(.625,-.081,'round',0),(.071,.071,'blade',10),(.08,-.09,'blade',-10),(.226,.071,'blade',25),(.229,-.077,'blade',-10)),
-    wedges=((.94,.068,'triangle',30),(.94,-.12,'triangle',-30),(.766,0.,'triangle',0),(.756,.13,'triangle',20),(.775,-.134,'triangle',-20),           # adidas Predator
+    triangles=((.91,.043,'triangle',20),(.938,-.12,'triangle',-20),(.925,-.036,'triangle',0),(.764,.12,'round',0),(.764,-.013,'triangle',0),       # adidas F50
+               (.779,-.14,'round',0),(.596,.11,'round',0),(.625,-.081,'round',0),(.076,.064,'blade',10),(.083,-.08,'blade',-10),(.226,.071,'blade',25),(.229,-.077,'blade',-10)),
+    wedges=((.91,.041,'triangle',30),(.94,-.12,'triangle',-30),(.766,0.,'triangle',0),(.756,.13,'triangle',20),(.775,-.134,'triangle',-20),           # adidas Predator
             (.594,.113,'triangle',30),(.613,-.087,'triangle',-30),*_BLADES),
-    classic=((.95,.048,'round',0),(.938,-.105,'round',0),(.854,.096,'round',0),(.812,-.123,'round',0),(.737,.126,'round',0),(.773,0.,'round',0),    # adidas Copa Mundial
+    classic=((.938,.036,'round',0),(.938,-.105,'round',0),(.854,.096,'round',0),(.812,-.123,'round',0),(.737,.126,'round',0),(.773,0.,'round',0),    # adidas Copa Mundial
              (.681,-.075,'round',0),(.618,.12,'round',0),(.244,.078,'round',0),(.259,-.04,'round',0),(.092,.063,'round',0),(.11,-.06,'round',0)),
-    crescents=((.94,.095,'round',0),(.94,-.095,'round',0),(.783,.146,'round',0),(.778,-.116,'round',0),(.786,.018,'chevron',0),                       # adidas Copa Pure
+    crescents=((.91,.068,'round',0),(.94,-.095,'round',0),(.783,.131,'round',0),(.778,-.116,'round',0),(.786,.018,'chevron',0),                       # adidas Copa Pure
                (.549,.13,'chevron',40),(.626,-.059,'chevron',-40),*_HEEL),
-    fins=((.93,.085,'triangle',60),(.94,-.09,'triangle',-60),(.77,.14,'triangle',60),(.77,-.13,'triangle',-60),(.73,.01,'triangle',180),                # Puma Future
+    fins=((.898,.055,'triangle',60),(.94,-.09,'triangle',-60),(.768,.118,'triangle',60),(.77,-.13,'triangle',-60),(.73,.01,'triangle',180),                # Puma Future
           (.57,.125,'triangle',60),(.60,-.08,'triangle',-60),*_HEEL),
-    spears=((.945,.08,'chevron',15),(.945,-.085,'chevron',-15),(.79,.14,'chevron',15),(.80,-.13,'chevron',-15),(.75,.0,'chevron',0),                   # Puma Ultra
-            (.59,.12,'chevron',15),(.63,-.085,'chevron',-15),(.075,.07,'chevron',0),(.08,-.08,'chevron',0),(.23,.075,'chevron',0),(.235,-.07,'chevron',0)),
-    forked=((.938,.10,'chevron',20),(.955,-.066,'chevron',-20),(.788,.018,'chevron',0),(.77,.138,'chevron',25),(.806,-.094,'chevron',-10),            # New Balance Furon
-            (.614,.13,'chevron',25),(.65,-.066,'chevron',-20),(.074,.04,'chevron',180),(.074,-.095,'chevron',180),(.176,.078,'chevron',180),(.278,.084,'chevron',180),(.236,-.078,'chevron',180)))
+    spears=((.91,.045,'chevron',15),(.945,-.085,'chevron',-15),(.783,.125,'chevron',15),(.80,-.13,'chevron',-15),(.75,.0,'chevron',0),                   # Puma Ultra
+            (.59,.12,'chevron',15),(.63,-.085,'chevron',-15),(.087,.048,'chevron',0),(.092,-.06,'chevron',0),(.23,.075,'chevron',0),(.235,-.07,'chevron',0)),
+    forked=((.895,.06,'chevron',20),(.955,-.066,'chevron',-20),(.788,.018,'chevron',0),(.765,.128,'chevron',25),(.806,-.094,'chevron',-10),            # New Balance Furon
+            (.614,.13,'chevron',25),(.65,-.066,'chevron',-20),(.074,.04,'chevron',180),(.076,-.065,'chevron',180),(.176,.078,'chevron',180),(.278,.084,'chevron',180),(.236,-.078,'chevron',180)))
 # Lines each shape's tip runs along, from its middle: (ahead, across) in m, pointing at the toes.
 SHAPES=dict(round=(((0.,0.),(0.,0.)),),blade=(((-.007,0.),(.007,0.)),),
             chevron=(((.007,0.),(-.005,.007)),((.007,0.),(-.005,-.007))),

@@ -1415,11 +1415,12 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
             dive,over=player.dive,player.dive.angle(time)
             held=max(0.,1-5*dive.laid_out(time))
             fallen=over*sum(a*b for a,b in zip(forward,dive.direction)),held,dive.loose(time)
+        tilt=current_pelvis(player.gait,math.hypot(*player.stride_velocity),player.height)[1] if player.gait is not None and player.dive is None else 0.
         for side in ("left", "right"):
             yaw=yaws.get(side)
             zones = connected_leg(zones,neutral,side,forward,ground=ground,
                                   foot_forward=None if yaw is None else (math.cos(yaw),math.sin(yaw),0.),
-                                  foot_pitch=pitches.get(side),bend=knees.get(side),fallen=fallen)
+                                  foot_pitch=pitches.get(side),bend=knees.get(side),fallen=fallen,tilt=tilt)
         # The gait swings the arms unless an action is using the hands.
         swing=(arm_swing(player.gait,player.height)
                if player.gait is not None

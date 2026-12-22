@@ -92,6 +92,20 @@ The audit called 25-36° between shin and sole a fault. Part of that was the mea
 
 **The heel at push-off** (`body.hold_heels`). Between the ankle running out and the leg running out the heel dropped and rose again: 15° to 9° to 19° within about 20 ms at a run. Once up it now stays up, coming down no faster than 40°/s (`HEEL_LOWERS`, an estimate).
 
+**The hip's range** (`body.hip_angles`). How far a thigh is out or behind now counts from the pelvis, not from upright: in a 9 m curve a leaning runner's inside leg read as 30° across him, its limit, when most of that was his lean, and the foot was pulled up after half its contact. The check for whether a leg still reaches its foot also uses the knee the player is drawn with.
+
+**Inside foot in a curve** (`body.contact_share`). It stays down longer and the outside one shorter, 4-8% apart in 9-15 m curves at 6-7 m/s. Footballers: .148 s against .137 (Filter et al. 2020); bend sprinters 6-12% (Churchill et al. 2015). The share per g (`BEND_CONTACT`) is an estimate between them.
+
+**No longer held to their own speed.** A runner whose hips sat slightly low was capped at the speed he already had, so he gained almost none: 4.0 m/s where he should have had 4.7 after 1.2 s.
+
+**A swinging foot stays put** when the other foot leaves or meets the turf, or a jump begins, instead of being moved to a new path at once. **The boot's edge** counts only the roots of the big and little toes; the bar across the toe tips had held it about 5 mm off the turf.
+
+**Jumps from a walk** (`movement._gathers`). A walker left on whichever step came round, up to 280 ms and 47 cm off the moment meant. Now it steps up to 15% quicker (as people keep to a beat, doi 10.1371/journal.pone.0127894; jumpers fit their last steps to the time left, doi 10.1016/j.humov.2005.07.002), holds back (3 m/s², an estimate) or stops and springs off both feet, whichever comes nearest. At .8-3 m/s it is mostly within 100 ms and 10 cm; the worst of 56 were 217 ms and 17 cm. It also drives off its front leg after a dip, where a spring begun with both feet down could leave at half the speed meant.
+
+**A thigh at its limit** (`body.solve_leg`) turns the knee aside before it gives up where the foot is; the foot of a trapped leg could jump 27 cm in a tick.
+
+**Studs** (`tools/viz/soles.py`, drawing only). Every stud of the ten soles now lies at least 4 mm inside the edge of the boot; the front outside ones hung over it and moved in by up to 16 mm. A real boot is rounder there than the engine's (up to about 5% of its length further out near the tip, four soles photographed from below).
+
 **Wide arms.** An arm held out for balance takes its forearm out with it, where it used to hang (from match photos).
 
 ![Feet in a curve](images/fix_feet.jpg)
@@ -105,7 +119,6 @@ Not right yet:
 - An arm makes no forearm bar against someone squarely behind (more than about 50° behind the shoulder).
 - The arms do not themselves add height to a jump (measured: 6-10% of its speed); the leap already includes it.
 - A runner leaves on its nearest step, up to about 90 ms from the moment meant; its height at that moment is within about 10 cm up to 6 m/s and up to 15 cm short at 7 m/s.
-- Walking (0.4-2.4 m/s) it waits for a step that suits, which can miss the moment by up to about 280 ms: at the moment meant it can then be up to 37 cm too low. From standing it is within 25 ms and 2 cm.
 
 ## Finding
 

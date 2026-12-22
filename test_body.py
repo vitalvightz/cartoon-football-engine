@@ -188,6 +188,27 @@ class BodyGeometryTests(unittest.TestCase):
                         self.assertAlmostEqual(math.dist(knee,ankle),.45)
                         self.assertGreaterEqual(ankle[2]+1e-12,.07)
 
+    def test_a_thigh_at_its_limit_turns_the_knee_before_it_gives_up_the_foot(self):
+        # A foot trapped under a falling body as the body goes over it.
+        from body import HIP_ABDUCTION, HIP_FLEXION, hip_angles, solve_leg
+        hip=(0.,0.,.759); was=None
+        for n in range(61):
+            target=(-.104,.187-.135*n/60,.131-.03*n/60); tilt=.259+.026*n/60; way=-.708+.09*n/60
+            knee,ankle=solve_leg(hip,target,.07,.441,.443,(1.,0.),'left',(math.cos(way),math.sin(way)),tilt)
+            flex,abduction=hip_angles(hip,knee,(1.,0.),'left',tilt)
+            self.assertTrue(HIP_FLEXION[0]-1e-9<=flex<=HIP_FLEXION[1]+1e-9 and HIP_ABDUCTION[0]-1e-9<=abduction<=HIP_ABDUCTION[1]+1e-9)
+            self.assertLess(math.dist(ankle,target),1e-6,n)
+            if was: self.assertLess(math.dist(was,knee),.03,n)
+            was=knee
+
+    def test_the_hip_turns_from_the_pelvis_not_from_upright(self):
+        # A whole body leaning 25 degrees has not moved its hips.
+        from body import hip_angles
+        lean=math.radians(25)
+        for side in ('left','right'):
+            flex,abduction=hip_angles((0.,0.,1.),(0.,-.4*math.sin(lean),1-.4*math.cos(lean)),(1.,0.),side,-lean)
+            self.assertAlmostEqual(flex,0.); self.assertAlmostEqual(abduction,0.)
+
     def test_ankle_roll_mirrors_inversion_and_eversion(self):
         from body import ankle_tilt
         _, left = ankle_tilt((0.,-1.,1.),(1.,0.),.1,.06,'left')
@@ -1390,6 +1411,30 @@ class FootTests(unittest.TestCase):
             under=lambda share: self._probe(boot,(share*fl,-out*.1*fl,-.1),(0.,0.,1.))[2]
             self.assertGreater(under(.45),under(.72)+.005)
 
+    def _edges(self,share,height=1.8):
+        """How far out a left boot reaches (inner, outer; m) at a share of its length."""
+        from body import boot_parts
+        bars=[row[:3] for row in boot_parts(height,'left') if not row[4]]
+        back,front=min(e[0]-r for *two,r in bars for e in two),max(e[0]+r for *two,r in bars for e in two)
+        x=back+share*(front-back); out=[]
+        for a,b,r in bars:
+            for n in range(201):
+                c=[p+n/200*(q-p) for p,q in zip(a,b)]; w=r*r-(c[0]-x)**2
+                if w>0: out+=[c[1]-math.sqrt(w),c[1]+math.sqrt(w)]
+        return min(out),max(out),front-back
+
+    def test_every_stud_grows_out_of_the_sole_inside_its_edge(self):
+        import importlib.util, os
+        from body import boot_parts
+        spec=importlib.util.spec_from_file_location('soles',os.path.join(os.path.dirname(os.path.abspath(__file__)),'tools/viz/soles.py'))
+        soles=importlib.util.module_from_spec(spec); spec.loader.exec_module(soles)
+        bars=[row[:3] for row in boot_parts(1.8,'left') if not row[4]]; back=min(e[0]-r for *two,r in bars for e in two); long=self._edges(.5)[2]
+        own=[(a,b,r,r) for a,b,r,_,stud in boot_parts(1.8,'left') if stud]
+        for name in (*soles.SOLES,'the engine'):
+            for a,b,r,q in own if name=='the engine' else [bar for _,stud in soles.studs(name,1.8,'left') for bar in stud]:
+                for (x,y,_),w in ((a,r),(b,q)):
+                    low,high,_=self._edges((x-back)/long); self.assertGreater(min(y-w-low,high-y-w),0.,(name,x,y))
+
     def test_ten_soles_are_drawn_and_none_plays_differently(self):
         import importlib.util, inspect, os, physics_clock, body, ball
         from body import boot_parts, STUDS, FOOT, ankle_height
@@ -2094,6 +2139,14 @@ class JumpTests(unittest.TestCase):
                 then=min(rows,key=lambda r:abs(r[0]-top))[1].gait.rise[0]
                 self.assertAlmostEqual(then,2.6**2/2/9.81,delta=.08,msg=(speed,ahead))
 
+    def test_a_walker_fits_its_last_steps_to_the_moment_it_jumps(self):
+        # It steps quicker, holds back or stops rather than leaving on
+        # whichever step comes round: up to 280 ms and 47 cm off before.
+        for speed,ahead in ((.8,.75),(1.2,.75),(1.2,.8),(1.6,1.),(2.,1.2),(2.4,1.3)):
+            rows=self._jumped(speed,2.6,ahead); off,_=self._flight(rows); top=.5+ahead+2.6/9.81
+            then=min(rows,key=lambda r:abs(r[0]-top))[1].gait.rise[0]
+            self.assertLess(abs(rows[off][0]-.5-ahead),.16,(speed,ahead)); self.assertAlmostEqual(then,2.6**2/2/9.81,delta=.16,msg=(speed,ahead))
+
     def test_only_jumps_there_is_time_and_force_for_are_planned(self):
         # Legs need about half a second to dip and spring from standing, a
         # step to come to it running, and have less of a contact the faster they go.
@@ -2447,9 +2500,10 @@ class DirectionTests(unittest.TestCase):
             for a,b in zip(rows,rows[1:]):
                 # Facing stays along +x: the left foot keeps left of the right.
                 left,right=(sum(c[1] for c,_ in b[3][s])/len(b[3][s]) for s in ('left','right'))
-                # A shuffle keeps its base; slowing on a diagonal the boots, 10 cm
-                # broad at the ball, may pass closer than that but never touch.
-                self.assertGreater(left-right,.14 if target[0]<=20. else .11,(target,b[0]))
+                # A shuffle keeps its base; pulling up on a diagonal the feet may
+                # pass as close as a walker's (8-9.5 cm between the ankles,
+                # Arellano & Kram 2011) but never touch.
+                self.assertGreater(left-right,.14 if target[0]<=20. else .08,(target,b[0]))
                 legs=lambda s:[z for z in b[4] if z.zone.startswith(s) and z.zone.endswith(('foot','shin'))]
                 self.assertTrue(not any(meeting(p,q) for p in legs('left_') for q in legs('right_')),(target,b[0]))
                 for s in ('left','right'):
@@ -2502,8 +2556,7 @@ class CurveTests(unittest.TestCase):
     def test_inside_foot_stays_down_longer_in_a_curve(self):
         # Inside contact 6-12% longer than outside (Churchill et al. 2015;
         # Chang & Kram 2007; footballers 0.148 against 0.137 s, Filter et
-        # al. 2020). The turn sets both feet outside the body, so the outside
-        # leg runs out of reach sooner: no rule is added for it.
+        # al. 2020).
         for turn, inside, outside in ((1, 'left', 'right'), (-1, 'right', 'left')):
             contacts, _, _ = _curve_run(12., 6., turn)
             mean = lambda s: sum(contacts[s])/len(contacts[s])
