@@ -332,6 +332,8 @@ class Dive:
     # Tipped over, not a chosen slide: it gathers speed on the way down, only
     # slides once it is down, and getting up takes GET_UP seconds.
     fall: bool = False
+    # A slide leads with this leg ('left' or 'right') and folds the other.
+    lead: str | None = None
 
     def __post_init__(self):
         if (len(self.direction)!=2 or len(self.push)!=2 or not all(math.isfinite(x) for x in
@@ -343,21 +345,27 @@ class Dive:
     @property
     def ready_at(self): return self.landing_at+self.recovery
 
+    @property
+    def rising(self):
+        """Seconds a slide takes to get up: off the folded leg and a hand, its
+        hips come up slower than a jump's (estimate)."""
+        return .7 if self.lead else .35
+
     def lying(self,time):
         """1 until a fallen body starts getting up, 0 once it stands."""
         up=clamp((self.ready_at-time)/GET_UP,0.,1.)
         return up*up*(3-2*up)
 
     def laid_out(self,time):
-        """How far a fallen body has relaxed from its stride: 1 on the ground."""
-        return self.angle(time)/(math.pi/2) if self.fall else 0.
+        """How far a body going down has left its stride: 1 on the ground."""
+        return self.angle(time)/(math.pi/2) if self.fall or self.lead else 0.
 
     def angle(self,time):
         if self.fall:
             down=clamp((time-self.launched_at)/(self.landing_at-self.launched_at),0.,1.)
             return math.pi/2*down*down*self.lying(time)
         flight=min(max(0.,time-self.launched_at),self.landing_at-self.launched_at)
-        rise=min(self.recovery,.35) if self.ground_decel else self.recovery
+        rise=min(self.recovery,self.rising) if self.ground_decel else self.recovery
         return min(math.pi/2,flight*self.rotation_rate)*clamp((self.ready_at-time)/rise,0.,1.)
 
     def sample(self,time):
@@ -365,9 +373,9 @@ class Dive:
         t=time-self.launched_at
         return ballistic_vertical(self.speed,t)
 
-    def rotate(self,vector,time,inverse=False):
+    def rotate(self,vector,time,inverse=False,share=1.):
         """Rotate around the hip in the world-space dive plane."""
-        angle=self.angle(time)*(-1 if inverse else 1)
+        angle=self.angle(time)*(-share if inverse else share)
         c,s=math.cos(angle),math.sin(angle)
         dx,dy=self.direction
         x,y,z=vector; along=x*dx+y*dy
@@ -1007,7 +1015,7 @@ class PhysicalPlayer:
 
     def _step_gait(self, after, start, end):
         """Carry the gait, if any, with the movement model's own state."""
-        if after.gait is None or end <= start:
+        if after.gait is None or end-start < 1e-12:     # nothing but rounding left
             return after
         dive=self.dive
         if dive is not None and end>dive.launched_at and start<dive.ready_at:
@@ -1027,7 +1035,7 @@ class PhysicalPlayer:
                 if foot.lift is None or foot.caught is not None:
                     high=foot_point(self.gait,side,after.position,*pose,0.,end)[2]
                     feet[side]=replace(foot,anchor=within_reach(self.gait,side,foot.anchor,after.position,*pose,drop+high))
-            if dive.fall and start<dive.landing_at<=end:
+            if (dive.fall or dive.lead) and start<dive.landing_at<=end:
                 # Laid out on the turf its legs are straight whatever the
                 # stride was, and it gets up onto both feet from there.
                 from body import steady_gait

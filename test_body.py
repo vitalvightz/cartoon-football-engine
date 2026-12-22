@@ -518,6 +518,34 @@ class PlayerContactTests(unittest.TestCase):
                     longest=max(longest,low)
                 self.assertLess(longest/240,.25,key)
 
+    def test_a_slide_goes_along_the_turf(self):
+        # Seat and folded thigh on the ground, trunk half up, the other foot
+        # low to the ball; and nothing in it drops or rises like a jump.
+        from ball import BallState, BALL_RADIUS, DEFAULT_SURFACE
+        from physics_clock import plan_ground_touch, body_zones, with_gait
+        from unittest.mock import patch
+        limits=dict(top=8.,accel=5.,brake=7.,turn_rate=math.radians(400),side_speed=4.5,back_speed=6.)
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            player=with_gait('a',self.player(17.9,34.,4.5,0.,(20.35,33.6),0.),0.)
+            ball=BallState((20.35,33.6,BALL_RADIUS))
+            slider=plan_ground_touch(ball,player,'a',(1.,0.),action='tackle_contact',quality=.75,delay=.02,limits=limits,
+                                     time_origin=0.,surface=DEFAULT_SURFACE,technique='sliding')
+            self.assertIsNotNone(slider.dive)
+            hips=[]
+            for n in range(int(slider.dive.ready_at*240)):
+                slider=slider.advance(n/240,(n+1)/240,**limits)
+                zones=body_zones('a',slider,(n+1)/240)
+                hips.append(min(z.centre[2] for z in zones if z.zone=='torso'))
+                if slider.dive and slider.dive.landing_at<(n+1)/240<slider.dive.ready_at-slider.dive.rising:
+                    self.assertLess(hips[-1],.2)
+                    self.assertLess(max(z.centre[2] for z in zones if z.zone.endswith(('_foot','_shin'))),.5)
+                    head=next(z.centre[2] for z in zones if z.zone=='head')
+                    self.assertTrue(.4<head<.9,head)
+            self.assertLess(min(hips),.2)
+            speeds=[(b-a)*24 for a,b in zip(hips,hips[10:])]
+            self.assertLess(max(speeds),2.7)
+            self.assertGreater(min(speeds),-4.2)
+
     def test_a_runner_left_alone_does_not_fall(self):
         # A curve carries the hips low and the feet wide: that is no fall.
         from movement import PhysicalPlayer

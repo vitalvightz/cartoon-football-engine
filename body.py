@@ -127,9 +127,9 @@ def hip_angles(hip, knee, forward, side):
 
 
 
-def solve_leg(hip, target, floor, upper, lower, forward, side):
+def solve_leg(hip, target, floor, upper, lower, forward, side, bend=None):
     ankle=leg_target(hip,target,floor,upper,lower,forward)
-    bend=(*forward[:2],0.)
+    bend=(*(bend or forward)[:2],0.)
 
     def solve(at):
         return solve_limb(hip,at,bend,upper,lower,max_bend=KNEE_FLEXION)
@@ -158,7 +158,7 @@ def solve_leg(hip, target, floor, upper, lower, forward, side):
     return knee,end
 
 
-def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None, foot_pitch=None):
+def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None, foot_pitch=None, bend=None):
     """Pose existing leg spheres from the same hip, knee and foot target.
 
     Segment lengths scale with stature; no new colliders.
@@ -179,7 +179,7 @@ def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None
     inward=(LAYOUT_HIP-HIP_JOINT)*height*(1 if side=='left' else -1)
     hip=(hip[0]+inward*forward[1],hip[1]-inward*forward[0],hip[2])
     # The ankle never sinks below its standing height in a boot.
-    knee,end=solve_leg(hip,target,ground+ankle_height(height),upper,lower,forward,side)
+    knee,end=solve_leg(hip,target,ground+ankle_height(height),upper,lower,forward,side,bend)
     from dataclasses import replace
     shin_axis=tuple(k-e for k,e in zip(knee,end))
     pitch,roll=ankle_tilt(shin_axis,forward,1.,1.,side)

@@ -4,7 +4,7 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from itertools import combinations
-from body import movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, arm_joints, footing, _settle, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE, FOOT, HIP_JOINT, ANKLE_PLANTARFLEXION
+from body import movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, arm_joints, footing, _settle, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE, FOOT, HIP, HIP_JOINT, ANKLE_PLANTARFLEXION
 import zlib
 
 # Experimental geometry; enable only in isolated validation.
@@ -539,6 +539,12 @@ def _upright_body_zones(key, player, time, *, include_control=True):
 
 
 
+# Lying back 50 degrees from upright as the legs lie flat (read off photos of
+# slide tackles), the other leg folded under with its knee bent about 100
+# degrees: its ankle is this far below, inside and behind the hip (stature).
+SLIDE_TRUNK,SLIDE_TUCK=50/90,(.31,.07,.03)
+
+
 def grounded_shift(key,player,time,points=None):
     """Height a dive adds to the standing body: flight, then lying on the turf.
 
@@ -548,22 +554,24 @@ def grounded_shift(key,player,time,points=None):
     dive=player.dive
     if not dive.ground_decel and time<dive.landing_at: return dive.sample(time)[0]
     if points is None:
-        points=dive_points(body_zones(key,replace(player,dive=None),time,include_control=False)
+        points=dive_points(body_zones(key,player if dive.lead else replace(player,dive=None),time,include_control=False,turned=False)
                            if CONNECTED_LEG_GEOMETRY else
                            standing_contact_zones(key,(*player.position,0.),(0.,0.,0.),
                                                   replace(player.pose,facing=player.facing) if player.pose else player.facing,player.height),player,time)
     ground=max(radius-point[2] for point,radius in points)
-    if not dive.fall or ground>=0: return ground
+    if not (dive.fall or dive.lead) or ground>=0: return ground
     # Knocked over in mid-stride, it drops to the turf first; back on its
     # feet, the gait takes its height over again.
     t=time-dive.launched_at
     rise=player.gait.rise[1] if player.gait is not None and player.gait.rise is not None else 0.
-    return max(ground*dive.lying(time),min(0.,ballistic_vertical(rise,t)[0]))
+    return max(ground*(dive.lying(time) if dive.fall else 1.),min(0.,ballistic_vertical(rise,t)[0]))
 
 
 def dive_points(zones,player,time):
     hip=(*player.position,.55*player.height)
-    return [(tuple(a+v for a,v in zip(hip,player.dive.rotate(tuple(a-b for a,b in zip(zone.centre,hip)),time))),zone.radius)
+    # A slide goes on seat and thigh: the trunk bends at the waist, half up.
+    share=lambda zone: SLIDE_TRUNK if player.dive.lead and not zone.zone.endswith(('_foot','_shin','_thigh')) else 1.
+    return [(tuple(a+v for a,v in zip(hip,player.dive.rotate(tuple(a-b for a,b in zip(zone.centre,hip)),time,share=share(zone)))),zone.radius)
             for zone in zones]
 
 
@@ -571,7 +579,7 @@ def dive_zones(zones,player,time):
     dive=player.dive
     if dive is None or not dive.launched_at<=time<dive.ready_at: return zones
     points=dive_points(zones,player,time)
-    shift=grounded_shift(zones[0].player,player,time,points if dive.fall else None)
+    shift=grounded_shift(zones[0].player,player,time,points if dive.fall or dive.lead else None)
     if CONNECTED_LEG_GEOMETRY:
         # Move the whole body out of the ground, preserving distances between
         # collision zones. Independently clipping spheres folds their limbs.
@@ -615,29 +623,41 @@ def gait_feet(zones,player,time,include_control,neutral):
         middle=tuple(sum(z.centre[i] for z in feet)/len(feet) for i in range(3))
         target,pitch=gait_foot(player.gait,side,player.position,player.stride_velocity,player.facing,player.height,time,drop)
         # On the ground the legs lie out straight, toes pointed.
-        pitches[side]=pitch-laid*(pitch+ANKLE_PLANTARFLEXION),1-away.get(name,0.)
+        # A slide leads with its ankle locked.
+        lead=player.dive.lead if player.dive else None
+        pitches[side]=pitch-laid*(pitch+(0. if lead==side else ANKLE_PLANTARFLEXION)),1-away.get(name,0.)
         shift=tuple((1-laid)*(1-away.get(name,0.))*(t-m) for t,m in zip(target,middle))
+        if lead and lead!=side:
+            down,inside,behind=(v*player.height for v in SLIDE_TUCK)
+            forward,right,_=body_frame(player.facing)
+            across=(1 if side=='left' else -1)*(inside-HIP_JOINT*player.height)
+            tucked=(*(p-behind*f+across*r for p,f,r in zip(player.position,forward,right)),HIP*player.height-down)
+            shift=tuple(s+laid*(t-m) for s,t,m in zip(shift,tucked,middle))
         zones=tuple(replace(z,centre=tuple(c+d for c,d in zip(z.centre,shift))) if z.zone==name else z for z in zones)
     return zones,{side:foot_yaw(player.gait,side,player.facing) for side in free},pitches
 
 
-def body_zones(key,player,time,*,include_control=True):
+def body_zones(key,player,time,*,include_control=True,turned=True):
     zones = _upright_body_zones(key,player,time,include_control=include_control)
     if CONNECTED_LEG_GEOMETRY:
         command=player.control
         neutral = (_upright_body_zones(key,player,time,include_control=False)
                    if include_control and command is not None and command.ready_at<=time<command.end_at
                    else zones)
-        forward=body_frame(player.facing)[0]
+        forward,right,_=body_frame(player.facing)
         ground=player.jump.sample(time)[0] if player.jump else 0.
-        yaws,pitches={},{}
+        yaws,pitches,knees={},{},{}
+        if player.dive is not None and player.dive.lead:
+            # The folded leg lies on its outside, knee out.
+            side,out='right' if player.dive.lead=='left' else 'left',player.dive.laid_out(time)
+            knees[side]=tuple((1-out)*f+out*(1 if side=='right' else -1)*r for f,r in zip(forward,right))
         if player.gait is not None and player.jump is None:
             zones,yaws,pitches = gait_feet(zones,player,time,include_control,neutral)
         for side in ("left", "right"):
             yaw=yaws.get(side)
             zones = connected_leg(zones,neutral,side,forward,ground=ground,
                                   foot_forward=None if yaw is None else (math.cos(yaw),math.sin(yaw),0.),
-                                  foot_pitch=pitches.get(side))
+                                  foot_pitch=pitches.get(side),bend=knees.get(side))
         # The gait swings the arms unless an action is using the hands.
         swing=(arm_swing(player.gait,player.height)
                if player.gait is not None and player.jump is None
@@ -649,7 +669,7 @@ def body_zones(key,player,time,*,include_control=True):
         reach={side:(tuple(p+v for p,v in zip((*player.position,0.),_from_frame(player.facing,hand.goal))),hand.share)
                for side,hand in zip(('left','right'),player.hands) if hand is not None}
         zones = connected_arms(zones,upper,swing,reach)
-    return dive_zones(zones,player,time)
+    return dive_zones(zones,player,time) if turned else zones
 
 
 def takeoff_jump(ground,now,at,rise,capacity,foot,limits,runup=True):
@@ -780,8 +800,8 @@ def swept_bodies(players,start,end,limits,*,time_origin=0.):
         cuts=[start,end]
         if player.dive:
             cuts.extend(t for t in (player.dive.launched_at,player.dive.landing_at,player.dive.ready_at) if start<t<end)
-            if player.dive.ground_decel and start<player.dive.ready_at-.35<end:
-                cuts.append(player.dive.ready_at-.35)
+            if player.dive.ground_decel and start<player.dive.ready_at-player.dive.rising<end:
+                cuts.append(player.dive.ready_at-player.dive.rising)
         command=player.control
         if command is not None:
             segments=2 if isinstance(command,BodyControl) else len(command.sweep.waypoints)+1
@@ -795,7 +815,7 @@ def swept_bodies(players,start,end,limits,*,time_origin=0.):
             if hi-time_origin<=lo-time_origin:
                 current=future;continue
             active=command is not None and command.ready_at<=(lo+hi)/2<command.end_at
-            sliding=player.dive and player.dive.ground_decel and player.dive.launched_at<=(lo+hi)/2<player.dive.ready_at-.35 and isinstance(command,FootControl) and command.action=='tackle_contact'
+            sliding=player.dive and player.dive.ground_decel and player.dive.launched_at<=(lo+hi)/2<player.dive.ready_at-player.dive.rising and isinstance(command,FootControl) and command.action=='tackle_contact'
             initial_zones=body_zones(key,current,lo)
             final_zones=body_zones(key,future,hi)
             neutral_start=body_zones(key,current,lo,include_control=False) if active else initial_zones
@@ -1390,13 +1410,18 @@ def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,ti
         launch=now+delay
         entry=player.advance(now,launch,**limits)
         decel=.5*GRAVITY # provisional player/turf kinetic friction; not ball friction
-        lower=.18
-        recovery=max(duration,math.hypot(*entry.state[2:])/decel-lower)+.35
+        lower,lead=.18,None
+        if CONNECTED_LEG_GEOMETRY and entry.gait is not None:
+            # The hips drop to the turf no faster than they would fall; the
+            # leg in the air leads, the one it stands on folds.
+            lower=math.sqrt(2*(HIP-.09)*player.height/GRAVITY)
+            lead='left' if entry.gait.left.lift is not None else 'right'
+        recovery=max(duration,math.hypot(*entry.state[2:])/decel-lower)+(.7 if lead else .35)
         # Feet lead towards the ball; the intended deflection can differ.
         delta=tuple(b-a for a,b in zip(entry.position,ball.position[:2]))
         distance=math.hypot(*delta)
         slide=Dive(launch,0.,tuple(-x/distance for x in delta) if distance else tuple(-x for x in direction),math.pi/(2*lower),
-                   launch+lower,recovery,decel)
+                   launch+lower,recovery,decel,lead=lead)
         player=replace(player,dive=slide,jump=None)
         delay+=lower
     speed=limits['top']*(.4+.6*quality)*({'block':.5,'poke':.75}.get(technique,1.))
@@ -1409,6 +1434,7 @@ def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,ti
     point=path.position_at(min(path.end_time,at-time_origin))
     future=player.advance(now,at,**limits)
     feet=[z for z in body_zones(key,future,at,include_control=False) if z.zone.endswith('_foot')]
+    if technique=='sliding' and lead: feet=[z for z in feet if z.zone==lead+'_foot']
     if not feet or point[2]>BALL_RADIUS+1e-8: return original
     # Pick a face of the ball consistent with the desired touch direction.
     foot=min(feet,key=lambda z:math.dist(z.centre,point))
@@ -2026,7 +2052,7 @@ def challenge_contact(tackler,attacker,before,after,start,end,technique=None,*,l
         lo=max(start,ready);hi=min(end,finish)
         segments=len(command.sweep.waypoints)+1
         cuts=[lo,hi,*(t for i in range(segments+1) if lo<(t:=command.ready_at+i*command.sweep.duration/segments)<hi)]
-        if sliding: cuts.extend(t for t in (dive.landing_at,dive.ready_at-.35) if lo<t<hi)
+        if sliding: cuts.extend(t for t in (dive.landing_at,dive.ready_at-dive.rising) if lo<t<hi)
         cuts=sorted(set(cuts))
         if cuts!=[start,end]:
             for a,b in zip(cuts,cuts[1:]):

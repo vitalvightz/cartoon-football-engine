@@ -474,6 +474,13 @@ Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), 
 | Shirt pull while sprinting | about 400 N, 1.2 m/s taken |
 | Heads | 12-28 cm apart in shoves; 10 cm overlap in chest-to-chest pushing without arms, none with them |
 
+### Sliding tackle
+
+- Was: the whole body tipped flat back with its legs still in mid-stride, so it rested on one bent leg with the hips up and a boot at chest height.
+- Now (body module only): the leg it stands on folds under, the other leads with the ankle locked, the trunk lies 50 degrees back, and it slides on seat and outer thigh, as coaching guides and photos show it. The hips take .4 s to come down (free fall over the same height) and .7 s to get up (estimate). The tacklers' angles are read off pictures, not measured.
+- Fixed with it: a tick left with only rounding error (1e-17 s) divided by zero in the gait.
+- Open: the leading foot strikes at one moment, just after landing, so few starting distances give a slide (4 of 32 tried); the supporting hand carries no weight.
+
 ### Hazard step and staying on the feet
 
 - Fixed: a step taken for a hit seen coming, or under another body's push, now has a rescue step's speed; before, a ready player was caught with the supporting foot in the air. A foot already planted wide on the side of the push raises the fall limit by what it holds over the .3 s a step takes (Hof et al. 2010). Rescue steps keep their speed from tick to tick, and curves no longer count as falls. The largest single-frame foot jump seen is about 7 cm (.57 m before).
