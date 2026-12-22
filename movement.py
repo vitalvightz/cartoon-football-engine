@@ -777,13 +777,20 @@ class PhysicalPlayer:
         if self.gait is not None and self.gait.rise is not None and end-start<=TICK:
             # Live, the feet push only as hard as they press on the turf; a
             # longer look ahead uses the stride's average, one body weight.
-            from body import flight_time
-            limits.update(load=self.gait.rise[2],coast=flight_time(math.hypot(*self.state[2:]),self.height,self.gait.style))
+            from body import flight_time, LEG_FORCE
+            load=self.gait.rise[2]
+            limits.update(load=load,coast=flight_time(math.hypot(*self.state[2:]),self.height,self.gait.style))
             feet=[name for name in ('accel','brake','lateral_accel') if limits.get(name) is not None]
             limits.update({name:min(limits[name],self.grip*GRAVITY) for name in feet})
             if self.sway is not None:
                 # Leaning into a body, the feet push harder than they run.
                 limits.update({name:max(limits[name],min(self.bracing,self.grip*GRAVITY)) for name in feet})
+            # A leg already giving all it has to hold the body up has nothing
+            # left to drive it along with. (Braking and landing legs bear more.)
+            if load and feet:
+                limits.update(lateral_accel=limits.get('lateral_accel') or limits['accel'],
+                              accel=max(1e-9,min(limits['accel'],math.sqrt(max(0.,LEG_FORCE**2-load**2))*GRAVITY/load)))
+            if self.sway is not None:
                 return self._step_gait(self._braced(self._turned(self._move(start, end, metrics=metrics, **limits), end-start), end-start), start, end)
             if self.spin: return self._step_gait(self._turned(self._move(start, end, metrics=metrics, **limits), end-start), start, end)
         return self._step_gait(self._move(start, end, metrics=metrics, **limits), start, end)
@@ -1024,7 +1031,7 @@ class PhysicalPlayer:
                 gait=replace(gait,lean=tuple(x*fade for x in gait.lean),arms=gait.arms and tuple(x*fade for x in gait.arms),
                              posture=tuple(x*fade for x in gait.posture),brace=tuple(x*fade for x in gait.brace))
             return replace(after, gait=gait)
-        from body import step_gait, landed_short, LOWEST_HIPS
+        from body import step_gait, landed_short, THIGH
         pose=after.position,after.state[2:],after.facing,after.height
         was=self.gait
         gait=step_gait(was, *pose, start, end, self._met, self._posture(end), min(1.,after.imbalance))
@@ -1049,9 +1056,9 @@ class PhysicalPlayer:
                 if after.imbalance>1: return after._fall((ux,uy),end)
                 if left<1: after=replace(after,sway=(ux*left,uy*left,*rest))
         if (after.jump is None and gait.left.lift is not None and gait.right.lift is not None
-                and gait.rise is not None and gait.rise[0]<-LOWEST_HIPS*after.height-gait.posture[-1]):
-            # Lower than its legs ever carry it, or it means to be, with neither foot down to
-            # stop it (stumbling over someone, say): it has fallen.
+                and gait.rise is not None and gait.rise[1]<0 and gait.rise[0]<-THIGH*after.height):
+            # Its hips sinking past its knees with neither foot down to stop
+            # it (stumbling over someone, say), it has fallen.
             return after._fall(after.state[2:],end)
         return after
 

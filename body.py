@@ -1063,8 +1063,21 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
     gait = replace(gait, style=heading_style(gait.style, velocity, facing))
     speed = math.hypot(*velocity)
     _, period, duty = gait_timing(speed, height, gait.style)
+    behind_limit = CONTACT_LENGTH*HIP*height*gait.style.reach*(1-touchdown_share(speed, height, gait.style))
+    def used(side, foot):
+        # How far behind its hip a foot is along the travel, m.
+        hip = tuple(p+o for p,o in zip(position, _foot_offset(side, facing, height, velocity)))
+        return -sum((a-h)*v for a,h,v in zip(foot.anchor, hip, velocity))/speed if speed else 0.
+    down = [side for side,_ in SIDES if getattr(gait, side).lift is None]
     quick = min(MAX_SWING, max(RESCUE_SWING, duty*period*speed/LEG_SPEED if speed else 0.))
     gait = replace(gait, swing=gait.swing+(MAX_SWING+upset*(quick-MAX_SWING)-gait.swing)*(1-math.exp(-SWING_CORRECTION/2*dt)))
+    if len(down) == 1 and speed and duty >= .5:
+        # A walker brings its next foot down, if it can, by the time the one
+        # it stands on is as far behind it as it can push from.
+        foot = gait.right if down[0] == 'left' else gait.left
+        due = max(dt, (behind_limit-used(down[0], getattr(gait, down[0])))/speed)
+        if foot.land > gait.phase:
+            gait = replace(gait, swing=min(gait.swing, max(quick, (foot.land-foot.lift)/(foot.land-gait.phase)*due)))
     rate = _rate(gait, speed, height)
     if dt <= .25:
         rate = landing_rate(gait, position, velocity, facing, height, rate, dt)
@@ -1076,7 +1089,6 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
     if risen is not None:
         # Where the body's own vertical motion has carried the hips by now.
         gait = replace(gait, rise=(risen[0]+risen[1]*dt, *risen[1:]))
-    behind_limit = CONTACT_LENGTH*HIP*height*gait.style.reach*(1-touchdown_share(speed, height, gait.style))
     feet = {}
     for side, at in SIDES:
         foot = getattr(gait, side)
@@ -1099,9 +1111,6 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
             then = tuple(p-v*late for p,v in zip(position, velocity))
             foot = Foot(touchdown(gait, side, then, velocity, facing, height, end-late), yaw=facing, landed=end-late)
         feet[side] = foot
-    def behind(side):
-        hip = tuple(p+o for p,o in zip(position, _foot_offset(side, facing, height, velocity)))
-        return sum((a-h)*v for a,h,v in zip(feet[side].anchor, hip, velocity)) < 0
     def misplaced():
         # (the planted foot furthest from where its player means it to stand
         # now, its turn), one at least half a boot from there, if any.
@@ -1110,14 +1119,16 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
             return math.dist(feet[side].anchor, touchdown(replace(gait, posture=posture), side, position, velocity, facing, height, end))
         side = max(SIDES, key=lambda s: away(s[0]))
         return side if away(side[0]) > SOLE_STEP*height else None
-    if speed and all(feet[s].lift is None and behind(s) for s,_ in SIDES):
+    if speed and all(feet[s].lift is None and used(s, feet[s]) > 0 for s,_ in SIDES):
         # Gait initiation: a body moving past both planted feet steps off
         # with the foot whose turn comes first; the rhythm starts there. Going
         # sideways that is the lead foot: closing the other would trip it.
         forward, left = _frame(facing)
         ahead, across = (sum(v*x for v,x in zip(velocity, axis)) for axis in (forward, left))
         lead = ('left' if across > 0 else 'right') if abs(across) > abs(ahead) else None
-        side, at = misplaced() or min(SIDES, key=lambda s: (s[0] != lead, (s[1]+duty-phase) % 1))
+        # A foot the body has all but left behind goes before one just landed.
+        spent = lambda s: max(behind_limit, used(s[0], feet[s[0]]))
+        side, at = misplaced() or min(SIDES, key=lambda s: (-spent(s), s[0] != lead, (s[1]+duty-phase) % 1))
         phase = at+duty+math.floor(phase-at-duty)
         feet[side] = Foot(feet[side].anchor, phase, at+math.ceil(phase-at), feet[side].yaw)
     running = _running(speed, height, gait.style)
@@ -1183,13 +1194,13 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
             # ground with both feet on its own rhythm; running has a flight phase.
             ends = (math.floor(gait.phase-at-duty_before) < math.floor(phase-at-duty)
                     and (duty < .5 or other.lift is None))
-            hip = tuple(p+o for p,o in zip(position, _foot_offset(side, facing, height, velocity)))
-            behind = sum((a-h)*v for a,h,v in zip(foot.anchor, hip, velocity)) < 0
+            behind = used(side, foot)
             if ends:
                 foot = Foot(foot.anchor, phase, at+math.ceil(phase-at), foot.yaw)
             # How far behind along the travel: a curve's feet land wide of
-            # the body, and that sideways offset is not contact used up.
-            elif behind and (-sum((a-h)*v for a,h,v in zip(foot.anchor, hip, velocity))/speed > behind_limit
+            # the body, and that sideways offset is not contact used up. A
+            # walker's last foot stays down: it settles onto that leg.
+            elif behind > 0 and (other.lift is None or running) and (behind > behind_limit
                              or overextended(Gait(phase, feet['left'], feet['right'], gait.velocity, gait.lean, style=gait.style, pelvis=gait.pelvis, rise=gait.rise, brace=gait.brace), side)):
                 if other.lift is None:
                     # The body outran the stride (a start, turn or speed-up):
@@ -1238,7 +1249,7 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
     pelvis, pelvis_rate = _keep_rhythm(lambda p: pelvis_turn(p, speed, height, gait.style), phase, beat, gait.pelvis, gait.pelvis_rate, dt)
     new = Gait(phase, feet['left'], feet['right'], tuple(velocity), lean, None, gait.style, pelvis, lean_rate, gait.rise, pelvis_rate,
                brace=tuple(b+e for b,(e,_) in zip(brace, met)), brace_rate=tuple(e for _,e in met),
-               posture=tuple(b+e for b,(e,_) in zip(posture, held)), posture_rate=tuple(e for _,e in held))
+               posture=tuple(b+e for b,(e,_) in zip(posture, held)), posture_rate=tuple(e for _,e in held), swing=gait.swing)
     for side, _ in SIDES:
         if (getattr(was, side).lift is None) != (feet[side].lift is None):
             # It leaves or meets the turf at the pitch it had.

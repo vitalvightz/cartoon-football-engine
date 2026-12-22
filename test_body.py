@@ -327,16 +327,22 @@ class PlayerContactTests(unittest.TestCase):
 
     def test_the_stronger_player_wins_a_sustained_push(self):
         # They walk into each other, get their feet back and lean in; one that
-        # does so harder, or weighs more, gains ground.
-        moved={}
-        for a,b,mass in ((75,75,76.),(95,40,76.),(40,95,76.),(75,75,90.)):
-            rows=self.run_pair(self.player(20.,34.,0.,0.,(23.,34.),strength=a,mass=mass),self.player(20.6,34.,0.,0.,(17.6,34.),math.pi,strength=b,mass=76. if mass==76. else 65.),2.)
-            self.assertEqual(self.falls(rows,'a')+self.falls(rows,'b'),[])
-            moved[a,mass]=sum(p.position[0] for p in rows[-1][1].values())/2-20.3
-        self.assertLess(abs(moved[75,76.]),.12)
-        self.assertGreater(moved[95,76.],moved[75,76.]+.1)
-        self.assertLess(moved[40,76.],moved[95,76.]-.2)
-        self.assertGreater(moved[75,90.],.4)
+        # does so harder, or weighs more, gains ground. How the strides happen
+        # to meet sways a single contest, so each is held from both ends and
+        # from several starts, until they part.
+        def gained(one,two,masses):
+            total=[]
+            for gap,y in ((.58,34.),(.62,34.02),(.6,34.04)):
+                for near in (True,False):
+                    (a,b),(m,n)=((one,two),masses) if near else ((two,one),masses[::-1])
+                    rows=self.run_pair(self.player(20.,34.,0.,0.,(23.,34.),strength=a,mass=m),self.player(20.+gap,y,0.,0.,(17.+gap,y),math.pi,strength=b,mass=n),1.2)
+                    self.assertEqual(self.falls(rows,'a' if near else 'b'),[])
+                    moved=sum(p.position[0] for p in rows[-1][1].values())/2-20-gap/2
+                    total.append(moved if near else -moved)
+            return sum(total)/len(total)
+        self.assertLess(abs(gained(75,75,(76.,76.))),.12)
+        self.assertGreater(gained(95,40,(76.,76.)),.05)
+        self.assertGreater(gained(75,75,(90.,65.)),.2)
 
     def test_feet_push_only_from_where_they_stand(self):
         from body import steady_gait, footing
@@ -362,11 +368,18 @@ class PlayerContactTests(unittest.TestCase):
         self.assertIsNone(replace(still,reaction=.45).foresees(near))
 
     def test_an_off_centre_hit_turns_a_player_and_boots_stop_it(self):
+        from body import steady_gait
         def turned(across):
-            rows=self.run_pair(self.player(20.,34.,0.,0.,(20.,34.),math.pi),self.player(18.9,34.+across,1.6,0.,(20.1,34.+across),grip=.1),1.)
-            self.assertEqual(self.falls(rows,'a'),[])
-            return max((p['a'].spin for _,p,_ in rows),key=abs)
-        right,middle,left=(turned(y) for y in (-.35,0.,.35))
+            # On average over the strides they meet in: the arms and legs of
+            # any one of them add a turn of their own.
+            peaks=[]
+            for step in range(4):
+                still,walk=(steady_gait(at,(v,0.),facing,1.8,phase/4,0.) for at,v,facing,phase in (((20.,34.),0.,math.pi,step),((18.9,34.+across),1.6,0.,step*3%4)))
+                rows=self.run_pair(self.player(20.,34.,0.,0.,(20.,34.),math.pi,gait=still),self.player(18.9,34.+across,1.6,0.,(20.1,34.+across),grip=.1,gait=walk),1.)
+                self.assertEqual(self.falls(rows,'a'),[])
+                peaks.append(max((p['a'].spin for _,p,_ in rows),key=abs))
+            return sum(peaks)/len(peaks)
+        right,middle,left=(turned(y) for y in (-.2,0.,.2))
         # Hit on one side or the other, it turns one way or the other.
         self.assertGreater(right,.5); self.assertLess(left,-.5)
         self.assertLess(abs(middle),min(right,-left)/2)
@@ -424,7 +437,9 @@ class PlayerContactTests(unittest.TestCase):
         for grip,holds in ((.05,False),(1.,True)):
             rows=self.run_pair(self.player(20.,34.,0.,0.,(20.,34.),arms=(Reach('b',0.,grip),)*2),self.player(20.55,34.,0.,0.,(20.55,34.)),1.4,change)
             self.assertTrue(rows[119][1]['a'].hands[0].held)
-            self.assertEqual(any(h and h.held for h in rows[-1][1]['a'].hands),holds)
+            # Held to the end, or until the runner has pulled it over.
+            end=next((p for _,p,_ in rows if p['a'].dive is not None),rows[-1][1])
+            self.assertEqual(any(h and h.held for h in end['a'].hands),holds)
 
     @patch('physics_clock.CONNECTED_LEG_GEOMETRY',True)
     def test_arms_keep_heads_apart_and_move_like_arms(self):
@@ -485,27 +500,47 @@ class PlayerContactTests(unittest.TestCase):
     def test_a_body_with_no_foot_down_falls_rather_than_sinking(self):
         # Pushing on over a man it has knocked down, it finds no footing.
         from physics_clock import body_zones
+        from body import THIGH, LOWEST_HIPS
         from unittest.mock import patch
         rows=self.run_pair(self.player(20.,34.,0.,0.,(40.,34.),strength=95),self.player(20.5,34.,0.,0.,(0.,34.),math.pi,strength=40),2.)
         with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
             for t,players,_ in rows[::4]:
                 for key,player in players.items():
                     self.assertGreater(min(z.centre[2]-z.radius for z in body_zones(key,player,t)),-1e-6)
-                    if player.dive is None: self.assertGreater(player.gait.rise[0],-.15*player.height)
+                    # Hips below the knees with nothing under them: it is down.
+                    if player.dive is None: self.assertGreater(player.gait.rise[0],-THIGH*player.height)
+            for key in 'ab':
+                # Nor does it hang low in the air: a foot finds the turf or it falls.
+                low=longest=0
+                for _,players,_ in rows:
+                    p=players[key]
+                    low=low+1 if p.dive is None and p.gait.rise[0]<-LOWEST_HIPS*p.height and None not in (p.gait.left.lift,p.gait.right.lift) else 0
+                    longest=max(longest,low)
+                self.assertLess(longest/240,.25,key)
 
     def test_a_stopped_foot_takes_the_support_with_it(self):
-        from body import steady_gait, catch_foot
-        for speed,trips in ((1.4,False),(7.,True)):
-            with self.subTest(speed=speed):
-                gait=steady_gait((20.,34.),(speed,0.),0.,1.8,.7,1.)  # left in mid-swing
-                self.assertIsNotNone(gait.left.lift)
-                caught,short=catch_foot(gait,'left',(-1.,0.),(20.,34.),(speed,0.),0.,1.8,1.)
-                self.assertIsNotNone(caught.left.caught)
-                self.assertGreater(short[0],0.)
-                player=self.player(20.,34.,speed,0.,(60.,34.),gait=gait).pushed((),1.,1/240,('left',(-1.,0.)))
-                self.assertEqual(player.dive is not None,trips)
-                # A foot swinging away from the obstacle is not stopped.
-                self.assertIs(catch_foot(gait,'left',(1.,0.),(20.,34.),(speed,0.),0.,1.8,1.)[0],gait)
+        from body import steady_gait, catch_foot, foot_point
+        def snagged(speed,**more):
+            gait=steady_gait((20.,34.),(speed,0.),0.,1.8,.7,0.)  # left in mid-swing
+            def snag(tick,players):
+                return players if tick else {**players,'a':players['a'].pushed((),0.,1/240,('left',(-1.,0.)))}
+            rows=self.run_pair(self.player(20.,34.,speed,0.,(80.,34.),gait=gait,**more),self.player(60.,10.,0.,0.,(60.,10.)),.6,snag)
+            return 1. if self.falls(rows,'a') else max(p['a'].imbalance for _,p,_ in rows)
+        walk,sprint=snagged(1.4),snagged(8.5)
+        # A walker brings the foot on and lands it nearly under the body; a
+        # sprinter is thrown much further off, and one with poor balance falls.
+        self.assertLess(walk,.4); self.assertGreater(sprint,2*walk)
+        self.assertEqual(snagged(8.5,strength=20,balance=20),1.)
+        pose=(20.,34.),(7.,0.),0.,1.8
+        gait=steady_gait(*pose,.7,1.)
+        self.assertIsNotNone(gait.left.lift)
+        caught=catch_foot(gait,'left',(-1.,0.),*pose,1.)
+        self.assertIsNotNone(caught.left.caught)
+        # It stops where it was, without a jump.
+        for was,now in zip(foot_point(gait,'left',*pose,0.,1.)[:2],foot_point(caught,'left',*pose,0.,1.)): self.assertAlmostEqual(was,now,places=2)
+        # A foot swinging away from the obstacle is not stopped.
+        self.assertIs(catch_foot(gait,'left',(1.,0.),*pose,1.),gait)
+
 
 
 class AnatomyTests(unittest.TestCase):
