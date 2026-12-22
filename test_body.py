@@ -1348,7 +1348,7 @@ def _knee_flexion(zones,side):
     thigh=[z.centre for z in zones if z.zone==side+'_thigh']   # knee end first
     shin=[z.centre for z in zones if z.zone==side+'_shin']     # ankle end first
     a=[k-h for k,h in zip(thigh[0],thigh[1])]; b=[x-k for x,k in zip(shin[0],shin[1])]
-    return math.degrees(math.acos(sum(x*y for x,y in zip(a,b))/math.hypot(*a)/math.hypot(*b)))
+    return math.degrees(math.acos(max(-1.,min(1.,sum(x*y for x,y in zip(a,b))/math.hypot(*a)/math.hypot(*b)))))
 
 
 def _boot_pitch(spheres):
@@ -1536,6 +1536,70 @@ class AnkleTests(unittest.TestCase):
         for when in knees:
             self.assertGreater(max(knees[when])-min(knees[when]),60,when)
             self.assertGreater(max(hands[when])-min(hands[when]),.15,when)
+
+
+class TurnTests(unittest.TestCase):
+    """Turning on the spot, the feet step round and the body stays over them."""
+
+    def _turned(self, degrees, rate=420):
+        import physics_clock as pc
+        from movement import PhysicalPlayer
+        limits=dict(top=8.,accel=6.,brake=7.,turn_rate=math.radians(rate),side_speed=4.,back_speed=5.); dt=1/240; rows=[]
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            player=pc.with_gait('k',PhysicalPlayer.stationary(0,0.,.3,0.,1.8),0.); spot=player.position
+            for i in range(480):
+                t=i*dt
+                if i==48: player=player.target(spot,math.radians(degrees),t)
+                player=player.advance(t,t+dt,**limits)
+                rows.append((t+dt-.2,player,pc.body_zones('k',player,t+dt)))
+        return rows
+
+    def test_the_feet_step_round_with_the_body(self):
+        # Healthy adults turn 180 degrees in 2-3 steps of about 120 degrees
+        # when hurried, the foot on the side they turn to first (Khobkhun et al. 2023).
+        for degrees in (90,-90,170,-170):
+            rows=self._turned(degrees); first=None; steps=0
+            for (_,was,_),(t,now,zones) in zip(rows,rows[1:]):
+                for side in ('left','right'):
+                    a,b=getattr(was.gait,side),getattr(now.gait,side)
+                    if a.lift is None and b.lift is not None: first,steps=first or side,steps+1
+                    if b.lift is not None: continue
+                    # A planted boot stays as it was put and the hips go no further than they turn.
+                    if a.lift is None: self.assertEqual(a.yaw,b.yaw,(degrees,t,side))
+                    self.assertLess(abs(math.degrees(math.remainder(now.facing-b.yaw,math.tau))),45.5,(degrees,t,side))
+                    # (The plane of a leg all but straight is not to be told.)
+                    if _knee_flexion(zones,side)>5: self.assertLess(abs(_ankle_angles(zones,side)[1]),10,(degrees,t,side))
+            self.assertEqual(first,'left' if degrees>0 else 'right',degrees)
+            self.assertIn(steps,(2,3,4),degrees)
+            for t,player,_ in rows:
+                off=abs(math.degrees(math.remainder(player.facing-math.radians(degrees),math.tau)))
+                if t>1.: self.assertLess(off,1,(degrees,t))
+                if t>1.3:
+                    for side in ('left','right'):
+                        self.assertIsNone(getattr(player.gait,side).lift)
+                        self.assertLess(abs(math.degrees(math.remainder(player.facing-getattr(player.gait,side).yaw,math.tau))),23,(degrees,side))
+
+    def test_a_turning_foot_clears_the_turf(self):
+        rows=self._turned(170)
+        for side in ('left','right'):
+            low=[min(z.centre[2]-z.radius for z in zones if z.zone==side+'_foot') for _,_,zones in rows]
+            self.assertGreater(max(low),.03,side)
+            self.assertGreater(min(low),-.005,side)
+
+    def test_the_body_turns_evenly_and_its_arms_go_with_it(self):
+        from physics_clock import _from_frame
+        for degrees in (90,170):
+            rows=self._turned(degrees)
+            rates=[math.degrees(math.remainder(b[1].facing-a[1].facing,math.tau))*240 for a,b in zip(rows,rows[1:])]
+            on=[r for r in rates if r>1]
+            self.assertGreater(min(on[5:-5]),60,degrees)      # it does not stop to wait for a foot
+            for side in ('left','right'):
+                hand=[]
+                for _,p,zones in rows:
+                    x,y,_=(a-b for a,b in zip(next(z.centre for z in zones if z.zone==side+'_hand'),(*p.position,0.)))
+                    c,s=math.cos(p.facing),math.sin(p.facing); hand.append((c*x+s*y,c*y-s*x))
+                self.assertGreater(max(math.dist(h,hand[0]) for h in hand),.1,(degrees,side))
+                self.assertLess(math.dist(hand[-1],hand[0]),.03,(degrees,side))
 
 
 class LeanTests(unittest.TestCase):

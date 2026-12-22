@@ -786,6 +786,13 @@ class Gait:
     # Going over something it saw coming: (speed its push-off is to give, how
     # high it draws its feet, m; when it took off, once it has).
     hop: tuple | None = None
+    # The heading it is turning to, as its feet aim for it, and how fast that
+    # changes; how fast the body turns, as its trunk and arms answer it, rad/s,
+    # and how fast that changes.
+    aim: float | None = None
+    aim_rate: float = 0.
+    spin: float = 0.
+    spin_rate: float = 0.
 
 
 # Runners carry the trunk about 5-10° forward at a steady speed.
@@ -1246,7 +1253,7 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
                                           astray=tuple(a+o for a,o in zip(foot.astray, off)), astray_rate=(0., 0.))})
 
 
-def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0.), posture=(0.,)*7, upset=0., pressed=False, startled=False, slow=1.):
+def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0.), posture=(0.,)*7, upset=0., pressed=False, startled=False, slow=1., heading=None, turning=0.):
     """Advance the gait over [start, end] with the body's state at ``end``.
 
     A foot lands at its stride phase where landing_point puts it, lifts when
@@ -1257,10 +1264,16 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
     out of balance it is, 0 to 1: it hurries its steps. ``pressed`` is whether
     another body has hold of its balance already, ``startled`` whether it has
     been knocked and does not know it yet. ``slow`` is
-    how long its rescue steps take, over an average player's.
+    how long its rescue steps take, over an average player's. ``heading`` is
+    the one it is turning to, if any, and ``turning`` how fast it does, rad/s.
     """
     dt = end-start
     was = gait
+    if heading is None: heading = facing
+    # With a foot in the air, that one comes round to a new aim smoothly.
+    settling = gait.aim is not None and any(f.lift is not None for f in (gait.left, gait.right))
+    aim, aim_rate = _settle(math.remainder(gait.aim-heading, math.tau), gait.aim_rate, dt, SWING_CORRECTION) if settling else (0., 0.)
+    gait = replace(gait, aim=heading+aim, aim_rate=aim_rate)
     # A foot's stance ends where the phase passes the duty factor, which a
     # speeding-up body shortens as it goes: each end of the tick has its own.
     duty_before = gait_timing(math.hypot(*gait.velocity), height, gait.style)[2]
@@ -1276,7 +1289,14 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
     ahead, across = (sum(v*x for v,x in zip(velocity, axis))/speed if speed else 0. for axis in _frame(facing))
     rescue = slow*math.hypot(RESCUE_SWING[0]*ahead, RESCUE_SWING[1]*across)
     quick = min(MAX_SWING, max(rescue, duty*period*speed/LEG_SPEED if speed else 0.))
-    gait = replace(gait, swing=gait.swing+(MAX_SWING+upset*(quick-MAX_SWING)-gait.swing)*(1-math.exp(-SWING_CORRECTION/2*dt)))
+    longest = MAX_SWING+upset*(quick-MAX_SWING)
+    def behind_turn(foot):
+        # How far a boot is from the heading its body is turning to.
+        return 0. if foot.yaw is None else abs(math.remainder(heading-foot.yaw, math.tau))
+    # Turning on the spot, it steps round as fast as it steps aside.
+    hurry = _on_the_spot(speed)*min(1., max(behind_turn(gait.left), behind_turn(gait.right))/HIP_ROTATION)
+    longest += hurry*(min(longest, slow*RESCUE_SWING[1])-longest)
+    gait = replace(gait, swing=gait.swing+(longest-gait.swing)*(1. if hurry and len(down) == 2 else 1-math.exp(-SWING_CORRECTION/2*dt)))
     if len(down) == 1 and speed and duty >= .5:
         # A walker brings its next foot down, if it can, by the time the one
         # it stands on is as far behind it as it can push from.
@@ -1327,7 +1347,7 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
             # It met the turf when its phase came round, part way through the tick.
             late = (phase-foot.land)/rate
             then = tuple(p-v*late for p,v in zip(position, velocity))
-            foot = Foot(touchdown(gait, side, then, velocity, facing, height, end-late), yaw=facing, landed=end-late)
+            foot = Foot(touchdown(gait, side, then, velocity, facing, height, end-late), yaw=facing+turn_ahead(gait, side, facing), landed=end-late)
         feet[side] = foot
     def holding(side):
         # Pressed by another body, a player keeps down the foot that holds it
@@ -1447,14 +1467,14 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
         # Sprung off, it leaves the turf with every foot.
         for side, at in SIDES:
             if feet[side].lift is None: feet[side] = Foot(feet[side].anchor, phase, at+math.ceil(phase+1e-9-at), feet[side].yaw)
-    # A body that turns beyond the hip's rotation range over a planted boot
-    # steps round with it, one foot at a time (AAOS: 45° each way).
-    for side, at in SIDES:
-        foot, other = feet[side], feet['right' if side == 'left' else 'left']
-        if (foot.lift is None and other.lift is None and foot.yaw is not None
-                and abs(math.remainder(facing-foot.yaw, math.tau)) > HIP_ROTATION):
-            feet[side] = Foot(foot.anchor, phase, at+math.ceil(phase-at), foot.yaw)
-            break
+    # A body steps round to a heading its hips would be turned to with a
+    # planted boot (AAOS: 45° each way; past half that, standing), one foot at
+    # a time: the one further behind, or on the side it turns to.
+    if all(foot.lift is None for foot in feet.values()):
+        inner = 'left' if math.remainder(heading-facing, math.tau) > 0 else 'right'
+        side, at = max(SIDES, key=lambda s: behind_turn(feet[s[0]])+math.radians(5)*(s[0] == inner))
+        if behind_turn(feet[side]) > HIP_ROTATION*(1-_on_the_spot(speed)/2):
+            feet[side] = Foot(feet[side].anchor, phase, at+math.ceil(phase+1e-9-at), feet[side].yaw)
     # Standing, it sets a foot where its player means it to be, or where
     # another body's push will be met from.
     step = misplaced() if speed < 1. and not startled else None
@@ -1481,12 +1501,17 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
     # Its feet go to meet another body's push no sooner than its trunk does.
     met = [_settle(a-b, v, dt) for a,b,v in zip(gait.brace, brace, gait.brace_rate)]
     held = [_settle(a-b, v, dt) for a,b,v in zip(gait.posture, posture, gait.posture_rate)]
+    # Its trunk leads a turn no further than to where that ends.
+    most = abs(math.remainder(heading-facing, math.tau))/TRUNK_LEAD
+    turning = max(-most, min(most, turning))
+    spin, spin_rate = _settle(gait.spin-turning, gait.spin_rate, dt)
     # The pelvis keeps the rhythm too, but has inertia.
     beat = 1/period if speed else 0.
     pelvis, pelvis_rate = _keep_rhythm(lambda p: pelvis_turn(p, speed, height, gait.style), phase, beat, gait.pelvis, gait.pelvis_rate, dt)
     new = Gait(phase, feet['left'], feet['right'], tuple(velocity), lean, None, gait.style, pelvis, lean_rate, gait.rise, pelvis_rate,
                brace=tuple(b+e for b,(e,_) in zip(brace, met)), brace_rate=tuple(e for _,e in met),
-               posture=tuple(b+e for b,(e,_) in zip(posture, held)), posture_rate=tuple(e for _,e in held), swing=gait.swing, hop=gait.hop)
+               posture=tuple(b+e for b,(e,_) in zip(posture, held)), posture_rate=tuple(e for _,e in held), swing=gait.swing, hop=gait.hop,
+               aim=gait.aim, aim_rate=gait.aim_rate, spin=turning+spin, spin_rate=spin_rate)
     if gait.hop and gait.rise is not None:
         flying = all(foot.lift is not None for foot in feet.values())
         if len(gait.hop) > 2: new = replace(new, hop=gait.hop if flying else None)
@@ -1554,11 +1579,22 @@ TRUNK_LEAD = .2
 TRUNK_ROTATION = math.radians(30)
 
 
+def _on_the_spot(speed):
+    """How far (0-1) a body moves its feet to turn rather than to travel."""
+    return 1-min(1., speed)
+
+
 def trunk_turn(gait):
     """Trunk yaw relative to the hips, positive to the left."""
     across = -math.tan(gait.lean[1])*GRAVITY    # sideways acceleration, to the left
-    rate = across/max(1., math.hypot(*gait.velocity))
+    speed = math.hypot(*gait.velocity)
+    rate = across/max(1., speed)+_on_the_spot(speed)*gait.spin
     return max(-TRUNK_ROTATION, min(TRUNK_ROTATION, TRUNK_LEAD*rate))
+
+
+# As fast as people turn on the spot (rad/s): their heads peak at about 300
+# degrees a second in a hurried turn (Khobkhun et al. 2023), athletes' faster (estimate).
+FULL_SPIN = math.radians(400)
 
 
 def balance_arms(gait, height):
@@ -1567,10 +1603,12 @@ def balance_arms(gait, height):
     ahead = math.tan(gait.lean[0]-_running(speed, height, gait.style)*RUNNING_LEAN)
     across = -math.tan(gait.lean[1])              # towards the body's left
     limit = math.tan(math.radians(25))
-    turning = min(1., abs(across)/limit)
+    # Turning on the spot, they fly out with the turn.
+    round_ = _on_the_spot(speed)*gait.spin/FULL_SPIN
+    turning = min(1., max(abs(across)/limit, abs(round_)))
     stopping = min(1., max(0., -ahead)/math.tan(-BRAKING_LEAN))
     outside, inside = turning, .4*turning
-    left, right = (inside, outside) if across > 0 else (outside, inside)
+    left, right = (inside, outside) if across+limit*round_ > 0 else (outside, inside)
     scale = BALANCE_ARM*gait.style.arm_balance
     return (scale*min(1., max(left, .6*stopping)), scale*min(1., max(right, .6*stopping)))
 
@@ -1621,6 +1659,37 @@ def _arm_angles(gait, height):
             max(0., min(ELBOW_FLEXION, elbow-style.elbow_difference/2)))
 
 
+# A step opens the hip out as far as it turns, but toes a foot in less: past
+# about this the knee swings across the other leg (estimate).
+TOE_IN = math.radians(30)
+
+
+def turn_ahead(gait, side, facing):
+    """How far ahead of the hips a boot lands: towards the heading the body is
+    turning to, as far as the hip turns that way."""
+    left = 0. if gait.aim is None else math.remainder(gait.aim-facing, math.tau)
+    low, high = (-TOE_IN, HIP_ROTATION) if side == 'left' else (-HIP_ROTATION, TOE_IN)
+    return max(low, min(high, left))
+
+
+def turned_over(gait, facing, wanted, position, velocity, height, dt):
+    """The heading a body turning to ``wanted`` this tick gets to over its boots.
+
+    The hips turn no further than their range over a boot on the turf, and
+    turn evenly, to run out of it as the next foot takes over.
+    """
+    turn = math.remainder(wanted-facing, math.tau)
+    feet = [foot for foot in (gait.left, gait.right) if foot.lift is None and foot.yaw is not None]
+    if not turn or not feet: return wanted
+    way = math.copysign(1., turn)
+    room = max(0., min(HIP_ROTATION-way*math.remainder(facing-foot.yaw, math.tau) for foot in feet))
+    left = stance_left(gait, velocity, position, facing, height)
+    if left is None:
+        rate = _rate(gait, math.hypot(*velocity), height)
+        left = max([0.]+[(foot.land-gait.phase)/rate for foot in (gait.left, gait.right) if foot.lift is not None])
+    return math.remainder(facing+way*min(abs(turn), room*dt/max(dt, left)), math.tau)
+
+
 def foot_yaw(gait, side, facing):
     """Heading of one boot: held while planted, turned with the swing."""
     foot = getattr(gait, side)
@@ -1628,7 +1697,7 @@ def foot_yaw(gait, side, facing):
     if foot.lift is None:
         return held
     s = min(1., max(0., (gait.phase-foot.lift)/(foot.land-foot.lift)))
-    return held+s*s*(3-2*s)*math.remainder(facing-held, math.tau)
+    return held+s*s*(3-2*s)*math.remainder(facing+turn_ahead(gait, side, facing)-held, math.tau)
 
 
 # A swinging foot rises about a tenth of the stride (an estimate) and meets
@@ -1655,6 +1724,10 @@ def foot_point(gait, side, position, velocity, facing, height, radius, time=None
     target = landing_point(gait, side, position, velocity, facing, height, (foot.land-gait.phase)/rate if rate else 0.)
     blend = s*s*(3-2*s)
     stride, _, duty = gait_timing(speed, height, gait.style)
+    # Stepping on the spot, a foot's stride is as far as its toes go.
+    turns = 0. if foot.yaw is None else abs(math.remainder(facing+turn_ahead(gait, side, facing)-foot.yaw, math.tau))
+    sweep = math.dist(foot.anchor, target)+FOOT*height*turns
+    stride += _on_the_spot(speed)*max(0., sweep-stride)
     # The heel comes up early in the swing and the foot then eases down to
     # the turf: a second harmonic sets how fast it lands (LANDING_SPEED).
     high = SWING_HEIGHT*stride
@@ -1668,7 +1741,9 @@ def foot_point(gait, side, position, velocity, facing, height, radius, time=None
     # passed when it left the turf comes back over there as it swings.
     # How far something has thrown it off that way is on top, as it lands.
     line = tuple(a+blend*(b-o-a) for a,b,o in zip(foot.anchor, target, foot.astray))
-    beside = own_side(line, side, position, velocity, facing, height, HIP_JOINT*math.sin(math.pi*s))
+    # Stepping round, it goes round the standing leg with the body, not across.
+    wide = HIP_JOINT+_on_the_spot(speed)*min(1., turns/HIP_ROTATION)*(FEET_STANDING-HIP_JOINT)
+    beside = own_side(line, side, position, velocity, facing, height, wide*math.sin(math.pi*s))
     # From far across, it takes the time a leg swings over in.
     over = 1.5*math.dist(line, beside)*rate/((foot.land-foot.lift)*CROSS_SPEED)
     away = _smooth(s/max(.1, min(1., over)))
@@ -1898,7 +1973,9 @@ def _foot_path(gait, side, position, velocity, facing, height, time, reachable=F
         left = max(0., foot.land-gait.phase)/rate if rate else 0.
         aim = touchdown(gait, side, position, velocity, facing, height, time, left)
         then = tuple(p+v*left for p,v in zip(position, velocity))
-        plan = own_side(landing_point(gait, side, then, velocity, facing, height, 0.), side, then, velocity, facing, height)
+        # (How far it has been thrown off is on top of that, as in foot_point.)
+        plan = tuple(p-o for p,o in zip(landing_point(gait, side, then, velocity, facing, height, 0.), foot.astray))
+        plan = tuple(p+o for p,o in zip(own_side(plan, side, then, velocity, facing, height), foot.astray))
         x, y = (p+w*(a-q) for p,a,q in zip((x, y), aim, plan))
     if gait.hop and foot.caught is None:
         z += max(0., gait.hop[1]-z)*hop_raise(gait, position, velocity, facing, height, time)
@@ -1951,9 +2028,12 @@ def gait_foot(gait, side, position, velocity, facing, height, time, drop):
             pitch = held if pitch >= 0 else min(pitch, held)
         x, y, z = roll_ankle(point, yaw, pitch, height, side)
         lean = shin_lean(hip, (x, y, z+lift), yaw, height)
-        bend = SWING_ANKLE+left*((foot.bend or 0.)-SWING_ANKLE)
+        # Stepping on the spot, it holds the boot as level as the ankle can.
+        held = SWING_ANKLE+_on_the_spot(math.hypot(*velocity))*max(0., min(ANKLE_DORSIFLEXION, lean)-SWING_ANKLE)
+        bend = held+left*((foot.bend or 0.)-held)
         pitch = (1-lands)*(bend-lean)+lands*meets
-        return (x, y, z+lift), pitch, pitch+lean
+        # The leg lifts it clear of the turf rather than the turf bending it up.
+        return (x, y, max(z+lift, roll_ankle(point, yaw, pitch, height, side)[2])), pitch, pitch+lean
     pitch = heel_up(pitch, hip, point, yaw, height, side)
     since = foot.landed if foot.eased is None else foot.eased
     if foot.pitch and since is not None and time is not None:
@@ -2302,6 +2382,10 @@ def stance_drop(gait, position, velocity, facing, height, time, bouncing=True):
         trailing = (getattr(gait, side).lift is not None
                     and sum((p-h)*v for p,h,v in zip(point, hip, velocity)) < 0)
         top = _top(hip, point, yaw, height, side, lift, (THIGH+SHIN)*height if trailing else leg)
+        if getattr(gait, side).lift is not None and _on_the_spot(speed):
+            # Stepping on the spot, the hips stay as low as it takes to set it down where it goes.
+            place = landing_point(gait, side, position, velocity, facing, height, 0.)
+            top += _on_the_spot(speed)*min(0., _top(hip, place, yaw, height, side, leg=leg)-top)
         need = standing+_hip_rise(side, pelvis, height)-top
         # A walker's landing foot draws the body down before it touches; a
         # runner's or shuffler's swinging leg does not pull the body off its

@@ -1041,10 +1041,17 @@ class PhysicalPlayer:
                 limits.update(lateral_accel=limits.get('lateral_accel') or limits['accel'],
                               accel=max(1e-9,min(limits['accel'],math.sqrt(max(0.,LEG_FORCE**2-load**2))*GRAVITY/load)))
             after=self._move(start, end, metrics=metrics, **limits)
+            heading=None
+            if self.dive is None and self.jump is None:
+                # It turns over its boots, and steps round to where it means to face.
+                from body import turned_over
+                intent=self.swerve[0] if self.swerve is not None and start<self.swerve[1] else after.active
+                heading=intent.facing if intent.watch is None else travel_facing(after.position,after.state[2:],after.facing,intent.target,intent.watch,**limits)
+                after=replace(after,facing=turned_over(self.gait,self.facing,after.facing,self.position,self.state[2:],self.height,end-start))
             if self.sway is not None or self.spin: after=self._turned(after, end-start)
             if self.sway is not None: after=self._braced(after, end-start)
             slid,after=self._slipped(after, start, end-start)
-            after=slid._step_gait(after, start, end)
+            after=slid._step_gait(after, start, end, heading)
         else: after=self._step_gait(self._move(start, end, metrics=metrics, **limits), start, end)
         # Landed and ready for the next, a jump is over.
         return replace(after,jump=None) if after.jump is not None and end>=after.jump.ready_at else after
@@ -1627,11 +1634,11 @@ class PhysicalPlayer:
         return replace(self,state=(x,y,vx,vy),facing=math.remainder(facing,math.tau),spin=spin,
                        dive=replace(dive,direction=(ux/size,uy/size),turning=turning,tipped=tipped,tip_rate=tip_rate,curl=curl,acts=acts))
 
-    def _step_gait(self, after, start, end):
+    def _step_gait(self, after, start, end, heading=None):
         """Carry the gait, if any, with the movement model's own state."""
         if after.gait is None or end-start < 1e-12:     # nothing but rounding left
             return after
-        after=self._gait_stepped(after,start,end)
+        after=self._gait_stepped(after,start,end,heading)
         for side in ('left','right'):
             # A swinging boot comes round with the body, the way that turned.
             foot=getattr(after.gait,side)
@@ -1672,7 +1679,7 @@ class PhysicalPlayer:
         if not any(wanted) and math.hypot(*thrown)<1e-3 and math.hypot(*rate)<1e-2: thrown=rate=(0.,0.)
         return replace(gait,thrown=thrown,thrown_rate=rate)
 
-    def _gait_stepped(self, after, start, end):
+    def _gait_stepped(self, after, start, end, heading=None):
         dive=self.dive
         if dive is not None and end>dive.launched_at and start<dive.ready_at:
             # Off its feet, the body comes to carry its legs along; the
@@ -1720,7 +1727,8 @@ class PhysicalPlayer:
         # It steps as fast against a body it feels or sees coming as to save itself.
         startled=self.sway is not None and end-self.upset_at<self.latency
         gait=step_gait(was, *pose, start, end, self._met, self._posture(end), 1. if any(self.awaited) or self.sway is not None and not startled else 0.,
-                       pressed=self.sway is not None, startled=startled, slow=self.step_slowness)
+                       pressed=self.sway is not None, startled=startled, slow=self.step_slowness, heading=heading,
+                       turning=math.remainder(after.facing-self.facing,math.tau)/(end-start))
         after=replace(after, gait=gait)
         _,rate=self.topples
         tripped=any(getattr(was,side).caught is not None and getattr(gait,side).lift is None for side in ('left','right'))
