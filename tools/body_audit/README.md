@@ -25,7 +25,7 @@ Not right yet:
 
 - The sole still rolls outward 25-36° in cuts, curves, shielding and backing in.
 - A runner leaves on its nearest step, up to about 90 ms from the moment meant; its height at that moment is within about 10 cm up to 6 m/s and up to 15 cm short at 7 m/s.
-- At 2.4 m/s the step can miss by about 150 ms, and the height by up to 14 cm.
+- Walking (0.4-2.4 m/s) it waits for a step that suits, which can miss the moment by up to about 280 ms: at the moment meant it can then be up to 37 cm too low. From standing it is within 25 ms and 2 cm.
 - A jump's sideways push still arrives in one tick.
 
 ## Finding
