@@ -181,6 +181,12 @@ class PlayerIntent:
         return self.observed_at+self.delay
 
 
+def turning_rate(speed,top,turn_rate=None,turn_slow=None,**_):
+    """Individual body rotation slows with speed; balance reduces the penalty."""
+    return (yaw_rate_limit(speed) if turn_rate is None else
+            turn_rate/(1+turn_slow*min(1.,speed/top)**1.35) if turn_slow is not None else turn_rate)
+
+
 def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,turn_rate,side_speed,back_speed,lateral_accel=None,falloff=None,turn_slow=None,brake_taper=None,load=None,coast=0.):
     """Continue the current intent until a new one is ready; split at that time.
 
@@ -199,9 +205,7 @@ def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,t
                                  facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper,load=load,coast=coast,
                                  arrival=intent.arrival,
                                  remaining=None if intent.expected_at is None else intent.expected_at-(time+dt-duration if intent is pending else time))
-            # Individual body rotation slows with speed; balance reduces the penalty.
-            rate=(yaw_rate_limit(speed) if turn_rate is None else
-                  turn_rate/(1+turn_slow*min(1.,speed/top)**1.35) if turn_slow is not None else turn_rate)
+            rate=turning_rate(speed,top,turn_rate,turn_slow)
             heading=intent.facing if intent.watch is None else travel_facing(
                 state[:2],state[2:],facing,intent.target,intent.watch,top=top,accel=accel,
                 side_speed=side_speed,back_speed=back_speed,turn_rate=rate)
@@ -1035,6 +1039,7 @@ class PhysicalPlayer:
     weight: tuple | None = None     # body.weigh of its pose, the centre from its position; None: not posed yet
     arms: tuple = (None,None)       # Reach meant for the left and right arm
     hands: tuple = (None,None)      # Hand: what each is doing
+    side_on: float = 0.             # how far its hips are to turn from its heading to bar a body behind it, + left
     wrists: tuple = (Wrist(),)*2    # left and right
     # Where its head is turned: (heading, down) radians, and how fast each changes.
     gaze: tuple | None = None
@@ -1094,7 +1099,11 @@ class PhysicalPlayer:
                 from body import turned_over
                 intent=self.swerve[0] if self.swerve is not None and start<self.swerve[1] else after.active
                 heading=intent.facing if intent.watch is None else travel_facing(after.position,after.state[2:],after.facing,intent.target,intent.watch,**limits)
-                after=replace(after,facing=turned_over(self.gait,self.facing,after.facing,self.position,self.state[2:],self.height,end-start))
+                wanted=after.facing
+                if self.side_on and end>start:
+                    heading+=self.side_on
+                    wanted=step_facing(self.facing,heading,turning_rate(math.hypot(*self.state[2:]),**limits),end-start)
+                after=replace(after,facing=turned_over(self.gait,self.facing,wanted,self.position,self.state[2:],self.height,end-start))
             if self.sway is not None or self.spin: after=self._turned(after, end-start)
             if self.sway is not None: after=self._braced(after, start, end-start)
             slid,after=self._slipped(after, start, end-start)
@@ -1260,7 +1269,9 @@ class PhysicalPlayer:
         if not self.spin or after.dive is not None: return replace(after,spin=0.) if self.spin else after
         load=self.gait.rise[2]
         slowed=math.copysign(max(0.,abs(self.spin)-TURNING_GRIP*GRAVITY*load/self.turn_inertia*dt),self.spin)
-        return replace(after,facing=math.remainder(self.facing+(self.spin+slowed)/2*dt,math.tau),spin=slowed)
+        # Turning to bar the one who shoves it, it goes on turning as it is shoved.
+        own=after.facing if self.side_on else self.facing
+        return replace(after,facing=math.remainder(own+(self.spin+slowed)/2*dt,math.tau),spin=slowed)
 
     @property
     def trusts(self):

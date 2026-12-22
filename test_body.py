@@ -746,6 +746,26 @@ class PlayerContactTests(unittest.TestCase):
         self.assertGreater(fall(6.,120,1.)[0],fall(6.,120)[0]+.4)
         self.assertEqual(len({(round(turns,2),*(round(c,1) for c in place)) for turns,place in falls}),3)
 
+    def test_a_body_falling_free_turns_against_the_swing_of_its_limbs(self):
+        # With nothing to hold on to, trunk and limbs together turn no more than they did.
+        from body import swung
+        from physics_clock import body_zones
+        me=self.player(20.,34.,6.,0.,(80.,34.)); free=[]
+        def trip(tick,players):
+            p=players['a']
+            if not free and tick>120 and p.gait.left.lift is not None and p.gait.right.lift is not None and p.gait.rise[1]>0:
+                free.append(tick); return {**players,'a':p._fall((1.,0.),tick/240)}
+            return players
+        rows=self.run_pair(me,self.player(60.,10.,0.,0.,(60.,10.)),1.6,trip); limbs=whole=trunk=0.; most=0.
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            down=[(t,p['a']) for t,p,_ in rows if p['a'].dive]; land=down[0][1].dive.landing_at
+            for (t,p),(u,q) in zip(down,down[1:]):
+                if u>=land: break
+                one,two=(body_zones('a',b,at,turned=False) for b,at in ((p,t),(q,u))); turn=math.remainder(q.facing-p.facing,math.tau)
+                limbs-=swung(one,two,p.height,turn); trunk+=turn-(p.spin+q.spin)/480
+                most=max(most,abs(limbs)); self.assertLess(abs(trunk+limbs),.02+.05*abs(limbs),u)
+        self.assertGreater(most,.03)
+
     def test_a_body_with_no_foot_down_falls_rather_than_sinking(self):
         # Pushing on over a man it has knocked down, it finds no footing.
         from physics_clock import body_zones
@@ -1262,6 +1282,15 @@ def _gait_run(height=1.8, target=(80.,34.), top=8., stop_at=None, turn=None, sec
 
 
 class GaitTests(unittest.TestCase):
+    def test_a_sliver_of_a_tick_moves_a_runner_no_differently(self):
+        # A ball met just before a tick ends splits it there.
+        from body import step_gait, steady_gait
+        for n in range(40):
+            gait=steady_gait((20.,34.),(3.,0.),0.,1.8,n/40)
+            for past in (0.,.1,.3):         # as far as over a foot at its very end
+                after=step_gait(gait,(20.+past,34.),(3.,0.),0.,1.8,1.,1.+2e-11)
+                self.assertAlmostEqual(after.rise[0],gait.rise[0],delta=1e-6,msg=n); self.assertAlmostEqual(after.rise[1],gait.rise[1],delta=1e-6,msg=n)
+
     def test_shorter_players_take_shorter_more_frequent_strides(self):
         from body import gait_timing, Style
         for speed in (1.4, 3., 6., 9.):
@@ -2712,7 +2741,18 @@ class BodyShapeTests(unittest.TestCase):
         upper,fore=(z for z in zones if z.zone=='left_arm')
         # Professionals' forearms are 27.2 cm round, a quarter of the way down, and their wrists 16.8 (JSMT 2019).
         self.assertAlmostEqual(math.tau*pc.thick(fore,.5),.272,delta=.01); self.assertAlmostEqual(math.tau*pc.thick(fore,-.9),.168,delta=.01)
-        self.assertLess(abs(pc.thick(fore,1.)-pc.thick(upper,-1.)),.003)       # and no step at the elbow
+        self.assertLess(0.,pc.thick(fore,1.)-pc.thick(upper,-1.)); self.assertLess(pc.thick(fore,1.)-pc.thick(upper,-1.),.007)     # an elbow is slimmer than the forearm's bulge below it
+
+    def test_an_upper_arm_narrows_to_the_elbow_and_the_trunk_to_the_waist(self):
+        # 1,774 men (ANSUR 1988): the arm is 33.5 cm round at the armpit and 27.7 at the
+        # elbow; the trunk 99.1 at the chest, 92.6 below it and 86.2 at the waist.
+        import physics_clock as pc
+        for height,mass in ((1.7,66.),(1.8,76.),(1.92,90.)):
+            zones=self.body(height,mass); upper=next(z for z in zones if z.zone=='left_arm')
+            self.assertAlmostEqual(pc.thick(upper,-1.)/pc.thick(upper,.56),27.7/33.5,delta=.02)
+            girth=lambda z: math.tau*z.radius+4*math.hypot(*z.axis)
+            _,waist,ribs,chest=(girth(z) for z in zones if z.zone in ('torso','chest') and z.axis is not None and z.zone!='shoulders' and z.radius>.08)
+            self.assertAlmostEqual(ribs/chest,92.6/99.1,delta=.015); self.assertAlmostEqual(waist/chest,86.2/99.1,delta=.03)
 
     def test_the_thighs_stand_out_no_wider_than_the_pelvis(self):
         import physics_clock as pc
@@ -3176,21 +3216,21 @@ class HandTests(unittest.TestCase):
         again=[lean(1.,at,strength=85) for at in (.8,.95,1.1)]
         self.assertGreater(max(again)-min(again),.5)     # no two alike
 
-    def _guards(self, key='a', closes=1.5):
+    def _guards(self, key='a', closes=1.5, faces=math.pi/2, arm='right'):
         """A side-on shielder's arms and the defender who comes in on it, from when their bodies are close."""
         import physics_clock as pc
         from body import arm_joints
         from movement import BodyPose, Reach
         t=PlayerContactTests()
-        shielder=replace(t.player(20.,34.,0.,0.,(20.,34.),math.pi/2,arms=(None,Reach('b',.5))),pose=BodyPose(math.pi/2,(.1,.1),(.2,.25),((0.,.35),(0.,-.35)),.12))
+        shielder=replace(t.player(20.,34.,0.,0.,(20.,34.),faces,arms=(None,Reach('b',.5)) if arm=='right' else (Reach('b',.5),None)),pose=BodyPose(faces,(.1,.1),(.2,.25),((0.,.35),(0.,-.35)),.12))
         rows=t.run_pair(shielder,t.player(20.95,34.,-closes,0.,(18.,34.),math.pi),1.2); out=[]
         with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
             for tm,p,_ in rows:
                 mine,his=(pc.body_zones(k,p[k],tm) for k in 'ab'); trunk=[z for z in his if z.zone in ('torso','chest')]
-                joints=arm_joints(mine,'right'); fore=[z for z in mine if z.zone=='right_arm'][1]
+                joints=arm_joints(mine,arm); fore=[z for z in mine if z.zone==arm+'_arm'][1]
                 near=min(math.dist(joints[0],pc.nearest_part(z,joints[0]).centre)-z.radius for z in trunk)
                 gap=min(m[3]-fore.radius-z.radius for z in trunk for m in pc.meeting(fore,z,9.))
-                out.append((tm,p['a'].hands[1],joints,near,gap))
+                out.append((tm,p['a'].hands[arm=='right'],joints,near,gap,p['a']))
         return out
 
     def test_a_guarding_arm_folds_to_a_forearm_bar_as_the_body_closes(self):
@@ -3198,16 +3238,30 @@ class HandTests(unittest.TestCase):
         first=rows[0][0]; settled=[r for r in rows if r[0]>first+.25]
         self.assertGreater(len(settled),40)
         self.assertGreater(sum(bool(h and h.held) for _,h,*_ in settled)/len(settled),.9)
-        for tm,hand,(shoulder,elbow,wrist),near,gap in settled[::6]:
+        for tm,hand,(shoulder,elbow,wrist),near,gap,_ in settled[::6]:
             upper,fore=(tuple(b-a for a,b in zip(*e)) for e in ((shoulder,elbow),(elbow,wrist)))
             bent=math.degrees(math.acos(sum(u*f for u,f in zip(upper,fore))/math.hypot(*upper)/math.hypot(*fore)))
             self.assertTrue(55<bent<140,(tm,bent))          # about square, as coached
             self.assertLess(gap,.03,tm)                     # the forearm is what touches
             self.assertGreater(gap,-.04,tm)
 
+    def test_a_shielder_turns_side_on_to_bar_a_man_right_behind_it(self):
+        # Coached: about 45 degrees or more side-on, the near arm bent across him.
+        from body import trunk_turn, TRUNK_ROTATION
+        for arm,sign in (('left',1),('right',-1)):
+            rows=self._guards(faces=math.pi,arm=arm,closes=.8); tm,hand,_,near,gap,player=next(r for r in rows if r[0]>.7)
+            self.assertGreater(hand.bar,.9,arm); self.assertLess(abs(gap),.04,arm); self.assertTrue(hand.held,arm)
+            waist=sign*trunk_turn(player.gait); hips=sign*math.remainder(player.facing-math.pi,math.tau)
+            self.assertTrue(math.radians(15)<waist<=TRUNK_ROTATION+1e-9,(arm,waist))
+            self.assertTrue(math.radians(45)<waist+hips<math.radians(90),(arm,waist,hips))
+            for a,b in zip(rows,rows[1:]): self.assertLess(abs(math.remainder(b[5].facing+trunk_turn(b[5].gait)-a[5].facing-trunk_turn(a[5].gait),math.tau))*240,math.radians(500))
+        # One beside it needs no such turn.
+        self.assertTrue(all(r[5].side_on==0==r[5].gait.guard for r in self._guards()))
+
     def test_an_arm_folds_to_a_bar_without_a_jump(self):
-        rows=self._guards()
+        rows=self._guards()+self._guards(faces=math.pi)+self._guards(faces=math.pi,arm='left')
         for a,b in zip(rows,rows[1:]):
+            if b[0]<a[0]: continue
             for n in (1,2): self.assertLess(math.dist(tuple(x-y for x,y in zip(a[2][n],a[2][0])),tuple(x-y for x,y in zip(b[2][n],b[2][0])))*240,12.,(b[0],n))
 
     def test_no_two_players_hold_their_hands_alike(self):

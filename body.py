@@ -333,9 +333,11 @@ def arm_joints(zones, side):
 # mean girth of its ends and its middle's. The trunk's depth is twice its
 # radius; what is left of its girth is its half breadth beyond that.
 AVERAGE_BUILD, AVERAGE_STATURE, SLIMMER = 23.4, 1.76, -.4
-THICK = dict(head=(.0515, .09), neck=(.0341, .32), shoulders=(.0265, .64), chest=(.0650, .63), waist=(.0582, .72), pelvis=(.0628, .66),
+THICK = dict(head=(.0515, .09), neck=(.0341, .32), shoulders=(.0265, .64), chest=(.0650, .63), ribs=(.0616, .67), waist=(.0582, .72), pelvis=(.0628, .66),
              upper=(.0265, .64), fore=(.0205, .30), thigh=(.0445, .58), shin=(.0255, .37), hand=(.0175, .13))
-GIRTH = dict(chest=(.5534, .50), waist=(.4713, .67), pelvis=(.5400, .46))
+# The ribs' girth and the arms' taper are of 1,774 men (ANSUR 1988): below the chest
+# 92.6 cm round to its 99.1.
+GIRTH = dict(chest=(.5534, .50), ribs=(.5171, .56), waist=(.4713, .67), pelvis=(.5400, .46))
 # Shoulder joints sit this far from the midline: half the shoulders' breadth
 # over the arms (.2745 of stature, ANSUR II) less an arm's own thickness.
 LAYOUT_SHOULDER, SHOULDER_JOINT = .135, .1108
@@ -350,6 +352,8 @@ THIGH_TAPER = .27
 # A forearm likewise from elbow to wrist: professionals' are 27.2 cm round at
 # their thickest and 16.8 at the wrist (JSMT 2019, aid1047).
 FORE_TAPER = .30
+# An upper arm from the armpit, 33.5 cm round, to the elbow, 27.7 (ANSUR 1988).
+UPPER_TAPER = .12
 # Heights the trunk's parts lie across at (stature), and how far the skull
 # goes on either side of its middle beyond its radius, from chin to crown (.128).
 TRUNK_LEVELS = dict(pelvis=.55, waist=.62, ribs=.70, chest=.78)
@@ -434,18 +438,17 @@ def bones(zones, height, mass, limbs=(1.,)*4):
         bone(by[side+'_shin'][0], top, tuple(e+i for e,i in zip(end, shin_inside(side, top, end, by[side+'_foot'], height))), 'shin', taper=SHIN_TAPER)
         bone(by[side+'_thigh'][0], *thighs[side], 'thigh', taper=THIGH_TAPER)
         shoulder, elbow, wrist = arms[side]
-        bone(by[side+'_arm'][0], shoulder, elbow, 'upper')
+        bone(by[side+'_arm'][0], shoulder, elbow, 'upper', taper=UPPER_TAPER)
         bone(by[side+'_arm'][0], elbow, wrist, 'fore', taper=FORE_TAPER)
         out.extend(replace(z, radius=size['hand'][0]) for z in by[side+'_hand'])
     # From the hips up, between the three pairs the layout gives the trunk.
     torso, chest = [z.centre for z in by['torso']], [z.centre for z in by['chest']]
     levels = ((.55, torso[0], torso[2]), (.65, torso[1], torso[3]), (.76, *chest))
     for level,at in TRUNK_LEVELS.items():
-        part = 'chest' if level == 'ribs' else level
         (low, *a), (high, *b) = levels[:2] if at < .65 else levels[1:]
         ends = [tuple(x+(at-low)/(high-low)*(y-x) for x,y in zip(p, q)) for p,q in zip(a, b)]
-        apart = math.dist(*ends); wide = size[part][1]/apart
-        bone(by['torso' if at < .65 else 'chest'][0], *(tuple((x+y)/2+s*wide*(x-y) for x,y in zip(*ends)) for s in (1, -1)), part)
+        apart = math.dist(*ends); wide = size[level][1]/apart
+        bone(by['torso' if at < .65 else 'chest'][0], *(tuple((x+y)/2+s*wide*(x-y) for x,y in zip(*ends)) for s in (1, -1)), level)
     bone(by['chest'][0], left, right, 'shoulders')
     return tuple(out)
 
@@ -460,9 +463,9 @@ HEAD_MASS, HAND_MASS, FOOT_MASS = .0694, .0061, .0137
 TRUNK_MASS = (.1117, .049, .046), (.1633, .058, .060), (.1596, .046, .050)
 
 
-def weigh(zones, height):
-    """(centre of mass (x, y, z), inertia about the upright axis through it,
-    and about a level one, both m² (per kg)) of a posed body's bones."""
+def _masses(zones, height):
+    """[(share of the mass, x, y, z, its own inertia about the upright axis and
+    about a level one, m^2)] of a posed body's bones."""
     by = {}
     for z in zones: by.setdefault(z.zone, []).append(z)
     parts = []
@@ -481,6 +484,13 @@ def weigh(zones, height):
     pelvis, waist, ribs, chest = (z.centre for z in (*by['torso'], *by['chest'][:2]))
     for (share, round_, over), one, other in zip(TRUNK_MASS, (pelvis, waist, chest), (pelvis, ribs, chest)):
         parts.append((share, *((a+b)/2 for a,b in zip(one, other)), (round_*height)**2, (over*height)**2))
+    return parts
+
+
+def weigh(zones, height):
+    """(centre of mass (x, y, z), inertia about the upright axis through it,
+    and about a level one, both m² (per kg)) of a posed body's bones."""
+    parts = _masses(zones, height)
     whole = sum(p[0] for p in parts)
     x, y, z = (sum(p[0]*p[k] for p in parts)/whole for k in (1, 2, 3))
     turn = level = 0.
@@ -488,6 +498,20 @@ def weigh(zones, height):
         flat = (a-x)**2+(b-y)**2
         turn += share*(own+flat); level += share*(across+flat/2+(c-z)**2)
     return (x, y, z), turn/whole, level/whole
+
+
+def swung(was, now, height, turned=0.):
+    """How far (rad) a body with nothing to hold on to turns about its long
+    axis as its limbs go from one pose to the next while its trunk turned that
+    far: together they turn no more than they did, so the trunk goes the other way."""
+    poses = [_masses(zones, height) for zones in (was, now)]; whole = sum(p[0] for p in poses[0])
+    middles = [[sum(p[0]*p[k] for p in parts)/whole for k in (1, 2)] for parts in poses]
+    turns = inertia = 0.; c, s = math.cos(turned), math.sin(turned)
+    for one, two in zip(*poses):
+        (x, y), (u, v) = ([p[k]-m[k-1] for k in (1, 2)] for p,m in zip((one, two), middles))
+        x, y = c*x-s*y, s*x+c*y
+        turns += one[0]*(x*v-y*u); inertia += one[0]*(one[4]+x*x+y*y)
+    return -turns/inertia
 
 
 # How hard each part is to press in, N/m (ISO/TS 15066:2016, table A.3), and the
@@ -1302,6 +1326,9 @@ class Gait:
     # and how fast that changes.
     aim: float | None = None
     aim_rate: float = 0.
+    # How far the waist is turned to put an arm between it and another body, + left.
+    guard: float = 0.
+    guard_rate: float = 0.
     spin: float = 0.
     spin_rate: float = 0.
     # The sideways lean its own push asks for and as the chest follows it, and
@@ -2130,6 +2157,7 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
     new = Gait(phase, feet['left'], feet['right'], tuple(velocity), lean, None, gait.style, pelvis, lean_rate, gait.rise, pelvis_rate,
                brace=tuple(b+e for b,(e,_) in zip(brace, met)), brace_rate=tuple(e for _,e in met),
                posture=tuple(b+e for b,(e,_) in zip(posture, held)), posture_rate=tuple(e for _,e in held), swing=gait.swing, hop=gait.hop,
+               guard=gait.guard, guard_rate=gait.guard_rate,
                aim=gait.aim, aim_rate=gait.aim_rate, spin=turning+spin, spin_rate=spin_rate,
                chest=(aims[0]+hips, aims[1]+chest, hips_rate, chest_rate))
     if gait.hop and gait.rise is not None:
@@ -2294,7 +2322,7 @@ def trunk_turn(gait):
     across = -math.tan(gait.lean[1])*GRAVITY    # sideways acceleration, to the left
     speed = math.hypot(*gait.velocity)
     rate = across/max(1., speed)+_on_the_spot(speed)*gait.spin
-    return max(-TRUNK_ROTATION, min(TRUNK_ROTATION, TRUNK_LEAD*rate))
+    return max(-TRUNK_ROTATION, min(TRUNK_ROTATION, TRUNK_LEAD*rate+gait.guard))
 
 
 # As fast as people turn on the spot (rad/s): their heads peak at about 300
@@ -3172,7 +3200,7 @@ def step_rise(gait, rise, position, velocity, facing, height, time, dt, floats=0
             back = -sum((a-h)*u for a,h,u in zip(foot.anchor, hip, velocity))/speed
             share = contact_share(gait, side, velocity, facing, height)
             far = behind+(share-1)*(ahead+behind)
-            return max(dt, (far-back)/speed if low else min((far-back)/speed, ((at+share*duty-gait.phase) % 1)*period))
+            return max(1/240, (far-back)/speed if low else min((far-back)/speed, ((at+share*duty-gait.phase) % 1)*period))
         side, at = max(planted, key=lambda s: left(*s))
         remaining = left(side, at)
         foot, other = getattr(gait, side), gait.right if side == 'left' else gait.left

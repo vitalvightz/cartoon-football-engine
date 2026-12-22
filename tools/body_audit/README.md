@@ -110,13 +110,18 @@ The audit called 25-36° between shin and sole a fault. Part of that was the mea
 
 ![Feet in a curve](images/fix_feet.jpg)
 
-**The forearm** (`body.FORE_TAPER`) thins from the elbow to the wrist: 27.2 cm round at its thickest and 16.8 at the wrist, as professionals' (JSMT 2019, aid1047); it was 22.6 all along. The upper arm and the trunk are still even.
+**The forearm** (`body.FORE_TAPER`) thins from the elbow to the wrist: 27.2 cm round at its thickest and 16.8 at the wrist, as professionals' (JSMT 2019, aid1047); it was 22.6 all along.
+
+**The upper arm and trunk** (`body.UPPER_TAPER`, `GIRTH`). The arm is 33.5 cm round at the armpit and 27.7 at the elbow, the trunk 99.1 at the chest, 92.6 below it and 86.2 at the waist (1,774 men, ANSUR 1988); each narrows in those shares. The trunk is still four bars across the body, so it shows rolls between them.
+
+**A body right behind** (`physics_clock.turns_to_bar`). The shielder turns side-on as it comes, waist first (30° at most) and then the hips, stepping round, no further than its near forearm needs to bar it; coaches ask for about 45° and a bent arm. The arm folds ready before it touches; before, the hand was sent to a place behind the shoulder and flew up over the head. Running faster than 3 m/s it does not turn (an estimate).
+
+**Falling with no foot down** (`body.swung`) the trunk turns against the swing of arms and legs, so that all of it together turns no more than it did: about 35° in a fall at 6 m/s. On the turf, or with a foot down, the ground holds it.
 
 Not right yet:
 
 - A hurt shows only once a player is down; standing, nobody winces yet.
-- A tumbling body still rolls with fixed inertias, more or less by how far it is curled up. The limbs' own swing does not turn the body.
-- An arm makes no forearm bar against someone squarely behind (more than about 50° behind the shoulder).
+- A body rolling on the turf still has fixed inertias, more or less by how far it is curled up.
 - The arms do not themselves add height to a jump (measured: 6-10% of its speed); the leap already includes it.
 - A runner leaves on its nearest step, up to about 90 ms from the moment meant; its height at that moment is within about 10 cm up to 6 m/s and up to 15 cm short at 7 m/s.
 

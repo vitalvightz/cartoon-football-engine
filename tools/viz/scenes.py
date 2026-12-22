@@ -165,6 +165,7 @@ SCN={
  'slide_far':('Sliding tackle at full stretch, ball 3.2 m away','Tackler','Ball carrier',lambda:tackle('sliding',17.15,34,6.,20.6,34.35,0,20.35,33.8,pi/2,secs=2.2),-70,(-.45,.75)),
  'reach_round':('Reaching round from behind for the ball','Tackler','Shielder',lambda:tackle(*TK['reach_round']),-60,(-.1,.6)),
  'arm_shield':('Side-on shielding with the near arm held out','Shielder','Defender',lambda:runl('x',1.5,pl=dict(a=arms(pose(still(D,20,34,pi/2),(.1,.1),.12,(0.,.35),(0.,-.35)),N,Reach('b',.5)),b=pressb(D,20.95)),ball=far(18.95,34.1)),-60,(-.15,.6)),
+ 'arm_rear':('Back to a defender: turns side-on and bars them with the forearm','Shielder','Defender',lambda:runl('rear',1.5,pl=dict(a=arms(pose(still(D,20,34,pi),(.1,.1),.12,(0.,.35),(0.,-.35)),Reach('b',.5),N),b=body(D,20.95,34,-.8,0,(18.,34.),pi)),ball=far(18.95,34.1)),-60,(-.1,1.)),
  'arm_shove':('Two-handed shove in the back','Pusher','Opponent',lambda:runl('x',1.4,pl=AS['shove'](),ball=far(80.,10.)),-60,(-.1,.6)),
  'arm_shirt':('Pulling a runner back by the shirt','Holder','Runner',lambda:runl('x',1.6,pl=AS['shirt'](),ball=far(80.,10.)),-60,(-.1,.9)),
  'arm_hold':('Holding a player who tries to run off','Marker','Runner',lambda:runl('x',1.6,pl=AS['hold'](),ball=far(80.,10.),change=lambda n,pl:{**pl,'b':pl['b'].target((30.,34.),0.,n/240,0.)} if n==72 else pl),-60,(-.1,1.1)),
@@ -201,6 +202,15 @@ def FALLEN(*a,**k):
     return far3(fallen(*a,**k))
 def HOP(*a): return SPR(*a,reaction=.2)
 def SPR(*a,**k): return slide(*a,**k)
+def FREE(speed):    # its legs taken with neither foot on the turf
+    gone=[]
+    def trip(tick,players):
+        p=players['a']; g=p.gait
+        if gone or tick<120 or g.left.lift is None or g.right.lift is None or g.rise[1]<=0: return players
+        gone.append(tick); return {**players,'a':p._fall((1.,0.),tick/240)}
+    rows=TEST.run_pair(PLAYER(20.,34.,speed,0.,(80.,34.)),PLAYER(60.,10.,0.,0.,(60.,10.)),2.2,trip)
+    return far3(rows)
+SCN['lone_trip_free']=('Falls at 6 m/s with neither foot down','P','x',lambda:FREE(6.),-70,0)
 SCN.update(lone_trip4=('Legs taken at 4 m/s','P','x',lambda:FALLEN(4.,.6,1.5,0.),-70,0),lone_trip7=('Legs taken at 7 m/s','P','x',lambda:FALLEN(7.,.65,-1.5,.1),-70,0),lone_trip7b=('Legs taken at 7 m/s, other leg','P','x',lambda:FALLEN(7.,.7,3.,-.2),-70,0),
  lone_trip9=('Legs taken at 9 m/s','P','x',lambda:FALLEN(9.,.6,1.5,0.),-70,0),
  lone_roll9=('Legs taken at 9 m/s: momentum alone','P','x',lambda:FALLEN(9.,.59,-2.,-.2),-70,0),lone_act7=('Legs taken at 7.5 m/s, and he makes the most of it','P','x',lambda:FALLEN(7.5,.45,0.,0.,6.,theatre=.9),-70,0),
