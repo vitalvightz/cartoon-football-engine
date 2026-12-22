@@ -306,7 +306,7 @@ def arm_joints(zones, side):
 # radius; what is left of its girth is its half breadth beyond that.
 AVERAGE_BUILD, AVERAGE_STATURE, SLIMMER = 23.4, 1.76, -.4
 THICK = dict(head=(.0515, .09), neck=(.0341, .32), shoulders=(.0265, .64), chest=(.0650, .63), waist=(.0582, .72), pelvis=(.0628, .66),
-             upper=(.0265, .64), fore=(.0200, .30), thigh=(.0445, .58), shin=(.0255, .37), hand=(.0175, .13))
+             upper=(.0265, .64), fore=(.0205, .30), thigh=(.0445, .58), shin=(.0255, .37), hand=(.0175, .13))
 GIRTH = dict(chest=(.5534, .50), waist=(.4713, .67), pelvis=(.5400, .46))
 # Shoulder joints sit this far from the midline: half the shoulders' breadth
 # over the arms (.2745 of stature, ANSUR II) less an arm's own thickness.
@@ -319,6 +319,9 @@ SHIN_TAPER, SHIN_INSIDE = .22, .0036
 # A thigh is this much thicker than that at the hip and thinner at the knee: 57.9
 # cm round under the crotch and 38.7 above the knee at 1.80 m and 76 kg (ANSUR II).
 THIGH_TAPER = .27
+# A forearm likewise from elbow to wrist: professionals' are 27.2 cm round at
+# their thickest and 16.8 at the wrist (JSMT 2019, aid1047).
+FORE_TAPER = .30
 # Heights the trunk's parts lie across at (stature), and how far the skull
 # goes on either side of its middle beyond its radius, from chin to crown (.128).
 TRUNK_LEVELS = dict(pelvis=.55, waist=.62, ribs=.70, chest=.78)
@@ -387,17 +390,24 @@ def bones(zones, height, mass, limbs=(1.,)*4):
     middle = tuple(c+((1-SKULL-.94)*height-size['head'][0])*u/long for c,u in zip(skull.centre, up))
     bone(skull, *(tuple(c+s*SKULL*height*u/long for c,u in zip(middle, up)) for s in (1, -1)), 'head')
     bone(skull, middle, throat, 'neck', 'neck')
+    # The layout's spheres lie at these shares of the bone from its lower end.
+    def ends(side, part, low, high):
+        a, b = (z.centre for z in by[side+'_'+part])
+        return [tuple(x+(share-low)/(high-low)*(y-x) for x,y in zip(a, b)) for share in (1., 0.)]
+    thighs = {side: ends(side, 'thigh', .18, .61) for side in ('left', 'right')}
+    # At the hip a thigh is deeper than wide: as a round bar it lies further in,
+    # so that it stands out no wider than the pelvis.
+    hips = thighs['left'][0], thighs['right'][0]; apart = math.dist(*hips)
+    in_ = max(0., apart/2+(1+THIGH_TAPER)*size['thigh'][0]-sum(size['pelvis']))/apart
+    for (hip, other),side in zip((hips, hips[::-1]), thighs): thighs[side][0] = tuple(a+in_*(b-a) for a,b in zip(hip, other))
     for side in ('left', 'right'):
         out.extend(by[side+'_foot'])
-        # The layout's spheres lie at these shares of the bone from its lower end.
-        for part,(low,high) in (('shin', (.35, .78)), ('thigh', (.18, .61))):
-            a, b = (z.centre for z in by[side+'_'+part])
-            top, end = (tuple(x+(share-low)/(high-low)*(y-x) for x,y in zip(a, b)) for share in (1., 0.))
-            if part == 'shin': end = tuple(e+i for e,i in zip(end, shin_inside(side, top, end, by[side+'_foot'], height)))
-            bone(by[side+'_'+part][0], top, end, part, taper=SHIN_TAPER if part == 'shin' else THIGH_TAPER)
+        top, end = ends(side, 'shin', .35, .78)
+        bone(by[side+'_shin'][0], top, tuple(e+i for e,i in zip(end, shin_inside(side, top, end, by[side+'_foot'], height))), 'shin', taper=SHIN_TAPER)
+        bone(by[side+'_thigh'][0], *thighs[side], 'thigh', taper=THIGH_TAPER)
         shoulder, elbow, wrist = arms[side]
         bone(by[side+'_arm'][0], shoulder, elbow, 'upper')
-        bone(by[side+'_arm'][0], elbow, wrist, 'fore')
+        bone(by[side+'_arm'][0], elbow, wrist, 'fore', taper=FORE_TAPER)
         out.extend(replace(z, radius=size['hand'][0]) for z in by[side+'_hand'])
     # From the hips up, between the three pairs the layout gives the trunk.
     torso, chest = [z.centre for z in by['torso']], [z.centre for z in by['chest']]
@@ -484,8 +494,9 @@ def firmness(zones, height, forward, face=None):
         fold = inside(*joints, forearm_frame(joints, side, forward)[2])
         thigh, shin = by[side+'_thigh'][0], by[side+'_shin'][0]
         hip, knee, ankle = (tuple(c+s*a for c,a in zip(z.centre, z.axis)) for z,s in ((thigh, 1), (shin, 1), (shin, -1)))
-        ankle = tuple(a-i for a,i in zip(ankle, shin_inside(side, knee, ankle, by[side+'_foot'], height)))
-        back = inside(hip, knee, ankle, tuple(-f for f in forward))
+        across = shin_inside(side, knee, ankle, by[side+'_foot'], height)
+        # A knee is a hinge: it folds as the toes point, not sideways.
+        back = _unit(_square(inside(hip, knee, tuple(a-i for a,i in zip(ankle, across)), tuple(-f for f in forward)), _unit(across)))
         for z,s,way,reach in ((upper, -1., fold, ELBOW_SPOT), (fore, 1., fold, ELBOW_SPOT), (thigh, -1., back, KNEECAP_SPOT), (shin, 1., back, KNEECAP_SPOT)):
             spot(z, s, tuple(-w for w in way), reach, BONE); spot(z, s, way, HOLLOW, FLESH)
         for s in (.6, .2): spot(shin, s, _unit(_square(back, _unit(shin.axis))), CALF, FLESH)

@@ -4,7 +4,7 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from itertools import combinations
-from body import LEAN_TIME, bones, firmness, rebound, BONE, with_hands, move_wrist, lay_hand, WRIST_OFF, build, shoulder_joint, movement_style, STYLE, pelvis_turn, current_pelvis, spine, shoulders_turn, trunk_turn, NECK_EASY, SPINE_TWIST, EYES, NECK_LOOKS, _unit, bounded_lean, connected_leg, connected_arms, in_front, arm_joints, footing, _settle, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, ANKLE, BOOT_SOLE, STUD_TIP, rests_at, FOOT, HIP, HIP_JOINT, ANKLE_PLANTARFLEXION, THIGH, SHIN, SHOULDER, trunk_axis
+from body import FORE_TAPER, LEAN_TIME, bones, firmness, rebound, BONE, with_hands, move_wrist, lay_hand, WRIST_OFF, build, shoulder_joint, movement_style, STYLE, pelvis_turn, current_pelvis, spine, shoulders_turn, trunk_turn, NECK_EASY, SPINE_TWIST, EYES, NECK_LOOKS, _unit, bounded_lean, connected_leg, connected_arms, in_front, arm_joints, footing, _settle, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, ANKLE, BOOT_SOLE, STUD_TIP, rests_at, FOOT, HIP, HIP_JOINT, ANKLE_PLANTARFLEXION, THIGH, SHIN, SHOULDER, trunk_axis
 import zlib
 
 # Experimental geometry; enable only in isolated validation.
@@ -331,7 +331,7 @@ BAR_BACK,BAR_UP=math.radians(20),math.radians(5)
 
 def bar_gap(elbow,wrist,trunk,radius):
     """How far a forearm is from touching a body; negative pressed into it."""
-    return min(room(z,tuple(e+s*(w-e) for e,w in zip(elbow,wrist))) for z in trunk for s in (.2,.5,.8))-radius
+    return min(room(z,tuple(e+s*(w-e) for e,w in zip(elbow,wrist)))-radius*(1+FORE_TAPER*(1-2*s)) for z in trunk for s in (.2,.5,.8))
 
 
 def forearm_bar(player,side,shoulder,spot,trunk):
