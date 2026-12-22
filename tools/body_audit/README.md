@@ -1,6 +1,32 @@
 # Body module audit (2026-12-22)
 
-Audit only: no engine file was changed. It covers the body in pull request #10 (`b8e3c8c`), because this branch still holds the older `body.py`.
+The audit covers the body in pull request #10 (`b8e3c8c`), before any fix. What has been fixed since is just below; the rest describes the body as it was.
+
+## Fixed since
+
+Recommendations 1-4 and 7, and turning on the spot from 6. Still open: 5, the rest of 6, 8, 9 and 10.
+
+| | Before | Now |
+|---|---|---|
+| Swinging ankle, 5 m/s run | bent up to 84° | 6° |
+| Planted ankle, 90° cut | 57° | 32° |
+| RMS ankle error against runners, 2.5/3.5/4.5 m/s | 33/40/46° | 8/10/12° |
+| Foot twisted on the shin, hips backed in | 50° | 9° |
+| 180° turn on the spot | feet slide round, 2 mm off the turf | three steps, 4-9 cm off the turf, about .7 s |
+| Standing jump | frozen, straight legs | dips to about 90° at the knee, arms back then up, tucks to 68°, lands and gives to about 55° |
+| Jump off a run | frozen, feet together | off one foot, leading thigh about 45° up, trailing leg 30° back, runs on |
+
+![Run and cut](images/fix_ankles.jpg)
+![Turning on the spot](images/fix_turn.jpg)
+![Standing jump](images/fix_jump.jpg)
+![Jump off a run](images/fix_run_jump.jpg)
+
+Not right yet:
+
+- The sole still rolls outward 25-36° in cuts, curves, shielding and backing in.
+- A runner leaves on its nearest step, up to about 90 ms from the moment meant; its height at that moment is within about 10 cm up to 6 m/s and up to 15 cm short at 7 m/s.
+- At 2.4 m/s the step can miss by about 150 ms, and the height by up to 14 cm.
+- A jump's sideways push still arrives in one tick.
 
 ## Finding
 
@@ -66,7 +92,7 @@ Sources: Fukuchi 2017 (doi 10.7717/peerj.3298), Willer 2024 (doi 10.1111/sms.146
 
 ## Re-running
 
-The scripts need the pull request #10 tree plus `tools/viz` from `claude/determined-turing-1t74tm`. Results are cached in `~/.cache/body_audit` (or `$BODY_AUDIT_CACHE`); delete it after changing the engine.
+The numbers above, apart from *Fixed since*, are from the pull request #10 tree. Results are cached in `~/.cache/body_audit` (or `$BODY_AUDIT_CACHE`); delete it after changing the engine.
 
     python3 cause.py                 # which cause explains which fault
     python3 matrix.py                # twelve bodies
