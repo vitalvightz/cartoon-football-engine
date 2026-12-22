@@ -3188,7 +3188,7 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         marked, free=weights({'marked': (20, 0, 0), 'open': (20, 0, 0)}, {'marked': .1, 'open': .9}, 80)
         self.assertGreater(free, marked)
 
-    def test_striking_power_is_physical_and_legacy_keeps_its_own(self):
+    def test_striking_power_is_physical(self):
         import players
         P=players.new()['players']
         for q in P.values():
@@ -3196,7 +3196,6 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
             self.assertLessEqual(abs(q['shot_power']-(.5*q['strength']+.3*q['pace']+.2*q['jumping_reach'])),17)
         weak=P['Omnitrix/Grey Matter']
         self.assertLess(weak['shot_power'],weak['ovr']-40)
-        self.assertIn('legacy_shot_power',weak)
 
     def test_delivery_routes_race_receiver_against_opponents_on_forecast_path(self):
         import passing, movement, ball
