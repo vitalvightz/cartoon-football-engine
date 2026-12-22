@@ -40,6 +40,10 @@ The body is one capsule per bone (five across the trunk), with girths fitted to 
 
 - A real foot flat on the turf does not push the ball straight: swung square to its inside edge it pushes it 5-21° towards the toes and 4-32° up, depending on where along the foot. The boot is within 9 and 13° of that, and is not made to push straight.
 - Moving that contact a centimetre along the inside of the foot turns the push by up to 12°; real feet, 11° at the median and 18° at nine in ten.
+- Every player wears one of ten soles (`tools/viz/soles.py`): blades, arrowheads, triangles, crescents or round studs, 10 to 12 a boot, read off photos of ten popular boots; where a photo hid the heel, its four are an estimate. They are only drawn. In the engine everyone has the same studs, as long, met the same and gripping the same, so no boot gives an edge.
+
+![Ten soles](images/soles.jpg)
+
 - Estimates: the sole's 12 mm, and where the studs sit. The upper's 3 mm is leather (1.75-2.6 mm measured) and a sock. The plate has a groove of up to 3 mm between its bars. A ball dropped on the outer half of the forefoot can turn 17° over half a centimetre (real feet: 14° at nine in ten).
 - A tick takes 5% less for a player alone and 10% less for two pressing than before the boot, and 4% more dribbling: parts out of each other's reach are no longer compared.
 

@@ -1383,6 +1383,23 @@ class FootTests(unittest.TestCase):
             under=lambda share: self._probe(boot,(share*fl,-out*.1*fl,-.1),(0.,0.,1.))[2]
             self.assertGreater(under(.45),under(.72)+.005)
 
+    def test_ten_soles_are_drawn_and_none_plays_differently(self):
+        import importlib.util, inspect, os, physics_clock, body, ball
+        from body import boot_parts, STUDS, FOOT, ankle_height
+        spec=importlib.util.spec_from_file_location('soles',os.path.join(os.path.dirname(os.path.abspath(__file__)),'tools/viz/soles.py'))
+        soles=importlib.util.module_from_spec(spec); spec.loader.exec_module(soles)
+        self.assertEqual(len(soles.SOLES),10); self.assertEqual({soles.sole_of(f'p{n}') for n in range(200)},set(soles.SOLES))
+        fl=FOOT*1.8; sole=-ankle_height(1.8)
+        for name,studs in soles.SOLES.items():
+            self.assertTrue(10<=len(studs)<=13,name); self.assertEqual(sum(at<.35 for at,*_ in studs),4 if name!='forked' else 5,name)
+            for n,(at,across,*_) in enumerate(studs):
+                for a,b,*_ in studs[:n]: self.assertGreater(math.hypot(at-a,across-b)*fl,.02,name)
+            for side in ('left','right'):
+                parts=[bar for _,bars in soles.studs(name,1.8,side) for bar in bars]
+                self.assertAlmostEqual(min(min(a[2]-r,b[2]-q) for a,b,r,q in parts),sole-STUDS)       # as long as the engine's own
+                self.assertGreater(max(max(a[2],b[2]) for a,b,*_ in parts),sole)                    # and grown out of the plate
+        for module in (physics_clock,body,ball): self.assertFalse('sole_of' in inspect.getsource(module))    # the match never asks which
+
     def test_studs_stand_out_of_the_sole_and_sink_into_the_turf(self):
         from body import fit_boot, boot_parts, ankle_height, STUDS
         for side in ('left','right'):
