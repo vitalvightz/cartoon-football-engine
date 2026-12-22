@@ -96,13 +96,21 @@ def choose_gait_style(p, key):
     weights = gait_weights(p)
     return random.Random(key+':gait').choices(list(weights), list(weights.values()))[0]
 
+# How far a rating not given strays from what the player's given ones suggest
+# (standard deviation; a skill or habit strays 10). Design choices: the body's
+# ratings stay near what is measured (acceleration with agility .39-.65, top speed
+# with agility .60-.74, Hornikova et al. 2021; strength with jump .57-.65,
+# Suarez-Arrones et al. 2020).
+STRAY = dict(acceleration=5, agility=5, balance=5, shot_power=4, jumping_reach=14)
+
 def add_universal_attributes(p, key):
-    if 'aerial' in p: p.setdefault('jumping_reach',p['aerial'])
+    """Fill in the ratings a player was not given. Each strays on its own, so
+    adding a rating leaves everyone's others as they were."""
     p.setdefault('height', estimate_height(p, key))
-    rng=random.Random(key+':attributes')
     tr=p['traits']
     d,pa,de,pace=p['decision'],p['passing'],p['defend'],p['pace']
-    bases=dict(vision=.6*d+.4*pa, anticipation=.7*d+.3*de, concentration=.5*d+2.5*p['consistency'], positioning=.6*de+.4*d, off_the_ball=.7*d+.3*pace, teamwork=.5*d+2.5*p['professionalism'], technique=.6*pa+.4*p['finish'], first_touch=.7*pa+.3*d, dribbling=.5*pa+.3*pace+.2*p['finish'], agility=.7*pace+.3*d, acceleration=pace, balance=.5*p['strength']+.5*pace, work_rate=.6*p['stamina']+2*p['professionalism'], flair=.5*pa+.5*p['finish'], aggression=40+2*p['dirtiness'], long_passing=.8*pa+.2*d, heading=.6*p['jumping_reach']+.4*p['finish'], marking=.7*de+.3*d, long_shots=.8*p['finish']+.2*pa, shot_power=.5*p['strength']+.3*pace+.2*p['jumping_reach'], free_kicks=.6*p['delivery']+.4*p['finish'], gk_reflexes=.8*p['keeping']+.2*pace, gk_handling=.9*p['keeping']+.1*d, gk_positioning=.8*p['keeping']+.2*d, gk_diving=.8*p['keeping']+.2*pace, gk_kicking=.6*p['keeping']+.4*pa, determination=2.5*p['professionalism']+2.5*p['ambition'], bravery=2.5*p['ambition']+2.5*p['important_matches'], leadership=.5*d+2.5*p['professionalism'], pressure=2.5*p['temperament']+2.5*p['important_matches'])
+    composure,delivery=.5*d+2.5*p['temperament'],.65*pa+.35*d
+    bases=dict(composure=composure, delivery=delivery, penalty=.65*p['finish']+.35*composure, jumping_reach=p['aerial'], vision=.6*d+.4*pa, anticipation=.7*d+.3*de, concentration=.5*d+2.5*p['consistency'], positioning=.6*de+.4*d, off_the_ball=.7*d+.3*pace, teamwork=.5*d+2.5*p['professionalism'], technique=.6*pa+.4*p['finish'], first_touch=.7*pa+.3*d, dribbling=.5*pa+.3*pace+.2*p['finish'], agility=.7*pace+.3*d, acceleration=pace, balance=.5*p['strength']+.5*pace, work_rate=.6*p['stamina']+2*p['professionalism'], flair=.5*pa+.5*p['finish'], aggression=40+2*p['dirtiness'], long_passing=.8*pa+.2*d, heading=.6*p['aerial']+.4*p['finish'], marking=.7*de+.3*d, long_shots=.8*p['finish']+.2*pa, shot_power=.5*p['strength']+.3*pace+.2*p['aerial'], free_kicks=.6*delivery+.4*p['finish'], gk_reflexes=.8*p['keeping']+.2*pace, gk_handling=.9*p['keeping']+.1*d, gk_positioning=.8*p['keeping']+.2*d, gk_diving=.8*p['keeping']+.2*pace, gk_kicking=.6*p['keeping']+.4*pa, determination=2.5*p['professionalism']+2.5*p['ambition'], bravery=2.5*p['ambition']+2.5*p['important_matches'], leadership=.5*d+2.5*p['professionalism'], pressure=2.5*p['temperament']+2.5*p['important_matches'])
     # Physical striking power: peak foot speed from lower-limb strength and explosive
     # power (sprint, jump). Contact quality belongs to technique, applied as execution error.
     bonuses={'vision':('vision',), 'concentration':('consistent','composed'), 'dribbling':('dribbler','flair'), 'acceleration':('rapid',), 'work_rate':('press','tireless'), 'flair':('flair',), 'aggression':('aggressive',), 'bravery':('aggressive','blocker','leader'), 'shot_power':('power',)}
@@ -110,7 +118,9 @@ def add_universal_attributes(p, key):
         adjustment=10*any(t in tr for t in bonuses.get(attr,()))
         if attr=='concentration' and 'distracted' in tr: adjustment-=20
         if attr=='work_rate' and 'lazy' in tr: adjustment-=20
-        p.setdefault(attr,round(clamp(base+adjustment+rng.randint(-7,7),1,99)))
+        own=base+adjustment+STRAY.get(attr,10)*clamp(random.Random(key+':'+attr).gauss(0,1),-2.5,2.5)
+        # Past the top of the scale it strays down instead, or the best would all be 99.
+        p.setdefault(attr,round(clamp(99-abs(99-own),1,99)))
     p.setdefault('gait_style', choose_gait_style(p, key))
 
 def add_benches(s):
@@ -124,7 +134,6 @@ def add_benches(s):
                 q[attr]=clamp(o+offset+rng.randint(-5,5),10,99)
             q['keeping']=o if pos=='GK' else 15
             q.update({attr:rng.randint(8,16) for attr in PROFILE_KEYS[9:]})
-            q['composure']=round((q['decision']+5*q['temperament'])/2); q['delivery']=round(.65*q['passing']+.35*q['decision']); q['penalty']=round(.65*q['finish']+.35*q['composure'])
             s['players'][k]=q
     for key,p in s['players'].items(): add_universal_attributes(p,key)
     return s
@@ -136,7 +145,7 @@ def new():
         for n,pos,o in [x.split(':') for x in raw.split(',')]:
             key=t+'/'+n; o=int(o); tr=TRAITS[key].split()
             p=dict(name=n,pos=pos,ovr=o,traits=tr,**{attr:PROFILES[key][attr] for attr in PROFILE_KEYS[:9]},fitness=100,form=0,ban=0,injury=0,yellows=0,goals=0,assists=0,apps=0,rating_sum=0,rated_apps=0)
-            p.update(PROFILES[key]); p["composure"]=round((p["decision"]+5*p["temperament"])/2); p["delivery"]=round(.65*p["passing"]+.35*p["decision"]); p["penalty"]=round(.65*p["finish"]+.35*p["composure"]); players[key]=p; teams[t].append(key)
+            p.update(PROFILES[key]); players[key]=p; teams[t].append(key)
     s=dict(day=1,teams=teams,players=players,history=[],seed=20261219)
     for h,a,g1,g2 in FIRST:
         s['history'].append(dict(day=1,home=h,away=a,score=[len(g1),len(g2)],goals=[dict(team=t,player=n) for t,gs in [(h,g1),(a,g2)] for n in gs]))
