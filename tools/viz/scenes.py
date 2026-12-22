@@ -187,6 +187,16 @@ def LONE(dv,dirn,v=0.,face=0.,h=1.05,**k):
     return far3(TEST.run_pair(a,b,4.2,knock))
 SCN.update(lone_side=('Knocked over sideways','P','x',lambda:LONE(2.6,90),-25,0),lone_back=('Knocked over backwards','P','x',lambda:LONE(2.4,180),-70,0),
  lone_front=('Pushed over forwards','P','x',lambda:LONE(4.,0),-70,0),lone_run=('Knocked down at a run','P','x',lambda:LONE(2.8,60,5.),-70,0),lone_sprint=('Knocked down at a sprint','P','x',lambda:LONE(2.8,75,8.),-70,0))
+def JOG(style,name='a',v=5.,low=0.):
+    """one player running, or standing low, with a running style's hand habits"""
+    from body import movement_style
+    from dataclasses import replace
+    a=PLAYER(20.,34.,v,0.,(80.,34.) if v else (20.,34.)); b=PLAYER(60.,10.,0.,0.,(60.,10.))
+    if low: from movement import BodyPose; a=replace(a,pose=BodyPose(0.,(.1,.35),(.2,.25),((.05,.25),(.05,-.25)),low))
+    s=movement_style(name,style)
+    return far3(TEST.run_pair(a,b,1.6,lambda n,p: {**p,'a':replace(p['a'],gait=replace(p['a'].gait,style=s))} if p['a'].gait else p))
+SCN.update({f'lone_hands_{k}':(f"Runs at 5 m/s, style '{k}'",'P','x',(lambda k=k:JOG(k)),-70,0) for k in ('textbook','loose_elbows','powerful','pumping_arms','wide_carriage')})
+SCN.update({f'lone_braced_{n}':(f'Braced low, player {n}','P','x',(lambda n=n:JOG('textbook',f'p{n}',0.,.12)),-70,0) for n in range(6)})
 def FALLEN(*a,**k):
     return far3(fallen(*a,**k))
 def HOP(*a): return SPR(*a,reaction=.2)

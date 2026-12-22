@@ -486,6 +486,8 @@ def give_way(players,near,zones,time,dt):
                 for rival in near[key]:
                     for block in zones(rival):
                         for z in parts:
+                            # A hand lands on the body it goes for.
+                            if hand and rival==hand.player and z.zone.endswith('_hand') and block.zone in ('torso','chest'): continue
                             for s,_,between,apart,_ in meeting(z,block,-BRUSH):
                                 # Next to its joint it can't go round: there the body gives.
                                 if math.dist(root,on_bone(z,s))<.35*length: continue
@@ -671,11 +673,11 @@ def press_players(players, time, dt, before, limits, ball=None):
 # The wrist and fingers (body.Wrist), beside how its style holds them:
 # gripping a shirt (as hands grip hardest; O'Driscoll 1992) and behind a ball
 # it stops, (back, to the thumb) degrees; how curled the fingers are pressing
-# or landing and braced; how low a stance is a braced one, of stature; and,
+# or landing; how low a stance is a braced one, of stature; and,
 # within how many metres of the ball, how much more its habit shows: the loose
 # go looser, the tight tighter (estimates).
 GRIPS,STOPS=((math.radians(b),math.radians(t)) for b,t in ((35,-7),(30,0)))
-CURL_FLAT,CURL_BRACED=.1,.25
+CURL_FLAT,CURL_GRIP=.1,.95      # a fist round a handful of shirt
 BRACED_LOW,ON_BALL,SHOWS=.05,1.5,.6
 
 
@@ -687,14 +689,18 @@ def use_wrists(player,zones,time,dt,on_ball=False):
     dive,command,gait=player.dive,player.control,player.gait
     style=gait.style if gait is not None else STYLE; moves=min(1.,math.hypot(*player.state[2:])/3.)
     tone=clamp(style.hand_tone+on_ball*SHOWS*(style.hand_tone-STYLE.hand_tone),0.,1.)
-    rests=(style.hand_back,0.)
+    # Nobody holds a hand still: each drifts over seconds, in its own time.
+    def drifts(n): return sum(math.sin(w*time+1e3*style.hand_brace*(n+1)) for w in (1.1,2.3))/2*style.hand_wander
     braced=max(min(1.,getattr(player.pose,'low',0.)/(BRACED_LOW*player.height)),
                min(1.,2*math.hypot(*player.awaited)/player.bracing),
                min(1.,player.imbalance),min(1.,math.hypot(*gait.thrown)) if gait is not None else 0.)
+    # Those who make fists as they brace open their hands less for all else.
+    opens=clamp(1.4-.9*style.hand_brace,.5,1.)
     wrists=[]
-    for side,wrist,hand in zip(('left','right'),player.wrists,player.hands):
+    for n,(side,wrist,hand,want) in enumerate(zip(('left','right'),player.wrists,player.hands,player.arms)):
+        rests=(style.hand_back+2*drifts(n+2),drifts(n+4))
         joints=arm_joints(zones,side); along=tuple(b-a for a,b in zip(*joints[1:]))
-        does,twist,bend,curl=0.,0.,rests,CURL_FLAT
+        does,twist,bend,curl,spread=0.,0.,rests,CURL_FLAT,.8
         if dive is not None and (dive.fall or dive.lead and dive.trail=='fold' and side!=dive.lead):
             does=dive.saves(time) if dive.fall else dive.laid_out(time)
             twist,bend=lay_hand(joints,side,forward,down,(*dive.direction,0.) if dive.fall else forward)
@@ -703,10 +709,17 @@ def use_wrists(player,zones,time,dt,on_ball=False):
         elif hand is not None:
             does=clamp(hand.share,0.,1.)
             twist,bend=lay_hand(joints,side,forward,(*along[:2],0.),up)
-            if hand.force<0: bend,curl=GRIPS,1.
-        rest=style.hand_curl+braced*(CURL_BRACED-style.hand_curl); turn=moves*style.hand_turn
+            if want is not None and hand.held is not None:
+                # It shuts on what it grabs, as hard as it means to hold it; a
+                # flat hand spreads the wider the less it pushes.
+                grip=max(want.grip,float(hand.force<0))
+                if grip: bend,curl,spread=GRIPS,CURL_FLAT+(CURL_GRIP-CURL_FLAT)*min(1.,.5+grip/2),0.
+                else: spread=1-.7*clamp(want.push,0.,1.)
+            else: spread=1.     # open wide, to take hold or to keep another off
+        rest=clamp(style.hand_curl+braced*(style.hand_brace-style.hand_curl)+(.5-n)*style.hand_uneven+drifts(n),0.,1.); turn=moves*style.hand_turn
         wrists.append(move_wrist(wrist,joints,side,player.height,forward,
-                                 (turn+does*(twist-turn),tuple(r+does*(b-r) for r,b in zip(rests,bend)),rest+does*(curl-rest),max(does,braced,tone*moves)),dt))
+                                 (turn+does*(twist-turn),tuple(r+does*(b-r) for r,b in zip(rests,bend)),rest+does*(curl-rest),max(does,braced,tone*moves),
+                                  opens*(does*spread+(1-does)*braced*(1-style.hand_brace))),dt))
     return replace(player,wrists=tuple(wrists))
 
 

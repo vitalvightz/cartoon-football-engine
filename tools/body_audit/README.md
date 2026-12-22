@@ -28,10 +28,15 @@ Recommendations 1-5 and 7, and turning on the spot from 6. Still open, in the ag
 ![Shielding, collision bodies](images/fix_body_shield.jpg)
 ![Sliding tackle, collision bodies](images/fix_body_slide.jpg)
 
-The body is one capsule per bone (five across the trunk), with girths fitted to 1,807 men under 36 of BMI 18.5-28 (ANSUR II) and scaled by height and weight. Hands and boots are still spheres; a capsule is as thick at the knee as in mid-thigh.
+The body is one capsule per bone (five across the trunk), with girths fitted to 1,807 men under 36 of BMI 18.5-28 (ANSUR II) and scaled by height and weight. Boots are still spheres; a capsule is as thick at the knee as in mid-thigh.
+
+![Hands](images/fix_hands.jpg)
+
+A hand bends, tilts and twists at the wrist within measured ranges, has its own weight, and is held by muscles of 1.2 N m/rad when loose and 26 locked. It is loose with nothing to do, locks to push, grip, land, stop a ball or brace, opens wide on its way to a grab and shuts on contact. How firm, closed, spread and turned it is belongs to each player's running style and own variation (`body.STYLE_SPREAD`): those spreads are estimates from photos, not measurements. To the solver a hand is one capsule; the fingers are drawn from its state. The forearm's taper at the wrist is only drawn.
 
 Not right yet:
 
+- An arm held out to guard is lost once the other's chest is against the shoulder: it does not fold into a forearm bar. Arms do not lift for an aerial duel by themselves.
 - The sole still rolls outward 25-36° in cuts, curves, shielding and backing in.
 - A runner leaves on its nearest step, up to about 90 ms from the moment meant; its height at that moment is within about 10 cm up to 6 m/s and up to 15 cm short at 7 m/s.
 - Walking (0.4-2.4 m/s) it waits for a step that suits, which can miss the moment by up to about 280 ms: at the moment meant it can then be up to 37 cm too low. From standing it is within 25 ms and 2 cm.

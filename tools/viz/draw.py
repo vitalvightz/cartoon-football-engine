@@ -2,6 +2,7 @@
 
 draw.py strip SCENE OUT.png [step s] [frames] [offset s]   frames of one movement
 draw.py solid SCENE OUT.png                                five moments round contact, side and top view, with pushes
+draw.py hands SCENE OUT.png [step s] [frames] [offset s]   close-ups of the first player's hands
 draw.py overlap SCENE                                      deepest overlap between the two bodies, in cm
 
 Scenes are in scenes.py. Needs numpy and Pillow (not engine dependencies)."""
@@ -9,7 +10,7 @@ import sys,math; ARGV=sys.argv[:]      # the scene helpers overwrite argv
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
 from scenes import SCN,pc,P,BALL_RADIUS,deep
-from body import arm_joints
+from body import arm_joints, fingers
 mode,name,*rest=ARGV[1:]; out=rest.pop(0) if rest else None
 title,na,nb,make,yaw,_=SCN[name]; zs=pc.body_zones
 def joints(zs):
@@ -33,16 +34,26 @@ def joints(zs):
 KIT=dict(a=((38,104,205),(245,246,250),(38,104,205)),b=((214,62,44),(40,42,52),(214,62,44))); SKIN=(226,178,142); BOOT=(28,28,32); HAIR=dict(a=(70,45,30),b=(25,22,22))
 def caps(k,p,t):
     """The body's own collision parts, as (end, end, radius, radius, colour)."""
-    Z=zs(k,p,t); J=joints(Z); s1,s2,s3=KIT[k]; out=[]; seen=set()
+    Z=zs(k,p,t); J=joints(Z); s1,s2,s3=KIT[k]; out=[]; seen=set(); seen_arms=set()
     mid=lambda a,b,w:tuple(x+(y-x)*w for x,y in zip(a,b))
     for z in Z:
-        side,_,part=z.zone.rpartition('_'); r=z.radius; a,b=pc.on_bone(z,1.),pc.on_bone(z,-1.)
+        side,_,part=z.zone.rpartition('_'); r=z.radius
+        if part=='hand': continue
+        a,b=pc.on_bone(z,1.),pc.on_bone(z,-1.)
         lt=(lambda q:tuple(min(255,int(v+(255-v)*.28)) for v in q)) if side=='left' else (lambda q:q)
         dress=dict(thigh=((.6,s2),(1.,SKIN)),shin=((.2,SKIN),(1.,s3)),arm=((.6,s1),(1.,SKIN)) if z.zone not in seen else ((1.,SKIN),),foot=((1.,BOOT),)).get(part)
         if part=='torso': dress=((1.,s2 if 'torso' not in seen else s1),)
         dress=dress or ((1.,s1 if part=='chest' else SKIN),); seen.add(z.zone); was=0.
-        for upto,col in dress: out.append((mid(a,b,was),mid(a,b,upto),r,r,lt(col))); was=upto
+        thin=min(r,.0165*p.height) if part=='arm' and z.zone in seen_arms else r     # a forearm narrows to the wrist
+        for upto,col in dress: out.append((mid(a,b,was),mid(a,b,upto),r+(thin-r)*was,r+(thin-r)*upto,lt(col))); was=upto
+        if part=='arm': seen_arms.add(z.zone)
     c=lambda a,b,ra,rb,col: out.append((a,b,ra,rb,col))
+    for s,w in zip(('left','right'),p.wrists):      # the hand: palm, thumb and fingers
+        five=fingers(Z,s,p.height,(math.cos(p.facing),math.sin(p.facing),0.),w.curl,w.twist,p.gait.style.hand_fan if p.gait else 0.,w.spread); at=J[s,'wrist']; h=p.height
+        for n,f in enumerate(five):
+            c(at,f[0],.0135*h,.0085*h,SKIN) if n else c(at,f[0],.012*h,.0075*h,SKIN)
+            for a,b in zip(f,f[1:]): c(a,b,(.0058 if n else .0066)*h,(.0048 if n else .0058)*h,SKIN)
+        for a,b in zip(five[1:],five[2:]): c(a[0],b[0],.0085*h,.0085*h,SKIN)
     for s in ('left','right'):      # the boot between the six spheres it is made of
         F=J['zones'][s+'_foot']; heel,ball_=F[-1],F[-2]
         c(J[s,'ankle'],heel[0],.035,heel[1],BOOT); c(J[s,'ankle'],ball_[0],.03,ball_[1],BOOT); c(heel[0],ball_[0],heel[1],ball_[1],BOOT)
@@ -109,6 +120,17 @@ if mode=='strip':
         c=list(pl['b'].position) if name.startswith('sprint') and t-t0>.3 else [sum(p.position[q] for p in pl.values())/len(pl) for q in (0,1)]
         im,*_=render(i,yaw,16,W,H,88 if lone else 72,42,c); d=ImageDraw.Draw(im); d.text((5*K,4*K),f"{t-t0:+.2f}s",fill=(20,20,30),font=FB(12))
         sheet.paste(im,((n%cols)*(W+4)*K,24*K+(n//cols)*(H+4)*K))
+    sheet.save(out)
+elif mode=='hands':
+    step=float(rest[0]) if rest else .1; COUNT=int(rest[1]) if len(rest)>1 else 6; OFF=float(rest[2]) if len(rest)>2 else 0.
+    rows=make(); rows=[(t,{'a':p['a']},b) for t,p,b in rows]; down=next((r[0] for r in rows if r[1]['a'].dive),0.)
+    W=H=200; sc=420; sheet=Image.new('RGB',((W+4)*COUNT*K,(H+4)*2*K+24*K),'white'); D=ImageDraw.Draw(sheet); D.text((6*K,4*K),title+' (left hand above, right below)',fill=(20,20,30),font=FB(12))
+    for n in range(COUNT):
+        i=min(range(len(rows)),key=lambda q:abs(rows[q][0]-(down+OFF+n*step))); t,pl,b=rows[i]; Z=zs('a',pl['a'],t)
+        for m,s in enumerate(('left','right')):
+            q=next(z.centre for z in Z if z.zone==s+'_hand'); *_r,u=view(0,0,yaw,16,W,H,sc,0)
+            im,*_=render(i,yaw,16,W,H,sc,H/2-q[2]*u[2]*sc,q[:2]); ImageDraw.Draw(im).text((5*K,4*K),f"{t-down:+.2f}s",fill=(20,20,30),font=FB(11))
+            sheet.paste(im,(n*(W+4)*K,24*K+m*(H+4)*K))
     sheet.save(out)
 else:
     before,after=_ or (-.1,.85)

@@ -213,6 +213,8 @@ class BodyGeometryTests(unittest.TestCase):
                 posed=body_zones('p',diving,time)
                 for zone in posed:
                     self.assertGreaterEqual(_lowest(zone),-1e-12)
+                # Its hands may bend at the wrist where they meet the turf.
+                upright,posed=([z for z in zones if not z.zone.endswith('_hand')] for zones in (upright,posed))
                 for (a,b),(c,d) in zip(combinations(upright,2),combinations(posed,2)):
                     self.assertAlmostEqual(math.dist(a.centre,b.centre),math.dist(c.centre,d.centre))
             before=body_zones('p',diving,dive.landing_at-.00001)
@@ -377,7 +379,13 @@ class PlayerContactTests(unittest.TestCase):
         rows=self.run_pair(self.player(19.,34.,.8,0.,(20.6,34.),arms=(Reach('b',.1),None)),back,.7)
         first=next(t for t,p,_ in rows if any(h and h.held for h in p['a'].hands))
         felt=next(t for t,p,_ in rows if p['b'].aware)
-        self.assertTrue(first-.03<felt<=first+1e-9,(felt,first))       # as it comes onto it, not before
+        from physics_clock import body_zones, meeting
+        with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+            def gap(t,p):
+                hand=next(z for z in body_zones('a',p['a'],t) if z.zone=='left_hand')
+                return min(m[3]-hand.radius-z.radius for z in body_zones('b',p['b'],t) for m in meeting(hand,z,9.))
+            touch=next(t for t,p,_ in rows if t>.05 and gap(t,p)<.01)
+        self.assertTrue(touch-.02<felt<=touch+.02 and felt<=first+1e-9,(felt,touch,first))     # as its fingers come onto it, not before
         self.assertGreater(rows[-1][1]['b'].sure_of('a',rows[-1][0]),.9)
 
     def test_leaning_into_a_push_holds_more_ground(self):
@@ -640,7 +648,7 @@ class PlayerContactTests(unittest.TestCase):
                 self.assertEqual(bool(self.falls(rows,'a')),down)
 
     def test_a_fall_and_getting_up_are_continuous(self):
-        from physics_clock import body_zones
+        from physics_clock import body_zones, on_bone
         from unittest.mock import patch
         rows=self.run_pair(self.player(17.,34.,5.,0.,(60.,34.)),self.player(20.,34.,0.,0.,(20.,34.)),4.5)
         self.assertTrue(self.falls(rows,'a')+self.falls(rows,'b'))
@@ -656,8 +664,10 @@ class PlayerContactTests(unittest.TestCase):
                     lowest=min(lowest,next(z.centre[2] for z in zones if z.zone=='head')-held_up)
                     down=player.dive is not None
                     if down and before is not None:
-                        # No part of a falling body outruns a sprinter's foot.
-                        self.assertLess(max(math.dist(p.centre,q.centre) for p,q in zip(before,zones))*240,20.)
+                        # No part of a falling body outruns a sprinter's foot; a hand is
+                        # taken at the wrist, as it swings on that by itself.
+                        at=lambda z: on_bone(z,1.) if z.zone.endswith('_hand') else z.centre
+                        self.assertLess(max(math.dist(at(p),at(q)) for p,q in zip(before,zones))*240,20.)
                     before=zones
                 if self.falls(rows,key):
                     self.assertLess(lowest,.4)
@@ -2234,7 +2244,7 @@ class HandTests(unittest.TestCase):
         wrist=Wrist(tense=tense); out=[]
         for n in range(steps):
             t=n/240; at=tuple(a*math.sin(w*t+f) for a,w,f in push)
-            wrist=move_wrist(wrist,((0.,0.,1.4),(0.,0.,1.1),(.3+at[0],at[1],1.1+at[2])),'left',1.8,(1.,0.,0.),(0.,(0.,0.),.5,tense),1/240)
+            wrist=move_wrist(wrist,((0.,0.,1.4),(0.,0.,1.1),(.3+at[0],at[1],1.1+at[2])),'left',1.8,(1.,0.,0.),(0.,(0.,0.),.5,tense,0.),1/240)
             out.append(tuple(map(math.degrees,wrist.bend)))
         return out
 
@@ -2264,16 +2274,15 @@ class HandTests(unittest.TestCase):
     def _flops(self,preset,ball=(40.,20.)):
         """(degrees a jogger's left hand flops through, how curled and how turned down it is)."""
         import numpy as np
-        from movement import PhysicalPlayer, PlayerIntent
         import physics_clock as P
-        p=PhysicalPlayer((20.,34.,4.,0.),0.,PlayerIntent((80.,34.),0.,0.,4.),height=1.8,gait_style=preset); rows=[]
+        p=replace(PlayerContactTests().player(20.,34.,4.,0.,(80.,34.)),gait_style=preset); rows=[]
         with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
             players={'winger':p}
             for n in range(300):
                 before={k:P.with_gait(k,q,n/240) for k,q in players.items()}
-                after={k:q.advance(n/240,(n+1)/240,top=8.,accel=5.,lateral=8.,turn_rate=10.) for k,q in before.items()}
+                after={k:q.advance(n/240,(n+1)/240,**PlayerContactTests.limits) for k,q in before.items()}
                 near=after['winger'].position if ball is None else ball
-                players=P.press_players(after,(n+1)/240,1/240,before,dict(top=8.,accel=5.,lateral=8.,turn_rate=10.),near)
+                players=P.press_players(after,(n+1)/240,1/240,before,PlayerContactTests.limits,near)
                 rows.append(players['winger'].wrists[0])
         rows=rows[140:]; bends=np.degrees([w.bend for w in rows])
         return float(np.linalg.norm(bends.std(0))),rows[-1].curl,math.degrees(rows[-1].twist)
@@ -2285,6 +2294,46 @@ class HandTests(unittest.TestCase):
         # With the ball at its feet the loose player loosens up further.
         self.assertGreater(self._flops('loose_elbows',None)[0],1.1*loose[0])
         self.assertLessEqual(self._flops('powerful',None)[0],1.05*tight[0])
+
+    def test_a_grabbing_hand_opens_wide_then_shuts_and_a_guarding_one_spreads(self):
+        # Hands open widest about two thirds of the way there and close on
+        # what they take (Jeannerod 1984); fingers spread up to about 25 degrees.
+        from movement import Reach
+        t=PlayerContactTests()
+        def went(reach):
+            rows=t.run_pair(t.player(20.,34.,0.,0.,(20.,34.),arms=(reach,)*2),t.player(20.6,34.,0.,0.,(20.6,34.)),1.2)
+            return [(p['a'].wrists[0],p['a'].hands[0]) for _,p,_ in rows]
+        grab=went(Reach('b',0.,1.)); touch=next(n for n,(w,h) in enumerate(grab) if h and h.held)
+        before,after=grab[touch][0],grab[-1][0]
+        self.assertLess(before.curl,.35); self.assertGreater(max(w.spread for w,_ in grab[:touch+1]),.4)
+        self.assertGreater(after.curl,.8); self.assertLess(after.spread,.1); self.assertGreater(after.tense,.9)
+        guard=went(Reach('b',.1))[-1][0]
+        self.assertLess(guard.curl,.3); self.assertGreater(guard.spread,.6)
+        self.assertGreater(guard.spread,went(Reach('b',1.))[-1][0].spread)      # a flat shove spreads them less
+
+    def test_a_hand_that_goes_for_a_body_lands_on_it(self):
+        # It is not brushed aside by the very back it reaches for.
+        from movement import Reach
+        t=PlayerContactTests()
+        rows=t.run_pair(t.player(20.,34.,0.,0.,(20.,34.),arms=(Reach('b',0.,1.),)*2),t.player(20.55,34.,0.,0.,(20.55,34.)),.8)
+        for n in (0,1):
+            held=next((tm for tm,p,_ in rows if p['a'].hands[n] and p['a'].hands[n].held),9.)
+            self.assertLess(held,.25)
+
+    def test_no_two_players_hold_their_hands_alike(self):
+        from body import movement_style, GAIT_STYLES
+        from movement import BodyPose
+        styles=[movement_style(f'p{n}','textbook') for n in range(40)]
+        # Braced, some open their hands and some make fists.
+        self.assertLess(min(s.hand_brace for s in styles),.3); self.assertGreater(max(s.hand_brace for s in styles),.6)
+        t=PlayerContactTests(); far=t.player(60.,10.,0.,0.,(60.,10.)); low=BodyPose(0.,(.1,.35),(.2,.25),((.05,.25),(.05,-.25)),.12)
+        def curls(name):
+            rows=t.run_pair(t.player(20.,34.,0.,0.,(20.,34.),pose=low),far,1.5,lambda n,p: {**p,'a':replace(p['a'],gait=replace(p['a'].gait,style=movement_style(name,'textbook')))} if p['a'].gait else p)
+            return [[w.curl for w in p['a'].wrists] for _,p,_ in rows][-120:]
+        one,other=(curls(f'p{n}') for n in (min(range(40),key=lambda n: styles[n].hand_brace),max(range(40),key=lambda n: styles[n].hand_brace)))
+        self.assertGreater(other[-1][0]-one[-1][0],.3)
+        self.assertGreater(abs(one[-1][0]-one[-1][1]),.005)          # its two hands differ
+        self.assertGreater(max(c[0] for c in one)-min(c[0] for c in one),.005)     # and are never quite still
 
     def test_fingers_open_rest_and_close(self):
         from body import fingers, HAND_LENGTH

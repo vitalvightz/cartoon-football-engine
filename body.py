@@ -405,12 +405,15 @@ FINGERS = ((.17, .17, .13), (.21, .12, .10), (.235, .14, .115), (.22, .135, .11)
 ACROSS = (.17, .14, .045, -.05, -.14)
 # How far their three joints bend open, at rest (Lee & Jung 2014) and in a fist.
 CURLS = ((0., 5., 0.), (45., 40., 10.), (85., 100., 70.))
+# How far out of line each goes to spread (a knuckle gives about 25 degrees,
+# none once it is bent; Physiopedia).
+SPREADS = tuple(map(math.radians, (25, 20, 5, -10, -25)))
 # How far a wrist bends back, forward, to the thumb and to the little finger
 # (circled, it stays in the oval these make); how far a forearm twists either
 # way; and how far off what the hand lies flat on that leaves the wrist.
-WRIST = tuple(map(math.radians, (80, 75, 20, 31)))
+WRIST_RANGE = tuple(map(math.radians, (80, 75, 20, 31)))
 TWIST = math.radians(90)
-WRIST_OFF = THICK['hand'][0]+.0625*math.cos(WRIST[0])
+WRIST_OFF = THICK['hand'][0]+.0625*math.cos(WRIST_RANGE[0])
 # A hand swings from its wrist like a weight this far off (share of stature:
 # .0034 kg m^2 for .46 kg), held by muscles of 1.2 N m/rad when loose and 26
 # locked, over that inertia; its damping, of critical (.2 measured loose, the
@@ -493,7 +496,7 @@ def lay_hand(joints, side, forward, palm, fingers):
     up = _square(tuple(f-p for f,p in zip(fingers, palm)), along)
     twist = max(-TWIST, min(TWIST, math.atan2(sum(a*b for a,b in zip(up, thumb)), sum(a*b for a,b in zip(up, back)))))
     bend = _hand_bend(forearm_frame(joints, side, forward, twist), fingers)
-    over = math.hypot(bend[0]/WRIST[bend[0] < 0], bend[1]/WRIST[2+(bend[1] < 0)])
+    over = math.hypot(bend[0]/WRIST_RANGE[bend[0] < 0], bend[1]/WRIST_RANGE[2+(bend[1] < 0)])
     return twist, tuple(b/max(1., over) for b in bend)
 
 
@@ -501,15 +504,15 @@ def move_wrist(wrist, joints, side, height, forward, wants, dt):
     """A ``Wrist`` a tick later. The hand has its own weight: it is left
     behind as the forearm swings, and muscles, stiffer the more they are
     tensed, bring it back to where it is wanted: ``wants`` is (twist, bend,
-    curl, tense)."""
+    curl, tense, spread)."""
     from dataclasses import replace
     def near(now, goal, up, down=None): return max(now-(down or up)*dt, min(now+up*dt, goal))
-    twist, bend, curl, tense = wants
+    twist, bend, curl, tense, spread = wants
     twist = near(wrist.twist, max(-TWIST, min(TWIST, twist)), TWISTS)
     tense = near(wrist.tense, tense, TENSES, EASES)
     frame = forearm_frame(joints, side, forward, twist); at = joints[2]
     rest = _hand_way(frame, bend)
-    kept = dict(twist=twist, tense=tense, curl=near(wrist.curl, curl, CLOSES), rest=rest, at=at)
+    kept = dict(twist=twist, tense=tense, curl=near(wrist.curl, curl, CLOSES), spread=near(wrist.spread, spread, CLOSES), rest=rest, at=at)
     if wrist.way is None:
         return replace(wrist, bend=bend, way=rest, **kept)
     goes = tuple((a-b)/dt for a,b in zip(at, wrist.at))
@@ -525,7 +528,7 @@ def move_wrist(wrist, joints, side, height, forward, wants, dt):
     way = free = _unit(tuple(w+v*dt for w,v in zip(way, rate)))
     # The joint stops it at the edge of its range, the turf above itself.
     now = _hand_bend(frame, way)
-    over = math.hypot(now[0]/WRIST[now[0] < 0], now[1]/WRIST[2+(now[1] < 0)])
+    over = math.hypot(now[0]/WRIST_RANGE[now[0] < 0], now[1]/WRIST_RANGE[2+(now[1] < 0)])
     if over > 1: now = tuple(b/over for b in now); way = _hand_way(frame, now)
     thick = THICK['hand'][0]*height; flat = _off_turf(way, at, height, thick, hand_reach(kept['curl'])*height-thick, forward)
     if flat != way: way = flat; now = _hand_bend(frame, way)
@@ -548,10 +551,11 @@ def with_hands(zones, height, forward, wrists):
     return tuple(out)
 
 
-def fingers(zones, side, height, forward, curl, twist=0.):
-    """A posed hand's thumb and four fingers, each its joints from knuckle to tip."""
+def fingers(zones, side, height, forward, curl, twist=0., fan=0., spread=0.):
+    """A posed hand's thumb and four fingers, each its joints from knuckle to
+    tip, each finger curled ``fan`` more than the one before (at rest)."""
     joints = arm_joints(zones, side); hand = next(z for z in zones if z.zone == side+'_hand')
-    long = HAND_LENGTH*height; way = _unit(tuple(-a for a in hand.axis)); wrist = joints[2]
+    long = HAND_LENGTH*height; spread *= 1-curl; way = _unit(tuple(-a for a in hand.axis)); wrist = joints[2]
     along, back, thumb = forearm_frame(joints, side, forward, twist)
     # The hand's own back and thumb, as the wrist's bend carried them.
     turn = _cross(along, way); on = sum(a*b for a,b in zip(along, way))
@@ -559,11 +563,11 @@ def fingers(zones, side, height, forward, curl, twist=0.):
     back, thumb = carried(back), carried(thumb)
     out = []
     for n,(parts,across) in enumerate(zip(FINGERS, ACROSS)):
-        if n: at, ahead, bends = tuple(w+long*(KNUCKLES*h+across*t) for w,h,t in zip(wrist, way, thumb)), way, finger_bends(curl)
+        if n: at, ahead, bends = tuple(w+long*(KNUCKLES*h+across*t) for w,h,t in zip(wrist, way, thumb)), tuple(math.cos(SPREADS[n]*spread)*h+math.sin(SPREADS[n]*spread)*t for h,t in zip(way, thumb)), finger_bends(max(0., min(1., curl+fan*(n-2)*4*curl*(1-curl))))
         else:
             # The thumb leaves the palm near the wrist, out and a little in front of it.
             at = tuple(w+long*(.16*h+.1*t) for w,h,t in zip(wrist, way, thumb))
-            ahead = _unit(tuple(h+(.75-.45*curl)*t-.5*curl*b for h,t,b in zip(way, thumb, back))); bends = (0., .5*curl, .6*curl)
+            ahead = _unit(tuple(h+(.75-.45*curl+.5*spread)*t-.5*curl*b for h,t,b in zip(way, thumb, back))); bends = (0., .5*curl, .6*curl)
         finger, turned = [at], 0.
         down = _unit(_square(tuple(-b for b in back), ahead))
         for length,bent in zip(parts, bends):
@@ -959,6 +963,13 @@ class Style:
     hand_curl: float = .45
     hand_back: float = math.radians(16)
     hand_turn: float = math.radians(20)
+    # How closed they go as it braces (some open them, some make fists), how
+    # much more closed the left is than the right, how much more each finger
+    # curls than the one before, and how much all that wanders.
+    hand_brace: float = .45
+    hand_uneven: float = 0.
+    hand_fan: float = .08
+    hand_wander: float = .06
 
 
 STYLE = Style()
@@ -984,7 +995,8 @@ STYLE_SPREAD = dict(
     # flopping, as each one likes; seen in photos, nowhere measured. Only
     # the wrist's rest is (16 back; Lee & Jung 2014).
     hand_tone=(.35, .12, 2.), hand_curl=(.45, .15, 2.),
-    hand_back=(math.radians(16), math.radians(10), 2.), hand_turn=(math.radians(20), math.radians(20), 2.))
+    hand_back=(math.radians(16), math.radians(10), 2.), hand_turn=(math.radians(20), math.radians(20), 2.),
+    hand_brace=(.45, .2, 2.), hand_uneven=(0., .08, 2.), hand_fan=(.08, .035, 2.), hand_wander=(.06, .025, 2.))
 MAX_ASYMMETRY = .25
 
 

@@ -964,6 +964,7 @@ class Wrist:
     bend: tuple = (math.radians(16),0.)     # (back, to the thumb's side), radians
     twist: float = 0.               # of the forearm from thumb up, + palm down
     curl: float = .5                # of the fingers: 0 straight, .5 at rest, 1 a fist
+    spread: float = 0.              # of the fingers: 0 side by side, 1 as wide as they go
     tense: float = 0.               # 0 loose, 1 locked
     # Where the hand points in the world and how fast that turns, where its
     # rest is, and where the wrist was and how fast it went, a tick ago.
