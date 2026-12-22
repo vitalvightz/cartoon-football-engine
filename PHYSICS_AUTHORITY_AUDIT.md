@@ -635,7 +635,15 @@ Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), 
 - Causes, each fixed where it arose: a hop still held the foot up when it landed; a hurried swing had no limit once both feet were off the turf; a falling body went on following its stride's plan as it slowed and turned, which moved the feet about; the knee and elbow flipped over when a foot or hand passed close to its own hip or shoulder; a shoulder at the edge of its range jumped to another pose.
 - Now a falling player's feet stay where they were, or swing on for about .05 s and drop. His hands go round the front of the shoulder, and an arm he lies on tucks in. Hips sinking past the knees are a fall even with a foot down, since the knee is then on the turf.
 - Side effect: clipped runners fall more often (table above), because their legs no longer come through faster than legs can to save them. No target was set for that.
-- Left: one 49 m/s frame as a foot trapped a metre ahead in a pile comes free, one 41 m/s elbow in the longest roll, and swings of 21-28 m/s after a clip.
+- The 49 m/s frame was one of many: the same pile from 20 slightly different starts gave 38 frames above 20 m/s, the fastest 100. Now 11, the fastest 35; the 25 scenes give 65, the fastest 28. Causes: a swinging boot caught again snapped back to the way it pointed when it left the turf; a planted foot the body had left out of reach lifted from its old place instead of where the leg had it; a boot turned the long way round as the body turned past it; a rolling man's hands jumped to each new place they were wanted, and his elbow flipped when that was up behind his back. Hands now travel there at 6 m/s at most, round the front (an estimate), and no further back than straight up (AAOS shoulder range).
+- Left: swings of 20-28 m/s after a clip or in a slide, and one 35 m/s foot as a fall starts.
+
+### Running on in a crouch after a clip
+
+- Was: of 24 sprints clipped at 7-9 m/s, 14 caught a leg and stayed up but for one. Six of those ran with the hips over 15 cm low for more than .3 s, the longest .78 s. At 9 m/s a foot is down for about .08 s, so holding the body up already takes about 4.1 of the 4.5 body weights a leg can push.
+- Now a runner whose hips are too low keeps each foot down for as long as the leg reaches, pushes off both when both land together, and slows to a speed at which its legs can raise it (`body.rising_speed`). No leg is stronger. After a trip people push up off the support leg and rise over the next steps (Pijnappels et al. 2004; Debelle et al. 2020).
+- Same 24: two over .3 s (.33 and .59), one fall, as before. Plain running at 3-9 m/s is never slowed. Knocks at .5-2 m/s still fell nobody, and at 3 m/s still do.
+- Left: the .59 s case rises over three steps with its balance still upset. Caught by both feet, the runner draws both knees up together, and its arms stay close to its running swing.
 
 ### Knowing who is behind
 

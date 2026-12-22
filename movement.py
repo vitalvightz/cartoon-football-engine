@@ -424,6 +424,8 @@ class Dive:
     # Where its feet were as its legs went, left and right: (ankle, how fast it
     # was swinging), from the body, or the turf (no speed) for one on it.
     feet: tuple = ()
+    # Where a fall's hands are going, left and right: (forward, left, up) m from the shoulder.
+    hands: tuple = ()
 
     def __post_init__(self):
         if (len(self.direction)!=2 or len(self.push)!=2 or not all(math.isfinite(x) for x in
@@ -996,6 +998,14 @@ class PhysicalPlayer:
             if self.sway is not None:
                 # Leaning into a body, the feet push harder than they run.
                 limits.update({name:max(limits[name],min(self.bracing,self.grip*GRAVITY)) for name in feet})
+            if self.dive is None and self.jump is None:
+                # Its hips knocked low, it slows until its legs can raise them.
+                from body import rising_speed
+                slower=rising_speed(self.gait,self.position,self.state[2:],self.facing,self.height)
+                if slower is not None and slower<limits['top']:
+                    # It brakes as hard as it could at this speed before.
+                    if limits.get('brake_taper'): limits['brake_taper']*=min(1.,math.hypot(*self.state[2:])/limits['top'])**2
+                    limits.update({name:min(limits[name],slower) for name in ('top','side_speed','back_speed') if limits.get(name) is not None})
             # A leg already giving all it has to hold the body up has nothing
             # left to drive it along with. (Braking and landing legs bear more.)
             if load and feet:
@@ -1411,8 +1421,10 @@ class PhysicalPlayer:
         slow=self.step_slowness/self.freshness
         feet=()
         if gait is not None:
-            from body import _rate, gait_foot, pelvis_drop
+            from body import _rate, gait_foot, left_at, pelvis_drop
             body=self.position,self.stride_velocity,self.facing,self.height,time
+            # A foot the body has already left out of reach has come along.
+            gait=replace(gait,**{side:replace(getattr(gait,side),anchor=left_at(gait,side,*body)) for side in ('left','right') if getattr(gait,side).lift is None})
             def ankle(side,gait): return gait_foot(gait,side,*body,pelvis_drop(gait,*body))[0]
             for side in ('left','right'):
                 at,swings=ankle(side,gait),None
@@ -1427,7 +1439,7 @@ class PhysicalPlayer:
                   tip_rate=over,acts=math.tau*(ACTS*self.theatre*min(1.,speed/SPRINT_FALL)+GOES_WITH*clamp((speed-ROLLS[1])/(SPRINT_FALL-ROLLS[1]),0.,1.))*random.Random(repr((time,self.state))).uniform(.5,1.5),get_up=GET_UP*slow,
                   bent=1. if gait is not None and gait.left.lift is not None else -1.,feet=feet)
         control=self.control if self.control is not None and self.control.ready_at<=time else None
-        return replace(self,sway=None,dive=fall,control=control)
+        return replace(self,sway=None,dive=fall,control=control,gait=gait)
 
     def _tumble(self, start, end):
         """A falling body's own way from ``start`` to ``end``: over the turf,
@@ -1525,6 +1537,15 @@ class PhysicalPlayer:
         if after.gait is None or end-start < 1e-12:     # nothing but rounding left
             return after
         after=self._gait_stepped(after,start,end)
+        for side in ('left','right'):
+            # A swinging boot comes round with the body, the way that turned.
+            foot=getattr(after.gait,side)
+            if foot.lift is None or foot.yaw is None: continue
+            behind=math.remainder(foot.yaw-after.facing,math.tau)
+            if abs(behind)>math.pi/2: after=replace(after,gait=replace(after.gait,**{side:replace(foot,yaw=after.facing+math.copysign(math.pi/2,behind))}))
+        if after.dive is not None and after.dive.fall:
+            from physics_clock import hands_led
+            after=replace(after,dive=replace(after.dive,hands=hands_led(after,end,end-start)))
         return replace(after,gait=self._throw_arms(after.gait,start,end))
 
     def _throw_arms(self, gait, start, end):

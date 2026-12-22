@@ -293,6 +293,24 @@ def _between(origin, one, other, share):
     return tuple((math.sin((1-share)*turn)*u+math.sin(share*turn)*v)/math.sin(turn) for u,v in zip(a, b))
 
 
+# The middle of where hands reach: (ahead, outward, up) from the shoulder. No
+# arm goes to its other end, up behind the back; they stop about this far
+# round, which is straight up (the shoulder flexes 180°, AAOS).
+OUT_FRONT, REACH_ROUND = (.81, .41, -.42), 1.95
+# How an elbow hangs below an arm held out: down, a little out and back.
+ELBOW_HANGS = (-.3, .6, -1.)
+
+
+def in_front(point, side):
+    """A hand's place (ahead, left, up) from its shoulder, brought round to where arms go."""
+    first = (OUT_FRONT[0], OUT_FRONT[1]*(1 if side == 'left' else -1), OUT_FRONT[2])
+    size = max(1e-9, math.hypot(*point))
+    along = max(-1., min(1., sum(p*f for p,f in zip(point, first))/size))
+    if math.acos(along) <= REACH_ROUND: return tuple(point)
+    across = tuple(p/size-along*f for p,f in zip(point, first)); wide = max(1e-9, math.hypot(*across))
+    return tuple(size*(math.cos(REACH_ROUND)*f+math.sin(REACH_ROUND)*a/wide) for f,a in zip(first, across))
+
+
 def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
     """Repose existing arm spheres from shoulder, elbow and hand targets.
 
@@ -398,7 +416,7 @@ def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
             # Reaching out, the elbow hangs below the arm, a little out and
             # back. That turns evenly with the arm wherever it reaches, all but
             # up behind the back, where no arm goes.
-            out_front, hangs = ((.81, .41, -.42), (-.3, .6, -1.))
+            out_front, hangs = (OUT_FRONT, ELBOW_HANGS)
             axis = tuple(q-p for p,q in zip(shoulder, point)); size = max(1e-9, math.hypot(*axis))
             axis = tuple(v/size for v in axis)
             first, pole = (tuple(a*f+b*o+c*u for f,o,u in zip((*forward[:2], 0.), outward, (0., 0., 1.))) for a,b,c in (out_front, hangs))
@@ -409,9 +427,22 @@ def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
             wrist = tuple(e+v for e,v in zip(bent, _between((elbow, there[0]), wrist, there[1], share)))
             elbow = bent
         if aside and side in aside:
-            held = tuple(e-s for e,s in zip(elbow, shoulder))
+            # The elbow keeps to its side of the arm as the hand is moved: its
+            # plane turns evenly with the line from shoulder to hand.
+            def line(point):
+                away = tuple(p-s for p,s in zip(point, shoulder)); size = max(1e-9, math.hypot(*away))
+                return tuple(v/size for v in away)
+            before = line(wrist)
+            held = tuple(e-s for e,s in zip(elbow, shoulder)); along = sum(h*b for h,b in zip(held, before))
+            held = tuple(h-along*b for h,b in zip(held, before))
+            # A straight arm has no side for its elbow yet: pushed, it bends to hang.
+            hang = tuple(ELBOW_HANGS[0]*f+ELBOW_HANGS[1]*o+ELBOW_HANGS[2]*u for f,o,u in zip((*forward[:2], 0.), outward, (0., 0., 1.)))
+            along = sum(h*b for h,b in zip(hang, before)); much = min(.1, math.hypot(*aside[side]))
+            held = tuple(h+much*(v-along*b) for h,v,b in zip(held, hang, before))
             def given(share):
-                return solve_limb(shoulder, tuple(w+share*v for w,v in zip(wrist, aside[side])), held, upper, lower, max_bend=ELBOW_FLEXION)
+                to = tuple(w+share*v for w,v in zip(wrist, aside[side])); after = line(to)
+                carry = sum(h*a for h,a in zip(held, after))/max(1e-3, 1+sum(b*a for b,a in zip(before, after)))
+                return solve_limb(shoulder, to, tuple(h-carry*(b+a) for h,b,a in zip(held, before, after)), upper, lower, max_bend=ELBOW_FLEXION)
             low, high = 0., 1.
             if allowed(given(1.)[0]): low = 1.
             else:
@@ -1146,6 +1177,18 @@ def leg_bears(gait, side, direction, push, position, velocity, facing, height, s
     return 1/worst if worst else math.inf
 
 
+def left_at(gait, side, position, velocity, facing, height, time):
+    """Where a planted foot leaves the turf: its place on it, or as far
+    towards that as its leg still reaches, once the body has gone from it."""
+    anchor = getattr(gait, side).anchor
+    drop = pelvis_drop(gait, position, velocity, facing, height, time)
+    pelvis = current_pelvis(gait, math.hypot(*velocity), height)
+    hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)-drop)
+    ankle, _ = gait_foot(gait, side, position, velocity, facing, height, time, drop)
+    _, held = solve_leg(hip, ankle, ankle_height(height), THIGH*height, SHIN*height, (*_frame(facing)[0], 0.), side)
+    return tuple(p+h-a for p,h,a in zip(anchor, held, ankle))
+
+
 def catch_foot(gait, side, normal, position, velocity, facing, height, time, swept=None):
     """The gait once something stops a swinging foot or sweeps a planted one
     away. ``normal`` points from the obstacle to the foot: a foot
@@ -1164,13 +1207,15 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
         if rate:
             # Out of rhythm, it does not hurry the other leg.
             land = min(land, gait.phase+rate*gait.swing)
-        return replace(gait, **{side: replace(foot, lift=gait.phase, land=land, landed=None, pitch=pitch)})
-    point, _, z = _foot_path(gait, side, position, velocity, facing, height, time, True)
+        anchor = left_at(gait, side, position, velocity, facing, height, time)
+        return replace(gait, **{side: replace(foot, anchor=anchor, lift=gait.phase, land=land, landed=None, pitch=pitch)})
+    # Its next swing starts turned the way it is now.
+    point, yaw, z = _foot_path(gait, side, position, velocity, facing, height, time, True)
     # However often it is caught, thigh level and knee folded is as high as it goes.
     z = min(z, (HIP-SHIN*math.sin(KNEE_FLEXION))*height-drop)
     if swept is not None:
         point = tuple(p+swept*n for p,n in zip(point, normal))
-        return replace(gait, **{side: replace(foot, anchor=point, lift=gait.phase, land=gait.phase+(rate*gait.swing or .25), pitch=pitch, caught=z)})
+        return replace(gait, **{side: replace(foot, anchor=point, yaw=yaw, lift=gait.phase, land=gait.phase+(rate*gait.swing or .25), pitch=pitch, caught=z)})
     planned = landing_point(gait, side, position, velocity, facing, height, max(0., foot.land-gait.phase)/rate)
     off = tuple(a-b for a,b in zip(point, planned))
     if sum(a*n for a,n in zip(off, normal)) <= 0:
@@ -1178,7 +1223,7 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
     # Stopped dead, it was going to come down where it is until the leg
     # brings it on: lifted over early in its swing, put down short late in
     # it, for want of time (Eng et al. 1994).
-    return replace(gait, **{side: replace(foot, anchor=point, lift=gait.phase, land=max(foot.land, gait.phase+1e-6), pitch=pitch, caught=z,
+    return replace(gait, **{side: replace(foot, anchor=point, yaw=yaw, lift=gait.phase, land=max(foot.land, gait.phase+1e-6), pitch=pitch, caught=z,
                                           astray=tuple(a+o for a,o in zip(foot.astray, off)), astray_rate=(0., 0.))})
 
 
@@ -1282,7 +1327,12 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
             return math.dist(feet[side].anchor, touchdown(replace(gait, posture=posture), side, position, velocity, facing, height, end))
         side = max(SIDES, key=lambda s: (not holding(s[0]), away(s[0])))
         return side if away(side[0]) > SOLE_STEP*height and not holding(side[0]) else None
-    if speed and not startled and all(feet[s].lift is None and used(s, feet[s]) > 0 for s,_ in SIDES):
+    # A runner whose hips are too low pushes for as long as its leg reaches,
+    # whatever its rhythm.
+    low = duty < .5 and rising_speed(gait, position, velocity, facing, height) not in (None, speed)
+    # With both feet under it, it pushes off both.
+    if speed and not startled and all(feet[s].lift is None and used(s, feet[s]) > 0 for s,_ in SIDES) and not (
+            low and max(used(s, feet[s]) for s,_ in SIDES) < behind_limit):
         # Gait initiation: a body moving past both planted feet steps off
         # with the foot whose turn comes first; the rhythm starts there. Going
         # sideways that is the lead foot: closing the other would trip it.
@@ -1357,7 +1407,7 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
             # ground with both feet on its own rhythm; running has a flight phase.
             ends = (not startled and math.floor(gait.phase-at-duty_before) < math.floor(phase-at-duty)
                     and (duty < .5 or other.lift is None)
-                    and not (duty >= .5 and holding(side)))
+                    and not (duty >= .5 and holding(side)) and not low)
             behind = used(side, foot)
             if ends:
                 foot = Foot(foot.anchor, phase, at+math.ceil(phase-at), foot.yaw)
@@ -1427,7 +1477,11 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
             # It leaves or meets the turf at the pitch it had.
             pitch = gait_foot(was, side, tuple(p-v*dt for p,v in zip(position, velocity)), was.velocity, facing, height, start,
                               pelvis_drop(was, position, was.velocity, facing, height, start))[1]
-            new = replace(new, **{side: replace(feet[side], pitch=pitch)})
+            anchor = feet[side].anchor
+            if feet[side].lift is not None:
+                # One the body has left out of reach has come along with its leg.
+                anchor = left_at(was, side, tuple(p-v*dt for p,v in zip(position, velocity)), was.velocity, facing, height, start)
+            new = replace(new, **{side: replace(feet[side], pitch=pitch, anchor=anchor)})
             # A foot that was about to push off, left to stand alone, rolls flat again.
             other = 'right' if side == 'left' else 'left'
             if feet[side].lift is not None and feet[other].lift is None and _pre_swing(was, other, was.velocity, height, start):
@@ -1797,7 +1851,7 @@ def _foot_path(gait, side, position, velocity, facing, height, time, reachable=F
         left = max(0., foot.land-gait.phase)/rate if rate else 0.
         aim = touchdown(gait, side, position, velocity, facing, height, time, left)
         then = tuple(p+v*left for p,v in zip(position, velocity))
-        plan = landing_point(gait, side, then, velocity, facing, height, 0.)
+        plan = own_side(landing_point(gait, side, then, velocity, facing, height, 0.), side, then, velocity, facing, height)
         x, y = (p+w*(a-q) for p,a,q in zip((x, y), aim, plan))
     if gait.hop and foot.caught is None:
         z += max(0., gait.hop[1]-z)*hop_raise(gait, position, velocity, facing, height, time)
@@ -1990,6 +2044,37 @@ def running_level(gait, position, velocity, facing, height, slowing, leg):
 # The most one leg pushes the ground with: peak vertical forces reach 3.6 BW
 # running and 4.2 BW hopping on one leg at top speed (Weyand et al. 2010).
 LEG_FORCE = 4.5
+
+
+def rising_speed(gait, position, velocity, facing, height):
+    """The fastest a runner whose hips are too low can go and still bring them
+    up over its next step, or None if they are not too low.
+
+    The faster it runs the shorter each foot is down, so the harder it pushes
+    only to stay up; what is left of LEG_FORCE raises it. After a trip people
+    push themselves back up over the next steps (Pijnappels et al. 2004;
+    Debelle et al. 2020).
+    """
+    speed = math.hypot(*velocity)
+    if gait.rise is None or gait.hop or not speed: return None
+    def step(v):
+        _, period, duty = gait_timing(v, height, gait.style)
+        return period/2, duty*period
+    time, contact = step(speed)
+    if contact >= time: return None
+    leg = stance_leg(speed, height, gait.style)
+    level = running_level(gait, position, velocity, facing, height, braking(gait.lean, velocity, facing, height, gait.style), leg)
+    # Every step the hips also dip a little as the leg takes the landing.
+    low = -gait.rise[0]-level-GRAVITY*(time-contact)/2*contact/2
+    if low <= 0: return None
+    while speed > 0:
+        time, contact = step(speed)
+        # A contact's force is near a half sine: its peak is pi/2 of its mean.
+        if contact >= time or math.pi/2*time/contact*(1+2*low/(GRAVITY*time*time)) <= LEG_FORCE: return speed
+        speed -= .1
+    return None
+
+
 # How fast a walker's legs take up a change of the height they aim for: the
 # critically damped rate that gives a 1.4 m/s walk its measured 4.5-5 cm of
 # travel and 25° of loading-response knee flexion.
@@ -2084,17 +2169,20 @@ def step_rise(gait, rise, position, velocity, facing, height, time, dt):
         slowing = braking(gait.lean, velocity, facing, height, gait.style)
         ahead, behind = (abs(sum(r*u for r,u in zip(reach, velocity)))/speed
                          for reach in contact_travel(gait, velocity, facing, height, slowing, leg))
+        low = rising_speed(replace(gait, rise=rise), position, velocity, facing, height) not in (None, speed)
         def left(side, at):
             foot = getattr(gait, side)
             hip = tuple(p+o for p,o in zip(position, _foot_offset(side, facing, height, velocity)))
             back = -sum((a-h)*u for a,h,u in zip(foot.anchor, hip, velocity))/speed
-            return max(dt, min((behind-back)/speed, ((at+duty-gait.phase) % 1)*period))
+            return max(dt, (behind-back)/speed if low else min((behind-back)/speed, ((at+duty-gait.phase) % 1)*period))
         side, at = max(planted, key=lambda s: left(*s))
         remaining = left(side, at)
         foot, other = getattr(gait, side), gait.right if side == 'left' else gait.left
         elapsed = time-foot.landed if foot.landed is not None else (ahead+behind)/speed-remaining
         elapsed = min((ahead+behind)/speed, max(dt/2, elapsed))
         flight = min(MAX_FLIGHT, max(0., (other.land-gait.phase)*period-remaining)) if other.lift is not None else 0.
+        usual = (.5-duty)*period
+        if low and other.lift is None: flight = min(MAX_FLIGHT, usual)
         level = -running_level(gait, position, velocity, facing, height, slowing, leg)
         off = max(GRAVITY*flight/2, gait.hop[0] if gait.hop and len(gait.hop) == 2 else 0.)
         # Hopping, its leg straightens as hard as it can, wherever that takes it.
@@ -2103,7 +2191,9 @@ def step_rise(gait, rise, position, velocity, facing, height, time, dt):
         # rather than springing up and floating to its height: over the
         # take-off speed, it rises only as fast as a walker's legs would
         # take up that change of height at the most (VAULT_RATE).
-        fastest = off+VAULT_RATE/math.e*max(0., level-z)
+        # Knocked low, a runner may push off as fast as brings it back to its
+        # height by the next landing.
+        fastest = off+max(0., level-z)*(max(VAULT_RATE/math.e, 1/max(usual, flight)) if low else VAULT_RATE/math.e)
         force += running*min(push, GRAVITY+(fastest-v)/dt)
     force = max(0., min(LEG_FORCE*GRAVITY*len(planted), force))
     a = force-GRAVITY

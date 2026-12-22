@@ -681,6 +681,36 @@ class PlayerContactTests(unittest.TestCase):
                     longest=max(longest,low)
                 self.assertLess(longest/240,.25,key)
 
+    def test_a_sprinter_knocked_low_pushes_itself_back_up(self):
+        # Clipped, it lands low with both feet at once and pushes off both,
+        # rather than running on in a crouch.
+        from body import steady_gait
+        a=self.player(20.,34.,9.,0.,(120.,34.)); gait=steady_gait(a.position,(9.,0.),0.,a.height,0.,0.)
+        right=replace(gait.right,anchor=(20.1,33.9),lift=None,land=0.,yaw=0.,landed=0.)
+        a=replace(a,gait=replace(gait,right=right,rise=(-.25,-1.5,1.,-.25)),capacity=dict(self.limits,top=9.))
+        rows=self.run_pair(a,self.player(20.,60.,0.,0.,(20.,60.)),1.)
+        self.assertFalse(any(players['a'].dive for _,players,_ in rows))
+        self.assertLess(sum(players['a'].gait.rise[0]<-.15 for _,players,_ in rows)/240,.5)
+
+    def test_limbs_tangled_in_a_pile_come_free_no_faster_than_limbs_move(self):
+        # Trapped feet keep the way they point as they are caught and lift
+        # from where the leg has them; a rolling man's hands travel.
+        from physics_clock import body_zones
+        from unittest.mock import patch
+        from movement import BodyPose
+        for speed,aside,seconds in ((4.5,-.04,1.3),(6.,.12,1.4)):
+            still=replace(self.player(20.,34.,0.,0.,(20.,34.),math.pi/2),pose=BodyPose(math.pi/2,(.1,.35),(.2,.25),((.05,.25),(.05,-.25)),.12))
+            runner=self.player(20.62+speed*.7,34.+aside,-speed,0.,(12.,34.+aside),math.pi,mass=76.01)
+            runner=replace(runner,capacity=dict(self.limits,accel=5.5,top=speed,side_speed=min(speed,self.limits['side_speed']),back_speed=min(speed,self.limits['back_speed'])))
+            rows=self.run_pair(still,runner,seconds)
+            with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
+                for key in 'ab':
+                    was=None
+                    for t,players,_ in rows:
+                        zones=body_zones(key,players[key],t)
+                        if was: self.assertLess(max(math.dist(x.centre,y.centre) for x,y in zip(was,zones))*240,35.,(speed,key,round(t,3)))
+                        was=zones
+
     def test_slides_go_along_the_turf_each_in_its_own_way(self):
         # Seat and folded thigh on the ground and the feet low; the further
         # the ball, the further back the body lies, and either leg leads.

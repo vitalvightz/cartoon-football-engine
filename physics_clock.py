@@ -4,7 +4,7 @@ from types import MappingProxyType
 from collections.abc import Mapping
 import math
 from itertools import combinations
-from body import movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, arm_joints, footing, _settle, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE, FOOT, HIP, HIP_JOINT, ANKLE_PLANTARFLEXION, THIGH, SHIN, SHOULDER, trunk_axis
+from body import movement_style, pelvis_turn, current_pelvis, trunk_turn, bounded_lean, connected_leg, connected_arms, in_front, arm_joints, footing, _settle, UPPER_ARM, FOREARM, arm_swing, foot_point, foot_yaw, pelvis_drop, gait_foot, steady_gait, ankle_height, BOOT_SOLE, FOOT, HIP, HIP_JOINT, ANKLE_PLANTARFLEXION, THIGH, SHIN, SHOULDER, trunk_axis
 import zlib
 
 # Experimental geometry; enable only in isolated validation.
@@ -808,8 +808,31 @@ def round_front(shoulder,one,other,share,forward):
     return tuple(s+(near+share*(far-near))*w/size for s,w in zip(shoulder,way))
 
 
-def fall_arms(zones,player,time,frame,shift):
-    """Each hand on its way to the turf, where its shoulder comes down."""
+def hands_led(player,time,dt):
+    """A falling player's hands a tick later (Dive.hands): on their way to
+    where each is wanted, round the shoulder, no faster than arms go."""
+    out=[]; wanted=body_zones('faller',player,time,wanted=True)
+    for n,side in enumerate(('left','right')):
+        shoulder,goal=wanted[side]
+        to=in_front(_in_frame(player.facing,tuple(g-s for g,s in zip(goal,shoulder))),side)
+        if player.dive.hands:
+            was=player.dive.hands[n]
+            near,far=(max(1e-6,math.hypot(*v)) for v in (was,to))
+            a,b=[v/near for v in was],[v/far for v in to]
+            turn=lambda: math.acos(clamp(sum(u*v for u,v in zip(a,b)),-1.,1.))
+            # Right behind where it is, the way round is by the front.
+            if turn()>3.: b=[1.,0.,0.]
+            angle=turn(); share=min(1.,GIVE_SPEED*dt/max(1e-9,math.hypot(angle*(near+far)/2,far-near)))
+            if share<1. and 1e-6<angle<math.pi-1e-6:
+                long=near+share*(far-near)
+                to=[long*(math.sin((1-share)*angle)*u+math.sin(share*angle)*v)/math.sin(angle) for u,v in zip(a,b)]
+        out.append(in_front(to,side))
+    return tuple(out)
+
+
+def fall_arms(zones,player,time,frame,shift,wanted=False):
+    """Each hand on its way to the turf, where its shoulder comes down, or
+    with ``wanted`` (its shoulder, where it should be by now)."""
     dive=player.dive; h=player.height; hip=(*player.position,HIP_CENTRE*h)
     low=(*hip[:2],hip[2]+shift)
     tucks=max(dive.curl*dive.loose(time),ease(clamp((abs(player.spin)-TUCKS[0])/(TUCKS[1]-TUCKS[0]),0.,1.)))
@@ -839,6 +862,8 @@ def fall_arms(zones,player,time,frame,shift):
             sore=[z for z in zones if z.zone==player.hurt[0]]; z=sore[0 if side=='left' else -1]
             aim=[a-c+(len(sore)<2)*sign*.1*h*r for a,c,r in zip(local,z.centre,right)]; size=math.hypot(*aim)
             goal=round_front(local,goal,tuple(c+(z.radius+.03*h)*v/size for c,v in zip(z.centre,aim)),held,forward)
+        if wanted: out[side]=local,goal; continue
+        if dive.hands: goal=tuple(a+b for a,b in zip(local,_from_frame(player.facing,dive.hands[side=='right'])))
         out[side]=(goal,dive.saves(time,late))
     return out
 
@@ -1006,7 +1031,7 @@ def gait_feet(zones,player,time,include_control,neutral):
     return zones,yaws,pitches
 
 
-def body_zones(key,player,time,*,include_control=True,turned=True):
+def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
     zones = _upright_body_zones(key,player,time,include_control=include_control)
     if CONNECTED_LEG_GEOMETRY:
         command=player.control
@@ -1066,6 +1091,7 @@ def body_zones(key,player,time,*,include_control=True,turned=True):
                 reach[arm]=(tuple(w+leant*(d-w) for w,d in zip(wide,down)) if arm==side else tuple(wide)),out
         if fallen:
             shift=fall_shift(player,time,zones)
+            if wanted: return fall_arms(zones,player,time,fall_frame(player,time,shift),shift,True)
             for side,(point,share) in fall_arms(zones,player,time,fall_frame(player,time,shift),shift).items():
                 was=reach.get(side,(point,0.)); total=was[1]+share
                 if total: reach[side]=tuple(a+share/total*(b-a) for a,b in zip(was[0],point)),max(was[1],share)
