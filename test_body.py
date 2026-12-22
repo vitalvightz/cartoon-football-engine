@@ -777,13 +777,13 @@ class PlayerContactTests(unittest.TestCase):
         from ball import BallState, BALL_RADIUS, DEFAULT_SURFACE
         from physics_clock import plan_ground_touch, with_gait
         from unittest.mock import patch
-        def meet(speed,arrives,late,reaction):
+        def meet(speed,arrives,late,reaction,**mind):
             """(what it meant to change, its legs, fell, where it got to) of a
             player at ``speed`` a slide crosses ``late`` m short of."""
             angle=math.radians(130); c,s=math.cos(angle),math.sin(angle); mx,my=30+speed*arrives-late,34.; back=6*arrives+.75
             with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
                 there=(30+speed*10,34.) if speed else (30.,34.)
-                one=replace(self.player(30.,34.,speed,0.,there,0.),reaction=reaction)
+                one=replace(self.player(30.,34.,speed,0.,there,0.),reaction=reaction,**mind)
                 if speed: one=replace(one,active=replace(one.active,arrival=(speed,0.),expected_at=10.))
                 one=with_gait('b',one,0.)
                 slider=with_gait('a',self.player(mx-c*back,my-s*back,6*c,6*s,(mx+c,my+s),angle),0.)
@@ -801,6 +801,11 @@ class PlayerContactTests(unittest.TestCase):
         # Walking, it holds back and lets the slide go by in front.
         _,caught,fell,(x,_)=meet(1.5,.65,-.3,.2)
         self.assertEqual((caught,fell),(False,False)); self.assertLess(x,31.5)
+        # The same slide: the timid one goes out of its way, the bravest rides it.
+        meant,caught,_,_=meet(0.,.7,.05,.25,bravery=0.)
+        self.assertIsNotNone(meant); self.assertFalse(caught)
+        meant,caught,_,_=meet(0.,.7,.05,.25,bravery=1.)
+        self.assertIsNone(meant); self.assertTrue(caught)
 
     def slide_alone(self, ball, speed=5., still=None, secs=2.4, **how):
         """The planned slider of a slide at ``ball`` and the clock's

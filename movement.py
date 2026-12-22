@@ -851,12 +851,17 @@ LIGHT_TOUCH=.25
 # far it readily draws its feet up (stature), how high it jumps when that is
 # not known (m), and how upset it can be and still try (estimates).
 HOP_BERTH,HOP_TUCK,HOP_HEIGHT,HOP_BALANCE=.12,.22,.45,.5
-HOP_ARMS=.6     # how far its arms come out as it goes over, 1 as in a fall (estimate)
+HOP_ARMS=.6     # how far its arms come out as it goes over, or gets set for a hit, 1 as in a fall (estimate)
 # A standing player springs so long (s) before it is there at the earliest.
 HOP_SPARE=.12
 # Going round it instead: how far off it means to pass (stature, estimate)
 # and the changes of velocity it weighs up, m/s, the least that does first.
 SWERVE_BERTH,SWERVES=.16,(1.,2.,3.,4.5)
+# The most a player changes its velocity by to be spared a hit, as a share of
+# the speed that comes at: the most timid and the bravest (estimates). A
+# bigger change than that costs it more than the hit it expects.
+DREAD=1.1,.3
+MIND=.75        # anticipation, decisions and bravery of an average player (0-1)
 
 
 def body_mass(height, strength=None):
@@ -950,6 +955,11 @@ class PhysicalPlayer:
     # Whom it knows to be about: (key, since when, last seen or felt) of each.
     aware: tuple = ()
     upset_at: float = 0.    # when what its sway answers began
+    # Anticipation, decisions and bravery (0-1): how well it reads where another
+    # body will go, how many ways out it thinks of, what it shies away from.
+    reading: float = MIND
+    judgement: float = MIND
+    bravery: float = MIND
     freshness: float = 1.   # share of its strength and balance left
     wet: float = 0.         # its kit and skin: 0 dry, 1 soaked
     grip: float = TRACTION  # hardest horizontal push of its boots, over their load
@@ -1195,25 +1205,31 @@ class PhysicalPlayer:
 
         ``parts`` gives the (centre, radius) of ``other``'s body as it will be
         laid out so long from now. It goes round, speeds up, holds back or
-        hops over: whichever changes its velocity least of those that the foot
-        it is on and the time left allow.
+        hops over: whichever changes its velocity least of those it thinks of
+        and that the foot it is on and the time left allow. If that is more
+        than its bravery grants the hit it sees coming, it takes the hit.
         """
         gait,(x,y),(vx,vy)=self.gait,self.position,self.state[2:]
         if gait is None or gait.rise is None or gait.hop or self.dive is not None or self.jump is not None or self.control is not None: return None
         if time-since<self.reaction or self.imbalance>HOP_BALANCE or self.swerve is not None and time<self.swerve[1]: return None
         (ux,uy),decel=other.state[2:],other.dive.ground_decel; pace=math.hypot(ux,uy)
-        shapes=[parts(t) for t in (.1,.3,.6)]
+        # Read badly, a slide goes on as it is now: as fast and no more laid out.
+        shapes=[parts(self.reading*t) for t in (.1,.3,.6)]
         def under(t,berth=HOP_BERTH,off=(0.,0.)):
             # How high what lies under it then is.
-            gone=(min(t,pace/decel)-decel*min(t,pace/decel)**2/2/pace) if pace and decel else t
+            gone=t-self.reading*(t-min(t,pace/decel)+decel*min(t,pace/decel)**2/2/pace) if pace and decel else t
             at=(x+vx*t+off[0]-ux*gone,y+vy*t+off[1]-uy*gone)
             return max((c[2]+r for c,r in shapes[(t>.2)+(t>.45)] if math.dist(at,c[:2])<r+berth*self.height),default=0.)
         times=[n*.02 for n in range(1,41)]; high=[under(t) for t in times]
         way=[t for t,h in zip(times,high) if h]
         if not way: return None
-        up,over=self._over(times,high,way)
-        around=self._round(under,times,way,time,{**limits,**(self.capacity or {})},up)
-        return over if around is None else replace(self,swerve=around)
+        slows=max(0.,1-self.reading*(decel or 0.)*way[0]/pace) if pace else 0.
+        hit=math.hypot(vx-ux*slows,vy-uy*slows)
+        most=hit*(DREAD[0]+(DREAD[1]-DREAD[0])*self.bravery)
+        up,clears,over=self._over(times,high,way)
+        around=self._round(under,times,way,time,{**limits,**(self.capacity or {})},min(most,up) if clears else most)
+        if around is not None: return replace(self,swerve=around)
+        return over if up<=most else None
 
     def _round(self, under, times, way, time, limits, most):
         """(intent, until when) of the least change of velocity that keeps it
@@ -1230,10 +1246,12 @@ class PhysicalPlayer:
             return max(0.,land-gait.phase)*period
         when={side:pushes(side) for side,_ in SIDES}
         (fx,fy),(rx,ry)=(a[:2] for a in body_frame(self.facing)[:2])
+        # On and back come to mind first, then to the side it can go sooner.
+        thinks=((0,4,2,6,1,3,7,5) if when['left']<=when['right'] else (0,4,6,2,7,5,1,3))[:2+round(6*self.judgement)]
         for change in SWERVES:
             if change>most: break
             best=None
-            for n in range(8):
+            for n in thinks:
                 ahead,right=math.cos(n*math.pi/4),math.sin(n*math.pi/4)
                 # Holding back it stops at the most, unless it stood already.
                 along=vx*fx+vy*fy; size=min(change,along) if n==4 and along>1. else change
@@ -1260,8 +1278,9 @@ class PhysicalPlayer:
 
     def _over(self, times, high, way):
         """(the speed it must leave the turf with to go over what is ``high``
-        in its ``way``, this player set to, or None if it is not time yet)."""
-        no=math.inf,None
+        in its ``way``, whether that clears it, this player set to, or None if
+        it is not time yet)."""
+        no=math.inf,False,None
         gait,(x,y),(vx,vy)=self.gait,self.position,self.state[2:]
         from body import HIP, SHIN, KNEE_FLEXION, LEG_FORCE, SPRINGS, gait_timing, hop_share, meeting_rise, stance_left
         down=sum(f.lift is None for f in (gait.left,gait.right))
@@ -1299,7 +1318,7 @@ class PhysicalPlayer:
             if takes(up)>=way[0]: return no
             waits=takes(up)<way[0]-HOP_SPARE
         # One that will not clear it is a last resort.
-        return up if over else math.inf,None if waits else replace(self,gait=replace(gait,hop=(up,clear)))
+        return up,over,None if waits else replace(self,gait=replace(gait,hop=(up,clear)))
 
     def pushed(self, pushes, time, dt, caught=()):
         """This body after ``pushes`` ((impulse N s, height m, angular impulse
@@ -1515,6 +1534,7 @@ class PhysicalPlayer:
         if falling is not None: off,size=falling.direction,float(end<falling.landing_at)
         elif self.sway is not None: off,size=self.sway[:2],min(1.,self.imbalance)
         elif gait.hop: off,size=body_frame(self.facing)[0][:2],HOP_ARMS
+        elif any(self.awaited): off,size=[-a for a in self.awaited],HOP_ARMS*min(1.,math.hypot(*self.awaited)/self.bracing)
         else: size=0.
         if size and (gait.hop or end-self.upset_at>=ARM_LATENCY*self.reaction/REACTION):
             forward,right,_=body_frame(self.facing); length=math.hypot(*off)

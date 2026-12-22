@@ -344,18 +344,21 @@ def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
             ahead = tuple(f-along*u for f,u in zip((*forward[:2], 0.), up))
             size = math.hypot(*ahead)
             ahead = tuple(v/size for v in ahead)
+            # Square to the trunk however it leans, or the arm would change length.
+            aside_of = tuple(opposite*(up[k-2]*ahead[k-1]-up[k-1]*ahead[k-2]) for k in range(3))
             def direction(a):
                 return tuple(math.sin(a)*f-math.cos(a)*u for f,u in zip(ahead, up))
             elbow = tuple(s+upper*(math.cos(spread)*d+math.sin(spread)*o)
-                          for s,d,o in zip(shoulder, direction(angle), outward))
+                          for s,d,o in zip(shoulder, direction(angle), aside_of))
             # A forearm carried forward turns in towards the midline by the
             # arm width; hanging, it stays by the side.
-            inward = tuple(-opposite*v for v in lateral)
-            reach = tuple(math.cos(fore_spread)*d+math.sin(fore_spread)*o for d,o in zip(direction(angle+elbow_angle), outward))
+            inward = tuple(-v for v in aside_of)
+            reach = tuple(math.cos(fore_spread)*d+math.sin(fore_spread)*o for d,o in zip(direction(angle+elbow_angle), aside_of))
             trunk = [z for z in zones if z.zone in ('torso', 'chest')]
             def hand_at(turn_in):
                 d = tuple(math.cos(turn_in)*r+math.sin(turn_in)*i for r,i in zip(reach, inward))
-                return tuple(e+lower*v for e,v in zip(elbow, d))
+                size = math.hypot(*d)
+                return tuple(e+lower*v/size for e,v in zip(elbow, d))
             def clear(point):
                 return all(math.dist(point, z.centre) > z.radius for z in trunk)
             turn_in = width*max(0., math.sin(angle+elbow_angle))

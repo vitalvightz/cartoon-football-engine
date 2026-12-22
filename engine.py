@@ -386,7 +386,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
     def abilities(k):
         """What it does: tired footballers have lost 11-14% of their muscle
         strength by full time (Rampinini 2011, Brownstein 2017)."""
-        return dict(capacity=capacity(k),leap=leap(k),reaction=cue(k)[0],freshness=fatigue(k,3.5),wet=wet.get(k,0.))
+        return dict(capacity=capacity(k),leap=leap(k),reaction=cue(k)[0],freshness=fatigue(k,3.5),wet=wet.get(k,0.),
+                    **{name:clamp(eff(k,a)/99,0.,1.) for name,a in (('reading','anticipation'),('judgement','decision'),('bravery','bravery'))})
     def sweat(k,tempo):
         """A minute's play on its kit, from the work that tires it: a tired
         player does less. It comes on damp from warming up, and half-time

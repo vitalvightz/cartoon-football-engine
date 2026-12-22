@@ -608,7 +608,26 @@ Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), 
 
 - With .55 s, a standing player rarely gets away. He almost never hops: a step aside costs less. With steps switched off the hop works, but he often comes down on a tackler who has stopped under him.
 - Fixed on the way: with both feet down after a hop the foot that had just landed lifted again, and the runner fell with nobody touching him; an arm told to hold itself when it was the part hurt crashed.
-- Open: he plans on the slide going as it goes now and sees only bodies on the ground, not a standing tackle. It is still a reflex; decisions, bravery and wanting the foul do not enter yet.
+- Open: he sees only bodies on the ground, not a standing tackle.
+
+### Avoiding the tackle or taking it
+
+- Three ratings of the mind steer `avoids`; none touches what the body can do, and there is no dice roll.
+- Anticipation (`reading`): how much of the slide's slowing down and laying out he allows for. Read badly, it goes on as it is now. It also shortens his reaction, as before.
+- Decisions (`judgement`): how many ways out he thinks of, from two (on, back) and a hop to all eight.
+- Bravery: the most he changes his velocity by to be spared a hit, from 1.1 of the hit's speed for the most timid to .3 for the bravest (estimates). If the least way out costs more, he takes it. Injury fear and risk-taking do shape contact behaviour (Dane et al. 2023; Patenteu et al. 2023), but no study gives these numbers.
+- Bravery already existed but nothing read it, and it was strength plus decisions: a strong player was brave by definition, and decisions counted twice. It is now ambition plus how he takes big matches, with a little for the traits aggressive, blocker and leader. Range 18-99, middle 70.
+- Getting set for a hit he sees coming, his arms now come up towards it. That showed that arms changed length by up to 5 mm when thrown out with the trunk leaning; fixed in `connected_arms`.
+- 20 slides, .7 s off, reaction .25 s, one rating changed at a time, the others average:
+
+| | Moved | Hopped | Took it | Clear | Clipped | Fell |
+| --- | --- | --- | --- | --- | --- | --- |
+| Average | 8 | 12 | 0 | 13 | 4 | 3 |
+| Anticipation low / high | 5 / 10 | 12 / 10 | 3 / 0 | 11 / 13 | 4 / 4 | 5 / 3 |
+| Decisions low / high | 6 / 8 | 12 / 12 | 2 / 0 | 12 / 13 | 3 / 4 | 5 / 3 |
+| Bravery low / high | 8 / 3 | 12 / 12 | 0 / 5 | 13 / 6 | 4 / 6 | 3 / 8 |
+
+- Open: bravery only costs him here. What it buys, staying on the ball, needs him to weigh the ball as well. Low and average bravery act alike at this distance; they part only when time is short.
 
 ### Limbs that moved too fast
 
