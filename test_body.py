@@ -7,7 +7,7 @@ from body import solve_limb, arm_joints, UPPER_ARM, FOREARM
 from discipline import arm_challenge
 from movement import Reach, ARM_PUSH
 from physics_clock import arm_contacts, body_zones, meeting
-from ball import room
+from ball import room, thick
 
 class BodyGeometryTests(unittest.TestCase):
     def test_lengths_and_reach(self):
@@ -320,7 +320,7 @@ class PlayerContactTests(unittest.TestCase):
         for t,players,_ in rows[::2]:
             with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
                 a,b=([z for z in body_zones(k,p,t) if z.zone in ('chest','torso')] for k,p in players.items())
-            deepest=max([deepest,*(x.radius+y.radius-m[3] for x in a for y in b for m in meeting(x,y))])
+            deepest=max([deepest,*(thick(x,m[0])+thick(y,m[1])-m[3] for x in a for y in b for m in meeting(x,y))])
             bent+=any(p.bent for p in players.values())
         self.assertGreater(bent,3)
         self.assertLess(deepest,.13)
@@ -1374,7 +1374,7 @@ def _bone(zones,name,n=0):
 
 
 def _lowest(zone):
-    return zone.centre[2]-abs(zone.axis[2] if zone.axis else 0.)-zone.radius
+    return min(zone.centre[2]+s*zone.axis[2]-thick(zone,s) for s in (-1.,1.)) if zone.axis else zone.centre[2]-zone.radius
 
 
 def _pelvis(row):
@@ -2284,7 +2284,7 @@ class BodyShapeTests(unittest.TestCase):
 
     def volume(self, zones, step=.02):
         """Litres inside any part, counted on a grid."""
-        from ball import nearest_part
+        from ball import room
         inside=0
         spans=[[(min(z.centre[k]-abs((z.axis or (0.,)*3)[k])-z.radius for z in zones),max(z.centre[k]+abs((z.axis or (0.,)*3)[k])+z.radius for z in zones))][0] for k in range(3)]
         counts=[int((b-a)/step)+1 for a,b in spans]
@@ -2298,7 +2298,7 @@ class BodyShapeTests(unittest.TestCase):
                     for k in range(lo[2],hi[2]+1):
                         if (i,j,k) in cells: continue
                         p=tuple(spans[n][0]+(c+.5)*step for n,c in enumerate((i,j,k)))
-                        if math.dist(p,nearest_part(z,p).centre)<z.radius: cells.add((i,j,k))
+                        if room(z,p)<0: cells.add((i,j,k))
         return len(cells)*step**3*1000
 
     def test_a_body_fills_as_much_space_as_its_mass(self):
@@ -2333,6 +2333,21 @@ class BodyShapeTests(unittest.TestCase):
             wide=[reach(.04*k,1.)+reach(.04*k,-1.) for k in range(1,11)]
             for a,b in zip(wide,wide[1:]): self.assertTrue(.001<b-a<.008,wide)
 
+    def test_a_thigh_narrows_evenly_to_the_knee(self):
+        from ball import room
+        import physics_clock as pc
+        real=pc.bones
+        with patch.object(pc,'bones',lambda zones,height,mass,limbs: real(zones,height,mass)): zones=self.body()  # the norm's limbs
+        thigh,=(z for z in zones if z.zone=='left_thigh'); shin,=(z for z in zones if z.zone=='left_shin')
+        knee,hip=pc.on_bone(thigh,-1.),pc.on_bone(thigh,1.); long=math.dist(knee,hip)
+        def girth(share):
+            at=tuple(a+share*(b-a) for a,b in zip(knee,hip)); far=0.
+            while room(thigh,(at[0]+far,at[1],at[2]))<0: far+=.0005
+            return math.tau*far
+        # Men of this size: 38.7 cm just above the knee and 57.9 just under the crotch (ANSUR II).
+        self.assertAlmostEqual(girth(.11),.387,delta=.015); self.assertAlmostEqual(girth(.75),.579,delta=.02)
+        self.assertLess(abs(pc.thick(thigh,-1.)-pc.thick(shin,1.)),.005)       # and no step at the knee
+
     def test_a_heavier_player_is_bigger_everywhere_but_no_taller(self):
         light,heavy=self.body(mass=62.),self.body(mass=95.)
         self.assertEqual([z.zone for z in light],[z.zone for z in heavy])
@@ -2352,7 +2367,7 @@ class BodyShapeTests(unittest.TestCase):
             for a,b in ((ends(thigh,-1),ends(shin,1)),(ends(upper,-1),ends(fore,1)),(ends(fore,-1),ends(hand,1))):
                 self.assertLess(math.dist(a,b),1e-9)
             boot=[z for z in zones if z.zone==side+'_foot']
-            self.assertLess(min(math.dist(ends(shin,-1),z.centre)-z.radius-shin.radius for z in boot),0.)
+            self.assertLess(min(math.dist(ends(shin,-1),z.centre)-z.radius-thick(shin,-1.) for z in boot),0.)
         head,neck=(next(z for z in zones if z.zone==name) for name in ('head','neck'))
         self.assertLess(math.dist(nearest_part(neck,head.centre).centre,head.centre),head.radius)
 
