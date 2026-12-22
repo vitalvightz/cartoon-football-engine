@@ -1074,7 +1074,7 @@ class PhysicalPlayer:
                 # Its hips knocked low, it slows until its legs can raise them.
                 from body import rising_speed
                 slower=rising_speed(self.gait,self.position,self.state[2:],self.facing,self.height)
-                if slower is not None and slower<limits['top']:
+                if slower is not None and slower<min(limits['top'],math.hypot(*self.state[2:])):
                     # It brakes as hard as it could at this speed before.
                     if limits.get('brake_taper'): limits['brake_taper']*=min(1.,math.hypot(*self.state[2:])/limits['top'])**2
                     limits.update({name:min(limits[name],slower) for name in ('top','side_speed','back_speed') if limits.get(name) is not None})

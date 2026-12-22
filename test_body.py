@@ -1728,10 +1728,14 @@ class StanceTests(unittest.TestCase):
 
 def _ankle_angles(zones,side):
     """(dorsiflexion, turn of the boot to the left of the knee's plane) of a posed leg, degrees."""
-    from body import pose_boot
+    from body import pose_boot, shin_inside, HIP_JOINT
     unit=lambda v: [x/math.hypot(*v) for x in v]
     sole=lambda boot: unit([(p+q)/2-h for p,q,h in zip(boot[BALL_IN],boot[BALL_OUT],boot[HEEL])])     # heel to ball
     shin,thigh=_bone(zones,side+'_shin'),_bone(zones,side+'_thigh'); boot=[c for c,_ in _boot(zones,side)]
+    # The bones as shaped lie inside of the hip's and the ankle's joints: back to those.
+    hips=[_bone(zones,s+'_thigh')[1] for s in (side,'right' if side=='left' else 'left')]; apart=math.dist(*hips)
+    thigh=(thigh[0],tuple(h+(HIP_JOINT*1.8/apart-.5)*(h-o) for h,o in zip(*hips)))
+    shin=(tuple(a-i for a,i in zip(shin[0],shin_inside(side,shin[1],shin[0],[z for z in zones if z.zone==side+'_foot'],1.8))),shin[1])
     flat=sole([c for c,_ in _ends(pose_boot((0.,0.,.1),(1.,0.,0.),0.,0.,0.,1.8,side))]); toes=sole(boot)
     up=unit([b-a for a,b in zip(*shin)]); down=[a-b for a,b in zip(*thigh)]
     # Thigh x shin points along the knee's hinge, to the body's left.
@@ -1800,7 +1804,8 @@ class AnkleTests(unittest.TestCase):
             for side,out in (('left',1),('right',-1)):
                 for turn,left in ((0,0),(20,0),(40,0),(70,25),(-30,0)):
                     yaw=math.radians(out*turn)
-                    posed=connected_leg(low,low,side,(1.,0.,0.),foot_forward=(math.cos(yaw),math.sin(yaw),0.),foot_pitch=(0.,1.))
+                    posed=low
+                    for leg in ('left','right'): posed=connected_leg(posed,low,leg,(1.,0.,0.),foot_forward=(math.cos(yaw),math.sin(yaw),0.),foot_pitch=(0.,1.))
                     posed=bones(posed,1.8,76.)
                     # The hip turns 45 degrees each way; the ankle takes the rest.
                     self.assertAlmostEqual(_ankle_angles(posed,side)[1],out*left,delta=3,msg=(side,turn))

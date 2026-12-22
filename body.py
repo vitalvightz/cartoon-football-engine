@@ -2111,12 +2111,14 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
             # not a movement of the old one to be followed at its speed.
             risen = (*risen[:3], None)
         new = replace(new, rise=step_rise(new, risen, position, velocity, facing, height, end, dt, floats))
-    if jumping(new) and not jumping(was):
-        # A foot that was swinging as it took off is still where it was.
-        for side, _ in SIDES:
-            if getattr(was, side).lift is not None:
-                at, to = (_foot_path(g, side, position, velocity, facing, height, end, True)[0] for g in (new, replace(new, hop=None)))
-                new = moved(new, side, at, to)
+    for side, other in (('left', 'right'), ('right', 'left')):
+        # Its aim changes as a jump begins, and as the other foot leaves or meets
+        # the turf: a swinging foot is still where it was.
+        if getattr(was, side).lift is not None and getattr(new, side).lift is not None and (
+                jumping(new) and not jumping(was) or (getattr(was, other).lift is None) != (getattr(new, other).lift is None)):
+            before = replace(new, hop=None if jumping(new) and not jumping(was) else new.hop, **{other: getattr(was, other)})
+            at, to = (_foot_path(g, side, position, velocity, facing, height, end, True)[0] for g in (new, before))
+            new = moved(new, side, at, to)
     new = hold_heels(new, position, velocity, facing, height, end, dt)
     arms, arm_rate = _keep_rhythm(lambda p: _arm_angles(replace(new, phase=p), height), phase, beat, gait.arms, gait.arm_rate, dt)
     # The shoulder and elbow stop at their range.
