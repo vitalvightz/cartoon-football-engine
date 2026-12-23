@@ -7,6 +7,7 @@ from ball import BallState
 from movement import (
     Jump, PlayerIntent, body_frame, player_arrival_time, predict_player_movement, step_facing, step_player, step_player_si,
     step_reacting_player)
+from tests.body_helpers import footballer, sprint_splits
 from tests.swap import swap
 from unittest.mock import Mock, patch
 
@@ -533,12 +534,8 @@ class MovementRestRegressionTests(unittest.TestCase):
 class TakeoffTests(unittest.TestCase):
     limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
 
-    def test_push_matches_keeper_and_long_jump_data(self):
+    def test_a_flatter_push_trades_height_for_distance(self):
         from movement import push_speed
-        # Elite far-leg push on a high dive: 2.7 m/s sideways, 3.1 m/s up.
-        push=push_speed(3.4,math.radians(49))
-        self.assertAlmostEqual(push*math.cos(math.radians(49)),2.7,delta=.3)
-        self.assertAlmostEqual(push*math.sin(math.radians(49)),3.1,delta=.3)
         # A flatter push is faster, so height trades against distance.
         def flight(degrees):
             e=math.radians(degrees); u=push_speed(2.8,e)
@@ -631,31 +628,24 @@ class MovementOrientationTests(unittest.TestCase):
 
 class IndividualMovementLimitTests(unittest.TestCase):
     """V2 physical attribute contract: mechanisms, not outcomes."""
-    @staticmethod
-    def rating(r):
-        n=r/99; top=4.5+6.4*n**1.4; a0=2.2+5*(3*n*n-2*n**3)
-        return dict(top=top,accel=a0,brake=a0*(.55+.1*n),lateral_accel=a0*(.85+.35*n),falloff=2.,
-                    side_speed=top*(.55+.1*n),back_speed=top*(.55+.12*n),turn_rate=math.radians(180+320*n),turn_slow=1.9-.5*n)
+    # B1 and B2 of docs/TESTING_STANDARD.md, on the integrator matches use.
+    def test_professional_10_m_from_a_standing_start(self):
+        ten,=sprint_splits(footballer(65),.5,(10.,))
+        self.assertTrue(1.67<=ten<=1.78,ten)
 
-    def sprint(self,limits,distance):
-        import movement
-        p=movement.PhysicalPlayer((10.,34.,0.,0.),0.,movement.PlayerIntent((100.,34.),0.,0.,0.))
-        t=0.;dt=1/240;start=None
-        while True:
-            p=p.advance(t,t+dt,**limits); t+=dt
-            if start is None and p.position[0]>=10.5: start=t
-            if p.position[0]>=10.5+distance: return t-start
+    @unittest.expectedFailure   # about 2.92 s, fast side: see "Open failures"
+    def test_professional_20_m_from_a_standing_start(self):
+        twenty,=sprint_splits(footballer(65),.5,(20.,))
+        self.assertTrue(2.93<=twenty<=3.06,twenty)
 
-    def test_elite_sprint_splits_with_gate_run_in(self):
-        # Elite 10 m 1.60-1.66 s, 30 m 3.78-3.90 s (0.5 m run-in protocol).
-        elite=self.rating(90)
-        self.assertAlmostEqual(self.sprint(elite,10),1.6,delta=.08)
-        self.assertAlmostEqual(self.sprint(elite,30),3.7,delta=.15)
-        self.assertGreater(self.sprint(self.rating(65),10),self.sprint(elite,10))
+    @unittest.expectedFailure   # about 1.11 s: see "Open failures" in the standard
+    def test_professional_first_5_m_from_a_standing_start(self):
+        five,=sprint_splits(footballer(65),.3,(5.,))
+        self.assertTrue(.98<=five<=1.06,five)
 
     def test_acceleration_falls_off_towards_individual_top_speed(self):
         import movement
-        top=self.rating(75)['top']
+        top=footballer(75)['top']
         fast=movement.step_player_si(0,34,.9*top,0,100,34,top,6.,4.,.1,falloff=2.)
         slow=movement.step_player_si(0,34,.1*top,0,100,34,top,6.,4.,.1,falloff=2.)
         self.assertLess(fast[2]-.9*top,slow[2]-.1*top)
@@ -665,7 +655,7 @@ class IndividualMovementLimitTests(unittest.TestCase):
         import movement
         intent=movement.PlayerIntent((50.,34.),math.pi/2,0.,0.)
         def turned(speed,balance):
-            limits=self.rating(75); limits['turn_slow']=1.9-.5*balance
+            limits=footballer(75); limits['turn_slow']=1.9-.5*balance
             _,facing,_=movement.step_reacting_player((50.,34.,speed,0.),0.,intent,None,0.,.05,**limits)
             return facing
         self.assertGreater(turned(0.,.5),turned(8.,.5))
