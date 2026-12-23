@@ -54,7 +54,7 @@ from .trunk import (
     PELVIS_LIST, pelvis_range, pelvis_turn, current_pelvis, pelvis_lean, _hip, _hip_rise)
 from .steps import (
     SIDES, FEET_STANDING, FEET_LINE, _foot_line, _foot_offset, jumping, leads, _rate, STANCE_NARROWEST, LOWEST_HIPS, STANCE_WIDEST,
-    _narrowest, leaned, own_side, crosses, landing_point, _landing_aim)
+    _narrowest, leaned, own_side, landing_point, _landing_aim)
 from .stance import (
     meeting_rise, roll_ankle, HEEL_RISE, SWING_ANKLE, _pitches, STANCE_KNEE, TOE_OFF_THIGH, TOE_OFF_SPEED, toe_off_thigh,
     push_off_behind, stance_leg, meeting_leg, _reach, _top, stance_pitch, shin_lean, heel_up)

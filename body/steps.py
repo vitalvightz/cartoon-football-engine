@@ -66,9 +66,9 @@ def _rate(gait, speed, height, only=None):
 
 
 # Moving sideways, athletes shuffle: the lead foot steps out, the trailing
-# one closes in, and the feet never cross; each stays on its own side of
-# the body, far enough from the midline (their radius, and a centimetre for
-# the pelvis swaying) for the shins to clear.
+# one closes in; each lands on its own side of the body, far enough from the
+# midline (their radius, and a centimetre for the pelvis swaying) for the
+# shins to clear. Once down it may be passed over.
 STANCE_NARROWEST = .054
 # How low players carry the hips over their steps, even braking or cutting:
 # the centre of mass comes down to about .45 of stature from .56 standing
@@ -89,8 +89,8 @@ def _narrowest(velocity, facing):
 
 def leaned(gait, velocity, facing, height):
     """How far left (m) of the body its midline meets the turf: a runner leans
-    into a curve from the feet, which both land outside it; a shuffler, whose
-    feet must not cross, keeps them under it."""
+    into a curve from the feet, which both land outside it; a shuffler
+    keeps them under it."""
     speed = math.hypot(*velocity)
     if not speed:
         return 0.
@@ -108,21 +108,6 @@ def own_side(point, side, position, velocity, facing, height, line, least=0.):
     across = sum((p-q)*l for p,q,l in zip(point, position, left))
     out = min(STANCE_WIDEST*height, max(max(least, _narrowest(velocity, facing))*height+sign*line, sign*across))
     return tuple(p+(out-sign*across)*sign*l for p,l in zip(point, left))
-
-
-def crosses(point, side, position, velocity, facing, height, line, running=0.):
-    """Whether the body's midline (``leaned``) is past a foot's turf point, onto its other side.
-
-    A body travelling sideways towards the foot needs room for the shins; one
-    running ahead may have it as near its midline as its line of travel puts it.
-    A runner's other leg is in the air: only what the leg reaches ends its step.
-    """
-    _, left = _frame(facing)
-    sign = 1. if side == 'left' else -1.
-    across, towards = (sign*sum(a*l for a,l in zip(v, left)) for v in (tuple(p-q for p,q in zip(point, position)), velocity))
-    speed = math.hypot(*velocity)
-    sideways = _smooth(2*towards/speed) if speed else 0.
-    return across < sideways*_narrowest(velocity, facing)*height+sign*line-(1-sideways)*running*STANCE_WIDEST*height
 
 
 def landing_point(gait, side, position, velocity, facing, height, remaining):

@@ -14,7 +14,7 @@ from .style import Foot
 from .arms import _arm_angles
 from .trunk import (
     CHEST_TIME, Gait, LEAN_STIFFNESS, LEAN_TIME, TRUNK_LEAD, _hip, _hip_rise, current_pelvis, pelvis_turn, set_for, trunk_lean, trunk_tilt)
-from .steps import SIDES, _foot_offset, _rate, crosses, jumping, landing_point, leaned
+from .steps import SIDES, _foot_offset, _rate, jumping, landing_point
 from .stance import _pitches, _top, roll_ankle, stance_leg, stance_pitch, toe_off_thigh
 from .swing import foot_point, turn_ahead, within_reach
 from .rise import _foot_path, leg_room, pelvis_drop, rising_speed, stays_down, step_rise, touchdown
@@ -460,23 +460,12 @@ class GaitTick:
             leg = straight+self.running*(stance_leg(self.speed, self.height, now.style)-straight)
             if _top(hip, foot.anchor, yaw, self.height, side, leg=leg) < hip[2]-1e-9:
                 return True
-        # A shuffling body arriving over its lead foot pushes off from it
-        # before crossing it (by the next tick): the feet never cross, unless
-        # the body is still coming down on that foot alone and needs it.
-        ahead = tuple(p+v*self.dt for p,v in zip(self.position, self.velocity))
-        falling = other.lift is not None and now.rise is not None and now.rise[1] < 0
-        # One driving it into the air stays till it has.
-        driving = self.gait.hop is not None and len(self.gait.hop) == 2
-        # (It stands where it was set for the push it means to give, or for its trunk.)
-        if not falling and not driving and all(crosses(foot.anchor, side, ahead, self.velocity, self.facing, self.height, leaned(gait, self.velocity, self.facing, self.height), self.running)
-                                               for gait in (now, replace(now, means=None))):
-            return True
         # Sideways too: a foot the leg can no longer reach in a hard turn or
         # shuffle leaves the turf rather than being dragged along it, but a
         # walker settles onto the one leg that holds the body.
         if other.lift is not None and not self.running:
             return False
-        # Like a crossing, it is over by the next tick.
+        # It is over by the next tick.
         left = _frame(self.facing)[1]
         drift = sum(v*l for v,l in zip(self.velocity, left))*self.dt
         hip = (hip[0]+drift*left[0], hip[1]+drift*left[1], hip[2])
