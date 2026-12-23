@@ -8,9 +8,9 @@ import subprocess
 import sys
 import tempfile
 import zlib
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
-from utils import GRAVITY, clamp, mean
+from utils import GRAVITY, clamp, mean, replace
 
 GATHERS = 3.  # m/s^2 a walker slows by to wait for the step it jumps off (estimate; walkers stop in about half a second)
 TICK = 1/240+1e-9  # s; the longest step of the live clock

@@ -1,7 +1,7 @@
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from functools import lru_cache
-from utils import GRAVITY, clamp, mean
+from utils import GRAVITY, clamp, mean, replace
 from movement import BodyPose, body_frame
 
 def locate(ball, team,depth,wide):
@@ -1014,6 +1014,19 @@ def limb_anchor(zones, origin, facing, zone, height=1.8):
         next(z.centre for z in zones if z.zone==side+'_arm'),.40*height)
 
 
+# (zone, forward offset, lateral offset, vertical offset, radius), in stature units.
+STANDING=[('head',0,0,.94,.06)]
+for _sign,_side in ((1,'left'),(-1,'right')):
+    STANDING.extend((f'{_side}_{zone}',forward,_sign*lateral,z,radius) for zone,forward,lateral,z,radius in (
+        ('foot',-.02,.095,.04,.04),('foot',.05,.095,.04,.04),
+        ('shin',0,.095,.13,.048),('shin',0,.095,.24,.048),
+        ('thigh',0,.095,.34,.065),('thigh',0,.095,.45,.065),
+        ('arm',0,.135,.77,.045),('arm',0,.16,.66,.04),('arm',0,.16,.59,.037),
+        ('hand',0,.16,.51,.04)))
+    STANDING.extend((zone,0,_sign*.045,z,radius) for zone,z,radius in (
+        ('torso',.55,.085),('torso',.65,.085),('chest',.76,.09)))
+
+
 def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=None,leg_lean=None,crouch=0.,bounded=True):
     """Approximate upright body as moving spheres; origin is the sole midpoint.
 
@@ -1032,17 +1045,7 @@ def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=N
     if len(origin)!=3 or not all(math.isfinite(x) for x in (*origin,facing,height)) or height<=0:
         raise ValueError("Invalid body pose")
     forward,right,_=body_frame(facing)
-    # (zone, forward offset, lateral offset, vertical offset, radius), in stature units.
-    layout=[('head',0,0,.94,.06)]
-    for sign,side in ((1,'left'),(-1,'right')):
-        layout.extend((f'{side}_{zone}',forward,sign*lateral,z,radius) for zone,forward,lateral,z,radius in (
-            ('foot',-.02,.095,.04,.04),('foot',.05,.095,.04,.04),
-            ('shin',0,.095,.13,.048),('shin',0,.095,.24,.048),
-            ('thigh',0,.095,.34,.065),('thigh',0,.095,.45,.065),
-            ('arm',0,.135,.77,.045),('arm',0,.16,.66,.04),('arm',0,.16,.59,.037),
-            ('hand',0,.16,.51,.04)))
-        layout.extend((zone,0,sign*.045,z,radius) for zone,z,radius in (
-            ('torso',.55,.085),('torso',.65,.085),('chest',.76,.09)))
+    layout=list(STANDING)
     x,y,z=origin
     # Existing layout uses positive-left offsets; right is positive in the body frame.
     def rotate(lean, predicate, lateral=0.):
@@ -1355,7 +1358,6 @@ def find_interception(player, state, facing, active, pending, path, horizon, *,
             swept=standing_contact_zones(player,origin,velocity,f,height,limb=limb)
             endpoints=[zone for zone in swept if zone.zone==limb.zone and zone.active_from<=elapsed and (elapsed<zone.active_until or elapsed==limb.duration==zone.active_until)]
             if not endpoints: return neutral
-            from dataclasses import replace
             iterator=iter(endpoints)
             return tuple(replace(zone,centre=tuple(c+s*elapsed for c,s in zip(endpoint.centre,endpoint.swing_velocity)))
                          if zone.zone==limb.zone and (endpoint:=next(iterator,None)) is not None else zone

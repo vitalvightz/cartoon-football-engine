@@ -293,6 +293,12 @@ start sooner because they saw it coming.
 `earliest_reach` asks a path only for points in time, its end and its events, so a player's
 guess can take the place of the real path. No second planner is needed.
 
+**Perfect knowledge is also the biggest cost.** With the full body switched on, one match
+action (deciding, striking, the ball's whole trip) takes about 149 s to work out, against
+about 5 s with the usual body. Nearly half of the 149 s is the passer running his teammates'
+first touches (`receivable`, 40%) and the pass's rebounds (`obstruction`, 7%) in full physics
+before choosing. Deleting those (11 in the table) is both the honest fix and the fast one.
+
 The first version added about 6% to running time in short clips without full bodies. The
 limit for this one: **no slower than the code before it**.
 
@@ -318,7 +324,9 @@ a change in how they are counted.
 
 1. ~~Other threads merge.~~ Done: PR #15 was the last one open.
 2. ~~Check today's code against the plan.~~ Done, above.
-3. **Speed up body geometry**, with identical results.
+3. ~~Speed up body geometry, with identical results.~~ Done: about a quarter less time over 20
+   drawing scenes, up to half where the ball is close. Every position, pose and body part
+   matched exactly, and so did two short matches.
 4. Build, one step at a time, each shown before the next. Each step deletes what it replaces,
    and is tested for behaviour, numbers and speed.
 

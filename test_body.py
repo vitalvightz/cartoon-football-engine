@@ -1159,6 +1159,26 @@ class PlayerContactTests(unittest.TestCase):
 
 
 
+class CopyTests(unittest.TestCase):
+    """Bodies are copied and remembered cheaply, never differently."""
+    def test_a_quick_copy_is_the_ordinary_one_checks_and_all(self):
+        import utils
+        from ball import MovingContact
+        zone=MovingContact('a',(1.,2.,3.),(0.,0.,0.),.1,'torso',axis=(0.,0.,.1))
+        self.assertEqual(utils.replace(zone,centre=(1.,2.,4.)),replace(zone,centre=(1.,2.,4.)))
+        self.assertEqual(zone.centre,(1.,2.,3.))
+        with self.assertRaises(ValueError): utils.replace(zone,radius=math.nan)
+        with self.assertRaises(TypeError): utils.replace(zone,middle=(1.,2.,4.))
+
+    @patch('physics_clock.CONNECTED_LEG_GEOMETRY',True)
+    def test_a_remembered_body_is_the_one_asked_for(self):
+        import physics_clock as pc
+        from movement import PhysicalPlayer
+        one=pc.with_gait('a',PhysicalPlayer.stationary(0,.1,.5,0.),0.); other=replace(one,facing=one.facing+.5)
+        for player in (one,other,one):
+            self.assertEqual(pc.body_zones('a',player,0.),pc._body_zones('a',player,0.))
+
+
 class ZeroTickTests(unittest.TestCase):
     def test_a_touch_at_the_start_of_a_tick_takes_no_time(self):
         # The ball met a body as the tick began: every player advances by 0 s.

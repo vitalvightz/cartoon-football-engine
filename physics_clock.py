@@ -1,5 +1,5 @@
 """Shared ball/player clock and diagnostic post-contact continuation."""
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from types import MappingProxyType
 from collections.abc import Mapping
 import math
@@ -10,7 +10,7 @@ import zlib
 # Experimental geometry; enable only in isolated validation.
 CONNECTED_LEG_GEOMETRY = False
 from ball import thick, ROLLING_SHARE, air_drag, BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, effective_mass_range, EFFECTIVE_MASS_RANGES, GROUND_REST_SPEED, ground_launch_speed, ground_run, swept_contact, nearest_part, part_at, along_bone, room, in_box, boundary_restart
-from utils import clamp
+from utils import clamp, replace
 from movement import PhysicalPlayer, PlayerIntent, Hand, Reach, FALL_DROP, TOPPLED, ease, ARM_PUSH, ARM_PULL, HAND_GRIP, READY, ARM_EFFORT, HURTFUL, HURTS, ARM_SAVE, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, ballistic_vertical, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
 
 
@@ -177,7 +177,8 @@ def meeting(a,b,margin=0.):
             if -1<s<1 and -1<t<1: where.append((s,t,(1-abs(s))*(1-abs(t))))
     out=[]
     for s,t,counts in where:
-        apart=[d+(s*ax[k] if ax else 0.)-(t*bx[k] if bx else 0.) for k,d in enumerate((dx,dy,dz))]
+        (a0,a1,a2),(b0,b1,b2)=ax or (0.,0.,0.),bx or (0.,0.,0.)
+        apart=[dx+s*a0-t*b0,dy+s*a1-t*b1,dz+s*a2-t*b2]
         distance=math.hypot(*apart)
         if 0<distance<(reach if not (a.taper or b.taper) else thick(a,s)+thick(b,t)+margin): out.append((s,t,apart,distance,counts))
     return out
@@ -204,7 +205,9 @@ def parts_meet(a,c,b,d):
 
 
 def on_bone(zone,s):
-    return zone.centre if zone.axis is None else tuple(c+s*a for c,a in zip(zone.centre,zone.axis))
+    if zone.axis is None: return zone.centre
+    (x,y,z),(a,b,c)=zone.centre,zone.axis
+    return x+s*a,y+s*b,z+s*c
 
 
 def pressing(firsts,seconds,motion=None,bare=()):
@@ -1202,7 +1205,7 @@ def round_front(shoulder,one,other,share,forward):
 def hands_led(player,time,dt):
     """A falling player's hands a tick later (Dive.hands): on their way to
     where each is wanted, round the shoulder, no faster than arms go."""
-    out=[]; wanted=body_zones('faller',player,time,wanted=True)
+    out=[]; wanted=_body_zones('faller',player,time,wanted=True)
     for n,side in enumerate(('left','right')):
         shoulder,goal=wanted[side]
         to=in_front(_in_frame(player.facing,tuple(g-s for g,s in zip(goal,shoulder))),side)
@@ -1336,8 +1339,8 @@ def dive_zones(zones,player,time):
         ends=iter((*point[:2],point[2]+shift) for point,_ in points); out=[]
         for zone in zones:
             if zone.axis is None: out.append(replace(zone,centre=next(ends))); continue
-            a,b=next(ends),next(ends)
-            out.append(replace(zone,centre=tuple((x+y)/2 for x,y in zip(a,b)),axis=tuple((x-y)/2 for x,y in zip(a,b))))
+            (a,b,c),(x,y,z)=next(ends),next(ends)
+            out.append(replace(zone,centre=((a+x)/2,(b+y)/2,(c+z)/2),axis=((a-x)/2,(b-y)/2,(c-z)/2)))
         return tuple(out)
     return tuple(replace(zone,centre=(*point[:2],max(zone.radius,point[2]+shift)))
                  for zone,(point,_) in zip(zones,points))
@@ -1436,7 +1439,24 @@ def gait_feet(zones,player,time,include_control,neutral):
     return zones,yaws,pitches
 
 
-def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
+# Bodies already worked out for this instant: the ball's sweep, contact and
+# posture each ask for the same one.
+_posed={}
+
+
+def body_zones(key,player,time,*,include_control=True,turned=True):
+    command=player.control
+    include_control=include_control and command is not None and command.ready_at<=time<command.end_at
+    asked=key,time,include_control,turned,CONNECTED_LEG_GEOMETRY
+    known=_posed.get(asked)
+    if known is not None and (known[0] is player or known[0]==player): return known[1]
+    if len(_posed)>=256: _posed.clear()
+    zones=_body_zones(key,player,time,include_control=include_control,turned=turned)
+    _posed[asked]=player,zones
+    return zones
+
+
+def _body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
     # A jump holds the body only while it is in the air; a gait carries that itself.
     if player.jump is not None and (CONNECTED_LEG_GEOMETRY and player.gait is not None or not player.airborne(time)): player=replace(player,jump=None)
     zones = _upright_body_zones(key,player,time,include_control=include_control)

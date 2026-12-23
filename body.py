@@ -254,7 +254,6 @@ def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None
         knee,end=folded_leg(hip,target,upper,lower,forward,side)
         # Its knee goes from where the stride had it.
         if held: knee,end=solve_limb(hip,end,tuple(k-h+held*(w-k) for h,k,w in zip(hip,knee,was)),upper,lower,max_bend=KNEE_FLEXION)
-    from dataclasses import replace
     shin_axis=tuple(k-e for k,e in zip(knee,end))
     pitch,roll=ankle_tilt(shin_axis,forward,1.,1.,side,fallen[0] if fallen else None)
     if fallen is not None:
@@ -389,11 +388,9 @@ def build(height, mass, limbs=(1.,)*4):
 
 
 def _bar(like, one, other, radius, zone=None, taper=0.):
-    """A part like ``like`` with its bone from ``one`` end to the ``other``:
-    ``dataclasses.replace`` here took a tenth of a tick."""
-    return type(like)(like.player, tuple((a+b)/2 for a,b in zip(one, other)), like.velocity, radius, zone or like.zone,
-                      like.active_until, like.swing_velocity, like.active_from, like.control_quality, like.action,
-                      tuple((a-b)/2 for a,b in zip(one, other)), like.turn, like.swing_turn, taper)
+    """A part like ``like`` with its bone from ``one`` end to the ``other``."""
+    (a,b,c),(x,y,z) = one,other
+    return replace(like, centre=((a+x)/2,(b+y)/2,(c+z)/2), axis=((a-x)/2,(b-y)/2,(c-z)/2), radius=radius, zone=zone or like.zone, taper=taper)
 
 
 def shin_inside(side, knee, ankle, boot, height):
@@ -408,7 +405,6 @@ def bones(zones, height, mass, limbs=(1.,)*4):
     """A posed body's collision parts: a capsule round each bone, across the
     body for the trunk's, as thick as its owner is. Boots keep their own
     parts; a hand is its wrist until ``with_hands``."""
-    from dataclasses import replace
     size = build(height, mass, limbs); by = {}
     for z in zones: by.setdefault(z.zone, []).append(z)
     out = []
@@ -714,7 +710,6 @@ def move_wrist(wrist, joints, side, height, forward, wants, dt):
     behind as the forearm swings, and muscles, stiffer the more they are
     tensed, bring it back to where it is wanted: ``wants`` is (twist, bend,
     curl, tense, spread)."""
-    from dataclasses import replace
     def near(now, goal, up, down=None): return max(now-(down or up)*dt, min(now+up*dt, goal))
     twist, bend, curl, tense, spread = wants
     twist = near(wrist.twist, max(-TWIST, min(TWIST, twist)), TWISTS)
@@ -748,7 +743,6 @@ def move_wrist(wrist, joints, side, height, forward, wants, dt):
 def with_hands(zones, height, forward, wrists):
     """The body with its hands: each a bone from its wrist to as far as its
     fingers go, held as its ``Wrist`` says and never through the turf."""
-    from dataclasses import replace
     out = []
     for z in zones:
         side, _, part = z.zone.partition('_')
@@ -807,13 +801,11 @@ def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
     ``aside`` maps a side to how far something in the way moves the hand;
     the elbow bends, and the shoulder turns, as far as they need to.
     """
-    from dataclasses import replace
-    out = list(zones)
+    out = list(zones); up = trunk_axis(zones)
     for side in ('left', 'right'):
         indices = [i for i,z in enumerate(zones) if z.zone == side+'_arm']
         hand = next(i for i,z in enumerate(zones) if z.zone == side+'_hand')
         height = zones[hand].radius/.04
-        up = trunk_axis(zones)
         shoulder = shoulder_joint(zones, side, height)
         # Transport the resting elbow plane to the wrist direction. Projecting
         # a fixed pole onto that direction flips the elbow when they coincide.
@@ -946,7 +938,7 @@ def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
 
 # --- Locomotion (experimental). The gait phase advances only with the movement
 # model's own state, never on a separate animation clock.
-from utils import GRAVITY
+from utils import GRAVITY, replace
 # Alexander (1976, Nature 261:129): relative stride length of walking and
 # running animals, stride/h = 2.3 (v^2/gh)^0.3, with h the hip height.
 STRIDE_COEFFICIENT, STRIDE_EXPONENT = 2.3, .3
@@ -1133,7 +1125,7 @@ def gait_timing(speed, height, style=None):
     return stride, stride/speed, min(MAX_DUTY, CONTACT_LENGTH*hip*reach/stride)
 
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 
 def flight_time(speed, height, style=None):
@@ -2280,7 +2272,6 @@ def spine(zones, height, facing, pelvis, turn, bend, gaze, upright=1.):
     lies across the hips (its ``pelvis`` rotation and list), the ribs ``turn`` about
     their own line, the back rounds by its share of the ``bend`` forward from
     the hips, and the neck holds the head up and to its ``gaze`` (heading, down)."""
-    from dataclasses import replace
     forward, left = ((*v, 0.) for v in _frame(facing))
     torso = [z.centre for z in zones if z.zone == 'torso']
     hips = tuple((a+b)/2 for a,b in zip(torso[0], torso[2])); up = trunk_axis(zones)
