@@ -1,0 +1,110 @@
+"""Choosing, recording, reading and cutting out passes."""
+import ball as ball_logic
+import defending
+import math
+import passing
+from dataclasses import replace
+from utils import clamp, mean
+
+
+class Passes:
+    def short_launch(self,carrier,distance,direction,nearest):
+        skill=(self.eff(carrier,'long_passing' if distance>30 else 'passing')+self.eff(carrier,'technique'))/200
+        execution_pressure=clamp((5-nearest)/3,0,1)
+        desired=4+.08*distance
+        speed=ball_logic.routine_ground_pass_speed(distance,replace(ball_logic.DEFAULT_SURFACE,sliding=True)) if self.physical_pass_limit is not None else ball_logic.ground_launch_speed(distance,desired,ball_logic.DEFAULT_SURFACE)
+        launch=speed*max(.1,1+self.physics_rng.gauss(0,.035+.12*(1-skill)+.035*execution_pressure))
+        if self.physical_mixed_actions: launch=min(launch,ball_logic.striking_speed(self.eff(carrier,'shot_power')))
+        angle=self.physics_rng.gauss(0,.008+.035*(1-skill)+.012*execution_pressure+.12*execution_pressure**2*(1-skill)*min(1,5/max(distance,.1)))
+        bobble=self.physics_rng.random()<.025*(1-skill)*(1+execution_pressure)
+        return (launch*math.cos(direction+angle),launch*math.sin(direction+angle),.8 if bobble else 0),bobble,launch,execution_pressure
+
+    def pass_type(self,k,receiver,final=False):
+        x,y=self.lane(k),self.lane(receiver)
+        distance,advance,_=self.pass_geometry(receiver)
+        forward=advance/105
+        lateral=abs(34*self.attack_width(receiver,self.i)-(self.ball_state.position[1]-34)*(1 if self.i==0 else -1))
+        receiver_depth=self.position(receiver,self.i,'attack')[2]
+        backline=1-sorted(self.defensive_depth(d,self.j) for d in self.line[self.j])[1] if len(self.line[self.j])>=2 else .98
+        behind_line=receiver_depth>=backline-.08 and receiver_depth<=backline+.03
+        awareness=self.eff(k,'decision')/100
+        high=clamp((self.press[self.j]-.35)*2,0,1)
+        crowded=mean([self.coverage(d,-y,False,self.j) for d in self.defenders])
+        opposite=mean([self.coverage(d,-x,False,self.j) for d in self.defenders])
+        space=clamp((opposite-crowded)*3,0,1)
+        direct_option=1+awareness*(high+.6*(self.transition==self.i))
+        types, weights=(['short','forward','backward','switch','through_ball','chipped','backheel','layoff','cutback'],[45 if distance<=25 else 0,25*direct_option if forward>.05 else 0,20 if forward<-.05 else 0,12*(1+awareness*(high+space)) if lateral>=30 else 0,(12 if final else 3)*(1+self.has(k,'vision'))*direct_option if forward>.1 and behind_line else 0,5*direct_option if distance>25 and (high>.4 or forward>.15) else 0,.10*(1+self.has(k,'flair')) if abs(forward)<.25 and x*y!=-1 else 0,8 if forward<-.05 and self.role(k)=='ST' else 0,15*(1+awareness*crowded) if final and x and not y and forward<0 else 0])
+        return self.pass_rng.choices(types,weights)[0] if any(weights) else 'forward' if advance>0 else 'backward' if advance<0 else 'short'
+
+    def record_pass(self,k,receiver,kind,complete,stage,origin=None,*,physical_end=None,intended=None):
+        if stage=='build_up' and self.active_restart and self.active_restart[0]=='throw_in' and self.chain==self.step==0:
+            kind='throw_in'
+        e=dict(minute=self.minute,team=self.sides[self.i],player=self.p(k)['name'],recipient=self.p(receiver)['name'] if receiver else None,technique=kind,completed=complete,stage=stage)
+        e["start_xy"]=list(self.ball_state.position[:2]) if origin is None else origin
+        if receiver and kind!='throw_in' and stage!='cross':
+            # A physical pass is described by where it was aimed, not where it ended.
+            aim=intended if intended is not None else physical_end
+            advance=105*self.position(receiver,self.i,'attack')[2]-(e['start_xy'][0] if self.i==0 else 105-e['start_xy'][0]) if aim is None else (1 if self.i==0 else -1)*(aim[0]-e['start_xy'][0])
+            lateral=abs(34*self.attack_width(receiver,self.i)-(e['start_xy'][1]-34)*(1 if self.i==0 else -1)) if aim is None else abs(aim[1]-e['start_xy'][1])
+            depth=self.position(receiver,self.i,'attack')[2] if aim is None else (aim[0] if self.i==0 else 105-aim[0])/105
+            distance=math.hypot(advance,lateral)
+            e.update(distance=round(distance,2),direction='forward' if advance>2 else 'backward' if advance<-2 else 'sideways',length='short' if distance<10 else 'medium' if distance<=30 else 'long',switch=lateral>=36.576,progressive=advance>=10 and depth>=.5)
+            for category in ('direction','length'):
+                self.stats[k]['pass_'+category+'_'+e[category]]+=1
+            for category in ('switch','progressive'):
+                self.stats[k]['geometric_'+category]+=int(e[category])
+                self.stats[k]['geometric_'+category+'_completed']+=int(e[category] and complete)
+        if physical_end is None: self.holder=receiver if complete else None
+        if physical_end is not None:
+            e['end_xy']=list(physical_end[:2])
+        elif complete and receiver:
+            self.locate(self.i,self.position(receiver,self.i,"attack")[2],self.attack_width(receiver,self.i),action='reception')
+            e["end_xy"]=list(self.ball_state.position[:2])
+        e['player_id']=k
+        self.pass_events.append(e); self.stats[k]['pass_'+kind]+=1
+        if kind!='throw_in' and stage!='cross':
+            self.stats[k]['passes']+=1
+            if complete: self.stats[k]['passes_completed']+=1
+        if complete: self.stats[k]['pass_'+kind+'_completed']+=1
+        return e
+
+    def pass_geometry(self,receiver):
+        return passing.pass_geometry(self.ball_state.position[:2], self.i, self.j, self.position, self.attack_width, self.line, self.role, self.defensive_depth, self.defensive_width, self.eff, receiver)
+
+    def pass_probability(self,k,receiver,kind='short',geometry=None):
+        return passing.pass_probability(self.pass_geometry, self.pressure_reach, self.j, self.line, self.role, self.press, self.eff, self.difficulty, k, receiver, kind, geometry)
+
+    def select_receiver(self,k,options,progressive=False,pressure=0.):
+        return passing.select_receiver(self.pass_geometry, self.pass_probability, self.direct, self.i, self.transition, self.eff, self.choose, k, options, progressive, wide_space=lambda receiver: self.width_preference[self.i]*abs(self.attack_width(receiver,self.i))*(1-max((math.exp(-math.hypot(105*(1-self.defensive_depth(d,self.j)-self.position(receiver,self.i,'attack')[2]),34*(self.defensive_width(d,self.j)+self.attack_width(receiver,self.i)))/8) for d in self.line[self.j] if self.role(d)!='GK'),default=0)),pressure=pressure)
+
+    def pressure_order(self,candidates,team):
+        return defending.pressure_order(self.line, self.pressure_reach, self.eff, candidates, team)
+
+    def read_pass(self,candidates,receiver,kind,passer):
+        return defending.read_pass(self.line, self.j, self.role, self.ball_state.position[:2], self.i, self.position, self.attack_width, self.defensive_depth, self.defensive_width, self.eff, self.defense_rng, lambda *args: self.locate(*args,action='pass_interception'), self.press, self.intervention, self.deflect_path, self.recover_deflection, candidates, receiver, kind, passer)
+
+    def intercept(self,candidates,z,receiver,kind):
+        active=[k for k in candidates if k in self.line[self.j]]
+        if not active: return self.j
+        k=self.defense_rng.choices(active,[self.coverage(k,z,False,self.j)*(self.eff(k,'decision')+self.eff(k,'defend')) for k in active])[0]
+        self.intervention(k,'blocked_passes' if self.defense_rng.random()<.10 else 'pass_errors_recovered','possession won')
+        depth=self.position(receiver,self.i,"attack")[2]
+        self.locate(self.j,self.defensive_depth(k,self.j),self.defensive_width(k,self.j),action='defensive_contact')
+        if depth>=.65 and self.clear_danger(k,z,self.press[self.i],depth): return self.clearance_recovery
+        return self.j
+
+    def offside(self,receiver,carrier,kind):
+        if kind not in ('through_ball','chipped','forward') or self.role(receiver) not in ('ST','LW','RW','AM','LM','RM'): return False
+        back=[d for d in self.defenders if self.defensive_depth(d,self.j)<=.40 and d in self.line[self.j]]
+        if not back: return False
+        depth=self.position(receiver,self.i,"attack")[2]
+        if depth<.65: return False
+        organisation=mean([self.eff(d,'decision') for d in back])/100
+        height=clamp(.25+.55*self.press[self.j]-.15*(self.transition==self.i),.1,.9)
+        timing=(self.eff(receiver,'decision')+self.eff(carrier,'decision'))/200
+        risk=clamp((.035+.18*height)*organisation*(1.5-timing)*(1.4 if kind=='through_ball' else .55),.005,.25)
+        if len(self.line[self.j])>=2 and depth<=max(.5,(self.ball_state.position[0] if self.i==0 else 105-self.ball_state.position[0])/105,1-sorted(self.defensive_depth(d,self.j) for d in self.line[self.j])[1]): return False
+        if self.defense_rng.random()>=risk: return False
+        self.stats[receiver]['offsides']+=1
+        self.intervention(max(back,key=lambda d:self.eff(d,'decision')),'offsides_provoked','offside')
+        return True
