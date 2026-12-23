@@ -339,5 +339,3 @@ def TOUCH(rating,speed=12.5,luck=(1.,1.,-1.,1.),secs=1.6):
         rows.append((ball.elapsed,pl,ball))
     return rows
 SCN.update({f'lone_touch_{r}':(f'First touch rated {r}: a hard pass, the same bad luck','Receiver','x',(lambda r=r:TOUCH(r)),-75,(-.3,.4)) for r in (40,70,95)})
-SCN.update(lone_stop=('Stopping from 25 km/h','P','x',lambda:SOLO(2.4,7.05,turn=0,to=(31.42,30.)),-90,0),lone_start=('Setting off from standing','P','x',lambda:SOLO(1.4,turn=0,to=(60.,30.)),-90,0),
- lone_cut60=('Cutting 60 degrees at 19 km/h','P','x',lambda:SOLO(1.8,5.2,turn=60,to=(46.,56.)),-60,0))
