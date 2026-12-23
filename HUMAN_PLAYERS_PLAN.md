@@ -31,7 +31,8 @@ Each stage hands on only what it knows. Prediction may read memory, never the re
 ## What today's code gives away
 
 Checked line by line on 23 December 2026, for the mode that plays matches with physics.
-**Players know nearly everything.** Line numbers are from commit `53ac51c`.
+**Players knew nearly everything.** Line numbers are from commit `53ac51c`. Numbers 1, 3 to 8, 11,
+13 and 14 are now fixed; 2, 9, 10 and 12 are still to do.
 
 | # | What he is told but never found out | Where | Fix |
 |---|---|---|---|
@@ -50,9 +51,8 @@ Checked line by line on 23 December 2026, for the mode that plays matches with p
 | 13 | Where someone behind him is **now**, if he knew a moment ago | `foresees`, `leans_in` (`movement.py:1545`, `physics_clock.py:418`) | Where he **was**, carried on |
 | 14 | What his chest faces, not what his eyes face | `sees` (`movement.py:1531`) | Follow the head |
 
-**Nobody thinks again during a pass.** Every plan is made at the kick and run to the end
-(`trace_live_pass`). That only works because the forecast is perfect. With honest guesses it
-must be able to change, so correcting (step c) can't come long after step b.
+**Nobody thought again during a pass.** Every plan was made at the kick and run to the end.
+That only worked because the forecast was perfect. Steps b and c changed it.
 
 **What is fine and stays exact:** the ball and body physics (`trace_live_pass`,
 `trace_contact_response`, `advance_tick`), a player's knowledge of his own body, and guiding
@@ -332,31 +332,78 @@ a change in how they are counted.
 |---|---|---|---|
 | ~~a~~ done | Eyes follow the head; remember where people were | 13, 14 | He is readier for a bump from the side he is watching |
 | a2 | Glances round on the neck, when it is safe | - | Checking his shoulder before the ball comes |
-| b | Simple guesses replace the perfect forecast for chases, each player for himself | 1, 3, 4, 5, 6, 7 | Overrunning a pass that dies |
-| c | Surprise, adjust, give up | One plan for the whole pass | Setting off, then pulling out |
-| d | Can I / should I | 8, 12 | Last man holds, striker gambles |
+| ~~b~~ done | Simple guesses replace the perfect forecast for chases, each player for himself | 1, 3, 4, 5, 6, 7 | Overrunning a pass that dies |
+| ~~c~~ done | Surprise, adjust, give up | One plan for the whole pass | Setting off, then pulling out |
+| d | What winning it is worth, against the risk | 12 | Last man holds, striker gambles |
 | e | Reading the kicker, with wrong guesses | Anticipation and decisions in `cue` | Stepping in early, or sold the wrong way |
-| f | Passers use their own picture | 9, 10, 11; vision and composure in `route_value` | A pass to someone who can't reach it |
+| f | Passers use their own picture | 9, 10; vision and composure in `route_value` | A pass to someone who can't reach it |
 | g | Keepers use their own picture | 2 | Coming for a cross and not getting there |
 
 Step a is in `sees`, `notices` and `pictures` (`movement.py`). `pictures` gives one player's
 own idea of another, and the later steps ask it too. It works only with the full body switched
 on, since the usual body has no neck. So far it changes bracing, leaning in and fending off in
-the air; passing and chasing still know everything until steps b to f. Seeing through other
-bodies is still allowed.
+the air. Seeing through other bodies is still allowed.
 
-Steps b and c go in together if b alone leaves players running to the wrong place.
+### Steps b and c: chasing the ball
+
+Each player near a loose ball or a pass in flight has a small private mind (`Chase` in
+`physics_clock.py`). `chase` is one look and what he does about it. It is given the ball as he
+last saw it, his own `pictures` of the others and their shirts, and never another player's mind.
+
+| Stage | What he does |
+|---|---|
+| Observation | Looks about four times a second. If the ball isn't in view, or isn't where he thought, he turns to find it |
+| Memory | The ball and the others as he last saw them, carried on |
+| Prediction | The ball goes on as it looked, slowing by a share that depends on his reading of the game |
+| Judgement | Can I be there, at the pace I **think** I have? Is a mate or an opponent sooner? Take it, close down, or hold |
+| Execution | The movement and foot control that were there already. The foot is planned only in the last half second |
+
+- A look that agrees with what he expected costs him nothing. A surprise costs his reaction time.
+- He keeps to a plan while it can still work. He changes it when it can't, or when it's worse
+  by more than he is unsure of.
+- He leaves a ball to a mate who looks nearer, but only for as long as the mate should need.
+  Two can still go, or both can wait a moment.
+- Tired players think they are faster than they are, by up to a quarter (**guess**, direction from [11]).
+- If the ball would go between his legs or on to his shin, he puts out the nearest foot. This
+  is for the full body only.
+
+Gone: `plan_pursuit`, `pursue_loose_ball`, `press_targets`, `obstruction` and `receivable`.
+Checking whether somebody stands in a passing lane is now one line of geometry per player.
+
+**Cost**, old code and new timed on the same machine on the same day:
+
+| | Before | After |
+|---|---|---|
+| Usual body, 11 short matches: per action | 5.75 s | 2.68 s |
+| Usual body: per second played | 2.17 s | 1.36 s |
+| Full body, 3 actions in 2 matches: per action | 175 s | 51 s |
+| Full body: per second played | 39 s | 27 s |
+
+Per action flatters the full body, because the two passages went differently and the new ones
+were shorter. In one of the two matches it costs about the same per second played as before.
+Body steps worked out, futures included: 157,000 before, 30,000 now.
+
+What is left is nearly all the real thing being played out, not thinking: about 94% is the
+ball in flight with everybody's body moving. Of the whole, roughly 60% is bodies meeting
+bodies, 50% working out where each body part is (much of it inside the 60%), and 25% stepping.
+That is the next thing to speed up.
+
+**In play** (usual body, 11 matches): passes kept by the passer's side went from 48 of 51 to 54
+of 62, and intercepted ones from 2 to 6. More go to a teammate other than the one meant (13 of
+62, before 4 of 51). Small numbers, not a check against real football.
+
+What this step does **not** do yet:
+
+- In the last half second he guides his foot by the ball's real path, spin included, if he can
+  see it. Real players do correct until the end [1, 2], but not this exactly.
+- He takes everybody else for an ordinary runner until step d or f gives him better.
+- While running away from the ball he does not glance back (step a2).
+- Nobody weighs what winning the ball is worth (step d).
+- The engine still can't take a high ball down first time.
 
 ## Known problems to fix on the way
 
-- `earliest_reach` checks every quarter of a second and plans to **stop** at the ball, so
-  defenders don't run through a pass.
-- After a touch, nobody else can think again for up to 2 seconds (`trace_contact_response`).
 - `contest` never offers a pass a teammate can't reach, so the passer can't misjudge one.
-- `earliest_reach` needs the ball's real path only as an input, but `plan_pursuit` also reads
-  whether that path leaves the pitch. His guess must supply that too.
-- Planning for a player mid-stumble can crash (`landed_short` with no landed foot). Seen in
-  the first version, before PR #15 merged; to be checked again.
 - The normal league decides goals by chance, so none of this shows there.
 
 ## Still not known

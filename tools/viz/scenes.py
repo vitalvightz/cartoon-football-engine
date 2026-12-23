@@ -332,3 +332,19 @@ def TOUCH(rating,speed=12.5,luck=(1.,1.,-1.,1.),secs=1.6):
         rows.append((ball.elapsed,pl,ball))
     return rows
 SCN.update({f'lone_touch_{r}':(f'First touch rated {r}: a hard pass, the same bad luck','Receiver','x',(lambda r=r:TOUCH(r)),-75,(-.3,.4)) for r in (40,70,95)})
+def CHASE(v,runners,secs=2.2,reading=.8):
+    """A ball rolling along x at ``v``, and each of ``runners`` (x, y, heading, speed, team) making up his own mind about it."""
+    surface=replace(pc.DEFAULT_SURFACE,sliding=True); struck,used,rows={},{},[]
+    ball=BallState((20.,34.,BALL_RADIUS),(v,0.,0.),(0.,v/BALL_RADIUS,0.))
+    pl={k:pc.with_gait(k,replace(body(D,20.+a,34.+b,s*math.cos(f),s*math.sin(f),(20.+a+9*s*math.cos(f),34.+b+9*s*math.sin(f)),f),reading=reading),0.) for k,(a,b,f,s,_) in runners.items()}
+    minds={k:pc.Chase(.25,(0.,)*4,r[4],home=pl[k].position) for k,r in runners.items()}
+    while ball.elapsed<secs:
+        struck=pc.still_struck(ball,pl,struck,ball.elapsed,L); pl=pc.chases(ball,pl,minds,limits=L,time_origin=0.,surface=surface)
+        ball,pl,ev=pc.advance_tick(ball,pl,limits=L,body_contacts=True,exclude_zones=struck,time_origin=0.,surface=surface)
+        for e in ev:
+            if e['kind']=='player_contact': e=pc.consume_deliberate(e,pl,used); ball=pc.resolve_contact(ball,e,'mid_mass',surface,pl,ball.elapsed); struck[e['player'],e['zone']]=ball.elapsed; pc.wake(minds,ball.elapsed)
+        rows.append((ball.elapsed,pl,ball))
+    return rows
+SCN['lone_chase']=('Steps across to cut out a pass','P','x',lambda:CHASE(12.,{'a':(10.,-1.5,pi/2,0.,0)}),-60,(-.1,.9))
+SCN['chase_race']=('Two race for a slowing ball','Blue','Red',lambda:CHASE(9.,{'a':(1.5,-2.5,0.,4.,0),'b':(12.,3.,pi,2.,1)},2.4),-70,(-.1,.9))
+SCN['chase_leave']=('One sees his mate is nearer and leaves it','Taker','Leaves it',lambda:CHASE(9.,{'a':(8.,-2.,pi/2,2.,0),'b':(11.,-4.5,pi*.7,2.,0)},2.),-60,(-.1,.9))

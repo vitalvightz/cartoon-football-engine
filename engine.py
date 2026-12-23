@@ -2,7 +2,7 @@ import statistics
 import squads, defending
 import ball as ball_logic
 import duels, discipline, passing, movement
-from physics_clock import PhysicalFrame, plan_receiving_control, plan_pursuit, pursue_loose_ball, trace_contact_response, trace_live_pass, plan_keeper, trace_ground_duel
+from physics_clock import PhysicalFrame, Chase, ball_ahead, chases, trace_contact_response, trace_live_pass, plan_keeper, trace_ground_duel
 import random, math
 from copy import deepcopy
 from collections import Counter
@@ -458,35 +458,17 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         return {k:(x if team==0 else 105-x,34+sign*y) for k,(x,y) in
                 movement.support_targets(ball,teammates,opponents,offside,intelligence).items()}
 
-    def press_targets(opponent,ball_xy,start,limits):
-        """Instructed pressers close the ball by earliest arrival; the rest hold the defensive shape."""
-        duration=1.0
-        defenders=[k for k in line[opponent] if role(k)!='GK']
-        reachable=[]
-        for k in defenders:
-            player=physical_states[k]; delay,_=cue(k)
-            facing=math.atan2(ball_xy[1]-player.position[1],ball_xy[0]-player.position[0])
-            intent=player.target(ball_xy,facing,start,delay)
-            try:
-                arrival=movement.player_arrival_time(player.state,player.facing,player.active,intent.pending,
-                    start,start+duration,ball_xy,1.25,**limits(k))
-            except (ValueError,AssertionError):
-                arrival=None
-            if arrival is not None: reachable.append((arrival,math.dist(player.position,ball_xy),-eff(k,'defend'),k))
-        pressers=max(1,min(3,math.ceil(press[opponent]*3)))
-        reachable.sort()
-        chosen=[item[3] for item in reachable[:pressers]]
-        if instructions[opponent] and instructions[opponent][0] in [item[3] for item in reachable]:
-            instructed=instructions[opponent][0]
-            chosen=[instructed]+[k for k in chosen if k!=instructed]
-            chosen=chosen[:pressers]
-        targets={}
-        cover=physical_shape(opponent)
-        targets.update({k:cover[k] for k in defenders if k not in chosen})
-        for index,k in enumerate(chosen):
-            p=physical_states[k]; angle=math.atan2(p.position[1]-ball_xy[1],p.position[0]-ball_xy[0])+index*math.pi/2
-            targets[k]=(clamp(ball_xy[0]+1.15*math.cos(angle),.3,104.7),clamp(ball_xy[1]+1.15*math.sin(angle),.3,67.7))
-        return targets
+    def chasers(shape,busy=()):
+        """What each player brings to a loose ball: how he reacts and touches, whom he plays for,
+        his place, and how many the manager has press. What he does with it is up to him (chase)."""
+        minds={}
+        for t in (0,1):
+            told=instructions[t][0] if instructions[t] else None
+            for k in line[t]:
+                if k not in physical_states: continue
+                crowd=0 if role(k)=='GK' else 11 if k==told else max(1,min(3,math.ceil(press[t]*3)))
+                minds[k]=Chase(*attempt(k),t,home=shape.get(k),crowd=crowd,look=math.inf if k in busy else -math.inf)
+        return minds
 
     def assess_physical_possession(frame,team):
         """Advance a controlled hold before the next pass decision on the shared clock."""
@@ -499,13 +481,14 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
             # Same V2 limits as the mixed mode; momentum above them is braked, not erased.
             own,speed=inherited[k]
             return {**own,'top':max(own['top'],speed)}
-        targets=press_targets(1-team,ball_xy,start,limits)
-        targets[holder]=ball_xy
+        shape=physical_shape(team)
+        targets={holder:ball_xy}
         support=physical_support(team,holder,ball_xy)
         targets.update(support)
-        shape=physical_shape(team)
-        for k in line[team]:
-            if k!=holder and k not in support: targets[k]=shape[k]
+        targets.update({k:shape[k] for k in line[team] if k!=holder and k not in support})
+        # Each opponent sees for himself whether to close him down.
+        physical_players.update({k:p for k,p in chases(frame.ball,dict(physical_states),chasers(shape,line[team]),
+            limits=shadow_limits,time_origin=start-frame.ball.elapsed).items() if k in line[1-team]})
         for k,target in targets.items():
             player=physical_states[k]
             facing=math.atan2(target[1]-player.position[1],target[0]-player.position[0]) if math.dist(target,player.position)>.05 else player.facing
@@ -608,11 +591,15 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         shadow_seconds+=now-start; clock=shadow_time=now
         return PhysicalFrame(ball_logic.BallState((*spot,ball_logic.BALL_RADIUS)),
             MappingProxyType(dict(physical_players)),now,kicker,kicker,None)
-    def shadow_recovery(state,players,bound,team,physical_surface,keeper_teams=None,*,authority=False,previous_touch=None):
+    def alone(keys):
+        """The few whom a diagnostic shadow has go for the ball."""
+        jumps=jump_speeds(keys:=tuple(keys))
+        return {k:Chase(*attempt(k),0 if k in line[0] else 1,jump=jumps[k]) for k in keys}
+    def shadow_recovery(state,players,bound,team,physical_surface,keeper_teams=None,*,authority=False,previous_touch=None,minds=None):
         if authority:
             # Keepers chase loose balls like anyone else; hands only through keeper_teams.
-            teams={k:t for t in (0,1) for k in line[t] if k in players}
-            candidates={k:attempt(k) for k in teams}
+            minds=minds or chasers(physical_shape(team))
+            for mind in minds.values(): mind.look=-math.inf
             touches=[]
             recovered,recovery_players=state,players
             terminal=None
@@ -621,15 +608,15 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
             # Keep one clock and momentum through each recovery window. The
             # bounded validation stops explicitly if this safety budget expires.
             for windows in range(1,17):
-                recovered,recovery_players,terminal=pursue_loose_ball(
-                    recovered,recovery_players,candidates,limits=shadow_limits,time_origin=clock,
+                recovered,recovery_players,terminal=trace_live_pass(
+                    recovered,recovery_players,limits=shadow_limits,time_origin=clock,
                     max_ticks=min(960,max(1,math.ceil((deadline-recovered.elapsed)/ball_logic.PHYSICS_DT))),
-                    surface=physical_surface,jump_speeds=jump_speeds(teams),teams=teams,previous_touch=previous_touch,shape_targets=physical_shape(team))
+                    stop_at_rest=False,surface=physical_surface,passer=previous_touch,minds=minds)
                 if terminal and terminal['kind']=='player_contact':
                     touches.append(terminal)
                     recovered,recovery_players,terminal,events=trace_contact_response(
                         recovered,recovery_players,terminal,mass_bound=bound,limits=shadow_limits,
-                        time_origin=clock,max_ticks=480,surface=physical_surface,keeper_teams=keeper_teams)
+                        time_origin=clock,max_ticks=480,surface=physical_surface,keeper_teams=keeper_teams,minds=minds)
                     touches.extend(e for e in events if e['kind']=='player_contact')
                     previous_touch=touches[-1]['player']
                 if terminal is not None or recovered.elapsed>=deadline: break
@@ -640,15 +627,14 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         nearest=[min((k for k in line[t] if k in players),
                      key=lambda k:math.dist(players[k].position,state.position[:2]),
                      default=None) for t in (team,1-team)]
-        recovered,recovery_players,recovery=pursue_loose_ball(
-            state,players,
-            {k:attempt(k) for k in nearest if k is not None},
-            limits=shadow_limits,time_origin=clock,max_ticks=960,surface=physical_surface,jump_speeds=jump_speeds(k for k in nearest if k is not None))
+        minds=alone(k for k in nearest if k is not None)
+        recovered,recovery_players,recovery=trace_live_pass(state,players,limits=shadow_limits,time_origin=clock,
+            max_ticks=960,stop_at_rest=False,surface=physical_surface,minds=minds)
         result=dict(first_contact=recovery)
         if recovery and recovery['kind']=='player_contact':
             recovered,recovery_players,recovery,recovery_events=trace_contact_response(
                 recovered,recovery_players,recovery,mass_bound=bound,
-                limits=shadow_limits,time_origin=clock,max_ticks=480,surface=physical_surface,keeper_teams=keeper_teams)
+                limits=shadow_limits,time_origin=clock,max_ticks=480,surface=physical_surface,keeper_teams=keeper_teams,minds=minds)
             result['contacts']=tuple(item for item in recovery_events if item['kind']=='player_contact')
             result['last_touch']=result['contacts'][-1]['player'] if result['contacts'] else result['first_contact']['player']
         result.update(terminal=recovery,elapsed=recovered.elapsed,end_xyz=recovered.position)
@@ -660,26 +646,13 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         initial_players=dict(physical_states)
         if kicker not in initial_players: return None
         if authority:
-            teams={k:t for t in (0,1) for k in line[t] if k in initial_players and k!=kicker}
-            candidates={k:attempt(k) for k in teams}
-            shape_targets=physical_shape(team)
+            shape=physical_shape(team)
             if physical_mixed_actions:
-                # Support forms around where the ball is going, not where it was struck.
-                hub=receiver if receiver in initial_players else kicker
-                shape_targets.update(physical_support(team,hub,initial_players[hub].position))
-                if receiver in initial_players:
-                    # Instructed pressers close the intended receiver while the ball travels.
-                    shape_targets.update(press_targets(1-team,initial_players[receiver].position,clock,lambda k:shadow_limits))
-            initial_players=plan_pursuit(initial,initial_players,candidates,limits=shadow_limits,
-                time_origin=clock,surface=physical_surface,jump_speeds=jump_speeds(candidates),teams=teams,receiver=receiver,shape_targets=shape_targets)
-        elif contenders:
-            initial_players=plan_pursuit(initial,initial_players,{k:attempt(k) for k in contenders if k in initial_players},
-                limits=shadow_limits,time_origin=clock,surface=physical_surface,jump_speeds=jump_speeds(contenders))
-        elif receiver in initial_players:
-            delay,miss=attempt(receiver)
-            initial_players[receiver]=plan_receiving_control(
-                initial,initial_players[receiver],receiver,limits=shadow_limits,
-                time_origin=clock,reaction_delay=delay,miss=miss,surface=physical_surface)
+                # Support forms around where the ball looks to be going.
+                shape.update(physical_support(team,kicker,ball_ahead((0.,initial.position,initial.velocity),movement.MIND,0.)(1.)[:2]))
+            # He has just played it: it is for others now, until one of them has.
+            minds=chasers(shape,(kicker,))
+        else: minds=alone(k for k in contenders or (receiver,) if k in initial_players)
         keeper_teams={k:1-team for k in line[1-team] if k in initial_players and role(k)=='GK'}
         # The opposing keeper may handle any ball reaching their box, not only shots and
         # crosses; where no hand plan reaches it, the pursuit plan (feet) stands.
@@ -688,7 +661,8 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                 delay=.35-.002*eff(k,'gk_reflexes'),quality=eff(k,'gk_handling')/100,
                 dive_speed=math.sqrt(2*ball_logic.GRAVITY*(.2+.4*eff(k,'gk_diving')/100)),surface=physical_surface)
         flight_impacts=[]
-        predicted,contact_players,contact=trace_live_pass(initial,initial_players,limits=shadow_limits,time_origin=clock,passer=kicker,surface=physical_surface,impacts=flight_impacts)
+        predicted,contact_players,contact=trace_live_pass(initial,initial_players,limits=shadow_limits,time_origin=clock,passer=kicker,surface=physical_surface,impacts=flight_impacts,minds=minds)
+        if kicker in minds: minds[kicker].look=-math.inf
         contacted=contact.get('player') if contact is not None else None
         contact_intent=None
         if contacted in line[1-team] and contacted in contact_players:
@@ -705,14 +679,15 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         if response is not None:
             continuations={}
             for bound in bounds:
+                own={k:replace(mind) for k,mind in minds.items()}
                 continued,continued_players,next_contact,impacts=trace_contact_response(
                     predicted,contact_players,contact,
                     mass_bound=bound,
                     limits=shadow_limits,time_origin=clock,
-                    exclude=(kicker,),max_ticks=480 if contact.get('action') else 120,surface=physical_surface,keeper_teams=keeper_teams)
+                    exclude=(kicker,),max_ticks=480 if contact.get('action') else 120,surface=physical_surface,keeper_teams=keeper_teams,minds=own)
                 recovery_info=None
                 if next_contact is None:
-                    final,final_players,recovery_info=shadow_recovery(continued,continued_players,bound,team,physical_surface,keeper_teams,authority=authority,
+                    final,final_players,recovery_info=shadow_recovery(continued,continued_players,bound,team,physical_surface,keeper_teams,authority=authority,minds=own,
                         previous_touch=next((e['player'] for e in reversed(impacts) if e['kind']=='player_contact'),contacted))
                 else:
                     final,final_players=continued,continued_players
@@ -733,7 +708,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         loose_recoveries={}
         if contact is None:
             for bound in bounds:
-                final,final_players,loose_recoveries[bound]=shadow_recovery(predicted,contact_players,bound,team,physical_surface,keeper_teams,authority=authority,previous_touch=kicker)
+                final,final_players,loose_recoveries[bound]=shadow_recovery(predicted,contact_players,bound,team,physical_surface,keeper_teams,authority=authority,previous_touch=kicker,minds=minds)
                 snapshots[bound]=(final,final_players)
         outcomes={}
         for bound in bounds:
@@ -785,17 +760,12 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         initial=replace(frame.ball,ticks=0,tick_fraction=1.)
         keys=(carrier,defender)
         players=dict(frame.players)
-        targets=physical_shape(team)
-        targets.update(press_targets(1-team,initial.position[:2],frame.clock,lambda k:shadow_limits))
-        for k,xy in targets.items():
-            if k not in keys:
-                player=players[k]
-                players[k]=player.target(xy,player.facing,frame.clock,cue(k)[0],watch=tuple(initial.position[:2]))
+        minds=chasers(physical_shape(team),keys)
         final,players,result=trace_ground_duel(initial,players,carrier,defender,target=target,
             technique='standing',quality={carrier:eff(carrier,'dribbling')/100,defender:eff(defender,'defend')/100},
             delays={k:cue(k)[0] for k in keys},limits=shadow_limits,time_origin=frame.clock,
             mass_bound='mid_mass',surface=surface,stability={k:stability(k) for k in keys},
-            controlled_start=True)
+            controlled_start=True,minds=minds)
         last=result['last_touch'] or frame.last_touch
         end=result['terminal']
         owner=result['controlled_by']
@@ -803,7 +773,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         if owner:
             end=dict(kind='controlled',player=owner,time=final.elapsed,position=final.position)
         elif end is None:
-            final,players,recovery=shadow_recovery(final,players,'mid_mass',team,surface,authority=True,previous_touch=last)
+            final,players,recovery=shadow_recovery(final,players,'mid_mass',team,surface,authority=True,previous_touch=last,minds=minds)
             last=recovery.get('last_touch',last)
             touches.extend(recovery['contacts'])
             end=recovery['terminal']
@@ -1281,9 +1251,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             if margin<0: margin*=1-.75*(1-vision)
                             # Seconds, compared on the pursuit planner's 60-tick cue resolution.
                             win=1/(1+math.exp(-clamp(margin/.25,-30,30)))
-                            # Reception difficulty comes from the physical receiving chain; vision is
-                            # how much of it the passer recognises (the unaware assume it will be controlled).
-                            control=1-vision if c['controlled'] is False else 1.
+                            # A ball through the air is hard to bring down (none of 41 tried was, first
+                            # time; 28 of 30 along the ground were); vision is how much of that he recognises.
+                            control=1-vision if kind and not carry else 1.
                             # Time to act: the closing opponent must outlast the receiver's reaction.
                             # Arriving into a challenge is part of keeping the ball, for every route.
                             room=1/(1+math.exp(-clamp((c['closing']/rival_top-cue(receiver)[0])/.25,-30,30)))
@@ -1332,25 +1302,11 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                         shooting_possible=live_choice and role(carrier)!='GK' and on_ground
                         if routes:
                             keys=list(routes)
-                            optimistic=[route_value(route,routes[route]) for route in keys]
+                            values=[route_value(route,routes[route]) for route in keys]
                             # Decision sharpens the choice relative to how distinct the options are;
                             # poorer deciders sample more widely. Scale-free across pitch zones.
-                            spread=statistics.pstdev(optimistic) if len(optimistic)>1 else 0.
+                            spread=statistics.pstdev(values) if len(values)>1 else 0.
                             temperature=.5*(1.5-eff(carrier,'decision')/100)*spread+1e-9
-                            # Control can only lower a value: test the physical reception only
-                            # where the route could still carry at least 1% of the best weight.
-                            # Repeat against the current best: a downgraded leader can lift an
-                            # unchecked route above the 1% threshold, and it must be checked too.
-                            values=optimistic
-                            while True:
-                                best=max(values)
-                                pending=[route for route,v in zip(keys,values)
-                                         if routes[route]['controlled'] is None and math.exp((v-best)/temperature)>=.01]
-                                if not pending: break
-                                for route in pending:
-                                    c=routes[route]
-                                    c['controlled']=passing.receivable(c['launch'],physical_states,route[0],cue,shadow_limits,clock,surface)
-                                values=[route_value(route,routes[route]) for route in keys]
                             # Shooting competes on the same terms as every pass and carry.
                             choices=keys+[SHOT] if shooting_possible else keys
                             scores=values+[shot_value()] if shooting_possible else values
@@ -1364,7 +1320,7 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
                             for route,v,nv,w in zip(keys,values,neutral,weights):
                                 c=routes[route]
                                 decision_scores.append(dict(receiver=route[0],delivery=route[1] or 'ground',value=v,neutral_value=nv,weight=w,
-                                    margin=c['margin'],closing=c['closing'],distance=c['distance'],jump=c['jump'],controlled=c['controlled'],obstructed=c.get('obstructed')))
+                                    margin=c['margin'],closing=c['closing'],distance=c['distance'],jump=c['jump'],obstructed=c.get('obstructed')))
                             preferences=dict(preferred=choices[scores.index(top)],preferred_neutral=keys[neutral.index(max(neutral))])
                             if shooting:
                                 receiver=delivery=None

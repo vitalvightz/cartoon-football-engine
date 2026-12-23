@@ -133,51 +133,21 @@ def release_contact(initial, players, passer, receiver, ticks, clock, limits, su
     return trace_live_pass(initial,bodies,limits=limits,time_origin=clock,passer=passer,max_ticks=ticks,surface=surface)
 
 
-def obstruction(initial, players, passer, receiver, own, opponents, cue, jump_speeds, limits, clock, surface):
-    """Passive obstruction: a body already in the ball's line before it can deliberately act.
+def in_the_way(path, players, passer, receiver, cue):
+    """Whose body the ball meets before he can do anything about it, or None.
 
-    The reach search starts at a body's first 60-tick sample after its reaction cue;
-    anything the ball meets earlier is found by the release-clearance trace instead.
-    A hit is not a loss: the physical contact response deflects the ball and the
-    same reach race decides who reaches it. Returns None when the line is clear.
-    """
-    from ball import PHYSICS_DT, forecast_ball
-    from physics_clock import trace_contact_response, earliest_reach
-    sample=60*PHYSICS_DT
-    horizon=lambda k:max(1,math.ceil(cue(k)[0]/sample))*sample
-    ticks=round(max(horizon(k) for k in players if k!=receiver)/PHYSICS_DT)
-    state,moved,contact=release_contact(initial,players,passer,receiver,ticks,clock,limits,surface)
-    if contact is None or contact.get('kind')!='player_contact': return None
-    blocker=contact['player']
-    # Past its cue the body acts deliberately, and `contest` already races that.
-    # The passer is no exception: a ball struck across their own legs meets them
-    # once it has cleared the striking overlap, exactly as in execution.
-    if state.elapsed-initial.elapsed>horizon(blocker)+PHYSICS_DT: return None
-    continued,after,touch,_=trace_contact_response(state,moved,contact,mass_bound='mid_mass',limits=limits,
-        time_origin=clock,exclude=(passer,),max_ticks=120,surface=surface)
-    at=clock+continued.elapsed
-    bodies={k:after.get(k) or p.advance(clock,at,**limits) for k,p in players.items()}
-    side_of={**{k:True for k in own},**{k:False for k in opponents}}
-    # A side that cannot reach the ball within the race horizon arrives after it.
-    first={True:at+4.,False:at+4.}
-    if touch is not None and touch.get('player') in side_of:
-        # A further passive touch decides the loose ball outright.
-        first[side_of[touch['player']]]=at
-        point=tuple(touch.get('position',continued.position))
-    else:
-        # Race the loose ball until it settles (4 s cap): a slow chaser can still win it.
-        path=forecast_ball(continued,960,surface=surface)
-        point=continued.position
-        for side in (True,False):
-            for k in sorted((k for k in bodies if side_of.get(k)==side),key=lambda k:math.dist(bodies[k].position,continued.position[:2]))[:3]:
-                gap,t,_=earliest_reach(continued,path,k,bodies[k],cue(k)[0],limits=limits,time_origin=clock,max_ticks=960,
-                    jump_speed=jump_speeds.get(k),prune=True,bounded=True)
-                if gap<=0 and t<first[side]:
-                    first[side]=t
-                    if side or t<first[True]: point=path.position_at(min(path.end_time,max(path.initial.elapsed,t-clock)))
-    margin=first[False]-first[True]
-    # A scramble leaves no time to act: room and onward value follow from closing=0.
-    return dict(margin=margin,point=point,closing=0.,controlled=True,obstructed=blocker,obstruction_time=state.elapsed-initial.elapsed)
+    Whoever has had time to act, `contest` races. The passer himself is in the
+    way of a ball struck back across his own legs."""
+    from ball import BALL_RADIUS
+    from movement import BODY_WIDTH
+    (bx,by,_),(vx,vy,_)=path.initial.position,path.initial.velocity; start=path.initial.elapsed
+    def met(k):
+        body=players[k]; x,y,ux,uy=body.state; x,y,ux,uy=bx-x,by-y,vx-ux,vy-uy; pace=ux*ux+uy*uy
+        t=-(x*ux+y*uy)/pace if pace else 0.     # when they are nearest, both going on as they are
+        # It is his own legs that are in his way, half as wide as a trunk (an estimate).
+        if not 0<t<=min(cue(k)[0],path.end_time-start) or math.hypot(x+ux*t,y+uy*t)>=BODY_WIDTH/(4 if k==passer else 2)+BALL_RADIUS: return None
+        return (t,k) if path.position_at(start+t)[2]<body.height else None
+    return min(filter(None,(met(k) for k in players if k!=receiver)),default=(0,None))[1]
 
 
 def physical_pass_options(origin, players, carrier, options, defenders, kicker_target, clock, limits, cue, surface, release_ticks=None, max_distance=30, max_speed=math.inf):
@@ -211,7 +181,7 @@ def contest(initial, path, players, receiver, opponents, cue, jump_speeds, limit
     from ball import PHYSICS_DT
     if arrival is None:
         gap,at,plan=earliest_reach(initial,path,receiver,players[receiver],cue(receiver)[0],limits=limits,time_origin=clock,
-            max_ticks=max(60,math.ceil(path.end_time/PHYSICS_DT)),jump_speed=jump_speeds.get(receiver),face_launch=True,prune=True,bounded=True)
+            max_ticks=max(60,math.ceil(path.end_time/PHYSICS_DT)),jump_speed=jump_speeds.get(receiver))
         if gap>0: return None
     else:
         at,plan=arrival,players[receiver]
@@ -221,7 +191,7 @@ def contest(initial, path, players, receiver, opponents, cue, jump_speeds, limit
     # Nearest bodies first; each found touch shortens the horizon left to search.
     for k in sorted(opponents,key=lambda k:math.dist(players[k].position,future.position)):
         g,t,_=earliest_reach(initial,path,k,players[k],cue(k)[0],limits=limits,time_origin=clock,max_ticks=ticks,
-            jump_speed=jump_speeds.get(k),face_launch=True,prune=True,bounded=True)
+            jump_speed=jump_speeds.get(k))
         if g<=0 and t<first:
             first,rival=t,k
             ticks=max(1,math.ceil((first-clock)/PHYSICS_DT)-1)
@@ -240,25 +210,6 @@ def contest(initial, path, players, receiver, opponents, cue, jump_speeds, limit
     return dict(time=at-clock,margin=first-at,point=point,velocity=velocity,receiver=future,jump=plan.jump is not None,closing=closing,rival=rival)
 
 
-def receivable(initial, players, receiver, cue, limits, clock, surface):
-    """Would the receiver, alone, bring this delivery under control?
-
-    Judged by a touch as far off as theirs usually are. Runs the
-    authoritative reception chain (the planned foot, first contact,
-    contact response) without other bodies, so it isolates control difficulty
-    from interference. The live trace still decides the real outcome.
-    """
-    from physics_clock import plan_receiving_control, trace_live_pass, trace_contact_response
-    delay,usual=cue(receiver)
-    planned=plan_receiving_control(initial,players[receiver],receiver,limits=limits,time_origin=clock,
-                                   reaction_delay=delay,miss=usual,surface=surface)
-    state,solo,contact=trace_live_pass(initial,{receiver:planned},limits=limits,time_origin=clock,surface=surface)
-    if contact is None or contact.get('kind')!='player_contact': return False
-    _,_,terminal,_=trace_contact_response(state,solo,contact,mass_bound='mid_mass',limits=limits,
-                                          time_origin=clock,max_ticks=240,surface=surface)
-    return bool(terminal and terminal['kind']=='controlled')
-
-
 def delivery_routes(origin, players, carrier, options, opponents, ground_targets, clock, limits, cue, jump_speeds, surface, max_speed):
     """Every executable ground and lofted delivery to each option, with its physical contest.
 
@@ -267,7 +218,13 @@ def delivery_routes(origin, players, carrier, options, opponents, ground_targets
     """
     from ball import BallState, delivery_height, DEFAULT_ATMOSPHERE, aim_speed, routine_ground_pass_speed, trace_pass, forecast_ball, PHYSICS_DT
     routes={}
-    team=(*options,carrier)
+    def add(kind,path,initial,target,distance):
+        race=contest(initial,path,players,receiver,opponents,cue,jump_speeds,limits,clock)
+        if not race: return
+        blocked=in_the_way(path,players,carrier,receiver,cue)
+        # Off somebody it could go to either side, with no time to act on it.
+        if blocked: race.update(margin=min(race['margin'],0.),closing=0.)
+        routes[receiver,kind]=dict(race,target=target,distance=distance,launch=initial,obstructed=blocked)
     for receiver in options:
         target=ground_targets[receiver]
         distance=math.dist(origin[:2],target)
@@ -277,10 +234,7 @@ def delivery_routes(origin, players, carrier, options, opponents, ground_targets
             velocity=tuple(speed*(b-a)/distance for a,b in zip(origin[:2],target))+(0.,)
             initial=BallState(origin,velocity)
             path=forecast_ball(initial,math.ceil((2*distance/(speed+5+.06*distance)+1.)/PHYSICS_DT),surface=surface)
-            race=contest(initial,path,players,receiver,opponents,cue,jump_speeds,limits,clock)
-            if race:
-                blocked=obstruction(initial,players,carrier,receiver,team,opponents,cue,jump_speeds,limits,clock,surface)
-                routes[receiver,None]={**dict(race,target=target,distance=distance,launch=initial,controlled=None,obstructed=None),**(blocked or {})}
+            add(None,path,initial,target,distance)
         for iteration in range(3):
             dx,dy=target[0]-origin[0],target[1]-origin[1]
             distance=math.hypot(dx,dy)
@@ -297,10 +251,7 @@ def delivery_routes(origin, players, carrier, options, opponents, ground_targets
             if math.dist(predicted,target)<.05 or iteration==2:
                 # Include the first bounce: a receiver may take it on the drop.
                 path=forecast_ball(initial,math.ceil((end.elapsed+.75)/PHYSICS_DT),surface=surface)
-                race=contest(initial,path,players,receiver,opponents,cue,jump_speeds,limits,clock)
-                if race:
-                    blocked=obstruction(initial,players,carrier,receiver,team,opponents,cue,jump_speeds,limits,clock,surface)
-                    routes[receiver,kind]={**dict(race,target=target,distance=distance,launch=initial,controlled=None,obstructed=None),**(blocked or {})}
+                add(kind,path,initial,target,distance)
                 break
             target=on_pitch(predicted)
     return routes

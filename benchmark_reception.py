@@ -31,24 +31,22 @@ def measure(initial, players, quality, pursuit=False):
     clearance = min(math.dist(z.centre, initial.position)-ball.BALL_RADIUS-z.radius
                     for k, p in players.items() for z in pc.body_zones(k, p, 0))
     assert clearance > 0, ('initial overlap', clearance)
+    minds = None
     if pursuit:
-        players = pc.plan_pursuit(initial, players,
-                                  {k: (.15, ball.touch_spread(100*(quality if k == 'r' else .8), 70)) for k in players},
-                                  limits=LIMITS, time_origin=0., surface=SURFACE,
-                                  teams={k: int(k != 'r') for k in players}, receiver='r')
+        minds = {k: pc.Chase(.15, ball.touch_spread(100*(quality if k == 'r' else .8), 70), int(k != 'r')) for k in players}
     else:
         players['r'] = pc.plan_receiving_control(initial, players['r'], 'r', limits=LIMITS,
                                                 time_origin=0., reaction_delay=.15,
                                                 miss=ball.touch_spread(100*quality, 70), surface=SURFACE)
     first, at_contact, touch = pc.trace_live_pass(initial, players, limits=LIMITS,
-                                                  time_origin=0., surface=SURFACE)
+                                                  time_origin=0., surface=SURFACE, minds=minds)
     first_player = touch['player'] if touch and touch['kind'] == 'player_contact' else None
     terminal, events = None, ()
     end, final = first, at_contact
     if first_player:
         end, final, terminal, events = pc.trace_contact_response(
             first, at_contact, touch, mass_bound='mid_mass', limits=LIMITS,
-            time_origin=0., max_ticks=480, surface=SURFACE)
+            time_origin=0., max_ticks=480, surface=SURFACE, minds=minds)
     holder = terminal['player'] if terminal and terminal['kind'] == 'controlled' else None
     assert end.elapsed >= first.elapsed >= initial.elapsed
     assert holder is None or holder in players

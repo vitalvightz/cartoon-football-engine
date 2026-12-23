@@ -11,7 +11,7 @@ import zlib
 CONNECTED_LEG_GEOMETRY = False
 from ball import thick, ROLLING_SHARE, air_drag, BallState, BALL_RADIUS, BALL_MASS, PHYSICS_DT, step_ball_with_events, standing_contact_zones, MovingContact, FootControl, BodyControl, LimbSweep, DEFAULT_SURFACE, player_contact_restitution, player_contact_response, forecast_ball, foot_anchor, effective_mass_range, EFFECTIVE_MASS_RANGES, GROUND_REST_SPEED, ground_launch_speed, ground_run, swept_contact, nearest_part, part_at, along_bone, room, in_box, boundary_restart
 from utils import clamp, replace
-from movement import PhysicalPlayer, PlayerIntent, Hand, Reach, FALL_DROP, TOPPLED, ease, ARM_PUSH, ARM_PULL, HAND_GRIP, READY, ARM_EFFORT, HURTFUL, HURTS, ARM_SAVE, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, ballistic_vertical, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
+from movement import _cover_time, PhysicalPlayer, PlayerIntent, Hand, Reach, FALL_DROP, TOPPLED, ease, ARM_PUSH, ARM_PULL, HAND_GRIP, READY, ARM_EFFORT, HURTFUL, HURTS, ARM_SAVE, body_frame, BodyPose, Jump, Dive, GRAVITY, jump_height, ballistic_vertical, resolve_player_normal_contact, TAKEOFF, plan_takeoff, push_speed, push_reach
 
 
 @dataclass(frozen=True)
@@ -1745,7 +1745,7 @@ def foot_out_and_back(key,player,zone,out,home,ready,step,speed,action):
     return None
 
 
-def plan_receiving_control(ball, player, key, *, limits, time_origin, reaction_delay, miss=(0.,0.,0.,0.), surface=DEFAULT_SURFACE):
+def plan_receiving_control(ball, player, key, *, limits, time_origin, reaction_delay, miss=(0.,0.,0.,0.), surface=DEFAULT_SURFACE, max_ticks=1920):
     """Meet a ball with a foot, thigh or chest that gives way as it arrives.
 
     The ball answers as it would to any other surface, so the touch is only as
@@ -1755,9 +1755,25 @@ def plan_receiving_control(ball, player, key, *, limits, time_origin, reaction_d
     else or miss the intended zone.
     """
     if player.dive and time_origin+ball.elapsed<player.dive.ready_at: return player
-    predicted,players,contact=trace_live_pass(
-        ball,{key:player},limits=limits,time_origin=time_origin,
+    foresee=lambda ball,players,ticks: trace_live_pass(
+        ball,players,limits=limits,time_origin=time_origin,max_ticks=ticks,
         stop_at_rest=any(ball.velocity) or ball.position[2]>BALL_RADIUS,surface=surface)
+    jointed=CONNECTED_LEG_GEOMETRY and player.gait is not None
+    if not jointed: predicted,players,contact=foresee(ball,{key:player},max_ticks)
+    else:
+        # It may go between his legs, or on to a shin: then he puts out the foot it comes nearest.
+        now,players,contact,nearest=ball,{key:player},None,None
+        for _ in range(0,max_ticks,4):
+            was=now; now,players,contact=foresee(now,players,4)
+            if contact is None and now.elapsed==was.elapsed: break
+            if math.dist(now.position[:2],players[key].position)<player.height:
+                for zone in body_zones(key,players[key],time_origin+now.elapsed):
+                    if zone.zone.endswith('_foot') and (nearest is None or room(zone,now.position)<nearest[0]): nearest=room(zone,now.position),now,players,zone.zone
+            if contact is not None: break
+        predicted=now
+        if (contact is None or contact.get('zone','').endswith('_shin')) and nearest:
+            _,predicted,players,zone=nearest
+            contact=dict(kind='player_contact',player=key,zone=zone,body_velocity=(*players[key].state[2:],0.),body_mass_range=effective_mass_range(zone))
     if contact is None or contact['kind']!='player_contact' or contact['zone'].split('_')[-1] not in ('foot','thigh','chest','head'):
         return player
     arrival=time_origin+predicted.elapsed
@@ -1765,6 +1781,7 @@ def plan_receiving_control(ball, player, key, *, limits, time_origin, reaction_d
     if available<=0: return player
     late,aside,high,firm=miss
     at_contact,point,body=players[key],predicted.position,contact['body_velocity']
+    if at_contact.dive and arrival<at_contact.dive.ready_at: return player      # he will be falling
     foot=contact['zone'].endswith('_foot')
     rolling=foot and point[2]<=BALL_RADIUS and not predicted.velocity[2]
     closing=tuple(v-u for v,u in zip(predicted.velocity,body))
@@ -1802,7 +1819,6 @@ def plan_receiving_control(ball, player, key, *, limits, time_origin, reaction_d
         # Out to meet it, a wait there, then back with it: the ball is due half-way back.
         step=min(available/2.5,TOUCH_GIVE*at_contact.height/speed if speed else math.inf)
         ready=arrival-2.5*step; back=tuple(step/2*v for v in swing); ends=[(0.,0.,0.)]*2; command=None
-        jointed=CONNECTED_LEG_GEOMETRY and at_contact.gait is not None
         for left in range(4 if jointed else 1,0,-1):
             # Where the foot has to be for the nearest of it to be squarely behind the ball.
             was=tuple(ends)
@@ -1836,30 +1852,47 @@ def plan_receiving_control(ball, player, key, *, limits, time_origin, reaction_d
 plan_foot_control=plan_receiving_control
 
 
-def earliest_reach(ball, path, key, player, delay, *, limits, time_origin, max_ticks=1920, jump_speed=None, face_launch=False, prune=False, bounded=False):
+def stands_at(key, player, point, facing, time):
+    """Where it stands for the nearest part it may play a ball with to be at ``point``."""
+    still=replace(player,facing=facing,control=None)
+    # As he will stand, not as he is in the middle of a stride.
+    if player.gait is not None: still=with_gait(key,replace(still,state=(*player.position,0.,0.),gait=None),time)
+    zone=min((nearest_part(zone,point) for zone in body_zones(key,still,time)
+              if zone.zone.split('_')[-1] in ('foot','thigh','chest','head')),key=lambda zone:math.dist(zone.centre,point))
+    x,y=(b-(c-p) for b,c,p in zip(point[:2],zone.centre[:2],player.position))
+    return min(105,max(0,x)),min(68,max(0,y))
+
+
+def leaps(ground, now, at, rise, delay, limits, jump_speed=None):
+    """The one- and two-footed jumps, if any, that take its head up by ``rise`` at ``at``,
+    left for no sooner than ``delay`` and the time its legs need."""
+    recovery,ceiling=.25,jump_speed
+    if ground.leap:
+        # Capability is set at take-off by the approach speed; momentum carries through.
+        ceiling=math.sqrt(2*GRAVITY*max(0.,jump_height(ground.leap,math.hypot(*ground.advance(now,at,**limits).state[2:]),limits['top'])))
+        recovery=ground.leap['recovery']
+    for foot in TAKEOFF if ceiling else ():
+        # A V2 ceiling already includes the approach speed: no second run-up gain.
+        jump=takeoff_jump(ground,now,at,rise,ceiling,foot,limits,runup=not ground.leap)
+        if jump is not None and jump.launched_at>=now+delay+ground.jump_lead(jump.speed) and not (ground.jump and jump.launched_at<ground.jump.ready_at):
+            yield replace(jump,recovery=recovery)
+
+
+def earliest_reach(ball, path, key, player, delay, *, limits, time_origin, max_ticks=1920, jump_speed=None):
     """Closest legal-zone approach of one player to a forecast ball path: (gap, absolute time, intent).
 
     gap<=0 means the player's executable movement (and optional jump) can
-    touch the path. A coarse 60-tick cue search; the shared sweep still decides contact.
-    bounded skips sample times the body provably cannot reach, without integrating
-    movement: the first touch is unchanged, the closest miss is not reported.
+    touch the path. A coarse 60-tick cue search, without the times the body
+    provably cannot reach: the first touch is right, the closest miss is not.
+    For weighing up a pass only; who chases a ball decides in ``chase``.
     """
     now=time_origin+ball.elapsed
     if player.capacity: limits={**limits,**player.capacity}
+    # Receive facing the incoming delivery rather than running through it.
+    facing=math.atan2(ball.position[1]-player.position[1],ball.position[0]-player.position[0])
     def target_at(point):
-        # Receive facing the incoming delivery rather than running through it.
-        look=ball.position if face_launch else point
-        facing=math.atan2(look[1]-player.position[1],look[0]-player.position[0])
-        oriented=replace(player,facing=facing,control=None)
-        zones=body_zones(key,oriented,now)
-        legal=[zone for zone in zones if zone.zone.split('_')[-1] in ('foot','thigh','chest','head')]
-        zone=min((nearest_part(zone,point) for zone in legal),key=lambda zone:math.dist(zone.centre,point))
-        target=tuple(b-(c-p) for b,c,p in zip(point[:2],zone.centre[:2],player.position))
-        target=(min(105,max(0,target[0])),min(68,max(0,target[1])))
-        return replace(player,control=None).target(target,facing,now,delay)
-    chosen=target_at(ball.position)
-    if path is None:
-        return math.dist(player.position,ball.position[:2]),now,chosen
+        return replace(player,control=None).target(stands_at(key,player,point,facing,now),facing,now,delay)
+    chosen=player
     # Compare actual predicted body geometry, rather than a virtual interception radius.
     best,at_best=math.inf,now
     end=path.end_time
@@ -1872,21 +1905,17 @@ def earliest_reach(ball, path, key, player, delay, *, limits, time_origin, max_t
     if fine:
         nearest=min(fine,key=lambda t:math.dist(path.position_at(t)[:2],player.position))
         if nearest not in times: times=sorted([*times,nearest])
+    # step_player_si never exceeds max(top, current speed) nor changes
+    # velocity faster than max(accel, brake); 1.5 m encloses every legal
+    # zone's horizontal offset (upright lean included) plus ball radius.
+    speed=math.hypot(*player.state[2:])
+    rate=max(limits['accel'],limits['brake'],limits.get('lateral_accel') or 0.)
     for at in times:
         # Before the cue the body has not reacted, but it still occupies space:
         # the ball can meet it passively on its current motion.
-        passive=at-ball.elapsed<delay
+        tau=at-ball.elapsed; passive=tau<delay
         point=path.position_at(at)
-        if prune and math.dist(player.position,point[:2])>max(limits['top'],math.hypot(*player.state[2:]))*(at-ball.elapsed)+3.6:
-            continue
-        if bounded:
-            # step_player_si never exceeds max(top, current speed) nor changes
-            # velocity faster than max(accel, brake); 1.5 m encloses every legal
-            # zone's horizontal offset (upright lean included) plus ball radius.
-            speed=math.hypot(*player.state[2:]); tau=at-ball.elapsed
-            rate=max(limits['accel'],limits['brake'],limits.get('lateral_accel') or 0.)
-            if math.dist(player.position,point[:2])>min(speed*tau+.5*rate*tau*tau,max(limits['top'],speed)*tau)+1.5:
-                continue
+        if math.dist(player.position,point[:2])>min(speed*tau+.5*rate*tau*tau,max(limits['top'],speed)*tau)+1.5: continue
         proposed=player if passive else target_at(point)
         future=proposed.advance(now,time_origin+at,**limits)
         def separation(snapshot):
@@ -1898,25 +1927,10 @@ def earliest_reach(ball, path, key, player, delay, *, limits, time_origin, max_t
         # Take-off is a cue; actual contact still uses the shared sweep.
         if gap>0 and not passive and (jump_speed or player.leap):
             head=next(z for z in body_zones(key,future,time_origin+at) if z.zone=='head')
-            rise=point[2]-head.centre[2]
-            recovery=.25
-            if player.leap:
-                # Capability is set at take-off by the approach speed; momentum carries through.
-                ceiling=math.sqrt(2*GRAVITY*max(0.,jump_height(player.leap,math.hypot(*future.state[2:]),limits['top'])))
-                recovery=player.leap['recovery']
-            else:
-                ceiling=jump_speed
-            ground=proposed
-            # One-foot and two-foot take-offs; physics decides which reaches.
-            for foot in TAKEOFF:
-                # A V2 ceiling already includes the approach speed: no second run-up gain.
-                jump=takeoff_jump(ground,now,time_origin+at,rise,ceiling,foot,limits,runup=not player.leap)
-                if jump is None or jump.launched_at<now+delay+player.jump_lead(jump.speed) or player.jump and jump.launched_at<player.jump.ready_at:
-                    continue
-                candidate=replace(ground,jump=replace(jump,recovery=recovery))
+            for jump in leaps(proposed,now,time_origin+at,point[2]-head.centre[2],delay,limits,jump_speed):
+                candidate=replace(proposed,jump=jump)
                 airborne=separation(candidate.advance(now,time_origin+at,**limits))
-                if airborne<gap:
-                    proposed,gap=candidate,airborne
+                if airborne<gap: proposed,gap=candidate,airborne
         if gap<best:
             chosen,best,at_best=proposed,gap,time_origin+at
         if gap<=0:
@@ -1924,93 +1938,205 @@ def earliest_reach(ball, path, key, player, delay, *, limits, time_origin, max_t
     return best,at_best,chosen
 
 
-def plan_pursuit(ball, players, candidates, *, limits, time_origin, max_ticks=1920, surface=DEFAULT_SURFACE, jump_speeds=None, teams=None, receiver=None, shape_targets=None):
-    """Give nominated players a delayed cue to a forecast intercept point.
+# How a player reads a ball nobody has. He expects it to go on as he last saw
+# it (Brenner & Smeets 2018; eNeuro 2022: people hardly foresee speeding up or
+# slowing), but for what he knows of how passes die: here they lose about .43
+# of their pace a second (8-25 m passes on this engine's turf). How much of
+# that he allows for is how well he reads the game. He is unsure of the time
+# and place of all he foresees by UNSURE of how far ahead it is (estimate),
+# and looks no further than LOOKS_AHEAD (s; estimate).
+PASSES_DIE,UNSURE,LOOKS_AHEAD=.43,.15,4.
+# He takes the ball where it comes within TAKES of him (m), and guides his foot
+# to it over the last AIMS seconds (estimates).
+TAKES,AIMS=.3,.5
+# Beaten to it, he closes the other down if he is there within a second of
+# him, standing off that far (m), as the engine's pressing always has.
+CLOSE_IN,STANDS_OFF=1.,1.15
+# Footballers overrate their own reach (Mastering the moment, 2026): he misses
+# this share of how tired his legs are (estimate).
+OVERRATES=.25
 
-    Candidates map IDs to (reaction delay, how far off their touch is). Planning uses
-    spaced forecasts, but the shared 240 Hz sweep resolves the actual first touch.
-    """
-    players=dict(players)
-    jump_speeds=jump_speeds or {}
+
+@dataclass
+class Chase:
+    """What one player makes of a ball nobody has: his own, shown to no one."""
+    delay: float            # his reaction time
+    miss: tuple             # how far off his plan this touch will be (ball.touch_spread)
+    team: int
+    home: tuple | None = None       # where he is to be if he does not go
+    crowd: int = 1          # how many of his side he is told to press with
+    jump: float | None = None       # the speed he jumps at, without a ``leap``
+    look: float = -math.inf         # when he next takes a look; inf: he is busy
+    seen: tuple | None = None       # the ball as he last saw it: (when, place, velocity)
+    leaves: float | None = None     # by when a mate he leaves it to should have had it
+    goes: tuple | None = None       # (where, when, whether to win it) he means to meet it
+
+
+def wake(minds, time):
+    """All who chase see or hear a touch as it happens, and look at once."""
+    for mind in minds.values():
+        mind.leaves=None
+        if mind.look<math.inf: mind.look=time
+
+
+def ball_ahead(seen, reading, now):
+    """Where a player takes the ball to be, as a function of the seconds from ``now``."""
+    at,(x,y,z),(vx,vy,vz)=seen; gone,dies=now-at,max(1e-3,PASSES_DIE*reading); high=max(0.,z-BALL_RADIUS)
+    # In the air it only falls; that it will bounce on he does not work out.
+    lands=(vz+math.sqrt(vz*vz+2*GRAVITY*high))/GRAVITY if high or vz>0 else 0.
+    def place(t):
+        t+=gone; air=min(t,lands); far=air+(1-math.exp(-dies*(t-air)))/dies
+        return x+vx*far,y+vy*far,BALL_RADIUS+(max(0.,high+vz*t-GRAVITY/2*t*t) if t<lands else 0.)
+    return place
+
+
+def comes_nearest(was, then, spot):
+    """(when, where) the ball is nearest ``spot`` on its way from one such place to the next."""
+    (t,a),(u,b)=was,then; sx,sy=b[0]-a[0],b[1]-a[1]; long=sx*sx+sy*sy
+    f=clamp(((spot[0]-a[0])*sx+(spot[1]-a[1])*sy)/long,0.,1.) if long else 1.
+    return t+f*(u-t),tuple(p+f*(q-p) for p,q in zip(a,b))
+
+
+def reckons(way, state, top, accel, brake, reach, delay, within=math.inf, spare=0., stops=False):
+    """(in how long, where) a player reckons one at ``state`` meets a ball that
+    goes along ``way``, no higher than ``reach``, or None if not ``within`` it:
+    at a run, or if he ``stops`` having pulled up, with that share of the time to ``spare``."""
+    x,y,vx,vy=state; x,y=x+vx*delay,y+vy*delay; speed=math.hypot(vx,vy); last=None
+    stops=brake if stops else None; both=2*accel*brake/(accel+brake)
+    def there(t,dx,dy,gap):
+        """Whether he is, going all ways as he is now and not only towards the ball."""
+        t=t*(1-spare)-delay
+        if t<=0 or _cover_time(max(0.,gap-TAKES),top,accel,(vx*dx+vy*dy)/gap,stops)>t: return False
+        if stops: return both*t>=speed and math.hypot(dx-vx*t/2,dy-vy*t/2)-TAKES<=(both*both*t*t-speed*speed)/(4*both)
+        ex,ey=dx-vx*t,dy-vy*t
+        return math.hypot(ex,ey)-TAKES<=(brake if ex*vx+ey*vy<0 else accel)/2*t*t
+    for then in way:
+        # Of each stretch of it, where it comes nearest him.
+        t,point=then if last is None else comes_nearest(last,then,(x,y)); last=then
+        if t>within: return None
+        dx,dy=point[0]-x,point[1]-y; gap=math.hypot(dx,dy)
+        if point[2]<=reach and gap-TAKES<=top*t and (gap<1e-9 and not speed or there(t,dx,dy,gap or 1e-9)): return t,point
+    # It has all but stopped by then: he gets there when he gets there.
+    if last is not None and last[0]>=LOOKS_AHEAD-1e-9 and last[1][2]<=reach:
+        t,point=last; dx,dy=point[0]-x,point[1]-y; gap=math.hypot(dx,dy) or 1e-9
+        t=max(t,delay+_cover_time(max(0.,gap-TAKES),top,accel,(vx*dx+vy*dy)/gap,stops))
+        if t<=within: return t,point
+
+
+def chase(ball, key, players, teams, mind, now, *, limits, time_origin, surface):
+    """One player's next look at a ball nobody has, and what he does about it.
+
+    He goes by the ball as he last saw it, the others as he ``pictures`` them,
+    taken for ordinary runners, and what he thinks his own legs can do; of
+    what they mean to do he is given nothing, only their shirts (``teams``). He
+    takes the ball if he reckons on being there first of his side and not after
+    theirs; closes the other down if beaten to it; else holds his place."""
+    player=players[key]; mind.look=now+mind.delay; command=player.control
+    if (command is not None and now<command.end_at or player.dive is not None and now<player.dive.ready_at
+            or player.jump is not None and now<player.jump.ready_at): return player
+    if player.gait is None: player=player.takes_in(key,players,now)
+    # He sees a ball his eyes are on; without a neck of its own, a body looks round as far as one could.
+    x,y=(b-p for b,p in zip(ball.position,player.position))
+    def in_view_of(x,y): return player.gaze is None and abs(math.remainder(math.atan2(y,x)-player.facing,math.tau))<LOOK_ROUND
+    in_view=player.sees(ball) or in_view_of(x,y)
+    before=mind.seen
+    if in_view: mind.seen=now,ball.position,ball.velocity
+    elif before is None: mind.seen=now,ball.position,(0.,0.,0.)     # he knows where it was
+    place=ball_ahead(mind.seen,player.reading,now)
+    if not in_view:
+        there=place(0.)
+        if in_view_of(*(b-p for b,p in zip(there,player.position))) or player.sees(replace(ball,position=there)):
+            # He looks, and it is not there: he turns round to find it.
+            mind.goes=None
+            return player.target(player.position,math.remainder(player.facing+LOOK_ROUND,math.tau),now,0.)
+    # Only what he did not expect takes him his reaction time.
+    delay=mind.delay
+    if before is not None:
+        soon,thought=place(delay),ball_ahead(before,player.reading,now)(delay)
+        if math.dist(soon,thought)<=BALL_RADIUS+UNSURE*math.dist(soon,ball.position): delay=0.
+    way=[]
+    for n in range(round(LOOKS_AHEAD*10)+1):
+        point=place(n/10)
+        if not (-BALL_RADIUS<=point[0]<=105+BALL_RADIUS and -BALL_RADIUS<=point[1]<=68+BALL_RADIUS): break
+        way.append((n/10,point))
+    own={**limits,**(player.capacity or {})}; top,push=(own[k]*(1+OVERRATES*(1-player.freshness)) for k in ('top','accel'))
+    head=.95*player.height; leap=player.leap['height'] if player.leap else (mind.jump or 0.)**2/(2*GRAVITY)
+    # He sets off only after a ball he sees; if it is behind him he looks round first.
+    mine=reckons(way,player.state,top,push,own['brake'],head+leap,delay) if in_view or mind.goes else None; goes=None
+    if mine is not None:
+        t,point=mine; slack=UNSURE*t; ahead,soonest,theirs,known=0,math.inf,math.inf,[]
+        for other,team in teams.items():
+            who=player.pictures(other,players[other],now) if other!=key else None
+            if who is None: continue
+            known.append(who.state)
+            his=reckons(way,who.state,limits['top'],limits['accel'],limits['brake'],.95*who.height,delay,t-slack if team==mind.team else min(theirs,t+CLOSE_IN))
+            if his is None: continue
+            if team==mind.team: ahead+=1; soonest=min(soonest,his[0])
+            else: theirs=his[0]
+        wins=t<=theirs+slack
+        # He leaves it to a mate until he should have had it, and no longer.
+        if ahead and mind.leaves is None: mind.leaves=now+mind.delay+soonest*(1+UNSURE)
+        if ahead and now>mind.leaves: ahead=0
+        if wins and not ahead:
+            # With time on his hands he lets it come to feet that have stopped,
+            # or else gives himself some to spare; only in a race does he cut it fine.
+            # What he has set out to do he goes on with while it can still be done.
+            # Nor does he let it go by to have it more than a second later.
+            soon=theirs-slack; plans=[(way,min(soon,t+CLOSE_IN),UNSURE,stops) for stops in (True,False)]
+            if mind.goes and mind.goes[2] and len(way)>1:
+                still=min((comes_nearest(a,b,mind.goes[0]) for a,b in zip(way,way[1:])),key=lambda at:math.dist(at[1],mind.goes[0]))
+                if math.dist(still[1],mind.goes[0])<=BALL_RADIUS+UNSURE*math.dist(still[1],mind.seen[1]):
+                    plans=[*(((still,),soon,0.,stops) for stops in ((True,False) if mind.goes[3] else (False,))),*plans]
+            for along,by,spare,stops in plans:
+                meets=reckons(along,player.state,top,push,own['brake'],head,delay,by,spare,stops)
+                if meets: break
+            goes=(meets or mine)[1],now+(meets or mine)[0],True,stops
+        elif not wins and ahead<mind.crowd and t<=theirs+CLOSE_IN: goes=point,now+t,False,True
+    was,mind.goes=mind.goes,goes; eye=mind.seen[1][:2]
+    if goes is None:
+        if mind.home is None and in_view: return player
+        return player.target(mind.home or player.position,player.facing,now,delay,watch=eye)
+    point,at,win,stops=goes
+    # He watches it as he runs, then sets his feet for it. He goes on as he
+    # was, unless it has moved by more than he is unsure of.
+    left=at-now; sets=win and left<=AIMS; unset=(player.pending or player.active).watch is not None
+    if not (sets and unset) and was is not None and was[2:]==goes[2:] and math.dist(was[0],point)<=BALL_RADIUS+UNSURE*math.dist(point[:2],eye):
+        mind.goes=(was[0],*goes[1:]); goal=player.pending or player.active
+        if goal.arrival: player=player.target(goal.target,goal.facing,now,delay,expected_at=max(now,at),arrival=goal.arrival,watch=goal.watch)
+    else:
+        apart=math.dist(player.position,point[:2])
+        facing=math.atan2(eye[1]-player.position[1],eye[0]-player.position[0]) if math.dist(eye,player.position)>.05 else player.facing
+        if win:
+            spot=stands_at(key,player,point,facing,now)
+            # On his own side of whoever he sees heading there: a chest's width (.27 of height) off.
+            for x,y,vx,vy in known:
+                there=x+vx*left,y+vy*left; clear,apart_now=.27*player.height,math.dist(there,player.position)
+                if apart_now and math.dist(there,spot)<clear: spot=tuple(a+(b-a)*clear/apart_now for a,b in zip(there,player.position))
+        else: spot=tuple(b+(p-b)*min(1.,STANDS_OFF/apart) for b,p in zip(point,player.position)) if apart else player.position
+        # In a race he meets it on the run, at the pace that gets him there.
+        run=None if stops or not apart else tuple((b-p)/max(apart,1e-9)*min(top,apart/max(at-now,PHYSICS_DT)) for b,p in zip(point,player.position))
+        player=player.target(spot,facing,now,delay,expected_at=max(now,at) if run else None,arrival=run,watch=None if sets else eye if stops else tuple(point[:2]))
+    if not win: return player
+    if point[2]>head and (own_jump:=next(iter(sorted(leaps(player,now,at,point[2]-head,delay,own,mind.jump),key=lambda j:-j.speed)),None)):
+        # He goes up when he has to, not before: until then he can still look again.
+        wait=own_jump.launched_at-player.jump_lead(own_jump.speed)-now
+        if wait>mind.delay: mind.look=min(mind.look,now+wait-PHYSICS_DT); return player
+        player=replace(player,jump=own_jump)
+    elif left>AIMS: mind.look=min(mind.look,at-AIMS); return player
+    if not in_view: return player
+    return plan_receiving_control(ball,player,key,limits=limits,time_origin=time_origin,reaction_delay=delay,miss=mind.miss,
+                                  surface=surface,max_ticks=math.ceil((left+AIMS/2)/PHYSICS_DT))
+
+
+def chases(ball, players, minds, *, limits, time_origin, surface=DEFAULT_SURFACE):
+    """The players, each who is due a look having decided for himself. All go by
+    the same instant, so nobody knows what another has just made up his mind to."""
     now=time_origin+ball.elapsed
-    moving=any(ball.velocity) or ball.position[2]>BALL_RADIUS or any(ball.spin[:2])
-    path=forecast_ball(ball,max_ticks,surface=surface) if moving else None
-
-    plans={}
-    for key,(delay,miss) in candidates.items():
-        player=players[key]
-        best,at_best,chosen=earliest_reach(ball,path,key,player,delay,limits=limits,time_origin=time_origin,
-            max_ticks=max_ticks,jump_speed=jump_speeds.get(key),face_launch=teams is not None and moving,prune=teams is not None)
-        if teams is None:
-            players[key]=plan_receiving_control(ball,chosen,key,limits=limits,time_origin=time_origin,
-                                                 reaction_delay=delay,miss=miss,surface=surface)
-        else:
-            if path is None:
-                # Rank a resting-ball pursuit by travel time using existing
-                # movement capabilities, not distance alone.
-                horizon=max_ticks*PHYSICS_DT
-                future=chosen.advance(now,now+horizon,**limits)
-                best=math.dist(future.position,chosen.pending.target if chosen.pending else chosen.active.target)
-                # Earliest arrival of the actual movement command.
-                target=(chosen.pending or chosen.active).target
-                from movement import player_arrival_time
-                arrival=player_arrival_time(chosen.state,chosen.facing,chosen.active,chosen.pending,now,now+horizon,target,.01,**limits)
-                at_best=arrival if arrival is not None else now+horizon
-                if arrival is not None: best=0.
-            plans[key]=(best,at_best,math.dist(player.position,ball.position[:2]),chosen,delay,miss)
-    if teams is not None:
-        selected={receiver} if receiver in plans else set()
-        for team in set(teams.values()):
-            eligible=[k for k in plans if teams[k]==team and k!=receiver]
-            if not eligible: continue
-            # The receiver's side leaves the ball to them, unless they cannot reach it:
-            # then the pass is a loose ball for that side too (keeper included).
-            if receiver in plans and teams[receiver]==team and plans[receiver][0]<=0: continue
-            if path is not None and receiver in plans and teams[receiver]!=team:
-                deadline=plans[receiver][1] if plans[receiver][0]<=0 else time_origin+path.end_time
-                # All defenders with a reachable interception before the
-                # receiver's projected contact can challenge; others hold shape.
-                selected.update(k for k in eligible if plans[k][0]<=0 and plans[k][1]<=deadline)
-            else:
-                # A ball nobody on this side can reach before it leaves play is
-                # not chased: they hold shape for the restart instead.
-                if path is not None and any(e['kind'] not in ('ground','goal_frame') for e in path.events) and not any(plans[k][0]<=0 for k in eligible):
-                    continue
-                # Each team sends its best available pursuer; all other bodies
-                # still participate in the real chronological collision trace.
-                selected.add(min(eligible,key=lambda k:(plans[k][0]>0,plans[k][1] if plans[k][0]<=0 else plans[k][0],plans[k][2],k)))
-        for key,xy in (shape_targets or {}).items():
-            if key in players and key not in selected:
-                player=players[key]
-                players[key]=player.target(xy,player.facing,now)
-        for key in sorted(selected):
-            _,at,_,chosen,delay,miss=plans[key]
-            if receiver in plans and key!=receiver:
-                # Approach on the near side of the projected receiver instead
-                # of targeting the same body centre. Nominal chest width is
-                # 2 * (.045 + .09) = .27 of stature; this is a movement cue,
-                # not a player collision solver.
-                receiving=plans[receiver][3].advance(now,at,**limits)
-                clear=.27*receiving.height
-                receiving=receiving.position
-                intent=chosen.pending or chosen.active
-                if math.dist(intent.target,receiving)<clear:
-                    dx,dy=(a-b for a,b in zip(players[key].position,receiving))
-                    separation=math.hypot(dx,dy)
-                    if separation:
-                        target=(receiving[0]+clear*dx/separation,receiving[1]+clear*dy/separation)
-                        chosen=chosen.target((min(105,max(0,target[0])),min(68,max(0,target[1]))),
-                                             intent.facing,now,delay)
-            players[key]=plan_receiving_control(ball,chosen,key,limits=limits,time_origin=time_origin,
-                                                 reaction_delay=delay,miss=miss,surface=surface)
-    return players
-
-
-def pursue_loose_ball(ball, players, candidates, *, limits, time_origin, max_ticks=1920, surface=DEFAULT_SURFACE, jump_speeds=None, teams=None, previous_touch=None, shape_targets=None):
-    players=plan_pursuit(ball,players,candidates,limits=limits,time_origin=time_origin,
-                         max_ticks=max_ticks,surface=surface,jump_speeds=jump_speeds,teams=teams,shape_targets=shape_targets)
-    return trace_live_pass(ball,players,limits=limits,time_origin=time_origin,
-                           max_ticks=max_ticks,stop_at_rest=False,surface=surface,passer=previous_touch)
+    if all(now<mind.look for mind in minds.values()): return players
+    teams={key:mind.team for key,mind in minds.items() if key in players}
+    due={key:chase(ball,key,players,teams,mind,now,limits=limits,time_origin=time_origin,surface=surface)
+         for key,mind in minds.items() if now>=mind.look and key in players}
+    return {**players,**due}
 
 
 def contested_contact(ball, players, key, time):
@@ -2155,7 +2281,7 @@ def keeper_capture(state,players,event,time,team):
 
 
 def trace_contact_response(ball, players, contact, *, mass_bound, limits,
-                           time_origin=0., exclude=(), max_ticks=120, surface=DEFAULT_SURFACE, keeper_teams=None):
+                           time_origin=0., exclude=(), max_ticks=120, surface=DEFAULT_SURFACE, keeper_teams=None, minds=None):
     """Resolve successive touches on one clock at one mass bound.
 
     Control requires a deliberate settling action; boundary or horizon can
@@ -2197,6 +2323,7 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
             retained_since=None
             struck[contact['player'],contact['zone']]=state.elapsed
             contact=None
+            if minds: wake(minds,time_origin+state.elapsed)
         now=time_origin+state.elapsed
         if last_contact and keeper_teams and last_contact['player'] in keeper_teams:
             key=last_contact['player']
@@ -2215,6 +2342,7 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
         if (state.ticks>=end_tick and state.tick_fraction==1 or
                 not moving and not any(state.velocity) and state.position[2]<=BALL_RADIUS and not any(state.spin[:2])):
             break
+        if minds: players=chases(state,players,minds,limits=limits,time_origin=time_origin,surface=surface)
         state,players,tick_events=advance_tick(
             state,players,limits=limits,body_contacts=True,exclude=excluded,exclude_zones=struck,
             time_origin=time_origin,surface=surface)
@@ -2230,13 +2358,15 @@ def trace_contact_response(ball, players, contact, *, mass_bound, limits,
     return state,players,None,tuple(impacts)
 
 
-def trace_live_pass(ball, players, *, limits, time_origin, passer=None, max_ticks=1920, stop_at_rest=True, surface=DEFAULT_SURFACE, impacts=None):
-    """Advance a launched pass until contact, exit, rest or the safety horizon."""
+def trace_live_pass(ball, players, *, limits, time_origin, passer=None, max_ticks=1920, stop_at_rest=True, surface=DEFAULT_SURFACE, impacts=None, minds=None):
+    """Advance a launched pass until contact, exit, rest or the safety horizon,
+    with those in ``minds`` (Chase) going for it as each sees fit."""
     excluded={passer} if passer is not None else set()
     for _ in range(max_ticks):
         if stop_at_rest and not any(ball.velocity) and ball.position[2]<=BALL_RADIUS and (not surface.sliding or not any(ball.spin[:2])):
             break
         excluded=overlapping(ball,players,excluded,time_origin+ball.elapsed,limits)
+        if minds: players=chases(ball,players,minds,limits=limits,time_origin=time_origin,surface=surface)
         ball,players,events=advance_tick(ball,players,limits=limits,body_contacts=True,
                                         exclude=excluded,time_origin=time_origin,surface=surface)
         if impacts is not None: impacts.extend(events)
@@ -2655,7 +2785,7 @@ def positioned_sweep(key,player,zone,approach,contact,duration,max_speed,lift=No
 def foot_placement(key,player,now,point,normal,radius,overlap):
     """Body position and heading that put the nearest neutral foot on a contact's approach point.
 
-    The body faces the ball it is going to, as plan_pursuit does, so the
+    The body faces the ball it is going to, as ``chase`` does, so the
     approach is a run rather than a side-step or back-pedal. ``normal`` points
     from the foot toward the ball.
     """
@@ -2812,7 +2942,7 @@ def plan_carry_touch(ball,player,key,direction,*,quality,delay,limits,time_origi
     achievable on the player's current run; it is then the (body position,
     heading) from
     which the same planned contact would be reachable (the same
-    "foot onto the contact point" cue plan_pursuit uses), so the carrier's
+    "foot onto the contact point" cue ``stands_at`` gives), so the carrier's
     movement responds to the ball instead of running away from the touch it
     needs to make.
 
@@ -3170,11 +3300,12 @@ CARRY_TOUCH=.20
 
 
 def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,delays,limits,
-                      time_origin=0.,mass_bound='max_mass',max_ticks=480,surface=DEFAULT_SURFACE,stability=None,controlled_start=False,arrive=1.):
+                      time_origin=0.,mass_bound='max_mass',max_ticks=480,surface=DEFAULT_SURFACE,stability=None,controlled_start=False,arrive=1.,minds=None):
     """Continuous ground contest on the same clock. No attachment or result roll.
 
     A controlled start ends once the controlling carrier is within ``arrive``
-    metres of the target (None: run the whole horizon, so arrival can be held)."""
+    metres of the target (None: run the whole horizon, so arrival can be held).
+    The others, in ``minds`` (Chase), close in or hold as each sees fit."""
     players=dict(players)
     stability=stability or {}
     now=time_origin+ball.elapsed
@@ -3264,6 +3395,7 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                                                others={carrier:players[carrier]} if CONNECTED_LEG_GEOMETRY else None)
             planned[key]=len(contacts)
         struck=still_struck(ball,players,struck,now,limits)
+        if minds: players=chases(ball,players,minds,limits=limits,time_origin=time_origin,surface=surface)
         before=players;previous_ball=ball
         ball,players,events=advance_tick(ball,players,limits=limits,time_origin=time_origin,
                                         body_contacts=True,exclude_zones=struck,surface=surface)
@@ -3297,6 +3429,7 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
                 contacts.append(event);last=event
                 ball=resolve_contact(ball,event,mass_bound,surface,players,time_origin+ball.elapsed)
                 struck[event['player'],event['zone']]=ball.elapsed
+                if minds: wake(minds,time_origin+ball.elapsed)
             elif event['kind'] not in ('ground','goal_frame'):
                 terminal=event
                 break

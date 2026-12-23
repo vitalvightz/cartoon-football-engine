@@ -569,9 +569,13 @@ def direction_shares(facing,direction):
     return direction[0]*f[0]+direction[1]*f[1],direction[0]*r[0]+direction[1]*r[1]
 
 
-def _cover_time(distance,cap,accel,start=0.):
-    """Time to cover a distance speeding up from ``start`` to ``cap``."""
+def _cover_time(distance,cap,accel,start=0.,brake=None):
+    """Time to cover a distance speeding up from ``start`` to ``cap``, and with ``brake`` to pull up there."""
     start=min(max(0.,start),cap)
+    if brake:
+        peak=min(cap,math.sqrt((2*accel*brake*max(0.,distance)+brake*start*start)/(accel+brake)))
+        if peak<start: return start/brake       # he pulls up past it
+        return (peak-start)/accel+peak/brake+max(0.,distance-(peak*peak-start*start)/(2*accel)-peak*peak/(2*brake))/cap
     ramp=(cap*cap-start*start)/(2*accel)
     if distance<=ramp:
         return (math.sqrt(start*start+2*accel*distance)-start)/accel
@@ -1537,6 +1541,13 @@ class PhysicalPlayer:
         """This player, having seen or felt ``key`` at ``time``, where and going as ``state`` has it."""
         since=next((s for k,s,last,_ in self.aware if k==key and time-last<MEMORY),time)
         return replace(self,aware=(*(a for a in self.aware if a[0]!=key and time-a[2]<MEMORY),(key,since,time,state)))
+
+    def takes_in(self, me, players, time):
+        """This player, ``me``, having noticed all it sees of ``players``."""
+        old={a[0]:a for a in self.aware if time-a[2]<MEMORY}
+        for key,other in players.items():
+            if key!=me and self.sees(other): old[key]=(key,old[key][1] if key in old else time,time,other.state)
+        return replace(self,aware=tuple(old.values()))
 
     def pictures(self, key, other, time):
         """``other`` where this player has it in mind: as it is, in view; else
