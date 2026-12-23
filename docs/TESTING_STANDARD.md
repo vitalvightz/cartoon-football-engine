@@ -457,11 +457,14 @@ Capabilities come from the game's own mapping (`match/players.py`), through
 
 ## Which way to miss
 
-For a capability, aim at the central value; if exact is impractical, beat it
-slightly rather than fall short. Falling short is acceptable only within
-measurement uncertainty or for a stated difference in conditions. Beating it must
-stay credible for the rating. "Better" depends on the quantity: a shorter sprint
-time is better, a higher joint load or an impossible speed is not.
+For a capability, aim at the central value. Small, credible deviations are
+allowed on both sides, with slightly more leeway for beating human performance
+than for falling short of it. Elite players may modestly exceed recorded human
+performance without a separate source for each small deviation; exaggerated or
+physically implausible performance is never acceptable. Do not chase an exact
+match or artificially cap an emergent outcome. "Better" depends on the quantity:
+a shorter sprint time is better, a higher joint load or an impossible speed is
+not. This guides the tolerance fixed before running; it does not widen one after.
 
 ## Benchmarks
 

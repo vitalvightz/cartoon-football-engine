@@ -1,67 +1,66 @@
 # CLAUDE.md
 
-## Plugin Usage
+A football simulation that will become a game. The goal is realistic football, not perfect human biomechanics.
 
-Use plugins selectively, only where a task needs them:
+## How to work
 
-- **Superpowers:** planning, debugging, implementation and testing.
-- **Code Simplifier:** minimal, maintainable code and removal of unnecessary complexity.
-- **GitHub:** repository inspection, history and pull requests. Use the Git CLI if the plugin is unavailable.
-- **OpenAlex and PubMed (Bio Research), then Consensus and Deep Research:** scientific validation of physics, biomechanics, physiology and football mechanics. Asta (`.mcp.json`) is a further backup.
-  - OpenAlex: call `https://api.openalex.org/works?search=...` directly, with no key in the URL; the environment's network secret for `api.openalex.org` adds it.
-  - Prioritise peer-reviewed research, check numerical benchmarks against the original study, and check that the tested population matches the simulated player rating.
-- **Skill Creator:** reusable workflows where beneficial.
-- **Design:** visualisation and interface development.
+- Before a change, say what "done" looks like from a TV broadcast camera.
+- One behaviour per branch. Independent systems may be developed in parallel; merge work before building on it.
+- Hard biomechanics may take several attempts; learn from each and don't repeat a failed one. After about 40 minutes on one problem, say what was tried, what is left and whether it is worth it.
+- Time the affected scene before and after. If it is more than about 10% slower, stop and say what the cost buys.
+- Before asking for approval, explain in plain words what the change does, what it costs and how to check it.
+- Show speeds in km/h.
 
-## Layout
+## What to fix
 
-- `README.md` maps the code: where each topic lives and where to look when something is wrong. Read it first; keep it true.
+- Fix what shows on the broadcast camera (not a close-up pro camera), or changes an outcome: who wins the ball, who falls, whether a tackle lands. Fix those even if the cause is tiny.
+- Minor imperfections, negligible numerical deviations and very rare edge cases are acceptable if fixing them costs disproportionate time, complexity or performance. Otherwise list them. Contact overlap guidelines (practical, not rigid numerical limits):
+  - Overlap up to 1 cm is generally acceptable.
+  - Brief overlap of 1–3 cm may also be acceptable where consistent with soft-tissue compression.
+  - Greater overlap during very rare, complex collisions may be documented and deferred if it has no meaningful visual or gameplay impact.
+- Weigh frequency, severity, visible realism, gameplay impact and computing cost. This never excuses recurring faults, major physical inaccuracies or meaningful regressions. Prioritise frequency, severity and consequences over numerical perfection.
+
+## Code
+
+- `README.md` maps the code and where to look when something is wrong. Read it instead of searching the tree; keep it true.
 - Put new code in the file of its topic. In `body`, `ball`, `movement` and `physics` a file imports only from those listed above it in the package's `__init__.py`.
-- For a change that should alter nothing, use `tools/checks/same.py` before and after.
-
-## Development and Validation
-
 - Prioritise physical realism, emergent behaviour and architectural consistency.
-- Prefer deletion and simplification over adding code.
-- Distinguish scientific evidence from estimates and assumptions.
-- Reuse existing mechanics, anatomy and physical solvers.
-- Validate physical changes numerically and visually with the existing drawing tool below.
-- Inspect actual simulated movements in slow motion and from multiple angles where necessary.
-- Investigate unrealistic movement even when tests pass.
-- Avoid cosmetic corrections that conceal physical flaws.
+- Prefer deletion and simplification. Reuse existing mechanics, anatomy and solvers.
+- No cosmetic corrections that conceal physical flaws.
+- Arms take part in every body movement.
 
-## Testing and Calibration
+## Testing and calibration
 
-Follow `docs/TESTING_STANDARD.md` for every implementation, new or changed test, debugging session and validation.
+- Run only the tests that cover the change: `python3 -m unittest tests.test_keeper`. Slow ones only before merging. Never run `tools/batch4b/bench30.py`.
+- For a change that should alter nothing, run `tools/checks/same.py record FILE` before and `compare FILE` after.
+- Don't let failing tests become normal: fix them or write down why each is acceptable.
+- `docs/TESTING_STANDARD.md` is binding for implementation, tests, debugging and validation. It is long: search its headings and read only what the task needs ("Three kinds of test", "Benchmark method", "Which way to miss", and the scale for each attribute involved).
+- Classify each test: universal rule, software behaviour or research benchmark. Ratings apply only to benchmarks, on each attribute's own scale (general table as fallback; only bold values set an expected result), through `tests/body_helpers.footballer`, one configuration per benchmark.
+- Behaviour and hidden ratings say how much or how often, never how good a footballer is. Anchors are for choosing ratings, not a list of tests to write.
+- Fix source, population, conditions, ratings, expected value and tolerance in that document **before running**; record the result after. No defensible rating or source: mark it provisional.
+- Never change a rating or hardcode an outcome to pass. Never widen a tolerance just to pass: raise a test limit only if the miss can't be seen, changes no outcome and doesn't build up: one at a time, reason written down, with the user's yes.
+- Allow small, credible deviations on both sides of real-world benchmarks, with slightly more leeway for exceeding human performance than falling short. Elite players may modestly exceed recorded performance without a source for each small deviation; exaggerated or implausible performance is never acceptable.
+- Don't chase exact matches or artificially cap emergent outcomes. Once a physical value is on the better side within a sensible margin, stop tuning.
 
-- Classify each test: universal rule, software behaviour or research benchmark. Player ratings apply only to benchmarks.
-- Rate technical, physical and mental attributes on their own scales, one configuration per benchmark, using the game's mapping (`tests/body_helpers.footballer`).
-- Use the attribute's own scale in that document where it has one; the general table is the fallback. Only its measured (bold) values may set an expected result.
-- Behaviour and hidden ratings say how much or how often, never how good a footballer is. The anchors are for choosing ratings, not a list of tests to write.
-- Fix source, population, conditions, ratings, expected value and tolerance in that document **before running**; record the actual result after.
-- Fall short of human performance only within measurement uncertainty; beat it only slightly and credibly.
-- Never change a rating, widen a tolerance or hardcode an outcome to pass. Investigate the mechanics. Without a defensible rating or source, mark it provisional.
+## Seeing it move
 
-## Drawing Tool (`tools/viz/`)
-
-Reuse this; do not build another visualiser.
+- Validate physical changes numerically and visually, in slow motion and from several angles where needed. Investigate unrealistic movement even when tests pass, and watch a whole passage of play regularly.
+- When building a movement, find a handful of online reference illustrations and compare them with the engine's drawings.
+- Use the existing tool; don't build another. Render only the scenes the change touches.
 
 ```
-python3 tools/viz/draw.py strip SCENE OUT.png [step_s] [frames] [offset_s]  # movement frames; small step = slow motion
-python3 tools/viz/draw.py solid SCENE OUT.png                               # five moments, side and top views, pushes
-python3 tools/viz/draw.py hands SCENE OUT.png [step_s] [frames] [offset_s]  # close-ups of the first player's hands
-python3 tools/viz/draw.py feet SCENE OUT.png [step_s] [frames] [offset_s]   # close-ups of the first player's left boot, each part its own colour
-python3 tools/viz/draw.py firm SCENE OUT.png [seconds_in]                   # how hard the first player's body is, all over
-python3 tools/viz/draw.py overlap SCENE                                     # deepest body overlap, cm
+python3 tools/viz/draw.py strip|hands|feet SCENE OUT.png [step_s] [frames] [offset_s]  # small step = slow motion
+python3 tools/viz/draw.py solid SCENE OUT.png               # five moments, side and top, pushes
+python3 tools/viz/draw.py firm SCENE OUT.png [seconds_in]   # how hard the body is, all over
+python3 tools/viz/draw.py overlap SCENE                     # deepest body overlap, cm
 ```
 
-- Scenes are the `SCN` entries in `tools/viz/scenes.py` (`lone*` = one player). Add scenes there; use `strip` for `lone*`.
-- Needs numpy, Pillow and DejaVu fonts (not engine dependencies).
-- Needs the connected body module (`Reach`, body contacts). The checks behind the audit are in `tools/checks/`.
+Scenes are the `SCN` entries in `tools/viz/scenes.py` (`lone*` = one player: use `strip`). Needs numpy, Pillow, DejaVu fonts and the connected body module.
 
-## Token Efficiency
+## Research and tools
 
-- Reuse existing research before searching again.
-- Render only the physical scenarios relevant to the change.
-- Run targeted tests before any broader validation; no full-match benchmarks unless requested.
-- Avoid redundant agents, audits, testing and repeated explanations.
+- Reuse research already in `docs/` before searching again.
+- OpenAlex and PubMed first, then Consensus and Deep Research; Asta (`.mcp.json`) is a backup. OpenAlex: `https://api.openalex.org/works?search=...`, no key in the URL.
+- Prefer peer-reviewed work, check numbers against the original study and the population against the player rating, and keep evidence separate from estimates.
+- Use plugins (Superpowers, Code Simplifier, GitHub or Git CLI, Skill Creator, Design) only where the task needs them.
+- No subagents, audits or repeated explanations the task doesn't need.
