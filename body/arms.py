@@ -17,6 +17,94 @@ def shoulder_joint(zones, side, height):
     return tuple(c+(SHOULDER-ARM_SPHERE)*height*u+(LAYOUT_SHOULDER-SHOULDER_JOINT)*height*i for c,u,i in zip(top, trunk_axis(zones), inward))
 
 
+def _swung(forward, lower, opposite, shoulder, side, swing, up, upper, zones):
+    """(elbow, wrist) as the arm swings, the hand no further in than the trunk lets it."""
+    angle, elbow_angle, width, spread, fore_spread = swing[side]
+    along = sum(a*b for a,b in zip(forward, up))
+    ahead = tuple(f-along*u for f,u in zip((*forward[:2], 0.), up))
+    size = math.hypot(*ahead)
+    ahead = tuple(v/size for v in ahead)
+    # Square to the trunk however it leans, or the arm would change length.
+    aside_of = tuple(opposite*(up[k-2]*ahead[k-1]-up[k-1]*ahead[k-2]) for k in range(3))
+    def direction(a):
+        return tuple(math.sin(a)*f-math.cos(a)*u for f,u in zip(ahead, up))
+    elbow = tuple(s+upper*(math.cos(spread)*d+math.sin(spread)*o)
+                  for s,d,o in zip(shoulder, direction(angle), aside_of))
+    # A forearm carried forward turns in towards the midline by the
+    # arm width; hanging, it stays by the side.
+    inward = tuple(-v for v in aside_of)
+    reach = tuple(math.cos(fore_spread)*d+math.sin(fore_spread)*o for d,o in zip(direction(angle+elbow_angle), aside_of))
+    trunk = [z for z in zones if z.zone in ('torso', 'chest')]
+    def hand_at(turn_in):
+        d = tuple(math.cos(turn_in)*r+math.sin(turn_in)*i for r,i in zip(reach, inward))
+        size = math.hypot(*d)
+        return tuple(e+lower*v/size for e,v in zip(elbow, d))
+    def clear(point):
+        return all(math.dist(point, z.centre) > z.radius for z in trunk)
+    turn_in = width*max(0., math.sin(angle+elbow_angle))
+    wrist = hand_at(turn_in)
+    if turn_in and not clear(wrist):
+        # The hand comes in only as far as the trunk lets it.
+        low, high = 0., turn_in
+        for _ in range(14):
+            mid = (low+high)/2
+            low, high = (mid, high) if clear(hand_at(mid)) else (low, mid)
+        wrist = hand_at(low)
+    return elbow, wrist
+
+
+def _reaching(elbow, forward, outward, reached, shoulder, towards, wrist):
+    """(elbow, wrist) once each bone has turned its share of the way to a reach."""
+    # Each bone turns from where it is carried to where the reach has it.
+    point, share, *folded = reached
+    # Reaching out, the elbow hangs below the arm, a little out and
+    # back. That turns evenly with the arm wherever it reaches, all but
+    # up behind the back, where no arm goes.
+    out_front, hangs = (OUT_FRONT, ELBOW_HANGS)
+    axis = tuple(q-p for p,q in zip(shoulder, point)); size = max(1e-9, math.hypot(*axis))
+    axis = tuple(v/size for v in axis)
+    first, pole = (tuple(a*f+b*o+c*u for f,o,u in zip((*forward[:2], 0.), outward, (0., 0., 1.))) for a,b,c in (out_front, hangs))
+    across = sum(p*v for p,v in zip(pole, first)); pole = tuple(p-across*v for p,v in zip(pole, first))
+    carry = sum(p*a for p,a in zip(pole, axis))/max(1e-3, 1+sum(v*a for v,a in zip(first, axis)))
+    there = towards(point, tuple(p-carry*(v+a) for p,v,a in zip(pole, first, axis)))
+    if folded:
+        (bar_elbow, bar_wrist), bar = folded
+        bent = tuple(s+v for s,v in zip(shoulder, _between((shoulder, shoulder), there[0], bar_elbow, bar)))
+        there = bent, tuple(e+v for e,v in zip(bent, _between((there[0], bar_elbow), there[1], bar_wrist, bar)))
+    bent = tuple(s+v for s,v in zip(shoulder, _between((shoulder, shoulder), elbow, there[0], share)))
+    wrist = tuple(e+v for e,v in zip(bent, _between((elbow, there[0]), wrist, there[1], share)))
+    elbow = bent
+    return elbow, wrist
+
+
+def _moved_aside(allowed, aside, elbow, forward, lower, outward, shoulder, side, upper, wrist):
+    """(elbow, wrist) with the hand pushed out of the way of something, as far as the arm lets it."""
+    # The elbow keeps to its side of the arm as the hand is moved: its
+    # plane turns evenly with the line from shoulder to hand.
+    def line(point):
+        away = tuple(p-s for p,s in zip(point, shoulder)); size = max(1e-9, math.hypot(*away))
+        return tuple(v/size for v in away)
+    before = line(wrist)
+    held = tuple(e-s for e,s in zip(elbow, shoulder)); along = sum(h*b for h,b in zip(held, before))
+    held = tuple(h-along*b for h,b in zip(held, before))
+    # A straight arm has no side for its elbow yet: pushed, it bends to hang.
+    hang = tuple(ELBOW_HANGS[0]*f+ELBOW_HANGS[1]*o+ELBOW_HANGS[2]*u for f,o,u in zip((*forward[:2], 0.), outward, (0., 0., 1.)))
+    along = sum(h*b for h,b in zip(hang, before)); much = min(.1, math.hypot(*aside[side]))
+    held = tuple(h+much*(v-along*b) for h,v,b in zip(held, hang, before))
+    def given(share):
+        to = tuple(w+share*v for w,v in zip(wrist, aside[side])); after = line(to)
+        carry = sum(h*a for h,a in zip(held, after))/max(1e-3, 1+sum(b*a for b,a in zip(before, after)))
+        return solve_limb(shoulder, to, tuple(h-carry*(b+a) for h,b,a in zip(held, before, after)), upper, lower, max_bend=ELBOW_FLEXION)
+    low, high = 0., 1.
+    if allowed(given(1.)[0]): low = 1.
+    else:
+        for _ in range(12):
+            mid = (low+high)/2
+            low, high = (mid, high) if allowed(given(mid)[0]) else (low, mid)
+    elbow, wrist = given(low)
+    return elbow, wrist
+
+
 def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
     """Repose existing arm spheres from shoulder, elbow and hand targets.
 
@@ -62,37 +150,7 @@ def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
         target = tuple(a+b for a,b in zip(shoulder,delta))
         upper, lower = UPPER_ARM*height, FOREARM*height
         if swing and side in swing:
-            angle, elbow_angle, width, spread, fore_spread = swing[side]
-            along = sum(a*b for a,b in zip(forward, up))
-            ahead = tuple(f-along*u for f,u in zip((*forward[:2], 0.), up))
-            size = math.hypot(*ahead)
-            ahead = tuple(v/size for v in ahead)
-            # Square to the trunk however it leans, or the arm would change length.
-            aside_of = tuple(opposite*(up[k-2]*ahead[k-1]-up[k-1]*ahead[k-2]) for k in range(3))
-            def direction(a):
-                return tuple(math.sin(a)*f-math.cos(a)*u for f,u in zip(ahead, up))
-            elbow = tuple(s+upper*(math.cos(spread)*d+math.sin(spread)*o)
-                          for s,d,o in zip(shoulder, direction(angle), aside_of))
-            # A forearm carried forward turns in towards the midline by the
-            # arm width; hanging, it stays by the side.
-            inward = tuple(-v for v in aside_of)
-            reach = tuple(math.cos(fore_spread)*d+math.sin(fore_spread)*o for d,o in zip(direction(angle+elbow_angle), aside_of))
-            trunk = [z for z in zones if z.zone in ('torso', 'chest')]
-            def hand_at(turn_in):
-                d = tuple(math.cos(turn_in)*r+math.sin(turn_in)*i for r,i in zip(reach, inward))
-                size = math.hypot(*d)
-                return tuple(e+lower*v/size for e,v in zip(elbow, d))
-            def clear(point):
-                return all(math.dist(point, z.centre) > z.radius for z in trunk)
-            turn_in = width*max(0., math.sin(angle+elbow_angle))
-            wrist = hand_at(turn_in)
-            if turn_in and not clear(wrist):
-                # The hand comes in only as far as the trunk lets it.
-                low, high = 0., turn_in
-                for _ in range(14):
-                    mid = (low+high)/2
-                    low, high = (mid, high) if clear(hand_at(mid)) else (low, mid)
-                wrist = hand_at(low)
+            elbow, wrist = _swung(forward, lower, opposite, shoulder, side, swing, up, upper, zones)
         carried = (elbow, wrist) if swing and side in swing else None
         reached = reaching.get(side) if reaching else None
         def allowed(elbow):
@@ -116,49 +174,9 @@ def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
             return elbow, tuple(k+v-back*b+on*e for k,v,b,e in zip(elbow, fore, both, edge))
         elbow, wrist = carried or towards(target)
         if reached:
-            # Each bone turns from where it is carried to where the reach has it.
-            point, share, *folded = reached
-            # Reaching out, the elbow hangs below the arm, a little out and
-            # back. That turns evenly with the arm wherever it reaches, all but
-            # up behind the back, where no arm goes.
-            out_front, hangs = (OUT_FRONT, ELBOW_HANGS)
-            axis = tuple(q-p for p,q in zip(shoulder, point)); size = max(1e-9, math.hypot(*axis))
-            axis = tuple(v/size for v in axis)
-            first, pole = (tuple(a*f+b*o+c*u for f,o,u in zip((*forward[:2], 0.), outward, (0., 0., 1.))) for a,b,c in (out_front, hangs))
-            across = sum(p*v for p,v in zip(pole, first)); pole = tuple(p-across*v for p,v in zip(pole, first))
-            carry = sum(p*a for p,a in zip(pole, axis))/max(1e-3, 1+sum(v*a for v,a in zip(first, axis)))
-            there = towards(point, tuple(p-carry*(v+a) for p,v,a in zip(pole, first, axis)))
-            if folded:
-                (bar_elbow, bar_wrist), bar = folded
-                bent = tuple(s+v for s,v in zip(shoulder, _between((shoulder, shoulder), there[0], bar_elbow, bar)))
-                there = bent, tuple(e+v for e,v in zip(bent, _between((there[0], bar_elbow), there[1], bar_wrist, bar)))
-            bent = tuple(s+v for s,v in zip(shoulder, _between((shoulder, shoulder), elbow, there[0], share)))
-            wrist = tuple(e+v for e,v in zip(bent, _between((elbow, there[0]), wrist, there[1], share)))
-            elbow = bent
+            elbow, wrist = _reaching(elbow, forward, outward, reached, shoulder, towards, wrist)
         if aside and side in aside:
-            # The elbow keeps to its side of the arm as the hand is moved: its
-            # plane turns evenly with the line from shoulder to hand.
-            def line(point):
-                away = tuple(p-s for p,s in zip(point, shoulder)); size = max(1e-9, math.hypot(*away))
-                return tuple(v/size for v in away)
-            before = line(wrist)
-            held = tuple(e-s for e,s in zip(elbow, shoulder)); along = sum(h*b for h,b in zip(held, before))
-            held = tuple(h-along*b for h,b in zip(held, before))
-            # A straight arm has no side for its elbow yet: pushed, it bends to hang.
-            hang = tuple(ELBOW_HANGS[0]*f+ELBOW_HANGS[1]*o+ELBOW_HANGS[2]*u for f,o,u in zip((*forward[:2], 0.), outward, (0., 0., 1.)))
-            along = sum(h*b for h,b in zip(hang, before)); much = min(.1, math.hypot(*aside[side]))
-            held = tuple(h+much*(v-along*b) for h,v,b in zip(held, hang, before))
-            def given(share):
-                to = tuple(w+share*v for w,v in zip(wrist, aside[side])); after = line(to)
-                carry = sum(h*a for h,a in zip(held, after))/max(1e-3, 1+sum(b*a for b,a in zip(before, after)))
-                return solve_limb(shoulder, to, tuple(h-carry*(b+a) for h,b,a in zip(held, before, after)), upper, lower, max_bend=ELBOW_FLEXION)
-            low, high = 0., 1.
-            if allowed(given(1.)[0]): low = 1.
-            else:
-                for _ in range(12):
-                    mid = (low+high)/2
-                    low, high = (mid, high) if allowed(given(mid)[0]) else (low, mid)
-            elbow, wrist = given(low)
+            elbow, wrist = _moved_aside(allowed, aside, elbow, forward, lower, outward, shoulder, side, upper, wrist)
         out[indices[1]] = replace(zones[indices[1]], centre=tuple((a+b)/2 for a,b in zip(shoulder,elbow)))
         out[indices[2]] = replace(zones[indices[2]], centre=tuple((a+b)/2 for a,b in zip(elbow,wrist)))
         out[hand] = replace(zones[hand], centre=wrist)

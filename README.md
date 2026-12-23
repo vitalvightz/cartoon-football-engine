@@ -51,6 +51,9 @@ Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, 
 ## Good to know
 
 - `match()` plays the statistical match. The bounded physical runs (`physical_pass_limit=`) are in `match/bounded.py`.
-- In `match/`, everything the steps share (score, clock, `holder`, `line` ...) lives on `self` and starts in `match/setup.py`.
+- What the steps of a match share is in `match/state.py`, grouped by how long it lasts: `self.dice`, `self.record` and `self.shadow` for the whole match, `self.attack` for one attack, and a `chain`, `shot` or `run` handed from step to step. Teams, tactics and positions start in `match/setup.py`.
+- An attack, chain, shot or run is made afresh each time and has no defaults. An `AttributeError` on one means a step read something no step had set yet.
+- `self.attacking` and `self.defending` are side numbers: 0 home, 1 away.
+- The longest physical functions are a short list of named steps on a small class: `GaitTick` (`body/gait.py`), `Press` (`physics/contacts.py`), `GroundDuel` (`physics/duel.py`), `CarryTouch` (`physics/carry.py`).
 - To replace a function in a test, use `tests.swap.swap(package, name=new)`: files import names from each other, so setting it on the package alone does nothing.
 - Reports in `docs/` written before 23 December 2026 use the old names: `body.py`, `ball.py`, `movement.py` are now the folders, `physics_clock.py` is `physics/`, and `test_body.py` and `test_ball_state.py` are split by topic in `tests/`.

@@ -296,27 +296,7 @@ class Physical:
         physical_surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
         initial_players=dict(self.physical_states)
         if kicker not in initial_players: return None
-        if authority:
-            teams={k:t for t in (0,1) for k in self.line[t] if k in initial_players and k!=kicker}
-            candidates={k:self.attempt(k) for k in teams}
-            shape_targets=self.physical_shape(team)
-            if self.physical_mixed_actions:
-                # Support forms around where the ball is going, not where it was struck.
-                hub=receiver if receiver in initial_players else kicker
-                shape_targets.update(self.physical_support(team,hub,initial_players[hub].position))
-                if receiver in initial_players:
-                    # Instructed pressers close the intended receiver while the ball travels.
-                    shape_targets.update(self.press_targets(1-team,initial_players[receiver].position,self.clock,lambda k:self.limits))
-            initial_players=plan_pursuit(initial,initial_players,candidates,limits=self.limits,
-                time_origin=self.clock,surface=physical_surface,jump_speeds=self.jump_speeds(candidates),teams=teams,receiver=receiver,shape_targets=shape_targets)
-        elif contenders:
-            initial_players=plan_pursuit(initial,initial_players,{k:self.attempt(k) for k in contenders if k in initial_players},
-                limits=self.limits,time_origin=self.clock,surface=physical_surface,jump_speeds=self.jump_speeds(contenders))
-        elif receiver in initial_players:
-            delay,miss=self.attempt(receiver)
-            initial_players[receiver]=plan_receiving_control(
-                initial,initial_players[receiver],receiver,limits=self.limits,
-                time_origin=self.clock,reaction_delay=delay,miss=miss,surface=physical_surface)
+        initial_players = self.players_after_launch(authority, contenders, initial, initial_players, kicker, physical_surface, receiver, team)
         keeper_teams={k:1-team for k in self.line[1-team] if k in initial_players and self.role(k)=='GK'}
         # The opposing keeper may handle any ball reaching their box, not only shots and
         # crosses; where no hand plan reaches it, the pursuit plan (feet) stands.
@@ -339,6 +319,64 @@ class Physical:
             and contact.get('kind')=='player_contact' else None)
         snapshots={}
         bounds=('mid_mass',) if authority else ('min_mass','max_mass')
+        self.follow_contact(authority, bounds, contact, contact_players, contacted, keeper_teams, kicker, physical_surface, predicted, response, snapshots, team)
+        loose_recoveries={}
+        if contact is None:
+            for bound in bounds:
+                final,final_players,loose_recoveries[bound]=self.shadow_recovery(predicted,contact_players,bound,team,physical_surface,keeper_teams,authority=authority,previous_touch=kicker)
+                snapshots[bound]=(final,final_players)
+        outcomes={}
+        for bound in bounds:
+            branch=response['continuations'][bound] if response else {}
+            recovery=branch.get('recovery') or loose_recoveries.get(bound) or {}
+            terminal=recovery.get('terminal',branch.get('terminal',contact))
+            last_touch=recovery.get('last_touch',branch.get('last_touch',kicker))
+            final,final_players=snapshots.get(bound,(predicted,contact_players))
+            teams={k:t for t in (0,1) for k in self.line[t] if k in final_players}
+            frame=PhysicalFrame.from_trace(initial,final,initial_players,final_players,terminal,
+                                           time_origin=self.clock,last_touch=last_touch,teams=teams,direct_goal=direct_goal)
+            boundary=frame.restart
+            touches=tuple(e for e in (contact,*branch.get('contacts',()),recovery.get('first_contact'),*recovery.get('contacts',())) if e and e.get('kind')=='player_contact')
+            handling_review=tuple(e for e in touches if e['zone'].endswith(('_hand','_arm')) and
+                (e['player'] not in keeper_teams or not ball_logic.in_box(e['position'],keeper_teams[e['player']])))
+            outcomes[bound]=dict(terminal=terminal,last_touch=frame.last_touch,restart=boundary,handling_review=handling_review,
+                holder=frame.holder,elapsed=frame.ball.elapsed,end_xyz=frame.ball.position,clock=frame.clock,
+                active_players=len(frame.players))
+            if authority: outcomes[bound].update(touches=touches,recovery_windows=recovery.get('windows',0),
+                first_contact_velocity=predicted.velocity if contacted is not None else None)
+        self.judge_save(action, contacted, initial, keeper_teams, outcomes, physical_surface)
+        terminals=[item['terminal'] for item in outcomes.values()]
+        controller=terminals[0]['player'] if terminals and all(
+            event and event['kind']=='controlled' and event['player']==terminals[0]['player']
+            for event in terminals) else None
+        diagnostic=dict(action=action,terminal=contact,elapsed=predicted.elapsed,end_xyz=predicted.position,
+                            launch_xyz=initial.position,launch_velocity=initial.velocity,launch_spin=initial.spin,
+                            flight_impacts=tuple(flight_impacts),outcomes=outcomes,
+                            keeper_contact=contacted if contacted is not None and self.role(contacted)=='GK' else None,
+                            keeper_dives={k:dict(takeoff=player.dive.launched_at-self.clock,landing=player.dive.landing_at-self.clock,
+                                recovery=player.dive.recovery,vertical_speed=player.dive.speed,direction=player.dive.direction)
+                                for k,player in initial_players.items() if player.dive is not None},
+                            intent=contact_intent,response_envelope=response,
+                            first_touch_assessment=touch_assessment,
+                            loose_recoveries=loose_recoveries,
+                            controlled_by=controller,
+                            completion_candidate=controller in self.line[team] if controller is not None else None,
+                            classification=defending.classify_pass_contact(contact,self.line[1-team],intent=contact_intent,controlled=controller==contacted and controller is not None))
+        return (frame,diagnostic) if authority else diagnostic
+
+    def judge_save(self, action, contacted, initial, keeper_teams, outcomes, physical_surface):
+        """Whether the keeper kept out a shot that was going in."""
+        if action=='shot' and contacted in keeper_teams:
+            _,_,unopposed=trace_live_pass(initial,{},limits=self.limits,time_origin=self.clock,surface=physical_surface)
+            for outcome in outcomes.values():
+                end=outcome['terminal']
+                outcome['save_candidate']=bool(unopposed and unopposed['kind']=='goal' and end and end['kind']!='goal')
+                if end and end.get('mode')=='held': outcome['keeper_outcome']='caught'
+                elif end and end['kind']=='goal': outcome['keeper_outcome']='goal'
+                else: outcome['keeper_outcome']='deflected'
+
+    def follow_contact(self, authority, bounds, contact, contact_players, contacted, keeper_teams, kicker, physical_surface, predicted, response, snapshots, team):
+        """Play on from the first contact: rebounds, then who recovers the ball."""
         if response is not None:
             continuations={}
             for bound in bounds:
@@ -367,56 +405,31 @@ class Physical:
                     last_touch=next((item['player'] for item in reversed(impacts)
                                      if item['kind']=='player_contact'),contacted))
             response['continuations']=continuations
-        loose_recoveries={}
-        if contact is None:
-            for bound in bounds:
-                final,final_players,loose_recoveries[bound]=self.shadow_recovery(predicted,contact_players,bound,team,physical_surface,keeper_teams,authority=authority,previous_touch=kicker)
-                snapshots[bound]=(final,final_players)
-        outcomes={}
-        for bound in bounds:
-            branch=response['continuations'][bound] if response else {}
-            recovery=branch.get('recovery') or loose_recoveries.get(bound) or {}
-            terminal=recovery.get('terminal',branch.get('terminal',contact))
-            last_touch=recovery.get('last_touch',branch.get('last_touch',kicker))
-            final,final_players=snapshots.get(bound,(predicted,contact_players))
-            teams={k:t for t in (0,1) for k in self.line[t] if k in final_players}
-            frame=PhysicalFrame.from_trace(initial,final,initial_players,final_players,terminal,
-                                           time_origin=self.clock,last_touch=last_touch,teams=teams,direct_goal=direct_goal)
-            boundary=frame.restart
-            touches=tuple(e for e in (contact,*branch.get('contacts',()),recovery.get('first_contact'),*recovery.get('contacts',())) if e and e.get('kind')=='player_contact')
-            handling_review=tuple(e for e in touches if e['zone'].endswith(('_hand','_arm')) and
-                (e['player'] not in keeper_teams or not ball_logic.in_box(e['position'],keeper_teams[e['player']])))
-            outcomes[bound]=dict(terminal=terminal,last_touch=frame.last_touch,restart=boundary,handling_review=handling_review,
-                holder=frame.holder,elapsed=frame.ball.elapsed,end_xyz=frame.ball.position,clock=frame.clock,
-                active_players=len(frame.players))
-            if authority: outcomes[bound].update(touches=touches,recovery_windows=recovery.get('windows',0),
-                first_contact_velocity=predicted.velocity if contacted is not None else None)
-        if action=='shot' and contacted in keeper_teams:
-            _,_,unopposed=trace_live_pass(initial,{},limits=self.limits,time_origin=self.clock,surface=physical_surface)
-            for outcome in outcomes.values():
-                end=outcome['terminal']
-                outcome['save_candidate']=bool(unopposed and unopposed['kind']=='goal' and end and end['kind']!='goal')
-                if end and end.get('mode')=='held': outcome['keeper_outcome']='caught'
-                elif end and end['kind']=='goal': outcome['keeper_outcome']='goal'
-                else: outcome['keeper_outcome']='deflected'
-        terminals=[item['terminal'] for item in outcomes.values()]
-        controller=terminals[0]['player'] if terminals and all(
-            event and event['kind']=='controlled' and event['player']==terminals[0]['player']
-            for event in terminals) else None
-        diagnostic=dict(action=action,terminal=contact,elapsed=predicted.elapsed,end_xyz=predicted.position,
-                            launch_xyz=initial.position,launch_velocity=initial.velocity,launch_spin=initial.spin,
-                            flight_impacts=tuple(flight_impacts),outcomes=outcomes,
-                            keeper_contact=contacted if contacted is not None and self.role(contacted)=='GK' else None,
-                            keeper_dives={k:dict(takeoff=player.dive.launched_at-self.clock,landing=player.dive.landing_at-self.clock,
-                                recovery=player.dive.recovery,vertical_speed=player.dive.speed,direction=player.dive.direction)
-                                for k,player in initial_players.items() if player.dive is not None},
-                            intent=contact_intent,response_envelope=response,
-                            first_touch_assessment=touch_assessment,
-                            loose_recoveries=loose_recoveries,
-                            controlled_by=controller,
-                            completion_candidate=controller in self.line[team] if controller is not None else None,
-                            classification=defending.classify_pass_contact(contact,self.line[1-team],intent=contact_intent,controlled=controller==contacted and controller is not None))
-        return (frame,diagnostic) if authority else diagnostic
+
+    def players_after_launch(self, authority, contenders, initial, initial_players, kicker, physical_surface, receiver, team):
+        """Everyone who reacts to a launched ball sets off: the receiver, contenders, or both whole sides."""
+        if authority:
+            teams={k:t for t in (0,1) for k in self.line[t] if k in initial_players and k!=kicker}
+            candidates={k:self.attempt(k) for k in teams}
+            shape_targets=self.physical_shape(team)
+            if self.physical_mixed_actions:
+                # Support forms around where the ball is going, not where it was struck.
+                hub=receiver if receiver in initial_players else kicker
+                shape_targets.update(self.physical_support(team,hub,initial_players[hub].position))
+                if receiver in initial_players:
+                    # Instructed pressers close the intended receiver while the ball travels.
+                    shape_targets.update(self.press_targets(1-team,initial_players[receiver].position,self.clock,lambda k:self.limits))
+            initial_players=plan_pursuit(initial,initial_players,candidates,limits=self.limits,
+                time_origin=self.clock,surface=physical_surface,jump_speeds=self.jump_speeds(candidates),teams=teams,receiver=receiver,shape_targets=shape_targets)
+        elif contenders:
+            initial_players=plan_pursuit(initial,initial_players,{k:self.attempt(k) for k in contenders if k in initial_players},
+                limits=self.limits,time_origin=self.clock,surface=physical_surface,jump_speeds=self.jump_speeds(contenders))
+        elif receiver in initial_players:
+            delay,miss=self.attempt(receiver)
+            initial_players[receiver]=plan_receiving_control(
+                initial,initial_players[receiver],receiver,limits=self.limits,
+                time_origin=self.clock,reaction_delay=delay,miss=miss,surface=physical_surface)
+        return initial_players
 
     def execute_ground(self,frame, carrier, team, intention, surface):
         action,target,defender=intention

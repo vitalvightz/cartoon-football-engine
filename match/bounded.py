@@ -108,148 +108,158 @@ class Bounded:
     def choose_action(self,run):
         """The carrier weighs passes, carries and a shot, and picks one."""
         if self.physical_mixed_actions:
-            # One choice over every physical opportunity, valued on identical terms.
-            max_speed=ball_logic.striking_speed(self.eff(run.carrier,'shot_power'))
-            jumps=self.jump_speeds([*run.options,*run.rivals])
-            ground_targets={k:passing.lead_target(run.origin,k,self.physical_states[k],self.clock,self.limits,run.surface,math.inf) for k in run.options}
-            routes=passing.delivery_routes(run.origin,self.physical_states,run.carrier,run.options,run.rivals,ground_targets,
-                self.clock,self.limits,self.cue,jumps,run.surface,max_speed)
-            on_ground=run.frame.ball.position[2]<=ball_logic.BALL_RADIUS+1e-8
-            if run.live_choice and run.marker and on_ground:
-                touch_xy=ball_logic.ground_motion(run.origin,run.frame.ball.velocity,run.frame.ball.spin,self.cue(run.carrier)[0],run.surface)[0][:2]
-                routes.update(duels.carry_routes(run.frame,run.carrier,run.rivals,run.marker,touch_xy,self.eff(run.carrier,'dribbling'),
-                    self.cue,jumps,self.limits,self.clock))
-            pressure=clamp((5-run.nearest)/3,0,1)
-            def route_value(route,c,neutral=False):
-                """Expected change in possession value (EPV form): success gain against turnover cost."""
-                receiver,kind=route
-                rate=(lambda k,a:70.) if neutral else self.eff
-                carry=kind in ('carry','dribble')
-                if carry: receiver=run.carrier
-                skill=(rate(run.carrier,'dribbling') if carry else
-                       (rate(run.carrier,'long_passing' if kind or c['distance']>30 else 'passing')+rate(run.carrier,'technique'))/2)/100
-                # Anticipated execution error (metres) is time an opponent gains.
-                error=0. if carry else c['distance']*((.025+.10*(1-skill)+.06*pressure) if kind else (.008+.035*(1-skill)+.012*pressure))
-                # Metres of error become time for the opponent who threatens this route.
-                rival_top=self.capacity(c['rival'])['top'] if c.get('rival') else self.limits['top']
-                margin=c['margin']-error/rival_top
-                # Vision recognises threats; composure keeps that recognition under pressure.
-                vision=rate(run.carrier,'vision')/100*(1-.5*pressure*(1-rate(run.carrier,'composure')/100))
-                # Danger the passer misses scales a losing margin towards zero (safe for infinities).
-                if margin<0: margin*=1-.75*(1-vision)
-                # Seconds, compared on the pursuit planner's 60-tick cue resolution.
-                win=1/(1+math.exp(-clamp(margin/.25,-30,30)))
-                # Reception difficulty comes from the physical receiving chain; vision is
-                # how much of it the passer recognises (the unaware assume it will be controlled).
-                control=1-vision if c['controlled'] is False else 1.
-                # Time to act: the closing opponent must outlast the receiver's reaction.
-                # Arriving into a challenge is part of keeping the ball, for every route.
-                room=1/(1+math.exp(-clamp((c['closing']/rival_top-self.cue(receiver)[0])/.25,-30,30)))
-                safety=win*control*room
-                point=c['point'][:2]
-                onward=c['receiver'].state[2:]
-                continuation=passing.pitch_value((clamp(point[0]+onward[0],0,105),clamp(point[1]+onward[1],0,68)),self.attacking)-passing.pitch_value(point,self.attacking)
-                # Turnover cost: opponent threat at the loss, scaled by goal-side numbers.
-                behind=lambda team:sum((p.position[0]-point[0])*(1 if self.attacking==0 else -1)<0 for k,p in self.physical_states.items()
-                                       if k in self.line[team] and k not in (run.carrier,receiver) and self.role(k)!='GK')
-                exposure=1/(1+math.exp(behind(self.attacking)-behind(self.defending)))
-                risk=1.5-(.5 if neutral else self.direct[self.attacking])
-                return (safety*(passing.pitch_value(point,self.attacking)+max(0.,continuation))
-                        -(1-safety)*risk*passing.pitch_value(point,self.defending)*exposure-passing.pitch_value(run.origin[:2],self.attacking))
-            def shot_value(neutral=False):
-                """Goal value of shooting now on route_value's scale (xT: a goal is 1).
-
-                Spread comes from the strike's own execution error; the keeper and
-                blockers are raced with the same movement estimates as a pass."""
-                rate=(lambda k,a:70.) if neutral else self.eff
-                goal=(105. if self.attacking==0 else 0.,34.)
-                distance=math.dist(run.origin[:2],goal)
-                speed=ball_logic.STRIKES['placed'][0]*max_speed
-                flight=distance/speed
-                sd_y,sd_z=ball_logic.strike_error(rate(run.carrier,'technique'),rate(run.carrier,'finish'),rate(run.carrier,'balance'),
-                                                  rate(run.carrier,'composure'),clamp((5-run.nearest)/4,0,1))
-                keeper=next((k for k in self.line[self.defending] if self.role(k)=='GK'),None)
-                reach=self.capacity(keeper)['top']*max(0.,flight-self.cue(keeper)[0]) if keeper else 0.
-                keeper_y=self.physical_states[keeper].position[1] if keeper else 34.
-                normal=lambda x:.5*(1+math.erf(x/math.sqrt(2)))
-                # launch_shot aims uniformly .4-3.2 m either side of centre, .25-2.1 m high.
-                scored=0.
-                for offset in (.4,1.8,3.2):
-                    for side in (-1,1):
-                        aim=34+side*offset
-                        wide=normal((34+GOAL_HALF_WIDTH-aim)/(distance*sd_y+1e-9))-normal((34-GOAL_HALF_WIDTH-aim)/(distance*sd_y+1e-9))
-                        high=mean([normal((2.44-z)/(distance*math.radians(sd_z)+1e-9)) for z in (.25,1.18,2.1)])
-                        scored+=wide*high*(abs(aim-keeper_y)>reach)/6
-                direction=((goal[0]-run.origin[0])/distance,(goal[1]-run.origin[1])/distance)
-                lane=passing.lane_margin(run.origin,(direction[0]*speed,direction[1]*speed,0.),flight,run.defenders,
-                                         self.physical_states,self.cue,self.limits,run.surface) if run.defenders else math.inf
-                scored*=1/(1+math.exp(-clamp(lane/.25,-30,30)))
-                risk=1.5-(.5 if neutral else self.direct[self.attacking])
-                return scored-(1-scored)*risk*passing.pitch_value(run.origin[:2],self.defending)-passing.pitch_value(run.origin[:2],self.attacking)
-            SHOT=('shot',None)
-            shooting_possible=run.live_choice and self.role(run.carrier)!='GK' and on_ground
-            if routes:
-                keys=list(routes)
-                optimistic=[route_value(route,routes[route]) for route in keys]
-                # Decision sharpens the choice relative to how distinct the options are;
-                # poorer deciders sample more widely. Scale-free across pitch zones.
-                spread=statistics.pstdev(optimistic) if len(optimistic)>1 else 0.
-                temperature=.5*(1.5-self.eff(run.carrier,'decision')/100)*spread+1e-9
-                # Control can only lower a value: test the physical reception only
-                # where the route could still carry at least 1% of the best weight.
-                # Repeat against the current best: a downgraded leader can lift an
-                # unchecked route above the 1% threshold, and it must be checked too.
-                values=optimistic
-                while True:
-                    best=max(values)
-                    pending=[route for route,v in zip(keys,values)
-                             if routes[route]['controlled'] is None and math.exp((v-best)/temperature)>=.01]
-                    if not pending: break
-                    for route in pending:
-                        c=routes[route]
-                        c['controlled']=passing.receivable(c['launch'],self.physical_states,route[0],self.cue,self.limits,self.clock,run.surface)
-                    values=[route_value(route,routes[route]) for route in keys]
-                # Shooting competes on the same terms as every pass and carry.
-                choices=keys+[SHOT] if shooting_possible else keys
-                scores=values+[shot_value()] if shooting_possible else values
-                top=max(scores)
-                weights=[math.exp((v-top)/temperature) for v in scores]
-                # Temperature already sets how widely a decider samples; no floor weight
-                # for routes the softmax rules out.
-                run.selected=self.dice.match.choices(choices,weights=weights,k=1)[0]
-                run.shooting=run.selected==SHOT
-                neutral=[route_value(route,routes[route],True) for route in keys]
-                for route,v,nv,w in zip(keys,values,neutral,weights):
-                    c=routes[route]
-                    run.decision_scores.append(dict(receiver=route[0],delivery=route[1] or 'ground',value=v,neutral_value=nv,weight=w,
-                        margin=c['margin'],closing=c['closing'],distance=c['distance'],jump=c['jump'],controlled=c['controlled'],obstructed=c.get('obstructed')))
-                run.preferences=dict(preferred=choices[scores.index(top)],preferred_neutral=keys[neutral.index(max(neutral))])
-                if run.shooting:
-                    run.receiver=run.delivery=None
-                    run.decision_scores.append(dict(receiver=None,delivery='shot',value=scores[-1],neutral_value=shot_value(True),weight=weights[-1]))
-                else:
-                    run.receiver,run.delivery=run.selected
-                    run.target=routes[run.selected]['target']
-                if run.shooting: pass
-                elif run.delivery in ('carry','dribble'):
-                    run.intention=(run.delivery,run.target,routes[run.selected]['defender']);run.receiver=run.delivery=None
-            else:
-                run.receiver=None
+            self.choose_freely(run)
         else:
-            targets,clear,margins=passing.physical_pass_options(
-                run.origin,self.physical_states,run.carrier,run.options,run.defenders,self.physical_shape(self.attacking)[run.carrier],self.clock,self.limits,self.cue,run.surface)
-            viable=list(dict.fromkeys([*clear,*margins]))
-            route_margins={k:margins[k] if k in clear else min(0.,margins[k]) for k in viable}
-            safe=[k for k in viable if route_margins[k]>0]
-            if viable and not safe:
-                # No unthreatened route: keep the least exposed options.
-                best=max(route_margins.values())
-                safe=[k for k in viable if route_margins[k]>=best-1.]
-            receiver_space={k:1-max((math.exp(-math.dist(self.physical_states[k].position,self.physical_states[d].position)/8)
-                for d in run.defenders),default=0) for k in (safe or viable)}
-            run.receiver=passing.select_receiver(self.pass_geometry,self.pass_probability,self.direct,self.attacking,self.transition,self.eff,self.choose,
-                run.carrier,safe or viable,pressure=clamp((5-run.nearest)/3,0,1),receiver_space=receiver_space) if viable else None
-            run.target=targets.get(run.receiver)
+            self.choose_pass(run)
+
+    def choose_pass(self, run):
+        """Passes only: the safest, or the least exposed."""
+        targets,clear,margins=passing.physical_pass_options(
+            run.origin,self.physical_states,run.carrier,run.options,run.defenders,self.physical_shape(self.attacking)[run.carrier],self.clock,self.limits,self.cue,run.surface)
+        viable=list(dict.fromkeys([*clear,*margins]))
+        route_margins={k:margins[k] if k in clear else min(0.,margins[k]) for k in viable}
+        safe=[k for k in viable if route_margins[k]>0]
+        if viable and not safe:
+            # No unthreatened route: keep the least exposed options.
+            best=max(route_margins.values())
+            safe=[k for k in viable if route_margins[k]>=best-1.]
+        receiver_space={k:1-max((math.exp(-math.dist(self.physical_states[k].position,self.physical_states[d].position)/8)
+            for d in run.defenders),default=0) for k in (safe or viable)}
+        run.receiver=passing.select_receiver(self.pass_geometry,self.pass_probability,self.direct,self.attacking,self.transition,self.eff,self.choose,
+            run.carrier,safe or viable,pressure=clamp((5-run.nearest)/3,0,1),receiver_space=receiver_space) if viable else None
+        run.target=targets.get(run.receiver)
+
+    def choose_freely(self, run):
+        """One choice over every pass, carry and shot, valued on identical terms."""
+        # One choice over every physical opportunity, valued on identical terms.
+        max_speed=ball_logic.striking_speed(self.eff(run.carrier,'shot_power'))
+        jumps=self.jump_speeds([*run.options,*run.rivals])
+        ground_targets={k:passing.lead_target(run.origin,k,self.physical_states[k],self.clock,self.limits,run.surface,math.inf) for k in run.options}
+        routes=passing.delivery_routes(run.origin,self.physical_states,run.carrier,run.options,run.rivals,ground_targets,
+            self.clock,self.limits,self.cue,jumps,run.surface,max_speed)
+        on_ground=run.frame.ball.position[2]<=ball_logic.BALL_RADIUS+1e-8
+        if run.live_choice and run.marker and on_ground:
+            touch_xy=ball_logic.ground_motion(run.origin,run.frame.ball.velocity,run.frame.ball.spin,self.cue(run.carrier)[0],run.surface)[0][:2]
+            routes.update(duels.carry_routes(run.frame,run.carrier,run.rivals,run.marker,touch_xy,self.eff(run.carrier,'dribbling'),
+                self.cue,jumps,self.limits,self.clock))
+        SHOT=('shot',None)
+        shooting_possible=run.live_choice and self.role(run.carrier)!='GK' and on_ground
+        if routes:
+            keys=list(routes)
+            optimistic=[self.route_value(run,route,routes[route]) for route in keys]
+            # Decision sharpens the choice relative to how distinct the options are;
+            # poorer deciders sample more widely. Scale-free across pitch zones.
+            spread=statistics.pstdev(optimistic) if len(optimistic)>1 else 0.
+            temperature=.5*(1.5-self.eff(run.carrier,'decision')/100)*spread+1e-9
+            # Control can only lower a value: test the physical reception only
+            # where the route could still carry at least 1% of the best weight.
+            # Repeat against the current best: a downgraded leader can lift an
+            # unchecked route above the 1% threshold, and it must be checked too.
+            values=optimistic
+            while True:
+                best=max(values)
+                pending=[route for route,v in zip(keys,values)
+                         if routes[route]['controlled'] is None and math.exp((v-best)/temperature)>=.01]
+                if not pending: break
+                for route in pending:
+                    c=routes[route]
+                    c['controlled']=passing.receivable(c['launch'],self.physical_states,route[0],self.cue,self.limits,self.clock,run.surface)
+                values=[self.route_value(run,route,routes[route]) for route in keys]
+            # Shooting competes on the same terms as every pass and carry.
+            choices=keys+[SHOT] if shooting_possible else keys
+            scores=values+[self.shot_value(run,max_speed)] if shooting_possible else values
+            top=max(scores)
+            weights=[math.exp((v-top)/temperature) for v in scores]
+            # Temperature already sets how widely a decider samples; no floor weight
+            # for routes the softmax rules out.
+            run.selected=self.dice.match.choices(choices,weights=weights,k=1)[0]
+            run.shooting=run.selected==SHOT
+            neutral=[self.route_value(run,route,routes[route],True) for route in keys]
+            for route,v,nv,w in zip(keys,values,neutral,weights):
+                c=routes[route]
+                run.decision_scores.append(dict(receiver=route[0],delivery=route[1] or 'ground',value=v,neutral_value=nv,weight=w,
+                    margin=c['margin'],closing=c['closing'],distance=c['distance'],jump=c['jump'],controlled=c['controlled'],obstructed=c.get('obstructed')))
+            run.preferences=dict(preferred=choices[scores.index(top)],preferred_neutral=keys[neutral.index(max(neutral))])
+            if run.shooting:
+                run.receiver=run.delivery=None
+                run.decision_scores.append(dict(receiver=None,delivery='shot',value=scores[-1],neutral_value=self.shot_value(run,max_speed,True),weight=weights[-1]))
+            else:
+                run.receiver,run.delivery=run.selected
+                run.target=routes[run.selected]['target']
+            if run.shooting: pass
+            elif run.delivery in ('carry','dribble'):
+                run.intention=(run.delivery,run.target,routes[run.selected]['defender']);run.receiver=run.delivery=None
+        else:
+            run.receiver=None
+
+    def route_value(self,run,route,c,neutral=False):
+        """Expected change in possession value (EPV form): success gain against turnover cost."""
+        pressure=clamp((5-run.nearest)/3,0,1)
+        receiver,kind=route
+        rate=(lambda k,a:70.) if neutral else self.eff
+        carry=kind in ('carry','dribble')
+        if carry: receiver=run.carrier
+        skill=(rate(run.carrier,'dribbling') if carry else
+               (rate(run.carrier,'long_passing' if kind or c['distance']>30 else 'passing')+rate(run.carrier,'technique'))/2)/100
+        # Anticipated execution error (metres) is time an opponent gains.
+        error=0. if carry else c['distance']*((.025+.10*(1-skill)+.06*pressure) if kind else (.008+.035*(1-skill)+.012*pressure))
+        # Metres of error become time for the opponent who threatens this route.
+        rival_top=self.capacity(c['rival'])['top'] if c.get('rival') else self.limits['top']
+        margin=c['margin']-error/rival_top
+        # Vision recognises threats; composure keeps that recognition under pressure.
+        vision=rate(run.carrier,'vision')/100*(1-.5*pressure*(1-rate(run.carrier,'composure')/100))
+        # Danger the passer misses scales a losing margin towards zero (safe for infinities).
+        if margin<0: margin*=1-.75*(1-vision)
+        # Seconds, compared on the pursuit planner's 60-tick cue resolution.
+        win=1/(1+math.exp(-clamp(margin/.25,-30,30)))
+        # Reception difficulty comes from the physical receiving chain; vision is
+        # how much of it the passer recognises (the unaware assume it will be controlled).
+        control=1-vision if c['controlled'] is False else 1.
+        # Time to act: the closing opponent must outlast the receiver's reaction.
+        # Arriving into a challenge is part of keeping the ball, for every route.
+        room=1/(1+math.exp(-clamp((c['closing']/rival_top-self.cue(receiver)[0])/.25,-30,30)))
+        safety=win*control*room
+        point=c['point'][:2]
+        onward=c['receiver'].state[2:]
+        continuation=passing.pitch_value((clamp(point[0]+onward[0],0,105),clamp(point[1]+onward[1],0,68)),self.attacking)-passing.pitch_value(point,self.attacking)
+        # Turnover cost: opponent threat at the loss, scaled by goal-side numbers.
+        behind=lambda team:sum((p.position[0]-point[0])*(1 if self.attacking==0 else -1)<0 for k,p in self.physical_states.items()
+                               if k in self.line[team] and k not in (run.carrier,receiver) and self.role(k)!='GK')
+        exposure=1/(1+math.exp(behind(self.attacking)-behind(self.defending)))
+        risk=1.5-(.5 if neutral else self.direct[self.attacking])
+        return (safety*(passing.pitch_value(point,self.attacking)+max(0.,continuation))
+                -(1-safety)*risk*passing.pitch_value(point,self.defending)*exposure-passing.pitch_value(run.origin[:2],self.attacking))
+
+    def shot_value(self,run,max_speed,neutral=False):
+        """Goal value of shooting now on route_value's scale (xT: a goal is 1).
+
+        Spread comes from the strike's own execution error; the keeper and
+        blockers are raced with the same movement estimates as a pass."""
+        rate=(lambda k,a:70.) if neutral else self.eff
+        goal=(105. if self.attacking==0 else 0.,34.)
+        distance=math.dist(run.origin[:2],goal)
+        speed=ball_logic.STRIKES['placed'][0]*max_speed
+        flight=distance/speed
+        sd_y,sd_z=ball_logic.strike_error(rate(run.carrier,'technique'),rate(run.carrier,'finish'),rate(run.carrier,'balance'),
+                                          rate(run.carrier,'composure'),clamp((5-run.nearest)/4,0,1))
+        keeper=next((k for k in self.line[self.defending] if self.role(k)=='GK'),None)
+        reach=self.capacity(keeper)['top']*max(0.,flight-self.cue(keeper)[0]) if keeper else 0.
+        keeper_y=self.physical_states[keeper].position[1] if keeper else 34.
+        normal=lambda x:.5*(1+math.erf(x/math.sqrt(2)))
+        # launch_shot aims uniformly .4-3.2 m either side of centre, .25-2.1 m high.
+        scored=0.
+        for offset in (.4,1.8,3.2):
+            for side in (-1,1):
+                aim=34+side*offset
+                wide=normal((34+GOAL_HALF_WIDTH-aim)/(distance*sd_y+1e-9))-normal((34-GOAL_HALF_WIDTH-aim)/(distance*sd_y+1e-9))
+                high=mean([normal((2.44-z)/(distance*math.radians(sd_z)+1e-9)) for z in (.25,1.18,2.1)])
+                scored+=wide*high*(abs(aim-keeper_y)>reach)/6
+        direction=((goal[0]-run.origin[0])/distance,(goal[1]-run.origin[1])/distance)
+        lane=passing.lane_margin(run.origin,(direction[0]*speed,direction[1]*speed,0.),flight,run.defenders,
+                                 self.physical_states,self.cue,self.limits,run.surface) if run.defenders else math.inf
+        scored*=1/(1+math.exp(-clamp(lane/.25,-30,30)))
+        risk=1.5-(.5 if neutral else self.direct[self.attacking])
+        return scored-(1-scored)*risk*passing.pitch_value(run.origin[:2],self.defending)-passing.pitch_value(run.origin[:2],self.attacking)
 
     def take_action(self,run):
         """Carry out the chosen action. True if the run has to stop."""
