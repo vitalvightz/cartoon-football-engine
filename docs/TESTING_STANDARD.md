@@ -29,8 +29,8 @@ mental attributes are rated separately.
 | 1 | | minimum technique | least the model handles | least the model handles |
 
 The shares are a judgement: from 65 up they sit close to how EA FC spreads its ratings (see
-"Football Manager and EA FC"), below 65 they follow measured sprint and jump percentiles. A real professional can sit far below 50 in an attribute his role
-does not need: a centre-back's finishing, or a slow playmaker's pace.
+"Football Manager and EA FC"), below 65 they follow measured sprint and jump percentiles.
+A real professional can sit far below 50 in an attribute his role does not need: a centre-back's finishing, or a slow playmaker's pace.
 
 Where an attribute has its own scale below, use that. A measured capability beats
 competitive level, and no attribute is implied by another: a weightlifter may be 99
@@ -75,9 +75,9 @@ in the first table: never use a plain number as a benchmark's expected value.
 Beyond the football scale, for reference only: Bolt's peak 12.32 m/s [1];
 championship 100 m sprinters 11.39 ± .33 [2]; trained sprinters 3.14 s over 20 m and
 40.9 N/kg, about 99 and 85 here [3]; weightlifters 47.5 N/kg, just past 99 [3];
-elite volleyball players jump 52 cm with arms, no higher than footballers without [8].
+without arms, elite volleyball players jump no higher than footballers, 37.9 cm [8].
 
-The two sprint columns start their clocks differently and must not be mixed.
+The 20 m and the 5 m / 10 m columns start their clocks differently and must not be mixed.
 
 - **Sprint speed.** Two definitions that must not be mixed. *10 m average*: Norwegian
   professionals over 30–40 m (n 628), 10th, 25th, 50th, 75th, 90th, 95th and 99th
@@ -116,7 +116,7 @@ The two sprint columns start their clocks differently and must not be mixed.
   8.8 N/kg, 748 N, who has the lower rating.
 - **Jumping.** Countermovement jump, hands on hips. Professionals 38–41. Norwegian
   professionals (n 411), 10th to 99th percentile as above: 33.3, 35.7, 38.7, 42.0, 45.2,
-  47.0, 52.1 [39]. Professional keepers 46 (Belgium) and 49 (Croatia) [7], about 84 to 89;
+  47.0, 52.1 [39] (arm position not seen in the part read). Professional keepers 46 (Belgium) and 49 (Croatia) [7], about 84 to 89;
   active students 36.9 ± 3.1 [5]. Squat jumps rise
   29, 33, 35, 38 cm from student to international [3]. Arms add a lot: elite
   volleyball players 37.9 without, 52.2 with [8]. Always state arms and run-up.
