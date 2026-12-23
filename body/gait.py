@@ -79,38 +79,61 @@ def foothold(gait, side, direction, position, facing, height, centre=None, out=1
 
 # What a leg's joints hold, N m per kg, (fore and aft, sideways), for a player of
 # the norm's strength. Hip: abduction 2.25-2.35 in elite footballers, adduction
-# 2.4; fore and aft an estimate. Knee: extension 3.0-3.35 (PMC11307174);
-# sideways its ligaments hold 96 N m and tensed muscles take that to 135 (IRCOBI
-# 2010 3-8), of 75 kg. Ankle: the most it carries on average in cuts, 2.8 fore
-# and aft at 90 degrees (Suzuki et al. 2011) and .7 to its side (PAAH 2024);
-# loaded with 2 kN it fails there at 1 (Funk et al. 2002).
-JOINT_HOLD = dict(hip=(3., 2.3), knee=(3.2, .5), ankle=(2.8, .7))
+# 2.4; fore and aft what students' carry as they brake, 4.07 (Lin et al. 2025),
+# over their strength and STRETCHED. Knee: extension 3.0-3.35, shortening at 60
+# degrees/s (PMC11307174); sideways its ligaments hold 96 N m and tensed muscles
+# take that to 135 (IRCOBI 2010 3-8), of 75 kg. Ankle: the most it carries on
+# average in cuts, 2.8 fore and aft at 90 degrees (Suzuki et al. 2011) and .7 to
+# its side (PAAH 2024); loaded with 2 kN it fails there at 1 (Funk et al. 2002).
+JOINT_HOLD = dict(hip=(3.9, 2.3), knee=(3.2, .5), ankle=(2.8, .7))
 KNEE_LIGAMENTS = 1.3
+# Muscles hold more as they are stretched than as they shorten: thighs 1.29-1.34
+# times (302.6 and 235.4 N m, 10.1007/s00421-024-05626-9).
+STRETCHED = 1.3
+# Where under a sole a foot is tried to press, from under the ankle (0) to its edge,
+# and how steeply, of the flattest its push could go from there.
+SOLE_SPOTS = 1., .5, 0.
+SLANTS = 1., .8, .65, .5, .4
 
 
-def leg_bears(gait, side, direction, push, position, velocity, facing, height, strength, centre=None):
-    """The most of its weight (over g) this planted leg bears while the turf
-    pushes back at ``push`` of that along ``direction``, before a joint gives.
+def leg_gives(gait, side, direction, load, grip, flatter, position, velocity, facing, height, strength, centre=None):
+    """The hardest push back against going ``direction`` (unit x, y) this planted
+    leg gives, over g, as it bears ``load`` body weights.
 
-    The ground's force passes through the centre of mass, so each joint
-    carries it times how far beside the joint it goes. ``strength`` is over the
-    norm's, ``centre`` as in ``footing``.
+    The ground's force starts under the sole and passes through the centre of
+    mass, or as much ``flatter`` than that as the body may tip for now, and no
+    flatter than ``grip``; or it goes steeper, easier on a bent knee. Each
+    joint carries it times how far beside the joint it goes, and what is over
+    what they hold does not push. ``strength`` is over the norm's, ``centre``
+    as in ``footing``.
     """
+    edge, ankle = (foothold(gait, side, direction, position, facing, height, centre, out) for out in (1., 0.))
+    if min(grip, edge+flatter) <= 0: return 0.
     forward, left = _frame(facing)
     drop = -gait.rise[0] if gait.rise is not None else 0.
+    high = HIP*height-drop
     pelvis = current_pelvis(gait, math.hypot(*velocity), height)
-    hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)-drop)
-    ankle = gait_foot(gait, side, position, velocity, facing, height, None, drop)[0]
-    knee, ankle = solve_leg(hip, ankle, ankle_height(height), THIGH*height, SHIN*height, (*forward, 0.), side, tilt=pelvis[1])
-    beyond = sum(d*(p+c) for d,p,c in zip(direction, position, centre or _carried(gait, facing, height)))
+    hip = (*_hip(side, position, facing, height, pelvis), high+BOOT_SOLE+_hip_rise(side, pelvis, height))
+    foot = gait_foot(gait, side, position, velocity, facing, height, None, drop)[0]
+    at = (hip, *solve_leg(hip, foot, ankle_height(height), THIGH*height, SHIN*height, (*forward, 0.), side, tilt=pelvis[1]))
+    centre = centre or _carried(gait, facing, height)
     along, across = (sum(d*a for d,a in zip(direction, axis)) for axis in (forward, left))
-    worst = 0.
-    for joint, at in zip(('hip', 'knee', 'ankle'), (hip, knee, ankle)):
-        aside = abs(beyond-sum(d*a for d,a in zip(direction, at))+push*(HIP*height-drop-at[2]))
-        fore, side_hold = (strength*h for h in JOINT_HOLD[joint])
-        if joint == 'knee': side_hold += KNEE_LIGAMENTS
-        worst = max(worst, GRAVITY*aside*math.hypot(along/fore, across/side_hold))
-    return 1/worst if worst else math.inf
+    # Slowing the body, its muscles are stretched as they pull.
+    holds = strength*(STRETCHED if direction[0]*velocity[0]+direction[1]*velocity[1] < 0 else 1.)/GRAVITY
+    # Of each joint: how far short of the centre of mass it is, its height, and the turning it takes per metre.
+    joints = [(sum(d*(p+c-q) for d,p,c,q in zip(direction, position, centre, joint)), joint[2],
+               math.hypot(along/fore, across/(aside+KNEE_LIGAMENTS*(name == 'knee')))/holds)
+              for joint, (name, (fore, aside)) in zip(at, JOINT_HOLD.items())]
+    most = 0.
+    for out in SOLE_SPOTS:
+        reach = ankle+out*(edge-ankle)
+        flattest = min(grip, reach+flatter)
+        for steeper in SLANTS:
+            push = steeper*flattest
+            if push*load <= most: break
+            worst = max(abs(short+reach*high-push*z)*turning for short, z, turning in joints)
+            most = max(most, push*min(load, 1/worst) if worst else push*load)
+    return most
 
 
 def left_at(gait, side, position, velocity, facing, height, time):
@@ -245,7 +268,9 @@ class GaitTick:
         # contact by the next step, and they have that much less far to come.)
         rescue = self.slow*(math.hypot(RESCUE_SWING[0]*ahead, RESCUE_SWING[1]*across) or RESCUE_SWING[1])
         quick = min(MAX_SWING, max(rescue, self.duty*self.period*self.speed/LEG_SPEED*min(1., self.speed/LEG_SPEED) if self.speed else 0.))
-        longest = MAX_SWING+self.upset*(quick-MAX_SWING)
+        # So does one that brakes: its next foot is wanted ahead of it at once.
+        slowing = braking(set_for(self.gait, self.velocity, self.facing, self.height), self.velocity, self.facing, self.height, self.gait.style)
+        longest = MAX_SWING+max(self.upset, slowing)*(quick-MAX_SWING)
         # Turning on the spot, it steps round as fast as it steps aside.
         hurry = _on_the_spot(self.speed**2)*min(1., max(self.behind_turn(self.gait.left), self.behind_turn(self.gait.right))/HIP_ROTATION)
         longest += hurry*(min(longest, self.slow*RESCUE_SWING[1])-longest)
@@ -265,7 +290,6 @@ class GaitTick:
         if len(down) == 1 and self.duty < .5:
             # Braking, it stays on its foot for as long as that can push it back.
             side = down[0]; foot = getattr(self.gait, side)
-            slowing = braking(set_for(self.gait, self.velocity, self.facing, self.height), self.velocity, self.facing, self.height, self.gait.style)
             left = (dict(SIDES)[side]+contact_share(self.gait, side, self.velocity, self.facing, self.height)*self.duty-self.gait.phase) % 1
             stays = stays_down(self.gait, side, (self.behind_end(side)-self.used(side, foot))/self.speed, left/self.rate, slowing, self.position, self.velocity, self.facing, self.height)
             if slowing and left < self.duty: self.rate = left/max(self.dt, stays)

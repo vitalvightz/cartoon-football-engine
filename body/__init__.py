@@ -68,4 +68,4 @@ from .rise import (
 from .landing import (
     SWING_CORRECTION, moved, knocked, steered, landed_short, hung, meets_turf, SWING_HURRY, landing_rate, steady_gait, turned_over, _pre_swing,
     gait_foot, HEEL_LOWERS, hold_heels)
-from .gait import _settle, _keep_rhythm, footing, foothold, JOINT_HOLD, KNEE_LIGAMENTS, leg_bears, left_at, catch_foot, step_gait
+from .gait import _settle, _keep_rhythm, footing, foothold, JOINT_HOLD, KNEE_LIGAMENTS, leg_gives, left_at, catch_foot, step_gait

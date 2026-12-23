@@ -79,6 +79,9 @@ LOWEST_HIPS = .11
 # sideways reach before the contact is over: hip abduction carries it about
 # .63 of the hip's height above the ankle out (leg_target), at its lowest.
 STANCE_WIDEST = HIP_JOINT+.63*(HIP-ANKLE-LOWEST_HIPS)
+# Nor further across the body than a hip comes in, some 20 degrees: set down
+# beyond that, a turn's inside foot left the turf again as it landed.
+CROSSED_WIDEST = .36*(HIP-ANKLE-LOWEST_HIPS)-HIP_JOINT
 
 
 def _narrowest(velocity, facing):
@@ -106,7 +109,7 @@ def own_side(point, side, position, velocity, facing, height, line, least=0.):
     _, left = _frame(facing)
     sign = 1. if side == 'left' else -1.
     across = sum((p-q)*l for p,q,l in zip(point, position, left))
-    out = min(STANCE_WIDEST*height, max(max(least, _narrowest(velocity, facing))*height+sign*line, sign*across))
+    out = min(STANCE_WIDEST*height, max(max(least, _narrowest(velocity, facing))*height+sign*line, -CROSSED_WIDEST*height, sign*across))
     return tuple(p+(out-sign*across)*sign*l for p,l in zip(point, left))
 
 
