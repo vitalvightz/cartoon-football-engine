@@ -67,7 +67,7 @@ Expected values and ratings below were fixed on 2026-12-23 before the runs.
 | B1 | Loturco 2019, PLoS One 0216806: 49 male professionals, 24 y; indoor track, standing 0.3 m behind the first gate | pace, acceleration, agility, balance, stamina 65; strength 75 (their measured push) (75.4 kg, 1.78 m) | 5 m 1.03 s (from 0-5 m acceleration 4.39 and 4.98 m/s² of its two halves) | 0.98–1.06 | slow side: 5 m repeatability (CV 2.8%); fast side: one SD |
 | B2 | Reinhardt 2019, PLoS One 0217782: German club professionals, 20 y, artificial turf, 0.5 m behind the first gate | as B1 (74 kg, 1.80 m) | 10 m 1.75 s, 20 m 3.03 s | 1.67–1.78, 2.93–3.06 | slow side: single-beam error .03 s; fast side: one SD |
 | B3 | Lin 2025, Eur J Sport Sci 10.1002/ejsc.70014: 32 male team-sport players, 22 y, standard not stated, stop after a 15 m sprint from 7.05 m/s | all 50 (71.3 kg, 1.80 m) | mean deceleration 4.87 ± 0.70 m/s², peak speed to stop | 4.63–5.57 | low side: radar CV 5%; high side: one SD |
-| B4 | Halim 2022, young men pushing at elbow height (**provisional**: source not re-verified) | strength 30 (76 kg) | hands give over 233 N | > 233 | a floor |
+| B4 | Halim et al. 2022, Mal J Med Health Sci 18(5) (read in the original): 24 men, 25.7 y, university engineers and postgraduates, training not reported; two-handed push on a fixed handle at elbow height, feet staggered | strength 30 (73.3 kg, 1.70 m) | peak hand force 233 N (mean; SD 57, range 145–357) | 233–291 | not under the mean; above it at most one SD |
 | B5 | Khobkhun 2023, healthy adults turning 180° on the spot | agility, balance, strength 30 | 2–3 steps, foot on the turning side first | as the test states | a pattern |
 | B6 | Young adults answering a sideways knock (lateral step, PMC7815571): foot off after .13 s, step of .27 s | balance, strength 30; reaction the model's average (.28) | off .10–.18 s, step .22–.34 s | as before | the spread the test already allowed |
 | B7 | Ibrahim 2019, J Sports Sci 10.1080/02640414.2018.1499413: ten elite goalkeepers, far-leg push on a high dive | gk_diving 90 (the game's dive speed for it) | 2.7 m/s sideways, 3.1 m/s up at 49° | each ± .3 | as before |
@@ -89,7 +89,7 @@ last moment within 1% of approach speed to under 0.7 m/s.
 | B2 connected | 10 m 1.85 s, 20 m 3.07 s | short on both |
 | B3 match (measured, no test) | 4.44 m/s² | 0.19 under 4.63 |
 | B3 connected | 2.42 m/s²; 2.6 s and 12.6 m to under 0.7 m/s | far short |
-| B4 | passes | provisional |
+| B4 | 275 N | passes, 18% over the mean; pushes a free player, not a fixed handle. A strength 75 player gives 306 N, only 12% more |
 | B5 | passes | |
 | B6 | passes | |
 | B7 | passes | |
