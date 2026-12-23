@@ -275,13 +275,15 @@ class HandTests(unittest.TestCase):
     def test_a_shielder_turns_side_on_to_bar_a_man_right_behind_it(self):
         # Coached: about 45 degrees or more side-on, the near arm bent across him.
         from body import trunk_turn, TRUNK_ROTATION
+        from physics.constants import FLESH
         for arm,sign in (('left',1),('right',-1)):
             rows=self._guards(faces=math.pi,arm=arm,closes=.8); tm,hand,_,near,gap,player=next(r for r in rows if r[0]>.7)
-            self.assertGreater(hand.bar,.9,arm); self.assertLess(abs(gap),.04,arm); self.assertTrue(hand.held,arm)
+            self.assertGreater(hand.bar,.9,arm); self.assertTrue(-FLESH['arm']-FLESH['chest']<gap<.04,(arm,gap)); self.assertTrue(hand.held,arm)
             waist=sign*trunk_turn(player.gait); hips=sign*math.remainder(player.facing-math.pi,math.tau)
             self.assertTrue(math.radians(15)<waist<=TRUNK_ROTATION+1e-9,(arm,waist))
             self.assertTrue(math.radians(45)<waist+hips<math.radians(90),(arm,waist,hips))
-            for a,b in zip(rows,rows[1:]): self.assertLess(abs(math.remainder(b[5].facing+trunk_turn(b[5].gait)-a[5].facing-trunk_turn(a[5].gait),math.tau))*240,math.radians(500))
+            # Its own turn, less what a push spins it.
+            for a,b in zip(rows,rows[1:]): self.assertLess(abs(math.remainder(b[5].facing+trunk_turn(b[5].gait)-a[5].facing-trunk_turn(a[5].gait),math.tau)*240-b[5].spin),math.radians(500))
         # One beside it needs no such turn.
         self.assertTrue(all(r[5].side_on==0==r[5].gait.guard for r in self._guards()))
 

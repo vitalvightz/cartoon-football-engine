@@ -39,7 +39,8 @@ Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, 
 | A player falls too easily, or not at all | `movement/player_balance.py`, `movement/player_footing.py` |
 | A fall, slide or getting up looks wrong | `movement/player_falls.py`, `movement/dive.py` |
 | A jump or header looks wrong | `movement/player_jumps.py`, `movement/jump.py`, `physics/dives.py` |
-| Bodies pass through each other or fly apart | `physics/contacts.py`, `physics/constants.py` |
+| Bodies, goalposts or a player's own limbs pass through each other | `physics/solid.py`; measure with `tools/checks/solid.py` |
+| Pushes too hard or too soft, bodies fly apart | `physics/contacts.py`, `physics/constants.py` |
 | The ball flies, bounces or rolls wrongly | `ball/air.py`, `ball/ground.py`, `ball/strikes.py` |
 | A touch or dribble goes wrong | `physics/carry.py`, `physics/steering.py`, `physics/sole.py` |
 | A save goes wrong | `physics/keeper.py`; in the statistical match: `match/shooting.py` |

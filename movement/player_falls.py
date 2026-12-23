@@ -4,7 +4,7 @@ import random
 from body import _rate, gait_foot, left_at, pelvis_drop
 from dataclasses import replace
 from utils import GRAVITY, clamp
-from .pose import ease
+from .pose import body_frame, ease
 from .dive import (
     ACHES, ACTS, ACT_PUSH, ACT_SPIN, ARM_LATENCY, CURLS, DRAGS_ASIDE, Dive, FALL_DROP, GET_UP, GOES_WITH, HOLDS_BACK, HURTS, LEGS_BEAR,
     LIES_ON, LOG, MIDDLE, ON_HEAD, ON_SIDE, OVER, OVER_INERTIA, ROLLS, ROUND, ROUNDER, SHOULDER_UNDER, SLIDE_FRICTION, SPRINT_FALL,
@@ -50,6 +50,9 @@ class Falling:
                   alert=max(time,self.upset_at+ARM_LATENCY*self.reaction/REACTION),slow=slow,
                   tip_rate=over,acts=math.tau*(ACTS*self.theatre*min(1.,speed/SPRINT_FALL)+GOES_WITH*clamp((speed-ROLLS[1])/(SPRINT_FALL-ROLLS[1]),0.,1.))*random.Random(repr((time,self.state))).uniform(.5,1.5),get_up=GET_UP*slow,
                   bent=1. if gait is not None and gait.left.lift is not None else -1.,feet=feet)
+        if gait is not None:
+            # The trunk goes on over as fast as it was leaning that way.
+            fall=replace(fall,tips=max(0.,sum(rate*sum(u*v for u,v in zip(unit,way)) for rate,way in zip(gait.lean_rate,body_frame(self.facing)))))
         control=self.control if self.control is not None and self.control.ready_at<=time else None
         return replace(self,sway=None,dive=fall,control=control,gait=gait)
 
@@ -135,10 +138,9 @@ class Falling:
                 # sooner once it rolls, down to the curve it rolls round.
                 curve=-spin*TAPER*(1-curl)*level
                 turning=curve+(turning-curve)*math.exp(-dive.ground_decel/max(size,abs(turning)*self.height/3,.05)*dt)
-                c,s=math.cos(turning*dt),math.sin(turning*dt)
-                ux,uy=c*ux-s*uy,s*ux+c*uy
-                facing+=turning*dt
-            facing+=spin*dt
+            c,s=math.cos(turning*dt),math.sin(turning*dt)
+            ux,uy=c*ux-s*uy,s*ux+c*uy
+            facing+=(spin+turning)*dt
             x,y=clamp(x+vx*dt,0,105),clamp(y+vy*dt,0,68)
         size=math.hypot(ux,uy)
         return replace(self,state=(x,y,vx,vy),facing=math.remainder(facing,math.tau),spin=spin,

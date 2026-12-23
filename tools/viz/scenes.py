@@ -264,6 +264,14 @@ SCN.update(slip_cut=('Wet pitch: cuts left at 6 m/s, slips and saves it','P','x'
 SCN['slip_cutside']=(*SCN['slip_cut'][:4],100,(-.1,.9))
 
 SCN['headon6']=('Runs into a standing player at 6.5 m/s','Runner','Standing',lambda:far3(TEST.run_pair(PLAYER(17.,34.04,6.5,0.,(60.,34.04)),PLAYER(20.,34.,0.,0.,(20.,34.)),1.6)),-90,(-.1,.9))
+def crash(v,up=None,gap=2.6,seconds=1.3):
+    """Two run straight at each other at v m/s each; ``up``: when both jump."""
+    from movement import Jump
+    pair=[PLAYER(30-w*gap/2,30.,w*v,0.,(30+w*40,30.),0. if w>0 else pi) for w in (1,-1)]
+    if up is not None: pair=[replace(p,jump=Jump(up,2.8,.25,(0.,0.))) for p in pair]
+    return far3(TEST.run_pair(*pair,seconds))
+SCN.update(air_headon6=('Both jump into each other at 6 m/s','A','B',lambda:crash(6.,.5,7.8),-90,(-.1,.9)),
+           headon_both6=('Both run into each other at 6 m/s','A','B',lambda:crash(6.),-90,(-.1,.9)))
 def SOLO(secs,v=0.,turn=None,jump=None,face=0.,to=(30.,30.)):
     """One player on their own: turned to ``turn`` degrees (going ``to``) at .2 s, or jumping (up m/s, push) at 1 s, meant from .5 s."""
     from movement import Jump

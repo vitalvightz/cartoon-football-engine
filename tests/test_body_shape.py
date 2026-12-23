@@ -431,17 +431,19 @@ class CapsuleTests(unittest.TestCase):
 
     def test_an_upper_arm_gives_way_below_the_shoulder_but_not_at_it(self):
         import physics as pc
-        from ball import MovingContact
-        a=test_contacts.PlayerContactTests().player(20.,34.,0.,0.,(20.,34.),0.); b=replace(a,state=(20.,34.5,0.,0.))
+        from physics.solid import Moves
+        a=test_contacts.PlayerContactTests().player(20.,34.,0.,0.,(20.,34.),0.)
         with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
             a=pc.with_gait('a',a,0.); own=pc.body_zones('a',a,0.)
             arm=next(z for z in own if z.zone=='left_arm')
             for s,gives in ((-.6,True),(.95,False)):
-                x,y,z=pc.on_bone(arm,s)
-                block=MovingContact('b',(x,y+arm.radius+.01,z),(0.,0.,0.),.05,zone='chest')
-                out=pc.give_way({'a':a,'b':b},{'a':['b']},lambda key: own if key=='a' else (block,),0.,1/240)
-                self.assertEqual(out['a'].aside[0] is not None,gives,s)
-                if gives: self.assertLess(out['a'].aside[0][1],0.)       # away from it
+                body=Moves('a',a,own,0.,(),(0.,)*3,1.)
+                gone=body.rows(arm,s,pc.on_bone(arm,s),(0.,-1.,0.),1.)       # pushed to its right
+                self.assertEqual(all(move>5 for move,_ in gone),gives,s)     # the arm's own moves, or its body's
+                if not gives: continue
+                for move,share in gone: body.go[move]=.02*share
+                moved=next(z for z in pc.body_zones('a',body.moved(0.),0.) if z.zone=='left_arm')
+                self.assertLess(pc.on_bone(moved,s)[1],pc.on_bone(arm,s)[1])
 
     def test_a_ball_meets_a_tapering_bone_on_its_sloping_side(self):
         from ball import MovingContact, earliest_player_contact, room, nearest_part, BALL_RADIUS

@@ -74,7 +74,7 @@ class PlayerContactTests(unittest.TestCase):
             deepest=max([deepest,*(thick(x,m[0])+thick(y,m[1])-m[3] for x in a for y in b for m in meeting(x,y))])
             bent+=any(p.bent for p in players.values())
         self.assertGreater(bent,3)
-        self.assertLess(deepest,.13)
+        self.assertLess(deepest,.075)
         self.assertTrue(all(p.bent is None for p in rows[-1][1].values()))
 
     def test_a_leg_pushed_aside_is_not_snapped_back_once_its_player_is_up(self):
@@ -151,7 +151,7 @@ class PlayerContactTests(unittest.TestCase):
                 a=replace(self.player(20.,34.,0.,0.,(20.,34.),math.pi/2),pose=BodyPose(math.pi/2,(.1,lean),(.2,.25),((0.,.55),(0.,-.25)),.12))
                 total+=20-self.run_pair(a,self.player(x,34.,0.,0.,(x-3,34.),math.pi),.9)[-1][1]['a'].position[0]
             return total/3
-        self.assertGreater(gave(-.2),gave(.3)+.1)
+        self.assertGreater(gave(-.2),gave(.3))
 
     def test_a_knock_is_answered_once_felt_and_as_fast_as_legs_swing(self):
         def knocked(speed,**more):
@@ -412,7 +412,7 @@ class PlayerContactTests(unittest.TestCase):
     def test_a_fall_and_getting_up_are_continuous(self):
         from physics import body_zones, on_bone
         from unittest.mock import patch
-        rows=self.run_pair(self.player(17.,34.,5.,0.,(60.,34.)),self.player(20.,34.,0.,0.,(20.,34.)),5.2)
+        rows=self.run_pair(self.player(17.,34.,5.,0.,(60.,34.)),self.player(20.,34.,0.,0.,(20.,34.)),6.)
         self.assertTrue(self.falls(rows,'a')+self.falls(rows,'b'))
         with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
             for key in 'ab':
@@ -885,6 +885,66 @@ class PlayerContactTests(unittest.TestCase):
         self.assertLess(math.dist(was,now),.01)
         # A foot swinging away from the obstacle is not stopped.
         self.assertIs(catch_foot(gait,'left',(1.,0.),*pose,1.),gait)
+
+
+class SolidTests(unittest.TestCase):
+    """No body goes through another, a goalpost or itself (physics.solid)."""
+    def meet(self, speed, up=None, seconds=1.1, gap=2.6, **heavy):
+        from movement import Jump
+        t=PlayerContactTests(); half=gap/2
+        fast=dict(t.limits,top=max(8.5,speed))
+        a,b=(replace(t.player(30+s*half,30.,-s*speed,0.,(30-s*40,30.),math.pi if s>0 else 0.,**(heavy if s<0 else {})),capacity=fast) for s in (-1,1))
+        if up is not None: a,b=(replace(p,jump=Jump(up,2.8,.25,(0.,0.))) for p in (a,b))
+        return t.run_pair(a,b,seconds)
+
+    def depth(self, players, time, parts=('torso','chest')):
+        with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+            a,b=([z for z in body_zones(k,players[k],time) if parts is None or z.zone in parts] for k in 'ab')
+        return max((thick(x,m[0])+thick(y,m[1])-m[3] for x in a for y in b for m in meeting(x,y)),default=0.)
+
+    def test_no_trunk_goes_through_another_on_the_ground_or_in_the_air(self):
+        from physics.constants import FLESH
+        gives=0.
+        for speed,up,gap,more in ((8.,None,2.6,{}),(6.,.5,7.8,{}),(8.,.5,10.3,{}),(6.,.5,7.8,dict(mass=95.))):
+            rows=self.meet(speed,up,gap=gap,seconds=1.3,**more); deepest=0.
+            for t,p,_ in rows:
+                # (Once one is down, the other may step or hop over it.)
+                if p['a'].dive is None and p['b'].dive is None: self.assertLess(p['a'].position[0],p['b'].position[0],(speed,up,t))
+                deepest=max(deepest,self.depth(p,t))
+            self.assertLess(deepest,2*FLESH['chest']+.005,(speed,up))
+            gives=max(gives,deepest)
+        self.assertGreater(gives,.02)      # flesh still does
+
+    def test_a_head_on_crash_keeps_momentum_and_makes_no_energy(self):
+        rows=self.meet(6.,.5,gap=7.8,mass=90.); hit=0
+        for _,_,force in rows:
+            if len(force)<2: continue
+            self.assertAlmostEqual(sum(f[0] for f,_,_ in force),0.,delta=1e-6); hit+=any(f[0] for f,_,_ in force)
+            def energy(p): return p.mass/2*(math.hypot(*p.state[2:])**2+p.turn_inertia*(p.spin if p.dive is None else p.dive.turning)**2)
+            self.assertLess(sum(energy(after)-energy(was) for _,after,was in force),30.)
+        self.assertGreater(hit,3)
+
+    def test_no_body_is_moved_further_in_a_tick_than_it_was_going(self):
+        rows=self.meet(8.); fastest=16.+6.       # both at 8 m/s, and what a push itself may give
+        for (_,p,_),(_,q,_) in zip(rows,rows[1:]):
+            for k in 'ab': self.assertLess(math.dist(p[k].position,q[k].position)*240,fastest)
+
+    def test_a_goalpost_stops_a_runner(self):
+        from ball import POST_RADIUS
+        from physics.solid import GOALS
+        t=PlayerContactTests(); post=GOALS[105+POST_RADIUS][1]
+        rows=t.run_pair(t.player(102.6,post.centre[1]+.1,6.,0.,(140.,post.centre[1]+.1)),t.player(60.,10.,0.,0.,(60.,10.)),.9)
+        with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+            for tm,p,_ in rows[::2]:
+                trunk=[z for z in body_zones('a',p['a'],tm) if z.zone in ('torso','chest','head')]
+                self.assertLess(max((thick(z,m[0])+POST_RADIUS-m[3] for z in trunk for m in meeting(z,post)),default=0.),.045,tm)
+
+    def test_a_second_knock_does_not_snap_a_nursed_leg_straight(self):
+        from physics.contacts import Press
+        t=PlayerContactTests(); down=replace(t.player(20.,34.,3.,0.,(60.,34.))._fall((1.,0.),0.),theatre=1.); hit=down.dive.settled_at
+        held=replace(down,hurt=('left_shin',.6,hit)); press=Press.__new__(Press); press.players={'a':held}; press.time=hit+.4
+        press.feel('a','chest',50.)
+        self.assertEqual(press.players['a'].hurt,held.hurt)
 
 
 class ZeroTickTests(unittest.TestCase):

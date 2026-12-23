@@ -778,3 +778,49 @@ So no new attribute was added. `discipline.temptation` replaces the old factor i
 - Twelve run-ins at 3.5-6.5 m/s and six slides: chest in chest at most 11 cm (20 before); time with anything over 8 cm deep 1.25 s (1.53 before). Over 25 scenes 33 frames above 20 m/s (41 before), the fastest 28 (43 before). Twenty pile starts are no better: 20 frames, the fastest 34 (19 and 34 before).
 - Tried and dropped: limbs moved aside faster (9 m/s), and a slider's straight legs giving. Neither lowered the overlaps for sure, and feet jumped at up to 50 m/s.
 - Left: limbs. A slider's shin still passes up to 16 cm into the other's thigh for under .2 s, a trapped arm up to 14 cm into a trunk and a shin 13 cm into a body lying down. A limb pressed from both sides, or hit faster than it moves aside, has nowhere to go.
+
+
+### No body goes through another
+
+Measured with `tools/checks/solid.py` (45 collisions on the connected body, 240 Hz), the same script on both versions. The connected body stays off by default, so matches do not use this: `same.py` finds all matches, shadowed matches and short physical runs exactly as before.
+
+Why bodies crossed (found by tracing the solver, not guessed):
+
+- The force between trunks was fitted to 4 m/s tackles. Above that it could not absorb the energy in the room there was, and nothing else stopped the hips.
+- Once two trunks were deep, the averaged direction between them cancelled out or turned round, and pushed them on through.
+- A limb gave way to its single worst contact only. What it could not give was dropped, not passed to its body.
+- Poses are worked out afresh every tick, so a stride or a fall put limbs back into what had stopped them.
+- Nothing looked for parts that had passed through since the last tick, and there was no contact with goalposts or a player's own limbs.
+
+What it does now (`physics/solid.py`): the force stays as it was. After it, every contact of the tick is settled together by projected Gauss-Seidel on positions, as in implicit time stepping (Stewart and Trinkle; Anitescu and Tasora) and position based dynamics (Mueller et al. 2020). Limbs move first, then backs bend, then hips are held, each by its mass. The side a part was on a tick ago decides which way is out. Bodies only lose the speed they close at, both in full, by equal and opposite impulses.
+
+| 45 collisions | Before | Now |
+| --- | --- | --- |
+| Deepest trunk in trunk | 22.4 cm | 8.2 cm (flesh allows 7) |
+| Deepest of any two parts | 22.4 cm | 15.5 cm |
+| Time with anything over 8 cm deep | 5.5 s | 1.8 s |
+| Bones that passed through one another | 133 | 10, all arms and legs |
+| A player's own limbs in itself | 16.1 cm | 14.7 cm |
+| In a goalpost | 17.5 cm | 9.9 cm |
+| In the turf (studs go in 1.2) | 2.3 cm | 3.8 cm |
+| In the ball | .1 cm | 0 cm |
+| Most energy the pushes add in a tick | 78 J | 14 J |
+| Fastest part | 162 m/s | 90 m/s |
+| Highest one-tick force between players | 14 kN | 68 kN |
+| Time per tick, same machine and load | 20 ms | 28-44 ms |
+
+- Two who jump into each other at 6 m/s: hips came within 11 cm and crossed, now 19 cm and they rebound. At 8 m/s 0 cm, now 19.
+- Head-on runs at 480 Hz: trunks 7.0 cm deep (22.7 before). At 120 Hz 10.0 (23.0).
+- No body is moved, turned or lifted further in a tick than the two came together in it. Without that a trapped arm once slid a body 41 cm sideways in one tick.
+- A second knock no longer replaces the hurt a fallen player is holding: that snapped a drawn-up leg straight at 64 m/s.
+- Sources for how far flesh gives: thigh 36 +- 8 mm (Mischo et al. 2026), hip 15 +- 6 mm (S0021929021000348), chest 67 +- 20 mm at 200-500 J (IRCOBI 2003). Estimates: arms, shins, feet, hands, neck and head; the share of the body that bends with the back; the arm's mass.
+
+Left:
+
+- Limbs. Legs tangled between legs on the ground, and arms caught between two bodies, still go 8-15 cm deep for a few hundredths of a second, and 10 passed through.
+- Peak force is not to be trusted. Bone on bone stops in one tick, so the force depends on the tick (8 m/s head-on: 26, 44 and 150 kN at 120, 240 and 480 Hz) and is above the 7-10 kN measured in back impacts. The impulse is what counts.
+- An arm that can fold no further is a stiff prop, so a hit through it is one jolt. Leaning into a push saves 3 cm of ground over 12 starts, where it saved 13; under a steady push nothing changed.
+- Most of the fast limbs left are strides and falls that jump on their own, before any contact.
+- The turf is not part of this solver: poses keep above it as before. The 3.8 cm is one stumbling player's tipped boot, for a few ticks; `fit_boot` was left alone.
+- These contacts have no friction of their own; only the older force has.
+- Tried and dropped: holding limbs to the same limit as hips. Twice the bones passed through and the jolts doubled.

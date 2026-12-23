@@ -204,7 +204,9 @@ class Footing:
             turn=[sum(i[k]*(h-HIP_HEIGHT*self.height-self.lowered) for i,h,_ in pushes)/(TRUNK_INERTIA*self.mass*self.height**2) for k in (0,1)]
             gait=replace(gait,velocity=(gait.velocity[0]+x,gait.velocity[1]+y),
                          lean_rate=tuple(r+turn[0]*a[0]+turn[1]*a[1] for r,a in zip(gait.lean_rate,(forward,right))))
+        turns=sum(t for _,_,t in pushes)/(self.turn_inertia*self.mass)
         after=replace(self,state=(*self.state[:2],vx,vy),gait=gait,sway=None if down else sway,upset_at=since,awaited=(0.,0.),
-                      spin=(self.spin if self.dive.fall else 0.) if down else self.spin+sum(t for _,_,t in pushes)/(self.turn_inertia*self.mass))
+                      spin=(self.spin if self.dive.fall else 0.) if down else self.spin+turns,
+                      dive=replace(self.dive,turning=self.dive.turning+turns) if down and self.dive.fall else self.dive)
         if after.imbalance<=1 or self.jump is not None and time<self.jump.landing_at: return after
         return after._fall((ux,uy),time,math.hypot(ux,uy)*(1-1/after.imbalance)/centre)

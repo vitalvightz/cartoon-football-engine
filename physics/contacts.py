@@ -8,12 +8,13 @@ from movement import HURTFUL, HURTS, READY, body_frame
 from utils import GRAVITY, clamp
 from . import settings
 from .constants import (
-    BENDS, BRUSH, CAUGHT, CLOTH_GRIP, CONTACT_DAMPING, CONTACT_STIFFNESS, GIVES, GIVE_BACK, GIVE_MOST, GIVE_SPEED, LIMB_STIFFNESS,
-    SETTLED_DEPTH, SKIN_GRIP, SQUASH, SWEPT_MASS)
-from .falling import _in_frame, on_bone, slide_turn
+    BENDS, CAUGHT, CLOTH_GRIP, CONTACT_DAMPING, CONTACT_STIFFNESS, FLESH, GIVE_BACK, LIMB_STIFFNESS, SETTLED_DEPTH, SKIN_GRIP,
+    SWEPT_MASS)
+from .falling import nursing, on_bone
 from .zones import body_parts, body_zones, part_near, with_gait
 from .touch import RELEASE_TOLERANCE, swept_bodies
 from .arms import SIDE_ON_TIME, leans_in, turns_to_bar, use_arms
+from .solid import keep_apart, off_feet
 from .hands import ON_BALL, fronts, look_round, use_neck, use_wrists
 
 def touching_companions(event, players, limits, time_origin):
@@ -143,9 +144,9 @@ def bend(first,second):
     other way."""
     trunk=[[z for z in zones if z.zone in ('head','chest','torso')] for zones in (first,second)]
     touch=pressing(*trunk)
-    if touch is None or touch[0]<=SQUASH: return None
+    if touch is None or touch[0]<=2*FLESH['chest']: return None
     nx,ny=touch[1]; flat=math.hypot(nx,ny)
-    far=min(BENDS,(touch[0]-SQUASH)/2)*flat
+    far=min(BENDS[0],touch[0]/2-FLESH['chest'])*flat
     return (far*nx/flat,far*ny/flat) if flat else None
 
 
@@ -246,77 +247,19 @@ def body_challenges(before,start,end,limits,ball_position):
     return tuple(found)
 
 
-def give_way(players,near,zones,time,dt):
-    """Each player's arms, fallen legs and swinging feet moved out of the
-    bodies in ``near`` (key: who is close): a limb is far lighter than the
-    body it meets, so it is the limb that goes round. Of two limbs, both do."""
-    out={}
-    for key,player in players.items():
-        if not near.get(key) and not any(player.aside): continue
-        fallen=player.dive is not None and player.dive.fall
-        def local(v):
-            return _in_frame(player.facing,player.dive.rotate(v,time,True) if fallen else
-                             slide_turn(player.dive,v,time,True) if player.dive is not None else v)
-        aside,gait=[],player.gait
-        acts=player.control if player.control is not None and player.control.ready_at<=time<player.control.end_at else None
-        for n,(side,limb) in enumerate((s,l) for l in ('arm','leg') for s in ('left','right')):
-            given=player.aside[n]
-            moved=[v*math.exp(-dt/GIVE_BACK) for v in given] if given else [0.,0.,0.]
-            swings=limb=='leg' and player.dive is None and player.jump is None and gait is not None and getattr(gait,side).lift is not None and acts is None
-            hand=player.hands[n] if limb=='arm' else None
-            if near.get(key) and (limb=='arm' and not (acts and acts.sweep.zone.endswith('_hand')) and not (hand and hand.held) or limb=='leg' and (fallen or swings)):
-                parts=[z for z in zones(key) if z.zone in ((side+'_arm',side+'_hand') if limb=='arm' else (side+'_thigh',side+'_shin',side+'_foot'))]
-                # Layout order: from the joint out, but the foot first.
-                parts=sorted(parts,key=lambda z:('_thigh','_arm','_shin','_hand','_foot').index(z.zone[len(side):]))
-                root,end=on_bone(parts[0],1.),parts[-1].centre
-                length=math.dist(root,end) or 1.
-                worst=None
-                for rival in near[key]:
-                    for block in in_reach(parts,zones(rival)):
-                        for z in parts:
-                            # A hand lands on the body it goes for.
-                            if hand and rival==hand.player and z.zone.endswith('_hand') and block.zone in ('torso','chest'): continue
-                            for s,t,between,apart,_ in meeting(z,block,-BRUSH):
-                                # Next to its joint it can't go round: there the body gives.
-                                if math.dist(root,on_bone(z,s))<.35*length: continue
-                                deep=thick(z,s)+thick(block,t)-apart-BRUSH
-                                if block.zone.endswith(('_arm','_hand')): deep/=2
-                                if deep>(worst[0] if worst else 0.): worst=deep,on_bone(z,s),between,apart
-                if worst:
-                    deep,where,between,apart=worst
-                    # Pushed in the middle, its end goes further.
-                    push=min(GIVE_SPEED*dt,GIVES*deep/min(1.,math.dist(root,where)/length))/apart
-                    v=[push*a for a in between]
-                    if fallen: v[2]=max(0.,v[2])        # the turf is there
-                    if swings:
-                        foot=getattr(gait,side)
-                        gait=replace(gait,**{side:replace(foot,astray=tuple(a+b for a,b in zip(foot.astray,v)))})
-                    else:
-                        moved=[a+b for a,b in zip(moved,local(v))]
-                        most=GIVE_MOST*player.height/(math.hypot(*moved) or 1.)
-                        if most<1.: moved=[most*a for a in moved]
-            aside.append(tuple(moved) if math.hypot(*moved)>1e-3 else None)
-        out[key]=replace(player,aside=tuple(aside),gait=gait)
-        # A body that comes down over one on the ground lies on it, and that
-        # one waits for it to be off. With no foot down it goes over it.
-        lifted=0.
-        for rival in near.get(key,()):
-            under=players[rival].dive
-            if under is None or not under.fall: continue
-            if fallen and (under.launched_at,str(rival))>(player.dive.launched_at,str(key)):
-                if under.over>CAUGHT and time<player.dive.rising_at:
-                    out[key]=replace(out[key],dive=replace(player.dive,recovery=player.dive.recovery+dt))
-                continue
-            for z in zones(key):
-                if z.zone not in ('torso','chest'): continue        # its limbs go round
-                for block in body_parts(players[rival],zones(rival))[0]:
-                    for s,t,between,apart,_ in meeting(z,block,-BRUSH): lifted=max(lifted,(thick(z,s)+thick(block,t)-apart-BRUSH)*between[2]/apart)
-        if fallen and (lifted or player.dive.over):
-            rate=0. if lifted else player.dive.over_rate-GRAVITY*dt
-            out[key]=replace(out[key],dive=replace(out[key].dive,over=max(0.,player.dive.over+GIVES*lifted+rate*dt),over_rate=rate))
-        elif lifted>CAUGHT and player.dive is None and player.jump is None and gait is not None and None not in (gait.left.lift,gait.right.lift):
-            out[key]=out[key]._fall(player.state[2:],time)
-    return out
+def swing_back(player,dt):
+    """This player with what others pushed aside on its way back."""
+    if any(player.aside):
+        left=[v and tuple(a*math.exp(-dt/GIVE_BACK) for a in v) for v in player.aside]
+        player=replace(player,aside=tuple(v if v and math.hypot(*v)>1e-3 else None for v in left))
+    if player.bent:
+        left=tuple(a*math.exp(-dt/GIVE_BACK) for a in player.bent)
+        player=replace(player,bent=left if math.hypot(*left)>1e-3 else None)
+    if player.dive is not None and player.dive.over:
+        # Lying on another, it comes down as it is let.
+        rate=player.dive.over_rate-GRAVITY*dt
+        player=replace(player,dive=replace(player.dive,over=max(0.,player.dive.over+rate*dt),over_rate=rate if player.dive.over+rate*dt>0 else 0.))
+    return player
 
 
 def hurts_like(speed,one,other):
@@ -374,7 +317,8 @@ class Press:
     def feel(self, key,part,speed):
         # Of two knocks the harder is the one it holds.
         hard=clamp((speed-HURTFUL[0])/(HURTFUL[1]-HURTFUL[0]),0.,1.); was=self.players[key].hurt
-        if hard and (was is None or self.time-was[2]>HURTS or hard>was[1]): self.players[key]=replace(self.players[key],hurt=(part,hard,self.time))
+        # Holding one hurt already, it does not let go for the next.
+        if hard and not nursing(self.players[key],self.time) and (was is None or self.time-was[2]>HURTS or hard>was[1]): self.players[key]=replace(self.players[key],hurt=(part,hard,self.time))
 
     def turn_in_the_air(self):
         """Falling with no foot down, it has nothing to swing its limbs against but itself."""
@@ -520,10 +464,36 @@ class Press:
                 self.players[key]=replace(player,side_on=hips,gait=replace(player.gait,guard=0. if not waist and abs(left)<1e-4 else waist+left,guard_rate=rate))
 
     def yield_ground(self):
-        """Give way to bodies pressed close, and bend round them."""
-        self.players.update(give_way(self.players,self.near,self.zones,self.time,self.dt))
-        for key,player in self.players.items():
-            if key in self.bent or player.bent: self.players[key]=replace(player,bent=self.bent.get(key))
+        """Go no deeper into each other than flesh gives, and wait for one who lies on top."""
+        players={key:swing_back(player,self.dt) for key,player in self.players.items()}
+        for key,driven in self.bent.items():
+            if math.hypot(*driven)>math.hypot(*players[key].bent or (0.,0.)): players[key]=replace(players[key],bent=driven)
+        def holds(one,x,other,y):
+            # A leg a slide sweeps goes with it (catch_foot).
+            for key,part,rival in ((one,x.zone,other),(other,y.zone,one)):
+                if part.endswith(('_shin','_foot')) and self.players[rival].dive is not None and self.players[rival].dive.lead and any(leg[0]==part.partition('_')[0] for leg in self.caught.get(key,())): return True
+            return False
+        speeds={}
+        for key,player in players.items():
+            given=self.pushes.get(key,())
+            speeds[key]=[*(v+sum(i[k] for i,*_ in given)/player.mass for k,v in enumerate(player.state[2:])),player.gait.rise[1] if off_feet(player,self.time) else 0.,(player.dive.turning if player.dive is not None and player.dive.fall else player.spin)+sum(t for *_,t in given)/(player.mass*player.turn_inertia)]
+        players,pressed=keep_apart(players,self.before,self.near,self.time,self.dt,speeds,holds)
+        for one,other,impulse,at,parts,turns in pressed:
+            for key,rival,sign,part,turn in ((one,other,1,parts[0],turns[0]),(other,one,-1,parts[1],turns[1])):
+                if key is None: continue
+                i=tuple(sign*v for v in impulse)
+                self.pushes.setdefault(key,[]).append((i[:2],at[2],turn))
+                gait=players[key].gait
+                # A body that comes down with no foot under it over one on the ground goes over it.
+                if (i[2]>0 and part in ('torso','chest') and rival is not None and self.players[rival].dive is not None and self.players[rival].dive.fall and players[key].dive is None
+                        and players[key].jump is None and gait is not None and None not in (gait.left.lift,gait.right.lift)): players[key]=players[key]._fall(players[key].state[2:],self.time)
+        for key,player in players.items():
+            # The one underneath gets up when the other is off.
+            if player.dive is not None and player.dive.fall and self.time<player.dive.rising_at and any(
+                    (rival.dive is not None and rival.dive.fall and rival.dive.over>CAUGHT and (player.dive.launched_at,str(key))<(rival.dive.launched_at,str(k)))
+                    for k in self.near.get(key,()) for rival in (players[k],)):
+                players[key]=replace(player,dive=replace(player.dive,recovery=player.dive.recovery+self.dt))
+        self.players=players
 
     def take_notice(self):
         """Keep in mind who was seen or felt, and tense for a hit that is coming."""
@@ -558,7 +528,7 @@ def press_players(players, time, dt, before, limits, ball=None):
     ago, ``ball`` where the ball is."""
     press = Press(players, time, dt, before, limits, ball)
     # Each as its pose weighs up now: what the pushes on it turn and tip.
-    press.players={key:player.weighed(press.zones(key)) if settings.CONNECTED_LEG_GEOMETRY and player.gait is not None and player.dive is None else player for key,player in press.players.items()}
+    press.players={key:player.weighed(press.zones(key)) if settings.CONNECTED_LEG_GEOMETRY and player.gait is not None and (player.dive is None or player.dive.fall) else player for key,player in press.players.items()}
     press.turn_in_the_air()
     press.press_pairs()
     press.use_arms()

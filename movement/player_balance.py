@@ -39,8 +39,8 @@ class Balance:
 
     @property
     def poised(self):
-        """Whether it is up, and its weight known from its pose."""
-        return self.weight is not None and self.dive is None
+        """Whether it is up or falling, and its weight known from its pose."""
+        return self.weight is not None and (self.dive is None or self.dive.fall)
 
     @property
     def middle(self):
@@ -54,7 +54,7 @@ class Balance:
 
     @property
     def turn_inertia(self):
-        """Its inertia about its long axis, m^2 (per kg)."""
+        """Its inertia about the upright axis, m^2 (per kg)."""
         return self.weight[1] if self.poised else TURN_INERTIA*self.height**2
 
     @property
@@ -68,7 +68,7 @@ class Balance:
         (x,y,z),turn,level=weigh(zones,self.height)
         was=self.turn_inertia
         after=replace(self,weight=((x-self.position[0],y-self.position[1],z),turn,level))
-        return replace(after,spin=self.spin*was/after.turn_inertia) if self.spin and self.poised else after
+        return replace(after,spin=self.spin*was/after.turn_inertia) if self.spin and self.poised and self.dive is None else after
 
     @property
     def latency(self):
