@@ -5,8 +5,8 @@ A football simulation that will become a game. The goal is realistic football, n
 ## How to work
 
 - Before a change, say what "done" looks like from a TV broadcast camera.
-- One behaviour per branch, merged before the next starts.
-- After one failed fix, stop and give the options (a slip in your own code doesn't count). After about 40 minutes on one problem, say what is left and whether it is worth it.
+- One behaviour per branch. Independent systems may be developed in parallel; merge work before building on it.
+- Hard biomechanics may take several attempts; learn from each and don't repeat a failed one. After about 40 minutes on one problem, say what was tried, what is left and whether it is worth it.
 - Time the affected scene before and after. If it is more than about 10% slower, stop and say what the cost buys.
 - Before asking for approval, explain in plain words what the change does, what it costs and how to check it.
 - Show speeds in km/h.
