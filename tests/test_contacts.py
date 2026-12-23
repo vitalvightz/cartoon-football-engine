@@ -114,6 +114,19 @@ class PlayerContactTests(unittest.TestCase):
                 self.assertEqual(self.falls(rows,'a')+self.falls(rows,'b'),[])
         self.assertLess(heavy,light)
 
+    def test_one_off_balance_can_be_forecast_to_where_it_will_be_standing(self):
+        # Seconds on, both feet are down and nobody knows when they landed.
+        from ball import BallState, BALL_RADIUS
+        from physics import advance_tick
+        ball,players=BallState((80.,10.,BALL_RADIUS)),{'a':self.player(20.,34.,1.5,0.,(21.5,34.))}
+        with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+            while not any(foot.lift is not None for foot in (getattr(players['a'].gait,'left',None),getattr(players['a'].gait,'right',None)) if foot):
+                ball,players,_=advance_tick(ball,players,limits=self.limits,body_contacts=True)
+            one=replace(players['a'],sway=(-.001,0.,-.001,0.,0.,0.))
+            later=one.advance(ball.elapsed,ball.elapsed+3.,**self.limits)
+        self.assertLess(math.dist(later.position,(21.5,34.)),.1)
+        self.assertEqual((later.gait.left.lift,later.gait.right.lift),(None,None))
+
     def test_a_player_sees_where_its_head_is_turned(self):
         ahead=self.player(20.,34.,0.,0.,(20.,34.)); left=replace(ahead,gaze=(math.radians(70),0.,0.,0.))
         at=lambda degrees: self.player(20.+5*math.cos(math.radians(degrees)),34.+5*math.sin(math.radians(degrees)),0.,0.,(20.,34.))

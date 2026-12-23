@@ -51,7 +51,7 @@ def landed_short(before, gait, position, velocity, facing, height, time, rate):
     """
     for side, _ in SIDES:
         foot = getattr(gait, side)
-        if foot.lift is None and getattr(before, side).lift is not None:
+        if foot.lift is None and foot.landed is not None and getattr(before, side).lift is not None:
             then = tuple(p-v*(time-foot.landed) for p,v in zip(position, velocity))
             aim, _ = _landing_aim(gait, side, then, velocity, facing, height, 0.)
             speed = math.hypot(*velocity)
