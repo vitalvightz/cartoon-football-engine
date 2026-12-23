@@ -28,6 +28,58 @@ def _gait_run(height=1.8, target=(80.,34.), top=8., stop_at=None, turn=None, sec
     return rows
 
 
+def footballer(rating, **ratings):
+    """The game's own limits for a fresh player rated ``rating`` in everything not named."""
+    from match.players import Players
+    who=Players(); who.reserve={}; who.sprint_load={}
+    who.players={'k':{**{a:rating for a in ('pace','acceleration','agility','balance','stamina','jumping_reach')},'fitness':100,**ratings}}
+    return who.capacity('k')
+
+
+def keeper_abilities(rating):
+    """What a match gives its keeper's plan (reaction, hands, dive speed), all at ``rating``."""
+    from unittest.mock import Mock, patch
+    from match.physical import Physical
+    # Only the ratings matter: the match around them is a stand-in, and the plan is caught.
+    who=Mock(line=({'k':0},{'g':0}),physical_states={'k':0,'g':0},clock=0.,role=lambda k:'GK',eff=lambda k,a:rating)
+    who.players_after_launch.return_value={'k':0,'g':0}
+    class Planned(Exception): pass
+    with patch('match.physical.plan_keeper',side_effect=Planned) as plan:
+        try: Physical.shadow_execution(who,None,'k',0)
+        except Planned: pass
+    return {k:plan.call_args.kwargs[k] for k in ('delay','quality','dive_speed')}
+
+
+def ball_arriving(start,point,after):
+    """A ball leaving ``start`` that is at ``point`` ``after`` s later, by the game's own flight."""
+    from ball import BallState, forecast_ball
+    speed=[(b-a)/after for a,b in zip(start,point)]; speed[2]+=4.905*after
+    for _ in range(12):
+        there=forecast_ball(BallState(start,tuple(speed)),math.ceil(after*240)).position_at(after)
+        speed=[v+(want-got)/after for v,want,got in zip(speed,point,there)]
+    return BallState(start,tuple(speed))
+
+
+def sprint_splits(limits, run_in, marks, connected=False, **body):
+    """s from a gate ``run_in`` m ahead of a standing start to each of ``marks`` m past it."""
+    from dataclasses import replace
+    from unittest.mock import patch
+    import physics as pc
+    from movement import PhysicalPlayer, PlayerIntent
+    times,start,dt=[],None,1/240
+    with patch('physics.settings.CONNECTED_LEG_GEOMETRY',connected):
+        p=replace(PhysicalPlayer((10.,34.,0.,0.),0.,PlayerIntent((100.,34.),0.,0.,0.)),**body)
+        if connected: p=pc.with_gait('k',p,0.)
+        for i in range(2400):
+            was=p.position[0]
+            p=p.advance(i*dt,(i+1)*dt,**limits); now=p.position[0]
+            # A beam is broken between ticks, not on one.
+            when=lambda gate: (i+(gate-was)/(now-was))*dt
+            if start is None and now>=10.+run_in: start=when(10.+run_in)
+            while len(times)<len(marks) and now>=10.+run_in+marks[len(times)]: times.append(when(10.+run_in+marks[len(times)])-start)
+            if len(times)==len(marks): return times
+
+
 def _steady(top, ticks=240):
     rows=_gait_run(top=top,target=(90.,34.),seconds=9.)
     return [r for r in rows if abs(r[1]-top)<1e-3][-ticks:]

@@ -168,7 +168,8 @@ class PlayerContactTests(unittest.TestCase):
             off=up.index(True) if True in up else None
             return (off/240,(off+up[off:].index(False))/240,False) if off is not None else (None,None,bool(self.falls(rows,'a')))
         clumsy=dict(height=.4,recovery=.8,agility=.45,balance=.75)
-        lift,land,_=knocked(1.2)
+        # B6 of docs/TESTING_STANDARD.md: young adults, not footballers.
+        lift,land,_=knocked(1.2,balance=30,strength=30)
         self.assertGreater(lift,.1); self.assertLess(lift,.18)          # young adults: .13 s
         self.assertGreater(land-lift,.22); self.assertLess(land-lift,.34)     # and .27 s sideways
         self.assertGreater(knocked(1.2,reaction=.36)[0],lift+.02)
@@ -411,15 +412,18 @@ class PlayerContactTests(unittest.TestCase):
     def test_a_shove_comes_from_a_leg_set_back_and_a_lean(self):
         from movement import Reach
         both=lambda push: (Reach('b',push),Reach('b',push))
-        def shove(push=1.,strength=75,walk=0.,gap=.6):
-            a=self.player(20.,34.,0.,0.,(20.+walk,34.),strength=strength,arms=both(push))
+        def shove(push=1.,strength=75,walk=0.,gap=.6,**body):
+            a=self.player(20.,34.,0.,0.,(20.+walk,34.),strength=strength,arms=both(push),**body)
             rows=self.run_pair(a,self.player(20.+gap,34.,0.,0.,(20.+gap,34.)),1.2)
             pusher=[p['a'] for _,p,_ in rows]
             force=[sum(h.force for h in p.hands if h) for p in pusher]
             back=max(p.position[0]-min(p.gait.left.anchor[0],p.gait.right.anchor[0]) for p in pusher)
             return max(force),back,max(p.gait.lean[0] for p in pusher),max(p['b'].position[0] for _,p,_ in rows)-20.-gap     # how far it drives it (which then steps back up)
         hard,light=shove(),shove(.3)
-        self.assertGreater(hard[0],233.)        # N, young men pushing at elbow height (Halim et al. 2022)
+        # N, 24 young men pushing at elbow height, 233 +- 57 (Halim et al. 2022):
+        # B4 of docs/TESTING_STANDARD.md, an average healthy adult's strength.
+        young=shove(strength=30,mass=73.3,height=1.7)[0]
+        self.assertTrue(233.<=young<=291.,young)
         self.assertLess(hard[0],10.1*76)        # N, footballers against a fixed bar
         self.assertGreater(hard[1],.35)         # m, a foot well behind it
         # (Its lean is what its foot, .45 m back, gives: about 5 m/s^2 while it lasts.)

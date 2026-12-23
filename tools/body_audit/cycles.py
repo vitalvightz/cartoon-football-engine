@@ -21,7 +21,7 @@ if __name__=='__main__':
     with Pool(4) as p: R=dict(p.map(job,J,chunksize=1))
     save(R,CACHE+'/cycles.pkl')
     for (v,w),(c,d) in R.items():
-        print('%.1f m/s %-3s duty %.2f'%(v,w or 'now',d),end=' ')
+        print('%.1f km/h %-3s duty %.2f'%(3.6*v,w or 'now',d),end=' ')
         for k,j in(('hip_flex','hip'),('knee','knee'),('df','ankle')):
             y=c[k]; n=round(100*d); print('| %s IC %.0f stance %.0f..%.0f off %.0f swing %.0f..%.0f'%(j,y[0],y[:n].min(),y[:n].max(),y[n],y[n:].min(),y[n:].max()),end=' ')
             if v in(2.5,3.5,4.5): m,sd,_=human.curve(j,str(int(v*10))); print('rmse %.0f'%np.sqrt(((y-m)**2).mean()),end=' ')

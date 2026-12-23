@@ -157,10 +157,10 @@ SCN={
  'hazard':('Hazard step: bursting across the defender','Shielder','Defender',lambda:runl('x',2.,pl=burst(),ball=far(20.95,34.25)),-65,(-.25,.6)),
  'tackle_ball':('Standing tackle that goes for the ball','Tackler','Ball carrier',lambda:tackle(*TK['stand_ball']),-70,(-.15,.5)),
  'tackle_shin':('Late standing tackle: misses the ball, catches the foot','Tackler','Ball carrier',lambda:tackle(*TK['late_shin']),-70,(-.15,.6)),
- 'slide_two':('Two-footed lunge at 6 m/s: both legs straight','Tackler','Ball carrier',lambda:tackle('sliding',17.6,34,6.,20.6,34.,0,20.3,33.95,pi/2,secs=2.2,trail='along',drive=1.),-70,(-.45,.75)),
- 'slide_scissors':('Scissors slide at 6 m/s: a leg either side, closing','Tackler','Ball carrier',lambda:tackle('sliding',17.6,33.95,6.,20.75,34.,0,20.35,33.7,pi/2,secs=2.2,trail='apart',drive=1.),-70,(-.45,.75)),
+ 'slide_two':('Two-footed lunge at 21.6 km/h: both legs straight','Tackler','Ball carrier',lambda:tackle('sliding',17.6,34,6.,20.6,34.,0,20.3,33.95,pi/2,secs=2.2,trail='along',drive=1.),-70,(-.45,.75)),
+ 'slide_scissors':('Scissors slide at 21.6 km/h: a leg either side, closing','Tackler','Ball carrier',lambda:tackle('sliding',17.6,33.95,6.,20.75,34.,0,20.35,33.7,pi/2,secs=2.2,trail='apart',drive=1.),-70,(-.45,.75)),
  'slide_hook':('Hook slide: both running the same way, foot goes in front and keeps the ball','Tackler','Ball carrier',lambda:tackle('sliding',20.,34,5.,20.9,32.85,4.5,21.2,33.5,0.,secs=2.2,ballv=4.5,keep=True,aim=(60.,34.)),-70,(-.45,.75)),
- 'slide_high':('Off the floor with studs showing, 6 m/s','Tackler','Ball carrier',lambda:tackle('sliding',17.5,34,6.,20.75,34.05,0,20.35,33.75,pi/2,secs=2.2,leap=1.8,studs=1.,drive=1.),-70,(-.45,.75)),
+ 'slide_high':('Off the floor with studs showing, 21.6 km/h','Tackler','Ball carrier',lambda:tackle('sliding',17.5,34,6.,20.75,34.05,0,20.35,33.75,pi/2,secs=2.2,leap=1.8,studs=1.,drive=1.),-70,(-.45,.75)),
  'slide':('Sliding tackle, ball 2.4 m away','Tackler','Ball carrier',lambda:tackle('sliding',17.95,34,4.5,20.6,34.35,0,20.35,33.8,pi/2,secs=2.2),-70,(-.45,.75)),
  'slide_near':('Sliding tackle, ball close: more upright','Tackler','Ball carrier',lambda:tackle('sliding',19.1,34,4.5,20.6,34.35,0,20.35,33.8,pi/2,secs=2.2),-70,(-.45,.75)),
  'slide_far':('Sliding tackle at full stretch, ball 3.2 m away','Tackler','Ball carrier',lambda:tackle('sliding',17.15,34,6.,20.6,34.35,0,20.35,33.8,pi/2,secs=2.2),-70,(-.45,.75)),
@@ -170,10 +170,10 @@ SCN={
  'arm_shove':('Two-handed shove in the back','Pusher','Opponent',lambda:runl('x',1.4,pl=AS['shove'](),ball=far(80.,10.)),-60,(-.1,.6)),
  'arm_shirt':('Pulling a runner back by the shirt','Holder','Runner',lambda:runl('x',1.6,pl=AS['shirt'](),ball=far(80.,10.)),-60,(-.1,.9)),
  'arm_hold':('Holding a player who tries to run off','Marker','Runner',lambda:runl('x',1.6,pl=AS['hold'](),ball=far(80.,10.),change=lambda n,pl:{**pl,'b':pl['b'].target((30.,34.),0.,n/240,0.)} if n==72 else pl),-60,(-.1,1.1)),
- 'bump_side':('Unaware, bumped from the side at 1.8 m/s: on the edge of falling','Bumped player','Runner',lambda:BP(1.8,un=1),-65,(-.1,.75)),
- 'bump_fall':('Unaware, hit from the side at 4 m/s: goes down','Bumped player','Runner',lambda:BP(4.,un=1),-65,(-.1,.6)),
+ 'bump_side':('Unaware, bumped from the side at 6.5 km/h: on the edge of falling','Bumped player','Runner',lambda:BP(1.8,un=1),-65,(-.1,.75)),
+ 'bump_fall':('Unaware, hit from the side at 14.4 km/h: goes down','Bumped player','Runner',lambda:BP(4.,un=1),-65,(-.1,.6)),
  'bump_run':('Running, shoulder-barged from the side','Bumped player','Runner',lambda:BR(),-25,(-.1,.85)),
- 'shield_run_in':('Set low and leaning in, hit at 3.5 m/s','Shielder','Defender',lambda:HI(3.5),-60,(-.1,.85)),
+ 'shield_run_in':('Set low and leaning in, hit at 12.6 km/h','Shielder','Defender',lambda:HI(3.5),-60,(-.1,.85)),
  'pile':('Runs onto the player he knocked down and goes over him','Shielder','Defender',lambda:HI(3.5,4.),-60,(-.1,.85)),
  'trip_over':('Runs into a standing player, then over him','Runner','Standing',lambda:far3(TEST.run_pair(PLAYER(17.,34.,5.,0.,(60.,34.)),PLAYER(20.,34.,0.,0.,(20.,34.),mass=76.01),3.4)),-60,(-.1,.85)),
  'leg_to_leg':('Late step across: leg meets leg','Shielder','Runner',lambda:runl('hazard',1.6),-110,(-.2,.45)),
@@ -197,7 +197,7 @@ def JOG(style,name='a',v=5.,low=0.):
     if low: from movement import BodyPose; a=replace(a,pose=BodyPose(0.,(.1,.35),(.2,.25),((.05,.25),(.05,-.25)),low))
     s=movement_style(name,style)
     return far3(TEST.run_pair(a,b,1.6,lambda n,p: {**p,'a':replace(p['a'],gait=replace(p['a'].gait,style=s))} if p['a'].gait else p))
-SCN.update({f'lone_hands_{k}':(f"Runs at 5 m/s, style '{k}'",'P','x',(lambda k=k:JOG(k)),-70,0) for k in ('textbook','loose_elbows','powerful','pumping_arms','wide_carriage')})
+SCN.update({f'lone_hands_{k}':(f"Runs at 18 km/h, style '{k}'",'P','x',(lambda k=k:JOG(k)),-70,0) for k in ('textbook','loose_elbows','powerful','pumping_arms','wide_carriage')})
 SCN.update({f'lone_braced_{n}':(f'Braced low, player {n}','P','x',(lambda n=n:JOG('textbook',f'p{n}',0.,.12)),-70,0) for n in range(6)})
 def FALLEN(*a,**k):
     return far3(fallen(*a,**k))
@@ -211,15 +211,15 @@ def FREE(speed):    # its legs taken with neither foot on the turf
         gone.append(tick); return {**players,'a':p._fall((1.,0.),tick/240)}
     rows=TEST.run_pair(PLAYER(20.,34.,speed,0.,(80.,34.)),PLAYER(60.,10.,0.,0.,(60.,10.)),2.2,trip)
     return far3(rows)
-SCN['lone_trip_free']=('Falls at 6 m/s with neither foot down','P','x',lambda:FREE(6.),-70,0)
-SCN.update(lone_trip4=('Legs taken at 4 m/s','P','x',lambda:FALLEN(4.,.6,1.5,0.),-70,0),lone_trip7=('Legs taken at 7 m/s','P','x',lambda:FALLEN(7.,.65,-1.5,.1),-70,0),lone_trip7b=('Legs taken at 7 m/s, other leg','P','x',lambda:FALLEN(7.,.7,3.,-.2),-70,0),
- lone_trip9=('Legs taken at 9 m/s','P','x',lambda:FALLEN(9.,.6,1.5,0.),-70,0),
- lone_roll9=('Legs taken at 9 m/s: momentum alone','P','x',lambda:FALLEN(9.,.59,-2.,-.2),-70,0),lone_act7=('Legs taken at 7.5 m/s, and he makes the most of it','P','x',lambda:FALLEN(7.5,.45,0.,0.,6.,theatre=.9),-70,0),
- sprint_side=('Mistimed slide from the side, runner at 8 m/s','Tackler','Runner',lambda:SPR(8.,6.5,pi/2,-.6),-70,(-.1,.85)),
- hop_side=('Sees the slide coming and hops it, runner at 7 m/s','Tackler','Runner',lambda:HOP(7.,6.,math.pi/2,0.),-70,(-.1,.85)),
+SCN['lone_trip_free']=('Falls at 21.6 km/h with neither foot down','P','x',lambda:FREE(6.),-70,0)
+SCN.update(lone_trip4=('Legs taken at 14.4 km/h','P','x',lambda:FALLEN(4.,.6,1.5,0.),-70,0),lone_trip7=('Legs taken at 25.2 km/h','P','x',lambda:FALLEN(7.,.65,-1.5,.1),-70,0),lone_trip7b=('Legs taken at 25.2 km/h, other leg','P','x',lambda:FALLEN(7.,.7,3.,-.2),-70,0),
+ lone_trip9=('Legs taken at 32.4 km/h','P','x',lambda:FALLEN(9.,.6,1.5,0.),-70,0),
+ lone_roll9=('Legs taken at 32.4 km/h: momentum alone','P','x',lambda:FALLEN(9.,.59,-2.,-.2),-70,0),lone_act7=('Legs taken at 27 km/h, and he makes the most of it','P','x',lambda:FALLEN(7.5,.45,0.,0.,6.,theatre=.9),-70,0),
+ sprint_side=('Mistimed slide from the side, runner at 28.8 km/h','Tackler','Runner',lambda:SPR(8.,6.5,pi/2,-.6),-70,(-.1,.85)),
+ hop_side=('Sees the slide coming and hops it, runner at 25.2 km/h','Tackler','Runner',lambda:HOP(7.,6.,math.pi/2,0.),-70,(-.1,.85)),
  hop_late=('Sees it a moment too late: clipped in the air','Tackler','Runner',lambda:HOP(6.5,6.,math.radians(130),-.6),-70,(-.1,.85)),
- sprint_front=('Mistimed slide from the front side, runner at 7.5 m/s','Tackler','Runner',lambda:SPR(7.5,6.,math.radians(130),-.6),-70,(-.1,.85)),
- sprint_behind=('Mistimed slide from behind, runner at 7 m/s','Tackler','Runner',lambda:SPR(7.,8.,math.radians(20),-.6),-70,(-.1,.85)))
+ sprint_front=('Mistimed slide from the front side, runner at 27 km/h','Tackler','Runner',lambda:SPR(7.5,6.,math.radians(130),-.6),-70,(-.1,.85)),
+ sprint_behind=('Mistimed slide from behind, runner at 25.2 km/h','Tackler','Runner',lambda:SPR(7.,8.,math.radians(20),-.6),-70,(-.1,.85)))
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'checks'))
 def AV(T,v,g,off,react=.25,steady=True,only=False,secs=1.5):
     import os; os.environ['STEADY']='1' if steady else ''; os.environ['TT']=str(T)
@@ -230,9 +230,9 @@ def AV(T,v,g,off,react=.25,steady=True,only=False,secs=1.5):
     return ss.slide(v,6.,math.radians(g),off,secs)[1]
 SCN.update(av_stand=('Standing, sees the slide: steps aside','Tackler','Standing',lambda:AV(.7,0.,130,0.),-70,(-.1,.85)),
  av_back=('Walking, sees the slide: holds back','Tackler','Walker',lambda:AV(.65,1.5,130,-.3),-70,(-.1,.85)),
- av_round=('Running at 7 m/s: goes round','Tackler','Runner',lambda:AV(.8,7.,130,0.),-70,(-.1,.85)),
+ av_round=('Running at 25.2 km/h: goes round','Tackler','Runner',lambda:AV(.8,7.,130,0.),-70,(-.1,.85)),
  av_hopwalk=('Walking off: springs over the slide','Tackler','Walker',lambda:AV(.55,1.5,130,-.3,.2,False),-70,(-.1,.85)),
- av_hop35=('Jogging at 3.5 m/s: hops it','Tackler','Runner',lambda:AV(.65,3.5,130,0.),-70,(-.1,.85)),
+ av_hop35=('Jogging at 12.6 km/h: hops it','Tackler','Runner',lambda:AV(.65,3.5,130,0.),-70,(-.1,.85)),
  av_hopstand=('Standing, only a hop allowed','Tackler','Standing',lambda:AV(.9,0.,90,-.15,.2,True,True),-70,(-.1,.85)))
 
 import sys as _s
@@ -251,27 +251,27 @@ def clipped(v=8.,g=130,off=.1,T=.6):
     ss.TT=T; keep=mv.PhysicalPlayer.avoids; mv.PhysicalPlayer.avoids=lambda *k: None
     try: return far3(ss.slide(v,6.,math.radians(g),off,2.1)[1])
     finally: mv.PhysicalPlayer.avoids=keep
-SCN['sprint_clip']=('Sprinter at 9 m/s clipped by a slide, stays up','Slider','Sprinter',clipped,-90,(-.1,.9))
+SCN['sprint_clip']=('Sprinter at 32.4 km/h clipped by a slide, stays up','Slider','Sprinter',clipped,-90,(-.1,.9))
 SCN['sprint_clipfront']=(*SCN['sprint_clip'][:4],12,(-.1,.9))
 def SLIP(kind,v,ang,k,grip=.7,secs=2.,**kw):
     import slip
     return [r[:3] for r in slip.run(kind,v,ang,(25.+7.3*k,20.+3.7*k),secs,grip=grip,**kw)]
-SCN.update(slip_fall=('Wet pitch: cuts left at 4 m/s, foot goes from under him','P','x',lambda:SLIP('cut',4.,90,0),12,(-.1,.9)),
- slip_save=('Wet pitch: turns back at 5 m/s, slips and saves it','P','x',lambda:SLIP('cut',5.,180,3),-70,(-.1,.9)),
- slip_stop=('Dry pitch: hard stop from 4 m/s on a bad patch','P','x',lambda:SLIP('stop',4.,0,7,.97),-70,(-.1,.9)))
-SCN.update(slip_cut=('Wet pitch: cuts left at 6 m/s, slips and saves it','P','x',lambda:SLIP('cut',6.,90,0),12,(-.1,.9)),
- slip_brake=('Wet pitch: brakes hard from 6 m/s, foot shoots forward','P','x',lambda:SLIP('stop',6.,0,4),-70,(-.1,.9)))
+SCN.update(slip_fall=('Wet pitch: cuts left at 14.4 km/h, foot goes from under him','P','x',lambda:SLIP('cut',4.,90,0),12,(-.1,.9)),
+ slip_save=('Wet pitch: turns back at 18 km/h, slips and saves it','P','x',lambda:SLIP('cut',5.,180,3),-70,(-.1,.9)),
+ slip_stop=('Dry pitch: hard stop from 14.4 km/h on a bad patch','P','x',lambda:SLIP('stop',4.,0,7,.97),-70,(-.1,.9)))
+SCN.update(slip_cut=('Wet pitch: cuts left at 21.6 km/h, slips and saves it','P','x',lambda:SLIP('cut',6.,90,0),12,(-.1,.9)),
+ slip_brake=('Wet pitch: brakes hard from 21.6 km/h, foot shoots forward','P','x',lambda:SLIP('stop',6.,0,4),-70,(-.1,.9)))
 SCN['slip_cutside']=(*SCN['slip_cut'][:4],100,(-.1,.9))
 
-SCN['headon6']=('Runs into a standing player at 6.5 m/s','Runner','Standing',lambda:far3(TEST.run_pair(PLAYER(17.,34.04,6.5,0.,(60.,34.04)),PLAYER(20.,34.,0.,0.,(20.,34.)),1.6)),-90,(-.1,.9))
+SCN['headon6']=('Runs into a standing player at 23.4 km/h','Runner','Standing',lambda:far3(TEST.run_pair(PLAYER(17.,34.04,6.5,0.,(60.,34.04)),PLAYER(20.,34.,0.,0.,(20.,34.)),1.6)),-90,(-.1,.9))
 def crash(v,up=None,gap=2.6,seconds=1.3):
     """Two run straight at each other at v m/s each; ``up``: when both jump."""
     from movement import Jump
     pair=[PLAYER(30-w*gap/2,30.,w*v,0.,(30+w*40,30.),0. if w>0 else pi) for w in (1,-1)]
     if up is not None: pair=[replace(p,jump=Jump(up,2.8,.25,(0.,0.))) for p in pair]
     return far3(TEST.run_pair(*pair,seconds))
-SCN.update(air_headon6=('Both jump into each other at 6 m/s','A','B',lambda:crash(6.,.5,7.8),-90,(-.1,.9)),
-           headon_both6=('Both run into each other at 6 m/s','A','B',lambda:crash(6.),-90,(-.1,.9)))
+SCN.update(air_headon6=('Both jump into each other at 21.6 km/h','A','B',lambda:crash(6.,.5,7.8),-90,(-.1,.9)),
+           headon_both6=('Both run into each other at 21.6 km/h','A','B',lambda:crash(6.),-90,(-.1,.9)))
 def SOLO(secs,v=0.,turn=None,jump=None,face=0.,to=(30.,30.)):
     """One player on their own: turned to ``turn`` degrees (going ``to``) at .2 s, or jumping (up m/s, push) at 1 s, meant from .5 s."""
     from movement import Jump
@@ -283,8 +283,8 @@ def SOLO(secs,v=0.,turn=None,jump=None,face=0.,to=(30.,30.)):
         ball,pl,_=pc.advance_tick(ball,pl,limits=L,body_contacts=True); rows.append((ball.elapsed,pl,ball))
     return rows
 SCN.update(lone_turn90=('Turning 90 degrees on the spot','P','x',lambda:SOLO(1.4,turn=90),-70,0),lone_turn180=('Turning 180 degrees on the spot','P','x',lambda:SOLO(1.6,turn=180),-70,0),
- lone_jump=('Jumping from standing','P','x',lambda:SOLO(1.8,jump=(2.8,(0.,0.))),-70,0),lone_jumprun=('Jumping off a run at 5 m/s','P','x',lambda:SOLO(1.8,5.,jump=(2.6,(0.,0.))),-90,0),
- lone_run5=('Running at 5 m/s','P','x',lambda:SOLO(1.2,5.),-90,0),lone_cut90=('Cutting 90 degrees at 6 m/s','P','x',lambda:SOLO(1.6,6.,turn=90,to=(32.,60.)),-60,0))
+ lone_jump=('Jumping from standing','P','x',lambda:SOLO(1.8,jump=(2.8,(0.,0.))),-70,0),lone_jumprun=('Jumping off a run at 18 km/h','P','x',lambda:SOLO(1.8,5.,jump=(2.6,(0.,0.))),-90,0),
+ lone_run5=('Running at 18 km/h','P','x',lambda:SOLO(1.2,5.),-90,0),lone_cut90=('Cutting 90 degrees at 21.6 km/h','P','x',lambda:SOLO(1.6,6.,turn=90,to=(32.,60.)),-60,0))
 
 def DUEL(secs=2.,gap=.62,v=0.,late=0.,arms_a=(N,N),styles=(None,None),up=2.8,**k):
     """Two players side by side who both jump for a high ball, ``b`` ``late`` s after ``a``."""
@@ -311,7 +311,7 @@ def HEADER(key='a',at=1.,balance=75,style=None,up=2.8,push=(0.,0.)):
     return rows
 SCN.update({f'lone_header_{n}':(f'Player {n+1}','P','x',(lambda n: lambda:HEADER(f'p{n}',balance=(35,50,65,75,85,95)[n]))(n),-50,(.8,1.5)) for n in range(6)})
 SCN.update({f'lone_header_again_{n}':(f'Same player, jump {n+1}','P','x',(lambda n: lambda:HEADER('p1',1.+.13*n,balance=50))(n),-50,(.8,1.5)) for n in range(6)})
-# A jump pushed each way at 1.5 m/s (he faces the x axis).
+# A jump pushed each way at 5.4 km/h (he faces the x axis).
 SCN.update({f'lone_header_{n}':(f'Jumping {n}','P','x',(lambda v: lambda:HEADER('p1',push=v))(v),-50,(.8,1.5))
             for n,v in dict(ahead=(1.5,0.),back=(-1.5,0.),left=(0.,1.5),right=(0.,-1.5)).items()})
 def CURVE(radius,v,secs=1.8):
@@ -322,8 +322,8 @@ def CURVE(radius,v,secs=1.8):
         if n%12==0: pl={'a':a.target(tuple(p+4*w for p,w in zip(a.position,(math.cos(g),math.sin(g)))),h,n/240,0.)}
         ball,pl,_=pc.advance_tick(ball,pl,limits=L,body_contacts=True); rows.append((ball.elapsed,pl,ball))
     return rows
-SCN['lone_cut_front']=('Cutting 90 degrees at 5 m/s, seen from behind','P','x',lambda:SOLO(1.5,5.,turn=90,to=(31.5,36.)),180,0)
-SCN['lone_curve']=('Running a tight curve at 6 m/s','P','x',lambda:CURVE(9.,6.),45,(-.1,.9))
+SCN['lone_cut_front']=('Cutting 90 degrees at 18 km/h, seen from behind','P','x',lambda:SOLO(1.5,5.,turn=90,to=(31.5,36.)),180,0)
+SCN['lone_curve']=('Running a tight curve at 21.6 km/h','P','x',lambda:CURVE(9.,6.),45,(-.1,.9))
 def TOUCH(rating,speed=12.5,luck=(1.,1.,-1.,1.),secs=1.6):
     """A rolling pass to a waiting player's foot, which is as far off its plan
     as this rating's usually is, each time in the same way."""

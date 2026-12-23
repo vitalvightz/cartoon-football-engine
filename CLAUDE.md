@@ -7,7 +7,9 @@ Use plugins selectively, only where a task needs them:
 - **Superpowers:** planning, debugging, implementation and testing.
 - **Code Simplifier:** minimal, maintainable code and removal of unnecessary complexity.
 - **GitHub:** repository inspection, history and pull requests. Use the Git CLI if the plugin is unavailable.
-- **Consensus, Bio Research and Deep Research:** scientific validation of physics, biomechanics, physiology and football mechanics.
+- **OpenAlex and PubMed (Bio Research), then Consensus and Deep Research:** scientific validation of physics, biomechanics, physiology and football mechanics. Asta (`.mcp.json`) is a further backup.
+  - OpenAlex: call `https://api.openalex.org/works?search=...` directly, with no key in the URL; the environment's network secret for `api.openalex.org` adds it.
+  - Prioritise peer-reviewed research, check numerical benchmarks against the original study, and check that the tested population matches the simulated player rating.
 - **Skill Creator:** reusable workflows where beneficial.
 - **Design:** visualisation and interface development.
 
@@ -27,6 +29,18 @@ Use plugins selectively, only where a task needs them:
 - Inspect actual simulated movements in slow motion and from multiple angles where necessary.
 - Investigate unrealistic movement even when tests pass.
 - Avoid cosmetic corrections that conceal physical flaws.
+
+## Testing and Calibration
+
+Follow `docs/TESTING_STANDARD.md` for every implementation, new or changed test, debugging session and validation.
+
+- Classify each test: universal rule, software behaviour or research benchmark. Player ratings apply only to benchmarks.
+- Rate technical, physical and mental attributes on their own scales, one configuration per benchmark, using the game's mapping (`tests/body_helpers.footballer`).
+- Use the attribute's own scale in that document where it has one; the general table is the fallback. Only its measured (bold) values may set an expected result.
+- Behaviour and hidden ratings say how much or how often, never how good a footballer is. The anchors are for choosing ratings, not a list of tests to write.
+- Fix source, population, conditions, ratings, expected value and tolerance in that document **before running**; record the actual result after.
+- Fall short of human performance only within measurement uncertainty; beat it only slightly and credibly.
+- Never change a rating, widen a tolerance or hardcode an outcome to pass. Investigate the mechanics. Without a defensible rating or source, mark it provisional.
 
 ## Drawing Tool (`tools/viz/`)
 
