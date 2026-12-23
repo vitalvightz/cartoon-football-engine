@@ -5,7 +5,7 @@ from body import STUD_TIP
 from dataclasses import replace
 from types import SimpleNamespace
 from utils import clamp
-from .constants import BENDS, FLESH, GIVE_BACK, GIVE_MOST, GIVE_SPEED, CONTACT_STIFFNESS, LIMB_MASS, LIMB_STIFFNESS
+from .constants import BENDS, FLESH, GIVE_BACK, GIVE_MOST, GIVE_SPEED, CONTACT_STIFFNESS, HIP_HOLDS, LIMB_MASS, LIMB_STIFFNESS
 from .falling import _in_frame, on_bone, slide_turn
 from .zones import bending, body_zones
 
@@ -68,7 +68,7 @@ class Moves:
     def __init__(self, key, player, zones, time, held, gone, most):
         self.key,self.player,self.gone,self.most=key,player,gone,most
         uppers=[next(z for z in zones if z.zone==side+part) for side in ('left','right') for part in ('_arm','_thigh')]
-        self.uppers={id(z) for z in uppers}
+        self.uppers={id(z) for z in uppers}; self.hips={z.zone.partition('_')[0]: on_bone(z,1.) for z in uppers if z.zone.endswith('_thigh')}
         jumps=player.airborne(time)
         m=player.mass; self.by=[1/m,1/m,0.,1/(m*player.turn_inertia),1/(BENDS[1]*m),1/(BENDS[1]*m)]+[0.]*12
         self.by_hips=(1/m,1/m,1/m,self.by[3])
@@ -81,7 +81,9 @@ class Moves:
         for n,(side,limb) in enumerate(LIMBS):
             if (side,limb) in held or limb=='leg' and (side in self.stands or down is not None and not fallen): continue
             self.free[side,limb]=6+3*n
-            for k in range(3): self.by[6+3*n+k]=1/(LIMB_MASS[limb]*m)
+            # An arm that presses on somebody has its chest behind it; a loose one goes round it.
+            hand=player.hands[side=='right'] if limb=='arm' else None
+            for k in range(3): self.by[6+3*n+k]=1/((BENDS[1] if hand and hand.held else LIMB_MASS[limb])*m)
             if limb=='leg' and self.strides: self.by[6+3*n+2]=0.      # a stride's foot is moved along the turf
         self.bends_left=max(0.,BENDS[0]-math.hypot(*player.bent or (0.,0.)))
         self.go=[0.]*18
@@ -215,14 +217,17 @@ def resolve(bodies, contacts, speeds, dt):
             if key is None: continue
             body=bodies[key]; way=[(body,k,j) for k,j in body.rows(zone,on,at,normal,sign) if one!=other or k>5]; own+=way
             room+=body.bends_left*bending(zone.zone)*(not body.fallen); light+=1/body.player.mass
-        limbs=[(body,k,j) for body,k,j in own if k>5]; hips=[]; turns=[0.,0.]
+        limbs=[(body,k,j) for body,k,j in own if k>5]; hips=[]; turns=[0.,0.]; most=math.inf
         for n,(key,sign) in enumerate(((one,1.),(other,-1.))):
             if key is not None and not limbs and any(k<2 for _,k,_ in own):
                 # (A limb with room to give is shoved aside, and what that takes
                 # is no push on the bodies: theirs is the spring's, push_apart.)
                 # What presses up lifts, however little of it goes along the turf.
-                (px,py),(nx,ny,nz)=bodies[key].player.middle,normal
-                turns[n]=sign*((at[0]-px)*ny-(at[1]-py)*nx)
+                (px,py),(nx,ny,nz)=bodies[key].player.middle,normal; side,_,part=(x,y)[n].zone.partition('_'); mx,my,_=at
+                if part in ('foot','shin','thigh'):
+                    # Through a leg it comes at the hip, which swivels, and is no more than the hip's muscles hold.
+                    hip=bodies[key].hips[side]; mx,my,_=hip; most=min(most,HIP_HOLDS*bodies[key].player.mass*dt/max(math.dist(hip,at),1e-6))
+                turns[n]=sign*((mx-px)*ny-(my-py)*nx)
                 hips+=[(speeds[key],bodies[key].by_hips,k,j) for k,j in enumerate((sign*nx,sign*ny,sign*nz,turns[n]))]
         what=(one,other,normal,at,(x.zone,y.zone),turns)
         closing=-sum(j*v[k] for v,_,k,j in hips)
@@ -231,7 +236,7 @@ def resolve(bodies, contacts, speeds, dt):
             # room left, flesh and backs do, at the least force that does.
             gives=flesh(x)+flesh(y); stops=(CONTACT_STIFFNESS if x.zone in FIRM and y.zone in FIRM else LIMB_STIFFNESS)*max(0.,gives*gives-depth*depth)*light
             more=(closing*closing-stops)*dt/(2*max(room,1e-4))
-            if more>0: brakes.append([-max(0.,closing-more/(1+more/closing)),hips,math.inf,0.,(),what])
+            if more>0: brakes.append([-max(0.,closing-more/(1+more/closing)),hips,most,0.,(),what])
         rows.append([depth-firm,[(body.go,body.by,k,j) for body,k,j in own],math.inf,0.,[body.limit for body in {id(b): b for b,*_ in own}.values()],what,hips,limbs])
         # (One on top of another's boot, neither of which can rise, stays on it.)
         if hips and all(k in (0,1,3) for _,k,_ in own) and math.hypot(*normal[:2])<.3: rows.pop(); continue

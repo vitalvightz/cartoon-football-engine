@@ -37,6 +37,8 @@ FLESH = dict(torso=.035,chest=.035,thigh=.035,arm=.02,shin=.012,foot=.01,hand=.0
 BENDS = .1,.3
 # What an arm and a leg weigh as felt at the hand and foot, of the body's (the leg: Winter; the arm: estimate).
 LIMB_MASS = dict(arm=.03,leg=.06)
+# What the hip's muscles hold, N m a kg: about 2-3 in trained men, whichever way (estimate).
+HIP_HOLDS=3.
 
 
 # A hand presses once within 2 cm of where it goes, and slides off a push

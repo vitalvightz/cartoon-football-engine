@@ -17,6 +17,9 @@ from .arms import SIDE_ON_TIME, leans_in, turns_to_bar, use_arms
 from .solid import GOALS, keep_apart, off_feet
 from .hands import ON_BALL, fronts, look_round, use_neck, use_wrists
 
+LEG_PARTS=('_foot','_shin','_thigh')
+
+
 def touching_companions(event, players, limits, time_origin):
     """Other body zones touching the ball at a contact instant, excluded ones too.
 
@@ -292,7 +295,7 @@ class Press:
         self.before = before
         self.limits = limits
         self.ball = ball
-        self.bodies,self.posed,self.pushes,self.caught,self.awaited,self.noticed,self.near,self.bent,self.turned={},{},{},{},{},{},{},{},{}
+        self.bodies,self.posed,self.pushes,self.caught,self.awaited,self.noticed,self.near,self.bent,self.turned,self.held={},{},{},{},{},{},{},{},{},{}
         self.hard={}
         self.moves={}
 
@@ -354,32 +357,34 @@ class Press:
                 for key,sign in ((a,1),(b,-1)): self.bent[key]=tuple(w+sign*v for w,v in zip(self.bent.get(key,(0.,0.)),driven))
             closing=tuple(v-u for u,v in zip(first.state[2:],second.state[2:]))
             self.catch_legs(a, b, firm_a, firm_b, limbs_a, limbs_b)
-            held = self.push_apart(a, b, closing, firm_a, firm_b, first, limbs_a, limbs_b, second)
-            self.rub(a, b, closing, first, held, second)
+            self.push_apart(a, b, closing, firm_a, firm_b, first, limbs_a, limbs_b, second)
 
-    def rub(self, a, b, closing, first, held, second):
-        """Friction, no more than would stop the two sliding past each other."""
-        total=sum(i for i,*_ in held)
-        turns=[math.remainder(p.facing-self.before[key].facing,math.tau)/self.dt for key,p in ((a,first),(b,second))]
-        for pressed,normal,point,height,rough in held if total else ():
-            flat=math.hypot(*normal)
-            if not flat: continue
-            nx,ny=(n/flat for n in normal)
-            out=[(point[0]-p.middle[0])*nx+(point[1]-p.middle[1])*ny for p in (first,second)]
-            slip=closing[1]*nx-closing[0]*ny+turns[1]*out[1]-turns[0]*out[0]
-            gives=sum((1+o*o/p.turn_inertia)/p.mass for o,p in zip(out,(first,second)))
-            grip=math.copysign(min(rough*pressed,abs(slip)/gives*pressed/total),slip)
-            impulse=(-ny*grip,nx*grip)
-            self.pushes[a].append((impulse,height,grip*out[0]))
-            self.pushes[b].append((tuple(-i for i in impulse),height,-grip*out[1]))
+    def rub(self, speeds):
+        """Friction wherever bodies press, by all that presses them there, no
+        more than would stop the two sliding past each other. ``speeds`` are
+        as the presses leave them (yield_ground)."""
+        for (a,b),held in self.held.items():
+            first,second=self.players[a],self.players[b]; total=sum(i for i,*_ in held)
+            for pressed,normal,point,height,skin in held if total else ():
+                flat=math.hypot(*normal[:2])
+                if not flat: continue
+                nx,ny=(n/flat for n in normal[:2])
+                out=[(point[0]-p.middle[0])*nx+(point[1]-p.middle[1])*ny for p in (first,second)]
+                (ax,ay,_,turns_a),(bx,by,_,turns_b)=speeds[a],speeds[b]
+                slip=(by-ay)*nx-(bx-ax)*ny+turns_b*out[1]-turns_a*out[0]
+                gives=sum((1+o*o/p.turn_inertia)/p.mass for o,p in zip(out,(first,second)))
+                wet=(first.wet+second.wet)/2
+                rough=sum(share*(dry+(soaked-dry)*wet) for share,(dry,soaked) in ((skin,SKIN_GRIP),(1-skin,CLOTH_GRIP)))
+                grip=math.copysign(min(rough*pressed,abs(slip)/gives*pressed/total),slip)
+                impulse=(-ny*grip,nx*grip)
+                self.pushes.setdefault(a,[]).append((impulse,height,grip*out[0]))
+                self.pushes.setdefault(b,[]).append((tuple(-i for i in impulse),height,-grip*out[1]))
 
     def push_apart(self, a, b, closing, firm_a, firm_b, first, limbs_a, limbs_b, second):
-        """Bodies pressed into each other push back. Returns the presses that can rub."""
-        legs=[[z for z in limbs if z.zone.endswith(('_foot','_shin','_thigh'))] for limbs in (limbs_a,limbs_b)]
+        """Bodies pressed into each other push back."""
+        legs=[[z for z in limbs if z.zone.endswith(LEG_PARTS)] for limbs in (limbs_a,limbs_b)]
         upper=[[z for z in limbs if z not in own] for limbs,own in zip((limbs_a,limbs_b),legs)]
-        held=[]
         bare={id(z) for zones in upper for z in zones}      # heads, arms and hands
-        wet=(first.wet+second.wet)/2
         for stiffness,one,other in ((CONTACT_STIFFNESS,firm_a,firm_b),(LIMB_STIFFNESS,limbs_a,firm_b+upper[1]),(LIMB_STIFFNESS,firm_a,limbs_b),
                                     (LIMB_STIFFNESS,upper[0],legs[1]),(LIMB_STIFFNESS,*legs)):
             touch=pressing(one,other,self.motion if one is legs[0] else None,bare)
@@ -411,10 +416,7 @@ class Press:
             if one is firm_a and other is firm_b: self.turned[a],self.turned[b]=force*arms[0],-force*arms[1]
             self.pushes.setdefault(a,[]).append((impulse,height,force*self.dt*arms[0]))
             self.pushes.setdefault(b,[]).append((tuple(-i for i in impulse),height,-force*self.dt*arms[1]))
-            if one is not legs[0]:
-                rough=sum(share*(dry+(soaked-dry)*wet) for share,(dry,soaked) in ((skin,SKIN_GRIP),(1-skin,CLOTH_GRIP)))
-                held.append((force*self.dt,normal,point,height,rough))
-        return held
+            if one is not legs[0]: self.held.setdefault((a,b),[]).append((force*self.dt,normal,point,height,skin))
 
     def catch_legs(self, a, b, firm_a, firm_b, limbs_a, limbs_b):
         """Legs caught on the other body."""
@@ -515,14 +517,20 @@ class Press:
             speeds[key]=[*(v+sum(i[k] for i,*_ in given)/player.mass for k,v in enumerate(player.state[2:])),player.gait.rise[1] if off_feet(player,self.time) else 0.,(player.dive.turning if player.dive is not None and player.dive.fall else player.spin)+sum(t for *_,t in given)/(player.mass*player.turn_inertia)]
         players,pressed=keep_apart(players,self.before,self.near,self.time,self.dt,speeds,holds)
         for one,other,impulse,at,parts,turns in pressed:
+            size=math.hypot(*impulse)
+            if other is not None and size and not all(part.endswith(LEG_PARTS) for part in parts):
+                bare=[part.endswith(('_arm','_hand','head')) for part in parts]; flip=1 if (one,other) in self.held or (other,one) not in self.held else -1
+                self.held.setdefault((one,other)[::flip],[]).append((size,tuple(flip*v/size for v in impulse),at[:2],at[2],float(bare[0]!=bare[1])))
             for key,rival,sign,part,turn in ((one,other,1,parts[0],turns[0]),(other,one,-1,parts[1],turns[1])):
                 if key is None: continue
                 i=tuple(sign*v for v in impulse)
                 self.pushes.setdefault(key,[]).append((i[:2],at[2],turn))
+                if not part.endswith(LEG_PARTS): self.turned[key]=self.turned.get(key,0.)+turn/self.dt
                 gait=players[key].gait
                 # A body that comes down with no foot under it over one on the ground goes over it.
                 if (i[2]>0 and part in ('torso','chest') and rival is not None and self.players[rival].dive is not None and self.players[rival].dive.fall and players[key].dive is None
                         and players[key].jump is None and gait is not None and None not in (gait.left.lift,gait.right.lift)): players[key]=players[key]._fall(players[key].state[2:],self.time)
+        self.rub(speeds)
         for key,player in players.items():
             # The one underneath gets up when the other is off.
             if player.dive is not None and player.dive.fall and self.time<player.dive.rising_at and any(

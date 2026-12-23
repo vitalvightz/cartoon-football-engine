@@ -857,6 +857,16 @@ Open:
 - The worst single tick still depends on the tick rate, the median no longer does. Contact lasts longer than the .1 s measured in tackles.
 - A shoulder has an arm's stiffness in `push_apart` and is part of the trunk in the solver. Giving it the trunk's in both raised falls to 4 of 32, so it is left.
 
+### Friction and turning
+
+- Friction (`rub`) came from the spring's press alone. It now comes from all that presses two bodies together, the solver's share too, and never more than stops them sliding.
+- An arm that holds somebody off was moved aside as a loose one is, so it kept losing its hold. It has its chest behind it now (`BENDS`), as a shield's arm does.
+- A foot stuck on a foot turned the whole body as if the leg were welded on. What comes through a leg now reaches the body at the hip, and is no more than the hip's muscles hold (`HIP_HOLDS`, an estimate).
+
+Of 138 contact, arm, shape and jump tests 5 fail, 9 before. Bumps at 1.3 m/s: 2 falls of 32 (1 before the friction). A square 1.6 m/s hit turns the one hit .13 rad/s on average over 8 strides (`Mainn` .24), one 20 cm to a side .70 and -.92 (.75 and -.63); single strides still vary far more than on `Mainn` (-1.1 to .7 for the square one).
+
+Still failing: a fall's fastest part (24 m/s, limit 20), a slide seen early (also on `Mainn`), the square hit over the test's 4 strides, an overpowered shielder's ground, and one start of sliding past (over 16 starts friction costs .35 m, `Mainn` .67).
+
 ### Bracing in every direction, not in yet
 
 What planted feet can give (`_gives`), over every stance: about 700 N from the front (a foot .5 m behind, hips .1-.3 m lower, leaning in), 710 from behind (a foot .6-.7 m ahead, hips .2 lower) and 640-680 from the side (feet .45 m out, hips .2-.3 lower). So the stance is right for every direction, and what failed is getting into it. Tried on a copy, with `side` in `_set_for_it` and `_met` set to 1:
