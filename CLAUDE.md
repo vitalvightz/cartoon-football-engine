@@ -36,6 +36,8 @@ Follow `docs/TESTING_STANDARD.md` for every implementation, new or changed test,
 
 - Classify each test: universal rule, software behaviour or research benchmark. Player ratings apply only to benchmarks.
 - Rate technical, physical and mental attributes on their own scales, one configuration per benchmark, using the game's mapping (`tests/body_helpers.footballer`).
+- Use the attribute's own scale in that document where it has one; the general table is the fallback. Only its measured (bold) values may set an expected result.
+- Behaviour and hidden ratings say how much or how often, never how good a footballer is. The anchors are for choosing ratings, not a list of tests to write.
 - Fix source, population, conditions, ratings, expected value and tolerance in that document **before running**; record the actual result after.
 - Fall short of human performance only within measurement uncertainty; beat it only slightly and credibly.
 - Never change a rating, widen a tolerance or hardcode an outcome to pass. Investigate the mechanics. Without a defensible rating or source, mark it provisional.
