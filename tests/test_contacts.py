@@ -188,12 +188,12 @@ class PlayerContactTests(unittest.TestCase):
             ground+=(20.-rows[-1][1]['a'].position[0])/len(starts); falls+=bool(self.falls(rows,'a'))
         return ground,falls
 
-    def test_one_who_sees_a_push_coming_sets_low_and_apart_along_it(self):
+    def test_one_who_sees_a_push_coming_from_its_side_sets_low_and_apart_along_it(self):
         from ball import BallState, BALL_RADIUS
         from body import HIP
         from physics import advance_tick, with_gait
         with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
-            for facing in (0.,math.pi/2,math.pi):
+            for facing in (math.pi/2,-math.pi/2):
                 p=with_gait('a',self.player(20.,34.,0.,0.,(20.,34.),facing),0.); ball=BallState((80.,10.,BALL_RADIUS)); stood=p.lowered
                 for _ in range(200):
                     ball,out,_=advance_tick(ball,{'a':replace(p,awaited=(-4.,0.))},limits=self.limits,body_contacts=True); p=out['a']

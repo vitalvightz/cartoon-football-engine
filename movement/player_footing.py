@@ -31,8 +31,10 @@ class Footing:
             ax*=more; ay*=more
         met=-ax/GRAVITY,-ay/GRAVITY
         if self.sway and self.gait is not None:
-            # Pressed, it stays set as the push comes and goes, and eases off slowly.
-            was=self.gait.brace; held=math.hypot(*was)*math.exp(-TICK/EASES); now=math.hypot(*met)
+            # Pressed from the side, it stays set as the push comes and goes, and eases off slowly.
+            was=self.gait.brace; right=body_frame(self.facing)[1]; size=math.hypot(*was)
+            side=((was[0]*right[0]+was[1]*right[1])/size)**2 if size else 0.
+            held=side*size*math.exp(-TICK/EASES); now=math.hypot(*met)
             if held>now and met[0]*was[0]+met[1]*was[1]>=0: met=tuple(b*held/math.hypot(*was) for b in was)
         return met
 

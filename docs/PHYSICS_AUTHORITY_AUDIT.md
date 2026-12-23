@@ -824,3 +824,17 @@ Left:
 - The turf is not part of this solver: poses keep above it as before. The 3.8 cm is one stumbling player's tipped boot, for a few ticks; `fit_boot` was left alone.
 - These contacts have no friction of their own; only the older force has.
 - Tried and dropped: holding limbs to the same limit as hips. Twice the bones passed through and the jolts doubled.
+
+### Set for a push from the side
+
+Unfinished, connected body only (off by default). A player pushed from its side, or seeing that coming, sets itself lower with its feet apart along the push, no further than its leg reaches. Knees bend up to 57 degrees, as measured in defenders' cuts (PMC4519200); how far apart the feet go is an estimate. From in front or behind it keeps the stance its steps give: with planted feet limiting every push, the set stance held less there.
+
+Measured on one standing player, against `Mainn` (65c885a):
+
+- Steady push from the side: holds 525 N, fell. From behind: holds 375 N, fell. From in front: falls at 450 N, the same.
+- Sudden 2.2 m/s knock from the side: 0 of 4 fall, was 4 of 4.
+
+Open:
+
+- Running shoulder to shoulder, each closing at 1.3 m/s, 12 falls in 16 meetings where `Mainn` has 3. The solver of the section above settles what is left of the closing speed in two ticks (about 4 kN) on top of the contact force. With the solver off none of the 16 have a fall.
+- That solver also puts a fallen player's part 4 mm into the turf, and turns the shoulders less after a hit.
