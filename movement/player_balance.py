@@ -1,4 +1,5 @@
 """Weight, balance and how long knocks go unanswered."""
+import functools
 import math
 from body import BALL_BREADTH, FEET_STANDING, FOOT, HIP, TRUNK_BALANCE, footing, weigh
 from utils import GRAVITY, replace
@@ -7,6 +8,24 @@ from .jump import JUMP_DIPS
 from .traits import (
     AGILITY, BALANCE, BALANCE_DELAY, BALANCE_RANGE, BALANCE_SHARE, CENTRE_OF_MASS, LATENCY, OWN_INERTIA, REACTION, RECOVERY_LEAN,
     STEP_AGILITY, STEP_TIME, STRENGTH, TURN_INERTIA)
+
+
+class Weight:
+    """What a pose weighs up to (body.weigh, its centre from ``position``),
+    worked out from its ``zones`` when somebody first asks: few ever are."""
+
+    def __init__(self, zones, position, height):
+        self.pose = zones,position,height
+
+    @functools.cached_property
+    def known(self):
+        zones,(px,py),height=self.pose; self.pose=None
+        (x,y,z),turn,level=weigh(zones(),height)
+        return (x-px,y-py,z),turn,level
+
+    def __getitem__(self, n): return self.known[n]
+
+    def __repr__(self): return repr(self.known)
 
 
 class Balance:
@@ -62,12 +81,10 @@ class Balance:
         return self.weight[2] if self.poised else OWN_INERTIA*self.height**2
 
     def weighed(self, zones):
-        """This player as its pose weighs up. What turns it is not lost as its
-        limbs come in or go out: it turns faster or slower."""
-        (x,y,z),turn,level=weigh(zones,self.height)
-        was=self.turn_inertia
-        after=replace(self,weight=((x-self.position[0],y-self.position[1],z),turn,level))
-        return replace(after,spin=self.spin*was/after.turn_inertia) if self.spin and self.poised else after
+        """This player as its pose, whose parts ``zones()`` gives, weighs up. What turns
+        it is not lost as its limbs come in or go out: it turns faster or slower."""
+        after=replace(self,weight=Weight(zones,self.position,self.height))
+        return replace(after,spin=self.spin*self.turn_inertia/after.turn_inertia) if self.spin and self.poised else after
 
     @property
     def latency(self):

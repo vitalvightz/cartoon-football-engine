@@ -36,7 +36,7 @@ from .hands import (
     EASES, TWISTS, CLOSES, WRIST_RATE, forearm_frame, _hand_way, _hand_bend, _off_turf, finger_bends, hand_reach, lay_hand, move_wrist,
     with_hands, fingers)
 from .shape import (
-    own_limbs, build, shin_inside, bones, LIMBS, HEAD_MASS, HAND_MASS, FOOT_MASS, TRUNK_MASS, _masses, weigh, swung, FIRM, BONE, FACE,
+    own_limbs, build, shin_inside, arm_bones, bones, LIMBS, HEAD_MASS, HAND_MASS, FOOT_MASS, TRUNK_MASS, _masses, weigh, swung, FIRM, BONE, FACE,
     FLESH, KNEECAP_SPOT, ELBOW_SPOT, HOLLOW, CALF, FACED, firmness, BALL_FIRM, BALL_SPRINGS, rebound, OUT_FRONT, REACH_ROUND,
     ELBOW_HANGS, in_front)
 from .stride import (

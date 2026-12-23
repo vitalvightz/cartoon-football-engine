@@ -121,9 +121,9 @@ class Striding:
         if after.jump is not None and start<after.jump.launched_at and was.hop and len(was.hop)==2 and (gait.hop is None or len(gait.hop)>2):
             # Its feet are off the turf: the jump is what they gave it.
             after=replace(after,jump=replace(after.jump,launched_at=end,speed=gait.rise[1],push=(0.,0.),given=(0.,)*4) if gait.hop else None)
-        _,rate=self.topples
         tripped=any(getattr(was,side).caught is not None and getattr(gait,side).lift is None for side in ('left','right'))
-        short=landed_short(was,gait,*pose,end,rate) if tripped or after.sway is not None else None
+        if tripped or after.sway is not None: rate=self.topples[1]; short=landed_short(was,gait,*pose,end,rate)
+        else: short=None
         if tripped:
             # Landing short of where it was to hold the body up is so much
             # velocity still to get under (XcoM, Hof 2005).

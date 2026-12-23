@@ -153,6 +153,19 @@ class BodyShapeTests(unittest.TestCase):
         self.assertGreater(radii('Finn',mass=90.)['left_shin'],radii('Finn')['left_shin'])
 
 
+    def test_the_arms_alone_are_the_whole_body_s(self):
+        import physics as pc
+        from movement import Jump
+        t=test_contacts.PlayerContactTests()
+        with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+            for speed,more in ((0.,{}),(1.5,{}),(7.,{}),(4.,dict(jump=Jump(.4,2.8,.25,(0.,0.))))):
+                p=replace(pc.with_gait('k',t.player(20.,34.,speed,0.,(90.,34.) if speed else (20.,34.)),0.),**more)
+                for i in range(192):
+                    p=p.advance(i/240,(i+1)/240,**t.limits); now=(i+1)/240
+                    if i%8: continue
+                    whole=[z for z in pc.body_zones('k',p,now) if z.zone.endswith(('_arm','_hand'))]
+                    self.assertEqual(sorted(whole,key=repr),sorted(pc.arms_alone('k',p,now),key=repr))
+
 class WeightTests(unittest.TestCase):
     """Balance and spin come from where the body's parts are."""
 

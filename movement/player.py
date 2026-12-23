@@ -1,7 +1,7 @@
 """PhysicalPlayer: its state, and moving it through time. The rest of what it does is in the player_*.py files."""
 import math
 from body import LEG_FORCE, flight_time, in_flight, rising_speed, spring_carry, turned_over
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from utils import GRAVITY, clamp, replace
 from .support import GATHERS
 from .pose import BodyPose, SPEED_EPSILON, TICK, step_facing
@@ -64,7 +64,8 @@ class PhysicalPlayer(Awareness, Balance, Footing, Springing, Falling, Striding):
     swerve: tuple | None = None     # (PlayerIntent, until when) that takes it round something in its way
     theatre: float = 0.     # how much it makes of a fall: 0 nothing, 1 all it can
     spin: float = 0.        # rad/s to the left, as an off-centre hit turned it
-    weight: tuple | None = None     # body.weigh of its pose, the centre from its position; None: not posed yet
+    # The Weight of its pose, which follows from all else about it; None: not posed yet.
+    weight: object | None = field(default=None, compare=False)
     arms: tuple = (None,None)       # Reach meant for the left and right arm
     hands: tuple = (None,None)      # Hand: what each is doing
     side_on: float = 0.             # how far its hips are to turn from its heading to bar a body behind it, + left

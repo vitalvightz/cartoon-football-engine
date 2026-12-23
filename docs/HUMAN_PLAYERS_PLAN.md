@@ -389,7 +389,17 @@ Body steps worked out, futures included: 157,000 before, 30,000 now.
 What is left is nearly all the real thing being played out, not thinking: about 94% is the
 ball in flight with everybody's body moving. Of the whole, roughly 60% is bodies meeting
 bodies, 50% working out where each body part is (much of it inside the 60%), and 25% stepping.
-That is the next thing to speed up.
+That was the next thing to speed up, and is done, with every position staying exactly the same:
+
+| Full body, first 600 steps of 2 matches | Before | After |
+|---|---|---|
+| Per player per step | 3.46 ms | 2.00 ms |
+| Whole passage | 38.6 s | 23.3 s |
+
+Each player's whole body was built every step, near anybody or not. Now one with nobody near
+has only his arms built, which his hands need to swing, and is weighed only if something asks
+(a knock, a slip, a turn in the air). A runner's lowest hip height is worked out only if his
+hips are low. The usual body never did this work and costs what it did.
 
 **In play** (usual body, 11 matches): passes kept by the passer's side went from 48 of 51 to 54
 of 62, and intercepted ones from 2 to 6. More go to a teammate other than the one meant (13 of

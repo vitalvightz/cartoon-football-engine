@@ -3,7 +3,7 @@ import math
 import zlib
 from ball import BALL_RADIUS, BodyControl, FootControl, along_bone, part_at, standing_contact_zones
 from body import (
-    ANKLE_PLANTARFLEXION, BOOT_SOLE, FOOT, FOREARM, HIP, HIP_JOINT, STUD_TIP, UPPER_ARM, WRIST_OFF, ankle_height, arm_swing, bones,
+    ANKLE_PLANTARFLEXION, BOOT_SOLE, FOOT, FOREARM, HIP, HIP_JOINT, STUD_TIP, UPPER_ARM, WRIST_OFF, ankle_height, arm_bones, arm_swing, bones,
     bounded_lean, build, connected_arms, connected_leg, current_pelvis, foot_yaw, gait_foot, in_front, movement_style, pelvis_drop,
     shoulder_joint, shoulders_turn, spine, steady_gait, trunk_tilt, trunk_turn, with_hands)
 from movement import BodyPose, ballistic_vertical, body_frame
@@ -273,14 +273,19 @@ def body_zones(key,player,time,*,include_control=True,turned=True):
     return zones
 
 
-def _body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
+def arms_alone(key,player,time):
+    """The arms and hands of one who is up, just as ``body_zones`` has them, without the rest."""
+    return _body_zones(key,player,time,arms_only=True)
+
+
+def _body_zones(key,player,time,*,include_control=True,turned=True,wanted=False,arms_only=False):
     # A jump holds the body only while it is in the air; a gait carries that itself.
     if player.jump is not None and (settings.CONNECTED_LEG_GEOMETRY and player.gait is not None or not player.airborne(time)): player=replace(player,jump=None)
     zones = _upright_body_zones(key,player,time,include_control=include_control)
     if settings.CONNECTED_LEG_GEOMETRY:
         command=player.control
         neutral = (_upright_body_zones(key,player,time,include_control=False)
-                   if include_control and command is not None and command.ready_at<=time<command.end_at
+                   if include_control and command is not None and command.ready_at<=time<command.end_at and not arms_only
                    else zones)
         forward,right,_=body_frame(player.facing)
         ground=player.jump.sample(time)[0] if player.jump else 0.
@@ -291,7 +296,7 @@ def _body_zones(key,player,time,*,include_control=True,turned=True,wanted=False)
             # The folded leg lies on its outside, knee out.
             side,out='right' if player.dive.lead=='left' else 'left',player.dive.laid_out(time)
             knees[side]=tuple((1-out)*f+out*(1 if side=='right' else -1)*r for f,r in zip(forward,right))
-        if player.gait is not None:
+        if player.gait is not None and not arms_only:
             zones,yaws,pitches = gait_feet(zones,player,time,include_control,neutral)
         # Laid out, the turf is no longer under its soles.
         if player.dive is not None and player.dive.lead: ground-=player.dive.laid_out(time)*FOOT*player.height
@@ -301,7 +306,7 @@ def _body_zones(key,player,time,*,include_control=True,turned=True,wanted=False)
             held=max(0.,1-5*dive.laid_out(time))
             fallen=over*sum(a*b for a,b in zip(forward,dive.direction)),held,dive.loose(time)
         tilt=current_pelvis(player.gait,math.hypot(*player.stride_velocity),player.height)[1] if player.gait is not None and player.dive is None else 0.
-        for side in ("left", "right"):
+        for side in () if arms_only else ("left", "right"):
             yaw=yaws.get(side)
             zones = connected_leg(zones,neutral,side,forward,ground=ground,
                                   foot_forward=None if yaw is None else (math.cos(yaw),math.sin(yaw),0.),
@@ -350,11 +355,11 @@ def _body_zones(key,player,time,*,include_control=True,turned=True,wanted=False)
         aside={side:_from_frame(player.facing,v) for side,v in zip(('left','right'),player.aside) if v}
         zones = connected_arms(zones,upper,swing,reach,aside)
         if fallen: zones=tucked_head(zones,player,time)
-    if settings.CONNECTED_LEG_GEOMETRY: zones=bones(zones,player.height,player.mass,limb_sizes(player))
+    if settings.CONNECTED_LEG_GEOMETRY: zones=(arm_bones if arms_only else bones)(zones,player.height,player.mass,limb_sizes(player))
     def handed(zones):
         if not settings.CONNECTED_LEG_GEOMETRY: return zones
         return with_hands(zones,player.height,body_frame(player.facing)[0],player.wrists)
-    if not turned: return handed(zones)
+    if arms_only or not turned: return handed(zones)
     zones=dive_zones(zones,player,time)
     if player.bent:
         # Bent at the waist: hips stay, the belly goes half as far as the chest.

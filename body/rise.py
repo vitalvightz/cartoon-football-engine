@@ -169,15 +169,16 @@ def running_level(gait, position, velocity, facing, height, slowing, leg):
         return 0.
     _, _, duty = gait_timing(speed, height, gait.style)
     land, leave = contact_travel(gait, velocity, facing, height, slowing, leg)
+    line, lean = leaned(gait, velocity, facing, height), pelvis_lean(gait, speed, height)
     level = 0.
     for side, at in SIDES:
         base = tuple(p+o for p,o in zip(position, _foot_offset(side, facing, height, velocity)))
         # Touchdown, then push-off a duty factor of the stride later.
         for reach, phase in ((land, at), (leave, at+duty)):
             turn, tilt = pelvis_turn(phase, speed, height, gait.style)
-            pelvis = turn, tilt+pelvis_lean(gait, speed, height)
+            pelvis = turn, tilt+lean
             hip = _hip(side, position, facing, height, pelvis)
-            anchor = own_side(tuple(h+r for h,r in zip(base, reach)), side, position, velocity, facing, height, leaned(gait, velocity, facing, height))
+            anchor = own_side(tuple(h+r for h,r in zip(base, reach)), side, position, velocity, facing, height, line)
             level = max(level, HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)-_top(hip, anchor, facing, height, side, leg=leg))
     return min(LOWEST_HIPS*height, level)
 
@@ -198,10 +199,12 @@ def rising_speed(gait, position, velocity, facing, height):
         return period/2, duty*period
     time, contact = step(speed)
     if contact >= time: return None
+    # Every step the hips also dip a little as the leg takes the landing.
+    dip = GRAVITY*(time-contact)/2*contact/2
+    if -gait.rise[0]-dip <= 0: return None      # (no lower than running at its highest)
     leg = stance_leg(speed, height, gait.style)
     level = running_level(gait, position, velocity, facing, height, braking(gait.lean, velocity, facing, height, gait.style), leg)
-    # Every step the hips also dip a little as the leg takes the landing.
-    low = -gait.rise[0]-level-GRAVITY*(time-contact)/2*contact/2
+    low = -gait.rise[0]-level-dip
     if low <= 0: return None
     while speed > 0:
         time, contact = step(speed)

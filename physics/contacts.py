@@ -1,4 +1,5 @@
 """Player against player: pushes, trips and knocks (press_players)."""
+import functools
 import math
 from ball import BALL_RADIUS, EFFECTIVE_MASS_RANGES, FootControl, PHYSICS_DT, along_bone, effective_mass_range, part_at, thick
 from body import BONE, FOOT, HIP_JOINT, LEAN_TIME, _settle, firmness, shoulders_turn, swung
@@ -10,7 +11,7 @@ from .constants import (
     BENDS, BRUSH, CAUGHT, CLOTH_GRIP, CONTACT_DAMPING, CONTACT_STIFFNESS, GIVES, GIVE_BACK, GIVE_MOST, GIVE_SPEED, LIMB_STIFFNESS,
     SETTLED_DEPTH, SKIN_GRIP, SQUASH, SWEPT_MASS)
 from .falling import _in_frame, on_bone, slide_turn
-from .zones import body_parts, body_zones, part_near, with_gait
+from .zones import arms_alone, body_parts, body_zones, part_near, with_gait
 from .touch import RELEASE_TOLERANCE, swept_bodies
 from .arms import SIDE_ON_TIME, leans_in, turns_to_bar, use_arms
 from .hands import ON_BALL, fronts, look_round, use_neck, use_wrists
@@ -343,6 +344,8 @@ class Press:
 
     def __init__(self, players, time, dt, before, limits, ball):
         self.players = players
+        # Those on their feet as they came into the tick, whatever it does to them.
+        self.came = {key:replace(player,bent=None,weight=None) for key,player in players.items() if player.gait is not None and player.dive is None} if settings.CONNECTED_LEG_GEOMETRY else {}
         self.time = time
         self.dt = dt
         self.before = before
@@ -354,8 +357,12 @@ class Press:
 
     def zones(self, key):
         # What bends out of the way is part of how deep the two are pressed.
-        if key not in self.posed: self.posed[key]=body_zones(key,replace(self.players[key],bent=None),self.time)
+        if key not in self.posed: self.posed[key]=body_zones(key,self.came.get(key) or replace(self.players[key],bent=None),self.time)
         return self.posed[key]
+
+    def arms(self, key):
+        """Its arms, for which nobody near needs the rest of it."""
+        return arms_alone(key,self.came[key],self.time) if key in self.came and key not in self.posed else self.zones(key)
 
     def body(self, key):
         if key not in self.bodies: self.bodies[key]=body_parts(self.players[key],self.zones(key))
@@ -540,7 +547,7 @@ class Press:
         """Each body answers all its pushes at once."""
         out={}
         for key,player in self.players.items():
-            joints=self.zones(key); player=leans_in(key,player,self.players,self.time)
+            joints=self.arms(key); player=leans_in(key,player,self.players,self.time)
             if key in self.pushes or key in self.caught or player.sway is not None: player=replace(player.pushed(self.pushes.get(key,()),self.time,self.dt,self.caught.get(key,())),awaited=self.ready.get(key,(0.,0.)))
             elif key in self.awaited or any(player.awaited): player=replace(player,awaited=self.awaited.get(key,(0.,0.)))
             if key in self.turned or player.squared:
@@ -559,7 +566,7 @@ def press_players(players, time, dt, before, limits, ball=None):
     ago, ``ball`` where the ball is."""
     press = Press(players, time, dt, before, limits, ball)
     # Each as its pose weighs up now: what the pushes on it turn and tip.
-    press.players={key:player.weighed(press.zones(key)) if settings.CONNECTED_LEG_GEOMETRY and player.gait is not None and player.dive is None else player for key,player in press.players.items()}
+    press.players={key:player.weighed(functools.partial(body_zones,key,press.came[key],time)) if key in press.came else player for key,player in players.items()}
     press.turn_in_the_air()
     press.press_pairs()
     press.use_arms()

@@ -38,6 +38,20 @@ def shin_inside(side, knee, ankle, boot, height):
     return tuple(SHIN_INSIDE*height*(1 if side == 'right' else -1)*v for v in _cross(up, _unit(_square(toes, up))))
 
 
+def _arm_bones(joints, arm, hands, size):
+    shoulder, elbow, wrist = joints
+    return [_bar(arm, a, b, size[part][0], None, taper*size[part][0])
+            for a,b,part,taper in ((shoulder, elbow, 'upper', UPPER_TAPER), (elbow, wrist, 'fore', FORE_TAPER))
+            ]+[replace(z, radius=size['hand'][0]) for z in hands]
+
+
+def arm_bones(zones, height, mass, limbs=(1.,)*4):
+    """The arms and hands of ``bones`` alone."""
+    size = build(height, mass, limbs)
+    return tuple(bone for side in ('left', 'right') for bone in _arm_bones(
+        arm_joints(zones, side), next(z for z in zones if z.zone == side+'_arm'), [z for z in zones if z.zone == side+'_hand'], size))
+
+
 def bones(zones, height, mass, limbs=(1.,)*4):
     """A posed body's collision parts: a capsule round each bone, across the
     body for the trunk's, as thick as its owner is. Boots keep their own
@@ -70,10 +84,7 @@ def bones(zones, height, mass, limbs=(1.,)*4):
         top, end = ends(side, 'shin', .35, .78)
         bone(by[side+'_shin'][0], top, tuple(e+i for e,i in zip(end, shin_inside(side, top, end, by[side+'_foot'], height))), 'shin', taper=SHIN_TAPER)
         bone(by[side+'_thigh'][0], *thighs[side], 'thigh', taper=THIGH_TAPER)
-        shoulder, elbow, wrist = arms[side]
-        bone(by[side+'_arm'][0], shoulder, elbow, 'upper', taper=UPPER_TAPER)
-        bone(by[side+'_arm'][0], elbow, wrist, 'fore', taper=FORE_TAPER)
-        out.extend(replace(z, radius=size['hand'][0]) for z in by[side+'_hand'])
+        out.extend(_arm_bones(arms[side], by[side+'_arm'][0], by[side+'_hand'], size))
     # From the hips up, between the three pairs the layout gives the trunk.
     torso, chest = [z.centre for z in by['torso']], [z.centre for z in by['chest']]
     levels = ((.55, torso[0], torso[2]), (.65, torso[1], torso[3]), (.76, *chest))
