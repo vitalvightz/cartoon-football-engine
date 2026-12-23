@@ -36,6 +36,30 @@ def footballer(rating, **ratings):
     return who.capacity('k')
 
 
+def keeper_abilities(rating):
+    """What a match gives its keeper's plan (reaction, hands, dive speed), all at ``rating``."""
+    from unittest.mock import Mock, patch
+    from match.physical import Physical
+    # Only the ratings matter: the match around them is a stand-in, and the plan is caught.
+    who=Mock(line=({'k':0},{'g':0}),physical_states={'k':0,'g':0},clock=0.,role=lambda k:'GK',eff=lambda k,a:rating)
+    who.players_after_launch.return_value={'k':0,'g':0}
+    class Planned(Exception): pass
+    with patch('match.physical.plan_keeper',side_effect=Planned) as plan:
+        try: Physical.shadow_execution(who,None,'k',0)
+        except Planned: pass
+    return {k:plan.call_args.kwargs[k] for k in ('delay','quality','dive_speed')}
+
+
+def ball_arriving(start,point,after):
+    """A ball leaving ``start`` that is at ``point`` ``after`` s later, by the game's own flight."""
+    from ball import BallState, forecast_ball
+    speed=[(b-a)/after for a,b in zip(start,point)]; speed[2]+=4.905*after
+    for _ in range(12):
+        there=forecast_ball(BallState(start,tuple(speed)),math.ceil(after*240)).position_at(after)
+        speed=[v+(want-got)/after for v,want,got in zip(speed,point,there)]
+    return BallState(start,tuple(speed))
+
+
 def sprint_splits(limits, run_in, marks, connected=False, **body):
     """s from a gate ``run_in`` m ahead of a standing start to each of ``marks`` m past it."""
     from dataclasses import replace

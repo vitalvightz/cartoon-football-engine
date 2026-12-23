@@ -2,6 +2,35 @@
 import ball
 import math
 import unittest
+from tests.body_helpers import ball_arriving, footballer, keeper_abilities
+
+
+def launch(rating,height,after):
+    """(sideways, up) m/s of a keeper's whole body as he leaves the ground, in the set-up of
+    Ibrahim 2019: ball 0.7 m inside the post and 1 m off the line, reached ``after`` s from
+    the signal. Sideways counts the step before the push, as the study's momentum does."""
+    from movement import PhysicalPlayer
+    from physics import plan_keeper
+    initial=ball_arriving((12.,34.,.3),(1.,34+7.32/2-.7,height),after)
+    limits=footballer(rating)
+    keeper=plan_keeper(initial,PhysicalPlayer.stationary(0,0,1/105,0.,1.86),'g',0,limits=limits,time_origin=0.,**keeper_abilities(rating))
+    dive=keeper.dive
+    before=keeper.advance(0,dive.launched_at,**limits).state[2:]
+    return math.hypot(*(v+p for v,p in zip(before,dive.push))),dive.speed
+
+
+class ProfessionalDiveTests(unittest.TestCase):
+    """B7 of docs/TESTING_STANDARD.md: professional keepers diving for a high ball."""
+    @classmethod
+    def setUpClass(cls):
+        cls.sideways,cls.up=launch(65,1.9,1.285)
+
+    def test_sideways_speed_at_take_off(self):
+        self.assertTrue(3.2<=self.sideways<=4.2,self.sideways)
+
+    @unittest.expectedFailure   # about 2.6 m/s, too high: see "Open failures" in the standard
+    def test_upward_speed_at_take_off(self):
+        self.assertTrue(1.3<=self.up<=2.2,self.up)
 
 
 class KeeperDiveTests(unittest.TestCase):

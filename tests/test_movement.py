@@ -534,13 +534,8 @@ class MovementRestRegressionTests(unittest.TestCase):
 class TakeoffTests(unittest.TestCase):
     limits=dict(top=8,accel=4,brake=6,turn_rate=None,side_speed=4,back_speed=3)
 
-    def test_push_matches_keeper_and_long_jump_data(self):
+    def test_a_flatter_push_trades_height_for_distance(self):
         from movement import push_speed
-        # Elite far-leg push on a high dive: 2.7 m/s sideways, 3.1 m/s up
-        # (B7 of docs/TESTING_STANDARD.md; dive speed as matches give gk_diving 90).
-        push=push_speed(math.sqrt(2*ball.GRAVITY*(.2+.4*90/100)),math.radians(49))
-        self.assertAlmostEqual(push*math.cos(math.radians(49)),2.7,delta=.3)
-        self.assertAlmostEqual(push*math.sin(math.radians(49)),3.1,delta=.3)
         # A flatter push is faster, so height trades against distance.
         def flight(degrees):
             e=math.radians(degrees); u=push_speed(2.8,e)

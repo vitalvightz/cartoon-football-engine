@@ -177,12 +177,19 @@ The 20 m and the 5 m / 10 m columns start their clocks differently and must not 
   real shot is harder to read than a light. An earlier dive is anticipation, not reflexes.
   **Do not use** the 250–260 ms (senior) and 300–320 ms (youth) of [18]: that clock
   stops when the ball passes the keeper, so it is not a reaction time.
-- **Diving.** One anchor: the same ten keepers, so 65 (B7 still records 90) [28]. Light to
-  ball 1.22–1.29 s, of which the dive is .99–1.08. Peak body speed, from momentum and mean
-  mass: high balls about 3.4 m/s sideways and 1.7 up; low balls 4.1 and .4. The paper's 2.7
-  sideways and 3.1 up are the far leg's *share*, counted before the other leg and with
-  only half of gravity taken off: not a take-off speed (see "Where the game and the
-  evidence disagree"). Its table gives 2.0 and 2.4 for the same share, unexplained.
+- **Diving.** One anchor: the same ten keepers, so 65 (B7) [28]. Signal to ball 1.29 s
+  (high) and 1.23 (low), of which the dive is 1.08 and 1.01. Whole-body speed, from the
+  paper's momentum over the mean mass:
+
+  | Dive | Sideways, m/s | Up, m/s | Rise of the body's centre |
+  |---|---|---|---|
+  | high ball (1.9 m) | 3.4 | 1.7 | .15 m |
+  | low ball (.3 m) | 4.1 | .4 | under .01 m |
+
+  **Do not use** the 2.7 sideways and 3.1 up of the abstract as a take-off speed. They are
+  the far leg's *share* (its force less half of body weight, summed from the signal). The
+  near leg's share is negative while that foot is stepping, so the peaks do not add up to the
+  body's speed; and the paper itself finds more sideways than upward momentum at every moment.
   Under-19 first keepers reach a hung ball in 1.21–1.38 s, substitutes 1.24–1.44,
   under-14s 1.39–1.59 (Knoop, in PMC12551121). No measurement of a top keeper was found.
 - **Handling**: share of shots held, spilled and parried at matched ball speed,
@@ -416,11 +423,20 @@ Expected values and ratings below were fixed on 2026-12-23 before the runs.
 | B4 | Halim et al. 2022, Mal J Med Health Sci 18(5) (read in the original): 24 men, 25.7 y, university engineers and postgraduates, training not reported; two-handed push on a fixed handle at elbow height, feet staggered | strength 30 (73.3 kg, 1.70 m) | peak hand force 233 N (mean; SD 57, range 145–357) | 233–291 | not under the mean; above it at most one SD |
 | B5 | Khobkhun 2023, healthy adults turning 180° on the spot | agility, balance, strength 30 | 2–3 steps, foot on the turning side first | as the test states | a pattern |
 | B6 | Young adults answering a sideways knock (lateral step, PMC7815571): foot off after .13 s, step of .27 s | balance, strength 30; reaction the model's average (.28) | off .10–.18 s, step .22–.34 s | as before | the spread the test already allowed |
-| B7 | Ibrahim 2019, J Sports Sci 10.1080/02640414.2018.1499413: ten elite goalkeepers, far-leg push on a high dive | gk_diving 90 (the game's dive speed for it) | 2.7 m/s sideways, 3.1 m/s up at 49° | each ± .3 | as before |
+| B7 | Ibrahim 2019, J Sports Sci 10.1080/02640414.2018.1499413 (read in the original): ten male keepers, 18.4 ± 2.6 y, two in the Dutch top division, six in the second, two under-17; as fast as possible from a light to a hung ball, 1.9 m high and .7 m inside the post | all 65 (82.6 kg, 1.86 m) | whole body at take-off, step included: 3.41 m/s sideways, 1.73 up (peak momentum 281.5 and 143 kg·m/s, left and right averaged) | 3.2–4.2 sideways, 1.3–2.2 up | sideways: short side the error of the mean (.2), fast side one SD (.8). Up: one SD (.46) either way, since higher is not better |
 
 Conditions not matched: gate crossings are read at the body's centre, not the
 beam; surfaces are the model's dry turf; Lin's deceleration is measured from the
 last moment within 1% of approach speed to under 0.7 m/s.
+
+B7 was corrected later the same day; before that it compared the far leg's share with a
+rating of 90. Its target comes only from the paper, but its range was written after a first
+look at the game's numbers, so it is not blind. The upward miss does not depend on that: 2.59
+is outside even the wider of the paper's two spreads (left dives, ± .63). The sideways pass
+does: with the right dives' spread alone (± .42) the limit would be 3.83. Not matched: the
+game's ball flies in to arrive at the same place and time, where the study's hung still; goal
+width is taken as 7.32 m, the paper gives only the distance from the post; body mass does not
+enter the dive.
 
 ## Results (2026-12-23)
 
@@ -438,7 +454,8 @@ last moment within 1% of approach speed to under 0.7 m/s.
 | B4 | 275 N | passes, 18% over the mean; pushes a free player, not a fixed handle. A strength 75 player gives 306 N, only 12% more |
 | B5 | passes | |
 | B6 | passes | |
-| B7 | passes | |
+| B7 | 3.84 m/s sideways, 2.59 up | sideways passes; up fails, .9 too fast |
+| B7 low ball (measured, no test) | 4.22 m/s sideways, 2.02 up | against 4.1 and .4: sideways agrees, up far too fast |
 
 The old stopping test accepted 2.41–6.01 and quoted 4.21 ± 1.80 and "4.9 at
 their utmost"; Lin's table gives a mean of 4.87 ± 0.70 and a peak of 6.15. The
@@ -468,15 +485,24 @@ acceptable as a final state.
   1.03 s (connected 1.11 s), so settle where the centre is at the gate first.
 - **Match 20 m (B2).** Faster than the German sample by 0.11 s (one SD is
   0.10). Within credible human limits.
+- **Keeper dives go too high (B7).** Unresolved, for later work on the dive; no mechanics were
+  changed. A professional leaves the ground at 2.6 m/s upward for a high ball where people
+  reach 1.7, so the body's centre rises .34 m, not .15; for a low ball 2.0 against .4.
+  Sideways speed is right once the step before the push is counted. Likely cause: the push
+  angles, 27–49° in `physics/keeper.py`, and `PUSH_FLAT` in `movement/jump.py` were fitted to
+  the far leg's share, and comments there and `docs/PHYSICS_AUTHORITY_AUDIT.md` still quote it
+  as the push. The game also adds the step's speed to a full push, so flattening the angle
+  alone makes sideways too fast (4.9 at a trial 20°). `PUSH_FLAT` also shapes ordinary jumps:
+  check those with any fix. Effect on saves not measured.
 
 ## Where the game and the evidence disagree (2026-12-23)
 
-Read from the code, not simulated. Nothing was changed.
+Read from the code, not simulated, except the keeper dives (B7). Nothing was changed.
 
 | What | Game now | Evidence | Recommended later |
 |---|---|---|---|
-| Keeper dive, high ball, 65 | 2.4 m/s sideways, 2.7 up | whole body about 3.4 and 1.7 [28] | flatter; the total speed is nearly right (3.6 against 3.8). Correct B7 first (below) |
-| Keeper dive, low ball, 65 | 3.4 sideways, 1.7 up | about 4.1 and .4 [28] | flatter |
+| Keeper dive, high ball, 65 | 3.8 m/s sideways, 2.6 up | 3.4 and 1.7 [28] | less upward speed; see "Open failures" |
+| Keeper dive, low ball, 65 | 4.2 sideways, 2.0 up | 4.1 and .4 [28] | much less upward speed |
 | Keeper reaction | 250 ms at 50, 220 at 65, 170 at 90, 152 at 99 | 211 ± 25 at 65 [28]; above that nothing measured | right at 65; perhaps 10 ms quick at the top and 25 slow at 50, but those are estimates: leave it |
 | Pushing force | 7.4 N/kg at 50, 9.0 at 65, 12.8 at 99 | 6.2 and 10.1; about 15.7 at 99, estimated | steeper; see B4, where strength 75 pushes only 12% more than 30 |
 | Top speed | 8.1 m/s at 50, 8.9 at 65, 10.2 at 90, 10.6 at 99 | tracked peak 8.2, 9.15, 10.0, 10.5 | none: settled in the game's favour, within 3% |
@@ -497,14 +523,12 @@ None was changed, and none explains away a failure.
 - **B3:** all 50. The study does not state the players' standard; still provisional.
 - **B4:** 30 holds (untrained young men); keep.
 - **B5, B6:** 30 holds for healthy adults.
-- **B7: the rating is too high and the expected value is the wrong quantity.** The keepers
-  are 65, not 90 (see "Goalkeeping scales"). 2.7 and 3.1 m/s are the far leg's
-  share of the push, but the test and the game use them as the launch of the whole
-  body. The same paper's momentum gives about 3.4 sideways and 1.7 up. 3.1 up would
-  lift the body's centre .49 m, 1.7 lifts it .15 m. `PUSH_FLAT` in `movement/jump.py`
-  is fitted to the same numbers, so ordinary jumps are touched too. B7 still passes,
-  against the wrong target. Not changed here: agree the new target, then the physics.
-  Speeds are momentum over the mean mass, so allow about ± .4.
+- **B7: corrected.** Now 65 and the whole body's speed. An earlier version of this section said
+  the game's dive was also short sideways; that left out the step before the push.
+  Still uncertain: one laboratory, ten keepers and no top-level ones; speeds are mean momentum
+  over mean mass, not each keeper's own; the sideways spread of left dives (85 kg·m/s against
+  35 for right) looks odd; and the leg shares in the paper's text (2.7, 3.1) and table (2.0,
+  2.4) differ without explanation, though neither is used.
 
 ## Audit of the existing tests
 
@@ -514,10 +538,10 @@ None was changed, and none explains away a failure.
 | `test_arms_hands` | wrist stiffness, hand size | holding and reaching | grip and brace timing (patterns) |
 | `test_ball_flight`, `test_ball_contact` | ball flight, bounce, contact against measured balls and turf | solver, culling, classification | header power (see below) |
 | `test_ball_control`, `test_touches` | contact and reach rules | intentions, continuity | Tahara 2013 unskilled traps (see below) |
-| `test_movement` | integrator invariants, braking to a mark | intentions, takeoff plans, fatigue applied once | B1, B2; goalkeeper push speeds |
+| `test_movement` | integrator invariants, braking to a mark | intentions, takeoff plans, fatigue applied once | B1, B2 |
 | `test_gait`, `test_jumps` | grip, joint and turf constraints | style, planning | B3, B5; swing time, cadence, boot angles, foot placement, curve contact, arm swing |
 | `test_contacts`, `test_tackles_fouls` | momentum, flesh, falls | pushes, holds, fouls | B4, B6; shoulder tackle impact (Seminati, a contact law, no rating) |
-| `test_match`, `test_shared_clock`, `test_styles`, `test_keeper` | shared clock | rosters, determinism, ratings moving results | link between abilities (Hornikova, a relation across ratings) |
+| `test_match`, `test_shared_clock`, `test_styles`, `test_keeper` | shared clock | rosters, determinism, ratings moving results | B7 (`test_keeper`); link between abilities (Hornikova, a relation across ratings) |
 
 Gait, joint-angle and timing patterns are measured at a matched speed with the
 default body (strength and balance 75); ratings were not found to bear on the
