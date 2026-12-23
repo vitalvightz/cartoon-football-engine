@@ -94,8 +94,8 @@ C={ # same standard hitter, two conditions
  'Braced v unexpected':(struck(D,'a'),struck(dict(D,reaction=9.),'b')),
  'Stance: stable v twisted':(struck(D,'a',stance=(.28,0.)),struck(D,'b',stance=(.04,.7))),
  'Direct v glancing':(struck(D,'a'),struck(D,'b',off=(.36,))),
- 'Into v away (1.5 m/s)':(struck(D,'a',tv=-1.5),struck(D,'b',tv=1.5)),
- 'Strong still v 6 m/s':([(f'hit',{'a':body(ath(s=95),20,34,0,0,(20,34),f),'x':body(ath(s=65),20-1.4,34+y,6.,0,(60,34+y),0)}) for f in(pi,pi/2,0.) for y in(0.,.2)],
+ 'Into v away (5.4 km/h)':(struck(D,'a',tv=-1.5),struck(D,'b',tv=1.5)),
+ 'Strong still v 21.6 km/h':([(f'hit',{'a':body(ath(s=95),20,34,0,0,(20,34),f),'x':body(ath(s=65),20-1.4,34+y,6.,0,(60,34+y),0)}) for f in(pi,pi/2,0.) for y in(0.,.2)],
                          [(f'hit',{'x':body(ath(s=95),20,34,0,0,(20,34),f),'b':body(ath(s=65),20-1.4,34+y,6.,0,(60,34+y),0)}) for f in(pi,pi/2,0.) for y in(0.,.2)]),
  '100kg@3 v 65kg@7':([('h',{'a':ph(body(ath(100),18.8,34+y,3.,0,(60,34+y),0),f,'a'),'x':ph(body(ath(65),21.4,34,-7.,0,(0,34),pi),f+.3,'x')}) for f in(0.,.33,.66) for y in(0.,.3)],
                      [('h',{'x':ph(body(ath(100),18.8,34+y,3.,0,(60,34+y),0),f,'x'),'b':ph(body(ath(65),21.4,34,-7.,0,(0,34),pi),f+.3,'b')}) for f in(0.,.33,.66) for y in(0.,.3)]),
@@ -120,12 +120,12 @@ if __name__=='__main__':
     t0=_t.time(); out={}
     with ProcessPoolExecutor(4) as e:
         for row,kind,o,hit in e.map(job,jobs(names),chunksize=4): out.setdefault(row,[]).append((kind,o,hit))
-    print(f"{'':27s} n  | A: fall% disp(m) dV(m/s) imb turn rec(s) kN | B: ... | A lost less ground")
+    print(f"{'':27s} n  | A: fall% disp(m) dV(km/h) imb turn rec(s) kN | B: ... | A lost less ground")
     for n in names:
         R=[(k,o) for k,o,h in out[n] if h]; s=''
         for who in 'ab':
             v=[o[who] for _,o in R if who in o]; m=lambda f:st.mean([x[f] or 0. for x in v]) if v else 0
-            s+=f"| {100*m('fall'):3.0f}% {m('disp'):.2f} {m('dv'):.2f} {m('imb'):.2f} {m('turn'):3.0f} {m('rec'):.2f} {m('F')/1e3:.1f} "
+            s+=f"| {100*m('fall'):3.0f}% {m('disp'):.2f} {3.6*m('dv'):.2f} {m('imb'):.2f} {m('turn'):3.0f} {m('rec'):.2f} {m('F')/1e3:.1f} "
         both=[(o['a'],o['b']) for _,o in R if 'a' in o and 'b' in o]
         less=f"{100*sum(a['disp']<b['disp'] for a,b in both)/len(both):.0f}%" if both else ''
         print(f"{n:27s}{len(R):3d} {s}| {less}")

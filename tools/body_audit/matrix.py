@@ -39,4 +39,4 @@ if __name__=='__main__':
         for n in('walk','jog','run5','sprint','cut90','stop','side','back','start'):
             pass
     for n in('walk','jog','run5','sprint','cut45','cut90','stop','start','side','shield_hold','hazard_hip'):
-        sl=slip(pose_series(n,'a','',1),1.8); print('slip',n,'p95 %.3f max %.2f m/s'%(np.percentile(sl,95),max(sl)))
+        sl=slip(pose_series(n,'a','',1),1.8); print('slip',n,'p95 %.3f max %.2f km/h'%(3.6*np.percentile(sl,95),3.6*max(sl)))
