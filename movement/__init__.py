@@ -1,12 +1,19 @@
 """Players moving.
 
-support.py     Where team-mates and pressers go.
-pose.py        Facing, body pose and turning rates.
-jump.py        Take-off and jumps.
-dive.py        Dives, slides and falls as a motion.
-stepping.py    Running, turning and stopping; predicting where a player can get to.
-traits.py      What ratings, sweat and size do to balance, strength and reactions.
-player.py      PhysicalPlayer: one player moving, balancing, falling and getting up.
+support.py           Where team-mates and pressers go.
+pose.py              Facing, body pose and turning rates.
+jump.py              Take-off and jumps.
+dive.py              Dives, slides and falls as a motion.
+stepping.py          Running, turning and stopping; predicting where a player can get to.
+traits.py            What ratings, sweat and size do to balance, strength and reactions.
+hands.py             What arms, hands and wrists are doing.
+player_awareness.py  What a player sees, knows and steers clear of.
+player_balance.py    Weight, balance and how long knocks go unanswered.
+player_footing.py    What the boots can push and hold, and answering a push.
+player_jumps.py      Getting ready for a jump and leaving the ground.
+player_falls.py      Going down, tumbling and getting up.
+player_strides.py    Carrying the stride and arms along with the movement.
+player.py            PhysicalPlayer: its state, and moving it through time.
 
 Files are listed from the lowest up: each uses only those above it."""
 from .support import GATHERS, coverage, support_targets, pressure_reach
@@ -28,7 +35,8 @@ from .traits import (
     TURN_INERTIA, UNEVEN, PATCHES, TORN, SLIP_SPEED, ARMS_LAG, READY, FIELD_OF_VIEW, BODY_WIDTH, MEMORY, LIGHT_TOUCH, HOP_BERTH,
     HOP_TUCK, HOP_HEIGHT, HOP_BALANCE, SWERVE_BERTH, SWERVES, DREAD, MIND, body_mass, ARM_PUSH, ARM_PULL, HAND_GRIP, SWEAT, SWEAT_HEAT,
     KIT_HOLDS, DRIES, DRIES_WIND, RAIN_AREA, PLAYING_SPEED, wetness)
-from .player import Reach, Hand, Wrist, PhysicalPlayer
+from .hands import Reach, Hand, Wrist
+from .player import PhysicalPlayer
 
 # Defined elsewhere, but also reached through this package.
 from utils import GRAVITY
