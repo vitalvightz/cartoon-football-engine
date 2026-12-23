@@ -6,7 +6,7 @@ A football simulation that will become a game. The goal is realistic football, n
 
 - Before a change, say what "done" looks like from a TV broadcast camera.
 - One behaviour per branch, merged before the next starts.
-- After one failed fix, stop and give the options (a slip in your own code doesn't count). After about 30 minutes on one problem, say what is left and whether it is worth it.
+- After one failed fix, stop and give the options (a slip in your own code doesn't count). After about 40 minutes on one problem, say what is left and whether it is worth it.
 - Time the affected scene before and after. If it is more than about 10% slower, stop and say what the cost buys.
 - Before asking for approval, explain in plain words what the change does, what it costs and how to check it.
 - Show speeds in km/h.
