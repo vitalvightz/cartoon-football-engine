@@ -209,7 +209,7 @@ def resolve(bodies, contacts, speeds, dt):
     impulse (x, y, z) on one, where, their two parts, what turns each)] of what
     reached the hips."""
     brakes,rows=[],[]
-    for one,other,(depth,normal,x,s,y,t,firm,loose,deeper) in contacts:
+    for one,other,(depth,normal,x,s,y,t,firm,loose,_) in contacts:
         at=on_bone(x,s) if x.axis else x.centre; own=[]; room=flesh(x)+flesh(y)-depth; light=0.
         for key,zone,on,sign in ((one,x,s,1.),(other,y,t,-1.)):
             if key is None: continue
@@ -217,20 +217,21 @@ def resolve(bodies, contacts, speeds, dt):
             room+=body.bends_left*bending(zone.zone)*(not body.fallen); light+=1/body.player.mass
         limbs=[(body,k,j) for body,k,j in own if k>5]; hips=[]; turns=[0.,0.]
         for n,(key,sign) in enumerate(((one,1.),(other,-1.))):
-            if key is not None and any(k<2 for _,k,_ in own):
-                # Both bodies feel it, also through a limb that gives; what
-                # presses up lifts, however little of it goes along the turf.
+            if key is not None and not limbs and any(k<2 for _,k,_ in own):
+                # (A limb with room to give is shoved aside, and what that takes
+                # is no push on the bodies: theirs is the spring's, push_apart.)
+                # What presses up lifts, however little of it goes along the turf.
                 (px,py),(nx,ny,nz)=bodies[key].player.middle,normal
                 turns[n]=sign*((at[0]-px)*ny-(at[1]-py)*nx)
                 hips+=[(speeds[key],bodies[key].by_hips,k,j) for k,j in enumerate((sign*nx,sign*ny,sign*nz,turns[n]))]
         what=(one,other,normal,at,(x.zone,y.zone),turns)
-        closing=-sum(j*v[k] for v,_,k,j in hips); fast=max(closing,deeper/dt)       # as poses go on too
-        if depth>0 and closing>0 and not limbs:
+        closing=-sum(j*v[k] for v,_,k,j in hips)
+        if depth>0 and closing>0:
             # What the spring between them (push_apart) will not stop in the
             # room left, flesh and backs do, at the least force that does.
             gives=flesh(x)+flesh(y); stops=(CONTACT_STIFFNESS if x.zone in FIRM and y.zone in FIRM else LIMB_STIFFNESS)*max(0.,gives*gives-depth*depth)*light
-            more=(fast*fast-stops)*dt/(2*max(room,1e-4))
-            if more>0: brakes.append([-max(0.,closing-more/(1+more/fast)),hips,math.inf,0.,(),what])
+            more=(closing*closing-stops)*dt/(2*max(room,1e-4))
+            if more>0: brakes.append([-max(0.,closing-more/(1+more/closing)),hips,math.inf,0.,(),what])
         rows.append([depth-firm,[(body.go,body.by,k,j) for body,k,j in own],math.inf,0.,[body.limit for body in {id(b): b for b,*_ in own}.values()],what,hips,limbs])
         # (One on top of another's boot, neither of which can rise, stays on it.)
         if hips and all(k in (0,1,3) for _,k,_ in own) and math.hypot(*normal[:2])<.3: rows.pop(); continue
@@ -241,14 +242,10 @@ def resolve(bodies, contacts, speeds, dt):
         for k in range(4):
             if body.by[k]: body.go[k]+=(speeds[key][k]-before[key][k])*dt
     given=[row[:5] for row in rows]; settle(given)
-    # The bodies lose what speed they still close at, through each contact no
-    # more than it took to hold them: a push that only takes speed away.
-    late=[(row,[0.,row[6],done[3]/dt,0.,()]) for row,done in zip(rows,given) if row[5] and row[6] and done[3]>0]
-    settle([row for _,row in late])
     # A limb that is still pressed too deep has nowhere to go.
     stuck={(body.key,(k-6)//3) for row,done in zip(rows,given) for body,k,_ in row[7] if k>5 and row[5] and row[0]-sum(j*go[k] for go,_,k,j in row[1])>2*NEAR}
     return stuck,[(one,other,tuple(done[3]*n for n in normal),at,parts,tuple(done[3]*t for t in turns)) for (one,other,normal,at,parts,turns),done in
-            [(row[5],done) for row,done in zip(brakes,pushed)]+[(row[5],done) for row,done in late] if done[3]>0]
+            zip([row[5] for row in brakes],pushed) if done[3]>0]
 
 
 def keep_apart(players, before, near, time, dt, speeds, skips):
