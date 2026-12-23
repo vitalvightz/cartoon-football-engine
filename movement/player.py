@@ -9,7 +9,7 @@ from .jump import Jump
 from .dive import Dive
 from .stepping import (
     PlayerIntent, _movement_samples, predict_player_movement, step_player_si, step_reacting_player, travel_facing, turning_rate)
-from .traits import BRACE, MIND, STRENGTH, TRACTION, UNEVEN, body_mass
+from .traits import BRACE, MIND, STEP_TIME, STOPS, STRENGTH, TRACTION, UNEVEN, body_mass
 from .hands import Wrist
 from .player_awareness import Awareness
 from .player_balance import Balance
@@ -98,7 +98,8 @@ class PhysicalPlayer(Awareness, Balance, Footing, Springing, Falling, Striding):
             trusts=self.trusts
             slips=[side for side in self.slipping if start-getattr(self.gait,side).slip[0]>self.latency]
             if slips: trusts=min(trusts,*(self.holds(self.gait,side) for side in slips))
-            limits.update({name:min(limits[name],trusts*GRAVITY) for name in feet})
+            limits.update({name:min(limits[name],trusts*GRAVITY) for name in feet},stops=min(STOPS,trusts)*GRAVITY)
+            strides={**limits,'load':1.,'coast':0.}
             if self.sway is not None and math.hypot(*self.sway[4:])>.1:
                 # Leaning into a body, the feet push harder than they run.
                 limits.update({name:max(limits[name],min(self.bracing,trusts*GRAVITY)) for name in feet})
@@ -118,20 +119,30 @@ class PhysicalPlayer(Awareness, Balance, Footing, Springing, Falling, Striding):
                 limits.update(lateral_accel=limits.get('lateral_accel') or limits['accel'],
                               accel=max(1e-9,min(limits['accel'],math.sqrt(max(0.,LEG_FORCE**2-load**2))*GRAVITY/load)))
             after=self._driven(start,end,trusts,metrics,limits) if self.jump is not None and self.gait.hop and len(self.gait.hop)==2 else self._move(start, end, metrics=metrics, **limits)
+            wants=None
+            if self.dive is None and self.jump is None and end>start:
+                # What it means to do by its next step sets where its feet go;
+                # where they stand is all the push it has.
+                intent=self.swerve[0] if self.swerve is not None and self.swerve[0].ready_at<=start<self.swerve[1] else after.active
+                meant,*_=step_reacting_player(self.state,self.facing,intent,None,start,STEP_TIME,**strides)
+                wants=tuple((v-u)/STEP_TIME for u,v in zip(self.state[2:],meant[2:]))
+                after=self._pushed_off(self._shifted(after,end-start),end-start)
             heading=None
             if self.dive is None and not self.airborne(start):
                 # It turns over its boots, and steps round to where it means to face.
                 intent=self.swerve[0] if self.swerve is not None and start<self.swerve[1] else after.active
                 heading=intent.facing if intent.watch is None else travel_facing(after.position,after.state[2:],after.facing,intent.target,intent.watch,**limits)
                 wanted=after.facing
-                if self.side_on and end>start:
+                turns=wants is not None and self._turns_with_travel(intent,heading,wants)
+                if turns: heading=turns[0]
+                if (self.side_on or turns) and end>start:
                     heading+=self.side_on
                     wanted=step_facing(self.facing,heading,turning_rate(math.hypot(*self.state[2:]),**limits),end-start)
                 after=replace(after,facing=turned_over(self.gait,self.facing,wanted,self.position,self.state[2:],self.height,end-start))
             if self.sway is not None or self.spin: after=self._turned(after, end-start)
             if self.sway is not None: after=self._braced(after, start, end-start)
             slid,after=self._slipped(after, start, end-start)
-            after=slid._step_gait(after, start, end, heading)
+            after=slid._step_gait(after, start, end, heading, wants)
         else:
             after=self._step_gait(self._move(start, end, metrics=metrics, **limits), start, end)
             if after.gait is not None and after.airborne(end):

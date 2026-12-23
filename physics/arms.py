@@ -3,7 +3,7 @@ import math
 from ball import nearest_part, room
 from body import FOREARM, FORE_TAPER, STYLE, TRUNK_ROTATION, UPPER_ARM, WRIST_OFF, _settle, arm_joints, build, footing, in_front, trunk_turn
 from dataclasses import replace
-from movement import ARM_EFFORT, ARM_PULL, ARM_PUSH, HAND_GRIP, Hand, READY, Reach, body_frame
+from movement import ARM_EFFORT, ARM_PULL, ARM_PUSH, HAND_GRIP, Hand, READY, Reach, STOPS, body_frame
 from utils import GRAVITY, clamp
 from .constants import ARM_SPEED, FORCE_RATE, LIMB_STIFFNESS, SLIP, TOUCH, YIELDING
 from .falling import _from_frame, _in_frame, limb_sizes
@@ -170,10 +170,11 @@ def use_arms(players,time,dt,zones):
                 rests=barred and bar_gap(elbow,wrist,trunk,fore)<TOUCH
                 if barred and not rests: hand=replace(hand,held=None,force=0.)
                 # Its feet go where the push it means can come from, already
-                # as it reaches: they give no more until they are there.
+                # as it reaches: they give no more until they are there. (Set for
+                # more than feet keep up, they would be too far out to stand on.)
                 gap=[s-c for s,c in zip(player.position,other.position)]; apart=math.hypot(*gap)
                 if apart and apart-skin<full+palm:
-                    ready[key]=tuple(math.copysign(ARM_EFFORT*player.bracing*min(1.,abs(want.push)),want.push)*v/apart for v in gap)
+                    ready[key]=tuple(math.copysign(min(STOPS*GRAVITY,ARM_EFFORT*player.bracing*min(1.,abs(want.push))),want.push)*v/apart for v in gap)
                 if hand.held is None:
                     out=tuple(s-c for s,c in zip(shoulder,spot)); size=math.hypot(*out)
                     # The arm goes out for a body about to come within its reach.

@@ -108,6 +108,8 @@ The audit called 25-36° between shin and sole a fault. Part of that was the mea
 
 **Wide arms.** An arm held out for balance takes its forearm out with it, where it used to hang (from match photos).
 
+**Feet that drive the body.** It used to move first and place its feet afterwards. Now the planted feet limit every start, stop and turn, and a body off its feet leans until it steps under itself. Share of moments pushed more than 3 m/s² beyond what the feet could give: 5 m/s cut 52% to 10%, 7 m/s cut 77% to 2%, start 48% to 0%. It costs time: 5 m from standing takes 1.8 s (was 1.3), slower than footballers, and stops average 2.9–3.0 m/s² (was 7.1; measured 4.2 ± 1.8). Strength counts for less in a push, weight for more. Thighs still sink up to 11 cm into each other when pressed from behind at 2 m/s (was 5).
+
 ![Feet in a curve](images/fix_feet.jpg)
 
 **The forearm** (`body.FORE_TAPER`) thins from the elbow to the wrist: 27.2 cm round at its thickest and 16.8 at the wrist, as professionals' (JSMT 2019, aid1047); it was 22.6 all along.

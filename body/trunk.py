@@ -56,6 +56,15 @@ class Gait:
     # The sideways lean its own push asks for and as the chest follows it, and
     # how fast each changes: the hips go into a cut first (trunk_tilt).
     chest: tuple = (0.,)*4
+    # The push over g (x, y) it means to give, which its feet are set for before
+    # its trunk has come to it, and how fast that changes, 1/s. None: nobody
+    # says what it means to do, and its feet follow its trunk.
+    means: tuple | None = None
+    means_rate: tuple = (0., 0.)
+    # The foot it is shifting its weight off, to lift it.
+    shifts: str | None = None
+
+
 # The trunk follows a change of acceleration within about a step. It has
 # rotational inertia, so its lean turns critically damped: a sudden change
 # of push sets it turning gradually, never at once, and it is 63% of the way
@@ -84,6 +93,15 @@ def trunk_lean(velocity, acceleration, facing, height, style=STYLE):
     flight = period/2-duty*period
     running = min(1., flight/(.2*period/2)) if speed and flight > 0 else 0.
     return bounded_lean((math.atan2(ahead, GRAVITY)+running*RUNNING_LEAN, -math.atan2(across, GRAVITY)))
+
+
+def set_for(gait, velocity, facing, height):
+    """The lean (forward, right) its feet are set for: its trunk's own, or the
+    one the push it means to give would take."""
+    if gait.means is None: return gait.lean
+    forward, left = _frame(facing)
+    ahead, across = (sum(a*b for a,b in zip(gait.means, axis)) for axis in (forward, left))
+    return math.atan(ahead)+_running(math.hypot(*velocity), height, gait.style)*RUNNING_LEAN, -math.atan(across)
 
 
 def trunk_tilt(gait):

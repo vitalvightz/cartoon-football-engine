@@ -326,7 +326,7 @@ class SpineTests(unittest.TestCase):
         from dataclasses import replace
         pair=test_contacts.PlayerContactTests()
         rows=pair.run_pair(pair.player(18.1,34.,4.,0.,(60.,34.)),pair.player(21.4,34.,-4.,0.,(0.,34.),math.pi),1.)
-        t,p=next((t,p['a']) for t,p,_ in reversed(rows) if p['a'].dive)
+        t,p=next((t,p[k]) for t,p,_ in reversed(rows) for k in 'ab' if p[k].dive)     # whichever it felled
         with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
             neck,head=(pc.body_zones('a',replace(p,hurt=(part,1.,p.dive.launched_at)),t) for part in ('neck','head'))
         self.assertEqual(neck,head)

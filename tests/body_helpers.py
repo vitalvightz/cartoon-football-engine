@@ -30,7 +30,7 @@ def _gait_run(height=1.8, target=(80.,34.), top=8., stop_at=None, turn=None, sec
 
 def _steady(top, ticks=240):
     rows=_gait_run(top=top,target=(90.,34.),seconds=9.)
-    return [r for r in rows if r[1]==top][-ticks:]
+    return [r for r in rows if abs(r[1]-top)<1e-3][-ticks:]
 
 
 def _bone(zones,name,n=0):
