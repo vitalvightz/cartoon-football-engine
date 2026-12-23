@@ -15,6 +15,6 @@
 - [x] **2. Tidy:** reports to `docs/`, benchmark scripts to `benchmarks/`, their data to `benchmarks/results/`, tests to `tests/`; fix paths, links and workflows. Prove, commit.
 - [x] **3. Split** `body`, `ball`, `movement`, `physics_clock` into packages; every top-level statement moves unedited. Prove, commit.
 - [x] **4. Split the two test files** by class; the same 486 tests are found. Prove, commit.
-- [ ] **5. `PhysicalPlayer`:** methods grouped by topic. Prove, commit.
-- [ ] **6. `match`:** shared variables become one state object; nested functions move to `match/` by topic. Prove, commit.
-- [ ] **7. Map:** `README.md`, `CLAUDE.md` paths. Push.
+- [x] **5. `PhysicalPlayer`:** methods grouped by topic. Prove, commit.
+- [x] **6. `match`:** shared variables become one state object; nested functions move to `match/` by topic. Prove, commit.
+- [x] **7. Map:** `README.md`, `CLAUDE.md` paths. Push.
