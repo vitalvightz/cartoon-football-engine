@@ -882,8 +882,10 @@ Feet still land on their own side. With that dropped too, a shuffle covers 24% m
 
 ### Arms and obstacles, measured
 
+Both with the bracing below switched in.
+
 - Arms: in none of the 16 movements were both flared alike. Knocked from its side, one arm goes out about 40 degrees and the other 20.
-- Going round someone (`yields`) does not work forwards: walking, jogging or running at one who stands in the way, it touched them 3 times of 3, and fell 7 of 12. It works sideways (1 of 3).
+- Going round someone (`yields`) does not work forwards: walking, jogging or running at one who stands in the way, it touched them 3 times of 3, and 9 of the 12 runs ended in a fall. It works sideways (1 of 3).
 
 ### Bracing in every direction, not in yet
 
