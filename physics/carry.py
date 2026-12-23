@@ -68,6 +68,95 @@ def plan_ground_touch(ball,player,key,direction,*,action,quality,delay,limits,ti
     return replace(player,control=command)
 
 
+class CarryTouch:
+    """What a carrying touch has to fit: the ball, the run and the limb."""
+
+    def __init__(self, ball, player, key, direction, quality, delay, limits, time_origin, surface, swing_limit, pace_target):
+        self.ball = ball
+        self.player = player
+        self.key = key
+        self.direction = direction
+        self.quality = quality
+        self.delay = delay
+        self.limits = limits
+        self.time_origin = time_origin
+        self.surface = surface
+        self.swing_limit = swing_limit
+        self.pace_target = pace_target
+
+    def place(self, at,point,normal,foot):
+        return foot_placement(self.key,self.player,self.now,point,normal,foot.radius,self.overlap)
+
+    def evaluate(self, segment):
+        """Plan for a contact at the start of the push segment."""
+        at=self.now+self.delay+segment
+        path=forecast_ball(self.ball,max(1,math.ceil((self.delay+segment)/PHYSICS_DT)),surface=self.surface)
+        point=path.position_at(min(path.end_time,at-self.time_origin))
+        if point[2]>BALL_RADIUS+1e-8: return None
+        incoming=(*path.final.velocity[:2],0.)
+        future=self.player.advance(self.now,at,**self.limits)
+        feet=foot_points(body_zones(self.key,future,at,include_control=False))
+        if not feet: return None
+        # Fixed horizon: the nominal limb duration after contact, so the
+        # target cannot shrink with the trial sweep time.
+        after=self.runner.advance(self.now,at+self.nominal,**self.limits)
+        wanted=(*after.state[2:],0.)
+        if self.pace_target is not None:
+            wanted=carry_velocity(point,incoming,ball_goal(self.key,self.player,self.pace_target,math.atan2(self.direction[1],self.direction[0]),self.now,point),math.hypot(*wanted[:2]),self.surface,
+                                  body=(future.position,future.state[2:]),brake=self.limits['brake'],spin=path.final.spin,height=self.player.height)
+        change=tuple(w-v for w,v in zip(wanted,incoming))
+        # The touch brings the ball to the runner's predicted velocity
+        # (including its turn): a push, a redirection or a brake, according to
+        # which way the required change points. Which side of the ball the
+        # foot must be on, and whether it can get there, follow from that
+        # direction below; nothing here distinguishes "carry" from "brake".
+        size=math.hypot(*change)
+        if size<.05: return None
+        normal=tuple(c/size for c in change)
+        foot=min(feet,key=lambda z:math.dist(z.centre,point))
+        # The foot must be on the far side of the ball from the push; if not,
+        # the body must first move so that one is.
+        if sum((p-c)*n for p,c,n in zip(point,foot.centre,normal))<=0:
+            return dict(placement=self.place(at,point,normal,foot),brake=wanted)
+        ball_speed=sum(v*n for v,n in zip(incoming,normal))
+        # Neutral foot velocity from the movement prediction, including the
+        # body's turning (body-local limb offsets rotate with facing).
+        later=self.player.advance(self.now,at+PHYSICS_DT,**self.limits)
+        moved=min(foot_points(body_zones(self.key,later,at+PHYSICS_DT,include_control=False),foot.zone),key=lambda z:math.dist(z.centre,foot.centre))
+        body=sum((b-a)/PHYSICS_DT*n for a,b,n in zip(foot.centre,moved.centre,normal))
+        swing=min(self.swing_limit,ball_speed+touch_closing_speed(ball_speed,ball_speed+size,self.mass,self.restitution)-body)
+        if swing<=0:
+            # The run alone closes faster than required: present the foot
+            # without a swing; the over-push is the passive solver's result.
+            return dict(segment=segment,next=segment,point=point,wanted=wanted,
+                        sweep=LimbSweep(foot.zone,(0.,0.,0.),(0.,0.,0.),max(at-(self.now+self.delay)+self.nominal/2,PHYSICS_DT),self.limits['top']))
+        # Symmetric push stroke: approach the existing 1.5 cm planned overlap
+        # outside the ball, then push the same distance into it, so small
+        # prediction differences cannot make the positioning limb strike it.
+        depth=2*self.overlap
+        surface_gap=BALL_RADIUS+foot.radius+self.overlap
+        approach_world=tuple(b-n*surface_gap-c for b,n,c in zip(point,normal,foot.centre))
+        contact_world=tuple(a+n*depth for a,n in zip(approach_world,normal))
+        forward,right,_=body_frame(future.facing)
+        def local(v): return (sum(a*b for a,b in zip(v,forward)),sum(a*b for a,b in zip(v,right)),v[2])
+        sweep=positioned_sweep(self.key,future,foot.zone,local(approach_world),local(contact_world),3*segment,self.swing_limit)
+        if sweep is not None:
+            # Feasibility: while positioning, the moving and turning body must
+            # not carry the limb into the ball before the push begins.
+            command=FootControl(sweep,self.now+self.delay,self.quality,'dribble_touch')
+            for fraction in (.25,.5,.75,1.):
+                t=self.now+self.delay+fraction*segment
+                moved=replace(self.player.advance(self.now,t,**self.limits),control=command)
+                at_ball=path.position_at(min(path.end_time,t-self.time_origin))
+                if any(z.zone==foot.zone and room(z,at_ball)<BALL_RADIUS
+                       for z in body_zones(self.key,moved,t)):
+                    sweep=None
+                    break
+        if sweep is None: return dict(placement=self.place(at,point,normal,foot))
+        # The push segment length fixes its duration at the required speed.
+        return dict(segment=segment,next=depth/swing,sweep=sweep,point=point,wanted=wanted)
+
+
 def plan_carry_touch(ball,player,key,direction,*,quality,delay,limits,time_origin,surface,duration,swing_limit,pace_target=None):
     """Schedule a carrying touch only when one is needed and physically possible.
 
@@ -97,87 +186,18 @@ def plan_carry_touch(ball,player,key,direction,*,quality,delay,limits,time_origi
     or the ball is airborne; the planner re-checks on the next tick, so touch
     timing emerges from geometry rather than a frequency.
     """
-    now=time_origin+ball.elapsed
-    mass=sum(effective_mass_range('left_foot'))/2
-    restitution=player_contact_restitution(dict(action='dribble_touch'))
+    touch = CarryTouch(ball, player, key, direction, quality, delay, limits, time_origin, surface, swing_limit, pace_target)
+    touch.now=time_origin+ball.elapsed
+    touch.mass=sum(effective_mass_range('left_foot'))/2
+    touch.restitution=player_contact_restitution(dict(action='dribble_touch'))
     aim=(*direction,0.)
-    nominal=duration
-    runner=player if pace_target is None else player.target(pace_target,math.atan2(direction[1],direction[0]),now,0.)
-    overlap=.015
-    def place(at,point,normal,foot):
-        return foot_placement(key,player,now,point,normal,foot.radius,overlap)
-    def evaluate(segment):
-        """Plan for a contact at the start of the push segment."""
-        at=now+delay+segment
-        path=forecast_ball(ball,max(1,math.ceil((delay+segment)/PHYSICS_DT)),surface=surface)
-        point=path.position_at(min(path.end_time,at-time_origin))
-        if point[2]>BALL_RADIUS+1e-8: return None
-        incoming=(*path.final.velocity[:2],0.)
-        future=player.advance(now,at,**limits)
-        feet=foot_points(body_zones(key,future,at,include_control=False))
-        if not feet: return None
-        # Fixed horizon: the nominal limb duration after contact, so the
-        # target cannot shrink with the trial sweep time.
-        after=runner.advance(now,at+nominal,**limits)
-        wanted=(*after.state[2:],0.)
-        if pace_target is not None:
-            wanted=carry_velocity(point,incoming,ball_goal(key,player,pace_target,math.atan2(direction[1],direction[0]),now,point),math.hypot(*wanted[:2]),surface,
-                                  body=(future.position,future.state[2:]),brake=limits['brake'],spin=path.final.spin,height=player.height)
-        change=tuple(w-v for w,v in zip(wanted,incoming))
-        # The touch brings the ball to the runner's predicted velocity
-        # (including its turn): a push, a redirection or a brake, according to
-        # which way the required change points. Which side of the ball the
-        # foot must be on, and whether it can get there, follow from that
-        # direction below; nothing here distinguishes "carry" from "brake".
-        size=math.hypot(*change)
-        if size<.05: return None
-        normal=tuple(c/size for c in change)
-        foot=min(feet,key=lambda z:math.dist(z.centre,point))
-        # The foot must be on the far side of the ball from the push; if not,
-        # the body must first move so that one is.
-        if sum((p-c)*n for p,c,n in zip(point,foot.centre,normal))<=0:
-            return dict(placement=place(at,point,normal,foot),brake=wanted)
-        ball_speed=sum(v*n for v,n in zip(incoming,normal))
-        # Neutral foot velocity from the movement prediction, including the
-        # body's turning (body-local limb offsets rotate with facing).
-        later=player.advance(now,at+PHYSICS_DT,**limits)
-        moved=min(foot_points(body_zones(key,later,at+PHYSICS_DT,include_control=False),foot.zone),key=lambda z:math.dist(z.centre,foot.centre))
-        body=sum((b-a)/PHYSICS_DT*n for a,b,n in zip(foot.centre,moved.centre,normal))
-        swing=min(swing_limit,ball_speed+touch_closing_speed(ball_speed,ball_speed+size,mass,restitution)-body)
-        if swing<=0:
-            # The run alone closes faster than required: present the foot
-            # without a swing; the over-push is the passive solver's result.
-            return dict(segment=segment,next=segment,point=point,wanted=wanted,
-                        sweep=LimbSweep(foot.zone,(0.,0.,0.),(0.,0.,0.),max(at-(now+delay)+nominal/2,PHYSICS_DT),limits['top']))
-        # Symmetric push stroke: approach the existing 1.5 cm planned overlap
-        # outside the ball, then push the same distance into it, so small
-        # prediction differences cannot make the positioning limb strike it.
-        depth=2*overlap
-        surface_gap=BALL_RADIUS+foot.radius+overlap
-        approach_world=tuple(b-n*surface_gap-c for b,n,c in zip(point,normal,foot.centre))
-        contact_world=tuple(a+n*depth for a,n in zip(approach_world,normal))
-        forward,right,_=body_frame(future.facing)
-        def local(v): return (sum(a*b for a,b in zip(v,forward)),sum(a*b for a,b in zip(v,right)),v[2])
-        sweep=positioned_sweep(key,future,foot.zone,local(approach_world),local(contact_world),3*segment,swing_limit)
-        if sweep is not None:
-            # Feasibility: while positioning, the moving and turning body must
-            # not carry the limb into the ball before the push begins.
-            command=FootControl(sweep,now+delay,quality,'dribble_touch')
-            for fraction in (.25,.5,.75,1.):
-                t=now+delay+fraction*segment
-                moved=replace(player.advance(now,t,**limits),control=command)
-                at_ball=path.position_at(min(path.end_time,t-time_origin))
-                if any(z.zone==foot.zone and room(z,at_ball)<BALL_RADIUS
-                       for z in body_zones(key,moved,t)):
-                    sweep=None
-                    break
-        if sweep is None: return dict(placement=place(at,point,normal,foot))
-        # The push segment length fixes its duration at the required speed.
-        return dict(segment=segment,next=depth/swing,sweep=sweep,point=point,wanted=wanted)
+    touch.nominal=duration
+    touch.runner=player if pace_target is None else player.target(pace_target,math.atan2(direction[1],direction[0]),touch.now,0.)
+    touch.overlap=.015
     plan=None
-    segment=nominal/3
+    segment=touch.nominal/3
     for _ in range(6):
-        result=evaluate(segment)
+        result=touch.evaluate(segment)
         if result is None: return player,None
         if 'brake' in result and pace_target is not None:
             # No foot can get behind this change (a brake or a drag back):
@@ -194,14 +214,14 @@ def plan_carry_touch(ball,player,key,direction,*,quality,delay,limits,time_origi
             break
         segment=result['next']
         # Slower than one nominal limb duration allows: not feasible yet.
-        if 3*segment>nominal: return player,None
+        if 3*segment>touch.nominal: return player,None
     if plan is None: return player,None
-    command=FootControl(plan['sweep'],now+delay,quality,'dribble_touch')
+    command=FootControl(plan['sweep'],touch.now+delay,quality,'dribble_touch')
     planned=replace(player,control=command)
     if pace_target is not None:
         # The touch carries the body's run: from the contact, follow the ball
         # as this touch means to leave it.
-        contact=now+delay+plan['segment']
+        contact=touch.now+delay+plan['segment']
         planned=follow_ball(key,planned,rolling(plan['point'],plan['wanted'],contact-time_origin),
                             command.end_at,math.atan2(direction[1],direction[0]),
                             time_origin=time_origin,surface=surface,start=contact)

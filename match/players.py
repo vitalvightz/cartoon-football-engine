@@ -11,26 +11,26 @@ from utils import clamp
 
 class Players:
     def assign(self,keys,name):
-        return squads.assign(self.P, keys, name)
+        return squads.assign(self.players, keys, name)
 
     def refresh(self,t):
-        return squads.refresh(self.shapes, self.phase_assignments, self.assignments, self.assign, self.line, self.P, self.phase_shapes, t)
+        return squads.refresh(self.shapes, self.phase_assignments, self.assignments, self.assign, self.line, self.players, self.phase_shapes, t)
 
     def role(self,k):
-        return self.assignments[0].get(k,self.assignments[1].get(k,(self.P[k]['pos'],0,.1)))[0]
+        return self.assignments[0].get(k,self.assignments[1].get(k,(self.players[k]['pos'],0,.1)))[0]
 
-    def p(self,k): return self.reserve[k] if k in self.reserve else self.P[k]
+    def player(self,k): return self.reserve[k] if k in self.reserve else self.players[k]
 
-    def stature(self,k): return self.p(k).get('height') or estimate_height(self.p(k),k)
+    def stature(self,k): return self.player(k).get('height') or estimate_height(self.player(k),k)
 
-    def gait_style(self,k): return self.p(k).get('gait_style') or choose_gait_style(self.p(k),k)
+    def gait_style(self,k): return self.player(k).get('gait_style') or choose_gait_style(self.player(k),k)
 
     def eff(self,k,attr):
-        return squads.eff(self.p, self.score, self.variation, self.entered, self.minute, self.role, k, attr)
+        return squads.eff(self.player, self.score, self.variation, self.entered, self.minute, self.role, k, attr)
 
-    def choose(self,keys,weights): return self.r.choices(keys,weights=[max(.01,w) for w in weights],k=1)[0]
+    def choose(self,keys,weights): return self.dice.match.choices(keys,weights=[max(.01,w) for w in weights],k=1)[0]
 
-    def has(self,k,t): return t in self.p(k)['traits']
+    def has(self,k,t): return t in self.player(k)['traits']
 
     def lane(self,k):
         pos=self.role(k)
@@ -49,7 +49,7 @@ class Players:
         return {k:math.sqrt(2*ball_logic.GRAVITY*self.leap(k)['height']) for k in keys}
 
     def rated(self,k,a):
-        return self.p(k)[a]/99
+        return self.player(k)[a]/99
 
     def fatigue(self,k,exponent):
         """Fatigue multiplier, applied once per capability (V2 section 8).
@@ -58,7 +58,7 @@ class Players:
         recent high-speed running: about six maximal efforts (~36 s) saturate it and
         it recovers with the ~45 s time constant of phosphocreatine resynthesis.
         """
-        depletion=clamp((100-self.p(k)['fitness'])/65,0,1)
+        depletion=clamp((100-self.player(k)['fitness'])/65,0,1)
         combined=.8*depletion+.2*min(1.,self.sprint_load.get(k,0.)/36)
         max_loss=.42-.32*self.rated(k,'stamina')
         return 1-max_loss*(1-(1-combined)**exponent)
@@ -94,13 +94,13 @@ class Players:
 
     def physique(self,k):
         """What a match does not change about a body."""
-        return dict(height=self.stature(k),gait_style=self.gait_style(k),balance=self.p(k)['balance'],strength=self.p(k)['strength'])
+        return dict(height=self.stature(k),gait_style=self.gait_style(k),balance=self.player(k)['balance'],strength=self.player(k)['strength'])
 
     def abilities(self,k):
         """What it does: tired footballers have lost 11-14% of their muscle
         strength by full time (Rampinini 2011, Brownstein 2017)."""
         return dict(capacity=self.capacity(k),leap=self.leap(k),reaction=self.cue(k)[0],freshness=self.fatigue(k,3.5),wet=self.wet.get(k,0.),
-                    theatre=clamp(discipline.temptation(self.p(k),'simulation',judgement=self.eff(k,'decision')/100,composure=1.)-.5,0.,1.),
+                    theatre=clamp(discipline.temptation(self.player(k),'simulation',judgement=self.eff(k,'decision')/100,composure=1.)-.5,0.,1.),
                     **{name:clamp(self.eff(k,a)/99,0.,1.) for name,a in (('reading','anticipation'),('judgement','decision'),('bravery','bravery'))})
 
     def sweat(self,k,tempo):
@@ -134,4 +134,4 @@ class Players:
         return movement.pressure_reach(self.ball_state.position[:2], self.defensive_width, self.defensive_depth, self.eff, k, team)
 
     def anticipation(self,k):
-        return (.6*self.p(k)['decision']+.4*self.p(k)['passing'])/100
+        return (.6*self.player(k)['decision']+.4*self.player(k)['passing'])/100
