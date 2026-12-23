@@ -394,7 +394,7 @@ def towards(was,to,most):
     return tuple(a+(b-a)*most/step for a,b in zip(was,to)) if step>most else to
 
 
-def holds_off(key,player,players):
+def holds_off(key,player,players,time):
     """What its arms are meant to do; in the air one free arm also goes to a
     rival beside it that it sees or feels, as hard as it is brave, but gently
     if it thinks of the referee (estimates)."""
@@ -402,13 +402,14 @@ def holds_off(key,player,players):
     push=.5*player.bravery*(1-.4*player.judgement)
     if push<.05: return player.arms
     forward,right,_=body_frame(player.facing); arms=list(player.arms)
-    known={k for k,*_ in player.aware}
     for other,rival in players.items():
+        rival=player.pictures(other,rival,time) if other!=key else None
+        if rival is None: continue
         gap=[b-a for a,b in zip(player.position,rival.position)]; apart=math.hypot(*gap)
-        if other==key or not 0<apart<.55*player.height: continue
+        if not 0<apart<.55*player.height: continue
         ahead,across=(sum(g*v for g,v in zip(gap,way))/apart for way in (forward,right))
         n=int(across>0)
-        if arms[n] is None and abs(across)>.3 and (ahead>-.2 or other in known): arms[n]=Reach(other,push)
+        if arms[n] is None and abs(across)>.3: arms[n]=Reach(other,push)
     return tuple(arms)
 
 
@@ -417,20 +418,20 @@ def holds_off(key,player,players):
 LEAN_IN,LEAN_MESS=math.radians(16),math.radians(5)
 
 
-def leans_in(key,player,players):
+def leans_in(key,player,players,time):
     """The player tipping, as it springs, into a rival beside it that it sees
     or feels: the braver and stronger the more, the timid a little away.
     Once off the turf it has nothing to change that with."""
     jump,gait=player.jump,player.gait
     if jump is None or gait is None or not gait.hop or len(gait.hop)>2: return player
-    known={k for k,*_ in player.aware}; tips=(0.,0.)
-    near=min(((math.dist(player.position,rival.position),other) for other,rival in players.items()
-              if other!=key and (player.sees(rival) or other in known)),default=(math.inf,None))
+    tips=(0.,0.)
+    near=min(((math.dist(player.position,rival.position),rival.position) for other in players
+              if other!=key and (rival:=player.pictures(other,players[other],time)) is not None),default=(math.inf,None))
     if 0<near[0]<.6*player.height:
         strong=.5 if player.strength is None else clamp(player.strength/99,0.,1.)
         steady=(.7 if player.balance is None else clamp(player.balance/99,0.,1.))*player.freshness
         size=LEAN_IN*(1.25*player.bravery-.25)*(.4+.6*strong)*player.freshness+LEAN_MESS*(1.2-steady)*math.sin(97*jump.launched_at)
-        tips=tuple(size*(b-a)/near[0] for a,b in zip(player.position,players[near[1]].position))
+        tips=tuple(size*(b-a)/near[0] for a,b in zip(player.position,near[1]))
     return replace(player,jump=replace(jump,lean=tips))
 
 
@@ -444,7 +445,7 @@ def use_arms(players,time,dt,zones):
     means to push or pull harder than their feet and momentum can hold."""
     hands,pushes,ready={},[],{}
     for key,player in players.items():
-        arms=holds_off(key,player,players)
+        arms=holds_off(key,player,players,time)
         if arms==(None,None)==player.hands: continue
         down=player.dive is not None
         able=player.bracing*player.mass
@@ -754,11 +755,12 @@ def press_players(players, time, dt, before, limits, ball=None):
     for (a,first),(b,second) in combinations(players.items(),2):
         for key,one,rival,other in ((a,first,b,second),(b,second,a,first)):
             if one.sees(other): noticed[key,rival]=True
-            push=one.foresees(other,one.sure_of(rival,time))
+            thought=one.pictures(rival,other,time)
+            push=thought and one.foresees(thought,one.sure_of(rival,time))
             if push is not None and math.hypot(*push)>math.hypot(*awaited.get(key,(0.,0.))): awaited[key]=push
             if other.dive is not None and other.dive.launched_at<=time and one.dive is None and math.dist(one.position,other.position)<HOP_SIGHT:
                 # One on the ground in its way it goes round or over, if it saw them in time.
-                seen=next((since for k,since,last in one.aware if k==rival and time-last<.1),None)
+                seen=next((since for k,since,last,_ in one.aware if k==rival and time-last<.1),None)
                 clear=None if seen is None else one.avoids(other,lambda ahead: [(on_bone(z,s),thick(z,s)) for z in body_zones(rival,players[rival],time+ahead) for s in ((0.,) if z.axis is None else (-1.,-.5,0.,.5,1.))],max(seen,other.dive.launched_at),time,limits)
                 if clear is not None: players[key]=clear
         first,second=players[a],players[b]
@@ -859,14 +861,14 @@ def press_players(players, time, dt, before, limits, ball=None):
         if key in bent or player.bent: players[key]=replace(player,bent=bent.get(key))
     for key,rival in noticed:
         # Looked at again often enough to stay in mind.
-        if not any(k==rival and time-last<.1 for k,_,last in players[key].aware): players[key]=players[key].notices(rival,time)
+        if not any(k==rival and time-last<.1 for k,_,last,_ in players[key].aware): players[key]=players[key].notices(rival,time,players[rival].state)
     for key,push in awaited.items():
         # Touched lightly, it still tenses for the hit it knows is coming.
         sway=players[key].sway
         if sway is not None and key not in ready and math.hypot(*push)>math.hypot(*sway[4:]): players[key]=replace(players[key],sway=(*sway[:4],*push))
     out={}
     for key,player in players.items():
-        joints=zones(key); player=leans_in(key,player,players)
+        joints=zones(key); player=leans_in(key,player,players,time)
         if key in pushes or key in caught or player.sway is not None: player=replace(player.pushed(pushes.get(key,()),time,dt,caught.get(key,())),awaited=ready.get(key,(0.,0.)))
         elif key in awaited or any(player.awaited): player=replace(player,awaited=awaited.get(key,(0.,0.)))
         if key in turned or player.squared:

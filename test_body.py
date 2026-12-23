@@ -293,14 +293,15 @@ class PlayerContactTests(unittest.TestCase):
         from movement import PhysicalPlayer, PlayerIntent
         return PhysicalPlayer((x,y,vx,vy),facing,PlayerIntent(target,facing,0.,0.),mass=mass,strength=strength,balance=balance,**more)
 
-    def run_pair(self, a, b, seconds, change=None):
+    def run_pair(self, a, b, seconds, change=None, watch=(80.,10.)):
         """[(time, players, pushes on a in N)] of two players on the shared clock,
-        with their intentions as ``change`` (tick, players) leaves them."""
+        with their intentions as ``change`` (tick, players) leaves them, and
+        the ball they look at lying at ``watch``."""
         from unittest.mock import patch
         from ball import BallState, BALL_RADIUS
         from movement import PhysicalPlayer
         from physics_clock import advance_tick
-        ball,players,rows,pushed=BallState((80.,10.,BALL_RADIUS)),{'a':a,'b':b},[],PhysicalPlayer.pushed
+        ball,players,rows,pushed=BallState((*watch,BALL_RADIUS)),{'a':a,'b':b},[],PhysicalPlayer.pushed
         with patch('physics_clock.CONNECTED_LEG_GEOMETRY',True):
             for tick in range(round(seconds*240)):
                 force={}
@@ -388,17 +389,20 @@ class PlayerContactTests(unittest.TestCase):
         from movement import Reach
         back,runner=self.player(20.,34.,0.,0.,(20.,34.)),self.player(19.2,34.,3.,0.,(25.,34.))
         self.assertIsNone(back.foresees(runner,back.sure_of('a',1.)))
-        seen=back.notices('a',0.).notices('a',.7)
+        seen=back.notices('a',0.,runner.state).notices('a',.7,runner.state)
         just,later=(seen.foresees(runner,seen.sure_of('a',t))[0] for t in (.8,2.))
         self.assertGreater(just,later)                  # it fades
         self.assertGreater(later,0.)
         self.assertEqual(seen.sure_of('a',4.),0.)
-        self.assertEqual(back.notices('a',1.).sure_of('a',1.1),0.)      # no quicker than it reacts
+        self.assertEqual(back.notices('a',1.,runner.state).sure_of('a',1.1),0.)      # no quicker than it reacts
         # Someone it looked at just before moves it less than one it never saw.
-        def shifted(player):
+        def shifted(back,looks=()):
             capacity=dict(self.limits,top=2.5,side_speed=2.5,back_speed=2.5)
-            return sum(self.run_pair(self.player(x,34.,2.5,0.,(20.4,34.),capacity=capacity),player,1.3)[-1][1]['b'].position[0] for x in (18.,18.1,18.2,18.3))/4
-        self.assertLess(shifted(back.notices('a',-.4).notices('a',-.3)),shifted(back)-.05)
+            return sum(self.run_pair(self.player(x,34.,2.5,0.,(20.4,34.),capacity=capacity),looked(back,x,looks),1.3)[-1][1]['b'].position[0] for x in (18.,18.1,18.2,18.3))/4
+        def looked(back,x,looks):
+            for t in looks: back=back.notices('a',t,(x+2.5*t,34.,2.5,0.))
+            return back
+        self.assertLess(shifted(back,(-.4,-.3)),shifted(back)-.05)
         # A hand on its back tells it too.
         rows=self.run_pair(self.player(19.,34.,.8,0.,(20.6,34.),arms=(Reach('b',.1),None)),back,.7)
         first=next(t for t,p,_ in rows if any(h and h.held for h in p['a'].hands))
@@ -413,6 +417,40 @@ class PlayerContactTests(unittest.TestCase):
         # or after: touching, both give way, so a tick before it was as near as that.
         self.assertLess(gaps[-2][1],.012); self.assertGreater(min(g for t,g in gaps if t<felt-.02),.006); self.assertLessEqual(felt,first+1e-9)
         self.assertGreater(rows[-1][1]['b'].sure_of('a',rows[-1][0]),.9)
+
+    def test_a_player_sees_where_its_head_is_turned(self):
+        ahead=self.player(20.,34.,0.,0.,(20.,34.)); left=replace(ahead,gaze=(math.radians(70),0.,0.,0.))
+        at=lambda degrees: self.player(20.+5*math.cos(math.radians(degrees)),34.+5*math.sin(math.radians(degrees)),0.,0.,(20.,34.))
+        for degrees,facing,turned in ((0,True,True),(95,True,True),(140,False,True),(-60,True,False),(180,False,False)):
+            self.assertEqual((ahead.sees(at(degrees)),left.sees(at(degrees))),(facing,turned),degrees)
+
+    def test_out_of_sight_a_player_is_where_it_was_last_seen_going(self):
+        one,went=self.player(20.,34.,0.,0.,(20.,34.)),self.player(17.,34.,2.,0.,(30.,34.))
+        self.assertIsNone(one.pictures('a',went,0.))
+        knows=one.notices('a',0.,(16.,34.,2.,0.))
+        self.assertEqual(knows.pictures('a',went,.5).state,(17.,34.,2.,0.))
+        # Wherever it really went since, unseen, changes nothing.
+        for x,y,vx,vy in ((10.,34.,-6.,0.),(19.3,34.6,3.,-3.),(17.,20.,0.,-5.)):
+            really=self.player(x,y,vx,vy,(30.,34.))
+            self.assertEqual(knows.pictures('a',really,.5).state,(17.,34.,2.,0.))
+        # In sight it is as it is; forgotten, or looked for and not there, it is nowhere.
+        self.assertEqual(knows.pictures('a',self.player(24.,34.,1.,0.,(30.,34.)),.5).state,(24.,34.,1.,0.))
+        self.assertIsNone(knows.pictures('a',went,3.)); self.assertIsNone(knows.pictures('a',went,2.1))
+
+    def test_a_player_braces_for_the_run_it_saw_not_the_one_made_since(self):
+        # Seen coming, then unseen: it readies itself just the same if the runner has since stopped.
+        def readied(runner):
+            back=self.player(20.,34.,0.,0.,(20.,34.)).notices('a',-.5,(16.6,34.,4.,0.)).notices('a',-.1,(18.2,34.,4.,0.))
+            return [p['b'].awaited for _,p,_ in self.run_pair(runner,back,.12)]
+        came,stopped=readied(self.player(18.6,34.,4.,0.,(30.,34.))),readied(self.player(17.,34.,0.,0.,(17.,34.)))
+        self.assertTrue(any(map(any,came))); self.assertEqual(came,stopped)
+
+    def test_a_player_watching_the_ball_is_readier_for_a_bump_from_that_side(self):
+        def readied(watch):
+            capacity=dict(self.limits,top=2.4,side_speed=2.4,back_speed=2.4)
+            rows=self.run_pair(self.player(20.,34.,0.,0.,(20.,34.),math.pi/2),self.player(22.06,34.05,-2.4,0.,(19.9,34.05),math.pi,capacity=capacity),.6,watch=watch)
+            return max(math.hypot(*p['a'].awaited) for _,p,_ in rows)
+        self.assertGreater(readied((35.,40.)),1.1*readied((5.,40.)))
 
     def test_leaning_into_a_push_holds_more_ground(self):
         from movement import BodyPose
@@ -955,7 +993,8 @@ class PlayerContactTests(unittest.TestCase):
             slider=plan_ground_touch(BallState((20.3,33.9,BALL_RADIUS)),slider,'a',(1.,0.),action='tackle_contact',quality=.75,delay=.02,
                                      limits=self.limits,time_origin=0.,surface=DEFAULT_SURFACE,technique='sliding',trail=trail,drive=drive)
         self.assertIsNotNone(slider.dive)
-        rows=self.run_pair(slider,other,1.4)
+        # (It sees the slide come: that is where the ball is.)
+        rows=self.run_pair(slider,other,1.4,watch=(10.,34.))
         return (any(p['b'].dive for _,p,_ in rows),any(all(f.lift is not None or f.caught is not None for f in legs) and any(f.caught is not None for f in legs)
                     for _,p,_ in rows for legs in [(p['b'].gait.left,p['b'].gait.right)]),
                 max(math.hypot(*p['a'].state[2:]) for _,p,_ in rows))

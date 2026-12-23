@@ -1529,21 +1529,32 @@ class PhysicalPlayer:
         return self.freshness*limit
 
     def sees(self, other):
-        ahead=[b-a for a,b in zip(self.position,other.position)]
-        return ahead[0]*math.cos(self.facing)+ahead[1]*math.sin(self.facing)>math.hypot(*ahead)*math.cos(FIELD_OF_VIEW)
+        """Whether ``other`` is in view of its eyes, which go with its head."""
+        ahead=[b-a for a,b in zip(self.position,other.position)]; way=self.facing if self.gaze is None else self.gaze[0]
+        return ahead[0]*math.cos(way)+ahead[1]*math.sin(way)>math.hypot(*ahead)*math.cos(FIELD_OF_VIEW)
 
-    def notices(self, key, time):
-        """This player, having seen or felt ``key`` at ``time``."""
-        since=next((s for k,s,last in self.aware if k==key and time-last<MEMORY),time)
-        return replace(self,aware=(*(a for a in self.aware if a[0]!=key and time-a[2]<MEMORY),(key,since,time)))
+    def notices(self, key, time, state):
+        """This player, having seen or felt ``key`` at ``time``, where and going as ``state`` has it."""
+        since=next((s for k,s,last,_ in self.aware if k==key and time-last<MEMORY),time)
+        return replace(self,aware=(*(a for a in self.aware if a[0]!=key and time-a[2]<MEMORY),(key,since,time,state)))
+
+    def pictures(self, key, other, time):
+        """``other`` where this player has it in mind: as it is, in view; else
+        gone on as when last seen or felt; or None, not known or not there
+        where it looks for it."""
+        if self.sees(other): return other
+        last,(x,y,vx,vy)=next(((last,state) for k,_,last,state in self.aware if k==key),(-math.inf,other.state))
+        if time-last>=MEMORY: return None
+        other=replace(other,state=(x+vx*(time-last),y+vy*(time-last),vx,vy))
+        return None if self.sees(other) else other
 
     def sure_of(self, key, time):
         """How surely (0-1) it knows, unseen, where ``key`` is: what it saw or
         felt takes its reaction time to tell it anything, and fades."""
-        return next((max(0.,1-(time-last)/MEMORY) for k,since,last in self.aware if k==key and time-since>=self.reaction),0.)
+        return next((max(0.,1-(time-last)/MEMORY) for k,since,last,_ in self.aware if k==key and time-since>=self.reaction),0.)
 
     def foresees(self, other, sure=0.):
-        """The push it gets ready for from ``other`` if it sees them about to
+        """The push it gets ready for from ``other``, as it ``pictures`` it, if it sees them about to
         collide (Santos et al. 2010), or is ``sure`` of them unseen, or None."""
         gap=[b-a for a,b in zip(self.position,other.position)]
         travel=[b-a for a,b in zip(self.state[2:],other.state[2:])]

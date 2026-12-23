@@ -184,8 +184,7 @@ come from a stand-in runner. They show what matters, not match numbers.
 - Looking round is a real head turn on the real neck, so it takes time and he misses things
   while he does it.
 - Far away or at the edge of his view, he knows roughly where someone is, not exactly.
-- **Reuse:** `sees`, `use_neck`, `look_round`, `gaze`. `sees` must follow the head; today it
-  follows the body.
+- **Reuse:** `sees`, `use_neck`, `look_round`, `gaze`. `sees` now follows the head.
 
 How often players look round has been measured in Premier League matches: 0.44 times a
 second on average, with central midfielders and centre-backs most and forwards least [21]. This one is
@@ -197,8 +196,7 @@ looking more is not a superpower. What he does with it matters.
 - For each player: where, which way, how fast, and **when he last saw him**.
 - It gets less certain with time. It is never quietly refreshed from the real world.
 - He can also know from a touch, or a teammate's shout.
-- **Reuse:** `aware`, `notices`, `sure_of`. They hold when, but not where. That is the one
-  thing to add.
+- **Reuse:** `aware`, `notices`, `sure_of`. They now hold where as well as when.
 
 ### 3. Prediction
 
@@ -332,13 +330,20 @@ a change in how they are counted.
 
 | Step | What | Deletes (numbers from the table above) | What you'd see |
 |---|---|---|---|
-| a | Eyes follow the head; remember where people were | 13, 14 | A defender caught by a runner behind him |
+| ~~a~~ done | Eyes follow the head; remember where people were | 13, 14 | A bump from the blind side knocks him over |
+| a2 | Glances round on the neck, when it is safe | - | Checking his shoulder before the ball comes |
 | b | Simple guesses replace the perfect forecast for chases, each player for himself | 1, 3, 4, 5, 6, 7 | Overrunning a pass that dies |
 | c | Surprise, adjust, give up | One plan for the whole pass | Setting off, then pulling out |
 | d | Can I / should I | 8, 12 | Last man holds, striker gambles |
 | e | Reading the kicker, with wrong guesses | Anticipation and decisions in `cue` | Stepping in early, or sold the wrong way |
 | f | Passers use their own picture | 9, 10, 11; vision and composure in `route_value` | A pass to someone who can't reach it |
 | g | Keepers use their own picture | 2 | Coming for a cross and not getting there |
+
+Step a is in `sees`, `notices` and `pictures` (`movement.py`). `pictures` gives one player's
+own idea of another, and the later steps ask it too. It works only with the full body switched
+on, since the usual body has no neck. So far it changes bracing, leaning in and fending off in
+the air; passing and chasing still know everything until steps b to f. Seeing through other
+bodies is still allowed.
 
 Steps b and c go in together if b alone leaves players running to the wrong place.
 

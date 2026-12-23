@@ -132,14 +132,14 @@ def burst(u=3.,into=1.,c=2.5,T=.45):
     p=body(ath(),20+into*T,33.9-u*T,-into,u,(20-into*.5,33.9+u*.35),pi/2); p=pose(p,(.12,-.2),.1)
     b=body(ath(),20-.45-c*T,34,c,0,(20.9,34),0.); b=replace(b,capacity={**b.capacity,'top':c,'side_speed':c,'back_speed':c})
     return dict(a=ph(p,.35,'a'),b=ph(b,.6,'b'))
-def far3(rows): return [(t,p,BallState((80.,10.,BALL_RADIUS))) for t,p,_ in rows]
-def BP(v,un=0):
+def far3(rows,at=(80.,10.)): return [(t,p,BallState((*at,BALL_RADIUS))) for t,p,_ in rows]
+def BP(v,un=0,watch=(80.,10.)):
     a=PLAYER(20.,34.,0.,0.,(20.,34.),pi/2); b=PLAYER(20.62+v*.6,34.05,-v,0.,(19.9,34.05),pi,mass=76.01); b=replace(b,capacity=dict(TEST.limits,top=v,side_speed=min(v,4.5),back_speed=min(v,5.5)))
     if un: a=replace(a,reaction=9.)
     # (it knows nothing of the runner, but its feet react as anyone's do)
     if un:
         import movement; movement.PhysicalPlayer.foresees=(lambda o:lambda s,other,sure=0.:None if s.mass==76. else o(s,other,sure))(movement.PhysicalPlayer.foresees); a=replace(a,reaction=.28)
-    return far3(TEST.run_pair(a,b,2.))
+    return far3(TEST.run_pair(a,b,2.,watch=watch),watch)
 def BR():
     a=PLAYER(20.,34.,5.,0.,(60.,34.)); b=PLAYER(20.1,35.7,5.,-2.5,(29.,29.),mass=76.01)
     return far3(TEST.run_pair(a,b,2.))
@@ -169,6 +169,8 @@ SCN={
  'arm_shove':('Two-handed shove in the back','Pusher','Opponent',lambda:runl('x',1.4,pl=AS['shove'](),ball=far(80.,10.)),-60,(-.1,.6)),
  'arm_shirt':('Pulling a runner back by the shirt','Holder','Runner',lambda:runl('x',1.6,pl=AS['shirt'](),ball=far(80.,10.)),-60,(-.1,.9)),
  'arm_hold':('Holding a player who tries to run off','Marker','Runner',lambda:runl('x',1.6,pl=AS['hold'](),ball=far(80.,10.),change=lambda n,pl:{**pl,'b':pl['b'].target((30.,34.),0.,n/240,0.)} if n==72 else pl),-60,(-.1,1.1)),
+ 'bump_seen':('Bumped at 2.4 m/s from the side the ball is on','Bumped player','Runner',lambda:BP(2.4,watch=(35.,40.)),-65,(.25,1.45)),
+ 'bump_unseen':('The same bump, watching a ball on the other side','Bumped player','Runner',lambda:BP(2.4,watch=(5.,40.)),-65,(-.65,.55)),
  'bump_side':('Unaware, bumped from the side at 1.8 m/s: on the edge of falling','Bumped player','Runner',lambda:BP(1.8,un=1),-65,(-.1,.75)),
  'bump_fall':('Unaware, hit from the side at 4 m/s: goes down','Bumped player','Runner',lambda:BP(4.,un=1),-65,(-.1,.6)),
  'bump_run':('Running, shoulder-barged from the side','Bumped player','Runner',lambda:BR(),-25,(-.1,.85)),
