@@ -289,7 +289,7 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
         fallen=None
         if player.dive is not None and player.dive.fall and player.gait is not None:
             dive,over=player.dive,player.dive.angle(time)
-            held=max(0.,1-5*dive.laid_out(time))
+            held=max(0.,1-5*abs(dive.laid_out(time)))
             fallen=over*sum(a*b for a,b in zip(forward,dive.direction)),held,dive.loose(time)
         tilt=current_pelvis(player.gait,math.hypot(*player.stride_velocity),player.height)[1] if player.gait is not None and player.dive is None else 0.
         for side in ("left", "right"):
