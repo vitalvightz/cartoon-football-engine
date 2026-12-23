@@ -865,14 +865,28 @@ Open:
 
 Of 138 contact, arm, shape and jump tests 5 fail, 9 before. Bumps at 1.3 m/s: 2 falls of 32 (1 before the friction). A square 1.6 m/s hit turns the one hit .13 rad/s on average over 8 strides (`Mainn` .24), one 20 cm to a side .70 and -.92 (.75 and -.63); single strides still vary far more than on `Mainn` (-1.1 to .7 for the square one).
 
-Still failing: a fall's fastest part (24 m/s, limit 20), a slide seen early (also on `Mainn`), the square hit over the test's 4 strides, an overpowered shielder's ground, and one start of sliding past (over 16 starts friction costs .35 m, `Mainn` .67).
+Still failing: a fall's fastest part (24 m/s, limit 20), a slide seen early (also on `Mainn`) and an overpowered shielder's ground.
+
+The sliding and off-centre tests now average over 8 starts, with the limits they had. Each start (m ahead 1.4 s on; peak turn, rad/s):
+
+- Sliding past, frictionless then real, from (x, y): (19.2, -.25) .52 .17; (19.3, -.25) 1.15 .56; (19.2, -.2) -.08 -.28; (19.3, -.2) .63 -.34; (19.2, .2) .50 -.08; (19.3, .2) -.11 -.18; (19.2, .25) 1.12 .81; (19.3, .25) 1.16 -.09. Mean .61 and .07. Real friction holds it back in all 8, but from two starts it is stuck without any.
+- Hit 20 cm to one side: .27 -.95 2.85 -1.27 1.93 1.11 .40 1.23, mean .70: two of 8 turn the wrong way. Square: -1.13 .70 -.29 -.16 -.98 -.18 .66 .33, mean -.13. To the other side: -.92 -.89 -.96 -1.10 -.16 -1.76 -.99 -.59, mean -.92.
+
+`HIP_HOLDS` is 3 N m a kg: 394 professional footballers held 3.0 +- .6 inwards and 2.6 +- .4 outwards (Mosler et al. 2017, doi 10.1016/j.jsams.2016.05.010). Forwards and back it is taken as the same (estimate).
+
+### Feet that are passed over
+
+A planted foot was lifted before the body's midline passed it. That rule (`crosses`) is gone: it stays while its leg reaches. Over 16 movements each way (shuffles, diagonals, backpedalling, cuts, starts, stops, runs) nobody fell and ground covered changed by up to .25 m. Two tests miss: a shuffle's foot goes 20.08 m/s (limit 20), and seeing a hit from behind saves 3.6 cm of ground (5 asked).
+
+Feet still land on their own side. With that dropped too, a shuffle covers 24% more ground, but the legs go up to 9 cm into each other, feet reach 113 m/s and a 45 degree cut fell: a crossover step needs a swing that goes round the standing leg first.
+
+### Arms and obstacles, measured
+
+- Arms: in none of the 16 movements were both flared alike. Knocked from its side, one arm goes out about 40 degrees and the other 20.
+- Going round someone (`yields`) does not work forwards: walking, jogging or running at one who stands in the way, it touched them 3 times of 3, and fell 7 of 12. It works sideways (1 of 3).
 
 ### Bracing in every direction, not in yet
 
-What planted feet can give (`_gives`), over every stance: about 700 N from the front (a foot .5 m behind, hips .1-.3 m lower, leaning in), 710 from behind (a foot .6-.7 m ahead, hips .2 lower) and 640-680 from the side (feet .45 m out, hips .2-.3 lower). So the stance is right for every direction, and what failed is getting into it. Tried on a copy, with `side` in `_set_for_it` and `_met` set to 1:
+Commit 49ec206 (reverted) sets a player for a push from any side: `side` is gone, its own step no longer counts against its stance, the foot the push will be held on goes first, feet that already hold a push are not set again, and one that is holding is not lifted. Holds 450 N from in front and behind (375 before) and 525 from the side; 6 of 60 knocks it sees coming fell it (14 before). Knocks it does not see fell it as often as on `Mainn`.
 
-- `steady` counts standing on one foot to step into the stance as being off balance, so the step falls short and is taken again as the push lands. Counting `imbalance` only while there is `sway` cures it: 375 N from the front moves it .2 m, was 2.7.
-- `misplaced` looks at the brace so far, not the one meant (`self.brace`), and sends the wrong foot first. The foot the push will be held on has to go first: 450 N from behind moves it .07 m, was a fall.
-- `lift_feet` lifts a foot that is `holding` once the body is far enough from it.
-
-Together: 8 of 60 sudden knocks fell it, was 14; none from behind. But 12 of 258 tests failed, among them how hard a hit topples it, and a holding foot is still lifted when its leg runs out (525 N from the side falls, held before).
+Not in because players leaning on each other come out worse: the stronger no longer wins a long push, a running shove moves nobody further than a standing one, and one who sees a hit from behind is moved further than one who does not. None of its edits does that alone.
