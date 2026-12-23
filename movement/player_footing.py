@@ -75,6 +75,17 @@ class Footing:
         reach past it, and it can stand."""
         return -GRAVITY*load*max(foothold(gait,side,along,self.position,self.facing,self.height,self.offset) for side,_ in SIDES)
 
+    def _shoving(self, after, dt):
+        """``after`` this tick's own movement: as it goes in to shove a body, it
+        does not brake with its legs what it drives on with its hands."""
+        means=max((min(1.,want.push) for want in self.arms if want),default=0.); size=math.hypot(*self.awaited)
+        if means<=0 or not size: return after
+        way=[-a/size for a in self.awaited]
+        slows=sum((v-u)*w for u,v,w in zip(self.state[2:],after.state[2:],way))
+        if slows>=0 or sum(v*w for v,w in zip(self.state[2:],way))<=0: return after
+        x,y,vx,vy=after.state; dx,dy=(-means*slows*w for w in way)
+        return replace(after,state=(x+dx*dt/2,y+dy*dt/2,vx+dx,vy+dy))
+
     def _pushed_off(self, after, dt):
         """``after`` this tick's own movement, moved no harder than the planted
         feet can push from where they stand: along its travel, and across it.

@@ -485,6 +485,14 @@ Conditions not matched: gate crossings are read at the body's centre, not the
 beam; surfaces are the model's dry turf; Lin's deceleration is measured from the
 last moment within 1% of approach speed to under 0.7 m/s.
 
+B4's condition was corrected on 2026-12-23, before running it: the study's handle was
+fixed, and the test had pushed a free player. It now pushes one held where it stands;
+rating and range are as before. Result: 332 N, over the range (inside the men's own
+145-357 N), so the test fails. The code before this work gives 319 N under the same
+condition: its earlier pass, 275 N, came of stopping the clock at 1.2 s as the push still
+rose. Over 2.4 s a rating of 30 averages more than one of 95: how far back its foot
+stands sets the push, not its strength.
+
 B7 was corrected later the same day; before that it compared the far leg's share with a
 rating of 90.
 

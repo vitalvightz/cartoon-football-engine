@@ -127,7 +127,7 @@ class PhysicalPlayer(Awareness, Balance, Footing, Springing, Falling, Striding):
                 intent=self.swerve[0] if self.swerve is not None and self.swerve[0].ready_at<=start<self.swerve[1] else after.active
                 meant,*_=step_reacting_player(self.state,self.facing,intent,None,start,STEP_TIME,**strides)
                 wants=tuple((v-u)/STEP_TIME for u,v in zip(self.state[2:],meant[2:]))
-                after=self._pushed_off(self._shifted(after,end-start),end-start)
+                after=self._pushed_off(self._shifted(self._shoving(after,end-start),end-start),end-start)
             heading=None
             if self.dive is None and not self.airborne(start):
                 # It turns over its boots, and steps round to where it means to face.
