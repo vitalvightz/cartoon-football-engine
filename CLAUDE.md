@@ -29,6 +29,7 @@ Use plugins selectively, only where a task needs them:
 - Inspect actual simulated movements in slow motion and from multiple angles where necessary.
 - Investigate unrealistic movement even when tests pass.
 - Avoid cosmetic corrections that conceal physical flaws.
+- The goal is realistic football simulation, not perfect human biomechanics. Minor imperfections, negligible numerical deviations and very rare physical edge cases are acceptable if fixing them would cost disproportionate time, complexity or performance. Prioritise issues by frequency, severity, visible realism, gameplay impact and computational cost. This never excuses recurring faults, major physical inaccuracies or meaningful regressions.
 
 ## Testing and Calibration
 
