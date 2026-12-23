@@ -82,7 +82,7 @@ Lines of Python on the live branch (`68b9cbc`). This is what gets replaced, not 
 | 6c | One player's tick | `movement/`: `player*`, `pose`, `jump`, `dive`, `hands` | 1,860 |
 | 6d | Collisions | `physics/`: `contacts`, `solid`, `arms`, `hands`, `falling`, `dives` | 1,540 |
 | 7a | Ball | `ball/` except `paths` and `__init__` | 1,650 |
-| 7b | The simulation loop, and what players do with the ball | `physics/`: the rest except `constants`, `frame`, `settings` | 2,130 |
+| 7b | The simulation loop, and what players do with the ball | `physics/`: the rest except `constants`, `frame`, `settings` | 1,890 |
 | 10 | Decisions and match flow, redesigned | `match/`, `passing`, `defending`, `duels`, `tactics` | 3,350 |
 
 - **Body parts come early.** Collisions use the body-part shape in `ball/contact.py`, so that shape and its touching tests move in 6b, ahead of the rest of the ball.
