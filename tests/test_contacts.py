@@ -188,12 +188,12 @@ class PlayerContactTests(unittest.TestCase):
             ground+=(20.-rows[-1][1]['a'].position[0])/len(starts); falls+=bool(self.falls(rows,'a'))
         return ground,falls
 
-    def test_one_who_sees_a_push_coming_from_its_side_sets_low_and_apart_along_it(self):
+    def test_one_who_sees_a_push_coming_sets_low_and_apart_along_it(self):
         from ball import BallState, BALL_RADIUS
         from body import HIP
         from physics import advance_tick, with_gait
         with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
-            for facing in (math.pi/2,-math.pi/2):
+            for facing in (0.,math.pi/2,math.pi,-math.pi/2):
                 p=with_gait('a',self.player(20.,34.,0.,0.,(20.,34.),facing),0.); ball=BallState((80.,10.,BALL_RADIUS)); stood=p.lowered
                 for _ in range(200):
                     ball,out,_=advance_tick(ball,{'a':replace(p,awaited=(-4.,0.))},limits=self.limits,body_contacts=True); p=out['a']
@@ -202,6 +202,21 @@ class PlayerContactTests(unittest.TestCase):
                 self.assertGreater(abs(feet[0]-feet[1]),.15,facing)     # one foot further out along the push
                 self.assertGreater(min(feet),-HIP*p.height,facing)      # neither beyond its leg
                 self.assertFalse(p.dive)
+
+    def test_one_set_for_a_hard_push_holds_it_from_any_side(self):
+        from ball import BallState, BALL_RADIUS
+        from physics import advance_tick, with_gait
+        dt=1/240
+        with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+            for facing in (0.,math.pi/2,math.pi,-math.pi/2):
+                p=with_gait('a',self.player(20.,34.,0.,0.,(20.,34.),facing),0.); ball=BallState((80.,10.,BALL_RADIUS))
+                for n in range(300):
+                    force=400.*min(1.,max(0.,n*dt-.5)/.15)
+                    if n*dt<.5: p=replace(p,awaited=(-400/p.mass,0.))        # it sees it coming
+                    ball,out,_=advance_tick(ball,{'a':p},limits=self.limits,body_contacts=True); p=out['a']
+                    if force: p=p.pushed([((-force*dt,0.),1.25,0.)],n*dt,dt)
+                    self.assertFalse(p.dive,(facing,n*dt))
+                self.assertLess(20.-p.position[0],.4,facing)
 
     def test_a_foot_about_to_come_down_on_something_lands_clear_of_it(self):
         from body import SIDES, landing_point, _rate, steady_gait
@@ -269,16 +284,20 @@ class PlayerContactTests(unittest.TestCase):
 
     def test_bodies_drag_on_each_other_as_they_slide_past(self):
         from unittest.mock import patch
-        def round_the_back(grip):  # the same for skin and cloth
+        def round_the_back(grip,x,y):  # the same for skin and cloth
             with swap(physics,SKIN_GRIP=(grip,)*2,CLOTH_GRIP=(grip,)*2):
-                rows=self.run_pair(self.player(19.3,34.2,1.,0.,(21.6,34.1)),self.player(20.,34.,0.,0.,(20.,34.)),1.4)
+                rows=self.run_pair(self.player(x,34.+y,1.,0.,(21.6,34.+y/2)),self.player(20.,34.,0.,0.,(20.,34.)),1.4)
             for _,_,forces in rows:
                 pushed=[f[0] for f in forces]
                 if len(pushed)==2: self.assertLess(math.hypot(*map(sum,zip(*pushed))),1e-6)
-            return rows[-1][1]
-        slick,real=round_the_back(0.),round_the_back(.5)
-        ahead=lambda p: p['a'].position[0]-p['b'].position[0]
-        self.assertGreater(ahead(slick),ahead(real)+.2)
+            return rows[-1][1]['a'].position[0]-rows[-1][1]['b'].position[0]
+        # Which strides they meet in sways a single pass, so it is on average
+        # over how squarely they meet, on either side.
+        starts=[(x,y) for y in (-.25,-.2,.2,.25) for x in (19.2,19.3)]
+        ahead={grip:[round_the_back(grip,*start) for start in starts] for grip in (0.,.5)}
+        each='; '.join(f'{start}: slick {a:.2f}, real {b:.2f}' for start,a,b in zip(starts,ahead[0.],ahead[.5]))
+        slick,real=(sum(v)/len(v) for v in ahead.values())
+        self.assertGreater(slick,real+.2,each)
 
     def test_the_stronger_player_wins_a_sustained_push(self):
         # They walk into each other, get their feet back and lean in; one that
@@ -330,16 +349,17 @@ class PlayerContactTests(unittest.TestCase):
             # On average over the strides they meet in: the arms and legs of
             # any one of them add a turn of their own.
             peaks=[]
-            for step in range(4):
-                still,walk=(steady_gait(at,(v,0.),facing,1.8,phase/4,0.) for at,v,facing,phase in (((20.,34.),0.,math.pi,step),((18.9,34.+across),1.6,0.,step*3%4)))
+            for step in range(8):
+                still,walk=(steady_gait(at,(v,0.),facing,1.8,phase/8,0.) for at,v,facing,phase in (((20.,34.),0.,math.pi,step),((18.9,34.+across),1.6,0.,step*3%8)))
                 rows=self.run_pair(self.player(20.,34.,0.,0.,(20.,34.),math.pi,gait=still),self.player(18.9,34.+across,1.6,0.,(20.1,34.+across),grip=.1,gait=walk),1.)
                 self.assertEqual(self.falls(rows,'a'),[])
                 peaks.append(max((p['a'].spin for _,p,_ in rows),key=abs))
+            each[across]=[round(p,2) for p in peaks]
             return sum(peaks)/len(peaks)
-        right,middle,left=(turned(y) for y in (-.2,0.,.2))
+        each={}; right,middle,left=(turned(y) for y in (-.2,0.,.2))
         # Hit on one side or the other, it turns one way or the other.
-        self.assertGreater(right,.5); self.assertLess(left,-.5)
-        self.assertLess(abs(middle),min(right,-left)/2)
+        self.assertGreater(right,.5,each); self.assertLess(left,-.5,each)
+        self.assertLess(abs(middle),min(right,-left)/2,each)
         # Its boots stop a turn within a fraction of a second.
         spun=self.run_pair(self.player(20.,34.,0.,0.,(20.,34.),spin=5.),self.player(30.,34.,0.,0.,(30.,34.)),.4)
         self.assertGreater(max(p['a'].facing for _,p,_ in spun),math.radians(10))

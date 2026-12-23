@@ -136,9 +136,6 @@ class Balance:
         if not push or self.jump is not None or self.dive is not None or self.gait is None: return (0.,)*6
         forward,right,_=body_frame(self.facing)
         x,y=(ax*forward[0]+ay*forward[1],-(ax*right[0]+ay*right[1]))
-        # Only as far as the push comes from its side: against one from in front
-        # or behind, its planted feet give more from where its step puts them.
-        side=(y/push)**2
         speed=math.hypot(*self.state[2:]); size=self.height*HIP
         bend=SET_KNEES*min(1.,push*GRAVITY/self.bracing)
         # As low as knees bent so far, on legs slanting against it, carry the
@@ -147,7 +144,7 @@ class Balance:
         low=size*(1-max(math.cos(SET_LOWEST/2),math.cos(bend/2)/math.hypot(1.,push)))*(1-.7*min(1.,speed/JOG_SPEED))
         # Its stride, once it has one, places its feet. Going over, it is as
         # low as it had got, and steps to save itself, not to set itself.
-        still=max(0.,1-speed/JOG_SPEED); steady=max(0.,1-2*self.imbalance)*side; sets=still*steady
+        still=max(0.,1-speed/JOG_SPEED); steady=max(0.,1-2*self.imbalance*bool(self.sway)); sets=still*steady
         has=self.gait.posture
         # It leans over its knees, but not the way a push from behind sends it.
         lean=bend/2*still*min(1.,1+x/push)
