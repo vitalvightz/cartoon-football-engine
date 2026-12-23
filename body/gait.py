@@ -547,8 +547,9 @@ class GaitTick:
         """Whether it stands on both feet and its speed does not carry it off them
         (XcoM), slow as it is or slowing as hard as it means to."""
         if self.moves_to is None or self.pressed or not self.speed or any(f.lift is not None for f in self.feet.values()): return False
-        # (On a foot further behind than a stride leaves it, its legs only slide apart.)
-        if any(self.used(side, foot) > self.behind_end(side) and not self.drives(side) for side, foot in self.feet.items()): return False
+        # (On a foot further back than a stride leaves it, its legs only slide apart; one out to its side holds.)
+        forward, _ = _frame(self.facing)
+        if any(sum((p-a)*f for p,a,f in zip(self.position, foot.anchor, forward)) > self.behind_end(side) and not self.drives(side) for side, foot in self.feet.items()): return False
         way = tuple(v/self.speed for v in self.velocity)
         if self.speed >= WALKS_IN and not (sum(w*a for w,a in zip(way, self.wants or (0., 0.))) < 0 and self.gives(self.gait.means)): return False
         return footing(replace(self.gait, **self.feet), way, self.position, self.facing, self.height, self.moves_to) > 0
