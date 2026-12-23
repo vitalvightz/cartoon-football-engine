@@ -37,7 +37,8 @@ FLESH = dict(torso=.035,chest=.035,thigh=.035,arm=.02,shin=.012,foot=.01,hand=.0
 BENDS = .1,.3
 # What an arm and a leg weigh as felt at the hand and foot, of the body's (the leg: Winter; the arm: estimate).
 LIMB_MASS = dict(arm=.03,leg=.06)
-# What the hip's muscles hold, N m a kg: about 2-3 in trained men, whichever way (estimate).
+# What the hip's muscles hold, N m a kg: 3.0 +- .6 inwards, 2.6 +- .4 outwards in
+# 394 professional footballers (Mosler et al. 2017); taken as the same forwards and back (estimate).
 HIP_HOLDS=3.
 
 
