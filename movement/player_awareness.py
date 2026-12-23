@@ -6,7 +6,7 @@ from utils import GRAVITY, clamp
 from .pose import body_frame
 from .jump import HOP_SPARE
 from .stepping import BACK_ACCEL_SHARE, PlayerIntent
-from .traits import BODY_WIDTH, DREAD, FIELD_OF_VIEW, HOP_BALANCE, HOP_BERTH, HOP_TUCK, LIGHT_TOUCH, MEMORY, READY, STEP_TIME, STEPS_ASIDE, SWERVES, SWERVE_BERTH
+from .traits import BODY_WIDTH, DREAD, FIELD_OF_VIEW, HOP_BALANCE, HOP_BERTH, HOP_TUCK, LIGHT_TOUCH, MEMORY, READY, ROUND_AGAIN, ROUND_AHEAD, ROUND_BERTH, ROUND_SPEEDS, ROUND_WAYS, STEP_TIME, STEPS_ASIDE, SWERVES, SWERVE_BERTH
 
 
 def _off(point, a, b):
@@ -39,6 +39,9 @@ class Awareness:
         gap=[b-a for a,b in zip(self.position,other.position)]
         travel=[b-a for a,b in zip(self.state[2:],other.state[2:])]
         apart,speed=math.hypot(*gap),math.hypot(*travel)
+        if self.swerve is not None and self.swerve[0].arrival and apart>STEP_TIME*speed:
+            # Going round something, it is where that takes it that counts, while a step can still change it.
+            travel=[b-a for a,b in zip(self.swerve[0].arrival,other.state[2:])]; speed=math.hypot(*travel)
         if self.sway is not None and math.hypot(*self.sway[:2])>LIGHT_TOUCH or self.dive is not None or not apart or not speed: return None
         until=-(gap[0]*travel[0]+gap[1]*travel[1])/speed**2
         miss=abs(gap[0]*travel[1]-gap[1]*travel[0])/speed
@@ -123,6 +126,51 @@ class Awareness:
         around=self._round(under,times,way,time,{**limits,**(self.capacity or {})},min(most,up) if clears else most)
         if around is not None: return replace(self,swerve=around)
         return over if up<=most else None
+
+    def goes_round(self, others, time, limits):
+        """This player, set to keep clear of ``others`` (their x, y and
+        velocity) on the way to where it is going, or as it was.
+
+        It takes the velocity nearest the one it wants that its feet can bring
+        it to in time to pass them all, or else the one that keeps it furthest
+        from them, and looks again a step later."""
+        gait,(x,y),(vx,vy)=self.gait,self.position,self.state[2:]
+        if gait is None or gait.hop or self.dive is not None or self.jump is not None or self.control is not None or self.imbalance>HOP_BALANCE: return self
+        if self.swerve is not None and time<self.swerve[1]: return self
+        limits={**limits,**(self.capacity or {})}; speed=math.hypot(vx,vy)
+        tx,ty=(b-a for a,b in zip(self.position,self.active.target)); far=math.hypot(tx,ty)
+        if far<.1 or self.active.ready_at>time: return self
+        pace=min(max(speed,1.),far/STEP_TIME); wants=tx/far*pace,ty/far*pace
+        _,_,duty=gait_timing(speed,self.height,gait.style)
+        # Its feet push only while they are down, and to the side only the outer one does.
+        aside=min(limits['accel'],limits.get('lateral_accel') or limits['accel'])*min(1.,duty)
+        along=limits['brake']*min(1.,2*duty)
+        ux,uy=(vx/speed,vy/speed) if speed>.3 else (tx/far,ty/far)
+        berth=ROUND_BERTH*self.height
+        near=[(ox-x,oy-y,wx,wy,min(berth,math.hypot(ox-x,oy-y)-.02)) for ox,oy,wx,wy in others]
+        times=[n*.1 for n in range(1,1+round(min(ROUND_AHEAD,far/pace)*10))]
+        def spare(gx,gy):
+            # The least it passes them by, past what it means to.
+            cx,cy=gx-vx,gy-vy; takes=max(1e-6,math.hypot((cx*ux+cy*uy)/along,(cx*uy-cy*ux)/aside)); least=math.inf
+            for t in times:
+                gone=t*t/2/takes if t<takes else t-takes/2
+                px,py=vx*t+cx*gone,vy*t+cy*gone
+                for ox,oy,wx,wy,room in near: least=min(least,math.hypot(ox+wx*t-px,oy+wy*t-py)-room)
+            return least
+        if spare(*wants)>=0: return replace(self,swerve=None) if self.swerve is not None else self
+        ways=[(0.,0.)]+[(share*(wants[0]*math.cos(a)-wants[1]*math.sin(a)),share*(wants[0]*math.sin(a)+wants[1]*math.cos(a)))
+                        for share in ROUND_SPEEDS for way in ROUND_WAYS for a in {math.radians(way),-math.radians(way)}]
+        best=None
+        for goes in sorted(ways,key=lambda way: math.dist(way,wants)):
+            room=spare(*goes)
+            if best is None or room>best[0]: best=room,goes
+            if room>=0: break
+        gx,gy=best[1]; size=math.hypot(gx,gy)
+        # Running on, it curves round; sideways on or going back it stays so.
+        facing=math.atan2(gy,gx) if size and gx*math.cos(self.facing)+gy*math.sin(self.facing)>.5*size else self.facing
+        stop=speed/2/along
+        target=(x+2*gx,y+2*gy) if size else (x+vx*stop,y+vy*stop)
+        return replace(self,swerve=(PlayerIntent(tuple(min(most,max(0.,p)) for p,most in zip(target,(105.,68.))),facing,time,0.,arrival=(gx,gy) if size else None),time+ROUND_AGAIN))
 
     def _round(self, under, times, way, time, limits, most):
         """(intent, until when) of the least change of velocity that keeps it

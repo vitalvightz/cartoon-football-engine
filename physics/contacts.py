@@ -453,12 +453,18 @@ class Press:
             push=one.foresees(other,one.sure_of(rival,self.time))
             if push is not None and math.hypot(*push)>math.hypot(*self.awaited.get(key,(0.,0.))): self.awaited[key]=push
             down=other.dive is not None and other.dive.launched_at<=self.time
-            if (down or one.active.yields and other.dive is None) and one.dive is None and math.dist(one.position,other.position)<HOP_SIGHT:
-                # One on the ground in its way it goes round or over, if it saw them in time;
-                # one on its feet it goes round, if it means to.
+            if down and one.dive is None and math.dist(one.position,other.position)<HOP_SIGHT:
+                # One on the ground in its way it goes round or over, if it saw them in time.
                 seen=next((since for k,since,last in one.aware if k==rival and self.time-last<.1),None)
                 clear=None if seen is None else one.avoids(other,lambda ahead: [(on_bone(z,s),thick(z,s)) for z in body_zones(rival,self.players[rival],self.time+ahead) for s in ((0.,) if z.axis is None else (-1.,-.5,0.,.5,1.))],max(seen,other.dive.launched_at) if down else seen,self.time,self.limits)
                 if clear is not None: self.players[key]=clear
+
+    def go_round(self):
+        """Those not out to challenge anyone keep clear of all they have seen on their feet."""
+        for key,player in self.players.items():
+            if not player.active.yields or player.dive is not None: continue
+            others=[self.players[k].state for k,since,last in player.aware if self.time-since>=player.reaction and self.players[k].dive is None and math.dist(player.position,self.players[k].position)<HOP_SIGHT]
+            if others: self.players[key]=player.goes_round(others,self.time,self.limits)
 
     def mind_feet(self):
         """Nobody sets a foot down on a body, a boot or a post they see there, if they can help it."""
@@ -575,6 +581,7 @@ def press_players(players, time, dt, before, limits, ball=None):
     press.players={key:player.weighed(press.zones(key)) if settings.CONNECTED_LEG_GEOMETRY and player.gait is not None and (player.dive is None or player.dive.fall) else player for key,player in press.players.items()}
     press.turn_in_the_air()
     press.press_pairs()
+    press.go_round()
     if settings.CONNECTED_LEG_GEOMETRY: press.mind_feet()
     press.use_arms()
     press.turn_side_on()

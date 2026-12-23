@@ -788,6 +788,22 @@ class PlayerContactTests(unittest.TestCase):
         self.assertFalse(hopped); self.assertTrue(caught or fell)
         self.assertFalse(meet(math.radians(20),8.,.2)[0])
 
+    def test_those_not_out_to_challenge_run_round_each_other(self):
+        """Software behaviour: two running straight at each other (11 and 25
+        km/h) pass on their feet if both mean to; one out for a challenge
+        still goes in."""
+        from dataclasses import replace
+        def meet(speed, yields):
+            half=1.1*speed+1
+            one,two=self.player(20.,34.,speed,0.,(24+half,34.)),self.player(20+2*half,34.,-speed,0.,(16.,34.),math.pi)
+            return self.run_pair(*(replace(p,active=replace(p.active,yields=yields)) for p in (one,two)),(2*half+2)/speed/1.4)
+        for speed in (3.,7.):
+            with self.subTest(speed=speed):
+                rows=meet(speed,True); a,b=(rows[-1][1][k] for k in 'ab')
+                self.assertFalse(self.falls(rows,'a')+self.falls(rows,'b'))
+                self.assertGreater(a.position[0],b.position[0])
+        self.assertTrue(any(p['a'].sway is not None for _,p,_ in meet(3.,False)))
+
     def test_a_slide_seen_early_enough_is_stepped_out_of_the_way_of(self):
         from ball import BallState, BALL_RADIUS, DEFAULT_SURFACE
         from physics import plan_ground_touch, with_gait

@@ -97,6 +97,12 @@ HOP_BERTH,HOP_TUCK,HOP_HEIGHT,HOP_BALANCE=.12,.22,.45,.5
 # Going round it instead: how far off it means to pass (stature, estimate)
 # and the changes of velocity it weighs up, m/s, the least that does first.
 SWERVE_BERTH,SWERVES=.16,(1.,2.,3.,4.5)
+# Past people on their feet: how far from the middle of one it keeps its own
+# (statures: walkers leave some .7 m, estimate), how far ahead it looks (s), how
+# often it looks again (s, about a step), and the headings (degrees off where it
+# wants to go) and shares of its speed it weighs up (after Moussaid et al. 2011).
+ROUND_BERTH,ROUND_AHEAD,ROUND_AGAIN=.4,1.8,.3
+ROUND_WAYS,ROUND_SPEEDS=(0,10,20,30,45,60,90),(1.,.7,.4)
 # A foot that would come down on somebody goes to the nearest free spot instead,
 # m (that least change comes first, then on or short of it in the line of
 # travel, then to the side: Patla et al. 1999, Moraes et al. 2004; how far, an estimate).

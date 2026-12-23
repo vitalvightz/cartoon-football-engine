@@ -100,7 +100,7 @@ class Bounded:
             for k,target in self.physical_support(self.attacking,self.holder,run.frame.ball.position[:2]).items():
                 player=self.physical_states[k]
                 self.physical_players[k]=player.target(target,player.facing,self.clock,self.cue(k)[0],
-                                                  watch=tuple(run.frame.ball.position[:2]))
+                                                  watch=tuple(run.frame.ball.position[:2]),yields=True)
             run.frame=PhysicalFrame(run.frame.ball,MappingProxyType(dict(self.physical_players)),self.clock,self.holder,self.holder,None)
         run.stop='action_limit' if self.physical_mixed_actions else 'pass_limit';run.actions=[];run.restart_setups=[]
         return run
