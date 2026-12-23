@@ -84,11 +84,12 @@ def foothold(gait, side, direction, position, facing, height, centre=None, out=1
 # 2010 3-8), of 75 kg. Ankle: the most it carries on average in cuts, 2.8 fore
 # and aft at 90 degrees (Suzuki et al. 2011) and .7 to its side (PAAH 2024);
 # loaded with 2 kN it fails there at 1 (Funk et al. 2002).
-JOINT_HOLD = dict(hip=(3., 2.3), knee=(3.2, .5), ankle=(2.8, .7))
+JOINT_HOLD = dict(hip=(3.9, 2.3), knee=(3.2, .5), ankle=(2.8, .7))
 KNEE_LIGAMENTS = 1.3
+STRETCHED = 1.3
 
 
-def leg_bears(gait, side, direction, push, position, velocity, facing, height, strength, centre=None):
+def leg_bears(gait, side, direction, push, reach, position, velocity, facing, height, strength, centre=None):
     """The most of its weight (over g) this planted leg bears while the turf
     pushes back at ``push`` of that along ``direction``, before a joint gives.
 
@@ -104,10 +105,12 @@ def leg_bears(gait, side, direction, push, position, velocity, facing, height, s
     knee, ankle = solve_leg(hip, ankle, ankle_height(height), THIGH*height, SHIN*height, (*forward, 0.), side, tilt=pelvis[1])
     beyond = sum(d*(p+c) for d,p,c in zip(direction, position, centre or _carried(gait, facing, height)))
     along, across = (sum(d*a for d,a in zip(direction, axis)) for axis in (forward, left))
+    # Slowing the body, its muscles are stretched as they pull.
+    holds = strength*(STRETCHED if sum(d*v for d,v in zip(direction, velocity)) < 0 else 1.)
     worst = 0.
     for joint, at in zip(('hip', 'knee', 'ankle'), (hip, knee, ankle)):
-        aside = abs(beyond-sum(d*a for d,a in zip(direction, at))+push*(HIP*height-drop-at[2]))
-        fore, side_hold = (strength*h for h in JOINT_HOLD[joint])
+        aside = abs(beyond-sum(d*a for d,a in zip(direction, at))+reach*(HIP*height-drop)-push*at[2])
+        fore, side_hold = (holds*h for h in JOINT_HOLD[joint])
         if joint == 'knee': side_hold += KNEE_LIGAMENTS
         worst = max(worst, GRAVITY*aside*math.hypot(along/fore, across/side_hold))
     return 1/worst if worst else math.inf
@@ -245,7 +248,9 @@ class GaitTick:
         # contact by the next step, and they have that much less far to come.)
         rescue = self.slow*(math.hypot(RESCUE_SWING[0]*ahead, RESCUE_SWING[1]*across) or RESCUE_SWING[1])
         quick = min(MAX_SWING, max(rescue, self.duty*self.period*self.speed/LEG_SPEED*min(1., self.speed/LEG_SPEED) if self.speed else 0.))
-        longest = MAX_SWING+self.upset*(quick-MAX_SWING)
+        # So does one that brakes: its next foot is wanted ahead of it at once.
+        slowing = braking(set_for(self.gait, self.velocity, self.facing, self.height), self.velocity, self.facing, self.height, self.gait.style)
+        longest = MAX_SWING+max(self.upset, slowing)*(quick-MAX_SWING)
         # Turning on the spot, it steps round as fast as it steps aside.
         hurry = _on_the_spot(self.speed**2)*min(1., max(self.behind_turn(self.gait.left), self.behind_turn(self.gait.right))/HIP_ROTATION)
         longest += hurry*(min(longest, self.slow*RESCUE_SWING[1])-longest)
@@ -265,7 +270,6 @@ class GaitTick:
         if len(down) == 1 and self.duty < .5:
             # Braking, it stays on its foot for as long as that can push it back.
             side = down[0]; foot = getattr(self.gait, side)
-            slowing = braking(set_for(self.gait, self.velocity, self.facing, self.height), self.velocity, self.facing, self.height, self.gait.style)
             left = (dict(SIDES)[side]+contact_share(self.gait, side, self.velocity, self.facing, self.height)*self.duty-self.gait.phase) % 1
             stays = stays_down(self.gait, side, (self.behind_end(side)-self.used(side, foot))/self.speed, left/self.rate, slowing, self.position, self.velocity, self.facing, self.height)
             if slowing and left < self.duty: self.rate = left/max(self.dt, stays)

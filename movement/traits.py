@@ -5,6 +5,14 @@ import math
 # what full strength adds: footballers reach 10.1+-1.6 N/kg, recreational
 # players, put at 40, 6.2 (isometric horizontal push test, PMC9331346).
 BRACE=(1.8,11.)
+# How strong its legs are, over the norm's, at no strength and what full strength
+# adds: leg force is 28.3 N/kg in students, 35.5 in professionals and 40.9 in
+# sprinters (docs/TESTING_STANDARD.md, Strength).
+LEGS=(.4,.8)
+# A push need not go through the centre of mass: landing ahead of it, a braking
+# foot tips the body back, and forwards again as the hips come over it. How fast
+# its trunk may turn so, rad/s (estimate).
+TIPS=3.
 # The share of it a player means to give for longer than a moment; feet set
 # for more would be further back than the legs reach (estimate).
 EFFORT=.3

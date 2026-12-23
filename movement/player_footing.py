@@ -1,15 +1,18 @@
 """What the boots can push and hold, and answering a push."""
 import math
-from body import LEG_FORCE, SHOULDER_JOINT, SIDES, catch_foot, foothold, knocked, leg_bears, _on_the_spot
+from body import HIP, LEG_FORCE, SHOULDER_JOINT, SIDES, catch_foot, foothold, knocked, leg_bears, _on_the_spot
 from dataclasses import replace
 from utils import GRAVITY
 from .pose import TICK, body_frame
 from .stepping import turf_grip
-from .traits import ARMS_LAG, BRACE, EASES, EFFORT, HIP_HEIGHT, SLIP_SPEED, STRENGTH, TORN, TRUNK_INERTIA, TURNING_GRIP
+from .traits import ARMS_LAG, EASES, EFFORT, HIP_HEIGHT, LEGS, SLIP_SPEED, STRENGTH, TIPS, TORN, TRUNK_INERTIA, TURNING_GRIP
 
 
 # Where under a sole a foot is tried to press, from under the ankle (0) to its edge.
 SOLE_SPOTS=1.,.5,0.
+
+
+SLANTS=(1.,.8,.65,.5,.4)
 
 
 class Footing:
@@ -51,22 +54,31 @@ class Footing:
             most=min(most,self._gives(gait,load,along))
         return along,size,most
 
-    def _gives(self, gait, load, along, trusts=None):
+    @property
+    def leant_on(self):
+        """Whether it is answering another body's push."""
+        return self.sway is not None and math.hypot(*self.sway[4:])>.1
+
+    def _gives(self, gait, load, along, trusts=None, beyond=0.):
         """The hardest its planted feet can push it back against going ``along``
         (a unit x, y), m/s^2: each as far as it stands out that way, as it
         grips, and as much of the body's weight as its joints bear so. It
         presses where under its sole that gives most: at the edge the push
         slants furthest, further in it is easier on the ankle. ``trusts`` is the
-        grip it goes by, if not what the turf there holds."""
+        grip it goes by, if not what the turf there holds; ``beyond`` how much
+        flatter than through its centre of mass it may push for now."""
         pose=self.position,self.state[2:],self.facing,self.height
-        strong=self.bracing/(BRACE[0]+BRACE[1]*STRENGTH)
+        strong=self.freshness*(LEGS[0]+LEGS[1]*(STRENGTH if self.strength is None else min(1.,max(0.,self.strength/99))))
         most=0.
         for side,_ in SIDES:
             if getattr(gait,side).lift is not None: continue
             grip=trusts or self.holds(gait,side)
             for out in SOLE_SPOTS:
-                hold=min(grip,foothold(gait,side,along,self.position,self.facing,self.height,self.offset,out))
-                if hold*load>most: most=max(most,hold*min(load,leg_bears(gait,side,along,hold,*pose,strong,self.offset)))
+                reach=foothold(gait,side,along,self.position,self.facing,self.height,self.offset,out)
+                for steeper in SLANTS:
+                    hold=steeper*min(grip,reach+beyond)
+                    if hold*load<=most: break
+                    most=max(most,hold*min(load,leg_bears(gait,side,along,hold,reach,*pose,strong,self.offset)))
         return GRAVITY*most
 
     def _shifted(self, after, dt):
@@ -97,19 +109,24 @@ class Footing:
         speed=math.hypot(*self.state[2:])
         x,y=(v/speed for v in self.state[2:]) if speed>1. else (p/size for p in push) if size else body_frame(self.facing)[0][:2]
         stood=_on_the_spot(speed) if any(getattr(gait,side).lift is None for side,_ in SIDES) else 0.
-        short=[0.,0.]
+        short=[0.,0.]; tipping=(0.,0.) if self.leant_on else self.tipping; high=HIP*self.height+gait.rise[0]; most=TIPS*TRUNK_INERTIA*self.height**2
         for axis in ((x,y),(-y,x)):
             part=push[0]*axis[0]+push[1]*axis[1]
             against=(-axis[0],-axis[1]) if part>0 else axis
-            over=abs(part)-self._gives(gait,load,against,self.trusts)*dt if abs(part)>1e-9 else 0.
+            over=abs(part)-self._gives(gait,load,against,self.trusts,0. if self.leant_on else max(0.,most-sum(t*a for t,a in zip(tipping,against)))/(high*load*GRAVITY*dt))*dt if abs(part)>1e-9 else 0.
             if over>0: short=[s+over*w for s,w in zip(short,against)]; part-=math.copysign(over,part)
+            # The spot under its soles it presses on keeps it from tipping, as far as they reach.
+            ends=[max(foothold(gait,side,way,self.position,self.facing,self.height,self.offset) for side,_ in SIDES) for way in (axis,(-axis[0],-axis[1]))]
+            tips=sum(t*a for t,a in zip(tipping,axis)); even=(tips/(high*dt)-part/dt)/(load*GRAVITY)
+            now=max(-most,min(most,tips-dt*high*(load*GRAVITY*max(-ends[1],min(ends[0],even))+part/dt)))
+            tipping=tuple(t+(now-tips)*a for t,a in zip(tipping,axis))
             if stood:
                 for way in (axis,(-axis[0],-axis[1])):
                     tips=self._tips(gait,load,way)*stood*dt-(part if way is axis else -part)
                     if tips>0 and self._tips(gait,load,way)>0: short=[s+tips*w for s,w in zip(short,way)]
-        if not any(short): return after
+        if not any(short): return replace(after,tipping=tipping)
         x,y,vx,vy=after.state; dx,dy=short
-        return replace(after,state=(x+dx*dt/2,y+dy*dt/2,vx+dx,vy+dy))
+        return replace(after,tipping=tipping,state=(x+dx*dt/2,y+dy*dt/2,vx+dx,vy+dy))
 
     def _turned(self, after, dt):
         """``after`` this tick, turning as a hit has it until its boots stop it."""
