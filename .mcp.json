@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "openalex": {
+      "type": "http",
+      "url": "https://mcp.openalex.org/mcp"
+    },
+    "asta": {
+      "type": "http",
+      "url": "https://asta-tools.allen.ai/mcp/v1"
+    }
+  }
+}
