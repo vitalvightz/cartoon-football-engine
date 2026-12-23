@@ -1,6 +1,7 @@
 # Making players human: plan
 
-A plan only. Building it waits until anatomy, locomotion and ball physics are finished.
+Approved in principle. The order is: check today's code against it (below, done), speed up
+body geometry, then build it one step at a time.
 
 ## The rule
 
@@ -26,6 +27,50 @@ separate stages, and each can go wrong in its own way.
 | **5. Execution** | Can his body do it? | Right idea, heavy touch |
 
 Each stage hands on only what it knows. Prediction may read memory, never the real world.
+
+## What today's code gives away
+
+Checked line by line on 23 December 2026, for the mode that plays matches with physics.
+**Players know nearly everything.** Line numbers are from commit `53ac51c`.
+
+| # | What he is told but never found out | Where | Fix |
+|---|---|---|---|
+| 1 | **The ball's exact future**, up to 8 s ahead, bounces and all | `plan_pursuit` (`physics_clock.py:1915`) | His own simple guess goes in as `path`. `earliest_reach` stays |
+| 2 | The same, for the keeper, up to 4 s | `plan_keeper` (`:2523`) | Same guess |
+| 3 | **His exact touch**, planned at the kick for a ball still seconds away | `plan_receiving_control` (`:1736`) | Plan the foot only as the ball arrives. Until then he just runs |
+| 4 | **Who the pass is for**, the moment it is struck | `shadow_execution` (`engine.py:665-672`) | Delete. Pressing and support follow where the ball seems to go |
+| 5 | **Exactly when and where the receiver will meet it** | `plan_pursuit` (`:1948-1951`, `:1965-1983`) | Delete. He judges the receiver he can see |
+| 6 | **Who else is going**: one brain ranks everybody's true arrival time and sends the best | `plan_pursuit` (`:1941-1959`) | Delete. Each decides alone; two may go, or nobody |
+| 7 | **That a ball can't be reached**, so nobody ever tries and fails | `plan_pursuit` (`:1948-1957`) | Goes with 1 and 6 |
+| 8 | Which pressers arrive first, from everybody's real speed | `press_targets` (`engine.py:461`) | Each presser judges himself. The manager's instruction stays |
+| 9 | **Where all 21 others are**, seen or not | `route_value`, `shot_value`, `delivery_routes`, `lane_margin`, `carry_routes`, `physical_support`, `nearest` | Give these functions his own picture instead of the real players |
+| 10 | Everyone's true top speed, reaction time and jump | `contest`, `lane_margin`, `carry_routes`, `route_value` | An ordinary player's, unless he has seen better |
+| 11 | How a pass will turn out: body contacts, rebounds, and **the teammate's actual first touch** | `obstruction` (`passing.py:136`), `receivable` (`:243`) | Delete the simulations. A body he can see in the lane is enough |
+| 12 | Which slides will reach the ball, from its exact path | `plan_slide` (`physics_clock.py:2452`) | His guess. The slide itself stays as built |
+| 13 | Where someone behind him is **now**, if he knew a moment ago | `foresees`, `leans_in` (`movement.py:1545`, `physics_clock.py:418`) | Where he **was**, carried on |
+| 14 | What his chest faces, not what his eyes face | `sees` (`movement.py:1531`) | Follow the head |
+
+**Nobody thinks again during a pass.** Every plan is made at the kick and run to the end
+(`trace_live_pass`). That only works because the forecast is perfect. With honest guesses it
+must be able to change, so correcting (step c) can't come long after step b.
+
+**What is fine and stays exact:** the ball and body physics (`trace_live_pass`,
+`trace_contact_response`, `advance_tick`), a player's knowledge of his own body, and guiding
+his own foot onto a ball he is about to touch (`plan_carry_touch`, `plan_sole_touch`,
+`follow_ball`, `plan_ground_touch`; well under a second). There the skill is in the foot, and
+that error already exists.
+
+**Nearly fine:** everyone knows where the ball is (`physical_shape`). It is the one thing
+nearly all of them watch, so it comes last.
+
+### How it is kept honest
+
+One rule in the code: **choosing functions never receive the real players or the real path.**
+They already take `players` and `path` as inputs. So each player's own picture, in the same
+form, goes in instead. No second set of functions, and nothing to leak through.
+
+The test: move someone he hasn't seen, or change the ball's future, and his choice must come
+out **identical**.
 
 ## What the research says
 
@@ -194,26 +239,32 @@ He keeps going until a new look **surprises** him: the ball is further from wher
 expected than he could have put down to being unsure. Then he thinks again: adjust, give
 up, or gamble. No surprise means no new thinking, so there is no twitching and little cost.
 
-## One job per attribute
+## One effect per mechanism
 
-Each attribute acts in **one** stage. Where the code already uses it elsewhere, that use is
-removed when the new one goes in.
+An attribute may shape several things, as it does in a real person. The rule is about the
+**mechanism**, the one place where something happens: how long he takes to react, how he
+weighs options, how cleanly he strikes.
 
-| Attribute | Its one job | What it does today | What happens to that |
+- Each attribute touches a mechanism **once**.
+- One mistake is paid for **once**. If poor vision means he never saw the defender, vision
+  can't also mark down the pass for danger he missed.
+- When a new mechanism replaces an old shortcut, the shortcut goes in the same change.
+
+| Attribute | Mechanisms it may shape | Today | Double count to remove |
 |---|---|---|---|
-| **Anticipation** | Prediction: reading what comes next | Shortens reaction time (`cue`); reads slides (`reading`); part of support runs | `cue` share goes. Slides stay, as the same job. Out of support runs |
-| **Decisions** | Judgement: weighing options well | Shortens reaction time; sharpens the choice | Only the choice stays |
-| **Vision** | Observation: how much he takes in from a look | Hides danger from the passer (`route_value`) | Goes: he misses what he didn't see |
-| **Composure** | Execution: clean technique under pressure | Kicking and touch; also dulls vision | Only kicking and touch stay |
-| **Concentration** | Observation: not missing looks late on | Nothing | New |
-| **Positioning, off the ball** | Judgement: where to be | Shape in the normal league; off the ball also drives support runs | Reused |
-| **Marking** | Observation: how often he checks his man | Nothing | New |
-| **Bravery** | Judgement: accepting being hurt | Taking a hit or avoiding it | Stays |
-| **Aggression** | Judgement: going for 50-50s | Deliberate fouls | Both are willingness, on different choices |
-| **Work rate, determination** | Judgement: how long a chase is worth it | Work rate: ground covered in the normal league. Determination: nothing | New here |
-| **Flair** | Judgement: liking unusual options | Skills | Being hard to read follows by itself |
-| **Teamwork, leadership** | Memory: shouts to teammates | Support runs | Shouts are new |
-| **Keeper positioning / reflexes** | Judgement / reaction time | Save chance in the normal league | Same stages as everyone else |
+| **Anticipation** | Reading the kicker; knowing how passes slow; guessing where unseen players are; reading a slide | 60% of the reaction-time share in `cue`; slides; support runs | Reaction time, once reading the kicker gives the head start |
+| **Decisions** | How sharply he picks the best option; when to give up a chase; professional fouls | 40% of the share in `cue`; the choice; fouls; support runs | Reaction time |
+| **Vision** | How much he takes in from one look; seeing a pass others wouldn't | Shrinks danger and hides hard receptions (`route_value`) | Both, once he only knows what he saw |
+| **Composure** | Clean technique under pressure; still looking up under pressure; temper | Kicking and touch; dulls vision (`route_value`); fouls | The vision part |
+| **Concentration** | Keeping up his looks late on | Nothing | - |
+| **Positioning, off the ball** | Where he should be | Shape in the normal league; support runs | - |
+| **Marking** | How often he checks his man; how tight he stays | Nothing | - |
+| **Bravery** | Accepting being hurt | Taking a hit, leaning in | - |
+| **Aggression** | Going for 50-50s; fouls | Fouls | - |
+| **Work rate, determination** | How long a chase feels worth it | Work rate: ground covered in the normal league | - |
+| **Flair** | Liking unusual options | Skills | Being hard to read is not added; it follows |
+| **Teamwork, leadership** | Support runs; shouts | Support runs | - |
+| **Keeper reflexes** | His reaction time | His reaction time; saves in the normal league | - |
 
 Things that are **not** penalties of their own:
 
@@ -250,10 +301,10 @@ limit for this one: **no slower than the code before it**.
 | Check | Passes when |
 |---|---|
 | Same kick, different ratings | Same ball flight, exactly |
-| Change something he hasn't seen | His choice stays the same |
 | Change the pass before it's struck, with the kicker's body the same | Nobody nearby reacts early |
 | Turn each stage's mistakes on alone | Each gives its own kind of error |
-| Raise one attribute | Only its own stage changes |
+| Raise one attribute | Only the mechanisms listed for it change, each once |
+| Move a player he hasn't seen | His choice is identical |
 | Recreate the pitch drill in [19]: a 15.5 m run at passes of 10.8 to 13.3 m/s | Faster passes mean fewer attempts **and** fewer won |
 | Compare with match footage | Defenders keep adjusting speed until the end, as in [13] |
 | Looks round | Near 0.44 a second, with the right order by position |
@@ -266,21 +317,22 @@ a change in how they are counted.
 ## Order of work
 
 1. ~~Other threads merge.~~ Done: PR #15 was the last one open.
-2. **Speed up body geometry**, with identical results.
-3. Anatomy, locomotion and ball physics are declared finished.
-4. Build, one step at a time, each shown before the next:
+2. ~~Check today's code against the plan.~~ Done, above.
+3. **Speed up body geometry**, with identical results.
+4. Build, one step at a time, each shown before the next. Each step deletes what it replaces,
+   and is tested for behaviour, numbers and speed.
 
-| Step | What | What you'd see |
-|---|---|---|
-| a | Eyes follow the head; remember where people were | A defender caught by a runner behind him |
-| b | Simple guesses replace the perfect forecast for chases and interceptions | Overrunning a pass that dies |
-| c | Surprise, adjust, give up | Setting off, then pulling out |
-| d | Can I / should I | Last man holds, striker gambles |
-| e | Reading the kicker, with wrong guesses | Stepping in early, or sold the wrong way |
-| f | Passers use the same picture | A pass to someone who can't reach it |
-| g | Keepers use the same picture | Coming for a cross and not getting there |
+| Step | What | Deletes (numbers from the table above) | What you'd see |
+|---|---|---|---|
+| a | Eyes follow the head; remember where people were | 13, 14 | A defender caught by a runner behind him |
+| b | Simple guesses replace the perfect forecast for chases, each player for himself | 1, 3, 4, 5, 6, 7 | Overrunning a pass that dies |
+| c | Surprise, adjust, give up | One plan for the whole pass | Setting off, then pulling out |
+| d | Can I / should I | 8, 12 | Last man holds, striker gambles |
+| e | Reading the kicker, with wrong guesses | Anticipation and decisions in `cue` | Stepping in early, or sold the wrong way |
+| f | Passers use their own picture | 9, 10, 11; vision and composure in `route_value` | A pass to someone who can't reach it |
+| g | Keepers use their own picture | 2 | Coming for a cross and not getting there |
 
-Step b also removes the old attribute effects it replaces, in the same change.
+Steps b and c go in together if b alone leaves players running to the wrong place.
 
 ## Known problems to fix on the way
 
@@ -288,6 +340,8 @@ Step b also removes the old attribute effects it replaces, in the same change.
   defenders don't run through a pass.
 - After a touch, nobody else can think again for up to 2 seconds (`trace_contact_response`).
 - `contest` never offers a pass a teammate can't reach, so the passer can't misjudge one.
+- `earliest_reach` needs the ball's real path only as an input, but `plan_pursuit` also reads
+  whether that path leaves the pitch. His guess must supply that too.
 - Planning for a player mid-stumble can crash (`landed_short` with no landed foot). Seen in
   the first version, before PR #15 merged; to be checked again.
 - The normal league decides goals by chance, so none of this shows there.
