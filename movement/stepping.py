@@ -47,6 +47,8 @@ class PlayerIntent:
     # while backpedalling or shuffling, turns to run over a longer recovery,
     # and faces the point again once there. ``facing`` is then unused.
     watch: tuple | None = None
+    # It means to go round whoever stands or runs in its way, not to meet them.
+    yields: bool = False
 
     def __post_init__(self):
         if not isinstance(self.target,tuple) or len(self.target)!=2 or not all(math.isfinite(v) for v in (*self.target,self.facing,self.observed_at,self.delay,self.ready_at)) or self.delay<0:

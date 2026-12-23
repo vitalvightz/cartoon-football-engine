@@ -10,6 +10,16 @@ BRACE=(1.8,11.)
 EFFORT=.3
 # And with its arms, feet apart: young men push 233 N so (Halim et al. 2022).
 ARM_EFFORT=.5
+# Set for all it can give, a player bends its knees this far: 57 +- 12 degrees at
+# the lowest of defenders' cuts (PMC4519200), 62 as goalkeepers wait (Ibrahim et al.
+# 2019); and its hips go no lower than knees at 80 carry them, as tacklers' are as
+# they hit (75-80, PMC9390229). How the rest follows is estimated: the
+# trunk leans as far as the shins do, which keeps the weight over the feet; one
+# foot is set back from the push and one left towards it by this share of how
+# far they go back between them; and each goes out sideways by so much (stature).
+SET_KNEES,SET_LOWEST,STAGGER,SET_WIDE=math.radians(57),math.radians(80),.6,.03
+# It stays set this long once the push lets up, s (estimate).
+EASES=1.
 STRENGTH=BALANCE=.75    # the norm's share of the strength and balance scales
 # The furthest lean young adults recover from in one step; more steps add
 # about a degree (Cyr & Smeesters 2009). Balance scales what a player manages.
@@ -75,6 +85,10 @@ HOP_BERTH,HOP_TUCK,HOP_HEIGHT,HOP_BALANCE=.12,.22,.45,.5
 # Going round it instead: how far off it means to pass (stature, estimate)
 # and the changes of velocity it weighs up, m/s, the least that does first.
 SWERVE_BERTH,SWERVES=.16,(1.,2.,3.,4.5)
+# A foot that would come down on somebody goes to the nearest free spot instead,
+# m (that least change comes first, then on or short of it in the line of
+# travel, then to the side: Patla et al. 1999, Moraes et al. 2004; how far, an estimate).
+STEPS_ASIDE=(.08,.16,.24,.32,.4)
 # The most a player changes its velocity by to be spared a hit, as a share of
 # the speed that comes at: the most timid and the bravest (estimates). A
 # bigger change than that costs it more than the hit it expects.

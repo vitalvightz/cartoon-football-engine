@@ -312,10 +312,17 @@ class GaitTick:
                       for s in (side, 'right' if side == 'left' else 'left'))
         return one > max(0., other)
 
+    def rooted(self, side):
+        # Holding a push it sways into by no more than this, m/s (estimate),
+        # it is not walking off that foot; carried back by it, or driving on
+        # through it, it steps.
+        return self.speed < .1 and sum(v*b for v,b in zip(self.velocity, self.brace)) >= 0 and self.holding(side)
+
     def misplaced(self):
         # (the planted foot furthest from where its player means it to stand
         # now, its turn), one at least half a boot from there, if any.
-        if not any(self.posture) or any(foot.lift is not None for foot in self.feet.values()): return None
+        # (A posture it has hardly begun to take asks for no step.)
+        if max(map(abs, self.posture)) < SOLE_STEP*self.height/2 or any(foot.lift is not None for foot in self.feet.values()): return None
         def away(side):
             return math.dist(self.feet[side].anchor, touchdown(replace(self.gait, posture=self.posture), side, self.position, self.velocity, self.facing, self.height, self.end))
         side = max(SIDES, key=lambda s: (not self.holding(s[0]), away(s[0])))
@@ -335,9 +342,10 @@ class GaitTick:
             forward, left = _frame(self.facing)
             ahead, across = (sum(v*x for v,x in zip(self.velocity, axis)) for axis in (forward, left))
             lead = ('left' if across > 0 else 'right') if abs(across) > abs(ahead) else None
-            # A foot the body has all but left behind goes before one just landed.
+            # A foot the body has all but left behind goes before one just landed,
+            # and one that holds off a push last.
             spent = lambda s: max(self.behind_limit, self.used(s[0], self.feet[s[0]]))
-            side, at = self.misplaced() or min(SIDES, key=lambda s: (-spent(s), s[0] != lead, self.duty < .5 and self.feet[s[0]].landed or 0., (s[1]+self.duty-self.phase) % 1))
+            side, at = self.misplaced() or min(SIDES, key=lambda s: (self.rooted(s[0]), -spent(s), s[0] != lead, self.duty < .5 and self.feet[s[0]].landed or 0., (s[1]+self.duty-self.phase) % 1))
             self.phase = at+self.duty+math.floor(self.phase-at-self.duty)
             self.feet[side] = Foot(self.feet[side].anchor, self.phase, at+math.ceil(self.phase-at), self.feet[side].yaw)
 
@@ -360,7 +368,8 @@ class GaitTick:
                 # How far behind along the travel: a curve's feet land wide of
                 # the body, and that sideways offset is not contact used up. A
                 # walker's last foot stays down: it settles onto that leg.
-                elif not self.startled and behind > 0 and (other.lift is None or self.running) and (behind > self.behind_end(side)
+                # One that holds off a push is not left behind by a sway.
+                elif not self.startled and behind > 0 and (other.lift is None or self.running) and (behind > self.behind_end(side) and not self.rooted(side)
                                  or self.overextended(Gait(self.phase, self.feet['left'], self.feet['right'], self.gait.velocity, self.gait.lean, style=self.gait.style, pelvis=self.gait.pelvis, rise=self.gait.rise, brace=self.gait.brace), side)):
                     if other.lift is None:
                         # The body outran the stride (a start, turn or speed-up):
@@ -427,7 +436,7 @@ class GaitTick:
         drift = sum(v*l for v,l in zip(self.velocity, left))*self.dt
         hip = (hip[0]+drift*left[0], hip[1]+drift*left[1], hip[2])
         _, reach = solve_leg(hip, ankle, ankle_height(self.height), upper, lower, forward, side, knee_way(forward, (math.cos(yaw), math.sin(yaw))), pelvis[1])
-        return math.dist(reach, ankle) > 1e-6
+        return math.dist(reach, ankle) > 1e-3
 
     def spring_off(self):
         """Leave the turf with the feet a jump has used up."""

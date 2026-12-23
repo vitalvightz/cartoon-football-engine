@@ -1,12 +1,19 @@
 """What a player sees, knows and steers clear of."""
 import math
-from body import HIP, KNEE_FLEXION, LEG_FORCE, SHIN, SIDES, gait_timing, hop_share, meeting_rise, spring_time, stance_left
+from body import ANKLE_FROM_HEEL, BALL_BREADTH, FOOT, HIP, KNEE_FLEXION, LEG_FORCE, SHIN, SIDES, _rate, gait_timing, hop_share, meeting_rise, spring_time, stance_left, steered
 from dataclasses import replace
-from utils import GRAVITY
+from utils import GRAVITY, clamp
 from .pose import body_frame
 from .jump import HOP_SPARE
 from .stepping import BACK_ACCEL_SHARE, PlayerIntent
-from .traits import BODY_WIDTH, DREAD, FIELD_OF_VIEW, HOP_BALANCE, HOP_BERTH, HOP_TUCK, LIGHT_TOUCH, MEMORY, READY, SWERVES, SWERVE_BERTH
+from .traits import BODY_WIDTH, DREAD, FIELD_OF_VIEW, HOP_BALANCE, HOP_BERTH, HOP_TUCK, LIGHT_TOUCH, MEMORY, READY, STEP_TIME, STEPS_ASIDE, SWERVES, SWERVE_BERTH
+
+
+def _off(point, a, b):
+    """How far a turf point is from the line between two others."""
+    along=[v-u for u,v in zip(a,b)]; long=sum(v*v for v in along)
+    s=clamp(sum((p-u)*v for p,u,v in zip(point,a,along))/long,0.,1.) if long else 0.
+    return math.dist(point,[u+s*v for u,v in zip(a,along)])
 
 
 class Awareness:
@@ -38,7 +45,8 @@ class Awareness:
         if until<=0 or miss>=BODY_WIDTH: return None
         until-=math.sqrt(BODY_WIDTH**2-miss**2)/speed
         if self.sees(other): sure=1.
-        if not sure or until>READY+.28-self.reaction: return None
+        # It has the time a step takes to set its feet, too.
+        if not sure or until>READY+STEP_TIME*self.step_slowness+.28-self.reaction: return None
         # Along the line between them when they meet.
         meet=[-(g+t*max(0.,until)) for g,t in zip(gap,travel)]
         size=math.hypot(*meet)
@@ -49,9 +57,44 @@ class Awareness:
         push=sure*min(self.bracing,knock*math.sqrt(GRAVITY/self.centre))
         return tuple(m/size*push for m in meet)
 
+    def boot(self, at, yaw):
+        """The (heel, toe, half width) of its boot on the turf with the ankle over ``at``."""
+        size=FOOT*self.height; way=math.cos(yaw),math.sin(yaw); wide=BALL_BREADTH*size/2
+        return (*(tuple(p+far*w for p,w in zip(at,way)) for far in (wide-ANKLE_FROM_HEEL*size,(1-ANKLE_FROM_HEEL)*size-wide)),wide)
+
+    def steps_clear(self, lies):
+        """This player with a foot in the air that would come down on what
+        ``lies`` (time ahead, place) there going to the nearest spot free of
+        it that the time left lets it reach; with none, it goes on and meets it.
+
+        ``lies`` gives the (end, end, radius) of each thing low enough to step on."""
+        pose=self.position,self.state[2:],self.facing,self.height; speed=math.hypot(*pose[1])
+        for side,_ in SIDES:
+            foot=getattr(self.gait,side)
+            if foot.lift is None or foot.caught is not None or self.control is not None and self.control.sweep.zone==side+'_foot': continue
+            rate=_rate(self.gait,speed,self.height,side); left=max(0.,foot.land-self.gait.phase)/rate if rate else 0.
+            _,at,_=steered(self.gait,side,foot.aside,*pose)
+            things=lies(left,at) if left else ()
+            def free(place):
+                heel,toe,wide=self.boot(place,self.facing)
+                return all(min(_off(p,a,b) for p in (heel,tuple((h+t)/2 for h,t in zip(heel,toe)),toe))>=wide+r for a,b,r in things)
+            if free(at): continue
+            # Shorter or longer first, then out to the foot's own side, then in.
+            ahead=tuple(v/speed for v in pose[1]) if speed>.3 else body_frame(self.facing)[0][:2]
+            out=(-ahead[1],ahead[0]) if side=='left' else (ahead[1],-ahead[0])
+            for far in STEPS_ASIDE:
+                goes=None
+                for on,to in ((1,0),(-1,0),(0,1),(0,-1),(.7,.7),(-.7,.7)):
+                    gait,to,gets=steered(self.gait,side,tuple(o+far*(on*a+to*b) for o,a,b in zip(foot.aside,ahead,out)),*pose)
+                    # One slow on its feet brings it less far round in the time.
+                    gets=min(1.,gets/self.step_slowness)
+                    if free(tuple(a+gets*(b-a) for a,b in zip(at,to))): goes=gait; break
+                if goes is not None: self=replace(self,gait=goes); break
+        return self
+
     def avoids(self, other, parts, since, time, limits):
-        """This player, set to keep clear of ``other``, who lies or slides in
-        its way and whom it has seen there ``since`` then, or None.
+        """This player, set to keep clear of ``other``, who is in its way and
+        whom it has seen there ``since`` then, or None.
 
         ``parts`` gives the (centre, radius) of ``other``'s body as it will be
         laid out so long from now. It goes round, speeds up, holds back or
@@ -62,7 +105,7 @@ class Awareness:
         gait,(x,y),(vx,vy)=self.gait,self.position,self.state[2:]
         if gait is None or gait.rise is None or gait.hop or self.dive is not None or self.jump is not None or self.control is not None: return None
         if time-since<self.reaction or self.imbalance>HOP_BALANCE or self.swerve is not None and time<self.swerve[1]: return None
-        (ux,uy),decel=other.state[2:],other.dive.ground_decel; pace=math.hypot(ux,uy)
+        (ux,uy),decel=other.state[2:],other.dive.ground_decel if other.dive is not None else None; pace=math.hypot(ux,uy)
         # Read badly, a slide goes on as it is now: as fast and no more laid out.
         shapes=[parts(self.reading*t) for t in (.1,.3,.6)]
         def under(t,berth=HOP_BERTH,off=(0.,0.)):
@@ -76,7 +119,7 @@ class Awareness:
         slows=max(0.,1-self.reading*(decel or 0.)*way[0]/pace) if pace else 0.
         hit=math.hypot(vx-ux*slows,vy-uy*slows)
         most=hit*(DREAD[0]+(DREAD[1]-DREAD[0])*self.bravery)
-        up,clears,over=self._over(times,high,way)
+        up,clears,over=self._over(times,high,way) if other.dive is not None else (math.inf,False,None)
         around=self._round(under,times,way,time,{**limits,**(self.capacity or {})},min(most,up) if clears else most)
         if around is not None: return replace(self,swerve=around)
         return over if up<=most else None

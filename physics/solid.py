@@ -125,6 +125,7 @@ class Moves:
             v=go[6+3*n:9+3*n]
             if name not in self.free or not any(v): continue
             if name[1]=='leg' and self.strides:
+                share=min(1.,GIVE_MOST*player.height/math.hypot(*v)); v=[share*a for a in v]     # no further than any other limb
                 foot=getattr(gait,name[0]); gait=replace(gait,**{name[0]:replace(foot,astray=tuple(a+b for a,b in zip(foot.astray,v)))}); continue
             v=[a+b for a,b in zip(aside[n] or (0.,)*3,local(v))]; most=GIVE_MOST*player.height/(math.hypot(*v) or 1.)
             aside[n]=tuple(min(1.,most)*a for a in v)

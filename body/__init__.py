@@ -66,6 +66,6 @@ from .rise import (
     touchdown, _foot_path, FOOT_FLAT, bounce, LOADING_RESPONSE, DESCENT, _walking_transfer, contact_travel, running_level, rising_speed,
     VAULT_RATE, VAULT_SPEED, pelvis_drop, _push_off_force, stance_left, leg_room, step_rise, MAX_FLIGHT, stance_drop)
 from .landing import (
-    SWING_CORRECTION, moved, knocked, landed_short, hung, meets_turf, SWING_HURRY, landing_rate, steady_gait, turned_over, _pre_swing,
+    SWING_CORRECTION, moved, knocked, steered, landed_short, hung, meets_turf, SWING_HURRY, landing_rate, steady_gait, turned_over, _pre_swing,
     gait_foot, HEEL_LOWERS, hold_heels)
 from .gait import _settle, _keep_rhythm, footing, foothold, JOINT_HOLD, KNEE_LIGAMENTS, leg_bears, left_at, catch_foot, step_gait

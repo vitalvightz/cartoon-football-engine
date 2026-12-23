@@ -132,6 +132,7 @@ def landing_point(gait, side, position, velocity, facing, height, remaining):
     # It lands on its own side of the body as it is now and as it will be
     # when this contact ends, so drifting sideways over it does not cross it.
     line = leaned(gait, velocity, facing, height)
+    point = tuple(p+a for p,a in zip(point, getattr(gait, side).aside))
     point = own_side(own_side(point, side, position, velocity, facing, height, line), side, after, velocity, facing, height, line)
     return tuple(p+a for p,a in zip(point, getattr(gait, side).astray))
 

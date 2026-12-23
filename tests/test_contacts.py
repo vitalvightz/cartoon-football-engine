@@ -66,7 +66,7 @@ class PlayerContactTests(unittest.TestCase):
         # that the trunks give at the waist, and come back when it is over.
         from unittest.mock import patch
         from physics import body_zones
-        rows=self.run_pair(self.player(17.,34.,6.5,0.,(60.,34.)),self.player(20.,34.,0.,0.,(20.,34.)),1.2)
+        rows=self.run_pair(self.player(17.,34.,6.5,0.,(60.,34.)),self.player(20.,34.,0.,0.,(20.,34.)),1.8)
         deepest,bent=0.,0
         for t,players,_ in rows[::2]:
             with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
@@ -185,6 +185,31 @@ class PlayerContactTests(unittest.TestCase):
             ground+=(20.-rows[-1][1]['a'].position[0])/len(starts); falls+=bool(self.falls(rows,'a'))
         return ground,falls
 
+    def test_one_who_sees_a_push_coming_sets_low_and_apart_along_it(self):
+        from ball import BallState, BALL_RADIUS
+        from body import HIP
+        from physics import advance_tick, with_gait
+        with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+            for facing in (0.,math.pi/2,math.pi):
+                p=with_gait('a',self.player(20.,34.,0.,0.,(20.,34.),facing),0.); ball=BallState((80.,10.,BALL_RADIUS)); stood=p.lowered
+                for _ in range(200):
+                    ball,out,_=advance_tick(ball,{'a':replace(p,awaited=(-4.,0.))},limits=self.limits,body_contacts=True); p=out['a']
+                feet=[f.anchor[0]-p.position[0] for f in (p.gait.left,p.gait.right)]
+                self.assertLess(p.lowered,stood-.05,facing)
+                self.assertGreater(abs(feet[0]-feet[1]),.15,facing)     # one foot further out along the push
+                self.assertGreater(min(feet),-HIP*p.height,facing)      # neither beyond its leg
+                self.assertFalse(p.dive)
+
+    def test_a_foot_about_to_come_down_on_something_lands_clear_of_it(self):
+        from body import SIDES, landing_point, _rate, steady_gait
+        p=self.player(20.,34.,1.5,0.,(30.,34.),gait=steady_gait((20.,34.),(1.5,0.),0.,1.8,.7,0.))
+        side=next(s for s,_ in SIDES if getattr(p.gait,s).lift is not None); foot=getattr(p.gait,side)
+        def lands(q): return landing_point(q.gait,side,q.position,q.state[2:],q.facing,q.height,(foot.land-q.gait.phase)/_rate(q.gait,1.5,q.height,side))
+        at=lands(p); lies=lambda left,_: [(at,at,.06)]
+        after=p.steps_clear(lies)
+        self.assertNotEqual(getattr(after.gait,side).aside,(0.,0.))
+        self.assertEqual(p.steps_clear(lambda left,_: []).gait,p.gait)       # nothing there: it steps as it would
+
     def test_an_overpowered_shielder_gives_ground_on_its_feet(self):
         # (over many starts: now and then the defender slips past, and the one he drove back steps up again)
         # About one in four goes over, so it takes this many to tell that from one in three.
@@ -276,8 +301,10 @@ class PlayerContactTests(unittest.TestCase):
         self.assertLess(still.foresees(near)[0],0.)
         passing=self.player(21.2,35.5,-4.,0.,(10.,35.5))
         self.assertIsNone(still.foresees(passing))
-        # Slower reactions leave less time for it.
-        self.assertIsNone(replace(still,reaction=.45).foresees(near))
+        # Half a second off there is time to set the feet; slower reactions leave less of it.
+        soon=self.player(22.5,34.,-4.,0.,(20.,34.))
+        self.assertLess(still.foresees(soon)[0],0.)
+        self.assertIsNone(replace(still,reaction=.45).foresees(soon))
 
     def test_an_off_centre_hit_turns_a_player_and_boots_stop_it(self):
         from body import steady_gait
@@ -720,7 +747,7 @@ class PlayerContactTests(unittest.TestCase):
         self.assertEqual(meet(math.pi/2,6.,.2),(True,False,False))
         # Seen too late, there is no push left in the step it is on.
         # Its leg is taken: caught, or it is down at once.
-        hopped,caught,fell=meet(math.pi/2,6.,.4)
+        hopped,caught,fell=meet(math.pi/2,6.,.45)
         self.assertFalse(hopped); self.assertTrue(caught or fell)
         self.assertFalse(meet(math.radians(20),8.,.2)[0])
 

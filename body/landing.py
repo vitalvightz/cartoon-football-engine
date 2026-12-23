@@ -42,6 +42,21 @@ def knocked(gait, position, before, after, facing, height):
     return replace(gait, **feet)
 
 
+def steered(gait, side, aside, position, velocity, facing, height):
+    """(the gait with a swinging foot now going to land ``aside`` of where its
+    stride puts it, where that is, how much of the way there it still gets).
+
+    From where it is it comes round as it does to any other move of its landing place.
+    """
+    foot = getattr(gait, side); rate = _rate(gait, math.hypot(*velocity), height, side)
+    left = max(0., foot.land-gait.phase)/rate if rate else 0.
+    after = replace(gait, **{side: replace(foot, aside=aside)})
+    was, to = (landing_point(g, side, position, velocity, facing, height, left) for g in (gait, after))
+    gets = 1-(1+SWING_CORRECTION*left)*math.exp(-SWING_CORRECTION*left)
+    return (replace(gait, **{side: replace(foot, aside=aside, astray=tuple(o+a-b for o,a,b in zip(foot.astray, was, to)))}),
+            tuple(p-o for p,o in zip(to, foot.astray)), gets)
+
+
 def landed_short(before, gait, position, velocity, facing, height, time, rate):
     """How far (x, y, m) the foot that landed since ``before`` is from where
     the body's velocity needs it, or None if none did.

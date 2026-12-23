@@ -60,8 +60,11 @@ class BalanceArmTests(unittest.TestCase):
         self.assertGreater(right,2*left); self.assertLessEqual(right,BALANCE_ARM)
         l2,r2=balance_arms(replace(still,lean=(RUNNING_LEAN,math.radians(20))),1.8)
         self.assertAlmostEqual(l2,right); self.assertAlmostEqual(r2,left)
-        l3,r3=balance_arms(replace(still,lean=(RUNNING_LEAN-math.radians(20),0.)),1.8)
+        # Braking both do: alike as they pass each other, and in stride the one ahead further.
+        l3,r3=balance_arms(replace(still,phase=.25,lean=(RUNNING_LEAN-math.radians(20),0.)),1.8)
         self.assertGreater(l3,0.); self.assertAlmostEqual(l3,r3)
+        l4,r4=balance_arms(replace(still,lean=(RUNNING_LEAN-math.radians(20),0.)),1.8)
+        self.assertGreater(l4,0.); self.assertGreater(r4,1.5*l4)
         # The forearm goes out with the upper arm, not hanging from it.
         from body import arm_swing
         self.assertGreater(arm_swing(replace(still,lean=(RUNNING_LEAN,math.radians(-20))),1.8)['right'][4],.9*right)

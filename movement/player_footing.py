@@ -1,11 +1,11 @@
 """What the boots can push and hold, and answering a push."""
 import math
-from body import LEG_FORCE, SIDES, catch_foot, foothold, knocked, leg_bears
+from body import LEG_FORCE, SHOULDER_JOINT, SIDES, catch_foot, foothold, knocked, leg_bears
 from dataclasses import replace
 from utils import GRAVITY
-from .pose import body_frame
+from .pose import TICK, body_frame
 from .stepping import turf_grip
-from .traits import ARMS_LAG, BRACE, EFFORT, HIP_HEIGHT, SLIP_SPEED, STRENGTH, TORN, TRUNK_INERTIA, TURNING_GRIP
+from .traits import ARMS_LAG, BRACE, EASES, EFFORT, HIP_HEIGHT, SLIP_SPEED, STRENGTH, TORN, TRUNK_INERTIA, TURNING_GRIP
 
 
 class Footing:
@@ -25,7 +25,12 @@ class Footing:
             drive=max(0.,-(ahead[0]*ax+ahead[1]*ay)/size/max(far,.3))
             more=max(1.,drive*EFFORT*self.bracing/size)
             ax*=more; ay*=more
-        return -ax/GRAVITY,-ay/GRAVITY
+        met=-ax/GRAVITY,-ay/GRAVITY
+        if self.sway and self.gait is not None:
+            # Pressed, it stays set as the push comes and goes, and eases off slowly.
+            was=self.gait.brace; held=math.hypot(*was)*math.exp(-TICK/EASES); now=math.hypot(*met)
+            if held>now and met[0]*was[0]+met[1]*was[1]>=0: met=tuple(b*held/math.hypot(*was) for b in was)
+        return met
 
     def _answer(self, gait, load):
         """(direction its feet answer its sway in, how hard they mean to,
@@ -181,10 +186,12 @@ class Footing:
         stands=gait is None or self.jump is not None or any(f.lift is None and f.caught is None for f in (gait.left,gait.right))
         def tips(h): return h/centre if stands or h>=centre else 1+(h-centre)*centre/self.tip_inertia
         tip=[sum(i[k]*tips(h) for i,h,_ in pushes)/self.mass for k in (0,1)]
+        turns=sum(t for _,_,t in pushes)/(self.turn_inertia*self.mass)
         if gait is not None and size and not down:
-            # The arms stay behind as the body is knocked from under them.
+            # The arms stay behind as the body is knocked from under them, or
+            # round between them: turned to the left, its left arm goes ahead.
             forward,right,_=body_frame(self.facing); jolt=(x-ax*dt,y-ay*dt)
-            gait=replace(gait,thrown_rate=tuple(r+ARMS_LAG*(jolt[0]*a[0]+jolt[1]*a[1]) for r,a in zip(gait.thrown_rate,(forward,right))))
+            gait=replace(gait,thrown_rate=tuple(r+ARMS_LAG*j for r,j in zip(gait.thrown_rate,(*(jolt[0]*a[0]+jolt[1]*a[1] for a in (forward,right)),turns*SHOULDER_JOINT*self.height))))
         # It meets the push it feels, up to what it can give, and what is left over.
         felt=min(1.,self.bracing*dt/max(1e-9,math.hypot(x,y)))/dt
         ax+=(x*felt-ax)*self.balance_rate*dt; ay+=(y*felt-ay)*self.balance_rate*dt
@@ -204,7 +211,6 @@ class Footing:
             turn=[sum(i[k]*(h-HIP_HEIGHT*self.height-self.lowered) for i,h,_ in pushes)/(TRUNK_INERTIA*self.mass*self.height**2) for k in (0,1)]
             gait=replace(gait,velocity=(gait.velocity[0]+x,gait.velocity[1]+y),
                          lean_rate=tuple(r+turn[0]*a[0]+turn[1]*a[1] for r,a in zip(gait.lean_rate,(forward,right))))
-        turns=sum(t for _,_,t in pushes)/(self.turn_inertia*self.mass)
         after=replace(self,state=(*self.state[:2],vx,vy),gait=gait,sway=None if down else sway,upset_at=since,awaited=(0.,0.),
                       spin=(self.spin if self.dive.fall else 0.) if down else self.spin+turns,
                       dive=replace(self.dive,turning=self.dive.turning+turns) if down and self.dive.fall else self.dive)

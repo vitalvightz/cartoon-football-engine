@@ -22,6 +22,9 @@ class Foot:
     # should land, and how fast that changes.
     astray: tuple = (0., 0.)
     astray_rate: tuple = (0., 0.)
+    # How far (x, y, m) from where its stride puts it the player means to set
+    # it down instead, to miss what lies there (steered).
+    aside: tuple = (0., 0.)
     # It slid on the turf, until it next lands: (since when, its velocity x, y,
     # how far it has slid).
     slip: tuple | None = None

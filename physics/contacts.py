@@ -1,7 +1,7 @@
 """Player against player: pushes, trips and knocks (press_players)."""
 import math
 from ball import BALL_RADIUS, EFFECTIVE_MASS_RANGES, FootControl, PHYSICS_DT, along_bone, effective_mass_range, part_at, thick
-from body import BONE, FOOT, HIP_JOINT, LEAN_TIME, _settle, firmness, shoulders_turn, swung
+from body import BONE, FOOT, HIP_JOINT, LEAN_TIME, _settle, firmness, shoulders_turn, steered, swung
 from dataclasses import replace
 from itertools import combinations
 from movement import HURTFUL, HURTS, READY, body_frame
@@ -14,7 +14,7 @@ from .falling import nursing, on_bone
 from .zones import body_parts, body_zones, part_near, with_gait
 from .touch import RELEASE_TOLERANCE, swept_bodies
 from .arms import SIDE_ON_TIME, leans_in, turns_to_bar, use_arms
-from .solid import keep_apart, off_feet
+from .solid import GOALS, keep_apart, off_feet
 from .hands import ON_BALL, fronts, look_round, use_neck, use_wrists
 
 def touching_companions(event, players, limits, time_origin):
@@ -272,6 +272,7 @@ def hurts_like(speed,one,other):
 # Below this no two spots hurt: the hardest two press as HURTFUL's slowest at it.
 HURTS_AT_LEAST=HURTFUL[0]/hurts_like(1.,BONE,BONE)
 HOP_SIGHT=9.   # m; no hop starts further off than this
+UNDERFOOT=.25  # m; a foot coming down meets what is lower than this (estimate)
 
 
 # A push on a twisted trunk meets one shoulder first, some .15 m from the spine.
@@ -438,11 +439,35 @@ class Press:
             if one.sees(other): self.noticed[key,rival]=True
             push=one.foresees(other,one.sure_of(rival,self.time))
             if push is not None and math.hypot(*push)>math.hypot(*self.awaited.get(key,(0.,0.))): self.awaited[key]=push
-            if other.dive is not None and other.dive.launched_at<=self.time and one.dive is None and math.dist(one.position,other.position)<HOP_SIGHT:
-                # One on the ground in its way it goes round or over, if it saw them in time.
+            down=other.dive is not None and other.dive.launched_at<=self.time
+            if (down or one.active.yields and other.dive is None) and one.dive is None and math.dist(one.position,other.position)<HOP_SIGHT:
+                # One on the ground in its way it goes round or over, if it saw them in time;
+                # one on its feet it goes round, if it means to.
                 seen=next((since for k,since,last in one.aware if k==rival and self.time-last<.1),None)
-                clear=None if seen is None else one.avoids(other,lambda ahead: [(on_bone(z,s),thick(z,s)) for z in body_zones(rival,self.players[rival],self.time+ahead) for s in ((0.,) if z.axis is None else (-1.,-.5,0.,.5,1.))],max(seen,other.dive.launched_at),self.time,self.limits)
+                clear=None if seen is None else one.avoids(other,lambda ahead: [(on_bone(z,s),thick(z,s)) for z in body_zones(rival,self.players[rival],self.time+ahead) for s in ((0.,) if z.axis is None else (-1.,-.5,0.,.5,1.))],max(seen,other.dive.launched_at) if down else seen,self.time,self.limits)
                 if clear is not None: self.players[key]=clear
+
+    def mind_feet(self):
+        """Nobody sets a foot down on a body, a boot or a post they see there, if they can help it."""
+        for key,one in self.players.items():
+            if one.gait is None or one.dive is not None or one.gait.left.lift is None and one.gait.right.lift is None: continue
+            knows=[k for k,since,_ in one.aware if k in self.players and k!=key and one.sure_of(k,self.time)>.5]
+            def lies(ahead,at):
+                things=[]
+                for rival in knows:
+                    other=self.players[rival]; way=other.state[2:]
+                    if math.dist(at,[p+v*ahead for p,v in zip(other.position,way)])>2.: continue
+                    if other.dive is None and other.gait is not None:
+                        things+=[other.boot(foot.anchor if foot.lift is None else steered(other.gait,side,foot.aside,other.position,way,other.facing,other.height)[1],foot.yaw if foot.yaw is not None else other.facing)
+                                 for side in ('left','right') for foot in (getattr(other.gait,side),)]
+                    elif other.dive is not None:
+                        gone=[one.reading*v*ahead for v in way]
+                        for z in body_zones(rival,other,self.time):
+                            ends=[on_bone(z,s) for s in (-1.,1.)]
+                            if min(e[2] for e in ends)-z.radius<UNDERFOOT: things.append((*(tuple(p+g for p,g in zip(e,gone)) for e in ends),z.radius))
+                if min(at[0],105-at[0])<2.: things+=[(post.centre[:2],post.centre[:2],post.radius) for x in GOALS if abs(at[0]-x)<2. for post in GOALS[x][:2]]
+                return things
+            self.players[key]=one.steps_clear(lies)
 
     def use_arms(self):
         """Arms push, pull and bar."""
@@ -531,6 +556,7 @@ def press_players(players, time, dt, before, limits, ball=None):
     press.players={key:player.weighed(press.zones(key)) if settings.CONNECTED_LEG_GEOMETRY and player.gait is not None and (player.dive is None or player.dive.fall) else player for key,player in press.players.items()}
     press.turn_in_the_air()
     press.press_pairs()
+    if settings.CONNECTED_LEG_GEOMETRY: press.mind_feet()
     press.use_arms()
     press.turn_side_on()
     press.yield_ground()
