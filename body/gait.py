@@ -361,15 +361,11 @@ class GaitTick:
         if not any(self.posture) or any(foot.lift is not None for foot in self.feet.values()): return None
         # (A stance as it means it, but not quite under it, it only leans over;
         # shifting its weight to lift a foot does not change where that goes.)
-        off = {side: tuple(a-t for a,t in zip(self.feet[side].anchor, touchdown(replace(self.gait, brace=self.brace, posture=self.posture), side, self.position, (0., 0.), self.facing, self.height, self.end)))
+        off = {side: tuple(a-t for a,t in zip(self.feet[side].anchor, touchdown(replace(self.gait, posture=self.posture), side, self.position, (0., 0.), self.facing, self.height, self.end)))
                for side, _ in SIDES}
         def away(side):
             return math.dist(off['left'], off['right'])/2
-        def holds(side):
-            # The foot another body's push will be held on goes first.
-            size = math.hypot(*self.brace)
-            return size > SET_FOR and sum(o*b for o,b in zip(off[side], self.brace))/size > SOLE_STEP*self.height
-        side = max(SIDES, key=lambda s: (not self.holding(s[0]), s[0] == self.gait.shifts, holds(s[0]), math.hypot(*off[s[0]])))
+        side = max(SIDES, key=lambda s: (not self.holding(s[0]), s[0] == self.gait.shifts, math.hypot(*off[s[0]])))
         return side if away(side[0]) > SOLE_STEP*self.height and not self.holding(side[0]) else None
 
     def start_off(self):
@@ -416,7 +412,7 @@ class GaitTick:
                 # How far behind along the travel: a curve's feet land wide of
                 # the body, and that sideways offset is not contact used up. A
                 # walker's last foot stays down: it settles onto that leg.
-                elif not self.startled and behind > 0 and (other.lift is None or self.running) and not self.holding(side) and (behind > self.behind_end(side) and not (other.lift is None and self.drives(side))
+                elif not self.startled and behind > 0 and (other.lift is None or self.running) and (behind > self.behind_end(side) and not (other.lift is None and self.drives(side))
                                  or self.overextended(Gait(self.phase, self.feet['left'], self.feet['right'], self.gait.velocity, self.gait.lean, style=self.gait.style, pelvis=self.gait.pelvis, rise=self.gait.rise, brace=self.gait.brace, means=self.gait.means), side)):
                     if other.lift is None:
                         # The body outran the stride (a start, turn or speed-up):
@@ -514,10 +510,9 @@ class GaitTick:
         """Standing, set a foot where its player means it to be, or to give or meet a push."""
         # Standing, it sets a foot where its player means it to be, or where
         # another body's push will be met from.
-        # Feet that can give a push stay: lifting one would lose it.
-        held = self.gives(self.brace)
-        step = self.misplaced() if self.speed < 1. and not self.startled and not (held and math.hypot(*self.brace) > SET_FOR) else None
-        push = max(() if held else self.brace, () if self.gives(self.gait.means) else self.gait.means, key=lambda p: math.hypot(*p))
+        step = self.misplaced() if self.speed < 1. and not self.startled else None
+        # (Its own push it steps for only if the feet it stands on cannot give it.)
+        push = max(self.brace, () if self.gives(self.gait.means) else self.gait.means, key=lambda p: math.hypot(*p))
         if step is None and not self.startled and math.hypot(*push) > SET_FOR and self.speed < 1. and all(f.lift is None for f in self.feet.values()):
             def nearer(side):
                 to = landing_point(replace(self.gait, brace=self.brace), side, self.position, self.velocity, self.facing, self.height, 0.)
