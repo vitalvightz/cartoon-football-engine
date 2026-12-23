@@ -20,7 +20,7 @@ def launch(rating,height,after):
 
 
 class ProfessionalDiveTests(unittest.TestCase):
-    """B7 of docs/TESTING_STANDARD.md: professional keepers diving for a high ball."""
+    """B7 of docs/TESTING_STANDARD.md: professional keepers diving for a ball 1.9 m high."""
     @classmethod
     def setUpClass(cls):
         cls.sideways,cls.up=launch(65,1.9,1.285)
@@ -31,6 +31,20 @@ class ProfessionalDiveTests(unittest.TestCase):
     @unittest.expectedFailure   # about 2.6 m/s, too high: see "Open failures" in the standard
     def test_upward_speed_at_take_off(self):
         self.assertTrue(1.3<=self.up<=2.2,self.up)
+
+
+class LowBallDiveTests(unittest.TestCase):
+    """B8 of docs/TESTING_STANDARD.md: the same keepers diving for a ball .3 m high."""
+    @classmethod
+    def setUpClass(cls):
+        cls.sideways,cls.up=launch(65,.3,1.228)
+
+    def test_sideways_speed_at_take_off(self):
+        self.assertTrue(3.9<=self.sideways<=4.6,self.sideways)
+
+    @unittest.expectedFailure   # about 2.0 m/s where professionals barely rise: see "Open failures"
+    def test_upward_speed_at_take_off(self):
+        self.assertTrue(0<=self.up<=.5,self.up)
 
 
 class KeeperDiveTests(unittest.TestCase):

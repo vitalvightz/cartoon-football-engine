@@ -64,9 +64,9 @@ in the first table: never use a plain number as a benchmark's expected value.
 | 75 | **9.1** | 9.4 | 3.35 | 1.01 / 1.71 | 37.7 | 11.2 | **42** (2.9) | 65 | 2400 | 30.5 |
 | 70 | 8.95 | 9.3 | **3.38** | 1.02 / 1.73 | **36.7** | 10.7 | 40 (2.8) | 63.5 | **2300** | **30** |
 | 65 | **8.8** | **9.15** | **3.42** | **1.03 / 1.75** | **35.5** | **10.1** | **39** (2.8) | **62** | **2130** | 29 |
-| 60 | 8.5 | 8.8 | **3.50** | 1.05 / 1.79 | **33.1** | 8.8 | 38 (2.7) | 58 | **1890** | 28 |
-| 50 | 7.9 | 8.2 | **3.67** | **1.09 / 1.87** | **28.3** | **6.2** | **37** (2.7) | 53 | **1340** | 26 |
-| 40 | 7.4 | 7.7 | 3.85 | 1.13 / 1.96 | 26 | 5.6 | 32 (2.5) | 50 | 1050 | 24 |
+| 60 | 8.5 | 8.8 | **3.50** | 1.05 / 1.79 | **33.1** | 8.8 | **36** (2.6) | 58 | **1890** | 28 |
+| 50 | 7.9 | 8.2 | **3.67** | **1.09 / 1.87** | **28.3** | **6.2** | **33** (2.6) | 53 | **1340** | 26 |
+| 40 | 7.4 | 7.7 | 3.85 | 1.13 / 1.96 | 26 | 5.6 | 30 (2.4) | 50 | 1050 | 24 |
 | 30 | 6.8 | 7.1 | 4.1 | 1.19 / 2.07 | 24 | 5.0 | 28 (2.3) | **47** | 800 | 21 |
 | 20 | 6.2 | 6.4 | 4.4 | 1.27 / 2.2 | 21 | 4.2 | 23 (2.1) | 41 | 600 | 18 |
 | 10 | 5.5 | 5.7 | 4.9 | 1.4 / 2.45 | 18 | 3.4 | 17 (1.8) | **35** | 350 | 15 |
@@ -94,6 +94,17 @@ The 20 m and the 5 m / 10 m columns start their clocks differently and must not 
   10 m [31]. National sprinters lead national footballers by 0.11 s at
   10 m [4]. State the start distance and timing in every benchmark: it moves the
   5 m time by 0.1 s.
+  **Do not add timing-gate times to the first-movement column.** A start pad under the
+  front foot starts the clock late: over 40 m it gave times 0.52 s faster than a hand
+  release from a three-point stance and 0.69 s faster than blocks with reaction [51].
+  So Haugen's footballer percentiles (pad start; 20 m 2.76 median, 2.58 at the 99th)
+  give only *differences*.
+  **Is 3.15 s at 99 too slow? Possibly, by up to about 0.15 s; unresolved.**
+  Footballers' percentile spread puts 99 at 3.09–3.15 (median 3.42 less .27 to .33;
+  their 1-in-100 player comes to 3.24, matching 3.25 at 90). The force and speed of
+  elite players, extrapolated 2.5 to 3 spreads with 10.5 m/s top speed, give about
+  3.0 [3]. 3.15 is kept, as the slow end of 3.0–3.15; settling it needs first-movement
+  times of very fast professionals.
 - **Strength** has five parts; name the one a test needs:
   1. *Relative strength*: leg force per kg from loaded jumps (students 28.3,
      semi-professionals 33.1, professionals 35.5, internationals 36.7, sprinters
@@ -105,6 +116,14 @@ The 20 m and the 5 m / 10 m columns start their clocks differently and must not 
      alone on a scrum machine average 1000–2000 N, very roughly 10–20 N/kg [6];
      that is a lower, stronger posture, so it does not set 99, which comes from the
      youth players' spread.
+     **The shape from 50 to 65 is not established.** The step is 63% (6.2 to 10.1),
+     65 to 90 only 33%, because the first joins two groups and the second is one group's
+     spread. It rests on one study of 16 against 16 [5] (the same data as Dello Iacono
+     2022), whose sprint times contain an impossible error, and students are new to
+     holding a sprint crouch. Other measures separate the same kinds of people far less:
+     leg force +25% (28.3 to 35.5), sprint horizontal force +3 to 12% [3]. No second
+     study of this test was found. Keep the two measured values, but do not reshape the
+     game's curve to the kink on this evidence.
   3. *Absolute force* = relative × body mass.
      Trained regional amateurs matched to second-division professionals in size and
      training squat 8% less per kg (1.93 against 2.09, 72 each) [35], like the 7%
@@ -114,16 +133,33 @@ The 20 m and the 5 m / 10 m columns start their clocks differently and must not 
 
   So a 60 kg player at 10.1 N/kg pushes 606 N and loses to an 85 kg player at
   8.8 N/kg, 748 N, who has the lower rating.
-- **Jumping.** Countermovement jump, hands on hips. Professionals 38–41. Norwegian
-  professionals (n 411), 10th to 99th percentile as above: 33.3, 35.7, 38.7, 42.0, 45.2,
-  47.0, 52.1 [39] (arm position not seen in the part read). Professional keepers 46 (Belgium) and 49 (Croatia) [7], about 84 to 89;
-  active students 36.9 ± 3.1 [5]. Squat jumps rise
-  29, 33, 35, 38 cm from student to international [3]. Arms add a lot: elite
-  volleyball players 37.9 without, 52.2 with [8]. Always state arms and run-up.
-  Jump height does not separate professional levels: Norway's national team 39.4,
-  first division 39.0, second 38.8; third to fifth 36.7 (SD 4–5) [30]. Nor did it
-  separate the professionals and amateurs of [35] (45.9 and 44.5). Broadcast figures
-  such as Ronaldo's 2.93 m are the height of the head, not of the jump.
+- **Jumping.** The column is a standing countermovement jump with **hands on the hips**,
+  height of the body's centre from a force platform, best trial. Norwegian professionals
+  (n 411): 10th, 25th, 50th, 75th, 90th, 95th and 99th percentile 33.3, 35.7, 38.7, 42.0,
+  45.2, 47.0, 52.1 cm [39]. The same laboratory's procedure had knees bent to about 90°
+  and hands on hips [30, 48]. 50 and 60 are now the 10th and 25th percentile; an earlier version used
+  active students (36.9 ± 3.1 [5]) for 50, which put students above a tenth of
+  professionals. Professional keepers 46 (Belgium) and 49 (Croatia) [7], about 84 to 89.
+  Squat jumps rise 29, 33, 35, 38 cm from student to international [3].
+
+  Three different jumps; never compare one with another:
+
+  | Rating | 50 | 65 | 85 | 99 | Status |
+  |---|---|---|---|---|---|
+  | Standing, hands on hips | **33** | **39** | **47** | 58 | the column above |
+  | Standing, arms swinging | 40 | 46 | 54 | 65 | estimate: +6.7 cm, measured as group means |
+  | Running, arms swinging | 47 | 53 | 61 | 72 | estimate: a further +7 cm, one study |
+
+  - Arms: eight samples of senior professionals in one review [49] report both jumps,
+    free-arm 5.9–7.5 cm higher (mean 6.7). Volleyball players, who train it, gain 14 [8].
+  - Running: ten male professionals [50] jumped 41 ± 7 cm standing with arms and 48 ± 7
+    after a run-up, off the dominant leg, heading at a hung ball; centre-of-mass height
+    from take-off speed on force plates. Their run-up length is not a football sprint.
+  - Whether the increments are the same at every rating is unknown.
+  - Jump height does not separate professional levels: Norway's national team 39.4,
+    first division 39.0, second 38.8; third to fifth 36.7 (SD 4–5) [30]. Nor did it
+    separate the professionals and amateurs of [35] (45.9 and 44.5). Broadcast figures
+    such as Ronaldo's 2.93 m are the height of the head, not of the jump.
 - **Stamina.** VO2max of 62–64 is typical of professionals and does **not** separate
   their levels (n 1545) [9]; prefer Yo-Yo distance. Samples disagree: 195 Serie A
   players average only 55–58 ± 4 by role [41]. 75 and up add a spread of about 4 to 62.
@@ -133,6 +169,9 @@ The 20 m and the 5 m / 10 m columns start their clocks differently and must not 
   spread inside a level is wider than the step between levels, so one player may sit
   15 points either side. 30 is the median and 10 the third percentile of men aged
   25 (47.4 and 35.4, cycling, which reads lower than running) [11].
+  **VO2max 25 at rating 1** is the floor of the scale, about an inactive adult, like
+  4.8 m/s top speed and a 10 cm jump beside it. No footballer is near it: give a
+  professional 55 or more, and use 30 and below only for non-players.
 - **Shot power.** Maximal instep, still ball: under-19 club players 30.2 ± 2.1 [12],
   seven players 28.6–34.5 [13], under-20s 27.4 ± 4.5 [14]; reviews span 18–35 [15].
   The hardest Bundesliga goals each season are tracked at 35–36 (125–130 km/h) [43];
@@ -141,6 +180,15 @@ The 20 m and the 5 m / 10 m columns start their clocks differently and must not 
   with no real football experience reach only 17.2 ± 2.9, college players 24.5 ± 3.3
   in the same laboratory [34]. That gap is `technique`, not leg power: do not rate
   shot_power low because a beginner's shot is slow. The column assumes a clean strike.
+  **Power and technique.** `shot_power` is the ball speed of the player's own clean
+  strike; `technique` is how often and how accurately they manage it. Set and test
+  power from clean strikes of practised players (best of several). In the code
+  (`ball/strikes.py`) technique only widens the scatter around that speed, the mean
+  does not move (28.1 m/s at power 65 for technique 10, 50 and 90), so nothing is
+  counted twice. Two faults for later: the scatter is symmetrical, so a poor striker
+  sometimes hits well above their own power (SD 14% at technique 10); and
+  `striking_speed` (15 + 20 × power/99) gives 28.1 and 35 at 65 and 99 where the table
+  has 29 and 36.
 - **Agility: two anchors, no full scale.** Use the 505 (one 180° turn, timed over
   5 m in and 5 m out) and always report the *deficit*, 505 less the 10 m sprint: it
   takes straight speed out. 50 = recreationally trained men, 2.54 ± .19 s, deficit .67
@@ -177,7 +225,7 @@ The 20 m and the 5 m / 10 m columns start their clocks differently and must not 
   real shot is harder to read than a light. An earlier dive is anticipation, not reflexes.
   **Do not use** the 250–260 ms (senior) and 300–320 ms (youth) of [18]: that clock
   stops when the ball passes the keeper, so it is not a reaction time.
-- **Diving.** One anchor: the same ten keepers, so 65 (B7) [28]. Signal to ball 1.29 s
+- **Diving.** One anchor: the same ten keepers, so 65 (B7, B8) [28]. Signal to ball 1.29 s
   (high) and 1.23 (low), of which the dive is 1.08 and 1.01. Whole-body speed, from the
   paper's momentum over the mean mass:
 
@@ -356,7 +404,11 @@ Reviews, read for their summaries: 6 Martin 2020 10.1186/s13102-020-00174-z;
 10.1123/jsep.29.4.457; 29 Schmitz 2018 10.3389/fphys.2018.00870 (figure 2); 38
 Asimakidis 2025 10.1519/ssc.0000000000000894.
 Tables read, text not: 30 Haugen 2013 10.1123/ijspp.8.2.148; 39 Haugen 2014
-10.1123/ijspp.2013-0121 (table 1).
+10.1123/ijspp.2013-0121 (table 1). 48 Haugen, doctoral thesis on sprint and jump testing of
+footballers (core.ac.uk/download/pdf/225890385.pdf, excerpts). 49 Asimakidis 2024
+10.1007/s40279-024-02071-8 (tables of countermovement and free-arm jumps). 50 PLoS One
+10.1371/journal.pone.0336672 (2025, tables 10–11). Abstract only: 51 Haugen 2012
+10.1519/JSC.0b013e318226030b.
 Read for the numbers used: 40 PMC11167479; 41 Physiological benchmarks in elite football, 2025,
 Sports 13:181 (table 1).
 League and tracking figures, not peer-reviewed: 42 premierleague.com, top speeds since
@@ -423,20 +475,27 @@ Expected values and ratings below were fixed on 2026-12-23 before the runs.
 | B4 | Halim et al. 2022, Mal J Med Health Sci 18(5) (read in the original): 24 men, 25.7 y, university engineers and postgraduates, training not reported; two-handed push on a fixed handle at elbow height, feet staggered | strength 30 (73.3 kg, 1.70 m) | peak hand force 233 N (mean; SD 57, range 145–357) | 233–291 | not under the mean; above it at most one SD |
 | B5 | Khobkhun 2023, healthy adults turning 180° on the spot | agility, balance, strength 30 | 2–3 steps, foot on the turning side first | as the test states | a pattern |
 | B6 | Young adults answering a sideways knock (lateral step, PMC7815571): foot off after .13 s, step of .27 s | balance, strength 30; reaction the model's average (.28) | off .10–.18 s, step .22–.34 s | as before | the spread the test already allowed |
-| B7 | Ibrahim 2019, J Sports Sci 10.1080/02640414.2018.1499413 (read in the original): ten male keepers, 18.4 ± 2.6 y, two in the Dutch top division, six in the second, two under-17; as fast as possible from a light to a hung ball, 1.9 m high and .7 m inside the post | all 65 (82.6 kg, 1.86 m) | whole body at take-off, step included: 3.41 m/s sideways, 1.73 up (peak momentum 281.5 and 143 kg·m/s, left and right averaged) | 3.2–4.2 sideways, 1.3–2.2 up | sideways: short side the error of the mean (.2), fast side one SD (.8). Up: one SD (.46) either way, since higher is not better |
+| B7 | Ibrahim 2019, J Sports Sci 10.1080/02640414.2018.1499413 (read in the original): ten male keepers, 18.4 ± 2.6 y, two in the Dutch top division, six in the second, two under-17; as fast as possible from a light to a hung ball, 1.9 m high and .7 m inside the post | all 65 (82.6 kg, 1.86 m) | whole body at take-off, step included: 3.41 m/s sideways, 1.73 up (peak momentum 281.5 and 143 kg·m/s, left and right averaged) | 3.2–4.2 sideways, 1.3–2.2 up | sideways: short side the error of the mean (.25), fast side one SD (.79). Up: one SD (.46) either way, since higher is not better |
+| B8 | as B7, low ball, .3 m high (total time 1.23 s) | as B7 | 4.07 m/s sideways, .36 up (peak momentum 336.5 and 29.5 kg·m/s) | 3.9–4.6 sideways, 0–.5 up | as B7; up can hardly be below zero |
 
 Conditions not matched: gate crossings are read at the body's centre, not the
 beam; surfaces are the model's dry turf; Lin's deceleration is measured from the
 last moment within 1% of approach speed to under 0.7 m/s.
 
 B7 was corrected later the same day; before that it compared the far leg's share with a
-rating of 90. Its target comes only from the paper, but its range was written after a first
-look at the game's numbers, so it is not blind. The upward miss does not depend on that: 2.59
-is outside even the wider of the paper's two spreads (left dives, ± .63). The sideways pass
-does: with the right dives' spread alone (± .42) the limit would be 3.83. Not matched: the
-game's ball flies in to arrive at the same place and time, where the study's hung still; goal
-width is taken as 7.32 m, the paper gives only the distance from the post; body mass does not
-enter the dive.
+rating of 90.
+
+**How the B7 and B8 ranges are made**, from the paper alone: each speed's between-keeper SD
+is the two sides' SDs of peak momentum, pooled, over the mean mass (82.6 kg). Sideways is
+a capability, so it takes the rule of B1 (short side the standard error, SD/√10; fast
+side one SD). Upward speed is a choice of path, not a capability: one SD each way. High
+ball: 3.41 SD .79 and 1.73 SD .46. Low ball: 4.07 SD .50 and .36 SD .16. These SDs include
+differences of body mass (± 9.1 kg) and only two dives a side, so they are rough.
+**Neither benchmark is blind**: the game's numbers had been seen before these ranges were
+written. The upward misses do not depend on the choice (2.59 and 2.02 lie more than 1.8
+and 10 SD from the mean). Not matched: the game's ball flies in to arrive at the same
+place and time, where the study's hung still; goal width is taken as 7.32 m, the paper
+gives only the distance from the post; body mass does not enter the dive.
 
 ## Results (2026-12-23)
 
@@ -455,7 +514,7 @@ enter the dive.
 | B5 | passes | |
 | B6 | passes | |
 | B7 | 3.84 m/s sideways, 2.59 up | sideways passes; up fails, .9 too fast |
-| B7 low ball (measured, no test) | 4.22 m/s sideways, 2.02 up | against 4.1 and .4: sideways agrees, up far too fast |
+| B8 | 4.22 m/s sideways, 2.02 up | sideways passes; up fails, 1.7 too fast |
 
 The old stopping test accepted 2.41–6.01 and quoted 4.21 ± 1.80 and "4.9 at
 their utmost"; Lin's table gives a mean of 4.87 ± 0.70 and a peak of 6.15. The
@@ -485,7 +544,7 @@ acceptable as a final state.
   1.03 s (connected 1.11 s), so settle where the centre is at the gate first.
 - **Match 20 m (B2).** Faster than the German sample by 0.11 s (one SD is
   0.10). Within credible human limits.
-- **Keeper dives go too high (B7).** Unresolved, for later work on the dive; no mechanics were
+- **Keeper dives go too high (B7, B8).** Unresolved, for later work on the dive; no mechanics were
   changed. A professional leaves the ground at 2.6 m/s upward for a high ball where people
   reach 1.7, so the body's centre rises .34 m, not .15; for a low ball 2.0 against .4.
   Sideways speed is right once the step before the push is counted. Likely cause: the push
@@ -504,15 +563,18 @@ Read from the code, not simulated, except the keeper dives (B7). Nothing was cha
 | Keeper dive, high ball, 65 | 3.8 m/s sideways, 2.6 up | 3.4 and 1.7 [28] | less upward speed; see "Open failures" |
 | Keeper dive, low ball, 65 | 4.2 sideways, 2.0 up | 4.1 and .4 [28] | much less upward speed |
 | Keeper reaction | 250 ms at 50, 220 at 65, 170 at 90, 152 at 99 | 211 ± 25 at 65 [28]; above that nothing measured | right at 65; perhaps 10 ms quick at the top and 25 slow at 50, but those are estimates: leave it |
-| Pushing force | 7.4 N/kg at 50, 9.0 at 65, 12.8 at 99 | 6.2 and 10.1; about 15.7 at 99, estimated | steeper; see B4, where strength 75 pushes only 12% more than 30 |
+| Pushing force | 7.4 N/kg at 50, 9.0 at 65, 12.8 at 99 | 6.2 and 10.1; about 15.7 at 99, estimated | not on this evidence (see Strength above); B4 still shows 75 pushing only 12% more than 30 |
 | Top speed | 8.1 m/s at 50, 8.9 at 65, 10.2 at 90, 10.6 at 99 | tracked peak 8.2, 9.15, 10.0, 10.5 | none: settled in the game's favour, within 3% |
 | Weakest balance | recovers .88 of a young adult's lean at 1 | older men .74, older women .53 | lower the floor; 30 already matches |
 | Hidden attributes | 1–20 except `pressure` | one 1–99 scale asked for | convert on reading, or store 1–99 |
 | Ratings filled in for players (`players.py`) | each starts from a few others, then strays about 10 points: acceleration from pace, aggression from dirtiness, bravery from ambition and big matches | FM27: pace and acceleration .60, aggression and dirtiness .66, bravery and big matches .50, bravery and ambition .20 [46] | loosen bravery from ambition; the others are fair |
 | Braking | follows acceleration | measured separately | keep noted; no new attribute |
 
-Jump height looks right once arms are counted: standing, 65 gives 50 cm, against 40
-without arms and an arm gain of 14 cm in volleyball players. It is still untested.
+**Jumping is higher than measured** (an earlier version said it looked right, using
+volleyball's arm gain). `jump_height` gives a rating-65 player, fresh, 50 cm standing and
+63 cm from a controlled run-up, against about 46 and 53 with arms (see Jumping): about 4
+and 10 cm high. At 99: 68 and 85 against about 65 and 72. The footballer values are
+estimates, so measure again before changing anything.
 
 ### Benchmark ratings to revisit
 
@@ -541,7 +603,7 @@ None was changed, and none explains away a failure.
 | `test_movement` | integrator invariants, braking to a mark | intentions, takeoff plans, fatigue applied once | B1, B2 |
 | `test_gait`, `test_jumps` | grip, joint and turf constraints | style, planning | B3, B5; swing time, cadence, boot angles, foot placement, curve contact, arm swing |
 | `test_contacts`, `test_tackles_fouls` | momentum, flesh, falls | pushes, holds, fouls | B4, B6; shoulder tackle impact (Seminati, a contact law, no rating) |
-| `test_match`, `test_shared_clock`, `test_styles`, `test_keeper` | shared clock | rosters, determinism, ratings moving results | B7 (`test_keeper`); link between abilities (Hornikova, a relation across ratings) |
+| `test_match`, `test_shared_clock`, `test_styles`, `test_keeper` | shared clock | rosters, determinism, ratings moving results | B7, B8 (`test_keeper`); link between abilities (Hornikova, a relation across ratings) |
 
 Gait, joint-angle and timing patterns are measured at a matched speed with the
 default body (strength and balance 75); ratings were not found to bear on the
@@ -557,8 +619,7 @@ quantity, but that was judged, not measured.
 - **Missing: jump height.** Nothing checks `leap` against people. Rating 65 gives
   0.63 m, above the roughly 0.4–0.5 m usually quoted for professional
   countermovement jumps (figure not verified here), with a different measurement
-  definition possible. Check this next. (Since verified: 38–41 cm without arms;
-  see "Where the game and the evidence disagree".)
+  definition possible. (Since checked: see "Where the game and the evidence disagree".)
 - **Missing: technical and mental benchmarks** (pass and shot speed and accuracy,
   first touch by level, decision and anticipation timing). Decision work is
   paused until anatomy, locomotion and ball physics are done.
