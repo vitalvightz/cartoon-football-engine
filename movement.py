@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from utils import GRAVITY, clamp, mean
 
+GATHERS = 3.  # m/s^2 a walker slows by to wait for the step it jumps off (estimate; walkers stop in about half a second)
 TICK = 1/240+1e-9  # s; the longest step of the live clock
 SPEED_EPSILON = 1e-9  # m/s; less than 5e-12 m per 240 Hz tick
 
@@ -189,6 +190,12 @@ class PlayerIntent:
         return self.observed_at+self.delay
 
 
+def turning_rate(speed,top,turn_rate=None,turn_slow=None,**_):
+    """Individual body rotation slows with speed; balance reduces the penalty."""
+    return (yaw_rate_limit(speed) if turn_rate is None else
+            turn_rate/(1+turn_slow*min(1.,speed/top)**1.35) if turn_slow is not None else turn_rate)
+
+
 def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,turn_rate,side_speed,back_speed,lateral_accel=None,falloff=None,turn_slow=None,brake_taper=None,load=None,coast=0.):
     """Continue the current intent until a new one is ready; split at that time.
 
@@ -207,9 +214,7 @@ def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,t
                                  facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper,load=load,coast=coast,
                                  arrival=intent.arrival,
                                  remaining=None if intent.expected_at is None else intent.expected_at-(time+dt-duration if intent is pending else time))
-            # Individual body rotation slows with speed; balance reduces the penalty.
-            rate=(yaw_rate_limit(speed) if turn_rate is None else
-                  turn_rate/(1+turn_slow*min(1.,speed/top)**1.35) if turn_slow is not None else turn_rate)
+            rate=turning_rate(speed,top,turn_rate,turn_slow)
             heading=intent.facing if intent.watch is None else travel_facing(
                 state[:2],state[2:],facing,intent.target,intent.watch,top=top,accel=accel,
                 side_speed=side_speed,back_speed=back_speed,turn_rate=rate)
@@ -1086,6 +1091,7 @@ class PhysicalPlayer:
     weight: tuple | None = None     # body.weigh of its pose, the centre from its position; None: not posed yet
     arms: tuple = (None,None)       # Reach meant for the left and right arm
     hands: tuple = (None,None)      # Hand: what each is doing
+    side_on: float = 0.             # how far its hips are to turn from its heading to bar a body behind it, + left
     wrists: tuple = (Wrist(),)*2    # left and right
     # Where its head is turned: (heading, down) radians, and how fast each changes.
     gaze: tuple | None = None
@@ -1126,7 +1132,10 @@ class PhysicalPlayer:
                 # Its hips knocked low, it slows until its legs can raise them.
                 from body import rising_speed
                 slower=rising_speed(self.gait,self.position,self.state[2:],self.facing,self.height)
-                if slower is not None and slower<limits['top']:
+                # Coming to a jump too early for its feet, a walker holds back.
+                if self._gathers(start)[1]:
+                    eased=math.hypot(*self.state[2:])-GATHERS*(end-start); slower=eased if slower is None else min(slower,eased)
+                if slower is not None and slower<min(limits['top'],math.hypot(*self.state[2:])):
                     # It brakes as hard as it could at this speed before.
                     if limits.get('brake_taper'): limits['brake_taper']*=min(1.,math.hypot(*self.state[2:])/limits['top'])**2
                     limits.update({name:min(limits[name],slower) for name in ('top','side_speed','back_speed') if limits.get(name) is not None})
@@ -1142,7 +1151,11 @@ class PhysicalPlayer:
                 from body import turned_over
                 intent=self.swerve[0] if self.swerve is not None and start<self.swerve[1] else after.active
                 heading=intent.facing if intent.watch is None else travel_facing(after.position,after.state[2:],after.facing,intent.target,intent.watch,**limits)
-                after=replace(after,facing=turned_over(self.gait,self.facing,after.facing,self.position,self.state[2:],self.height,end-start))
+                wanted=after.facing
+                if self.side_on and end>start:
+                    heading+=self.side_on
+                    wanted=step_facing(self.facing,heading,turning_rate(math.hypot(*self.state[2:]),**limits),end-start)
+                after=replace(after,facing=turned_over(self.gait,self.facing,wanted,self.position,self.state[2:],self.height,end-start))
             if self.sway is not None or self.spin: after=self._turned(after, end-start)
             if self.sway is not None: after=self._braced(after, start, end-start)
             slid,after=self._slipped(after, start, end-start)
@@ -1226,12 +1239,12 @@ class PhysicalPlayer:
     def _springing(self, start, end):
         """This player as its legs get ready for the jump it means to make,
         which waits until they have pushed it off."""
-        from body import WALKS_IN, gait_timing, running_spring, spring_time, springs_from, stance_left
+        from body import STEP_PACE, WALKS_IN, gait_timing, running_spring, spring_time, springs_from, stance_left
         gait,jump=self.gait,self.jump
         down=sum(f.lift is None for f in (gait.left,gait.right)); velocity=self.state[2:]
         if gait.hop is None and down:
             speed=math.hypot(*velocity); step=gait_timing(speed,self.height,gait.style)[1]/2
-            left,ready=stance_left(gait,velocity,self.position,self.facing,self.height),True
+            left,ready,landed=stance_left(gait,velocity,self.position,self.facing,self.height),True,None
             if left is not None:
                 # A leg driving the body up is straight before its stride would have it leave.
                 landed=max(f.landed or -math.inf for f in (gait.left,gait.right) if f.lift is None)
@@ -1248,7 +1261,13 @@ class PhysicalPlayer:
                 fast=min(most,jump.speed*rises/2/flies+GRAVITY*flies/2) if flies>0 else 0.
                 return fast*flies-GRAVITY*flies**2/2,fast
             flies=jump.launched_at+rises-start-left; up=None
-            if ready and (flies<=rises if not step else best(flies)[0]>=best(flies-step)[0]-1e-6):
+            # A walker can have its next step come sooner or later, or stop.
+            then=flies-step if landed is not None else min(flies-min(step/STEP_PACE[1],(speed-WALKS_IN)/GATHERS),rises)
+            # It waits on this one for as long as that stays under it.
+            holds=landed is None and step and flies>rises and springs_from(gait,tuple(p+v*TICK for p,v in zip(self.position,velocity)),velocity,self.facing,self.height,jump.speed)
+            # (Not while the last step still pushes it up: it would never dip.)
+            if step and landed is None: ready=ready and not (gait.rise[2]>1.5 and gait.rise[1]>0)
+            if ready and not holds and (flies<=rises if not step else best(flies)[0]>=best(then)[0]-1e-6):
                 up=jump.speed if not step or flies<rises/2 else min(self.spring_speed(down),jump.speed*rises/2/flies+GRAVITY*flies/2)
             if up: gait=replace(gait,hop=(up,0.))
         if end>jump.launched_at: jump=replace(jump,launched_at=end+TICK)
@@ -1265,6 +1284,21 @@ class PhysicalPlayer:
         wait=self.jump.launched_at-start-left-(step-duty*period)-jump_contact(duty*period)
         steps=max(0,round(wait/step))
         return (wait-steps*step)/(steps+1)
+
+    def _gathers(self, start):
+        """(how much quicker than usual a walker steps, whether it slows down)
+        for a foot to land under it when it means to start its spring."""
+        from body import SIDES, STEP_PACE, WALKS_IN, gait_timing, spring_time, springs_from, stance_left, step_pace
+        gait,velocity,jump=self.gait,self.state[2:],self.jump; speed=math.hypot(*velocity)
+        if gait is None or jump is None or gait.hop or speed<=WALKS_IN or None not in (gait.left.lift,gait.right.lift) or stance_left(gait,velocity,self.position,self.facing,self.height) is not None: return 1.,False
+        wait=max(1e-6,jump.launched_at-spring_time(jump.speed,1,self.height,speed)-start); step=gait_timing(speed,self.height,gait.style)[1]/2
+        # On a foot it can spring off, it holds itself there.
+        if springs_from(gait,self.position,velocity,self.facing,self.height,jump.speed): return 1.,True
+        # Its next foot down too late, it stops sooner than that to spring off both.
+        due=min((at-gait.phase)%1 for _,at in SIDES)*2*step/STEP_PACE[1]
+        if due>wait: return STEP_PACE[1],(speed-WALKS_IN)/GATHERS<due
+        pace=step_pace(gait,wait,speed,self.height)
+        return max(1.,pace),pace<1.
 
     def jump_lead(self, up):
         """How long (s) before it leaves the turf at ``up`` m/s its legs have
@@ -1287,7 +1321,9 @@ class PhysicalPlayer:
         if not self.spin or after.dive is not None: return replace(after,spin=0.) if self.spin else after
         load=self.gait.rise[2]
         slowed=math.copysign(max(0.,abs(self.spin)-TURNING_GRIP*GRAVITY*load/self.turn_inertia*dt),self.spin)
-        return replace(after,facing=math.remainder(self.facing+(self.spin+slowed)/2*dt,math.tau),spin=slowed)
+        # Turning to bar the one who shoves it, it goes on turning as it is shoved.
+        own=after.facing if self.side_on else self.facing
+        return replace(after,facing=math.remainder(own+(self.spin+slowed)/2*dt,math.tau),spin=slowed)
 
     @property
     def trusts(self):
@@ -1947,7 +1983,7 @@ class PhysicalPlayer:
             gait=replace(self.gait,phase=phase,velocity=tuple(v*fade for v in self.gait.velocity),**feet)
             if dive.fall or dive.lead:
                 # Trunk and arms come to lie along the body too.
-                gait=replace(gait,lean=tuple(x*fade for x in gait.lean),arms=gait.arms and tuple(x*fade for x in gait.arms),
+                gait=replace(gait,lean=tuple(x*fade for x in gait.lean),chest=tuple(x*fade for x in gait.chest),arms=gait.arms and tuple(x*fade for x in gait.arms),
                              posture=tuple(x*fade for x in gait.posture),brace=tuple(x*fade for x in gait.brace))
             return replace(after, gait=gait)
         from body import step_gait, landed_short, THIGH
@@ -1958,7 +1994,7 @@ class PhysicalPlayer:
         gait=step_gait(was, *pose, start, end, self._met, self._posture(end), 1. if any(self.awaited) or self.sway is not None and not startled else 0.,
                        pressed=self.sway is not None, startled=startled, slow=self.step_slowness, heading=heading,
                        turning=math.remainder(after.facing-self.facing,math.tau)/(end-start),
-                       floats=self._floats(start))
+                       floats=self._floats(start),pace=self._gathers(start)[0])
         after=replace(after, gait=gait)
         if after.jump is not None and start<after.jump.launched_at and was.hop and len(was.hop)==2 and (gait.hop is None or len(gait.hop)>2):
             # Its feet are off the turf: the jump is what they gave it.

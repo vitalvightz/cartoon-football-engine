@@ -4,7 +4,7 @@ The audit covers the body in pull request #10 (`b8e3c8c`), before any fix. What 
 
 ## Fixed since
 
-Recommendations 1-5 and 7-9, and turning on the spot from 6. Harder elbows, knees and heads are in too. Still open, in the agreed order: the rest of 6, then 10.
+Recommendations 1-9. Harder elbows, knees and heads are in too. Still open: 10.
 
 | | Before | Now |
 |---|---|---|
@@ -40,6 +40,10 @@ The body is one capsule per bone (five across the trunk), with girths fitted to 
 
 - A real foot flat on the turf does not push the ball straight: swung square to its inside edge it pushes it 5-21° towards the toes and 4-32° up, depending on where along the foot. The boot is within 9 and 13° of that, and is not made to push straight.
 - Moving that contact a centimetre along the inside of the foot turns the push by up to 12°; real feet, 11° at the median and 18° at nine in ten.
+- Every player wears one of ten soles (`tools/viz/soles.py`): blades, arrowheads, triangles, crescents or round studs, 10 to 12 a boot, read off photos of ten popular boots; where a photo hid the heel, its four are an estimate. They are only drawn. In the engine everyone has the same studs, as long, met the same and gripping the same, so no boot gives an edge.
+
+![Ten soles](images/soles.jpg)
+
 - Estimates: the sole's 12 mm, and where the studs sit. The upper's 3 mm is leather (1.75-2.6 mm measured) and a sock. The plate has a groove of up to 3 mm between its bars. A ball dropped on the outer half of the forefoot can turn 17° over half a centimetre (real feet: 14° at nine in ten).
 - A tick takes 5% less for a player alone and 10% less for two pressing than before the boot, and 4% more dribbling: parts out of each other's reach are no longer compared.
 
@@ -78,17 +82,48 @@ A hand bends, tilts and twists at the wrist within measured ranges, has its own 
 
 **The thigh** (`body.THIGH_TAPER`) thins the same way, from 57.9 cm round under the crotch to 38.7 above the knee at 1.80 m and 76 kg (ANSUR II); it was 50 all along. Its middle is as thick as before, and it now meets the shin without a step. At the hip a thigh is deeper than wide; as a round bar it lies further in instead, so that it stands out no wider than the pelvis (35 cm; 33 measured).
 
-**The forearm** (`body.FORE_TAPER`) thins from the elbow to the wrist: 27.2 cm round at its thickest and 16.8 at the wrist, as professionals' (JSMT 2019, aid1047); it was 22.6 all along. The upper arm and the trunk are still even.
+**Where the feet land** (`body.leaned`). A runner leans into a curve from the feet, but the inside foot was held to its own side of the upright midline: it landed 2° short of straight under him, while the outside one was 20° out. Now both keep to their side of the leaning line: 11° and 18° in a 9 m curve. The hips' real height sets how far out that is, and a runner's step ends when the leg runs out, not when the body passes over the foot. A 90° turn at 7 m/s is done about .3 s sooner.
+
+The audit called 25-36° between shin and sole a fault. Part of that was the measure, which also counted the shin's forward lean: against the boot's own axis the ankle never rolled in more than 24°, about its range (23°).
+
+**The boot's edge** (`body.on_edge`). Leaning further than the ankle rolls (23° in, 12° out), the shin now tips the boot onto its edge, as boots meet the turf in a side-cut (38° on landing, 25° soon after; Driscoll, Sheffield Hallam thesis). It lies flat again as the heel comes up. With the feet out to the side the inside ankle would roll out 28° in a 9 m curve; it rolls 17° and the boot tips up to 15°. A foot does not yet land further on its edge than that.
+
+**Hips first, chest after** (`body.trunk_tilt`). Sideways the hips lean with the push and the chest follows more slowly (`CHEST_TIME`, .5 s, an estimate). In a 90° cut the chest is 4-11° off upright while the body leans up to 23°, the waist bending up to 18°; measured: chest 9 ± 4° (PMC12952934), waist 20 ± 6° (PMC8766617). In those the chest tips back over the pushing foot; here it still leans a little into the turn. Round a long curve the whole body leans as one.
+
+**The heel at push-off** (`body.hold_heels`). Between the ankle running out and the leg running out the heel dropped and rose again: 15° to 9° to 19° within about 20 ms at a run. Once up it now stays up, coming down no faster than 40°/s (`HEEL_LOWERS`, an estimate).
+
+**The hip's range** (`body.hip_angles`). How far a thigh is out or behind now counts from the pelvis, not from upright: in a 9 m curve a leaning runner's inside leg read as 30° across him, its limit, when most of that was his lean, and the foot was pulled up after half its contact. The check for whether a leg still reaches its foot also uses the knee the player is drawn with.
+
+**Inside foot in a curve** (`body.contact_share`). It stays down longer and the outside one shorter, 4-8% apart in 9-15 m curves at 6-7 m/s. Footballers: .148 s against .137 (Filter et al. 2020); bend sprinters 6-12% (Churchill et al. 2015). The share per g (`BEND_CONTACT`) is an estimate between them.
+
+**No longer held to their own speed.** A runner whose hips sat slightly low was capped at the speed he already had, so he gained almost none: 4.0 m/s where he should have had 4.7 after 1.2 s.
+
+**A swinging foot stays put** when the other foot leaves or meets the turf, or a jump begins, instead of being moved to a new path at once. **The boot's edge** counts only the roots of the big and little toes; the bar across the toe tips had held it about 5 mm off the turf.
+
+**Jumps from a walk** (`movement._gathers`). A walker left on whichever step came round, up to 280 ms and 47 cm off the moment meant. Now it steps up to 15% quicker (as people keep to a beat, doi 10.1371/journal.pone.0127894; jumpers fit their last steps to the time left, doi 10.1016/j.humov.2005.07.002), holds back (3 m/s², an estimate) or stops and springs off both feet, whichever comes nearest. At .8-3 m/s it is mostly within 100 ms and 10 cm; the worst of 56 were 217 ms and 17 cm. It also drives off its front leg after a dip, where a spring begun with both feet down could leave at half the speed meant.
+
+**A thigh at its limit** (`body.solve_leg`) turns the knee aside before it gives up where the foot is; the foot of a trapped leg could jump 27 cm in a tick.
+
+**Studs** (`tools/viz/soles.py`, drawing only). Every stud of the ten soles now lies at least 4 mm inside the edge of the boot; the front outside ones hung over it and moved in by up to 16 mm. A real boot is rounder there than the engine's (up to about 5% of its length further out near the tip, four soles photographed from below).
+
+**Wide arms.** An arm held out for balance takes its forearm out with it, where it used to hang (from match photos).
+
+![Feet in a curve](images/fix_feet.jpg)
+
+**The forearm** (`body.FORE_TAPER`) thins from the elbow to the wrist: 27.2 cm round at its thickest and 16.8 at the wrist, as professionals' (JSMT 2019, aid1047); it was 22.6 all along.
+
+**The upper arm and trunk** (`body.UPPER_TAPER`, `GIRTH`). The arm is 33.5 cm round at the armpit and 27.7 at the elbow, the trunk 99.1 at the chest, 92.6 below it and 86.2 at the waist (1,774 men, ANSUR 1988); each narrows in those shares. The trunk is still four bars across the body, so it shows rolls between them.
+
+**A body right behind** (`physics_clock.turns_to_bar`). The shielder turns side-on as it comes, waist first (30° at most) and then the hips, stepping round, no further than its near forearm needs to bar it; coaches ask for about 45° and a bent arm. The arm folds ready before it touches; before, the hand was sent to a place behind the shoulder and flew up over the head. Running faster than 3 m/s it does not turn (an estimate).
+
+**Falling with no foot down** (`body.swung`) the trunk turns against the swing of arms and legs, so that all of it together turns no more than it did: about 35° in a fall at 6 m/s. On the turf, or with a foot down, the ground holds it.
 
 Not right yet:
 
 - A hurt shows only once a player is down; standing, nobody winces yet.
-- A tumbling body still rolls with fixed inertias, more or less by how far it is curled up. The limbs' own swing does not turn the body.
-- An arm makes no forearm bar against someone squarely behind (more than about 50° behind the shoulder).
+- A body rolling on the turf still has fixed inertias, more or less by how far it is curled up.
 - The arms do not themselves add height to a jump (measured: 6-10% of its speed); the leap already includes it.
-- The sole still rolls outward 25-36° in cuts, curves, shielding and backing in.
 - A runner leaves on its nearest step, up to about 90 ms from the moment meant; its height at that moment is within about 10 cm up to 6 m/s and up to 15 cm short at 7 m/s.
-- Walking (0.4-2.4 m/s) it waits for a step that suits, which can miss the moment by up to about 280 ms: at the moment meant it can then be up to 37 cm too low. From standing it is within 25 ms and 2 cm.
 
 ## Finding
 
@@ -110,7 +145,7 @@ The same recorded states were re-posed with one cause removed at a time.
 | Shin too far over a planted foot | Target: `stance_pitch` lifts the heel only when leg length runs out | 57° in a 90° cut | 30° (test limit, an estimate) |
 | Foot twisted on the shin | Knee plane follows the body, not the planted boot | 50° backing the hips in | 9° |
 | Boot left behind in turns on the spot | Step timing | 89° in a 90° turn | not fixed by any test |
-| Sole rolled outward | Foot placement | 36° shielding | not fixed by any test |
+| Sole rolled outward | Foot placement | 36° shielding (24° at most against the boot's own axis) | 17-22°, the boot tipping onto its edge past the ankle's range |
 | Legs and arms frozen after a jump | A finished `player.jump` is never cleared | knees 0° for good | 20–126° |
 | Rigid upper body | No waist or neck joint | shoulders turn 0° in a sprint | not tested |
 

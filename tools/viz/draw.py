@@ -14,6 +14,8 @@ from PIL import Image,ImageDraw,ImageFont
 from scenes import SCN,pc,P,BALL_RADIUS,deep
 from body import arm_joints, fingers
 from ball import room
+from body import STUD_TIP
+from soles import sole_of, worn
 mode,name,*rest=ARGV[1:]; out=rest.pop(0) if rest else None
 title,na,nb,make,yaw,_=SCN[name]; zs=pc.body_zones
 def joints(zs):
@@ -58,14 +60,14 @@ def firm_map(k,p,t,W=430,H=760):
         dr.rectangle((3*W,60+n*44,3*W+26,90+n*44),fill=tuple(int(c) for c in shade(np.array(v*1e3)))); dr.text((3*W+34,58+n*44),f'{v} N/mm',fill='black',font=small); dr.text((3*W+34,74+n*44),word,fill=(90,90,90),font=small)
     return im
 # colours: shirt, shorts, socks (left limbs a shade lighter)
-KIT=dict(a=((38,104,205),(245,246,250),(38,104,205)),b=((214,62,44),(40,42,52),(214,62,44))); SKIN=(226,178,142); BOOT=(28,28,32); HAIR=dict(a=(70,45,30),b=(25,22,22))
+KIT=dict(a=((38,104,205),(245,246,250),(38,104,205)),b=((214,62,44),(40,42,52),(214,62,44))); SKIN=(226,178,142); BOOT=(28,28,32); STUD=(200,205,212); HAIR=dict(a=(70,45,30),b=(25,22,22))
 def caps(k,p,t):
     """The body's own collision parts, as (end, end, radius, radius, colour)."""
     Z=zs(k,p,t); J=joints(Z); s1,s2,s3=KIT[k]; out=[]; seen=set()
     mid=lambda a,b,w:tuple(x+(y-x)*w for x,y in zip(a,b))
     for z in Z:
         side,_,part=z.zone.rpartition('_'); r=z.radius
-        if part=='hand': continue
+        if part=='hand' or part=='foot' and r==STUD_TIP: continue      # the studs are drawn as its own boots have them
         a,b=pc.on_bone(z,1.),pc.on_bone(z,-1.)
         lt=(lambda q:tuple(min(255,int(v+(255-v)*.28)) for v in q)) if side=='left' else (lambda q:q)
         dress=dict(thigh=((.6,s2),(1.,SKIN)),shin=((.2,SKIN),(1.,s3)),arm=((.6,s1),(1.,SKIN)) if z.zone not in seen else ((1.,SKIN),),foot=((1.,BOOT),)).get(part)
@@ -80,6 +82,9 @@ def caps(k,p,t):
             c(at,f[0],.0135*h,.0085*h,SKIN) if n else c(at,f[0],.012*h,.0075*h,SKIN)
             for a,b in zip(f,f[1:]): c(a,b,(.0058 if n else .0066)*h,(.0048 if n else .0058)*h,SKIN)
         for a,b in zip(five[1:],five[2:]): c(a[0],b[0],.0085*h,.0085*h,SKIN)
+    for s in ('left','right'):
+        for bars,col in zip(worn([z for z in Z if z.zone==s+'_foot'],sole_of(k),p.height,s),(STUD,BOOT)):
+            for bar in bars: c(*bar,col)
     hd,hr=J['head'],J['zones']['head'][0][1]
     fw=pc.fronts(p)[1][:2]
     up=[a-b for a,b in zip(hd,J['neck'])]; n_=math.hypot(*up) or 1; up=[v/n_ for v in up]; f3=(*fw,0.); dt_=sum(a*b for a,b in zip(f3,up)); f3=[a-dt_*b for a,b in zip(f3,up)]
