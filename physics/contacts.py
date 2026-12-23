@@ -2,7 +2,7 @@
 import functools
 import math
 from ball import BALL_RADIUS, EFFECTIVE_MASS_RANGES, FootControl, PHYSICS_DT, along_bone, effective_mass_range, part_at, thick
-from body import BONE, FOOT, HIP_JOINT, LEAN_TIME, _settle, firmness, shoulders_turn, swung
+from body import BONE, FOOT, HIP_JOINT, LEAN_TIME, _settle, arm_joints, firmness, shoulders_turn, swung
 from itertools import combinations
 from movement import HURTFUL, HURTS, READY, body_frame
 from utils import GRAVITY, clamp, replace
@@ -361,8 +361,9 @@ class Press:
         return self.posed[key]
 
     def arms(self, key):
-        """Its arms, for which nobody near needs the rest of it."""
-        return arms_alone(key,self.came[key],self.time) if key in self.came and key not in self.posed else self.zones(key)
+        """The joints of its arms, for which nobody near needs the rest of it."""
+        if key in self.came and key not in self.posed: return arms_alone(key,self.came[key],self.time)
+        return tuple(arm_joints(self.zones(key),side) for side in ('left','right'))
 
     def body(self, key):
         if key not in self.bodies: self.bodies[key]=body_parts(self.players[key],self.zones(key))

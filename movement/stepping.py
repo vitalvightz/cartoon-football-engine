@@ -1,16 +1,10 @@
 """Running, turning and stopping; predicting where a player can get to."""
 import ctypes
 import math
-import os
-import platform
 import struct
-import subprocess
-import sys
-import tempfile
 import zlib
 from dataclasses import dataclass
-from pathlib import Path
-from utils import clamp, replace
+from utils import clamp, load_c, replace
 from .pose import SPEED_EPSILON, body_frame, step_facing, yaw_rate_limit
 from .traits import PATCHES
 
@@ -320,26 +314,8 @@ def resolve_player_normal_contact(first, second, normal, first_mass, second_mass
             replace(second,state=(*second.position,*second_velocity)))
 
 
-def _load_c():
-    """stepping.c, the steps below in C, built on first use; None without a C compiler."""
-    try:
-        source=Path(__file__).with_name('stepping.c')
-        built=source.parent/'__pycache__'/f'stepping-{zlib.crc32(source.read_bytes()):08x}-{sys.platform}-{platform.machine()}.so'
-        if not built.exists():
-            built.parent.mkdir(exist_ok=True)
-            with tempfile.TemporaryDirectory(dir=built.parent) as made:
-                # No fused or rewritten sums: they would round differently from Python.
-                subprocess.run([os.environ.get('CC','cc'),'-O2','-ffp-contract=off','-fno-builtin','-shared','-fPIC',
-                                str(source),'-o',f'{made}/step','-lm'],check=True,capture_output=True)
-                os.replace(f'{made}/step',built)
-        run=ctypes.CDLL(str(built)).movement_run
-    except (OSError,subprocess.CalledProcessError):
-        return None
-    run.argtypes=ctypes.c_char_p,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_char_p
-    return run
-
-
-_C=_load_c()
+_C,=load_c(__file__,'movement_run')
+if _C: _C.argtypes=ctypes.c_char_p,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_char_p
 _IN,_ROW=struct.Struct('40d'),struct.Struct('7d')
 
 

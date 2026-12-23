@@ -64,7 +64,7 @@ from .springs import (
 from .swing import within_reach, TOE_IN, turn_ahead, foot_yaw, SWING_HEIGHT, LANDING_SPEED, CROSS_SPEED, foot_point
 from .rise import (
     touchdown, _foot_path, FOOT_FLAT, bounce, LOADING_RESPONSE, DESCENT, _walking_transfer, contact_travel, running_level, rising_speed,
-    VAULT_RATE, VAULT_SPEED, pelvis_drop, _push_off_force, stance_left, leg_room, step_rise, MAX_FLIGHT, stance_drop)
+    VAULT_RATE, VAULT_SPEED, pelvis_drop, _push_off_force, stance_left, leg_room, step_rise, MAX_FLIGHT, stance_drop, gait_numbers)
 from .landing import (
     SWING_CORRECTION, moved, knocked, landed_short, hung, meets_turf, SWING_HURRY, landing_rate, steady_gait, turned_over, _pre_swing,
     gait_foot, HEEL_LOWERS, hold_heels)

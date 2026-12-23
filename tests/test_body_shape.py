@@ -1,5 +1,8 @@
 """Body shape, mass, spine and firmness."""
 import math
+import os
+import shutil
+import sys
 import unittest
 from ball import thick
 from dataclasses import replace
@@ -155,6 +158,7 @@ class BodyShapeTests(unittest.TestCase):
 
     def test_the_arms_alone_are_the_whole_body_s(self):
         import physics as pc
+        from body import arm_joints
         from movement import Jump
         t=test_contacts.PlayerContactTests()
         with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
@@ -163,8 +167,27 @@ class BodyShapeTests(unittest.TestCase):
                 for i in range(192):
                     p=p.advance(i/240,(i+1)/240,**t.limits); now=(i+1)/240
                     if i%8: continue
-                    whole=[z for z in pc.body_zones('k',p,now) if z.zone.endswith(('_arm','_hand'))]
-                    self.assertEqual(sorted(whole,key=repr),sorted(pc.arms_alone('k',p,now),key=repr))
+                    whole=pc.body_zones('k',p,now); alone=pc.arms_alone('k',p,now)
+                    self.assertEqual(alone,tuple(arm_joints(whole,side) for side in ('left','right')))
+
+    def test_stride_and_arms_in_c_are_the_python_ones_to_the_last_bit(self):
+        import physics as pc
+        from movement import Jump
+        if not shutil.which(os.environ.get('CC','cc')): self.skipTest('no C compiler')
+        t=test_contacts.PlayerContactTests()
+        def runs():
+            rows=[]
+            for speed,facing,more in ((0.,0.,{}),(1.5,0.,{}),(4.,2.,{}),(7.,0.,{}),(8.5,.4,{}),(4.,0.,dict(jump=Jump(.4,2.8,.25,(0.,0.)))),(0.,0.,dict(jump=Jump(.4,2.8,.25,(0.,0.))))):
+                p=replace(pc.with_gait('k',t.player(20.,34.,speed,facing,(90.,50.) if speed else (20.,34.)),0.),**more)
+                for i in range(160):
+                    p=p.advance(i/240,(i+1)/240,**t.limits); arms=pc.arms_alone('k',p,(i+1)/240)
+                    p=pc.use_wrists(p,arms,(i+1)/240,1/240); rows.append(repr((p.gait,p.wrists,arms)))
+            return rows
+        with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+            for where in ('body.rise','body.hands','physics.zones'): self.assertIsNotNone(sys.modules[where]._C)
+            quick=runs()
+            with patch('body.rise._C',None),patch('body.hands._C',None),patch('physics.zones._C',None): slow=runs()
+            self.assertIsNone(next((i for i,(a,b) in enumerate(zip(quick,slow,strict=True)) if a!=b),None))
 
 class WeightTests(unittest.TestCase):
     """Balance and spin come from where the body's parts are."""

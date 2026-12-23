@@ -1,6 +1,8 @@
 """Hands, wrists and fingers."""
+import ctypes
 import math
-from utils import replace
+import struct
+from utils import load_c, replace
 from .maths import _cross, _square, _unit
 from .anatomy import THICK
 from .limbs import arm_joints
@@ -8,7 +10,7 @@ from .limbs import arm_joints
 # An open hand's length (ANSUR II), where its knuckles are and how long the
 # parts of its fingers are, as shares of that (thumb to little; Buryanov &
 # Kotiuk 2010), and each finger's place across it, from the thumb's side.
-HAND_LENGTH = .1092
+HAND_LENGTH, HAND_THICK = .1092, THICK['hand'][0]
 KNUCKLES = .51
 FINGERS = ((.17, .17, .13), (.21, .12, .10), (.235, .14, .115), (.22, .135, .11), (.17, .095, .10))
 ACROSS = (.17, .14, .045, -.05, -.14)
@@ -99,6 +101,13 @@ def move_wrist(wrist, joints, side, height, forward, wants, dt):
     behind as the forearm swings, and muscles, stiffer the more they are
     tensed, bring it back to where it is wanted: ``wants`` is (twist, bend,
     curl, tense, spread)."""
+    if _C:
+        none, out = (math.nan,)*3, ctypes.create_string_buffer(168)
+        shoulder, elbow, hand = joints
+        if _C(_WRIST.pack(*wrist.bend, wrist.twist, wrist.curl, wrist.spread, wrist.tense, *(wrist.way or none), *wrist.rate, *(wrist.rest or none), *(wrist.at or none), *wrist.goes),
+              _NINE.pack(*shoulder, *elbow, *hand), _FOUR.pack(height, *forward), _SIX.pack(wants[0], *wants[1], *wants[2:]), side == 'right', dt, out):
+            on, tilt, twist, curl, spread, tense, *v = _WRIST.unpack(out.raw)
+            return type(wrist)((on, tilt), twist, curl, spread, tense, *(tuple(v[i:i+3]) for i in range(0, 15, 3)))
     def near(now, goal, up, down=None): return max(now-(down or up)*dt, min(now+up*dt, goal))
     twist, bend, curl, tense, spread = wants
     twist = near(wrist.twist, max(-TWIST, min(TWIST, twist)), TWISTS)
@@ -167,3 +176,9 @@ def fingers(zones, side, height, forward, curl, twist=0., fan=0., spread=0.):
             at = tuple(a+long*length*(math.cos(turned)*h+math.sin(turned)*d) for a,h,d in zip(at, ahead, down)); finger.append(at)
         out.append(finger)
     return out
+
+
+_FOUR, _SIX, _NINE, _WRIST = (struct.Struct(f'{n}d') for n in (4, 6, 9, 21))
+# hands.c, move_wrist in C to the last bit; None without a C compiler.
+_C, = load_c(__file__, 'move_wrist', given=['body'])
+if _C: _C.argtypes = (ctypes.c_char_p,)*4+(ctypes.c_int, ctypes.c_double, ctypes.c_char_p)

@@ -56,6 +56,6 @@ Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, 
 - An attack, chain, shot or run is made afresh each time and has no defaults. An `AttributeError` on one means a step read something no step had set yet.
 - `self.attacking` and `self.defending` are side numbers: 0 home, 1 away.
 - The longest physical functions are a short list of named steps on a small class: `GaitTick` (`body/gait.py`), `Press` (`physics/contacts.py`), `GroundDuel` (`physics/duel.py`), `CarryTouch` (`physics/carry.py`).
-- The steps of running and turning are also in C (`movement/stepping.c`), built on first use, to the last bit the same as `movement/stepping.py`: change both. Without a C compiler Python runs them.
+- The heaviest sums are also in C, beside the Python they copy to the last bit: running and turning (`movement/stepping.c`), the hips' height (`body/rise.c`), the wrist (`body/hands.c`) and the arms of a player near nobody (`physics/zones.c`). Change both. `utils.load_c` builds them on first use and fills in the measurements from Python; without a C compiler Python does the sums.
 - To replace a function in a test, use `tests.swap.swap(package, name=new)`: files import names from each other, so setting it on the package alone does nothing.
 - Reports in `docs/` written before 23 December 2026 use the old names: `body.py`, `ball.py`, `movement.py` are now the folders, `physics_clock.py` is `physics/`, and `test_body.py` and `test_ball_state.py` are split by topic in `tests/`.

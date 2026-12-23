@@ -1,13 +1,15 @@
 """A player's collision parts at a moment (body_zones)."""
+import ctypes
 import math
+import struct
 import zlib
-from ball import BALL_RADIUS, BodyControl, FootControl, along_bone, part_at, standing_contact_zones
+from ball import BALL_RADIUS, STANDING, BodyControl, FootControl, along_bone, part_at, standing_contact_zones
 from body import (
-    ANKLE_PLANTARFLEXION, BOOT_SOLE, FOOT, FOREARM, HIP, HIP_JOINT, STUD_TIP, UPPER_ARM, WRIST_OFF, ankle_height, arm_bones, arm_swing, bones,
-    bounded_lean, build, connected_arms, connected_leg, current_pelvis, foot_yaw, gait_foot, in_front, movement_style, pelvis_drop,
+    ANKLE_PLANTARFLEXION, BOOT_SOLE, FOOT, FOREARM, HIP, HIP_JOINT, STUD_TIP, UPPER_ARM, WRIST_OFF, ankle_height, arm_bones, arm_joints, arm_swing, bones,
+    bounded_lean, build, connected_arms, connected_leg, current_pelvis, foot_yaw, gait_foot, gait_numbers, in_front, movement_style, pelvis_drop,
     shoulder_joint, shoulders_turn, spine, steady_gait, trunk_tilt, trunk_turn, with_hands)
 from movement import BodyPose, ballistic_vertical, body_frame
-from utils import clamp, replace
+from utils import clamp, load_c, replace
 from . import settings
 from .constants import GIVE_SPEED
 from .falling import (
@@ -274,8 +276,22 @@ def body_zones(key,player,time,*,include_control=True,turned=True):
 
 
 def arms_alone(key,player,time):
-    """The arms and hands of one who is up, just as ``body_zones`` has them, without the rest."""
-    return _body_zones(key,player,time,arms_only=True)
+    """(shoulder, elbow, wrist) of the left and right arm of one who is up, just
+    as ``body_zones`` has them, without the rest."""
+    gait,command=player.gait,player.control
+    if (_C and gait.arms and gait.rise and not any(hand is not None for hand in player.hands) and not any(player.aside)
+            and (command is None or not command.ready_at<=time<command.end_at)):
+        # Swinging at its sides: zones.c.
+        style,out=gait.style,ctypes.create_string_buffer(144)
+        if _C(gait_numbers(gait,player.position,player.stride_velocity,player.facing,player.height),
+              _UPPER.pack(BOOT_SOLE+gait.rise[0],*gait.posture[:2],*gait.chest[:2],*gait.velocity,gait.spin,gait.guard,player.squared,look_round(player),
+                          *gait.arms,*gait.thrown,gait.aloft,*(gait.air or (style.air_lift,style.air_uneven,style.air_bend,style.air_ahead)),
+                          style.arm_balance,style.arm_width,style.shoulder_width,build(player.height,player.mass,limb_sizes(player))['hand'][0],
+                          *(v for wrist in player.wrists for v in (*wrist.bend,wrist.twist,wrist.curl))),out):
+            v=_JOINTS.unpack(out.raw)
+            return (v[:3],v[3:6],v[6:9]),(v[9:12],v[12:15],v[15:])
+    zones=_body_zones(key,player,time,arms_only=True)
+    return arm_joints(zones,'left'),arm_joints(zones,'right')
 
 
 def _body_zones(key,player,time,*,include_control=True,turned=True,wanted=False,arms_only=False):
@@ -386,3 +402,11 @@ def closing_speed(ball, zone):
     w=ball.spin
     spin=(w[1]*arm[2]-w[2]*arm[1],w[2]*arm[0]-w[0]*arm[2],w[0]*arm[1]-w[1]*arm[0])
     return -sum((v+s-u)*n for v,s,u,n in zip(ball.velocity,spin,surface,normal))
+
+
+# STANDING's trunk and arms, (ahead, left, up, radius).
+UPPER_LAYOUT=tuple(row[1:] for row in STANDING if row[0] in ('torso','chest') or row[0].endswith(('_arm','_hand')))
+_UPPER,_JOINTS=struct.Struct('34d'),struct.Struct('18d')
+# zones.c, arms_alone in C to the last bit; None without a C compiler.
+_C,=load_c(__file__,'arms_alone',given=['body','physics'])
+if _C: _C.argtypes=(ctypes.c_char_p,)*3

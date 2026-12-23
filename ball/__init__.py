@@ -24,7 +24,7 @@ from .contact import (
     swept_contact, contact_impulse, solve_contacts, player_contact_restitution, _slip_normal, player_contact_response,
     contact_impulse_envelope, first_touch_assessment, contact_velocity, MovingContact, along_bone, thick, part_at, nearest_part, room,
     EFFECTIVE_MASS_RANGES, CONTACT_ACTION_ZONES, effective_mass_range, bone_contact)
-from .controls import LimbSweep, FootControl, BodyControl, foot_anchor, limb_anchor, standing_contact_zones
+from .controls import LimbSweep, FootControl, BodyControl, foot_anchor, limb_anchor, STANDING, standing_contact_zones
 from .bounds import (
     swept_plane, swept_ground, POST_RADIUS, swept_goal_frame, earliest_impact, earliest_boundary, goal_crossing, boundary_restart)
 from .motion import (

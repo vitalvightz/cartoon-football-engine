@@ -1,7 +1,7 @@
 # Making players human: plan
 
 File and line references below are to the old single files; `README.md` maps where each now is: chasing is in
-`physics/chase.py`, what a player sees and remembers in `movement/player_awareness.py`, the C steps in `movement/stepping.c`.
+`physics/chase.py`, what a player sees and remembers in `movement/player_awareness.py`, the C steps in `movement/stepping.c` (all the C: see `README.md`).
 
 Approved in principle. The order is: check today's code against it (below, done), speed up
 body geometry, then build it one step at a time.
@@ -400,6 +400,18 @@ Each player's whole body was built every step, near anybody or not. Now one with
 has only his arms built, which his hands need to swing, and is weighed only if something asks
 (a knock, a slip, a turn in the air). A runner's lowest hip height is worked out only if his
 hips are low. The usual body never did this work and costs what it did.
+
+Then the hips' height, the swinging arms and the wrists went into C, again with every position
+exactly the same. Same passages, timed again before and after (a second of football is 240 steps):
+
+| Full body, first 600 steps of 2 matches | Before | After |
+|---|---|---|
+| Per player per step | 1.88 ms | 0.93 ms |
+| Per second of football | 8.8 s | 4.6 s |
+
+What is left: 32% stepping (no single sum in it over about 6%), 28% bodies meeting bodies (half
+of it finding who touches whom, half of it players noticing each other, overlapping), 23% moving
+and the ball against bodies, 13% choosing and planning, and 4% arms, which were 28%.
 
 **In play** (usual body, 11 matches): passes kept by the passer's side went from 48 of 51 to 54
 of 62, and intercepted ones from 2 to 6. More go to a teammate other than the one meant (13 of

@@ -2,43 +2,14 @@
  * run tick by tick as _movement_samples does. movement.py explains each rule and
  * is the version to change first; this one must give the same bits, so the order
  * of every sum follows it. Anything Python would refuse returns -1, and Python
- * then runs it and says why. NaN stands for None. */
-#include <math.h>
+ * then runs it and says why. */
+#include "pymath.h"
 
-#define MIN(a,b) ({ double a_=(a), b_=(b); b_<a_ ? b_ : a_; })   /* as Python picks them */
-#define MAX(a,b) ({ double a_=(a), b_=(b); b_>a_ ? b_ : a_; })
-#define NONE(x) __builtin_isnan(x)
-#define finite_(x) __builtin_isfinite(x)
-#define sqrt_ __builtin_sqrt
-#define abs_ __builtin_fabs
-static const double PI=3.141592653589793, TAU=6.283185307179586, SPEED_EPSILON=1e-9, BACK_ACCEL_SHARE=.5, MONITOR_MARGIN=.3;
+static const double SPEED_EPSILON=1e-9, BACK_ACCEL_SHARE=.5, MONITOR_MARGIN=.3;
 
 typedef struct { double x, y, facing, ready, observed, expected, ax, ay, wx, wy; } Intent;
 typedef struct { double top, accel, brake, turn_rate, side, back, lateral, falloff, turn_slow, taper, load, coast; } Limits;
 typedef struct { double x, y, vx, vy; } State;
-
-static double clamp(double x, double a, double b) { return MAX(a, MIN(b, x)); }
-
-/* math.hypot, which rounds better than C's. */
-static double dist(double a, double b)
-{
-    a = abs_(a); b = abs_(b);
-    double most = MAX(a, b), v[2] = {a, b}, sum = 1., f1 = 0., f2 = 0.;
-    int e;
-    if (!finite_(a) || !finite_(b)) return hypot(a, b);
-    if (most == 0.) return 0.;
-    frexp(most, &e);
-    if (e < -1023) return 0x1p-1022*dist(a/0x1p-1022, b/0x1p-1022);
-    double scale = ldexp(1., -e);
-    for (int i = 0; i < 2; i++) {
-        double x = v[i]*scale, hi = x*x, s = sum+hi;
-        f1 += fma(x, x, -hi); f2 += (sum-s)+hi; sum = s;
-    }
-    double h = sqrt_(sum-1.+(f1+f2)), hi = -h*h, s = sum+hi;
-    f1 += fma(-h, h, -hi); f2 += (sum-s)+hi; sum = s;
-    h += (sum-1.+(f1+f2))/(2.*h);
-    return h/scale;
-}
 
 static double yaw_rate_limit(double speed) { return (speed < 1 ? 360 : speed < 4 ? 270 : 180)*(PI/180.); }
 

@@ -1,7 +1,7 @@
 """Necks, eyes and wrists."""
 import math
 from ball import BALL_RADIUS, FootControl
-from body import EYES, NECK_EASY, NECK_LOOKS, SPINE_TWIST, STYLE, _settle, arm_joints, lay_hand, move_wrist
+from body import EYES, NECK_EASY, NECK_LOOKS, SPINE_TWIST, STYLE, _settle, lay_hand, move_wrist
 from movement import body_frame
 from utils import clamp, replace
 
@@ -52,8 +52,8 @@ def fronts(player):
     return body_frame(player.facing)[0],body_frame(player.facing+look_round(player))[0]
 
 
-def use_wrists(player,zones,time,dt,on_ball=False):
-    """The player with both its wrists a tick later: loose when its hands do
+def use_wrists(player,arms,time,dt,on_ball=False):
+    """The player with both its wrists a tick later, its ``arms`` two of (shoulder, elbow, wrist): loose when its hands do
     nothing, locked as they press, grip, land or stop a ball, and as it braces
     for a hit, shields or fights for its balance."""
     forward,_,_=body_frame(player.facing); up=(0.,0.,1.); down=(0.,0.,-1.)
@@ -68,9 +68,9 @@ def use_wrists(player,zones,time,dt,on_ball=False):
     # Those who make fists as they brace open their hands less for all else.
     opens=clamp(1.4-.9*style.hand_brace,.5,1.)
     wrists=[]
-    for n,(side,wrist,hand,want) in enumerate(zip(('left','right'),player.wrists,player.hands,player.arms)):
+    for n,(side,joints,wrist,hand,want) in enumerate(zip(('left','right'),arms,player.wrists,player.hands,player.arms)):
         rests=(style.hand_back+2*drifts(n+2),drifts(n+4))
-        joints=arm_joints(zones,side); along=tuple(b-a for a,b in zip(*joints[1:]))
+        along=tuple(b-a for a,b in zip(*joints[1:]))
         does,twist,bend,curl,spread=0.,0.,rests,CURL_FLAT,.8
         if dive is not None and (dive.fall or dive.lead and dive.trail=='fold' and side!=dive.lead):
             does=dive.saves(time) if dive.fall else dive.laid_out(time)

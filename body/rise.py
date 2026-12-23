@@ -1,9 +1,12 @@
 """How the body rises and drops through a step."""
+import ctypes
+import functools
 import math
-from utils import GRAVITY, replace
+import struct
+from utils import GRAVITY, load_c, replace
 from .maths import SOFT_DROP, _frame, _smooth, _soft_max
 from .anatomy import BOOT_SOLE, HIP, SHIN, THIGH
-from .boots import ankle_height
+from .boots import ankle_height, boot_parts
 from .stride import CONTACT_LENGTH, WALKS_IN, _on_the_spot, _running, braking, contact_share, gait_timing, placement, touchdown_share
 from .trunk import _hip, _hip_rise, current_pelvis, pelvis_lean, pelvis_turn
 from .steps import LOWEST_HIPS, SIDES, _foot_offset, _rate, jumping, landing_point, leaned, own_side
@@ -164,6 +167,7 @@ def contact_travel(gait, velocity, facing, height, slowing, leg):
 def running_level(gait, position, velocity, facing, height, slowing, leg):
     """Pelvis drop low enough to land where the gait puts a foot ahead of
     the hip and to push off where it leaves it behind."""
+    if _C and not math.isnan(level := _C[0](gait_numbers(gait, position, velocity, facing, height), slowing, leg)): return level
     speed = math.hypot(*velocity)
     if not speed:
         return 0.
@@ -202,6 +206,7 @@ def rising_speed(gait, position, velocity, facing, height):
     # Every step the hips also dip a little as the leg takes the landing.
     dip = GRAVITY*(time-contact)/2*contact/2
     if -gait.rise[0]-dip <= 0: return None      # (no lower than running at its highest)
+    if _C and not math.isnan(able := _C[1](gait_numbers(gait, position, velocity, facing, height))): return None if able < 0 else able
     leg = stance_leg(speed, height, gait.style)
     level = running_level(gait, position, velocity, facing, height, braking(gait.lean, velocity, facing, height, gait.style), leg)
     low = -gait.rise[0]-level-dip
@@ -281,6 +286,11 @@ def step_rise(gait, rise, position, velocity, facing, height, time, dt, floats=0
     leg. The ground force is therefore whatever the motion took.
     """
     z, v, was, aim = rise
+    if _C:
+        out = ctypes.create_string_buffer(32)
+        if _C[3](gait_numbers(gait, position, velocity, facing, height), _FOUR.pack(z, v, was, math.nan if aim is None else aim), time, dt, floats, out):
+            z, v, force, target = _FOUR.unpack(out.raw)
+            return z, v, force, None if math.isnan(target) else target
     planted = [(side, at) for side, at in SIDES if getattr(gait, side).lift is None]
     if not planted:
         return z+v*dt-GRAVITY*dt*dt/2, v-GRAVITY*dt, 0., None
@@ -369,6 +379,7 @@ def stance_drop(gait, position, velocity, facing, height, time, bouncing=True):
     ``Gait.rise``, which only its legs' push and gravity change (step_rise).
     Without ``bouncing`` it leaves out the running bounce, which those give.
     """
+    if _C and not math.isnan(drop := _C[2](gait_numbers(gait, position, velocity, facing, height), math.nan if time is None else time, bouncing)): return drop
     standing = HIP*height+BOOT_SOLE
     speed = math.hypot(*velocity)
     _, period, duty = gait_timing(speed, height, gait.style)
@@ -434,3 +445,39 @@ def stance_drop(gait, position, velocity, facing, height, time, bouncing=True):
     # they cross is rounded (never below either).
     soft = SOFT_DROP*min(1., speed)*(1-running)
     return max(gait.posture[6], _soft_max(drop, (1-level_share)*walk+level_share*level, soft))
+
+
+_NUMBERS, _FOUR = struct.Struct('52d'), struct.Struct('4d')
+
+
+def gait_numbers(gait, position, velocity, facing, height):
+    """A gait and its body as rise.c reads them (its ``Body``)."""
+    none, style, hop, stands = math.nan, gait.style, gait.hop or (), gait.posture
+    def foot(f):
+        return (*f.anchor, none if f.lift is None else f.lift, none if f.land is None else f.land, none if f.yaw is None else f.yaw,
+                none if f.landed is None else f.landed, none if f.caught is None else f.caught, *f.astray)
+    ball, heel = _rolls(height)
+    return _NUMBERS.pack(gait.phase, *foot(gait.left), *foot(gait.right), *gait.lean, style.reach, style.stride, style.pelvis,
+                         *(gait.pelvis or (none, none)), *gait.brace, *(gait.rise[:2] if gait.rise else (none, none)), *stands[2:],
+                         gait.swing, none if gait.aim is None else gait.aim, *(none if h is None else h for h in hop), *(none,)*(3-len(hop)), len(hop),
+                         *position[:2], *velocity, facing, height, *ball, *heel, ankle_height(height))
+
+
+@functools.lru_cache(maxsize=256)
+def _rolls(height):
+    """Where a boot rolls (along it and up, from the ankle): the ball of the foot, the heel (stance.roll_ankle)."""
+    parts = boot_parts(height, 'left')
+    return parts[0][0][::2], parts[5][1][::2]
+
+
+def _load():
+    level, able, drop, rise = found = load_c(__file__, 'running_level', 'rising_speed', 'stance_drop', 'step_rise', given=['body'])
+    if not level: return None
+    number, whole, raw = ctypes.c_double, ctypes.c_int, ctypes.c_char_p
+    level.argtypes, able.argtypes, drop.argtypes, rise.argtypes = (raw, number, number), (raw,), (raw, number, whole), (raw, raw, number, number, number, raw)
+    level.restype = able.restype = drop.restype = number
+    return found
+
+
+# rise.c, the four above in C to the last bit; None without a C compiler.
+_C = _load()
