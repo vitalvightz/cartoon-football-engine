@@ -7,59 +7,59 @@ from utils import clamp
 class Referee:
     def tempted(self,k,t,kind,chance):
         lead=abs(self.score[t]-self.score[1-t])
-        return self.discipline_rng.random()<chance*discipline.temptation(self.p(k),kind,judgement=self.eff(k,'decision')/100,composure=self.eff(k,'composure')/100,
+        return self.dice.discipline.random()<chance*discipline.temptation(self.player(k),kind,judgement=self.eff(k,'decision')/100,composure=self.eff(k,'composure')/100,
             booked=bool(self.stats[k]['yellow']),stake=clamp((self.minute-45)/45,0,1)*(1 if lead<=1 else .3),own_box=self.in_box(t))
 
     def breach(self,marker,victim,i,j,chance,options):
         """A foul he means to commit, if he is tempted, and the referee's part in it."""
-        kind=self.discipline_rng.choices(list(options),list(options.values()))[0]
+        kind=self.dice.discipline.choices(list(options),list(options.values()))[0]
         if not self.tempted(marker,j,kind,chance): return False
         self.stats[marker]['deliberate_fouls']+=1
-        if discipline.sees(kind,self.referee,self.discipline_rng.random()): return self.challenge_foul(marker,victim,kind,i,j,meant=True)
+        if discipline.sees(kind,self.referee,self.dice.discipline.random()): return self.challenge_foul(marker,victim,kind,i,j,meant=True)
         self.stats[marker]['fouls_unseen']+=1
         return False
 
     def challenge_foul(self,marker,victim,kind,i,j,base=.26,meant=False):
         booked=bool(self.stats[marker]['yellow']); aggression=self.has(marker,'aggressive')
-        risk=base*(1+.20*aggression+.14*(self.press[j]-.5))*((.25+.4*(20-self.p(marker)['professionalism'])/20) if booked else 1)
+        risk=base*(1+.20*aggression+.14*(self.press[j]-.5))*((.25+.4*(20-self.player(marker)['professionalism'])/20) if booked else 1)
         if kind in ('aerial','second-ball','holding','push','tactical trip','obstruction','attacking holding') and self.in_box(j): risk*=.35
-        if not meant and self.discipline_rng.random()>=risk: return False
-        q=self.p(marker); st=self.stats[marker]
+        if not meant and self.dice.discipline.random()>=risk: return False
+        q=self.player(marker); st=self.stats[marker]
         st['fouls']+=1; self.stats[victim]['fouls_won']+=1
         if kind in ('standing','sliding','recovery','shoulder','poke','block'): self.ground_duel(marker,victim,kind,'foul')
         contact_x=self.ball_state.position[0] if i==0 else 105-self.ball_state.position[0]
         contact_y=self.ball_state.position[1]
         distance=math.hypot(105-contact_x,contact_y-34)
-        restart='indirect_free_kick' if kind=='obstruction' else 'penalty' if contact_x>=88.5 and abs(contact_y-34)<=20.16 else 'direct_free_kick' if distance<=28 and abs(contact_y-34)<=15 and self.detail.random()<self.eff(victim,'decision')/100 else 'free_kick'
-        severity=self.detail.random()+.025*aggression+.025*(1-self.eff(marker,'decision')/100)-(.10+.10*q['professionalism']/20)*(booked and not meant)
+        restart='indirect_free_kick' if kind=='obstruction' else 'penalty' if contact_x>=88.5 and abs(contact_y-34)<=20.16 else 'direct_free_kick' if distance<=28 and abs(contact_y-34)<=15 and self.dice.detail.random()<self.eff(victim,'decision')/100 else 'free_kick'
+        severity=self.dice.detail.random()+.025*aggression+.025*(1-self.eff(marker,'decision')/100)-(.10+.10*q['professionalism']/20)*(booked and not meant)
         straight=severity>1.022
-        caution=kind in ('tactical trip','holding','shirt pull','obstruction','deliberate handball') and self.transition==i or severity>1-.21*self.referee or (st['fouls']>=3 and self.detail.random()<.12*self.referee*(.25 if booked else 1))
+        caution=kind in ('tactical trip','holding','shirt pull','obstruction','deliberate handball') and self.transition==i or severity>1-.21*self.referee or (st['fouls']>=3 and self.dice.detail.random()<.12*self.referee*(.25 if booked else 1))
         incident=self.foul_type(marker,victim,severity,straight,caution) if kind in ('standing','sliding','recovery','shoulder','poke','block') else kind
-        self.events.append([self.minute,'foul',self.sides[j],q['name'],incident,self.p(victim)['name']])
+        self.record.events.append([self.minute,'foul',self.sides[j],q['name'],incident,self.player(victim)['name']])
         st['foul_'+incident.replace(' ','_')]+=1
         self.stats[victim]['set_pieces_won']+=1
-        self.coordinated['located_fouls']+=1
+        self.record.counts['located_fouls']+=1
         self.award(restart,i,'physical foul')
         if straight: self.dismiss(marker,j,'serious foul play: '+incident,3)
         elif caution: self.caution_player(marker,j,incident)
         return True
 
     def contest_foul(self,x,y,kind,base):
-        offender,victim,t=(y,x,self.j) if self.defense_rng.random()<.5 else (x,y,self.i)
+        offender,victim,t=(y,x,self.defending) if self.dice.defending.random()<.5 else (x,y,self.attacking)
         return self.challenge_foul(offender,victim,kind,1-t,t,base)
 
     def caution_player(self,k,t,reason):
-        return discipline.caution_player(self.stats, self.p, self.events, self.minute, self.sides, self.line, k, t, reason)
+        return discipline.caution_player(self.stats, self.player, self.record.events, self.minute, self.sides, self.line, k, t, reason)
 
     def dismiss(self,k,t,reason,ban=3):
-        return discipline.dismiss(self.stats, self.p, self.events, self.minute, self.sides, self.line, k, t, reason, ban)
+        return discipline.dismiss(self.stats, self.player, self.record.events, self.minute, self.sides, self.line, k, t, reason, ban)
 
     def misconduct(self,k,t,reason):
         self.stats[k]['misconduct']+=1
         return self.caution_player(k,t,reason)
 
     def misconduct_risk(self,k):
-        return discipline.misconduct_risk(self.p, self.stats, k)
+        return discipline.misconduct_risk(self.player, self.stats, k)
 
     def foul_type(self,k,v,severity,straight,caution):
-        return discipline.foul_type(self.has, self.discipline_rng, self.eff, self.p, k, v, severity, straight, caution)
+        return discipline.foul_type(self.has, self.dice.discipline, self.eff, self.player, k, v, severity, straight, caution)

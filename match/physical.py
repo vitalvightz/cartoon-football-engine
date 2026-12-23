@@ -13,18 +13,18 @@ from utils import clamp, mean
 class Physical:
     def advance_shadow(self,now, action='action_boundary', *, observe=True):
         if not self.shadow_movement: return
-        if self.shadow_time is not None and now>self.shadow_time:
-            duration=now-self.shadow_time
-            self.shadow_seconds+=duration
+        if self.shadow.time is not None and now>self.shadow.time:
+            duration=now-self.shadow.time
+            self.shadow.seconds+=duration
             for k, player in self.physical_states.items():
                 try:
-                    updated=player.advance(self.shadow_time,now,metrics=self.tick_metrics,**self.shadow_limits)
+                    updated=player.advance(self.shadow.time,now,metrics=self.shadow.tick_metrics,**self.limits)
                 except (ValueError, AssertionError) as exc:
-                    raise ValueError(f'Player {k}: movement interval {self.shadow_time:.9f}–{now:.9f}s, start state={player.state!r}: {exc}') from exc
-                self.shadow_max_speed=max(self.shadow_max_speed,math.hypot(*updated.state[2:]))
-                self.shadow_max_excess=max(self.shadow_max_excess,math.dist(player.position,updated.position)-max((player.capacity or self.shadow_limits)['top'],math.hypot(*player.state[2:]))*duration)
+                    raise ValueError(f'Player {k}: movement interval {self.shadow.time:.9f}–{now:.9f}s, start state={player.state!r}: {exc}') from exc
+                self.shadow.max_speed=max(self.shadow.max_speed,math.hypot(*updated.state[2:]))
+                self.shadow.max_excess=max(self.shadow.max_excess,math.dist(player.position,updated.position)-max((player.capacity or self.limits)['top'],math.hypot(*player.state[2:]))*duration)
                 self.physical_players[k]=updated
-        self.shadow_time=now
+        self.shadow.time=now
         for k in tuple(self.physical_states):
             if k not in self.line[0] and k not in self.line[1]: del self.physical_players[k]
         if not observe: return
@@ -35,15 +35,15 @@ class Physical:
                 xy=(105*(d if t==0 else 1-d),34+34*(1 if t==0 else -1)*w)
                 player=self.physical_states[k]
                 error=math.dist(player.position,xy)
-                self.shadow_error+=error; self.shadow_samples+=1; self.shadow_max_error=max(self.shadow_max_error,error)
-                self.shadow_errors.append(error)
+                self.shadow.error+=error; self.shadow.samples+=1; self.shadow.max_error=max(self.shadow.max_error,error)
+                self.shadow.errors.append(error)
                 old=player.pending or player.active
                 target=self.movement_targets[t].get(k,xy)
-                self.target_errors.append(math.dist(player.position,old.target))
-                if target!=old.target: self.target_jumps.append(math.dist(target,old.target))
-                if len(self.worst)<10 or error>self.worst[-1]['error_m']:
-                    self.worst.append(dict(error_m=error,time=now,player=k,action=action,position=player.position,legacy_position=xy,target=target,active_target=player.active.target,target_error_m=math.dist(player.position,player.active.target),velocity=player.state[2:],facing=player.facing,pending=player.pending is not None))
-                    self.worst.sort(key=lambda x:x['error_m'],reverse=True); del self.worst[10:]
+                self.shadow.target_errors.append(math.dist(player.position,old.target))
+                if target!=old.target: self.shadow.target_jumps.append(math.dist(target,old.target))
+                if len(self.shadow.worst)<10 or error>self.shadow.worst[-1]['error_m']:
+                    self.shadow.worst.append(dict(error_m=error,time=now,player=k,action=action,position=player.position,legacy_position=xy,target=target,active_target=player.active.target,target_error_m=math.dist(player.position,player.active.target),velocity=player.state[2:],facing=player.facing,pending=player.pending is not None))
+                    self.shadow.worst.sort(key=lambda x:x['error_m'],reverse=True); del self.shadow.worst[10:]
                 # Players keep an eye on the ball; the body picks backpedal,
                 # shuffle or turn-and-run (movement.travel_facing).
                 self.physical_players[k]=player.target(target,player.facing,now,watch=tuple(self.ball_state.position[:2]))
@@ -53,7 +53,7 @@ class Physical:
         rivals=[self.physical_states[d].position for d in self.line[k in self.line[0]] if d in self.physical_states]
         nearest=min((math.dist(self.physical_states[k].position,xy) for xy in rivals),default=5.)
         spread=ball_logic.touch_spread(self.eff(k,'first_touch'),self.eff(k,'composure'),(5-nearest)/3)
-        return self.cue(k)[0],tuple(self.touch_rng.gauss(0,s) for s in spread)
+        return self.cue(k)[0],tuple(self.dice.touches.gauss(0,s) for s in spread)
 
     def physical_shape(self,team, *, kickoff=False):
         targets={}
@@ -150,14 +150,14 @@ class Physical:
         while now<start+duration-1e-9:
             end=min(start+duration,now+dt); updated={}
             for k,player in self.physical_states.items():
-                updated[k]=player.advance(now,end,metrics=self.tick_metrics if self.shadow_movement else None,**limits(k))
-                self.shadow_max_speed=max(self.shadow_max_speed,math.hypot(*updated[k].state[2:]))
-                self.shadow_max_excess=max(self.shadow_max_excess,math.dist(player.position,updated[k].position)-limits(k)['top']*(end-now))
+                updated[k]=player.advance(now,end,metrics=self.shadow.tick_metrics if self.shadow_movement else None,**limits(k))
+                self.shadow.max_speed=max(self.shadow.max_speed,math.hypot(*updated[k].state[2:]))
+                self.shadow.max_excess=max(self.shadow.max_excess,math.dist(player.position,updated[k].position)-limits(k)['top']*(end-now))
             # Keep possession only while the integrated carrier remains in immediate ball-control range.
             if math.dist(updated[holder].position,ball_xy)>1.2: break
             self.physical_players.update(updated); now=end
         if now==start: return frame
-        self.clock=self.shadow_time=now; self.shadow_seconds+=now-start
+        self.clock=self.shadow.time=now; self.shadow.seconds+=now-start
         held=replace(frame.ball,ticks=0,tick_fraction=1.)
         self.ball_state=held
         return PhysicalFrame(held,MappingProxyType(dict(self.physical_players)),now,holder,frame.last_touch,frame.restart)
@@ -180,7 +180,7 @@ class Physical:
                 self.sprint_load[k]=self.sprint_load.get(k,0.)*math.exp(-elapsed/45)+(elapsed if fast else 0.)
                 self.physical_players[k]=replace(player,**self.abilities(k))
         self.physical_states_at_commit.clear(); self.physical_states_at_commit.update(self.physical_players)
-        self.clock=self.shadow_time=frame.clock
+        self.clock=self.shadow.time=frame.clock
         self.ball_state=frame.ball
         self.holder=frame.holder
         return frame
@@ -215,7 +215,7 @@ class Physical:
                 length=math.hypot(dx,dy) or 1.
                 targets[k]=(spot[0]+minimum*dx/length,spot[1]+minimum*dy/length)
         start=frame.clock
-        delay=self.timing_rng.uniform(*{'throw_in':(8,20),'corner':(15,30),'goal_kick':(12,25),'kick_off':(8,18)}[kind])
+        delay=self.dice.timing.uniform(*{'throw_in':(8,20),'corner':(15,30),'goal_kick':(12,25),'kick_off':(8,18)}[kind])
         deadline=start+delay; now=start; maximum=deadline+20.
         for k,target in targets.items():
             player=self.physical_states[k]
@@ -224,7 +224,7 @@ class Physical:
         while now<maximum-1e-9:
             remaining=maximum-now
             dt=min(1/60,remaining)
-            updated={k:player.advance(now,now+dt,metrics=self.tick_metrics,**self.shadow_limits)
+            updated={k:player.advance(now,now+dt,metrics=self.shadow.tick_metrics,**self.limits)
                      for k,player in self.physical_states.items()}
             self.physical_players.update(updated); now+=dt
             ready=now>=deadline and math.dist(self.physical_states[kicker].position,spot)<=1.
@@ -240,7 +240,7 @@ class Physical:
         if now>=maximum-1e-9 and (math.dist(self.physical_states[kicker].position,spot)>1. or
                 minimum and any(math.dist(self.physical_states[k].position,spot)<minimum-.02 for k in self.line[1-team] if self.role(k)!='GK')):
             return None
-        self.shadow_seconds+=now-start; self.clock=self.shadow_time=now
+        self.shadow.seconds+=now-start; self.clock=self.shadow.time=now
         return PhysicalFrame(ball_logic.BallState((*spot,ball_logic.BALL_RADIUS)),
             MappingProxyType(dict(self.physical_players)),now,kicker,kicker,None)
 
@@ -258,13 +258,13 @@ class Physical:
             # bounded validation stops explicitly if this safety budget expires.
             for windows in range(1,17):
                 recovered,recovery_players,terminal=pursue_loose_ball(
-                    recovered,recovery_players,candidates,limits=self.shadow_limits,time_origin=self.clock,
+                    recovered,recovery_players,candidates,limits=self.limits,time_origin=self.clock,
                     max_ticks=min(960,max(1,math.ceil((deadline-recovered.elapsed)/ball_logic.PHYSICS_DT))),
                     surface=physical_surface,jump_speeds=self.jump_speeds(teams),teams=teams,previous_touch=previous_touch,shape_targets=self.physical_shape(team))
                 if terminal and terminal['kind']=='player_contact':
                     touches.append(terminal)
                     recovered,recovery_players,terminal,events=trace_contact_response(
-                        recovered,recovery_players,terminal,mass_bound=bound,limits=self.shadow_limits,
+                        recovered,recovery_players,terminal,mass_bound=bound,limits=self.limits,
                         time_origin=self.clock,max_ticks=480,surface=physical_surface,keeper_teams=keeper_teams)
                     touches.extend(e for e in events if e['kind']=='player_contact')
                     previous_touch=touches[-1]['player']
@@ -279,12 +279,12 @@ class Physical:
         recovered,recovery_players,recovery=pursue_loose_ball(
             state,players,
             {k:self.attempt(k) for k in nearest if k is not None},
-            limits=self.shadow_limits,time_origin=self.clock,max_ticks=960,surface=physical_surface,jump_speeds=self.jump_speeds(k for k in nearest if k is not None))
+            limits=self.limits,time_origin=self.clock,max_ticks=960,surface=physical_surface,jump_speeds=self.jump_speeds(k for k in nearest if k is not None))
         result=dict(first_contact=recovery)
         if recovery and recovery['kind']=='player_contact':
             recovered,recovery_players,recovery,recovery_events=trace_contact_response(
                 recovered,recovery_players,recovery,mass_bound=bound,
-                limits=self.shadow_limits,time_origin=self.clock,max_ticks=480,surface=physical_surface,keeper_teams=keeper_teams)
+                limits=self.limits,time_origin=self.clock,max_ticks=480,surface=physical_surface,keeper_teams=keeper_teams)
             result['contacts']=tuple(item for item in recovery_events if item['kind']=='player_contact')
             result['last_touch']=result['contacts'][-1]['player'] if result['contacts'] else result['first_contact']['player']
         result.update(terminal=recovery,elapsed=recovered.elapsed,end_xyz=recovered.position)
@@ -306,26 +306,26 @@ class Physical:
                 shape_targets.update(self.physical_support(team,hub,initial_players[hub].position))
                 if receiver in initial_players:
                     # Instructed pressers close the intended receiver while the ball travels.
-                    shape_targets.update(self.press_targets(1-team,initial_players[receiver].position,self.clock,lambda k:self.shadow_limits))
-            initial_players=plan_pursuit(initial,initial_players,candidates,limits=self.shadow_limits,
+                    shape_targets.update(self.press_targets(1-team,initial_players[receiver].position,self.clock,lambda k:self.limits))
+            initial_players=plan_pursuit(initial,initial_players,candidates,limits=self.limits,
                 time_origin=self.clock,surface=physical_surface,jump_speeds=self.jump_speeds(candidates),teams=teams,receiver=receiver,shape_targets=shape_targets)
         elif contenders:
             initial_players=plan_pursuit(initial,initial_players,{k:self.attempt(k) for k in contenders if k in initial_players},
-                limits=self.shadow_limits,time_origin=self.clock,surface=physical_surface,jump_speeds=self.jump_speeds(contenders))
+                limits=self.limits,time_origin=self.clock,surface=physical_surface,jump_speeds=self.jump_speeds(contenders))
         elif receiver in initial_players:
             delay,miss=self.attempt(receiver)
             initial_players[receiver]=plan_receiving_control(
-                initial,initial_players[receiver],receiver,limits=self.shadow_limits,
+                initial,initial_players[receiver],receiver,limits=self.limits,
                 time_origin=self.clock,reaction_delay=delay,miss=miss,surface=physical_surface)
         keeper_teams={k:1-team for k in self.line[1-team] if k in initial_players and self.role(k)=='GK'}
         # The opposing keeper may handle any ball reaching their box, not only shots and
         # crosses; where no hand plan reaches it, the pursuit plan (feet) stands.
         for k,t in keeper_teams.items():
-            initial_players[k]=plan_keeper(initial,initial_players[k],k,t,limits=self.shadow_limits,time_origin=self.clock,
+            initial_players[k]=plan_keeper(initial,initial_players[k],k,t,limits=self.limits,time_origin=self.clock,
                 delay=.35-.002*self.eff(k,'gk_reflexes'),quality=self.eff(k,'gk_handling')/100,
                 dive_speed=math.sqrt(2*ball_logic.GRAVITY*(.2+.4*self.eff(k,'gk_diving')/100)),surface=physical_surface)
         flight_impacts=[]
-        predicted,contact_players,contact=trace_live_pass(initial,initial_players,limits=self.shadow_limits,time_origin=self.clock,passer=kicker,surface=physical_surface,impacts=flight_impacts)
+        predicted,contact_players,contact=trace_live_pass(initial,initial_players,limits=self.limits,time_origin=self.clock,passer=kicker,surface=physical_surface,impacts=flight_impacts)
         contacted=contact.get('player') if contact is not None else None
         contact_intent=None
         if contacted in self.line[1-team] and contacted in contact_players:
@@ -345,7 +345,7 @@ class Physical:
                 continued,continued_players,next_contact,impacts=trace_contact_response(
                     predicted,contact_players,contact,
                     mass_bound=bound,
-                    limits=self.shadow_limits,time_origin=self.clock,
+                    limits=self.limits,time_origin=self.clock,
                     exclude=(kicker,),max_ticks=480 if contact.get('action') else 120,surface=physical_surface,keeper_teams=keeper_teams)
                 recovery_info=None
                 if next_contact is None:
@@ -392,7 +392,7 @@ class Physical:
             if authority: outcomes[bound].update(touches=touches,recovery_windows=recovery.get('windows',0),
                 first_contact_velocity=predicted.velocity if contacted is not None else None)
         if action=='shot' and contacted in keeper_teams:
-            _,_,unopposed=trace_live_pass(initial,{},limits=self.shadow_limits,time_origin=self.clock,surface=physical_surface)
+            _,_,unopposed=trace_live_pass(initial,{},limits=self.limits,time_origin=self.clock,surface=physical_surface)
             for outcome in outcomes.values():
                 end=outcome['terminal']
                 outcome['save_candidate']=bool(unopposed and unopposed['kind']=='goal' and end and end['kind']!='goal')
@@ -424,14 +424,14 @@ class Physical:
         keys=(carrier,defender)
         players=dict(frame.players)
         targets=self.physical_shape(team)
-        targets.update(self.press_targets(1-team,initial.position[:2],frame.clock,lambda k:self.shadow_limits))
+        targets.update(self.press_targets(1-team,initial.position[:2],frame.clock,lambda k:self.limits))
         for k,xy in targets.items():
             if k not in keys:
                 player=players[k]
                 players[k]=player.target(xy,player.facing,frame.clock,self.cue(k)[0],watch=tuple(initial.position[:2]))
         final,players,result=trace_ground_duel(initial,players,carrier,defender,target=target,
             technique='standing',quality={carrier:self.eff(carrier,'dribbling')/100,defender:self.eff(defender,'defend')/100},
-            delays={k:self.cue(k)[0] for k in keys},limits=self.shadow_limits,time_origin=frame.clock,
+            delays={k:self.cue(k)[0] for k in keys},limits=self.limits,time_origin=frame.clock,
             mass_bound='mid_mass',surface=surface,stability={k:self.stability(k) for k in keys},
             controlled_start=True)
         last=result['last_touch'] or frame.last_touch
@@ -480,7 +480,7 @@ class Physical:
         if carrier not in self.physical_states or defender not in self.physical_states: return None
         initial=replace(self.ball_state,ticks=0,tick_fraction=1.)
         # Existing tactical attack direction; a knock-and-run requests a longer movement.
-        sign=1 if self.i==0 else -1
+        sign=1 if self.attacking==0 else -1
         x,y=self.physical_states[carrier].position
         target=(clamp(x+sign*(8 if move=='knock_and_run' else 4),0,105),y)
         quality={carrier:self.eff(carrier,'dribbling')/100,defender:self.eff(defender,'defend')/100}
@@ -489,20 +489,20 @@ class Physical:
         results={}
         for bound in ('min_mass','max_mass'):
             final,updated,result=trace_ground_duel(initial,self.physical_states,carrier,defender,target=target,
-                technique=technique,quality=quality,delays=delays,limits=self.shadow_limits,time_origin=self.clock,
+                technique=technique,quality=quality,delays=delays,limits=self.limits,time_origin=self.clock,
                 mass_bound=bound,surface=surface,stability={k:(self.eff(k,'strength')+self.eff(k,'balance'))/200 for k in (carrier,defender)})
             trace_final=final
             end=result['terminal'];owner=result['controlled_by'];touch=result['last_touch']
             foul=next((foul for incident in result['incidents']
-                        if (foul:=discipline.physical_challenge(incident,result['contacts'],time_origin=self.clock,defending_team=self.j)) is not None),None)
-            advantage=bool(foul and discipline.physical_advantage(foul,result,final,self.line[self.i],self.i))
+                        if (foul:=discipline.physical_challenge(incident,result['contacts'],time_origin=self.clock,defending_team=self.defending)) is not None),None)
+            advantage=bool(foul and discipline.physical_advantage(foul,result,final,self.line[self.attacking],self.attacking))
             # Continue only if play would remain live. A foul restart takes precedence.
             if end is None and owner is None and foul is None:
-                final,updated,recovery=self.shadow_recovery(final,updated,bound,self.i,surface)
+                final,updated,recovery=self.shadow_recovery(final,updated,bound,self.attacking,surface)
                 end=recovery['terminal'];touch=recovery.get('last_touch',touch)
                 owner=end['player'] if end and end['kind']=='controlled' else None
                 result.update(recovery=recovery,terminal=end,controlled_by=owner,last_touch=touch)
-            restart=ball_logic.boundary_restart(end,self.i if touch in self.line[self.i] else self.j) if touch is not None and end and end.get('side') else None
+            restart=ball_logic.boundary_restart(end,self.attacking if touch in self.line[self.attacking] else self.defending) if touch is not None and end and end.get('side') else None
             first_tackle=result['tackle_contacts'][0]['time'] if result['tackle_contacts'] else None
             foul_review=bool(foul)
             if foul and not advantage:
@@ -513,8 +513,8 @@ class Physical:
             before_ball=any(event['time']-self.clock<(first_tackle if first_tackle is not None else math.inf) for event in result['incidents'])
             ahead=sign*(updated[carrier].position[0]-updated[defender].position[0])>0
             result.update(end_xyz=foul['ball_position'] if foul and not advantage else result.get('recovery',{}).get('end_xyz',final.position),elapsed=foul['time'] if foul and not advantage else result.get('recovery',{}).get('elapsed',final.elapsed),restart=restart,foul_review=foul_review,player_contact_before_ball=before_ball,
-                dribble_candidate=('fouled' if foul else 'completed' if owner==carrier and ahead else 'lost' if owner in self.line[self.j] else 'unresolved') if move else None,
-                tackle_candidate=('foul' if foul_review else 'won' if owner in self.line[self.j] or (restart and restart[1]==self.j) else 'lost' if owner in self.line[self.i] else 'unresolved') if foul_review or first_tackle is not None else None)
+                dribble_candidate=('fouled' if foul else 'completed' if owner==carrier and ahead else 'lost' if owner in self.line[self.defending] else 'unresolved') if move else None,
+                tackle_candidate=('foul' if foul_review else 'won' if owner in self.line[self.defending] or (restart and restart[1]==self.defending) else 'lost' if owner in self.line[self.attacking] else 'unresolved') if foul_review or first_tackle is not None else None)
             if not foul:
                 terminal=end or (dict(kind='controlled',player=owner,time=final.elapsed,position=final.position) if owner is not None else None)
                 frame=PhysicalFrame.from_trace(initial,final,self.physical_states,updated,terminal,time_origin=self.clock,
@@ -527,13 +527,13 @@ class Physical:
     def long_pass_shadow(self,k,receiver,kind,pressure):
         if not self.shadow_contacts or kind=='throw_in': return None
         origin=self.ball_state.position[:2]
-        sign=1 if self.i==0 else -1
-        depth=self.position(receiver,self.i,'attack')[2]
-        target=(105*(depth if self.i==0 else 1-depth),34+sign*34*self.attack_width(receiver,self.i))
+        sign=1 if self.attacking==0 else -1
+        depth=self.position(receiver,self.attacking,'attack')[2]
+        target=(105*(depth if self.attacking==0 else 1-depth),34+sign*34*self.attack_width(receiver,self.attacking))
         if kind not in ('chipped','switch') and math.dist(origin,target)<=30: return None
         skill=(self.eff(k,'long_passing')+self.eff(k,'technique'))/200
-        initial,_=ball_logic.launch_delivery(origin,target,kind,skill,pressure,self.delivery_shadow_rng,self.i)
+        initial,_=ball_logic.launch_delivery(origin,target,kind,skill,pressure,self.dice.delivery_shadow,self.attacking)
         self.advance_shadow(self.clock,observe=False)
-        opponent=min((d for d in self.line[self.j] if d in self.physical_states and self.role(d)!='GK'),
+        opponent=min((d for d in self.line[self.defending] if d in self.physical_states and self.role(d)!='GK'),
                      key=lambda d:math.dist(self.physical_states[d].position,target),default=None)
-        return self.shadow_execution(initial,k,self.i,receiver,tuple(d for d in (receiver,opponent) if d is not None),action='long_pass')
+        return self.shadow_execution(initial,k,self.attacking,receiver,tuple(d for d in (receiver,opponent) if d is not None),action='long_pass')
