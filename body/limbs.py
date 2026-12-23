@@ -77,12 +77,14 @@ def reach_behind(depth, upper, lower, thigh=None):
     return upper*math.sin(thigh)+math.sqrt(max(0., lower*lower-rest*rest))
 
 
-def leg_target(hip, target, floor, upper, lower, forward):
-    """Keep the ankle below the hip and inside the reachable ground slice."""
+def leg_target(hip, target, floor, upper, lower, forward, tilt=0.):
+    """Keep the ankle below the hip and inside the reachable ground slice, whose
+    sides lean with a pelvis whose left side is ``tilt`` up."""
     x,y,z = (t-h for h,t in zip(hip,target))
     z = max(floor-hip[2], min(-.35*upper, z))
     ahead = max(-reach_behind(-z, upper, lower), min(-REACH_AHEAD*z, x*forward[0]+y*forward[1]))
-    across = max(.63*z, min(-.63*z, -x*forward[1]+y*forward[0]))
+    aside = math.atan(.63)
+    across = max(-z*math.tan(tilt-aside), min(-z*math.tan(tilt+aside), -x*forward[1]+y*forward[0]))
     span = math.hypot(ahead, across)
     reach = math.sqrt(max(0., (upper+lower)**2-z*z))
     scale = min(1., reach/span) if span else 1.
@@ -102,7 +104,7 @@ def hip_angles(hip, knee, forward, side, tilt=0.):
 
 
 def solve_leg(hip, target, floor, upper, lower, forward, side, bend=None, tilt=0.):
-    ankle=leg_target(hip,target,floor,upper,lower,forward)
+    ankle=leg_target(hip,target,floor,upper,lower,forward,tilt)
     bend=(*(bend or forward)[:2],0.)
 
     def solve(at, bend=bend):
@@ -131,7 +133,7 @@ def solve_leg(hip, target, floor, upper, lower, forward, side, bend=None, tilt=0
         return turned(sign*high)
     # Shorten the requested excursion towards a grounded stance. Re-solve
     # both segments so a joint limit cannot separate the ankle from the knee.
-    rest=leg_target(hip,(hip[0],hip[1],floor),floor,upper,lower,forward)
+    rest=leg_target(hip,(hip[0],hip[1],floor),floor,upper,lower,forward,tilt)
     knee,end=solve(rest)
     # (The first that is allowed on the way there: past it may lie more that are not.)
     reach=lambda share: solve(tuple(a+share*(b-a) for a,b in zip(rest,ankle)))

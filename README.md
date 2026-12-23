@@ -36,6 +36,7 @@ Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, 
 |---|---|
 | A step, knee or foot looks wrong | `body/gait.py`, then `body/stance.py` or `body/swing.py` |
 | Arms or hands look wrong | `body/arms.py`, `body/hands.py`; holding and barring: `physics/arms.py` |
+| A start, stop or cut is too quick, too slow, or not where its feet push | `movement/player_footing.py` (`_pushed_off`), then `placement` in `body/stride.py` and `plan_push` in `body/gait.py` |
 | A player falls too easily, or not at all | `movement/player_balance.py`, `movement/player_footing.py` |
 | A fall, slide or getting up looks wrong | `movement/player_falls.py`, `movement/dive.py` |
 | A jump or header looks wrong | `movement/player_jumps.py`, `movement/jump.py`, `physics/dives.py` |
@@ -55,5 +56,6 @@ Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, 
 - An attack, chain, shot or run is made afresh each time and has no defaults. An `AttributeError` on one means a step read something no step had set yet.
 - `self.attacking` and `self.defending` are side numbers: 0 home, 1 away.
 - The longest physical functions are a short list of named steps on a small class: `GaitTick` (`body/gait.py`), `Press` (`physics/contacts.py`), `GroundDuel` (`physics/duel.py`), `CarryTouch` (`physics/carry.py`).
+- With the connected body on, a player means to go somewhere (`wants`) and only its planted feet take it there: no harder than they reach, grip and its joints bear, and not at all in the air. Its feet are set for that push before it comes.
 - To replace a function in a test, use `tests.swap.swap(package, name=new)`: files import names from each other, so setting it on the package alone does nothing.
 - Reports in `docs/` written before 23 December 2026 use the old names: `body.py`, `ball.py`, `movement.py` are now the folders, `physics_clock.py` is `physics/`, and `test_body.py` and `test_ball_state.py` are split by topic in `tests/`.

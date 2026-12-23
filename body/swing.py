@@ -81,7 +81,8 @@ def foot_point(gait, side, position, velocity, facing, height, radius, time=None
     # Stepping on the spot, a foot's stride is as far as its toes go.
     turns = 0. if foot.yaw is None else abs(math.remainder(facing+turn_ahead(gait, side, facing)-foot.yaw, math.tau))
     sweep = math.dist(foot.anchor, target)+FOOT*height*turns
-    stride += _on_the_spot(speed)*max(0., sweep-stride)
+    # (A slight drift as it turns takes hardly any of that away.)
+    stride += _on_the_spot(speed*speed)*max(0., sweep-stride)
     # The heel comes up early in the swing and the foot then eases down to
     # the turf: a second harmonic sets how fast it lands (LANDING_SPEED).
     high = SWING_HEIGHT*stride
