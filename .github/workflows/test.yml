@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python -m compileall -q .
-      - run: python -m unittest test_ball_state test_body
+      - run: python -m unittest discover -s tests -t .
       - name: Physics smoke
         run: |
           python - <<'PY'
@@ -50,7 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: One short sequence per scenario
-        run: python benchmark_detailed.py run --seeds 0 --actions 4
+        run: python -m benchmarks.benchmark_detailed run --seeds 0 --actions 4
 
   benchmark:
     if: github.event_name != 'push'
@@ -63,7 +63,7 @@ jobs:
         seeds: ['0-2', '3-5']
     steps:
       - uses: actions/checkout@v4
-      - run: python benchmark_detailed.py run --scenarios ${{ matrix.scenario }} --seeds ${{ matrix.seeds }} --actions 8 --out result.json
+      - run: python -m benchmarks.benchmark_detailed run --scenarios ${{ matrix.scenario }} --seeds ${{ matrix.seeds }} --actions 8 --out result.json
       - uses: actions/upload-artifact@v4
         with:
           name: benchmark-${{ matrix.scenario }}-${{ matrix.seeds }}
@@ -77,4 +77,4 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: results
-      - run: python benchmark_detailed.py summary results/*/result.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: python -m benchmarks.benchmark_detailed summary results/*/result.json | tee -a "$GITHUB_STEP_SUMMARY"

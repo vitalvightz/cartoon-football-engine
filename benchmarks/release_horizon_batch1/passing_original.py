@@ -75,7 +75,7 @@ def lane_margin(origin, velocity, flight, defenders, players, cue, limits, surfa
 def physical_pass_options(origin, players, carrier, options, defenders, kicker_target, clock, limits, cue, surface):
     """Forecast actual target geometry and check nominal release clearance."""
     from ball import BallState, routine_ground_pass_speed
-    from physics_clock import trace_live_pass
+    from physics import trace_live_pass
     targets,clear,margins={},[],{}
     kicker=players[carrier].target(kicker_target,players[carrier].facing,clock)
     for option in options:

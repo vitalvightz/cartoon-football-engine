@@ -1,6 +1,6 @@
 import sys as _sys; _sys.path[:0]=[__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))),__import__('os').path.dirname(__import__('os').path.abspath(__file__)),__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../viz']
 # deep.py [FOLDER]: how deep bodies go into each other in piles and slides: seconds over 8 cm, deepest, which parts
-import sys,math; d=sys.argv[1] if len(sys.argv)>1 else __import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))); sys.path.insert(0,d); import movement,body,physics_clock as pc; assert movement.__file__.startswith(d); sys.argv=['x']
+import sys,math; d=sys.argv[1] if len(sys.argv)>1 else __import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))); sys.path.insert(0,d); import movement,body,physics as pc; assert movement.__file__.startswith(d); sys.argv=['x']
 S=__import__('os').path.dirname(__import__('os').path.abspath(__file__)); sys.path.insert(0,S)
 import fast,scenes; from concurrent.futures import ProcessPoolExecutor
 T=scenes.TEST; P=scenes.PLAYER

@@ -7,7 +7,7 @@ def ids():
         for t in s:
             if isinstance(t,unittest.TestSuite): walk(t)
             else: out.append(t.id())
-    walk(unittest.defaultTestLoader.discover('.'))
+    walk(unittest.defaultTestLoader.discover('tests',top_level_dir='.'))
     return out
 def run(chunk):
     suite=unittest.defaultTestLoader.loadTestsFromNames(chunk)

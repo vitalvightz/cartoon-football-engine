@@ -1,0 +1,505 @@
+"""Player against player: pushes, trips and knocks (press_players)."""
+import math
+from ball import BALL_RADIUS, EFFECTIVE_MASS_RANGES, FootControl, PHYSICS_DT, along_bone, effective_mass_range, part_at, thick
+from body import BONE, FOOT, HIP_JOINT, LEAN_TIME, _settle, firmness, shoulders_turn, swung
+from dataclasses import replace
+from itertools import combinations
+from movement import HURTFUL, HURTS, READY, body_frame
+from utils import GRAVITY, clamp
+from . import settings
+from .constants import (
+    BENDS, BRUSH, CAUGHT, CLOTH_GRIP, CONTACT_DAMPING, CONTACT_STIFFNESS, GIVES, GIVE_BACK, GIVE_MOST, GIVE_SPEED, LIMB_STIFFNESS,
+    SETTLED_DEPTH, SKIN_GRIP, SQUASH, SWEPT_MASS)
+from .falling import _in_frame, on_bone, slide_turn
+from .zones import body_parts, body_zones, part_near, with_gait
+from .touch import RELEASE_TOLERANCE, swept_bodies
+from .arms import SIDE_ON_TIME, leans_in, turns_to_bar, use_arms
+from .hands import ON_BALL, fronts, look_round, use_neck, use_wrists
+
+def touching_companions(event, players, limits, time_origin):
+    """Other body zones touching the ball at a contact instant, excluded ones too.
+
+    The contact solver resolves them together with the event's own zone, so a
+    ball held between two limbs is not pushed through one by the other. A zone
+    counts as touching inside the same tolerance that keeps a resolved contact
+    from being rediscovered.
+    """
+    at=time_origin+event['time']
+    found=[]
+    for key,player in players.items():
+        if math.dist(player.position,event['position'][:2])>4.5: continue
+        for zone in swept_bodies({key:player},at,at+PHYSICS_DT,limits,time_origin=time_origin):
+            if (zone.player,zone.zone)==(event['player'],event['zone']): continue
+            zone=part_near(zone,event['position'],event['time'])
+            centre=tuple(c+v*event['time'] for c,v in zip(zone.centre,zone.velocity))
+            gap=math.dist(event['position'],centre)
+            if not 0<gap<=BALL_RADIUS+zone.radius+RELEASE_TOLERANCE: continue
+            found.append(dict(player=zone.player,zone=zone.zone,
+                              normal=tuple((p-c)/gap for p,c in zip(event['position'],centre)),
+                              surface_velocity=zone.velocity,action=zone.action,control_quality=zone.control_quality,
+                              body_mass_range=effective_mass_range(zone.zone) or EFFECTIVE_MASS_RANGES['torso']))
+    return tuple(found)
+
+
+def in_reach(parts,others):
+    """Those of ``others`` near enough to touch any of ``parts``: the rest lie outside a ball round them all."""
+    if not parts: return []
+    span=lambda z: z.radius+abs(z.taper)+(math.hypot(*z.axis) if z.axis else 0.)
+    middle=tuple(sum(z.centre[k] for z in parts)/len(parts) for k in range(3))
+    far=max(math.dist(middle,z.centre)+span(z) for z in parts)
+    return [z for z in others if math.dist(middle,z.centre)<far+span(z)]
+
+
+def meeting(a,b,margin=0.):
+    """Where two parts are within ``margin`` of touching: [(where on a, where
+    on b, apart (dx, dy, dz), distance, how much it counts)], at the ends of
+    bones, so that two lying along each other press all along, and where they
+    cross, which counts for less the nearer that is to an end."""
+    ax,bx=a.axis,b.axis
+    reach=far=a.radius+b.radius+abs(a.taper)+abs(b.taper)+margin
+    (x,y,z),(u,v,w)=a.centre,b.centre
+    dx,dy,dz=x-u,y-v,z-w
+    if ax: far+=math.hypot(*ax)
+    if bx: far+=math.hypot(*bx)
+    if dx*dx+dy*dy+dz*dz>=far*far: return ()
+    if ax is None and bx is None: where=((0.,0.,1.),)
+    elif bx is None: where=((along_bone(b.centre,a.centre,ax,a.taper),0.,1.),)
+    elif ax is None: where=((0.,along_bone(a.centre,b.centre,bx,b.taper),1.),)
+    else:
+        where=[(s,along_bone(on_bone(a,s),b.centre,bx,b.taper),1.) for s in (1.,-1.)]+[(along_bone(on_bone(b,s),a.centre,ax,a.taper),s,1.) for s in (1.,-1.)]
+        aa,bb,ab=(sum(u*v for u,v in zip(*p)) for p in ((ax,ax),(bx,bx),(ax,bx)))
+        square=aa*bb-ab*ab
+        if square>1e-9*aa*bb:
+            da,db=dx*ax[0]+dy*ax[1]+dz*ax[2],dx*bx[0]+dy*bx[1]+dz*bx[2]
+            s,t=(ab*db-bb*da)/square,(aa*db-ab*da)/square
+            if -1<s<1 and -1<t<1: where.append((s,t,(1-abs(s))*(1-abs(t))))
+    out=[]
+    for s,t,counts in where:
+        apart=[d+(s*ax[k] if ax else 0.)-(t*bx[k] if bx else 0.) for k,d in enumerate((dx,dy,dz))]
+        distance=math.hypot(*apart)
+        if 0<distance<(reach if not (a.taper or b.taper) else thick(a,s)+thick(b,t)+margin): out.append((s,t,apart,distance,counts))
+    return out
+
+
+def parts_meet(a,c,b,d):
+    """(share of the tick, the spots of ``a`` and ``b`` that touch, the same
+    spots at its end) when two parts going to ``c`` and ``d`` first meet, or
+    None. Steps on by the gap left over the fastest it can close, as
+    ``bone_contact`` does."""
+    fastest=math.dist([x-y for x,y in zip(c.centre,a.centre)],[x-y for x,y in zip(d.centre,b.centre)])+sum(math.dist(u.axis,v.axis) for u,v in ((a,c),(b,d)) if u.axis)
+    along=lambda u,v,f: replace(u,centre=tuple(x+f*(y-x) for x,y in zip(u.centre,v.centre)),axis=u.axis and tuple(x+f*(y-x) for x,y in zip(u.axis,v.axis)))
+    spot=lambda zone,s: zone if zone.axis is None else part_at(zone,s)
+    f=0.
+    for _ in range(200):
+        where=min(meeting(along(a,c,f),along(b,d,f),math.inf),key=lambda m:m[3]-thick(a,m[0])-thick(b,m[1]),default=None)
+        if where is None: return None
+        s,t,_,distance,_=where
+        left=distance-thick(a,s)-thick(b,t)
+        if left<1e-9: return f,(spot(a,s),spot(b,t)),(spot(c,s),spot(d,t))
+        if not fastest or f+left/fastest>1.: return None
+        f+=left/fastest
+    return None
+
+
+def pressing(firsts,seconds,motion=None,bare=()):
+    """How deep two groups of parts overlap at most, along which horizontal
+    direction (from second to first), about which point and, given the
+    parts' own ``motion``, how fast they close there, how much of it is skin
+    (ids in ``bare``) on cloth, and which two parts meet deepest, where along
+    each; or None."""
+    deepest,nx,ny,total,point,closing,skin=0.,0.,0.,0.,[0.,0.,0.],[0.,0.],0.
+    seconds=in_reach(firsts,seconds); firsts=in_reach(seconds,firsts)
+    for a in firsts:
+        for b in seconds:
+            for s,t,(dx,dy,dz),distance,counts in meeting(a,b):
+                depth=thick(a,s)+thick(b,t)-distance
+                if depth>deepest: deepest,where=depth,(a,s,b,t)
+                depth*=counts
+                nx+=depth*dx/distance; ny+=depth*dy/distance; total+=depth
+                for k,(u,v) in enumerate(zip(on_bone(a,s),on_bone(b,t))): point[k]+=depth*(u+v)/2
+                if (id(a) in bare)!=(id(b) in bare): skin+=depth
+                if motion:
+                    own,others=motion(a,s),motion(b,t)
+                    for k in (0,1): closing[k]+=depth*(others[k]-own[k])
+    # The overlaps' mean direction; its length is how much of it is horizontal.
+    return (deepest,(nx/total,ny/total),tuple(p/total for p in point),(closing[0]*nx+closing[1]*ny)/total**2,skin/total,where) if total else None
+
+
+def moving(was,now,dt):
+    """What tells how fast the surface of any of ``now``'s parts goes, at ``s`` along its bone."""
+    goes={}
+    for a,b in zip(was,now):
+        goes[id(b)]=(tuple((y-x)/dt for x,y in zip(a.centre,b.centre)),
+                     None if b.axis is None else tuple((y-x)/dt for x,y in zip(a.axis,b.axis)))
+    def motion(zone,s=0.):
+        centre,turn=goes[id(zone)]
+        return centre if turn is None else tuple(c+s*t for c,t in zip(centre,turn))
+    return motion
+
+
+def bend(first,second):
+    """How far (x, y) ``first``'s chest is driven back where the two trunks
+    are deeper in each other than flesh gives; ``second``'s goes as far the
+    other way."""
+    trunk=[[z for z in zones if z.zone in ('head','chest','torso')] for zones in (first,second)]
+    touch=pressing(*trunk)
+    if touch is None or touch[0]<=SQUASH: return None
+    nx,ny=touch[1]; flat=math.hypot(nx,ny)
+    far=min(BENDS,(touch[0]-SQUASH)/2)*flat
+    return (far*nx/flat,far*ny/flat) if flat else None
+
+
+def leg_swings(player,side,time):
+    """Whether a leg is in the air: in its stride, or by a foot action."""
+    command=player.control
+    if isinstance(command,FootControl) and command.ready_at<=time<command.end_at and command.sweep.zone==side+'_foot': return True
+    return getattr(player.gait,side).lift is not None
+
+
+def swept_away(player,speed):
+    """Whether a planted foot hit by another's swinging leg at ``speed``
+    slides more than half its boot before the turf stops it: the two legs
+    share the speed, and only the weight on the foot holds it."""
+    feet=sum(getattr(player.gait,side).lift is None for side in ('left','right'))
+    holds=player.grip*GRAVITY*player.gait.rise[2]/max(1,feet)/SWEPT_MASS
+    return (speed/2)**2>holds*FOOT*player.height
+
+
+def caught_leg(player,limbs,other,blocks,time,motion):
+    """(side, normal, height, closing speed, swept, zone met, where) of an upright player's lower leg that swings
+    into ``other``'s planted leg, is kicked from under it by ``other``'s
+    swinging one, or that ``other``'s fallen body runs into and, for as
+    long as it is in the way, takes along by ``swept``."""
+    if player.jump is not None or player.dive is not None: return None
+    lower=[z for z in limbs if z.zone.endswith(('_foot','_shin'))]
+    blocks=in_reach(lower,blocks)
+    for zone in in_reach(blocks,lower):
+        side=zone.zone.partition('_')[0]
+        for block in blocks:
+            s,t,between,distance,_=min(meeting(zone,block,-CAUGHT),key=lambda m:m[3]-thick(zone,m[0])-thick(block,m[1]),default=(0.,0.,(0.,0.),0.,0.))
+            apart=math.hypot(*between[:2])
+            if not apart: continue
+            normal=(between[0]/apart,between[1]/apart)
+            closing=sum((v-u)*n for u,v,n in zip(motion(zone,s),motion(block,t),normal))
+            if closing<=0: continue
+            if other.dive is None:
+                blocker,_,part=block.zone.partition('_')
+                if part not in ('foot','shin') or other.jump is not None: continue
+                swinging,struck=leg_swings(player,side,time),leg_swings(other,blocker,time)
+                # Of two swinging legs neither is stopped, of two planted neither moved.
+                if swinging==struck: continue
+                if struck and not swept_away(player,closing): continue
+                # Kicking the other away, a leg keeps half its speed: enough
+                # to go on if that still carries it ahead of its own body.
+                body=-sum((u-v)*n for u,v,n in zip(player.state[2:],other.state[2:],normal))
+                if swinging and closing/2>body and swept_away(other,closing): continue
+            swept=None if other.dive is None else min(thick(zone,s)+thick(block,t)-CAUGHT-distance,2*closing*PHYSICS_DT)
+            return side,normal,on_bone(zone,s)[2],closing,swept,block.zone,on_bone(block,t)
+
+
+def body_challenges(before,start,end,limits,ball_position):
+    """Bodies and legs that come together during this tick, as evidence for
+    the referee in the shape of ``challenge_contact``. The one who brings the
+    most speed into it is the ``player``, unless the other had only just
+    stepped into the way (``moved_in``), too late to be avoided."""
+    if not settings.CONNECTED_LEG_GEOMETRY or end<=start: return ()
+    found=[]
+    before={key:with_gait(key,player,start) for key,player in before.items()}
+    after={key:player.advance(start,end,**limits) for key,player in before.items()}
+    for a,b in combinations(after,2):
+        pair={a:after[a],b:after[b]}
+        if math.dist(pair[a].position,pair[b].position)>pair[a].height+pair[b].height: continue
+        zones={key:body_zones(key,player,end) for key,player in pair.items()}
+        was={key:body_zones(key,before[key],start) for key in pair}
+        moves=moving([*was[a],*was[b]],[*zones[a],*zones[b]],end-start)
+        parts={key:body_parts(player,zones[key]) for key,player in pair.items()}
+        def record(mover,other,normal,position,zone,moved_in,speed=None,since=start):
+            # ``normal`` points from the other body to the mover.
+            own=max(0.,-sum(v*n for v,n in zip(pair[mover].state[2:],normal)))
+            player,victim=(other,mover) if moved_in else (mover,other)
+            found.append(dict(kind='challenge_contact',time=end,player=player,victim=victim,zone=zone,technique='shoulder' if zone=='body' else 'leg',
+                              relative_speed=math.dist(pair[a].state[2:],pair[b].state[2:]),closing_speed=own if speed is None else speed,
+                              position=position,normal=(*normal,0.),swing_start=since,moved_in=moved_in,ball_position=ball_position,
+                              lateral=abs(math.sin(math.atan2(normal[1],normal[0])-pair[other].facing))))
+        for key,other in ((a,b),(b,a)):
+            leg=caught_leg(pair[key],parts[key][1],pair[other],parts[other][1],end,moves) if pair[other].dive is None else None
+            if leg is None: continue
+            side,normal,_,swing,_,block,where=leg
+            if not leg_swings(pair[key],side,end): continue     # told from the leg that kicked it
+            command=pair[key].control
+            acts=isinstance(command,FootControl) and command.ready_at<=end<command.end_at and command.sweep.zone==side+'_foot'
+            landed=getattr(pair[other].gait,block.split('_')[0]).landed
+            record(key,other,normal,where,block,not acts and landed is not None and end-landed<READY,
+                   *((swing,command.ready_at) if acts else ()))
+        touch=pressing(parts[a][0],parts[b][0])
+        if touch and not pressing(body_parts(before[a],was[a])[0],body_parts(before[b],was[b])[0]):
+            normal=touch[1]; size=math.hypot(*normal)
+            if not size: continue
+            normal=tuple(n/size for n in normal)
+            mover,other,normal=((a,b,normal) if -sum(v*n for v,n in zip(pair[a].state[2:],normal))>=sum(v*n for v,n in zip(pair[b].state[2:],normal))
+                                else (b,a,tuple(-n for n in normal)))
+            (vx,vy),gap=pair[mover].state[2:],tuple(p-q for p,q in zip(pair[other].position,pair[mover].position))
+            speed=math.hypot(vx,vy)
+            # How far off the mover's path the other was a reaction ago.
+            off=abs(sum((g-v*READY)*c for g,v,c in zip(gap,pair[other].state[2:],(-vy,vx))))/speed if speed else 0.
+            record(mover,other,normal,touch[2],'body',off>math.hypot(*gap))
+    return tuple(found)
+
+
+def give_way(players,near,zones,time,dt):
+    """Each player's arms, fallen legs and swinging feet moved out of the
+    bodies in ``near`` (key: who is close): a limb is far lighter than the
+    body it meets, so it is the limb that goes round. Of two limbs, both do."""
+    out={}
+    for key,player in players.items():
+        if not near.get(key) and not any(player.aside): continue
+        fallen=player.dive is not None and player.dive.fall
+        def local(v):
+            return _in_frame(player.facing,player.dive.rotate(v,time,True) if fallen else
+                             slide_turn(player.dive,v,time,True) if player.dive is not None else v)
+        aside,gait=[],player.gait
+        acts=player.control if player.control is not None and player.control.ready_at<=time<player.control.end_at else None
+        for n,(side,limb) in enumerate((s,l) for l in ('arm','leg') for s in ('left','right')):
+            given=player.aside[n]
+            moved=[v*math.exp(-dt/GIVE_BACK) for v in given] if given else [0.,0.,0.]
+            swings=limb=='leg' and player.dive is None and player.jump is None and gait is not None and getattr(gait,side).lift is not None and acts is None
+            hand=player.hands[n] if limb=='arm' else None
+            if near.get(key) and (limb=='arm' and not (acts and acts.sweep.zone.endswith('_hand')) and not (hand and hand.held) or limb=='leg' and (fallen or swings)):
+                parts=[z for z in zones(key) if z.zone in ((side+'_arm',side+'_hand') if limb=='arm' else (side+'_thigh',side+'_shin',side+'_foot'))]
+                # Layout order: from the joint out, but the foot first.
+                parts=sorted(parts,key=lambda z:('_thigh','_arm','_shin','_hand','_foot').index(z.zone[len(side):]))
+                root,end=on_bone(parts[0],1.),parts[-1].centre
+                length=math.dist(root,end) or 1.
+                worst=None
+                for rival in near[key]:
+                    for block in in_reach(parts,zones(rival)):
+                        for z in parts:
+                            # A hand lands on the body it goes for.
+                            if hand and rival==hand.player and z.zone.endswith('_hand') and block.zone in ('torso','chest'): continue
+                            for s,t,between,apart,_ in meeting(z,block,-BRUSH):
+                                # Next to its joint it can't go round: there the body gives.
+                                if math.dist(root,on_bone(z,s))<.35*length: continue
+                                deep=thick(z,s)+thick(block,t)-apart-BRUSH
+                                if block.zone.endswith(('_arm','_hand')): deep/=2
+                                if deep>(worst[0] if worst else 0.): worst=deep,on_bone(z,s),between,apart
+                if worst:
+                    deep,where,between,apart=worst
+                    # Pushed in the middle, its end goes further.
+                    push=min(GIVE_SPEED*dt,GIVES*deep/min(1.,math.dist(root,where)/length))/apart
+                    v=[push*a for a in between]
+                    if fallen: v[2]=max(0.,v[2])        # the turf is there
+                    if swings:
+                        foot=getattr(gait,side)
+                        gait=replace(gait,**{side:replace(foot,astray=tuple(a+b for a,b in zip(foot.astray,v)))})
+                    else:
+                        moved=[a+b for a,b in zip(moved,local(v))]
+                        most=GIVE_MOST*player.height/(math.hypot(*moved) or 1.)
+                        if most<1.: moved=[most*a for a in moved]
+            aside.append(tuple(moved) if math.hypot(*moved)>1e-3 else None)
+        out[key]=replace(player,aside=tuple(aside),gait=gait)
+        # A body that comes down over one on the ground lies on it, and that
+        # one waits for it to be off. With no foot down it goes over it.
+        lifted=0.
+        for rival in near.get(key,()):
+            under=players[rival].dive
+            if under is None or not under.fall: continue
+            if fallen and (under.launched_at,str(rival))>(player.dive.launched_at,str(key)):
+                if under.over>CAUGHT and time<player.dive.rising_at:
+                    out[key]=replace(out[key],dive=replace(player.dive,recovery=player.dive.recovery+dt))
+                continue
+            for z in zones(key):
+                if z.zone not in ('torso','chest'): continue        # its limbs go round
+                for block in body_parts(players[rival],zones(rival))[0]:
+                    for s,t,between,apart,_ in meeting(z,block,-BRUSH): lifted=max(lifted,(thick(z,s)+thick(block,t)-apart-BRUSH)*between[2]/apart)
+        if fallen and (lifted or player.dive.over):
+            rate=0. if lifted else player.dive.over_rate-GRAVITY*dt
+            out[key]=replace(out[key],dive=replace(out[key].dive,over=max(0.,player.dive.over+GIVES*lifted+rate*dt),over_rate=rate))
+        elif lifted>CAUGHT and player.dive is None and player.jump is None and gait is not None and None not in (gait.left.lift,gait.right.lift):
+            out[key]=out[key]._fall(player.state[2:],time)
+    return out
+
+
+def hurts_like(speed,one,other):
+    """The speed (m/s) at which two bodies as firm as most would press as hard
+    as these two spots (N/m) do at ``speed``: the push grows with the speed
+    and the root of how hard both are."""
+    return speed*math.sqrt(one*other/(one+other)/CONTACT_STIFFNESS)
+
+
+# Below this no two spots hurt: the hardest two press as HURTFUL's slowest at it.
+HURTS_AT_LEAST=HURTFUL[0]/hurts_like(1.,BONE,BONE)
+HOP_SIGHT=9.   # m; no hop starts further off than this
+
+
+# A push on a twisted trunk meets one shoulder first, some .15 m from the spine.
+# Where that turns it back by as much as the waist can hold (N m, estimate) ribs,
+# head and arms (.3 kg m^2) go all the way square, by less one part of it, no
+# faster than this (s): 3 kN there does 20 degrees in .02.
+TWIST_HOLDS,TWIST_GIVES=150.,.02
+
+
+def press_players(players, time, dt, before, limits, ball=None):
+    """Bodies touching at ``time`` push each other apart for ``dt``, equally
+    and oppositely; how far each one gives way follows from its mass, its
+    push on the turf and its balance. ``before`` is where they were a tick
+    ago, ``ball`` where the ball is."""
+    bodies,posed,pushes,caught,awaited,noticed,near,bent,turned={},{},{},{},{},{},{},{},{}
+    def zones(key):
+        # What bends out of the way is part of how deep the two are pressed.
+        if key not in posed: posed[key]=body_zones(key,replace(players[key],bent=None),time)
+        return posed[key]
+    def body(key):
+        if key not in bodies: bodies[key]=body_parts(players[key],zones(key))
+        return bodies[key]
+    hard={}
+    def firm(key):
+        if key not in hard: hard[key]=firmness(zones(key),players[key].height,*fronts(players[key]))
+        return hard[key]
+    moves={}
+    def motion(zone,s=0.):
+        # The surface's own velocity: body, stride and foot action together.
+        key=zone.player
+        if key not in moves: moves[key]=moving(body_zones(key,replace(before[key],bent=None),time-dt),zones(key),dt)
+        return moves[key](zone,s)
+    def feel(key,part,speed):
+        # Of two knocks the harder is the one it holds.
+        hard=clamp((speed-HURTFUL[0])/(HURTFUL[1]-HURTFUL[0]),0.,1.); was=players[key].hurt
+        if hard and (was is None or time-was[2]>HURTS or hard>was[1]): players[key]=replace(players[key],hurt=(part,hard,time))
+    # Each as its pose weighs up now: what the pushes on it turn and tip.
+    players={key:player.weighed(zones(key)) if settings.CONNECTED_LEG_GEOMETRY and player.gait is not None and player.dive is None else player for key,player in players.items()}
+    for key,player in players.items():
+        dive,was=player.dive,before[key]
+        # Falling with no foot down, it has nothing to swing its limbs against but itself.
+        if settings.CONNECTED_LEG_GEOMETRY and dive is not None and dive.feet and was.dive is not None and time<dive.landing_at and all(swings for _,swings in dive.feet):
+            pose,turn=body_zones(key,was,time-dt,turned=False),0.
+            for _ in range(3):      # hands and feet on their way somewhere move on it again as it turns
+                facing=player.facing+turn
+                turn=swung(pose,body_zones(key,replace(player,facing=facing),time,turned=False),player.height,facing-was.facing)
+            players[key]=replace(player,facing=math.remainder(player.facing+turn,math.tau))
+    def reach(player):
+        return player.height*(1.1 if player.dive is not None else .5)
+    for (a,first),(b,second) in combinations(players.items(),2):
+        for key,one,rival,other in ((a,first,b,second),(b,second,a,first)):
+            if one.sees(other): noticed[key,rival]=True
+            push=one.foresees(other,one.sure_of(rival,time))
+            if push is not None and math.hypot(*push)>math.hypot(*awaited.get(key,(0.,0.))): awaited[key]=push
+            if other.dive is not None and other.dive.launched_at<=time and one.dive is None and math.dist(one.position,other.position)<HOP_SIGHT:
+                # One on the ground in its way it goes round or over, if it saw them in time.
+                seen=next((since for k,since,last in one.aware if k==rival and time-last<.1),None)
+                clear=None if seen is None else one.avoids(other,lambda ahead: [(on_bone(z,s),thick(z,s)) for z in body_zones(rival,players[rival],time+ahead) for s in ((0.,) if z.axis is None else (-1.,-.5,0.,.5,1.))],max(seen,other.dive.launched_at),time,limits)
+                if clear is not None: players[key]=clear
+        first,second=players[a],players[b]
+        if math.dist(first.position,second.position)>reach(first)+reach(second): continue
+        near.setdefault(a,[]).append(b); near.setdefault(b,[]).append(a)
+        (firm_a,limbs_a),(firm_b,limbs_b)=body(a),body(b)
+        driven=bend(zones(a),zones(b))
+        if driven:
+            for key,sign in ((a,1),(b,-1)): bent[key]=tuple(w+sign*v for w,v in zip(bent.get(key,(0.,0.)),driven))
+        closing=tuple(v-u for u,v in zip(first.state[2:],second.state[2:]))
+        for key,limbs,other,blocks in ((a,limbs_a,b,firm_b+limbs_b),(b,limbs_b,a,firm_a+limbs_a)):
+            # A body on the ground can take both legs at once, a leg only one.
+            for own in (limbs,) if players[other].dive is None else ([z for z in limbs if z.zone.startswith(side)] for side in ('left','right')):
+                leg=caught_leg(players[key],own,players[other],blocks,time,motion) if key not in caught or players[other].dive is not None else None
+                if leg is None: continue
+                side,normal,height,speed,swept,*_=leg
+                command=players[key].control
+                if getattr(command,'ready_at',time+1)<=time<command.end_at and command.sweep.zone==side+'_foot':
+                    # The action goes no further: the foot is drawn back the way it came.
+                    gone=time-command.ready_at
+                    if 2*gone<command.sweep.duration:
+                        players={**players,key:replace(players[key],control=replace(command,ready_at=command.ready_at-(command.sweep.duration-2*gone)))}
+                    continue
+                caught.setdefault(key,[]).append((side,normal,swept))
+                if players[other].dive is not None: feel(key,side+'_shin',speed)
+                foot=getattr(players[key].gait,side); planted=foot.lift is None
+                if players[other].dive is not None and foot.caught is None:
+                    # A planted leg is swept along by the body that hits it; a
+                    # swinging one stops, and its hip takes the jolt.
+                    if planted: speed=sum((v-u)*n for u,v,n in zip(players[key].state[2:],players[other].state[2:],normal))
+                    impulse=tuple(SWEPT_MASS*players[key].mass*speed*n for n in normal)
+                    out=(-1 if side=='left' else 1)*HIP_JOINT*players[key].height*(not planted)
+                    right=body_frame(players[key].facing)[1]
+                    pushes.setdefault(key,[]).append((impulse,height,out*(right[0]*impulse[1]-right[1]*impulse[0])))
+                    pushes.setdefault(other,[]).append((tuple(-i for i in impulse),height,0.))
+        legs=[[z for z in limbs if z.zone.endswith(('_foot','_shin','_thigh'))] for limbs in (limbs_a,limbs_b)]
+        upper=[[z for z in limbs if z not in own] for limbs,own in zip((limbs_a,limbs_b),legs)]
+        held=[]
+        bare={id(z) for zones in upper for z in zones}      # heads, arms and hands
+        wet=(first.wet+second.wet)/2
+        for stiffness,one,other in ((CONTACT_STIFFNESS,firm_a,firm_b),(LIMB_STIFFNESS,limbs_a,firm_b+upper[1]),(LIMB_STIFFNESS,firm_a,limbs_b),
+                                    (LIMB_STIFFNESS,upper[0],legs[1]),(LIMB_STIFFNESS,*legs)):
+            touch=pressing(one,other,motion if one is legs[0] else None,bare)
+            if touch is None: continue
+            if one is legs[0] and any(p.dive is not None and p.dive.lead and p.dive.trail!='fold' for p in (first,second)):
+                # Straight locked legs do not give: the whole body is behind them.
+                stiffness=CONTACT_STIFFNESS
+            depth,normal,(*point,height),met,skin,(part,s,rival,t)=touch
+            noticed[a,b]=noticed[b,a]=True
+            # How far the push passes to the left of each body's long axis.
+            arms=[(point[0]-p.middle[0])*normal[1]-(point[1]-p.middle[1])*normal[0] for p in (first,second)]
+            # Legs swing far faster than the bodies they belong to.
+            speed=met if one is legs[0] else sum(v*n for v,n in zip(closing,normal))+second.spin*arms[1]-first.spin*arms[0]
+            # An arm, head or leg strikes as fast as it is itself swung.
+            strikes=speed if one is firm_a and other is firm_b else max(speed,sum((v-u)*n for u,v,n in zip(motion(part,s),motion(rival,t),normal)))
+            if strikes>HURTS_AT_LEAST:
+                # A sharp elbow or a head hurts where a shoulder would not.
+                mine,yours=on_bone(part,s),on_bone(rival,t)
+                hurts=hurts_like(strikes,firm(a)(part,yours),firm(b)(rival,mine))
+                feel(a,part.zone,hurts); feel(b,rival.zone,hurts)
+            force=stiffness*max(0.,depth+CONTACT_DAMPING/CONTACT_STIFFNESS*speed*min(1.,depth/SETTLED_DEPTH))
+            impulse=tuple(force*n*dt for n in normal)
+            if one is firm_a and other is firm_b: turned[a],turned[b]=force*arms[0],-force*arms[1]
+            pushes.setdefault(a,[]).append((impulse,height,force*dt*arms[0]))
+            pushes.setdefault(b,[]).append((tuple(-i for i in impulse),height,-force*dt*arms[1]))
+            if one is not legs[0]:
+                rough=sum(share*(dry+(soaked-dry)*wet) for share,(dry,soaked) in ((skin,SKIN_GRIP),(1-skin,CLOTH_GRIP)))
+                held.append((force*dt,normal,point,height,rough))
+        total=sum(i for i,*_ in held)
+        turns=[math.remainder(p.facing-before[key].facing,math.tau)/dt for key,p in ((a,first),(b,second))]
+        for pressed,normal,point,height,rough in held if total else ():
+            # Friction, no more than would stop the two sliding past each other.
+            flat=math.hypot(*normal)
+            if not flat: continue
+            nx,ny=(n/flat for n in normal)
+            out=[(point[0]-p.middle[0])*nx+(point[1]-p.middle[1])*ny for p in (first,second)]
+            slip=closing[1]*nx-closing[0]*ny+turns[1]*out[1]-turns[0]*out[0]
+            gives=sum((1+o*o/p.turn_inertia)/p.mass for o,p in zip(out,(first,second)))
+            grip=math.copysign(min(rough*pressed,abs(slip)/gives*pressed/total),slip)
+            impulse=(-ny*grip,nx*grip)
+            pushes[a].append((impulse,height,grip*out[0]))
+            pushes[b].append((tuple(-i for i in impulse),height,-grip*out[1]))
+    hands,given,ready=use_arms(players,time,dt,zones)
+    awaited={**awaited,**ready}
+    for key,other,impulse,at in given:
+        noticed[key,other]=noticed[other,key]=True
+        for one,sign in ((other,1),(key,-1)):
+            i=tuple(sign*v for v in impulse); p=players[one].middle
+            pushes.setdefault(one,[]).append((i,at[2],(at[0]-p[0])*i[1]-(at[1]-p[1])*i[0]))
+    players={key:replace(player,hands=hands[key]) if key in hands else player for key,player in players.items()}
+    for key,player in players.items():
+        waist,hips=turns_to_bar(player,players)
+        if player.gait is not None and (waist or hips or player.side_on or player.gait.guard):
+            left,rate=_settle(player.gait.guard-waist,player.gait.guard_rate,dt,3.89/SIDE_ON_TIME)
+            players[key]=replace(player,side_on=hips,gait=replace(player.gait,guard=0. if not waist and abs(left)<1e-4 else waist+left,guard_rate=rate))
+    players.update(give_way(players,near,zones,time,dt))
+    for key,player in players.items():
+        if key in bent or player.bent: players[key]=replace(player,bent=bent.get(key))
+    for key,rival in noticed:
+        # Looked at again often enough to stay in mind.
+        if not any(k==rival and time-last<.1 for k,_,last in players[key].aware): players[key]=players[key].notices(rival,time)
+    for key,push in awaited.items():
+        # Touched lightly, it still tenses for the hit it knows is coming.
+        sway=players[key].sway
+        if sway is not None and key not in ready and math.hypot(*push)>math.hypot(*sway[4:]): players[key]=replace(players[key],sway=(*sway[:4],*push))
+    out={}
+    for key,player in players.items():
+        joints=zones(key); player=leans_in(key,player,players)
+        if key in pushes or key in caught or player.sway is not None: player=replace(player.pushed(pushes.get(key,()),time,dt,caught.get(key,())),awaited=ready.get(key,(0.,0.)))
+        elif key in awaited or any(player.awaited): player=replace(player,awaited=awaited.get(key,(0.,0.)))
+        if key in turned or player.squared:
+            against=-math.copysign(turned.get(key,0.),turned.get(key,0.)*shoulders_turn(player.gait,player.height,look_round(player)))
+            gives=clamp(against/TWIST_HOLDS,0.,1.)-player.squared
+            player=replace(player,squared=player.squared+clamp(gives,-dt/LEAN_TIME,dt/TWIST_GIVES))
+        player=use_neck(player,time,dt,ball)
+        out[key]=use_wrists(player,joints,time,dt,ball is not None and math.dist(ball[:2],player.position)<ON_BALL)
+    return out

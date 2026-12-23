@@ -1,6 +1,6 @@
 # Body checks
 
-Working scripts behind the figures in `PHYSICS_AUTHORITY_AUDIT.md`. Run from the repository root. Each takes about a minute or less and uses up to 4 processes. Nothing here is used by the engine.
+Working scripts behind the figures in `docs/PHYSICS_AUTHORITY_AUDIT.md`. Run from the repository root. Each takes about a minute or less and uses up to 4 processes. Nothing here is used by the engine.
 
 | Script | What it measures | Last figures (a208eb7) |
 |---|---|---|
@@ -10,6 +10,7 @@ Working scripts behind the figures in `PHYSICS_AUTHORITY_AUDIT.md`. Run from the
 | `crouch.py` | low crouches after a clip | 4 of 14 over .3 s, longest .46 |
 | `knocks.py` | sideways knocks: recovered or fell | falls at 3 m/s |
 | `slip.py GRIP UNEVEN` | slips in flat-out stops and cuts | 1 slip at .97 grip, 8 at .7 |
+| `same.py record FILE`, then `compare FILE` | whether matches, physical runs and body scenes are exactly as before | |
 | `onematch.py . 1` | the statistical match with the body module off | `[1, 1] 3ef1ba38dd35` (same after merging `Mainn`) |
 
 The rest are shared set-up. Drawings: `tools/viz/draw.py`.

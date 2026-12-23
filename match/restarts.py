@@ -1,0 +1,56 @@
+"""Where the ball goes when play stops, and moving it there."""
+import ball as ball_logic
+
+
+class Restarts:
+    def award(self,kind,team,reason):
+        if self.next_restart is None: self.next_restart=(kind,team,reason)
+
+    def physical_path(self,team,player,origin,terminal,reason,technique,direct_goal=True):
+        edge=None
+        boundary=terminal is not None and terminal.get('side') is not None
+        if boundary:
+            kind,restart_team=ball_logic.boundary_restart(terminal,team,direct_goal)
+            edge='side' if terminal['kind']=='touchline' else 'far' if terminal['side']==('x_max' if team==0 else 'x_min') else 'near'
+            if kind=='kick_off':
+                reason=('pass' if technique=='short' else technique)+' crossed goal line'
+                scored=1-restart_team
+                self.score[scored]+=1
+                own=scored!=team
+                self.stats[player]['own_goals' if own else 'goals']+=1
+                keeper=next((k for k in self.line[restart_team] if self.role(k)=='GK'),None)
+                if keeper: self.stats[keeper]['goals_conceded']+=1
+                self.goals.append(dict(minute=self.minute,team=self.sides[scored],player=self.p(player)['name'],type='own_goal' if own else 'open_play',technique=technique,assist=None))
+                self.events.append([self.minute,'goal',self.sides[scored],self.p(player)['name']])
+            self.award(kind,restart_team,reason)
+        self.ball_events.append(dict(minute=self.minute,reason=reason,start=origin,end=list(self.ball_state.position[:2]),last_touch=self.sides[team],boundary=edge,physics=terminal))
+        return restart_team if boundary else None
+
+    def reset_ball_state(self,xy, reason, action=None):
+        self.reset_counts[reason]+=1
+        if self.shadow_movement:
+            self.reset_details.append(dict(time=self.clock,action=action or reason,origin=self.ball_state.position,destination=(*xy,ball_logic.BALL_RADIUS),velocity=self.ball_state.velocity,airborne=self.ball_state.position[2]>ball_logic.BALL_RADIUS+1e-9))
+        self.ball_state=ball_logic.BallState((*xy,ball_logic.BALL_RADIUS))
+
+    def locate(self,team,depth,wide,reason='legacy_locate',action=None):
+        xy=list(self.ball_state.position[:2])
+        ball_logic.locate(xy, team, depth, wide)
+        self.reset_ball_state(xy, reason, action)
+
+    def ball_path(self,team, dx, dy, reason):
+        xy=list(self.ball_state.position[:2])
+        out=ball_logic.ball_path(xy, self.ball_events, self.minute, self.sides, self.award, team, dx, dy, reason)
+        self.reset_ball_state(xy, 'legacy_ball_path', reason)
+        return out
+
+    def inaccurate_path(self,team,depth,wide,reason,skill,pressure,spread):
+        return ball_logic.inaccurate_path(self.ball_state.position[:2], self.restart_rng, self.ball_path, team, depth, wide, reason, skill, pressure, spread)
+
+    def deflect_path(self,team,reason,incoming,force,angle,skill,proximity=1):
+        return ball_logic.deflect_path(self.restart_rng, self.ball_path, team, reason, incoming, force, angle, skill, proximity)
+
+    def tackle_path(self,team,kind,defender,attacker,contested=False):
+        return ball_logic.tackle_path(self.eff, self.deflect_path, team, kind, defender, attacker, contested)
+
+    def in_box(self,team):
+        return ball_logic.in_box(self.ball_state.position[:2], team)

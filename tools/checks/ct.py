@@ -1,12 +1,12 @@
 import sys as _sys; _sys.path[:0]=[__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))),__import__('os').path.dirname(__import__('os').path.abspath(__file__)),__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../viz']
 # player contact scenarios: force, duration, momentum, displacement, sway
 import sys,os,math; sys.path.insert(0,os.getcwd())
-import physics_clock as pc
+import physics as pc
 from movement import PhysicalPlayer as P, PlayerIntent as I
 from ball import BallState,BALL_RADIUS
 from dataclasses import replace
 deep=lambda x,y: max(pc.thick(x,m[0])+pc.thick(y,m[1])-m[3] for m in pc.meeting(x,y,math.inf))     # how far two parts are into each other
-pc.CONNECTED_LEG_GEOMETRY=True
+pc.settings.CONNECTED_LEG_GEOMETRY=True
 L=dict(top=8.5,accel=5.5,brake=7.,lateral_accel=6.,turn_rate=math.radians(400),side_speed=4.5,back_speed=5.5)
 def mk(x,y,vx,vy,tg,f,m=76.,s=75,b=75,watch=None): return P((x,y,vx,vy),f,I(tg,f,0.,0.),mass=m,strength=s,balance=b)
 pi=math.pi
