@@ -834,7 +834,35 @@ Measured on one standing player, against `Mainn` (65c885a):
 - Steady push from the side: holds 525 N, fell. From behind: holds 375 N, fell. From in front: falls at 450 N, the same.
 - Sudden 2.2 m/s knock from the side: 0 of 4 fall, was 4 of 4.
 
+### One collision response
+
+The contact spring (`push_apart`) and the solver (`physics/solid.py`) both slowed bodies that met. The solver now only holds them apart; what slows them is the spring, fitted to instrumented tackles, and the least steady force that stops them in the room flesh and backs have left (the brakes in `resolve`). Dropped: stopping what closing speed was left in one tick, charging a body with what it took to move a hand aside, and counting a swinging arm's speed as the body's.
+
+32 player-runs shoulder to shoulder at 6 m/s, each closing at 1.3 m/s (90 v 65 kg), medians over .5 s:
+
+| | `Mainn` | solver before | now | now, 480 Hz |
+|---|---|---|---|---|
+| Impulse, N s | 104 | 122 | 115 | 107 |
+| Middle 80% of it takes, ms | 154 | 88 | 229 | 125 |
+| Peak in one tick, kN (worst) | 2.1 (3.2) | 6.1 (30.1) | 2.4 (7.1) | 2.4 (13.6) |
+| Falls | 1 | 12 | 1 | 0 |
+
+Over `tools/checks/solid.py`, `Mainn`, before and now: deepest trunk in trunk 21.5, 14.2, 11.8 cm (now in a heap of three); bones passed through 168, 19, 16. The impulse follows from the momentum; how fast it comes is what knocks a player over.
+
+Legs: `solve_leg` stopped turning the knee aside once the hip could not reach the foot's target, and could drop the leg straight for a tick. It turns it all the way back now: a lone cut's fastest foot goes from 213 to 18 m/s, a collision at 60 degrees from 156 to 47.
+
 Open:
 
-- Running shoulder to shoulder, each closing at 1.3 m/s, 12 falls in 16 meetings where `Mainn` has 3. The solver of the section above settles what is left of the closing speed in two ticks (about 4 kN) on top of the contact force. With the solver off none of the 16 have a fall.
-- That solver also puts a fallen player's part 4 mm into the turf, and turns the shoulders less after a hit.
+- Falling out of a jump, a leg can still swap from behind to in front in a tick (250 m/s, one scene of 42): `folded_leg` wraps round once the foot is above and behind the hip.
+- The worst single tick still depends on the tick rate, the median no longer does. Contact lasts longer than the .1 s measured in tackles.
+- A shoulder has an arm's stiffness in `push_apart` and is part of the trunk in the solver. Giving it the trunk's in both raised falls to 4 of 32, so it is left.
+
+### Bracing in every direction, not in yet
+
+What planted feet can give (`_gives`), over every stance: about 700 N from the front (a foot .5 m behind, hips .1-.3 m lower, leaning in), 710 from behind (a foot .6-.7 m ahead, hips .2 lower) and 640-680 from the side (feet .45 m out, hips .2-.3 lower). So the stance is right for every direction, and what failed is getting into it. Tried on a copy, with `side` in `_set_for_it` and `_met` set to 1:
+
+- `steady` counts standing on one foot to step into the stance as being off balance, so the step falls short and is taken again as the push lands. Counting `imbalance` only while there is `sway` cures it: 375 N from the front moves it .2 m, was 2.7.
+- `misplaced` looks at the brace so far, not the one meant (`self.brace`), and sends the wrong foot first. The foot the push will be held on has to go first: 450 N from behind moves it .07 m, was a fall.
+- `lift_feet` lifts a foot that is `holding` once the body is far enough from it.
+
+Together: 8 of 60 sudden knocks fell it, was 14; none from behind. But 12 of 258 tests failed, among them how hard a hit topples it, and a holding foot is still lifted when its leg runs out (525 N from the side falls, held before).
