@@ -9,15 +9,15 @@ from .boots import ankle_height
 from .limbs import hip_angles, knee_way, solve_leg, solve_limb
 from .stride import (
     CONTACT_LENGTH, LEG_SPEED, MAX_SWING, RESCUE_SWING, SET_FOR, SOLE_STEP, TRUNK_BALANCE, WALKS_IN, _on_the_spot, _running,
-    contact_share, gait_timing, heading_style, touchdown_share)
+    braking, contact_share, gait_timing, heading_style, push, touchdown_share)
 from .style import Foot
 from .arms import _arm_angles
 from .trunk import (
-    CHEST_TIME, Gait, LEAN_STIFFNESS, LEAN_TIME, TRUNK_LEAD, _hip, _hip_rise, current_pelvis, pelvis_turn, trunk_lean, trunk_tilt)
+    CHEST_TIME, Gait, LEAN_STIFFNESS, LEAN_TIME, TRUNK_LEAD, _hip, _hip_rise, current_pelvis, pelvis_turn, set_for, trunk_lean, trunk_tilt)
 from .steps import SIDES, _foot_offset, _rate, crosses, jumping, landing_point, leaned
 from .stance import _pitches, _top, roll_ankle, stance_leg, stance_pitch, toe_off_thigh
-from .swing import turn_ahead, within_reach
-from .rise import _foot_path, leg_room, pelvis_drop, rising_speed, step_rise, touchdown
+from .swing import foot_point, turn_ahead, within_reach
+from .rise import _foot_path, leg_room, pelvis_drop, rising_speed, stays_down, step_rise, touchdown
 from .landing import SWING_CORRECTION, _pre_swing, gait_foot, hold_heels, hung, landing_rate, meets_turf, moved, steady_gait
 
 def _settle(offset, rate, dt, w=LEAN_STIFFNESS):
@@ -38,12 +38,20 @@ def _keep_rhythm(angles, phase, beat, now, rate, dt):
         h = 1e-4
         return tuple((b-a)/(2*h)*beat for a,b in zip(angles(p-h), angles(p+h)))
     target, speed = angles(phase), swing(phase)
-    if now is None or rate is None:
+    if now is None:
         return target, speed
     before = phase-beat*dt
+    rate = rate or swing(before)
     settled = [_settle(a-t, v-u, dt) for a,t,v,u in zip(now, angles(before), rate, swing(before))]
     return (tuple(t+e for t,(e,_) in zip(target, settled)),
             tuple(u+e for u,(_,e) in zip(speed, settled)))
+
+
+def _carried(gait, facing, height):
+    """(x, y) of the centre of mass from the body's position: the trunk
+    carries it over its lean."""
+    ahead, right = trunk_tilt(gait)
+    return tuple(TRUNK_BALANCE*height*(math.sin(ahead)*f-math.sin(right)*l) for f,l in zip(*_frame(facing)))
 
 
 def footing(gait, direction, position, facing, height, centre=None):
@@ -54,50 +62,47 @@ def footing(gait, direction, position, facing, height, centre=None):
     return max(0., *(foothold(gait, side, direction, position, facing, height, centre) for side, _ in SIDES))
 
 
-def foothold(gait, side, direction, position, facing, height, centre=None):
-    """``footing`` of one foot; below 0 it stands on the wrong side to help."""
+def foothold(gait, side, direction, position, facing, height, centre=None, out=1.):
+    """``footing`` of one foot; below 0 it stands on the wrong side to help.
+    ``out`` is how far out under its sole it presses, 0 to 1: at its edge."""
     foot = getattr(gait, side)
     if foot.lift is not None:
         return -math.inf
-    forward, left = _frame(facing)
-    # The trunk carries the centre of mass over its lean.
-    ahead, right = trunk_tilt(gait)
-    centre = centre or tuple(TRUNK_BALANCE*height*(math.sin(ahead)*f-math.sin(right)*l) for f,l in zip(forward, left))
+    centre = centre or _carried(gait, facing, height)
     toe, _ = _frame(facing if foot.yaw is None else foot.yaw)
     along = sum(t*d for t,d in zip(toe, direction))
     sole = height*math.hypot((.75 if along > 0 else .25)*FOOT*along, FOOT*BALL_BREADTH/2*math.sqrt(max(0., 1-along*along)))
     reach = sum((a-p-c)*d for a,p,c,d in zip(foot.anchor, position, centre, direction))+sole
     # From lower hips the same feet push at a flatter angle.
-    return reach/(HIP*height+(gait.rise[0] if gait.rise is not None else 0.))
+    return (reach-(1-out)*sole)/(HIP*height+(gait.rise[0] if gait.rise is not None else 0.))
 
 
 # What a leg's joints hold, N m per kg, (fore and aft, sideways), for a player of
 # the norm's strength. Hip: abduction 2.25-2.35 in elite footballers, adduction
 # 2.4; fore and aft an estimate. Knee: extension 3.0-3.35 (PMC11307174);
 # sideways its ligaments hold 96 N m and tensed muscles take that to 135 (IRCOBI
-# 2010 3-8), of 75 kg. Ankle: to its side 24 N m in young women (Ottaviani et
-# al. 2001); fore and aft an estimate.
-JOINT_HOLD = dict(hip=(3., 2.3), knee=(3.2, .5), ankle=(2., .4))
+# 2010 3-8), of 75 kg. Ankle: the most it carries on average in cuts, 2.8 fore
+# and aft at 90 degrees (Suzuki et al. 2011) and .7 to its side (PAAH 2024);
+# loaded with 2 kN it fails there at 1 (Funk et al. 2002).
+JOINT_HOLD = dict(hip=(3., 2.3), knee=(3.2, .5), ankle=(2.8, .7))
 KNEE_LIGAMENTS = 1.3
 
 
-def leg_bears(gait, side, direction, push, position, velocity, facing, height, strength):
+def leg_bears(gait, side, direction, push, position, velocity, facing, height, strength, centre=None):
     """The most of its weight (over g) this planted leg bears while the turf
     pushes back at ``push`` of that along ``direction``, before a joint gives.
 
     The ground's force passes through the centre of mass, so each joint
     carries it times how far beside the joint it goes. ``strength`` is over the
-    norm's.
+    norm's, ``centre`` as in ``footing``.
     """
     forward, left = _frame(facing)
-    ahead, right = trunk_tilt(gait)
     drop = -gait.rise[0] if gait.rise is not None else 0.
     pelvis = current_pelvis(gait, math.hypot(*velocity), height)
     hip = (*_hip(side, position, facing, height, pelvis), HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)-drop)
     ankle = gait_foot(gait, side, position, velocity, facing, height, None, drop)[0]
     knee, ankle = solve_leg(hip, ankle, ankle_height(height), THIGH*height, SHIN*height, (*forward, 0.), side, tilt=pelvis[1])
-    ahead, right = TRUNK_BALANCE*height*math.sin(ahead), TRUNK_BALANCE*height*math.sin(right)
-    beyond = sum(d*(p+ahead*f-right*l) for d,p,f,l in zip(direction, position, forward, left))
+    beyond = sum(d*(p+c) for d,p,c in zip(direction, position, centre or _carried(gait, facing, height)))
     along, across = (sum(d*a for d,a in zip(direction, axis)) for axis in (forward, left))
     worst = 0.
     for joint, at in zip(('hip', 'knee', 'ankle'), (hip, knee, ankle)):
@@ -181,7 +186,7 @@ def catch_foot(gait, side, normal, position, velocity, facing, height, time, swe
 class GaitTick:
     """One tick of a gait: what step_gait knows of the body, and the gait as it takes shape."""
 
-    def __init__(self, gait, position, velocity, facing, height, start, end, brace, posture, upset, pressed, startled, slow, heading, turning, floats, pace):
+    def __init__(self, gait, position, velocity, facing, height, start, end, brace, posture, upset, pressed, startled, slow, heading, turning, floats, pace, wants, moves_to):
         self.gait = gait
         self.position = position
         self.velocity = velocity
@@ -199,6 +204,9 @@ class GaitTick:
         self.turning = turning
         self.floats = floats
         self.pace = pace
+        self.wants = wants
+        self.moves_to = moves_to
+        self.shifts = None
         if heading is None: self.heading = facing
         self.dt = end-start
         self.was = gait
@@ -233,13 +241,15 @@ class GaitTick:
         """How fast its phase runs on, and the longest its swings may take."""
         down = [side for side,_ in SIDES if getattr(self.gait, side).lift is None]
         ahead, across = (sum(v*x for v,x in zip(self.velocity, axis))/self.speed if self.speed else 0. for axis in _frame(self.facing))
-        rescue = self.slow*math.hypot(RESCUE_SWING[0]*ahead, RESCUE_SWING[1]*across)
-        quick = min(MAX_SWING, max(rescue, self.duty*self.period*self.speed/LEG_SPEED if self.speed else 0.))
+        # (Slower than its legs swing, a hurried body has gone less than a whole
+        # contact by the next step, and they have that much less far to come.)
+        rescue = self.slow*(math.hypot(RESCUE_SWING[0]*ahead, RESCUE_SWING[1]*across) or RESCUE_SWING[1])
+        quick = min(MAX_SWING, max(rescue, self.duty*self.period*self.speed/LEG_SPEED*min(1., self.speed/LEG_SPEED) if self.speed else 0.))
         longest = MAX_SWING+self.upset*(quick-MAX_SWING)
         # Turning on the spot, it steps round as fast as it steps aside.
-        hurry = _on_the_spot(self.speed)*min(1., max(self.behind_turn(self.gait.left), self.behind_turn(self.gait.right))/HIP_ROTATION)
+        hurry = _on_the_spot(self.speed**2)*min(1., max(self.behind_turn(self.gait.left), self.behind_turn(self.gait.right))/HIP_ROTATION)
         longest += hurry*(min(longest, self.slow*RESCUE_SWING[1])-longest)
-        self.gait = replace(self.gait, swing=self.gait.swing+(longest-self.gait.swing)*(1. if hurry and len(down) == 2 else 1-math.exp(-SWING_CORRECTION/2*self.dt)))
+        self.gait = replace(self.gait, swing=self.gait.swing+(longest-self.gait.swing)*(1. if len(down) == 2 else 1-math.exp(-SWING_CORRECTION/2*self.dt)))
         if len(down) == 1 and self.speed and self.duty >= .5:
             # A walker brings its next foot down, if it can, by the time the one
             # it stands on is as far behind it as it can push from.
@@ -252,16 +262,42 @@ class GaitTick:
             # However short its steps, a leg saving it comes through no sooner.
             foot = self.gait.right if down[0] == 'left' else self.gait.left
             self.rate = min(self.rate, (foot.land-foot.lift)/rescue)
+        if len(down) == 1 and self.duty < .5:
+            # Braking, it stays on its foot for as long as that can push it back.
+            side = down[0]; foot = getattr(self.gait, side)
+            slowing = braking(set_for(self.gait, self.velocity, self.facing, self.height), self.velocity, self.facing, self.height, self.gait.style)
+            left = (dict(SIDES)[side]+contact_share(self.gait, side, self.velocity, self.facing, self.height)*self.duty-self.gait.phase) % 1
+            stays = stays_down(self.gait, side, (self.behind_end(side)-self.used(side, foot))/self.speed, left/self.rate, slowing, self.position, self.velocity, self.facing, self.height)
+            if slowing and left < self.duty: self.rate = left/max(self.dt, stays)
         if self.dt <= .25:
             self.rate = landing_rate(self.gait, self.position, self.velocity, self.facing, self.height, self.rate, self.dt)
             # However it is hurried, no leg comes through faster than legs can.
-            for foot in (self.gait.left, self.gait.right):
-                if foot.lift is not None and quick: self.rate = min(self.rate, max(1/self.period if self.speed else 0., (foot.land-foot.lift)/quick))
+            for side,_ in SIDES:
+                foot = getattr(self.gait, side)
+                if foot.lift is None or not quick: continue
+                least = quick
+                if self.upset and self.speed:
+                    # (Sent further than a stride takes it, it has that much more to come.)
+                    s = min(1., max(0., (self.gait.phase-foot.lift)/(foot.land-foot.lift)))
+                    at, to = (foot_point(self.gait, side, self.position, self.velocity, self.facing, self.height, 0.),
+                              landing_point(self.gait, side, self.position, self.velocity, self.facing, self.height, 0.))
+                    least = max(quick, math.dist(at[:2], to)/max(.2, 1-s*s*(3-2*s))/LEG_SPEED)
+                self.rate = min(self.rate, max(1/self.period if self.speed else 0., (foot.land-foot.lift)/least))
         # With both feet down it stays as it stands until it knows.
         # So it does while it dips to spring off them, and as it drives off both.
         self.springing = self.gait.hop is not None and len(self.gait.hop) == 2 and not _running(self.speed, self.height, self.gait.style)
         self.startled = (self.startled or self.springing and (self.speed <= WALKS_IN or self.gait.rise[2] > 1)) and len(down) == 2
         self.phase = self.gait.phase+(0. if self.startled else self.rate*self.dt)
+
+    def plan_push(self):
+        """The push it means to give shapes its next steps, as soon as a step can change."""
+        if self.wants is None: return
+        now = self.gait.means or push(self.gait.lean, self.facing, self.speed, self.height, self.gait.style)
+        goal = tuple(a/GRAVITY for a in self.wants)
+        # (Standing on both feet it has no leg on its way to turn aside.)
+        swings = any(getattr(self.gait, side).lift is not None for side,_ in SIDES)
+        off, rate = zip(*(_settle(a-b, r, self.dt, SWING_CORRECTION) if swings else (0., 0.) for a,b,r in zip(now, goal, self.gait.means_rate)))
+        self.gait = replace(self.gait, means=tuple(b+e for b,e in zip(goal, off)), means_rate=rate)
 
     def behind_turn(self, foot):
         # How far a boot is from the heading its body is turning to.
@@ -312,40 +348,48 @@ class GaitTick:
                       for s in (side, 'right' if side == 'left' else 'left'))
         return one > max(0., other)
 
-    def rooted(self, side):
-        # Holding a push it sways into by no more than this, m/s (estimate),
-        # it is not walking off that foot; carried back by it, or driving on
-        # through it, it steps.
-        return self.speed < .1 and sum(v*b for v,b in zip(self.velocity, self.brace)) >= 0 and self.holding(side)
+    def drives(self, side):
+        """Whether a foot that has stepped stands where it would be set down
+        again: one set back to push from there does, and is not taken up."""
+        foot = self.feet[side]
+        return foot.landed is not None and math.dist(foot.anchor, touchdown(
+            self.gait, side, self.position, self.velocity, self.facing, self.height, self.end)) < SOLE_STEP*self.height
 
     def misplaced(self):
         # (the planted foot furthest from where its player means it to stand
         # now, its turn), one at least half a boot from there, if any.
-        # (A posture it has hardly begun to take asks for no step.)
-        if max(map(abs, self.posture)) < SOLE_STEP*self.height/2 or any(foot.lift is not None for foot in self.feet.values()): return None
+        if not any(self.posture) or any(foot.lift is not None for foot in self.feet.values()): return None
+        # (A stance as it means it, but not quite under it, it only leans over;
+        # shifting its weight to lift a foot does not change where that goes.)
+        off = {side: tuple(a-t for a,t in zip(self.feet[side].anchor, touchdown(replace(self.gait, posture=self.posture), side, self.position, (0., 0.), self.facing, self.height, self.end)))
+               for side, _ in SIDES}
         def away(side):
-            return math.dist(self.feet[side].anchor, touchdown(replace(self.gait, posture=self.posture), side, self.position, self.velocity, self.facing, self.height, self.end))
-        side = max(SIDES, key=lambda s: (not self.holding(s[0]), away(s[0])))
+            return math.dist(off['left'], off['right'])/2
+        side = max(SIDES, key=lambda s: (not self.holding(s[0]), s[0] == self.gait.shifts, math.hypot(*off[s[0]])))
         return side if away(side[0]) > SOLE_STEP*self.height and not self.holding(side[0]) else None
 
     def start_off(self):
         """A body moving past both its planted feet steps off with one."""
+        self.stands = self.stays()
         # A runner whose hips are too low pushes for as long as its leg reaches,
         # whatever its rhythm.
         self.low = self.duty < .5 and rising_speed(self.gait, self.position, self.velocity, self.facing, self.height) not in (None, self.speed)
         # With both feet under it, it pushes off both.
-        if self.speed and not self.startled and all(self.feet[s].lift is None and self.used(s, self.feet[s]) > 0 for s,_ in SIDES) and not (
+        if self.speed and not self.startled and not self.stands and all(self.feet[s].lift is None and self.used(s, self.feet[s]) > 0 for s,_ in SIDES) and not (
                 self.low and max(self.used(s, self.feet[s]) for s,_ in SIDES) < self.behind_limit):
             # Gait initiation: a body moving past both planted feet steps off
             # with the foot whose turn comes first; the rhythm starts there. Going
             # sideways that is the lead foot: closing the other would trip it.
             forward, left = _frame(self.facing)
-            ahead, across = (sum(v*x for v,x in zip(self.velocity, axis)) for axis in (forward, left))
+            # (Pressed or knocked, it goes where that takes it.)
+            going = tuple(v+a*self.gait.swing for v,a in zip(self.velocity, not self.pressed and self.wants or (0., 0.)))
+            ahead, across = (sum(v*x for v,x in zip(going, axis)) for axis in (forward, left))
             lead = ('left' if across > 0 else 'right') if abs(across) > abs(ahead) else None
             # A foot the body has all but left behind goes before one just landed,
             # and one that holds off a push last.
             spent = lambda s: max(self.behind_limit, self.used(s[0], self.feet[s[0]]))
-            side, at = self.misplaced() or min(SIDES, key=lambda s: (self.rooted(s[0]), -spent(s), s[0] != lead, self.duty < .5 and self.feet[s[0]].landed or 0., (s[1]+self.duty-self.phase) % 1))
+            side, at = self.misplaced() or min(SIDES, key=lambda s: (-spent(s), s[0] != lead, self.feet[s[0]].landed or 0., (s[1]+self.duty-self.phase) % 1))
+            if self.used(side, self.feet[side]) < self.behind_limit and self.drives(side): return
             self.phase = at+self.duty+math.floor(self.phase-at-self.duty)
             self.feet[side] = Foot(self.feet[side].anchor, self.phase, at+math.ceil(self.phase-at), self.feet[side].yaw)
 
@@ -355,7 +399,7 @@ class GaitTick:
         for side, at in SIDES:
             foot = self.feet[side]
             other = self.feet['right' if side == 'left' else 'left']
-            if foot.lift is None and self.speed:
+            if foot.lift is None and self.speed and not self.stands:
                 # Walking (a foot down for over half the stride) never leaves the
                 # ground with both feet on its own rhythm; running has a flight phase.
                 share = contact_share(self.gait, side, self.velocity, self.facing, self.height)
@@ -368,9 +412,8 @@ class GaitTick:
                 # How far behind along the travel: a curve's feet land wide of
                 # the body, and that sideways offset is not contact used up. A
                 # walker's last foot stays down: it settles onto that leg.
-                # One that holds off a push is not left behind by a sway.
-                elif not self.startled and behind > 0 and (other.lift is None or self.running) and (behind > self.behind_end(side) and not self.rooted(side)
-                                 or self.overextended(Gait(self.phase, self.feet['left'], self.feet['right'], self.gait.velocity, self.gait.lean, style=self.gait.style, pelvis=self.gait.pelvis, rise=self.gait.rise, brace=self.gait.brace), side)):
+                elif not self.startled and behind > 0 and (other.lift is None or self.running) and (behind > self.behind_end(side) and not (other.lift is None and self.drives(side))
+                                 or self.overextended(Gait(self.phase, self.feet['left'], self.feet['right'], self.gait.velocity, self.gait.lean, style=self.gait.style, pelvis=self.gait.pelvis, rise=self.gait.rise, brace=self.gait.brace, means=self.gait.means), side)):
                     if other.lift is None:
                         # The body outran the stride (a start, turn or speed-up):
                         # the rhythm restarts from this step, as a person's does.
@@ -424,7 +467,9 @@ class GaitTick:
         falling = other.lift is not None and now.rise is not None and now.rise[1] < 0
         # One driving it into the air stays till it has.
         driving = self.gait.hop is not None and len(self.gait.hop) == 2
-        if not falling and not driving and crosses(foot.anchor, side, ahead, self.velocity, self.facing, self.height, leaned(now, self.velocity, self.facing, self.height), self.running):
+        # (It stands where it was set for the push it means to give, or for its trunk.)
+        if not falling and not driving and all(crosses(foot.anchor, side, ahead, self.velocity, self.facing, self.height, leaned(gait, self.velocity, self.facing, self.height), self.running)
+                                               for gait in (now, replace(now, means=None))):
             return True
         # Sideways too: a foot the leg can no longer reach in a hard turn or
         # shuffle leaves the turf rather than being dragged along it, but a
@@ -462,19 +507,41 @@ class GaitTick:
                 self.feet[side] = Foot(self.feet[side].anchor, self.phase, at+math.ceil(self.phase+1e-9-at), self.feet[side].yaw)
 
     def step_into_place(self):
-        """Standing, set a foot where its player means it to be, or to meet a push."""
+        """Standing, set a foot where its player means it to be, or to give or meet a push."""
         # Standing, it sets a foot where its player means it to be, or where
         # another body's push will be met from.
         step = self.misplaced() if self.speed < 1. and not self.startled else None
-        if step is None and not self.startled and math.hypot(*self.brace) > SET_FOR and self.speed < 1. and all(f.lift is None for f in self.feet.values()):
+        # (Its own push it steps for only if the feet it stands on cannot give it.)
+        push = max(self.brace, () if self.gives(self.gait.means) else self.gait.means, key=lambda p: math.hypot(*p))
+        if step is None and not self.startled and math.hypot(*push) > SET_FOR and self.speed < 1. and all(f.lift is None for f in self.feet.values()):
             def nearer(side):
                 to = landing_point(replace(self.gait, brace=self.brace), side, self.position, self.velocity, self.facing, self.height, 0.)
-                return -sum((t-a)*b for t,a,b in zip(to, self.feet[side].anchor, self.brace))/math.hypot(*self.brace)
+                return -sum((t-a)*b for t,a,b in zip(to, self.feet[side].anchor, push))/math.hypot(*push)
             side = max(SIDES, key=lambda s: (not self.holding(s[0]), nearer(s[0])))
             step = side if nearer(side[0]) > SOLE_STEP*self.height and not self.holding(side[0]) else None
-        if step:
+        if step and self.upset < 1 and not self.over('right' if step[0] == 'left' else 'left'):
+            self.shifts = step[0]
+        elif step:
             side, at = step
             self.feet[side] = Foot(self.feet[side].anchor, self.phase, at+math.ceil(self.phase+1e-9-at), self.feet[side].yaw)
+
+    def gives(self, push):
+        """Whether the feet it stands on can give that push (x, y, over g)."""
+        size = math.hypot(*push) if push else 0.
+        return not size or footing(replace(self.gait, **self.feet), tuple(-p/size for p in push), self.position, self.facing, self.height) >= size
+
+    def stays(self):
+        """Whether it stands on both feet and its speed does not carry it off them
+        (XcoM), slow as it is or slowing as hard as it means to."""
+        if self.moves_to is None or self.pressed or not self.speed or any(f.lift is not None for f in self.feet.values()): return False
+        way = tuple(v/self.speed for v in self.velocity)
+        if self.speed >= WALKS_IN and not (sum(w*a for w,a in zip(way, self.wants or (0., 0.))) < 0 and self.gives(self.gait.means)): return False
+        return footing(replace(self.gait, **self.feet), way, self.position, self.facing, self.height, self.moves_to) > 0
+
+    def over(self, side):
+        """Whether what carries it on takes it over that planted foot, to stand on it alone."""
+        aside = tuple(a-b for a,b in zip(self.feet['right' if side == 'left' else 'left'].anchor, self.feet[side].anchor)); wide = math.hypot(*aside)
+        return self.moves_to is None or not wide or foothold(replace(self.gait, **self.feet), side, tuple(a/wide for a in aside), self.position, self.facing, self.height, self.moves_to) >= 0
 
     def settle_trunk(self):
         """Lean, chest, pelvis and posture follow; makes the new gait."""
@@ -503,7 +570,7 @@ class GaitTick:
         # The pelvis keeps the rhythm too, but has inertia.
         self.beat = 1/self.period if self.speed else 0.
         pelvis, pelvis_rate = _keep_rhythm(lambda p: pelvis_turn(p, self.speed, self.height, self.gait.style), self.phase, self.beat, self.gait.pelvis, self.gait.pelvis_rate, self.dt)
-        self.new = Gait(self.phase, self.feet['left'], self.feet['right'], tuple(self.velocity), lean, None, self.gait.style, pelvis, lean_rate, self.gait.rise, pelvis_rate,
+        self.new = Gait(self.phase, self.feet['left'], self.feet['right'], tuple(self.velocity), lean, None, self.gait.style, pelvis, lean_rate, self.gait.rise, pelvis_rate, means=self.gait.means, means_rate=self.gait.means_rate, shifts=self.shifts,
                    brace=tuple(b+e for b,(e,_) in zip(self.brace, met)), brace_rate=tuple(e for _,e in met),
                    posture=tuple(b+e for b,(e,_) in zip(self.posture, held)), posture_rate=tuple(e for _,e in held), swing=self.gait.swing, hop=self.gait.hop,
                    guard=self.gait.guard, guard_rate=self.gait.guard_rate,
@@ -561,7 +628,7 @@ class GaitTick:
         self.arms = tuple(max(low, min(high, a)) for a,(low,high) in zip(self.arms, ranges))
 
 
-def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0.), posture=(0.,)*7, upset=0., pressed=False, startled=False, slow=1., heading=None, turning=0., floats=0., pace=1.):
+def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0.), posture=(0.,)*7, upset=0., pressed=False, startled=False, slow=1., heading=None, turning=0., floats=0., pace=1., wants=None, moves_to=None):
     """Advance the gait over [start, end] with the body's state at ``end``.
 
     A foot lands at its stride phase where landing_point puts it, lifts when
@@ -569,19 +636,24 @@ def step_gait(gait, position, velocity, facing, height, start, end, brace=(0., 0
     push-off point (an acceleration, turn or stop the stride did not anticipate).
     ``brace`` is the push over g it means its feet to meet another body with,
     ``posture`` the one it means to hold (Gait.posture). ``upset`` is how far
-    out of balance it is, 0 to 1: it hurries its steps. ``pressed`` is whether
+    its feet are from where it needs them, 0 to 1: it hurries its steps. ``pressed`` is whether
     another body has hold of its balance already, ``startled`` whether it has
     been knocked and does not know it yet. ``slow`` is
     how long its rescue steps take, over an average player's. ``heading`` is
     the one it is turning to, if any, and ``turning`` how fast it does, rad/s.
     ``floats`` is how much longer than usual a runner means its next flight to
     be, s, to come to a jump on the right foot, ``pace`` how much quicker a
-    walker steps to.
+    walker steps to. ``wants`` is the (x, y) acceleration it means to have, m/s^2:
+    its next steps land where the ground can give that (Gait.means). ``moves_to``
+    is where, from its position, its speed carries its centre of mass (XcoM,
+    Hof et al. 2005): standing, it lifts no foot in no hurry before that is
+    over the other (Gait.shifts).
     """
-    tick = GaitTick(gait, position, velocity, facing, height, start, end, brace, posture, upset, pressed, startled, slow, heading, turning, floats, pace)
+    tick = GaitTick(gait, position, velocity, facing, height, start, end, brace, posture, upset, pressed, startled, slow, heading, turning, floats, pace, wants, moves_to)
     tick.settle_aim()
     tick.read_stride()
     tick.set_pace()
+    tick.plan_push()
     # Over a long prediction the history is unknown: use the steady gait.
     if tick.dt > .25:
         return replace(steady_gait(position, velocity, facing, height, tick.phase, end, tick.gait.style), posture=posture)

@@ -188,6 +188,7 @@ def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
 # nearly straight elbow (about 20°); runners hold the elbow near 90° (Pontzer
 # et al. 2019: 1.5-1.6 rad) and swing wider as they speed up.
 WALK_SWING, RUN_SWING, SPRINT_SWING = map(math.radians, (14, 30, 50))
+RUN_PUSH = .4       # push over g that swings them as a runner's do (estimate: a footballer's first steps average .45)
 
 
 # Arms keep balance as well as swinging: free arm movement improves balance,
@@ -288,11 +289,17 @@ def arm_swing(gait, height):
 
 
 def _arm_angles(gait, height):
-    """(left shoulder, right shoulder, left elbow, right elbow) for the gait's speed and phase."""
+    """(left shoulder, right shoulder, left elbow, right elbow) for the gait's
+    speed, push and phase."""
     speed = math.hypot(*gait.velocity)
     _, period, duty = gait_timing(speed, height, gait.style)
     flight = period/2-duty*period
     running = min(1., flight/(.2*period/2)) if speed and flight > 0 else 0.
+    # The arms answer the turn the legs' push gives the body (Hinrichs 1987), so
+    # a hard push ahead takes a runner's arms however slow it still is. (Braced
+    # against another body, or going sideways, it has them for that.)
+    if gait.means and gait.aim is not None and not any(gait.brace):
+        running = max(running, min(1., (gait.means[0]*math.cos(gait.aim)+gait.means[1]*math.sin(gait.aim))/RUN_PUSH))
     walk = WALK_SWING*min(1.5, speed/1.4)
     run = RUN_SWING+(SPRINT_SWING-RUN_SWING)*min(1., max(0., (speed-3.)/6.))
     style = gait.style

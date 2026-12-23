@@ -3,10 +3,10 @@ import math
 from dataclasses import replace
 from utils import GRAVITY
 from .maths import SOFT_DROP, _frame, _smooth, _soft_max
-from .anatomy import BOOT_SOLE, HIP, SHIN, THIGH
+from .anatomy import FOOT, BOOT_SOLE, HIP, SHIN, THIGH
 from .boots import ankle_height
-from .stride import CONTACT_LENGTH, WALKS_IN, _on_the_spot, _running, braking, contact_share, gait_timing, placement, touchdown_share
-from .trunk import _hip, _hip_rise, current_pelvis, pelvis_lean, pelvis_turn
+from .stride import CONTACT_LENGTH, WALKS_IN, _on_the_spot, _running, braking, contact_share, gait_timing, placement, push, touchdown_share
+from .trunk import _hip, _hip_rise, current_pelvis, pelvis_lean, pelvis_turn, set_for
 from .steps import LOWEST_HIPS, SIDES, _foot_offset, _rate, jumping, landing_point, leaned, own_side
 from .stance import HEEL_RISE, _top, push_off_behind, roll_ankle, stance_leg
 from .springs import JUMP_TUCK, LEG_FORCE, SPRINGS, SPRING_DIP, hop_share, hop_times, spring_drive
@@ -25,7 +25,7 @@ def touchdown(gait, side, position, velocity, facing, height, time, remaining=0.
             # Its push carries a runner to the height it lands at.
             running = _running(math.hypot(*velocity), height, gait.style)
             if running:
-                level = running_level(gait, position, velocity, facing, height, braking(gait.lean, velocity, facing, height, gait.style),
+                level = running_level(gait, position, velocity, facing, height, braking(set_for(gait, velocity, facing, height), velocity, facing, height, gait.style),
                                       stance_leg(math.hypot(*velocity), height, gait.style))
                 drop += running*(level-drop)
     return within_reach(gait, side, landing_point(gait, side, position, velocity, facing, height, 0.), position, velocity, facing, height, drop)
@@ -156,7 +156,7 @@ def contact_travel(gait, velocity, facing, height, slowing, leg):
     behind = min(contact*(1-share), push_off_behind(speed, height, leg)+rolled)
     # The foot lands shifted by the body's push (``placement``): braking feet
     # reach ahead and a curve's stay outside it all through the contact.
-    shift = placement(gait.lean, facing, velocity, height, gait.style, gait.brace, gait.rise)
+    shift = placement(set_for(gait, velocity, facing, height), facing, velocity, height, gait.style, gait.brace, gait.rise)
     along = sum(s*u for s,u in zip(shift, unit))
     return (tuple(contact*share*u+s for u,s in zip(unit, shift)),
             tuple(s-(along+behind)*u for u,s in zip(unit, shift)))
@@ -200,7 +200,7 @@ def rising_speed(gait, position, velocity, facing, height):
     time, contact = step(speed)
     if contact >= time: return None
     leg = stance_leg(speed, height, gait.style)
-    level = running_level(gait, position, velocity, facing, height, braking(gait.lean, velocity, facing, height, gait.style), leg)
+    level = running_level(gait, position, velocity, facing, height, braking(set_for(gait, velocity, facing, height), velocity, facing, height, gait.style), leg)
     # Every step the hips also dip a little as the leg takes the landing.
     low = -gait.rise[0]-level-GRAVITY*(time-contact)/2*contact/2
     if low <= 0: return None
@@ -263,6 +263,23 @@ def stance_left(gait, velocity, position, facing, height):
     return max(0., min((behind-back)/speed, ((at+share*duty-gait.phase) % 1)*period))
 
 
+def stays_down(gait, side, reach, rhythm, slowing, position, velocity, facing, height):
+    """Seconds a runner's foot is still down: by its rhythm, or under a body
+    that slows (``slowing``, 0 to 1), for as long as some of its sole is where
+    it can push the way it means to (.14-.16 s a braking step, Lin et al. 2025),
+    and never longer than its leg has ``reach`` for."""
+    x, y = push(set_for(gait, velocity, facing, height), facing, math.hypot(*velocity), height, gait.style)
+    size = math.hypot(x, y)
+    if not slowing or not size: return min(reach, rhythm)
+    way, foot = (-x/size, -y/size), getattr(gait, side)
+    toe, _ = _frame(facing if foot.yaw is None else foot.yaw)
+    off = _foot_offset(side, facing, height, velocity)
+    room = sum((a-p-o)*w for a,p,o,w in zip(foot.anchor, position, off, way))+.75*FOOT*height*abs(sum(t*w for t,w in zip(toe, way)))
+    closing = sum(v*w for v,w in zip(velocity, way))
+    pushes = min(reach, max(0., room)/closing) if closing > 0 else reach
+    return min(reach, rhythm+slowing*(pushes-rhythm))
+
+
 def leg_room(gait, side, position, velocity, facing, height):
     """The highest pelvis (as Gait.rise) that planted leg holds up, on its toes."""
     pelvis, foot = current_pelvis(gait, math.hypot(*velocity), height), getattr(gait, side)
@@ -314,7 +331,7 @@ def step_rise(gait, rise, position, velocity, facing, height, time, dt, floats=0
         force += (1-running)*walking
     if running:
         leg = stance_leg(speed, height, gait.style)
-        slowing = braking(gait.lean, velocity, facing, height, gait.style)
+        slowing = braking(set_for(gait, velocity, facing, height), velocity, facing, height, gait.style)
         ahead, behind = (abs(sum(r*u for r,u in zip(reach, velocity)))/speed
                          for reach in contact_travel(gait, velocity, facing, height, slowing, leg))
         low = rising_speed(replace(gait, rise=rise), position, velocity, facing, height) not in (None, speed)
@@ -324,7 +341,7 @@ def step_rise(gait, rise, position, velocity, facing, height, time, dt, floats=0
             back = -sum((a-h)*u for a,h,u in zip(foot.anchor, hip, velocity))/speed
             share = contact_share(gait, side, velocity, facing, height)
             far = behind+(share-1)*(ahead+behind)
-            return max(1/240, (far-back)/speed if low else min((far-back)/speed, ((at+share*duty-gait.phase) % 1)*period))
+            return max(1/240, (far-back)/speed if low else stays_down(gait, side, (far-back)/speed, ((at+share*duty-gait.phase) % 1)*period, slowing, position, velocity, facing, height))
         side, at = max(planted, key=lambda s: left(*s))
         remaining = left(side, at)
         foot, other = getattr(gait, side), gait.right if side == 'left' else gait.left
@@ -379,7 +396,7 @@ def stance_drop(gait, position, velocity, facing, height, time, bouncing=True):
     # athletic stance rather than vaulting over each step; the share grows as
     # the travel turns away from straight ahead (and from 1 m/s, below which
     # the direction is noise). A braking body stays low until it has stopped.
-    slowing = braking(gait.lean, velocity, facing, height, gait.style)
+    slowing = braking(set_for(gait, velocity, facing, height), velocity, facing, height, gait.style)
     level_share = running
     if speed:
         forward, _ = _frame(facing)

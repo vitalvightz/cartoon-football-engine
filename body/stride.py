@@ -31,11 +31,19 @@ JOG_SPEED, SPRINT_SPEED = 3., 9.
 # A body speeding up, braking or turning inclines over its feet: the ground
 # force passes through the centre of mass, so the feet land behind it,
 # ahead of it or outside the turn by about the hip height times a/g.
-# Sideways that holds fully (curve sprinting); in the line of running,
-# accelerating footballers still land close under the body (touchdown .12
-# of stature in the first steps against .24 at top speed, ISBS 2022), so
-# only part of it, and braking steps reach further out (an estimate).
-PLACE_ACCELERATING, PLACE_BRAKING = .2, .6
+# That holds fully sideways (curve sprinting), braking and standing; in the
+# line of running, accelerating footballers still land close under the body
+# (toe .12 of stature ahead in the first three steps against .24 at top speed,
+# ISBS 2022: the ankle level with the centre of mass), so only this part of it.
+PLACE_ACCELERATING = .4
+# Not yet running, a starting player (not one braced against another) has the reach to set a foot further back:
+# this much of it. Its second and third steps then land about .1 m behind the
+# hips (footballers' land level with them, sprinters' .1-.2 m behind).
+PLACE_STARTING = .75
+# Standing, a foot is set out for a push of no more than this, over g: what the
+# first contact of a footballer's start gives. Further out its leg is at the end
+# of its reach as it lands, and gives nothing.
+SET_OUT = .45
 # How far the trunk, head and arms, .678 of the body's mass .18 of stature
 # above the hips, carry its centre of mass when they lean (Winter).
 TRUNK_BALANCE = .122
@@ -155,19 +163,22 @@ def placement(lean, facing, velocity, height, style=None, brace=(0., 0.), rise=N
     speed = math.hypot(*velocity)
     a = push(lean, facing, speed, height, style)
     hip = HIP*height
-    still = tuple(-hip*(PLACE_ACCELERATING*x+(1-PLACE_ACCELERATING)*b) for x,b in zip(a, brace))
+    out = tuple(x+b for x,b in zip(a, brace))
+    still = tuple(-hip*x*min(1., SET_OUT/max(SET_OUT, math.hypot(*out))) for x in out)
     if not speed:
         return still
     unit = tuple(v/speed for v in velocity)
     along = sum(x*u for x,u in zip(a, unit))
+    k = PLACE_ACCELERATING
     if along > 0:
-        shift = -PLACE_ACCELERATING*hip*along
+        if not any(brace): k = PLACE_STARTING-(PLACE_STARTING-k)*_running(speed, height, style)
+        shift = -k*hip*along
     else:
         _, period, duty = gait_timing(speed, height, style)
         ahead = duty*period*speed*touchdown_share(speed, height, style)
-        shift = min(-PLACE_BRAKING*hip*along, max(0., speed*math.sqrt(hip/GRAVITY)-ahead))
+        shift = min(-hip*along, max(0., speed*math.sqrt(hip/GRAVITY)-ahead))
     against = sum(b*u for b,u in zip(brace, unit))
-    shift -= (1-(PLACE_ACCELERATING if against > 0 else PLACE_BRAKING))*hip*against
+    shift -= (1-k)*hip*max(0., against)
     low = hip+(_running(speed, height, style)*min(0., rise[0]) if rise else 0.)
     moving = tuple(shift*u-low*(x-along*u) for x,u in zip(a, unit))
     # Barely moving, the direction of travel is noise: the same in every

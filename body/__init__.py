@@ -41,15 +41,15 @@ from .shape import (
     ELBOW_HANGS, in_front)
 from .stride import (
     STRIDE_COEFFICIENT, STRIDE_EXPONENT, CONTACT_LENGTH, TOUCHDOWN_WALK, TOUCHDOWN_JOG, TOUCHDOWN_SPRINT, JOG_SPEED, SPRINT_SPEED,
-    PLACE_ACCELERATING, PLACE_BRAKING, TRUNK_BALANCE, SET_FOR, SOLE_STEP, BRAKING_LEAN, MAX_DUTY, MAX_SWING, RESCUE_SWING, LEG_SPEED,
+    PLACE_ACCELERATING, SET_OUT, TRUNK_BALANCE, SET_FOR, SOLE_STEP, BRAKING_LEAN, MAX_DUTY, MAX_SWING, RESCUE_SWING, LEG_SPEED,
     MAX_STEP_RATE, _running, BACK_REACH, SIDE_REACH, heading_style, touchdown_share, push, braking, BEND_CONTACT, contact_share,
     placement, gait_timing, flight_time, RUNNING_LEAN, _on_the_spot, SPRING_TRAVEL, WALKS_IN)
 from .style import Foot, Style, STYLE, STYLE_SPREAD, MAX_ASYMMETRY, GAIT_STYLES, STYLE_VARIATION, movement_style, ARM_BALANCE
 from .arms import (
-    shoulder_joint, connected_arms, WALK_SWING, RUN_SWING, SPRINT_SWING, BALANCE_ARM, THROWN_ARMS, ARMS_BACK, AIR_SWING, AIR_SPEED,
+    shoulder_joint, connected_arms, WALK_SWING, RUN_SWING, SPRINT_SWING, RUN_PUSH, BALANCE_ARM, THROWN_ARMS, ARMS_BACK, AIR_SWING, AIR_SPEED,
     AIR_MESS, AIR_LIFT, AIR_BEND, FULL_SPIN, balance_arms, jump_arms, arm_swing, _arm_angles)
 from .trunk import (
-    Gait, LEAN_TIME, LEAN_STIFFNESS, CHEST_TIME, trunk_lean, trunk_tilt, TRUNK_LEAD, TRUNK_ROTATION, SHOULDERS_SWING, SPINE_TWIST,
+    Gait, LEAN_TIME, LEAN_STIFFNESS, CHEST_TIME, trunk_lean, set_for, trunk_tilt, TRUNK_LEAD, TRUNK_ROTATION, SHOULDERS_SWING, SPINE_TWIST,
     LOW_TWIST, BACK_BENDS, NECK_TURN, NECK_EASY, EYES, NECK_LOOKS, NECK_LEVELS, shoulders_turn, spine, trunk_turn, PELVIS_TURN,
     PELVIS_LIST, pelvis_range, pelvis_turn, current_pelvis, pelvis_lean, _hip, _hip_rise)
 from .steps import (
@@ -64,7 +64,7 @@ from .springs import (
 from .swing import within_reach, TOE_IN, turn_ahead, foot_yaw, SWING_HEIGHT, LANDING_SPEED, CROSS_SPEED, foot_point
 from .rise import (
     touchdown, _foot_path, FOOT_FLAT, bounce, LOADING_RESPONSE, DESCENT, _walking_transfer, contact_travel, running_level, rising_speed,
-    VAULT_RATE, VAULT_SPEED, pelvis_drop, _push_off_force, stance_left, leg_room, step_rise, MAX_FLIGHT, stance_drop)
+    VAULT_RATE, VAULT_SPEED, pelvis_drop, _push_off_force, stance_left, stays_down, leg_room, step_rise, MAX_FLIGHT, stance_drop)
 from .landing import (
     SWING_CORRECTION, moved, knocked, steered, landed_short, hung, meets_turf, SWING_HURRY, landing_rate, steady_gait, turned_over, _pre_swing,
     gait_foot, HEEL_LOWERS, hold_heels)

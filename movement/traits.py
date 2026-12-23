@@ -48,6 +48,10 @@ BALANCE_DELAY,LATENCY,REACTION=.2,.13,.28
 AGILITY,STEP_AGILITY=.75,.4
 # A step to save it takes at least 300 ms (Hof et al. 2010).
 STEP_TIME=.3
+# How hard a player plans on its strides slowing it, over g: team sport players
+# stopping from a sprint average .43-.5 at their utmost (Harper et al. 2020;
+# Lin et al. 2025); a player that means to stop on a mark leaves some of that.
+STOPS=.4
 # Hips dropping this fast as the saving step lands, a slipping body falls even
 # if balanced: speed over sqrt(g stature) by hip height over stature (69 young
 # adults, Yang et al. 2011: all falls and 98% of recoveries told apart).

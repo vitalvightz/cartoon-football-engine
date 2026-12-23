@@ -6,17 +6,22 @@ from utils import GRAVITY, clamp
 from .pose import body_frame
 from .jump import AIR_FULL, HOP_ARMS
 from .dive import ARM_LATENCY, STRIDE_FADE
-from .traits import HIP_HEIGHT, LIMB_SUPPORT, REACTION
+from .traits import HIP_HEIGHT, LIMB_SUPPORT, REACTION, STEP_TIME
+
+
+# How short its feet may be of the push it means to give, over its grip, before
+# it steps as fast as to save itself (estimate).
+SHORT=.5
 
 
 class Striding:
     """Part of PhysicalPlayer: carrying the stride and arms along with the movement."""
 
-    def _step_gait(self, after, start, end, heading=None):
+    def _step_gait(self, after, start, end, heading=None, wants=None):
         """Carry the gait, if any, with the movement model's own state."""
         if after.gait is None or end-start < 1e-12:     # nothing but rounding left
             return after
-        after=self._gait_stepped(after,start,end,heading)
+        after=self._gait_stepped(after,start,end,heading,wants)
         for side in ('left','right'):
             # A swinging boot comes round with the body, the way that turned.
             foot=getattr(after.gait,side)
@@ -27,6 +32,18 @@ class Striding:
             from physics import hands_led
             after=replace(after,dive=replace(after.dive,hands=hands_led(after,end,end-start)))
         return replace(after,gait=self._throw_arms(after.gait,start,end))
+
+    def _turns_with_travel(self, intent, heading, wants):
+        """(the heading a runner's hips have for now,) as it turns to run another
+        way, or None if it does not mean to face the way it goes. Legs drive a
+        body ahead, not sideways: the hips come round with its travel, as far on
+        as the next step is to take that."""
+        ahead=[b-a for a,b in zip(self.position,intent.target)]; speed=math.hypot(*self.state[2:])
+        if speed<1. or not any(ahead) or math.cos(math.atan2(ahead[1],ahead[0])-heading)<.7: return None
+        vx,vy=(v+a*STEP_TIME for v,a in zip(self.state[2:],wants))
+        turn=math.remainder(heading-self.facing,math.tau); led=math.remainder(math.atan2(vy,vx)-self.facing,math.tau)
+        # Never away from where it means to face, nor past it.
+        return (self.facing+(max(0.,min(turn,led)) if turn>0 else min(0.,max(turn,led))),)
 
     def _throw_arms(self, gait, start, end):
         """``gait`` with its arms answering how far the body is off balance."""
@@ -52,7 +69,9 @@ class Striding:
             off,size=body_frame(self.facing)[0][:2],HOP_ARMS if self.jump is None else 1.
             if len(gait.hop)==2 and gait.rise is not None and gait.rise[1]<=0 and math.hypot(*self.state[2:])<2.: off=[-o for o in off]
         elif any(self.awaited): off,size=[-a for a in self.awaited],HOP_ARMS*min(1.,math.hypot(*self.awaited)/self.bracing)
-        else: size=0.
+        else:
+            # Its own posture and speed put it off balance as a knock does.
+            off,size=self.teeters,min(1.,self.imbalance)
         if size and (gait.hop or end-self.upset_at>=ARM_LATENCY*self.reaction/REACTION):
             forward,right,_=body_frame(self.facing); length=math.hypot(*off)
             # Each arm goes on the way its swing had it, against the leg on its side
@@ -75,7 +94,7 @@ class Striding:
         if not any(wanted) and math.hypot(*thrown)<1e-3 and math.hypot(*rate)<1e-2: thrown=rate=(0.,0.,0.)
         return replace(gait,thrown=thrown,thrown_rate=rate,aloft=aloft,air=air)
 
-    def _gait_stepped(self, after, start, end, heading=None):
+    def _gait_stepped(self, after, start, end, heading=None, wants=None):
         dive=self.dive
         if dive is not None and end>dive.launched_at and start<dive.ready_at:
             # Off its feet, the body comes to carry its legs along; the
@@ -119,10 +138,18 @@ class Striding:
         was=self.gait
         # It steps as fast against a body it feels or sees coming as to save itself.
         startled=self.sway is not None and end-self.upset_at<self.latency
-        gait=step_gait(was, *pose, start, end, self._met, self._posture(end), 1. if any(self.awaited) or self.sway is not None and not startled else 0.,
+        hurry=1. if any(self.awaited) or self.sway is not None and not startled else 0.
+        if wants is not None and not startled:
+            # And to have a foot where it can push the way it means to go, by as
+            # much of that as those it has down do not give it.
+            load=was.rise[2]
+            gives=tuple((v-u)/(end-start)/load if load else 0. for u,v in zip(self.state[2:],after.state[2:]))
+            hurry=max(hurry,min(1.,math.dist(wants,gives)/(self.trusts*GRAVITY)/SHORT))
+        gait=step_gait(was, *pose, start, end, self._met, self._posture(end), hurry,
                        pressed=self.sway is not None, startled=startled, slow=self.step_slowness, heading=heading,
                        turning=math.remainder(after.facing-self.facing,math.tau)/(end-start),
-                       floats=self._floats(start),pace=self._gathers(start)[0])
+                       floats=self._floats(start),pace=self._gathers(start)[0],wants=wants,
+                       moves_to=tuple(o+v/self.topples[0] for o,v in zip(self.offset or (0.,0.),after.state[2:])))
         after=replace(after, gait=gait)
         if after.jump is not None and start<after.jump.launched_at and was.hop and len(was.hop)==2 and (gait.hop is None or len(gait.hop)>2):
             # Its feet are off the turf: the jump is what they gave it.

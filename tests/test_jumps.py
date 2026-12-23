@@ -200,9 +200,9 @@ class JumpTests(unittest.TestCase):
         # It steps quicker, holds back or stops rather than leaving on
         # whichever step comes round: up to 280 ms and 47 cm off before.
         for speed,ahead in ((.8,.75),(1.2,.75),(1.2,.8),(1.6,1.),(2.,1.2),(2.4,1.3)):
-            rows=self._jumped(speed,2.6,ahead); off,_=self._flight(rows); top=.5+ahead+2.6/9.81
-            then=min(rows,key=lambda r:abs(r[0]-top))[1].gait.rise[0]
-            self.assertLess(abs(rows[off][0]-.5-ahead),.16,(speed,ahead)); self.assertAlmostEqual(then,2.6**2/2/9.81,delta=.16,msg=(speed,ahead))
+            rows=self._jumped(speed,2.6,ahead); off,on=self._flight(rows)
+            then=max(r[1].gait.rise[0] for r in rows[off:on+1])     # as high as it meant to
+            self.assertLess(abs(rows[off][0]-.5-ahead),.16,(speed,ahead)); self.assertAlmostEqual(then,2.6**2/2/9.81,delta=.1,msg=(speed,ahead))
 
     def test_only_jumps_there_is_time_and_force_for_are_planned(self):
         # Legs need about half a second to dip and spring from standing, a

@@ -8,7 +8,7 @@ from .limbs import reach_behind
 from .stride import _on_the_spot, braking, gait_timing, heading_style, touchdown_share
 from .style import Foot, STYLE
 from .arms import _arm_angles
-from .trunk import Gait, _hip, _hip_rise, current_pelvis, pelvis_turn, trunk_lean
+from .trunk import Gait, _hip, _hip_rise, current_pelvis, pelvis_turn, set_for, trunk_lean
 from .steps import SIDES, _foot_offset, _landing_aim, _rate, jumping, landing_point, leads, own_side
 from .stance import SWING_ANKLE, _pitches, _top, heel_up, meeting_leg, meeting_rise, roll_ankle, shin_lean, stance_leg, stance_pitch
 from .springs import HOP_FOLDS, JUMP_ANKLE
@@ -115,7 +115,7 @@ def landing_rate(gait, position, velocity, facing, height, rate, dt):
         return rate
     z, v = gait.rise[:2]
     leg = stance_leg(math.hypot(*velocity), height, gait.style)
-    level = -running_level(gait, position, velocity, facing, height, braking(gait.lean, velocity, facing, height, gait.style), leg)
+    level = -running_level(gait, position, velocity, facing, height, braking(set_for(gait, velocity, facing, height), velocity, facing, height, gait.style), leg)
     fall = (v+math.sqrt(max(0., v*v+2*GRAVITY*(z-level))))/GRAVITY
     swing = min(gait.left.land, gait.right.land)-gait.phase
     # Hurried, it lands this tick at the soonest and does not overshoot.

@@ -46,7 +46,7 @@ class StyleTests(unittest.TestCase):
                        run_elbow=math.radians(116),arm_width=math.radians(9.8),pelvis=1.4)
         for top in (1.4,3.5,8.):
             rows=_gait_run(top=top,target=(90.,34.),seconds=9.,style=lopsided)
-            steady=[r for r in rows if r[1]==top][-240:]
+            steady=[r for r in rows if abs(r[1]-top)<1e-3][-240:]
             left=[r[2].arms[0] for r in steady]; right=[r[2].arms[1] for r in steady]
             # The left arm swings 25% more than the right at every speed.
             ratio=(max(right)-min(right))/(max(left)-min(left))

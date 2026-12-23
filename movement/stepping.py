@@ -4,7 +4,7 @@ import zlib
 from dataclasses import dataclass, replace
 from utils import clamp
 from .pose import SPEED_EPSILON, body_frame, step_facing, yaw_rate_limit
-from .traits import PATCHES
+from .traits import PATCHES, STEP_TIME
 
 def step_player(x,y,vx,vy,tx,ty,pace,acceleration,agility,dt):
     top=3+7*pace/99
@@ -71,7 +71,7 @@ def turning_rate(speed,top,turn_rate=None,turn_slow=None,**_):
             turn_rate/(1+turn_slow*min(1.,speed/top)**1.35) if turn_slow is not None else turn_rate)
 
 
-def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,turn_rate,side_speed,back_speed,lateral_accel=None,falloff=None,turn_slow=None,brake_taper=None,load=None,coast=0.):
+def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,turn_rate,side_speed,back_speed,lateral_accel=None,falloff=None,turn_slow=None,brake_taper=None,load=None,coast=0.,stops=None):
     """Continue the current intent until a new one is ready; split at that time.
 
     Returns (movement state, facing, active intent). Passive collisions are
@@ -86,7 +86,7 @@ def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,t
         if duration>0:
             speed=math.hypot(*state[2:])
             state=step_player_si(*state,*intent.target,top,accel,brake,duration,
-                                 facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper,load=load,coast=coast,
+                                 facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper,load=load,coast=coast,stops=stops,
                                  arrival=intent.arrival,
                                  remaining=None if intent.expected_at is None else intent.expected_at-(time+dt-duration if intent is pending else time))
             rate=turning_rate(speed,top,turn_rate,turn_slow)
@@ -185,7 +185,7 @@ def _tapered_speed(room,passing,brake,taper,top,dt):
     return v
 
 
-def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None,lateral_accel=None,falloff=None,brake_taper=None,arrival=None,remaining=None,load=None,coast=0.):
+def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None,lateral_accel=None,falloff=None,brake_taper=None,arrival=None,remaining=None,load=None,coast=0.,stops=None):
     """Move towards a target using metres, seconds and explicit physical limits.
 
     Braking can be stronger than acceleration; turning still costs lateral
@@ -202,6 +202,8 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
     push they can give goes with it, none at all in the air. The limits are
     what a stride averages (one body weight), and what the player plans on,
     allowing for the ``coast`` seconds a step may spend in the air first.
+    ``stops`` is how hard its strides slow it on average, if known: it comes in
+    no faster than that lets it, whatever a foot can do for a moment.
     """
     # Averaged strides (no ``load``) keep the original law: turning at walking
     # pace they overshoot the way they turn to by up to a tick's acceleration.
@@ -235,6 +237,11 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
             reach=brake*(math.sqrt(dt*dt/4+2*rest/brake)-dt/2) if rest>0 else 0.
         else:
             reach=_tapered_speed(room,passing,brake,brake_taper,top,dt)
+        if stops is not None and stops<brake:
+            rest=room+passing*passing/(2*stops)
+            # A step goes by before a foot is where it can slow it.
+            late=dt/2 if passing else STEP_TIME
+            reach=min(reach,stops*(math.sqrt(late*late+2*rest/stops)-late) if rest>0 else 0.)
         speed=min(top,reach,distance/dt if not passing else math.inf)
         if remaining is not None and remaining>dt:
             # Arrive when expected, not early: the uniform-acceleration speed
@@ -262,7 +269,7 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
         lateral=(vx*dvy-vy*dvx)/current
         if along < -current and abs(lateral)<=SPEED_EPSILON and current/(load*braking(current))<dt:
             stop=current/(load*braking(current))
-            return step_player_si(clamp(x+vx*stop/2,0,105),clamp(y+vy*stop/2,0,68),0.,0.,tx,ty,top,accel,brake,dt-stop,facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper,arrival=arrival,remaining=None if remaining is None else remaining-stop,load=load if live else None,coast=coast)
+            return step_player_si(clamp(x+vx*stop/2,0,105),clamp(y+vy*stop/2,0,68),0.,0.,tx,ty,top,accel,brake,dt-stop,facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper,arrival=arrival,remaining=None if remaining is None else remaining-stop,load=load if live else None,coast=coast,stops=stops)
         if along>0 and falloff is not None:
             # Propulsive force falls as speed approaches the player's maximum.
             gain=load*accel*max(0.,1-(current/top)**falloff)*dt

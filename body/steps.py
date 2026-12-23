@@ -4,6 +4,7 @@ from utils import GRAVITY
 from .maths import _frame, _smooth
 from .anatomy import ANKLE, HIP, HIP_JOINT
 from .stride import WALKS_IN, _running, gait_timing, placement, push, touchdown_share
+from .trunk import set_for
 
 SIDES = (('left', 0.), ('right', .5))
 
@@ -93,7 +94,7 @@ def leaned(gait, velocity, facing, height):
     speed = math.hypot(*velocity)
     if not speed:
         return 0.
-    shift = placement(gait.lean, facing, velocity, height, gait.style, gait.brace, gait.rise)
+    shift = placement(set_for(gait, velocity, facing, height), facing, velocity, height, gait.style, gait.brace, gait.rise)
     forward, left = _frame(facing)
     ahead = max(0., sum(v*f for v,f in zip(velocity, forward)))/speed
     return ahead**2*_running(speed, height, gait.style)*sum(s*l for s,l in zip(shift, left))
@@ -141,7 +142,7 @@ def _landing_aim(gait, side, position, velocity, facing, height, remaining):
     """(where a foot should land to stay under the body, where the body is
     when that contact ends), whether or not the leg can go there."""
     speed = math.hypot(*velocity)
-    style, lean, brace = gait.style, gait.lean, gait.brace
+    style, lean, brace = gait.style, set_for(gait, velocity, facing, height), gait.brace
     _, period, duty = gait_timing(speed, height, style)
     ahead = remaining+(duty*period*touchdown_share(speed, height, style) if speed else 0.)
     offset = _foot_offset(side, facing, height, velocity)

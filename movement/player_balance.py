@@ -1,6 +1,6 @@
 """Weight, balance and how long knocks go unanswered."""
 import math
-from body import BALL_BREADTH, FEET_STANDING, FOOT, HIP, HIP_FLEXION, JOG_SPEED, PLACE_ACCELERATING, TRUNK_BALANCE, footing, weigh
+from body import BALL_BREADTH, FEET_STANDING, FOOT, HIP, HIP_FLEXION, JOG_SPEED, PLACE_ACCELERATING, SIDES, TRUNK_BALANCE, _on_the_spot, foothold, footing, weigh
 from dataclasses import replace
 from utils import GRAVITY
 from .pose import body_frame
@@ -20,12 +20,30 @@ class Balance:
         A body goes over only as fast as it moves or turns that way: one
         stopped in its tracks has lost its stride, not its balance.
         """
-        if self.sway is None: return 0.
+        if self.sway is None:
+            own=self.teeters
+            return math.hypot(*own)/self.balance_limit(own) if any(own) else 0.
         ux,uy,wx,wy,*_=self.sway
         size=math.hypot(ux,uy)
         if not size: return 0.
         moving=max(0.,(self.state[2]*ux+self.state[3]*uy)/size)+max(0.,(wx*ux+wy*uy)/size)
         return min(size,moving)/self.balance_limit((ux,uy))
+
+    @property
+    def teeters(self):
+        """How fast its own weight and speed take it past its planted feet, (x, y)
+        m/s: how far its extrapolated centre of mass is beyond them (Hof et al.
+        2005). A runner's always is, and its next step is already on its way."""
+        if not self.poised or self.gait is None: return 0.,0.
+        stood=_on_the_spot(math.hypot(*self.state[2:]))
+        if not stood or all(getattr(self.gait,side).lift is not None for side,_ in SIDES): return 0.,0.
+        rate=self.topples[0]; hips=HIP*self.height+self.lowered
+        to=tuple(o+v/rate for o,v in zip(self.offset,self.state[2:])); past=[0.,0.]
+        for x,y,_ in body_frame(self.facing)[:2]:
+            for way in ((x,y),(-x,-y)):
+                over=-max(foothold(self.gait,side,way,self.position,self.facing,self.height,to) for side,_ in SIDES)*hips*rate*stood
+                if over>0: past=[p+over*w for p,w in zip(past,way)]
+        return tuple(past)
 
     @property
     def lowered(self):
