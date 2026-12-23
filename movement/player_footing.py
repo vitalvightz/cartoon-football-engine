@@ -196,13 +196,13 @@ class Footing:
         sway than its feet can give."""
         if after.dive is not None or self.airborne(time): return after
         load=self.gait.rise[2]
-        along,wanted,most=self._answer(self.gait,load)
+        along,_,most=self._answer(self.gait,load)
         over=max(0.,-sum((v-u)*a for u,v,a in zip(self.state[2:],after.state[2:],along))-most*dt)
         dx,dy=(over*a for a in along)
         ux,uy,wx,wy,*push=after.sway or self.sway
         turning=math.hypot(wx,wy)
-        if wanted>most and turning and not self.slipping:
-            # Overpowered, it gives ground: what its legs have left drives it
+        if math.hypot(*push)>most and turning and not self.slipping:
+            # Overpowered by the push itself, it gives ground: what its legs have left drives it
             # the way it topples, back under its trunk, and it topples that
             # much less. (A leg that is all taken up with holding it up has none.)
             left=min(load*min(self.bracing,GRAVITY*self.grip),GRAVITY*math.sqrt(max(0.,LEG_FORCE**2-load**2)))
