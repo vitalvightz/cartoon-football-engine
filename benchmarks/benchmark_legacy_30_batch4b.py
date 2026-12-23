@@ -35,6 +35,6 @@ def run():
 
 if __name__ == "__main__":
     summary = run()
-    Path("benchmark_legacy_30_batch4b.json").write_text(
+    Path("benchmarks/results/benchmark_legacy_30_batch4b.json").write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))

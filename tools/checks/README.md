@@ -1,6 +1,6 @@
 # Body checks
 
-Working scripts behind the figures in `PHYSICS_AUTHORITY_AUDIT.md`. Run from the repository root. Each takes about a minute or less and uses up to 4 processes. Nothing here is used by the engine.
+Working scripts behind the figures in `docs/PHYSICS_AUTHORITY_AUDIT.md`. Run from the repository root. Each takes about a minute or less and uses up to 4 processes. Nothing here is used by the engine.
 
 | Script | What it measures | Last figures (a208eb7) |
 |---|---|---|

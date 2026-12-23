@@ -3,8 +3,8 @@ on:
   push:
     paths:
       - 'ball.py'
-      - 'benchmark_ground_kinematics.py'
-      - 'GROUND_PASS_KINEMATICS_2026-12-20.jsonl'
+      - 'benchmarks/benchmark_ground_kinematics.py'
+      - 'benchmarks/results/GROUND_PASS_KINEMATICS_2026-12-20.jsonl'
       - '.github/workflows/ground-kinematics.yml'
   workflow_dispatch:
 jobs:
@@ -12,5 +12,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python benchmark_ground_kinematics.py > /tmp/ground-results.jsonl
-      - run: diff -u GROUND_PASS_KINEMATICS_2026-12-20.jsonl /tmp/ground-results.jsonl
+      - run: python -m benchmarks.benchmark_ground_kinematics > /tmp/ground-results.jsonl
+      - run: diff -u benchmarks/results/GROUND_PASS_KINEMATICS_2026-12-20.jsonl /tmp/ground-results.jsonl

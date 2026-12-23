@@ -1,4 +1,4 @@
-"""Deterministic A1 reception drill; run with python benchmark_reception.py."""
+"""Deterministic A1 reception drill; run with python -m benchmarks.benchmark_reception."""
 import json
 import math
 from dataclasses import replace

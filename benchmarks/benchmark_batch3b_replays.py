@@ -4,7 +4,7 @@ from pathlib import Path
 from collections import Counter
 import engine, passing
 
-SOURCE = json.loads(Path('benchmark_batch3a_possession.json').read_text(encoding='utf-8'))
+SOURCE = json.loads(Path('benchmarks/results/benchmark_batch3a_possession.json').read_text(encoding='utf-8'))
 FAILURES = [(r['scenario'], r['seed'], i) for r in SOURCE['runs'] if r['phase']
             for i, a in enumerate(r['actions']) if not a['completed']]
 
@@ -103,6 +103,6 @@ def main():
         limitations=['Alternative candidates are tested one at a time at the original failed release decision. Earlier decisions replay from the same seed; the original RNG selection draw is consumed before substitution. The run ends after the candidate pass.',
         'Seeds 6 and 7 are held out from the exploratory seeds 3, 4 and 5. The original Batch 3A seeds 0, 1 and 2 are a separate historical sample.',
         'Diagnostic scenario starts are constructed open-play states, not naturally occurring full-match possessions.'])
-    Path('benchmark_batch3b_replays.json').write_text(json.dumps(data,indent=2)+'\n',encoding='utf-8')
+    Path('benchmarks/results/benchmark_batch3b_replays.json').write_text(json.dumps(data,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(dict(alternatives=len(alt_runs),summary=summary),indent=2))
 if __name__=='__main__': main()

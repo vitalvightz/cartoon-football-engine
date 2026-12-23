@@ -2166,7 +2166,7 @@ class PhysicalControlTests(unittest.TestCase):
     def test_a_hard_pass_off_a_poor_foot_rebounds_without_passing_through(self):
         # Whether the rebound is retained is the moving-retention model's
         # decision, not asserted here.
-        from benchmark_batch4b_touch import penetration_probe
+        from benchmarks.benchmark_batch4b_touch import penetration_probe
         with penetration_probe() as probe:
             _,contact,(end,_,terminal,impacts)=self.receive(6,20,delay=.01)
         # The ball never tunnels into the body (baseline: >140 mm).
@@ -3403,7 +3403,7 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
 
 class ReceptionPressureRegressionTests(unittest.TestCase):
     def test_grazing_contact_is_not_repeated_each_tick(self):
-        import benchmark_reception as b
+        import benchmarks.benchmark_reception as b
         p=b.player(60.,34.,1.,0.).target((63.,34.),0.,0.)
         for quality in (.5,.8,.95):
             result=b.measure(b.delivery(p,9.),{'r':p},quality)
@@ -3412,7 +3412,7 @@ class ReceptionPressureRegressionTests(unittest.TestCase):
             self.assertLessEqual(result['contact_events'],2)
 
     def test_pursuit_does_not_target_receiver_body_centre(self):
-        import benchmark_reception as b
+        import benchmarks.benchmark_reception as b
         p=b.player(60.,34.,heading=math.pi)
         for dx,dy in ((-1,0),(0,1),(1,0)):
             d=b.player(60.+dx,34.+dy,heading=math.pi)
@@ -3432,7 +3432,7 @@ class ReceptionPressureRegressionTests(unittest.TestCase):
         self.assertGreater(rushed[1],0.)
 
     def test_routine_ground_speed_scales_with_distance(self):
-        import benchmark_reception as b
+        import benchmarks.benchmark_reception as b
         speeds=[ball.routine_ground_pass_speed(d,b.SURFACE) for d in (5,10,20,30)]
         self.assertEqual(speeds,sorted(set(speeds)))
         for d,speed in zip((5,10,20,30),speeds):
@@ -3669,7 +3669,7 @@ class TouchMechanicsTests(unittest.TestCase):
         self.assertIsNot(updated['a'].control,stale)
 
     def carry(self,speed,angle_deg,skill):
-        import benchmark_batch4b_validation as v
+        import benchmarks.benchmark_batch4b_validation as v
         return v.run_case('uncontested','carry',speed,angle_deg,(skill,)*5,max_ticks=480)
 
     def test_straight_carry_is_repeated_deliberate_touches_with_retained_control(self):
@@ -3688,8 +3688,8 @@ class TouchMechanicsTests(unittest.TestCase):
         # change in how a touch on a grounded ball resolves (joint pitch contact)
         # flips it while another sample flips the other way. Not a claim that
         # carrying, turning or braking is solved; see the continuity suite.
-        import benchmark_batch4b_validation as v
-        from benchmark_batch4b_touch import penetration_probe
+        import benchmarks.benchmark_batch4b_validation as v
+        from benchmarks.benchmark_batch4b_touch import penetration_probe
         for name,angle,skill in (('carry',0.,55),('turn',90.,90)):
             with self.subTest(name=name,skill=skill):
                 with penetration_probe() as probe:
@@ -3705,7 +3705,7 @@ class TouchMechanicsTests(unittest.TestCase):
         # further on overshoots the target chasing a ball he pushed past it,
         # because braking the ball needs a foot in front of it and the ball is
         # beyond the foot's ~0.37 m ground reach by then.
-        import benchmark_batch4b_validation as v
+        import benchmarks.benchmark_batch4b_validation as v
         row=v.run_case('uncontested','carry',3.,0.,(90,)*5,max_ticks=720,route_m=8.,arrive=None)
         self.assertLess(row['carrier_target_distance_m'],1.)
         self.assertLess(row['ball_carrier_distance_m'],.6)
@@ -3719,8 +3719,8 @@ class TouchMechanicsTests(unittest.TestCase):
         # the swept release rule a turning carrier left the ball up to 47 mm
         # inside his foot. Lone-limb overlap only: a ball squeezed between two
         # players' prescribed limbs is reported separately by the probe.
-        import benchmark_batch4b_validation as v
-        from benchmark_batch4b_touch import penetration_probe
+        import benchmarks.benchmark_batch4b_validation as v
+        from benchmarks.benchmark_batch4b_touch import penetration_probe
         for skill,speed,angle in self.cases:
             with self.subTest(skill=skill,speed=speed,angle=angle):
                 with penetration_probe() as probe:
@@ -3732,8 +3732,8 @@ class TouchMechanicsTests(unittest.TestCase):
         # Measured foot-ball contact lasts about 10 ms: two or three 240 Hz
         # ticks. A limb that keeps re-colliding for tens of ticks is pushing the
         # ball through a limb that was never released (73 contacts, 317 ms before).
-        import benchmark_batch4b_validation as v
-        from benchmark_batch4b_touch import penetration_probe
+        import benchmarks.benchmark_batch4b_validation as v
+        from benchmarks.benchmark_batch4b_touch import penetration_probe
         for skill,speed,angle in self.cases:
             with self.subTest(skill=skill,speed=speed,angle=angle):
                 with penetration_probe() as probe:
@@ -3838,7 +3838,7 @@ class JointContactSolverTests(unittest.TestCase):
         self.assertGreater(abs(second[0][0]),1.)      # sequential squeezes it through limb a
 
     def test_momentum_energy_and_complementarity_over_random_contact_sets(self):
-        import benchmark_batch4b_solver as bench
+        import benchmarks.benchmark_batch4b_solver as bench
         stats=bench.multi_contact_properties(samples=300,seed=11)
         self.assertLess(stats['momentum_error'],1e-9)
         self.assertEqual(stats['energy_gain_cases'],0)
@@ -3846,7 +3846,7 @@ class JointContactSolverTests(unittest.TestCase):
         self.assertGreaterEqual(stats['converged'],stats['samples']-2)
 
     def test_outcome_does_not_depend_on_the_tick_length(self):
-        import benchmark_batch4b_solver as bench
+        import benchmarks.benchmark_batch4b_solver as bench
         rows=bench.tick_rate_convergence(rates=(60,240,960))
         for row in rows:
             self.assertAlmostEqual(row['velocity'][0],rows[-1]['velocity'][0],places=3)
@@ -3863,8 +3863,8 @@ class JointContactSolverTests(unittest.TestCase):
 
 class SoleControlTests(unittest.TestCase):
     def run_case(self,*args,**kwargs):
-        import benchmark_batch4b_sole as sole
-        from benchmark_batch4b_touch import penetration_probe
+        import benchmarks.benchmark_batch4b_sole as sole
+        from benchmarks.benchmark_batch4b_touch import penetration_probe
         with penetration_probe() as probe:
             row=sole.run(*args,**kwargs)
         return row,probe
@@ -3906,7 +3906,7 @@ class SoleControlTests(unittest.TestCase):
         self.assertGreater(row['error'],.5)
 
     def test_no_sole_touch_for_an_airborne_ball_or_one_already_past(self):
-        import benchmark_batch4b_sole as sole, physics_clock as pc
+        import benchmarks.benchmark_batch4b_sole as sole, physics_clock as pc
         from movement import PhysicalPlayer, PlayerIntent
         flying=ball.BallState((50.45,34.1,1.0),(0.,0.,0.))
         player=PhysicalPlayer((50.,34.,0.,0.),0.,PlayerIntent((50.,34.),0.,0.,0.))

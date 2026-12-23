@@ -1,6 +1,6 @@
 """Paired Batch 4B continuity comparison across checkouts of this repository.
 
-    python benchmark_batch4b_compare_versions.py <checkout_dir> <out.json>
+    python -m benchmarks.benchmark_batch4b_compare_versions <checkout_dir> <out.json>
 
 Runs the same 36 uncontested carry/turn starts (speed 0/3/6 m/s, route angle
 0/90/180 deg, skill 55/90, 4 m and 8 m routes) against that checkout's own
@@ -12,7 +12,7 @@ excluded and is a different, documented defect). Used for baseline d738ce5 vs
 042ab14 vs later commits.
 """
 import sys, json, math, statistics as st
-sys.path.insert(0, sys.argv[1])
+sys.path[:0] = [sys.argv[1], sys.argv[1] + '/benchmarks']    # older checkouts keep the scripts at the top
 import physics_clock as pc, ball
 import benchmark_batch4b_validation as v
 origin=(50.,34.)

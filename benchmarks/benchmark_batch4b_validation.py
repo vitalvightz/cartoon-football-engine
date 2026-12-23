@@ -158,7 +158,7 @@ def run_case(mode, action, speed, angle_deg, attributes, seed=0, response="curre
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", default="benchmark_batch4b_validation.json")
+    parser.add_argument("--out", default="benchmarks/results/benchmark_batch4b_validation.json")
     parser.add_argument("--quick", action="store_true",
                         help="focus the paired immediate-touch test on carry routes")
     args = parser.parse_args()

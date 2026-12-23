@@ -1,7 +1,7 @@
 """Matched pace and pressure drills, using the real physical pass solver."""
 import json
 import math
-from benchmark_reception import player, measure, SURFACE
+from benchmarks.benchmark_reception import player, measure, SURFACE
 import ball
 import physics_clock as pc
 

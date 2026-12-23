@@ -40,7 +40,7 @@ def run_case(fixture,seed,limit):
         if i<len(events): events[i]['selected']=e['intended_receiver']; events[i]['selected_direction']=direction(e['physical_start'][:2],e['intended_target'],e['team'],home)
     return dict(fixture=fixture,seed=seed,limit=limit,runtime_seconds=round(seconds,4),attempts=len(result['actions']),stop_reason=result['stop_reason'],events=events,actions=[dict(completed=e['completed'],direction=e['direction'],intended_distance=e['intended_distance'],nearest_defender_m=e['passer_nearest_defender']) for e in result['actions']])
 def main():
-    ap=argparse.ArgumentParser(); ap.add_argument('--out',default='benchmark_batch2b_controlled.json'); args=ap.parse_args()
+    ap=argparse.ArgumentParser(); ap.add_argument('--out',default='benchmarks/results/benchmark_batch2b_controlled.json'); args=ap.parse_args()
     pairs=[(0,0),(1,1),(2,2)]
     runs=[run_case(f,s,n) for f,s in pairs for n in (4,12,24)]
     summary={}

@@ -1,6 +1,6 @@
 """Derive comparable ground-pass proximity counts from Hudl StatsBomb open data.
 
-Usage: python benchmark_statsbomb_360.py /path/to/open-data
+Usage: python -m benchmarks.benchmark_statsbomb_360 /path/to/open-data
 Source: https://github.com/hudl/open-data (StatsBomb; Euro 2020).
 Output is CSV on stdout. See source JSON for the exact input blob hashes.
 """

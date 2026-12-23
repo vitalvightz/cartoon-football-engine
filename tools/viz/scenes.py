@@ -6,7 +6,8 @@ import math,sys
 from dataclasses import replace
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
-import physics_clock as pc, test_body
+import physics_clock as pc
+from tests import test_body
 from ball import BallState,BALL_RADIUS
 from body import steady_gait,movement_style
 from movement import PhysicalPlayer as P,PlayerIntent as I,BodyPose,Reach

@@ -151,7 +151,7 @@ def passive_deflection(incoming_speed, lateral_offset):
 
 
 def carry_matrix():
-    import benchmark_batch4b_validation as v
+    import benchmarks.benchmark_batch4b_validation as v
     rows = []
     for name, skill in (('lower', 55), ('higher', 90)):
         for speed in (0., 3., 6.):
@@ -181,7 +181,7 @@ def continuity_suite():
            ending within 1 m of the target while still controlling the ball
            (the carrier brakes to a stop there, so the ball has to stop too).
     """
-    import benchmark_batch4b_validation as v
+    import benchmarks.benchmark_batch4b_validation as v
     rows = []
     for skill in (55, 90):
         for kind, name, speed, angle, route in (
@@ -237,7 +237,7 @@ def summarise(rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--out', default='benchmark_batch4b_touch.json')
+    parser.add_argument('--out', default='benchmarks/results/benchmark_batch4b_touch.json')
     args = parser.parse_args()
     started = time.perf_counter()
     receptions = [reception(speed, quality, receiver)

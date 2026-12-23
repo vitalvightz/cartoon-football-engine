@@ -229,7 +229,7 @@ def summarize(runs):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--out", default="benchmark_batch3a_possession.json")
+    parser.add_argument("--out", default="benchmarks/results/benchmark_batch3a_possession.json")
     args = parser.parse_args()
     scenarios = ("deep_build_up", "midfield_possession", "high_press",
                  "attacking_third")

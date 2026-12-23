@@ -1,6 +1,6 @@
 """Isolated pass-speed and turf checks using production ball.ground_motion.
 
-Run: python benchmark_ground_kinematics.py
+Run: python -m benchmarks.benchmark_ground_kinematics
 Ground-only, with no players, pass error, bouncing or tactical selection.
 """
 import json

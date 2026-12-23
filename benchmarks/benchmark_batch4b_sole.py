@@ -4,7 +4,7 @@ A standing or walking player is given an intention (the ball's wanted
 horizontal velocity) and a ball. The planner schedules a sole contact; the
 shared tick loop (sweep, joint contact solve, possession from a deliberate
 contact that persists) decides what happens. Nothing here attaches the ball.
-Run: python benchmark_batch4b_sole.py [--json out.json]
+Run: python -m benchmarks.benchmark_batch4b_sole [--json out.json]
 """
 import json, math, sys
 from dataclasses import replace

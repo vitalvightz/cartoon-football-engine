@@ -1,6 +1,6 @@
 import sys, os, math
 sys.path.insert(0, os.getcwd())
-import physics_clock as pc, benchmark_batch4b_validation as v
+import physics_clock as pc, benchmarks.benchmark_batch4b_validation as v
 speed=float(sys.argv[1]); angle=float(sys.argv[2]); route=float(sys.argv[3]); skill=int(sys.argv[4]); ticks=int(sys.argv[5]) if len(sys.argv)>5 else 720
 orig=pc.advance_tick
 log=[]

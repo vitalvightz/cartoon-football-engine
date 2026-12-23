@@ -1,7 +1,7 @@
 import sys as _sys; _sys.path[:0]=[__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))),__import__('os').path.dirname(__import__('os').path.abspath(__file__)),__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../viz']
 import sys,math; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))))
 from concurrent.futures import ProcessPoolExecutor
-import test_body
+from tests import test_body
 def one(a):
     v,bal=a; T=test_body.PlayerContactTests('test_a_fall_and_getting_up_are_continuous')
     r=T.player(20.,34.,5.,0.,(60.,34.),balance=bal); m=T.player(22.6,34.-.9-v*.5,5.,v,(22.6,60.),math.pi/2)

@@ -1456,7 +1456,7 @@ class FootTests(unittest.TestCase):
     def test_every_stud_grows_out_of_the_sole_inside_its_edge(self):
         import importlib.util, os
         from body import boot_parts
-        spec=importlib.util.spec_from_file_location('soles',os.path.join(os.path.dirname(os.path.abspath(__file__)),'tools/viz/soles.py'))
+        spec=importlib.util.spec_from_file_location('soles',os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'tools/viz/soles.py'))
         soles=importlib.util.module_from_spec(spec); spec.loader.exec_module(soles)
         bars=[row[:3] for row in boot_parts(1.8,'left') if not row[4]]; back=min(e[0]-r for *two,r in bars for e in two); long=self._edges(.5)[2]
         own=[(a,b,r,r) for a,b,r,_,stud in boot_parts(1.8,'left') if stud]
@@ -1468,7 +1468,7 @@ class FootTests(unittest.TestCase):
     def test_ten_soles_are_drawn_and_none_plays_differently(self):
         import importlib.util, inspect, os, physics_clock, body, ball
         from body import boot_parts, STUDS, FOOT, ankle_height
-        spec=importlib.util.spec_from_file_location('soles',os.path.join(os.path.dirname(os.path.abspath(__file__)),'tools/viz/soles.py'))
+        spec=importlib.util.spec_from_file_location('soles',os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'tools/viz/soles.py'))
         soles=importlib.util.module_from_spec(spec); spec.loader.exec_module(soles)
         self.assertEqual(len(soles.SOLES),10); self.assertEqual({soles.sole_of(f'p{n}') for n in range(200)},set(soles.SOLES))
         fl=FOOT*1.8; sole=-ankle_height(1.8)

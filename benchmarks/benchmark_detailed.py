@@ -1,7 +1,7 @@
 """Detailed-engine behaviour benchmark: bounded diagnostic sequences, not matches.
 
-Run:      python benchmark_detailed.py run --scenarios all --seeds 0-5 --actions 8 --out result.json
-Merge:    python benchmark_detailed.py summary result*.json
+Run:      python -m benchmarks.benchmark_detailed run --scenarios all --seeds 0-5 --actions 8 --out result.json
+Merge:    python -m benchmarks.benchmark_detailed summary result*.json
 
 Every run asserts physical invariants (finite states, monotonic clock). Outcomes
 are classified from what physics produced; nothing here feeds back into play.

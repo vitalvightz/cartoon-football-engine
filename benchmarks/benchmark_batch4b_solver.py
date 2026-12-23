@@ -7,7 +7,7 @@ Reports, without changing any model:
     requested rebound) and iteration counts;
   * the pitch + sole and two-limb pinch cases against the sequential result;
   * tick-rate convergence of the event-driven pipeline.
-Run: python benchmark_batch4b_solver.py [--json out.json]
+Run: python -m benchmarks.benchmark_batch4b_solver [--json out.json]
 """
 import json, math, random, sys
 import ball as b
