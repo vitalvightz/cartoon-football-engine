@@ -8,7 +8,7 @@ Use plugins selectively, only where a task needs them:
 - **Code Simplifier:** minimal, maintainable code and removal of unnecessary complexity.
 - **GitHub:** repository inspection, history and pull requests. Use the Git CLI if the plugin is unavailable.
 - **OpenAlex and PubMed (Bio Research), then Consensus and Deep Research:** scientific validation of physics, biomechanics, physiology and football mechanics. Asta (`.mcp.json`) is a further backup.
-  - OpenAlex without its connector: `https://api.openalex.org/works?search=...`, with the key in `$OPENALEX_API` passed as `api_key`. Never print or commit the key.
+  - OpenAlex: call `https://api.openalex.org/works?search=...` directly, with no key in the URL; the environment's network secret for `api.openalex.org` adds it.
   - Prioritise peer-reviewed research, check numerical benchmarks against the original study, and check that the tested population matches the simulated player rating.
 - **Skill Creator:** reusable workflows where beneficial.
 - **Design:** visualisation and interface development.
