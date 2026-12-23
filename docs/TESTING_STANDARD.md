@@ -48,12 +48,12 @@ never use a plain number as a benchmark's expected value.
 | 99 | **12.3** (0.81) | 2.85 | 0.90 / 1.52 | 50 | 20 | 62 (3.5) | 85 | 3400 | 36 |
 | 90 | 9.9 (1.01) | **3.14** | 0.95 / 1.62 | 44 | 15 | 52 (3.2) | 71 | 2900 | 34 |
 | 80 | 9.4 (1.06) | 3.27 | 0.98 / 1.68 | **40.9** | 12.5 | **46** (3.0) | 67 | 2550 | 32 |
-| 70 | 8.9 (1.12) | **3.38** | 1.02 / 1.73 | **36.7** | 11 | 42 (2.9) | 64 | **2260** | **30** |
-| 65 | 8.8 (1.14) | **3.42** | **1.03 / 1.75** | **35.5** | **10.1** | **40** (2.8) | **62** | **2040** | 29 |
-| 60 | 8.5 (1.18) | **3.50** | 1.05 / 1.79 | **33.1** | 8.8 | 38 (2.7) | 58 | 1850 | 28 |
-| 50 | 7.9 (1.27) | **3.67** | **1.09** / 1.88 | **28.3** | **6.2** | **37** (2.7) | 53 | 1450 | 26 |
-| 40 | 7.4 (1.35) | 3.85 | 1.13 / 1.96 | 26 | 5.6 | 32 (2.5) | 50 | 1150 | 24 |
-| 30 | 6.8 (1.47) | 4.1 | 1.19 / 2.07 | 24 | 5.0 | 28 (2.3) | **47** | 850 | 21 |
+| 70 | 8.9 (1.12) | **3.38** | 1.02 / 1.73 | **36.7** | 11 | 42 (2.9) | 64 | **2300** | **30** |
+| 65 | 8.8 (1.14) | **3.42** | **1.03 / 1.75** | **35.5** | **10.1** | **40** (2.8) | **62** | **2130** | 29 |
+| 60 | 8.5 (1.18) | **3.50** | 1.05 / 1.79 | **33.1** | 8.8 | 38 (2.7) | 58 | **1890** | 28 |
+| 50 | 7.9 (1.27) | **3.67** | **1.09 / 1.87** | **28.3** | **6.2** | **37** (2.7) | 53 | **1340** | 26 |
+| 40 | 7.4 (1.35) | 3.85 | 1.13 / 1.96 | 26 | 5.6 | 32 (2.5) | 50 | 1050 | 24 |
+| 30 | 6.8 (1.47) | 4.1 | 1.19 / 2.07 | 24 | 5.0 | 28 (2.3) | **47** | 800 | 21 |
 | 20 | 6.2 (1.61) | 4.4 | 1.27 / 2.2 | 21 | 4.2 | 23 (2.1) | 41 | 600 | 18 |
 | 10 | 5.5 (1.82) | 4.9 | 1.4 / 2.45 | 18 | 3.4 | 17 (1.8) | **35** | 350 | 15 |
 | 1 | 4.8 (2.1) | 5.5 | 1.6 / 2.8 | 14 | 2.5 | 10 (1.4) | 25 | 100 | 12 |
@@ -69,7 +69,8 @@ The two sprint columns start their clocks differently and must not be mixed.
   30–40 m at 8.9 m/s [4].
 - **Acceleration.** The 20 m times are of the same groups (SD .08–.18) [3]. 5 m and
   10 m at 65 are B1 and B2; 5 m at 50 is sports students, 1.09 ± .08 (Altmann
-  2015, 0.3 m start). National sprinters lead national footballers by 0.11 s at
+  2015, 0.3 m start); recreationally trained men agree, 1.10 ± .07 and 1.87 ± .11 at
+  10 m [31]. National sprinters lead national footballers by 0.11 s at
   10 m [4]. State the start distance and timing in every benchmark: it moves the
   5 m time by 0.1 s.
 - **Strength** has five parts; name the one a test needs:
@@ -82,6 +83,9 @@ The two sprint columns start their clocks differently and must not be mixed.
      alone on a scrum machine average 1000–2000 N, very roughly 10–20 N/kg [6];
      that is a lower, stronger posture, so 99 is only a guide.
   3. *Absolute force* = relative × body mass.
+     Trained regional amateurs matched to second-division professionals in size and
+     training squat 8% less per kg (1.93 against 2.09, 72 each) [35], like the 7%
+     from 60 to 65 here. The bigger push gap is against students, not amateurs.
   4. *Leverage*: a hand push standing is far weaker (B4: 233 N, 3.2 N/kg).
   5. *Resistance* to being moved: mass, stance and grip decide it as much as force.
 
@@ -91,22 +95,38 @@ The two sprint columns start their clocks differently and must not be mixed.
   professional keepers 46 (Belgium) and 49 (Croatia) [7]; active students 36.9 ± 3.1 [5]. Squat jumps rise
   29, 33, 35, 38 cm from student to international [3]. Arms add a lot: elite
   volleyball players 37.9 without, 52.2 with [8]. Always state arms and run-up.
-  Jump height does not separate professional levels (Castagna 2012).
+  Jump height does not separate professional levels: Norway's national team 39.4,
+  first division 39.0, second 38.8; third to fifth 36.7 (SD 4–5) [30]. Nor did it
+  separate the professionals and amateurs of [35] (45.9 and 44.5).
 - **Stamina.** VO2max of 62–64 is typical of professionals and does **not** separate
-  their levels (n 1545) [9]; prefer Yo-Yo distance: moderate professionals 2040,
-  top class 2260 m [10]. 30 is the median and 10 the third percentile of men aged
+  their levels (n 1545) [9]; prefer Yo-Yo distance. Pooled over 248 studies, men: internationals 2302 ± 509,
+  professionals 2126 ± 456, national level 1891 ± 466, amateur footballers 1743 ±
+  529 (about 57), recreational 1339 ± 534, inactive 706 ± 584 (about 25) [29]. The
+  spread inside a level is wider than the step between levels, so one player may sit
+  15 points either side. 30 is the median and 10 the third percentile of men aged
   25 (47.4 and 35.4, cycling, which reads lower than running) [11].
 - **Shot power.** Maximal instep, still ball: under-19 club players 30.2 ± 2.1 [12],
   seven players 28.6–34.5 [13], under-20s 27.4 ± 4.5 [14]; reviews span 18–35 [15].
-  Aiming costs about 15% [13]. No adult beginner measurement was found.
-- **Agility: no number per rating.** Results depend on the turn, entry speed and
-  test. Compare one named test: entry speed, angle, time or lost speed. Reference
-  points: stopping, Lin 4.87 ± .70 (B3); university players 4.39 ± .63 from 7.2
-  m/s, academy 4.33 ± .41 from 8.1 m/s (PMC12913331). Quick accelerators lose
-  *more* time turning (Loturco 2019), so never infer agility from pace.
-- **Balance: two anchors only.** Largest forward lean recovered in one step: young
-  men 32.5°, older men 23.9° [16]; young women 30.7°, older women 16.2° [17].
-  Untrained young adults are 30. No study of footballers was found. National players
+  Aiming costs about 15% [13]. Students
+  with no real football experience reach only 17.2 ± 2.9, college players 24.5 ± 3.3
+  in the same laboratory [34]. That gap is `technique`, not leg power: do not rate
+  shot_power low because a beginner's shot is slow. The column assumes a clean strike.
+- **Agility: two anchors, no full scale.** Use the 505 (one 180° turn, timed over
+  5 m in and 5 m out) and always report the *deficit*, 505 less the 10 m sprint: it
+  takes straight speed out. 50 = recreationally trained men, 2.54 ± .19 s, deficit .67
+  ± .19 [31]. 65 = senior professionals, 2.31 ± .15 s (one study, seen only in a
+  review [38]). Male footballers of unstated level: 2.37 ± .11, deficit .44 ± .09
+  [32]. German juniors: top league 2.20 ± .09, lowest league 2.60 ± .14 [33]; their
+  10 m times differ by .07 s and the turns by .40, so turning separates players far
+  better than sprinting. The run-up (5 to 15 m) changes the time; match it.
+  Stopping: Lin 4.87 ± .70 (B3); university players 4.39 ± .63 from 7.2 m/s, academy
+  4.33 ± .41 from 8.1 m/s (PMC12913331). Quick accelerators lose *more* time turning
+  (Loturco 2019), so never infer agility from pace.
+- **Balance: anchors by age, none by training.** Largest forward lean recovered in one
+  step: young men 32.2 ± 3.0°, older men 23.5 ± 2.6° [16], repeated at 32.5 and 23.9;
+  young women 30.7°, older women 16.2° [17]. Over all directions the middle-aged
+  reach .77 and older adults .52 of the young [37]. Untrained young adults are 30. No
+  study of athletes was found, so everything above 30 is an estimate. National players
   sway less than regional ones (Paillard 2006); reach tests do not rise steadily
   with level (Butler 2012, González-Fernández 2022), so do not use them.
 - **Height** is metres and is matched to the population, never rated.
@@ -115,15 +135,24 @@ The two sprint columns start their clocks differently and must not be mixed.
 
 | Rating | 99 | 90 | 80 | 70 | 65 | 60 | 50 | 40 | 30 | 20 | 10 | 1 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Reaction to a shot, ms | 200 | 225 | 240 | 250 | **255** | 265 | 285 | **310** | 330 | 355 | 390 | 450 |
+| Signal to start of the dive, ms | 185 | **211** | 215 | 222 | 225 | 230 | 235 | 242 | 250 | 270 | 300 | 350 |
 
-- **Reflexes.** Senior keepers 250–260, youth keepers 300–320 (30 each, 22 and 15 y,
-  two against one) [18]. The paper is unclear whether the time runs to the start or
-  the end of the save. Floor: pressing a button at a flash takes people of 18–24
-  218 ± 20 ms [19]. An earlier dive is anticipation, not reflexes.
-- **Diving.** One anchor: ten elite keepers at 90 (B7). The far leg gives 2.7 m/s
-  sideways and 3.1 up; the near leg adds 1.2 and 0.4 (Ibrahim). Report push-off
-  velocity, time to the ball and reach together. Other ratings are provisional.
+- **Reflexes.** Ten elite keepers began the dive 211 ± 25 ms after one of four lights
+  came on, by force plate [28]. Only that value is measured. Ordinary people press a
+  button at a flash in 218 ± 20 ms [19], so people differ little and the scale is
+  shallow. A real shot is harder to read than a light. An earlier dive is
+  anticipation, not reflexes.
+  **Do not use** the 250–260 ms (senior) and 300–320 ms (youth) of [18]: that clock
+  stops when the ball passes the keeper, so it is not a reaction time. An earlier
+  version of this scale did.
+- **Diving.** One anchor: the same ten keepers at 90 (B7) [28]. Light to ball 1.22–1.29
+  s, of which the dive is .99–1.08. Peak body speed, from momentum and mean mass: high
+  balls about 3.4 m/s sideways and 1.7 up; low balls 4.1 and .4. The paper's 2.7
+  sideways and 3.1 up are the far leg's *share*, counted before the other leg and with
+  only half of gravity taken off: not a take-off speed (see "Where the game and the
+  evidence disagree"). Its table gives 2.0 and 2.4 for the same share, unexplained.
+  Under-19 first keepers reach a hung ball in 1.21–1.38 s, substitutes 1.24–1.44,
+  under-14s 1.39–1.59 (Knoop, in PMC12551121). Other ratings are provisional.
 - **Handling**: share of shots held, spilled and parried at matched ball speed,
   distance and reach. **Keeper positioning**: distance from the best spot for the
   ball's position when the shot is struck. **Kicking**: distance, and miss from the
@@ -141,10 +170,10 @@ at the level tested, not a scale.
 | long_shots | the same against distance | none by level |
 | passing | miss from the target and arrival speed | 16-pass test: better university players 43.6 ± 3.8 s, weaker 52.5 ± 7.4 [20] |
 | long_passing | miss against distance | none by level |
-| delivery | miss from the target zone, share reaching it | none by level |
+| delivery | miss from the target zone, share reaching it | elite and sub-elite women, 25 m cross of a rolling ball, either foot: 4.9–6.5 m from the centre (SD 2.3–3.2) [36] |
 | first_touch | ball speed or distance after contact, by arriving speed | unskilled leave 1.4 m/s of 3.5–5 m/s (Tahara 2013) |
 | dribbling | time lost against the same run without the ball; touch distance by speed | cone test separates professionals from recreational players [21] |
-| technique | success at stated hard actions (volley, curl, outside foot) | none; qualitative |
+| technique | success at stated hard actions (volley, curl, outside foot) | full-power instep at a small goal: experienced .37 ± .11 m from the centre at 20.6 m/s, novices .99 ± .26 at 13.2 (PMC12649761; distance not stated) |
 | heading | direction error, and ball speed separately | none by level |
 | defend | ball won, missed and fouled; timing error | none by level |
 | marking | distance and delay behind the runner | none by level |
@@ -215,20 +244,25 @@ Read in the original: 1 Štuhec 2023 10.3390/bioengineering10111254; 2 Healy 201
 (333 men, table 2); 4 Haugen 2019 10.1371/journal.pone.0215551; 5 PMC9331346 (its
 20 m sprint times are impossible against its 10 m times, so none of its sprint
 times are used); 8 Vaverka 2016 10.1515/hukin-2016-0009; 11 van der Steeg 2021
-10.1007/s00421-021-04596-6; 18 Piechota 2023 10.3390/s23094483; 19 Woods 2015
-10.3389/fnhum.2015.00131.
+10.1007/s00421-021-04596-6; 16 Thelen 2000 10.1016/s1050-6411(99)00028-0; 18 Piechota 2023 10.3390/s23094483; 19 Woods 2015
+10.3389/fnhum.2015.00131; 28 Ibrahim 2019 10.1080/02640414.2018.1499413; 31 Lockie
+2019 10.3390/sports7020045; 32 Dos'Santos 2018 10.3390/sports6040174; 33 Keiner 2021
+10.3390/sports9110149; 34 Shan 2012, Kinesiology 44:139–147; 35 Kaplan 2026
+10.3390/app162211124; 36 Sommer 2018 10.3389/fnhum.2018.00311.
 Reviews, read for their summaries: 6 Martin 2020 10.1186/s13102-020-00174-z;
 7 White 2018 10.1007/s40279-018-0977-2; 15 Kellis 2007 PMC3786235; 23 Mann 2007
-10.1123/jsep.29.4.457.
+10.1123/jsep.29.4.457; 29 Schmitz 2018 10.3389/fphys.2018.00870 (figure 2); 38
+Asimakidis 2025 10.1519/ssc.0000000000000894.
+Tables read, text not: 30 Haugen 2013 10.1123/ijspp.8.2.148.
 Abstract only; read the paper before using it as a benchmark: 9 Tønnessen 2013
-10.1123/ijspp.8.3.323; 10 Mohr 2003 10.1080/0264041031000071182; 12 Ižovská 2016
+10.1123/ijspp.8.3.323; 12 Ižovská 2016
 10.7752/jpes.2016.02070; 13 Andersen 2011 10.1111/j.1600-0838.2009.01024.x; 14
-Palucci Vieira 2018 10.1080/02701367.2018.1439569; 16 Thelen 1997
-10.1093/gerona/52a.1.m8; 17 Wojcik 1999 10.1093/gerona/54.1.m44; 20 Ali 2007
+Palucci Vieira 2018 10.1080/02701367.2018.1439569; 17 Wojcik 1999 10.1093/gerona/54.1.m44; 20 Ali 2007
 10.1080/02640410601150470; 21 Russell 2010 10.1080/02640414.2010.511247; 22 Hunter
 2018 10.1016/j.jbiomech.2018.03.003; 24 Jordet 2008 10.1123/jsep.30.4.450; 25
 Ekstrand 2009 10.1136/bjsm.2009.060582; 26 Hägglund 2006 10.1136/bjsm.2006.026609;
-27 Bradley 2010 10.1519/jsc.0b013e3181aeb1b3.
+27 Bradley 2010 10.1519/jsc.0b013e3181aeb1b3; 37 Carbonneau 2014
+10.1016/j.gaitpost.2013.08.013.
 
 ## Three kinds of test
 
@@ -337,7 +371,9 @@ Read from the code, not simulated. Nothing was changed.
 
 | What | Game now | Evidence | Recommended later |
 |---|---|---|---|
-| Keeper reaction | 220 ms at 65, 170 at 90, 152 at 99 | 250–260 for senior keepers; about 218 for a button press | slow the scale; let `anticipation` give the earlier dives |
+| Keeper dive, high ball, 90 | 2.6 m/s sideways, 3.0 up | whole body about 3.4 and 1.7 [28] | flatter and faster; correct B7 first (below) |
+| Keeper dive, low ball, 90 | 3.7 sideways, 1.9 up | about 4.1 and .4 [28] | flatter |
+| Keeper reaction | 250 ms at 50, 220 at 65, 170 at 90, 152 at 99 | 211 ± 25 at 90 [28] | right in the middle; make the scale shallower, so the best are not so quick |
 | Pushing force | 7.4 N/kg at 50, 9.0 at 65, 12.8 at 99 | 6.2 and 10.1 | steeper; see B4, where strength 75 pushes only 12% more than 30 |
 | Top speed at 99 | 10.6 m/s; 8.1–10.2 from 50 to 90 agrees within 4% | 12.3 | decide whether 99 means the best human or the best footballer |
 | Weakest balance | recovers .88 of a young adult's lean at 1 | older men .74, older women .53 | lower the floor; 30 already matches |
@@ -357,7 +393,13 @@ None was changed, and none explains away a failure.
 - **B3:** all 50. The study does not state the players' standard; still provisional.
 - **B4:** 30 holds (untrained young men); keep.
 - **B5, B6:** 30 holds for healthy adults.
-- **B7:** 90 rests on one group of ten, and covers the far leg only.
+- **B7: the expected value is the wrong quantity.** 2.7 and 3.1 m/s are the far leg's
+  share of the push, but the test and the game use them as the launch of the whole
+  body. The same paper's momentum gives about 3.4 sideways and 1.7 up. 3.1 up would
+  lift the body's centre .49 m, 1.7 lifts it .15 m. `PUSH_FLAT` in `movement/jump.py`
+  is fitted to the same numbers, so ordinary jumps are touched too. B7 still passes,
+  against the wrong target. Not changed here: agree the new target, then the physics.
+  Speeds are momentum over the mean mass, so allow about ± .4.
 
 ## Audit of the existing tests
 
