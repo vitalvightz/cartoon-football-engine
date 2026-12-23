@@ -200,6 +200,21 @@ class PlayerContactTests(unittest.TestCase):
         self.assertGreater(self.shielded(**self.BRACED,mass=95.)[0],self.shielded(**self.BRACED,mass=62.)[0])
         self.assertGreater(self.shielded(**self.UPRIGHT,speed=5.)[1],0)       # run into, it can still go down
 
+    def test_a_swinging_thigh_does_not_sink_through_a_standing_one(self):
+        # Run into from behind: near its hip a thigh cannot give way, so it
+        # holds as firm as the trunk does.
+        from physics import body_zones, thick, meeting
+        worst=[]
+        for gap in (0.,.14,.28):
+            rows=self.run_pair(self.player(20.,34.,0.,0.,(20.,34.),math.pi),self.player(21.9+gap,34.,-2.,0.,(17.,34.),math.pi),1.4)
+            deep=0.
+            for t,players,_ in rows[::4]:
+                with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+                    zones={k:[z for z in body_zones(k,p,t) if z.zone.endswith('_thigh')] for k,p in players.items()}
+                deep=max([deep]+[thick(x,m[0])+thick(y,m[1])-m[3] for x in zones['a'] for y in zones['b'] for m in meeting(x,y,math.inf)])
+            worst.append(deep)
+        self.assertLess(sum(worst)/len(worst),.07,worst)
+
     def test_wet_players_hold_each_other_a_little_more(self):
         def past(wet):
             # (over several overlaps: whether the one brushed falls moves a single one more than its kit does)

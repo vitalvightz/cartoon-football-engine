@@ -36,6 +36,10 @@ JOG_SPEED, SPRINT_SPEED = 3., 9.
 # (toe .12 of stature ahead in the first three steps against .24 at top speed,
 # ISBS 2022: the ankle level with the centre of mass), so only this part of it.
 PLACE_ACCELERATING = .4
+# Not yet running, a starting player (not one braced against another) has the reach to set a foot further back:
+# this much of it. Its second and third steps then land about .1 m behind the
+# hips (footballers' land level with them, sprinters' .1-.2 m behind).
+PLACE_STARTING = .75
 # Standing, a foot is set out for a push of no more than this, over g: what the
 # first contact of a footballer's start gives. Further out its leg is at the end
 # of its reach as it lands, and gives nothing.
@@ -165,14 +169,16 @@ def placement(lean, facing, velocity, height, style=None, brace=(0., 0.), rise=N
         return still
     unit = tuple(v/speed for v in velocity)
     along = sum(x*u for x,u in zip(a, unit))
+    k = PLACE_ACCELERATING
     if along > 0:
-        shift = -PLACE_ACCELERATING*hip*along
+        if not any(brace): k = PLACE_STARTING-(PLACE_STARTING-k)*_running(speed, height, style)
+        shift = -k*hip*along
     else:
         _, period, duty = gait_timing(speed, height, style)
         ahead = duty*period*speed*touchdown_share(speed, height, style)
         shift = min(-hip*along, max(0., speed*math.sqrt(hip/GRAVITY)-ahead))
     against = sum(b*u for b,u in zip(brace, unit))
-    shift -= (1-PLACE_ACCELERATING)*hip*max(0., against)
+    shift -= (1-k)*hip*max(0., against)
     low = hip+(_running(speed, height, style)*min(0., rise[0]) if rise else 0.)
     moving = tuple(shift*u-low*(x-along*u) for x,u in zip(a, unit))
     # Barely moving, the direction of travel is noise: the same in every

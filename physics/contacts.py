@@ -365,6 +365,11 @@ class Press:
         if key not in self.hard: self.hard[key]=firmness(self.zones(key),self.players[key].height,*fronts(self.players[key]))
         return self.hard[key]
 
+    def lifted(self, zone):
+        """Whether that leg part is of a leg in the air."""
+        gait=self.players[zone.player].gait
+        return gait is not None and getattr(gait,zone.zone.partition('_')[0]).lift is not None
+
     def motion(self, zone,s=0.):
         # The surface's own velocity: body, stride and foot action together.
         key=zone.player
@@ -438,6 +443,12 @@ class Press:
                 # Straight locked legs do not give: the whole body is behind them.
                 stiffness=CONTACT_STIFFNESS
             depth,normal,(*point,height),met,skin,(part,s,rival,t)=touch
+            if stiffness==LIMB_STIFFNESS and first.dive is None and second.dive is None:
+                # A swinging thigh gives at the hip, and next to that it cannot
+                # (give_way: nor can it go round): met there it holds as firm
+                # as the trunk, further out as the square of the lever.
+                far=[(1-u)/2 for z,u in ((part,s),(rival,t)) if z.zone.endswith('_thigh') and self.lifted(z)]
+                if far: stiffness=min(CONTACT_STIFFNESS,LIMB_STIFFNESS/max(min(far),.1)**2)
             self.noticed[a,b]=self.noticed[b,a]=True
             # How far the push passes to the left of each body's long axis.
             arms=[(point[0]-p.middle[0])*normal[1]-(point[1]-p.middle[1])*normal[0] for p in (first,second)]

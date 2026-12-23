@@ -542,6 +542,14 @@ class FootDrivenTests(unittest.TestCase):
         still=next(t for t,p in rows if p.state[2]<=.05)
         self.assertTrue(.3<still<1.,still); self.assertTrue(.3<max(went)-went[0]<.9,max(went)-went[0])
 
+    def test_a_starting_player_sets_its_feet_behind_it(self):
+        rows=self._run(to=(90.,34.),at=9.,seconds=1.)
+        down=[getattr(b.gait,s).anchor[0]-b.position[0] for (_,a),(_,b) in zip(rows,rows[1:]) for s in ('left','right')
+              if getattr(a.gait,s).lift is not None and getattr(b.gait,s).lift is None]
+        # Footballers' first steps land about level with the hips, sprinters' .1-.2 m behind.
+        for x in down[1:3]: self.assertTrue(-.25<x<0,down)
+        self.assertGreater(rows[-1][1].state[2],3.1,down)
+
     def test_one_off_its_feet_does_not_stand_there(self):
         # Its feet a third of a metre to one side of it, it goes over that way until it steps under itself.
         aside=lambda g: replace(g,**{s:replace(getattr(g,s),anchor=(getattr(g,s).anchor[0],getattr(g,s).anchor[1]+.5)) for s in ('left','right')})
