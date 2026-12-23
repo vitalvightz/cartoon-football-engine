@@ -330,7 +330,7 @@ a change in how they are counted.
 
 | Step | What | Deletes (numbers from the table above) | What you'd see |
 |---|---|---|---|
-| ~~a~~ done | Eyes follow the head; remember where people were | 13, 14 | A bump from the blind side knocks him over |
+| ~~a~~ done | Eyes follow the head; remember where people were | 13, 14 | He is readier for a bump from the side he is watching |
 | a2 | Glances round on the neck, when it is safe | - | Checking his shoulder before the ball comes |
 | b | Simple guesses replace the perfect forecast for chases, each player for himself | 1, 3, 4, 5, 6, 7 | Overrunning a pass that dies |
 | c | Surprise, adjust, give up | One plan for the whole pass | Setting off, then pulling out |
