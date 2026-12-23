@@ -14,8 +14,11 @@ A football simulation that will become a game. The goal is realistic football, n
 ## What to fix
 
 - Fix what shows on the broadcast camera (not a close-up pro camera), or changes an outcome: who wins the ball, who falls, whether a tackle lands. Fix those even if the cause is tiny.
-- Minor imperfections, negligible numerical deviations and very rare edge cases are acceptable if fixing them costs disproportionate time, complexity or performance. Otherwise list them. Contact overlap up to 1 cm is fine if it changes no outcome and doesn't build up.
-- Weigh frequency, severity, visible realism, gameplay impact and computing cost. This never excuses recurring faults, major physical inaccuracies or meaningful regressions.
+- Minor imperfections, negligible numerical deviations and very rare edge cases are acceptable if fixing them costs disproportionate time, complexity or performance. Otherwise list them. Contact overlap guidelines (practical, not rigid numerical limits):
+  - Overlap up to 1 cm is generally acceptable.
+  - Brief overlap of 1–3 cm may also be acceptable where consistent with soft-tissue compression.
+  - Greater overlap during very rare, complex collisions may be documented and deferred if it has no meaningful visual or gameplay impact.
+- Weigh frequency, severity, visible realism, gameplay impact and computing cost. This never excuses recurring faults, major physical inaccuracies or meaningful regressions. Prioritise frequency, severity and consequences over numerical perfection.
 
 ## Code
 
