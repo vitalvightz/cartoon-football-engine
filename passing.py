@@ -123,7 +123,7 @@ def release_contact(initial, players, passer, receiver, ticks, clock, limits, su
     intended receiver is left out (their touch is the reception, raced elsewhere).
     """
     from ball import PHYSICS_DT
-    from physics_clock import trace_live_pass
+    from physics import trace_live_pass
     window=ticks*PHYSICS_DT
     speed=math.hypot(*initial.velocity)
     # Conservative candidate radius, including current speeds above the nominal cap.
@@ -177,7 +177,7 @@ def contest(initial, path, players, receiver, opponents, cue, jump_speeds, limit
     Time margin: seconds before the first opponent could touch the same path.
     A carrier who keeps the ball supplies their own arrival time instead.
     """
-    from physics_clock import earliest_reach
+    from physics import earliest_reach
     from ball import PHYSICS_DT
     if arrival is None:
         gap,at,plan=earliest_reach(initial,path,receiver,players[receiver],cue(receiver)[0],limits=limits,time_origin=clock,

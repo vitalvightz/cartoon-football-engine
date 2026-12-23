@@ -11,6 +11,12 @@ Use plugins selectively, only where a task needs them:
 - **Skill Creator:** reusable workflows where beneficial.
 - **Design:** visualisation and interface development.
 
+## Layout
+
+- `README.md` maps the code: where each topic lives and where to look when something is wrong. Read it first; keep it true.
+- Put new code in the file of its topic. In `body`, `ball`, `movement` and `physics` a file imports only from those listed above it in the package's `__init__.py`.
+- For a change that should alter nothing, use `tools/checks/same.py` before and after.
+
 ## Development and Validation
 
 - Prioritise physical realism, emergent behaviour and architectural consistency.

@@ -2,7 +2,7 @@ import sys as _sys; _sys.path[:0]=[__import__('os').path.dirname(__import__('os'
 # pilevar.py: the pile from 24 starts: fastest body part and when
 import sys,math; sys.argv=['x']; S=__import__('os').path.dirname(__import__('os').path.abspath(__file__)); sys.path[:0]=[__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))),S,S+'/../viz']
 from concurrent.futures import ProcessPoolExecutor
-import scenes,physics_clock as pc
+import scenes,physics as pc
 from dataclasses import replace
 def rows(v,off):
     p,q=scenes.pair(21.,34.,lean=.35)

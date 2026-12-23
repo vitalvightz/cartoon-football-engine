@@ -1,8 +1,8 @@
 import sys, json, time, os
 sys.path.insert(0, os.getcwd())
-import benchmark_batch4b_touch as t
+import benchmarks.benchmark_batch4b_touch as t
 from concurrent.futures import ProcessPoolExecutor
-import benchmark_batch4b_validation as v
+import benchmarks.benchmark_batch4b_validation as v
 CAP=int(os.environ.get('CAP','12'))
 
 CASES=[(kind,name,speed,angle,route,skill) for skill in (55,90) for kind,name,speed,angle,route in (

@@ -10,8 +10,8 @@ LEG_D=make(A_OLD,"""        lean=-math.atan2(sum(a*b for a,b in zip(shin_axis,(f
 """+A_OLD); LEG_D.__globals__['SW']=SW
 def series_D(rows,who='a',step=1,heel=True):
     out=[]; lo={}
-    X.pc.connected_leg=LEG_D; 
-    if heel: B.stance_pitch=stance_heel(math.radians(30))
+    on=[swap(pc,connected_leg=LEG_D)]+([swap(B,stance_pitch=stance_heel(math.radians(30)))] if heel else [])
+    for x in on: x.__enter__()
     try:
         for i,(t,pl,b) in enumerate(rows):
             p=pl[who]; g=p.gait
@@ -27,7 +27,8 @@ def series_D(rows,who='a',step=1,heel=True):
             if i%step: continue
             low={s:min(z.centre[2]-abs(z.axis[2] if z.axis else 0.)-z.radius for z in zs if z.zone==s+'_foot') for s in('left','right')}
             out.append(dict(t=t,ang=a,J=J,zs=zs,down=tuple(getattr(g,s).lift is None for s in('left','right')),lowf=low,swing=dict((s,v[0]) for s,v in SW.items()),facing=p.facing,pos=p.position,phase=g.phase))
-    finally: X.pc.connected_leg=BASE_LEG; B.stance_pitch=BASE_SP
+    finally:
+        for x in reversed(on): x.__exit__(None,None,None)
     return out
 if __name__=='__main__':
     import cycles as K, human

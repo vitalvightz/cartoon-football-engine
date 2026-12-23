@@ -72,7 +72,7 @@ A hand bends, tilts and twists at the wrist within measured ranges, has its own 
 
 ![Pelvis, waist and neck, before and after](images/fix_spine.jpg)
 
-**Pelvis, waist and neck** (`body.spine`, `body.shoulders_turn`, `physics_clock.use_neck`): the pelvis turns and tilts with the hips, the ribs turn against it with the arms (up to 43°), the back rounds when a player chooses to bend, and the head looks at the ball, leads a turn, and brings the ribs along past 50°. Ranges are measured (J Biomech 2018, S0021929018300356; JTSS 2023, 33042; Ford et al. 2013; Pontzer et al. 2009). Estimates: the eyes' first 20°, the neck's easy 50°, how far the head levels itself, and that the waist holds about 150 N m: an off-centre hit harder than that turns the shoulders square. An arm folds to a forearm bar only where the forearm reaches the rival; it used to hover short of one drifting away.
+**Pelvis, waist and neck** (`body.spine`, `body.shoulders_turn`, `physics.use_neck`): the pelvis turns and tilts with the hips, the ribs turn against it with the arms (up to 43°), the back rounds when a player chooses to bend, and the head looks at the ball, leads a turn, and brings the ribs along past 50°. Ranges are measured (J Biomech 2018, S0021929018300356; JTSS 2023, 33042; Ford et al. 2013; Pontzer et al. 2009). Estimates: the eyes' first 20°, the neck's easy 50°, how far the head levels itself, and that the waist holds about 150 N m: an off-centre hit harder than that turns the shoulders square. An arm folds to a forearm bar only where the forearm reaches the rival; it used to hover short of one drifting away.
 
 **Players of one height and weight** differ a little in how thick their limbs are, as men do: 3% in the thigh, 4% in shin and forearm, 5% in the upper arm (one standard deviation; ANSUR II), at most twice that, drawn once per player. Strength and pace have no say in it, except that weight already grows with strength.
 
@@ -114,7 +114,7 @@ The audit called 25-36° between shin and sole a fault. Part of that was the mea
 
 **The upper arm and trunk** (`body.UPPER_TAPER`, `GIRTH`). The arm is 33.5 cm round at the armpit and 27.7 at the elbow, the trunk 99.1 at the chest, 92.6 below it and 86.2 at the waist (1,774 men, ANSUR 1988); each narrows in those shares. The trunk is still four bars across the body, so it shows rolls between them.
 
-**A body right behind** (`physics_clock.turns_to_bar`). The shielder turns side-on as it comes, waist first (30° at most) and then the hips, stepping round, no further than its near forearm needs to bar it; coaches ask for about 45° and a bent arm. The arm folds ready before it touches; before, the hand was sent to a place behind the shoulder and flew up over the head. Running faster than 3 m/s it does not turn (an estimate).
+**A body right behind** (`physics.turns_to_bar`). The shielder turns side-on as it comes, waist first (30° at most) and then the hips, stepping round, no further than its near forearm needs to bar it; coaches ask for about 45° and a bent arm. The arm folds ready before it touches; before, the hand was sent to a place behind the shoulder and flew up over the head. Running faster than 3 m/s it does not turn (an estimate).
 
 **Falling with no foot down** (`body.swung`) the trunk turns against the swing of arms and legs, so that all of it together turns no more than it did: about 35° in a fall at 6 m/s. On the turf, or with a foot down, the ground holds it.
 

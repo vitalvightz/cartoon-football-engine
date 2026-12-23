@@ -1,11 +1,12 @@
 """Counterfactuals: re-pose the SAME simulated states with one cause removed at a time. No engine file is edited."""
 import inspect,math
 from skel import *
+from tests.swap import swap
 SRC_LEG=inspect.getsource(B.connected_leg)
 A_OLD="        pitch,roll=pitch+share*(given-pitch),roll*(1-share)\n"
 assert A_OLD in SRC_LEG
 def make(old,new,src=SRC_LEG):
-    ns=dict(B.__dict__); exec(compile(src.replace(old,new),'variant','exec'),ns); return ns['connected_leg']
+    ns=dict(B.connected_leg.__globals__); exec(compile(src.replace(old,new),'variant','exec'),ns); return ns['connected_leg']
 # A: the boot still wants its gait pitch, but the ankle joint limit is enforced (20 deg off the ground, 35 deg bearing weight)
 LEG_A=make(A_OLD,"""        lean=-math.atan2(sum(a*b for a,b in zip(shin_axis,(foot_forward or forward)[:2])),shin_axis[2])
         most=math.radians(35 if end[2]-ground<ankle_height(height)+.06*height and WEIGHT else 20)
@@ -41,9 +42,11 @@ class using:
     def __init__(s,which): s.w=which
     def __enter__(s):
         INNER[0]=LEG_A if 'A' in s.w else BASE_LEG
-        pc.connected_leg=leg_C if 'C' in s.w else INNER[0]
-        if 'B' in s.w: B.stance_pitch=stance_heel(math.radians(30))
-    def __exit__(s,*a): pc.connected_leg=BASE_LEG; B.stance_pitch=BASE_SP
+        s.on=[swap(pc,connected_leg=leg_C if 'C' in s.w else INNER[0])]
+        if 'B' in s.w: s.on.append(swap(B,stance_pitch=stance_heel(math.radians(30))))
+        for x in s.on: x.__enter__()
+    def __exit__(s,*a):
+        for x in reversed(s.on): x.__exit__(*a)
 def pose_series(name,who='a',which='',step=4,rows=None):
     rows=rows or cached(name)  # the engine's own movement, simulated before a variant is switched on
     out=[]
