@@ -341,3 +341,11 @@ def TOUCH(rating,speed=12.5,luck=(1.,1.,-1.,1.),secs=1.6):
 SCN.update({f'lone_touch_{r}':(f'First touch rated {r}: a hard pass, the same bad luck','Receiver','x',(lambda r=r:TOUCH(r)),-75,(-.3,.4)) for r in (40,70,95)})
 SCN.update(lone_stop=('Stopping from 25 km/h','P','x',lambda:SOLO(2.4,7.05,turn=0,to=(31.42,30.)),-90,0),lone_start=('Setting off from standing','P','x',lambda:SOLO(1.4,turn=0,to=(60.,30.)),-90,0),
  lone_cut60=('Cutting 60 degrees at 19 km/h','P','x',lambda:SOLO(1.8,5.2,turn=60,to=(46.,56.)),-60,0))
+def ROUND(v,standing=False):
+    """two running at each other, both meaning to go round; or one running into another who stands there unaware"""
+    half=1.1*v+1; a=PLAYER(20.,34.,v,0.,(24+half,34.),0.)
+    if standing: b=PLAYER(23.,34.,0.,0.,(23.,34.),0.); return far3(TEST.run_pair(a,b,3.6))
+    b=PLAYER(20+2*half,34.,-v,0.,(16.,34.),math.pi)
+    return far3(TEST.run_pair(*(replace(p,active=replace(p.active,yields=True)) for p in (a,b)),(2*half+2)/v/1.4))
+SCN.update(round_run=('Running at each other at 25 km/h: both go round','A','B',lambda:ROUND(7.),-60,(-.1,.9)),
+ knock_getup=('Runs into someone at 18 km/h; both go down and get up','Runner','Standing',lambda:ROUND(5.,True),-60,(-1.9,3.)))

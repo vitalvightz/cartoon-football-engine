@@ -540,7 +540,7 @@ Now one mechanism, `Reach(player, push, grip)` per arm (`PhysicalPlayer.arms`), 
 
 - Was: every tested hit above 3.5 m/s put the shielder down; strength was never checked against the joints; the feet answered a knock the moment it came, for everyone; a rescue step swung .2 s in any direction and could land .16 s after the hit; agility and reactions had no part in it.
 - Now:
-  - `body.leg_bears`: a planted leg pushes only as hard as its hip, knee and ankle can hold, fore-aft and sideways, from published joint strengths (hip 2.3, knee .5 by muscle and 1.3 by its ligaments, ankle .4 N m/kg sideways). Strength and tiredness scale the muscle part.
+  - `body.leg_gives` (was `leg_bears`): a planted leg pushes only as hard as its hip, knee and ankle can hold, fore-aft and sideways, from published joint strengths (hip 2.3, knee .5 by muscle and 1.3 by its ligaments, ankle .4 N m/kg sideways). Strength and tiredness scale the muscle part.
   - The body topples as a body with its own inertia, a pendulum 1.24 leg lengths long, not as a point (Massen & Kodde 1979, in Hof 2005).
   - `PhysicalPlayer.latency`: a knock not seen coming goes unanswered for .13 s, longer or shorter with the player's reactions (130 +- 20 ms, PMC7815571). One seen coming is answered at once.
   - Rescue steps swing .16 s forwards or back and .27 s sideways (McIlroy & Maki 1996), a tenth more or less for 25 points of agility (estimate). The balance attribute's own range is narrower for it, so nothing is counted twice.
@@ -885,10 +885,50 @@ Feet still land on their own side. With that dropped too, a shuffle covers 24% m
 Both with the bracing below switched in.
 
 - Arms: in none of the 16 movements were both flared alike. Knocked from its side, one arm goes out about 40 degrees and the other 20.
-- Going round someone (`yields`) does not work forwards: walking, jogging or running at one who stands in the way, it touched them 3 times of 3, and 9 of the 12 runs ended in a fall. It works sideways (1 of 3).
+- Going round someone (`yields`) did not work forwards; see "Going round people" below.
 
 ### Bracing in every direction, not in yet
 
 Commit 49ec206 (reverted) sets a player for a push from any side: `side` is gone, its own step no longer counts against its stance, the foot the push will be held on goes first, feet that already hold a push are not set again, and one that is holding is not lifted. Holds 450 N from in front and behind (375 before) and 525 from the side; 6 of 60 knocks it sees coming fell it (14 before). Knocks it does not see fell it as often as on `Mainn`.
 
 Not in because players leaning on each other come out worse: the stronger no longer wins a long push, a running shove moves nobody further than a standing one, and one who sees a hit from behind is moved further than one who does not. None of its edits does that alone.
+
+### Stopping and cutting
+
+Measured with the connected body on, the ball far off, 8 starting moments each.
+
+| Stop from 25 km/h | Before | Now |
+|---|---|---|
+| Rating 50 | 2.25 m/s², 3.07 s, 15.3 m | 3.69 m/s², 1.91 s, 9.0 m |
+| Rating 90 | not measured | 4.74 m/s², 1.64 s, 8.6 m |
+
+- What a planted leg gives comes from one solved pose (`leg_gives`): its joints' strength, the grip and the line from foot to body. A runner may tip past its feet as it pushes, a walker or one who stands may not.
+- Gentle bends of 10 and 30 degrees at 18 to 30 km/h: no fall in 48. `Mainn` fell in 2 of 24 at 27 to 30 km/h.
+- A braking walker took itself to be standing while its back foot was past the end of its stride, so its legs slid apart until it fell. It lifts that foot now.
+- Time: 1.45 ms a player a tick for stops and cuts, 1.54 before.
+
+### Getting up
+
+One who sat up from its back had its legs held as the stride has them up to three times over (`held` in `physics/zones.py`), and its knees went through each other: 61 m/s. Now 18 m/s, no faster than the fall itself. Two of three speeds tried still reach 21 to 22 m/s for a tick, during the fall.
+
+### Going round people
+
+Those sent to a place (`yields`: support, shape, cover) keep clear of everyone they have seen. Each picks the velocity nearest the one it wants that takes it past them all, and looks again .3 s later (after Moussaid et al. 2011). One sent at the ball or a man does not. While it steers out of a crash it does not brace for it: set for both, it put its feet behind it and fell.
+
+Falls in 18 runs each (walk, jog, run, 25 km/h, sideways, backwards; 3 offsets):
+
+| | Meaning to go round | Not |
+|---|---|---|
+| Both, at each other | 0 | 16 |
+| Someone standing | 0 | not measured now |
+| Someone walking across | 1 (sideways) | not measured now |
+| Two standing side by side | 2 (25 km/h) | not measured now |
+
+Moving backwards it still touches whoever stands there: it does not see them. With 22 players on the turf it costs 3% (5.09 against 4.96 ms a player a tick). Matches do not change while the connected body is off.
+
+### Open after this work
+
+- One who is hit while its back foot is in the air gives up about a metre: two of 8 starts for a braced shielder, .27 m on average (`Mainn` .13).
+- Strength hardly affects a standing shove.
+- Starts are slow (5 m in about 1.6 s at 65) and cuts stand taller than real ones.
+- With two bodies in contact a tick costs about half as much again as on `Mainn`. That is the solver that keeps bodies out of each other, and only runs with the connected body on.
