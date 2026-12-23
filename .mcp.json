@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "asta": {
+      "type": "http",
+      "url": "https://asta-tools.allen.ai/mcp/v1"
+    }
+  }
+}
