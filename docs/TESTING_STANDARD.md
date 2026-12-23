@@ -5,26 +5,36 @@ validation. This is the one shared reference; `CLAUDE.md` points here.
 
 ## Attribute reference scales
 
-Technical, physical and mental attributes are rated on separate scales. These
-anchors are initial; refine them where credible research allows.
+Ratings compare **footballers with footballers**, one attribute at a time. 65 is the
+middle professional and 99 is the best in the world game at that one thing. Other
+sports show what lies beyond the scale; they do not set it. Technical, physical and
+mental attributes are rated separately.
 
-| Rating | Technical | Physical | Mental |
-|---|---|---|---|
-| 99 | Human performance ceiling | Human performance ceiling | Exceptional football cognition |
-| 90 | World-class | Elite athletic ability | Elite football intelligence |
-| 80 | Top-flight professional | Excellent athletic ability | Excellent decision-making |
-| 70 | Good professional | Highly athletic | Strong football intelligence |
-| 65 | Average professional | Well-trained athlete | Good decision-making |
-| 50 | Strong semi-professional | Moderately trained athlete | Competent decision-making |
-| 40 | Average semi-professional | Recreational athlete | Developing football intelligence |
-| 30 | Competitive amateur | Average healthy adult | Basic football understanding |
-| 20 | Recreational player | Below-average physical ability | Limited football understanding |
-| 10 | Beginner | Very low physical ability | Minimal football understanding |
-| 1 | Minimum technique | Minimum modelled capability | Minimum modelled capability |
+| Rating | Professionals this good or better | Technical | Physical | Mental |
+|---|---|---|---|---|
+| 99 | the best one or two alive | best in the world at it | fastest, strongest... in football | best reader of the game at it |
+| 95 | about 1 in 1000 | world-class specialist | exceptional even among internationals | exceptional |
+| 90 | 1 in 50 | elite | elite footballer | elite |
+| 85 | 1 in 20 | a clear strength in a top league | clearly quicker, stronger... than team-mates | clear strength in a top league |
+| 80 | 1 in 7 | good for a top league | very good professional | very good |
+| 75 | 1 in 4 | usual starter in a top league, in his role's skills | good professional | usual starter in a top league |
+| 70 | 1 in 3 | usual second-tier starter | above the middle professional | usual second-tier starter |
+| 65 | half | average professional | average professional | average professional |
+| 60 | 3 in 4 | usual fourth-tier starter | slower or weaker professional | usual fourth-tier starter |
+| 50 | nearly all | strong semi-professional | active student, recreational player | competent |
+| 40 | | average semi-professional | occasional player | developing |
+| 30 | | competitive amateur | average healthy adult | basic understanding |
+| 20 | | recreational player | below-average adult | limited |
+| 10 | | beginner | very low | minimal |
+| 1 | | minimum technique | least the model handles | least the model handles |
 
-The table above is the fallback. Where an attribute has its own scale below, use
-that. A measured capability beats competitive level, and no attribute is implied
-by another: a weightlifter may be 95 strength and 20 dribbling.
+The shares are a judgement: from 65 up they sit close to how EA FC spreads its ratings (see
+"Football Manager and EA FC"), below 65 they follow measured sprint and jump percentiles. A real professional can sit far below 50 in an attribute his role
+does not need: a centre-back's finishing, or a slow playmaker's pace.
+
+Where an attribute has its own scale below, use that. A measured capability beats
+competitive level, and no attribute is implied by another: a weightlifter may be 99
+strength and 20 dribbling.
 
 ### What kind of rating each attribute is
 
@@ -39,34 +49,45 @@ by another: a weightlifter may be 95 strength and 20 dribbling.
 
 ### Physical scales
 
-Adult men. **Bold** = measured in the group named below; the choice of rating for
-that group is still a judgement. Everything else is interpolated or estimated:
-never use a plain number as a benchmark's expected value.
+Adult men. **Bold** = measured in footballers or the group named below; the rating
+given to that group is still a judgement. Everything else is provisional, either
+between measured points or worked out from a group's mean and spread using the shares
+in the first table: never use a plain number as a benchmark's expected value.
 
-| Rating | Top speed m/s (flying 10 m, s) | 20 m from first movement, s | 5 m / 10 m through gates, s | Leg force N/kg | Horizontal push N/kg | Jump cm (take-off m/s) | VO2max ml/kg/min | Yo-Yo IR1 m | Ball speed m/s |
-|---|---|---|---|---|---|---|---|---|---|
-| 99 | **12.3** (0.81) | 2.85 | 0.90 / 1.52 | 50 | 20 | 62 (3.5) | 85 | 3400 | 36 |
-| 90 | 9.9 (1.01) | **3.14** | 0.95 / 1.62 | 44 | 15 | 52 (3.2) | 71 | 2900 | 34 |
-| 80 | 9.4 (1.06) | 3.27 | 0.98 / 1.68 | **40.9** | 12.5 | **46** (3.0) | 67 | 2550 | 32 |
-| 70 | 8.9 (1.12) | **3.38** | 1.02 / 1.73 | **36.7** | 11 | 42 (2.9) | 64 | **2300** | **30** |
-| 65 | 8.8 (1.14) | **3.42** | **1.03 / 1.75** | **35.5** | **10.1** | **40** (2.8) | **62** | **2130** | 29 |
-| 60 | 8.5 (1.18) | **3.50** | 1.05 / 1.79 | **33.1** | 8.8 | 38 (2.7) | 58 | **1890** | 28 |
-| 50 | 7.9 (1.27) | **3.67** | **1.09 / 1.87** | **28.3** | **6.2** | **37** (2.7) | 53 | **1340** | 26 |
-| 40 | 7.4 (1.35) | 3.85 | 1.13 / 1.96 | 26 | 5.6 | 32 (2.5) | 50 | 1050 | 24 |
-| 30 | 6.8 (1.47) | 4.1 | 1.19 / 2.07 | 24 | 5.0 | 28 (2.3) | **47** | 800 | 21 |
-| 20 | 6.2 (1.61) | 4.4 | 1.27 / 2.2 | 21 | 4.2 | 23 (2.1) | 41 | 600 | 18 |
-| 10 | 5.5 (1.82) | 4.9 | 1.4 / 2.45 | 18 | 3.4 | 17 (1.8) | **35** | 350 | 15 |
-| 1 | 4.8 (2.1) | 5.5 | 1.6 / 2.8 | 14 | 2.5 | 10 (1.4) | 25 | 100 | 12 |
+| Rating | Top speed, best 10 m average, m/s | Top speed, tracked peak, m/s | 20 m from first movement, s | 5 m / 10 m through gates, s | Leg force N/kg | Horizontal push N/kg | Jump cm (take-off m/s) | VO2max ml/kg/min | Yo-Yo IR1 m | Ball speed m/s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 99 | 10.2 | **10.5** | 3.15 | 0.93 / 1.57 | 46.5 | 15.7 | 58 (3.4) | 76 | 3500 | **36** |
+| 95 | 9.9 | 10.3 | 3.19 | 0.95 / 1.60 | 45 | 15 | 55 (3.3) | 74 | 3250 | **35** |
+| 90 | 9.6 | 10.0 | 3.25 | 0.97 / 1.63 | 42 | 13.4 | 50 (3.1) | 70 | 2950 | 33.5 |
+| 85 | **9.4** | 9.8 | 3.27 | 0.98 / 1.65 | 40.7 | 12.7 | **47** (3.0) | 68 | 2750 | 32.5 |
+| 80 | 9.2 | 9.6 | 3.31 | 1.00 / 1.68 | 38.8 | 11.8 | 44 (2.9) | 66 | 2550 | 31.5 |
+| 75 | **9.1** | 9.4 | 3.35 | 1.01 / 1.71 | 37.7 | 11.2 | **42** (2.9) | 65 | 2400 | 30.5 |
+| 70 | 8.95 | 9.3 | **3.38** | 1.02 / 1.73 | **36.7** | 10.7 | 40 (2.8) | 63.5 | **2300** | **30** |
+| 65 | **8.8** | **9.15** | **3.42** | **1.03 / 1.75** | **35.5** | **10.1** | **39** (2.8) | **62** | **2130** | 29 |
+| 60 | 8.5 | 8.8 | **3.50** | 1.05 / 1.79 | **33.1** | 8.8 | 38 (2.7) | 58 | **1890** | 28 |
+| 50 | 7.9 | 8.2 | **3.67** | **1.09 / 1.87** | **28.3** | **6.2** | **37** (2.7) | 53 | **1340** | 26 |
+| 40 | 7.4 | 7.7 | 3.85 | 1.13 / 1.96 | 26 | 5.6 | 32 (2.5) | 50 | 1050 | 24 |
+| 30 | 6.8 | 7.1 | 4.1 | 1.19 / 2.07 | 24 | 5.0 | 28 (2.3) | **47** | 800 | 21 |
+| 20 | 6.2 | 6.4 | 4.4 | 1.27 / 2.2 | 21 | 4.2 | 23 (2.1) | 41 | 600 | 18 |
+| 10 | 5.5 | 5.7 | 4.9 | 1.4 / 2.45 | 18 | 3.4 | 17 (1.8) | **35** | 350 | 15 |
+| 1 | 4.8 | 5.0 | 5.5 | 1.6 / 2.8 | 14 | 2.5 | 10 (1.4) | 25 | 100 | 12 |
+
+Beyond the football scale, for reference only: Bolt's peak 12.32 m/s [1];
+championship 100 m sprinters 11.39 ± .33 [2]; trained sprinters 3.14 s over 20 m and
+40.9 N/kg, about 99 and 85 here [3]; weightlifters 47.5 N/kg, just past 99 [3];
+elite volleyball players jump 52 cm with arms, no higher than footballers without [8].
 
 The two sprint columns start their clocks differently and must not be mixed.
 
-- **Sprint speed.** 99 is Bolt's peak, 12.32 m/s [1]. World-championship and
-  Olympic 100 m sprinters peak at 11.39 ± 0.33 (n 82) and the slower third at
-  11.02, about 95 on this scale [2]. The 50 to 90 values follow the theoretical
-  top speeds of students 8.26, semi-professional footballers 8.89,
-  professionals 9.17, internationals 9.25 and trained sprinters 10.3 [3], less
-  about 4% for speed actually reached. Check: Norway's national footballers cover
-  30–40 m at 8.9 m/s [4].
+- **Sprint speed.** Two definitions that must not be mixed. *10 m average*: Norwegian
+  professionals over 30–40 m (n 628), 10th, 25th, 50th, 75th, 90th, 95th and 99th
+  percentiles 8.36, 8.55, 8.81, 9.10, 9.30, 9.43, 9.71 [39]. The national team averages
+  8.9 [4]. *Tracked peak*: 20 Portuguese top-division players 9.1 ± .4 in matches [40];
+  195 Serie A players 9.2 ± .4 in a timed 30 m test, centre-backs 9.0 and full-backs 9.4
+  [41]. The top end is football's own: the fastest Premier League player since 2020/21 ran
+  10.38 (21st fastest 10.18) [42], the Bundesliga record is 10.32 [43] and the fastest found
+  in Champions League tracking is 10.53 [44]. One tracked peak can be a measuring error, so
+  99 is good to about ± .2.
 - **Acceleration.** The 20 m times are of the same groups (SD .08–.18) [3]. 5 m and
   10 m at 65 are B1 and B2; 5 m at 50 is sports students, 1.09 ± .08 (Altmann
   2015, 0.3 m start); recreationally trained men agree, 1.10 ± .07 and 1.87 ± .11 at
@@ -76,12 +97,14 @@ The two sprint columns start their clocks differently and must not be mixed.
 - **Strength** has five parts; name the one a test needs:
   1. *Relative strength*: leg force per kg from loaded jumps (students 28.3,
      semi-professionals 33.1, professionals 35.5, internationals 36.7, sprinters
-     40.9, weightlifters 47.5 ± 2.6, about 95) [3]. The same weightlifters'
+     40.9, weightlifters 47.5 ± 2.6) [3]. Professionals spread ± 3.2 (n 18), which
+     sets 75 and up. The same weightlifters'
      sprint is a student's (3.63 s), so strength does not imply pace.
   2. *Pushing force*: a fixed push from a sprint-start crouch, professional youth
      footballers 10.1 ± 1.6, active students 6.2 ± .9 N/kg [5]. Rugby players
      alone on a scrum machine average 1000–2000 N, very roughly 10–20 N/kg [6];
-     that is a lower, stronger posture, so 99 is only a guide.
+     that is a lower, stronger posture, so it does not set 99, which comes from the
+     youth players' spread.
   3. *Absolute force* = relative × body mass.
      Trained regional amateurs matched to second-division professionals in size and
      training squat 8% less per kg (1.93 against 2.09, 72 each) [35], like the 7%
@@ -91,15 +114,20 @@ The two sprint columns start their clocks differently and must not be mixed.
 
   So a 60 kg player at 10.1 N/kg pushes 606 N and loses to an 85 kg player at
   8.8 N/kg, 748 N, who has the lower rating.
-- **Jumping.** Countermovement jump, hands on hips. Professionals 38–41;
-  professional keepers 46 (Belgium) and 49 (Croatia) [7]; active students 36.9 ± 3.1 [5]. Squat jumps rise
+- **Jumping.** Countermovement jump, hands on hips. Professionals 38–41. Norwegian
+  professionals (n 411), 10th to 99th percentile as above: 33.3, 35.7, 38.7, 42.0, 45.2,
+  47.0, 52.1 [39]. Professional keepers 46 (Belgium) and 49 (Croatia) [7], about 84 to 89;
+  active students 36.9 ± 3.1 [5]. Squat jumps rise
   29, 33, 35, 38 cm from student to international [3]. Arms add a lot: elite
   volleyball players 37.9 without, 52.2 with [8]. Always state arms and run-up.
   Jump height does not separate professional levels: Norway's national team 39.4,
   first division 39.0, second 38.8; third to fifth 36.7 (SD 4–5) [30]. Nor did it
-  separate the professionals and amateurs of [35] (45.9 and 44.5).
+  separate the professionals and amateurs of [35] (45.9 and 44.5). Broadcast figures
+  such as Ronaldo's 2.93 m are the height of the head, not of the jump.
 - **Stamina.** VO2max of 62–64 is typical of professionals and does **not** separate
-  their levels (n 1545) [9]; prefer Yo-Yo distance. Pooled over 248 studies, men: internationals 2302 ± 509,
+  their levels (n 1545) [9]; prefer Yo-Yo distance. Samples disagree: 195 Serie A
+  players average only 55–58 ± 4 by role [41]. 75 and up add a spread of about 4 to 62.
+  Yo-Yo pooled over 248 studies, men: internationals 2302 ± 509,
   professionals 2126 ± 456, national level 1891 ± 466, amateur footballers 1743 ±
   529 (about 57), recreational 1339 ± 534, inactive 706 ± 584 (about 25) [29]. The
   spread inside a level is wider than the step between levels, so one player may sit
@@ -107,6 +135,8 @@ The two sprint columns start their clocks differently and must not be mixed.
   25 (47.4 and 35.4, cycling, which reads lower than running) [11].
 - **Shot power.** Maximal instep, still ball: under-19 club players 30.2 ± 2.1 [12],
   seven players 28.6–34.5 [13], under-20s 27.4 ± 4.5 [14]; reviews span 18–35 [15].
+  The hardest Bundesliga goals each season are tracked at 35–36 (125–130 km/h) [43];
+  claims of 180–210 km/h come from old broadcasts and are not used.
   Aiming costs about 15% [13]. Students
   with no real football experience reach only 17.2 ± 2.9, college players 24.5 ± 3.3
   in the same laboratory [34]. That gap is `technique`, not leg power: do not rate
@@ -118,7 +148,8 @@ The two sprint columns start their clocks differently and must not be mixed.
   review [38]). Male footballers of unstated level: 2.37 ± .11, deficit .44 ± .09
   [32]. German juniors: top league 2.20 ± .09, lowest league 2.60 ± .14 [33]; their
   10 m times differ by .07 s and the turns by .40, so turning separates players far
-  better than sprinting. The run-up (5 to 15 m) changes the time; match it.
+  better than sprinting. Provisional top end: about 2.10 s at 90 and 2.0 at 99, two and
+  three spreads of one level. The run-up (5 to 15 m) changes the time; match it.
   Stopping: Lin 4.87 ± .70 (B3); university players 4.39 ± .63 from 7.2 m/s, academy
   4.33 ± .41 from 8.1 m/s (PMC12913331). Quick accelerators lose *more* time turning
   (Loturco 2019), so never infer agility from pace.
@@ -133,26 +164,27 @@ The two sprint columns start their clocks differently and must not be mixed.
 
 ### Goalkeeping scales
 
-| Rating | 99 | 90 | 80 | 70 | 65 | 60 | 50 | 40 | 30 | 20 | 10 | 1 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Signal to start of the dive, ms | 185 | **211** | 215 | 222 | 225 | 230 | 235 | 242 | 250 | 270 | 300 | 350 |
+| Rating | 99 | 95 | 90 | 85 | 80 | 75 | 70 | 65 | 60 | 50 | 40 | 30 | 20 | 10 | 1 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Signal to start of the dive, ms | 165 | 170 | 180 | 188 | 195 | 201 | 206 | **211** | 215 | 223 | 232 | 245 | 270 | 300 | 350 |
 
-- **Reflexes.** Ten elite keepers began the dive 211 ± 25 ms after one of four lights
-  came on, by force plate [28]. Only that value is measured. Ordinary people press a
-  button at a flash in 218 ± 20 ms [19], so people differ little and the scale is
-  shallow. A real shot is harder to read than a light. An earlier dive is
-  anticipation, not reflexes.
+- **Reflexes.** Ten keepers began the dive 211 ± 25 ms after one of four lights
+  came on, by force plate [28]. The paper calls them elite, but two played in the Dutch top
+  division, six in the second and two in the under-17 league, mean age 18: average
+  professionals at best, so 65, not 90 as an earlier version had it. The rest is
+  provisional: the top end counts most of their spread as real difference between keepers.
+  Ordinary people press a button at a flash in 218 ± 20 ms [19], a smaller movement. A
+  real shot is harder to read than a light. An earlier dive is anticipation, not reflexes.
   **Do not use** the 250–260 ms (senior) and 300–320 ms (youth) of [18]: that clock
-  stops when the ball passes the keeper, so it is not a reaction time. An earlier
-  version of this scale did.
-- **Diving.** One anchor: the same ten keepers at 90 (B7) [28]. Light to ball 1.22–1.29
-  s, of which the dive is .99–1.08. Peak body speed, from momentum and mean mass: high
-  balls about 3.4 m/s sideways and 1.7 up; low balls 4.1 and .4. The paper's 2.7
+  stops when the ball passes the keeper, so it is not a reaction time.
+- **Diving.** One anchor: the same ten keepers, so 65 (B7 still records 90) [28]. Light to
+  ball 1.22–1.29 s, of which the dive is .99–1.08. Peak body speed, from momentum and mean
+  mass: high balls about 3.4 m/s sideways and 1.7 up; low balls 4.1 and .4. The paper's 2.7
   sideways and 3.1 up are the far leg's *share*, counted before the other leg and with
   only half of gravity taken off: not a take-off speed (see "Where the game and the
   evidence disagree"). Its table gives 2.0 and 2.4 for the same share, unexplained.
   Under-19 first keepers reach a hung ball in 1.21–1.38 s, substitutes 1.24–1.44,
-  under-14s 1.39–1.59 (Knoop, in PMC12551121). Other ratings are provisional.
+  under-14s 1.39–1.59 (Knoop, in PMC12551121). No measurement of a top keeper was found.
 - **Handling**: share of shots held, spilled and parried at matched ball speed,
   distance and reach. **Keeper positioning**: distance from the best spot for the
   ball's position when the shot is struck. **Kicking**: distance, and miss from the
@@ -160,7 +192,9 @@ The two sprint columns start their clocks differently and must not be mixed.
 
 ### Technical criteria
 
-Ratings keep the general technical column. Judge each attribute by its own
+Ratings keep the general technical column: the level a player shows in *that* skill, not
+his club's. 95–99 needs a specialist, not a complete player: a full-back may cross at 95
+and finish at 45. Judge each attribute by its own
 measure, at a fixed distance, ball speed and pressure. Numbers are reference points
 at the level tested, not a scale.
 
@@ -187,6 +221,7 @@ and 20.6 m/s) [20]. Always report accuracy with speed.
 ### Mental criteria
 
 No study found converts these to a number, so they keep the general mental column.
+FM and EA FC scores for them follow reputation (below), so they are weak evidence too.
 Experts are more accurate and quicker at reading play (42 studies) [23], but
 laboratory percentages must not be used as match success rates.
 
@@ -210,7 +245,10 @@ not a scale.
 ### Behaviour and hidden attributes
 
 These say how much or how often, at any standard. A Sunday player can be 99
-aggression. Judge a behaviour against others in the same role.
+aggression. Judge a behaviour against others in the same role. The shares in the first
+table do not apply: 50 is the middle of the behaviour. In a sample of 42–50 FM27 players
+the typical value was 12 of 20 (58 here) for most hidden attributes, 13 for
+professionalism, 9 for dirtiness and 8 for injury proneness [46].
 
 | Attribute | 1 | 50 | 99 |
 |---|---|---|---|
@@ -238,6 +276,63 @@ aggression. Judge a behaviour against others in the same role.
 - **Stored scale.** In the code every hidden attribute except `pressure` is 1–20.
   Convert with stored = 1 + 19 × (rating − 1) / 98: 1 → 1, 50 → 10.5, 99 → 20.
 
+### Football Manager and EA FC
+
+Both games are opinion, not measurement: club researchers score FM from 1 to 20, reviewers
+score EA from 1 to 99. They show how football people spread ability between players, so they
+inform the shares in the first table and nothing in bold. Individual attributes only; no
+overall ratings. Figures are our own counts: EA from FIFA 23 (January 2023, the newest open
+copy, 18,127 men) [45], FM from a public copy of the FM27 database (18,188 men with every
+attribute filled in) [46]. Role skills count only players in that role.
+
+Typical regular (median), by English division, tier 1 to 4:
+
+| Attribute | EA FC | FM (of 20) |
+|---|---|---|
+| pace | 73, 70, 68, 68 | 14, 13, 12, 11.5 |
+| strength | 73, 72, 70, 68 | 13, 12, 12, 10 |
+| stamina | 74, 71, 71, 70 | 14, 13, 13, 13 |
+| jumping | 73, 71, 71, 70 | 12, 12, 11, 9.5 |
+| finishing (strikers) | 79, 71, 65, 62 | 14, 13, 13, 13 |
+| passing (midfielders) | 79, 71, 66, 63 | 14, 13, 12, 12 |
+| dribbling (wide players) | 82, 72, 66, 62 | 15, 13, 12, 12 |
+| tackling (defenders) | 78, 69, 64, 60 | 14, 13, 12, 12 |
+| composure | 76, 65, 61, 58 | 13, 12, 11, 11 |
+| decisions | not rated | 13, 12, 11, 10 |
+| goalkeeper reflexes | 81, 70, 66, 62 | not compared |
+
+- **League says much about skill and little about the body.** From tier 1 to 4 EA drops 16–20
+  points in role skills and 3–5 in physical ones. Research agrees for jumping and VO2max. So never
+  set a physical rating from a player's league.
+- **The top is rare, but reachable.** EA's 99th percentile is 90 for physical attributes and
+  82–86 for most skills. Players at 95 or more: pace 9, strength 6, balance 5, finishing
+  0. FM gives a 20 to between 0 and 5 players in most attributes. The best sit at 90–97 in
+  EA, never 99; here the best footballer measured may be 99.
+- **Converting.** Matching the two spreads, a rating here is about 5.2 × the FM value: 12 → 62, 14 → 73,
+  16 → 83, 18 → 94, 20 → 99 (the cap). EA values carry over roughly as they are, less about 3 for
+  physical attributes, whose middle is 68. Use this to suggest a rating, never to set an
+  expected result. Stored hidden attributes keep their own formula, above.
+- **Independence.** EA has 108 players with strength 88 or more and pace under 50. Pace barely
+  relates to composure (.09) or strength (−.23), nor FM's to decisions (−.21). Pace and
+  acceleration do go together (.86 EA, .60 FM). EA's composure follows the overall rating
+  (.81): fame leaking into the score, not evidence that good players are calm.
+- **How far to trust them.** Against tracking from ten Australian league matches, sprint speed
+  correlates .38 with EA and .33 with FM, and stamina with almost nothing [47].
+
+| Question | Research | EA FC | FM | Decision here |
+|---|---|---|---|---|
+| Is 99 pace a sprinter's? | fastest footballers 10.4–10.5 m/s, sprinters 11.4 | best 97 | best 19 | the fastest footballer |
+| Do better leagues have fitter players? | jump and VO2max no; Yo-Yo and sprint slightly | slightly | clearly (strength 13 to 10) | follow research |
+| Middle professional | the measured means | 67–69 physical, about 62–68 skills | 12 | 65 |
+| Are strikers' levels far apart in finishing? | not measured | far (79 to 62) | close (14 to 13) | EA's spread, provisional |
+| Is aggression an ability? | no | counted in the Physical score | separate, not better or worse | behaviour |
+| Aggression and dirtiness | not measured | no dirtiness | related, .66 (48 players) | separate, may lean together |
+| Mental skill numbers | none | follow reputation | wide spread | judgement, provisional |
+
+What changed from the earlier scale: 99 in pace fell from Bolt's 12.3 to 10.5 m/s, and
+the top of strength, push, jump and VO2max came down with it. The keepers of [28] moved from
+90 to 65. The middle (50 to 70) barely moved, because it was already made of footballers.
+
 ### Sources
 
 Read in the original: 1 Štuhec 2023 10.3390/bioengineering10111254; 2 Healy 2019 10.1016/j.jshs.2019.10.002; 3 Jiménez-Reyes 2018 10.7717/peerj.5937
@@ -253,7 +348,16 @@ Reviews, read for their summaries: 6 Martin 2020 10.1186/s13102-020-00174-z;
 7 White 2018 10.1007/s40279-018-0977-2; 15 Kellis 2007 PMC3786235; 23 Mann 2007
 10.1123/jsep.29.4.457; 29 Schmitz 2018 10.3389/fphys.2018.00870 (figure 2); 38
 Asimakidis 2025 10.1519/ssc.0000000000000894.
-Tables read, text not: 30 Haugen 2013 10.1123/ijspp.8.2.148.
+Tables read, text not: 30 Haugen 2013 10.1123/ijspp.8.2.148; 39 Haugen 2014
+10.1123/ijspp.2013-0121 (table 1).
+Read for the numbers used: 40 PMC11167479; 41 Physiological benchmarks in elite football, 2025,
+Sports 13:181 (table 1).
+League and tracking figures, not peer-reviewed: 42 premierleague.com, top speeds since
+2020/21; 43 bundesliga.com and ligalive.net, top speeds and shot speeds; 44 CIES Football
+Observatory, Champions League speeds.
+Game data, opinion: 45 open-data-benchmarks/fifa-football-players-attributes-dataset on Hugging
+Face (CC BY 4.0); 46 fm27database.wiki, December 2026, unofficial; 47 T. Aston, "The impossible
+task of rating footballers", 2025, a blog.
 Abstract only; read the paper before using it as a benchmark: 9 Tønnessen 2013
 10.1123/ijspp.8.3.323; 12 Ižovská 2016
 10.7752/jpes.2016.02070; 13 Andersen 2011 10.1111/j.1600-0838.2009.01024.x; 14
@@ -371,14 +475,14 @@ Read from the code, not simulated. Nothing was changed.
 
 | What | Game now | Evidence | Recommended later |
 |---|---|---|---|
-| Keeper dive, high ball, 90 | 2.6 m/s sideways, 3.0 up | whole body about 3.4 and 1.7 [28] | flatter and faster; correct B7 first (below) |
-| Keeper dive, low ball, 90 | 3.7 sideways, 1.9 up | about 4.1 and .4 [28] | flatter |
-| Keeper reaction | 250 ms at 50, 220 at 65, 170 at 90, 152 at 99 | 211 ± 25 at 90 [28] | right in the middle; make the scale shallower, so the best are not so quick |
-| Pushing force | 7.4 N/kg at 50, 9.0 at 65, 12.8 at 99 | 6.2 and 10.1 | steeper; see B4, where strength 75 pushes only 12% more than 30 |
-| Top speed at 99 | 10.6 m/s; 8.1–10.2 from 50 to 90 agrees within 4% | 12.3 | decide whether 99 means the best human or the best footballer |
+| Keeper dive, high ball, 65 | 2.4 m/s sideways, 2.7 up | whole body about 3.4 and 1.7 [28] | flatter; the total speed is nearly right (3.6 against 3.8). Correct B7 first (below) |
+| Keeper dive, low ball, 65 | 3.4 sideways, 1.7 up | about 4.1 and .4 [28] | flatter |
+| Keeper reaction | 250 ms at 50, 220 at 65, 170 at 90, 152 at 99 | 211 ± 25 at 65 [28]; above that nothing measured | right at 65; perhaps 10 ms quick at the top and 25 slow at 50, but those are estimates: leave it |
+| Pushing force | 7.4 N/kg at 50, 9.0 at 65, 12.8 at 99 | 6.2 and 10.1; about 15.7 at 99, estimated | steeper; see B4, where strength 75 pushes only 12% more than 30 |
+| Top speed | 8.1 m/s at 50, 8.9 at 65, 10.2 at 90, 10.6 at 99 | tracked peak 8.2, 9.15, 10.0, 10.5 | none: settled in the game's favour, within 3% |
 | Weakest balance | recovers .88 of a young adult's lean at 1 | older men .74, older women .53 | lower the floor; 30 already matches |
 | Hidden attributes | 1–20 except `pressure` | one 1–99 scale asked for | convert on reading, or store 1–99 |
-| Ratings filled in for players (`players.py`) | each starts from a few others, then strays about 10 points: acceleration from pace, aggression from dirtiness, bravery from ambition and big matches | separate abilities and behaviours | loosen the links the evidence does not support, aggression and dirtiness first |
+| Ratings filled in for players (`players.py`) | each starts from a few others, then strays about 10 points: acceleration from pace, aggression from dirtiness, bravery from ambition and big matches | FM27: pace and acceleration .60, aggression and dirtiness .66, bravery and big matches .50, bravery and ambition .20 [46] | loosen bravery from ambition; the others are fair |
 | Braking | follows acceleration | measured separately | keep noted; no new attribute |
 
 Jump height looks right once arms are counted: standing, 65 gives 50 cm, against 40
@@ -393,7 +497,8 @@ None was changed, and none explains away a failure.
 - **B3:** all 50. The study does not state the players' standard; still provisional.
 - **B4:** 30 holds (untrained young men); keep.
 - **B5, B6:** 30 holds for healthy adults.
-- **B7: the expected value is the wrong quantity.** 2.7 and 3.1 m/s are the far leg's
+- **B7: the rating is too high and the expected value is the wrong quantity.** The keepers
+  are 65, not 90 (see "Goalkeeping scales"). 2.7 and 3.1 m/s are the far leg's
   share of the push, but the test and the game use them as the launch of the whole
   body. The same paper's momentum gives about 3.4 sideways and 1.7 up. 3.1 up would
   lift the body's centre .49 m, 1.7 lifts it .15 m. `PUSH_FLAT` in `movement/jump.py`
