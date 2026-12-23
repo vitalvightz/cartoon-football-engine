@@ -26,4 +26,4 @@ if __name__=='__main__':
         bad=0
         for n,o in e.map(one,SC):
             for k,c,p in o: bad+=c; print(n,k,'frames',c,p)
-        print('frames over 20 m/s:',bad,'in',len(SC),'scenes')
+        print('frames over 72 km/h (20 m/s):',bad,'in',len(SC),'scenes')

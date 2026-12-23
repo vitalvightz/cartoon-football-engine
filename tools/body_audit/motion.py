@@ -37,5 +37,5 @@ def one(n):
 if __name__=='__main__':
     with Pool(4) as p:
         for n,top,sl,ov,r,_ in p.imap(one,['curve12m','walk','jog','run5','sprint','side','back','cut45','cut90','cut135','stop','start','kick_run','tackle_shin','hazard_hip','shield_hold']):
-            print('%-11s'%n,'deg/s p99(max):',' '.join('%s %.0f(%.0f)'%(k,*v) for k,v in top.items()),'| slip m/s p95 %.3f max %.2f'%sl); print('            overlap mm:',{' '.join(k):v for k,v in ov.items()})
+            print('%-11s'%n,'deg/s p99(max):',' '.join('%s %.0f(%.0f)'%(k,*v) for k,v in top.items()),'| slip km/h p95 %.3f max %.2f'%(3.6*sl[0],3.6*sl[1])); print('            overlap mm:',{' '.join(k):v for k,v in ov.items()})
             if n=='curve12m': print('            ranges',{k:tuple(round(x) for x in v) for k,v in r.items()})
