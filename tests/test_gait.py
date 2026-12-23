@@ -3,7 +3,7 @@ import math
 import unittest
 from dataclasses import replace
 from physics import meeting
-from tests.body_helpers import TIP, _ankle_angles, _bone, _boot_pitch, _ends, _gait_run, _knee_flexion, _lowest, _pelvis, _steady, _support
+from tests.body_helpers import TIP, _ankle_angles, _bone, _boot_pitch, _ends, _gait_run, _knee_flexion, _lowest, _pelvis, _steady, _support, footballer, sprint_splits
 from unittest.mock import patch
 
 
@@ -212,9 +212,11 @@ class TurnTests(unittest.TestCase):
     def _turned(self, degrees, rate=420):
         import physics as pc
         from movement import PhysicalPlayer
-        limits=dict(top=8.,accel=6.,brake=7.,turn_rate=math.radians(rate),side_speed=4.,back_speed=5.); dt=1/240; rows=[]
+        dt=1/240; rows=[]; body={}
+        if rate is None: limits,body=footballer(30),dict(strength=30,balance=30)
+        else: limits=dict(top=8.,accel=6.,brake=7.,turn_rate=math.radians(rate),side_speed=4.,back_speed=5.)
         with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
-            player=pc.with_gait('k',PhysicalPlayer.stationary(0,0.,.3,0.,1.8),0.); spot=player.position
+            player=pc.with_gait('k',replace(PhysicalPlayer.stationary(0,0.,.3,0.,1.8),**body),0.); spot=player.position
             for i in range(480):
                 t=i*dt
                 if i==48: player=player.target(spot,math.radians(degrees),t)
@@ -224,9 +226,10 @@ class TurnTests(unittest.TestCase):
 
     def test_the_feet_step_round_with_the_body(self):
         # Healthy adults turn 180 degrees in 2-3 steps of about 120 degrees
-        # when hurried, the foot on the side they turn to first (Khobkhun et al. 2023).
+        # when hurried, the foot on the side they turn to first (Khobkhun et al. 2023;
+        # B5 of docs/TESTING_STANDARD.md).
         for degrees in (90,-90,170,-170):
-            rows=self._turned(degrees); first=None; steps=0
+            rows=self._turned(degrees,rate=None); first=None; steps=0
             for (_,was,_),(t,now,zones) in zip(rows,rows[1:]):
                 for side in ('left','right'):
                     a,b=getattr(was.gait,side),getattr(now.gait,side)
@@ -512,7 +515,7 @@ class FootDrivenTests(unittest.TestCase):
     """Nothing but its feet moves a player, and it stands only over them."""
     LIMITS=dict(top=8.,accel=6.,brake=7.,turn_rate=math.radians(420),side_speed=4.,back_speed=5.)
 
-    def _run(self, speed=0., to=(90.,34.), then=None, at=.6, seconds=2., gait=None, **more):
+    def _run(self, speed=0., to=(90.,34.), then=None, at=.6, seconds=2., gait=None, limits=None, **more):
         """(s, player) of one at ``speed`` making for ``to``, and from ``at`` s for ``then`` (dx, dy) of where it is."""
         import physics as pc
         from movement import PhysicalPlayer, PlayerIntent
@@ -523,7 +526,7 @@ class FootDrivenTests(unittest.TestCase):
             for i in range(round(seconds*240)):
                 t=i/240
                 if then and i==round(at*240): p=replace(p,active=PlayerIntent(tuple(q+d for q,d in zip(p.position,then)),0.,t,0.))
-                p=p.advance(t,t+1/240,**self.LIMITS); rows.append((t+1/240,p))
+                p=p.advance(t,t+1/240,**(limits or self.LIMITS)); rows.append((t+1/240,p))
         return rows
 
     def test_its_feet_give_every_change_of_velocity(self):
@@ -533,11 +536,24 @@ class FootDrivenTests(unittest.TestCase):
                 # In the air it flies on; on the turf no push is over what grips there.
                 self.assertLessEqual(push,(load*a.trusts*9.81*1.05 if load>0 else 0.)+1e-6)
 
+    @unittest.expectedFailure   # see "Open failures" in docs/TESTING_STANDARD.md
     def test_a_runner_stops_as_hard_as_footballers_do(self):
-        rows=self._run(7.,then=(.01,0.),at=.1,seconds=3.4); v=[p.state[2] for t,p in rows if t>=.1]
+        # B3 of docs/TESTING_STANDARD.md (Lin et al. 2025).
+        rows=self._run(7.05,then=(.01,0.),at=.1,seconds=3.4,limits=footballer(50),height=1.8,mass=71.28,strength=50,balance=50)
+        v=[p.state[2] for t,p in rows if t>=.1]
         still=next(i for i,u in enumerate(v) if u<.7)
-        # Mean 4.21 +-1.80 m/s^2 from 7.2 m/s, 4.9 +-.7 at their utmost (Lin et al. 2025).
-        self.assertTrue(2.41<(v[0]-v[still])/still*240<6.01,(v[0]-v[still])/still*240)
+        began=max(i for i in range(still) if v[i]>=.99*v[0])
+        mean=(v[began]-v[still])/(still-began)*240
+        self.assertTrue(4.63<=mean<=5.57,mean)
+
+    @unittest.expectedFailure   # see "Open failures" in docs/TESTING_STANDARD.md
+    def test_a_footballer_covers_its_first_metres_as_footballers_do(self):
+        # B1 and B2 of docs/TESTING_STANDARD.md, on the connected body.
+        limits=footballer(65); body=dict(height=1.78,mass=75.4,strength=75,balance=65)
+        five,=sprint_splits(limits,.3,(5.,),connected=True,**body)
+        ten,twenty=sprint_splits(limits,.5,(10.,20.),connected=True,**{**body,'height':1.8,'mass':74.})
+        self.assertTrue(.98<=five<=1.06,five)
+        self.assertTrue(1.67<=ten<=1.78,ten); self.assertTrue(2.93<=twenty<=3.06,twenty)
 
     def test_a_walker_told_to_stop_does_in_a_step_or_two(self):
         rows=self._run(1.5,then=(.01,0.),at=0.); went=[p.position[0] for t,p in rows]

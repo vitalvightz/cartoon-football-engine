@@ -28,6 +28,16 @@ Use plugins selectively, only where a task needs them:
 - Investigate unrealistic movement even when tests pass.
 - Avoid cosmetic corrections that conceal physical flaws.
 
+## Testing and Calibration
+
+Follow `docs/TESTING_STANDARD.md` for every implementation, new or changed test, debugging session and validation.
+
+- Classify each test: universal rule, software behaviour or research benchmark. Player ratings apply only to benchmarks.
+- Rate technical, physical and mental attributes on their own scales, one configuration per benchmark, using the game's mapping (`tests/body_helpers.footballer`).
+- Fix source, population, conditions, ratings, expected value and tolerance in that document **before running**; record the actual result after.
+- Fall short of human performance only within measurement uncertainty; beat it only slightly and credibly.
+- Never change a rating, widen a tolerance or hardcode an outcome to pass. Investigate the mechanics. Without a defensible rating or source, mark it provisional.
+
 ## Drawing Tool (`tools/viz/`)
 
 Reuse this; do not build another visualiser.

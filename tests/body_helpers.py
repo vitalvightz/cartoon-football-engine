@@ -28,6 +28,34 @@ def _gait_run(height=1.8, target=(80.,34.), top=8., stop_at=None, turn=None, sec
     return rows
 
 
+def footballer(rating, **ratings):
+    """The game's own limits for a fresh player rated ``rating`` in everything not named."""
+    from match.players import Players
+    who=Players(); who.reserve={}; who.sprint_load={}
+    who.players={'k':{**{a:rating for a in ('pace','acceleration','agility','balance','stamina','jumping_reach')},'fitness':100,**ratings}}
+    return who.capacity('k')
+
+
+def sprint_splits(limits, run_in, marks, connected=False, **body):
+    """s from a gate ``run_in`` m ahead of a standing start to each of ``marks`` m past it."""
+    from dataclasses import replace
+    from unittest.mock import patch
+    import physics as pc
+    from movement import PhysicalPlayer, PlayerIntent
+    times,start,dt=[],None,1/240
+    with patch('physics.settings.CONNECTED_LEG_GEOMETRY',connected):
+        p=replace(PhysicalPlayer((10.,34.,0.,0.),0.,PlayerIntent((100.,34.),0.,0.,0.)),**body)
+        if connected: p=pc.with_gait('k',p,0.)
+        for i in range(2400):
+            was=p.position[0]
+            p=p.advance(i*dt,(i+1)*dt,**limits); now=p.position[0]
+            # A beam is broken between ticks, not on one.
+            when=lambda gate: (i+(gate-was)/(now-was))*dt
+            if start is None and now>=10.+run_in: start=when(10.+run_in)
+            while len(times)<len(marks) and now>=10.+run_in+marks[len(times)]: times.append(when(10.+run_in+marks[len(times)])-start)
+            if len(times)==len(marks): return times
+
+
 def _steady(top, ticks=240):
     rows=_gait_run(top=top,target=(90.,34.),seconds=9.)
     return [r for r in rows if abs(r[1]-top)<1e-3][-ticks:]
