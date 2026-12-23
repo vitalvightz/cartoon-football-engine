@@ -123,7 +123,7 @@ def release_contact(initial, players, passer, receiver, ticks, clock, limits, su
     intended receiver is left out (their touch is the reception, raced elsewhere).
     """
     from ball import PHYSICS_DT
-    from physics_clock import trace_live_pass
+    from physics import trace_live_pass
     window=ticks*PHYSICS_DT
     speed=math.hypot(*initial.velocity)
     # Conservative candidate radius, including current speeds above the nominal cap.
@@ -142,7 +142,7 @@ def obstruction(initial, players, passer, receiver, own, opponents, cue, jump_sp
     same reach race decides who reaches it. Returns None when the line is clear.
     """
     from ball import PHYSICS_DT, forecast_ball
-    from physics_clock import trace_contact_response, earliest_reach
+    from physics import trace_contact_response, earliest_reach
     sample=60*PHYSICS_DT
     horizon=lambda k:max(1,math.ceil(cue(k)[0]/sample))*sample
     ticks=round(max(horizon(k) for k in players if k!=receiver)/PHYSICS_DT)
@@ -207,7 +207,7 @@ def contest(initial, path, players, receiver, opponents, cue, jump_speeds, limit
     Time margin: seconds before the first opponent could touch the same path.
     A carrier who keeps the ball supplies their own arrival time instead.
     """
-    from physics_clock import earliest_reach
+    from physics import earliest_reach
     from ball import PHYSICS_DT
     if arrival is None:
         gap,at,plan=earliest_reach(initial,path,receiver,players[receiver],cue(receiver)[0],limits=limits,time_origin=clock,
@@ -248,7 +248,7 @@ def receivable(initial, players, receiver, cue, limits, clock, surface):
     contact response) without other bodies, so it isolates control difficulty
     from interference. The live trace still decides the real outcome.
     """
-    from physics_clock import plan_receiving_control, trace_live_pass, trace_contact_response
+    from physics import plan_receiving_control, trace_live_pass, trace_contact_response
     delay,usual=cue(receiver)
     planned=plan_receiving_control(initial,players[receiver],receiver,limits=limits,time_origin=clock,
                                    reaction_delay=delay,miss=usual,surface=surface)

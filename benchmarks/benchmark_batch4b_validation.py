@@ -8,9 +8,10 @@ from dataclasses import replace
 from pathlib import Path
 
 import ball
-import physics_clock
+import physics
+from tests.swap import swap
 from movement import PhysicalPlayer, PlayerIntent
-from physics_clock import trace_ground_duel
+from physics import trace_ground_duel
 
 
 def run_case(mode, action, speed, angle_deg, attributes, seed=0, response="current",
@@ -39,8 +40,8 @@ def run_case(mode, action, speed, angle_deg, attributes, seed=0, response="curre
     surface = replace(ball.DEFAULT_SURFACE, sliding=True)
     contact_responses = []
     def run_trace():
-        original = physics_clock.resolve_contact
-        original_advance = physics_clock.advance_tick
+        original = physics.resolve_contact
+        original_advance = physics.advance_tick
         carrier_delay = 0. if response in ("immediate_carrier_touch",
                                              "immediate_active_touch") else (
             .15 + .25 * (1 - dribbling / 100))
@@ -78,9 +79,7 @@ def run_case(mode, action, speed, angle_deg, attributes, seed=0, response="curre
                           and event.get("zone", "").endswith("_foot")
                           else event for event in events]
             return state, players, events
-        physics_clock.resolve_contact = resolved
-        physics_clock.advance_tick = advanced
-        try:
+        with swap(physics, resolve_contact=resolved, advance_tick=advanced):
             return trace_ground_duel(
                 initial, {"carrier": carrier, "defender": defender}, "carrier", "defender",
                 target=target, technique="contain" if mode == "uncontested" else "standing",
@@ -91,9 +90,6 @@ def run_case(mode, action, speed, angle_deg, attributes, seed=0, response="curre
                 stability={"carrier": (pace + agility) / 200,
                            "defender": (pace + defending) / 200}, controlled_start=True,
                 arrive=arrive)
-        finally:
-            physics_clock.resolve_contact = original
-            physics_clock.advance_tick = original_advance
     end, players, trace = run_trace()
     # A carry that reaches its target only counts if control then continues:
     # carry on for another second along the same route, still without any

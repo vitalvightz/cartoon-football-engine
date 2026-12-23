@@ -1,0 +1,104 @@
+"""Measuring a running body: shared by the body tests."""
+import math
+
+
+def _gait_run(height=1.8, target=(80.,34.), top=8., stop_at=None, turn=None, seconds=6., style=None):
+    """Drive one player on the live movement model; pose feet every tick."""
+    import physics as pc
+    from unittest.mock import patch
+    from movement import PhysicalPlayer
+    limits=dict(top=top,accel=4.,brake=5.,turn_rate=4.,side_speed=min(4.,top),back_speed=min(3.,top))
+    dt=1/240
+    player=pc.with_gait('k',PhysicalPlayer.stationary(0,0,20/105,0.,height).target(target,0.,0.),0.)
+    from dataclasses import replace
+    from body import STYLE
+    # The published norm unless a test asks for a player's own style.
+    player=replace(player,gait=replace(player.gait,style=style or STYLE))
+    rows=[]
+    with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+        for i in range(round(seconds/dt)):
+            t=i*dt
+            if stop_at is not None and abs(t-stop_at)<dt/2: player=player.target(player.position,player.facing,t)
+            if turn is not None and abs(t-turn[0])<dt/2:
+                x,y=turn[1]; player=player.target(turn[1],math.atan2(y-player.position[1],x-player.position[0]),t)
+            zones=pc.body_zones('k',player,t)
+            feet={s:_boot(zones,s) for s in ('left','right')}
+            rows.append((t,math.hypot(*player.state[2:]),player.gait,feet,zones))
+            player=player.advance(t,t+dt,**limits)
+    return rows
+
+
+def _steady(top, ticks=240):
+    rows=_gait_run(top=top,target=(90.,34.),seconds=9.)
+    return [r for r in rows if r[1]==top][-ticks:]
+
+
+def _bone(zones,name,n=0):
+    """[lower end, upper end] of a posed body's ``n``th bone of that name."""
+    from physics import on_bone
+    zone=[z for z in zones if z.zone==name][n]
+    return [on_bone(zone,-1.),on_bone(zone,1.)]
+
+
+def _lowest(zone):
+    """How high a part's lowest point is, if it is one that rests on the turf rather than a stud, which sinks in."""
+    from body import rests_at
+    return min(zone.centre[2]+s*(zone.axis[2] if zone.axis else 0.)-rests_at(zone,s) for s in (-1.,1.))
+
+
+def _pelvis(row):
+    return next(z.centre[2] for z in row[4] if z.zone=='torso')
+
+
+def _support(row):
+    down=sum(getattr(row[2],s).lift is None for s in ('left','right'))
+    return ('flight','single','double')[down]
+
+
+def _thigh(zones,side):
+    """[knee, hip joint] of a posed body 1.8 m tall. A thigh's bar starts further
+    in than the joint it swings on, along the line between the two."""
+    from body import HIP_JOINT
+    tops=[_bone(zones,s+'_thigh')[1] for s in ('left','right')]; knee,top=_bone(zones,side+'_thigh')
+    middle=[(p+q)/2 for p,q in zip(*tops)]; out=HIP_JOINT*1.8/math.dist(top,middle)
+    return [knee,tuple(m+out*(t-m) for t,m in zip(top,middle))]
+
+
+def _knee_flexion(zones,side):
+    thigh,shin=_thigh(zones,side),_bone(zones,side+'_shin')
+    a=[k-h for k,h in zip(thigh[0],thigh[1])]; b=[x-k for x,k in zip(shin[0],shin[1])]
+    return math.degrees(math.acos(max(-1.,min(1.,sum(x*y for x,y in zip(a,b))/math.hypot(*a)/math.hypot(*b)))))
+
+# Which ends of the boot's parts lie at the balls of the big and little toe,
+# the tip, the roots of those toes and the heel, in the order _boot gives them.
+BALL_IN, BALL_OUT, TIP, TOE_IN, TOE_OUT, HEEL = 0, 2, 4, 5, 7, 11
+
+
+def _ends(parts):
+    """[(centre, radius)] of the two ends of each part of a posed boot."""
+    return tuple((end,r) for *ends,r in parts for end in ends)
+
+
+def _boot(zones,side):
+    from physics import on_bone
+    return tuple((on_bone(z,s),z.radius) for z in zones if z.zone==side+'_foot' for s in (1.,-1.))
+
+
+def _boot_pitch(ends):
+    heel,ball=ends[HEEL][0],ends[BALL_IN][0]
+    return math.degrees(math.atan2(ball[2]-heel[2],math.hypot(ball[0]-heel[0],ball[1]-heel[1])))
+
+
+def _ankle_angles(zones,side):
+    """(dorsiflexion, turn of the boot to the left of the knee's plane) of a posed leg, degrees."""
+    from body import pose_boot
+    unit=lambda v: [x/math.hypot(*v) for x in v]
+    sole=lambda boot: unit([(p+q)/2-h for p,q,h in zip(boot[BALL_IN],boot[BALL_OUT],boot[HEEL])])     # heel to ball
+    shin,thigh=_bone(zones,side+'_shin'),_thigh(zones,side); boot=[c for c,_ in _boot(zones,side)]
+    flat=sole([c for c,_ in _ends(pose_boot((0.,0.,.1),(1.,0.,0.),0.,0.,0.,1.8,side))]); toes=sole(boot)
+    up=unit([b-a for a,b in zip(*shin)]); down=[a-b for a,b in zip(*thigh)]
+    # Thigh x shin points along the knee's hinge, to the body's left.
+    hinge=(down[2]*up[1]-down[1]*up[2],down[0]*up[2]-down[2]*up[0])
+    turn=math.atan2(toes[1],toes[0])-math.atan2(flat[1],flat[0])-math.atan2(-hinge[0],hinge[1])
+    return (math.degrees(math.asin(sum(t*u for t,u in zip(toes,up)))-math.asin(flat[2])),
+            math.degrees(math.remainder(turn,math.pi)))

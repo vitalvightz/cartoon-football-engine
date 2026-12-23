@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import ball
 import movement
-import physics_clock as pc
+import physics as pc
 
 SURFACE = replace(ball.DEFAULT_SURFACE, sliding=True)
 LIMITS = dict(top=8., accel=4., brake=6., turn_rate=None, side_speed=4., back_speed=3.)

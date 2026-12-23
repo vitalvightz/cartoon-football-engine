@@ -3,7 +3,7 @@ import json
 import math
 from benchmarks.benchmark_reception import player, measure, SURFACE
 import ball
-import physics_clock as pc
+import physics as pc
 
 
 def scenarios():

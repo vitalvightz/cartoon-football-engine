@@ -11,6 +11,7 @@ Run: python -m benchmarks.benchmark_batch4b_solver [--json out.json]
 """
 import json, math, random, sys
 import ball as b
+from tests.swap import swap
 
 R, M = b.BALL_RADIUS, b.BALL_MASS
 INERTIA = 2 * M * R ** 2 / 3
@@ -147,10 +148,8 @@ def tick_rate_convergence(rates=(60, 120, 240, 480, 960)):
     at each tick length. The outcome must not depend on where tick boundaries fall.
     """
     results = []
-    original = b.PHYSICS_DT
-    try:
-        for rate in rates:
-            b.PHYSICS_DT = 1 / rate
+    for rate in rates:
+        with swap(b, PHYSICS_DT=1 / rate):
             state = b.BallState((0., 0., R), (3., 0., 0.), (0., 3. / R, 0.))
             sole = b.MovingContact('p', (1.0 + .0173, 0., 1.), (0., 0., -2.), .072, 'right_foot', 10., (0., 0., 0.), 0., None, None)
             # Place the sole so its sphere reaches the ball around t = 0.30 s.
@@ -166,8 +165,6 @@ def tick_rate_convergence(rates=(60, 120, 240, 480, 960)):
                     outcome = dict(rate=rate, time=event['time'], velocity=v, spin=s)
                     break
             results.append(outcome)
-    finally:
-        b.PHYSICS_DT = original
     return results
 
 

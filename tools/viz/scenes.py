@@ -1,18 +1,18 @@
 """Scenes for draw.py: each runs the real physics clock and returns [(time, players, ball)].
 
-Needs the connected body module (physics_clock with body contacts, slides and
+Needs the connected body module (physics with body contacts, slides and
 falls). Nothing here is used by the engine."""
 import math,sys
 from dataclasses import replace
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
-import physics_clock as pc
-from tests import test_body
+import physics as pc
+from tests import test_contacts
 from ball import BallState,BALL_RADIUS
 from body import steady_gait,movement_style
 from movement import PhysicalPlayer as P,PlayerIntent as I,BodyPose,Reach
-pc.CONNECTED_LEG_GEOMETRY=True
-pi=math.pi; N=None; cl=lambda x,a,b:max(a,min(b,x)); TEST=test_body.PlayerContactTests(); PLAYER=TEST.player; FEET=((0.,.55),(0.,-.25))
+pc.settings.CONNECTED_LEG_GEOMETRY=True
+pi=math.pi; N=None; cl=lambda x,a,b:max(a,min(b,x)); TEST=test_contacts.PlayerContactTests(); PLAYER=TEST.player; FEET=((0.,.55),(0.,-.25))
 L=dict(top=8.5,accel=5.5,brake=7.,lateral_accel=6.,turn_rate=math.radians(400),side_speed=4.5,back_speed=5.5)
 def deep(x,y):
     """How far two collision parts are into each other (m); negative apart."""

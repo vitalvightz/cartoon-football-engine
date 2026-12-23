@@ -2,7 +2,7 @@ import statistics
 import squads, defending
 import ball as ball_logic
 import duels, discipline, passing, movement
-from physics_clock import PhysicalFrame, plan_receiving_control, plan_pursuit, pursue_loose_ball, trace_contact_response, trace_live_pass, plan_keeper, trace_ground_duel
+from physics import PhysicalFrame, plan_receiving_control, plan_pursuit, pursue_loose_ball, trace_contact_response, trace_live_pass, plan_keeper, trace_ground_duel
 import random, math
 from copy import deepcopy
 from collections import Counter

@@ -1,0 +1,495 @@
+"""Walking, running, turning and foot placement."""
+import math
+import unittest
+from physics import meeting
+from tests.body_helpers import TIP, _ankle_angles, _bone, _boot_pitch, _ends, _gait_run, _knee_flexion, _lowest, _pelvis, _steady, _support
+from unittest.mock import patch
+
+
+class GaitTests(unittest.TestCase):
+    def test_a_sliver_of_a_tick_moves_a_runner_no_differently(self):
+        # A ball met just before a tick ends splits it there.
+        from body import step_gait, steady_gait
+        for n in range(40):
+            gait=steady_gait((20.,34.),(3.,0.),0.,1.8,n/40)
+            for past in (0.,.1,.3):         # as far as over a foot at its very end
+                after=step_gait(gait,(20.+past,34.),(3.,0.),0.,1.8,1.,1.+2e-11)
+                self.assertAlmostEqual(after.rise[0],gait.rise[0],delta=1e-6,msg=n); self.assertAlmostEqual(after.rise[1],gait.rise[1],delta=1e-6,msg=n)
+
+    def test_shorter_players_take_shorter_more_frequent_strides(self):
+        from body import gait_timing, Style
+        for speed in (1.4, 3., 6., 9.):
+            for style in (Style(stride=.92), Style(), Style(stride=1.08)):
+                short_stride, short_period, _ = gait_timing(speed, 1.65, style)
+                tall_stride, tall_period, _ = gait_timing(speed, 2., style)
+                self.assertLess(short_stride, tall_stride)
+                self.assertGreater(1/short_period, 1/tall_period)
+                self.assertAlmostEqual(short_stride/short_period, speed)
+                self.assertAlmostEqual(tall_stride/tall_period, speed)
+
+    def test_timing_matches_published_gait(self):
+        from body import gait_timing
+        for height in (1.66,1.8,1.99):
+            for speed in (3.,4.,6.,8.,9.):
+                stride,period,duty=gait_timing(speed,height)
+                self.assertAlmostEqual(stride/period,speed)
+                # Swing time stays near .37 s at every running speed (Weyand 2000).
+                self.assertTrue(.33<(1-duty)*period<.47,(height,speed))
+        # Walking at 1.4 m/s keeps a foot down about 60% of the stride.
+        self.assertTrue(.55<gait_timing(1.4,1.8)[2]<.68)
+        # Professional footballers at top speed: about 4.5 steps/s, 109 ms contact.
+        stride,period,duty=gait_timing(9.,1.8)
+        self.assertLess(abs(2/period-4.49)/4.49,.06)
+        self.assertTrue(.08<duty*period<.13)
+
+    def test_walk_turns_to_run_near_froude_one_half_and_later_when_taller(self):
+        from body import gait_timing, HIP
+        def transition(height):
+            lo,hi=.5,5.
+            for _ in range(40):
+                mid=(lo+hi)/2
+                lo,hi=(mid,hi) if gait_timing(mid,height)[2]>.5 else (lo,mid)
+            return lo
+        for height in (1.66,1.8,1.99):
+            froude=transition(height)**2/(9.81*HIP*height)
+            self.assertTrue(.4<froude<.6,froude)
+        self.assertGreater(transition(1.99),transition(1.66))
+
+    def test_planted_feet_roll_without_sliding(self):
+        from body import STUD_TIP
+        for kwargs in (dict(stop_at=4.),dict(turn=(2.,(40.,60.))),dict(height=1.66),dict(height=1.99)):
+            rows=_gait_run(**kwargs)
+            for (t,_,before,a,_),(_,_,after,b,_) in zip(rows,rows[1:]):
+                for side in ('left','right'):
+                    first,second=getattr(before,side),getattr(after,side)
+                    if second.lift is None:
+                        # A planted boot rests on the turf.
+                        self.assertAlmostEqual(min(c[2]-r for c,r in b[side] if r!=STUD_TIP),0.,places=9)
+                    if first.lift is None and second.lift is None and first.anchor==second.anchor:
+                        # It may roll on heel or ball, never slide: a point along
+                        # its sole touching the turf before or after stays put.
+                        touching=[(p,q) for (h,r),(k,_),(l,_),(m,_) in zip(a[side][::2],a[side][1::2],b[side][::2],b[side][1::2])
+                                  for f in range(11) for p,q in [[tuple(u+f/10*(v-u) for u,v in zip(*bar)) for bar in ((h,k),(l,m))]]
+                                  if r!=STUD_TIP and min(p[2],q[2])-r<1e-3]
+                        self.assertTrue(touching,(kwargs,t,side))
+                        # (over the turf: rocking from heel to ball within a tick lifts one as it sets down the other)
+                        self.assertLess(min(math.dist(p[:2],q[:2]) for p,q in touching),1e-3,(kwargs,t,side))
+
+    def test_steady_rhythm_matches_timing(self):
+        from body import gait_timing
+        rows=_gait_run(seconds=5.)
+        lands=[t for (t,v,g,_,_),(_,_,h,_,_) in zip(rows,rows[1:]) if v==8. and g.left.lift is not None and h.left.lift is None]
+        _,period,_=gait_timing(8.,1.8)
+        gaps=[b-a for a,b in zip(lands,lands[1:])]
+        self.assertGreaterEqual(len(gaps),3)
+        self.assertTrue(all(abs(g-period)<2/240 for g in gaps),(gaps,period))
+
+    def test_walking_always_keeps_a_foot_down(self):
+        rows=_gait_run(top=1.4,target=(40.,34.),seconds=8.)
+        steady=[g for t,v,g,_,_ in rows if v==1.4]
+        self.assertGreater(len(steady),240*3)
+        self.assertTrue(all(g.left.lift is None or g.right.lift is None for g in steady))
+        self.assertTrue(any(g.left.lift is not None for g in steady) and any(g.right.lift is not None for g in steady))
+
+    def test_feet_move_continuously_and_settle_when_stopped(self):
+        rows=_gait_run(target=(30.,34.),seconds=8.)
+        for (_,_,_,a,_),(_,_,_,b,_) in zip(rows,rows[1:]):
+            for side in ('left','right'):
+                # A swinging foot peaks near twice body speed in sprinting.
+                for (p,_),(q,_) in zip(a[side],b[side]):
+                    self.assertLess(math.dist(p,q)*240,2.5*8.)
+        t,v,gait,feet,zones=rows[-1]
+        self.assertEqual(v,0.)
+        self.assertTrue(gait.left.lift is None and gait.right.lift is None)
+        self.assertTrue(all(_lowest(z)>=-1e-9 for z in zones))
+
+    def test_gait_is_off_without_the_connected_body(self):
+        from movement import PhysicalPlayer
+        limits=dict(top=8.,accel=4.,brake=5.,turn_rate=4.,side_speed=4.,back_speed=3.)
+        player=PhysicalPlayer.stationary(0,0,20/105,0.).target((80.,34.),0.,0.)
+        self.assertIsNone(player.advance(0.,1.,**limits).gait)
+        self.assertIsNone(player.advance_many(0.,[.5,1.],**limits)[-1].gait)
+
+
+class StanceTests(unittest.TestCase):
+    def test_spring_mass_bounce_is_continuous_and_matches_morin(self):
+        from body import bounce, gait_timing, Gait, Foot
+        foot=Foot((0.,0.))
+        for speed in (3.,5.,8.,9.):
+            _,period,duty=gait_timing(speed,1.8)
+            z=[bounce(Gait(i/2000,foot,foot),speed,1.8) for i in range(2001)]
+            self.assertLess(max(abs(a-b) for a,b in zip(z,z[1:])),.002)
+            self.assertAlmostEqual(min(z),0.,places=4)          # mid-flight peak
+        # Footballers' sprint: 109 ms contact at 4.49 steps/s gives about 4 cm.
+        _,period,duty=gait_timing(9.,1.8)
+        travel=max(bounce(Gait(i/1000,foot,foot),9.,1.8) for i in range(1000))
+        self.assertTrue(.03<travel<.05,travel)
+
+    def test_running_is_highest_in_flight_and_lowest_in_stance(self):
+        # Pelvis travel: about 6-10 cm jogging, 4-6 cm sprinting.
+        for top,low,high in ((3.5,.05,.09),(8.,.035,.06)):
+            rows=_steady(top)
+            z=[_pelvis(r) for r in rows]
+            self.assertTrue(low<max(z)-min(z)<high,(top,max(z)-min(z)))
+            self.assertEqual(_support(rows[z.index(max(z))]),'flight')
+            self.assertEqual(_support(rows[z.index(min(z))]),'single')
+
+    def test_walking_vaults_over_the_stance_leg(self):
+        rows=_steady(1.4)
+        z=[_pelvis(r) for r in rows]
+        self.assertEqual(_support(rows[z.index(max(z))]),'single')
+        # Measured walking travel is 4-5 cm (COM 4.4-4.8 cm at 1.2-1.6 m/s).
+        self.assertTrue(.04<max(z)-min(z)<.055,max(z)-min(z))
+        # Lowest around heel strike, when weight passes to the new leg.
+        low=rows[z.index(min(z))][2]
+        self.assertLess(min(abs(math.remainder(low.phase-at,1.)) for at in (0.,.5)),.1)
+        # The weight transfer is smooth: vertical velocity changes gradually,
+        # with the knee flexing up to 25° in the loading response.
+        v=[(b-a)*240 for a,b in zip(z,z[1:])]
+        self.assertLess(max(abs(b-a) for a,b in zip(v,v[1:])),.35)
+        # Then, once the other foot bears weight, the trailing knee folds to
+        # about 40° before its foot leaves (pre-swing, Perry & Burnfield).
+        loading,trailing=[],[]
+        for r in rows:
+            for s,o in (('left','right'),('right','left')):
+                foot,other=getattr(r[2],s),getattr(r[2],o)
+                if foot.lift is None:
+                    last=other.lift is None and other.landed>foot.landed
+                    (trailing if last else loading).append(_knee_flexion(r[4],s))
+        self.assertTrue(15<max(loading)<=25.5,max(loading))
+        self.assertTrue(35<max(trailing)<45,max(trailing))
+
+    def test_starting_from_standing_has_no_pelvis_jolt(self):
+        # The first steps rephase the stride; the pelvis follows the new
+        # rhythm smoothly and running takes over from walking without a kink.
+        for top in (1.4,8.):
+            rows=_gait_run(top=top,target=(90.,34.),seconds=1.5)
+            z=[_pelvis(r) for r in rows]
+            v=[(b-a)*240 for a,b in zip(z,z[1:])]
+            self.assertLess(max(abs(x) for x in v),1.2,top)
+            self.assertLess(max(abs(b-a) for a,b in zip(v,v[1:])),.45,top)
+
+    def test_running_knee_bends_in_stance(self):
+        rows=_steady(3.5)
+        flexion=[_knee_flexion(r[4],s) for r in rows for s in ('left','right') if getattr(r[2],s).lift is None]
+        # Runners peak near 45° at mid-stance, landing nearly under the body.
+        self.assertTrue(38<max(flexion)<50,max(flexion))
+
+    def test_stance_knee_never_locks_straight(self):
+        # About 10° walking; running 17° at 2.78 m/s to 23° at 8.33 m/s at
+        # touchdown and 17-20° at push-off (Willer et al. 2024), the same or
+        # less at top speed: never straighter than those less a deviation.
+        for top,least,most in ((1.4,9.5,12.),(3.5,14.5,21.),(8.,16.,26.2)):
+            rows=_steady(top)
+            flexion=[_knee_flexion(r[4],s) for r in rows for s in ('left','right') if getattr(r[2],s).lift is None]
+            self.assertTrue(least<min(flexion)<most,(top,min(flexion)))
+
+    def test_boot_strikes_on_its_heel_and_pushes_off_its_ball(self):
+        from body import pose_boot
+        level=_boot_pitch(_ends(pose_boot((0.,0.,.1),(1.,0.,0.),0.,0.,0.,1.8,'left')))
+        # Foot-ground angle at touchdown: about 20° walking; joggers landing
+        # under the body 5.5 ± 7.6° (Heiderscheit et al. 2011), and rearfoot
+        # strikers over 8° (Altman & Davis 2012). The boot now rolls flat over
+        # 50 ms, so this is the angle it lands at, not the one it snapped to.
+        for top,low,high in ((1.4,10,20.001),(3.5,-2.,14.)):
+            rows=_steady(top)
+            pairs=list(zip(rows,rows[1:]))
+            lands=[_boot_pitch(b[3]['left'])-level for a,b in pairs if a[2].left.lift is not None and b[2].left.lift is None]
+            offs=[(_boot_pitch(a[3]['left'])-level,a[3]['left']) for a,b in pairs if a[2].left.lift is None and b[2].left.lift is not None]
+            self.assertTrue(lands and offs)
+            self.assertTrue(all(low<p<=high for p in lands),lands)
+            for pitch,spheres in offs:
+                self.assertLess(pitch,-5)
+                # The toes stay on the turf, bent up at the ball of the foot.
+                self.assertLess(spheres[TIP][0][2]-spheres[TIP][1],1e-4)
+
+
+class TurnTests(unittest.TestCase):
+    """Turning on the spot, the feet step round and the body stays over them."""
+
+    def _turned(self, degrees, rate=420):
+        import physics as pc
+        from movement import PhysicalPlayer
+        limits=dict(top=8.,accel=6.,brake=7.,turn_rate=math.radians(rate),side_speed=4.,back_speed=5.); dt=1/240; rows=[]
+        with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+            player=pc.with_gait('k',PhysicalPlayer.stationary(0,0.,.3,0.,1.8),0.); spot=player.position
+            for i in range(480):
+                t=i*dt
+                if i==48: player=player.target(spot,math.radians(degrees),t)
+                player=player.advance(t,t+dt,**limits)
+                rows.append((t+dt-.2,player,pc.body_zones('k',player,t+dt)))
+        return rows
+
+    def test_the_feet_step_round_with_the_body(self):
+        # Healthy adults turn 180 degrees in 2-3 steps of about 120 degrees
+        # when hurried, the foot on the side they turn to first (Khobkhun et al. 2023).
+        for degrees in (90,-90,170,-170):
+            rows=self._turned(degrees); first=None; steps=0
+            for (_,was,_),(t,now,zones) in zip(rows,rows[1:]):
+                for side in ('left','right'):
+                    a,b=getattr(was.gait,side),getattr(now.gait,side)
+                    if a.lift is None and b.lift is not None: first,steps=first or side,steps+1
+                    if b.lift is not None: continue
+                    # A planted boot stays as it was put and the hips go no further than they turn.
+                    if a.lift is None: self.assertEqual(a.yaw,b.yaw,(degrees,t,side))
+                    self.assertLess(abs(math.degrees(math.remainder(now.facing-b.yaw,math.tau))),45.5,(degrees,t,side))
+                    # (The plane of a leg all but straight is not to be told.)
+                    if _knee_flexion(zones,side)>5: self.assertLess(abs(_ankle_angles(zones,side)[1]),10,(degrees,t,side))
+            self.assertEqual(first,'left' if degrees>0 else 'right',degrees)
+            self.assertIn(steps,(2,3,4),degrees)
+            for t,player,_ in rows:
+                off=abs(math.degrees(math.remainder(player.facing-math.radians(degrees),math.tau)))
+                if t>1.: self.assertLess(off,1,(degrees,t))
+                if t>1.3:
+                    for side in ('left','right'):
+                        self.assertIsNone(getattr(player.gait,side).lift)
+                        self.assertLess(abs(math.degrees(math.remainder(player.facing-getattr(player.gait,side).yaw,math.tau))),23,(degrees,side))
+
+    def test_a_turning_foot_clears_the_turf(self):
+        rows=self._turned(170)
+        for side in ('left','right'):
+            low=[min(_lowest(z) for z in zones if z.zone==side+'_foot') for _,_,zones in rows]
+            self.assertGreater(max(low),.03,side)
+            self.assertGreater(min(low),-.005,side)
+
+    def test_the_body_turns_evenly_and_its_arms_go_with_it(self):
+        from physics import _from_frame
+        for degrees in (90,170):
+            rows=self._turned(degrees)
+            rates=[math.degrees(math.remainder(b[1].facing-a[1].facing,math.tau))*240 for a,b in zip(rows,rows[1:])]
+            on=[r for r in rates if r>1]
+            self.assertGreater(min(on[5:-5]),60,degrees)      # it does not stop to wait for a foot
+            for side in ('left','right'):
+                hand=[]
+                for _,p,zones in rows:
+                    x,y,_=(a-b for a,b in zip(next(z.centre for z in zones if z.zone==side+'_hand'),(*p.position,0.)))
+                    c,s=math.cos(p.facing),math.sin(p.facing); hand.append((c*x+s*y,c*y-s*x))
+                self.assertGreater(max(math.dist(h,hand[0]) for h in hand),.1,(degrees,side))
+                self.assertLess(math.dist(hand[-1],hand[0]),.03,(degrees,side))
+
+
+class LeanTests(unittest.TestCase):
+    def test_trunk_leans_with_the_push(self):
+        from body import RUNNING_LEAN
+        rows=_gait_run(target=(30.,34.),seconds=4.)
+        at=lambda t: min(rows,key=lambda r:abs(r[0]-t))
+        # Accelerating at 4 m/s² while running: atan(4/g) plus the running lean.
+        self.assertAlmostEqual(at(1.25)[2].lean[0],math.atan2(4.,9.81)+RUNNING_LEAN,delta=math.radians(1.5))
+        # Braking at 5 m/s² leans back, as far as the trunk extends (20°).
+        self.assertLess(at(2.5)[2].lean[0],math.radians(-15))
+        self.assertGreaterEqual(at(2.5)[2].lean[0],math.radians(-20)-1e-9)
+        # Standing still it is upright.
+        self.assertLess(abs(at(3.9)[2].lean[0]),math.radians(.5))
+        for a,b in zip(rows,rows[1:]):
+            heads=[next(z.centre for z in r[4] if z.zone=='head') for r in (a,b)]
+            self.assertLess(math.dist(*heads)*240,2*8.)
+
+    def test_steady_running_leans_slightly_forward_and_walking_stays_upright(self):
+        from body import RUNNING_LEAN
+        self.assertAlmostEqual(_steady(8.,10)[-1][2].lean[0],RUNNING_LEAN,delta=math.radians(.5))
+        self.assertLess(abs(_steady(1.4,10)[-1][2].lean[0]),math.radians(.5))
+
+    def test_body_leans_into_a_turn(self):
+        rows=_gait_run(turn=(2.,(40.,60.)))
+        turning=[r for r in rows if 2.75<r[0]<4.]
+        for r in turning:
+            # Turning left: the trunk tilts left (negative right lean), and
+            # the head sits inside the pelvis on the turn's side.
+            self.assertLess(r[2].lean[1],math.radians(-10))
+            head=next(z.centre for z in r[4] if z.zone=='head')
+            torso=next(z.centre for z in r[4] if z.zone=='torso')
+            facing=math.atan2(*reversed(r[2].velocity))
+            left=(-math.sin(facing),math.cos(facing))
+            self.assertGreater(sum((h-t)*l for h,t,l in zip(head,torso,left)),.1)
+
+
+class PlacementTests(unittest.TestCase):
+    def test_touchdown_distance_follows_walking_jogging_and_sprint_data(self):
+        from body import touchdown_share, gait_timing
+        # Sprint: the toe .24 of stature ahead (Garden et al., ISBS 2022),
+        # the ankle .77 of a .152-stature foot behind it. Jogging: the heel 9 cm
+        # ahead (Heiderscheit et al. 2011), the ankle .23 of a foot before it.
+        # Both are measured from the centre of mass, which a runner's lean
+        # carries .016 (jogging) and .024 (sprinting) of stature past the hip.
+        for speed,ahead in ((1.34,.19),(3.,.085+.016),(9.,.123+.024)):
+            _,period,duty=gait_timing(speed,1.8)
+            self.assertAlmostEqual(touchdown_share(speed,1.8)*duty*period*speed/1.8,ahead,places=6)
+
+    def test_body_inclines_over_its_feet(self):
+        from body import placement, braking, HIP, RUNNING_LEAN
+        v=(8.,0.)
+        # Turning left at a/g = .5: the foot lands outside (right of) the body
+        # by the hip height times a/g (a runner's steady lean pushes nothing).
+        x,y=placement((RUNNING_LEAN,-math.atan(.5)),0.,v,1.8)
+        self.assertAlmostEqual(y,-HIP*1.8*.5); self.assertAlmostEqual(x,0.)
+        accelerating=placement((RUNNING_LEAN+math.atan(.4),0.),0.,v,1.8)[0]
+        slowing=placement((RUNNING_LEAN-math.atan(.3),0.),0.,v,1.8)[0]
+        self.assertLess(accelerating,0.); self.assertGreater(slowing,-accelerating)
+        # Leaning back while backpedalling speeds the body up: not braking.
+        self.assertEqual(braking((-math.atan(.3),0.),(-3.,0.),0.,1.8),0.)
+        self.assertGreater(braking((-math.atan(.3),0.),(3.,0.),0.,1.8),.8)
+
+    def test_both_feet_land_outside_a_body_leaning_into_a_curve(self):
+        # The inside foot too: held to its side of the upright midline, neither side's feet would carry the lean.
+        from body import landing_point, STYLE, RUNNING_LEAN, Gait, Foot
+        for turn in (1,-1):
+            gait=Gait(0.,Foot((0.,0.)),Foot((0.,0.)),(6.,0.),(RUNNING_LEAN,-turn*math.atan(.5)),style=STYLE)
+            left,right=(turn*landing_point(gait,side,(0.,0.),(6.,0.),0.,1.8,0.)[1] for side in ('left','right'))
+            self.assertLess(max(left,right),-.2,turn)
+            self.assertGreater(turn*(left-right),0.)        # and do not cross
+
+    def test_a_cut_drops_the_hips_in_and_tips_the_boots_on_edge(self):
+        # Footballers' chests stay within about 10 degrees of upright in a 90 degree cut (PMC12952934), the
+        # waist bending about 20 (PMC8766617); their boots meet the turf on edge (Driscoll, side-cut).
+        from body import STUD_TIP, _unit
+        from physics import on_bone
+        bends,tilts,ankles=[],[],[]
+        for t,speed,gait,_,zones in _gait_run(turn=(2.,(40.,60.))):
+            if not 2.<t<4.5: continue
+            hips=[_bone(zones,side+'_thigh')[1] for side in ('left','right')]
+            left=_unit((hips[0][0]-hips[1][0],hips[0][1]-hips[1][1],0.))
+            angle=lambda v,way: math.atan2(sum(a*b for a,b in zip(v,way)),v[2])
+            low,high=([sum(v)/2 for v in zip(*ends)] for ends in (hips,_bone(zones,'chest',1)))
+            bends.append((t,-gait.lean[1],angle([b-a for a,b in zip(low,high)],left)))
+            for side in ('left','right'):
+                foot=getattr(gait,side)
+                if foot.lift is not None: continue
+                heel=[z for z in zones if z.zone==side+'_foot' and z.radius==STUD_TIP][0]
+                a,b=on_bone(heel,1.),on_bone(heel,-1.); v=[y-x for x,y in zip(a,b)]
+                if min(a[2],b[2])-STUD_TIP>.004: continue           # up on its toes
+                if v[0]*left[0]+v[1]*left[1]<0: v=[-x for x in v]
+                ankle,knee=_bone(zones,side+'_shin'); shin=[k-e for k,e in zip(knee,ankle)]
+                tilts.append(abs(math.asin(v[2]/math.hypot(*v))))
+                ankles.append(math.asin(sum(a*b for a,b in zip(shin,v))/math.hypot(*shin)/math.hypot(*v))*(1 if side=='left' else -1))
+                self.assertGreater(min(_lowest(z) for z in zones if z.zone==side+'_foot'),-1e-3)
+        self.assertGreater(max(tilts),math.radians(5))
+        # The ankle's own range: about 23 degrees rolled in and 12 out, a little more as the heel comes up.
+        self.assertLess(max(ankles),math.radians(18)); self.assertGreater(min(ankles),math.radians(-26))
+        hard=max(b for _,b,_ in bends); first=next(row for row in bends if row[1]>.8*hard)
+        self.assertLess(first[2],first[1]-math.radians(8))
+
+    def test_turning_feet_land_outside_the_turn(self):
+        rows=_gait_run(turn=(2.,(40.,60.)))
+        pairs=list(zip(rows,rows[1:]))
+        outside=[]
+        for a,b in pairs:
+            if 2.75<b[0]<4.25:
+                for s in ('left','right'):
+                    if getattr(a[2],s).lift is not None and getattr(b[2],s).lift is None:
+                        foot=getattr(b[2],s).anchor
+                        facing=math.atan2(*reversed(b[2].velocity))
+                        left=(-math.sin(facing),math.cos(facing))
+                        body=next(z.centre for z in b[4] if z.zone=='torso')
+                        outside.append(sum((f-p)*l for f,p,l in zip(foot,body,left)))
+        self.assertTrue(outside)
+        # Turning left, the planted feet sit on the right, out of the turn.
+        self.assertLess(sum(outside)/len(outside),-.05)
+
+    def test_braking_lowers_the_body_and_plants_feet_ahead(self):
+        rows=_gait_run(target=(30.,34.),seconds=4.)
+        mean=lambda a,b: (lambda z: sum(z)/len(z))([_pelvis(r) for r in rows if a<r[0]<b])
+        # Speeding up (1.0-1.6 s) against braking hard (2.0-2.9 s).
+        self.assertTrue(all(r[2].lean[0]<0 for r in rows if 2.<r[0]<2.9))
+        self.assertLess(mean(2.,2.9),mean(1.,1.6)-.015)
+
+
+class DirectionTests(unittest.TestCase):
+    def test_steps_shorten_sideways_and_backwards_within_step_rate(self):
+        from body import heading_style, gait_timing, STYLE, SIDE_REACH, BACK_REACH, MAX_STEP_RATE
+        reach=lambda d: heading_style(STYLE,(2*math.cos(d),2*math.sin(d)),0.).reach
+        self.assertAlmostEqual(reach(0.),1.); self.assertAlmostEqual(reach(math.pi/2),SIDE_REACH)
+        self.assertAlmostEqual(reach(math.pi),BACK_REACH)
+        self.assertTrue(SIDE_REACH<reach(math.pi/4)<1.)
+        for d in (0.,math.pi/4,math.pi/2,math.pi):
+            for v in (1.,2.,4.,9.):
+                stride,period,_=gait_timing(v,1.8,heading_style(STYLE,(v*math.cos(d),v*math.sin(d)),0.))
+                self.assertLessEqual(2/period,MAX_STEP_RATE+1e-9)
+                self.assertAlmostEqual(stride/period,v)
+
+    def test_shuffle_backpedal_and_diagonal_keep_the_feet_apart_and_smooth(self):
+        for target in ((20.,44.),(20.,24.),(10.,34.),(28.,40.)):
+            rows=_gait_run(target=target,top=4.,seconds=4.)
+            for a,b in zip(rows,rows[1:]):
+                # Facing stays along +x: the left foot keeps left of the right.
+                left,right=(sum(c[1] for c,_ in b[3][s])/len(b[3][s]) for s in ('left','right'))
+                # A shuffle keeps its base; pulling up on a diagonal the feet may
+                # pass as close as a walker's (8-9.5 cm between the ankles,
+                # Arellano & Kram 2011) but never touch.
+                self.assertGreater(left-right,.14 if target[0]<=20. else .08,(target,b[0]))
+                legs=lambda s:[z for z in b[4] if z.zone.startswith(s) and z.zone.endswith(('foot','shin'))]
+                self.assertTrue(not any(meeting(p,q) for p in legs('left_') for q in legs('right_')),(target,b[0]))
+                for s in ('left','right'):
+                    self.assertLess(max(math.dist(p,q) for (p,_),(q,_) in zip(a[3][s],b[3][s]))*240,20.,(target,b[0],s))
+                # From the first step on, the pelvis never jolts: it moves at
+                # most about 2 m/s, sinking into a stop (a jolt shows 3-8 m/s).
+                self.assertLess(abs(_pelvis(b)-_pelvis(a))*240,2.5,(target,b[0]))
+            # Shuffling and backpedalling hold a low, level athletic stance.
+            steady=[_pelvis(r) for r in rows if 1.5<r[0]<2.5]
+            if target[0]==20.:
+                self.assertLess(max(steady)-min(steady),.045,target)
+                self.assertGreater(1.-sum(steady)/len(steady),.06,target)
+
+
+def _curve_run(radius, top, turn, seconds=8.):
+    """Run a steady curve (turn +1 left, -1 right), facing along the travel.
+
+    Returns the stance times of each foot after 5 s and the player at the end."""
+    import physics as pc
+    from unittest.mock import patch
+    from movement import PhysicalPlayer
+    from dataclasses import replace
+    from body import STYLE
+    cx, cy = 50., 34.+turn*radius
+    dt = 1/240
+    limits = dict(top=top, accel=4., brake=5., turn_rate=None, side_speed=4., back_speed=5.6)
+    player = pc.with_gait('k', PhysicalPlayer.stationary(50/105, 0., 34/68, 0., 1.8), 0.)
+    player = replace(player, gait=replace(player.gait, style=STYLE))
+    contacts, down = {'left': [], 'right': []}, {}
+    with patch('physics.settings.CONNECTED_LEG_GEOMETRY', True):
+        for i in range(round(seconds/dt)):
+            t = i*dt
+            (x, y), (vx, vy) = player.position, player.state[2:]
+            a = math.atan2(y-cy, x-cx)+turn*.6
+            target = (cx+radius*math.cos(a), cy+radius*math.sin(a)) if t > 2 else (x+20, y)
+            facing = math.atan2(vy, vx) if math.hypot(vx, vy) > .5 else 0.
+            player = player.target(target, facing, t)
+            before = player.gait
+            player = player.advance(t, t+dt, **limits)
+            for side in contacts:
+                was, now = getattr(before, side), getattr(player.gait, side)
+                if was.lift is not None and now.lift is None: down[side] = t+dt
+                if was.lift is None and now.lift is not None and down.get(side, 0) > 5:
+                    contacts[side].append(t+dt-down[side])
+        zones = pc.body_zones('k', player, t+dt)
+    return contacts, player, zones
+
+
+class CurveTests(unittest.TestCase):
+    def test_inside_foot_stays_down_longer_in_a_curve(self):
+        # Inside contact 6-12% longer than outside (Churchill et al. 2015;
+        # Chang & Kram 2007; footballers 0.148 against 0.137 s, Filter et
+        # al. 2020).
+        for turn, inside, outside in ((1, 'left', 'right'), (-1, 'right', 'left')):
+            contacts, _, _ = _curve_run(12., 6., turn)
+            mean = lambda s: sum(contacts[s])/len(contacts[s])
+            self.assertGreater(mean(inside), 1.05*mean(outside), turn)
+            self.assertLess(mean(inside), 1.2*mean(outside), turn)
+
+    def test_trunk_turns_into_the_curve_above_the_hips(self):
+        from body import trunk_turn, gait_timing, TRUNK_ROTATION
+        stride = gait_timing(6., 1.8)[1]
+        for turn in (1, -1):
+            # Over a stride the arms' swing turns the shoulders as far one way as the other.
+            off = []
+            for part in range(8):
+                _, player, zones = _curve_run(12., 6., turn, 6.+part/8*stride)
+                yaw = trunk_turn(player.gait)
+                self.assertGreater(turn*yaw, math.radians(2)); self.assertLess(abs(yaw), TRUNK_ROTATION)
+                right, left = _bone(zones, 'chest', 1)
+                angle = math.atan2(left[1]-right[1], left[0]-right[0])-(player.facing+math.pi/2)
+                off.append(math.remainder(angle-yaw, math.tau))
+            # (The sideways lean tilts that axis too, by up to about 2°.)
+            self.assertAlmostEqual(sum(off)/8, 0., delta=math.radians(2))
+        # Running straight it stays square.
+        from body import Gait, Foot
+        self.assertEqual(trunk_turn(Gait(0., Foot((0., 0.)), Foot((0., 0.)), (8., 0.), (.1, 0.))), 0.)

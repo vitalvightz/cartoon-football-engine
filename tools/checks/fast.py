@@ -2,7 +2,7 @@ import sys as _sys; _sys.path[:0]=[__import__('os').path.dirname(__import__('os'
 # where limbs move too fast while someone is down or clipped: fast.py  (all scenes, 4 at once)
 import sys,math; S=__import__('os').path.dirname(__import__('os').path.abspath(__file__)); sys.path[:0]=[__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))),S+'/../viz']
 from concurrent.futures import ProcessPoolExecutor
-import scenes,physics_clock as pc
+import scenes,physics as pc
 T=scenes.TEST; P=scenes.PLAYER; R=math.radians
 SC={'trip test':lambda:T.run_pair(P(17.,34.,5.,0.,(60.,34.)),P(20.,34.,0.,0.,(20.,34.)),4.5)}
 for v,av,g in((8.,6.5,90),(7.,8.,20),(7.5,6.,130)):

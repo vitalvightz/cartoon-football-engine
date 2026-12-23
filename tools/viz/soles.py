@@ -69,7 +69,7 @@ def plate(height,side):
 def worn(boot,name,height,side):
     """The studs of a posed boot (its engine parts, in order), as [(one end, the other, radius, radius)] in the world, and its plate likewise."""
     import numpy as np
-    from physics_clock import on_bone
+    from physics import on_bone
     rows=boot_parts(height,side); bars=[]
     def fit(toes):
         """How the plate, or its toes, lie: the turn and shift that take the unposed parts there."""

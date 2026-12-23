@@ -10,7 +10,7 @@ import json, math, sys
 from dataclasses import replace
 import ball as b
 from ball import BallState, BALL_RADIUS, PHYSICS_DT, DEFAULT_SURFACE
-import physics_clock as pc
+import physics as pc
 from movement import PhysicalPlayer
 
 SURFACE = replace(DEFAULT_SURFACE, sliding=True)

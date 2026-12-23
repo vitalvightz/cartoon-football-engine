@@ -24,9 +24,10 @@ from pathlib import Path
 import contextlib
 
 import ball
-import physics_clock
+import physics
+from tests.swap import swap
 from movement import PhysicalPlayer
-from physics_clock import body_zones, plan_receiving_control, trace_live_pass, trace_contact_response
+from physics import body_zones, plan_receiving_control, trace_live_pass, trace_contact_response
 
 LIMITS = dict(top=8., accel=4., brake=6., turn_rate=None, side_speed=4., back_speed=3.)
 SURFACE = replace(ball.DEFAULT_SURFACE, sliding=True)
@@ -59,7 +60,7 @@ class PenetrationProbe:
 @contextlib.contextmanager
 def penetration_probe():
     probe = PenetrationProbe()
-    original = physics_clock.advance_tick
+    original = physics.advance_tick
     def measured(state, players, **kwargs):
         end, updated, events = original(state, players, **kwargs)
         at = kwargs.get('time_origin', 0.) + end.elapsed
@@ -83,11 +84,8 @@ def penetration_probe():
                     probe.max_depth, probe.where = depth, (round(end.elapsed, 4), key, part)
                 probe.ticks_over_1cm += depth > .01
         return end, updated, events
-    physics_clock.advance_tick = measured
-    try:
+    with swap(physics, advance_tick=measured):
         yield probe
-    finally:
-        physics_clock.advance_tick = original
 
 
 def reception(incoming_speed, quality, receiver_speed=0.):

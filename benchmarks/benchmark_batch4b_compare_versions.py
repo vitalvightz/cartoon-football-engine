@@ -13,7 +13,10 @@ excluded and is a different, documented defect). Used for baseline d738ce5 vs
 """
 import sys, json, math, statistics as st
 sys.path[:0] = [sys.argv[1], sys.argv[1] + '/benchmarks']    # older checkouts keep the scripts at the top
-import physics_clock as pc, ball
+try: import physics as pc
+except ImportError: import physics_clock as pc    # its name in older checkouts
+import ball
+from tests.swap import swap
 import benchmark_batch4b_validation as v
 origin=(50.,34.)
 def probe_run(action,speed,angle,skill):
@@ -29,9 +32,7 @@ def probe_run(action,speed,angle,skill):
         touching=[d for d in deepest.values() if d>0]
         if len(touching)==1: worst[0]=max(worst[0],touching[0])
         return out
-    pc.advance_tick=adv
-    try: r=v.run_case('uncontested',action,speed,angle,(skill,)*5)
-    finally: pc.advance_tick=orig
+    with swap(pc,advance_tick=adv): r=v.run_case('uncontested',action,speed,angle,(skill,)*5)
     return r,worst[0]
 rows=[]
 for action,route in (('carry',4.),('dribble',8.)):

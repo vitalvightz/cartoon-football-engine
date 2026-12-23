@@ -72,7 +72,7 @@ def speed_trials():
     from dataclasses import replace
     import ball
     from movement import PhysicalPlayer
-    from physics_clock import trace_ground_duel
+    from physics import trace_ground_duel
 
     limits = dict(top=8., accel=4., brake=6., turn_rate=None, side_speed=4., back_speed=3.)
     for speed in (0., 3., 6.):
