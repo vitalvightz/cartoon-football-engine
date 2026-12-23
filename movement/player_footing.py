@@ -1,6 +1,6 @@
 """What the boots can push and hold, and answering a push."""
 import math
-from body import HIP, LEG_FORCE, SHOULDER_JOINT, SIDES, catch_foot, foothold, knocked, leg_gives, _on_the_spot
+from body import HIP, LEG_FORCE, SHOULDER_JOINT, SIDES, catch_foot, foothold, knocked, leg_gives, _on_the_spot, _running
 from dataclasses import replace
 from utils import GRAVITY
 from .pose import TICK, body_frame
@@ -92,7 +92,7 @@ class Footing:
         for axis in ((x,y),(-y,x)):
             part=push[0]*axis[0]+push[1]*axis[1]
             against=(-axis[0],-axis[1]) if part>0 else axis
-            flatter=0. if self.leant_on else max(0.,most-sum(t*a for t,a in zip(tipping,against)))/(high*load*GRAVITY*dt)
+            flatter=0. if self.leant_on else max(0.,_running(speed,self.height,gait.style)*most-sum(t*a for t,a in zip(tipping,against)))/(high*load*GRAVITY*dt)
             over=abs(part)-self._gives(gait,load,against,self.trusts,flatter)*dt if abs(part)>1e-9 else 0.
             if over>0: short=[s+over*w for s,w in zip(short,against)]; part-=math.copysign(over,part)
             # The spot under its soles it presses on keeps it from tipping, as far as they reach.

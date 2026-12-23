@@ -100,7 +100,10 @@ def leaned(gait, velocity, facing, height):
     shift = placement(set_for(gait, velocity, facing, height), facing, velocity, height, gait.style, gait.brace, gait.rise)
     forward, left = _frame(facing)
     ahead = max(0., sum(v*f for v,f in zip(velocity, forward)))/speed
-    return ahead**2*_running(speed, height, gait.style)*sum(s*l for s,l in zip(shift, left))
+    line = ahead**2*_running(speed, height, gait.style)*sum(s*l for s,l in zip(shift, left))
+    # No further than its hips come in, and it leans already.
+    most = height*(CROSSED_WIDEST+_narrowest(velocity, facing)+HIP*math.tan(abs(gait.lean[1])))
+    return max(-most, min(most, line))
 
 
 def own_side(point, side, position, velocity, facing, height, line, least=0.):
@@ -109,7 +112,7 @@ def own_side(point, side, position, velocity, facing, height, line, least=0.):
     _, left = _frame(facing)
     sign = 1. if side == 'left' else -1.
     across = sum((p-q)*l for p,q,l in zip(point, position, left))
-    out = min(STANCE_WIDEST*height, max(max(least, _narrowest(velocity, facing))*height+sign*line, -CROSSED_WIDEST*height, sign*across))
+    out = min(STANCE_WIDEST*height, max(max(least, _narrowest(velocity, facing))*height+sign*line, sign*across))
     return tuple(p+(out-sign*across)*sign*l for p,l in zip(point, left))
 
 
