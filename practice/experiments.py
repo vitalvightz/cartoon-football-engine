@@ -65,7 +65,7 @@ def tired():
     table([(n,[x for p in r for x in p]) for n,r in rows],['km','slides','wide_off','long_off','complete'],dict(slides=2,complete=2))
 def _tired(seed,tired,knows):
     from practice.lab import Start
-    h,a=lab.side(**E433,knows=knows),lab.side(**E433,knows=knows); r=lab.play(h,a,SECONDS,seed,Start(kick_off=True,holder=-1,tired=tired)); return lab.summary(*r)
+    h,a=lab.side(**E433,knows=knows),lab.side(**E433,knows=knows); r=lab.play(h,a,SECONDS,seed,lab.start(tired=tired)); return lab.summary(*r)
 
 def _cover(seed,away,ball=62):
     """A back four with one centre-back `away` metres up the pitch. How wide is the gap he left, moment by moment?"""

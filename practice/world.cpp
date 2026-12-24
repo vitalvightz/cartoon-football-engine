@@ -32,7 +32,7 @@ void World::begin(const Side* s, const Start& start, Switches w, uint64_t seed) 
     sides = s; on = w; luck.s = seed*7919+13; now_tick = 0; now = 0; hits = tried = 0; thinking = 0; shot = false;
     holder = in_hands = taker = last_touch = kicker = meant_for = NOBODY; kicked_at = -9; held_since = 0; ready_at = 0;
     for (int i = 0; i < ALL; i++) {
-        const Attributes& a = who(i); Man& m = men[i]; m = {}; m.x = start.x[i]; m.y = start.y[i]; m.facing = i < SIDE ? 0 : M_PI; m.fitness = 100-65*start.tired; m.touched_at = m.tackled_at = -9;
+        const Attributes& a = who(i); Man& m = men[i]; m = {}; m.x = start.x[i]; m.y = start.y[i]; m.facing = i < SIDE ? 0 : M_PI; m.fitness = 100-65*start.tired[i]; m.touched_at = m.tackled_at = -9;
         m.fresh = m.now = fresh(a); m.reaction = .18+.20*(1-(.6*a.anticipation+.4*a.decision)); off[i] = false; heard_hits[i] = 0; read[i] = 0;
         mind::begin(minds[i], uint32_t(seed*1000003+i*7919+1)); minds[i].think_at = .02f*i; for (bool& p : minds[i].sees.playing) p = true;
     }

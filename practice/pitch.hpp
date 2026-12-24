@@ -8,7 +8,7 @@ struct Limits { double top, accel, brake, turn_rate, side_speed, back_speed, lat
 struct Attributes { double pace, acceleration, agility, balance, stamina, strength, anticipation, decision, vision, positioning, off_the_ball, teamwork,
     work_rate, passing, dribbling, finishing, first_touch, composure, technique, defend, shot_power, keeping; };   // 0 to 1
 struct Side { mind::TeamPlan plan; Attributes who[mind::SIDE]; float knows[mind::SIDE]; };
-struct Start { double x[mind::ALL], y[mind::ALL], ball_x, ball_y, tired; int holder; bool kick_off; };   // both sides on one pitch: side 0 attacks x = 105
+struct Start { double x[mind::ALL], y[mind::ALL], ball_x, ball_y, tired[mind::ALL]; int holder; bool kick_off; };   // both sides on one pitch: side 0 attacks x = 105
 // What to switch off, to see what it does.
 struct Switches { bool sees_all, silent; };
 

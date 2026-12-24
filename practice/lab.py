@@ -1,5 +1,5 @@
 """Runs the practice pitch: builds it, puts two of the game's clubs on it and measures what they do. README.md explains it."""
-import base64, ctypes as C, json, math, os, subprocess, sys, tempfile
+import base64, ctypes as C, functools, json, math, os, subprocess, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from statistics import mean, pstdev
@@ -21,7 +21,7 @@ Plan=struct('Plan',[(n,f) for n in DIALS])
 TeamPlan=struct('TeamPlan',[('plan',Plan),('with_ball',Shape),('without',Shape)])
 Attributes=struct('Attributes',[(n,d) for n in ATTRS])
 Side=struct('Side',[('plan',TeamPlan),('who',Attributes*SIDE),('knows',f*SIDE)])
-Start=struct('Start',[('x',d*ALL),('y',d*ALL),('ball_x',d),('ball_y',d),('tired',d),('holder',i32),('kick_off',C.c_bool)])
+Start=struct('Start',[('x',d*ALL),('y',d*ALL),('ball_x',d),('ball_y',d),('tired',d*ALL),('holder',i32),('kick_off',C.c_bool)])
 Switches=struct('Switches',[('sees_all',C.c_bool),('silent',C.c_bool)])
 Frame=struct('Frame',[('t',f),('bx',f),('by',f),('bz',f),('x',f*ALL),('y',f*ALL),('holder',i8),('side',i8)])
 Option=struct('Option',[('kind',i8),('who',i8),('x',f),('y',f),('pace',f),('worth',f),('gain',f),('price',f),('effort',f)])
@@ -69,9 +69,12 @@ def shape(slots,wide,deep):
         for k in line: s.dx[k+1]=(Y[k]-y0)*v; s.dy[k+1]=-(X[k]-x0)*u
     return s
 
+@functools.cache
+def _players(): return engine.new()['players']
+@functools.cache
 def squad(name,formation=None):
     """The club's first eleven in its formation, keeper first, in the order of the formation's places."""
-    P=engine.new()['players']; keys=[k for k in P if k.startswith(name+'/')]; formation=formation or START_SHAPES[name]; slots=formation_slots(formation)
+    P=_players(); keys=[k for k in P if k.startswith(name+'/')]; formation=formation or START_SHAPES[name]; slots=formation_slots(formation)
     placed=assign(P,keys,formation); men=[max((k for k in keys if P[k]['pos']=='GK'),key=lambda k:P[k]['ovr'])]; left=dict(placed)
     for slot in slots:
         k=next(k for k,v in left.items() if v==slot); men.append(k); del left[k]
@@ -91,7 +94,8 @@ def side(name='Omnitrix',plan='balanced',formation=None,knows=1.,level=None,**mo
     return s
 
 def start(positions=None,ball=(52.5,34),holder=-1,tired=0.):
-    s=Start(kick_off=positions is None,holder=holder,tired=tired,ball_x=ball[0],ball_y=ball[1])
+    """tired: 0 to 1, one for everybody or one each."""
+    s=Start(kick_off=positions is None,holder=holder,tired=(d*ALL)(*(tired if hasattr(tired,'__len__') else [tired]*ALL)),ball_x=ball[0],ball_y=ball[1])
     for k,(x,y) in enumerate(positions or [(0,0)]*ALL): s.x[k]=x; s.y[k]=y
     return s
 
@@ -137,10 +141,37 @@ def summary(F,T,E,c):
 def names(name='Omnitrix',formation=None):
     men,slots=squad(name,formation); return [[m['name'],slot[0]] for m,slot in zip(men,[('GK',0,0),*slots])]
 
+def _raw(a): return base64.b64encode(bytes(a)).decode()
+def layout():
+    """Where the page finds each number in what the C++ hands over."""
+    def at(s): return {n:[getattr(s,n).offset]+({f:['f',1],i8:['b',1],C.c_int16*46:['h',46],f*ALL:['f',ALL]}.get(t) or ['o',1]) for n,t in s._fields_}
+    return dict(at=dict(F=at(Frame),T=at(Thought),E=at(Event),O=at(Option)),size=dict(F=C.sizeof(Frame),T=C.sizeof(Thought),E=C.sizeof(Event)))
+
+# Everything one run is made from, as the sandbox page writes it: the same structs, so the page and the experiments ask the same C++.
+Ask=struct('Ask',[('sides',Side*2),('start',Start),('on',Switches),('weights',Weights),('seed',d),('seconds',d)])
+def answer(ask):
+    a=Ask.from_buffer_copy(ask); return play(a.sides[0],a.sides[1],a.seconds,int(a.seed),a.start,{n:getattr(a.weights,n) for n,_ in Weights._fields_},sees_all=a.on.sees_all,silent=a.on.silent)
+def version():
+    """Which brain this is: the last commit that changed it, the commit it was built from, and whether files were changed since."""
+    git=lambda *a: subprocess.run(['git',*a],cwd=HERE,capture_output=True,text=True).stdout.strip()
+    brain,_,day=git('log','-1','--format=%h %cs','--','mind').partition(' '); return dict(brain=brain,day=day,built=git('log','-1','--format=%h'),changed=bool(git('status','--porcelain','--','.')))
+def sandbox(wasm=None):
+    """The page where everything can be changed. wasm: the pitch built for a browser; without it the page asks play.py to run it."""
+    from tactics import FORMATIONS
+    clubs={}; r=lambda v:[round(x,3) for x in v]
+    for club in START_SHAPES:
+        men,shapes={},{}
+        for name in FORMATIONS:
+            who,slots=squad(club,name); s,n,w=(side(club,formation=name,width=q) for q in (.5,0,1)); k=max(range(1,SIDE),key=lambda k:abs(s.plan.with_ball.dy[k]))
+            for p,a in zip(who,s.who): men[p['name']]=[round(99*getattr(a,q)) for q in ATTRS]
+            shapes[name]=dict(who=[p['name'] for p in who],at=['GK',*[q[0] for q in slots]],knows=r(s.knows),dx=r(s.plan.with_ball.dx),dy=r(s.plan.with_ball.dy),ox=r(s.plan.without.dx),oy=r(s.plan.without.dy),
+                wide=[round(q.plan.with_ball.dy[k]/s.plan.with_ball.dy[k],4) for q in (n,w)])      # how much a narrow and a wide plan change it
+        clubs[club]=dict(usual=START_SHAPES[club],men=men,shapes=shapes)
+    usual=Weights.from_buffer_copy(lib().usual); off=lambda s:{n:getattr(s,n).offset for n,_ in s._fields_}
+    sim=dict(clubs=clubs,attrs=ATTRS,dials=DIALS,plans=PLANS,weights={n:round(getattr(usual,n),6) for n,_ in Weights._fields_},ask={**off(Ask),'size':C.sizeof(Ask),'side':C.sizeof(Side),'who':Side.who.offset,'knows':Side.knows.offset,'counts':C.sizeof(Counts),**{'start_'+n:v for n,v in off(Start).items()}},
+        version=version(),wasm=base64.b64encode(wasm).decode() if wasm else None)
+    return (HERE/'watch.html').read_text().replace('/*DATA*/null',json.dumps(dict(**layout(),runs=[],sim=sim)))
 def page(out,runs):
     """One page to watch runs on: [(title, words, home names, away names, (frames, thoughts, events, counts))]."""
-    def raw(a): return base64.b64encode(bytes(a)).decode()
-    def at(s): return {n:[getattr(s,n).offset]+({f:['f',1],i8:['b',1],C.c_int16*46:['h',46],f*ALL:['f',ALL]}.get(t) or ['o',1]) for n,t in s._fields_}
-    data=dict(at=dict(F=at(Frame),T=at(Thought),E=at(Event),O=at(Option)),size=dict(F=C.sizeof(Frame),T=C.sizeof(Thought),E=C.sizeof(Event)),
-              runs=[dict(title=t,words=w,home=h,away=a,F=raw(r[0]),T=raw(r[1]),E=raw(r[2])) for t,w,h,a,r in runs])
+    data=dict(**layout(),runs=[dict(title=t,words=w,home=h,away=a,F=_raw(r[0]),T=_raw(r[1]),E=_raw(r[2])) for t,w,h,a,r in runs])
     Path(out).write_text((HERE/'watch.html').read_text().replace('/*DATA*/null',json.dumps(data)))

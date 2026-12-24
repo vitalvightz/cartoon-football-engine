@@ -1,0 +1,48 @@
+name: Sandbox
+# Builds the practice pitch sandbox from the newest C++ and puts it at one fixed address, on every change to the main branch.
+# If a test, the build or the trial run fails, nothing is put up and the last working page stays.
+# Needs once: Settings > Pages > Source > GitHub Actions.
+on:
+  push:
+    branches: [Mainn]
+    paths: ['practice/**', '**.py', '.github/workflows/sandbox.yml']
+  pull_request:
+    paths: ['practice/**', '.github/workflows/sandbox.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0        # the page shows which commit last changed the brain
+      - run: python3 -m unittest practice.test_practice
+      - name: Build
+        run: |
+          python3 -m venv --system-site-packages "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" -q install ziglang==0.17.1
+          mkdir "$RUNNER_TEMP/site" && "$RUNNER_TEMP/v/bin/python" -m practice.play build "$RUNNER_TEMP/site/index.html"
+      - name: Does it play a match in a browser?
+        run: |
+          google-chrome --headless --no-sandbox --virtual-time-budget=20000 --dump-dom "file://$RUNNER_TEMP/site/index.html" > "$RUNNER_TEMP/page.txt"
+          grep -oE 'data-ran="[1-9][0-9]+ [1-9][0-9]+"' "$RUNNER_TEMP/page.txt"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/Mainn'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: sandbox
+    environment:
+      name: github-pages
+      url: ${{ steps.put.outputs.page_url }}
+    steps:
+      - id: put
+        uses: actions/deploy-pages@v4
