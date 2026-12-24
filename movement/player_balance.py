@@ -1,13 +1,13 @@
 """Weight, balance and how long knocks go unanswered."""
 import math
-from body import BALL_BREADTH, FEET_STANDING, FOOT, HIP, SIDES, TRUNK_BALANCE, _on_the_spot, foothold, footing, weigh
+from body import BALL_BREADTH, FEET_STANDING, FOOT, HIP, HIP_FLEXION, JOG_SPEED, PLACE_ACCELERATING, SIDES, TRUNK_BALANCE, _on_the_spot, foothold, footing, weigh
 from dataclasses import replace
 from utils import GRAVITY
 from .pose import body_frame
 from .jump import JUMP_DIPS
 from .traits import (
     AGILITY, BALANCE, BALANCE_DELAY, BALANCE_RANGE, BALANCE_SHARE, CENTRE_OF_MASS, LATENCY, OWN_INERTIA, REACTION, RECOVERY_LEAN,
-    STEP_AGILITY, STEP_TIME, STRENGTH, TURN_INERTIA)
+    SET_KNEES, SET_LOWEST, SET_WIDE, STAGGER, STEP_AGILITY, STEP_TIME, STRENGTH, TURN_INERTIA)
 
 
 class Balance:
@@ -57,8 +57,8 @@ class Balance:
 
     @property
     def poised(self):
-        """Whether it is up, and its weight known from its pose."""
-        return self.weight is not None and self.dive is None
+        """Whether it is up or falling, and its weight known from its pose."""
+        return self.weight is not None and (self.dive is None or self.dive.fall)
 
     @property
     def middle(self):
@@ -72,7 +72,7 @@ class Balance:
 
     @property
     def turn_inertia(self):
-        """Its inertia about its long axis, m^2 (per kg)."""
+        """Its inertia about the upright axis, m^2 (per kg)."""
         return self.weight[1] if self.poised else TURN_INERTIA*self.height**2
 
     @property
@@ -86,7 +86,7 @@ class Balance:
         (x,y,z),turn,level=weigh(zones,self.height)
         was=self.turn_inertia
         after=replace(self,weight=((x-self.position[0],y-self.position[1],z),turn,level))
-        return replace(after,spin=self.spin*was/after.turn_inertia) if self.spin and self.poised else after
+        return replace(after,spin=self.spin*was/after.turn_inertia) if self.spin and self.poised and self.dive is None else after
 
     @property
     def latency(self):
@@ -113,17 +113,57 @@ class Balance:
         """The posture it means to hold at ``time``, as body.Gait keeps it."""
         # A foot action goes down with its hips, from when it is meant.
         down=self.control.crouch if getattr(self.control,'action',None)=='tackle_contact' and time<self.control.end_at else 0.
+        set_=self._set_for_it()
         if self.pose is None:
             # Dipping to jump and taking the landing, the trunk leans over the knees.
             dips=min(1.,max(0.,-self.gait.rise[0]/JUMP_DIPS[0])) if self.jump is not None and self.gait.rise is not None and self.gait.rise[1]<.5 else 0.
             tips=self.jump.lean if self.jump is not None else (0.,0.); ahead,right=(tips[0]*a[0]+tips[1]*a[1] for a in body_frame(self.facing)[:2])
-            return (JUMP_DIPS[1]*dips+ahead,right,*(0.,)*4,down)
+            return (JUMP_DIPS[1]*dips+ahead+set_[0],right,*set_[1:5],max(down,set_[5]))
         ahead,right=self.pose.lean
+        # One that says where both its feet go has chosen its stance itself.
+        if None not in self.pose.feet: set_=(0.,)*6
         # The feet stand under the centre of mass, which a leaning trunk moves.
         under=TRUNK_BALANCE*self.height*math.sin(ahead),-TRUNK_BALANCE*self.height*math.sin(right)
-        feet=[u if foot is None else foot[k]-(0.,sign*FEET_STANDING*self.height)[k]
-              for sign,foot in zip((1,-1),self.pose.feet) for k,u in enumerate(under)]
-        return (ahead,right,*feet,max(down,self.pose.low))
+        feet=[u+s if foot is None else foot[k]-(0.,sign*FEET_STANDING*self.height)[k]
+              for sign,foot,own in zip((1,-1),self.pose.feet,(set_[1:3],set_[3:5])) for k,(u,s) in enumerate(zip(under,own))]
+        return (ahead,right,*feet,max(down,self.pose.low or set_[5]))
+
+    def _set_for_it(self):
+        """How it sets itself for a push it feels or sees coming, the more the
+        harder: (trunk lean, left foot forward and left, right foot forward
+        and left, how much lower its hips), beyond where ``_met`` has its feet."""
+        ax,ay=self._met; push=math.hypot(ax,ay)
+        if not push or self.jump is not None or self.dive is not None or self.gait is None: return (0.,)*6
+        forward,right,_=body_frame(self.facing)
+        x,y=(ax*forward[0]+ay*forward[1],-(ax*right[0]+ay*right[1]))
+        # Only as far as the push comes from its side: against one from in front
+        # or behind, its planted feet give more from where its step puts them.
+        side=(y/push)**2
+        speed=math.hypot(*self.state[2:]); size=self.height*HIP
+        bend=SET_KNEES*min(1.,push*GRAVITY/self.bracing)
+        # As low as knees bent so far, on legs slanting against it, carry the
+        # hips; .3 of that running: ball carriers drop from 49.1% of stature to
+        # 44.6 as they are tackled (Wheeler & Sayers 2011).
+        low=size*(1-max(math.cos(SET_LOWEST/2),math.cos(bend/2)/math.hypot(1.,push)))*(1-.7*min(1.,speed/JOG_SPEED))
+        # Its stride, once it has one, places its feet. Going over, it is as
+        # low as it had got, and steps to save itself, not to set itself.
+        still=max(0.,1-speed/JOG_SPEED); steady=max(0.,1-2*self.imbalance)*side; sets=still*steady
+        has=self.gait.posture
+        # It leans over its knees, but not the way a push from behind sends it.
+        lean=bend/2*still*min(1.,1+x/push)
+        lean,low=max(steady*lean,min(lean,has[0])),max(steady*low,min(low,has[6]))
+        def back(foot): return -sum((a-p)*v for a,p,v in zip(foot.anchor,self.position,(ax,ay)))
+        first=1 if back(self.gait.left)>=back(self.gait.right) else -1
+        under=TRUNK_BALANCE*self.height*math.sin(lean); apart=STAGGER*size
+        wide=SET_WIDE*self.height*bend/SET_KNEES
+        # Its far foot goes no further than its leg reaches from hips so low,
+        # nor behind them than the hip lets it; the other keeps its distance.
+        reach=math.sqrt(size**2-(size-low)**2)
+        if x>0: reach=min(reach,(size-low)*math.tan(-HIP_FLEXION[0])*push/x)
+        pair=max(0.,((1-PLACE_ACCELERATING)*size+apart)*push-under*x/push-reach)/push
+        far,near=pair-apart,pair+apart
+        left,right=(far,near) if first>0 else (near,far)
+        return (lean,*(sets*v for v in (under+left*x,wide+left*y,under+right*x,right*y-wide)),low)
 
     def balance_limit(self, direction):
         """The sudden velocity (m/s) that direction the feet can still get under."""

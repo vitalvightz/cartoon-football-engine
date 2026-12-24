@@ -271,7 +271,7 @@ def plan_pursuit(ball, players, candidates, *, limits, time_origin, max_ticks=19
         for key,xy in (shape_targets or {}).items():
             if key in players and key not in selected:
                 player=players[key]
-                players[key]=player.target(xy,player.facing,now)
+                players[key]=player.target(xy,player.facing,now,yields=True)
         for key in sorted(selected):
             _,at,_,chosen,delay,miss=plans[key]
             if receiver in plans and key!=receiver:

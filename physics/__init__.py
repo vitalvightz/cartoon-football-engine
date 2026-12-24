@@ -9,6 +9,7 @@ dives.py       Starting jumps and dives.
 touch.py       Which bodies are touching the ball, and letting go.
 arms.py        Barring, holding and leaning in with the arms.
 hands.py       Necks, eyes and wrists.
+solid.py       No body deeper in another, a post, the turf or itself than flesh gives.
 contacts.py    Player against player: pushes, trips and knocks (press_players).
 tick.py        One tick of the shared clock (advance_tick).
 possession.py  Who holds the ball, and following play after a contact.
@@ -24,8 +25,8 @@ duel.py        A ground duel from start to finish.
 Files are listed from the lowest up: each uses only those above it."""
 from . import settings
 from .constants import (
-    CONTACT_STIFFNESS, CONTACT_DAMPING, SETTLED_DEPTH, LIMB_STIFFNESS, SKIN_GRIP, CLOTH_GRIP, CAUGHT, SWEPT_MASS, GIVES, GIVE_SPEED,
-    GIVE_MOST, GIVE_BACK, BRUSH, SQUASH, BENDS, TOUCH, SLIP, FORCE_RATE, ARM_SPEED, YIELDING)
+    CONTACT_STIFFNESS, CONTACT_DAMPING, SETTLED_DEPTH, LIMB_STIFFNESS, SKIN_GRIP, CLOTH_GRIP, CAUGHT, SWEPT_MASS, GIVE_SPEED,
+    GIVE_MOST, GIVE_BACK, FLESH, BENDS, LIMB_MASS, TOUCH, SLIP, FORCE_RATE, ARM_SPEED, YIELDING)
 from .frame import PhysicalFrame
 from .falling import (
     on_bone, _in_frame, _from_frame, HIP_CENTRE, SLIDE_TRUNK, SLIDE_TUCK, SLIDE_WAIT, SLIDE_HURDLE, SLIDE_ROLL, SLIDE_HIP, SLIDE_HAND,
@@ -33,7 +34,7 @@ from .falling import (
     FALLEN_SHINS, SHIN_DROP, LEG_DROP, NECK, SAVES, SAVES_CLEAR, TUCKS, TUCKED, CURLED, NURSED, nursing, lying_leg, fall_shift,
     fall_frame, round_front, fall_arms, tucked_head, slide_turn, dive_points, limb_sizes)
 from .zones import (
-    foot_points, part_near, body_parts, _upright_body_zones, hands_led, grounded_shift, dive_zones, with_gait, gait_feet, body_zones,
+    foot_points, part_near, body_parts, _upright_body_zones, hands_led, grounded_shift, dive_zones, with_gait, gait_feet, bending, body_zones,
     closing_speed)
 from .dives import takeoff_jump, build_dive
 from .touch import RELEASE_TOLERANCE, still_touching, overlapping, still_struck, consume_deliberate, swept_bodies
@@ -43,9 +44,10 @@ from .arms import (
 from .hands import (
     GRIPS, STOPS, CURL_FLAT, CURL_GRIP, BRACED_LOW, ON_BALL, SHOWS, LOOK_RATE, LOOK_FASTEST, LOOK_ROUND, LOOK_MOST, use_neck,
     look_round, fronts, use_wrists)
+from .solid import keep_apart
 from .contacts import (
     touching_companions, in_reach, meeting, parts_meet, pressing, moving, bend, leg_swings, swept_away, caught_leg, body_challenges,
-    give_way, hurts_like, HURTS_AT_LEAST, HOP_SIGHT, TWIST_HOLDS, TWIST_GIVES, press_players)
+    swing_back, hurts_like, HURTS_AT_LEAST, HOP_SIGHT, TWIST_HOLDS, TWIST_GIVES, press_players)
 from .tick import advance_tick
 from .possession import (
     contested_contact, moving_retention, holds_ball, Possession, ground_playable, retains_reach, surface_bounce, resolve_contact,

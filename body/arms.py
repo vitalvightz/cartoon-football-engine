@@ -200,11 +200,13 @@ RUN_PUSH = .4       # push over g that swings them as a runner's do (estimate: a
 # pattern, not angles). Balance sets how much a player needs: from 1.3 times
 # the norm at no balance to .7 at the most.
 BALANCE_ARM = math.radians(45)
-# Losing its balance altogether, a body throws its arms out and forward with
-# the elbows opening, most on the side away from the fall (shoulder muscles
-# within .1 s, larger opposite the tripped side, Pijnappels et al. 2010; the
-# arms take up 13% of the body's rotation, Roos et al. 2007). The angles are
-# estimates from falls on film: (away side out, near side out, forward).
+# Losing its balance altogether, a body throws its arms out with the elbows
+# opening, each its own way: most on the side away from the fall, and on from
+# where its swing had it, against the legs: one goes ahead and further out,
+# the other back (Pijnappels et al. 2010, Bruijn et al. 2022; the arms take up
+# 13% of the body's rotation, Roos et al. 2007). Going over backwards both come
+# forward as well. The angles are estimates from falls on film: (away side out,
+# near side out, forward or back).
 THROWN_ARMS = tuple(map(math.radians, (80, 45, 50)))
 # Dipping to jump, the arms swing back this far, and up as it leaves the turf
 # (Lees et al. 2004; the angle an estimate within the shoulder's 60°).
@@ -233,10 +235,13 @@ def balance_arms(gait, height):
     round_ = _on_the_spot(speed)*gait.spin/FULL_SPIN
     turning = min(1., max(abs(across)/limit, abs(round_)))
     stopping = min(1., max(0., -ahead)/math.tan(-BRAKING_LEAN))
+    # Braking, the arm ahead comes out further than the one behind (estimate).
+    ahead_l, ahead_r = (gait.arms or _arm_angles(gait, height))[:2]
+    split = .5*max(-1., min(1., (ahead_l-ahead_r)/(2*RUN_SWING)))
     outside, inside = turning, .4*turning
     left, right = (inside, outside) if across+limit*round_ > 0 else (outside, inside)
     scale = BALANCE_ARM*gait.style.arm_balance
-    return (scale*min(1., max(left, .6*stopping)), scale*min(1., max(right, .6*stopping)))
+    return (scale*min(1., max(left, .6*stopping*(1+split))), scale*min(1., max(right, .6*stopping*(1-split))))
 
 
 def jump_arms(style, launched_at, control):
@@ -259,20 +264,25 @@ def arm_swing(gait, height):
     size = bent = 0.
     if any(gait.thrown):
         away, near, forward = THROWN_ARMS
-        ahead, across = gait.thrown; style = gait.style
+        ahead, across, round_ = gait.thrown; style = gait.style
         lift, higher, bend, before = gait.air or (style.air_lift, style.air_uneven, style.air_bend, style.air_ahead)
         air = (0., 0., ARMS_BACK) if ahead < 0 else (lift, lift,
                                                        before+AIR_SWING*max(-1., min(1., (gait.rise[1] if gait.rise else 0.)/AIR_SPEED)))
         size = min(1., math.hypot(ahead, across))
-        away, near, forward = ((1-gait.aloft)*a+gait.aloft*b for a,b in zip(THROWN_ARMS, air))
-        right_share = (1-across/math.hypot(ahead, across))/2    # 1: thrown to its left
+        away, near, _ = ((1-gait.aloft)*a+gait.aloft*b for a,b in zip(THROWN_ARMS, air))
+        # 1: thrown to its left, or its right arm ahead.
+        right_share = (1-max(-1., min(1., (across+round_)/(math.hypot(*gait.thrown)))))/2
         out_left = max(out_left, size*(away+right_share*(near-away)))
         out_right = max(out_right, size*(near+right_share*(away-near)))
         if ahead > 0:
             uneven = size*gait.aloft*higher/2; out_left += uneven; out_right -= uneven
-        left, right = (a+size*(.5+.5*abs(ahead))*(forward-a) for a in (left, right))
+        both = gait.aloft*size*(.5+.5*abs(ahead)); over = max(0., -ahead)
+        left, right = (max(SHOULDER_FLEXION[0], a+both*(air[2]-a)+THROWN_ARMS[2]*(1-gait.aloft)*max(-1., min(1., over+turned)))
+                       for a,turned in ((left, round_), (right, -round_)))
         bent = gait.aloft*(ahead > 0)       # in a jump the elbows stay bent, the forearms in front
-        elbow, other_elbow = (e+size*(bent*(bend-e)-(1-bent)*.6*e) for e in (elbow, other_elbow))
+        # Thrown out, an arm straightens as far as it goes.
+        elbow, other_elbow = (e+size*(bent*(bend-e)-(1-bent)*.6*min(1., 2*share)*e)
+                              for e,share in ((elbow, 1-right_share), (other_elbow, right_share)))
     # Held out, the forearm goes with the upper arm rather than hang from it.
     return {'left': (left, elbow, width*(1-size), gait.style.shoulder_width+out_left, (1-size*bent)*out_left),
             'right': (right, other_elbow, width*(1-size), gait.style.shoulder_width+out_right, (1-size*bent)*out_right)}

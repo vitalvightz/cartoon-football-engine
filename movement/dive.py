@@ -113,6 +113,8 @@ class Dive:
     # How far a body under it holds a fallen one up, and how fast that changes.
     over: float = 0.
     over_rate: float = 0.
+    # How fast its trunk was already going over as it fell, rad/s.
+    tips: float = 0.
     # How far a fallen body has gone on over its head (rad), how fast, and how
     # far it is curled up (0-1).
     tipped: float = 0.
@@ -185,7 +187,8 @@ class Dive:
     def angle(self,time):
         if self.fall:
             down=(time-self.launched_at)/(self.landing_at-self.launched_at)
-            over=TOPPLED*max(0.,down)**2 if down<1 else math.pi/2-(math.pi/2-TOPPLED)*max(0.,1-(down-1)*2)**2
+            tips=min(self.tips*(self.landing_at-self.launched_at),2*TOPPLED)
+            over=tips*max(0.,down)+(TOPPLED-tips)*max(0.,down)**2 if down<1 else math.pi/2-(math.pi/2-TOPPLED)*max(0.,1-(down-1)*2)**2
             back=(1-self.front)/2
             return over*(1-self.up(time,.25*(1-back),1-.5*back))-back*BOW*self.up(time,.2,.6)*(1-self.up(time,.6,1.))
         flight=min(max(0.,time-self.launched_at),self.landing_at-self.launched_at)

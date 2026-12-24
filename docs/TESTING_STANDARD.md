@@ -485,6 +485,14 @@ Conditions not matched: gate crossings are read at the body's centre, not the
 beam; surfaces are the model's dry turf; Lin's deceleration is measured from the
 last moment within 1% of approach speed to under 0.7 m/s.
 
+B4's condition was corrected on 2026-12-23, before running it: the study's handle was
+fixed, and the test had pushed a free player. It now pushes one held where it stands;
+rating and range are as before. Result: 303 N, over the range (inside the men's own
+145-357 N), so the test fails. The code before this work gives 319 N under the same
+condition: its earlier pass, 275 N, came of stopping the clock at 1.2 s as the push still
+rose. Over 2.4 s a rating of 30 averages more than one of 95: how far back its foot
+stands sets the push, not its strength.
+
 B7 was corrected later the same day; before that it compared the far leg's share with a
 rating of 90.
 
@@ -512,8 +520,8 @@ gives only the distance from the post; body mass does not enter the dive.
 | B2 match | 10 m 1.73 s, 20 m 2.92 s | 10 m passes; 20 m 9 ms past the fast bound |
 | B2 connected | 10 m 1.85 s, 20 m 3.07 s | short on both |
 | B3 match (measured, no test) | 4.44 m/s² | 0.19 under 4.63 |
-| B3 connected | 2.42 m/s²; 2.6 s and 12.6 m to under 0.7 m/s | far short |
-| B4 | 275 N | passes, 18% over the mean; pushes a free player, not a fixed handle. A strength 75 player gives 306 N, only 12% more |
+| B3 connected | was 2.42 m/s², 2.6 s and 12.6 m to under 0.7 m/s; now 3.69 over 8 starts (3.54–4.13), 1.9 s and 9.0 m | still short of 4.63 |
+| B4 | was 275 N on a free player; now 303 N on a held one | 12 N over the range, inside the men's own spread |
 | B5 | passes | |
 | B6 | passes | |
 | B7 | 3.84 m/s sideways, 2.59 up | sideways passes; up fails, .9 too fast |
@@ -529,12 +537,20 @@ unsourced "elite" target.
 Kept as expected failures, so they stay visible and report when fixed. None is
 acceptable as a final state.
 
-- **Connected stopping (B3).** 41% of the stop is spent off the turf, braking
-  feet land 0.4–0.6 m ahead of the centre, and the trunk takes over a second to
-  lean back. Raising the planned limit (`STOPS`) to .5 or .6 changes nothing, so
-  the limit is what the feet do. Smallest correction to try: while braking
-  hard, shorter flight and an earlier lean back and further-ahead footfall
-  (`movement/player_strides.py`, `movement/player_footing.py`). Not tried.
+- **Connected stopping (B3).** Better, not there: 3.69 m/s² for 50 and 4.74 for 90, nobody
+  fell in 16 stops. Legs now push as hard as their joints hold with the body tipped past
+  its feet as a runner's is. 35% of the stop is still spent off the turf.
+- **Standing shove (B4).** 303 N against 291 at most. How far back the foot stands sets the
+  push; strength hardly does.
+- **Five tests that pass on `Mainn` and fail with the new stopping, starting and shoving**
+  (2026-12-24; limits not changed, connected body only):
+  - An overpowered shielder gives ground: .70 m against .77, and leaning in holds more
+    ground: .42 m against .51. Same cause: in one or two of the starts the opponent arrives
+    while the shielder's back foot is in the air. It looks plausible but costs the shielder
+    ground, so it is a real weakness, not a rounding matter.
+  - A held player is slowed: .915 m against .904. One centimetre over 1.6 s, not visible.
+  - A shove from a set-back leg: B4 above.
+  - A shuffling foot swings at 20.6 m/s against 20 for a tick: not visible.
 - **Connected start (B1, B2).** About 1 m/s² for the first 0.6 s: it starts
   upright with feet level and must build its lean, where the tested players
   start in a split stance already leaning. Smallest correction: let a player who

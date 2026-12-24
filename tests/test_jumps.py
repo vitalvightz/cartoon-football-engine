@@ -86,7 +86,7 @@ class JumpTests(unittest.TestCase):
     def test_no_two_players_hold_their_arms_alike_in_the_air(self):
         from body import Gait, arm_swing, movement_style, steady_gait
         def held(key):
-            gait=replace(steady_gait((0.,0.),(0.,0.),0.,1.8,0.,0.,movement_style(key)),thrown=(1.,0.),aloft=1.,hop=(2.8,0.,1.))
+            gait=replace(steady_gait((0.,0.),(0.,0.),0.,1.8,0.,0.,movement_style(key)),thrown=(1.,0.,0.),aloft=1.,hop=(2.8,0.,1.))
             swing=arm_swing(gait,1.8); return [swing[side][3] for side in ('left','right')]
         players=[held(f'p{n}') for n in range(40)]
         lifts=[l for pair in players for l in pair]

@@ -54,7 +54,7 @@ from .trunk import (
     PELVIS_LIST, pelvis_range, pelvis_turn, current_pelvis, pelvis_lean, _hip, _hip_rise)
 from .steps import (
     SIDES, FEET_STANDING, FEET_LINE, _foot_line, _foot_offset, jumping, leads, _rate, STANCE_NARROWEST, LOWEST_HIPS, STANCE_WIDEST,
-    _narrowest, leaned, own_side, crosses, landing_point, _landing_aim)
+    _narrowest, leaned, own_side, landing_point, _landing_aim)
 from .stance import (
     meeting_rise, roll_ankle, HEEL_RISE, SWING_ANKLE, _pitches, STANCE_KNEE, TOE_OFF_THIGH, TOE_OFF_SPEED, toe_off_thigh,
     push_off_behind, stance_leg, meeting_leg, _reach, _top, stance_pitch, shin_lean, heel_up)
@@ -66,6 +66,6 @@ from .rise import (
     touchdown, _foot_path, FOOT_FLAT, bounce, LOADING_RESPONSE, DESCENT, _walking_transfer, contact_travel, running_level, rising_speed,
     VAULT_RATE, VAULT_SPEED, pelvis_drop, _push_off_force, stance_left, stays_down, leg_room, step_rise, MAX_FLIGHT, stance_drop)
 from .landing import (
-    SWING_CORRECTION, moved, knocked, landed_short, hung, meets_turf, SWING_HURRY, landing_rate, steady_gait, turned_over, _pre_swing,
+    SWING_CORRECTION, moved, knocked, steered, landed_short, hung, meets_turf, SWING_HURRY, landing_rate, steady_gait, turned_over, _pre_swing,
     gait_foot, HEEL_LOWERS, hold_heels)
-from .gait import _settle, _keep_rhythm, footing, foothold, JOINT_HOLD, KNEE_LIGAMENTS, leg_bears, left_at, catch_foot, step_gait
+from .gait import _settle, _keep_rhythm, footing, foothold, JOINT_HOLD, KNEE_LIGAMENTS, leg_gives, left_at, catch_foot, step_gait

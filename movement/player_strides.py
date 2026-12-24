@@ -1,8 +1,8 @@
 """Carrying the stride and arms along with the movement."""
 import math
-from body import THIGH, _rate, _settle, foot_point, jump_arms, landed_short, pelvis_drop, steady_gait, step_gait, within_reach
+from body import HIP, THIGH, _rate, _settle, foot_point, jump_arms, landed_short, pelvis_drop, steady_gait, step_gait, within_reach
 from dataclasses import replace
-from utils import GRAVITY
+from utils import GRAVITY, clamp
 from .pose import body_frame
 from .jump import AIR_FULL, HOP_ARMS
 from .dive import ARM_LATENCY, STRIDE_FADE
@@ -47,7 +47,7 @@ class Striding:
 
     def _throw_arms(self, gait, start, end):
         """``gait`` with its arms answering how far the body is off balance."""
-        wanted=(0.,0.)
+        wanted=(0.,0.,0.)
         falling=self.dive if self.dive is not None and self.dive.fall else None
         if falling is not None: off,size=falling.direction,float(end<falling.landing_at)
         elif self.sway is not None:
@@ -74,7 +74,12 @@ class Striding:
             off,size=self.teeters,min(1.,self.imbalance)
         if size and (gait.hop or end-self.upset_at>=ARM_LATENCY*self.reaction/REACTION):
             forward,right,_=body_frame(self.facing); length=math.hypot(*off)
-            wanted=tuple(size*(off[0]*a[0]+off[1]*a[1])/length for a in (forward,right))
+            # Each arm goes on the way its swing had it, against the leg on its side
+            # (one in the air is as far ahead as the other is behind).
+            split=[sum((a-p)*f for a,p,f in zip(foot.anchor,self.position,forward)) if foot.lift is None else None for foot in (gait.left,gait.right)]
+            left,other=(a if a is not None else -(b or 0.) for a,b in (split,split[::-1]))
+            wanted=(*(size*(off[0]*a[0]+off[1]*a[1])/length for a in (forward,right)),
+                    size*clamp((other-left)/(HIP*self.height),-1.,1.))
         was=self.gait
         # From a jump's arms to a fall's and back in about .1 s.
         aloft=was.aloft+(bool(gait.hop)-was.aloft)*min(1.,(end-start)/.1)
@@ -86,7 +91,7 @@ class Striding:
             air=jump_arms(was.style,self.jump.launched_at,(self.balance/99 if self.balance is not None else .7)*self.freshness*(1-.2*min(1.,self.jump.speed/most)))
         moved=[_settle(t-w,r,end-start) for t,w,r in zip(was.thrown,wanted,was.thrown_rate)]
         thrown,rate=tuple(w+o for w,(o,_) in zip(wanted,moved)),tuple(r for _,r in moved)
-        if not any(wanted) and math.hypot(*thrown)<1e-3 and math.hypot(*rate)<1e-2: thrown=rate=(0.,0.)
+        if not any(wanted) and math.hypot(*thrown)<1e-3 and math.hypot(*rate)<1e-2: thrown=rate=(0.,0.,0.)
         return replace(gait,thrown=thrown,thrown_rate=rate,aloft=aloft,air=air)
 
     def _gait_stepped(self, after, start, end, heading=None, wants=None):
@@ -173,9 +178,9 @@ class Striding:
                 left=max(0.,sum((w+s*rate)*u for w,s,u in zip(rest,short,(ux,uy)))/size**2)
                 if after.imbalance>1: return after._fall((ux,uy),end)
                 if left<1: after=replace(after,sway=(ux*left,uy*left,*rest))
-        if after.jump is None and gait.rise is not None and gait.rise[1]<0 and gait.rise[0]<-THIGH*after.height:
+        if gait.rise is not None and gait.rise[1]<0 and gait.rise[0]<-THIGH*after.height:
             # Its hips sinking past its knees (stumbling over someone, say),
-            # it has fallen: a foot put down by then finds the knee on the turf.
+            # or knocked down as it dips to jump, it has fallen: a foot put down by then finds the knee on the turf.
             # The way it was being turned over, if it was.
             turned=after.sway[:2] if after.sway is not None and math.hypot(*after.sway[:2])>.3 else after.state[2:]
             return after._fall(turned,end)

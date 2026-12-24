@@ -259,6 +259,11 @@ def gait_feet(zones,player,time,include_control,neutral):
     return zones,yaws,pitches
 
 
+def bending(zone):
+    """How far a part goes back as the trunk is bent (PhysicalPlayer.bent), of what the chest does."""
+    return {'torso':.5,'neck':1.4,'head':1.8}.get(zone,0. if zone.endswith(('_foot','_shin','_thigh')) else 1.)
+
+
 def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
     # A jump holds the body only while it is in the air; a gait carries that itself.
     if player.jump is not None and (settings.CONNECTED_LEG_GEOMETRY and player.gait is not None or not player.airborne(time)): player=replace(player,jump=None)
@@ -284,7 +289,7 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
         fallen=None
         if player.dive is not None and player.dive.fall and player.gait is not None:
             dive,over=player.dive,player.dive.angle(time)
-            held=max(0.,1-5*dive.laid_out(time))
+            held=max(0.,1-5*abs(dive.laid_out(time)))
             fallen=over*sum(a*b for a,b in zip(forward,dive.direction)),held,dive.loose(time)
         tilt=current_pelvis(player.gait,math.hypot(*player.stride_velocity),player.height)[1] if player.gait is not None and player.dive is None else 0.
         for side in ("left", "right"):
@@ -343,9 +348,8 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
     if not turned: return handed(zones)
     zones=dive_zones(zones,player,time)
     if player.bent:
-        # Bent at the waist: hips stay, the belly goes half as far as the chest.
-        zones=tuple(z if z.zone.endswith(('_foot','_shin','_thigh')) else
-                    replace(z,centre=(*(c+b*(.5 if z.zone=='torso' else 1.) for c,b in zip(z.centre,player.bent)),z.centre[2])) for z in zones)
+        # Bent at the waist: hips stay, the belly goes half as far as the chest and the head further.
+        zones=tuple(replace(z,centre=(*(c+b*share for c,b in zip(z.centre,player.bent)),z.centre[2])) if (share:=bending(z.zone)) else z for z in zones)
     return handed(zones)
 
 def closing_speed(ball, zone):

@@ -46,7 +46,8 @@ class Physical:
                     self.shadow.worst.sort(key=lambda x:x['error_m'],reverse=True); del self.shadow.worst[10:]
                 # Players keep an eye on the ball; the body picks backpedal,
                 # shuffle or turn-and-run (movement.travel_facing).
-                self.physical_players[k]=player.target(target,player.facing,now,watch=tuple(self.ball_state.position[:2]))
+                self.physical_players[k]=player.target(target,player.facing,now,watch=tuple(self.ball_state.position[:2]),
+                                                      yields=k!=self.holder and k not in self.tracking)
 
     def attempt(self,k):
         """The reaction, and how far off its plan this one touch is."""
@@ -145,7 +146,7 @@ class Physical:
             player=self.physical_states[k]
             facing=math.atan2(target[1]-player.position[1],target[0]-player.position[0]) if math.dist(target,player.position)>.05 else player.facing
             delay=0. if k==holder else self.cue(k)[0]
-            self.physical_players[k]=player.target(target,facing,start,delay)
+            self.physical_players[k]=player.target(target,facing,start,delay,yields=k!=holder)
         now=start; dt=1/60
         while now<start+duration-1e-9:
             end=min(start+duration,now+dt); updated={}
@@ -441,7 +442,7 @@ class Physical:
         for k,xy in targets.items():
             if k not in keys:
                 player=players[k]
-                players[k]=player.target(xy,player.facing,frame.clock,self.cue(k)[0],watch=tuple(initial.position[:2]))
+                players[k]=player.target(xy,player.facing,frame.clock,self.cue(k)[0],watch=tuple(initial.position[:2]),yields=True)
         final,players,result=trace_ground_duel(initial,players,carrier,defender,target=target,
             technique='standing',quality={carrier:self.eff(carrier,'dribbling')/100,defender:self.eff(defender,'defend')/100},
             delays={k:self.cue(k)[0] for k in keys},limits=self.limits,time_origin=frame.clock,

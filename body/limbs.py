@@ -114,39 +114,39 @@ def solve_leg(hip, target, floor, upper, lower, forward, side, bend=None, tilt=0
         flex,abduction=hip_angles(hip,knee,forward,side,tilt)
         return HIP_FLEXION[0]<=flex<=HIP_FLEXION[1] and HIP_ABDUCTION[0]<=abduction<=HIP_ABDUCTION[1]
 
-    knee,end=solve(ankle)
-    if allowed(knee):
-        return knee,end
-    # The hip turns the knee aside, as little as lets the foot stay.
     facing,way=math.atan2(forward[1],forward[0]),math.atan2(bend[1],bend[0])
     off=math.remainder(way-facing,math.tau)
-    def turned(by):
-        return solve(ankle,(math.cos(way+by),math.sin(way+by),0.))
-    for n in range(1,19):
-        step=math.radians(5*n)
-        sign=next((s for s in (1,-1) if abs(off+s*step)<=max(HIP_ROTATION,abs(off)) and allowed(turned(s*step)[0])),0)
-        if not sign: continue
-        low,high=step-math.radians(5),step
-        for _ in range(12):
-            mid=(low+high)/2
-            low,high=(low,mid) if allowed(turned(sign*mid)[0]) else (mid,high)
-        return turned(sign*high)
-    # Shorten the requested excursion towards a grounded stance. Re-solve
-    # both segments so a joint limit cannot separate the ankle from the knee.
+    def stands(at):
+        """(knee, ankle) with the ankle ``at``, the hip turning the knee
+        aside as little as its range asks; None if no turn of it does."""
+        found=solve(at)
+        if allowed(found[0]): return found
+        def turned(by):
+            return solve(at,(math.cos(way+by),math.sin(way+by),0.))
+        for n in range(1,19):
+            step=math.radians(5*n)
+            sign=next((s for s in (1,-1) if abs(off+s*step)<=max(HIP_ROTATION,abs(off)) and allowed(turned(s*step)[0])),0)
+            if not sign: continue
+            low,high=step-math.radians(5),step
+            for _ in range(12):
+                mid=(low+high)/2
+                low,high=(low,mid) if allowed(turned(sign*mid)[0]) else (mid,high)
+            return turned(sign*high)
+
+    found=stands(ankle)
+    if found: return found
+    # Shorten the requested excursion towards a grounded stance, as little as
+    # lets the hip reach it. Re-solve both segments so a joint limit cannot
+    # separate the ankle from the knee.
     rest=leg_target(hip,(hip[0],hip[1],floor),floor,upper,lower,forward,tilt)
-    knee,end=solve(rest)
+    reach=lambda share: stands(tuple(a+share*(b-a) for a,b in zip(rest,ankle)))
     # (The first that is allowed on the way there: past it may lie more that are not.)
-    reach=lambda share: solve(tuple(a+share*(b-a) for a,b in zip(rest,ankle)))
-    low=next((k/16 for k in range(15,0,-1) if allowed(reach(k/16)[0])),0.); high=low+1/16
+    low,found=next(((k/16,leg) for k in range(15,0,-1) if (leg:=reach(k/16))),(0.,solve(rest))); high=low+1/16
     for _ in range(14):
-        mid=(low+high)/2
-        candidate,foot=reach(mid)
-        if allowed(candidate):
-            low=mid
-            knee,end=candidate,foot
-        else:
-            high=mid
-    return knee,end
+        mid=(low+high)/2; leg=reach(mid)
+        if leg: low,found=mid,leg
+        else: high=mid
+    return found
 
 
 def folded_leg(hip, target, upper, lower, forward, side):

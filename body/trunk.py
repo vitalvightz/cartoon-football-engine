@@ -35,9 +35,10 @@ class Gait:
     posture_rate: tuple = (0.,)*7
     swing: float = MAX_SWING      # longest its feet stay in the air now, s
     # How far it is being thrown off balance (forward, right), 1 when no step
-    # can save it, as its arms answer it; and how fast that changes, 1/s.
-    thrown: tuple = (0., 0.)
-    thrown_rate: tuple = (0., 0.)
+    # can save it, and how far its left arm goes ahead of its right against
+    # that; and how fast each changes, 1/s.
+    thrown: tuple = (0., 0., 0.)
+    thrown_rate: tuple = (0., 0., 0.)
     aloft: float = 0.             # how far its arms are held as in a jump, not as in a fall
     air: tuple | None = None      # how it holds them this time (jump_arms)
     # Going over something it saw coming: (speed its push-off is to give, how

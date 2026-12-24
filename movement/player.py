@@ -59,6 +59,7 @@ class PhysicalPlayer(Awareness, Balance, Footing, Springing, Falling, Striding):
     freshness: float = 1.   # share of its strength and balance left
     wet: float = 0.         # its kit and skin: 0 dry, 1 soaked
     grip: float = TRACTION  # hardest horizontal push of its boots, over their load
+    tipping: tuple = (0.,0.)    # (x, y) angular momentum its feet gave it about its centre, over its mass, m^2/s
     turf: tuple = (UNEVEN,0)    # how uneven the pitch's grip is, and which pitch it is
     hurt: tuple | None = None   # (part hit, how hard 0-1, when) of the last knock worth feeling
     swerve: tuple | None = None     # (PlayerIntent, until when) that takes it round something in its way
@@ -99,6 +100,12 @@ class PhysicalPlayer(Awareness, Balance, Footing, Springing, Falling, Striding):
             slips=[side for side in self.slipping if start-getattr(self.gait,side).slip[0]>self.latency]
             if slips: trusts=min(trusts,*(self.holds(self.gait,side) for side in slips))
             limits.update({name:min(limits[name],trusts*GRAVITY) for name in feet},stops=min(STOPS,trusts)*GRAVITY)
+            # How hard it brakes at any speed is up to its legs and where they stand.
+            limits['brake_taper']=None
+            if self.swerve is not None and self.swerve[0].arrival and self.swerve[0].ready_at<=start<self.swerve[1]:
+                # Going round something it goes no faster than it means to.
+                around=math.hypot(*self.swerve[0].arrival)
+                limits.update({name:min(limits[name],around) for name in ('top','side_speed','back_speed') if limits.get(name) is not None})
             strides={**limits,'load':1.,'coast':0.}
             if self.sway is not None and math.hypot(*self.sway[4:])>.1:
                 # Leaning into a body, the feet push harder than they run.
@@ -110,8 +117,6 @@ class PhysicalPlayer(Awareness, Balance, Footing, Springing, Falling, Striding):
                 if self._gathers(start)[1]:
                     eased=math.hypot(*self.state[2:])-GATHERS*(end-start); slower=eased if slower is None else min(slower,eased)
                 if slower is not None and slower<min(limits['top'],math.hypot(*self.state[2:])):
-                    # It brakes as hard as it could at this speed before.
-                    if limits.get('brake_taper'): limits['brake_taper']*=min(1.,math.hypot(*self.state[2:])/limits['top'])**2
                     limits.update({name:min(limits[name],slower) for name in ('top','side_speed','back_speed') if limits.get(name) is not None})
             # A leg already giving all it has to hold the body up has nothing
             # left to drive it along with. (Braking and landing legs bear more.)
@@ -126,7 +131,7 @@ class PhysicalPlayer(Awareness, Balance, Footing, Springing, Falling, Striding):
                 intent=self.swerve[0] if self.swerve is not None and self.swerve[0].ready_at<=start<self.swerve[1] else after.active
                 meant,*_=step_reacting_player(self.state,self.facing,intent,None,start,STEP_TIME,**strides)
                 wants=tuple((v-u)/STEP_TIME for u,v in zip(self.state[2:],meant[2:]))
-                after=self._pushed_off(self._shifted(after,end-start),end-start)
+                after=self._pushed_off(self._shifted(self._shoving(after,end-start),end-start),end-start)
             heading=None
             if self.dive is None and not self.airborne(start):
                 # It turns over its boots, and steps round to where it means to face.
@@ -273,10 +278,10 @@ class PhysicalPlayer(Awareness, Balance, Footing, Springing, Falling, Striding):
                                pending=None if active == self.pending else self.pending), start, t))
         return out
 
-    def target(self, xy, facing, time, delay=0., *, expected_at=None, arrival=None, watch=None):
+    def target(self, xy, facing, time, delay=0., *, expected_at=None, arrival=None, watch=None, yields=False):
         old=self.pending or self.active
         if abs(math.remainder(facing-old.facing,math.tau))<=math.radians(.5): facing=old.facing
-        intent = PlayerIntent(xy, facing, time, delay, expected_at, arrival, watch)
-        if (xy, facing, expected_at, arrival, watch) == (old.target, old.facing, old.expected_at, old.arrival, old.watch):
+        intent = PlayerIntent(xy, facing, time, delay, expected_at, arrival, watch, yields)
+        if (xy, facing, expected_at, arrival, watch, yields) == (old.target, old.facing, old.expected_at, old.arrival, old.watch, old.yields):
             return self
         return replace(self, pending=intent)

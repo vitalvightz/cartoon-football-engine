@@ -349,6 +349,8 @@ def step_rise(gait, rise, position, velocity, facing, height, time, dt, floats=0
         elapsed = min((ahead+behind)/speed, max(dt/2, elapsed))
         flight = min(MAX_FLIGHT, max(0., (other.land-gait.phase)*period-remaining)) if other.lift is not None else 0.
         usual = (.5-duty)*period
+        # Braking it is off the turf only for as long as its next leg needs to come through.
+        flight += slowing*(min(flight, (.5-duty)/_rate(gait, speed, height))-flight)
         if low and other.lift is None: flight = min(MAX_FLIGHT, usual)
         if floats: flight = min(MAX_FLIGHT, max(.03, flight+floats))
         level = -running_level(gait, position, velocity, facing, height, slowing, leg)

@@ -66,9 +66,9 @@ def _rate(gait, speed, height, only=None):
 
 
 # Moving sideways, athletes shuffle: the lead foot steps out, the trailing
-# one closes in, and the feet never cross; each stays on its own side of
-# the body, far enough from the midline (their radius, and a centimetre for
-# the pelvis swaying) for the shins to clear.
+# one closes in; each lands on its own side of the body, far enough from the
+# midline (their radius, and a centimetre for the pelvis swaying) for the
+# shins to clear. Once down it may be passed over.
 STANCE_NARROWEST = .054
 # How low players carry the hips over their steps, even braking or cutting:
 # the centre of mass comes down to about .45 of stature from .56 standing
@@ -79,6 +79,9 @@ LOWEST_HIPS = .11
 # sideways reach before the contact is over: hip abduction carries it about
 # .63 of the hip's height above the ankle out (leg_target), at its lowest.
 STANCE_WIDEST = HIP_JOINT+.63*(HIP-ANKLE-LOWEST_HIPS)
+# Nor further across the body than a hip comes in, some 20 degrees: set down
+# beyond that, a turn's inside foot left the turf again as it landed.
+CROSSED_WIDEST = .36*(HIP-ANKLE-LOWEST_HIPS)-HIP_JOINT
 
 
 def _narrowest(velocity, facing):
@@ -89,15 +92,18 @@ def _narrowest(velocity, facing):
 
 def leaned(gait, velocity, facing, height):
     """How far left (m) of the body its midline meets the turf: a runner leans
-    into a curve from the feet, which both land outside it; a shuffler, whose
-    feet must not cross, keeps them under it."""
+    into a curve from the feet, which both land outside it; a shuffler
+    keeps them under it."""
     speed = math.hypot(*velocity)
     if not speed:
         return 0.
     shift = placement(set_for(gait, velocity, facing, height), facing, velocity, height, gait.style, gait.brace, gait.rise)
     forward, left = _frame(facing)
     ahead = max(0., sum(v*f for v,f in zip(velocity, forward)))/speed
-    return ahead**2*_running(speed, height, gait.style)*sum(s*l for s,l in zip(shift, left))
+    line = ahead**2*_running(speed, height, gait.style)*sum(s*l for s,l in zip(shift, left))
+    # No further than its hips come in, and it leans already.
+    most = height*(CROSSED_WIDEST+_narrowest(velocity, facing)+HIP*math.tan(abs(gait.lean[1])))
+    return max(-most, min(most, line))
 
 
 def own_side(point, side, position, velocity, facing, height, line, least=0.):
@@ -110,21 +116,6 @@ def own_side(point, side, position, velocity, facing, height, line, least=0.):
     return tuple(p+(out-sign*across)*sign*l for p,l in zip(point, left))
 
 
-def crosses(point, side, position, velocity, facing, height, line, running=0.):
-    """Whether the body's midline (``leaned``) is past a foot's turf point, onto its other side.
-
-    A body travelling sideways towards the foot needs room for the shins; one
-    running ahead may have it as near its midline as its line of travel puts it.
-    A runner's other leg is in the air: only what the leg reaches ends its step.
-    """
-    _, left = _frame(facing)
-    sign = 1. if side == 'left' else -1.
-    across, towards = (sign*sum(a*l for a,l in zip(v, left)) for v in (tuple(p-q for p,q in zip(point, position)), velocity))
-    speed = math.hypot(*velocity)
-    sideways = _smooth(2*towards/speed) if speed else 0.
-    return across < sideways*_narrowest(velocity, facing)*height+sign*line-(1-sideways)*running*STANCE_WIDEST*height
-
-
 def landing_point(gait, side, position, velocity, facing, height, remaining):
     """Where a swinging foot lands: its touchdown share of the contact ahead
     of the hip, shifted as the body inclines to speed up, brake or turn and
@@ -133,6 +124,7 @@ def landing_point(gait, side, position, velocity, facing, height, remaining):
     # It lands on its own side of the body as it is now and as it will be
     # when this contact ends, so drifting sideways over it does not cross it.
     line = leaned(gait, velocity, facing, height)
+    point = tuple(p+a for p,a in zip(point, getattr(gait, side).aside))
     point = own_side(own_side(point, side, position, velocity, facing, height, line), side, after, velocity, facing, height, line)
     return tuple(p+a for p,a in zip(point, getattr(gait, side).astray))
 

@@ -1,15 +1,11 @@
 """What the boots can push and hold, and answering a push."""
 import math
-from body import LEG_FORCE, SIDES, catch_foot, foothold, knocked, leg_bears, _on_the_spot
+from body import HIP, LEG_FORCE, SHOULDER_JOINT, SIDES, catch_foot, foothold, knocked, leg_gives, _on_the_spot, _running
 from dataclasses import replace
 from utils import GRAVITY
-from .pose import body_frame
+from .pose import TICK, body_frame
 from .stepping import turf_grip
-from .traits import ARMS_LAG, BRACE, EFFORT, HIP_HEIGHT, SLIP_SPEED, STRENGTH, TORN, TRUNK_INERTIA, TURNING_GRIP
-
-
-# Where under a sole a foot is tried to press, from under the ankle (0) to its edge.
-SOLE_SPOTS=1.,.5,0.
+from .traits import ARMS_LAG, EASES, EFFORT, HIP_HEIGHT, LEGS, SLIP_SPEED, STRENGTH, TIPS, TORN, TRUNK_INERTIA, TURNING_GRIP
 
 
 class Footing:
@@ -29,7 +25,14 @@ class Footing:
             drive=max(0.,-(ahead[0]*ax+ahead[1]*ay)/size/max(far,.3))
             more=max(1.,drive*EFFORT*self.bracing/size)
             ax*=more; ay*=more
-        return -ax/GRAVITY,-ay/GRAVITY
+        met=-ax/GRAVITY,-ay/GRAVITY
+        if self.sway and self.gait is not None:
+            # Pressed from the side, it stays set as the push comes and goes, and eases off slowly.
+            was=self.gait.brace; right=body_frame(self.facing)[1]; size=math.hypot(*was)
+            side=((was[0]*right[0]+was[1]*right[1])/size)**2 if size else 0.
+            held=side*size*math.exp(-TICK/EASES); now=math.hypot(*met)
+            if held>now and met[0]*was[0]+met[1]*was[1]>=0: met=tuple(b*held/math.hypot(*was) for b in was)
+        return met
 
     def _answer(self, gait, load):
         """(direction its feet answer its sway in, how hard they mean to,
@@ -44,23 +47,18 @@ class Footing:
             most=min(most,self._gives(gait,load,along))
         return along,size,most
 
-    def _gives(self, gait, load, along, trusts=None):
+    @property
+    def leant_on(self):
+        """Whether it is answering another body's push."""
+        return self.sway is not None and math.hypot(*self.sway[4:])>.1
+
+    def _gives(self, gait, load, along, trusts=None, flatter=0.):
         """The hardest its planted feet can push it back against going ``along``
-        (a unit x, y), m/s^2: each as far as it stands out that way, as it
-        grips, and as much of the body's weight as its joints bear so. It
-        presses where under its sole that gives most: at the edge the push
-        slants furthest, further in it is easier on the ankle. ``trusts`` is the
-        grip it goes by, if not what the turf there holds."""
-        pose=self.position,self.state[2:],self.facing,self.height
-        strong=self.bracing/(BRACE[0]+BRACE[1]*STRENGTH)
-        most=0.
-        for side,_ in SIDES:
-            if getattr(gait,side).lift is not None: continue
-            grip=trusts or self.holds(gait,side)
-            for out in SOLE_SPOTS:
-                hold=min(grip,foothold(gait,side,along,self.position,self.facing,self.height,self.offset,out))
-                if hold*load>most: most=max(most,hold*min(load,leg_bears(gait,side,along,hold,*pose,strong,self.offset)))
-        return GRAVITY*most
+        (a unit x, y), m/s^2. ``trusts`` is the grip it goes by, if not what the
+        turf there holds; ``flatter`` as in leg_gives."""
+        strong=self.freshness*(LEGS[0]+LEGS[1]*(STRENGTH if self.strength is None else min(1.,max(0.,self.strength/99))))
+        return GRAVITY*max((leg_gives(gait,side,along,load,trusts or self.holds(gait,side),flatter,self.position,self.state[2:],self.facing,self.height,strong,self.offset)
+                            for side,_ in SIDES if getattr(gait,side).lift is None),default=0.)
 
     def _shifted(self, after, dt):
         """``after`` this tick, pressing off a foot it is about to lift, to come over the other."""
@@ -77,6 +75,17 @@ class Footing:
         reach past it, and it can stand."""
         return -GRAVITY*load*max(foothold(gait,side,along,self.position,self.facing,self.height,self.offset) for side,_ in SIDES)
 
+    def _shoving(self, after, dt):
+        """``after`` this tick's own movement: as it goes in to shove a body, it
+        does not brake with its legs what it drives on with its hands."""
+        means=max((min(1.,want.push) for want in self.arms if want),default=0.); size=math.hypot(*self.awaited)
+        if means<=0 or not size: return after
+        way=[-a/size for a in self.awaited]
+        slows=sum((v-u)*w for u,v,w in zip(self.state[2:],after.state[2:],way))
+        if slows>=0 or sum(v*w for v,w in zip(self.state[2:],way))<=0: return after
+        x,y,vx,vy=after.state; dx,dy=(-means*slows*w for w in way)
+        return replace(after,state=(x+dx*dt/2,y+dy*dt/2,vx+dx,vy+dy))
+
     def _pushed_off(self, after, dt):
         """``after`` this tick's own movement, moved no harder than the planted
         feet can push from where they stand: along its travel, and across it.
@@ -90,19 +99,25 @@ class Footing:
         speed=math.hypot(*self.state[2:])
         x,y=(v/speed for v in self.state[2:]) if speed>1. else (p/size for p in push) if size else body_frame(self.facing)[0][:2]
         stood=_on_the_spot(speed) if any(getattr(gait,side).lift is None for side,_ in SIDES) else 0.
-        short=[0.,0.]
+        short=[0.,0.]; tipping=(0.,0.) if self.leant_on else self.tipping; high=HIP*self.height+gait.rise[0]; most=TIPS*TRUNK_INERTIA*self.height**2
         for axis in ((x,y),(-y,x)):
             part=push[0]*axis[0]+push[1]*axis[1]
             against=(-axis[0],-axis[1]) if part>0 else axis
-            over=abs(part)-self._gives(gait,load,against,self.trusts)*dt if abs(part)>1e-9 else 0.
+            flatter=0. if self.leant_on else max(0.,_running(speed,self.height,gait.style)*most-sum(t*a for t,a in zip(tipping,against)))/(high*load*GRAVITY*dt)
+            over=abs(part)-self._gives(gait,load,against,self.trusts,flatter)*dt if abs(part)>1e-9 else 0.
             if over>0: short=[s+over*w for s,w in zip(short,against)]; part-=math.copysign(over,part)
+            # The spot under its soles it presses on keeps it from tipping, as far as they reach.
+            ends=[max(foothold(gait,side,way,self.position,self.facing,self.height,self.offset) for side,_ in SIDES) for way in (axis,(-axis[0],-axis[1]))]
+            tips=sum(t*a for t,a in zip(tipping,axis)); even=(tips/(high*dt)-part/dt)/(load*GRAVITY)
+            now=max(-most,min(most,tips-dt*high*(load*GRAVITY*max(-ends[1],min(ends[0],even))+part/dt)))
+            tipping=tuple(t+(now-tips)*a for t,a in zip(tipping,axis))
             if stood:
                 for way in (axis,(-axis[0],-axis[1])):
                     tips=self._tips(gait,load,way)*stood*dt-(part if way is axis else -part)
                     if tips>0 and self._tips(gait,load,way)>0: short=[s+tips*w for s,w in zip(short,way)]
-        if not any(short): return after
+        if not any(short): return replace(after,tipping=tipping)
         x,y,vx,vy=after.state; dx,dy=short
-        return replace(after,state=(x+dx*dt/2,y+dy*dt/2,vx+dx,vy+dy))
+        return replace(after,tipping=tipping,state=(x+dx*dt/2,y+dy*dt/2,vx+dx,vy+dy))
 
     def _turned(self, after, dt):
         """``after`` this tick, turning as a hit has it until its boots stop it."""
@@ -181,13 +196,13 @@ class Footing:
         sway than its feet can give."""
         if after.dive is not None or self.airborne(time): return after
         load=self.gait.rise[2]
-        along,wanted,most=self._answer(self.gait,load)
+        along,_,most=self._answer(self.gait,load)
         over=max(0.,-sum((v-u)*a for u,v,a in zip(self.state[2:],after.state[2:],along))-most*dt)
         dx,dy=(over*a for a in along)
         ux,uy,wx,wy,*push=after.sway or self.sway
         turning=math.hypot(wx,wy)
-        if wanted>most and turning and not self.slipping:
-            # Overpowered, it gives ground: what its legs have left drives it
+        if math.hypot(*push)>most and turning and not self.slipping:
+            # Overpowered by the push itself, it gives ground: what its legs have left drives it
             # the way it topples, back under its trunk, and it topples that
             # much less. (A leg that is all taken up with holding it up has none.)
             left=min(load*min(self.bracing,GRAVITY*self.grip),GRAVITY*math.sqrt(max(0.,LEG_FORCE**2-load**2)))
@@ -240,10 +255,12 @@ class Footing:
         stands=gait is None or self.jump is not None or any(f.lift is None and f.caught is None for f in (gait.left,gait.right))
         def tips(h): return h/centre if stands or h>=centre else 1+(h-centre)*centre/self.tip_inertia
         tip=[sum(i[k]*tips(h) for i,h,_ in pushes)/self.mass for k in (0,1)]
+        turns=sum(t for _,_,t in pushes)/(self.turn_inertia*self.mass)
         if gait is not None and size and not down:
-            # The arms stay behind as the body is knocked from under them.
+            # The arms stay behind as the body is knocked from under them, or
+            # round between them: turned to the left, its left arm goes ahead.
             forward,right,_=body_frame(self.facing); jolt=(x-ax*dt,y-ay*dt)
-            gait=replace(gait,thrown_rate=tuple(r+ARMS_LAG*(jolt[0]*a[0]+jolt[1]*a[1]) for r,a in zip(gait.thrown_rate,(forward,right))))
+            gait=replace(gait,thrown_rate=tuple(r+ARMS_LAG*j for r,j in zip(gait.thrown_rate,(*(jolt[0]*a[0]+jolt[1]*a[1] for a in (forward,right)),turns*SHOULDER_JOINT*self.height))))
         # It meets the push it feels, up to what it can give, and what is left over.
         felt=min(1.,self.bracing*dt/max(1e-9,math.hypot(x,y)))/dt
         ax+=(x*felt-ax)*self.balance_rate*dt; ay+=(y*felt-ay)*self.balance_rate*dt
@@ -264,6 +281,7 @@ class Footing:
             gait=replace(gait,velocity=(gait.velocity[0]+x,gait.velocity[1]+y),
                          lean_rate=tuple(r+turn[0]*a[0]+turn[1]*a[1] for r,a in zip(gait.lean_rate,(forward,right))))
         after=replace(self,state=(*self.state[:2],vx,vy),gait=gait,sway=None if down else sway,upset_at=since,awaited=(0.,0.),
-                      spin=(self.spin if self.dive.fall else 0.) if down else self.spin+sum(t for _,_,t in pushes)/(self.turn_inertia*self.mass))
+                      spin=(self.spin if self.dive.fall else 0.) if down else self.spin+turns,
+                      dive=replace(self.dive,turning=self.dive.turning+turns) if down and self.dive.fall else self.dive)
         if after.imbalance<=1 or self.jump is not None and time<self.jump.landing_at: return after
         return after._fall((ux,uy),time,math.hypot(ux,uy)*(1-1/after.imbalance)/centre)

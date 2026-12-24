@@ -22,14 +22,24 @@ SKIN_GRIP, CLOTH_GRIP = (.42,.7), (.45,.55)
 # brush slides past (estimate).
 CAUGHT = .03
 SWEPT_MASS = .06        # of the body's: a leg as felt at its foot (Winter)
-# A limb another body is in the way of bends round it: each tick it makes up
-# this share of what it is in too deep, its end no faster nor further than
-# this, and swings back in about this long.
-GIVES, GIVE_SPEED, GIVE_MOST, GIVE_BACK, BRUSH = .4, 6., .2, .15, .01      # -, m/s, of stature, s, m
-# Two bodies' flesh is squashed this deep between them (a thigh sat on
-# flattens by 36 +- 8 mm, Mischo et al. 2026); past that each trunk bends
-# away from the other, at most this far at the chest (estimate).
-SQUASH, BENDS = .07, .1     # m
+# A limb another body is in the way of goes round it: its end is pushed no
+# faster nor further than this, and swings back in about this long. What it
+# cannot give its body has to.
+GIVE_SPEED, GIVE_MOST, GIVE_BACK = 6., .2, .15      # m/s, of stature, s
+# How far each part gives under a hard press, m: two bodies' flesh is squashed
+# .07 between them (a thigh sat on flattens by 36 +- 8 mm, Mischo et al. 2026;
+# hips bottom out at 15 +- 6, S0021929021000348); limbs and heads have less
+# over the bone (estimates). Past that bone meets bone, and no body goes on.
+FLESH = dict(torso=.035,chest=.035,thigh=.035,arm=.02,shin=.012,foot=.01,hand=.008,neck=.02,head=.01,post=0.)
+# Past the flesh each trunk bends away from the other, at most this far at the
+# chest (men's chests alone give 67 +- 20 mm in hits of 200-500 J, 87 +- 13 in
+# harder ones: IRCOBI 2003), the rest in line about the hips, with this share of the body's mass (estimate).
+BENDS = .1,.3
+# What an arm and a leg weigh as felt at the hand and foot, of the body's (the leg: Winter; the arm: estimate).
+LIMB_MASS = dict(arm=.03,leg=.06)
+# What the hip's muscles hold, N m a kg: 3.0 +- .6 inwards, 2.6 +- .4 outwards in
+# 394 professional footballers (Mosler et al. 2017); taken as the same forwards and back (estimate).
+HIP_HOLDS=3.
 
 
 # A hand presses once within 2 cm of where it goes, and slides off a push
