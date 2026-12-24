@@ -52,7 +52,7 @@ def parts_meet(a,c,b,d):
     """(share of the tick, the spots of ``a`` and ``b`` that touch, the same
     spots at its end) when two parts going to ``c`` and ``d`` first meet, or
     None. Steps on by the gap left over the fastest it can close, as
-    ``bone_contact`` does."""
+    ``first_meeting`` (native/ball/contact.cpp) does."""
     fastest=math.dist([x-y for x,y in zip(c.centre,a.centre)],[x-y for x,y in zip(d.centre,b.centre)])+sum(math.dist(u.axis,v.axis) for u,v in ((a,c),(b,d)) if u.axis)
     along=lambda u,v,f: replace(u,centre=tuple(x+f*(y-x) for x,y in zip(u.centre,v.centre)),axis=u.axis and tuple(x+f*(y-x) for x,y in zip(u.axis,v.axis)))
     spot=lambda zone,s: zone if zone.axis is None else part_at(zone,s)

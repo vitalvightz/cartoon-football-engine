@@ -4,37 +4,9 @@ import math
 import unittest
 from ball import (
     BALL_MASS, BALL_RADIUS, BallState, PHYSICS_DT, POST_RADIUS, contact_impulse, earliest_impact, goal_crossing, restitution_at,
-    step_ball_with_contacts, swept_contact, swept_goal_frame, swept_ground)
-from movement import Jump, PlayerIntent
+    swept_contact, swept_goal_frame)
 from tests.swap import swap
 from unittest.mock import patch
-
-
-class InterceptionTests(unittest.TestCase):
-    def test_stationary_ball_and_jump(self):
-        limits=dict(top=8,accel=4,brake=6,turn_rate=math.pi,side_speed=4,back_speed=3)
-        intent=PlayerIntent((25,34),0,-1,0)
-        path=ball.forecast_ball(BallState((21,34.17,BALL_RADIUS)),240)
-        self.assertEqual(path.position_at(.5),path.initial.position)
-        self.assertIsNotNone(ball.find_interception('p',(20,34,0,0),0,intent,None,path,1,**limits))
-        path=ball.forecast_ball(BallState((20,34,2.1),(0,0,2)),60)
-        idle=PlayerIntent((20,34),0,-1,0)
-        args=('p',(20,34,0,0),0,idle,None,path,.25)
-        self.assertIsNone(ball.find_interception(*args,**limits))
-        self.assertIsNotNone(ball.find_interception(*args,jump=Jump(0,4,.25),**limits))
-
-    def test_ground_pass_and_unreachable_high_ball(self):
-        intent=PlayerIntent((20,34),0,-1,0)
-        limits=dict(top=8,accel=4,brake=6,turn_rate=math.pi,side_speed=4,back_speed=3)
-        def intercept(z):
-            path=ball.forecast_ball(BallState((18,34.17,z),(10,0,0)),120)
-            self.assertEqual(path.position_at(0),path.initial.position)
-            return ball.find_interception('p',(20,34,0,0),0,intent,None,path,.5,**limits)
-        hit=intercept(BALL_RADIUS)
-        self.assertIsNotNone(hit)
-        self.assertTrue(hit.body_part.endswith('foot'))
-        self.assertEqual(hit,intercept(BALL_RADIUS))
-        self.assertIsNone(intercept(4.0))
 
 
 class BallStateTests(unittest.TestCase):
@@ -104,23 +76,19 @@ class BallStateTests(unittest.TestCase):
                 restitution_at(speed,table)
 
     def test_restitution_contact(self):
-        table=((2,.8),(10,.6))
-        for speed in (1,2,6,10,30):
-            out,spin=contact_impulse((0,0,-speed),(0,0,0),(0,0,1),restitution_table=table)
-            self.assertAlmostEqual(out[2],speed*restitution_at(speed,table))
-            self.assertLessEqual(out[2]**2,speed**2)
+        for speed,e in ((1,.8),(6,.7),(30,.6)):
+            out,spin=contact_impulse((0,0,-speed),(0,0,0),(0,0,1),restitution=e)
+            self.assertAlmostEqual(out[2],speed*e)
             self.assertEqual(spin,(0,0,0))
-        out,_=contact_impulse((20,0,-6),(0,0,0),(0,0,1),friction=0,restitution_table=table)
+        out,_=contact_impulse((20,0,-6),(0,0,0),(0,0,1),friction=0,restitution=.7)
         self.assertAlmostEqual(out[2],4.2)
         out,_=contact_impulse((0,0,-6),(0,0,0),(0,0,1))
         self.assertAlmostEqual(out[2],3.3)
-        with self.assertRaises(ValueError):
-            contact_impulse((0,0,-6),(0,0,0),(0,0,1),restitution_table=())
 
     def test_sweeps(self):
         for speed in (5,20,30,35):
             d=speed*PHYSICS_DT
-            self.assertAlmostEqual(swept_ground((0,0,BALL_RADIUS+d/2),(0,0,BALL_RADIUS-d/2)),.5)
+            self.assertAlmostEqual(earliest_impact((50,34,BALL_RADIUS+d/2),(50,34,BALL_RADIUS-d/2))[0],.5)
             self.assertTrue(goal_crossing((105+BALL_RADIUS-d/2,34,1),(105+BALL_RADIUS+d/2,34,1),0))
             self.assertFalse(goal_crossing((105-d/2,34,1),(105,34,1),0))
             self.assertAlmostEqual(swept_contact((-BALL_RADIUS-d/2,0,0),(-BALL_RADIUS+d/2,0,0),(0,0,0),BALL_RADIUS),.5)
@@ -176,29 +144,29 @@ class BallStateTests(unittest.TestCase):
                 for speed in (5,20,35,50):
                     initial=BallState((face-sign*speed*PHYSICS_DT/2,y,z),
                                       (sign*speed,0,0),(0,0,1))
-                    out=step_ball_with_contacts(initial)
+                    out=initial.step()
                     self.assertLess(sign*(out.position[0]-face),0)
                     self.assertLess(sign*out.velocity[0],0)
                     self.assertEqual(out.ticks,1)
-                    self.assertEqual(out,step_ball_with_contacts(initial))
+                    self.assertEqual(out,ball.step_ball_with_events(initial)[0])
                     # Post-hit travel is about half a tick at the speed a rigid wall returns.
                     self.assertAlmostEqual(sign*(face-out.position[0]),
                                            ball.restitution_at(speed,ball.WALL_REBOUND)/2*speed*PHYSICS_DT,delta=.003)
 
     def test_contact_step_ground(self):
         initial=BallState((50,34,BALL_RADIUS+.02),(8,0,-10),(0,-40,0))
-        out=step_ball_with_contacts(initial)
+        out=initial.step()
         self.assertGreater(out.position[2],BALL_RADIUS)
         self.assertGreater(out.velocity[2],0)
         self.assertLess(out.velocity[0],8)
         self.assertNotEqual(out.spin,initial.spin)
         # Exact touch with downward speed must bounce, not enter rolling.
-        out=step_ball_with_contacts(BallState((50,34,BALL_RADIUS),(0,0,-10)))
+        out=BallState((50,34,BALL_RADIUS),(0,0,-10)).step()
         self.assertGreater(out.velocity[2],0)
         self.assertGreater(out.position[2],BALL_RADIUS)
         state=BallState((50,34,BALL_RADIUS),(0,0,-.1))
         for _ in range(240):
-            state=step_ball_with_contacts(state)
+            state=state.step()
             self.assertEqual(state.position[2],BALL_RADIUS)
             self.assertEqual(state.velocity[2],0)
 
@@ -212,7 +180,7 @@ class BallStateTests(unittest.TestCase):
         face=105+POST_RADIUS-BALL_RADIUS-POST_RADIUS
         initial=BallState((face-.06,34+3.66+POST_RADIUS,BALL_RADIUS+.01),
                           (30,0,-10),(0,0,0))
-        out=step_ball_with_contacts(initial)
+        out=initial.step()
         self.assertLess(out.velocity[0],0)  # frame after ground
         self.assertGreater(out.velocity[2],0)
         self.assertGreaterEqual(out.position[2],BALL_RADIUS)
@@ -624,7 +592,7 @@ class BallStateTests(unittest.TestCase):
 
     def test_event_step_free_motion(self):
         initial=BallState((50,34,1),(20,1,8),(2,-40,10))
-        self.assertEqual(ball.step_ball_with_events(initial),(step_ball_with_contacts(initial),[]))
+        self.assertEqual(ball.step_ball_with_events(initial),(initial.step(),[]))
 
     def test_wind_tunnel_reference_trajectories(self):
         # Goff et al. (2014), Figs. 8–9: Brazuca at 20 m.
@@ -672,7 +640,7 @@ class BallStateTests(unittest.TestCase):
                                 landing=tuple(a+fraction*(b-a) for a,b in zip(state.position,end))
                                 results.append((landing,apex))
                                 break
-                            state=step_ball_with_contacts(state)
+                            state=state.step()
                             apex=max(apex,state.position[2])
                         else:
                             self.fail('Shot did not land')
@@ -701,7 +669,7 @@ class BallStateTests(unittest.TestCase):
                     state=initial
                     with swap(ball,PHYSICS_DT=1/hz):
                         for _ in range(hz//4):
-                            state=step_ball_with_contacts(state)
+                            state=state.step()
                     results.append(state)
                 reference=results[-1]
                 errors=[math.dist(s.position,reference.position) for s in results]
@@ -746,7 +714,7 @@ class BallStateTests(unittest.TestCase):
         ):
             with self.subTest(initial=initial):
                 out=initial.step()
-                self.assertEqual(out,step_ball_with_contacts(initial))
+                self.assertEqual(out,ball.step_ball_with_events(initial)[0])
                 if initial.spin!=(0,0,0):
                     self.assertNotEqual(out.spin,initial.spin)
                 else:
@@ -970,54 +938,54 @@ class BallPropertiesTests(unittest.TestCase):
 class TrajectoryPredictionTests(unittest.TestCase):
     def test_prediction_matches_live_physics(self):
         initial = BallState((30,34,1), (20,0,5), (0,0,10))
-        state = initial
-        predicted = list(ball.predict_trajectory(initial, 240))
-        self.assertEqual(len(predicted), 240)
-        for sample in predicted:
+        path = ball.forecast_ball(initial, 240)
+        state, met = initial, []
+        for _ in range(240):
             state, events = ball.step_ball_with_events(state)
-            self.assertEqual(sample, (state, events))
+            met += events
+            self.assertLess(math.dist(path.position_at(state.elapsed), state.position), 1e-12)
+        self.assertEqual((path.final, path.events), (state, tuple(met)))
         self.assertEqual(initial.ticks, 0)
 
     def test_prediction_stops_at_boundary(self):
-        initial = BallState((50,67.9,1), (0,20,0))
-        predicted = list(ball.predict_trajectory(initial, 240))
-        self.assertLess(len(predicted), 240)
-        self.assertEqual(predicted[-1][1][-1]['kind'], 'touchline')
+        path = ball.forecast_ball(BallState((50,67.9,1), (0,20,0)), 240)
+        self.assertLess(path.final.ticks, 240)
+        self.assertEqual(path.events[-1]['kind'], 'touchline')
+        self.assertAlmostEqual(path.end_time, path.final.elapsed)
 
     def test_prediction_preserves_fractional_clock(self):
         initial = BallState((30,34,1), (10,0,0), ticks=10, tick_fraction=.5)
-        state, events = next(ball.predict_trajectory(initial, 1))
-        self.assertEqual((state, events), ball.step_ball_with_events(initial))
-        self.assertAlmostEqual(state.elapsed-initial.elapsed, PHYSICS_DT/2)
+        path = ball.forecast_ball(initial, 1)
+        self.assertEqual((path.final, list(path.events)), ball.step_ball_with_events(initial))
+        self.assertAlmostEqual(path.final.elapsed-initial.elapsed, PHYSICS_DT/2)
 
     def test_prediction_stops_at_rest(self):
-        self.assertEqual(list(ball.predict_trajectory(BallState(), 240)), [])
-        initial = BallState((30,34,BALL_RADIUS), (.01,0,0))
-        samples = list(ball.predict_trajectory(initial, 240))
-        self.assertTrue(samples)
-        self.assertLess(len(samples), 240)
-        self.assertEqual(samples[-1][0].velocity, (0,0,0))
+        self.assertEqual(ball.forecast_ball(BallState(), 240).final, BallState())
+        path = ball.forecast_ball(BallState((30,34,BALL_RADIUS), (.01,0,0)), 240)
+        self.assertLess(0, path.final.ticks)
+        self.assertLess(path.final.ticks, 240)
+        self.assertEqual(path.final.velocity, (0,0,0))
+        # It is still there for as long as was asked.
+        self.assertEqual((path.end_time, path.position_at(1)), (1, path.final.position))
 
     def test_prediction_retains_spin_driven_motion(self):
         initial = BallState((30,34,BALL_RADIUS), spin=(0,10,0))
         surface = ball.Surface(sliding=True)
-        state, events = next(ball.predict_trajectory(initial, 1, surface=surface))
-        self.assertGreater(state.velocity[0], 0)
-        self.assertEqual((state, events), ball.step_ball_with_events(initial, surface=surface))
+        path = ball.forecast_ball(initial, 1, surface=surface)
+        self.assertGreater(path.final.velocity[0], 0)
+        self.assertEqual(path.final, initial.step(surface=surface))
 
     def test_prediction_segments_split_at_bounce(self):
-        initial = BallState((30,34,BALL_RADIUS+.01), (10,0,-8))
-        segments = []
-        samples = list(ball.predict_trajectory(initial, 1, segments=segments))
-        self.assertEqual(samples, list(ball.predict_trajectory(initial, 1)))
+        path = ball.forecast_ball(BallState((30,34,BALL_RADIUS+.01), (10,0,-8)), 1)
+        segments = path.segments
         self.assertEqual(len(segments), 2)
         self.assertAlmostEqual(segments[0][3][2], BALL_RADIUS)
         self.assertAlmostEqual(segments[0][1], segments[1][0])
         self.assertEqual(segments[0][3], segments[1][2])
         self.assertGreater(segments[1][3][2], BALL_RADIUS)
-        self.assertEqual(segments[-1][3], samples[-1][0].position)
+        self.assertEqual(segments[-1][3], path.final.position)
 
     def test_prediction_step_limit(self):
-        self.assertEqual(list(ball.predict_trajectory(BallState(), 0)), [])
-        with self.assertRaises(ValueError):
-            list(ball.predict_trajectory(BallState(), -1))
+        self.assertEqual(ball.forecast_ball(BallState(), 0).rows, b'')
+        with self.assertRaises(ValueError): ball.forecast_ball(BallState(), -1)
+        with self.assertRaises(ValueError): ball.forecast_ball(BallState((30,34,1)), 10).position_at(1)

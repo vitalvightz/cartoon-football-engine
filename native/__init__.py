@@ -1,6 +1,13 @@
 """The engine's C++: one library, built from every .cpp here on first use.
 
 maths.hpp              Small vector and smoothing helpers.
+ball/ball.hpp          The ball: its state, the world it moves in and all it can meet. Its files go
+ball/ground.cpp        from drag, rolling and ground-pass speeds,
+ball/contact.cpp       impulses, joint contacts and the first body part in its way,
+ball/bounds.cpp        the goal frame and the lines,
+ball/motion.cpp        stepping it through time and forecasting it,
+ball/delivery.cpp      aiming it,
+ball/calls.cpp         to what Python asks of it.
 body/limbs.cpp         Placing arms and legs: joint solving within anatomical limits.
 body/boots.cpp         Boots: their parts, how they bend and how they rest on the turf.
 body/gait.hpp          A player's stride: its state, and what every part of the stride asks of it (Moment).
@@ -44,6 +51,7 @@ import subprocess
 import sys
 import tempfile
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE=Path(__file__).parent
@@ -76,7 +84,7 @@ CONSTANTS={
     'body.shape':'LIMBS HEAD_MASS HAND_MASS FOOT_MASS TRUNK_MASS FIRM BONE FACE MUSCLE KNEECAP_SPOT ELBOW_SPOT HOLLOW CALF FACED OUT_FRONT REACH_ROUND ELBOW_HANGS'.split(),
     'body.hands':(
         'HAND_LENGTH KNUCKLES FINGERS CURLS WRIST_RANGE FOREARM_TWIST WRIST_OFF HAND_SWINGS HAND_HELD HAND_DAMPING TENSES RELAXES TWISTS CLOSES WRIST_RATE').split(),
-    'ball':('BALL_RADIUS','POST_RADIUS'),
+    'ball':'BALL_MASS BALL_RADIUS POST_RADIUS DRAG_SCALE DRAG_FIT ROLLING_SHARE WALL_REBOUND GROUND_REST_SPEED'.split(),
     'physics.constants':(
         'CONTACT_STIFFNESS CONTACT_DAMPING SETTLED_DEPTH LIMB_STIFFNESS CAUGHT SWEPT_MASS GIVE_SPEED GIVE_MOST GIVE_BACK FLESH BENDS LIMB_MASS HIP_HOLDS '
         'TOUCH SLIP FORCE_RATE ARM_SPEED YIELDING BAR_IN BAR_OUT BAR_BEHIND BAR_LOW BAR_BACK BAR_UP LIFTS SHOULDER_OUT SIDE_ON_NEAR SIDE_ON_TIME SIDE_ON_SPEED LEAN_IN LEAN_MESS '
@@ -84,7 +92,7 @@ CONSTANTS={
     'physics.falling':(
         'HIP_CENTRE SLIDE_TRUNK SLIDE_TUCK SLIDE_HURDLE SLIDE_ROLL SLIDE_HIP SLIDE_HAND SLIDE_ARM LEGS_APART LEGS_CLOSE LIES FALLEN_SHINS SHIN_DROP LEG_DROP NECK_TUCKS '
         'SAVES SAVES_CLEAR TUCKS TUCKED CURLED NURSED').split()}
-FLAGS=('-std=c++17','-O3','-flto','-shared','-fPIC','-fno-math-errno','-fno-trapping-math','-Wall','-Wextra','-Werror')
+FLAGS=('-std=c++17','-O3','-flto=auto','-fPIC','-fno-math-errno','-fno-trapping-math','-Wall','-Wextra','-Werror')
 
 
 def _figures():
@@ -113,7 +121,11 @@ def build(here=HERE):
         # Made to one side and moved into place whole: another process may be building it too.
         with tempfile.TemporaryDirectory(dir=built.parent) as made:
             Path(made,'constants.hpp').write_text(f'#pragma once\n{figures}')
-            try: subprocess.run([*command,f'-I{made}',f'-I{here}','-o',f'{made}/engine.so',*(str(p) for p in sources if p.suffix=='.cpp')],check=True,capture_output=True,text=True)
+            run=lambda *rest: subprocess.run([*command,*rest],check=True,capture_output=True,text=True)
+            compiled=lambda n,path: run('-c',f'-I{made}',f'-I{here}','-o',f'{made}/{n}.o',str(path)) and f'{made}/{n}.o'
+            try:
+                with ThreadPoolExecutor(os.cpu_count()) as pool: parts=list(pool.map(compiled,*zip(*enumerate(path for path in sources if path.suffix=='.cpp'))))
+                run('-shared','-o',f'{made}/engine.so',*parts)
             except OSError as error: raise RuntimeError(f'The engine needs a C++ compiler ({command[0]} not found). On Ubuntu: sudo apt install g++') from error
             except subprocess.CalledProcessError as error: raise RuntimeError(f'The C++ did not compile:\n{error.stderr}') from error
             os.replace(f'{made}/engine.so',built)
@@ -123,6 +135,6 @@ def build(here=HERE):
 @functools.lru_cache(maxsize=1)
 def library():
     made=ctypes.CDLL(str(build()))
-    for name in ('movement_facing','movement_imbalance','movement_balance_limit','movement_jump_lead','movement_turf_grip','movement_mix','physics_grounded_shift','physics_firmness','physics_hurts_like','physics_swung','movement_sure_of'): getattr(made,name).restype=ctypes.c_double
-    for name in ('physics_body','physics_presses','movement_foresees'): getattr(made,name).restype=ctypes.c_bool
+    for name in ('movement_facing','movement_imbalance','movement_balance_limit','movement_jump_lead','movement_turf_grip','movement_mix','physics_grounded_shift','physics_firmness','physics_hurts_like','physics_swung','movement_sure_of','ball_roll','ball_rebound','ball_launch_speed','ball_aim_speed','ball_along_bone','ball_sweep'): getattr(made,name).restype=ctypes.c_double
+    for name in ('physics_body','physics_presses','movement_foresees','ball_step','ball_trace','ball_scores'): getattr(made,name).restype=ctypes.c_bool
     return made

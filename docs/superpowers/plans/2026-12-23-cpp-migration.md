@@ -283,6 +283,31 @@ Players against players is in `native/physics/` (`press.hpp`, `contacts`, `solid
 
 **Where the time goes now** (`midfield_possession`): turning players into numbers and back 24%, finding what the ball touches 34% (`ball/motion`, `ball/contact`, `physics/touch`), making Python body parts 13%. All of it goes when the ball and the loop move.
 
+## What phase 7a found (24 December 2026)
+
+The ball is in `native/ball/`: `ground`, `contact`, `bounds`, `motion`, `delivery`. `ball/` went from 1,740 lines of Python to 1,240, for 610 of C++. What is left in Python is the measured numbers, the checks on what is asked, and whatever draws luck (strikes, aiming errors, the keeper of the statistical match).
+
+**What is no longer done.** A forecast, a flight to its landing and an aim are one call each. The ball's step used to ask Python which players it might touch, up to eight times a tick; now everyone near enough is found once, before it.
+
+| Side by side with 6d | Before | After | |
+|---|---|---|---|
+| Forecast of a rolling ball, 2 s | 9.1 ms | 0.15 ms | 60 times faster |
+| Flight to its landing | 12.5 ms | 0.24 ms | 52 times |
+| Aiming a cross | 18.7 ms | 0.46 ms | 40 times |
+| Two contacts at once (a sole on a ball on the turf) | 8.2 ms | 0.04 ms | 200 times |
+| One tick of the ball, with going in and out of Python | 28 µs | 15 µs | twice |
+| 22 players apart, full body, ms a tick | 2.15 | 1.81 | 16% |
+| `midfield_possession`, CPU s for each second played | 3.4 (84 for 24.5) | 2.9 (81 for 28.2) | 16% |
+| A match without the full body, s | 5.3 to 6.4 | 2.0 to 2.7 | twice as fast or better |
+
+(This computer is slower than the one 6d was timed on: compare only side by side.)
+
+**Accuracy**, against the Python reference. New recording `balls`: 400 balls left alone for 2 s over all sorts of turf, wind and ball, 400 meeting bodies, 400 touched by up to five things at once, 100 aimed. 0 of 1,300 over; not one is out by a ten-thousandth of a millimetre. Ticks, seconds and forecasts as in 6d. Memory checks: clean.
+
+**Deleted, not moved:** `find_interception` (only its own tests used it; `earliest_reach` does the work), `contact_velocity`, and the wake's phase argument, which nobody gave.
+
+**Tests.** The ball, feet, touches, keeper, tackles, contacts, shared clock, body shape and match topics run: 5 known failures, no others.
+
 ## Carrying on from here
 
 For whoever takes over after phase 6d.
@@ -294,7 +319,7 @@ For whoever takes over after phase 6d.
 ```
 python3 -m unittest tests.test_contacts                          # one topic; the slow ones (contacts, gait, arms_hands, jumps, styles) go faster
                                                                  # as one process a test, four at a time (xargs -P4)
-python3 tools/checks/baseline.py check                           # ticks, seconds and forecasts: 2 s
+python3 tools/checks/baseline.py check                           # balls, ticks, seconds and forecasts: 3 s
 python3 tools/checks/baseline.py outcomes A OUT.json SCENE       # a scene a process, four at a time: 22 scenes in 40 s; join the files, then compare
 python3 tools/checks/cost.py spread 22                           # run it in turn in this tree and in one of the commit before (git worktree)
 ```
@@ -320,6 +345,8 @@ Outcomes to compare with come from the reference: a worktree of `8507d9d` with t
 - Where Python went through a set in no fixed order, C++ goes through players in theirs.
 - Tests of inner Python functions now ask small C++ questions of the same name, or measure the finished body.
 - The one-tick limit was left alone when one tick on a knife edge was over (6b, 6c); since 6d none is.
+- `find_interception` and `contact_velocity` were deleted, not moved: only their own tests used them (7a).
+- Whoever the ball might touch is looked for once a tick, in a box it cannot leave, and not again after each bounce (7a).
 - The planted-foot limit in the tests went from 1.2 to 1.5 mm, and the shoulder-bump test allows one trip in 16, both with the user's yes.
 
 ## Phases 6 to 9
@@ -370,3 +397,4 @@ Both add a line to `native/__init__.py` (`CONSTANTS`), the only file they share.
 | 6b | 24 Dec 2026 | phase 6b | 10.1 (6a the same day 31.4) | 16.5 (39.9) | 151 + 102, against 314 + 324 side by side; they end at 28.0 and 27.1 s, against 27.1 and 27.1 | 1, on a knife edge: see phase 6b | 8 of 64, 1 of 400 forecasts | 0 of 205, all scenes |
 | 6c | 24 Dec 2026 | phase 6c | 7.8 (6b the same day 10.6), at 120 ticks | 6.7 (8.3), three pairs | 64 + 31, against 150 + 101 side by side; they end at 18.1 and 12.0 s, against 28.0 and 27.1, so not comparable: see phase 6c | 1, the same knife edge | 8 of 64, 1 of 400 forecasts | 0 of 205 |
 | 6d | 24 Dec 2026 | phase 6d | 1.4 (6c the same day 8.8), at 120 ticks | 0.54 (7.0), three pairs | 29 + 21, against 28 + 54 side by side; they play 15.4 and 35.9 s, against 2.9 and 9.0: see phase 6d | 0 | 8 of 64, 1 of 400 forecasts | 0 of 205 |
+| 7a | 24 Dec 2026 | phase 7a | 1.81 (6d the same day 2.15), at 60 ticks | not run: no ball in it | one passage: 81 for 28.2 s played, against 84 for 24.5 | 0, and 0 of 1,300 balls | 8 of 64, 1 of 400 forecasts | after 7b |

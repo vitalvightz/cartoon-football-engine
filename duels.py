@@ -39,7 +39,7 @@ def carry_routes(frame, carrier, defenders, marker, touch_xy, dribbling, cue, ju
     opponents use the same reach search as for a pass. A route is a take-on
     ('dribble') only when it is aimed past the nearest opponent's body.
     """
-    from ball import BallState, BallPath, PHYSICS_DT
+    from ball import BallState, BallPath, PHYSICS_DT, SEGMENT
     from passing import contest
     from movement import player_arrival_time
     player=frame.players[carrier]
@@ -54,7 +54,7 @@ def carry_routes(frame, carrier, defenders, marker, touch_xy, dribbling, cue, ju
         if arrival is None: continue
         duration=max(PHYSICS_DT,arrival-clock)
         end=(*target,origin[2])
-        path=BallPath(BallState(origin),BallState(end,ticks=math.ceil(duration/PHYSICS_DT)),((0.,duration,origin,end),),())
+        path=BallPath(BallState(origin),BallState(end,ticks=math.ceil(duration/PHYSICS_DT)),SEGMENT.pack(0.,duration,*origin,*end),())
         race=contest(BallState(origin),path,dict(frame.players,**{carrier:intent}),carrier,defenders,cue,jump_speeds,limits,clock,arrival)
         # The duel is with the opponent the race says threatens this route.
         rival=race['rival'] or marker

@@ -20,7 +20,7 @@ python3 tools/checks/same.py compare BEFORE.json                # ... and after 
 | `movement/` | One player: running, jumping, balancing, falling. `PhysicalPlayer` is in `player.py`; its own tick is C++, a file a topic in `native/movement/`. |
 | `native/` | The C++, in folders and files named like the Python that calls it. Built by itself on first use, and again when it changes: needs a C++ compiler (on Ubuntu, `sudo apt install g++`). |
 | `body/` | The body's shape and gait: bones, arms, legs, feet, hands. |
-| `ball/` | The ball: flight, ground, strikes, contacts, shots. |
+| `ball/` | The ball: flight, ground, strikes, contacts, shots. What it does in a tick is C++, in `native/ball/`; the measured numbers, and the luck of a strike, are here. |
 | `engine.py` | Front door: `new`, `fixtures`, `match`. |
 | `league.py`, `main.py` | The season, and the command line. |
 | `players.py`, `attributes.py`, `squads.py`, `ratings.py` | Players, what their attributes mean, selection and substitutions, match ratings. `ATTRIBUTES.md` is made from `attributes.py`. |
@@ -47,7 +47,9 @@ Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, 
 | A player runs into someone, or swerves oddly | `native/movement/awareness.cpp` (`goes_round`, `avoids`) |
 | Bodies, goalposts or a player's own limbs pass through each other | `native/physics/solid.cpp`; measure with `tools/checks/solid.py` |
 | Pushes too hard or too soft, bodies fly apart | `native/physics/contacts.cpp`; the measured numbers are in `physics/constants.py` |
-| The ball flies, bounces or rolls wrongly | `ball/air.py`, `ball/ground.py`, `ball/strikes.py` |
+| The ball flies, bounces or rolls wrongly | `native/ball/motion.cpp` (flight, and a tick with all it meets), `native/ball/ground.cpp` (rolling, bouncing); the measured numbers are in `ball/air.py` and `ball/ground.py` |
+| The ball leaves a boot, a body or a post wrongly | `ball/strikes.py`, `native/ball/contact.cpp`, `native/ball/bounds.cpp` |
+| A pass, cross or shot is aimed wrongly | `native/ball/delivery.cpp`, `ball/delivery.py`, `ball/shots.py` |
 | A touch or dribble goes wrong | `physics/carry.py`, `physics/steering.py`, `physics/sole.py` |
 | A save goes wrong | `physics/keeper.py`; in the statistical match: `match/shooting.py` |
 | Too many or too few shots, goals or crosses | `match/chances.py`, `match/crossing.py`, `match/shooting.py` |

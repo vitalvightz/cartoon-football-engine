@@ -1,7 +1,6 @@
 """Ball constants, drag, lift, weather and ball properties."""
 import math
 from dataclasses import dataclass
-from functools import lru_cache
 from utils import clamp
 
 # SI units; coefficients are provisional until calibrated.
@@ -9,28 +8,17 @@ BALL_MASS=.43
 BALL_RADIUS=.11
 DRAG_SCALE=.5*101325/(287.05*288.15)*math.pi*BALL_RADIUS**2/BALL_MASS
 
+# Goff, Asai & Hong (2014), Eq. 4, Brazuca non-spin wind-tunnel fit: least and extra drag coefficient, the
+# speed it drops at and how sharply; and the measured range (m/s), kept to.
+# https://doi.org/10.1177/1754337114526173
+DRAG_FIT=(.188995,.275177,12.8644,.60823,7,35)
+
 def air_drag(speed):
-    # Goff, Asai & Hong (2014), Eq. 4, Brazuca non-spin wind-tunnel fit.
-    # https://doi.org/10.1177/1754337114526173
-    # Clamp to the measured 7–35 m/s range.
-    return DRAG_SCALE*(.188995+.275177/(1+math.exp((clamp(speed,7,35)-12.8644)/.60823)))
+    least,extra,middle,width,slow,fast=DRAG_FIT
+    return DRAG_SCALE*(least+extra/(1+math.exp((clamp(speed,slow,fast)-middle)/width)))
 
 DROP_DRAG=air_drag(7)
 AIR_DRAG=air_drag(20)  # Supercritical reference for approximate launch aiming.
-
-@lru_cache(None)
-def band_drag(band,density,coefficient):
-    """Air drag (per metre) in one half-metre-per-second band of ball speed."""
-    return max(1e-9,density*(air_drag((band+.5)/2*density) if coefficient is None else DRAG_SCALE*coefficient))
-
-def air_lift(speed,spin_rate):
-    """Sideways acceleration per unit of spin x velocity (both in SI units).
-
-    Lift coefficient against spin ratio: .20 to .29 at .14 to .34 in the wind
-    tunnel (Asai et al. 2007) and in tracked kicks; within 7% of each point.
-    """
-    if not speed or not spin_rate: return 0.
-    return DRAG_SCALE*speed/spin_rate*.32*-math.expm1(-BALL_RADIUS*spin_rate/speed/.15)
 
 ROLL_DECEL=.8
 # A push at the centre of a rolling thin shell also has to turn it.
@@ -115,5 +103,5 @@ def restitution_at(speed,table):
         if speed<=s1: return e0+(e1-e0)*(speed-s0)/(s1-s0)
     return table[-1][1]
 
-# Below this landing speed (m/s) a bounce fades out (Surface.rebound).
+# Below this landing speed (m/s) a bounce fades out (native/ball/ground.cpp).
 GROUND_REST_SPEED=.8

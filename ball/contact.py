@@ -1,158 +1,70 @@
-"""Ball contacts: impulses, joint contacts, first touch, body parts."""
+"""Ball contacts: impulses, joint contacts, first touch, body parts (native/ball/contact.cpp)."""
+import ctypes
 import math
+import struct
 from dataclasses import dataclass
+from native import library
 from utils import replace
-from .air import BALL_MASS, BALL_RADIUS, restitution_at
-from .ground import DEFAULT_SURFACE
+from .air import BALL_RADIUS
+from .ground import BALL, world_row
+
+SURFACE=struct.Struct('9d')
+CONTACTS=64     # at one moment, at the most
+_double=ctypes.c_double
+
 
 def swept_contact(start,end,centre,radius):
     """First contact fraction along a segment against a sphere."""
-    delta=tuple(b-a for a,b in zip(start,end))
-    offset=tuple(a-b for a,b in zip(start,centre))
-    c=sum(v*v for v in offset)-radius*radius
-    if c<=0: return 0.0
-    a=sum(v*v for v in delta)
-    if not a: return None
-    b=sum(u*v for u,v in zip(offset,delta))
-    disc=b*b-a*c
-    if disc<0: return None
-    t=(-b-math.sqrt(disc))/a
-    return t if 0<=t<=1 else None
+    share=library().ball_sweep((_double*6)(*start,*end),(_double*3)(*centre),_double(radius))
+    return None if share!=share else share
 
-def contact_impulse(velocity,spin,normal,surface_velocity=(0,0,0),restitution=.55,friction=.2,tangential_restitution=0.,body_mass=math.inf,restitution_table=None):
+
+def _surface(velocity,spin,normal,surface_velocity=(0,0,0),restitution=.55,friction=.2,body_mass=math.inf):
+    if not (0<=restitution<=1 and math.isfinite(friction) and friction>=0 and body_mass>0):
+        raise ValueError("Invalid contact coefficients or body mass")
+    if any(len(v)!=3 or not all(math.isfinite(x) for x in v) for v in (velocity,spin,normal,surface_velocity)) or not math.isclose(math.hypot(*normal),1,rel_tol=0,abs_tol=1e-9):
+        raise ValueError("Contact requires finite 3D vectors and a unit normal")
+    return SURFACE.pack(*normal,*surface_velocity,restitution,friction,body_mass)
+
+
+def _met(velocity,spin): return ctypes.create_string_buffer(BALL.pack(0.,0.,0.,*velocity,*spin,0.,1.),BALL.size)
+
+
+def contact_impulse(velocity,spin,normal,surface_velocity=(0,0,0),restitution=.55,friction=.2,tangential_restitution=0.,body_mass=math.inf):
     """Rigid thin-shell sphere, Coulomb-limited tangential impulse.
     Unit normal points from surface toward ball. Coefficients provisional.
     Body mass is translational effective mass; infinity represents a fixed surface.
     Tangential restitution is opt-in pending surface measurements.
     """
-    if not (0<=restitution<=1 and 0<=tangential_restitution<=1 and math.isfinite(friction) and friction>=0 and body_mass>0):
-        raise ValueError("Invalid contact coefficients or body mass")
-    if any(len(v)!=3 or not all(math.isfinite(x) for x in v) for v in (velocity,spin,normal,surface_velocity)) or not math.isclose(math.hypot(*normal),1,rel_tol=0,abs_tol=1e-9):
-        raise ValueError("Contact requires finite 3D vectors and a unit normal")
-    def cross(a,b):
-        return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
-    arm=tuple(-BALL_RADIUS*n for n in normal)
-    slip=tuple(v+w-u for v,w,u in zip(velocity,cross(spin,arm),surface_velocity))
-    inward=sum(v*n for v,n in zip(slip,normal))
-    if inward>=0: return velocity,spin
-    inertia=2*BALL_MASS*BALL_RADIUS**2/3
-    if restitution_table is not None:
-        restitution=restitution_at(-inward,restitution_table)
-    inverse_mass=1/BALL_MASS+1/body_mass
-    normal_impulse=-(1+restitution)*inward/inverse_mass
-    tangent=tuple(v-inward*n for v,n in zip(slip,normal))
-    speed=math.hypot(*tangent)
-    tangent_mass=1/(inverse_mass+BALL_RADIUS**2/inertia)
-    magnitude=min(friction*normal_impulse,(1+tangential_restitution)*speed*tangent_mass)
-    impulse=tuple(normal_impulse*n-magnitude*t/speed if speed else normal_impulse*n for n,t in zip(normal,tangent))
-    return (tuple(v+j/BALL_MASS for v,j in zip(velocity,impulse)),
-            tuple(w+j/inertia for w,j in zip(spin,cross(arm,impulse))))
+    if not 0<=tangential_restitution<=1: raise ValueError("Invalid contact coefficients or body mass")
+    ball=_met(velocity,spin); library().ball_strike(ball,_surface(velocity,spin,normal,surface_velocity,restitution,friction,body_mass),_double(tangential_restitution))
+    v=BALL.unpack(ball); return v[3:6],v[6:9]
+
 
 def solve_contacts(velocity,spin,contacts,*,tolerance=1e-12,max_iterations=1000):
-    """Resolve every simultaneous ball contact together (projected Gauss-Seidel).
+    """Resolve every simultaneous ball contact together.
 
     ``contacts`` are mappings with the arguments ``contact_impulse`` takes:
     ``normal`` (unit, surface toward ball), ``surface_velocity``,
     ``restitution``, ``friction`` and ``body_mass`` (infinity is a fixed
     surface). Each surface is a free body of its effective mass during the
     solve, exactly as in ``contact_impulse``; its prescribed velocity is not
-    changed afterwards. A surface the ball merely touches (not approaching)
-    takes part with zero rebound, so a limb can press the ball into the pitch
-    and the pitch pushes back in the same solve. Normal impulses are
-    non-negative and the Coulomb cone limits the tangential impulse against
-    the accumulated normal impulse, including the spin the friction changes.
-
-    One approaching contact reproduces ``contact_impulse``. Returns
-    ``(velocity, spin, info)``; ``info`` reports iterations, convergence and
-    the accumulated impulses so callers can audit momentum and energy.
+    changed afterwards. Returns ``(velocity, spin, info)``; ``info`` reports
+    iterations, convergence and the accumulated impulses so callers can audit
+    momentum and energy.
     """
-    if not contacts: return velocity,spin,dict(iterations=0,converged=True,normal=(),tangent=(),residual=0.)
-    def cross(a,b):
-        return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
-    inertia=2*BALL_MASS*BALL_RADIUS**2/3
-    rows=[]
-    for c in contacts:
-        normal=tuple(c['normal']); surface=tuple(c.get('surface_velocity',(0,0,0)))
-        e=c.get('restitution',.55); f=c.get('friction',.2); mass=c.get('body_mass',math.inf)
-        if c.get('tangential_restitution',0.):
-            raise ValueError("Joint contacts support no tangential restitution")
-        if not (0<=e<=1 and math.isfinite(f) and f>=0 and mass>0):
-            raise ValueError("Invalid contact coefficients or body mass")
-        if any(len(x)!=3 or not all(math.isfinite(y) for y in x) for x in (velocity,spin,normal,surface)) or not math.isclose(math.hypot(*normal),1,rel_tol=0,abs_tol=1e-9):
-            raise ValueError("Contact requires finite 3D vectors and a unit normal")
-        rows.append(dict(n=normal,u=surface,e=e,f=f,inv=0. if mass==math.inf else 1/mass,arm=tuple(-BALL_RADIUS*x for x in normal)))
-    def run(scale):
-        v=list(velocity); w=list(spin)
-        def slip(r,body):
-            s=cross(w,r['arm'])
-            return tuple(v[i]+s[i]-r['u'][i]-body[i] for i in range(3))
-        for r in rows:
-            r['body']=[0.,0.,0.]; r['jn']=0.; r['jt']=[0.,0.,0.]
-            inward=sum(a*b for a,b in zip(slip(r,r['body']),r['n']))
-            r['target']=-scale*r['e']*inward if inward<0 else 0.
-        def push(r,impulse):
-            for i in range(3):
-                v[i]+=impulse[i]/BALL_MASS; r['body'][i]-=impulse[i]*r['inv']
-            spun=cross(r['arm'],impulse)
-            for i in range(3): w[i]+=spun[i]/inertia
-        converged=False; residual=math.inf
-        for iteration in range(1,max_iterations+1):
-            change=0.
-            for r in rows:
-                n=r['n']; kn=1/BALL_MASS+r['inv']
-                vn=sum(a*b for a,b in zip(slip(r,r['body']),n))
-                new=max(0.,r['jn']+(r['target']-vn)/kn); dj=new-r['jn']; r['jn']=new
-                if dj: push(r,tuple(dj*x for x in n)); change=max(change,abs(dj)/BALL_MASS)
-                s=slip(r,r['body']); inward=sum(a*b for a,b in zip(s,n))
-                tangent=tuple(a-inward*b for a,b in zip(s,n))
-                kt=1/(1/BALL_MASS+r['inv']+BALL_RADIUS**2/inertia)
-                wanted=tuple(j-kt*x for j,x in zip(r['jt'],tangent))
-                length=math.hypot(*wanted); limit=r['f']*r['jn']
-                if length>limit: wanted=tuple(x*limit/length for x in wanted) if length else wanted
-                dp=tuple(a-b for a,b in zip(wanted,r['jt'])); r['jt']=list(wanted)
-                if any(dp): push(r,dp); change=max(change,math.hypot(*dp)/BALL_MASS)
-            residual=change
-            if change<=tolerance: converged=True; break
-        return v,w,iteration,converged,residual
-    def energy_change(v,w):
-        """Ball plus every finite surface as a free body of its effective mass."""
-        gain=.5*BALL_MASS*(sum(x*x for x in v)-sum(x*x for x in velocity))+.5*inertia*(sum(x*x for x in w)-sum(x*x for x in spin))
-        for r in rows:
-            if r['inv']:
-                d=[-(r['jn']*n+t)*r['inv'] for n,t in zip(r['n'],r['jt'])]
-                gain+=sum(.5*(x*x)/r['inv']+u*x/r['inv'] for x,u in zip(d,r['u']))
-        return gain
-    scale=1.
-    v,w,iterations,converged,residual=run(scale)
-    # Newton restitution applied at several contacts at once can return more
-    # energy than went in (a ball squeezed between two rebounding surfaces).
-    # Restitution coefficients are upper bounds: take the largest common scale
-    # that does not create energy. One contact never needs it.
-    budget=1e-9*(1+.5*BALL_MASS*sum(x*x for x in velocity)+.5*inertia*sum(x*x for x in spin))
-    if len(rows)>1 and energy_change(v,w)>budget:
-        lo,hi=0.,1.
-        for _ in range(40):
-            mid=(lo+hi)/2
-            out=run(mid)
-            if energy_change(out[0],out[1])>budget: hi=mid
-            else: lo=mid
-        scale=lo
-        v,w,iterations,converged,residual=run(scale)
-    return (tuple(v),tuple(w),dict(iterations=iterations,converged=converged,residual=residual,restitution_scale=scale,
-            normal=tuple(r['jn'] for r in rows),tangent=tuple(tuple(r['jt']) for r in rows)))
+    if len(contacts)>CONTACTS: raise ValueError(f"At most {CONTACTS} contacts at once")
+    ball=_met(velocity,spin); many=len(contacts); out=(_double*(4*CONTACTS+4))()
+    library().ball_strike_all(ball,b''.join(_surface(velocity,spin,**contact) for contact in contacts),many,_double(tolerance),max_iterations,out)
+    v=BALL.unpack(ball); iterations,converged,residual,scale=out[4*CONTACTS:]
+    return v[3:6],v[6:9],dict(iterations=int(iterations),converged=bool(converged),residual=residual,restitution_scale=scale,normal=tuple(out[:many]),
+                              tangent=tuple(tuple(out[CONTACTS+3*i:CONTACTS+3*i+3]) for i in range(many)))
 
 
 def player_contact_restitution(event):
     # Provisional cushioning coefficient of a sole and of a keeper's hands. A foot,
     # thigh or chest that receives a ball cushions it by moving (plan_receiving_control).
     return .55*(1-event['control_quality']) if event.get('action') in ('sole_control','hand_save') else .55
-
-
-def _slip_normal(velocity,spin,normal,surface_velocity):
-    arm=tuple(-BALL_RADIUS*n for n in normal)
-    w=spin
-    s=(w[1]*arm[2]-w[2]*arm[1],w[2]*arm[0]-w[0]*arm[2],w[0]*arm[1]-w[1]*arm[0])
-    return sum((v+x-u)*n for v,x,u,n in zip(velocity,s,surface_velocity,normal))
 
 
 def player_contact_response(state,event,body_mass,*,restitution=None,friction=.2,surface=None):
@@ -163,26 +75,17 @@ def player_contact_response(state,event,body_mass,*,restitution=None,friction=.2
     in the same solve. When the primary contact alone already leaves the ball
     moving off every one of them, the joint solution is that single result.
     """
-    primary=dict(normal=event['normal'],surface_velocity=event['surface_velocity'],
-                 restitution=player_contact_restitution(event) if restitution is None else restitution,
-                 friction=friction,body_mass=body_mass)
-    velocity,spin=contact_impulse(state.velocity,state.spin,primary['normal'],primary['surface_velocity'],
-                                  restitution=primary['restitution'],friction=friction,body_mass=body_mass)
-    others=[]
+    row=lambda met,mass: _surface(state.velocity,state.spin,met['normal'],met['surface_velocity'],player_contact_restitution(met) if restitution is None else restitution,friction,mass)
     masses=event.get('body_mass_range')
     share=0. if not masses or masses[1]==masses[0] else (body_mass-masses[0])/(masses[1]-masses[0])
-    for other in event.get('companions',()):
+    rows=[row(event,body_mass)]
+    for other in event.get('companions',())[:CONTACTS-2]:
         lo,hi=other['body_mass_range']
-        others.append(dict(normal=other['normal'],surface_velocity=other['surface_velocity'],
-                           restitution=player_contact_restitution(other) if restitution is None else restitution,
-                           friction=friction,body_mass=lo+share*(hi-lo)))
-    surface=surface or DEFAULT_SURFACE
+        rows.append(row(other,lo+share*(hi-lo)))
     if state.position[2]<=BALL_RADIUS+1e-9 and state.velocity[2]<=0:
-        others.append(dict(normal=(0,0,1),surface_velocity=(0,0,0),restitution=surface.rebound(abs(state.velocity[2])),friction=surface.friction,body_mass=math.inf))
-    if all(_slip_normal(velocity,spin,o['normal'],o['surface_velocity'])>=-1e-12 for o in others):
-        return velocity,spin
-    velocity,spin,_=solve_contacts(state.velocity,state.spin,[primary]+others,tolerance=1e-10)
-    return velocity,spin
+        world=world_row(surface); rows.append(SURFACE.pack(0,0,1,0,0,0,library().ball_rebound(world,_double(abs(state.velocity[2]))),surface.friction if surface else .2,math.inf))
+    ball=_met(state.velocity,state.spin); library().ball_answer(ball,b''.join(rows),len(rows))
+    v=BALL.unpack(ball); return v[3:6],v[6:9]
 
 
 def contact_impulse_envelope(state,event,*,restitution=None,friction=.2):
@@ -256,14 +159,6 @@ def first_touch_assessment(state,event,first_touch):
                 responses=responses,mass_range=envelope['mass_range'],
                 model='diagnostic_first_touch_demand')
 
-def contact_velocity(velocity,normal,surface_velocity=(0,0,0),restitution=.55,friction=.2):
-    """Reflect relative normal velocity and reduce tangential velocity."""
-    relative=tuple(v-u for v,u in zip(velocity,surface_velocity))
-    inward=sum(v*n for v,n in zip(relative,normal))
-    if inward>=0: return velocity
-    return tuple(u+(v-inward*n)*(1-friction)-restitution*inward*n
-                 for u,v,n in zip(surface_velocity,relative,normal))
-
 @dataclass(frozen=True)
 class MovingContact:
     """Opt-in contact zone, moving linearly from trace time zero: a sphere, or
@@ -301,11 +196,8 @@ class MovingContact:
 
 def along_bone(point,centre,axis,taper=0.):
     """Where on a bone ``point`` is nearest its surface, from -1 to 1 (its ``axis`` end)."""
-    x,y,z=axis; dx,dy,dz=point[0]-centre[0],point[1]-centre[1],point[2]-centre[2]; square=x*x+y*y+z*z
-    s=(dx*x+dy*y+dz*z)/square
-    # A sloping side is met square to it, so nearer the thick end.
-    if taper: s+=taper*math.sqrt(max(0.,dx*dx+dy*dy+dz*dz-s*s*square)/(square*(square-taper*taper)))
-    return min(1.,max(-1.,s))
+    three=_double*3
+    return library().ball_along_bone(three(*point),three(*centre),three(*axis),_double(taper))
 
 
 def thick(zone,s):
@@ -351,24 +243,3 @@ def effective_mass_range(zone,action=None):
     if action is not None and CONTACT_ACTION_ZONES.get(action)!=part:
         raise ValueError('Contact action does not match body zone')
     return EFFECTIVE_MASS_RANGES.get(part)
-
-
-def bone_contact(start,end,elapsed,dt,lo,hi,bone):
-    """(time, sphere it meets) at which a ball first touches a moving capsule, or None.
-
-    It steps on by the gap that is left over the fastest it can close, so it
-    never steps past the first touch."""
-    flight=tuple((b-a)/dt for a,b in zip(start,end))
-    fastest=math.dist(flight,bone.velocity)+math.hypot(*bone.turn)
-    t=lo
-    for _ in range(200):
-        point=tuple(a+v*(t-elapsed) for a,v in zip(start,flight))
-        centre=tuple(c+v*t for c,v in zip(bone.centre,bone.velocity))
-        axis=tuple(a+v*t for a,v in zip(bone.axis,bone.turn))
-        s=along_bone(point,centre,axis,bone.taper)
-        left=math.dist(point,tuple(c+s*a for c,a in zip(centre,axis)))-BALL_RADIUS-thick(bone,s)
-        if left<1e-10: return t,part_at(bone,s)
-        if not fastest: return None
-        t+=left/fastest
-        if t>hi: return None
-    return None     # grazing past

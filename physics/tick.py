@@ -17,26 +17,17 @@ def advance_tick(ball, players, *, limits, contacts=(), body_contacts=False, exc
     if settings.CONNECTED_LEG_GEOMETRY:
         players={key:with_gait(key,player,absolute_start) for key,player in players.items()}
     if body_contacts:
-        end=ball.ticks*PHYSICS_DT if ball.tick_fraction<1 else (ball.ticks+1)*PHYSICS_DT
-        fixed=contacts
-        available={k:v for k,v in players.items() if k not in exclude}
-        cached={}
-        def candidates(a,b):
+        end=ball.ticks*PHYSICS_DT if ball.tick_fraction<1 else (ball.ticks+1)*PHYSICS_DT; contacts=list(contacts)
+        # As far as it can get in the tick: no bounce has it go faster than all its spin could.
+        gets=(math.hypot(*ball.velocity)+BALL_RADIUS*math.hypot(*ball.spin)+1.)*(end-start)
+        for key,player in players.items():
+            if key in exclude: continue
             # Twice nominal stature conservatively encloses every legal limb,
             # lean and dive about the hip, including the zone radius.
-            result=list(fixed)
-            for key,player in available.items():
-                margin=2*player.height+BALL_RADIUS+max((player.capacity or limits)['top'],math.hypot(*player.state[2:]))*(end-start)
-                if cull and any(x<min(lo,hi)-margin or x>max(lo,hi)+margin
-                                for x,lo,hi in zip(player.position,a,b)):
-                    continue
-                if key not in cached:
-                    cached[key]=tuple(zone for zone in swept_bodies({key:player},absolute_start,time_origin+end,limits,time_origin=time_origin)
-                                      if (zone.player,zone.zone) not in exclude_zones)
-                result.extend(cached[key])
-            return result
-        contacts=candidates
-    updated,events=step_ball_with_events(ball,players=contacts,**ball_options)
+            margin=gets+2*player.height+BALL_RADIUS+max((player.capacity or limits)['top'],math.hypot(*player.state[2:]))*(end-start)
+            if cull and any(abs(x-at)>margin for x,at in zip(player.position,ball.position)): continue
+            contacts+=(zone for zone in swept_bodies({key:player},absolute_start,time_origin+end,limits,time_origin=time_origin) if (zone.player,zone.zone) not in exclude_zones)
+    updated,events=step_ball_with_events(ball,players=contacts,cull=cull,**ball_options)
     end=updated.elapsed
     if end<start or end-start>PHYSICS_DT+1e-10:
         raise ValueError('Invalid shared physics interval')

@@ -1,6 +1,6 @@
 """How the Python engine behaves, written down for the C++ one to be held to.  Run from the repository root.
 
-    python3 tools/checks/baseline.py record [KIND ...]   # forecasts, (single) ticks and (one-)seconds of movement, to tests/data/
+    python3 tools/checks/baseline.py record [KIND ...]   # forecasts, balls, (single) ticks and (one-)seconds of movement, to tests/data/
     python3 tools/checks/baseline.py record own_drift    # the Python engine only: how far it is from itself, started a hair to one side
     python3 tools/checks/baseline.py check               # how far this engine is from them: position (mm), speed (km/h)
     python3 tools/checks/baseline.py outcomes A|B OUT.json [SCENE ...]   # who falls, how far and how fast, over 12 starts a scene
@@ -125,6 +125,65 @@ def forecast_apart(row):
     other=(at is None)!=(arrives is None) or at is not None and abs(at-arrives)>1e-3 or any(a[3]!=b[3] or abs(math.remainder(a[2]-b[2],math.tau))>1.7e-4 for a,b in zip(got,meant))
     return 'forecast',max(1e3*math.dist(a[1][:2],b[1][:2]) for a,b in zip(got,meant)),max(3.6*math.dist(a[1][2:],b[1][2:]) for a,b in zip(got,meant)),other
 
+def balls(count=400):
+    """The ball alone: (how it starts, the state every tenth of a second for two and the one a tick after each, all it met), over all sorts of
+    turf, air and ball; meeting parts of bodies within a tick; what comes of being touched by several; and how hard it is struck to get somewhere."""
+    import ball as b
+    r=random.Random('balls'); rows=[]
+    def some(share,make): return make() if r.random()<share else None
+    def vector(most): return tuple(r.uniform(-most,most) for _ in range(3))
+    def unit(): v=vector(1); return tuple(x/math.hypot(*v) for x in v)
+    def start():
+        at=r.choice(((r.uniform(0,105),r.uniform(0,68)),(r.choice((.5,104.5)),34+r.choice((-3.72,0.,3.72))+r.uniform(-.2,.2)))); high=r.choice((b.BALL_RADIUS,b.BALL_RADIUS+r.uniform(0,.05),r.uniform(.11,3)))
+        x,y,z=vector(r.choice((1,8,32))); return b.BallState((*at,high),(x,y,0. if high==b.BALL_RADIUS and r.random()<.6 else z/2),r.choice(((0.,0.,0.),vector(10),vector(60))))
+    for n in range(count):
+        how=dict(surface=r.choice((b.DEFAULT_SURFACE,b.Surface(sliding=True),b.Surface(rolling_decel=r.uniform(.3,1.5),restitution=r.uniform(.4,.7),friction=r.uniform(.1,.6),grip=r.uniform(.2,1),sliding=r.random()<.5,spin_decay=r.uniform(0,2)),
+                                   b.Surface(restitution_table=((2,.8),(10,.6))))),
+                 atmosphere=some(.3,lambda: b.Atmosphere(wind=vector(6),gust=vector(3),temperature_c=r.uniform(0,35),pressure_pa=r.uniform(85000,103000))) or b.DEFAULT_ATMOSPHERE,
+                 properties=some(.2,lambda: b.BallProperties(fill_gauge_pa=r.uniform(60000,80000),drag_coefficient=r.choice((None,.2)))))
+        state=start(); states,met=[state],[]
+        for tick in range(480):
+            state,events=b.step_ball_with_events(state,**how); met+=[(e['kind'],e['time']) for e in events]
+            if tick%24==0 or tick%24==23 or events and events[-1]['kind'] not in ('ground','goal_frame'): states.append(state)
+            if events and events[-1]['kind'] not in ('ground','goal_frame'): break
+        rows.append(('alone',how,states,met))
+    for n in range(count):
+        state=start(); near=lambda: tuple(x+r.uniform(-.45,.45) for x in state.position)
+        zones=[b.MovingContact('p',near(),vector(8),r.uniform(.04,.12),'left_foot',active_until=r.choice((math.inf,b.PHYSICS_DT*.7)),swing_velocity=vector(5),**(some(.6,lambda: dict(axis=tuple(.2*v for v in unit()),turn=vector(2),taper=r.uniform(-.02,.02))) or {})) for _ in range(r.randint(1,6))]
+        got,events=b.step_ball_with_events(state,players=zones); rows.append(('met',state,zones,got,[(e['kind'],e['time'],e.get('normal'),e.get('surface_velocity')) for e in events]))
+        touch=lambda: dict(normal=unit(),surface_velocity=vector(r.choice((0,4,15))),body_mass_range=r.choice(((1.,5.),(25.,40.))),action=None)
+        event=dict(touch(),companions=tuple(touch() for _ in range(r.choice((0,1,1,2,4))))); mass=r.uniform(*event['body_mass_range'])
+        rows.append(('touched',state,event,mass,b.player_contact_response(state,event,mass)))
+    for n in range(count//4):
+        ground=r.uniform(1,45),r.uniform(1,9); air=r.uniform(5,55),r.uniform(-3,3),math.radians(r.uniform(15,45)),r.choice((b.BALL_RADIUS,1.6)),r.choice(((0.,0.,0.),(0.,0.,18.)))
+        rows.append(('aimed',ground,air,b.ground_launch_speed(*ground,b.DEFAULT_SURFACE),b.aim_speed(*air,b.DEFAULT_ATMOSPHERE,None),b.flight_at(air[0],25.,air[2],20.,5.)))
+    return rows
+
+def ball_apart(row):
+    """(mm, km/h within a tick, the same over two seconds, whether anything else differs: what it met, or when by a millisecond)."""
+    import ball as b
+    kind,*row=row; far=lambda one,two: (1e3*math.dist(one.position,two.position),3.6*max(math.dist(one.velocity,two.velocity),b.BALL_RADIUS*math.dist(one.spin,two.spin)))
+    if kind=='alone':
+        how,states,met=row; state=states[0]; got,seen=[state],[]
+        steps=[far(b.step_ball_with_events(one,**how)[0],two) for one,two in zip(states[::2],states[1::2]) if two.ticks==one.ticks+1]
+        for tick in range(480):
+            state,events=b.step_ball_with_events(state,**how); seen+=[(e['kind'],e['time']) for e in events]
+            ends=events and events[-1]['kind'] not in ('ground','goal_frame')
+            if tick%24==0 or tick%24==23 or ends: got.append(state)
+            if ends: break
+        # (A dying bounce may come a hair sooner or later, or not at all.)
+        other=[k for k,_ in seen if k!='ground']!=[k for k,_ in met if k!='ground'] or len(got)!=len(states)
+        return kind,max(s[0] for s in steps),max(s[1] for s in steps),*map(max,zip(*map(far,got,states))),other
+    if kind=='met':
+        state,zones,meant,met=row; got,events=b.step_ball_with_events(state,players=zones); seen=[(e['kind'],e['time'],e.get('normal'),e.get('surface_velocity')) for e in events]
+        same=len(seen)==len(met) and all(a[0]==c[0] and abs(a[1]-c[1])<1e-6 and (c[2] is None or math.dist(a[2],c[2])<1e-4 and math.dist(a[3],c[3])<1e-4) for a,c in zip(seen,met))
+        return kind,*far(got,meant),0.,0.,not same
+    if kind=='touched':
+        state,event,mass,(velocity,spin)=row; v,w=b.player_contact_response(state,event,mass)
+        return kind,0.,3.6*max(math.dist(v,velocity),b.BALL_RADIUS*math.dist(w,spin)),0.,0.,False
+    ground,air,*meant=row; got=b.ground_launch_speed(*ground,b.DEFAULT_SURFACE),b.aim_speed(*air,b.DEFAULT_ATMOSPHERE,None),b.flight_at(air[0],25.,air[2],20.,5.)
+    return kind,0. if None in (got[2],meant[2]) else 1e3*math.dist(got[2],meant[2]),3.6*max(abs(got[0]-meant[0]),abs(got[1]-meant[1])),0.,0.,(got[2] is None)!=(meant[2] is None)
+
 def passage(job):
     """One full-body passage of a match, played until it stops of itself or with an error."""
     import engine
@@ -173,9 +232,12 @@ if __name__=='__main__':
                 rows=[row for some in pool.map(make,names) for row in some]
                 save(kind,rows)
             if not rest or 'forecasts' in rest: save('forecasts',forecasts())
+            if not rest or 'balls' in rest: save('balls',balls())
             if 'own_drift' in rest: json.dump(list(pool.map(own_drift,load('seconds'))),open(OWN,'w'))
         elif mode=='check':
-            bad=0
+            bad=0; got=list(pool.map(ball_apart,load('balls'),chunksize=8)); over=[g for g in got if g[1]>TICK_LIMIT[0] or g[2]>TICK_LIMIT[1] or g[3]>MOVE_LIMIT[0] or g[4]>MOVE_LIMIT[1] or g[5]]; bad+=len(over)
+            print(f'{len(got)} balls: {len(over)} over the limits; furthest in a tick {max(g[1] for g in got):.4f} mm, {max(g[2] for g in got):.4f} km/h; in two seconds {max(g[3] for g in got):.4f} mm, {max(g[4] for g in got):.4f} km/h')
+            for g in over: print('  ',g[0],*(f'{v:.4f}' for v in g[1:5]),g[5])
             for kind,off,(mm,kmh) in (('forecasts',forecast_apart,MOVE_LIMIT),('ticks',tick_apart,TICK_LIMIT),('seconds',move_apart,MOVE_LIMIT)):
                 got=list(pool.map(off,load(kind),chunksize=8)); over=[g for g in got if g[1]>mm or g[2]>kmh or g[3]]; wrong=judge_drift(got,json.load(open(OWN))) if kind=='seconds' else over; bad+=len(wrong)
                 print(f'{len(got)} {kind}: {len(over)} over the limits; furthest {max(g[1] for g in got):.4f} mm, {max(g[2] for g in got):.4f} km/h')
