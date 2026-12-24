@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Practice pitch</title><meta name="claude:search" content="A football playback page. Two teams of eleven dots play on a green pitch; play, pause, scrub and change the speed, tap a player to see what he chose and what else he weighed, and show where he believes everyone is.">
+<style>
+:root{--bg:#f3f5f1;--card:#fff;--ink:#1b241d;--soft:#5b685e;--line:#d6ddd5;--grass:#3f7d4e;--mark:#ffffff99;--home:#ffd23f;--away:#1c2f6b;--on:#a8480f}
+@media (prefers-color-scheme:dark){:root{--bg:#121713;--card:#1b221d;--ink:#e7ede8;--soft:#9aa79d;--line:#2e3831;--grass:#28563a;--on:#ff9d5c}}
+:root[data-theme=light]{--bg:#f3f5f1;--card:#fff;--ink:#1b241d;--soft:#5b685e;--line:#d6ddd5;--grass:#3f7d4e;--on:#a8480f}
+:root[data-theme=dark]{--bg:#121713;--card:#1b221d;--ink:#e7ede8;--soft:#9aa79d;--line:#2e3831;--grass:#28563a;--on:#ff9d5c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:14px}h1{font-size:1.35rem;margin:0}p{margin:0}.soft{color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px;max-width:100%}
+button[aria-pressed=true]{border-color:var(--on);color:var(--on)}:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+input[type=range]{flex:1 1 200px;min-width:0;min-height:44px;accent-color:var(--on)}canvas{width:100%;display:block;border-radius:10px;background:var(--grass);touch-action:manipulation}
+.why{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:8px}h2{font-size:1.05rem;margin:0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:5px 8px 5px 0;border-top:1px solid var(--line);font-weight:400}th{color:var(--soft);font-size:.88rem;border:0}td+td,th+th{text-align:right}
+</style></head><body><main>
+<h1>Practice pitch</h1>
+<div class="row"><label for="run">Match</label><select id="run"></select></div><p id="words" class="soft"></p>
+<canvas id="pitch" width="1050" height="680" aria-label="The pitch from above. Tap a player to see what he is thinking."></canvas>
+<div class="row"><button id="go">Pause</button><input id="at" type="range" min="0" step="0.1" aria-label="Time"><output id="clock"></output>
+<select id="speed" aria-label="Speed"><option value="0.33">Slow</option><option value="1" selected>Normal</option><option value="3">Fast</option></select>
+<button id="eyes" aria-pressed="false">What he sees</button></div>
+<section class="why" id="why" aria-live="off"></section>
+<p class="soft">Players here are circles, not the detailed bodies. Tackles, saves and first touches go by simple odds. This tests thinking, not movement.</p>
+</main><script>
+const D=/*DATA*/null, $=i=>document.getElementById(i), c=$('pitch'), g=c.getContext('2d');
+const KIND=['go','win','pass','cross','carry','shoot'], EV=['','plays it','gets it','loses it','wins the tackle','is beaten','save','keeper has it','GOAL','misses','out of play','offside','blocked'];
+let R,t=0,run=true,pick=9,eyes=false,last=0;
+const bin=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new DataView(u.buffer)};
+const val=(v,o,k)=>k=='f'?v.getFloat32(o,true):k=='h'?v.getInt16(o,true):v.getInt8(o);
+const read=(v,o,at)=>{const r={};for(const n in at){const[a,k,m]=at[n];r[n]=k=='o'?read(v,o+a,D.at.O):m==1?val(v,o+a,k):Array.from({length:m},(_,i)=>val(v,o+a+i*(k=='f'?4:2),k))}return r};
+const all=(s,k)=>{const v=bin(s),z=D.size[k];return Array.from({length:v.byteLength/z},(_,i)=>read(v,i*z,D.at[k]))};
+function load(i){const r=D.runs[i];R={...r,F:all(r.F,'F'),T:all(r.T,'T'),E:all(r.E,'E')};R.by=Array.from({length:22},()=>[]);R.T.forEach(x=>R.by[x.who].push(x));t=0;$('at').max=R.F.at(-1).t;$('words').textContent=r.words}
+D.runs.forEach((r,i)=>$('run').add(new Option(r.title,i)));$('run').onchange=e=>load(+e.target.value);
+const X=x=>x*10,Y=y=>680-y*10,name=i=>i<0?'nobody':(i<11?R.home:R.away)[i%11][0],own=(w,j)=>j<0?-1:w<11?j:(j+11)%22,wx=(w,x)=>w<11?x:105-x,wy=(w,y)=>w<11?y:68-y;
+const now=w=>{const a=R.by[w];let lo=0,hi=a.length;while(lo<hi){const m=lo+hi>>1;a[m].t<=t+1e-6?lo=m+1:hi=m}return a[lo-1]};
+const disc=(x,y,r,f,s)=>{g.beginPath();g.arc(X(x),Y(y),r,0,7);if(f){g.fillStyle=f;g.fill()}if(s){g.strokeStyle=s;g.stroke()}};
+function draw(){
+ const n=Math.min(R.F.length-1,Math.floor(t*10+1e-6)),a=R.F[n],b=R.F[Math.min(R.F.length-1,n+1)],k=t*10-n,mix=(p,q)=>Math.abs(p-q)>4?p:p+(q-p)*k;
+ g.fillStyle=getComputedStyle(c).backgroundColor;g.fillRect(0,0,1050,680);g.lineWidth=2;g.strokeStyle='#ffffff99';g.strokeRect(1,1,1048,678);g.beginPath();g.moveTo(525,0);g.lineTo(525,680);g.stroke();g.beginPath();g.arc(525,340,91.5,0,7);g.stroke();
+ for(const s of[0,1]){g.strokeRect(s?885:0,138.5,165,403);g.strokeRect(s?995:0,248.5,55,183);g.fillStyle='#fff';g.fillRect(s?1044:0,303.4,6,73.2)}
+ const th=now(pick);if(th){const x=wx(pick,th.chose.x),y=wy(pick,th.chose.y);g.setLineDash([8,6]);g.lineWidth=3;g.strokeStyle='#fff';g.beginPath();g.moveTo(X(a.x[pick]),Y(a.y[pick]));g.lineTo(X(x),Y(y));g.stroke();g.setLineDash([]);disc(x,y,6,'#fff');disc(wx(pick,th.place_x),wy(pick,th.place_y),12,null,'#ffffffaa');
+  if(eyes)for(let j=0;j<22;j++)if(own(pick,j)!=pick)disc(wx(pick,th.sees[2*j]/10),wy(pick,th.sees[2*j+1]/10),13,null,j<11?'#fff':'#ff8f8f')}
+ g.font='600 13px system-ui';g.textAlign='center';g.textBaseline='middle';
+ for(let i=0;i<22;i++){const x=mix(a.x[i],b.x[i]),y=mix(a.y[i],b.y[i]);g.lineWidth=i==pick?4:1.5;disc(x,y,13,i<11?'#ffd23f':'#1c2f6b',i==pick?'#ff7a1a':i<11?'#00000066':'#ffffffaa');g.fillStyle=i<11?'#1b241d':'#fff';g.fillText((i<11?R.home:R.away)[i%11][1],X(x),Y(y))}
+ const z=mix(a.bz,b.bz);g.lineWidth=1.5;disc(mix(a.bx,b.bx),mix(a.by,b.by),5,'#0005');disc(mix(a.bx,b.bx),mix(a.by,b.by)+z*.6,6+z*.6,'#fff','#000');
+ const e=R.E.findLast(e=>e.t<=t&&t-e.t<1.6);if(e){g.font='600 22px system-ui';g.textAlign='left';g.fillStyle='#fff';g.fillText(name(e.what==8?e.who:e.who)+' '+(e.what==1?['','','passes','crosses or lofts','','shoots'][e.kind]:EV[e.what]),16,24)}
+ $('clock').textContent=t.toFixed(1)+' s';$('at').value=t;why(th)}
+let shown;function why(h){if(!h||shown==h)return;shown=h;const o=h.chose,w=pick,who=o.who>=0?name(own(w,o.who)):'',m=v=>{const q=(v*100).toFixed(2);return +q?q:'0.00'},dist=Math.hypot(o.x-h.sees[0],0);
+ const say=(q)=>{const n=q.who>=0?name(own(w,q.who)):'';return{go:`Go to a spot (${q.x.toFixed(0)}, ${q.y.toFixed(0)})`,win:h.side_on_ball<0&&h.holder>=0?'Go for the tackle':'Go and get the ball',pass:'Pass to '+n,cross:'Loft it to '+n,carry:'Carry it on',shoot:'Shoot'}[KIND[q.kind]]};
+ const f=[`He thinks ${h.holder<0?'nobody has the ball':name(own(w,h.holder))+' has the ball'}.`];
+ if(KIND[o.kind]=='go'&&h.side_on_ball>0&&h.drew>=0){f.push(h.followed>h.alone?`If ${name(own(w,h.drew))} follows him it is better for us than if he is left alone: he is making room for others.`:`If ${name(own(w,h.drew))} leaves him alone, he will be free. If followed, it is worth less.`)}
+ $('why').innerHTML=`<h2></h2><p></p><table><tr><th>What he weighed, in goals per 100 moments like this</th><th>Good for us</th><th>Leaving his place</th><th>Effort</th><th>Total</th></tr>`+[['Chosen',o],['Next best',h.nearly],...(o.kind<2?[['Carry on as he was',h.stay]]:[])].map(([a,q])=>`<tr><td>${a}: ${say(q)}</td><td>${m(q.gain)}</td><td>${m(-q.price)}</td><td>${m(-q.effort)}</td><td>${m(q.worth)}</td></tr>`).join('')+'</table>';
+ $('why').querySelector('h2').textContent=`${name(w)}: ${say(o)}`;$('why').querySelector('p').textContent=f.join(' ')}
+function step(s){const d=(s-last)/1000;last=s;if(run){t=Math.min(t+d*$('speed').value,R.F.at(-1).t);if(t>=R.F.at(-1).t)toggle(false)}draw();requestAnimationFrame(step)}
+function toggle(v){run=v;$('go').textContent=v?'Pause':'Play'}$('go').onclick=()=>{if(!run&&t>=R.F.at(-1).t)t=0;toggle(!run)};$('at').oninput=e=>{toggle(false);t=+e.target.value};
+$('eyes').onclick=e=>{eyes=!eyes;e.target.setAttribute('aria-pressed',eyes)};
+c.onclick=e=>{const q=c.getBoundingClientRect(),x=(e.clientX-q.left)/q.width*105,y=68-(e.clientY-q.top)/q.height*68,a=R.F[Math.floor(t*10)];let b=99;for(let i=0;i<22;i++){const d=Math.hypot(a.x[i]-x,a.y[i]-y);if(d<b)b=d,pick=i}shown=null};
+const h=location.hash.match(/t=([\d.]+)(?:&p=(\d+))?/);load(0);if(h){t=+h[1];if(h[2])pick=+h[2];toggle(false)}requestAnimationFrame(s=>{last=s;step(s)});
+</script></body></html>

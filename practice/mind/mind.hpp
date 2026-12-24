@@ -1,0 +1,72 @@
+// A footballer's mind: what he knows, what he wants, what he decides. docs/PLAYER_INTELLIGENCE_MAP.md is the design.
+//
+// It never sees the real world. look.hpp does, and only fills in his Picture, so nothing here can include look.hpp.
+// Everything is in his own frame: he attacks towards x = 105, players 0-10 are his side (0 the keeper), 11-21 the others.
+#pragma once
+#include <cmath>
+#include <cstdint>
+
+namespace mind {
+constexpr int SIDE = 11, ALL = 22, NOBODY = -1;
+constexpr float LONG = 105, WIDE = 68, MIDDLE = 34, POST = 3.66f;
+
+struct Point { float x, y; };
+inline float far(float ax, float ay, float bx, float by) { return std::hypot(bx-ax, by-ay); }
+inline float clamp(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+struct Legs { float top, accel; };                      // m/s, m/s^2
+constexpr Legs ORDINARY{8.7f, 5.6f};                    // what he takes anyone else for: pace and acceleration 75 in this game
+
+// 0 to 1. One effect each in here (docs/PLAYER_INTELLIGENCE_2_TEAM.md).
+struct Ratings { float vision, anticipation, decision, positioning, off_the_ball, teamwork, work_rate, passing, dribbling, finishing; };
+
+struct GamePlan { float directness, tempo, width, risk, on_win, height, press, on_loss, steer, strict; };   // layer 1's dials
+struct Shape { float dx[SIDE], dy[SIDE]; };             // each man's place from the middle of the team, as he remembers it
+struct TeamPlan { GamePlan plan; Shape with, without; };    // all that a side shares: no real player's position is in it
+
+struct Seen { float x, y, vx, vy, at; };                // at: when he last saw him
+struct Picture {                                        // everything he knows about the game, right or wrong
+    Seen who[ALL]; bool playing[ALL];
+    float ball_x, ball_y, ball_z, ball_vx, ball_vy, ball_vz, ball_at;
+    bool ball_new;                                      // something hit the ball as he watched
+    int in_hands;                                       // the keeper who holds it, or NOBODY: anyone can see that
+    int restart;                                        // 0 play on, 1 our restart, 2 theirs: the referee points
+    int taker;                                          // of a restart
+    int calls;                                          // the mate who last shouted that the ball is his, or NOBODY
+};
+struct Self { int me; float x, y, vx, vy, facing, tired; Legs legs; Ratings rated; float knows; bool can_touch; };   // he feels his own body
+
+enum class Kind : int8_t { go, win, pass, cross, carry, shoot };    // cross: any ball in the air
+// How much each thing counts. Goals unless it says otherwise. All were set by watching and by the numbers in practice/RESULTS.md: estimates.
+struct Weights {
+    float now = 1, ground = .5f;                        // what is on now, and the space that is his side's to use next: shares
+    float leaving = .012f, running = .0003f;            // the most that being out of his place costs, and a metre at full pace
+    float sure = .6f;                                   // how much doubt it takes to change his mind, beside how much there is between his choices
+    float pitch = 1;                                    // how much his place comes from the pitch beside from the mates he sees: a share
+    float breaks = .05f, pressed = .3f, hurried = .6f;  // the chance a move just breaks down; more of it under pressure; how much of the good pressure takes away
+    float duel = .55f;                                  // the chance that a tackle he is in time for comes off
+    float follows = 1;                                  // how far he expects his marker to come along with him: a share
+};
+extern Weights W;
+struct Option {
+    Kind kind; int8_t who; float x, y, pace;            // who: for a pass. pace: share of top speed for a run, the chance it comes off for the rest
+    float worth, gain, price, effort;                   // worth = gain - price - effort: kept to explain him
+};
+struct Shout { bool mine; };                            // "mine!"
+struct Mind {
+    Picture sees; Option doing, nearly; float think_at, chosen_at, doubt, doubted_at, turned_over_at, look_x, look_y, look_until, scan_at;
+    int side_on_ball;                                   // 1 ours, -1 theirs, 0 nobody's: his belief. last: who had it before now
+    int holder, last; uint32_t choices, seed; bool started, had_it;
+    struct Why { Option stay; int drew; float followed, alone, mates; } why;    // to explain him: standing still instead; the opponent he
+                                                        // counts on, its worth if that man follows or doesn't, and how much of it is for team-mates
+    float place_x, place_y;                             // where his team's shape says he belongs, last time he thought
+};
+
+void begin(Mind&, uint32_t seed);
+// Has anything happened to make him think again? If so he does, and doing changes.
+bool think(Mind&, const Self&, const TeamPlan&, float now, Shout&);
+// Where he runs to meet the ball or win it, watching it all the way: legs follow eyes between decisions.
+Point chase(const Mind&, const Self&, float now);
+// Where he turns his eyes next.
+void watch(Mind&, const Self&, float now);
+}

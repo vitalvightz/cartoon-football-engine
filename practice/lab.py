@@ -1,0 +1,138 @@
+"""Runs the practice pitch: builds it, puts two of the game's clubs on it and measures what they do. README.md explains it."""
+import base64, ctypes as C, json, math, os, subprocess, sys, tempfile
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+from statistics import mean
+HERE=Path(__file__).resolve().parent; sys.path.insert(0,str(HERE.parent))
+import engine
+from squads import assign
+from tactics import START_SHAPES, formation_slots, player_fit
+
+SIDE,ALL=11,22
+DIALS='directness tempo width risk on_win height press on_loss steer strict'.split()
+ATTRS=('pace acceleration agility balance stamina strength anticipation decision vision positioning off_the_ball teamwork work_rate passing dribbling '
+       'finishing first_touch composure technique defend shot_power keeping').split()
+KINDS='go win pass cross carry shoot'.split()
+EVENTS=' kicked got lost tackled beaten saved caught goal wide out offside blocked shouted'.split(' ')
+f,d,i8,i32=C.c_float,C.c_double,C.c_int8,C.c_int
+def struct(name,fields): return type(name,(C.Structure,),{'_fields_':fields})
+Shape=struct('Shape',[('dx',f*SIDE),('dy',f*SIDE)])
+Plan=struct('Plan',[(n,f) for n in DIALS])
+TeamPlan=struct('TeamPlan',[('plan',Plan),('with_ball',Shape),('without',Shape)])
+Attributes=struct('Attributes',[(n,d) for n in ATTRS])
+Side=struct('Side',[('plan',TeamPlan),('who',Attributes*SIDE),('knows',f*SIDE)])
+Start=struct('Start',[('x',d*ALL),('y',d*ALL),('ball_x',d),('ball_y',d),('tired',d),('holder',i32),('kick_off',C.c_bool)])
+Switches=struct('Switches',[('sees_all',C.c_bool),('silent',C.c_bool)])
+Frame=struct('Frame',[('t',f),('bx',f),('by',f),('bz',f),('x',f*ALL),('y',f*ALL),('holder',i8),('side',i8)])
+Option=struct('Option',[('kind',i8),('who',i8),('x',f),('y',f),('pace',f),('worth',f),('gain',f),('price',f),('effort',f)])
+Thought=struct('Thought',[('t',f),('who',i8),('holder',i8),('side_on_ball',i8),('drew',i8),('chose',Option),('nearly',Option),('stay',Option),('place_x',f),('place_y',f),('followed',f),('alone',f),('mates',f),('sees',C.c_int16*46)])
+Event=struct('Event',[('t',f),('what',i8),('who',i8),('to',i8),('kind',i8),('x',f),('y',f),('tx',f),('ty',f)])
+Counts=struct('Counts',[('frames',i32),('thoughts',i32),('events',i32),('thinking',d),('seconds',d),('ran',f*ALL),('fast',f*ALL),('fitness',f*ALL)])
+Limits=struct('Limits',[(n,d) for n in 'top accel brake turn_rate side_speed back_speed lateral_accel turn_slow brake_taper'.split()])
+Ball=struct('Ball',[(n,d) for n in 'x y z vx vy vz'.split()]+[('rolls',C.c_bool)])
+
+Weights=struct('Weights',[(n,f) for n in 'now ground leaving running sure pitch breaks pressed hurried duel follows'.split()])
+
+_lib=None
+def lib():
+    """The C++ built for this machine, once for each version of the source."""
+    global _lib
+    if _lib is None:
+        import hashlib
+        parts=sorted(HERE.glob('**/*.[ch]pp')); key=hashlib.sha1(b''.join(p.read_bytes() for p in [*parts,Path(__file__)])).hexdigest()[:12]
+        out=Path(tempfile.gettempdir())/f'practice-{os.getuid()}-{key}.so'
+        if not out.exists():
+            made=out.with_suffix(f'.{os.getpid()}'); subprocess.run(['g++','-std=c++17','-O3','-ffast-math','-fno-associative-math','-march=x86-64-v3','-fPIC','-shared',*[str(p) for p in parts if p.suffix=='.cpp'],'-o',str(made)],check=True); made.replace(out)
+        _lib=C.CDLL(str(out)); _lib.usual=bytes(Weights.in_dll(_lib,'_ZN4mind1WE')); _lib.pitch_run.restype=C.c_void_p
+        _lib.pitch_run.argtypes=[C.c_void_p,C.c_void_p,C.c_void_p,C.c_uint64,d,C.c_void_p]; _lib.pitch_read.argtypes=[C.c_void_p]*4; _lib.pitch_free.argtypes=[C.c_void_p]
+        _lib.legs.argtypes=[C.c_void_p,C.c_void_p,C.c_void_p,d,d,C.c_void_p,d,i32]; _lib.ball_runs.argtypes=[C.c_void_p,d,i32]
+    return _lib
+
+# Managers, as layer 1's dials. Made up to be unlike each other, to see whether the football is.
+PLANS=dict(
+    balanced=dict(directness=.5,tempo=.5,width=.5,risk=.5,on_win=.5,height=.5,press=.5,on_loss=.5,steer=.5,strict=.5),
+    keep_ball=dict(directness=.15,tempo=.3,width=.7,risk=.5,on_win=.2,height=.75,press=.75,on_loss=.9,steer=.5,strict=.7),
+    counter=dict(directness=.8,tempo=.8,width=.4,risk=.35,on_win=.95,height=.15,press=.25,on_loss=.1,steer=.5,strict=.7),
+    all_out=dict(directness=.6,tempo=.8,width=.9,risk=.95,on_win=.7,height=.85,press=.9,on_loss=.9,steer=.5,strict=.4))
+
+def shape(slots,width,length):
+    """Places from the middle of the team, m. Left of the pitch is +y, as everywhere in the game."""
+    middle=mean(depth for _,_,depth in slots); s=Shape()
+    for k,(_,x,depth) in enumerate(slots,1): s.dx[k]=(depth-middle)/.63*length; s.dy[k]=-x/.75*width/2
+    return s
+
+def squad(name,formation=None):
+    """The club's first eleven in its formation, keeper first, in the order of the formation's places."""
+    P=engine.new()['players']; keys=[k for k in P if k.startswith(name+'/')]; formation=formation or START_SHAPES[name]; slots=formation_slots(formation)
+    placed=assign(P,keys,formation); men=[max((k for k in keys if P[k]['pos']=='GK'),key=lambda k:P[k]['ovr'])]; left=dict(placed)
+    for slot in slots:
+        k=next(k for k,v in left.items() if v==slot); men.append(k); del left[k]
+    return [P[k] for k in men],slots
+
+def side(name='Omnitrix',plan='balanced',formation=None,knows=1.,level=None,**more):
+    """A club set up to play. level: give every outfielder this rating at everything instead of his own. more: single attributes or dials to change."""
+    men,slots=squad(name,formation); dials={**PLANS[plan],**{k:v for k,v in more.items() if k in DIALS}}; s=Side()
+    s.plan.plan=Plan(**dials); s.plan.with_ball=shape(slots,44+14*dials['width'],40); s.plan.without=shape(slots,38,28)
+    for k,(m,slot) in enumerate(zip(men,[('GK',0,0),*slots])):
+        for a in ATTRS:
+            v=m['finish' if a=='finishing' else a] if level is None or a=='keeping' else level
+            setattr(s.who[k],a,more.get(a,v)/99)
+        s.knows[k]=knows*(player_fit(m,slot[0]) if level is None else 1.)
+        if k and knows<1:                       # he remembers his place a few metres out
+            for n,shp in enumerate((s.plan.with_ball,s.plan.without)): shp.dx[k]+=9*(1-knows)*math.sin(k*2.4+n); shp.dy[k]+=9*(1-knows)*math.cos(k*3.7+n)
+    return s
+
+def start(positions=None,ball=(52.5,34),holder=-1,tired=0.):
+    s=Start(kick_off=positions is None,holder=holder,tired=tired,ball_x=ball[0],ball_y=ball[1])
+    for k,(x,y) in enumerate(positions or [(0,0)]*ALL): s.x[k]=x; s.y[k]=y
+    return s
+
+def play(home,away,seconds=60,seed=1,begin=None,weights={},**switches):
+    """Everything that happened: frames, thoughts, events and counts. weights: to try others than mind.hpp's."""
+    L=lib(); W=Weights.in_dll(L,'_ZN4mind1WE'); C.memmove(C.byref(W),L.usual,C.sizeof(W)); [setattr(W,k,v) for k,v in weights.items()]; sides=(Side*2)(home,away); c=Counts(); on=Switches(**switches); w=L.pitch_run(C.byref(sides),C.byref(begin or start()),C.byref(on),seed,float(seconds),C.byref(c))
+    F,T,E=(Frame*c.frames)(),(Thought*c.thoughts)(),(Event*c.events)(); L.pitch_read(w,F,T,E); L.pitch_free(w)
+    return F,T,E,c
+
+def many(jobs):
+    """Run func(*args) for each job on every core."""
+    with ProcessPoolExecutor() as pool: return list(pool.map(_call,jobs))
+def _call(job): return job[0](*job[1:])
+
+def spread(F,team,ours):
+    """What a side's ten look like while it has, or hasn't, the ball: width, length, middle, ball. One row a second."""
+    rows=[]
+    for q in F[::10]:
+        if q.side<0 or (q.side==team)!=ours: continue
+        xs=[q.x[k] if team==0 else 105-q.x[k] for k in range(team*SIDE+1,team*SIDE+SIDE)]; ys=[q.y[k] if team==0 else 68-q.y[k] for k in range(team*SIDE+1,team*SIDE+SIDE)]
+        rows.append((max(ys)-min(ys),max(xs)-min(xs),mean(xs),mean(ys),q.bx if team==0 else 105-q.bx,q.by if team==0 else 68-q.by,sorted(xs)[1],q.t))
+    return rows
+
+def slope(xs,ys):
+    a,b=mean(xs),mean(ys); v=sum((x-a)**2 for x in xs); return sum((x-a)*(y-b) for x,y in zip(xs,ys))/v if v else 0.
+
+def summary(F,T,E,c):
+    """A match in numbers, one dict a side."""
+    out=[]; secs=F[len(F)-1].t; later=F[300:] if secs>45 else F       # shapes from half a minute in: a kick-off puts everyone in his own half
+    for t in (0,1):
+        mine=[e for e in E if e.who>=0 and e.who//SIDE==t]; passes=done=0; long=0
+        for n,e in enumerate(E):
+            if e.what==1 and e.who//SIDE==t and e.kind in (2,3):
+                passes+=1; got=next((g for g in E[n+1:n+30] if g.what in (2,7,10,8,11)),None); done+=bool(got and got.what in (2,7) and got.who//SIDE==t); long+=e.kind==3
+        have,not_=spread(later,t,True),spread(later,t,False); m=mean
+        out.append(dict(ball=sum(q.side==t for q in F)/len(F),passes=passes*5400/secs,complete=done/max(1,passes),long=long/max(1,passes),
+            shots=sum(e.what==1 and e.kind==5 for e in mine)*5400/secs,goals=sum(e.what==8 and e.to==t for e in E)*5400/secs,tackles=sum(e.what==4 for e in mine)*5400/secs,
+            km=m(c.ran[t*SIDE+1:t*SIDE+SIDE])/1000*5400/secs,fast_km=m(c.fast[t*SIDE+1:t*SIDE+SIDE])/1000*5400/secs,
+            wide=m(r[0] for r in have) if have else 0,long_m=m(r[1] for r in have) if have else 0,wide_off=m(r[0] for r in not_) if not_ else 0,long_off=m(r[1] for r in not_) if not_ else 0,
+            slid=[(r[5]-34,q[3]-34) for r,q in zip(not_,not_[2:]) if q[7]-r[7]<2.5],back=m(r[6] for r in not_ if 40<r[4]<70) if any(40<r[4]<70 for r in not_) else math.nan))
+    return out
+
+def names(name='Omnitrix',formation=None):
+    men,slots=squad(name,formation); return [[m['name'],slot[0]] for m,slot in zip(men,[('GK',0,0),*slots])]
+
+def page(out,runs):
+    """One page to watch runs on: [(title, words, home names, away names, (frames, thoughts, events, counts))]."""
+    def raw(a): return base64.b64encode(bytes(a)).decode()
+    def at(s): return {n:[getattr(s,n).offset]+({f:['f',1],i8:['b',1],C.c_int16*46:['h',46],f*ALL:['f',ALL]}.get(t) or ['o',1]) for n,t in s._fields_}
+    data=dict(at=dict(F=at(Frame),T=at(Thought),E=at(Event),O=at(Option)),size=dict(F=C.sizeof(Frame),T=C.sizeof(Thought),E=C.sizeof(Event)),
+              runs=[dict(title=t,words=w,home=h,away=a,F=raw(r[0]),T=raw(r[1]),E=raw(r[2])) for t,w,h,a,r in runs])
+    Path(out).write_text((HERE/'watch.html').read_text().replace('/*DATA*/null',json.dumps(data)))

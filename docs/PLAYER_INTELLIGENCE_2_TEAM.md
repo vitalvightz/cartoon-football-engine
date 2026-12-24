@@ -1,6 +1,22 @@
 # Layer 2: the whole team
 
-**Status:** proposed 24 December 2026, waiting for the user's yes. Design only: no engine code. Part of `PLAYER_INTELLIGENCE_MAP.md`.
+**Status:** the way of thinking was approved by the user on 24 December 2026, with refinements that are now in here. Two things stay open on purpose:
+**attacking** (2.5) and **the team moving together under real play** (2.2). No change to the game's engine. Part of `PLAYER_INTELLIGENCE_MAP.md`.
+
+**Three different kinds of "done":**
+
+| | Design approved | Shown on the practice pitch | Proved with full bodies |
+|---|---|---|---|
+| 2.1 Shape | yes | yes, but a bit long, and not wide enough with the ball | no |
+| 2.2 Moving together | **open** | slides and stays steady for ten minutes; **covering a gap failed** | no |
+| 2.3 Starting an attack | yes | not tested by itself | no |
+| 2.4 Moving it up | yes | partly: few long balls | no |
+| 2.5 Breaking them down | **open** | first sign of making room for others; a deep block is no harder to beat | no |
+| 2.6 High, middle, deep | yes | the line moves with the dial; the chances don't change | no |
+| 2.7 Just lost it | yes | better players win it back sooner; styles not compared | no |
+| 2.8 Just won it | yes | not tested by itself | no |
+
+Results: `practice/RESULTS.md`. The practice pitch: `practice/README.md`.
 
 **Done, from the TV camera:** when the ball goes to the right wing, all ten slide right together. You can see who defends deep and who defends
 high. When the ball is lost, some teams swarm it and some sprint back. It never looks like one hand is moving them all.
@@ -16,6 +32,14 @@ So nothing works out where everyone should stand. Each player asks himself one q
 - **Without the ball,** useful means stopping danger nobody else can get to.
 - **With the ball,** useful means being somewhere good that nobody on their side can get to.
 - **Against that,** the price of leaving his place among the team-mates he can see.
+
+**He weighs what a move does, not what a spot is worth.** Before choosing he imagines the next moments and asks:
+
+- What will my marker do if I go? What will the man on the ball do?
+- Does it open something for a team-mate, even if I never get the ball?
+- Is somebody already doing this job?
+- Will the chance still be there when I arrive, with the pace I'm running at now?
+- What if we lose the ball while I'm there?
 
 The same question, both ways round, for all eight pieces below. There is no attack mode, defend mode, press mode or counter mode.
 
@@ -81,6 +105,14 @@ Nobody is told to slide. The ball moves, so the danger moves, so the useful plac
 
 It was a still picture, not a match: nobody had to run there, and there were no opponents.
 
+**What stops the shape drifting off or turning.** If each man only follows the next, small mistakes add up and the whole shape can wander. So his place comes
+partly from team-mates and partly from things everyone can see: the ball, the pitch and his own goal. Nobody has to be in charge.
+
+**What stops twitching and swapping jobs.** Nothing forbids changing his mind. He carries on with what he is doing while doubt builds up, and changes when the
+doubt is worth it: at once when he is clearly wrong, slowly when it is close. That is how people settle choices in the lab (drift diffusion).
+
+**On the practice pitch,** with 22 players: .32 m across for each metre the ball moves, no drift in ten minutes. Covering for a missing centre-back didn't happen.
+
 ## 2.3 Starting an attack
 
 - The keeper and defenders use the ordinary choice: what could this pass gain, and what if we lose it here?
@@ -100,6 +132,11 @@ It was a still picture, not a match: nobody had to run there, and there were no 
 - A packed defence leaves few free places, so the best choice is often a safe pass, then another. **That is patience, and tempo sets how long it lasts.**
 - Every pass makes defenders move. Now and then someone is late, and a place opens. Attackers who are looking see it.
 - **Width** pulls them apart; **risk** decides how many go forward, and so who is left behind (3.7).
+- **Making room for others.** A run can be worth it for what it does to the defence. Studies split this in two: space you gain, and space you
+  make by dragging an opponent away [12, 13, 14]. So he asks what the move is worth **if his marker comes along, and if he doesn't**, and expects the defender to pick
+  whichever hurts us least. A striker can then find that running away from the ball helps more than getting it. No decoy run is written anywhere.
+- **On the practice pitch** that one belief raised runs away from the ball from 10% to 16% and shots from 21 to 45, but did not make the team wider.
+- **No forced spacing, runs or patterns** to hide bunching.
 - It should be hard. A deep block that never tires or errs should be the hardest thing in the game to beat.
 
 ## 2.6 High, middle or deep
@@ -139,7 +176,9 @@ There is no "teamwork boost" or "chemistry" that improves the team. Eleven good 
 
 ## How we'll know it's right
 
-Expected values are fixed in `TESTING_STANDARD.md` before running, as always. **None of these may be typed in.**
+Expected values are written down before running: for the practice pitch in `practice/experiments.py`, for the full engine in `TESTING_STANDARD.md`. **None of these may be typed in.**
+
+What each check gave so far is in `practice/RESULTS.md`.
 
 | Check | Expected |
 |---|---|
@@ -156,26 +195,23 @@ Expected values are fixed in `TESTING_STANDARD.md` before running, as always. **
 
 ## For the C++
 
-```cpp
-struct Shape    { float dx[11], dy[11]; int8_t role[11]; };   // places relative to the middle of the team: trained, one per shape
-struct TeamPlan { GamePlan plan; Shape with, without; };      // what a side shares. No positions of real players in it, ever
-```
+It is written: `practice/mind/`. The game's engine doesn't use it yet.
 
-- **One new function,** `useful(self, picture, plan, place)`. It is `soon` (who gets there first) and `worth` (what it matters) from the draft, for a place.
-  Everything in 2.1 to 2.8 is this function, plus the ordinary choice for the man on the ball.
-- **It replaces** `physical_shape`, `support_targets` and `press_targets`, along with their fixed boxes and the fixed count of pressers. Less code, not more.
-- **Shared by all:** the map of how much each part of the pitch matters. **Never shared:** who can get where, because each player's picture differs.
-- **Cost:** a throwaway C++ version took about **15 millionths of a second** per player per think (700 spots, 21 other players, 17 places to
-  consider). All 22 thinking four times a second is about 1.3 thousandths of a second for each second of match.
-- Watch for **twitching:** two players swapping the same job back and forth. The rule for sticking with a choice (8.6) must stop it.
+- **Three shared pieces.** `soon`: who gets there first. `worth`: how good a moment is, in goals. `imagine`: what the next moments look like if I do this. Choosing,
+  doubt and looking around are their own small pieces. Not everything is squeezed into one sum.
+- **It replaces** `physical_shape`, `support_targets` and `press_targets` when it goes in, with their fixed boxes and the fixed count of pressers.
+- **Shared by a side:** the plan and the shapes. **Never shared:** what each player sees.
+- **Cost:** about two minutes of thinking for 90 minutes of football on one core.
+- Small early versions of later layers are in it because this one can't be tested without them: seeing (6), expecting (7), choosing (8) and "mine!" (5). **They are not agreed
+  designs.** Those layers can still change all of it.
 
 ## Not proved yet
 
-- **Attacking.** I tried the same question for ten attackers and it failed: they bunched up around and behind the ball, 39 to 41 m wide. A free place behind the ball
-  counted as much as one that hurts the other team. Being useful with the ball must include **moving defenders and making space for others**. That is
-  the hard part of 3.5, 3.6 and 8.3, and it must be tried in a small test before anyone builds this.
-- Whether 22 players doing this at once, while running, settles down or wobbles.
-- How big each price is. To be tuned by watching.
+- **Defending gives away far too much:** about 8 goals a side in 90 minutes. Probably small-group defending (layer 3), but that is a guess.
+- **Nobody covers a gap** a team-mate leaves.
+- **Attacks are too narrow,** 46 m where one real match had 52, and a deep block isn't harder to beat.
+- **Anything with full bodies.** The circles get about 7 to 27% quicker than the detailed body.
+- How big each weight is. Set by watching and by some of these numbers.
 
 ## Sources
 
@@ -192,3 +228,6 @@ Read as abstracts, except 4 (thesis table) and 5 (web article). 2, 3, 9 and 10 c
 9. Vogelbein et al. 2014, all 306 Bundesliga matches of 2010-11. https://doi.org/10.1080/02640414.2013.879671
 10. Almeida et al. 2014, 28 Champions League knockout matches. https://doi.org/10.2478/hukin-2014-0048
 11. 2023, 595 goal kicks at Euro 2020. https://doi.org/10.5114/hm.2023.125924
+12. Fernandez & Bornn 2018, Wide Open Spaces, conference paper. https://www.lukebornn.com/papers/fernandez_ssac_2018.pdf
+13. Teranishi et al. 2023, valuing players who create chances for team-mates. https://doi.org/10.1007/978-3-031-27527-2_5
+14. *Chasing Shadows: Detecting and Valuing Decoy Runs* 2026, conference paper.
