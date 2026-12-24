@@ -542,6 +542,15 @@ acceptable as a final state.
   its feet as a runner's is. 35% of the stop is still spent off the turf.
 - **Standing shove (B4).** 303 N against 291 at most. How far back the foot stands sets the
   push; strength hardly does.
+- **Five tests that pass on `Mainn` and fail with the new stopping, starting and shoving**
+  (2026-12-24; limits not changed, connected body only):
+  - An overpowered shielder gives ground: .70 m against .77, and leaning in holds more
+    ground: .42 m against .51. Same cause: in one or two of the starts the opponent arrives
+    while the shielder's back foot is in the air. It looks plausible but costs the shielder
+    ground, so it is a real weakness, not a rounding matter.
+  - A held player is slowed: .915 m against .904. One centimetre over 1.6 s, not visible.
+  - A shove from a set-back leg: B4 above.
+  - A shuffling foot swings at 20.6 m/s against 20 for a tick: not visible.
 - **Connected start (B1, B2).** About 1 m/s² for the first 0.6 s: it starts
   upright with feet level and must build its lean, where the tested players
   start in a split stance already leaning. Smallest correction: let a player who

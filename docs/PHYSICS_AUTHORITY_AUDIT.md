@@ -920,15 +920,15 @@ Falls in 18 runs each (walk, jog, run, 25 km/h, sideways, backwards; 3 offsets):
 | | Meaning to go round | Not |
 |---|---|---|
 | Both, at each other | 0 | 16 |
-| Someone standing | 0 | not measured now |
-| Someone walking across | 1 (sideways) | not measured now |
-| Two standing side by side | 2 (25 km/h) | not measured now |
+| Someone standing | 0 | 11 |
+| Someone walking across | 1 (sideways) | 4 |
+| Two standing side by side | 2 (25 km/h) | 11 |
 
-Moving backwards it still touches whoever stands there: it does not see them. With 22 players on the turf it costs 3% (5.09 against 4.96 ms a player a tick). Matches do not change while the connected body is off.
+Moving backwards it still touches whoever stands there: it does not see them. With 22 players on the turf it costs up to 3% (5.09 against 4.96 ms a player a tick; 5.18 against 5.17 in a second run). Matches do not change while the connected body is off.
 
 ### Open after this work
 
 - One who is hit while its back foot is in the air gives up about a metre: two of 8 starts for a braced shielder, .27 m on average (`Mainn` .13).
 - Strength hardly affects a standing shove.
 - Starts are slow (5 m in about 1.6 s at 65) and cuts stand taller than real ones.
-- With two bodies in contact a tick costs about half as much again as on `Mainn`. That is the solver that keeps bodies out of each other, and only runs with the connected body on.
+- With two bodies in contact a tick costs about half as much again as on `Mainn`, with 22 spread over the turf a quarter more (5.2 against 4.1 ms a player). That is the solver that keeps bodies out of each other, and only runs with the connected body on.
