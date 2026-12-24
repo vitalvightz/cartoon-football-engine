@@ -277,7 +277,9 @@ Players against players is in `native/physics/` (`press.hpp`, `contacts`, `solid
 - Memory checks: clean. Tests that build the library take 1 to 3 minutes each with the checks on.
 - Passages end elsewhere than 6c's: the fault above is gone, and a choice may hang on the last digits.
 
-**Tests.** 185 run, 178 pass. Six of the seven that fail are those of 6c. The new one is `test_a_shoulder_bump_staggers_the_lighter_player_more`: in 1 of 16 bumps at 26 km/h the lighter player's leg catches on the other's and it goes down. That is the corrected fault, not C++: the reference falls there too, at the same tick or in one more bump. It is believable, and the test asks for no fall at all. The limit has not been touched; whether it may allow one is for the user.
+**Tests.** 185 run, 179 pass; the six that fail are those of 6c.
+
+**One limit changed, with the user's yes (24 December 2026):** `test_a_shoulder_bump_staggers_the_lighter_player_more` allows 1 trip in its 16 bumps; it allowed none. Two players run shoulder to shoulder at 26 km/h, 65 kg and 90. The lighter one's left shin presses 4.2 cm into the other's thigh, deep enough to stop a leg (`CAUGHT`, 3 cm); .05 s later, balance gone, it falls. The Python engine did not trip there only because of the fault above: once the push between them reached its limit, later moves went into the wrong slots and the two were pushed apart to .5 m instead of staying at .35. With the fault corrected Python trips at the same tick (the 6c tree), or there and in one more bump (`8507d9d`). The test counts a fall only if a leg was really stopped by the other's and balance went after it; any other fall, or a second one, still fails, and the lighter player must still stagger more. No other limit was touched.
 
 **Where the time goes now** (`midfield_possession`): turning players into numbers and back 24%, finding what the ball touches 34% (`ball/motion`, `ball/contact`, `physics/touch`), making Python body parts 13%. All of it goes when the ball and the loop move.
 
@@ -299,7 +301,7 @@ python3 tools/checks/cost.py spread 22                           # run it in tur
 
 Outcomes to compare with come from the reference: a worktree of `8507d9d` with the one-line fix under phase 6d. The Python engine takes far longer than this one, so record what a phase needs once.
 
-**Tests that fail, all known.** `test_contacts`: held player (.914, wants under .904), shove (298 N), overpowered shielder (.692), leaning (.409, wants over .420), shoulder bump (one trip in 16, see phase 6d). `test_gait`: shuffle (20.6 m/s, wants under 20). `test_touches`: the carry from standing at skill 55 (ball control, paused). Any other is new.
+**Tests that fail, all known.** `test_contacts`: held player (.914, wants under .904), shove (298 N), overpowered shielder (.692), leaning (.409, wants over .420). `test_gait`: shuffle (20.6 m/s, wants under 20). `test_touches`: the carry from standing at skill 55 (ball control, paused). Any other is new.
 
 **How Python and C++ meet.**
 
@@ -318,7 +320,7 @@ Outcomes to compare with come from the reference: a worktree of `8507d9d` with t
 - Where Python went through a set in no fixed order, C++ goes through players in theirs.
 - Tests of inner Python functions now ask small C++ questions of the same name, or measure the finished body.
 - The one-tick limit was left alone when one tick on a knife edge was over (6b, 6c); since 6d none is.
-- The planted-foot limit in the tests went from 1.2 to 1.5 mm, with the user's yes.
+- The planted-foot limit in the tests went from 1.2 to 1.5 mm, and the shoulder-bump test allows one trip in 16, both with the user's yes.
 
 ## Phases 6 to 9
 

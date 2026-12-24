@@ -7,7 +7,7 @@ from body import FOREARM, UPPER_ARM, arm_joints
 from dataclasses import replace
 from discipline import arm_challenge
 from movement import ARM_PUSH, Reach
-from physics import arm_contacts, body_zones, meeting
+from physics import CAUGHT, arm_contacts, body_zones, meeting
 from tests.body_helpers import _bone, _boot, _gait_run, _lowest, foresees, knows, one_player, steps_clear, sure_of, swung
 from tests.swap import swap
 from unittest.mock import patch
@@ -100,18 +100,39 @@ class PlayerContactTests(unittest.TestCase):
                 self.assertAlmostEqual(sum(p.mass*(p.state[2+k]-q.state[2+k]) for _,p,q in force),0.,delta=1e-9)
         self.assertGreater(touching,12)     # sustained over many ticks, not one impulse
 
+    def tripped(self, rows, key, other):
+        """Whether ``key`` went down over a leg of ``other``'s: one of its own pressed into it deep enough to be stopped,
+        less than .2 s before, and it was well off balance, more than when the leg was stopped."""
+        fell=next(i for i,(_,p,_) in enumerate(rows) if p[key].dive is not None); last=rows[fell-1][1][key]
+        stopped=lambda p: {side for side in ('left','right') if getattr(p.gait,side).caught is not None}
+        since=next((i for i in range(fell-1,-1,-1) if not stopped(rows[i][1][key])),fell-1)+1       # the first tick of it
+        if not stopped(last): return False
+        t,players,_=rows[since]
+        with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+            mine,theirs=([z for z in body_zones(k,players[k],t) if z.zone.endswith(('_foot','_shin','_thigh'))] for k in (key,other))
+        legs=tuple(stopped(players[key]))
+        deep=max((thick(x,m[0])+thick(y,m[1])-m[3] for x in mine if x.zone.startswith(legs) for y in theirs for m in meeting(x,y)),default=0.)
+        return deep>=CAUGHT and rows[fell][0]-t<.2 and last.imbalance>max(.5,players[key].imbalance)
+
     def test_a_shoulder_bump_staggers_the_lighter_player_more(self):
         # Where in its stride each is hit sways a single bump, so the two are
-        # compared over the stride and from either side.
+        # compared over the stride and from either side. At 26 km/h shoulder to
+        # shoulder legs can tangle, so one of the 16 may end in a trip, if a leg
+        # was really stopped by the other's and balance went after it. The Python
+        # engine had none only by a fault in physics/solid.py that moved bodies
+        # the wrong way once a push reached its limit; corrected, it trips here
+        # too (docs/superpowers/plans/2026-12-23-cpp-migration.md, phase 6d).
         from body import steady_gait
-        heavy=light=0.
+        heavy=light=0.; trips=0
         for n in range(8):
             gaits=[steady_gait((20.,y),(6.,vy),0.,1.8,phase,0.) for y,vy,phase in ((33.67,1.,n/8),(34.33,-1.,n*3/8%1))]
             for first,second in ((90.,65.),(65.,90.)):
                 rows=self.run_pair(self.player(20.,33.67,6.,1.,(80.,33.67),mass=first,gait=gaits[0]),self.player(20.,34.33,6.,-1.,(80.,34.33),mass=second,gait=gaits[1]),.5)
                 one,two=(max(p[k].imbalance for _,p,_ in rows) for k in 'ab')
                 heavy+=one if first==90. else two; light+=two if first==90. else one
-                self.assertEqual(self.falls(rows,'a')+self.falls(rows,'b'),[])
+                for key,other in ('ab','ba'):
+                    if self.falls(rows,key): trips+=1; self.assertTrue(self.tripped(rows,key,other),(n,first,key))
+        self.assertLessEqual(trips,1)
         self.assertLess(heavy,light)
 
     def test_a_player_knows_who_is_behind_it_by_memory_and_touch(self):
