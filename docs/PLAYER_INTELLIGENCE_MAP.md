@@ -104,9 +104,9 @@ What happens when play restarts?
 
 ## 6. Seeing and remembering
 What do I actually know?
-- [ ] 6.1 What he can see, and what he misses (notes)
-- [ ] 6.2 Looking around before the ball comes (notes)
-- [ ] 6.3 Remembering who was where, and forgetting (notes)
+- [~] 6.1 What he can see, and what he misses (`PLAYER_INTELLIGENCE_PERCEPTION.md`)
+- [~] 6.2 Looking around before the ball comes (same)
+- [~] 6.3 Remembering who was where, and forgetting (same)
 - [ ] 6.4 Shouts from teammates (notes)
 
 ## 7. Expecting

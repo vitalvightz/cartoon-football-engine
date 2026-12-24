@@ -69,6 +69,8 @@ is). One player thinking an extra time then changes nobody else's luck.
 
 `earliest_reach` stays in the physics, for guiding a foot onto a ball already arriving.
 
+**1 and 2 below are the first design. What is built now, and why: `PLAYER_INTELLIGENCE_PERCEPTION.md`.**
+
 ### 1. `look`
 In view if within 100° of where his **head** points (today's `FIELD_OF_VIEW`). Seen: copied into his picture, for as many
 players as his vision takes in, nearest the ball first. Not seen: left

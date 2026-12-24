@@ -1,7 +1,7 @@
 """The practice pitch: python3 -m unittest practice.test_practice
 
 Limits were set before the first run. Software behaviour only: how football-like the play is stands in RESULTS.md."""
-import ctypes as C, math, re, unittest
+import ctypes as C, math, re, statistics, unittest
 import movement.stepping as steps
 from ball import BALL_RADIUS,BallState,predict_trajectory
 from passing import XT
@@ -36,7 +36,7 @@ class SameLawsAsTheGame(unittest.TestCase):
 class OneMindEach(unittest.TestCase):
     def test_the_mind_cannot_reach_the_real_pitch(self):
         for path in (lab.HERE/'mind').iterdir():
-            for name in re.findall(r'#include "(.*?)"',path.read_text()): self.assertIn(name,('mind.hpp','guess.hpp','worth.hpp'),path.name)
+            for name in re.findall(r'#include "(.*?)"',path.read_text()): self.assertIn(name,('mind.hpp','guess.hpp','worth.hpp','sight.hpp'),path.name)
 
     def test_he_does_not_know_where_everyone_is(self):
         def wrong(**on):
@@ -78,13 +78,58 @@ class KnowsWhoseBallItIs(unittest.TestCase):
                 if k>20 and h%11 and h>=0 and h//11!=t.who//11 and all(F[k-q].holder==h for q in range(6)): n+=1; loose+=t.holder<0
         self.assertGreater(n,200); self.assertLess(loose/n,.25)
 
+class CoversForAMate(unittest.TestCase):
+    def test_the_gap_a_centre_back_leaves_is_partly_filled(self):
+        """Universal, so only which way: nothing tells anyone to cover, yet the men either side of him close in. 22 m to about 13 in 32 runs; real sides about 12."""
+        from practice.experiments import _cover
+        runs=[_cover(s,20.,46) for s in range(101,109)]; self.assertLess(sum(r[2] for r in runs)/8,sum(r[0] for r in runs)/8-3)
+
+class SeesLikeAMan(unittest.TestCase):
+    """Universal, so only which way round. Nobody has moved far yet: he is mate 6 at (40, 34), and the ball is at (60, 34)."""
+    def thought(self,theirs,seconds=.6,who=6,off=(),**rated):
+        ours=[(5,34),(25,10),(25,26),(25,42),(25,58),(38,14),(40,34),(38,54),(62,12),(62,34),(62,56)]; r=lab.Run(lab.side(level=75,**rated),lab.side(level=75),4,lab.start([*ours,*theirs],(60,34),9),changes=[lab.change(0,'off',i) for i in off]).go(seconds+.6); return r.inside(who,seconds).notes
+    far=[(100,34),(90,10),(90,26),(90,42),(90,58),(80,14),(80,30),(80,54),(75,8),(75,60),(55,60)]
+    def test_he_cannot_see_through_a_man(self):
+        """In ordinary play: of the men 10 to 30 m in front of him, he takes in fewer of those with somebody right in the way."""
+        got={True:[],False:[]}; runs=[lab.Run(lab.side(level=75),lab.side(level=75),s).go(3.5) for s in range(40)]
+        for r,t in [(r,t) for r in runs for t in r.told()[1] if 2<t.t<3.2]:
+            if t.who%11==0: continue
+            n=r.inside(t.who,t.t).notes; me=t.who%11; X,Y=n.x[me],n.y[me]; gaze=math.atan2(n.look_y-Y,n.look_x-X); men=[(math.hypot(n.x[j]-X,n.y[j]-Y),math.atan2(n.y[j]-Y,n.x[j]-X),j) for j in range(22) if j!=me]
+            for d,way,j in men:
+                if not 10<d<30 or abs(math.remainder(way-gaze,math.tau))>.6: continue
+                aside=min([abs(math.remainder(w-way,math.tau))*q for q,w,_ in men if q<d-1],default=9)
+                if aside<.2 or aside>1.5: got[aside<.2].append(n.sight[j]==3)
+        self.assertGreater(len(got[True]),100); self.assertLess(sum(got[True])/len(got[True]),.8*sum(got[False])/len(got[False]))
+    def test_what_is_behind_him_he_knows_less_well(self):
+        n=self.thought([*self.far[:9],(32,34),(48,34)],2.); self.assertGreater(n.unsure[20],n.unsure[21])
+    def test_the_more_there_is_to_follow_the_less_he_gets_of_each(self):
+        out=lambda **q: sum(self.thought(self.far,s,**q).unsure[21] for s in (1.5,2,2.5,3)); self.assertGreater(out(),out(off=[1,2,3,4,5,7,8,10,*range(12,21)]))
+    def test_what_he_can_take_in(self):
+        """One effect for each: vision always, composure only with somebody close."""
+        near=[*self.far[:10],(41.5,34)]; can=lambda theirs,**q: self.thought(theirs,.3,**q).takes_in
+        self.assertGreater(can(self.far,vision=95),can(self.far,vision=40)); self.assertGreater(can(near,composure=95),can(near,composure=40)); self.assertAlmostEqual(can(self.far,composure=95),can(self.far,composure=40),5); self.assertGreater(can(self.far),can(near))
+    def test_his_mind_comes_and_goes(self):
+        """Universal, so only which way round. The worse he concentrates the more he loses; it goes in spells, not from one look to the next; and being worn out makes it worse."""
+        def lost(c,tired=0.): return [[r.inside(i,at).notes.wandered for at in (3,3.6)] for s in range(5) for r in [lab.Run(lab.side(level=75,concentration=c),lab.side(level=75),s,lab.start(tired=tired)).go(5)] for i in range(1,11)]
+        mean=lambda q: statistics.mean(a for a,_ in q); poor=lost(20); self.assertGreater(mean(poor),mean(lost(90))); self.assertGreater(mean(lost(20,1.)),mean(poor))
+        self.assertLess(statistics.mean(abs(b-a) for a,b in poor),statistics.mean(abs(a-b) for (a,_),(_,b) in zip(poor,poor[1:])))
+    def test_somebody_about_to_take_it_off_him_is_on_his_mind(self):
+        """Universal, so only which way round: on the ball with nobody to pass to, the same opponent counts for more the nearer he is."""
+        for x,y in ((1.5,2),(2,-1.5),(-2,1)):
+            close,off=[self.thought([*self.far[:9],(62+k*x,34+k*y),(100,60)],.3,who=9,off=[*range(1,9),10]).matters[20] for k in (1,5)]; self.assertGreater(close,off,(x,y))
+    def test_looking_round_is_no_timer(self):
+        F,_,_,_=lab.play(lab.side(level=75),lab.side(level=75),20,5); gaps=[]; turn=lambda a,b: abs(math.remainder((b-a)/127*math.pi,math.tau))
+        for i in (3,6,7,14,17): swings=[k for k in range(1,len(F)) if turn(F[k-1].gaze[i],F[k].gaze[i])>.35]; gaps+=[b-a for a,b in zip(swings,swings[1:])]
+        self.assertGreater(len(gaps),20); self.assertGreater(statistics.pstdev(gaps),.5*statistics.mean(gaps))
+
 class LeavesHisPlaceWhenItCanBeSpared(unittest.TestCase):
     def test_holding_the_ball_up_makes_the_gap_behind_him_cheaper(self):
-        """Universal, so only which way round: going as far from his place costs less if it puts him in front of the man with the ball, because everyone then has time to fill in."""
-        men=[(5,34),(35,12),(33,27),(33,41),(35,56),(45,20),(44,34),(45,48),(58,14),(60,34),(58,54)]; theirs=[(100,34),(70,12),(75,27),(75,41),(70,56),(62,22),(54,35),(62,46),(46,8),(42,37),(46,60)]
-        r=lab.Run(lab.side(level=75),lab.side(level=75),5,lab.start([*men,*theirs],(54,34.6),17)).go(1.5); q=r.inside(6,.5).notes; o=[v for v in q.options[:q.n] if v.kind==0]; self.assertGreaterEqual(q.holder,11)
-        hx,hy=q.x[q.holder],q.y[q.holder]; front=min(o,key=lambda v: math.hypot(v.x-hx+2,v.y-hy)); far=math.hypot(front.x-q.x[6],front.y-q.y[6])
-        others=[v for v in o if abs(math.hypot(v.x-q.x[6],v.y-q.y[6])-far)<8 and math.hypot(v.x-hx,v.y-hy)>9]; self.assertTrue(others); self.assertLess(front.price,min(v.price for v in others if math.hypot(v.x-q.x[6],v.y-q.y[6])>=far))
+        """Universal, so only which way round: a centre back out of his place costs less with a mate in front of the man on the ball, because everyone then has time to fill in.
+        It used to compare two of one player's options from one start; over 24 starts that came out right half the time, before and after the change it was written for, so it showed nothing."""
+        s=SeesThePointOfDefending()
+        for back in (2,3):
+            for gone in ((60,34),(62,8)):
+                left=[gone if i==back else p for i,p in enumerate(s.rest)]; costs=lambda x: s.worth(x,34,rest=left)[0]-s.worth(x,34)[0]; self.assertLess(costs(73),costs(60),(back,gone))
 
 class TriesThingsOutCleanly(unittest.TestCase):
     def test_a_moment_is_put_back_exactly(self):

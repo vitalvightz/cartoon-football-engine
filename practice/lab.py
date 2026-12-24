@@ -11,7 +11,7 @@ from tactics import START_SHAPES, formation_slots, player_fit
 SIDE,ALL=11,22
 DIALS='directness tempo width risk on_win height press on_loss steer strict'.split()
 ATTRS=('pace acceleration agility balance stamina strength anticipation decision vision positioning off_the_ball teamwork work_rate passing dribbling '
-       'finishing first_touch composure technique defend shot_power keeping').split()
+       'finishing first_touch composure technique defend shot_power keeping concentration').split()
 KINDS='go win pass cross carry shoot'.split()
 EVENTS=' kicked got lost tackled beaten saved caught goal wide out offside blocked shouted'.split(' ')
 f,d,i8,i32=C.c_float,C.c_double,C.c_int8,C.c_int
@@ -23,11 +23,11 @@ Attributes=struct('Attributes',[(n,d) for n in ATTRS])
 Side=struct('Side',[('plan',TeamPlan),('who',Attributes*SIDE),('knows',f*SIDE)])
 Start=struct('Start',[('x',d*ALL),('y',d*ALL),('ball_x',d),('ball_y',d),('tired',d*ALL),('holder',i32),('kick_off',C.c_bool)])
 Switches=struct('Switches',[('sees_all',C.c_bool),('silent',C.c_bool)])
-Frame=struct('Frame',[('t',f),('bx',f),('by',f),('bz',f),('x',f*ALL),('y',f*ALL),('holder',i8),('side',i8),('tired',i8*ALL)])
+Frame=struct('Frame',[('t',f),('bx',f),('by',f),('bz',f),('x',f*ALL),('y',f*ALL),('holder',i8),('side',i8),('tired',i8*ALL),('gaze',i8*ALL)])
 Option=struct('Option',[('kind',i8),('who',i8),('x',f),('y',f),('pace',f),('worth',f),('gain',f),('price',f),('effort',f)])
 Thought=struct('Thought',[('t',f),('who',i8),('holder',i8),('side_on_ball',i8),('drew',i8),('chose',Option),('nearly',Option),('stay',Option),('place_x',f),('place_y',f),('followed',f),('alone',f),('mates',f),('sees',C.c_int16*46)])
 Notes=struct('Notes',[('n',i32),('chosen',i32),('holder',i32),('next_holder',i32*2),('kept',C.c_bool),('playing',C.c_bool*ALL),('options',Option*64),('felt',f*64),('x',f*ALL),('y',f*ALL),('age',f*ALL),('ball_x',f),('ball_y',f),('when',f*2),('next_x',f*(2*ALL)),('next_y',f*(2*ALL)),
-    ('press',f*SIDE),('risk',f*SIDE),('risk_x',f*SIDE),('risk_y',f*SIDE),('doubt',f),('sure',f),('look_x',f),('look_y',f)])
+    ('press',f*SIDE),('risk',f*SIDE),('risk_x',f*SIDE),('risk_y',f*SIDE),('doubt',f),('sure',f),('look_x',f),('look_y',f),('looks_at',i32),('unsure',f*(ALL+1)),('matters',f*(ALL+1)),('ball_age',f),('takes_in',f),('wandered',f),('comes',f),('sight',i8*(ALL+1))])
 Inside=struct('Inside',[('notes',Notes),('t',f),('gaze',f),('reaction',f)])
 Change=struct('Change',[('x',d),('y',d),('tick',i32),('what',i32),('who',i32),('sides',Side*2)]); CHANGES=' sides place ball give tired off on'.split(' ')
 Event=struct('Event',[('t',f),('what',i8),('who',i8),('to',i8),('kind',i8),('x',f),('y',f),('tx',f),('ty',f)])
@@ -35,7 +35,7 @@ Counts=struct('Counts',[('frames',i32),('thoughts',i32),('events',i32),('thinkin
 Limits=struct('Limits',[(n,d) for n in 'top accel brake turn_rate side_speed back_speed lateral_accel turn_slow brake_taper'.split()])
 Ball=struct('Ball',[(n,d) for n in 'x y z vx vy vz'.split()]+[('rolls',C.c_bool),('rolls_at',d)])
 
-Weights=struct('Weights',[(n,f) for n in 'here now ground leaving running own sure pitch hurried later duel turning follows'.split()])
+Weights=struct('Weights',[(n,f) for n in 'here now ground leaving running own sure pitch hurried later duel turning follows ball takes_in'.split()])
 
 _lib=None
 def lib():

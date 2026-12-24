@@ -8,7 +8,7 @@ tactics, run it, step through it, tap a player to see why. It runs the C++ in th
 
 - **Change it while it runs.** Pause, then move anyone, take him off or bring him back, give him the ball, or change ratings, tiredness, formation or tactics, and carry on. "Changes count: from this moment" keeps everything
   else as it was; "from the start" runs the whole thing again. Each change is listed with its time, can be removed, and is saved with the set-up. Nobody is told about a change: players find out by looking (that a man has gone, everyone knows).
-- **Look into a mind.** Paused, tap a player: what he believes beside what is real, how old each memory is, where he is looking, where he expects people to be, which opponents worry him, and every option with its score. The C++ goes back to its last kept state,
+- **Look into a mind.** Paused, tap a player: who he takes in, who is in view but missed, hidden or only remembered, how sure he is of each (the size of the dashed circle) and how far out he really is, what matters to him, where he expects people to be, which opponents worry him, and every option with its score. The C++ goes back to its last kept state,
   thinks the same thought again and writes down what it used (`Notes` in `mind.hpp`). Nothing is worked out for the display alone, and a normal run writes nothing down.
 - On your own machine: `python3 -m practice.play`, then http://localhost:8000. Restart it after changing the code.
 - `.github/workflows/sandbox.yml` rebuilds the link whenever the main branch changes. A failed test or build leaves the last working page up. Switched on once, at Settings > Pages > Source > GitHub Actions.
@@ -29,7 +29,7 @@ then open the page. Tap a player to see what he chose, what else he weighed and 
 
 | File | Holds |
 |---|---|
-| `mind/` | **The brain, in C++.** `mind.hpp` what he knows and wants, `guess.*` what happens next, `worth.*` how good a moment is, `think.cpp` choosing |
+| `mind/` | **The brain, in C++.** `mind.hpp` what he knows and wants, `guess.*` what happens next, `worth.*` how good a moment is, `sight.*` what eyes and memory can do, `think.cpp` choosing |
 | `look.cpp` | The only place the real pitch turns into what one player believes |
 | `world.cpp`, `body.cpp` | The simple pitch: legs, ball, touches, tackles, rules |
 | `lab.py` | Builds it, puts the game's own clubs on it, measures, makes the pages (`watch.html`) |
@@ -68,6 +68,5 @@ turned them into the small files `real.py FOLDER` reads nor the ones that fitted
 - **Tackles are a race of feet to the ball, with luck.** First touches and saves go by odds. The brain sees only what it can judge from where people are. No fouls, headers, shielding or falling.
 - **No spin or wind.** After several bounces the ball ends up to 1.9 m short over 4 s.
 - **Restarts are plain.** Throw-ins are taken like kicks. After a goal everyone is put back at once.
-- Players can't block each other's view.
 - A side keeps at least one man besides its keeper. If the keeper goes, nobody else goes in goal.
 - The same seed gives the same game on the same machine, not always on another.

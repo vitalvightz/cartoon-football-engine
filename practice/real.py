@@ -79,6 +79,26 @@ def real(folder):
             for t in (0,1): k=list(pos[t]).index('TW'); P[:,t,[0,k]]=P[:,t,[k,0]]
             out.append((P,z[f'B{h}'],z[f'has{h}'],z[f'live{h}']==1))
     return out
+def settles(folder):
+    """Where the middle of a side without the ball is, for where the ball is, once it has been without it for 12 s: every moment, and only while the ball hardly moves (under 5 m in 3 s)."""
+    R=[]
+    for P,B,has,live in real(folder):
+        live=live.astype(bool); since=np.zeros(len(has))
+        for i in range(1,len(has)): since[i]=0 if has[i]!=has[i-1] else since[i-1]+1/HZ
+        for s in (0,1):
+            Q,b=mine(P,B,s); x=Q[:,0,1:,0]; n=int(3*HZ); w=live&(has==1-s)&(since>=12)&(np.isfinite(x).sum(1)>=10); w[:n]=False; i=np.where(w)[0]; R.append(np.stack([b[i,0],np.nanmean(x[i],1),abs(b[i,0]-b[i-n,0])],1))
+    R=np.concatenate(R); R=R[np.isfinite(R).all(1)]; still=R[R[:,2]<5]; zone=lambda r: (np.clip(r[:,0],0,104)//10).astype(int); weight=lambda r: 1/np.sqrt(np.bincount(zone(r))[zone(r)])      # each 10 m of pitch counts the same
+    return {n:np.polyfit(r[:,0],r[:,1],1,w=weight(r)) for n,r in (('every moment',R),('ball hardly moving',still))}
+def strays(folder):
+    """How far men end up from where they were heading, m, by how near the ball was and s later: what forgetting is made of (wanders in mind/sight.hpp)."""
+    R={}; matches=real(folder)
+    for near,to in ((0,5),(5,10),(10,20),(20,99)):
+        for s in (1,2,3):
+            got=[]
+            for P,B,has,live in matches:
+                X=P.reshape(len(P),-1,2); n=s*HZ; v=np.gradient(X,1/HZ,axis=0)[:-n]; d=np.linalg.norm(X-B[:,None,:2],axis=-1)[:-n]; off=np.linalg.norm(X[n:]-X[:-n]-v*4*(1-np.exp(-s/4)),axis=-1); m=(live[:-n]&live[n:])[:,None]&(d>=near)&(d<to)&np.isfinite(off); got.append(off[m])
+            R[f'ball {near}-{to} m away, {s} s']=round(float(np.median(np.concatenate(got))),2)
+    return R
 def _run(seed,seconds,a,b,weights):
     from practice import lab
     F,T,E,c=lab.play(lab.side(**a),lab.side(**b),seconds,seed,weights=weights); q=np.frombuffer(F,dtype=lab.Frame)[::2]; P=np.stack([np.stack([q['x'][:,:11],q['x'][:,11:]],1),np.stack([q['y'][:,:11],q['y'][:,11:]],1)],-1).astype(np.float32); s=q['side'].astype(int)
