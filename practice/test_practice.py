@@ -1,7 +1,7 @@
 """The practice pitch: python3 -m unittest practice.test_practice
 
 Limits were set before the first run. Software behaviour only: how football-like the play is stands in RESULTS.md."""
-import ctypes as C, math, re, unittest
+import ctypes as C, math, re, statistics, unittest
 import movement.stepping as steps
 from ball import BALL_RADIUS,BallState,predict_trajectory
 from passing import XT
@@ -109,10 +109,9 @@ class SeesLikeAMan(unittest.TestCase):
         near=[*self.far[:10],(41.5,34)]; can=lambda theirs,**q: self.thought(theirs,.3,**q).takes_in
         self.assertGreater(can(self.far,vision=95),can(self.far,vision=40)); self.assertGreater(can(near,composure=95),can(near,composure=40)); self.assertAlmostEqual(can(self.far,composure=95),can(self.far,composure=40),5); self.assertGreater(can(self.far),can(near))
     def test_looking_round_is_no_timer(self):
-        import numpy as np
-        F,_,_,_=lab.play(lab.side(level=75),lab.side(level=75),20,5); q=np.frombuffer(F,dtype=lab.Frame); gaps=[]
-        for i in (3,6,7,14,17): e=np.abs(np.diff(np.unwrap(q['gaze'][:,i]/127*np.pi)))>.35; gaps+=list(np.diff(np.where(e)[0]))
-        self.assertGreater(len(gaps),20); self.assertGreater(np.std(gaps),.5*np.mean(gaps))
+        F,_,_,_=lab.play(lab.side(level=75),lab.side(level=75),20,5); gaps=[]; turn=lambda a,b: abs(math.remainder((b-a)/127*math.pi,math.tau))
+        for i in (3,6,7,14,17): swings=[k for k in range(1,len(F)) if turn(F[k-1].gaze[i],F[k].gaze[i])>.35]; gaps+=[b-a for a,b in zip(swings,swings[1:])]
+        self.assertGreater(len(gaps),20); self.assertGreater(statistics.pstdev(gaps),.5*statistics.mean(gaps))
 
 class LeavesHisPlaceWhenItCanBeSpared(unittest.TestCase):
     def test_holding_the_ball_up_makes_the_gap_behind_him_cheaper(self):
