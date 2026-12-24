@@ -796,6 +796,17 @@ class PlayerContactTests(unittest.TestCase):
             rows=self.run_pair(a,self.player(20.7,34.1,0.,0.,(20.7,34.1),math.pi),.7)
             self.assertEqual(len(rows),168)
 
+    def test_a_foot_reaching_for_the_ball_as_its_owner_falls(self):
+        """Software behaviour: a body is drawn whatever its foot was doing; this once stopped full-body matches."""
+        from physics import body_zones, with_gait
+        from physics.reach import foot_out_and_back
+        with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+            p=with_gait('a',self.player(20.,34.,3.,0.,(60.,34.)),0.)
+            p=replace(p,control=foot_out_and_back('a',p,'right_foot',(.2,0.,.1),(.2,0.,.1),0.,.1,8.,'foot_control'))._fall((1.,0.),0.)
+            for n in range(1,60):
+                p=p.advance((n-1)/240,n/240,**self.limits)
+                self.assertTrue(all(math.isfinite(v) for z in body_zones('a',p,n/240) for v in z.centre))
+
     def test_somebody_it_knows_of_may_be_left_out(self):
         """Software behaviour: a plan plays on with only some of the players; this once stopped full-body matches."""
         a=self.player(20.,34.,2.,0.,(24.,34.)); a=replace(a,active=replace(a.active,yields=True),aware=(('gone',-1.,0.),))
