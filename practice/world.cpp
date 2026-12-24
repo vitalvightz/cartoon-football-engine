@@ -47,15 +47,15 @@ void World::begin(const Side* s, const Start& start, Switches w, uint64_t seed) 
 
 Self World::feels(int i) const {
     const Man& m = men[i]; const Attributes& a = who(i); bool away = i >= SIDE; Self s;
-    s.me = i%SIDE; s.x = away ? LONG-m.x : m.x; s.y = away ? WIDE-m.y : m.y; s.vx = away ? -m.vx : m.vx; s.vy = away ? -m.vy : m.vy; s.facing = m.facing;
+    s.me = i%SIDE; s.x = away ? LONG-m.x : m.x; s.y = away ? WIDE-m.y : m.y; s.vx = away ? -m.vx : m.vx; s.vy = away ? -m.vy : m.vy; s.facing = away ? m.facing+M_PI : m.facing; s.gaze = away ? m.gaze+M_PI : m.gaze;
     s.tired = 1-left(m, a, 1.4); s.legs = {float(m.now.top), float(m.now.accel)}; s.knows = sides[i/SIDE].knows[i%SIDE]; s.can_touch = holder == i;
-    s.rated = {float(a.vision), float(a.anticipation), float(a.decision), float(a.positioning), float(a.off_the_ball), float(a.teamwork), float(a.work_rate), float(a.passing), float(a.dribbling), float(a.finishing)};
+    s.rated = {float(a.vision), float(a.anticipation), float(a.decision), float(a.positioning), float(a.off_the_ball), float(a.teamwork), float(a.work_rate), float(a.passing), float(a.dribbling), float(a.finishing), float(a.concentration), float(a.composure)};
     return s;
 }
 
 void World::decide(int i) {
     Self s = feels(i); Mind& m = minds[i]; Shout shout; auto from = std::chrono::steady_clock::now();
-    watch(m, s, float(now)); bool noting = i == watched && float(now) >= inside.t-1e-4f, thought = think(m, s, sides[i/SIDE].plan, float(now), shout, noting ? &inside.notes : nullptr);
+    bool noting = i == watched && float(now) >= inside.t-1e-4f, thought = think(m, s, sides[i/SIDE].plan, float(now), shout, noting ? &inside.notes : nullptr);
     thinking += std::chrono::duration<double>(std::chrono::steady_clock::now()-from).count();
     if (!thought) return;
     if (noting) { inside.t = now; inside.gaze = men[i].gaze; inside.reaction = men[i].reaction; caught = true; }
@@ -66,7 +66,8 @@ void World::decide(int i) {
 
 void World::move(int i) {
     Man& m = men[i]; Mind& d = minds[i]; const Attributes& a = who(i); bool away = i >= SIDE; Limits l = m.now; const Option& o = d.doing;
-    double tx = o.x, ty = o.y, cap = l.top*(o.kind == Kind::go ? o.pace : 1), eye[2] = {d.look_x, d.look_y}; const double* watch = eye; bool faces = false;
+    // His chest stays with the ball: a glance is head and eyes.
+    double tx = o.x, ty = o.y, cap = l.top*(o.kind == Kind::go ? o.pace : 1), eye[2] = {holder == i ? d.look_x : d.sees.ball_x, holder == i ? d.look_y : d.sees.ball_y}; const double* watch = eye; bool faces = false;
     if (o.kind == Kind::win && holder != i) { Point p = chase(d, feels(i), float(now)); tx = p.x; ty = p.y; cap = l.top; }
     if (away) { tx = LONG-tx; ty = WIDE-ty; eye[0] = LONG-eye[0]; eye[1] = WIDE-eye[1]; }
     if (holder == i || taker == i) {
@@ -250,7 +251,7 @@ void World::change(const Change& c) {
         m.touched_at = held_since = ready_at = now; hits++; tell(GOT, i);
     } else if (c.what == ON && !playing[i]) {               // everyone is shown who comes on, and where
         playing[i] = true; m.x = x; m.y = y; m.vx = m.vy = 0; m.facing = std::atan2(MIDDLE-y, 52.5-x);
-        for (int j = 0; j < ALL; j++) { bool away = j >= SIDE; minds[j].sees.who[away ? (i+SIDE)%ALL : i] = {float(away ? LONG-x : x), float(away ? WIDE-y : y), 0, 0, float(now)}; }
+        for (int j = 0; j < ALL; j++) { bool away = j >= SIDE; minds[j].sees.who[away ? (i+SIDE)%ALL : i] = {float(away ? LONG-x : x), float(away ? WIDE-y : y), 0, 0, float(now), .3f, 0, .3f}; }
         bool all = on.sees_all; on.sees_all = true; look(i); on.sees_all = all; minds[i].started = minds[i].had_it = false;        // he has been watching, and starts afresh
     } else if (c.what == OFF && playing[i]) {
         int left = 0; for (int j = i/SIDE*SIDE+1, end = j+SIDE-1; j < end; j++) left += playing[j] && j != i; if (!left) return;        // somebody has to be able to kick off
@@ -277,7 +278,7 @@ void World::run(int until) {
         while (changed < int(changes.size()) && changes[changed].tick <= n) change(changes[changed++]);
         if (n%120 == 0) for (int i = 0; i < ALL; i++) tire(i);
         if (n%PAST_EVERY == 0) remember();
-        if (n%12 == 0) { Frame f; f.t = now; f.bx = ball.x; f.by = ball.y; f.bz = ball.z; for (int i = 0; i < ALL; i++) f.x[i] = men[i].x, f.y[i] = men[i].y, f.tired[i] = std::lround((100-men[i].fitness)/.65); f.holder = holder; f.side = last_touch < 0 ? -1 : last_touch/SIDE; frames.push_back(f); }
+        if (n%12 == 0) { Frame f; f.t = now; f.bx = ball.x; f.by = ball.y; f.bz = ball.z; for (int i = 0; i < ALL; i++) f.x[i] = men[i].x, f.y[i] = men[i].y, f.tired[i] = std::lround((100-men[i].fitness)/.65), f.gaze[i] = std::lround(std::remainder(men[i].gaze, 2*M_PI)/M_PI*127); f.holder = holder; f.side = last_touch < 0 ? -1 : last_touch/SIDE; frames.push_back(f); }
         for (int i = 0; i < ALL; i++) if (playing[i] && (n+i)%think_every == 0) { look(i); decide(i); }
         if (caught) return;
         Ball before = ball; for (int i = 0; i < ALL; i++) if (playing[i]) move(i); collide();

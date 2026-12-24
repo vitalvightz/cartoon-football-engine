@@ -18,15 +18,20 @@ struct Legs { float top, accel; };                      // m/s, m/s^2
 constexpr Legs ORDINARY{8.9f, 5.8f};                    // what he takes anyone else for: a middling professional, 65
 
 // 0 to 1. One effect each in here (docs/PLAYER_INTELLIGENCE_2_TEAM.md).
-struct Ratings { float vision, anticipation, decision, positioning, off_the_ball, teamwork, work_rate, passing, dribbling, finishing; };
+struct Ratings { float vision, anticipation, decision, positioning, off_the_ball, teamwork, work_rate, passing, dribbling, finishing, concentration, composure; };
 
 struct GamePlan { float directness, tempo, width, risk, on_win, height, press, on_loss, steer, strict; };   // layer 1's dials
 struct Shape { float dx[SIDE], dy[SIDE]; };             // each man's place from the middle of the team, as he remembers it
 struct TeamPlan { GamePlan plan; Shape with, without; };    // all that a side shares: no real player's position is in it
 
-struct Seen { float x, y, vx, vy, at; };                // at: when he last saw him
+// Where he thinks someone was at the time `at`, and how unsure he is: the likely error each way, squared, of the place (m^2), of the speed, and what the two share. sight.cpp keeps it.
+struct Seen { float x, y, vx, vy, at, doubt, both, doubt_v; };
+enum Sight : int8_t { OUT_OF_VIEW, HIDDEN, NOT_TAKEN_IN, TAKEN_IN };     // what came of the last look: he may be in view and still not notice
 struct Picture {                                        // everything he knows about the game, right or wrong
-    Seen who[ALL]; bool playing[ALL];
+    Seen who[ALL]; bool playing[ALL]; Sight sight[ALL+1]; float clear[ALL], missed[ALL+1];     // clear: when he last got a good look at each; missed: when he last looked for him and couldn't see him. The ball is last
+    float ball_doubt, ball_seen, ball_met;              // as for the men, when he last saw it, and when he expects somebody to get to it
+    float pressed;                                      // how closely an opponent is on him, 0 to 1
+    bool surprised;                                     // somebody who matters isn't where he thought
     float ball_x, ball_y, ball_z, ball_vx, ball_vy, ball_vz, ball_at;
     float ball_rolls_at;                                // a ball just struck along the ground skids, and slows fast, until about this speed: 5/7 of what it left at
     bool ball_new;                                      // something hit the ball as he watched
@@ -35,7 +40,7 @@ struct Picture {                                        // everything he knows a
     int taker;                                          // of a restart
     int calls;                                          // the mate who last shouted that the ball is his, or NOBODY
 };
-struct Self { int me; float x, y, vx, vy, facing, tired; Legs legs; Ratings rated; float knows; bool can_touch; };   // he feels his own body
+struct Self { int me; float x, y, vx, vy, facing, tired; Legs legs; Ratings rated; float knows; bool can_touch; float gaze; };   // he feels his own body
 
 enum class Kind : int8_t { go, win, pass, cross, carry, shoot };    // cross: any ball in the air
 // How much each thing counts. Goals unless it says otherwise. All were set by watching and by the numbers in practice/RESULTS.md: estimates.
@@ -50,6 +55,8 @@ struct Weights {
     float duel = .55f;                                  // the chance that a tackle he is in time for comes off
     float turning = .5f;                                 // getting up to speed or turning, m of running for each (m/s)^2 of change
     float follows = 1;                                  // how far he expects his marker to come along with him: a share
+    float ball = 8;                                     // how much a metre of doubt about the ball matters beside one about a man in the thick of it
+    float takes_in = 4;                                 // how many things a middling man can follow at once, about: it is shared out, not a limit (people track 3 or 4 fast ones, 8 slow ones)
 };
 extern Weights W;
 struct Option {
@@ -58,7 +65,7 @@ struct Option {
 };
 struct Shout { bool mine; };                            // "mine!"
 struct Mind {
-    Picture sees; Option doing, nearly; float think_at, chosen_at, doubt, doubted_at, turned_over_at, look_x, look_y, look_until, scan_at;
+    Picture sees; Option doing, nearly; float think_at, chosen_at, doubt, doubted_at, turned_over_at, look_x, look_y, look_until; int looks_at; float matters[ALL+1];     // looks_at: who, or ALL for the ball. matters: how much where each one is counts for what he may do next
     int side_on_ball;                                   // 1 ours, -1 theirs, 0 nobody's: his belief. last: who had it before now
     int holder, last; uint32_t choices, seed; bool started, had_it;
     struct Why { Option stay; int drew; float followed, alone, mates; } why;    // to explain him: standing still instead; the opponent he
@@ -74,7 +81,8 @@ struct Notes {
     float x[ALL], y[ALL], age[ALL], ball_x, ball_y;     // where he thinks everyone is now, and s since he saw them
     float when[2], next_x[2][ALL], next_y[2][ALL];      // the moments he imagines, s from now; 0 if there is none
     float press[SIDE], risk[SIDE], risk_x[SIDE], risk_y[SIDE];      // each opponent: how much he alone cuts our man's chance of keeping the ball; what the best ball to him is worth to them, goals
-    float doubt, sure, look_x, look_y;
+    float doubt, sure, look_x, look_y; int looks_at;
+    float unsure[ALL+1], matters[ALL+1], ball_age, takes_in; Sight sight[ALL+1];     // unsure: m, how far out he may well be about each, and the ball
 };
 void begin(Mind&, uint32_t seed);
 // Has anything happened to make him think again? If so he does, and doing changes.
@@ -83,6 +91,4 @@ bool think(Mind&, const Self&, const TeamPlan&, float now, Shout&, Notes* notes 
 Point chase(const Mind&, const Self&, float now);
 // Is this the moment to put a foot in? He judges it from how far the ball has got from the other man, and whose body is in the way.
 bool lunge(const Mind&, const Self&, float now);
-// Where he turns his eyes next.
-void watch(Mind&, const Self&, float now);
 }

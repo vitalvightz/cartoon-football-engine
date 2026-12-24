@@ -1,6 +1,51 @@
 # Layer 2 on the practice pitch: results
 
-## Sixth version (newest): goal side, covering and balls in behind
+## Seventh version (newest): what each player really knows
+
+24 December 2026. Players used to be handed fairly good positions, looked round on a timer and saw through each other. Now each has his own doubt about everyone, and looks where the doubt that matters would shrink most.
+How it works, and which parts are only estimates: `docs/PLAYER_INTELLIGENCE_PERCEPTION.md`.
+
+**Looking round comes out by itself** (`python3 -m practice.experiments seeing`). Real figures: Jordet 2020, Aksum 2021.
+
+| | Real | Ours |
+|---|---|---|
+| Looks away, last 10 s before getting the ball | .44 a second | .52 |
+| How long each lasts | .40 s | .56 s |
+| Longer while the pass is on its way than while a mate has it | .44 against .35 s | .63 against .35 s |
+| Opponent within 1 m, against nobody within 4 m | fewer | **more: .70 against .50, wrong** |
+| Forwards, against midfield and centre-backs | fewest | **more: .62 against .54, wrong** |
+
+Only the first line had a number set by it. The rest are free.
+
+**How wrong they are about where a man is:** 1.7 m usually, and one time in ten over 5.9. Within 12 m of the ball 1.1, over 30 m from it 2.7. It was 1.3 and 4.3 in the sixth version. Nobody has measured this in real players, so there is nothing to compare it with.
+Vision 40 against 95: 1.85 against 1.65 m. **Concentration hardly shows (1.60 against 1.61, worn out).**
+
+**Is the football worse for it?** 120 runs each, same seeds:
+
+| | Real | Sixth | **Seventh** |
+|---|---|---|---|
+| Distance from real football | | .365 | .368, no different |
+| Passes that come off | .78 | .76 | .71, **worse** |
+| Passes | 680 | 489 | 441, **worse** |
+| Forward carries over 25 m, a side an hour | 4.9 | 5.6 | 7.1, **worse** |
+| Goals | 2.1 | 8.9 | 7.5 |
+| Got it behind the defence | 16 | 29 | 24 |
+| Km a man | 13.4 | 13.7 | 13.1 |
+| Km over 20 km/h | 1.4 | 2.6 | 2.4 |
+| Nearest defender, defenders goal side | 5.7, 5.5 | 6.9, 3.7 | 7.1, 3.7 |
+
+Cost: no more than before (.49 against .50 ms a thought, timed one after the other).
+
+**What went wrong on the way.** The first try was much worse (.389; passes .68, men beaten 45 against 32).
+- He picked from about 40 options with shaky positions as if they were certain, so the winner was often just the biggest mistake. Now his doubt goes into how sure he is of each race.
+- The man on the ball didn't look at the men his choice hung on. Now they matter to him.
+- Speeds far away were too shaky; the eye judges speed on its own, about as well anywhere.
+
+**One old test was wrong.** "Holding the ball up makes the gap behind him cheaper" came out right half the time over 24 starts, in the sixth version too: it passed by luck. It now tests the judgement itself.
+
+**Still wrong:** the two lines above marked wrong, concentration doing next to nothing, and passes: the man on the ball still misses more than a real one.
+
+## Sixth version: goal side, covering and balls in behind
 
 24 December 2026. The question: do defenders understand the danger of an opponent getting between them and their goal?
 

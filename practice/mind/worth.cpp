@@ -47,7 +47,7 @@ float offside_line(const Scene& s) {
 }
 Scene other_side(const Scene& s) {
     Scene o; o.holder = NOBODY; o.safe = false; o.late = s.late; o.stays = s.stays; o.since = s.since; o.ball_x = LONG-s.ball_x; o.ball_y = WIDE-s.ball_y;
-    for (int i = 0; i < ALL; i++) { int j = (i+SIDE)%ALL; o.x[i] = s.x[j] > -50 ? LONG-s.x[j] : s.x[j]; o.y[i] = WIDE-s.y[j]; o.vx[i] = -s.vx[j]; o.vy[i] = -s.vy[j]; }
+    for (int i = 0; i < ALL; i++) { int j = (i+SIDE)%ALL; o.x[i] = s.x[j] > -50 ? LONG-s.x[j] : s.x[j]; o.y[i] = WIDE-s.y[j]; o.vx[i] = -s.vx[j]; o.vy[i] = -s.vy[j]; o.unsure[i] = s.unsure[j]; }
     return o;
 }
 
@@ -108,7 +108,8 @@ void Moment::opponent(int i, int from, int to) {
     for (int q = 0; q < STEPS; q++) for (int w = from; w < to; w++) {
         float a = when[q][w]-NOTICE-soon(x, y, vx, vy, px[q][w], py[q][w], ORDINARY.top, ORDINARY.accel); best[w] = a > best[w] ? a : best[w];
     }
-    for (int w = from; w < to; w++) st[w] = 1-.95f*likely(best[w]);
+    const float sure = 1/std::sqrt(1+s.unsure[SIDE+i]/(UNSURE*UNSURE*RUNS*RUNS));       // the less he knows where that man is, the less he can say about a race with him
+    for (int w = from; w < to; w++) st[w] = 1-.95f*likely(best[w]*sure);
     to = whole; for (int w = from; w < to; w++) ro[w] = soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
     if (i) for (int w = from; w < to; w++) be[w] = spare(x, y, tx[w], ty[w], LONG, 1), ho[w] = in_front(x, y, vx, vy, tx[w], ty[w], LONG, w == HERE ? 0 : there[w]);
     else for (int w = from; w < to; w++) be[w] = -99, ho[w] = 0;
@@ -141,7 +142,7 @@ void Moment::put_back(Undo& u) {
 void Moment::move(int i, float x, float y, float vx, float vy, Undo* undo) {
     if (undo && !undo->begun) undo->begun = true, undo->s = s, undo->line = line, std::copy(on, on+CARRY, undo->on), std::copy(onside, onside+SIDE, undo->onside);
     if (undo) undo->keep(since+i, 1);
-    s.x[i] = x; s.y[i] = y; s.vx[i] = vx; s.vy[i] = vy; since[i] = 0;      // where he gets to is known: nothing to add
+    s.x[i] = x; s.y[i] = y; s.vx[i] = vx; s.vy[i] = vy; s.unsure[i] = 0; since[i] = 0;      // where he gets to is known: nothing to add
     if (i >= SIDE) {
         float was = line; line = offside_line(s);           // a defender who steps up, or doesn't, changes who is offside
         if (line != was) { bool changes = false; for (int j = 0; j < SIDE; j++) if (onside[j] != (s.x[j] <= line)) ways_to(j, undo), changes = true; if (changes) first_there(undo); }
