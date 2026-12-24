@@ -1,9 +1,6 @@
 // Running, turning and stopping. movement/stepping.py says what each limit means.
 #pragma once
-#include <cmath>
-
-// An optional number that was not given is NaN.
-inline bool given(double v) { return !std::isnan(v); }
+#include "maths.hpp"
 
 struct Motion { double x, y, vx, vy, facing; };
 struct Intent { double x, y, facing, ready_at, observed_at, expected_at, arrival[2], watch[2]; };

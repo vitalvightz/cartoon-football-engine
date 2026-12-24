@@ -109,7 +109,7 @@ class Striding:
             for side,foot in feet.items():
                 # A foot left behind is dragged once its leg is straight.
                 if foot.lift is None or foot.caught is not None:
-                    high=foot_point(self.gait,side,after.position,*pose,0.,end)[2]
+                    high=foot_point(self.gait,side,after.position,*pose,0.)[2]
                     feet[side]=replace(foot,anchor=within_reach(self.gait,side,foot.anchor,after.position,*pose,drop+high))
             falling=dive.fall and after.dive is not None
             if falling and dive.settled_at<end<dive.rising_at and (math.hypot(*after.state[2:])>.3 or max(abs(after.spin),abs(after.dive.tip_rate))>1. or after.dive.curl>.05 or end<dive.settled_at+self.aches):

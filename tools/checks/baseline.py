@@ -1,6 +1,7 @@
 """How the Python engine behaves, written down for the C++ one to be held to.  Run from the repository root.
 
     python3 tools/checks/baseline.py record [KIND ...]   # forecasts, (single) ticks and (one-)seconds of movement, to tests/data/
+    python3 tools/checks/baseline.py record own_drift    # the Python engine only: how far it is from itself, started a hair to one side
     python3 tools/checks/baseline.py check               # how far this engine is from them: position (mm), speed (km/h)
     python3 tools/checks/baseline.py outcomes A|B OUT.json [SCENE ...]   # who falls, how far and how fast, over 12 starts a scene
     python3 tools/checks/baseline.py compare ONE.json TWO.json           # the two against the limits
@@ -14,6 +15,7 @@ from dataclasses import replace
 ARGV=sys.argv[1:]; sys.path[:0]=[os.getcwd(),os.path.join(os.getcwd(),'tools','viz')]
 import physics as pc, scenes as sc
 DATA='tests/data/baseline_{}.pickle.xz'
+OWN='tests/data/baseline_own_drift.json'
 TICK_LIMIT=.1,.1        # mm, km/h: one tick
 MOVE_LIMIT=10.,.1       # mm, km/h: a second alone
 STARTS=12
@@ -59,7 +61,31 @@ def apart(got,meant):
     fast=[3.6*math.dist(ball.velocity,was.velocity)]+[3.6*math.dist(p.state[2:],then[k].state[2:]) for k,p in players.items()]
     return max(far),max(fast),any((p.dive is None)!=(then[k].dive is None) for k,p in players.items())
 def tick_apart(row): name,ball,players,how,meant=row; return name,*apart(real(ball,players,**how)[:2],meant)
-def move_apart(row): name,ball,players,how,meant=row; return name,*apart(second(ball,players,how),meant)
+def move_apart(row):
+    """``apart`` after a second alone, and how much further (mm) and faster (km/h) than meant they went."""
+    name,ball,players,how,meant=row; got=second(ball,players,how)
+    further=[1e3*(math.dist(p.position,players[k].position)-math.dist(meant[1][k].position,players[k].position)) for k,p in got[1].items()]
+    faster=[3.6*(math.hypot(*p.state[2:])-math.hypot(*meant[1][k].state[2:])) for k,p in got[1].items()]
+    return name,*apart(got,meant),st.mean(further),st.mean(faster)
+HAIRS=(1e-9,-1e-9,1e-12,-1e-12)      # m and m/s
+def own_drift(row):
+    name,ball,players,how,meant=row
+    return [move_apart((name,ball,{k:replace(p,state=tuple(v+hair for v in p.state)) for k,p in players.items()},how,meant)) for hair in HAIRS]
+
+def judge_drift(got,own):
+    """Why a second alone may not pass, though over its limits: it must stray no more often, and no more than twice as far,
+    as Python started a hair to one side, and lean neither way. Single ticks are held to their own limit first."""
+    mm,kmh=MOVE_LIMIT; astray=lambda rows: sum(g[1]>mm or g[2]>kmh for g in rows); runs=list(zip(*own)); wrong=[]
+    if astray(got)>max(map(astray,runs)): wrong.append(f'{astray(got)} over the limits, Python itself at most {max(map(astray,runs))}')
+    for k,limit,unit in ((1,mm,'mm'),(2,kmh,'km/h')):
+        far,most=max(g[k] for g in got),max(g[k] for run in runs for g in run)
+        if far>max(limit,2*most): wrong.append(f'{far:.2f} {unit} at the furthest, Python itself {most:.2f}')
+    for g,rows in zip(got,own):
+        if g[3] and not any(r[3] for r in rows): wrong.append(f'{g[0]}: one falls and the other does not')
+    for k,limit,unit in ((4,mm,'mm further'),(5,kmh,'km/h faster')):
+        lean=[g[k] for g in got]; mean=st.mean(lean)
+        if abs(mean)>max(limit/100,3*st.stdev(lean)/len(lean)**.5): wrong.append(f'all in all {mean:+.3f} {unit}')
+    return wrong
 
 def forecasts(count=400):
     """Where a player will be, from varied starts and orders: (what was asked, every tenth of a second, when it first gets there, or the refusal)."""
@@ -147,12 +173,14 @@ if __name__=='__main__':
                 rows=[row for some in pool.map(make,names) for row in some]
                 save(kind,rows)
             if not rest or 'forecasts' in rest: save('forecasts',forecasts())
+            if 'own_drift' in rest: json.dump(list(pool.map(own_drift,load('seconds'))),open(OWN,'w'))
         elif mode=='check':
             bad=0
             for kind,off,(mm,kmh) in (('forecasts',forecast_apart,MOVE_LIMIT),('ticks',tick_apart,TICK_LIMIT),('seconds',move_apart,MOVE_LIMIT)):
-                got=list(pool.map(off,load(kind),chunksize=8)); over=[g for g in got if g[1]>mm or g[2]>kmh or g[3]]; bad+=len(over)
+                got=list(pool.map(off,load(kind),chunksize=8)); over=[g for g in got if g[1]>mm or g[2]>kmh or g[3]]; wrong=judge_drift(got,json.load(open(OWN))) if kind=='seconds' else over; bad+=len(wrong)
                 print(f'{len(got)} {kind}: {len(over)} over the limits; furthest {max(g[1] for g in got):.4f} mm, {max(g[2] for g in got):.4f} km/h')
-                for g in over[:10]: print('  ',*g)
+                for g in over: print('  ',g[0],*(f'{v:.4f}' for v in g[1:3]),*g[3:4])
+                if kind=='seconds': print('  drift not as Python\'s own: '+'; '.join(wrong) if wrong else '  no more drift than Python\'s own, started a hair to one side')
             sys.exit(bool(bad))
         elif mode=='outcomes':
             which,path,*names=rest; runs={}

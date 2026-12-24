@@ -1,23 +1,12 @@
 #include "movement/stepping.hpp"
 #include "constants.hpp"
-#include <algorithm>
-#include <limits>
 
 namespace {
 
-constexpr double TAU = 6.283185307179586, LENGTH = 105., WIDTH = 68., NONE = std::numeric_limits<double>::quiet_NaN();
+constexpr double LENGTH = 105., WIDTH = 68.;
 
 double size(double x, double y) { return std::sqrt(x*x+y*y); }
-double square(double v) { return v*v; }
 double raised(double v, double power) { return power == 2. ? v*v : std::pow(v, power); }
-
-// An angle as -pi to pi; nearly every one is within a turn of that already.
-double wrapped(double angle)
-{
-    if (angle > TAU/2) angle -= TAU;
-    else if (angle < -TAU/2) angle += TAU;
-    return std::abs(angle) <= TAU/2 ? angle : std::remainder(angle, TAU);
-}
 
 double braking(double speed, const Limits &l)
 {

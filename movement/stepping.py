@@ -92,7 +92,7 @@ def _intent(intent):
             *(intent.arrival or (NONE,NONE)),*(intent.watch or (NONE,NONE)))
 
 
-def _limits(*,top,accel,brake,turn_rate,side_speed,back_speed,lateral_accel=None,falloff=None,turn_slow=None,brake_taper=None,load=None,coast=0.,stops=None):
+def _limits(*,top,accel,brake,turn_rate=None,side_speed=None,back_speed=None,lateral_accel=None,falloff=None,turn_slow=None,brake_taper=None,load=None,coast=0.,stops=None):
     return [NONE if v is None else v for v in (top,accel,brake,turn_rate,side_speed,back_speed,lateral_accel,falloff,turn_slow,brake_taper,load,coast,stops)]
 
 

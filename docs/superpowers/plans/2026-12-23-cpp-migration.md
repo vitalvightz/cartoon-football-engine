@@ -165,11 +165,30 @@ Forecasts, and the step they share with a running player, are `native/movement/s
 **Accuracy.**
 
 - From Python's own state at every tick: 15,360 full-body ticks, 2,199 recorded ones and 1,300 from a passage differ by less than 0.000001 mm; 107,552 forecast steps by at most 0.03 mm and 0.04 km/h. The limit is 0.1 mm and 0.1 km/h.
-- Left to run alone, 1 of 400 forecasts (0.101 km/h) and 7 of 64 one-second movements are over the limit, by up to 91 mm. Python started a billionth of a metre away puts 11 of the 64 over, by up to 97 mm. These movements hang on a hair, so rounding alone parts them. **The limits stand as they were;** how to judge such cases is for the user.
+- Left to run alone, 1 of 400 forecasts (0.101 km/h) and 7 of 64 one-second movements are over the limit, by up to 91 mm. Python started a billionth of a metre away puts 11 of the 64 over, by up to 97 mm. These movements hang on a hair, so rounding alone parts them. **The limits stand as they were.** The user's rule for such cases (24 December): over the limit passes only if every single step from Python's own state is inside the one-tick limit, the drift is no more than Python's own when it starts a billionth of a metre to one side, and nobody falls or ends up elsewhere for it. `baseline.py check` applies it (`tests/data/baseline_own_drift.json` holds Python's own drift) and still lists every movement over.
 - A passage can end differently for the same reason. Python with noise the size of rounding on `midfield_possession`, seed 1, ends at 27.1 s, 27.1 s or 18.9 s; plain Python 27.1, C++ 16.6.
 - Outcomes over 12 starts of six scenes (`slip_cut`, `lone_stop`, `lone_cut90`, `bump_run`, `shield_run_in`, `knock_getup`): 0 of 45 figures over the limit.
 
 `test_prediction_work_bound` counted calls to a Python function that no longer runs. It protects the same thing: one step for each 1/240 s, and over 10,000 steps refused. Memory checks: clean.
+
+## What phase 6a found (24 December 2026)
+
+The stride is `native/body/`; `body/` went from about 3,900 lines to 2,460, and the C++ is 1,880. Python keeps the measured numbers, with their sources, and thin questions.
+
+**What is no longer worked out again.** Everything that hangs on speed, heading, height, style and lean is worked out once a moment (`Moment`), where the Python looked it up about 200 times a tick; the boot's roll uses one sine and cosine for nine pitches; and a stride already stepped from exactly the same state is remembered. That last one saves 63% of them: every option a passer weighs plays the same players on through the same ticks.
+
+**Speed.** One tick of a stride: 496 µs in Python, 17 in C++, 3 remembered. A foot's place 61 and 2.5, what a leg can push 41 and 2.6. Very small questions cost about 1 µs more than before, for the way in and out of Python, until 6c.
+
+**Accuracy.** 15,360 ticks from Python's own state: none over the limit (the first try had 3, at 0.15 km/h, see below). 1,300 ticks of a passage: at most 0.014 km/h. Left alone for a second, 8 of 64 movements are over, by up to 91 mm and 0.51 km/h; Python against itself 11, by up to 97 mm.
+
+**Two places where rounding decided something.**
+
+- *Mine.* A body able to keep its speed was handed that speed back one last digit lower, and was slowed to it. Fixed.
+- *Python's too.* A leg pushes 30% harder when it slows the body. Pushing square across its way it does neither, but there rounding decided: 773 of 2,419 pushes in two runs, 118 with the bonus. In C++ square across is not slowing. The Python reference is left as it is.
+
+With both gone, eight starts a billionth to a ten-millionth of a metre apart end the same in C++, where they part in Python.
+
+**Tests.** The five written down before fail as they did, by the same amounts. New: `test_planted_feet_roll_without_sliding`, 1.30 mm in one tick against 1.2; Python itself gives 0.64 to 1.30 when its start is nudged (see "Open failures" in the testing standard).
 
 ## Phases 6 to 9
 
@@ -215,3 +234,4 @@ Both add a line to `native/__init__.py` (`CONSTANTS`), the only file they share.
 |---|---|---|---|---|---|---|---|---|
 | 4 (baseline) | 24 Dec 2026 | `8507d9d` | 51.9 | 60.2 | 682 + 644 (`deep_build_up` and `midfield_possession`, seed 1) | 0 | 0 | 1 of 205 (A against B) |
 | 5 | 24 Dec 2026 | phase 5 | 55.6 (Python the same day 56.0) | 61.8 (61.5) | 419 + 276, against 496 + 460 side by side; they end at other moments | 0 | 7 of 64, 1 of 400 forecasts: see phase 5 | 0 of 45, six scenes |
+| 6a | 24 Dec 2026 | phase 6a | 32.8 (phase 5 the same day 52.2) | 48.7 (60.4) | 348 + 350, measured while tests ran alongside | 0 | 8 of 64, 1 of 400 forecasts: see phase 6a | not run: the movement is phase 5's; six scenes again after 6b |

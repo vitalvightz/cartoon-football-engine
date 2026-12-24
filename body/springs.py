@@ -4,7 +4,6 @@ from utils import GRAVITY, replace
 from .maths import _smooth
 from .stride import SPRING_TRAVEL, WALKS_IN, _running, gait_timing
 from .steps import SIDES
-from .stance import meeting_rise
 
 # Legs take this long (s) to fold up under a hop, and again to come down (estimate).
 HOP_FOLDS = .15
@@ -95,13 +94,6 @@ def hop_share(since, left):
     """How far (0-1) feet are drawn up ``since`` s after a hop's take-off and
     ``left`` s before its legs reach the turf: in a short one, hardly."""
     return _smooth(since/HOP_FOLDS)*_smooth(left/HOP_FOLDS)
-
-
-def hop_times(gait, position, velocity, facing, height, time):
-    """Seconds since a hop's take-off and until its legs reach the turf, or None."""
-    if not gait.hop or len(gait.hop) < 3: return None
-    high = gait.rise[0]-meeting_rise(gait, 'left', position, velocity, facing, height)
-    return time-gait.hop[2], max(0., gait.rise[1]+math.sqrt(max(0., gait.rise[1]**2+2*GRAVITY*high)))/GRAVITY
 
 
 # The most one leg pushes the ground with: peak vertical forces reach 3.6 BW

@@ -36,9 +36,9 @@ Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, 
 
 | What you see | Start in |
 |---|---|
-| A step, knee or foot looks wrong | `body/gait.py`, then `body/stance.py` or `body/swing.py` |
+| A step, knee or foot looks wrong | `native/body/gait.cpp` (one tick of it), then `stance.cpp`, `rise.cpp` or `landing.cpp` beside it; the measured numbers, and where they come from, are in the `body/` file of the topic |
 | Arms or hands look wrong | `body/arms.py`, `body/hands.py`; holding and barring: `physics/arms.py` |
-| A start, stop or cut is too quick, too slow, or not where its feet push | `movement/player_footing.py` (`_pushed_off`), then `placement` in `body/stride.py` and `plan_push` in `body/gait.py` |
+| A start, stop or cut is too quick, too slow, or not where its feet push | `movement/player_footing.py` (`_pushed_off`), then `Moment::Moment` in `native/body/stride.cpp` and `plan_push` in `native/body/gait.cpp` |
 | A player runs, turns or stops wrongly, or is expected somewhere it can't get to | `native/movement/stepping.cpp`; what goes in and comes out is in `movement/stepping.py` |
 | A player falls too easily, or not at all | `movement/player_balance.py`, `movement/player_footing.py` |
 | A fall, slide or getting up looks wrong | `movement/player_falls.py`, `movement/dive.py` |
@@ -60,8 +60,9 @@ Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, 
 - What the steps of a match share is in `match/state.py`, grouped by how long it lasts: `self.dice`, `self.record` and `self.shadow` for the whole match, `self.attack` for one attack, and a `chain`, `shot` or `run` handed from step to step. Teams, tactics and positions start in `match/setup.py`.
 - An attack, chain, shot or run is made afresh each time and has no defaults. An `AttributeError` on one means a step read something no step had set yet.
 - `self.attacking` and `self.defending` are side numbers: 0 home, 1 away.
-- The longest physical functions are a short list of named steps on a small class: `GaitTick` (`body/gait.py`), `Press` (`physics/contacts.py`), `GroundDuel` (`physics/duel.py`), `CarryTouch` (`physics/carry.py`).
+- The longest physical functions are a short list of named steps on a small class: `Tick` (`native/body/gait.cpp`), `Press` (`physics/contacts.py`), `GroundDuel` (`physics/duel.py`), `CarryTouch` (`physics/carry.py`).
 - With the connected body on, a player means to go somewhere (`wants`) and only its planted feet take it there: no harder than they reach, grip and its joints bear, and not at all in the air. Its feet are set for that push before it comes.
+- The stride crosses to C++ as a row of numbers in the order of `Gait`'s fields (`body/trunk.py`, `native/body/gait.hpp`): a new field goes in both. The same question asked again is answered from memory.
 - To look for memory errors in the C++: `NATIVE_CHECKS=1 LD_PRELOAD=$(c++ -print-file-name=libasan.so) ASAN_OPTIONS=detect_leaks=0 python3 -m unittest tests.test_movement`.
 - To replace a function in a test, use `tests.swap.swap(package, name=new)`: files import names from each other, so setting it on the package alone does nothing.
 - Reports in `docs/` written before 23 December 2026 use the old names: `body.py`, `ball.py`, `movement.py` are now the folders, `physics_clock.py` is `physics/`, and `test_body.py` and `test_ball_state.py` are split by topic in `tests/`.

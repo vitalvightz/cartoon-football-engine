@@ -49,7 +49,3 @@ def _smooth(x):
 # the other within a tick: a soft maximum rounds the corner over about this
 # many metres of difference (never lower than either).
 SOFT_DROP = .01
-
-
-def _soft_max(a, b, e):
-    return (a+b+math.sqrt((a-b)*(a-b)+e*e))/2 if e else max(a, b)
