@@ -1,6 +1,68 @@
 # Layer 2 on the practice pitch: results
 
-## Fifth version (newest): why the man on the ball was left alone
+## Sixth version (newest): goal side, covering and balls in behind
+
+24 December 2026. The question: do defenders understand the danger of an opponent getting between them and their goal?
+
+**Mostly yes. They were heading for the wrong place.** Each brain carries where the side belongs for where the ball is. That line was fitted to every moment of real matches, most of them with men still running back. So ours took
+being late for being right. While the ball hardly moves, real sides settle at .60 m up for each metre of the ball's, plus 8 (`real.settles`; .60 on four matches, .59 on the three kept aside). It was .46 and 17.7.
+
+| Ball 5 s in one spot, 35 m out | Real | Before |
+|---|---|---|
+| Middle of the side, against the old line | 4.6 m deeper | 2.4 m higher |
+| Men goal side | 7.7 | 4.9 |
+
+**What was looked at and cleared**
+
+| Suspect | What was found |
+|---|---|
+| Reaction | On a fast attack ours turn and run back as soon, and as fast, as real sides. They start 3.5 m higher |
+| Dropping off before the pass | Back four 18.6 m behind the ball; real 18.7 |
+| Judging a ball in behind | Players gave ground balls .41 and .43 came off; lofted .24 and .28 |
+| The keeper | Gets 38% of balls in behind down the middle; real 36% |
+| Shape before the pass | Gaps, width and distance to the forwards within about 3 m of real |
+
+**Whose ball is it?** The 3 m guess is gone. It is still his if he would be first to it again, by how he, everyone else and the ball are moving. On 27,385 loose moments of real matches (the next man to touch it is the answer):
+
+| Rule | Right | Of his own balls, how many it finds |
+|---|---|---|
+| Nothing over 1.4 m is his | 86.2% | 0 |
+| Within 3 m, and moving much as he does | 96.1% | 85% |
+| **First to it** | **97.7%** | 90% |
+
+It left play about the same. It is kept because it is truer and drops a guess.
+
+**Covering works already; the test was wrong.** It started the side 12 m or so too deep, so everyone was busy stepping up. Put where real sides settle, with a centre-back 22 m up the pitch, the gap either side of him closes from 22 to 13 m (ball 46 m out)
+and to 18 m (ball 62 m out). The brain before this one did it too. Real gaps are 12 to 13 m with him 5 m or more up. What is missing is the other half: real centre-backs are 5 m or more out of line 11% of the time, ours 1%.
+
+160 runs each, in two sets of 80. The second set was used for nothing before:
+
+| | Real | Fifth | **Sixth** |
+|---|---|---|---|
+| Distance from real football | | .398, .396 | **.375, .354** |
+| Got it behind the defence | 16 | 42, 41 | **28, 26** |
+| Defenders goal side, ball 20-45 m out | 5.5 | 2.8, 2.6 | **3.7, 3.7** |
+| Nearest defender, m | 5.7 | 7.6, 7.5 | 6.8, 6.8 |
+| Passes | 680 | 465, 457 | 480, 519 |
+| Km a man | 13.4 | 12.9, 13.0 | 13.8, 13.8 |
+| Goals | 2.1 | 9.7, 11.9 | 8.7, 8.3 |
+| Wide and long without the ball, m | 37, 33 | 34, 32 | 34, 32 |
+| Shots | 20 | 48, 50 | 64, 53, **worse** |
+| Km over 20 km/h | 1.4 | 2.1, 2.2 | 2.7, 2.6, **worse** |
+| Men beaten | 13 | 26, 28 | 34, 35, **worse** |
+
+Cost: no more than before (.49 against .55 ms a thought, timed one after the other).
+
+**Tried and left out**
+- **The same correction with the ball.** Offsides went from 6 to 20.
+- **Packing tighter near goal,** as real sides do (8.5 m of spread, not 10.5): .387 against .363 without it.
+- **Seeing himself as far ahead as everyone else.** While a ball is on its way he pictures the others at its landing and himself only 2.4 s on. That is a real fault. Mending it alone brought more running (13.9 km against 12.8) and nobody goal side. To come back to.
+- **A man chasing from the wrong side is worth less than one already goal side.** The brain counts both the same. In real matches it is like being about .6 s further away, on the three matches kept aside too. Adding it gave .382 against .375. True, but not what holds them back.
+
+**Still wrong.** All six defending checks fail (64 runs): 3.3 men goal side against 5.3 at least. Covering passes. Twice as many attacks as in real football arrive at a rush: with the ball 20 to 35 m out it was coming fast 49% of the time in the fifth version, real 29%.
+That, and centre-backs who never step out, are the next things to look at.
+
+## Fifth version: why the man on the ball was left alone
 
 24 December 2026. Asked with the mind inspector and one change at a time, same seeds. 5.7 m was only looked at afterwards; nothing was set by it.
 

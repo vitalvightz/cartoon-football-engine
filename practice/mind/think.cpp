@@ -19,7 +19,6 @@ constexpr float COMES = 2;                  // m/s: how much faster the nearest 
 constexpr float AHEAD_OF_HIM = 1;            // m: how far in front of him the ball is when he runs with it
 constexpr float LEFT_BEHIND = 4;             // m: how far a man who has gone past gets while the one he beat stops and turns (estimate: over half a second lost, at 20 to 25 km/h). He is no longer pressing anybody
 constexpr float SWING = .2f;                // s for a foot to go in
-constexpr float HIS = 3;                    // m: how far the ball gets from a man running with it before it looks lost (estimate: a touch at a run is 2 to 3 m)
 constexpr float LEFT_TO_ME = 1.2f;          // s it takes to see that a ball meant for someone else won't be met (estimate)
 
 static float chance(Mind& m) {              // 0 to 1, his own luck: nobody else's thinking changes it
@@ -132,14 +131,14 @@ static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, P
 // shape sliding off or turning as each man follows the next.
 static void belongs(Mind& m, const Self& s, const TeamPlan& team, const Now& n, float now) {
     bool ours = m.side_on_ball > 0; const Shape& shape = ours ? team.with : team.without; const GamePlan& g = team.plan;
-    // Where the middle of a real side settles, for where the ball is, once it has had it or been without it for 12 s: .46 m up for each metre of the
-    // ball's, and .23 or .32 m across. Before that it is still on its way. Seven Bundesliga matches (practice/real.py); the manager's dials move it.
+    // Where the middle of a real side settles, for where the ball is. Without it: .60 m up for each metre of the ball's, taken while the ball hardly moves (real.settles):
+    // the average over every moment is of men still running back, and believing that made them late. With it: .46. Across: .23 or .32 m. Seven Bundesliga matches (practice/real.py); the manager's dials move it.
     // He goes by where the ball is about to be: a real side keeps its distance from a moving ball without trailing behind it, so its men must see it coming.
     float bx = m.sees.ball_x, by = m.sees.ball_y; const float on = carries(SOON);
     if (m.holder != NOBODY && !m.sees.restart) bx += n.vx[m.holder]*on, by += n.vy[m.holder]*on;
     else if (m.holder == NOBODY) { Point b = ball_ahead(m.sees, std::min({SOON, n.t_me, n.t_mates, n.t_them}), s.rated.anticipation); bx = b.x; by = b.y; }
     if (s.me == 0) { Point k = keeps_goal(bx, by, ours); m.place_x = k.x; m.place_y = k.y; return; }
-    float middle = .46f*bx+(ours ? 33.5f+9*(g.risk-.5f) : 17.7f+12*(g.height-.5f));
+    float middle = ours ? .46f*bx+33.5f+9*(g.risk-.5f) : .6f*bx+8+12*(g.height-.5f);
     float sum = 0, x = 0, y = 0;
     for (int j = 1; j < SIDE; j++) {
         if (j == s.me || !m.sees.playing[j] || now-m.sees.who[j].at > MEMORY) continue;
@@ -380,10 +379,12 @@ bool think(Mind& m, const Self& s, const TeamPlan& team, float now, Shout& shout
     int holder = NOBODY; float near = 1.4f;
     if (p.in_hands != NOBODY) holder = p.in_hands; else if (p.restart) holder = p.taker;
     else if (p.ball_z < 1.4f) for (int i = 0; i < ALL; i++) if (p.playing[i] && i != s.me) { float d = far(n.x[i], n.y[i], p.ball_x, p.ball_y); if (d < near && std::hypot(p.ball_vx-n.vx[i], p.ball_vy-n.vy[i]) < 3.5f) near = d, holder = i; }
-    // Between two touches it is still his: whoever had it keeps it in the others' eyes while it runs about as he does, and nobody is nearer to it.
+    // Between two touches it is still his: whoever had it keeps it in the others' eyes for as long as he would be first to it again,
+    // going by how he, everyone else and the ball are moving. That names the next man to have it 97.7% of the time in seven real matches (practice/RESULTS.md).
     if (holder == NOBODY && !p.restart && m.holder != NOBODY && m.holder != s.me && p.playing[m.holder] && p.ball_z < 1.4f) {
-        const int h = m.holder; float d = far(n.x[h], n.y[h], p.ball_x, p.ball_y), other = 99; for (int i = 0; i < ALL; i++) if (i != h && p.playing[i]) other = std::min(other, far(n.x[i], n.y[i], p.ball_x, p.ball_y));
-        if (d < HIS && d < other && std::hypot(p.ball_vx-n.vx[h], p.ball_vy-n.vy[h]) < 5) holder = h;
+        float his = 99, other = 99;
+        for (int i = 0; i < ALL; i++) if (p.playing[i]) { float& t = i == m.holder ? his : other; t = std::min(t, soon(n.x[i], n.y[i], n.vx[i]-p.ball_vx, n.vy[i]-p.ball_vy, p.ball_x, p.ball_y, ORDINARY.top, ORDINARY.accel)); }
+        if (his < other) holder = m.holder;
     }
     if (s.can_touch) holder = s.me;
     int side = holder == NOBODY ? m.side_on_ball : holder < SIDE ? 1 : -1;

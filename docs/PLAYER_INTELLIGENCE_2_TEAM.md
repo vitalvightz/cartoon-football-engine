@@ -126,7 +126,7 @@ doubt is worth it: at once when he is clearly wrong, slowly when it is close. Th
 Delay has not been shown to predict goals: seven matches have too few. It rests on how far the ball comes on. The nearest study found that how close a defender stands to
 the ball depends on how near the goal is (Headrick and others 2011, doi 10.1080/02640414.2011.640706).
 
-**Tested since: missing cover is not the main cause.** Forcing a covering man made things worse (`practice/RESULTS.md`). **Found since:** he didn't know that holding the ball up gives everyone time to fill the gap he left; now he does (fifth version in `practice/RESULTS.md`). Open: staying goal side. The earlier test: the pull of a man's place was turned down to see (24 runs each, trying things out, not a final test):
+**Tested since: missing cover is not the main cause.** Forcing a covering man made things worse (`practice/RESULTS.md`). **Found since:** he didn't know that holding the ball up gives everyone time to fill the gap he left; now he does (fifth version in `practice/RESULTS.md`). And he took a late side's place for the right one: corrected (sixth version). Covering for a mate does come out by itself. Open: too few men goal side, attacks that arrive at a rush, and centre-backs who never step out. The earlier test: the pull of a man's place was turned down to see (24 runs each, trying things out, not a final test):
 
 | Pull | Nearest man closes at | Defenders goal side (real 5.5) | What else happened |
 |---|---|---|---|

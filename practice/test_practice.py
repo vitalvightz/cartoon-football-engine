@@ -78,6 +78,12 @@ class KnowsWhoseBallItIs(unittest.TestCase):
                 if k>20 and h%11 and h>=0 and h//11!=t.who//11 and all(F[k-q].holder==h for q in range(6)): n+=1; loose+=t.holder<0
         self.assertGreater(n,200); self.assertLess(loose/n,.25)
 
+class CoversForAMate(unittest.TestCase):
+    def test_the_gap_a_centre_back_leaves_is_partly_filled(self):
+        """Universal, so only which way: nothing tells anyone to cover, yet the men either side of him close in. 22 m to about 13 in 32 runs; real sides about 12."""
+        from practice.experiments import _cover
+        runs=[_cover(s,20.,46) for s in range(101,109)]; self.assertLess(sum(r[2] for r in runs)/8,sum(r[0] for r in runs)/8-3)
+
 class LeavesHisPlaceWhenItCanBeSpared(unittest.TestCase):
     def test_holding_the_ball_up_makes_the_gap_behind_him_cheaper(self):
         """Universal, so only which way round: going as far from his place costs less if it puts him in front of the man with the ball, because everyone then has time to fill in."""

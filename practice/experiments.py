@@ -68,9 +68,9 @@ def _tired(seed,tired,knows):
     h,a=lab.side(**E433,knows=knows),lab.side(**E433,knows=knows); r=lab.play(h,a,SECONDS,seed,lab.start(tired=tired)); return lab.summary(*r)
 
 def _cover(seed,away,ball=62):
-    """A back four with one centre-back `away` metres up the pitch. How wide is the gap he left, moment by moment?"""
+    """A back four with one centre-back `away` metres up the pitch, everyone else where a real side settles (real.settles). How wide is the gap he left, moment by moment?"""
     me,them=lab.side(**E433),lab.side(**E433); w,x=me.plan.without,them.plan.with_ball
-    where=[(5,34)]+[(ball-28+w.dx[k],34+w.dy[k]) for k in range(1,11)]; backs=sorted(sorted(range(1,11),key=lambda k:w.dx[k])[:4],key=lambda k:w.dy[k]); gone=backs[1]; where[gone]=(where[gone][0]+away,where[gone][1])
+    where=[(8,34)]+[(.6*ball+8+w.dx[k],34+w.dy[k]) for k in range(1,11)]; backs=sorted(sorted(range(1,11),key=lambda k:w.dx[k])[:4],key=lambda k:w.dy[k]); gone=backs[1]; spot=where[gone]; where[gone]=(spot[0]+away,spot[1])
     where+=[(100,34)]+[(ball-5-x.dx[k],68-(34+x.dy[k])) for k in range(1,11)]; mid=min(range(12,22),key=lambda k:math.dist(where[k],(ball,34))); where[mid]=(ball,34)
     F,T,E,c=lab.play(me,them,4.,seed,lab.start(where,(ball-.5,34),mid)); return [abs(F[int(t*10)].y[backs[0]]-F[int(t*10)].y[backs[2]]) for t in (0,1.5,3,3.9)]
 def covering():
