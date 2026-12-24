@@ -1,0 +1,924 @@
+diff --git a/ball/contact.py b/ball/contact.py
+index 952d711..81480dd 100644
+--- a/ball/contact.py
++++ b/ball/contact.py
+@@ -1,6 +1,7 @@
+ """Ball contacts: impulses, joint contacts, first touch, body parts."""
+ import math
+-from dataclasses import dataclass, replace
++from dataclasses import dataclass
++from utils import replace
+ from .air import BALL_MASS, BALL_RADIUS, restitution_at
+ from .ground import DEFAULT_SURFACE
+ 
+diff --git a/ball/controls.py b/ball/controls.py
+index dc71ca7..775fe32 100644
+--- a/ball/controls.py
++++ b/ball/controls.py
+@@ -1,4 +1,5 @@
+ """What a player does with a limb: sweeps, foot and body control."""
++import functools
+ import math
+ from dataclasses import dataclass
+ from movement import BodyPose, body_frame
+@@ -110,6 +111,7 @@ def limb_anchor(zones, origin, facing, zone, height=1.8):
+         next(z.centre for z in zones if z.zone==side+'_arm'),.40*height)
+ 
+ 
++@functools.lru_cache(maxsize=4096)
+ def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=None,leg_lean=None,crouch=0.,bounded=True):
+     """Approximate upright body as moving spheres; origin is the sole midpoint.
+ 
+diff --git a/ball/delivery.py b/ball/delivery.py
+index a4e39d1..8747444 100644
+--- a/ball/delivery.py
++++ b/ball/delivery.py
+@@ -1,6 +1,7 @@
+ """Passes, clearances and crosses, and who can cut them out."""
+ import math
+-from dataclasses import dataclass, replace
++from dataclasses import dataclass
++from utils import replace
+ from utils import clamp
+ from .air import BALL_RADIUS, DEFAULT_ATMOSPHERE
+ from .ground import DEFAULT_SURFACE, ground_launch_speed
+@@ -46,7 +47,7 @@ def find_interception(player, state, facing, active, pending, path, horizon, *,
+             swept=standing_contact_zones(player,origin,velocity,f,height,limb=limb)
+             endpoints=[zone for zone in swept if zone.zone==limb.zone and zone.active_from<=elapsed and (elapsed<zone.active_until or elapsed==limb.duration==zone.active_until)]
+             if not endpoints: return neutral
+-            from dataclasses import replace
++            from utils import replace
+             iterator=iter(endpoints)
+             return tuple(replace(zone,centre=tuple(c+s*elapsed for c,s in zip(endpoint.centre,endpoint.swing_velocity)))
+                          if zone.zone==limb.zone and (endpoint:=next(iterator,None)) is not None else zone
+diff --git a/body/__init__.py b/body/__init__.py
+index 1d0b346..4721d47 100644
+--- a/body/__init__.py
++++ b/body/__init__.py
+@@ -36,7 +36,7 @@ from .hands import (
+     EASES, TWISTS, CLOSES, WRIST_RATE, forearm_frame, _hand_way, _hand_bend, _off_turf, finger_bends, hand_reach, lay_hand, move_wrist,
+     with_hands, fingers)
+ from .shape import (
+-    own_limbs, build, shin_inside, bones, LIMBS, HEAD_MASS, HAND_MASS, FOOT_MASS, TRUNK_MASS, _masses, weigh, swung, FIRM, BONE, FACE,
++    own_limbs, build, shin_inside, arm_bones, bones, LIMBS, HEAD_MASS, HAND_MASS, FOOT_MASS, TRUNK_MASS, _masses, weigh, swung, FIRM, BONE, FACE,
+     FLESH, KNEECAP_SPOT, ELBOW_SPOT, HOLLOW, CALF, FACED, firmness, BALL_FIRM, BALL_SPRINGS, rebound, OUT_FRONT, REACH_ROUND,
+     ELBOW_HANGS, in_front)
+ from .stride import (
+diff --git a/body/arms.py b/body/arms.py
+index b083f71..d363d16 100644
+--- a/body/arms.py
++++ b/body/arms.py
+@@ -116,7 +116,7 @@ def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
+     ``aside`` maps a side to how far something in the way moves the hand;
+     the elbow bends, and the shoulder turns, as far as they need to.
+     """
+-    from dataclasses import replace
++    from utils import replace
+     out = list(zones)
+     for side in ('left', 'right'):
+         indices = [i for i,z in enumerate(zones) if z.zone == side+'_arm']
+diff --git a/body/gait.py b/body/gait.py
+index b2c14f9..0896562 100644
+--- a/body/gait.py
++++ b/body/gait.py
+@@ -1,6 +1,6 @@
+ """Advancing the gait: one tick of walking or running (step_gait)."""
+ import math
+-from dataclasses import replace
++from utils import replace
+ from utils import GRAVITY
+ from .maths import _frame
+ from .anatomy import (
+@@ -535,12 +535,12 @@ class GaitTick:
+         if self.moves_to is None or self.pressed or not self.speed or any(f.lift is not None for f in self.feet.values()): return False
+         way = tuple(v/self.speed for v in self.velocity)
+         if self.speed >= WALKS_IN and not (sum(w*a for w,a in zip(way, self.wants or (0., 0.))) < 0 and self.gives(self.gait.means)): return False
+-        return footing(replace(self.gait, **self.feet), way, self.position, self.facing, self.height, self.moves_to) > 0
++        return footing(replace(self.gait, **self.feet), way, self.position, self.facing, self.height, self.moves_to()) > 0
+ 
+     def over(self, side):
+         """Whether what carries it on takes it over that planted foot, to stand on it alone."""
+         aside = tuple(a-b for a,b in zip(self.feet['right' if side == 'left' else 'left'].anchor, self.feet[side].anchor)); wide = math.hypot(*aside)
+-        return self.moves_to is None or not wide or foothold(replace(self.gait, **self.feet), side, tuple(a/wide for a in aside), self.position, self.facing, self.height, self.moves_to) >= 0
++        return self.moves_to is None or not wide or foothold(replace(self.gait, **self.feet), side, tuple(a/wide for a in aside), self.position, self.facing, self.height, self.moves_to()) >= 0
+ 
+     def settle_trunk(self):
+         """Lean, chest, pelvis and posture follow; makes the new gait."""
+diff --git a/body/hands.py b/body/hands.py
+index e05b225..e30e175 100644
+--- a/body/hands.py
++++ b/body/hands.py
+@@ -98,7 +98,7 @@ def move_wrist(wrist, joints, side, height, forward, wants, dt):
+     behind as the forearm swings, and muscles, stiffer the more they are
+     tensed, bring it back to where it is wanted: ``wants`` is (twist, bend,
+     curl, tense, spread)."""
+-    from dataclasses import replace
++    from utils import replace
+     def near(now, goal, up, down=None): return max(now-(down or up)*dt, min(now+up*dt, goal))
+     twist, bend, curl, tense, spread = wants
+     twist = near(wrist.twist, max(-TWIST, min(TWIST, twist)), TWISTS)
+@@ -132,7 +132,7 @@ def move_wrist(wrist, joints, side, height, forward, wants, dt):
+ def with_hands(zones, height, forward, wrists):
+     """The body with its hands: each a bone from its wrist to as far as its
+     fingers go, held as its ``Wrist`` says and never through the turf."""
+-    from dataclasses import replace
++    from utils import replace
+     out = []
+     for z in zones:
+         side, _, part = z.zone.partition('_')
+diff --git a/body/landing.py b/body/landing.py
+index b37ccec..c355a09 100644
+--- a/body/landing.py
++++ b/body/landing.py
+@@ -1,6 +1,6 @@
+ """Bringing a foot down, and adjusting a step in progress."""
+ import math
+-from dataclasses import replace
++from utils import replace
+ from utils import GRAVITY
+ from .maths import _frame, _smooth
+ from .anatomy import ANKLE_DORSIFLEXION, BOOT_SOLE, HIP, HIP_ROTATION, SHIN, THIGH
+diff --git a/body/limbs.py b/body/limbs.py
+index 981deae..23cf164 100644
+--- a/body/limbs.py
++++ b/body/limbs.py
+@@ -226,7 +226,7 @@ def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None
+         knee,end=folded_leg(hip,target,upper,lower,forward,side)
+         # Its knee goes from where the stride had it.
+         if held: knee,end=solve_limb(hip,end,tuple(k-h+held*(w-k) for h,k,w in zip(hip,knee,was)),upper,lower,max_bend=KNEE_FLEXION)
+-    from dataclasses import replace
++    from utils import replace
+     shin_axis=tuple(k-e for k,e in zip(knee,end))
+     pitch,roll=ankle_tilt(shin_axis,forward,1.,1.,side,fallen[0] if fallen else None)
+     if fallen is not None:
+diff --git a/body/maths.py b/body/maths.py
+index 26ad78b..10cd3d0 100644
+--- a/body/maths.py
++++ b/body/maths.py
+@@ -1,4 +1,5 @@
+ """Small vector and smoothing helpers."""
++import functools
+ import math
+ 
+ def _bar(like, one, other, radius, zone=None, taper=0.):
+@@ -33,6 +34,7 @@ def _cross(a, b):
+     return (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
+ 
+ 
++@functools.lru_cache(maxsize=1024)
+ def _frame(facing):
+     c, s = math.cos(facing), math.sin(facing)
+     return (c, s), (-s, c)        # forward, left
+diff --git a/body/rise.py b/body/rise.py
+index a7c4033..955ca93 100644
+--- a/body/rise.py
++++ b/body/rise.py
+@@ -1,6 +1,6 @@
+ """How the body rises and drops through a step."""
+ import math
+-from dataclasses import replace
++from utils import replace
+ from utils import GRAVITY
+ from .maths import SOFT_DROP, _frame, _smooth, _soft_max
+ from .anatomy import FOOT, BOOT_SOLE, HIP, SHIN, THIGH
+@@ -170,15 +170,16 @@ def running_level(gait, position, velocity, facing, height, slowing, leg):
+         return 0.
+     _, _, duty = gait_timing(speed, height, gait.style)
+     land, leave = contact_travel(gait, velocity, facing, height, slowing, leg)
++    line, lean = leaned(gait, velocity, facing, height), pelvis_lean(gait, speed, height)
+     level = 0.
+     for side, at in SIDES:
+         base = tuple(p+o for p,o in zip(position, _foot_offset(side, facing, height, velocity)))
+         # Touchdown, then push-off a duty factor of the stride later.
+         for reach, phase in ((land, at), (leave, at+duty)):
+             turn, tilt = pelvis_turn(phase, speed, height, gait.style)
+-            pelvis = turn, tilt+pelvis_lean(gait, speed, height)
++            pelvis = turn, tilt+lean
+             hip = _hip(side, position, facing, height, pelvis)
+-            anchor = own_side(tuple(h+r for h,r in zip(base, reach)), side, position, velocity, facing, height, leaned(gait, velocity, facing, height))
++            anchor = own_side(tuple(h+r for h,r in zip(base, reach)), side, position, velocity, facing, height, line)
+             level = max(level, HIP*height+BOOT_SOLE+_hip_rise(side, pelvis, height)-_top(hip, anchor, facing, height, side, leg=leg))
+     return min(LOWEST_HIPS*height, level)
+ 
+@@ -199,10 +200,12 @@ def rising_speed(gait, position, velocity, facing, height):
+         return period/2, duty*period
+     time, contact = step(speed)
+     if contact >= time: return None
++    # Every step the hips also dip a little as the leg takes the landing.
++    dip = GRAVITY*(time-contact)/2*contact/2
++    if -gait.rise[0]-dip <= 0: return None      # (no lower than running at its highest)
+     leg = stance_leg(speed, height, gait.style)
+     level = running_level(gait, position, velocity, facing, height, braking(set_for(gait, velocity, facing, height), velocity, facing, height, gait.style), leg)
+-    # Every step the hips also dip a little as the leg takes the landing.
+-    low = -gait.rise[0]-level-GRAVITY*(time-contact)/2*contact/2
++    low = -gait.rise[0]-level-dip
+     if low <= 0: return None
+     while speed > 0:
+         time, contact = step(speed)
+diff --git a/body/shape.py b/body/shape.py
+index b9481ad..b510cb6 100644
+--- a/body/shape.py
++++ b/body/shape.py
+@@ -1,6 +1,7 @@
+ """The solid body: collision shapes, mass, and how hard each spot is."""
+ import functools
+ import math
++from utils import replace
+ from .maths import _bar, _cross, _smooth, _square, _unit
+ from .anatomy import (
+     AVERAGE_BUILD, AVERAGE_STATURE, FOOT, FOREARM_WITH_ARM, FORE_TAPER, GIRTH, LIMB_SPREAD, SHIN_INSIDE, SHIN_TAPER, SKULL, SLIMMER,
+@@ -37,11 +38,25 @@ def shin_inside(side, knee, ankle, boot, height):
+     return tuple(SHIN_INSIDE*height*(1 if side == 'right' else -1)*v for v in _cross(up, _unit(_square(toes, up))))
+ 
+ 
++def _arm_bones(joints, arm, hands, size):
++    shoulder, elbow, wrist = joints
++    return [_bar(arm, a, b, size[part][0], None, taper*size[part][0])
++            for a,b,part,taper in ((shoulder, elbow, 'upper', UPPER_TAPER), (elbow, wrist, 'fore', FORE_TAPER))
++            ]+[replace(z, radius=size['hand'][0]) for z in hands]
++
++
++def arm_bones(zones, height, mass, limbs=(1.,)*4):
++    """The arms and hands of ``bones`` alone."""
++    size = build(height, mass, limbs)
++    return tuple(bone for side in ('left', 'right') for bone in _arm_bones(
++        arm_joints(zones, side), next(z for z in zones if z.zone == side+'_arm'), [z for z in zones if z.zone == side+'_hand'], size))
++
++
+ def bones(zones, height, mass, limbs=(1.,)*4):
+     """A posed body's collision parts: a capsule round each bone, across the
+     body for the trunk's, as thick as its owner is. Boots keep their own
+     parts; a hand is its wrist until ``with_hands``."""
+-    from dataclasses import replace
++    from utils import replace
+     size = build(height, mass, limbs); by = {}
+     for z in zones: by.setdefault(z.zone, []).append(z)
+     out = []
+@@ -70,10 +85,7 @@ def bones(zones, height, mass, limbs=(1.,)*4):
+         top, end = ends(side, 'shin', .35, .78)
+         bone(by[side+'_shin'][0], top, tuple(e+i for e,i in zip(end, shin_inside(side, top, end, by[side+'_foot'], height))), 'shin', taper=SHIN_TAPER)
+         bone(by[side+'_thigh'][0], *thighs[side], 'thigh', taper=THIGH_TAPER)
+-        shoulder, elbow, wrist = arms[side]
+-        bone(by[side+'_arm'][0], shoulder, elbow, 'upper', taper=UPPER_TAPER)
+-        bone(by[side+'_arm'][0], elbow, wrist, 'fore', taper=FORE_TAPER)
+-        out.extend(replace(z, radius=size['hand'][0]) for z in by[side+'_hand'])
++        out.extend(_arm_bones(arms[side], by[side+'_arm'][0], by[side+'_hand'], size))
+     # From the hips up, between the three pairs the layout gives the trunk.
+     torso, chest = [z.centre for z in by['torso']], [z.centre for z in by['chest']]
+     levels = ((.55, torso[0], torso[2]), (.65, torso[1], torso[3]), (.76, *chest))
+diff --git a/body/springs.py b/body/springs.py
+index 1760b1d..61fbfe5 100644
+--- a/body/springs.py
++++ b/body/springs.py
+@@ -1,6 +1,6 @@
+ """Springing off the ground, hops and time in the air."""
+ import math
+-from dataclasses import replace
++from utils import replace
+ from utils import GRAVITY
+ from .maths import _smooth
+ from .stride import SPRING_TRAVEL, WALKS_IN, _running, gait_timing
+diff --git a/body/stance.py b/body/stance.py
+index fcbfac5..51017dd 100644
+--- a/body/stance.py
++++ b/body/stance.py
+@@ -1,4 +1,5 @@
+ """The leg on the ground: hip, knee and ankle through a step."""
++import functools
+ import math
+ from .anatomy import ANKLE_DORSIFLEXION, BOOT_SOLE, FOOT, HEEL_LIFTS, HIP, KNEE_FLEXION, SHIN, THIGH
+ from .boots import ankle_height, boot_parts
+@@ -80,6 +81,7 @@ def push_off_behind(speed, height, leg):
+     return upper*math.sin(thigh)+lower*math.sin(thigh+bend)
+ 
+ 
++@functools.lru_cache(maxsize=1024)
+ def stance_leg(speed, height, style=STYLE):
+     """Hip-to-ankle length of the stance leg at this speed's least knee bend."""
+     _, period, duty = gait_timing(speed, height, style)
+diff --git a/body/stride.py b/body/stride.py
+index 10f90c4..485da5e 100644
+--- a/body/stride.py
++++ b/body/stride.py
+@@ -1,6 +1,7 @@
+ """Stride numbers from speed: length, timing, ground contact, braking."""
++import functools
+ import math
+-from dataclasses import replace
++from utils import replace
+ from utils import GRAVITY
+ from .maths import _frame
+ from .anatomy import HIP
+@@ -67,6 +68,7 @@ RESCUE_SWING, LEG_SPEED = (.16, .27), 2.8
+ MAX_STEP_RATE = 5.
+ 
+ 
++@functools.lru_cache(maxsize=1024)
+ def _running(speed, height, style=None):
+     """0 walking, 1 once flight lasts a fifth of a step."""
+     _, period, duty = gait_timing(speed, height, style)
+@@ -96,6 +98,7 @@ def heading_style(style, velocity, facing):
+     return style if abs(style.reach-reach) < 1e-12 else replace(style, reach=reach)
+ 
+ 
++@functools.lru_cache(maxsize=1024)
+ def touchdown_share(speed, height, style=None):
+     """Share of a foot's contact travel done before the hip passes over it."""
+     if speed <= 0:
+@@ -110,6 +113,7 @@ def touchdown_share(speed, height, style=None):
+     return min(1., ahead*height/(duty*period*speed))
+ 
+ 
++@functools.lru_cache(maxsize=1024)
+ def push(lean, facing, speed, height, style=None):
+     """The body's horizontal acceleration over g, from its trunk lean."""
+     forward, left = _frame(facing)
+@@ -147,6 +151,7 @@ def contact_share(gait, side, velocity, facing, height):
+     return 1+_running(speed, height, gait.style)*BEND_CONTACT*(vx*y-vy*x)/speed*(1 if side == 'left' else -1)
+ 
+ 
++@functools.lru_cache(maxsize=1024)
+ def placement(lean, facing, velocity, height, style=None, brace=(0., 0.), rise=None):
+     """(x, y) shift of a landing foot for a body inclined by its push.
+ 
+@@ -186,6 +191,7 @@ def placement(lean, facing, velocity, height, style=None, brace=(0., 0.), rise=N
+     return tuple(s+min(1., speed)*(m-s) for s,m in zip(still, moving))
+ 
+ 
++@functools.lru_cache(maxsize=1024)
+ def gait_timing(speed, height, style=None):
+     """(stride length m, stride time s, duty factor) at a forward speed."""
+     hip = HIP*height
+diff --git a/body/style.py b/body/style.py
+index 58a8e01..1727282 100644
+--- a/body/style.py
++++ b/body/style.py
+@@ -35,6 +35,7 @@ class Style:
+     Each scales or replaces a value of the shared gait model, so it carries
+     through walking, running, sprinting, speeding up, braking and turning.
+     """
++    def __hash__(self): return hash((self.reach, self.stride, self.arm_width, self.hand_curl))
+     arm_swing: float = 1.         # shoulder swing range, times the norm
+     arm_asymmetry: float = 0.     # (left-right)/larger swing; positive: left swings more
+     walk_elbow: float = math.radians(35)
+diff --git a/body/trunk.py b/body/trunk.py
+index 6ccdee4..92e30d0 100644
+--- a/body/trunk.py
++++ b/body/trunk.py
+@@ -148,7 +148,7 @@ def spine(zones, height, facing, pelvis, turn, bend, gaze, upright=1.):
+     lies across the hips (its ``pelvis`` rotation and list), the ribs ``turn`` about
+     their own line, the back rounds by its share of the ``bend`` forward from
+     the hips, and the neck holds the head up and to its ``gaze`` (heading, down)."""
+-    from dataclasses import replace
++    from utils import replace
+     forward, left = ((*v, 0.) for v in _frame(facing))
+     torso = [z.centre for z in zones if z.zone == 'torso']
+     hips = tuple((a+b)/2 for a,b in zip(torso[0], torso[2])); up = trunk_axis(zones)
+diff --git a/movement/player.py b/movement/player.py
+index 9d429d1..31af236 100644
+--- a/movement/player.py
++++ b/movement/player.py
+@@ -1,8 +1,8 @@
+ """PhysicalPlayer: its state, and moving it through time. The rest of what it does is in the player_*.py files."""
+ import math
+ from body import LEG_FORCE, flight_time, in_flight, rising_speed, spring_carry, turned_over
+-from dataclasses import dataclass, replace
+-from utils import GRAVITY, clamp
++from dataclasses import dataclass, field
++from utils import GRAVITY, clamp, replace
+ from .support import GATHERS
+ from .pose import BodyPose, SPEED_EPSILON, TICK, step_facing
+ from .jump import Jump
+@@ -64,7 +64,8 @@ class PhysicalPlayer(Awareness, Balance, Footing, Springing, Falling, Striding):
+     swerve: tuple | None = None     # (PlayerIntent, until when) that takes it round something in its way
+     theatre: float = 0.     # how much it makes of a fall: 0 nothing, 1 all it can
+     spin: float = 0.        # rad/s to the left, as an off-centre hit turned it
+-    weight: tuple | None = None     # body.weigh of its pose, the centre from its position; None: not posed yet
++    # The Weight of its pose, which follows from all else about it; None: not posed yet.
++    weight: object | None = field(default=None, compare=False)
+     arms: tuple = (None,None)       # Reach meant for the left and right arm
+     hands: tuple = (None,None)      # Hand: what each is doing
+     side_on: float = 0.             # how far its hips are to turn from its heading to bar a body behind it, + left
+diff --git a/movement/player_awareness.py b/movement/player_awareness.py
+index d6ccc25..80103e1 100644
+--- a/movement/player_awareness.py
++++ b/movement/player_awareness.py
+@@ -1,7 +1,7 @@
+ """What a player sees, knows and steers clear of."""
+ import math
+ from body import HIP, KNEE_FLEXION, LEG_FORCE, SHIN, SIDES, gait_timing, hop_share, meeting_rise, spring_time, stance_left
+-from dataclasses import replace
++from utils import replace
+ from utils import GRAVITY
+ from .pose import body_frame
+ from .jump import HOP_SPARE
+diff --git a/movement/player_balance.py b/movement/player_balance.py
+index 53ab250..730eccf 100644
+--- a/movement/player_balance.py
++++ b/movement/player_balance.py
+@@ -1,7 +1,8 @@
+ """Weight, balance and how long knocks go unanswered."""
++import functools
+ import math
+ from body import BALL_BREADTH, FEET_STANDING, FOOT, HIP, SIDES, TRUNK_BALANCE, _on_the_spot, foothold, footing, weigh
+-from dataclasses import replace
++from utils import replace
+ from utils import GRAVITY
+ from .pose import body_frame
+ from .jump import JUMP_DIPS
+@@ -10,6 +11,24 @@ from .traits import (
+     STEP_AGILITY, STEP_TIME, STRENGTH, TURN_INERTIA)
+ 
+ 
++class Weight:
++    """What a pose weighs up to (body.weigh, its centre from ``position``),
++    worked out from its ``zones`` when somebody first asks: few ever are."""
++
++    def __init__(self, zones, position, height):
++        self.pose = zones,position,height
++
++    @functools.cached_property
++    def known(self):
++        zones,(px,py),height=self.pose; self.pose=None
++        (x,y,z),turn,level=weigh(zones(),height)
++        return (x-px,y-py,z),turn,level
++
++    def __getitem__(self, n): return self.known[n]
++
++    def __repr__(self): return repr(self.known)
++
++
+ class Balance:
+     """Part of PhysicalPlayer: weight, balance and how long knocks go unanswered."""
+ 
+@@ -81,12 +100,10 @@ class Balance:
+         return self.weight[2] if self.poised else OWN_INERTIA*self.height**2
+ 
+     def weighed(self, zones):
+-        """This player as its pose weighs up. What turns it is not lost as its
+-        limbs come in or go out: it turns faster or slower."""
+-        (x,y,z),turn,level=weigh(zones,self.height)
+-        was=self.turn_inertia
+-        after=replace(self,weight=((x-self.position[0],y-self.position[1],z),turn,level))
+-        return replace(after,spin=self.spin*was/after.turn_inertia) if self.spin and self.poised else after
++        """This player as its pose, whose parts ``zones()`` gives, weighs up. What turns
++        it is not lost as its limbs come in or go out: it turns faster or slower."""
++        after=replace(self,weight=Weight(zones,self.position,self.height))
++        return replace(after,spin=self.spin*self.turn_inertia/after.turn_inertia) if self.spin and self.poised else after
+ 
+     @property
+     def latency(self):
+diff --git a/movement/player_falls.py b/movement/player_falls.py
+index 4d770d6..8935b37 100644
+--- a/movement/player_falls.py
++++ b/movement/player_falls.py
+@@ -2,7 +2,7 @@
+ import math
+ import random
+ from body import _rate, gait_foot, left_at, pelvis_drop
+-from dataclasses import replace
++from utils import replace
+ from utils import GRAVITY, clamp
+ from .pose import ease
+ from .dive import (
+diff --git a/movement/player_footing.py b/movement/player_footing.py
+index b01c621..3127a24 100644
+--- a/movement/player_footing.py
++++ b/movement/player_footing.py
+@@ -1,7 +1,7 @@
+ """What the boots can push and hold, and answering a push."""
+ import math
+ from body import LEG_FORCE, SIDES, catch_foot, foothold, knocked, leg_bears, _on_the_spot
+-from dataclasses import replace
++from utils import replace
+ from utils import GRAVITY
+ from .pose import body_frame
+ from .stepping import turf_grip
+diff --git a/movement/player_jumps.py b/movement/player_jumps.py
+index 899024d..3f07936 100644
+--- a/movement/player_jumps.py
++++ b/movement/player_jumps.py
+@@ -1,7 +1,7 @@
+ """Getting ready for a jump and leaving the ground."""
+ import math
+ from body import SIDES, STEP_PACE, WALKS_IN, gait_timing, running_spring, spring_time, springs_from, stance_left, step_pace
+-from dataclasses import replace
++from utils import replace
+ from utils import GRAVITY
+ from .support import GATHERS
+ from .pose import TICK
+diff --git a/movement/player_strides.py b/movement/player_strides.py
+index 5e5dfc0..fe20430 100644
+--- a/movement/player_strides.py
++++ b/movement/player_strides.py
+@@ -1,7 +1,7 @@
+ """Carrying the stride and arms along with the movement."""
+ import math
+ from body import THIGH, _rate, _settle, foot_point, jump_arms, landed_short, pelvis_drop, steady_gait, step_gait, within_reach
+-from dataclasses import replace
++from utils import replace
+ from utils import GRAVITY
+ from .pose import body_frame
+ from .jump import AIR_FULL, HOP_ARMS
+@@ -144,14 +144,14 @@ class Striding:
+                        pressed=self.sway is not None, startled=startled, slow=self.step_slowness, heading=heading,
+                        turning=math.remainder(after.facing-self.facing,math.tau)/(end-start),
+                        floats=self._floats(start),pace=self._gathers(start)[0],wants=wants,
+-                       moves_to=tuple(o+v/self.topples[0] for o,v in zip(self.offset or (0.,0.),after.state[2:])))
++                       moves_to=lambda: tuple(o+v/self.topples[0] for o,v in zip(self.offset or (0.,0.),after.state[2:])))
+         after=replace(after, gait=gait)
+         if after.jump is not None and start<after.jump.launched_at and was.hop and len(was.hop)==2 and (gait.hop is None or len(gait.hop)>2):
+             # Its feet are off the turf: the jump is what they gave it.
+             after=replace(after,jump=replace(after.jump,launched_at=end,speed=gait.rise[1],push=(0.,0.),given=(0.,)*4) if gait.hop else None)
+-        _,rate=self.topples
+         tripped=any(getattr(was,side).caught is not None and getattr(gait,side).lift is None for side in ('left','right'))
+-        short=landed_short(was,gait,*pose,end,rate) if tripped or after.sway is not None else None
++        if tripped or after.sway is not None: rate=self.topples[1]; short=landed_short(was,gait,*pose,end,rate)
++        else: short=None
+         if tripped:
+             # Landing short of where it was to hold the body up is so much
+             # velocity still to get under (XcoM, Hof 2005).
+diff --git a/movement/stepping.py b/movement/stepping.py
+index 611341f..d39cdfb 100644
+--- a/movement/stepping.py
++++ b/movement/stepping.py
+@@ -1,7 +1,9 @@
+ """Running, turning and stopping; predicting where a player can get to."""
++import functools
+ import math
+ import zlib
+-from dataclasses import dataclass, replace
++from dataclasses import dataclass
++from utils import replace
+ from utils import clamp
+ from .pose import SPEED_EPSILON, body_frame, step_facing, yaw_rate_limit
+ from .traits import PATCHES, STEP_TIME
+@@ -340,6 +342,7 @@ def _movement_samples(state,facing,active,pending,time,arrival,*,dt=1/240,**limi
+             yield end,state,facing,active
+ 
+ 
++@functools.lru_cache(maxsize=16384)
+ def predict_player_movement(state,facing,active,pending,time,arrival,*,dt=1/240,**limits):
+     """Return the executable pose at an absolute time, without changing live state."""
+     for _,state,facing,active in _movement_samples(state,facing,active,pending,time,arrival,dt=dt,**limits):
+diff --git a/physics/__init__.py b/physics/__init__.py
+index 40ca797..795fcaf 100644
+--- a/physics/__init__.py
++++ b/physics/__init__.py
+@@ -33,7 +33,7 @@ from .falling import (
+     FALLEN_SHINS, SHIN_DROP, LEG_DROP, NECK, SAVES, SAVES_CLEAR, TUCKS, TUCKED, CURLED, NURSED, nursing, lying_leg, fall_shift,
+     fall_frame, round_front, fall_arms, tucked_head, slide_turn, dive_points, limb_sizes)
+ from .zones import (
+-    foot_points, part_near, body_parts, _upright_body_zones, hands_led, grounded_shift, dive_zones, with_gait, gait_feet, body_zones,
++    foot_points, part_near, body_parts, _upright_body_zones, hands_led, grounded_shift, dive_zones, with_gait, gait_feet, body_zones, arms_alone,
+     closing_speed)
+ from .dives import takeoff_jump, build_dive
+ from .touch import RELEASE_TOLERANCE, still_touching, overlapping, still_struck, consume_deliberate, swept_bodies
+diff --git a/physics/arms.py b/physics/arms.py
+index 2cdd577..319a51e 100644
+--- a/physics/arms.py
++++ b/physics/arms.py
+@@ -2,7 +2,7 @@
+ import math
+ from ball import nearest_part, room
+ from body import FOREARM, FORE_TAPER, STYLE, TRUNK_ROTATION, UPPER_ARM, WRIST_OFF, _settle, arm_joints, build, footing, in_front, trunk_turn
+-from dataclasses import replace
++from utils import replace
+ from movement import ARM_EFFORT, ARM_PULL, ARM_PUSH, HAND_GRIP, Hand, READY, Reach, STOPS, body_frame
+ from utils import GRAVITY, clamp
+ from .constants import ARM_SPEED, FORCE_RATE, LIMB_STIFFNESS, SLIP, TOUCH, YIELDING
+diff --git a/physics/carry.py b/physics/carry.py
+index 9ad05a9..2b353d4 100644
+--- a/physics/carry.py
++++ b/physics/carry.py
+@@ -1,7 +1,7 @@
+ """Planning touches on the ball while carrying it."""
+ import math
+ from ball import BALL_RADIUS, FootControl, LimbSweep, PHYSICS_DT, effective_mass_range, forecast_ball, player_contact_restitution, room
+-from dataclasses import replace
++from utils import replace
+ from movement import Dive, body_frame
+ from utils import GRAVITY
+ from . import settings
+diff --git a/physics/contacts.py b/physics/contacts.py
+index b7b98dc..86e7857 100644
+--- a/physics/contacts.py
++++ b/physics/contacts.py
+@@ -1,8 +1,9 @@
+ """Player against player: pushes, trips and knocks (press_players)."""
++import functools
+ import math
+ from ball import BALL_RADIUS, EFFECTIVE_MASS_RANGES, FootControl, PHYSICS_DT, along_bone, effective_mass_range, part_at, thick
+ from body import BONE, FOOT, HIP_JOINT, LEAN_TIME, _settle, firmness, shoulders_turn, swung
+-from dataclasses import replace
++from utils import replace
+ from itertools import combinations
+ from movement import HURTFUL, HURTS, READY, body_frame
+ from utils import GRAVITY, clamp
+@@ -11,11 +12,17 @@ from .constants import (
+     BENDS, BRUSH, CAUGHT, CLOTH_GRIP, CONTACT_DAMPING, CONTACT_STIFFNESS, GIVES, GIVE_BACK, GIVE_MOST, GIVE_SPEED, LIMB_STIFFNESS,
+     SETTLED_DEPTH, SKIN_GRIP, SQUASH, SWEPT_MASS)
+ from .falling import _in_frame, on_bone, slide_turn
+-from .zones import body_parts, body_zones, part_near, with_gait
++from .zones import arms_alone, body_parts, body_zones, part_near, with_gait
+ from .touch import RELEASE_TOLERANCE, swept_bodies
+ from .arms import SIDE_ON_TIME, leans_in, turns_to_bar, use_arms
+ from .hands import ON_BALL, fronts, look_round, use_neck, use_wrists
+ 
++def posed_once(posed, player, key, time):
++    """That player's body this tick, built the first time somebody asks."""
++    if key not in posed: posed[key]=body_zones(key,player,time)
++    return posed[key]
++
++
+ def touching_companions(event, players, limits, time_origin):
+     """Other body zones touching the ball at a contact instant, excluded ones too.
+ 
+@@ -343,6 +350,8 @@ class Press:
+ 
+     def __init__(self, players, time, dt, before, limits, ball):
+         self.players = players
++        # Those on their feet as they came into the tick, whatever it does to them.
++        self.came = {key:replace(player,bent=None,weight=None) for key,player in players.items() if player.gait is not None and player.dive is None} if settings.CONNECTED_LEG_GEOMETRY else {}
+         self.time = time
+         self.dt = dt
+         self.before = before
+@@ -354,9 +363,13 @@ class Press:
+ 
+     def zones(self, key):
+         # What bends out of the way is part of how deep the two are pressed.
+-        if key not in self.posed: self.posed[key]=body_zones(key,replace(self.players[key],bent=None),self.time)
++        if key not in self.posed: self.posed[key]=body_zones(key,self.came.get(key) or replace(self.players[key],bent=None),self.time)
+         return self.posed[key]
+ 
++    def arms(self, key):
++        """Its arms, for which nobody near needs the rest of it."""
++        return arms_alone(key,self.came[key],self.time) if key in self.came and key not in self.posed else self.zones(key)
++
+     def body(self, key):
+         if key not in self.bodies: self.bodies[key]=body_parts(self.players[key],self.zones(key))
+         return self.bodies[key]
+@@ -550,7 +563,7 @@ class Press:
+         """Each body answers all its pushes at once."""
+         out={}
+         for key,player in self.players.items():
+-            joints=self.zones(key); player=leans_in(key,player,self.players)
++            joints=self.arms(key); player=leans_in(key,player,self.players)
+             if key in self.pushes or key in self.caught or player.sway is not None: player=replace(player.pushed(self.pushes.get(key,()),self.time,self.dt,self.caught.get(key,())),awaited=self.ready.get(key,(0.,0.)))
+             elif key in self.awaited or any(player.awaited): player=replace(player,awaited=self.awaited.get(key,(0.,0.)))
+             if key in self.turned or player.squared:
+@@ -569,7 +582,7 @@ def press_players(players, time, dt, before, limits, ball=None):
+     ago, ``ball`` where the ball is."""
+     press = Press(players, time, dt, before, limits, ball)
+     # Each as its pose weighs up now: what the pushes on it turn and tip.
+-    press.players={key:player.weighed(press.zones(key)) if settings.CONNECTED_LEG_GEOMETRY and player.gait is not None and player.dive is None else player for key,player in press.players.items()}
++    press.players={key:player.weighed(functools.partial(posed_once,press.posed,press.came[key],key,time)) if key in press.came else player for key,player in players.items()}
+     press.turn_in_the_air()
+     press.press_pairs()
+     press.use_arms()
+diff --git a/physics/dives.py b/physics/dives.py
+index 0663282..779b774 100644
+--- a/physics/dives.py
++++ b/physics/dives.py
+@@ -2,7 +2,7 @@
+ import math
+ from ball import PHYSICS_DT, standing_contact_zones
+ from body import rests_at
+-from dataclasses import replace
++from utils import replace
+ from movement import Dive, Jump, TAKEOFF, plan_takeoff
+ from utils import GRAVITY
+ from . import settings
+diff --git a/physics/duel.py b/physics/duel.py
+index 9039ac9..d026c43 100644
+--- a/physics/duel.py
++++ b/physics/duel.py
+@@ -1,7 +1,7 @@
+ """A ground duel from start to finish."""
+ import math
+ from ball import DEFAULT_SURFACE
+-from dataclasses import replace
++from utils import replace
+ from movement import resolve_player_normal_contact
+ from . import settings
+ from .zones import body_zones
+diff --git a/physics/falling.py b/physics/falling.py
+index 803a397..3fec1e2 100644
+--- a/physics/falling.py
++++ b/physics/falling.py
+@@ -2,7 +2,7 @@
+ import math
+ from ball import PHYSICS_DT
+ from body import SHIN, SHOULDER, STYLE, THIGH, WRIST_OFF, _unit, bones, rests_at, trunk_axis
+-from dataclasses import replace
++from utils import replace
+ from movement import ARM_SAVE, FALL_DROP, TOPPLED, body_frame, ease
+ from utils import clamp
+ 
+diff --git a/physics/frame.py b/physics/frame.py
+index c33e6de..4cce481 100644
+--- a/physics/frame.py
++++ b/physics/frame.py
+@@ -2,7 +2,8 @@
+ import math
+ from ball import BallState, boundary_restart
+ from collections.abc import Mapping
+-from dataclasses import dataclass, replace
++from dataclasses import dataclass
++from utils import replace
+ from movement import PhysicalPlayer
+ from types import MappingProxyType
+ 
+diff --git a/physics/hands.py b/physics/hands.py
+index 0f4359d..f8a24ec 100644
+--- a/physics/hands.py
++++ b/physics/hands.py
+@@ -2,7 +2,7 @@
+ import math
+ from ball import BALL_RADIUS, FootControl
+ from body import EYES, NECK_EASY, NECK_LOOKS, SPINE_TWIST, STYLE, _settle, arm_joints, lay_hand, move_wrist
+-from dataclasses import replace
++from utils import replace
+ from movement import body_frame
+ from utils import clamp
+ 
+diff --git a/physics/keeper.py b/physics/keeper.py
+index 2822497..259a6a0 100644
+--- a/physics/keeper.py
++++ b/physics/keeper.py
+@@ -1,7 +1,7 @@
+ """The goalkeeper."""
+ import math
+ from ball import BALL_RADIUS, DEFAULT_SURFACE, FootControl, PHYSICS_DT, forecast_ball, in_box, room
+-from dataclasses import replace
++from utils import replace
+ from movement import body_frame, push_reach, push_speed
+ from .zones import body_zones
+ from .dives import build_dive, takeoff_jump
+diff --git a/physics/possession.py b/physics/possession.py
+index 73c8b2b..d83d36a 100644
+--- a/physics/possession.py
++++ b/physics/possession.py
+@@ -4,7 +4,7 @@ from ball import (
+     BALL_RADIUS, DEFAULT_SURFACE, FootControl, GROUND_REST_SPEED, PHYSICS_DT, foot_anchor, in_box, player_contact_response,
+     player_contact_restitution, room)
+ from body import firmness, rebound
+-from dataclasses import replace
++from utils import replace
+ from movement import body_frame
+ from utils import GRAVITY
+ from . import settings
+diff --git a/physics/reach.py b/physics/reach.py
+index 3d6e9fe..0f0599e 100644
+--- a/physics/reach.py
++++ b/physics/reach.py
+@@ -4,7 +4,7 @@ from ball import (
+     BALL_RADIUS, BodyControl, DEFAULT_SURFACE, FootControl, LimbSweep, PHYSICS_DT, forecast_ball, nearest_part, room,
+     standing_contact_zones)
+ from body import STUD_TIP
+-from dataclasses import replace
++from utils import replace
+ from movement import TAKEOFF, body_frame, jump_height
+ from utils import GRAVITY, clamp
+ from . import settings
+diff --git a/physics/sole.py b/physics/sole.py
+index 86efaec..ecd7eee 100644
+--- a/physics/sole.py
++++ b/physics/sole.py
+@@ -2,7 +2,7 @@
+ import math
+ from ball import BALL_RADIUS, FootControl, PHYSICS_DT, effective_mass_range, forecast_ball, player_contact_restitution, room
+ from body import ANKLE
+-from dataclasses import replace
++from utils import replace
+ from movement import body_frame
+ from . import settings
+ from .zones import body_zones, foot_points
+diff --git a/physics/steering.py b/physics/steering.py
+index a236afc..74043dd 100644
+--- a/physics/steering.py
++++ b/physics/steering.py
+@@ -3,7 +3,7 @@ import math
+ from ball import (
+     BALL_MASS, BALL_RADIUS, BallState, LimbSweep, PHYSICS_DT, foot_anchor, forecast_ball, ground_launch_speed, ground_run, room,
+     standing_contact_zones)
+-from dataclasses import replace
++from utils import replace
+ from movement import BodyPose, PlayerIntent
+ from .zones import body_zones, foot_points
+ 
+diff --git a/physics/sweeps.py b/physics/sweeps.py
+index 01e98d6..0a53e75 100644
+--- a/physics/sweeps.py
++++ b/physics/sweeps.py
+@@ -2,7 +2,7 @@
+ import math
+ from ball import LimbSweep, PHYSICS_DT, standing_contact_zones
+ from body import BOOT_SOLE
+-from dataclasses import replace
++from utils import replace
+ from movement import BodyPose, body_frame
+ from . import settings
+ from .falling import HIP_CENTRE
+diff --git a/physics/tackles.py b/physics/tackles.py
+index 0a5dbf0..036cab8 100644
+--- a/physics/tackles.py
++++ b/physics/tackles.py
+@@ -3,7 +3,7 @@ import math
+ from ball import (
+     BALL_RADIUS, DEFAULT_SURFACE, FootControl, LimbSweep, PHYSICS_DT, ROLLING_SHARE, air_drag, forecast_ball, room, swept_contact)
+ from body import FOOT, HIP
+-from dataclasses import replace
++from utils import replace
+ from movement import Dive, body_frame
+ from utils import GRAVITY, clamp
+ from .falling import HOOK_DRAW, HOOK_PART, HOOK_ROOM, HOOK_SIDE, HOOK_TURN, HOOK_WIDE, HURDLE_FROM, LUNGE_PUSH, SLIDE_TRUNK, SLIDE_WAIT
+diff --git a/physics/zones.py b/physics/zones.py
+index f62c880..1efde2e 100644
+--- a/physics/zones.py
++++ b/physics/zones.py
+@@ -3,10 +3,10 @@ import math
+ import zlib
+ from ball import BALL_RADIUS, BodyControl, FootControl, along_bone, part_at, standing_contact_zones
+ from body import (
+-    ANKLE_PLANTARFLEXION, BOOT_SOLE, FOOT, FOREARM, HIP, HIP_JOINT, STUD_TIP, UPPER_ARM, WRIST_OFF, ankle_height, arm_swing, bones,
++    ANKLE_PLANTARFLEXION, BOOT_SOLE, FOOT, FOREARM, HIP, HIP_JOINT, STUD_TIP, UPPER_ARM, WRIST_OFF, ankle_height, arm_bones, arm_swing, bones,
+     bounded_lean, build, connected_arms, connected_leg, current_pelvis, foot_yaw, gait_foot, in_front, movement_style, pelvis_drop,
+     shoulder_joint, shoulders_turn, spine, steady_gait, trunk_tilt, trunk_turn, with_hands)
+-from dataclasses import replace
++from utils import replace
+ from movement import BodyPose, ballistic_vertical, body_frame
+ from utils import clamp
+ from . import settings
+@@ -260,13 +260,22 @@ def gait_feet(zones,player,time,include_control,neutral):
+ 
+ 
+ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
++    return _body_zones(key,player,time,include_control=include_control,turned=turned,wanted=wanted)
++
++
++def arms_alone(key,player,time):
++    """The arms and hands of one who is up, just as ``body_zones`` has them, without the rest."""
++    return _body_zones(key,player,time,arms_only=True)
++
++
++def _body_zones(key,player,time,*,include_control=True,turned=True,wanted=False,arms_only=False):
+     # A jump holds the body only while it is in the air; a gait carries that itself.
+     if player.jump is not None and (settings.CONNECTED_LEG_GEOMETRY and player.gait is not None or not player.airborne(time)): player=replace(player,jump=None)
+     zones = _upright_body_zones(key,player,time,include_control=include_control)
+     if settings.CONNECTED_LEG_GEOMETRY:
+         command=player.control
+         neutral = (_upright_body_zones(key,player,time,include_control=False)
+-                   if include_control and command is not None and command.ready_at<=time<command.end_at
++                   if include_control and command is not None and command.ready_at<=time<command.end_at and not arms_only
+                    else zones)
+         forward,right,_=body_frame(player.facing)
+         ground=player.jump.sample(time)[0] if player.jump else 0.
+@@ -277,7 +286,7 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
+             # The folded leg lies on its outside, knee out.
+             side,out='right' if player.dive.lead=='left' else 'left',player.dive.laid_out(time)
+             knees[side]=tuple((1-out)*f+out*(1 if side=='right' else -1)*r for f,r in zip(forward,right))
+-        if player.gait is not None:
++        if player.gait is not None and not arms_only:
+             zones,yaws,pitches = gait_feet(zones,player,time,include_control,neutral)
+         # Laid out, the turf is no longer under its soles.
+         if player.dive is not None and player.dive.lead: ground-=player.dive.laid_out(time)*FOOT*player.height
+@@ -287,7 +296,7 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
+             held=max(0.,1-5*dive.laid_out(time))
+             fallen=over*sum(a*b for a,b in zip(forward,dive.direction)),held,dive.loose(time)
+         tilt=current_pelvis(player.gait,math.hypot(*player.stride_velocity),player.height)[1] if player.gait is not None and player.dive is None else 0.
+-        for side in ("left", "right"):
++        for side in () if arms_only else ("left", "right"):
+             yaw=yaws.get(side)
+             zones = connected_leg(zones,neutral,side,forward,ground=ground,
+                                   foot_forward=None if yaw is None else (math.cos(yaw),math.sin(yaw),0.),
+@@ -336,11 +345,11 @@ def body_zones(key,player,time,*,include_control=True,turned=True,wanted=False):
+         aside={side:_from_frame(player.facing,v) for side,v in zip(('left','right'),player.aside) if v}
+         zones = connected_arms(zones,upper,swing,reach,aside)
+         if fallen: zones=tucked_head(zones,player,time)
+-    if settings.CONNECTED_LEG_GEOMETRY: zones=bones(zones,player.height,player.mass,limb_sizes(player))
++    if settings.CONNECTED_LEG_GEOMETRY: zones=(arm_bones if arms_only else bones)(zones,player.height,player.mass,limb_sizes(player))
+     def handed(zones):
+         if not settings.CONNECTED_LEG_GEOMETRY: return zones
+         return with_hands(zones,player.height,body_frame(player.facing)[0],player.wrists)
+-    if not turned: return handed(zones)
++    if arms_only or not turned: return handed(zones)
+     zones=dive_zones(zones,player,time)
+     if player.bent:
+         # Bent at the waist: hips stay, the belly goes half as far as the chest.
+diff --git a/utils.py b/utils.py
+index d3f0902..5c5c569 100644
+--- a/utils.py
++++ b/utils.py
+@@ -3,3 +3,11 @@ GRAVITY=9.81
+ def clamp(x,a,b): return max(a,min(b,x))
+ def mean(xs): return sum(xs)/max(1,len(xs))
+ 
++
++def replace(thing, **changes):
++    """dataclasses.replace for a frozen dataclass, checks and all, by copying its fields at once."""
++    new=object.__new__(type(thing)); fields=new.__dict__
++    fields.update(thing.__dict__); known=len(fields); fields.update(changes)
++    if len(fields)!=known: raise TypeError(f'{type(thing).__name__} has no such field: {changes.keys()-thing.__dict__.keys()}')
++    if hasattr(new,'__post_init__'): new.__post_init__()
++    return new
