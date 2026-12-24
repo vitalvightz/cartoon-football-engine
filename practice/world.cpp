@@ -2,6 +2,7 @@
 #include <chrono>
 #include <cstring>
 #include "world.hpp"
+#include "mind/worth.hpp"
 
 namespace pitch {
 using namespace mind;
@@ -253,5 +254,10 @@ void pitch_read(void* p, Frame* f, Thought* t, Event* e) { World* w = (World*)p;
 void pitch_free(void* p) { delete (World*)p; }
 void legs(double* s, double* facing, const Limits* l, double tx, double ty, const double* watch, double dt, int n) { for (int i = 0; i < n; i++) step_legs(s, *facing, *l, tx, ty, l->top, watch, dt); }
 void capacity(const Attributes* a, Limits* l) { *l = fresh(*a); }
+// What the brain makes of one moment: men[22] as x, y, vx, vy, the side with the ball first, attacking x = 105. out: its worth in goals, the chance the ball is lost soon.
+void moment_worth(const float* men, int holder, float* out) {
+    mind::Scene s{}; for (int i = 0; i < mind::ALL; i++) { s.x[i] = men[4*i]; s.y[i] = men[4*i+1]; s.vx[i] = men[4*i+2]; s.vy[i] = men[4*i+3]; }
+    s.holder = holder; s.ball_x = s.x[holder]; s.ball_y = s.y[holder]; s.safe = false; s.late = 0; mind::Moment m; m.imagine(s, mind::Taste{1, 0}); out[0] = m.worth(); out[1] = m.loses();
+}
 void ball_runs(Ball* b, double dt, int n) { for (int i = 0; i < n; i++) step_ball(*b, dt); }
 }

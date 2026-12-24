@@ -1,63 +1,66 @@
 # Layer 2 on the practice pitch: results
 
-24 December 2026, second version. Two sides of eleven, 4-3-3, everyone rated 75, unless a row says otherwise. Simple bodies, so this is **evidence
+24 December 2026, third version. Two sides of eleven, 4-3-3, everyone rated 75, unless a row says otherwise. Simple bodies, so this is **evidence
 about thinking, not proof about the finished game**. ± is twice the standard error. Shots, goals and km are scaled to 90 minutes with the ball always in play.
 
 ## The short version
 
-**This version is not better than the first one overall.** Several real faults are fixed and players move more like real ones, but the side without the
-ball protects its goal worse, so there are too many shots and goals. One overall score of the distance from real football (lower is closer), on four
-sets of seeds neither version was set by, 32 runs of two minutes each:
+**Defending is better, not fixed, and the pitch as a whole is no nearer real football than before.** With new defending knowledge in the brain (delay, pressure, not diving in; see 2.2 in
+`docs/PLAYER_INTELLIGENCE_2_TEAM.md`) there are a third to a half fewer shots. But **five of the six defending checks still fail**, and passing got slightly worse.
 
-| Seeds from | First version | This version |
-|---|---|---|
-| 30001 | .256 | .391 |
-| 40001 | .259 | .363 |
-| 50001 | .306 | .333 |
-| 60001 | .293 | .332 |
+One overall score of the distance from real football (lower is closer), 32 runs of two minutes each, on seeds no version was set by:
 
-The score is a plain average over 22 measures, chosen by hand. It is a guide only: a game that has stalled can score well.
+| Seeds from | First version | Second | This, the third |
+|---|---|---|---|
+| 180001 | .308 | .314 | .353 |
+| 190001 | .287 | .360 | .336 |
 
-It is kept because its parts are measured, not guessed, and because it shows where the fault is. The first version is commit `0b16ddd`.
+One better, one worse than the second: no clear change. The first still scores best. The score is a plain average over 22 measures, chosen by hand, and a game that
+has stalled can score well, so it is a guide only. The versions are commits `0b16ddd` and `ccf8458`, and this one.
+
+## The defending checks
+
+The ranges are the lowest and highest of seven real matches, written in `experiments.py` before the final run. 64 runs on fresh seeds.
+
+| | Real | Second version | This version | |
+|---|---|---|---|---|
+| Nearest defender is goal side of the ball | .77 to .85 | .56 | .61 ±.04 | **no** |
+| Somebody within 5 m in front, ball 15 to 35 m out | .54 to .61 | .26 | .25 ±.04 | **no** |
+| Ball comes on with somebody in front, km/h | .4 to 3.3 | 10.5 | 6.7 ±5.0 | **no** |
+| Ball comes on with nobody in front, km/h | 8.4 to 12.1 | 13.8 | 8.9 ±2.2 | yes |
+| Defenders goal side, ball 20 to 45 m out | 5.3 to 5.9 | 3.0 | 3.0 ±.3 | **no** |
+| The same, 6 s and more after losing it | 4.9 to 6.2 | 1.9 | 2.4 ±.1 | **no** |
 
 ## Beside real football
 
-Real: seven German first and second division matches (`real.py`). Fresh seeds, 48 runs.
+Real: seven German first and second division matches (`real.py`). 96 fresh runs of each version, same seeds.
 
-| | Real | First version | This version |
+| | Real | Second version | This version |
 |---|---|---|---|
 | **Closer now** | | | |
-| Wide / long without the ball, m | 36.8 / 32.7 | 42.0 / 41.6 | 34.4 / 33.0 |
-| Long with the ball, m | 35.6 | 41.1 | 35.3 |
-| Keeps going his way for 2.4 s at 18 to 25 km/h, m | 10.8 | 6.9 | 10.0 |
-| Changes of side an hour | 268 | 349 | 243 |
-| Tackles won (real: 26 tried) / men beaten (real: 13) | | 84 / 108 | 33 / 53 |
+| Shots / goals a side | 20 / 2.1 | 51 / 10.3 | 27 / 6.6 |
+| Men beaten (real: 13) | | 51 | 38 |
+| Wide with the ball, m | 46.0 | 42.0 | 42.9 |
+| Back line, ball in the middle third, m | 36.0 | 39.8 | 38.6 |
 | **Further away now** | | | |
-| Wide with the ball, m | 46.0 | 47.6 | 41.8 |
-| Defenders goal side of a man running with it | 4.8 | 4.0 | 2.7 |
-| Km over 20 km/h | 1.45 | 1.3 | 2.9 |
-| Carries over 25 m, an hour | 4.9 | 4.6 | 16.1 |
-| Passes a side | 680 | 683 | 494 |
-| Passes that come off | .78 | .80 | .72 |
-| Shots / goals a side | 20 / 2.1 | 27 / 9.4 | 52 / 16 |
+| Passes a side | 680 | 501 | 439 |
+| Passes that come off | .78 | .72 | .70 |
+| Nearest defender to the ball, m | 5.7 | 6.1 | 7.9 |
+| Changes of side an hour | 268 | 230 | 195 |
+| Long without the ball, m | 32.7 | 33.0 | 31.6 |
+| **About the same, still wrong** | | | |
+| Km over 20 km/h | 1.45 | 2.6 | 2.6 |
+| Carries over 25 m, an hour | 4.9 | 12.1 | 10.2 |
 
-**The shape rows are not proof.** The places players are told to aim for were set from these same seven matches, so matching them only shows that players
-go where they are told. With the ball the places were also made a little wider than real lines are, to bring the whole side nearer to real width.
+**The shape rows are not proof.** The places players are told to aim for were set from these same seven matches. With the ball they were made a little wider than real lines are.
 
-## Why there are too many goals: defenders hold their place while the danger is behind them
+## What was wrong with the defending, and what still is
 
-When a shot is taken, only 1.1 of the ten outfield defenders are nearer their goal than the ball is. On 48 fresh runs:
-
-| | Goal side, ball 20 to 45 m out | Goal side at a shot | Shots | Goals | Passes |
-|---|---|---|---|---|---|
-| Real | 5.3 ±.3 | not measured | 20 | 2.1 | 680 |
-| As it is | 2.9 ±.3 | 1.1 | 54 | 10 | 495 |
-| His place matters a quarter as much | 4.7 ±.4 | 3.3 | 31 | 5 | 354 |
-| Running costs nothing | 3.5 ±.1 | 1.4 | 43 | 6 | 532 |
-
-So it is mostly what they **value**, and only a little unwillingness to run. Turning that one weight down was **not** kept: it was picked after seeing
-results, and it costs passes. A likely cause, not yet tested: the pull of a man's place grows with what the attack looks worth, so when danger rises the
-pull rises with it and never loses.
+- **Fixed: the pull of a man's place grew with the danger,** so when he was needed most he was held hardest. My mistake in the second version. Now it is priced by an ordinary attack.
+- **Fixed: a lunge was judged over a shorter time than a run,** so diving in looked cheap.
+- **Fixed: standing in front of a man, or closing him, was worth almost nothing** to a defender. Both are now worth what they did in real matches.
+- **Open: the man on the ball is still free too often.** Turning down the pull of his place makes the nearest man close him at a real speed, but the shape goes.
+  The likely answer is a mate who covers behind him (3.1). Not proved.
 
 ## The experiments
 
@@ -65,25 +68,25 @@ What each should show was written in `experiments.py` before it ran, and has not
 
 | Expected | Came out | |
 |---|---|---|
-| Slides over .2 m for each metre of the ball | .29 (real .41) | yes |
-| No drift, turning or stretching in ten minutes | turned .1 then −.2 degrees, size 1.14 and 1.14, likeness .97 and .97 | yes |
-| 27 to 41 m long without the ball | 32.6 ±.8 | yes |
-| Higher dial, higher back line | 38.4, 40.9, 43.9 m (±2) | yes, but a smaller difference than before (23, 31, 35), and high even for a deep block |
-| All-out highest and widest | 44.4 m and 44.5 m wide, level with keep-ball on width (44.1) | partly |
-| Counter defends deepest | 38.5 ±2.0 against 38.7 for balanced | **no** |
-| Keep-ball passes most and shortest | 546; all-out 563 | **no** |
-| Fewest shots against a deep block | 50, 47, 66 (±15 to 21) from deep to high | **no** clear difference |
-| About 40 m wide without the ball, 52 with | 35 and 41. Real is 37 and 46, so the expectation was too wide | **no** |
-| Covering: neighbours close the gap by over 1 m | 22.3 ±.7 with him gone, 22.4 ±.6 with him there | **no** |
-| Runs go away from the ball, more when a marker will follow | .16 ±.03 with that belief, .20 ±.03 without | **no**: the first version's small effect did not come back |
-| Markers are pulled along | .56 ±.04 of the way | yes |
-| Seeing everything helps | passes .77 ±.05 against .73 ±.05 | no clear difference |
-| Losing your voice hurts | .74 against .73 | **no** |
-| Tired sides cover less ground, slide less, keep shape worse | 11.6 km against 14.2; the rest the same | partly |
-| A new system spoils the shape | 42 m wide against 35 | yes |
-| Better players keep it more, win it back sooner, score more | 85s: 89 shots against 17; the ball .50 each; back in 11.7 s against 11.4 | partly |
-| Equal sides share the ball | .49 ±.03 | yes |
-| About 12 shots and 1.4 goals a side | **58 ±10 and 13.1 ±4.5** | **no** |
+| Slides over .2 m for each metre of the ball | .30 (real .41) | yes |
+| No drift, turning or stretching in ten minutes | turned 0 then .3 degrees, size 1.13 and 1.13, likeness .97 and .98 | yes |
+| 27 to 41 m long without the ball | 32.3 ±.9 | yes |
+| Higher dial, higher back line | 35.8, 38.6, 43.0 m (±2 to 3) | yes, but high even for a deep block |
+| All-out highest and widest | 44.1 m and 44.8 m wide, against 41.6 and 43.9 for keep-ball | yes, within the noise |
+| Counter defends deepest | 34.4 ±2.5 against 39.9 for balanced | yes |
+| Keep-ball passes most and shortest | 462 passes; all-out 505 | **no** |
+| Fewest shots against a deep block | 35, 33, 32 (±13 to 19) from deep to high | **no** clear difference |
+| About 40 m wide without the ball, 52 with | 36 and 41. Real is 37 and 46, so the expectation was too wide | **no** |
+| Covering: neighbours close the gap by over 1 m | 22.3 ±.4 with him gone, 22.3 ±.5 with him there | **no** |
+| Runs go away from the ball, more when a marker will follow | .27 ±.03 with that belief, .32 ±.03 without | **no** |
+| Markers are pulled along | .44 ±.06 of the way | yes |
+| Seeing everything helps | passes .74 ±.06 against .64 ±.06 | probably, inside the noise |
+| Losing your voice hurts | .65 against .64 | **no** |
+| Tired sides cover less ground, slide less, keep shape worse | 12.2 km against 15.0; the rest the same | partly |
+| A new system spoils the shape | 41 m wide against 36, 38 m long against 32 | yes |
+| Better players keep it more, win it back sooner, score more | 85s: 51 shots against 15, passes .72 against .64; the ball .48; back in 14.1 s against 13.7 | partly |
+| Equal sides share the ball | .50 ±.04 | yes |
+| About 12 shots and 1.4 goals a side | **38 ±8 and 9.9 ±4.2** | **no** |
 
 **On covering:** the same question was asked of the real matches, with a centre-back 6 to 10 m ahead of the men either side of him. Their gap changed by
 +.7 m ±2.9. That is only eight sides, too few to say whether real defenders close it or not. The 1 m was my guess, not a finding. It stays failed and open.
@@ -99,11 +102,12 @@ What each should show was written in `experiments.py` before it ran, and has not
 | Every weight in `mind.hpp`; how fast the nearest man may come (7 km/h faster than now) | estimates |
 | Tackles, first touches, saves | stand-ins, for this pitch only. The brain is never told the outcome |
 
-About 20 settings were tried on seeds from 5001 while this version was made. That is why only the fresh seeds are used to judge it.
+Settings were tried on seeds from 5001 (about 20, second version) and 82001 (third). That is why only the fresh seeds are used to judge it.
 
 ## Cost
 
-22 players, 2.2 thoughts a second each, .28 ms a thought: **72 s of thinking for 90 minutes** on one core. The first version took about twice that.
+22 players, 2.2 thoughts a second each, .35 ms a thought: **93 s of thinking for 90 minutes** on one core. The second version took 72 s, so this is about 30% more (50% in
+one busier measurement). That is over the 10% limit. It buys delay and pressure, which look at every defender in every option. Not made faster yet.
 
 ## Faults found on the way, and what fixed them
 

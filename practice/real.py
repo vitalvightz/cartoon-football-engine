@@ -29,6 +29,8 @@ def measure(stretches):
     """stretches: [(P, B, has, live)]. Returns {name: number}. Means are over moments, unless it says a share or a rate."""
     G={}; add=lambda k,v: G.setdefault(k,[]).append(np.atleast_1d(np.asarray(v,float))); minutes=0; runs=[]
     for P,B,has,live in stretches:
+        held=np.zeros(len(has))                             # s since the ball changed sides
+        for i in range(1,len(has)): held[i]=held[i-1]+1/HZ if has[i]==has[i-1] and live[i] else 0
         live=live.astype(bool); minutes+=live.sum()/HZ/60; own=[carrier(P,B,has,s) for s in (0,1)]
         for s in (0,1):
             Q,b=mine(P,B,s); us,them=Q[:,0],Q[:,1]; vu,vt=speed(us),speed(them); vb=speed(b[:,:2]); c=own[s]; o=own[1-s]; idx=np.arange(len(b)); out=us[:,1:]
@@ -48,6 +50,12 @@ def measure(stretches):
             u=goal-hx; far=np.linalg.norm(u,axis=-1); rel=us[t,1:]-hx[:,None]; ahead=(rel*u[:,None]).sum(-1)/far[:,None]; side=np.abs(rel[...,0]*u[:,None,1]-rel[...,1]*u[:,None,0])/far[:,None]
             add('carried at over 14 km/h: nearest defender, m',np.nanmin(d,1)); add('carried at over 14 km/h: share with a man in the way within 8 m',np.any((ahead>.5)&(ahead<8)&(side<2.5),1)); add('carried at over 14 km/h: defenders goal side',np.nansum(us[t,1:,0]<hx[:,None,0],1))
             i=np.where((o>0)&live)[0]; add('nearest defender to the ball, m',np.nanmin(np.linalg.norm(us[i,1:]-b[i,None,:2],axis=-1),1))
+            # delay: does anybody get in front of him, and does that slow the ball? (seen by the side without it)
+            i=np.where((o>0)&live&(b[:,0]>15)&(b[:,0]<75))[0]; i=i[i+2*HZ<len(b)]; far=np.linalg.norm(goal-b[i,:2],axis=1); u=(goal-b[i,:2])/far[:,None]; rel=us[i,1:]-b[i,None,:2]; ahead=(rel*u[:,None]).sum(-1); side=np.abs(rel[...,0]*u[:,None,1]-rel[...,1]*u[:,None,0])
+            near=np.where(np.isnan(ahead),99,np.hypot(ahead,side)).argmin(1); front=np.where((ahead>0)&(side<np.maximum(2.5,.35*ahead)),ahead,99).min(1); deep=b[i,0]<35; more=i+2*HZ
+            keeps=np.array([(has[k:k+2*HZ+1]==1-s).all() and live[k:k+2*HZ+1].all() for k in i],bool); comes=(far-np.linalg.norm(goal-b[more,:2],axis=1))/2*3.6
+            add('nearest defender is goal side of the ball, share',ahead[np.arange(len(i)),near]>0); add('somebody in front of him within 5 m, ball 15-35 m out, share',front[deep]<5); add('ball comes on with somebody in front within 5 m, km/h',comes[keeps&(front<5)]); add('ball comes on with nobody in front within 10 m, km/h',comes[keeps&(front>=10)])
+            t=off&(b[:,0]>20)&(b[:,0]<45); add('defenders goal side, ball 20-45 m out',np.nansum(out[t][...,0]<b[t,None,0],1)); t&=held>=6; add('defenders goal side, ball 20-45 m out, 6 s and more after losing it',np.nansum(out[t][...,0]<b[t,None,0],1))
             j=0
             while j<len(c):                                 # carries
                 if c[j]<=0 or not live[j]: j+=1; continue

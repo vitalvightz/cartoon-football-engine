@@ -25,6 +25,11 @@ then open the page. Tap a player to see what he chose, what else he weighed and 
 | `real.py`, `real.json` | The same questions asked of real matches and of the pitch. Bassek and others 2025, doi 10.1038/s41597-025-04505-y, CC BY 4.0. Only the averages are kept here |
 | `experiments.py` | What each experiment expects, and running it |
 
+## Asking the brain what it thinks of a moment
+
+`lab.moment(ours, theirs, holder)` gives what a moment is worth to the side with the ball, and the chance it soon loses it. Move one man and ask again, to see whether
+the brain sees the point of a run, a block or a cover. `python3 -m practice.experiments defending` compares the defending with real matches.
+
 ## Moving the brain to the detailed bodies
 
 `mind/` includes nothing but itself. It gets a `Picture` (what he believes), a `Self` (what he feels of his own body) and his team's plan. It

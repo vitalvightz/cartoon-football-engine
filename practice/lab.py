@@ -31,7 +31,7 @@ Counts=struct('Counts',[('frames',i32),('thoughts',i32),('events',i32),('thinkin
 Limits=struct('Limits',[(n,d) for n in 'top accel brake turn_rate side_speed back_speed lateral_accel turn_slow brake_taper'.split()])
 Ball=struct('Ball',[(n,d) for n in 'x y z vx vy vz'.split()]+[('rolls',C.c_bool),('rolls_at',d)])
 
-Weights=struct('Weights',[(n,f) for n in 'here now ground leaving running own sure pitch breaks pressed hurried later duel turning follows'.split()])
+Weights=struct('Weights',[(n,f) for n in 'here now ground leaving running own sure pitch hurried later duel turning follows'.split()])
 
 _lib=None
 def lib():
@@ -47,6 +47,11 @@ def lib():
         _lib.pitch_run.argtypes=[C.c_void_p,C.c_void_p,C.c_void_p,C.c_uint64,d,C.c_void_p]; _lib.pitch_read.argtypes=[C.c_void_p]*4; _lib.pitch_free.argtypes=[C.c_void_p]
         _lib.legs.argtypes=[C.c_void_p,C.c_void_p,C.c_void_p,d,d,C.c_void_p,d,i32]; _lib.ball_runs.argtypes=[C.c_void_p,d,i32]
     return _lib
+
+def moment(ours,theirs,holder):
+    """What the brain makes of one moment: (worth in goals to the side with the ball, chance it is soon lost). ours, theirs: eleven (x, y) or (x, y, vx, vy), m and m/s,
+    keeper first; `ours` has the ball and attacks x = 105. For later layers to check what a player can see the point of."""
+    v=[q for m in [*ours,*theirs] for q in (*m,0.,0.)[:4]]; out=(C.c_float*2)(); lib().moment_worth((C.c_float*88)(*v),holder,out); return tuple(out)
 
 # Managers, as layer 1's dials. Made up to be unlike each other, to see whether the football is.
 PLANS=dict(

@@ -124,10 +124,18 @@ def _fair(seed): F=lab.play(lab.side(**E433),lab.side(**E433),SECONDS+30,seed)[0
 def better():
     """Expect: better players (85 against 65) keep it more, win it back sooner and score more."""
     a,b=pair({**E433,'level':85},{**E433,'level':65},40); table([('85',a),('65',b)],['ball','complete','back_in','shots','goals'],dict(ball=2,complete=2,goals=2))
+# What seven real matches gave, lowest and highest of the seven; four of them helped to set the brain, the last three nothing about defending.
+DEFENDING={'nearest defender is goal side of the ball, share':(.77,.85),'somebody in front of him within 5 m, ball 15-35 m out, share':(.54,.61),'ball comes on with somebody in front within 5 m, km/h':(.4,3.3),
+    'ball comes on with nobody in front within 10 m, km/h':(8.4,12.1),'defenders goal side, ball 20-45 m out':(5.3,5.9),'defenders goal side, ball 20-45 m out, 6 s and more after losing it':(4.9,6.2)}
+def defending():
+    """2.2, 2.6 and what layer 3 builds on. Expect: each number inside the range of seven real matches, on seeds nothing was set by."""
+    from practice import real
+    parts=[real.pitch(16,first=120001+100*k) for k in range(4)]
+    for k,(lo,hi) in DEFENDING.items(): v=[p[k] for p in parts]; print(f'  {k:75} {show(v,2)}   real {lo} to {hi}   {"yes" if lo<=mean(v)<=hi else "NO"}')
 def cost():
     """What the thinking takes, with all 22 at it."""
     r,think,n=match(1,E433,E433,60); print(f'  {1e3*think/n:.2f} ms a thought, {n/60/22:.1f} thoughts a second each, {think*90:.0f} s of thinking for 90 minutes on one core')
 
-ALL=dict(goals=goals,shape=shape,managers=managers,blocks=blocks,covering=covering,lasting=lasting,runs=runs,seeing=seeing,tired=tired,better=better,fair=fair,cost=cost)
+ALL=dict(goals=goals,shape=shape,managers=managers,blocks=blocks,covering=covering,lasting=lasting,runs=runs,seeing=seeing,tired=tired,better=better,defending=defending,fair=fair,cost=cost)
 if __name__=='__main__':
     for name in sys.argv[1:] or ALL: print(f'{name}: {ALL[name].__doc__}'); ALL[name](); print(flush=True)

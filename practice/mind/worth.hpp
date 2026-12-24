@@ -18,15 +18,16 @@ struct Moment {
     Scene s; Taste taste; float passing, line; bool onside[SIDE];
     bool on[WAYS]; float tx[WAYS], ty[WAYS], takes[WAYS], there[WAYS], his[WAYS], long_[WAYS], loft[WAYS];
     float px[STEPS][WAYS], py[STEPS][WAYS], when[STEPS][WAYS];
-    float stops[SIDE][WAYS], room[SIDE][WAYS], behind[SIDE][WAYS], back[SIDE][WAYS], rush[SIDE], gets[SIDE][WAYS];     // what each opponent, and for back and gets each of ours, does to each way
+    float stops[SIDE][WAYS], room[SIDE][WAYS], behind[SIDE][WAYS], back[SIDE][WAYS], holds[SIDE][WAYS], held_back[SIDE][WAYS], rush[SIDE], near[SIDE], gets[SIDE][WAYS];     // what each opponent, and for back, held_back and gets each of ours, does to each way
 
     void imagine(const Scene&, const Taste&, float passing = .75f);
     void move(int who, float x, float y, float vx, float vy);
+    float loses() const;                                        // the chance the ball is lost in the next couple of seconds, by who is near it
     float hurried() const;                                      // 0 all the time he wants, 1 none
     // For each way: the chance it comes off, what it is worth if so, and what it costs if not.
     void weigh(float* chance, float* good, float* harm) const;
     float worth() const;                                        // good ways count most, then the ground that is ours to use next
 private:
-    void ways_to(int mate); void first_there(); void opponent(int i, int from, int to); void covers(int i);
+    void ways_to(int mate); void first_there(); void opponent(int i, int from, int to); void covers(int i, int from, int to); void presses(int i);
 };
 }

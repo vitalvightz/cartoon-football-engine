@@ -72,7 +72,7 @@ What do all eleven do together?
 
 ## 3. Small groups
 Who works with whom?
-- [ ] 3.1 One presses, others cover (notes)
+- [ ] 3.1 One presses, others cover (notes; start from "What a defender has to see the point of" in 2.2)
 - [ ] 3.2 Marking: guard an area, guard a person, or a mix
 - [ ] 3.3 Passing a runner on to a teammate
 - [ ] 3.4 The back line: stepping up, dropping, offside

@@ -11,6 +11,9 @@ constexpr float KEEPS_IT = 1.8f;             // s: how long a man keeps the ball
 constexpr float GUARDS = 10;                // m: about how far apart men stand who share the space between them (lines 10.2 m apart, Forcher et al. 2023)
 constexpr float KEEPS = 4;                  // s: how a run dies away. Measured in real matches: a man at 18-25 km/h is 4.4 m further on after .9 s and 11.1 m after 2.4 s (practice/real.py)
 constexpr float REACHES = 3.5f;              // m: how wrong the passer can be about where a mate is and he still gets to the ball (estimate)
+// Goals an attack is worth on average, .0093 a moment on the ball in four real matches. A man's place is kept for the attacks still to come, and those are
+// ordinary ones: how dangerous it is now is already in what he imagines, so it must not make leaving his place dearer.
+constexpr float ORDINARY_ATTACK = .0093f;
 constexpr float URGENT = 3;                 // s for the pull to act to grow by e (estimate)
 constexpr float COMES = 2;                  // m/s: how much faster the nearest man may come than he is coming now (estimate)
 constexpr float SWING = .2f;                // s for a foot to go in
@@ -234,9 +237,6 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
         if (im.worth_it[0]) im.at[0][h].imagine(moment(m, n, s.me, AHEAD[h], ours, spot(ours, n.his), loose ? n.t_mates : 0), im.taste[0]);
         if (im.worth_it[1]) im.at[1][h].imagine(moment(m, n, s.me, AHEAD[h], theirs, spot(theirs, n.him), loose ? n.t_them : 0), im.taste[1]);
     }
-    // What is at stake if a man is missing from his place: a share of what this attack, theirs or ours, looks like being worth.
-    float stake = 0; for (int w : {0, 1}) if (im.worth_it[w]) stake += (w ? 1-p_without : p_without)*im.at[w][1].worth();
-    stake = std::max(stake, .004f);
     Option o[48]; int k = 0, current = -1;
     float strict = g.strict*(.5f+r.teamwork)*(s.me ? 1.f : 2.5f), tired = (1.5f-r.work_rate)*(1+2*s.tired);
     const Places places(m, s, team, n); const float best_kept = s.me ? (1-W.own)*places.left_open(m.place_x, m.place_y) : 0;
@@ -244,7 +244,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
         const Way way(s, x, y, pace); float open = -best_kept, d = far(s.x, s.y, way.x[1], way.y[1]);        // what counts is where he gets to in that time, and the running he does in it
         for (int h = 0; h < 2; h++) { float off = far(way.x[h], way.y[h], m.place_x, m.place_y); open += .5f*(s.me ? (1-W.own)*places.left_open(way.x[h], way.y[h])+W.own*(std::sqrt(1+off*off/(GUARDS*GUARDS))-1) : std::sqrt(1+off*off/30)-1); }
         float v = std::min(s.legs.top*pace, std::sqrt(s.legs.accel*way.d)), dvx = way.ux*v-s.vx, dvy = way.uy*v-s.vy;       // what has to change about how he is moving
-        Option q{kind, NOBODY, x, y, pace, 0, gain, W.leaving*stake*strict*open, W.running*tired*(d*pace*pace+W.turning*(dvx*dvx+dvy*dvy))};
+        Option q{kind, NOBODY, x, y, pace, 0, gain, W.leaving*ORDINARY_ATTACK*strict*open, W.running*tired*(d*pace*pace+W.turning*(dvx*dvx+dvy*dvy))};
         q.worth = q.gain-q.price-q.effort; return q;
     };
     auto go = [&](float x, float y, float pace) { x = clamp(x, 1, 104); y = clamp(y, 1, 67); return weigh(Kind::go, x, y, pace, imagine(im, s, Way(s, x, y, pace), p_without)); };
@@ -280,12 +280,15 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
                 float win = W.duel*steals(s.x, s.y, bx, by, hx, hy, mine), other = 0;       // and is a mate on him already?
                 for (int i = 1; i < SIDE; i++) if (i != s.me && m.sees.playing[i]) other = std::max(other, steals(n.x[i], n.y[i], bx, by, hx, hy, soon(n.x[i], n.y[i], n.vx[i], n.vy[i], bx, by, ORDINARY.top, ORDINARY.accel)));
                 win *= 1-W.duel*other;
-                Moment beaten = im.at[1][0], won; beaten.move(SIDE+s.me, beaten.s.ball_x-1.5f, beaten.s.ball_y, 0, 0);
-                won.imagine(moment(m, n, s.me, .3f, s.me, {bx, by}), im.taste[0]);
+                float won = 0, beaten = 0;          // looked at as far ahead as everything else he could do: what a miss costs mostly shows later
+                for (int h = 0; h < 2; h++) {
+                    Moment a = im.at[1][h], b; a.move(SIDE+s.me, a.s.ball_x-1.5f, a.s.ball_y, 0, 0); b.imagine(moment(m, n, s.me, AHEAD[h], s.me, {bx, by}), im.taste[0]);
+                    beaten += .5f*a.worth(); won += .5f*b.worth();
+                }
                 if (m.doing.kind == Kind::win) current = k;
-                o[k++] = weigh(Kind::win, bx, by, 1, win*won.worth()*im.taste[1].loss-(1-win)*beaten.worth()); o[k-1].pace = win;
-                float gains = won.worth()*im.taste[1].loss+beaten.worth(), stays = -1; for (int i = 0; i < k-1; i++) stays = std::max(stays, o[i].worth);
-                m.needs = clamp((stays+beaten.worth())/std::max(gains, 1e-4f), .1f, .9f);
+                o[k++] = weigh(Kind::win, bx, by, 1, win*won*im.taste[1].loss-(1-win)*beaten); o[k-1].pace = win;
+                float gains = won*im.taste[1].loss+beaten, stays = -1; for (int i = 0; i < k-1; i++) stays = std::max(stays, o[i].worth);
+                m.needs = clamp((stays+beaten)/std::max(gains, 1e-4f), .1f, .9f);
             }
         }
     }

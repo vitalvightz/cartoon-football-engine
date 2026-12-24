@@ -113,6 +113,31 @@ doubt is worth it: at once when he is clearly wrong, slowly when it is close. Th
 
 **On the practice pitch,** with 22 players: .29 m across for each metre the ball moves (real .41), no drift in ten minutes. Covering for a missing centre-back didn't happen.
 
+**What a defender has to see the point of.** Measured in four real matches; pressure was also checked on three kept aside. It lives in one place,
+`practice/mind/worth.cpp`, and attackers and defenders both use it, so every later layer gets it for nothing.
+
+| Idea | What real football shows | In the brain |
+|---|---|---|
+| **Delay.** Get in front of the man on the ball | In 3 s the ball comes 7.1 m nearer when nobody can get in front, and .3 m when somebody is there | `in_front`, `DELAY`: the time the attack loses is time everyone else has to get back |
+| **Pressure.** Be close | The ball is lost within 2.4 s 47% of the time with a man under .4 s away, 24% at .7 to 1 s, 11% at 1.3 to 1.6 s, 2% at 2.1 to 3 s. Kept aside: 45, 16, 10, 1% | `Moment::loses`: it helps long before he arrives |
+| **Don't dive in** | nearest defenders are goal side 77 to 85% of the time | a missed tackle is looked at as far ahead as every other choice |
+| **Leave your place when it matters** | the nearest man closes a free man in midfield at 11 to 12.6 km/h | his place is priced by an ordinary attack, not by how dangerous this one is |
+
+Delay has not been shown to predict goals: seven matches have too few. It rests on how far the ball comes on. The nearest study found that how close a defender stands to
+the ball depends on how near the goal is (Headrick and others 2011, doi 10.1080/02640414.2011.640706).
+
+**What is probably still missing is two men working together.** The pull of a man's place was turned down to see (24 runs each, trying things out, not a final test):
+
+| Pull | Nearest man closes at | Defenders goal side (real 5.5) | What else happened |
+|---|---|---|---|
+| 2, kept | 4 to 6 km/h | 3.0 | |
+| 1 | 9 to 12 km/h | 2.2 | more shots and goals |
+| .5 | 11 to 12 km/h | 3.1 | 44 m long, real is 33 |
+| .25 | 12 km/h | 5.3 | the shape falls apart: 61 m long, and players hardly run |
+
+So no setting of that one weight gives both a press and a shape. A mate covering behind the presser would, which is 3.1, "one presses, others cover". That is the
+best explanation so far, not a finding.
+
 ## 2.3 Starting an attack
 
 - The keeper and defenders use the ordinary choice: what could this pass gain, and what if we lose it here?
@@ -207,10 +232,10 @@ It is written: `practice/mind/`. The game's engine doesn't use it yet.
 
 ## Not proved yet
 
-- **Defending gives away far too much:** about 6 goals a side in 90 minutes. Probably small-group defending (layer 3), but that is a guess.
+- **Defending still gives away too much,** with a third to a half fewer shots than before (`practice/RESULTS.md`). The likely missing piece is covering behind the man who presses (3.1). Not proved.
 - **Nobody covers a gap** a team-mate leaves.
-- **Attacks are too narrow,** 46 m where one real match had 52, and a deep block isn't harder to beat.
-- **Anything with full bodies.** The circles get about 7 to 27% quicker than the detailed body.
+- **Attacks are too narrow,** 43 m where seven real matches had 46, and a deep block isn't harder to beat.
+- **Anything with full bodies.** The circles are set against real players; the detailed body starts, stops and turns slower than those.
 - How big each weight is. Set by watching and by some of these numbers.
 
 ## Sources

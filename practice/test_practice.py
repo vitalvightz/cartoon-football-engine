@@ -52,6 +52,18 @@ class OneMindEach(unittest.TestCase):
         seen,all_seen=wrong(),wrong(sees_all=True)
         self.assertGreater(seen[int(.9*len(seen))],1.5*all_seen[int(.9*len(all_seen))])
 
+class SeesThePointOfDefending(unittest.TestCase):
+    """True of any football, so only which way round, not how much. The man on the ball is at (70, 34), and his goal is at x = 105."""
+    ours=[(20,34),(50,10),(48,26),(48,42),(50,58),(58,16),(70,34),(58,52),(80,12),(82,30),(80,56)]
+    rest=[(102,34),(88,14),(90,28),(90,42),(88,54),(78,20),(78,48),(60,12),(58,34),(60,56)]
+    def worth(self,*man,rest=None): return lab.moment(self.ours,[*(rest or self.rest),man],6)
+    def test_nearer_is_more_pressure(self):
+        lost=[self.worth(70+d,34)[1] for d in (12,8,5,2)]; self.assertEqual(lost,sorted(lost)); self.assertGreater(lost[-1],2*lost[0])
+    def test_in_front_beats_behind(self): self.assertLess(self.worth(73,34)[0],self.worth(67,34)[0])
+    def test_delay_helps_most_when_mates_are_beaten(self):
+        beaten=[self.rest[0],*[(x-32,y) for x,y in self.rest[1:]]]; saves=lambda rest: self.worth(60,34,rest=rest)[0]-self.worth(73,34,rest=rest)[0]
+        self.assertGreater(saves(beaten),saves(self.rest))
+
 class SameSeedSameGame(unittest.TestCase):
     def test_repeats(self):
         a,b=(lab.play(lab.side('Omnitrix'),lab.side('Omnitrix','counter'),20,7) for _ in range(2))
