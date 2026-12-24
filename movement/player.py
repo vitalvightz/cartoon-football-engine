@@ -128,7 +128,8 @@ class PhysicalPlayer(Awareness, Balance, Footing, Springing, Falling, Striding):
             if self.dive is None and self.jump is None and end>start:
                 # What it means to do by its next step sets where its feet go;
                 # where they stand is all the push it has.
-                intent=self.swerve[0] if self.swerve is not None and self.swerve[0].ready_at<=start<self.swerve[1] else after.active
+                # (An order that comes into force within the tick sets them from the next.)
+                intent=self.swerve[0] if self.swerve is not None and self.swerve[0].ready_at<=start<self.swerve[1] else after.active if after.active.ready_at<=start else self.active
                 meant,*_=step_reacting_player(self.state,self.facing,intent,None,start,STEP_TIME,**strides)
                 wants=tuple((v-u)/STEP_TIME for u,v in zip(self.state[2:],meant[2:]))
                 after=self._pushed_off(self._shifted(self._shoving(after,end-start),end-start),end-start)

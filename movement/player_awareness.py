@@ -72,9 +72,10 @@ class Awareness:
 
         ``lies`` gives the (end, end, radius) of each thing low enough to step on."""
         pose=self.position,self.state[2:],self.facing,self.height; speed=math.hypot(*pose[1])
+        busy=getattr(self.control,'sweep',self.control)   # (a chest or thigh control has no sweep)
         for side,_ in SIDES:
             foot=getattr(self.gait,side)
-            if foot.lift is None or foot.caught is not None or self.control is not None and self.control.sweep.zone==side+'_foot': continue
+            if foot.lift is None or foot.caught is not None or busy is not None and busy.zone in (side+'_foot',side+'_thigh'): continue
             rate=_rate(self.gait,speed,self.height,side); left=max(0.,foot.land-self.gait.phase)/rate if rate else 0.
             _,at,_=steered(self.gait,side,foot.aside,*pose)
             things=lies(left,at) if left else ()

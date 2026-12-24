@@ -568,6 +568,12 @@ class FootDrivenTests(unittest.TestCase):
         for x in down[1:3]: self.assertTrue(-.25<x<0,down)
         self.assertGreater(rows[-1][1].state[2],3.1,down)
 
+    def test_an_order_may_come_into_force_within_a_tick(self):
+        """Software behaviour: reaction times end between ticks; this once stopped every full-body match."""
+        from movement import PlayerIntent
+        end=self._run(to=(30.,34.),seconds=.6,pending=PlayerIntent((40.,34.),0.,0.,.1013))[-1][1]
+        self.assertEqual(end.active.target,(40.,34.)); self.assertGreater(end.state[2],.2)
+
     def test_one_off_its_feet_does_not_stand_there(self):
         # Its feet a third of a metre to one side of it, it goes over that way until it steps under itself.
         aside=lambda g: replace(g,**{s:replace(getattr(g,s),anchor=(getattr(g,s).anchor[0],getattr(g,s).anchor[1]+.5)) for s in ('left','right')})

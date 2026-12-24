@@ -788,6 +788,14 @@ class PlayerContactTests(unittest.TestCase):
         self.assertFalse(hopped); self.assertTrue(caught or fell)
         self.assertFalse(meet(math.radians(20),8.,.2)[0])
 
+    def test_a_chest_or_thigh_control_goes_on_beside_somebody(self):
+        """Software behaviour: feet are minded, and legs may meet, while the ball is taken on the body."""
+        from ball import BodyControl
+        for zone in ('chest','left_thigh','right_thigh'):
+            a=replace(self.player(20.,34.,2.,0.,(24.,34.)),control=BodyControl(zone,.1,.5,.8,(.1,0.)))
+            rows=self.run_pair(a,self.player(20.7,34.1,0.,0.,(20.7,34.1),math.pi),.7)
+            self.assertEqual(len(rows),168)
+
     def test_those_not_out_to_challenge_run_round_each_other(self):
         """Software behaviour: two running straight at each other (11 and 25
         km/h) pass on their feet if both mean to; one out for a challenge

@@ -427,7 +427,7 @@ class Press:
                 if leg is None: continue
                 side,normal,height,speed,swept,*_=leg
                 command=self.players[key].control
-                if getattr(command,'ready_at',self.time+1)<=self.time<command.end_at and command.sweep.zone==side+'_foot':
+                if isinstance(command,FootControl) and command.ready_at<=self.time<command.end_at and command.sweep.zone==side+'_foot':
                     # The action goes no further: the foot is drawn back the way it came.
                     gone=self.time-command.ready_at
                     if 2*gone<command.sweep.duration:
