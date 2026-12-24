@@ -5,6 +5,29 @@
 // A swinging foot moved by so much, on its way from there to where it was going to land.
 void move_foot(Gait &gait, Side side, V2 by) { Foot &foot = gait.feet[side]; foot.anchor = foot.anchor+by; foot.astray = foot.astray+by; }
 
+// Each swinging foot still on its way to where it was going to land, as a knock changes the body's velocity.
+void knock(Gait &gait, V2 at, V2 before, V2 after, double facing, double height)
+{
+    Gait was = gait, goes = gait;
+    was.style = heading_style(gait.style, before, facing); goes.style = heading_style(gait.style, after, facing);
+    const Moment m(was, at, before, facing, height), n(goes, at, after, facing, height);
+    for (Side side : {LEFT, RIGHT}) if (Foot &foot = gait.feet[side]; !foot.planted()) {
+        auto aim = [&](const Moment &now) { const double rate = now.rate(side); return now.landing(side, rate ? (foot.land-gait.phase)/rate : 0.); };
+        foot.astray = foot.astray+aim(m)-aim(n);
+    }
+}
+
+// How far a foot that has just landed is from where the body's velocity needs it, over what it was already ``astray`` by. To
+// be caught, a body needs its foot 1/``rate`` s of a knock's velocity further on (XcoM, Hof 2005); its stride would take it
+// further still at walking pace, so a foot astray misses by that much less there.
+V2 landed_short(const Moment &m, Side side, double when, double rate, V2 astray)
+{
+    const Foot &foot = m.gait->feet[side]; V2 aim, after;
+    const double since = given(foot.landed) ? when-foot.landed : 0., stride = m.speed ? m.time.duty*m.time.period*m.share : FAR;
+    m.to(m.at-since*m.velocity).landing_aim(side, 0, aim, after);
+    return aim-foot.anchor+(stride ? std::max(0., 1-1/(rate*stride)) : 0.)*astray;
+}
+
 // Where a foot in the air ``high`` over a turf point comes along with a leg that is too short for it, straight towards the hip,
 // or a hip that extends no further.
 V2 hung(const Moment &m, Side side, V2 at, double high, double when, double drop)

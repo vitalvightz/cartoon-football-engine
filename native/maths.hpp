@@ -2,6 +2,7 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 
 constexpr double PI = 3.141592653589793, TAU = 2*PI, NONE = std::numeric_limits<double>::quiet_NaN(), FAR = std::numeric_limits<double>::infinity();
@@ -9,6 +10,14 @@ constexpr double PI = 3.141592653589793, TAU = 2*PI, NONE = std::numeric_limits<
 // An optional number that was not given is NaN.
 inline bool given(double v) { return !std::isnan(v); }
 inline double square(double v) { return v*v; }
+
+// 0 to 1, and the seed moved on: SplitMix64, the same in any language to the last digit.
+inline double mix(std::uint64_t &seed)
+{
+    std::uint64_t z = seed += 0x9E3779B97F4A7C15;
+    z = (z^z>>30)*0xBF58476D1CE4E5B9; z = (z^z>>27)*0x94D049BB133111EB;
+    return double((z^z>>31)>>11)/9007199254740992.;
+}
 
 struct V2 { double x, y; };
 struct V3 { double x, y, z; };

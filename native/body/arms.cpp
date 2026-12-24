@@ -30,6 +30,18 @@ void balance_arms(const Gait &gait, double height, double out[2])
         out[side] = BALANCE_ARM*gait.style.arm_balance*std::min(1., std::max((side == inside ? .4 : 1)*turning, .6*stopping*(1+sign(side)*split)));
 }
 
+// Lift, how much higher the left, bend and ahead of the arms in one jump: the player's own way, and off it by chance the more
+// the less ``control`` (0-1) it has. No two of its jumps are alike.
+void jump_arms(const Style &style, std::uint64_t luck, double control, double air[4])
+{
+    const double own[4] = {style.air_lift, style.air_uneven, style.air_bend, style.air_ahead};
+    for (int i = 0; i < 4; i++) {
+        const double far = mix(luck), way = mix(luck);
+        air[i] = own[i]+(1-control)*AIR_MESS[i]*std::clamp(std::sqrt(-2*std::log(1-far))*std::cos(TAU*way), -2., 2.);
+    }
+    air[0] = std::clamp(air[0], AIR_LIFT[0], AIR_LIFT[1]); air[2] = std::clamp(air[2], AIR_BEND[0], AIR_BEND[1]);
+}
+
 void arm_swing(const Gait &gait, double height, Swing swing[2])
 {
     const Style &style = gait.style; const Arms arms = angles(gait, height);

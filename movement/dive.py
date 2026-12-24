@@ -28,7 +28,7 @@ LOG,ON_SIDE,HOLDS_BACK=.1,.04,.02
 # Going down fast (from the first of these to the second, m/s) it turns a
 # shoulder under and curls up, knees to chest, to roll the speed off as sliding
 # tackles' victims do, as soon as its limbs can (s), and opens as it slows.
-ROLLS,CURLS=(2.,5.),.3
+ROLLS,CURLS_UP=(2.,5.),.3
 # A hit this fast begins to hurt and one this fast hurts most (m/s); it is still
 # felt this long after (s), and keeps a player down up to this long (estimates).
 HURTFUL,HURTS,ACHES=(3.,9.),1.5,2.

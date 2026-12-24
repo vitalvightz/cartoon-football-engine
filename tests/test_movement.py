@@ -15,9 +15,9 @@ from unittest.mock import patch
 class LuckTests(unittest.TestCase):
     def test_chance_is_the_same_in_any_language(self):
         """Software behaviour: the published SplitMix64 numbers for seed 0 (top 53 bits)."""
-        from utils import mix
-        seed,drawn=0,[]
-        for _ in range(3): value,seed=mix(seed); drawn.append(int(value*2**53))
+        import ctypes
+        from native import library
+        seed=ctypes.c_uint64(0); drawn=[int(library().movement_mix(ctypes.byref(seed))*2**53) for _ in range(3)]
         self.assertEqual(drawn,[z>>11 for z in (0xE220A8397B1DCDAF,0x6E789E6AA1B965F4,0x06C45D188009454F)])
 
 
@@ -335,10 +335,9 @@ class ArrivalIntentTests(unittest.TestCase):
         self.assertGreater(at.position[0],60.)
         self.assertAlmostEqual(at.state[2],3.,places=6)
         # Within the existing limits: never above top speed or acceleration.
-        metrics=dict(ticks=0,max_speed_ms=0.,max_acceleration_ms2=0.,max_turn_rate=0.,max_displacement_excess_m=0.,waiting_ticks=0)
-        moving.advance(0,4.,metrics=metrics,**self.limits)
-        self.assertLessEqual(metrics['max_speed_ms'],self.limits['top']+1e-9)
-        self.assertLessEqual(metrics['max_acceleration_ms2'],max(self.limits['accel'],self.limits['brake'])+1e-6)
+        goes=[(t,state) for t,state,*_ in _movement_samples(moving.state,moving.facing,moving.active,moving.pending,0,4.,**self.limits)]
+        self.assertLessEqual(max(math.hypot(*state[2:]) for _,state in goes),self.limits['top']+1e-9)
+        self.assertLessEqual(max(math.dist(a[2:],b[2:])/(u-t) for (t,a),(u,b) in zip(goes,goes[1:])),max(self.limits['accel'],self.limits['brake'])+1e-6)
 
     def test_expected_arrival_time_is_met_not_beaten(self):
         timed=self.player().target((56.,34.),0.,0.,expected_at=4.,arrival=(2.,0.))

@@ -41,23 +41,23 @@ from .shape import (
 from .stride import (
     STRIDE_COEFFICIENT, STRIDE_EXPONENT, CONTACT_LENGTH, TOUCHDOWN_WALK, TOUCHDOWN_JOG, TOUCHDOWN_SPRINT, JOG_SPEED, SPRINT_SPEED,
     PLACE_ACCELERATING, PLACE_STARTING, SET_OUT, TRUNK_BALANCE, SET_FOR, SOLE_STEP, BRAKING_LEAN, MAX_DUTY, MAX_SWING, RESCUE_SWING,
-    LEG_SPEED, MAX_STEP_RATE, _running, BACK_REACH, SIDE_REACH, BEND_CONTACT, gait_timing, flight_time, RUNNING_LEAN, _on_the_spot,
+    LEG_SPEED, MAX_STEP_RATE, _running, BACK_REACH, SIDE_REACH, BEND_CONTACT, gait_timing, RUNNING_LEAN,
     SPRING_TRAVEL, WALKS_IN)
 from .style import Foot, Style, STYLE, STYLE_SPREAD, MAX_ASYMMETRY, GAIT_STYLES, STYLE_VARIATION, movement_style, ARM_BALANCE
 from .trunk import (
-    Gait, gait_row, LEAN_TIME, LEAN_STIFFNESS, CHEST_TIME, TRUNK_LEAD, TRUNK_ROTATION, SHOULDERS_SWING, SPINE_TWIST, LOW_TWIST, BACK_BENDS,
+    Gait, gait_row, _gait, LEAN_TIME, LEAN_STIFFNESS, CHEST_TIME, TRUNK_LEAD, TRUNK_ROTATION, SHOULDERS_SWING, SPINE_TWIST, LOW_TWIST, BACK_BENDS,
     NECK_TURN, NECK_EASY, EYES, NECK_LOOKS, NECK_LEVELS, shoulders_turn, trunk_turn, PELVIS_TURN, PELVIS_LIST)
 from .arms import (
     WALK_SWING, RUN_SWING, SPRINT_SWING, RUN_PUSH, BALANCE_ARM, THROWN_ARMS, ARMS_BACK, AIR_SWING, AIR_SPEED, AIR_MESS, AIR_LIFT, AIR_BEND,
-    FULL_SPIN, balance_arms, arm_swing, jump_arms)
+    FULL_SPIN, balance_arms, arm_swing)
 from .steps import (
     SIDES, FEET_STANDING, FEET_LINE, _rate, STANCE_NARROWEST, LOWEST_HIPS, STANCE_WIDEST, CROSSED_WIDEST, landing_point, heading_style,
     touchdown_share, braking, placement)
 from .stance import meeting_rise, roll_ankle, HEEL_RISE, SWING_ANKLE, STANCE_KNEE, TOE_OFF_THIGH, TOE_OFF_SPEED, stance_pitch, heel_up
 from .springs import (
     HOP_FOLDS, JUMP_ANKLE, JUMP_TUCK, SPRINGS, SPRING_DIP, _spring_time, spring_drive, running_spring, spring_time, spring_carry, STEP_PACE,
-    step_pace, springs_from, in_flight, hop_share, LEG_FORCE)
-from .swing import within_reach, TOE_IN, SWING_HEIGHT, LANDING_SPEED, CROSS_SPEED, foot_point
+    hop_share, LEG_FORCE)
+from .swing import TOE_IN, SWING_HEIGHT, LANDING_SPEED, CROSS_SPEED
 from .rise import FOOT_FLAT, bounce, LOADING_RESPONSE, DESCENT, rising_speed, VAULT_RATE, VAULT_SPEED, pelvis_drop, stance_left, MAX_FLIGHT
-from .landing import SWING_CORRECTION, knocked, steered, landed_short, SWING_HURRY, steady_gait, turned_over, gait_foot, HEEL_LOWERS
-from .gait import _settle, footing, foothold, JOINT_HOLD, KNEE_LIGAMENTS, STRETCHED, SOLE_SPOTS, SLANTS, leg_gives, left_at, catch_foot, step_gait
+from .landing import SWING_CORRECTION, steered, SWING_HURRY, steady_gait, gait_foot, HEEL_LOWERS
+from .gait import _settle, footing, JOINT_HOLD, KNEE_LIGAMENTS, STRETCHED, SOLE_SPOTS, SLANTS, leg_gives, catch_foot, step_gait

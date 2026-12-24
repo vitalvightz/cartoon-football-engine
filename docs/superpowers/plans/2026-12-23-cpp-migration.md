@@ -220,6 +220,37 @@ Bodies are built in `native/body/` (trunk, arms, hands, boots, shape) and `nativ
 
 **For phase 9:** `variants.py` in `tools/body_audit/` stopped working before the migration, and with it `vd`, `cycles`, `matrix`, `motion` and `cause`. They compared old ways of placing a leg. Delete them.
 
+## What phase 6c found (24 December 2026)
+
+A player's own tick is in `native/movement/` (`player`, `balance`, `footing`, `jumps`, `falls`, `strides`): running, bracing, setting a foot, jumping, falling, getting up. `movement/` with `body/` and `physics/zones.py` went from 4,370 lines of Python to 3,317, for 1,133 of C++. Five Python files are gone; `movement/player_row.py` is new and turns a player into the row of numbers C++ takes, and back.
+
+**What is no longer done.**
+
+- A whole tick is one call. It used to be up to a dozen small questions, each packed and unpacked on its own.
+- Several moments ahead of the same player are one call too, each going on from the last.
+- The same row asks for a player's tick and for its body, so it is packed once.
+- A tick already worked out for the same player in the same state is not worked out again. Planning asks for many.
+- The shadow report's `metrics` are deleted: nothing read them.
+
+| One tick of one player | Before (6b) | After |
+|---|---|---|
+| With a stride | 92 µs | 22 µs: C++ 3.5, the rest packing it and making the new Python player |
+| Without (the match default) | 6.5 µs | 6.0 µs |
+
+**Whole engine, side by side with 6b.** 22 players apart 25% faster, pairs in contact 19%, a crowd 11%. `midfield_possession` played for 27 s takes 85 CPU seconds against 98. Matches without the full body: 5.5 s against 5.1, 7% slower, for players now handed over whole; it goes when the loop moves in 7b.
+
+**Accuracy.**
+
+- 1 of 2,199 single ticks is over, the same knife edge as in 6b (`shield_run_in`, 4.9 mm; Python's own answer moves by 4.9 when nudged). Nothing else.
+- Left alone for a second, 8 of 64 movements are over, by up to 91 mm and 0.51 km/h: as in 6b, and no more than Python's own drift. 1 of 400 forecasts is over (0.1011 km/h).
+- Outcomes over 12 starts, all 22 scenes: 0 of 205 figures over the limit, on the finished code.
+- Both passages match 6b's to 0.1 mm for 18,000 to 23,000 ticks, until one choice hangs on the last digits. From there they end elsewhere. So do 6b's own: moved by a billionth of a metre at that tick, `midfield_possession` ends anywhere from 14.6 to 27.1 s in 6b and 17.1 to 27.1 in 6c.
+- Memory checks: clean. They need the C++ library loaded first as well, or the checker stops at any error raised on purpose; the README's command does that now.
+
+**Tests.** 185 run, 179 pass. The six that fail are known: five from before (contact and shuffling), and the carry from standing at skill 55 (ball control, paused).
+
+**Where the time goes now** (`midfield_possession`): players against players 54%, of which wrists alone 19 and pushes 21; making Python body parts 12%; a player's own tick 9%, was 30; weighing a body 7%; the ball against bodies 16%. 6d takes all but the last.
+
 ## Phases 6 to 9
 
 - **Each lettered part of 6 and 7** is its own branch and passes the one-step and one-movement checks, the tests for its topic and a run with memory checks on. A scene over 10% slower means stopping to say what that buys.
@@ -230,7 +261,7 @@ Bodies are built in `native/body/` (trunk, arms, hands, boots, shape) and `nativ
 
 ## What to expect
 
-**A full-body match, today: about 25 hours on one core.** Passages cost 16.7 to 17.4 CPU seconds for each second played, with contact and decisions. Ten minutes on four cores is 2,400 CPU seconds, so everything together has to become about 40 times cheaper, *and* the four cores have to be kept busy. Forecasts became 47 times cheaper once a whole one was a single call, so the target is within reach but not shown: contact and planning are more tangled than forecasts. **After 6b:** 3.7 and 5.4 CPU seconds for each second played, or about 7 hours a match on one core. **Estimate:** 10 to 30 minutes a match after phase 7.
+**A full-body match, today: about 25 hours on one core.** Passages cost 16.7 to 17.4 CPU seconds for each second played, with contact and decisions. Ten minutes on four cores is 2,400 CPU seconds, so everything together has to become about 40 times cheaper, *and* the four cores have to be kept busy. Forecasts became 47 times cheaper once a whole one was a single call, so the target is within reach but not shown: contact and planning are more tangled than forecasts. **After 6b:** 3.7 and 5.4 CPU seconds for each second played, or about 7 hours a match on one core. **After 6c:** 3.1 where the same 27 s are played, or about 5 hours. **Estimate:** 10 to 30 minutes a match after phase 7.
 
 Hardly any of it shows before phase 7, when the loop itself moves: until then each player and tick still goes in and out of Python.
 
@@ -266,3 +297,4 @@ Both add a line to `native/__init__.py` (`CONSTANTS`), the only file they share.
 | 5 | 24 Dec 2026 | phase 5 | 55.6 (Python the same day 56.0) | 61.8 (61.5) | 419 + 276, against 496 + 460 side by side; they end at other moments | 0 | 7 of 64, 1 of 400 forecasts: see phase 5 | 0 of 45, six scenes |
 | 6a | 24 Dec 2026 | phase 6a | 32.8 (phase 5 the same day 52.2) | 48.7 (60.4) | 348 + 350, measured while tests ran alongside | 0 | 8 of 64, 1 of 400 forecasts: see phase 6a | not run: the movement is phase 5's; six scenes again after 6b |
 | 6b | 24 Dec 2026 | phase 6b | 10.1 (6a the same day 31.4) | 16.5 (39.9) | 151 + 102, against 314 + 324 side by side; they end at 28.0 and 27.1 s, against 27.1 and 27.1 | 1, on a knife edge: see phase 6b | 8 of 64, 1 of 400 forecasts | 0 of 205, all scenes |
+| 6c | 24 Dec 2026 | phase 6c | 7.8 (6b the same day 10.6), at 120 ticks | 6.7 (8.3), three pairs | 64 + 31, against 150 + 101 side by side; they end at 18.1 and 12.0 s, against 28.0 and 27.1, so not comparable: see phase 6c | 1, the same knife edge | 8 of 64, 1 of 400 forecasts | 0 of 205 |

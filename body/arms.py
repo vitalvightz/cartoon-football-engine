@@ -1,6 +1,5 @@
 """How arms swing, balance and are thrown up in a jump. Placing them is C++: native/body/arms.cpp."""
 import math
-from utils import mix
 from .trunk import _ask_upper
 
 
@@ -56,16 +55,3 @@ def arm_swing(gait, height):
     far the hand turns in, how far upper arm and forearm go out to the side."""
     v = _ask_upper('arm_swing', gait, height)
     return {'left': tuple(v[:5]), 'right': tuple(v[5:10])}
-
-
-def jump_arms(style, luck, control):
-    """(lift, how much higher the left, bend, ahead) of the arms in one jump:
-    the player's own way, and off it by chance the more the less ``control``
-    (0-1) it has. ``luck`` is a seed; no two of its jumps are alike."""
-    held = []
-    for own,wild in zip((style.air_lift, style.air_uneven, style.air_bend, style.air_ahead), AIR_MESS):
-        far, luck = mix(luck)
-        way, luck = mix(luck)
-        held.append(own+(1-control)*wild*max(-2., min(2., math.sqrt(-2*math.log(1-far))*math.cos(math.tau*way))))
-    lift, uneven, bend, ahead = held
-    return max(AIR_LIFT[0], min(AIR_LIFT[1], lift)), uneven, max(AIR_BEND[0], min(AIR_BEND[1], bend)), ahead

@@ -35,13 +35,6 @@ def footing(gait, direction, position, facing, height, centre=None):
     return _ask('footing', gait, position, (0., 0.), facing, height, *direction, *(centre or ()))[0]
 
 
-def foothold(gait, side, direction, position, facing, height, centre=None, out=1.):
-    """``footing`` of one foot; below 0 it stands on the wrong side to help.
-    ``out`` is how far out under its sole it presses, 0 to 1: at its edge."""
-    if getattr(gait, side).lift is not None: return -math.inf
-    return _ask('foothold', gait, position, (0., 0.), facing, height, side == 'right', *direction, *(centre or (None, None)), out)[0]
-
-
 def leg_gives(gait, side, direction, load, grip, flatter, position, velocity, facing, height, strength, centre=None):
     """The hardest push back against going ``direction`` (unit x, y) this planted
     leg gives, over g, as it bears ``load`` body weights.
@@ -54,12 +47,6 @@ def leg_gives(gait, side, direction, load, grip, flatter, position, velocity, fa
     as in ``footing``.
     """
     return _ask('leg_gives', gait, position, velocity, facing, height, side == 'right', *direction, load, grip, flatter, strength, *(centre or ()))[0]
-
-
-def left_at(gait, side, position, velocity, facing, height, time):
-    """Where a planted foot leaves the turf: its place on it, or as far
-    towards that as its leg still reaches, once the body has gone from it."""
-    return tuple(_ask('left_at', gait, position, velocity, facing, height, side == 'right', time)[:2])
 
 
 def catch_foot(gait, side, normal, position, velocity, facing, height, time, swept=None):

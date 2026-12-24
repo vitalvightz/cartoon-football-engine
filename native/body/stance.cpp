@@ -125,6 +125,47 @@ double spring_drive(double up, int feet, double height, double speed)
     return drive;
 }
 
+// Seconds a body dips and drives, off one or two feet, to leave at ``up`` m/s.
+double spring_time(double up, int feet, double height, double speed) { return spring_time(up, spring_drive(up, feet, height, speed)); }
+
+// The fastest a runner's leg throws it up in the contact it has: a half sine's mean of its hardest push, and no more than over
+// the few centimetres a running leg straightens (2.8 m/s, .4 m, as this gait has it at 3-5 m/s). Slower than that it dips first.
+double running_spring(const Timing &t) { return t.running ? std::min(2.8, (LEG_FORCE*2/PI-1)*GRAVITY*t.duty*t.period) : FAR; }
+
+// How long at the speed its push along the turf ends up giving is as far as a body goes while its legs give that push, evenly
+// but for the last tenth (SPRUNG). A running contact is too short for it to matter.
+double spring_carry(double up, double height, double speed, const Style &style)
+{
+    if (timing(speed, height, style).running) return 0;
+    const double drive = spring_drive(up, speed <= WALKS_IN ? 2 : 1, height, speed);
+    return ((up/std::sqrt(1+drive/(SPRINGS[0]*GRAVITY))+.9*up)/2+.1*up)/drive;
+}
+
+// How much quicker than usual a walker steps for a foot to land in ``wait`` s.
+double step_pace(const Moment &m, double wait)
+{
+    const double period = m.time.period, to = std::min(part(BEATS[LEFT]-m.gait->phase), part(BEATS[RIGHT]-m.gait->phase))*period;
+    const int many = 1+std::max(0, int(std::ceil((wait-to)*2/period))+1);
+    double best = NONE, off = FAR, changes = FAR;
+    for (int n = 0; n < many; n++) {
+        const double wants = (to+n*period/2)/wait;
+        if (!wants) continue;
+        const double pace = std::clamp(wants, STEP_PACE[0], STEP_PACE[1]); double misses = FAR;
+        for (int k = 0; k < many; k++) misses = std::min(misses, std::abs(pace-(to+k*period/2)/wait));
+        if (misses < off || (misses == off && std::abs(std::log(pace)) < changes)) { best = pace; off = misses; changes = std::abs(std::log(pace)); }
+    }
+    return best;
+}
+
+// Whether a standing or walking body can spring now to leave at ``up`` m/s: walking, a foot has to stay under it for that long.
+bool springs_from(const Moment &m, double up)
+{
+    if (m.speed <= WALKS_IN) return true;
+    double ahead = -FAR;
+    for (const Foot &foot : m.gait->feet) if (foot.planted()) ahead = std::max(ahead, dot(foot.anchor-m.at, m.velocity)/m.speed);
+    return ahead+SPRING_TRAVEL/2 >= m.speed*spring_time(up, 1, m.height, m.speed);
+}
+
 // Seconds since a hop's take-off and until its legs reach the turf; false if it is in none.
 bool hop_times(const Moment &m, double when, double &since, double &left)
 {

@@ -68,6 +68,20 @@ class StrideTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Invalid stride'): step_gait(*asked[:2],(math.nan,0.),*asked[3:])
 
 
+class PlayerTests(unittest.TestCase):
+    def test_a_player_goes_to_c_whole(self):
+        """Software behaviour: the row Python packs is as long as the player C++ reads, whatever of it is given."""
+        from movement import Jump, player_row
+        stands=PhysicalPlayer((20.,34.,5.,0.),0.,PlayerIntent((60.,34.),0.,0.,0.)); runs=with_gait('a',stands,0.)
+        falls=runs.advance(0.,1/240,top=8.,accel=4.,brake=6.,side_speed=4.,back_speed=3.)._fall((1.,0.),1/240)
+        for player in (stands,runs,falls,replace(runs,jump=Jump(1.,3.,.2),pending=runs.active,hurt=('left_shin',.5,0.),swerve=(runs.active,1.))):
+            self.assertEqual(len(player_row(player)),native.library().movement_size())
+
+    def test_what_is_no_number_is_refused(self):
+        player=with_gait('a',PhysicalPlayer((20.,34.,5.,0.),0.,PlayerIntent((60.,34.),0.,0.,0.)),0.)
+        with self.assertRaisesRegex(ValueError,'state or limits'): replace(player,state=(20.,34.,math.nan,0.)).advance(0.,1/240,top=8.,accel=4.,brake=6.,side_speed=4.,back_speed=3.)
+
+
 class BodyTests(unittest.TestCase):
     """A body is built once for all it is, and anew for whatever of that has changed."""
     def setUp(self):

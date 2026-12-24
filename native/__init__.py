@@ -16,6 +16,13 @@ body/hands.cpp         hands and wrists,
 body/shape.cpp         and how thick it all is.
 body/calls.cpp         What Python asks of the stride and of single joints.
 movement/stepping.cpp  Running, turning and stopping; predicting where a player can get to.
+movement/player.hpp    All of a player that its own tick reads or changes. Its files go
+movement/balance.cpp   from weight, balance and how long knocks go unanswered,
+movement/footing.cpp   what the boots can push and hold, and answering a push,
+movement/jumps.cpp     getting ready for a jump and leaving the ground,
+movement/falls.cpp     going down, tumbling and getting up,
+movement/strides.cpp   and carrying the stride and arms along,
+movement/player.cpp    to moving a player through time.
 physics/person.hpp     All of a player that says where its body is.
 physics/falling.cpp    Body shape while falling, sliding and lying.
 physics/zones.cpp      A player's collision parts at a moment.
@@ -36,8 +43,13 @@ from pathlib import Path
 HERE=Path(__file__).parent
 CONSTANTS={
     'utils':('GRAVITY',),
-    'movement':('SPEED_EPSILON','STEP_TIME','BACK_ACCEL_SHARE','MONITOR_MARGIN'),
-    'movement.dive':('FALL_DROP','TOPPLED','ARM_SAVE','BOW','SWINGS_ON'),
+    'movement':(
+        'SPEED_EPSILON STEP_TIME BACK_ACCEL_SHARE MONITOR_MARGIN GATHERS TAKEOFF JUMP_DIPS SPRUNG AIR_FULL HOP_ARMS HOP_HEIGHT '
+        'BRACE EFFORT STRENGTH BALANCE RECOVERY_LEAN BALANCE_RANGE BALANCE_SHARE CENTRE_OF_MASS HIP_HEIGHT '
+        'OWN_INERTIA TRUNK_INERTIA BALANCE_DELAY LATENCY REACTION AGILITY STEP_AGILITY STOPS LIMB_SUPPORT TURNING_GRIP TURN_INERTIA PATCHES TORN SLIP_SPEED ARMS_LAG '
+        'FALL_DROP LEGS_BEAR TOPPLED GET_UP SLIDE_FRICTION ARM_LATENCY ARM_SAVE TWIST_LATENCY TWIST BOW LOG ON_SIDE HOLDS_BACK ROLLS CURLS_UP HURTS ACHES SPRINT_FALL '
+        'SHOULDER_UNDER OVER ON_HEAD MIDDLE OVER_INERTIA ROUND ROUNDER DRAGS_ASIDE LIES_ON SWINGS TAPER GOES_WITH ACTS ACT_SPIN ACT_PUSH STRIDE_FADE SWINGS_ON').split(),
+    'movement.traits':'LEGS TIPS SET_KNEES SET_LOWEST STAGGER SET_WIDE EASES'.split(),
     'body':(
         'ANKLE HIP THIGH SHIN HIP_JOINT HIP_FLEXION HIP_ABDUCTION KNEE_FLEXION SHOULDER_FLEXION ELBOW_FLEXION ANKLE_DORSIFLEXION REACH_AHEAD HIP_ROTATION '
         'HEEL_LIFTS FOOT BALL_BREADTH ANKLE_FROM_HEEL FIRST_MTP BOOT_SOLE BOOT_UPPER '
@@ -45,16 +57,17 @@ CONSTANTS={
         'SET_OUT TRUNK_BALANCE SET_FOR SOLE_STEP BRAKING_LEAN MAX_DUTY MAX_SWING RESCUE_SWING LEG_SPEED MAX_STEP_RATE BACK_REACH SIDE_REACH BEND_CONTACT RUNNING_LEAN '
         'SPRING_TRAVEL WALKS_IN WALK_SWING RUN_SWING SPRINT_SWING RUN_PUSH LEAN_TIME LEAN_STIFFNESS CHEST_TIME TRUNK_LEAD PELVIS_TURN PELVIS_LIST '
         'FEET_STANDING FEET_LINE STANCE_NARROWEST LOWEST_HIPS STANCE_WIDEST CROSSED_WIDEST HEEL_RISE SWING_ANKLE STANCE_KNEE TOE_OFF_THIGH TOE_OFF_SPEED '
-        'HOP_FOLDS JUMP_ANKLE JUMP_TUCK SPRINGS SPRING_DIP LEG_FORCE TOE_IN SWING_HEIGHT LANDING_SPEED CROSS_SPEED FOOT_FLAT LOADING_RESPONSE DESCENT '
+        'HOP_FOLDS JUMP_ANKLE JUMP_TUCK SPRINGS SPRING_DIP STEP_PACE LEG_FORCE TOE_IN SWING_HEIGHT LANDING_SPEED CROSS_SPEED FOOT_FLAT LOADING_RESPONSE DESCENT '
         'VAULT_RATE VAULT_SPEED MAX_FLIGHT SOFT_DROP SWING_CORRECTION SWING_HURRY HEEL_LOWERS JOINT_HOLD KNEE_LIGAMENTS STRETCHED SOLE_SPOTS SLANTS').split(),
     'body.anatomy':(
         'SHOULDER UPPER_ARM FOREARM ANKLE_PLANTARFLEXION SHOULDER_ABDUCTION ARM_SPHERE LAYOUT_SHOULDER SHOULDER_JOINT AVERAGE_BUILD AVERAGE_STATURE SLIMMER THICK GIRTH '
         'THIGH_TAPER SHIN_TAPER UPPER_TAPER FORE_TAPER TRUNK_LEVELS SKULL SHIN_INSIDE TOE_EXTENSION TOE_ROOM STUDS STUD_TIP').split(),
     'body.boots':('BOOT_BARS','BOOT_STUDS'),
     'body.trunk':'TRUNK_ROTATION SHOULDERS_SWING SPINE_TWIST LOW_TWIST BACK_BENDS NECK_TURN NECK_EASY NECK_LEVELS'.split(),
-    'body.arms':'BALANCE_ARM THROWN_ARMS ARMS_BACK AIR_SWING AIR_SPEED FULL_SPIN'.split(),
-    'body.shape':('OUT_FRONT','ELBOW_HANGS'),
+    'body.arms':'BALANCE_ARM THROWN_ARMS ARMS_BACK AIR_SWING AIR_SPEED AIR_MESS AIR_LIFT AIR_BEND FULL_SPIN'.split(),
+    'body.shape':('OUT_FRONT','REACH_ROUND','ELBOW_HANGS'),
     'body.hands':'HAND_LENGTH KNUCKLES FINGERS CURLS WRIST_OFF'.split(),
+    'physics':('SWEPT_MASS','GIVE_SPEED'),
     'physics.falling':(
         'HIP_CENTRE SLIDE_TRUNK SLIDE_TUCK SLIDE_HURDLE SLIDE_ROLL SLIDE_HIP SLIDE_HAND SLIDE_ARM LEGS_APART LEGS_CLOSE LIES FALLEN_SHINS SHIN_DROP LEG_DROP NECK_TUCKS '
         'SAVES SAVES_CLEAR TUCKS TUCKED CURLED NURSED').split()}
@@ -97,6 +110,6 @@ def build(here=HERE):
 @functools.lru_cache(maxsize=1)
 def library():
     made=ctypes.CDLL(str(build()))
-    made.movement_facing.restype=made.physics_grounded_shift.restype=ctypes.c_double
+    for name in ('movement_facing','movement_imbalance','movement_balance_limit','movement_spring_speed','movement_jump_lead','movement_turf_grip','movement_mix','physics_grounded_shift'): getattr(made,name).restype=ctypes.c_double
     made.physics_body.restype=ctypes.c_bool
     return made

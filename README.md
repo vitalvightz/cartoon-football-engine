@@ -17,7 +17,7 @@ python3 tools/checks/same.py compare BEFORE.json                # ... and after 
 |---|---|
 | `match/` | Playing a match. `play()` in `match/__init__.py` is the order of events; each step is a method in the file named after its topic. |
 | `physics/` | Players and ball together, tick by tick: contacts, tackles, the keeper, control and carrying. |
-| `movement/` | One player: running, jumping, balancing, falling. `PhysicalPlayer` is in `player.py`, its topics in `player_*.py`. |
+| `movement/` | One player: running, jumping, balancing, falling. `PhysicalPlayer` is in `player.py`; its own tick is C++, a file a topic in `native/movement/`. |
 | `native/` | The C++, in folders and files named like the Python that calls it. Built by itself on first use, and again when it changes: needs a C++ compiler (on Ubuntu, `sudo apt install g++`). |
 | `body/` | The body's shape and gait: bones, arms, legs, feet, hands. |
 | `ball/` | The ball: flight, ground, strikes, contacts, shots. |
@@ -25,7 +25,7 @@ python3 tools/checks/same.py compare BEFORE.json                # ... and after 
 | `league.py`, `main.py` | The season, and the command line. |
 | `players.py`, `attributes.py`, `squads.py`, `ratings.py` | Players, what their attributes mean, selection and substitutions, match ratings. `ATTRIBUTES.md` is made from `attributes.py`. |
 | `tactics.py`, `passing.py`, `defending.py`, `duels.py`, `discipline.py` | Rules the match uses for each. |
-| `utils.py` | Small shared helpers, and `mix`: the random numbers falls and jumps draw, from the seed each player carries. |
+| `utils.py` | Small shared helpers. (`mix`, the random numbers falls and jumps draw from the seed each player carries, is in `native/maths.hpp`.) |
 | `tests/` | Named by topic, like the code. Ratings, tolerances and benchmarks follow `docs/TESTING_STANDARD.md`. |
 | `tools/`, `benchmarks/` | Drawings and checks; comparisons with real football. Results are in `benchmarks/results/`. |
 | `docs/` | Plans and audits in use. `docs/history/` holds finished batches, `docs/experiments/` patches that were tried. |
@@ -39,11 +39,11 @@ Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, 
 | A step, knee or foot looks wrong | `native/body/gait.cpp` (one tick of it), then `stance.cpp`, `rise.cpp` or `landing.cpp` beside it; the measured numbers, and where they come from, are in the `body/` file of the topic |
 | Arms or hands look wrong | `native/body/arms.cpp`, `native/body/hands.cpp`; the measured numbers are in `body/arms.py` and `body/hands.py`; holding and barring: `physics/arms.py` |
 | A body part is in the wrong place, or joined on wrongly | `solid` in `native/physics/zones.cpp`: legs, then trunk and arms, then what a fall or slide does to them all |
-| A start, stop or cut is too quick, too slow, or not where its feet push | `movement/player_footing.py` (`_pushed_off`), then `Moment::Moment` in `native/body/stride.cpp` and `plan_push` in `native/body/gait.cpp` |
+| A start, stop or cut is too quick, too slow, or not where its feet push | `push_off` in `native/movement/footing.cpp`, then `Moment::Moment` in `native/body/stride.cpp` and `plan_push` in `native/body/gait.cpp` |
 | A player runs, turns or stops wrongly, or is expected somewhere it can't get to | `native/movement/stepping.cpp`; what goes in and comes out is in `movement/stepping.py` |
-| A player falls too easily, or not at all | `movement/player_balance.py`, `movement/player_footing.py` |
-| A fall, slide or getting up looks wrong | `movement/player_falls.py`, `movement/dive.py`; how the body lies: `native/physics/falling.cpp` |
-| A jump or header looks wrong | `movement/player_jumps.py`, `movement/jump.py`, `physics/dives.py` |
+| A player falls too easily, or not at all | `native/movement/balance.cpp`, `native/movement/footing.cpp`; the measured numbers are in `movement/traits.py` |
+| A fall, slide or getting up looks wrong | `native/movement/falls.cpp`, `movement/dive.py`; how the body lies: `native/physics/falling.cpp` |
+| A jump or header looks wrong | `native/movement/jumps.cpp`, `movement/jump.py`, `physics/dives.py` |
 | A player runs into someone, or swerves oddly | `movement/player_awareness.py` (`goes_round`, `avoids`) |
 | Bodies, goalposts or a player's own limbs pass through each other | `physics/solid.py`; measure with `tools/checks/solid.py` |
 | Pushes too hard or too soft, bodies fly apart | `physics/contacts.py`, `physics/constants.py` |
@@ -61,10 +61,11 @@ Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, 
 - What the steps of a match share is in `match/state.py`, grouped by how long it lasts: `self.dice`, `self.record` and `self.shadow` for the whole match, `self.attack` for one attack, and a `chain`, `shot` or `run` handed from step to step. Teams, tactics and positions start in `match/setup.py`.
 - An attack, chain, shot or run is made afresh each time and has no defaults. An `AttributeError` on one means a step read something no step had set yet.
 - `self.attacking` and `self.defending` are side numbers: 0 home, 1 away.
-- The longest physical functions are a short list of named steps on a small class: `Tick` (`native/body/gait.cpp`), `Press` (`physics/contacts.py`), `GroundDuel` (`physics/duel.py`), `CarryTouch` (`physics/carry.py`).
+- The longest physical functions are a short list of named steps on a small class: `Tick` (`native/body/gait.cpp`), `live` (`native/movement/player.cpp`), `Press` (`physics/contacts.py`), `GroundDuel` (`physics/duel.py`), `CarryTouch` (`physics/carry.py`).
 - With the connected body on, a player means to go somewhere (`wants`) and only its planted feet take it there: no harder than they reach, grip and its joints bear, and not at all in the air. Its feet are set for that push before it comes.
 - The stride crosses to C++ as a row of numbers in the order of `Gait`'s fields (`body/trunk.py`, `native/body/gait.hpp`): a new field goes in both. The same question asked again is answered from memory.
-- A body crosses the same way, as a `Person` (`_person` in `physics/zones.py`, `native/physics/person.hpp`): whatever of a player changes where its body is must be in that row. It is also the key to the bodies already built, so one that has moved is always built anew.
-- To look for memory errors in the C++: `NATIVE_CHECKS=1 LD_PRELOAD=$(c++ -print-file-name=libasan.so) ASAN_OPTIONS=detect_leaks=0 python3 -m unittest tests.test_movement`.
+- A player crosses the same way, as a `Player` (`movement/player_row.py`, `native/movement/player.hpp`), and what a tick there changed of it comes back as a new `PhysicalPlayer`. A new field that matters to its tick or its body goes in both, and in `_changes` if a tick can change it.
+- Its body is built from a `Person` (`native/physics/person.hpp`), all of a player that says where its body is. That is also the key to the bodies already built, so one that has moved is always built anew.
+- To look for memory errors in the C++: `NATIVE_CHECKS=1 LD_PRELOAD="$(c++ -print-file-name=libasan.so) $(c++ -print-file-name=libstdc++.so)" ASAN_OPTIONS=detect_leaks=0 python3 -m unittest tests.test_movement`.
 - To replace a function in a test, use `tests.swap.swap(package, name=new)`: files import names from each other, so setting it on the package alone does nothing.
 - Reports in `docs/` written before 23 December 2026 use the old names: `body.py`, `ball.py`, `movement.py` are now the folders, `physics_clock.py` is `physics/`, and `test_body.py` and `test_ball_state.py` are split by topic in `tests/`.

@@ -2,12 +2,10 @@
 import ctypes
 import math
 import struct
-import zlib
 from dataclasses import dataclass
 from native import library
 from utils import replace
 from .pose import yaw_rate_limit
-from .traits import PATCHES
 
 def step_player(x,y,vx,vy,tx,ty,pace,acceleration,agility,dt):
     top=3+7*pace/99
@@ -19,16 +17,7 @@ def step_player(x,y,vx,vy,tx,ty,pace,acceleration,agility,dt):
 def turf_grip(point,grip,turf):
     """How hard the turf at ``point`` holds a boot, over its load: ``grip`` on
     the whole, on a pitch (how uneven, which) ``turf``."""
-    uneven,pitch=turf
-    if not uneven: return grip
-    total=0.
-    for size in PATCHES:
-        x,y=(p/size for p in point); i,j=math.floor(x),math.floor(y)
-        u,v=((3-2*f)*f*f for f in (x-i,y-j))
-        a,b,c,d=(zlib.crc32(b'%d,%d,%d,%d'%(pitch,size*10,i+n,j+m))/2**32 for m in (0,1) for n in (0,1))
-        total+=(a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v
-    # The two together have a mean of 1 and vary by .3035.
-    return grip*(1+uneven*(total-1)/.3035)
+    return library().movement_turf_grip(*map(ctypes.c_double,(*point,grip,*turf)))
 
 
 @dataclass(frozen=True)
@@ -68,12 +57,6 @@ class PlayerIntent:
         return self.observed_at+self.delay
 
 
-def turning_rate(speed,top,turn_rate=None,turn_slow=None,**_):
-    """Individual body rotation slows with speed; balance reduces the penalty."""
-    return (yaw_rate_limit(speed) if turn_rate is None else
-            turn_rate/(1+turn_slow*min(1.,speed/top)**1.35) if turn_slow is not None else turn_rate)
-
-
 # The steps themselves are C++: native/movement/stepping.cpp. A question goes there as a row of numbers, NaN for
 # whatever is not given: where the player is, from when to when, the two intents and the limits.
 QUESTION,ROW=struct.Struct('41d'),struct.Struct('7d')
@@ -81,7 +64,7 @@ LONGEST=10000    # ticks; nothing looks further ahead than this
 NONE=math.nan
 NO_INTENT=(NONE,)*10
 TROUBLE=(None,'Invalid reaction step or active intent','Stale pending intent','Invalid movement state or limits',
-         'Invalid directional speed limits','Invalid facing or turn rate')
+         'Invalid directional speed limits','Invalid facing or turn rate','Invalid movement prediction interval','Movement prediction exceeds step budget')
 _question=ctypes.create_string_buffer(QUESTION.size)
 _rows=ctypes.create_string_buffer(ROW.size*(LONGEST+1))
 _count,_when=ctypes.c_int(),ctypes.c_double()

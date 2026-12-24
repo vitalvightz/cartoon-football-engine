@@ -1,40 +1,18 @@
-// All of a player that says where its body is. physics/zones.py packs it in this order; NaN for whatever is not given.
+// What of a player says where its body is, at one moment.
 #pragma once
-#include "body/upper.hpp"
+#include "movement/player.hpp"
 
-struct Jump {
-    double launched_at, speed;
-    double height(double time) const;
-};
-struct Dive {                                           // movement/dive.py says what each means
-    double launched_at, speed; V2 direction; double rotation_rate, landing_at, recovery, slides, falls, lead, recline, trail, toes, tuck, turn, alert, slow,
-        bent, get_up, front, over, tips, tipped, curl;
-    V3 feet[4], hands[2];                               // left: ankle, how fast it was swinging; right: the same
-    bool given() const { return ::given(launched_at); }
-    bool slide() const { return ::given(lead); }        // leads with this leg
-    bool folds() const { return slide() && trail == 0; }    // with the other folded under
-    Side leading() const { return lead ? RIGHT : LEFT; }
-    double ready_at() const { return landing_at+recovery; }
-    double settled_at() const { return falls ? landing_at+(landing_at-launched_at)/2 : landing_at; }
-    double rising_at() const { return ready_at()-get_up; }
-    double up(double time, double start = 0, double end = 1) const;
-    double hips(double time) const;
-    double loose(double time) const;
-    double saves(double time, double late = 0) const;
-    double angle(double time) const;
-    double laid_out(double time) const { return falls || slide() ? angle(time)/(PI/2) : 0; }
-    V3 foot(Side side, V2 at, double time) const;
-};
 struct Acts {                                           // what it does with its limbs just now
-    V2 lean; double crouch, leg; V2 leg_lean;           // of its trunk, or of that leg alone
-    V3 feet[2], hands[2]; double away[2];               // from where they would be; how far a foot has left its stride
+    V2 lean = {0, 0}; double crouch = 0, leg = NONE; V2 leg_lean = {0, 0};      // of its trunk, or of that leg alone
+    // Both feet, both hands: from where they would be, and how fast that swings them; how far a foot has left its stride.
+    V3 limbs[4] = {{NONE, 0, 0}, {NONE, 0, 0}, {NONE, 0, 0}, {NONE, 0, 0}}, swings[4] = {}; double away[2] = {0, 0};
 };
-struct Arm { V3 goal; double share, bar; V3 elbow, wrist; };        // physics' Hand, in its own body's frame
-struct Hurt { double part, side, at; };
 
 struct Person {
     Gait gait; V2 at, velocity; double facing, height, mass, time, connected; V2 lean; Jump jump; Dive dive; Acts acts; Arm arms[2]; V3 aside[4]; V2 bent; double squared, spin;
     Hurt hurt; Gaze gaze; Wrist wrists[2];
+    Person() = default;
+    Person(const Player &p, double time, bool connected, bool acting = true);
     bool strides() const { return given(gait.phase); }
 };
 

@@ -1,6 +1,5 @@
 """Player against player: pushes, falls, slides, trips."""
 import math
-import movement
 import physics
 import unittest
 from ball import room, thick
@@ -603,8 +602,10 @@ class PlayerContactTests(unittest.TestCase):
             for tick in range(290):
                 if tick==60:
                     # He trusts the pitch as he found it; here it holds less.
-                    x=players['a'].position[0]; players={'a':replace(players['a'],active=PlayerIntent((x+.01,34.),0.,tick/240,0.),turf=(.3,1))}
-                with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True), swap(movement,turf_grip=lambda point,has,turf: grip if turf[1] else has):
+                    x=players['a'].position[0]; uneven=1e-9
+                    players={'a':replace(players['a'],active=PlayerIntent((x+.01,34.),0.,tick/240,0.),grip=grip,turf=(uneven,1),judgement=(1-runner.grip/grip)/uneven)}
+                    self.assertAlmostEqual(players['a'].trusts,runner.grip,places=6)
+                with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
                     ball,players,_=advance_tick(ball,players,limits=self.limits,body_contacts=True)
                 now=players['a']; ran.append(now); feet+=[foot.slip for foot in (now.gait.left,now.gait.right) if foot.slip]
             return ran,feet
@@ -627,7 +628,10 @@ class PlayerContactTests(unittest.TestCase):
         # Both legs taken along by a body on the turf: one reaches ahead to
         # land and the other follows, rather than both together, and the arms
         # come out, the one away from a single caught leg furthest.
+        import ctypes
         from body import arm_swing, catch_foot, steady_gait
+        from movement.player_row import results
+        from native import library
         for phase in (.1,.3,.6,.8):
             gait=steady_gait((20.,34.),(8.,0.),0.,1.8,phase,0.)
             for _ in range(6):
@@ -636,7 +640,7 @@ class PlayerContactTests(unittest.TestCase):
         runner=self.player(20.,34.,8.,0.,(60.,34.)); gait=steady_gait(runner.position,(8.,0.),0.,runner.height,.6,0.)
         def out(gait,sway):
             player=replace(runner,gait=gait,sway=sway,upset_at=-1.)
-            for n in range(60): player=replace(player,gait=player._throw_arms(player.gait,n/240,(n+1)/240))
+            for n in range(60): player=results('throw_arms',player,(n,),lambda row,out: library().movement_throw_arms(row,ctypes.c_double(n/240),ctypes.c_double((n+1)/240),out))[0]
             arms=arm_swing(player.gait,runner.height); return arms['left'][3],arms['right'][3]
         little=(.1,0.,0.,0.,0.,0.); swinging=[s for s in ('left','right') if getattr(gait,s).lift is not None][0]
         caught=catch_foot(gait,swinging,(1.,0.),runner.position,(8.,0.),0.,runner.height,0.,swept=.01)
@@ -929,10 +933,10 @@ class PlayerContactTests(unittest.TestCase):
         # A curve carries the hips low and the feet wide: that is no fall.
         from movement import PhysicalPlayer
         from unittest.mock import patch
-        fallen,fall=[],PhysicalPlayer._fall
-        with patch.object(PhysicalPlayer,'_fall',lambda player,direction,time:(fallen.append(time),fall(player,direction,time))[1]):
+        went,on=PhysicalPlayer.advance,[]
+        with patch.object(PhysicalPlayer,'advance',lambda *asked,**limits: (on.append(went(*asked,**limits)),on[-1])[1]):
             for target in ((40.,60.),(40.,45.)): _gait_run(turn=(2.,target),seconds=5.2)
-        self.assertEqual(fallen,[])
+        self.assertGreater(len(on),2400); self.assertTrue(all(player.dive is None for player in on))
 
     def test_a_leg_stepped_across_a_runner_moves_without_jumps(self):
         # A late hazard step meets the runner's legs: feet are stopped, not

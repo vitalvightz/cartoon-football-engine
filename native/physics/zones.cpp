@@ -77,6 +77,41 @@ Layout layout(const Standing &s)
     return out;
 }
 
+// What it does with its limbs at a moment of its action.
+static Acts acts(const Player &p, double time)
+{
+    const Command &c = p.command; Acts out;
+    if (c.kind == LEAN) {
+        const V2 lean = (1-std::abs(2*share((time-c.ready_at)/(c.end_at-c.ready_at))-1))*c.lean;
+        if (given(c.thigh)) { out.leg = c.thigh; out.leg_lean = lean; } else out.lean = lean;
+        return out;
+    }
+    if (c.kind != TOUCH) {
+        const double amount = 1-std::abs(2*(time-c.ready_at)/c.sweeps[0].lasts-1);
+        out.lean = amount*c.lean;
+        // A connected body crouches with its legs instead (Gait's posture).
+        if (!p.strides() || c.kind == HAND_SAVE) out.crouch = amount*c.crouch;
+    }
+    const V2 forward = heading(p.at.facing); const V3 *path = c.path;
+    for (const Sweep &sweep : c.sweeps) if (given(sweep.limb)) {
+        const double part = sweep.lasts/(sweep.points-1), elapsed = std::clamp(time-c.ready_at, 0., sweep.lasts); const int limb = int(sweep.limb), i = std::min(int(sweep.points)-2, int(elapsed/part));
+        const V3 swing = (1/part)*(path[i+1]-path[i]), at = path[i]+(elapsed-i*part)*swing;      // ahead, right, up
+        out.limbs[limb] = {at.x, -at.y, at.z}; out.swings[limb] = raised(swing.x*forward+swing.y*rightwards(forward), swing.z);
+        if (limb < 2) out.away[limb] = std::min({1., (time-c.ready_at)/part, (c.end_at-time)/part});
+        path += int(sweep.points);
+    }
+    return out;
+}
+
+Person::Person(const Player &q, double when, bool full, bool acting)
+    : gait(q.gait), at(q.place()), velocity(q.velocity()), facing(q.at.facing), height(q.height), mass(q.mass), time(when), connected(full),
+      lean(given(q.pose.lean.x) ? q.pose.lean : V2{0, 0}), jump(q.jump), dive(q.dive), bent(q.bent), squared(q.squared), spin(q.spin), hurt(q.aches() ? q.hurt : Hurt{NONE, NONE, NONE, NONE}),
+      gaze(given(q.gaze.heading) ? Gaze{std::clamp(wrapped(q.gaze.heading-facing), -NECK_EASY-SPINE_TWIST, NECK_EASY+SPINE_TWIST), q.gaze.down} : Gaze{0, 0})
+{
+    if (acting && q.command.at(time)) acts = ::acts(q, time);
+    std::copy_n(q.arms, 2, arms); std::copy_n(q.aside, 4, aside); std::copy_n(q.wrists, 2, wrists);
+}
+
 Posed::Posed(const Person &person)
     : p(person), m(p.gait, p.at, p.dive.given() ? p.gait.velocity : p.velocity, p.facing, p.height), forward(heading(p.facing)), right(-1*leftwards(forward)),
       laid(p.dive.given() ? p.dive.laid_out(p.time) : 0), up(0), rises(0)
@@ -123,7 +158,7 @@ Upper upright(const Posed &b, const Standing &s)
         bend_spine(u, p.height, b.forward, stride*b.m.pelvis, stride*(1-p.squared)*shoulders_turn(p.gait, p.height, look), stride*std::max(0., p.gait.posture.lean.x),
                    {p.facing+stride*look, p.gaze.down}, stride);
     }
-    for (Side side : {LEFT, RIGHT}) if (given(p.acts.hands[side].x)) u.hand[side] = hands[side]+b.own(p.acts.hands[side]);
+    for (Side side : {LEFT, RIGHT}) if (given(p.acts.limbs[2+side].x)) u.hand[side] = hands[side]+b.own(p.acts.limbs[2+side]);
     return u;
 }
 
@@ -138,12 +173,12 @@ void place_feet(const Posed &b, const Standing &s, double shift, V3 ankles[2], F
     Standing still = s; still.leg = NONE;
     const double drop = square(1-laid)*b.m.drop(time), loose = falling ? d.loose(time) : 0;
     for (Side side : {LEFT, RIGHT}) {
-        const bool acts = given(p.acts.feet[side].x), free = !acts && !(given(s.leg) && s.leg == side); V3 spheres[2];
+        const bool acts = given(p.acts.limbs[side].x), free = !acts && !(given(s.leg) && s.leg == side); V3 spheres[2];
         foot_layout(free ? s : still, side, spheres);
         const V3 middle = ::middle(spheres[0], spheres[1]); V3 &at = ankles[side]; FootWay &way = ways[side];
         const double away = acts ? p.acts.away[side] : free ? 0 : 1;
         at = middle;
-        if (acts) at = at+b.own(p.acts.feet[side]);
+        if (acts) at = at+b.own(p.acts.limbs[side]);
         if (!free && away == 1 && given(s.leg)) { foot_layout(s, side, spheres); at = ::middle(spheres[0], spheres[1]); }
         if (!p.strides()) continue;
         if (free) {
@@ -347,7 +382,7 @@ double grounded_shift(const Posed &b)
         return lies_at(b, ground);
     }
     Person plain = b.p;
-    plain.acts = {{0, 0}, 0, NONE, {0, 0}, {{NONE, 0, 0}, {NONE, 0, 0}}, {{NONE, 0, 0}, {NONE, 0, 0}}, {0, 0}};
+    plain.acts = Acts();
     if (!plain.dive.slide()) plain.dive.launched_at = NONE;
     Solid s = solid(Posed(plain), {false});
     return lies_at(b, clear_of_turf(b, s, b.hip_centre(), false));
@@ -372,7 +407,7 @@ Solid solid(const Posed &b, Asking ask)
     // The gait swings the arms unless an action is using the hands, the way the trunk is turned into a curve, not as their own
     // swing and a look round turn it.
     Swing swing[2]; Reaching reaches[2]; Joints arms[2];
-    const bool swings = p.strides() && !given(p.acts.hands[LEFT].x) && !given(p.acts.hands[RIGHT].x);
+    const bool swings = p.strides() && !given(p.acts.limbs[2].x) && !given(p.acts.limbs[3].x);
     if (swings) arm_swing(p.gait, h, swing);
     const V2 front = p.strides() ? heading(p.facing+trunk_turn(p.gait)) : b.forward;
     set_reaches(b, u, legs, build, shift, reaches);
@@ -402,8 +437,8 @@ Layout spheres(const Posed &b, bool turned)
     const Person &p = b.p; const Dive &d = p.dive; const Standing s = standing(b, true); Layout out = layout(s);
     for (Side side : {LEFT, RIGHT}) {
         V3 *half = out.at+1+13*side;
-        if (given(p.acts.feet[side].x)) for (int i : {0, 1}) half[i] = half[i]+b.own(p.acts.feet[side]);
-        if (given(p.acts.hands[side].x)) half[9] = half[9]+b.own(p.acts.hands[side]);
+        if (given(p.acts.limbs[side].x)) for (int i : {0, 1}) half[i] = half[i]+b.own(p.acts.limbs[side]);
+        if (given(p.acts.limbs[2+side].x)) half[9] = half[9]+b.own(p.acts.limbs[2+side]);
     }
     if (!turned) return out;
     if (d.given() && d.launched_at <= p.time && p.time < d.ready_at()) {
@@ -437,7 +472,7 @@ extern "C" bool physics_body(const Person &p, bool turned, double *out)
         const Layout s = spheres(b, turned);
         for (int i = 0; i < LAYOUT; i++) { std::memcpy(out+4*i, s.at+i, sizeof(V3)); out[4*i+3] = s.radius[i]; }
         for (int i = 0; i < 4*LAYOUT; i++) sum += out[i];
-        out[4*LAYOUT] = b.rises;
+        out[4*LAYOUT] = b.rises; std::memcpy(out+4*LAYOUT+1, p.acts.swings, sizeof p.acts.swings);
         return std::isfinite(sum+b.rises);
     }
     const Solid s = solid(b, {turned}); const Bar *bars = reinterpret_cast<const Bar *>(&s);
@@ -447,31 +482,53 @@ extern "C" bool physics_body(const Person &p, bool turned, double *out)
         for (double v : row) sum += v;
         std::memcpy(out+8*i, row, sizeof row);
     }
-    out[8*BONES] = b.rises;
+    out[8*BONES] = b.rises; std::memcpy(out+8*BONES+1, p.acts.swings, sizeof p.acts.swings);
     return std::isfinite(sum+b.rises);
 }
 
-// Where a falling body's shoulders are and its hands should be by now, left and right.
-extern "C" void physics_hands_wanted(const Person &p, double *out)
+namespace {
+
+// A hand's place from its shoulder brought round to where arms go (body/shape.py: in_front).
+V3 in_front(V3 point, Side side)
 {
-    Falling hands[2];
-    solid(Posed(p), {true, hands});
-    for (Side side : {LEFT, RIGHT}) { std::memcpy(out+6*side, &hands[side].from, sizeof(V3)); std::memcpy(out+6*side+3, &hands[side].to, sizeof(V3)); }
+    const V3 first = {OUT_FRONT[0], sign(side)*OUT_FRONT[1], OUT_FRONT[2]}; const double far = std::max(1e-9, size(point)), along = std::clamp(dot(point, first)/far, -1., 1.);
+    if (std::acos(along) <= REACH_ROUND) return point;
+    const V3 aside = (1/far)*point-along*first;
+    return far*(std::cos(REACH_ROUND)*first+(std::sin(REACH_ROUND)/std::max(1e-9, size(aside)))*aside);
 }
 
-// Where a fallen body's ankle lies from its hip: ahead, up.
-extern "C" void physics_lying_leg(const Person &p, bool right, double *out)
+}
+
+// A falling player's hands a tick later: on their way to where each is wanted, round the shoulder, no faster than arms go.
+void hands_led(const Player &p, double time, double dt, V3 out[2])
 {
-    const V2 ankle = lying_leg(Posed(p), right ? RIGHT : LEFT).ankle;
+    const Person person(p, time, true); const Posed b(person); Falling hands[2];
+    solid(b, {true, hands});
+    for (Side side : {LEFT, RIGHT}) {
+        const V3 way = hands[side].to-hands[side].from, was = p.dive.hands[side]; V3 to = in_front({dot(flat(way), b.forward), -dot(flat(way), b.right), way.z}, side);
+        if (given(was.x)) {
+            const double near = std::max(1e-6, size(was)), far = std::max(1e-6, size(to)); const V3 one = (1/near)*was; V3 other = (1/far)*to;
+            const auto turn = [&] { return std::acos(std::clamp(dot(one, other), -1., 1.)); };
+            // Right behind where it is, the way round is by the front.
+            if (turn() > 3) other = {1, 0, 0};
+            const double angle = turn(), share = std::min(1., GIVE_SPEED*dt/std::max(1e-9, size(V2{angle*(near+far)/2, far-near})));
+            if (share < 1 && angle > 1e-6 && angle < PI-1e-6)
+                to = ((near+share*(far-near))/std::sin(angle))*(std::sin((1-share)*angle)*one+std::sin(share*angle)*other);
+        }
+        out[side] = in_front(to, side);
+    }
+}
+
+// The player's body at a moment, as physics_body takes it; with ``acting`` off as if it did nothing with its limbs.
+extern "C" void physics_person(const Player &p, double time, bool connected, bool acting, Person &out) { out = Person(p, time, connected, acting); }
+
+// Where a fallen body's ankle lies from its hip: ahead, up.
+extern "C" void physics_lying_leg(const Player &p, bool right, double time, double *out)
+{
+    const Person person(p, time, true); const V2 ankle = lying_leg(Posed(person), right ? RIGHT : LEFT).ankle;
     out[0] = ankle.x; out[1] = ankle.y;
 }
 
-extern "C" double physics_grounded_shift(const Person &p) { return grounded_shift(Posed(p)); }
-
-extern "C" void physics_layout(const Standing &s, double *out)
-{
-    const Layout l = layout(s);
-    for (int i = 0; i < LAYOUT; i++) { std::memcpy(out+4*i, l.at+i, sizeof(V3)); out[4*i+3] = l.radius[i]; }
-}
+extern "C" double physics_grounded_shift(const Player &p, double time, bool connected) { const Person person(p, time, connected); return grounded_shift(Posed(person)); }
 
 extern "C" int physics_sizes(int what) { return what ? BONES : PERSON; }

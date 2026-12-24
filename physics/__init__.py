@@ -33,7 +33,7 @@ from .falling import (
     SLIDE_ARM, HURDLE_FROM, HOOK_PART, HOOK_WIDE, HOOK_TURN, HOOK_DRAW, HOOK_ROOM, HOOK_SIDE, LEGS_APART, LEGS_CLOSE, LUNGE_PUSH, LIES,
     FALLEN_SHINS, SHIN_DROP, LEG_DROP, NECK_TUCKS, SAVES, SAVES_CLEAR, TUCKS, TUCKED, CURLED, NURSED, nursing, slide_turn, limb_sizes)
 from .zones import (
-    foot_points, part_near, body_parts, lying_leg, hands_led, grounded_shift, with_gait, bending, body_zones,
+    foot_points, part_near, body_parts, lying_leg, grounded_shift, with_gait, bending, body_zones,
     closing_speed)
 from .dives import takeoff_jump, build_dive
 from .touch import RELEASE_TOLERANCE, still_touching, overlapping, still_struck, consume_deliberate, swept_bodies

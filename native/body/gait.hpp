@@ -97,6 +97,11 @@ double toe_off_thigh(double speed);
 double full_leg(double height);
 
 double spring_drive(double up, int feet, double height, double speed);
+double spring_time(double up, int feet, double height, double speed);
+double spring_carry(double up, double height, double speed, const Style &style);
+double running_spring(const Timing &t);                 // infinite: it dips first
+double step_pace(const Moment &m, double wait);
+bool springs_from(const Moment &m, double up);
 bool hop_times(const Moment &m, double when, double &since, double &left);
 double hop_share(double since, double left);
 
@@ -118,6 +123,8 @@ Rise step_rise(const Moment &m, Rise rise, double when, double dt, double floats
 struct Ankle { V3 at; double pitch, bend; };
 Ankle gait_foot(const Moment &m, Side side, double when, double drop);
 void move_foot(Gait &gait, Side side, V2 by);
+void knock(Gait &gait, V2 at, V2 before, V2 after, double facing, double height);
+V2 landed_short(const Moment &m, Side side, double when, double rate, V2 astray);
 V2 hung(const Moment &m, Side side, V2 at, double high, double when, double drop);
 bool meets_turf(const Moment &m, Side side);
 double landing_rate(const Moment &m, double rate, double dt);
@@ -125,6 +132,7 @@ double pre_swing(const Moment &m, Side side, double when);
 void hold_heels(Gait &gait, const Moment &m, double when, double dt);
 Gait steady_gait(V2 at, V2 velocity, double facing, double height, double phase, double when, const Style &style, bool seed = true);
 double turned_over(const Moment &m, double wanted, double dt);
+void jump_arms(const Style &style, std::uint64_t luck, double control, double air[4]);
 void arm_waves(const Gait &gait, double height, Wave waves[4]);
 
 double foothold(const Moment &m, Side side, V2 way, const V2 *centre = nullptr, double out = 1);

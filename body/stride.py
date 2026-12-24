@@ -105,19 +105,8 @@ def gait_timing(speed, height, style=None):
     return stride, stride/speed, min(MAX_DUTY, CONTACT_LENGTH*hip*reach/stride)
 
 
-def flight_time(speed, height, style=None):
-    """Seconds of each step with no foot down: none walking."""
-    _, period, duty = gait_timing(speed, height, style)
-    return max(0., period/2-duty*period) if speed else 0.
-
-
 # Runners carry the trunk about 5-10° forward at a steady speed.
 RUNNING_LEAN = math.radians(7)
-
-
-def _on_the_spot(speed):
-    """How far (0-1) a body moves its feet to turn rather than to travel."""
-    return 1-min(1., speed)
 
 
 # Walking into it, it springs while the foot it stands on goes from about half

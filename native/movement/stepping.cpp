@@ -51,12 +51,12 @@ double cover_time(double distance, double cap, double accel, double start)
     return distance <= ramp ? (std::sqrt(start*start+2*accel*distance)-start)/accel : (cap-start)/accel+(distance-ramp)/cap;
 }
 
+}
+
 double turning_rate(double speed, const Limits &l)
 {
     if (!given(l.turn_rate)) return (speed < 1 ? 360 : speed < 4 ? 270 : 180)*TAU/360;
     return given(l.turn_slow) ? l.turn_rate/(1+l.turn_slow*std::pow(std::min(1., speed/l.top), 1.35)) : l.turn_rate;
-}
-
 }
 
 double travel_facing(const Motion &at, const double target[2], const double watch[2], const Limits &l, double rate)
@@ -165,35 +165,10 @@ Trouble step(Motion &at, const Intent &active, const Intent *pending, double tim
 }
 
 // What Python calls. ``Question`` is a row of doubles there.
-struct Question { Motion at; double time, until, dt; Intent active, pending; Limits limits; };
-struct Row { double time; Motion at; double switched; };
-
-namespace {
-
-// Tick by tick on the grid of ``dt`` from ``time`` to ``until``; ``each`` sees every row and may stop it.
-template<class Each> Trouble run(const Question &q, Each each)
-{
-    Motion at = q.at;
-    const Intent *active = &q.active, *pending = given(q.pending.ready_at) ? &q.pending : nullptr;
-    const double first = std::floor(q.time/q.dt), steps = std::ceil(q.until/q.dt)-first;
-    bool on_pending = false;
-    for (int i = 0; i < steps; i++) {
-        const double from = std::max(q.time, (first+i)*q.dt), to = std::min(q.until, (first+i+1)*q.dt);
-        if (!(to > from)) continue;
-        bool switched = false;
-        if (const Trouble trouble = step(at, *active, pending, from, to-from, q.limits, switched)) return trouble;
-        if (switched) { active = pending; pending = nullptr; on_pending = true; }
-        if (!each(Row{to, at, double(on_pending)})) break;
-    }
-    return FINE;
-}
-
-}
-
 extern "C" {
 
 // One step from ``time`` to ``until``.
-int movement_step(const Question *q, Row *out)
+int movement_step(const Question *q, Tick *out)
 {
     bool switched = false;
     out->at = q->at;
@@ -203,29 +178,29 @@ int movement_step(const Question *q, Row *out)
 }
 
 // Towards the active target for ``dt``, with ``until`` the time it has left, whatever it has been told.
-int movement_move(const Question *q, Row *out)
+int movement_move(const Question *q, Tick *out)
 {
     out->at = q->at;
     return move(out->at, q->active, q->until, q->dt, q->limits);
 }
 
 // Every row to ``out`` (all), or only the last. ``rows``: how many; those before any trouble count.
-int movement_run(const Question *q, int all, Row *out, int *rows)
+int movement_run(const Question *q, int all, Tick *out, int *rows)
 {
     int n = 0;
-    const Trouble trouble = run(*q, [&](const Row &row) { out[all ? n : 0] = row; n++; return true; });
+    const Trouble trouble = run(*q, [&](const Tick &row) { out[all ? n : 0] = row; n++; return true; });
     *rows = all ? n : std::min(n, 1);
     return trouble;
 }
 
 // When it first comes within ``radius`` of a point, between ticks too; NaN if it does not. Stops there.
-int movement_arrival(const Question *q, double x, double y, double radius, Row *last, double *when)
+int movement_arrival(const Question *q, double x, double y, double radius, Tick *last, double *when)
 {
     double before = q->time, px = q->at.x-x, py = q->at.y-y;
     *when = size(px, py) <= radius ? before : NONE;
     *last = {q->time, q->at, 0.};
     if (given(*when)) return FINE;
-    return run(*q, [&](const Row &row) {
+    return run(*q, [&](const Tick &row) {
         const double dx = row.at.x-x, dy = row.at.y-y, vx = dx-px, vy = dy-py;
         const double a = vx*vx+vy*vy, b = px*vx+py*vy, inside = b*b-a*(px*px+py*py-radius*radius);
         if (a > 0 && inside >= 0) {

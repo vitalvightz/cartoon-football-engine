@@ -1,9 +1,8 @@
 """Springing off the ground, hops and time in the air."""
 import math
-from utils import GRAVITY, replace
+from utils import GRAVITY
 from .maths import _smooth
 from .stride import SPRING_TRAVEL, WALKS_IN, _running, gait_timing
-from .steps import SIDES
 
 # Legs take this long (s) to fold up under a hop, and again to come down (estimate).
 HOP_FOLDS = .15
@@ -64,30 +63,6 @@ def spring_carry(up, height, speed=0., style=None):
 # own (doi 10.1371/journal.pone.0127894); jumpers fit the steps they have left
 # to the time they have left (doi 10.1016/j.humov.2005.07.002).
 STEP_PACE = .70, 1.15
-
-
-def step_pace(gait, wait, speed, height):
-    """How much quicker than usual a walker steps for a foot to land in ``wait`` s."""
-    _, period, _ = gait_timing(speed, height, gait.style)
-    to = min((at-gait.phase) % 1 for _,at in SIDES)*period
-    paces = [(to+n*period/2)/wait for n in range(1+max(0, math.ceil((wait-to)*2/period)+1))]
-    return min((min(STEP_PACE[1], max(STEP_PACE[0], p)) for p in paces if p), key=lambda p: (min(abs(p-q) for q in paces), abs(math.log(p))))
-
-
-def springs_from(gait, position, velocity, facing, height, up):
-    """Whether a standing or walking body can spring now to leave at ``up``
-    m/s: walking, a foot has to stay under it for as long as that takes."""
-    speed = math.hypot(*velocity)
-    if speed <= WALKS_IN: return True
-    ahead = max(sum((a-p)*v for a,p,v in zip(foot.anchor, position, velocity))/speed for foot in (gait.left, gait.right) if foot.lift is None)
-    return ahead+SPRING_TRAVEL/2 >= speed*spring_time(up, 1, height, speed)
-
-
-def in_flight(gait, rise, hop):
-    """``gait`` with the body in the air, as a look ahead sees a jump."""
-    def up(foot):
-        return foot if foot.lift is not None else replace(foot, lift=gait.phase-.1, land=gait.phase+.3)
-    return replace(gait, left=up(gait.left), right=up(gait.right), rise=(*rise, 0., None), hop=hop)
 
 
 def hop_share(since, left):

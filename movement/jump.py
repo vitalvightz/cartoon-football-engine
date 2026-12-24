@@ -120,13 +120,6 @@ class Jump:
         return Jump(time,speed,recovery,push)
 
 
-def jump_contact(contact):
-    """Seconds a runner's foot is down to jump off it: a leg driving the body
-    up is straight sooner than its stride, ``contact`` s, would have it leave
-    (as this gait has it at 3-7 m/s)."""
-    return min(.75*contact,.17)
-
-
 # With its hips this low (m) in a jump the trunk is this far forward (estimate).
 JUMP_DIPS=.25,math.radians(30)
 SPRUNG=.9       # the share of its take-off speed by which its push along the turf is all given
