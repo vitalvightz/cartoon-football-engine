@@ -2,7 +2,7 @@
 import math
 from ball import LimbSweep, PHYSICS_DT, standing_contact_zones
 from body import BOOT_SOLE
-from dataclasses import replace
+from utils import replace
 from movement import BodyPose, body_frame
 from . import settings
 from .falling import HIP_CENTRE

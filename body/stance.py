@@ -1,4 +1,5 @@
 """The leg on the ground: hip, knee and ankle through a step."""
+import functools
 import math
 from .anatomy import ANKLE_DORSIFLEXION, BOOT_SOLE, FOOT, HEEL_LIFTS, HIP, KNEE_FLEXION, SHIN, THIGH
 from .boots import ankle_height, boot_parts
@@ -80,6 +81,7 @@ def push_off_behind(speed, height, leg):
     return upper*math.sin(thigh)+lower*math.sin(thigh+bend)
 
 
+@functools.lru_cache(maxsize=1024)
 def stance_leg(speed, height, style=STYLE):
     """Hip-to-ankle length of the stance leg at this speed's least knee bend."""
     _, period, duty = gait_timing(speed, height, style)

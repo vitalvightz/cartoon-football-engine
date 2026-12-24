@@ -115,7 +115,7 @@ class JumpTests(unittest.TestCase):
 
     def test_no_two_jumps_by_one_player_are_the_same(self):
         def spread(**player):
-            held=[self._held_in_the_air(at,**player) for at in (.8,.95,1.1,1.25,1.4)]
+            held=[self._held_in_the_air(at,luck=n,**player) for n,at in enumerate((.8,.95,1.1,1.25,1.4))]
             return sum(max(h[s][n] for h in held)-min(h[s][n] for h in held) for s in (0,1) for n in (0,1))/4
         clumsy,steady=spread(balance=25,freshness=.7),spread(balance=95)
         self.assertGreater(clumsy,12.)

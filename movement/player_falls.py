@@ -1,9 +1,7 @@
 """Going down, tumbling and getting up."""
 import math
-import random
 from body import _rate, gait_foot, left_at, pelvis_drop
-from dataclasses import replace
-from utils import GRAVITY, clamp
+from utils import GRAVITY, clamp, mix, replace
 from .pose import body_frame, ease
 from .dive import (
     ACHES, ACTS, ACT_PUSH, ACT_SPIN, ARM_LATENCY, CURLS, DRAGS_ASIDE, Dive, FALL_DROP, GET_UP, GOES_WITH, HOLDS_BACK, HURTS, LEGS_BEAR,
@@ -46,15 +44,16 @@ class Falling:
                     swings=tuple((a-b)/.004*rate for a,b in zip(at,before))
                     at=(at[0]-self.position[0],at[1]-self.position[1],at[2])
                 feet+=((at,swings),)
+        chance,luck=mix(self.luck)
         fall=Dive(time,0.,unit,math.pi/2/takes,time+takes,takes/2+speed/decel+GET_UP*slow,decel,fall=True,
                   alert=max(time,self.upset_at+ARM_LATENCY*self.reaction/REACTION),slow=slow,
-                  tip_rate=over,acts=math.tau*(ACTS*self.theatre*min(1.,speed/SPRINT_FALL)+GOES_WITH*clamp((speed-ROLLS[1])/(SPRINT_FALL-ROLLS[1]),0.,1.))*random.Random(repr((time,self.state))).uniform(.5,1.5),get_up=GET_UP*slow,
+                  tip_rate=over,acts=math.tau*(ACTS*self.theatre*min(1.,speed/SPRINT_FALL)+GOES_WITH*clamp((speed-ROLLS[1])/(SPRINT_FALL-ROLLS[1]),0.,1.))*(.5+chance),get_up=GET_UP*slow,
                   bent=1. if gait is not None and gait.left.lift is not None else -1.,feet=feet)
         if gait is not None:
             # The trunk goes on over as fast as it was leaning that way.
             fall=replace(fall,tips=max(0.,sum(rate*sum(u*v for u,v in zip(unit,way)) for rate,way in zip(gait.lean_rate,body_frame(self.facing)))))
         control=self.control if self.control is not None and self.control.ready_at<=time else None
-        return replace(self,sway=None,dive=fall,control=control,gait=gait)
+        return replace(self,sway=None,dive=fall,control=control,gait=gait,luck=luck)
 
     def _tumble(self, start, end):
         """A falling body's own way from ``start`` to ``end``: over the turf,

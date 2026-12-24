@@ -1,7 +1,7 @@
 """Passes, clearances and crosses, and who can cut them out."""
 import math
-from dataclasses import dataclass, replace
-from utils import clamp
+from dataclasses import dataclass
+from utils import clamp, replace
 from .air import BALL_RADIUS, DEFAULT_ATMOSPHERE
 from .ground import DEFAULT_SURFACE, ground_launch_speed
 from .contact import swept_contact
@@ -46,7 +46,7 @@ def find_interception(player, state, facing, active, pending, path, horizon, *,
             swept=standing_contact_zones(player,origin,velocity,f,height,limb=limb)
             endpoints=[zone for zone in swept if zone.zone==limb.zone and zone.active_from<=elapsed and (elapsed<zone.active_until or elapsed==limb.duration==zone.active_until)]
             if not endpoints: return neutral
-            from dataclasses import replace
+            from utils import replace
             iterator=iter(endpoints)
             return tuple(replace(zone,centre=tuple(c+s*elapsed for c,s in zip(endpoint.centre,endpoint.swing_velocity)))
                          if zone.zone==limb.zone and (endpoint:=next(iterator,None)) is not None else zone

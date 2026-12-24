@@ -1,8 +1,7 @@
 """What the boots can push and hold, and answering a push."""
 import math
 from body import HIP, LEG_FORCE, SHOULDER_JOINT, SIDES, catch_foot, foothold, knocked, leg_gives, _on_the_spot, _running
-from dataclasses import replace
-from utils import GRAVITY
+from utils import GRAVITY, replace
 from .pose import TICK, body_frame
 from .stepping import turf_grip
 from .traits import ARMS_LAG, EASES, EFFORT, HIP_HEIGHT, LEGS, SLIP_SPEED, STRENGTH, TIPS, TORN, TRUNK_INERTIA, TURNING_GRIP

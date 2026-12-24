@@ -1,8 +1,8 @@
 """PhysicalPlayer: its state, and moving it through time. The rest of what it does is in the player_*.py files."""
 import math
 from body import LEG_FORCE, flight_time, in_flight, rising_speed, spring_carry, turned_over
-from dataclasses import dataclass, replace
-from utils import GRAVITY, clamp
+from dataclasses import dataclass
+from utils import GRAVITY, clamp, mix, replace
 from .support import GATHERS
 from .pose import BodyPose, SPEED_EPSILON, TICK, step_facing
 from .jump import Jump
@@ -75,17 +75,18 @@ class PhysicalPlayer(Awareness, Balance, Footing, Springing, Falling, Striding):
     squared: float = 0.     # how far (0-1) a push on its trunk has untwisted its back
     bent: tuple | None = None   # (x, y) m its chest is driven back by a body pressed into it
     aside: tuple = (None,)*4        # (forward, left, up) m another body has pushed each hand and lying foot out of its way
+    luck: int = 0           # seed of its next fall or jump (utils.mix); each moves it on
 
     @property
     def position(self):
         return self.state[:2]
 
     @classmethod
-    def stationary(cls, team, wide, depth, time, height=1.8, gait_style=None, balance=None, strength=None):
+    def stationary(cls, team, wide, depth, time, height=1.8, gait_style=None, balance=None, strength=None, luck=0):
         direction = 1 if team == 0 else -1
         xy = (105 * (depth if team == 0 else 1-depth), 34+34*direction*wide)
         facing = 0. if team == 0 else math.pi
-        return cls((*xy, 0., 0.), facing, PlayerIntent(xy, facing, time, 0.), height=height, gait_style=gait_style, balance=balance, strength=strength, mass=body_mass(height, strength))
+        return cls((*xy, 0., 0.), facing, PlayerIntent(xy, facing, time, 0.), height=height, gait_style=gait_style, balance=balance, strength=strength, mass=body_mass(height, strength), luck=luck)
 
     def advance(self, start, end, *, metrics=None, **limits):
         if self.capacity: limits={**limits,**self.capacity}
@@ -158,7 +159,7 @@ class PhysicalPlayer(Awareness, Balance, Footing, Springing, Falling, Striding):
                 z,v=after.jump.sample(end) if moving is None else (rise+self.gait.rise[1]*moving-GRAVITY*moving**2/2,self.gait.rise[1]-GRAVITY*moving)
                 after=replace(after,gait=in_flight(after.gait,(z,v),(after.jump.speed,0.,after.jump.launched_at)))
         # Landed and ready for the next, a jump is over.
-        return replace(after,jump=None) if after.jump is not None and end>=after.jump.ready_at else after
+        return replace(after,jump=None,luck=mix(after.luck)[1]) if after.jump is not None and end>=after.jump.ready_at else after
 
     @property
     def stride_velocity(self):

@@ -12,6 +12,15 @@ from tests.swap import swap
 from unittest.mock import Mock, patch
 
 
+class LuckTests(unittest.TestCase):
+    def test_chance_is_the_same_in_any_language(self):
+        """Software behaviour: the published SplitMix64 numbers for seed 0 (top 53 bits)."""
+        from utils import mix
+        seed,drawn=0,[]
+        for _ in range(3): value,seed=mix(seed); drawn.append(int(value*2**53))
+        self.assertEqual(drawn,[z>>11 for z in (0xE220A8397B1DCDAF,0x6E789E6AA1B965F4,0x06C45D188009454F)])
+
+
 class PhysicalPlayerTests(unittest.TestCase):
     def test_shadow_advances_without_teleporting_or_restarting_reaction(self):
         from movement import PhysicalPlayer

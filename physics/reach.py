@@ -4,9 +4,8 @@ from ball import (
     BALL_RADIUS, BodyControl, DEFAULT_SURFACE, FootControl, LimbSweep, PHYSICS_DT, forecast_ball, nearest_part, room,
     standing_contact_zones)
 from body import STUD_TIP
-from dataclasses import replace
 from movement import TAKEOFF, body_frame, jump_height
-from utils import GRAVITY, clamp
+from utils import GRAVITY, clamp, replace
 from . import settings
 from .zones import body_zones
 from .dives import takeoff_jump

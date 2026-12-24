@@ -1,7 +1,7 @@
 """Stride numbers from speed: length, timing, ground contact, braking."""
+import functools
 import math
-from dataclasses import replace
-from utils import GRAVITY
+from utils import GRAVITY, replace
 from .maths import _frame
 from .anatomy import HIP
 
@@ -67,6 +67,7 @@ RESCUE_SWING, LEG_SPEED = (.16, .27), 2.8
 MAX_STEP_RATE = 5.
 
 
+@functools.lru_cache(maxsize=1024)
 def _running(speed, height, style=None):
     """0 walking, 1 once flight lasts a fifth of a step."""
     _, period, duty = gait_timing(speed, height, style)
@@ -96,6 +97,7 @@ def heading_style(style, velocity, facing):
     return style if abs(style.reach-reach) < 1e-12 else replace(style, reach=reach)
 
 
+@functools.lru_cache(maxsize=1024)
 def touchdown_share(speed, height, style=None):
     """Share of a foot's contact travel done before the hip passes over it."""
     if speed <= 0:
@@ -110,6 +112,7 @@ def touchdown_share(speed, height, style=None):
     return min(1., ahead*height/(duty*period*speed))
 
 
+@functools.lru_cache(maxsize=1024)
 def push(lean, facing, speed, height, style=None):
     """The body's horizontal acceleration over g, from its trunk lean."""
     forward, left = _frame(facing)
@@ -147,6 +150,7 @@ def contact_share(gait, side, velocity, facing, height):
     return 1+_running(speed, height, gait.style)*BEND_CONTACT*(vx*y-vy*x)/speed*(1 if side == 'left' else -1)
 
 
+@functools.lru_cache(maxsize=1024)
 def placement(lean, facing, velocity, height, style=None, brace=(0., 0.), rise=None):
     """(x, y) shift of a landing foot for a body inclined by its push.
 
@@ -186,6 +190,7 @@ def placement(lean, facing, velocity, height, style=None, brace=(0., 0.), rise=N
     return tuple(s+min(1., speed)*(m-s) for s,m in zip(still, moving))
 
 
+@functools.lru_cache(maxsize=1024)
 def gait_timing(speed, height, style=None):
     """(stride length m, stride time s, duty factor) at a forward speed."""
     hip = HIP*height

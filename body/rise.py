@@ -1,7 +1,6 @@
 """How the body rises and drops through a step."""
 import math
-from dataclasses import replace
-from utils import GRAVITY
+from utils import GRAVITY, replace
 from .maths import SOFT_DROP, _frame, _smooth, _soft_max
 from .anatomy import FOOT, BOOT_SOLE, HIP, SHIN, THIGH
 from .boots import ankle_height

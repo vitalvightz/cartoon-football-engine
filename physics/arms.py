@@ -2,9 +2,8 @@
 import math
 from ball import nearest_part, room
 from body import FOREARM, FORE_TAPER, STYLE, TRUNK_ROTATION, UPPER_ARM, WRIST_OFF, _settle, arm_joints, build, footing, in_front, trunk_turn
-from dataclasses import replace
 from movement import ARM_EFFORT, ARM_PULL, ARM_PUSH, HAND_GRIP, Hand, READY, Reach, STOPS, body_frame
-from utils import GRAVITY, clamp
+from utils import GRAVITY, clamp, replace
 from .constants import ARM_SPEED, FORCE_RATE, LIMB_STIFFNESS, SLIP, TOUCH, YIELDING
 from .falling import _from_frame, _in_frame, limb_sizes
 

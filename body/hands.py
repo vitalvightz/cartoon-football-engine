@@ -98,7 +98,7 @@ def move_wrist(wrist, joints, side, height, forward, wants, dt):
     behind as the forearm swings, and muscles, stiffer the more they are
     tensed, bring it back to where it is wanted: ``wants`` is (twist, bend,
     curl, tense, spread)."""
-    from dataclasses import replace
+    from utils import replace
     def near(now, goal, up, down=None): return max(now-(down or up)*dt, min(now+up*dt, goal))
     twist, bend, curl, tense, spread = wants
     twist = near(wrist.twist, max(-TWIST, min(TWIST, twist)), TWISTS)
@@ -132,7 +132,7 @@ def move_wrist(wrist, joints, side, height, forward, wants, dt):
 def with_hands(zones, height, forward, wrists):
     """The body with its hands: each a bone from its wrist to as far as its
     fingers go, held as its ``Wrist`` says and never through the turf."""
-    from dataclasses import replace
+    from utils import replace
     out = []
     for z in zones:
         side, _, part = z.zone.partition('_')

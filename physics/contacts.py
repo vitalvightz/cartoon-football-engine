@@ -2,10 +2,9 @@
 import math
 from ball import BALL_RADIUS, EFFECTIVE_MASS_RANGES, FootControl, PHYSICS_DT, along_bone, effective_mass_range, part_at, thick
 from body import BONE, FOOT, HIP_JOINT, LEAN_TIME, _settle, firmness, shoulders_turn, steered, swung
-from dataclasses import replace
 from itertools import combinations
 from movement import HURTFUL, HURTS, READY, body_frame
-from utils import GRAVITY, clamp
+from utils import GRAVITY, clamp, replace
 from . import settings
 from .constants import (
     BENDS, CAUGHT, CLOTH_GRIP, CONTACT_DAMPING, CONTACT_STIFFNESS, FLESH, GIVE_BACK, LIMB_STIFFNESS, SETTLED_DEPTH, SKIN_GRIP,
@@ -463,7 +462,7 @@ class Press:
         """Those not out to challenge anyone keep clear of all they have seen on their feet."""
         for key,player in self.players.items():
             if not player.active.yields or player.dive is not None: continue
-            others=[self.players[k].state for k,since,last in player.aware if self.time-since>=player.reaction and self.players[k].dive is None and math.dist(player.position,self.players[k].position)<HOP_SIGHT]
+            others=[self.players[k].state for k,since,last in player.aware if k in self.players and self.time-since>=player.reaction and self.players[k].dive is None and math.dist(player.position,self.players[k].position)<HOP_SIGHT]
             if others: self.players[key]=player.goes_round(others,self.time,self.limits)
 
     def mind_feet(self):

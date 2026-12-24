@@ -41,7 +41,7 @@ def bones(zones, height, mass, limbs=(1.,)*4):
     """A posed body's collision parts: a capsule round each bone, across the
     body for the trunk's, as thick as its owner is. Boots keep their own
     parts; a hand is its wrist until ``with_hands``."""
-    from dataclasses import replace
+    from utils import replace
     size = build(height, mass, limbs); by = {}
     for z in zones: by.setdefault(z.zone, []).append(z)
     out = []

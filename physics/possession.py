@@ -4,9 +4,8 @@ from ball import (
     BALL_RADIUS, DEFAULT_SURFACE, FootControl, GROUND_REST_SPEED, PHYSICS_DT, foot_anchor, in_box, player_contact_response,
     player_contact_restitution, room)
 from body import firmness, rebound
-from dataclasses import replace
 from movement import body_frame
-from utils import GRAVITY
+from utils import GRAVITY, replace
 from . import settings
 from .zones import body_zones
 from .touch import consume_deliberate, overlapping, still_struck

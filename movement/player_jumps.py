@@ -1,8 +1,7 @@
 """Getting ready for a jump and leaving the ground."""
 import math
 from body import SIDES, STEP_PACE, WALKS_IN, gait_timing, running_spring, spring_time, springs_from, stance_left, step_pace
-from dataclasses import replace
-from utils import GRAVITY
+from utils import GRAVITY, replace
 from .support import GATHERS
 from .pose import TICK
 from .jump import SPRUNG, TAKEOFF, jump_contact, jump_height

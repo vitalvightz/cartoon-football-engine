@@ -1,4 +1,5 @@
 """Small vector and smoothing helpers."""
+import functools
 import math
 
 def _bar(like, one, other, radius, zone=None, taper=0.):
@@ -33,6 +34,7 @@ def _cross(a, b):
     return (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
 
 
+@functools.lru_cache(maxsize=1024)
 def _frame(facing):
     c, s = math.cos(facing), math.sin(facing)
     return (c, s), (-s, c)        # forward, left

@@ -1,6 +1,7 @@
 """Ball contacts: impulses, joint contacts, first touch, body parts."""
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
+from utils import replace
 from .air import BALL_MASS, BALL_RADIUS, restitution_at
 from .ground import DEFAULT_SURFACE
 

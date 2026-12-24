@@ -2,9 +2,8 @@
 import math
 from ball import PHYSICS_DT, standing_contact_zones
 from body import rests_at
-from dataclasses import replace
 from movement import Dive, Jump, TAKEOFF, plan_takeoff
-from utils import GRAVITY
+from utils import GRAVITY, replace
 from . import settings
 from .falling import HIP_CENTRE, on_bone
 from .zones import body_zones

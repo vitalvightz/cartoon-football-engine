@@ -1,8 +1,8 @@
 """Running, turning and stopping; predicting where a player can get to."""
 import math
 import zlib
-from dataclasses import dataclass, replace
-from utils import clamp
+from dataclasses import dataclass
+from utils import clamp, replace
 from .pose import SPEED_EPSILON, body_frame, step_facing, yaw_rate_limit
 from .traits import PATCHES, STEP_TIME
 

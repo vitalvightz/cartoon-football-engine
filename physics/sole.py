@@ -2,7 +2,7 @@
 import math
 from ball import BALL_RADIUS, FootControl, PHYSICS_DT, effective_mass_range, forecast_ball, player_contact_restitution, room
 from body import ANKLE
-from dataclasses import replace
+from utils import replace
 from movement import body_frame
 from . import settings
 from .zones import body_zones, foot_points

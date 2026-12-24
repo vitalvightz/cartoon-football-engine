@@ -1,9 +1,8 @@
 """Planning touches on the ball while carrying it."""
 import math
 from ball import BALL_RADIUS, FootControl, LimbSweep, PHYSICS_DT, effective_mass_range, forecast_ball, player_contact_restitution, room
-from dataclasses import replace
 from movement import Dive, body_frame
-from utils import GRAVITY
+from utils import GRAVITY, replace
 from . import settings
 from .zones import body_zones, foot_points
 from .sweeps import limb_sweep_towards, round_legs

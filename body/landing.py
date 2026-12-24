@@ -1,7 +1,6 @@
 """Bringing a foot down, and adjusting a step in progress."""
 import math
-from dataclasses import replace
-from utils import GRAVITY
+from utils import GRAVITY, replace
 from .maths import _frame, _smooth
 from .anatomy import ANKLE_DORSIFLEXION, BOOT_SOLE, HIP, HIP_ROTATION, SHIN, THIGH
 from .limbs import reach_behind
@@ -68,7 +67,8 @@ def landed_short(before, gait, position, velocity, facing, height, time, rate):
     for side, _ in SIDES:
         foot = getattr(gait, side)
         if foot.lift is None and getattr(before, side).lift is not None:
-            then = tuple(p-v*(time-foot.landed) for p,v in zip(position, velocity))
+            since = 0. if foot.landed is None else time-foot.landed     # None: come to stand, in one long look ahead
+            then = tuple(p-v*since for p,v in zip(position, velocity))
             aim, _ = _landing_aim(gait, side, then, velocity, facing, height, 0.)
             speed = math.hypot(*velocity)
             _, period, duty = gait_timing(speed, height, gait.style)

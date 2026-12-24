@@ -1,8 +1,7 @@
 """Weight, balance and how long knocks go unanswered."""
 import math
 from body import BALL_BREADTH, FEET_STANDING, FOOT, HIP, HIP_FLEXION, JOG_SPEED, PLACE_ACCELERATING, SIDES, TRUNK_BALANCE, _on_the_spot, foothold, footing, weigh
-from dataclasses import replace
-from utils import GRAVITY
+from utils import GRAVITY, replace
 from .pose import body_frame
 from .jump import JUMP_DIPS
 from .traits import (

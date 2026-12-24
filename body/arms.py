@@ -1,5 +1,6 @@
 """Arm swing, balancing arms and the shoulders they hang from."""
 import math
+from utils import mix
 from .maths import _between
 from .anatomy import (
     ARM_SPHERE, ELBOW_FLEXION, FOREARM, LAYOUT_SHOULDER, SHOULDER, SHOULDER_ABDUCTION, SHOULDER_FLEXION, SHOULDER_JOINT, UPPER_ARM)
@@ -116,7 +117,7 @@ def connected_arms(zones, forward, swing=None, reaching=None, aside=None):
     ``aside`` maps a side to how far something in the way moves the hand;
     the elbow bends, and the shoulder turns, as far as they need to.
     """
-    from dataclasses import replace
+    from utils import replace
     out = list(zones)
     for side in ('left', 'right'):
         indices = [i for i,z in enumerate(zones) if z.zone == side+'_arm']
@@ -244,14 +245,16 @@ def balance_arms(gait, height):
     return (scale*min(1., max(left, .6*stopping*(1+split))), scale*min(1., max(right, .6*stopping*(1-split))))
 
 
-def jump_arms(style, launched_at, control):
+def jump_arms(style, luck, control):
     """(lift, how much higher the left, bend, ahead) of the arms in one jump:
     the player's own way, and off it by chance the more the less ``control``
-    (0-1) it has. No two of its jumps are alike."""
-    import random
-    rng = random.Random(f'{launched_at:.3f}:{style.air_lift:.6f}')
-    lift, uneven, bend, ahead = (own+(1-control)*wild*max(-2., min(2., rng.gauss(0., 1.)))
-                                 for own,wild in zip((style.air_lift, style.air_uneven, style.air_bend, style.air_ahead), AIR_MESS))
+    (0-1) it has. ``luck`` is a seed; no two of its jumps are alike."""
+    held = []
+    for own,wild in zip((style.air_lift, style.air_uneven, style.air_bend, style.air_ahead), AIR_MESS):
+        far, luck = mix(luck)
+        way, luck = mix(luck)
+        held.append(own+(1-control)*wild*max(-2., min(2., math.sqrt(-2*math.log(1-far))*math.cos(math.tau*way))))
+    lift, uneven, bend, ahead = held
     return max(AIR_LIFT[0], min(AIR_LIFT[1], lift)), uneven, max(AIR_BEND[0], min(AIR_BEND[1], bend)), ahead
 
 

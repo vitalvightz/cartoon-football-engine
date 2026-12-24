@@ -226,7 +226,7 @@ def connected_leg(zones, neutral, side, forward, *, ground=0., foot_forward=None
         knee,end=folded_leg(hip,target,upper,lower,forward,side)
         # Its knee goes from where the stride had it.
         if held: knee,end=solve_limb(hip,end,tuple(k-h+held*(w-k) for h,k,w in zip(hip,knee,was)),upper,lower,max_bend=KNEE_FLEXION)
-    from dataclasses import replace
+    from utils import replace
     shin_axis=tuple(k-e for k,e in zip(knee,end))
     pitch,roll=ankle_tilt(shin_axis,forward,1.,1.,side,fallen[0] if fallen else None)
     if fallen is not None:

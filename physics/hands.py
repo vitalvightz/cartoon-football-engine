@@ -2,9 +2,8 @@
 import math
 from ball import BALL_RADIUS, FootControl
 from body import EYES, NECK_EASY, NECK_LOOKS, SPINE_TWIST, STYLE, _settle, arm_joints, lay_hand, move_wrist
-from dataclasses import replace
 from movement import body_frame
-from utils import clamp
+from utils import clamp, replace
 
 # The wrist and fingers (body.Wrist), beside how its style holds them:
 # gripping a shirt (as hands grip hardest; O'Driscoll 1992) and behind a ball

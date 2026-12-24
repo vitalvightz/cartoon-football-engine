@@ -1,7 +1,6 @@
 """Advancing the gait: one tick of walking or running (step_gait)."""
 import math
-from dataclasses import replace
-from utils import GRAVITY
+from utils import GRAVITY, replace
 from .maths import _frame
 from .anatomy import (
     BALL_BREADTH, BOOT_SOLE, ELBOW_FLEXION, FOOT, HIP, HIP_FLEXION, HIP_ROTATION, KNEE_FLEXION, SHIN, SHOULDER_FLEXION, THIGH)
@@ -415,7 +414,11 @@ class GaitTick:
             side, at = self.misplaced() or min(SIDES, key=lambda s: (-spent(s), s[0] != lead, self.feet[s[0]].landed or 0., (s[1]+self.duty-self.phase) % 1))
             if self.used(side, self.feet[side]) < self.behind_limit and self.drives(side): return
             self.phase = at+self.duty+math.floor(self.phase-at-self.duty)
-            self.feet[side] = Foot(self.feet[side].anchor, self.phase, at+math.ceil(self.phase-at), self.feet[side].yaw)
+            self.feet[side] = self.lifted(self.feet[side], at)
+
+    def lifted(self, foot, at, late=0.):
+        """``foot`` leaving the turf now, to land at its next beat (``at``) more than ``late`` of a stride on."""
+        return Foot(foot.anchor, self.phase, at+math.ceil(self.phase+max(late, 1e-9)-at), foot.yaw)
 
     def lift_feet(self):
         """Lift the feet whose stance ends, by the rhythm or because the leg reaches no further."""
@@ -432,7 +435,7 @@ class GaitTick:
                         and not (self.duty >= .5 and self.holding(side)) and not self.low)
                 behind = self.used(side, foot)
                 if ends:
-                    foot = Foot(foot.anchor, self.phase, at+math.ceil(self.phase-at), foot.yaw)
+                    foot = self.lifted(foot, at)
                 # How far behind along the travel: a curve's feet land wide of
                 # the body, and that sideways offset is not contact used up. A
                 # walker's last foot stays down: it settles onto that leg.
@@ -442,9 +445,9 @@ class GaitTick:
                         # The body outran the stride (a start, turn or speed-up):
                         # the rhythm restarts from this step, as a person's does.
                         self.phase = at+self.duty+math.floor(self.phase-at-self.duty)
-                        foot = Foot(foot.anchor, self.phase, at+math.ceil(self.phase-at), foot.yaw)
+                        foot = self.lifted(foot, at)
                     else:
-                        foot = Foot(foot.anchor, self.phase, at+math.ceil(self.phase+(1-self.duty)/2-at), foot.yaw)
+                        foot = self.lifted(foot, at, (1-self.duty)/2)
             self.feet[side] = foot
 
     def overextended(self, now, side):
@@ -502,11 +505,11 @@ class GaitTick:
                  for side, foot in self.feet.items() if foot.lift is None] if self.springing and self.risen is not None else []
         side, at = max(SIDES, key=lambda s: self.used(s[0], self.feet[s[0]]))
         if len(spent) == 2 and self.speed > WALKS_IN:
-            if spent[side == 'right']: self.feet[side] = Foot(self.feet[side].anchor, self.phase, at+math.ceil(self.phase+1e-9-at), self.feet[side].yaw)
+            if spent[side == 'right']: self.feet[side] = self.lifted(self.feet[side], at)
         elif spent and (self.risen[1] >= self.gait.hop[0]-1e-6 or self.risen[1] > self.gait.hop[0]/2 and any(spent)):
             # Sprung off, it leaves the turf with every foot.
             for side, at in SIDES:
-                if self.feet[side].lift is None: self.feet[side] = Foot(self.feet[side].anchor, self.phase, at+math.ceil(self.phase+1e-9-at), self.feet[side].yaw)
+                if self.feet[side].lift is None: self.feet[side] = self.lifted(self.feet[side], at)
 
     def turn_round(self):
         """Step round, one foot at a time, to a heading too far for planted boots."""
@@ -517,7 +520,7 @@ class GaitTick:
             inner = 'left' if math.remainder(self.heading-self.facing, math.tau) > 0 else 'right'
             side, at = max(SIDES, key=lambda s: self.behind_turn(self.feet[s[0]])+math.radians(5)*(s[0] == inner))
             if self.behind_turn(self.feet[side]) > HIP_ROTATION*(1-_on_the_spot(self.speed)/2):
-                self.feet[side] = Foot(self.feet[side].anchor, self.phase, at+math.ceil(self.phase+1e-9-at), self.feet[side].yaw)
+                self.feet[side] = self.lifted(self.feet[side], at)
 
     def step_into_place(self):
         """Standing, set a foot where its player means it to be, or to give or meet a push."""
@@ -536,7 +539,7 @@ class GaitTick:
             self.shifts = step[0]
         elif step:
             side, at = step
-            self.feet[side] = Foot(self.feet[side].anchor, self.phase, at+math.ceil(self.phase+1e-9-at), self.feet[side].yaw)
+            self.feet[side] = self.lifted(self.feet[side], at)
 
     def gives(self, push):
         """Whether the feet it stands on can give that push (x, y, over g)."""

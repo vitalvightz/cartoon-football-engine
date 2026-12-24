@@ -38,6 +38,7 @@ class Style:
     Each scales or replaces a value of the shared gait model, so it carries
     through walking, running, sprinting, speeding up, braking and turning.
     """
+    def __hash__(self): return hash((self.reach, self.stride, self.arm_width, self.hand_curl))    # a few tell them apart
     arm_swing: float = 1.         # shoulder swing range, times the norm
     arm_asymmetry: float = 0.     # (left-right)/larger swing; positive: left swings more
     walk_elbow: float = math.radians(35)

@@ -1,7 +1,7 @@
 """The goalkeeper."""
 import math
 from ball import BALL_RADIUS, DEFAULT_SURFACE, FootControl, PHYSICS_DT, forecast_ball, in_box, room
-from dataclasses import replace
+from utils import replace
 from movement import body_frame, push_reach, push_speed
 from .zones import body_zones
 from .dives import build_dive, takeoff_jump

@@ -2,9 +2,8 @@
 import math
 from ball import PHYSICS_DT
 from body import SHIN, SHOULDER, STYLE, THIGH, WRIST_OFF, _unit, bones, rests_at, trunk_axis
-from dataclasses import replace
 from movement import ARM_SAVE, FALL_DROP, TOPPLED, body_frame, ease
-from utils import clamp
+from utils import clamp, replace
 
 def on_bone(zone,s):
     return zone.centre if zone.axis is None else tuple(c+s*a for c,a in zip(zone.centre,zone.axis))

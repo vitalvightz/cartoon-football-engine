@@ -2,9 +2,8 @@
 import math
 from ball import POST_RADIUS, along_bone, thick
 from body import STUD_TIP
-from dataclasses import replace
 from types import SimpleNamespace
-from utils import clamp
+from utils import clamp, replace
 from .constants import BENDS, FLESH, GIVE_BACK, GIVE_MOST, GIVE_SPEED, CONTACT_STIFFNESS, HIP_HOLDS, LIMB_MASS, LIMB_STIFFNESS
 from .falling import _in_frame, on_bone, slide_turn
 from .zones import bending, body_zones

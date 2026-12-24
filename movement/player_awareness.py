@@ -1,8 +1,7 @@
 """What a player sees, knows and steers clear of."""
 import math
 from body import ANKLE_FROM_HEEL, BALL_BREADTH, FOOT, HIP, KNEE_FLEXION, LEG_FORCE, SHIN, SIDES, _rate, gait_timing, hop_share, meeting_rise, spring_time, stance_left, steered
-from dataclasses import replace
-from utils import GRAVITY, clamp
+from utils import GRAVITY, clamp, replace
 from .pose import body_frame
 from .jump import HOP_SPARE
 from .stepping import BACK_ACCEL_SHARE, PlayerIntent

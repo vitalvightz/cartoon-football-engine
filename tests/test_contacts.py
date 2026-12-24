@@ -796,6 +796,11 @@ class PlayerContactTests(unittest.TestCase):
             rows=self.run_pair(a,self.player(20.7,34.1,0.,0.,(20.7,34.1),math.pi),.7)
             self.assertEqual(len(rows),168)
 
+    def test_somebody_it_knows_of_may_be_left_out(self):
+        """Software behaviour: a plan plays on with only some of the players; this once stopped full-body matches."""
+        a=self.player(20.,34.,2.,0.,(24.,34.)); a=replace(a,active=replace(a.active,yields=True),aware=(('gone',-1.,0.),))
+        self.assertEqual(len(self.run_pair(a,self.player(26.,40.,0.,0.,(26.,40.)),.1)),24)
+
     def test_those_not_out_to_challenge_run_round_each_other(self):
         """Software behaviour: two running straight at each other (11 and 25
         km/h) pass on their feet if both mean to; one out for a challenge

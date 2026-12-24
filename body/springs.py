@@ -1,7 +1,6 @@
 """Springing off the ground, hops and time in the air."""
 import math
-from dataclasses import replace
-from utils import GRAVITY
+from utils import GRAVITY, replace
 from .maths import _smooth
 from .stride import SPRING_TRAVEL, WALKS_IN, _running, gait_timing
 from .steps import SIDES

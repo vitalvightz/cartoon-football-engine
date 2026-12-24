@@ -6,9 +6,8 @@ from body import (
     ANKLE_PLANTARFLEXION, BOOT_SOLE, FOOT, FOREARM, HIP, HIP_JOINT, STUD_TIP, UPPER_ARM, WRIST_OFF, ankle_height, arm_swing, bones,
     bounded_lean, build, connected_arms, connected_leg, current_pelvis, foot_yaw, gait_foot, in_front, movement_style, pelvis_drop,
     shoulder_joint, shoulders_turn, spine, steady_gait, trunk_tilt, trunk_turn, with_hands)
-from dataclasses import replace
 from movement import BodyPose, ballistic_vertical, body_frame
-from utils import clamp
+from utils import clamp, replace
 from . import settings
 from .constants import GIVE_SPEED
 from .falling import (
@@ -171,10 +170,12 @@ def dive_zones(zones,player,time):
 
 
 def with_gait(key,player,time):
-    """Start a player's gait at a fixed, player-specific point of the stride."""
+    """Start a player's gait at a fixed, player-specific point of the stride, and
+    its luck from the match's (``player.luck``), who it is and the time (to .1 s)."""
     if player.gait is not None: return player
     phase=zlib.crc32(str(key).encode())/2**32
-    return replace(player,gait=steady_gait(player.position,player.state[2:],player.facing,player.height,phase,time,movement_style(key,player.gait_style,player.balance)))
+    luck=zlib.crc32(f'{player.luck}:{key}:{round(time*10)}'.encode())
+    return replace(player,luck=luck,gait=steady_gait(player.position,player.state[2:],player.facing,player.height,phase,time,movement_style(key,player.gait_style,player.balance)))
 
 
 def gait_feet(zones,player,time,include_control,neutral):

@@ -149,7 +149,7 @@ def spine(zones, height, facing, pelvis, turn, bend, gaze, upright=1.):
     lies across the hips (its ``pelvis`` rotation and list), the ribs ``turn`` about
     their own line, the back rounds by its share of the ``bend`` forward from
     the hips, and the neck holds the head up and to its ``gaze`` (heading, down)."""
-    from dataclasses import replace
+    from utils import replace
     forward, left = ((*v, 0.) for v in _frame(facing))
     torso = [z.centre for z in zones if z.zone == 'torso']
     hips = tuple((a+b)/2 for a,b in zip(torso[0], torso[2])); up = trunk_axis(zones)

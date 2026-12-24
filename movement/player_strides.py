@@ -1,8 +1,7 @@
 """Carrying the stride and arms along with the movement."""
 import math
 from body import HIP, THIGH, _rate, _settle, foot_point, jump_arms, landed_short, pelvis_drop, steady_gait, step_gait, within_reach
-from dataclasses import replace
-from utils import GRAVITY, clamp
+from utils import GRAVITY, clamp, replace
 from .pose import body_frame
 from .jump import AIR_FULL, HOP_ARMS
 from .dive import ARM_LATENCY, STRIDE_FADE
@@ -88,7 +87,7 @@ class Striding:
         if self.jump is not None and air is None:
             # Steady, fresh and well within itself it holds them as it likes to.
             most=math.sqrt(2*GRAVITY*self.leap['height']) if self.leap else AIR_FULL
-            air=jump_arms(was.style,self.jump.launched_at,(self.balance/99 if self.balance is not None else .7)*self.freshness*(1-.2*min(1.,self.jump.speed/most)))
+            air=jump_arms(was.style,self.luck,(self.balance/99 if self.balance is not None else .7)*self.freshness*(1-.2*min(1.,self.jump.speed/most)))
         moved=[_settle(t-w,r,end-start) for t,w,r in zip(was.thrown,wanted,was.thrown_rate)]
         thrown,rate=tuple(w+o for w,(o,_) in zip(wanted,moved)),tuple(r for _,r in moved)
         if not any(wanted) and math.hypot(*thrown)<1e-3 and math.hypot(*rate)<1e-2: thrown=rate=(0.,0.,0.)

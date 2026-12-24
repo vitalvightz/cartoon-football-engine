@@ -574,6 +574,26 @@ class FootDrivenTests(unittest.TestCase):
         end=self._run(to=(30.,34.),seconds=.6,pending=PlayerIntent((40.,34.),0.,0.,.1013))[-1][1]
         self.assertEqual(end.active.target,(40.,34.)); self.assertGreater(end.state[2],.2)
 
+    def test_a_foot_may_lift_right_on_its_beat(self):
+        """Software behaviour: a look .2 s ahead in one step can land a foot and lift it; this once stopped full-body matches."""
+        from body import Foot, step_gait, steady_gait
+        for n in range(40,80,3):
+            for speed in (.8,1.6,2.5):
+                gait=replace(steady_gait((94.,33.9),(0.,0.),0.,1.7,n/40),
+                             left=Foot((93.8,34.),n/40-.1,2.,0.),right=Foot((93.7,33.8),None,None,0.,18.3))
+                gait=step_gait(gait,(94.+.2*speed,33.9),(speed,0.),0.,1.7,18.4,18.6)
+                for foot in (gait.left,gait.right): self.assertTrue(foot.lift is None or foot.land>foot.lift)
+
+    def test_a_look_ahead_to_standing_still_after_a_knock(self):
+        """Software behaviour: a knocked player planned for coming to rest within one step; this once stopped full-body matches."""
+        import physics as pc
+        from movement import PhysicalPlayer, PlayerIntent
+        with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+            for n in range(12):
+                p=pc.with_gait('k',PhysicalPlayer((30.,34.,1.,0.),0.,PlayerIntent((30.2,34.),0.,0.,0.),sway=(.3,0.,0.,0.,0.,0.)),0.)
+                p=replace(p,gait=replace(p.gait,phase=n/12,left=replace(p.gait.left,lift=n/12-.1,land=n/12+.4)))
+                self.assertEqual(p.advance(0.,1.,**self.LIMITS).state[2:],(0.,0.))
+
     def test_one_off_its_feet_does_not_stand_there(self):
         # Its feet a third of a metre to one side of it, it goes over that way until it steps under itself.
         aside=lambda g: replace(g,**{s:replace(getattr(g,s),anchor=(getattr(g,s).anchor[0],getattr(g,s).anchor[1]+.5)) for s in ('left','right')})
