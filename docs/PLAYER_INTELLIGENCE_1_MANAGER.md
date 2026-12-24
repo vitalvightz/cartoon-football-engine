@@ -32,7 +32,7 @@ Read in the code, and measured over 40 quick matches (80 team performances, each
 | Formation changes | **2 in 80** team performances | Almost never |
 | His answer | One player shifts position a little | You would not see it |
 | Losing or winning | Pressing goes up or down a little, only at 30, 60 and 75. Passing style ignores the score | Real teams change more, and differently |
-| Red card | He can't change formation with ten men. **Losing a centre-back leaves one fewer defender** for all ten clubs, with every striker still on | Real teams fill that hole first |
+| Red card | He can't change formation with ten men. **Losing a centre-back leaves one fewer defender** when defending at nine of the ten clubs, with every striker still on | Real teams fill that hole first |
 | Substitutions | 3.6 per team; first planned one at 62 minutes on average, earlier when losing (57) than winning (68). 90% like for like | The best part. Keep it, but allow more changes of type |
 
 **The detailed-body match has no manager yet.** It plays short sequences from minute 1, so nothing above that happens during a match reaches it.
