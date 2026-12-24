@@ -47,7 +47,7 @@ float offside_line(const Scene& s) {
 }
 Scene other_side(const Scene& s) {
     Scene o; o.holder = NOBODY; o.safe = false; o.late = s.late; o.stays = s.stays; o.since = s.since; o.ball_x = LONG-s.ball_x; o.ball_y = WIDE-s.ball_y;
-    for (int i = 0; i < ALL; i++) { int j = (i+SIDE)%ALL; o.x[i] = LONG-s.x[j]; o.y[i] = WIDE-s.y[j]; o.vx[i] = -s.vx[j]; o.vy[i] = -s.vy[j]; }
+    for (int i = 0; i < ALL; i++) { int j = (i+SIDE)%ALL; o.x[i] = s.x[j] > -50 ? LONG-s.x[j] : s.x[j]; o.y[i] = WIDE-s.y[j]; o.vx[i] = -s.vx[j]; o.vy[i] = -s.vy[j]; }
     return o;
 }
 

@@ -81,4 +81,33 @@ class SameSeedSameGame(unittest.TestCase):
         self.assertEqual(told(a),told(b))
         other=lab.play(lab.side('Omnitrix'),lab.side('Omnitrix','counter'),20,8); self.assertNotEqual(told(a),told(other))
 
+def told(r): return [(q.t,q.bx,q.by,q.holder,*q.x,*q.y,*q.tired) for q in r[0]],[(t.t,t.who,t.chose.kind,t.chose.x,t.chose.worth) for t in r[1]],[(e.t,e.what,e.who) for e in r[2]]
+class ChangedWhileItRuns(unittest.TestCase):
+    """What the sandbox's controls do, on the C++ itself."""
+    @classmethod
+    def setUpClass(cls): cls.sides=lab.side(),lab.side('Titans'); cls.plain=told(lab.play(*cls.sides,10,3))
+    def after(self,*changes): return told(lab.play(*self.sides,10,3,changes=changes))
+    def test_stopping_and_looking_inside_alter_nothing(self):
+        r=lab.Run(*self.sides,3).go(4); [r.inside(who,2.) for who in (0,9,20)]; self.assertEqual(told(r.go(10).told()),self.plain)
+    def test_going_back_is_the_same_as_having_planned_it(self):
+        changes=[lab.change(4.1,'off',14),lab.change(6.3,'place',5,60,30),lab.change(7,'tired',3,.9),lab.change(8,'on',14,52,1)]
+        r=lab.Run(*self.sides,3).go(10); self.assertEqual(told(r.edit(changes).go(10).told()),self.after(*changes)); self.assertEqual(told(r.edit([]).go(10).told()),self.plain)
+    def test_only_what_was_changed_changes_at_that_moment(self):
+        slow=lab.side(); slow.who[9].pace=.05
+        for change in (lab.change(5,'place',5,60,30),lab.change(5,'tired',5,.9),lab.change(5,'sides',sides=(slow,self.sides[1])),lab.change(5,'off',5),lab.change(5,'give',5)):
+            F,_,_=self.after(change); self.assertEqual(F[:50],self.plain[0][:50]); self.assertNotEqual(F[50:],self.plain[0][50:])
+            # Everybody else runs on just as he was going: a tenth of a second later nobody is anywhere else.
+            for i in range(22):
+                if i!=5: self.assertLess(math.hypot(F[51][4+i]-self.plain[0][51][4+i],F[51][26+i]-self.plain[0][51][26+i]),.06,(change.what,i))
+    def test_a_man_sent_off_is_gone_until_he_comes_back(self):
+        F,T,E=self.after(lab.change(3,'off',14),lab.change(7,'on',14,52,1)); away=lambda t: 3<=t<7-1e-6
+        self.assertTrue(all((q[4+14]==-999)==away(q[0]+1e-4) for q in F)); self.assertFalse([t for t in T if t[1]==14 and away(t[0])]); self.assertFalse([e for e in E if e[2]==14 and 3.01<e[0]<7]); self.assertTrue([t for t in T if t[1]==14 and t[0]>7])
+    def test_it_plays_on_with_few_men(self):
+        for gone in ([0],[0,11],[*range(2,11)],[0,*range(2,11),*range(13,22)]):
+            F,_,_=self.after(*(lab.change(1,'off',i) for i in gone)); self.assertTrue(all(math.isfinite(v) for v in F[-1])); self.assertEqual(sum(v==-999 for v in F[-1][4:26]),len(gone))
+    def test_what_is_written_down_is_what_he_thought(self):
+        r=lab.Run(*self.sides,3).go(10)
+        for t in r.told()[1][50:400:23]:
+            q=r.inside(t.who,t.t); o=q.notes.options[q.notes.chosen]; self.assertAlmostEqual(q.t,t.t,5); self.assertEqual((o.kind,o.x,o.y,q.notes.holder),(t.chose.kind,t.chose.x,t.chose.y,t.holder))
+
 if __name__=='__main__': unittest.main()

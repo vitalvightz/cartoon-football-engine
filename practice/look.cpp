@@ -16,7 +16,8 @@ void World::look(int i) {
     auto flip = [&](double& x, double& y, double& vx, double& vy) { if (away) { x = LONG-x; y = WIDE-y; vx = -vx; vy = -vy; } };
     auto seen = [&](double x, double y, double& off) { off = std::fabs(std::remainder(std::atan2(y-me.y, x-me.x)-me.gaze, 2*M_PI)); return off < FIELD || std::hypot(x-me.x, y-me.y) < 1.5; };
     for (int j = 0; j < ALL; j++) {
-        int slot = (away ? (j+SIDE)%ALL : j); if (j == i) continue;
+        int slot = (away ? (j+SIDE)%ALL : j); p.playing[slot] = then.playing[j] || j == i;     // the whole ground knows who is on
+        if (j == i || !then.playing[j]) continue;
         const Man& him = then.men[j]; double off, x = him.x, y = him.y, vx = him.vx, vy = him.vy, d = std::hypot(x-me.x, y-me.y);
         if (!on.sees_all) {
             if (!seen(x, y, off)) continue;

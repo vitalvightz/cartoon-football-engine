@@ -23,9 +23,13 @@ Attributes=struct('Attributes',[(n,d) for n in ATTRS])
 Side=struct('Side',[('plan',TeamPlan),('who',Attributes*SIDE),('knows',f*SIDE)])
 Start=struct('Start',[('x',d*ALL),('y',d*ALL),('ball_x',d),('ball_y',d),('tired',d*ALL),('holder',i32),('kick_off',C.c_bool)])
 Switches=struct('Switches',[('sees_all',C.c_bool),('silent',C.c_bool)])
-Frame=struct('Frame',[('t',f),('bx',f),('by',f),('bz',f),('x',f*ALL),('y',f*ALL),('holder',i8),('side',i8)])
+Frame=struct('Frame',[('t',f),('bx',f),('by',f),('bz',f),('x',f*ALL),('y',f*ALL),('holder',i8),('side',i8),('tired',i8*ALL)])
 Option=struct('Option',[('kind',i8),('who',i8),('x',f),('y',f),('pace',f),('worth',f),('gain',f),('price',f),('effort',f)])
 Thought=struct('Thought',[('t',f),('who',i8),('holder',i8),('side_on_ball',i8),('drew',i8),('chose',Option),('nearly',Option),('stay',Option),('place_x',f),('place_y',f),('followed',f),('alone',f),('mates',f),('sees',C.c_int16*46)])
+Notes=struct('Notes',[('n',i32),('chosen',i32),('holder',i32),('next_holder',i32*2),('kept',C.c_bool),('playing',C.c_bool*ALL),('options',Option*64),('felt',f*64),('x',f*ALL),('y',f*ALL),('age',f*ALL),('ball_x',f),('ball_y',f),('when',f*2),('next_x',f*(2*ALL)),('next_y',f*(2*ALL)),
+    ('press',f*SIDE),('risk',f*SIDE),('risk_x',f*SIDE),('risk_y',f*SIDE),('doubt',f),('sure',f),('look_x',f),('look_y',f)])
+Inside=struct('Inside',[('notes',Notes),('t',f),('gaze',f),('reaction',f)])
+Change=struct('Change',[('x',d),('y',d),('tick',i32),('what',i32),('who',i32),('sides',Side*2)]); CHANGES=' sides place ball give tired off on'.split(' ')
 Event=struct('Event',[('t',f),('what',i8),('who',i8),('to',i8),('kind',i8),('x',f),('y',f),('tx',f),('ty',f)])
 Counts=struct('Counts',[('frames',i32),('thoughts',i32),('events',i32),('thinking',d),('seconds',d),('ran',f*ALL),('fast',f*ALL),('fitness',f*ALL)])
 Limits=struct('Limits',[(n,d) for n in 'top accel brake turn_rate side_speed back_speed lateral_accel turn_slow brake_taper'.split()])
@@ -43,8 +47,8 @@ def lib():
         out=Path(tempfile.gettempdir())/f'practice-{os.getuid()}-{key}.so'
         if not out.exists():
             made=out.with_suffix(f'.{os.getpid()}'); subprocess.run(['g++','-std=c++17','-O3','-ffast-math','-fno-associative-math','-march=x86-64-v3','-fPIC','-shared',*[str(p) for p in parts if p.suffix=='.cpp'],'-o',str(made)],check=True); made.replace(out)
-        _lib=C.CDLL(str(out)); _lib.usual=bytes(Weights.in_dll(_lib,'_ZN4mind1WE')); _lib.pitch_run.restype=C.c_void_p
-        _lib.pitch_run.argtypes=[C.c_void_p,C.c_void_p,C.c_void_p,C.c_uint64,d,C.c_void_p]; _lib.pitch_read.argtypes=[C.c_void_p]*4; _lib.pitch_free.argtypes=[C.c_void_p]
+        _lib=C.CDLL(str(out)); _lib.usual=bytes(Weights.in_dll(_lib,'_ZN4mind1WE')); _lib.pitch_open.restype=C.c_void_p; _lib.pitch_inside.restype=C.c_bool
+        _lib.pitch_open.argtypes=[C.c_void_p,C.c_void_p,C.c_void_p,C.c_uint64,C.c_void_p,i32,C.c_bool]; _lib.pitch_go.argtypes=[C.c_void_p,d,C.c_void_p]; _lib.pitch_edit.argtypes=[C.c_void_p,C.c_void_p,i32,C.c_void_p]; _lib.pitch_inside.argtypes=[C.c_void_p,i32,d,C.c_void_p]; _lib.pitch_read.argtypes=[C.c_void_p]*5; _lib.pitch_free.argtypes=[C.c_void_p]
         _lib.legs.argtypes=[C.c_void_p,C.c_void_p,C.c_void_p,d,d,C.c_void_p,d,i32]; _lib.ball_runs.argtypes=[C.c_void_p,d,i32]
     return _lib
 
@@ -99,11 +103,31 @@ def start(positions=None,ball=(52.5,34),holder=-1,tired=0.):
     for k,(x,y) in enumerate(positions or [(0,0)]*ALL): s.x[k]=x; s.y[k]=y
     return s
 
-def play(home,away,seconds=60,seed=1,begin=None,weights={},**switches):
-    """Everything that happened: frames, thoughts, events and counts. weights: to try others than mind.hpp's."""
-    L=lib(); W=Weights.in_dll(L,'_ZN4mind1WE'); C.memmove(C.byref(W),L.usual,C.sizeof(W)); [setattr(W,k,v) for k,v in weights.items()]; sides=(Side*2)(home,away); c=Counts(); on=Switches(**switches); w=L.pitch_run(C.byref(sides),C.byref(begin or start()),C.byref(on),seed,float(seconds),C.byref(c))
-    F,T,E=(Frame*c.frames)(),(Thought*c.thoughts)(),(Event*c.events)(); L.pitch_read(w,F,T,E); L.pitch_free(w)
-    return F,T,E,c
+def change(t,what,who=0,x=0.,y=0.,sides=None):
+    """Something altered t seconds in: one of CHANGES. sides: both, for new ratings or tactics."""
+    q=Change(x=x,y=y,tick=round(t*120),what=CHANGES.index(what),who=who)
+    if sides: q.sides[0],q.sides[1]=sides
+    return q
+class Run:
+    """A run that can be carried on, gone back into and looked into. keeps: what the last two need."""
+    def __init__(self,home,away,seed=1,begin=None,weights={},changes=(),keeps=True,**switches):
+        L=lib(); self.weights=Weights.from_buffer_copy(L.usual); [setattr(self.weights,k,v) for k,v in weights.items()]; self.c=Counts()
+        self.w=L.pitch_open(C.byref((Side*2)(home,away)),C.byref(begin or start()),C.byref(Switches(**switches)),seed,(Change*len(changes))(*changes),len(changes),keeps)
+    def _lib(self): C.memmove(C.byref(Weights.in_dll(lib(),'_ZN4mind1WE')),C.byref(self.weights),C.sizeof(Weights)); return lib()      # one brain in memory: each run puts its own weights in
+    def go(self,until): self._lib().pitch_go(self.w,float(until),C.byref(self.c)); return self
+    def edit(self,changes): lib().pitch_edit(self.w,(Change*len(changes))(*changes),len(changes),C.byref(self.c)); return self
+    def inside(self,who,t):
+        """What was in his head the first time he thought from t on, or None."""
+        q=Inside(); return q if self._lib().pitch_inside(self.w,who,t,C.byref(q)) else None
+    def told(self,seen=(0,0,0)):
+        """seen: how many frames, thoughts and events are already known."""
+        c=self.c; F,T,E=(Frame*(c.frames-seen[0]))(),(Thought*(c.thoughts-seen[1]))(),(Event*(c.events-seen[2]))(); lib().pitch_read(self.w,(i32*3)(*seen),F,T,E); return F,T,E,c
+    def __del__(self):
+        if getattr(self,'w',None): lib().pitch_free(self.w)
+
+def play(home,away,seconds=60,seed=1,begin=None,weights={},changes=(),**switches):
+    """Everything that happened: frames, thoughts, events and counts. weights: to try others than mind.hpp's. changes: see change()."""
+    return Run(home,away,seed,begin,weights,changes,False,**switches).go(seconds).told()
 
 def many(jobs):
     """Run func(*args) for each job on every core."""
@@ -144,13 +168,17 @@ def names(name='Omnitrix',formation=None):
 def _raw(a): return base64.b64encode(bytes(a)).decode()
 def layout():
     """Where the page finds each number in what the C++ hands over."""
-    def at(s): return {n:[getattr(s,n).offset]+({f:['f',1],i8:['b',1],C.c_int16*46:['h',46],f*ALL:['f',ALL]}.get(t) or ['o',1]) for n,t in s._fields_}
-    return dict(at=dict(F=at(Frame),T=at(Thought),E=at(Event),O=at(Option)),size=dict(F=C.sizeof(Frame),T=C.sizeof(Thought),E=C.sizeof(Event)))
+    def kind(t):
+        if t in (Option,Notes): return ['o' if t is Option else 'N',1]
+        n=getattr(t,'_length_',0); return ['o',n] if getattr(t,'_type_',0) is Option else [{f:'f',i8:'b',C.c_bool:'b',C.c_int16:'h',i32:'i'}[t._type_ if n else t],n or 1]
+    def at(s): return {n:[getattr(s,n).offset]+kind(t) for n,t in s._fields_}
+    return dict(at=dict(F=at(Frame),T=at(Thought),E=at(Event),o=at(Option),N=at(Notes),I=at(Inside)),size=dict(F=C.sizeof(Frame),T=C.sizeof(Thought),E=C.sizeof(Event),o=C.sizeof(Option),I=C.sizeof(Inside)))
 
 # Everything one run is made from, as the sandbox page writes it: the same structs, so the page and the experiments ask the same C++.
-Ask=struct('Ask',[('sides',Side*2),('start',Start),('on',Switches),('weights',Weights),('seed',d),('seconds',d)])
-def answer(ask):
-    a=Ask.from_buffer_copy(ask); return play(a.sides[0],a.sides[1],a.seconds,int(a.seed),a.start,{n:getattr(a.weights,n) for n,_ in Weights._fields_},sees_all=a.on.sees_all,silent=a.on.silent)
+Ask=struct('Ask',[('sides',Side*2),('start',Start),('on',Switches),('weights',Weights),('seed',d)])
+def asked(ask,changes):
+    a=Ask.from_buffer_copy(ask); return Run(a.sides[0],a.sides[1],int(a.seed),a.start,{n:getattr(a.weights,n) for n,_ in Weights._fields_},read_changes(changes),sees_all=a.on.sees_all,silent=a.on.silent)
+def read_changes(b): return (Change*(len(b)//C.sizeof(Change))).from_buffer_copy(b) if b else ()
 def version():
     """Which brain this is: the last commit that changed it, the commit it was built from, and whether files were changed since."""
     git=lambda *a: subprocess.run(['git',*a],cwd=HERE,capture_output=True,text=True).stdout.strip()
@@ -168,7 +196,7 @@ def sandbox(wasm=None):
                 wide=[round(q.plan.with_ball.dy[k]/s.plan.with_ball.dy[k],4) for q in (n,w)])      # how much a narrow and a wide plan change it
         clubs[club]=dict(usual=START_SHAPES[club],men=men,shapes=shapes)
     usual=Weights.from_buffer_copy(lib().usual); off=lambda s:{n:getattr(s,n).offset for n,_ in s._fields_}
-    sim=dict(clubs=clubs,attrs=ATTRS,dials=DIALS,plans=PLANS,weights={n:round(getattr(usual,n),6) for n,_ in Weights._fields_},ask={**off(Ask),'size':C.sizeof(Ask),'side':C.sizeof(Side),'who':Side.who.offset,'knows':Side.knows.offset,'counts':C.sizeof(Counts),**{'start_'+n:v for n,v in off(Start).items()}},
+    sim=dict(clubs=clubs,attrs=ATTRS,dials=DIALS,plans=PLANS,weights={n:round(getattr(usual,n),6) for n,_ in Weights._fields_},ask={**off(Ask),'size':C.sizeof(Ask),'side':C.sizeof(Side),'who':Side.who.offset,'knows':Side.knows.offset,'counts':C.sizeof(Counts),'change':{**off(Change),'size':C.sizeof(Change)},'changes':CHANGES,**{'start_'+n:v for n,v in off(Start).items()}},
         version=version(),wasm=base64.b64encode(wasm).decode() if wasm else None)
     return (HERE/'watch.html').read_text().replace('/*DATA*/null',json.dumps(dict(**layout(),runs=[],sim=sim)))
 def page(out,runs):

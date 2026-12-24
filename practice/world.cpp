@@ -1,5 +1,6 @@
 // What happens on the practice pitch. Players are judged only by where they are, how fast they move and what they are good at.
 #include <chrono>
+#include <memory>
 #include <vector>
 #include <cstring>
 #include "world.hpp"
@@ -18,22 +19,23 @@ static Limits fresh(const Attributes& a) {              // match/players.py capa
     for (int i = 0; i < 40; i++) { double k = (lo+hi)/2; (k/-std::log(1-k) > ratio ? lo : hi) = k; }
     return {top, a0, 1.3*a0, (180+320*a.agility)*M_PI/180, top*(.55+.10*a.agility), top*(.55+.12*a.agility), a0*(.85+.25*a.agility+.10*a.balance), 1.90-.50*a.balance, lo};
 }
+static double reacts(const Attributes& a) { return .18+.20*(1-(.6*a.anticipation+.4*a.decision)); }
 static double left(const Man& m, const Attributes& a, double power) {      // fatigue, as match/players.py
     double used = .8*std::clamp((100-m.fitness)/65, 0., 1.)+.2*std::min(1., m.sprinted/36); return 1-(.42-.32*a.stamina)*(1-std::pow(1-used, power));
 }
 
 void World::tell(int what, int w, int to, int kind, double tx, double ty) { events.push_back({float(now), int8_t(what), int8_t(w), int8_t(to), int8_t(kind), float(ball.x), float(ball.y), float(tx), float(ty)}); }
 
-void World::remember() { Past& p = past[now_tick/PAST_EVERY%PASTS]; p.t = now; std::memcpy(p.men, men, sizeof men); p.ball = ball; p.in_hands = in_hands; p.taker = taker; p.hits = hits; p.shapes_at = 0;
+void World::remember() { Past& p = past[now_tick/PAST_EVERY%PASTS]; p.t = now; std::memcpy(p.men, men, sizeof men); std::memcpy(p.playing, playing, sizeof playing); p.ball = ball; p.in_hands = in_hands; p.taker = taker; p.hits = hits; p.shapes_at = 0;
     int has = taker != NOBODY ? taker : holder; if (has != NOBODY && minds[has].doing.kind == Kind::pass && minds[has].had_it) { const Option& o = minds[has].doing; p.shapes_at = minds[has].chosen_at; p.aim_x = has < SIDE ? o.x : LONG-o.x; p.aim_y = has < SIDE ? o.y : WIDE-o.y; }
 }
 
 void World::begin(const Side* s, const Start& start, Switches w, uint64_t seed) {
-    sides = s; on = w; luck.s = seed*7919+13; now_tick = 0; now = 0; hits = tried = 0; thinking = 0; shot = false;
+    sides[0] = s[0]; sides[1] = s[1]; changed = 0; on = w; luck.s = seed*7919+13; now_tick = 0; now = 0; hits = tried = 0; shot = false;
     holder = in_hands = taker = last_touch = kicker = meant_for = NOBODY; kicked_at = -9; held_since = 0; ready_at = 0;
     for (int i = 0; i < ALL; i++) {
         const Attributes& a = who(i); Man& m = men[i]; m = {}; m.x = start.x[i]; m.y = start.y[i]; m.facing = i < SIDE ? 0 : M_PI; m.fitness = 100-65*start.tired[i]; m.touched_at = m.tackled_at = -9;
-        m.fresh = m.now = fresh(a); m.reaction = .18+.20*(1-(.6*a.anticipation+.4*a.decision)); off[i] = false; heard_hits[i] = 0; read[i] = 0;
+        m.fresh = m.now = fresh(a); m.reaction = reacts(a); playing[i] = true; off[i] = false; heard_hits[i] = 0; read[i] = 0;
         mind::begin(minds[i], uint32_t(seed*1000003+i*7919+1)); minds[i].think_at = .02f*i; for (bool& p : minds[i].sees.playing) p = true;
     }
     ball = {start.ball_x, start.ball_y, .11, 0, 0, 0, true};
@@ -53,10 +55,11 @@ Self World::feels(int i) const {
 
 void World::decide(int i) {
     Self s = feels(i); Mind& m = minds[i]; Shout shout; auto from = std::chrono::steady_clock::now();
-    watch(m, s, float(now)); bool thought = think(m, s, sides[i/SIDE].plan, float(now), shout);
+    watch(m, s, float(now)); bool noting = i == watched && float(now) >= inside.t-1e-4f, thought = think(m, s, sides[i/SIDE].plan, float(now), shout, noting ? &inside.notes : nullptr);
     thinking += std::chrono::duration<double>(std::chrono::steady_clock::now()-from).count();
     if (!thought) return;
-    Thought t; t.t = now; t.who = i; t.holder = m.holder; t.side_on_ball = m.side_on_ball; t.drew = m.why.drew; t.chose = m.doing; t.nearly = m.nearly; t.stay = m.why.stay; t.followed = m.why.followed; t.alone = m.why.alone; t.mates = m.why.mates; t.place_x = m.place_x; t.place_y = m.place_y; for (int j = 0; j < ALL; j++) t.sees[2*j] = 10*m.sees.who[j].x, t.sees[2*j+1] = 10*m.sees.who[j].y;
+    if (noting) { inside.t = now; inside.gaze = men[i].gaze; inside.reaction = men[i].reaction; caught = true; }
+    Thought t; t.t = now; t.who = i; t.holder = m.holder; t.side_on_ball = m.side_on_ball; t.drew = m.why.drew; t.chose = m.doing; t.nearly = m.nearly; t.stay = m.why.stay; t.followed = m.why.followed; t.alone = m.why.alone; t.mates = m.why.mates; t.place_x = m.place_x; t.place_y = m.place_y; for (int j = 0; j < ALL; j++) { bool in = m.sees.playing[j]; t.sees[2*j] = in ? 10*m.sees.who[j].x : -9990; t.sees[2*j+1] = in ? 10*m.sees.who[j].y : -9990; }
     t.sees[2*(i%SIDE)] = 10*s.x; t.sees[2*(i%SIDE)+1] = 10*s.y; t.sees[44] = 10*m.sees.ball_x; t.sees[45] = 10*m.sees.ball_y; thoughts.push_back(t);
     if (shout.mine && !on.silent) for (int j = i/SIDE*SIDE, end = j+SIDE; j < end; j++) if (j != i && std::hypot(men[j].x-men[i].x, men[j].y-men[i].y) < 25) { minds[j].sees.calls = i%SIDE; }
 }
@@ -115,7 +118,7 @@ void World::kick(int i) {
     int side = i/SIDE; kicker = i; kicked_at = now; meant_for = o.who == NOBODY ? NOBODY : side*SIDE+o.who; shot = o.kind == Kind::shoot;
     tell(KICKED, i, meant_for, int(o.kind), tx, ty); hit(i);
     // Offside is judged now, and matters if one of them touches it next.
-    double way = side ? -1 : 1, last = -999, second = -999; for (int j = (1-side)*SIDE, end = j+SIDE; j < end; j++) { double x = way*(men[j].x-52.5); if (x > last) second = last, last = x; else second = std::max(second, x); }
+    double way = side ? -1 : 1, last = -999, second = -999; for (int j = (1-side)*SIDE, end = j+SIDE; j < end; j++) if (playing[j]) { double x = way*(men[j].x-52.5); if (x > last) second = last, last = x; else second = std::max(second, x); }
     double line = std::max({second, way*(ball.x-52.5), 0.}); for (int j = 0; j < ALL; j++) off[j] = !set && j/SIDE == side && j != i && way*(men[j].x-52.5) > line+.2;
     holder = in_hands = taker = NOBODY; m.touched_at = now;
 }
@@ -186,22 +189,24 @@ void World::touches(const Ball& b) {
 
 void World::restart(int side, double x, double y, int t) {
     ball = {std::clamp(x, .3, 104.7), std::clamp(y, .3, 67.7), .11, 0, 0, 0, true}; holder = in_hands = kicker = meant_for = NOBODY; shot = false; for (bool& o : off) o = false; hits++;
+    if (t != NOBODY && !playing[t]) t = NOBODY;
     if (t == NOBODY) { double best = 999; for (int j = side*SIDE+1; j < side*SIDE+SIDE; j++) { double d = std::hypot(men[j].x-x, men[j].y-y); if (d < best) best = d, t = j; } }
     taker = t; last_touch = t; ready_at = now+3; held_since = now;
 }
 void World::kick_off(int side) {                        // everyone is put back in his own half, which takes no time here
     for (int i = 0; i < ALL; i++) {
         const Shape& s = sides[i/SIDE].plan.without; int k = i%SIDE; double x = k ? std::min(51., 32+.9*s.dx[k]) : 5, y = MIDDLE+(k ? s.dy[k]*1.2 : 0); Man& m = men[i];
+        if (!playing[i]) continue;
         m.x = i < SIDE ? x : LONG-x; m.y = i < SIDE ? y : WIDE-y; m.vx = m.vy = 0; m.facing = i < SIDE ? 0 : M_PI;
         if (i/SIDE != side && std::hypot(m.x-52.5, m.y-MIDDLE) < 9.15) m.x = 52.5+(i < SIDE ? -9.2 : 9.2);
     }
-    int t = side*SIDE+1; for (int j = t; j < side*SIDE+SIDE; j++) if (std::fabs(men[j].x-52.5) < std::fabs(men[t].x-52.5)) t = j;
+    int t = side*SIDE+1; while (!playing[t]) t++; for (int j = t; j < side*SIDE+SIDE; j++) if (std::fabs(men[j].x-52.5) < std::fabs(men[t].x-52.5)) t = j;
     men[t].x = 52.5+(side ? .5 : -.5); men[t].y = MIDDLE; restart(side, 52.5, MIDDLE, t); ready_at = now+1.5;
 }
 
 // The keeper dives as the ball passes him, if he saw it in time. A made-up reach stands in for his body here.
 bool World::dive(const Ball& b, int end) {
-    int i = end ? SIDE : 0; Man& k = men[i]; double line = end ? 105 : 0, vx = ball.x-b.x;
+    int i = end ? SIDE : 0; Man& k = men[i]; double line = end ? 105 : 0, vx = ball.x-b.x; if (!playing[i]) return false;
     if (tried == hits || holder != NOBODY || std::fabs(k.x-line) > 12 || std::hypot(ball.vx, ball.vy) < 7 || (end ? vx <= 0 || ball.x < k.x-.3 : vx >= 0 || ball.x > k.x+.3)) return false;
     double to = (line-ball.x)/ball.vx, cross = ball.y+ball.vy*to; if (to < 0 || std::fabs(cross-MIDDLE) > 4.2 || ball.z > 3) return false;
     tried = hits; const Attributes& a = who(i); double has = now-kicked_at-k.reaction, reach = 1+std::clamp(has*(4.6+1.8*a.keeping), 0., 1.6+.9*a.keeping);
@@ -228,14 +233,54 @@ void World::rules(const Ball& b) {
     if (ball.y < 0 || ball.y > WIDE) { tell(OUT, last_touch, 2); restart(1-last_touch/SIDE, ball.x, ball.y < 0 ? 0 : WIDE, NOBODY); }
 }
 
-void World::run(double seconds) {
-    int ticks = int(std::lround(seconds/TICK)), think_every = 12;
-    for (int n = 0; n < ticks; n++) {
-        if (n%120 == 0) for (int i = 0; i < ALL; i++) { Man& m = men[i]; const Attributes& a = who(i); double v = left(m, a, 1.4), p = left(m, a, 1.6), b = left(m, a, 1.9); m.now = m.fresh; m.now.top *= v; m.now.side_speed *= v; m.now.back_speed *= v; m.now.accel *= p; m.now.lateral_accel *= p; m.now.brake *= b; }
+// As fast as he still is, as tired as he is.
+void World::tire(int i) { Man& m = men[i]; const Attributes& a = who(i); double v = left(m, a, 1.4), p = left(m, a, 1.6), b = left(m, a, 1.9); m.now = m.fresh; m.now.top *= v; m.now.side_speed *= v; m.now.back_speed *= v; m.now.accel *= p; m.now.lateral_accel *= p; m.now.brake *= b; }
+
+// Somebody outside alters the run. Nobody is told what to do about it: they find out by looking.
+void World::change(const Change& c) {
+    const int i = c.who; Man& m = men[i]; const double x = std::clamp(c.x, 0., 105.), y = std::clamp(c.y, 0., 68.);
+    if (c.what == SIDES) {
+        for (int j = 0; j < ALL; j++) if (std::memcmp(&who(j), &c.sides[j/SIDE].who[j%SIDE], sizeof(Attributes))) { sides[j/SIDE].who[j%SIDE] = c.sides[j/SIDE].who[j%SIDE]; men[j].fresh = fresh(who(j)); men[j].reaction = reacts(who(j)); tire(j); }
+        for (int t = 0; t < 2; t++) sides[t].plan = c.sides[t].plan, std::copy(c.sides[t].knows, c.sides[t].knows+SIDE, sides[t].knows);
+    } else if (c.what == TIRED) { m.fitness = 100-65*std::clamp(c.x, 0., 1.); tire(i); }
+    else if (c.what == BALL) { ball.x = x; ball.y = y; if (taker == NOBODY) holder = in_hands = NOBODY; hits++; }
+    else if (c.what == PLACE && playing[i]) { if (holder == i) ball.x += x-m.x, ball.y += y-m.y; m.x = x; m.y = y; }        // with whatever speed he had
+    else if (c.what == GIVE && playing[i]) {
+        ball = {m.x+.4*std::cos(m.facing), m.y+.4*std::sin(m.facing), .11, m.vx, m.vy, 0, true}; holder = last_touch = i; in_hands = i%SIDE ? NOBODY : i; taker = kicker = meant_for = NOBODY; shot = false; for (bool& o : off) o = false;
+        m.touched_at = held_since = ready_at = now; hits++; tell(GOT, i);
+    } else if (c.what == ON && !playing[i]) {               // everyone is shown who comes on, and where
+        playing[i] = true; m.x = x; m.y = y; m.vx = m.vy = 0; m.facing = std::atan2(MIDDLE-y, 52.5-x);
+        for (int j = 0; j < ALL; j++) { bool away = j >= SIDE; minds[j].sees.who[away ? (i+SIDE)%ALL : i] = {float(away ? LONG-x : x), float(away ? WIDE-y : y), 0, 0, float(now)}; }
+        bool all = on.sees_all; on.sees_all = true; look(i); on.sees_all = all; minds[i].started = minds[i].had_it = false;        // he has been watching, and starts afresh
+    } else if (c.what == OFF && playing[i]) {
+        int left = 0; for (int j = i/SIDE*SIDE+1, end = j+SIDE-1; j < end; j++) left += playing[j] && j != i; if (!left) return;        // somebody has to be able to kick off
+        playing[i] = false; m.x = m.y = -999; m.vx = m.vy = 0; if (kicker == i) kicker = NOBODY; if (meant_for == i) meant_for = NOBODY; off[i] = false;
+        if (holder == i) { holder = in_hands = NOBODY; ball.z = .11; hits++; } if (taker == i) restart(i/SIDE, ball.x, ball.y, NOBODY);
+    }
+}
+void World::edit(const Change* c, int n) {
+    int same = 0; while (same < n && same < int(changes.size()) && !std::memcmp(&c[same], &changes[same], sizeof(Change))) same++;
+    int from = std::min(same < n ? c[same].tick : 1 << 30, same < int(changes.size()) ? changes[same].tick : 1 << 30); changes.assign(c, c+n); if (from >= now_tick && changed <= same) return;
+    while (kept.size() > 1 && kept.back().state.now_tick > from) kept.pop_back();
+    const Kept& k = kept.back(); static_cast<State&>(*this) = k.state; frames.resize(k.frames); thoughts.resize(k.thoughts); events.resize(k.events);
+}
+bool World::look_into(int who, double t, Inside& out) const {      // the same run again from the last kept state, writing down as he thinks. This one is left alone
+    const Kept* k = nullptr; for (const Kept& q : kept) if (q.state.now <= t+1e-6) k = &q; if (!k) return false;
+    auto w = std::make_unique<World>(); static_cast<State&>(*w) = k->state; w->changes = changes; w->watched = who; w->inside.t = t; w->run(now_tick); if (w->caught) out = w->inside; return w->caught;
+}
+
+void World::run(int until) {
+    constexpr int think_every = 12;
+    while (now_tick < until && !caught) {
+        const int n = now_tick;
+        if (keeps && n%KEEP_EVERY == 0 && (kept.empty() || kept.back().state.now_tick < n)) { kept.emplace_back(); Kept& k = kept.back(); k.state = *this; k.frames = frames.size(); k.thoughts = thoughts.size(); k.events = events.size(); }
+        while (changed < int(changes.size()) && changes[changed].tick <= n) change(changes[changed++]);
+        if (n%120 == 0) for (int i = 0; i < ALL; i++) tire(i);
         if (n%PAST_EVERY == 0) remember();
-        if (n%12 == 0) { Frame f; f.t = now; f.bx = ball.x; f.by = ball.y; f.bz = ball.z; for (int i = 0; i < ALL; i++) f.x[i] = men[i].x, f.y[i] = men[i].y; f.holder = holder; f.side = last_touch < 0 ? -1 : last_touch/SIDE; frames.push_back(f); }
-        for (int i = 0; i < ALL; i++) if ((n+i)%think_every == 0) { look(i); decide(i); }
-        Ball before = ball; for (int i = 0; i < ALL; i++) move(i); collide();
+        if (n%12 == 0) { Frame f; f.t = now; f.bx = ball.x; f.by = ball.y; f.bz = ball.z; for (int i = 0; i < ALL; i++) f.x[i] = men[i].x, f.y[i] = men[i].y, f.tired[i] = std::lround((100-men[i].fitness)/.65); f.holder = holder; f.side = last_touch < 0 ? -1 : last_touch/SIDE; frames.push_back(f); }
+        for (int i = 0; i < ALL; i++) if (playing[i] && (n+i)%think_every == 0) { look(i); decide(i); }
+        if (caught) return;
+        Ball before = ball; for (int i = 0; i < ALL; i++) if (playing[i]) move(i); collide();
         if (in_hands == NOBODY && taker == NOBODY) step_ball(ball, TICK);
         now_tick++; now += TICK; touches(before); if (taker == NOBODY) rules(before);
         int has = taker != NOBODY ? taker : holder; if (has != NOBODY) { if (minds[has].doing.kind != Kind::go && minds[has].doing.kind != Kind::win && minds[has].had_it) { kick(has); } if (holder == has && in_hands == NOBODY && taker == NOBODY) dribble(has); }
@@ -245,13 +290,17 @@ void World::run(double seconds) {
 
 extern "C" {        // for lab.py
 using namespace pitch;
-void* pitch_run(const Side* sides, const Start* start, const Switches* on, uint64_t seed, double seconds, Counts* c) {
-    auto from = std::chrono::steady_clock::now(); World* w = new World; w->begin(sides, *start, *on, seed); w->run(seconds);
-    c->frames = w->frames.size(); c->thoughts = w->thoughts.size(); c->events = w->events.size(); c->thinking = w->thinking; c->seconds = std::chrono::duration<double>(std::chrono::steady_clock::now()-from).count();
-    for (int i = 0; i < mind::ALL; i++) c->ran[i] = w->men[i].ran, c->fast[i] = w->men[i].fast, c->fitness[i] = w->men[i].fitness;
-    return w;
+static void count(const World& w, Counts& c) {
+    c.frames = w.frames.size(); c.thoughts = w.thoughts.size(); c.events = w.events.size(); c.thinking = w.thinking;
+    for (int i = 0; i < mind::ALL; i++) c.ran[i] = w.men[i].ran, c.fast[i] = w.men[i].fast, c.fitness[i] = w.men[i].fitness;
 }
-void pitch_read(void* p, Frame* f, Thought* t, Event* e) { World* w = (World*)p; std::copy(w->frames.begin(), w->frames.end(), f); std::copy(w->thoughts.begin(), w->thoughts.end(), t); std::copy(w->events.begin(), w->events.end(), e); }
+// keeps: hold on to a state every two seconds, so that it can be gone back into (pitch_edit) or looked into (pitch_inside). A plain run doesn't need it.
+void* pitch_open(const Side* sides, const Start* start, const Switches* on, uint64_t seed, const Change* changes, int n, bool keeps) { World* w = new World{}; w->begin(sides, *start, *on, seed); w->changes.assign(changes, changes+n); w->keeps = keeps; return w; }
+void pitch_go(void* p, double until, Counts* c) { World& w = *(World*)p; auto from = std::chrono::steady_clock::now(); w.run(int(std::lround(until/TICK))); count(w, *c); c->seconds = std::chrono::duration<double>(std::chrono::steady_clock::now()-from).count(); }
+void pitch_edit(void* p, const Change* changes, int n, Counts* c) { World& w = *(World*)p; w.edit(changes, n); count(w, *c); }
+bool pitch_inside(const void* p, int who, double t, Inside* out) { return ((const World*)p)->look_into(who, t, *out); }
+// What there is from the given frame, thought and event on.
+void pitch_read(const void* p, const int* from, Frame* f, Thought* t, Event* e) { const World* w = (const World*)p; std::copy(w->frames.begin()+from[0], w->frames.end(), f); std::copy(w->thoughts.begin()+from[1], w->thoughts.end(), t); std::copy(w->events.begin()+from[2], w->events.end(), e); }
 void pitch_free(void* p) { delete (World*)p; }
 void legs(double* s, double* facing, const Limits* l, double tx, double ty, const double* watch, double dt, int n) { for (int i = 0; i < n; i++) step_legs(s, *facing, *l, tx, ty, l->top, watch, dt); }
 void capacity(const Attributes* a, Limits* l) { *l = fresh(*a); }

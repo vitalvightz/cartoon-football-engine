@@ -32,7 +32,12 @@ jobs:
             const b = await chromium.launch({channel: process.env.CHROME ? undefined : 'chrome', executablePath: process.env.CHROME}), p = await b.newPage(), wrong = [];
             p.on('pageerror', e => wrong.push(e.message)); await p.goto('file://' + process.cwd() + '/site/index.html');
             await p.waitForFunction(() => document.body.dataset.ran, null, {timeout: 90000});
-            const ran = await p.evaluate(() => document.body.dataset.ran); console.log('frames and thoughts:', ran); await b.close();
+            const ran = await p.evaluate(() => document.body.dataset.ran); console.log('frames and thoughts:', ran);
+            // And do the controls reach the C++? Stopped at 8 s, a man is taken off: the same up to then, without him after.
+            const was = await p.evaluate(() => { toggle(false); t = 8; pick = 14; return JSON.stringify(R.F.slice(0, 80)); });
+            await p.click('#off'); await p.click('#play'); await p.waitForFunction(() => document.body.dataset.ran && !busy, null, {timeout: 60000});
+            const now = await p.evaluate(() => [JSON.stringify(R.F.slice(0, 80)), R.F.slice(80).every(f => f.x[14] === -999)]); await b.close();
+            if (now[0] !== was || !now[1]) throw Error('taking a man off did not work');
             if (wrong.length || !ran.split(' ').every(n => n > 50)) throw Error('the page did not play a match: ' + wrong);
           })().catch(e => { console.error(e); process.exit(1); });
           JS

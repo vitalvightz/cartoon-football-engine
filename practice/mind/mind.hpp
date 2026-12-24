@@ -67,9 +67,18 @@ struct Mind {
     float place_x, place_y;                             // where his team's shape says he belongs, last time he thought
 };
 
+// One thought written down, for somebody who wants to look into it: copies of what he worked with, never worked out for this alone. In his own frame.
+struct Notes {
+    int n, chosen, holder, next_holder[2]; bool kept, playing[ALL];     // kept: something else felt better, but not by enough yet to change his mind
+    Option options[64]; float felt[64];                 // felt: what each seemed worth to him just then. A poor judge is further out
+    float x[ALL], y[ALL], age[ALL], ball_x, ball_y;     // where he thinks everyone is now, and s since he saw them
+    float when[2], next_x[2][ALL], next_y[2][ALL];      // the moments he imagines, s from now; 0 if there is none
+    float press[SIDE], risk[SIDE], risk_x[SIDE], risk_y[SIDE];      // each opponent: how much he alone cuts our man's chance of keeping the ball; what the best ball to him is worth to them, goals
+    float doubt, sure, look_x, look_y;
+};
 void begin(Mind&, uint32_t seed);
 // Has anything happened to make him think again? If so he does, and doing changes.
-bool think(Mind&, const Self&, const TeamPlan&, float now, Shout&);
+bool think(Mind&, const Self&, const TeamPlan&, float now, Shout&, Notes* notes = nullptr);
 // Where he runs to meet the ball or win it, watching it all the way: legs follow eyes between decisions.
 Point chase(const Mind&, const Self&, float now);
 // Is this the moment to put a foot in? He judges it from how far the ball has got from the other man, and whose body is in the way.

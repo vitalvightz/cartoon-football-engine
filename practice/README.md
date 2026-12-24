@@ -6,6 +6,10 @@ imports nothing from here. The design it tests is `docs/PLAYER_INTELLIGENCE_2_TE
 **The sandbox:** https://vitalvightz.github.io/cartoon-football-engine/ (once Pages is on, see below). Drag players and the ball, change ratings, tiredness, formations and
 tactics, run it, step through it, tap a player to see why. It runs the C++ in this folder inside the page; there is no second simulation. The bottom line says which commit it is.
 
+- **Change it while it runs.** Pause, then move anyone, take him off or bring him back, give him the ball, or change ratings, tiredness, formation or tactics, and carry on. "Changes count: from this moment" keeps everything
+  else as it was; "from the start" runs the whole thing again. Each change is listed with its time, can be removed, and is saved with the set-up. Nobody is told about a change: players find out by looking (that a man has gone, everyone knows).
+- **Look into a mind.** Paused, tap a player: what he believes beside what is real, how old each memory is, where he is looking, where he expects people to be, which opponents worry him, and every option with its score. The C++ goes back to its last kept state,
+  thinks the same thought again and writes down what it used (`Notes` in `mind.hpp`). Nothing is worked out for the display alone, and a normal run writes nothing down.
 - On your own machine: `python3 -m practice.play`, then http://localhost:8000. Restart it after changing the code.
 - `.github/workflows/sandbox.yml` rebuilds the link whenever the main branch changes. A failed test or build leaves the last working page up. Switched on once, at Settings > Pages > Source > GitHub Actions.
 - Saved set-ups live in the visitor's browser and keep only what was changed, so they run on the newest brain. **Don't rename the keys** `pitch-setups` and `pitch-now`; `valid` in `watch.html` fills in anything new.
@@ -32,6 +36,8 @@ then open the page. Tap a player to see what he chose, what else he weighed and 
 | `real.py`, `real.json` | The same questions asked of real matches and of the pitch. Bassek and others 2025, doi 10.1038/s41597-025-04505-y, CC BY 4.0. Only the averages are kept here |
 | `play.py` | Runs the sandbox here, or builds it as one file (`build`). Permanent changes: managers in `PLANS` (`lab.py`), the brain's weights in `mind/mind.hpp`. The C++ rebuilds itself |
 | `experiments.py` | What each experiment expects, and running it |
+
+From Python: `lab.play(..., changes=[lab.change(5,'off',14)])`, or `r=lab.Run(home,away,seed).go(10)`, then `r.edit([...]).go(20)` and `r.inside(who,t)`. Players 0 to 10 are home, 11 to 21 away.
 
 ## Asking the brain what it thinks of a moment
 
@@ -63,4 +69,5 @@ turned them into the small files `real.py FOLDER` reads nor the ones that fitted
 - **No spin or wind.** After several bounces the ball ends up to 1.9 m short over 4 s.
 - **Restarts are plain.** Throw-ins are taken like kicks. After a goal everyone is put back at once.
 - Players can't block each other's view.
+- A side keeps at least one man besides its keeper. If the keeper goes, nobody else goes in goal.
 - The same seed gives the same game on the same machine, not always on another.

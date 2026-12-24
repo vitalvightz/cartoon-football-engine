@@ -1,5 +1,19 @@
 # Layer 2 on the practice pitch: results
 
+
+## Fewer men (a first look, not a benchmark)
+
+Two equal sides (75, 4-3-3), 24 minutes of play for each row, the same seeds. Home kicks off every time.
+
+| Home plays without | Home has the ball | Away shots a minute | Home shots a minute |
+|---|---|---|---|
+| nobody | 66% | .54 | .12 |
+| a forward | 71% | .17 | .08 |
+| a defender | 65% | .50 | .29 |
+| a defender, a midfielder and a forward | 62% | .96 | .08 |
+
+Three men short clearly hurts. One man short does not show in a sample this small, and the row without a forward even looks better than eleven men. Real sides with ten men do worse, so this needs a larger test before it is trusted.
+
 ## Fourth version (newest): better than the last two, still not finished
 
 80 runs of two minutes for each version, same fresh seeds (200001 on), nothing set by them. Everything counted per 90 minutes of **live** play. The older tables below counted dead time
