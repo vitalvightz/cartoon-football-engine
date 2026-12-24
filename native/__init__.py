@@ -13,19 +13,25 @@ body/upper.hpp         Trunk, arms and hands, and the solid body round all the b
 body/trunk.cpp         how trunk, shoulders and pelvis lean and turn,
 body/arms.cpp          arms that swing, balance, hold off or reach,
 body/hands.cpp         hands and wrists,
-body/shape.cpp         and how thick it all is.
+body/shape.cpp         and how thick, heavy and hard it all is.
 body/calls.cpp         What Python asks of the stride and of single joints.
 movement/stepping.cpp  Running, turning and stopping; predicting where a player can get to.
 movement/player.hpp    All of a player that its own tick reads or changes. Its files go
 movement/balance.cpp   from weight, balance and how long knocks go unanswered,
 movement/footing.cpp   what the boots can push and hold, and answering a push,
 movement/jumps.cpp     getting ready for a jump and leaving the ground,
+movement/awareness.cpp what it sees and knows, and steering clear of others,
 movement/falls.cpp     going down, tumbling and getting up,
 movement/strides.cpp   and carrying the stride and arms along,
 movement/player.cpp    to moving a player through time.
 physics/person.hpp     All of a player that says where its body is.
 physics/falling.cpp    Body shape while falling, sliding and lying.
 physics/zones.cpp      A player's collision parts at a moment.
+physics/press.hpp      One tick of bodies touching. Its files go
+physics/hands.cpp      from necks, eyes and wrists,
+physics/arms.cpp       barring, holding and leaning in with the arms,
+physics/solid.cpp      and no body going deeper into another, a post or itself than flesh gives,
+physics/contacts.cpp   to pushes, trips and knocks, and the whole of it.
 
 Folders and files are named like the Python that calls them. Constants stay in
 Python, listed in CONSTANTS, and reach the C++ as constants.hpp."""
@@ -48,7 +54,9 @@ CONSTANTS={
         'BRACE EFFORT STRENGTH BALANCE RECOVERY_LEAN BALANCE_RANGE BALANCE_SHARE CENTRE_OF_MASS HIP_HEIGHT '
         'OWN_INERTIA TRUNK_INERTIA BALANCE_DELAY LATENCY REACTION AGILITY STEP_AGILITY STOPS LIMB_SUPPORT TURNING_GRIP TURN_INERTIA PATCHES TORN SLIP_SPEED ARMS_LAG '
         'FALL_DROP LEGS_BEAR TOPPLED GET_UP SLIDE_FRICTION ARM_LATENCY ARM_SAVE TWIST_LATENCY TWIST BOW LOG ON_SIDE HOLDS_BACK ROLLS CURLS_UP HURTS ACHES SPRINT_FALL '
-        'SHOULDER_UNDER OVER ON_HEAD MIDDLE OVER_INERTIA ROUND ROUNDER DRAGS_ASIDE LIES_ON SWINGS TAPER GOES_WITH ACTS ACT_SPIN ACT_PUSH STRIDE_FADE SWINGS_ON').split(),
+        'SHOULDER_UNDER OVER ON_HEAD MIDDLE OVER_INERTIA ROUND ROUNDER DRAGS_ASIDE LIES_ON SWINGS TAPER GOES_WITH ACTS ACT_SPIN ACT_PUSH STRIDE_FADE SWINGS_ON '
+        'HOP_SPARE READY FIELD_OF_VIEW BODY_WIDTH MEMORY LIGHT_TOUCH HOP_BERTH HOP_TUCK HOP_BALANCE SWERVE_BERTH SWERVES ROUND_BERTH ROUND_AHEAD ROUND_AGAIN ROUND_WAYS ROUND_SPEEDS '
+        'STEPS_ASIDE DREAD ARM_EFFORT ARM_PUSH ARM_PULL HAND_GRIP HURTFUL').split(),
     'movement.traits':'LEGS TIPS SET_KNEES SET_LOWEST STAGGER SET_WIDE EASES'.split(),
     'body':(
         'ANKLE HIP THIGH SHIN HIP_JOINT HIP_FLEXION HIP_ABDUCTION KNEE_FLEXION SHOULDER_FLEXION ELBOW_FLEXION ANKLE_DORSIFLEXION REACH_AHEAD HIP_ROTATION '
@@ -63,11 +71,16 @@ CONSTANTS={
         'SHOULDER UPPER_ARM FOREARM ANKLE_PLANTARFLEXION SHOULDER_ABDUCTION ARM_SPHERE LAYOUT_SHOULDER SHOULDER_JOINT AVERAGE_BUILD AVERAGE_STATURE SLIMMER THICK GIRTH '
         'THIGH_TAPER SHIN_TAPER UPPER_TAPER FORE_TAPER TRUNK_LEVELS SKULL SHIN_INSIDE TOE_EXTENSION TOE_ROOM STUDS STUD_TIP').split(),
     'body.boots':('BOOT_BARS','BOOT_STUDS'),
-    'body.trunk':'TRUNK_ROTATION SHOULDERS_SWING SPINE_TWIST LOW_TWIST BACK_BENDS NECK_TURN NECK_EASY NECK_LEVELS'.split(),
+    'body.trunk':'TRUNK_ROTATION SHOULDERS_SWING SPINE_TWIST LOW_TWIST BACK_BENDS NECK_TURN NECK_EASY NECK_LOOKS NECK_LEVELS EYES'.split(),
     'body.arms':'BALANCE_ARM THROWN_ARMS ARMS_BACK AIR_SWING AIR_SPEED AIR_MESS AIR_LIFT AIR_BEND FULL_SPIN'.split(),
-    'body.shape':('OUT_FRONT','REACH_ROUND','ELBOW_HANGS'),
-    'body.hands':'HAND_LENGTH KNUCKLES FINGERS CURLS WRIST_OFF'.split(),
-    'physics':('SWEPT_MASS','GIVE_SPEED'),
+    'body.shape':'LIMBS HEAD_MASS HAND_MASS FOOT_MASS TRUNK_MASS FIRM BONE FACE MUSCLE KNEECAP_SPOT ELBOW_SPOT HOLLOW CALF FACED OUT_FRONT REACH_ROUND ELBOW_HANGS'.split(),
+    'body.hands':(
+        'HAND_LENGTH KNUCKLES FINGERS CURLS WRIST_RANGE FOREARM_TWIST WRIST_OFF HAND_SWINGS HAND_HELD HAND_DAMPING TENSES RELAXES TWISTS CLOSES WRIST_RATE').split(),
+    'ball':('BALL_RADIUS','POST_RADIUS'),
+    'physics.constants':(
+        'CONTACT_STIFFNESS CONTACT_DAMPING SETTLED_DEPTH LIMB_STIFFNESS CAUGHT SWEPT_MASS GIVE_SPEED GIVE_MOST GIVE_BACK FLESH BENDS LIMB_MASS HIP_HOLDS '
+        'TOUCH SLIP FORCE_RATE ARM_SPEED YIELDING BAR_IN BAR_OUT BAR_BEHIND BAR_LOW BAR_BACK BAR_UP LIFTS SHOULDER_OUT SIDE_ON_NEAR SIDE_ON_TIME SIDE_ON_SPEED LEAN_IN LEAN_MESS '
+        'GRIPS PARRIES TONE CURL_FLAT CURL_GRIP BRACED_LOW ON_BALL SHOWS LOOK_RATE LOOK_FASTEST LOOK_ROUND LOOK_MOST HOP_SIGHT UNDERFOOT TWIST_HOLDS TWIST_GIVES').split(),
     'physics.falling':(
         'HIP_CENTRE SLIDE_TRUNK SLIDE_TUCK SLIDE_HURDLE SLIDE_ROLL SLIDE_HIP SLIDE_HAND SLIDE_ARM LEGS_APART LEGS_CLOSE LIES FALLEN_SHINS SHIN_DROP LEG_DROP NECK_TUCKS '
         'SAVES SAVES_CLEAR TUCKS TUCKED CURLED NURSED').split()}
@@ -110,6 +123,6 @@ def build(here=HERE):
 @functools.lru_cache(maxsize=1)
 def library():
     made=ctypes.CDLL(str(build()))
-    for name in ('movement_facing','movement_imbalance','movement_balance_limit','movement_spring_speed','movement_jump_lead','movement_turf_grip','movement_mix','physics_grounded_shift'): getattr(made,name).restype=ctypes.c_double
-    made.physics_body.restype=ctypes.c_bool
+    for name in ('movement_facing','movement_imbalance','movement_balance_limit','movement_jump_lead','movement_turf_grip','movement_mix','physics_grounded_shift','physics_firmness','physics_hurts_like','physics_swung','movement_sure_of'): getattr(made,name).restype=ctypes.c_double
+    for name in ('physics_body','physics_presses','movement_foresees'): getattr(made,name).restype=ctypes.c_bool
     return made

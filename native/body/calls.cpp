@@ -44,28 +44,19 @@ ASKED(gait_foot)
     give(out, ankle.at); out[3] = ankle.pitch; out[4] = ankle.bend;
 }
 ASKED(landing_point) { give(out, moment(a).landing(side(a.w[0]), a.w[1])); }
-ASKED(meeting_rise) { out[0] = meeting_rise(moment(a), side(a.w[0])); }
 ASKED(rising_speed) { out[0] = rising_speed(moment(a)); }
-ASKED(stance_left) { out[0] = stance_left(moment(a)); }
 ASKED(footing) { out[0] = footing(moment(a), {a.w[0], a.w[1]}, point(a.w+2)); }
 ASKED(leg_gives) { out[0] = leg_gives(moment(a), side(a.w[0]), {a.w[1], a.w[2]}, a.w[3], a.w[4], a.w[5], a.w[6], point(a.w+7)); }
 ASKED(catch_foot) { give(out, catch_foot(a.gait, moment(a), side(a.w[0]), {a.w[1], a.w[2]}, a.w[3], given(a.w[4]) ? a.w+4 : nullptr)); }
 
 ASKED(trunk_turn) { out[0] = trunk_turn(a.gait); }
-ASKED(shoulders_turn) { out[0] = shoulders_turn(a.gait, a.height, a.w[0]); }
 ASKED(balance_arms) { balance_arms(a.gait, a.height, out); }
 ASKED(arm_swing) { Swing swing[2]; arm_swing(a.gait, a.height, swing); std::memcpy(out, swing, sizeof swing); }
 
-// A swinging foot now going to land ``aside`` of where its stride puts it; where that is, and how much of the way there it gets.
 ASKED(steered)
 {
-    const Side which = side(a.w[0]); const Moment m = moment(a); const double rate = m.rate(which);
-    const double left = rate ? std::max(0., a.gait.feet[which].land-a.gait.phase)/rate : 0., settles = SWING_CORRECTION*left;
-    Gait gait = a.gait; Foot &foot = gait.feet[which]; foot.aside = {a.w[1], a.w[2]};
-    Moment n = m; n.gait = &gait;
-    const V2 was = m.landing(which, left), to = n.landing(which, left)-foot.astray;
-    foot.astray = was-to;
-    give(out, gait); give(out+GAIT, to); out[GAIT+2] = 1-(1+settles)*std::exp(-settles);
+    Gait gait = a.gait; const Steered way = steer(gait, moment(a), side(a.w[0]), {a.w[1], a.w[2]});
+    give(out, gait); give(out+GAIT, way.to); out[GAIT+2] = way.gets;
 }
 
 // Of a limb or a boot by itself: ``w`` is what its Python name takes, in that order (body/limbs.py, body/boots.py).

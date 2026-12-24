@@ -3,13 +3,13 @@ import math
 from ball import (
     BALL_RADIUS, DEFAULT_SURFACE, FootControl, GROUND_REST_SPEED, PHYSICS_DT, foot_anchor, in_box, player_contact_response,
     player_contact_restitution, room)
-from body import firmness, rebound
+from body import rebound
 from movement import body_frame
 from utils import GRAVITY, replace
 from . import settings
 from .zones import body_zones
 from .touch import consume_deliberate, overlapping, still_struck
-from .hands import fronts
+from .contacts import firmness
 from .tick import advance_tick
 
 def contested_contact(ball, players, key, time):
@@ -117,10 +117,10 @@ def surface_bounce(state,event,player,time):
     the engine's one value for all; a boot is not skin."""
     if not settings.CONNECTED_LEG_GEOMETRY or player.gait is None or event['zone'].endswith('_foot'): return None
     zones=body_zones(event['player'],player,time)
-    zone=min((z for z in zones if z.zone==event['zone']),key=lambda z:room(z,state.position),default=None)
-    if zone is None: return None
+    bone=min((n for n,z in enumerate(zones) if z.zone==event['zone']),key=lambda n:room(zones[n],state.position),default=None)
+    if bone is None: return None
     passive=player_contact_restitution({})
-    return rebound(firmness(zones,player.height,*fronts(player))(zone,state.position))*player_contact_restitution(event)/passive
+    return rebound(firmness(player,time,bone,state.position))*player_contact_restitution(event)/passive
 
 
 def resolve_contact(state,event,mass_bound,surface=DEFAULT_SURFACE,players=None,time=None):

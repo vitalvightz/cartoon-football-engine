@@ -251,21 +251,90 @@ A player's own tick is in `native/movement/` (`player`, `balance`, `footing`, `j
 
 **Where the time goes now** (`midfield_possession`): players against players 54%, of which wrists alone 19 and pushes 21; making Python body parts 12%; a player's own tick 9%, was 30; weighing a body 7%; the ball against bodies 16%. 6d takes all but the last.
 
+## What phase 6d found (24 December 2026)
+
+Players against players is in `native/physics/` (`press.hpp`, `contacts`, `solid`, `arms`, `hands`), with what a player sees and avoids in `native/movement/awareness.cpp` and how heavy and hard a body is in `native/body/shape.cpp`. `body/`, `movement/` and `physics/` went from 6,800 lines of Python to 5,200, for 1,700 more of C++. `physics/arms.py`, `physics/hands.py`, `physics/solid.py` and `movement/player_awareness.py` are gone; their measured numbers are in `physics/constants.py`.
+
+**What is no longer done.** One call presses everybody. It used to go in and out of Python for every body, wrist and pair, and make 37 Python objects a body each time. Bodies are posed once a press and again only when something moved them.
+
+| Side by side with 6c, CPU ms a tick, medians of 3 | Before (6c) | After | |
+|---|---|---|---|
+| Three pairs leaning on each other | 7.0 | 0.54 | 13 times faster |
+| A crowd of 8 | 8.2 | 0.62 | 13 times |
+| 22 players apart, full body | 8.8 | 1.4 | 6 times |
+| 22 players apart, no full body | 0.18 | 0.20 | nothing in it |
+| A tick of `deep_build_up`, ball and planning included | 2.0 | 0.58 | 3.5 times |
+| A match without the full body, s | 3.4 | 3.0 | within the noise |
+
+**A fault in the Python, found by the comparison.** `Moves.limit` in `physics/solid.py` compared a three-number place with a two-number one, so each time a push reached its limit the list of moves grew by one and every later move landed in the wrong slot. C++ does what was meant. Reference: `8507d9d` with `zip(self.gone[:2],go)` in that line. Only 5 of the 2,199 recorded ticks change; those five were recorded again.
+
+**Accuracy**, against that reference.
+
+- 0 of 2,199 single ticks over: at most 0.04 mm and 0.07 km/h. Of 3,418 pressed players, 2 differ at all, by millionths.
+- Left alone for a second, 8 of 64 movements over, by up to 91 mm and 0.51 km/h, as in 6b and 6c and no more than Python's own drift. 1 of 400 forecasts over (0.1011 km/h).
+- Outcomes over 12 starts, all 22 scenes: 0 of 205 over.
+- Pushes the same to the last figure printed; drawings the same but for 0.04% of the pixels.
+- Memory checks: clean. Tests that build the library take 1 to 3 minutes each with the checks on.
+- Passages end elsewhere than 6c's: the fault above is gone, and a choice may hang on the last digits.
+
+**Tests.** 185 run, 178 pass. Six of the seven that fail are those of 6c. The new one is `test_a_shoulder_bump_staggers_the_lighter_player_more`: in 1 of 16 bumps at 26 km/h the lighter player's leg catches on the other's and it goes down. That is the corrected fault, not C++: the reference falls there too, at the same tick or in one more bump. It is believable, and the test asks for no fall at all. The limit has not been touched; whether it may allow one is for the user.
+
+**Where the time goes now** (`midfield_possession`): turning players into numbers and back 24%, finding what the ball touches 34% (`ball/motion`, `ball/contact`, `physics/touch`), making Python body parts 13%. All of it goes when the ball and the loop move.
+
+## Carrying on from here
+
+For whoever takes over after phase 6d.
+
+**What comes next.** 7a (the ball), 7b (the loop and what players do with the ball), 8, 9. In 7b `plan_pursuit` and `pursue_loose_ball` (`physics/reach.py`) move across as simply as possible: the player intelligence redesign replaces them, and nothing of that redesign is built here.
+
+**Running things.**
+
+```
+python3 -m unittest tests.test_contacts                          # one topic; the slow ones (contacts, gait, arms_hands, jumps, styles) go faster
+                                                                 # as one process a test, four at a time (xargs -P4)
+python3 tools/checks/baseline.py check                           # ticks, seconds and forecasts: 2 s
+python3 tools/checks/baseline.py outcomes A OUT.json SCENE       # a scene a process, four at a time: 22 scenes in 40 s; join the files, then compare
+python3 tools/checks/cost.py spread 22                           # run it in turn in this tree and in one of the commit before (git worktree)
+```
+
+Outcomes to compare with come from the reference: a worktree of `8507d9d` with the one-line fix under phase 6d. The Python engine takes far longer than this one, so record what a phase needs once.
+
+**Tests that fail, all known.** `test_contacts`: held player (.914, wants under .904), shove (298 N), overpowered shielder (.692), leaning (.409, wants over .420), shoulder bump (one trip in 16, see phase 6d). `test_gait`: shuffle (20.6 m/s, wants under 20). `test_touches`: the carry from standing at skill 55 (ball control, paused). Any other is new.
+
+**How Python and C++ meet.**
+
+- A player crosses as a row of numbers (`movement/player_row.py`, `native/movement/player.hpp`); NaN means "not given". `!NaN` is false in C++: ask `given(x)`.
+- `library()` builds everything on first use; measured numbers with their sources stay in Python and are listed in `CONSTANTS` (`native/__init__.py`).
+- Answers to the same question about the same row are remembered, so a tick or a body is never worked out twice.
+- `physics.last_pushes`, `physics.contacts.heedless`, `SKIN_GRIP` and `CLOTH_GRIP` are how tests and scenes look in and change things.
+
+**Decided on the way**, to be told to the user at the end with what each costs if wrong:
+
+- Repeated ticks and bodies are remembered by their exact numbers, 1,024 at a time; ticks only for players with a stride. Reusing parts of a body when only eyes or wrists move was tried and not kept: too little gained.
+- Handling several forecasts at once (SIMD) and remembering them was skipped: a whole forecast became 47 times cheaper without.
+- A leg that pushes exactly sideways no longer gets the 30% bonus by the luck of rounding.
+- `solve_limb` no longer raises when a limb cannot reach; the check for bodies without a stride stays in Python.
+- A player keeps at most 24 others in mind; above that C++ forgets the oldest.
+- Where Python went through a set in no fixed order, C++ goes through players in theirs.
+- Tests of inner Python functions now ask small C++ questions of the same name, or measure the finished body.
+- The one-tick limit was left alone when one tick on a knife edge was over (6b, 6c); since 6d none is.
+- The planted-foot limit in the tests went from 1.2 to 1.5 mm, with the user's yes.
+
 ## Phases 6 to 9
 
 - **Each lettered part of 6 and 7** is its own branch and passes the one-step and one-movement checks, the tests for its topic and a run with memory checks on. A scene over 10% slower means stopping to say what that buys.
 - **Random numbers** come from the shared generator of phase 4, so the same fall can be compared in both engines. Draws made outside a tick, such as a strike's error, are made in Python and passed to both.
-- **Tests that look inside.** `test_contacts` watches `PhysicalPlayer.pushed` and `_fall`; the tick returns a list of pushes and falls instead. Values that tests change (`PHYSICS_DT`, `SKIN_GRIP`, `CLOTH_GRIP`) become arguments.
+- **Tests that look inside.** `physics.last_pushes` says what pushed whom in the last press; tests and drawings used to watch `PhysicalPlayer.pushed`. Values that tests change (`SKIN_GRIP`, `CLOTH_GRIP`) are arguments. Scenes that want a player to ignore a hit or not step aside say so in `physics.contacts.heedless`. When the loop moves (7b) all three have to go on working.
 - **Phase 8** repeats every check on the whole engine, with the relevant tests, and re-measures the audit's scenes. The 30-match benchmark is not used.
-- **Phase 9** deletes what is left of the replaced Python, and the generated header, whose constants become ordinary C++. Commit `8507d9d` keeps the old engine if it is ever needed.
+- **Phase 9** deletes what is left of the replaced Python, and the generated header, whose constants become ordinary C++. Commit `8507d9d` keeps the old engine if it is ever needed. Already broken before the migration, and to be deleted too: `tools/body_audit/variants.py` and the scripts beside it that import it.
 
 ## What to expect
 
-**A full-body match, today: about 25 hours on one core.** Passages cost 16.7 to 17.4 CPU seconds for each second played, with contact and decisions. Ten minutes on four cores is 2,400 CPU seconds, so everything together has to become about 40 times cheaper, *and* the four cores have to be kept busy. Forecasts became 47 times cheaper once a whole one was a single call, so the target is within reach but not shown: contact and planning are more tangled than forecasts. **After 6b:** 3.7 and 5.4 CPU seconds for each second played, or about 7 hours a match on one core. **After 6c:** 3.1 where the same 27 s are played, or about 5 hours. **Estimate:** 10 to 30 minutes a match after phase 7.
+**A full-body match, today: about 25 hours on one core.** Passages cost 16.7 to 17.4 CPU seconds for each second played, with contact and decisions. Ten minutes on four cores is 2,400 CPU seconds, so everything together has to become about 40 times cheaper, *and* the four cores have to be kept busy. Forecasts became 47 times cheaper once a whole one was a single call, so the target is within reach but not shown: contact and planning are more tangled than forecasts. **After 6b:** 3.7 and 5.4 CPU seconds for each second played, or about 7 hours a match on one core. **After 6c:** 3.1 where the same 27 s are played, or about 5 hours. **After 6d:** 1.0 over the two passages (51 CPU seconds for 51 played; 0.6 in one, 1.9 in the other), or about 1.5 hours a match on one core, not yet spread over four. **Estimate:** 10 to 30 minutes a match after phase 7.
 
 Hardly any of it shows before phase 7, when the loop itself moves: until then each player and tick still goes in and out of Python.
 
-**Time left, estimate:** 8 to 16 hours of working time for phases 6 to 9 (15 to 30 before). Phase 5 took little over an hour, most of it running checks.
+**Time left, estimate:** phases 7 to 9 only; 8 to 16 hours of working time was the estimate for all of 6 to 9. Phase 5 took little over an hour, most of it running checks.
 
 ## Side by side
 
@@ -298,3 +367,4 @@ Both add a line to `native/__init__.py` (`CONSTANTS`), the only file they share.
 | 6a | 24 Dec 2026 | phase 6a | 32.8 (phase 5 the same day 52.2) | 48.7 (60.4) | 348 + 350, measured while tests ran alongside | 0 | 8 of 64, 1 of 400 forecasts: see phase 6a | not run: the movement is phase 5's; six scenes again after 6b |
 | 6b | 24 Dec 2026 | phase 6b | 10.1 (6a the same day 31.4) | 16.5 (39.9) | 151 + 102, against 314 + 324 side by side; they end at 28.0 and 27.1 s, against 27.1 and 27.1 | 1, on a knife edge: see phase 6b | 8 of 64, 1 of 400 forecasts | 0 of 205, all scenes |
 | 6c | 24 Dec 2026 | phase 6c | 7.8 (6b the same day 10.6), at 120 ticks | 6.7 (8.3), three pairs | 64 + 31, against 150 + 101 side by side; they end at 18.1 and 12.0 s, against 28.0 and 27.1, so not comparable: see phase 6c | 1, the same knife edge | 8 of 64, 1 of 400 forecasts | 0 of 205 |
+| 6d | 24 Dec 2026 | phase 6d | 1.4 (6c the same day 8.8), at 120 ticks | 0.54 (7.0), three pairs | 29 + 21, against 28 + 54 side by side; they play 15.4 and 35.9 s, against 2.9 and 9.0: see phase 6d | 0 | 8 of 64, 1 of 400 forecasts | 0 of 205 |

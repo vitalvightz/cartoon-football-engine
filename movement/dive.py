@@ -180,10 +180,6 @@ class Dive:
         """How far (0-1) an arm is on its way to the turf to break the fall."""
         return ease(clamp((time-self.alert-late)/(ARM_SAVE*self.slow),0.,1.))*(1-self.up(time,.35,.8))
 
-    def laid_out(self,time):
-        """How far a body going down has left its stride: 1 on the ground."""
-        return self.angle(time)/(math.pi/2) if self.fall or self.lead else 0.
-
     def angle(self,time):
         if self.fall:
             down=(time-self.launched_at)/(self.landing_at-self.launched_at)

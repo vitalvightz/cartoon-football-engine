@@ -81,7 +81,7 @@ Lying lying_leg(const Posed &b, Side side)
     const double t = std::max(0., p.time-d.landing_at), rate = 2*TOPPLED/(d.landing_at-d.launched_at);
     knee += shares[0]*std::max(0., (more*FALLEN_SHINS[0]+(1-more)*FALLEN_SHINS[1])*PI/180+rate*t-SHIN_DROP/2*t*t);
     thigh += shares[1]*std::max(0., rate*t-LEG_DROP/2*t*t);
-    if (given(p.hurt.part) && p.hurt.part >= HURT_FOOT && p.hurt.part <= HURT_THIGH && p.hurt.side == side) {
+    if (given(p.hurt.part) && p.hurt.part >= AT_FOOT && p.hurt.part <= AT_THIGH && p.hurt.side == side) {
         // It draws the leg that hurts up to its hands.
         const double held = nursing(p)*(1-.5*shares[0]);
         for (int i : {0, 1}) bend[i] += held*(NURSED[i]*PI/180-bend[i]);
@@ -126,14 +126,14 @@ static Bar sore(const Person &p, const Upper &u, const Leg legs[2], Side hand, b
     const double h = p.height; const Side side = p.hurt.side ? RIGHT : LEFT; const Leg &leg = legs[side]; V3 at = u.head; double thick = .06*h;
     one = false;
     switch (int(p.hurt.part)) {
-    case HURT_HEAD: one = true; break;
-    case HURT_TORSO: at = u.torso[hand][hand]; thick = .085*h; break;
-    case HURT_CHEST: at = u.chest[hand]; thick = .09*h; break;
-    case HURT_FOOT: { const Bar &part = leg.boot[hand ? BOOT_PARTS-1 : 0]; at = middle(part.one, part.other); thick = part.radius; break; }
-    case HURT_SHIN: at = between(leg.ankle, leg.knee, hand ? .78 : .35); thick = .048*h; break;
-    case HURT_THIGH: at = between(leg.knee, leg.hip, hand ? .61 : .18); thick = .065*h; break;
-    case HURT_ARM: at = u.arm[side][hand ? 2 : 0]; thick = (hand ? .037 : .045)*h; break;
-    case HURT_HAND: at = u.hand[side]; thick = .04*h; one = true; break;
+    case AT_NECK: case AT_HEAD: one = true; break;
+    case AT_TORSO: at = u.torso[hand][hand]; thick = .085*h; break;
+    case AT_CHEST: at = u.chest[hand]; thick = .09*h; break;
+    case AT_FOOT: { const Bar &part = leg.boot[hand ? BOOT_PARTS-1 : 0]; at = middle(part.one, part.other); thick = part.radius; break; }
+    case AT_SHIN: at = between(leg.ankle, leg.knee, hand ? .78 : .35); thick = .048*h; break;
+    case AT_THIGH: at = between(leg.knee, leg.hip, hand ? .61 : .18); thick = .065*h; break;
+    case AT_ARM: at = u.arm[side][hand ? 2 : 0]; thick = (hand ? .037 : .045)*h; break;
+    case AT_HAND: at = u.hand[side]; thick = .04*h; one = true; break;
     }
     return {at, at, thick, 0};
 }
@@ -154,7 +154,7 @@ void fall_arms(const Posed &b, const Upper &u, const Leg legs[2], double shift, 
         // The turf behind its back is out of reach of an arm it lies on: that one tucks in.
         const double behind = -dot(flat(turf-local), outward+.5*b.forward)/std::max(1e-6, 1.12*apart(turf, local));
         V3 goal = round_front(local, turf, fold, std::max(tucks, ease((behind-.2)/.5)), b.forward);
-        if (held && !(p.hurt.part >= HURT_ARM && p.hurt.side == side)) {
+        if (held && !(p.hurt.part >= AT_ARM && p.hurt.side == side)) {
             // Both hands go to it, one above the other or one either side (a hurt arm holds nothing).
             bool one; const Bar at = sore(p, u, legs, side, one);
             const V3 aim = local-at.one+raised((one*.1*h)*outward, 0);

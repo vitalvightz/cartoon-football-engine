@@ -156,19 +156,18 @@ class WeightTests(unittest.TestCase):
     def _weighed(self, speed=0., **more):
         """What the body weighs up to over a second of standing or running: [Weight]."""
         import physics as pc
-        from body import weigh
         t=test_contacts.PlayerContactTests()
         with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
             p=pc.with_gait('k',t.player(20.,34.,speed,0.,(90.,34.) if speed else (20.,34.),**more),0.); out=[]
             for i in range(240):
-                p=p.advance(i/240,(i+1)/240,**t.limits); w=weigh(pc.body_zones('k',p,(i+1)/240),p.height)
+                was=p; p=pc.press_players({'k':p.advance(i/240,(i+1)/240,**t.limits)},(i+1)/240,1/240,{'k':was},t.limits)['k']; w=p.weight
                 out.append((p,w))
         return out
 
     def test_a_standing_body_weighs_up_as_measured(self):
         player,(at,turn,_)=self._weighed()[-1]
         self.assertAlmostEqual(at[2]/player.height,.565,delta=.02)          # Winter: .55, and the boots' soles
-        self.assertLess(math.dist(at[:2],player.position),.06)
+        self.assertLess(math.hypot(*at[:2]),.06)          # over its feet
         self.assertTrue(1.<turn*player.mass<1.7,turn*player.mass)           # 1.2-1.4 kg m^2 (de Leva; Winter)
 
     def test_a_running_body_is_harder_to_turn(self):
@@ -299,7 +298,7 @@ class SpineTests(unittest.TestCase):
             for _,p,z in rows:
                 chest,hips=self._turned(p,self._across(z,'chest')),self._turned(p,self._across(z,'torso',0))
                 twist.append(chest-hips); self.assertLess(abs(twist[-1]),46.)
-                self.assertLess(abs(math.degrees(pc.look_round(p))-chest),75.)
+                self.assertLess(abs(math.degrees(math.remainder(p.gaze[0]-p.facing,math.tau))-chest),75.)
                 head=next(q.centre for q in z if q.zone=='head'); heads.append([h-c for h,c in zip(head,p.position)])
             self.assertLess(max(abs(b-a)*240 for a,b in zip(twist,twist[1:])),600.)
             self.assertLess(max(math.dist(a,b)*240 for a,b in zip(heads,heads[1:])),2.5)
@@ -342,11 +341,11 @@ class FirmnessTests(unittest.TestCase):
 
     def _at(self, speed=0.):
         """firm(part, way, s, n): N/m where the skin faces ``way``, at ``s`` along the part's nth bone."""
-        from body import firmness
-        p,zones=self._body(speed); firm=firmness(zones,p.height,(1.,0.,0.))
+        from physics import firmness
+        p,zones=self._body(speed)
         def at(part,way,s=0.,n=0):
-            z=[z for z in zones if z.zone==part][n]
-            return firm(z,tuple(c+s*a+z.radius*w for c,a,w in zip(z.centre,z.axis,way)))
+            bone=[k for k,z in enumerate(zones) if z.zone==part][n]; z=zones[bone]
+            with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True): return firmness(p,.25,bone,tuple(c+s*a+z.radius*w for c,a,w in zip(z.centre,z.axis,way)))
         return p,zones,at
 
     def test_only_the_point_of_the_elbow_is_hard(self):
@@ -409,7 +408,9 @@ class FirmnessTests(unittest.TestCase):
         self.assertEqual(still['b'].state[2:],swung['b'].state[2:])      # it hurts more; it does not shove more
 
     def test_heads_and_elbows_hurt_at_speeds_a_shoulder_does_not(self):
-        from physics import hurts_like
+        from ctypes import c_double
+        from native import library
+        def hurts_like(*v): return library().physics_hurts_like(*map(c_double,v))
         self.assertAlmostEqual(hurts_like(4.,35e3,25e3),4.,delta=.2)
         self.assertGreater(hurts_like(4.,150e3,150e3),8.)
         self.assertLess(hurts_like(4.,10e3,25e3),3.)
@@ -428,18 +429,19 @@ class CapsuleTests(unittest.TestCase):
 
     def test_an_upper_arm_gives_way_below_the_shoulder_but_not_at_it(self):
         import physics as pc
-        from physics.solid import Moves
+        from ctypes import c_double
+        from native import library
+        from tests.body_helpers import one_player
         a=test_contacts.PlayerContactTests().player(20.,34.,0.,0.,(20.,34.),0.)
         with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
             a=pc.with_gait('a',a,0.); own=pc.body_zones('a',a,0.)
-            arm=next(z for z in own if z.zone=='left_arm')
+            bone,arm=next((n,z) for n,z in enumerate(own) if z.zone=='left_arm')
             for s,gives in ((-.6,True),(.95,False)):
-                body=Moves('a',a,own,0.,(),(0.,)*3,1.)
-                gone=body.rows(arm,s,pc.on_bone(arm,s),(0.,-1.,0.),1.)       # pushed to its right
-                self.assertEqual(all(move>5 for move,_ in gone),gives,s)     # the arm's own moves, or its body's
+                alone=[]
+                after=one_player(lambda row,out: alone.append(library().physics_presses(row,c_double(0.),bone,c_double(s),(c_double*3)(0.,-1.,0.),c_double(.02),out)),a)       # pushed to its right
+                self.assertEqual(alone,[gives],s)     # the arm's own moves, or its body's
                 if not gives: continue
-                for move,share in gone: body.go[move]=.02*share
-                moved=next(z for z in pc.body_zones('a',body.moved(0.),0.) if z.zone=='left_arm')
+                moved=next(z for z in pc.body_zones('a',after,0.) if z.zone=='left_arm')
                 self.assertLess(pc.on_bone(moved,s)[1],pc.on_bone(arm,s)[1])
 
     def test_a_ball_meets_a_tapering_bone_on_its_sloping_side(self):
@@ -468,8 +470,8 @@ class CapsuleTests(unittest.TestCase):
         cone=MovingContact('a',(0.,0.,1.),(0.,0.,0.),.05,axis=(0.,0.,.4),taper=.02)
         for z,thick in ((.65,.0325),(1.35,.0675)):
             other=MovingContact('b',(thick+.045,0.,z),(0.,0.,0.),.05)
-            self.assertAlmostEqual(pc.pressing((cone,),(other,))[0],.005,delta=.0005)
-            self.assertIsNone(pc.pressing((cone,),(replace(other,centre=(thick+.052,0.,z)),)))
+            self.assertAlmostEqual(max(pc.thick(cone,m[0])+pc.thick(other,m[1])-m[3] for m in pc.meeting(cone,other)),.005,delta=.0005)
+            self.assertEqual(pc.meeting(cone,replace(other,centre=(thick+.052,0.,z))),[])
 
     def test_a_turning_bone_hits_with_the_speed_of_the_part_that_hits(self):
         from ball import MovingContact, earliest_player_contact, BALL_RADIUS

@@ -86,7 +86,7 @@ static Acts acts(const Player &p, double time)
         if (given(c.thigh)) { out.leg = c.thigh; out.leg_lean = lean; } else out.lean = lean;
         return out;
     }
-    if (c.kind != TOUCH) {
+    if (c.kind != PLAIN) {
         const double amount = 1-std::abs(2*(time-c.ready_at)/c.sweeps[0].lasts-1);
         out.lean = amount*c.lean;
         // A connected body crouches with its legs instead (Gait's posture).
@@ -109,7 +109,8 @@ Person::Person(const Player &q, double when, bool full, bool acting)
       gaze(given(q.gaze.heading) ? Gaze{std::clamp(wrapped(q.gaze.heading-facing), -NECK_EASY-SPINE_TWIST, NECK_EASY+SPINE_TWIST), q.gaze.down} : Gaze{0, 0})
 {
     if (acting && q.command.at(time)) acts = ::acts(q, time);
-    std::copy_n(q.arms, 2, arms); std::copy_n(q.aside, 4, aside); std::copy_n(q.wrists, 2, wrists);
+    std::copy_n(q.aside, 4, aside);
+    for (Side side : {LEFT, RIGHT}) { arms[side] = q.hands[side].arm; wrists[side] = q.wrists[side].wrist; }
 }
 
 Posed::Posed(const Person &person)
@@ -426,7 +427,7 @@ Solid solid(const Posed &b, Asking ask)
     });
     for (Side side : {LEFT, RIGHT}) {
         Half &half = out.side[side];
-        half.hand = place_hand({half.upper.one, half.upper.other, half.hand.one}, side, h, b.forward, half.hand.radius, p.wrists[side]);
+        half.hand = place_hand(joints(out, side), side, h, b.forward, half.hand.radius, p.wrists[side]);
     }
     return out;
 }
@@ -459,7 +460,8 @@ Layout spheres(const Posed &b, bool turned)
 
 }
 
-constexpr int BONES = sizeof(Solid)/sizeof(Bar);
+Solid solid(const Posed &b, bool turned) { return solid(b, Asking{turned}); }
+
 constexpr int PERSON = sizeof(Person)/sizeof(double);
 
 // Every part: middle, axis (to the end nearer the trunk), radius, taper; then how fast the body rises. False if any is not a number.
@@ -475,28 +477,15 @@ extern "C" bool physics_body(const Person &p, bool turned, double *out)
         out[4*LAYOUT] = b.rises; std::memcpy(out+4*LAYOUT+1, p.acts.swings, sizeof p.acts.swings);
         return std::isfinite(sum+b.rises);
     }
-    const Solid s = solid(b, {turned}); const Bar *bars = reinterpret_cast<const Bar *>(&s);
+    const Solid s = solid(b, {turned});
     for (int i = 0; i < BONES; i++) {
-        const V3 at = middle(bars[i].one, bars[i].other), axis = .5*(bars[i].one-bars[i].other);
-        const double row[] = {at.x, at.y, at.z, axis.x, axis.y, axis.z, bars[i].radius, bars[i].taper};
+        const Bar &bone = bars(s)[i]; const V3 at = middle(bone.one, bone.other), axis = .5*(bone.one-bone.other);
+        const double row[] = {at.x, at.y, at.z, axis.x, axis.y, axis.z, bone.radius, bone.taper};
         for (double v : row) sum += v;
         std::memcpy(out+8*i, row, sizeof row);
     }
     out[8*BONES] = b.rises; std::memcpy(out+8*BONES+1, p.acts.swings, sizeof p.acts.swings);
     return std::isfinite(sum+b.rises);
-}
-
-namespace {
-
-// A hand's place from its shoulder brought round to where arms go (body/shape.py: in_front).
-V3 in_front(V3 point, Side side)
-{
-    const V3 first = {OUT_FRONT[0], sign(side)*OUT_FRONT[1], OUT_FRONT[2]}; const double far = std::max(1e-9, size(point)), along = std::clamp(dot(point, first)/far, -1., 1.);
-    if (std::acos(along) <= REACH_ROUND) return point;
-    const V3 aside = (1/far)*point-along*first;
-    return far*(std::cos(REACH_ROUND)*first+(std::sin(REACH_ROUND)/std::max(1e-9, size(aside)))*aside);
-}
-
 }
 
 // A falling player's hands a tick later: on their way to where each is wanted, round the shoulder, no faster than arms go.

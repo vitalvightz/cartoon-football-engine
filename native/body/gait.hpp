@@ -124,6 +124,9 @@ struct Ankle { V3 at; double pitch, bend; };
 Ankle gait_foot(const Moment &m, Side side, double when, double drop);
 void move_foot(Gait &gait, Side side, V2 by);
 void knock(Gait &gait, V2 at, V2 before, V2 after, double facing, double height);
+// A swinging foot now going to land ``aside`` of where its stride puts it; where that is, and how much of the way there it gets.
+struct Steered { V2 to; double gets; };
+Steered steer(Gait &gait, const Moment &m, Side side, V2 aside);
 V2 landed_short(const Moment &m, Side side, double when, double rate, V2 astray);
 V2 hung(const Moment &m, Side side, V2 at, double high, double when, double drop);
 bool meets_turf(const Moment &m, Side side);

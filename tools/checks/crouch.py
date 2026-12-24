@@ -3,8 +3,8 @@ import sys as _sys; _sys.path[:0]=[__import__('os').path.dirname(__import__('os'
 import sys,math; A=sys.argv[:]; S=__import__('os').path.dirname(__import__('os').path.abspath(__file__)); sys.path[:0]=[S]
 import sprintslide as ss; from concurrent.futures import ProcessPoolExecutor
 def one(a):
-    v,g,off,T=a; ss.TT=T; import movement as mv; mv.PhysicalPlayer.avoids=lambda *k: None
-    _,rows=ss.slide(v,6.,math.radians(g),off,1.9); run=[];low=0;worst=0;end=''
+    v,g,off,T=a; ss.TT=T; from scenes import heedless
+    with heedless(a=2,b=2): _,rows=ss.slide(v,6.,math.radians(g),off,1.9); run=[];low=0;worst=0;end=''
     clipped=False;tr=[]
     for t,p,_ in rows:
         b=p['b'];

@@ -30,11 +30,6 @@ STANCE_KNEE = tuple(map(math.radians, (10, 17, 23)))
 TOE_OFF_THIGH, TOE_OFF_SPEED = math.radians(29), 2.9
 
 
-def meeting_rise(gait, side, position, velocity, facing, height):
-    """The highest pelvis (as Gait.rise) from which that leg meets the turf."""
-    return _ask('meeting_rise', gait, position, velocity, facing, height, side == 'right')[0]
-
-
 def roll_ankle(anchor, yaw, pitch, height, side):
     """Ankle of a planted boot pitched on the turf.
 

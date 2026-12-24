@@ -1,17 +1,9 @@
 """Body shape while falling, sliding and lying."""
 import math
 from ball import PHYSICS_DT
-from body import STYLE
-from movement import ARM_SAVE, ease
-from utils import clamp
 
 def on_bone(zone,s):
     return zone.centre if zone.axis is None else tuple(c+s*a for c,a in zip(zone.centre,zone.axis))
-
-
-def _in_frame(facing,v):
-    c,s=math.cos(facing),math.sin(facing)
-    return (c*v[0]+s*v[1],c*v[1]-s*v[0],v[2])
 
 
 def _from_frame(facing,v):
@@ -70,30 +62,3 @@ CURLED=((115,130),(95,115))
 
 # A hurt leg is drawn up this far (thigh, knee) for the hands to hold it (photos).
 NURSED=(105,115)
-
-
-def nursing(player,time):
-    """How far (0-1) a fallen player's hands have gone to what hurts."""
-    dive=player.dive
-    return player.aches and ease(clamp((time-max(dive.settled_at,player.hurt[2]))/(ARM_SAVE*dive.slow),0.,1.))*(1-dive.up(time,0.,.3))
-
-
-def slide_turn(dive,vector,time,inverse=False):
-    """Turn a trunk ``vector`` from the hip as a slide lays and rolls it."""
-    low,high=SLIDE_TRUNK
-    stretch=clamp((dive.recline-low)/(high-low),0.,1.) if dive.trail=='fold' else 0.
-    roll=SLIDE_ROLL*stretch*dive.laid_out(time)*(-1 if inverse else 1)
-    # Onto the side of the folded leg: its front turns that way.
-    side=1 if dive.lead=='left' else -1
-    dx,dy=dive.direction; across=(-side*dy,side*dx)
-    c,s=math.cos(roll),math.sin(roll)
-    def rolled(v):
-        out=v[0]*across[0]+v[1]*across[1]
-        change=out*(c-1)+v[2]*s
-        return v[0]+change*across[0],v[1]+change*across[1],v[2]*c-out*s
-    if inverse: return dive.rotate(rolled(vector),time,True,dive.recline)
-    return rolled(dive.rotate(vector,time,share=dive.recline))
-
-
-def limb_sizes(player):
-    return (STYLE if player.gait is None else player.gait.style).limbs

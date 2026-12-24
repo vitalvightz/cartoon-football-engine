@@ -3,21 +3,19 @@ import math
 import struct
 from ctypes import c_double
 from dataclasses import dataclass
-from body import weigh
 from native import library
 from utils import replace
 from .pose import BodyPose
 from .jump import Jump
-from .dive import ACHES, HURTS, Dive
+from .dive import Dive
 from .stepping import PlayerIntent
-from .traits import AGILITY, BRACE, CENTRE_OF_MASS, LATENCY, MIND, REACTION, STEP_AGILITY, STRENGTH, TRACTION, TURN_INERTIA, UNEVEN, body_mass
+from .traits import BRACE, CENTRE_OF_MASS, MIND, STRENGTH, TRACTION, TURN_INERTIA, UNEVEN, body_mass
 from .hands import Wrist
-from .player_awareness import Awareness
 from .player_row import asks, limit_row, results
 
 
 @dataclass(frozen=True)
-class PhysicalPlayer(Awareness):
+class PhysicalPlayer:
     """Persistent SI snapshot; tactical coordinates are not physical state."""
     state: tuple
     facing: float
@@ -127,10 +125,6 @@ class PhysicalPlayer(Awareness):
         """The sudden velocity (m/s) that direction the feet can still get under."""
         return asks('balance_limit',self,*direction)
 
-    def spring_speed(self, feet):
-        """The hardest it can leave the turf, m/s, off one or two feet."""
-        return asks('spring_speed',self,feet)
-
     def jump_lead(self, up):
         """How long (s) before it leaves the turf at ``up`` m/s its legs have
         to start: a dip and a drive, or running a step to come to it."""
@@ -147,24 +141,9 @@ class PhysicalPlayer(Awareness):
         decisions the more it keeps in hand for a bad patch."""
         return self.grip*(1-self.turf[0]*self.judgement)
 
-    @property
-    def latency(self):
-        """How long a knock it did not see coming goes unanswered (s)."""
-        return LATENCY*self.reaction/REACTION
-
-    @property
-    def step_slowness(self):
-        """How long its rescue steps swing, over an average player's."""
-        return 1-STEP_AGILITY*((self.leap['agility'] if self.leap else AGILITY)-AGILITY)
-
     def airborne(self, time):
         """Whether it is in the air of a jump at ``time``."""
         return self.jump is not None and self.jump.launched_at<=time<self.jump.landing_at
-
-    @property
-    def aches(self):
-        """Seconds it stays down holding what was hit, longer for show."""
-        return ACHES*self.hurt[1]*(1+2*self.theatre) if self.hurt and self.dive is not None and self.hurt[2]>self.dive.launched_at-HURTS else 0.
 
     @property
     def lowered(self):
@@ -195,14 +174,6 @@ class PhysicalPlayer(Awareness):
     def turn_inertia(self):
         """Its inertia about the upright axis, m^2 (per kg)."""
         return self.weight[1] if self.poised else TURN_INERTIA*self.height**2
-
-    def weighed(self, zones):
-        """This player as its pose weighs up. What turns it is not lost as its
-        limbs come in or go out: it turns faster or slower."""
-        (x,y,z),turn,level=weigh(zones,self.height)
-        was=self.turn_inertia
-        after=replace(self,weight=((x-self.position[0],y-self.position[1],z),turn,level))
-        return replace(after,spin=self.spin*was/after.turn_inertia) if self.spin and self.poised and self.dive is None else after
 
     def target(self, xy, facing, time, delay=0., *, expected_at=None, arrival=None, watch=None, yields=False):
         old=self.pending or self.active

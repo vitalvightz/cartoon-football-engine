@@ -1,5 +1,6 @@
-"""How stiff, grippy and yielding bodies are in contact."""
+"""How stiff, grippy and yielding bodies are in contact, and how arms, hands and heads are used there."""
 import math
+from body import NECK_EASY, SPINE_TWIST, STYLE
 
 # Two bodies pressing together: a spring and damper, the damper coming in over
 # the first SETTLED_DEPTH so that contact starts from nothing. Fitted to
@@ -30,7 +31,7 @@ GIVE_SPEED, GIVE_MOST, GIVE_BACK = 6., .2, .15      # m/s, of stature, s
 # .07 between them (a thigh sat on flattens by 36 +- 8 mm, Mischo et al. 2026;
 # hips bottom out at 15 +- 6, S0021929021000348); limbs and heads have less
 # over the bone (estimates). Past that bone meets bone, and no body goes on.
-FLESH = dict(torso=.035,chest=.035,thigh=.035,arm=.02,shin=.012,foot=.01,hand=.008,neck=.02,head=.01,post=0.)
+FLESH = dict(neck=.02,head=.01,torso=.035,chest=.035,foot=.01,shin=.012,thigh=.035,arm=.02,hand=.008,post=0.)
 # Past the flesh each trunk bends away from the other, at most this far at the
 # chest (men's chests alone give 67 +- 20 mm in hits of 200-500 J, 87 +- 13 in
 # harder ones: IRCOBI 2003), the rest in line about the hips, with this share of the body's mass (estimate).
@@ -48,3 +49,47 @@ HIP_HOLDS=3.
 # (none at about 4 m/s) and up to 1.3 times as much giving way (Hill).
 TOUCH,SLIP=.02,math.cos(math.radians(40))
 FORCE_RATE,ARM_SPEED,YIELDING=10.,4.,1.3
+
+
+# With a body this near its shoulder (shares of stature) no hand fits between:
+# the arm folds, the elbow about square, and the forearm bars it (coaches: "bent
+# and firm, never extended"). It opens again once there is room. The elbow is
+# this far behind the shoulder and the forearm this much uphill (photos).
+BAR_IN,BAR_OUT=.12,.15
+BAR_BEHIND=math.cos(math.radians(50))
+BAR_LOW=.165
+BAR_BACK,BAR_UP=math.radians(20),math.radians(5)
+LIFTS=STYLE.air_lift     # how high the norm holds its arms in the air
+# A shoulder is this far out from the middle; a body within this of its own, or
+# that will be in the time a turn takes, it turns side-on to, waist first
+# (shares of stature and s, estimates). It does so standing or shoved about,
+# not running (m/s).
+SHOULDER_OUT,SIDE_ON_NEAR,SIDE_ON_TIME,SIDE_ON_SPEED=.10,.45,.5,3.
+# How far a brave, strong one tips into the rival it jumps beside, and how much
+# that varies between the jumps of one with no control (estimates).
+LEAN_IN,LEAN_MESS=math.radians(16),math.radians(5)
+
+
+# The wrist and fingers (body.Wrist), beside how its style holds them:
+# gripping a shirt (as hands grip hardest; O'Driscoll 1992) and behind a ball
+# it stops, (back, to the thumb) degrees; how curled the fingers are pressing
+# or landing; how low a stance is a braced one, of stature; and,
+# within how many metres of the ball, how much more its habit shows: the loose
+# go looser, the tight tighter (estimates).
+GRIPS,PARRIES=((math.radians(b),math.radians(t)) for b,t in ((35,-7),(30,0)))
+TONE=STYLE.hand_tone     # the norm's
+CURL_FLAT,CURL_GRIP=.1,.95      # a fist round a handful of shirt
+BRACED_LOW,ON_BALL,SHOWS=.05,1.5,.6
+# A head turns critically damped (rad/s), but no faster than LOOK_FASTEST, 300 degrees
+# a second, as in a hurried full turn (Khobkhun et al. 2023). Nobody looks at what is further
+# round than eyes, neck and ribs go together (estimate).
+LOOK_RATE,LOOK_FASTEST,LOOK_ROUND,LOOK_MOST=12.,math.radians(300),math.radians(130),NECK_EASY+SPINE_TWIST
+
+
+HOP_SIGHT=9.   # m; no hop starts further off than this
+UNDERFOOT=.25  # m; a foot coming down meets what is lower than this (estimate)
+# A push on a twisted trunk meets one shoulder first, some .15 m from the spine.
+# Where that turns it back by as much as the waist can hold (N m, estimate) ribs,
+# head and arms (.3 kg m^2) go all the way square, by less one part of it, no
+# faster than this (s): 3 kN there does 20 degrees in .02.
+TWIST_HOLDS,TWIST_GIVES=150.,.02

@@ -32,11 +32,6 @@ def _cross(a, b):
     return (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
 
 
-def _smooth(x):
-    x = min(1., max(0., x))
-    return x*x*(3-2*x)
-
-
 # Where two pelvis preferences cross, the body does not switch from one to
 # the other within a tick: a soft maximum rounds the corner over about this
 # many metres of difference (never lower than either).

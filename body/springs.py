@@ -1,7 +1,6 @@
 """Springing off the ground, hops and time in the air."""
 import math
 from utils import GRAVITY
-from .maths import _smooth
 from .stride import SPRING_TRAVEL, WALKS_IN, _running, gait_timing
 
 # Legs take this long (s) to fold up under a hop, and again to come down (estimate).
@@ -45,11 +44,6 @@ def running_spring(speed, height, style=None):
     return min(2.8, (LEG_FORCE*2/math.pi-1)*GRAVITY*duty*period) if _running(speed, height, style) else math.inf
 
 
-def spring_time(up, feet, height, speed=0.):
-    """Seconds a body dips and drives, off one or two feet, to leave at ``up`` m/s."""
-    return _spring_time(up, spring_drive(up, feet, height, speed))
-
-
 def spring_carry(up, height, speed=0., style=None):
     """How long (s) at the speed its push along the turf ends up giving is as
     far as a body goes while its legs give that push, evenly but for the last
@@ -63,12 +57,6 @@ def spring_carry(up, height, speed=0., style=None):
 # own (doi 10.1371/journal.pone.0127894); jumpers fit the steps they have left
 # to the time they have left (doi 10.1016/j.humov.2005.07.002).
 STEP_PACE = .70, 1.15
-
-
-def hop_share(since, left):
-    """How far (0-1) feet are drawn up ``since`` s after a hop's take-off and
-    ``left`` s before its legs reach the turf: in a short one, hardly."""
-    return _smooth(since/HOP_FOLDS)*_smooth(left/HOP_FOLDS)
 
 
 # The most one leg pushes the ground with: peak vertical forces reach 3.6 BW

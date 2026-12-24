@@ -22,30 +22,26 @@ def ath(kg=76,s=75,b=75,h=1.80,agi=75,pace=75,acc=75,stam=75,ant=75,dec=75,fit=1
 def body(q,x,y,vx,vy,tg,f): 
     q=dict(q); q.pop('_stance',None); return P((x,y,vx,vy),f,I(tg,f,0.,0.),**q)
 def sim(pl,secs=1.6,push=None,caught=None):
-    ball=BallState((80.,10.,BALL_RADIUS)); orig=P.pushed; tick={}; keys=list(pl); start={k:p for k,p in pl.items()}
-    def spy(self,pushes,time,dt,c=None):
-        if pushes: tick[self.position]=tuple(sum(i[k] for i,*_ in pushes)/dt for k in (0,1))
-        return orig(self,pushes,time,dt,c)
-    P.pushed=spy; o={k:dict(F=0.,J=0.,imb=0.,turn=0.,fall=0,rec=None,disp=None,dv=None,V=[0.,0.]) for k in pl}; first=None; f0={k:p.facing for k,p in pl.items()}; rows=[]
-    try:
-        for n in range(int(secs*240)):
-            tick.clear(); before=pl; ball,pl,_=pc.advance_tick(ball,pl,limits=L,body_contacts=True); t=(n+1)/240
-            if push and push[0]<=t<push[0]+.1:
-                k,J,h=push[1:]; m=math.pi/2*math.sin(math.pi*(t-push[0])/.1)/24
-                pl={**pl,k:pl[k].pushed(((tuple(j*m for j in J),h*pl[k].height,0.),),t,1/240)}
-            if caught and abs(t-caught[0])<1/480: pl={**pl,caught[1]:orig(pl[caught[1]],(),t,1/240,caught[2:])}; first=t; hit={k:p for k,p in before.items()}
-            rows.append((t,pl))
-            if (tick or push and t>=push[0]) and first is None: first=t; hit=before
-            if first is None: continue
-            for k,p in pl.items():
-                r=o[k]; h=hit[k]; e=t-first
-                fv=next((v for q,v in tick.items() if math.dist(q,p.position)<.12),(0.,0.)); f=math.hypot(*fv); r['V']=[a+b/240 for a,b in zip(r['V'],fv)]; r['F']=max(r['F'],f); r['J']+=f/240
-                r['imb']=max(r['imb'],min(1.,p.imbalance)); r['turn']=max(r['turn'],abs(math.degrees(math.remainder(p.facing-f0[k],math.tau))))
-                if p.dive is not None: r['fall']=1
-                if p.sway is not None and p.imbalance>.05 or p.dive is not None: r['rec']=e
-                if e<=.8: j=math.hypot(*r['V']) or 1.; r['disp']=((p.position[0]-h.position[0]-h.state[2]*e)*r['V'][0]+(p.position[1]-h.position[1]-h.state[3]*e)*r['V'][1])/j
-                if e<=.15: r['dv']=math.dist(p.state[2:],h.state[2:])
-    finally: P.pushed=orig
+    ball=BallState((80.,10.,BALL_RADIUS)); tick={}; keys=list(pl); start={k:p for k,p in pl.items()}
+    o={k:dict(F=0.,J=0.,imb=0.,turn=0.,fall=0,rec=None,disp=None,dv=None,V=[0.,0.]) for k in pl}; first=None; f0={k:p.facing for k,p in pl.items()}; rows=[]
+    for n in range(int(secs*240)):
+        before=pl; ball,pl,_=pc.advance_tick(ball,pl,limits=L,body_contacts=True); t=(n+1)/240
+        tick={pl[key].position:tuple(240*sum(i[k] for i,*_ in pushes) for k in (0,1)) for key,pushes in pc.last_pushes(pl).items() if pushes}
+        if push and push[0]<=t<push[0]+.1:
+            k,J,h=push[1:]; m=math.pi/2*math.sin(math.pi*(t-push[0])/.1)/24
+            pl={**pl,k:pl[k].pushed(((tuple(j*m for j in J),h*pl[k].height,0.),),t,1/240)}
+        if caught and abs(t-caught[0])<1/480: pl={**pl,caught[1]:pl[caught[1]].pushed((),t,1/240,caught[2:])}; first=t; hit={k:p for k,p in before.items()}
+        rows.append((t,pl))
+        if (tick or push and t>=push[0]) and first is None: first=t; hit=before
+        if first is None: continue
+        for k,p in pl.items():
+            r=o[k]; h=hit[k]; e=t-first
+            fv=next((v for q,v in tick.items() if math.dist(q,p.position)<.12),(0.,0.)); f=math.hypot(*fv); r['V']=[a+b/240 for a,b in zip(r['V'],fv)]; r['F']=max(r['F'],f); r['J']+=f/240
+            r['imb']=max(r['imb'],min(1.,p.imbalance)); r['turn']=max(r['turn'],abs(math.degrees(math.remainder(p.facing-f0[k],math.tau))))
+            if p.dive is not None: r['fall']=1
+            if p.sway is not None and p.imbalance>.05 or p.dive is not None: r['rec']=e
+            if e<=.8: j=math.hypot(*r['V']) or 1.; r['disp']=((p.position[0]-h.position[0]-h.state[2]*e)*r['V'][0]+(p.position[1]-h.position[1]-h.state[3]*e)*r['V'][1])/j
+            if e<=.15: r['dv']=math.dist(p.state[2:],h.state[2:])
     return o,first is not None,rows
 def stride(p,phase,key): return ph(p,phase,key) if math.hypot(*p.state[2:])>.3 else p
 def duels(qa,qb):

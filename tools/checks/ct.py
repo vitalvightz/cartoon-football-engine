@@ -26,25 +26,19 @@ SC={
 }
 from movement import Dive
 _a,_b=SC['slide']; SC['slide']=(_a,replace(_b,dive=Dive(.1,0.,(0.,-1.),pi/.36,.28,1.2,4.905)))
+LOG=[]     # how hard, and how high, 'a' was pushed in each tick
 def run(n,secs=1.5,ab=None):
     a,b=ab or SC[n]; pl={'a':a,'b':b}; ball=BallState((80.,10.,BALL_RADIUS)); rows=[]
     for k in range(int(secs*240)):
         old=pl
         ball,pl,_=pc.advance_tick(ball,pl,limits=L,body_contacts=True)
-        rows.append(((k+1)/240,pl))
+        rows.append(((k+1)/240,pl)); LOG.extend((sum(i[0] for i,*_ in q)*240,sum(i[1] for i,*_ in q)*240,sum(h for _,h,_ in q)/len(q)) for q in [pc.last_pushes(pl)['a']] if q)
     return rows
 if __name__=='__main__':
-    log=[]
-    orig=P.pushed
-    def spy(self,pushes,time,dt,caught=None):
-        if caught: print('caught',caught,round(time,3))
-        if pushes: log.append((self.strength,self.mass,math.hypot(sum(i[0] for i,_ in pushes),sum(i[1] for i,_ in pushes))/dt,dt,sum(h for _,h in pushes)/len(pushes)))
-        return orig(self,pushes,time,dt,caught)
-    P.pushed=spy
     for n in sys.argv[1:] or SC:
-        log.clear(); rows=run(n)
-        F=[l[2] for l in log[::2]]
-        print(f"{n:17s} peak {max(F,default=0)/1e3:.2f}kN contact {len(F)/240:.3f}s >200N {sum(f>200 for f in F)/240:.3f}s impulse {sum(F)/240:.0f}Ns h {log[0][4] if log else 0:.2f}",end=' ')
+        LOG.clear(); rows=run(n)
+        F=[math.hypot(*l[:2]) for l in LOG]
+        print(f"{n:17s} peak {max(F,default=0)/1e3:.2f}kN contact {len(F)/240:.3f}s >200N {sum(f>200 for f in F)/240:.3f}s impulse {sum(F)/240:.0f}Ns h {LOG[0][2] if LOG else 0:.2f}",end=' ')
         for k in 'ab':
             sw=[(p[k].imbalance,t) for t,p in rows]
             e=rows[-1][1][k]; s=max(sw)

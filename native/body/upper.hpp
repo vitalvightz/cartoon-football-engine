@@ -23,9 +23,17 @@ struct Reaching { V3 to; double share, bar; V3 elbow, wrist; };     // NaN share
 Joints place_arm(const Upper &u, Side side, double height, V2 forward, const Swing *swing, const Reaching &reaching, V3 aside);
 
 struct Frame { V3 along, back, thumb; };                // along a forearm, the way the back of its hand faces, the thumb's way
+V3 in_front(V3 point, Side side);                       // a hand's place from its shoulder brought round to where arms go
+
 struct Wrist { V2 bend; double twist, curl; };
+struct Carried { Wrist wrist; double spread, tense; V3 way, rate, rest, at, goes; };      // and how the hand on it moves (movement/hands.py)
+struct Hold { double twist; V2 bend; };
+struct Holding { Hold hold; double curl, tense, spread; };
 Frame forearm_frame(const Joints &arm, Side side, V2 forward, double twist);
 Bar place_hand(const Joints &arm, Side side, double height, V2 forward, double radius, const Wrist &wrist);
+// Lays a hand flat with its palm to ``palm`` and its fingers to ``fingers``, as nearly as forearm and wrist go.
+Hold lay_hand(const Joints &arm, Side side, V2 forward, V3 palm, V3 fingers);
+void move_wrist(Carried &wrist, const Joints &arm, Side side, double height, V2 forward, const Holding &wants, double dt);
 
 enum Part { HEAD, NECK, SHOULDERS, CHEST, RIBS, WAIST, PELVIS, UPPER, FORE, THIGH_, SHIN_, HAND, PARTS };       // as in body.THICK
 struct Build { double radius[PARTS], wide[PARTS]; Build(double height, double mass, const double limbs[4]); };
@@ -35,3 +43,14 @@ struct Half { Bar boot[BOOT_PARTS], shin, thigh, upper, fore, hand; };
 struct Solid { Bar head, neck; Half side[2]; Bar trunk[4], shoulders; };
 void trunk_bones(const Upper &u, V3 left, V3 right, double height, const Build &build, Solid &out);
 Solid bones(const Upper &u, const Leg legs[2], const Joints arms[2], double height, const Build &build);
+constexpr int BONES = sizeof(Solid)/sizeof(Bar), A_HALF = sizeof(Half)/sizeof(Bar);
+inline const Bar *bars(const Solid &s) { return reinterpret_cast<const Bar *>(&s); }
+inline Joints joints(const Solid &s, Side side) { const Half &half = s.side[side]; return {half.upper.one, half.upper.other, half.hand.one}; }
+
+struct Weight { V3 centre; double turn, level; };       // its centre of mass; its inertia about the upright axis through that and a level one, m2 (per kg)
+Weight weigh(const Solid &s, double height);
+// How far a body with nothing to hold on to turns about its long axis as its limbs go from one pose to the next while its trunk
+// turned that far: together they turn no more than they did, so the trunk goes the other way.
+double swung(const Solid &was, const Solid &now, double height, double turned);
+// How hard (N/m) it is under the skin of one of its bones nearest to a point.
+double firmness(const Solid &s, double height, V2 forward, V2 face, int bone, V3 point);

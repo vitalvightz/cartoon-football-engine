@@ -192,12 +192,6 @@ NECK_TURN, NECK_EASY, EYES = map(math.radians, (71, 50, 20))
 NECK_LOOKS, NECK_LEVELS = (math.radians(-45), math.radians(45)), .5
 
 
-def shoulders_turn(gait, height, look=0.):
-    """How far the ribs and shoulders face to the left of the hips' heading:
-    with a turn, with the arms, and to help the neck to ``look`` that far round."""
-    return _ask_upper('shoulders_turn', gait, height, look)[0]
-
-
 def trunk_turn(gait):
     """Trunk yaw relative to the hips, positive to the left."""
     return _ask_upper('trunk_turn', gait)[0]

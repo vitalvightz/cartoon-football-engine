@@ -3,6 +3,7 @@
 Needs the connected body module (physics with body contacts, slides and
 falls). Nothing here is used by the engine."""
 import math,sys
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
@@ -134,12 +135,20 @@ def burst(u=3.,into=1.,c=2.5,T=.45):
     b=body(ath(),20-.45-c*T,34,c,0,(20.9,34),0.); b=replace(b,capacity={**b.capacity,'top':c,'side_speed':c,'back_speed':c})
     return dict(a=ph(p,.35,'a'),b=ph(b,.6,'b'))
 def far3(rows): return [(t,p,BallState((80.,10.,BALL_RADIUS))) for t,p,_ in rows]
+@contextmanager
+def heedless(**who):
+    """Those players get ready for no hit (1) or out of nobody's way (2) (physics.contacts.heedless)."""
+    from physics.contacts import heedless as those
+    those.update(who)
+    try: yield
+    finally: those.clear()
 def BP(v,un=0):
     a=PLAYER(20.,34.,0.,0.,(20.,34.),pi/2); b=PLAYER(20.62+v*.6,34.05,-v,0.,(19.9,34.05),pi,mass=76.01); b=replace(b,capacity=dict(TEST.limits,top=v,side_speed=min(v,4.5),back_speed=min(v,5.5)))
     if un: a=replace(a,reaction=9.)
     # (it knows nothing of the runner, but its feet react as anyone's do)
     if un:
-        import movement; movement.PhysicalPlayer.foresees=(lambda o:lambda s,other,sure=0.:None if s.mass==76. else o(s,other,sure))(movement.PhysicalPlayer.foresees); a=replace(a,reaction=.28)
+        a=replace(a,reaction=.28)
+        with heedless(a=1): return far3(TEST.run_pair(a,b,2.))
     return far3(TEST.run_pair(a,b,2.))
 def BR():
     a=PLAYER(20.,34.,5.,0.,(60.,34.)); b=PLAYER(20.1,35.7,5.,-2.5,(29.,29.),mass=76.01)
@@ -247,10 +256,9 @@ def _mind(make,**kw):
 SCN.update(av_timid=('Bravery low: gets out of the way','Tackler','Timid',_mind(lambda:AV(.7,0.,130,.05),bravery=.1),-70,(-.1,.85)),
  av_brave=('Bravery high: stands and takes it','Tackler','Brave',_mind(lambda:AV(.7,0.,130,.05),bravery=.99),-70,(-.1,.85)))
 def clipped(v=8.,g=130,off=.1,T=.6):
-    import sprintslide as ss, movement as mv
-    ss.TT=T; keep=mv.PhysicalPlayer.avoids; mv.PhysicalPlayer.avoids=lambda *k: None
-    try: return far3(ss.slide(v,6.,math.radians(g),off,2.1)[1])
-    finally: mv.PhysicalPlayer.avoids=keep
+    import sprintslide as ss
+    ss.TT=T
+    with heedless(a=2,b=2): return far3(ss.slide(v,6.,math.radians(g),off,2.1)[1])
 SCN['sprint_clip']=('Sprinter at 32.4 km/h clipped by a slide, stays up','Slider','Sprinter',clipped,-90,(-.1,.9))
 SCN['sprint_clipfront']=(*SCN['sprint_clip'][:4],12,(-.1,.9))
 def SLIP(kind,v,ang,k,grip=.7,secs=2.,**kw):

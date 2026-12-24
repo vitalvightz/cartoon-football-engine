@@ -7,7 +7,6 @@ dive.py              Dives, slides and falls as a motion.
 stepping.py          Running, turning and stopping; predicting where a player can get to (native/movement/stepping.cpp).
 traits.py            What ratings, sweat and size do to balance, strength and reactions.
 hands.py             What arms, hands and wrists are doing.
-player_awareness.py  What a player sees, knows and steers clear of.
 player_row.py        A player as the numbers its C++ takes, and what a tick there changed of it.
 player.py            PhysicalPlayer: its state, and moving it through time (native/movement/player.cpp).
 

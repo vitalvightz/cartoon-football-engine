@@ -57,9 +57,3 @@ def rising_speed(gait, position, velocity, facing, height):
 def pelvis_drop(gait, position, velocity, facing, height, time):
     """How far the pelvis is below standing now."""
     return -gait.rise[0] if gait.rise is not None else _ask('pelvis_drop', gait, position, velocity, facing, height, time)[0]
-
-
-def stance_left(gait, velocity, position, facing, height):
-    """Seconds until the foot a runner stands on leaves the turf, or None."""
-    left = _ask('stance_left', gait, position, velocity, facing, height)[0]
-    return None if left != left else left

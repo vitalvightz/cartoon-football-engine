@@ -134,11 +134,14 @@ class HandTests(unittest.TestCase):
     def _shaken(self,tense,push,steps=480):
         """(back, to the thumb) degrees of a wrist, tick by tick, as its forearm is shaken."""
         from movement import Wrist
-        from body import move_wrist
+        from ctypes import c_double
+        from native import library
+        from movement.player_row import _wrist, _wrist_row
         wrist=Wrist(tense=tense); out=[]
         for n in range(steps):
             t=n/240; at=tuple(a*math.sin(w*t+f) for a,w,f in push)
-            wrist=move_wrist(wrist,((0.,0.,1.4),(0.,0.,1.1),(.3+at[0],at[1],1.1+at[2])),'left',1.8,(1.,0.,0.),(0.,(0.,0.),.5,tense,0.),1/240)
+            row=(c_double*21)(*_wrist_row(wrist)); arm=(c_double*9)(0.,0.,1.4,0.,0.,1.1,.3+at[0],at[1],1.1+at[2])
+            library().body_move_wrist(row,arm,0,c_double(1.8),(c_double*2)(1.,0.),(c_double*6)(0.,0.,0.,.5,tense,0.),c_double(1/240)); wrist=_wrist(tuple(row))
             out.append(tuple(map(math.degrees,wrist.bend)))
         return out
 

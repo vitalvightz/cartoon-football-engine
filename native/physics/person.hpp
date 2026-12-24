@@ -27,7 +27,6 @@ struct Posed {
     V3 own(V3 v) const { return raised(v.x*forward-v.y*right, v.z); }       // from its own frame: ahead, left, up
 };
 
-enum Hurts { HURT_HEAD, HURT_TORSO, HURT_CHEST, HURT_FOOT, HURT_SHIN, HURT_THIGH, HURT_ARM, HURT_HAND };
 double nursing(const Person &p);                        // how far its hands have gone to what hurts
 struct Lying { V2 knee, ankle; };                       // from the hip: ahead, up
 Lying lying_leg(const Posed &b, Side side);
@@ -36,6 +35,8 @@ struct Falling { V3 from, to; double share; };          // a hand: its shoulder,
 // ``wanted``: where each hand should be by now, however far it has got.
 void fall_arms(const Posed &b, const Upper &u, const Leg legs[2], double shift, bool wanted, Falling out[2]);
 void tuck_head(const Posed &b, Upper &u);
+
+Solid solid(const Posed &b, bool turned);               // all of a connected body; turned: as its dive and what bends it have it
 
 constexpr int LAYOUT = 27;
 struct Layout { V3 at[LAYOUT]; double radius[LAYOUT]; };    // a standing body as spheres (ball/controls.py: standing_contact_zones)

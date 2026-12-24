@@ -12,23 +12,19 @@ def tackle(tech,ax,ay,avx,bx,by,bvx,ballx,bally,face_b,name,secs=1.2,ballv=0.,de
     if low: pl['b']=settled(pl['b'])
     ball=BallState((ballx,bally,BALL_RADIUS),(ballv,0.,0.))
     lim=dict(L,**(pl['a'].capacity or {})); p=pc.plan_ground_touch(ball,pl['a'],'a',(1.,0.),action='tackle_contact',quality=.75,delay=delay,limits=lim,time_origin=to,surface=pc.DEFAULT_SURFACE,technique=tech,others={'b':pl['b']} if rnd else None,trail=trail,drive=drive,**more)
-    struck={}; used={}; planned=p is not pl['a']; pl['a']=p; rows=[]; inc=None; push={}; orig=P.pushed
-    def spy(self,pushes,time,dt,c=None):
-        k=(round(self.position[0],6),round(self.position[1],6)); push[k]=(sum(i[0] for i,*_ in pushes),sum(i[1] for i,*_ in pushes),c is not None); return orig(self,pushes,time,dt,c)
-    P.pushed=spy; J={'a':[0,0,0],'b':[0,0,0]}; hits=[]
-    try:
-        for n in range(int(secs*260)):
-            push.clear(); t0=ball.elapsed; before=pl
-            struck=pc.still_struck(ball,pl,struck,to+t0,L); ball,pl,ev=pc.advance_tick(ball,pl,limits=L,body_contacts=True,exclude_zones=struck,time_origin=to)
-            for e in ev:
-                if e['kind']=='player_contact': e=pc.consume_deliberate(e,pl,used); ball=pc.resolve_contact(ball,e,'max_mass',pc.DEFAULT_SURFACE); struck[e['player'],e['zone']]=ball.elapsed
-            hits+=[(round(e['time'] if 'time' in e else ball.elapsed,2),e.get('player'),e.get('zone'),e.get('action')) for e in ev if e['kind']=='player_contact']
-            if inc is None: inc=pc.challenge_contact('a','b',before,pl,to+t0,to+ball.elapsed,tech)
-            for k,p in pl.items():
-                h=[v for q_,v in push.items() if math.dist(q_,p.position)<.06]
-                if h: J[k][0]+=h[0][0]; J[k][1]+=h[0][1]; J[k][2]+=h[0][2]
-            rows.append((to+ball.elapsed,pl,ball))
-    finally: P.pushed=orig
+    struck={}; used={}; planned=p is not pl['a']; pl['a']=p; rows=[]; inc=None
+    J={'a':[0,0,0],'b':[0,0,0]}; hits=[]
+    for n in range(int(secs*260)):
+        t0=ball.elapsed; before=pl
+        struck=pc.still_struck(ball,pl,struck,to+t0,L); ball,pl,ev=pc.advance_tick(ball,pl,limits=L,body_contacts=True,exclude_zones=struck,time_origin=to)
+        for e in ev:
+            if e['kind']=='player_contact': e=pc.consume_deliberate(e,pl,used); ball=pc.resolve_contact(ball,e,'max_mass',pc.DEFAULT_SURFACE); struck[e['player'],e['zone']]=ball.elapsed
+        hits+=[(round(e['time'] if 'time' in e else ball.elapsed,2),e.get('player'),e.get('zone'),e.get('action')) for e in ev if e['kind']=='player_contact']
+        if inc is None: inc=pc.challenge_contact('a','b',before,pl,to+t0,to+ball.elapsed,tech)
+        for k,pushes in pc.last_pushes(pl).items():
+            for n_ in (0,1): J[k][n_]+=sum(i[n_] for i,*_ in pushes)
+            J[k][2]+=any(f.caught is not None for f in (pl[k].gait.left,pl[k].gait.right))
+        rows.append((to+ball.elapsed,pl,ball))
     return f"== {name}: planned {planned} via {len(pl['a'].control.sweep.waypoints) if pl['a'].control else 0} ball {ball.position[0]-ballx:+.2f},{ball.position[1]-bally:+.2f} hits {hits[:3]} | impulse a {J['a'][0]:.0f},{J['a'][1]:.0f} caught {J['a'][2]} b {J['b'][0]:.0f},{J['b'][1]:.0f} caught {J['b'][2]}\n   evidence "+(f"{inc['zone']} t={inc['time']:.2f} closing {inc['closing_speed']:.1f} rel {inc['relative_speed']:.1f}" if inc else 'none')+'\n'+repl(name,rows), rows
 T={
  'late_shin':('standing',20,34.1,2.5,20.95,34.,0,21.25,34.1,pi/2),

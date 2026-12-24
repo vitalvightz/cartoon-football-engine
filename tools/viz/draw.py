@@ -37,16 +37,15 @@ def joints(zs):
     return J
 def firm_map(k,p,t,W=430,H=760):
     """The body's skin coloured by how hard it is there, pale soft to dark hard."""
-    from body import firmness
-    Z=zs(k,p,t); firm=firmness(Z,p.height,*pc.fronts(p)); pts=[]
-    for z in Z:
+    Z=zs(k,p,t); pts=[]
+    for bone,z in enumerate(Z):
         ax=np.array(z.axis or (0.,0.,0.)); size=np.linalg.norm(ax); u=ax/size if size else np.array((0.,0.,1.))
         e=np.cross(u,(1.,0.,0.) if abs(u[0])<.8 else (0.,1.,0.)); e/=np.linalg.norm(e); f=np.cross(u,e)
         rows=[(0.,l*size,1.) for l in np.linspace(-1,1,max(2,int(size/.002)))]+[(q,math.copysign(size,q),math.cos(q)) for q in np.linspace(-math.pi/2,math.pi/2,40)]
         for q,along,wide in rows:
             for g in np.linspace(0,math.tau,140,endpoint=False):
                 w=wide*(math.cos(g)*e+math.sin(g)*f)+math.sin(q)*u; at=np.array(z.centre)+along*u+(z.radius+(along/size*z.taper if size else 0.))*w
-                pts.append((*at,*w,firm(z,tuple(at))))
+                pts.append((*at,*w,pc.firmness(p,t,bone,tuple(at))))
     pts=np.array(pts); mid=np.array((*p.position,0.)); pts[:,:3]-=mid; sc=H/2.02; im=Image.new('RGB',(3*W+150,H+30),'white')
     lo,hi=np.array((222,235,247.)),np.array((8,48,107.)); shade=lambda v:lo+np.clip(np.log(v/1e4)/math.log(15),0,1)[...,None]*(hi-lo)
     for n,(name,turn) in enumerate((('Front',0.),('Side',math.pi/2),('Back',math.pi))):
@@ -86,7 +85,7 @@ def caps(k,p,t):
         for bars,col in zip(worn([z for z in Z if z.zone==s+'_foot'],sole_of(k),p.height,s),(STUD,BOOT)):
             for bar in bars: c(*bar,col)
     hd,hr=J['head'],J['zones']['head'][0][1]
-    fw=pc.fronts(p)[1][:2]
+    way=p.facing if p.gaze is None else p.facing+max(-pc.LOOK_MOST,min(pc.LOOK_MOST,math.remainder(p.gaze[0]-p.facing,math.tau))); fw=math.cos(way),math.sin(way)
     up=[a-b for a,b in zip(hd,J['neck'])]; n_=math.hypot(*up) or 1; up=[v/n_ for v in up]; f3=(*fw,0.); dt_=sum(a*b for a,b in zip(f3,up)); f3=[a-dt_*b for a,b in zip(f3,up)]
     q=tuple(h_-.025*a+.025*b for h_,a,b in zip(hd,f3,up)); c(tuple(x-.02*b for x,b in zip(q,up)),q,hr*.99,hr*.99,HAIR[k]); q=tuple(h_+hr*a-.01*b for h_,a,b in zip(hd,f3,up)); c(q,q,.02,.02,SKIN)
     return out,J
@@ -171,11 +170,13 @@ elif mode in ('hands','feet'):
     sheet.save(out)
 else:
     before,after=_ or (-.1,.85)
-    got=[]; orig=P.pushed
-    def spy(self,pushes,time,dt,c=None):
-        if pushes: got.append((time+dt,self.position,sum(i[0] for i,*_ in pushes)/dt,sum(i[1] for i,*_ in pushes)/dt))
-        return orig(self,pushes,time,dt,c)
-    P.pushed=spy; rows=make(); P.pushed=orig
+    got=[]; tick=pc.advance_tick
+    def watched(ball,players,**how):
+        out=tick(ball,players,**how); at=how.get('time_origin',0.)+out[0].elapsed
+        for k,pushes in pc.last_pushes(out[1]).items():
+            if pushes: got.append((at,out[1][k].position,*(240*sum(i[n] for i,*_ in pushes) for n in (0,1))))
+        return out
+    pc.advance_tick=watched; rows=make(); pc.advance_tick=tick
     PART=dict(torso='trunk',chest='trunk',neck='neck',thigh='thigh',shin='shin',foot='foot',head='head',arm='arm',hand='hand')
     def word(z): return 'hip' if z.zone=='torso' and z.centre[2]<1.1 else PART[z.zone.split('_')[-1]]
     def touching(pl,t):

@@ -211,7 +211,6 @@ void movement_throw_arms(const Player &p, double start, double end, Player &out)
 
 double movement_imbalance(const Player &p) { return imbalance(p); }
 double movement_balance_limit(const Player &p, double x, double y) { const Moment m = here(p); return balance_limit(p, p.strides() ? &m : nullptr, {x, y}); }
-double movement_spring_speed(const Player &p, double feet) { return spring_speed(p, int(feet)); }
 double movement_jump_lead(const Player &p, double up) { return jump_lead(p, up); }
 double movement_turf_grip(double x, double y, double grip, double uneven, double pitch) { return turf_grip({x, y}, grip, uneven, pitch); }
 double movement_mix(std::uint64_t &seed) { return mix(seed); }

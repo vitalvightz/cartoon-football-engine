@@ -1,11 +1,5 @@
 """Advancing the gait: one tick of walking or running (step_gait)."""
-import math
-from .trunk import LEAN_STIFFNESS, _ask, _next
-
-def _settle(offset, rate, dt, w=LEAN_STIFFNESS):
-    """An offset and its rate after ``dt`` of critically damped return to nothing."""
-    decay, push = math.exp(-w*dt), rate+w*offset
-    return (offset+push*dt)*decay, (rate-w*push*dt)*decay
+from .trunk import _ask, _next
 
 
 # What a leg's joints hold, N m per kg, (fore and aft, sideways), for a player of

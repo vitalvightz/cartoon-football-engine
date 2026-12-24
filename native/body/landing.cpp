@@ -200,3 +200,14 @@ void arm_waves(const Gait &gait, double height, Wave waves[4])
     waves[2] = {std::clamp(elbow+style.elbow_difference/2, 0., ELBOW_FLEXION), 0, 0};
     waves[3] = {std::clamp(elbow-style.elbow_difference/2, 0., ELBOW_FLEXION), 0, 0};
 }
+
+Steered steer(Gait &gait, const Moment &m, Side side, V2 aside)
+{
+    const double rate = m.rate(side), left = rate ? std::max(0., m.gait->feet[side].land-m.gait->phase)/rate : 0., settles = SWING_CORRECTION*left;
+    const V2 was = m.landing(side, left);
+    gait = *m.gait; Foot &foot = gait.feet[side]; foot.aside = aside;
+    Moment n = m; n.gait = &gait;
+    const V2 to = n.landing(side, left)-foot.astray;
+    foot.astray = was-to;
+    return {to, 1-(1+settles)*std::exp(-settles)};
+}

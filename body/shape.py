@@ -1,10 +1,8 @@
 """The solid body: collision shapes, mass, and how hard each spot is."""
 import functools
 import math
-from .maths import _cross, _smooth, _square, _unit
-from .anatomy import AVERAGE_BUILD, AVERAGE_STATURE, FOOT, FOREARM_WITH_ARM, GIRTH, LIMB_SPREAD, SHIN_INSIDE, SLIMMER, THICK
-from .limbs import arm_joints
-from .hands import forearm_frame
+from .anatomy import AVERAGE_BUILD, AVERAGE_STATURE, FOREARM_WITH_ARM, GIRTH, LIMB_SPREAD, SLIMMER, THICK
+
 
 def own_limbs(key):
     """How thick a player's own limbs are for its size, times the norm's, as in
@@ -27,14 +25,6 @@ def build(height, mass, limbs=(1.,)*4):
     return {part: (radius, wide.get(part, 0.)) for part,radius in size.items()}
 
 
-def shin_inside(side, knee, ankle, boot, height):
-    """From an ankle's joint to the end of the shin inside of it. It faces as
-    the toes do, the boot's part furthest from the ankle."""
-    up = _unit(tuple(k-a for k,a in zip(knee, ankle)))
-    toes = max((tuple(c-a for c,a in zip(z.centre, ankle)) for z in boot), key=lambda v: sum(x*x for x in v))
-    return tuple(SHIN_INSIDE*height*(1 if side == 'right' else -1)*v for v in _cross(up, _unit(_square(toes, up))))
-
-
 # Each part's share of the mass, how far down it its centre lies, and its radii of
 # gyration across and along it, of its length (100 young men, de Leva 1996).
 LIMBS = dict(upper=(.0271, .5772, .285, .158), fore=(.0162, .4574, .276, .121),
@@ -45,107 +35,15 @@ HEAD_MASS, HAND_MASS, FOOT_MASS = .0694, .0061, .0137
 TRUNK_MASS = (.1117, .049, .046), (.1633, .058, .060), (.1596, .046, .050)
 
 
-def _masses(zones, height):
-    """[(share of the mass, x, y, z, its own inertia about the upright axis and
-    about a level one, m^2)] of a posed body's bones."""
-    by = {}
-    for z in zones: by.setdefault(z.zone, []).append(z)
-    parts = []
-    def bone(z, name):
-        share, down, across, along = LIMBS[name]
-        square = 4*sum(a*a for a in z.axis); up = 4*z.axis[2]**2/square
-        parts.append((share, *(c+(1-2*down)*a for c,a in zip(z.centre, z.axis)),
-                      square*(across**2*(1-up)+along**2*up), square*across**2))
-    for side in ('left', 'right'):
-        for z,name in zip(by[side+'_arm'], ('upper', 'fore')): bone(z, name)
-        for name in ('thigh', 'shin'): bone(by[side+'_'+name][0], name)
-        parts.append((HAND_MASS, *by[side+'_hand'][0].centre, 0., 0.))
-        foot = by[side+'_foot']; own = (.25*FOOT*height)**2
-        parts.append((FOOT_MASS, *(sum(z.centre[k] for z in foot)/len(foot) for k in range(3)), own, own))
-    parts.append((HEAD_MASS, *by['head'][0].centre, (.045*height)**2, (.055*height)**2))
-    pelvis, waist, ribs, chest = (z.centre for z in (*by['torso'], *by['chest'][:2]))
-    for (share, round_, over), one, other in zip(TRUNK_MASS, (pelvis, waist, chest), (pelvis, ribs, chest)):
-        parts.append((share, *((a+b)/2 for a,b in zip(one, other)), (round_*height)**2, (over*height)**2))
-    return parts
-
-
-def weigh(zones, height):
-    """(centre of mass (x, y, z), inertia about the upright axis through it,
-    and about a level one, both m² (per kg)) of a posed body's bones."""
-    parts = _masses(zones, height)
-    whole = sum(p[0] for p in parts)
-    x, y, z = (sum(p[0]*p[k] for p in parts)/whole for k in (1, 2, 3))
-    turn = level = 0.
-    for share, a, b, c, own, across in parts:
-        flat = (a-x)**2+(b-y)**2
-        turn += share*(own+flat); level += share*(across+flat/2+(c-z)**2)
-    return (x, y, z), turn/whole, level/whole
-
-
-def swung(was, now, height, turned=0.):
-    """How far (rad) a body with nothing to hold on to turns about its long
-    axis as its limbs go from one pose to the next while its trunk turned that
-    far: together they turn no more than they did, so the trunk goes the other way."""
-    poses = [_masses(zones, height) for zones in (was, now)]; whole = sum(p[0] for p in poses[0])
-    middles = [[sum(p[0]*p[k] for p in parts)/whole for k in (1, 2)] for parts in poses]
-    turns = inertia = 0.; c, s = math.cos(turned), math.sin(turned)
-    for one, two in zip(*poses):
-        (x, y), (u, v) = ([p[k]-m[k-1] for k in (1, 2)] for p,m in zip((one, two), middles))
-        x, y = c*x-s*y, s*x+c*y
-        turns += one[0]*(x*v-y*u); inertia += one[0]*(one[4]+x*x+y*y)
-    return -turns/inertia
-
-
 # How hard each part is to press in, N/m (ISO/TS 15066:2016, table A.3), and the
 # muscle on the inside of a limb (forearms, DGUV IFA 5160). Bone right under the
 # skin, at the points of the elbow and the knee, as on the skull (estimate).
 FIRM = dict(head=150e3, neck=50e3, shoulders=35e3, chest=25e3, ribs=25e3, waist=10e3, pelvis=25e3,
-            upper=30e3, fore=40e3, hand=75e3, thigh=50e3, shin=60e3, foot=75e3)
-BONE, FACE, FLESH = 150e3, 75e3, 21e3
+            upper=30e3, fore=40e3, thigh=50e3, shin=60e3, hand=75e3, foot=75e3)
+BONE, FACE, MUSCLE = 150e3, 75e3, 21e3
 # How far those spots reach, of stature: a kneecap is 44 mm across (PMC2311467),
 # an elbow's point about 25; the hollows behind them, the calf and the face (estimates).
 KNEECAP_SPOT, ELBOW_SPOT, HOLLOW, CALF, FACED = .0125, .007, .02, .025, .031
-
-
-def firmness(zones, height, forward, face=None):
-    """What tells how hard (N/m) a posed body is under the skin of one of its
-    bones (``zones``) nearest to a point."""
-    by = {}
-    for z in zones: by.setdefault(z.zone, []).append(z)
-    base = {id(z): FIRM[z.zone.rpartition('_')[2]] for z in zones if z.zone in ('head', 'neck') or z.zone.endswith(('hand', 'thigh', 'shin', 'foot'))}
-    for z,name in zip((*by['torso'], *by['chest']), ('pelvis', 'waist', 'ribs', 'chest', 'shoulders')): base[id(z)] = FIRM[name]
-    spots = {}
-    def spot(z, s, way, reach, hard):
-        spots.setdefault(id(z), []).append((tuple(c+s*a+(z.radius+s*z.taper)*w for c,a,w in zip(z.centre, z.axis, way)), reach*height, hard))
-    def inside(one, joint, other, straight):
-        # The side a joint folds to; straight, the one it would.
-        return _unit(tuple(a+b+.02*c for a,b,c in zip(*(_unit(tuple(p-q for p,q in zip(end, joint))) for end in (one, other)), straight)))
-    skull = by['head'][0]
-    spot(skull, -1., _unit(_square(face or forward, _unit(skull.axis))), FACED, FACE)
-    for side in ('left', 'right'):
-        upper, fore = by[side+'_arm']; base[id(upper)], base[id(fore)] = FIRM['upper'], FIRM['fore']
-        joints = arm_joints(zones, side)
-        fold = inside(*joints, forearm_frame(joints, side, forward)[2])
-        thigh, shin = by[side+'_thigh'][0], by[side+'_shin'][0]
-        hip, knee, ankle = (tuple(c+s*a for c,a in zip(z.centre, z.axis)) for z,s in ((thigh, 1), (shin, 1), (shin, -1)))
-        across = shin_inside(side, knee, ankle, by[side+'_foot'], height)
-        # A knee is a hinge: it folds as the toes point, not sideways.
-        back = _unit(_square(inside(hip, knee, tuple(a-i for a,i in zip(ankle, across)), tuple(-f for f in forward)), _unit(across)))
-        for z,s,way,reach in ((upper, -1., fold, ELBOW_SPOT), (fore, 1., fold, ELBOW_SPOT), (thigh, -1., back, KNEECAP_SPOT), (shin, 1., back, KNEECAP_SPOT)):
-            spot(z, s, tuple(-w for w in way), reach, BONE); spot(z, s, way, HOLLOW, FLESH)
-        for s in (.6, .2): spot(shin, s, _unit(_square(back, _unit(shin.axis))), CALF, FLESH)
-    def firm(z, point):
-        hard, on, thick = base[id(z)], z.centre, z.radius
-        if z.axis is not None:
-            s = sum((p-c)*a for p,c,a in zip(point, z.centre, z.axis))/sum(a*a for a in z.axis)
-            s = min(1., max(-1., s)); on = tuple(c+s*a for c,a in zip(z.centre, z.axis)); thick += s*z.taper
-        far = math.dist(point, on) or 1.
-        skin = tuple(o+thick*(p-o)/far for o,p in zip(on, point))
-        for at,reach,there in spots.get(id(z), ()):
-            # All of it as far as it reaches, none from half as far again.
-            hard += (1-_smooth(2*(math.dist(skin, at)/reach-1)))*(there-hard)
-        return hard
-    return firm
 
 
 # A football presses in like a spring of 35.4 kN/m and springs back with .8 of
@@ -166,13 +64,3 @@ def rebound(firm):
 OUT_FRONT, REACH_ROUND = (.81, .41, -.42), 1.95
 # How an elbow hangs below an arm held out: down, a little out and back.
 ELBOW_HANGS = (-.3, .6, -1.)
-
-
-def in_front(point, side):
-    """A hand's place (ahead, left, up) from its shoulder, brought round to where arms go."""
-    first = (OUT_FRONT[0], OUT_FRONT[1]*(1 if side == 'left' else -1), OUT_FRONT[2])
-    size = max(1e-9, math.hypot(*point))
-    along = max(-1., min(1., sum(p*f for p,f in zip(point, first))/size))
-    if math.acos(along) <= REACH_ROUND: return tuple(point)
-    across = tuple(p/size-along*f for p,f in zip(point, first)); wide = max(1e-9, math.hypot(*across))
-    return tuple(size*(math.cos(REACH_ROUND)*f+math.sin(REACH_ROUND)*a/wide) for f,a in zip(first, across))

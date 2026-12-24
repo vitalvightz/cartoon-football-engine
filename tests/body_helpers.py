@@ -178,3 +178,52 @@ def _ankle_angles(zones,side):
     turn=math.atan2(toes[1],toes[0])-math.atan2(flat[1],flat[0])-math.atan2(-hinge[0],hinge[1])
     return (math.degrees(math.asin(sum(t*u for t,u in zip(toes,up)))-math.asin(flat[2])),
             math.degrees(math.remainder(turn,math.pi)))
+
+
+def rows(*players):
+    from movement.player_row import player_row
+    return [player_row(p) for p in players]
+
+
+def one_player(ask, player):
+    """The player that comes of asking the C++ something (rows, numbers, out) about one."""
+    from movement.player_row import together
+    row,=rows(player)
+    return together(lambda many,_,who,out: ask(row,out) and 0,{'k':player})['k']
+
+
+def knows(player, *others):
+    """The player with those in mind: (key, first noticed, last)."""
+    from dataclasses import replace
+    return replace(player,aware=others)
+
+
+def sure_of(player, key, time):
+    """How surely (0-1) it knows, unseen, where that one is."""
+    from ctypes import c_double
+    from movement.player_row import number
+    from native import library
+    return library().movement_sure_of(*rows(player),c_double(number(key)),c_double(time))
+
+
+def foresees(player, other, sure=0.):
+    """The push it gets ready for from another it sees about to collide with it, or is ``sure`` of, or None."""
+    from ctypes import c_double
+    from native import library
+    push=(c_double*2)()
+    return tuple(push) if library().movement_foresees(*rows(player,other),c_double(sure),push) else None
+
+
+def steps_clear(player, *things):
+    """The player with a foot about to land on one of ``things`` ((from, to, radius) on the turf) going clear of it."""
+    from ctypes import c_double
+    from native import library
+    flat=[v for one,other,radius in things for v in (*one,*other,radius)]
+    return one_player(lambda row,out: library().movement_steps_clear(row,len(things),(c_double*len(flat))(*flat),out),player)
+
+
+def swung(was, then, now, time, turned):
+    """How far (rad) a body with nothing to hold on to turns as its limbs go from one pose to the next while its trunk turned that far (as physics/contacts.cpp has it)."""
+    from ctypes import c_double
+    from native import library
+    return library().physics_swung(*(v for p,t in ((was,then),(now,time)) for v in (*rows(p),c_double(t))),c_double(turned))

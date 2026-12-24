@@ -1,23 +1,29 @@
-"""A player as the row of numbers its C++ takes (native/movement/player.hpp), and what a tick there changed of it."""
+"""A player as the row of numbers its C++ takes (native/movement/player.hpp), and what came of it there."""
 import ctypes
 import math
 import struct
 from body import _gait, gait_row
 from native import library
+from utils import replace
 from .dive import Dive
 from .jump import Jump
-from .stepping import TROUBLE, _intent, _limits
+from .hands import Hand, Wrist
+from .stepping import TROUBLE, PlayerIntent, _intent, _limits
 
 NONE=math.nan
-SECTIONS=dict(gait='141d',moving='17dQ',active='10d',pending='10d',jump='11d',dive='48d',command='145d',traits='22d',stance='7d',hurt='4d',swerve='11d',arm='11d',spot='3d',back='5d',wrist='4d')
+KNOWN=24            # how many others it can have in mind
+SECTIONS=dict(gait='141d',moving='17dQ',active='11d',pending='11d',jump='11d',dive='48d',command='145d',traits='18d',stance='7d',wants='6d',
+              side_on='1d',weight='5d',hurt='4d',swerve='12d',hands='44d',aside='12d',back='7d',wrists='42d',aware=f'{3*KNOWN}d')
 _pack={name:struct.Struct(form).pack for name,form in SECTIONS.items()}
-_read={name:struct.Struct(SECTIONS[name]).unpack_from for name in ('moving','jump','dive')}
-_no={name:struct.pack(form,*(NONE,)*struct.calcsize(form)) if form[-1]=='Q' else struct.pack(form,*(NONE,)*int(form[:-1])) for name,form in SECTIONS.items() if form[-1]!='Q'}
-_at,_end={},0       # where each of the parts a tick changes lies in the row
-for _name in ('gait','moving','active','pending','jump','dive','command'): _at[_name]=slice(_end,_end+struct.calcsize(SECTIONS[_name])); _end=_at[_name].stop
-_moved=slice(_at['active'].start,_end)
-_one=ctypes.create_string_buffer(sum(struct.calcsize(form)*dict(arm=2,spot=4,wrist=2).get(name,1) for name,form in SECTIONS.items()))
-PARTS_HURT={'head':0,'neck':0,'torso':1,'chest':2,'foot':3,'shin':4,'thigh':5,'arm':6,'hand':7}
+_read={name:struct.Struct(form).unpack_from for name,form in SECTIONS.items()}
+_no={name:struct.pack(form,*(NONE,)*int(form[:-1])) for name,form in SECTIONS.items() if form[-1]!='Q'}
+_at,_end={},0       # where each section lies in the row
+for _name,_form in SECTIONS.items(): _at[_name]=slice(_end,_end+struct.calcsize(_form)); _end=_at[_name].stop
+_does=slice(_at['active'].start,_at['command'].stop)      # what a tick of its own may change besides its gait and how it moves
+_met=slice(_at['side_on'].start,_end)                     # and what only meeting others does
+_one=ctypes.create_string_buffer(_end)
+ZONES=('neck','head','torso','chest','foot','shin','thigh','arm','hand')
+_numbers,_keys={},[]        # what C++ calls each key of a player
 LIMBS={'left_foot':0.,'right_foot':1.,'left_hand':2.,'right_hand':3.}
 ACTIONS={'hand_save':1.,'tackle_contact':2.}        # what is more than a touch
 TRAILS=('fold','along','apart')
@@ -37,6 +43,12 @@ def _remember(known,thing,row):
 def _known(known,thing,row):
     was=known.get(id(thing))
     return was[1] if was is not None and was[0] is thing else _remember(known,thing,row(thing))
+
+
+def number(key):
+    known=_numbers.get(key)
+    if known is None: known=_numbers[key]=float(len(_keys)); _keys.append(key)
+    return known
 
 
 def _command_row(command):
@@ -67,25 +79,63 @@ def _dive(v):
                 feet,() if v[36]!=v[36] else (v[36:39],v[39:42]))
 
 
+def _side(name):
+    """(which side, the part's own name) of a part of the body."""
+    side,_,part=name.rpartition('_')
+    return NONE if not side else float(side=='right'),part
+
+
+def _hand_row(hand):
+    if hand is None: return (NONE,)*22
+    return (*hand.goal,hand.share,hand.bar,*((v for at in hand.folded for v in at) if hand.folded else (NONE,)*6),number(hand.player),hand.zone,hand.rate,*(hand.held or _spot),
+            hand.force,NONE if hand.since is None else hand.since,hand.pushed,hand.pulled,hand.bar_rate)
+
+
+def _hand(v):
+    if v[11]!=v[11]: return None
+    made=object.__new__(Hand); made.__dict__.update(player=_keys[int(v[11])],zone=int(v[12]),goal=v[:3],share=v[3],rate=v[13],held=None if v[14]!=v[14] else v[14:17],force=v[17],since=None if v[18]!=v[18] else v[18],
+                                                    pushed=v[19],pulled=v[20],bar=v[4],bar_rate=v[21],folded=None if v[5]!=v[5] else (v[5:8],v[8:11]))
+    return made
+
+
+def _wrist_row(wrist): return (*wrist.bend,wrist.twist,wrist.curl,wrist.spread,wrist.tense,*(wrist.way or _spot),*wrist.rate,*(wrist.rest or _spot),*(wrist.at or _spot),*wrist.goes)
+
+
+def _wrist(v):
+    made=object.__new__(Wrist); made.__dict__.update(bend=v[:2],twist=v[2],curl=v[3],spread=v[4],tense=v[5],way=None if v[6]!=v[6] else v[6:9],rate=v[9:12],rest=None if v[12]!=v[12] else v[12:15],
+                                                     at=None if v[15]!=v[15] else v[15:18],goes=v[18:])
+    return made
+
+
+def _known_row(aware):
+    if len(aware)>KNOWN: raise ValueError(f'A player keeps at most {KNOWN} others in mind')
+    return _pack['aware'](*(v for key,since,last in aware for v in (number(key),since,last)),*(NONE,)*(3*(KNOWN-len(aware))))
+
+
+def _swerve(v):
+    if v[0]!=v[0]: return None
+    x,y,facing,ready_at,observed_at,expected_at,*arrival,_,_,yields,until=v
+    return PlayerIntent((x,y),facing,observed_at,ready_at-observed_at,None if expected_at!=expected_at else expected_at,None if arrival[0]!=arrival[0] else tuple(arrival),yields=bool(yields)),until
+
+
 def _made(player):
-    p,none,pack=player,_no,_pack; pose,leap,hurt=p.pose,p.leap,p.hurt; free=_spot,_spot,(0.,0.,0.),(0.,0.,0.)
-    row=[gait_row(p.gait) if p.gait is not None else none['gait'],
-         pack['moving'](*p.state,p.facing,*(p.sway or (NONE,)*6),*p.awaited,*p.tipping,p.upset_at,p.spin,p.luck),
-         pack['active'](*_intent(p.active)),none['pending'] if p.pending is None else pack['pending'](*_intent(p.pending)),
-         none['jump'] if p.jump is None else pack['jump'](p.jump.launched_at,p.jump.speed,p.jump.recovery,*p.jump.push,*p.jump.given,*p.jump.lean),
-         none['dive'] if p.dive is None else _dive_row(p.dive),none['command'] if p.control is None else _known(_commands,p.control,_command_row),
-         pack['traits'](p.height,p.mass,NONE if p.strength is None else p.strength,NONE if p.balance is None else p.balance,p.capacity['top'] if p.capacity else NONE,p.reaction,p.judgement,p.freshness,
-             p.grip,*p.turf,p.theatre,p.side_on,max((min(1.,want.push) for want in p.arms if want),default=0.),*((leap['height'],leap['agility'],leap['balance']) if leap else _spot),
-             *((*p.weight[0],*p.weight[1:]) if p.weight else (NONE,)*5))]
-    row.append(none['stance'] if pose is None else pack['stance'](*pose.lean,*(v for foot in pose.feet for v in foot or (NONE,NONE)),pose.low))
-    if hurt: side,_,part=hurt[0].rpartition('_'); row.append(pack['hurt'](PARTS_HURT[part],NONE if not side else float(side=='right'),*hurt[1:]))
-    else: row.append(none['hurt'])
-    row.append(none['swerve'] if p.swerve is None else pack['swerve'](*_intent(p.swerve[0]),p.swerve[1]))
-    row+=(none['arm'] if hand is None else pack['arm'](*hand.goal,hand.share,hand.bar,*((v for at in hand.folded for v in at) if hand.bar else (NONE,)*6)) for hand in p.hands)
-    row+=(pack['spot'](*(aside or clear)) for aside,clear in zip(p.aside,free))
-    row.append(pack['back'](*(p.bent or (0.,0.)),p.squared,*(p.gaze[:2] if p.gaze else (NONE,NONE))))
-    row+=(pack['wrist'](*wrist.bend,wrist.twist,wrist.curl) for wrist in p.wrists)
-    return b''.join(row)
+    p,none,pack=player,_no,_pack; pose,leap=p.pose,p.leap
+    return b''.join((
+        gait_row(p.gait) if p.gait is not None else none['gait'],
+        pack['moving'](*p.state,p.facing,*(p.sway or (NONE,)*6),*p.awaited,*p.tipping,p.upset_at,p.spin,p.luck),
+        pack['active'](*_intent(p.active)),none['pending'] if p.pending is None else pack['pending'](*_intent(p.pending)),
+        none['jump'] if p.jump is None else pack['jump'](p.jump.launched_at,p.jump.speed,p.jump.recovery,*p.jump.push,*p.jump.given,*p.jump.lean),
+        none['dive'] if p.dive is None else _dive_row(p.dive),none['command'] if p.control is None else _known(_commands,p.control,_command_row),
+        pack['traits'](p.height,p.mass,NONE if p.strength is None else p.strength,NONE if p.balance is None else p.balance,p.capacity['top'] if p.capacity else NONE,p.reaction,p.judgement,p.freshness,
+            p.grip,*p.turf,p.theatre,p.reading,p.bravery,p.wet,*((leap['height'],leap['agility'],leap['balance']) if leap else _spot)),
+        none['stance'] if pose is None else pack['stance'](*pose.lean,*(v for foot in pose.feet for v in foot or (NONE,NONE)),pose.low),
+        none['wants'] if p.arms==(None,None) else pack['wants'](*(v for want in p.arms for v in ((number(want.player),want.push,want.grip) if want else _spot))),
+        pack['side_on'](p.side_on),none['weight'] if p.weight is None else pack['weight'](*p.weight[0],*p.weight[1:]),
+        none['hurt'] if p.hurt is None else pack['hurt'](ZONES.index(_side(p.hurt[0])[1]),_side(p.hurt[0])[0],*p.hurt[1:]),
+        none['swerve'] if p.swerve is None else pack['swerve'](*_intent(p.swerve[0]),p.swerve[1]),
+        none['hands'] if p.hands==(None,None) else pack['hands'](*(v for hand in p.hands for v in _hand_row(hand))),
+        pack['aside'](*(v for aside,clear in zip(p.aside,(_spot,_spot,(0.,0.,0.),(0.,0.,0.))) for v in aside or clear)),
+        pack['back'](*(p.bent or (0.,0.)),p.squared,*(p.gaze or (NONE,)*4)),pack['wrists'](*(v for wrist in p.wrists for v in _wrist_row(wrist))),_known_row(p.aware)))
 
 
 def player_row(player):
@@ -108,17 +158,33 @@ def asks(what,player,*numbers):
 
 
 def _changes(style,row,out):
-    """What is not as it was, but for what the player had already: (new fields, whether its next intent is in force, or gone, whether its action is over)."""
+    """What is not as it was, but for what the player had already: (new fields, whether its next intent is in force, or gone, whether its action is changed)."""
     x,y,vx,vy,facing,*sway,ax,ay,tx,ty,upset_at,spin,luck=_read['moving'](out,_at['moving'].start)
     fields=dict(state=(x,y,vx,vy),facing=facing,sway=None if sway[0]!=sway[0] else tuple(sway),awaited=(ax,ay),tipping=(tx,ty),upset_at=upset_at,spin=spin,luck=luck)
     def new(part): return out[_at[part]]!=row[_at[part]]
+    def read(part): return _read[part](out,_at[part].start)
     if style and new('gait'): fields['gait']=_gait(out,style)
-    if out[_moved]==row[_moved]: return fields,False,False,False
-    if new('jump'):
-        v=_read['jump'](out,_at['jump'].start); fields['jump']=None if v[0]!=v[0] else Jump(*v[:3],v[3:5],v[5:9],v[9:])
-    if new('dive'):
-        v=_read['dive'](out,_at['dive'].start); fields['dive']=None if v[0]!=v[0] else _dive(v)
+    if out[_met]!=row[_met]:
+        (fields['side_on'],),weight,hurt=map(read,('side_on','weight','hurt')); hands,aside,(bx,by,fields['squared'],*gaze),wrists,aware=map(read,('hands','aside','back','wrists','aware'))
+        fields.update(weight=None if weight[3]!=weight[3] else (weight[:3],*weight[3:]),hands=(_hand(hands[:22]),_hand(hands[22:])),aside=tuple(None if v[0]!=v[0] or not any(v) else v for v in (aside[n:n+3] for n in (0,3,6,9))),
+                      bent=(bx,by) if bx or by else None,gaze=None if gaze[0]!=gaze[0] else tuple(gaze),wrists=(_wrist(wrists[:21]),_wrist(wrists[21:])),
+                      aware=tuple((_keys[int(aware[n])],*aware[n+1:n+3]) for n in range(0,3*KNOWN,3) if aware[n]==aware[n]))
+        if new('hurt'): part,side,*how=hurt; fields['hurt']=(('' if side!=side else 'right_' if side else 'left_')+ZONES[int(part)],*how)
+        if new('swerve'): fields['swerve']=_swerve(read('swerve'))
+    if out[_does]==row[_does]: return fields,False,False,False
+    if new('jump'): v=read('jump'); fields['jump']=None if v[0]!=v[0] else Jump(*v[:3],v[3:5],v[5:9],v[9:])
+    if new('dive'): v=read('dive'); fields['dive']=None if v[0]!=v[0] else _dive(v)
     return fields,new('active'),new('pending'),new('command')
+
+
+def _came(player,out,fields,switched,done,changed):
+    """The player as a row that came of its own has it."""
+    after=object.__new__(type(player)); own=after.__dict__; own.update(player.__dict__); own.update(fields)
+    if switched: own['active']=player.pending
+    if done: own['pending']=None
+    if changed: _,ready_at,*_=_read['command'](out,_at['command'].start); own['control']=None if ready_at!=ready_at else replace(player.control,ready_at=ready_at)
+    _remember(_rows,after,out)
+    return after
 
 
 def results(what,player,key,ask,many=1):
@@ -133,11 +199,16 @@ def results(what,player,key,ask,many=1):
         if asked:
             if len(_worked)>KEPT: _worked.clear()
             _worked[asked]=known
-    made=[]
-    for out,fields,switched,done,over in known:
-        after=object.__new__(type(player)); own=after.__dict__; own.update(player.__dict__); own.update(fields)
-        if switched: own['active']=player.pending
-        if done: own['pending']=None
-        if over: own['control']=None
-        _remember(_rows,after,out); made.append(after)
-    return made
+    return [_came(player,*one) for one in known]
+
+
+def together(ask,players,*others):
+    """The players that come of asking about them all at once. ``ask`` takes how many there are, their rows, those of each of ``others``
+    ({key: player} too), their numbers and a buffer for what comes of them."""
+    many=len(players); rows=[player_row(player) for player in players.values()]; out=ctypes.create_string_buffer(many*_end); held=ctypes.c_char_p*many
+    trouble=ask(many,held(*rows),*(held(*(player_row(other[key]) for key in players)) for other in others),(ctypes.c_double*many)(*map(number,players)),out)
+    if trouble: raise ValueError(TROUBLE[trouble])
+    raw=out.raw; after={}
+    for n,(key,player) in enumerate(players.items()):
+        one=raw[n*_end:(n+1)*_end]; after[key]=_came(player,one,*_changes(player.gait and player.gait.style,rows[n],one))
+    return after

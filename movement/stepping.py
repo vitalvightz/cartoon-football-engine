@@ -59,10 +59,10 @@ class PlayerIntent:
 
 # The steps themselves are C++: native/movement/stepping.cpp. A question goes there as a row of numbers, NaN for
 # whatever is not given: where the player is, from when to when, the two intents and the limits.
-QUESTION,ROW=struct.Struct('41d'),struct.Struct('7d')
+QUESTION,ROW=struct.Struct('43d'),struct.Struct('7d')
 LONGEST=10000    # ticks; nothing looks further ahead than this
 NONE=math.nan
-NO_INTENT=(NONE,)*10
+NO_INTENT=(NONE,)*11
 TROUBLE=(None,'Invalid reaction step or active intent','Stale pending intent','Invalid movement state or limits',
          'Invalid directional speed limits','Invalid facing or turn rate','Invalid movement prediction interval','Movement prediction exceeds step budget')
 _question=ctypes.create_string_buffer(QUESTION.size)
@@ -72,7 +72,7 @@ _count,_when=ctypes.c_int(),ctypes.c_double()
 
 def _intent(intent):
     return (*intent.target,intent.facing,intent.observed_at+intent.delay,intent.observed_at,NONE if intent.expected_at is None else intent.expected_at,
-            *(intent.arrival or (NONE,NONE)),*(intent.watch or (NONE,NONE)))
+            *(intent.arrival or (NONE,NONE)),*(intent.watch or (NONE,NONE)),intent.yields)
 
 
 def _limits(*,top,accel,brake,turn_rate=None,side_speed=None,back_speed=None,lateral_accel=None,falloff=None,turn_slow=None,brake_taper=None,load=None,coast=0.,stops=None):
@@ -122,7 +122,7 @@ def travel_facing(position,velocity,facing,target,watch,*,turn_rate=None,**limit
     faster by more than MONITOR_MARGIN: short drops are backpedalled, long
     recoveries run. With nothing to watch the player faces the run.
     """
-    QUESTION.pack_into(_question,0,*position,*velocity,facing,0.,0.,0.,*target,*NO_INTENT[2:8],*(watch or (NONE,NONE)),*NO_INTENT,*_limits(turn_rate=turn_rate,**limits))
+    QUESTION.pack_into(_question,0,*position,*velocity,facing,0.,0.,0.,*target,*NO_INTENT[2:8],*(watch or (NONE,NONE)),0.,*NO_INTENT,*_limits(turn_rate=turn_rate,**limits))
     return library().movement_facing(_question,ctypes.c_double(yaw_rate_limit(math.hypot(*velocity)) if turn_rate is None else turn_rate))
 
 
@@ -147,7 +147,7 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
     no faster than that lets it, whatever a foot can do for a moment.
     """
     QUESTION.pack_into(_question,0,x,y,vx,vy,NONE if facing is None else facing,0.,NONE if remaining is None else remaining,dt,
-                       tx,ty,*NO_INTENT[2:6],*(arrival or (NONE,NONE)),NONE,NONE,*NO_INTENT,
+                       tx,ty,*NO_INTENT[2:6],*(arrival or (NONE,NONE)),NONE,NONE,0.,*NO_INTENT,
                        *_limits(top=top,accel=accel,brake=brake,turn_rate=None,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,
                                 falloff=falloff,brake_taper=brake_taper,load=load,coast=coast,stops=stops))
     trouble=library().movement_move(_question,_rows)

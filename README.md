@@ -37,16 +37,16 @@ Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, 
 | What you see | Start in |
 |---|---|
 | A step, knee or foot looks wrong | `native/body/gait.cpp` (one tick of it), then `stance.cpp`, `rise.cpp` or `landing.cpp` beside it; the measured numbers, and where they come from, are in the `body/` file of the topic |
-| Arms or hands look wrong | `native/body/arms.cpp`, `native/body/hands.cpp`; the measured numbers are in `body/arms.py` and `body/hands.py`; holding and barring: `physics/arms.py` |
+| Arms or hands look wrong | `native/body/arms.cpp`, `native/body/hands.cpp`; the measured numbers are in `body/arms.py` and `body/hands.py`; holding and barring: `native/physics/arms.cpp`; heads, wrists: `native/physics/hands.cpp` |
 | A body part is in the wrong place, or joined on wrongly | `solid` in `native/physics/zones.cpp`: legs, then trunk and arms, then what a fall or slide does to them all |
 | A start, stop or cut is too quick, too slow, or not where its feet push | `push_off` in `native/movement/footing.cpp`, then `Moment::Moment` in `native/body/stride.cpp` and `plan_push` in `native/body/gait.cpp` |
 | A player runs, turns or stops wrongly, or is expected somewhere it can't get to | `native/movement/stepping.cpp`; what goes in and comes out is in `movement/stepping.py` |
 | A player falls too easily, or not at all | `native/movement/balance.cpp`, `native/movement/footing.cpp`; the measured numbers are in `movement/traits.py` |
 | A fall, slide or getting up looks wrong | `native/movement/falls.cpp`, `movement/dive.py`; how the body lies: `native/physics/falling.cpp` |
 | A jump or header looks wrong | `native/movement/jumps.cpp`, `movement/jump.py`, `physics/dives.py` |
-| A player runs into someone, or swerves oddly | `movement/player_awareness.py` (`goes_round`, `avoids`) |
-| Bodies, goalposts or a player's own limbs pass through each other | `physics/solid.py`; measure with `tools/checks/solid.py` |
-| Pushes too hard or too soft, bodies fly apart | `physics/contacts.py`, `physics/constants.py` |
+| A player runs into someone, or swerves oddly | `native/movement/awareness.cpp` (`goes_round`, `avoids`) |
+| Bodies, goalposts or a player's own limbs pass through each other | `native/physics/solid.cpp`; measure with `tools/checks/solid.py` |
+| Pushes too hard or too soft, bodies fly apart | `native/physics/contacts.cpp`; the measured numbers are in `physics/constants.py` |
 | The ball flies, bounces or rolls wrongly | `ball/air.py`, `ball/ground.py`, `ball/strikes.py` |
 | A touch or dribble goes wrong | `physics/carry.py`, `physics/steering.py`, `physics/sole.py` |
 | A save goes wrong | `physics/keeper.py`; in the statistical match: `match/shooting.py` |
@@ -61,7 +61,7 @@ Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, 
 - What the steps of a match share is in `match/state.py`, grouped by how long it lasts: `self.dice`, `self.record` and `self.shadow` for the whole match, `self.attack` for one attack, and a `chain`, `shot` or `run` handed from step to step. Teams, tactics and positions start in `match/setup.py`.
 - An attack, chain, shot or run is made afresh each time and has no defaults. An `AttributeError` on one means a step read something no step had set yet.
 - `self.attacking` and `self.defending` are side numbers: 0 home, 1 away.
-- The longest physical functions are a short list of named steps on a small class: `Tick` (`native/body/gait.cpp`), `live` (`native/movement/player.cpp`), `Press` (`physics/contacts.py`), `GroundDuel` (`physics/duel.py`), `CarryTouch` (`physics/carry.py`).
+- The longest physical functions are a short list of named steps on a small class: `Tick` (`native/body/gait.cpp`), `live` (`native/movement/player.cpp`), `Press` (`native/physics/contacts.cpp`), `GroundDuel` (`physics/duel.py`), `CarryTouch` (`physics/carry.py`).
 - With the connected body on, a player means to go somewhere (`wants`) and only its planted feet take it there: no harder than they reach, grip and its joints bear, and not at all in the air. Its feet are set for that push before it comes.
 - The stride crosses to C++ as a row of numbers in the order of `Gait`'s fields (`body/trunk.py`, `native/body/gait.hpp`): a new field goes in both. The same question asked again is answered from memory.
 - A player crosses the same way, as a `Player` (`movement/player_row.py`, `native/movement/player.hpp`), and what a tick there changed of it comes back as a new `PhysicalPlayer`. A new field that matters to its tick or its body goes in both, and in `_changes` if a tick can change it.

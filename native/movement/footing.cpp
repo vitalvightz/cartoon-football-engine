@@ -93,9 +93,9 @@ void shift_weight(const Player &was, Player &now, double dt)
 void shove_on(const Player &was, Player &now, double dt)
 {
     const double hard = size(was.awaited);
-    if (was.shoves <= 0 || !hard) return;
+    if (was.shoves() <= 0 || !hard) return;
     const V2 way = (-1/hard)*was.awaited; const double slows = dot(now.velocity()-was.velocity(), way);
-    if (slows < 0 && dot(was.velocity(), way) > 0) now.shove((-was.shoves*slows)*way, dt);
+    if (slows < 0 && dot(was.velocity(), way) > 0) now.shove((-was.shoves()*slows)*way, dt);
 }
 
 // It moves no harder than the planted feet can push from where they stand: along its travel, and across it. (Whether the turf
