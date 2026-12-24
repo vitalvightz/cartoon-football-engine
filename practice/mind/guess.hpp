@@ -27,6 +27,6 @@ float lands_in(const Picture&);                         // s until a ball in the
 
 // Where everybody will be in a while, if they carry on: the picture he imagines his choices in.
 struct Scene {                                          // always from the side with the ball: 0-10 have it and attack x = 105
-    float x[ALL], y[ALL], vx[ALL], vy[ALL], ball_x, ball_y; int holder; bool safe; float late, stays = 1;     // safe: in the keeper's hands. late: s still to wait for the ball
+    float x[ALL], y[ALL], vx[ALL], vy[ALL], ball_x, ball_y; int holder; bool safe; float late, stays = 1, since = 0;     // safe: in the keeper's hands. late: s still to wait for the ball. since: how far off this moment is, s
 };
 }

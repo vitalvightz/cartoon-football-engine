@@ -1,5 +1,6 @@
 // What happens on the practice pitch. Players are judged only by where they are, how fast they move and what they are good at.
 #include <chrono>
+#include <vector>
 #include <cstring>
 #include "world.hpp"
 #include "mind/worth.hpp"
@@ -124,7 +125,7 @@ void World::dribble(int i) {                            // pushes it on a little
     const Attributes& a = who(i); bool away = i >= SIDE; double tx = away ? LONG-o.x : o.x, ty = away ? WIDE-o.y : o.y, dx = tx-m.x, dy = ty-m.y, go = std::hypot(dx, dy), wrong = .25-.2*a.dribbling;
     if (o.kind != Kind::carry || go < .8) { ball.vx = m.vx*.6; ball.vy = m.vy*.6; }                 // keeps it at his feet
     else {
-        double v = std::hypot(m.vx, m.vy), want = std::max(1.5, std::min(v+.9, m.now.top*(.72+.2*a.dribbling)+.2)), dir = std::atan2(dy, dx)+wrong*.5*luck.normal();
+        double v = std::hypot(m.vx, m.vy), want = std::max(1.5, std::min({v+.9, m.now.top*(.72+.2*a.dribbling)+.2, std::sqrt(2*m.now.brake*go)*.8+.5})), dir = std::atan2(dy, dx)+wrong*.5*luck.normal();
         want *= 1+wrong*luck.normal()*.6; double px = m.x+std::cos(dir)*.5-ball.x, py = m.y+std::sin(dir)*.5-ball.y;     // and in front of him
         ball.vx = std::cos(dir)*want+px*1.2; ball.vy = std::sin(dir)*want+py*1.2;
     }
@@ -254,10 +255,18 @@ void pitch_read(void* p, Frame* f, Thought* t, Event* e) { World* w = (World*)p;
 void pitch_free(void* p) { delete (World*)p; }
 void legs(double* s, double* facing, const Limits* l, double tx, double ty, const double* watch, double dt, int n) { for (int i = 0; i < n; i++) step_legs(s, *facing, *l, tx, ty, l->top, watch, dt); }
 void capacity(const Attributes* a, Limits* l) { *l = fresh(*a); }
+static mind::Scene scene(const float* men, int holder) {
+    mind::Scene s{}; for (int i = 0; i < mind::ALL; i++) { s.x[i] = men[4*i]; s.y[i] = men[4*i+1]; s.vx[i] = men[4*i+2]; s.vy[i] = men[4*i+3]; }
+    s.holder = holder; s.ball_x = s.x[holder]; s.ball_y = s.y[holder]; s.safe = false; s.late = 0; return s;
+}
+// Whether a moment is the very same, byte for byte, after `who` and then a defender have been tried somewhere else and put back.
+bool puts_back(const float* men, int holder, int who, float x, float y) {
+    mind::Moment m; m.imagine(scene(men, holder), mind::Taste{1, 0}); std::vector<char> was(sizeof m); std::memcpy(was.data(), &m, sizeof m); float worth = m.worth();
+    mind::Undo undo; m.move(who, x, y, 1, 0, &undo); bool changed = m.worth() != worth; m.move(mind::SIDE+2, 60, 30, 0, 0, &undo); m.put_back(undo); return changed && !std::memcmp(was.data(), &m, sizeof m);
+}
 // What the brain makes of one moment: men[22] as x, y, vx, vy, the side with the ball first, attacking x = 105. out: its worth in goals, the chance the ball is lost soon.
 void moment_worth(const float* men, int holder, float* out) {
-    mind::Scene s{}; for (int i = 0; i < mind::ALL; i++) { s.x[i] = men[4*i]; s.y[i] = men[4*i+1]; s.vx[i] = men[4*i+2]; s.vy[i] = men[4*i+3]; }
-    s.holder = holder; s.ball_x = s.x[holder]; s.ball_y = s.y[holder]; s.safe = false; s.late = 0; mind::Moment m; m.imagine(s, mind::Taste{1, 0}); out[0] = m.worth(); out[1] = m.loses();
+    mind::Moment m; m.imagine(scene(men, holder), mind::Taste{1, 0}); float chance[mind::Moment::WAYS], good[mind::Moment::WAYS], harm[mind::Moment::WAYS]; m.weigh(chance, good, harm); out[0] = m.worth(); out[1] = m.loses(chance);
 }
 void ball_runs(Ball* b, double dt, int n) { for (int i = 0; i < n; i++) step_ball(*b, dt); }
 }

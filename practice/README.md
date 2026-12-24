@@ -3,6 +3,8 @@
 A small, fast football pitch for testing **how players think**, away from the game's engine. Nothing here changes the game, and the game
 imports nothing from here. The design it tests is `docs/PLAYER_INTELLIGENCE_2_TEAM.md`; what came out is in `RESULTS.md`.
 
+**To play with it:** `python3 -m practice.play`, open http://localhost:8000, pick clubs, move the sliders, press Play. Tap a player to see why he did what he did.
+
 ```
 python3 -m practice.experiments                 # every layer 2 experiment: some minutes
 python3 -m practice.experiments shape runs      # just these
@@ -23,6 +25,7 @@ then open the page. Tap a player to see what he chose, what else he weighed and 
 | `world.cpp`, `body.cpp` | The simple pitch: legs, ball, touches, tackles, rules |
 | `lab.py` | Builds it, puts the game's own clubs on it, measures, makes the page (`watch.html`) |
 | `real.py`, `real.json` | The same questions asked of real matches and of the pitch. Bassek and others 2025, doi 10.1038/s41597-025-04505-y, CC BY 4.0. Only the averages are kept here |
+| `play.py` | The page with the sliders. Permanent changes: managers in `PLANS` (`lab.py`), the brain's weights in `mind/mind.hpp`. The C++ rebuilds itself |
 | `experiments.py` | What each experiment expects, and running it |
 
 ## Asking the brain what it thinks of a moment

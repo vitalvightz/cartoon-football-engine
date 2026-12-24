@@ -10,6 +10,7 @@ float shot(const Scene&, float x, float y, float finishing, float hurried, float
 float offside_line(const Scene&);            // past this x a man of the side with the ball is offside
 Scene other_side(const Scene&);             // the same moment from the other end; the holder is lost
 
+struct Undo;
 // A scene and everything its holder could do next. Moving one player changes only what he has a part in, so trying out
 // where one man might go costs little.
 struct Moment {
@@ -18,16 +19,22 @@ struct Moment {
     Scene s; Taste taste; float passing, line; bool onside[SIDE];
     bool on[WAYS]; float tx[WAYS], ty[WAYS], takes[WAYS], there[WAYS], his[WAYS], long_[WAYS], loft[WAYS];
     float px[STEPS][WAYS], py[STEPS][WAYS], when[STEPS][WAYS];
-    float stops[SIDE][WAYS], room[SIDE][WAYS], behind[SIDE][WAYS], back[SIDE][WAYS], holds[SIDE][WAYS], held_back[SIDE][WAYS], rush[SIDE], near[SIDE], gets[SIDE][WAYS];     // what each opponent, and for back, held_back and gets each of ours, does to each way
+    float stops[SIDE][WAYS], room[SIDE][WAYS], behind[SIDE][WAYS], back[SIDE][WAYS], holds[SIDE][WAYS], held_back[SIDE][WAYS], rush[SIDE], near[SIDE], gets[SIDE][WAYS], since[ALL];     // what each opponent, and for back, held_back and gets each of ours, does to each way
 
     void imagine(const Scene&, const Taste&, float passing = .75f);
-    void move(int who, float x, float y, float vx, float vy);
-    float loses() const;                                        // the chance the ball is lost in the next couple of seconds, by who is near it
+    void put_back(Undo&);                                       // as it was before the moves made with this undo
+    void move(int who, float x, float y, float vx, float vy, Undo* undo = nullptr);     // undo: for anyone but the holder
+    float loses(const float* chance) const;                     // the chance the ball is lost in the next couple of seconds, by who is near it and whether anyone is free to take it. chance: from weigh
     float hurried() const;                                      // 0 all the time he wants, 1 none
     // For each way: the chance it comes off, what it is worth if so, and what it costs if not.
     void weigh(float* chance, float* good, float* harm) const;
     float worth() const;                                        // good ways count most, then the ground that is ours to use next
 private:
-    void ways_to(int mate); void first_there(); void opponent(int i, int from, int to); void covers(int i, int from, int to); void presses(int i);
+    void ways_to(int mate, Undo*); void first_there(Undo*); void opponent(int i, int from, int to); void covers(int i, int from, int to); void presses(int i);
+};
+// What trying something out has changed, so that it can be put back. A moment is far bigger than what one man's move alters, so this is much cheaper than a copy.
+struct Undo {
+    struct Kept { float* at; int n; }; Kept kept[1200]; float was[8000]; int n = 0, used = 0; Scene s; float line; bool on[Moment::CARRY], onside[SIDE], begun = false;
+    void keep(float* at, int many) { kept[n++] = {at, many}; for (int k = 0; k < many; k++) was[used+k] = at[k]; used += many; }
 };
 }

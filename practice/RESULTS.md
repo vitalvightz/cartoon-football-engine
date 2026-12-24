@@ -1,5 +1,40 @@
 # Layer 2 on the practice pitch: results
 
+## Fourth version (newest): better than the last two, still not finished
+
+80 runs of two minutes for each version, same fresh seeds (200001 on), nothing set by them. Everything counted per 90 minutes of **live** play. The older tables below counted dead time
+too, so their passes, shots and goals are too low: use this table instead. The distance is over 36 measures, not the 22 used below, so don't compare the two scores.
+
+| | Real | First | Second | Third | **Fourth** |
+|---|---|---|---|---|---|
+| Distance from real football (lower is closer) | | .400 | .491 | .474 | **.418** |
+| Goals a side | 2.1 | 10.9 | 17.4 | 11.0 | 8.7 |
+| Shots | 20 | 37 | 71 | 43 | 42 |
+| Got it behind the defence | 16 | 5 | 65 | 48 | 32 |
+| Out of play | 45 | 39 | 128 | 171 | 67 |
+| Men beaten | 13 | 105 | 62 | 49 | 27 |
+| Passes | 680 | 701 | 588 | 556 | **360, worse** |
+| Passes that come off | .78 | .77 | .75 | .67 | .72 |
+| Nearest defender to the ball, m | 5.7 | 5.0 | 6.4 | 7.1 | **10.0, worse** |
+| Seconds on the ball | 1.6 | 1.5 | 2.2 | 2.3 | **2.7, worse** |
+
+The two halves of the seeds gave the fourth .38 and .46, so small gaps in the score mean little. The first version still scores as well. **All six defending checks fail**, and covering still does.
+
+**Is missing cover the cause? Mostly not.** In a controlled test some players were moved like puppets (32 runs of the third version, same seeds). Forcing a presser and a covering man gave more shots (35 against
+27) and fewer men goal side late in an attack (1.3 against 2.1, real 5.5). So the older guess below, that a covering mate is the likely answer, is wrong as the main cause.
+
+- **Too few passes:** nobody closes the man on the ball, so he keeps it. Forcing one presser took passes from 394 to 552, two to 640 (24 to 32 runs).
+- **Too many goals:** nine in ten shots are from inside 17 m, with fewer than one defender goal side on average (126 shots). The chances are too good.
+- **Open:** closing a man down is now worth about what it is in real matches, but he thinks leaving his place and running cost as much. Those two costs are guesses. Lowering them brings
+  pressing and passes back, and opens the space behind. They were left alone, because setting them by the statistics would be tuning, not understanding.
+
+**New in the brain:** beaten men run back while the ball travels (measured, 3,247 real passes); a ball winner needs time to settle (fitted); a free team-mate makes pressure less dangerous (fitted, checked
+on three matches kept aside); runs are timed to stay onside; the man on the ball leaves room to stop before the line; a man who has been beaten is left behind (estimate).
+
+**Cost:** .37 ms a thought against .35 for the second version, about 5% more on a noisy machine and inside the 10% limit. The speed-up gives exactly the same football.
+
+# Older results: the third version
+
 24 December 2026, third version. Two sides of eleven, 4-3-3, everyone rated 75, unless a row says otherwise. Simple bodies, so this is **evidence
 about thinking, not proof about the finished game**. ± is twice the standard error. Shots, goals and km are scaled to 90 minutes with the ball always in play.
 

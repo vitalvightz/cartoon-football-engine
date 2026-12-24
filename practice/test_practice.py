@@ -63,6 +63,16 @@ class SeesThePointOfDefending(unittest.TestCase):
     def test_delay_helps_most_when_mates_are_beaten(self):
         beaten=[self.rest[0],*[(x-32,y) for x,y in self.rest[1:]]]; saves=lambda rest: self.worth(60,34,rest=rest)[0]-self.worth(73,34,rest=rest)[0]
         self.assertGreater(saves(beaten),saves(self.rest))
+    def test_somebody_free_to_pass_to_makes_pressure_less_dangerous(self):
+        marked=iter(self.rest[1:]); alone=[(x,y) if n in (0,6) else (lambda q:(q[0]-1.,q[1]))(next(marked)) for n,(x,y) in enumerate(self.ours)]     # every mate has a man on him
+        self.assertLess(self.worth(72,34)[1],lab.moment(alone,[*self.rest,(72,34)],6)[1])
+
+class TriesThingsOutCleanly(unittest.TestCase):
+    def test_a_moment_is_put_back_exactly(self):
+        puts_back=lab.lib().puts_back; puts_back.restype=C.c_bool
+        v=[q for n,(x,y) in enumerate([*SeesThePointOfDefending.ours,*SeesThePointOfDefending.rest,(73,34)]) for q in (x,y,n%3-1.,n%4-2.)]; scene=(C.c_float*88)(*v)
+        for who in range(22):
+            if who!=6: self.assertTrue(puts_back(scene,6,who,C.c_float(60),C.c_float(20)),who)
 
 class SameSeedSameGame(unittest.TestCase):
     def test_repeats(self):
