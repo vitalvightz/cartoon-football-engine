@@ -5,7 +5,10 @@
 
 namespace pitch {
 using namespace mind;
+constexpr double BACKSWING = .2;                       // s: a pass can't leave sooner after he makes up his mind (estimate)
+constexpr double FOOT = 7;                             // m/s: a foot going in for the ball (estimate)
 constexpr double LEG = .9, ARMS = 1.6, HELD = 2.5;      // m: a leg's reach, a keeper's, and how far the ball gets from a man who still has it
+static double between(const Man& m) { return .3+.25*std::hypot(m.vx, m.vy)/m.fresh.top; }      // s from one touch to the next: a step on the ball standing, two at a run (estimate)
 static double angle(double a, double b) { return std::fabs(std::remainder(a-b, 2*M_PI)); }
 
 static Limits fresh(const Attributes& a) {              // match/players.py capacity
@@ -19,14 +22,16 @@ static double left(const Man& m, const Attributes& a, double power) {      // fa
 
 void World::tell(int what, int w, int to, int kind, double tx, double ty) { events.push_back({float(now), int8_t(what), int8_t(w), int8_t(to), int8_t(kind), float(ball.x), float(ball.y), float(tx), float(ty)}); }
 
-void World::remember() { Past& p = past[now_tick/PAST_EVERY%PASTS]; p.t = now; std::memcpy(p.men, men, sizeof men); p.ball = ball; p.in_hands = in_hands; p.taker = taker; p.hits = hits; }
+void World::remember() { Past& p = past[now_tick/PAST_EVERY%PASTS]; p.t = now; std::memcpy(p.men, men, sizeof men); p.ball = ball; p.in_hands = in_hands; p.taker = taker; p.hits = hits; p.shapes_at = 0;
+    int has = taker != NOBODY ? taker : holder; if (has != NOBODY && minds[has].doing.kind == Kind::pass && minds[has].had_it) { const Option& o = minds[has].doing; p.shapes_at = minds[has].chosen_at; p.aim_x = has < SIDE ? o.x : LONG-o.x; p.aim_y = has < SIDE ? o.y : WIDE-o.y; }
+}
 
 void World::begin(const Side* s, const Start& start, Switches w, uint64_t seed) {
     sides = s; on = w; luck.s = seed*7919+13; now_tick = 0; now = 0; hits = tried = 0; thinking = 0; shot = false;
     holder = in_hands = taker = last_touch = kicker = meant_for = NOBODY; kicked_at = -9; held_since = 0; ready_at = 0;
     for (int i = 0; i < ALL; i++) {
         const Attributes& a = who(i); Man& m = men[i]; m = {}; m.x = start.x[i]; m.y = start.y[i]; m.facing = i < SIDE ? 0 : M_PI; m.fitness = 100-65*start.tired; m.touched_at = m.tackled_at = -9;
-        m.fresh = m.now = fresh(a); m.reaction = .18+.20*(1-(.6*a.anticipation+.4*a.decision)); off[i] = false; heard_hits[i] = 0;
+        m.fresh = m.now = fresh(a); m.reaction = .18+.20*(1-(.6*a.anticipation+.4*a.decision)); off[i] = false; heard_hits[i] = 0; read[i] = 0;
         mind::begin(minds[i], uint32_t(seed*1000003+i*7919+1)); minds[i].think_at = .02f*i; for (bool& p : minds[i].sees.playing) p = true;
     }
     ball = {start.ball_x, start.ball_y, .11, 0, 0, 0, true};
@@ -84,7 +89,7 @@ void World::collide() {                                 // two bodies can't shar
 
 void World::kick(int i) {
     Man& m = men[i]; const Option& o = minds[i].doing; if (o.kind < Kind::pass || o.kind == Kind::carry) return;
-    bool set = in_hands == i || taker == i; if (now < ready_at || now-minds[i].chosen_at < .12) return;
+    bool set = in_hands == i || taker == i; if (now < ready_at || now-minds[i].chosen_at < BACKSWING) return;
     if (std::hypot(ball.x-m.x, ball.y-m.y) > (set ? 1.5 : LEG+.15) || ball.z > .9 && in_hands != i) return;
     const Attributes& a = who(i); bool away = i >= SIDE; double tx = away ? LONG-o.x : o.x, ty = away ? WIDE-o.y : o.y, dx = tx-ball.x, dy = ty-ball.y, d = std::max(1., std::hypot(dx, dy)), dir = std::atan2(dy, dx);
     if (angle(dir, m.facing) > 1.3) return;                                                     // turn first
@@ -92,17 +97,19 @@ void World::kick(int i) {
     if (set) crowd = 0; double stress = crowd*(1-.5*a.composure), poor = 1-a.passing, up = 0, v;
     if (o.kind == Kind::pass) {                                                                 // spread as match/bounded.py route_value
         double wrong = .008+.035*poor+.012*stress; dir += wrong*luck.normal();
-        v = 5+.06*d; for (double s = 0; s < d; s += .5) v += (.8+.6*.0125*v*v)/v*.5;           // still this fast when it gets there
+        double lo = 8, hi = 30;                                                                 // still 30 km/h when it gets there, as in real matches (real.py)
+        for (int n = 0; n < 12; n++) { v = (lo+hi)/2; Ball b{0, 0, .11, v, 0, 0, true, v*5/7}; while (b.x < d && b.vx > 1) step_ball(b, 1./60); (b.x < d || b.vx < 8.2 ? lo : hi) = v; }
         v = std::min(30., v*(1+wrong*luck.normal()));
     } else if (o.kind == Kind::cross) {
         double wrong = .025+.10*poor+.06*stress; dir += .6*wrong*luck.normal(); d *= 1+wrong*luck.normal(); up = d > 30 ? .56 : .45; double lo = 5, hi = 38;
         for (int n = 0; n < 14; n++) { v = (lo+hi)/2; Ball b{0, 0, .11, v*std::cos(up), 0, v*std::sin(up), false}; do step_ball(b, 1./60); while (b.vz > 0 || b.z > .6); (b.x < d ? lo : hi) = v; }
     } else {                                                                                    // ball/strikes.py: placed, or driven from further out
         double from = std::hypot((away ? 0 : LONG)-ball.x, MIDDLE-ball.y); v = (15+20*a.shot_power)*(from < 14 ? .74 : .92);
-        dir += (.01+.08*(1-a.finishing)+.04*(1-a.technique)+.04*(1-a.balance)+.08*stress)*luck.normal();
-        double t = d/v; up = std::atan2(4.905*t*t+.9-.11, d)+(1+5*(1-a.technique)+3*(1-a.balance)+4*stress)*M_PI/180*luck.normal(); up = std::max(up, .0);
+        constexpr double IN_PLAY = 2.5;                                                         // the engine's spread is for a still ball with nobody near; this makes real matches' share on target
+        dir += IN_PLAY*(.01+.08*(1-a.finishing)+.04*(1-a.technique)+.04*(1-a.balance)+.08*stress)*luck.normal();
+        double t = d/v; up = std::atan2(4.905*t*t+.9-.11, d)+IN_PLAY*(1+5*(1-a.technique)+3*(1-a.balance)+4*stress)*M_PI/180*luck.normal(); up = std::max(up, .0);
     }
-    ball.vx = v*std::cos(up)*std::cos(dir); ball.vy = v*std::cos(up)*std::sin(dir); ball.vz = v*std::sin(up); ball.rolls = up == 0; if (in_hands == i) ball.z = .3;
+    ball.vx = v*std::cos(up)*std::cos(dir); ball.vy = v*std::cos(up)*std::sin(dir); ball.vz = v*std::sin(up); ball.rolls = up == 0; ball.rolls_at = up == 0 ? v*5/7 : 0; if (in_hands == i) ball.z = .3;
     int side = i/SIDE; kicker = i; kicked_at = now; meant_for = o.who == NOBODY ? NOBODY : side*SIDE+o.who; shot = o.kind == Kind::shoot;
     tell(KICKED, i, meant_for, int(o.kind), tx, ty); hit(i);
     // Offside is judged now, and matters if one of them touches it next.
@@ -112,7 +119,7 @@ void World::kick(int i) {
 }
 
 void World::dribble(int i) {                            // pushes it on a little way, over and over: between touches it is anybody's
-    Man& m = men[i]; const Option& o = minds[i].doing; double d = std::hypot(ball.x-m.x, ball.y-m.y); if (d > LEG || ball.z > .5 || now-m.touched_at < .3) return;
+    Man& m = men[i]; const Option& o = minds[i].doing; double d = std::hypot(ball.x-m.x, ball.y-m.y); if (d > LEG || ball.z > .5 || now-m.touched_at < between(m)) return;
     const Attributes& a = who(i); bool away = i >= SIDE; double tx = away ? LONG-o.x : o.x, ty = away ? WIDE-o.y : o.y, dx = tx-m.x, dy = ty-m.y, go = std::hypot(dx, dy), wrong = .25-.2*a.dribbling;
     if (o.kind != Kind::carry || go < .8) { ball.vx = m.vx*.6; ball.vy = m.vy*.6; }                 // keeps it at his feet
     else {
@@ -146,11 +153,14 @@ void World::touches(const Ball& b) {
         if (keeper && !theirs) reach = .3+(ARMS-.3)*stretch, top = 2.6;
         if (d > reach || ball.z > top) continue;
         const Attributes& a = who(i);
-        if (theirs) {                                   // a tackle. Simple odds stand in for the contact the real engine works out
-            if (minds[i].doing.kind != Kind::win || now-m.tackled_at < .7) continue;
+        if (theirs) {                                   // a tackle: whose foot gets to the ball first? A stand-in for the contact the real engine works out
+            if (minds[i].doing.kind != Kind::win || now-m.tackled_at < .7 || !mind::lunge(minds[i], feels(i), float(now))) continue;
             Man& h = men[holder]; const Attributes& c = who(holder); double his = std::hypot(ball.x-h.x, ball.y-h.y); m.tackled_at = now;
-            double wins = std::clamp(.42+.6*(a.defend-c.dribbling)+.45*(his-d)+(c.strength > a.strength ? -.05 : .05), .05, .92);
-            if (luck.unit() > wins) { m.slowed_until = now+.55; tell(BEATEN, i, holder); continue; }
+            // His leg takes a moment to get there, and he times it more or less well; the other man's next touch is due, or he has to catch the ball up.
+            double foot = .10+d/FOOT+(.04+.12*(1-a.defend))*luck.normal(), next = std::max(0., h.touched_at+between(h)-now)+std::max(0., his-LEG)/3;
+            next = std::max(.05, next-.06*c.dribbling)+(.02+.06*(1-c.dribbling))*luck.normal();
+            double px = ball.x-m.x, py = ball.y-m.y, along = std::clamp(((h.x-m.x)*px+(h.y-m.y)*py)/(px*px+py*py+1e-9), 0., 1.); bool body = std::hypot(m.x+px*along-h.x, m.y+py*along-h.y) < .3;    // the other man is in the way
+            if (body || foot > next) { m.slowed_until = now+.55; tell(BEATEN, i, holder); continue; }
             tell(TACKLED, i, holder); h.slowed_until = now+.6; h.touched_at = h.tackled_at = now;
             if (luck.unit() < .5) { int was = holder; holder = NOBODY; get(i, ball); (void)was; }
             else { double dir = m.facing+luck.normal(), v = 2+4*luck.unit(); ball.vx = v*std::cos(dir); ball.vy = v*std::sin(dir); holder = NOBODY; kicker = NOBODY; for (bool& o : off) o = false; hit(i); m.touched_at = now; }
@@ -242,5 +252,6 @@ void* pitch_run(const Side* sides, const Start* start, const Switches* on, uint6
 void pitch_read(void* p, Frame* f, Thought* t, Event* e) { World* w = (World*)p; std::copy(w->frames.begin(), w->frames.end(), f); std::copy(w->thoughts.begin(), w->thoughts.end(), t); std::copy(w->events.begin(), w->events.end(), e); }
 void pitch_free(void* p) { delete (World*)p; }
 void legs(double* s, double* facing, const Limits* l, double tx, double ty, const double* watch, double dt, int n) { for (int i = 0; i < n; i++) step_legs(s, *facing, *l, tx, ty, l->top, watch, dt); }
+void capacity(const Attributes* a, Limits* l) { *l = fresh(*a); }
 void ball_runs(Ball* b, double dt, int n) { for (int i = 0; i < n; i++) step_ball(*b, dt); }
 }

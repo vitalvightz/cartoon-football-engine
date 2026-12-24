@@ -15,7 +15,7 @@ inline float far(float ax, float ay, float bx, float by) { return std::hypot(bx-
 inline float clamp(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 struct Legs { float top, accel; };                      // m/s, m/s^2
-constexpr Legs ORDINARY{8.7f, 5.6f};                    // what he takes anyone else for: pace and acceleration 75 in this game
+constexpr Legs ORDINARY{8.9f, 5.8f};                    // what he takes anyone else for: a middling professional, 65
 
 // 0 to 1. One effect each in here (docs/PLAYER_INTELLIGENCE_2_TEAM.md).
 struct Ratings { float vision, anticipation, decision, positioning, off_the_ball, teamwork, work_rate, passing, dribbling, finishing; };
@@ -28,6 +28,7 @@ struct Seen { float x, y, vx, vy, at; };                // at: when he last saw 
 struct Picture {                                        // everything he knows about the game, right or wrong
     Seen who[ALL]; bool playing[ALL];
     float ball_x, ball_y, ball_z, ball_vx, ball_vy, ball_vz, ball_at;
+    float ball_rolls_at;                                // a ball just struck along the ground skids, and slows fast, until about this speed: 5/7 of what it left at
     bool ball_new;                                      // something hit the ball as he watched
     int in_hands;                                       // the keeper who holds it, or NOBODY: anyone can see that
     int restart;                                        // 0 play on, 1 our restart, 2 theirs: the referee points
@@ -39,12 +40,15 @@ struct Self { int me; float x, y, vx, vy, facing, tired; Legs legs; Ratings rate
 enum class Kind : int8_t { go, win, pass, cross, carry, shoot };    // cross: any ball in the air
 // How much each thing counts. Goals unless it says otherwise. All were set by watching and by the numbers in practice/RESULTS.md: estimates.
 struct Weights {
-    float now = 1, ground = .5f;                        // what is on now, and the space that is his side's to use next: shares
-    float leaving = .012f, running = .0003f;            // the most that being out of his place costs, and a metre at full pace
+    float here = .5f, now = .25f, ground = .1f;         // having the ball where it is, what he could do with it now, and the space his side could use next: shares, so that the sum is what such moments led to in real matches
+    float leaving = 2, running = .0001f;            // what being out of his place costs, as a share of what the attack is worth (2: a man 10 m out costs about a quarter of it, as a missing man did in real matches), and a metre at full pace
+    float own = .5f;                                     // how much his own place counts beside all of them together: a share
     float sure = .6f;                                   // how much doubt it takes to change his mind, beside how much there is between his choices
     float pitch = 1;                                    // how much his place comes from the pitch beside from the mates he sees: a share
-    float breaks = .05f, pressed = .3f, hurried = .6f;  // the chance a move just breaks down; more of it under pressure; how much of the good pressure takes away
+    float breaks = .04f, pressed = .32f, hurried = .6f;  // the chance a move just breaks down; more of it under pressure; how much of the good pressure takes away
+    float later = .1f;                                  // how much less a goal chance is worth for each second it takes: a share, for a middling tempo
     float duel = .55f;                                  // the chance that a tackle he is in time for comes off
+    float turning = .5f;                                 // getting up to speed or turning, m of running for each (m/s)^2 of change
     float follows = 1;                                  // how far he expects his marker to come along with him: a share
 };
 extern Weights W;
@@ -59,6 +63,7 @@ struct Mind {
     int holder, last; uint32_t choices, seed; bool started, had_it;
     struct Why { Option stay; int drew; float followed, alone, mates; } why;    // to explain him: standing still instead; the opponent he
                                                         // counts on, its worth if that man follows or doesn't, and how much of it is for team-mates
+    float needs;                                        // the chance of a clean tackle that makes going in better than staying with him
     float place_x, place_y;                             // where his team's shape says he belongs, last time he thought
 };
 
@@ -67,6 +72,8 @@ void begin(Mind&, uint32_t seed);
 bool think(Mind&, const Self&, const TeamPlan&, float now, Shout&);
 // Where he runs to meet the ball or win it, watching it all the way: legs follow eyes between decisions.
 Point chase(const Mind&, const Self&, float now);
+// Is this the moment to put a foot in? He judges it from how far the ball has got from the other man, and whose body is in the way.
+bool lunge(const Mind&, const Self&, float now);
 // Where he turns his eyes next.
 void watch(Mind&, const Self&, float now);
 }

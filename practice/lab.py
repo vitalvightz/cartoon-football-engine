@@ -2,7 +2,7 @@
 import base64, ctypes as C, json, math, os, subprocess, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-from statistics import mean
+from statistics import mean, pstdev
 HERE=Path(__file__).resolve().parent; sys.path.insert(0,str(HERE.parent))
 import engine
 from squads import assign
@@ -29,9 +29,9 @@ Thought=struct('Thought',[('t',f),('who',i8),('holder',i8),('side_on_ball',i8),(
 Event=struct('Event',[('t',f),('what',i8),('who',i8),('to',i8),('kind',i8),('x',f),('y',f),('tx',f),('ty',f)])
 Counts=struct('Counts',[('frames',i32),('thoughts',i32),('events',i32),('thinking',d),('seconds',d),('ran',f*ALL),('fast',f*ALL),('fitness',f*ALL)])
 Limits=struct('Limits',[(n,d) for n in 'top accel brake turn_rate side_speed back_speed lateral_accel turn_slow brake_taper'.split()])
-Ball=struct('Ball',[(n,d) for n in 'x y z vx vy vz'.split()]+[('rolls',C.c_bool)])
+Ball=struct('Ball',[(n,d) for n in 'x y z vx vy vz'.split()]+[('rolls',C.c_bool),('rolls_at',d)])
 
-Weights=struct('Weights',[(n,f) for n in 'now ground leaving running sure pitch breaks pressed hurried duel follows'.split()])
+Weights=struct('Weights',[(n,f) for n in 'here now ground leaving running own sure pitch breaks pressed hurried later duel turning follows'.split()])
 
 _lib=None
 def lib():
@@ -55,10 +55,13 @@ PLANS=dict(
     counter=dict(directness=.8,tempo=.8,width=.4,risk=.35,on_win=.95,height=.15,press=.25,on_loss=.1,steer=.5,strict=.7),
     all_out=dict(directness=.6,tempo=.8,width=.9,risk=.95,on_win=.7,height=.85,press=.9,on_loss=.9,steer=.5,strict=.4))
 
-def shape(slots,width,length):
-    """Places from the middle of the team, m. Left of the pitch is +y, as everywhere in the game."""
-    middle=mean(depth for _,_,depth in slots); s=Shape()
-    for k,(_,x,depth) in enumerate(slots,1): s.dx[k]=(depth-middle)/.63*length; s.dy[k]=-x/.75*width/2
+def shape(slots,wide,deep):
+    """The ten outfield places of a formation, as steps from their own middle. wide: m from side to side of the back four, the next three and the front three.
+    deep: standard deviation up the pitch, m."""
+    s=Shape(); X,Y=[x for _,x,_ in slots],[d for *_,d in slots]; x0,y0=mean(X),mean(Y); v=deep/pstdev(Y); back=sorted(range(10),key=lambda k:Y[k])
+    for line,w in zip((back[:4],back[4:7],back[7:]),wide):
+        across=[X[k] for k in line]; u=w/((max(across)-min(across)) or 1e9)
+        for k in line: s.dx[k+1]=(Y[k]-y0)*v; s.dy[k+1]=-(X[k]-x0)*u
     return s
 
 def squad(name,formation=None):
@@ -72,7 +75,7 @@ def squad(name,formation=None):
 def side(name='Omnitrix',plan='balanced',formation=None,knows=1.,level=None,**more):
     """A club set up to play. level: give every outfielder this rating at everything instead of his own. more: single attributes or dials to change."""
     men,slots=squad(name,formation); dials={**PLANS[plan],**{k:v for k,v in more.items() if k in DIALS}}; s=Side()
-    s.plan.plan=Plan(**dials); s.plan.with_ball=shape(slots,44+14*dials['width'],40); s.plan.without=shape(slots,38,28)
+    s.plan.plan=Plan(**dials); w=1+.4*(dials['width']-.5); s.plan.with_ball=shape(slots,(40*w,46*w,38*w),12); s.plan.without=shape(slots,(33,23,22),10.4)      # real sides, once settled (real.py): lines 33, 23, 22 m wide without the ball, and 36, 39, 33 with it but 46 over all, for they don't line up, so here a little wider
     for k,(m,slot) in enumerate(zip(men,[('GK',0,0),*slots])):
         for a in ATTRS:
             v=m['finish' if a=='finishing' else a] if level is None or a=='keeping' else level

@@ -11,11 +11,11 @@ struct Luck {                               // the pitch's own chance, one seed 
     double normal() { double u = std::max(unit(), 1e-12); return std::sqrt(-2*std::log(u))*std::cos(2*M_PI*unit()); }
 };
 constexpr int PASTS = 64, PAST_EVERY = 4;   // two seconds of what really happened, which players see late
-struct Past { double t; Man men[mind::ALL]; Ball ball; int in_hands, taker; int hits; };
+struct Past { double t; Man men[mind::ALL]; Ball ball; int in_hands, taker; int hits; double shapes_at, aim_x, aim_y; };     // shapes_at: when the man with the ball began to shape for a pass, or 0; a body shows it before the ball goes
 
 struct World {
     Man men[mind::ALL]; Ball ball; mind::Mind minds[mind::ALL]; const Side* sides; Switches on; Luck luck;
-    Past past[PASTS]; int now_tick, hits, tried, heard_hits[mind::ALL];
+    Past past[PASTS]; int now_tick, hits, tried, heard_hits[mind::ALL]; double read[mind::ALL];
     int holder, in_hands, taker, last_touch, kicker, meant_for; double now, kicked_at, held_since, ready_at; bool off[mind::ALL]; bool shot;
     std::vector<Frame> frames; std::vector<Thought> thoughts; std::vector<Event> events; double thinking;
 

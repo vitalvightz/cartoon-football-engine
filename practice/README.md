@@ -7,7 +7,8 @@ imports nothing from here. The design it tests is `docs/PLAYER_INTELLIGENCE_2_TE
 python3 -m practice.experiments                 # every layer 2 experiment: some minutes
 python3 -m practice.experiments shape runs      # just these
 python3 -m unittest practice.test_practice      # seconds
-python3 practice/bodies.py                      # do the circles run like the detailed body?
+python3 -m practice.bodies                      # do the circles run like real players? `detailed` adds the game's body
+python3 -m practice.real                        # the pitch beside seven real matches: about a minute
 ```
 
 To watch a run: `lab.page('out.html',[('Title','What to look for',lab.names(),lab.names(),lab.play(lab.side(),lab.side(plan='counter'),60,seed=1))])`,
@@ -21,6 +22,7 @@ then open the page. Tap a player to see what he chose, what else he weighed and 
 | `look.cpp` | The only place the real pitch turns into what one player believes |
 | `world.cpp`, `body.cpp` | The simple pitch: legs, ball, touches, tackles, rules |
 | `lab.py` | Builds it, puts the game's own clubs on it, measures, makes the page (`watch.html`) |
+| `real.py`, `real.json` | The same questions asked of real matches and of the pitch. Bassek and others 2025, doi 10.1038/s41597-025-04505-y, CC BY 4.0. Only the averages are kept here |
 | `experiments.py` | What each experiment expects, and running it |
 
 ## Moving the brain to the detailed bodies
@@ -34,11 +36,17 @@ needs its own `look.cpp` and its own way of carrying an `Option` out, not a seco
 Clubs, ratings, formations and positions; how attributes become pace, acceleration, turning and tiredness; running, braking and turning
 (`movement/stepping.py`); the ball in the air and on the grass; how far passes and shots stray. The tests run the legs and ball beside the game's.
 
+## The real matches
+
+`real.json` holds averages only. The matches themselves (2.6 GB, free from figshare, doi 10.6084/m9.figshare.28196177) are not in the repo, and neither are the script that
+turned them into the small files `real.py FOLDER` reads nor the ones that fitted the numbers. Those were one-off work and would have to be written again.
+
 ## Simplified, so don't judge it here
 
-- **Bodies are circles.** The detailed body needs about 24 s of computing for one second of 22 players, so it can't be used for hundreds of runs. Given
-  the same orders the circles stay about 1 m from it (3.4 m at worst) but get about 7 to 27% quicker, so everyone here reacts a bit too well.
-- **Tackles go by odds,** as do first touches and saves. No fouls, headers, shielding or falling.
+- **Bodies are circles,** set against real players, not against the detailed body, which starts, stops and turns slower than real ones. The first 5 m and the
+  505 turn are a little slow (`RESULTS.md`). The detailed body took about 11 to 15 s of computing for one second of 22 players when timed here, so it
+  can't be used for hundreds of runs.
+- **Tackles are a race of feet to the ball, with luck.** First touches and saves go by odds. The brain sees only what it can judge from where people are. No fouls, headers, shielding or falling.
 - **No spin or wind.** After several bounces the ball ends up to 1.9 m short over 4 s.
 - **Restarts are plain.** Throw-ins are taken like kicks. After a goal everyone is put back at once.
 - Players can't block each other's view.

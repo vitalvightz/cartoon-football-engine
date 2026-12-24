@@ -62,7 +62,8 @@ static double springs(double v) {           // share of a landing speed given ba
 }
 void step_ball(Ball& b, double dt) {        // no spin and no wind here
     if (b.z <= .11+1e-9 && b.vz <= 0) {
-        double v = std::hypot(b.vx, b.vy), mid = std::max(0., v-(.8+.6*drag(v)*v*v)*dt/2), end = v > 0 ? std::max(0., v-(.8+.6*drag(mid)*mid*mid)*dt) : 0;
+        double v = std::hypot(b.vx, b.vy); bool skids = b.rolls_at > 0 && v > b.rolls_at; if (!skids) b.rolls_at = 0;
+        double rubs = skids ? 6.2 : .8, share = skids ? 1 : .6, mid = std::max(0., v-(rubs+share*drag(v)*v*v)*dt/2), end = v > 0 ? std::max(0., v-(rubs+share*drag(mid)*mid*mid)*dt) : 0;   // 6.2: real passes (real.py)
         if (v > 0) { b.x += b.vx/v*(v+end)/2*dt; b.y += b.vy/v*(v+end)/2*dt; b.vx *= end/v; b.vy *= end/v; }
         b.z = .11; b.vz = 0; return;
     }

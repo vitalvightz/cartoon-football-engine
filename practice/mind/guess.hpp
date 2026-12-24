@@ -9,14 +9,13 @@ constexpr float UNSURE = .25f;      // s: how fine a race he can call. Pass mode
 
 inline float likely(float ahead) { return 1/(1+std::exp(-clamp(ahead/UNSURE, -30, 30))); }     // of winning a race by so many seconds
 
-// How soon somebody gets a foot there. Near enough the engine's running law a(1-(v/top)^2), with no exact forecast in it.
+// How soon somebody gets a foot there. Speed towards it helps; speed across it or away has to be stopped first, which takes ground
+// that grows with its square. The numbers are fitted to running on the pitch: .2 s out on average, whichever way he was going.
 inline float soon(float x, float y, float vx, float vy, float tx, float ty, float top, float accel) {
-    float dx = tx-x, dy = ty-y, d = std::sqrt(dx*dx+dy*dy)+1e-3f;
-    float rest = std::sqrt(2*d/accel + d*d/(top*top)), drift = rest*.33f < 1.2f ? rest*.33f : 1.2f;
-    float away = -(vx*dx+vy*dy)/d; away = away > 0 ? away : 0;
-    dx -= vx*drift; dy -= vy*drift;                     // his speed carries him some of the way, wanted or not
-    d = std::sqrt(dx*dx+dy*dy)-REACH; d = d > 0 ? d : 0;
-    return std::sqrt(2*d/accel + d*d/(top*top)) + .09f*away;
+    float dx = tx-x, dy = ty-y, d = std::sqrt(dx*dx+dy*dy)+1e-3f, to = (vx*dx+vy*dy)/d, across = vx*vx+vy*vy-to*to;
+    float rest = std::sqrt(2*d/accel + d*d/(top*top))*.36f, away = to < 0 ? to : 0; rest = rest < 1.03f ? rest : 1.03f; to = to > 0 ? to : 0;
+    d += .30f*away*away+.15f*across-to*rest-.48f; d = d > 0 ? d : 0;
+    return std::sqrt(2*d/accel + d*d/(top*top));
 }
 
 // A ball along the ground as he expects it to slow down. A good reader has it about right (.8 m/s^2 of grass, and the air);
@@ -28,6 +27,6 @@ float lands_in(const Picture&);                         // s until a ball in the
 
 // Where everybody will be in a while, if they carry on: the picture he imagines his choices in.
 struct Scene {                                          // always from the side with the ball: 0-10 have it and attack x = 105
-    float x[ALL], y[ALL], vx[ALL], vy[ALL], ball_x, ball_y; int holder; bool safe; float late;     // safe: in the keeper's hands. late: s still to wait for the ball
+    float x[ALL], y[ALL], vx[ALL], vy[ALL], ball_x, ball_y; int holder; bool safe; float late, stays = 1;     // safe: in the keeper's hands. late: s still to wait for the ball
 };
 }

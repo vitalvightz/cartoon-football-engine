@@ -7,13 +7,13 @@
 
 | | Design approved | Shown on the practice pitch | Proved with full bodies |
 |---|---|---|---|
-| 2.1 Shape | yes | yes, but a bit long, and not wide enough with the ball | no |
-| 2.2 Moving together | **open** | slides and stays steady for ten minutes; **covering a gap failed** | no |
+| 2.1 Shape | yes | yes: length close to real, still not wide enough with the ball | no |
+| 2.2 Moving together | **open** | slides and stays steady for ten minutes; **covering a gap failed, and defenders hold their place while the danger is behind them** | no |
 | 2.3 Starting an attack | yes | not tested by itself | no |
 | 2.4 Moving it up | yes | partly: few long balls | no |
 | 2.5 Breaking them down | **open** | **no benefit from making room for others yet**; a deep block is no harder to beat | no |
-| 2.6 High, middle, deep | yes | the line moves with the dial; the chances don't change | no |
-| 2.7 Just lost it | yes | better players win it back sooner; styles not compared | no |
+| 2.6 High, middle, deep | yes | the line moves with the dial, but less than it should; the chances don't change | no |
+| 2.7 Just lost it | yes | **no**: better players no longer win it back sooner; styles not compared | no |
 | 2.8 Just won it | yes | not tested by itself | no |
 
 Results: `practice/RESULTS.md`. The practice pitch: `practice/README.md`.
@@ -111,7 +111,7 @@ partly from team-mates and partly from things everyone can see: the ball, the pi
 **What stops twitching and swapping jobs.** Nothing forbids changing his mind. He carries on with what he is doing while doubt builds up, and changes when the
 doubt is worth it: at once when he is clearly wrong, slowly when it is close. That is how people settle choices in the lab (drift diffusion).
 
-**On the practice pitch,** with 22 players: .32 m across for each metre the ball moves, no drift in ten minutes. Covering for a missing centre-back didn't happen.
+**On the practice pitch,** with 22 players: .29 m across for each metre the ball moves (real .41), no drift in ten minutes. Covering for a missing centre-back didn't happen.
 
 ## 2.3 Starting an attack
 
@@ -135,7 +135,7 @@ doubt is worth it: at once when he is clearly wrong, slowly when it is close. Th
 - **Making room for others.** A run can be worth it for what it does to the defence. Studies split this in two: space you gain, and space you
   make by dragging an opponent away [12, 13, 14]. So he asks what the move is worth **if his marker comes along, and if he doesn't**, and expects the defender to pick
   whichever hurts us least. A striker can then find that running away from the ball helps more than getting it. No decoy run is written anywhere.
-- **On the practice pitch** that belief raised runs away from the ball only a little, from 13% to 17%. It brought no more shots and no more width, so this is an idea, not a result.
+- **On the practice pitch** a first version showed that belief raising runs away from the ball a little, from 13% to 17%. The second version didn't (20% without it, 16% with it), so this is an idea, not a result.
 - **No forced spacing, runs or patterns** to hide bunching.
 - It should be hard. A deep block that never tires or errs should be the hardest thing in the game to beat.
 

@@ -32,7 +32,12 @@ void World::look(int i) {
         if (!his && !on.sees_all) { double blur = d*(.004+.012*(1-sharp)); x += blur*luck.normal(); y += blur*luck.normal(); vx *= 1+.05*(1-sharp)*luck.normal(); vy *= 1+.05*(1-sharp)*luck.normal(); }
         flip(x, y, vx, vy);
         p.ball_x = x; p.ball_y = y; p.ball_z = b.ball.z; p.ball_vx = vx; p.ball_vy = vy; p.ball_vz = b.ball.vz; p.ball_at = his ? b.t : at;
-        if (b.hits != heard_hits[i]) { p.ball_new = true; heard_hits[i] = b.hits; }
+        if (b.hits != heard_hits[i]) { p.ball_new = true; heard_hits[i] = b.hits; p.ball_rolls_at = b.ball.z < .3 && !b.ball.vz ? std::hypot(vx, vy)*5/7 : 0; }
+        // Shaping to pass: hips, eyes and the leg going back give away about where it is going before it goes, better to a good reader.
+        else if (!his && then.shapes_at > 0 && then.shapes_at != read[i] && now-then.shapes_at < 1) {
+            double ax = then.aim_x, ay = then.aim_y, none = 0; flip(ax, ay, none, none); double far = std::hypot(ax-x, ay-y), dir = std::atan2(ay-y, ax-x)+(.06+.3*(1-who(i).anticipation))*luck.normal(), v = 9.5+.35*far;
+            read[i] = then.shapes_at; p.ball_new = true; p.ball_vx = v*std::cos(dir); p.ball_vy = v*std::sin(dir); p.ball_vz = 0; p.ball_rolls_at = v*5/7; p.ball_at = at+.1;
+        }
     }
     auto slot = [&](int j) { return j == NOBODY ? NOBODY : away ? (j+SIDE)%ALL : j; };
     p.in_hands = slot(then.in_hands); p.taker = slot(then.taker); p.restart = then.taker == NOBODY ? 0 : then.taker/SIDE == i/SIDE ? 1 : 2;
