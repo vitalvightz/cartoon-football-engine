@@ -12,6 +12,7 @@ Working scripts behind the figures in `docs/PHYSICS_AUTHORITY_AUDIT.md` and `doc
 | `knocks.py` | sideways knocks: recovered or fell | falls at 3 m/s |
 | `slip.py GRIP UNEVEN` | slips in flat-out stops and cuts | 1 slip at .97 grip, 8 at .7 |
 | `same.py record FILE`, then `compare FILE` | whether matches, physical runs and body scenes are exactly as before | |
+| `baseline.py record`, `check`, `outcomes`, `compare`, `passages` | how the Python engine behaves, for the C++ one to be held to (`docs/superpowers/plans/2026-12-23-cpp-migration.md`); data in `tests/data/` | |
 | `cost.py spread 22`, `pairs 6`, `crowd 8` | what a tick costs with the full body on (`docs/PERFORMANCE_AUDIT_2026-12-23.md`) | 52, 31 and 19 ms (efe8e3b) |
 | `onematch.py . 1` | the statistical match with the body module off | `[1, 1] 3ef1ba38dd35` (same after merging `Mainn`) |
 

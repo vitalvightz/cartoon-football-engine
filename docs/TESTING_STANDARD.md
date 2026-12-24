@@ -524,8 +524,8 @@ gives only the distance from the post; body mass does not enter the dive.
 | B4 | was 275 N on a free player; now 303 N on a held one | 12 N over the range, inside the men's own spread |
 | B5 | passes | |
 | B6 | passes | |
-| B7 | 3.84 m/s sideways, 2.59 up | sideways passes; up fails, .9 too fast |
-| B8 | 4.22 m/s sideways, 2.02 up | sideways passes; up fails, 1.7 too fast |
+| B7 | 3.56 m/s sideways, 3.24 up (3.84 and 2.59 before 2026-12-24) | sideways passes; up fails, 1 too fast |
+| B8 | 5.11 m/s sideways, 2.51 up (4.22 and 2.02 before 2026-12-24) | both fail: .5 and 2 too fast |
 
 The old stopping test accepted 2.41–6.01 and quoted 4.21 ± 1.80 and "4.9 at
 their utmost"; Lin's table gives a mean of 4.87 ± 0.70 and a peak of 6.15. The
@@ -551,6 +551,12 @@ acceptable as a final state.
   - A held player is slowed: .915 m against .904. One centimetre over 1.6 s, not visible.
   - A shove from a set-back leg: B4 above.
   - A shuffling foot swings at 20.6 m/s against 20 for a tick: not visible.
+- **Keeper crosses too fast for a low ball (B8 sideways).** New on 2026-12-24: 18.4 km/h
+  (5.1 m/s) against 14.7 measured and 16.6 allowed. Forecasts used to let a player turn past the
+  way it meant to go, which slowed a keeper's step by accident; without that he leaves the ground
+  .2 s sooner, already moving at 8.8 km/h. For the high ball (B7) he now has time to jump off
+  both feet: 12.8 km/h sideways, inside its range. Likely cause: he speeds up from standing at the
+  full rate at once, as in "Connected start" below but the other way. Effect on saves not measured.
 - **Connected start (B1, B2).** About 1 m/s² for the first 0.6 s: it starts
   upright with feet level and must build its lean, where the tested players
   start in a split stance already leaning. Smallest correction: let a player who
@@ -649,7 +655,9 @@ quantity, but that was judged, not measured.
 ## Full run (2026-12-23)
 
 494 tests, 6 failures and 1 unexpected success, all also on the commit before
-this work (65c885a). None was looked into here:
+this work (65c885a). None was looked into here. (On 2026-12-24 only the skill 55 carry
+is left: the contact two were fixed, the `test_match` tests relied on old seeds and on one
+top speed for everybody, and the unexpected success is no longer marked as a failure.)
 
 - `test_contacts`: a slide seen early still catches the player; tangled limbs
   come free at 66 (limit 35).

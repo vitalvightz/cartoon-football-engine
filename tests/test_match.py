@@ -169,8 +169,8 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
             launch_frames.append(frame)
             return launch(frame,kicker,(0.,-35.,0.))
         with patch.object(engine.PhysicalFrame,'launch',overhit):
-            result=engine.match(engine.new(),h,a,random.Random(8),physical_pass_limit=3)
-            replay=engine.match(engine.new(),h,a,random.Random(8),physical_pass_limit=3)
+            result=engine.match(engine.new(),h,a,random.Random(0),physical_pass_limit=3)
+            replay=engine.match(engine.new(),h,a,random.Random(0),physical_pass_limit=3)
         key=lambda r: (r['stop_reason'],r['actions'],r['restart_setups'],r['physical_frame'])
         self.assertEqual(key(result),key(replay))
         self.assertNotEqual(result['stop_reason'],'restart_unresolved')
@@ -196,11 +196,14 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
                             for key,player in frame.players.items() if key.startswith(opponent+'/') and not key.endswith('/GK')))
         self.assertEqual(result['reset_counts'],{'kick_off':1})
 
-    def check_restarts_resume_on_persistent_clock(self,seed,kinds):
+    def check_restarts_resume_on_persistent_clock(self,seed,kinds,at_goal=False):
         import engine,random
         h,a=engine.fixtures()[0][0]; launch=engine.PhysicalFrame.launch; launches=[]
         def overhit(frame,kicker,velocity):
             launches.append(frame)
+            if at_goal and len(launches)%3==1:       # the first of each run of three, lofted
+                x,y=105-frame.ball.position[0],34-frame.ball.position[1]; far=math.hypot(x,y)
+                return launch(frame,kicker,(35*x/far,35*y/far,9.))
             return launch(frame,kicker,(35.,0.,0.))
         with patch.object(engine.PhysicalFrame,'launch',overhit):
             result=engine.match(engine.new(),h,a,random.Random(seed),physical_pass_limit=3)
@@ -226,15 +229,12 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         self.assertIsNone(result['physical_frame'].restart)
 
 
-    # The overhit ball now deflects off players' legs (Batch 4B) and the shared
-    # reach search sees close bodies, so the earlier corner -> goal kick -> goal
-    # sequence no longer occurs for any seed below 48. Its parts are covered
-    # separately: seed 2 gives corner -> goal kick, seed 37 goal -> corner.
+    # Which seed gives which restarts changes with the engine: if one no longer does, find another.
     def test_corner_and_goal_kick_resume_on_persistent_clock(self):
-        self.check_restarts_resume_on_persistent_clock(2,['corner','goal_kick'])
+        self.check_restarts_resume_on_persistent_clock(9,['corner','goal_kick'])
 
-    def test_goal_kickoff_and_corner_resume_on_persistent_clock(self):
-        self.check_restarts_resume_on_persistent_clock(37,['kick_off','corner'])
+    def test_goal_and_kick_off_resume_on_persistent_clock(self):
+        self.check_restarts_resume_on_persistent_clock(5,['kick_off'],at_goal=True)
 
     def test_mixed_actions_commit_and_replay_physical_endpoints(self):
         import engine, random
@@ -248,7 +248,7 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
             endpoint=commit(initial,final,before,after,terminal,**kwargs)
             for k,player in before.items():
                 self.assertLessEqual(math.dist(player.position,after[k].position),
-                                     8*(final.elapsed-initial.elapsed)+1e-8)
+                                     player.capacity['top']*(final.elapsed-initial.elapsed)+1e-8)
             if endpoints and endpoints[-1].restart is None:
                 previous=endpoints[-1]
                 self.assertEqual(previous.ball.position,initial.position)

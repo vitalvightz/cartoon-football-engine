@@ -24,6 +24,7 @@ python3 tools/checks/same.py compare BEFORE.json                # ... and after 
 | `league.py`, `main.py` | The season, and the command line. |
 | `players.py`, `attributes.py`, `squads.py`, `ratings.py` | Players, what their attributes mean, selection and substitutions, match ratings. `ATTRIBUTES.md` is made from `attributes.py`. |
 | `tactics.py`, `passing.py`, `defending.py`, `duels.py`, `discipline.py` | Rules the match uses for each. |
+| `utils.py` | Small shared helpers, and `mix`: the random numbers falls and jumps draw, from the seed each player carries. |
 | `tests/` | Named by topic, like the code. Ratings, tolerances and benchmarks follow `docs/TESTING_STANDARD.md`. |
 | `tools/`, `benchmarks/` | Drawings and checks; comparisons with real football. Results are in `benchmarks/results/`. |
 | `docs/` | Plans and audits in use. `docs/history/` holds finished batches, `docs/experiments/` patches that were tried. |

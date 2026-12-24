@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans to work through a phase task by task. Steps use checkbox (`- [ ]`) syntax.
 
-**Status:** approved by the user on 23 December 2026. **Do not start phase 5 until biomechanics is merged and the baseline is stable** (phases 1 to 4 done).
+**Status:** approved by the user on 23 December 2026. Phases 1 to 4 are done (24 December 2026); the tag `python-baseline` is the Python engine everything is held to.
 
 **Goal:** a simulation engine in C++, with Python as its testing, drawing and development interface, that keeps today's physical behaviour.
 
@@ -44,11 +44,11 @@
 
 Two runs that differ in the last digit drift apart, because one contact slightly earlier changes what follows. So `same.py`, which wants identical results, stops being the test once C++ is in use. Three checks replace it.
 
-| Check | What it compares | Limit (starting points, to be fixed in phase 4 before any C++ runs) |
+| Check | What it compares | Limit (fixed 24 December 2026, before any C++ was compared) |
 |---|---|---|
 | **One step** | One tick from the same starting state, over thousands of recorded states | 0.1 mm, 0.1 km/h |
 | **One movement** | A second of running, turning, stopping or ball flight with no contact | 1 cm, 0.1 km/h |
-| **Outcomes** | Who falls, wins the ball or fouls, and how fast bodies move, over many seeds of each scene | No further from Python than Python is from itself on another set of seeds |
+| **Outcomes** | Who falls, wins the ball or fouls, and how fast bodies move, over many seeds of each scene | Each figure within three standard errors of Python's (`allowed` in `tools/checks/baseline.py`), and no more than two of the 205 outside it: Python against itself has one |
 
 As well:
 - the research benchmarks in `docs/TESTING_STANDARD.md` pass with their ratings and tolerances unchanged;
@@ -60,22 +60,29 @@ A tick is 1/240 s, so 0.1 mm every tick is already 2.4 cm a second: small enough
 
 ## Phases 1 to 4: before any C++
 
-**Phase 2, known so far**
-- [ ] `Invalid reaction step or active intent` stops every full-body match (`movement/player.py:127`; cause in the audit).
-- [ ] Contact on the live branch costs 2.1 to 2.4 times `Mainn`: make it cheaper, or decide it is worth it.
-- [ ] `test_limbs_tangled_in_a_pile_come_free_no_faster_than_limbs_move` fails on `Mainn`: a limb reaches 237 km/h against a limit of 126.
-- [ ] `test_a_slide_seen_early_enough_is_stepped_out_of_the_way_of` fails on `Mainn`.
-- [ ] Any other failure is fixed, or written down with why it is acceptable. The whole suite has not been run for this plan.
+**Phase 2: done (24 December 2026)**
+
+Full-body matches stopped with an error for six reasons. Each is fixed and has a test:
+
+1. An order that came into force within a tick was asked for from the tick's start ("Invalid reaction step or active intent").
+2. A chest or thigh control was taken for a kick.
+3. A foot lifting exactly on its beat was to land at that same moment (division by zero).
+4. A look ahead that ends standing still after a knock had no landing time.
+5. Going round people looked up a player the plan leaves out.
+6. A player fell while reaching for the ball.
+
+All five passages now finish on seeds 0 and 1, in 4.7 to 11.4 CPU minutes for the seven timed on this commit (`tools/checks/baseline.py passages SEED`). `box_possession`, `attacking_third` and `deep_build_up` on seed 0 finished before the sixth fix, which only touches a path that used to stop.
+
+`test_contacts` was run in full: 65 tests, 4 failures. `test_gait`: 43 tests, 1 failure (a shuffling foot at 74.0 km/h against 72, the same on `Mainn`). All five are among the ten the user accepted for now with PR #28: those five, and B1, B2, B3, B7 and B8, under "Open failures" in `docs/TESTING_STANDARD.md`.
 
 **Phase 4**
-- [ ] **Give both engines the same random numbers.** Python seeds a fall from the player's exact position (`movement/player_falls.py`) and a jump's arms from its launch time (`body/arms.py`), so a rounding difference would draw a completely different fall. Before recording, seed them from the match, the player, and which fall or jump of theirs it is, with one small integer generator (SplitMix64) written the same way in both. A test pins its first ten draws. This changes individual falls once, on purpose; the outcome check confirms that the overall pattern stays.
-- [ ] Record at least 2,000 single ticks (state before, state after) across running, stopping, turning, jumps, falls, slides, shielding, piles and ball contact. They go in `tests/data/`.
-- [ ] Record outcomes for each scene over two separate sets of seeds, and fix the outcome limits from the difference between the two.
-- [ ] Add full-body `midfield_possession` and `deep_build_up` passages. The ones in `same.py` run with the body module off.
-- [ ] Record times with `tools/checks/cost.py` and fill in the first row of the results table.
-- [ ] Tag the commit `python-baseline`.
+- [x] **The same random numbers for both engines.** Each player carries a seed (`luck`) from the match, its name and the time it came on; every fall and jump draws from it with SplitMix64 (`utils.mix`) and moves it on. Before, a fall was seeded from the player's exact position, so a rounding difference would have drawn a different fall. Over 20 varied starts of five falling scenes, old against new: the same share of players fall in each, and time on the ground is within 0.02 s; none of 45 figures is over two standard errors apart.
+- [x] **Turning from a standing start**, fixed before recording. Forecasts, which do not know how hard the feet press, let a player turn past the way it meant to go: 10 m took up to 1.1 s too long in most directions. The limit the full body already had now always holds. It changed 109 of the 400 recorded forecasts, and none of the 2,199 ticks or 64 movements.
+- [x] **Recorded** in `tests/data/` by `tools/checks/baseline.py`: 400 forecasts, 2,199 single ticks, 64 one-second movements, and what became of the players in 22 scenes over two sets of 12 starts (A and B). Played again, the Python gives back every tick and movement exactly.
+- [x] **Contact cost.** Three runs each, median ms per tick, before the biomechanics merge (`efe8e3b`), after it (`8e3ee68`) and at the baseline: 22 apart 52.7, 66.1, 51.9; three pairs 36.6, 69.7, 60.2; crowd of eight 19.2, 41.1, 34.7. So contact still costs 1.65 to 1.8 times what it did. Left for the C++ version (6d), where that code is replaced.
+- [x] **Tests.** `test_match`: its two restart tests relied on seeds that no longer led to restarts, and its replay test held every player to 28.8 km/h whatever their own top speed; all three pass again with the same checks. Turning properly makes the keeper cross faster, so one benchmark now misses (B8 sideways, "Open failures" in the standard). `test_touches`: the carry from standing at skill 55 fails as before; ball control is paused.
 
-The audit's two cheap Python savings are worth adding before the tag. They make every check in this plan quicker to run, and they already show the design the C++ should have.
+Of the audit's Python savings, repeated stride sums are remembered and objects copied faster (17-26% less time apart, 14-16% in contact, movement identical). Building each body once is left to the C++.
 
 ## What moves
 
@@ -94,6 +101,7 @@ Lines of Python on the live branch (`68b9cbc`). This is what gets replaced, not 
 
 - **Body parts come early.** Collisions use the body-part shape in `ball/contact.py`, so that shape and its touching tests move in 6b, ahead of the rest of the ball.
 - **7b includes the physical what-ifs** (`reach`, `duel`, `carry`, `tackles` and the like). They work out what is physically possible. Choosing between them is decision-making, and stays in Python until phase 10.
+- **`plan_pursuit` and `pursue_loose_ball` (`physics/reach.py`) are not worth improving:** the player intelligence design, made in another thread, replaces them in phase 10. If the engine still needs them, move them as simply as possible.
 - **Staying in Python:** tests, tools, benchmarks, the season, squads, attributes, and what is worked out once per player before a match.
 
 ## What to do differently in C++
@@ -134,6 +142,7 @@ In the order they should pay off:
 - `native/` holds the C++, in folders named like the Python: `native/movement/stepping.cpp`, `native/body/gait.cpp`.
 - `native/build.py` builds one library on first use, named from a checksum of its source. Without a compiler it stops and says what to install.
 - Functions Python calls are `extern "C"`. No C++ exception crosses into Python: a function returns an error code, and Python raises the same `ValueError` as today.
+- **The reference is the tag and the recorded data**, not a second copy of the old Python in the tree.
 - Python reads the state through a view, so tests and drawings still see `player.position`.
 
 ## Phase 5 in detail
@@ -167,7 +176,7 @@ int step(Motion&, const Intent& active, const Intent* pending, double time, doub
 ```
 and, for Python, `forecast` (every row or only the last), `forecast_many` (a list of them in one call) and `arrival` (stops as soon as the target is reached).
 
-Python's `step_reacting_player`, `step_player_si`, `travel_facing`, `_movement_samples`, `predict_player_movement` and `player_arrival_time` keep their names, arguments and results, and call these. Their old bodies move to `tests/reference/stepping.py`, which only tests use, and go in phase 9.
+Python's `step_reacting_player`, `step_player_si`, `travel_facing`, `_movement_samples`, `predict_player_movement` and `player_arrival_time` keep their names, arguments and results, and call these. Their old bodies are deleted; the tag keeps them.
 
 - [ ] Record 400 forecasts from Python with fixed seeds, at least 10 each of: a standing start, a flat-out reversal, passing through a target, a target already reached, a watched point, an intent becoming ready mid-tick, `load=0`, `stops` set, `brake_taper` set and unset, a touchline, refused input.
 - [ ] Write `test_forecasts_match_the_baseline`: all 400 within the one-step and one-movement limits, with the same error messages. It passes on Python first.
@@ -186,7 +195,7 @@ Python's `step_reacting_player`, `step_player_si`, `travel_facing`, `_movement_s
 - **Random numbers** come from the shared generator of phase 4, so the same fall can be compared in both engines. Draws made outside a tick, such as a strike's error, are made in Python and passed to both.
 - **Tests that look inside.** `test_contacts` watches `PhysicalPlayer.pushed` and `_fall`; the tick returns a list of pushes and falls instead. Values that tests change (`PHYSICS_DT`, `SKIN_GRIP`, `CLOTH_GRIP`) become arguments.
 - **Phase 8** repeats every check on the whole engine, with the relevant tests, and re-measures the audit's scenes. The 30-match benchmark is not used.
-- **Phase 9** deletes the replaced Python, `tests/reference/` and the generated header, whose constants become ordinary C++. `python-baseline` keeps the old engine if it is ever needed.
+- **Phase 9** deletes what is left of the replaced Python, and the generated header, whose constants become ordinary C++. `python-baseline` keeps the old engine if it is ever needed.
 
 ## What to expect
 
@@ -217,5 +226,5 @@ The 45 minutes leaves out contact and planning. Planning matters most: the audit
 
 | Phase | Date | Commit | `spread 22`, ms | `pairs 6`, ms | Two passages, s | One step | One movement | Outcomes |
 |---|---|---|---|---|---|---|---|---|
-| 4 (baseline) | | | | | | | | |
+| 4 (baseline) | 24 Dec 2026 | `python-baseline` | 51.9 | 60.2 | 682 + 644 (`deep_build_up` and `midfield_possession`, seed 1) | 0 | 0 | 1 of 205 (A against B) |
 | 5 | | | | | | | | |

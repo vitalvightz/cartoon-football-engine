@@ -106,6 +106,15 @@ class PlayerMovementTests(unittest.TestCase):
         self.assertAlmostEqual(delayed(0),delayed(.2),places=3)
         self.assertAlmostEqual(delayed(.2),delayed(.4),places=3)
 
+    def test_a_standing_start_is_as_quick_whichever_way_it_goes(self):
+        # Turning past the way it meant to go cost up to 1.1 s over 10 m in most directions.
+        limits=dict(top=8.,accel=5.,brake=6.,turn_rate=6.,side_speed=4.,back_speed=5.6,lateral_accel=6.,falloff=2.,turn_slow=.5,brake_taper=.2)
+        def takes(degrees):
+            way=math.radians(degrees); target=(50+10*math.cos(way),34+10*math.sin(way))
+            return player_arrival_time((50.,34.,0.,0.),0.,PlayerIntent(target,way,0.,0.),None,0.,8.,target,.3,**limits)
+        ahead=takes(0)
+        for degrees in range(15,181,15): self.assertLess(takes(degrees)-ahead,.1,degrees)
+
     def test_prediction_work_bound(self):
         active=PlayerIntent((90,34),0,-1,0)
         step=Mock(wraps=step_reacting_player)

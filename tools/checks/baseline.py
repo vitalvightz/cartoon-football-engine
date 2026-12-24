@@ -1,13 +1,14 @@
 """How the Python engine behaves, written down for the C++ one to be held to.  Run from the repository root.
 
-    python3 tools/checks/baseline.py record              # single ticks and one-second movements, to tests/data/
+    python3 tools/checks/baseline.py record [KIND ...]   # forecasts, (single) ticks and (one-)seconds of movement, to tests/data/
     python3 tools/checks/baseline.py check               # how far this engine is from them: position (mm), speed (km/h)
     python3 tools/checks/baseline.py outcomes A|B OUT.json [SCENE ...]   # who falls, how far and how fast, over 12 starts a scene
     python3 tools/checks/baseline.py compare ONE.json TWO.json           # the two against the limits
+    python3 tools/checks/baseline.py passages SEED [PHASE ...]           # full-body match passages: how each ends, and what it costs
 
 Limits and what each check is for: docs/superpowers/plans/2026-12-23-cpp-migration.md. ``record`` and ``check``
-take about two minutes on four cores, ``outcomes`` about ten for all scenes: name some to split it."""
-import copy,json,lzma,math,os,pickle,random,statistics as st,sys
+take about two minutes on four cores with the Python engine; name scenes to split ``outcomes``, which takes far longer."""
+import copy,json,lzma,math,os,pickle,random,statistics as st,sys,time
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 ARGV=sys.argv[1:]; sys.path[:0]=[os.getcwd(),os.path.join(os.getcwd(),'tools','viz')]
@@ -21,6 +22,7 @@ TOGETHER=('shield_rear','shield_side','shield_run_in','bump_side','bump_run','ta
 ALONE=('lone_run5','lone_sprint','lone_stop','lone_start','lone_turn90','lone_turn180','lone_cut60','lone_cut90','lone_curve','lone_jump','lone_jumprun',
        'lone_header_left','lone_trip7','lone_trip9','slip_cut','slip_stop','lone_touch_40','lone_touch_95')
 OUTCOMES=TOGETHER+('lone_stop','lone_cut90','lone_trip7','slip_cut')
+PHASES=('midfield_possession','deep_build_up','box_possession','attacking_third','high_press')
 real=pc.advance_tick
 
 def ticks(name):
@@ -59,6 +61,52 @@ def apart(got,meant):
 def tick_apart(row): name,ball,players,how,meant=row; return name,*apart(real(ball,players,**how)[:2],meant)
 def move_apart(row): name,ball,players,how,meant=row; return name,*apart(second(ball,players,how),meant)
 
+def forecasts(count=400):
+    """Where a player will be, from varied starts and orders: (what was asked, every tenth of a second, when it first gets there, or the refusal)."""
+    from movement import PlayerIntent,_movement_samples,player_arrival_time
+    r=random.Random('forecasts'); rows=[]
+    def some(share,make): return make() if r.random()<share else None
+    def spot(near=None,far=25.): return (r.uniform(0,105),r.uniform(0,68)) if near is None else (near[0]+r.uniform(-far,far),near[1]+r.uniform(-far,far))
+    def pace(most): size,way=r.uniform(0,most),r.uniform(-math.pi,math.pi); return size*math.cos(way),size*math.sin(way)
+    def intent(at,seen,delay):
+        target=at if r.random()<.05 else spot(at,r.choice((.5,5.,25.)))
+        return PlayerIntent(target,r.uniform(-math.pi,math.pi),seen,delay,expected_at=some(.2,lambda: seen+r.uniform(0,3)),arrival=some(.25,lambda: pace(8)),watch=some(.4,spot))
+    for n in range(count):
+        top=r.uniform(7,10.5); at=spot() if r.random()<.8 else (r.choice((0.,.05,105.)),r.choice((0.,30.,68.)))
+        going=(0.,0.) if r.random()<.2 else pace(top); start=r.uniform(0,50)
+        active=intent(at,start-1,r.uniform(0,.9)); pending=some(.4,lambda: intent(at,start-.1,r.uniform(.1,.8)))
+        if r.random()<.1: active=replace(active,target=(at[0]-going[0]*3,at[1]-going[1]*3),arrival=None)     # straight back
+        limits=dict(top=top,accel=r.uniform(3,8),brake=r.uniform(4,10),turn_rate=some(.8,lambda: r.uniform(3,9)),side_speed=.5*top,back_speed=.7*top,lateral_accel=some(.7,lambda: r.uniform(4,10)),
+                    falloff=some(.8,lambda: r.choice((1.,2.,2.,1.7))),turn_slow=some(.7,lambda: r.uniform(.2,1)),brake_taper=some(.6,lambda: r.uniform(.05,.5)),load=some(.3,lambda: r.choice((0.,.4,1.,2.2))),
+                    coast=some(.3,lambda: r.uniform(0,.15)) or 0.,stops=some(.4,lambda: r.uniform(3,8)))
+        if n%25==0: limits['side_speed']=2*top                 # refused
+        if n%25==1: active=replace(active,observed_at=start+1,expected_at=None)     # an order from the future: refused
+        if n%25==2: going=(math.nan,0.)
+        asked=((*at,*going),r.uniform(-math.pi,math.pi),active,pending,start,start+r.uniform(.05,2.5)); near=spot(at),.3
+        try:
+            goes=list(_movement_samples(*asked,**limits)); near=spot(r.choice(goes)[1][:2],.4),.3      # somewhere about its way
+            rows.append((asked,limits,near,goes[::-24][::-1],player_arrival_time(*asked,*near,**limits)))
+        except ValueError as error: rows.append((asked,limits,near,None,str(error)))
+    return rows
+
+def forecast_apart(row):
+    """(mm, km/h, whether anything else differs): facing within a hundredth of a degree, arrival within a millisecond, orders and refusals the same."""
+    from movement import _movement_samples,player_arrival_time
+    asked,limits,near,meant,arrives=row
+    try: got,at=list(_movement_samples(*asked,**limits))[::-24][::-1],player_arrival_time(*asked,*near,**limits)
+    except ValueError as error: return 'forecast',0.,0.,meant is not None or str(error)!=arrives
+    if meant is None or len(got)!=len(meant): return 'forecast',0.,0.,True
+    other=(at is None)!=(arrives is None) or at is not None and abs(at-arrives)>1e-3 or any(a[3]!=b[3] or abs(math.remainder(a[2]-b[2],math.tau))>1.7e-4 for a,b in zip(got,meant))
+    return 'forecast',max(1e3*math.dist(a[1][:2],b[1][:2]) for a,b in zip(got,meant)),max(3.6*math.dist(a[1][2:],b[1][2:]) for a,b in zip(got,meant)),other
+
+def passage(job):
+    """One full-body passage of a match, played until it stops of itself or with an error."""
+    import engine
+    name,seed=job; pc.settings.CONNECTED_LEG_GEOMETRY=True; home,away=engine.fixtures()[0][seed%5]; began=time.process_time()
+    try: got=engine.match(engine.new(),home,away,random.Random(seed),physical_pass_limit=1,physical_mixed_actions=True,physical_scenario=name); ends=f"{got['stop_reason']} at {got['clock']:.2f} s"
+    except Exception as error: ends=f'STOPPED {type(error).__name__}: {error}'
+    return f'{name} {seed}: {ends}, {time.process_time()-began:.0f} CPU s'
+
 def outcome(job):
     """One start of a scene, a little off its usual one: what became of each player."""
     name,which,n=job; r=random.Random(f'{name}:{which}:{n}'); rows=[]
@@ -78,6 +126,12 @@ def outcome(job):
                     down_s=sum(p.dive is not None for p in ps)/240)
     return name,out
 
+def save(kind,rows):
+    with lzma.open(DATA.format(kind),'wb') as f: pickle.dump(rows,f)
+    print(len(rows),kind,os.path.getsize(DATA.format(kind))//1024,'KB')
+def load(kind):
+    with lzma.open(DATA.format(kind),'rb') as f: return pickle.load(f)
+
 def summary(values): return st.mean(values),(st.stdev(values) if len(values)>1 else 0.),len(values)
 def allowed(a,b,what):
     """Three standard errors of the difference; for counting falls, no less than one run's worth."""
@@ -85,18 +139,18 @@ def allowed(a,b,what):
     return max(wide,dict(fell=1.5/min(n,m),moved_m=.02,down_s=.1).get(what,.3))
 
 if __name__=='__main__':
-    mode,*rest=ARGV
+    mode,*rest=ARGV; os.makedirs('tests/data',exist_ok=True)
     with ProcessPoolExecutor(4) as pool:
         if mode=='record':
             for kind,make,names in (('ticks',ticks,TOGETHER+ALONE),('seconds',movements,[n for n in ALONE if 'touch' not in n])):
+                if rest and kind not in rest: continue
                 rows=[row for some in pool.map(make,names) for row in some]
-                with lzma.open(DATA.format(kind),'wb') as f: pickle.dump(rows,f)
-                print(len(rows),kind,os.path.getsize(DATA.format(kind))//1024,'KB')
+                save(kind,rows)
+            if not rest or 'forecasts' in rest: save('forecasts',forecasts())
         elif mode=='check':
             bad=0
-            for kind,off,(mm,kmh) in (('ticks',tick_apart,TICK_LIMIT),('seconds',move_apart,MOVE_LIMIT)):
-                with lzma.open(DATA.format(kind),'rb') as f: rows=pickle.load(f)
-                got=list(pool.map(off,rows,chunksize=8)); over=[g for g in got if g[1]>mm or g[2]>kmh or g[3]]; bad+=len(over)
+            for kind,off,(mm,kmh) in (('forecasts',forecast_apart,MOVE_LIMIT),('ticks',tick_apart,TICK_LIMIT),('seconds',move_apart,MOVE_LIMIT)):
+                got=list(pool.map(off,load(kind),chunksize=8)); over=[g for g in got if g[1]>mm or g[2]>kmh or g[3]]; bad+=len(over)
                 print(f'{len(got)} {kind}: {len(over)} over the limits; furthest {max(g[1] for g in got):.4f} mm, {max(g[2] for g in got):.4f} km/h')
                 for g in over[:10]: print('  ',*g)
             sys.exit(bool(bad))
@@ -106,6 +160,8 @@ if __name__=='__main__':
                 for who,what in out.items():
                     for key,value in what.items(): runs.setdefault(f'{name} {who} {key}',[]).append(value)
             json.dump({k:[round(x,4) for x in summary(v)] for k,v in runs.items()},open(path,'w'),indent=0); print(len(runs),'figures')
+        elif mode=='passages':
+            for line in pool.map(passage,[(name,int(rest[0])) for name in rest[1:] or PHASES]): print(line,flush=True)
         elif mode=='compare':
             one,two=(json.load(open(p)) for p in rest); over=0
             for key in one:

@@ -1,0 +1,1027 @@
+{
+"shield_rear a fell": [
+0.0,
+0.0,
+12
+],
+"shield_rear a moved_m": [
+0.6857,
+0.2354,
+12
+],
+"shield_rear a fastest_kmh": [
+5.602,
+0.7715,
+12
+],
+"shield_rear a mean_kmh": [
+3.25,
+0.9862,
+12
+],
+"shield_rear a down_s": [
+0.0,
+0.0,
+12
+],
+"shield_rear b fell": [
+0.0,
+0.0,
+12
+],
+"shield_rear b moved_m": [
+1.0944,
+0.193,
+12
+],
+"shield_rear b fastest_kmh": [
+6.3817,
+0.3794,
+12
+],
+"shield_rear b mean_kmh": [
+3.5168,
+0.6693,
+12
+],
+"shield_rear b down_s": [
+0.0,
+0.0,
+12
+],
+"shield_side a fell": [
+0.0,
+0.0,
+12
+],
+"shield_side a moved_m": [
+0.6076,
+0.3966,
+12
+],
+"shield_side a fastest_kmh": [
+4.3135,
+1.6717,
+12
+],
+"shield_side a mean_kmh": [
+2.5886,
+1.4348,
+12
+],
+"shield_side a down_s": [
+0.0,
+0.0,
+12
+],
+"shield_side b fell": [
+0.0,
+0.0,
+12
+],
+"shield_side b moved_m": [
+0.8862,
+0.4734,
+12
+],
+"shield_side b fastest_kmh": [
+5.6263,
+1.0639,
+12
+],
+"shield_side b mean_kmh": [
+3.2009,
+1.4569,
+12
+],
+"shield_side b down_s": [
+0.0,
+0.0,
+12
+],
+"shield_run_in a fell": [
+0.5833,
+0.5149,
+12
+],
+"shield_run_in a moved_m": [
+1.3671,
+0.4806,
+12
+],
+"shield_run_in a fastest_kmh": [
+6.4267,
+1.6952,
+12
+],
+"shield_run_in a mean_kmh": [
+3.098,
+0.7653,
+12
+],
+"shield_run_in a down_s": [
+0.4038,
+0.3568,
+12
+],
+"shield_run_in b fell": [
+0.0833,
+0.2887,
+12
+],
+"shield_run_in b moved_m": [
+4.0163,
+0.5324,
+12
+],
+"shield_run_in b fastest_kmh": [
+12.7871,
+0.2359,
+12
+],
+"shield_run_in b mean_kmh": [
+8.7094,
+1.0455,
+12
+],
+"shield_run_in b down_s": [
+0.0007,
+0.0024,
+12
+],
+"bump_side a fell": [
+0.0,
+0.0,
+12
+],
+"bump_side a moved_m": [
+0.5875,
+0.2968,
+12
+],
+"bump_side a fastest_kmh": [
+3.599,
+1.2222,
+12
+],
+"bump_side a mean_kmh": [
+1.3077,
+0.5425,
+12
+],
+"bump_side a down_s": [
+0.0,
+0.0,
+12
+],
+"bump_side b fell": [
+0.0,
+0.0,
+12
+],
+"bump_side b moved_m": [
+1.7858,
+0.2546,
+12
+],
+"bump_side b fastest_kmh": [
+6.5754,
+0.1229,
+12
+],
+"bump_side b mean_kmh": [
+3.5211,
+0.2287,
+12
+],
+"bump_side b down_s": [
+0.0,
+0.0,
+12
+],
+"bump_run a fell": [
+0.1667,
+0.3892,
+12
+],
+"bump_run a moved_m": [
+14.6505,
+1.8865,
+12
+],
+"bump_run a fastest_kmh": [
+29.7379,
+2.0608,
+12
+],
+"bump_run a mean_kmh": [
+26.4406,
+3.3582,
+12
+],
+"bump_run a down_s": [
+0.2056,
+0.4882,
+12
+],
+"bump_run b fell": [
+0.3333,
+0.4924,
+12
+],
+"bump_run b moved_m": [
+9.6268,
+1.2084,
+12
+],
+"bump_run b fastest_kmh": [
+21.5484,
+0.1491,
+12
+],
+"bump_run b mean_kmh": [
+17.5646,
+1.9627,
+12
+],
+"bump_run b down_s": [
+0.476,
+0.7032,
+12
+],
+"tackle_ball a fell": [
+0.0,
+0.0,
+12
+],
+"tackle_ball a moved_m": [
+0.9019,
+0.128,
+12
+],
+"tackle_ball a fastest_kmh": [
+5.0843,
+0.0773,
+12
+],
+"tackle_ball a mean_kmh": [
+2.733,
+0.338,
+12
+],
+"tackle_ball a down_s": [
+0.0,
+0.0,
+12
+],
+"tackle_ball b fell": [
+0.0,
+0.0,
+12
+],
+"tackle_ball b moved_m": [
+0.1343,
+0.1159,
+12
+],
+"tackle_ball b fastest_kmh": [
+1.9127,
+0.858,
+12
+],
+"tackle_ball b mean_kmh": [
+0.7236,
+0.4067,
+12
+],
+"tackle_ball b down_s": [
+0.0,
+0.0,
+12
+],
+"slide a fell": [
+0.0,
+0.0,
+12
+],
+"slide a moved_m": [
+3.1656,
+0.2863,
+12
+],
+"slide a fastest_kmh": [
+16.2514,
+0.5876,
+12
+],
+"slide a mean_kmh": [
+5.0551,
+0.4163,
+12
+],
+"slide a down_s": [
+2.0417,
+0.0,
+12
+],
+"slide b fell": [
+0.8333,
+0.3892,
+12
+],
+"slide b moved_m": [
+0.5188,
+0.4398,
+12
+],
+"slide b fastest_kmh": [
+3.4782,
+1.4895,
+12
+],
+"slide b mean_kmh": [
+1.2273,
+0.6287,
+12
+],
+"slide b down_s": [
+1.1122,
+0.6321,
+12
+],
+"slide_high a fell": [
+0.0,
+0.0,
+12
+],
+"slide_high a moved_m": [
+4.5475,
+0.4536,
+12
+],
+"slide_high a fastest_kmh": [
+23.3859,
+1.16,
+12
+],
+"slide_high a mean_kmh": [
+7.11,
+0.6259,
+12
+],
+"slide_high a down_s": [
+2.3833,
+0.0,
+12
+],
+"slide_high b fell": [
+0.6667,
+0.4924,
+12
+],
+"slide_high b moved_m": [
+1.167,
+0.7858,
+12
+],
+"slide_high b fastest_kmh": [
+7.3129,
+2.3045,
+12
+],
+"slide_high b mean_kmh": [
+2.5953,
+0.5694,
+12
+],
+"slide_high b down_s": [
+0.9201,
+0.8516,
+12
+],
+"trip_over a fell": [
+1.0,
+0.0,
+12
+],
+"trip_over a moved_m": [
+4.3442,
+0.2624,
+12
+],
+"trip_over a fastest_kmh": [
+23.0407,
+0.5775,
+12
+],
+"trip_over a mean_kmh": [
+4.783,
+0.3031,
+12
+],
+"trip_over a down_s": [
+2.8809,
+0.0644,
+12
+],
+"trip_over b fell": [
+1.0,
+0.0,
+12
+],
+"trip_over b moved_m": [
+2.3639,
+0.2463,
+12
+],
+"trip_over b fastest_kmh": [
+13.8851,
+0.7072,
+12
+],
+"trip_over b mean_kmh": [
+2.6697,
+0.2731,
+12
+],
+"trip_over b down_s": [
+2.9323,
+0.0154,
+12
+],
+"pile a fell": [
+0.8333,
+0.3892,
+12
+],
+"pile a moved_m": [
+1.709,
+0.8352,
+12
+],
+"pile a fastest_kmh": [
+7.2109,
+1.63,
+12
+],
+"pile a mean_kmh": [
+2.1247,
+0.3882,
+12
+],
+"pile a down_s": [
+2.4378,
+1.1445,
+12
+],
+"pile b fell": [
+0.8333,
+0.3892,
+12
+],
+"pile b moved_m": [
+6.2068,
+1.481,
+12
+],
+"pile b fastest_kmh": [
+12.9427,
+0.4117,
+12
+],
+"pile b mean_kmh": [
+5.7427,
+1.3919,
+12
+],
+"pile b down_s": [
+1.5972,
+0.84,
+12
+],
+"arm_shove a fell": [
+0.0,
+0.0,
+12
+],
+"arm_shove a moved_m": [
+0.1886,
+0.089,
+12
+],
+"arm_shove a fastest_kmh": [
+2.6833,
+0.6417,
+12
+],
+"arm_shove a mean_kmh": [
+1.1603,
+0.3834,
+12
+],
+"arm_shove a down_s": [
+0.0,
+0.0,
+12
+],
+"arm_shove b fell": [
+0.0,
+0.0,
+12
+],
+"arm_shove b moved_m": [
+0.1773,
+0.1071,
+12
+],
+"arm_shove b fastest_kmh": [
+3.0289,
+0.4688,
+12
+],
+"arm_shove b mean_kmh": [
+1.3645,
+0.2022,
+12
+],
+"arm_shove b down_s": [
+0.0,
+0.0,
+12
+],
+"arm_shirt a fell": [
+0.0,
+0.0,
+12
+],
+"arm_shirt a moved_m": [
+11.0371,
+0.2282,
+12
+],
+"arm_shirt a fastest_kmh": [
+29.3641,
+0.6139,
+12
+],
+"arm_shirt a mean_kmh": [
+24.9288,
+0.5327,
+12
+],
+"arm_shirt a down_s": [
+0.0,
+0.0,
+12
+],
+"arm_shirt b fell": [
+0.0,
+0.0,
+12
+],
+"arm_shirt b moved_m": [
+11.4067,
+0.5507,
+12
+],
+"arm_shirt b fastest_kmh": [
+29.3113,
+1.0986,
+12
+],
+"arm_shirt b mean_kmh": [
+25.7005,
+1.2576,
+12
+],
+"arm_shirt b down_s": [
+0.0,
+0.0,
+12
+],
+"header a fell": [
+0.0,
+0.0,
+12
+],
+"header a moved_m": [
+0.0657,
+0.0472,
+12
+],
+"header a fastest_kmh": [
+1.5282,
+0.3869,
+12
+],
+"header a mean_kmh": [
+0.5809,
+0.1164,
+12
+],
+"header a down_s": [
+0.0,
+0.0,
+12
+],
+"header b fell": [
+0.0,
+0.0,
+12
+],
+"header b moved_m": [
+0.0841,
+0.0637,
+12
+],
+"header b fastest_kmh": [
+1.7156,
+0.4291,
+12
+],
+"header b mean_kmh": [
+0.5815,
+0.1285,
+12
+],
+"header b down_s": [
+0.0,
+0.0,
+12
+],
+"headon_both6 a fell": [
+1.0,
+0.0,
+12
+],
+"headon_both6 a moved_m": [
+1.1809,
+0.2135,
+12
+],
+"headon_both6 a fastest_kmh": [
+25.1731,
+1.1059,
+12
+],
+"headon_both6 a mean_kmh": [
+3.9677,
+0.4038,
+12
+],
+"headon_both6 a down_s": [
+1.1326,
+0.0085,
+12
+],
+"headon_both6 b fell": [
+1.0,
+0.0,
+12
+],
+"headon_both6 b moved_m": [
+1.1874,
+0.1887,
+12
+],
+"headon_both6 b fastest_kmh": [
+25.6916,
+0.8187,
+12
+],
+"headon_both6 b mean_kmh": [
+4.1236,
+0.3712,
+12
+],
+"headon_both6 b down_s": [
+1.109,
+0.0832,
+12
+],
+"sprint_clip a fell": [
+0.0,
+0.0,
+12
+],
+"sprint_clip a moved_m": [
+5.3662,
+0.6858,
+12
+],
+"sprint_clip a fastest_kmh": [
+21.1801,
+0.9256,
+12
+],
+"sprint_clip a mean_kmh": [
+9.5247,
+0.7833,
+12
+],
+"sprint_clip a down_s": [
+2.1,
+0.0,
+12
+],
+"sprint_clip b fell": [
+0.5833,
+0.5149,
+12
+],
+"sprint_clip b moved_m": [
+14.4749,
+4.3738,
+12
+],
+"sprint_clip b fastest_kmh": [
+31.6976,
+2.1752,
+12
+],
+"sprint_clip b mean_kmh": [
+24.9807,
+7.34,
+12
+],
+"sprint_clip b down_s": [
+0.8101,
+0.725,
+12
+],
+"av_stand a fell": [
+0.0,
+0.0,
+12
+],
+"av_stand a moved_m": [
+5.4995,
+0.3749,
+12
+],
+"av_stand a fastest_kmh": [
+21.9158,
+1.2705,
+12
+],
+"av_stand a mean_kmh": [
+13.2576,
+0.8818,
+12
+],
+"av_stand a down_s": [
+1.5,
+0.0,
+12
+],
+"av_stand b fell": [
+0.5,
+0.5222,
+12
+],
+"av_stand b moved_m": [
+0.8661,
+0.5375,
+12
+],
+"av_stand b fastest_kmh": [
+5.8873,
+1.1675,
+12
+],
+"av_stand b mean_kmh": [
+2.4897,
+0.9931,
+12
+],
+"av_stand b down_s": [
+0.2972,
+0.3235,
+12
+],
+"round_run a fell": [
+0.0,
+0.0,
+12
+],
+"round_run a moved_m": [
+12.9221,
+1.044,
+12
+],
+"round_run a fastest_kmh": [
+28.3301,
+0.6782,
+12
+],
+"round_run a mean_kmh": [
+23.7061,
+1.703,
+12
+],
+"round_run a down_s": [
+0.0,
+0.0,
+12
+],
+"round_run b fell": [
+0.0,
+0.0,
+12
+],
+"round_run b moved_m": [
+14.9589,
+1.0545,
+12
+],
+"round_run b fastest_kmh": [
+30.6,
+0.0001,
+12
+],
+"round_run b mean_kmh": [
+27.3664,
+1.7978,
+12
+],
+"round_run b down_s": [
+0.0,
+0.0,
+12
+],
+"knock_getup a fell": [
+0.9167,
+0.2887,
+12
+],
+"knock_getup a moved_m": [
+6.0268,
+1.499,
+12
+],
+"knock_getup a fastest_kmh": [
+23.0702,
+0.7642,
+12
+],
+"knock_getup a mean_kmh": [
+6.3336,
+1.4412,
+12
+],
+"knock_getup a down_s": [
+2.2899,
+0.7444,
+12
+],
+"knock_getup b fell": [
+1.0,
+0.0,
+12
+],
+"knock_getup b moved_m": [
+3.0641,
+0.3283,
+12
+],
+"knock_getup b fastest_kmh": [
+12.9762,
+0.5781,
+12
+],
+"knock_getup b mean_kmh": [
+3.2183,
+0.3755,
+12
+],
+"knock_getup b down_s": [
+3.0913,
+0.0743,
+12
+],
+"lone_stop a fell": [
+0.0833,
+0.2887,
+12
+],
+"lone_stop a moved_m": [
+9.9086,
+0.8801,
+12
+],
+"lone_stop a fastest_kmh": [
+27.1684,
+1.1648,
+12
+],
+"lone_stop a mean_kmh": [
+15.4061,
+1.0622,
+12
+],
+"lone_stop a down_s": [
+0.017,
+0.0589,
+12
+],
+"lone_cut90 a fell": [
+0.0,
+0.0,
+12
+],
+"lone_cut90 a moved_m": [
+8.1125,
+0.2389,
+12
+],
+"lone_cut90 a fastest_kmh": [
+24.2582,
+0.4602,
+12
+],
+"lone_cut90 a mean_kmh": [
+19.8944,
+0.4346,
+12
+],
+"lone_cut90 a down_s": [
+0.0,
+0.0,
+12
+],
+"lone_trip7 a fell": [
+1.0,
+0.0,
+12
+],
+"lone_trip7 a moved_m": [
+12.2536,
+0.4219,
+12
+],
+"lone_trip7 a fastest_kmh": [
+25.862,
+0.7425,
+12
+],
+"lone_trip7 a mean_kmh": [
+10.1395,
+0.3739,
+12
+],
+"lone_trip7 a down_s": [
+3.4361,
+0.1194,
+12
+],
+"lone_trip7 b fell": [
+0.0,
+0.0,
+12
+],
+"lone_trip7 b moved_m": [
+0.043,
+0.0255,
+12
+],
+"lone_trip7 b fastest_kmh": [
+0.4336,
+0.2118,
+12
+],
+"lone_trip7 b mean_kmh": [
+0.0344,
+0.0204,
+12
+],
+"lone_trip7 b down_s": [
+0.0,
+0.0,
+12
+],
+"slip_cut a fell": [
+0.0,
+0.0,
+12
+],
+"slip_cut a moved_m": [
+10.0315,
+0.305,
+12
+],
+"slip_cut a fastest_kmh": [
+22.1931,
+0.7207,
+12
+],
+"slip_cut a mean_kmh": [
+17.8107,
+0.0888,
+12
+],
+"slip_cut a down_s": [
+0.0,
+0.0,
+12
+]
+}

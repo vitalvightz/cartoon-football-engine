@@ -205,10 +205,7 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
     ``stops`` is how hard its strides slow it on average, if known: it comes in
     no faster than that lets it, whatever a foot can do for a moment.
     """
-    # Averaged strides (no ``load``) keep the original law: turning at walking
-    # pace they overshoot the way they turn to by up to a tick's acceleration.
-    live=load is not None
-    if not live: load=1.
+    if load is None: load=1.
     if not all(math.isfinite(v) for v in (x,y,vx,vy,tx,ty,top,accel,brake,dt)) or min(top,accel,brake,dt)<=0:
         raise ValueError('Invalid movement state or limits')
     if math.hypot(vx,vy)<SPEED_EPSILON: vx=vy=0.
@@ -269,15 +266,14 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
         lateral=(vx*dvy-vy*dvx)/current
         if along < -current and abs(lateral)<=SPEED_EPSILON and current/(load*braking(current))<dt:
             stop=current/(load*braking(current))
-            return step_player_si(clamp(x+vx*stop/2,0,105),clamp(y+vy*stop/2,0,68),0.,0.,tx,ty,top,accel,brake,dt-stop,facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper,arrival=arrival,remaining=None if remaining is None else remaining-stop,load=load if live else None,coast=coast,stops=stops)
+            return step_player_si(clamp(x+vx*stop/2,0,105),clamp(y+vy*stop/2,0,68),0.,0.,tx,ty,top,accel,brake,dt-stop,facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper,arrival=arrival,remaining=None if remaining is None else remaining-stop,load=load,coast=coast,stops=stops)
         if along>0 and falloff is not None:
             # Propulsive force falls as speed approaches the player's maximum.
             gain=load*accel*max(0.,1-(current/top)**falloff)*dt
             if along>gain:
-                if live:
-                    # It turns only as far as the way it means to go.
-                    turn=lateral*(current+gain)/(current+along)
-                    dvx+=(turn-lateral)*-vy/current; dvy+=(turn-lateral)*vx/current; lateral=turn
+                # It turns only as far as the way it means to go.
+                turn=lateral*(current+gain)/(current+along)
+                dvx+=(turn-lateral)*-vy/current; dvy+=(turn-lateral)*vx/current; lateral=turn
                 dvx-=(along-gain)*vx/current; dvy-=(along-gain)*vy/current; along=gain
         # Tapered capacity rises as the player slows: take it at the tick's
         # mid speed, so the tick keeps the braking profile it planned on.
