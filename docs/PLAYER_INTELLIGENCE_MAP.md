@@ -3,7 +3,7 @@
 The full list of what has to be designed, biggest to smallest. We finish one layer completely, tick it, then start the next.
 If a later layer shows an earlier one is wrong, it is unticked and fixed. Only design happens here: no engine code.
 
-`[ ]` not agreed, `[x]` agreed with the user. **(notes)** means `PLAYER_INTELLIGENCE_DESIGN.md` or `HUMAN_PLAYERS_PLAN.md` already
+`[ ]` not agreed, `[~]` written up and waiting for the user's yes, `[x]` agreed. **(notes)** means `PLAYER_INTELLIGENCE_DESIGN.md` or `HUMAN_PLAYERS_PLAN.md` already
 has something on it. Those notes are material to check, not decisions.
 
 **Finishing a piece:** research it, see what the game does now, say what is fake or missing, agree how it should work, write it down.
@@ -12,12 +12,13 @@ has something on it. Those notes are material to check, not decisions.
 
 ## 1. The manager
 How does this team want to play?
-- [ ] 1.1 With the ball: short or long, fast or patient, wide or narrow (notes)
-- [ ] 1.2 Without the ball: how high to defend, how hard to press (notes)
-- [ ] 1.3 Picking the formation and the players for it
-- [ ] 1.4 Planning for the opponent
-- [ ] 1.5 Changing things during the match: score, time, tiredness, substitutions, red cards
-- [ ] 1.6 How strictly players must obey (notes)
+<!-- Written up in PLAYER_INTELLIGENCE_1_MANAGER.md -->
+- [~] 1.1 With the ball: short or long, fast or patient, wide or narrow
+- [~] 1.2 Without the ball: how high to defend, how hard to press
+- [~] 1.3 Picking the formation and the players for it
+- [~] 1.4 Planning for the opponent
+- [~] 1.5 Changing things during the match: score, time, tiredness, substitutions, red cards
+- [~] 1.6 How strictly players must obey
 
 ## 2. The whole team
 What do all eleven do together?
