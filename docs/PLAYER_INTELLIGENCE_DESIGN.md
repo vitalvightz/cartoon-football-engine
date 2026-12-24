@@ -11,6 +11,9 @@ Numbers are labelled **measured** (football), **tested** (tried here, see "What 
 **Done, from the TV camera:** defenders step out when it is worth it and hold when it isn't; the player nearest the ball
 presses while the others visibly cover; players sometimes get it wrong, for a reason you can see.
 
+> **Being replaced, layer by layer, from `PLAYER_INTELLIGENCE_MAP.md`.** Where they differ, the numbered layer files win. Already out of date
+> here: `TeamPlan` (see layers 1 and 2), and "Leading or trailing changes `risk`" (managers have no rule about the score).
+
 ## The idea in short
 
 1. **One mind, used by all 22.** Same code for a keeper, a striker and a full-back. They differ in ratings, role and what they have seen.

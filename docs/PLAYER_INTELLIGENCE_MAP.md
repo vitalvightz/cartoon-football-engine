@@ -6,30 +6,67 @@ If a later layer shows an earlier one is wrong, it is unticked and fixed. Only d
 `[ ]` not agreed, `[~]` written up and waiting for the user's yes, `[x]` agreed. **(notes)** means `PLAYER_INTELLIGENCE_DESIGN.md` or `HUMAN_PLAYERS_PLAN.md` already
 has something on it. Those notes are material to check, not decisions.
 
+**About "what the game does today":** gameplay was put together quickly on purpose, so the physics could come first. Those tables say what
+to **replace**, and the few parts worth keeping. They are not a list of bugs to fix in the old code.
+
+**About the tests in these files:** unless they say otherwise, they are small throwaway sketches: dots on a flat pitch, with no bodies, no real
+ball and no opponents reacting. They show whether an idea can work, never that the game plays well.
+
 **Finishing a piece:** research it, see what the game does now, say what is fake or missing, agree how it should work, write it down.
+
+<!-- rule -->
+# The rule for every layer: programme the brain, not the behaviour
+
+Set by the user on 24 December 2026. We build how footballers see, remember, expect, judge, want, talk, learn and move. We don't build a
+collection of football moves. The football should come out by itself.
+
+- **No "in this situation, do that".** What someone does comes from what he sees, understands, wants and thinks he can manage.
+- **Rules say what is possible,** never what happens.
+- **Research informs how the brain works and checks the result.** It is never typed in as the answer.
+- **One shared way of deciding** beats many special cases.
+- **Physics alone decides what physically happens.** No rating boosts, forced movements, scripted sequences or fixed outcomes.
+- **Add nothing that isn't needed.** Reuse first, and simplify before adding.
+
+**Who does what:**
+
+| Level | Does | Never does |
+|---|---|---|
+| Manager (1) | Sets what the team intends | Moves a player |
+| Team (2 to 5) | Turns that into shared jobs and places | Thinks for a player, or knows more than its players |
+| Player's mind (6 to 8) | Sees, expects, weighs up, chooses | Changes what his body can do |
+| Body (9) | Carries it out, within its limits | Decides |
+| Physics | Settles the outcome | Knows who should win |
+
+**Ask of every piece before it is agreed:**
+1. Is there a hidden "if this, do that"? What belief, want or sight would cause it instead?
+2. Does anyone use something he couldn't know?
+3. Is any real-football number an input when it should be a check?
+4. Does it push a result, or a body, directly?
+5. Does something we already have do this job?
 
 # Part A: The team. What is my job?
 
 ## 1. The manager
 How does this team want to play?
-<!-- Written up in PLAYER_INTELLIGENCE_1_MANAGER.md -->
-- [~] 1.1 With the ball: short or long, fast or patient, wide or narrow
-- [~] 1.2 Without the ball: how high to defend, how hard to press
-- [~] 1.3 Picking the formation and the players for it
-- [~] 1.4 Planning for the opponent
-- [~] 1.5 Changing things during the match: score, time, tiredness, substitutions, red cards
-- [~] 1.6 How strictly players must obey
+<!-- Agreed: PLAYER_INTELLIGENCE_1_MANAGER.md -->
+- [x] 1.1 With the ball: short or long, fast or patient, wide or narrow
+- [x] 1.2 Without the ball: how high to defend, how hard to press
+- [x] 1.3 Picking the formation and the players for it
+- [x] 1.4 Planning for the opponent
+- [x] 1.5 Changing things during the match: score, time, tiredness, substitutions, red cards
+- [x] 1.6 How strictly players must obey
 
 ## 2. The whole team
 What do all eleven do together?
-- [ ] 2.1 Shape with the ball and shape without it
-- [ ] 2.2 Moving together: up, back and across with the ball (notes)
-- [ ] 2.3 Starting an attack, with and without pressure
-- [ ] 2.4 Moving the ball up the pitch, including long balls
-- [ ] 2.5 Breaking them down near their goal
-- [ ] 2.6 Defending high, in the middle and deep (notes)
-- [ ] 2.7 Just lost it: win it straight back or run back (notes)
-- [ ] 2.8 Just won it: counter-attack or keep it
+<!-- Written up in PLAYER_INTELLIGENCE_2_TEAM.md -->
+- [~] 2.1 Shape with the ball and shape without it
+- [~] 2.2 Moving together: up, back and across with the ball (notes)
+- [~] 2.3 Starting an attack, with and without pressure
+- [~] 2.4 Moving the ball up the pitch, including long balls
+- [~] 2.5 Breaking them down near their goal
+- [~] 2.6 Defending high, in the middle and deep (notes)
+- [~] 2.7 Just lost it: win it straight back or run back (notes)
+- [~] 2.8 Just won it: counter-attack or keep it
 
 ## 3. Small groups
 Who works with whom?

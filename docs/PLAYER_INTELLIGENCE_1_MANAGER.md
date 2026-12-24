@@ -1,6 +1,7 @@
 # Layer 1: the manager
 
-**Status:** proposed 24 December 2026, waiting for the user's yes. Design only: no engine code. Part of `PLAYER_INTELLIGENCE_MAP.md`.
+**Status:** agreed by the user on 24 December 2026, with their refinements built in. Design only: no engine code. Part of
+`PLAYER_INTELLIGENCE_MAP.md`, whose first rule governs this: **programme the brain, not the behaviour**.
 
 **Done, from the TV camera:** you could tell two teams apart with their shirts swapped. A team that goes behind, loses a man or
 protects a lead visibly changes, and you could say why.
@@ -11,11 +12,12 @@ protects a lead visibly changes, and you could say why.
 He never moves a player. He sets one **game plan**, and layers 2 to 4 turn it into jobs.
 
 ```
-before the match:  his style + his players + scouting report ──> game plan
-during it:         what he has seen ──> what he thinks is wrong ──> change the plan or the players ──> players hear it
+before the match:  his beliefs + what he has trained + his players + scouting report ──> game plan
+during it:         what he has seen ──> what he thinks is wrong ──> what he believes would help ──> players hear it
 ```
 
-A person playing the game sets the same plan on a screen. Computer managers get no extra powers.
+A person playing the game sets the same plan on a screen, under the same limits: same dials, same substitutions, same wait before players hear it.
+Computer managers get no extra powers or information.
 
 ## What the game does today
 
@@ -79,40 +81,66 @@ one player does, which belongs in layers 4 and 8.
 
 - **Crossing is not a dial.** It should follow from width, risk and having someone to cross to.
 - Dials change what a player **wants**. They never make him faster, see better or pass better.
+- **The dials don't say what a role does.** Two managers can both play 4-3-3 with the same dials and still use a full-back differently.
+  This layer **picks a role** for each place, one with the ball and one without (overlapping or inverted full-back, say). Layer 4 says what
+  each role values. A role changes what a player wants, never a set run.
 - Every dial has a price that comes from the pitch, not a rule: height leaves space behind, pressing tires legs, risk leaves fewer at the back.
 
 ## 1.3 Picking the team
 
 - Each manager has a favourite shape and one or two others he has trained. Untrained shapes cost understanding.
 - Shapes with and without the ball are separate, as now.
-- He fills each place with the best mix of: how well the player fits it, how good **the manager thinks** he is, how fresh he is, and recent form.
+- He fills each place with the best mix of: how well the player fits it, how good **the manager thinks** he is, how fresh he is, recent form,
+  and **how well he knows the system**: this shape, this role, this style.
+- Knowing the system grows by training and playing it. It works through the mind only: he reads team-mates' intentions sooner and
+  remembers his job better. It never makes him faster or more skilful. So a lesser player who knows the system can be the better pick.
 - So a tired star can be rested, and a poor judge picks the wrong man.
 
 ## 1.4 Planning for the opponent
 
 - A short scouting report from **past matches only**: their usual shape, height, most dangerous player and weaker side. Never their real ratings.
 - He nudges a few dials. An adaptable manager moves further from his own style; a stubborn one hardly at all.
-- Facing a stronger side or playing away, most lean direct, deeper and less risky, as the research shows.
+- He uses the same thinking as during a match (1.5): what does he believe gives the best result against *this* team?
+- Real sides facing someone stronger play more direct and win it high less [2]. **That is a check, not a rule to type in.**
 
 ## 1.5 During the match
 
-**When he thinks:** about every five minutes, at half-time, and after a goal, a red card or an injury. Not at three fixed minutes.
+**There is no "if losing, do this" anywhere.** He wants points, and he has beliefs about football. The rest follows.
 
 **How:**
-1. **See:** the last 15 minutes or so. Where chances came from, where the ball was lost, who looks tired, the score and time left.
-2. **Judge:** which one problem matters most *for this score*, against what he normally expects. "We lose it in the middle" only counts if it is worse than usual. That is what fixes the 90-in-98 fault.
-3. **Answer:** the smallest that fits: move a dial, move a player, substitute, or change formation.
-4. **Wait:** give it 10 to 15 minutes, then keep it or undo it. This stops him changing his mind constantly.
+1. **See:** what has happened, weighted towards lately. Where chances came from, where the ball was lost, who looks tired, score, time left.
+2. **Judge:** how far each thing is from what he expected of *this* match. The biggest worry gets his attention. "We lose it in the middle"
+   only counts if it is worse than expected, which fixes the 90-in-98 fault.
+3. **Weigh:** for each change open to him, what does **he believe** it does to our chances and theirs? Which gives the best result from this
+   score with this much time left? Against that: how far it is from what he has trained.
+4. **Answer:** the best of those: move a dial, change a role, move a player, substitute, change formation, or leave it.
+5. **Watch:** keep it, undo it or try something else, by the same judging.
 
-| Situation | What he does |
-|---|---|
-| Losing | Risk and height go up as time runs out. Extra attackers late. Not automatically longer passes |
-| Winning | Risk, tempo and height come down; more counter-attacks |
-| Red card | At once, a ten-man shape prepared beforehand. A lost defender is replaced first, by moving someone or taking off an attacker |
-| Tired player | Substitution, as now |
-| Five substitutes, three stoppages | As now |
+**His philosophy is his beliefs plus what his team has trained.** Everyone uses the same thinking. One believes keeping the ball protects a
+lead; another that space behind is what kills you; a third that the best defence is winning it high.
 
-Players hear a change at the next stoppage or half-time, or from the nearest side of the pitch first. Red-card shapes are known, so they happen straight away.
+**Tried in a throwaway test,** with three managers and no rule about the score. Beliefs are made-up numbers, four dials only, 0 to 1:
+
+| | Believes | Level | 1 up, 25 min left | 1 down, 25 min left | Level, stronger opponent |
+|---|---|---|---|---|---|
+| Possession | Keeping it protects us | direct 0, risk .9, height .9, press .9 | **risk .45**, still short, height .75, press .75 | risk and height stay .9, press .75: already all in | risk .6, height .75 |
+| Deep block | Space behind kills us | direct .75, risk .3, height 0, press .3 | **risk 0**, stays deep | risk .45, height .3 | risk .15, press .15 |
+| Heavy press | Winning it high is the best defence | direct .75, risk .75, height .9, press .9 | risk .45, height .75, **press stays .9** | risk .9 | risk .45, height .75 |
+
+- Each protects a lead **his own way** and stays recognisable. Nobody wrote that.
+- **It has two faults to fix when built.** Dials run to their ends too easily, because the beliefs are straight lines: too much of anything must stop paying.
+  And nobody went *more* direct when ahead, though real teams do [2]. That may come from the pitch, as the losing side leaves space. If it doesn't, find out why.
+
+**When he acts:** he looks about every five minutes and gives a change 10 to 15 minutes. Those are **normal habits, not limits**.
+- What sets the timing is **how sure he is** against **what waiting costs**. A red card, an injury or a change that is plainly failing makes him sure at once.
+- **One incident shouldn't sway him.** Each thing he sees shifts his view a little, against what he expected before. In the test, one chance conceded in five
+  minutes moved his expected goals against from 1.35 to 1.45. A manager who trusts first impressions went to 1.69, and after three chances to 3.0, against 1.9.
+  So steady and jumpy managers come from one number.
+- **Red card:** ten men is just a new situation with new beliefs. His prepared ten-man shape is cheap to choose because it is trained, so it usually wins
+  straight away. Today nine of ten clubs leave the hole.
+- **Substitutions:** keep today's timing, which works, and let the type of change come from step 3.
+
+Players hear a change at the next stoppage or half-time, or from the nearest side of the pitch first. A shape they have trained needs less explaining, so it takes hold sooner.
 
 ## 1.6 How strictly players obey
 
@@ -121,6 +149,10 @@ Players hear a change at the next stoppage or half-time, or from the nearest sid
 - **The manager** sets how high the price is: strict or free.
 - **The player's teamwork** sets how much he feels it.
 - So a disciplined full-back holds, a maverick wanders, and either can be right.
+- **The price is weighed against the danger or the chance he sees.** A disciplined centre-back leaves his place to stop a certain goal, because that
+  is worth far more than any price. He doesn't for a small chance.
+- **Neither is rewarded.** Obeying doesn't help him win the ball and wandering doesn't hurt him. Only what happens on the pitch does.
+- If he judges the danger wrongly, he breaks the plan for nothing. That is a real mistake.
 
 ## What each manager rating does
 
@@ -128,11 +160,11 @@ One effect each, so nothing is counted twice.
 
 | Rating | Its one job |
 |---|---|
-| Tactical | How good his answers are |
-| Judgement | How well he reads what is happening, and his own players |
-| Adaptability | How far from his usual style he will go |
-| Risk | How much he will gamble when the score calls for it |
-| Decisiveness | How soon he acts |
+| Tactical | How close his beliefs are to how football really works |
+| Judgement | How well he reads what is happening, and his own players: steady or jumpy |
+| Adaptability | How little leaving his usual style costs him |
+| Risk | How he weighs a draw against gambling for a win |
+| Decisiveness | How sure he must be before he acts |
 
 ## How we'll know it's right
 
@@ -149,16 +181,30 @@ style scores moved against its level-score, home average, so match the **directi
 | Two clubs, same players, different plans | You can tell which is which by watching |
 | Same problem found every time | Must not happen |
 
-**These must come out of the play, not be typed in.** Nobody writes "19% more direct when winning". The manager lowers risk, the losing side
-comes forward, and space opens for long passes. If that doesn't happen, the fault is in layers 2 to 8.
+**These must come out of the play, not be typed in.** If one doesn't, the fault is in a mechanism, here or in layers 2 to 8. Fix that, never the number.
+
+**Tests of the brain itself:**
+
+| Test | Passes if |
+|---|---|
+| Same squad, different managers | People can tell the styles apart |
+| Same match situation, different managers | They answer differently, and each answer fits his beliefs |
+| Same manager, ten different opponents | Still recognisably him |
+| A problem planted in a match | He finds it himself, sometimes finds the wrong one, and corrects it |
+| A situation nobody planned for | A sensible answer appears that no line of code names |
+| A tactic with a known weakness, against someone who uses it | The weakness shows in chances, with nothing added to cause it |
+| Computer manager against a person | Same dials, same limits, same information |
 
 ## For the C++
 
 ```cpp
-struct GamePlan { float directness, tempo, width, risk, on_win, height, press, on_loss, steer, strict; int8_t shape_with, shape_without, shape_ten; };
+struct GamePlan { float directness, tempo, width, risk, on_win, height, press, on_loss, steer, strict;
+                  int8_t shape_with, shape_without, shape_ten, role_with[11], role_without[11]; };
+struct Manager  { float beliefs[9][2], trained[9]; Ratings mind; };   // each dial: what it does to our chances and to theirs
 ```
 
-- 44 bytes a team at most. It replaces `line`, `press`, `width`, `risk` and `patience` in the draft's `TeamPlan`, which then only holds what layer 2 works out from it.
+- About 70 bytes a team. It replaces `line`, `press`, `width`, `risk` and `patience` in the draft's `TeamPlan`.
+- Reuse `choose`, the players' own chooser, for his choice. A manager is another mind, not another system.
 - Managers think a few dozen times a match, so the cost is too small to matter.
 - He reads a small record of recent events, never `World`, so he can't cheat either.
 - Rebuilds `diagnose`, `manage_teams` and `adjust_pressing`. Keeps the substitution timing and `player_fit`.
