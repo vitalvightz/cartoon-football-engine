@@ -5,6 +5,7 @@ constants.py   How stiff, grippy and yielding bodies are in contact, and how arm
 frame.py       One moment of the match: ball, players and clock.
 falling.py     Body shape while falling, sliding and lying.
 zones.py       A player's collision parts at a moment (body_zones).
+play.py        Handing the ball and the players to the C++ together, and reading back what came of it; watching its ticks.
 dives.py       Starting jumps and dives.
 touch.py       Which bodies are touching the ball, and letting go.
 contacts.py    Player against player: pushes, trips and knocks (press_players).
@@ -32,15 +33,15 @@ from .falling import (
     SLIDE_ARM, HURDLE_FROM, HOOK_PART, HOOK_WIDE, HOOK_TURN, HOOK_DRAW, HOOK_ROOM, HOOK_SIDE, LEGS_APART, LEGS_CLOSE, LUNGE_PUSH, LIES,
     FALLEN_SHINS, SHIN_DROP, LEG_DROP, NECK_TUCKS, SAVES, SAVES_CLEAR, TUCKS, TUCKED, CURLED, NURSED)
 from .zones import (
-    foot_points, part_near, body_parts, lying_leg, grounded_shift, with_gait, bending, body_zones,
+    foot_points, body_parts, lying_leg, grounded_shift, with_gait, bending, body_zones,
     closing_speed)
 from .dives import takeoff_jump, build_dive
-from .touch import RELEASE_TOLERANCE, still_touching, overlapping, still_struck, consume_deliberate, swept_bodies
-from .contacts import touching_companions, meeting, parts_meet, arm_contacts, firmness, press_players, last_pushes
+from .play import watching
+from .touch import RELEASE_TOLERANCE, overlapping, still_struck, consume_deliberate
+from .contacts import meeting, parts_meet, arm_contacts, firmness, press_players, last_pushes
 from .tick import advance_tick
 from .possession import (
-    contested_contact, moving_retention, holds_ball, Possession, ground_playable, retains_reach, surface_bounce, resolve_contact,
-    keeper_capture, trace_contact_response, trace_live_pass)
+    moving_retention, holds_ball, Possession, retains_reach, resolve_contact, trace_contact_response, trace_live_pass)
 from .reach import (
     TOUCH_ABOVE, TOUCH_GIVE, foot_out_and_back, plan_receiving_control, plan_foot_control, earliest_reach, plan_pursuit,
     pursue_loose_ball)

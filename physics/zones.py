@@ -2,9 +2,10 @@
 import ctypes
 import math
 import zlib
-from ball import BALL_RADIUS, BodyControl, MovingContact, along_bone, part_at, standing_contact_zones
-from body import BOOT_SOLE, STUD_TIP, bounded_lean, movement_style, steady_gait
-from movement import BodyPose, player_row
+from ball import BALL_RADIUS, BodyControl, MovingContact, part_at
+from body import STUD_TIP, movement_style, steady_gait
+from movement import player_row
+from movement.stepping import TROUBLE
 from native import library
 from utils import replace
 from . import settings
@@ -12,13 +13,6 @@ from . import settings
 def foot_points(zones,name='_foot'):
     """The spheres at both ends of every part of the feet (heel, balls, toes, instep) but their studs, which touches are planned from."""
     return [end for z in zones if z.zone.endswith(name) and z.radius!=STUD_TIP for end in ((z,) if z.axis is None else (part_at(z,1.),part_at(z,-1.)))]
-
-
-def part_near(zone,point,time):
-    """The sphere of a sweeping zone nearest to ``point`` at trace ``time``."""
-    if zone.axis is None: return zone
-    centre,axis=(tuple(p+v*time for p,v in zip(at,rate)) for at,rate in ((zone.centre,zone.velocity),(zone.axis,zone.turn)))
-    return part_at(zone,along_bone(point,centre,axis,zone.taper))
 
 
 def body_parts(player,zones):
@@ -41,47 +35,30 @@ _built={}       # bodies by all that says where they are, so one that has moved 
 KEPT=1024
 
 
-def _within_reach(player,time,command):
-    """Raise ValueError if a limb without joints of its own is swept out of reach or into the pitch."""
-    amount=1-abs(2*(time-command.ready_at)/command.sweep.duration-1) if command.action in ('hand_save','tackle_contact') else 0.
-    z,rises=player.jump.sample(time) if player.jump else (0.,0.); base=player.pose.lean if player.pose else (0.,0.); combined=tuple(a+amount*b for a,b in zip(base,command.lean))
-    if settings.CONNECTED_LEG_GEOMETRY: z+=BOOT_SOLE; combined=bounded_lean(combined)
-    for sweep in (command.sweep,command.second):
-        if sweep is None: continue
-        standing_contact_zones('?',(*player.position,z),(*player.state[2:],rises),BodyPose(player.facing,combined,(.2,.25)),player.height,limb=sweep,crouch=amount*command.crouch)
-
-
-def _person(player,time,acting=True):
-    """All of a player that says where its body is at that moment, as numbers (native/physics/person.hpp)."""
-    made=ctypes.create_string_buffer(8*library().physics_sizes(0))
-    library().physics_person(player_row(player),ctypes.c_double(time),settings.CONNECTED_LEG_GEOMETRY,acting,made)
-    return made.raw
-
-
 def body_zones(key,player,time,*,include_control=True,turned=True):
     """A player's collision parts at that moment, or with ``turned`` off before a dive turns it or a push bends it.
     One in all ways the same as before is the same tuple."""
     command=player.control
     if not include_control or command is None or isinstance(command,BodyControl) or not command.ready_at<=time<command.end_at: command=None
-    elif player.gait is None: _within_reach(player,time,command)
-    asked=(key,turned,command and command.quality,_person(player,time,include_control)); known=_built.get(asked)
+    asked=(key,time,include_control,turned,settings.CONNECTED_LEG_GEOMETRY,player_row(player)); known=_built.get(asked)
     if known is None:
-        if not library().physics_body(asked[3],turned,_out): raise ValueError('Invalid moving contact zone')
+        trouble=library().physics_body(asked[-1],ctypes.c_double(time),settings.CONNECTED_LEG_GEOMETRY,include_control,turned,_out)
+        if trouble: raise ValueError(TROUBLE[trouble])
         if len(_built)>=KEPT: _built.clear()
         known=_built[asked]=_parts(key,player,command)
     return known
 
 
 def _parts(key,player,command):
-    connected=settings.CONNECTED_LEG_GEOMETRY; names,wide=(PARTS,8) if connected else (SPHERES,4)
+    connected=settings.CONNECTED_LEG_GEOMETRY; names,wide=PARTS if connected else SPHERES,8
     v=_out[:]; still=(0.,0.,0.); out=[]
     every=dict(player=key,centre=None,velocity=(*player.state[2:],v[wide*len(names)]),radius=0.,zone='',active_until=math.inf,swing_velocity=still,active_from=0.,control_quality=None,action=None,
                axis=None,turn=still,swing_turn=still,taper=0.)
     for i,name in zip(range(0,wide*len(names),wide),names):
         # (C++ has checked the numbers: MovingContact's own checks take longer than all of the body.)
         part=object.__new__(MovingContact); fields=part.__dict__; fields.update(every); fields['centre']=(v[i],v[i+1],v[i+2]); fields['zone']=name
-        if connected: fields['axis']=(v[i+3],v[i+4],v[i+5]); fields['radius']=v[i+6]; fields['taper']=v[i+7]
-        else: fields['radius']=v[i+3]
+        fields['radius']=v[i+6]; fields['taper']=v[i+7]
+        if connected: fields['axis']=(v[i+3],v[i+4],v[i+5])
         out.append(part)
     for sweep in (command.sweep,command.second) if command else ():
         if sweep is None: continue

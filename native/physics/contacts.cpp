@@ -488,6 +488,11 @@ struct Told { double who, x, y, height, turn; };
 thread_local std::vector<Told> told;        // every push of the last press
 
 }
+void tell(const Press &press)
+{
+    told.clear();
+    for (int i = 0; i < press.many; i++) for (const Push &push : press.pushes[i]) told.push_back({double(i), push.impulse.x, push.impulse.y, push.height, push.turn});
+}
 
 // ``heedless``: 1 for one that gets ready for no hit, 2 for one that gets out of nobody's way, 3 for both.
 extern "C" int physics_press(int many, const Player *const *players, const Player *const *before, const double *who, Player *out, const Limits *const *limits, const double *rank,
@@ -496,8 +501,7 @@ extern "C" int physics_press(int many, const Player *const *players, const Playe
     std::vector<Player> was(many); std::vector<Limits> own(many);
     for (int i = 0; i < many; i++) { out[i] = *players[i]; was[i] = *before[i]; own[i] = *limits[i]; }
     Press press(many, out, was.data(), own.data(), who, rank, heedless, time, dt, {ball[0], ball[1], ball[2]}, grips);
-    press.run(); told.clear();
-    for (int i = 0; i < many; i++) for (const Push &push : press.pushes[i]) told.push_back({double(i), push.impulse.x, push.impulse.y, push.height, push.turn});
+    press.run(); tell(press);
     return 0;
 }
 

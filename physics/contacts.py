@@ -1,44 +1,14 @@
 """Player against player: pushes, trips and knocks (press_players)."""
 import ctypes
 import math
-from ball import BALL_RADIUS, EFFECTIVE_MASS_RANGES, PHYSICS_DT, effective_mass_range, part_at, thick
+from ball import BALL_RADIUS, part_at, thick
 from movement.player_row import limit_row, player_row, together
 from native import library
 from utils import replace
 from .constants import CLOTH_GRIP, SKIN_GRIP
-from .zones import part_near
-from .touch import RELEASE_TOLERANCE, swept_bodies
+from .play import heedless
 
 c_double=ctypes.c_double
-# For scenes that need it: 1 for each key that gets ready for no hit, 2 for one that gets out of nobody's way, 3 for both.
-heedless={}
-
-
-def touching_companions(event, players, limits, time_origin):
-    """Other body zones touching the ball at a contact instant, excluded ones too.
-
-    The contact solver resolves them together with the event's own zone, so a
-    ball held between two limbs is not pushed through one by the other. A zone
-    counts as touching inside the same tolerance that keeps a resolved contact
-    from being rediscovered.
-    """
-    at=time_origin+event['time']
-    found=[]
-    for key,player in players.items():
-        if math.dist(player.position,event['position'][:2])>4.5: continue
-        for zone in swept_bodies({key:player},at,at+PHYSICS_DT,limits,time_origin=time_origin):
-            if (zone.player,zone.zone)==(event['player'],event['zone']): continue
-            zone=part_near(zone,event['position'],event['time'])
-            centre=tuple(c+v*event['time'] for c,v in zip(zone.centre,zone.velocity))
-            gap=math.dist(event['position'],centre)
-            if not 0<gap<=BALL_RADIUS+zone.radius+RELEASE_TOLERANCE: continue
-            found.append(dict(player=zone.player,zone=zone.zone,
-                              normal=tuple((p-c)/gap for p,c in zip(event['position'],centre)),
-                              surface_velocity=zone.velocity,action=zone.action,control_quality=zone.control_quality,
-                              body_mass_range=effective_mass_range(zone.zone) or EFFECTIVE_MASS_RANGES['torso']))
-    return tuple(found)
-
-
 def meeting(a,b,margin=0.):
     """Where two parts are within ``margin`` of touching: [(where on a, where
     on b, apart (dx, dy, dz), distance, how much it counts)], at the ends of

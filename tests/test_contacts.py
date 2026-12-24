@@ -26,22 +26,17 @@ class PlayerContactTests(unittest.TestCase):
         with their intentions as ``change`` (tick, players) leaves them."""
         from unittest.mock import patch
         from ball import BallState, BALL_RADIUS
-        import physics
-        from physics import advance_tick, last_pushes, press_players
+        from physics import advance_tick, last_pushes, with_gait
         ball,players,rows=BallState((80.,10.,BALL_RADIUS)),{'a':a,'b':b},[]
         with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
-            force=[]
-            def spy(players,time,dt,*more):
-                after=press_players(players,time,dt,*more)
-                force.extend((tuple(sum(i[k] for i,*_ in pushes)/dt for k in (0,1)),after[key],players[key])
-                             for key,pushes in last_pushes(players).items() if pushes or players[key].sway)
-                return after
-            with swap(physics,press_players=spy):
-                for tick in range(round(seconds*240)):
-                    if change: players=change(tick,players)
-                    force.clear()
-                    ball,players,_=advance_tick(ball,players,limits=self.limits,body_contacts=True)
-                    rows.append((ball.elapsed,players,list(force)))
+            for tick in range(round(seconds*240)):
+                if change: players=change(tick,players)
+                start=ball.elapsed; before={key:with_gait(key,p,start) for key,p in players.items()}
+                ball,players,_=advance_tick(ball,players,limits=self.limits,body_contacts=True)
+                # Each as it moved by itself, before anything pushed it.
+                alone={key:p.advance(start,ball.elapsed,**self.limits) for key,p in before.items()}
+                rows.append((ball.elapsed,players,[(tuple(sum(i[k] for i,*_ in pushes)/(ball.elapsed-start) for k in (0,1)),players[key],alone[key])
+                                                   for key,pushes in last_pushes(players).items() if pushes or alone[key].sway]))
         return rows
 
     def falls(self, rows, key):

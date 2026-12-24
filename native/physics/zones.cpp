@@ -1,6 +1,6 @@
 // A player's collision parts at a moment.
 #include "constants.hpp"
-#include "physics/person.hpp"
+#include "physics/press.hpp"
 #include <cstring>
 
 namespace {
@@ -462,30 +462,50 @@ Layout spheres(const Posed &b, bool turned)
 
 Solid solid(const Posed &b, bool turned) { return solid(b, Asking{turned}); }
 
-constexpr int PERSON = sizeof(Person)/sizeof(double);
-
-// Every part: middle, axis (to the end nearer the trunk), radius, taper; then how fast the body rises. False if any is not a number.
-extern "C" bool physics_body(const Person &p, bool turned, double *out)
+void lay_out(Body &body, bool turned)
 {
     // (A limb put aside by what is not a number would be held to its joints' range, and look sound.)
-    const Posed b(p); double sum = p.velocity.x+p.velocity.y;
+    const Person &p = body.person; const Posed b(p); double sum = p.velocity.x+p.velocity.y+b.rises;
     for (const V3 &a : p.aside) if (given(a.x) || given(a.y) || given(a.z)) sum += a.x+a.y+a.z;
-    if (!p.connected) {
-        const Layout s = spheres(b, turned);
-        for (int i = 0; i < LAYOUT; i++) { std::memcpy(out+4*i, s.at+i, sizeof(V3)); out[4*i+3] = s.radius[i]; }
-        for (int i = 0; i < 4*LAYOUT; i++) sum += out[i];
-        out[4*LAYOUT] = b.rises; std::memcpy(out+4*LAYOUT+1, p.acts.swings, sizeof p.acts.swings);
-        return std::isfinite(sum+b.rises);
+    if (p.connected) {
+        body.solid = solid(b, turned); body.many = BONES;
+        for (int i = 0; i < BONES; i++) { const Bar &bone = bars(body.solid)[i]; body.rod[i] = rod(middle(bone.one, bone.other), .5*(bone.one-bone.other), bone.radius, bone.taper); }
+    } else {
+        const Layout s = spheres(b, turned); body.many = LAYOUT;
+        for (int i = 0; i < LAYOUT; i++) body.rod[i] = rod(s.at[i], {0, 0, 0}, s.radius[i], 0);
     }
-    const Solid s = solid(b, {turned});
-    for (int i = 0; i < BONES; i++) {
-        const Bar &bone = bars(s)[i]; const V3 at = middle(bone.one, bone.other), axis = .5*(bone.one-bone.other);
-        const double row[] = {at.x, at.y, at.z, axis.x, axis.y, axis.z, bone.radius, bone.taper};
-        for (double v : row) sum += v;
-        std::memcpy(out+8*i, row, sizeof row);
+    for (int i = 0; i < body.many; i++) { const Rod &r = body.rod[i]; sum += r.centre.x+r.centre.y+r.centre.z+r.axis.x+r.axis.y+r.axis.z+r.radius+r.taper; }
+    if (!std::isfinite(sum)) throw BAD_PART;
+}
+
+void within_reach(const Player &p, double time, bool connected)
+{
+    const Command &c = p.command;
+    if (!c.at(time) || c.kind == LEAN) return;
+    const double amount = c.kind == PLAIN ? 0 : 1-std::abs(2*(time-c.ready_at)/c.sweeps[0].lasts-1), h = p.height, t = time-p.jump.launched_at; const bool flies = p.airborne(time);
+    V2 lean = (given(p.pose.lean.x) ? p.pose.lean : V2{0, 0})+amount*c.lean;
+    if (connected) lean = bounded_lean(lean);
+    const V2 forward = heading(p.at.facing), right = rightwards(forward); const double z = (flies ? std::max(0., p.jump.height(time)) : 0)+(connected ? BOOT_SOLE : 0), rises = flies ? p.jump.speed-GRAVITY*t : 0;
+    const Layout s = layout({raised(p.place(), z), forward, h, lean, amount*c.crouch, NONE, {0, 0}}); const V3 *path = c.path;
+    for (const Sweep &sweep : c.sweeps) if (given(sweep.limb)) {
+        const int limb = int(sweep.limb), half = 1+13*(limb%2), segments = int(sweep.points)-1; const bool foot = limb < 2; const double part = sweep.lasts/segments;
+        const V3 anchor = foot ? raised(p.place()+(limb ? .095*h : -.095*h)*right, z+.55*h) : s.at[half+6]; const double reach = (foot ? .55 : .40)*h;
+        for (int i = foot ? half : half+9; i < (foot ? half+2 : half+10); i++) for (int k = 0; k <= segments; k++) {
+            const V3 at = s.at[i]+raised(path[k].x*forward+path[k].y*right, path[k].z);
+            if (apart(at, anchor) > reach+1e-12 || at.z+rises*k*part < s.radius[i]-1e-12) throw OUT_OF_REACH;
+        }
+        path += segments+1;
     }
-    out[8*BONES] = b.rises; std::memcpy(out+8*BONES+1, p.acts.swings, sizeof p.acts.swings);
-    return std::isfinite(sum+b.rises);
+}
+
+// Every part: middle, axis (to the end nearer the trunk), radius, taper; then how fast the body rises, and its limbs' own swings.
+extern "C" int physics_body(const Player &p, double time, bool connected, bool acting, bool turned, double *out)
+{
+    static thread_local Body body;
+    try { body.made = false; pose(body, p, time, turned, connected, acting); } catch (Trouble trouble) { return trouble; }
+    for (int i = 0; i < body.many; i++) std::memcpy(out+8*i, &body.rod[i], 8*sizeof(double));
+    out[8*body.many] = Posed(body.person).rises; std::memcpy(out+8*body.many+1, body.person.acts.swings, sizeof body.person.acts.swings);
+    return FINE;
 }
 
 // A falling player's hands a tick later: on their way to where each is wanted, round the shoulder, no faster than arms go.
@@ -508,9 +528,6 @@ void hands_led(const Player &p, double time, double dt, V3 out[2])
     }
 }
 
-// The player's body at a moment, as physics_body takes it; with ``acting`` off as if it did nothing with its limbs.
-extern "C" void physics_person(const Player &p, double time, bool connected, bool acting, Person &out) { out = Person(p, time, connected, acting); }
-
 // Where a fallen body's ankle lies from its hip: ahead, up.
 extern "C" void physics_lying_leg(const Player &p, bool right, double time, double *out)
 {
@@ -519,5 +536,3 @@ extern "C" void physics_lying_leg(const Player &p, bool right, double time, doub
 }
 
 extern "C" double physics_grounded_shift(const Player &p, double time, bool connected) { const Person person(p, time, connected); return grounded_shift(Posed(person)); }
-
-extern "C" int physics_sizes(int what) { return what ? BONES : PERSON; }

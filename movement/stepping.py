@@ -64,7 +64,8 @@ LONGEST=10000    # ticks; nothing looks further ahead than this
 NONE=math.nan
 NO_INTENT=(NONE,)*11
 TROUBLE=(None,'Invalid reaction step or active intent','Stale pending intent','Invalid movement state or limits',
-         'Invalid directional speed limits','Invalid facing or turn rate','Invalid movement prediction interval','Movement prediction exceeds step budget')
+         'Invalid directional speed limits','Invalid facing or turn rate','Invalid movement prediction interval','Movement prediction exceeds step budget','Invalid moving contact zone','Limb outside reach or below pitch',
+         'Invalid shared physics interval','Too many ball contacts in one physics tick','Contact continuation exceeded its event budget')
 _question=ctypes.create_string_buffer(QUESTION.size)
 _rows=ctypes.create_string_buffer(ROW.size*(LONGEST+1))
 _count,_when=ctypes.c_int(),ctypes.c_double()

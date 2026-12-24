@@ -25,7 +25,6 @@ import contextlib
 
 import ball
 import physics
-from tests.swap import swap
 from movement import PhysicalPlayer
 from physics import body_zones, plan_receiving_control, trace_live_pass, trace_contact_response
 
@@ -37,7 +36,7 @@ class PenetrationProbe:
     """Deepest overlap between the ball and any body zone after each shared tick.
 
     The solver must never leave the ball centre inside a body sphere. The probe
-    does not influence the simulation; it wraps advance_tick and measures.
+    does not influence the simulation; it watches every tick and measures.
     """
     def __init__(self):
         self.max_depth = 0.         # deepest overlap with a single player's limb
@@ -60,10 +59,8 @@ class PenetrationProbe:
 @contextlib.contextmanager
 def penetration_probe():
     probe = PenetrationProbe()
-    original = physics.advance_tick
-    def measured(state, players, **kwargs):
-        end, updated, events = original(state, players, **kwargs)
-        at = kwargs.get('time_origin', 0.) + end.elapsed
+    def measured(state, players, end, updated, events, origin):
+        at = origin + end.elapsed
         probe.contacts.extend((end.elapsed, event['player'], event['zone'])
                               for event in events if event['kind'] == 'player_contact')
         deepest = {}
@@ -83,8 +80,7 @@ def penetration_probe():
                 if depth > probe.max_depth:
                     probe.max_depth, probe.where = depth, (round(end.elapsed, 4), key, part)
                 probe.ticks_over_1cm += depth > .01
-        return end, updated, events
-    with swap(physics, advance_tick=measured):
+    with physics.watching(measured):
         yield probe
 
 

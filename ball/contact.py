@@ -226,8 +226,8 @@ def room(zone,point):
 
 # Provisional effective collision masses (kg), not anatomical segment masses.
 # Foot and head are informed by kick/heading studies; others are sensitivity ranges.
-EFFECTIVE_MASS_RANGES={'foot':(1.,5.),'shin':(2.,6.),'thigh':(3.,12.),'head':(8.,12.),
-                       'neck':(4.,6.),'hand':(.5,3.),'arm':(1.,5.),'torso':(25.,40.),'chest':(10.,25.)}
+EFFECTIVE_MASS_RANGES={'neck':(4.,6.),'head':(8.,12.),'torso':(25.,40.),'chest':(10.,25.),'foot':(1.,5.),'shin':(2.,6.),'thigh':(3.,12.),
+                       'arm':(1.,5.),'hand':(.5,3.)}     # (in the order the C++ has them: native/movement/player.hpp, Zone)
 CONTACT_ACTION_ZONES={'kick':'foot','foot_control':'foot','sole_control':'foot','ground_receive':'foot','shin_block':'shin','thigh_control':'thigh',
                       'dribble_touch':'foot','tackle_contact':'foot','header':'head','braced_header':'head','hand_save':'hand','arm_block':'arm',
                       'chest_control':'chest','chest_block':'chest','body_block':'torso'}

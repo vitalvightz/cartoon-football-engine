@@ -39,6 +39,11 @@ physics/hands.cpp      from necks, eyes and wrists,
 physics/arms.cpp       barring, holding and leaning in with the arms,
 physics/solid.cpp      and no body going deeper into another, a post or itself than flesh gives,
 physics/contacts.cpp   to pushes, trips and knocks, and the whole of it.
+physics/play.hpp       The ball and the players on one clock, and what players do with it. Its files go
+physics/touch.cpp      from a body through a tick, which of its parts touch the ball, and letting go,
+physics/tick.cpp       one tick of the shared clock,
+physics/possession.cpp who holds the ball, and following play after a contact,
+physics/calls.cpp      to what Python asks of it all.
 
 Folders and files are named like the Python that calls them. Constants stay in
 Python, listed in CONSTANTS, and reach the C++ as constants.hpp."""
@@ -81,14 +86,15 @@ CONSTANTS={
     'body.boots':('BOOT_BARS','BOOT_STUDS'),
     'body.trunk':'TRUNK_ROTATION SHOULDERS_SWING SPINE_TWIST LOW_TWIST BACK_BENDS NECK_TURN NECK_EASY NECK_LOOKS NECK_LEVELS EYES'.split(),
     'body.arms':'BALANCE_ARM THROWN_ARMS ARMS_BACK AIR_SWING AIR_SPEED AIR_MESS AIR_LIFT AIR_BEND FULL_SPIN'.split(),
-    'body.shape':'LIMBS HEAD_MASS HAND_MASS FOOT_MASS TRUNK_MASS FIRM BONE FACE MUSCLE KNEECAP_SPOT ELBOW_SPOT HOLLOW CALF FACED OUT_FRONT REACH_ROUND ELBOW_HANGS'.split(),
+    'body.shape':'LIMBS HEAD_MASS HAND_MASS FOOT_MASS TRUNK_MASS FIRM BONE FACE MUSCLE KNEECAP_SPOT ELBOW_SPOT HOLLOW CALF FACED OUT_FRONT REACH_ROUND ELBOW_HANGS BALL_SPRINGS BALL_FIRM'.split(),
     'body.hands':(
         'HAND_LENGTH KNUCKLES FINGERS CURLS WRIST_RANGE FOREARM_TWIST WRIST_OFF HAND_SWINGS HAND_HELD HAND_DAMPING TENSES RELAXES TWISTS CLOSES WRIST_RATE').split(),
-    'ball':'BALL_MASS BALL_RADIUS POST_RADIUS DRAG_SCALE DRAG_FIT ROLLING_SHARE WALL_REBOUND GROUND_REST_SPEED'.split(),
+    'ball':'BALL_MASS BALL_RADIUS POST_RADIUS DRAG_SCALE DRAG_FIT ROLLING_SHARE WALL_REBOUND GROUND_REST_SPEED EFFECTIVE_MASS_RANGES'.split(),
     'physics.constants':(
         'CONTACT_STIFFNESS CONTACT_DAMPING SETTLED_DEPTH LIMB_STIFFNESS CAUGHT SWEPT_MASS GIVE_SPEED GIVE_MOST GIVE_BACK FLESH BENDS LIMB_MASS HIP_HOLDS '
         'TOUCH SLIP FORCE_RATE ARM_SPEED YIELDING BAR_IN BAR_OUT BAR_BEHIND BAR_LOW BAR_BACK BAR_UP LIFTS SHOULDER_OUT SIDE_ON_NEAR SIDE_ON_TIME SIDE_ON_SPEED LEAN_IN LEAN_MESS '
         'GRIPS PARRIES TONE CURL_FLAT CURL_GRIP BRACED_LOW ON_BALL SHOWS LOOK_RATE LOOK_FASTEST LOOK_ROUND LOOK_MOST HOP_SIGHT UNDERFOOT TWIST_HOLDS TWIST_GIVES').split(),
+    'physics.touch':('RELEASE_TOLERANCE',),
     'physics.falling':(
         'HIP_CENTRE SLIDE_TRUNK SLIDE_TUCK SLIDE_HURDLE SLIDE_ROLL SLIDE_HIP SLIDE_HAND SLIDE_ARM LEGS_APART LEGS_CLOSE LIES FALLEN_SHINS SHIN_DROP LEG_DROP NECK_TUCKS '
         'SAVES SAVES_CLEAR TUCKS TUCKED CURLED NURSED').split()}
@@ -136,5 +142,5 @@ def build(here=HERE):
 def library():
     made=ctypes.CDLL(str(build()))
     for name in ('movement_facing','movement_imbalance','movement_balance_limit','movement_jump_lead','movement_turf_grip','movement_mix','physics_grounded_shift','physics_firmness','physics_hurts_like','physics_swung','movement_sure_of','ball_roll','ball_rebound','ball_launch_speed','ball_aim_speed','ball_along_bone','ball_sweep'): getattr(made,name).restype=ctypes.c_double
-    for name in ('physics_body','physics_presses','movement_foresees','ball_step','ball_trace','ball_scores'): getattr(made,name).restype=ctypes.c_bool
+    for name in ('physics_presses','movement_foresees','ball_step','ball_trace','ball_scores'): getattr(made,name).restype=ctypes.c_bool
     return made

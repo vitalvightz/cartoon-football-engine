@@ -12,7 +12,7 @@ from .stepping import TROUBLE, PlayerIntent, _intent, _limits
 
 NONE=math.nan
 KNOWN=24            # how many others it can have in mind
-SECTIONS=dict(gait='141d',moving='17dQ',active='11d',pending='11d',jump='11d',dive='48d',command='145d',traits='18d',stance='7d',wants='6d',
+SECTIONS=dict(gait='141d',moving='17dQ',active='11d',pending='11d',jump='11d',dive='48d',command='148d',traits='19d',stance='7d',wants='6d',
               side_on='1d',weight='5d',hurt='4d',swerve='12d',hands='44d',aside='12d',back='7d',wrists='42d',aware=f'{3*KNOWN}d')
 _pack={name:struct.Struct(form).pack for name,form in SECTIONS.items()}
 _read={name:struct.Struct(form).unpack_from for name,form in SECTIONS.items()}
@@ -25,7 +25,8 @@ _one=ctypes.create_string_buffer(_end)
 ZONES=('neck','head','torso','chest','foot','shin','thigh','arm','hand')
 _numbers,_keys={},[]        # what C++ calls each key of a player
 LIMBS={'left_foot':0.,'right_foot':1.,'left_hand':2.,'right_hand':3.}
-ACTIONS={'hand_save':1.,'tackle_contact':2.}        # what is more than a touch
+DOES={'hand_save':1.,'tackle_contact':2.}        # what is more than a touch
+ACTIONS=('kick','foot_control','sole_control','ground_receive','shin_block','thigh_control','dribble_touch','tackle_contact','header','braced_header','hand_save','arm_block','chest_control','chest_block','body_block')
 TRAILS=('fold','along','apart')
 POINTS=44           # of its limbs' sweeps, at the most
 _spot=(NONE,)*3
@@ -54,15 +55,32 @@ def number(key):
 def _command_row(command):
     sweeps,path=[],[]
     if hasattr(command,'zone'):         # ball.BodyControl: only its trunk or a thigh
-        side,_,thigh=command.zone.partition('_'); does=3.,0.,float(side=='right') if thigh else NONE
+        side,part=_side(command.zone); does=3.,0.,side; how=float(ZONES.index(part)),command.quality,NONE
     else:
-        does=ACTIONS.get(command.action,0.),command.crouch,NONE
+        does=DOES.get(command.action,0.),command.crouch,NONE; how=float(ACTIONS.index(command.action)),command.quality,command.sweep.max_speed
         for sweep in (command.sweep,command.second):
             if sweep is None: continue
             points=sweep.start,*sweep.waypoints,sweep.end; path+=(v for point in points for v in point); sweeps+=(LIMBS[sweep.zone],sweep.duration,len(points))
     if len(path)>3*POINTS: raise ValueError('Limb path has too many points')
     kind,crouch,thigh=does
-    return _pack['command'](kind,command.ready_at,command.end_at,*command.lean,crouch,thigh,*sweeps,*(NONE,)*(6-len(sweeps)),*path,*(NONE,)*(3*POINTS-len(path)))
+    return _pack['command'](kind,command.ready_at,command.end_at,*command.lean,crouch,thigh,*sweeps,*(NONE,)*(6-len(sweeps)),*how,*path,*(NONE,)*(3*POINTS-len(path)))
+
+
+def _command(v):
+    from ball import BodyControl, FootControl, LimbSweep        # (they are made with what is in this package)
+    kind,ready_at,_,*lean,crouch,thigh=v[:7]; action,quality,most=v[13:16]; at=16
+    if kind==3.: return BodyControl(('' if thigh!=thigh else 'right_' if thigh else 'left_')+ZONES[int(action)],ready_at,v[2]-ready_at,quality,tuple(lean))
+    sweeps=[]
+    for limb,lasts,points in (v[7:10],v[10:13]):
+        if limb!=limb: sweeps.append(None); continue
+        points=[v[n:n+3] for n in range(at,at+3*int(points),3)]; at+=3*len(points)
+        sweeps.append(LimbSweep(('left_foot','right_foot','left_hand','right_hand')[int(limb)],points[0],points[-1],lasts,most,tuple(points[1:-1])))
+    return FootControl(sweeps[0],ready_at,quality,ACTIONS[int(action)],sweeps[1],tuple(lean),crouch)
+
+
+def _intended(v):
+    x,y,facing,ready_at,observed_at,expected_at,*arrival,to,by,yields=v
+    return PlayerIntent((x,y),facing,observed_at,ready_at-observed_at,None if expected_at!=expected_at else expected_at,None if arrival[0]!=arrival[0] else tuple(arrival),None if to!=to else (to,by),bool(yields))
 
 
 def _dive_row(dive):
@@ -112,10 +130,7 @@ def _known_row(aware):
     return _pack['aware'](*(v for key,since,last in aware for v in (number(key),since,last)),*(NONE,)*(3*(KNOWN-len(aware))))
 
 
-def _swerve(v):
-    if v[0]!=v[0]: return None
-    x,y,facing,ready_at,observed_at,expected_at,*arrival,_,_,yields,until=v
-    return PlayerIntent((x,y),facing,observed_at,ready_at-observed_at,None if expected_at!=expected_at else expected_at,None if arrival[0]!=arrival[0] else tuple(arrival),yields=bool(yields)),until
+def _swerve(v): return None if v[0]!=v[0] else (_intended(v[:11]),v[11])
 
 
 def _made(player):
@@ -127,7 +142,7 @@ def _made(player):
         none['jump'] if p.jump is None else pack['jump'](p.jump.launched_at,p.jump.speed,p.jump.recovery,*p.jump.push,*p.jump.given,*p.jump.lean),
         none['dive'] if p.dive is None else _dive_row(p.dive),none['command'] if p.control is None else _known(_commands,p.control,_command_row),
         pack['traits'](p.height,p.mass,NONE if p.strength is None else p.strength,NONE if p.balance is None else p.balance,p.capacity['top'] if p.capacity else NONE,p.reaction,p.judgement,p.freshness,
-            p.grip,*p.turf,p.theatre,p.reading,p.bravery,p.wet,*((leap['height'],leap['agility'],leap['balance']) if leap else _spot)),
+            p.grip,*p.turf,p.theatre,p.reading,p.bravery,p.wet,*((leap['height'],leap['agility'],leap['balance'],leap.get('recovery',NONE)) if leap else (NONE,)*4)),
         none['stance'] if pose is None else pack['stance'](*pose.lean,*(v for foot in pose.feet for v in foot or (NONE,NONE)),pose.low),
         none['wants'] if p.arms==(None,None) else pack['wants'](*(v for want in p.arms for v in ((number(want.player),want.push,want.grip) if want else _spot))),
         pack['side_on'](p.side_on),none['weight'] if p.weight is None else pack['weight'](*p.weight[0],*p.weight[1:]),
@@ -158,7 +173,8 @@ def asks(what,player,*numbers):
 
 
 def _changes(style,row,out):
-    """What is not as it was, but for what the player had already: (new fields, whether its next intent is in force, or gone, whether its action is changed)."""
+    """What is not as it was, but for what the player had already: (new fields, its intent, its next, its action): each of
+    these three None if it is as it was, else a row, or b'' for none."""
     x,y,vx,vy,facing,*sway,ax,ay,tx,ty,upset_at,spin,luck=_read['moving'](out,_at['moving'].start)
     fields=dict(state=(x,y,vx,vy),facing=facing,sway=None if sway[0]!=sway[0] else tuple(sway),awaited=(ax,ay),tipping=(tx,ty),upset_at=upset_at,spin=spin,luck=luck)
     def new(part): return out[_at[part]]!=row[_at[part]]
@@ -171,18 +187,18 @@ def _changes(style,row,out):
                       aware=tuple((_keys[int(aware[n])],*aware[n+1:n+3]) for n in range(0,3*KNOWN,3) if aware[n]==aware[n]))
         if new('hurt'): part,side,*how=hurt; fields['hurt']=(('' if side!=side else 'right_' if side else 'left_')+ZONES[int(part)],*how)
         if new('swerve'): fields['swerve']=_swerve(read('swerve'))
-    if out[_does]==row[_does]: return fields,False,False,False
+    if out[_does]==row[_does]: return fields,None,None,None
     if new('jump'): v=read('jump'); fields['jump']=None if v[0]!=v[0] else Jump(*v[:3],v[3:5],v[5:9],v[9:])
     if new('dive'): v=read('dive'); fields['dive']=None if v[0]!=v[0] else _dive(v)
-    return fields,new('active'),new('pending'),new('command')
+    return fields,*(None if not new(part) else b'' if out[_at[part]]==_no[part] else out[_at[part]] for part in ('active','pending','command'))
 
 
-def _came(player,out,fields,switched,done,changed):
+def _came(player,out,fields,active,pending,control):
     """The player as a row that came of its own has it."""
     after=object.__new__(type(player)); own=after.__dict__; own.update(player.__dict__); own.update(fields)
-    if switched: own['active']=player.pending
-    if done: own['pending']=None
-    if changed: _,ready_at,*_=_read['command'](out,_at['command'].start); own['control']=None if ready_at!=ready_at else replace(player.control,ready_at=ready_at)
+    if active is not None: own['active']=player.pending if player.pending is not None and _pack['pending'](*_intent(player.pending))==active else _intended(_read['active'](active))
+    if pending is not None: own['pending']=_intended(_read['pending'](pending)) if pending else None
+    if control is not None: own['control']=_command(_read['command'](control)) if control else None
     _remember(_rows,after,out)
     return after
 

@@ -26,7 +26,7 @@ double Dive::angle(double time) const
         const double over = down < 1 ? tip*std::max(0., down)+(TOPPLED-tip)*square(std::max(0., down)) : PI/2-(PI/2-TOPPLED)*square(std::max(0., 1-(down-1)*2));
         return over*(1-up(time, .25*(1-back), 1-.5*back))-back*BOW*up(time, .2, .6)*(1-up(time, .6, 1));
     }
-    const double flight = std::min(std::max(0., time-launched_at), landing_at-launched_at), rise = slides ? std::min(recovery, slide() ? .7 : .35) : recovery;
+    const double flight = std::min(std::max(0., time-launched_at), landing_at-launched_at), rise = slides ? std::min(recovery, rising()) : recovery;
     return std::min(PI/2, flight*rotation_rate)*share((ready_at()-time)/rise);
 }
 V3 Dive::foot(Side side, V2 at, double time) const

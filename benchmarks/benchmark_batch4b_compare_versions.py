@@ -16,14 +16,12 @@ sys.path[:0] = [sys.argv[1], sys.argv[1] + '/benchmarks']    # older checkouts k
 try: import physics as pc
 except ImportError: import physics_clock as pc    # its name in older checkouts
 import ball
-from tests.swap import swap
 import benchmark_batch4b_validation as v
 origin=(50.,34.)
 def probe_run(action,speed,angle,skill):
-    worst=[0.]; orig=pc.advance_tick
-    def adv(b,players,**kw):
-        out=orig(b,players,**kw); end,upd=out[0],out[1]
-        at=kw.get('time_origin',0.)+end.elapsed
+    worst=[0.]
+    def adv(b,players,end,upd,events,origin):
+        at=origin+end.elapsed
         deepest={}
         for k,p in upd.items():
             for z in pc.body_zones(k,p,at):
@@ -31,8 +29,7 @@ def probe_run(action,speed,angle,skill):
                 if d>deepest.get(k,0.): deepest[k]=d
         touching=[d for d in deepest.values() if d>0]
         if len(touching)==1: worst[0]=max(worst[0],touching[0])
-        return out
-    with swap(pc,advance_tick=adv): r=v.run_case('uncontested',action,speed,angle,(skill,)*5)
+    with pc.watching(adv): r=v.run_case('uncontested',action,speed,angle,(skill,)*5)
     return r,worst[0]
 rows=[]
 for action,route in (('carry',4.),('dribble',8.)):

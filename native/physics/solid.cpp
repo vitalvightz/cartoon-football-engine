@@ -14,12 +14,13 @@ double Rod::along(V3 point) const
 Rod rod(V3 centre, V3 axis, double radius, double taper) { const double square = dot(axis, axis); return {centre, axis, radius, taper, square, radius+std::abs(taper)+std::sqrt(square)}; }
 
 static_assert(sizeof(Person)%sizeof(double) == 0);
-void pose(Body &body, const Player &p, double time, bool turned)
+void pose(Body &body, const Player &p, double time, bool turned, bool connected, bool acting, Body *spare)
 {
-    const Person person(p, time, true);
-    if (body.made && !std::memcmp(&person, &body.person, sizeof person)) return;
-    body.made = true; body.person = person; body.solid = solid(Posed(body.person), turned);
-    for (int i = 0; i < BONES; i++) { const Bar &b = bars(body.solid)[i]; body.rod[i] = rod(middle(b.one, b.other), .5*(b.one-b.other), b.radius, b.taper); }
+    const Person person(p, time, connected, acting); const auto same = [&](const Body &b) { return b.made && !std::memcmp(&person, &b.person, sizeof person); };
+    if (same(body)) return;
+    if (spare && same(*spare)) return std::swap(body, *spare);
+    if (acting && !p.strides()) within_reach(p, time, connected);
+    body.made = false; body.person = person; lay_out(body, turned); body.made = true;
 }
 
 // Whether it is in the air, and up as its gait has it.

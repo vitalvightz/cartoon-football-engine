@@ -36,9 +36,18 @@ constexpr bool of_half(int bone) { return bone >= 2 && bone < TRUNK_FROM; }
 constexpr int bone_of(Side side, int i) { return 2+A_HALF*side+BOOT_PARTS+i; }
 constexpr double bending(int bone) { return bone >= BONES || of_leg(bone) ? 0 : bone == 0 ? 1.8 : bone == 1 ? 1.4 : bone < TRUNK_FROM+2 && bone >= TRUNK_FROM ? .5 : 1; }
 
-struct Body { bool made = false; Person person; Solid solid; Rod rod[BONES]; };
-// The player's body at that moment; worked out again only if anything that says where it is has changed.
-void pose(Body &body, const Player &p, double time, bool turned = true);
+struct Body { bool made = false; Person person; Solid solid; int many; Rod rod[BONES]; };        // not connected: only rods, without an axis (zones.cpp: spheres)
+// The player's body at that moment; worked out again only if anything that says where it is has changed, and is not as ``spare`` has it,
+// which it then changes places with. ``acting`` off: as if it did nothing with its limbs. Throws a Trouble if it can not be.
+void pose(Body &body, const Player &p, double time, bool turned = true, bool connected = true, bool acting = true, Body *spare = nullptr);
+void lay_out(Body &body, bool turned);                  // that of its person (zones.cpp)
+void within_reach(const Player &p, double time, bool connected);        // throws one if a limb without joints of its own is swept out of reach or into the pitch
+constexpr int name_of(int bone, bool connected)         // what each is called (physics/play.hpp: named)
+{
+    if (connected) return 3*zone_of(bone)+(bone >= 2 && bone < TRUNK_FROM ? 1+side_of(bone) : 0);
+    const int part = bone ? (bone-1)%13 : 12; const Zone zones[] = {AT_FOOT, AT_FOOT, AT_SHIN, AT_SHIN, AT_THIGH, AT_THIGH, AT_ARM, AT_ARM, AT_ARM, AT_HAND, AT_TORSO, AT_TORSO, AT_CHEST};
+    return !bone ? 3*AT_HEAD : 3*zones[part]+(part < 10 ? 1+(bone-1)/13 : 0);
+}
 
 struct Given { int one, other; V3 impulse, at; int parts[2]; double turns[2]; };       // on ``one`` from ``other`` (-1: a post), and what it turns each by
 struct Speeds { double v[4]; };                         // x, y, up (off its feet), turning
@@ -63,6 +72,8 @@ struct Press {
     std::vector<Held> &holds(int a, int b);
     bool sweeps(int one, int bone, int rival) const;    // whether a leg goes with the slide that sweeps it
 };
+
+void tell(const Press &press);                          // keeps its pushes for Python to ask about (contacts.cpp)
 
 // Bars, holds and leans in with the arms (arms.cpp).
 void turns_to_bar(const Press &press, const Player &p, double &waist, double &hips);

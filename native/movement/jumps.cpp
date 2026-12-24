@@ -20,7 +20,7 @@ bool springing(const Gait &gait) { return gait.hops() && !gait.flies(); }
 // The hardest it can leave the turf, m/s, off one or two feet.
 double spring_speed(const Player &p, int feet)
 {
-    const bool known = given(p.leap.height); const Leap leap = known ? p.leap : Leap{HOP_HEIGHT, AGILITY, BALANCE};
+    const bool known = given(p.leap.height); const Leap leap = known ? p.leap : Leap{HOP_HEIGHT, AGILITY, BALANCE, NONE};
     const double *takeoff = TAKEOFF+(feet == 2 ? 0 : 3);
     return (takeoff[0]+(known ? 0 : takeoff[1]))*std::sqrt(2*GRAVITY*jump_height(leap, size(p.velocity()), given(p.top) ? p.top : 9));
 }

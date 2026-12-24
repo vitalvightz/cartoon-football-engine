@@ -22,6 +22,7 @@ struct Dive {
     bool folds() const { return slide() && trail == 0; }    // with the other folded under
     Side leading() const { return lead ? RIGHT : LEFT; }
     double ready_at() const { return landing_at+recovery; }
+    double rising() const { return slide() ? .7 : .35; }        // how long a slide takes to get up
     double settled_at() const { return falls ? landing_at+(landing_at-launched_at)/2 : landing_at; }
     double rising_at() const { return ready_at()-get_up; }
     double up(double time, double start = 0, double end = 1) const;
@@ -35,7 +36,7 @@ struct Dive {
 
 struct Sway { V2 off, turns, push; bool given() const { return ::given(off.x); } };
 struct Pose { V2 lean, feet[2]; double low; };
-struct Leap { double height, agility, balance; };
+struct Leap { double height, agility, balance, recovery; };
 enum Zone { AT_NECK, AT_HEAD, AT_TORSO, AT_CHEST, AT_FOOT, AT_SHIN, AT_THIGH, AT_ARM, AT_HAND, AT_POST };     // what a part of a body is
 struct Hurt { double part, side, hard, at; };           // part: a Zone
 // What its arms and hands do (movement/hands.py). Players know each other by number (``who``).
@@ -45,10 +46,13 @@ struct Hand { Arm arm; double who, zone, rate; V3 held; double force, since, pus
 struct Known { double who, since, last; };              // somebody it knows to be about
 constexpr int KNOWN = 24;
 enum Doing { PLAIN, HAND_SAVE, TACKLE, LEAN };          // what an action does with the rest of the body; LEAN: a BodyControl
+// What it means to do with that part (ball/contact.py: CONTACT_ACTION_ZONES, in its order).
+enum Action { KICK, FOOT_CONTROL, SOLE_CONTROL, GROUND_RECEIVE, SHIN_BLOCK, THIGH_CONTROL, DRIBBLE_TOUCH, TACKLE_CONTACT, HEADER, BRACED_HEADER, SAVES_BY_HAND, ARM_BLOCK, CHEST_CONTROL };
 constexpr int POINTS = 44;                              // a hook slide's foot has one for each 1/12 s it slides
 struct Sweep { double limb, lasts, points; };           // limb: left and right foot, left and right hand
 struct Command {
-    double kind, ready_at, end_at; V2 lean; double crouch, thigh; Sweep sweeps[2]; V3 path[POINTS];       // the first one's points, then the second's
+    double kind, ready_at, end_at; V2 lean; double crouch, thigh; Sweep sweeps[2]; double action, quality, most;       // action: an Action; most: how fast it swings
+    V3 path[POINTS];                                    // the first sweep's points, then the second's
     bool given() const { return ::given(kind); }
     bool at(double time) const { return given() && ready_at <= time && time < end_at; }
 };
