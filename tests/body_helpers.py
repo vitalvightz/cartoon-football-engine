@@ -80,6 +80,30 @@ def sprint_splits(limits, run_in, marks, connected=False, **body):
             if len(times)==len(marks): return times
 
 
+def standing(height=1.8, facing=0., reach=None, gait=None, style=None):
+    """The parts of a body that stands still, in the middle of an action that has one of
+    them, ``reach`` ('left_foot', (ahead, right, up)), so far from where it would be."""
+    from dataclasses import replace
+    from unittest.mock import patch
+    from ball import FootControl, LimbSweep
+    from body import STYLE
+    from movement import PhysicalPlayer, PlayerIntent
+    import physics as pc
+    player=pc.with_gait('p',PhysicalPlayer((20.,34.,0.,0.),facing,PlayerIntent((20.,34.),facing,0.,0.),height=height),0.)
+    player=replace(player,gait=replace(player.gait,style=STYLE,**gait or {}))
+    if reach:
+        part,by=reach; still=(0.,0.,0.)
+        player=replace(player,control=FootControl(LimbSweep(part,still,still,1.,1e3,(by,by)),0.,1.,'hand_save' if part.endswith('hand') else 'foot_control'))
+    with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True): return pc.body_zones('p',player,.5)
+
+
+def trunk_axis(zones):
+    """Unit vector up the ribs of a posed body, from the waist to the chest."""
+    waist=[z.centre for z in zones if z.zone=='torso'][1]; chest=[z.centre for z in zones if z.zone=='chest']
+    up=[sum(c[k] for c in chest)/len(chest)-waist[k] for k in range(3)]
+    return [v/math.hypot(*up) for v in up]
+
+
 def _steady(top, ticks=240):
     rows=_gait_run(top=top,target=(90.,34.),seconds=9.)
     return [r for r in rows if abs(r[1]-top)<1e-3][-ticks:]
@@ -107,12 +131,12 @@ def _support(row):
     return ('flight','single','double')[down]
 
 
-def _thigh(zones,side):
-    """[knee, hip joint] of a posed body 1.8 m tall. A thigh's bar starts further
+def _thigh(zones,side,height=1.8):
+    """[knee, hip joint] of a posed body. A thigh's bar starts further
     in than the joint it swings on, along the line between the two."""
     from body import HIP_JOINT
     tops=[_bone(zones,s+'_thigh')[1] for s in ('left','right')]; knee,top=_bone(zones,side+'_thigh')
-    middle=[(p+q)/2 for p,q in zip(*tops)]; out=HIP_JOINT*1.8/math.dist(top,middle)
+    middle=[(p+q)/2 for p,q in zip(*tops)]; out=HIP_JOINT*height/math.dist(top,middle)
     return [knee,tuple(m+out*(t-m) for t,m in zip(top,middle))]
 
 

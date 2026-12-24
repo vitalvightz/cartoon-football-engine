@@ -112,3 +112,44 @@ V2 bounded_lean(V2 lean)
     const double ahead = lean.x/((lean.x >= 0 ? 45 : 20)*PI/180), across = lean.y/(25*PI/180);
     return (1/std::max(1., std::sqrt(ahead*ahead+across*across)))*lean;
 }
+
+Limb folded_leg(V3 hip, V3 target, double upper, double lower, V2 forward, Side side)
+{
+    // Hip and knee are held within range one by one, so they change evenly wherever the foot is, beside or above the hip too.
+    const V3 to = target-hip; const V2 out = sign(side)*leftwards(forward);
+    const double away = std::clamp(std::asin(std::clamp(dot(flat(to), out)/(upper+lower), -.99, .99)), HIP_ABDUCTION[0], HIP_ABDUCTION[1]);
+    const double c = std::cos(away), s = std::sin(away);
+    double ahead = dot(flat(to), forward)/c, up = to.z/c;
+    // A foot behind the body comes no higher than the hip.
+    up = std::min(up, std::max(0., 3*ahead));
+    // Nearer the hip than a folded knee brings it, the leg folds under the body: it is moved out to there, evenly, away
+    // from a point above the hip.
+    const double folded = std::sqrt(upper*upper+lower*lower+2*upper*lower*std::cos(KNEE_FLEXION));
+    if (std::hypot(ahead, up) < folded) {
+        const double above = .9*folded, fall = up-above, length = ahead*ahead+fall*fall;
+        const double by = (std::sqrt(square(above*fall)+length*(folded*folded-above*above))-above*fall)/length;
+        ahead *= by; up = above+by*fall;
+    }
+    // A leg that bears nothing never locks its knee straight.
+    const double distance = std::max(1e-6, std::min(.995*(upper+lower), std::hypot(ahead, up)));
+    // From hanging down, forward positive; a foot above the hip is behind it.
+    double towards = std::atan2(ahead, -up);
+    if (towards > PI*150/180) towards -= TAU;
+    const double inside = std::clamp((upper*upper+distance*distance-lower*lower)/(2*upper*distance), -1., 1.);
+    const double thigh = std::clamp(towards+std::acos(inside), HIP_FLEXION[0], HIP_FLEXION[1]);
+    // The knee bends for how near the foot is, wherever the hip lets it go.
+    const double knee = std::min(KNEE_FLEXION, std::acos(std::clamp((distance*distance-upper*upper-lower*lower)/(2*upper*lower), -1., 1.)));
+    auto bone = [&](double angle, double length) { return raised((length*c*std::sin(angle))*forward+(length*s)*out, -length*c*std::cos(angle)); };
+    const V3 bent = hip+bone(thigh, upper);
+    return {bent, bent+bone(thigh-knee, lower)};
+}
+
+Tilt ankle_tilt(V3 shin, V2 forward, Side side, double level)
+{
+    const double across = cross(forward, flat(shin)), way = sign(side);
+    double pitch = -std::atan2(dot(flat(shin), forward), shin.z), roll = given(level) ? -std::asin(across/size(shin)) : -std::atan2(across, shin.z);
+    pitch += std::clamp((given(level) ? level : 0.)-pitch, -ANKLE_PLANTARFLEXION, ANKLE_DORSIFLEXION);
+    // Brockett and Chapman (2016): about 23 degrees inversion and 12 eversion.
+    roll += way*std::clamp(-way*roll, -23*PI/180, 12*PI/180);
+    return {std::clamp(pitch, -PI/2, PI/2), roll};
+}

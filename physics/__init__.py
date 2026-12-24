@@ -31,10 +31,9 @@ from .frame import PhysicalFrame
 from .falling import (
     on_bone, _in_frame, _from_frame, HIP_CENTRE, SLIDE_TRUNK, SLIDE_TUCK, SLIDE_WAIT, SLIDE_HURDLE, SLIDE_ROLL, SLIDE_HIP, SLIDE_HAND,
     SLIDE_ARM, HURDLE_FROM, HOOK_PART, HOOK_WIDE, HOOK_TURN, HOOK_DRAW, HOOK_ROOM, HOOK_SIDE, LEGS_APART, LEGS_CLOSE, LUNGE_PUSH, LIES,
-    FALLEN_SHINS, SHIN_DROP, LEG_DROP, NECK, SAVES, SAVES_CLEAR, TUCKS, TUCKED, CURLED, NURSED, nursing, lying_leg, fall_shift,
-    fall_frame, round_front, fall_arms, tucked_head, slide_turn, dive_points, limb_sizes)
+    FALLEN_SHINS, SHIN_DROP, LEG_DROP, NECK_TUCKS, SAVES, SAVES_CLEAR, TUCKS, TUCKED, CURLED, NURSED, nursing, slide_turn, limb_sizes)
 from .zones import (
-    foot_points, part_near, body_parts, _upright_body_zones, hands_led, grounded_shift, dive_zones, with_gait, gait_feet, bending, body_zones,
+    foot_points, part_near, body_parts, lying_leg, hands_led, grounded_shift, with_gait, bending, body_zones,
     closing_speed)
 from .dives import takeoff_jump, build_dive
 from .touch import RELEASE_TOLERANCE, still_touching, overlapping, still_struck, consume_deliberate, swept_bodies
@@ -67,4 +66,3 @@ from .duel import CARRY_TOUCH, trace_ground_duel
 
 # Defined elsewhere, but also reached through this package.
 from ball import DEFAULT_SURFACE, nearest_part, room, standing_contact_zones, thick
-from body import bones, connected_leg

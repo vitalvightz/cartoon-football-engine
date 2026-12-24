@@ -11,6 +11,8 @@ from unittest.mock import patch
 
 import native
 from body import leg_gives, rising_speed, steady_gait, step_gait
+from movement import PhysicalPlayer, PlayerIntent
+from physics import body_zones, with_gait
 from utils import replace
 
 
@@ -64,3 +66,29 @@ class StrideTests(unittest.TestCase):
         gait=steady_gait((20.,34.),(6.,0.),0.,1.8,.1,1.); asked=(gait,(20.025,34.),(6.,0.),0.,1.8,1.,1+1/240)
         self.assertIs(step_gait(*asked),step_gait(*asked))
         with self.assertRaisesRegex(ValueError,'Invalid stride'): step_gait(*asked[:2],(math.nan,0.),*asked[3:])
+
+
+class BodyTests(unittest.TestCase):
+    """A body is built once for all it is, and anew for whatever of that has changed."""
+    def setUp(self):
+        connected=patch('physics.settings.CONNECTED_LEG_GEOMETRY',True); connected.start(); self.addCleanup(connected.stop)
+        self.player=with_gait('a',PhysicalPlayer((20.,34.,5.,0.),0.,PlayerIntent((60.,34.),0.,0.,5.)),0.)
+
+    def test_a_body_that_has_not_changed_is_not_built_again(self):
+        body=body_zones('a',self.player,0.)
+        with patch('physics.zones._parts',side_effect=AssertionError('built again')): self.assertIs(body_zones('a',replace(self.player),0.),body)
+
+    def test_a_body_is_never_a_stale_one(self):
+        # Whatever moved it: its run, a correction, a push that bends it or a limb of its own.
+        was=body_zones('a',self.player,0.); far=lambda other,time=0.: max(math.dist(p.centre,q.centre) for p,q in zip(was,body_zones('a',other,time)))
+        hand,foot=(0.,1e-6,0.),(None,None,(0.,0.,1e-6),None)
+        for what,changed in dict(moved=dict(state=(20.000001,34.,5.,0.)),turned=dict(facing=1e-6),bent=dict(bent=(1e-6,0.)),looks=dict(gaze=(.5,.1,0.,0.)),hand=dict(aside=(hand,None,None,None)),foot=dict(aside=foot),
+                                 hurried=dict(gait=replace(self.player.gait,phase=self.player.gait.phase+1e-5))).items():
+            self.assertGreater(far(replace(self.player,**changed)),1e-8,what)
+        faster=body_zones('a',replace(self.player,state=(20.,34.,6.,0.)),0.)
+        self.assertEqual({z.velocity[0] for z in faster},{6.})
+
+    def test_a_body_that_is_nowhere_is_refused(self):
+        bad=(math.nan,0.,0.)
+        for changed in (dict(bent=bad[:2]),dict(state=(20.,34.,*bad[:2])),dict(aside=(bad,None,None,None)),dict(aside=(None,None,None,bad)),dict(aside=((math.inf,0.,0.),None,None,None))):
+            with self.assertRaises(ValueError,msg=changed): body_zones('a',replace(self.player,**changed),0.)

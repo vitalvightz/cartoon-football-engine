@@ -16,7 +16,7 @@ def limb_sweep_towards(key,player,point,zone,at,duration,speed,*,lean=(0.,0.),cr
     """Bound a triangular limb movement using existing anatomical reach."""
     if player.dive and player.dive.launched_at<=at<(player.dive.ready_at if player.dive.ground_decel else player.dive.landing_at):
         hip=(*player.position,HIP_CENTRE*player.height)
-        shift=grounded_shift(key,player,at)
+        shift=grounded_shift(player,at)
         local=(point[0]-hip[0],point[1]-hip[1],point[2]-hip[2]-shift)
         point=tuple(a+b for a,b in zip(hip,player.dive.rotate(local,at,True)))
         # A sideways hand offset may have a downward component in upright

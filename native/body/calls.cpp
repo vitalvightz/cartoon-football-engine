@@ -1,6 +1,6 @@
 // What Python asks of the stride. Every question is one row of numbers: the gait, the body's place, velocity, heading and
 // height, then what that question needs besides (``w``); NaN for whatever is not given.
-#include "body/gait.hpp"
+#include "body/upper.hpp"
 #include "constants.hpp"
 #include <cstring>
 
@@ -37,7 +37,6 @@ ASKED(contact) { const Moment m = moment(a); out[0] = m.share; out[1] = m.slowin
 ASKED(roll_ankle) { give(out, Boot(a.at, a.facing, a.height).ankle(a.w[0])); }
 ASKED(stance_pitch) { out[0] = Reach(Boot(a.at, a.facing, a.height), {a.w[0], a.w[1]}, full_leg(a.height)).pitch(a.w[2]); }
 ASKED(heel_up) { out[0] = heel_up(a.w[3], {a.w[0], a.w[1], a.w[2]}, Boot(a.at, a.facing, a.height)); }
-ASKED(foot_yaw) { out[0] = foot_yaw(a.gait, side(a.w[0]), a.facing); }
 ASKED(pelvis_drop) { out[0] = moment(a).drop(a.w[0]); }
 ASKED(foot_point) { give(out, foot_point(moment(a), side(a.w[0]))); }
 ASKED(gait_foot)
@@ -56,6 +55,11 @@ ASKED(foothold) { out[0] = foothold(moment(a), side(a.w[0]), {a.w[1], a.w[2]}, p
 ASKED(leg_gives) { out[0] = leg_gives(moment(a), side(a.w[0]), {a.w[1], a.w[2]}, a.w[3], a.w[4], a.w[5], a.w[6], point(a.w+7)); }
 ASKED(left_at) { give(out, left_at(moment(a), side(a.w[0]), a.w[1])); }
 ASKED(catch_foot) { give(out, catch_foot(a.gait, moment(a), side(a.w[0]), {a.w[1], a.w[2]}, a.w[3], given(a.w[4]) ? a.w+4 : nullptr)); }
+
+ASKED(trunk_turn) { out[0] = trunk_turn(a.gait); }
+ASKED(shoulders_turn) { out[0] = shoulders_turn(a.gait, a.height, a.w[0]); }
+ASKED(balance_arms) { balance_arms(a.gait, a.height, out); }
+ASKED(arm_swing) { Swing swing[2]; arm_swing(a.gait, a.height, swing); std::memcpy(out, swing, sizeof swing); }
 
 // Each swinging foot still on its way to where it was going to land, as a knock changes the body's velocity to ``w``.
 ASKED(knocked)
@@ -91,3 +95,24 @@ ASKED(landed_short)
     m.to(a.at-since*a.velocity).landing_aim(which, 0, aim, after);
     give(out, aim-foot.anchor+(stride ? std::max(0., 1-1/(a.w[2]*stride)) : 0.)*V2{a.w[3], a.w[4]});
 }
+
+// Of a limb or a boot by itself: ``w`` is what its Python name takes, in that order (body/limbs.py, body/boots.py).
+#define SOLVED(name) extern "C" void body_##name(const double *w, double *out)
+static V2 v2(const double *w) { return {w[0], w[1]}; }
+static V3 v3(const double *w) { return {w[0], w[1], w[2]}; }
+
+SOLVED(solve_limb) { const Limb limb = solve_limb(v3(w), v3(w+3), v3(w+6), w[9], w[10], w[11]); give(out, limb.joint); give(out+3, limb.end); }
+SOLVED(solve_leg)
+{
+    const Limb leg = solve_leg(v3(w), v3(w+3), w[6], w[7], w[8], v2(w+9), side(w[11]), v2(w+12), w[14]);
+    give(out, leg.joint); give(out+3, leg.end);
+}
+SOLVED(hip_angles) { const Angles hip = hip_angles(v3(w), v3(w+3), v2(w+6), side(w[8]), w[9]); out[0] = hip.flexion; out[1] = hip.abduction; }
+SOLVED(ankle_tilt) { const Tilt tip = ankle_tilt(v3(w), v2(w+3), side(w[5]), w[6]); out[0] = tip.pitch; out[1] = tip.roll; }
+SOLVED(bounded_lean) { give(out, bounded_lean(v2(w))); }
+SOLVED(boot)
+{
+    for (const BootPart &part : BootShape(w[0], side(w[1])).part) { give(out, part.ends[0]); give(out+3, part.ends[1]); out[6] = part.radius; out[7] = part.toe; out[8] = part.stud; out += 9; }
+}
+SOLVED(pose_boot) { pose_boot(BootShape(w[8], side(w[9])), v3(w), v2(w+3), w[5], w[6], w[7], reinterpret_cast<Bar *>(out)); }
+SOLVED(fit_boot) { fit_boot(BootShape(w[8], side(w[9])), v3(w), v2(w+3), w[5], w[6], w[7], reinterpret_cast<Bar *>(out)); }

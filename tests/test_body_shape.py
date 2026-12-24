@@ -5,17 +5,17 @@ from ball import thick
 from dataclasses import replace
 from tests import test_contacts
 from tests.body_helpers import _bone
-from tests.swap import swap
 from unittest.mock import patch
 
 
 class BodyShapeTests(unittest.TestCase):
     """The collision body is one capsule per bone, as big as the player."""
 
-    def body(self, height=1.8, mass=76.):
+    def body(self, height=1.8, mass=76., limbs=None):
         import physics as pc
         from movement import PhysicalPlayer, PlayerIntent
         player=pc.with_gait('a',PhysicalPlayer((20.,34.,0.,0.),0.,PlayerIntent((20.,34.),0.,0.,0.),height=height,mass=mass),0.)
+        if limbs: player=replace(player,gait=replace(player.gait,style=replace(player.gait.style,limbs=limbs)))
         with unittest.mock.patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
             return pc.body_zones('a',player,0.)
 
@@ -54,8 +54,7 @@ class BodyShapeTests(unittest.TestCase):
         from ball import room
         from body import SHIN_INSIDE
         import physics as pc
-        real=pc.bones
-        with swap(pc,bones=lambda zones,height,mass,limbs: real(zones,height,mass)): zones=self.body()  # the norm's limbs
+        zones=self.body(limbs=(1.,)*4)
         for side,out in (('left',1.),('right',-1.)):
             shin,=(z for z in zones if z.zone==side+'_shin')
             low,top=pc.on_bone(shin,-1.),pc.on_bone(shin,1.); low=(low[0],low[1]+out*SHIN_INSIDE*1.8,low[2])
@@ -73,8 +72,7 @@ class BodyShapeTests(unittest.TestCase):
     def test_a_thigh_narrows_evenly_to_the_knee(self):
         from ball import room
         import physics as pc
-        real=pc.bones
-        with swap(pc,bones=lambda zones,height,mass,limbs: real(zones,height,mass)): zones=self.body()  # the norm's limbs
+        zones=self.body(limbs=(1.,)*4)
         thigh,=(z for z in zones if z.zone=='left_thigh'); shin,=(z for z in zones if z.zone=='left_shin')
         knee,hip=pc.on_bone(thigh,-1.),pc.on_bone(thigh,1.); long=math.dist(knee,hip)
         def girth(share):
@@ -87,8 +85,7 @@ class BodyShapeTests(unittest.TestCase):
 
     def test_a_forearm_narrows_evenly_to_the_wrist(self):
         import physics as pc
-        real=pc.bones
-        with swap(pc,bones=lambda zones,height,mass,limbs: real(zones,height,mass)): zones=self.body()  # the norm's limbs
+        zones=self.body(limbs=(1.,)*4)
         upper,fore=(z for z in zones if z.zone=='left_arm')
         # Professionals' forearms are 27.2 cm round, a quarter of the way down, and their wrists 16.8 (JSMT 2019).
         self.assertAlmostEqual(math.tau*pc.thick(fore,.5),.272,delta=.01); self.assertAlmostEqual(math.tau*pc.thick(fore,-.9),.168,delta=.01)

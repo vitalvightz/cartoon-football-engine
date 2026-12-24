@@ -230,7 +230,7 @@ class HandTests(unittest.TestCase):
 
     def test_a_brave_jumper_leans_into_the_rival_beside_him(self):
         import physics as pc
-        from body import trunk_axis
+        from tests.body_helpers import trunk_axis
         from movement import Jump
         t=test_contacts.PlayerContactTests()
         def lean(bravery,at=.8,**more):

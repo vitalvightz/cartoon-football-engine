@@ -548,7 +548,8 @@ acceptable as a final state.
     ground: .42 m against .51. Same cause: in one or two of the starts the opponent arrives
     while the shielder's back foot is in the air. It looks plausible but costs the shielder
     ground, so it is a real weakness, not a rounding matter.
-  - A held player is slowed: .915 m against .904. One centimetre over 1.6 s, not visible.
+  - A held player is slowed: .915 or .922 m (either, by a billionth of a metre at the start)
+    against .904. One or two centimetres over 1.6 s, not visible.
   - A shove from a set-back leg: B4 above.
   - A shuffling foot swings at 20.6 m/s against 20 for a tick: not visible.
 - **A foot rolling up to push off slides 1.3 mm in one tick, against 1.2** (2026-12-24, with the

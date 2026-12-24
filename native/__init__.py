@@ -2,14 +2,23 @@
 
 maths.hpp              Small vector and smoothing helpers.
 body/limbs.cpp         Placing arms and legs: joint solving within anatomical limits.
+body/boots.cpp         Boots: their parts, how they bend and how they rest on the turf.
 body/gait.hpp          A player's stride: its state, and what every part of the stride asks of it (Moment).
 body/stride.cpp        Stride numbers from speed, the lean and pelvis that go with them, and where feet are set down.
 body/stance.cpp        The leg on the ground, springing off it, and the path of a foot through the air.
 body/rise.cpp          How the body rises and drops through a step.
 body/landing.cpp       Bringing a foot down, and adjusting a step in progress.
 body/gait.cpp          One tick of walking or running, and what planted feet hold.
-body/calls.cpp         What Python asks of the stride.
+body/upper.hpp         Trunk, arms and hands, and the solid body round all the bones:
+body/trunk.cpp         how trunk, shoulders and pelvis lean and turn,
+body/arms.cpp          arms that swing, balance, hold off or reach,
+body/hands.cpp         hands and wrists,
+body/shape.cpp         and how thick it all is.
+body/calls.cpp         What Python asks of the stride and of single joints.
 movement/stepping.cpp  Running, turning and stopping; predicting where a player can get to.
+physics/person.hpp     All of a player that says where its body is.
+physics/falling.cpp    Body shape while falling, sliding and lying.
+physics/zones.cpp      A player's collision parts at a moment.
 
 Folders and files are named like the Python that calls them. Constants stay in
 Python, listed in CONSTANTS, and reach the C++ as constants.hpp."""
@@ -28,6 +37,7 @@ HERE=Path(__file__).parent
 CONSTANTS={
     'utils':('GRAVITY',),
     'movement':('SPEED_EPSILON','STEP_TIME','BACK_ACCEL_SHARE','MONITOR_MARGIN'),
+    'movement.dive':('FALL_DROP','TOPPLED','ARM_SAVE','BOW','SWINGS_ON'),
     'body':(
         'ANKLE HIP THIGH SHIN HIP_JOINT HIP_FLEXION HIP_ABDUCTION KNEE_FLEXION SHOULDER_FLEXION ELBOW_FLEXION ANKLE_DORSIFLEXION REACH_AHEAD HIP_ROTATION '
         'HEEL_LIFTS FOOT BALL_BREADTH ANKLE_FROM_HEEL FIRST_MTP BOOT_SOLE BOOT_UPPER '
@@ -36,19 +46,30 @@ CONSTANTS={
         'SPRING_TRAVEL WALKS_IN WALK_SWING RUN_SWING SPRINT_SWING RUN_PUSH LEAN_TIME LEAN_STIFFNESS CHEST_TIME TRUNK_LEAD PELVIS_TURN PELVIS_LIST '
         'FEET_STANDING FEET_LINE STANCE_NARROWEST LOWEST_HIPS STANCE_WIDEST CROSSED_WIDEST HEEL_RISE SWING_ANKLE STANCE_KNEE TOE_OFF_THIGH TOE_OFF_SPEED '
         'HOP_FOLDS JUMP_ANKLE JUMP_TUCK SPRINGS SPRING_DIP LEG_FORCE TOE_IN SWING_HEIGHT LANDING_SPEED CROSS_SPEED FOOT_FLAT LOADING_RESPONSE DESCENT '
-        'VAULT_RATE VAULT_SPEED MAX_FLIGHT SOFT_DROP SWING_CORRECTION SWING_HURRY HEEL_LOWERS JOINT_HOLD KNEE_LIGAMENTS STRETCHED SOLE_SPOTS SLANTS').split()}
+        'VAULT_RATE VAULT_SPEED MAX_FLIGHT SOFT_DROP SWING_CORRECTION SWING_HURRY HEEL_LOWERS JOINT_HOLD KNEE_LIGAMENTS STRETCHED SOLE_SPOTS SLANTS').split(),
+    'body.anatomy':(
+        'SHOULDER UPPER_ARM FOREARM ANKLE_PLANTARFLEXION SHOULDER_ABDUCTION ARM_SPHERE LAYOUT_SHOULDER SHOULDER_JOINT AVERAGE_BUILD AVERAGE_STATURE SLIMMER THICK GIRTH '
+        'THIGH_TAPER SHIN_TAPER UPPER_TAPER FORE_TAPER TRUNK_LEVELS SKULL SHIN_INSIDE TOE_EXTENSION TOE_ROOM STUDS STUD_TIP').split(),
+    'body.boots':('BOOT_BARS','BOOT_STUDS'),
+    'body.trunk':'TRUNK_ROTATION SHOULDERS_SWING SPINE_TWIST LOW_TWIST BACK_BENDS NECK_TURN NECK_EASY NECK_LEVELS'.split(),
+    'body.arms':'BALANCE_ARM THROWN_ARMS ARMS_BACK AIR_SWING AIR_SPEED FULL_SPIN'.split(),
+    'body.shape':('OUT_FRONT','ELBOW_HANGS'),
+    'body.hands':'HAND_LENGTH KNUCKLES FINGERS CURLS WRIST_OFF'.split(),
+    'physics.falling':(
+        'HIP_CENTRE SLIDE_TRUNK SLIDE_TUCK SLIDE_HURDLE SLIDE_ROLL SLIDE_HIP SLIDE_HAND SLIDE_ARM LEGS_APART LEGS_CLOSE LIES FALLEN_SHINS SHIN_DROP LEG_DROP NECK_TUCKS '
+        'SAVES SAVES_CLEAR TUCKS TUCKED CURLED NURSED').split()}
 FLAGS=('-std=c++17','-O3','-flto','-shared','-fPIC','-fno-math-errno','-fno-trapping-math','-Wall','-Wextra','-Werror')
 
 
 def _figures():
-    """The constants as C++: a number, or a row of them for a tuple, or for a table of tuples one after another."""
+    """The constants as C++: a number, or for a tuple or a table all the numbers in it, one after another."""
+    def flat(value): return [v for part in value for v in flat(part)] if isinstance(value,(tuple,list)) else flat(tuple(value.values())) if isinstance(value,dict) else [value]
     lines=[]
     for package,names in CONSTANTS.items():
         for name in names:
             value=getattr(importlib.import_module(package),name)
-            if isinstance(value,dict): value=[v for row in value.values() for v in row]
             row=not isinstance(value,(int,float))
-            text=','.join(float(v).hex() for v in (value if row else (value,)))
+            text=','.join(float(v).hex() for v in flat(value))
             lines.append(f'constexpr double {name}[]={{{text}}};\n' if row else f'constexpr double {name}={text};\n')
     return ''.join(lines)
 
@@ -76,5 +97,6 @@ def build(here=HERE):
 @functools.lru_cache(maxsize=1)
 def library():
     made=ctypes.CDLL(str(build()))
-    made.movement_facing.restype=ctypes.c_double
+    made.movement_facing.restype=made.physics_grounded_shift.restype=ctypes.c_double
+    made.physics_body.restype=ctypes.c_bool
     return made

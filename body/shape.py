@@ -1,10 +1,8 @@
 """The solid body: collision shapes, mass, and how hard each spot is."""
 import functools
 import math
-from .maths import _bar, _cross, _smooth, _square, _unit
-from .anatomy import (
-    AVERAGE_BUILD, AVERAGE_STATURE, FOOT, FOREARM_WITH_ARM, FORE_TAPER, GIRTH, LIMB_SPREAD, SHIN_INSIDE, SHIN_TAPER, SKULL, SLIMMER,
-    THICK, THIGH_TAPER, TRUNK_LEVELS, UPPER_TAPER)
+from .maths import _cross, _smooth, _square, _unit
+from .anatomy import AVERAGE_BUILD, AVERAGE_STATURE, FOOT, FOREARM_WITH_ARM, GIRTH, LIMB_SPREAD, SHIN_INSIDE, SLIMMER, THICK
 from .limbs import arm_joints
 from .hands import forearm_frame
 
@@ -35,55 +33,6 @@ def shin_inside(side, knee, ankle, boot, height):
     up = _unit(tuple(k-a for k,a in zip(knee, ankle)))
     toes = max((tuple(c-a for c,a in zip(z.centre, ankle)) for z in boot), key=lambda v: sum(x*x for x in v))
     return tuple(SHIN_INSIDE*height*(1 if side == 'right' else -1)*v for v in _cross(up, _unit(_square(toes, up))))
-
-
-def bones(zones, height, mass, limbs=(1.,)*4):
-    """A posed body's collision parts: a capsule round each bone, across the
-    body for the trunk's, as thick as its owner is. Boots keep their own
-    parts; a hand is its wrist until ``with_hands``."""
-    from utils import replace
-    size = build(height, mass, limbs); by = {}
-    for z in zones: by.setdefault(z.zone, []).append(z)
-    out = []
-    def bone(like, upper, lower, part, zone=None, taper=0.):
-        out.append(_bar(like, upper, lower, size[part][0], zone, taper*size[part][0]))
-    arms = {side: arm_joints(zones, side) for side in ('left', 'right')}
-    left, right = arms['left'][0], arms['right'][0]
-    throat = tuple((a+b)/2 for a,b in zip(left, right))
-    skull = by['head'][0]; up = tuple(h-t for h,t in zip(skull.centre, throat)); long = math.hypot(*up)
-    # Its crown is where the player's height is measured to.
-    middle = tuple(c+((1-SKULL-.94)*height-size['head'][0])*u/long for c,u in zip(skull.centre, up))
-    bone(skull, *(tuple(c+s*SKULL*height*u/long for c,u in zip(middle, up)) for s in (1, -1)), 'head')
-    bone(skull, middle, throat, 'neck', 'neck')
-    # The layout's spheres lie at these shares of the bone from its lower end.
-    def ends(side, part, low, high):
-        a, b = (z.centre for z in by[side+'_'+part])
-        return [tuple(x+(share-low)/(high-low)*(y-x) for x,y in zip(a, b)) for share in (1., 0.)]
-    thighs = {side: ends(side, 'thigh', .18, .61) for side in ('left', 'right')}
-    # At the hip a thigh is deeper than wide: as a round bar it lies further in,
-    # so that it stands out no wider than the pelvis.
-    hips = thighs['left'][0], thighs['right'][0]; apart = math.dist(*hips)
-    in_ = max(0., apart/2+(1+THIGH_TAPER)*size['thigh'][0]-sum(size['pelvis']))/apart
-    for (hip, other),side in zip((hips, hips[::-1]), thighs): thighs[side][0] = tuple(a+in_*(b-a) for a,b in zip(hip, other))
-    for side in ('left', 'right'):
-        out.extend(by[side+'_foot'])
-        top, end = ends(side, 'shin', .35, .78)
-        bone(by[side+'_shin'][0], top, tuple(e+i for e,i in zip(end, shin_inside(side, top, end, by[side+'_foot'], height))), 'shin', taper=SHIN_TAPER)
-        bone(by[side+'_thigh'][0], *thighs[side], 'thigh', taper=THIGH_TAPER)
-        shoulder, elbow, wrist = arms[side]
-        bone(by[side+'_arm'][0], shoulder, elbow, 'upper', taper=UPPER_TAPER)
-        bone(by[side+'_arm'][0], elbow, wrist, 'fore', taper=FORE_TAPER)
-        out.extend(replace(z, radius=size['hand'][0]) for z in by[side+'_hand'])
-    # From the hips up, between the three pairs the layout gives the trunk.
-    torso, chest = [z.centre for z in by['torso']], [z.centre for z in by['chest']]
-    levels = ((.55, torso[0], torso[2]), (.65, torso[1], torso[3]), (.76, *chest))
-    for level,at in TRUNK_LEVELS.items():
-        (low, *a), (high, *b) = levels[:2] if at < .65 else levels[1:]
-        ends = [tuple(x+(at-low)/(high-low)*(y-x) for x,y in zip(p, q)) for p,q in zip(a, b)]
-        apart = math.dist(*ends); wide = size[level][1]/apart
-        bone(by['torso' if at < .65 else 'chest'][0], *(tuple((x+y)/2+s*wide*(x-y) for x,y in zip(*ends)) for s in (1, -1)), level)
-    bone(by['chest'][0], left, right, 'shoulders')
-    return tuple(out)
 
 
 # Each part's share of the mass, how far down it its centre lies, and its radii of

@@ -190,6 +190,36 @@ With both gone, eight starts a billionth to a ten-millionth of a metre apart end
 
 **Tests.** The five written down before fail as they did, by the same amounts. New: `test_planted_feet_roll_without_sliding`, 1.30 mm in one tick against 1.2; Python itself gives 0.64 to 1.30 when its start is nudged (see "Open failures" in the testing standard).
 
+## What phase 6b found (24 December 2026)
+
+Bodies are built in `native/body/` (trunk, arms, hands, boots, shape) and `native/physics/` (`zones.cpp`, `falling.cpp`). `body/` with `physics/zones.py` and `falling.py` went from 3,050 lines to 2,040, for 1,250 of C++. The Python that built bodies is deleted.
+
+**Measured before moving it.** Building bodies took 75% of a passage's time, at 1.3 to 1.4 ms each. About 112 parts were made for the 37 a body has, and 32 to 45% of the bodies were exact repeats of one just built.
+
+**What is no longer done.** A body is built once for each state: everything that says where it is goes to C++ as one row of numbers, and that row is also what the finished body is remembered by. So a body that a tick, a push or a correction has moved is always a new one, and one that has not is never built twice. No part is made only to be replaced, and a leg is solved a second time only if its boot tips.
+
+| | Before (6a) | After |
+|---|---|---|
+| A new body | 1,300 µs | 46 µs: C++ 4.5, packing 11, making 37 Python objects 23 |
+| The same body again | 1,300 µs | 3.4 µs |
+| Bodies' share of a passage | 75% | 14% |
+
+**Looks and wrists only.** About 60% of the new bodies differ from the player's last one only in gaze or wrists. Keeping their legs was tried: 2% faster in a crowd, 4% in contact. In C++ a whole body costs 4.5 µs, so all it saves is Python objects, which go in 6d. Not kept.
+
+**Accuracy.**
+
+- 7,280 recorded bodies (running, jumping, falling, sliding, saving): at most 0.0003 mm from the Python's.
+- 1 of 2,199 single ticks is over the limit, by position only: 3.9 mm in `shield_run_in`. Every one of the 1,188 bodies in that tick agrees to 0.00001 mm. The step that keeps bodies out of each other sits on a knife edge there: moved by a ten-billionth of a millimetre, Python's own answer changes by 4.9 mm in the middle case and up to 112; C++ by 4.9 and 115. The limit stands.
+- Left alone for a second, 8 of 64 movements are over, by up to 91 mm and 0.51 km/h, no more than Python's own drift. 1 of 400 forecasts is over, as before.
+- Outcomes over 12 starts, all 22 scenes: 0 of 205 figures over the limit.
+- Memory checks: clean.
+
+**Tests.** 185 run, 178 pass. The seven that fail are the known ones: five from before (contact and shuffling), the planted foot of 6a, and the carry from standing at skill 55 (ball control, paused). The held player's miss is .922 m in this engine and .915 in Python; started a billionth of a metre to one side, both give either. Tests that called the inner Python functions now measure the finished body. A number that is not a number is refused, as before.
+
+**Where the time goes now** (`midfield_possession`): players against players 54%, of which arms, hands and wrists are the largest part; a player's own tick 30%; building bodies 14%; asking the stride small questions 13%, nearly all of it on the way in and out of Python. 6c and 6d take these.
+
+**For phase 9:** `variants.py` in `tools/body_audit/` stopped working before the migration, and with it `vd`, `cycles`, `matrix`, `motion` and `cause`. They compared old ways of placing a leg. Delete them.
+
 ## Phases 6 to 9
 
 - **Each lettered part of 6 and 7** is its own branch and passes the one-step and one-movement checks, the tests for its topic and a run with memory checks on. A scene over 10% slower means stopping to say what that buys.
@@ -200,7 +230,7 @@ With both gone, eight starts a billionth to a ten-millionth of a metre apart end
 
 ## What to expect
 
-**A full-body match, today: about 25 hours on one core.** Passages cost 16.7 to 17.4 CPU seconds for each second played, with contact and decisions. Ten minutes on four cores is 2,400 CPU seconds, so everything together has to become about 40 times cheaper, *and* the four cores have to be kept busy. Forecasts became 47 times cheaper once a whole one was a single call, so the target is within reach but not shown: contact and planning are more tangled than forecasts. **Estimate:** 10 to 30 minutes a match after phase 7, less if bodies are built once a tick. Phase 6b gives the next real evidence.
+**A full-body match, today: about 25 hours on one core.** Passages cost 16.7 to 17.4 CPU seconds for each second played, with contact and decisions. Ten minutes on four cores is 2,400 CPU seconds, so everything together has to become about 40 times cheaper, *and* the four cores have to be kept busy. Forecasts became 47 times cheaper once a whole one was a single call, so the target is within reach but not shown: contact and planning are more tangled than forecasts. **After 6b:** 3.7 and 5.4 CPU seconds for each second played, or about 7 hours a match on one core. **Estimate:** 10 to 30 minutes a match after phase 7.
 
 Hardly any of it shows before phase 7, when the loop itself moves: until then each player and tick still goes in and out of Python.
 
@@ -235,3 +265,4 @@ Both add a line to `native/__init__.py` (`CONSTANTS`), the only file they share.
 | 4 (baseline) | 24 Dec 2026 | `8507d9d` | 51.9 | 60.2 | 682 + 644 (`deep_build_up` and `midfield_possession`, seed 1) | 0 | 0 | 1 of 205 (A against B) |
 | 5 | 24 Dec 2026 | phase 5 | 55.6 (Python the same day 56.0) | 61.8 (61.5) | 419 + 276, against 496 + 460 side by side; they end at other moments | 0 | 7 of 64, 1 of 400 forecasts: see phase 5 | 0 of 45, six scenes |
 | 6a | 24 Dec 2026 | phase 6a | 32.8 (phase 5 the same day 52.2) | 48.7 (60.4) | 348 + 350, measured while tests ran alongside | 0 | 8 of 64, 1 of 400 forecasts: see phase 6a | not run: the movement is phase 5's; six scenes again after 6b |
+| 6b | 24 Dec 2026 | phase 6b | 10.1 (6a the same day 31.4) | 16.5 (39.9) | 151 + 102, against 314 + 324 side by side; they end at 28.0 and 27.1 s, against 27.1 and 27.1 | 1, on a knife edge: see phase 6b | 8 of 64, 1 of 400 forecasts | 0 of 205, all scenes |

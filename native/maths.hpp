@@ -51,3 +51,11 @@ inline Settling settle(double offset, double rate, double dt, double w)
     const double decay = std::exp(-w*dt), push = rate+w*offset;
     return {(offset+push*dt)*decay, (rate-w*push*dt)*decay};
 }
+
+inline V3 operator-(V3 a) { return {-a.x, -a.y, -a.z}; }
+inline V3 cross(V3 a, V3 b) { return {a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x}; }
+inline V3 unit(V3 a) { return (1/size(a))*a; }
+inline V3 across(V3 a, V3 along) { return a-dot(a, along)*along; }       // what of it goes square to a unit vector
+inline double apart(V3 a, V3 b) { return size(b-a); }
+inline V3 middle(V3 a, V3 b) { return .5*(a+b); }
+inline V3 between(V3 a, V3 b, double share) { return a+share*(b-a); }

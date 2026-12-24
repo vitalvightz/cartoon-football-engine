@@ -19,3 +19,9 @@ double reach_behind(double depth, double upper, double lower);
 // Which way a knee points: over the boot, as far as the hip turns.
 V2 knee_way(V2 forward, V2 foot_forward);
 V2 bounded_lean(V2 lean);
+// Knee and ankle of the leg of a body off its feet, as near ``target`` as hip and knee bend.
+Limb folded_leg(V3 hip, V3 target, double upper, double lower, V2 forward, Side side);
+
+struct Tilt { double pitch, roll; };
+// How a boot tips with its shin once the ankle has bent as far as it goes. Off its feet (``level``: the turf's pitch to it) a shin points anywhere.
+Tilt ankle_tilt(V3 shin, V2 forward, Side side, double level = NONE);

@@ -5,15 +5,6 @@ from .trunk import _ask
 # A step opens the hip out as far as it turns, but toes a foot in less: past
 # about this the knee swings across the other leg (estimate).
 TOE_IN = math.radians(30)
-
-
-def foot_yaw(gait, side, facing):
-    """Heading of one boot: held while planted, turned with the swing."""
-    foot = getattr(gait, side)
-    if foot.lift is None: return facing if foot.yaw is None else foot.yaw
-    return _ask('foot_yaw', gait, (0., 0.), (0., 0.), facing, 1., side == 'right')[0]
-
-
 # A swinging foot rises about a tenth of the stride (an estimate) and meets
 # the turf coming down at a quarter of the running speed: sprinters' feet
 # land at 2.0-2.5 m/s vertically at 9-10 m/s (Nemtsev; PMC8580521).

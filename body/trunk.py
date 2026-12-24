@@ -1,17 +1,12 @@
 """The gait state, and lean and turn of trunk, spine and pelvis."""
-import ctypes
 import functools
 import math
 import struct
 from dataclasses import dataclass, fields
-from native import library
-from utils import GRAVITY, replace
-from .maths import _frame, _square, _unit
-from .anatomy import SHOULDER
-from .limbs import trunk_axis
-from .stride import MAX_SWING, _on_the_spot
+from utils import replace
+from .maths import _answer, _asks
+from .stride import MAX_SWING
 from .style import Foot, STYLE, Style
-from .arms import arm_swing
 
 @dataclass(frozen=True)
 class Gait:
@@ -75,7 +70,6 @@ class Gait:
 GAIT, ASKED = struct.Struct('141d'), struct.Struct('30d')
 NONE = math.nan
 _nothing = {n: (NONE,)*n for n in (2, 3, 4)}
-_answer = (ctypes.c_double*145)()
 _rows, _worked = {}, {}      # gaits as rows, by identity; the gaits that came of what was asked
 
 
@@ -90,7 +84,7 @@ def _foot_row(f):
     return (*f.anchor, lift, land, yaw, landed, pitch, bend, eased, caught, *f.astray, *f.astray_rate, *f.aside, *(f.slip or _nothing[4]), f.heel)
 
 
-def _row(gait):
+def gait_row(gait):
     """The gait as numbers; the same gait is asked about again and again."""
     known = _rows.get(id(gait))
     if known is not None and known[0] is gait: return known[1]
@@ -130,13 +124,12 @@ def _gait(row, style):
 
 
 def _asked(gait, position, velocity, facing, height, besides):
-    return _row(gait)+ASKED.pack(*position, *velocity, facing, height, *(NONE if v is None else v for v in besides), *(NONE,)*(24-len(besides)))
+    return gait_row(gait)+ASKED.pack(*position, *velocity, facing, height, *(NONE if v is None else v for v in besides), *(NONE,)*(24-len(besides)))
 
 
 def _ask(what, gait, position, velocity, facing, height, *besides):
     """Ask the C++ ``what`` (native/body/calls.cpp) of the gait of a body there. The numbers of its answer are in ``_answer``."""
-    getattr(library(), 'body_'+what)(_asked(gait, position, velocity, facing, height, besides), _answer)
-    return _answer
+    return _asks(what, _asked(gait, position, velocity, facing, height, besides))
 
 
 def _next(what, gait, position, velocity, facing, height, *besides):
@@ -145,7 +138,7 @@ def _next(what, gait, position, velocity, facing, height, *besides):
     asked = _asked(gait, position, velocity, facing, height, besides); known = _worked.get((what, asked))
     if known is None:
         if len(_worked) > 4096: _worked.clear()
-        getattr(library(), 'body_'+what)(asked, _answer)
+        _asks(what, asked)
         same = bytes(_answer)[:GAIT.size] == asked[:GAIT.size]
         known = _worked[what, asked] = None if same else _gait(_answer, gait.style), tuple(_answer[GAIT.size//8:])
     return known[0] or gait, known[1]
@@ -155,6 +148,11 @@ def _next(what, gait, position, velocity, facing, height, *besides):
 def _standing(style=STYLE, lean=(0., 0.)):
     """A gait of that style and no more, to ask what hangs on neither feet nor phase."""
     return Gait(0., Foot((0., 0.)), Foot((0., 0.)), lean=lean, style=style)
+
+
+def _ask_upper(what, gait, height=0., *besides):
+    """Of its trunk and arms, wherever the body is and faces."""
+    return _ask(what, gait, (0., 0.), gait.velocity, 0., height, *besides)
 
 
 # The trunk follows a change of acceleration within about a step. It has
@@ -168,12 +166,6 @@ LEAN_STIFFNESS = 2.146/LEAN_TIME        # rad/s: 1-(1+x)e^-x = .63 at x = 2.146
 # about 20 (PMC8766617), where round a curve the whole body leans as one. The
 # time it takes is an estimate, longer than a cut's one contact of about .3 s.
 CHEST_TIME = .5
-
-
-def trunk_tilt(gait):
-    """The trunk's own lean (forward, right), with the posture held by choice."""
-    ahead, right = (a+b for a,b in zip(gait.lean, gait.posture))
-    return ahead, right+gait.chest[1]-gait.chest[0]
 
 
 # The trunk turns into a curve ahead of the hips, towards where the body is
@@ -203,60 +195,12 @@ NECK_LOOKS, NECK_LEVELS = (math.radians(-45), math.radians(45)), .5
 def shoulders_turn(gait, height, look=0.):
     """How far the ribs and shoulders face to the left of the hips' heading:
     with a turn, with the arms, and to help the neck to ``look`` that far round."""
-    arms = arm_swing(gait, height)
-    helps = math.copysign(max(0., abs(look)-NECK_EASY), look)
-    turn = trunk_turn(gait)-SHOULDERS_SWING*(arms['left'][0]-arms['right'][0])/2+helps
-    return max(-SPINE_TWIST, min(SPINE_TWIST, max(look-NECK_TURN, min(look+NECK_TURN, turn))))
-
-
-def spine(zones, height, facing, pelvis, turn, bend, gaze, upright=1.):
-    """A leaning layout's trunk bent and twisted between its joints: the pelvis
-    lies across the hips (its ``pelvis`` rotation and list), the ribs ``turn`` about
-    their own line, the back rounds by its share of the ``bend`` forward from
-    the hips, and the neck holds the head up and to its ``gaze`` (heading, down)."""
-    from utils import replace
-    forward, left = ((*v, 0.) for v in _frame(facing))
-    torso = [z.centre for z in zones if z.zone == 'torso']
-    hips = tuple((a+b)/2 for a,b in zip(torso[0], torso[2])); up = trunk_axis(zones)
-    back = _unit(_square(tuple(-f for f in forward), up))
-    # Hips and neck stay on the line it leans along; between, the low back
-    # bends evenly up to the ribs, which are straight.
-    ribs, neck = .10, SHOULDER+.01-.55
-    bow = BACK_BENDS/(1-BACK_BENDS/2)*bend/2*ribs*(1-ribs/neck)*height
-    turned, tilted = pelvis
-    across = tuple(math.cos(tilted)*(math.cos(turned)*l+math.sin(turned)*f)+math.sin(tilted)*u for l,f,u in zip(left, forward, (0., 0., 1.)))
-    def moved(z, at, share):
-        v = tuple(a-b for a,b in zip(z.centre, hips)); high = sum(a*b for a,b in zip(v, up))
-        flat = tuple(a-high*u for a,u in zip(v, up)); c, s = math.cos(share*turn), math.sin(share*turn)
-        side = (up[1]*flat[2]-up[2]*flat[1], up[2]*flat[0]-up[0]*flat[2], up[0]*flat[1]-up[1]*flat[0])
-        out = bow*max(0., (neck-at)/(neck-ribs))
-        return replace(z, centre=tuple(h+high*u+c*f+s*q+out*b for h,u,f,q,b in zip(hips, up, flat, side, back)))
-    out, seen = [], 0
-    for z in zones:
-        if z.zone == 'torso':
-            low = seen%2 == 0; seen += 1
-            if low:
-                wide = math.dist(torso[0], torso[2])/2*(1 if seen < 3 else -1)
-                z = replace(z, centre=tuple(h+wide*a for h,a in zip(hips, across)))
-            else: z = moved(z, ribs, LOW_TWIST)
-        elif z.zone == 'chest': z = moved(z, .21, 1.)
-        elif z.zone.endswith(('_arm', '_hand')): z = moved(z, .22, 1.)
-        out.append(z)
-    joint = tuple(h+neck*height*u for h,u in zip(hips, up)); line = trunk_axis(out)
-    line = _unit(tuple(a+upright*NECK_LEVELS*(b-a) for a,b in zip(line, (0., 0., 1.))))
-    heading, down = gaze
-    # (the skull nods on top of the neck: half of it moves the head.)
-    ahead = _unit(_square((math.cos(heading), math.sin(heading), 0.), line)); c, s = math.cos(upright*down/2), math.sin(upright*down/2)
-    return tuple(replace(z, centre=tuple(j+math.dist(z.centre, joint)*(c*a+s*b) for j,a,b in zip(joint, line, ahead)))
-                 if z.zone == 'head' else z for z in out)
+    return _ask_upper('shoulders_turn', gait, height, look)[0]
 
 
 def trunk_turn(gait):
     """Trunk yaw relative to the hips, positive to the left."""
-    across = -math.tan(gait.lean[1])*GRAVITY    # sideways acceleration, to the left
-    speed = math.hypot(*gait.velocity)
-    rate = across/max(1., speed)+_on_the_spot(speed)*gait.spin
-    return max(-TRUNK_ROTATION, min(TRUNK_ROTATION, TRUNK_LEAD*rate+gait.guard))
+    return _ask_upper('trunk_turn', gait)[0]
 
 
 # The pelvis turns with the legs (Saunders' determinants of gait): the hip
@@ -268,8 +212,3 @@ PELVIS_TURN = tuple(map(math.radians, (4, 8)))
 # It also tilts (list): the hip over the stance leg rides higher than the
 # swinging side, most at mid-stance, about 5° walking and 7° running.
 PELVIS_LIST = tuple(map(math.radians, (5, 7)))
-
-
-def current_pelvis(gait, speed, height):
-    """The pelvis (rotation, list) the gait carries now, each positive with the left hip forward or up."""
-    return tuple(_ask('pelvis', gait, (0., 0.), (speed, 0.), 0., height)[:2])

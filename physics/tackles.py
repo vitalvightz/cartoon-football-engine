@@ -104,7 +104,7 @@ def plan_slide(ball,player,key,direction,*,action,quality,delay,duration,limits,
                   tuck=clamp((left-HURDLE_FROM[0])/(HURDLE_FROM[1]-HURDLE_FROM[0]),0.,1.),**pose)
         # The hips drop to the turf no faster than they would fall, from
         # as fast as the stride was lifting them.
-        fall=-grounded_shift(key,replace(entry,dive=down,jump=None),launch+1.)
+        fall=-grounded_shift(replace(entry,dive=down,jump=None),launch+1.)
         up=leap+(entry.gait.rise[1] if entry.gait.rise is not None else 0.)
         lower=(up+math.sqrt(up*up+2*GRAVITY*fall))/GRAVITY
         stops=max(duration,run/decel)

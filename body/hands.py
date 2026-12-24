@@ -129,21 +129,6 @@ def move_wrist(wrist, joints, side, height, forward, wants, dt):
     return replace(wrist, bend=now, way=way, rate=_square(rate, way), goes=goes, **kept)
 
 
-def with_hands(zones, height, forward, wrists):
-    """The body with its hands: each a bone from its wrist to as far as its
-    fingers go, held as its ``Wrist`` says and never through the turf."""
-    from utils import replace
-    out = []
-    for z in zones:
-        side, _, part = z.zone.partition('_')
-        if part != 'hand': out.append(z); continue
-        joints = arm_joints(zones, side); wrist = wrists[side == 'right']
-        long = hand_reach(wrist.curl)*height-z.radius
-        way = _off_turf(_hand_way(forearm_frame(joints, side, forward, wrist.twist), wrist.bend), joints[2], height, z.radius, long, forward)
-        out.append(replace(z, centre=tuple(w+long/2*v for w,v in zip(joints[2], way)), axis=tuple(-long/2*v for v in way)))
-    return tuple(out)
-
-
 def fingers(zones, side, height, forward, curl, twist=0., fan=0., spread=0.):
     """A posed hand's thumb and four fingers, each its joints from knuckle to
     tip, each finger curled ``fan`` more than the one before (at rest)."""

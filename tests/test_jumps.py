@@ -140,7 +140,7 @@ class JumpTests(unittest.TestCase):
     def _pushed_off(self, push, speed=0., **player):
         """(time, player, trunk's lean (ahead, left) degrees) of a jump with that sideways push."""
         import physics as pc
-        from body import trunk_axis
+        from tests.body_helpers import trunk_axis
         from movement import Jump, PhysicalPlayer, PlayerIntent
         limits=dict(top=8.,accel=6.,brake=7.,turn_rate=math.radians(420),side_speed=4.,back_speed=5.); rows=[]
         with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
