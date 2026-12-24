@@ -1,0 +1,93 @@
+"""The same questions asked of real matches and of the practice pitch, so the two can be put side by side.
+
+python3 -m practice.real                # the practice pitch beside the real numbers in real.json: about a minute
+python3 -m practice.real FOLDER         # measure the real matches again (needs the converted data: see README.md)
+
+Real: seven men's matches, German first and second division, 2022/23. Bassek et al. 2025, doi 10.1038/s41597-025-04505-y, CC BY 4.0.
+Numbers to compare with, never a pass mark: real teams differ, and stop for fouls, corners and throw-ins, which are left out here."""
+import json, sys, warnings
+from pathlib import Path
+import numpy as np
+HERE=Path(__file__).parent; HZ=5; warnings.filterwarnings('ignore')      # moments a second
+
+# A stretch of play: P[moment, side, man, (x, y)] with nan for nobody and the keeper as man 0, B[moment, (x, y, z)], has[moment] 0 or 1, live[moment].
+# Side 0 attacks towards x = 105. mine(...) turns it round so that `side` does.
+def mine(P,B,side): return (P,B) if side==0 else (np.stack([105-P[...,0],68-P[...,1]],-1)[:,::-1],np.stack([105-B[:,0],68-B[:,1],B[:,2]],-1))
+def speed(X): v=np.full_like(X,np.nan); v[1:-1]=(X[2:]-X[:-2])*HZ/2; return v
+def carrier(P,B,has,side):
+    """Who has the ball at his feet, or -1."""
+    d=np.linalg.norm(P[:,side]-B[:,None,:2],axis=-1); d=np.where(np.isnan(d),99,d); k=d.argmin(1); v,b=speed(P[:,side]),speed(B[:,:2]); rel=np.linalg.norm(v[np.arange(len(k)),k]-b,axis=-1)
+    c=np.where((d.min(1)<1.8)&(B[:,2]<1)&(has==side)&(rel<4),k,-1); at=np.where(c>=0)[0]
+    for a,b in zip(at,at[1:]):              # between two touches it is still his
+        if 1<b-a<=6 and c[a]==c[b] and (has[a:b]==side).all(): c[a:b]=c[a]
+    return c
+def steady(ok,n):
+    """Moments after which ok holds for n more."""
+    c=np.concatenate([[0],np.cumsum(~ok)]); i=np.arange(len(ok)); return (c[np.minimum(i+n+1,len(ok))]-c[i]==0)&(i+n<len(ok))
+
+def measure(stretches):
+    """stretches: [(P, B, has, live)]. Returns {name: number}. Means are over moments, unless it says a share or a rate."""
+    G={}; add=lambda k,v: G.setdefault(k,[]).append(np.atleast_1d(np.asarray(v,float))); minutes=0; runs=[]
+    for P,B,has,live in stretches:
+        held=np.zeros(len(has))                             # s since the ball changed sides
+        for i in range(1,len(has)): held[i]=held[i-1]+1/HZ if has[i]==has[i-1] and live[i] else 0
+        live=live.astype(bool); minutes+=live.sum()/HZ/60; own=[carrier(P,B,has,s) for s in (0,1)]
+        for s in (0,1):
+            Q,b=mine(P,B,s); us,them=Q[:,0],Q[:,1]; vu,vt=speed(us),speed(them); vb=speed(b[:,:2]); c=own[s]; o=own[1-s]; idx=np.arange(len(b)); out=us[:,1:]
+            wide=np.nanmax(out[...,1],1)-np.nanmin(out[...,1],1); long_=np.nanmax(out[...,0],1)-np.nanmin(out[...,0],1); mid=np.nanmean(out,1); xs=np.sort(np.where(np.isnan(out[...,0]),999,out[...,0]),1); back=xs[:,1]
+            off,on=live&(has==1-s),live&(has==s); near=(b[:,0]>35)&(b[:,0]<75)
+            add('wide without the ball',wide[off]); add('wide with the ball',wide[on]); add('long without the ball',long_[off]); add('long with the ball',long_[on]); add('back line, ball in the middle third',back[off&near])
+            lag=2*HZ; two=steady(off,lag); add('_slide_x',b[two,1]-34); add('_slide_y',mid[np.where(two)[0]+lag,1]-34)
+            # how far people go on the way they are already going
+            for name,T in (('.9',.9),('2.4',2.4)):
+                n=round(T*HZ); ok=steady(live,n); i=np.where(ok)[0]; v=vu[i,1:]; sp=np.linalg.norm(v,axis=-1); step=us[i+n,1:]-us[i,1:]; along=(step*v).sum(-1)/np.maximum(sp,1e-6)
+                for lo,hi in ((1,3),(3,5),(5,7),(7,9)): m=(sp>=lo)&(sp<hi); add(f'goes on for {name} s at {lo*3.6:.0f}-{hi*3.6:.0f} km/h, m',along[m]); add(f'_v{name}{lo}',sp[m])
+                k=c[i]; h=k>0; ii,kk=i[h],k[h]; v=vu[ii,kk]; sp=np.linalg.norm(v,axis=-1); ok2=np.array([(c[a:a+n+1]==q).mean()>.6 for a,q in zip(ii,kk)],bool) if len(ii) else np.zeros(0,bool)
+                along=((us[ii+n,kk]-us[ii,kk])*v).sum(-1)/np.maximum(sp,1e-6)
+                for lo,hi in ((3,5),(5,9)): m=(sp>=lo)&(sp<hi); add(f'the man with the ball goes on for {name} s at {lo*3.6:.0f}-{hi*3.6:.0f} km/h, m',along[m&ok2])
+            # what defenders do about a man running at them with it (seen by the side without the ball)
+            t=np.where(o>0)[0]; k=o[t]; hx=them[t,k]; hv=vt[t,k]; at=(hv[:,0]<-4)&(hx[:,0]<70); t,hx,hv=t[at],hx[at],hv[at]; d=np.linalg.norm(us[t,1:]-hx[:,None],axis=-1); goal=np.array([0,34.])
+            u=goal-hx; far=np.linalg.norm(u,axis=-1); rel=us[t,1:]-hx[:,None]; ahead=(rel*u[:,None]).sum(-1)/far[:,None]; side=np.abs(rel[...,0]*u[:,None,1]-rel[...,1]*u[:,None,0])/far[:,None]
+            add('carried at over 14 km/h: nearest defender, m',np.nanmin(d,1)); add('carried at over 14 km/h: share with a man in the way within 8 m',np.any((ahead>.5)&(ahead<8)&(side<2.5),1)); add('carried at over 14 km/h: defenders goal side',np.nansum(us[t,1:,0]<hx[:,None,0],1))
+            i=np.where((o>0)&live)[0]; add('nearest defender to the ball, m',np.nanmin(np.linalg.norm(us[i,1:]-b[i,None,:2],axis=-1),1))
+            # delay: does anybody get in front of him, and does that slow the ball? (seen by the side without it)
+            i=np.where((o>0)&live&(b[:,0]>15)&(b[:,0]<75))[0]; i=i[i+2*HZ<len(b)]; far=np.linalg.norm(goal-b[i,:2],axis=1); u=(goal-b[i,:2])/far[:,None]; rel=us[i,1:]-b[i,None,:2]; ahead=(rel*u[:,None]).sum(-1); side=np.abs(rel[...,0]*u[:,None,1]-rel[...,1]*u[:,None,0])
+            near=np.where(np.isnan(ahead),99,np.hypot(ahead,side)).argmin(1); front=np.where((ahead>0)&(side<np.maximum(2.5,.35*ahead)),ahead,99).min(1); deep=b[i,0]<35; more=i+2*HZ
+            keeps=np.array([(has[k:k+2*HZ+1]==1-s).all() and live[k:k+2*HZ+1].all() for k in i],bool); comes=(far-np.linalg.norm(goal-b[more,:2],axis=1))/2*3.6
+            add('nearest defender is goal side of the ball, share',ahead[np.arange(len(i)),near]>0); add('somebody in front of him within 5 m, ball 15-35 m out, share',front[deep]<5); add('ball comes on with somebody in front within 5 m, km/h',comes[keeps&(front<5)]); add('ball comes on with nobody in front within 10 m, km/h',comes[keeps&(front>=10)])
+            t=off&(b[:,0]>20)&(b[:,0]<45); add('defenders goal side, ball 20-45 m out',np.nansum(out[t][...,0]<b[t,None,0],1)); t&=held>=6; add('defenders goal side, ball 20-45 m out, 6 s and more after losing it',np.nansum(out[t][...,0]<b[t,None,0],1))
+            j=0
+            while j<len(c):                                 # carries
+                if c[j]<=0 or not live[j]: j+=1; continue
+                e=j
+                while e+1<len(c) and c[e+1]==c[j] and live[e+1]: e+=1
+                runs.append((us[e,c[j],0]-us[j,c[j],0],(e-j)/HZ)); j=e+1
+            sp=np.linalg.norm(vu[:,1:],axis=-1); add('_km',np.nansum(np.where(live[:,None],np.minimum(sp,12),0))/HZ/1000/10); add('_fast',np.nansum(np.where(live[:,None]&(sp>5.5),np.minimum(sp,12),0))/HZ/1000/10)
+        turn=has[1:]!=has[:-1]; i=np.where(turn&live[1:]&live[:-1])[0]+1; add('_turn',sum(a+2*HZ<len(has) and (has[a:a+2*HZ]==has[a]).all() for a in i))
+    g={k:np.concatenate(v) for k,v in G.items()}; R={k:float(np.nanmean(v)) for k,v in g.items() if k[0]!='_'}
+    x,y=g['_slide_x'],g['_slide_y']; R['slides across, m for each m the ball is']=float(np.polyfit(x,y,1)[0]); games=2*len(stretches)
+    per=90/minutes/2; R['km for 90 minutes of play']=float(g['_km'].sum()*per); R['km over 20 km/h for 90 minutes of play']=float(g['_fast'].sum()*per)
+    r=np.array(runs); per=60/minutes/2; R['forward carries over 10 m, a side an hour of play']=float((r[:,0]>10).sum()*per); R['forward carries over 25 m, a side an hour of play']=float((r[:,0]>25).sum()*per); R['seconds on the ball']=float(r[r[:,1]>0,1].mean())
+    R['changes of side that last 2 s, an hour of play']=float(g['_turn'].sum()*60/minutes); return R
+
+def real(folder):
+    out=[]
+    for f in sorted(Path(folder).glob('*.npz')):
+        z=np.load(f)
+        for h in (0,1):
+            P=z[f'P{h}'].copy(); pos=z[f'pos{h}']
+            for t in (0,1): k=list(pos[t]).index('TW'); P[:,t,[0,k]]=P[:,t,[k,0]]
+            out.append((P,z[f'B{h}'],z[f'has{h}'],z[f'live{h}']==1))
+    return out
+def _run(seed,seconds,a,b,weights):
+    from practice import lab
+    F,T,E,c=lab.play(lab.side(**a),lab.side(**b),seconds,seed,weights=weights); q=np.frombuffer(F,dtype=lab.Frame)[::2]; P=np.stack([np.stack([q['x'][:,:11],q['x'][:,11:]],1),np.stack([q['y'][:,:11],q['y'][:,11:]],1)],-1).astype(np.float32); s=q['side'].astype(int)
+    still=np.linalg.norm(np.diff(np.stack([q['bx'],q['by']],-1),axis=0,append=np.nan),axis=-1)*HZ<.05; return P,np.stack([q['bx'],q['by'],q['bz']],-1),s,(s>=0)&~still&(q['t']>15)
+def pitch(n=24,seconds=120,first=5001,a={},b={},weights={}):
+    from practice import lab
+    A=dict(level=75,formation='4-3-3'); return measure(lab.many([(_run,first+s,seconds,{**A,**a},{**A,**b},weights) for s in range(n)]))
+def show(cols):
+    for k in next(iter(cols.values())): print(f'{k:78}'+''.join(f'{c.get(k,float("nan")):10.2f}' for c in cols.values()))
+if __name__=='__main__':
+    if sys.argv[1:]: R=measure(real(sys.argv[1])); (HERE/'real.json').write_text(json.dumps({k:round(v,3) for k,v in R.items()},indent=0)+'\n'); print(json.dumps(R,indent=0))
+    else: R=json.loads((HERE/'real.json').read_text()); print(' '*78+'      real     pitch'); show(dict(real=R,pitch=pitch()))

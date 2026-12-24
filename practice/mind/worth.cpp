@@ -1,0 +1,203 @@
+#include "worth.hpp"
+#include <algorithm>
+
+namespace mind {
+Weights W;
+// Karun Singh's Expected Threat (passing.XT, which tests/test_mind.py checks this against).
+static const float XT[8][12] = {
+    {.00638f,.00780f,.00845f,.00978f,.01126f,.01248f,.01474f,.01745f,.02122f,.02756f,.03485f,.03793f},
+    {.00750f,.00879f,.00942f,.01059f,.01215f,.01385f,.01612f,.01870f,.02402f,.02953f,.04067f,.04648f},
+    {.00888f,.00978f,.01001f,.01110f,.01269f,.01429f,.01686f,.01935f,.02412f,.02855f,.05491f,.06443f},
+    {.00941f,.01083f,.01017f,.01132f,.01263f,.01485f,.01690f,.01997f,.02385f,.03511f,.10805f,.25745f},
+    {.00941f,.01083f,.01017f,.01132f,.01263f,.01485f,.01690f,.01997f,.02385f,.03511f,.10805f,.25745f},
+    {.00888f,.00978f,.01001f,.01110f,.01269f,.01429f,.01686f,.01935f,.02412f,.02855f,.05491f,.06443f},
+    {.00750f,.00879f,.00942f,.01059f,.01215f,.01385f,.01612f,.01870f,.02402f,.02953f,.04067f,.04648f},
+    {.00638f,.00780f,.00845f,.00978f,.01126f,.01248f,.01474f,.01745f,.02122f,.02756f,.03485f,.03793f}};
+
+float danger(float x, float y) {
+    float u = clamp(x/LONG*12-.5f, 0, 11), v = clamp(y/WIDE*8-.5f, 0, 7);
+    int c = std::min(int(u), 10), r = std::min(int(v), 6); float fu = u-c, fv = v-r;
+    return (XT[r][c]*(1-fu)+XT[r][c+1]*fu)*(1-fv)+(XT[r+1][c]*(1-fu)+XT[r+1][c+1]*fu)*fv;
+}
+// Fitted to 107 real shots: agrees with a professional chance model (r = .73) at every distance (practice/README.md).
+float shot(const Scene& s, float x, float y, float finishing, float hurry, float* at) {
+    float d = far(x, y, LONG, MIDDLE); if (at) *at = MIDDLE; if (d > 38) return 0;
+    float angle = .12f+.24f*(1-finishing)+.10f*hurry, best = 0;       // how far a shot in a match strays: a moving ball, a run, a man on him
+    for (float aim : {-2.9f, -1.4f, 1.4f, 2.9f}) {
+        float ty = MIDDLE+aim, dx = LONG-x, dy = ty-y, len = std::sqrt(dx*dx+dy*dy)+1e-3f;
+        float spread = angle*d*std::min(4.f, len/std::max(dx, 1.f));        // from the side the goal is narrow
+        float wide = (POST-std::fabs(aim))/spread, inside = (POST+std::fabs(aim))/spread;
+        float target = clamp(1/(1+std::exp(-1.7f*wide))+1/(1+std::exp(-1.7f*inside))-1, 0, 1)/(1+.25f*angle*angle*d*d);       // or over the bar
+        float open = 1;
+        for (int i = SIDE; i < ALL; i++) {
+            float along = ((s.x[i]-x)*dx+(s.y[i]-y)*dy)/len, off = std::fabs((s.x[i]-x)*dy-(s.y[i]-y)*dx)/len;
+            if (along < .3f || along > len+1) continue;
+            float has = along/24;                                       // s before it is level with him
+            float covers = i == SIDE ? 1.f+clamp((has-.24f)*6, 0, 1.6f) : .5f+clamp((has-NOTICE)*2, 0, .8f);
+            open *= 1-(i == SIDE ? .8f : .7f)/(1+std::exp((off-covers)/(i == SIDE ? .5f : .3f)));
+        }
+        if (target*open > best) { best = target*open; if (at) *at = ty; }
+    }
+    return best;
+}
+float offside_line(const Scene& s) {
+    float last = -1, second = -1;
+    for (int i = SIDE; i < ALL; i++) { if (s.x[i] > last) { second = last; last = s.x[i]; } else second = std::max(second, s.x[i]); }
+    return std::max(std::max(second, s.ball_x), LONG/2)+.3f;
+}
+Scene other_side(const Scene& s) {
+    Scene o; o.holder = NOBODY; o.safe = false; o.late = s.late; o.stays = s.stays; o.since = s.since; o.ball_x = LONG-s.ball_x; o.ball_y = WIDE-s.ball_y;
+    for (int i = 0; i < ALL; i++) { int j = (i+SIDE)%ALL; o.x[i] = s.x[j] > -50 ? LONG-s.x[j] : s.x[j]; o.y[i] = WIDE-s.y[j]; o.vx[i] = -s.vx[j]; o.vy[i] = -s.vy[j]; }
+    return o;
+}
+
+// How long one man has to spare, s, to get in the way between (px, py) and the goal at `goal` before the one with the ball is there.
+static inline float spare(float x, float y, float px, float py, float goal, float dir) {
+    float dx = goal-9*dir-px, dy = (MIDDLE-py)*.8f, d = std::sqrt(dx*dx+dy*dy), ahead = -9;
+    dx = dx*dir > 0 ? dx : 0;
+    for (float f : {.3f, .65f, 1.f}) { float ex = px+dx*f-x, ey = py+dy*f-y, a = (1.5f+f*d)*.14f-std::sqrt(ex*ex+ey*ey)*.13f; ahead = a > ahead ? a : ahead; }
+    return ahead;
+}
+// Delay. The chance he can be in front of a man who has the ball at (px, py), so many seconds from now: then the ball hardly comes on, and everyone else gains
+// that time to get back. In four real matches the ball came 7.1 m nearer in 3 s with nobody able to get in front and .3 m with somebody there: DELAY s lost.
+// Turnover. The man who wins it has to settle it and look up, and the side that lost it uses that time to get back. Without it a ball lost near his own goal looked three
+// to five times as dear as it was in real matches. Fitted to four of them (anything over 1.5 s did about as well); on the other three 1.5 s was best.
+constexpr float SETTLES = 1.5f;
+// Getting back. Nobody stands and watches: a man who is beaten turns and runs, and what he makes up on where he was drifting to grows with the square of the time. Measured
+// over 3,247 passes, the same in the four matches and the three kept aside: .05 s in .8 s, .15 in 1.4, .3 in 2, .8 in 3. It is what a long ball really buys.
+constexpr float GETS_BACK = .09f, LONGEST = 3.5f;
+static inline float gets_back(float t) { t = t < LONGEST ? t : LONGEST; return GETS_BACK*t*t; }
+constexpr float DELAY = 2.9f, FRONT = 2, STEP_IN = .6f;     // s; m from the ball; s he may still need when the ball gets there
+static inline float in_front(float x, float y, float vx, float vy, float px, float py, float goal, float left) {
+    float dx = goal-px, dy = MIDDLE-py, f = FRONT/(std::sqrt(dx*dx+dy*dy)+.1f); return likely(left+STEP_IN-soon(x, y, vx, vy, px+dx*f, py+dy*f, ORDINARY.top, ORDINARY.accel));
+}
+// What a man free on the ball is worth to his side, in goals before they lose it: by how far the goal is and how many can still get in the way.
+// Fitted to 4,831 moments of four real matches, and checked on 4,881 of three others (practice/RESULTS.md); it is worth much the same
+// anywhere in his own half, more and more from there on, and each man fewer in the way is worth about a quarter more.
+// The last term is an estimate, for a man clean through: too rare there to measure.
+static inline float having_it(float in_way, float to_goal) { return .0049f+.36f*std::exp(-to_goal/80)/(1+std::exp(-.79f+.0845f*to_goal+.21f*in_way-2.2f*std::exp(-2*in_way))); }
+
+// How fast a ball along the ground covers so many metres: 9 m/s for a short one, 13 for a long one, as measured in real matches (real.py).
+static inline float pace(float d) { return std::min(13.2f, 6.7f+.31f*d); }
+
+void Moment::ways_to(int j, Undo* undo) {
+    if (undo) { for (float* a : {tx, ty, takes, there, his, long_, loft}) undo->keep(a+j*EACH, EACH); for (int q = 0; q < STEPS; q++) for (float* a : {px[q], py[q], when[q]}) undo->keep(a+j*EACH, EACH); undo->keep(gets[j]+GROUND, WAYS-GROUND); }
+    float bx = s.ball_x, by = s.ball_y; bool can = onside[j] = s.x[j] <= line; can = can && j != s.holder && s.x[j] > -50;
+    for (int k = 0; k < EACH; k++) {
+        int w = j*EACH+k; bool air = k > 1; float d = far(bx, by, s.x[j], s.y[j]), t = .3f+d/pace(d);
+        tx[w] = clamp(s.x[j]+s.vx[j]*t*.7f+(k&1)*8, 1, 104); ty[w] = clamp(s.y[j]+s.vy[j]*t*.7f, 1, 67); d = far(bx, by, tx[w], ty[w]);
+        on[w] = can && d > 3 && !(air && d < 16); float speed = air ? 17.f : pace(d);
+        takes[w] = .15f+d/speed+(air ? .5f : 0); float his_t = soon(s.x[j], s.y[j], s.vx[j], s.vy[j], tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
+        there[w] = std::max(takes[w], his_t); his[w] = likely(takes[w]-his_t); long_[w] = d; loft[w] = air;
+        for (int q = 0; q < STEPS; q++) {
+            float f = air ? 1 : float(q+1)/STEPS; px[q][w] = bx+(tx[w]-bx)*f; py[q][w] = by+(ty[w]-by)*f; when[q][w] = f == 1 ? there[w] : .15f+f*d/speed;
+        }
+    }
+    float x = s.x[j], y = s.y[j], vx = s.vx[j], vy = s.vy[j], out = can && j ? 0 : 20, *g = gets[j];
+    for (int w = GROUND; w < WAYS; w++) g[w] = out+soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
+}
+void Moment::first_there(Undo* undo) {
+    if (undo) undo->keep(there+GROUND, WAYS-GROUND), undo->keep(his+GROUND, WAYS-GROUND);
+    float best[WAYS]; for (int w = GROUND; w < WAYS; w++) best[w] = 20;
+    for (int j = 0; j < SIDE; j++) for (int w = GROUND; w < WAYS; w++) best[w] = gets[j][w] < best[w] ? gets[j][w] : best[w];
+    for (int w = GROUND; w < WAYS; w++) { there[w] = best[w] > takes[w] ? best[w] : takes[w]; his[w] = likely(takes[w]+1-best[w]); }
+}
+void Moment::opponent(int i, int from, int to) {
+    float x = s.x[SIDE+i], y = s.y[SIDE+i], vx = s.vx[SIDE+i], vy = s.vy[SIDE+i]; float *st = stops[i], *ro = room[i], *be = behind[i], *ho = holds[i];
+    float best[WAYS]; for (int w = from; w < to; w++) best[w] = -9; int whole = to; if (to > GROUND) to = GROUND;
+    for (int q = 0; q < STEPS; q++) for (int w = from; w < to; w++) {
+        float a = when[q][w]-NOTICE-soon(x, y, vx, vy, px[q][w], py[q][w], ORDINARY.top, ORDINARY.accel); best[w] = a > best[w] ? a : best[w];
+    }
+    for (int w = from; w < to; w++) st[w] = 1-.95f*likely(best[w]);
+    to = whole; for (int w = from; w < to; w++) ro[w] = soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
+    if (i) for (int w = from; w < to; w++) be[w] = spare(x, y, tx[w], ty[w], LONG, 1), ho[w] = in_front(x, y, vx, vy, tx[w], ty[w], LONG, w == HERE ? 0 : there[w]);
+    else for (int w = from; w < to; w++) be[w] = -99, ho[w] = 0;
+}
+void Moment::covers(int i, int from, int to) {
+    if (i) for (int w = from; w < to; w++) back[i][w] = spare(s.x[i], s.y[i], tx[w], ty[w], 0, -1), held_back[i][w] = in_front(s.x[i], s.y[i], s.vx[i], s.vy[i], tx[w], ty[w], 0, 0);
+    else for (int w = from; w < to; w++) back[i][w] = -99, held_back[i][w] = 0;
+}
+
+void Moment::imagine(const Scene& scene, const Taste& t, float skill) {
+    s = scene; taste = t; passing = skill; for (float& q : since) q = s.since; float bx = s.ball_x, by = s.ball_y;
+    for (int w = GROUND; w < WAYS; w++) {
+        int k = w-GROUND; tx[w] = 5.8f+11.67f*(k/5); ty[w] = 6.8f+13.6f*(k%5); on[w] = k < 45 && s.holder >= 0; if (k >= 45) tx[w] = bx, ty[w] = by;
+        long_[w] = loft[w] = 0; float d = far(bx, by, tx[w], ty[w]); takes[w] = .3f+d/pace(d);
+    }
+    line = offside_line(s); for (int j = 0; j < SIDE; j++) ways_to(j, nullptr);
+    first_there(nullptr);
+    constexpr Point GO[5] = {{8, 0}, {6, 5}, {6, -5}, {0, 7}, {0, -7}};
+    for (int w = CARRY; w < GROUND; w++) {
+        int k = w-CARRY; on[w] = s.holder >= 0; tx[w] = k < 5 ? clamp(bx+GO[k].x, 1, 104) : bx; ty[w] = k < 5 ? clamp(by+GO[k].y, 1, 67) : by;
+        takes[w] = there[w] = 1.4f; his[w] = 1; long_[w] = loft[w] = 0; for (int q = 0; q < STEPS; q++) px[q][w] = tx[w], py[q][w] = ty[w], when[q][w] = 1.4f;
+    }
+    for (int i = 0; i < SIDE; i++) opponent(i, 0, WAYS), covers(i, 0, WAYS), presses(i);
+}
+void Moment::put_back(Undo& u) {
+    while (u.n) { const Undo::Kept& k = u.kept[--u.n]; u.used -= k.n; std::copy(u.was+u.used, u.was+u.used+k.n, k.at); }
+    if (u.begun) s = u.s, line = u.line, std::copy(u.on, u.on+CARRY, on), std::copy(u.onside, u.onside+SIDE, onside);
+    u.begun = false;
+}
+void Moment::move(int i, float x, float y, float vx, float vy, Undo* undo) {
+    if (undo && !undo->begun) undo->begun = true, undo->s = s, undo->line = line, std::copy(on, on+CARRY, undo->on), std::copy(onside, onside+SIDE, undo->onside);
+    if (undo) undo->keep(since+i, 1);
+    s.x[i] = x; s.y[i] = y; s.vx[i] = vx; s.vy[i] = vy; since[i] = 0;      // where he gets to is known: nothing to add
+    if (i >= SIDE) {
+        float was = line; line = offside_line(s);           // a defender who steps up, or doesn't, changes who is offside
+        if (line != was) { bool changes = false; for (int j = 0; j < SIDE; j++) if (onside[j] != (s.x[j] <= line)) ways_to(j, undo), changes = true; if (changes) first_there(undo); }
+        i -= SIDE; if (undo) { for (float* a : {stops[i], room[i], behind[i], holds[i]}) undo->keep(a, WAYS); undo->keep(rush+i, 1); undo->keep(near+i, 1); }
+        opponent(i, 0, WAYS); presses(i); }
+    else if (i == s.holder) { s.ball_x = x; s.ball_y = y; imagine(Scene(s), taste, passing); }
+    else { ways_to(i, undo); first_there(undo); if (undo) undo->keep(back[i], WAYS), undo->keep(held_back[i], WAYS);
+        for (int k = 0; k < SIDE; k++) { if (undo) for (float* a : {stops[k], room[k], behind[k], holds[k], back[k], held_back[k]}) undo->keep(a+i*EACH, EACH);
+             opponent(k, i*EACH, i*EACH+EACH); covers(k, i*EACH, i*EACH+EACH); } covers(i, 0, WAYS); }
+}
+// Pressure. The sooner somebody could be on him, the likelier the ball is lost. Measured on 19,881 moments (many a fraction of a second apart) of four real matches: .47 of
+// balls are lost within 2.4 s with a man under .4 s away, .24 at .7 to 1 s, .11 at 1.3 to 1.6 s, .02 at 2.1 to 3 s. Three more matches: .45, .16, .10, .01. So a man closing in helps long before he arrives.
+constexpr float LOST_USUALLY = .16f;
+void Moment::presses(int i) {
+    float t = soon(s.x[SIDE+i], s.y[SIDE+i], s.vx[SIDE+i], s.vy[SIDE+i], s.ball_x, s.ball_y, ORDINARY.top, ORDINARY.accel); rush[i] = 1-likely(.75f-t); near[i] = 1-1/(1+std::exp(t/.7f));
+}
+// And a man with somebody free to give it to is in much less trouble. Fitted to the same four matches; on the other three it is closer than nearness alone (squared error .0805, not .0832).
+float Moment::loses(const float* chance) const {
+    if (s.safe || s.holder < 0) return 0; float free = 1, out = 0; for (float r : near) free *= r;
+    for (int w = 0; w < CARRY; w++) { float c = on[w] ? chance[w] : 0; out = c > out ? c : out; }
+    return clamp((1-free)*(.45f+1.21f*(1-out))-.027f, 0, .9f)*s.stays;
+}
+float Moment::hurried() const { if (s.safe || s.holder < 0) return 0; float free = 1; for (float r : rush) free *= r; return 1-free; }
+void Moment::weigh(float* chance, float* good, float* harm) const {
+    float hurry = hurried(), space[WAYS], ahead[WAYS], cover[WAYS], free[WAYS], loose[WAYS];
+    for (int w = 0; w < WAYS; w++) {                            // it strays by as much as match/bounded.py has it
+        float strays = long_[w]*(loft[w] > 0 ? .025f+.10f*(1-passing)+.06f*hurry : .008f+.035f*(1-passing)+.012f*hurry);
+        chance[w] = his[w]/(1+strays*strays/4); space[w] = 9; ahead[w] = cover[w] = 0; free[w] = loose[w] = 1;
+    }
+    for (int i = 0; i < SIDE; i++) for (int w = 0; w < GROUND; w++) chance[w] *= stops[i][w];
+    for (int i = 0; i < SIDE; i++) for (int w = GROUND; w < WAYS; w++) chance[w] *= 1-.95f*likely(there[w]-NOTICE-room[i][w]);
+    for (int i = 0; i < SIDE; i++) for (int w = 0; w < WAYS; w++) { space[w] = room[i][w] < space[w] ? room[i][w] : space[w]; free[w] *= 1-holds[i][w]; loose[w] *= 1-held_back[i][w]; }
+    for (int i = 0; i < SIDE; i++) { float t = since[SIDE+i], u = gets_back(since[i])+SETTLES; for (int w = 0; w < WAYS; w++) {
+        ahead[w] += clamp((behind[i][w]+gets_back(t+(w == HERE ? 0 : there[w]))+DELAY*(1-free[w]))*1.4f+.5f, 0, 1); cover[w] += clamp((back[i][w]+u+DELAY*(1-loose[w]))*1.4f+.5f, 0, 1); } }
+    for (int w = 0; w < WAYS; w++) {
+        float x = tx[w], y = ty[w], off = (y-MIDDLE)*(y-MIDDLE)*.64f; good[w] = having_it(ahead[w], std::sqrt((LONG-9-x)*(LONG-9-x)+off));
+        if (w < CARRY || w >= GROUND) good[w] *= 1-W.hurried*(1-likely(space[w]-takes[w]-.4f));
+        harm[w] = taste.loss*having_it(cover[w], std::sqrt((x-9)*(x-9)+off));
+    }
+}
+float Moment::worth() const {
+    struct Found { float v, x, y; } found[SIDE+7]; int n = 0; float chance[WAYS], good[WAYS], harm[WAYS], hurry = hurried(); weigh(chance, good, harm); hurry *= s.stays;
+    for (int w = 0; w < GROUND; w += w < CARRY ? EACH : 1) {
+        Found best{0, 0, 0}; for (int k = w; k < w+(w < CARRY ? EACH : 1); k++) { float v = on[k] ? chance[k]*good[k]-(1-chance[k])*harm[k] : 0; if (v > best.v) best = {v, tx[k], ty[k]}; }
+        if (best.v > 0) found[n++] = best;
+    }
+    if (s.holder >= 0) { float v = shot(s, s.ball_x, s.ball_y, .75f, hurry); if (v > .01f) found[n++] = {v, LONG, MIDDLE}; }
+    // More ways out are better, the best most of all; a second one in the same place is hardly another way.
+    std::sort(found, found+n, [](const Found& a, const Found& b) { return a.v > b.v; });
+    float sum = 0, fx[SIDE+7], fy[SIDE+7]; for (int a = 0; a < n; a++) fx[a] = found[a].x, fy[a] = found[a].y;
+    for (int a = 0; a < n; a++) {
+        float q = 1e9f; for (int b = 0; b < a; b++) { float dx = fx[a]-fx[b], dy = fy[a]-fy[b], e = dx*dx+dy*dy; q = e < q ? e : q; }       // only the nearest better one counts
+        float v = found[a].v*(1-std::exp(-q/100)); sum += v*v*v;
+    }
+    float ground = 0; if (s.holder >= 0) for (int w = GROUND; w < WAYS; w++) { float v = chance[w]*good[w]-(1-chance[w])*harm[w]; ground += (v > 0 ? v : 0)*std::exp(-takes[w]*.5f); }
+    float lost = loses(chance);
+    return std::exp(-taste.waits*s.late)*(1-W.hurried*hurry)*(1-lost)/(1-LOST_USUALLY)*(W.here*s.stays*good[HERE]+(W.now+.5f*W.here*(1-s.stays))*std::cbrt(sum)+W.ground*ground)-lost*harm[HERE];
+}
+}

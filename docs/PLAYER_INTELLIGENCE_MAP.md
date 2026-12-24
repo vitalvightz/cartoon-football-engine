@@ -1,0 +1,193 @@
+# Player intelligence: the map
+
+The full list of what has to be designed, biggest to smallest. We finish one layer completely, tick it, then start the next.
+If a later layer shows an earlier one is wrong, it is unticked and fixed. No change to the game's engine happens here.
+
+**A tick means the design is agreed.** It doesn't mean it works yet. `practice/` tries the thinking out with simple bodies, and only the full engine can prove it.
+
+`[ ]` not agreed, `[~]` written up and waiting for the user's yes, `[x]` agreed. **(notes)** means `PLAYER_INTELLIGENCE_DESIGN.md` or `HUMAN_PLAYERS_PLAN.md` already
+has something on it. Those notes are material to check, not decisions.
+
+**About "what the game does today":** gameplay was put together quickly on purpose, so the physics could come first. Those tables say what
+to **replace**, and the few parts worth keeping. They are not a list of bugs to fix in the old code.
+
+**About the tests in these files:** results from the practice pitch say so. Unless they say otherwise, the rest are small throwaway sketches: dots on a flat pitch, with no bodies, no real
+ball and no opponents reacting. They show whether an idea can work, never that the game plays well.
+
+**Finishing a piece:** research it, see what the game does now, say what is fake or missing, agree how it should work, write it down.
+
+<!-- rule -->
+# The rule for every layer: programme the brain, not the behaviour
+
+Set by the user on 24 December 2026. We build how footballers see, remember, expect, judge, want, talk, learn and move. We don't build a
+collection of football moves. The football should come out by itself.
+
+- **No "in this situation, do that".** What someone does comes from what he sees, understands, wants and thinks he can manage.
+- **Rules say what is possible,** never what happens.
+- **Research informs how the brain works and checks the result.** It is never typed in as the answer.
+- **One shared way of deciding** beats many special cases.
+- **Physics alone decides what physically happens.** No rating boosts, forced movements, scripted sequences or fixed outcomes.
+- **Add nothing that isn't needed.** Reuse first, and simplify before adding.
+
+**Who does what:**
+
+| Level | Does | Never does |
+|---|---|---|
+| Manager (1) | Sets what the team intends | Moves a player |
+| Team (2 to 5) | Turns that into shared jobs and places | Thinks for a player, or knows more than its players |
+| Player's mind (6 to 8) | Sees, expects, weighs up, chooses | Changes what his body can do |
+| Body (9) | Carries it out, within its limits | Decides |
+| Physics | Settles the outcome | Knows who should win |
+
+**Ask of every piece before it is agreed:**
+1. Is there a hidden "if this, do that"? What belief, want or sight would cause it instead?
+2. Does anyone use something he couldn't know?
+3. Is any real-football number an input when it should be a check?
+4. Does it push a result, or a body, directly?
+5. Does something we already have do this job?
+
+# Part A: The team. What is my job?
+
+## 1. The manager
+How does this team want to play?
+<!-- Agreed: PLAYER_INTELLIGENCE_1_MANAGER.md -->
+- [x] 1.1 With the ball: short or long, fast or patient, wide or narrow
+- [x] 1.2 Without the ball: how high to defend, how hard to press
+- [x] 1.3 Picking the formation and the players for it
+- [x] 1.4 Planning for the opponent
+- [x] 1.5 Changing things during the match: score, time, tiredness, substitutions, red cards
+- [x] 1.6 How strictly players must obey
+
+## 2. The whole team
+What do all eleven do together?
+<!-- PLAYER_INTELLIGENCE_2_TEAM.md. 2.2 and 2.5 are open: tried on the practice pitch, not good enough yet -->
+- [x] 2.1 Shape with the ball and shape without it
+- [~] 2.2 Moving together: up, back and across with the ball (notes)
+- [x] 2.3 Starting an attack, with and without pressure
+- [x] 2.4 Moving the ball up the pitch, including long balls
+- [~] 2.5 Breaking them down near their goal
+- [x] 2.6 Defending high, in the middle and deep (notes)
+- [x] 2.7 Just lost it: win it straight back or run back (notes)
+- [x] 2.8 Just won it: counter-attack or keep it
+
+## 3. Small groups
+Who works with whom?
+- [ ] 3.1 One presses, others cover (notes; start from "What a defender has to see the point of" in 2.2)
+- [ ] 3.2 Marking: guard an area, guard a person, or a mix
+- [ ] 3.3 Passing a runner on to a teammate
+- [ ] 3.4 The back line: stepping up, dropping, offside
+- [ ] 3.5 Giving the player on the ball short options
+- [ ] 3.6 Combinations: one-twos, overlaps, runs that open space for others
+- [ ] 3.7 Staying back in case we lose it (notes)
+
+## 4. Positions
+What is this one player's job, in each moment?
+- [ ] 4.1 Goalkeeper (notes)
+- [ ] 4.2 Centre-back
+- [ ] 4.3 Full-back and wing-back
+- [ ] 4.4 Defensive midfielder
+- [ ] 4.5 Central midfielder
+- [ ] 4.6 Attacking midfielder
+- [ ] 4.7 Wide player
+- [ ] 4.8 Striker
+- [ ] 4.9 Different styles in the same position, such as a target man or a false nine
+
+## 5. Set pieces
+What happens when play restarts?
+- [ ] 5.1 Kick-offs and goal kicks
+- [ ] 5.2 Throw-ins
+- [ ] 5.3 Corners, attacking and defending
+- [ ] 5.4 Free kicks and walls
+- [ ] 5.5 Penalties
+
+# Part B: One player's mind. What do I do?
+
+## 6. Seeing and remembering
+What do I actually know?
+- [ ] 6.1 What he can see, and what he misses (notes)
+- [ ] 6.2 Looking around before the ball comes (notes)
+- [ ] 6.3 Remembering who was where, and forgetting (notes)
+- [ ] 6.4 Shouts from teammates (notes)
+
+## 7. Expecting
+What happens next?
+- [ ] 7.1 Where the ball is going (notes)
+- [ ] 7.2 Where players are running (notes)
+- [ ] 7.3 Who gets there first (notes)
+- [ ] 7.4 Reading a pass, shot or feint before it happens (notes)
+
+## 8. Choosing
+What is my best option?
+- [ ] 8.1 What I could gain against what I could lose (notes)
+- [ ] 8.2 With the ball: pass, dribble, shoot, cross, hold or clear (notes)
+- [ ] 8.3 Teammate has it: support, run or stay (notes)
+- [ ] 8.4 Opponent has it: tackle, hold him up, block, mark or cover (notes)
+- [ ] 8.5 Nobody has it: chase or leave it (notes)
+- [ ] 8.6 When to change his mind, and when to stick (notes)
+- [ ] 8.7 Bad choices that make sense (notes)
+
+## 9. Doing
+How does the choice become a real movement?
+- [ ] 9.1 What the mind asks the detailed body for
+- [ ] 9.2 Timing: a run, a jump, a tackle
+- [ ] 9.3 Correcting on the way (notes)
+- [ ] 9.4 When it goes wrong: a slip, a push, a bad touch
+
+# Part C: Making it work. Is it real, and is it quick?
+
+## 10. What makes players different
+Why would two players do different things here?
+- [ ] 10.1 Which rating does what, counted once each (notes)
+- [ ] 10.2 Habits and traits
+- [ ] 10.3 Pressure and tiredness (notes)
+- [ ] 10.4 Confidence and temper
+- [ ] 10.5 Learning an opponent during the match
+
+## 11. Proving it looks real
+How do we know it worked?
+- [ ] 11.1 Short situations to watch (notes)
+- [ ] 11.2 Numbers from real football to compare with
+- [ ] 11.3 Checks that nobody knows what he hasn't seen (notes)
+- [ ] 11.4 Watching full matches
+
+## 12. Making it fast
+How do 22 minds run quickly in C++?
+- [ ] 12.1 Calculations every player shares (notes)
+- [ ] 12.2 How often each thing is worked out (notes)
+- [ ] 12.3 How the data and files are laid out (notes)
+- [ ] 12.4 Build order and speed limits (notes)
+
+# Where the map comes from
+
+- **Levels in Part A:** a review of tactics research sorts them into individual, group, team and match tactics [1]. Positions and set pieces are split out here because each is a lot of work.
+- **Moments:** FIFA's match analysis names 20 phases: seven with the ball, nine without, four set plays [2]. The table shows where each went.
+- **Principles:** coaches and researchers use ten core principles, five attacking and five defending [3].
+- **Games:** Football Manager 26 now gives each player one role with the ball and another without it, plus team instructions for each [4]. That is why 2.1 and layer 4 cover both.
+- **Part B:** the five stages in `HUMAN_PLAYERS_PLAN.md`, with its own research. **Part C** is this project's needs, not research.
+
+| From the research | Where it is |
+|---|---|
+| Build-up (opposed, unopposed) | 2.3 |
+| Progression, long ball | 2.4 |
+| Final third | 2.5 |
+| Attacking transition, counter-attack | 2.8 |
+| High, middle and low press; high, middle and low block | 2.6 |
+| Defensive transition, counter-press, recovery | 2.7 |
+| Corner, free kick, throw-in, penalty | Layer 5 |
+| Penetration (attack the goal with the ball) | 2.4, 8.2 |
+| Offensive coverage (help the player on the ball) | 3.5 |
+| Mobility (run in behind) | 3.6, 8.3 |
+| Width and length (spread out) | 2.1 |
+| Offensive unity (attack together) | 2.2 |
+| Delay (hold him up) | 3.1, 8.4 |
+| Defensive coverage (back up the presser) | 3.1 |
+| Balance (enough players in the right places) | 3.2, 3.7 |
+| Concentration (protect the dangerous middle) | 2.6 |
+| Defensive unity (defend together) | 2.2, 3.4 |
+
+1. Rein & Memmert 2016, peer reviewed. https://doi.org/10.1186/s40064-016-3108-2
+2. FIFA 2022, *Enhanced Football Intelligence*. https://www.fifatrainingcentre.com/media/native/world-cup-2022/Enhanced%20Football%20Intelligence%20EN.pdf
+3. Teoldo da Costa et al. 2011, FUT-SAT, peer reviewed. https://revistas.rcaap.pt/motricidade/article/download/121/112/249
+4. Sports Interactive, Football Manager 26 tactics. https://www.footballmanager.com/fm26/features/possession-out-possession-fm26s-new-tactical-evolution
+
+Read as extracts, not whole papers.
