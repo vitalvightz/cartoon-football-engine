@@ -26,8 +26,17 @@ jobs:
           mkdir "$RUNNER_TEMP/site" && "$RUNNER_TEMP/v/bin/python" -m practice.play build "$RUNNER_TEMP/site/index.html"
       - name: Does it play a match in a browser?
         run: |
-          google-chrome --headless --no-sandbox --virtual-time-budget=20000 --dump-dom "file://$RUNNER_TEMP/site/index.html" > "$RUNNER_TEMP/page.txt"
-          grep -oE 'data-ran="[1-9][0-9]+ [1-9][0-9]+"' "$RUNNER_TEMP/page.txt"
+          cd "$RUNNER_TEMP" && npm install --silent --no-save playwright-core@1.56.0 && cat > try.js <<'JS'
+          const {chromium} = require('playwright-core');
+          (async () => {
+            const b = await chromium.launch({channel: process.env.CHROME ? undefined : 'chrome', executablePath: process.env.CHROME}), p = await b.newPage(), wrong = [];
+            p.on('pageerror', e => wrong.push(e.message)); await p.goto('file://' + process.cwd() + '/site/index.html');
+            await p.waitForFunction(() => document.body.dataset.ran, null, {timeout: 90000});
+            const ran = await p.evaluate(() => document.body.dataset.ran); console.log('frames and thoughts:', ran); await b.close();
+            if (wrong.length || !ran.split(' ').every(n => n > 50)) throw Error('the page did not play a match: ' + wrong);
+          })().catch(e => { console.error(e); process.exit(1); });
+          JS
+          node try.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ runner.temp }}/site
