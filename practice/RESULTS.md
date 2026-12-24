@@ -1,5 +1,54 @@
 # Layer 2 on the practice pitch: results
 
+## Fifth version (newest): why the man on the ball was left alone
+
+24 December 2026. Asked with the mind inspector and one change at a time, same seeds. 5.7 m was only looked at afterwards; nothing was set by it.
+
+**The 10 m was two things.** Defenders always stand further off when the ball is far from their goal. Ours spent 40 to 47% of the time with the ball in the other side's last 25 m; real sides 13%. With the real mix of places
+the gap was 7.1 m, not 10. The rest: ours closed at 4 to 6 km/h, real ones at 8 to 10.
+
+**What it was not** (10 runs each)
+
+| Suspect | Test | Nearest, m | Closing, km/h |
+|---|---|---|---|
+| | as it was | 9.2 | 5.8 |
+| Not seeing properly | perfect sight | 10.7 | 3.9 |
+| Running is dear | running free | 9.2 | 5.9 |
+| Looks too short a time ahead | 3.6 s, not 2.4 | 10.5 | 4.3 |
+| Every place counts the same | weighed by danger | 9.6 | 6.2 |
+| Can only picture a sprint | a jog as well | 9.6 | 4.6 |
+| Manager's orders | pressing at full | 7.1 | 7.5 |
+| **Leaving his place is dear** | half price | **7.3** | **8.4** |
+
+Taking that price away altogether pulls the side apart (55 m long, real 33). So it stands for something real, but in the wrong place.
+
+**The cause: he didn't know that holding the ball up buys time.** In seven real matches (28,578 moments, a fraction of a second apart, so far fewer independent ones):
+- With a man within 3 m the attack was worth less some seconds later than with the nearest 6 to 10 m off, in every part of the pitch. That includes whatever he left behind him. It is a link, not proof.
+- The man nearest the ball is 9 m from his usual place on average. Per unit of the brain's own measure that costs .07 ± .30 goals per 100 after 10 s. The brain charged up to 2.9.
+
+**Two changes to what he understands.** No price, weight or distance was changed.
+1. So far as he gets in front of the man with the ball, the gap behind him costs less, since everyone has time to fill it. It uses the chance of being in front that the brain already works out.
+2. A man running with the ball still has it between touches. Before, defenders took it for loose a third of the time an opponent had had it for over half a second. Now 15%. (3 m is an estimate.)
+
+80 runs each, the same fresh seeds as every version:
+
+| | Real | Fourth | First change | **Both** |
+|---|---|---|---|---|
+| Distance from real football | | .418 | .399 | **.398** |
+| Nearest defender, m | 5.7 | 10.0 | 7.4 | 7.6 |
+| Passes | 680 | 360 | 463 | 465 |
+| Km a man | 13.4 | 11.5 | 13.1 | 12.9 |
+| Ball comes on with a man in front, km/h | 1.3 | 6.9 | 3.9 | 2.5 |
+| Runs of over 25 m with the ball, an hour | 4.9 | 7.0 | 7.4 | 4.1 |
+| Wide and long without the ball, m | 37, 33 | 34, 31 | 34, 32 | 34, 32 |
+| Wide and long with the ball, m | 46, 36 | 43, 36 | 43, 35 | 43, 35 |
+| Shots | 20 | 42 | 50 | **48, no better** |
+| Got it behind the defence | 16 | 32 | 40 | **42, worse** |
+| Defenders goal side, ball 20-45 m out | 5.5 | 2.6 | 2.7 | 2.8 |
+
+The two halves of the seeds differ by about as much as the whole gain in the score, so the score alone proves little. The measures of pressing moved clearly. Cost: the same (.37 against .38 ms a thought).
+
+**Still wrong.** Five of the six defending checks fail (64 runs); how fast the ball comes on with nobody in front now passes, 10.2 km/h, real 8.4 to 12.1. The covering check fails too (run on the first change only). Too few men stay goal side, and more balls now get in behind. The ball also still spends too long deep.
 
 ## Fewer men (a first look, not a benchmark)
 
@@ -14,7 +63,7 @@ Two equal sides (75, 4-3-3), 24 minutes of play for each row, the same seeds. Ho
 
 Three men short clearly hurts. One man short does not show in a sample this small, and the row without a forward even looks better than eleven men. Real sides with ten men do worse, so this needs a larger test before it is trusted.
 
-## Fourth version (newest): better than the last two, still not finished
+## Fourth version: better than the last two, still not finished
 
 80 runs of two minutes for each version, same fresh seeds (200001 on), nothing set by them. Everything counted per 90 minutes of **live** play. The older tables below counted dead time
 too, so their passes, shots and goals are too low: use this table instead. The distance is over 36 measures, not the 22 used below, so don't compare the two scores.

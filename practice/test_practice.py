@@ -67,6 +67,25 @@ class SeesThePointOfDefending(unittest.TestCase):
         marked=iter(self.rest[1:]); alone=[(x,y) if n in (0,6) else (lambda q:(q[0]-1.,q[1]))(next(marked)) for n,(x,y) in enumerate(self.ours)]     # every mate has a man on him
         self.assertLess(self.worth(72,34)[1],lab.moment(alone,[*self.rest,(72,34)],6)[1])
 
+class KnowsWhoseBallItIs(unittest.TestCase):
+    def test_a_man_running_with_the_ball_still_has_it_between_touches(self):
+        """Limit set after measuring .33 before the fix and .15 after it, on other seeds."""
+        loose=n=0
+        for seed in (7,8,9):
+            F,T,_,_=lab.play(lab.side(level=75),lab.side(level=75),30,seed)
+            for t in T:
+                k=int(t.t*10+1e-3); h=F[k].holder
+                if k>20 and h%11 and h>=0 and h//11!=t.who//11 and all(F[k-q].holder==h for q in range(6)): n+=1; loose+=t.holder<0
+        self.assertGreater(n,200); self.assertLess(loose/n,.25)
+
+class LeavesHisPlaceWhenItCanBeSpared(unittest.TestCase):
+    def test_holding_the_ball_up_makes_the_gap_behind_him_cheaper(self):
+        """Universal, so only which way round: going as far from his place costs less if it puts him in front of the man with the ball, because everyone then has time to fill in."""
+        men=[(5,34),(35,12),(33,27),(33,41),(35,56),(45,20),(44,34),(45,48),(58,14),(60,34),(58,54)]; theirs=[(100,34),(70,12),(75,27),(75,41),(70,56),(62,22),(54,35),(62,46),(46,8),(42,37),(46,60)]
+        r=lab.Run(lab.side(level=75),lab.side(level=75),5,lab.start([*men,*theirs],(54,34.6),17)).go(1.5); q=r.inside(6,.5).notes; o=[v for v in q.options[:q.n] if v.kind==0]; self.assertGreaterEqual(q.holder,11)
+        hx,hy=q.x[q.holder],q.y[q.holder]; front=min(o,key=lambda v: math.hypot(v.x-hx+2,v.y-hy)); far=math.hypot(front.x-q.x[6],front.y-q.y[6])
+        others=[v for v in o if abs(math.hypot(v.x-q.x[6],v.y-q.y[6])-far)<8 and math.hypot(v.x-hx,v.y-hy)>9]; self.assertTrue(others); self.assertLess(front.price,min(v.price for v in others if math.hypot(v.x-q.x[6],v.y-q.y[6])>=far))
+
 class TriesThingsOutCleanly(unittest.TestCase):
     def test_a_moment_is_put_back_exactly(self):
         puts_back=lab.lib().puts_back; puts_back.restype=C.c_bool

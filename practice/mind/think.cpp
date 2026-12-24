@@ -19,6 +19,7 @@ constexpr float COMES = 2;                  // m/s: how much faster the nearest 
 constexpr float AHEAD_OF_HIM = 1;            // m: how far in front of him the ball is when he runs with it
 constexpr float LEFT_BEHIND = 4;             // m: how far a man who has gone past gets while the one he beat stops and turns (estimate: over half a second lost, at 20 to 25 km/h). He is no longer pressing anybody
 constexpr float SWING = .2f;                // s for a foot to go in
+constexpr float HIS = 3;                    // m: how far the ball gets from a man running with it before it looks lost (estimate: a touch at a run is 2 to 3 m)
 constexpr float LEFT_TO_ME = 1.2f;          // s it takes to see that a ball meant for someone else won't be met (estimate)
 
 static float chance(Mind& m) {              // 0 to 1, his own luck: nobody else's thinking changes it
@@ -181,9 +182,9 @@ struct Way {
 };
 struct Imagined { Moment at[2][2]; Taste taste[2]; bool worth_it[2]; };     // [0] we have it, [1] they do
 
-// How the next moments look if he does this. Attackers ask twice: the man minding him comes along, or lets him go.
-static float imagine(Imagined& im, const Self& s, const Way& way, float p, Mind::Why* why = nullptr) {
-    float total = 0; Undo undo;
+// How the next moments look if he does this. held: how likely he is in front of their man with the ball by then. Attackers ask twice: the man minding him comes along, or lets him go.
+static float imagine(Imagined& im, const Self& s, const Way& way, float p, Mind::Why* why = nullptr, float* held = nullptr) {
+    float total = 0; Undo undo; if (held) held[0] = held[1] = 0;
     for (int h = 0; h < 2; h++) {
         float mx = way.x[h], my = way.y[h], ux = way.ux, uy = way.uy, mv = way.v[h], here = 0;
         if (im.worth_it[0] && im.at[0][h].s.holder == s.me) here += p*im.at[0][h].worth();      // I'll have it
@@ -200,7 +201,7 @@ static float imagine(Imagined& im, const Self& s, const Way& way, float p, Mind:
             a.put_back(undo);
         }
         if (im.worth_it[1]) {
-            Moment& b = im.at[1][h]; b.move(SIDE+s.me, LONG-mx, WIDE-my, -ux*mv, -uy*mv, &undo); here -= (1-p)*b.worth(); b.put_back(undo);
+            Moment& b = im.at[1][h]; b.move(SIDE+s.me, LONG-mx, WIDE-my, -ux*mv, -uy*mv, &undo); here -= (1-p)*b.worth(); if (held) held[h] = (1-p)*b.holds[s.me][Moment::HERE]; b.put_back(undo);
         }
         total += .5f*here;
     }
@@ -262,14 +263,17 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
     Option o[48]; int k = 0, current = -1;
     float strict = g.strict*(.5f+r.teamwork)*(s.me ? 1.f : 2.5f), tired = (1.5f-r.work_rate)*(1+2*s.tired);
     const Places places(m, s, team, n); const float best_kept = s.me ? (1-W.own)*places.left_open(m.place_x, m.place_y) : 0;
+    float held[2] = {0, 0};
     auto weigh = [&](Kind kind, float x, float y, float pace, float gain) {
-        const Way way(s, x, y, pace); float open = -best_kept, d = far(s.x, s.y, way.x[1], way.y[1]);        // what counts is where he gets to in that time, and the running he does in it
-        for (int h = 0; h < 2; h++) { float off = far(way.x[h], way.y[h], m.place_x, m.place_y); open += .5f*(s.me ? (1-W.own)*places.left_open(way.x[h], way.y[h])+W.own*(std::sqrt(1+off*off/(GUARDS*GUARDS))-1) : std::sqrt(1+off*off/30)-1); }
+        const Way way(s, x, y, pace); float open = 0, d = far(s.x, s.y, way.x[1], way.y[1]);        // what counts is where he gets to in that time, and the running he does in it
+        // Holding the ball up gives everyone, him too, the time to fill the gap he left (worth.cpp, Delay): so far as he does that, his absence costs nothing.
+        // In seven real matches the man nearest the ball is 9 m out of his usual place, and no cost of it can be seen (practice/RESULTS.md).
+        for (int h = 0; h < 2; h++) { float off = far(way.x[h], way.y[h], m.place_x, m.place_y); open += .5f*(1-held[h])*((s.me ? (1-W.own)*places.left_open(way.x[h], way.y[h])+W.own*(std::sqrt(1+off*off/(GUARDS*GUARDS))-1) : std::sqrt(1+off*off/30)-1)-best_kept); }
         float v = std::min(s.legs.top*pace, std::sqrt(s.legs.accel*way.d)), dvx = way.ux*v-s.vx, dvy = way.uy*v-s.vy;       // what has to change about how he is moving
         Option q{kind, NOBODY, x, y, pace, 0, gain, W.leaving*ORDINARY_ATTACK*strict*open, W.running*tired*(d*pace*pace+W.turning*(dvx*dvx+dvy*dvy))};
         q.worth = q.gain-q.price-q.effort; return q;
     };
-    auto go = [&](float x, float y, float pace) { x = clamp(x, 1, 104); y = clamp(y, 1, 67); return weigh(Kind::go, x, y, pace, imagine(im, s, Way(s, x, y, pace), p_without)); };
+    auto go = [&](float x, float y, float pace) { x = clamp(x, 1, 104); y = clamp(y, 1, 67); float gain = imagine(im, s, Way(s, x, y, pace), p_without, nullptr, held); return weigh(Kind::go, x, y, pace, gain); };
     if (m.started && !m.had_it && m.doing.kind == Kind::go) { current = k; o[k++] = go(m.doing.x, m.doing.y, m.doing.pace); }
     o[k++] = go(s.x+s.vx*.4f, s.y+s.vy*.4f, .5f);
     o[k++] = go(m.place_x, m.place_y, .8f);
@@ -285,7 +289,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
                     go_in.at[0][h].imagine(n.t_me < n.t_mates ? moment(m, n, s.me, AHEAD[h], s.me, n.mine, n.t_me) : moment(m, n, s.me, AHEAD[h], ours, n.his, n.t_mates), im.taste[0]);
                     if (!im.worth_it[1]) go_in.at[1][h].imagine(moment(m, n, s.me, AHEAD[h], theirs, n.him, n.t_them), im.taste[1]);
                 }
-                float q = imagine(go_in, s, Way(s, n.mine.x, n.mine.y, 1), p_with); if (m.doing.kind == Kind::win) current = k;
+                float q = imagine(go_in, s, Way(s, n.mine.x, n.mine.y, 1), p_with, nullptr, held); if (m.doing.kind == Kind::win) current = k;
                 o[k++] = weigh(Kind::win, n.mine.x, n.mine.y, 1, q);
             }
         } else if (m.holder >= SIDE) {
@@ -376,6 +380,11 @@ bool think(Mind& m, const Self& s, const TeamPlan& team, float now, Shout& shout
     int holder = NOBODY; float near = 1.4f;
     if (p.in_hands != NOBODY) holder = p.in_hands; else if (p.restart) holder = p.taker;
     else if (p.ball_z < 1.4f) for (int i = 0; i < ALL; i++) if (p.playing[i] && i != s.me) { float d = far(n.x[i], n.y[i], p.ball_x, p.ball_y); if (d < near && std::hypot(p.ball_vx-n.vx[i], p.ball_vy-n.vy[i]) < 3.5f) near = d, holder = i; }
+    // Between two touches it is still his: whoever had it keeps it in the others' eyes while it runs about as he does, and nobody is nearer to it.
+    if (holder == NOBODY && !p.restart && m.holder != NOBODY && m.holder != s.me && p.playing[m.holder] && p.ball_z < 1.4f) {
+        const int h = m.holder; float d = far(n.x[h], n.y[h], p.ball_x, p.ball_y), other = 99; for (int i = 0; i < ALL; i++) if (i != h && p.playing[i]) other = std::min(other, far(n.x[i], n.y[i], p.ball_x, p.ball_y));
+        if (d < HIS && d < other && std::hypot(p.ball_vx-n.vx[h], p.ball_vy-n.vy[h]) < 5) holder = h;
+    }
     if (s.can_touch) holder = s.me;
     int side = holder == NOBODY ? m.side_on_ball : holder < SIDE ? 1 : -1;
     bool news = !m.started || holder != m.holder && (holder == s.me || m.holder == s.me || side != m.side_on_ball) || p.ball_new;
