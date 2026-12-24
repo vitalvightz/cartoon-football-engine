@@ -5,11 +5,11 @@ import movement
 import unittest
 from ball import BallState
 from movement import (
-    Jump, PlayerIntent, body_frame, player_arrival_time, predict_player_movement, step_facing, step_player, step_player_si,
+    Jump, PlayerIntent, _movement_samples, body_frame, player_arrival_time, predict_player_movement, step_facing, step_player, step_player_si,
     step_reacting_player)
 from tests.body_helpers import footballer, sprint_splits
 from tests.swap import swap
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 
 class LuckTests(unittest.TestCase):
@@ -116,12 +116,15 @@ class PlayerMovementTests(unittest.TestCase):
         for degrees in range(15,181,15): self.assertLess(takes(degrees)-ahead,.1,degrees)
 
     def test_prediction_work_bound(self):
-        active=PlayerIntent((90,34),0,-1,0)
-        step=Mock(wraps=step_reacting_player)
-        with swap(movement,step_reacting_player=step):
-            for _ in range(22):
-                predict_player_movement((20,34,0,0),0,active,None,0,1,**self.reaction_limits)
-            self.assertEqual(step.call_count,22*240)
+        # One step for each 1/240 s and no more, and nothing that would take over 10,000 of them.
+        ask=((20,34,0,0),0,PlayerIntent((90,34),0,-1,0),None,0)
+        times=[row[0] for row in _movement_samples(*ask,1,**self.reaction_limits)]
+        self.assertEqual(len(times),1+240)
+        for tick,time in enumerate(times): self.assertAlmostEqual(time,tick/240,places=12)
+        predict_player_movement(*ask,10000/240,**self.reaction_limits)
+        for forecast in (lambda until: predict_player_movement(*ask,until,**self.reaction_limits),
+                         lambda until: player_arrival_time(*ask,until,(90,34),.3,**self.reaction_limits)):
+            with self.assertRaisesRegex(ValueError,'step budget'): forecast(10001/240)
 
     def test_movement_prediction_interval(self):
         active=PlayerIntent((20,34),0,-1,0)
@@ -461,7 +464,7 @@ class MovementRestRegressionTests(unittest.TestCase):
         self.assertEqual(target_facing((50,34),(50,34),None,1),1)
 
     def test_absolute_tick_alignment(self):
-        from movement import PlayerIntent, _movement_samples
+        from movement import PlayerIntent
         dt=1/240
         start=10+dt*.3; end=10+dt*3.7
         intent=PlayerIntent((60,34),0,0,0)

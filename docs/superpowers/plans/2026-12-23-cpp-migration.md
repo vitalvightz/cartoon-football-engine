@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans to work through a phase task by task. Steps use checkbox (`- [ ]`) syntax.
 
-**Status:** approved by the user on 23 December 2026. Phases 1 to 4 are done (24 December 2026); the tag `python-baseline` is the Python engine everything is held to.
+**Status:** approved by the user on 23 December 2026. Phases 1 to 4 are done (24 December 2026); commit `8507d9d` (`python-baseline`) is the Python engine everything is held to.
 
 **Goal:** a simulation engine in C++, with Python as its testing, drawing and development interface, that keeps today's physical behaviour.
 
@@ -128,7 +128,7 @@ In the order they should pay off:
 | **Eliminate redundant calculation** | The table above. The largest saving, and it helps everything after it | Every phase |
 | **Fewer calls from Python** | One call for a whole forecast in phase 5, and for a whole what-if or run of ticks by phase 7. Python never sits inside the loop | From phase 5 |
 | **Contiguous memory** | Players, gaits and body parts in fixed-size arrays, with no allocation during a tick. What is read every tick sits together; names, styles and history sit apart | Laid down in 5, used by all |
-| **Compiler** | `-O3`, link-time optimisation, and relaxed rounding where the checks still pass. Missing values are flags, not NaN, so nothing blocks this. Checked against plain `-O2` each time | From phase 5 |
+| **Compiler** | `-O3`, link-time optimisation, and relaxed rounding where the checks still pass. Missing values are NaN, so `-ffinite-math-only` stays off. Checked against plain `-O2` each time | From phase 5 |
 | **SIMD** | Several forecasts, or many body-part distances, worked out at once. Good for repeated sums on arrays; poor for the stride, which is full of decisions | 5 for forecasts, 6d for collisions |
 | **Threads** | What-ifs side by side, since none affects another, and separate matches on separate cores. Results are gathered in a fixed order, so the same seed still plays the same | 7 |
 
@@ -140,54 +140,36 @@ In the order they should pay off:
 ## Layout
 
 - `native/` holds the C++, in folders named like the Python: `native/movement/stepping.cpp`, `native/body/gait.cpp`.
-- `native/build.py` builds one library on first use, named from a checksum of its source. Without a compiler it stops and says what to install.
+- `native/__init__.py` builds one library on first use, named from a checksum of its source. Without a compiler it stops and says what to install.
 - Functions Python calls are `extern "C"`. No C++ exception crosses into Python: a function returns an error code, and Python raises the same `ValueError` as today.
-- **The reference is the tag and the recorded data**, not a second copy of the old Python in the tree.
+- **The reference is commit `8507d9d` and the recorded data**, not a second copy of the old Python in the tree.
 - Python reads the state through a view, so tests and drawings still see `player.position`.
 
-## Phase 5 in detail
+## Phase 5: done (24 December 2026)
 
-Forecasts are 27-37% of planning in the audit's two passages. On the old branch one second of forecast took 63 µs in C against 905 in Python. **Estimate:** planning 1.3 to 1.5 times faster.
+Forecasts, and the step they share with a running player, are `native/movement/stepping.cpp` (274 lines with its header); `movement/stepping.py` went from 375 lines to 243. `native/__init__.py` builds the library.
 
-### Task 1: the build
+**Speed.** One forecast (305 ticks on average): 2,396 µs in Python, 51 in C++, 47 times faster. Every row of it: 2,427 and 90. When a target is reached: 1,475 and 33. One step called by itself: 8.0 and 3.8, most of it the way in and out of Python.
 
-**Files:** create `native/build.py`, `tests/test_native.py`; modify `.gitignore`, `README.md`.
-**Produces:** `native.build.library() -> ctypes.CDLL`, cached.
+**But a full-body passage is hardly quicker.** Forecasts were 3% of one (13.5 of 475 CPU s) and are now 1% (3.2 of 371; the passage also ended sooner). The audit's 27-37% was of planning without the full body. Sampled in `midfield_possession`, seed 1, the time is now in:
 
-- [ ] Write `tests/test_native.py`:
-  - `test_library_is_built_once`: two calls give the same object, and a second process builds nothing.
-  - `test_changed_source_is_built_again`: a changed source gives a new file name.
-  - `test_no_compiler_says_so`: with `CXX=/nowhere` and no earlier build, a `RuntimeError` containing `C++ compiler`.
-  - `test_broken_source_shows_the_compiler_error`: the compiler's own text is in the message.
-- [ ] Run `python3 -m unittest tests.test_native`; it fails because `native` does not exist.
-- [ ] Write it. `utils.load_c` on `claude/eager-newton-vht8gu` shows the pattern: build in a temporary folder, then move into place. Flags `-std=c++17 -O3 -flto -shared -fPIC`. `NATIVE_CHECKS=1` adds `-g -fsanitize=address,undefined`.
-- [ ] The tests pass. README says a C++ compiler is needed. Commit.
+| | Share |
+|---|---|
+| Building bodies (`body_zones`), wherever it is asked for | 61% |
+| Players pressing on each other (much of it building bodies) | 49% |
+| The stride (`step_gait`) | 19% |
+| Working out shots, passes and carries before choosing (contains the above) | 35% |
 
-### Task 2: the forecast
+**So left out:** sending many forecasts at once, SIMD and remembering repeated ones. Nothing worth saving is left there. Also no copy of the old Python for tests.
 
-**Files:** create `native/movement/stepping.hpp`, `native/movement/stepping.cpp`; modify `movement/stepping.py`, `tests/test_movement.py`.
-**Produces:**
-```cpp
-struct Motion { double x, y, vx, vy, facing; };
-struct Intent { double x, y, facing, ready_at, expected_at; double arrival[2], watch[2]; unsigned has; };  // has: which optional values are given
-struct Limits { double top, accel, brake, turn_rate, side_speed, back_speed, lateral_accel, falloff, turn_slow, brake_taper, load, coast, stops; unsigned has; };
-// One step, used by forecasts now and by the player's tick in phase 6. 0, or an error code.
-int step(Motion&, const Intent& active, const Intent* pending, double time, double dt, const Limits&, bool& switched);
-```
-and, for Python, `forecast` (every row or only the last), `forecast_many` (a list of them in one call) and `arrival` (stops as soon as the target is reached).
+**Accuracy.**
 
-Python's `step_reacting_player`, `step_player_si`, `travel_facing`, `_movement_samples`, `predict_player_movement` and `player_arrival_time` keep their names, arguments and results, and call these. Their old bodies are deleted; the tag keeps them.
+- From Python's own state at every tick: 15,360 full-body ticks, 2,199 recorded ones and 1,300 from a passage differ by less than 0.000001 mm; 107,552 forecast steps by at most 0.03 mm and 0.04 km/h. The limit is 0.1 mm and 0.1 km/h.
+- Left to run alone, 1 of 400 forecasts (0.101 km/h) and 7 of 64 one-second movements are over the limit, by up to 91 mm. Python started a billionth of a metre away puts 11 of the 64 over, by up to 97 mm. These movements hang on a hair, so rounding alone parts them. **The limits stand as they were;** how to judge such cases is for the user.
+- A passage can end differently for the same reason. Python with noise the size of rounding on `midfield_possession`, seed 1, ends at 27.1 s, 27.1 s or 18.9 s; plain Python 27.1, C++ 16.6.
+- Outcomes over 12 starts of six scenes (`slip_cut`, `lone_stop`, `lone_cut90`, `bump_run`, `shield_run_in`, `knock_getup`): 0 of 45 figures over the limit.
 
-- [ ] Record 400 forecasts from Python with fixed seeds, at least 10 each of: a standing start, a flat-out reversal, passing through a target, a target already reached, a watched point, an intent becoming ready mid-tick, `load=0`, `stops` set, `brake_taper` set and unset, a touchline, refused input.
-- [ ] Write `test_forecasts_match_the_baseline`: all 400 within the one-step and one-movement limits, with the same error messages. It passes on Python first.
-- [ ] Write the C++. The old `stepping.c` is a guide to the mechanics, but lacks `stops`, and its tricks for matching Python's rounding are not needed.
-- [ ] Remember repeated forecasts, so an identical question is answered once.
-- [ ] Send the forecasts planning asks for together through `forecast_many`, and measure it with and without SIMD. Keep SIMD only if it is clearly faster.
-- [ ] `test_prediction_work_bound` counts calls to a Python function that no longer runs. **Ask the user first**, then have it check that one second is 240 steps and over 10,000 steps is refused.
-- [ ] Run `test_movement` and `test_native`, then `test_movement` with `NATIVE_CHECKS=1`, `LD_PRELOAD=$(c++ -print-file-name=libasan.so)` and `ASAN_OPTIONS=detect_leaks=0`.
-- [ ] Run the outcome check on two passages, fill in the results table, commit.
-
-**Then stop and report:** how long it took, the speed-up, and a first grounded estimate for phases 6 and 7. Their task lists are written then.
+`test_prediction_work_bound` counted calls to a Python function that no longer runs. It protects the same thing: one step for each 1/240 s, and over 10,000 steps refused. Memory checks: clean.
 
 ## Phases 6 to 9
 
@@ -195,21 +177,26 @@ Python's `step_reacting_player`, `step_player_si`, `travel_facing`, `_movement_s
 - **Random numbers** come from the shared generator of phase 4, so the same fall can be compared in both engines. Draws made outside a tick, such as a strike's error, are made in Python and passed to both.
 - **Tests that look inside.** `test_contacts` watches `PhysicalPlayer.pushed` and `_fall`; the tick returns a list of pushes and falls instead. Values that tests change (`PHYSICS_DT`, `SKIN_GRIP`, `CLOTH_GRIP`) become arguments.
 - **Phase 8** repeats every check on the whole engine, with the relevant tests, and re-measures the audit's scenes. The 30-match benchmark is not used.
-- **Phase 9** deletes what is left of the replaced Python, and the generated header, whose constants become ordinary C++. `python-baseline` keeps the old engine if it is ever needed.
+- **Phase 9** deletes what is left of the replaced Python, and the generated header, whose constants become ordinary C++. Commit `8507d9d` keeps the old engine if it is ever needed.
 
 ## What to expect
 
-Clock only, 22 players running, nobody touching. **All estimates.**
+**A full-body match, today: about 25 hours on one core.** Passages cost 16.7 to 17.4 CPU seconds for each second played, with contact and decisions. Ten minutes on four cores is 2,400 CPU seconds, so everything together has to become about 40 times cheaper, *and* the four cores have to be kept busy. Forecasts became 47 times cheaper once a whole one was a single call, so the target is within reach but not shown: contact and planning are more tangled than forecasts. **Estimate:** 10 to 30 minutes a match after phase 7, less if bodies are built once a tick. Phase 6b gives the next real evidence.
 
-| After | 90 minutes | Based on |
+Hardly any of it shows before phase 7, when the loop itself moves: until then each player and tick still goes in and out of Python.
+
+**Time left, estimate:** 8 to 16 hours of working time for phases 6 to 9 (15 to 30 before). Phase 5 took little over an hour, most of it running checks.
+
+## Side by side
+
+Two can work at once if they share no files. Each records its own checks first and merges before the other builds on it.
+
+| Track | What | Files |
 |---|---|---|
-| Today | 19 hours | today's measured cost per tick |
-| The two Python savings | 10.5 hours | the cost per tick measured in a scratch copy |
-| Phases 5 and 6 | in between | time is still lost going in and out of Python |
-| Phase 7, if it were only translated | about 45 minutes | everything speeding up 14 times, as forecasts did in C |
-| Phase 7, as designed here | not known yet | the target is under 10 minutes with contact and decisions |
+| A | 6a, 6b, 6c, 6d in order: each uses the one before | `body/`, `movement/`, `physics/`, `ball/contact.py`, `native/body/`, `native/movement/`, `native/physics/` |
+| B | 7a, the ball in the air and on the ground | `ball/air.py`, `ball/ground.py`, `ball/strikes.py`, `native/ball/`, and its own recording in `tests/data/` |
 
-The 45 minutes leaves out contact and planning. Planning matters most: the audit counted 14 to 34 simulated seconds per second played, so sharing and threading what-ifs decides whether the target is met. Phase 5 gives the first real evidence.
+Both add a line to `native/__init__.py` (`CONSTANTS`), the only file they share. 7b needs both.
 
 ## Risks
 
@@ -226,5 +213,5 @@ The 45 minutes leaves out contact and planning. Planning matters most: the audit
 
 | Phase | Date | Commit | `spread 22`, ms | `pairs 6`, ms | Two passages, s | One step | One movement | Outcomes |
 |---|---|---|---|---|---|---|---|---|
-| 4 (baseline) | 24 Dec 2026 | `python-baseline` | 51.9 | 60.2 | 682 + 644 (`deep_build_up` and `midfield_possession`, seed 1) | 0 | 0 | 1 of 205 (A against B) |
-| 5 | | | | | | | | |
+| 4 (baseline) | 24 Dec 2026 | `8507d9d` | 51.9 | 60.2 | 682 + 644 (`deep_build_up` and `midfield_possession`, seed 1) | 0 | 0 | 1 of 205 (A against B) |
+| 5 | 24 Dec 2026 | phase 5 | 55.6 (Python the same day 56.0) | 61.8 (61.5) | 419 + 276, against 496 + 460 side by side; they end at other moments | 0 | 7 of 64, 1 of 400 forecasts: see phase 5 | 0 of 45, six scenes |

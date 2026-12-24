@@ -1,10 +1,13 @@
 """Running, turning and stopping; predicting where a player can get to."""
+import ctypes
 import math
+import struct
 import zlib
 from dataclasses import dataclass
-from utils import clamp, replace
-from .pose import SPEED_EPSILON, body_frame, step_facing, yaw_rate_limit
-from .traits import PATCHES, STEP_TIME
+from native import library
+from utils import replace
+from .pose import yaw_rate_limit
+from .traits import PATCHES
 
 def step_player(x,y,vx,vy,tx,ty,pace,acceleration,agility,dt):
     top=3+7*pace/99
@@ -71,32 +74,43 @@ def turning_rate(speed,top,turn_rate=None,turn_slow=None,**_):
             turn_rate/(1+turn_slow*min(1.,speed/top)**1.35) if turn_slow is not None else turn_rate)
 
 
-def step_reacting_player(state,facing,active,pending,time,dt,*,top,accel,brake,turn_rate,side_speed,back_speed,lateral_accel=None,falloff=None,turn_slow=None,brake_taper=None,load=None,coast=0.,stops=None):
+# The steps themselves are C++: native/movement/stepping.cpp. A question goes there as a row of numbers, NaN for
+# whatever is not given: where the player is, from when to when, the two intents and the limits.
+QUESTION,ROW=struct.Struct('41d'),struct.Struct('7d')
+LONGEST=10000    # ticks; nothing looks further ahead than this
+NONE=math.nan
+NO_INTENT=(NONE,)*10
+TROUBLE=(None,'Invalid reaction step or active intent','Stale pending intent','Invalid movement state or limits',
+         'Invalid directional speed limits','Invalid facing or turn rate')
+_question=ctypes.create_string_buffer(QUESTION.size)
+_rows=ctypes.create_string_buffer(ROW.size*(LONGEST+1))
+_count,_when=ctypes.c_int(),ctypes.c_double()
+
+
+def _intent(intent):
+    return (*intent.target,intent.facing,intent.observed_at+intent.delay,intent.observed_at,NONE if intent.expected_at is None else intent.expected_at,
+            *(intent.arrival or (NONE,NONE)),*(intent.watch or (NONE,NONE)))
+
+
+def _limits(*,top,accel,brake,turn_rate,side_speed,back_speed,lateral_accel=None,falloff=None,turn_slow=None,brake_taper=None,load=None,coast=0.,stops=None):
+    return [NONE if v is None else v for v in (top,accel,brake,turn_rate,side_speed,back_speed,lateral_accel,falloff,turn_slow,brake_taper,load,coast,stops)]
+
+
+def _ask(state,facing,active,pending,time,until,dt,limits):
+    QUESTION.pack_into(_question,0,*state,facing,time,until,dt,*_intent(active),*(NO_INTENT if pending is None else _intent(pending)),*_limits(**limits))
+    return _question
+
+
+def step_reacting_player(state,facing,active,pending,time,dt,**limits):
     """Continue the current intent until a new one is ready; split at that time.
 
     Returns (movement state, facing, active intent). Passive collisions are
     independent of this command delay. The caller can replace pending cues.
     """
-    if not all(math.isfinite(v) for v in (time,dt,time+dt)) or dt<=0 or active.ready_at>time+1e-12:
-        raise ValueError('Invalid reaction step or active intent')
-    if pending is not None and pending.observed_at<active.observed_at:
-        raise ValueError('Stale pending intent')
-    waiting=dt if pending is None else clamp(pending.ready_at-time,0,dt)
-    for duration,intent in ((waiting,active),(dt-waiting,pending)):
-        if duration>0:
-            speed=math.hypot(*state[2:])
-            state=step_player_si(*state,*intent.target,top,accel,brake,duration,
-                                 facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper,load=load,coast=coast,stops=stops,
-                                 arrival=intent.arrival,
-                                 remaining=None if intent.expected_at is None else intent.expected_at-(time+dt-duration if intent is pending else time))
-            rate=turning_rate(speed,top,turn_rate,turn_slow)
-            heading=intent.facing if intent.watch is None else travel_facing(
-                state[:2],state[2:],facing,intent.target,intent.watch,top=top,accel=accel,
-                side_speed=side_speed,back_speed=back_speed,turn_rate=rate)
-            facing=step_facing(facing,heading,rate,duration)
-    if pending is not None and pending.ready_at<=time+dt:
-        active=pending
-    return state,facing,active
+    trouble=library().movement_step(_ask(state,facing,active,pending,time,time+dt,dt,limits),_rows)
+    if trouble: raise ValueError(TROUBLE[trouble])
+    _,*state,facing,switched=ROW.unpack_from(_rows)
+    return tuple(state),facing,pending if switched else active
 
 
 # Speed and acceleration by direction relative to facing, as shares of the
@@ -111,27 +125,12 @@ BACK_SPEED_SHARE=.7
 BACK_ACCEL_SHARE=.5
 
 
-def direction_shares(facing,direction):
-    """(forward, lateral) components of a unit direction in the body frame."""
-    f,r,_=body_frame(facing)
-    return direction[0]*f[0]+direction[1]*f[1],direction[0]*r[0]+direction[1]*r[1]
-
-
-def _cover_time(distance,cap,accel,start=0.):
-    """Time to cover a distance speeding up from ``start`` to ``cap``."""
-    start=min(max(0.,start),cap)
-    ramp=(cap*cap-start*start)/(2*accel)
-    if distance<=ramp:
-        return (math.sqrt(start*start+2*accel*distance)-start)/accel
-    return (cap-start)/accel+(distance-ramp)/cap
-
-
 # A player keeps watching the play (backpedalling or shuffling) while that
 # costs at most this much time against turning to run (an estimate).
 MONITOR_MARGIN=.3
 
 
-def travel_facing(position,velocity,facing,target,watch,*,top,accel,side_speed,back_speed,turn_rate=None,**_):
+def travel_facing(position,velocity,facing,target,watch,*,turn_rate=None,**limits):
     """Heading for moving to ``target`` while watching ``watch``.
 
     Keeping the watch heading moves the body backwards or sideways, slower
@@ -140,49 +139,8 @@ def travel_facing(position,velocity,facing,target,watch,*,top,accel,side_speed,b
     faster by more than MONITOR_MARGIN: short drops are backpedalled, long
     recoveries run. With nothing to watch the player faces the run.
     """
-    dx,dy=target[0]-position[0],target[1]-position[1]
-    distance=math.hypot(dx,dy)
-    look=None
-    if watch is not None:
-        wx,wy=watch[0]-position[0],watch[1]-position[1]
-        if math.hypot(wx,wy)>SPEED_EPSILON: look=math.atan2(wy,wx)
-    if distance<=SPEED_EPSILON:
-        return look if look is not None else facing
-    run=math.atan2(dy,dx)
-    if look is None:
-        return run
-    speed=math.hypot(*velocity)
-    rate=yaw_rate_limit(speed) if turn_rate is None else turn_rate
-    along=(velocity[0]*dx+velocity[1]*dy)/distance
-    unit=(dx/distance,dy/distance)
-    ahead,across=direction_shares(look,unit)
-    cap=min(top,1/math.hypot(ahead/(top if ahead>=0 else back_speed),across/side_speed))
-    gain=accel/math.hypot(ahead/(1. if ahead>=0 else BACK_ACCEL_SHARE),across)
-    watching=abs(math.remainder(look-facing,math.tau))/rate+_cover_time(distance,cap,gain,along)
-    running=abs(math.remainder(run-facing,math.tau))/rate+_cover_time(distance,top,accel,along)
-    return look if watching<=running+MONITOR_MARGIN else run
-
-
-def _tapered_speed(room,passing,brake,taper,top,dt):
-    """End-of-tick speed v that still arrives under the tapered braking law.
-
-    Solves D(v) + v*dt/2 = room, where D is the distance to brake from v to the
-    arrival speed when capacity is brake*(1-taper*(v/top)^2).
-    """
-    sq=top*top
-    start=1-taper*min(1.,passing*passing/sq)
-    scale=2*taper*brake/sq
-    def excess(v):
-        return math.log(start/(1-taper*v*v/sq))/scale+v*dt/2-room
-    if excess(0.)>=0: return 0.
-    # The continuous solution is an upper bound; the function is convex, so
-    # Newton steps come down to the root without passing it.
-    v=min(top,math.sqrt(max(0.,sq/taper*(1-start*math.exp(-scale*room)))))
-    for _ in range(6):
-        error=excess(v)
-        if error<=0: break
-        v=max(0.,v-error/(v/(brake*(1-taper*v*v/sq))+dt/2))
-    return v
+    QUESTION.pack_into(_question,0,*position,*velocity,facing,0.,0.,0.,*target,*NO_INTENT[2:8],*(watch or (NONE,NONE)),*NO_INTENT,*_limits(turn_rate=turn_rate,**limits))
+    return library().movement_facing(_question,ctypes.c_double(yaw_rate_limit(math.hypot(*velocity)) if turn_rate is None else turn_rate))
 
 
 def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=None,back_speed=None,lateral_accel=None,falloff=None,brake_taper=None,arrival=None,remaining=None,load=None,coast=0.,stops=None):
@@ -205,96 +163,13 @@ def step_player_si(x,y,vx,vy,tx,ty,top,accel,brake,dt,*,facing=None,side_speed=N
     ``stops`` is how hard its strides slow it on average, if known: it comes in
     no faster than that lets it, whatever a foot can do for a moment.
     """
-    if load is None: load=1.
-    if not all(math.isfinite(v) for v in (x,y,vx,vy,tx,ty,top,accel,brake,dt)) or min(top,accel,brake,dt)<=0:
-        raise ValueError('Invalid movement state or limits')
-    if math.hypot(vx,vy)<SPEED_EPSILON: vx=vy=0.
-    dx,dy=tx-x,ty-y
-    distance=math.hypot(dx,dy)
-    def braking(v):
-        return brake if brake_taper is None else brake*(1-brake_taper*min(1.,v/top)**2)
-    # A target is passed through with ``arrival`` velocity (default: at rest),
-    # so the braking profile ends at that speed instead of always at zero.
-    passing=math.hypot(*arrival) if arrival is not None else 0.
-    if passing and dx*arrival[0]+dy*arrival[1]<=passing*passing*dt:
-        # At or past the target: continue with the intended arrival velocity.
-        dx,dy=arrival[0]*dt,arrival[1]*dt
-        distance=math.hypot(dx,dy)
-        speed=min(top,passing)
-    else:
-        # The braking profile the tick itself keeps: this tick's travel on
-        # its average velocity, (v0 + v1)/2*dt, plus the braking distance
-        # from its end speed v1 to the arrival speed fills the distance. The
-        # continuous sqrt(arrival^2 + 2*brake*distance) lags a tick behind it
-        # and carries a stopping player past the target.
-        closing=max(0.,(vx*dx+vy*dy)/distance) if distance else 0.
-        room=distance-closing*(dt/2+coast)
-        if brake_taper is None:
-            rest=room+passing*passing/(2*brake)
-            reach=brake*(math.sqrt(dt*dt/4+2*rest/brake)-dt/2) if rest>0 else 0.
-        else:
-            reach=_tapered_speed(room,passing,brake,brake_taper,top,dt)
-        if stops is not None and stops<brake:
-            rest=room+passing*passing/(2*stops)
-            # A step goes by before a foot is where it can slow it.
-            late=dt/2 if passing else STEP_TIME
-            reach=min(reach,stops*(math.sqrt(late*late+2*rest/stops)-late) if rest>0 else 0.)
-        speed=min(top,reach,distance/dt if not passing else math.inf)
-        if remaining is not None and remaining>dt:
-            # Arrive when expected, not early: the uniform-acceleration speed
-            # that covers the distance in the remaining time and ends at the
-            # arrival speed ((v + arrival)/2 = distance / remaining).
-            speed=min(speed,max(0.,2*distance/remaining-passing))
-    if any(v is not None for v in (facing,side_speed,back_speed)):
-        if any(v is None or not math.isfinite(v) for v in (facing,side_speed,back_speed)) or not (0<side_speed<=top and 0<back_speed<=top):
-            raise ValueError('Invalid directional speed limits')
-        if distance:
-            f,r,_=body_frame(facing)
-            forward=(dx*f[0]+dy*f[1])/distance
-            lateral=(dx*r[0]+dy*r[1])/distance
-            speed=min(speed,1/math.hypot(forward/(top if forward>=0 else back_speed),lateral/side_speed))
-            # Speeding up backwards is weaker than forwards (BACK_ACCEL_SHARE).
-            accel=accel/math.hypot(forward/(1. if forward>=0 else BACK_ACCEL_SHARE),lateral)
-    if load<=0:
-        # In the air nothing pushes the body: it keeps its velocity.
-        return step_coasting(x,y,vx,vy,dt)
-    ux,uy=(dx/distance*speed,dy/distance*speed) if distance else (0,0)
-    dvx,dvy=ux-vx,uy-vy
-    current=math.hypot(vx,vy)
-    if current:
-        along=(vx*dvx+vy*dvy)/current
-        lateral=(vx*dvy-vy*dvx)/current
-        if along < -current and abs(lateral)<=SPEED_EPSILON and current/(load*braking(current))<dt:
-            stop=current/(load*braking(current))
-            return step_player_si(clamp(x+vx*stop/2,0,105),clamp(y+vy*stop/2,0,68),0.,0.,tx,ty,top,accel,brake,dt-stop,facing=facing,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,falloff=falloff,brake_taper=brake_taper,arrival=arrival,remaining=None if remaining is None else remaining-stop,load=load,coast=coast,stops=stops)
-        if along>0 and falloff is not None:
-            # Propulsive force falls as speed approaches the player's maximum.
-            gain=load*accel*max(0.,1-(current/top)**falloff)*dt
-            if along>gain:
-                # It turns only as far as the way it means to go.
-                turn=lateral*(current+gain)/(current+along)
-                dvx+=(turn-lateral)*-vy/current; dvy+=(turn-lateral)*vx/current; lateral=turn
-                dvx-=(along-gain)*vx/current; dvy-=(along-gain)*vy/current; along=gain
-        # Tapered capacity rises as the player slows: take it at the tick's
-        # mid speed, so the tick keeps the braking profile it planned on.
-        limit=min(load*braking(max(0.,current-load*braking(current)*dt/2)),current/dt) if along<0 else load*accel
-        required=math.hypot(along/limit if along else 0.,lateral/(load*(lateral_accel or accel)))
-    else:
-        required=math.hypot(dvx,dvy)/(load*accel)
-    fraction=min(1,dt/required) if required else 0
-    nvx,nvy=vx+dvx*fraction,vy+dvy*fraction
-    return step_coasting(x,y,vx,vy,dt,nvx,nvy)
-
-
-def step_coasting(x,y,vx,vy,dt,nvx=None,nvy=None):
-    """Move for a tick from one velocity to another (default: unchanged)."""
-    if nvx is None: nvx,nvy=vx,vy
-    if math.hypot(nvx,nvy)<SPEED_EPSILON: nvx=nvy=0.
-    nx=clamp(x+(vx+nvx)*dt/2,0,105)
-    ny=clamp(y+(vy+nvy)*dt/2,0,68)
-    if nx==0 and nvx<0 or nx==105 and nvx>0: nvx=0.
-    if ny==0 and nvy<0 or ny==68 and nvy>0: nvy=0.
-    return nx,ny,nvx,nvy
+    QUESTION.pack_into(_question,0,x,y,vx,vy,NONE if facing is None else facing,0.,NONE if remaining is None else remaining,dt,
+                       tx,ty,*NO_INTENT[2:6],*(arrival or (NONE,NONE)),NONE,NONE,*NO_INTENT,
+                       *_limits(top=top,accel=accel,brake=brake,turn_rate=None,side_speed=side_speed,back_speed=back_speed,lateral_accel=lateral_accel,
+                                falloff=falloff,brake_taper=brake_taper,load=load,coast=coast,stops=stops))
+    trouble=library().movement_move(_question,_rows)
+    if trouble: raise ValueError(TROUBLE[trouble])
+    return ROW.unpack_from(_rows)[1:5]
 
 
 def resolve_player_normal_contact(first, second, normal, first_mass, second_mass):
@@ -313,35 +188,43 @@ def resolve_player_normal_contact(first, second, normal, first_mass, second_mass
             replace(second,state=(*second.position,*second_velocity)))
 
 
+def _interval(time,arrival,dt):
+    if not all(math.isfinite(v) for v in (time,arrival,dt)) or dt<=0 or arrival<time:
+        raise ValueError('Invalid movement prediction interval')
+    if math.ceil(arrival/dt)-math.floor(time/dt)>LONGEST:
+        raise ValueError('Movement prediction exceeds step budget')
+
+
+def _refuse(trouble,time,state):
+    if trouble: raise ValueError(f'time={time:.9f}s tick={math.floor(time*240)} state={state!r}: {TROUBLE[trouble]}')
+
+
+def _forecast(state,facing,active,pending,time,arrival,dt,limits,every):
+    """The rows from ``time`` on, all or only the last: (time, x, y, vx, vy, heading, whether on the pending intent)."""
+    _interval(time,arrival,dt)
+    trouble=library().movement_run(_ask(state,facing,active,pending,time,arrival,dt,limits),every,_rows,ctypes.byref(_count))
+    return trouble,ROW.iter_unpack(memoryview(_rows)[:_count.value*ROW.size].tobytes())
+
+
 def _movement_samples(state,facing,active,pending,time,arrival,*,dt=1/240,**limits):
     """Forecast one proposed intent on the live movement model, not an optimal reach envelope.
 
     Absolute times share the ball clock. Return position, velocity, heading and
     active intent at arrival without changing the input or restarting reaction.
     """
-    if not all(math.isfinite(v) for v in (time,arrival,dt)) or dt<=0 or arrival<time:
-        raise ValueError('Invalid movement prediction interval')
-    first=math.floor(time/dt)
-    steps=math.ceil(arrival/dt)-first
-    if steps>10000:
-        raise ValueError('Movement prediction exceeds step budget')
+    trouble,rows=_forecast(state,facing,active,pending,time,arrival,dt,limits,True)
     yield time,state,facing,active
-    for i in range(steps):
-        start=max(time,(first+i)*dt)
-        end=min(arrival,(first+i+1)*dt)
-        if end>start:
-            try:
-                state,facing,active=step_reacting_player(state,facing,active,pending,start,end-start,**limits)
-            except ValueError as exc:
-                raise ValueError(f'time={start:.9f}s tick={math.floor(start*240)} state={state!r}: {exc}') from exc
-            if active == pending: pending=None
-            yield end,state,facing,active
+    for time,x,y,vx,vy,facing,switched in rows:
+        state=x,y,vx,vy
+        yield time,state,facing,pending if switched else active
+    _refuse(trouble,time,state)
 
 
 def predict_player_movement(state,facing,active,pending,time,arrival,*,dt=1/240,**limits):
     """Return the executable pose at an absolute time, without changing live state."""
-    for _,state,facing,active in _movement_samples(state,facing,active,pending,time,arrival,dt=dt,**limits):
-        pass
+    trouble,rows=_forecast(state,facing,active,pending,time,arrival,dt,limits,False)
+    for time,x,y,vx,vy,facing,switched in rows: state=x,y,vx,vy; active=pending if switched else active
+    _refuse(trouble,time,state)
     return state,facing,active
 
 
@@ -354,22 +237,7 @@ def player_arrival_time(state,facing,active,pending,time,horizon,target,radius,*
     """
     if not math.isfinite(radius) or radius<0 or len(target)!=2 or not all(math.isfinite(v) for v in target):
         raise ValueError('Invalid reach target')
-    previous=None
-    for at,pose,_,_ in _movement_samples(state,facing,active,pending,time,horizon,dt=dt,**limits):
-        dx,dy=pose[0]-target[0],pose[1]-target[1]
-        if previous is None:
-            if math.hypot(dx,dy)<=radius:
-                return at
-        else:
-            before,x,y=previous
-            vx,vy=dx-x,dy-y
-            a=vx*vx+vy*vy
-            b=x*vx+y*vy
-            c=x*x+y*y-radius*radius
-            discriminant=b*b-a*c
-            if a and discriminant>=0:
-                fraction=(-b-math.sqrt(discriminant))/a
-                if 0<=fraction<=1:
-                    return before+(at-before)*fraction
-        previous=at,dx,dy
-    return None
+    _interval(time,horizon,dt)
+    trouble=library().movement_arrival(_ask(state,facing,active,pending,time,horizon,dt,limits),*map(ctypes.c_double,(*target,radius)),_rows,ctypes.byref(_when))
+    _refuse(trouble,ROW.unpack_from(_rows)[0],ROW.unpack_from(_rows)[1:5])
+    return None if math.isnan(_when.value) else _when.value

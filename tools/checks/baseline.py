@@ -164,7 +164,8 @@ if __name__=='__main__':
             for line in pool.map(passage,[(name,int(rest[0])) for name in rest[1:] or PHASES]): print(line,flush=True)
         elif mode=='compare':
             one,two=(json.load(open(p)) for p in rest); over=0
-            for key in one:
+            both=[key for key in one if key in two]
+            for key in both:
                 wide=allowed(one[key],two[key],key.split()[-1])
                 if abs(one[key][0]-two[key][0])>wide: over+=1; print(f'OVER {key}: {one[key][0]:.3f} against {two[key][0]:.3f}, limit {wide:.3f}')
-            print(f'{over} of {len(one)} over the limits')
+            print(f'{over} of {len(both)} over the limits ({len({*one}^{*two})} in only one of the files)')

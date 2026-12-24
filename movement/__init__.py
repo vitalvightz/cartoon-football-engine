@@ -4,7 +4,7 @@ support.py           Where team-mates and pressers go.
 pose.py              Facing, body pose and turning rates.
 jump.py              Take-off and jumps.
 dive.py              Dives, slides and falls as a motion.
-stepping.py          Running, turning and stopping; predicting where a player can get to.
+stepping.py          Running, turning and stopping; predicting where a player can get to (native/movement/stepping.cpp).
 traits.py            What ratings, sweat and size do to balance, strength and reactions.
 hands.py             What arms, hands and wrists are doing.
 player_awareness.py  What a player sees, knows and steers clear of.
@@ -27,7 +27,7 @@ from .dive import (
     LIES_ON, SWINGS, TAPER, GOES_WITH, ACTS, ACT_SPIN, ACT_PUSH, STRIDE_FADE, SWINGS_ON, Dive)
 from .stepping import (
     step_player, turf_grip, PlayerIntent, turning_rate, step_reacting_player, SIDE_SPEED_SHARE, BACK_SPEED_SHARE, BACK_ACCEL_SHARE,
-    direction_shares, _cover_time, MONITOR_MARGIN, travel_facing, _tapered_speed, step_player_si, step_coasting,
+    MONITOR_MARGIN, travel_facing, step_player_si,
     resolve_player_normal_contact, _movement_samples, predict_player_movement, player_arrival_time)
 from .traits import (
     BRACE, EFFORT, ARM_EFFORT, STOPS, STRENGTH, BALANCE, RECOVERY_LEAN, BALANCE_RANGE, BALANCE_SHARE, CENTRE_OF_MASS, HIP_HEIGHT, OWN_INERTIA,
