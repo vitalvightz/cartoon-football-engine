@@ -188,7 +188,7 @@ The stride is `native/body/`; `body/` went from about 3,900 lines to 2,460, and 
 
 With both gone, eight starts a billionth to a ten-millionth of a metre apart end the same in C++, where they part in Python.
 
-**Tests.** The five written down before fail as they did, by the same amounts. New: `test_planted_feet_roll_without_sliding`, 1.30 mm in one tick against 1.2; Python itself gives 0.64 to 1.30 when its start is nudged (see "Open failures" in the testing standard).
+**Tests.** The five written down before fail as they did, by the same amounts. New: `test_planted_feet_roll_without_sliding`, 1.30 mm in one tick against 1.2; Python itself gives 0.64 to 1.30 when its start is nudged. The user agreed to raise that limit to 1.5 mm on 24 December, after phase 6b.
 
 ## What phase 6b found (24 December 2026)
 
@@ -214,7 +214,7 @@ Bodies are built in `native/body/` (trunk, arms, hands, boots, shape) and `nativ
 - Outcomes over 12 starts, all 22 scenes: 0 of 205 figures over the limit.
 - Memory checks: clean.
 
-**Tests.** 185 run, 178 pass. The seven that fail are the known ones: five from before (contact and shuffling), the planted foot of 6a, and the carry from standing at skill 55 (ball control, paused). The held player's miss is .922 m in this engine and .915 in Python; started a billionth of a metre to one side, both give either. Tests that called the inner Python functions now measure the finished body. A number that is not a number is refused, as before.
+**Tests.** 185 run, 178 pass. The seven that fail are the known ones: five from before (contact and shuffling), the planted foot of 6a (its limit has since been raised to 1.5 mm, with the user's yes), and the carry from standing at skill 55 (ball control, paused). The held player's miss is .922 m in this engine and .915 in Python; started a billionth of a metre to one side, both give either. Tests that called the inner Python functions now measure the finished body. A number that is not a number is refused, as before.
 
 **Where the time goes now** (`midfield_possession`): players against players 54%, of which arms, hands and wrists are the largest part; a player's own tick 30%; building bodies 14%; asking the stride small questions 13%, nearly all of it on the way in and out of Python. 6c and 6d take these.
 

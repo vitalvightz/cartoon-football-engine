@@ -552,10 +552,6 @@ acceptable as a final state.
     against .904. One or two centimetres over 1.6 s, not visible.
   - A shove from a set-back leg: B4 above.
   - A shuffling foot swings at 20.6 m/s against 20 for a tick: not visible.
-- **A foot rolling up to push off slides 1.3 mm in one tick, against 1.2** (2026-12-24, with the
-  stride in C++; `test_planted_feet_roll_without_sliding`, the turning run only). The Python
-  engine gave 1.19, and 0.64 to 1.30 when it started a billionth of a metre to one side, so
-  the limit sits inside its own noise. One tick, not visible, does not add up. Limit not changed.
 - **Keeper crosses too fast for a low ball (B8 sideways).** New on 2026-12-24: 18.4 km/h
   (5.1 m/s) against 14.7 measured and 16.6 allowed. Forecasts used to let a player turn past the
   way it meant to go, which slowed a keeper's step by accident; without that he leaves the ground

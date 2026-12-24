@@ -74,8 +74,9 @@ class GaitTests(unittest.TestCase):
                                   if r!=STUD_TIP and min(p[2],q[2])-r<1e-3]
                         self.assertTrue(touching,(kwargs,t,side))
                         # (over the turf: rocking from heel to ball within a tick lifts one as it sets down the other)
-                        # 1.2 mm a tick: one tick in 3,570 reaches 1.1, which nobody sees and which does not add up.
-                        self.assertLess(min(math.dist(p[:2],q[:2]) for p,q in touching),1.2e-3,(kwargs,t,side))
+                        # 1.5 mm a tick (1.2 until 24 December 2026; raised with the user's yes): one tick reaches 1.3, and the same run
+                        # started a billionth of a metre to one side .64 to 1.30. Nobody sees it, it does not add up and changes no outcome.
+                        self.assertLess(min(math.dist(p[:2],q[:2]) for p,q in touching),1.5e-3,(kwargs,t,side))
 
     def test_steady_rhythm_matches_timing(self):
         from body import gait_timing
