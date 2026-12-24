@@ -57,17 +57,17 @@ def blocks():
     rows=[(f'height {h}',pair({**E433},{**E433,'height':h},40)) for h in (.1,.5,.9)]
     table([(n,b) for n,(a,b) in rows],['back','long_off','wide_off']); print('  against it:'); table([(n,a) for n,(a,b) in rows],['shots','goals','ball','complete'],dict(goals=2,ball=2,complete=2))
 def _looks(seed,more={},weights={},tired=0.,**on):
-    """A row for each outfielder ten times a second: did he just look away from the ball (over 41 degrees, where an eye-tracker's picture loses it), for how long, and what was going on. And how wrong he was about each man."""
+    """A row for each ball a team-mate gets to somebody, counted the way Jordet et al. 2020 did: over the last 10 s, or since his side won it, how often he looked away from the ball (over 41 degrees, where an eye-tracker's picture loses it) and for how long; how near the nearest opponent was as he got it, and who he is. And how wrong everyone was about each man."""
     import numpy as np
-    me=lab.side(**{**E433,**more}); F,T,E,c=lab.play(me,me,60,seed,lab.start(tired=tired),weights=weights,**on); q=np.frombuffer(F,dtype=lab.Frame)[50:]; X,Y,t=q['x'],q['y'],q['t']; rows=[]; pi=np.pi
+    me=lab.side(**{**E433,**more}); F,T,E,c=lab.play(me,me,60,seed,lab.start(tired=tired),weights=weights,**on); q=np.frombuffer(F,dtype=lab.Frame); X,Y=q['x'],q['y']; rows=[]; pi=np.pi; was=None
     off=np.abs((q['gaze']/127*pi-np.arctan2(q['by'][:,None]-Y,q['bx'][:,None]-X)+pi)%(2*pi)-pi)>41*pi/180
-    for p in range(22):
-        if p%11==0: continue
-        a=off[:,p]; near=np.hypot(X[:,11-p//11*11:][:,:11]-X[:,[p]],Y[:,11-p//11*11:][:,:11]-Y[:,[p]]).min(1); starts=np.zeros(len(t)); gets=np.zeros(len(t),bool)
-        for k in np.where(a[1:]&~a[:-1])[0]+1: rest=np.where(~a[k:])[0]; starts[k]=(rest[0] if len(rest) else len(a)-k)/10
-        for e in E:
-            if e.what==2 and e.who==p: gets|=(t<=e.t)&(t>e.t-10)
-        rows.append(np.stack([starts,near,q['holder']==p,q['holder']<0,gets&(q['side']==p//11),np.full(len(t),p%11)],1))
+    for e in E:
+        if e.what!=2: continue
+        p,frm,was=e.who,was,e.who; n=k=min(len(q)-1,int(e.t*10))
+        if p%11==0 or frm is None or frm==p or frm//11!=p//11 or e.t<8: continue
+        while k>0 and n-k<100 and q['side'][k-1]==p//11: k-=1
+        if n-k<10: continue
+        a=off[k:n,p]; opp=slice(11-p//11*11,22-p//11*11); rows.append(((a[1:]&~a[:-1]).sum(),(n-k)/10,a.sum()/10,np.hypot(X[n,opp]-X[n,p],Y[n,opp]-Y[n,p]).min(),p%11))
     wrong=[]
     for h in T:
         if h.t<8 or h.who%11==0: continue
@@ -75,17 +75,18 @@ def _looks(seed,more={},weights={},tired=0.,**on):
         for k in range(22):
             if k==own: continue
             j=(k+11)%22 if away else k; r=flip(f.x[j],f.y[j]); wrong.append((math.dist(sees(k),r),math.dist(r,me_),math.dist(r,ball)))
-    return np.concatenate(rows),np.array(wrong)
+    return np.array(rows).reshape(-1,5),np.array(wrong)
 def seeing():
     """6, 9. Nothing says when to look round or how much he may take in, so all of this comes out by itself. One number was set by it: how much a metre of doubt about the ball matters (Weights.ball), so that the first line is about right."""
     import numpy as np
     def run(n=12,**more): R=lab.many([(functools.partial(_looks,**more),910001+s) for s in range(n)]); return np.concatenate([r[0] for r in R]),np.concatenate([r[1] for r in R])
-    L,wrong=run(24); s,near,on,loose,gets,slot=L.T; before=(gets>0)&(on==0)
-    def say(name,m,real=''): print(f'  {name:46} {(s[m]>0).sum()/m.sum()*10:.2f} a second, {s[m&(s>0)].mean():.2f} s each   {real}')
-    say('the last 10 s before he gets the ball',before,'real: .44 a second (Jordet 2020), .40 s (Aksum 2021)'); say('  the ball at a mate\'s feet',before&(loose==0),'real: .35 s'); say('  the ball on its way',before&(loose>0),'real: .44 s, so longer')
-    say('  an opponent within 1 m',before&(near<1),'real: fewest'); say('  nobody within 4 m',before&(near>=4),'real: more'); say('  centre backs and midfield',before&np.isin(slot,(2,3,5,6,7)),'real: most'); say('  forwards',before&np.isin(slot,(8,9,10)),'real: fewest')
+    L,wrong=run(96); s,over,away,near,slot=L.T; rate=s/over
+    def say(name,m,real=''): print(f'  {name:46} {rate[m].mean():.2f} +-{2*rate[m].std()/m.sum()**.5:.2f} a second, {away[m].sum()/max(1,s[m].sum()):.2f} s each, {m.sum():4} balls   {real}')
+    say('the last 10 s before he gets the ball',s>=0,'real: .44 a second (Jordet 2020), .40 s (Aksum 2021)')
+    for lo,hi,real in ((0,1,'fewest'),(1,4,'more'),(4,99,'most')): say(f'  nearest opponent {lo} to {hi} m',(near>=lo)&(near<hi),'real: '+real)
+    for name,who,real in (('centre backs',(2,3),'as many as wingers'),('full backs',(1,4),'few'),('central midfield',(5,6,7),'most'),('wingers',(8,10),'as many as centre backs'),('striker',(9,),'fewest')): say('  '+name,np.isin(slot,who),'real: '+real)
     print('  how wrong he is about where a man is, m: the middling one, and one in ten is worse than')
-    for name,w in (('  as he is',wrong),('  near the ball (12 m)',wrong[wrong[:,2]<12]),('  over 30 m from it',wrong[wrong[:,2]>30]),*((n,run(**m)[1]) for n,m in (('  vision 40',dict(more=dict(vision=40))),('  vision 95',dict(more=dict(vision=95))),('  worn out, concentration 40',dict(more=dict(concentration=40),tired=1.)),('  worn out, concentration 95',dict(more=dict(concentration=95),tired=1.)),('  sees everything',dict(sees_all=True))))): print(f'  {name:46} {np.median(w[:,0]):.2f} {np.percentile(w[:,0],90):.2f}')
+    for name,w in (('  as he is',wrong),('  near the ball (12 m)',wrong[wrong[:,2]<12]),('  over 30 m from it',wrong[wrong[:,2]>30]),*((n,run(**m)[1]) for n,m in (('  vision 40',dict(more=dict(vision=40))),('  vision 95',dict(more=dict(vision=95))),('  concentration 5',dict(more=dict(concentration=5))),('  concentration 95',dict(more=dict(concentration=95))),('  worn out, concentration 5',dict(more=dict(concentration=5),tired=1.)),('  worn out, concentration 95',dict(more=dict(concentration=95),tired=1.)),('  sees everything',dict(sees_all=True))))): print(f'  {name:46} {np.median(w[:,0]):.2f} {np.percentile(w[:,0],90):.2f}')
     rows=[('as he is',pair(E433,E433,12)),('sees all',pair(E433,E433,12,sees_all=True)),('silent',pair(E433,E433,12,silent=True))]; table([(n,a+b) for n,(a,b) in rows],['complete','passes','slides','long_off','turns'],dict(complete=2,slides=2))
 def tired():
     """Expect: tired and unfamiliar sides cover less ground, slide less and keep their shape worse."""

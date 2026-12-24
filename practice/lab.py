@@ -27,7 +27,7 @@ Frame=struct('Frame',[('t',f),('bx',f),('by',f),('bz',f),('x',f*ALL),('y',f*ALL)
 Option=struct('Option',[('kind',i8),('who',i8),('x',f),('y',f),('pace',f),('worth',f),('gain',f),('price',f),('effort',f)])
 Thought=struct('Thought',[('t',f),('who',i8),('holder',i8),('side_on_ball',i8),('drew',i8),('chose',Option),('nearly',Option),('stay',Option),('place_x',f),('place_y',f),('followed',f),('alone',f),('mates',f),('sees',C.c_int16*46)])
 Notes=struct('Notes',[('n',i32),('chosen',i32),('holder',i32),('next_holder',i32*2),('kept',C.c_bool),('playing',C.c_bool*ALL),('options',Option*64),('felt',f*64),('x',f*ALL),('y',f*ALL),('age',f*ALL),('ball_x',f),('ball_y',f),('when',f*2),('next_x',f*(2*ALL)),('next_y',f*(2*ALL)),
-    ('press',f*SIDE),('risk',f*SIDE),('risk_x',f*SIDE),('risk_y',f*SIDE),('doubt',f),('sure',f),('look_x',f),('look_y',f),('looks_at',i32),('unsure',f*(ALL+1)),('matters',f*(ALL+1)),('ball_age',f),('takes_in',f),('sight',i8*(ALL+1))])
+    ('press',f*SIDE),('risk',f*SIDE),('risk_x',f*SIDE),('risk_y',f*SIDE),('doubt',f),('sure',f),('look_x',f),('look_y',f),('looks_at',i32),('unsure',f*(ALL+1)),('matters',f*(ALL+1)),('ball_age',f),('takes_in',f),('wandered',f),('comes',f),('sight',i8*(ALL+1))])
 Inside=struct('Inside',[('notes',Notes),('t',f),('gaze',f),('reaction',f)])
 Change=struct('Change',[('x',d),('y',d),('tick',i32),('what',i32),('who',i32),('sides',Side*2)]); CHANGES=' sides place ball give tired off on'.split(' ')
 Event=struct('Event',[('t',f),('what',i8),('who',i8),('to',i8),('kind',i8),('x',f),('y',f),('tx',f),('ty',f)])

@@ -27,7 +27,9 @@ void drift(Seen&, float t, float wanders);                 // t s go by without 
 float doubt_after(const Seen&, float t, float wanders);    // what drift would make of doubt
 void take_in(Seen&, float x, float y, float vx, float vy, float misread, float misread_v);      // a new look, weighed against what he already thought
 float ball_doubt(const Picture&, float now);
-float takes_in(const Self&, float pressed);        // how many things he can follow at once, about
+float wandered(const Self&, float adrift);                 // the share of his attention that has gone somewhere else
+float takes_in(const Self&, float pressed, float adrift);        // how many things he can follow at once, about
 // Where he turns his eyes next. x, y, doubt: where he thinks everyone is now, and how sure.
+void drifts_off(Mind&, float luck);                         // once a look. luck: one draw, middling 0, spread 1
 void watch(Mind&, const Self&, const float* x, const float* y, const float* doubt, float now);
 }

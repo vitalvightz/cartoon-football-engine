@@ -55,7 +55,7 @@ struct Weights {
     float duel = .55f;                                  // the chance that a tackle he is in time for comes off
     float turning = .5f;                                 // getting up to speed or turning, m of running for each (m/s)^2 of change
     float follows = 1;                                  // how far he expects his marker to come along with him: a share
-    float ball = 8;                                     // how much a metre of doubt about the ball matters beside one about a man in the thick of it
+    float ball = 4;                                     // how much a metre of doubt about the ball matters beside one about a man in the thick of it
     float takes_in = 4;                                 // how many things a middling man can follow at once, about: it is shared out, not a limit (people track 3 or 4 fast ones, 8 slow ones)
 };
 extern Weights W;
@@ -66,6 +66,8 @@ struct Option {
 struct Shout { bool mine; };                            // "mine!"
 struct Mind {
     Picture sees; Option doing, nearly; float think_at, chosen_at, doubt, doubted_at, turned_over_at, look_x, look_y, look_until; int looks_at; float matters[ALL+1];     // looks_at: who, or ALL for the ball. matters: how much where each one is counts for what he may do next
+    float adrift;                                       // how far his mind has wandered: it comes and goes by itself. Over 0 costs him attention, the more the less he can concentrate
+    float comes;                                        // how near playing it to him is to being the best thing a mate could do with it, as he sees it: 0 to 1
     int side_on_ball;                                   // 1 ours, -1 theirs, 0 nobody's: his belief. last: who had it before now
     int holder, last; uint32_t choices, seed; bool started, had_it;
     struct Why { Option stay; int drew; float followed, alone, mates; } why;    // to explain him: standing still instead; the opponent he
@@ -82,7 +84,7 @@ struct Notes {
     float when[2], next_x[2][ALL], next_y[2][ALL];      // the moments he imagines, s from now; 0 if there is none
     float press[SIDE], risk[SIDE], risk_x[SIDE], risk_y[SIDE];      // each opponent: how much he alone cuts our man's chance of keeping the ball; what the best ball to him is worth to them, goals
     float doubt, sure, look_x, look_y; int looks_at;
-    float unsure[ALL+1], matters[ALL+1], ball_age, takes_in; Sight sight[ALL+1];     // unsure: m, how far out he may well be about each, and the ball
+    float unsure[ALL+1], matters[ALL+1], ball_age, takes_in, wandered, comes; Sight sight[ALL+1];     // unsure: m, how far out he may well be about each, and the ball. wandered: share of his attention lost to a lapse. comes: as in Mind
 };
 void begin(Mind&, uint32_t seed);
 // Has anything happened to make him think again? If so he does, and doing changes.

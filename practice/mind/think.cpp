@@ -19,6 +19,7 @@ constexpr float AHEAD_OF_HIM = 1;            // m: how far in front of him the b
 constexpr float LEFT_BEHIND = 4;             // m: how far a man who has gone past gets while the one he beat stops and turns (estimate: over half a second lost, at 20 to 25 km/h). He is no longer pressing anybody
 constexpr float NEAR = 12;                  // m: how far off someone can be and still have a part in what happens next (estimate: about 2 s of running)
 constexpr float PASSES = 25;                // m: the same for a man with the ball, whose reach is a pass (estimate: most are under 25 m)
+constexpr float HANGS = 3;                  // how much a man counts if everything hangs on him, beside 1 for one who is right by the ball (estimate)
 constexpr float SWING = .2f;                // s for a foot to go in
 constexpr float LEFT_TO_ME = 1.2f;          // s it takes to see that a ball meant for someone else won't be met (estimate)
 
@@ -55,12 +56,16 @@ static void place_everyone(const Mind& m, const Self& s, const TeamPlan& team, f
     }
     n.x[s.me] = s.x; n.y[s.me] = s.y; n.vx[s.me] = s.vx; n.vy[s.me] = s.vy; n.doubt[s.me] = 0;
 }
-// How much each man's whereabouts count for what he may have to do next: those near the ball, near him or in a place where goals come from. With the ball, with_it adds whoever his choice hangs on.
+// How much each man's whereabouts count for what he may have to do next: those near the ball, near him, those he could bring in if it is his or may soon be, and without the ball whoever stands
+// where goals come from and he could still get to. With the ball, with_it adds whoever his choice hangs on.
 static void what_matters(Mind& m, const Self& s, const Now& n) {
     const bool ours = m.side_on_ball > 0; const float bx = m.sees.ball_x, by = m.sees.ball_y, near = far(s.x, s.y, bx, by);
-    const float round = s.can_touch || m.holder == NOBODY && n.t_me <= std::min(n.t_mates, n.t_them) ? PASSES : NEAR;      // if it is his, or about to be, he can soon bring in anyone he could pass to
-    for (int i = 0; i < ALL; i++) m.matters[i] = i == s.me ? 0 : std::exp(-far(n.x[i], n.y[i], bx, by)/NEAR)+std::exp(-far(n.x[i], n.y[i], s.x, s.y)/round)+5*(ours ? danger(n.x[i], n.y[i]) : danger(LONG-n.x[i], WIDE-n.y[i]));
-    m.matters[ALL] = W.ball*(1+2*std::exp(-near/5));       // to play it himself he needs it exactly
+    const float mine = s.can_touch || m.holder == NOBODY && n.t_me <= std::min(n.t_mates, n.t_them) ? 1 : ours ? m.comes : 0;
+    for (int i = 0; i < ALL; i++) {
+        float d = far(n.x[i], n.y[i], s.x, s.y), reach = std::exp(-d/PASSES);
+        m.matters[i] = i == s.me ? 0 : std::exp(-far(n.x[i], n.y[i], bx, by)/NEAR)+std::exp(-d/NEAR)+reach*(ours ? mine*(1+5*danger(n.x[i], n.y[i])) : mine+5*danger(LONG-n.x[i], WIDE-n.y[i]));
+    }
+    m.matters[ALL] = W.ball*(1+5*std::exp(-near/5));       // to play it, or take it off somebody, he needs it exactly
 }
 // When and where somebody could meet the ball, as he expects it to run.
 static float meets(const Picture& p, float x, float y, float vx, float vy, Legs legs, float anticipation, Point& at) {
@@ -263,6 +268,12 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
         if (im.worth_it[0]) im.at[0][h].imagine(moment(m, n, s.me, AHEAD[h], ours, spot(ours, n.his), loose ? n.t_mates : 0), im.taste[0]);
         if (im.worth_it[1]) im.at[1][h].imagine(moment(m, n, s.me, AHEAD[h], theirs, spot(theirs, n.him), loose ? n.t_them : 0), im.taste[1]);
     }
+    // Could it come to him? As near as playing it to him is to being the best thing the man on the ball could do.
+    m.comes = 0; if (im.worth_it[0] && s.me) {
+        float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS], top = 0, me = 0; const Moment& a = im.at[0][0]; a.weigh(chance, good, harm);
+        for (int w = 0; w < Moment::CARRY; w++) if (a.on[w]) { float v = chance[w]*good[w]-(1-chance[w])*harm[w]; top = std::max(top, v); if (w/Moment::EACH == s.me) me = std::max(me, v); }
+        if (top > 0) m.comes = p_without*std::pow(me/top, 6.f);
+    }
     Option o[48]; int k = 0, current = -1;
     float strict = g.strict*(.5f+r.teamwork)*(s.me ? 1.f : 2.5f), tired = (1.5f-r.work_rate)*(1+2*s.tired);
     const Places places(m, s, team, n); const float best_kept = s.me ? (1-W.own)*places.left_open(m.place_x, m.place_y) : 0;
@@ -374,8 +385,9 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     // What his choice hangs on: the men he could well play it to, and whoever could cut those passes out. The nearer a pass is to being the best thing on, the more it matters that he has it right.
     float top = -1, low = 1; for (int i = 0; i < k; i++) top = std::max(top, o[i].worth), low = std::min(low, o[i].worth);
     for (int i = 0; i < k && o[i].who >= 0 && o[i].who != s.me; i++) {
-        float close = (o[i].worth-low)/(top-low+1e-6f), hangs = 3*std::pow(close, 6); m.matters[o[i].who] += hangs; for (int j = 0; j < SIDE; j++) m.matters[SIDE+j] += hangs*(1-a.stops[j][ways[i]]);
+        float close = (o[i].worth-low)/(top-low+1e-6f), hangs = HANGS*std::pow(close, 6); m.matters[o[i].who] += hangs; for (int j = 0; j < SIDE; j++) { float past = a.stops[j][ways[i]]; m.matters[SIDE+j] += hangs*4*past*(1-past); }       // whether that man gets to it: most where it could go either way, for a man sure to cut it out needs no second look
     }
+    for (int j = 0; j < SIDE; j++) m.matters[SIDE+j] += HANGS*(1-a.near[j]);       // and whoever could take it off him, the sooner the more
     Option best = choose(m, o, k, r.decision, .22f, current, now, notes); if (current < 0 || best.kind != m.doing.kind || best.who != m.doing.who) m.chosen_at = now;
     m.doing = best;
     if (notes) {
@@ -398,7 +410,7 @@ bool think(Mind& m, const Self& s, const TeamPlan& team, float now, Shout& shout
     }
     if (s.can_touch) holder = s.me;
     int side = holder == NOBODY ? m.side_on_ball : holder < SIDE ? 1 : -1;
-    watch(m, s, n.x, n.y, n.doubt, now);
+    drifts_off(m, 3.4641f*(chance(m)-.5f)); watch(m, s, n.x, n.y, n.doubt, now);
     bool news = !m.started || holder != m.holder && (holder == s.me || m.holder == s.me || side != m.side_on_ball) || p.ball_new;
     if (holder != NOBODY) m.last = holder;
     if (side != m.side_on_ball) { m.side_on_ball = side; m.turned_over_at = now; }
@@ -413,11 +425,11 @@ bool think(Mind& m, const Self& s, const TeamPlan& team, float now, Shout& shout
     if (notes) {
         *notes = Notes{}; notes->holder = holder; notes->ball_x = p.ball_x; notes->ball_y = p.ball_y; notes->look_x = m.look_x; notes->look_y = m.look_y;
         for (int i = 0; i < ALL; i++) notes->playing[i] = p.playing[i], notes->x[i] = n.x[i], notes->y[i] = n.y[i], notes->age[i] = i == s.me ? 0 : now-p.clear[i], notes->unsure[i] = std::sqrt(n.doubt[i]), notes->sight[i] = p.sight[i];
-        notes->unsure[ALL] = std::sqrt(unsure); notes->sight[ALL] = p.sight[ALL]; notes->ball_age = now-p.ball_seen; notes->looks_at = m.looks_at; notes->takes_in = takes_in(s, p.pressed);
+        notes->unsure[ALL] = std::sqrt(unsure); notes->sight[ALL] = p.sight[ALL]; notes->ball_age = now-p.ball_seen; notes->looks_at = m.looks_at; notes->takes_in = takes_in(s, p.pressed, m.adrift); notes->wandered = wandered(s, m.adrift);
     }
     what_matters(m, s, n);
     if (holder == s.me) with_it(m, s, team, n, now, notes); else without_it(m, s, team, n, now, shout, notes);
-    if (notes) std::copy(m.matters, m.matters+ALL+1, notes->matters);
+    if (notes) std::copy(m.matters, m.matters+ALL+1, notes->matters), notes->comes = m.comes;
     m.started = true; m.had_it = holder == s.me;
     m.think_at = now+(holder == s.me ? .25f : .35f+(far(s.x, s.y, p.ball_x, p.ball_y) > 35 ? .25f : 0))+.2f*chance(m);
     return true;

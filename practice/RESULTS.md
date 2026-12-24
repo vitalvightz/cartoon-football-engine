@@ -1,6 +1,71 @@
 # Layer 2 on the practice pitch: results
 
-## Seventh version (newest): what each player really knows
+## Eighth version (newest): looking round against watching the danger
+
+24 December 2026. Four questions about the seventh version, each answered by changing one thing at a time.
+
+**1. New information against danger.** He used to count only what a look would tell him, never what he would miss meanwhile. So with the ball at his feet, a mate 15 m off could draw his eyes from a man about to tackle him.
+Now he weighs both, and on the ball a man counts more the sooner he could take it off him. Off the ball, men he could pass to count only as far as the ball is likely to come to him next.
+
+**2. Why do forwards look round most?** Two causes. One was ours: every player was told that everybody where goals come from matters, and the striker stands among them. That is fixed: in open play he now looks round as often as a midfielder (.25 and .25 a second; before, .48 against .39).
+The other is his place: he faces his own goal to see the ball, so most players are out of his view. **In the last 10 s before he gets the ball he still looks round most (.58 against .43), and real forwards least.** Not solved.
+Jordet's authors suggest a close defender is felt, not seen, and that a look away with a man on your back is a risk. Ours feel only a man within 1.5 m, and don't yet know a bad touch is likelier if they looked away. We added nothing special for strikers.
+
+**3. Why did concentration do nothing?** It only counted when tired, and "worn out" is only .2 on the scale it was multiplied by. Now a player's mind wanders and comes back, over about 10 s, and concentration is how much that costs him.
+
+| Wrong about where a man is, m | Concentration 5 | 95 |
+|---|---|---|
+| Fresh | 1.87 | 1.73 |
+| Worn out | 1.96 | 1.62 |
+
+A third or more of his attention is gone 29% of the time at 5, 13% at 50, never at 75 (38, 23 and 11% worn out).
+
+**4. Why do fewer passes come off?** One thing made as good as can be at a time, for both sides, 96 runs each, all ±.03:
+
+| | Passes that come off |
+|---|---|
+| As they are | .73 |
+| **See everything** | **.85** |
+| Anticipation 99 | .75 |
+| First touch 99 | .72 |
+| Decision 99 | .72 |
+| Vision, composure and concentration 99 | .71 |
+| Passing 99 | .71 (as good along the ground, but he tries twice as many in the air) |
+
+So it is **what they know, not how they kick, and we can't show it is how they choose**. They expect .72 of their passes to come off, and .74 do, so they judge the risk fairly.
+The passes that get cut out are cut out by men they had lost track of: a third to a half of those men had not been seen properly for over 2 s, against 1 to 10% for passes that came off.
+Real players manage .78 with human eyes, so ours still miss something real ones have. The best guess is reading where an unseen man will be, which is layer 7 (anticipation). We did not sharpen their eyes to hide it.
+
+**Looking round now** (`python3 -m practice.experiments seeing`), counted the way Jordet did. The seventh version's own table, further down, counted it another way, so its figures differ from the ones here.
+
+| | Real | Seventh | **Eighth** |
+|---|---|---|---|
+| Looks away, last 10 s before getting the ball | .44 a second | .51 | .45 |
+| How long each lasts | .40 s | .50 s | .62 s, **worse** |
+| Centre-backs, wingers | about level | .57, .53 | .48, .44 |
+| Full-backs | few | .39 | .36 |
+| Central midfield | most | .54 | .48 |
+| Striker | fewest | .66 | .58, **still wrong** |
+| Opponent within 1 m | fewest | .55 | .43, but only 14 cases: can't say |
+
+**Is the football worse for it?** 120 runs each, same seeds:
+
+| | Real | Sixth | Seventh | **Eighth** |
+|---|---|---|---|---|
+| Distance from real football | | .365 | .368 | .361, no different |
+| Passes that come off | .78 | .76 | .71 | .71 |
+| Passes | 680 | 489 | 441 | 432 |
+| Forward carries over 25 m, a side an hour | 4.9 | 5.6 | 7.1 | 10.0, **worse** |
+| Goals | 2.1 | 8.9 | 7.5 | 8.4 |
+| Got it behind the defence | 16 | 29 | 24 | 22 |
+| Beaten | 13 | 32 | 32 | 30 |
+| Defenders goal side, ball 20 to 45 m out | 5.5 | 3.7 | 3.7 | 3.9 |
+
+Cost: no more than before (.40 against .43 ms a thought). Of the six defending checks, five still fail.
+
+**What went wrong on the way.** The first try let more men get beaten (41 against 32), because defenders watched the ball less closely when near it. To win it you need to know exactly where it is, as you do to play it.
+
+## Seventh version: what each player really knows
 
 24 December 2026. Players used to be handed fairly good positions, looked round on a timer and saw through each other. Now each has his own doubt about everyone, and looks where the doubt that matters would shrink most.
 How it works, and which parts are only estimates: `docs/PLAYER_INTELLIGENCE_PERCEPTION.md`.

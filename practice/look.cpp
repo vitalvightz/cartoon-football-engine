@@ -34,7 +34,7 @@ void World::look(int i) {
         p.sight[s] = off[j] >= FIELD && d[j] >= 1.5 ? OUT_OF_VIEW : in ? NOT_TAKEN_IN : HIDDEN;
     }
     bool his = holder == i, ball_in = !his && (off[ALL] < FIELD || d[ALL] < 1.5) && shows[ALL] > .15; double unsure = ball_doubt(p, float(at)); drawn[ALL] = ball_in ? m.matters[ALL]*std::sqrt(unsure) : 0; all += drawn[ALL];
-    p.pressed = std::clamp(1-close/5, 0., 1.); const double can = takes_in(self, p.pressed)/all, ease = 1/still;          // the time it takes to take something in is part of his reaction time
+    p.pressed = std::clamp(1-close/5, 0., 1.); const double can = takes_in(self, p.pressed, m.adrift)/all, ease = 1/still;          // the time it takes to take something in is part of his reaction time
     auto reading = [&](int j, float& along, float& across) { double spare = 1/(can*drawn[j]+1e-9), worse = ease*(1+spare)/(shows[j]*shows[j]); float wrong = misread(d[j], off[j], along, across)*worse; along *= std::sqrt(worse); across *= std::sqrt(worse); return wrong+1e-4f; };
     float ball_along, ball_across, ball_wrong = reading(ALL, ball_along, ball_across); const double ball_n[2] = {luck.normal(), luck.normal()};
     for (int j = 0; j < ALL; j++) {

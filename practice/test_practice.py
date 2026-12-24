@@ -91,15 +91,15 @@ class SeesLikeAMan(unittest.TestCase):
     far=[(100,34),(90,10),(90,26),(90,42),(90,58),(80,14),(80,30),(80,54),(75,8),(75,60),(55,60)]
     def test_he_cannot_see_through_a_man(self):
         """In ordinary play: of the men 10 to 30 m in front of him, he takes in fewer of those with somebody right in the way."""
-        r=lab.Run(lab.side(level=75),lab.side(level=75),3).go(40); got={True:[],False:[]}
-        for t in r.told()[1][60::8]:
+        got={True:[],False:[]}; runs=[lab.Run(lab.side(level=75),lab.side(level=75),s).go(3.5) for s in range(40)]
+        for r,t in [(r,t) for r in runs for t in r.told()[1] if 2<t.t<3.2]:
             if t.who%11==0: continue
             n=r.inside(t.who,t.t).notes; me=t.who%11; X,Y=n.x[me],n.y[me]; gaze=math.atan2(n.look_y-Y,n.look_x-X); men=[(math.hypot(n.x[j]-X,n.y[j]-Y),math.atan2(n.y[j]-Y,n.x[j]-X),j) for j in range(22) if j!=me]
             for d,way,j in men:
                 if not 10<d<30 or abs(math.remainder(way-gaze,math.tau))>.6: continue
                 aside=min([abs(math.remainder(w-way,math.tau))*q for q,w,_ in men if q<d-1],default=9)
                 if aside<.2 or aside>1.5: got[aside<.2].append(n.sight[j]==3)
-        self.assertLess(sum(got[True])/len(got[True]),.8*sum(got[False])/len(got[False]))
+        self.assertGreater(len(got[True]),100); self.assertLess(sum(got[True])/len(got[True]),.8*sum(got[False])/len(got[False]))
     def test_what_is_behind_him_he_knows_less_well(self):
         n=self.thought([*self.far[:9],(32,34),(48,34)],2.); self.assertGreater(n.unsure[20],n.unsure[21])
     def test_the_more_there_is_to_follow_the_less_he_gets_of_each(self):
@@ -108,6 +108,15 @@ class SeesLikeAMan(unittest.TestCase):
         """One effect for each: vision always, composure only with somebody close."""
         near=[*self.far[:10],(41.5,34)]; can=lambda theirs,**q: self.thought(theirs,.3,**q).takes_in
         self.assertGreater(can(self.far,vision=95),can(self.far,vision=40)); self.assertGreater(can(near,composure=95),can(near,composure=40)); self.assertAlmostEqual(can(self.far,composure=95),can(self.far,composure=40),5); self.assertGreater(can(self.far),can(near))
+    def test_his_mind_comes_and_goes(self):
+        """Universal, so only which way round. The worse he concentrates the more he loses; it goes in spells, not from one look to the next; and being worn out makes it worse."""
+        def lost(c,tired=0.): return [[r.inside(i,at).notes.wandered for at in (3,3.6)] for s in range(5) for r in [lab.Run(lab.side(level=75,concentration=c),lab.side(level=75),s,lab.start(tired=tired)).go(5)] for i in range(1,11)]
+        mean=lambda q: statistics.mean(a for a,_ in q); poor=lost(20); self.assertGreater(mean(poor),mean(lost(90))); self.assertGreater(mean(lost(20,1.)),mean(poor))
+        self.assertLess(statistics.mean(abs(b-a) for a,b in poor),statistics.mean(abs(a-b) for (a,_),(_,b) in zip(poor,poor[1:])))
+    def test_somebody_about_to_take_it_off_him_is_on_his_mind(self):
+        """Universal, so only which way round: on the ball with nobody to pass to, the same opponent counts for more the nearer he is."""
+        for x,y in ((1.5,2),(2,-1.5),(-2,1)):
+            close,off=[self.thought([*self.far[:9],(62+k*x,34+k*y),(100,60)],.3,who=9,off=[*range(1,9),10]).matters[20] for k in (1,5)]; self.assertGreater(close,off,(x,y))
     def test_looking_round_is_no_timer(self):
         F,_,_,_=lab.play(lab.side(level=75),lab.side(level=75),20,5); gaps=[]; turn=lambda a,b: abs(math.remainder((b-a)/127*math.pi,math.tau))
         for i in (3,6,7,14,17): swings=[k for k in range(1,len(F)) if turn(F[k-1].gaze[i],F[k].gaze[i])>.35]; gaps+=[b-a for a,b in zip(swings,swings[1:])]
