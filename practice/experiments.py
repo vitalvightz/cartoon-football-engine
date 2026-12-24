@@ -48,7 +48,7 @@ E433=dict(level=75,formation='4-3-3')
 
 def shape():
     """2.1, 2.2. Expect: without the ball about 40 m wide and 27 to 41 long, wider with it (about 52), and the side slides across with the ball (over .2 m for each metre)."""
-    a,b=pair(E433,E433); table([('all',a+b)],['wide_off','long_off','wide','long_m','slides','km','fast_km','turns'],dict(slides=2))
+    a,b=pair(E433,E433); table([('all',a+b)],['wide_off','long_off','wide','long_m','slides','km','fast_km','turns','shots','goals'],dict(slides=2))
 def managers():
     """1, 2.3 to 2.8. Expect: keep_ball passes most and shortest, counter defends deepest, all_out highest and widest."""
     rows=[(p,pair({**E433,'plan':p},E433,32)[0]) for p in lab.PLANS]; table(rows,['ball','passes','complete','long','wide','back','shots','goals'],dict(ball=2,complete=2,long=2,goals=2))
@@ -113,7 +113,10 @@ def _runs(seed,follows):
 def runs():
     """2.5. Expect: a good share of runs go away from the ball, markers are pulled along by them, and taking 'my marker will come with me' out of his head changes how he runs."""
     for n,f in (('as he is',1.),('no marker',0.)):
-        R=lab.many([(_runs,s+1,f) for s in range(16)]); print(f'  {n:>10}: runs away from the ball {show([r[0] for r in R],2)}; how far a marker within 8 m comes along {show([r[1] for r in R],2)} of the way; width with the ball {show([r[2] for r in R])}; shots per 90 {show([r[3] for r in R])}; passes complete {show([r[4] for r in R],2)}')
+        R=lab.many([(_runs,s+1001,f) for s in range(32)]); print(f'  {n:>10}: runs away from the ball {show([r[0] for r in R],2)}; how far a marker within 8 m comes along {show([r[1] for r in R],2)} of the way; width with the ball {show([r[2] for r in R])}; shots per 90 {show([r[3] for r in R])}; passes complete {show([r[4] for r in R],2)}')
+def goals():
+    """Expect: about 12 shots and 1.4 goals a side, as in real football. Seeds nothing was set by."""
+    R=[x for r in lab.many([(match,s+1001,E433,E433,150) for s in range(40)]) for x in r[0]]; print('  a side, per 90 minutes: shots',show(col(R,'shots')),' goals',show(col(R,'goals')))
 def fair():
     """Two equal sides. Expect: half the ball each, within the luck of the draw."""
     R=lab.many([(_fair,s+1) for s in range(32)]); print('  side 0, after the first half minute',show(R,2))
@@ -125,6 +128,6 @@ def cost():
     """What the thinking takes, with all 22 at it."""
     r,think,n=match(1,E433,E433,60); print(f'  {1e3*think/n:.2f} ms a thought, {n/60/22:.1f} thoughts a second each, {think*90:.0f} s of thinking for 90 minutes on one core')
 
-ALL=dict(shape=shape,managers=managers,blocks=blocks,covering=covering,lasting=lasting,runs=runs,seeing=seeing,tired=tired,better=better,fair=fair,cost=cost)
+ALL=dict(goals=goals,shape=shape,managers=managers,blocks=blocks,covering=covering,lasting=lasting,runs=runs,seeing=seeing,tired=tired,better=better,fair=fair,cost=cost)
 if __name__=='__main__':
     for name in sys.argv[1:] or ALL: print(f'{name}: {ALL[name].__doc__}'); ALL[name](); print(flush=True)

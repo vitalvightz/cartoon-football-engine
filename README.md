@@ -26,6 +26,7 @@ python3 tools/checks/same.py compare BEFORE.json                # ... and after 
 | `tactics.py`, `passing.py`, `defending.py`, `duels.py`, `discipline.py` | Rules the match uses for each. |
 | `tests/` | Named by topic, like the code. Ratings, tolerances and benchmarks follow `docs/TESTING_STANDARD.md`. |
 | `tools/`, `benchmarks/` | Drawings and checks; comparisons with real football. Results are in `benchmarks/results/`. |
+| `practice/` | A separate small pitch for testing how players think, with simple bodies. Not part of the game. See its `README.md`. |
 | `docs/` | Plans and audits in use. `docs/history/` holds finished batches, `docs/experiments/` patches that were tried. |
 
 Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, `movement` and `physics` a file uses only those listed above it, and the packages build on each other in this order: `body` → `movement` → `ball` → `physics` → `match`. A few functions in `movement` and `passing.py` still reach forward into `physics`, importing it inside the function.

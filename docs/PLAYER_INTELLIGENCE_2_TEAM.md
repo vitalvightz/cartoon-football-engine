@@ -11,7 +11,7 @@
 | 2.2 Moving together | **open** | slides and stays steady for ten minutes; **covering a gap failed** | no |
 | 2.3 Starting an attack | yes | not tested by itself | no |
 | 2.4 Moving it up | yes | partly: few long balls | no |
-| 2.5 Breaking them down | **open** | first sign of making room for others; a deep block is no harder to beat | no |
+| 2.5 Breaking them down | **open** | **no benefit from making room for others yet**; a deep block is no harder to beat | no |
 | 2.6 High, middle, deep | yes | the line moves with the dial; the chances don't change | no |
 | 2.7 Just lost it | yes | better players win it back sooner; styles not compared | no |
 | 2.8 Just won it | yes | not tested by itself | no |
@@ -135,7 +135,7 @@ doubt is worth it: at once when he is clearly wrong, slowly when it is close. Th
 - **Making room for others.** A run can be worth it for what it does to the defence. Studies split this in two: space you gain, and space you
   make by dragging an opponent away [12, 13, 14]. So he asks what the move is worth **if his marker comes along, and if he doesn't**, and expects the defender to pick
   whichever hurts us least. A striker can then find that running away from the ball helps more than getting it. No decoy run is written anywhere.
-- **On the practice pitch** that one belief raised runs away from the ball from 10% to 16% and shots from 21 to 45, but did not make the team wider.
+- **On the practice pitch** that belief raised runs away from the ball only a little, from 13% to 17%. It brought no more shots and no more width, so this is an idea, not a result.
 - **No forced spacing, runs or patterns** to hide bunching.
 - It should be hard. A deep block that never tires or errs should be the hardest thing in the game to beat.
 
@@ -207,7 +207,7 @@ It is written: `practice/mind/`. The game's engine doesn't use it yet.
 
 ## Not proved yet
 
-- **Defending gives away far too much:** about 8 goals a side in 90 minutes. Probably small-group defending (layer 3), but that is a guess.
+- **Defending gives away far too much:** about 6 goals a side in 90 minutes. Probably small-group defending (layer 3), but that is a guess.
 - **Nobody covers a gap** a team-mate leaves.
 - **Attacks are too narrow,** 46 m where one real match had 52, and a deep block isn't harder to beat.
 - **Anything with full bodies.** The circles get about 7 to 27% quicker than the detailed body.

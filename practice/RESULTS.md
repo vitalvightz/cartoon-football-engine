@@ -16,7 +16,7 @@ own half, and sliding is measured two seconds after the ball. The back line is m
 | No drift, turning or stretching over ten minutes | Turned −0.2 then −0.9 degrees (±1.3), size 1.11 then 1.09 of the plan, likeness to it .95 then .96 (1 is perfect) |
 | Higher dial, higher back line | **23, 31, 35 m** from goal at .1, .5 and .9 (±2 to 3) |
 | Managers look different | Counter defends deepest (23 m), all-out highest (36 m) and widest (49 m) |
-| Expecting your marker to follow you changes how you run | Runs away from the ball: 16% with it, 10% without. Shots: 45 ±12 against 21 ±13. The width did not change |
+| Expecting your marker to follow you changes how you run | A little: 17% ±2 of runs go away from the ball with it, 13% ±2 without. It didn't help the attack (see below) |
 | Markers get pulled along | A marker within 8 m comes about half the way with a runner |
 | Seeing everything helps | Passes that find a team-mate .85 against .75, half as many changes of mind |
 | Tired sides cover less ground | 10.3 km against 13.2 |
@@ -28,7 +28,8 @@ own half, and sliding is measured two seconds after the ball. The back line is m
 
 | Expected | Came out |
 |---|---|
-| **A normal number of goals** | **About 8 a side, from 32 shots.** Real: about 1.4 from 12. A quarter of shots had nobody but the keeper in front |
+| **A normal number of goals** | **About 6 a side (±3.5), from 28 shots (±8).** Real: about 1.4 from 12, though with the ball in play for only about an hour. In another run a quarter of shots had only the keeper in front |
+| Making room for others helps the attack | No sign of it: 25 ±10 shots with it, 36 ±12 without, and no wider. A first run said the opposite (45 against 21), but fresh seeds didn't bear it out |
 | **Covering for someone out of place** | **Nobody closes the gap.** 25.2 m with him gone and 25.2 with him there, over four seconds |
 | 27 to 41 m long without the ball | 41 ±2: at the long end |
 | Much wider with the ball, about 52 m | 46 ±1 |
@@ -43,8 +44,8 @@ Also seen: too many tackles (about 170 won and 250 missed in 90 minutes, both si
 
 ## What that means
 
-- **Shown to work:** shape, sliding, height, steadiness over time, and the first sign of making room for others.
-- **Still open:** breaking a side down (2.5), covering, and making a deep block hard to beat. The open goals look like defending in small
+- **Shown to work:** shape, sliding, height, and steadiness over time. Players do make a few more runs away from the ball when they expect to be followed.
+- **Still open:** breaking a side down (2.5), making room for others in a way that pays, covering, and making a deep block hard to beat. The open goals look like defending in small
   groups, which is layer 3: who presses, who covers, who tracks a runner. That is a guess until it is tried.
 - **Not tested here:** anything with full bodies.
 
@@ -63,4 +64,5 @@ is about 17 times the first sketch's estimate, because each man now imagines wha
 ## How sure these numbers are
 
 Most rows are 12 to 40 runs of 90 seconds; the ten-minute check is four runs. The weights in `mind.hpp` were set by watching and by some of these same
-numbers, so they are estimates. A later test should use seeds and line-ups never looked at before.
+numbers, so they are estimates. `goals` and `runs` were run on seeds
+never used before, and that overturned one result. The other rows still need the same check, with new line-ups too.
