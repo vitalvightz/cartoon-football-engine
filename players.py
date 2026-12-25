@@ -773,6 +773,28 @@ def choose_gait_style(p, key):
 # Suarez-Arrones et al. 2020).
 STRAY = dict(acceleration=5, agility=5, balance=5, shot_power=4, jumping_reach=14)
 
+# Character ability is not automatically football-specific skill.
+PROFILES["Elmore/Anais"].update(passing=78, decision=89)
+PROFILES["Omnitrix/Grey Matter"].update(passing=76, decision=89)
+PROFILES["Cul-de-sac/Double D"].update(passing=77, decision=87)
+PROFILES["Peppa Pig/Miss Rabbit"].update(finish=73, passing=80, decision=88)
+PROFILES["Danville/Perry"].update(finish=87)
+PROFILES["The Park/Skips"].update(defend=90, stamina=91)
+PROFILES["Naruto/Itachi"].update(passing=84, decision=91)
+PROFILES["Naruto/Shikamaru"].update(passing=80, decision=94)
+PROFILES["Survey Corps/Zeke"].update(keeping=82)
+PROFILES["Dragon Ball/Beerus"].update(finish=85)
+PROFILES["Dragon Ball/Whis"].update(passing=83, decision=93)
+PROFILES["Bikini Bottom/SpongeBob"].update(finish=80)
+PROFILES["Danville/Phineas"].update(passing=80, decision=88)
+PROFILES["Danville/Ferb"].update(passing=82, decision=90)
+PROFILES["Titans/Raven"].update(passing=85, decision=91)
+PROFILES["Land of Ooo/Prismo"].update(passing=82, decision=91)
+PROFILES["Land of Ooo/Lich"].update(defend=88, decision=89)
+PROFILES["Survey Corps/Levi"].update(decision=91)
+PROFILES["Peppa Pig/Mr Dinosaur"].update(consistency=1, professionalism=1, important_matches=1, adaptability=1, ambition=1)
+PROFILES["Cul-de-sac/Plank"].update(consistency=1, professionalism=1, important_matches=1, adaptability=1, ambition=1)
+
 def add_universal_attributes(p, key):
     """Fill in the ratings a player was not given. Each strays on its own, so
     adding a rating leaves everyone's others as they were."""
