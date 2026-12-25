@@ -1,0 +1,26 @@
+import unittest
+from collections import Counter
+from players import new, ROSTERS, BENCHES
+from tactics import MANAGERS, TACTICS, START_SHAPES
+from league import fixtures
+
+class ExpandedLeagueTests(unittest.TestCase):
+    def test_squads(self):
+        state = new()
+        self.assertEqual(len(ROSTERS), 14)
+        self.assertEqual(len(state['players']), 252)
+        for team in ROSTERS:
+            self.assertEqual(len(state['teams'][team]), 11)
+            self.assertEqual(len(BENCHES[team].split(',')), 7)
+            self.assertIn(team, MANAGERS)
+            self.assertIn(team, TACTICS)
+            self.assertIn(team, START_SHAPES)
+    def test_fixtures(self):
+        rounds = fixtures()
+        self.assertEqual(len(rounds), 26)
+        for games in rounds:
+            self.assertEqual(len(games), 7)
+            self.assertEqual(set(t for game in games for t in game), set(ROSTERS))
+        counts = Counter(game for games in rounds for game in games)
+        self.assertEqual(len(counts), 182)
+        self.assertTrue(all(n == 1 for n in counts.values()))
