@@ -65,11 +65,11 @@ def predict_report(report, model_name="openplay_xgboost_advanced"):
     data["team_id"] = data["team"].map(teams)
     for name in ("type", "result", "bodypart"):
         data[name + "_id"] = data[name + "_name"].map(
-            {v: i for i, v in enumerate(getattr(config, name + "s"))})
+            {v: i for i, v in enumerate((config.actiontypes if name == "type" else getattr(config, name + "s")))})
     data["period_id"] = data["time_seconds"].apply(lambda t: 1 if t < 2700 else 2)
     data["action_id"] = range(len(data))
     game = pd.Series({"home_team_id": 0})
-    actions = utils.enhance_actions(data)
+    actions = utils.enhance_actions(data.drop(columns=["type_name", "result_name", "bodypart_name"]))
     x = _compute_features_game(
         game, actions, shotfilter=OpenplayXGModel.filter_shots)
     if x.empty:
