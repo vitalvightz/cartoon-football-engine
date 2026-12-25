@@ -683,7 +683,7 @@ BENCHES = {
 'Horrid Henry':'Weepy William:GK:52,Spotless Sam:CB:65,Goody Goody Gordon:CM:68,Stuck-up Steve:ST:73,Tidy Ted:RB:62,Lazy Linda:LM:60,Greedy Graham:CB:64,Prissy Polly:CM:62',
 'Peppa Pig':'Mr Bull:CB:83,Dr Hamster:GK:80,Mr Potato:AM:77,Freddy Fox:ST:73,Candy Cat:LM:69,George:CM:48,Mr Dinosaur:CB:12,Gerald Giraffe:CB:76,Zoe Zebra:CM:69',
 'Bikini Bottom':'Mermaid Man:CB:80,Barnacle Boy:RB:78,Man Ray:ST:85,Dirty Bubble:GK:82,Patchy:CM:70,King Neptune:AM:89,Old Man Jenkins:LM:60,Mr Krabs:DM:81,Bubble Bass:CB:65',
-'Cul-de-sac':'Jonny:CM:72,Plank:GK:45,Victor:CB:76,Wilfred:LB:60,Gertrude:RM:60,Nana:AM:65,Jib:ST:55,Eddy's Brother:CB:80',
+'Cul-de-sac':'Jonny:CM:72,Plank:GK:45,Victor:CB:76,Wilfred:LB:60,Gertrude:RM:60,Nana:AM:65,Jib:ST:55,Eddy\'s Brother:CB:80',
 'Elmore':'Rob:AM:88,Larry:GK:87,Banana Joe:LW:67,Principal Brown:CB:64,Miss Simian:CM:78,Rocky:RB:72,Sussie:ST:39,Nicole:ST:91,Banana Barbara:CM:75',
 'Danville':'Jeremy:ST:80,Ginger:LM:72,Major Monogram:GK:80,Carl:CM:78,Monty:CB:77,Irving:AM:72,Coltrane:RB:75,Linda:CM:76,Lawrence:CB:72',
 'The Park':'Anti-Pops:ST:94,Guardians of Eternal Youth:GK:92,Thomas:CB:86,Party Horse:RW:77,CJ:CM:76,The Hammer:CB:75,Muscle Dad:LB:73,Benson:DM:83,Audrey:CM:70',
@@ -709,6 +709,603 @@ STATURE = dict(GK=1.900, CB=1.874, DM=1.804, LB=1.793, RB=1.793, CM=1.791,
 # professionals, n=308: SD 4.3-6.0 cm). Height explains about 22% of aerial
 # performance (StatsBomb HOPS), a correlation of about .47.
 STATURE_SD, AERIAL_CORRELATION = .055, .47
+
+# Character-specific human-equivalent stature; other players retain the existing estimate.
+PROFILES["Kung Fu Panda/Po"].update(height=1.83, mass=115)
+PROFILES["Omnitrix/Grey Matter"].update(height=1.58)
+PROFILES["Omnitrix/Way Big"].update(height=2.15)
+PROFILES["Dragon Ball/Broly"].update(height=1.98, mass=120)
+PROFILES["Sonic/Sonic"].update(height=1.70, mass=65)
+PROFILES["Survey Corps/Levi"].update(height=1.60, mass=65)
+PROFILES["Blue Lock/Aryu"].update(height=1.95, mass=80)
+PROFILES["Elmore/Hector"].update(height=2.12)
+PROFILES["Elmore/Tina Rex"].update(height=1.98)
+PROFILES["Omnitrix/Four Arms"].update(height=1.98)
+PROFILES["Blue Lock/Chigiri"].update(height=1.77, mass=65)
+PROFILES["Blue Lock/Nagi"].update(height=1.90, mass=80)
+PROFILES["Blue Lock/Isagi"].update(height=1.75, mass=68)
+PROFILES["Blue Lock/Bachira"].update(height=1.76, mass=67)
+PROFILES["Blue Lock/Barou"].update(height=1.87, mass=87)
+PROFILES["Blue Lock/Rin"].update(height=1.86, mass=79)
+PROFILES["Blue Lock/Gagamaru"].update(height=1.91, mass=85)
+PROFILES["Blue Lock/Aiku"].update(height=1.90, mass=88)
+PROFILES["Blue Lock/Tokimitsu"].update(height=1.83, mass=91)
+PROFILES["Blue Lock/Shidou"].update(height=1.85, mass=80)
+PROFILES["Survey Corps/Bertholdt"].update(height=1.92, mass=85)
+PROFILES["Survey Corps/Reiner"].update(height=1.88, mass=95)
+PROFILES["Survey Corps/Armin"].update(height=1.68, mass=60)
+PROFILES["Survey Corps/Mikasa"].update(height=1.76, mass=70)
+PROFILES["Bikini Bottom/Pearl"].update(height=1.98)
+PROFILES["Peppa Pig/Gerald Giraffe"].update(height=2.03)
+PROFILES["Kung Fu Panda/Mantis"].update(height=1.58, mass=52)
+PROFILES["Kung Fu Panda/Tigress"].update(height=1.80, mass=78)
+PROFILES["Kung Fu Panda/Tai Lung"].update(height=1.88, mass=92)
+
+PROFILES["Omnitrix/Ben 10"].update(height=1.78, mass=74)
+PROFILES["Omnitrix/Heatblast"].update(height=1.84, mass=80)
+PROFILES["Omnitrix/Gwen"].update(height=1.72, mass=63)
+PROFILES["Omnitrix/XLR8"].update(height=1.80, mass=67)
+PROFILES["Omnitrix/Upgrade"].update(height=1.85, mass=85)
+PROFILES["Omnitrix/Grey Matter"].update(height=1.58, mass=48)
+PROFILES["Omnitrix/Stinkfly"].update(height=1.76, mass=65)
+PROFILES["Omnitrix/Four Arms"].update(height=1.98, mass=120)
+PROFILES["Omnitrix/Diamondhead"].update(height=1.92, mass=105)
+PROFILES["Omnitrix/Kevin"].update(height=1.88, mass=94)
+PROFILES["Omnitrix/Cannonbolt"].update(height=1.78, mass=115)
+PROFILES["Omnitrix/Wildmutt"].update(height=1.80, mass=88)
+PROFILES["Omnitrix/Buzzshock"].update(height=1.62, mass=55)
+PROFILES["Omnitrix/Blitzwolfer"].update(height=1.88, mass=93)
+PROFILES["Omnitrix/Ghostfreak"].update(height=1.85, mass=70)
+PROFILES["Omnitrix/Ripjaws"].update(height=1.86, mass=89)
+PROFILES["Omnitrix/Wildvine"].update(height=1.90, mass=77)
+PROFILES["Omnitrix/Ditto"].update(height=1.66, mass=62)
+PROFILES["Omnitrix/Way Big"].update(height=2.15, mass=125)
+PROFILES["Omnitrix/Swampfire"].update(height=1.90, mass=94)
+PROFILES["Titans/Starfire"].update(height=1.80, mass=73)
+PROFILES["Titans/Beast Boy"].update(height=1.71, mass=65)
+PROFILES["Titans/Kid Flash"].update(height=1.78, mass=70)
+PROFILES["Titans/Robin"].update(height=1.75, mass=72)
+PROFILES["Titans/Raven"].update(height=1.70, mass=62)
+PROFILES["Titans/Jinx"].update(height=1.69, mass=60)
+PROFILES["Titans/Speedy"].update(height=1.79, mass=75)
+PROFILES["Titans/Terra"].update(height=1.73, mass=65)
+PROFILES["Titans/Cyborg"].update(height=1.95, mass=115)
+PROFILES["Titans/Bumblebee"].update(height=1.65, mass=58)
+PROFILES["Titans/Aqualad"].update(height=1.87, mass=85)
+PROFILES["Titans/Wonder Girl"].update(height=1.81, mass=78)
+PROFILES["Titans/Jericho"].update(height=1.77, mass=68)
+PROFILES["Titans/Mas y Menos"].update(height=1.65, mass=57)
+PROFILES["Titans/Argent"].update(height=1.70, mass=62)
+PROFILES["Titans/Red Star"].update(height=1.91, mass=100)
+PROFILES["Titans/Hot Spot"].update(height=1.80, mass=77)
+PROFILES["Titans/Herald"].update(height=1.83, mass=76)
+PROFILES["Titans/Blackfire"].update(height=1.82, mass=75)
+PROFILES["Titans/Ravager"].update(height=1.74, mass=69)
+PROFILES["Horrid Henry/Henry"].update(height=1.74, mass=70)
+PROFILES["Horrid Henry/Rude Ralph"].update(height=1.78, mass=76)
+PROFILES["Horrid Henry/Clever Clare"].update(height=1.68, mass=60)
+PROFILES["Horrid Henry/Margaret"].update(height=1.72, mass=65)
+PROFILES["Horrid Henry/Perfect Peter"].update(height=1.66, mass=59)
+PROFILES["Horrid Henry/Sour Susan"].update(height=1.70, mass=64)
+PROFILES["Horrid Henry/Gorgeous Gurinder"].update(height=1.69, mass=61)
+PROFILES["Horrid Henry/Moody Mike"].update(height=1.81, mass=83)
+PROFILES["Horrid Henry/Aerobic Al"].update(height=1.80, mass=72)
+PROFILES["Horrid Henry/Anxious Andrew"].update(height=1.73, mass=65)
+PROFILES["Horrid Henry/Brainy Brian"].update(height=1.78, mass=69)
+PROFILES["Horrid Henry/Weepy William"].update(height=1.70, mass=62)
+PROFILES["Horrid Henry/Spotless Sam"].update(height=1.79, mass=73)
+PROFILES["Horrid Henry/Goody Goody Gordon"].update(height=1.76, mass=70)
+PROFILES["Horrid Henry/Stuck-up Steve"].update(height=1.82, mass=79)
+PROFILES["Horrid Henry/Tidy Ted"].update(height=1.77, mass=71)
+PROFILES["Horrid Henry/Lazy Linda"].update(height=1.68, mass=73)
+PROFILES["Horrid Henry/Greedy Graham"].update(height=1.80, mass=98)
+PROFILES["Horrid Henry/Prissy Polly"].update(height=1.69, mass=62)
+PROFILES["Peppa Pig/Suzy Sheep"].update(height=1.68, mass=64)
+PROFILES["Peppa Pig/Peppa"].update(height=1.70, mass=68)
+PROFILES["Peppa Pig/Rebecca Rabbit"].update(height=1.73, mass=63)
+PROFILES["Peppa Pig/Pedro Pony"].update(height=1.75, mass=72)
+PROFILES["Peppa Pig/Miss Rabbit"].update(height=1.74, mass=68)
+PROFILES["Peppa Pig/Mummy Pig"].update(height=1.75, mass=82)
+PROFILES["Peppa Pig/Danny Dog"].update(height=1.78, mass=75)
+PROFILES["Peppa Pig/Daddy Pig"].update(height=1.85, mass=120)
+PROFILES["Peppa Pig/Grandpa Pig"].update(height=1.82, mass=94)
+PROFILES["Peppa Pig/Emily Elephant"].update(height=1.84, mass=90)
+PROFILES["Peppa Pig/Grampy Rabbit"].update(height=1.86, mass=87)
+PROFILES["Peppa Pig/Mr Bull"].update(height=1.93, mass=115)
+PROFILES["Peppa Pig/Dr Hamster"].update(height=1.65, mass=65)
+PROFILES["Peppa Pig/Mr Potato"].update(height=1.77, mass=88)
+PROFILES["Peppa Pig/Freddy Fox"].update(height=1.76, mass=69)
+PROFILES["Peppa Pig/Candy Cat"].update(height=1.69, mass=62)
+PROFILES["Peppa Pig/George"].update(height=1.58, mass=51)
+PROFILES["Peppa Pig/Mr Dinosaur"].update(height=1.55, mass=48)
+PROFILES["Peppa Pig/Gerald Giraffe"].update(height=2.03, mass=91)
+PROFILES["Peppa Pig/Zoe Zebra"].update(height=1.72, mass=65)
+PROFILES["Bikini Bottom/Larry"].update(height=1.90, mass=105)
+PROFILES["Bikini Bottom/SpongeBob"].update(height=1.70, mass=65)
+PROFILES["Bikini Bottom/Sandy"].update(height=1.75, mass=72)
+PROFILES["Bikini Bottom/Plankton"].update(height=1.55, mass=48)
+PROFILES["Bikini Bottom/Pearl"].update(height=1.98, mass=102)
+PROFILES["Bikini Bottom/Squidward"].update(height=1.88, mass=74)
+PROFILES["Bikini Bottom/Gary"].update(height=1.64, mass=64)
+PROFILES["Bikini Bottom/Patrick"].update(height=1.80, mass=110)
+PROFILES["Bikini Bottom/Mrs Puff"].update(height=1.71, mass=95)
+PROFILES["Bikini Bottom/Karen"].update(height=1.74, mass=67)
+PROFILES["Bikini Bottom/Flying Dutchman"].update(height=1.88, mass=79)
+PROFILES["Bikini Bottom/Mermaid Man"].update(height=1.79, mass=92)
+PROFILES["Bikini Bottom/Barnacle Boy"].update(height=1.84, mass=75)
+PROFILES["Bikini Bottom/Man Ray"].update(height=1.90, mass=98)
+PROFILES["Bikini Bottom/Dirty Bubble"].update(height=1.87, mass=100)
+PROFILES["Bikini Bottom/Patchy"].update(height=1.78, mass=80)
+PROFILES["Bikini Bottom/King Neptune"].update(height=1.95, mass=110)
+PROFILES["Bikini Bottom/Old Man Jenkins"].update(height=1.69, mass=65)
+PROFILES["Bikini Bottom/Mr Krabs"].update(height=1.80, mass=91)
+PROFILES["Bikini Bottom/Bubble Bass"].update(height=1.85, mass=125)
+PROFILES["Cul-de-sac/Eddy"].update(height=1.65, mass=69)
+PROFILES["Cul-de-sac/Kevin"].update(height=1.83, mass=80)
+PROFILES["Cul-de-sac/Nazz"].update(height=1.74, mass=65)
+PROFILES["Cul-de-sac/Double D"].update(height=1.75, mass=60)
+PROFILES["Cul-de-sac/Sarah"].update(height=1.70, mass=70)
+PROFILES["Cul-de-sac/Marie Kanker"].update(height=1.74, mass=69)
+PROFILES["Cul-de-sac/Lee Kanker"].update(height=1.78, mass=77)
+PROFILES["Cul-de-sac/Ed"].update(height=1.93, mass=105)
+PROFILES["Cul-de-sac/Rolf"].update(height=1.85, mass=92)
+PROFILES["Cul-de-sac/May Kanker"].update(height=1.71, mass=66)
+PROFILES["Cul-de-sac/Jimmy"].update(height=1.66, mass=58)
+PROFILES["Cul-de-sac/Jonny"].update(height=1.73, mass=65)
+PROFILES["Cul-de-sac/Plank"].update(height=1.55, mass=48)
+PROFILES["Cul-de-sac/Victor"].update(height=1.85, mass=98)
+PROFILES["Cul-de-sac/Wilfred"].update(height=1.73, mass=83)
+PROFILES["Cul-de-sac/Gertrude"].update(height=1.72, mass=76)
+PROFILES["Cul-de-sac/Nana"].update(height=1.64, mass=68)
+PROFILES["Cul-de-sac/Jib"].update(height=1.65, mass=57)
+PROFILES["Cul-de-sac/Eddy's Brother"].update(height=1.90, mass=98)
+PROFILES["Elmore/Darwin"].update(height=1.68, mass=62)
+PROFILES["Elmore/Gumball"].update(height=1.72, mass=65)
+PROFILES["Elmore/Penny"].update(height=1.74, mass=64)
+PROFILES["Elmore/Bobert"].update(height=1.84, mass=85)
+PROFILES["Elmore/Anais"].update(height=1.58, mass=49)
+PROFILES["Elmore/Mr Small"].update(height=1.86, mass=69)
+PROFILES["Elmore/Tobias"].update(height=1.79, mass=78)
+PROFILES["Elmore/Tina Rex"].update(height=1.98, mass=110)
+PROFILES["Elmore/Hector"].update(height=2.12, mass=125)
+PROFILES["Elmore/Carrie"].update(height=1.69, mass=56)
+PROFILES["Elmore/Richard"].update(height=1.90, mass=135)
+PROFILES["Elmore/Rob"].update(height=1.79, mass=72)
+PROFILES["Elmore/Larry"].update(height=1.78, mass=70)
+PROFILES["Elmore/Banana Joe"].update(height=1.71, mass=63)
+PROFILES["Elmore/Principal Brown"].update(height=1.81, mass=88)
+PROFILES["Elmore/Miss Simian"].update(height=1.73, mass=76)
+PROFILES["Elmore/Rocky"].update(height=1.82, mass=81)
+PROFILES["Elmore/Sussie"].update(height=1.66, mass=66)
+PROFILES["Elmore/Nicole"].update(height=1.76, mass=72)
+PROFILES["Elmore/Banana Barbara"].update(height=1.71, mass=67)
+PROFILES["Danville/Perry"].update(height=1.74, mass=76)
+PROFILES["Danville/Isabella"].update(height=1.69, mass=61)
+PROFILES["Danville/Phineas"].update(height=1.70, mass=60)
+PROFILES["Danville/Candace"].update(height=1.80, mass=66)
+PROFILES["Danville/Ferb"].update(height=1.83, mass=67)
+PROFILES["Danville/Baljeet"].update(height=1.68, mass=59)
+PROFILES["Danville/Stacy"].update(height=1.71, mass=63)
+PROFILES["Danville/Buford"].update(height=1.85, mass=100)
+PROFILES["Danville/Doofenshmirtz"].update(height=1.90, mass=78)
+PROFILES["Danville/Vanessa"].update(height=1.76, mass=65)
+PROFILES["Danville/Norm"].update(height=1.95, mass=110)
+PROFILES["Danville/Jeremy"].update(height=1.82, mass=78)
+PROFILES["Danville/Ginger"].update(height=1.68, mass=60)
+PROFILES["Danville/Major Monogram"].update(height=1.85, mass=90)
+PROFILES["Danville/Carl"].update(height=1.77, mass=68)
+PROFILES["Danville/Monty"].update(height=1.84, mass=83)
+PROFILES["Danville/Irving"].update(height=1.72, mass=63)
+PROFILES["Danville/Coltrane"].update(height=1.80, mass=76)
+PROFILES["Danville/Linda"].update(height=1.72, mass=67)
+PROFILES["Danville/Lawrence"].update(height=1.80, mass=79)
+PROFILES["The Park/Rigby"].update(height=1.65, mass=59)
+PROFILES["The Park/Pops"].update(height=1.88, mass=82)
+PROFILES["The Park/Death"].update(height=1.90, mass=86)
+PROFILES["The Park/Mordecai"].update(height=1.90, mass=79)
+PROFILES["The Park/Techmo"].update(height=1.85, mass=84)
+PROFILES["The Park/Eileen"].update(height=1.65, mass=62)
+PROFILES["The Park/Margaret"].update(height=1.74, mass=65)
+PROFILES["The Park/Skips"].update(height=1.92, mass=110)
+PROFILES["The Park/Muscle Man"].update(height=1.75, mass=105)
+PROFILES["The Park/Hi Five Ghost"].update(height=1.72, mass=63)
+PROFILES["The Park/Gary"].update(height=1.85, mass=80)
+PROFILES["The Park/Anti-Pops"].update(height=1.90, mass=96)
+PROFILES["The Park/Guardians of Eternal Youth"].update(height=1.93, mass=103)
+PROFILES["The Park/Thomas"].update(height=1.81, mass=78)
+PROFILES["The Park/Party Horse"].update(height=1.88, mass=92)
+PROFILES["The Park/CJ"].update(height=1.77, mass=75)
+PROFILES["The Park/The Hammer"].update(height=1.90, mass=112)
+PROFILES["The Park/Muscle Dad"].update(height=1.83, mass=104)
+PROFILES["The Park/Benson"].update(height=1.78, mass=76)
+PROFILES["The Park/Audrey"].update(height=1.71, mass=64)
+PROFILES["Land of Ooo/Marceline"].update(height=1.77, mass=65)
+PROFILES["Land of Ooo/Finn"].update(height=1.78, mass=74)
+PROFILES["Land of Ooo/Flame Princess"].update(height=1.72, mass=64)
+PROFILES["Land of Ooo/Ice King"].update(height=1.87, mass=85)
+PROFILES["Land of Ooo/Jake"].update(height=1.78, mass=92)
+PROFILES["Land of Ooo/BMO"].update(height=1.58, mass=52)
+PROFILES["Land of Ooo/Lady Rainicorn"].update(height=1.85, mass=75)
+PROFILES["Land of Ooo/Billy"].update(height=2.00, mass=115)
+PROFILES["Land of Ooo/Lich"].update(height=1.98, mass=104)
+PROFILES["Land of Ooo/Huntress Wizard"].update(height=1.75, mass=68)
+PROFILES["Land of Ooo/Magic Man"].update(height=1.81, mass=74)
+PROFILES["Land of Ooo/Prismo"].update(height=1.80, mass=67)
+PROFILES["Land of Ooo/Death"].update(height=1.91, mass=90)
+PROFILES["Land of Ooo/Peppermint Butler"].update(height=1.64, mass=62)
+PROFILES["Land of Ooo/Susan Strong"].update(height=1.90, mass=108)
+PROFILES["Land of Ooo/Lemongrab"].update(height=1.85, mass=70)
+PROFILES["Land of Ooo/LSP"].update(height=1.69, mass=83)
+PROFILES["Land of Ooo/Tree Trunks"].update(height=1.58, mass=69)
+PROFILES["Land of Ooo/Princess Bubblegum"].update(height=1.75, mass=65)
+PROFILES["Land of Ooo/Fionna"].update(height=1.78, mass=74)
+PROFILES["Land of Ooo/Cake"].update(height=1.74, mass=83)
+
+PROFILES["Survey Corps/Eren"].update(height=1.83, mass=82)
+
+PROFILES["Survey Corps/Hange"].update(height=1.70, mass=65)
+
+PROFILES["Survey Corps/Jean"].update(height=1.90, mass=85)
+
+PROFILES["Survey Corps/Sasha"].update(height=1.73, mass=65)
+
+PROFILES["Survey Corps/Annie"].update(height=1.63, mass=58)
+
+PROFILES["Survey Corps/Connie"].update(height=1.80, mass=74)
+
+PROFILES["Survey Corps/Zeke"].update(height=1.83, mass=92)
+
+PROFILES["Survey Corps/Pieck"].update(height=1.55, mass=52)
+
+PROFILES["Survey Corps/Porco"].update(height=1.75, mass=78)
+
+PROFILES["Survey Corps/Ymir"].update(height=1.72, mass=65)
+
+PROFILES["Survey Corps/Historia"].update(height=1.55, mass=50)
+
+PROFILES["Survey Corps/Marco"].update(height=1.78, mass=74)
+
+PROFILES["Survey Corps/Kenny"].update(height=1.90, mass=88)
+
+PROFILES["Survey Corps/Erwin"].update(height=1.88, mass=92)
+
+PROFILES["Survey Corps/Moblit"].update(height=1.76, mass=70)
+
+PROFILES["Survey Corps/Floch"].update(height=1.75, mass=73)
+
+PROFILES["Blue Lock/Reo"].update(height=1.85, mass=78)
+
+PROFILES["Blue Lock/Karasu"].update(height=1.83, mass=77)
+
+PROFILES["Blue Lock/Niko"].update(height=1.73, mass=63)
+
+PROFILES["Blue Lock/Yukimiya"].update(height=1.84, mass=75)
+
+PROFILES["Blue Lock/Kunigami"].update(height=1.88, mass=88)
+
+PROFILES["Blue Lock/Otoya"].update(height=1.77, mass=69)
+
+PROFILES["Blue Lock/Hiori"].update(height=1.83, mass=72)
+
+PROFILES["Blue Lock/Fukaku"].update(height=1.91, mass=84)
+
+PROFILES["Blue Lock/Kurona"].update(height=1.68, mass=63)
+
+PROFILES["Blue Lock/Zantetsu"].update(height=1.87, mass=78)
+
+PROFILES["Blue Lock/Nanase"].update(height=1.78, mass=71)
+
+PROFILES["Raimon/Axel"].update(height=1.80, mass=76)
+
+PROFILES["Raimon/Shawn"].update(height=1.78, mass=71)
+
+PROFILES["Raimon/Nathan"].update(height=1.77, mass=67)
+
+PROFILES["Raimon/Jude"].update(height=1.79, mass=73)
+
+PROFILES["Raimon/Erik"].update(height=1.75, mass=69)
+
+PROFILES["Raimon/Bobby"].update(height=1.83, mass=81)
+
+PROFILES["Raimon/Tod"].update(height=1.63, mass=58)
+
+PROFILES["Raimon/Jack"].update(height=1.93, mass=115)
+
+PROFILES["Raimon/Scotty"].update(height=1.60, mass=57)
+
+PROFILES["Raimon/Jim"].update(height=1.74, mass=65)
+
+PROFILES["Raimon/Mark"].update(height=1.78, mass=77)
+
+PROFILES["Raimon/Darren"].update(height=1.73, mass=70)
+
+PROFILES["Raimon/Kevin"].update(height=1.84, mass=83)
+
+PROFILES["Raimon/Xavier"].update(height=1.80, mass=75)
+
+PROFILES["Raimon/Austin"].update(height=1.65, mass=60)
+
+PROFILES["Raimon/Hurley"].update(height=1.85, mass=82)
+
+PROFILES["Raimon/Jordan"].update(height=1.69, mass=63)
+
+PROFILES["Raimon/Thor"].update(height=1.95, mass=105)
+
+PROFILES["Raimon/Silvia"].update(height=1.68, mass=60)
+
+PROFILES["Raimon/Caleb"].update(height=1.75, mass=72)
+
+PROFILES["Raimon/Archer"].update(height=1.90, mass=91)
+
+PROFILES["Galactik Football/D'Jok"].update(height=1.83, mass=78)
+
+PROFILES["Galactik Football/Micro-Ice"].update(height=1.70, mass=64)
+
+PROFILES["Galactik Football/Sinedd"].update(height=1.85, mass=81)
+
+PROFILES["Galactik Football/Rocket"].update(height=1.82, mass=77)
+
+PROFILES["Galactik Football/Tia"].update(height=1.75, mass=66)
+
+PROFILES["Galactik Football/Mark"].update(height=1.80, mass=76)
+
+PROFILES["Galactik Football/Mei"].update(height=1.74, mass=65)
+
+PROFILES["Galactik Football/Thran"].update(height=1.88, mass=87)
+
+PROFILES["Galactik Football/Luur"].update(height=1.92, mass=90)
+
+PROFILES["Galactik Football/Lun-Zia"].update(height=1.76, mass=69)
+
+PROFILES["Galactik Football/Ahito"].update(height=1.85, mass=81)
+
+PROFILES["Galactik Football/Yuki"].update(height=1.73, mass=68)
+
+PROFILES["Galactik Football/Kernor"].update(height=1.90, mass=92)
+
+PROFILES["Galactik Football/Nikki 4"].update(height=1.79, mass=70)
+
+PROFILES["Galactik Football/Warren"].update(height=1.88, mass=85)
+
+PROFILES["Galactik Football/Stevens"].update(height=1.84, mass=80)
+
+PROFILES["Galactik Football/Artegor"].update(height=1.86, mass=83)
+
+PROFILES["Galactik Football/Corso"].update(height=1.89, mass=90)
+
+PROFILES["Galactik Football/Clamp"].update(height=1.77, mass=75)
+
+PROFILES["Galactik Football/Bleylock"].update(height=1.85, mass=84)
+
+PROFILES["Naruto/Naruto"].update(height=1.80, mass=76)
+
+PROFILES["Naruto/Rock Lee"].update(height=1.77, mass=72)
+
+PROFILES["Naruto/Minato"].update(height=1.79, mass=73)
+
+PROFILES["Naruto/Sasuke"].update(height=1.82, mass=75)
+
+PROFILES["Naruto/Shikamaru"].update(height=1.76, mass=69)
+
+PROFILES["Naruto/Kakashi"].update(height=1.81, mass=77)
+
+PROFILES["Naruto/Neji"].update(height=1.75, mass=70)
+
+PROFILES["Naruto/Choji"].update(height=1.83, mass=112)
+
+PROFILES["Naruto/Might Guy"].update(height=1.84, mass=84)
+
+PROFILES["Naruto/Kiba"].update(height=1.78, mass=76)
+
+PROFILES["Naruto/Gaara"].update(height=1.74, mass=68)
+
+PROFILES["Naruto/Itachi"].update(height=1.78, mass=67)
+
+PROFILES["Naruto/Sakura"].update(height=1.65, mass=61)
+
+PROFILES["Naruto/Hinata"].update(height=1.63, mass=58)
+
+PROFILES["Naruto/Sai"].update(height=1.75, mass=68)
+
+PROFILES["Naruto/Killer Bee"].update(height=1.92, mass=99)
+
+PROFILES["Naruto/Yamato"].update(height=1.78, mass=78)
+
+PROFILES["Naruto/Shino"].update(height=1.85, mass=79)
+
+PROFILES["Naruto/Madara"].update(height=1.80, mass=83)
+
+PROFILES["Naruto/Obito"].update(height=1.82, mass=80)
+
+PROFILES["Naruto/Tenten"].update(height=1.66, mass=62)
+
+PROFILES["Dragon Ball/Gohan"].update(height=1.76, mass=78)
+
+PROFILES["Dragon Ball/Goku"].update(height=1.75, mass=85)
+
+PROFILES["Dragon Ball/Vegeta"].update(height=1.64, mass=72)
+
+PROFILES["Dragon Ball/Trunks"].update(height=1.70, mass=73)
+
+PROFILES["Dragon Ball/Frieza"].update(height=1.58, mass=58)
+
+PROFILES["Dragon Ball/Krillin"].update(height=1.58, mass=64)
+
+PROFILES["Dragon Ball/Android 18"].update(height=1.69, mass=65)
+
+PROFILES["Dragon Ball/Piccolo"].update(height=2.05, mass=110)
+
+PROFILES["Dragon Ball/Android 16"].update(height=2.02, mass=120)
+
+PROFILES["Dragon Ball/Yamcha"].update(height=1.83, mass=82)
+
+PROFILES["Dragon Ball/Tien"].update(height=1.87, mass=90)
+
+PROFILES["Dragon Ball/Cell"].update(height=1.98, mass=105)
+
+PROFILES["Dragon Ball/Android 17"].update(height=1.73, mass=72)
+
+PROFILES["Dragon Ball/Majin Buu"].update(height=1.88, mass=120)
+
+PROFILES["Dragon Ball/Goten"].update(height=1.68, mass=65)
+
+PROFILES["Dragon Ball/Videl"].update(height=1.64, mass=60)
+
+PROFILES["Dragon Ball/Chiaotzu"].update(height=1.55, mass=48)
+
+PROFILES["Dragon Ball/Beerus"].update(height=1.81, mass=70)
+
+PROFILES["Dragon Ball/Whis"].update(height=1.95, mass=79)
+
+PROFILES["Sonic/Silver"].update(height=1.74, mass=67)
+
+PROFILES["Sonic/Shadow"].update(height=1.73, mass=72)
+
+PROFILES["Sonic/Amy"].update(height=1.65, mass=60)
+
+PROFILES["Sonic/Tails"].update(height=1.60, mass=53)
+
+PROFILES["Sonic/Rouge"].update(height=1.74, mass=68)
+
+PROFILES["Sonic/Blaze"].update(height=1.73, mass=63)
+
+PROFILES["Sonic/Knuckles"].update(height=1.80, mass=95)
+
+PROFILES["Sonic/Vector"].update(height=1.93, mass=112)
+
+PROFILES["Sonic/Espio"].update(height=1.78, mass=73)
+
+PROFILES["Sonic/Big"].update(height=1.98, mass=140)
+
+PROFILES["Sonic/Metal Sonic"].update(height=1.71, mass=75)
+
+PROFILES["Sonic/Jet"].update(height=1.75, mass=68)
+
+PROFILES["Sonic/Omega"].update(height=1.95, mass=120)
+
+PROFILES["Sonic/Cream"].update(height=1.55, mass=48)
+
+PROFILES["Sonic/Charmy"].update(height=1.58, mass=50)
+
+PROFILES["Sonic/Tangle"].update(height=1.73, mass=65)
+
+PROFILES["Sonic/Storm"].update(height=1.90, mass=105)
+
+PROFILES["Sonic/Chaos"].update(height=1.92, mass=90)
+
+PROFILES["Sonic/Wave"].update(height=1.74, mass=64)
+
+PROFILES["Kung Fu Panda/Monkey"].update(height=1.73, mass=72)
+
+PROFILES["Kung Fu Panda/Shifu"].update(height=1.58, mass=55)
+
+PROFILES["Kung Fu Panda/Crane"].update(height=1.90, mass=72)
+
+PROFILES["Kung Fu Panda/Ox"].update(height=1.90, mass=108)
+
+PROFILES["Kung Fu Panda/Master Rhino"].update(height=1.98, mass=120)
+
+PROFILES["Kung Fu Panda/Croc"].update(height=1.88, mass=96)
+
+PROFILES["Kung Fu Panda/Li Shan"].update(height=1.85, mass=118)
+
+PROFILES["Kung Fu Panda/Kai"].update(height=2.00, mass=125)
+
+PROFILES["Kung Fu Panda/Lord Shen"].update(height=1.85, mass=70)
+
+PROFILES["Kung Fu Panda/Zhen"].update(height=1.68, mass=62)
+
+PROFILES["Kung Fu Panda/Viper"].update(height=1.70, mass=52)
+
+PROFILES["Kung Fu Panda/Chameleon"].update(height=1.58, mass=50)
+
+PROFILES["Kung Fu Panda/Mei Mei"].update(height=1.74, mass=95)
+
+PROFILES["Kung Fu Panda/Mr Ping"].update(height=1.68, mass=62)
+
+PROFILES["Kung Fu Panda/Master Bear"].update(height=1.95, mass=115)
+
+PROFILES["Kung Fu Panda/Master Chicken"].update(height=1.74, mass=70)
+
+PROFILES["Looney Tunes/Bugs Bunny"].update(height=1.85, mass=74)
+
+PROFILES["Looney Tunes/Taz"].update(height=1.72, mass=95)
+
+PROFILES["Looney Tunes/Road Runner"].update(height=1.85, mass=65)
+
+PROFILES["Looney Tunes/Coyote"].update(height=1.88, mass=72)
+
+PROFILES["Looney Tunes/Daffy"].update(height=1.75, mass=68)
+
+PROFILES["Looney Tunes/Speedy"].update(height=1.58, mass=51)
+
+PROFILES["Looney Tunes/Lola"].update(height=1.77, mass=65)
+
+PROFILES["Looney Tunes/Foghorn"].update(height=1.95, mass=108)
+
+PROFILES["Looney Tunes/Sam"].update(height=1.60, mass=78)
+
+PROFILES["Looney Tunes/Sylvester"].update(height=1.82, mass=77)
+
+PROFILES["Looney Tunes/Barnyard Dawg"].update(height=1.83, mass=85)
+
+PROFILES["Looney Tunes/Marvin"].update(height=1.60, mass=56)
+
+PROFILES["Looney Tunes/Elmer Fudd"].update(height=1.69, mass=85)
+
+PROFILES["Looney Tunes/Tweety"].update(height=1.55, mass=48)
+
+PROFILES["Looney Tunes/Gossamer"].update(height=2.05, mass=125)
+
+PROFILES["Looney Tunes/Michigan J Frog"].update(height=1.71, mass=65)
+
+PROFILES["Looney Tunes/Witch Hazel"].update(height=1.68, mass=76)
+
+PROFILES["Looney Tunes/Porky"].update(height=1.70, mass=92)
+
+PROFILES["Looney Tunes/Pepe Le Pew"].update(height=1.76, mass=72)
+
+PROFILES["Looney Tunes/Henery Hawk"].update(height=1.58, mass=58)
+
+PROFILES["Springfield/Bart"].update(height=1.65, mass=59)
+
+PROFILES["Springfield/Nelson"].update(height=1.78, mass=86)
+
+PROFILES["Springfield/Otto"].update(height=1.83, mass=78)
+
+PROFILES["Springfield/Lisa"].update(height=1.60, mass=53)
+
+PROFILES["Springfield/Marge"].update(height=1.78, mass=70)
+
+PROFILES["Springfield/Apu"].update(height=1.77, mass=73)
+
+PROFILES["Springfield/Flanders"].update(height=1.83, mass=82)
+
+PROFILES["Springfield/Willie"].update(height=1.88, mass=98)
+
+PROFILES["Springfield/Wolfcastle"].update(height=1.95, mass=115)
+
+PROFILES["Springfield/Moe"].update(height=1.75, mass=72)
+
+PROFILES["Springfield/Carl"].update(height=1.80, mass=80)
+
+PROFILES["Springfield/Homer"].update(height=1.83, mass=105)
+
+PROFILES["Springfield/Sideshow Bob"].update(height=1.93, mass=78)
+
+PROFILES["Springfield/Krusty"].update(height=1.80, mass=88)
+
+PROFILES["Springfield/Milhouse"].update(height=1.64, mass=58)
+
+PROFILES["Springfield/Barney"].update(height=1.83, mass=120)
+
+PROFILES["Springfield/Lenny"].update(height=1.81, mass=77)
+
+PROFILES["Springfield/Wiggum"].update(height=1.80, mass=110)
+
+PROFILES["Springfield/Jimbo"].update(height=1.82, mass=83)
+
+PROFILES["Springfield/Martin Prince"].update(height=1.67, mass=68)
 
 def estimate_height(p, key):
     """Human-equivalent stature of a professional at this position, metres."""

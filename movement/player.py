@@ -81,11 +81,11 @@ class PhysicalPlayer(Awareness, Balance, Footing, Springing, Falling, Striding):
         return self.state[:2]
 
     @classmethod
-    def stationary(cls, team, wide, depth, time, height=1.8, gait_style=None, balance=None, strength=None):
+    def stationary(cls, team, wide, depth, time, height=1.8, gait_style=None, balance=None, strength=None, mass=None):
         direction = 1 if team == 0 else -1
         xy = (105 * (depth if team == 0 else 1-depth), 34+34*direction*wide)
         facing = 0. if team == 0 else math.pi
-        return cls((*xy, 0., 0.), facing, PlayerIntent(xy, facing, time, 0.), height=height, gait_style=gait_style, balance=balance, strength=strength, mass=body_mass(height, strength))
+        return cls((*xy, 0., 0.), facing, PlayerIntent(xy, facing, time, 0.), height=height, gait_style=gait_style, balance=balance, strength=strength, mass=body_mass(height, strength) if mass is None else mass)
 
     def advance(self, start, end, *, metrics=None, **limits):
         if self.capacity: limits={**limits,**self.capacity}

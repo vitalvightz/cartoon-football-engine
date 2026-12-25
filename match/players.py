@@ -94,7 +94,7 @@ class Players:
 
     def physique(self,k):
         """What a match does not change about a body."""
-        return dict(height=self.stature(k),gait_style=self.gait_style(k),balance=self.player(k)['balance'],strength=self.player(k)['strength'])
+        return dict(height=self.stature(k),mass=self.player(k).get('mass'),gait_style=self.gait_style(k),balance=self.player(k)['balance'],strength=self.player(k)['strength'])
 
     def abilities(self,k):
         """What it does: tired footballers have lost 11-14% of their muscle
