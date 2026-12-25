@@ -48,7 +48,10 @@ class Passes:
             lateral=abs(34*self.attack_width(receiver,self.attacking)-(e['start_xy'][1]-34)*(1 if self.attacking==0 else -1)) if aim is None else abs(aim[1]-e['start_xy'][1])
             depth=self.position(receiver,self.attacking,'attack')[2] if aim is None else (aim[0] if self.attacking==0 else 105-aim[0])/105
             distance=math.hypot(advance,lateral)
-            e.update(distance=round(distance,2),direction='forward' if advance>2 else 'backward' if advance<-2 else 'sideways',length='short' if distance<10 else 'medium' if distance<=30 else 'long',switch=lateral>=36.576,progressive=advance>=10 and depth>=.5)
+            e.update(distance=round(distance,2),direction='forward' if advance>2 else 'backward' if advance<-2 else 'sideways',length='short' if distance<10 else 'medium' if distance<=30 else 'long',switch=lateral>=36.576,progressive=False)
+            goal_x=105 if self.attacking==0 else 0
+            end=physical_end if physical_end is not None else (e['start_xy'][0]+advance*(1 if self.attacking==0 else -1),34+34*self.attack_width(receiver,self.attacking)*(1 if self.attacking==0 else -1))
+            e['progressive']=complete and abs(goal_x-e['start_xy'][0])<=70 and math.hypot(goal_x-end[0],34-end[1])<=.75*math.hypot(goal_x-e['start_xy'][0],34-e['start_xy'][1])
             for category in ('direction','length'):
                 self.stats[k]['pass_'+category+'_'+e[category]]+=1
             for category in ('switch','progressive'):
