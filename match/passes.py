@@ -50,8 +50,8 @@ class Passes:
             distance=math.hypot(advance,lateral)
             e.update(distance=round(distance,2),direction='forward' if advance>2 else 'backward' if advance<-2 else 'sideways',length='short' if distance<10 else 'medium' if distance<=30 else 'long',switch=lateral>=36.576,progressive=False)
             goal_x=105 if self.attacking==0 else 0
-            end=physical_end if physical_end is not None else (e['start_xy'][0]+advance*(1 if self.attacking==0 else -1),34+34*self.attack_width(receiver,self.attacking)*(1 if self.attacking==0 else -1))
-            e['progressive']=complete and abs(goal_x-e['start_xy'][0])<=70 and math.hypot(goal_x-end[0],34-end[1])<=.75*math.hypot(goal_x-e['start_xy'][0],34-e['start_xy'][1])
+            end=physical_end if complete and physical_end is not None else aim if aim is not None else (e['start_xy'][0]+advance*(1 if self.attacking==0 else -1),34+34*self.attack_width(receiver,self.attacking)*(1 if self.attacking==0 else -1))
+            e['progressive']=math.hypot(goal_x-e['start_xy'][0],34-e['start_xy'][1])-math.hypot(goal_x-end[0],34-end[1]) >= (30 if abs(goal_x-e['start_xy'][0])>52.5 and abs(goal_x-end[0])>52.5 else 10 if abs(goal_x-e['start_xy'][0])<=52.5 and abs(goal_x-end[0])<=52.5 else 15)
             for category in ('direction','length'):
                 self.stats[k]['pass_'+category+'_'+e[category]]+=1
             for category in ('switch','progressive'):
