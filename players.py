@@ -17,10 +17,105 @@ ROSTERS = {
 "Blue Lock": "Rin:ST:96,Bachira:LW:91,Isagi:AM:94,Nagi:RW:91,Reo:DM:89,Karasu:DM:87,Chigiri:LB:90,Aiku:CB:92,Niko:CB:85,Yukimiya:RB:86,Gagamaru:GK:89",
 "Raimon": "Axel:ST:97,Shawn:ST:95,Nathan:LM:90,Jude:CM:96,Erik:CM:92,Bobby:RM:85,Tod:LB:77,Jack:CB:87,Scotty:CB:81,Jim:RB:68,Mark:GK:95",
 "Galactik Football": "D'Jok:ST:96,Micro-Ice:LW:90,Sinedd:RW:95,Rocket:AM:97,Tia:CM:94,Mark:CM:86,Mei:LB:91,Thran:CB:88,Luur:CB:94,Lun-Zia:RB:90,Ahito:GK:91",
-"Naruto": "Naruto:ST:89,Rock Lee:LW:84,Minato:AM:88,Sasuke:RW:90,Shikamaru:DM:83,Kakashi:DM:87,Neji:LB:81,Choji:CB:76,Might Guy:CB:84,Kiba:RB:76,Gaara:GK:86"
+"Naruto": "Naruto:ST:89,Rock Lee:LW:84,Minato:AM:88,Sasuke:RW:90,Shikamaru:DM:83,Kakashi:DM:87,Neji:LB:81,Choji:CB:76,Might Guy:CB:84,Kiba:RB:76,Gaara:GK:86",
+"Dragon Ball": "Gohan:LW:85,Goku:ST:92,Vegeta:RW:90,Trunks:CM:82,Frieza:AM:88,Krillin:CM:76,Android 18:LB:80,Piccolo:CB:86,Android 16:CB:78,Yamcha:RB:68,Tien:GK:77",
+"Sonic": "Sonic:LW:89,Silver:ST:82,Shadow:RW:88,Amy:CM:72,Tails:AM:81,Rouge:CM:76,Blaze:LB:79,Knuckles:CB:84,Vector:CB:72,Espio:RB:74,Big:GK:65",
+"Kung Fu Panda": "Monkey:LW:76,Po:ST:85,Tai Lung:RW:88,Mantis:CM:72,Shifu:AM:84,Tigress:CM:85,Crane:LB:73,Ox:CB:70,Master Rhino:CB:79,Croc:RB:66,Li Shan:GK:64",
+"Looney Tunes": "Bugs Bunny:ST:85,Taz:ST:77,Road Runner:LM:82,Coyote:CM:72,Daffy:CM:70,Speedy:RM:78,Lola:LB:79,Foghorn:CB:74,Sam:CB:63,Sylvester:RB:64,Barnyard Dawg:GK:64",
+"Springfield": "Bart:ST:77,Nelson:ST:74,Otto:LM:66,Lisa:CM:78,Marge:CM:70,Apu:RM:72,Flanders:LB:75,Willie:CB:81,Wolfcastle:CB:80,Moe:RB:63,Carl:GK:64"
 }
 TRAITS={'Omnitrix/Ben 10': 'flair inconsistent', 'Omnitrix/Heatblast': 'power longshot', 'Omnitrix/Gwen': 'vision composed', 'Omnitrix/XLR8': 'rapid dribbler', 'Omnitrix/Upgrade': 'vision adaptable', 'Omnitrix/Grey Matter': 'vision composed', 'Omnitrix/Stinkfly': 'rapid crosser', 'Omnitrix/Four Arms': 'aerial physical', 'Omnitrix/Diamondhead': 'physical blocker', 'Omnitrix/Kevin': 'physical aggressive', 'Omnitrix/Cannonbolt': 'consistent reflexes', 'Titans/Starfire': 'power rapid', 'Titans/Beast Boy': 'flair adaptable', 'Titans/Kid Flash': 'rapid dribbler', 'Titans/Robin': 'leader press', 'Titans/Raven': 'composed vision', 'Titans/Jinx': 'flair longshot', 'Titans/Speedy': 'crosser vision', 'Titans/Terra': 'blocker inconsistent', 'Titans/Cyborg': 'physical leader', 'Titans/Bumblebee': 'rapid press', 'Titans/Aqualad': 'reflexes composed', 'Horrid Henry/Henry': 'argues flair', 'Horrid Henry/Rude Ralph': 'flair inconsistent', 'Horrid Henry/Clever Clare': 'vision composed', 'Horrid Henry/Margaret': 'argues aggressive', 'Horrid Henry/Perfect Peter': 'composed consistent', 'Horrid Henry/Sour Susan': 'aggressive press', 'Horrid Henry/Gorgeous Gurinder': 'crosser flair', 'Horrid Henry/Moody Mike': 'aggressive blocker', 'Horrid Henry/Aerobic Al': 'tireless physical', 'Horrid Henry/Anxious Andrew': 'nervous distracted', 'Horrid Henry/Brainy Brian': 'vision nervous', 'Peppa Pig/Suzy Sheep': 'press argues', 'Peppa Pig/Peppa': 'flair press', 'Peppa Pig/Rebecca Rabbit': 'crosser consistent', 'Peppa Pig/Pedro Pony': 'distracted slow', 'Peppa Pig/Miss Rabbit': 'tireless adaptable', 'Peppa Pig/Mummy Pig': 'leader composed', 'Peppa Pig/Danny Dog': 'press rapid', 'Peppa Pig/Daddy Pig': 'physical distracted', 'Peppa Pig/Grandpa Pig': 'leader aerial', 'Peppa Pig/Emily Elephant': 'physical aerial', 'Peppa Pig/Grampy Rabbit': 'reflexes leader', 'Bikini Bottom/Larry': 'physical rapid', 'Bikini Bottom/SpongeBob': 'press tireless', 'Bikini Bottom/Sandy': 'physical tireless', 'Bikini Bottom/Plankton': 'vision flair', 'Bikini Bottom/Pearl': 'aerial physical', 'Bikini Bottom/Squidward': 'lazy longshot', 'Bikini Bottom/Gary': 'slow composed', 'Bikini Bottom/Patrick': 'distracted physical', 'Bikini Bottom/Mrs Puff': 'blocker nervous', 'Bikini Bottom/Karen': 'vision consistent', 'Bikini Bottom/Flying Dutchman': 'reflexes inconsistent', 'Cul-de-sac/Eddy': 'flair argues', 'Cul-de-sac/Kevin': 'rapid power', 'Cul-de-sac/Nazz': 'composed crosser', 'Cul-de-sac/Double D': 'vision composed', 'Cul-de-sac/Sarah': 'aggressive argues', 'Cul-de-sac/Marie Kanker': 'flair press', 'Cul-de-sac/Lee Kanker': 'physical aggressive', 'Cul-de-sac/Ed': 'physical distracted', 'Cul-de-sac/Rolf': 'tireless physical', 'Cul-de-sac/May Kanker': 'nervous crosser', 'Cul-de-sac/Jimmy': 'nervous reflexes', 'Elmore/Darwin': 'press composed', 'Elmore/Gumball': 'flair inconsistent', 'Elmore/Penny': 'adaptable dribbler', 'Elmore/Bobert': 'consistent vision', 'Elmore/Anais': 'vision composed', 'Elmore/Mr Small': 'flair inconsistent', 'Elmore/Tobias': 'flair distracted', 'Elmore/Tina Rex': 'physical aggressive', 'Elmore/Hector': 'aerial physical', 'Elmore/Carrie': 'composed blocker', 'Elmore/Richard': 'lazy distracted', 'Danville/Perry': 'consistent composed', 'Danville/Isabella': 'press crosser', 'Danville/Phineas': 'vision flair', 'Danville/Candace': 'argues nervous', 'Danville/Ferb': 'vision composed', 'Danville/Baljeet': 'vision nervous', 'Danville/Stacy': 'composed crosser', 'Danville/Buford': 'physical aggressive', 'Danville/Doofenshmirtz': 'inconsistent flair', 'Danville/Vanessa': 'composed blocker', 'Danville/Norm': 'consistent reflexes', 'The Park/Rigby': 'lazy inconsistent', 'The Park/Pops': 'composed power', 'The Park/Death': 'composed rapid', 'The Park/Mordecai': 'flair nervous', 'The Park/Techmo': 'vision consistent', 'The Park/Eileen': 'vision composed', 'The Park/Margaret': 'crosser composed', 'The Park/Skips': 'blocker composed', 'The Park/Muscle Man': 'physical aggressive', 'The Park/Hi Five Ghost': 'rapid blocker', 'The Park/Gary': 'reflexes composed', 'Land of Ooo/Marceline': 'flair dribbler', 'Land of Ooo/Finn': 'press leader', 'Land of Ooo/Flame Princess': 'power aggressive', 'Land of Ooo/Ice King': 'inconsistent longshot', 'Land of Ooo/Jake': 'flair adaptable', 'Land of Ooo/BMO': 'vision consistent', 'Land of Ooo/Lady Rainicorn': 'crosser rapid', 'Land of Ooo/Billy': 'physical leader', 'Land of Ooo/Lich': 'physical aggressive', 'Land of Ooo/Huntress Wizard': 'composed blocker', 'Land of Ooo/Magic Man': 'inconsistent flair'}
 TRAITS.update({
+"Dragon Ball/Gohan": "composed physical",
+"Dragon Ball/Goku": "tireless rapid",
+"Dragon Ball/Vegeta": "power aggressive",
+"Dragon Ball/Trunks": "rapid composed",
+"Dragon Ball/Frieza": "flair composed",
+"Dragon Ball/Krillin": "press composed",
+"Dragon Ball/Android 18": "consistent rapid",
+"Dragon Ball/Piccolo": "leader blocker",
+"Dragon Ball/Android 16": "physical blocker",
+"Dragon Ball/Yamcha": "inconsistent rapid",
+"Dragon Ball/Tien": "reflexes composed",
+"Dragon Ball/Cell": "adaptable flair",
+"Dragon Ball/Broly": "physical aggressive",
+"Dragon Ball/Android 17": "tireless consistent",
+"Dragon Ball/Majin Buu": "flair inconsistent",
+"Dragon Ball/Goten": "rapid flair",
+"Dragon Ball/Videl": "press tireless",
+"Dragon Ball/Chiaotzu": "composed reflexes",
+"Sonic/Sonic": "rapid dribbler",
+"Sonic/Silver": "vision composed",
+"Sonic/Shadow": "rapid power",
+"Sonic/Amy": "press aggressive",
+"Sonic/Tails": "vision composed",
+"Sonic/Rouge": "flair vision",
+"Sonic/Blaze": "rapid composed",
+"Sonic/Knuckles": "physical blocker",
+"Sonic/Vector": "physical leader",
+"Sonic/Espio": "rapid blocker",
+"Sonic/Big": "slow distracted",
+"Sonic/Metal Sonic": "rapid consistent",
+"Sonic/Jet": "rapid flair",
+"Sonic/Omega": "physical aggressive",
+"Sonic/Cream": "composed press",
+"Sonic/Charmy": "rapid distracted",
+"Sonic/Tangle": "press adaptable",
+"Sonic/Storm": "physical reflexes",
+"Kung Fu Panda/Monkey": "flair dribbler",
+"Kung Fu Panda/Po": "physical adaptable",
+"Kung Fu Panda/Tai Lung": "rapid aggressive",
+"Kung Fu Panda/Mantis": "rapid press",
+"Kung Fu Panda/Shifu": "vision composed",
+"Kung Fu Panda/Tigress": "physical leader",
+"Kung Fu Panda/Crane": "aerial crosser",
+"Kung Fu Panda/Ox": "physical blocker",
+"Kung Fu Panda/Master Rhino": "physical leader",
+"Kung Fu Panda/Croc": "blocker composed",
+"Kung Fu Panda/Li Shan": "physical distracted",
+"Kung Fu Panda/Kai": "physical aggressive",
+"Kung Fu Panda/Lord Shen": "vision flair",
+"Kung Fu Panda/Zhen": "rapid dribbler",
+"Kung Fu Panda/Viper": "flair composed",
+"Kung Fu Panda/Chameleon": "adaptable flair",
+"Kung Fu Panda/Mei Mei": "flair inconsistent",
+"Kung Fu Panda/Mr Ping": "composed reflexes",
+"Looney Tunes/Bugs Bunny": "flair composed",
+"Looney Tunes/Taz": "physical aggressive",
+"Looney Tunes/Road Runner": "rapid tireless",
+"Looney Tunes/Coyote": "vision inconsistent",
+"Looney Tunes/Daffy": "flair inconsistent",
+"Looney Tunes/Speedy": "rapid dribbler",
+"Looney Tunes/Lola": "rapid press",
+"Looney Tunes/Foghorn": "aerial leader",
+"Looney Tunes/Sam": "aggressive argues",
+"Looney Tunes/Sylvester": "rapid inconsistent",
+"Looney Tunes/Barnyard Dawg": "reflexes press",
+"Looney Tunes/Marvin": "vision composed",
+"Looney Tunes/Elmer Fudd": "physical distracted",
+"Looney Tunes/Tweety": "rapid flair",
+"Looney Tunes/Gossamer": "physical blocker",
+"Looney Tunes/Michigan J Frog": "flair inconsistent",
+"Looney Tunes/Witch Hazel": "vision flair",
+"Looney Tunes/Porky": "nervous composed",
+"Springfield/Bart": "flair inconsistent",
+"Springfield/Nelson": "physical aggressive",
+"Springfield/Otto": "flair lazy",
+"Springfield/Lisa": "vision composed",
+"Springfield/Marge": "leader composed",
+"Springfield/Apu": "tireless press",
+"Springfield/Flanders": "consistent press",
+"Springfield/Willie": "physical aggressive",
+"Springfield/Wolfcastle": "physical blocker",
+"Springfield/Moe": "aggressive argues",
+"Springfield/Carl": "composed reflexes",
+"Springfield/Homer": "lazy physical",
+"Springfield/Sideshow Bob": "vision aggressive",
+"Springfield/Krusty": "flair inconsistent",
+"Springfield/Milhouse": "nervous press",
+"Springfield/Barney": "lazy distracted",
+"Springfield/Lenny": "consistent composed",
+"Springfield/Wiggum": "lazy distracted",
 "Naruto/Naruto": "tireless press",
 "Naruto/Rock Lee": "rapid tireless",
 "Naruto/Minato": "rapid composed",
@@ -116,6 +211,96 @@ PROFILE_ROWS=[[94, 88, 65, 89, 82, 76, 88, 77, 15, 12, 11, 10, 17, 8, 19, 18, 8]
 PROFILE_KEYS="finish passing defend pace strength aerial stamina decision keeping consistency professionalism temperament important_matches injury_proneness adaptability ambition dirtiness".split()
 PROFILES=dict(zip(TRAITS, [dict(zip(PROFILE_KEYS,row)) for row in PROFILE_ROWS]))
 PROFILES.update({
+"Dragon Ball/Gohan": dict(zip(PROFILE_KEYS, [85,79,60,85,91,82,82,82,15,15,16,18,16,5,15,17,4])),
+"Dragon Ball/Goku": dict(zip(PROFILE_KEYS, [94,82,65,94,89,85,99,86,15,15,19,14,16,5,15,17,4])),
+"Dragon Ball/Vegeta": dict(zip(PROFILE_KEYS, [94,78,62,92,91,80,94,85,15,15,16,8,16,5,15,17,12])),
+"Dragon Ball/Trunks": dict(zip(PROFILE_KEYS, [81,83,74,85,81,76,88,83,15,15,16,18,16,5,15,17,4])),
+"Dragon Ball/Frieza": dict(zip(PROFILE_KEYS, [88,90,64,92,77,69,85,92,15,15,16,18,16,5,15,17,4])),
+"Dragon Ball/Krillin": dict(zip(PROFILE_KEYS, [68,80,75,82,58,54,88,84,15,15,16,18,16,5,15,17,4])),
+"Dragon Ball/Android 18": dict(zip(PROFILE_KEYS, [72,79,86,88,83,74,95,85,15,18,16,14,16,5,15,17,4])),
+"Dragon Ball/Piccolo": dict(zip(PROFILE_KEYS, [67,82,94,77,90,91,90,95,15,15,16,14,16,5,15,17,4])),
+"Dragon Ball/Android 16": dict(zip(PROFILE_KEYS, [55,66,85,65,97,94,91,78,15,15,16,14,16,5,15,17,4])),
+"Dragon Ball/Yamcha": dict(zip(PROFILE_KEYS, [65,69,69,78,65,61,79,68,15,9,16,14,16,5,15,17,4])),
+"Dragon Ball/Tien": dict(zip(PROFILE_KEYS, [42,68,70,72,79,83,85,81,80,15,16,18,16,5,15,17,4])),
+"Dragon Ball/Cell": dict(zip(PROFILE_KEYS, [94,86,72,91,91,87,94,92,15,15,16,14,16,5,19,17,4])),
+"Dragon Ball/Broly": dict(zip(PROFILE_KEYS, [77,62,87,79,99,97,86,65,15,15,16,8,16,5,15,17,12])),
+"Dragon Ball/Android 17": dict(zip(PROFILE_KEYS, [74,83,86,88,82,75,99,86,15,18,19,14,16,5,15,17,4])),
+"Dragon Ball/Majin Buu": dict(zip(PROFILE_KEYS, [86,79,55,78,94,86,90,72,15,9,16,14,16,5,15,17,4])),
+"Dragon Ball/Goten": dict(zip(PROFILE_KEYS, [78,72,49,89,58,55,85,70,15,15,16,14,16,5,15,17,4])),
+"Dragon Ball/Videl": dict(zip(PROFILE_KEYS, [61,70,73,78,61,57,88,73,15,15,19,14,16,5,15,17,4])),
+"Dragon Ball/Chiaotzu": dict(zip(PROFILE_KEYS, [35,64,53,64,49,51,75,76,67,15,16,18,16,5,15,17,4])),
+"Sonic/Sonic": dict(zip(PROFILE_KEYS, [84,78,49,99,60,56,94,78,15,15,16,14,16,5,15,17,4])),
+"Sonic/Silver": dict(zip(PROFILE_KEYS, [85,82,53,83,73,77,83,88,15,15,16,18,16,5,15,17,4])),
+"Sonic/Shadow": dict(zip(PROFILE_KEYS, [90,78,64,98,79,72,90,86,15,15,16,14,16,5,15,17,4])),
+"Sonic/Amy": dict(zip(PROFILE_KEYS, [70,72,65,76,73,63,82,72,15,15,16,8,16,5,15,17,12])),
+"Sonic/Tails": dict(zip(PROFILE_KEYS, [68,91,63,76,49,45,83,95,15,15,16,18,16,5,15,17,4])),
+"Sonic/Rouge": dict(zip(PROFILE_KEYS, [74,81,72,86,63,62,81,85,15,15,16,14,16,5,15,17,4])),
+"Sonic/Blaze": dict(zip(PROFILE_KEYS, [74,77,83,90,69,64,88,85,15,15,16,18,16,5,15,17,4])),
+"Sonic/Knuckles": dict(zip(PROFILE_KEYS, [70,66,89,78,98,90,87,75,15,15,16,14,16,5,15,17,4])),
+"Sonic/Vector": dict(zip(PROFILE_KEYS, [55,65,77,64,89,86,75,73,15,15,16,14,16,5,15,17,4])),
+"Sonic/Espio": dict(zip(PROFILE_KEYS, [63,73,82,87,63,60,84,86,15,15,16,14,16,5,15,17,4])),
+"Sonic/Big": dict(zip(PROFILE_KEYS, [30,51,61,40,94,86,60,59,68,15,16,14,16,5,15,17,4])),
+"Sonic/Metal Sonic": dict(zip(PROFILE_KEYS, [87,70,55,99,78,70,93,79,15,18,16,14,16,5,15,17,4])),
+"Sonic/Jet": dict(zip(PROFILE_KEYS, [78,72,48,94,62,58,83,70,15,15,16,14,16,5,15,17,4])),
+"Sonic/Omega": dict(zip(PROFILE_KEYS, [55,62,83,63,97,92,88,72,15,15,16,8,16,5,15,17,12])),
+"Sonic/Cream": dict(zip(PROFILE_KEYS, [49,68,56,69,38,40,77,70,15,15,16,18,16,5,15,17,4])),
+"Sonic/Charmy": dict(zip(PROFILE_KEYS, [55,60,43,91,39,39,80,55,15,15,16,14,16,5,15,17,4])),
+"Sonic/Tangle": dict(zip(PROFILE_KEYS, [60,68,74,85,66,59,88,72,15,15,16,14,16,5,19,17,4])),
+"Sonic/Storm": dict(zip(PROFILE_KEYS, [35,53,62,58,93,89,72,64,70,15,16,14,16,5,15,17,4])),
+"Kung Fu Panda/Monkey": dict(zip(PROFILE_KEYS, [75,77,58,87,62,55,85,75,15,15,16,14,16,5,15,17,4])),
+"Kung Fu Panda/Po": dict(zip(PROFILE_KEYS, [89,76,60,74,94,85,90,80,15,15,16,14,16,5,19,17,4])),
+"Kung Fu Panda/Tai Lung": dict(zip(PROFILE_KEYS, [92,79,66,94,87,79,92,88,15,15,16,8,16,5,15,17,12])),
+"Kung Fu Panda/Mantis": dict(zip(PROFILE_KEYS, [65,78,70,91,48,43,85,78,15,15,16,14,16,5,15,17,4])),
+"Kung Fu Panda/Shifu": dict(zip(PROFILE_KEYS, [79,91,78,80,61,56,85,95,15,15,16,18,16,5,15,17,4])),
+"Kung Fu Panda/Tigress": dict(zip(PROFILE_KEYS, [83,81,88,88,94,85,94,89,15,15,16,14,16,5,15,17,4])),
+"Kung Fu Panda/Crane": dict(zip(PROFILE_KEYS, [61,74,78,83,58,78,84,77,15,15,16,14,16,5,15,17,4])),
+"Kung Fu Panda/Ox": dict(zip(PROFILE_KEYS, [50,64,79,59,92,89,78,72,15,15,16,14,16,5,15,17,4])),
+"Kung Fu Panda/Master Rhino": dict(zip(PROFILE_KEYS, [61,73,86,69,96,92,84,85,15,15,16,14,16,5,15,17,4])),
+"Kung Fu Panda/Croc": dict(zip(PROFILE_KEYS, [56,64,73,70,78,72,77,67,15,15,16,18,16,5,15,17,4])),
+"Kung Fu Panda/Li Shan": dict(zip(PROFILE_KEYS, [35,56,59,49,84,76,68,65,67,15,16,14,16,5,15,17,4])),
+"Kung Fu Panda/Kai": dict(zip(PROFILE_KEYS, [78,72,91,78,99,96,90,83,15,15,16,8,16,5,15,17,12])),
+"Kung Fu Panda/Lord Shen": dict(zip(PROFILE_KEYS, [84,92,61,85,62,59,82,94,15,15,16,14,16,5,15,17,4])),
+"Kung Fu Panda/Zhen": dict(zip(PROFILE_KEYS, [77,77,54,91,56,51,84,76,15,15,16,14,16,5,15,17,4])),
+"Kung Fu Panda/Viper": dict(zip(PROFILE_KEYS, [67,79,70,85,51,46,85,81,15,15,16,18,16,5,15,17,4])),
+"Kung Fu Panda/Chameleon": dict(zip(PROFILE_KEYS, [77,85,70,81,65,61,81,90,15,15,16,14,16,5,19,17,4])),
+"Kung Fu Panda/Mei Mei": dict(zip(PROFILE_KEYS, [63,67,48,70,65,60,72,65,15,9,16,14,16,5,15,17,4])),
+"Kung Fu Panda/Mr Ping": dict(zip(PROFILE_KEYS, [25,52,43,44,40,42,60,68,52,15,16,18,16,5,15,17,4])),
+"Looney Tunes/Bugs Bunny": dict(zip(PROFILE_KEYS, [88,86,61,82,64,60,85,95,15,15,16,18,16,5,15,17,4])),
+"Looney Tunes/Taz": dict(zip(PROFILE_KEYS, [83,54,58,85,93,82,90,48,15,15,16,8,16,5,15,17,12])),
+"Looney Tunes/Road Runner": dict(zip(PROFILE_KEYS, [73,69,49,99,48,43,94,72,15,15,19,14,16,5,15,17,4])),
+"Looney Tunes/Coyote": dict(zip(PROFILE_KEYS, [65,84,67,76,61,56,84,40,15,9,16,14,16,5,15,17,4])),
+"Looney Tunes/Daffy": dict(zip(PROFILE_KEYS, [74,73,51,76,58,55,73,65,15,9,16,14,16,5,15,17,4])),
+"Looney Tunes/Speedy": dict(zip(PROFILE_KEYS, [74,76,51,98,43,40,87,79,15,15,16,14,16,5,15,17,4])),
+"Looney Tunes/Lola": dict(zip(PROFILE_KEYS, [75,79,81,89,67,63,88,84,15,15,16,14,16,5,15,17,4])),
+"Looney Tunes/Foghorn": dict(zip(PROFILE_KEYS, [55,66,80,58,90,90,76,74,15,15,16,14,16,5,15,17,4])),
+"Looney Tunes/Sam": dict(zip(PROFILE_KEYS, [57,53,70,68,76,64,78,51,15,15,16,8,16,5,15,17,12])),
+"Looney Tunes/Sylvester": dict(zip(PROFILE_KEYS, [56,63,69,80,61,58,79,59,15,9,16,14,16,5,15,17,4])),
+"Looney Tunes/Barnyard Dawg": dict(zip(PROFILE_KEYS, [35,58,63,67,76,73,77,70,68,15,16,14,16,5,15,17,4])),
+"Looney Tunes/Marvin": dict(zip(PROFILE_KEYS, [75,89,60,69,49,45,76,91,15,15,16,18,16,5,15,17,4])),
+"Looney Tunes/Elmer Fudd": dict(zip(PROFILE_KEYS, [49,57,68,55,76,72,69,55,15,15,16,14,16,5,15,17,4])),
+"Looney Tunes/Tweety": dict(zip(PROFILE_KEYS, [64,67,45,87,35,35,76,70,15,15,16,14,16,5,15,17,4])),
+"Looney Tunes/Gossamer": dict(zip(PROFILE_KEYS, [52,55,80,55,97,93,75,65,15,15,16,14,16,5,15,17,4])),
+"Looney Tunes/Michigan J Frog": dict(zip(PROFILE_KEYS, [58,69,49,65,49,45,68,65,15,9,16,14,16,5,15,17,4])),
+"Looney Tunes/Witch Hazel": dict(zip(PROFILE_KEYS, [59,77,73,65,60,57,74,79,15,15,16,14,16,5,15,17,4])),
+"Looney Tunes/Porky": dict(zip(PROFILE_KEYS, [25,50,45,43,56,51,60,57,51,15,16,18,16,5,15,17,4])),
+"Springfield/Bart": dict(zip(PROFILE_KEYS, [79,73,49,83,53,48,82,70,15,9,16,14,16,5,15,17,4])),
+"Springfield/Nelson": dict(zip(PROFILE_KEYS, [78,61,59,75,83,75,79,64,15,15,16,8,16,5,15,17,12])),
+"Springfield/Otto": dict(zip(PROFILE_KEYS, [65,70,52,73,62,57,68,61,15,15,8,14,16,5,15,17,4])),
+"Springfield/Lisa": dict(zip(PROFILE_KEYS, [66,88,67,65,45,43,80,95,15,15,16,18,16,5,15,17,4])),
+"Springfield/Marge": dict(zip(PROFILE_KEYS, [61,76,70,64,62,58,83,83,15,15,16,18,16,5,15,17,4])),
+"Springfield/Apu": dict(zip(PROFILE_KEYS, [65,74,65,77,61,55,91,76,15,15,19,14,16,5,15,17,4])),
+"Springfield/Flanders": dict(zip(PROFILE_KEYS, [66,77,81,79,78,73,90,82,15,18,16,14,16,5,15,17,4])),
+"Springfield/Willie": dict(zip(PROFILE_KEYS, [66,67,88,75,94,89,91,76,15,15,16,8,16,5,15,17,12])),
+"Springfield/Wolfcastle": dict(zip(PROFILE_KEYS, [75,65,84,70,96,91,82,75,15,15,16,14,16,5,15,17,4])),
+"Springfield/Moe": dict(zip(PROFILE_KEYS, [54,59,69,66,67,62,73,59,15,15,16,8,16,5,15,17,12])),
+"Springfield/Carl": dict(zip(PROFILE_KEYS, [35,61,61,63,71,68,76,75,67,15,16,18,16,5,15,17,4])),
+"Springfield/Homer": dict(zip(PROFILE_KEYS, [52,49,60,43,83,74,45,48,15,15,8,14,16,5,15,17,4])),
+"Springfield/Sideshow Bob": dict(zip(PROFILE_KEYS, [76,85,56,72,62,60,75,88,15,15,16,8,16,5,15,17,12])),
+"Springfield/Krusty": dict(zip(PROFILE_KEYS, [63,69,43,65,55,50,61,60,15,9,16,14,16,5,15,17,4])),
+"Springfield/Milhouse": dict(zip(PROFILE_KEYS, [45,62,49,59,43,40,66,60,15,15,16,14,16,5,15,17,4])),
+"Springfield/Barney": dict(zip(PROFILE_KEYS, [42,43,52,35,80,71,30,40,15,15,8,14,16,5,15,17,4])),
+"Springfield/Lenny": dict(zip(PROFILE_KEYS, [51,62,65,65,66,62,74,67,15,18,16,18,16,5,15,17,4])),
+"Springfield/Wiggum": dict(zip(PROFILE_KEYS, [30,48,53,44,75,67,53,55,58,15,8,14,16,5,15,17,4])),
 "Naruto/Naruto": dict(zip(PROFILE_KEYS, [89,77,64,88,84,78,99,81,15,17,18,12,20,5,18,20,4])),
 "Naruto/Rock Lee": dict(zip(PROFILE_KEYS, [81,72,65,96,76,69,96,76,15,18,20,18,19,7,17,20,3])),
 "Naruto/Minato": dict(zip(PROFILE_KEYS, [86,91,75,99,72,68,88,96,15,19,19,20,20,5,19,19,2])),
@@ -230,6 +415,40 @@ PROFILES["Naruto/Rock Lee"].update(acceleration=98)
 PROFILES["Naruto/Neji"].update(anticipation=95)
 PROFILES["Naruto/Gaara"].update(gk_positioning=96)
 
+PROFILES["Dragon Ball/Goku"].update(stamina=99)
+PROFILES["Dragon Ball/Vegeta"].update(shot_power=98)
+PROFILES["Dragon Ball/Piccolo"].update(positioning=95)
+PROFILES["Dragon Ball/Frieza"].update(composure=96, dirtiness=16)
+PROFILES["Dragon Ball/Krillin"].update(teamwork=94)
+PROFILES["Dragon Ball/Cell"].update(adaptability=20)
+PROFILES["Dragon Ball/Yamcha"].update(consistency=10)
+PROFILES["Sonic/Sonic"].update(acceleration=99)
+PROFILES["Sonic/Shadow"].update(acceleration=99)
+PROFILES["Sonic/Tails"].update(decision=95)
+PROFILES["Sonic/Silver"].update(vision=93)
+PROFILES["Sonic/Espio"].update(anticipation=91)
+PROFILES["Sonic/Big"].update(acceleration=35)
+PROFILES["Kung Fu Panda/Po"].update(balance=96)
+PROFILES["Kung Fu Panda/Tai Lung"].update(agility=97)
+PROFILES["Kung Fu Panda/Shifu"].update(technique=96)
+PROFILES["Kung Fu Panda/Mantis"].update(acceleration=96)
+PROFILES["Kung Fu Panda/Monkey"].update(dribbling=91)
+PROFILES["Kung Fu Panda/Lord Shen"].update(vision=96)
+PROFILES["Kung Fu Panda/Viper"].update(agility=95)
+PROFILES["Looney Tunes/Bugs Bunny"].update(composure=98)
+PROFILES["Looney Tunes/Speedy"].update(acceleration=99)
+PROFILES["Looney Tunes/Taz"].update(aggression=99)
+PROFILES["Looney Tunes/Lola"].update(agility=94)
+PROFILES["Looney Tunes/Foghorn"].update(heading=88)
+PROFILES["Looney Tunes/Daffy"].update(consistency=6)
+PROFILES["Looney Tunes/Sam"].update(temperament=2)
+PROFILES["Looney Tunes/Marvin"].update(vision=94)
+PROFILES["Springfield/Bart"].update(flair=89)
+PROFILES["Springfield/Flanders"].update(professionalism=20)
+PROFILES["Springfield/Homer"].update(work_rate=25)
+PROFILES["Springfield/Sideshow Bob"].update(temperament=4)
+PROFILES["Springfield/Marge"].update(teamwork=93)
+
 BENCHES = {
 'Omnitrix':'Wildmutt:CB:84,Buzzshock:CM:78,Blitzwolfer:RW:82,Ghostfreak:AM:87,Ripjaws:ST:80,Wildvine:LB:82,Ditto:GK:70',
 'Titans':'Wonder Girl:CB:88,Jericho:CM:79,Mas y Menos:RM:82,Argent:LB:80,Red Star:ST:86,Hot Spot:AM:82,Herald:GK:76',
@@ -245,7 +464,12 @@ BENCHES = {
 "Blue Lock": "Shidou:ST:94,Barou:ST:93,Kunigami:ST:89,Otoya:RW:86,Aryu:CB:87,Hiori:CM:88,Fukaku:GK:76",
 "Raimon": "Darren:GK:87,Kevin:ST:87,Xavier:ST:95,Austin:ST:91,Hurley:LB:87,Jordan:RM:86,Thor:CB:85",
 "Galactik Football": "Yuki:GK:86,Kernor:GK:88,Nikki 4:ST:91,Warren:ST:96,Stevens:CM:85,Artegor:RW:91,Corso:CB:85",
-"Naruto": "Itachi:AM:89,Sakura:CM:79,Hinata:DM:75,Sai:RW:77,Killer Bee:ST:84,Yamato:CB:78,Shino:GK:74"
+"Naruto": "Itachi:AM:89,Sakura:CM:79,Hinata:DM:75,Sai:RW:77,Killer Bee:ST:84,Yamato:CB:78,Shino:GK:74",
+"Dragon Ball": "Cell:ST:89,Broly:CB:85,Android 17:DM:83,Majin Buu:AM:81,Goten:LW:75,Videl:RB:68,Chiaotzu:GK:64",
+"Sonic": "Metal Sonic:ST:85,Jet:RW:77,Omega:CB:78,Cream:CM:61,Charmy:LW:63,Tangle:LB:70,Storm:GK:67",
+"Kung Fu Panda": "Kai:CB:86,Lord Shen:AM:83,Zhen:LW:77,Viper:CM:73,Chameleon:CM:78,Mei Mei:RW:65,Mr Ping:GK:49",
+"Looney Tunes": "Marvin:AM:79,Elmer Fudd:CB:62,Tweety:RW:67,Gossamer:CB:73,Michigan J Frog:CM:61,Witch Hazel:DM:68,Porky:GK:48",
+"Springfield": "Homer:CB:59,Sideshow Bob:AM:76,Krusty:RW:65,Milhouse:CM:54,Barney:CB:48,Lenny:RB:61,Wiggum:GK:55"
 }
 # Professional footballers' mean stature by position, metres. CIES Football
 # Observatory Monthly Report 79 (2022): GK 189.95, CB 187.44, DM 180.36,
