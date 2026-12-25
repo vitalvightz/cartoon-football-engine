@@ -132,8 +132,8 @@ class BuildUp:
             self.ground_duel(opponent,chain.carrier,kind,'contained',physical); return 'continue'
         won=self.dice.moves.random()<clamp(.53-self.tackle_adjust(opponent,chain.carrier,kind)+(skill-self.eff(opponent,'defend'))/180-.05*chain.pressure-{'nutmeg':.08,'roulette':.07,'elastico':.12,'rainbow_flick':.22}.get(move,0),.15,.85)
         outcome='beaten defender' if won else self.dice.moves.choices(['dispossessed','heavy touch','forced backwards'],[65,15,20])[0]
-        self.stats[chain.carrier]['dribbles']+=1; self.stats[chain.carrier]['dribble_'+move]+=1; self.stats[chain.carrier]['dribbles_completed']+=int(won)
         if (outcome in ('dispossessed','loose ball retained') or outcome=='beaten defender') and self.challenge_foul(opponent,chain.carrier,kind,self.attacking,self.defending): return 'break'
+        self.stats[chain.carrier]['dribbles']+=1; self.stats[chain.carrier]['dribble_'+move]+=1; self.stats[chain.carrier]['dribbles_completed']+=int(won)
         carrier=chain.carrier
         out=False
         if outcome=='dispossessed':
