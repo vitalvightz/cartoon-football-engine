@@ -1370,6 +1370,24 @@ def choose_gait_style(p, key):
 # Suarez-Arrones et al. 2020).
 STRAY = dict(acceleration=5, agility=5, balance=5, shot_power=4, jumping_reach=14)
 
+# Position-specific overall: display summary, not an additional ability.
+OVERALL_WEIGHTS = {
+    'GK': dict(gk_reflexes=25, gk_positioning=25, gk_handling=20, gk_diving=20, gk_kicking=10),
+    'CB': dict(defend=20, marking=15, positioning=15, anticipation=15, strength=10, jumping_reach=10, pace=5, passing=5, composure=5),
+    'LB': dict(defend=15, marking=10, positioning=10, pace=15, acceleration=10, stamina=15, delivery=10, passing=10, decision=5),
+    'DM': dict(positioning=20, anticipation=15, defend=15, passing=15, decision=10, stamina=10, strength=5, first_touch=5, composure=5),
+    'CM': dict(passing=20, vision=15, decision=15, first_touch=10, technique=10, stamina=10, positioning=10, composure=10),
+    'AM': dict(vision=20, passing=15, decision=15, technique=10, dribbling=10, first_touch=10, finish=10, off_the_ball=10),
+    'LM': dict(delivery=20, dribbling=15, pace=15, acceleration=10, stamina=10, passing=10, off_the_ball=10, decision=10),
+    'LW': dict(dribbling=20, acceleration=15, pace=10, finish=15, off_the_ball=15, first_touch=10, delivery=10, composure=5),
+    'ST': dict(finish=25, off_the_ball=20, composure=15, first_touch=10, anticipation=10, acceleration=10, heading=5, shot_power=5),
+}
+
+def overall(p):
+    weights = OVERALL_WEIGHTS[{'RB':'LB', 'RM':'LM', 'RW':'LW'}.get(p['pos'], p['pos'])]
+    return round(sum(p[attr]*weight for attr,weight in weights.items())/100)
+
+
 def add_universal_attributes(p, key):
     """Fill in the ratings a player was not given. Each strays on its own, so
     adding a rating leaves everyone's others as they were."""
@@ -1389,6 +1407,7 @@ def add_universal_attributes(p, key):
         # Past the top of the scale it strays down instead, or the best would all be 99.
         p.setdefault(attr,round(clamp(99-abs(99-own),1,99)))
     p.setdefault('gait_style', choose_gait_style(p, key))
+    p['ovr'] = overall(p)
 
 def add_benches(s):
     for t,raw in BENCHES.items():
