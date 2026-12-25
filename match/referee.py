@@ -25,7 +25,8 @@ class Referee:
         if kind in ('aerial','second-ball','holding','push','tactical trip','obstruction','attacking holding') and self.in_box(j): risk*=.35
         if not meant and self.dice.discipline.random()>=risk: return False
         q=self.player(marker); st=self.stats[marker]
-        st['fouls']+=1; self.stats[victim]['fouls_won']+=1
+        st['fouls']+=1
+        if kind not in ('deliberate handball','simulation','obstruction'): self.stats[victim]['fouls_won']+=1
         if kind in ('standing','sliding','recovery','shoulder','poke','block'): self.ground_duel(marker,victim,kind,'foul')
         if kind=='aerial':
             st['aerial_duels']+=1; self.stats[victim]['aerial_duels']+=1
