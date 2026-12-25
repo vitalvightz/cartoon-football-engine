@@ -19,6 +19,13 @@ ROSTERS = {
 "Galactik Football": "D'Jok:ST:96,Micro-Ice:LW:90,Sinedd:RW:95,Rocket:AM:97,Tia:CM:94,Mark:CM:86,Mei:LB:91,Thran:CB:88,Kernor:CB:87,Clamp:RB:78,Ahito:GK:91"}
 TRAITS={'Omnitrix/Ben 10': 'flair inconsistent', 'Omnitrix/Heatblast': 'power longshot', 'Omnitrix/Gwen': 'vision composed', 'Omnitrix/XLR8': 'rapid dribbler', 'Omnitrix/Upgrade': 'vision adaptable', 'Omnitrix/Grey Matter': 'vision composed', 'Omnitrix/Stinkfly': 'rapid crosser', 'Omnitrix/Four Arms': 'aerial physical', 'Omnitrix/Diamondhead': 'physical blocker', 'Omnitrix/Kevin': 'physical aggressive', 'Omnitrix/Cannonbolt': 'consistent reflexes', 'Titans/Starfire': 'power rapid', 'Titans/Beast Boy': 'flair adaptable', 'Titans/Kid Flash': 'rapid dribbler', 'Titans/Robin': 'leader press', 'Titans/Raven': 'composed vision', 'Titans/Jinx': 'flair longshot', 'Titans/Speedy': 'crosser vision', 'Titans/Terra': 'blocker inconsistent', 'Titans/Cyborg': 'physical leader', 'Titans/Bumblebee': 'rapid press', 'Titans/Aqualad': 'reflexes composed', 'Horrid Henry/Henry': 'argues flair', 'Horrid Henry/Rude Ralph': 'flair inconsistent', 'Horrid Henry/Clever Clare': 'vision composed', 'Horrid Henry/Margaret': 'argues aggressive', 'Horrid Henry/Perfect Peter': 'composed consistent', 'Horrid Henry/Sour Susan': 'aggressive press', 'Horrid Henry/Gorgeous Gurinder': 'crosser flair', 'Horrid Henry/Moody Mike': 'aggressive blocker', 'Horrid Henry/Aerobic Al': 'tireless physical', 'Horrid Henry/Anxious Andrew': 'nervous distracted', 'Horrid Henry/Brainy Brian': 'vision nervous', 'Peppa Pig/Suzy Sheep': 'press argues', 'Peppa Pig/Peppa': 'flair press', 'Peppa Pig/Rebecca Rabbit': 'crosser consistent', 'Peppa Pig/Pedro Pony': 'distracted slow', 'Peppa Pig/Miss Rabbit': 'tireless adaptable', 'Peppa Pig/Mummy Pig': 'leader composed', 'Peppa Pig/Danny Dog': 'press rapid', 'Peppa Pig/Daddy Pig': 'physical distracted', 'Peppa Pig/Grandpa Pig': 'leader aerial', 'Peppa Pig/Emily Elephant': 'physical aerial', 'Peppa Pig/Grampy Rabbit': 'reflexes leader', 'Bikini Bottom/Larry': 'physical rapid', 'Bikini Bottom/SpongeBob': 'press tireless', 'Bikini Bottom/Sandy': 'physical tireless', 'Bikini Bottom/Plankton': 'vision flair', 'Bikini Bottom/Pearl': 'aerial physical', 'Bikini Bottom/Squidward': 'lazy longshot', 'Bikini Bottom/Gary': 'slow composed', 'Bikini Bottom/Patrick': 'distracted physical', 'Bikini Bottom/Mrs Puff': 'blocker nervous', 'Bikini Bottom/Karen': 'vision consistent', 'Bikini Bottom/Flying Dutchman': 'reflexes inconsistent', 'Cul-de-sac/Eddy': 'flair argues', 'Cul-de-sac/Kevin': 'rapid power', 'Cul-de-sac/Nazz': 'composed crosser', 'Cul-de-sac/Double D': 'vision composed', 'Cul-de-sac/Sarah': 'aggressive argues', 'Cul-de-sac/Marie Kanker': 'flair press', 'Cul-de-sac/Lee Kanker': 'physical aggressive', 'Cul-de-sac/Ed': 'physical distracted', 'Cul-de-sac/Rolf': 'tireless physical', 'Cul-de-sac/May Kanker': 'nervous crosser', 'Cul-de-sac/Jimmy': 'nervous reflexes', 'Elmore/Darwin': 'press composed', 'Elmore/Gumball': 'flair inconsistent', 'Elmore/Penny': 'adaptable dribbler', 'Elmore/Bobert': 'consistent vision', 'Elmore/Anais': 'vision composed', 'Elmore/Mr Small': 'flair inconsistent', 'Elmore/Tobias': 'flair distracted', 'Elmore/Tina Rex': 'physical aggressive', 'Elmore/Hector': 'aerial physical', 'Elmore/Carrie': 'composed blocker', 'Elmore/Richard': 'lazy distracted', 'Danville/Perry': 'consistent composed', 'Danville/Isabella': 'press crosser', 'Danville/Phineas': 'vision flair', 'Danville/Candace': 'argues nervous', 'Danville/Ferb': 'vision composed', 'Danville/Baljeet': 'vision nervous', 'Danville/Stacy': 'composed crosser', 'Danville/Buford': 'physical aggressive', 'Danville/Doofenshmirtz': 'inconsistent flair', 'Danville/Vanessa': 'composed blocker', 'Danville/Norm': 'consistent reflexes', 'The Park/Rigby': 'lazy inconsistent', 'The Park/Pops': 'composed power', 'The Park/Death': 'composed rapid', 'The Park/Mordecai': 'flair nervous', 'The Park/Techmo': 'vision consistent', 'The Park/Eileen': 'vision composed', 'The Park/Margaret': 'crosser composed', 'The Park/Skips': 'blocker composed', 'The Park/Muscle Man': 'physical aggressive', 'The Park/Hi Five Ghost': 'rapid blocker', 'The Park/Gary': 'reflexes composed', 'Land of Ooo/Marceline': 'flair dribbler', 'Land of Ooo/Finn': 'press leader', 'Land of Ooo/Flame Princess': 'power aggressive', 'Land of Ooo/Ice King': 'inconsistent longshot', 'Land of Ooo/Jake': 'flair adaptable', 'Land of Ooo/BMO': 'vision consistent', 'Land of Ooo/Lady Rainicorn': 'crosser rapid', 'Land of Ooo/Billy': 'physical leader', 'Land of Ooo/Lich': 'physical aggressive', 'Land of Ooo/Huntress Wizard': 'composed blocker', 'Land of Ooo/Magic Man': 'inconsistent flair'}
 TRAITS.update({
+"Blue Lock/Shidou": "power aggressive",
+"Blue Lock/Barou": "power dribbler",
+"Blue Lock/Kunigami": "power physical",
+"Blue Lock/Otoya": "rapid dribbler",
+"Blue Lock/Aryu": "aerial blocker",
+"Blue Lock/Hiori": "vision composed",
+"Blue Lock/Fukaku": "reflexes composed",
 "Survey Corps/Levi": "rapid composed",
 "Survey Corps/Eren": "power aggressive",
 "Survey Corps/Mikasa": "rapid consistent",
@@ -68,6 +75,13 @@ PROFILE_ROWS=[[94, 88, 65, 89, 82, 76, 88, 77, 15, 12, 11, 10, 17, 8, 19, 18, 8]
 PROFILE_KEYS="finish passing defend pace strength aerial stamina decision keeping consistency professionalism temperament important_matches injury_proneness adaptability ambition dirtiness".split()
 PROFILES=dict(zip(TRAITS, [dict(zip(PROFILE_KEYS,row)) for row in PROFILE_ROWS]))
 PROFILES.update({
+"Blue Lock/Fukaku": dict(zip(PROFILE_KEYS, [35,65,48,58,77,79,76,77,78,15,16,17,15,5,15,16,3])),
+"Blue Lock/Hiori": dict(zip(PROFILE_KEYS, [77,96,70,80,64,62,83,95,15,17,16,19,18,5,19,16,3])),
+"Blue Lock/Aryu": dict(zip(PROFILE_KEYS, [75,73,88,77,86,99,84,83,15,17,16,17,17,5,17,17,4])),
+"Blue Lock/Otoya": dict(zip(PROFILE_KEYS, [82,79,63,94,65,65,87,87,15,15,15,17,16,5,17,16,4])),
+"Blue Lock/Kunigami": dict(zip(PROFILE_KEYS, [92,74,66,85,97,92,93,79,15,17,19,12,17,5,14,19,6])),
+"Blue Lock/Barou": dict(zip(PROFILE_KEYS, [97,70,57,88,94,85,94,85,15,18,20,10,19,5,13,20,10])),
+"Blue Lock/Shidou": dict(zip(PROFILE_KEYS, [98,72,48,93,91,96,88,84,15,15,10,5,20,5,13,20,18])),
 "Survey Corps/Levi": dict(zip(PROFILE_KEYS, [88,87,85,96,76,72,95,97,15,16,17,19,17,6,17,18,5])),
 "Survey Corps/Eren": dict(zip(PROFILE_KEYS, [90,82,65,85,78,78,86,87,15,16,17,15,17,6,17,18,13])),
 "Survey Corps/Mikasa": dict(zip(PROFILE_KEYS, [95,87,70,90,83,83,91,92,15,19,17,15,17,6,17,18,5])),
@@ -79,17 +93,17 @@ PROFILES.update({
 "Survey Corps/Annie": dict(zip(PROFILE_KEYS, [68,82,90,85,78,78,86,87,15,16,17,19,17,6,17,18,5])),
 "Survey Corps/Connie": dict(zip(PROFILE_KEYS, [55,69,77,72,65,65,73,74,15,16,17,15,17,6,17,18,5])),
 "Survey Corps/Zeke": dict(zip(PROFILE_KEYS, [65,90,75,72,97,93,85,96,94,16,17,15,17,6,17,18,5])),
-"Blue Lock/Rin": dict(zip(PROFILE_KEYS, [96,88,71,91,84,84,92,93,15,16,17,19,17,6,17,18,5])),
-"Blue Lock/Bachira": dict(zip(PROFILE_KEYS, [91,83,66,86,79,79,87,88,15,16,17,15,17,6,17,18,5])),
-"Blue Lock/Isagi": dict(zip(PROFILE_KEYS, [72,94,69,89,82,82,90,99,15,16,17,15,17,6,17,18,5])),
-"Blue Lock/Nagi": dict(zip(PROFILE_KEYS, [91,83,66,86,79,79,87,88,15,16,17,15,17,6,17,18,5])),
-"Blue Lock/Reo": dict(zip(PROFILE_KEYS, [67,89,89,84,77,77,85,94,15,16,17,15,17,6,17,18,5])),
-"Blue Lock/Karasu": dict(zip(PROFILE_KEYS, [65,87,87,82,75,75,83,92,15,16,17,15,17,6,17,18,5])),
-"Blue Lock/Chigiri": dict(zip(PROFILE_KEYS, [68,82,90,85,78,78,86,87,15,16,17,15,17,6,17,18,5])),
-"Blue Lock/Aiku": dict(zip(PROFILE_KEYS, [70,84,92,87,80,80,88,89,15,16,17,15,17,6,17,18,5])),
-"Blue Lock/Niko": dict(zip(PROFILE_KEYS, [63,77,85,80,73,73,81,90,15,16,17,15,17,6,17,18,5])),
-"Blue Lock/Yukimiya": dict(zip(PROFILE_KEYS, [64,78,86,81,74,74,82,83,15,16,17,15,17,6,17,18,5])),
-"Blue Lock/Gagamaru": dict(zip(PROFILE_KEYS, [67,81,64,55,77,94,85,86,89,16,17,15,17,6,17,18,5])),
+"Blue Lock/Rin": dict(zip(PROFILE_KEYS, [97,94,78,88,82,80,92,96,15,19,19,15,19,5,18,20,7])),
+"Blue Lock/Bachira": dict(zip(PROFILE_KEYS, [85,90,54,92,62,55,88,89,15,15,16,17,17,5,18,18,4])),
+"Blue Lock/Isagi": dict(zip(PROFILE_KEYS, [93,90,73,79,67,65,91,99,15,18,19,18,20,5,20,20,4])),
+"Blue Lock/Nagi": dict(zip(PROFILE_KEYS, [94,85,49,78,80,88,70,83,15,13,9,17,17,5,16,12,3])),
+"Blue Lock/Reo": dict(zip(PROFILE_KEYS, [83,94,87,86,80,79,92,92,15,17,18,15,17,5,20,19,5])),
+"Blue Lock/Karasu": dict(zip(PROFILE_KEYS, [79,89,90,82,85,76,90,94,15,18,18,18,17,5,18,17,8])),
+"Blue Lock/Chigiri": dict(zip(PROFILE_KEYS, [87,81,69,99,64,62,85,85,15,17,18,17,18,13,17,19,3])),
+"Blue Lock/Aiku": dict(zip(PROFILE_KEYS, [68,83,96,85,94,95,91,95,15,19,18,19,19,5,18,18,6])),
+"Blue Lock/Niko": dict(zip(PROFILE_KEYS, [63,86,90,75,60,62,85,96,15,17,18,17,18,5,19,19,4])),
+"Blue Lock/Yukimiya": dict(zip(PROFILE_KEYS, [86,77,70,90,76,70,86,81,15,15,18,14,17,8,15,19,5])),
+"Blue Lock/Gagamaru": dict(zip(PROFILE_KEYS, [72,65,65,83,85,96,87,85,91,17,16,19,18,5,19,16,3])),
 "Raimon/Axel": dict(zip(PROFILE_KEYS, [97,89,72,92,85,85,93,94,15,16,17,19,17,6,17,18,5])),
 "Raimon/Shawn": dict(zip(PROFILE_KEYS, [95,87,70,90,83,83,91,92,15,16,17,15,17,6,17,18,5])),
 "Raimon/Nathan": dict(zip(PROFILE_KEYS, [68,90,65,85,78,78,86,87,15,16,17,15,17,6,17,18,5])),
@@ -112,6 +126,25 @@ PROFILES.update({
 "Galactik Football/Kernor": dict(zip(PROFILE_KEYS, [65,79,87,82,94,75,83,84,15,16,17,15,17,6,17,18,5])),
 "Galactik Football/Clamp": dict(zip(PROFILE_KEYS, [56,70,78,73,66,66,74,83,15,16,17,19,17,6,17,18,5])),
 "Galactik Football/Ahito": dict(zip(PROFILE_KEYS, [69,83,66,55,79,79,87,88,91,16,17,19,17,6,17,18,5]))})
+# Character-specific skills override derived estimates.
+PROFILES["Blue Lock/Rin"].update(technique=96, long_shots=96, composure=95)
+PROFILES["Blue Lock/Bachira"].update(dribbling=99, flair=98, agility=96, first_touch=95)
+PROFILES["Blue Lock/Isagi"].update(anticipation=99, off_the_ball=99, vision=98, positioning=96, pace=79)
+PROFILES["Blue Lock/Nagi"].update(first_touch=99, technique=98, balance=91, work_rate=58)
+PROFILES["Blue Lock/Reo"].update(technique=94, teamwork=93)
+PROFILES["Blue Lock/Karasu"].update(marking=92, positioning=94)
+PROFILES["Blue Lock/Chigiri"].update(acceleration=99, agility=94)
+PROFILES["Blue Lock/Aiku"].update(marking=97, anticipation=96, positioning=97)
+PROFILES["Blue Lock/Niko"].update(anticipation=97, positioning=95)
+PROFILES["Blue Lock/Yukimiya"].update(dribbling=96, agility=92)
+PROFILES["Blue Lock/Gagamaru"].update(gk_reflexes=96, gk_diving=95)
+PROFILES["Blue Lock/Shidou"].update(off_the_ball=98, heading=96, agility=96)
+PROFILES["Blue Lock/Barou"].update(shot_power=98, dribbling=92)
+PROFILES["Blue Lock/Kunigami"].update(shot_power=99)
+PROFILES["Blue Lock/Otoya"].update(off_the_ball=96, acceleration=95)
+PROFILES["Blue Lock/Aryu"].update(jumping_reach=99)
+PROFILES["Blue Lock/Hiori"].update(vision=98, long_passing=97)
+PROFILES["Blue Lock/Fukaku"].update(gk_reflexes=79)
 BENCHES = {
 'Omnitrix':'Wildmutt:CB:84,Buzzshock:CM:78,Blitzwolfer:RW:82,Ghostfreak:AM:87,Ripjaws:ST:80,Wildvine:LB:82,Ditto:GK:70',
 'Titans':'Wonder Girl:CB:88,Jericho:CM:79,Mas y Menos:RM:82,Argent:LB:80,Red Star:ST:86,Hot Spot:AM:82,Herald:GK:76',
@@ -232,8 +265,11 @@ def add_benches(s):
                 q[attr]=clamp(o+offset+rng.randint(-5,5),10,99)
             q['keeping']=o if pos=='GK' else 15
             q.update({attr:rng.randint(8,16) for attr in PROFILE_KEYS[9:]})
+            q.update(PROFILES.get(k, {}))
+            q['traits']=TRAITS.get(k, '').split()
             s['players'][k]=q
-    for key,p in s['players'].items(): add_universal_attributes(p,key)
+    for key,p in s['players'].items():
+        add_universal_attributes(p,key)
     return s
 
 def new():
