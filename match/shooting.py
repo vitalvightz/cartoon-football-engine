@@ -101,7 +101,7 @@ class Shooting:
             if attack.set_piece: self.stats[attack.shooter][attack.set_piece+'_goals']+=1
             self.stats[attack.shooter]['on_target']+=1; assist=attack.creator if attack.creator!=attack.shooter else None
             if assist:
-                self.stats[assist]['assists']+=1
+                self.stats[assist]['assists']+=1; self.stats[assist]['key_passes']-=1
                 if attack.delivery: attack.delivery['goal_assist']=True; self.stats[assist]['assists_'+attack.delivery['technique']]+=1
             self.record.goals.append(dict(minute=self.minute,team=self.sides[self.attacking],player=self.player(attack.shooter)['name'],type=attack.set_piece or 'open_play',technique=shot.technique,assist=self.player(assist)['name'] if assist else None)); self.record.events.append([self.minute,'goal',self.sides[self.attacking],self.player(attack.shooter)['name']])
             self.award('kick_off',self.defending,'goal scored')
