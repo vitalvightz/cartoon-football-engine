@@ -141,7 +141,7 @@ class BuildUp:
             outcome='dispossessed' if recover else 'loose ball retained'
             if not out and not recover: chain.carrier=winner; self.holder=winner
         self.ground_duel(opponent,carrier,kind,{'dispossessed':'won','loose ball retained':'lost','beaten defender':'missed','forced backwards':'contained','heavy touch':'miscontrol'}[outcome],physical)
-        self.record.dribbles.append(dict(minute=self.minute,player=carrier,defender=opponent,technique=move,completed=won,zone=self.lane(carrier),outcome=outcome))
+        self.record.dribbles.append(dict(time_s=self.clock,minute=self.minute,player=carrier,defender=opponent,technique=move,completed=won,zone=self.lane(carrier),outcome=outcome))
         if physical is not None: self.record.dribbles[-1]['contact_shadow']=physical
         if out: return 'break'
         if outcome=='dispossessed' or outcome=='heavy touch' and self.dice.moves.random()<.65:
