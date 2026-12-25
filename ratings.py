@@ -7,7 +7,7 @@ def match_rating(st,pos,gf,ga):
     passing=(st['passes_completed']-.82*st['passes'])*(.055 if midfield else .035)
     defending=(.055*st['interceptions']+.12*st['tackles']+.09*st['aerials'])* (1.35 if defense else .8 if midfield else .5)
     defending-=.06*(st['tackle_attempts']-st['tackles']+st['aerial_attempts']-st['aerials'])
-    creation=.11*st['key_passes']+.09*st['dribbles_completed']-.05*(st['dribbles']-st['dribbles_completed'])
+    creation=.11*(st['key_passes']+st['assists'])+.09*st['dribbles_completed']-.05*(st['dribbles']-st['dribbles_completed'])
     shooting=.78*st['goals']+.55*st['assists']+.035*st['on_target']-.22*max(0,st['big_chances_missed']-st['penalties_missed'])-.65*st['penalties_missed']
     keeping=(.10*st['saves']+.65*(st['xg_faced']-st['goals_conceded'])) if pos=='GK' else 0
     clean=(.35 if ga==0 and st['minutes']>=60 else -.10*ga*minutes) if defense or pos=='GK' else 0
