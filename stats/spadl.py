@@ -55,7 +55,10 @@ def predict_report(report, model_name="openplay_xgboost_advanced"):
     unknown = [r for r in rows if r["team"] not in teams]
     if unknown:
         raise ValueError("Unknown action team; cannot safely assign SPADL direction")
-    advanced_ok = not skipped and all(r["bodypart_name"] is not None for r in rows)
+    # The current event feed omits restarts, recoveries and other SPADL actions.
+    # Only use the context-dependent advanced model with a separately verified full feed.
+    advanced_ok = (report.get("complete_spadl_actions", False) and not skipped
+                   and all(r["bodypart_name"] is not None for r in rows))
     if "advanced" in model_name and not advanced_ok:
         model_name = "openplay_xgboost_basic"
 
