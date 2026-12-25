@@ -16,9 +16,29 @@ ROSTERS = {
 "Survey Corps": "Levi:RW:97,Eren:ST:90,Mikasa:LW:95,Armin:AM:89,Hange:CM:86,Jean:CM:85,Sasha:LB:82,Reiner:CB:91,Annie:CB:90,Connie:RB:77,Zeke:GK:94",
 "Blue Lock": "Rin:ST:96,Bachira:LW:91,Isagi:AM:94,Nagi:RW:91,Reo:DM:89,Karasu:DM:87,Chigiri:LB:90,Aiku:CB:92,Niko:CB:85,Yukimiya:RB:86,Gagamaru:GK:89",
 "Raimon": "Axel:ST:97,Shawn:ST:95,Nathan:LM:90,Jude:CM:96,Erik:CM:92,Bobby:RM:85,Tod:LB:77,Jack:CB:87,Scotty:CB:81,Jim:RB:68,Mark:GK:95",
-"Galactik Football": "D'Jok:ST:96,Micro-Ice:LW:90,Sinedd:RW:95,Rocket:AM:97,Tia:CM:94,Mark:CM:86,Mei:LB:91,Thran:CB:88,Luur:CB:94,Lun-Zia:RB:90,Ahito:GK:91"}
+"Galactik Football": "D'Jok:ST:96,Micro-Ice:LW:90,Sinedd:RW:95,Rocket:AM:97,Tia:CM:94,Mark:CM:86,Mei:LB:91,Thran:CB:88,Luur:CB:94,Lun-Zia:RB:90,Ahito:GK:91",
+"Naruto": "Naruto:ST:89,Rock Lee:LW:84,Minato:AM:88,Sasuke:RW:90,Shikamaru:DM:83,Kakashi:DM:87,Neji:LB:81,Choji:CB:76,Might Guy:CB:84,Kiba:RB:76,Gaara:GK:86"
+}
 TRAITS={'Omnitrix/Ben 10': 'flair inconsistent', 'Omnitrix/Heatblast': 'power longshot', 'Omnitrix/Gwen': 'vision composed', 'Omnitrix/XLR8': 'rapid dribbler', 'Omnitrix/Upgrade': 'vision adaptable', 'Omnitrix/Grey Matter': 'vision composed', 'Omnitrix/Stinkfly': 'rapid crosser', 'Omnitrix/Four Arms': 'aerial physical', 'Omnitrix/Diamondhead': 'physical blocker', 'Omnitrix/Kevin': 'physical aggressive', 'Omnitrix/Cannonbolt': 'consistent reflexes', 'Titans/Starfire': 'power rapid', 'Titans/Beast Boy': 'flair adaptable', 'Titans/Kid Flash': 'rapid dribbler', 'Titans/Robin': 'leader press', 'Titans/Raven': 'composed vision', 'Titans/Jinx': 'flair longshot', 'Titans/Speedy': 'crosser vision', 'Titans/Terra': 'blocker inconsistent', 'Titans/Cyborg': 'physical leader', 'Titans/Bumblebee': 'rapid press', 'Titans/Aqualad': 'reflexes composed', 'Horrid Henry/Henry': 'argues flair', 'Horrid Henry/Rude Ralph': 'flair inconsistent', 'Horrid Henry/Clever Clare': 'vision composed', 'Horrid Henry/Margaret': 'argues aggressive', 'Horrid Henry/Perfect Peter': 'composed consistent', 'Horrid Henry/Sour Susan': 'aggressive press', 'Horrid Henry/Gorgeous Gurinder': 'crosser flair', 'Horrid Henry/Moody Mike': 'aggressive blocker', 'Horrid Henry/Aerobic Al': 'tireless physical', 'Horrid Henry/Anxious Andrew': 'nervous distracted', 'Horrid Henry/Brainy Brian': 'vision nervous', 'Peppa Pig/Suzy Sheep': 'press argues', 'Peppa Pig/Peppa': 'flair press', 'Peppa Pig/Rebecca Rabbit': 'crosser consistent', 'Peppa Pig/Pedro Pony': 'distracted slow', 'Peppa Pig/Miss Rabbit': 'tireless adaptable', 'Peppa Pig/Mummy Pig': 'leader composed', 'Peppa Pig/Danny Dog': 'press rapid', 'Peppa Pig/Daddy Pig': 'physical distracted', 'Peppa Pig/Grandpa Pig': 'leader aerial', 'Peppa Pig/Emily Elephant': 'physical aerial', 'Peppa Pig/Grampy Rabbit': 'reflexes leader', 'Bikini Bottom/Larry': 'physical rapid', 'Bikini Bottom/SpongeBob': 'press tireless', 'Bikini Bottom/Sandy': 'physical tireless', 'Bikini Bottom/Plankton': 'vision flair', 'Bikini Bottom/Pearl': 'aerial physical', 'Bikini Bottom/Squidward': 'lazy longshot', 'Bikini Bottom/Gary': 'slow composed', 'Bikini Bottom/Patrick': 'distracted physical', 'Bikini Bottom/Mrs Puff': 'blocker nervous', 'Bikini Bottom/Karen': 'vision consistent', 'Bikini Bottom/Flying Dutchman': 'reflexes inconsistent', 'Cul-de-sac/Eddy': 'flair argues', 'Cul-de-sac/Kevin': 'rapid power', 'Cul-de-sac/Nazz': 'composed crosser', 'Cul-de-sac/Double D': 'vision composed', 'Cul-de-sac/Sarah': 'aggressive argues', 'Cul-de-sac/Marie Kanker': 'flair press', 'Cul-de-sac/Lee Kanker': 'physical aggressive', 'Cul-de-sac/Ed': 'physical distracted', 'Cul-de-sac/Rolf': 'tireless physical', 'Cul-de-sac/May Kanker': 'nervous crosser', 'Cul-de-sac/Jimmy': 'nervous reflexes', 'Elmore/Darwin': 'press composed', 'Elmore/Gumball': 'flair inconsistent', 'Elmore/Penny': 'adaptable dribbler', 'Elmore/Bobert': 'consistent vision', 'Elmore/Anais': 'vision composed', 'Elmore/Mr Small': 'flair inconsistent', 'Elmore/Tobias': 'flair distracted', 'Elmore/Tina Rex': 'physical aggressive', 'Elmore/Hector': 'aerial physical', 'Elmore/Carrie': 'composed blocker', 'Elmore/Richard': 'lazy distracted', 'Danville/Perry': 'consistent composed', 'Danville/Isabella': 'press crosser', 'Danville/Phineas': 'vision flair', 'Danville/Candace': 'argues nervous', 'Danville/Ferb': 'vision composed', 'Danville/Baljeet': 'vision nervous', 'Danville/Stacy': 'composed crosser', 'Danville/Buford': 'physical aggressive', 'Danville/Doofenshmirtz': 'inconsistent flair', 'Danville/Vanessa': 'composed blocker', 'Danville/Norm': 'consistent reflexes', 'The Park/Rigby': 'lazy inconsistent', 'The Park/Pops': 'composed power', 'The Park/Death': 'composed rapid', 'The Park/Mordecai': 'flair nervous', 'The Park/Techmo': 'vision consistent', 'The Park/Eileen': 'vision composed', 'The Park/Margaret': 'crosser composed', 'The Park/Skips': 'blocker composed', 'The Park/Muscle Man': 'physical aggressive', 'The Park/Hi Five Ghost': 'rapid blocker', 'The Park/Gary': 'reflexes composed', 'Land of Ooo/Marceline': 'flair dribbler', 'Land of Ooo/Finn': 'press leader', 'Land of Ooo/Flame Princess': 'power aggressive', 'Land of Ooo/Ice King': 'inconsistent longshot', 'Land of Ooo/Jake': 'flair adaptable', 'Land of Ooo/BMO': 'vision consistent', 'Land of Ooo/Lady Rainicorn': 'crosser rapid', 'Land of Ooo/Billy': 'physical leader', 'Land of Ooo/Lich': 'physical aggressive', 'Land of Ooo/Huntress Wizard': 'composed blocker', 'Land of Ooo/Magic Man': 'inconsistent flair'}
 TRAITS.update({
+"Naruto/Naruto": "tireless press",
+"Naruto/Rock Lee": "rapid tireless",
+"Naruto/Minato": "rapid composed",
+"Naruto/Sasuke": "flair aggressive",
+"Naruto/Shikamaru": "vision lazy",
+"Naruto/Kakashi": "vision adaptable",
+"Naruto/Neji": "vision blocker",
+"Naruto/Choji": "physical aerial",
+"Naruto/Might Guy": "tireless physical",
+"Naruto/Kiba": "rapid aggressive",
+"Naruto/Gaara": "reflexes composed",
+"Naruto/Itachi": "vision composed",
+"Naruto/Sakura": "physical press",
+"Naruto/Hinata": "vision composed",
+"Naruto/Sai": "flair consistent",
+"Naruto/Killer Bee": "power flair",
+"Naruto/Yamato": "blocker composed",
+"Naruto/Shino": "consistent composed",
 "Survey Corps/Bertholdt": "aerial reflexes",
 "Survey Corps/Pieck": "vision composed",
 "Survey Corps/Porco": "rapid aggressive",
@@ -96,6 +116,24 @@ PROFILE_ROWS=[[94, 88, 65, 89, 82, 76, 88, 77, 15, 12, 11, 10, 17, 8, 19, 18, 8]
 PROFILE_KEYS="finish passing defend pace strength aerial stamina decision keeping consistency professionalism temperament important_matches injury_proneness adaptability ambition dirtiness".split()
 PROFILES=dict(zip(TRAITS, [dict(zip(PROFILE_KEYS,row)) for row in PROFILE_ROWS]))
 PROFILES.update({
+"Naruto/Naruto": dict(zip(PROFILE_KEYS, [89,77,64,88,84,78,99,81,15,17,18,12,20,5,18,20,4])),
+"Naruto/Rock Lee": dict(zip(PROFILE_KEYS, [81,72,65,96,76,69,96,76,15,18,20,18,19,7,17,20,3])),
+"Naruto/Minato": dict(zip(PROFILE_KEYS, [86,91,75,99,72,68,88,96,15,19,19,20,20,5,19,19,2])),
+"Naruto/Sasuke": dict(zip(PROFILE_KEYS, [94,85,72,93,78,76,87,92,15,17,18,12,19,5,17,20,9])),
+"Naruto/Shikamaru": dict(zip(PROFILE_KEYS, [62,92,87,65,61,60,74,99,15,18,13,19,19,5,20,13,2])),
+"Naruto/Kakashi": dict(zip(PROFILE_KEYS, [76,91,91,84,77,76,88,96,15,19,19,19,19,5,20,17,3])),
+"Naruto/Neji": dict(zip(PROFILE_KEYS, [68,81,89,85,70,68,87,92,15,18,19,18,18,5,18,18,3])),
+"Naruto/Choji": dict(zip(PROFILE_KEYS, [63,68,81,58,96,89,73,74,15,15,15,16,18,5,15,16,3])),
+"Naruto/Might Guy": dict(zip(PROFILE_KEYS, [76,73,88,89,91,87,98,83,15,18,20,17,20,8,17,20,3])),
+"Naruto/Kiba": dict(zip(PROFILE_KEYS, [68,70,78,90,74,68,88,70,15,14,16,12,16,5,15,17,7])),
+"Naruto/Gaara": dict(zip(PROFILE_KEYS, [45,77,83,65,79,88,85,94,91,19,18,19,19,5,18,18,3])),
+"Naruto/Itachi": dict(zip(PROFILE_KEYS, [86,95,83,87,69,67,72,98,15,19,19,20,20,12,19,17,3])),
+"Naruto/Sakura": dict(zip(PROFILE_KEYS, [73,79,77,76,94,76,88,83,15,17,19,13,18,5,17,18,4])),
+"Naruto/Hinata": dict(zip(PROFILE_KEYS, [59,77,82,76,59,57,84,86,15,17,18,15,17,5,17,17,2])),
+"Naruto/Sai": dict(zip(PROFILE_KEYS, [76,82,65,83,66,63,83,82,15,17,18,18,17,5,18,16,3])),
+"Naruto/Killer Bee": dict(zip(PROFILE_KEYS, [89,76,61,85,92,86,93,82,15,17,16,19,19,5,17,18,4])),
+"Naruto/Yamato": dict(zip(PROFILE_KEYS, [55,77,86,71,82,83,87,87,15,18,19,19,17,5,18,16,3])),
+"Naruto/Shino": dict(zip(PROFILE_KEYS, [42,72,70,63,70,76,82,87,77,19,18,19,17,5,17,16,2])),
 "Survey Corps/Kenny": dict(zip(PROFILE_KEYS, [84,82,90,91,79,77,86,95,15,18,15,19,19,5,19,18,13])),
 "Survey Corps/Marco": dict(zip(PROFILE_KEYS, [59,78,80,75,70,74,85,87,15,18,19,19,17,5,18,16,2])),
 "Survey Corps/Historia": dict(zip(PROFILE_KEYS, [62,80,62,76,45,43,82,81,15,17,18,17,18,5,18,17,2])),
@@ -187,6 +225,11 @@ PROFILES["Blue Lock/Otoya"].update(off_the_ball=96, acceleration=95)
 PROFILES["Blue Lock/Aryu"].update(jumping_reach=99)
 PROFILES["Blue Lock/Hiori"].update(vision=98, long_passing=97)
 PROFILES["Blue Lock/Fukaku"].update(gk_reflexes=79)
+PROFILES["Naruto/Sasuke"].update(technique=96)
+PROFILES["Naruto/Rock Lee"].update(acceleration=98)
+PROFILES["Naruto/Neji"].update(anticipation=95)
+PROFILES["Naruto/Gaara"].update(gk_positioning=96)
+
 BENCHES = {
 'Omnitrix':'Wildmutt:CB:84,Buzzshock:CM:78,Blitzwolfer:RW:82,Ghostfreak:AM:87,Ripjaws:ST:80,Wildvine:LB:82,Ditto:GK:70',
 'Titans':'Wonder Girl:CB:88,Jericho:CM:79,Mas y Menos:RM:82,Argent:LB:80,Red Star:ST:86,Hot Spot:AM:82,Herald:GK:76',
@@ -201,7 +244,9 @@ BENCHES = {
 "Survey Corps": "Bertholdt:GK:82,Pieck:DM:87,Porco:ST:88,Ymir:LW:84,Historia:CM:74,Marco:CB:76,Kenny:RB:89",
 "Blue Lock": "Shidou:ST:94,Barou:ST:93,Kunigami:ST:89,Otoya:RW:86,Aryu:CB:87,Hiori:CM:88,Fukaku:GK:76",
 "Raimon": "Darren:GK:87,Kevin:ST:87,Xavier:ST:95,Austin:ST:91,Hurley:LB:87,Jordan:RM:86,Thor:CB:85",
-"Galactik Football": "Yuki:GK:86,Kernor:GK:88,Nikki 4:ST:91,Warren:ST:96,Stevens:CM:85,Artegor:RW:91,Corso:CB:85"}
+"Galactik Football": "Yuki:GK:86,Kernor:GK:88,Nikki 4:ST:91,Warren:ST:96,Stevens:CM:85,Artegor:RW:91,Corso:CB:85",
+"Naruto": "Itachi:AM:89,Sakura:CM:79,Hinata:DM:75,Sai:RW:77,Killer Bee:ST:84,Yamato:CB:78,Shino:GK:74"
+}
 # Professional footballers' mean stature by position, metres. CIES Football
 # Observatory Monthly Report 79 (2022): GK 189.95, CB 187.44, DM 180.36,
 # FB 179.25, AM 177.75 cm; forwards 181.7 cm (Report 22, 2017); central and
