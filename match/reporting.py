@@ -11,6 +11,8 @@ class Reporting:
         self.record.counts["long_build_up_sequences"]=sum(n>=10 for n in self.record.sequence_lengths)
         ratings={}
         for k,st in self.stats.items():
+            st['progressive_passes']=st['geometric_progressive']
+            st['progressive_passes_completed']=st['geometric_progressive_completed']
             st['shots_off_target']=st['shots']-st['on_target']-st['shots_blocked']
             if self.player(k)['pos']=='GK': st['clean_sheet']=int(self.score[1 if k.startswith(self.home+'/') else 0]==0 and st['minutes']==90 and not st['red'])
         for k,st in self.stats.items():
