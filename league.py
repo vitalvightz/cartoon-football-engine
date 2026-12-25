@@ -28,4 +28,9 @@ def advance(s):
     from engine import match
     if s['day']>=len(fixtures()): return []
     r=random.Random(s['seed']+s['day']); pending=[(h,a) for h,a in fixtures()[0] if not any(m['day']==1 and m['home']==h and m['away']==a for m in s['history'])] if s['day']==1 else []
-    ms=[match(s,h,a,r) for h,a in pending+fixtures()[s['day']]]; s['history']+=ms; s['day']+=1; return ms
+    if pending:
+        ms=[match(s,h,a,r) for h,a in pending]
+        for m in ms: m['day']=1
+        s['history']+=ms
+        return ms
+    ms=[match(s,h,a,r) for h,a in fixtures()[s['day']]]; s['history']+=ms; s['day']+=1; return ms
