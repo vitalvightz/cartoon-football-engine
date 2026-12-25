@@ -71,6 +71,16 @@ class Shooting:
         keeper_attrs=(34+34*(1 if self.defending==0 else -1)*self.defensive_width(shot.gk,self.defending),*(self.eff(shot.gk,attr) for attr in ('gk_reflexes','gk_diving','gk_handling','gk_positioning'))) if shot.gk else None
         shadow=ball_logic.shot_shadow(initial,aim,self.attacking,self.dice.strikes,keeper_attrs)
         shadow.update(strike=strike,pressure=pressure,contact_height_m=origin[2],incoming_velocity=incoming)
+        # Evidence snapshot for post-match xG; no influence on shot outcome.
+        # Shot records are initially created before the physical strike location is known.
+        shot.record['time_s']=self.clock
+        shot.record['shot_xy']=list(origin[:2])
+        shot.record['attacking_side']=self.attacking
+        shot.record['pressure']=pressure
+        shot.record['players_xy']={
+            k:list(p.position) for k,p in self.physical_states.items()
+            if k in self.line[0] or k in self.line[1]
+        }
         shot.record['physics_shadow']=shadow
         if self.shadow_contacts: shot.record['contact_shadow']=self.shadow_execution(initial,attack.shooter,self.attacking,action='shot',direct_goal=attack.set_piece!='indirect_free_kick')
         shot.chance=clamp(shot.quality*math.exp((self.eff(attack.shooter,'finish')+2*self.has(attack.shooter,'power')-75)/85-(shot.keeper-75)/85),.008,.85)
