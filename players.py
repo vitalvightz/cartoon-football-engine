@@ -710,6 +710,37 @@ STATURE = dict(GK=1.900, CB=1.874, DM=1.804, LB=1.793, RB=1.793, CM=1.791,
 # performance (StatsBomb HOPS), a correlation of about .47.
 STATURE_SD, AERIAL_CORRELATION = .055, .47
 
+# Character-specific human-equivalent stature; other players retain the existing estimate.
+PROFILES["Kung Fu Panda/Po"].update(height=1.83)
+PROFILES["Omnitrix/Grey Matter"].update(height=1.58)
+PROFILES["Omnitrix/Way Big"].update(height=2.15)
+PROFILES["Dragon Ball/Broly"].update(height=1.98)
+PROFILES["Sonic/Sonic"].update(height=1.70)
+PROFILES["Survey Corps/Levi"].update(height=1.60)
+PROFILES["Blue Lock/Aryu"].update(height=1.95)
+PROFILES["Elmore/Hector"].update(height=2.12)
+PROFILES["Elmore/Tina Rex"].update(height=1.98)
+PROFILES["Omnitrix/Four Arms"].update(height=1.98)
+PROFILES["Blue Lock/Chigiri"].update(height=1.77)
+PROFILES["Blue Lock/Nagi"].update(height=1.90)
+PROFILES["Blue Lock/Isagi"].update(height=1.75)
+PROFILES["Blue Lock/Bachira"].update(height=1.76)
+PROFILES["Blue Lock/Barou"].update(height=1.87)
+PROFILES["Blue Lock/Rin"].update(height=1.86)
+PROFILES["Blue Lock/Gagamaru"].update(height=1.91)
+PROFILES["Blue Lock/Aiku"].update(height=1.90)
+PROFILES["Blue Lock/Tokimitsu"].update(height=1.83)
+PROFILES["Blue Lock/Shidou"].update(height=1.85)
+PROFILES["Survey Corps/Bertholdt"].update(height=1.92)
+PROFILES["Survey Corps/Reiner"].update(height=1.88)
+PROFILES["Survey Corps/Armin"].update(height=1.68)
+PROFILES["Survey Corps/Mikasa"].update(height=1.76)
+PROFILES["Bikini Bottom/Pearl"].update(height=1.98)
+PROFILES["Peppa Pig/Gerald Giraffe"].update(height=2.03)
+PROFILES["Kung Fu Panda/Mantis"].update(height=1.58)
+PROFILES["Kung Fu Panda/Tigress"].update(height=1.80)
+PROFILES["Kung Fu Panda/Tai Lung"].update(height=1.88)
+
 def estimate_height(p, key):
     """Human-equivalent stature of a professional at this position, metres."""
     aerial = clamp((p.get('aerial', 60)-60)/18, -2.5, 2.5)
