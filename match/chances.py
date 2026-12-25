@@ -131,7 +131,8 @@ class Chances:
             kind=self.pass_type(attack.creator,target,True)
             success=clamp(self.pass_probability(attack.creator,target,kind)+.018*attack.overload+.01*self.has(attack.creator,'adaptable'),.35,.99)
         if not attack.rebound and not attack.early_delivery:
-            self.stats[attack.creator]['attempts']+=1; self.stats[attack.creator]['dribbles' if dribble else 'progressive_passes']+=1
+            self.stats[attack.creator]['attempts']+=1
+            if not dribble: self.stats[attack.creator]['progressive_passes']+=1
             intercepted=self.read_pass(attack.defenders,target,kind,attack.creator) if not dribble and attack.set_piece is None else None
             if intercepted is not None:
                 self.record_pass(attack.creator,target,kind,False,'progression'); self.transition=intercepted; return True
@@ -147,7 +148,7 @@ class Chances:
                 self.ground_duel(attack.marker,attack.creator,tackle,{'beaten defender':'missed','dispossessed':'won','heavy touch':'miscontrol','forced wide':'contained','loose ball retained':'lost'}[outcome],physical)
                 self.record.dribbles.append(dict(minute=self.minute,player=attack.creator,defender=attack.marker,technique=move,completed=complete,zone=attack.zone,outcome=outcome))
                 if physical is not None: self.record.dribbles[-1]['contact_shadow']=physical
-                self.stats[attack.creator]['dribble_'+move]+=1
+                self.stats[attack.creator]['dribbles']+=1; self.stats[attack.creator]['dribble_'+move]+=1
             if dribble and out: return True
             if not dribble: self.record_pass(attack.creator,target,kind,complete,'progression')
             if not complete:
