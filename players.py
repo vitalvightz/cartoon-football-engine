@@ -711,11 +711,11 @@ STATURE = dict(GK=1.900, CB=1.874, DM=1.804, LB=1.793, RB=1.793, CM=1.791,
 STATURE_SD, AERIAL_CORRELATION = .055, .47
 
 # Character-specific human-equivalent stature; other players retain the existing estimate.
-PROFILES["Kung Fu Panda/Po"].update(height=1.83)
+PROFILES["Kung Fu Panda/Po"].update(height=1.83, mass=115)
 PROFILES["Omnitrix/Grey Matter"].update(height=1.58)
 PROFILES["Omnitrix/Way Big"].update(height=2.15)
-PROFILES["Dragon Ball/Broly"].update(height=1.98)
-PROFILES["Sonic/Sonic"].update(height=1.70)
+PROFILES["Dragon Ball/Broly"].update(height=1.98, mass=120)
+PROFILES["Sonic/Sonic"].update(height=1.70, mass=65)
 PROFILES["Survey Corps/Levi"].update(height=1.60, mass=65)
 PROFILES["Blue Lock/Aryu"].update(height=1.95, mass=80)
 PROFILES["Elmore/Hector"].update(height=2.12)
@@ -737,9 +737,9 @@ PROFILES["Survey Corps/Armin"].update(height=1.68, mass=60)
 PROFILES["Survey Corps/Mikasa"].update(height=1.76, mass=70)
 PROFILES["Bikini Bottom/Pearl"].update(height=1.98)
 PROFILES["Peppa Pig/Gerald Giraffe"].update(height=2.03)
-PROFILES["Kung Fu Panda/Mantis"].update(height=1.58)
-PROFILES["Kung Fu Panda/Tigress"].update(height=1.80)
-PROFILES["Kung Fu Panda/Tai Lung"].update(height=1.88)
+PROFILES["Kung Fu Panda/Mantis"].update(height=1.58, mass=52)
+PROFILES["Kung Fu Panda/Tigress"].update(height=1.80, mass=78)
+PROFILES["Kung Fu Panda/Tai Lung"].update(height=1.88, mass=92)
 
 PROFILES["Omnitrix/Ben 10"].update(height=1.78, mass=74)
 PROFILES["Omnitrix/Heatblast"].update(height=1.84, mass=80)
@@ -1076,6 +1076,236 @@ PROFILES["Galactik Football/Corso"].update(height=1.89, mass=90)
 PROFILES["Galactik Football/Clamp"].update(height=1.77, mass=75)
 
 PROFILES["Galactik Football/Bleylock"].update(height=1.85, mass=84)
+
+PROFILES["Naruto/Naruto"].update(height=1.80, mass=76)
+
+PROFILES["Naruto/Rock Lee"].update(height=1.77, mass=72)
+
+PROFILES["Naruto/Minato"].update(height=1.79, mass=73)
+
+PROFILES["Naruto/Sasuke"].update(height=1.82, mass=75)
+
+PROFILES["Naruto/Shikamaru"].update(height=1.76, mass=69)
+
+PROFILES["Naruto/Kakashi"].update(height=1.81, mass=77)
+
+PROFILES["Naruto/Neji"].update(height=1.75, mass=70)
+
+PROFILES["Naruto/Choji"].update(height=1.83, mass=112)
+
+PROFILES["Naruto/Might Guy"].update(height=1.84, mass=84)
+
+PROFILES["Naruto/Kiba"].update(height=1.78, mass=76)
+
+PROFILES["Naruto/Gaara"].update(height=1.74, mass=68)
+
+PROFILES["Naruto/Itachi"].update(height=1.78, mass=67)
+
+PROFILES["Naruto/Sakura"].update(height=1.65, mass=61)
+
+PROFILES["Naruto/Hinata"].update(height=1.63, mass=58)
+
+PROFILES["Naruto/Sai"].update(height=1.75, mass=68)
+
+PROFILES["Naruto/Killer Bee"].update(height=1.92, mass=99)
+
+PROFILES["Naruto/Yamato"].update(height=1.78, mass=78)
+
+PROFILES["Naruto/Shino"].update(height=1.85, mass=79)
+
+PROFILES["Naruto/Madara"].update(height=1.80, mass=83)
+
+PROFILES["Naruto/Obito"].update(height=1.82, mass=80)
+
+PROFILES["Naruto/Tenten"].update(height=1.66, mass=62)
+
+PROFILES["Dragon Ball/Gohan"].update(height=1.76, mass=78)
+
+PROFILES["Dragon Ball/Goku"].update(height=1.75, mass=85)
+
+PROFILES["Dragon Ball/Vegeta"].update(height=1.64, mass=72)
+
+PROFILES["Dragon Ball/Trunks"].update(height=1.70, mass=73)
+
+PROFILES["Dragon Ball/Frieza"].update(height=1.58, mass=58)
+
+PROFILES["Dragon Ball/Krillin"].update(height=1.58, mass=64)
+
+PROFILES["Dragon Ball/Android 18"].update(height=1.69, mass=65)
+
+PROFILES["Dragon Ball/Piccolo"].update(height=2.05, mass=110)
+
+PROFILES["Dragon Ball/Android 16"].update(height=2.02, mass=120)
+
+PROFILES["Dragon Ball/Yamcha"].update(height=1.83, mass=82)
+
+PROFILES["Dragon Ball/Tien"].update(height=1.87, mass=90)
+
+PROFILES["Dragon Ball/Cell"].update(height=1.98, mass=105)
+
+PROFILES["Dragon Ball/Android 17"].update(height=1.73, mass=72)
+
+PROFILES["Dragon Ball/Majin Buu"].update(height=1.88, mass=120)
+
+PROFILES["Dragon Ball/Goten"].update(height=1.68, mass=65)
+
+PROFILES["Dragon Ball/Videl"].update(height=1.64, mass=60)
+
+PROFILES["Dragon Ball/Chiaotzu"].update(height=1.55, mass=48)
+
+PROFILES["Dragon Ball/Beerus"].update(height=1.81, mass=70)
+
+PROFILES["Dragon Ball/Whis"].update(height=1.95, mass=79)
+
+PROFILES["Sonic/Silver"].update(height=1.74, mass=67)
+
+PROFILES["Sonic/Shadow"].update(height=1.73, mass=72)
+
+PROFILES["Sonic/Amy"].update(height=1.65, mass=60)
+
+PROFILES["Sonic/Tails"].update(height=1.60, mass=53)
+
+PROFILES["Sonic/Rouge"].update(height=1.74, mass=68)
+
+PROFILES["Sonic/Blaze"].update(height=1.73, mass=63)
+
+PROFILES["Sonic/Knuckles"].update(height=1.80, mass=95)
+
+PROFILES["Sonic/Vector"].update(height=1.93, mass=112)
+
+PROFILES["Sonic/Espio"].update(height=1.78, mass=73)
+
+PROFILES["Sonic/Big"].update(height=1.98, mass=140)
+
+PROFILES["Sonic/Metal Sonic"].update(height=1.71, mass=75)
+
+PROFILES["Sonic/Jet"].update(height=1.75, mass=68)
+
+PROFILES["Sonic/Omega"].update(height=1.95, mass=120)
+
+PROFILES["Sonic/Cream"].update(height=1.55, mass=48)
+
+PROFILES["Sonic/Charmy"].update(height=1.58, mass=50)
+
+PROFILES["Sonic/Tangle"].update(height=1.73, mass=65)
+
+PROFILES["Sonic/Storm"].update(height=1.90, mass=105)
+
+PROFILES["Sonic/Chaos"].update(height=1.92, mass=90)
+
+PROFILES["Sonic/Wave"].update(height=1.74, mass=64)
+
+PROFILES["Kung Fu Panda/Monkey"].update(height=1.73, mass=72)
+
+PROFILES["Kung Fu Panda/Shifu"].update(height=1.58, mass=55)
+
+PROFILES["Kung Fu Panda/Crane"].update(height=1.90, mass=72)
+
+PROFILES["Kung Fu Panda/Ox"].update(height=1.90, mass=108)
+
+PROFILES["Kung Fu Panda/Master Rhino"].update(height=1.98, mass=120)
+
+PROFILES["Kung Fu Panda/Croc"].update(height=1.88, mass=96)
+
+PROFILES["Kung Fu Panda/Li Shan"].update(height=1.85, mass=118)
+
+PROFILES["Kung Fu Panda/Kai"].update(height=2.00, mass=125)
+
+PROFILES["Kung Fu Panda/Lord Shen"].update(height=1.85, mass=70)
+
+PROFILES["Kung Fu Panda/Zhen"].update(height=1.68, mass=62)
+
+PROFILES["Kung Fu Panda/Viper"].update(height=1.70, mass=52)
+
+PROFILES["Kung Fu Panda/Chameleon"].update(height=1.58, mass=50)
+
+PROFILES["Kung Fu Panda/Mei Mei"].update(height=1.74, mass=95)
+
+PROFILES["Kung Fu Panda/Mr Ping"].update(height=1.68, mass=62)
+
+PROFILES["Kung Fu Panda/Master Bear"].update(height=1.95, mass=115)
+
+PROFILES["Kung Fu Panda/Master Chicken"].update(height=1.74, mass=70)
+
+PROFILES["Looney Tunes/Bugs Bunny"].update(height=1.85, mass=74)
+
+PROFILES["Looney Tunes/Taz"].update(height=1.72, mass=95)
+
+PROFILES["Looney Tunes/Road Runner"].update(height=1.85, mass=65)
+
+PROFILES["Looney Tunes/Coyote"].update(height=1.88, mass=72)
+
+PROFILES["Looney Tunes/Daffy"].update(height=1.75, mass=68)
+
+PROFILES["Looney Tunes/Speedy"].update(height=1.58, mass=51)
+
+PROFILES["Looney Tunes/Lola"].update(height=1.77, mass=65)
+
+PROFILES["Looney Tunes/Foghorn"].update(height=1.95, mass=108)
+
+PROFILES["Looney Tunes/Sam"].update(height=1.60, mass=78)
+
+PROFILES["Looney Tunes/Sylvester"].update(height=1.82, mass=77)
+
+PROFILES["Looney Tunes/Barnyard Dawg"].update(height=1.83, mass=85)
+
+PROFILES["Looney Tunes/Marvin"].update(height=1.60, mass=56)
+
+PROFILES["Looney Tunes/Elmer Fudd"].update(height=1.69, mass=85)
+
+PROFILES["Looney Tunes/Tweety"].update(height=1.55, mass=48)
+
+PROFILES["Looney Tunes/Gossamer"].update(height=2.05, mass=125)
+
+PROFILES["Looney Tunes/Michigan J Frog"].update(height=1.71, mass=65)
+
+PROFILES["Looney Tunes/Witch Hazel"].update(height=1.68, mass=76)
+
+PROFILES["Looney Tunes/Porky"].update(height=1.70, mass=92)
+
+PROFILES["Looney Tunes/Pepe Le Pew"].update(height=1.76, mass=72)
+
+PROFILES["Looney Tunes/Henery Hawk"].update(height=1.58, mass=58)
+
+PROFILES["Springfield/Bart"].update(height=1.65, mass=59)
+
+PROFILES["Springfield/Nelson"].update(height=1.78, mass=86)
+
+PROFILES["Springfield/Otto"].update(height=1.83, mass=78)
+
+PROFILES["Springfield/Lisa"].update(height=1.60, mass=53)
+
+PROFILES["Springfield/Marge"].update(height=1.78, mass=70)
+
+PROFILES["Springfield/Apu"].update(height=1.77, mass=73)
+
+PROFILES["Springfield/Flanders"].update(height=1.83, mass=82)
+
+PROFILES["Springfield/Willie"].update(height=1.88, mass=98)
+
+PROFILES["Springfield/Wolfcastle"].update(height=1.95, mass=115)
+
+PROFILES["Springfield/Moe"].update(height=1.75, mass=72)
+
+PROFILES["Springfield/Carl"].update(height=1.80, mass=80)
+
+PROFILES["Springfield/Homer"].update(height=1.83, mass=105)
+
+PROFILES["Springfield/Sideshow Bob"].update(height=1.93, mass=78)
+
+PROFILES["Springfield/Krusty"].update(height=1.80, mass=88)
+
+PROFILES["Springfield/Milhouse"].update(height=1.64, mass=58)
+
+PROFILES["Springfield/Barney"].update(height=1.83, mass=120)
+
+PROFILES["Springfield/Lenny"].update(height=1.81, mass=77)
+
+PROFILES["Springfield/Wiggum"].update(height=1.80, mass=110)
+
+PROFILES["Springfield/Jimbo"].update(height=1.82, mass=83)
+
+PROFILES["Springfield/Martin Prince"].update(height=1.67, mass=68)
 
 def estimate_height(p, key):
     """Human-equivalent stature of a professional at this position, metres."""
