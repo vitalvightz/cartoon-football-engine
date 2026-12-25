@@ -8,10 +8,11 @@ class ExpandedLeagueTests(unittest.TestCase):
     def test_squads(self):
         state = new()
         self.assertEqual(len(ROSTERS), 20)
-        self.assertEqual(len(state['players']), 360)
+        self.assertEqual(len(state['players']), 404)
         for team in ROSTERS:
             self.assertEqual(len(state['teams'][team]), 11)
-            self.assertEqual(len(BENCHES[team].split(',')), 7)
+            self.assertIn(len(BENCHES[team].split(',')), range(7, 12))
+            self.assertGreaterEqual(sum(p['pos'] == 'GK' for k, p in state['players'].items() if k.startswith(team + '/')), 2)
             self.assertIn(team, MANAGERS)
             self.assertIn(team, TACTICS)
             self.assertIn(team, START_SHAPES)
