@@ -12,12 +12,181 @@ ROSTERS = {
 'Elmore': 'Darwin:LW:84,Gumball:ST:86,Penny:RW:87,Bobert:CM:90,Anais:AM:92,Mr Small:CM:73,Tobias:LB:68,Tina Rex:CB:89,Hector:CB:91,Carrie:RB:83,Richard:GK:76',
 'Danville': 'Perry:ST:94,Isabella:LW:85,Phineas:AM:93,Candace:RW:72,Ferb:DM:93,Baljeet:DM:84,Stacy:LB:74,Buford:CB:82,Doofenshmirtz:CB:88,Vanessa:RB:81,Norm:GK:89',
 'The Park': 'Rigby:LW:74,Pops:ST:94,Death:RW:91,Mordecai:CM:82,Techmo:AM:87,Eileen:CM:80,Margaret:LB:76,Skips:CB:93,Muscle Man:CB:85,Hi Five Ghost:RB:79,Gary:GK:90',
-'Land of Ooo': 'Marceline:LW:92,Finn:ST:93,Flame Princess:RW:89,Ice King:CM:84,Jake:AM:94,BMO:CM:79,Lady Rainicorn:LB:85,Billy:CB:91,Lich:CB:94,Huntress Wizard:RB:86,Magic Man:GK:86'}
+'Land of Ooo': 'Marceline:LW:92,Finn:ST:93,Flame Princess:RW:89,Ice King:CM:84,Jake:AM:94,BMO:CM:79,Lady Rainicorn:LB:85,Billy:CB:91,Lich:CB:94,Huntress Wizard:RB:86,Magic Man:GK:86',
+"Survey Corps": "Levi:RW:97,Eren:ST:90,Mikasa:LW:95,Armin:AM:89,Hange:CM:86,Jean:CM:85,Sasha:LB:82,Reiner:CB:91,Annie:CB:90,Connie:RB:77,Zeke:GK:94",
+"Blue Lock": "Rin:ST:96,Bachira:LW:91,Isagi:AM:94,Nagi:RW:91,Reo:DM:89,Karasu:DM:87,Chigiri:LB:90,Aiku:CB:92,Niko:CB:85,Yukimiya:RB:86,Gagamaru:GK:89",
+"Raimon": "Axel:ST:97,Shawn:ST:95,Nathan:LM:90,Jude:CM:96,Erik:CM:92,Bobby:RM:85,Tod:LB:77,Jack:CB:87,Scotty:CB:81,Jim:RB:68,Mark:GK:95",
+"Galactik Football": "D'Jok:ST:96,Micro-Ice:LW:90,Sinedd:RW:95,Rocket:AM:97,Tia:CM:94,Mark:CM:86,Mei:LB:91,Thran:CB:88,Luur:CB:94,Lun-Zia:RB:90,Ahito:GK:91"}
 TRAITS={'Omnitrix/Ben 10': 'flair inconsistent', 'Omnitrix/Heatblast': 'power longshot', 'Omnitrix/Gwen': 'vision composed', 'Omnitrix/XLR8': 'rapid dribbler', 'Omnitrix/Upgrade': 'vision adaptable', 'Omnitrix/Grey Matter': 'vision composed', 'Omnitrix/Stinkfly': 'rapid crosser', 'Omnitrix/Four Arms': 'aerial physical', 'Omnitrix/Diamondhead': 'physical blocker', 'Omnitrix/Kevin': 'physical aggressive', 'Omnitrix/Cannonbolt': 'consistent reflexes', 'Titans/Starfire': 'power rapid', 'Titans/Beast Boy': 'flair adaptable', 'Titans/Kid Flash': 'rapid dribbler', 'Titans/Robin': 'leader press', 'Titans/Raven': 'composed vision', 'Titans/Jinx': 'flair longshot', 'Titans/Speedy': 'crosser vision', 'Titans/Terra': 'blocker inconsistent', 'Titans/Cyborg': 'physical leader', 'Titans/Bumblebee': 'rapid press', 'Titans/Aqualad': 'reflexes composed', 'Horrid Henry/Henry': 'argues flair', 'Horrid Henry/Rude Ralph': 'flair inconsistent', 'Horrid Henry/Clever Clare': 'vision composed', 'Horrid Henry/Margaret': 'argues aggressive', 'Horrid Henry/Perfect Peter': 'composed consistent', 'Horrid Henry/Sour Susan': 'aggressive press', 'Horrid Henry/Gorgeous Gurinder': 'crosser flair', 'Horrid Henry/Moody Mike': 'aggressive blocker', 'Horrid Henry/Aerobic Al': 'tireless physical', 'Horrid Henry/Anxious Andrew': 'nervous distracted', 'Horrid Henry/Brainy Brian': 'vision nervous', 'Peppa Pig/Suzy Sheep': 'press argues', 'Peppa Pig/Peppa': 'flair press', 'Peppa Pig/Rebecca Rabbit': 'crosser consistent', 'Peppa Pig/Pedro Pony': 'distracted slow', 'Peppa Pig/Miss Rabbit': 'tireless adaptable', 'Peppa Pig/Mummy Pig': 'leader composed', 'Peppa Pig/Danny Dog': 'press rapid', 'Peppa Pig/Daddy Pig': 'physical distracted', 'Peppa Pig/Grandpa Pig': 'leader aerial', 'Peppa Pig/Emily Elephant': 'physical aerial', 'Peppa Pig/Grampy Rabbit': 'reflexes leader', 'Bikini Bottom/Larry': 'physical rapid', 'Bikini Bottom/SpongeBob': 'press tireless', 'Bikini Bottom/Sandy': 'physical tireless', 'Bikini Bottom/Plankton': 'vision flair', 'Bikini Bottom/Pearl': 'aerial physical', 'Bikini Bottom/Squidward': 'lazy longshot', 'Bikini Bottom/Gary': 'slow composed', 'Bikini Bottom/Patrick': 'distracted physical', 'Bikini Bottom/Mrs Puff': 'blocker nervous', 'Bikini Bottom/Karen': 'vision consistent', 'Bikini Bottom/Flying Dutchman': 'reflexes inconsistent', 'Cul-de-sac/Eddy': 'flair argues', 'Cul-de-sac/Kevin': 'rapid power', 'Cul-de-sac/Nazz': 'composed crosser', 'Cul-de-sac/Double D': 'vision composed', 'Cul-de-sac/Sarah': 'aggressive argues', 'Cul-de-sac/Marie Kanker': 'flair press', 'Cul-de-sac/Lee Kanker': 'physical aggressive', 'Cul-de-sac/Ed': 'physical distracted', 'Cul-de-sac/Rolf': 'tireless physical', 'Cul-de-sac/May Kanker': 'nervous crosser', 'Cul-de-sac/Jimmy': 'nervous reflexes', 'Elmore/Darwin': 'press composed', 'Elmore/Gumball': 'flair inconsistent', 'Elmore/Penny': 'adaptable dribbler', 'Elmore/Bobert': 'consistent vision', 'Elmore/Anais': 'vision composed', 'Elmore/Mr Small': 'flair inconsistent', 'Elmore/Tobias': 'flair distracted', 'Elmore/Tina Rex': 'physical aggressive', 'Elmore/Hector': 'aerial physical', 'Elmore/Carrie': 'composed blocker', 'Elmore/Richard': 'lazy distracted', 'Danville/Perry': 'consistent composed', 'Danville/Isabella': 'press crosser', 'Danville/Phineas': 'vision flair', 'Danville/Candace': 'argues nervous', 'Danville/Ferb': 'vision composed', 'Danville/Baljeet': 'vision nervous', 'Danville/Stacy': 'composed crosser', 'Danville/Buford': 'physical aggressive', 'Danville/Doofenshmirtz': 'inconsistent flair', 'Danville/Vanessa': 'composed blocker', 'Danville/Norm': 'consistent reflexes', 'The Park/Rigby': 'lazy inconsistent', 'The Park/Pops': 'composed power', 'The Park/Death': 'composed rapid', 'The Park/Mordecai': 'flair nervous', 'The Park/Techmo': 'vision consistent', 'The Park/Eileen': 'vision composed', 'The Park/Margaret': 'crosser composed', 'The Park/Skips': 'blocker composed', 'The Park/Muscle Man': 'physical aggressive', 'The Park/Hi Five Ghost': 'rapid blocker', 'The Park/Gary': 'reflexes composed', 'Land of Ooo/Marceline': 'flair dribbler', 'Land of Ooo/Finn': 'press leader', 'Land of Ooo/Flame Princess': 'power aggressive', 'Land of Ooo/Ice King': 'inconsistent longshot', 'Land of Ooo/Jake': 'flair adaptable', 'Land of Ooo/BMO': 'vision consistent', 'Land of Ooo/Lady Rainicorn': 'crosser rapid', 'Land of Ooo/Billy': 'physical leader', 'Land of Ooo/Lich': 'physical aggressive', 'Land of Ooo/Huntress Wizard': 'composed blocker', 'Land of Ooo/Magic Man': 'inconsistent flair'}
+TRAITS.update({
+"Survey Corps/Bertholdt": "aerial reflexes",
+"Survey Corps/Pieck": "vision composed",
+"Survey Corps/Porco": "rapid aggressive",
+"Survey Corps/Ymir": "rapid flair",
+"Survey Corps/Historia": "consistent composed",
+"Survey Corps/Marco": "leader composed",
+"Survey Corps/Kenny": "rapid composed",
+"Galactik Football/Yuki": "reflexes rapid",
+"Galactik Football/Kernor": "reflexes aerial",
+"Galactik Football/Nikki 4": "power rapid",
+"Galactik Football/Warren": "power vision",
+"Galactik Football/Stevens": "press consistent",
+"Galactik Football/Artegor": "power aggressive",
+"Galactik Football/Corso": "physical blocker",
+"Raimon/Darren": "reflexes composed",
+"Raimon/Kevin": "power aggressive",
+"Raimon/Xavier": "power vision",
+"Raimon/Austin": "rapid flair",
+"Raimon/Hurley": "physical press",
+"Raimon/Jordan": "rapid dribbler",
+"Raimon/Thor": "physical aerial",
+"Blue Lock/Shidou": "power aggressive",
+"Blue Lock/Barou": "power dribbler",
+"Blue Lock/Kunigami": "power physical",
+"Blue Lock/Otoya": "rapid dribbler",
+"Blue Lock/Aryu": "aerial blocker",
+"Blue Lock/Hiori": "vision composed",
+"Blue Lock/Fukaku": "reflexes composed",
+"Survey Corps/Levi": "rapid composed",
+"Survey Corps/Eren": "power aggressive",
+"Survey Corps/Mikasa": "rapid consistent",
+"Survey Corps/Armin": "vision composed",
+"Survey Corps/Hange": "vision flair",
+"Survey Corps/Jean": "leader composed",
+"Survey Corps/Sasha": "rapid press",
+"Survey Corps/Reiner": "physical aerial",
+"Survey Corps/Annie": "blocker composed",
+"Survey Corps/Connie": "rapid distracted",
+"Survey Corps/Zeke": "vision reflexes",
+"Blue Lock/Rin": "power composed",
+"Blue Lock/Bachira": "flair dribbler",
+"Blue Lock/Isagi": "vision adaptable",
+"Blue Lock/Nagi": "flair lazy",
+"Blue Lock/Reo": "adaptable vision",
+"Blue Lock/Karasu": "vision blocker",
+"Blue Lock/Chigiri": "rapid dribbler",
+"Blue Lock/Aiku": "leader blocker",
+"Blue Lock/Niko": "vision blocker",
+"Blue Lock/Yukimiya": "dribbler rapid",
+"Blue Lock/Gagamaru": "reflexes aerial",
+"Raimon/Axel": "power composed",
+"Raimon/Shawn": "rapid adaptable",
+"Raimon/Nathan": "rapid crosser",
+"Raimon/Jude": "vision leader",
+"Raimon/Erik": "flair dribbler",
+"Raimon/Bobby": "press consistent",
+"Raimon/Tod": "rapid press",
+"Raimon/Jack": "physical blocker",
+"Raimon/Scotty": "press blocker",
+"Raimon/Jim": "composed blocker",
+"Raimon/Mark": "leader reflexes",
+"Galactik Football/D'Jok": "power flair",
+"Galactik Football/Micro-Ice": "rapid dribbler",
+"Galactik Football/Sinedd": "power aggressive",
+"Galactik Football/Rocket": "vision leader",
+"Galactik Football/Tia": "vision composed",
+"Galactik Football/Mark": "press consistent",
+"Galactik Football/Mei": "rapid blocker",
+"Galactik Football/Thran": "physical blocker",
+"Galactik Football/Luur": "physical blocker",
+"Galactik Football/Lun-Zia": "rapid blocker",
+"Galactik Football/Ahito": "reflexes composed"})
 FIRST=[('Omnitrix','Titans',['Ben 10','Four Arms'],['Starfire','Raven']),('Horrid Henry','Peppa Pig',['Henry'],['Miss Rabbit','Miss Rabbit','Peppa']),('Bikini Bottom','Cul-de-sac',['SpongeBob','SpongeBob','Sandy'],['Kevin']),('Elmore','Danville',['Gumball','Darwin'],['Perry','Ferb','Perry']),('The Park','Land of Ooo',['Pops','Pops'],['Finn','Marceline'])]
 PROFILE_ROWS=[[94, 88, 65, 89, 82, 76, 88, 77, 15, 12, 11, 10, 17, 8, 19, 18, 8], [91, 78, 52, 84, 77, 70, 83, 75, 15, 14, 13, 12, 15, 8, 13, 15, 8], [80, 96, 72, 78, 55, 48, 87, 97, 15, 17, 18, 17, 17, 7, 17, 17, 3], [78, 77, 60, 99, 48, 45, 89, 81, 15, 15, 15, 15, 15, 8, 14, 16, 4], [72, 94, 83, 76, 75, 65, 86, 94, 15, 17, 17, 16, 15, 5, 19, 15, 4], [48, 96, 65, 49, 20, 18, 73, 99, 15, 17, 17, 18, 16, 7, 18, 16, 2], [67, 79, 59, 91, 52, 55, 82, 72, 15, 13, 13, 14, 12, 9, 15, 13, 5], [72, 68, 94, 78, 99, 96, 88, 74, 15, 16, 16, 14, 17, 5, 13, 16, 8], [59, 76, 96, 70, 96, 93, 90, 89, 15, 18, 18, 17, 17, 3, 14, 16, 4], [72, 76, 89, 82, 94, 86, 85, 76, 15, 13, 12, 9, 16, 7, 16, 17, 12], [25, 70, 45, 76, 88, 80, 85, 82, 90, 17, 16, 17, 16, 5, 13, 14, 3], [94, 84, 64, 95, 97, 88, 92, 83, 15, 16, 17, 16, 18, 5, 15, 17, 4], [86, 80, 66, 88, 83, 82, 85, 76, 15, 12, 12, 13, 15, 7, 19, 15, 5], [79, 83, 65, 99, 58, 54, 91, 84, 15, 15, 15, 15, 16, 8, 15, 16, 4], [79, 91, 88, 87, 72, 70, 93, 96, 15, 17, 19, 15, 18, 8, 17, 19, 5], [87, 97, 83, 81, 68, 72, 87, 98, 15, 17, 18, 17, 19, 6, 17, 16, 3], [84, 86, 66, 82, 58, 55, 81, 82, 15, 14, 14, 13, 15, 8, 15, 15, 7], [74, 87, 72, 85, 66, 65, 84, 85, 15, 15, 16, 15, 15, 8, 14, 16, 5], [65, 77, 89, 75, 82, 83, 81, 76, 15, 11, 12, 10, 15, 9, 14, 15, 8], [65, 86, 94, 77, 97, 91, 92, 90, 15, 18, 18, 16, 18, 4, 17, 17, 5], [60, 78, 86, 91, 61, 65, 89, 86, 15, 16, 17, 16, 15, 7, 15, 16, 4], [25, 72, 45, 80, 75, 75, 84, 85, 85, 16, 17, 17, 16, 7, 14, 15, 3], [81, 68, 43, 79, 55, 48, 77, 54, 15, 10, 5, 5, 13, 9, 13, 16, 15], [68, 68, 48, 76, 57, 53, 73, 58, 15, 10, 8, 10, 12, 9, 13, 12, 9], [59, 83, 65, 65, 42, 40, 76, 91, 15, 17, 18, 18, 14, 8, 15, 17, 2], [67, 76, 70, 71, 62, 59, 80, 65, 15, 12, 10, 4, 14, 8, 12, 17, 15], [55, 75, 64, 63, 39, 38, 78, 82, 15, 17, 19, 18, 13, 8, 12, 15, 2], [54, 61, 65, 68, 55, 50, 73, 58, 15, 12, 10, 7, 11, 9, 11, 12, 12], [48, 64, 58, 66, 43, 44, 68, 62, 15, 12, 12, 13, 11, 9, 12, 12, 5], [40, 54, 70, 59, 68, 65, 68, 57, 15, 11, 9, 7, 11, 9, 10, 11, 13], [53, 62, 76, 81, 80, 75, 94, 70, 15, 16, 18, 16, 14, 7, 14, 16, 5], [30, 49, 51, 54, 42, 43, 60, 40, 15, 8, 13, 7, 6, 10, 8, 10, 3], [20, 69, 35, 42, 35, 40, 62, 80, 57, 13, 17, 9, 8, 9, 12, 14, 2], [64, 72, 55, 73, 45, 45, 75, 68, 15, 13, 13, 10, 12, 8, 12, 13, 8], [78, 75, 52, 75, 49, 46, 79, 70, 15, 13, 13, 12, 14, 8, 14, 15, 5], [68, 78, 54, 76, 47, 47, 78, 77, 15, 16, 16, 16, 13, 8, 14, 14, 3], [43, 59, 46, 45, 40, 42, 56, 48, 15, 8, 10, 13, 8, 10, 9, 10, 3], [87, 95, 82, 90, 73, 74, 99, 96, 15, 19, 20, 19, 18, 5, 20, 19, 2], [67, 88, 80, 73, 69, 68, 87, 92, 15, 18, 19, 19, 16, 7, 17, 16, 2], [54, 70, 75, 83, 56, 57, 85, 73, 15, 14, 15, 14, 13, 8, 15, 14, 5], [48, 66, 74, 48, 84, 78, 62, 61, 15, 11, 12, 14, 11, 11, 11, 12, 4], [54, 78, 84, 58, 76, 82, 75, 86, 15, 16, 17, 17, 15, 10, 14, 14, 3], [53, 70, 77, 65, 88, 86, 76, 74, 15, 15, 15, 15, 14, 8, 13, 14, 4], [25, 75, 45, 67, 78, 79, 84, 85, 86, 16, 17, 17, 16, 8, 15, 15, 3], [87, 78, 63, 90, 98, 87, 92, 78, 15, 15, 17, 15, 16, 6, 14, 17, 5], [94, 88, 72, 88, 60, 60, 99, 85, 15, 18, 20, 19, 18, 5, 18, 19, 2], [89, 90, 82, 92, 94, 83, 95, 94, 15, 18, 19, 18, 18, 5, 18, 19, 4], [65, 91, 59, 57, 20, 20, 84, 94, 15, 12, 15, 7, 13, 7, 17, 20, 14], [73, 72, 58, 65, 87, 98, 76, 70, 15, 12, 12, 12, 13, 8, 12, 13, 5], [58, 76, 52, 58, 46, 45, 53, 72, 15, 12, 6, 8, 10, 9, 10, 10, 6], [35, 74, 80, 20, 43, 38, 80, 88, 15, 17, 16, 19, 14, 7, 12, 12, 2], [22, 25, 35, 38, 82, 43, 49, 15, 15, 4, 2, 12, 5, 8, 5, 4, 4], [43, 72, 83, 60, 72, 71, 74, 77, 15, 14, 16, 8, 10, 9, 12, 13, 4], [58, 95, 89, 76, 60, 58, 93, 98, 15, 19, 19, 17, 16, 4, 18, 16, 3], [30, 76, 52, 88, 60, 68, 91, 81, 93, 13, 12, 10, 17, 4, 17, 15, 12], [78, 73, 42, 72, 52, 48, 72, 61, 15, 10, 7, 6, 13, 9, 15, 19, 13], [84, 74, 55, 87, 78, 76, 85, 75, 15, 15, 15, 12, 15, 8, 13, 16, 7], [65, 79, 58, 75, 50, 52, 78, 82, 15, 16, 16, 17, 14, 8, 14, 14, 3], [68, 96, 77, 58, 38, 35, 83, 98, 15, 19, 20, 19, 15, 8, 16, 18, 2], [58, 66, 69, 72, 65, 60, 78, 57, 15, 11, 10, 5, 12, 8, 11, 13, 14], [65, 74, 60, 77, 55, 53, 79, 70, 15, 13, 12, 11, 13, 8, 14, 14, 8], [48, 63, 76, 69, 83, 75, 78, 62, 15, 12, 10, 6, 12, 8, 12, 13, 13], [50, 39, 84, 62, 99, 90, 85, 20, 15, 8, 8, 13, 11, 6, 7, 8, 5], [61, 76, 89, 74, 94, 88, 97, 83, 15, 18, 20, 17, 16, 6, 15, 16, 5], [45, 65, 66, 63, 49, 46, 68, 60, 15, 11, 12, 9, 9, 10, 11, 11, 5], [15, 32, 25, 35, 25, 28, 48, 44, 40, 8, 12, 7, 6, 12, 8, 10, 2], [83, 85, 68, 86, 53, 50, 87, 86, 15, 16, 17, 18, 16, 8, 16, 16, 2], [88, 85, 50, 85, 55, 52, 78, 68, 15, 10, 10, 10, 15, 9, 16, 17, 7], [85, 88, 63, 90, 65, 66, 87, 86, 15, 16, 16, 17, 16, 7, 19, 16, 3], [72, 94, 86, 77, 87, 79, 97, 98, 15, 20, 19, 19, 16, 3, 17, 15, 2], [77, 98, 76, 62, 19, 20, 82, 99, 15, 19, 19, 17, 17, 8, 18, 19, 2], [61, 79, 59, 65, 48, 45, 73, 70, 15, 10, 12, 13, 10, 9, 15, 12, 4], [52, 66, 67, 76, 56, 54, 74, 55, 15, 10, 10, 10, 12, 9, 12, 14, 6], [61, 69, 91, 78, 98, 94, 87, 73, 15, 14, 13, 8, 15, 6, 12, 15, 11], [60, 73, 94, 60, 99, 99, 88, 83, 15, 16, 16, 15, 16, 5, 12, 14, 4], [51, 80, 87, 84, 55, 54, 85, 88, 15, 17, 16, 18, 15, 7, 16, 14, 3], [35, 49, 38, 42, 83, 69, 44, 40, 78, 8, 5, 14, 9, 11, 8, 8, 3], [96, 90, 75, 95, 78, 73, 95, 98, 15, 20, 20, 20, 20, 5, 19, 19, 2], [83, 88, 65, 84, 54, 50, 91, 88, 15, 17, 19, 17, 16, 8, 16, 18, 3], [89, 98, 75, 80, 47, 45, 94, 98, 15, 19, 19, 19, 17, 7, 20, 19, 2], [70, 72, 52, 78, 55, 50, 80, 62, 15, 10, 13, 6, 11, 9, 12, 18, 7], [80, 98, 92, 78, 65, 66, 94, 99, 15, 20, 20, 20, 19, 6, 19, 18, 2], [68, 92, 77, 65, 40, 40, 83, 94, 15, 17, 19, 9, 12, 8, 15, 18, 2], [52, 78, 75, 76, 52, 51, 80, 80, 15, 16, 16, 17, 13, 8, 14, 14, 3], [62, 69, 85, 72, 93, 87, 87, 76, 15, 14, 14, 9, 15, 7, 13, 15, 11], [70, 89, 87, 65, 57, 60, 78, 78, 15, 9, 11, 9, 13, 9, 17, 19, 8], [59, 83, 84, 83, 60, 58, 84, 88, 15, 17, 17, 18, 15, 8, 16, 16, 3], [25, 76, 50, 70, 94, 86, 96, 85, 91, 19, 19, 18, 17, 3, 15, 15, 2], [72, 70, 48, 81, 39, 39, 60, 57, 15, 8, 6, 8, 12, 10, 13, 12, 9], [96, 90, 68, 86, 90, 89, 94, 91, 15, 18, 19, 20, 20, 5, 17, 17, 2], [92, 86, 69, 94, 83, 78, 93, 92, 15, 18, 18, 18, 19, 4, 17, 17, 5], [76, 85, 68, 82, 66, 64, 80, 75, 15, 12, 13, 10, 13, 9, 14, 15, 5], [78, 94, 76, 82, 65, 63, 89, 94, 15, 18, 18, 17, 16, 6, 17, 16, 3], [65, 88, 73, 72, 45, 45, 86, 92, 15, 18, 19, 18, 15, 8, 16, 17, 2], [55, 80, 76, 79, 55, 55, 83, 81, 15, 16, 16, 17, 14, 8, 15, 15, 3], [62, 86, 97, 78, 97, 94, 96, 97, 15, 20, 20, 19, 19, 4, 18, 18, 3], [65, 72, 88, 76, 94, 88, 85, 70, 15, 13, 12, 8, 15, 7, 13, 15, 11], [54, 79, 82, 88, 52, 55, 87, 84, 15, 16, 16, 17, 15, 6, 16, 14, 3], [25, 85, 48, 78, 72, 76, 89, 94, 92, 18, 18, 19, 18, 5, 17, 16, 2], [92, 91, 67, 94, 76, 73, 89, 88, 15, 15, 15, 14, 18, 5, 18, 17, 5], [95, 86, 74, 92, 84, 79, 96, 89, 15, 17, 19, 16, 19, 7, 18, 19, 4], [92, 80, 62, 87, 86, 78, 87, 76, 15, 13, 14, 8, 17, 6, 15, 17, 10], [77, 86, 67, 76, 60, 60, 80, 62, 15, 8, 9, 8, 12, 7, 15, 14, 7], [91, 96, 85, 90, 95, 92, 92, 92, 15, 16, 14, 18, 19, 5, 20, 16, 3], [61, 86, 68, 65, 35, 35, 92, 90, 15, 18, 18, 19, 14, 4, 16, 14, 2], [63, 85, 84, 94, 68, 72, 91, 86, 15, 17, 17, 17, 16, 6, 17, 15, 3], [65, 80, 94, 75, 98, 94, 90, 91, 15, 18, 19, 18, 19, 7, 15, 17, 4], [78, 86, 97, 80, 97, 94, 94, 96, 15, 18, 12, 6, 20, 3, 17, 20, 19], [64, 86, 90, 90, 72, 71, 91, 93, 15, 18, 18, 19, 17, 6, 17, 16, 3], [30, 82, 47, 85, 65, 65, 85, 75, 89, 9, 6, 7, 14, 5, 19, 14, 12]]
 PROFILE_KEYS="finish passing defend pace strength aerial stamina decision keeping consistency professionalism temperament important_matches injury_proneness adaptability ambition dirtiness".split()
 PROFILES=dict(zip(TRAITS, [dict(zip(PROFILE_KEYS,row)) for row in PROFILE_ROWS]))
+PROFILES.update({
+"Survey Corps/Kenny": dict(zip(PROFILE_KEYS, [84,82,90,91,79,77,86,95,15,18,15,19,19,5,19,18,13])),
+"Survey Corps/Marco": dict(zip(PROFILE_KEYS, [59,78,80,75,70,74,85,87,15,18,19,19,17,5,18,16,2])),
+"Survey Corps/Historia": dict(zip(PROFILE_KEYS, [62,80,62,76,45,43,82,81,15,17,18,17,18,5,18,17,2])),
+"Survey Corps/Ymir": dict(zip(PROFILE_KEYS, [82,79,72,91,69,65,88,86,15,16,15,15,18,5,18,16,7])),
+"Survey Corps/Porco": dict(zip(PROFILE_KEYS, [91,75,65,94,82,76,88,78,15,15,17,8,18,5,14,19,12])),
+"Survey Corps/Pieck": dict(zip(PROFILE_KEYS, [72,91,86,76,63,61,97,96,15,19,19,19,19,5,20,18,3])),
+"Survey Corps/Bertholdt": dict(zip(PROFILE_KEYS, [56,71,72,69,87,98,83,79,84,15,17,12,17,5,15,16,3])),
+"Galactik Football/Corso": dict(zip(PROFILE_KEYS, [60,77,89,78,91,90,88,86,15,18,18,18,18,5,17,17,4])),
+"Galactik Football/Artegor": dict(zip(PROFILE_KEYS, [93,88,64,89,85,82,86,92,15,17,18,10,19,5,17,19,11])),
+"Galactik Football/Stevens": dict(zip(PROFILE_KEYS, [77,85,75,82,76,75,88,85,15,17,18,17,17,5,17,17,4])),
+"Galactik Football/Warren": dict(zip(PROFILE_KEYS, [98,95,69,93,87,90,94,97,15,20,20,19,20,5,19,19,3])),
+"Galactik Football/Nikki 4": dict(zip(PROFILE_KEYS, [92,85,55,92,77,79,89,88,15,17,18,17,18,5,18,18,4])),
+"Galactik Football/Kernor": dict(zip(PROFILE_KEYS, [48,71,68,68,87,94,85,89,92,18,18,19,19,5,17,18,3])),
+"Galactik Football/Yuki": dict(zip(PROFILE_KEYS, [56,78,64,83,66,76,90,86,89,17,19,18,18,5,19,19,2])),
+"Raimon/Thor": dict(zip(PROFILE_KEYS, [58,73,91,67,98,96,84,83,15,17,18,18,18,5,16,17,3])),
+"Raimon/Jordan": dict(zip(PROFILE_KEYS, [81,87,66,96,62,60,91,85,15,16,17,16,17,5,19,18,4])),
+"Raimon/Hurley": dict(zip(PROFILE_KEYS, [68,84,87,87,88,83,96,83,15,17,17,19,18,5,18,17,3])),
+"Raimon/Austin": dict(zip(PROFILE_KEYS, [94,82,47,94,58,57,88,89,15,16,19,17,19,5,18,20,2])),
+"Raimon/Xavier": dict(zip(PROFILE_KEYS, [97,94,62,94,82,85,92,95,15,19,19,19,20,5,19,19,3])),
+"Raimon/Kevin": dict(zip(PROFILE_KEYS, [91,70,46,85,88,85,90,77,15,15,17,11,18,5,14,19,8])),
+"Raimon/Darren": dict(zip(PROFILE_KEYS, [45,67,58,69,75,85,87,86,90,17,19,17,19,5,19,20,2])),
+"Blue Lock/Fukaku": dict(zip(PROFILE_KEYS, [35,65,48,58,77,79,76,77,78,15,16,17,15,5,15,16,3])),
+"Blue Lock/Hiori": dict(zip(PROFILE_KEYS, [77,96,70,80,64,62,83,95,15,17,16,19,18,5,19,16,3])),
+"Blue Lock/Aryu": dict(zip(PROFILE_KEYS, [75,73,88,77,86,99,84,83,15,17,16,17,17,5,17,17,4])),
+"Blue Lock/Otoya": dict(zip(PROFILE_KEYS, [82,79,63,94,65,65,87,87,15,15,15,17,16,5,17,16,4])),
+"Blue Lock/Kunigami": dict(zip(PROFILE_KEYS, [92,74,66,85,97,92,93,79,15,17,19,12,17,5,14,19,6])),
+"Blue Lock/Barou": dict(zip(PROFILE_KEYS, [97,70,57,88,94,85,94,85,15,18,20,10,19,5,13,20,10])),
+"Blue Lock/Shidou": dict(zip(PROFILE_KEYS, [98,72,48,93,91,96,88,84,15,15,10,5,20,5,13,20,18])),
+"Survey Corps/Levi": dict(zip(PROFILE_KEYS, [88,87,85,96,76,72,95,97,15,20,20,20,20,5,19,19,4])),
+"Survey Corps/Eren": dict(zip(PROFILE_KEYS, [90,74,63,88,91,85,96,77,15,14,17,6,19,5,14,20,15])),
+"Survey Corps/Mikasa": dict(zip(PROFILE_KEYS, [91,83,86,96,89,82,96,94,15,19,19,18,20,5,18,19,4])),
+"Survey Corps/Armin": dict(zip(PROFILE_KEYS, [66,94,71,68,49,45,76,99,15,17,19,17,19,5,20,18,2])),
+"Survey Corps/Hange": dict(zip(PROFILE_KEYS, [70,91,73,79,64,61,87,96,15,16,19,14,18,5,20,19,3])),
+"Survey Corps/Jean": dict(zip(PROFILE_KEYS, [76,85,81,82,78,83,90,91,15,18,18,16,18,5,18,18,5])),
+"Survey Corps/Sasha": dict(zip(PROFILE_KEYS, [76,76,81,91,65,65,88,79,15,15,16,14,17,5,17,16,3])),
+"Survey Corps/Reiner": dict(zip(PROFILE_KEYS, [72,76,94,76,99,96,92,86,15,17,19,13,19,5,16,19,8])),
+"Survey Corps/Annie": dict(zip(PROFILE_KEYS, [79,80,93,89,85,77,85,93,15,19,17,19,19,5,18,17,7])),
+"Survey Corps/Connie": dict(zip(PROFILE_KEYS, [65,70,78,91,61,59,86,68,15,14,16,14,16,5,15,16,4])),
+"Survey Corps/Zeke": dict(zip(PROFILE_KEYS, [65,90,75,72,97,93,85,96,94,18,18,19,19,5,19,19,7])),
+"Blue Lock/Rin": dict(zip(PROFILE_KEYS, [97,94,78,88,82,80,92,96,15,19,19,15,19,5,18,20,7])),
+"Blue Lock/Bachira": dict(zip(PROFILE_KEYS, [85,90,54,92,62,55,88,89,15,15,16,17,17,5,18,18,4])),
+"Blue Lock/Isagi": dict(zip(PROFILE_KEYS, [93,90,73,79,67,65,91,99,15,18,19,18,20,5,20,20,4])),
+"Blue Lock/Nagi": dict(zip(PROFILE_KEYS, [94,85,49,78,80,88,70,83,15,13,9,17,17,5,16,12,3])),
+"Blue Lock/Reo": dict(zip(PROFILE_KEYS, [83,94,87,86,80,79,92,92,15,17,18,15,17,5,20,19,5])),
+"Blue Lock/Karasu": dict(zip(PROFILE_KEYS, [79,89,90,82,85,76,90,94,15,18,18,18,17,5,18,17,8])),
+"Blue Lock/Chigiri": dict(zip(PROFILE_KEYS, [87,81,69,99,64,62,85,85,15,17,18,17,18,13,17,19,3])),
+"Blue Lock/Aiku": dict(zip(PROFILE_KEYS, [68,83,96,85,94,95,91,95,15,19,18,19,19,5,18,18,6])),
+"Blue Lock/Niko": dict(zip(PROFILE_KEYS, [63,86,90,75,60,62,85,96,15,17,18,17,18,5,19,19,4])),
+"Blue Lock/Yukimiya": dict(zip(PROFILE_KEYS, [86,77,70,90,76,70,86,81,15,15,18,14,17,8,15,19,5])),
+"Blue Lock/Gagamaru": dict(zip(PROFILE_KEYS, [72,65,65,83,85,96,87,85,91,17,16,19,18,5,19,16,3])),
+"Raimon/Axel": dict(zip(PROFILE_KEYS, [98,83,48,88,87,83,89,92,15,19,19,19,20,5,17,19,3])),
+"Raimon/Shawn": dict(zip(PROFILE_KEYS, [95,85,94,96,76,83,91,92,15,16,18,14,19,7,20,18,3])),
+"Raimon/Nathan": dict(zip(PROFILE_KEYS, [72,88,79,98,63,59,96,86,15,17,18,17,18,5,18,18,3])),
+"Raimon/Jude": dict(zip(PROFILE_KEYS, [86,99,81,79,71,68,91,99,15,19,20,19,20,5,20,19,4])),
+"Raimon/Erik": dict(zip(PROFILE_KEYS, [86,94,66,88,70,69,87,93,15,17,18,18,18,12,19,18,3])),
+"Raimon/Bobby": dict(zip(PROFILE_KEYS, [60,79,88,78,83,81,91,87,15,18,19,17,18,5,18,17,4])),
+"Raimon/Tod": dict(zip(PROFILE_KEYS, [52,70,78,84,48,43,82,74,15,14,16,15,16,5,17,17,3])),
+"Raimon/Jack": dict(zip(PROFILE_KEYS, [55,64,94,52,99,96,75,82,15,18,19,17,18,5,15,17,3])),
+"Raimon/Scotty": dict(zip(PROFILE_KEYS, [57,72,86,85,53,49,85,85,15,16,17,14,17,5,18,18,5])),
+"Raimon/Jim": dict(zip(PROFILE_KEYS, [45,65,74,66,67,65,72,75,15,15,16,18,16,5,16,15,3])),
+"Raimon/Mark": dict(zip(PROFILE_KEYS, [68,79,72,78,87,92,98,94,98,19,20,19,20,5,19,20,2])),
+"Galactik Football/D'Jok": dict(zip(PROFILE_KEYS, [98,86,52,94,83,84,92,91,15,17,17,13,19,5,17,20,6])),
+"Galactik Football/Micro-Ice": dict(zip(PROFILE_KEYS, [84,89,48,96,55,49,86,85,15,15,14,16,17,5,18,17,3])),
+"Galactik Football/Sinedd": dict(zip(PROFILE_KEYS, [97,78,50,93,89,86,90,86,15,16,17,9,19,5,14,20,12])),
+"Galactik Football/Rocket": dict(zip(PROFILE_KEYS, [89,98,78,89,79,76,94,98,15,19,19,19,20,5,19,19,3])),
+"Galactik Football/Tia": dict(zip(PROFILE_KEYS, [88,96,70,94,62,64,92,96,15,18,19,18,19,5,19,19,3])),
+"Galactik Football/Mark": dict(zip(PROFILE_KEYS, [75,85,80,85,77,76,93,86,15,18,18,18,17,5,18,17,3])),
+"Galactik Football/Mei": dict(zip(PROFILE_KEYS, [81,87,94,91,75,79,93,91,15,18,19,17,19,5,19,18,4])),
+"Galactik Football/Thran": dict(zip(PROFILE_KEYS, [62,78,92,80,94,93,91,89,15,19,19,19,18,5,18,17,3])),
+"Galactik Football/Luur": dict(zip(PROFILE_KEYS, [93,90,91,94,93,94,95,93,15,18,19,17,19,5,19,19,6])),
+"Galactik Football/Lun-Zia": dict(zip(PROFILE_KEYS, [83,90,85,94,70,68,92,90,15,17,18,17,18,5,19,18,3])),
+"Galactik Football/Ahito": dict(zip(PROFILE_KEYS, [45,75,66,72,80,88,68,89,96,15,14,19,19,5,17,17,2]))})
+# Character-specific skills override derived estimates.
+PROFILES["Blue Lock/Rin"].update(technique=96, long_shots=96, composure=95)
+PROFILES["Blue Lock/Bachira"].update(dribbling=99, flair=98, agility=96, first_touch=95)
+PROFILES["Blue Lock/Isagi"].update(anticipation=99, off_the_ball=99, vision=98, positioning=96, pace=79)
+PROFILES["Blue Lock/Nagi"].update(first_touch=99, technique=98, balance=91, work_rate=58)
+PROFILES["Blue Lock/Reo"].update(technique=94, teamwork=93)
+PROFILES["Blue Lock/Karasu"].update(marking=92, positioning=94)
+PROFILES["Blue Lock/Chigiri"].update(acceleration=99, agility=94)
+PROFILES["Blue Lock/Aiku"].update(marking=97, anticipation=96, positioning=97)
+PROFILES["Blue Lock/Niko"].update(anticipation=97, positioning=95)
+PROFILES["Blue Lock/Yukimiya"].update(dribbling=96, agility=92)
+PROFILES["Blue Lock/Gagamaru"].update(gk_reflexes=96, gk_diving=95)
+PROFILES["Blue Lock/Shidou"].update(off_the_ball=98, heading=96, agility=96)
+PROFILES["Blue Lock/Barou"].update(shot_power=98, dribbling=92)
+PROFILES["Blue Lock/Kunigami"].update(shot_power=99)
+PROFILES["Blue Lock/Otoya"].update(off_the_ball=96, acceleration=95)
+PROFILES["Blue Lock/Aryu"].update(jumping_reach=99)
+PROFILES["Blue Lock/Hiori"].update(vision=98, long_passing=97)
+PROFILES["Blue Lock/Fukaku"].update(gk_reflexes=79)
 BENCHES = {
 'Omnitrix':'Wildmutt:CB:84,Buzzshock:CM:78,Blitzwolfer:RW:82,Ghostfreak:AM:87,Ripjaws:ST:80,Wildvine:LB:82,Ditto:GK:70',
 'Titans':'Wonder Girl:CB:88,Jericho:CM:79,Mas y Menos:RM:82,Argent:LB:80,Red Star:ST:86,Hot Spot:AM:82,Herald:GK:76',
@@ -28,7 +197,11 @@ BENCHES = {
 'Elmore':'Rob:AM:88,Larry:GK:87,Banana Joe:LW:67,Principal Brown:CB:64,Miss Simian:CM:78,Rocky:RB:72,Sussie:ST:39',
 'Danville':'Jeremy:ST:80,Ginger:LM:72,Major Monogram:GK:80,Carl:CM:78,Monty:CB:77,Irving:AM:72,Coltrane:RB:75',
 'The Park':'Anti-Pops:ST:94,Guardians of Eternal Youth:GK:92,Thomas:CB:86,Party Horse:RW:77,CJ:CM:76,The Hammer:CB:75,Muscle Dad:LB:73',
-'Land of Ooo':'Prismo:AM:92,Death:CB:91,Peppermint Butler:GK:85,Susan Strong:CB:83,Lemongrab:CM:59,LSP:LW:48,Tree Trunks:ST:42'}
+'Land of Ooo':'Prismo:AM:92,Death:CB:91,Peppermint Butler:GK:85,Susan Strong:CB:83,Lemongrab:CM:59,LSP:LW:48,Tree Trunks:ST:42',
+"Survey Corps": "Bertholdt:GK:82,Pieck:DM:87,Porco:ST:88,Ymir:LW:84,Historia:CM:74,Marco:CB:76,Kenny:RB:89",
+"Blue Lock": "Shidou:ST:94,Barou:ST:93,Kunigami:ST:89,Otoya:RW:86,Aryu:CB:87,Hiori:CM:88,Fukaku:GK:76",
+"Raimon": "Darren:GK:87,Kevin:ST:87,Xavier:ST:95,Austin:ST:91,Hurley:LB:87,Jordan:RM:86,Thor:CB:85",
+"Galactik Football": "Yuki:GK:86,Kernor:GK:88,Nikki 4:ST:91,Warren:ST:96,Stevens:CM:85,Artegor:RW:91,Corso:CB:85"}
 # Professional footballers' mean stature by position, metres. CIES Football
 # Observatory Monthly Report 79 (2022): GK 189.95, CB 187.44, DM 180.36,
 # FB 179.25, AM 177.75 cm; forwards 181.7 cm (Report 22, 2017); central and
@@ -134,8 +307,11 @@ def add_benches(s):
                 q[attr]=clamp(o+offset+rng.randint(-5,5),10,99)
             q['keeping']=o if pos=='GK' else 15
             q.update({attr:rng.randint(8,16) for attr in PROFILE_KEYS[9:]})
+            q.update(PROFILES.get(k, {}))
+            q['traits']=TRAITS.get(k, '').split()
             s['players'][k]=q
-    for key,p in s['players'].items(): add_universal_attributes(p,key)
+    for key,p in s['players'].items():
+        add_universal_attributes(p,key)
     return s
 
 def new():
