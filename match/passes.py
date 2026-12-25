@@ -63,6 +63,7 @@ class Passes:
         elif complete and receiver:
             self.locate(self.attacking,self.position(receiver,self.attacking,"attack")[2],self.attack_width(receiver,self.attacking),action='reception')
             e["end_xy"]=list(self.ball_state.position[:2])
+        e['time_s']=self.clock
         e['player_id']=k
         self.record.passes.append(e); self.stats[k]['pass_'+kind]+=1
         if kind!='throw_in' and stage!='cross':
