@@ -12,7 +12,7 @@ class Reporting:
         ratings={}
         for k,st in self.stats.items():
             st['shots_off_target']=st['shots']-st['on_target']-st['shots_blocked']
-            if self.player(k)['pos']=='GK': st['clean_sheet']=int(st['goals_conceded']==0 and st['minutes']>=60)
+            if self.player(k)['pos']=='GK': st['clean_sheet']=int(self.score[1 if k.startswith(self.home+'/') else 0]==0 and st['minutes']==90 and not st['red'])
         for k,st in self.stats.items():
             q=self.player(k); i=0 if k.startswith(self.home+'/') else 1
             rating=match_rating(st,q['pos'],self.score[i],self.score[1-i])
