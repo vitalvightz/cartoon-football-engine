@@ -7,8 +7,8 @@ from league import fixtures
 class ExpandedLeagueTests(unittest.TestCase):
     def test_squads(self):
         state = new()
-        self.assertEqual(len(ROSTERS), 14)
-        self.assertEqual(len(state['players']), 252)
+        self.assertEqual(len(ROSTERS), 20)
+        self.assertEqual(len(state['players']), 360)
         for team in ROSTERS:
             self.assertEqual(len(state['teams'][team]), 11)
             self.assertEqual(len(BENCHES[team].split(',')), 7)
@@ -17,10 +17,10 @@ class ExpandedLeagueTests(unittest.TestCase):
             self.assertIn(team, START_SHAPES)
     def test_fixtures(self):
         rounds = fixtures()
-        self.assertEqual(len(rounds), 26)
+        self.assertEqual(len(rounds), 38)
         for games in rounds:
-            self.assertEqual(len(games), 7)
+            self.assertEqual(len(games), 10)
             self.assertEqual(set(t for game in games for t in game), set(ROSTERS))
         counts = Counter(game for games in rounds for game in games)
-        self.assertEqual(len(counts), 182)
+        self.assertEqual(len(counts), 380)
         self.assertTrue(all(n == 1 for n in counts.values()))
