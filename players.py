@@ -683,7 +683,7 @@ BENCHES = {
 'Horrid Henry':'Weepy William:GK:52,Spotless Sam:CB:65,Goody Goody Gordon:CM:68,Stuck-up Steve:ST:73,Tidy Ted:RB:62,Lazy Linda:LM:60,Greedy Graham:CB:64,Prissy Polly:CM:62',
 'Peppa Pig':'Mr Bull:CB:83,Dr Hamster:GK:80,Mr Potato:AM:77,Freddy Fox:ST:73,Candy Cat:LM:69,George:CM:48,Mr Dinosaur:CB:12,Gerald Giraffe:CB:76,Zoe Zebra:CM:69',
 'Bikini Bottom':'Mermaid Man:CB:80,Barnacle Boy:RB:78,Man Ray:ST:85,Dirty Bubble:GK:82,Patchy:CM:70,King Neptune:AM:89,Old Man Jenkins:LM:60,Mr Krabs:DM:81,Bubble Bass:CB:65',
-'Cul-de-sac':'Jonny:CM:72,Plank:GK:45,Victor:CB:76,Wilfred:LB:60,Gertrude:RM:60,Nana:AM:65,Jib:ST:55,Eddy's Brother:CB:80',
+'Cul-de-sac':'Jonny:CM:72,Plank:GK:45,Victor:CB:76,Wilfred:LB:60,Gertrude:RM:60,Nana:AM:65,Jib:ST:55,Eddy\'s Brother:CB:80',
 'Elmore':'Rob:AM:88,Larry:GK:87,Banana Joe:LW:67,Principal Brown:CB:64,Miss Simian:CM:78,Rocky:RB:72,Sussie:ST:39,Nicole:ST:91,Banana Barbara:CM:75',
 'Danville':'Jeremy:ST:80,Ginger:LM:72,Major Monogram:GK:80,Carl:CM:78,Monty:CB:77,Irving:AM:72,Coltrane:RB:75,Linda:CM:76,Lawrence:CB:72',
 'The Park':'Anti-Pops:ST:94,Guardians of Eternal Youth:GK:92,Thomas:CB:86,Party Horse:RW:77,CJ:CM:76,The Hammer:CB:75,Muscle Dad:LB:73,Benson:DM:83,Audrey:CM:70',
