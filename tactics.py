@@ -3,9 +3,9 @@ from collections import Counter
 from players import ROSTERS
 from utils import clamp
 
-TACTICS=dict(zip(ROSTERS,[(.58,.65),(.65,.7),(.35,.4),(.38,.3),(.55,.65),(.4,.45),(.62,.55),(.7,.55),(.48,.55),(.6,.6),(.45,.95),(.58,.75),(.55,.75),(.7,.65)])) # possession preference, pressing
+TACTICS=dict(zip(ROSTERS,[(.58,.65),(.65,.7),(.35,.4),(.38,.3),(.55,.65),(.4,.45),(.62,.55),(.7,.55),(.48,.55),(.6,.6),(.45,.95),(.58,.75),(.55,.75),(.7,.65),(.58,.78)])) # possession preference, pressing
 # Tactical intelligence, judgement, adaptability, risk appetite, decisiveness.
-MANAGERS=dict(zip(ROSTERS,[(18,18,18,13,16),(17,16,17,15,16),(13,13,12,10,13),(18,18,17,10,17),(15,14,14,12,14),(16,16,14,12,15),(19,18,18,14,18),(17,16,16,12,15),(16,16,15,11,15),(19,18,19,14,17),(20,19,19,20,20),(20,19,19,19,19),(19,18,18,15,18),(19,19,18,16,18)]))
+MANAGERS=dict(zip(ROSTERS,[(18,18,18,13,16),(17,16,17,15,16),(13,13,12,10,13),(18,18,17,10,17),(15,14,14,12,14),(16,16,14,12,15),(19,18,18,14,18),(17,16,16,12,15),(16,16,15,11,15),(19,18,19,14,17),(20,19,19,20,20),(20,19,19,19,19),(19,18,18,15,18),(19,19,18,16,18),(18,17,19,16,18)]))
 
 # Formation rows run from defence to attack; each role occupies one slot.
 FORMATIONS={
@@ -26,7 +26,7 @@ FORMATIONS={
  '5-3-2':'LB CB CB CB RB/CM DM CM/ST ST',
  '5-4-1':'LB CB CB CB RB/LM CM CM RM/ST',
  '5-2-3':'LB CB CB CB RB/CM CM/LW ST RW'}
-START_SHAPES=dict(zip(ROSTERS,['3-4-1-2','3-5-2','4-5-1','4-3-3','4-3-3','4-4-2','4-3-3','4-2-3-1','4-3-3','4-3-3','4-3-3','4-2-3-1','4-4-2','4-3-3']))
+START_SHAPES=dict(zip(ROSTERS,['3-4-1-2','3-5-2','4-5-1','4-3-3','4-3-3','4-4-2','4-3-3','4-2-3-1','4-3-3','4-3-3','4-3-3','4-2-3-1','4-4-2','4-3-3','4-2-3-1']))
 def familiarity(a,b):
     if a==b: return 1.
     if any(a in g and b in g for g in [('CB','LB','RB'),('CM','DM','AM'),('LW','LM','LB'),('RW','RM','RB'),('ST','LW','RW','AM')]): return .85
