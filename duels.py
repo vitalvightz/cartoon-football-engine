@@ -11,6 +11,8 @@ def aerial_duel(contest_foul, aerial_rng, stats, minute, aerial_events, x,y,cont
     loser=y if winner==x else x
     stats[x]['aerial_attempts']+=1; stats[y]['aerial_attempts']+=1
     stats[winner]['aerials']+=1
+    stats[x]['aerial_duels']+=1; stats[y]['aerial_duels']+=1
+    stats[winner]['aerial_duels_won']+=1
     event=dict(minute=minute,winner=winner,loser=loser,context=context)
     aerial_events.append(event)
     return winner,event
