@@ -132,7 +132,6 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
     if physical_pass_limit is None:
         from stats.report_playerank import playerank_report
         report['playerank_v7c'] = playerank_report(report)
-        if 'playerank_baseline' in s:
-            from stats.playerank_ratings import ratings
-            report['playerank_ratings'] = ratings(report, s['playerank_baseline'])
+        from stats.playerank_ratings import ratings
+        report['playerank_ratings'] = ratings(report, (-0.021766171771593103, 0.11671092742208865))
     return report
