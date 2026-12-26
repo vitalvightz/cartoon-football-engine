@@ -16,3 +16,19 @@ class RatingTests(unittest.TestCase):
         score.return_value = {"players": {"p": {"contribution": 1}}}
         with self.assertRaises(ValueError):
             reference([{"stats": {"p": {"minutes": 90}}}])
+
+
+    @patch("stats.playerank_ratings.playerank_report")
+    def test_reference_and_reuse(self, score):
+        players = {str(i): {"contribution": i} for i in range(100)}
+        scored = {"players": players}
+        score.return_value = scored
+        report = {"stats": {k: {"minutes": 90} for k in players}, "playerank_v7c": scored}
+        baseline = reference([report])
+        self.assertEqual(baseline, (24.25, 74.75))
+        score.reset_mock()
+        self.assertEqual(len(ratings(report, baseline)), 100)
+        score.assert_not_called()
+        for invalid in ((1, 1), (2, 1), (0, float("nan"))):
+            with self.assertRaises(ValueError):
+                ratings(report, invalid)
