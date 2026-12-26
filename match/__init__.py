@@ -20,6 +20,7 @@ reporting.py   Ratings and the match record.
 play() below is the order of events in a match, play_attack() in one attack.
 Sides are numbered: 0 home, 1 away."""
 from copy import deepcopy
+import math
 from .setup import Setup
 from .players import Players
 from .management import Management
@@ -80,6 +81,11 @@ class Match(Setup, Players, Management, Referee, Restarts, Duelling, Passes, Phy
         attack.creator=None; attack.set_piece=None; attack.next_side=None
         if attack.restarted_by in ('corner','penalty','direct_free_kick'):
             attack.set_piece=attack.from_restart[0]; attack.creator=max(attack.attackers,key=lambda k:self.player(k)['penalty' if attack.set_piece=='penalty' else 'free_kicks' if attack.set_piece=='direct_free_kick' else 'delivery'])
+        if attack.restarted_by=='free_kick':
+            x,y=self.ball_state.position[:2]
+            taker=max(attack.attackers,key=lambda k:self.eff(k,'free_kicks'))
+            if math.hypot((105 if self.attacking==0 else 0)-x,y-34)<=28 and abs(y-34)<=15 and self.dice.detail.random()<self.eff(taker,'decision')/100:
+                attack.set_piece='direct_free_kick'; attack.creator=taker
         self.build_up()
         if attack.rebound: attack.creator=attack.rebound[1]; self.holder=attack.creator
         if attack.creator is not None: self.clock+=self.dice.timing.uniform(1,4) if attack.rebound else self.dice.timing.uniform(4,10)
