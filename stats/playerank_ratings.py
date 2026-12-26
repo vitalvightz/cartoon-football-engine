@@ -1,5 +1,6 @@
 """Display V7c contributions on a common 1–10 scale."""
 from statistics import quantiles
+from math import isfinite
 
 from stats.report_playerank import playerank_report
 
@@ -19,6 +20,8 @@ def reference(reports):
 
 def ratings(report, baseline):
     low, high = baseline
+    if not (isfinite(low) and isfinite(high) and low < high):
+        raise ValueError('Invalid V7c calibration baseline')
     return {player: round(max(1, min(10, 6.5 + 2*(row["contribution"]-(low+high)/2)/(high-low))), 1)
             if row["contribution"] is not None else None
-            for player, row in playerank_report(report)["players"].items()}
+            for player, row in (report.get("playerank_v7c") or playerank_report(report))["players"].items()}

@@ -128,4 +128,10 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         shadow_movement=True
     if shadow_contacts and not shadow_movement:
         raise ValueError('Contact shadow requires movement shadow')
-    return Match(s,h,a,r,shadow_movement,shadow_contacts,physical_pass_limit,physical_possession_phase,physical_scenario,physical_mixed_actions).play()
+    report = Match(s,h,a,r,shadow_movement,shadow_contacts,physical_pass_limit,physical_possession_phase,physical_scenario,physical_mixed_actions).play()
+    if physical_pass_limit is None:
+        from stats.report_playerank import playerank_report
+        report['playerank_v7c'] = playerank_report(report)
+        from stats.playerank_ratings import ratings
+        report['playerank_ratings'] = ratings(report, (-0.021766171771593103, 0.11671092742208865))
+    return report
