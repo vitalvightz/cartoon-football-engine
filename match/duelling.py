@@ -11,10 +11,7 @@ class Duelling:
         return duels.aerial_skill(self.eff, k)
 
     def aerial_duel(self,x,y,context,chance):
-        winner,event=duels.aerial_duel(self.contest_foul, self.dice.aerials, self.stats, self.minute, self.record.aerials, x, y, context, chance)
-        if event is not None:
-            event.update(time_s=self.clock,ball_xy_at_record=list(self.ball_state.position[:2]))
-        return winner,event
+        return duels.aerial_duel(self.contest_foul, self.dice.aerials, self.stats, self.minute, self.record.aerials, x, y, context, chance)
 
     def tackle_type(self,k,attacker):
         if self.in_box(self.defending) and self.dice.duels.random()<.65*self.eff(k,'decision')/100:
@@ -54,15 +51,10 @@ class Duelling:
 
     def ground_duel(self,k,attacker,kind,outcome,physical=None):
         duels.ground_duel(self.stats, self.minute, self.record.tackles, k, attacker, kind, outcome)
-        self.record.tackles[-1]['time_s']=self.clock
-        self.record.tackles[-1]['ball_xy_at_record']=list(self.ball_state.position[:2])
         if physical is not None: self.record.tackles[-1]['contact_shadow']=physical
 
     def intervention(self,k,kind,outcome):
-        result=defending.intervention(self.stats, self.record.defending, self.minute, k, kind, outcome)
-        self.record.defending[-1]['time_s']=self.clock
-        self.record.defending[-1]['ball_xy_at_record']=list(self.ball_state.position[:2])
-        return result
+        return defending.intervention(self.stats, self.record.defending, self.minute, k, kind, outcome)
 
     def recover_deflection(self):
         return defending.recover_deflection(self.position, self.attacking, self.defensive_depth, self.ball_state.position[:2], self.attack_width, self.defensive_width, self.eff, self.record.counts, self.defending, self.line, self.dice.defending)
