@@ -244,23 +244,6 @@ class BuildUp:
             team=self.attacking if frame.last_touch in self.line[self.attacking] else self.defending
             self.physical_path(team,frame.last_touch,chain.pass_origin,terminal,'pass flight',chain.recorded_kind)
 
-    def contest_high_pass(self,chain):
-        """A defender may challenge a high ball in the air."""
-        attack=self.attack
-        # Goal-kick aerial contests use the same flight and player contacts as open play.
-        self.strike_physical_pass(chain)
-        contact=self.record.passes[-1]['contact_shadow']
-        touches=contact['outcomes']['mid_mass'].get('touches',())
-        contested=any(e.get('player') in self.line[self.defending] for e in touches)
-        if contested:
-            self.record.counts['physical_aerial_contests']+=1
-        if self.next_restart is not None or self.holder not in self.line[self.attacking]:
-            attack.next_side=self.defending
-            self.record.turnovers[self.attacking].append((self.minute,self.lane(chain.carrier)))
-            return 'break'
-        chain.carrier=self.holder
-        return 'continue'
-
     def lose_pass(self,chain):
         """A pass that went astray: who gets it."""
         attack=self.attack
