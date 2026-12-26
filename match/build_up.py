@@ -271,27 +271,19 @@ class BuildUp:
     def contest_high_pass(self,chain):
         """A defender may challenge a high ball in the air."""
         attack=self.attack
-        candidates=[d for d in attack.defenders if d in self.line[self.defending]]
-        if candidates:
-            weights=[math.exp(-5*(self.defensive_depth(d,self.defending)-(1-chain.depth))**2-1.8*(self.lane(d)+self.lane(chain.receiver))**2) for d in candidates]
-            opponent=self.dice.aerials.choices(candidates,weights)[0]
-            if self.dice.aerials.random()<(.95 if chain.long_goal_kick else .34)*weights[candidates.index(opponent)]*(.7+.6*self.direct[self.attacking]):
-                self.locate(self.attacking,chain.depth,self.attack_width(chain.receiver,self.attacking),action='pass_reception')
-                winner,event=self.aerial_duel(chain.receiver,opponent,chain.high_kind,clamp(.5+(self.aerial_skill(chain.receiver)-self.aerial_skill(opponent))/140,.12,.88))
-                if winner is None: return 'break'
-                chain.complete=winner==chain.receiver
-                event['outcome']='directed header' if self.dice.aerials.random()<self.eff(winner,'decision')/100 else 'loose ball'
-                if event['outcome']=='loose ball':
-                    self.record.counts['second_ball_contests']+=1
-                    event['recovery_team']=self.sides[self.attacking] if self.dice.aerials.random()<(.65 if chain.complete else .35) else self.sides[self.defending]
-                else: event['recovery_team']=self.sides[self.attacking] if chain.complete else self.sides[self.defending]
-                self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,chain.complete,'build_up',chain.pass_origin,restart=self.attack.restarted_by if chain.step==0 and self.attack.restarted_by in ('goal_kick','free_kick','indirect_free_kick','throw_in') else None)
-                if chain.long_shadow is not None: self.record.passes[-1]['contact_shadow']=chain.long_shadow
-                if event['recovery_team']==self.sides[self.defending]:
-                    attack.next_side=self.defending; self.record.turnovers[self.attacking].append((self.minute,self.lane(chain.receiver))); return 'break'
-                chain.carrier=chain.receiver if chain.complete and event['outcome']=='directed header' else self.choose(chain.options,[self.coverage(k,self.lane(chain.receiver),True,self.attacking)*self.eff(k,'decision') for k in chain.options])
-                self.holder=chain.carrier
-                return 'continue'
+        # Goal-kick aerial contests use the same flight and player contacts as open play.
+        self.strike_physical_pass(chain)
+        contact=self.record.passes[-1]['contact_shadow']
+        touches=contact['outcomes']['mid_mass'].get('touches',())
+        contested=any(e.get('player') in self.line[self.defending] for e in touches)
+        if contested:
+            self.record.counts['physical_aerial_contests']+=1
+        if self.next_restart is not None or self.holder not in self.line[self.attacking]:
+            attack.next_side=self.defending
+            self.record.turnovers[self.attacking].append((self.minute,self.lane(chain.carrier)))
+            return 'break'
+        chain.carrier=self.holder
+        return 'continue'
 
     def lose_pass(self,chain):
         """A pass that went astray: who gets it."""
