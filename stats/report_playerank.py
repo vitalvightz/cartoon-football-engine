@@ -62,6 +62,7 @@ def playerank_report(report):
 
     # Conservative Wyscout equivalents; direction alone does not identify height.
     subtypes = {"short": "Simple pass", "backheel": "Simple pass",
+                "forward": "Simple pass", "backward": "Simple pass",
                 "layoff": "Simple pass", "chipped": "High pass",
                 "lofted_cross": "Cross", "whipped_cross": "Cross",
                 "driven_cross": "Cross", "cutback_cross": "Cross",
@@ -111,25 +112,36 @@ def playerank_report(report):
         else:
             audit["defensive_unmapped"] += 1
 
-    for e in report.get("dribble_events", ()):
-        k, d = actor(e), e.get("defender")
-        outcome = {"beaten defender": "won", "dispossessed": "lost"}.get(e.get("outcome"))
-        if outcome and k and d in features:
+    # The tackle feed already includes dribble contests; count each duel once.
+    for e in report.get("tackle_events", ()):
+        k, d = e.get("attacker"), e.get("defender")
+        outcome = {"won": "lost", "lost": "won", "missed": "won"}.get(e.get("outcome"))
+        if outcome and k in features and d in features:
             add(k, "Ground attacking duel " + outcome)
             add(d, "Ground defending duel " + ("lost" if outcome == "won" else "won"))
-            audit["dribble_mapped"] += 1
+            audit["tackle_mapped"] += 1
         else:
-            audit["dribble_unmapped"] += 1
+            audit["tackle_unmapped"] += 1
+    audit["dribble_events_not_counted_twice"] = len(report.get("dribble_events", ()))
+
+    for k, st in report["stats"].items():
+        for _ in range(st.get("saves", 0)):
+            add(k, "Successful save attempt")
+            audit["save_mapped"] += 1
 
     for e in report.get("events", ()):
         if len(e) < 4:
             continue
         action = {"foul": "Foul", "yellow": "Yellow card"}.get(e[1])
+        if e[1] == "red":
+            action = "Second yellow" if len(e) > 4 and e[4].startswith("second yellow:") else "Red card"
+        if e[1] == "yellow" and any(len(v) > 4 and v[:1] == e[:1] and v[1] == "red" and v[2:4] == e[2:4] and v[4] == "second yellow: " + e[4] for v in report["events"]):
+            continue
         if action:
             add(actor(dict(team=e[2], player=e[3])), action)
             audit["discipline_mapped"] += 1
 
-    for kind in ("tackle", "restart"):
+    for kind in ("restart",):
         audit[kind + "_unmapped"] = len(report.get(kind + "_events", ()))
     return dict(model="V7c", partial=True, audit=dict(audit),
                 players={k: dict(features={f: v for f, v in row.items() if f in WEIGHTS},
