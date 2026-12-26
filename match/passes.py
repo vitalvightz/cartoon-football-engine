@@ -38,8 +38,10 @@ class Passes:
         types, weights=(['short','forward','backward','switch','through_ball','chipped','backheel','layoff','cutback'],[45 if distance<=25 else 0,25*direct_option if forward>.05 else 0,20 if forward<-.05 else 0,12*(1+awareness*(high+space)) if lateral>=30 else 0,(12 if final else 3)*(1+self.has(k,'vision'))*direct_option if forward>.1 and behind_line else 0,5*direct_option if distance>25 and (high>.4 or forward>.15) else 0,.10*(1+self.has(k,'flair')) if abs(forward)<.25 and x*y!=-1 else 0,8 if forward<-.05 and self.role(k)=='ST' else 0,15*(1+awareness*crowded) if final and x and not y and forward<0 else 0])
         return self.dice.passes.choices(types,weights)[0] if any(weights) else 'forward' if advance>0 else 'backward' if advance<0 else 'short'
 
-    def record_pass(self,k,receiver,kind,complete,stage,origin=None,*,physical_end=None,intended=None):
+    def record_pass(self,k,receiver,kind,complete,stage,origin=None,*,physical_end=None,intended=None,restart=None):
         e=dict(minute=self.minute,team=self.sides[self.attacking],player=self.player(k)['name'],recipient=self.player(receiver)['name'] if receiver else None,technique=kind,completed=complete,stage=stage)
+        if restart or (stage == 'cross' and self.attack.set_piece):
+            e['restart'] = restart or self.attack.set_piece
         e["start_xy"]=list(self.ball_state.position[:2]) if origin is None else origin
         if receiver and kind!='throw_in' and stage!='cross':
             # A physical pass is described by where it was aimed, not where it ended.
@@ -114,3 +116,4 @@ class Passes:
         self.stats[receiver]['offsides']+=1
         self.intervention(max(back,key=lambda d:self.eff(d,'decision')),'offsides_provoked','offside')
         return True
+

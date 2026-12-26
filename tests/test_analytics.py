@@ -141,6 +141,8 @@ class TestAnalytics(unittest.TestCase):
                 original = copy.deepcopy(self.report)
                 report = attach_analytics(self.report, season)
                 self.assertEqual(report['analytics']['status'], 'complete')
+                self.assertIn('playerank_v7c', report['analytics'])
                 self.assertEqual({k:v for k,v in report.items() if k != 'analytics'}, original)
             with patch.dict(os.environ, dict(FOOTBALL_XG_COMMAND='[]', FOOTBALL_XT_GRID=str(path))):
                 self.assertEqual(attach_analytics(self.report, season)['analytics']['status'], 'error')
+

@@ -10,6 +10,7 @@ from pathlib import Path
 from stats.assisted_xg import assisted_xg
 from stats.xt import expected_threat
 from stats.player_ratings import rate_players
+from stats.playerank_v7c import playerank
 
 
 def analyse(report, positions, prediction, grid):
@@ -87,6 +88,7 @@ def attach_analytics(report, season):
         analytics = analyse(report, {k: p['pos'] for k, p in season['players'].items()},
                             json.loads(result.stdout), grid)
         analytics['ratings'] = rate_players(report, analytics, season['history'])
+        analytics['playerank_v7c'] = playerank(report, analytics, grid)
         report['analytics'] = analytics
     except subprocess.CalledProcessError as exc:
         detail = (exc.stderr or '').strip().splitlines()
@@ -117,14 +119,21 @@ def season_totals(history):
                 row.update(rating_sum=rating['rating'], rated_apps=1)
             if 'percentile' in rating:
                 row.update(percentile_sum=rating['percentile'], percentile_apps=1)
+        v7c = a.get('playerank_v7c', {})
+        if v7c.get('status') == 'mapped':
+            for player, rating in v7c['players'].items():
+                group['players'].setdefault(player, Counter()).update(playerank_v7c_sum=rating['score'], playerank_v7c_apps=1)
         for field in ('players', 'teams'):
             for player, row in a[field].items():
                 totals = group[field].setdefault(player, Counter())
                 totals.update(row)
     for group in groups.values():
         for row in group['players'].values():
+            if row['playerank_v7c_apps']:
+                row['mean_playerank_v7c'] = row['playerank_v7c_sum'] / row['playerank_v7c_apps']
             if row['rated_apps']:
                 row['mean_rating'] = round(row['rating_sum'] / row['rated_apps'], 1)
             if row['percentile_apps']:
                 row['mean_rating_percentile'] = round(row['percentile_sum'] / row['percentile_apps'], 1)
     return dict(coverage=dict(coverage), groups=list(groups.values()))
+
