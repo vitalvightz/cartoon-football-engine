@@ -79,7 +79,7 @@ class Match(Setup, Players, Management, Referee, Restarts, Duelling, Passes, Phy
         # Each minute contains several short possession chains. A failed pass ends its chain.
         attack.creator=None; attack.set_piece=None; attack.next_side=None
         if attack.restarted_by in ('corner','penalty','direct_free_kick'):
-            attack.set_piece=attack.from_restart[0]; attack.creator=max(attack.attackers,key=lambda k:self.player(k)['delivery'])
+            attack.set_piece=attack.from_restart[0]; attack.creator=max(attack.attackers,key=lambda k:self.player(k)['penalty' if attack.set_piece=='penalty' else 'free_kicks' if attack.set_piece=='direct_free_kick' else 'delivery'])
         self.build_up()
         if attack.rebound: attack.creator=attack.rebound[1]; self.holder=attack.creator
         if attack.creator is not None: self.clock+=self.dice.timing.uniform(1,4) if attack.rebound else self.dice.timing.uniform(4,10)
@@ -98,7 +98,7 @@ class Match(Setup, Players, Management, Referee, Restarts, Duelling, Passes, Phy
         if self.beat_marker(): return
         if self.next_restart is not None: return
         if attack.set_piece:
-            attack.creator=max(attack.attackers,key=lambda k:self.player(k)["penalty" if attack.set_piece=="penalty" else "delivery"]); self.stats[attack.creator][attack.set_piece+"s_taken"]+=1
+            attack.creator=max(attack.attackers,key=lambda k:self.player(k)["penalty" if attack.set_piece=="penalty" else "free_kicks" if attack.set_piece=="direct_free_kick" else "delivery"]); self.stats[attack.creator][attack.set_piece+"s_taken"]+=1
         if not attack.rebound and attack.set_piece is None and len(attack.attackers)>1 and self.make_through_run(): return
         self.pick_shooter()
         if attack.cross and self.cross_ball(): return
