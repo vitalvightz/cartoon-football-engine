@@ -20,6 +20,7 @@ reporting.py   Ratings and the match record.
 play() below is the order of events in a match, play_attack() in one attack.
 Sides are numbered: 0 home, 1 away."""
 from copy import deepcopy
+from os import getenv
 from .setup import Setup
 from .players import Players
 from .management import Management
@@ -122,4 +123,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         shadow_movement=True
     if shadow_contacts and not shadow_movement:
         raise ValueError('Contact shadow requires movement shadow')
-    return Match(s,h,a,r,shadow_movement,shadow_contacts,physical_pass_limit,physical_possession_phase,physical_scenario,physical_mixed_actions).play()
+    report = Match(s,h,a,r,shadow_movement,shadow_contacts,physical_pass_limit,physical_possession_phase,physical_scenario,physical_mixed_actions).play()
+    if physical_pass_limit is None and (getenv('FOOTBALL_XG_COMMAND') is not None or getenv('FOOTBALL_XT_GRID') is not None):
+        from stats.analytics import attach_analytics
+        return attach_analytics(report, s)
+    return report
+
