@@ -27,7 +27,9 @@ def playerank_report(report):
         key = p if p in features else f"{team}/{p}"
         return key if key in features and key.startswith(team + "/") else None
 
-    for e in report.get("shot_events", ()):
+    shots = report.get("shot_events", ())
+    shot_values = {}
+    for i, e in enumerate(shots):
         k = actor(e)
         if k is None:
             audit["shot_unknown_player"] += 1
@@ -46,7 +48,8 @@ def playerank_report(report):
             x, y = e["shot_xy"]
             if e["team"] == report["away"]:
                 x, y = 105-x, 68-y
-            features[k]["xG"] += shot_xg(x, y, e["body_part"] == "head", kind)
+            shot_values[i] = shot_xg(x, y, e["body_part"] == "head", kind)
+            features[k]["xG"] += shot_values[i]
             audit["shot_xg_scored"] += 1
         except (KeyError, TypeError, ValueError):
             audit["shot_xg_missing"] += 1
@@ -68,6 +71,7 @@ def playerank_report(report):
                 "driven_cross": "Cross", "cutback_cross": "Cross",
                 "ground_cross": "Cross", "early_cross": "Cross",
                 "through_ball": "Smart pass"}
+    key_shots = set()
     for e in report.get("pass_events", ()):
         k = actor(e)
         technique = e.get("technique")
@@ -88,6 +92,16 @@ def playerank_report(report):
             audit["pass_subtype_unmapped"] += 1
         if not e.get("completed"):
             continue
+        i = e.get("shot_index")
+        if open_pass and k and type(i) is int and 0 <= i < len(shots) and i not in key_shots:
+            shot = shots[i]
+            if (shot.get("team") == e.get("team") and shot.get("player") == e.get("recipient")
+                    and actor(shot) not in (None, k) and shot.get("origin") == "delivery"
+                    and shot.get("outcome") in ("saved", "blocked", "wide", "over", "woodwork", "mishit", "goal_line_block")
+                    and not e.get("goal_assist") and shot_values.get(i, 0) >= .30):
+                add(k, "Key pass")
+                key_shots.add(i)
+                audit["key_pass_mapped"] += 1
         if not open_pass:
             audit["pass_xt_unverified_class"] += 1
             continue
