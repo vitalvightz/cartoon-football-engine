@@ -234,7 +234,7 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         self.check_restarts_resume_on_persistent_clock(9,['corner','goal_kick'])
 
     def test_goal_and_kick_off_resume_on_persistent_clock(self):
-        self.check_restarts_resume_on_persistent_clock(5,['kick_off'],at_goal=True)
+        self.check_restarts_resume_on_persistent_clock(1,['kick_off'],at_goal=True)
 
     def test_mixed_actions_commit_and_replay_physical_endpoints(self):
         import engine, random

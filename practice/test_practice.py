@@ -1,0 +1,176 @@
+"""The practice pitch: python3 -m unittest practice.test_practice
+
+Limits were set before the first run. Software behaviour only: how football-like the play is stands in RESULTS.md."""
+import ctypes as C, math, re, statistics, unittest
+import movement.stepping as steps
+from ball import BALL_RADIUS,BallState,forecast_ball
+from passing import XT
+from practice import lab
+
+LIMITS=dict(top=9.2,accel=6.,brake=7.8,turn_rate=math.radians(436),side_speed=5.8,back_speed=5.9,lateral_accel=6.4,turn_slow=1.5,brake_taper=.6)
+
+class SameLawsAsTheGame(unittest.TestCase):
+    def test_legs(self):
+        dt=1/120
+        for start,facing,target,watch in (((20,20,0,0),0.,(45,30),None),((20,20,7,0),0.,(10,24),None),((20,20,0,4),1.,(26,20),(40,34)),((50,30,5,5),.8,(48,20),(80,34))):
+            state,f=start,facing; s=(C.c_double*4)(*start); g=C.c_double(facing); l=lab.Limits(*[LIMITS[n] for n,_ in lab.Limits._fields_]); w=(C.c_double*2)(*watch) if watch else None
+            for n in range(480):
+                heading=math.atan2(target[1]-state[1],target[0]-state[0]) if state[:2]!=target else f
+                cue=steps.PlayerIntent(target,heading,0.,0.,watch=watch)
+                state,f,_=steps.step_reacting_player(state,f,cue,None,n*dt,dt,**LIMITS,falloff=2.,load=1.)
+                lab.lib().legs(s,C.byref(g),C.byref(l),*target,w,dt,1)
+                self.assertLess(math.dist(state[:2],s[:2]),.3,(start,target,n))
+
+    def test_ball(self):
+        # Until it lands: after that it runs up to 1.9 m short in 4 s here, for want of the spin a landing gives it.
+        for vx,vz,ticks in ((4.,0.,480),(12.,0.,480),(24.,0.,480),(17.,9.,200),(24.,6.,140)):
+            end=forecast_ball(BallState((20.,34.,BALL_RADIUS),(vx,0.,vz)),2*ticks).final; b=lab.Ball(20,34,BALL_RADIUS,vx,0,vz,vz==0)
+            lab.lib().ball_runs(C.byref(b),1/120,ticks)
+            self.assertLess(math.dist((b.x,b.y),end.position[:2]),.3 if vz==0 else 1.,(vx,vz))
+
+    def test_where_goals_come_from(self):
+        table=re.search(r'XT\[8\]\[12\] = \{(.*?)\};',(lab.HERE/'mind/worth.cpp').read_text(),re.S)[1]
+        self.assertEqual([float(v) for v in re.findall(r'[\d.]+(?=f)',table)],[v for row in XT for v in row])
+
+class OneMindEach(unittest.TestCase):
+    def test_the_mind_cannot_reach_the_real_pitch(self):
+        for path in (lab.HERE/'mind').iterdir():
+            for name in re.findall(r'#include "(.*?)"',path.read_text()): self.assertIn(name,('mind.hpp','guess.hpp','worth.hpp','sight.hpp'),path.name)
+
+    def test_he_does_not_know_where_everyone_is(self):
+        def wrong(**on):
+            F,T,E,c=lab.play(lab.side(level=75),lab.side(level=75),20,3,**on); out=[]
+            for t in T:
+                f=F[min(len(F)-1,round(t.t*10))]
+                for j in range(22):
+                    if j==t.who%11: continue
+                    k=(j+11)%22 if t.who>=11 else j; x,y=t.sees[2*j]/10,t.sees[2*j+1]/10
+                    if t.who>=11: x,y=105-x,68-y
+                    out.append(math.hypot(x-f.x[k],y-f.y[k]))
+            return sorted(out)
+        seen,all_seen=wrong(),wrong(sees_all=True)
+        self.assertGreater(seen[int(.9*len(seen))],1.5*all_seen[int(.9*len(all_seen))])
+
+class SeesThePointOfDefending(unittest.TestCase):
+    """True of any football, so only which way round, not how much. The man on the ball is at (70, 34), and his goal is at x = 105."""
+    ours=[(20,34),(50,10),(48,26),(48,42),(50,58),(58,16),(70,34),(58,52),(80,12),(82,30),(80,56)]
+    rest=[(102,34),(88,14),(90,28),(90,42),(88,54),(78,20),(78,48),(60,12),(58,34),(60,56)]
+    def worth(self,*man,rest=None): return lab.moment(self.ours,[*(rest or self.rest),man],6)
+    def test_nearer_is_more_pressure(self):
+        lost=[self.worth(70+d,34)[1] for d in (12,8,5,2)]; self.assertEqual(lost,sorted(lost)); self.assertGreater(lost[-1],2*lost[0])
+    def test_in_front_beats_behind(self): self.assertLess(self.worth(73,34)[0],self.worth(67,34)[0])
+    def test_delay_helps_most_when_mates_are_beaten(self):
+        beaten=[self.rest[0],*[(x-32,y) for x,y in self.rest[1:]]]; saves=lambda rest: self.worth(60,34,rest=rest)[0]-self.worth(73,34,rest=rest)[0]
+        self.assertGreater(saves(beaten),saves(self.rest))
+    def test_somebody_free_to_pass_to_makes_pressure_less_dangerous(self):
+        marked=iter(self.rest[1:]); alone=[(x,y) if n in (0,6) else (lambda q:(q[0]-1.,q[1]))(next(marked)) for n,(x,y) in enumerate(self.ours)]     # every mate has a man on him
+        self.assertLess(self.worth(72,34)[1],lab.moment(alone,[*self.rest,(72,34)],6)[1])
+
+class KnowsWhoseBallItIs(unittest.TestCase):
+    def test_a_man_running_with_the_ball_still_has_it_between_touches(self):
+        """Limit set after measuring .33 before the fix and .15 after it, on other seeds."""
+        loose=n=0
+        for seed in (7,8,9):
+            F,T,_,_=lab.play(lab.side(level=75),lab.side(level=75),30,seed)
+            for t in T:
+                k=int(t.t*10+1e-3); h=F[k].holder
+                if k>20 and h%11 and h>=0 and h//11!=t.who//11 and all(F[k-q].holder==h for q in range(6)): n+=1; loose+=t.holder<0
+        self.assertGreater(n,200); self.assertLess(loose/n,.25)
+
+class CoversForAMate(unittest.TestCase):
+    def test_the_gap_a_centre_back_leaves_is_partly_filled(self):
+        """Universal, so only which way: nothing tells anyone to cover, yet the men either side of him close in. 22 m to about 13 in 32 runs; real sides about 12."""
+        from practice.experiments import _cover
+        runs=[_cover(s,20.,46) for s in range(101,109)]; self.assertLess(sum(r[2] for r in runs)/8,sum(r[0] for r in runs)/8-3)
+
+class SeesLikeAMan(unittest.TestCase):
+    """Universal, so only which way round. Nobody has moved far yet: he is mate 6 at (40, 34), and the ball is at (60, 34)."""
+    def thought(self,theirs,seconds=.6,who=6,off=(),**rated):
+        ours=[(5,34),(25,10),(25,26),(25,42),(25,58),(38,14),(40,34),(38,54),(62,12),(62,34),(62,56)]; r=lab.Run(lab.side(level=75,**rated),lab.side(level=75),4,lab.start([*ours,*theirs],(60,34),9),changes=[lab.change(0,'off',i) for i in off]).go(seconds+.6); return r.inside(who,seconds).notes
+    far=[(100,34),(90,10),(90,26),(90,42),(90,58),(80,14),(80,30),(80,54),(75,8),(75,60),(55,60)]
+    def test_he_cannot_see_through_a_man(self):
+        """In ordinary play: of the men 10 to 30 m in front of him, he takes in fewer of those with somebody right in the way."""
+        got={True:[],False:[]}; runs=[lab.Run(lab.side(level=75),lab.side(level=75),s).go(3.5) for s in range(40)]
+        for r,t in [(r,t) for r in runs for t in r.told()[1] if 2<t.t<3.2]:
+            if t.who%11==0: continue
+            n=r.inside(t.who,t.t).notes; me=t.who%11; X,Y=n.x[me],n.y[me]; gaze=math.atan2(n.look_y-Y,n.look_x-X); men=[(math.hypot(n.x[j]-X,n.y[j]-Y),math.atan2(n.y[j]-Y,n.x[j]-X),j) for j in range(22) if j!=me]
+            for d,way,j in men:
+                if not 10<d<30 or abs(math.remainder(way-gaze,math.tau))>.6: continue
+                aside=min([abs(math.remainder(w-way,math.tau))*q for q,w,_ in men if q<d-1],default=9)
+                if aside<.2 or aside>1.5: got[aside<.2].append(n.sight[j]==3)
+        self.assertGreater(len(got[True]),100); self.assertLess(sum(got[True])/len(got[True]),.8*sum(got[False])/len(got[False]))
+    def test_what_is_behind_him_he_knows_less_well(self):
+        n=self.thought([*self.far[:9],(32,34),(48,34)],2.); self.assertGreater(n.unsure[20],n.unsure[21])
+    def test_the_more_there_is_to_follow_the_less_he_gets_of_each(self):
+        out=lambda **q: sum(self.thought(self.far,s,**q).unsure[21] for s in (1.5,2,2.5,3)); self.assertGreater(out(),out(off=[1,2,3,4,5,7,8,10,*range(12,21)]))
+    def test_what_he_can_take_in(self):
+        """One effect for each: vision always, composure only with somebody close."""
+        near=[*self.far[:10],(41.5,34)]; can=lambda theirs,**q: self.thought(theirs,.3,**q).takes_in
+        self.assertGreater(can(self.far,vision=95),can(self.far,vision=40)); self.assertGreater(can(near,composure=95),can(near,composure=40)); self.assertAlmostEqual(can(self.far,composure=95),can(self.far,composure=40),5); self.assertGreater(can(self.far),can(near))
+    def test_his_mind_comes_and_goes(self):
+        """Universal, so only which way round. The worse he concentrates the more he loses; it goes in spells, not from one look to the next; and being worn out makes it worse."""
+        def lost(c,tired=0.): return [[r.inside(i,at).notes.wandered for at in (3,3.6)] for s in range(5) for r in [lab.Run(lab.side(level=75,concentration=c),lab.side(level=75),s,lab.start(tired=tired)).go(5)] for i in range(1,11)]
+        mean=lambda q: statistics.mean(a for a,_ in q); poor=lost(20); self.assertGreater(mean(poor),mean(lost(90))); self.assertGreater(mean(lost(20,1.)),mean(poor))
+        self.assertLess(statistics.mean(abs(b-a) for a,b in poor),statistics.mean(abs(a-b) for (a,_),(_,b) in zip(poor,poor[1:])))
+    def test_somebody_about_to_take_it_off_him_is_on_his_mind(self):
+        """Universal, so only which way round: on the ball with nobody to pass to, the same opponent counts for more the nearer he is."""
+        for x,y in ((1.5,2),(2,-1.5),(-2,1)):
+            close,off=[self.thought([*self.far[:9],(62+k*x,34+k*y),(100,60)],.3,who=9,off=[*range(1,9),10]).matters[20] for k in (1,5)]; self.assertGreater(close,off,(x,y))
+    def test_looking_round_is_no_timer(self):
+        F,_,_,_=lab.play(lab.side(level=75),lab.side(level=75),20,5); gaps=[]; turn=lambda a,b: abs(math.remainder((b-a)/127*math.pi,math.tau))
+        for i in (3,6,7,14,17): swings=[k for k in range(1,len(F)) if turn(F[k-1].gaze[i],F[k].gaze[i])>.35]; gaps+=[b-a for a,b in zip(swings,swings[1:])]
+        self.assertGreater(len(gaps),20); self.assertGreater(statistics.pstdev(gaps),.5*statistics.mean(gaps))
+
+class LeavesHisPlaceWhenItCanBeSpared(unittest.TestCase):
+    def test_holding_the_ball_up_makes_the_gap_behind_him_cheaper(self):
+        """Universal, so only which way round: a centre back out of his place costs less with a mate in front of the man on the ball, because everyone then has time to fill in.
+        It used to compare two of one player's options from one start; over 24 starts that came out right half the time, before and after the change it was written for, so it showed nothing."""
+        s=SeesThePointOfDefending()
+        for back in (2,3):
+            for gone in ((60,34),(62,8)):
+                left=[gone if i==back else p for i,p in enumerate(s.rest)]; costs=lambda x: s.worth(x,34,rest=left)[0]-s.worth(x,34)[0]; self.assertLess(costs(73),costs(60),(back,gone))
+
+class TriesThingsOutCleanly(unittest.TestCase):
+    def test_a_moment_is_put_back_exactly(self):
+        puts_back=lab.lib().puts_back; puts_back.restype=C.c_bool
+        v=[q for n,(x,y) in enumerate([*SeesThePointOfDefending.ours,*SeesThePointOfDefending.rest,(73,34)]) for q in (x,y,n%3-1.,n%4-2.)]; scene=(C.c_float*88)(*v)
+        for who in range(22):
+            if who!=6: self.assertTrue(puts_back(scene,6,who,C.c_float(60),C.c_float(20)),who)
+
+class SameSeedSameGame(unittest.TestCase):
+    def test_repeats(self):
+        a,b=(lab.play(lab.side('Omnitrix'),lab.side('Omnitrix','counter'),20,7) for _ in range(2))
+        def told(r): return [(e.t,e.what,e.who,e.x,e.y) for e in r[2]],[(q.bx,q.by,*q.x,*q.y) for q in r[0]],[(t.t,t.who,t.chose.x,t.chose.worth) for t in r[1]]
+        self.assertEqual(told(a),told(b))
+        other=lab.play(lab.side('Omnitrix'),lab.side('Omnitrix','counter'),20,8); self.assertNotEqual(told(a),told(other))
+
+def told(r): return [(q.t,q.bx,q.by,q.holder,*q.x,*q.y,*q.tired) for q in r[0]],[(t.t,t.who,t.chose.kind,t.chose.x,t.chose.worth) for t in r[1]],[(e.t,e.what,e.who) for e in r[2]]
+class ChangedWhileItRuns(unittest.TestCase):
+    """What the sandbox's controls do, on the C++ itself."""
+    @classmethod
+    def setUpClass(cls): cls.sides=lab.side(),lab.side('Titans'); cls.plain=told(lab.play(*cls.sides,10,3))
+    def after(self,*changes): return told(lab.play(*self.sides,10,3,changes=changes))
+    def test_stopping_and_looking_inside_alter_nothing(self):
+        r=lab.Run(*self.sides,3).go(4); [r.inside(who,2.) for who in (0,9,20)]; self.assertEqual(told(r.go(10).told()),self.plain)
+    def test_going_back_is_the_same_as_having_planned_it(self):
+        changes=[lab.change(4.1,'off',14),lab.change(6.3,'place',5,60,30),lab.change(7,'tired',3,.9),lab.change(8,'on',14,52,1)]
+        r=lab.Run(*self.sides,3).go(10); self.assertEqual(told(r.edit(changes).go(10).told()),self.after(*changes)); self.assertEqual(told(r.edit([]).go(10).told()),self.plain)
+    def test_only_what_was_changed_changes_at_that_moment(self):
+        slow=lab.side(); slow.who[9].pace=.05
+        for change in (lab.change(5,'place',5,60,30),lab.change(5,'tired',5,.9),lab.change(5,'sides',sides=(slow,self.sides[1])),lab.change(5,'off',5),lab.change(5,'give',5)):
+            F,_,_=self.after(change); self.assertEqual(F[:50],self.plain[0][:50]); self.assertNotEqual(F[50:],self.plain[0][50:])
+            # Everybody else runs on just as he was going: a tenth of a second later nobody is anywhere else.
+            for i in range(22):
+                if i!=5: self.assertLess(math.hypot(F[51][4+i]-self.plain[0][51][4+i],F[51][26+i]-self.plain[0][51][26+i]),.06,(change.what,i))
+    def test_a_man_sent_off_is_gone_until_he_comes_back(self):
+        F,T,E=self.after(lab.change(3,'off',14),lab.change(7,'on',14,52,1)); away=lambda t: 3<=t<7-1e-6
+        self.assertTrue(all((q[4+14]==-999)==away(q[0]+1e-4) for q in F)); self.assertFalse([t for t in T if t[1]==14 and away(t[0])]); self.assertFalse([e for e in E if e[2]==14 and 3.01<e[0]<7]); self.assertTrue([t for t in T if t[1]==14 and t[0]>7])
+    def test_it_plays_on_with_few_men(self):
+        for gone in ([0],[0,11],[*range(2,11)],[0,*range(2,11),*range(13,22)]):
+            F,_,_=self.after(*(lab.change(1,'off',i) for i in gone)); self.assertTrue(all(math.isfinite(v) for v in F[-1])); self.assertEqual(sum(v==-999 for v in F[-1][4:26]),len(gone))
+    def test_what_is_written_down_is_what_he_thought(self):
+        r=lab.Run(*self.sides,3).go(10)
+        for t in r.told()[1][50:400:23]:
+            q=r.inside(t.who,t.t); o=q.notes.options[q.notes.chosen]; self.assertAlmostEqual(q.t,t.t,5); self.assertEqual((o.kind,o.x,o.y,q.notes.holder),(t.chose.kind,t.chose.x,t.chose.y,t.holder))
+
+if __name__=='__main__': unittest.main()

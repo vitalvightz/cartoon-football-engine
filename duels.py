@@ -11,6 +11,8 @@ def aerial_duel(contest_foul, aerial_rng, stats, minute, aerial_events, x,y,cont
     loser=y if winner==x else x
     stats[x]['aerial_attempts']+=1; stats[y]['aerial_attempts']+=1
     stats[winner]['aerials']+=1
+    stats[x]['aerial_duels']+=1; stats[y]['aerial_duels']+=1
+    stats[winner]['aerial_duels_won']+=1
     event=dict(minute=minute,winner=winner,loser=loser,context=context)
     aerial_events.append(event)
     return winner,event
@@ -22,10 +24,11 @@ def tackle_adjust(eff, k,attacker,kind):
 def ground_duel(stats, minute, tackle_events, k,attacker,kind,outcome):
     st=stats[k]; st['ground_duels']+=1; stats[attacker]['ground_duels']+=1
     if outcome in ('won','lost','missed','foul'): st['tackle_attempts']+=1
-    if outcome in ('won','lost'): st['tackle_contacts']+=1
+    if outcome in ('won','lost'): st['tackle_contacts']+=1; st['tackles_total']+=1
     if outcome=='won': st['tackles']+=1; st['ground_duels_won']+=1
     elif outcome=='lost': st['tackles_lost']+=1; stats[attacker]['ground_duels_won']+=1
-    elif outcome in ('missed','foul'): st['missed_tackles']+=1; stats[attacker]['ground_duels_won']+=1
+    elif outcome=='missed': st['missed_tackles']+=1; stats[attacker]['ground_duels_won']+=1
+    elif outcome=='foul': stats[attacker]['ground_duels_won']+=1
     elif outcome=='contained': st['containments']+=1; st['ground_duels_won']+=1
     else: stats[attacker]['ground_duels_won']+=1
     tackle_events.append(dict(minute=minute,defender=k,attacker=attacker,technique=kind,outcome=outcome))

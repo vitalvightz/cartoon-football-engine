@@ -1,0 +1,391 @@
+# Layer 2 on the practice pitch: results
+
+## Eighth version (newest): looking round against watching the danger
+
+24 December 2026. Four questions about the seventh version, each answered by changing one thing at a time.
+
+**1. New information against danger.** He used to count only what a look would tell him, never what he would miss meanwhile. So with the ball at his feet, a mate 15 m off could draw his eyes from a man about to tackle him.
+Now he weighs both, and on the ball a man counts more the sooner he could take it off him. Off the ball, men he could pass to count only as far as the ball is likely to come to him next.
+
+**2. Why do forwards look round most?** Two causes. One was ours: every player was told that everybody where goals come from matters, and the striker stands among them. That is fixed: in open play he now looks round as often as a midfielder (.25 and .25 a second; before, .48 against .39).
+The other is his place: he faces his own goal to see the ball, so most players are out of his view. **In the last 10 s before he gets the ball he still looks round most (.58 against .43), and real forwards least.** Not solved.
+Jordet's authors suggest a close defender is felt, not seen, and that a look away with a man on your back is a risk. Ours feel only a man within 1.5 m, and don't yet know a bad touch is likelier if they looked away. We added nothing special for strikers.
+
+**3. Why did concentration do nothing?** It only counted when tired, and "worn out" is only .2 on the scale it was multiplied by. Now a player's mind wanders and comes back, over about 10 s, and concentration is how much that costs him.
+
+| Wrong about where a man is, m | Concentration 5 | 95 |
+|---|---|---|
+| Fresh | 1.87 | 1.73 |
+| Worn out | 1.96 | 1.62 |
+
+A third or more of his attention is gone 29% of the time at 5, 13% at 50, never at 75 (38, 23 and 11% worn out).
+
+**4. Why do fewer passes come off?** One thing made as good as can be at a time, for both sides, 96 runs each, all ±.03:
+
+| | Passes that come off |
+|---|---|
+| As they are | .73 |
+| **See everything** | **.85** |
+| Anticipation 99 | .75 |
+| First touch 99 | .72 |
+| Decision 99 | .72 |
+| Vision, composure and concentration 99 | .71 |
+| Passing 99 | .71 (as good along the ground, but he tries twice as many in the air) |
+
+So it is **what they know, not how they kick, and we can't show it is how they choose**. They expect .72 of their passes to come off, and .74 do, so they judge the risk fairly.
+The passes that get cut out are cut out by men they had lost track of: a third to a half of those men had not been seen properly for over 2 s, against 1 to 10% for passes that came off.
+Real players manage .78 with human eyes, so ours still miss something real ones have. The best guess is reading where an unseen man will be, which is layer 7 (anticipation). We did not sharpen their eyes to hide it.
+
+**Looking round now** (`python3 -m practice.experiments seeing`), counted the way Jordet did. The seventh version's own table, further down, counted it another way, so its figures differ from the ones here.
+
+| | Real | Seventh | **Eighth** |
+|---|---|---|---|
+| Looks away, last 10 s before getting the ball | .44 a second | .51 | .45 |
+| How long each lasts | .40 s | .50 s | .62 s, **worse** |
+| Centre-backs, wingers | about level | .57, .53 | .48, .44 |
+| Full-backs | few | .39 | .36 |
+| Central midfield | most | .54 | .48 |
+| Striker | fewest | .66 | .58, **still wrong** |
+| Opponent within 1 m | fewest | .55 | .43, but only 14 cases: can't say |
+
+**Is the football worse for it?** 120 runs each, same seeds:
+
+| | Real | Sixth | Seventh | **Eighth** |
+|---|---|---|---|---|
+| Distance from real football | | .365 | .368 | .361, no different |
+| Passes that come off | .78 | .76 | .71 | .71 |
+| Passes | 680 | 489 | 441 | 432 |
+| Forward carries over 25 m, a side an hour | 4.9 | 5.6 | 7.1 | 10.0, **worse** |
+| Goals | 2.1 | 8.9 | 7.5 | 8.4 |
+| Got it behind the defence | 16 | 29 | 24 | 22 |
+| Beaten | 13 | 32 | 32 | 30 |
+| Defenders goal side, ball 20 to 45 m out | 5.5 | 3.7 | 3.7 | 3.9 |
+
+Cost: no more than before (.40 against .43 ms a thought). Of the six defending checks, five still fail.
+
+**What went wrong on the way.** The first try let more men get beaten (41 against 32), because defenders watched the ball less closely when near it. To win it you need to know exactly where it is, as you do to play it.
+
+## Seventh version: what each player really knows
+
+24 December 2026. Players used to be handed fairly good positions, looked round on a timer and saw through each other. Now each has his own doubt about everyone, and looks where the doubt that matters would shrink most.
+How it works, and which parts are only estimates: `docs/PLAYER_INTELLIGENCE_PERCEPTION.md`.
+
+**Looking round comes out by itself** (`python3 -m practice.experiments seeing`). Real figures: Jordet 2020, Aksum 2021.
+
+| | Real | Ours |
+|---|---|---|
+| Looks away, last 10 s before getting the ball | .44 a second | .52 |
+| How long each lasts | .40 s | .56 s |
+| Longer while the pass is on its way than while a mate has it | .44 against .35 s | .63 against .35 s |
+| Opponent within 1 m, against nobody within 4 m | fewer | **more: .70 against .50, wrong** |
+| Forwards, against midfield and centre-backs | fewest | **more: .62 against .54, wrong** |
+
+Only the first line had a number set by it. The rest are free.
+
+**How wrong they are about where a man is:** 1.7 m usually, and one time in ten over 5.9. Within 12 m of the ball 1.1, over 30 m from it 2.7. It was 1.3 and 4.3 in the sixth version. Nobody has measured this in real players, so there is nothing to compare it with.
+Vision 40 against 95: 1.85 against 1.65 m. **Concentration hardly shows (1.60 against 1.61, worn out).**
+
+**Is the football worse for it?** 120 runs each, same seeds:
+
+| | Real | Sixth | **Seventh** |
+|---|---|---|---|
+| Distance from real football | | .365 | .368, no different |
+| Passes that come off | .78 | .76 | .71, **worse** |
+| Passes | 680 | 489 | 441, **worse** |
+| Forward carries over 25 m, a side an hour | 4.9 | 5.6 | 7.1, **worse** |
+| Goals | 2.1 | 8.9 | 7.5 |
+| Got it behind the defence | 16 | 29 | 24 |
+| Km a man | 13.4 | 13.7 | 13.1 |
+| Km over 20 km/h | 1.4 | 2.6 | 2.4 |
+| Nearest defender, defenders goal side | 5.7, 5.5 | 6.9, 3.7 | 7.1, 3.7 |
+
+Cost: no more than before (.49 against .50 ms a thought, timed one after the other).
+
+**What went wrong on the way.** The first try was much worse (.389; passes .68, men beaten 45 against 32).
+- He picked from about 40 options with shaky positions as if they were certain, so the winner was often just the biggest mistake. Now his doubt goes into how sure he is of each race.
+- The man on the ball didn't look at the men his choice hung on. Now they matter to him.
+- Speeds far away were too shaky; the eye judges speed on its own, about as well anywhere.
+
+**One old test was wrong.** "Holding the ball up makes the gap behind him cheaper" came out right half the time over 24 starts, in the sixth version too: it passed by luck. It now tests the judgement itself.
+
+**Still wrong:** the two lines above marked wrong, concentration doing next to nothing, and passes: the man on the ball still misses more than a real one.
+
+## Sixth version: goal side, covering and balls in behind
+
+24 December 2026. The question: do defenders understand the danger of an opponent getting between them and their goal?
+
+**Mostly yes. They were heading for the wrong place.** Each brain carries where the side belongs for where the ball is. That line was fitted to every moment of real matches, most of them with men still running back. So ours took
+being late for being right. While the ball hardly moves, real sides settle at .60 m up for each metre of the ball's, plus 8 (`real.settles`; .60 on four matches, .59 on the three kept aside). It was .46 and 17.7.
+
+| Ball 5 s in one spot, 35 m out | Real | Before |
+|---|---|---|
+| Middle of the side, against the old line | 4.6 m deeper | 2.4 m higher |
+| Men goal side | 7.7 | 4.9 |
+
+**What was looked at and cleared**
+
+| Suspect | What was found |
+|---|---|
+| Reaction | On a fast attack ours turn and run back as soon, and as fast, as real sides. They start 3.5 m higher |
+| Dropping off before the pass | Back four 18.6 m behind the ball; real 18.7 |
+| Judging a ball in behind | Players gave ground balls .41 and .43 came off; lofted .24 and .28 |
+| The keeper | Gets 38% of balls in behind down the middle; real 36% |
+| Shape before the pass | Gaps, width and distance to the forwards within about 3 m of real |
+
+**Whose ball is it?** The 3 m guess is gone. It is still his if he would be first to it again, by how he, everyone else and the ball are moving. On 27,385 loose moments of real matches (the next man to touch it is the answer):
+
+| Rule | Right | Of his own balls, how many it finds |
+|---|---|---|
+| Nothing over 1.4 m is his | 86.2% | 0 |
+| Within 3 m, and moving much as he does | 96.1% | 85% |
+| **First to it** | **97.7%** | 90% |
+
+It left play about the same. It is kept because it is truer and drops a guess.
+
+**Covering works already; the test was wrong.** It started the side 12 m or so too deep, so everyone was busy stepping up. Put where real sides settle, with a centre-back 22 m up the pitch, the gap either side of him closes from 22 to 13 m (ball 46 m out)
+and to 18 m (ball 62 m out). The brain before this one did it too. Real gaps are 12 to 13 m with him 5 m or more up. What is missing is the other half: real centre-backs are 5 m or more out of line 11% of the time, ours 1%.
+
+160 runs each, in two sets of 80. The second set was used for nothing before:
+
+| | Real | Fifth | **Sixth** |
+|---|---|---|---|
+| Distance from real football | | .398, .396 | **.375, .354** |
+| Got it behind the defence | 16 | 42, 41 | **28, 26** |
+| Defenders goal side, ball 20-45 m out | 5.5 | 2.8, 2.6 | **3.7, 3.7** |
+| Nearest defender, m | 5.7 | 7.6, 7.5 | 6.8, 6.8 |
+| Passes | 680 | 465, 457 | 480, 519 |
+| Km a man | 13.4 | 12.9, 13.0 | 13.8, 13.8 |
+| Goals | 2.1 | 9.7, 11.9 | 8.7, 8.3 |
+| Wide and long without the ball, m | 37, 33 | 34, 32 | 34, 32 |
+| Shots | 20 | 48, 50 | 64, 53, **worse** |
+| Km over 20 km/h | 1.4 | 2.1, 2.2 | 2.7, 2.6, **worse** |
+| Men beaten | 13 | 26, 28 | 34, 35, **worse** |
+
+Cost: no more than before (.49 against .55 ms a thought, timed one after the other).
+
+**Tried and left out**
+- **The same correction with the ball.** Offsides went from 6 to 20.
+- **Packing tighter near goal,** as real sides do (8.5 m of spread, not 10.5): .387 against .363 without it.
+- **Seeing himself as far ahead as everyone else.** While a ball is on its way he pictures the others at its landing and himself only 2.4 s on. That is a real fault. Mending it alone brought more running (13.9 km against 12.8) and nobody goal side. To come back to.
+- **A man chasing from the wrong side is worth less than one already goal side.** The brain counts both the same. In real matches it is like being about .6 s further away, on the three matches kept aside too. Adding it gave .382 against .375. True, but not what holds them back.
+
+**Still wrong.** All six defending checks fail (64 runs): 3.3 men goal side against 5.3 at least. Covering passes. Twice as many attacks as in real football arrive at a rush: with the ball 20 to 35 m out it was coming fast 49% of the time in the fifth version, real 29%.
+That, and centre-backs who never step out, are the next things to look at.
+
+## Fifth version: why the man on the ball was left alone
+
+24 December 2026. Asked with the mind inspector and one change at a time, same seeds. 5.7 m was only looked at afterwards; nothing was set by it.
+
+**The 10 m was two things.** Defenders always stand further off when the ball is far from their goal. Ours spent 40 to 47% of the time with the ball in the other side's last 25 m; real sides 13%. With the real mix of places
+the gap was 7.1 m, not 10. The rest: ours closed at 4 to 6 km/h, real ones at 8 to 10.
+
+**What it was not** (10 runs each)
+
+| Suspect | Test | Nearest, m | Closing, km/h |
+|---|---|---|---|
+| | as it was | 9.2 | 5.8 |
+| Not seeing properly | perfect sight | 10.7 | 3.9 |
+| Running is dear | running free | 9.2 | 5.9 |
+| Looks too short a time ahead | 3.6 s, not 2.4 | 10.5 | 4.3 |
+| Every place counts the same | weighed by danger | 9.6 | 6.2 |
+| Can only picture a sprint | a jog as well | 9.6 | 4.6 |
+| Manager's orders | pressing at full | 7.1 | 7.5 |
+| **Leaving his place is dear** | half price | **7.3** | **8.4** |
+
+Taking that price away altogether pulls the side apart (55 m long, real 33). So it stands for something real, but in the wrong place.
+
+**The cause: he didn't know that holding the ball up buys time.** In seven real matches (28,578 moments, a fraction of a second apart, so far fewer independent ones):
+- With a man within 3 m the attack was worth less some seconds later than with the nearest 6 to 10 m off, in every part of the pitch. That includes whatever he left behind him. It is a link, not proof.
+- The man nearest the ball is 9 m from his usual place on average. Per unit of the brain's own measure that costs .07 ± .30 goals per 100 after 10 s. The brain charged up to 2.9.
+
+**Two changes to what he understands.** No price, weight or distance was changed.
+1. So far as he gets in front of the man with the ball, the gap behind him costs less, since everyone has time to fill it. It uses the chance of being in front that the brain already works out.
+2. A man running with the ball still has it between touches. Before, defenders took it for loose a third of the time an opponent had had it for over half a second. Now 15%. (3 m is an estimate.)
+
+80 runs each, the same fresh seeds as every version:
+
+| | Real | Fourth | First change | **Both** |
+|---|---|---|---|---|
+| Distance from real football | | .418 | .399 | **.398** |
+| Nearest defender, m | 5.7 | 10.0 | 7.4 | 7.6 |
+| Passes | 680 | 360 | 463 | 465 |
+| Km a man | 13.4 | 11.5 | 13.1 | 12.9 |
+| Ball comes on with a man in front, km/h | 1.3 | 6.9 | 3.9 | 2.5 |
+| Runs of over 25 m with the ball, an hour | 4.9 | 7.0 | 7.4 | 4.1 |
+| Wide and long without the ball, m | 37, 33 | 34, 31 | 34, 32 | 34, 32 |
+| Wide and long with the ball, m | 46, 36 | 43, 36 | 43, 35 | 43, 35 |
+| Shots | 20 | 42 | 50 | **48, no better** |
+| Got it behind the defence | 16 | 32 | 40 | **42, worse** |
+| Defenders goal side, ball 20-45 m out | 5.5 | 2.6 | 2.7 | 2.8 |
+
+The two halves of the seeds differ by about as much as the whole gain in the score, so the score alone proves little. The measures of pressing moved clearly. Cost: the same (.37 against .38 ms a thought).
+
+**Still wrong.** Five of the six defending checks fail (64 runs); how fast the ball comes on with nobody in front now passes, 10.2 km/h, real 8.4 to 12.1. The covering check fails too (run on the first change only). Too few men stay goal side, and more balls now get in behind. The ball also still spends too long deep.
+
+## Fewer men (a first look, not a benchmark)
+
+Two equal sides (75, 4-3-3), 24 minutes of play for each row, the same seeds. Home kicks off every time.
+
+| Home plays without | Home has the ball | Away shots a minute | Home shots a minute |
+|---|---|---|---|
+| nobody | 66% | .54 | .12 |
+| a forward | 71% | .17 | .08 |
+| a defender | 65% | .50 | .29 |
+| a defender, a midfielder and a forward | 62% | .96 | .08 |
+
+Three men short clearly hurts. One man short does not show in a sample this small, and the row without a forward even looks better than eleven men. Real sides with ten men do worse, so this needs a larger test before it is trusted.
+
+## Fourth version: better than the last two, still not finished
+
+80 runs of two minutes for each version, same fresh seeds (200001 on), nothing set by them. Everything counted per 90 minutes of **live** play. The older tables below counted dead time
+too, so their passes, shots and goals are too low: use this table instead. The distance is over 36 measures, not the 22 used below, so don't compare the two scores.
+
+| | Real | First | Second | Third | **Fourth** |
+|---|---|---|---|---|---|
+| Distance from real football (lower is closer) | | .400 | .491 | .474 | **.418** |
+| Goals a side | 2.1 | 10.9 | 17.4 | 11.0 | 8.7 |
+| Shots | 20 | 37 | 71 | 43 | 42 |
+| Got it behind the defence | 16 | 5 | 65 | 48 | 32 |
+| Out of play | 45 | 39 | 128 | 171 | 67 |
+| Men beaten | 13 | 105 | 62 | 49 | 27 |
+| Passes | 680 | 701 | 588 | 556 | **360, worse** |
+| Passes that come off | .78 | .77 | .75 | .67 | .72 |
+| Nearest defender to the ball, m | 5.7 | 5.0 | 6.4 | 7.1 | **10.0, worse** |
+| Seconds on the ball | 1.6 | 1.5 | 2.2 | 2.3 | **2.7, worse** |
+
+The two halves of the seeds gave the fourth .38 and .46, so small gaps in the score mean little. The first version still scores as well. **All six defending checks fail**, and covering still does.
+
+**Is missing cover the cause? Mostly not.** In a controlled test some players were moved like puppets (32 runs of the third version, same seeds). Forcing a presser and a covering man gave more shots (35 against
+27) and fewer men goal side late in an attack (1.3 against 2.1, real 5.5). So the older guess below, that a covering mate is the likely answer, is wrong as the main cause.
+
+- **Too few passes:** nobody closes the man on the ball, so he keeps it. Forcing one presser took passes from 394 to 552, two to 640 (24 to 32 runs).
+- **Too many goals:** nine in ten shots are from inside 17 m, with fewer than one defender goal side on average (126 shots). The chances are too good.
+- **Open:** closing a man down is now worth about what it is in real matches, but he thinks leaving his place and running cost as much. Those two costs are guesses. Lowering them brings
+  pressing and passes back, and opens the space behind. They were left alone, because setting them by the statistics would be tuning, not understanding.
+
+**New in the brain:** beaten men run back while the ball travels (measured, 3,247 real passes); a ball winner needs time to settle (fitted); a free team-mate makes pressure less dangerous (fitted, checked
+on three matches kept aside); runs are timed to stay onside; the man on the ball leaves room to stop before the line; a man who has been beaten is left behind (estimate).
+
+**Cost:** .37 ms a thought against .35 for the second version, about 5% more on a noisy machine and inside the 10% limit. The speed-up gives exactly the same football.
+
+# Older results: the third version
+
+24 December 2026, third version. Two sides of eleven, 4-3-3, everyone rated 75, unless a row says otherwise. Simple bodies, so this is **evidence
+about thinking, not proof about the finished game**. ± is twice the standard error. Shots, goals and km are scaled to 90 minutes with the ball always in play.
+
+## The short version
+
+**Defending is better, not fixed, and the pitch as a whole is no nearer real football than before.** With new defending knowledge in the brain (delay, pressure, not diving in; see 2.2 in
+`docs/PLAYER_INTELLIGENCE_2_TEAM.md`) there are a third to a half fewer shots. But **five of the six defending checks still fail**, and passing got slightly worse.
+
+One overall score of the distance from real football (lower is closer), 32 runs of two minutes each, on seeds no version was set by:
+
+| Seeds from | First version | Second | This, the third |
+|---|---|---|---|
+| 180001 | .308 | .314 | .353 |
+| 190001 | .287 | .360 | .336 |
+
+One better, one worse than the second: no clear change. The first still scores best. The score is a plain average over 22 measures, chosen by hand, and a game that
+has stalled can score well, so it is a guide only. The versions are commits `0b16ddd` and `ccf8458`, and this one.
+
+## The defending checks
+
+The ranges are the lowest and highest of seven real matches, written in `experiments.py` before the final run. 64 runs on fresh seeds.
+
+| | Real | Second version | This version | |
+|---|---|---|---|---|
+| Nearest defender is goal side of the ball | .77 to .85 | .56 | .61 ±.04 | **no** |
+| Somebody within 5 m in front, ball 15 to 35 m out | .54 to .61 | .26 | .25 ±.04 | **no** |
+| Ball comes on with somebody in front, km/h | .4 to 3.3 | 10.5 | 6.7 ±5.0 | **no** |
+| Ball comes on with nobody in front, km/h | 8.4 to 12.1 | 13.8 | 8.9 ±2.2 | yes |
+| Defenders goal side, ball 20 to 45 m out | 5.3 to 5.9 | 3.0 | 3.0 ±.3 | **no** |
+| The same, 6 s and more after losing it | 4.9 to 6.2 | 1.9 | 2.4 ±.1 | **no** |
+
+## Beside real football
+
+Real: seven German first and second division matches (`real.py`). 96 fresh runs of each version, same seeds.
+
+| | Real | Second version | This version |
+|---|---|---|---|
+| **Closer now** | | | |
+| Shots / goals a side | 20 / 2.1 | 51 / 10.3 | 27 / 6.6 |
+| Men beaten (real: 13) | | 51 | 38 |
+| Wide with the ball, m | 46.0 | 42.0 | 42.9 |
+| Back line, ball in the middle third, m | 36.0 | 39.8 | 38.6 |
+| **Further away now** | | | |
+| Passes a side | 680 | 501 | 439 |
+| Passes that come off | .78 | .72 | .70 |
+| Nearest defender to the ball, m | 5.7 | 6.1 | 7.9 |
+| Changes of side an hour | 268 | 230 | 195 |
+| Long without the ball, m | 32.7 | 33.0 | 31.6 |
+| **About the same, still wrong** | | | |
+| Km over 20 km/h | 1.45 | 2.6 | 2.6 |
+| Carries over 25 m, an hour | 4.9 | 12.1 | 10.2 |
+
+**The shape rows are not proof.** The places players are told to aim for were set from these same seven matches. With the ball they were made a little wider than real lines are.
+
+## What was wrong with the defending, and what still is
+
+- **Fixed: the pull of a man's place grew with the danger,** so when he was needed most he was held hardest. My mistake in the second version. Now it is priced by an ordinary attack.
+- **Fixed: a lunge was judged over a shorter time than a run,** so diving in looked cheap.
+- **Fixed: standing in front of a man, or closing him, was worth almost nothing** to a defender. Both are now worth what they did in real matches.
+- **Open: the man on the ball is still free too often.** Turning down the pull of his place makes the nearest man close him at a real speed, but the shape goes.
+  The likely answer is a mate who covers behind him (3.1). Not proved.
+
+## The experiments
+
+What each should show was written in `experiments.py` before it ran, and has not been changed.
+
+| Expected | Came out | |
+|---|---|---|
+| Slides over .2 m for each metre of the ball | .30 (real .41) | yes |
+| No drift, turning or stretching in ten minutes | turned 0 then .3 degrees, size 1.13 and 1.13, likeness .97 and .98 | yes |
+| 27 to 41 m long without the ball | 32.3 ±.9 | yes |
+| Higher dial, higher back line | 35.8, 38.6, 43.0 m (±2 to 3) | yes, but high even for a deep block |
+| All-out highest and widest | 44.1 m and 44.8 m wide, against 41.6 and 43.9 for keep-ball | yes, within the noise |
+| Counter defends deepest | 34.4 ±2.5 against 39.9 for balanced | yes |
+| Keep-ball passes most and shortest | 462 passes; all-out 505 | **no** |
+| Fewest shots against a deep block | 35, 33, 32 (±13 to 19) from deep to high | **no** clear difference |
+| About 40 m wide without the ball, 52 with | 36 and 41. Real is 37 and 46, so the expectation was too wide | **no** |
+| Covering: neighbours close the gap by over 1 m | 22.3 ±.4 with him gone, 22.3 ±.5 with him there | **no** |
+| Runs go away from the ball, more when a marker will follow | .27 ±.03 with that belief, .32 ±.03 without | **no** |
+| Markers are pulled along | .44 ±.06 of the way | yes |
+| Seeing everything helps | passes .74 ±.06 against .64 ±.06 | probably, inside the noise |
+| Losing your voice hurts | .65 against .64 | **no** |
+| Tired sides cover less ground, slide less, keep shape worse | 12.2 km against 15.0; the rest the same | partly |
+| A new system spoils the shape | 41 m wide against 36, 38 m long against 32 | yes |
+| Better players keep it more, win it back sooner, score more | 85s: 51 shots against 15, passes .72 against .64; the ball .48; back in 14.1 s against 13.7 | partly |
+| Equal sides share the ball | .50 ±.04 | yes |
+| About 12 shots and 1.4 goals a side | **38 ±8 and 9.9 ±4.2** | **no** |
+
+**On covering:** the same question was asked of the real matches, with a centre-back 6 to 10 m ahead of the men either side of him. Their gap changed by
++.7 m ±2.9. That is only eight sides, too few to say whether real defenders close it or not. The 1 m was my guess, not a finding. It stays failed and open.
+
+## Where each part comes from
+
+| Part | Standing |
+|---|---|
+| Ball in the air and on the grass; ratings, formations, tiredness | the game's own, tested beside it |
+| Running, stopping, turning | set against the real scales in `TESTING_STANDARD.md`. At 65 the 10 m, 20 m, stopping and top speed are within the usual spread. **Slow side:** the first 5 m (1.11 s against 1.03 ±.05), the 505 (2.48 against 2.31 ±.15), and stopping at 50 (3.95 against 4.87 ±.70) |
+| Worth of having the ball, risk of losing it, shots, pass timing, how stale a glance gets, the keeper's place, the side's places | fitted to the seven matches, so those matches can't prove them |
+| Doubt that eases the longer he waits (urgency) | from research (Cisek and others 2009, doi 10.1523/jneurosci.1844-09.2009); the 3 s is an estimate |
+| Every weight in `mind.hpp`; how fast the nearest man may come (7 km/h faster than now) | estimates |
+| Tackles, first touches, saves | stand-ins, for this pitch only. The brain is never told the outcome |
+
+Settings were tried on seeds from 5001 (about 20, second version) and 82001 (third). That is why only the fresh seeds are used to judge it.
+
+## Cost
+
+22 players, 2.2 thoughts a second each, .35 ms a thought: **93 s of thinking for 90 minutes** on one core. The second version took 72 s, so this is about 30% more (50% in
+one busier measurement). That is over the 10% limit. It buys delay and pressure, which look at every defender in every option. Not made faster yet.
+
+## Faults found on the way, and what fixed them
+
+- The keeper stood on one spot, about 3.7 m off the line from ball to goal. Now he stands where real ones do.
+- A man on the ball with nobody near could wait for ever: he thought waiting was free and that nobody would come. Now waiting is worth what he could do next, less the
+  time lost; others may come faster than they are coming now; and doubt eases with time. The longest spell without a touch fell from about 100 s to 15 s.
+- Players aimed for the average place of real sides, which includes the time real sides are still on their way. Now it is where they settle.
+- Nobody met passes: each left it to somebody else. Now the nearest knows the others can see it is his.
+- Old shouts of "mine!" were still believed for the next ball. A shout is now only about the ball it was for.
+- Players about to pass didn't turn to face it, stood still and got tackled. Passes finding a team-mate went from about 65% to 80% in the same test.
+- Small, steady reasons to move never won. Doubt now builds up beside how much is at stake, not in goals.
