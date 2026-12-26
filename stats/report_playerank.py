@@ -198,8 +198,8 @@ def playerank_report(report, model="V7c"):
             features[k]["Goal"] = stats.get("goals", 0)
             features[k]["Assist"] = stats.get("assists", 0)
         for i, value in shot_values.items():
-            if shots[i].get("outcome") in ("saved", "blocked", "wide", "over", "woodwork", "mishit", "goal_line_block"):
-                features[actor(shots[i])]["Missed xG"] += value
+            if shots[i].get("outcome") in ("goal", "saved", "blocked", "wide", "over", "woodwork", "mishit", "goal_line_block"):
+                features[actor(shots[i])]["Finishing xG"] += value
     return dict(model=model, partial=True, audit=dict(audit),
                 players={k: dict(features={f: v for f, v in row.items() if f in weights},
                                  contribution=sum(weights[f] * v for f, v in row.items() if f in weights) if any(row.values()) else None,
