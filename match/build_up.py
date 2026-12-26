@@ -206,8 +206,11 @@ class BuildUp:
         classification=diagnostic['classification']
         if classification in ('interceptions','blocked_passes') and contact.get('player') in self.line[self.defending]:
             self.intervention(contact['player'],classification,'possession won' if frame.holder==contact['player'] else 'deflected')
+        terminal=diagnostic['outcomes']['mid_mass']['terminal']
+        event['physics']=dict(terminal=terminal,end_xyz=list(frame.ball.position))
         if frame.restart:
-            self.award(*frame.restart,'pass flight')
+            team=self.attacking if frame.last_touch in self.line[self.attacking] else self.defending
+            self.physical_path(team,frame.last_touch,chain.pass_origin,terminal,'pass flight',chain.recorded_kind)
 
     def contest_high_pass(self,chain):
         """A defender may challenge a high ball in the air."""
