@@ -19,3 +19,7 @@ The exact serialized open-play model and its dependency versions still need to b
 - numpy: 1.23.5
 
 Fingerprint and versions reported by the original VPS. Runtime model retrieval and prediction parity have not yet been independently verified.
+
+## Portable model verification
+
+On the original VPS, the classifier booster was exported to `/tmp/playerank_xg.json`. Full-precision preprocessing is committed in `stats/playerank_xg_preprocessing.json`. The portable booster with this preprocessing reproduced all 43,078 cached open-play shot predictions with maximum absolute error 0.0 (XGBoost 1.7.6). The exported booster itself still needs transferring into the repository; engine integration and independent runtime tests remain pending.
