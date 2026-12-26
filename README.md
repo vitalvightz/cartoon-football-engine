@@ -97,7 +97,8 @@ existing model limitations.
 
 Experimental ratings retain the original 3–10 formula and all penalties.
 Pretrained keeper xG faced replaces legacy xG faced only with complete explicit
-shot attribution. Outfield xG, assisted xG and xT remain separate until weights
-are calibrated. Position percentiles use natural positions and require 30
+shot attribution. Non-penalty missed big chances use pretrained xG with the
+existing 0.30 threshold and penalty weight when shot outcomes are complete.
+Assisted xG and xT remain separate until weights are calibrated. Position percentiles use natural positions and require 30
 minutes and 30 earlier eligible appearances with the same model, grid and
 rating method. Ratings are analytical only and never affect form or gameplay.
