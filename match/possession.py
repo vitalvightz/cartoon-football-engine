@@ -22,6 +22,7 @@ class Possession:
             self.next_restart=None
             self.award('kick_off',self.kickoff_team if self.minute==1 else 1-self.kickoff_team,'start of half')
         attack=self.attack=Attack()
+        attack.restart_pass_recorded=False
         attack.from_restart=self.next_restart; self.next_restart=None
         attack.goal_kick=attack.from_restart[1] if attack.restarted_by=='goal_kick' else None
         self.restart_play()
