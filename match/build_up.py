@@ -56,6 +56,8 @@ class BuildUp:
             else: chain.kind=self.pass_type(chain.carrier,chain.receiver)
             if not chain.from_goal_kick and not chain.from_throw_in and self.offside(chain.receiver,chain.carrier,chain.kind):
                 self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,False,'build_up',restart=attack.restarted_by if chain.step==0 and attack.restarted_by in ('free_kick','indirect_free_kick') else None); attack.next_side=self.defending; self.award('indirect_free_kick',self.defending,'offside'); break
+            chain.pass_origin=list(self.ball_state.position[:2])
+            chain.depth=self.position(chain.receiver,self.attacking,"attack")[2]
             # Ground passes use actual contact and possession, not legacy interception rolls.
             if not chain.from_goal_kick and not chain.from_throw_in:
                 self.strike_physical_pass(chain)
@@ -70,8 +72,6 @@ class BuildUp:
                     attack.creator=chain.carrier; break
                 continue
             # A dangerous delivery can be reached by a defender before its intended receiver.
-            chain.pass_origin=list(self.ball_state.position[:2])
-            chain.depth=self.position(chain.receiver,self.attacking,"attack")[2]
             back=[d for d in attack.defenders if d in self.line[self.defending] and self.defensive_depth(d,self.defending)<=.55]
             if not chain.from_goal_kick and chain.depth>=.65 and chain.kind in ('forward','through_ball','chipped') and back:
                 defender=max(back,key=lambda d:self.coverage(d,-self.lane(chain.receiver),False,self.defending)*self.eff(d,'defend'))
