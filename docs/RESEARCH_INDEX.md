@@ -9,6 +9,10 @@ Lookup only, not a second testing standard. Start here to reuse existing work, t
 - **Provisional:** fitted or assumed rating mappings, engineering ranges, model parameters and extrapolations without direct supporting measurements. FM/EA ratings are opinion, not evidence. Historical research summaries without traceable primary sources are leads, not verified targets.
 - **Diagnostic / historical:** engine measurements, tests and CI show software behaviour under their own conditions, not human calibration. A passing test is not proof of realism; recorded results are snapshots, not current pass/fail status.
 
+Assess source quality and applicability separately: record study design, sample size, uncertainty and source access for quality; record population, football context, measurement definition and protocol for applicability. A peer-reviewed lab study may be rigorous but indirect, while match tracking may be directly relevant without being peer reviewed. Neither alone establishes a rating mapping.
+
+Before using historical findings for a new mechanic or calibration, verify the original source or traceable dataset and its measurement definition, population and limitations. If unavailable, retain the finding as provisional and do not treat it as a verified acceptance target. Existing binding tests and tolerances remain unchanged.
+
 ## Find the existing research and executable checks
 
 | Topic | Owning evidence / target document | Existing checks (not all are research benchmarks) |
