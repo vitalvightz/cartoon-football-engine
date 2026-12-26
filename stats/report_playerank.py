@@ -134,10 +134,13 @@ def playerank_report(report):
     # The tackle feed already includes dribble contests; count each duel once.
     for e in report.get("tackle_events", ()):
         k, d = e.get("attacker"), e.get("defender")
-        outcome = {"won": "lost", "lost": "won", "missed": "won"}.get(e.get("outcome"))
+        recovery = e.get("recovery_player")
+        outcome = ("won" if recovery == k else "lost" if recovery == d else "neutral") if recovery in features else None
+        if e.get("outcome") == "missed":
+            outcome = "won"
         if outcome and k in features and d in features:
             add(k, "Ground attacking duel " + outcome)
-            add(d, "Ground defending duel " + ("lost" if outcome == "won" else "won"))
+            add(d, "Ground defending duel " + ({"won": "lost", "lost": "won", "neutral": "neutral"}[outcome]))
             audit["tackle_mapped"] += 1
         else:
             audit["tackle_unmapped"] += 1
