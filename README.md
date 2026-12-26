@@ -95,12 +95,9 @@ Historical matches without events cannot be retroactively scored. The xT grid
 is not redistributed; the basic Soccer xG and set-piece estimates retain their
 existing model limitations.
 
-Experimental player ratings are 0–100 percentiles against earlier complete
-reports in the same natural-position group and model/grid combination. They
-require 30 minutes played and 30 eligible prior appearances in that position.
-Outfield players have equal-weight shooting, creation/progression and defending
-components; keepers use save percentage, distribution and discipline/errors
-(save percentage is not PSxG and no grade is issued without a recorded save or
-goal conceded). Match ratings and season means are analytical only; weights and
-thresholds are provisional, not validated player-quality measurements. No rating
-is invented from missing data or insufficient comparisons.
+Experimental ratings retain the original 3–10 formula and all penalties.
+Pretrained keeper xG faced replaces legacy xG faced only with complete explicit
+shot attribution. Outfield xG, assisted xG and xT remain separate until weights
+are calibrated. Position percentiles use natural positions and require 30
+minutes and 30 earlier eligible appearances with the same model, grid and
+rating method. Ratings are analytical only and never affect form or gameplay.
