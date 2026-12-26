@@ -74,6 +74,8 @@ class Shooting:
         shadow.update(strike=strike,pressure=pressure,contact_height_m=origin[2],incoming_velocity=incoming)
         # Evidence snapshot for post-match xG; no influence on shot outcome.
         # Shot records are initially created before the physical strike location is known.
+        shot.record['keeper_id']=shot.gk
+        shot.record['keeper_xg_counted']=False
         shot.record['time_s']=self.clock
         shot.record['shot_xy']=list(origin[:2])
         shot.record['attacking_side']=self.attacking
@@ -165,4 +167,6 @@ class Shooting:
                         if self.dice.restarts.random()<threat/(threat+defend):
                             self.transition=self.attacking; self.clearance_chance=(self.attacking,x,'woodwork rebound')
                         else: self.transition=self.clearance_recovery if self.clear_danger(y,-attack.zone,.85) else self.defending
-        if shot.gk: self.stats[shot.gk]['xg_faced']+=shot.quality
+        if shot.gk:
+            self.stats[shot.gk]['xg_faced']+=shot.quality
+            shot.record['keeper_xg_counted']=True
