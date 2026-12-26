@@ -57,8 +57,8 @@ class BuildUp:
             if not chain.from_goal_kick and not chain.from_throw_in and self.offside(chain.receiver,chain.carrier,chain.kind):
                 self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,False,'build_up',restart=attack.restarted_by if chain.step==0 and attack.restarted_by in ('free_kick','indirect_free_kick') else None); attack.next_side=self.defending; self.award('indirect_free_kick',self.defending,'offside'); break
             # Ground passes use actual contact and possession, not legacy interception rolls.
-            if chain.kind=='short' and not chain.from_goal_kick and not chain.from_throw_in:
-                self.strike_short_pass(chain)
+            if not chain.from_goal_kick and not chain.from_throw_in:
+                self.strike_physical_pass(chain)
                 if self.next_restart is not None or self.holder not in self.line[self.attacking]:
                     attack.next_side=self.defending
                     self.record.turnovers[self.attacking].append((self.minute,self.lane(chain.carrier)))
@@ -182,17 +182,20 @@ class BuildUp:
             self.ground_duel(opponent,chain.carrier,tackle,'missed',physical)
         return 'continue'
 
-    def strike_short_pass(self,chain):
-        """A ground pass, struck and rolled by the ball physics."""
+    def strike_physical_pass(self,chain):
+        """Launch an open-play pass and commit its actual contact outcome."""
         attack=self.attack
         distance,_,_=self.pass_geometry(chain.receiver)
         nearest=min((math.hypot(105*self.defensive_depth(d,self.defending)-(chain.pass_origin[0] if self.defending==0 else 105-chain.pass_origin[0]),34*self.defensive_width(d,self.defending)-(chain.pass_origin[1]-34)*(1 if self.defending==0 else -1)) for d in attack.defenders if d in self.line[self.defending] and self.role(d)!='GK'),default=5)
         sign=1 if self.attacking==0 else -1
-        direction=math.atan2(34+sign*34*self.attack_width(chain.receiver,self.attacking)-chain.pass_origin[1],105*(chain.depth if self.attacking==0 else 1-chain.depth)-chain.pass_origin[0])
-        ux,uy=math.cos(direction),math.sin(direction)
-        velocity,bobble,launch,execution_pressure=self.short_launch(chain.carrier,distance,direction,nearest)
-        initial=ball_logic.BallState((*chain.pass_origin,ball_logic.BALL_RADIUS),velocity)
         intended=(105*(chain.depth if self.attacking==0 else 1-chain.depth),34+sign*34*self.attack_width(chain.receiver,self.attacking))
+        if chain.kind in ('chipped','switch') or distance>30:
+            skill=(self.eff(chain.carrier,'long_passing')+self.eff(chain.carrier,'technique'))/200
+            initial,_=ball_logic.launch_delivery(chain.pass_origin,intended,chain.kind,skill,chain.pressure,self.dice.delivery_shadow,self.attacking)
+        else:
+            direction=math.atan2(intended[1]-chain.pass_origin[1],intended[0]-chain.pass_origin[0])
+            velocity,_,_,_=self.short_launch(chain.carrier,distance,direction,nearest)
+            initial=ball_logic.BallState((*chain.pass_origin,ball_logic.BALL_RADIUS),velocity)
         frame,diagnostic=self.shadow_execution(initial,chain.carrier,self.attacking,chain.receiver,authority=True)
         self.commit_physical_frame(frame)
         chain.complete=frame.holder==chain.receiver
