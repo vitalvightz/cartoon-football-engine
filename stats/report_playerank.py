@@ -71,6 +71,9 @@ def playerank_report(report):
                 "driven_cross": "Cross", "cutback_cross": "Cross",
                 "ground_cross": "Cross", "early_cross": "Cross",
                 "through_ball": "Smart pass"}
+    # Leave-one-competition-out Wyscout calibration; rare/unmapped types use .04.
+    key_thresholds = {"Simple pass": .07, "Smart pass": .02, "Cross": .03,
+                      "High pass": .03, "Head pass": .04, "Launch": .03}
     key_shots = set()
     for e in report.get("pass_events", ()):
         k = actor(e)
@@ -98,7 +101,7 @@ def playerank_report(report):
             if (shot.get("team") == e.get("team") and shot.get("player") == e.get("recipient")
                     and actor(shot) not in (None, k) and shot.get("origin") == "delivery"
                     and shot.get("outcome") in ("saved", "blocked", "wide", "over", "woodwork", "mishit", "goal_line_block")
-                    and not e.get("goal_assist") and shot_values.get(i, 0) >= .30):
+                    and not e.get("goal_assist") and shot_values.get(i, 0) >= key_thresholds.get(subtype, .04)):
                 add(k, "Key pass")
                 key_shots.add(i)
                 audit["key_pass_mapped"] += 1
