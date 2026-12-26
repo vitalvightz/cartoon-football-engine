@@ -20,6 +20,7 @@ reporting.py   Ratings and the match record.
 play() below is the order of events in a match, play_attack() in one attack.
 Sides are numbered: 0 home, 1 away."""
 from copy import deepcopy
+import math
 from .setup import Setup
 from .players import Players
 from .management import Management
@@ -79,7 +80,12 @@ class Match(Setup, Players, Management, Referee, Restarts, Duelling, Passes, Phy
         # Each minute contains several short possession chains. A failed pass ends its chain.
         attack.creator=None; attack.set_piece=None; attack.next_side=None
         if attack.restarted_by in ('corner','penalty','direct_free_kick'):
-            attack.set_piece=attack.from_restart[0]; attack.creator=max(attack.attackers,key=lambda k:self.player(k)['delivery'])
+            attack.set_piece=attack.from_restart[0]; attack.creator=max(attack.attackers,key=lambda k:self.player(k)['penalty' if attack.set_piece=='penalty' else 'free_kicks' if attack.set_piece=='direct_free_kick' else 'delivery'])
+        if attack.restarted_by=='free_kick':
+            x,y=self.ball_state.position[:2]
+            taker=max(attack.attackers,key=lambda k:self.eff(k,'free_kicks'))
+            if math.hypot((105 if self.attacking==0 else 0)-x,y-34)<=28 and abs(y-34)<=15 and self.dice.detail.random()<self.eff(taker,'decision')/100:
+                attack.set_piece='direct_free_kick'; attack.creator=taker
         self.build_up()
         if attack.rebound: attack.creator=attack.rebound[1]; self.holder=attack.creator
         if attack.creator is not None: self.clock+=self.dice.timing.uniform(1,4) if attack.rebound else self.dice.timing.uniform(4,10)
@@ -95,10 +101,10 @@ class Match(Setup, Players, Management, Referee, Restarts, Duelling, Passes, Phy
         # Each minute samples a possession, then a contest, then a possible shot.
         if not attack.rebound and not attack.early_delivery and attack.set_piece is None and attack.overload<-.5 and self.pressure_reach(attack.marker,self.defending)>.5:
             self.holder=attack.creator; self.transition=self.attacking; self.record.counts["possession_recycles"]+=1; return
-        if self.beat_marker(): return
+        if attack.set_piece is None and self.beat_marker(): return
         if self.next_restart is not None: return
         if attack.set_piece:
-            attack.creator=max(attack.attackers,key=lambda k:self.player(k)["penalty" if attack.set_piece=="penalty" else "delivery"]); self.stats[attack.creator][attack.set_piece+"s_taken"]+=1
+            self.stats[attack.creator][attack.set_piece+"s_taken"]+=1
         if not attack.rebound and attack.set_piece is None and len(attack.attackers)>1 and self.make_through_run(): return
         self.pick_shooter()
         if attack.cross and self.cross_ball(): return

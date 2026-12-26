@@ -64,7 +64,8 @@ class Possession:
             elif kind=="goal_kick": self.locate(team,.055,0,reason="goal_kick")
             elif kind in ('throw_in','corner'):
                 x,y=self.ball_state.position[:2]
-                self.reset_ball_state((clamp(x,0,105),clamp(y,0,68)), kind)
+                self.reset_ball_state((105 if team==0 else 0, 0 if y<34 else 68) if kind=='corner' else (clamp(x,0,105),0 if y<34 else 68), kind)
+            elif kind=='penalty': self.reset_ball_state((94 if team==0 else 11,34),kind)
             self.record.restarts.append(dict(minute=self.minute,type=kind,team=self.sides[team],reason=reason)); self.record.counts[kind+'_restarts']+=1
             if attack.goal_kick is None: self.give_ball_to(team); self.transition=None
 

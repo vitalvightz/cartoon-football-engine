@@ -25,7 +25,7 @@ class BuildUp:
             self.holder=chain.carrier
             self.record.counts['goal_kicks']+=1
         chain.step=-1
-        while self.clock<self.minute*60:
+        while self.clock<self.minute*60 or (self.minute not in (45,90) and chain.step==-1 and attack.restarted_by in ('goal_kick','throw_in','free_kick','indirect_free_kick','kick_off')):
             chain.step+=1
             self.advance_shadow(self.clock)
             self.clock+=self.dice.timing.uniform(2,6)*(1.15-.3*self.press[self.defending])
@@ -38,12 +38,12 @@ class BuildUp:
             trigger=self.eff(chain.carrier,'decision')<75 or chain.step==0
             if trigger and len(chain.nearby)>=2: self.record.counts['press_triggers']+=1
             # Take-ons during build-up replace a pass, rather than adding free progression.
-            if not chain.from_goal_kick and self.role(chain.carrier)!='GK' and chain.nearby and self.dice.moves.random()<0.78*clamp(.048+.035*self.has(chain.carrier,'dribbler')+.018*self.has(chain.carrier,'flair')+.012*(self.role(chain.carrier) in ('LW','RW','LM','RM')),.02,.15):
+            if not (chain.step==0 and attack.from_restart) and self.role(chain.carrier)!='GK' and chain.nearby and self.dice.moves.random()<0.78*clamp(.048+.035*self.has(chain.carrier,'dribbler')+.018*self.has(chain.carrier,'flair')+.012*(self.role(chain.carrier) in ('LW','RW','LM','RM')),.02,.15):
                 then=self.try_take_on(chain)
                 if then=='break': break
                 if then=='continue': continue
             # Pressing challenges can interrupt a pass before it is attempted.
-            if not chain.from_goal_kick and self.role(chain.carrier)!='GK' and chain.nearby and self.dice.duels.random()<.0455*(.7+chain.pressure):
+            if not (chain.step==0 and attack.from_restart) and self.role(chain.carrier)!='GK' and chain.nearby and self.dice.duels.random()<.0455*(.7+chain.pressure):
                 then=self.press_carrier(chain)
                 if then=='break': break
                 if then=='continue': continue
