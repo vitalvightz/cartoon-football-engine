@@ -43,7 +43,38 @@ def action_rows(report):
     return rows, skipped
 
 
-def predict_report(report, model_name="openplay_xgboost_advanced"):
+def set_piece_predictions(report):
+    """Reporting-only penalty and direct free-kick estimates."""
+    from math import atan2, degrees, exp, hypot
+
+    predictions = []
+    for shot in report.get("shot_events", ()):
+        kind = shot.get("type")
+        order = shot.get("action_order")
+        if order is None:
+            continue
+        if kind == "penalty":
+            xg = 0.7554
+        elif kind == "direct_free_kick":
+            xy = shot.get("shot_xy")
+            side = shot.get("attacking_side")
+            if xy is None or side not in (0, 1):
+                continue
+            d = 105 - xy[0] if side == 0 else xy[0]
+            y = xy[1] - 34
+            if d <= 0:
+                continue
+            angle = degrees(atan2(7.32*d, d*d+y*y-3.66**2))
+            # Liverpool thesis (2022), Table 4.4; metric geometry assumption.
+            # https://livrepository.liverpool.ac.uk/3165982/
+            xg = 1/(1+exp(1.544-0.032*angle+0.084*hypot(d,y)))
+        else:
+            continue
+        predictions.append(dict(action_order=order, xg=xg))
+    return predictions
+
+
+def predict_report(report, model_name="openplay_xgboost_basic"):
     """Post-match predictions only; fall back to basic if advanced context is incomplete."""
     import pandas as pd
     from socceraction.spadl import config
@@ -64,7 +95,7 @@ def predict_report(report, model_name="openplay_xgboost_advanced"):
 
     data = pd.DataFrame(rows)
     if data.empty:
-        return dict(model=model_name, predictions=[], skipped=skipped)
+        return dict(model=model_name, predictions=set_piece_predictions(report), skipped=skipped)
     data["team_id"] = data["team"].map(teams)
     for name in ("type", "result", "bodypart"):
         data[name + "_id"] = data[name + "_name"].map(
@@ -76,11 +107,11 @@ def predict_report(report, model_name="openplay_xgboost_advanced"):
     x = _compute_features_game(
         game, actions, shotfilter=OpenplayXGModel.filter_shots)
     if x.empty:
-        return dict(model=model_name, predictions=[], skipped=skipped)
+        return dict(model=model_name, predictions=set_piece_predictions(report), skipped=skipped)
     model = XGModel.load_model(model_name)
     estimates = model.estimate(x)
     return dict(model=model_name,
                 predictions=[dict(action_order=int(data.loc[idx, "action_order"]),
                                   xg=float(estimates.loc[idx, "xG"]))
-                             for idx in estimates.index],
+                             for idx in estimates.index] + set_piece_predictions(report),
                 skipped=skipped)
