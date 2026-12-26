@@ -5,6 +5,7 @@ import random
 from tactics import player_fit
 from utils import clamp
 from .state import Shot
+from stats.playerank_xg import shot_xg
 
 
 class Shooting:
@@ -12,6 +13,11 @@ class Shooting:
         """Quality and technique of the chance, and its record."""
         attack=self.attack
         shot=Shot()
+        cross_flight=attack.delivery.get('physics') if attack.cross and attack.delivery else None
+        origin=tuple(cross_flight['end_xyz']) if cross_flight else self.ball_state.position
+        x,y=origin[:2]
+        if self.attacking==1: x,y=105-x,68-y
+        distance=math.hypot(105-x,34-y)
         shot.quality=self.dice.match.choices([.035,.085,.16,.32,.52],[30,36,23,9,2])[0]; shot.quality=clamp(shot.quality*(.8+self.eff(attack.creator,'decision')/250)*(1.1-self.eff(attack.marker,'defend')/500),.015,.65)
         shot.error=attack.set_piece is None and self.dice.detail.random()<.035*(1.5-self.eff(attack.marker,'decision')/100)*clamp(1+.12*attack.overload+.25*(1-player_fit(self.players[attack.marker],self.role(attack.marker))),.6,1.6)
         if shot.error: shot.quality=min(.65,shot.quality*1.5); self.stats[attack.marker]['errors_to_shot']+=1; self.record.events.append([self.minute,'defensive_error',self.sides[self.defending],self.player(attack.marker)['name']])
@@ -28,10 +34,12 @@ class Shooting:
         elif attack.set_piece=='direct_free_kick':
             shot.technique=self.dice.shots.choices(['curl','power','placed'],[55,30,15])[0]
         else:
-            shot.technique=self.dice.shots.choices(['placed','power','curl','tap_in','half_volley','volley','chip','backheel'],[35+8*self.has(attack.shooter,'composed'),25+15*self.has(attack.shooter,'power'),12*shot.flair,15 if shot.quality>=.30 else 0,14,5,2*shot.flair if shot.quality>=.16 else 0,.4*shot.flair if shot.quality>=.16 else 0])[0]
+            shot.technique=self.dice.shots.choices(['placed','power','curl','tap_in','half_volley','volley','chip','backheel'],[35+8*self.has(attack.shooter,'composed'),25+15*self.has(attack.shooter,'power'),12*shot.flair,15 if distance<=6 and shot.quality>=.30 else 0,14,5,2*shot.flair if shot.quality>=.16 else 0,.4*shot.flair if shot.quality>=.16 else 0])[0]
         shot.headed=shot.technique in ('header','diving_header')
         factor={'header':.92,'diving_header':.82,'volley':.90,'half_volley':.95,'overhead_kick':.65,'chip':.90,'backheel':.75,'panenka':.95,'tap_in':1.10}.get(shot.technique,1.0)
         if attack.set_piece!='penalty': shot.quality=clamp(shot.quality*factor,.008,.76)
+        if attack.set_piece!='penalty':
+            shot.quality=shot_xg(x,y,shot.headed,'Free kick shot' if attack.set_piece=='direct_free_kick' else 'Shot')
         shot.record=dict(minute=self.minute,team=self.sides[self.attacking],player=self.player(attack.shooter)['name'],technique=shot.technique,body_part='head' if shot.headed else 'foot',type=attack.set_piece or 'open_play',xg=round(shot.quality,4),first_time=attack.cross or shot.technique in ('tap_in','volley','half_volley','backheel'),zone=attack.zone_name,origin=attack.rebound[2] if attack.rebound else 'second_ball' if attack.second_ball else 'delivery' if attack.delivery else 'individual')
         self.holder=None
         shot.record['position']=self.role(attack.shooter)
