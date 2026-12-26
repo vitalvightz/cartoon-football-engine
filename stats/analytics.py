@@ -54,7 +54,7 @@ def analyse(report, positions, prediction, grid):
         for row in players.values():
             row.pop('model_big_chances_missed', None)
     # Only replace keeper expectation when every shot has explicit attribution.
-    if all('keeper_xg_counted' in shot for shot in shots.values()) and len(values) == len(shots):
+    if all(shot.get('keeper_xg_counted') is False or (shot.get('keeper_xg_counted') is True and shot.get('keeper_id') in players) for shot in shots.values()) and len(values) == len(shots):
         for key, row in players.items():
             if positions.get(key) == 'GK':
                 row.setdefault('xg_faced', 0)
