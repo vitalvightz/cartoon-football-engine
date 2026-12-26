@@ -35,7 +35,7 @@ def playerank_report(report):
             audit["shot_unknown_player"] += 1
             continue
         features[k]["Shot attempt"] += 1
-        role = _ROLES.get(report.get("player_positions", {}).get(k))
+        role = _ROLES.get(e.get("position") or report.get("player_positions", {}).get(k))
         if role:
             features[k][role + "|Shot attempt"] += 1
         else:
@@ -85,9 +85,9 @@ def playerank_report(report):
         subtype = (e.get("wyscout_pass_subtype") or subtypes.get(technique)) if open_pass else None
         if open_pass and technique == "switch":
             height = e.get("delivery_height")
-            subtype = "High pass" if height == "high" else "Simple pass" if height in (None, "ground") else None
+            subtype = "High pass" if height == "high" else "Simple pass" if height == "ground" else None
             if height is None:
-                audit["switch_height_assumed_ground"] += 1
+                audit["switch_height_unknown"] += 1
         restart = {"goal_kick": "Goal kick", "corner": "Corner",
                    "free_kick": "Free Kick", "indirect_free_kick": "Free Kick", "throw_in": "Throw in"}.get(e.get("restart_type"))
         if restart == "Free Kick" and subtype is None and subtypes.get(technique) == "Cross":
@@ -127,8 +127,8 @@ def playerank_report(report):
 
     for e in report.get("aerial_events", ()):
         if e.get("winner") in features and e.get("loser") in features:
-            add(e["winner"], "Air duel won")
-            add(e["loser"], "Air duel lost")
+            add(e["winner"], "Air duel won", e.get("positions", {}).get(e["winner"]))
+            add(e["loser"], "Air duel lost", e.get("positions", {}).get(e["loser"]))
             audit["aerial_mapped"] += 1
         else:
             audit["aerial_unmapped"] += 1
@@ -147,8 +147,8 @@ def playerank_report(report):
         if e.get("outcome") == "missed":
             outcome = "won"
         if outcome and k in features and d in features:
-            add(k, "Ground attacking duel " + outcome)
-            add(d, "Ground defending duel " + ({"won": "lost", "lost": "won", "neutral": "neutral"}[outcome]))
+            add(k, "Ground attacking duel " + outcome, e.get("positions", {}).get(k))
+            add(d, "Ground defending duel " + ({"won": "lost", "lost": "won", "neutral": "neutral"}[outcome]), e.get("positions", {}).get(d))
             audit["tackle_mapped"] += 1
             audit["tackle_attacker_" + outcome] += 1
         else:
@@ -156,10 +156,14 @@ def playerank_report(report):
             audit["tackle_unmapped_" + str(e.get("outcome", "unknown"))] += 1
     audit["dribble_events_not_counted_twice"] = len(report.get("dribble_events", ()))
 
-    for k, st in report["stats"].items():
-        for _ in range(st.get("saves", 0)):
-            add(k, "Successful save attempt")
-            audit["save_mapped"] += 1
+    for e in shots:
+        if e.get("outcome") == "saved":
+            k = e.get("save_player_id")
+            if k in features and not k.startswith(e["team"] + "/"):
+                add(k, "Successful save attempt", "GK")
+                audit["save_mapped"] += 1
+            else:
+                audit["save_unmapped"] += 1
 
     for e in report.get("events", ()):
         if len(e) < 4:
