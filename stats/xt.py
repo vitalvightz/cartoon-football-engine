@@ -28,10 +28,12 @@ def expected_threat(report, grid):
             except (KeyError, TypeError, ValueError):
                 skipped += 1
                 continue
-            for totals, key in ((teams, team), (players, event.get("player_id") or f"{team}/{player}")):
+            key = event.get("player_id") or (player if player.startswith(team + "/") else f"{team}/{player}")
+            for totals, key in ((teams, team), (players, key)):
                 row = totals.setdefault(key, {"created": 0., "reduced": 0., "net": 0., "actions": 0})
                 row["created"] += max(0., delta)
                 row["reduced"] += min(0., delta)
                 row["net"] += delta
                 row["actions"] += 1
     return {"teams": teams, "players": players, "skipped": skipped}
+
