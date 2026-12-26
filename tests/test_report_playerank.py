@@ -1,0 +1,33 @@
+import copy
+import unittest
+from unittest.mock import patch
+
+from stats.report_playerank import playerank_report
+from stats.playerank import WEIGHTS
+
+
+class TestReportPlayerank(unittest.TestCase):
+    def test_partial_report(self):
+        report = dict(home="H", away="A", stats={"H/p": {}, "A/p": {}, "A/q": {}},
+                      ratings={"H/p": 7, "A/p": 6, "A/q": 6},
+                      player_positions={"H/p": "ST", "A/p": "ST"},
+                      shot_events=[
+                          dict(team="H", player="p", type="open_play", body_part="foot", shot_xy=[90, 30]),
+                          dict(team="A", player="p", type="open_play", body_part="foot", shot_xy=[15, 38])],
+                      pass_events=[
+                          dict(team="H", player="p", completed=True, start_xy=[20, 34], end_xy=[90, 34]),
+                          dict(team="H", player="p", completed=True, wyscout_event_name="Pass",
+                               start_xy=[20, 34], end_xy=[90, 34])])
+        original = copy.deepcopy(report)
+        with patch("stats.report_playerank.shot_xg", return_value=.2) as predict:
+            result = playerank_report(report)
+        self.assertEqual(report, original)
+        self.assertTrue(result["partial"])
+        self.assertEqual(predict.call_args_list[0], predict.call_args_list[1])
+        self.assertEqual(result["audit"]["shot_xg_scored"], 2)
+        self.assertEqual(result["audit"]["pass_xt_unverified_class"], 1)
+        self.assertEqual(result["audit"]["pass_xt_scored"], 1)
+        self.assertIsNone(result["players"]["A/q"]["contribution"])
+        self.assertEqual(result["players"]["H/p"]["existing_rating"], 7)
+        self.assertAlmostEqual(result["players"]["A/p"]["contribution"],
+                               WEIGHTS["Shot attempt"] + WEIGHTS["Forward|Shot attempt"] + .2 * WEIGHTS["xG"])
