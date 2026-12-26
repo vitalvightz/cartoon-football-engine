@@ -9,11 +9,12 @@ from unittest.mock import patch
 
 from stats.analytics import analyse, attach_analytics, season_totals
 from stats.player_ratings import rate_players
+from ratings import match_rating
 
 
 class TestAnalytics(unittest.TestCase):
     def setUp(self):
-        self.report = dict(home='A', away='B', stats={
+        self.report = dict(home='A', away='B', score=[1, 0], stats={
             'A/P': dict(minutes=90, goals=1, tackles=2),
             'A/Q': dict(minutes=90, interceptions=2),
             'B/K': dict(minutes=90, saves=1, goals_conceded=1)},
@@ -23,6 +24,9 @@ class TestAnalytics(unittest.TestCase):
                               start_xy=[0, 34], end_xy=[105, 34])],
             dribble_events=[dict(team='A', player='A/P', completed=True,
                                  start_xy=[0, 34], end_xy=[105, 34])], action_events=[])
+        for st in self.report['stats'].values():
+            for field in ('passes_completed passes interceptions tackles aerials tackle_attempts aerial_attempts key_passes assists dribbles_completed dribbles goals on_target big_chances_missed penalties_missed saves xg_faced goals_conceded yellow red penalties_conceded errors_to_shot errors_to_goal xg xa').split():
+                st.setdefault(field, 0)
         self.positions = {'A/P': 'ST', 'A/Q': 'CM', 'B/K': 'GK'}
         self.prediction = dict(model='basic', predictions=[dict(action_order=2, xg=.25)])
         self.grid = [[x / 100 for x in range(12)] for _ in range(8)]
@@ -61,19 +65,29 @@ class TestAnalytics(unittest.TestCase):
 
     def test_ratings_reference_and_ties(self):
         a = self.analytics()
-        self.assertFalse(rate_players(self.report, a, [])['players'])
+        a['ratings'] = rate_players(self.report, a, [])
+        self.assertIn('rating', a['ratings']['players']['A/P'])
+        self.assertNotIn('percentile', a['ratings']['players']['A/P'])
         old = dict(self.report, analytics=a)
         ratings = rate_players(self.report, a, [old] * 30)['players']
         self.assertEqual(ratings['A/P']['percentile'], 50)
         self.assertEqual(ratings['A/P']['reference_apps'], 30)
         self.assertEqual(ratings['B/K']['role'], 'GK')
-        a['ratings'] = dict(players=ratings)
+        a['ratings']['players'] = ratings
         totals = season_totals([old])['groups'][0]['players']['A/P']
         self.assertEqual(totals['mean_rating_percentile'], 50)
         self.report['stats']['A/P']['minutes'] = 10
-        self.assertNotIn('A/P', rate_players(self.report, a, [old] * 30)['players'])
+        self.assertNotIn('percentile', rate_players(self.report, a, [old] * 30)['players']['A/P'])
         a['status'] = 'partial'
         self.assertFalse(rate_players(self.report, a, [old] * 30)['players'])
+
+    def test_preserve_legacy_penalties(self):
+        st = self.report['stats']['A/P']
+        neutral = dict(xg=st['xg'], xg_assisted=st['xa'], xt_net=0)
+        self.assertEqual(match_rating(st, 'ST', 1, 0), match_rating(st, 'ST', 1, 0, analytics=neutral))
+        before = match_rating(st, 'ST', 1, 0, analytics=neutral)
+        st['yellow'] = 1
+        self.assertLess(match_rating(st, 'ST', 1, 0, analytics=neutral), before)
 
     def test_worker_configuration_and_failure(self):
         season = self.season()
