@@ -1,0 +1,37 @@
+# AGENTS.md
+
+## Goal and scope
+
+- Build realistic football, not perfect human biomechanics. Prioritise visible realism, meaningful match outcomes, performance and maintainability.
+- Follow the applicable project rules in `CLAUDE.md` and the binding `docs/TESTING_STANDARD.md`. Read relevant sections for the task; do not treat this summary as a replacement.
+- Before a behaviour change, define what success looks like from a broadcast camera and in measurable outcomes.
+- Keep one behaviour per branch. Check the current branch and working tree; preserve concurrent work. Do not mix unrelated fixes or merge without authorisation.
+
+## Investigation
+
+- Start with the code map in `README.md`. Trace the affected code, callers, dependencies, shared state and tests across layers, including the Python/C++ boundary where applicable.
+- Expand investigation whenever evidence, uncertainty or regression risk warrants it. For architectural changes, inspect all affected layers. Do not assume the first apparent cause is the root cause.
+- Search for specific symbols and read relevant sections before loading large files. Avoid indiscriminate scans, repeated reads and already-completed audits unless needed. Batch independent searches and reads where practical.
+- Reuse verified findings and research in `docs/`. Check original peer-reviewed sources and populations when new research is needed; distinguish evidence from estimates.
+
+## Implementation
+
+- Prefer deletion and simplification. Make the smallest complete, correct change; reuse existing mechanics, solvers and tools. Avoid unnecessary abstractions, dependencies and duplicate implementations.
+- Follow the architecture and import order in `README.md`. Native physical execution lives in `native/` (C++); Python remains for orchestration, bindings, data and tests where appropriate. Follow existing ownership, and maintain Python/C++ data contracts when changing them.
+- Player intelligence reads physical state and writes intentions; physical execution determines physical outcomes. Never hide a physical flaw with cosmetic corrections or force an outcome to match a statistic.
+- Preserve behaviour outside the agreed scope. Prioritise root causes and meaningful regressions over insignificant numerical deviations.
+
+## Testing and calibration
+
+- Follow `docs/TESTING_STANDARD.md`: read the relevant test categories, benchmark method and attribute scales before implementation or testing. Define evidence, conditions, ratings, expected values and tolerances before benchmark runs. Record results; mark unsupported expectations provisional.
+- Run targeted tests first, then affected integration and regression checks proportional to risk. Run slow checks before merging when relevant; never run `tools/batch4b/bench30.py`. Use existing equivalence checks for changes intended to preserve behaviour.
+- Never alter ratings, hardcode outcomes or relax tests simply to pass. Follow the approval rules in `CLAUDE.md` for tolerance changes. Report unresolved failures and distinguish known baseline failures from regressions.
+- For physical changes, measure and visually validate affected scenes with existing tools; investigate unrealistic movement even when tests pass. Time comparable scenes before and after; flag slowdowns above roughly 10%. Show speeds in km/h.
+
+## Efficient workflow
+
+- Save quota by reducing wasted work, not necessary reasoning, investigation or validation. No arbitrary file, token or test limits.
+- Avoid unnecessary subagents, repeated explanations and tool calls. Keep command output focused on relevant results and diagnostics.
+- Do not repeat failed approaches without new evidence. If a complex problem remains unresolved after roughly 40 minutes, summarise attempts, findings, remaining risks and the next step rather than continuing blindly.
+- Stop tuning when acceptance criteria and credible benchmarks are met. Record important findings and limitations in existing documentation so future sessions can build on them.
+- Keep updates concise and plain: what changed, why, evidence, cost and remaining risks. Ask only when a missing decision materially affects implementation.
