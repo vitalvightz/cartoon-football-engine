@@ -146,7 +146,7 @@ class Chances:
                 if outcome=='dispossessed':
                     out,recover,winner=self.tackle_recovery(attack.marker,attack.creator,tackle)
                     outcome='dispossessed' if recover else 'loose ball retained'
-                self.ground_duel(attack.marker,attack.creator,tackle,{'beaten defender':'missed','dispossessed':'won','heavy touch':'miscontrol','forced wide':'contained','loose ball retained':'lost'}[outcome],physical)
+                self.ground_duel(attack.marker,attack.creator,tackle,{'beaten defender':'missed','dispossessed':'won','heavy touch':'miscontrol','forced wide':'contained','loose ball retained':'lost'}[outcome],physical,recovery_player=winner if outcome in ('dispossessed','loose ball retained') else None)
                 self.record.dribbles.append(dict(time_s=self.clock,action_order=len(self.record.passes)+len(self.record.dribbles)+len(self.record.shots),minute=self.minute,player=attack.creator,defender=attack.marker,technique=move,completed=complete,zone=attack.zone,outcome=outcome,start_xy=start_xy,end_xy=list(self.ball_state.position[:2]),team=self.sides[self.attacking]))
                 if physical is not None: self.record.dribbles[-1]['contact_shadow']=physical
                 self.stats[attack.creator]['dribbles']+=1; self.stats[attack.creator]['dribble_'+move]+=1

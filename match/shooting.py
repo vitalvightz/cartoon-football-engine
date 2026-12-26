@@ -34,6 +34,7 @@ class Shooting:
         if attack.set_piece!='penalty': shot.quality=clamp(shot.quality*factor,.008,.76)
         shot.record=dict(minute=self.minute,team=self.sides[self.attacking],player=self.player(attack.shooter)['name'],technique=shot.technique,body_part='head' if shot.headed else 'foot',type=attack.set_piece or 'open_play',xg=round(shot.quality,4),first_time=attack.cross or shot.technique in ('tap_in','volley','half_volley','backheel'),zone=attack.zone_name,origin=attack.rebound[2] if attack.rebound else 'second_ball' if attack.second_ball else 'delivery' if attack.delivery else 'individual')
         self.holder=None
+        shot.record['position']=self.role(attack.shooter)
         shot.record['action_order']=len(self.record.passes)+len(self.record.dribbles)+len(self.record.shots)
         self.record.shots.append(shot.record)
         if attack.creator!=attack.shooter:
@@ -125,7 +126,9 @@ class Shooting:
             if self.dice.match.random()<.34:
                 shot.record['outcome']='saved' if shot.gk else 'goal_line_block'
                 self.stats[attack.shooter]['on_target']+=1
-                if shot.gk: self.stats[shot.gk]['saves']+=1
+                if shot.gk:
+                    self.stats[shot.gk]['saves']+=1
+                    shot.record['save_player_id']=shot.gk
                 if shot.gk:
                     force={'power':1.4,'volley':1.25,'half_volley':1.1,'chip':.55,'tap_in':.65}.get(shot.technique,1)
                     control=clamp(shot.keeper/85,.45,1.2)

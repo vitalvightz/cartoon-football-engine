@@ -39,7 +39,7 @@ class Record:
     """What happened, for the match report. Pairs are by side: home, away."""
 
     def __init__(self):
-        self.shots=[]; self.passes=[]; self.dribbles=[]; self.runs=[]; self.tackles=[]; self.defending=[]; self.aerials=[]; self.restarts=[]
+        self.shots=[]; self.passes=[]; self.dribbles=[]; self.runs=[]; self.tackles=[]; self.defending=[]; self.aerials=[]; self.restarts=[]; self.loose_ball_duels=[]
         self.ball_paths=[]
         self.goals=[]; self.events=[]
         self.xg=[0.,0.]; self.possessions=[0,0]
@@ -63,6 +63,7 @@ class Shadow:
 @dataclass(init=False,repr=False,slots=True)
 class Attack:
     """One side's spell with the ball, from start to shot or loss."""
+    restart_pass_recorded: bool
     from_restart: tuple | None      # (kind, side, reason) of the restart it began with
     goal_kick: int | None           # the side taking a goal kick, if it began with one
     rebound: tuple | None           # (side, player) following up a poor clearance

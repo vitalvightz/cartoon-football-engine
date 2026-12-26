@@ -55,7 +55,7 @@ class BuildUp:
                 self.record.counts['long_goal_kicks']+=int(chain.long_goal_kick)
             else: chain.kind=self.pass_type(chain.carrier,chain.receiver)
             if not chain.from_goal_kick and not chain.from_throw_in and self.offside(chain.receiver,chain.carrier,chain.kind):
-                self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,False,'build_up'); attack.next_side=self.defending; self.award('indirect_free_kick',self.defending,'offside'); break
+                self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,False,'build_up',restart=attack.restarted_by if chain.step==0 and attack.restarted_by in ('free_kick','indirect_free_kick') else None); attack.next_side=self.defending; self.award('indirect_free_kick',self.defending,'offside'); break
             # A dangerous delivery can be reached by a defender before its intended receiver.
             chain.pass_origin=list(self.ball_state.position[:2])
             chain.depth=self.position(chain.receiver,self.attacking,"attack")[2]
@@ -64,13 +64,13 @@ class BuildUp:
                 defender=max(back,key=lambda d:self.coverage(d,-self.lane(chain.receiver),False,self.defending)*self.eff(d,'defend'))
                 danger=clamp((chain.depth-.5)*.85*self.coverage(defender,-self.lane(chain.receiver),False,self.defending)*self.eff(defender,'defend')/75,.02,.30)
                 if self.dice.defending.random()<danger and self.clear_danger(defender,-self.lane(chain.receiver),chain.pressure+.35,chain.depth,contact=True):
-                    self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,False,'build_up',chain.pass_origin)
+                    self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,False,'build_up',chain.pass_origin,restart=attack.restarted_by if chain.step==0 and attack.restarted_by in ('free_kick','indirect_free_kick','throw_in') else None)
                     attack.next_side=self.clearance_recovery
                     break
             chain.long_shadow=self.long_pass_shadow(chain.carrier,chain.receiver,chain.kind,chain.pressure) if chain.kind!='short' and not chain.from_throw_in else None
             intercepted=self.read_pass(attack.defenders,chain.receiver,chain.kind,chain.carrier) if not chain.from_goal_kick and not chain.from_throw_in else None
             if intercepted is not None:
-                self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,False,'build_up',chain.pass_origin); attack.next_side=intercepted
+                self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,False,'build_up',chain.pass_origin,restart=attack.restarted_by if chain.step==0 and attack.restarted_by in ('free_kick','indirect_free_kick','throw_in') else None); attack.next_side=intercepted
                 if chain.long_shadow is not None: self.record.passes[-1]['contact_shadow']=chain.long_shadow
                 self.record.turnovers[self.attacking].append((self.minute,self.lane(chain.carrier))); break
             chain.complete=self.dice.match.random()<=self.pass_probability(chain.carrier,chain.receiver,chain.kind)
@@ -85,7 +85,7 @@ class BuildUp:
                 if then=='break': break
                 if then=='continue': continue
 
-            self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,chain.complete,'build_up',chain.pass_origin)
+            self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,chain.complete,'build_up',chain.pass_origin,restart=self.attack.restarted_by if chain.step==0 and self.attack.restarted_by in ('goal_kick','free_kick','indirect_free_kick','throw_in') else None)
             if chain.long_shadow is not None: self.record.passes[-1]['contact_shadow']=chain.long_shadow
             if chain.execution is not None: self.record.passes[-1]['physics']=chain.execution
             if not chain.complete:
@@ -141,7 +141,7 @@ class BuildUp:
             out,recover,winner=self.tackle_recovery(opponent,chain.carrier,kind)
             outcome='dispossessed' if recover else 'loose ball retained'
             if not out and not recover: chain.carrier=winner; self.holder=winner
-        self.ground_duel(opponent,carrier,kind,{'dispossessed':'won','loose ball retained':'lost','beaten defender':'missed','forced backwards':'contained','heavy touch':'miscontrol'}[outcome],physical)
+        self.ground_duel(opponent,carrier,kind,{'dispossessed':'won','loose ball retained':'lost','beaten defender':'missed','forced backwards':'contained','heavy touch':'miscontrol'}[outcome],physical,recovery_player=winner if outcome in ('dispossessed','loose ball retained') else None)
         self.record.dribbles.append(dict(time_s=self.clock,action_order=len(self.record.passes)+len(self.record.dribbles)+len(self.record.shots),minute=self.minute,player=carrier,defender=opponent,technique=move,completed=won,zone=self.lane(carrier),outcome=outcome,start_xy=start_xy,end_xy=list(self.ball_state.position[:2]),team=self.sides[self.attacking]))
         if physical is not None: self.record.dribbles[-1]['contact_shadow']=physical
         if out: return 'break'
@@ -162,7 +162,7 @@ class BuildUp:
         if (contact or not self.in_box(self.defending)) and self.challenge_foul(opponent,chain.carrier,tackle,self.attacking,self.defending): return 'break'
         if contact:
             out,recover,winner=self.tackle_recovery(opponent,chain.carrier,tackle)
-            self.ground_duel(opponent,chain.carrier,tackle,'won' if recover else 'lost',physical)
+            self.ground_duel(opponent,chain.carrier,tackle,'won' if recover else 'lost',physical,recovery_player=winner)
             if out: return 'break'
             if recover:
                 self.record.turnovers[self.attacking].append((self.minute,self.lane(chain.carrier))); attack.next_side=self.defending; return 'break'
@@ -211,7 +211,7 @@ class BuildUp:
                     self.record.counts['second_ball_contests']+=1
                     event['recovery_team']=self.sides[self.attacking] if self.dice.aerials.random()<(.65 if chain.complete else .35) else self.sides[self.defending]
                 else: event['recovery_team']=self.sides[self.attacking] if chain.complete else self.sides[self.defending]
-                self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,chain.complete,'build_up',chain.pass_origin)
+                self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,chain.complete,'build_up',chain.pass_origin,restart=self.attack.restarted_by if chain.step==0 and self.attack.restarted_by in ('goal_kick','free_kick','indirect_free_kick','throw_in') else None)
                 if chain.long_shadow is not None: self.record.passes[-1]['contact_shadow']=chain.long_shadow
                 if event['recovery_team']==self.sides[self.defending]:
                     attack.next_side=self.defending; self.record.turnovers[self.attacking].append((self.minute,self.lane(chain.receiver))); return 'break'
