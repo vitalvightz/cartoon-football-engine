@@ -1,7 +1,7 @@
 import math
 from utils import clamp
 
-def match_rating(st,pos,gf,ga):
+def match_rating(st,pos,gf,ga,*,analytics=None):
     defense=pos in ('CB','LB','RB'); midfield=pos in ('CM','DM','AM','LM','RM')
     minutes=st['minutes']/90
     passing=(st['passes_completed']-.82*st['passes'])*(.055 if midfield else .035)
@@ -13,4 +13,7 @@ def match_rating(st,pos,gf,ga):
     clean=(.35 if ga==0 and st['minutes']>=60 else -.10*ga*minutes) if defense or pos=='GK' else 0
     discipline=.22*st['yellow']+1.25*st['red']+.55*st['penalties_conceded']
     raw=6.17+passing+defending+creation+shooting+keeping+clean-discipline+.12*((gf>ga)-(gf<ga))*minutes-.35*st['errors_to_shot']-.50*st['errors_to_goal']
+    if analytics is not None:
+        # Experimental quality adjustments; retain every original reward and penalty.
+        raw += .78*(st['xg']-analytics['xg']) + .55*(analytics['xg_assisted']-st['xa']) + .11*analytics['xt_net']
     return clamp(raw if raw<=8 else 8+3.5*(1-math.exp(-(raw-8)/3.5)),3,10)
