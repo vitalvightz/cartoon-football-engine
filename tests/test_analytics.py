@@ -102,6 +102,20 @@ class TestAnalytics(unittest.TestCase):
         del self.report['shot_events'][0]['keeper_xg_counted']
         self.assertNotIn('xg_faced', self.analytics()['players']['B/K'])
 
+    def test_model_missed_chances(self):
+        shot = self.report['shot_events'][0]
+        shot['outcome'] = 'wide'
+        self.prediction['predictions'][0]['xg'] = .5
+        a = self.analytics()
+        self.assertEqual(a['players']['A/P']['model_big_chances_missed'], 1)
+        grades = rate_players(self.report, a, [])['players']['A/P']
+        self.assertLess(grades['rating'], grades['legacy_rating'])
+        shot['type'] = 'penalty'
+        self.assertEqual(self.analytics()['players']['A/P']['model_big_chances_missed'], 0)
+        shot['type'] = 'open_play'
+        shot['outcome'] = 'goal'
+        self.assertEqual(self.analytics()['players']['A/P']['model_big_chances_missed'], 0)
+
     def test_rating_versions(self):
         a = self.analytics()
         a['ratings'] = rate_players(self.report, a, [])
