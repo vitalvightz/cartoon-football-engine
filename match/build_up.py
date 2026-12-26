@@ -25,7 +25,7 @@ class BuildUp:
             self.holder=chain.carrier
             self.record.counts['goal_kicks']+=1
         chain.step=-1
-        while self.clock<self.minute*60 or (chain.step==-1 and attack.restarted_by in ('goal_kick','throw_in','free_kick','indirect_free_kick','kick_off')):
+        while self.clock<self.minute*60 or (self.minute not in (45,90) and chain.step==-1 and attack.restarted_by in ('goal_kick','throw_in','free_kick','indirect_free_kick','kick_off')):
             chain.step+=1
             self.advance_shadow(self.clock)
             self.clock+=self.dice.timing.uniform(2,6)*(1.15-.3*self.press[self.defending])
