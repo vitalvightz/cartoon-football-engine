@@ -15,6 +15,8 @@ def match_rating(st,pos,gf,ga,*,analytics=None):
     raw=6.17+passing+defending+creation+shooting+keeping+clean-discipline+.12*((gf>ga)-(gf<ga))*minutes-.35*st['errors_to_shot']-.50*st['errors_to_goal']
     if analytics is not None:
         # Replace only the keeper expectation when exact attribution is available.
-        # Outfield quality metrics remain separate until weights are calibrated.
+        # Replace the existing missed-chance count, not its weight.
+        missed = max(0,st['big_chances_missed']-st['penalties_missed'])
+        raw += .22*(missed-analytics.get('model_big_chances_missed', missed))
         raw += .65*(analytics.get('xg_faced', st['xg_faced'])-st['xg_faced']) if pos=='GK' else 0
     return clamp(raw if raw<=8 else 8+3.5*(1-math.exp(-(raw-8)/3.5)),3,10)
