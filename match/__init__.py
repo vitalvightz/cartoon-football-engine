@@ -104,7 +104,7 @@ class Match(Setup, Players, Management, Referee, Restarts, Duelling, Passes, Phy
         if attack.set_piece is None and self.beat_marker(): return
         if self.next_restart is not None: return
         if attack.set_piece:
-            attack.creator=max(attack.attackers,key=lambda k:self.player(k)["penalty" if attack.set_piece=="penalty" else "free_kicks" if attack.set_piece=="direct_free_kick" else "delivery"]); self.stats[attack.creator][attack.set_piece+"s_taken"]+=1
+            self.stats[attack.creator][attack.set_piece+"s_taken"]+=1
         if not attack.rebound and attack.set_piece is None and len(attack.attackers)>1 and self.make_through_run(): return
         self.pick_shooter()
         if attack.cross and self.cross_ball(): return
