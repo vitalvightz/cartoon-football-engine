@@ -49,8 +49,9 @@ class Duelling:
     def tackle_adjust(self,k,attacker,kind):
         return duels.tackle_adjust(self.eff, k, attacker, kind)
 
-    def ground_duel(self,k,attacker,kind,outcome,physical=None):
+    def ground_duel(self,k,attacker,kind,outcome,physical=None,*,recovery_player=None):
         duels.ground_duel(self.stats, self.minute, self.record.tackles, k, attacker, kind, outcome)
+        self.record.tackles[-1]['recovery_player']=recovery_player
         if physical is not None: self.record.tackles[-1]['contact_shadow']=physical
 
     def intervention(self,k,kind,outcome):
