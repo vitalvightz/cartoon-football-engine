@@ -1,5 +1,7 @@
 # Testing and attribute calibration standard
 
+For research and benchmark navigation (including known conflicts), see [RESEARCH_INDEX.md](RESEARCH_INDEX.md). This standard remains binding.
+
 Applies to every new and existing test, implementation, debugging session and
 validation. This is the one shared reference; `CLAUDE.md` points here.
 
