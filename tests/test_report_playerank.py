@@ -155,7 +155,8 @@ class TestReportPlayerank(unittest.TestCase):
                              sum(e.get("outcome") == "saved" and e.get("save_player_id") == k
                                  for e in report["shot_events"]), k)
         original = copy.deepcopy(report)
-        result = playerank_report(report)
+        with patch("stats.report_playerank.shot_xg", return_value=.2):
+            result = playerank_report(report)
         self.assertEqual(report, original)
         self.assertEqual(result["audit"].get("save_mapped", 0),
                          sum(st.get("saves", 0) for st in stats.values()))
