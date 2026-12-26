@@ -1,0 +1,78 @@
+"""Opt-in, partial V7c contributions from observed match events."""
+import json
+from collections import Counter
+from pathlib import Path
+
+from stats.playerank import WEIGHTS, contribution
+from stats.playerank_xg import shot_xg
+from stats.xt import _value
+
+_GRID = json.loads(Path(__file__).with_name("playerank_xt_grid.json").read_text())
+_ROLES = {p: r for r, positions in (
+    ("Goalkeeper", ("GK",)), ("Defender", ("CB", "LB", "RB", "LWB", "RWB")),
+    ("Midfielder", ("CM", "DM", "AM", "LM", "RM")),
+    ("Forward", ("ST", "CF", "LW", "RW"))) for p in positions}
+
+
+def playerank_report(report):
+    """Partial contributions, not full model scores or calibrated ratings."""
+    features = {k: Counter() for k in report["stats"]}
+    audit = Counter()
+
+    def actor(event):
+        team = event.get("team")
+        if team not in (report["home"], report["away"]):
+            return None
+        p = event.get("player_id") or event.get("player")
+        key = p if p in features else f"{team}/{p}"
+        return key if key in features and key.startswith(team + "/") else None
+
+    for e in report.get("shot_events", ()):
+        k = actor(e)
+        if k is None:
+            audit["shot_unknown_player"] += 1
+            continue
+        features[k]["Shot attempt"] += 1
+        role = _ROLES.get(report.get("player_positions", {}).get(k))
+        if role:
+            features[k][role + "|Shot attempt"] += 1
+        else:
+            audit["shot_unknown_role"] += 1
+        kind = {"open_play": "Shot", "penalty": "Penalty",
+                "direct_free_kick": "Free kick shot"}.get(e.get("type"))
+        try:
+            if kind is None or e.get("body_part") not in ("head", "foot"):
+                raise ValueError("Unknown shot classification")
+            x, y = e["shot_xy"]
+            if e["team"] == report["away"]:
+                x, y = 105-x, 68-y
+            features[k]["xG"] += shot_xg(x, y, e["body_part"] == "head", kind)
+            audit["shot_xg_scored"] += 1
+        except (KeyError, TypeError, ValueError):
+            audit["shot_xg_missing"] += 1
+
+    for e in report.get("pass_events", ()):
+        audit["pass_subtype_unmapped"] += 1
+        if not e.get("completed"):
+            continue
+        # Restart classification must be explicit before counting Wyscout pass xT.
+        if e.get("wyscout_event_name") != "Pass":
+            audit["pass_xt_unverified_class"] += 1
+            continue
+        k = actor(e)
+        try:
+            if k is None:
+                raise ValueError("Unknown player")
+            away = e["team"] == report["away"]
+            features[k]["xT"] += _value(_GRID, e["end_xy"], away) - _value(_GRID, e["start_xy"], away)
+            audit["pass_xt_scored"] += 1
+        except (KeyError, TypeError, ValueError):
+            audit["pass_xt_missing"] += 1
+
+    for kind in ("dribble", "aerial", "tackle", "defensive", "restart"):
+        audit[kind + "_unmapped"] = len(report.get(kind + "_events", ()))
+    return dict(model="V7c", partial=True, audit=dict(audit),
+                players={k: dict(features={f: v for f, v in row.items() if f in WEIGHTS},
+                                 contribution=contribution({f: v for f, v in row.items() if f in WEIGHTS}) if row else None,
+                                 existing_rating=report.get("ratings", {}).get(k))
+                         for k, row in features.items()})
