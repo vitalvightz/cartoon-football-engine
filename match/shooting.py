@@ -125,7 +125,9 @@ class Shooting:
             if self.dice.match.random()<.34:
                 shot.record['outcome']='saved' if shot.gk else 'goal_line_block'
                 self.stats[attack.shooter]['on_target']+=1
-                if shot.gk: self.stats[shot.gk]['saves']+=1
+                if shot.gk:
+                    self.stats[shot.gk]['saves']+=1
+                    shot.record['save_player_id']=shot.gk
                 if shot.gk:
                     force={'power':1.4,'volley':1.25,'half_volley':1.1,'chip':.55,'tap_in':.65}.get(shot.technique,1)
                     control=clamp(shot.keeper/85,.45,1.2)
