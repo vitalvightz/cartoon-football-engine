@@ -78,7 +78,7 @@ Example, from the repository root, **if** `soccer-xg-ready` is the installed
 legacy Docker image and `/tmp/xt_grid.json` is your supplied grid:
 
 ```bash
-export FOOTBALL_XG_COMMAND="[\"docker\",\"run\",\"--rm\",\"-i\",\"-v\",\"$PWD:/engine:ro\",\"-e\",\"PYTHONPATH=/engine\",\"soccer-xg-ready\",\"python\",\"-m\",\"stats.xg_worker\"]" FOOTBALL_XT_GRID=/tmp/xt_grid.json
+export FOOTBALL_XG_COMMAND="[\"docker\",\"run\",\"--rm\",\"-i\",\"-v\",\"$PWD:/engine:ro\",\"-v\",\"$HOME/soccer_xg:/app:ro\",\"-w\",\"/app\",\"-e\",\"PYTHONPATH=/engine:/app\",\"soccer-xg-ready\",\"python\",\"-m\",\"stats.xg_worker\"]" FOOTBALL_XT_GRID=/tmp/xt_grid.json
 python3 main.py --save season.json next
 python3 main.py --save season.json analytics
 ```
