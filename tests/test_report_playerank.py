@@ -95,3 +95,14 @@ class TestReportPlayerank(unittest.TestCase):
         self.assertEqual(result["audit"]["switch_height_assumed_ground"], 1)
         self.assertEqual(result["players"]["H/p"]["features"]["Simple pass accurate"], 2)
         self.assertEqual(result["players"]["H/p"]["features"]["High pass inaccurate"], 1)
+
+    def test_free_kick_delivery(self):
+        events = [dict(team="H", player="p", completed=True, stage="cross",
+                       technique=technique, restart_type="indirect_free_kick")
+                  for technique in ("short", "lofted_cross")]
+        result = playerank_report(dict(home="H", away="A", stats={"H/p": {}},
+                                       pass_events=events, restart_events=[dict(type="indirect_free_kick")]))
+        self.assertEqual(result["audit"]["restart_delivery_mapped_Free Kick"], 1)
+        self.assertEqual(result["audit"]["restart_delivery_mapped_Free kick cross"], 1)
+        self.assertEqual(result["audit"]["restart_record_indirect_free_kick"], 1)
+        self.assertNotIn("restart_unmapped", result["audit"])
