@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 import ball
 from duels import ground_duel
 from match.build_up import BuildUp
+from match.duelling import Duelling
 
 
 class Phase2Tests(TestCase):
@@ -53,3 +54,22 @@ class Phase2Tests(TestCase):
         result=dict(tackle_contacts=[])
         self.assertEqual(BuildUp.finish_build_up_duel(match,chain,frame,result,None,'d','standing',[50,34]),'continue')
         match.ground_duel.assert_called_once_with('d','a','standing','missed',recovery_player='a')
+
+    def test_aerial_winner_requires_actual_header_and_close_rival(self):
+        match=Mock()
+        match.line=[['a'],['d','far']]
+        match.clock=0.
+        match.minute=1
+        match.role.return_value='CB'
+        match.stats={k:Counter() for k in ('a','d','far')}
+        match.record=SimpleNamespace(counts=Counter(),aerials=[])
+        control=ball.BodyControl('head',0.,.3,.8,(0.,0.))
+        players={k:SimpleNamespace(control=control) for k in ('d','far')}
+        contact=dict(action='header',player='a',time=.1,position=(50.,34.,2.))
+        def zones(k,*args):
+            return [SimpleNamespace(zone='head',centre=(50.3 if k=='d' else 53.,34.,2.),radius=.12)]
+        with patch('physics.body_zones',side_effect=zones):
+            Duelling.physical_aerial_duel(match,contact,players,'cross')
+        self.assertEqual(match.record.aerials[0]['winner'],'a')
+        self.assertEqual(match.record.aerials[0]['loser'],'d')
+        self.assertEqual(match.stats['far']['aerial_duels'],0)

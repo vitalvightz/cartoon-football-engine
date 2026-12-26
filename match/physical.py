@@ -367,6 +367,8 @@ class Physical:
                             controlled_by=controller,
                             completion_candidate=controller in self.line[team] if controller is not None else None,
                             classification=defending.classify_pass_contact(contact,self.line[1-team],intent=contact_intent,controlled=controller==contacted and controller is not None))
+        if authority and self.physical_pass_limit is None and action in ('short_pass','cross'):
+            self.physical_aerial_duel(contact,contact_players,'cross' if action=='cross' else 'high pass')
         return (frame,diagnostic) if authority else diagnostic
 
     def judge_save(self, action, contacted, initial, keeper_teams, outcomes, physical_surface):

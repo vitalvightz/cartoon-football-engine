@@ -84,7 +84,7 @@ class Shooting:
             if k in self.line[0] or k in self.line[1]
         }
         shot.record['physics_shadow']=shadow
-        frame, diagnostic=self.shadow_execution(initial,attack.shooter,self.attacking,action='shot',direct_goal=attack.set_piece!='indirect_free_kick',authority=True)
+        frame, diagnostic=self.shadow_execution(initial,attack.shooter,self.attacking,action='shot',direct_goal=attack.set_piece!='indirect_free_kick' or (attack.cross and attack.creator!=attack.shooter and self.holder==attack.shooter),authority=True)
         self.commit_physical_frame(frame)
         shot.record['contact_shadow']=diagnostic
 
