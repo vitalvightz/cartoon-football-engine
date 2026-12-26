@@ -59,7 +59,9 @@ class Duelling:
         if physical is not None: self.record.tackles[-1]['contact_shadow']=physical
 
     def intervention(self,k,kind,outcome):
-        return defending.intervention(self.stats, self.record.defending, self.minute, k, kind, outcome)
+        result=defending.intervention(self.stats, self.record.defending, self.minute, k, kind, outcome)
+        self.record.defending[-1]['position']=self.role(k)
+        return result
 
     def recover_deflection(self):
         return defending.recover_deflection(self.position, self.attacking, self.defensive_depth, self.ball_state.position[:2], self.attack_width, self.defensive_width, self.eff, self.record.counts, self.defending, self.line, self.dice.defending)
