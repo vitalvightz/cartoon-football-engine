@@ -85,7 +85,7 @@ class BuildUp:
                 if then=='break': break
                 if then=='continue': continue
 
-            self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,chain.complete,'build_up',chain.pass_origin)
+            self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,chain.complete,'build_up',chain.pass_origin,restart='goal_kick' if chain.from_goal_kick else None)
             if chain.long_shadow is not None: self.record.passes[-1]['contact_shadow']=chain.long_shadow
             if chain.execution is not None: self.record.passes[-1]['physics']=chain.execution
             if not chain.complete:
@@ -211,7 +211,7 @@ class BuildUp:
                     self.record.counts['second_ball_contests']+=1
                     event['recovery_team']=self.sides[self.attacking] if self.dice.aerials.random()<(.65 if chain.complete else .35) else self.sides[self.defending]
                 else: event['recovery_team']=self.sides[self.attacking] if chain.complete else self.sides[self.defending]
-                self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,chain.complete,'build_up',chain.pass_origin)
+                self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,chain.complete,'build_up',chain.pass_origin,restart='goal_kick' if chain.from_goal_kick else None)
                 if chain.long_shadow is not None: self.record.passes[-1]['contact_shadow']=chain.long_shadow
                 if event['recovery_team']==self.sides[self.defending]:
                     attack.next_side=self.defending; self.record.turnovers[self.attacking].append((self.minute,self.lane(chain.receiver))); return 'break'
