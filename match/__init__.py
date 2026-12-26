@@ -95,7 +95,7 @@ class Match(Setup, Players, Management, Referee, Restarts, Duelling, Passes, Phy
         # Each minute samples a possession, then a contest, then a possible shot.
         if not attack.rebound and not attack.early_delivery and attack.set_piece is None and attack.overload<-.5 and self.pressure_reach(attack.marker,self.defending)>.5:
             self.holder=attack.creator; self.transition=self.attacking; self.record.counts["possession_recycles"]+=1; return
-        if self.beat_marker(): return
+        if attack.set_piece is None and self.beat_marker(): return
         if self.next_restart is not None: return
         if attack.set_piece:
             attack.creator=max(attack.attackers,key=lambda k:self.player(k)["penalty" if attack.set_piece=="penalty" else "free_kicks" if attack.set_piece=="direct_free_kick" else "delivery"]); self.stats[attack.creator][attack.set_piece+"s_taken"]+=1
