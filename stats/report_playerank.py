@@ -83,6 +83,11 @@ def playerank_report(report):
         open_pass = not e.get("restart_type") and technique != "throw_in" and (explicit == "Pass" or (explicit is None and
                     stage in ("build_up", "cross", "progression", "chance_creation") and technique != "throw_in"))
         subtype = subtypes.get(technique) if open_pass else None
+        if open_pass and technique == "switch":
+            height = e.get("delivery_height")
+            subtype = "High pass" if height == "high" else "Simple pass" if height in (None, "ground") else None
+            if height is None:
+                audit["switch_height_assumed_ground"] += 1
         restart = {"goal_kick": "Goal kick", "corner": "Corner",
                    "indirect_free_kick": "Free kick cross", "throw_in": "Throw in"}.get(e.get("restart_type"))
         if (restart or technique == "throw_in") and k:
