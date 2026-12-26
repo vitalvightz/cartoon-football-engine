@@ -5,20 +5,14 @@ from stats.playerank_ratings import ratings, reference
 
 
 class RatingTests(unittest.TestCase):
-    @patch("stats.playerank_ratings.samples")
-    def test_scale(self, samples):
-        samples.return_value = [("a", "Forward", 90, 49.5),
-                                ("b", "Forward", 90, 100),
-                                ("c", "Forward", 90, -1),
-                                ("d", "Forward", 45, 100),
-                                ("e", "Defender", 90, 100)]
-        report = {"stats": dict.fromkeys("abcdef")}
-        self.assertEqual(ratings(report, {"Forward": list(range(100))}),
-                         dict(a=6.5, b=10, c=1, d=8.2, e=None, f=None))
+    @patch("stats.playerank_ratings.playerank_report")
+    def test_scale(self, score):
+        score.return_value = {"players": {k: {"contribution": v}
+                              for k, v in enumerate((-100, 0, 1, 2, 100, None))}}
+        self.assertEqual(list(ratings({}, (0, 2)).values()), [1, 5.5, 6.5, 7.5, 10, None])
 
-    @patch("stats.playerank_ratings.samples")
-    def test_reference(self, samples):
-        samples.return_value = [("a", "Forward", 90, 2),
-                                ("b", "Forward", 60, 1),
-                                ("c", "Forward", 15, 3)]
-        self.assertEqual(reference([{}]), {"Forward": [1, 2]})
+    @patch("stats.playerank_ratings.playerank_report")
+    def test_reference(self, score):
+        score.return_value = {"players": {"p": {"contribution": 1}}}
+        with self.assertRaises(ValueError):
+            reference([{"stats": {"p": {"minutes": 90}}}])
