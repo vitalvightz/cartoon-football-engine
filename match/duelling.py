@@ -105,11 +105,10 @@ class Duelling:
         initial=ball_logic.launch_clearance(origin,displacement,kind=='long clearance')
         frame,diagnostic=self.shadow_execution(initial,k,self.defending,action='clearance',authority=True)
         self.commit_physical_frame(frame)
-        self.record.ball_paths.append(dict(minute=self.minute,reason=reason,start=origin,end=list(frame.ball.position[:2]),
-            last_touch=self.sides[self.defending if frame.last_touch in self.line[self.defending] else self.attacking],
-            boundary=frame.restart[0] if frame.restart else None,physics=diagnostic['outcomes']['mid_mass']['terminal'],contact_shadow=diagnostic))
+        team=self.defending if frame.last_touch in self.line[self.defending] else self.attacking
+        self.physical_path(team,frame.last_touch,origin,diagnostic['outcomes']['mid_mass']['terminal'],reason,'clearance')
         if frame.restart:
-            self.award(*frame.restart,'clearance flight')
+            return True
         elif frame.holder is not None:
             self.clearance_recovery=self.defending if frame.holder in self.line[self.defending] else self.attacking
         return True
