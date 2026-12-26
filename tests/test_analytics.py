@@ -68,7 +68,7 @@ class TestAnalytics(unittest.TestCase):
         a['ratings'] = rate_players(self.report, a, [])
         self.assertIn('rating', a['ratings']['players']['A/P'])
         self.assertNotIn('percentile', a['ratings']['players']['A/P'])
-        old = dict(self.report, analytics=a)
+        old = dict(analytics=a)
         ratings = rate_players(self.report, a, [old] * 30)['players']
         self.assertEqual(ratings['A/P']['percentile'], 50)
         self.assertEqual(ratings['A/P']['reference_apps'], 30)
@@ -99,6 +99,8 @@ class TestAnalytics(unittest.TestCase):
         self.assertGreater(grades['B/K']['rating'], grades['B/K']['legacy_rating'])
         self.report['shot_events'][0]['keeper_xg_counted'] = False
         self.assertEqual(self.analytics()['players']['B/K']['xg_faced'], 0)
+        self.report['shot_events'][0].update(keeper_id='unknown', keeper_xg_counted=True)
+        self.assertNotIn('xg_faced', self.analytics()['players']['B/K'])
         del self.report['shot_events'][0]['keeper_xg_counted']
         self.assertNotIn('xg_faced', self.analytics()['players']['B/K'])
 
