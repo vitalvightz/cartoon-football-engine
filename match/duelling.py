@@ -132,4 +132,8 @@ class Duelling:
             self.clearance_chance=None
             self.clearance_recovery=None
             self.record.counts['clearance_fouls']+=1
+        elif skill == 'strength':
+            self.record.loose_ball_duels.append(dict(player=x, opponent=y,
+                outcome='won' if self.clearance_recovery==self.attacking else 'lost',
+                positions={x:self.role(x),y:self.role(y)}, minute=self.minute))
         return True
