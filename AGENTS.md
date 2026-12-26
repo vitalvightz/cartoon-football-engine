@@ -14,7 +14,7 @@
 - Start with the code map in `README.md`. Trace the affected code, callers, dependencies, shared state and tests across layers, including the Python/C++ boundary where applicable.
 - Expand investigation whenever evidence, uncertainty or regression risk warrants it. For architectural changes, inspect all affected layers. Do not assume the first apparent cause is the root cause.
 - Search for specific symbols and read relevant sections before loading large files. Avoid indiscriminate scans, repeated reads and already-completed audits unless needed. Batch independent searches and reads where practical.
-- Reuse verified findings and research in `docs/`. Check original peer-reviewed sources and populations when new research is needed; distinguish evidence from estimates.
+- Use [docs/RESEARCH_INDEX.md](docs/RESEARCH_INDEX.md) to locate and reuse existing research, benchmarks and known conflicts. Check original peer-reviewed sources and populations when new research is needed; distinguish evidence from estimates.
 
 ## Implementation
 

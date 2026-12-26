@@ -61,7 +61,7 @@ Scenes are the `SCN` entries in `tools/viz/scenes.py` (`lone*` = one player: use
 
 ## Research and tools
 
-- Reuse research already in `docs/` before searching again.
+- Use [docs/RESEARCH_INDEX.md](docs/RESEARCH_INDEX.md) to find existing research, benchmarks and known conflicts before searching again.
 - OpenAlex and PubMed first, then Consensus and Deep Research; Asta (`.mcp.json`) is a backup. OpenAlex: `https://api.openalex.org/works?search=...`, no key in the URL.
 - Prefer peer-reviewed work, check numbers against the original study and the population against the player rating, and keep evidence separate from estimates.
 - Use plugins (Superpowers, Code Simplifier, GitHub or Git CLI, Skill Creator, Design) only where the task needs them.
