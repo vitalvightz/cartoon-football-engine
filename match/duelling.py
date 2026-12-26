@@ -11,7 +11,10 @@ class Duelling:
         return duels.aerial_skill(self.eff, k)
 
     def aerial_duel(self,x,y,context,chance):
-        return duels.aerial_duel(self.contest_foul, self.dice.aerials, self.stats, self.minute, self.record.aerials, x, y, context, chance)
+        winner,event=duels.aerial_duel(self.contest_foul, self.dice.aerials, self.stats, self.minute, self.record.aerials, x, y, context, chance)
+        if event is not None:
+            event['positions']={x:self.role(x),y:self.role(y)}
+        return winner,event
 
     def tackle_type(self,k,attacker):
         if self.in_box(self.defending) and self.dice.duels.random()<.65*self.eff(k,'decision')/100:
@@ -52,6 +55,7 @@ class Duelling:
     def ground_duel(self,k,attacker,kind,outcome,physical=None,*,recovery_player=None):
         duels.ground_duel(self.stats, self.minute, self.record.tackles, k, attacker, kind, outcome)
         self.record.tackles[-1]['recovery_player']=recovery_player
+        self.record.tackles[-1]['positions']={k:self.role(k),attacker:self.role(attacker)}
         if physical is not None: self.record.tackles[-1]['contact_shadow']=physical
 
     def intervention(self,k,kind,outcome):
