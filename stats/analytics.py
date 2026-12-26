@@ -94,7 +94,9 @@ def season_totals(history):
         group['partial_matches'] += a['status'] == 'partial'
         for player, rating in a.get('ratings', {}).get('players', {}).items():
             row = group['players'].setdefault(player, Counter())
-            row.update(rating_sum=rating['percentile'], rated_apps=1)
+            row.update(rating_sum=rating['rating'], rated_apps=1)
+            if 'percentile' in rating:
+                row.update(percentile_sum=rating['percentile'], percentile_apps=1)
         for field in ('players', 'teams'):
             for player, row in a[field].items():
                 totals = group[field].setdefault(player, Counter())
@@ -102,5 +104,7 @@ def season_totals(history):
     for group in groups.values():
         for row in group['players'].values():
             if row['rated_apps']:
-                row['mean_rating_percentile'] = round(row['rating_sum'] / row['rated_apps'], 1)
+                row['mean_rating'] = round(row['rating_sum'] / row['rated_apps'], 1)
+            if row['percentile_apps']:
+                row['mean_rating_percentile'] = round(row['percentile_sum'] / row['percentile_apps'], 1)
     return dict(coverage=dict(coverage), groups=list(groups.values()))
