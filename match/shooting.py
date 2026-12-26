@@ -52,7 +52,7 @@ class Shooting:
         """Launch the shot and set its chance of beating the keeper."""
         attack=self.attack
         shot.gk=attack.keepers[0] if attack.keepers else None; shot.keeper=self.eff(shot.gk,'keeping') if shot.gk else 25
-        # Existing keeper-only flight determines shot outcome.
+        # Shared live execution determines the shot outcome.
         cross_flight=attack.delivery.get('physics') if attack.cross and attack.delivery else None
         origin=tuple(cross_flight['end_xyz']) if cross_flight else self.ball_state.position
         incoming=tuple(cross_flight['arrival_velocity']) if cross_flight else self.ball_state.velocity
@@ -84,16 +84,19 @@ class Shooting:
             if k in self.line[0] or k in self.line[1]
         }
         shot.record['physics_shadow']=shadow
-        if self.shadow_contacts: shot.record['contact_shadow']=self.shadow_execution(initial,attack.shooter,self.attacking,action='shot',direct_goal=attack.set_piece!='indirect_free_kick')
+        frame, diagnostic=self.shadow_execution(initial,attack.shooter,self.attacking,action='shot',direct_goal=attack.set_piece!='indirect_free_kick',authority=True)
+        self.commit_physical_frame(frame)
+        shot.record['contact_shadow']=diagnostic
 
     def settle_shot(self,shot):
         """Blocked, scored, saved or wide."""
         attack=self.attack
         flight=shot.record['physics_shadow']
-        contact=flight['keeper']
-        outcome=flight['keeper_outcome']
-        terminal=contact['terminal'] if contact else flight['terminal']
-        if outcome=='goal' and (attack.set_piece!='indirect_free_kick' or contact):
+        diagnostic=shot.record['contact_shadow']
+        result=diagnostic['outcomes']['mid_mass']
+        terminal=result['terminal'] or {}
+        restart=result['restart']
+        if terminal.get('kind')=='goal' and restart==('kick_off',self.defending):
             shot.record['outcome']='goal'; self.stats[attack.shooter]['goals_'+shot.technique]+=1
             self.record.zones[self.attacking][attack.zone_name+'_goals']+=1
             self.score[self.attacking]+=1; self.stats[attack.shooter]['goals']+=1;
@@ -112,20 +115,18 @@ class Shooting:
         else:
             if shot.quality>=.30: self.stats[attack.shooter]['big_chances_missed']+=1
             if attack.set_piece=='penalty': self.stats[attack.shooter]['penalties_missed']+=1
-            if contact and flight['outcome']=='goal' and outcome!='goal':
+            if result.get('save_candidate') and diagnostic['keeper_contact']==shot.gk:
                 shot.record['outcome']='saved'
                 self.stats[attack.shooter]['on_target']+=1
                 self.stats[shot.gk]['saves']+=1
                 shot.record['save_player_id']=shot.gk
-                shot.record['save_type']=contact['kind']
-                self.stats[shot.gk]['save_'+contact['kind']]+=1
+                shot.record['save_type']=result['keeper_outcome']
+                self.stats[shot.gk]['save_'+result['keeper_outcome']]+=1
             else:
-                shot.record['outcome']=outcome if outcome in ('wide','over') else 'woodwork' if 'goal_frame' in [hit.get('kind') for hit in flight['contacts'] if isinstance(hit,dict)] else 'mishit'
+                shot.record['outcome']='blocked' if diagnostic['classification'] in ('blocked_passes','interceptions','touch') and diagnostic['terminal'] and diagnostic['terminal'].get('player') in self.line[self.defending] else terminal['kind'] if terminal.get('kind') in ('wide','over') else 'mishit'
                 self.stats[attack.shooter]['shots_'+shot.record['outcome']]+=1
-            if terminal:
-                kind,team=ball_logic.boundary_restart(terminal,self.defending if contact else self.attacking,attack.set_piece!='indirect_free_kick' or bool(contact))
-                self.award(kind,team,'shot flight')
+            if restart:
+                self.award(*restart,'shot flight')
             else:
-                self.reset_ball_state((contact['end_xyz'] if contact else flight['end_xyz'])[:2],'shot flight')
-                self.transition=self.defending
+                self.transition=self.attacking if self.holder in self.line[self.attacking] else self.defending
         if shot.gk: self.stats[shot.gk]['xg_faced']+=shot.quality
