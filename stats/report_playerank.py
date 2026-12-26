@@ -54,12 +54,12 @@ def playerank_report(report):
         except (KeyError, TypeError, ValueError):
             audit["shot_xg_missing"] += 1
 
-    def add(k, action):
+    def add(k, action, position=None):
         if k not in features:
             audit["unknown_player"] += 1
             return
         features[k][action] += 1
-        role = _ROLES.get(report.get("player_positions", {}).get(k))
+        role = _ROLES.get(position or report.get("player_positions", {}).get(k))
         if role:
             features[k][role + "|" + action] += 1
 
@@ -82,7 +82,7 @@ def playerank_report(report):
         explicit = e.get("wyscout_event_name")
         open_pass = not e.get("restart_type") and technique != "throw_in" and (explicit == "Pass" or (explicit is None and
                     stage in ("build_up", "cross", "progression", "chance_creation") and technique != "throw_in"))
-        subtype = subtypes.get(technique) if open_pass else None
+        subtype = (e.get("wyscout_pass_subtype") or subtypes.get(technique)) if open_pass else None
         if open_pass and technique == "switch":
             height = e.get("delivery_height")
             subtype = "High pass" if height == "high" else "Simple pass" if height in (None, "ground") else None
@@ -93,11 +93,11 @@ def playerank_report(report):
         if restart == "Free Kick" and subtype is None and subtypes.get(technique) == "Cross":
             restart = "Free kick cross"
         if (restart or technique == "throw_in") and k:
-            add(k, restart or "Throw in")
+            add(k, restart or "Throw in", e.get("position"))
             audit["restart_delivery_mapped_" + (restart or "Throw in")] += 1
             audit["pass_subtype_mapped"] += 1
         elif subtype and k and isinstance(e.get("completed"), bool):
-            add(k, subtype + (" accurate" if e["completed"] else " inaccurate"))
+            add(k, subtype + (" accurate" if e["completed"] else " inaccurate"), e.get("position"))
             audit["pass_subtype_mapped"] += 1
         else:
             audit["pass_subtype_unmapped"] += 1
@@ -110,7 +110,7 @@ def playerank_report(report):
                     and actor(shot) not in (None, k) and shot.get("origin") == "delivery"
                     and shot.get("outcome") in ("saved", "blocked", "wide", "over", "woodwork", "mishit", "goal_line_block")
                     and not e.get("goal_assist") and shot_values.get(i, 0) >= key_thresholds.get(subtype, .04)):
-                add(k, "Key pass")
+                add(k, "Key pass", e.get("position"))
                 key_shots.add(i)
                 audit["key_pass_mapped"] += 1
         if not open_pass:
