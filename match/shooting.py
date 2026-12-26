@@ -84,7 +84,7 @@ class Shooting:
             if k in self.line[0] or k in self.line[1]
         }
         shot.record['physics_shadow']=shadow
-        frame, diagnostic=self.shadow_execution(initial,attack.shooter,self.attacking,action='shot',direct_goal=attack.set_piece!='indirect_free_kick',authority=True)
+        frame, diagnostic=self.shadow_execution(initial,attack.shooter,self.attacking,action='shot',direct_goal=attack.set_piece!='indirect_free_kick' or (attack.cross and attack.creator!=attack.shooter and self.holder==attack.shooter),authority=True)
         self.commit_physical_frame(frame)
         shot.record['contact_shadow']=diagnostic
 
@@ -123,10 +123,14 @@ class Shooting:
                 shot.record['save_type']=result['keeper_outcome']
                 self.stats[shot.gk]['save_'+result['keeper_outcome']]+=1
             else:
-                shot.record['outcome']='blocked' if diagnostic['classification'] in ('blocked_passes','interceptions','touch') and diagnostic['terminal'] and diagnostic['terminal'].get('player') in self.line[self.defending] else terminal['kind'] if terminal.get('kind') in ('wide','over') else 'mishit'
+                contacts=result.get('touches',())
+                blocker=next((e['player'] for e in contacts if e.get('player') in self.line[self.defending] and e.get('player')!=shot.gk),None)
+                shot.record['outcome']='blocked' if blocker else terminal['kind'] if terminal.get('kind') in ('wide','over') else 'mishit'
+                if blocker:
+                    self.intervention(blocker,'shot_blocks','physical contact')
                 self.stats[attack.shooter]['shots_'+shot.record['outcome']]+=1
             if restart:
                 self.award(*restart,'shot flight')
             else:
-                self.transition=self.attacking if self.holder in self.line[self.attacking] else self.defending
+                self.transition=self.attacking if self.holder in self.line[self.attacking] else self.defending if self.holder in self.line[self.defending] else None
         if shot.gk: self.stats[shot.gk]['xg_faced']+=shot.quality

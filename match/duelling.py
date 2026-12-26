@@ -16,6 +16,37 @@ class Duelling:
             event['positions']={x:self.role(x),y:self.role(y)}
         return winner,event
 
+    def physical_aerial_duel(self,contact,players,context):
+        """Only record a contested header when another head challenge was physically in reach."""
+        if not contact or contact.get('action')!='header': return
+        from physics import body_zones
+        winner=contact['player']
+        if self.role(winner)=='GK': return
+        opponents=self.line[1 if winner in self.line[0] else 0]
+        at=self.clock+contact['time']
+        candidates=[]
+        for k in opponents:
+            player=players.get(k)
+            if player is None or self.role(k)=='GK': continue
+            control=player.control
+            if not isinstance(control,ball_logic.BodyControl) or control.zone!='head' or not control.ready_at<=at<=control.end_at: continue
+            head=next(z for z in body_zones(k,player,at) if z.zone=='head')
+            gap=math.dist(head.centre,contact['position'])-head.radius-ball_logic.BALL_RADIUS
+            # One ball diameter of clearance allows a close losing challenge,
+            # without labelling a distant planned header as a duel.
+            if gap<=2*ball_logic.BALL_RADIUS: candidates.append((gap,k))
+        if not candidates:
+            self.record.counts['uncontested_aerial_deliveries']+=1
+            return
+        loser=min(candidates)[1]
+        for k in (winner,loser):
+            self.stats[k]['aerial_attempts']+=1
+            self.stats[k]['aerial_duels']+=1
+        self.stats[winner]['aerials']+=1
+        self.stats[winner]['aerial_duels_won']+=1
+        self.record.aerials.append(dict(minute=self.minute,winner=winner,loser=loser,context=context,
+            positions={k:self.role(k) for k in (winner,loser)},physical_contact=contact))
+
     def tackle_type(self,k,attacker):
         if self.in_box(self.defending) and self.dice.duels.random()<.65*self.eff(k,'decision')/100:
             return 'contain'

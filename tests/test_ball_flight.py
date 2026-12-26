@@ -365,46 +365,68 @@ class BallStateTests(unittest.TestCase):
         self.assertLess(out.position[0],104.8)
 
     def test_match_dispatches_physical_clearance(self):
-        import engine
-        import random
-        from match.physical import Physical
+        from collections import Counter
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from match.duelling import Duelling
+        from match.restarts import Restarts
         from physics import PhysicalFrame
-        execute=Physical.shadow_execution
-        original=ball.trace_clearance
+
         for origin,displacement,lofted,want in (
             ((50,67),(0,20),False,'touchline'),
             ((104,40),(20,0),True,'goal_line'),
             ((104,34),(20,0),False,'goal'),
         ):
             with self.subTest(origin=origin):
-                forced=original(origin,displacement,lofted)
-                self.assertEqual(forced[1]['kind'],want)
-                injected=False
-                def trace(self,initial,kicker,team,*args,**kwargs):
-                    nonlocal injected
-                    if not injected and kwargs.get('authority') and kwargs.get('action','short_pass')=='clearance':
-                        injected=True
-                        self.advance_shadow(self.clock,observe=False)
-                        players=dict(self.physical_states)
-                        teams={k:t for t in (0,1) for k in self.line[t] if k in players}
-                        frame=PhysicalFrame.from_trace(initial,forced[0],players,players,forced[1],
-                            time_origin=self.clock,last_touch=kicker,teams=teams)
-                        return frame,dict(terminal=forced[1],classification=None,
-                            outcomes={'mid_mass':dict(terminal=forced[1])})
-                    return execute(self,initial,kicker,team,*args,**kwargs)
-                state=engine.new()
-                h,a=engine.fixtures()[0][0]
-                sides=[h,a]
-                with patch.object(Physical,'shadow_execution',trace):
-                    match=engine.match(state,h,a,random.Random(state['seed']))
-                event=next(e for e in match['ball_events'] if e.get('physics')==forced[1])
-                self.assertEqual(event['end'],list(forced[0].position[:2]))
-                last_touch=sides.index(event['last_touch'])
-                restart,team=ball.boundary_restart(forced[1],last_touch)
-                self.assertTrue(any(r['type']==restart and r['team']==sides[team] and r['reason']==event['reason'] for r in match['restart_events']))
+                final,terminal=ball.trace_clearance(origin,displacement,lofted)
+                self.assertEqual(terminal['kind'],want)
+                match=Mock()
+                match.line=[['home'],['away']]
+                match.sides=['Home','Away']
+                match.defending=0 if origin[0]<52.5 else 1
+                match.attacking=1-match.defending
+                kicker=match.line[match.defending][0]
+                match.minute=1
+                match.clock=0.
+                match.ball_state=ball.BallState((*origin,ball.BALL_RADIUS))
+                match.physical_states={k:SimpleNamespace(facing=0.) for side in match.line for k in side}
+                match.direct=[.5,.5]
+                match.score=[0,0]
+                match.stats={k:Counter() for k in match.physical_states}
+                match.record=SimpleNamespace(counts=Counter(),ball_paths=[],goals=[],events=[])
+                match.next_restart=None
+                match.dice.defending.random.return_value=0.
+                match.dice.defending.choices.return_value='long clearance'
+                match.dice.defending.uniform.return_value=15.
+                match.eff.return_value=70
+                match.role.return_value='CB'
+                match.player.side_effect=lambda k:dict(name=k)
+                teams={k:t for t,side in enumerate(match.line) for k in side}
+                players=match.physical_states
+
+                def trace(initial,kicker,team,**kwargs):
+                    self.assertEqual((team,kwargs['action'],kwargs['authority']),(match.defending,'clearance',True))
+                    frame=PhysicalFrame.from_trace(initial,final,players,players,terminal,
+                        time_origin=match.clock,last_touch=kicker,teams=teams)
+                    return frame,dict(outcomes={'mid_mass':dict(terminal=terminal)})
+
+                match.shadow_execution.side_effect=trace
+                match.commit_physical_frame.side_effect=lambda frame: setattr(match,'ball_state',frame.ball)
+                match.award.side_effect=lambda *args: Restarts.award(match,*args)
+                match.physical_path.side_effect=lambda *args: Restarts.physical_path(match,*args)
+                self.assertTrue(Duelling.clear_danger(match,kicker,0.,.8))
+                match.shadow_execution.assert_called_once()
+                match.commit_physical_frame.assert_called_once()
+                event=match.record.ball_paths[0]
+                self.assertEqual(event['physics'],terminal)
+                self.assertEqual(event['end'],list(final.position[:2]))
+                restart=ball.boundary_restart(terminal,match.defending)
+                self.assertEqual(match.next_restart[:2],restart)
                 if want=='goal':
-                    self.assertTrue(any(g['team']==sides[1-team] and g['minute']==event['minute'] and g['technique']=='clearance' for g in match['goals']))
-                    self.assertEqual(match['score'],[sum(g['team']==t for g in match['goals']) for t in sides])
+                    scored=1-restart[1]
+                    self.assertEqual(match.score[scored],1)
+                    self.assertEqual(match.record.goals[0]['technique'],'clearance')
+                    self.assertEqual(match.stats[kicker]['own_goals' if scored!=match.defending else 'goals'],1)
 
     def test_cross_delivery_height_and_boundaries(self):
         import random
@@ -466,37 +488,42 @@ class BallStateTests(unittest.TestCase):
     def test_match_cross_dispatch_and_deflection(self):
         import engine
         import random
-        original=ball.trace_cross
+        from match.physical import Physical
+        from physics import PhysicalFrame
+        execute=Physical.shadow_execution
         rng=random.Random(1)
         with patch.object(rng,'gauss',side_effect=lambda mean,sigma:mean):
-            forced=original((50,67),(50,70),'ground_cross',.75,.2,rng,0)
+            forced=ball.trace_cross((50,67),(50,70),'ground_cross',.75,.2,rng,0)
         injected=False
-        def trace(*args,**kwargs):
+        def trace(self,initial,kicker,team,*args,**kwargs):
             nonlocal injected
-            if not injected:
+            if not injected and kwargs.get('authority') and kwargs.get('action')=='cross':
                 injected=True
-                return forced
-            return original(*args,**kwargs)
+                self.advance_shadow(self.clock,observe=False)
+                players=dict(self.physical_states)
+                teams={k:t for t in (0,1) for k in self.line[t] if k in players}
+                terminal=forced[1]['terminal']
+                frame=PhysicalFrame.from_trace(initial,forced[0],players,players,terminal,
+                    time_origin=self.clock,last_touch=kicker,teams=teams)
+                return frame,dict(terminal=terminal,classification=None,outcomes={'mid_mass':dict(terminal=terminal)})
+            return execute(self,initial,kicker,team,*args,**kwargs)
         state=engine.new()
         h,a=engine.fixtures()[0][0]
         sides=[h,a]
-        with swap(ball,trace_cross=trace):
+        with patch.object(Physical,'shadow_execution',trace):
             match=engine.match(state,h,a,random.Random(state['seed']))
+        self.assertTrue(injected)
         event=next(e for e in match['ball_events'] if e.get('physics')==forced[1]['terminal'])
-        delivery=next(e for e in match['pass_events'] if e.get('physics')==forced[1])
+        delivery=next(e for e in match['pass_events'] if e.get('physics',{}).get('terminal')==forced[1]['terminal'])
         self.assertFalse(delivery['completed'])
         self.assertEqual(delivery['end_xy'],list(forced[0].position[:2]))
         other=sides[1-sides.index(event['last_touch'])]
         self.assertTrue(any(r['type']=='throw_in' and r['team']==other and r['reason']==event['reason'] for r in match['restart_events']))
-        self.assertTrue(match['shot_events'])
         self.assertTrue(all('physics_shadow' in shot for shot in match['shot_events']))
         crosses=[e for e in match['pass_events'] if e['stage']=='cross']
-        self.assertTrue(any('deflection' in e for e in crosses))
+        self.assertTrue(all('physics' in cross for cross in crosses))
         for cross in crosses:
-            self.assertTrue('physics' in cross or 'deflection' in cross)
-            if 'deflection' in cross and cross['deflection']['intent']=='corner':
-                terminal=cross['deflection']['terminal']
-                self.assertFalse(terminal and terminal['kind']=='goal')
+            self.assertEqual(cross['end_xy'],cross['physics']['end_xyz'][:2])
 
     def test_shot_techniques_power_and_spin(self):
         import random

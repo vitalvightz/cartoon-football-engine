@@ -48,6 +48,27 @@ class Referee:
         elif caution: self.caution_player(marker,j,incident)
         return True
 
+    def record_physical_challenge(self,foul,advantage):
+        """Use the existing physical judgement; do not roll for a foul again."""
+        marker,victim=foul['player'],foul['victim']
+        team=self.defending
+        incident=foul.get('offence',foul['severity']+' tackle')
+        self.stats[marker]['fouls']+=1
+        self.stats[marker]['foul_'+incident.replace(' ','_')]+=1
+        self.stats[victim]['fouls_won']+=1
+        self.record.counts['located_fouls']+=1
+        self.record.events.append([self.minute,'foul',self.sides[team],self.player(marker)['name'],incident,self.player(victim)['name']])
+        if advantage:
+            self.record.counts['physical_advantages']+=1
+        else:
+            self.stats[victim]['set_pieces_won']+=1
+            self.holder=None
+            self.reset_ball_state(foul['position'][:2],'physical_foul')
+            kind,side=foul['restart']
+            self.award('free_kick' if kind=='direct_free_kick' else kind,side,'physical foul')
+        if foul['card']=='red': self.dismiss(marker,team,incident,3)
+        elif foul['card']=='yellow': self.caution_player(marker,team,incident)
+
     def contest_foul(self,x,y,kind,base):
         offender,victim,t=(y,x,self.defending) if self.dice.defending.random()<.5 else (x,y,self.attacking)
         return self.challenge_foul(offender,victim,kind,1-t,t,base)
