@@ -80,6 +80,30 @@ def sprint_splits(limits, run_in, marks, connected=False, **body):
             if len(times)==len(marks): return times
 
 
+def standing(height=1.8, facing=0., reach=None, gait=None, style=None):
+    """The parts of a body that stands still, in the middle of an action that has one of
+    them, ``reach`` ('left_foot', (ahead, right, up)), so far from where it would be."""
+    from dataclasses import replace
+    from unittest.mock import patch
+    from ball import FootControl, LimbSweep
+    from body import STYLE
+    from movement import PhysicalPlayer, PlayerIntent
+    import physics as pc
+    player=pc.with_gait('p',PhysicalPlayer((20.,34.,0.,0.),facing,PlayerIntent((20.,34.),facing,0.,0.),height=height),0.)
+    player=replace(player,gait=replace(player.gait,style=STYLE,**gait or {}))
+    if reach:
+        part,by=reach; still=(0.,0.,0.)
+        player=replace(player,control=FootControl(LimbSweep(part,still,still,1.,1e3,(by,by)),0.,1.,'hand_save' if part.endswith('hand') else 'foot_control'))
+    with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True): return pc.body_zones('p',player,.5)
+
+
+def trunk_axis(zones):
+    """Unit vector up the ribs of a posed body, from the waist to the chest."""
+    waist=[z.centre for z in zones if z.zone=='torso'][1]; chest=[z.centre for z in zones if z.zone=='chest']
+    up=[sum(c[k] for c in chest)/len(chest)-waist[k] for k in range(3)]
+    return [v/math.hypot(*up) for v in up]
+
+
 def _steady(top, ticks=240):
     rows=_gait_run(top=top,target=(90.,34.),seconds=9.)
     return [r for r in rows if abs(r[1]-top)<1e-3][-ticks:]
@@ -107,12 +131,12 @@ def _support(row):
     return ('flight','single','double')[down]
 
 
-def _thigh(zones,side):
-    """[knee, hip joint] of a posed body 1.8 m tall. A thigh's bar starts further
+def _thigh(zones,side,height=1.8):
+    """[knee, hip joint] of a posed body. A thigh's bar starts further
     in than the joint it swings on, along the line between the two."""
     from body import HIP_JOINT
     tops=[_bone(zones,s+'_thigh')[1] for s in ('left','right')]; knee,top=_bone(zones,side+'_thigh')
-    middle=[(p+q)/2 for p,q in zip(*tops)]; out=HIP_JOINT*1.8/math.dist(top,middle)
+    middle=[(p+q)/2 for p,q in zip(*tops)]; out=HIP_JOINT*height/math.dist(top,middle)
     return [knee,tuple(m+out*(t-m) for t,m in zip(top,middle))]
 
 
@@ -154,3 +178,52 @@ def _ankle_angles(zones,side):
     turn=math.atan2(toes[1],toes[0])-math.atan2(flat[1],flat[0])-math.atan2(-hinge[0],hinge[1])
     return (math.degrees(math.asin(sum(t*u for t,u in zip(toes,up)))-math.asin(flat[2])),
             math.degrees(math.remainder(turn,math.pi)))
+
+
+def rows(*players):
+    from movement.player_row import player_row
+    return [player_row(p) for p in players]
+
+
+def one_player(ask, player):
+    """The player that comes of asking the C++ something (rows, numbers, out) about one."""
+    from movement.player_row import together
+    row,=rows(player)
+    return together(lambda many,_,who,out: ask(row,out) and 0,{'k':player})['k']
+
+
+def knows(player, *others):
+    """The player with those in mind: (key, first noticed, last)."""
+    from dataclasses import replace
+    return replace(player,aware=others)
+
+
+def sure_of(player, key, time):
+    """How surely (0-1) it knows, unseen, where that one is."""
+    from ctypes import c_double
+    from movement.player_row import number
+    from native import library
+    return library().movement_sure_of(*rows(player),c_double(number(key)),c_double(time))
+
+
+def foresees(player, other, sure=0.):
+    """The push it gets ready for from another it sees about to collide with it, or is ``sure`` of, or None."""
+    from ctypes import c_double
+    from native import library
+    push=(c_double*2)()
+    return tuple(push) if library().movement_foresees(*rows(player,other),c_double(sure),push) else None
+
+
+def steps_clear(player, *things):
+    """The player with a foot about to land on one of ``things`` ((from, to, radius) on the turf) going clear of it."""
+    from ctypes import c_double
+    from native import library
+    flat=[v for one,other,radius in things for v in (*one,*other,radius)]
+    return one_player(lambda row,out: library().movement_steps_clear(row,len(things),(c_double*len(flat))(*flat),out),player)
+
+
+def swung(was, then, now, time, turned):
+    """How far (rad) a body with nothing to hold on to turns as its limbs go from one pose to the next while its trunk turned that far (as physics/contacts.cpp has it)."""
+    from ctypes import c_double
+    from native import library
+    return library().physics_swung(*(v for p,t in ((was,then),(now,time)) for v in (*rows(p),c_double(t))),c_double(turned))

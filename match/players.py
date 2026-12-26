@@ -4,6 +4,7 @@ import discipline
 import math
 import movement
 import squads
+import zlib
 from dataclasses import replace
 from players import choose_gait_style, estimate_height
 from utils import clamp
@@ -94,7 +95,8 @@ class Players:
 
     def physique(self,k):
         """What a match does not change about a body."""
-        return dict(height=self.stature(k),mass=self.player(k).get('mass'),gait_style=self.gait_style(k),balance=self.player(k)['balance'],strength=self.player(k)['strength'])
+        return dict(height=self.stature(k),mass=self.player(k).get('mass'),gait_style=self.gait_style(k),balance=self.player(k)['balance'],strength=self.player(k)['strength'],
+                    luck=zlib.crc32(f"{self.season['seed']}:{self.season['day']}:{self.home}:{self.away}".encode()))
 
     def abilities(self,k):
         """What it does: tired footballers have lost 11-14% of their muscle

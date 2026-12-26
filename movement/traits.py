@@ -33,7 +33,7 @@ STRENGTH=BALANCE=.75    # the norm's share of the strength and balance scales
 # about a degree (Cyr & Smeesters 2009). Balance scales what a player manages.
 RECOVERY_LEAN=dict(front=math.radians(30.9),side=math.radians(22.),back=math.radians(16.4))
 # (Estimate; footballers do better than untrained adults. Reactions and agility
-# account for the rest of the spread: PhysicalPlayer.latency, step_slowness.)
+# account for the rest of the spread: native/movement/player.hpp: latency, slowness.)
 BALANCE_RANGE=(.875,1.275)
 # Holding a body on the leg it lands on takes strength as well as balance
 # (weaker legs limit the lean older adults recover from; the split is an

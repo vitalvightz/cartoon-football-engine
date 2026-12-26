@@ -4,7 +4,7 @@ import unittest
 from dataclasses import replace
 from tests import test_contacts
 from tests.body_helpers import (
-    BALL_IN, BALL_OUT, HEEL, TIP, TOE_IN, TOE_OUT, _ankle_angles, _boot_pitch, _ends, _gait_run, _knee_flexion, _steady)
+    BALL_IN, BALL_OUT, HEEL, TIP, TOE_IN, TOE_OUT, _ankle_angles, _boot_pitch, _ends, _gait_run, _knee_flexion, _steady, standing)
 from tests.swap import source
 from unittest.mock import patch
 
@@ -327,20 +327,14 @@ class AnkleTests(unittest.TestCase):
                 if getattr(r[2],side).lift is None: self.assertLess(_ankle_angles(r[4],side)[0],36,r[0])
 
     def test_the_knee_points_over_the_boot(self):
-        from body import connected_leg, bones
-        import physics as pc
-        with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
-            low=pc.standing_contact_zones('p',(0.,0.,-.15),(0.,0.,0.),0.,1.8)
-            low=tuple(replace(z,centre=(*z.centre[:2],.1)) if z.zone.endswith('_foot') else z for z in low)
-            for side,out in (('left',1),('right',-1)):
-                for turn,left in ((0,0),(20,0),(40,0),(70,25),(-30,0)):
-                    yaw=math.radians(out*turn)
-                    posed=low
-                    for leg in ('left','right'):
-                        posed=connected_leg(posed,low,leg,(1.,0.,0.),foot_forward=(math.cos(yaw),math.sin(yaw),0.) if leg==side else (1.,0.,0.),foot_pitch=(0.,1.))
-                    posed=bones(posed,1.8,76.)
-                    # The hip turns 45 degrees each way; the ankle takes the rest.
-                    self.assertAlmostEqual(_ankle_angles(posed,side)[1],out*left,delta=3,msg=(side,turn))
+        from body import Foot
+        for side,out in (('left',1),('right',-1)):
+            for turn,left in ((0,0),(20,0),(40,0),(70,25),(-30,0)):
+                # Its hips down 15 cm, so that the knees are bent.
+                feet={leg: Foot((20.,34.+(.09 if leg=='left' else -.09)),yaw=math.radians(out*turn) if leg==side else 0.) for leg in ('left','right')}
+                posed=standing(gait=dict(feet,rise=(-.15,0.,1.,None)))
+                # The hip turns 45 degrees each way; the ankle takes the rest.
+                self.assertAlmostEqual(_ankle_angles(posed,side)[1],out*left,delta=3,msg=(side,turn))
 
     def test_after_a_jump_the_body_runs_on(self):
         import physics as pc

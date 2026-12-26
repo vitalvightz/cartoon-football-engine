@@ -5,11 +5,20 @@ import movement
 import unittest
 from ball import BallState
 from movement import (
-    Jump, PlayerIntent, body_frame, player_arrival_time, predict_player_movement, step_facing, step_player, step_player_si,
+    Jump, PlayerIntent, _movement_samples, body_frame, player_arrival_time, predict_player_movement, step_facing, step_player, step_player_si,
     step_reacting_player)
 from tests.body_helpers import footballer, sprint_splits
 from tests.swap import swap
-from unittest.mock import Mock, patch
+from unittest.mock import patch
+
+
+class LuckTests(unittest.TestCase):
+    def test_chance_is_the_same_in_any_language(self):
+        """Software behaviour: the published SplitMix64 numbers for seed 0 (top 53 bits)."""
+        import ctypes
+        from native import library
+        seed=ctypes.c_uint64(0); drawn=[int(library().movement_mix(ctypes.byref(seed))*2**53) for _ in range(3)]
+        self.assertEqual(drawn,[z>>11 for z in (0xE220A8397B1DCDAF,0x6E789E6AA1B965F4,0x06C45D188009454F)])
 
 
 class PhysicalPlayerTests(unittest.TestCase):
@@ -97,13 +106,25 @@ class PlayerMovementTests(unittest.TestCase):
         self.assertAlmostEqual(delayed(0),delayed(.2),places=3)
         self.assertAlmostEqual(delayed(.2),delayed(.4),places=3)
 
+    def test_a_standing_start_is_as_quick_whichever_way_it_goes(self):
+        # Turning past the way it meant to go cost up to 1.1 s over 10 m in most directions.
+        limits=dict(top=8.,accel=5.,brake=6.,turn_rate=6.,side_speed=4.,back_speed=5.6,lateral_accel=6.,falloff=2.,turn_slow=.5,brake_taper=.2)
+        def takes(degrees):
+            way=math.radians(degrees); target=(50+10*math.cos(way),34+10*math.sin(way))
+            return player_arrival_time((50.,34.,0.,0.),0.,PlayerIntent(target,way,0.,0.),None,0.,8.,target,.3,**limits)
+        ahead=takes(0)
+        for degrees in range(15,181,15): self.assertLess(takes(degrees)-ahead,.1,degrees)
+
     def test_prediction_work_bound(self):
-        active=PlayerIntent((90,34),0,-1,0)
-        step=Mock(wraps=step_reacting_player)
-        with swap(movement,step_reacting_player=step):
-            for _ in range(22):
-                predict_player_movement((20,34,0,0),0,active,None,0,1,**self.reaction_limits)
-            self.assertEqual(step.call_count,22*240)
+        # One step for each 1/240 s and no more, and nothing that would take over 10,000 of them.
+        ask=((20,34,0,0),0,PlayerIntent((90,34),0,-1,0),None,0)
+        times=[row[0] for row in _movement_samples(*ask,1,**self.reaction_limits)]
+        self.assertEqual(len(times),1+240)
+        for tick,time in enumerate(times): self.assertAlmostEqual(time,tick/240,places=12)
+        predict_player_movement(*ask,10000/240,**self.reaction_limits)
+        for forecast in (lambda until: predict_player_movement(*ask,until,**self.reaction_limits),
+                         lambda until: player_arrival_time(*ask,until,(90,34),.3,**self.reaction_limits)):
+            with self.assertRaisesRegex(ValueError,'step budget'): forecast(10001/240)
 
     def test_movement_prediction_interval(self):
         active=PlayerIntent((20,34),0,-1,0)
@@ -314,10 +335,9 @@ class ArrivalIntentTests(unittest.TestCase):
         self.assertGreater(at.position[0],60.)
         self.assertAlmostEqual(at.state[2],3.,places=6)
         # Within the existing limits: never above top speed or acceleration.
-        metrics=dict(ticks=0,max_speed_ms=0.,max_acceleration_ms2=0.,max_turn_rate=0.,max_displacement_excess_m=0.,waiting_ticks=0)
-        moving.advance(0,4.,metrics=metrics,**self.limits)
-        self.assertLessEqual(metrics['max_speed_ms'],self.limits['top']+1e-9)
-        self.assertLessEqual(metrics['max_acceleration_ms2'],max(self.limits['accel'],self.limits['brake'])+1e-6)
+        goes=[(t,state) for t,state,*_ in _movement_samples(moving.state,moving.facing,moving.active,moving.pending,0,4.,**self.limits)]
+        self.assertLessEqual(max(math.hypot(*state[2:]) for _,state in goes),self.limits['top']+1e-9)
+        self.assertLessEqual(max(math.dist(a[2:],b[2:])/(u-t) for (t,a),(u,b) in zip(goes,goes[1:])),max(self.limits['accel'],self.limits['brake'])+1e-6)
 
     def test_expected_arrival_time_is_met_not_beaten(self):
         timed=self.player().target((56.,34.),0.,0.,expected_at=4.,arrival=(2.,0.))
@@ -443,7 +463,7 @@ class MovementRestRegressionTests(unittest.TestCase):
         self.assertEqual(target_facing((50,34),(50,34),None,1),1)
 
     def test_absolute_tick_alignment(self):
-        from movement import PlayerIntent, _movement_samples
+        from movement import PlayerIntent
         dt=1/240
         start=10+dt*.3; end=10+dt*3.7
         intent=PlayerIntent((60,34),0,0,0)

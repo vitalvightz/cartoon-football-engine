@@ -2,7 +2,8 @@
 import math
 from ball import BallState, boundary_restart
 from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
+from utils import replace
 from movement import PhysicalPlayer
 from types import MappingProxyType
 

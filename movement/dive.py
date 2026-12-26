@@ -28,7 +28,7 @@ LOG,ON_SIDE,HOLDS_BACK=.1,.04,.02
 # Going down fast (from the first of these to the second, m/s) it turns a
 # shoulder under and curls up, knees to chest, to roll the speed off as sliding
 # tackles' victims do, as soon as its limbs can (s), and opens as it slows.
-ROLLS,CURLS=(2.,5.),.3
+ROLLS,CURLS_UP=(2.,5.),.3
 # A hit this fast begins to hurt and one this fast hurts most (m/s); it is still
 # felt this long after (s), and keeps a player down up to this long (estimates).
 HURTFUL,HURTS,ACHES=(3.,9.),1.5,2.
@@ -179,10 +179,6 @@ class Dive:
     def saves(self,time,late=0.):
         """How far (0-1) an arm is on its way to the turf to break the fall."""
         return ease(clamp((time-self.alert-late)/(ARM_SAVE*self.slow),0.,1.))*(1-self.up(time,.35,.8))
-
-    def laid_out(self,time):
-        """How far a body going down has left its stride: 1 on the ground."""
-        return self.angle(time)/(math.pi/2) if self.fall or self.lead else 0.
 
     def angle(self,time):
         if self.fall:

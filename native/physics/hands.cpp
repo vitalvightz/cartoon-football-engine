@@ -1,0 +1,61 @@
+// Necks, eyes and wrists.
+#include "physics/press.hpp"
+
+// How far to the left of its heading its head is turned, as far as its neck and ribs let it.
+double look_round(const Player &p) { return given(p.gaze.heading) ? std::clamp(wrapped(p.gaze.heading-p.at.facing), -LOOK_MOST, LOOK_MOST) : 0; }
+
+// Its head turned further to what it looks at: the ball, or, with that behind it or itself going down, the way it is turning.
+void use_neck(Player &p, double dt, V3 ball)
+{
+    const double h = p.height; double turn = given(p.gait.aim) ? wrapped(p.gait.aim-p.at.facing) : 0, down = 0;
+    if (!given(p.gaze.heading)) { p.gaze = {p.at.facing, 0}; p.gaze_rate = {0, 0}; }
+    if (given(ball.x) && !p.dive.given()) {
+        const V2 way = flat(ball)-p.place(); const double far = size(way), round = wrapped(std::atan2(way.y, way.x)-p.at.facing);
+        const bool can = std::abs(round) < LOOK_ROUND;
+        if (far > .1 && can) turn = std::copysign(std::max(0., std::abs(round)-EYES), round);
+        const double drop = std::atan2(.94*h-ball.z, std::max(far, .1));
+        if (can) down = std::clamp(std::copysign(std::max(0., std::abs(drop)-EYES), drop), NECK_LOOKS[0], NECK_LOOKS[1]);
+    }
+    // From side to side it goes round by the front, and it stays where it looks as the body turns under it. Far off, it heads for a point as far
+    // ahead as gives it its top speed.
+    const double far = 2*LOOK_FASTEST/LOOK_RATE, now = look_round(p); turn = std::clamp(std::clamp(turn, -LOOK_MOST, LOOK_MOST), now-far, now+far);
+    const Settling aside = settle(now-turn, p.gaze_rate.x, dt, LOOK_RATE), over = settle(p.gaze.down-down, p.gaze_rate.y, dt, LOOK_RATE);
+    p.gaze = {p.at.facing+turn+aside.offset, down+over.offset}; p.gaze_rate = {aside.rate, over.rate};
+}
+
+// Both its wrists a tick later: loose when its hands do nothing, locked as they press, grip, land or stop a ball, and as it braces for a hit,
+// shields or fights for its balance.
+void use_wrists(Player &p, const Solid &s, double time, double dt, bool on_ball)
+{
+    const V2 forward = heading(p.at.facing); const Dive &d = p.dive; const Command &c = p.command; const Style &style = p.gait.style; const V3 up = {0, 0, 1};
+    const double moves = std::min(1., size(p.velocity())/3), tone = share(style.hand_tone+on_ball*SHOWS*(style.hand_tone-TONE));
+    // Nobody holds a hand still: each drifts over seconds, in its own time.
+    const auto drifts = [&](int n) { const double own = 1e3*style.hand_brace*(n+1); return (std::sin(1.1*time+own)+std::sin(2.3*time+own))/2*style.hand_wander; };
+    const double *thrown = p.gait.thrown, braced = std::max({std::min(1., (given(p.pose.low) ? p.pose.low : 0)/(BRACED_LOW*p.height)), std::min(1., 2*size(p.awaited)/p.bracing()),
+                                                             std::min(1., imbalance(p)), std::min(1., size(V3{thrown[0], thrown[1], thrown[2]}))});
+    // Those who make fists as they brace open their hands less for all else.
+    const double opens = std::clamp(1.4-.9*style.hand_brace, .5, 1.);
+    for (Side side : {LEFT, RIGHT}) {
+        const V2 rests = {style.hand_back+2*drifts(side+2), drifts(side+4)}; const Joints arm = joints(s, side); const V3 along = arm.wrist-arm.elbow; const Hand &hand = p.hands[side]; const Want &want = p.wants[side];
+        double does = 0, curl = CURL_FLAT, spread = .8; Hold holds = {0, rests};
+        if (d.given() && (d.falls || (d.folds() && side != d.leading()))) {
+            does = d.falls ? d.saves(time) : d.laid_out(time);
+            holds = lay_hand(arm, side, forward, -up, raised(d.falls ? d.direction : forward, 0));
+        } else if (c.kind != LEAN && c.sweeps[0].limb >= 2 && c.at(time)) {
+            does = 1; holds = {lay_hand(arm, side, forward, along, up).twist, {PARRIES[0], PARRIES[1]}};
+        } else if (hand.given()) {
+            does = share(hand.arm.share); holds = lay_hand(arm, side, forward, raised(flat(along), 0), up); spread = 1;       // open wide, to take hold or to keep another off
+            if (want.given() && hand.holds()) {
+                // It shuts on what it grabs, as hard as it means to hold it; a flat hand spreads the wider the less it pushes.
+                if (const double grip = std::max(want.grip, double(hand.force < 0))) {
+                    holds.bend = {GRIPS[0], GRIPS[1]}; curl = CURL_FLAT+(CURL_GRIP-CURL_FLAT)*std::min(1., .5+grip/2); spread = 0;
+                } else spread = 1-.7*share(want.push);
+            }
+            // Barring with the forearm, the hand is as it braces.
+            if (const double bar = hand.arm.bar) { holds.twist *= 1-bar; curl += bar*(style.hand_brace-curl); spread *= 1-bar; holds.bend = holds.bend+bar*(rests-holds.bend); }
+        }
+        const double rest = share(style.hand_curl+braced*(style.hand_brace-style.hand_curl)+(.5-side)*style.hand_uneven+drifts(side)), turn = moves*style.hand_turn;
+        move_wrist(p.wrists[side], arm, side, p.height, forward, {{turn+does*(holds.twist-turn), rests+does*(holds.bend-rests)}, rest+does*(curl-rest), std::max({does, braced, tone*moves}),
+                                                                  opens*(does*spread+(1-does)*braced*(1-style.hand_brace))}, dt);
+    }
+}

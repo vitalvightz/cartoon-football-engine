@@ -115,7 +115,7 @@ class JumpTests(unittest.TestCase):
 
     def test_no_two_jumps_by_one_player_are_the_same(self):
         def spread(**player):
-            held=[self._held_in_the_air(at,**player) for at in (.8,.95,1.1,1.25,1.4)]
+            held=[self._held_in_the_air(at,luck=n,**player) for n,at in enumerate((.8,.95,1.1,1.25,1.4))]
             return sum(max(h[s][n] for h in held)-min(h[s][n] for h in held) for s in (0,1) for n in (0,1))/4
         clumsy,steady=spread(balance=25,freshness=.7),spread(balance=95)
         self.assertGreater(clumsy,12.)
@@ -140,7 +140,7 @@ class JumpTests(unittest.TestCase):
     def _pushed_off(self, push, speed=0., **player):
         """(time, player, trunk's lean (ahead, left) degrees) of a jump with that sideways push."""
         import physics as pc
-        from body import trunk_axis
+        from tests.body_helpers import trunk_axis
         from movement import Jump, PhysicalPlayer, PlayerIntent
         limits=dict(top=8.,accel=6.,brake=7.,turn_rate=math.radians(420),side_speed=4.,back_speed=5.); rows=[]
         with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):

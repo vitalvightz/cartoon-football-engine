@@ -18,7 +18,7 @@ class Physical:
             self.shadow.seconds+=duration
             for k, player in self.physical_states.items():
                 try:
-                    updated=player.advance(self.shadow.time,now,metrics=self.shadow.tick_metrics,**self.limits)
+                    updated=player.advance(self.shadow.time,now,**self.limits)
                 except (ValueError, AssertionError) as exc:
                     raise ValueError(f'Player {k}: movement interval {self.shadow.time:.9f}–{now:.9f}s, start state={player.state!r}: {exc}') from exc
                 self.shadow.max_speed=max(self.shadow.max_speed,math.hypot(*updated.state[2:]))
@@ -151,7 +151,7 @@ class Physical:
         while now<start+duration-1e-9:
             end=min(start+duration,now+dt); updated={}
             for k,player in self.physical_states.items():
-                updated[k]=player.advance(now,end,metrics=self.shadow.tick_metrics if self.shadow_movement else None,**limits(k))
+                updated[k]=player.advance(now,end,**limits(k))
                 self.shadow.max_speed=max(self.shadow.max_speed,math.hypot(*updated[k].state[2:]))
                 self.shadow.max_excess=max(self.shadow.max_excess,math.dist(player.position,updated[k].position)-limits(k)['top']*(end-now))
             # Keep possession only while the integrated carrier remains in immediate ball-control range.
@@ -225,7 +225,7 @@ class Physical:
         while now<maximum-1e-9:
             remaining=maximum-now
             dt=min(1/60,remaining)
-            updated={k:player.advance(now,now+dt,metrics=self.shadow.tick_metrics,**self.limits)
+            updated={k:player.advance(now,now+dt,**self.limits)
                      for k,player in self.physical_states.items()}
             self.physical_players.update(updated); now+=dt
             ready=now>=deadline and math.dist(self.physical_states[kicker].position,spot)<=1.

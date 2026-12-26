@@ -19,7 +19,7 @@ jobs:
         run: |
           python - <<'PY'
           import math, random
-          from ball import BallState, strike_velocity, swept_contact, contact_velocity, goal_crossing, STRIKES, BALL_RADIUS
+          from ball import BallState, strike_velocity, swept_contact, player_contact_response, goal_crossing, STRIKES, BALL_RADIUS
           from movement import step_player
           state=BallState((50,34,2)).step()
           assert state.position[2]<2 and state.velocity[2]<0
@@ -30,7 +30,10 @@ jobs:
           assert state.position[2]>=BALL_RADIUS and state.velocity[2]>0
           assert swept_contact((0,0,0),(10,0,0),(5,0,0),1)==.4
           assert swept_contact((0,0,0),(10,0,0),(5,2,0),1) is None
-          assert contact_velocity((-10,0,0),(1,0,0))[0]>0
+          state=BallState((50,34,1),(-10,0,0))
+          touch=dict(zone='foot',normal=(1,0,0),surface_velocity=(0,0,0))
+          velocity,_=player_contact_response(state,touch,10)
+          assert velocity[0]>0
           assert goal_crossing((104,34,1),(106,34,1),0)
           assert not goal_crossing((104,34,1),(105.05,34,1),0)
           assert not goal_crossing((104,38,1),(106,38,1),0)

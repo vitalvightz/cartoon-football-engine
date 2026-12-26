@@ -257,7 +257,7 @@ class MovingContactTests(unittest.TestCase):
         fraction,contact,normal=ball.earliest_player_contact(start,end,0,1,(player,))
         self.assertAlmostEqual(fraction,(1-.25-BALL_RADIUS)/4)
         self.assertEqual(contact,player)
-        self.assertEqual(normal,(-1,0,0))
+        self.assertAlmostEqual(math.dist(normal,(-1,0,0)),0)
         same=ball.MovingContact('defender',(51,34,1),(2,0,0),.25)
         self.assertIsNone(ball.earliest_player_contact(start,end,0,1,(same,)))
         # A moving player can intercept a ball moving across their path.

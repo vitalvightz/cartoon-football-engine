@@ -1,8 +1,9 @@
 """Take-off and jumps."""
 import math
+from ctypes import c_double
 from dataclasses import dataclass
 from utils import GRAVITY
-from .pose import SPEED_EPSILON, body_frame
+from native import library
 
 def ballistic_vertical(speed,time):
     """Vertical displacement and velocity under the shared gravity constant."""
@@ -28,54 +29,28 @@ RUNUP=3.  # m/s of approach that gives the whole run-up gain (estimate)
 
 def push_speed(capacity,elevation):
     """Push speed (m/s) at an elevation angle (rad) for vertical capacity V."""
-    return capacity*(1+PUSH_FLAT*math.cos(elevation))
+    return library().movement_push_speed(c_double(capacity),c_double(elevation))
 
 
 def push_elevation(capacity,vertical):
-    """Flattest elevation whose push still gives this vertical speed, or None."""
-    top=math.radians(82)  # push_speed*sin peaks here for PUSH_FLAT .3
-    if vertical>push_speed(capacity,top)*math.sin(top): return None
-    low,high=0.,top
-    for _ in range(40):
-        mid=(low+high)/2
-        if push_speed(capacity,mid)*math.sin(mid)<vertical: low=mid
-        else: high=mid
-    return high
+    """Flattest elevation whose push gives this vertical speed, or None."""
+    elevation=library().movement_push_elevation(c_double(capacity),c_double(vertical))
+    return elevation if math.isfinite(elevation) else None
 
 
 def push_reach(facing,direction):
     """Share of the forward horizontal push available in a world direction."""
-    f,r,_=body_frame(facing)
-    forward=direction[0]*f[0]+direction[1]*f[1]
-    side=direction[0]*r[0]+direction[1]*r[1]
-    return 1/math.hypot(forward/(1 if forward>=0 else PUSH_BACK),side)
+    return library().movement_push_reach(*map(c_double,(facing,*direction)))
 
 
 def plan_takeoff(capacity,approach,facing,vertical,wanted,top,foot='two',runup=True):
-    """Jump for a planned vertical speed and wanted air velocity (m/s).
-
-    The run-up is braked to the style's kept share; the rest of the push is
-    shared between height and the horizontal change still wanted. Returns
-    (Jump fields: vertical speed, horizontal push) or None if out of reach.
-    ``runup`` False means the capacity already includes the approach speed
-    (V2 jump_height), so the run-up gain is not applied a second time.
-    """
-    base,gain,kept=TAKEOFF[foot]
-    capacity*=base+(gain*min(1.,math.hypot(*approach)/RUNUP) if runup else 0.)
-    vertical=min(vertical,capacity)
-    elevation=push_elevation(capacity,vertical)
-    if elevation is None or vertical<=0: return None
-    carried=tuple(kept*v for v in approach)
-    change=tuple(w-c for w,c in zip(wanted,carried))
-    size=math.hypot(*change)
-    if size>SPEED_EPSILON:
-        most=push_speed(capacity,elevation)*math.cos(elevation)*push_reach(facing,tuple(c/size for c in change))
-        change=tuple(c*min(1.,most/size) for c in change)
-    # The legs cannot throw the body faster than the player can run.
-    air=tuple(c+d for c,d in zip(carried,change))
-    if math.hypot(*air)>top:
-        air=tuple(a*top/math.hypot(*air) for a in air)
-    return vertical,tuple(a-v for a,v in zip(air,approach))
+    """Jump for a planned vertical speed and wanted air velocity (m/s)."""
+    if foot not in TAKEOFF: raise KeyError(foot)
+    pair=c_double*2
+    out=(c_double*3)()
+    library().movement_plan_takeoff(c_double(capacity),pair(*approach),c_double(facing),c_double(vertical),
+                                   pair(*wanted),c_double(top),tuple(TAKEOFF).index(foot),runup,out)
+    return (out[2],tuple(out[:2])) if math.isfinite(out[2]) else None
 
 
 @dataclass(frozen=True)
@@ -120,13 +95,6 @@ class Jump:
         return Jump(time,speed,recovery,push)
 
 
-def jump_contact(contact):
-    """Seconds a runner's foot is down to jump off it: a leg driving the body
-    up is straight sooner than its stride, ``contact`` s, would have it leave
-    (as this gait has it at 3-7 m/s)."""
-    return min(.75*contact,.17)
-
-
 # With its hips this low (m) in a jump the trunk is this far forward (estimate).
 JUMP_DIPS=.25,math.radians(30)
 SPRUNG=.9       # the share of its take-off speed by which its push along the turf is all given
@@ -138,6 +106,5 @@ HOP_SPARE=.12
 
 def jump_height(leap, approach, top):
     """V2 jump execution: best from a controlled run-up (40% of top speed), less standing or sprinting."""
-    s=min(1.,max(0.,approach/top))
-    return leap['height']*(1-.20*max(0.,1-s/.4)**2
-                           -(.40-.15*leap['agility']-.10*leap['balance'])*max(0.,(s-.4)/.6)**2)
+    if not top: raise ZeroDivisionError('division by zero')
+    return library().movement_jump_height(*map(c_double,(leap['height'],leap['agility'],leap['balance'],approach,top)))

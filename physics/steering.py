@@ -3,7 +3,7 @@ import math
 from ball import (
     BALL_MASS, BALL_RADIUS, BallState, LimbSweep, PHYSICS_DT, foot_anchor, forecast_ball, ground_launch_speed, ground_run, room,
     standing_contact_zones)
-from dataclasses import replace
+from utils import replace
 from movement import BodyPose, PlayerIntent
 from .zones import body_zones, foot_points
 

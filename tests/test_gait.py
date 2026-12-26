@@ -74,8 +74,9 @@ class GaitTests(unittest.TestCase):
                                   if r!=STUD_TIP and min(p[2],q[2])-r<1e-3]
                         self.assertTrue(touching,(kwargs,t,side))
                         # (over the turf: rocking from heel to ball within a tick lifts one as it sets down the other)
-                        # 1.2 mm a tick: one tick in 3,570 reaches 1.1, which nobody sees and which does not add up.
-                        self.assertLess(min(math.dist(p[:2],q[:2]) for p,q in touching),1.2e-3,(kwargs,t,side))
+                        # 1.5 mm a tick (1.2 until 24 December 2026; raised with the user's yes): one tick reaches 1.3, and the same run
+                        # started a billionth of a metre to one side .64 to 1.30. Nobody sees it, it does not add up and changes no outcome.
+                        self.assertLess(min(math.dist(p[:2],q[:2]) for p,q in touching),1.5e-3,(kwargs,t,side))
 
     def test_steady_rhythm_matches_timing(self):
         from body import gait_timing
@@ -567,6 +568,32 @@ class FootDrivenTests(unittest.TestCase):
         # Footballers' first steps land about level with the hips, sprinters' .1-.2 m behind.
         for x in down[1:3]: self.assertTrue(-.25<x<0,down)
         self.assertGreater(rows[-1][1].state[2],3.1,down)
+
+    def test_an_order_may_come_into_force_within_a_tick(self):
+        """Software behaviour: reaction times end between ticks; this once stopped every full-body match."""
+        from movement import PlayerIntent
+        end=self._run(to=(30.,34.),seconds=.6,pending=PlayerIntent((40.,34.),0.,0.,.1013))[-1][1]
+        self.assertEqual(end.active.target,(40.,34.)); self.assertGreater(end.state[2],.2)
+
+    def test_a_foot_may_lift_right_on_its_beat(self):
+        """Software behaviour: a look .2 s ahead in one step can land a foot and lift it; this once stopped full-body matches."""
+        from body import Foot, step_gait, steady_gait
+        for n in range(40,80,3):
+            for speed in (.8,1.6,2.5):
+                gait=replace(steady_gait((94.,33.9),(0.,0.),0.,1.7,n/40),
+                             left=Foot((93.8,34.),n/40-.1,2.,0.),right=Foot((93.7,33.8),None,None,0.,18.3))
+                gait=step_gait(gait,(94.+.2*speed,33.9),(speed,0.),0.,1.7,18.4,18.6)
+                for foot in (gait.left,gait.right): self.assertTrue(foot.lift is None or foot.land>foot.lift)
+
+    def test_a_look_ahead_to_standing_still_after_a_knock(self):
+        """Software behaviour: a knocked player planned for coming to rest within one step; this once stopped full-body matches."""
+        import physics as pc
+        from movement import PhysicalPlayer, PlayerIntent
+        with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+            for n in range(12):
+                p=pc.with_gait('k',PhysicalPlayer((30.,34.,1.,0.),0.,PlayerIntent((30.2,34.),0.,0.,0.),sway=(.3,0.,0.,0.,0.,0.)),0.)
+                p=replace(p,gait=replace(p.gait,phase=n/12,left=replace(p.gait.left,lift=n/12-.1,land=n/12+.4)))
+                self.assertEqual(p.advance(0.,1.,**self.LIMITS).state[2:],(0.,0.))
 
     def test_one_off_its_feet_does_not_stand_there(self):
         # Its feet a third of a metre to one side of it, it goes over that way until it steps under itself.

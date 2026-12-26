@@ -16,7 +16,7 @@ from dataclasses import replace
 from concurrent.futures import ProcessPoolExecutor
 from ball import BallState,BALL_RADIUS
 from body import STUD_TIP
-from movement import Jump,PhysicalPlayer
+from movement import Jump
 from physics.duel import resolve_contact,still_struck
 from scenes import SCN,L,D,ath,body,slide,pose,still,arms,Reach
 pi=math.pi; HZ=int(option('-hz',240))
@@ -117,13 +117,9 @@ def energy(p):
     turns=p.spin if p.dive is None else p.dive.turning
     return p.mass/2*(math.hypot(*p.state[2:])**2+p.turn_inertia*turns**2)
 def measure(name):
-    pushed=PhysicalPlayer.pushed; log=[]
-    def spy(self,pushes,time,dt,caught=(),**k):
-        after=pushed(self,pushes,time,dt,caught,**k); log.append((self,pushes,after)); return after
-    PhysicalPlayer.pushed=spy; began=time.perf_counter()
-    counts=[]; tick=pc.advance_tick
-    def counted(*a,**k):
-        log.clear(); out=tick(*a,**k)
+    began=time.perf_counter(); counts=[]; tick=pc.advance_tick
+    def counted(ball,players,**k):
+        out=tick(ball,players,**k); log=[(players[key],pushes,out[1][key]) for key,pushes in pc.last_pushes(out[1]).items() if pushes]
         net=[sum(i[n] for _,pu,_ in log for i,*_ in pu) for n in (0,1)]
         twist=sum(sum(t+(q.middle[0]*i[1]-q.middle[1]*i[0]) for i,_,t in pu) for q,pu,_ in log)
         work=sum(energy(p)-energy(q) for q,_,p in log)
@@ -131,7 +127,7 @@ def measure(name):
     pc.advance_tick=counted
     # (the scenes of test_contacts import it from the package when they run)
     try: rows=JOBS[name]()
-    finally: PhysicalPlayer.pushed=pushed; pc.advance_tick=tick
+    finally: pc.advance_tick=tick
     took=time.perf_counter()-began
     out=dict(name=name,ms=1e3*took/len(rows),trunk=0.,any=0.,over=0.,through=set(),fast=0.,own=0.,turf=0.,momentum=max(c[1] for c in counts),twist=max(c[4] for c in counts),ball=0.,post=0.,work=max(c[2] for c in counts),did=sum(c[2] for c in counts),peak=max(c[3] for c in counts))
     was={}; lines={}; first=rows[0][0]; dt=1/HZ

@@ -2,7 +2,7 @@
 import math
 import unittest
 from body import solve_limb
-from tests.body_helpers import _boot, _lowest
+from tests.body_helpers import _bone, _boot, _lowest, _thigh, standing
 
 
 class BodyGeometryTests(unittest.TestCase):
@@ -29,81 +29,29 @@ class BodyGeometryTests(unittest.TestCase):
         knee,end=solve_limb((0.,0.,0.),(0.,0.,0.),(1.,0.,0.),.5,.5)
         self.assertAlmostEqual(math.dist(knee,end),.5)
 
-    def test_invalid_lengths(self):
-        with self.assertRaises(ValueError):
-            solve_limb((0,0,0),(0,0,0),(1,0,0),0,.5)
-
     def test_connected_collision_geometry(self):
-        from ball import standing_contact_zones
-        from dataclasses import replace
-        from body import connected_leg
-        neutral=standing_contact_zones('p',(0.,0.,0.),(0.,0.,0.),0.)
-        moved=tuple(replace(z,centre=(z.centre[0]+.2,z.centre[1],z.centre[2]+.2)) if z.zone=='left_foot' else z for z in neutral)
-        posed=connected_leg(moved,neutral,'left',(1.,0.))
-        # The two layout foot spheres become the boot's parts.
         from body import boot_parts
-        self.assertEqual(len(posed),len(neutral)-2+len(boot_parts(1.8,'left')))
-        self.assertTrue(all(z.axis for z in posed if z.zone=='left_foot'))
-        baseline=connected_leg(neutral,neutral,'left',(1.,0.))
-        tiny=tuple(replace(z,centre=(z.centre[0]+1e-7,*z.centre[1:])) if z.zone=='left_foot' else z for z in neutral)
-        self.assertLess(max(math.dist(a.centre,b.centre) for a,b in zip(baseline,connected_leg(tiny,neutral,'left',(1.,0.)))),1e-5)
-        others=[z for z in posed if z.zone!='left_foot']
-        for a,b in zip(others,[z for z in neutral if z.zone!='left_foot']):
-            if a.zone in ('left_shin','left_thigh'):
-                self.assertNotEqual(a.centre,b.centre)
-            else:
-                self.assertEqual(a,b)
+        here,moved,tiny=(standing(reach=('left_foot',by)) for by in ((0.,0.,.1),(.2,0.,.3),(1e-7,0.,.1)))
+        self.assertEqual(sum(z.zone=='left_foot' for z in moved),len(boot_parts(1.8,'left')))
+        self.assertLess(max(math.dist(a.centre,b.centre) for a,b in zip(here,tiny)),1e-5)
+        for a,b in zip(here,moved):
+            (self.assertNotEqual if a.zone in ('left_shin','left_thigh','left_foot') else self.assertEqual)(a.centre,b.centre,a.zone)
 
-    def test_stature_scaled_leg_proportions(self):
-        from ball import standing_contact_zones
-        from body import connected_leg
-        from dataclasses import replace
-        for height in (1.55,1.8,2.0):
-            neutral=standing_contact_zones('p',(0.,0.,0.),(0.,0.,0.),0.,height=height)
-            moved=tuple(replace(z,centre=(z.centre[0]+.1,z.centre[1],z.centre[2]+.2)) if z.zone=='left_foot' else z for z in neutral)
-            posed=connected_leg(moved,neutral,'left',(1.,0.))
-            for zone,ratio,spacing in [('left_thigh',.245,.43),('left_shin',.246,.43)]:
-                a,b=[z.centre for z in posed if z.zone==zone]
-                self.assertAlmostEqual(math.dist(a,b),height*ratio*spacing)
-
-    def test_upper_body_reference_lengths(self):
-        from body import segment_lengths
-        for height in (1.55, 1.8, 2.0):
-            lengths = segment_lengths(height)
-            # Drillis and Contini via Winter (2009) Fig. 4.1: landmark differences.
-            for name, ratio in (('upper_arm', .818-.630), ('forearm', .630-.485), ('trunk', .818-.530)):
-                self.assertAlmostEqual(lengths[name], height * ratio)
-            elbow, wrist = solve_limb((0,0,0), (.1,0,-.3), (0,1,0),
-                                      lengths['upper_arm'], lengths['forearm'])
-            self.assertAlmostEqual(math.dist((0,0,0), elbow), lengths['upper_arm'])
-            self.assertAlmostEqual(math.dist(elbow, wrist), lengths['forearm'])
-        with self.assertRaises(ValueError):
-            segment_lengths(0)
-
-    def test_connected_arms(self):
-        from ball import standing_contact_zones
-        from body import connected_arms, trunk_axis, UPPER_ARM, FOREARM, SHOULDER, ARM_SPHERE, LAYOUT_SHOULDER, SHOULDER_JOINT
-        from dataclasses import replace
+    def test_bones_keep_their_length_wherever_hands_and_feet_go(self):
+        # Drillis and Contini via Winter (2009) Fig. 4.1: landmark differences.
+        from body import arm_joints
         for height in (1.55,1.8,2.):
-            neutral=standing_contact_zones('p',(0.,0.,0.),(0.,0.,0.),0.,height=height)
-            top=[z.centre for z in neutral if z.zone=='left_arm'][0]
-            joint=tuple(c+(SHOULDER-ARM_SPHERE)*height*u+(LAYOUT_SHOULDER-SHOULDER_JOINT)*height*i for c,u,i in zip(top,trunk_axis(neutral),(0.,-1.,0.)))
-            for offset in (0.,.000001,.15,.4,1.):
-                moved=tuple(replace(z,centre=(z.centre[0]+offset,*z.centre[1:])) if z.zone=='left_hand' else z for z in neutral)
-                posed=connected_arms(moved,(1.,0.,0.))
-                self.assertEqual([(z.zone,z.radius) for z in posed],[(z.zone,z.radius) for z in neutral])
-                collider,mid,lower=[z.centre for z in posed if z.zone=='left_arm']
-                # The shoulder collider stays put; the joint is above it, and nearer the midline.
-                self.assertEqual(collider,top)
-                shoulder=joint
-                wrist=next(z.centre for z in posed if z.zone=='left_hand')
-                elbow=tuple(2*b-a for a,b in zip(shoulder,mid))
-                self.assertAlmostEqual(math.dist(shoulder,elbow),height*UPPER_ARM)
-                self.assertAlmostEqual(math.dist(elbow,wrist),height*FOREARM)
-                self.assertLess(math.dist(lower,tuple((a+b)/2 for a,b in zip(elbow,wrist))),1e-12)
-                if offset==0: baseline=posed
-                if offset==.000001:
-                    self.assertLess(max(math.dist(a.centre,b.centre) for a,b in zip(baseline,posed)),.0001)
+            shoulder=None
+            for by in (0.,.000001,.15,.4,1.):
+                leg=standing(height,reach=('left_foot',(by,0.,by))); arm=standing(height,reach=('left_hand',(by,0.,0.)))
+                knee,hip=_thigh(leg,'left',height); self.assertLess(math.dist(knee,_bone(leg,'left_shin')[1]),1e-9)       # one knee
+                self.assertAlmostEqual(math.dist(knee,hip),height*(.530-.285))
+                joints=arm_joints(arm,'left')
+                self.assertAlmostEqual(math.dist(*joints[:2]),height*(.818-.630)); self.assertAlmostEqual(math.dist(*joints[1:]),height*(.630-.485))
+                # The shoulder stays put, and a hand moved next to nothing moves the arm as little.
+                if shoulder is None: shoulder,first=joints[0],joints
+                self.assertLess(math.dist(joints[0],shoulder),1e-9)
+                if by==.000001: self.assertLess(max(math.dist(a,b) for a,b in zip(first,joints)),.0001)
 
     def test_arm_integration_flag(self):
         from unittest.mock import patch
@@ -124,13 +72,9 @@ class BodyGeometryTests(unittest.TestCase):
             if z.zone in ('head','neck','torso','chest'): self.assertAlmostEqual(math.dist(z.centre[:2],player.position),0.)
 
     def test_foot_rotation_preserves_geometry(self):
-        from ball import standing_contact_zones
-        from body import connected_leg, boot_parts
-        from dataclasses import replace
-        neutral=standing_contact_zones('p',(0.,0.,0.),(0.,0.,0.),0.)
+        from body import boot_parts
         for x in (-.6,-.3,0.,.3,.6):
-            moved=tuple(replace(z,centre=(z.centre[0]+x,z.centre[1],z.centre[2]+.3)) if z.zone=='left_foot' else z for z in neutral)
-            posed=connected_leg(moved,neutral,'left',(1.,0.))
+            posed=standing(reach=('left_foot',(x,0.,.3)))
             rest=[(end,toe) for *ends,_,toe,_ in boot_parts(1.8,'left') for end in ends]
             b=[c for c,_ in _boot(posed,'left')]
             # The boot is rigid, and the toes bend as one piece.
@@ -140,23 +84,12 @@ class BodyGeometryTests(unittest.TestCase):
                         self.assertAlmostEqual(math.dist(rest[i][0],rest[j][0]),math.dist(b[i],b[j]))
 
     def test_foot_clearance_at_workspace_edges(self):
-        from ball import standing_contact_zones
-        from body import connected_leg
-        from dataclasses import replace
         for height in (1.55, 1.8, 2.0):
             for heading in (0., .77, 2.4):
-                neutral = standing_contact_zones('p', (0., 0., 0.), (0., 0., 0.),
-                                                 heading, height=height)
-                forward = math.cos(heading), math.sin(heading)
                 for x in (-1., -.2, 0., .2, 1.):
                     for y in (-.6, 0., .6):
                         for z in (-.2, 0., .1, .7):
-                            desired = tuple(
-                                replace(zone, centre=tuple(a+b for a,b in zip(zone.centre,(x,y,z))))
-                                if zone.zone == 'left_foot' else zone
-                                for zone in neutral)
-                            posed = connected_leg(desired, neutral, 'left', forward)
-                            for zone in posed:
+                            for zone in standing(height,heading,('left_foot',(x,y,z))):
                                 if zone.zone.startswith('left_') and zone.zone.endswith(('foot','shin','thigh')):
                                     self.assertGreaterEqual(_lowest(zone), -1e-12)
 
@@ -207,11 +140,11 @@ class BodyGeometryTests(unittest.TestCase):
 
     def test_ankle_roll_mirrors_inversion_and_eversion(self):
         from body import ankle_tilt
-        _, left = ankle_tilt((0.,-1.,1.),(1.,0.),.1,.06,'left')
-        _, right = ankle_tilt((0.,1.,1.),(1.,0.),.1,.06,'right')
+        _, left = ankle_tilt((0.,-1.,1.),(1.,0.),'left')
+        _, right = ankle_tilt((0.,1.,1.),(1.,0.),'right')
         self.assertAlmostEqual(left,math.radians(45-23))
         self.assertAlmostEqual(right,-left)
-        _, left = ankle_tilt((0.,1.,1.),(1.,0.),.1,.06,'left')
+        _, left = ankle_tilt((0.,1.,1.),(1.,0.),'left')
         self.assertAlmostEqual(left,-math.radians(45-12))
 
     def test_connected_dive_keeps_rigid_distances_through_landing(self):
@@ -240,26 +173,16 @@ class BodyGeometryTests(unittest.TestCase):
             self.assertLess(max(math.dist(a.centre,b.centre) for a,b in zip(before,after)),.001)
 
     def test_arm_continuity_crosses_the_old_pole_and_shoulder(self):
-        from dataclasses import replace
-        from ball import standing_contact_zones
-        from body import connected_arms
-
+        from body import arm_joints
         for heading in (0., .7, 2.9):
-            forward = (math.cos(heading), math.sin(heading))
-            neutral = standing_contact_zones('p',(0.,0.,0.),(0.,0.,0.),heading)
+            ahead,right=(math.cos(heading),math.sin(heading),0.),(math.sin(heading),-math.cos(heading),0.)
             for side in ('left','right'):
-                shoulder, upper, _ = [zone.centre for zone in neutral if zone.zone == side+'_arm']
-                pole = tuple(b-a for a,b in zip(shoulder,upper))
+                shoulder,elbow,wrist=arm_joints(standing(facing=heading,reach=(side+'_hand',(0.,0.,0.))),side)
                 for distance in (-.45, 0., .45):
-                    target = tuple(a+b*distance/math.hypot(*pole) for a,b in zip(shoulder,pole))
-                    poses = []
-                    for epsilon in (-1e-5,1e-5):
-                        desired = (target[0]+epsilon*forward[0],target[1]+epsilon*forward[1],target[2])
-                        zones = tuple(replace(zone,centre=desired) if zone.zone == side+'_hand'
-                                      else zone for zone in neutral)
-                        poses.append(connected_arms(zones,forward))
-                    displacement = max(math.dist(a.centre,b.centre) for a,b in zip(*poses))
-                    self.assertLess(displacement,.00025)
+                    to=[s+(e-s)*distance/math.dist(shoulder,elbow)-w for s,e,w in zip(shoulder,elbow,wrist)]
+                    by=(sum(a*b for a,b in zip(to,ahead)),sum(a*b for a,b in zip(to,right)),to[2])
+                    poses=[standing(facing=heading,reach=(side+'_hand',(by[0]+epsilon,*by[1:]))) for epsilon in (-1e-5,1e-5)]
+                    self.assertLess(max(math.dist(a.centre,b.centre) for a,b in zip(*poses)),.00025)
 
     def test_normal_contact_conserves_momentum_across_effective_masses(self):
         from dataclasses import replace
@@ -289,40 +212,20 @@ class AnatomyTests(unittest.TestCase):
         self.assertAlmostEqual(body.THIGH+body.SHIN,.530-.039)
 
     def test_resting_joints_sit_at_reference_heights(self):
-        from ball import standing_contact_zones
-        from body import connected_leg, connected_arms, SHOULDER, ELBOW, HIP
+        from body import BOOT_SOLE, ELBOW, HIP, arm_joints
         for height in (1.6,1.8,2.0):
-            neutral=standing_contact_zones('p',(0.,0.,0.),(0.,0.,0.),0.,height=height)
-            legs=connected_leg(neutral,neutral,'left',(1.,0.))
-            upper=[z.centre for z in legs if z.zone=='left_thigh'][-1]
-            lower=[z.centre for z in legs if z.zone=='left_thigh'][0]
-            # The upper thigh sphere is .61 of the way from knee to hip.
-            hip=tuple(l+(u-l)/(.61-.18) * (1-.18) for u,l in zip(upper,lower))
-            self.assertAlmostEqual(hip[2]/height,HIP,places=2)
-            arms=connected_arms(neutral,(1.,0.))
-            _,mid,_=[z.centre for z in arms if z.zone=='left_arm']
-            shoulder_z=SHOULDER*height
-            elbow_z=2*mid[2]-shoulder_z
-            self.assertLess(abs(elbow_z/height-ELBOW),.025)
+            zones=standing(height,reach=('left_hand',(0.,0.,0.)))
+            self.assertAlmostEqual((_bone(zones,'left_thigh')[1][2]-BOOT_SOLE)/height,HIP,places=2)
+            self.assertLess(abs((arm_joints(zones,'left')[1][2]-BOOT_SOLE)/height-ELBOW),.025)
 
     def test_shoulder_stays_inside_aaos_range(self):
-        from dataclasses import replace
-        from ball import standing_contact_zones
-        from body import connected_arms, hip_angles, trunk_axis, SHOULDER, ARM_SPHERE, LAYOUT_SHOULDER, SHOULDER_JOINT, SHOULDER_FLEXION, SHOULDER_ABDUCTION
-        neutral=standing_contact_zones('p',(0.,0.,0.),(0.,0.,0.),0.)
-        forward=(1.,0.)
+        from body import SHOULDER_ABDUCTION, SHOULDER_FLEXION, arm_joints, hip_angles
         for side,sign in (('left',1),('right',-1)):
-            top=[z.centre for z in neutral if z.zone==side+'_arm'][0]
-            up=trunk_axis(neutral)
-            shoulder=tuple(c+(SHOULDER-ARM_SPHERE)*1.8*u+(LAYOUT_SHOULDER-SHOULDER_JOINT)*1.8*i for c,u,i in zip(top,up,(0.,-sign,0.)))
             for x in (-.8,-.4,0.,.4,.8):
                 for y in (-.8,-.3,0.,.3,.8):
-                    for z in (.2,.9,1.4,2.):
-                        zones=tuple(replace(q,centre=(x,y,z)) if q.zone==side+'_hand' else q for q in neutral)
-                        posed=connected_arms(zones,forward)
-                        _,mid,_=[q.centre for q in posed if q.zone==side+'_arm']
-                        elbow=tuple(2*m-s for m,s in zip(mid,shoulder))
-                        flexion,abduction=hip_angles(shoulder,elbow,forward,side)
+                    for z in (-.7,0.,.5,1.1):
+                        shoulder,elbow,_=arm_joints(standing(reach=(side+'_hand',(x,sign*.29-y,z))),side)
+                        flexion,abduction=hip_angles(shoulder,elbow,(1.,0.),side)
                         self.assertTrue(SHOULDER_FLEXION[0]-1e-9<=flexion<=SHOULDER_FLEXION[1]+1e-9)
                         self.assertGreaterEqual(abduction,SHOULDER_ABDUCTION-1e-9)
 

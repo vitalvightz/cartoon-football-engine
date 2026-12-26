@@ -126,12 +126,7 @@ class TouchMechanicsTests(unittest.TestCase):
                 self.assertGreater(row['deliberate_dribble_touches'],0)
                 self.assertLess(probe.max_depth,.01)
 
-    @unittest.expectedFailure
     def test_running_carrier_stops_at_the_target_with_the_ball_at_his_feet(self):
-        # Genuine open defect: a carrier running at 3 m/s and told to stop 8 m
-        # further on overshoots the target chasing a ball he pushed past it,
-        # because braking the ball needs a foot in front of it and the ball is
-        # beyond the foot's ~0.37 m ground reach by then.
         import benchmarks.benchmark_batch4b_validation as v
         row=v.run_case('uncontested','carry',3.,0.,(90,)*5,max_ticks=720,route_m=8.,arrive=None)
         self.assertLess(row['carrier_target_distance_m'],1.)

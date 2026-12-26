@@ -1,0 +1,98 @@
+// What Python asks of the stride. Every question is one row of numbers: the gait, the body's place, velocity, heading and
+// height, then what that question needs besides (``w``); NaN for whatever is not given.
+#include "body/upper.hpp"
+#include "constants.hpp"
+#include <cstring>
+
+namespace {
+
+struct Asked { Gait gait; V2 at, velocity; double facing, height, w[24]; };
+static_assert(GAIT == 141 && sizeof(Wishes) <= sizeof(Asked::w));
+
+Moment moment(const Asked &a) { return Moment(a.gait, a.at, a.velocity, a.facing, a.height); }
+void give(double *out, V2 v) { out[0] = v.x; out[1] = v.y; }
+void give(double *out, V3 v) { out[0] = v.x; out[1] = v.y; out[2] = v.z; }
+void give(double *out, const Gait &gait) { std::memcpy(out, &gait, sizeof gait); }
+Side side(double which) { return which ? RIGHT : LEFT; }
+const V2 *point(const double *w) { return given(*w) ? reinterpret_cast<const V2 *>(w) : nullptr; }
+
+}
+
+#define ASKED(name) extern "C" void body_##name(const Asked &a, double *out)
+
+ASKED(step_gait)
+{
+    Wishes wishes;
+    std::memcpy(&wishes, a.w+2, sizeof wishes);
+    give(out, step_gait(a.gait, a.at, a.velocity, a.facing, a.height, a.w[0], a.w[1], wishes));
+}
+ASKED(steady_gait) { give(out, steady_gait(a.at, a.velocity, a.facing, a.height, a.w[0], a.w[1], a.gait.style)); }
+ASKED(rate) { const Moment m = moment(a); out[0] = given(a.w[0]) ? m.rate(side(a.w[0])) : m.rate(); }
+ASKED(pelvis) { give(out, moment(a).pelvis); }
+// The reach of its steps for the way it goes; and of a contact: the share before the hip is over the foot, how hard the body
+// brakes, how a landing foot shifts with its lean, how far a run has it below mid-flight.
+ASKED(reach) { out[0] = heading_style(a.gait.style, a.velocity, a.facing).reach; }
+ASKED(contact) { const Moment m = moment(a); out[0] = m.share; out[1] = m.slowing; give(out+2, m.shift); out[4] = bounce(m); }
+// Of a boot at the body's place, heading its way, under a hip: ``w``.
+ASKED(roll_ankle) { give(out, Boot(a.at, a.facing, a.height).ankle(a.w[0])); }
+ASKED(stance_pitch) { out[0] = Reach(Boot(a.at, a.facing, a.height), {a.w[0], a.w[1]}, full_leg(a.height)).pitch(a.w[2]); }
+ASKED(heel_up) { out[0] = heel_up(a.w[3], {a.w[0], a.w[1], a.w[2]}, Boot(a.at, a.facing, a.height)); }
+ASKED(pelvis_drop) { out[0] = moment(a).drop(a.w[0]); }
+ASKED(gait_foot)
+{
+    const Ankle ankle = gait_foot(moment(a), side(a.w[0]), a.w[1], a.w[2]);
+    give(out, ankle.at); out[3] = ankle.pitch; out[4] = ankle.bend;
+}
+ASKED(landing_point) { give(out, moment(a).landing(side(a.w[0]), a.w[1])); }
+ASKED(rising_speed) { out[0] = rising_speed(moment(a)); }
+ASKED(footing) { out[0] = footing(moment(a), {a.w[0], a.w[1]}, point(a.w+2)); }
+ASKED(leg_gives) { out[0] = leg_gives(moment(a), side(a.w[0]), {a.w[1], a.w[2]}, a.w[3], a.w[4], a.w[5], a.w[6], point(a.w+7)); }
+ASKED(catch_foot) { give(out, catch_foot(a.gait, moment(a), side(a.w[0]), {a.w[1], a.w[2]}, a.w[3], given(a.w[4]) ? a.w+4 : nullptr)); }
+
+ASKED(trunk_turn) { out[0] = trunk_turn(a.gait); }
+ASKED(balance_arms) { balance_arms(a.gait, a.height, out); }
+ASKED(arm_swing) { Swing swing[2]; arm_swing(a.gait, a.height, swing); std::memcpy(out, swing, sizeof swing); }
+
+ASKED(steered)
+{
+    Gait gait = a.gait; const Steered way = steer(gait, moment(a), side(a.w[0]), {a.w[1], a.w[2]});
+    give(out, gait); give(out+GAIT, way.to); out[GAIT+2] = way.gets;
+}
+
+// Of a limb or a boot by itself: ``w`` is what its Python name takes, in that order (body/limbs.py, body/boots.py).
+#define SOLVED(name) extern "C" void body_##name(const double *w, double *out)
+static V2 v2(const double *w) { return {w[0], w[1]}; }
+static V3 v3(const double *w) { return {w[0], w[1], w[2]}; }
+
+static Style stride_style(const double *w)
+{
+    Style style = {};
+    style.stride = w[0]; style.reach = w[1];
+    return style;
+}
+
+SOLVED(timing)
+{
+    const Timing t = timing(w[0], w[1], stride_style(w+2));
+    out[0] = t.stride; out[1] = t.period; out[2] = t.duty; out[3] = t.running;
+}
+SOLVED(spring_time) { out[0] = spring_time(w[0], w[1]); }
+SOLVED(spring_drive) { out[0] = spring_drive(w[0], int(w[1]), w[2], w[3]); }
+SOLVED(running_spring) { out[0] = running_spring(timing(w[0], w[1], stride_style(w+2))); }
+SOLVED(spring_carry) { out[0] = spring_carry(w[0], w[1], w[2], stride_style(w+3)); }
+
+SOLVED(solve_limb) { const Limb limb = solve_limb(v3(w), v3(w+3), v3(w+6), w[9], w[10], w[11]); give(out, limb.joint); give(out+3, limb.end); }
+SOLVED(solve_leg)
+{
+    const Limb leg = solve_leg(v3(w), v3(w+3), w[6], w[7], w[8], v2(w+9), side(w[11]), v2(w+12), w[14]);
+    give(out, leg.joint); give(out+3, leg.end);
+}
+SOLVED(hip_angles) { const Angles hip = hip_angles(v3(w), v3(w+3), v2(w+6), side(w[8]), w[9]); out[0] = hip.flexion; out[1] = hip.abduction; }
+SOLVED(ankle_tilt) { const Tilt tip = ankle_tilt(v3(w), v2(w+3), side(w[5]), w[6]); out[0] = tip.pitch; out[1] = tip.roll; }
+SOLVED(bounded_lean) { give(out, bounded_lean(v2(w))); }
+SOLVED(boot)
+{
+    for (const BootPart &part : BootShape(w[0], side(w[1])).part) { give(out, part.ends[0]); give(out+3, part.ends[1]); out[6] = part.radius; out[7] = part.toe; out[8] = part.stud; out += 9; }
+}
+SOLVED(pose_boot) { pose_boot(BootShape(w[8], side(w[9])), v3(w), v2(w+3), w[5], w[6], w[7], reinterpret_cast<Bar *>(out)); }
+SOLVED(fit_boot) { fit_boot(BootShape(w[8], side(w[9])), v3(w), v2(w+3), w[5], w[6], w[7], reinterpret_cast<Bar *>(out)); }

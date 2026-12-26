@@ -1,9 +1,7 @@
 """Stride numbers from speed: length, timing, ground contact, braking."""
+import functools
 import math
-from dataclasses import replace
-from utils import GRAVITY
-from .maths import _frame
-from .anatomy import HIP
+from .maths import _solve
 
 # Alexander (1976, Nature 261:129): relative stride length of walking and
 # running animals, stride/h = 2.3 (v^2/gh)^0.3, with h the hip height.
@@ -69,9 +67,7 @@ MAX_STEP_RATE = 5.
 
 def _running(speed, height, style=None):
     """0 walking, 1 once flight lasts a fifth of a step."""
-    _, period, duty = gait_timing(speed, height, style)
-    flight = period/2-duty*period
-    return min(1., flight/(.2*period/2)) if speed and flight > 0 else 0.
+    return _timing(speed,height,style)[3]
 
 
 # How far a leg reaches in each direction from under the hip, relative to
@@ -82,55 +78,6 @@ def _running(speed, height, style=None):
 BACK_REACH, SIDE_REACH = .55/1.4, .63/1.4
 
 
-def heading_style(style, velocity, facing):
-    """The style with step reach set for the body's direction of travel."""
-    speed = math.hypot(*velocity)
-    if not speed:
-        return style if style.reach == 1. else replace(style, reach=1.)
-    forward, left = _frame(facing)
-    ahead = sum(v*f for v,f in zip(velocity, forward))/speed
-    across = sum(v*l for v,l in zip(velocity, left))/speed
-    reach = 1/math.hypot(ahead/(1. if ahead >= 0 else BACK_REACH), across/SIDE_REACH)
-    # Barely moving, the direction is noise: it shapes the steps from 1 m/s.
-    reach = 1+(reach-1)*min(1., speed)
-    return style if abs(style.reach-reach) < 1e-12 else replace(style, reach=reach)
-
-
-def touchdown_share(speed, height, style=None):
-    """Share of a foot's contact travel done before the hip passes over it."""
-    if speed <= 0:
-        return 0.
-    running = _running(speed, height, style)
-    sprint = min(1., max(0., (speed-JOG_SPEED)/(SPRINT_SPEED-JOG_SPEED)))
-    ahead = TOUCHDOWN_WALK+running*(TOUCHDOWN_JOG+sprint*(TOUCHDOWN_SPRINT-TOUCHDOWN_JOG)-TOUCHDOWN_WALK)
-    ahead *= style.reach if style is not None else 1.
-    # Steps shrink to nothing as the body slows to a standstill.
-    ahead *= min(1., speed)
-    _, period, duty = gait_timing(speed, height, style)
-    return min(1., ahead*height/(duty*period*speed))
-
-
-def push(lean, facing, speed, height, style=None):
-    """The body's horizontal acceleration over g, from its trunk lean."""
-    forward, left = _frame(facing)
-    ahead = math.tan(lean[0]-_running(speed, height, style)*RUNNING_LEAN)
-    across = -math.tan(lean[1])
-    return tuple(ahead*f+across*l for f,l in zip(forward, left))
-
-
-def braking(lean, velocity, facing, height, style=None):
-    """0 to 1: how hard the body slows against its direction of travel
-    (1 at the hardest braking lean), whichever way it faces."""
-    speed = math.hypot(*velocity)
-    if not speed:
-        return 0.
-    a = push(lean, facing, speed, height, style)
-    against = -sum(x*v for x,v in zip(a, velocity))/speed
-    # There is little to brake at a walking pace or less: the strategy
-    # grows with the momentum to absorb, fully from 1 m/s.
-    return min(1., speed)*min(1., max(0., against/math.tan(-BRAKING_LEAN)))
-
-
 # Round a curve the inside leg cannot push as hard, so its foot is down longer
 # and the outside one shorter (Chang & Kram 2007): .148 s against .137 for
 # footballers at about .4 g (Filter et al. 2020), 6-12% longer for bend
@@ -139,80 +86,19 @@ def braking(lean, velocity, facing, height, style=None):
 BEND_CONTACT = .15
 
 
-def contact_share(gait, side, velocity, facing, height):
-    """How long this foot is down against its usual contact, as a runner turns."""
-    speed = math.hypot(*velocity)
-    if not speed: return 1.
-    (x, y), (vx, vy) = push(gait.lean, facing, speed, height, gait.style), velocity
-    return 1+_running(speed, height, gait.style)*BEND_CONTACT*(vx*y-vy*x)/speed*(1 if side == 'left' else -1)
-
-
-def placement(lean, facing, velocity, height, style=None, brace=(0., 0.), rise=None):
-    """(x, y) shift of a landing foot for a body inclined by its push.
-
-    ``lean`` is the gait's trunk lean, which carries the body's a/g. Along
-    the direction of travel a speeding-up body lands its feet a little
-    behind, a braking one well ahead, though never past the point where its
-    momentum would carry it to rest (the extrapolated centre of mass, Hof
-    et al. 2005): from there the leg would push it back again. Across the
-    travel feet land outside the turn in full. So they do along it for the
-    part of the push, ``brace`` (over g), that meets another body: that one
-    does not carry the body on over its feet. ``rise`` is the gait's: a
-    runner's line from lowered hips meets the turf nearer for the same lean.
-    """
-    speed = math.hypot(*velocity)
-    a = push(lean, facing, speed, height, style)
-    hip = HIP*height
-    out = tuple(x+b for x,b in zip(a, brace))
-    still = tuple(-hip*x*min(1., SET_OUT/max(SET_OUT, math.hypot(*out))) for x in out)
-    if not speed:
-        return still
-    unit = tuple(v/speed for v in velocity)
-    along = sum(x*u for x,u in zip(a, unit))
-    k = PLACE_ACCELERATING
-    if along > 0:
-        if not any(brace): k = PLACE_STARTING-(PLACE_STARTING-k)*_running(speed, height, style)
-        shift = -k*hip*along
-    else:
-        _, period, duty = gait_timing(speed, height, style)
-        ahead = duty*period*speed*touchdown_share(speed, height, style)
-        shift = min(-hip*along, max(0., speed*math.sqrt(hip/GRAVITY)-ahead))
-    against = sum(b*u for b,u in zip(brace, unit))
-    shift -= (1-k)*hip*max(0., against)
-    low = hip+(_running(speed, height, style)*min(0., rise[0]) if rise else 0.)
-    moving = tuple(shift*u-low*(x-along*u) for x,u in zip(a, unit))
-    # Barely moving, the direction of travel is noise: the same in every
-    # direction until 1 m/s.
-    return tuple(s+min(1., speed)*(m-s) for s,m in zip(still, moving))
+@functools.lru_cache(maxsize=1024)
+def _timing(speed, height, style):
+    stride,reach=(style.stride,style.reach) if style is not None else (1.,1.)
+    return tuple(_solve('timing',speed,height,stride,reach)[:4])
 
 
 def gait_timing(speed, height, style=None):
-    """(stride length m, stride time s, duty factor) at a forward speed."""
-    hip = HIP*height
-    if speed <= 0:
-        return 0., math.inf, MAX_DUTY
-    stride = STRIDE_COEFFICIENT*hip*(speed*speed/(GRAVITY*hip))**STRIDE_EXPONENT
-    reach = style.reach if style is not None else 1.
-    stride *= reach*(style.stride if style is not None else 1.)
-    # Legs cycle no faster than about 5 steps a second (elite sprinters,
-    # Mero et al.): beyond that the steps lengthen instead.
-    stride = max(stride, 2*speed/MAX_STEP_RATE)
-    return stride, stride/speed, min(MAX_DUTY, CONTACT_LENGTH*hip*reach/stride)
-
-
-def flight_time(speed, height, style=None):
-    """Seconds of each step with no foot down: none walking."""
-    _, period, duty = gait_timing(speed, height, style)
-    return max(0., period/2-duty*period) if speed else 0.
+    """Stride length (m), stride time (s), and duty factor at a forward speed."""
+    return _timing(speed,height,style)[:3]
 
 
 # Runners carry the trunk about 5-10° forward at a steady speed.
 RUNNING_LEAN = math.radians(7)
-
-
-def _on_the_spot(speed):
-    """How far (0-1) a body moves its feet to turn rather than to travel."""
-    return 1-min(1., speed)
 
 
 # Walking into it, it springs while the foot it stands on goes from about half

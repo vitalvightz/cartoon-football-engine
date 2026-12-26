@@ -156,7 +156,8 @@ def tick_rate_convergence(rates=(60, 120, 240, 480, 960)):
             events = []
             outcome = None
             for _ in range(int(2 * rate)):
-                state = b.step_ball_with_contacts(state, 0, events, players=[sole])
+                state, met = b.step_ball_with_events(state, players=[sole])
+                events += met
                 hit = [e for e in events if e['kind'] == 'player_contact']
                 if hit:
                     event = hit[0]

@@ -134,11 +134,14 @@ class HandTests(unittest.TestCase):
     def _shaken(self,tense,push,steps=480):
         """(back, to the thumb) degrees of a wrist, tick by tick, as its forearm is shaken."""
         from movement import Wrist
-        from body import move_wrist
+        from ctypes import c_double
+        from native import library
+        from movement.player_row import _wrist, _wrist_row
         wrist=Wrist(tense=tense); out=[]
         for n in range(steps):
             t=n/240; at=tuple(a*math.sin(w*t+f) for a,w,f in push)
-            wrist=move_wrist(wrist,((0.,0.,1.4),(0.,0.,1.1),(.3+at[0],at[1],1.1+at[2])),'left',1.8,(1.,0.,0.),(0.,(0.,0.),.5,tense,0.),1/240)
+            row=(c_double*21)(*_wrist_row(wrist)); arm=(c_double*9)(0.,0.,1.4,0.,0.,1.1,.3+at[0],at[1],1.1+at[2])
+            library().body_move_wrist(row,arm,0,c_double(1.8),(c_double*2)(1.,0.),(c_double*6)(0.,0.,0.,.5,tense,0.),c_double(1/240)); wrist=_wrist(tuple(row))
             out.append(tuple(map(math.degrees,wrist.bend)))
         return out
 
@@ -167,7 +170,7 @@ class HandTests(unittest.TestCase):
 
     def _flops(self,preset,ball=(40.,20.)):
         """(degrees a jogger's left hand flops through, how curled and how turned down it is)."""
-        import numpy as np
+        from statistics import pstdev
         import physics as P
         p=replace(test_contacts.PlayerContactTests().player(20.,34.,4.,0.,(80.,34.)),gait_style=preset); rows=[]
         with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
@@ -178,8 +181,9 @@ class HandTests(unittest.TestCase):
                 near=after['winger'].position if ball is None else ball
                 players=P.press_players(after,(n+1)/240,1/240,before,test_contacts.PlayerContactTests.limits,near)
                 rows.append(players['winger'].wrists[0])
-        rows=rows[140:]; bends=np.degrees([w.bend for w in rows])
-        return float(np.linalg.norm(bends.std(0))),rows[-1].curl,math.degrees(rows[-1].twist)
+        rows=rows[140:]
+        bends=zip(*(tuple(map(math.degrees,w.bend)) for w in rows))
+        return math.hypot(*map(pstdev,bends)),rows[-1].curl,math.degrees(rows[-1].twist)
 
     def test_each_running_style_has_its_own_hand_habits(self):
         # Runners hold theirs open, half closed or in a fist, firm or flopping.
@@ -230,7 +234,7 @@ class HandTests(unittest.TestCase):
 
     def test_a_brave_jumper_leans_into_the_rival_beside_him(self):
         import physics as pc
-        from body import trunk_axis
+        from tests.body_helpers import trunk_axis
         from movement import Jump
         t=test_contacts.PlayerContactTests()
         def lean(bravery,at=.8,**more):

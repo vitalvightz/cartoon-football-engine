@@ -72,7 +72,7 @@ A hand bends, tilts and twists at the wrist within measured ranges, has its own 
 
 ![Pelvis, waist and neck, before and after](images/fix_spine.jpg)
 
-**Pelvis, waist and neck** (`body.spine`, `body.shoulders_turn`, `physics.use_neck`): the pelvis turns and tilts with the hips, the ribs turn against it with the arms (up to 43°), the back rounds when a player chooses to bend, and the head looks at the ball, leads a turn, and brings the ribs along past 50°. Ranges are measured (J Biomech 2018, S0021929018300356; JTSS 2023, 33042; Ford et al. 2013; Pontzer et al. 2009). Estimates: the eyes' first 20°, the neck's easy 50°, how far the head levels itself, and that the waist holds about 150 N m: an off-centre hit harder than that turns the shoulders square. An arm folds to a forearm bar only where the forearm reaches the rival; it used to hover short of one drifting away.
+**Pelvis, waist and neck** (`native/body/trunk.cpp`, `physics.use_neck`): the pelvis turns and tilts with the hips, the ribs turn against it with the arms (up to 43°), the back rounds when a player chooses to bend, and the head looks at the ball, leads a turn, and brings the ribs along past 50°. Ranges are measured (J Biomech 2018, S0021929018300356; JTSS 2023, 33042; Ford et al. 2013; Pontzer et al. 2009). Estimates: the eyes' first 20°, the neck's easy 50°, how far the head levels itself, and that the waist holds about 150 N m: an off-centre hit harder than that turns the shoulders square. An arm folds to a forearm bar only where the forearm reaches the rival; it used to hover short of one drifting away.
 
 **Players of one height and weight** differ a little in how thick their limbs are, as men do: 3% in the thigh, 4% in shin and forearm, 5% in the upper arm (one standard deviation; ANSUR II), at most twice that, drawn once per player. Strength and pace have no say in it, except that weight already grows with strength.
 
@@ -191,9 +191,4 @@ Sources: Fukuchi 2017 (doi 10.7717/peerj.3298), Willer 2024 (doi 10.1111/sms.146
 
 ## Re-running
 
-The numbers above, apart from *Fixed since*, are from the pull request #10 tree. Results are cached in `~/.cache/body_audit` (or `$BODY_AUDIT_CACHE`); delete it after changing the engine.
-
-    python3 cause.py                 # which cause explains which fault
-    python3 matrix.py                # twelve bodies
-    python3 fetch_runners.py ~/.cache/body_audit/human
-    python3 cycles.py; python3 vd.py # stride curves against measured runners
+The numbers above, apart from *Fixed since*, are from the pull request #10 tree (`b8e3c8c`). The scripts that compare the original leg variants can be run there.

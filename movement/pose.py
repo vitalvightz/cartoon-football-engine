@@ -3,7 +3,6 @@ import math
 from dataclasses import dataclass
 from utils import clamp
 
-TICK = 1/240+1e-9  # s; the longest step of the live clock
 SPEED_EPSILON = 1e-9  # m/s; less than 5e-12 m per 240 Hz tick
 
 

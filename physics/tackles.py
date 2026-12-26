@@ -3,9 +3,8 @@ import math
 from ball import (
     BALL_RADIUS, DEFAULT_SURFACE, FootControl, LimbSweep, PHYSICS_DT, ROLLING_SHARE, air_drag, forecast_ball, room, swept_contact)
 from body import FOOT, HIP
-from dataclasses import replace
 from movement import Dive, body_frame
-from utils import GRAVITY, clamp
+from utils import GRAVITY, clamp, replace
 from .falling import HOOK_DRAW, HOOK_PART, HOOK_ROOM, HOOK_SIDE, HOOK_TURN, HOOK_WIDE, HURDLE_FROM, LUNGE_PUSH, SLIDE_TRUNK, SLIDE_WAIT
 from .zones import body_zones, foot_points, grounded_shift
 from .contacts import parts_meet
@@ -105,7 +104,7 @@ def plan_slide(ball,player,key,direction,*,action,quality,delay,duration,limits,
                   tuck=clamp((left-HURDLE_FROM[0])/(HURDLE_FROM[1]-HURDLE_FROM[0]),0.,1.),**pose)
         # The hips drop to the turf no faster than they would fall, from
         # as fast as the stride was lifting them.
-        fall=-grounded_shift(key,replace(entry,dive=down,jump=None),launch+1.)
+        fall=-grounded_shift(replace(entry,dive=down,jump=None),launch+1.)
         up=leap+(entry.gait.rise[1] if entry.gait.rise is not None else 0.)
         lower=(up+math.sqrt(up*up+2*GRAVITY*fall))/GRAVITY
         stops=max(duration,run/decel)

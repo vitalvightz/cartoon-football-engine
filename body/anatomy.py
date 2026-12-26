@@ -11,9 +11,6 @@ THIGH, SHIN = HIP-KNEE, KNEE-ANKLE
 # 2016). Half of Winter's hip width (.095) is the outside of the pelvis.
 HIP_JOINT = .0485
 UPPER_ARM, FOREARM, TRUNK = SHOULDER-ELBOW, ELBOW-WRIST, SHOULDER-HIP
-# Upper thigh sphere height in ball.standing_contact_zones' layout (stature units).
-THIGH_SPHERE = .45
-LAYOUT_HIP = .095                # and how far that sphere is from the midline
 
 # Adult reference ranges of motion, AAOS (Norkin and White, Measurement of
 # Joint Motion, 5th ed., 2016), measured from anatomical neutral.
@@ -92,11 +89,11 @@ HEEL_LIFTS = math.radians(30)
 # --- Feet and boots (experimental). Proportions of the foot, as fractions of
 # foot length FL from the back of the heel unless stated:
 # foot length .152 of stature (Drillis & Contini; 15.1% in adult men, Robbins
-# 1986); breadth at the ball .38 FL and heel breadth .26 FL (ANSUR II men's
-# medians 10.2 and 7.2 cm on a 27.1 cm foot); ankle joint .23 FL, first and
+# 1986); breadth at the ball .38 FL (ANSUR II men's
+# median 10.2 cm on a 27.1 cm foot); ankle joint .23 FL, first and
 # fifth metatarsal heads .72 and .63 FL (3D foot scans, Bioengineering 2023;
 # ANSUR II heel-to-ball 20.1 cm); joint heights from the ankle landmark above.
-FOOT, BALL_BREADTH, HEEL_BREADTH = .152, .38, .26
+FOOT, BALL_BREADTH = .152, .38
 ANKLE_FROM_HEEL, FIRST_MTP, FIFTH_MTP = .23, .72, .63
 # AAOS: the big toe extends up to 70° at the ball of the foot.
 TOE_EXTENSION = math.radians(70)

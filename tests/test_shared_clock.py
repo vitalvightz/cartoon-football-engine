@@ -175,6 +175,25 @@ class SharedDeliveryTests(unittest.TestCase):
         self.assertGreater(jump.sample(end.elapsed)[0],0)
         self.assertGreater(end.position[2],2)
 
+    def test_pursuit_observer_sees_each_forecast_and_the_live_chase(self):
+        from unittest.mock import patch
+        from movement import PhysicalPlayer
+        from physics import plan_pursuit, pursue_loose_ball, settings, trace_live_pass, watching
+        initial=ball.BallState((50,34.171,ball.BALL_RADIUS))
+        players={'p':PhysicalPlayer.stationary(0,0,49/105,0),
+                 'd':PhysicalPlayer.stationary(1,0,1-52/105,0)}
+        candidates={key:(.15,(0.,)*4) for key in players}
+        timing=dict(limits=self.limits,time_origin=0,max_ticks=480)
+        for connected in (False,True):
+            with self.subTest(connected=connected), patch.object(settings,'CONNECTED_LEG_GEOMETRY',connected):
+                planned=plan_pursuit(initial,players,candidates,**timing)
+                expected=trace_live_pass(initial,planned,stop_at_rest=False,**timing)
+                groups=set()
+                with watching(lambda _,before,__,after,events,origin: groups.add(tuple(after))):
+                    actual=pursue_loose_ball(initial,players,candidates,**timing)
+                self.assertEqual(actual,expected)
+                self.assertEqual(groups,{('p',),('d',),('p','d')})
+
     def test_cross_can_hit_moving_defender_before_intended_receiver(self):
         import random
         from movement import PhysicalPlayer

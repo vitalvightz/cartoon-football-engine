@@ -1,7 +1,7 @@
 """A ground duel from start to finish."""
 import math
 from ball import DEFAULT_SURFACE
-from dataclasses import replace
+from utils import replace
 from movement import resolve_player_normal_contact
 from . import settings
 from .zones import body_zones

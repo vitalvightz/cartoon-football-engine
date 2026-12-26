@@ -11,6 +11,9 @@ def kabsch(P,Q):
 def boot_ends(h,s):
     """[(centre, radius, is_toe)] of both ends of each part of a boot, in the foot frame."""
     return [(V(e),r,toe or stud) for *two,r,toe,stud in B.boot_parts(h,s) for e in two]
+def toe_axis(h,s):
+    """(a point, the way) of the line the toes turn about: through the roots of the big and little ones, to the foot's own left."""
+    big,little=(V(row[1]) for row in B.boot_parts(h,s)[2:4]); return little,unit(big-little)*math.copysign(1,big[1]-little[1])
 def skeleton(zs,h):
     by={}
     for z in zs: by.setdefault(z.zone,[]).append(V(z.centre))
@@ -21,7 +24,7 @@ def skeleton(zs,h):
         F=[V(pc.on_bone(z,e)) for z in zs if z.zone==s+'_foot' for e in (1.,-1.)]; J[s,'feet']=F; boot=boot_ends(h,s)
         if len(F)==len(boot):
             rows=V([e for e,_,_ in boot]); idx=[i for i,e in enumerate(boot) if not e[2]]; tip=4; R,t=kabsch(rows[idx],V([F[i] for i in idx])); J[s,'R']=R; J[s,'ankleF']=t
-            local=R.T@(F[tip]-t); p,ax=B._mtp_axis(B.boot_parts(h,s)); p=V(p); u=rows[tip]-p; v=local-p; ax=V(ax); u-=ax*(u@ax); v-=ax*(v@ax); J[s,'toe']=math.atan2(np.cross(u,v)@ax,u@v)*-1
+            local=R.T@(F[tip]-t); p,ax=toe_axis(h,s); u=rows[tip]-p; v=local-p; u-=ax*(u@ax); v-=ax*(v@ax); J[s,'toe']=math.atan2(np.cross(u,v)@ax,u@v)*-1
     T=by['torso']; C=by['chest']; J['torso']=T; J['chest']=C; J['head']=by['head'][0]
     J['pelvis']=(J['left','hip']+J['right','hip'])/2; J['neck']=(J['left','shoulder']+J['right','shoulder'])/2
     return J

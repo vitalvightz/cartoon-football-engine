@@ -57,7 +57,6 @@ class Shadow:
         self.time=None  # the players have been moved up to here
         self.samples=0; self.error=0.; self.max_error=0.; self.max_speed=0.; self.max_excess=0.; self.seconds=0.
         self.errors=[]; self.target_errors=[]; self.target_jumps=[]; self.worst=[]
-        self.tick_metrics=Counter()
         self.reset_counts=Counter(); self.reset_details=[]
 
 
