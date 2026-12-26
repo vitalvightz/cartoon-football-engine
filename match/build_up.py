@@ -123,6 +123,7 @@ class BuildUp:
         """The carrier takes on the nearest defender."""
         attack=self.attack
         opponent=chain.nearby[0]
+        start_xy=list(self.ball_state.position[:2])
         pace=self.eff(chain.carrier,'pace'); technique=(self.eff(chain.carrier,'passing')+self.eff(chain.carrier,'finish'))/2
         move=self.dice.moves.choices(['burst','knock_and_run','body_feint','stepover','nutmeg','roulette','drag_back','elastico','rainbow_flick'],[pace/4,pace/6,technique/4,technique/7*(1+self.has(chain.carrier,'flair')),2,1,5,.5,.08])[0]
         skill=pace if move in ('burst','knock_and_run') else technique
@@ -141,7 +142,7 @@ class BuildUp:
             outcome='dispossessed' if recover else 'loose ball retained'
             if not out and not recover: chain.carrier=winner; self.holder=winner
         self.ground_duel(opponent,carrier,kind,{'dispossessed':'won','loose ball retained':'lost','beaten defender':'missed','forced backwards':'contained','heavy touch':'miscontrol'}[outcome],physical)
-        self.record.dribbles.append(dict(minute=self.minute,player=carrier,defender=opponent,technique=move,completed=won,zone=self.lane(carrier),outcome=outcome))
+        self.record.dribbles.append(dict(time_s=self.clock,action_order=len(self.record.passes)+len(self.record.dribbles)+len(self.record.shots),minute=self.minute,player=carrier,defender=opponent,technique=move,completed=won,zone=self.lane(carrier),outcome=outcome,start_xy=start_xy,end_xy=list(self.ball_state.position[:2]),team=self.sides[self.attacking]))
         if physical is not None: self.record.dribbles[-1]['contact_shadow']=physical
         if out: return 'break'
         if outcome=='dispossessed' or outcome=='heavy touch' and self.dice.moves.random()<.65:
