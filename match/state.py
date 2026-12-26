@@ -63,6 +63,7 @@ class Shadow:
 @dataclass(init=False,repr=False,slots=True)
 class Attack:
     """One side's spell with the ball, from start to shot or loss."""
+    restart_pass_recorded: bool
     from_restart: tuple | None      # (kind, side, reason) of the restart it began with
     goal_kick: int | None           # the side taking a goal kick, if it began with one
     rebound: tuple | None           # (side, player) following up a poor clearance
