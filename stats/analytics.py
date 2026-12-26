@@ -31,6 +31,8 @@ def analyse(report, positions, prediction, grid):
     for p in values:
         shot = shots[p['action_order']]
         key = shot['team'] + '/' + shot['player']
+        if shot.get('type') != 'penalty' and shot.get('outcome') not in (None, 'goal'):
+            players[key]['model_big_chances_missed'] += int(p['xg'] >= .30)
         if shot.get('keeper_id') in players and shot.get('keeper_xg_counted') is True:
             players[shot['keeper_id']]['xg_faced'] += p['xg']
         for row in (players[key], teams[shot['team']]):
@@ -45,6 +47,12 @@ def analyse(report, positions, prediction, grid):
         for row in rows.values():
             for field in ('xg', 'xg_assisted', 'xt_created', 'xt_reduced', 'xt_net', 'xt_actions', 'shots', 'shots_predicted'):
                 row.setdefault(field, 0)
+    if len(values) == len(shots) and all(shot.get('outcome') is not None for shot in shots.values()):
+        for row in players.values():
+            row.setdefault('model_big_chances_missed', 0)
+    else:
+        for row in players.values():
+            row.pop('model_big_chances_missed', None)
     # Only replace keeper expectation when every shot has explicit attribution.
     if all('keeper_xg_counted' in shot for shot in shots.values()) and len(values) == len(shots):
         for key, row in players.items():
