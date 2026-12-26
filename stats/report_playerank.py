@@ -70,7 +70,8 @@ def playerank_report(report):
                 "lofted_cross": "Cross", "whipped_cross": "Cross",
                 "driven_cross": "Cross", "cutback_cross": "Cross",
                 "ground_cross": "Cross", "early_cross": "Cross",
-                "through_ball": "Smart pass"}
+                "through_ball": "Smart pass", "head_pass": "Head pass",
+                "hand_pass": "Hand pass", "launch": "Launch"}
     # Leave-one-competition-out Wyscout calibration; rare/unmapped types use .04.
     key_thresholds = {"Simple pass": .07, "Smart pass": .02, "Cross": .03,
                       "High pass": .03, "Head pass": .04, "Launch": .03}
@@ -132,9 +133,19 @@ def playerank_report(report):
             audit["aerial_mapped"] += 1
         else:
             audit["aerial_unmapped"] += 1
+    # Future mechanics may emit explicit, paired loose-ball duel outcomes.
+    for e in report.get("loose_ball_duel_events", ()):
+        a, b = e.get("player"), e.get("opponent")
+        outcome = e.get("outcome")
+        if a in features and b in features and a != b and a.split("/")[0] != b.split("/")[0] and outcome in ("won", "lost", "neutral"):
+            add(a, "Ground loose ball duel " + outcome, e.get("positions", {}).get(a))
+            add(b, "Ground loose ball duel " + {"won": "lost", "lost": "won", "neutral": "neutral"}[outcome], e.get("positions", {}).get(b))
+            audit["loose_ball_duel_mapped"] += 1
+        else:
+            audit["loose_ball_duel_unmapped"] += 1
     for e in report.get("defensive_events", ()):
         if e.get("technique") == "interceptions" and e.get("player") in features:
-            add(e["player"], "Interception")
+            add(e["player"], "Interception", e.get("position"))
             audit["defensive_mapped"] += 1
         else:
             audit["defensive_unmapped"] += 1
