@@ -71,37 +71,13 @@ class BuildUp:
                 if chain.depth>.48 and self.dice.timing.random()<clamp((chain.depth-.48)*self.eff(chain.carrier,'decision')/80*(1-.45*clamp(chain.pressure,0,1)),0,.45):
                     attack.creator=chain.carrier; break
                 continue
-            # A dangerous delivery can be reached by a defender before its intended receiver.
-            back=[d for d in attack.defenders if d in self.line[self.defending] and self.defensive_depth(d,self.defending)<=.55]
-            if not chain.from_goal_kick and chain.depth>=.65 and chain.kind in ('forward','through_ball','chipped') and back:
-                defender=max(back,key=lambda d:self.coverage(d,-self.lane(chain.receiver),False,self.defending)*self.eff(d,'defend'))
-                danger=clamp((chain.depth-.5)*.85*self.coverage(defender,-self.lane(chain.receiver),False,self.defending)*self.eff(defender,'defend')/75,.02,.30)
-                if self.dice.defending.random()<danger and self.clear_danger(defender,-self.lane(chain.receiver),chain.pressure+.35,chain.depth,contact=True):
-                    self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,False,'build_up',chain.pass_origin,restart=attack.restarted_by if chain.step==0 and attack.restarted_by in ('free_kick','indirect_free_kick','throw_in') else None)
-                    attack.next_side=self.clearance_recovery
-                    break
-            chain.long_shadow=self.long_pass_shadow(chain.carrier,chain.receiver,chain.kind,chain.pressure) if chain.kind!='short' and not chain.from_throw_in else None
-            intercepted=self.read_pass(attack.defenders,chain.receiver,chain.kind,chain.carrier) if not chain.from_goal_kick and not chain.from_throw_in else None
-            if intercepted is not None:
-                self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,False,'build_up',chain.pass_origin,restart=attack.restarted_by if chain.step==0 and attack.restarted_by in ('free_kick','indirect_free_kick','throw_in') else None); attack.next_side=intercepted
-                if chain.long_shadow is not None: self.record.passes[-1]['contact_shadow']=chain.long_shadow
-                self.record.turnovers[self.attacking].append((self.minute,self.lane(chain.carrier))); break
-            chain.complete=self.dice.match.random()<=self.pass_probability(chain.carrier,chain.receiver,chain.kind)
-            chain.execution=None
-            chain.terminal=None
-            # High deliveries may be contested at their destination, not the passer's location.
-            chain.high_kind = 'goalkeeper launch' if self.role(chain.carrier)=='GK' and chain.kind=='chipped' else 'chipped pass' if chain.kind=='chipped' else None
-            if chain.high_kind:
-                then=self.contest_high_pass(chain)
-                if then=='break': break
-                if then=='continue': continue
-
-            self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,chain.complete,'build_up',chain.pass_origin,restart=self.attack.restarted_by if chain.step==0 and self.attack.restarted_by in ('goal_kick','free_kick','indirect_free_kick','throw_in') else None)
-            if chain.long_shadow is not None: self.record.passes[-1]['contact_shadow']=chain.long_shadow
-            if chain.execution is not None: self.record.passes[-1]['physics']=chain.execution
-            if not chain.complete:
-                if self.lose_pass(chain): break
-            chain.carrier=chain.receiver
+            # Restart deliveries also use actual ball contact and aerial recovery.
+            self.strike_physical_pass(chain)
+            if self.next_restart is not None or self.holder not in self.line[self.attacking]:
+                attack.next_side=self.defending
+                self.record.turnovers[self.attacking].append((self.minute,self.lane(chain.carrier)))
+                break
+            chain.carrier=self.holder
             # Advance to chance creation when the carrier sees an attacking opening.
             self.holder=chain.carrier
             chain.depth=(self.ball_state.position[0] if self.attacking==0 else 105-self.ball_state.position[0])/105
