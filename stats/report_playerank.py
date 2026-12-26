@@ -142,8 +142,10 @@ def playerank_report(report):
             add(k, "Ground attacking duel " + outcome)
             add(d, "Ground defending duel " + ({"won": "lost", "lost": "won", "neutral": "neutral"}[outcome]))
             audit["tackle_mapped"] += 1
+            audit["tackle_attacker_" + outcome] += 1
         else:
             audit["tackle_unmapped"] += 1
+            audit["tackle_unmapped_" + str(e.get("outcome", "unknown"))] += 1
     audit["dribble_events_not_counted_twice"] = len(report.get("dribble_events", ()))
 
     for k, st in report["stats"].items():
