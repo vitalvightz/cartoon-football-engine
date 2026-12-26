@@ -141,7 +141,7 @@ class BuildUp:
             out,recover,winner=self.tackle_recovery(opponent,chain.carrier,kind)
             outcome='dispossessed' if recover else 'loose ball retained'
             if not out and not recover: chain.carrier=winner; self.holder=winner
-        self.ground_duel(opponent,carrier,kind,{'dispossessed':'won','loose ball retained':'lost','beaten defender':'missed','forced backwards':'contained','heavy touch':'miscontrol'}[outcome],physical)
+        self.ground_duel(opponent,carrier,kind,{'dispossessed':'won','loose ball retained':'lost','beaten defender':'missed','forced backwards':'contained','heavy touch':'miscontrol'}[outcome],physical,recovery_player=winner if outcome in ('dispossessed','loose ball retained') else None)
         self.record.dribbles.append(dict(time_s=self.clock,action_order=len(self.record.passes)+len(self.record.dribbles)+len(self.record.shots),minute=self.minute,player=carrier,defender=opponent,technique=move,completed=won,zone=self.lane(carrier),outcome=outcome,start_xy=start_xy,end_xy=list(self.ball_state.position[:2]),team=self.sides[self.attacking]))
         if physical is not None: self.record.dribbles[-1]['contact_shadow']=physical
         if out: return 'break'
@@ -162,7 +162,7 @@ class BuildUp:
         if (contact or not self.in_box(self.defending)) and self.challenge_foul(opponent,chain.carrier,tackle,self.attacking,self.defending): return 'break'
         if contact:
             out,recover,winner=self.tackle_recovery(opponent,chain.carrier,tackle)
-            self.ground_duel(opponent,chain.carrier,tackle,'won' if recover else 'lost',physical)
+            self.ground_duel(opponent,chain.carrier,tackle,'won' if recover else 'lost',physical,recovery_player=winner)
             if out: return 'break'
             if recover:
                 self.record.turnovers[self.attacking].append((self.minute,self.lane(chain.carrier))); attack.next_side=self.defending; return 'break'
