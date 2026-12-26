@@ -2,6 +2,8 @@
 
 A football simulation: a season of matches, with players and ball that move by physics.
 
+[Master development roadmap and current state](docs/MASTER_ROADMAP.md).
+
 ```
 python3 main.py --help                                          # play a season
 python3 -m unittest discover -s tests -t .                      # every test
