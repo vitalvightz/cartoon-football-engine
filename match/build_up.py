@@ -56,6 +56,19 @@ class BuildUp:
             else: chain.kind=self.pass_type(chain.carrier,chain.receiver)
             if not chain.from_goal_kick and not chain.from_throw_in and self.offside(chain.receiver,chain.carrier,chain.kind):
                 self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,False,'build_up',restart=attack.restarted_by if chain.step==0 and attack.restarted_by in ('free_kick','indirect_free_kick') else None); attack.next_side=self.defending; self.award('indirect_free_kick',self.defending,'offside'); break
+            # Ground passes use actual contact and possession, not legacy interception rolls.
+            if chain.kind=='short' and not chain.from_goal_kick and not chain.from_throw_in:
+                self.strike_short_pass(chain)
+                if self.next_restart is not None or self.holder not in self.line[self.attacking]:
+                    attack.next_side=self.defending
+                    self.record.turnovers[self.attacking].append((self.minute,self.lane(chain.carrier)))
+                    break
+                chain.carrier=self.holder
+                chain.depth=(self.ball_state.position[0] if self.attacking==0 else 105-self.ball_state.position[0])/105
+                chain.pressure=max((self.pressure_reach(d,self.defending) for d in attack.defenders if d in self.line[self.defending]),default=0)
+                if chain.depth>.48 and self.dice.timing.random()<clamp((chain.depth-.48)*self.eff(chain.carrier,'decision')/80*(1-.45*clamp(chain.pressure,0,1)),0,.45):
+                    attack.creator=chain.carrier; break
+                continue
             # A dangerous delivery can be reached by a defender before its intended receiver.
             chain.pass_origin=list(self.ball_state.position[:2])
             chain.depth=self.position(chain.receiver,self.attacking,"attack")[2]
@@ -76,8 +89,6 @@ class BuildUp:
             chain.complete=self.dice.match.random()<=self.pass_probability(chain.carrier,chain.receiver,chain.kind)
             chain.execution=None
             chain.terminal=None
-            if chain.kind=='short' and not chain.from_goal_kick and not chain.from_throw_in:
-                self.strike_short_pass(chain)
             # High deliveries may be contested at their destination, not the passer's location.
             chain.high_kind = 'goalkeeper launch' if self.role(chain.carrier)=='GK' and chain.kind=='chipped' else 'chipped pass' if chain.kind=='chipped' else None
             if chain.high_kind:
@@ -180,19 +191,20 @@ class BuildUp:
         direction=math.atan2(34+sign*34*self.attack_width(chain.receiver,self.attacking)-chain.pass_origin[1],105*(chain.depth if self.attacking==0 else 1-chain.depth)-chain.pass_origin[0])
         ux,uy=math.cos(direction),math.sin(direction)
         velocity,bobble,launch,execution_pressure=self.short_launch(chain.carrier,distance,direction,nearest)
-        self.ball_state=ball_logic.BallState((*chain.pass_origin,ball_logic.BALL_RADIUS),velocity)
-        contact_shadow=None
-        if self.shadow_contacts:
-            contact_shadow=self.shadow_execution(self.ball_state,chain.carrier,self.attacking,chain.receiver)
-        self.ball_state,chain.terminal=ball_logic.trace_pass(self.ball_state,(ux,uy),distance)
-        x,y,z=self.ball_state.position
-        lateral=-(x-chain.pass_origin[0])*uy+(y-chain.pass_origin[1])*ux
-        arrival=math.hypot(*self.ball_state.velocity)
-        reachable=(distance<=0 or chain.terminal is not None and chain.terminal['kind']=='target') and abs(lateral)<=.8 and z<=1.5
-        chain.complete=reachable
-        elapsed=self.ball_state.elapsed
-        chain.execution=dict(launch_speed_ms=round(launch,2),arrival_speed_ms=round(arrival,2),flight_seconds=round(elapsed,2),lateral_error_m=round(lateral,2),bobble=bobble,reachable=reachable,end_xyz=list(self.ball_state.position),terminal=chain.terminal)
-        if contact_shadow is not None: chain.execution['contact_shadow']=contact_shadow
+        initial=ball_logic.BallState((*chain.pass_origin,ball_logic.BALL_RADIUS),velocity)
+        intended=(105*(chain.depth if self.attacking==0 else 1-chain.depth),34+sign*34*self.attack_width(chain.receiver,self.attacking))
+        frame,diagnostic=self.shadow_execution(initial,chain.carrier,self.attacking,chain.receiver,authority=True)
+        self.commit_physical_frame(frame)
+        chain.complete=frame.holder==chain.receiver
+        event=self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,chain.complete,'build_up',chain.pass_origin,
+            physical_end=frame.ball.position,intended=intended,restart=attack.restarted_by if chain.step==0 and attack.restarted_by in ('free_kick','indirect_free_kick') else None)
+        event['contact_shadow']=diagnostic
+        contact=diagnostic['terminal'] or {}
+        classification=diagnostic['classification']
+        if classification in ('interceptions','blocked_passes') and contact.get('player') in self.line[self.defending]:
+            self.intervention(contact['player'],classification,'possession won' if frame.holder==contact['player'] else 'deflected')
+        if frame.restart:
+            self.award(*frame.restart,'pass flight')
 
     def contest_high_pass(self,chain):
         """A defender may challenge a high ball in the air."""
