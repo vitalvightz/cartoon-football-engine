@@ -61,5 +61,11 @@ class TestReportPlayerank(unittest.TestCase):
             report["pass_events"] = [dict(delivery, goal_assist=True)]
             self.assertNotIn("key_pass_mapped", playerank_report(report)["audit"])
         report["pass_events"] = [delivery]
-        with patch("stats.report_playerank.shot_xg", return_value=.05):
-            self.assertNotIn("key_pass_mapped", playerank_report(report)["audit"])
+        for technique, threshold in (("through_ball", .02), ("short", .07),
+                                     ("chipped", .03), ("ground_cross", .03), ("switch", .04)):
+            report["pass_events"] = [dict(delivery, technique=technique)]
+            with self.subTest(technique=technique):
+                with patch("stats.report_playerank.shot_xg", return_value=threshold - .001):
+                    self.assertNotIn("key_pass_mapped", playerank_report(report)["audit"])
+                with patch("stats.report_playerank.shot_xg", return_value=threshold):
+                    self.assertEqual(playerank_report(report)["audit"]["key_pass_mapped"], 1)
