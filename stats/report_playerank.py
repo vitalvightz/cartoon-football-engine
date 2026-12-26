@@ -65,16 +65,20 @@ def playerank_report(report):
                 "layoff": "Simple pass", "chipped": "High pass",
                 "lofted_cross": "Cross", "whipped_cross": "Cross",
                 "driven_cross": "Cross", "cutback_cross": "Cross",
-                "ground_cross": "Cross"}
+                "ground_cross": "Cross", "early_cross": "Cross",
+                "through_ball": "Smart pass"}
     for e in report.get("pass_events", ()):
         k = actor(e)
         technique = e.get("technique")
         stage = e.get("stage")
         explicit = e.get("wyscout_event_name")
         open_pass = explicit == "Pass" or (explicit is None and
-                    stage in ("build_up", "cross") and technique != "throw_in")
+                    stage in ("build_up", "cross", "progression", "chance_creation") and technique != "throw_in")
         subtype = subtypes.get(technique) if open_pass else None
-        if subtype and k and isinstance(e.get("completed"), bool):
+        if technique == "throw_in" and k:
+            add(k, "Throw in")
+            audit["pass_subtype_mapped"] += 1
+        elif subtype and k and isinstance(e.get("completed"), bool):
             add(k, subtype + (" accurate" if e["completed"] else " inaccurate"))
             audit["pass_subtype_mapped"] += 1
         else:
@@ -107,7 +111,25 @@ def playerank_report(report):
         else:
             audit["defensive_unmapped"] += 1
 
-    for kind in ("dribble", "tackle", "restart"):
+    for e in report.get("dribble_events", ()):
+        k, d = actor(e), e.get("defender")
+        outcome = {"beaten defender": "won", "dispossessed": "lost"}.get(e.get("outcome"))
+        if outcome and k and d in features:
+            add(k, "Ground attacking duel " + outcome)
+            add(d, "Ground defending duel " + ("lost" if outcome == "won" else "won"))
+            audit["dribble_mapped"] += 1
+        else:
+            audit["dribble_unmapped"] += 1
+
+    for e in report.get("events", ()):
+        if len(e) < 4:
+            continue
+        action = {"foul": "Foul", "yellow": "Yellow card"}.get(e[1])
+        if action:
+            add(actor(dict(team=e[2], player=e[3])), action)
+            audit["discipline_mapped"] += 1
+
+    for kind in ("tackle", "restart"):
         audit[kind + "_unmapped"] = len(report.get(kind + "_events", ()))
     return dict(model="V7c", partial=True, audit=dict(audit),
                 players={k: dict(features={f: v for f, v in row.items() if f in WEIGHTS},
