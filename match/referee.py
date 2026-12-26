@@ -31,7 +31,7 @@ class Referee:
         if kind=='aerial':
             st['aerial_duels']+=1; self.stats[victim]['aerial_duels']+=1
             self.stats[victim]['aerial_duels_won']+=1
-            self.record.aerials.append(dict(minute=self.minute,winner=victim,loser=marker,context='aerial foul'))
+            self.record.aerials.append(dict(minute=self.minute,winner=victim,loser=marker,context='aerial foul',time_s=self.clock,ball_xy_at_record=list(self.ball_state.position[:2])))
         contact_x=self.ball_state.position[0] if i==0 else 105-self.ball_state.position[0]
         contact_y=self.ball_state.position[1]
         distance=math.hypot(105-contact_x,contact_y-34)
