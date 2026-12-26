@@ -11,7 +11,10 @@ class Duelling:
         return duels.aerial_skill(self.eff, k)
 
     def aerial_duel(self,x,y,context,chance):
-        return duels.aerial_duel(self.contest_foul, self.dice.aerials, self.stats, self.minute, self.record.aerials, x, y, context, chance)
+        winner,event=duels.aerial_duel(self.contest_foul, self.dice.aerials, self.stats, self.minute, self.record.aerials, x, y, context, chance)
+        if event is not None:
+            event.update(time_s=self.clock,ball_xy_at_record=list(self.ball_state.position[:2]))
+        return winner,event
 
     def tackle_type(self,k,attacker):
         if self.in_box(self.defending) and self.dice.duels.random()<.65*self.eff(k,'decision')/100:
