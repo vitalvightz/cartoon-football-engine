@@ -63,7 +63,7 @@ class TestReportPlayerank(unittest.TestCase):
         report["pass_events"] = [delivery]
         for technique, threshold in (("through_ball", .02), ("short", .07),
                                      ("chipped", .03), ("ground_cross", .03), ("switch", .07)):
-            report["pass_events"] = [dict(delivery, technique=technique)]
+            report["pass_events"] = [dict(delivery, technique=technique, delivery_height="ground")]
             with self.subTest(technique=technique):
                 with patch("stats.report_playerank.shot_xg", return_value=threshold - .001):
                     self.assertNotIn("key_pass_mapped", playerank_report(report)["audit"])
@@ -91,9 +91,9 @@ class TestReportPlayerank(unittest.TestCase):
                        completed=complete, delivery_height=height)
                   for complete, height in ((True, "ground"), (False, "high"), (True, None))]
         result = playerank_report(dict(home="H", away="A", stats={"H/p": {}}, pass_events=events))
-        self.assertEqual(result["audit"]["pass_subtype_mapped"], 3)
-        self.assertEqual(result["audit"]["switch_height_assumed_ground"], 1)
-        self.assertEqual(result["players"]["H/p"]["features"]["Simple pass accurate"], 2)
+        self.assertEqual(result["audit"]["pass_subtype_mapped"], 2)
+        self.assertEqual(result["audit"]["switch_height_unknown"], 1)
+        self.assertEqual(result["players"]["H/p"]["features"]["Simple pass accurate"], 1)
         self.assertEqual(result["players"]["H/p"]["features"]["High pass inaccurate"], 1)
 
     def test_free_kick_delivery(self):
@@ -119,3 +119,12 @@ class TestReportPlayerank(unittest.TestCase):
         self.assertNotIn("Defender|Launch accurate", features)
         if "Goalkeeper|Launch accurate" in WEIGHTS:
             self.assertEqual(features["Goalkeeper|Launch accurate"], 1)
+
+    def test_save_attribution(self):
+        report = dict(home="H", away="A", stats={"H/p": {}, "A/g": {"saves": 2}},
+                      shot_events=[dict(team="H", player="p", outcome="saved", save_player_id="A/g"),
+                                   dict(team="H", player="p", outcome="saved")])
+        result = playerank_report(report)
+        self.assertEqual(result["audit"]["save_mapped"], 1)
+        self.assertEqual(result["audit"]["save_unmapped"], 1)
+        self.assertEqual(result["players"]["A/g"]["features"]["Successful save attempt"], 1)
