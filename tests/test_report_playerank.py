@@ -128,3 +128,13 @@ class TestReportPlayerank(unittest.TestCase):
         self.assertEqual(result["audit"]["save_mapped"], 1)
         self.assertEqual(result["audit"]["save_unmapped"], 1)
         self.assertEqual(result["players"]["A/g"]["features"]["Successful save attempt"], 1)
+
+    def test_future_event_types(self):
+        report = dict(home="H", away="A", stats={"H/p": {}, "A/p": {}},
+                      pass_events=[dict(team="H", player="p", stage="build_up", technique=kind, completed=True)
+                                   for kind in ("head_pass", "hand_pass", "launch")],
+                      loose_ball_duel_events=[dict(player="H/p", opponent="A/p", outcome="won")])
+        result = playerank_report(report)
+        for action in ("Head pass accurate", "Hand pass accurate", "Launch accurate", "Ground loose ball duel won"):
+            self.assertEqual(result["players"]["H/p"]["features"][action], 1)
+        self.assertEqual(result["players"]["A/p"]["features"]["Ground loose ball duel lost"], 1)
