@@ -14,7 +14,7 @@ def rate_players(report, analytics, history):
         a = old.get('analytics', {})
         if (a.get('status') != 'complete' or a['model'] != analytics['model']
                 or a['grid_sha256'] != analytics['grid_sha256']
-                or a.get('ratings', {}).get('method') != 'combined_v3_experimental'):
+                or a.get('ratings', {}).get('method') != 'combined_v4_experimental'):
             continue
         for k, row in a['ratings']['players'].items():
             if old['stats'][k]['minutes'] >= 30:
@@ -36,5 +36,5 @@ def rate_players(report, analytics, history):
                 result.update(percentile=round(100 * sum((p < grade) + .5 * (p == grade) for p in peers) / len(peers), 1),
                               reference_apps=len(peers))
             ratings[k] = result
-    return dict(method='combined_v3_experimental', min_reference_apps=30,
+    return dict(method='combined_v4_experimental', min_reference_apps=30,
                 min_minutes=30, players=ratings)
