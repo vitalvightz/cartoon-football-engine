@@ -159,7 +159,8 @@
     "xG": 0.15,
     "xT": 0.08,
     "Goal": 0.25,
-    "Assist": 0.15
+    "Assist": 0.15,
+    "Missed xG": -0.25
   },
   "intercept": 0
 }
