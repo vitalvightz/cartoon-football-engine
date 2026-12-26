@@ -31,3 +31,13 @@ class TestReportPlayerank(unittest.TestCase):
         self.assertEqual(result["players"]["H/p"]["existing_rating"], 7)
         self.assertAlmostEqual(result["players"]["A/p"]["contribution"],
                                WEIGHTS["Shot attempt"] + WEIGHTS["Forward|Shot attempt"] + .2 * WEIGHTS["xG"])
+
+    def test_restart_excluded_from_xt(self):
+        events = [dict(team="H", player="p", completed=True, technique="short",
+                       stage="build_up", start_xy=[20, 34], end_xy=[90, 34],
+                       wyscout_event_name="Pass", restart_type=kind)
+                  for kind in ("goal_kick", "corner", "indirect_free_kick", "throw_in")]
+        events.append(dict(events[0], restart_type=None))
+        result = playerank_report(dict(home="H", away="A", stats={"H/p": {}}, pass_events=events))
+        self.assertEqual(result["audit"]["pass_xt_scored"], 1)
+        self.assertEqual(result["audit"]["pass_xt_unverified_class"], 4)
