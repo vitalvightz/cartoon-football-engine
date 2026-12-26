@@ -41,3 +41,25 @@ class TestReportPlayerank(unittest.TestCase):
         result = playerank_report(dict(home="H", away="A", stats={"H/p": {}}, pass_events=events))
         self.assertEqual(result["audit"]["pass_xt_scored"], 1)
         self.assertEqual(result["audit"]["pass_xt_unverified_class"], 4)
+
+    def test_key_pass(self):
+        shot = dict(team="H", player="q", type="open_play", body_part="foot",
+                    shot_xy=[95, 34], origin="delivery", outcome="saved")
+        delivery = dict(team="H", player="p", recipient="q", completed=True,
+                        technique="through_ball", stage="chance_creation", shot_index=0,
+                        start_xy=[70, 34], end_xy=[95, 34])
+        report = dict(home="H", away="A", stats={"H/p": {}, "H/q": {}},
+                      shot_events=[shot], pass_events=[delivery, delivery.copy()])
+        with patch("stats.report_playerank.shot_xg", return_value=.4):
+            result = playerank_report(report)
+            self.assertEqual(result["audit"]["key_pass_mapped"], 1)
+            self.assertEqual(result["players"]["H/p"]["features"]["Key pass"], 1)
+            for change in ({"outcome": "goal"}, {"origin": "second_ball"}, {"player": "p"}):
+                report["shot_events"] = [dict(shot, **change)]
+                self.assertNotIn("key_pass_mapped", playerank_report(report)["audit"])
+            report["shot_events"] = [shot]
+            report["pass_events"] = [dict(delivery, goal_assist=True)]
+            self.assertNotIn("key_pass_mapped", playerank_report(report)["audit"])
+        report["pass_events"] = [delivery]
+        with patch("stats.report_playerank.shot_xg", return_value=.05):
+            self.assertNotIn("key_pass_mapped", playerank_report(report)["audit"])
