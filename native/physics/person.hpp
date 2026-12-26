@@ -44,3 +44,5 @@ struct Standing { V3 origin; V2 forward; double height; V2 lean; double crouch, 
 Upper upper_layout(const Standing &s);
 void foot_layout(const Standing &s, Side side, V3 out[2]);
 Layout layout(const Standing &s);
+double grounded_shift(const Posed &b);
+bool sweep_fits(const Standing &stance, const Layout &body, int limb, const V3 *path, int count, double duration, double rises);

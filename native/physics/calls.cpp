@@ -1,6 +1,6 @@
 // What Python asks of the ball and the players together (physics/play.py). It hands over a Scene, and reads back what came of it with
 // physics_came: the ball, the players, and rows of what happened.
-#include "physics/play.hpp"
+#include "physics/plans.hpp"
 
 void (*watcher)(const Play &) = nullptr;
 
@@ -14,6 +14,7 @@ struct Scene {
 thread_local Play play;
 thread_local std::vector<double> rows;
 void (*onlooker)() = nullptr;
+thread_local const Play *observed = nullptr;
 
 Play &set(const Scene &s)
 {
@@ -53,13 +54,16 @@ template<class Act> int tried(Act act) { try { act(); } catch (Trouble trouble) 
 
 extern "C" {
 
-void physics_watch(void (*asks)()) { onlooker = asks; watcher = nullptr; if (asks) watcher = [](const Play &) { onlooker(); }; }
+void physics_watch(void (*asks)()) { onlooker = asks; watcher = nullptr; if (asks) watcher = [](const Play &p) { observed = &p; onlooker(); }; }
 // For what watches: how the last tick began and ended.
-void physics_seen(Ball &before, Player *was, Ball &ball, Player *now, double &origin, const double **out)
+int physics_seen(Ball &before, Player *was, Ball &ball, Player *now, double &origin, const double **out, double *who)
 {
-    before = play.ball_before; ball = play.ball; origin = play.origin;
-    std::copy(play.before.begin(), play.before.end(), was); std::copy(play.players.begin(), play.players.end(), now);
-    rows.clear(); put(play.events); *out = rows.data();
+    const Play &p = *observed;
+    before = p.ball_before; ball = p.ball; origin = p.origin;
+    std::copy(p.before.begin(), p.before.end(), was); std::copy(p.players.begin(), p.players.end(), now);
+    std::copy(p.who.begin(), p.who.end(), who);
+    rows.clear(); put(p.events); *out = rows.data();
+    return p.many();
 }
 
 void physics_came(Ball &ball, Player *out, const double **happened) { ball = play.ball; std::copy(play.players.begin(), play.players.end(), out); *happened = rows.data(); }
@@ -77,6 +81,48 @@ int physics_live_pass(const Scene &s, int most, bool stop_at_rest)
     return tried([&] {
         Play &p = set(s); Happening event; std::vector<Happening> impacts; const bool ended = p.live_pass(left_out(s), most, stop_at_rest, event, &impacts);
         rows.clear(); put(ended ? std::vector<Happening>{event} : std::vector<Happening>{}); put(impacts);
+    });
+}
+
+int physics_receive(const Scene &s, double delay, const double *miss)
+{
+    return tried([&] {
+        Play &p = set(s);
+        receive(p, 0, p.players[0], delay, miss);
+        rows.clear(); rows.push_back(0);
+    });
+}
+
+int physics_left_with(const Scene &s, double until, double &out)
+{
+    return tried([&] {
+        Play &p = set(s);
+        std::vector<Struck> struck;
+        std::vector<Used> used;
+        while (p.now() < until) {
+            p.still_struck(struck, p.now());
+            p.tick({{}, &struck});
+            for (const Happening &event : p.events) if (event.meets()) {
+                p.resolve(consume(event, p, used), .5, p.now());
+                struck_now(struck, int(event.touch.who), int(event.touch.name), p.ball.elapsed(p.world.tick));
+            }
+        }
+        out = size(flat(p.ball.at)-p.players[0].place());
+    });
+}
+
+int physics_pursue(const Scene &s, const Candidate *candidates, const double *rank, int most, bool teams, int receiver, bool run)
+{
+    return tried([&] {
+        Play &p = set(s);
+        std::copy_n(rank, s.many, p.rank.begin());
+        pursue(p, candidates, most, teams, receiver);
+        // Keep the shared clock's original contact order, independent of the planner's key order.
+        std::copy_n(s.rank, s.many, p.rank.begin());
+        rows.clear();
+        Happening event;
+        if (run && p.live_pass(left_out(s), most, false, event)) { rows.push_back(1); put(event); }
+        else rows.push_back(0);
     });
 }
 

@@ -308,11 +308,33 @@ The ball is in `native/ball/`: `ground`, `contact`, `bounds`, `motion`, `deliver
 
 **Tests.** The ball, feet, touches, keeper, tackles, contacts, shared clock, body shape and match topics run: 5 known failures, no others.
 
-## Carrying on from here
+## Phase 7b
 
-For whoever takes over after phase 6d.
+The shared tick and follow-ball loops moved in `05cb9a6`. The remaining jump, dive, limb, receiving, pursuit and keeper planners now run in C++. The keeper weighs the same hand plans, jump and dive. Pursuit keeps the same candidate rules, course samples, team selection and receiver clearance. Python still supplies the existing cues and touch errors. A loose-ball recovery hands over the players once and gets back the first touch or end of the chase.
 
-**What comes next.** 7a (the ball), 7b (the loop and what players do with the ball), 8, 9. In 7b `plan_pursuit` and `pursue_loose_ball` (`physics/reach.py`) move across as simply as possible: the player intelligence redesign replaces them, and nothing of that redesign is built here.
+A dive now asks how high each body part is after rotation using its fixed distance along the dive direction. It searches at the old tick intervals and refines the first landing with the same 24 bisections. The swing planner reuses the standing-body geometry and tests the same three poses. Receiving still previews a single player before the real contested trace, uses the same two rebounds to find the give, and applies the same four passes at placing a connected foot. None of these planners draws random numbers. The connected body is off by default.
+
+Median CPU time per call on the same Cloud machine, in milliseconds, with the connected body on. Exact-input caching for the native jump and keeper measurements was cleared between calls. This times one of each planner's inputs, so the ratios describe these examples.
+
+| Planner | `05cb9a6` | Native | Speedup |
+|---|---:|---:|---:|
+| Jump take-off | 0.1170 | 0.0271 | 4.3× |
+| Dive landing | 20.230 | 0.0288 | 702× |
+| Limb swing | 0.415 | 0.0068 | 61× |
+| Receiving | 3.826 | 2.934 | 1.3× |
+| Four-player pursuit | 18.918 | 8.963 | 2.1× |
+| Keeper | 183.384 | 0.762 | 241× |
+
+The planner outputs in those examples agreed to within `1e-12` on their numeric fields, with the same commands, selected players and luck. The small speedup for receiving reflects the shared tick it already used before the move. Pass selection, carries, tackles and match flow retain their Python decisions.
+
+Seed 1 of `deep_build_up` finishes at the 27.13 s recovery horizon with the native planners. The starting branch played to the 47.13 s action limit. Replacing only the new pursuit with the starting pursuit reproduces the longer passage. On the same inputs, the first measured difference in the affected pursuit is about 28 picoseconds in a foot contact. Moving the resting ball a billionth of a metre either way in x before that recovery on `05cb9a6` reproduces the 27.13 s stop. This is a sensitive contact sequence. It is not evidence that the final outcomes of individual passages are invariant.
+
+CI on `05cb9a6` was already red. The local run reproduced six assertion failures recorded below and eight binding errors. Push, fall and arm helpers wrote their output but returned no status, which Python read as a random error code. Their bindings now return a status. The smoke check also used the retired `contact_velocity` helper and now checks a rebound through `player_contact_response`.
+
+The recorded checks found 0 of 1,300 balls and 0 of 2,199 single ticks outside their limits. The largest single-tick differences were 0.0416 mm and 0.0718 km/h. The one forecast over by 0.0011 km/h and the eight one-second movements outside the raw limits are present at the starting commit. The movement drift check accepts all eight. One outdoor header, one receiving touch and one hook slide rendered with identical images against `8507d9d` with the contact correction.
+
+
+## Running the checks
 
 **Running things.**
 

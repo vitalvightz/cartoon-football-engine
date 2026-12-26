@@ -43,6 +43,11 @@ physics/play.hpp       The ball and the players on one clock, and what players d
 physics/touch.cpp      from a body through a tick, which of its parts touch the ball, and letting go,
 physics/tick.cpp       one tick of the shared clock,
 physics/possession.cpp who holds the ball, and following play after a contact,
+physics/dives.cpp     choosing a take-off and finding the landing,
+physics/sweeps.cpp    choosing limb paths,
+physics/receiving.cpp preparing for a touch,
+physics/reach.cpp     choosing a physical approach to the ball,
+physics/keeper.cpp    planning a reach or dive to save,
 physics/calls.cpp      to what Python asks of it all.
 
 Folders and files are named like the Python that calls them. Constants stay in
@@ -63,7 +68,7 @@ HERE=Path(__file__).parent
 CONSTANTS={
     'utils':('GRAVITY',),
     'movement':(
-        'SPEED_EPSILON STEP_TIME BACK_ACCEL_SHARE MONITOR_MARGIN GATHERS TAKEOFF JUMP_DIPS SPRUNG AIR_FULL HOP_ARMS HOP_HEIGHT '
+        'SPEED_EPSILON STEP_TIME BACK_ACCEL_SHARE MONITOR_MARGIN GATHERS TAKEOFF PUSH_FLAT PUSH_BACK RUNUP JUMP_DIPS SPRUNG AIR_FULL HOP_ARMS HOP_HEIGHT '
         'BRACE EFFORT STRENGTH BALANCE RECOVERY_LEAN BALANCE_RANGE BALANCE_SHARE CENTRE_OF_MASS HIP_HEIGHT '
         'OWN_INERTIA TRUNK_INERTIA BALANCE_DELAY LATENCY REACTION AGILITY STEP_AGILITY STOPS LIMB_SUPPORT TURNING_GRIP TURN_INERTIA PATCHES TORN SLIP_SPEED ARMS_LAG '
         'FALL_DROP LEGS_BEAR TOPPLED GET_UP SLIDE_FRICTION ARM_LATENCY ARM_SAVE TWIST_LATENCY TWIST BOW LOG ON_SIDE HOLDS_BACK ROLLS CURLS_UP HURTS ACHES SPRINT_FALL '
@@ -94,6 +99,7 @@ CONSTANTS={
         'CONTACT_STIFFNESS CONTACT_DAMPING SETTLED_DEPTH LIMB_STIFFNESS CAUGHT SWEPT_MASS GIVE_SPEED GIVE_MOST GIVE_BACK FLESH BENDS LIMB_MASS HIP_HOLDS '
         'TOUCH SLIP FORCE_RATE ARM_SPEED YIELDING BAR_IN BAR_OUT BAR_BEHIND BAR_LOW BAR_BACK BAR_UP LIFTS SHOULDER_OUT SIDE_ON_NEAR SIDE_ON_TIME SIDE_ON_SPEED LEAN_IN LEAN_MESS '
         'GRIPS PARRIES TONE CURL_FLAT CURL_GRIP BRACED_LOW ON_BALL SHOWS LOOK_RATE LOOK_FASTEST LOOK_ROUND LOOK_MOST HOP_SIGHT UNDERFOOT TWIST_HOLDS TWIST_GIVES').split(),
+    'physics.reach':('TOUCH_ABOVE','TOUCH_GIVE'),
     'physics.touch':('RELEASE_TOLERANCE',),
     'physics.falling':(
         'HIP_CENTRE SLIDE_TRUNK SLIDE_TUCK SLIDE_HURDLE SLIDE_ROLL SLIDE_HIP SLIDE_HAND SLIDE_ARM LEGS_APART LEGS_CLOSE LIES FALLEN_SHINS SHIN_DROP LEG_DROP NECK_TUCKS '
@@ -119,7 +125,7 @@ def build(here=HERE):
     figures=_figures()
     command=[os.environ.get('CXX','c++'),*FLAGS]
     if os.environ.get('NATIVE_CHECKS'): command+=['-g','-fno-lto','-fsanitize=address,undefined']
-    sources=sorted(here.rglob('*.[ch]pp'))
+    sources=sorted(path for path in here.rglob('*.[ch]pp') if '__pycache__' not in path.relative_to(here).parts)
     text=repr(command)+figures+''.join(f'{path.relative_to(here)}\n{path.read_text()}' for path in sources)
     built=here/'__pycache__'/f'engine-{zlib.crc32(text.encode()):08x}-{sys.platform}-{platform.machine()}.so'
     if not built.exists():
@@ -141,6 +147,7 @@ def build(here=HERE):
 @functools.lru_cache(maxsize=1)
 def library():
     made=ctypes.CDLL(str(build()))
-    for name in ('movement_facing','movement_imbalance','movement_balance_limit','movement_jump_lead','movement_turf_grip','movement_mix','physics_grounded_shift','physics_firmness','physics_hurts_like','physics_swung','movement_sure_of','ball_roll','ball_rebound','ball_launch_speed','ball_aim_speed','ball_along_bone','ball_sweep'): getattr(made,name).restype=ctypes.c_double
+    for name in ('movement_jump_height','movement_push_speed','movement_push_elevation','movement_push_reach','movement_facing','movement_imbalance','movement_balance_limit','movement_jump_lead','movement_turf_grip','movement_mix','physics_grounded_shift','physics_firmness','physics_hurts_like','physics_swung','movement_sure_of','ball_roll','ball_rebound','ball_launch_speed','ball_aim_speed','ball_along_bone','ball_sweep'): getattr(made,name).restype=ctypes.c_double
     for name in ('physics_presses','movement_foresees','ball_step','ball_trace','ball_scores'): getattr(made,name).restype=ctypes.c_bool
+    for name in ('movement_plan_takeoff','physics_foot_out_and_back'): getattr(made,name).restype=None
     return made

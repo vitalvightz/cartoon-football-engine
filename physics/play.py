@@ -58,10 +58,18 @@ class Scene(ctypes.Structure):
         library().physics_came(ball,out,ctypes.byref(rows))
         return _state(ball),self.players_of(out.raw),Happenings(rows,self.keys)
 
-    def players_of(self,raw):
+    def planned(self):
+        """Read planned cues. The players have not taken their first tick."""
+        ball=ctypes.create_string_buffer(BALL); out=ctypes.create_string_buffer(max(1,self.many*_end)); rows=_pointer()
+        library().physics_came(ball,out,ctypes.byref(rows))
+        return self.players_of(out.raw,planned=True)
+
+    def players_of(self,raw,keys=None,planned=False):
         after={}
-        for n,(key,player) in enumerate(self.given.items()):
-            one=raw[n*_end:(n+1)*_end]; was=self.set_off[key]
+        for n,key in enumerate(self.keys if keys is None else keys):
+            player=self.given[key]
+            one=raw[n*_end:(n+1)*_end]
+            was=player if planned else self.set_off[key]
             after[key]=player if one==player_row(player) else _came(was,one,*_changes(was.gait and was.gait.style,player_row(was),one))
         return after
 
@@ -121,9 +129,13 @@ def watching(seen):
     """While it lasts, ``seen(ball, players, ball after, players after, events, time origin)`` is told of every tick, also of those within a longer question."""
     def tells():
         asked=_asking; many=asked.many; was,now=(ctypes.create_string_buffer(max(1,many*_end)) for _ in range(2)); before,after=(ctypes.create_string_buffer(BALL) for _ in range(2))
-        origin,rows=_double(),_pointer(); library().physics_seen(before,was,after,now,ctypes.byref(origin),ctypes.byref(rows))
+        origin,rows,who=_double(),_pointer(),(_double*many)()
+        count=library().physics_seen(before,was,after,now,ctypes.byref(origin),ctypes.byref(rows),who)
         if failed: return
-        try: seen(_state(before),asked.players_of(was.raw),_state(after),asked.players_of(now.raw),Happenings(rows,asked.keys).many(),origin.value)
+        try:
+            by_number={number(key):key for key in asked.keys}
+            keys=[by_number[n] for n in who[:count]]
+            seen(_state(before),asked.players_of(was.raw,keys),_state(after),asked.players_of(now.raw,keys),Happenings(rows,keys).many(),origin.value)
         except BaseException as error: failed.append(error)      # (an error can not pass through C++)
     failed=[]; call=ctypes.CFUNCTYPE(None)(tells); library().physics_watch(call)
     try: yield

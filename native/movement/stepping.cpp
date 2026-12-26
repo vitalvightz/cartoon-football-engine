@@ -196,20 +196,7 @@ int movement_run(const Question *q, int all, Tick *out, int *rows)
 // When it first comes within ``radius`` of a point, between ticks too; NaN if it does not. Stops there.
 int movement_arrival(const Question *q, double x, double y, double radius, Tick *last, double *when)
 {
-    double before = q->time, px = q->at.x-x, py = q->at.y-y;
-    *when = size(px, py) <= radius ? before : NONE;
-    *last = {q->time, q->at, 0.};
-    if (given(*when)) return FINE;
-    return run(*q, [&](const Tick &row) {
-        const double dx = row.at.x-x, dy = row.at.y-y, vx = dx-px, vy = dy-py;
-        const double a = vx*vx+vy*vy, b = px*vx+py*vy, inside = b*b-a*(px*px+py*py-radius*radius);
-        if (a > 0 && inside >= 0) {
-            const double share = (-b-std::sqrt(inside))/a;
-            if (share >= 0 && share <= 1) { *when = before+(row.time-before)*share; return false; }
-        }
-        before = row.time; px = dx; py = dy; *last = row;
-        return true;
-    });
+    return arrival(*q, {x, y}, radius, *last, *when);
 }
 
 double movement_facing(const Question *q, double turn_rate)
@@ -217,4 +204,22 @@ double movement_facing(const Question *q, double turn_rate)
     return travel_facing(q->at, &q->active.x, q->active.watch, q->limits, turn_rate);
 }
 
+}
+
+Trouble arrival(const Question &q, V2 target, double radius, Tick &last, double &when)
+{
+    double before = q.time, px = q.at.x-target.x, py = q.at.y-target.y;
+    when = size(px, py) <= radius ? before : NONE;
+    last = {q.time, q.at, 0.};
+    if (given(when)) return FINE;
+    return run(q, [&](const Tick &row) {
+        const double dx = row.at.x-target.x, dy = row.at.y-target.y, vx = dx-px, vy = dy-py;
+        const double a = vx*vx+vy*vy, b = px*vx+py*vy, inside = b*b-a*(px*px+py*py-radius*radius);
+        if (a > 0 && inside >= 0) {
+            const double share = (-b-std::sqrt(inside))/a;
+            if (share >= 0 && share <= 1) { when = before+(row.time-before)*share; return false; }
+        }
+        before = row.time; px = dx; py = dy; last = row;
+        return true;
+    });
 }

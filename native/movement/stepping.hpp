@@ -37,3 +37,4 @@ template<class Each> Trouble run(const Question &q, Each each)      // ``each`` 
     }
     return FINE;
 }
+Trouble arrival(const Question &q, V2 target, double radius, Tick &last, double &when);

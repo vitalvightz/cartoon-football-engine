@@ -373,6 +373,8 @@ Solid falling_trunk(const Posed &b, const Upper &u, const Build &build)
 
 Build own_build(const Person &p) { const double norm[] = {1, 1, 1, 1}; return Build(p.height, p.mass, p.strides() ? p.gait.style.limbs : norm); }
 
+} // namespace
+
 double grounded_shift(const Posed &b)
 {
     if (b.p.dive.falls) return fall_shift(b, falling_trunk(b, upright(b, standing(b, true)), own_build(b.p)));
@@ -388,6 +390,8 @@ double grounded_shift(const Posed &b)
     Solid s = solid(Posed(plain), {false});
     return lies_at(b, clear_of_turf(b, s, b.hip_centre(), false));
 }
+
+namespace {
 
 Solid solid(const Posed &b, Asking ask)
 {
@@ -485,17 +489,32 @@ void within_reach(const Player &p, double time, bool connected)
     const double amount = c.kind == PLAIN ? 0 : 1-std::abs(2*(time-c.ready_at)/c.sweeps[0].lasts-1), h = p.height, t = time-p.jump.launched_at; const bool flies = p.airborne(time);
     V2 lean = (given(p.pose.lean.x) ? p.pose.lean : V2{0, 0})+amount*c.lean;
     if (connected) lean = bounded_lean(lean);
-    const V2 forward = heading(p.at.facing), right = rightwards(forward); const double z = (flies ? std::max(0., p.jump.height(time)) : 0)+(connected ? BOOT_SOLE : 0), rises = flies ? p.jump.speed-GRAVITY*t : 0;
-    const Layout s = layout({raised(p.place(), z), forward, h, lean, amount*c.crouch, NONE, {0, 0}}); const V3 *path = c.path;
+    const V2 forward = heading(p.at.facing); const double z = (flies ? std::max(0., p.jump.height(time)) : 0)+(connected ? BOOT_SOLE : 0), rises = flies ? p.jump.speed-GRAVITY*t : 0;
+    const Standing stance = {raised(p.place(), z), forward, h, lean, amount*c.crouch, NONE, {0, 0}};
+    const Layout s = layout(stance);
+    const V3 *path = c.path;
     for (const Sweep &sweep : c.sweeps) if (given(sweep.limb)) {
-        const int limb = int(sweep.limb), half = 1+13*(limb%2), segments = int(sweep.points)-1; const bool foot = limb < 2; const double part = sweep.lasts/segments;
-        const V3 anchor = foot ? raised(p.place()+(limb ? .095*h : -.095*h)*right, z+.55*h) : s.at[half+6]; const double reach = (foot ? .55 : .40)*h;
-        for (int i = foot ? half : half+9; i < (foot ? half+2 : half+10); i++) for (int k = 0; k <= segments; k++) {
-            const V3 at = s.at[i]+raised(path[k].x*forward+path[k].y*right, path[k].z);
-            if (apart(at, anchor) > reach+1e-12 || at.z+rises*k*part < s.radius[i]-1e-12) throw OUT_OF_REACH;
-        }
-        path += segments+1;
+        const int count = int(sweep.points);
+        if (!sweep_fits(stance, s, int(sweep.limb), path, count, sweep.lasts, rises)) throw OUT_OF_REACH;
+        path += count;
     }
+}
+
+bool sweep_fits(const Standing &stance, const Layout &body, int limb, const V3 *path, int count, double duration, double rises)
+{
+    const V2 forward = stance.forward, right = rightwards(forward);
+    const int half = 1+13*(limb%2);
+    const bool foot = limb < 2;
+    const double h = stance.height, part = duration/(count-1);
+    const V3 anchor = foot ? stance.origin+raised((limb ? .095*h : -.095*h)*right, .55*h) : body.at[half+6];
+    const double reach = (foot ? .55 : .40)*h;
+    for (int i = foot ? half : half+9; i < (foot ? half+2 : half+10); ++i) {
+        for (int k = 0; k < count; ++k) {
+            const V3 at = body.at[i]+raised(path[k].x*forward+path[k].y*right, path[k].z);
+            if (apart(at, anchor) > reach+1e-12 || at.z+rises*k*part < body.radius[i]-1e-12) return false;
+        }
+    }
+    return true;
 }
 
 // Every part: middle, axis (to the end nearer the trunk), radius, taper; then how fast the body rises, and its limbs' own swings.

@@ -206,7 +206,7 @@ def _came(player,out,fields,active,pending,control):
 def results(what,player,key,ask,many=1):
     """The players that come of asking ``what`` of this one. What was asked before of one with a stride is not worked out
     again: every option a passer weighs plays the same players on through the same ticks. ``ask`` fills a buffer with their rows."""
-    row=player_row(player); asked=player.gait is not None and (what,row,*key); known=_worked.get(asked)
+    row=player_row(player); asked=key is not None and player.gait is not None and (what,row,*key); known=_worked.get(asked)
     if known is None:
         size=len(row); buffer=_one if many==1 else ctypes.create_string_buffer(size*many); trouble=ask(row,buffer)
         if trouble: raise ValueError(TROUBLE[trouble])

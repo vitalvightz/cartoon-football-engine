@@ -123,6 +123,10 @@ struct Caught { double right; V2 from; double swept; };
 void push(Player &p, const Push *pushes, int many, double time, double dt, const Caught *caught, int legs);
 
 // Jumps (jumps.cpp).
+double jump_height(const Leap &leap, double approach, double top);
+double push_speed(double capacity, double elevation);
+double push_reach(double facing, V2 direction);
+V3 plan_takeoff(double capacity, V2 approach, double facing, double vertical, V2 wanted, double top, int foot, bool runup);
 double spring_speed(const Player &p, int feet);
 double jump_lead(const Player &p, double up);
 void get_ready(Player &p, double start, double end);

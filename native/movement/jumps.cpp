@@ -7,11 +7,7 @@ namespace {
 // leave (as this gait has it at 3-7 m/s).
 double jump_contact(double contact) { return std::min(.75*contact, .17); }
 
-double jump_height(const Leap &leap, double approach, double top)
-{
-    const double s = share(approach/top);
-    return leap.height*(1-.20*square(std::max(0., 1-s/.4))-(.40-.15*leap.agility-.10*leap.balance)*square(std::max(0., (s-.4)/.6)));
-}
+
 
 }
 
@@ -98,4 +94,68 @@ void loft(Gait &gait, double z, double v, const Hop &hop)
 {
     for (Foot &foot : gait.feet) if (foot.planted()) { foot.lift = gait.phase-.1; foot.land = gait.phase+.3; }
     gait.rise = {z, v, 0, NONE}; gait.hop = hop;
+}
+
+double push_speed(double capacity, double elevation)
+{
+    return capacity*(1+PUSH_FLAT*std::cos(elevation));
+}
+
+double push_elevation(double capacity, double vertical)
+{
+    double low = 0, high = 82*PI/180;
+    if (vertical > push_speed(capacity, high)*std::sin(high)) return NONE;
+    for (int i = 0; i < 40; ++i) {
+        const double mid = (low+high)/2;
+        if (push_speed(capacity, mid)*std::sin(mid) < vertical) low = mid;
+        else high = mid;
+    }
+    return high;
+}
+
+double push_reach(double facing, V2 direction)
+{
+    const V2 forward = heading(facing);
+    const double along = dot(direction, forward), side = dot(direction, rightwards(forward));
+    return 1/std::hypot(along/(along >= 0 ? 1 : PUSH_BACK), side);
+}
+
+V3 plan_takeoff(double capacity, V2 approach, double facing, double vertical, V2 wanted, double top, int foot, bool runup)
+{
+    const double *style = TAKEOFF+3*foot;
+    capacity *= style[0]+(runup ? style[1]*std::min(1., std::hypot(approach.x, approach.y)/RUNUP) : 0);
+    vertical = std::min(vertical, capacity);
+    const double elevation = push_elevation(capacity, vertical);
+    if (!given(elevation) || vertical <= 0) return {NONE, 0, 0};
+    const V2 carried = style[2]*approach;
+    V2 change = wanted-carried;
+    const double length = std::hypot(change.x, change.y);
+    if (length > SPEED_EPSILON) {
+        const double most = push_speed(capacity, elevation)*std::cos(elevation)*push_reach(facing, {change.x/length, change.y/length});
+        change = std::min(1., most/length)*change;
+    }
+    V2 air = carried+change;
+    const double speed = std::hypot(air.x, air.y);
+    if (speed > top) air = {air.x*top/speed, air.y*top/speed};
+    return raised(air-approach, vertical);
+}
+
+extern "C" double movement_push_speed(double capacity, double elevation) { return push_speed(capacity, elevation); }
+extern "C" double movement_push_elevation(double capacity, double vertical) { return push_elevation(capacity, vertical); }
+extern "C" double movement_push_reach(double facing, double x, double y) { return push_reach(facing, {x, y}); }
+extern "C" void movement_plan_takeoff(double capacity, const V2 &approach, double facing, double vertical, const V2 &wanted, double top,
+                                      int foot, bool runup, V3 &out)
+{
+    out = plan_takeoff(capacity, approach, facing, vertical, wanted, top, foot, runup);
+}
+
+double jump_height(const Leap &leap, double approach, double top)
+{
+    const double s = share(approach/top);
+    return leap.height*(1-.20*square(std::max(0., 1-s/.4))-(.40-.15*leap.agility-.10*leap.balance)*square(std::max(0., (s-.4)/.6)));
+}
+
+extern "C" double movement_jump_height(double height, double agility, double balance, double approach, double top)
+{
+    return jump_height({height, agility, balance, 0}, approach, top);
 }
