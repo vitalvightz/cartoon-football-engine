@@ -69,6 +69,10 @@ class Passes:
         elif complete and receiver:
             self.locate(self.attacking,self.position(receiver,self.attacking,"attack")[2],self.attack_width(receiver,self.attacking),action='reception')
             e["end_xy"]=list(self.ball_state.position[:2])
+        e['position']=self.role(k)
+        if kind=='chipped':
+            e['delivery_height']='high'
+            if self.role(k)=='GK': e['wyscout_pass_subtype']='Launch'
         e['time_s']=self.clock
         e['action_order']=len(self.record.passes)+len(self.record.dribbles)+len(self.record.shots)
         e['player_id']=k
