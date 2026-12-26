@@ -69,3 +69,19 @@ class TestReportPlayerank(unittest.TestCase):
                     self.assertNotIn("key_pass_mapped", playerank_report(report)["audit"])
                 with patch("stats.report_playerank.shot_xg", return_value=threshold):
                     self.assertEqual(playerank_report(report)["audit"]["key_pass_mapped"], 1)
+
+    def test_ground_duel_recovery(self):
+        report = dict(home="H", away="A", stats={"H/p": {}, "A/p": {}, "A/q": {}},
+                      tackle_events=[dict(attacker="H/p", defender="A/p", outcome="won", recovery_player="A/q"),
+                                     dict(attacker="H/p", defender="A/p", outcome="won", recovery_player="A/p"),
+                                     dict(attacker="H/p", defender="A/p", outcome="lost", recovery_player="H/p"),
+                                     dict(attacker="H/p", defender="A/p", outcome="missed"),
+                                     dict(attacker="H/p", defender="A/p", outcome="won")])
+        result = playerank_report(report)
+        self.assertEqual(result["audit"]["tackle_mapped"], 4)
+        self.assertEqual(result["audit"]["tackle_unmapped"], 1)
+        for player, action, counts in (("H/p", "Ground attacking duel ", (2, 1, 1)),
+                                       ("A/p", "Ground defending duel ", (1, 2, 1))):
+            for outcome, count in zip(("won", "lost", "neutral"), counts):
+                if action + outcome in WEIGHTS:
+                    self.assertEqual(result["players"][player]["features"][action + outcome], count)
