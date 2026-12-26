@@ -17,7 +17,7 @@ def rate_players(report, analytics, history):
                 or a.get('ratings', {}).get('method') != 'combined_v4_experimental'):
             continue
         for k, row in a['ratings']['players'].items():
-            if old['stats'][k]['minutes'] >= 30:
+            if a['players'][k]['minutes'] >= 30:
                 reference[row['role']].append(row['rating'])
     ratings = {}
     if analytics['status'] == 'complete':
