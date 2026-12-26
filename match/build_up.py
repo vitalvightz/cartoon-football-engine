@@ -58,20 +58,7 @@ class BuildUp:
                 self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,False,'build_up',restart=attack.restarted_by if chain.step==0 and attack.restarted_by in ('free_kick','indirect_free_kick') else None); attack.next_side=self.defending; self.award('indirect_free_kick',self.defending,'offside'); break
             chain.pass_origin=list(self.ball_state.position[:2])
             chain.depth=self.position(chain.receiver,self.attacking,"attack")[2]
-            # Open-play passes use actual contact and possession, not legacy interception rolls.
-            if not chain.from_goal_kick and not chain.from_throw_in:
-                self.strike_physical_pass(chain)
-                if self.next_restart is not None or self.holder not in self.line[self.attacking]:
-                    attack.next_side=self.defending
-                    self.record.turnovers[self.attacking].append((self.minute,self.lane(chain.carrier)))
-                    break
-                chain.carrier=self.holder
-                chain.depth=(self.ball_state.position[0] if self.attacking==0 else 105-self.ball_state.position[0])/105
-                chain.pressure=max((self.pressure_reach(d,self.defending) for d in attack.defenders if d in self.line[self.defending]),default=0)
-                if chain.depth>.48 and self.dice.timing.random()<clamp((chain.depth-.48)*self.eff(chain.carrier,'decision')/80*(1-.45*clamp(chain.pressure,0,1)),0,.45):
-                    attack.creator=chain.carrier; break
-                continue
-            # Restart deliveries also use actual ball contact and aerial recovery.
+            # All build-up deliveries use the physical flight and actual receiving contact.
             self.strike_physical_pass(chain)
             if self.next_restart is not None or self.holder not in self.line[self.attacking]:
                 attack.next_side=self.defending
