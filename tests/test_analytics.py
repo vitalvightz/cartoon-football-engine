@@ -89,6 +89,29 @@ class TestAnalytics(unittest.TestCase):
         st['yellow'] = 1
         self.assertLess(match_rating(st, 'ST', 1, 0, analytics=neutral), before)
 
+    def test_sparse_stats_and_keeper_attribution(self):
+        self.report['stats']['A/P'] = dict(minutes=90, goals=1)
+        self.report['shot_events'][0].update(keeper_id='B/K', keeper_xg_counted=True)
+        a = self.analytics()
+        self.assertEqual(a['players']['B/K']['xg_faced'], .25)
+        grades = rate_players(self.report, a, [])['players']
+        self.assertIn('A/P', grades)
+        self.assertGreater(grades['B/K']['rating'], grades['B/K']['legacy_rating'])
+        self.report['shot_events'][0]['keeper_xg_counted'] = False
+        self.assertEqual(self.analytics()['players']['B/K']['xg_faced'], 0)
+        del self.report['shot_events'][0]['keeper_xg_counted']
+        self.assertNotIn('xg_faced', self.analytics()['players']['B/K'])
+
+    def test_rating_versions(self):
+        a = self.analytics()
+        a['ratings'] = rate_players(self.report, a, [])
+        old = copy.deepcopy(a)
+        old['ratings'] = dict(method='position_percentile_v1_experimental',
+                              players={'A/P': dict(percentile=50)})
+        groups = season_totals([dict(analytics=a), dict(analytics=old)])['groups']
+        self.assertEqual(len(groups), 2)
+        self.assertEqual(groups[1]['players']['A/P']['mean_rating_percentile'], 50)
+
     def test_worker_configuration_and_failure(self):
         season = self.season()
         with patch.dict(os.environ, {}, clear=True):
