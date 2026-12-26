@@ -21,7 +21,7 @@ class Shooting:
         if attack.set_piece is None and self.has(attack.shooter,'longshot') and self.dice.match.random()<.35: shot.quality*=.55
         # Technique is chosen before resolution; cross represents an aerial delivery.
         shot.flair=1+self.has(attack.shooter,'flair')
-        if attack.cross and attack.aerial:
+        if attack.cross and attack.aerial and self.ball_state.position[2]>ball_logic.BALL_RADIUS:
             shot.technique=self.dice.shots.choices(['header','diving_header','volley','half_volley','overhead_kick'],[75+self.eff(attack.shooter,'aerial')/10,2,12,10,shot.flair])[0]
         elif attack.set_piece=='penalty':
             shot.technique=self.dice.shots.choices(['placed','power','panenka'],[65,34,shot.flair])[0]
