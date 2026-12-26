@@ -89,9 +89,12 @@ def playerank_report(report):
             if height is None:
                 audit["switch_height_assumed_ground"] += 1
         restart = {"goal_kick": "Goal kick", "corner": "Corner",
-                   "indirect_free_kick": "Free kick cross", "throw_in": "Throw in"}.get(e.get("restart_type"))
+                   "free_kick": "Free Kick", "indirect_free_kick": "Free Kick", "throw_in": "Throw in"}.get(e.get("restart_type"))
+        if restart == "Free Kick" and subtype is None and subtypes.get(technique) == "Cross":
+            restart = "Free kick cross"
         if (restart or technique == "throw_in") and k:
             add(k, restart or "Throw in")
+            audit["restart_delivery_mapped_" + (restart or "Throw in")] += 1
             audit["pass_subtype_mapped"] += 1
         elif subtype and k and isinstance(e.get("completed"), bool):
             add(k, subtype + (" accurate" if e["completed"] else " inaccurate"))
@@ -170,8 +173,8 @@ def playerank_report(report):
             add(actor(dict(team=e[2], player=e[3])), action)
             audit["discipline_mapped"] += 1
 
-    for kind in ("restart",):
-        audit[kind + "_unmapped"] = len(report.get(kind + "_events", ()))
+    for e in report.get("restart_events", ()):
+        audit["restart_record_" + str(e.get("type", "unknown"))] += 1
     return dict(model="V7c", partial=True, audit=dict(audit),
                 players={k: dict(features={f: v for f, v in row.items() if f in WEIGHTS},
                                  contribution=contribution({f: v for f, v in row.items() if f in WEIGHTS}) if row else None,
