@@ -76,8 +76,10 @@ def playerank_report(report):
         open_pass = explicit == "Pass" or (explicit is None and
                     stage in ("build_up", "cross", "progression", "chance_creation") and technique != "throw_in")
         subtype = subtypes.get(technique) if open_pass else None
-        if technique == "throw_in" and k:
-            add(k, "Throw in")
+        restart = {"goal_kick": "Goal kick", "corner": "Corner",
+                   "indirect_free_kick": "Free kick cross", "throw_in": "Throw in"}.get(e.get("restart_type"))
+        if (restart or technique == "throw_in") and k:
+            add(k, restart or "Throw in")
             audit["pass_subtype_mapped"] += 1
         elif subtype and k and isinstance(e.get("completed"), bool):
             add(k, subtype + (" accurate" if e["completed"] else " inaccurate"))
