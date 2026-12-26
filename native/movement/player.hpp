@@ -185,4 +185,5 @@ void throw_arms(const Player &was, Player &now, double start, double end);
 void stride(const Player &was, Player &now, double start, double end, double heading = NONE, V2 wants = {NONE, NONE});
 
 void advance(Player &p, double start, double end, const Limits &limits);
+extern "C" int movement_advance_many(const Player &p, double start, const double *times, int many, const Limits &limits, Player *out);
 void hands_led(const Player &p, double time, double dt, V3 out[2]);     // physics/zones.cpp

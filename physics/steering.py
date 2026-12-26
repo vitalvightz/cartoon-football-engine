@@ -1,10 +1,15 @@
 """Following and steering the ball while running."""
+import ctypes
 import math
 from ball import (
     BALL_MASS, BALL_RADIUS, BallState, LimbSweep, PHYSICS_DT, foot_anchor, forecast_ball, ground_launch_speed, ground_run, room,
     standing_contact_zones)
 from utils import replace
 from movement import BodyPose, PlayerIntent
+from movement.player_row import limit_row, player_row
+from movement.stepping import TROUBLE
+from native import library
+from . import settings
 from .zones import body_zones, foot_points
 
 def touch_closing_speed(ball_speed, desired_speed, body_mass, restitution):
@@ -99,11 +104,17 @@ def runs_into(key,player,ball,now,horizon,*,time_origin,surface,limits):
     ticks=max(1,math.ceil(horizon/PHYSICS_DT))
     path=forecast_ball(ball,ticks,surface=surface)
     times=[now+k*PHYSICS_DT for k in range(1,ticks+1)]
-    for t,body in zip(times,player.advance_many(now,times,**limits)):
-        at=path.position_at(min(path.end_time,t-time_origin))
-        if any(room(z,at)<BALL_RADIUS for z in body_zones(key,body,t,include_control=False)):
-            return True
-    return False
+    end=path.end_time
+    points=[path.position_at(min(end,t-time_origin)) for t in times]
+    hit=ctypes.c_int()
+    trouble=library().physics_runs_into(player_row(player),limit_row(limits,player.capacity),ctypes.c_double(now),
+        (ctypes.c_double*ticks)(*times),(ctypes.c_double*(3*ticks))(*(v for point in points for v in point)),
+        ticks,settings.CONNECTED_LEG_GEOMETRY,ctypes.byref(hit))
+    if trouble: raise ValueError(TROUBLE[trouble])
+    if hit.value>=0: return bool(hit.value)
+    return any(room(zone,point)<BALL_RADIUS
+               for t,body,point in zip(times,player.advance_many(now,times,**limits),points)
+               for zone in body_zones(key,body,t,include_control=False))
 
 
 def carry_velocity(point,incoming,goal,pace,surface,body=None,brake=None,spin=(0.,0.,0.),height=1.8):

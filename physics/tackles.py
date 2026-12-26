@@ -158,6 +158,15 @@ def plan_slide(ball,player,key,direction,*,action,quality,delay,duration,limits,
     return best
 
 
+def _swept_bounds(start,end):
+    """Box enclosing the interpolated part, including the swept test's contact threshold."""
+    radius=max(start.radius+abs(start.taper),end.radius+abs(end.taper))+1e-9
+    axes=(0.,0.,0.)
+    limits=[(min(a-abs(u),b-abs(v))-radius,max(a+abs(u),b+abs(v))+radius)
+            for a,b,u,v in zip(start.centre,end.centre,start.axis or axes,end.axis or axes)]
+    return tuple(x for x,_ in limits),tuple(y for _,y in limits)
+
+
 def challenge_contact(tackler,attacker,before,after,start,end,technique=None,*,limits=None):
     """Swept foot-to-leg contact evidence; referee severity remains a separate decision."""
     if end<=start or technique=='contain': return None
@@ -185,11 +194,14 @@ def challenge_contact(tackler,attacker,before,after,start,end,technique=None,*,l
             return None
     a0=body_zones(tackler,before[tackler],start);a1=body_zones(tackler,after[tackler],end)
     b0=body_zones(attacker,before[attacker],start);b1=body_zones(attacker,after[attacker],end)
+    target=[(b,d,_swept_bounds(b,d)) for b,d in zip(b0,b1)
+            if (b.zone in ('torso','chest') if shoulder else b.zone.endswith(('_foot','_shin','_thigh')))]
     first=None
     for a,c in zip(a0,a1):
         if (a.zone not in ('torso','chest') if shoulder else not a.zone.endswith(('_foot','_shin','_thigh')) if sliding else a.zone!=command.sweep.zone): continue
-        for b,d in zip(b0,b1):
-            if (b.zone not in ('torso','chest') if shoulder else not b.zone.endswith(('_foot','_shin','_thigh'))): continue
+        low,high=_swept_bounds(a,c)
+        for b,d,(left,right) in target:
+            if any(h<l or r<u for u,h,l,r in zip(low,high,left,right)): continue
             p=tuple(x-y for x,y in zip(a.centre,b.centre));q=tuple(x-y for x,y in zip(c.centre,d.centre))
             if a.axis is not None or b.axis is not None:
                 met=parts_meet(a,c,b,d)
