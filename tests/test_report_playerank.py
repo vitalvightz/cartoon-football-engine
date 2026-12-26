@@ -138,3 +138,24 @@ class TestReportPlayerank(unittest.TestCase):
         for action in ("Head pass accurate", "Hand pass accurate", "Launch accurate", "Ground loose ball duel won"):
             self.assertEqual(result["players"]["H/p"]["features"][action], 1)
         self.assertEqual(result["players"]["A/p"]["features"]["Ground loose ball duel lost"], 1)
+
+    def test_match_event_consistency(self):
+        import engine
+        import random
+        home, away = engine.fixtures()[0][0]
+        report = engine.match(engine.new(), home, away, random.Random(0))
+        stats = report["stats"]
+        for team in (home, away):
+            players = [st for k, st in stats.items() if k.startswith(team + "/")]
+            for action in ("shots", "saves", "passes", "passes_completed"):
+                self.assertEqual(report["team_stats"][team].get(action, 0),
+                                 sum(st.get(action, 0) for st in players))
+        for k, st in stats.items():
+            self.assertEqual(st.get("saves", 0),
+                             sum(e.get("outcome") == "saved" and e.get("save_player_id") == k
+                                 for e in report["shot_events"]), k)
+        original = copy.deepcopy(report)
+        result = playerank_report(report)
+        self.assertEqual(report, original)
+        self.assertEqual(result["audit"].get("save_mapped", 0),
+                         sum(st.get("saves", 0) for st in stats.values()))
