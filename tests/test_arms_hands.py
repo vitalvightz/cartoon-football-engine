@@ -170,7 +170,7 @@ class HandTests(unittest.TestCase):
 
     def _flops(self,preset,ball=(40.,20.)):
         """(degrees a jogger's left hand flops through, how curled and how turned down it is)."""
-        import numpy as np
+        from statistics import pstdev
         import physics as P
         p=replace(test_contacts.PlayerContactTests().player(20.,34.,4.,0.,(80.,34.)),gait_style=preset); rows=[]
         with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
@@ -181,8 +181,9 @@ class HandTests(unittest.TestCase):
                 near=after['winger'].position if ball is None else ball
                 players=P.press_players(after,(n+1)/240,1/240,before,test_contacts.PlayerContactTests.limits,near)
                 rows.append(players['winger'].wrists[0])
-        rows=rows[140:]; bends=np.degrees([w.bend for w in rows])
-        return float(np.linalg.norm(bends.std(0))),rows[-1].curl,math.degrees(rows[-1].twist)
+        rows=rows[140:]
+        bends=zip(*(tuple(map(math.degrees,w.bend)) for w in rows))
+        return math.hypot(*map(pstdev,bends)),rows[-1].curl,math.degrees(rows[-1].twist)
 
     def test_each_running_style_has_its_own_hand_habits(self):
         # Runners hold theirs open, half closed or in a fist, firm or flopping.
