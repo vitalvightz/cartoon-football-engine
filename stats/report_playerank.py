@@ -51,24 +51,6 @@ def playerank_report(report):
         except (KeyError, TypeError, ValueError):
             audit["shot_xg_missing"] += 1
 
-    for e in report.get("pass_events", ()):
-        audit["pass_subtype_unmapped"] += 1
-        if not e.get("completed"):
-            continue
-        # Restart classification must be explicit before counting Wyscout pass xT.
-        if e.get("wyscout_event_name") != "Pass":
-            audit["pass_xt_unverified_class"] += 1
-            continue
-        k = actor(e)
-        try:
-            if k is None:
-                raise ValueError("Unknown player")
-            away = e["team"] == report["away"]
-            features[k]["xT"] += _value(_GRID, e["end_xy"], away) - _value(_GRID, e["start_xy"], away)
-            audit["pass_xt_scored"] += 1
-        except (KeyError, TypeError, ValueError):
-            audit["pass_xt_missing"] += 1
-
     def add(k, action):
         if k not in features:
             audit["unknown_player"] += 1
@@ -77,6 +59,39 @@ def playerank_report(report):
         role = _ROLES.get(report.get("player_positions", {}).get(k))
         if role:
             features[k][role + "|" + action] += 1
+
+    # Conservative Wyscout equivalents; direction alone does not identify height.
+    subtypes = {"short": "Simple pass", "backheel": "Simple pass",
+                "layoff": "Simple pass", "chipped": "High pass",
+                "lofted_cross": "Cross", "whipped_cross": "Cross",
+                "driven_cross": "Cross", "cutback_cross": "Cross",
+                "ground_cross": "Cross"}
+    for e in report.get("pass_events", ()):
+        k = actor(e)
+        technique = e.get("technique")
+        stage = e.get("stage")
+        explicit = e.get("wyscout_event_name")
+        open_pass = explicit == "Pass" or (explicit is None and
+                    stage in ("build_up", "cross") and technique != "throw_in")
+        subtype = subtypes.get(technique) if open_pass else None
+        if subtype and k and isinstance(e.get("completed"), bool):
+            add(k, subtype + (" accurate" if e["completed"] else " inaccurate"))
+            audit["pass_subtype_mapped"] += 1
+        else:
+            audit["pass_subtype_unmapped"] += 1
+        if not e.get("completed"):
+            continue
+        if not open_pass:
+            audit["pass_xt_unverified_class"] += 1
+            continue
+        try:
+            if k is None:
+                raise ValueError("Unknown player")
+            away = e["team"] == report["away"]
+            features[k]["xT"] += _value(_GRID, e["end_xy"], away) - _value(_GRID, e["start_xy"], away)
+            audit["pass_xt_scored"] += 1
+        except (KeyError, TypeError, ValueError):
+            audit["pass_xt_missing"] += 1
 
     for e in report.get("aerial_events", ()):
         if e.get("winner") in features and e.get("loser") in features:
