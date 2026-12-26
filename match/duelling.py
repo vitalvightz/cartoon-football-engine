@@ -81,7 +81,8 @@ class Duelling:
         if self.dice.defending.random()>=urgency: return False
         if contact: self.locate(self.defending,self.defensive_depth(k,self.defending),self.defensive_width(k,self.defending),action='defensive_contact')
         pressure=clamp(pressure,0,1)
-        facing_goal=self.dice.defending.random()<clamp(.2+.4*pressure+.2*depth-.2*self.eff(k,'decision')/100,.1,.8)
+        self.advance_shadow(self.clock,observe=False)
+        facing_goal=math.cos(self.physical_states[k].facing)*(1 if self.defending==0 else -1)<0
         kind=self.dice.defending.choices(['short clearance','touchline clearance','long clearance'],[3+5*pressure,2+4*facing_goal,3+3*self.direct[self.defending]+3*(not facing_goal)*(1-pressure)])[0]
         self.intervention(k,'clearances',kind)
         self.record.counts['clearance_'+kind.replace(' ','_')]+=1
@@ -102,38 +103,12 @@ class Duelling:
         sign=1 if self.defending==0 else -1
         displacement=(sign*105*dx,sign*34*dy)
         initial=ball_logic.launch_clearance(origin,displacement,kind=='long clearance')
-        contact_shadow=self.shadow_execution(initial,k,self.defending,action='clearance') if self.shadow_contacts else None
-        self.ball_state,terminal=ball_logic.trace_clearance(origin,displacement,kind=='long clearance',initial=initial)
-        restart_team=self.physical_path(self.defending,k,origin,terminal,reason,'clearance')
-        if contact_shadow is not None: self.record.ball_paths[-1]['contact_shadow']=contact_shadow
-        if restart_team is not None: return True
-        a=[d for d in self.line[self.attacking] if self.role(d)!='GK']; b=[d for d in self.line[self.defending] if self.role(d)!='GK']
-        if not a or not b: return True
-        # Contest the actual landing or rollout endpoint.
-        landing=(self.ball_state.position[1]-34)/34*(1 if self.defending==0 else -1)
-        def weight(d,t): return self.coverage(d,landing if t==self.defending else -landing,t==self.attacking,t)*(.5+self.eff(d,'decision')/100)
-        x=self.dice.defending.choices(a,[weight(d,self.attacking) for d in a])[0]; y=self.dice.defending.choices(b,[weight(d,self.defending) for d in b])[0]
-        self.record.counts['second_ball_contests']+=1; self.record.counts['clearance_contests']+=1
-        skill='aerial' if kind=='long clearance' else 'strength'
-        chance=clamp(.5+(self.eff(x,skill)-self.eff(y,skill))/180+.12*(weight(x,self.attacking)-weight(y,self.defending)),.15,.85)
-        if kind=='long clearance' and self.dice.aerials.random()<.75:
-            winner,event=self.aerial_duel(x,y,'long clearance',clamp(.5+(self.aerial_skill(x)-self.aerial_skill(y))/140,.12,.88))
-            if winner is None: return True
-            chance=clamp(chance+(.20 if winner==x else -.20),.10,.90)
-            self.clearance_recovery=self.attacking if self.dice.defending.random()<chance else self.defending
-            event['possession']=self.sides[self.clearance_recovery]
-        else:
-            self.clearance_recovery=self.attacking if self.dice.defending.random()<chance else self.defending
-        if kind=='short clearance' and self.clearance_recovery==self.attacking and self.dice.defending.random()<.35*pressure:
-            self.clearance_chance=(self.attacking,x,'poor clearance')
-        elif kind=='long clearance' and self.clearance_recovery==self.defending and self.dice.defending.random()<.22*self.eff(y,'pace')/100:
-            self.clearance_chance=(self.defending,y,'long clearance counter')
-        if self.contest_foul(x,y,'second-ball',.09):
-            self.clearance_chance=None
-            self.clearance_recovery=None
-            self.record.counts['clearance_fouls']+=1
-        elif skill == 'strength':
-            self.record.loose_ball_duels.append(dict(player=x, opponent=y,
-                outcome='won' if self.clearance_recovery==self.attacking else 'lost',
-                positions={x:self.role(x),y:self.role(y)}, minute=self.minute))
+        frame,diagnostic=self.shadow_execution(initial,k,self.defending,action='clearance',authority=True)
+        self.commit_physical_frame(frame)
+        team=self.defending if frame.last_touch in self.line[self.defending] else self.attacking
+        self.physical_path(team,frame.last_touch,origin,diagnostic['outcomes']['mid_mass']['terminal'],reason,'clearance')
+        if frame.restart:
+            return True
+        elif frame.holder is not None:
+            self.clearance_recovery=self.defending if frame.holder in self.line[self.defending] else self.attacking
         return True

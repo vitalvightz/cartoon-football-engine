@@ -52,7 +52,7 @@ class Shooting:
         """Launch the shot and set its chance of beating the keeper."""
         attack=self.attack
         shot.gk=attack.keepers[0] if attack.keepers else None; shot.keeper=self.eff(shot.gk,'keeping') if shot.gk else 25
-        # Shadow only: existing chance resolution remains authoritative until calibrated.
+        # Shared live execution determines the shot outcome.
         cross_flight=attack.delivery.get('physics') if attack.cross and attack.delivery else None
         origin=tuple(cross_flight['end_xyz']) if cross_flight else self.ball_state.position
         incoming=tuple(cross_flight['arrival_velocity']) if cross_flight else self.ball_state.velocity
@@ -84,27 +84,19 @@ class Shooting:
             if k in self.line[0] or k in self.line[1]
         }
         shot.record['physics_shadow']=shadow
-        if self.shadow_contacts: shot.record['contact_shadow']=self.shadow_execution(initial,attack.shooter,self.attacking,action='shot',direct_goal=attack.set_piece!='indirect_free_kick')
-        shot.chance=clamp(shot.quality*math.exp((self.eff(attack.shooter,'finish')+2*self.has(attack.shooter,'power')-75)/85-(shot.keeper-75)/85),.008,.85)
-        if attack.set_piece=='penalty': shot.chance=clamp(.76+(self.player(attack.shooter)['penalty']-75)/300-(shot.keeper-75)/400,.55,.9)
-        if attack.set_piece!='penalty':
-            shot.chance=min(.85,shot.chance/((1-clamp(.18*(self.eff(attack.marker,'defend')/75)*self.coverage(attack.marker,-attack.zone,False,self.defending)*(1+.25*self.has(attack.marker,'blocker')),.03,.32))*(1-.025*self.eff(attack.marker,'decision')/75)))
+        frame, diagnostic=self.shadow_execution(initial,attack.shooter,self.attacking,action='shot',direct_goal=attack.set_piece!='indirect_free_kick',authority=True)
+        self.commit_physical_frame(frame)
+        shot.record['contact_shadow']=diagnostic
 
     def settle_shot(self,shot):
         """Blocked, scored, saved or wide."""
         attack=self.attack
-        if attack.set_piece!='penalty' and self.dice.defending.random()<clamp(.18*(self.eff(attack.marker,'defend')/75)*self.coverage(attack.marker,-attack.zone,False,self.defending)*(1+.25*self.has(attack.marker,'blocker')),.03,.32):
-            shot.record['outcome']='blocked'; self.stats[attack.shooter]['shots_blocked']+=1; self.intervention(attack.marker,'shot_blocks','shot stopped')
-            # Resolve contact along the shot's path towards goal, not at the shooter.
-            sx=self.ball_state.position[0]/105 if self.defending==0 else 1-self.ball_state.position[0]/105
-            sy=(self.ball_state.position[1]-34)/34*(1 if self.defending==0 else -1)
-            t=clamp((105**2*(self.defensive_depth(attack.marker,self.defending)-sx)*(-sx)+34**2*(self.defensive_width(attack.marker,self.defending)-sy)*(-sy))/(105**2*sx*sx+34**2*sy*sy+1e-9),0,1)
-            self.locate(self.defending,sx*(1-t),sy*(1-t),action='shot_contact')
-            if self.deflect_path(self.defending,'blocked shot',35*{'power':1.25,'volley':1.15,'chip':.55,'tap_in':.65}.get(shot.technique,1),25,math.atan2(-(self.ball_state.position[1]-34)*(1 if self.defending==0 else -1),-max(.5,self.ball_state.position[0] if self.defending==0 else 105-self.ball_state.position[0])),self.eff(attack.marker,'defend')): pass
-            else: self.transition=self.clearance_recovery if self.clear_danger(attack.marker,-attack.zone,.85) else self.defending
-        elif self.dice.match.random()<shot.chance:
-            if attack.set_piece!='penalty' and self.dice.defending.random()<.025*self.eff(attack.marker,'decision')/75:
-                shot.record['outcome']='goal_line_block'; self.stats[attack.shooter]['on_target']+=1; self.intervention(attack.marker,'goal_line_clearances','goal prevented'); self.transition=self.goal_line_deflection(attack.marker); return True
+        flight=shot.record['physics_shadow']
+        diagnostic=shot.record['contact_shadow']
+        result=diagnostic['outcomes']['mid_mass']
+        terminal=result['terminal'] or {}
+        restart=result['restart']
+        if terminal.get('kind')=='goal' and restart==('kick_off',self.defending):
             shot.record['outcome']='goal'; self.stats[attack.shooter]['goals_'+shot.technique]+=1
             self.record.zones[self.attacking][attack.zone_name+'_goals']+=1
             self.score[self.attacking]+=1; self.stats[attack.shooter]['goals']+=1;
@@ -123,49 +115,18 @@ class Shooting:
         else:
             if shot.quality>=.30: self.stats[attack.shooter]['big_chances_missed']+=1
             if attack.set_piece=='penalty': self.stats[attack.shooter]['penalties_missed']+=1
-            if self.dice.match.random()<.34:
-                shot.record['outcome']='saved' if shot.gk else 'goal_line_block'
+            if result.get('save_candidate') and diagnostic['keeper_contact']==shot.gk:
+                shot.record['outcome']='saved'
                 self.stats[attack.shooter]['on_target']+=1
-                if shot.gk:
-                    self.stats[shot.gk]['saves']+=1
-                    shot.record['save_player_id']=shot.gk
-                if shot.gk:
-                    force={'power':1.4,'volley':1.25,'half_volley':1.1,'chip':.55,'tap_in':.65}.get(shot.technique,1)
-                    control=clamp(shot.keeper/85,.45,1.2)
-                    save_type=self.dice.restarts.choices(['caught','collected','parried_safe','parried_danger','fumble','fingertip'],[32*control/force,15*control/force,24*force,15*force/control,3/control,11*force])[0]
-                    shot.record['save_type']=save_type; self.stats[shot.gk]['save_'+save_type]+=1
-                    self.transition=self.defending
-                    if save_type in ('caught','collected'): self.locate(self.defending,.025,0,action='keeper_catch')
-                    else:
-                        dx,dy={'parried_safe':(self.dice.restarts.uniform(-.09,.10),.38),'parried_danger':(self.dice.restarts.uniform(-.04,.07),.12),'fumble':(.025,.04),'fingertip':(-.055,.18)}[save_type]
-                        placement=self.dice.restarts.uniform(-.108,.108)  # estimated on-target placement within goal width
-                        shot.record['placement']=placement
-                        self.locate(self.defending,.025,placement,action='keeper_parry')
-                        if not self.ball_path(self.defending,dx*force*self.dice.restarts.uniform(.5,1.5),dy*force*self.dice.restarts.uniform(-1,1),'save '+save_type):
-                            x=max(attack.attackers,key=lambda k:self.coverage(k,attack.zone,True,self.attacking)*self.eff(k,'decision'))
-                            y=max(attack.defenders,key=lambda k:self.coverage(k,-attack.zone,False,self.defending)*self.eff(k,'decision'))
-                            threat=self.coverage(x,attack.zone,True,self.attacking)*self.eff(x,'decision'); defend=self.coverage(y,-attack.zone,False,self.defending)*self.eff(y,'decision')
-                            if self.dice.restarts.random()<threat/(threat+defend*(2 if save_type=='parried_safe' else 1)):
-                                self.transition=self.attacking; self.clearance_chance=(self.attacking,x,'goalkeeper rebound'); shot.record['recovery']=self.sides[self.attacking]
-                            else:
-                                shot.record['recovery']=self.sides[self.defending]
-                                if self.clear_danger(y,-attack.zone,.95): self.transition=self.clearance_recovery if self.clearance_recovery is not None else self.defending
-                else:
-                    self.intervention(attack.marker,'goal_line_clearances','goal prevented'); self.transition=self.goal_line_deflection(attack.marker)
+                self.stats[shot.gk]['saves']+=1
+                shot.record['save_player_id']=shot.gk
+                shot.record['save_type']=result['keeper_outcome']
+                self.stats[shot.gk]['save_'+result['keeper_outcome']]+=1
             else:
-                shot.record['outcome']=self.dice.shots.choices(['blocked','wide','over','woodwork','mishit'],[0,35,24,5,6])[0]
+                shot.record['outcome']='blocked' if diagnostic['classification'] in ('blocked_passes','interceptions','touch') and diagnostic['terminal'] and diagnostic['terminal'].get('player') in self.line[self.defending] else terminal['kind'] if terminal.get('kind') in ('wide','over') else 'mishit'
                 self.stats[attack.shooter]['shots_'+shot.record['outcome']]+=1
-                if shot.record['outcome'] in ('wide','over'): self.award('goal_kick',self.defending,'missed shot')
-                elif shot.record['outcome']=='mishit':
-                    if not self.inaccurate_path(self.attacking,1,0,'mishit shot',self.eff(attack.shooter,'finish'),self.press[self.defending],.55): self.transition=self.defending
-                else: # Woodwork: the ball rebounds into the field, not automatic keeper possession.
-                    post=self.dice.restarts.choice([-.108,.108])
-                    self.locate(self.defending,0,post,action='woodwork')  # shot reaches the post before rebounding
-                    if not self.ball_path(self.defending,self.dice.restarts.uniform(.03,.18),self.dice.restarts.uniform(-.25,.25),'woodwork rebound'):
-                        x=max(attack.attackers,key=lambda k:self.coverage(k,attack.zone,True,self.attacking)*self.eff(k,'decision'))
-                        y=max(attack.defenders,key=lambda k:self.coverage(k,-attack.zone,False,self.defending)*self.eff(k,'decision'))
-                        threat=self.coverage(x,attack.zone,True,self.attacking)*self.eff(x,'decision'); defend=self.coverage(y,-attack.zone,False,self.defending)*self.eff(y,'decision')
-                        if self.dice.restarts.random()<threat/(threat+defend):
-                            self.transition=self.attacking; self.clearance_chance=(self.attacking,x,'woodwork rebound')
-                        else: self.transition=self.clearance_recovery if self.clear_danger(y,-attack.zone,.85) else self.defending
+            if restart:
+                self.award(*restart,'shot flight')
+            else:
+                self.transition=self.attacking if self.holder in self.line[self.attacking] else self.defending
         if shot.gk: self.stats[shot.gk]['xg_faced']+=shot.quality

@@ -66,6 +66,8 @@ class Match(Setup, Players, Management, Referee, Restarts, Duelling, Passes, Phy
             if self.minute in (1,46):
                 self.clock=(self.minute-1)*60
                 self.shadow.time=None
+                self.physical_players.clear()
+                self.physical_states_at_commit.clear()
             first=True
             while self.clock<self.minute*60:
                 ready=self.start_attack(first); first=False
@@ -126,8 +128,9 @@ def match(s,h,a,r,*,shadow_movement=False, shadow_contacts=False, physical_pass_
         s=deepcopy(s)
         r=deepcopy(r)
         shadow_movement=True
-    if shadow_contacts and not shadow_movement:
+    if shadow_contacts and not shadow_movement and physical_pass_limit is not None:
         raise ValueError('Contact shadow requires movement shadow')
+    shadow_movement=True
     report = Match(s,h,a,r,shadow_movement,shadow_contacts,physical_pass_limit,physical_possession_phase,physical_scenario,physical_mixed_actions).play()
     if physical_pass_limit is None:
         from stats.report_playerank import playerank_report

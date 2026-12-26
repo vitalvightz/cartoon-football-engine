@@ -292,6 +292,9 @@ class BallStateTests(unittest.TestCase):
     def test_match_dispatches_physical_pass_boundary(self):
         import engine
         import random
+        from match.physical import Physical
+        from physics import PhysicalFrame
+        execute=Physical.shadow_execution
         original=ball.trace_pass
         for position,velocity,direction,want in (
             ((50,68,1),(0,40,0),(0,1),'touchline'),
@@ -304,16 +307,22 @@ class BallStateTests(unittest.TestCase):
                 forced=original(BallState(position,velocity),direction,1)
                 self.assertEqual(forced[1]['kind'],want)
                 injected=False
-                def trace(*args,**kwargs):
+                def trace(self,initial,kicker,team,*args,**kwargs):
                     nonlocal injected
-                    if not injected:
+                    if not injected and kwargs.get('authority') and kwargs.get('action','short_pass')=='short_pass':
                         injected=True
-                        return forced
-                    return original(*args,**kwargs)
+                        self.advance_shadow(self.clock,observe=False)
+                        players=dict(self.physical_states)
+                        teams={k:t for t in (0,1) for k in self.line[t] if k in players}
+                        frame=PhysicalFrame.from_trace(initial,forced[0],players,players,forced[1],
+                            time_origin=self.clock,last_touch=kicker,teams=teams)
+                        return frame,dict(terminal=forced[1],classification=None,
+                            outcomes={'mid_mass':dict(terminal=forced[1])})
+                    return execute(self,initial,kicker,team,*args,**kwargs)
                 state=engine.new()
                 h,a=engine.fixtures()[0][0]
                 sides=[h,a]
-                with swap(ball,trace_pass=trace):
+                with patch.object(Physical,'shadow_execution',trace):
                     match=engine.match(state,h,a,random.Random(state['seed']))
                 event=next(e for e in match['ball_events'] if e.get('physics')==forced[1])
                 self.assertEqual(event['end'],list(forced[0].position[:2]))
@@ -358,6 +367,9 @@ class BallStateTests(unittest.TestCase):
     def test_match_dispatches_physical_clearance(self):
         import engine
         import random
+        from match.physical import Physical
+        from physics import PhysicalFrame
+        execute=Physical.shadow_execution
         original=ball.trace_clearance
         for origin,displacement,lofted,want in (
             ((50,67),(0,20),False,'touchline'),
@@ -368,16 +380,22 @@ class BallStateTests(unittest.TestCase):
                 forced=original(origin,displacement,lofted)
                 self.assertEqual(forced[1]['kind'],want)
                 injected=False
-                def trace(*args,**kwargs):
+                def trace(self,initial,kicker,team,*args,**kwargs):
                     nonlocal injected
-                    if not injected:
+                    if not injected and kwargs.get('authority') and kwargs.get('action','short_pass')=='clearance':
                         injected=True
-                        return forced
-                    return original(*args,**kwargs)
+                        self.advance_shadow(self.clock,observe=False)
+                        players=dict(self.physical_states)
+                        teams={k:t for t in (0,1) for k in self.line[t] if k in players}
+                        frame=PhysicalFrame.from_trace(initial,forced[0],players,players,forced[1],
+                            time_origin=self.clock,last_touch=kicker,teams=teams)
+                        return frame,dict(terminal=forced[1],classification=None,
+                            outcomes={'mid_mass':dict(terminal=forced[1])})
+                    return execute(self,initial,kicker,team,*args,**kwargs)
                 state=engine.new()
                 h,a=engine.fixtures()[0][0]
                 sides=[h,a]
-                with swap(ball,trace_clearance=trace):
+                with patch.object(Physical,'shadow_execution',trace):
                     match=engine.match(state,h,a,random.Random(state['seed']))
                 event=next(e for e in match['ball_events'] if e.get('physics')==forced[1])
                 self.assertEqual(event['end'],list(forced[0].position[:2]))
