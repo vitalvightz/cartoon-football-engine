@@ -2,7 +2,6 @@
 import ball as ball_logic
 import math
 from utils import clamp, mean
-from .constants import DELIBERATE
 from .state import Chain
 
 
@@ -12,6 +11,25 @@ class BuildUp:
         attack=self.attack
         chain=Chain()
         if attack.rebound or attack.set_piece or self.next_restart is not None: return
+        if self.holder is None and getattr(self,'physical_loose',False) and not attack.from_restart:
+            from dataclasses import replace
+            from physics import PhysicalFrame
+            origin=list(self.ball_state.position[:2])
+            initial=replace(self.ball_state,ticks=0,tick_fraction=1.)
+            surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
+            last=self.physical_last_touch
+            final,players,recovery=self.shadow_recovery(initial,dict(self.physical_states),'mid_mass',self.attacking,surface,authority=True,previous_touch=last)
+            last=recovery.get('last_touch',last)
+            terminal=recovery['terminal']
+            teams={k:t for t in (0,1) for k in self.line[t] if k in players}
+            frame=PhysicalFrame.from_trace(initial,final,self.physical_states,players,terminal,time_origin=self.clock,last_touch=last,teams=teams)
+            self.commit_physical_frame(frame)
+            if frame.restart:
+                self.physical_path(teams[last],last,origin,terminal,'loose ball','recovery')
+                return
+            if frame.holder not in self.line[self.attacking]:
+                attack.next_side=self.defending if frame.holder in self.line[self.defending] else None
+                return
         if self.holder in self.line[self.attacking]:
             chain.carrier=self.holder; self.record.counts['retained_carrier_phases']+=1
         else:
@@ -61,8 +79,8 @@ class BuildUp:
             # All build-up deliveries use the physical flight and actual receiving contact.
             self.strike_physical_pass(chain)
             if self.next_restart is not None or self.holder not in self.line[self.attacking]:
-                attack.next_side=self.defending
-                self.record.turnovers[self.attacking].append((self.minute,self.lane(chain.carrier)))
+                attack.next_side=self.defending if self.holder in self.line[self.defending] else None
+                if attack.next_side is not None: self.record.turnovers[self.attacking].append((self.minute,self.lane(chain.carrier)))
                 break
             chain.carrier=self.holder
             # Advance to chance creation when the carrier sees an attacking opening.
@@ -94,25 +112,42 @@ class BuildUp:
                 self.record.counts['support_moves']+=int(distance>.5)
 
     def try_take_on(self,chain):
-        """The carrier takes on the nearest defender."""
-        attack=self.attack
+        """Carry past the nearest defender using the existing ground solver."""
+        carrier=chain.carrier
         opponent=chain.nearby[0]
         start_xy=list(self.ball_state.position[:2])
-        pace=self.eff(chain.carrier,'pace'); technique=(self.eff(chain.carrier,'passing')+self.eff(chain.carrier,'finish'))/2
-        move=self.dice.moves.choices(['burst','knock_and_run','body_feint','stepover','nutmeg','roulette','drag_back','elastico','rainbow_flick'],[pace/4,pace/6,technique/4,technique/7*(1+self.has(chain.carrier,'flair')),2,1,5,.5,.08])[0]
-        skill=pace if move in ('burst','knock_and_run') else technique
-        kind=self.tackle_type(opponent,chain.carrier)
-        if kind=='contain':
-            self.ground_duel(opponent,chain.carrier,kind,'contained')
-            return 'continue'
-        from dataclasses import replace
-        import ball as ball_logic
-        from physics import PhysicalFrame, trace_ground_duel
-        self.advance_shadow(self.clock,observe=False)
-        carrier=chain.carrier
+        move=self.dice.moves.choices(['burst','knock_and_run'],[1/4,1/6])[0]
+        kind=self.tackle_type(opponent,carrier)
+        frame,result,foul=self.resolve_build_up_duel(carrier,opponent,kind,8 if move=='knock_and_run' else 4)
         sign=1 if self.attacking==0 else -1
-        position=self.physical_states[carrier].position
-        target=(clamp(position[0]+(8 if move=='knock_and_run' else 4)*sign,.1,104.9),position[1])
+        won=not foul and frame.holder==carrier and (frame.players[carrier].position[0]-frame.players[opponent].position[0])*sign>0
+        retained=frame.holder in self.line[self.attacking]
+        outcome='fouled' if foul else 'beaten defender' if won else 'dispossessed' if frame.holder in self.line[self.defending] else 'forced backwards' if retained else 'heavy touch'
+        self.stats[carrier]['dribbles']+=1
+        self.stats[carrier]['dribble_'+move]+=1
+        self.stats[carrier]['dribbles_completed']+=int(won)
+        self.record.dribbles.append(dict(time_s=self.clock,action_order=len(self.record.passes)+len(self.record.dribbles)+len(self.record.shots),
+            minute=self.minute,player=carrier,defender=opponent,technique=move,completed=won,zone=self.lane(carrier),
+            outcome=outcome,start_xy=start_xy,end_xy=list(self.ball_state.position[:2]),team=self.sides[self.attacking]))
+        return self.finish_build_up_duel(chain,frame,result,foul,opponent,kind,start_xy)
+
+    def press_carrier(self,chain):
+        """The nearest defender challenges before the pass."""
+        carrier=chain.carrier
+        opponent=chain.nearby[0]
+        kind=self.tackle_type(opponent,carrier)
+        start_xy=list(self.ball_state.position[:2])
+        frame,result,foul=self.resolve_build_up_duel(carrier,opponent,kind,4)
+        return self.finish_build_up_duel(chain,frame,result,foul,opponent,kind,start_xy)
+
+    def resolve_build_up_duel(self,carrier,opponent,kind,distance):
+        from dataclasses import replace
+        from physics import PhysicalFrame, trace_ground_duel
+        import discipline
+        self.advance_shadow(self.clock,observe=False)
+        sign=1 if self.attacking==0 else -1
+        x,y=self.physical_states[carrier].position
+        target=(clamp(x+distance*sign,.1,104.9),y)
         initial=replace(self.ball_state,ticks=0,tick_fraction=1.)
         surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
         final,players,result=trace_ground_duel(initial,dict(self.physical_states),carrier,opponent,target=target,
@@ -120,85 +155,53 @@ class BuildUp:
             delays={k:self.cue(k)[0] for k in (carrier,opponent)},limits=self.limits,time_origin=self.clock,
             mass_bound='mid_mass',surface=surface,stability={k:self.stability(k) for k in (carrier,opponent)},
             controlled_start=True)
+        last=result['last_touch'] or carrier
+        foul=next((foul for incident in result['incidents']
+            if (foul:=discipline.physical_challenge(incident,result['contacts'],time_origin=self.clock,defending_team=self.defending)) is not None),None)
+        advantage=bool(foul and not (foul['card']=='yellow' and self.stats[foul['player']]['yellow']) and
+            discipline.physical_advantage(foul,result,final,self.line[self.attacking],self.attacking))
         terminal=result['terminal']
-        if result['controlled_by'] is not None:
+        result['advantage']=advantage
+        if foul and not advantage:
+            terminal=None
+        elif result['controlled_by'] is not None:
             terminal=dict(kind='controlled',player=result['controlled_by'],time=final.elapsed,position=final.position)
-        if terminal is None:
-            final,players,recovery=self.shadow_recovery(final,players,'mid_mass',self.attacking,surface,authority=True,previous_touch=result['last_touch'] or carrier)
+        elif terminal is None:
+            final,players,recovery=self.shadow_recovery(final,players,'mid_mass',self.attacking,surface,authority=True,previous_touch=last)
             terminal=recovery['terminal']
+            last=recovery.get('last_touch',last)
         frame=PhysicalFrame.from_trace(initial,final,self.physical_states,players,terminal,time_origin=self.clock,
-            last_touch=result['last_touch'] or carrier,teams={k:t for t in (0,1) for k in self.line[t] if k in players})
+            last_touch=last,teams={k:t for t in (0,1) for k in self.line[t] if k in players})
         self.commit_physical_frame(frame)
+        result['terminal']=terminal
+        return frame,result,foul
+
+    def finish_build_up_duel(self,chain,frame,result,foul,opponent,kind,origin):
+        carrier=chain.carrier
         retained=frame.holder in self.line[self.attacking]
-        won=retained and (self.physical_states[carrier].position[0]-self.physical_states[opponent].position[0])*sign>0
-        outcome='beaten defender' if won else 'dispossessed' if frame.holder in self.line[self.defending] else 'forced backwards' if retained else 'heavy touch'
-        self.stats[carrier]['dribbles']+=1
-        self.stats[carrier]['dribble_'+move]+=1
-        self.stats[carrier]['dribbles_completed']+=int(won)
-        self.ground_duel(opponent,carrier,kind,'won' if frame.holder in self.line[self.defending] else 'lost' if retained else 'unresolved',recovery_player=frame.holder)
-        self.record.dribbles.append(dict(time_s=self.clock,action_order=len(self.record.passes)+len(self.record.dribbles)+len(self.record.shots),
-            minute=self.minute,player=carrier,defender=opponent,technique=move,completed=won,zone=self.lane(carrier),
-            outcome=outcome,start_xy=start_xy,end_xy=list(self.ball_state.position[:2]),team=self.sides[self.attacking]))
-        if frame.restart:
-            self.award(*frame.restart,'physical dribble')
+        won=frame.holder in self.line[self.defending]
+        if foul:
+            outcome='foul'
+        elif result['tackle_contacts']:
+            outcome='won' if won else 'lost' if retained else 'unresolved'
+        else:
+            outcome='contained' if kind=='contain' and retained else 'missed' if retained else 'unresolved'
+        self.ground_duel(opponent,carrier,kind,outcome,recovery_player=frame.holder)
+        if foul: self.record_physical_challenge(foul,result['advantage'])
+        if foul and not result['advantage']:
             return 'break'
-        if frame.holder in self.line[self.defending]:
+        if frame.restart:
+            team=self.attacking if frame.last_touch in self.line[self.attacking] else self.defending
+            self.physical_path(team,frame.last_touch,origin,result['terminal'],'physical duel',kind)
+            return 'break'
+        if won:
             self.record.turnovers[self.attacking].append((self.minute,self.lane(carrier)))
-            attack.next_side=self.defending
+            self.attack.next_side=self.defending
             return 'break'
         if retained:
             chain.carrier=frame.holder
             return 'continue'
-        attack.next_side=None
-        return 'break'
-
-    def press_carrier(self,chain):
-        """The nearest defender challenges before the pass."""
-        attack=self.attack
-        opponent=chain.nearby[0]
-        if self.transition==self.attacking and not self.in_box(self.defending) and self.eff(chain.carrier,'pace')>self.eff(opponent,'pace') and self.breach(opponent,chain.carrier,self.attacking,self.defending,DELIBERATE,{'tactical trip':5,'shirt pull':3,'obstruction':1.5,'deliberate handball':.2}): return 'break'
-        tackle=self.tackle_type(opponent,chain.carrier)
-        if tackle=='contain':
-            self.ground_duel(opponent,chain.carrier,tackle,'contained')
-            return 'continue'
-        from dataclasses import replace
-        import ball as ball_logic
-        from physics import PhysicalFrame, trace_ground_duel
-        self.advance_shadow(self.clock,observe=False)
-        carrier=chain.carrier
-        sign=1 if self.attacking==0 else -1
-        position=self.physical_states[carrier].position
-        target=(clamp(position[0]+4*sign,.1,104.9),position[1])
-        initial=replace(self.ball_state,ticks=0,tick_fraction=1.)
-        surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
-        final,players,result=trace_ground_duel(initial,dict(self.physical_states),carrier,opponent,target=target,
-            technique=tackle,quality={carrier:self.eff(carrier,'dribbling')/100,opponent:self.eff(opponent,'defend')/100},
-            delays={k:self.cue(k)[0] for k in (carrier,opponent)},limits=self.limits,time_origin=self.clock,
-            mass_bound='mid_mass',surface=surface,stability={k:self.stability(k) for k in (carrier,opponent)},
-            controlled_start=True)
-        terminal=result['terminal']
-        if result['controlled_by'] is not None:
-            terminal=dict(kind='controlled',player=result['controlled_by'],time=final.elapsed,position=final.position)
-        if terminal is None:
-            final,players,recovery=self.shadow_recovery(final,players,'mid_mass',self.attacking,surface,authority=True,previous_touch=result['last_touch'] or carrier)
-            terminal=recovery['terminal']
-        last=result['last_touch'] or carrier
-        frame=PhysicalFrame.from_trace(initial,final,self.physical_states,players,terminal,time_origin=self.clock,
-            last_touch=last,teams={k:t for t in (0,1) for k in self.line[t] if k in players})
-        self.commit_physical_frame(frame)
-        outcome='won' if frame.holder in self.line[self.defending] else 'lost' if frame.holder in self.line[self.attacking] else 'unresolved'
-        self.ground_duel(opponent,carrier,tackle,outcome,recovery_player=frame.holder)
-        if frame.restart:
-            self.award(*frame.restart,'physical tackle')
-            return 'break'
-        if frame.holder in self.line[self.defending]:
-            self.record.turnovers[self.attacking].append((self.minute,self.lane(carrier)))
-            attack.next_side=self.defending
-            return 'break'
-        if frame.holder in self.line[self.attacking]:
-            chain.carrier=frame.holder
-            return 'continue'
-        attack.next_side=None
+        self.attack.next_side=None
         return 'break'
 
     def strike_physical_pass(self,chain):
@@ -215,11 +218,12 @@ class BuildUp:
             direction=math.atan2(intended[1]-chain.pass_origin[1],intended[0]-chain.pass_origin[0])
             velocity,_,_,_=self.short_launch(chain.carrier,distance,direction,nearest)
             initial=ball_logic.BallState((*chain.pass_origin,ball_logic.BALL_RADIUS),velocity)
-        frame,diagnostic=self.shadow_execution(initial,chain.carrier,self.attacking,chain.receiver,authority=True)
+        direct_goal=not (chain.from_throw_in or attack.restarted_by=='indirect_free_kick' and chain.step==0)
+        frame,diagnostic=self.shadow_execution(initial,chain.carrier,self.attacking,chain.receiver,direct_goal=direct_goal,authority=True)
         self.commit_physical_frame(frame)
         chain.complete=frame.holder==chain.receiver
         event=self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,chain.complete,'build_up',chain.pass_origin,
-            physical_end=frame.ball.position,intended=intended,restart=attack.restarted_by if chain.step==0 and attack.restarted_by in ('free_kick','indirect_free_kick') else None)
+            physical_end=frame.ball.position,intended=intended,restart=attack.restarted_by if chain.step==0 and attack.restarted_by in ('free_kick','indirect_free_kick','goal_kick','throw_in') else None)
         event['contact_shadow']=diagnostic
         contact=diagnostic['terminal'] or {}
         classification=diagnostic['classification']
@@ -229,7 +233,7 @@ class BuildUp:
         event['physics']=dict(terminal=terminal,end_xyz=list(frame.ball.position))
         if frame.restart:
             team=self.attacking if frame.last_touch in self.line[self.attacking] else self.defending
-            self.physical_path(team,frame.last_touch,chain.pass_origin,terminal,'pass flight',chain.recorded_kind)
+            self.physical_path(team,frame.last_touch,chain.pass_origin,terminal,'pass flight',chain.recorded_kind,frame.restart[0]=='kick_off')
 
     def lose_pass(self,chain):
         """A pass that went astray: who gets it."""

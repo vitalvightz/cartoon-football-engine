@@ -132,5 +132,5 @@ class Shooting:
             if restart:
                 self.award(*restart,'shot flight')
             else:
-                self.transition=self.attacking if self.holder in self.line[self.attacking] else self.defending
+                self.transition=self.attacking if self.holder in self.line[self.attacking] else self.defending if self.holder in self.line[self.defending] else None
         if shot.gk: self.stats[shot.gk]['xg_faced']+=shot.quality

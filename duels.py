@@ -30,7 +30,7 @@ def ground_duel(stats, minute, tackle_events, k,attacker,kind,outcome):
     elif outcome=='missed': st['missed_tackles']+=1; stats[attacker]['ground_duels_won']+=1
     elif outcome=='foul': stats[attacker]['ground_duels_won']+=1
     elif outcome=='contained': st['containments']+=1; st['ground_duels_won']+=1
-    else: stats[attacker]['ground_duels_won']+=1
+    elif outcome!='unresolved': stats[attacker]['ground_duels_won']+=1
     tackle_events.append(dict(minute=minute,defender=k,attacker=attacker,technique=kind,outcome=outcome))
 
 

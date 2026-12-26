@@ -184,6 +184,8 @@ class Physical:
         self.clock=self.shadow.time=frame.clock
         self.ball_state=frame.ball
         self.holder=frame.holder
+        self.physical_loose=frame.holder is None and frame.restart is None
+        self.physical_last_touch=frame.last_touch
         return frame
 
     def setup_physical_restart(self,frame):
@@ -334,8 +336,10 @@ class Physical:
             last_touch=recovery.get('last_touch',branch.get('last_touch',kicker))
             final,final_players=snapshots.get(bound,(predicted,contact_players))
             teams={k:t for t in (0,1) for k in self.line[t] if k in final_players}
+            direct=direct_goal or any(e and e.get('kind')=='player_contact' and e.get('player')!=kicker
+                for e in (contact,*branch.get('contacts',()),recovery.get('first_contact'),*recovery.get('contacts',())))
             frame=PhysicalFrame.from_trace(initial,final,initial_players,final_players,terminal,
-                                           time_origin=self.clock,last_touch=last_touch,teams=teams,direct_goal=direct_goal)
+                                           time_origin=self.clock,last_touch=last_touch,teams=teams,direct_goal=direct)
             boundary=frame.restart
             touches=tuple(e for e in (contact,*branch.get('contacts',()),recovery.get('first_contact'),*recovery.get('contacts',())) if e and e.get('kind')=='player_contact')
             handling_review=tuple(e for e in touches if e['zone'].endswith(('_hand','_arm')) and

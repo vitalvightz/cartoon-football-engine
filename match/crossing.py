@@ -1,7 +1,6 @@
 """Crosses."""
 import ball as ball_logic
 import math
-import random
 from utils import clamp
 
 
@@ -52,7 +51,10 @@ class Crossing:
         contact=diagnostic['terminal'] or {}
         defender=contact.get('player')
         if defender in self.line[self.defending]:
-            self.intervention(defender,'cross_blocks' if not complete else 'cross_recoveries','delivery stopped')
+            if diagnostic['classification']=='blocked_passes':
+                self.intervention(defender,'cross_blocks','delivery stopped')
+            elif frame.holder==defender:
+                self.intervention(defender,'cross_recoveries','ball controlled')
         if frame.restart:
             self.record.counts['cross_stage_inaccurate']+=1
         else:
@@ -63,13 +65,12 @@ class Crossing:
         if complete:
             self.stats[attack.creator]['crosses_completed']+=1
             self.stats[attack.creator]['open_play_crosses_completed' if attack.set_piece is None else 'set_piece_crosses_completed']+=1
-            if attack.aerial and contact.get('player')==attack.shooter:
-                self.record.counts['uncontested_aerial_deliveries']+=1
             return False
         if frame.restart:
-            self.award(*frame.restart,'cross flight')
+            team=self.attacking if frame.last_touch in self.line[self.attacking] else self.defending
+            self.physical_path(team,frame.last_touch,cross_origin,diagnostic['outcomes']['mid_mass']['terminal'],'cross flight',kind,frame.restart[0]=='kick_off')
         else:
-            self.transition=self.attacking if frame.holder in self.line[self.attacking] else self.defending
+            self.transition=self.attacking if frame.holder in self.line[self.attacking] else self.defending if frame.holder in self.line[self.defending] else None
         return True
 
     def end_cross(self, accurate, attack, complete, contested):
