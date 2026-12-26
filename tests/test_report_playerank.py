@@ -62,7 +62,7 @@ class TestReportPlayerank(unittest.TestCase):
             self.assertNotIn("key_pass_mapped", playerank_report(report)["audit"])
         report["pass_events"] = [delivery]
         for technique, threshold in (("through_ball", .02), ("short", .07),
-                                     ("chipped", .03), ("ground_cross", .03), ("switch", .04)):
+                                     ("chipped", .03), ("ground_cross", .03), ("switch", .07)):
             report["pass_events"] = [dict(delivery, technique=technique)]
             with self.subTest(technique=technique):
                 with patch("stats.report_playerank.shot_xg", return_value=threshold - .001):
@@ -85,3 +85,13 @@ class TestReportPlayerank(unittest.TestCase):
             for outcome, count in zip(("won", "lost", "neutral"), counts):
                 if action + outcome in WEIGHTS:
                     self.assertEqual(result["players"][player]["features"][action + outcome], count)
+
+    def test_switch_classification(self):
+        events = [dict(team="H", player="p", technique="switch", stage="build_up",
+                       completed=complete, delivery_height=height)
+                  for complete, height in ((True, "ground"), (False, "high"), (True, None))]
+        result = playerank_report(dict(home="H", away="A", stats={"H/p": {}}, pass_events=events))
+        self.assertEqual(result["audit"]["pass_subtype_mapped"], 3)
+        self.assertEqual(result["audit"]["switch_height_assumed_ground"], 1)
+        self.assertEqual(result["players"]["H/p"]["features"]["Simple pass accurate"], 2)
+        self.assertEqual(result["players"]["H/p"]["features"]["High pass inaccurate"], 1)
