@@ -378,6 +378,10 @@ The Python stride timing and spring queries now use the same C++ functions as th
 
 The before-and-after replay check matched all 17 runs exactly. It includes two matches, five mixed-action passages, a pass-only passage and nine connected-body movement scenes. The 198 focused tests had six expected failures. All 12 native build, row and cache tests passed. The ball, forecast, tick and movement check produced exactly the phase 8 report, and 0 of 205 outcome figures fell outside the recorded limits. A separate comparison of 120 standing and swept layouts found a maximum difference below `5e-16` m. Midfield possession and attacking third finished at the same clock times in the paired run, using 11 and 10 CPU seconds before cleanup and 12 and 10 after, rounded to the nearest second. The 90-minute full-body benchmark remains blocked as described under phase 8.
 
+The five saved ticks corrected in 6d came from four scenes. We reran all 12 starts of those scenes against `8507d9d` with that correction. All 40 outcome figures met the existing limits. The two statistical replays matched `05cb9a6` exactly. Final CI ran 525 tests and reported the six known assertion failures, eight expected failures and zero errors. The detailed smoke and ground-pass checks passed. [Engine CI](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/51894908188) · [Ground-pass CI](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/51894908209)
+
+On the final build, the pinned-core kickoff probe again stopped after two actions at 29.24 seconds played. It took 11.41 seconds elapsed and 11.40 CPU seconds, or 99.9% of one core. A plain `-O2` build produced the same accuracy report and took 1.93 ms per tick for 22 spread-out players, compared with 1.95 ms for the default build. Both are medians of five raw CPU timings. The build flags stayed the same.
+
 
 ## Running the checks
 
