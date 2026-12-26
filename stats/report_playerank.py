@@ -39,7 +39,7 @@ def playerank_report(report):
         else:
             audit["shot_unknown_role"] += 1
         kind = {"open_play": "Shot", "penalty": "Penalty",
-                "direct_free_kick": "Free kick shot"}.get(e.get("type"))
+                "direct_free_kick": "Free kick shot", "corner": "Shot"}.get(e.get("type"))
         try:
             if kind is None or e.get("body_part") not in ("head", "foot"):
                 raise ValueError("Unknown shot classification")
@@ -69,7 +69,30 @@ def playerank_report(report):
         except (KeyError, TypeError, ValueError):
             audit["pass_xt_missing"] += 1
 
-    for kind in ("dribble", "aerial", "tackle", "defensive", "restart"):
+    def add(k, action):
+        if k not in features:
+            audit["unknown_player"] += 1
+            return
+        features[k][action] += 1
+        role = _ROLES.get(report.get("player_positions", {}).get(k))
+        if role:
+            features[k][role + "|" + action] += 1
+
+    for e in report.get("aerial_events", ()):
+        if e.get("winner") in features and e.get("loser") in features:
+            add(e["winner"], "Air duel won")
+            add(e["loser"], "Air duel lost")
+            audit["aerial_mapped"] += 1
+        else:
+            audit["aerial_unmapped"] += 1
+    for e in report.get("defensive_events", ()):
+        if e.get("technique") == "interceptions" and e.get("player") in features:
+            add(e["player"], "Interception")
+            audit["defensive_mapped"] += 1
+        else:
+            audit["defensive_unmapped"] += 1
+
+    for kind in ("dribble", "tackle", "restart"):
         audit[kind + "_unmapped"] = len(report.get(kind + "_events", ()))
     return dict(model="V7c", partial=True, audit=dict(audit),
                 players={k: dict(features={f: v for f, v in row.items() if f in WEIGHTS},
