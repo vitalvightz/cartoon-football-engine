@@ -62,3 +62,43 @@ Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, 
 - With the connected body on, a player means to go somewhere (`wants`) and only its planted feet take it there: no harder than they reach, grip and its joints bear, and not at all in the air. Its feet are set for that push before it comes.
 - To replace a function in a test, use `tests.swap.swap(package, name=new)`: files import names from each other, so setting it on the package alone does nothing.
 - Reports in `docs/` written before 23 December 2026 use the old names: `body.py`, `ball.py`, `movement.py` are now the folders, `physics_clock.py` is `physics/`, and `test_body.py` and `test_ball_state.py` are split by topic in `tests/`.
+
+
+## Optional analytical match reports
+
+The existing match xG, xA, ratings, form and outcomes remain unchanged. Set both
+`FOOTBALL_XG_COMMAND` (a JSON array of executable and arguments) and
+`FOOTBALL_XT_GRID` (path to a separately obtained 8-row × 12-column xT grid) once
+in the shell that runs the engine. Full matches then automatically attach
+`analytics` after play. Bounded physics runs never invoke analytics. The xG worker
+uses the existing isolated Soccer xG environment; no old ML dependencies enter
+this engine's Python environment.
+
+Example, from the repository root, **if** `soccer-xg-ready` is the installed
+legacy Docker image and `/tmp/xt_grid.json` is your supplied grid:
+
+```bash
+export FOOTBALL_XG_COMMAND="[\"docker\",\"run\",\"--rm\",\"-i\",\"-v\",\"$PWD:/engine:ro\",\"-v\",\"$HOME/soccer_xg:/app:ro\",\"-w\",\"/app\",\"-e\",\"PYTHONPATH=/engine:/app\",\"soccer-xg-ready\",\"python\",\"-m\",\"stats.xg_worker\"]" FOOTBALL_XT_GRID=/tmp/xt_grid.json
+python3 main.py --save season.json next
+python3 main.py --save season.json analytics
+```
+
+The subprocess protocol is one match JSON on stdin and the existing
+`predict_report` output on stdout. If the worker exits, times out, or returns
+invalid data, the game report records an explicit analytics error instead of
+inventing values. A `complete` report means all recorded shots were predicted,
+no eligible xT event was skipped, and all recorded eligible pass-to-shot links
+were usable; it does not mean the underlying event feed is complete. `partial`
+reports include the available sums and their coverage. Season totals separate
+model/grid combinations and count matches with unavailable or partial data.
+Historical matches without events cannot be retroactively scored. The xT grid
+is not redistributed; the basic Soccer xG and set-piece estimates retain their
+existing model limitations.
+
+Experimental ratings retain the original 3–10 formula and all penalties.
+Pretrained keeper xG faced replaces legacy xG faced only with complete explicit
+shot attribution. Non-penalty missed big chances use pretrained xG with the
+existing 0.30 threshold and penalty weight when shot outcomes are complete.
+Assisted xG and xT remain separate until weights are calibrated. Position percentiles use natural positions and require 30
+minutes and 30 earlier eligible appearances with the same model, grid and
+rating method. Ratings are analytical only and never affect form or gameplay.
