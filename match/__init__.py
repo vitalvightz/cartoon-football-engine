@@ -66,6 +66,8 @@ class Match(Setup, Players, Management, Referee, Restarts, Duelling, Passes, Phy
             if self.minute in (1,46):
                 self.clock=(self.minute-1)*60
                 self.shadow.time=None
+                self.physical_players.clear()
+                self.physical_states_at_commit.clear()
             first=True
             while self.clock<self.minute*60:
                 ready=self.start_attack(first); first=False
