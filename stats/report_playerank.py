@@ -44,14 +44,14 @@ def playerank_report(report, model="V7c"):
         else:
             audit["shot_unknown_role"] += 1
         kind = {"open_play": "Shot", "penalty": "Penalty",
-                "direct_free_kick": "Free kick shot", "corner": "Shot"}.get(e.get("type"))
+                "direct_free_kick": "Free kick shot", "corner": "Shot", "indirect_free_kick": "Shot"}.get(e.get("type"))
         try:
             if kind is None or e.get("body_part") not in ("head", "foot"):
                 raise ValueError("Unknown shot classification")
             x, y = e["shot_xy"]
             if e["team"] == report["away"]:
                 x, y = 105-x, 68-y
-            shot_values[i] = shot_xg(x, y, e["body_part"] == "head", kind)
+            shot_values[i] = float(e["xg"]) if model == "V8" else shot_xg(x, y, e["body_part"] == "head", kind)
             features[k]["xG"] += shot_values[i]
             audit["shot_xg_scored"] += 1
         except (KeyError, TypeError, ValueError):
