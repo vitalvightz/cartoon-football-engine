@@ -139,6 +139,14 @@ class TestReportPlayerank(unittest.TestCase):
             self.assertEqual(result["players"]["H/p"]["features"][action], 1)
         self.assertEqual(result["players"]["A/p"]["features"]["Ground loose ball duel lost"], 1)
 
+    def test_loose_ball_duel_pairing(self):
+        report = dict(home='H', away='A', stats={'H/p': {}, 'A/p': {}},
+                      loose_ball_duel_events=[dict(player='H/p', opponent='A/p', outcome='lost')])
+        result = playerank_report(report)
+        self.assertEqual(result['audit']['loose_ball_duel_mapped'], 1)
+        self.assertEqual(result['players']['H/p']['features']['Ground loose ball duel lost'], 1)
+        self.assertEqual(result['players']['A/p']['features']['Ground loose ball duel won'], 1)
+
     def test_match_event_consistency(self):
         import engine
         import random
