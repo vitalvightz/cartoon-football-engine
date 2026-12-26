@@ -58,7 +58,7 @@ class BuildUp:
                 self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,False,'build_up',restart=attack.restarted_by if chain.step==0 and attack.restarted_by in ('free_kick','indirect_free_kick') else None); attack.next_side=self.defending; self.award('indirect_free_kick',self.defending,'offside'); break
             chain.pass_origin=list(self.ball_state.position[:2])
             chain.depth=self.position(chain.receiver,self.attacking,"attack")[2]
-            # Ground passes use actual contact and possession, not legacy interception rolls.
+            # Open-play passes use actual contact and possession, not legacy interception rolls.
             if not chain.from_goal_kick and not chain.from_throw_in:
                 self.strike_physical_pass(chain)
                 if self.next_restart is not None or self.holder not in self.line[self.attacking]:
