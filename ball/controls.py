@@ -1,7 +1,9 @@
 """What a player does with a limb: sweeps, foot and body control."""
 import math
+from ctypes import c_double
 from dataclasses import dataclass
 from movement import BodyPose, body_frame
+from native import library
 from utils import clamp
 from .contact import CONTACT_ACTION_ZONES, MovingContact
 
@@ -110,6 +112,11 @@ def limb_anchor(zones, origin, facing, zone, height=1.8):
         next(z.centre for z in zones if z.zone==side+'_arm'),.40*height)
 
 
+STANDING_ZONES=('head',*(name for side in ('left','right') for name in (
+    *(f'{side}_{part}' for part in ('foot','foot','shin','shin','thigh','thigh','arm','arm','arm','hand')),
+    'torso','torso','chest')))
+
+
 def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=None,leg_lean=None,crouch=0.,bounded=True):
     """Approximate upright body as moving spheres; origin is the sole midpoint.
 
@@ -128,42 +135,14 @@ def standing_contact_zones(player, origin, velocity, facing, height=1.8,*,limb=N
     if len(origin)!=3 or not all(math.isfinite(x) for x in (*origin,facing,height)) or height<=0:
         raise ValueError("Invalid body pose")
     forward,right,_=body_frame(facing)
-    # (zone, forward offset, lateral offset, vertical offset, radius), in stature units.
-    layout=[('head',0,0,.94,.06)]
-    for sign,side in ((1,'left'),(-1,'right')):
-        layout.extend((f'{side}_{zone}',forward,sign*lateral,z,radius) for zone,forward,lateral,z,radius in (
-            ('foot',-.02,.095,.04,.04),('foot',.05,.095,.04,.04),
-            ('shin',0,.095,.13,.048),('shin',0,.095,.24,.048),
-            ('thigh',0,.095,.34,.065),('thigh',0,.095,.45,.065),
-            ('arm',0,.135,.77,.045),('arm',0,.16,.66,.04),('arm',0,.16,.59,.037),
-            ('hand',0,.16,.51,.04)))
-        layout.extend((zone,0,sign*.045,z,radius) for zone,z,radius in (
-            ('torso',.55,.085),('torso',.65,.085),('chest',.76,.09)))
-    x,y,z=origin
-    # Existing layout uses positive-left offsets; right is positive in the body frame.
-    def rotate(lean, predicate, lateral=0.):
-        angle=math.hypot(*lean)
-        if not angle:
-            return
-        a,b=lean[0]/angle,-lean[1]/angle
-        c,s=math.cos(angle),math.sin(angle)
-        for i,(zone,u,v,w,r) in enumerate(layout):
-            if predicate(zone):
-                along=u*a+(v-lateral)*b
-                delta=along*(c-1)+(w-.55)*s
-                layout[i]=(zone,u+a*delta,v+b*delta,max(r,.55+(w-.55)*c-along*s) if zone.endswith('_foot') else .55+(w-.55)*c-along*s,r)
-    if pose is not None:
-        rotate(pose.lean,lambda zone:zone in ('head','torso','chest') or zone.endswith(('_arm','_hand')))
-    if leg_lean is not None:
-        side,lean=leg_lean
-        rotate(lean,lambda zone:zone.startswith(side+'_') and zone.endswith(('_foot','_shin','_thigh')),
-               .095 if side=='left' else -.095)
-    if crouch:
-        layout=[(zone,u,v,w-min(1,max(0,(w-.04)/.51))*crouch/height,r) for zone,u,v,w,r in layout]
-    # A body lowered below standing bends its knees: the feet stay on the turf.
-    zones=tuple(MovingContact(player,(x+height*(u*forward[0]-v*right[0]),y+height*(u*forward[1]-v*right[1]),
-                                      max(height*r,z+height*w) if zone.endswith('_foot') else z+height*w),
-                               velocity,height*r,zone) for zone,u,v,w,r in layout)
+    side,lowered=leg_lean if leg_lean is not None else (None,(0.,0.))
+    leg={'left':0.,'right':1.}.get(side,math.nan)
+    stance=(c_double*12)(*origin,*forward[:2],height,*(pose.lean if pose else (0.,0.)),crouch,leg,*lowered)
+    many=len(STANDING_ZONES)
+    layout=(c_double*(4*many))()
+    library().physics_standing_layout(stance,layout)
+    zones=tuple(MovingContact(player,tuple(layout[3*i:3*i+3]),velocity,layout[3*many+i],zone)
+                for i,zone in enumerate(STANDING_ZONES))
     if limb is None: return zones
     # Replace the existing endpoint spheres; do not add an invisible reach collider.
     anchor,reach=limb_anchor(zones,origin,facing,limb.zone,height)

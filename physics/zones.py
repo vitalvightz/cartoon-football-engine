@@ -3,6 +3,7 @@ import ctypes
 import math
 import zlib
 from ball import BALL_RADIUS, BodyControl, MovingContact, part_at
+from ball.controls import STANDING_ZONES as SPHERES
 from body import STUD_TIP, movement_style, steady_gait
 from movement import player_row
 from movement.stepping import TROUBLE
@@ -28,7 +29,6 @@ def body_parts(player,zones):
 
 # The body is posed in C++ (native/physics/zones.cpp) and its parts come back in one of these orders.
 PARTS=('head','neck',*(f'{side}_{part}' for side in ('left','right') for part in (*('foot',)*10,'shin','thigh','arm','arm','hand')),'torso','torso','chest','chest','chest')
-SPHERES=('head',*(name for side in ('left','right') for name in (*(f'{side}_{part}' for part in ('foot','foot','shin','shin','thigh','thigh','arm','arm','arm','hand')),'torso','torso','chest')))
 LIMBS=('left_foot','right_foot','left_hand','right_hand')
 _out=(ctypes.c_double*(8*len(PARTS)+1+3*len(LIMBS)))()
 _built={}       # bodies by all that says where they are, so one that has moved or been put right is never taken for another

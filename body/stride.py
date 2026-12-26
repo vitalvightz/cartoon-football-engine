@@ -1,8 +1,7 @@
 """Stride numbers from speed: length, timing, ground contact, braking."""
 import functools
 import math
-from utils import GRAVITY
-from .anatomy import HIP
+from .maths import _solve
 
 # Alexander (1976, Nature 261:129): relative stride length of walking and
 # running animals, stride/h = 2.3 (v^2/gh)^0.3, with h the hip height.
@@ -66,12 +65,9 @@ RESCUE_SWING, LEG_SPEED = (.16, .27), 2.8
 MAX_STEP_RATE = 5.
 
 
-@functools.lru_cache(maxsize=1024)
 def _running(speed, height, style=None):
     """0 walking, 1 once flight lasts a fifth of a step."""
-    _, period, duty = gait_timing(speed, height, style)
-    flight = period/2-duty*period
-    return min(1., flight/(.2*period/2)) if speed and flight > 0 else 0.
+    return _timing(speed,height,style)[3]
 
 
 # How far a leg reaches in each direction from under the hip, relative to
@@ -91,18 +87,14 @@ BEND_CONTACT = .15
 
 
 @functools.lru_cache(maxsize=1024)
+def _timing(speed, height, style):
+    stride,reach=(style.stride,style.reach) if style is not None else (1.,1.)
+    return tuple(_solve('timing',speed,height,stride,reach)[:4])
+
+
 def gait_timing(speed, height, style=None):
-    """(stride length m, stride time s, duty factor) at a forward speed."""
-    hip = HIP*height
-    if speed <= 0:
-        return 0., math.inf, MAX_DUTY
-    stride = STRIDE_COEFFICIENT*hip*(speed*speed/(GRAVITY*hip))**STRIDE_EXPONENT
-    reach = style.reach if style is not None else 1.
-    stride *= reach*(style.stride if style is not None else 1.)
-    # Legs cycle no faster than about 5 steps a second (elite sprinters,
-    # Mero et al.): beyond that the steps lengthen instead.
-    stride = max(stride, 2*speed/MAX_STEP_RATE)
-    return stride, stride/speed, min(MAX_DUTY, CONTACT_LENGTH*hip*reach/stride)
+    """Stride length (m), stride time (s), and duty factor at a forward speed."""
+    return _timing(speed,height,style)[:3]
 
 
 # Runners carry the trunk about 5-10° forward at a steady speed.

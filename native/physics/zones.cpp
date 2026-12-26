@@ -517,6 +517,9 @@ bool sweep_fits(const Standing &stance, const Layout &body, int limb, const V3 *
     return true;
 }
 
+static_assert(sizeof(Standing) == 12*sizeof(double) && sizeof(Layout) == 4*LAYOUT*sizeof(double));
+extern "C" void physics_standing_layout(const Standing &body, Layout &out) { out = layout(body); }
+
 // Every part: middle, axis (to the end nearer the trunk), radius, taper; then how fast the body rises, and its limbs' own swings.
 extern "C" int physics_body(const Player &p, double time, bool connected, bool acting, bool turned, double *out)
 {

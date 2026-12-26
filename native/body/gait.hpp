@@ -97,6 +97,7 @@ double toe_off_thigh(double speed);
 double full_leg(double height);
 
 double spring_drive(double up, int feet, double height, double speed);
+double spring_time(double up, double drive);
 double spring_time(double up, int feet, double height, double speed);
 double spring_carry(double up, double height, double speed, const Style &style);
 double running_spring(const Timing &t);                 // infinite: it dips first

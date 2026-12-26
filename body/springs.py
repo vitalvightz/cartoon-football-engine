@@ -1,7 +1,7 @@
 """Springing off the ground, hops and time in the air."""
 import math
-from utils import GRAVITY
-from .stride import SPRING_TRAVEL, WALKS_IN, _running, gait_timing
+from operator import index
+from .maths import _solve
 
 # Legs take this long (s) to fold up under a hop, and again to come down (estimate).
 HOP_FOLDS = .15
@@ -22,35 +22,28 @@ SPRING_DIP = .14
 
 
 def _spring_time(up, drive):
-    fall = SPRINGS[0]*GRAVITY
-    return up/math.sqrt(1+drive/fall)*(1/fall+1/drive)+up/drive
+    if not drive: raise ZeroDivisionError('division by zero')
+    return _solve('spring_time',up,drive)[0]
 
 
 def spring_drive(up, feet, height, speed=0.):
-    """The net push (m/s²) that body gives off one or two feet to leave at
-    ``up`` m/s, moving at ``speed``."""
-    drive = max(SPRINGS[feet]*GRAVITY, up*up/2/(SPRING_DIP*height))
-    while speed > WALKS_IN and drive < (LEG_FORCE-1)*GRAVITY and _spring_time(up, drive)*speed > SPRING_TRAVEL:
-        drive *= 1.1
-    return drive
+    """The net push (m/s²) to leave the turf at ``up`` m/s."""
+    feet=index(feet)
+    if not -len(SPRINGS)<=feet<len(SPRINGS): raise IndexError('tuple index out of range')
+    if not height: raise ZeroDivisionError('division by zero')
+    return _solve('spring_drive',up,feet%len(SPRINGS),height,speed)[0]
 
 
 def running_spring(speed, height, style=None):
-    """The fastest a runner's leg throws it up (m/s) in the contact it has: a
-    half sine's mean of its hardest push, and no more than over the few
-    centimetres a running leg straightens (2.8 m/s, .4 m, as this gait has it
-    at 3-5 m/s). Slower than that it dips first."""
-    _, period, duty = gait_timing(speed, height, style)
-    return min(2.8, (LEG_FORCE*2/math.pi-1)*GRAVITY*duty*period) if _running(speed, height, style) else math.inf
+    """The most upward speed a runner's available stance time can give."""
+    stride,reach=(style.stride,style.reach) if style is not None else (1.,1.)
+    return _solve('running_spring',speed,height,stride,reach)[0]
 
 
 def spring_carry(up, height, speed=0., style=None):
-    """How long (s) at the speed its push along the turf ends up giving is as
-    far as a body goes while its legs give that push, evenly but for the last
-    tenth (movement.SPRUNG). A running contact is too short for it to matter."""
-    if _running(speed, height, style): return 0.
-    drive = spring_drive(up, 2 if speed <= WALKS_IN else 1, height, speed)
-    return ((up/math.sqrt(1+drive/(SPRINGS[0]*GRAVITY))+.9*up)/2+.1*up)/drive
+    """Effective time the horizontal push carries the body along before flight."""
+    stride,reach=(style.stride,style.reach) if style is not None else (1.,1.)
+    return _solve('spring_carry',up,height,speed,stride,reach)[0]
 
 
 # People keep their steps to a beat up to 30% slower and 15% quicker than their

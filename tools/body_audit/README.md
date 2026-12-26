@@ -191,9 +191,4 @@ Sources: Fukuchi 2017 (doi 10.7717/peerj.3298), Willer 2024 (doi 10.1111/sms.146
 
 ## Re-running
 
-The numbers above, apart from *Fixed since*, are from the pull request #10 tree. Results are cached in `~/.cache/body_audit` (or `$BODY_AUDIT_CACHE`); delete it after changing the engine.
-
-    python3 cause.py                 # which cause explains which fault
-    python3 matrix.py                # twelve bodies
-    python3 fetch_runners.py ~/.cache/body_audit/human
-    python3 cycles.py; python3 vd.py # stride curves against measured runners
+The numbers above, apart from *Fixed since*, are from the pull request #10 tree (`b8e3c8c`). The scripts that compare the original leg variants can be run there.

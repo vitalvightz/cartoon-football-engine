@@ -18,8 +18,8 @@ python3 tools/checks/same.py compare BEFORE.json                # ... and after 
 | `match/` | Playing a match. `play()` in `match/__init__.py` is the order of events; each step is a method in the file named after its topic. |
 | `physics/` | Calls into the shared clock, with tackle, carry and duel rules. Jump, dive, limb, receiving, pursuit and keeper planners are in `native/physics/`. |
 | `movement/` | One player: running, jumping, balancing, falling. `PhysicalPlayer` is in `player.py`; its own tick is C++, a file a topic in `native/movement/`. |
-| `native/` | The C++, in folders and files named like the Python that calls it. Built by itself on first use, and again when it changes: needs a C++ compiler (on Ubuntu, `sudo apt install g++`). |
-| `body/` | The body's shape and gait: bones, arms, legs, feet, hands. |
+| `native/` | The C++, in folders and files named like the Python that calls it. Builds on first use and after source changes. The compiler reads physical constants from `native/constants.hpp`. On Ubuntu, install `g++`. |
+| `body/` | The body's shape and gait, including Python queries into the native stride and spring model. |
 | `ball/` | The ball: flight, ground, strikes, contacts, shots. What it does in a tick is C++, in `native/ball/`; the measured numbers, and the luck of a strike, are here. |
 | `engine.py` | Front door: `new`, `fixtures`, `match`. |
 | `league.py`, `main.py` | The season, and the command line. |

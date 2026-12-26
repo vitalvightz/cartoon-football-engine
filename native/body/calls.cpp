@@ -64,6 +64,23 @@ ASKED(steered)
 static V2 v2(const double *w) { return {w[0], w[1]}; }
 static V3 v3(const double *w) { return {w[0], w[1], w[2]}; }
 
+static Style stride_style(const double *w)
+{
+    Style style = {};
+    style.stride = w[0]; style.reach = w[1];
+    return style;
+}
+
+SOLVED(timing)
+{
+    const Timing t = timing(w[0], w[1], stride_style(w+2));
+    out[0] = t.stride; out[1] = t.period; out[2] = t.duty; out[3] = t.running;
+}
+SOLVED(spring_time) { out[0] = spring_time(w[0], w[1]); }
+SOLVED(spring_drive) { out[0] = spring_drive(w[0], int(w[1]), w[2], w[3]); }
+SOLVED(running_spring) { out[0] = running_spring(timing(w[0], w[1], stride_style(w+2))); }
+SOLVED(spring_carry) { out[0] = spring_carry(w[0], w[1], w[2], stride_style(w+3)); }
+
 SOLVED(solve_limb) { const Limb limb = solve_limb(v3(w), v3(w+3), v3(w+6), w[9], w[10], w[11]); give(out, limb.joint); give(out+3, limb.end); }
 SOLVED(solve_leg)
 {

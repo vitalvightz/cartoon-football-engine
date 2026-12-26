@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans to work through a phase task by task. Steps use checkbox (`- [ ]`) syntax.
 
-**Status:** approved by the user on 23 December 2026. Phases 1 to 4 are done (24 December 2026); commit `8507d9d` (`python-baseline`) is the Python engine everything is held to.
+**Status:** phases 1 through 7 and the phase 9 cleanup are complete. Phase 8 measured and checked the supported engine workloads. The 90-minute full-body benchmark is blocked as recorded below. The reference is `8507d9d` (`python-baseline`) with the contact correction under phase 6d.
 
 **Goal:** a simulation engine in C++, with Python as its testing, drawing and development interface, that keeps today's physical behaviour.
 
@@ -340,7 +340,7 @@ The reference is `8507d9d` with the one-line correction in phase 6d. The ball an
 
 `baseline.py check` continues to return 1 for the inherited forecast miss. On that forecast (index 236), C++ was within 0.038 mm over the whole run and reached the target at the same time. Starting each tick from the Python state gives a maximum difference under `4e-15` km/h. When Python itself starts a billionth of a metre and of a metre per second lower, its speed differs by 0.1148 km/h, more than the native miss of 0.1011 km/h. Both end stopped at the same place. The command still reports the raw miss against 0.1 km/h. No threshold or drift rule was changed.
 
-The phase 7b CI run completed 525 tests. Six assertions failed in the same tests as `05cb9a6`. The eight local errors from the old push, fall and arm bindings are gone. The CI runner also lacked NumPy for one hand-style test that already imported it at `05cb9a6`. It now computes the same population standard deviations with the standard library, with assertions intact. The detailed smoke and the recorded ground-pass kinematics comparison passed.
+The phase 7b CI run completed 525 tests. Six assertions failed in the same tests as `05cb9a6`. The eight local errors from the old push, fall and arm bindings are gone. The CI runner also lacked NumPy for one hand-style test that already imported it at `05cb9a6`. It now computes the same population standard deviations with the standard library, with assertions intact. The phase 8 CI rerun had the six known assertion failures, eight expected failures and zero errors. The detailed smoke and the recorded ground-pass kinematics comparison passed.
 
 | Bounded connected-body passage, seed 1 | CPU seconds at `05cb9a6` | CPU seconds after 7b | Seconds played after 7b |
 |---|---:|---:|---:|
@@ -370,6 +370,15 @@ The profile of midfield possession showed the most time in shared-clock calls, b
 | Skip SIMD and in-match threading for this work | The planner savings were available by removing repeated calls and objects. Parallel play could change contact order or add synchronization cost. There is no valid four-core measurement here. |
 
 
+## Phase 9 cleanup (26 December 2026)
+
+The build reads the checked-in `native/constants.hpp`. All 356 definitions have the same binary values as the former generator produced. The original Python modules retain the measurement sources and the values still needed by Python code. A calibration change to a value used in both languages needs to be reflected in both callers.
+
+The Python stride timing and spring queries now use the same C++ functions as the live engine. Standing contact zones use the native pose layout for their centres and radii. Python still builds the public collider records, including the timed movement of a caller-supplied limb path. The engine's Python-facing states and read-only views remain available for tests, tools and the match code. The six old body-variant scripts were removed and their historical report points to the revision that can run them.
+
+The before-and-after replay check matched all 17 runs exactly. It includes two matches, five mixed-action passages, a pass-only passage and nine connected-body movement scenes. The 198 focused tests had six expected failures. All 12 native build, row and cache tests passed. The ball, forecast, tick and movement check produced exactly the phase 8 report, and 0 of 205 outcome figures fell outside the recorded limits. A separate comparison of 120 standing and swept layouts found a maximum difference below `5e-16` m. Midfield possession and attacking third finished at the same clock times in the paired run, using 11 and 10 CPU seconds before cleanup and 12 and 10 after, rounded to the nearest second. The 90-minute full-body benchmark remains blocked as described under phase 8.
+
+
 ## Running the checks
 
 **Running things.**
@@ -389,7 +398,7 @@ Outcomes to compare with come from the reference: a worktree of `8507d9d` with t
 **How Python and C++ meet.**
 
 - A player crosses as a row of numbers (`movement/player_row.py`, `native/movement/player.hpp`); NaN means "not given". `!NaN` is false in C++: ask `given(x)`.
-- `library()` builds everything on first use; measured numbers with their sources stay in Python and are listed in `CONSTANTS` (`native/__init__.py`).
+- `library()` builds on first use. C++ reads its physical constants from `native/constants.hpp`. Python retains the measurement sources.
 - Answers to the same question about the same row are remembered, so a tick or a body is never worked out twice.
 - `physics.last_pushes`, `physics.contacts.heedless`, `SKIN_GRIP` and `CLOTH_GRIP` are how tests and scenes look in and change things.
 
@@ -432,7 +441,7 @@ Two can work at once if they share no files. Each records its own checks first a
 | A | 6a, 6b, 6c, 6d in order: each uses the one before | `body/`, `movement/`, `physics/`, `ball/contact.py`, `native/body/`, `native/movement/`, `native/physics/` |
 | B | 7a, the ball in the air and on the ground | `ball/air.py`, `ball/ground.py`, `ball/strikes.py`, `native/ball/`, and its own recording in `tests/data/` |
 
-Both add a line to `native/__init__.py` (`CONSTANTS`), the only file they share. 7b needs both.
+Before phase 9 the tracks shared only the list of constants in `native/__init__.py`. Phase 7b used both tracks.
 
 ## Risks
 

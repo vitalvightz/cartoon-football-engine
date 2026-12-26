@@ -107,14 +107,10 @@ double push_off_behind(double speed, double height, double leg)
     return upper*std::sin(thigh)+lower*std::sin(thigh+bend);
 }
 
-namespace {
-
 double spring_time(double up, double drive)
 {
     const double fall = SPRINGS[0]*GRAVITY;
     return up/std::sqrt(1+drive/fall)*(1/fall+1/drive)+up/drive;
-}
-
 }
 
 // The net push (m/s²) a body gives off one or two feet to leave at ``up`` m/s, moving at ``speed``.
