@@ -312,7 +312,7 @@ The ball is in `native/ball/`: `ground`, `contact`, `bounds`, `motion`, `deliver
 
 The shared tick and follow-ball loops moved in `05cb9a6`. The remaining jump, dive, limb, receiving, pursuit and keeper planners now run in C++. The keeper weighs the same hand plans, jump and dive. Pursuit keeps the same candidate rules, course samples, team selection and receiver clearance. Python still supplies the existing cues and touch errors. A loose-ball recovery hands over the players once and gets back the first touch or end of the chase.
 
-A dive now asks how high each body part is after rotation using its fixed distance along the dive direction. It searches at the old tick intervals and refines the first landing with the same 24 bisections. The swing planner reuses the standing-body geometry and tests the same three poses. Receiving still previews a single player before the real contested trace, uses the same two rebounds to find the give, and applies the same four passes at placing a connected foot. None of these planners draws random numbers. The connected body is off by default.
+A dive now asks how high each body part is after rotation using its fixed distance along the dive direction. It searches at the old tick intervals and refines the first landing with the same 24 bisections. The swing planner reuses the standing-body geometry and tests the same three poses. Receiving still previews a single player before the real contested trace, uses the same two rebounds to find the give, and applies the same four passes at placing a connected foot. The planners leave the match RNG and the live players’ luck unchanged. Forecasts can advance copies of players. The connected body is off by default.
 
 Median CPU time per call on the same Cloud machine, in milliseconds, with the connected body on. Exact-input caching for the native jump and keeper measurements was cleared between calls. This times one of each planner's inputs, so the ratios describe these examples.
 
@@ -331,7 +331,43 @@ Seed 1 of `deep_build_up` finishes at the 27.13 s recovery horizon with the nati
 
 CI on `05cb9a6` was already red. The local run reproduced six assertion failures recorded below and eight binding errors. Push, fall and arm helpers wrote their output but returned no status, which Python read as a random error code. Their bindings now return a status. The smoke check also used the retired `contact_velocity` helper and now checks a rebound through `player_contact_response`.
 
-The recorded checks found 0 of 1,300 balls and 0 of 2,199 single ticks outside their limits. The largest single-tick differences were 0.0416 mm and 0.0718 km/h. The one forecast over by 0.0011 km/h and the eight one-second movements outside the raw limits are present at the starting commit. The movement drift check accepts all eight. One outdoor header, one receiving touch and one hook slide rendered with identical images against `8507d9d` with the contact correction.
+The recorded checks found 0 of 1,300 balls and 0 of 2,199 single ticks outside their limits. The largest single-tick differences were 0.0416 mm and 0.0718 km/h. The one forecast over by 0.0011 km/h and the eight one-second movements outside the raw limits are present at the starting commit. The movement drift check accepts all eight. One header, one receiving touch and one hook slide rendered with identical images against `8507d9d` with the contact correction.
+
+
+## Phase 8 whole-engine validation (26 December 2026)
+
+The reference is `8507d9d` with the one-line correction in phase 6d. The ball and single-tick results match the phase 7b report above. The eight isolated movements have the same drift as `05cb9a6` and pass the existing drift check. The recorded outcome comparison has 0 of 205 figures outside the limits over 12 starts of 22 scenes. The header, receiving touch and hook slide rendered identically to the corrected reference. The 150 planner and shared-clock tests ran under AddressSanitizer and UndefinedBehaviorSanitizer, with six expected failures and no sanitizer findings.
+
+`baseline.py check` continues to return 1 for the inherited forecast miss. On that forecast (index 236), C++ was within 0.038 mm over the whole run and reached the target at the same time. Starting each tick from the Python state gives a maximum difference under `4e-15` km/h. When Python itself starts a billionth of a metre and of a metre per second lower, its speed differs by 0.1148 km/h, more than the native miss of 0.1011 km/h. Both end stopped at the same place. The command still reports the raw miss against 0.1 km/h. No threshold or drift rule was changed.
+
+The phase 7b CI run completed 525 tests. Six assertions failed in the same tests as `05cb9a6`. The eight local errors from the old push, fall and arm bindings are gone. The CI runner also lacked NumPy for one hand-style test that already imported it at `05cb9a6`. It now computes the same population standard deviations with the standard library, with assertions intact. The detailed smoke and the recorded ground-pass kinematics comparison passed.
+
+| Bounded connected-body passage, seed 1 | CPU seconds at `05cb9a6` | CPU seconds after 7b | Seconds played after 7b |
+|---|---:|---:|---:|
+| Midfield possession | 13 | 12 | 27.12 |
+| Deep build-up | 14 | 13 | 27.13 |
+| Box possession | 13 | 12 | 26.40 |
+| Attacking third | 12 | 11 | 12.13 |
+| High press | 3 | 2 | 28.66 |
+
+The four passages with the same ending use about 37 CPU seconds against 41, based on whole-second readings. Deep build-up ends earlier, as explained under 7b, so its CPU times compare different lengths of play. A spread of 22 measured 1.89 to 1.85 normalized ms per tick. The first normalized timings of three pairs and a crowd of eight were noisy. An interleaved retest pinned to the same core, with 14 raw timings on each build, gave 1.225 to 1.145 ms per tick for the pairs and 1.43 to 1.40 for the crowd. All three scenes had identical final-state hashes.
+
+The profile of midfield possession showed the most time in shared-clock calls, building Python body-part objects, finding the nearest point on a bone, evaluating surface clearance, and creating the corresponding contact points. Swept player contact for tackle evidence is still a major Python caller. The shared scene calls fell from 1,091 to 1,067, and Python body-part materializations from 19,185 to 17,990. The six planners' single-call speeds are in the table under 7b. No SIMD or new threads were added in this phase.
+
+**90-minute benchmark blocked.** The 90-minute entry point runs the statistical match. The connected-body, authoritative entry point in `match/bounded.py` stops if it cannot recover a holder. Starting at kickoff with a one-million-action limit on one pinned core reached a recovery horizon after two actions and 29.24 seconds played. This took 11.94 seconds elapsed and 11.91 CPU seconds, or 99.8% of one core. The statistical match finished in 1.36 seconds on the same core. The Cloud machine exposes three logical CPUs and has a quota of two CPUs. There is no measured full-body 90-minute runtime on one or four cores, and the ten-minute target remains unverified. Continuing authoritatively through these stops would require match-flow decisions beyond the migration. The connected body remains off by default.
+
+### Migration self-review
+
+| Decision | Risk and what was checked |
+|---|---|
+| Keep one engine in C++ behind the existing Python API at 240 Hz | Binary row layouts and status returns must agree. Targeted sanitizer runs cover the new calls. Push, fall and arm bindings now return the statuses Python expects. |
+| Keep double precision and preserve seed and cue order | Tiny differences can shift a later contact. All recorded single ticks meet the limit. The isolated movement drift and one changed passage are accounted for above. |
+| Reuse exact player rows and build bodies once per state | Cache keys must include the pose and intent. Exact-state caches cap at 1,024 entries. The fixed player and part order keeps ties repeatable. A player's awareness still has room for 24 others. |
+| Retain the documented contact and stride corrections | The baseline includes the `Moves.limit` correction. A square sideways push receives no braking bonus. An unreachable limb is bounded by the native solver, with the old check for a body without a stride. The two historically approved limit changes are listed under 6d. |
+| Check the ball's possible contacts once per tick | Culling must enclose all contacts the ball can reach after a bounce. The ball check covers 1,300 recorded cases. The uncalled `find_interception` and `contact_velocity` were removed in 7a. |
+| Take a whole action forecast in a native call | Preserve action legality, first-contact order, the selected receiver, and observation of individual previews. The shared-clock tests cover the combined pursuit and live trace, including the observer. |
+| Keep match intelligence and statistical reporting in Python | Contact, running, catching and pursuit use the existing mechanics. The bounded full-body run still has its original stop conditions. Match flow, decision redesign and the remaining Python action selection are deferred. |
+| Skip SIMD and in-match threading for this work | The planner savings were available by removing repeated calls and objects. Parallel play could change contact order or add synchronization cost. There is no valid four-core measurement here. |
 
 
 ## Running the checks

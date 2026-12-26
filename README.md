@@ -60,7 +60,7 @@ Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, 
 
 ## Good to know
 
-- `match()` plays a 90-minute statistical match. The physical match entry point (`physical_pass_limit=`) runs a bounded passage in `match/bounded.py`. The connected body is off by default.
+- `match()` plays a 90-minute statistical match. The physical match entry point (`physical_pass_limit=`) runs a bounded passage in `match/bounded.py`. The connected body is off by default. The bounded run can stop at a recovery horizon, so the migration benchmark covers passages. See [the validation results](docs/superpowers/plans/2026-12-23-cpp-migration.md#phase-8-whole-engine-validation-26-december-2026).
 - What the steps of a match share is in `match/state.py`, grouped by how long it lasts: `self.dice`, `self.record` and `self.shadow` for the whole match, `self.attack` for one attack, and a `chain`, `shot` or `run` handed from step to step. Teams, tactics and positions start in `match/setup.py`.
 - An attack, chain, shot or run is made afresh each time and has no defaults. An `AttributeError` on one means a step read something no step had set yet.
 - `self.attacking` and `self.defending` are side numbers: 0 home, 1 away.
