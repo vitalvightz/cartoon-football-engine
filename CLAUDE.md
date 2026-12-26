@@ -4,6 +4,8 @@ A football simulation that will become a game. The goal is realistic football, n
 
 ## How to work
 
+- Use [docs/MASTER_ROADMAP.md](docs/MASTER_ROADMAP.md) for shared sequencing and persistent status; read its current snapshot and relevant phase when starting roadmap work, then follow its maintenance rules after material changes.
+
 - Before a change, say what "done" looks like from a TV broadcast camera.
 - One behaviour per branch. Independent systems may be developed in parallel; merge work before building on it.
 - Hard biomechanics may take several attempts; learn from each and don't repeat a failed one. After about 40 minutes on one problem, say what was tried, what is left and whether it is worth it.
