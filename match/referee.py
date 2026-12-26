@@ -34,8 +34,7 @@ class Referee:
             self.record.aerials.append(dict(minute=self.minute,winner=victim,loser=marker,context='aerial foul'))
         contact_x=self.ball_state.position[0] if i==0 else 105-self.ball_state.position[0]
         contact_y=self.ball_state.position[1]
-        distance=math.hypot(105-contact_x,contact_y-34)
-        restart='indirect_free_kick' if kind=='obstruction' else 'penalty' if contact_x>=88.5 and abs(contact_y-34)<=20.16 else 'direct_free_kick' if distance<=28 and abs(contact_y-34)<=15 and self.dice.detail.random()<self.eff(victim,'decision')/100 else 'free_kick'
+        restart='indirect_free_kick' if kind=='obstruction' else 'penalty' if contact_x>=88.5 and abs(contact_y-34)<=20.16 else 'free_kick'
         severity=self.dice.detail.random()+.025*aggression+.025*(1-self.eff(marker,'decision')/100)-(.10+.10*q['professionalism']/20)*(booked and not meant)
         straight=severity>1.022
         caution=kind in ('tactical trip','holding','shirt pull','obstruction','deliberate handball') and self.transition==i or severity>1-.21*self.referee or (st['fouls']>=3 and self.dice.detail.random()<.12*self.referee*(.25 if booked else 1))
