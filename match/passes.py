@@ -40,7 +40,9 @@ class Passes:
 
     def record_pass(self,k,receiver,kind,complete,stage,origin=None,*,physical_end=None,intended=None,restart=None):
         e=dict(minute=self.minute,team=self.sides[self.attacking],player=self.player(k)['name'],recipient=self.player(receiver)['name'] if receiver else None,technique=kind,completed=complete,stage=stage)
-        restart = restart or (self.attack.set_piece if stage in ('cross','progression','chance_creation') else None)
+        restart = restart or (self.attack.set_piece if stage in ('cross','progression','chance_creation') and not getattr(self.attack, 'restart_pass_recorded', False) else None)
+        if restart or kind=='throw_in':
+            self.attack.restart_pass_recorded=True
         if restart or kind=='throw_in':
             e['wyscout_event_name']='Free Kick'
             e['restart_type']=restart or 'throw_in'
