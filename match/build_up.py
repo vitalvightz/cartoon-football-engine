@@ -139,26 +139,55 @@ class BuildUp:
         move=self.dice.moves.choices(['burst','knock_and_run','body_feint','stepover','nutmeg','roulette','drag_back','elastico','rainbow_flick'],[pace/4,pace/6,technique/4,technique/7*(1+self.has(chain.carrier,'flair')),2,1,5,.5,.08])[0]
         skill=pace if move in ('burst','knock_and_run') else technique
         kind=self.tackle_type(opponent,chain.carrier)
-        physical=self.shadow_ground(chain.carrier,opponent,kind,move)
         if kind=='contain':
-            self.ground_duel(opponent,chain.carrier,kind,'contained',physical); return 'continue'
-        won=self.dice.moves.random()<clamp(.53-self.tackle_adjust(opponent,chain.carrier,kind)+(skill-self.eff(opponent,'defend'))/180-.05*chain.pressure-{'nutmeg':.08,'roulette':.07,'elastico':.12,'rainbow_flick':.22}.get(move,0),.15,.85)
-        outcome='beaten defender' if won else self.dice.moves.choices(['dispossessed','heavy touch','forced backwards'],[65,15,20])[0]
-        if (outcome in ('dispossessed','loose ball retained') or outcome=='beaten defender') and self.challenge_foul(opponent,chain.carrier,kind,self.attacking,self.defending): return 'break'
-        self.stats[chain.carrier]['dribbles']+=1; self.stats[chain.carrier]['dribble_'+move]+=1; self.stats[chain.carrier]['dribbles_completed']+=int(won)
+            self.ground_duel(opponent,chain.carrier,kind,'contained')
+            return 'continue'
+        from dataclasses import replace
+        import ball as ball_logic
+        from physics import PhysicalFrame, trace_ground_duel
+        self.advance_shadow(self.clock,observe=False)
         carrier=chain.carrier
-        out=False
-        if outcome=='dispossessed':
-            out,recover,winner=self.tackle_recovery(opponent,chain.carrier,kind)
-            outcome='dispossessed' if recover else 'loose ball retained'
-            if not out and not recover: chain.carrier=winner; self.holder=winner
-        self.ground_duel(opponent,carrier,kind,{'dispossessed':'won','loose ball retained':'lost','beaten defender':'missed','forced backwards':'contained','heavy touch':'miscontrol'}[outcome],physical,recovery_player=winner if outcome in ('dispossessed','loose ball retained') else None)
-        self.record.dribbles.append(dict(time_s=self.clock,action_order=len(self.record.passes)+len(self.record.dribbles)+len(self.record.shots),minute=self.minute,player=carrier,defender=opponent,technique=move,completed=won,zone=self.lane(carrier),outcome=outcome,start_xy=start_xy,end_xy=list(self.ball_state.position[:2]),team=self.sides[self.attacking]))
-        if physical is not None: self.record.dribbles[-1]['contact_shadow']=physical
-        if out: return 'break'
-        if outcome=='dispossessed' or outcome=='heavy touch' and self.dice.moves.random()<.65:
-            self.record.turnovers[self.attacking].append((self.minute,self.lane(chain.carrier))); attack.next_side=self.defending; return 'break'
-        return 'continue'
+        sign=1 if self.attacking==0 else -1
+        position=self.physical_states[carrier].position
+        target=(clamp(position[0]+(8 if move=='knock_and_run' else 4)*sign,.1,104.9),position[1])
+        initial=replace(self.ball_state,ticks=0,tick_fraction=1.)
+        surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
+        final,players,result=trace_ground_duel(initial,dict(self.physical_states),carrier,opponent,target=target,
+            technique=kind,quality={carrier:self.eff(carrier,'dribbling')/100,opponent:self.eff(opponent,'defend')/100},
+            delays={k:self.cue(k)[0] for k in (carrier,opponent)},limits=self.limits,time_origin=self.clock,
+            mass_bound='mid_mass',surface=surface,stability={k:self.stability(k) for k in (carrier,opponent)},
+            controlled_start=True)
+        terminal=result['terminal']
+        if result['controlled_by'] is not None:
+            terminal=dict(kind='controlled',player=result['controlled_by'],time=final.elapsed,position=final.position)
+        if terminal is None:
+            final,players,recovery=self.shadow_recovery(final,players,'mid_mass',self.attacking,surface,authority=True,previous_touch=result['last_touch'] or carrier)
+            terminal=recovery['terminal']
+        frame=PhysicalFrame.from_trace(initial,final,self.physical_states,players,terminal,time_origin=self.clock,
+            last_touch=result['last_touch'] or carrier,teams={k:t for t in (0,1) for k in self.line[t] if k in players})
+        self.commit_physical_frame(frame)
+        retained=frame.holder in self.line[self.attacking]
+        won=retained and (self.physical_states[carrier].position[0]-self.physical_states[opponent].position[0])*sign>0
+        outcome='beaten defender' if won else 'dispossessed' if frame.holder in self.line[self.defending] else 'forced backwards' if retained else 'heavy touch'
+        self.stats[carrier]['dribbles']+=1
+        self.stats[carrier]['dribble_'+move]+=1
+        self.stats[carrier]['dribbles_completed']+=int(won)
+        self.ground_duel(opponent,carrier,kind,'won' if frame.holder in self.line[self.defending] else 'lost' if retained else 'unresolved',recovery_player=frame.holder)
+        self.record.dribbles.append(dict(time_s=self.clock,action_order=len(self.record.passes)+len(self.record.dribbles)+len(self.record.shots),
+            minute=self.minute,player=carrier,defender=opponent,technique=move,completed=won,zone=self.lane(carrier),
+            outcome=outcome,start_xy=start_xy,end_xy=list(self.ball_state.position[:2]),team=self.sides[self.attacking]))
+        if frame.restart:
+            self.award(*frame.restart,'physical dribble')
+            return 'break'
+        if frame.holder in self.line[self.defending]:
+            self.record.turnovers[self.attacking].append((self.minute,self.lane(carrier)))
+            attack.next_side=self.defending
+            return 'break'
+        if retained:
+            chain.carrier=frame.holder
+            return 'continue'
+        attack.next_side=None
+        return 'break'
 
     def press_carrier(self,chain):
         """The nearest defender challenges before the pass."""
