@@ -205,9 +205,18 @@ int movement_advance_many(const Player &p, double start, const double *times, in
     return FINE;
 }
 
-void movement_pushed(const Player &p, const Push *pushes, int many, double time, double dt, const Caught *caught, int legs, Player &out) { out = p; push(out, pushes, many, time, dt, caught, legs); }
-void movement_fall(const Player &p, double x, double y, double time, double over, Player &out) { out = p; fall(out, {x, y}, time, over); }
-void movement_throw_arms(const Player &p, double start, double end, Player &out) { out = p; throw_arms(p, out, start, end); }
+int movement_pushed(const Player &p, const Push *pushes, int many, double time, double dt, const Caught *caught, int legs, Player &out)
+{
+    return after(p, out, [&](Player &q) { push(q, pushes, many, time, dt, caught, legs); });
+}
+int movement_fall(const Player &p, double x, double y, double time, double over, Player &out)
+{
+    return after(p, out, [&](Player &q) { fall(q, {x, y}, time, over); });
+}
+int movement_throw_arms(const Player &p, double start, double end, Player &out)
+{
+    return after(p, out, [&](Player &q) { throw_arms(p, q, start, end); });
+}
 
 double movement_imbalance(const Player &p) { return imbalance(p); }
 double movement_balance_limit(const Player &p, double x, double y) { const Moment m = here(p); return balance_limit(p, p.strides() ? &m : nullptr, {x, y}); }
