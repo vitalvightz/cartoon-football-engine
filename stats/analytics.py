@@ -31,6 +31,8 @@ def analyse(report, positions, prediction, grid):
     for p in values:
         shot = shots[p['action_order']]
         key = shot['team'] + '/' + shot['player']
+        if shot.get('keeper_id') in players and shot.get('keeper_xg_counted') is True:
+            players[shot['keeper_id']]['xg_faced'] += p['xg']
         for row in (players[key], teams[shot['team']]):
             row['xg'] += p['xg']
             row['shots_predicted'] += 1
@@ -43,6 +45,14 @@ def analyse(report, positions, prediction, grid):
         for row in rows.values():
             for field in ('xg', 'xg_assisted', 'xt_created', 'xt_reduced', 'xt_net', 'xt_actions', 'shots', 'shots_predicted'):
                 row.setdefault(field, 0)
+    # Only replace keeper expectation when every shot has explicit attribution.
+    if all('keeper_xg_counted' in shot for shot in shots.values()) and len(values) == len(shots):
+        for key, row in players.items():
+            if positions.get(key) == 'GK':
+                row.setdefault('xg_faced', 0)
+    else:
+        for row in players.values():
+            row.pop('xg_faced', None)
     complete = (len(values) == len(shots) and threat['skipped'] == 0 and not any(
         report['shot_events'][i].get('type') not in ('penalty', 'direct_free_kick')
         for i in assisted['skipped']))
@@ -87,14 +97,16 @@ def season_totals(history):
         coverage[a.get('status', 'not_run')] += 1
         if a.get('status') not in ('complete', 'partial'):
             continue
-        key = a['model'] + ':' + a['grid_sha256']
-        group = groups.setdefault(key, dict(model=a['model'], grid_sha256=a['grid_sha256'], matches=0,
+        method = a.get('ratings', {}).get('method', 'none')
+        key = (a['model'], a['grid_sha256'], method)
+        group = groups.setdefault(key, dict(model=a['model'], grid_sha256=a['grid_sha256'], matches=0, rating_method=method,
                                             partial_matches=0, players={}, teams={}))
         group['matches'] += 1
         group['partial_matches'] += a['status'] == 'partial'
         for player, rating in a.get('ratings', {}).get('players', {}).items():
             row = group['players'].setdefault(player, Counter())
-            row.update(rating_sum=rating['rating'], rated_apps=1)
+            if 'rating' in rating:
+                row.update(rating_sum=rating['rating'], rated_apps=1)
             if 'percentile' in rating:
                 row.update(percentile_sum=rating['percentile'], percentile_apps=1)
         for field in ('players', 'teams'):
