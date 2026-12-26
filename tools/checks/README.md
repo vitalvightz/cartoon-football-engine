@@ -17,3 +17,16 @@ Working scripts behind the figures in `docs/PHYSICS_AUTHORITY_AUDIT.md` and `doc
 | `onematch.py . 1` | the statistical match with the body module off | `[1, 1] 3ef1ba38dd35` (same after merging `Mainn`) |
 
 The rest are shared set-up. Drawings: `tools/viz/draw.py`.
+
+## Test and benchmark efficiency
+
+Use these for diagnosis, not to waive the standards in `docs/TESTING_STANDARD.md`.
+Existing equivalence, migration, physics and CI checks remain in place.
+
+- First pass: `python -m tools.checks.affected Mainn` suggests topic tests from changes (including the working tree). Shared helpers, native C++, unknown paths and package initializers fall back to full discovery. This is a conservative topic map, not a proof of dependencies; run full discovery and relevant integration checks before merging.
+- Strict test report: `python -m tools.checks.test_report run --out /tmp/after.json`. Append test module names for a targeted report. It buffers routine test output, prints failures and counts, and exits nonzero for failures/errors/unexpected successes. JSON includes test IDs, failure signatures, skips, commit, scope and environment.
+- Baseline: run the same command on the exact clean base checkout, using the same tool version and environment, with `--out /tmp/before.json`. For a pre-upgrade base, copy the candidate report script outside both checkouts and run it from the base root as `PYTHONPATH="$PWD" python /tmp/test_report.py run --out /tmp/before.json`; this keeps the base clean. After running on a clean candidate, use `python -m tools.checks.test_report compare /tmp/before.json /tmp/after.json --base-sha BASE_COMMIT`. Same test and assertion signature = baseline; changed signature = new/changed. Missing tests, new skips and expected failures are flagged. An unchanged failure is still a failure. A signature is diagnostic evidence, not proof of an identical root cause.
+- CI saves unit-test JSON even on failure. On a PR it attempts to retrieve the exact base commit's push artifact, never a nearby commit. Missing, expired or incompatible reports are explicitly unclassified; they do not green-light a failing suite. Historical failures are documented in the testing standard and migration report; do not treat them as a current allowlist.
+- Detailed benchmark `run --out /tmp/result.json` retains the existing JSON list and includes commit, clean/dirty status, environment, seed, scenario, action limit and workers. Save files outside the checkout. Compare clean, matched workloads with `python -m benchmarks.benchmark_detailed compare /tmp/before.json /tmp/after.json --base-sha BASE_COMMIT`. Each argument can instead be an extracted artifact directory containing `result.json` shards. The comparison reports changed runs and outcome-count deltas, ignores noisy timings and does not invent pass/fail thresholds. Older reports still work with `summary` but cannot be verified for paired comparison without provenance.
+
+The existing full CI suite, physical smoke, detailed benchmark matrix and sandbox remain independent gates. Ground kinematics also runs on native source changes.

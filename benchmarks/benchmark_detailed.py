@@ -7,7 +7,9 @@ Every run asserts physical invariants (finite states, monotonic clock). Outcomes
 are classified from what physics produced; nothing here feeds back into play.
 """
 import argparse, json, math, os, random, sys, time
+from tools.checks.test_report import provenance
 from collections import Counter, defaultdict
+from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor
 
 SCENARIOS = ('deep_build_up', 'midfield_possession', 'high_press', 'attacking_third', 'box_possession')
@@ -85,23 +87,81 @@ def summary(runs):
     return '\n'.join(lines)
 
 
+def read_runs(path):
+    path = Path(path)
+    files = sorted(path.rglob('result.json')) if path.is_dir() else [path]
+    return [run for file in files for run in json.loads(file.read_text())]
+
+
+def paired_changes(before, after, base_sha):
+    """Compare only like-for-like workloads; differences are evidence, not tolerances."""
+    def indexed(runs):
+        if not runs:
+            raise ValueError('Empty benchmark')
+        indexed = {}
+        for run in runs:
+            meta = run['provenance']
+            if meta['dirty']:
+                raise ValueError('Dirty benchmark checkout')
+            key = (run['scenario'], run['seed'], run['actions_limit'])
+            if key in indexed:
+                raise ValueError('Duplicate benchmark configuration')
+            indexed[key] = run
+        if len({(r['provenance']['commit'], tuple(r['provenance']['environment']))
+                for r in runs}) != 1:
+            raise ValueError('Mixed commits or environments in benchmark')
+        return indexed
+    old, new = indexed(before), indexed(after)
+    if (before[0]['provenance']['commit'] != base_sha or
+        before[0]['provenance']['environment'] != after[0]['provenance']['environment'] or
+        old.keys() != new.keys()):
+        raise ValueError('Expected base commit, environment or benchmark configurations differ')
+    lines = []
+    for key in sorted(old):
+        a, b = old[key], new[key]
+        if (a['stop'], a['records']) != (b['stop'], b['records']):
+            def outcomes(run):
+                return Counter((r['action'], r['outcome']) for r in run['records'])
+            aa, bb = outcomes(a), outcomes(b)
+            delta = ', '.join(f'{action}/{outcome}: {bb[action, outcome]-aa[action, outcome]:+d}'
+                              for action, outcome in sorted(aa.keys() | bb.keys(), key=str)
+                              if aa[action, outcome] != bb[action, outcome])
+            lines.append(f'{key}: stop {a["stop"]} -> {b["stop"]}; ' +
+                         (delta or 'same outcome counts; other record fields changed'))
+    return f'{len(lines)}/{len(old)} paired runs changed\n' + '\n'.join(lines)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('mode', choices=('run', 'summary'))
+    parser.add_argument('mode', choices=('run', 'summary', 'compare'))
     parser.add_argument('files', nargs='*')
     parser.add_argument('--scenarios', default='all')
     parser.add_argument('--seeds', default='0-5')
     parser.add_argument('--actions', type=int, default=8)
     parser.add_argument('--workers', type=int, default=os.cpu_count())
     parser.add_argument('--out')
+    parser.add_argument('--base-sha')
     args = parser.parse_args()
     if args.mode == 'summary':
         print(summary([run for path in args.files for run in json.load(open(path))]))
         sys.exit()
+    if args.mode == 'compare':
+        if len(args.files) != 2 or not args.base_sha:
+            parser.error('compare requires BEFORE AFTER --base-sha SHA')
+        try:
+            before, after = [read_runs(path) for path in args.files]
+            print(paired_changes(before, after, args.base_sha))
+        except (ValueError, KeyError) as error:
+            parser.error(str(error))
+        sys.exit()
+    info = provenance() if args.out else None
     chosen = SCENARIOS if args.scenarios == 'all' else args.scenarios.split(',')
     jobs = [(s, n, args.actions) for s in chosen for n in seeds(args.seeds)]
     with ProcessPoolExecutor(args.workers) as pool:
         runs = list(pool.map(sequence, jobs))
     assert all(run['records'] for run in runs)
-    if args.out: json.dump(runs, open(args.out, 'w'))
+    if args.out:
+        for run in runs:
+            run.update(provenance=info, actions_limit=args.actions, workers=args.workers)
+        json.dump(runs, open(args.out, 'w'))
     print(summary(runs))
