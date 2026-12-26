@@ -3,7 +3,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from stats.playerank import WEIGHTS, contribution
+from stats.playerank import WEIGHTS
 from stats.playerank_xg import shot_xg
 from stats.xt import _value
 
@@ -14,8 +14,11 @@ _ROLES = {p: r for r, positions in (
     ("Forward", ("ST", "CF", "LW", "RW"))) for p in positions}
 
 
-def playerank_report(report):
+def playerank_report(report, model="V7c"):
     """Partial contributions, not full model scores or calibrated ratings."""
+    if model not in ("V7c", "V8"):
+        raise ValueError("Unknown rating model")
+    weights = WEIGHTS if model == "V7c" else json.loads(Path(__file__).with_name("playerank_v8.json").read_text())["weights"]
     features = {k: Counter() for k in report["stats"]}
     audit = Counter()
 
@@ -190,8 +193,15 @@ def playerank_report(report):
 
     for e in report.get("restart_events", ()):
         audit["restart_record_" + str(e.get("type", "unknown"))] += 1
-    return dict(model="V7c", partial=True, audit=dict(audit),
-                players={k: dict(features={f: v for f, v in row.items() if f in WEIGHTS},
-                                 contribution=contribution({f: v for f, v in row.items() if f in WEIGHTS}) if row else None,
+    if model == "V8":
+        for k, stats in report["stats"].items():
+            features[k]["Goal"] = stats.get("goals", 0)
+            features[k]["Assist"] = stats.get("assists", 0)
+        for i, value in shot_values.items():
+            if shots[i].get("outcome") in ("saved", "blocked", "wide", "over", "woodwork", "mishit", "goal_line_block"):
+                features[actor(shots[i])]["Missed xG"] += value
+    return dict(model=model, partial=True, audit=dict(audit),
+                players={k: dict(features={f: v for f, v in row.items() if f in weights},
+                                 contribution=sum(weights[f] * v for f, v in row.items() if f in weights) if any(row.values()) else None,
                                  existing_rating=report.get("ratings", {}).get(k))
                          for k, row in features.items()})
