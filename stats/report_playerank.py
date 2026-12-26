@@ -73,8 +73,8 @@ def playerank_report(report):
         technique = e.get("technique")
         stage = e.get("stage")
         explicit = e.get("wyscout_event_name")
-        open_pass = explicit == "Pass" or (explicit is None and
-                    stage in ("build_up", "cross", "progression", "chance_creation") and technique != "throw_in")
+        open_pass = not e.get("restart_type") and technique != "throw_in" and (explicit == "Pass" or (explicit is None and
+                    stage in ("build_up", "cross", "progression", "chance_creation") and technique != "throw_in"))
         subtype = subtypes.get(technique) if open_pass else None
         restart = {"goal_kick": "Goal kick", "corner": "Corner",
                    "indirect_free_kick": "Free kick cross", "throw_in": "Throw in"}.get(e.get("restart_type"))
