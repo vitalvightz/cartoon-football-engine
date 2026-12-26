@@ -3,6 +3,31 @@
 
 V2 clamp_target(V2 point) { return {std::clamp(point.x, 0., 105.), std::clamp(point.y, 0., 68.)}; }
 
+// The steering forecast examines the same poses as movement_advance_many,
+// with the ball sampled on its own clock. It only needs a yes or no.
+extern "C" int physics_runs_into(const Player &p, const Limits &limits, double start, const double *times, const V3 *points,
+                                int many, bool connected, int &hit)
+{
+    static thread_local std::vector<Player> players;
+    players.resize(many);
+    if (const int trouble = movement_advance_many(p, start, times, many, limits, players.data())) return trouble;
+    Body body; hit = 0;
+    try {
+        for (int i = 0; i < many; i++) {
+            pose(body, players[i], times[i], true, connected, false);
+            for (int j = 0; j < body.many; j++) {
+                const Rod &r = body.rod[j];
+                const double s = connected ? along_bone(points[i], r.centre, r.axis, r.taper) : 0;
+                const double room = apart(points[i], r.at(s))-r.thick(s);
+                // Near tangency, keep Python's math.dist rounding and strict comparison.
+                if (std::abs(room-BALL_RADIUS) <= 1e-12) { hit = -1; return FINE; }
+                if (room < BALL_RADIUS) { hit = 1; return FINE; }
+            }
+        }
+    } catch (Trouble trouble) { return trouble; }
+    return FINE;
+}
+
 void target(Player &p, V2 xy, double facing, double time, double delay, bool yields)
 {
     const Intent &old = given(p.pending.ready_at) ? p.pending : p.active;
