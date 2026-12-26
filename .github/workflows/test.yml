@@ -10,12 +10,15 @@ concurrency:
   cancel-in-progress: true
 jobs:
   unit-tests:
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: python -m pip install xgboost
       - run: python -m compileall -q .
-      - run: python -m unittest discover -s tests -t .
+      - run: python -m tools.checks.test_report run --out "$RUNNER_TEMP/test-report.json"
       - name: Physics smoke
         run: |
           python - <<'PY'
@@ -47,6 +50,47 @@ jobs:
           assert 0<vx<5
           print('Physics smoke tests passed')
           PY
+
+      - name: Save test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-report
+          path: ${{ runner.temp }}/test-report.json
+          if-no-files-found: warn
+      - name: Compare exact PR base (when a matching report exists)
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ ! -f "$RUNNER_TEMP/test-report.json" ]; then
+            echo "No candidate report" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/test-base"
+          if ! runs=$(gh run list --workflow test.yml --event push --commit "$BASE_SHA" --limit 10 --json databaseId,status --jq '.[] | select(.status == "completed") | .databaseId'); then
+            echo "Baseline lookup unavailable; no failures classified" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          for run in $runs; do
+            if gh run download "$run" -n unit-test-report -D "$RUNNER_TEMP/test-base"; then
+              break
+            fi
+          done
+          if [ -f "$RUNNER_TEMP/test-base/test-report.json" ]; then
+            status=0
+            python -m tools.checks.test_report compare "$RUNNER_TEMP/test-base/test-report.json" "$RUNNER_TEMP/test-report.json" --base-sha "$BASE_SHA" > "$RUNNER_TEMP/comparison.txt" 2>&1 || status=$?
+            cat "$RUNNER_TEMP/comparison.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+            # An incompatible report is not evidence; the independent unit-test gate stays strict.
+            if [ "$status" -eq 2 ]; then
+              echo "Baseline incompatible; no failures classified." >> "$GITHUB_STEP_SUMMARY"
+            else
+              exit "$status"
+            fi
+          else
+            echo "No report for the exact base commit; run remains strict and failures unclassified." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   detailed-smoke:
     runs-on: ubuntu-latest
