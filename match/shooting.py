@@ -19,10 +19,13 @@ class Shooting:
         if attack.delivery and not attack.set_piece: shot.quality=clamp(shot.quality*{'through_ball':1.55,'cutback':1.40,'backheel':1.08,'early_cross':.9}.get(attack.delivery['technique'],1),.015,.65)
         if attack.set_piece: shot.quality={'penalty':.76,'direct_free_kick':.065,'corner':.105,'indirect_free_kick':.13}[attack.set_piece]
         if attack.set_piece is None and self.has(attack.shooter,'longshot') and self.dice.match.random()<.35: shot.quality*=.55
-        # Technique is chosen before resolution; cross represents an aerial delivery.
+        # A completed cross may already have been controlled on the ground.
+        # Only use a header at a solver-confirmed head contact, not a delivery label.
         shot.flair=1+self.has(attack.shooter,'flair')
-        if attack.cross and attack.aerial and self.ball_state.position[2]>ball_logic.BALL_RADIUS:
-            shot.technique=self.dice.shots.choices(['header','diving_header','volley','half_volley','overhead_kick'],[75+self.eff(attack.shooter,'aerial')/10,2,12,10,shot.flair])[0]
+        contact=(attack.delivery.get('contact_shadow',{}).get('terminal') or {}) if attack.cross and attack.delivery else {}
+        if (contact.get('player')==attack.shooter and contact.get('action')=='header'
+                and tuple(contact['position'])==tuple(self.ball_state.position)):
+            shot.technique='header'
         elif attack.set_piece=='penalty':
             shot.technique=self.dice.shots.choices(['placed','power','panenka'],[65,34,shot.flair])[0]
         elif attack.set_piece=='direct_free_kick':
