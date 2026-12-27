@@ -1,0 +1,3172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Football Physics Sandbox — Engine Laboratory</title>
+<style>
+:root {
+  --bg-0: #0c1017;
+  --bg-1: #131923;
+  --bg-2: #1b2331;
+  --bg-3: #242f42;
+  --border: #2e3b52;
+  --border-hi: #4a6084;
+  --text: #eef3fa;
+  --muted: #98a7be;
+  --accent: #3b82f6;
+  --accent-hi: #60a5fa;
+  --green: #10b981;
+  --amber: #f59e0b;
+  --danger: #ef4444;
+  --red-p: #f05252;
+  --blue-p: #4da1ff;
+  --green-p: #34d399;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  background: var(--bg-0); color: var(--text);
+  font: 13px/1.4 var(--font); overflow: hidden;
+  user-select: none;
+}
+input, select, button, textarea { font: inherit; color: inherit; }
+button {
+  cursor: pointer; border: 1px solid var(--border);
+  background: var(--bg-2); color: var(--text);
+  border-radius: 6px; padding: 5px 10px;
+  transition: background 0.12s, border-color 0.12s;
+}
+button:hover:not(:disabled) { background: var(--bg-3); border-color: var(--border-hi); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.primary { background: #1d6feb; border-color: #3b82f6; font-weight: 600; }
+button.primary:hover:not(:disabled) { background: #2563eb; }
+button.green { background: #0d8a5f; border-color: #10b981; font-weight: 600; }
+button.green:hover:not(:disabled) { background: #059669; }
+button.danger { background: #991b1b; border-color: #ef4444; }
+button.active, .seg button.active {
+  background: #1e3a6e; border-color: var(--accent-hi); color: #fff; font-weight: 600;
+}
+select, input[type="number"], input[type="text"], input[type="search"] {
+  background: var(--bg-1); border: 1px solid var(--border);
+  border-radius: 5px; padding: 4px 7px; color: var(--text);
+  min-width: 0;
+}
+select:focus, input:focus { outline: 1px solid var(--accent-hi); border-color: var(--accent-hi); }
+input[type="range"] {
+  accent-color: var(--accent-hi); width: 100%; margin: 0; cursor: pointer;
+}
+
+/* App Shell */
+#appShell {
+  display: flex; flex-direction: column;
+  width: 100vw; height: 100vh; background: var(--bg-0);
+}
+#appShell:fullscreen { width: 100vw; height: 100vh; }
+
+/* Top Bar */
+.topbar {
+  display: flex; align-items: center; gap: 8px;
+  height: 44px; padding: 0 12px;
+  background: var(--bg-1); border-bottom: 1px solid var(--border);
+  flex-shrink: 0; z-index: 20; overflow: hidden;
+}
+.topbar button { white-space: nowrap; flex-shrink: 0; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.brand .badge {
+  font-size: 11px; font-weight: 600; padding: 2px 7px;
+  border-radius: 999px; background: var(--bg-3); color: var(--accent-hi);
+}
+.topbar-spacer { flex: 1; min-width: 8px; }
+.status-inline {
+  font-size: 12px; color: var(--muted); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; max-width: 340px;
+}
+
+/* Main Workspace Split */
+.workspace {
+  display: flex; flex: 1; min-height: 0; position: relative;
+}
+.side-panel {
+  display: flex; flex-direction: column;
+  background: var(--bg-1); overflow-y: auto; overflow-x: hidden;
+  flex-shrink: 0;
+}
+.side-panel.left { width: 336px; border-right: 1px solid var(--border); }
+.side-panel.right { width: 352px; border-left: 1px solid var(--border); }
+.side-panel.collapsed { display: none !important; }
+
+/* Collapsible Sections */
+details.sec {
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-1);
+}
+details.sec > summary {
+  list-style: none; cursor: pointer;
+  padding: 9px 12px; font-weight: 650; font-size: 12.5px;
+  letter-spacing: 0.01em; background: var(--bg-2);
+  display: flex; align-items: center; justify-content: space-between;
+}
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec > summary::after { content: "▾"; color: var(--muted); font-size: 12px; }
+details.sec:not([open]) > summary::after { content: "▸"; }
+.sec-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+
+/* Control Rows */
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+.seg { display: flex; gap: 4px; }
+.seg button { flex: 1; padding: 5px 6px; font-size: 12px; }
+.field-row {
+  display: grid; grid-template-columns: minmax(105px, 1.1fr) minmax(80px, 1.3fr) 64px;
+  align-items: center; gap: 7px;
+}
+.field-row label { color: #d5deec; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.field-row input[type="number"] {
+  width: 60px; text-align: right; font-family: var(--mono); font-size: 12px; padding: 3px 6px;
+  -moz-appearance: textfield; appearance: textfield;
+}
+.field-row input[type="number"]::-webkit-outer-spin-button,
+.field-row input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none; margin: 0;
+}
+.select-row {
+  display: grid; grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center; gap: 7px;
+}
+.select-row label { color: #d5deec; font-size: 12px; }
+.check-row { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #d5deec; cursor: pointer; }
+.hint { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+.subhead {
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--muted); margin-top: 4px;
+  padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06);
+}
+
+/* Player Tabs */
+.ptabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.ptab { font-weight: 650; padding: 6px 4px; border-width: 1.5px; }
+.ptab[data-slot="a"].active { background: rgba(240,82,82,0.2); border-color: var(--red-p); color: #ffb4b4; }
+.ptab[data-slot="b"].active { background: rgba(77,161,255,0.2); border-color: var(--blue-p); color: #b8dbff; }
+.ptab[data-slot="c"].active { background: rgba(52,211,153,0.2); border-color: var(--green-p); color: #a7f3d0; }
+
+/* 2D Pitch Canvas */
+.pitch-wrap {
+  background: #102019; border: 1px solid var(--border);
+  border-radius: 8px; overflow: hidden; position: relative;
+}
+#pitch2d { display: block; width: 100%; height: 265px; cursor: grab; touch-action: none; }
+#pitch2d:active { cursor: grabbing; }
+.pitch-legend {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px;
+  padding: 5px 8px; background: rgba(12,16,23,0.85); font-size: 11px; color: var(--muted);
+  border-top: 1px solid var(--border); font-family: var(--mono);
+}
+
+/* Center 3D Viewport */
+.viewport-area {
+  flex: 1; min-width: 0; overflow: hidden; display: flex; flex-direction: column;
+  position: relative; background: #0d1520;
+}
+.canvas-stage {
+  flex: 1; min-height: 0; position: relative; display: flex;
+}
+.view-pane {
+  flex: 1; min-width: 0; height: 100%; position: relative; overflow: hidden;
+}
+.view-pane + .view-pane { border-left: 2px solid var(--border-hi); }
+.view-pane canvas { display: block; width: 100%; height: 100%; outline: none; }
+.pane-tag {
+  position: absolute; bottom: 10px; left: 10px;
+  background: rgba(12, 16, 23, 0.85); border: 1px solid var(--border);
+  border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 600;
+  pointer-events: none; z-index: 5;
+}
+
+/* Docked Camera & Overlay Bar (never overlaps 3D HUD!) */
+.hud-cam {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+  padding: 5px 10px; background: var(--bg-1);
+  border-bottom: 1px solid var(--border); flex-shrink: 0; z-index: 9;
+}
+.hud-live {
+  position: absolute; top: 10px; left: 10px; z-index: 8;
+  background: rgba(12, 16, 23, 0.80); backdrop-filter: blur(6px);
+  border: 1px solid rgba(74, 96, 132, 0.45); border-radius: 8px;
+  padding: 6px 10px; font-family: var(--mono); font-size: 11.5px;
+  line-height: 1.45; pointer-events: none; max-width: calc(100% - 20px);
+}
+.hud-box {
+  display: flex; align-items: center; gap: 3px;
+  background: var(--bg-2); border: 1px solid var(--border);
+  border-radius: 6px; padding: 2px 5px;
+}
+.hud-box span { font-size: 11px; color: var(--muted); padding: 0 2px; white-space: nowrap; }
+.hud-box button, .hud-box select { padding: 2px 6px; font-size: 11.5px; height: 24px; white-space: nowrap; }
+
+/* Progress Overlay Banner */
+.progress-toast {
+  position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%);
+  z-index: 15; background: rgba(19, 25, 35, 0.95);
+  border: 1px solid var(--accent-hi); border-radius: 9px;
+  padding: 8px 14px; display: flex; align-items: center; gap: 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.45); min-width: 320px;
+}
+.progress-toast[hidden] { display: none !important; }
+.pbar-wrap { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.pbar-track { height: 6px; background: var(--bg-3); border-radius: 4px; overflow: hidden; }
+.pbar-fill { height: 100%; background: var(--accent-hi); width: 0%; transition: width 0.1s; }
+
+/* Bottom Playback Timeline Bar */
+.playback-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 6px 10px; background: var(--bg-1);
+  border-top: 1px solid var(--border); flex-shrink: 0; z-index: 10;
+}
+.playback-bar button { white-space: nowrap; flex-shrink: 0; padding: 4px 8px; font-size: 12px; }
+.timeline-wrap { flex: 1 1 170px; display: flex; align-items: center; gap: 6px; min-width: 150px; }
+#scrubber { flex: 1; min-width: 70px; }
+.time-readout { font-family: var(--mono); font-size: 11.5px; white-space: nowrap; text-align: right; }
+
+/* Telemetry & Charts */
+.chart-wrap {
+  background: var(--bg-0); border: 1px solid var(--border);
+  border-radius: 7px; padding: 4px; position: relative;
+}
+#telemetryChart { display: block; width: 100%; height: 175px; cursor: crosshair; }
+.metric-table {
+  width: 100%; border-collapse: collapse; font-size: 11.5px;
+}
+.metric-table th, .metric-table td {
+  padding: 4px 5px; border-bottom: 1px solid rgba(255,255,255,0.06);
+  text-align: right; font-family: var(--mono);
+}
+.metric-table th:first-child, .metric-table td:first-child {
+  text-align: left; font-family: var(--font); color: #cfd9e8;
+}
+.metric-table thead th { color: var(--muted); font-weight: 600; font-size: 11px; }
+.delta-pos { color: #34d399; }
+.delta-neg { color: #f87171; }
+.pill-warn {
+  display: inline-block; padding: 1px 6px; border-radius: 4px;
+  font-size: 11px; font-weight: 600;
+}
+.pill-ok { background: rgba(16,185,129,0.18); color: #6ee7b7; }
+.pill-mid { background: rgba(245,158,11,0.2); color: #fcd34d; }
+.pill-hi { background: rgba(239,68,68,0.22); color: #fca5a5; }
+.ab-diff-item {
+  display: grid; grid-template-columns: 1fr auto auto; gap: 5px; align-items: center;
+  background: var(--bg-2); padding: 5px 7px; border-radius: 6px; font-size: 11.5px;
+}
+
+@media (max-width: 1180px) {
+  .side-panel.left { width: 330px; }
+  .side-panel.right { width: 335px; }
+}
+</style>
+</head>
+<body>
+<div id="appShell">
+  <!-- TOP HEADER BAR -->
+  <header class="topbar">
+    <button id="btnToggleLeft" title="Show/hide Setup Panel ([)">☰ Setup</button>
+    <div class="brand">
+      <span>⚽ Football Physics Sandbox</span>
+      <span class="badge" id="activeScenarioBadge">Custom Lab</span>
+    </div>
+    <button id="btnRun" class="primary" title="Run 240 Hz engine simulation (Enter)">▶ Simulate</button>
+    <button id="btnRunAB" class="green" title="Run controlled A/B comparison">⚗ Compare A/B</button>
+    <button id="btnExport" title="Export MP4 video with unique filename">🎬 Export MP4</button>
+    <span class="status-inline" id="topStatus">Ready</span>
+    <div class="topbar-spacer"></div>
+    <button id="btnToggleRight" title="Show/hide Telemetry & Lab Panel (])">📊 Telemetry & A/B</button>
+    <button id="btnFullscreen" title="Toggle Fullscreen (F)">⛶ Fullscreen</button>
+  </header>
+
+  <div class="workspace">
+    <!-- LEFT SETUP PANEL -->
+    <aside class="side-panel left" id="leftPanel">
+      <!-- 1. SCENARIO PRESETS & TEST FORMAT -->
+      <details class="sec" open id="secScenario">
+        <summary>1. Scenario & Test Format</summary>
+        <div class="sec-body">
+          <div class="row2">
+            <input type="search" id="presetSearch" placeholder="Search 120+ presets…">
+            <select id="presetCategory" aria-label="Preset category"></select>
+          </div>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px">
+            <select id="presetSelect" aria-label="Scenario preset"></select>
+            <button id="btnReloadPreset" title="Reload selected preset starting values">Reset</button>
+          </div>
+          <div class="hint" id="presetDesc">Choose any engine preset as an editable starting point, or build a scenario from scratch.</div>
+
+          <div class="subhead">Active Players</div>
+          <div class="seg" id="playerCountSeg">
+            <button data-count="1">1 Player</button>
+            <button data-count="2" class="active">2 Players</button>
+            <button data-count="3">3 Players</button>
+          </div>
+
+          <div class="field-row">
+            <label for="rngDuration">Test duration (s)</label>
+            <input type="range" id="rngDuration" min="0.5" max="20" step="0.25" value="3">
+            <input type="number" id="numDuration" min="0.5" max="25" step="0.1" value="3">
+          </div>
+
+          <div class="select-row">
+            <label for="selDetail">3D Body detail</label>
+            <select id="selDetail">
+              <option value="full">Full Kit, Fingers & Studs</option>
+              <option value="fast">Fast Kit & Boots</option>
+              <option value="zones">Raw Collision Capsules</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <!-- 2. TOP-DOWN 2D PITCH POSITIONING -->
+      <details class="sec" open id="secPitch">
+        <summary>2. Top-Down Pitch Map</summary>
+        <div class="sec-body">
+          <div class="seg" id="pitchToolSeg">
+            <button data-tool="drag" class="active" title="Drag players, ball, or selected arrows">✋ Drag</button>
+            <button data-tool="ball" title="Click anywhere on pitch to place the ball">⚽ Place Ball</button>
+            <button data-tool="target" title="Click anywhere on pitch to set selected player's target">⊕ Target</button>
+            <button data-tool="aim" title="Click on pitch to aim selected player">↗ Aim</button>
+          </div>
+          <div class="seg">
+            <button id="btnPitchAuto" class="active" title="Frame active players and ball">Auto-Frame</button>
+            <button id="btnPitchClose" title="16m duel close-up">Duel 16m</button>
+            <button id="btnPitchBox" title="Penalty box view">Box 40m</button>
+            <button id="btnPitchFull" title="Full 105m x 68m pitch">Full 105m</button>
+          </div>
+          <div class="pitch-wrap">
+            <canvas id="pitch2d" width="350" height="265"></canvas>
+            <div class="pitch-legend" id="pitchDistances">Hover a dot or pick a tool above · Right-drag or scroll to pan/zoom</div>
+          </div>
+          <div class="row3">
+            <button id="btnSnap">Snap: 0.25m</button>
+            <button id="btnMirrorY">Mirror Y</button>
+            <button id="btnSwapAB">Swap Red↔Blue</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- 3. PLAYER PROFILES, MOVEMENT & RATINGS -->
+      <details class="sec" open id="secPlayers">
+        <summary>3. Player Profiles & Actions</summary>
+        <div class="sec-body">
+          <div class="ptabs" id="playerTabs">
+            <button class="ptab active" data-slot="a">Red (A)</button>
+            <button class="ptab" data-slot="b">Blue (B)</button>
+            <button class="ptab" data-slot="c">Green (C)</button>
+          </div>
+
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px">
+            <select id="selArchetype" aria-label="Player archetype"></select>
+            <button id="btnReapplyArch" title="Re-apply clean archetype ratings">Apply</button>
+          </div>
+          <div class="hint" id="archSummary"></div>
+
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px">
+            <select id="selCopyTarget" aria-label="Copy profile between players">
+              <option value="b">Copy this profile → Blue</option>
+              <option value="c">Copy this profile → Green</option>
+              <option value="a">Copy this profile → Red</option>
+              <option value="all">Copy this profile → All Players</option>
+            </select>
+            <button id="btnCopyProfile">Copy</button>
+          </div>
+
+          <div class="subhead">Body Proportions & Running Style</div>
+          <div id="playerBodyFields"></div>
+          <div class="select-row">
+            <label for="selRunStyle">Running style</label>
+            <select id="selRunStyle"></select>
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="chkPureStyle">
+            <span>Pure style centre (remove random player scatter)</span>
+          </label>
+
+          <div class="subhead">Position, Speed & Direction</div>
+          <div id="playerMoveFields"></div>
+          <label class="check-row">
+            <input type="checkbox" id="chkUseTarget" checked>
+            <span>Run towards target destination (⊕ on pitch)</span>
+          </label>
+          <div id="playerTargetFields"></div>
+
+          <div class="subhead">Posture, Arms & Timed Action</div>
+          <div class="select-row">
+            <label for="selStance">Body stance</label>
+            <select id="selStance">
+              <option value="normal">Normal athletic</option>
+              <option value="low_shield">Low shielding crouch</option>
+              <option value="braced_wide">Wide braced stance</option>
+            </select>
+          </div>
+          <div class="select-row">
+            <label for="selArmAction">Arm contact</label>
+            <select id="selArmAction">
+              <option value="none">Natural arm swing</option>
+              <option value="bar_nearest">Forearm bar opponent</option>
+              <option value="hold_nearest">Hold / grab opponent</option>
+              <option value="shove_nearest">Two-handed shove</option>
+            </select>
+          </div>
+          <div class="select-row">
+            <label for="selAction">Action</label>
+            <select id="selAction">
+              <option value="None">None (run / hold target)</option>
+              <option value="Brake">Brake (hard stop)</option>
+              <option value="Turn">Sharp turn / cut</option>
+              <option value="Jump">Jump / aerial leap</option>
+              <option value="Standing tackle">Standing tackle</option>
+              <option value="Sliding tackle">Sliding tackle</option>
+              <option value="First-touch receive">First-touch ball control</option>
+              <option value="Dribble carry">Dribble & carry ball</option>
+              <option value="Ground pass">Strike ground pass</option>
+              <option value="Chipped pass">Strike chipped pass</option>
+              <option value="Whipped cross">Strike whipped cross</option>
+              <option value="Driven shot">Strike driven shot</option>
+              <option value="Finesse shot">Strike curled finesse shot</option>
+              <option value="Goalkeeper save">Goalkeeper dive save</option>
+              <option value="Sudden push">Sudden knock (balance test)</option>
+            </select>
+          </div>
+          <div id="actionExtraFields"></div>
+
+          <details class="sec" open style="border:1px solid var(--border);border-radius:6px;margin-top:4px">
+            <summary style="padding:6px 9px">Physical Ratings (1–99)</summary>
+            <div class="sec-body" id="ratingsPhysical"></div>
+          </details>
+          <details class="sec" style="border:1px solid var(--border);border-radius:6px">
+            <summary style="padding:6px 9px">Ball Skill, Defending & Mental (1–99)</summary>
+            <div class="sec-body" id="ratingsTech"></div>
+          </details>
+          <details class="sec" style="border:1px solid var(--border);border-radius:6px">
+            <summary style="padding:6px 9px">Goalkeeping Ratings (1–99)</summary>
+            <div class="sec-body" id="ratingsGK"></div>
+          </details>
+        </div>
+      </details>
+
+      <!-- 4. BALL & ENVIRONMENTAL CONDITIONS -->
+      <details class="sec" id="secBallEnv">
+        <summary>4. Ball & Pitch Conditions</summary>
+        <div class="sec-body">
+          <label class="check-row">
+            <input type="checkbox" id="chkBallEnabled" checked>
+            <span>Include active football in simulation</span>
+          </label>
+          <div id="ballFields"></div>
+
+          <div class="subhead">Turf & Weather Conditions</div>
+          <div class="row3">
+            <button id="btnEnvDry">Dry Grass</button>
+            <button id="btnEnvWet">Wet Slick</button>
+            <button id="btnEnvMud">Heavy / Slippery</button>
+          </div>
+          <div id="envFields"></div>
+        </div>
+      </details>
+    </aside>
+
+    <!-- CENTER LIVE 3D VIEWPORT -->
+    <main class="viewport-area">
+      <!-- Docked Camera & Overlay Controls (never overlaps 3D canvas or HUD) -->
+      <div class="hud-cam">
+        <div class="hud-box">
+          <span>Track</span>
+          <select id="selTrack" aria-label="Camera tracking target">
+            <option value="center">Play Center</option>
+            <option value="free">Free Camera</option>
+            <option value="a">Red (A)</option>
+            <option value="b">Blue (B)</option>
+            <option value="c">Green (C)</option>
+            <option value="ball">Ball</option>
+          </select>
+        </div>
+        <div class="hud-box" id="camViewBtns">
+          <span>View</span>
+          <button data-view="broadcast">Broadcast</button>
+          <button data-view="side">Side</button>
+          <button data-view="front">Front</button>
+          <button data-view="rear">Rear</button>
+          <button data-view="overhead">Overhead</button>
+        </div>
+        <div class="hud-box" id="abModeBox" hidden>
+          <span>A/B 3D</span>
+          <select id="selABView">
+            <option value="ghost">A + B Ghost Overlay</option>
+            <option value="split">Side-by-Side (A | B)</option>
+            <option value="a">A Only</option>
+            <option value="b">B Only</option>
+          </select>
+        </div>
+        <div class="hud-box" id="overlayToggles">
+          <span>Overlays</span>
+          <button data-ov="com" class="active" title="Show 3D Centre of Mass & ground plumb line">CoM</button>
+          <button data-ov="feet" class="active" title="Show planted feet & ground footsteps">Feet</button>
+          <button data-ov="forces" class="active" title="Show contact push force arrows (N)">Forces</button>
+          <button data-ov="overlaps" class="active" title="Highlight body penetration / overlap">Overlap</button>
+          <button data-ov="trails" title="Show movement & ball flight paths">Trails</button>
+        </div>
+      </div>
+
+      <div class="canvas-stage" id="canvasStage">
+        <div class="view-pane" id="paneA">
+          <div class="pane-tag" id="paneTagA" hidden>Experiment A (Baseline)</div>
+        </div>
+        <div class="view-pane" id="paneB" hidden>
+          <div class="pane-tag" id="paneTagB">Experiment B (Modified)</div>
+        </div>
+
+        <!-- Live Telemetry HUD -->
+        <div class="hud-live" id="liveHud">Initializing 3D physics viewport…</div>
+
+        <!-- Non-blocking Simulation / Export Progress Banner -->
+        <div class="progress-toast" id="progressToast" hidden>
+          <div class="pbar-wrap">
+            <div style="display:flex;justify-content:space-between;font-size:12px">
+              <span id="progText">Simulating…</span>
+              <span id="progPct" style="font-family:var(--mono)">0%</span>
+            </div>
+            <div class="pbar-track"><div class="pbar-fill" id="progFill"></div></div>
+          </div>
+          <button class="danger" id="btnCancelJob">Cancel</button>
+        </div>
+      </div>
+
+      <!-- BOTTOM TIMELINE & PLAYBACK BAR -->
+      <div class="playback-bar">
+        <button id="btnRestart" title="Restart from 0.00s (R)">⏮</button>
+        <button id="btnStepBack" title="Previous frame (Left Arrow)">◀|</button>
+        <button id="btnPlayPause" class="primary" style="min-width:74px" title="Play / Pause (Space)">⏸ Pause</button>
+        <button id="btnStepFwd" title="Next frame (Right Arrow)">|▶</button>
+        <button id="btnLoop" class="active" title="Loop playback (L)">🔁</button>
+
+        <div class="timeline-wrap">
+          <input type="range" id="scrubber" min="0" max="100" step="1" value="0" aria-label="Timeline scrubber">
+          <span class="time-readout" id="timeReadout">0.000 / 0.000 s</span>
+        </div>
+
+        <div class="seg" id="speedBtns" style="flex-shrink:0">
+          <button data-spd="0.1">0.1×</button>
+          <button data-spd="0.25">0.25×</button>
+          <button data-spd="0.5">0.5×</button>
+          <button data-spd="1" class="active">1×</button>
+          <button data-spd="2">2×</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT SCIENTIFIC TELEMETRY & A/B COMPARISON PANEL -->
+    <aside class="side-panel right" id="rightPanel">
+      <!-- CONTROLLED A/B EXPERIMENT LAB -->
+      <details class="sec" open>
+        <summary>Controlled A/B Experiment</summary>
+        <div class="sec-body">
+          <div class="hint">Keep every variable identical to Baseline (A), and change one or more variables in Variant (B):</div>
+          <div class="row2">
+            <select id="abTargetPlayer">
+              <option value="a">Red Player (A)</option>
+              <option value="b">Blue Player (B)</option>
+              <option value="c">Green Player (C)</option>
+              <option value="env">Pitch / Environment</option>
+              <option value="ball">Football</option>
+            </select>
+            <select id="abVariable"></select>
+          </div>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px" id="abValueWrap">
+            <input type="number" id="abValueNum" value="95">
+            <select id="abValueSel" hidden></select>
+            <button id="btnAddABDiff">+ Set in B</button>
+          </div>
+          <div id="abDiffList" style="display:flex;flex-direction:column;gap:4px"></div>
+          <div class="row2">
+            <button id="btnExecAB" class="green">⚗ Run A vs B</button>
+            <button id="btnClearAB">Clear B</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- INTERACTIVE TIME-SERIES GRAPHS -->
+      <details class="sec" open>
+        <summary>Time-Series Graphs (Click to Scrub)</summary>
+        <div class="sec-body">
+          <select id="selChartMetric" aria-label="Graph measurement">
+            <option value="speed_kmh">Speed (km/h)</option>
+            <option value="accel_mps2">Acceleration (m/s²)</option>
+            <option value="strides">Stride Length (m) & Frequency (Hz)</option>
+            <option value="torque">Peak Joint Torque — Hip / Knee / Ankle (N·m)</option>
+            <option value="grf_n">Ground Reaction Force (N)</option>
+            <option value="contact_force_n">Body Contact Push Force (N)</option>
+            <option value="com_z_m">Centre of Mass Height (m)</option>
+            <option value="imbalance">Balance / Sway Load (0–1)</option>
+            <option value="overlap_cm">Body Penetration / Overlap (cm)</option>
+            <option value="ball_speed">Ball Speed (km/h) & Height (m)</option>
+          </select>
+          <div class="chart-wrap">
+            <canvas id="telemetryChart" width="360" height="175"></canvas>
+          </div>
+          <div class="hint" id="chartLegend">Solid = Baseline A · Dashed = Variant B · Vertical line = playhead</div>
+        </div>
+      </details>
+
+      <!-- ENGINE MEASUREMENTS & SPLITS -->
+      <details class="sec" open>
+        <summary>Engine Measurements & Split Times</summary>
+        <div class="sec-body" id="telemetryTables">
+          <div class="hint">Run a simulation to view speed, split times, stride mechanics, ground contact time, braking, turning, forces, joint torque, CoM and overlap.</div>
+        </div>
+      </details>
+    </aside>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from '/three.module.js';
+
+// Keep Three.js in the engine's exact right-handed Z-up coordinate system (X: 0..105m, Y: 0..68m, Z: height m)
+THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
+
+const PLAYER_META = {
+  a: { name: 'Red', hex: '#f05252', ghostHex: '#ff9b9b' },
+  b: { name: 'Blue', hex: '#4da1ff', ghostHex: '#9bd0ff' },
+  c: { name: 'Green', hex: '#34d399', ghostHex: '#9df5cf' },
+};
+
+const PHYSICAL_RATINGS = [
+  ['pace', 'Sprint speed'],
+  ['acceleration', 'Acceleration'],
+  ['agility', 'Agility (turning)'],
+  ['balance', 'Balance'],
+  ['strength', 'Strength'],
+  ['stamina', 'Stamina'],
+  ['jumping_reach', 'Jumping height'],
+  ['shot_power', 'Shot power'],
+];
+
+const TECH_RATINGS = [
+  ['first_touch', 'First touch'],
+  ['dribbling', 'Dribbling'],
+  ['passing', 'Passing'],
+  ['finish', 'Finishing'],
+  ['technique', 'Technique'],
+  ['heading', 'Heading'],
+  ['defend', 'Tackling'],
+  ['anticipation', 'Anticipation'],
+  ['decision', 'Decisions'],
+  ['composure', 'Composure'],
+  ['bravery', 'Bravery'],
+  ['aggression', 'Aggression'],
+];
+
+const GK_RATINGS = [
+  ['gk_reflexes', 'GK Reflexes'],
+  ['gk_diving', 'GK Diving'],
+  ['gk_handling', 'GK Handling'],
+  ['gk_positioning', 'GK Positioning'],
+  ['gk_kicking', 'GK Kicking'],
+];
+
+// --- Application State ---
+const APP = {
+  initData: null,
+  config: null,
+  selectedPlayer: 'a',
+  abOverrides: {}, // { 'a.running_style': 'quick_stepper', 'a.ratings.pace': 99, ... }
+  runA: null,      // { run_id, overlays, telemetry, timing, capsules: Float32Array }
+  runB: null,
+  abViewMode: 'ghost',
+  overlays: { com: true, feet: true, forces: true, overlaps: true, trails: false },
+  playback: {
+    playing: true,
+    loop: true,
+    speed: 1.0,
+    frameIdx: 0,
+    clockS: 0.0,
+    lastRafMs: performance.now(),
+  },
+  pitch2d: {
+    mode: 'auto', // auto, close, box, full, manual
+    tool: 'drag', // drag, ball, target, aim
+    cx: 28, cy: 34, spanX: 18,
+    snapM: 0.25,
+    drag: null,
+    hover: null,
+  },
+  camera: {
+    track: 'center',
+    yawDeg: -75,
+    pitchDeg: 18,
+    distance: 8.5,
+    panOffset: new THREE.Vector3(0, 0, 0),
+    freeFocus: new THREE.Vector3(28, 34, 0.9),
+    keysDown: new Set(),
+  },
+  busyJobId: null,
+  exportBusy: false,
+};
+
+// --- Paired Slider + Number Builder ---
+function makeSliderRow(container, labelText, min, max, step, getVal, setVal) {
+  const row = document.createElement('div');
+  row.className = 'field-row';
+  const lbl = document.createElement('label');
+  lbl.textContent = labelText;
+  lbl.title = labelText;
+  const rng = document.createElement('input');
+  rng.type = 'range'; rng.min = min; rng.max = max; rng.step = step;
+  const num = document.createElement('input');
+  num.type = 'number'; num.min = min; num.max = max; num.step = step;
+
+  const syncFromState = () => {
+    const v = getVal();
+    rng.value = v;
+    num.value = v;
+  };
+  rng.addEventListener('input', () => {
+    const v = Number(rng.value);
+    num.value = v;
+    setVal(v);
+  });
+  num.addEventListener('change', () => {
+    let v = Number(num.value);
+    if (!Number.isFinite(v)) v = Number(getVal());
+    v = Math.max(Number(min), Math.min(Number(max), v));
+    num.value = v;
+    rng.value = v;
+    setVal(v);
+  });
+  row.append(lbl, rng, num);
+  container.append(row);
+  return syncFromState;
+}
+
+// --- Three.js GPU-Instanced Tapered Capsule Mesh ---
+function buildUnitSplitSphereGeometry(sides = 18, hemiRings = 6) {
+  // Lower hemisphere (capSide = 0, centered at A, radius ra) + Upper hemisphere (capSide = 1, centered at B, radius rb)
+  // The equator band automatically forms the exact frustum connecting A and B!
+  const positions = [];
+  const normals = [];
+  const capSides = [];
+  const indices = [];
+
+  const rings = [];
+  for (let i = 0; i <= hemiRings; i++) {
+    rings.push({ phi: -Math.PI / 2 + (i / hemiRings) * (Math.PI / 2), side: 0.0 });
+  }
+  for (let i = 0; i <= hemiRings; i++) {
+    rings.push({ phi: (i / hemiRings) * (Math.PI / 2), side: 1.0 });
+  }
+
+  for (let r = 0; r < rings.length; r++) {
+    const { phi, side } = rings[r];
+    const cp = Math.cos(phi), sp = Math.sin(phi);
+    for (let s = 0; s < sides; s++) {
+      const th = (s / sides) * Math.PI * 2;
+      const nx = cp * Math.cos(th), ny = cp * Math.sin(th), nz = sp;
+      positions.push(nx, ny, nz);
+      normals.push(nx, ny, nz);
+      capSides.push(side);
+    }
+  }
+
+  for (let r = 0; r < rings.length - 1; r++) {
+    for (let s = 0; s < sides; s++) {
+      const a = r * sides + s;
+      const b = r * sides + ((s + 1) % sides);
+      const c = (r + 1) * sides + s;
+      const d = (r + 1) * sides + ((s + 1) % sides);
+      indices.push(a, b, c, b, d, c);
+    }
+  }
+
+  const geom = new THREE.InstancedBufferGeometry();
+  geom.setIndex(indices);
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geom.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geom.setAttribute('capSide', new THREE.Float32BufferAttribute(capSides, 1));
+  return geom;
+}
+
+class CapsuleCloud {
+  constructor(maxInstances = 2400, { ghost = false, shadow = false } = {}) {
+    this.maxInstances = maxInstances;
+    this.geom = buildUnitSplitSphereGeometry(shadow ? 10 : 18, shadow ? 3 : 6);
+    this.rawFloats = new Float32Array(maxInstances * 10);
+    this.strideBuf = new THREE.InstancedInterleavedBuffer(this.rawFloats, 10, 1);
+    this.strideBuf.setUsage(THREE.DynamicDrawUsage);
+
+    this.geom.setAttribute('instA', new THREE.InterleavedBufferAttribute(this.strideBuf, 4, 0));
+    this.geom.setAttribute('instB', new THREE.InterleavedBufferAttribute(this.strideBuf, 4, 4));
+    this.geom.setAttribute('instMeta', new THREE.InterleavedBufferAttribute(this.strideBuf, 2, 8));
+    this.geom.instanceCount = 0;
+
+    const vertexShader = shadow ? `
+      attribute float capSide;
+      attribute vec4 instA;
+      attribute vec4 instB;
+      void main() {
+        vec3 delta = instB.xyz - instA.xyz;
+        float len = length(delta);
+        vec3 axis = len > 1e-5 ? (delta / len) : vec3(0.0, 0.0, 1.0);
+        vec3 ref = abs(axis.z) < 0.98 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+        vec3 u = normalize(cross(ref, axis));
+        vec3 v = cross(axis, u);
+        float rad = mix(instA.w, instB.w, capSide);
+        vec3 centre = mix(instA.xyz, instB.xyz, capSide);
+        vec3 nWorld = normalize(normal.x * u + normal.y * v + normal.z * axis);
+        vec3 wPos = centre + rad * nWorld;
+        // Project onto turf along sun direction (-0.35, -0.42, 1.0)
+        float h = max(0.0, wPos.z);
+        vec3 shadowPos = vec3(wPos.x + h * 0.30, wPos.y + h * 0.36, 0.004);
+        gl_Position = projectionMatrix * viewMatrix * vec4(shadowPos, 1.0);
+      }
+    ` : `
+      attribute float capSide;
+      attribute vec4 instA;
+      attribute vec4 instB;
+      attribute vec2 instMeta;
+      varying vec3 vNormalW;
+      varying vec3 vColor;
+      varying vec3 vViewDir;
+      void main() {
+        vec3 delta = instB.xyz - instA.xyz;
+        float len = length(delta);
+        vec3 axis = len > 1e-5 ? (delta / len) : vec3(0.0, 0.0, 1.0);
+        vec3 ref = abs(axis.z) < 0.98 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+        vec3 u = normalize(cross(ref, axis));
+        vec3 v = cross(axis, u);
+        float rad = mix(instA.w, instB.w, capSide);
+        vec3 centre = mix(instA.xyz, instB.xyz, capSide);
+        vec3 nWorld = normalize(normal.x * u + normal.y * v + normal.z * axis);
+        vec3 wPos = centre + rad * nWorld;
+
+        float packed = instMeta.x;
+        float r = floor(packed / 65536.0);
+        float rem = packed - r * 65536.0;
+        float g = floor(rem / 256.0);
+        float b = rem - g * 256.0;
+        vColor = vec3(r, g, b) / 255.0;
+        vNormalW = nWorld;
+        vViewDir = normalize(cameraPosition - wPos);
+        gl_Position = projectionMatrix * viewMatrix * vec4(wPos, 1.0);
+      }
+    `;
+
+    const fragmentShader = shadow ? `
+      void main() {
+        gl_FragColor = vec4(0.03, 0.07, 0.04, 0.28);
+      }
+    ` : `
+      uniform float uOpacity;
+      uniform float uGhostTint;
+      varying vec3 vNormalW;
+      varying vec3 vColor;
+      varying vec3 vViewDir;
+      void main() {
+        vec3 n = normalize(vNormalW);
+        vec3 sun = normalize(vec3(-0.38, -0.45, 0.81));
+        float ndl = max(0.0, dot(n, sun));
+        float hemi = 0.5 + 0.5 * n.z;
+        float rim = pow(1.0 - max(0.0, dot(n, normalize(vViewDir))), 2.6);
+        vec3 base = vColor;
+        if (uGhostTint > 0.5) {
+          base = mix(base, vec3(0.35, 0.92, 1.0), 0.48);
+        }
+        vec3 lit = base * (0.36 + 0.24 * hemi + 0.52 * ndl) + vec3(0.07) * rim;
+        gl_FragColor = vec4(clamp(lit, 0.0, 1.0), uOpacity);
+      }
+    `;
+
+    this.mat = new THREE.ShaderMaterial({
+      vertexShader,
+      fragmentShader,
+      uniforms: {
+        uOpacity: { value: ghost ? 0.38 : 1.0 },
+        uGhostTint: { value: ghost ? 1.0 : 0.0 },
+      },
+      transparent: ghost || shadow,
+      depthWrite: !(ghost || shadow),
+    });
+
+    this.mesh = new THREE.Mesh(this.geom, this.mat);
+    this.mesh.frustumCulled = false;
+    if (shadow) this.mesh.renderOrder = 1;
+    if (ghost) this.mesh.renderOrder = 4;
+  }
+
+  setCapsules(floatSlice) {
+    const count = Math.min(this.maxInstances, Math.floor(floatSlice.length / 10));
+    if (count > 0) {
+      this.rawFloats.set(floatSlice.subarray(0, count * 10));
+      this.strideBuf.needsUpdate = true;
+    }
+    this.geom.instanceCount = count;
+  }
+
+  clear() {
+    this.geom.instanceCount = 0;
+  }
+}
+
+// --- Build Regulation 105m x 68m 3D Pitch + Goal Frames + 1m Reference Grid ---
+function createPitchTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 512;
+  const ctx = c.getContext('2d');
+  const stripes = 18;
+  for (let i = 0; i < stripes; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#2f6e43' : '#2a633c';
+    ctx.fillRect((i / stripes) * c.width, 0, c.width / stripes + 1, c.height);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createBallTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#f5f7fa';
+  ctx.fillRect(0, 0, 256, 128);
+  ctx.fillStyle = '#1e2430';
+  const spots = [[32, 32], [96, 28], [160, 32], [224, 28], [64, 64], [128, 64], [192, 64], [32, 98], [96, 96], [160, 98], [224, 96]];
+  for (const [x, y] of spots) {
+    ctx.beginPath();
+    ctx.arc(x, y, 13, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function build3DPitchScene(isSecondary = false) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0f1724);
+  scene.fog = new THREE.Fog(0x0f1724, 75, 195);
+
+  const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e3a28, 0.85);
+  hemi.position.set(52.5, 34, 40);
+  scene.add(hemi);
+
+  const dir = new THREE.DirectionalLight(0xffffff, 1.1);
+  dir.position.set(30, 10, 45);
+  scene.add(dir);
+
+  // Outer surround turf
+  const surround = new THREE.Mesh(
+    new THREE.PlaneGeometry(165, 120),
+    new THREE.MeshLambertMaterial({ color: 0x1d472c })
+  );
+  surround.position.set(52.5, 34, -0.01);
+  scene.add(surround);
+
+  // Main 105 x 68 mowed turf
+  const pitchMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(105, 68),
+    new THREE.MeshLambertMaterial({ map: createPitchTexture() })
+  );
+  pitchMesh.position.set(52.5, 34, 0);
+  scene.add(pitchMesh);
+
+  // Subtle 1 m measurement grid across pitch
+  const gridPts = [];
+  for (let x = 0; x <= 105; x += 1) {
+    gridPts.push(x, 0, 0.002, x, 68, 0.002);
+  }
+  for (let y = 0; y <= 68; y += 1) {
+    gridPts.push(0, y, 0.002, 105, y, 0.002);
+  }
+  const gridGeom = new THREE.BufferGeometry();
+  gridGeom.setAttribute('position', new THREE.Float32BufferAttribute(gridPts, 3));
+  const gridLines = new THREE.LineSegments(
+    gridGeom,
+    new THREE.LineBasicMaterial({ color: 0x76c893, transparent: true, opacity: 0.11 })
+  );
+  scene.add(gridLines);
+
+  // Official white pitch markings (z = 0.006 m)
+  const markPts = [];
+  const addRect = (x0, y0, x1, y1) => {
+    markPts.push(x0,y0,0.006, x1,y0,0.006, x1,y0,0.006, x1,y1,0.006, x1,y1,0.006, x0,y1,0.006, x0,y1,0.006, x0,y0,0.006);
+  };
+  addRect(0, 0, 105, 68);
+  markPts.push(52.5, 0, 0.006, 52.5, 68, 0.006);
+  // Penalty & 6-yard boxes
+  addRect(0, 34 - 20.16, 16.5, 34 + 20.16);
+  addRect(105 - 16.5, 34 - 20.16, 105, 34 + 20.16);
+  addRect(0, 34 - 9.16, 5.5, 34 + 9.16);
+  addRect(105 - 5.5, 34 - 9.16, 105, 34 + 9.16);
+  // Center circle (R = 9.15 m)
+  for (let i = 0; i < 64; i++) {
+    const a0 = (i / 64) * Math.PI * 2, a1 = ((i + 1) / 64) * Math.PI * 2;
+    markPts.push(52.5 + 9.15 * Math.cos(a0), 34 + 9.15 * Math.sin(a0), 0.006, 52.5 + 9.15 * Math.cos(a1), 34 + 9.15 * Math.sin(a1), 0.006);
+  }
+  const markGeom = new THREE.BufferGeometry();
+  markGeom.setAttribute('position', new THREE.Float32BufferAttribute(markPts, 3));
+  scene.add(new THREE.LineSegments(markGeom, new THREE.LineBasicMaterial({ color: 0xeef6f0, transparent: true, opacity: 0.75 })));
+
+  // 3D Goalposts & Crossbar at X = 0 and X = 105 (7.32 m wide x 2.44 m high, post radius 0.06 m)
+  const postMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.2 });
+  for (const gx of [0, 105]) {
+    const dirBack = gx === 0 ? -1 : 1;
+    const yL = 34 - 3.66, yR = 34 + 3.66;
+    for (const py of [yL, yR]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.44, 12), postMat);
+      post.rotation.x = Math.PI / 2;
+      post.position.set(gx, py, 1.22);
+      scene.add(post);
+    }
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 7.44, 12), postMat);
+    bar.position.set(gx, 34, 2.44);
+    scene.add(bar);
+    // Goal net frame outline
+    const netBox = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(1.8, 7.32, 2.44)),
+      new THREE.LineBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.32 })
+    );
+    netBox.position.set(gx + dirBack * 0.9, 34, 1.22);
+    scene.add(netBox);
+  }
+
+  // Capsule clouds (Main, Ground Shadow, Ghost)
+  const bodies = new CapsuleCloud(2600, { ghost: false, shadow: false });
+  const shadows = new CapsuleCloud(2600, { ghost: false, shadow: true });
+  const ghosts = new CapsuleCloud(2600, { ghost: true, shadow: false });
+  scene.add(shadows.mesh);
+  scene.add(bodies.mesh);
+  if (!isSecondary) scene.add(ghosts.mesh);
+
+  // Football + Shadow + Ghost Ball
+  const ballMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 24, 18),
+    new THREE.MeshStandardMaterial({ map: createBallTexture(), roughness: 0.42 })
+  );
+  scene.add(ballMesh);
+
+  const ballShadow = new THREE.Mesh(
+    new THREE.CircleGeometry(0.12, 18),
+    new THREE.MeshBasicMaterial({ color: 0x050b07, transparent: true, opacity: 0.38, depthWrite: false })
+  );
+  ballShadow.position.z = 0.005;
+  scene.add(ballShadow);
+
+  const ghostBall = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 18, 14),
+    new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.4, wireframe: false })
+  );
+  ghostBall.visible = false;
+  if (!isSecondary) scene.add(ghostBall);
+
+  // --- 3D Overlays Group ---
+  const overlayGroup = new THREE.Group();
+  scene.add(overlayGroup);
+
+  // CoM markers + vertical drop lines for a, b, c
+  const comNodes = {};
+  for (const [k, meta] of Object.entries(PLAYER_META)) {
+    const col = new THREE.Color(meta.hex);
+    const sphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.055, 14, 10),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.06, 0.10, 20),
+      new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })
+    );
+    ring.position.z = 0.008;
+    const lineGeom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+    const line = new THREE.Line(lineGeom, new THREE.LineBasicMaterial({ color: col }));
+    sphere.visible = ring.visible = line.visible = false;
+    overlayGroup.add(sphere, ring, line);
+    comNodes[k] = { sphere, ring, line };
+  }
+
+  // Footstep & planted-foot ring pool
+  const footPool = [];
+  const footRingGeom = new THREE.RingGeometry(0.065, 0.105, 18);
+  for (let i = 0; i < 90; i++) {
+    const m = new THREE.Mesh(
+      footRingGeom,
+      new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    m.position.z = 0.007;
+    m.visible = false;
+    overlayGroup.add(m);
+    footPool.push(m);
+  }
+
+  // Contact push force arrow helpers (up to 6 simultaneous)
+  const forceArrows = [];
+  for (let i = 0; i < 6; i++) {
+    const arr = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1, 0xf43f5e, 0.18, 0.11);
+    arr.visible = false;
+    overlayGroup.add(arr);
+    forceArrows.push(arr);
+  }
+
+  // Overlap / penetration spheres (up to 6 simultaneous)
+  const overlapPool = [];
+  for (let i = 0; i < 6; i++) {
+    const m = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 16, 12),
+      new THREE.MeshBasicMaterial({ color: 0xff2a85, transparent: true, opacity: 0.55, wireframe: false })
+    );
+    m.visible = false;
+    overlayGroup.add(m);
+    overlapPool.push(m);
+  }
+
+  // Motion trails (a, b, c, ball)
+  const trailLines = {};
+  for (const [k, colHex] of [['a', '#f05252'], ['b', '#4da1ff'], ['c', '#34d399'], ['ball', '#fde047']]) {
+    const g = new THREE.BufferGeometry();
+    const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: colHex, transparent: true, opacity: 0.75 }));
+    l.visible = false;
+    overlayGroup.add(l);
+    trailLines[k] = l;
+  }
+
+  return {
+    scene, bodies, shadows, ghosts,
+    ballMesh, ballShadow, ghostBall,
+    comNodes, footPool, forceArrows, overlapPool, trailLines,
+  };
+}
+
+// --- Setup Primary & Secondary (Split-Screen B) Three.js Renderers ---
+const paneA = document.getElementById('paneA');
+const paneB = document.getElementById('paneB');
+
+const rendererA = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+rendererA.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+paneA.appendChild(rendererA.domElement);
+
+const rendererB = new THREE.WebGLRenderer({ antialias: true });
+rendererB.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+paneB.appendChild(rendererB.domElement);
+
+const camera3D = new THREE.PerspectiveCamera(42, 16 / 9, 0.15, 260);
+const worldA = build3DPitchScene(false);
+const worldB = build3DPitchScene(true);
+
+function resize3D() {
+  const rectA = paneA.getBoundingClientRect();
+  if (rectA.width > 4 && rectA.height > 4) {
+    rendererA.setSize(rectA.width, rectA.height, false);
+    camera3D.aspect = rectA.width / rectA.height;
+    camera3D.updateProjectionMatrix();
+  }
+  if (!paneB.hidden) {
+    const rectB = paneB.getBoundingClientRect();
+    if (rectB.width > 4 && rectB.height > 4) {
+      rendererB.setSize(rectB.width, rectB.height, false);
+    }
+  }
+}
+new ResizeObserver(() => { resize3D(); drawPitch2D(); drawTelemetryChart(); }).observe(document.getElementById('canvasStage'));
+new ResizeObserver(() => { drawPitch2D(); }).observe(document.getElementById('leftPanel'));
+new ResizeObserver(() => { drawTelemetryChart(); }).observe(document.getElementById('rightPanel'));
+
+// --- 3D Camera Orbit, Pan, Zoom & Keyboard Free-Fly (100% Independent of Playback) ---
+function attach3DCameraControls(domEl) {
+  let mode = null; // 'orbit' | 'pan'
+  let lastX = 0, lastY = 0;
+
+  domEl.addEventListener('contextmenu', e => e.preventDefault());
+  domEl.addEventListener('pointerdown', e => {
+    mode = (e.button === 2 || e.button === 1 || e.shiftKey) ? 'pan' : 'orbit';
+    lastX = e.clientX; lastY = e.clientY;
+    domEl.setPointerCapture(e.pointerId);
+  });
+  domEl.addEventListener('pointermove', e => {
+    if (!mode) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    if (mode === 'orbit') {
+      APP.camera.yawDeg -= dx * 0.35;
+      APP.camera.pitchDeg = Math.max(3, Math.min(89.2, APP.camera.pitchDeg + dy * 0.28));
+    } else {
+      const yRad = APP.camera.yawDeg * Math.PI / 180;
+      const right = new THREE.Vector3(-Math.sin(yRad), Math.cos(yRad), 0);
+      const scale = APP.camera.distance * 0.0018;
+      const delta = right.clone().multiplyScalar(-dx * scale);
+      delta.z += dy * scale;
+      if (APP.camera.track === 'free') {
+        APP.camera.freeFocus.add(delta);
+      } else {
+        APP.camera.panOffset.add(delta);
+      }
+    }
+  });
+  const endDrag = () => { mode = null; };
+  domEl.addEventListener('pointerup', endDrag);
+  domEl.addEventListener('pointercancel', endDrag);
+  domEl.addEventListener('wheel', e => {
+    e.preventDefault();
+    const factor = Math.exp(e.deltaY * 0.0011);
+    APP.camera.distance = Math.max(1.4, Math.min(115, APP.camera.distance * factor));
+  }, { passive: false });
+}
+attach3DCameraControls(rendererA.domElement);
+attach3DCameraControls(rendererB.domElement);
+
+function getTrackedFocusPoint() {
+  const run = (APP.abViewMode === 'b' && APP.runB) ? APP.runB : APP.runA;
+  const idx = APP.playback.frameIdx;
+  const tr = APP.camera.track;
+  if (tr === 'free') return APP.camera.freeFocus.clone();
+
+  if (run && run.overlays && idx < run.overlays.times.length) {
+    const ov = run.overlays;
+    if (tr === 'ball' && APP.config?.ball_enabled) {
+      const b = ov.ball[idx];
+      return new THREE.Vector3(b[0], b[1], Math.max(0.35, b[2])).add(APP.camera.panOffset);
+    }
+    if (['a', 'b', 'c'].includes(tr) && ov.com[tr]) {
+      const c = ov.com[tr][idx];
+      return new THREE.Vector3(c[0], c[1], 0.92).add(APP.camera.panOffset);
+    }
+    // Play center: average active players
+    let sx = 0, sy = 0, n = 0;
+    for (const k of ov.keys) {
+      sx += ov.com[k][idx][0];
+      sy += ov.com[k][idx][1];
+      n++;
+    }
+    if (n > 0) return new THREE.Vector3(sx / n, sy / n, 0.92).add(APP.camera.panOffset);
+  }
+
+  // Fallback to config positions before first run
+  if (APP.config) {
+    const p = APP.config.players.a;
+    return new THREE.Vector3(p.x, p.y, 0.92);
+  }
+  return new THREE.Vector3(28, 34, 0.92);
+}
+
+function applyCameraViewPreset(viewName) {
+  APP.camera.panOffset.set(0, 0, 0);
+  // Reference heading of primary tracked player (or +X = 0 deg)
+  let refHeading = 0;
+  const run = APP.runA;
+  const idx = APP.playback.frameIdx;
+  const tr = ['a', 'b', 'c'].includes(APP.camera.track) ? APP.camera.track : 'a';
+  if (run?.overlays?.hud?.[tr]?.[idx]) {
+    refHeading = run.overlays.hud[tr][idx][4];
+  } else if (APP.config?.players?.[tr]) {
+    refHeading = APP.config.players[tr].facing_deg;
+  }
+
+  if (viewName === 'broadcast') {
+    APP.camera.yawDeg = -90; APP.camera.pitchDeg = 22; APP.camera.distance = 11.5;
+  } else if (viewName === 'side') {
+    APP.camera.yawDeg = refHeading - 90; APP.camera.pitchDeg = 14; APP.camera.distance = 6.8;
+  } else if (viewName === 'front') {
+    APP.camera.yawDeg = refHeading; APP.camera.pitchDeg = 14; APP.camera.distance = 6.2;
+  } else if (viewName === 'rear') {
+    APP.camera.yawDeg = refHeading + 180; APP.camera.pitchDeg = 16; APP.camera.distance = 6.5;
+  } else if (viewName === 'overhead') {
+    APP.camera.yawDeg = -90; APP.camera.pitchDeg = 89.0; APP.camera.distance = 16.0;
+  }
+}
+
+// --- Populate 3D Scene for a Specific Frame ---
+function updateWorldForRun(world, run, frameIdx, ghostRun = null) {
+  if (!run || !run.capsules || !run.overlays) {
+    world.bodies.clear();
+    world.shadows.clear();
+    world.ghosts.clear();
+    return;
+  }
+  const ov = run.overlays;
+  const idx = Math.max(0, Math.min(ov.times.length - 1, frameIdx));
+  const off0 = ov.offsets[idx] * 10;
+  const off1 = ov.offsets[idx + 1] * 10;
+  const slice = run.capsules.subarray(off0, off1);
+  world.bodies.setCapsules(slice);
+  world.shadows.setCapsules(slice);
+
+  // Ball position & true integrated engine spin visual rotation
+  const showBall = APP.config ? APP.config.ball_enabled : true;
+  const b = ov.ball[idx];
+  world.ballMesh.visible = showBall && b[0] > -20;
+  world.ballShadow.visible = world.ballMesh.visible;
+  if (world.ballMesh.visible) {
+    world.ballMesh.position.set(b[0], b[1], b[2]);
+    const t = ov.times[idx];
+    const wx = b[6], wy = b[7], wz = b[8];
+    const wMag = Math.hypot(wx, wy, wz);
+    if (wMag > 0.05) {
+      const axis = new THREE.Vector3(wx / wMag, wy / wMag, wz / wMag);
+      world.ballMesh.quaternion.setFromAxisAngle(axis, (wMag * t) % (Math.PI * 2));
+    }
+    world.ballShadow.position.set(b[0], b[1], 0.005);
+    const sScale = Math.max(0.35, 1.0 - Math.max(0, b[2] - 0.11) * 0.18);
+    world.ballShadow.scale.setScalar(sScale);
+  }
+
+  // Optional Ghost Run B overlay
+  if (ghostRun && ghostRun.capsules && ghostRun.overlays) {
+    const gov = ghostRun.overlays;
+    const gIdx = Math.max(0, Math.min(gov.times.length - 1, frameIdx));
+    const gSlice = ghostRun.capsules.subarray(gov.offsets[gIdx] * 10, gov.offsets[gIdx + 1] * 10);
+    world.ghosts.setCapsules(gSlice);
+    const gb = gov.ball[gIdx];
+    world.ghostBall.visible = showBall && gb[0] > -20;
+    if (world.ghostBall.visible) world.ghostBall.position.set(gb[0], gb[1], gb[2]);
+  } else {
+    world.ghosts.clear();
+    if (world.ghostBall) world.ghostBall.visible = false;
+  }
+
+  // 1. Centre of Mass & Ground Plumb Overlay
+  for (const k of ['a', 'b', 'c']) {
+    const node = world.comNodes[k];
+    const active = APP.overlays.com && ov.com[k] && ov.com[k][idx];
+    node.sphere.visible = node.ring.visible = node.line.visible = Boolean(active);
+    if (active) {
+      const [cx, cy, cz] = ov.com[k][idx];
+      node.sphere.position.set(cx, cy, cz);
+      node.ring.position.set(cx, cy, 0.008);
+      const posAttr = node.line.geometry.attributes.position;
+      posAttr.setXYZ(0, cx, cy, cz);
+      posAttr.setXYZ(1, cx, cy, 0.008);
+      posAttr.needsUpdate = true;
+    }
+  }
+
+  // 2. Planted Feet & Ground Footsteps Overlay
+  let fpUsed = 0;
+  if (APP.overlays.feet && ov.footsteps) {
+    const nowT = ov.times[idx];
+    for (let i = ov.footsteps.length - 1; i >= 0 && fpUsed < world.footPool.length; i--) {
+      const fs = ov.footsteps[i];
+      if (fs.t_land > nowT + 0.005) continue;
+      if (nowT - fs.t_lift > 4.0) continue;
+      const m = world.footPool[fpUsed++];
+      m.visible = true;
+      m.position.set(fs.x, fs.y, 0.007);
+      const plantedNow = nowT >= fs.t_land && nowT <= fs.t_lift + 0.01;
+      if (fs.slipped) {
+        m.material.color.setHex(0xef4444);
+      } else if (plantedNow) {
+        m.material.color.setHex(0xfbbf24);
+      } else {
+        m.material.color.set(PLAYER_META[fs.player]?.hex || '#94a3b8');
+      }
+      m.material.opacity = plantedNow ? 0.95 : Math.max(0.2, 0.62 - (nowT - fs.t_lift) * 0.12);
+      m.scale.setScalar(plantedNow ? 1.25 : 0.85);
+    }
+  }
+  for (let i = fpUsed; i < world.footPool.length; i++) world.footPool[i].visible = false;
+
+  // 3. Contact Push Force Arrows (N)
+  const pushes = APP.overlays.forces ? (ov.pushes[idx] || []) : [];
+  for (let i = 0; i < world.forceArrows.length; i++) {
+    const arr = world.forceArrows[i];
+    if (i < pushes.length) {
+      const [, px, py, pz, fx, fy] = pushes[i];
+      const mag = Math.hypot(fx, fy);
+      arr.visible = mag > 10;
+      arr.position.set(px, py, pz);
+      arr.setDirection(new THREE.Vector3(fx / mag, fy / mag, 0));
+      arr.setLength(Math.min(2.6, 0.25 + mag / 1200), 0.18, 0.11);
+    } else {
+      arr.visible = false;
+    }
+  }
+
+  // 4. Body Penetration / Overlap Spheres
+  const ovs = APP.overlays.overlaps ? (ov.overlaps[idx] || []) : [];
+  for (let i = 0; i < world.overlapPool.length; i++) {
+    const m = world.overlapPool[i];
+    if (i < ovs.length) {
+      const [ox, oy, oz, cm] = ovs[i];
+      m.visible = cm > 0.2;
+      m.position.set(ox, oy, oz);
+      m.scale.setScalar(Math.max(0.06, Math.min(0.28, 0.05 + cm * 0.018)));
+      m.material.color.setHex(cm > 3.0 ? 0xef4444 : cm > 1.0 ? 0xf59e0b : 0x38bdf8);
+    } else {
+      m.visible = false;
+    }
+  }
+
+  // 5. Motion Trails
+  for (const [k, line] of Object.entries(world.trailLines)) {
+    if (!APP.overlays.trails) {
+      line.visible = false;
+      continue;
+    }
+    if (k === 'ball') {
+      if (!showBall) { line.visible = false; continue; }
+      const pts = [];
+      for (let j = 0; j <= idx; j++) pts.push(ov.ball[j][0], ov.ball[j][1], ov.ball[j][2]);
+      line.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      line.visible = pts.length >= 6;
+    } else if (ov.com[k]) {
+      const pts = [];
+      for (let j = 0; j <= idx; j++) pts.push(ov.com[k][j][0], ov.com[k][j][1], ov.com[k][j][2]);
+      line.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      line.visible = pts.length >= 6;
+    } else {
+      line.visible = false;
+    }
+  }
+}
+
+function updateLiveHud() {
+  const hudEl = document.getElementById('liveHud');
+  const activeRun = (APP.abViewMode === 'b' && APP.runB) ? APP.runB : APP.runA;
+  if (!activeRun || !activeRun.overlays) {
+    hudEl.textContent = 'Ready · Press Simulate to run 240 Hz engine';
+    return;
+  }
+  const ov = activeRun.overlays;
+  const idx = Math.max(0, Math.min(ov.times.length - 1, APP.playback.frameIdx));
+  const t = ov.times[idx];
+  const lines = [`Time: ${t.toFixed(3)} s  (Frame ${idx + 1}/${ov.times.length}) · ${APP.playback.speed}×`];
+  for (const k of ov.keys) {
+    const [x, y, spd, acc, , imb, bw, diving] = ov.hud[k][idx];
+    const [x0, y0] = ov.hud[k][0];
+    const disp = Math.hypot(x - x0, y - y0);
+    const stateTag = diving ? ' [DOWN]' : (bw < 0.05 ? ' [AIR]' : '');
+    let line = `${PLAYER_META[k].name}: ${spd.toFixed(1)} km/h · ${acc >= 0 ? '+' : ''}${acc.toFixed(1)} m/s² · ${disp.toFixed(2)} m${stateTag}`;
+    if (APP.runB && APP.abViewMode !== 'b' && APP.runB.overlays?.hud?.[k]?.[idx]) {
+      const bSpd = APP.runB.overlays.hud[k][idx][2];
+      const dSpd = bSpd - spd;
+      line += `  (B: ${bSpd.toFixed(1)} km/h, ${dSpd >= 0 ? '+' : ''}${dSpd.toFixed(1)})`;
+    }
+    lines.push(line);
+  }
+  if (APP.config?.ball_enabled) {
+    const b = ov.ball[idx];
+    const bSpd = Math.hypot(b[3], b[4], b[5]) * 3.6;
+    lines.push(`Ball: ${bSpd.toFixed(1)} km/h · H ${Math.max(0, b[2] - 0.11).toFixed(2)} m`);
+  }
+  const ovs = ov.overlaps[idx] || [];
+  if (ovs.length) {
+    lines.push(`Contact overlap: ${ovs[0][3].toFixed(2)} cm (${ovs[0][4]})`);
+  }
+  hudEl.innerHTML = lines.map(l => `<div>${l}</div>`).join('');
+}
+
+function setFrameIndex(idx) {
+  const run = APP.runA;
+  if (!run || !run.overlays) return;
+  const maxIdx = run.overlays.times.length - 1;
+  APP.playback.frameIdx = Math.max(0, Math.min(maxIdx, idx));
+  APP.playback.clockS = run.overlays.times[APP.playback.frameIdx];
+
+  const scrub = document.getElementById('scrubber');
+  scrub.max = maxIdx;
+  scrub.value = APP.playback.frameIdx;
+  document.getElementById('timeReadout').textContent =
+    `${APP.playback.clockS.toFixed(3)} / ${run.overlays.times[maxIdx].toFixed(3)} s`;
+
+  if (APP.abViewMode === 'split' && APP.runB) {
+    updateWorldForRun(worldA, APP.runA, APP.playback.frameIdx, null);
+    updateWorldForRun(worldB, APP.runB, APP.playback.frameIdx, null);
+  } else if (APP.abViewMode === 'b' && APP.runB) {
+    updateWorldForRun(worldA, APP.runB, APP.playback.frameIdx, null);
+  } else {
+    const ghost = (APP.abViewMode === 'ghost' && APP.runB) ? APP.runB : null;
+    updateWorldForRun(worldA, APP.runA, APP.playback.frameIdx, ghost);
+  }
+  updateLiveHud();
+  drawTelemetryChart();
+}
+
+// --- Continuous 60+ FPS Render & Playback Loop ---
+function animateLoop(nowMs) {
+  requestAnimationFrame(animateLoop);
+  const dt = Math.min(0.1, (nowMs - APP.playback.lastRafMs) / 1000);
+  APP.playback.lastRafMs = nowMs;
+
+  // WASD / QE keyboard free-camera movement when not typing in an input
+  if (APP.camera.keysDown.size > 0) {
+    const yRad = APP.camera.yawDeg * Math.PI / 180;
+    const fwd = new THREE.Vector3(-Math.cos(yRad), -Math.sin(yRad), 0);
+    const right = new THREE.Vector3(-Math.sin(yRad), Math.cos(yRad), 0);
+    const step = Math.max(3.5, APP.camera.distance * 0.85) * dt;
+    const move = new THREE.Vector3();
+    if (APP.camera.keysDown.has('KeyW')) move.addScaledVector(fwd, step);
+    if (APP.camera.keysDown.has('KeyS')) move.addScaledVector(fwd, -step);
+    if (APP.camera.keysDown.has('KeyD')) move.addScaledVector(right, step);
+    if (APP.camera.keysDown.has('KeyA')) move.addScaledVector(right, -step);
+    if (APP.camera.keysDown.has('KeyE')) move.z += step * 0.7;
+    if (APP.camera.keysDown.has('KeyQ')) move.z -= step * 0.7;
+    if (move.lengthSq() > 0) {
+      if (APP.camera.track !== 'free') {
+        APP.camera.freeFocus.copy(getTrackedFocusPoint());
+        APP.camera.track = 'free';
+        document.getElementById('selTrack').value = 'free';
+      }
+      APP.camera.freeFocus.add(move);
+      APP.camera.freeFocus.z = Math.max(0.1, APP.camera.freeFocus.z);
+    }
+  }
+
+  // Advance playback clock independently of camera
+  if (APP.playback.playing && APP.runA?.overlays) {
+    const times = APP.runA.overlays.times;
+    const tEnd = times[times.length - 1];
+    let nextClock = APP.playback.clockS + dt * APP.playback.speed;
+    if (nextClock >= tEnd) {
+      if (APP.playback.loop) {
+        nextClock = times[0];
+      } else {
+        nextClock = tEnd;
+        setPlaying(false);
+      }
+    }
+    APP.playback.clockS = nextClock;
+    // Binary search nearest frame
+    let lo = 0, hi = times.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (times[mid] <= nextClock) lo = mid; else hi = mid - 1;
+    }
+    if (lo !== APP.playback.frameIdx) {
+      setFrameIndex(lo);
+    }
+  }
+
+  // Position 3D camera around focus point using exact draw.py spherical basis
+  const focus = getTrackedFocusPoint();
+  const yRad = APP.camera.yawDeg * Math.PI / 180;
+  const pRad = APP.camera.pitchDeg * Math.PI / 180;
+  const dirToEye = new THREE.Vector3(
+    Math.cos(yRad) * Math.cos(pRad),
+    Math.sin(yRad) * Math.cos(pRad),
+    Math.sin(pRad)
+  );
+  camera3D.position.copy(focus).addScaledVector(dirToEye, APP.camera.distance);
+  camera3D.lookAt(focus);
+
+  rendererA.render(worldA.scene, camera3D);
+  if (!paneB.hidden) {
+    rendererB.render(worldB.scene, camera3D);
+  }
+}
+
+function setPlaying(flag) {
+  APP.playback.playing = Boolean(flag);
+  const btn = document.getElementById('btnPlayPause');
+  btn.textContent = APP.playback.playing ? '⏸ Pause' : '▶ Play';
+}
+
+// --- Interactive 2D Top-Down Pitch Canvas ---
+const pitchCanvas = document.getElementById('pitch2d');
+const pCtx = pitchCanvas.getContext('2d');
+
+function activeSlots() {
+  const n = APP.config ? APP.config.player_count : 2;
+  return ['a', 'b', 'c'].slice(0, n);
+}
+
+function autoFramePitch2D() {
+  if (!APP.config) return;
+  const xs = [], ys = [];
+  for (const k of activeSlots()) {
+    const p = APP.config.players[k];
+    xs.push(p.x); ys.push(p.y);
+    if (p.use_target) {
+      // Only include nearby targets in auto-frame so 60m sprint targets don't zoom out tiny
+      if (Math.hypot(p.target_x - p.x, p.target_y - p.y) <= 22) {
+        xs.push(p.target_x); ys.push(p.target_y);
+      }
+    }
+  }
+  if (APP.config.ball_enabled) {
+    xs.push(APP.config.ball.x); ys.push(APP.config.ball.y);
+  }
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  APP.pitch2d.cx = Math.max(6, Math.min(99, 0.5 * (minX + maxX)));
+  APP.pitch2d.cy = Math.max(5, Math.min(63, 0.5 * (minY + maxY)));
+  APP.pitch2d.spanX = Math.max(12, Math.min(108, Math.max(maxX - minX + 7, (maxY - minY + 5) * 1.6)));
+}
+
+function pitch2DTransform() {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = pitchCanvas.getBoundingClientRect();
+  const w = Math.max(200, Math.round(rect.width * dpr));
+  const h = Math.max(140, Math.round(rect.height * dpr));
+  if (pitchCanvas.width !== w || pitchCanvas.height !== h) {
+    pitchCanvas.width = w; pitchCanvas.height = h;
+  }
+  const scale = w / APP.pitch2d.spanX;
+  const toScreen = (x, y) => [w / 2 + (x - APP.pitch2d.cx) * scale, h / 2 - (y - APP.pitch2d.cy) * scale];
+  const toWorld = (sx, sy) => [APP.pitch2d.cx + (sx - w / 2) / scale, APP.pitch2d.cy - (sy - h / 2) / scale];
+  return { w, h, dpr, scale, toScreen, toWorld };
+}
+
+function drawPitch2D() {
+  if (!APP.config) return;
+  if (APP.pitch2d.mode === 'auto' && !APP.pitch2d.drag) autoFramePitch2D();
+  const { w, h, dpr, scale, toScreen } = pitch2DTransform();
+
+  pCtx.clearRect(0, 0, w, h);
+  pCtx.fillStyle = '#193b26';
+  pCtx.fillRect(0, 0, w, h);
+
+  // Pitch turf rectangle
+  const [px0, py1] = toScreen(0, 0);
+  const [px1, py0] = toScreen(105, 68);
+  pCtx.fillStyle = '#28613c';
+  pCtx.fillRect(px0, py0, px1 - px0, py1 - py0);
+
+  // Grid lines (every 1 m when zoomed in, every 5 m otherwise)
+  const stepM = APP.pitch2d.spanX <= 26 ? 1 : 5;
+  pCtx.lineWidth = 1;
+  for (let gx = 0; gx <= 105; gx += stepM) {
+    const [sx] = toScreen(gx, 0);
+    if (sx < -5 || sx > w + 5) continue;
+    pCtx.strokeStyle = gx % 5 === 0 ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.06)';
+    pCtx.beginPath(); pCtx.moveTo(sx, Math.max(0, py0)); pCtx.lineTo(sx, Math.min(h, py1)); pCtx.stroke();
+  }
+  for (let gy = 0; gy <= 68; gy += stepM) {
+    const [, sy] = toScreen(0, gy);
+    if (sy < -5 || sy > h + 5) continue;
+    pCtx.strokeStyle = gy % 5 === 0 ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.06)';
+    pCtx.beginPath(); pCtx.moveTo(Math.max(0, px0), sy); pCtx.lineTo(Math.min(w, px1), sy); pCtx.stroke();
+  }
+
+  // Official pitch markings
+  pCtx.strokeStyle = 'rgba(240,248,244,0.68)';
+  pCtx.lineWidth = 1.5 * dpr;
+  pCtx.strokeRect(px0, py0, px1 - px0, py1 - py0);
+  const [mxTopX, mxTopY] = toScreen(52.5, 68);
+  const [, mxBotY] = toScreen(52.5, 0);
+  pCtx.beginPath(); pCtx.moveTo(mxTopX, mxTopY); pCtx.lineTo(mxTopX, mxBotY); pCtx.stroke();
+  const [ccX, ccY] = toScreen(52.5, 34);
+  pCtx.beginPath(); pCtx.arc(ccX, ccY, 9.15 * scale, 0, Math.PI * 2); pCtx.stroke();
+
+  // Penalty boxes & goals
+  for (const side of [0, 1]) {
+    const bxA = side === 0 ? 0 : 105 - 16.5;
+    const bxB = side === 0 ? 16.5 : 105;
+    const [sx0, sy1] = toScreen(bxA, 34 - 20.16);
+    const [sx1, sy0] = toScreen(bxB, 34 + 20.16);
+    pCtx.strokeRect(sx0, sy0, sx1 - sx0, sy1 - sy0);
+    const gxA = side === 0 ? -1.5 : 105;
+    const gxB = side === 0 ? 0 : 106.5;
+    const [gs0, gy1] = toScreen(gxA, 34 - 3.66);
+    const [gs1, gy0] = toScreen(gxB, 34 + 3.66);
+    pCtx.strokeStyle = '#ffffff';
+    pCtx.strokeRect(gs0, gy0, gs1 - gs0, gy1 - gy0);
+    pCtx.strokeStyle = 'rgba(240,248,244,0.68)';
+  }
+
+  const drawHandleArrow = (sx, sy, deg, lenPx, color, dashed) => {
+    const rad = deg * Math.PI / 180;
+    const ex = sx + Math.cos(rad) * lenPx;
+    const ey = sy - Math.sin(rad) * lenPx;
+    pCtx.save();
+    pCtx.strokeStyle = color;
+    pCtx.lineWidth = 2.1 * dpr;
+    if (dashed) pCtx.setLineDash([4 * dpr, 3 * dpr]);
+    pCtx.beginPath(); pCtx.moveTo(sx, sy); pCtx.lineTo(ex, ey); pCtx.stroke();
+    pCtx.setLineDash([]);
+    // Draggable tip handle
+    pCtx.fillStyle = color;
+    pCtx.beginPath(); pCtx.arc(ex, ey, 4.5 * dpr, 0, Math.PI * 2); pCtx.fill();
+    pCtx.strokeStyle = '#0c1017'; pCtx.lineWidth = 1.2 * dpr; pCtx.stroke();
+    pCtx.restore();
+    return [ex, ey];
+  };
+
+  // Goal labels so it's obvious which way you're attacking
+  pCtx.save();
+  pCtx.fillStyle = 'rgba(255,255,255,0.72)';
+  pCtx.font = `600 ${9.5 * dpr}px system-ui`;
+  pCtx.textAlign = 'center';
+  const [g0x, g0y] = toScreen(0, 34);
+  const [g1x, g1y] = toScreen(105, 34);
+  if (g0x > 10 && g0x < w - 10) pCtx.fillText('GOAL', g0x + 18 * dpr, g0y - 26 * dpr);
+  if (g1x > 10 && g1x < w - 10) pCtx.fillText('GOAL', g1x - 18 * dpr, g1y - 26 * dpr);
+  pCtx.restore();
+
+  // Players, arrows & targets (full handles only for selected player to stop overlap/clutter)
+  for (const k of activeSlots()) {
+    const p = APP.config.players[k];
+    const col = PLAYER_META[k].hex;
+    const isSel = APP.selectedPlayer === k;
+    const [sx, sy] = toScreen(p.x, p.y);
+
+    // Target destination ⊕
+    if (p.use_target) {
+      const [tx, ty] = toScreen(p.target_x, p.target_y);
+      pCtx.save();
+      pCtx.strokeStyle = col;
+      pCtx.globalAlpha = isSel ? 0.65 : 0.28;
+      pCtx.setLineDash([3 * dpr, 4 * dpr]);
+      pCtx.lineWidth = (isSel ? 1.6 : 1.1) * dpr;
+      pCtx.beginPath(); pCtx.moveTo(sx, sy); pCtx.lineTo(tx, ty); pCtx.stroke();
+      pCtx.setLineDash([]);
+      pCtx.globalAlpha = isSel ? 0.95 : 0.55;
+      pCtx.lineWidth = 2 * dpr;
+      pCtx.beginPath(); pCtx.arc(tx, ty, (isSel ? 7.5 : 5.5) * dpr, 0, Math.PI * 2); pCtx.stroke();
+      pCtx.beginPath();
+      pCtx.moveTo(tx - 4.5 * dpr, ty); pCtx.lineTo(tx + 4.5 * dpr, ty);
+      pCtx.moveTo(tx, ty - 4.5 * dpr); pCtx.lineTo(tx, ty + 4.5 * dpr);
+      pCtx.stroke();
+      pCtx.restore();
+    }
+
+    if (isSel) {
+      // Selected player: show clear Aim (white solid) & Move (coloured dashed) handles
+      drawHandleArrow(sx, sy, p.move_deg, 38 * dpr, col, true);
+      drawHandleArrow(sx, sy, p.facing_deg, 24 * dpr, '#ffffff', false);
+    } else {
+      // Other players: subtle facing nose only
+      const rad = p.facing_deg * Math.PI / 180;
+      pCtx.save();
+      pCtx.strokeStyle = 'rgba(255,255,255,0.75)';
+      pCtx.lineWidth = 2 * dpr;
+      pCtx.beginPath();
+      pCtx.moveTo(sx, sy);
+      pCtx.lineTo(sx + Math.cos(rad) * 16 * dpr, sy - Math.sin(rad) * 16 * dpr);
+      pCtx.stroke();
+      pCtx.restore();
+    }
+
+    // Player body disc
+    pCtx.save();
+    pCtx.fillStyle = col;
+    pCtx.beginPath(); pCtx.arc(sx, sy, (isSel ? 10 : 8.5) * dpr, 0, Math.PI * 2); pCtx.fill();
+    pCtx.lineWidth = (isSel ? 2.8 : 1.5) * dpr;
+    pCtx.strokeStyle = isSel ? '#fde047' : '#ffffff';
+    pCtx.stroke();
+    pCtx.fillStyle = '#ffffff';
+    pCtx.font = `700 ${10 * dpr}px system-ui`;
+    pCtx.textAlign = 'center'; pCtx.textBaseline = 'middle';
+    pCtx.fillText(k.toUpperCase(), sx, sy + 0.5 * dpr);
+    pCtx.restore();
+  }
+
+  // Ball & ball direction handle
+  if (APP.config.ball_enabled) {
+    const b = APP.config.ball;
+    const [bx, by] = toScreen(b.x, b.y);
+    if (b.speed_kmh > 0.1 || APP.pitch2d.tool === 'ball' || APP.pitch2d.hover?.kind === 'ball_pos' || APP.pitch2d.hover?.kind === 'ball_dir') {
+      drawHandleArrow(bx, by, b.direction_deg, 26 * dpr, '#fde047', true);
+    }
+    pCtx.save();
+    pCtx.fillStyle = '#ffffff';
+    pCtx.beginPath(); pCtx.arc(bx, by, 6.5 * dpr, 0, Math.PI * 2); pCtx.fill();
+    pCtx.strokeStyle = '#111827'; pCtx.lineWidth = 1.6 * dpr; pCtx.stroke();
+    pCtx.restore();
+  }
+
+  // Hover / active tool pill inside top-left of map
+  let tipText = '';
+  const hv = APP.pitch2d.hover;
+  if (APP.pitch2d.tool === 'ball') tipText = 'Click anywhere to place the ball';
+  else if (APP.pitch2d.tool === 'target') tipText = `Click to set ${PLAYER_META[APP.selectedPlayer].name} target ⊕`;
+  else if (APP.pitch2d.tool === 'aim') tipText = `Click to aim ${PLAYER_META[APP.selectedPlayer].name} facing + move`;
+  else if (hv) {
+    if (hv.kind === 'player') tipText = `Drag ${PLAYER_META[hv.slot].name} (${hv.slot.toUpperCase()})`;
+    else if (hv.kind === 'target') tipText = `Drag ${PLAYER_META[hv.slot].name} target ⊕`;
+    else if (hv.kind === 'facing') tipText = `Rotate ${PLAYER_META[hv.slot].name} facing (white)`;
+    else if (hv.kind === 'move_dir') tipText = `Rotate ${PLAYER_META[hv.slot].name} move direction`;
+    else if (hv.kind === 'ball_pos') tipText = 'Drag Football';
+    else if (hv.kind === 'ball_dir') tipText = 'Rotate Ball direction';
+  }
+  if (tipText) {
+    pCtx.save();
+    pCtx.font = `600 ${10 * dpr}px system-ui`;
+    const tw = pCtx.measureText(tipText).width + 12 * dpr;
+    pCtx.fillStyle = 'rgba(12,16,23,0.88)';
+    pCtx.fillRect(6 * dpr, 6 * dpr, tw, 19 * dpr);
+    pCtx.strokeStyle = 'rgba(96,165,250,0.65)';
+    pCtx.lineWidth = 1 * dpr;
+    pCtx.strokeRect(6 * dpr, 6 * dpr, tw, 19 * dpr);
+    pCtx.fillStyle = '#e5eefb';
+    pCtx.textAlign = 'left'; pCtx.textBaseline = 'middle';
+    pCtx.fillText(tipText, 12 * dpr, 15.5 * dpr);
+    pCtx.restore();
+  }
+
+  // Update distance readout bar
+  const distParts = [];
+  const slots = activeSlots();
+  if (slots.length >= 2) {
+    const a = APP.config.players.a, b = APP.config.players.b;
+    distParts.push(`R–B ${Math.hypot(a.x - b.x, a.y - b.y).toFixed(2)}m`);
+  }
+  if (slots.length >= 3) {
+    const a = APP.config.players.a, c = APP.config.players.c;
+    distParts.push(`R–G ${Math.hypot(a.x - c.x, a.y - c.y).toFixed(2)}m`);
+  }
+  if (APP.config.ball_enabled) {
+    const a = APP.config.players[APP.selectedPlayer], bl = APP.config.ball;
+    distParts.push(`${PLAYER_META[APP.selectedPlayer].name}–Ball ${Math.hypot(a.x - bl.x, a.y - bl.y).toFixed(2)}m`);
+  }
+  document.getElementById('pitchDistances').textContent =
+    distParts.length ? distParts.join(' · ') + '  (Right-drag pan · Scroll zoom)' : 'Right-drag to pan · Scroll to zoom';
+}
+
+// 2D Pitch Pointer Interaction
+function snapVal(v) {
+  return APP.pitch2d.snapM > 0 ? Math.round(v / APP.pitch2d.snapM) * APP.pitch2d.snapM : Math.round(v * 100) / 100;
+}
+
+function hitTestPitch2D(mx, my, dpr, toScreen) {
+  const candidates = [];
+  const addHit = (hx, hy, payload, priority = 0, radius = 15) => {
+    const d = Math.hypot(mx - hx, my - hy);
+    if (d <= radius * dpr) candidates.push({ d: d - priority, payload });
+  };
+  if (APP.config.ball_enabled) {
+    const b = APP.config.ball;
+    const [bx, by] = toScreen(b.x, b.y);
+    if (b.speed_kmh > 0.1 || APP.pitch2d.tool === 'ball') {
+      const brad = b.direction_deg * Math.PI / 180;
+      addHit(bx + Math.cos(brad) * 26 * dpr, by - Math.sin(brad) * 26 * dpr, { kind: 'ball_dir' }, 3, 12);
+    }
+    addHit(bx, by, { kind: 'ball_pos' }, 2, 13);
+  }
+  for (const k of activeSlots()) {
+    const p = APP.config.players[k];
+    const [sx, sy] = toScreen(p.x, p.y);
+    const isSel = k === APP.selectedPlayer;
+    if (isSel) {
+      const fr = p.facing_deg * Math.PI / 180;
+      const mr = p.move_deg * Math.PI / 180;
+      addHit(sx + Math.cos(fr) * 24 * dpr, sy - Math.sin(fr) * 24 * dpr, { kind: 'facing', slot: k }, 4, 11);
+      addHit(sx + Math.cos(mr) * 38 * dpr, sy - Math.sin(mr) * 38 * dpr, { kind: 'move_dir', slot: k }, 4, 11);
+    }
+    if (p.use_target) {
+      const [tx, ty] = toScreen(p.target_x, p.target_y);
+      addHit(tx, ty, { kind: 'target', slot: k }, isSel ? 3 : 1, 13);
+    }
+    addHit(sx, sy, { kind: 'player', slot: k }, isSel ? 2.5 : 1.5, 14);
+  }
+  candidates.sort((a, b) => a.d - b.d);
+  return candidates.length ? candidates[0].payload : null;
+}
+
+pitchCanvas.addEventListener('contextmenu', e => e.preventDefault());
+pitchCanvas.addEventListener('pointerdown', e => {
+  if (!APP.config) return;
+  const rect = pitchCanvas.getBoundingClientRect();
+  const { dpr, toScreen, toWorld } = pitch2DTransform();
+  const mx = (e.clientX - rect.left) * dpr;
+  const my = (e.clientY - rect.top) * dpr;
+  const [wx, wy] = toWorld(mx, my);
+  const clampX = v => Math.max(0, Math.min(105, snapVal(v)));
+  const clampY = v => Math.max(0, Math.min(68, snapVal(v)));
+
+  if (e.button === 2 || e.button === 1) {
+    APP.pitch2d.mode = 'manual';
+    APP.pitch2d.drag = { kind: 'pan', startX: mx, startY: my, cx0: APP.pitch2d.cx, cy0: APP.pitch2d.cy };
+    pitchCanvas.setPointerCapture(e.pointerId);
+    return;
+  }
+
+  // One-click tool modes — zero hunting for tiny handles!
+  if (APP.pitch2d.tool === 'ball') {
+    APP.config.ball_enabled = true;
+    APP.config.ball.x = clampX(wx);
+    APP.config.ball.y = clampY(wy);
+    markEdited();
+    syncBallEnvControls();
+    rebuildActionExtraFields();
+    drawPitch2D();
+    return;
+  }
+  if (APP.pitch2d.tool === 'target') {
+    const p = APP.config.players[APP.selectedPlayer];
+    p.use_target = true;
+    p.target_x = clampX(wx);
+    p.target_y = clampY(wy);
+    markEdited();
+    syncPlayerControls();
+    drawPitch2D();
+    return;
+  }
+  if (APP.pitch2d.tool === 'aim') {
+    const p = APP.config.players[APP.selectedPlayer];
+    const deg = Math.round(Math.atan2(wy - p.y, wx - p.x) * 180 / Math.PI);
+    p.facing_deg = deg;
+    p.move_deg = deg;
+    markEdited();
+    syncPlayerControls();
+    drawPitch2D();
+    return;
+  }
+
+  // Drag mode: grab closest handle; missing does NOT accidentally pan the map away
+  const hit = hitTestPitch2D(mx, my, dpr, toScreen);
+  if (hit) {
+    if (hit.slot && hit.slot !== APP.selectedPlayer) selectPlayerTab(hit.slot);
+    if (APP.pitch2d.mode === 'auto') APP.pitch2d.mode = 'manual';
+    APP.pitch2d.drag = hit;
+    pitchCanvas.setPointerCapture(e.pointerId);
+  }
+});
+
+pitchCanvas.addEventListener('pointermove', e => {
+  if (!APP.config) return;
+  const rect = pitchCanvas.getBoundingClientRect();
+  const { dpr, scale, toScreen, toWorld } = pitch2DTransform();
+  const mx = (e.clientX - rect.left) * dpr;
+  const my = (e.clientY - rect.top) * dpr;
+
+  if (!APP.pitch2d.drag) {
+    APP.pitch2d.hover = APP.pitch2d.tool === 'drag' ? hitTestPitch2D(mx, my, dpr, toScreen) : null;
+    pitchCanvas.style.cursor = APP.pitch2d.tool === 'drag' ? (APP.pitch2d.hover ? 'grab' : 'default') : 'crosshair';
+    drawPitch2D();
+    return;
+  }
+
+  const [wx, wy] = toWorld(mx, my);
+  const clampX = v => Math.max(0, Math.min(105, snapVal(v)));
+  const clampY = v => Math.max(0, Math.min(68, snapVal(v)));
+  const dg = APP.pitch2d.drag;
+  APP.config.use_preset_script = false;
+
+  if (dg.kind === 'pan') {
+    APP.pitch2d.cx = dg.cx0 - (mx - dg.startX) / scale;
+    APP.pitch2d.cy = dg.cy0 + (my - dg.startY) / scale;
+  } else if (dg.kind === 'player') {
+    const p = APP.config.players[dg.slot];
+    p.x = clampX(wx); p.y = clampY(wy);
+    syncPlayerControls();
+  } else if (dg.kind === 'target') {
+    const p = APP.config.players[dg.slot];
+    p.use_target = true;
+    p.target_x = clampX(wx); p.target_y = clampY(wy);
+    syncPlayerControls();
+  } else if (dg.kind === 'facing') {
+    const p = APP.config.players[dg.slot];
+    p.facing_deg = Math.round(Math.atan2(wy - p.y, wx - p.x) * 180 / Math.PI);
+    syncPlayerControls();
+  } else if (dg.kind === 'move_dir') {
+    const p = APP.config.players[dg.slot];
+    p.move_deg = Math.round(Math.atan2(wy - p.y, wx - p.x) * 180 / Math.PI);
+    syncPlayerControls();
+  } else if (dg.kind === 'ball_pos') {
+    APP.config.ball.x = clampX(wx); APP.config.ball.y = clampY(wy);
+    syncBallEnvControls();
+    rebuildActionExtraFields();
+  } else if (dg.kind === 'ball_dir') {
+    const b = APP.config.ball;
+    b.direction_deg = Math.round(Math.atan2(wy - b.y, wx - b.x) * 180 / Math.PI);
+    syncBallEnvControls();
+  }
+  drawPitch2D();
+});
+
+const releasePitchDrag = () => { APP.pitch2d.drag = null; };
+pitchCanvas.addEventListener('pointerleave', () => { APP.pitch2d.hover = null; drawPitch2D(); });
+pitchCanvas.addEventListener('pointerup', releasePitchDrag);
+pitchCanvas.addEventListener('pointercancel', releasePitchDrag);
+pitchCanvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  APP.pitch2d.mode = 'manual';
+  APP.pitch2d.spanX = Math.max(8, Math.min(115, APP.pitch2d.spanX * Math.exp(e.deltaY * 0.0012)));
+  drawPitch2D();
+}, { passive: false });
+
+// --- Build & Bind All Dynamic Form Controls ---
+const syncFns = { player: [], ballEnv: [], actionExtra: [] };
+
+function markEdited() {
+  if (APP.config) APP.config.use_preset_script = false;
+}
+
+function buildPlayerForms() {
+  const p = () => APP.config.players[APP.selectedPlayer];
+
+  const bodyBox = document.getElementById('playerBodyFields');
+  bodyBox.replaceChildren();
+  syncFns.player = [];
+  const customArch = () => { p().archetype = 'Custom'; document.getElementById('selArchetype').value = 'Custom'; };
+
+  syncFns.player.push(
+    makeSliderRow(bodyBox, 'Height (cm)', 150, 215, 1, () => p().height_cm, v => { p().height_cm = v; customArch(); markEdited(); }),
+    makeSliderRow(bodyBox, 'Weight (kg)', 48, 125, 1, () => p().weight_kg, v => { p().weight_kg = v; customArch(); markEdited(); }),
+    makeSliderRow(bodyBox, 'Leg build (×)', 0.85, 1.15, 0.01, () => p().leg_build, v => { p().leg_build = v; customArch(); markEdited(); }),
+    makeSliderRow(bodyBox, 'Upper build (×)', 0.85, 1.15, 0.01, () => p().arm_build, v => { p().arm_build = v; customArch(); markEdited(); }),
+    makeSliderRow(bodyBox, 'Match fitness (%)', 35, 100, 1, () => p().fitness, v => { p().fitness = v; markEdited(); }),
+    makeSliderRow(bodyBox, 'Sprint fatigue (s)', 0, 36, 1, () => p().sprint_load, v => { p().sprint_load = v; markEdited(); }),
+  );
+
+  const moveBox = document.getElementById('playerMoveFields');
+  moveBox.replaceChildren();
+  syncFns.player.push(
+    makeSliderRow(moveBox, 'Pitch X — length (m)', 0, 105, 0.25, () => p().x, v => { p().x = v; markEdited(); drawPitch2D(); }),
+    makeSliderRow(moveBox, 'Pitch Y — width (m)', 0, 68, 0.25, () => p().y, v => { p().y = v; markEdited(); drawPitch2D(); }),
+    makeSliderRow(moveBox, 'Start speed (km/h)', 0, 39, 0.5, () => p().speed_kmh, v => { p().speed_kmh = v; markEdited(); }),
+    makeSliderRow(moveBox, 'Body facing (°)', -180, 180, 1, () => p().facing_deg, v => { p().facing_deg = v; markEdited(); drawPitch2D(); }),
+    makeSliderRow(moveBox, 'Move direction (°)', -180, 180, 1, () => p().move_deg, v => { p().move_deg = v; markEdited(); drawPitch2D(); }),
+  );
+
+  const tgtBox = document.getElementById('playerTargetFields');
+  tgtBox.replaceChildren();
+  syncFns.player.push(
+    makeSliderRow(tgtBox, 'Target X (m)', 0, 105, 0.25, () => p().target_x, v => { p().target_x = v; markEdited(); drawPitch2D(); }),
+    makeSliderRow(tgtBox, 'Target Y (m)', 0, 68, 0.25, () => p().target_y, v => { p().target_y = v; markEdited(); drawPitch2D(); }),
+  );
+
+  const bindRatings = (boxId, list) => {
+    const box = document.getElementById(boxId);
+    box.replaceChildren();
+    for (const [key, title] of list) {
+      syncFns.player.push(
+        makeSliderRow(box, title, 1, 99, 1, () => p().ratings[key] ?? 75, v => { p().ratings[key] = v; customArch(); markEdited(); })
+      );
+    }
+  };
+  bindRatings('ratingsPhysical', PHYSICAL_RATINGS);
+  bindRatings('ratingsTech', TECH_RATINGS);
+  bindRatings('ratingsGK', GK_RATINGS);
+}
+
+const ACTION_TIPS = {
+  'Brake': 'Hard stop at the scheduled time.',
+  'Turn': 'Sharp cut/turn toward the new heading angle.',
+  'Jump': 'Vertical leap starting just before action time.',
+  'Standing tackle': 'Reaches in for a standing challenge on the ball.',
+  'Sliding tackle': 'Slides toward the ball from the chosen leg style.',
+  'First-touch receive': 'Cushions an incoming ball arriving at this player.',
+  'Dribble carry': 'Keeps touching and carrying the ball toward the target.',
+  'Ground pass': 'Strikes a flat pass toward this player’s target ⊕ (needs ball within 1.65 m).',
+  'Chipped pass': 'Lofts the ball over defenders toward target ⊕ (needs ball within 1.65 m).',
+  'Whipped cross': 'Swinging cross toward target ⊕ (needs ball within 1.65 m).',
+  'Driven shot': 'Fires a hard low shot at the goal you are facing (needs ball within 1.65 m).',
+  'Finesse shot': 'Curls a shot toward the far corner (needs ball within 1.65 m).',
+  'Goalkeeper save': 'Plans a real dive/catch for an incoming shot.',
+  'Sudden push': 'Applies a brief knock to test balance and recovery.',
+};
+
+const BALL_STRIKE_ACTIONS = new Set(['Ground pass', 'Chipped pass', 'Whipped cross', 'Driven shot', 'Finesse shot', 'Dribble carry']);
+
+function rebuildActionExtraFields() {
+  const box = document.getElementById('actionExtraFields');
+  box.replaceChildren();
+  syncFns.actionExtra = [];
+  if (!APP.config) return;
+  const p = () => APP.config.players[APP.selectedPlayer];
+  const act = p().action;
+  if (act === 'None') return;
+
+  if (ACTION_TIPS[act]) {
+    const tip = document.createElement('div');
+    tip.className = 'hint';
+    tip.textContent = ACTION_TIPS[act];
+    box.append(tip);
+  }
+
+  // Live readiness check + one-click ball placement for shooting/passing/dribbling
+  if (BALL_STRIKE_ACTIONS.has(act)) {
+    const pl = p();
+    const b = APP.config.ball;
+    const dist = Math.hypot(b.x - pl.x, b.y - pl.y);
+    const ok = APP.config.ball_enabled && dist <= 1.65;
+    const badge = document.createElement('div');
+    badge.className = `pill-warn ${ok ? 'pill-ok' : 'pill-mid'}`;
+    badge.style.display = 'block';
+    badge.textContent = !APP.config.ball_enabled
+      ? 'Ball is turned off — click "Put Ball at Feet" below'
+      : ok
+        ? `Ready: ball is ${dist.toFixed(2)} m away (within 1.65 m strike range)`
+        : `Ball is ${dist.toFixed(2)} m away — move closer or click "Put Ball at Feet"`;
+    box.append(badge);
+
+    const quickRow = document.createElement('div');
+    quickRow.className = 'row2';
+    const btnFeet = document.createElement('button');
+    btnFeet.textContent = '⚽ Put Ball at Feet';
+    btnFeet.onclick = () => {
+      const rad = pl.facing_deg * Math.PI / 180;
+      APP.config.ball_enabled = true;
+      APP.config.ball.x = Math.round((pl.x + 0.7 * Math.cos(rad)) * 100) / 100;
+      APP.config.ball.y = Math.round((pl.y + 0.7 * Math.sin(rad)) * 100) / 100;
+      APP.config.ball.height_m = 0;
+      APP.config.ball.speed_kmh = 0;
+      markEdited();
+      syncBallEnvControls();
+      rebuildActionExtraFields();
+      drawPitch2D();
+    };
+    const btnQuickShot = document.createElement('button');
+    btnQuickShot.textContent = '🥅 Quick Shot Setup';
+    btnQuickShot.title = 'Load edge-of-box shot vs goalkeeper';
+    btnQuickShot.onclick = () => {
+      document.getElementById('presetSelect').value = 'eng_driven_shot_keeper';
+      loadPresetById('eng_driven_shot_keeper');
+    };
+    quickRow.append(btnFeet, btnQuickShot);
+    box.append(quickRow);
+  }
+
+  syncFns.actionExtra.push(
+    makeSliderRow(box, 'Action time (s)', 0, 15, 0.05, () => p().action_time, v => { p().action_time = v; markEdited(); })
+  );
+  if (act === 'Turn') {
+    syncFns.actionExtra.push(
+      makeSliderRow(box, 'New heading (°)', -180, 180, 5, () => p().turn_deg, v => { p().turn_deg = v; markEdited(); })
+    );
+  } else if (act === 'Sliding tackle') {
+    const sRow = document.createElement('div');
+    sRow.className = 'select-row';
+    sRow.innerHTML = `<label>Slide leg style</label><select id="selSlideTrail"><option value="fold">Classic tucked trail leg</option><option value="along">Two-footed lunge</option><option value="apart">Scissors slide</option></select>`;
+    box.append(sRow);
+    const sel = sRow.querySelector('select');
+    sel.value = p().slide_trail || 'fold';
+    sel.onchange = () => { p().slide_trail = sel.value; markEdited(); };
+    syncFns.actionExtra.push(
+      makeSliderRow(box, 'Slide drive (0–1)', 0, 1, 0.05, () => p().slide_drive, v => { p().slide_drive = v; markEdited(); })
+    );
+  } else if (act === 'Sudden push') {
+    syncFns.actionExtra.push(
+      makeSliderRow(box, 'Knock Δspeed (km/h)', 2, 25, 0.5, () => p().push_speed_kmh, v => { p().push_speed_kmh = v; markEdited(); }),
+      makeSliderRow(box, 'Knock angle (°)', -180, 180, 5, () => p().push_dir_deg, v => { p().push_dir_deg = v; markEdited(); })
+    );
+  }
+  for (const fn of syncFns.actionExtra) fn();
+}
+
+function buildBallEnvForms() {
+  const bBox = document.getElementById('ballFields');
+  bBox.replaceChildren();
+  syncFns.ballEnv = [];
+  const b = () => APP.config.ball;
+  const env = () => APP.config.env;
+
+  syncFns.ballEnv.push(
+    makeSliderRow(bBox, 'Ball X (m)', 0, 105, 0.25, () => b().x, v => { b().x = v; markEdited(); drawPitch2D(); }),
+    makeSliderRow(bBox, 'Ball Y (m)', 0, 68, 0.25, () => b().y, v => { b().y = v; markEdited(); drawPitch2D(); }),
+    makeSliderRow(bBox, 'Ball height (m)', 0, 10, 0.05, () => b().height_m, v => { b().height_m = v; markEdited(); }),
+    makeSliderRow(bBox, 'Ball speed (km/h)', 0, 125, 1, () => b().speed_kmh, v => { b().speed_kmh = v; markEdited(); }),
+    makeSliderRow(bBox, 'Ball direction (°)', -180, 180, 1, () => b().direction_deg, v => { b().direction_deg = v; markEdited(); drawPitch2D(); }),
+    makeSliderRow(bBox, 'Launch loft (°)', -30, 70, 1, () => b().elevation_deg, v => { b().elevation_deg = v; markEdited(); }),
+    makeSliderRow(bBox, 'Curve spin (rev/s)', -10, 10, 0.5, () => b().spin_side_rps, v => { b().spin_side_rps = v; markEdited(); }),
+    makeSliderRow(bBox, 'Topspin (rev/s)', -10, 10, 0.5, () => b().spin_top_rps, v => { b().spin_top_rps = v; markEdited(); }),
+  );
+
+  const eBox = document.getElementById('envFields');
+  eBox.replaceChildren();
+  syncFns.ballEnv.push(
+    makeSliderRow(eBox, 'Pitch grip', 0.35, 1.20, 0.01, () => env().pitch_grip, v => { env().pitch_grip = v; markEdited(); }),
+    makeSliderRow(eBox, 'Turf unevenness', 0.0, 0.30, 0.01, () => env().pitch_uneven, v => { env().pitch_uneven = v; markEdited(); }),
+    makeSliderRow(eBox, 'Kit wetness', 0.0, 1.0, 0.05, () => env().wetness, v => { env().wetness = v; markEdited(); }),
+    makeSliderRow(eBox, 'Wind speed (km/h)', 0, 60, 1, () => env().wind_kmh, v => { env().wind_kmh = v; markEdited(); }),
+    makeSliderRow(eBox, 'Wind direction (°)', -180, 180, 5, () => env().wind_deg, v => { env().wind_deg = v; markEdited(); }),
+    makeSliderRow(eBox, 'Temperature (°C)', -5, 40, 1, () => env().temperature_c, v => { env().temperature_c = v; markEdited(); }),
+    makeSliderRow(eBox, 'Grass roll drag', 0.30, 2.00, 0.05, () => env().ball_rolling_decel, v => { env().ball_rolling_decel = v; markEdited(); }),
+    makeSliderRow(eBox, 'Pitch bounce', 0.40, 0.90, 0.01, () => env().ball_restitution, v => { env().ball_restitution = v; markEdited(); }),
+  );
+}
+
+function syncPlayerControls() {
+  if (!APP.config) return;
+  const p = APP.config.players[APP.selectedPlayer];
+  document.getElementById('selArchetype').value = APP.initData.archetypes[p.archetype] ? p.archetype : 'Custom';
+  document.getElementById('archSummary').textContent =
+    APP.initData.archetypes[p.archetype]?.summary || 'Custom edited player profile.';
+  document.getElementById('selRunStyle').value = p.running_style || 'Automatic';
+  document.getElementById('chkPureStyle').checked = Boolean(p.pure_style);
+  document.getElementById('chkUseTarget').checked = Boolean(p.use_target);
+  document.getElementById('playerTargetFields').hidden = !p.use_target;
+  document.getElementById('selStance').value = p.stance || 'normal';
+  document.getElementById('selArmAction').value = p.arm_action || 'none';
+  document.getElementById('selAction').value = p.action || 'None';
+  for (const fn of syncFns.player) fn();
+  rebuildActionExtraFields();
+}
+
+function syncBallEnvControls() {
+  if (!APP.config) return;
+  document.getElementById('chkBallEnabled').checked = Boolean(APP.config.ball_enabled);
+  document.getElementById('ballFields').hidden = !APP.config.ball_enabled;
+  for (const fn of syncFns.ballEnv) fn();
+}
+
+function syncAllControls() {
+  if (!APP.config) return;
+  const cnt = APP.config.player_count;
+  for (const btn of document.querySelectorAll('#playerCountSeg button')) {
+    btn.classList.toggle('active', Number(btn.dataset.count) === cnt);
+  }
+  for (const btn of document.querySelectorAll('#playerTabs .ptab')) {
+    const slot = btn.dataset.slot;
+    const enabled = (slot === 'a') || (slot === 'b' && cnt >= 2) || (slot === 'c' && cnt >= 3);
+    btn.disabled = !enabled;
+    btn.classList.toggle('active', slot === APP.selectedPlayer);
+  }
+  if ((APP.selectedPlayer === 'b' && cnt < 2) || (APP.selectedPlayer === 'c' && cnt < 3)) {
+    APP.selectedPlayer = 'a';
+  }
+  document.getElementById('rngDuration').value = APP.config.duration_s;
+  document.getElementById('numDuration').value = APP.config.duration_s;
+  document.getElementById('selDetail').value = APP.config.detail || 'full';
+
+  // Camera track options visibility
+  for (const opt of document.getElementById('selTrack').options) {
+    if (opt.value === 'b') opt.disabled = cnt < 2;
+    if (opt.value === 'c') opt.disabled = cnt < 3;
+    if (opt.value === 'ball') opt.disabled = !APP.config.ball_enabled;
+  }
+
+  syncPlayerControls();
+  syncBallEnvControls();
+  drawPitch2D();
+}
+
+function selectPlayerTab(slot) {
+  APP.selectedPlayer = slot;
+  for (const btn of document.querySelectorAll('#playerTabs .ptab')) {
+    btn.classList.toggle('active', btn.dataset.slot === slot);
+  }
+  syncPlayerControls();
+  drawPitch2D();
+}
+
+function applyArchetypeToPlayer(slot, archName) {
+  const arch = APP.initData.archetypes[archName];
+  if (!arch) return;
+  const p = APP.config.players[slot];
+  // Pure immutable copy: applying 1x or 100x produces identical integers & floats
+  p.archetype = archName;
+  p.height_cm = arch.height_cm;
+  p.weight_kg = arch.weight_kg;
+  p.leg_build = arch.leg_build;
+  p.arm_build = arch.arm_build;
+  p.running_style = arch.running_style;
+  p.fitness = arch.fitness;
+  p.sprint_load = arch.sprint_load;
+  p.ratings = JSON.parse(JSON.stringify(arch.ratings));
+  markEdited();
+  syncPlayerControls();
+}
+
+// --- Controlled A/B Experiment Builder ---
+const AB_VARS = {
+  player: [
+    ['running_style', 'Running style', 'select'],
+    ['pure_style', 'Pure style (no scatter)', 'bool'],
+    ['height_cm', 'Height (cm)', 150, 215, 1],
+    ['weight_kg', 'Weight (kg)', 48, 125, 1],
+    ['leg_build', 'Leg build (×)', 0.85, 1.15, 0.01],
+    ['arm_build', 'Upper build (×)', 0.85, 1.15, 0.01],
+    ['speed_kmh', 'Start speed (km/h)', 0, 39, 0.5],
+    ['fitness', 'Match fitness (%)', 35, 100, 1],
+    ['sprint_load', 'Sprint fatigue (s)', 0, 36, 1],
+    ...PHYSICAL_RATINGS.map(([k, t]) => [`ratings.${k}`, `Rating: ${t}`, 1, 99, 1]),
+    ...TECH_RATINGS.map(([k, t]) => [`ratings.${k}`, `Rating: ${t}`, 1, 99, 1]),
+  ],
+  env: [
+    ['pitch_grip', 'Pitch grip', 0.35, 1.2, 0.01],
+    ['pitch_uneven', 'Turf unevenness', 0, 0.3, 0.01],
+    ['wetness', 'Kit wetness', 0, 1, 0.05],
+    ['wind_kmh', 'Wind speed (km/h)', 0, 60, 1],
+    ['temperature_c', 'Temperature (°C)', -5, 40, 1],
+  ],
+  ball: [
+    ['speed_kmh', 'Ball speed (km/h)', 0, 125, 1],
+    ['height_m', 'Ball height (m)', 0, 10, 0.05],
+    ['elevation_deg', 'Launch loft (°)', -30, 70, 1],
+    ['spin_side_rps', 'Curve spin (rev/s)', -10, 10, 0.5],
+  ],
+};
+
+function getByPath(obj, pathStr) {
+  return pathStr.split('.').reduce((acc, part) => acc?.[part], obj);
+}
+function setByPath(obj, pathStr, val) {
+  const parts = pathStr.split('.');
+  let cur = obj;
+  for (let i = 0; i < parts.length - 1; i++) cur = cur[parts[i]];
+  cur[parts[parts.length - 1]] = val;
+}
+
+function refreshABVariablePicker() {
+  const tgt = document.getElementById('abTargetPlayer').value;
+  const list = ['a', 'b', 'c'].includes(tgt) ? AB_VARS.player : AB_VARS[tgt];
+  const sel = document.getElementById('abVariable');
+  sel.replaceChildren();
+  for (const item of list) {
+    sel.add(new Option(item[1], item[0]));
+  }
+  syncABValueInput();
+}
+
+function syncABValueInput() {
+  if (!APP.config) return;
+  const tgt = document.getElementById('abTargetPlayer').value;
+  const varKey = document.getElementById('abVariable').value;
+  const list = ['a', 'b', 'c'].includes(tgt) ? AB_VARS.player : AB_VARS[tgt];
+  const spec = list.find(x => x[0] === varKey) || list[0];
+  const numIn = document.getElementById('abValueNum');
+  const selIn = document.getElementById('abValueSel');
+  const fullPath = ['a', 'b', 'c'].includes(tgt) ? `players.${tgt}.${varKey}` : `${tgt}.${varKey}`;
+  const curVal = APP.abOverrides[fullPath]?.val ?? getByPath(APP.config, fullPath);
+
+  if (spec[2] === 'select') {
+    numIn.hidden = true; selIn.hidden = false;
+    selIn.replaceChildren();
+    for (const [k, lbl] of Object.entries(APP.initData.gait_styles)) {
+      selIn.add(new Option(lbl, k));
+    }
+    selIn.value = curVal === 'textbook' ? 'long_strider' : (curVal || 'long_strider');
+  } else if (spec[2] === 'bool') {
+    numIn.hidden = true; selIn.hidden = false;
+    selIn.replaceChildren(new Option('True (enabled)', 'true'), new Option('False (disabled)', 'false'));
+    selIn.value = String(!curVal);
+  } else {
+    numIn.hidden = false; selIn.hidden = true;
+    numIn.min = spec[2]; numIn.max = spec[3]; numIn.step = spec[4];
+    numIn.value = curVal;
+  }
+}
+
+function renderABDiffList() {
+  const box = document.getElementById('abDiffList');
+  box.replaceChildren();
+  for (const [pathStr, info] of Object.entries(APP.abOverrides)) {
+    const baseVal = getByPath(APP.config, pathStr);
+    const row = document.createElement('div');
+    row.className = 'ab-diff-item';
+    row.innerHTML = `<span><strong>${info.label}</strong>: ${baseVal} → <span style="color:#6ee7b7">${info.val}</span></span>`;
+    const del = document.createElement('button');
+    del.textContent = '✕'; del.style.padding = '2px 6px';
+    del.onclick = () => { delete APP.abOverrides[pathStr]; renderABDiffList(); };
+    row.append(del);
+    box.append(row);
+  }
+}
+
+// --- Simulation & Job Runner (Async, Progress, Cancellable) ---
+function showProgress(text, pct) {
+  const toast = document.getElementById('progressToast');
+  toast.hidden = false;
+  document.getElementById('progText').textContent = text;
+  document.getElementById('progPct').textContent = `${Math.round(pct * 100)}%`;
+  document.getElementById('progFill').style.width = `${Math.round(pct * 100)}%`;
+}
+function hideProgress() {
+  document.getElementById('progressToast').hidden = true;
+}
+
+async function executeSimulation(withCompareB = false) {
+  if (!APP.config) return;
+  let compareCfg = null;
+  if (withCompareB) {
+    if (Object.keys(APP.abOverrides).length === 0) {
+      // Helpful default if user clicks Compare A/B immediately: add current selected AB control
+      document.getElementById('btnAddABDiff').click();
+    }
+    compareCfg = JSON.parse(JSON.stringify(APP.config));
+    compareCfg.use_preset_script = false;
+    // Also ensure A runs through the exact same unified parametric builder when comparing variables!
+    const baseCfg = JSON.parse(JSON.stringify(APP.config));
+    baseCfg.use_preset_script = false;
+    for (const [pathStr, info] of Object.entries(APP.abOverrides)) {
+      setByPath(compareCfg, pathStr, info.val);
+    }
+    await launchSimJob(baseCfg, compareCfg);
+  } else {
+    await launchSimJob(APP.config, null);
+  }
+}
+
+async function launchSimJob(cfgA, cfgB) {
+  const btnRun = document.getElementById('btnRun');
+  const btnAB = document.getElementById('btnRunAB');
+  btnRun.disabled = true; btnAB.disabled = true;
+  showProgress('Starting 240 Hz engine…', 0.03);
+
+  try {
+    const r = await fetch('/api/simulate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ config: cfgA, compare_config: cfgB }),
+    });
+    const startData = await r.json();
+    if (!startData.ok) throw new Error(startData.message || 'Failed to start job');
+    const jobId = startData.job_id;
+    APP.busyJobId = jobId;
+
+    while (true) {
+      await new Promise(res => setTimeout(res, 65));
+      const jr = await fetch(`/api/job?id=${encodeURIComponent(jobId)}`);
+      const jd = await jr.json();
+      if (!jd.ok) throw new Error(jd.message || 'Job poll error');
+      showProgress(jd.message || 'Running…', jd.progress || 0);
+
+      if (jd.status === 'done') {
+        showProgress('Transferring 3D capsule geometry…', 0.98);
+        const resA = jd.result.run_a;
+        const bufA = await (await fetch(`/api/capsules?run_id=${resA.run_id}`)).arrayBuffer();
+        resA.capsules = new Float32Array(bufA);
+
+        let resB = jd.result.run_b;
+        if (resB) {
+          const bufB = await (await fetch(`/api/capsules?run_id=${resB.run_id}`)).arrayBuffer();
+          resB.capsules = new Float32Array(bufB);
+        }
+
+        APP.runA = resA;
+        APP.runB = resB;
+        syncABViewLayout();
+        renderTelemetryTables();
+        setFrameIndex(0);
+        setPlaying(true);
+
+        const tMsg = resB
+          ? `A/B Ready · Physics ${(resA.timing.physics_s + resB.timing.physics_s).toFixed(2)}s · 3D ${(resA.timing.geometry_s + resB.timing.geometry_s).toFixed(2)}s`
+          : `Ready · Physics ${resA.timing.physics_s.toFixed(2)}s · 3D ${resA.timing.geometry_s.toFixed(2)}s`;
+        document.getElementById('topStatus').textContent = tMsg;
+        break;
+      } else if (jd.status === 'cancelled') {
+        document.getElementById('topStatus').textContent = 'Simulation cancelled';
+        break;
+      } else if (jd.status === 'error') {
+        throw new Error(jd.error || 'Simulation error');
+      }
+    }
+  } catch (err) {
+    document.getElementById('topStatus').textContent = String(err.message || err);
+  } finally {
+    APP.busyJobId = null;
+    hideProgress();
+    btnRun.disabled = false;
+    btnAB.disabled = false;
+  }
+}
+
+function syncABViewLayout() {
+  const hasB = Boolean(APP.runB);
+  document.getElementById('abModeBox').hidden = !hasB;
+  const split = hasB && APP.abViewMode === 'split';
+  paneB.hidden = !split;
+  document.getElementById('paneTagA').hidden = !split;
+  resize3D();
+}
+
+// --- Non-Overlapping MP4 Video Export ---
+async function exportVideoMP4() {
+  if (APP.exportBusy || !APP.runA) return;
+  const btn = document.getElementById('btnExport');
+  APP.exportBusy = true;
+  btn.disabled = true;
+  const wasPlaying = APP.playback.playing;
+  const prevIdx = APP.playback.frameIdx;
+
+  try {
+    // Deterministic frame-exact WebGL JPEG capture -> backend ffmpeg image2pipe H.264 MP4
+    const ov = APP.runA.overlays;
+    const totalFrames = ov.times.length;
+    const jpegChunks = [];
+    setPlaying(false);
+
+    for (let i = 0; i < totalFrames; i++) {
+      if (!APP.exportBusy) throw new Error('Export cancelled');
+      if (i % 4 === 0 || i === totalFrames - 1) {
+        showProgress(`Capturing 3D frame ${i + 1}/${totalFrames}…`, (i / totalFrames) * 0.80);
+        await new Promise(r => setTimeout(r, 0));
+      }
+      setFrameIndex(i);
+      const focus = getTrackedFocusPoint();
+      const yRad = APP.camera.yawDeg * Math.PI / 180;
+      const pRad = APP.camera.pitchDeg * Math.PI / 180;
+      camera3D.position.set(
+        focus.x + APP.camera.distance * Math.cos(yRad) * Math.cos(pRad),
+        focus.y + APP.camera.distance * Math.sin(yRad) * Math.cos(pRad),
+        focus.z + APP.camera.distance * Math.sin(pRad)
+      );
+      camera3D.lookAt(focus);
+      rendererA.render(worldA.scene, camera3D);
+
+      const blob = await new Promise(res => rendererA.domElement.toBlob(res, 'image/jpeg', 0.92));
+      if (!blob) throw new Error('WebGL canvas capture returned empty frame');
+      jpegChunks.push(blob);
+    }
+
+    showProgress('Encoding H.264 MP4 with unique filename…', 0.88);
+    const concatBlob = new Blob(jpegChunks, { type: 'application/octet-stream' });
+    const resp = await fetch(`/api/export_upload?run_id=${encodeURIComponent(APP.runA.run_id)}&speed=${APP.playback.speed}`, {
+      method: 'POST',
+      body: concatBlob,
+    });
+    const res = await resp.json();
+    if (!res.ok) throw new Error(res.message || 'MP4 encode failed');
+    triggerDownload(res.url, res.filename);
+    document.getElementById('topStatus').textContent = `Exported ${res.filename}`;
+    setFrameIndex(prevIdx);
+    setPlaying(wasPlaying);
+  } catch (err) {
+    document.getElementById('topStatus').textContent = `Export: ${err.message || err}`;
+  } finally {
+    APP.exportBusy = false;
+    btn.disabled = false;
+    hideProgress();
+  }
+}
+
+function triggerDownload(url, filename) {
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+// --- Interactive Time-Series Chart Canvas ---
+const chartCanvas = document.getElementById('telemetryChart');
+const cCtx = chartCanvas.getContext('2d');
+
+function drawTelemetryChart() {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = chartCanvas.getBoundingClientRect();
+  const w = Math.max(220, Math.round(rect.width * dpr));
+  const h = Math.max(120, Math.round(rect.height * dpr));
+  if (chartCanvas.width !== w || chartCanvas.height !== h) {
+    chartCanvas.width = w; chartCanvas.height = h;
+  }
+  cCtx.clearRect(0, 0, w, h);
+  cCtx.fillStyle = '#0c1017';
+  cCtx.fillRect(0, 0, w, h);
+
+  if (!APP.runA?.telemetry) return;
+  const metric = document.getElementById('selChartMetric').value;
+  const telA = APP.runA.telemetry;
+  const telB = APP.runB?.telemetry;
+  const times = telA.times;
+  if (!times || times.length < 2) return;
+
+  const padL = 42 * dpr, padR = 12 * dpr, padT = 14 * dpr, padB = 22 * dpr;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const tMin = times[0], tMax = Math.max(tMin + 0.01, times[times.length - 1]);
+
+  const seriesList = []; // { pts: [[t, v], ...], color, dashed, label }
+  const addRunCurves = (tel, dashed, suffix) => {
+    if (!tel) return;
+    const tArr = tel.times;
+    if (metric === 'overlap_cm') {
+      seriesList.push({
+        pts: tArr.map((t, i) => [t, tel.overlap_cm_series[i]]),
+        color: '#f472b6', dashed, label: `Overlap${suffix}`,
+      });
+    } else if (metric === 'ball_speed') {
+      seriesList.push({
+        pts: tArr.map((t, i) => [t, tel.ball_speed_kmh_series[i]]),
+        color: '#fde047', dashed, label: `Ball km/h${suffix}`,
+      });
+      seriesList.push({
+        pts: tArr.map((t, i) => [t, tel.ball_height_m_series[i] * 10]),
+        color: '#38bdf8', dashed, label: `Height×10 m${suffix}`,
+      });
+    } else if (metric === 'strides') {
+      for (const k of Object.keys(tel.players)) {
+        const st = tel.players[k].series.strides || [];
+        if (st.length) {
+          seriesList.push({ pts: st.map(r => [r[0], r[1]]), color: PLAYER_META[k].hex, dashed, label: `${PLAYER_META[k].name} Len(m)${suffix}` });
+          seriesList.push({ pts: st.map(r => [r[0], r[2]]), color: PLAYER_META[k].ghostHex, dashed, label: `${PLAYER_META[k].name} Hz${suffix}` });
+        }
+      }
+    } else if (metric === 'torque') {
+      for (const k of Object.keys(tel.players)) {
+        const s = tel.players[k].series;
+        seriesList.push({
+          pts: tArr.map((t, i) => [t, Math.max(s.hip_torque_nm[i], s.knee_torque_nm[i], s.ankle_torque_nm[i])]),
+          color: PLAYER_META[k].hex, dashed, label: `${PLAYER_META[k].name}${suffix}`,
+        });
+      }
+    } else {
+      for (const k of Object.keys(tel.players)) {
+        const arr = tel.players[k].series[metric];
+        if (arr) {
+          seriesList.push({
+            pts: tArr.map((t, i) => [t, arr[i]]),
+            color: PLAYER_META[k].hex, dashed, label: `${PLAYER_META[k].name}${suffix}`,
+          });
+        }
+      }
+    }
+  };
+
+  addRunCurves(telA, false, '');
+  if (telB) addRunCurves(telB, true, ' (B)');
+
+  let vMin = 0, vMax = 1;
+  const allVals = seriesList.flatMap(s => s.pts.map(p => p[1])).filter(Number.isFinite);
+  if (allVals.length) {
+    vMin = Math.min(0, ...allVals);
+    vMax = Math.max(vMin + 0.5, ...allVals) * 1.08;
+  }
+
+  const X = t => padL + ((t - tMin) / (tMax - tMin)) * plotW;
+  const Y = v => padT + (1 - (v - vMin) / (vMax - vMin)) * plotH;
+
+  // Grid & axes
+  cCtx.strokeStyle = 'rgba(255,255,255,0.08)';
+  cCtx.fillStyle = '#94a3b8';
+  cCtx.font = `${10 * dpr}px ui-monospace, monospace`;
+  cCtx.textAlign = 'right'; cCtx.textBaseline = 'middle';
+  for (let i = 0; i <= 4; i++) {
+    const val = vMin + (i / 4) * (vMax - vMin);
+    const py = Y(val);
+    cCtx.beginPath(); cCtx.moveTo(padL, py); cCtx.lineTo(w - padR, py); cCtx.stroke();
+    cCtx.fillText(val.toFixed(Math.abs(vMax) >= 20 ? 0 : 1), padL - 5 * dpr, py);
+  }
+  if (vMin < 0 && vMax > 0) {
+    cCtx.strokeStyle = 'rgba(255,255,255,0.22)';
+    cCtx.beginPath(); cCtx.moveTo(padL, Y(0)); cCtx.lineTo(w - padR, Y(0)); cCtx.stroke();
+  }
+
+  cCtx.textAlign = 'center'; cCtx.textBaseline = 'top';
+  for (let i = 0; i <= 4; i++) {
+    const t = tMin + (i / 4) * (tMax - tMin);
+    cCtx.fillText(`${t.toFixed(1)}s`, X(t), padT + plotH + 5 * dpr);
+  }
+
+  // Curves
+  for (const s of seriesList) {
+    if (s.pts.length === 0) continue;
+    cCtx.save();
+    cCtx.strokeStyle = s.color;
+    cCtx.lineWidth = (s.dashed ? 1.7 : 2.1) * dpr;
+    if (s.dashed) cCtx.setLineDash([4 * dpr, 3 * dpr]);
+    cCtx.beginPath();
+    s.pts.forEach(([t, v], idx) => {
+      if (idx === 0) cCtx.moveTo(X(t), Y(v)); else cCtx.lineTo(X(t), Y(v));
+    });
+    if (s.pts.length === 1) {
+      cCtx.fillStyle = s.color;
+      cCtx.arc(X(s.pts[0][0]), Y(s.pts[0][1]), 3 * dpr, 0, Math.PI * 2);
+      cCtx.fill();
+    } else {
+      cCtx.stroke();
+    }
+    cCtx.restore();
+  }
+
+  // Current time playhead
+  const px = X(Math.max(tMin, Math.min(tMax, APP.playback.clockS)));
+  cCtx.strokeStyle = '#ffffff';
+  cCtx.lineWidth = 1.2 * dpr;
+  cCtx.beginPath(); cCtx.moveTo(px, padT); cCtx.lineTo(px, padT + plotH); cCtx.stroke();
+}
+
+// Click or drag on graph to scrub 3D viewport!
+let scrubbingChart = false;
+function scrubFromChartEvent(e) {
+  if (!APP.runA?.overlays) return;
+  const rect = chartCanvas.getBoundingClientRect();
+  const padL = 42, padR = 12;
+  const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - padL) / Math.max(10, rect.width - padL - padR)));
+  const times = APP.runA.overlays.times;
+  const targetT = times[0] + frac * (times[times.length - 1] - times[0]);
+  let best = 0;
+  for (let i = 1; i < times.length; i++) {
+    if (Math.abs(times[i] - targetT) < Math.abs(times[best] - targetT)) best = i;
+  }
+  setPlaying(false);
+  setFrameIndex(best);
+}
+chartCanvas.addEventListener('pointerdown', e => { scrubbingChart = true; chartCanvas.setPointerCapture(e.pointerId); scrubFromChartEvent(e); });
+chartCanvas.addEventListener('pointermove', e => { if (scrubbingChart) scrubFromChartEvent(e); });
+chartCanvas.addEventListener('pointerup', () => { scrubbingChart = false; });
+
+// --- Render Comprehensive Telemetry & Side-by-Side A/B Comparison Tables ---
+function fmtVal(v, digits = 2, unit = '') {
+  if (v === null || v === undefined || Number.isNaN(v)) return '—';
+  return `${Number(v).toFixed(digits)}${unit}`;
+}
+
+function fmtDelta(a, b, digits = 2, lowerIsBetter = false) {
+  if (a === null || a === undefined || b === null || b === undefined) return '—';
+  const d = Number(b) - Number(a);
+  if (Math.abs(d) < 1e-6) return '0';
+  const good = lowerIsBetter ? d < 0 : d > 0;
+  const cls = good ? 'delta-pos' : 'delta-neg';
+  return `<span class="${cls}">${d > 0 ? '+' : ''}${d.toFixed(digits)}</span>`;
+}
+
+function renderTelemetryTables() {
+  const box = document.getElementById('telemetryTables');
+  if (!APP.runA?.telemetry) return;
+  const telA = APP.runA.telemetry;
+  const telB = APP.runB?.telemetry;
+  const keys = Object.keys(telA.players);
+
+  let html = '';
+
+  // Overlap & Ball Interaction Summary
+  const ia = telA.interaction;
+  const ib = telB?.interaction;
+  const ovClass = ia.peak_overlap_cm <= 1.0 ? 'pill-ok' : (ia.peak_overlap_cm <= 3.0 ? 'pill-mid' : 'pill-hi');
+  html += `<div style="background:var(--bg-2);padding:7px 9px;border-radius:6px;display:flex;flex-direction:column;gap:4px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span>Deepest Body Overlap</span>
+      <span class="pill-warn ${ovClass}">${ia.peak_overlap_cm.toFixed(2)} cm${ib ? ` → ${ib.peak_overlap_cm.toFixed(2)} cm` : ''}</span>
+    </div>
+    <div class="hint">Pair: ${ia.peak_overlap_pair} (${ia.peak_overlap_time_s}s) · Standing max: ${ia.peak_standing_overlap_cm.toFixed(2)} cm</div>
+    ${APP.config?.ball_enabled ? `<div class="hint">Ball peak: ${ia.peak_ball_speed_kmh.toFixed(1)} km/h · Max height: ${ia.max_ball_height_m.toFixed(2)} m</div>` : ''}
+  </div>`;
+
+  if (telB) {
+    // Controlled A vs B Delta Table for each active player
+    for (const k of keys) {
+      const pa = telA.players[k];
+      const pb = telB.players[k];
+      if (!pb) continue;
+      const rows = [
+        ['Running style', pa.running_style, pb.running_style, ''],
+        ['Peak speed (km/h)', fmtVal(pa.peak_speed_kmh, 2), fmtVal(pb.peak_speed_kmh, 2), fmtDelta(pa.peak_speed_kmh, pb.peak_speed_kmh, 2)],
+        ['Final speed (km/h)', fmtVal(pa.final_speed_kmh, 2), fmtVal(pb.final_speed_kmh, 2), fmtDelta(pa.final_speed_kmh, pb.final_speed_kmh, 2)],
+        ['Distance (m)', fmtVal(pa.distance_m, 2), fmtVal(pb.distance_m, 2), fmtDelta(pa.distance_m, pb.distance_m, 2)],
+        ['Peak accel (m/s²)', fmtVal(pa.peak_accel_mps2, 2), fmtVal(pb.peak_accel_mps2, 2), fmtDelta(pa.peak_accel_mps2, pb.peak_accel_mps2, 2)],
+        ['5 m split (s)', fmtVal(pa.splits_s['5m'], 3), fmtVal(pb.splits_s['5m'], 3), fmtDelta(pa.splits_s['5m'], pb.splits_s['5m'], 3, true)],
+        ['10 m split (s)', fmtVal(pa.splits_s['10m'], 3), fmtVal(pb.splits_s['10m'], 3), fmtDelta(pa.splits_s['10m'], pb.splits_s['10m'], 3, true)],
+        ['20 m split (s)', fmtVal(pa.splits_s['20m'], 3), fmtVal(pb.splits_s['20m'], 3), fmtDelta(pa.splits_s['20m'], pb.splits_s['20m'], 3, true)],
+        ['30 m split (s)', fmtVal(pa.splits_s['30m'], 3), fmtVal(pb.splits_s['30m'], 3), fmtDelta(pa.splits_s['30m'], pb.splits_s['30m'], 3, true)],
+        ['100 m split (s)', fmtVal(pa.splits_s['100m'], 3), fmtVal(pb.splits_s['100m'], 3), fmtDelta(pa.splits_s['100m'], pb.splits_s['100m'], 3, true)],
+        ['Stride length (m)', fmtVal(pa.stride.mean_stride_length_m, 3), fmtVal(pb.stride.mean_stride_length_m, 3), fmtDelta(pa.stride.mean_stride_length_m, pb.stride.mean_stride_length_m, 3)],
+        ['Stride freq (Hz)', fmtVal(pa.stride.mean_stride_freq_hz, 2), fmtVal(pb.stride.mean_stride_freq_hz, 2), fmtDelta(pa.stride.mean_stride_freq_hz, pb.stride.mean_stride_freq_hz, 2)],
+        ['Ground contact (ms)', fmtVal(pa.stride.mean_gct_ms, 1), fmtVal(pb.stride.mean_gct_ms, 1), fmtDelta(pa.stride.mean_gct_ms, pb.stride.mean_gct_ms, 1, true)],
+        ['Brake distance (m)', fmtVal(pa.braking.braking_distance_m, 2), fmtVal(pb.braking.braking_distance_m, 2), fmtDelta(pa.braking.braking_distance_m, pb.braking.braking_distance_m, 2, true)],
+        ['Peak turn rate (°/s)', fmtVal(pa.turning.peak_turn_rate_dps, 1), fmtVal(pb.turning.peak_turn_rate_dps, 1), fmtDelta(pa.turning.peak_turn_rate_dps, pb.turning.peak_turn_rate_dps, 1)],
+        ['Peak GRF (N)', fmtVal(pa.forces.peak_grf_n, 0), fmtVal(pb.forces.peak_grf_n, 0), fmtDelta(pa.forces.peak_grf_n, pb.forces.peak_grf_n, 0)],
+        ['Contact push (N)', fmtVal(pa.forces.peak_contact_force_n, 0), fmtVal(pb.forces.peak_contact_force_n, 0), fmtDelta(pa.forces.peak_contact_force_n, pb.forces.peak_contact_force_n, 0)],
+        ['Hip torque (N·m)', fmtVal(pa.torques.peak_hip_torque_nm, 0), fmtVal(pb.torques.peak_hip_torque_nm, 0), fmtDelta(pa.torques.peak_hip_torque_nm, pb.torques.peak_hip_torque_nm, 0)],
+        ['Knee torque (N·m)', fmtVal(pa.torques.peak_knee_torque_nm, 0), fmtVal(pb.torques.peak_knee_torque_nm, 0), fmtDelta(pa.torques.peak_knee_torque_nm, pb.torques.peak_knee_torque_nm, 0)],
+        ['Ankle torque (N·m)', fmtVal(pa.torques.peak_ankle_torque_nm, 0), fmtVal(pb.torques.peak_ankle_torque_nm, 0), fmtDelta(pa.torques.peak_ankle_torque_nm, pb.torques.peak_ankle_torque_nm, 0)],
+        ['Mean CoM height (m)', fmtVal(pa.com.mean_height_m, 3), fmtVal(pb.com.mean_height_m, 3), fmtDelta(pa.com.mean_height_m, pb.com.mean_height_m, 3)],
+      ];
+      html += `<div class="subhead" style="color:${PLAYER_META[k].hex}">${PLAYER_META[k].name} — A vs B Comparison</div>
+      <table class="metric-table"><thead><tr><th>Measurement</th><th>A</th><th>B</th><th>Δ (B−A)</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}
+      </tbody></table>`;
+    }
+  } else {
+    // Side-by-side multi-player table for Single Run
+    const cols = keys.map(k => `<th style="color:${PLAYER_META[k].hex}">${PLAYER_META[k].name}</th>`).join('');
+    const row = (label, fn) => `<tr><td>${label}</td>${keys.map(k => `<td>${fn(telA.players[k])}</td>`).join('')}</tr>`;
+    html += `<table class="metric-table"><thead><tr><th>Measurement</th>${cols}</tr></thead><tbody>
+      ${row('Style', p => p.running_style)}
+      ${row('Size', p => `${p.height_cm}cm/${p.weight_kg}kg`)}
+      ${row('Peak speed (km/h)', p => fmtVal(p.peak_speed_kmh, 2))}
+      ${row('Final speed (km/h)', p => fmtVal(p.final_speed_kmh, 2))}
+      ${row('Distance (m)', p => fmtVal(p.distance_m, 2))}
+      ${row('Peak accel (m/s²)', p => fmtVal(p.peak_accel_mps2, 2))}
+      ${row('Peak decel (m/s²)', p => fmtVal(p.peak_decel_mps2, 2))}
+      ${row('5 m split (s)', p => fmtVal(p.splits_s['5m'], 3))}
+      ${row('10 m split (s)', p => fmtVal(p.splits_s['10m'], 3))}
+      ${row('20 m split (s)', p => fmtVal(p.splits_s['20m'], 3))}
+      ${row('30 m split (s)', p => fmtVal(p.splits_s['30m'], 3))}
+      ${row('50 m split (s)', p => fmtVal(p.splits_s['50m'], 3))}
+      ${row('100 m split (s)', p => fmtVal(p.splits_s['100m'], 3))}
+      ${row('Time to 20 km/h (s)', p => fmtVal(p.speed_marks_s['20kmh'], 3))}
+      ${row('Time to 30 km/h (s)', p => fmtVal(p.speed_marks_s['30kmh'], 3))}
+      ${row('Steps / Slips', p => `${p.stride.step_count} / ${p.stride.slip_count}`)}
+      ${row('Stride length (m)', p => fmtVal(p.stride.mean_stride_length_m, 3))}
+      ${row('Stride freq (Hz)', p => fmtVal(p.stride.mean_stride_freq_hz, 2))}
+      ${row('Step cadence (/s)', p => fmtVal(p.stride.mean_cadence_sps, 2))}
+      ${row('Ground contact (ms)', p => fmtVal(p.stride.mean_gct_ms, 1))}
+      ${row('Brake distance (m)', p => fmtVal(p.braking.braking_distance_m, 2))}
+      ${row('Stopping time (s)', p => fmtVal(p.braking.braking_time_s, 3))}
+      ${row('Peak turn rate (°/s)', p => fmtVal(p.turning.peak_turn_rate_dps, 1))}
+      ${row('Turn min speed (km/h)', p => fmtVal(p.turning.turn_min_speed_kmh, 2))}
+      ${row('Speed kept in cut (%)', p => fmtVal(p.turning.speed_retention_pct, 1))}
+      ${row('Peak GRF (N)', p => fmtVal(p.forces.peak_grf_n, 0))}
+      ${row('Peak contact push (N)', p => fmtVal(p.forces.peak_contact_force_n, 0))}
+      ${row('Contact impulse (N·s)', p => fmtVal(p.forces.total_contact_impulse_ns, 1))}
+      ${row('Hip torque (N·m)', p => fmtVal(p.torques.peak_hip_torque_nm, 0))}
+      ${row('Knee torque (N·m)', p => fmtVal(p.torques.peak_knee_torque_nm, 0))}
+      ${row('Ankle torque (N·m)', p => fmtVal(p.torques.peak_ankle_torque_nm, 0))}
+      ${row('Joint load (%)', p => fmtVal(p.torques.max_joint_load_pct, 0))}
+      ${row('CoM height (m)', p => `${fmtVal(p.com.min_height_m, 2)}–${fmtVal(p.com.max_height_m, 2)}`)}
+      ${row('Fell / Off feet', p => p.forces.fell ? `Yes (${p.forces.fall_time_s}s)` : 'No')}
+    </tbody></table>`;
+  }
+  box.innerHTML = html;
+}
+
+// --- Preset Selector & Event Wiring ---
+function populatePresetList() {
+  const query = document.getElementById('presetSearch').value.trim().toLowerCase();
+  const catFilter = document.getElementById('presetCategory').value;
+  const sel = document.getElementById('presetSelect');
+  const prev = sel.value;
+  sel.replaceChildren();
+  sel.add(new Option('— Custom Free Scenario —', ''));
+
+  const groups = {};
+  for (const item of APP.initData.presets) {
+    if (catFilter && item.category !== catFilter) continue;
+    const hay = `${item.title} ${item.description} ${item.id} ${item.category}`.toLowerCase();
+    if (query && !hay.includes(query)) continue;
+    if (!groups[item.category]) {
+      const og = document.createElement('optgroup');
+      og.label = item.category;
+      sel.append(og);
+      groups[item.category] = og;
+    }
+    groups[item.category].append(new Option(item.title, item.id));
+  }
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+}
+
+async function loadPresetById(pid) {
+  if (!pid) {
+    APP.config.preset_id = '';
+    APP.config.use_preset_script = false;
+    document.getElementById('activeScenarioBadge').textContent = 'Custom Lab';
+    document.getElementById('presetDesc').textContent = 'Free custom setup — drag players and ball anywhere on the pitch.';
+    return;
+  }
+  const r = await fetch(`/api/preset?id=${encodeURIComponent(pid)}`);
+  const d = await r.json();
+  if (!d.ok) return;
+  APP.config = d.config;
+  APP.camera.yawDeg = d.camera_yaw ?? -75;
+  APP.camera.pitchDeg = 18;
+  APP.camera.panOffset.set(0, 0, 0);
+  if (APP.camera.track === 'free') {
+    APP.camera.track = 'center';
+    document.getElementById('selTrack').value = 'center';
+  }
+  APP.pitch2d.mode = 'auto';
+  document.getElementById('activeScenarioBadge').textContent = d.title.slice(0, 32);
+  document.getElementById('presetDesc').textContent = `${d.title} — All players, positions, ratings and ball values loaded below for editing.`;
+  syncAllControls();
+  await executeSimulation(false);
+}
+
+function wireEvents() {
+  // Top panels & fullscreen
+  const leftP = document.getElementById('leftPanel');
+  const rightP = document.getElementById('rightPanel');
+  document.getElementById('btnToggleLeft').onclick = () => { leftP.classList.toggle('collapsed'); resize3D(); };
+  document.getElementById('btnToggleRight').onclick = () => { rightP.classList.toggle('collapsed'); resize3D(); };
+
+  const shell = document.getElementById('appShell');
+  const toggleFS = async () => {
+    if (!document.fullscreenElement) await shell.requestFullscreen();
+    else await document.exitFullscreen();
+  };
+  document.getElementById('btnFullscreen').onclick = toggleFS;
+  document.addEventListener('fullscreenchange', () => setTimeout(resize3D, 50));
+
+  // Simulate, Compare, Cancel, Export
+  document.getElementById('btnRun').onclick = () => executeSimulation(false);
+  document.getElementById('btnRunAB').onclick = () => executeSimulation(true);
+  document.getElementById('btnExecAB').onclick = () => executeSimulation(true);
+  document.getElementById('btnExport').onclick = exportVideoMP4;
+  document.getElementById('btnCancelJob').onclick = async () => {
+    APP.exportBusy = false;
+    await fetch('/api/cancel', { method: 'POST', body: JSON.stringify({ target: 'all' }) });
+  };
+
+  // Presets
+  document.getElementById('presetSearch').oninput = populatePresetList;
+  document.getElementById('presetCategory').onchange = populatePresetList;
+  document.getElementById('presetSelect').onchange = e => loadPresetById(e.target.value);
+  document.getElementById('btnReloadPreset').onclick = () => loadPresetById(document.getElementById('presetSelect').value);
+
+  // Player count, duration, detail
+  for (const btn of document.querySelectorAll('#playerCountSeg button')) {
+    btn.onclick = () => {
+      APP.config.player_count = Number(btn.dataset.count);
+      markEdited();
+      syncAllControls();
+    };
+  }
+  const setDur = v => {
+    const d = Math.max(0.5, Math.min(25, Number(v) || 3));
+    APP.config.duration_s = d;
+    document.getElementById('rngDuration').value = d;
+    document.getElementById('numDuration').value = d;
+    markEdited();
+  };
+  document.getElementById('rngDuration').oninput = e => setDur(e.target.value);
+  document.getElementById('numDuration').onchange = e => setDur(e.target.value);
+  document.getElementById('selDetail').onchange = e => { APP.config.detail = e.target.value; };
+
+  // 2D Pitch toolbar & one-click mode selector
+  for (const btn of document.querySelectorAll('#pitchToolSeg button')) {
+    btn.onclick = () => {
+      APP.pitch2d.tool = btn.dataset.tool;
+      APP.pitch2d.hover = null;
+      for (const b of document.querySelectorAll('#pitchToolSeg button')) b.classList.toggle('active', b === btn);
+      pitchCanvas.style.cursor = APP.pitch2d.tool === 'drag' ? 'default' : 'crosshair';
+      drawPitch2D();
+    };
+  }
+  const setPitchMode = (m, cx, cy, span) => {
+    APP.pitch2d.mode = m;
+    if (cx !== undefined) { APP.pitch2d.cx = cx; APP.pitch2d.cy = cy; APP.pitch2d.spanX = span; }
+    for (const id of ['btnPitchAuto', 'btnPitchClose', 'btnPitchBox', 'btnPitchFull']) {
+      document.getElementById(id).classList.remove('active');
+    }
+    drawPitch2D();
+  };
+  document.getElementById('btnPitchAuto').onclick = e => { setPitchMode('auto'); e.target.classList.add('active'); };
+  document.getElementById('btnPitchClose').onclick = e => {
+    const p = APP.config.players[APP.selectedPlayer];
+    setPitchMode('close', p.x, p.y, 16); e.target.classList.add('active');
+  };
+  document.getElementById('btnPitchBox').onclick = e => { setPitchMode('box', 88, 34, 42); e.target.classList.add('active'); };
+  document.getElementById('btnPitchFull').onclick = e => { setPitchMode('full', 52.5, 34, 108); e.target.classList.add('active'); };
+
+  document.getElementById('btnSnap').onclick = e => {
+    APP.pitch2d.snapM = APP.pitch2d.snapM === 0.25 ? 0.5 : (APP.pitch2d.snapM === 0.5 ? 0 : 0.25);
+    e.target.textContent = APP.pitch2d.snapM ? `Snap: ${APP.pitch2d.snapM}m` : 'Snap: Off';
+  };
+  document.getElementById('btnMirrorY').onclick = () => {
+    for (const k of ['a', 'b', 'c']) {
+      const p = APP.config.players[k];
+      p.y = Math.round((68 - p.y) * 100) / 100;
+      p.target_y = Math.round((68 - p.target_y) * 100) / 100;
+      p.facing_deg = -p.facing_deg;
+      p.move_deg = -p.move_deg;
+      p.turn_deg = -p.turn_deg;
+    }
+    APP.config.ball.y = Math.round((68 - APP.config.ball.y) * 100) / 100;
+    APP.config.ball.direction_deg = -APP.config.ball.direction_deg;
+    markEdited();
+    syncAllControls();
+  };
+  document.getElementById('btnSwapAB').onclick = () => {
+    const tmp = APP.config.players.a;
+    APP.config.players.a = APP.config.players.b;
+    APP.config.players.b = tmp;
+    markEdited();
+    syncAllControls();
+  };
+
+  // Player tabs, archetypes, copy
+  for (const btn of document.querySelectorAll('#playerTabs .ptab')) {
+    btn.onclick = () => selectPlayerTab(btn.dataset.slot);
+  }
+  document.getElementById('selArchetype').onchange = e => {
+    if (e.target.value !== 'Custom') applyArchetypeToPlayer(APP.selectedPlayer, e.target.value);
+  };
+  document.getElementById('btnReapplyArch').onclick = () => {
+    const v = document.getElementById('selArchetype').value;
+    if (APP.initData.archetypes[v]) applyArchetypeToPlayer(APP.selectedPlayer, v);
+  };
+  document.getElementById('btnCopyProfile').onclick = () => {
+    const src = APP.config.players[APP.selectedPlayer];
+    const dest = document.getElementById('selCopyTarget').value;
+    const targets = dest === 'all' ? ['a', 'b', 'c'].filter(s => s !== APP.selectedPlayer) : [dest];
+    for (const t of targets) {
+      if (t === APP.selectedPlayer) continue;
+      const dp = APP.config.players[t];
+      dp.archetype = src.archetype;
+      dp.height_cm = src.height_cm;
+      dp.weight_kg = src.weight_kg;
+      dp.leg_build = src.leg_build;
+      dp.arm_build = src.arm_build;
+      dp.running_style = src.running_style;
+      dp.pure_style = src.pure_style;
+      dp.fitness = src.fitness;
+      dp.sprint_load = src.sprint_load;
+      dp.ratings = JSON.parse(JSON.stringify(src.ratings));
+    }
+    markEdited();
+    document.getElementById('topStatus').textContent =
+      `Copied ${PLAYER_META[APP.selectedPlayer].name} profile → ${dest === 'all' ? 'all players' : PLAYER_META[dest].name}`;
+  };
+
+  document.getElementById('selRunStyle').onchange = e => {
+    APP.config.players[APP.selectedPlayer].running_style = e.target.value;
+    markEdited();
+  };
+  document.getElementById('chkPureStyle').onchange = e => {
+    APP.config.players[APP.selectedPlayer].pure_style = e.target.checked;
+    markEdited();
+  };
+  document.getElementById('chkUseTarget').onchange = e => {
+    APP.config.players[APP.selectedPlayer].use_target = e.target.checked;
+    document.getElementById('playerTargetFields').hidden = !e.target.checked;
+    markEdited();
+    drawPitch2D();
+  };
+  document.getElementById('selStance').onchange = e => { APP.config.players[APP.selectedPlayer].stance = e.target.value; markEdited(); };
+  document.getElementById('selArmAction').onchange = e => { APP.config.players[APP.selectedPlayer].arm_action = e.target.value; markEdited(); };
+  document.getElementById('selAction').onchange = e => {
+    APP.config.players[APP.selectedPlayer].action = e.target.value;
+    markEdited();
+    rebuildActionExtraFields();
+  };
+
+  // Ball & Environment presets
+  document.getElementById('chkBallEnabled').onchange = e => {
+    APP.config.ball_enabled = e.target.checked;
+    markEdited();
+    syncAllControls();
+  };
+  const applyEnvPreset = (grip, uneven, wet, roll) => {
+    Object.assign(APP.config.env, { pitch_grip: grip, pitch_uneven: uneven, wetness: wet, ball_rolling_decel: roll });
+    markEdited();
+    syncBallEnvControls();
+  };
+  document.getElementById('btnEnvDry').onclick = () => applyEnvPreset(0.97, 0.04, 0.0, 0.80);
+  document.getElementById('btnEnvWet').onclick = () => applyEnvPreset(0.76, 0.08, 0.65, 0.62);
+  document.getElementById('btnEnvMud').onclick = () => applyEnvPreset(0.58, 0.18, 0.90, 1.35);
+
+  // Camera & Overlays
+  document.getElementById('selTrack').onchange = e => {
+    if (e.target.value === 'free') APP.camera.freeFocus.copy(getTrackedFocusPoint());
+    APP.camera.track = e.target.value;
+    APP.camera.panOffset.set(0, 0, 0);
+  };
+  for (const btn of document.querySelectorAll('#camViewBtns button')) {
+    btn.onclick = () => applyCameraViewPreset(btn.dataset.view);
+  }
+  document.getElementById('selABView').onchange = e => {
+    APP.abViewMode = e.target.value;
+    syncABViewLayout();
+    setFrameIndex(APP.playback.frameIdx);
+  };
+  for (const btn of document.querySelectorAll('#overlayToggles button')) {
+    btn.onclick = () => {
+      const k = btn.dataset.ov;
+      APP.overlays[k] = !APP.overlays[k];
+      btn.classList.toggle('active', APP.overlays[k]);
+      setFrameIndex(APP.playback.frameIdx);
+    };
+  }
+
+  // Playback Bar
+  document.getElementById('btnPlayPause').onclick = () => setPlaying(!APP.playback.playing);
+  document.getElementById('btnRestart').onclick = () => { setFrameIndex(0); setPlaying(true); };
+  document.getElementById('btnStepBack').onclick = () => { setPlaying(false); setFrameIndex(APP.playback.frameIdx - 1); };
+  document.getElementById('btnStepFwd').onclick = () => { setPlaying(false); setFrameIndex(APP.playback.frameIdx + 1); };
+  document.getElementById('btnLoop').onclick = e => {
+    APP.playback.loop = !APP.playback.loop;
+    e.target.classList.toggle('active', APP.playback.loop);
+  };
+  document.getElementById('scrubber').oninput = e => {
+    setPlaying(false);
+    setFrameIndex(Number(e.target.value));
+  };
+  for (const btn of document.querySelectorAll('#speedBtns button')) {
+    btn.onclick = () => {
+      APP.playback.speed = Number(btn.dataset.spd);
+      for (const b of document.querySelectorAll('#speedBtns button')) b.classList.toggle('active', b === btn);
+      updateLiveHud();
+    };
+  }
+
+  // A/B Lab controls
+  document.getElementById('abTargetPlayer').onchange = refreshABVariablePicker;
+  document.getElementById('abVariable').onchange = syncABValueInput;
+  document.getElementById('btnAddABDiff').onclick = () => {
+    const tgt = document.getElementById('abTargetPlayer').value;
+    const varKey = document.getElementById('abVariable').value;
+    const varLabel = document.getElementById('abVariable').selectedOptions[0]?.textContent || varKey;
+    const tgtLabel = document.getElementById('abTargetPlayer').selectedOptions[0]?.textContent.split(' ')[0] || tgt;
+    const fullPath = ['a', 'b', 'c'].includes(tgt) ? `players.${tgt}.${varKey}` : `${tgt}.${varKey}`;
+    const numIn = document.getElementById('abValueNum');
+    const selIn = document.getElementById('abValueSel');
+    let val;
+    if (!selIn.hidden) {
+      val = selIn.value === 'true' ? true : (selIn.value === 'false' ? false : selIn.value);
+    } else {
+      val = Number(numIn.value);
+    }
+    APP.abOverrides[fullPath] = { label: `${tgtLabel} ${varLabel}`, val };
+    renderABDiffList();
+  };
+  document.getElementById('btnClearAB').onclick = () => {
+    APP.abOverrides = {};
+    APP.runB = null;
+    renderABDiffList();
+    syncABViewLayout();
+    renderTelemetryTables();
+    setFrameIndex(APP.playback.frameIdx);
+  };
+  document.getElementById('selChartMetric').onchange = drawTelemetryChart;
+
+  // Global Keyboard Shortcuts (ignored when typing in inputs/selects)
+  window.addEventListener('keydown', e => {
+    const tag = document.activeElement?.tagName;
+    const typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault(); executeSimulation(false); return;
+    }
+    if (typing) return;
+
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE'].includes(e.code)) {
+      APP.camera.keysDown.add(e.code);
+    } else if (e.code === 'Space') {
+      e.preventDefault(); setPlaying(!APP.playback.playing);
+    } else if (e.code === 'KeyR') {
+      setFrameIndex(0); setPlaying(true);
+    } else if (e.code === 'ArrowLeft') {
+      e.preventDefault(); setPlaying(false); setFrameIndex(APP.playback.frameIdx - 1);
+    } else if (e.code === 'ArrowRight') {
+      e.preventDefault(); setPlaying(false); setFrameIndex(APP.playback.frameIdx + 1);
+    } else if (e.code === 'KeyF') {
+      toggleFS();
+    } else if (e.code === 'BracketLeft') {
+      leftP.classList.toggle('collapsed'); resize3D();
+    } else if (e.code === 'BracketRight') {
+      rightP.classList.toggle('collapsed'); resize3D();
+    }
+  });
+  window.addEventListener('keyup', e => APP.camera.keysDown.delete(e.code));
+  window.addEventListener('blur', () => APP.camera.keysDown.clear());
+}
+
+// --- Boot Application ---
+async function init() {
+  const resp = await fetch('/api/init');
+  const data = await resp.json();
+  APP.initData = data;
+  APP.config = data.default_config;
+
+  // Populate category filter
+  const catSel = document.getElementById('presetCategory');
+  catSel.add(new Option('All 8 Categories', ''));
+  for (const c of data.categories) catSel.add(new Option(c, c));
+
+  // Populate archetypes (plus Custom marker)
+  const archSel = document.getElementById('selArchetype');
+  for (const name of Object.keys(data.archetypes)) archSel.add(new Option(name, name));
+  archSel.add(new Option('Custom (edited)', 'Custom'));
+
+  // Populate running styles
+  const rsSel = document.getElementById('selRunStyle');
+  for (const [k, label] of Object.entries(data.gait_styles)) rsSel.add(new Option(label, k));
+
+  populatePresetList();
+  buildPlayerForms();
+  buildBallEnvForms();
+  refreshABVariablePicker();
+  wireEvents();
+  resize3D();
+  syncAllControls();
+  requestAnimationFrame(animateLoop);
+
+  // Load engaging initial scenario preset so user immediately sees live 3D physics
+  document.getElementById('presetSelect').value = 'eng_sprint_30m';
+  await loadPresetById('eng_sprint_30m');
+}
+
+init().catch(err => {
+  document.getElementById('topStatus').textContent = `Init failed: ${err.message}`;
+  console.error(err);
+});
+</script>
+</body>
+</html>

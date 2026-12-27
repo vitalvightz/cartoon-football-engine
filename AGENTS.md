@@ -25,7 +25,9 @@
 
 ## Testing and calibration
 
-- Prefer existing native C++ test harnesses for large physics sweeps and calibration; retain Python integration and regression tests.
+- Prefer existing native C++ test harnesses for large physics sweeps and calibration, and use the shared Football Physics Sandbox (`tools/viz/lab.py` for agents/CLI, `tools/viz/sandbox.py` for humans) as the preferred environment for engine experiments and physical validation; see [docs/SANDBOX_GUIDE.md](docs/SANDBOX_GUIDE.md). Retain Python integration and regression tests.
+- Before writing temporary testing scripts, discover existing sandbox capabilities (`lab.py list`, `schema`, `metrics`). Establish baselines (`--out`), isolate variables (`ab`), run large sweeps locally (`sweep`), and prefer compact JSON summaries over screenshots, videos, or raw telemetry unless numbers are insufficient.
+- Extend the existing sandbox backend (`tools/viz/controls.py`, `geometry.py`, `lab.py`) when capabilities are missing rather than duplicating testing infrastructure. Distinguish observed behaviour, hypotheses, and validated conclusions.
 - Follow `docs/TESTING_STANDARD.md`: read the relevant test categories, benchmark method and attribute scales before implementation or testing. Define evidence, conditions, ratings, expected values and tolerances before benchmark runs. Record results; mark unsupported expectations provisional.
 - Run targeted tests first, then affected integration and regression checks proportional to risk. Run slow checks before merging when relevant; never run `tools/batch4b/bench30.py`. Use existing equivalence checks for changes intended to preserve behaviour.
 - Never alter ratings, hardcode outcomes or relax tests simply to pass. Follow the approval rules in `CLAUDE.md` for tolerance changes. Report unresolved failures and distinguish known baseline failures from regressions.

@@ -2,7 +2,7 @@
 #pragma once
 #include "maths.hpp"
 
-enum Side { LEFT = 0, RIGHT = 1 };
+enum Side : int { LEFT = 0, RIGHT = 1 };
 inline Side other(Side side) { return side == LEFT ? RIGHT : LEFT; }
 inline double sign(Side side) { return side == LEFT ? 1. : -1.; }
 
