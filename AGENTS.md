@@ -25,6 +25,7 @@
 
 ## Testing and calibration
 
+- Prefer existing native C++ test harnesses for large physics sweeps and calibration; retain Python integration and regression tests.
 - Follow `docs/TESTING_STANDARD.md`: read the relevant test categories, benchmark method and attribute scales before implementation or testing. Define evidence, conditions, ratings, expected values and tolerances before benchmark runs. Record results; mark unsupported expectations provisional.
 - Run targeted tests first, then affected integration and regression checks proportional to risk. Run slow checks before merging when relevant; never run `tools/batch4b/bench30.py`. Use existing equivalence checks for changes intended to preserve behaviour.
 - Never alter ratings, hardcode outcomes or relax tests simply to pass. Follow the approval rules in `CLAUDE.md` for tolerance changes. Report unresolved failures and distinguish known baseline failures from regressions.
