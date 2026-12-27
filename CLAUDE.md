@@ -33,6 +33,7 @@ A football simulation that will become a game. The goal is realistic football, n
 
 ## Testing and calibration
 
+- Prefer existing native C++ test harnesses for large physics sweeps and calibration; retain Python integration and regression tests.
 - Run only the tests that cover the change: `python3 -m unittest tests.test_keeper`. Slow ones only before merging. Never run `tools/batch4b/bench30.py`.
 - For a change that should alter nothing, run `tools/checks/same.py record FILE` before and `compare FILE` after.
 - Don't let failing tests become normal: fix them or write down why each is acceptable.
