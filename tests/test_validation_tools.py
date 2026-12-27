@@ -128,3 +128,15 @@ class DivergenceTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertFalse(compare_trace(base, base))
             self.assertTrue(compare_trace(base, base[:-1]))
+
+    def test_details_only_at_first_difference(self):
+        from tools.checks.same import compare_trace
+        base = [dict(time='0', ball={'position': 'old', 'velocity': 'slow'}),
+                dict(time='1', ball={'position': 'old'})]
+        candidate = copy.deepcopy(base)
+        candidate[0]['ball'].update(position='new', velocity='fast')
+        candidate[1]['ball']['position'] = 'later'
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertTrue(compare_trace(base, candidate, details=True))
+        self.assertIn('ball.velocity: slow -> fast', out.getvalue())
+        self.assertNotIn('later', out.getvalue())
