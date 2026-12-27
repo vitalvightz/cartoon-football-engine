@@ -176,9 +176,15 @@ void slip(Player &was, Player &now, double start, double dt)
         // The leg drives it one way and the turf drags on it the other.
         const double drives = want*std::max(0., 1-std::max(0., -dot(v, way))/SLIP_SPEED)*full/down/SWEPT_MASS, drags = hold[side]*full/down/SWEPT_MASS;
         v = v-drives*way; const double quick = size(v), left = quick ? std::max(0., 1-drags/quick) : 0;
-        v = left*v; foot.slid = (slips ? foot.slid : 0)+size(v)*dt; foot.slip = v; foot.anchor = foot.anchor+dt*v;
-        if (left) gone += foot.slid/down;
-        if (!slips) foot.slip_since = start;
+        v = left*v; foot.slip = v; foot.anchor = foot.anchor+dt*v;
+        if (left) {
+            foot.slid = (slips ? foot.slid : 0)+size(v)*dt;
+            gone += foot.slid/down;
+            if (!slips) foot.slip_since = start;
+        } else {
+            // A stopped boot can carry static traction again.
+            foot.slip_since = NONE; foot.slid = 0;
+        }
     }
     const double lacks = std::max(0., want-have)*full, tip = lacks+GRAVITY*gone/was.centre()*dt;
     if (lacks) now.shove(-lacks*way, dt);

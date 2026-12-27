@@ -230,3 +230,115 @@ Three samples within one tick took a median 9.85 → 14.35 µs per batch
 (+46%, +4.49 µs). That path now solves the actual contact state. A batch
 of three samples at 0.1, 0.2 and 0.3 s took 20.61 → 21.33 µs (+3.5%).
 These are per-query costs, not match runtimes.
+
+## Follow-up from `2f3975f`
+
+### Propulsive landing force
+
+In the 1.95 m, 90 kg, strength/pace/acceleration 90 comparison (draw `b`),
+the quick-stepper reached the full one-leg vertical budget for 15 ticks
+in the first 1.5 s. At 1.0 s its hips were about 10 cm lower than the
+rolling-hips player's. The existing live horizontal budget subtracts the
+square of the vertical force from the square of the existing resultant
+allowance. This left effectively zero propulsion on the saturated ticks.
+
+The vertical planner now reserves the forward component of that same force
+vector when the player is trying to accelerate along its travel. If the
+planned horizontal/vertical ratio is `r`, the maximum vertical component
+of a resultant `F` is `F / sqrt(1 + r²)`. This uses the existing stride
+force intention, per-leg allowance, joint torques and later contact checks.
+The geometric constraint introduces no gait-specific coefficient. The
+football force-platform study below shows the dependence of vertical and
+horizontal forces during stance. Its samples were taken at high running
+speed. The allocation rule is an engineering application of the force
+vector in the existing model, rather than a fitted start-force curve.
+
+- [Exploratory vector field analysis in male soccer players and sprinters](https://doi.org/10.1111/sms.14763)
+- [Lahti et al., professional football sprint force and kinematics](https://doi.org/10.7717/peerj.10507)
+
+The quick-stepper had zero saturated ticks in that interval after the repair.
+Its 20 m time fell from 3.559 to 3.402 s, compared with 3.368 to 3.361 s
+for the rolling-hips player. This improves expression of acceleration
+without changing the common force rating or target pace.
+
+### Traction and braking
+
+For the reproduced slipping long-strider, the controller expected a
+traction ratio of .89725 and the local patch supported .8798. At 1.292 s
+there was a small breakthrough and on the next tick the existing kinetic
+multiplier reduced available traction to .5279. The boot reached about
+6.5 km/h relative to the turf and slid about 28 cm. With equal traction
+expectation and spatially uniform grip, the foot held and the player stopped
+upright. This separates the actual patch undershoot from the higher
+confidence the default uniform control normally grants.
+
+A separate defect left the planted boot in kinetic friction when drag
+had already brought it to rest. A subsequent force inside the static cone
+could make it slide again. The solver now restores static grip when the
+slip stops. The direct regression produces zero slip velocity with the
+boot still planted, and checks that its sliding state clears. The existing
+wet-pitch breakthrough test still passes. The large continuing slides
+retain their original friction and remain a source of falls.
+
+The braking experiment converted the swing's phase remaining to time using
+the swing clock, weighted by the existing braking intent. It passed the
+binding B3 fixture, but the wider matrix exposed a regression. The
+unconditional braking clock also broke the existing braking-posture test.
+The weighted clock preserved that posture test and raised the number of
+falls from 84 to 124. All 40 additional falls were after reversal, in the
+hard-stop maneuver whose target lies behind the overshooting player.
+Other variants that removed or softened the vertical height target passed
+B3 at the cost of the same posture regression. The braking-clock and
+height changes were discarded.
+
+### Sprint targets
+
+Loturco et al. Figure 4 confirms the published 5 m average speeds behind
+the existing 1.03 s target. Lahti et al. Table 2 reported theoretical
+horizontal force intercepts of 7.23–7.43 N/kg and velocity intercepts of
+32.15–32.51 km/h in professional footballers. As a sensitivity check, a
+native grid tested the existing default integrator at 1,240 combinations
+of initial force and falloff, ranging from 6.6–10.5 N/kg and exponents
+0.70–2.20. No combination passed all three existing sprint bands.
+The prior torso-gate probe missed both short splits. The verified source
+values, rating mapping and benchmark conditions are retained.
+
+- [Loturco et al., Figure 4](https://doi.org/10.1371/journal.pone.0216806.g004)
+
+### Accepted revision validation
+
+| Default terrain, all 1,980 setups | `2f3975f` | Follow-up |
+|---|---:|---:|
+| Matched-gait 20 m spread, median / max (s) | .047 / .191 | .038 / .084 |
+| Matched-gait 40 m spread, median / max (s) | .059 / .209 | .044 / .114 |
+| Largest eight-second peak speed spread (km/h) | .732 | .596 |
+| Largest stopping distance spread (m) | .437 | .456 |
+| Falls on variable / uniform grip | 84 / 0 | 84 / 0 |
+
+All 84 standard-turf fall flags remained attached to the same setups. The
+largest remaining 20 m spread, 0.084 s, was in the tall, weak, pace-40,
+acceleration-90 profile. The largest peak speed spread was in the short,
+weak, pace-90, acceleration-40 profile. The median peak speed spread was
+approximately 0.005 km/h on both revisions.
+
+| Original connected benchmark | `2f3975f` | Follow-up | Binding range |
+|---|---:|---:|---:|
+| B1 5 m (s) | 1.169 | 1.169 | 0.98–1.06 |
+| B2 10 m (s) | 1.785 | 1.785 | 1.67–1.78 |
+| B2 20 m (s) | 2.982 | 2.982 | 2.93–3.06 |
+| B3 mean deceleration (m/s²) | 4.612 | 4.612 | 4.63–5.57 |
+
+The accepted targeted run took 0.964 s for 21 tests with two expected
+failures. The final 125-check regression run took 44.404 s. Both new
+regressions and the earlier airborne forecast regression passed. The one
+existing shuffle failure and four expected failures remain. The full
+native matrix took 79.83 s with variable grip and 83.22 s with uniform
+grip, running the sweeps in parallel. The earlier baseline reproduction
+took 97.03 s wall and 88.07 s user CPU under concurrent investigation.
+These matrix timings reflect their respective host workloads. Six
+interleaved, warmed runs each of the existing start, stop and cut scene
+batch gave 227.78 → 227.82 ms median with the accepted changes.
+
+Phase 1A remains open. Benchmark B1, the short B2 split and B3 still miss.
+The braking variants that met B3 introduced extra falls or a new posture
+failure. Phase 1B is paused.

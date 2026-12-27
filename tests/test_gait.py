@@ -537,6 +537,37 @@ class FootDrivenTests(unittest.TestCase):
                 # In the air it flies on; on the turf no push is over what grips there.
                 self.assertLessEqual(push,(load*a.trusts*9.81*1.05 if load>0 else 0.)+1e-6)
 
+    def test_a_propulsive_landing_shares_the_leg_force_budget(self):
+        """Software behaviour: a hard landing reserves force for the intended drive."""
+        from body import LEG_FORCE
+        from movement import PhysicalPlayer, PlayerIntent
+        from physics import with_gait
+
+        player = with_gait('b', PhysicalPlayer(
+            (10., 34., 0., 0.), 0., PlayerIntent((100., 34.), 0., 0., 0.),
+            height=1.95, mass=90., strength=90, balance=65, gait_style='quick_stepper',
+        ), 0.)
+        limits = footballer(65, pace=90, acceleration=90)
+        peak = 0.
+        for i in range(360):
+            player = player.advance(i/240, (i+1)/240, **limits)
+            gait = player.gait
+            feet = sum(foot.lift is None for foot in (gait.left, gait.right))
+            if feet == 1 and gait.means and gait.means[0] > 0. and player.state[2] > 0.:
+                peak = max(peak, gait.rise[2])
+                self.assertLessEqual(gait.rise[2]*math.hypot(1., gait.means[0]), LEG_FORCE+1e-9)
+        self.assertGreater(peak, 3.)
+
+    def test_a_sliding_boot_grips_again_when_its_slide_stops(self):
+        """Software behaviour: a planted foot leaves the sliding state at rest."""
+        def slid(gait):
+            return replace(gait, left=replace(gait.left, slip=(0., .01, 0., 0.)))
+
+        rows = self._run(to=(30., 34.), gait=slid, seconds=1/240, turf=(0., 0.))
+        foot = rows[-1][1].gait.left
+        self.assertIsNone(foot.lift)
+        self.assertIsNone(foot.slip)
+
     @unittest.expectedFailure   # see "Open failures" in docs/TESTING_STANDARD.md
     def test_a_runner_stops_as_hard_as_footballers_do(self):
         # B3 of docs/TESTING_STANDARD.md (Lin et al. 2025).
