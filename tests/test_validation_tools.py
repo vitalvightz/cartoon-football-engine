@@ -112,3 +112,19 @@ class BenchmarkTests(unittest.TestCase):
         self.new[0]['provenance']['dirty'] = True
         with self.assertRaises(ValueError):
             paired_changes(self.base, self.new, 'base')
+
+
+class DivergenceTests(unittest.TestCase):
+    def test_first_changed_frame_and_field(self):
+        from tools.checks.same import compare_trace
+        base = [dict(time=str(i), players={'a': {'state': 'old'}}, ball={}) for i in range(4)]
+        candidate = copy.deepcopy(base)
+        candidate[2]['players']['a']['state'] = 'new'
+        candidate[3]['ball']['velocity'] = 'changed'
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertTrue(compare_trace(base, candidate))
+        self.assertIn('frame 2 (time 2 s): players.a.state', out.getvalue())
+        self.assertIn('Base: old', out.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertFalse(compare_trace(base, base))
+            self.assertTrue(compare_trace(base, base[:-1]))
