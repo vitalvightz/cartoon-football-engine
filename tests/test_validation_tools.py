@@ -166,3 +166,22 @@ class DivergenceTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertFalse(compare_trace(json.loads(json.dumps(before)),
                                            scene_trace('lone_start')))
+
+    def test_empty_trace_rejected(self):
+        from tools.checks.same import compare_trace
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(compare_trace([], []))
+
+    def test_dataclass_type_difference(self):
+        from dataclasses import dataclass
+        from tools.checks.same import trace_value, differences
+
+        @dataclass
+        class A:
+            value: int = 1
+
+        @dataclass
+        class B:
+            value: int = 1
+
+        self.assertEqual(next(differences(trace_value(A()), trace_value(B())))[0], '$type')
