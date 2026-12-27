@@ -438,6 +438,23 @@ Ekstrand 2009 10.1136/bjsm.2009.060582; 26 Hägglund 2006 10.1136/bjsm.2006.0266
 - **Research benchmark**: a number or pattern measured in people. Everything
   below applies.
 
+## Regression bisection
+
+For a reproducible regression, use Git's built-in bisection rather than a new runner. Confirm the same deterministic check passes at the good revision and fails at the bad revision. Keep the check and its inputs outside the checkout so they do not change between revisions. Use an isolated worktree to protect concurrent work:
+
+```sh
+git worktree add --detach ../football-bisect BAD_SHA
+cd ../football-bisect
+git bisect start BAD_SHA GOOD_SHA
+git bisect run /absolute/path/to/regression-check.sh
+git bisect log
+git bisect reset
+cd -
+git worktree remove ../football-bisect
+```
+
+Replace the example SHAs and script path with the verified revisions and check. The check must return 0 for a pass, 1 only for the confirmed target regression, and 125 when a revision cannot be tested (missing harness, incompatible build or unrelated failure). Do not pass a generic failing suite directly to bisect. Abort on systemic infrastructure errors. Rebuild native code as required by each revision; keep seeds, conditions and tolerances fixed. If skipped revisions leave multiple possible culprits, report that uncertainty. Verify the reported commit and its relevant parent with the same check before attributing the regression. Reset and remove the worktree even if the search fails; preserve logs outside it if needed.
+
 ## Benchmark method
 
 1. Record the population: age, sex, training, competitive standard, measured
