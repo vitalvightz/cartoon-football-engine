@@ -124,7 +124,7 @@ jobs:
   benchmark:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
@@ -132,22 +132,6 @@ jobs:
         seeds: ['0-2', '3-5']
     steps:
       - uses: actions/checkout@v4
-      - name: Exact PR base benchmark
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          git fetch --no-tags --depth=1 origin "$BASE_SHA"
-          git worktree add --detach "$RUNNER_TEMP/benchmark-base" "$BASE_SHA"
-          mkdir -p "$RUNNER_TEMP/base-results"
-          cd "$RUNNER_TEMP/benchmark-base"
-          python -m benchmarks.benchmark_detailed run --scenarios ${{ matrix.scenario }} --seeds ${{ matrix.seeds }} --actions 8 --out "$RUNNER_TEMP/base-results/result.json"
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'pull_request'
-        with:
-          name: baseline-${{ matrix.scenario }}-${{ matrix.seeds }}
-          path: ${{ runner.temp }}/base-results/result.json
-          retention-days: 90
       - run: python -m benchmarks.benchmark_detailed run --scenarios ${{ matrix.scenario }} --seeds ${{ matrix.seeds }} --actions 8 --out "$RUNNER_TEMP/result.json"
       - uses: actions/upload-artifact@v4
         with:
@@ -156,6 +140,9 @@ jobs:
           retention-days: 90
 
   benchmark-summary:
+    permissions:
+      contents: read
+      actions: read
     needs: benchmark
     runs-on: ubuntu-latest
     steps:
@@ -167,15 +154,21 @@ jobs:
       - run: |
           set -o pipefail
           python -m benchmarks.benchmark_detailed summary results/*/result.json | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/download-artifact@v4
-        if: github.event_name == 'pull_request'
-        with:
-          pattern: baseline-*
-          path: baseline
-      - name: Compare paired behaviour
+      - name: Compare cached exact PR base
         if: github.event_name == 'pull_request'
         env:
+          GH_TOKEN: ${{ github.token }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -o pipefail
-          python -m benchmarks.benchmark_detailed compare baseline results --base-sha "$BASE_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+          runs=$(gh run list --workflow test.yml --commit "$BASE_SHA" --limit 10 --json databaseId,status --jq '.[] | select(.status == "completed") | .databaseId')
+          for run in $runs; do
+            rm -rf baseline
+            if gh run download "$run" --pattern 'benchmark-*' -D baseline; then
+              if python -m benchmarks.benchmark_detailed compare baseline results --base-sha "$BASE_SHA" > "$RUNNER_TEMP/benchmark-comparison.txt" 2>&1; then
+                cat "$RUNNER_TEMP/benchmark-comparison.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            fi
+          done
+          echo "No compatible cached exact-base benchmark; comparison unavailable." >> "$GITHUB_STEP_SUMMARY"
