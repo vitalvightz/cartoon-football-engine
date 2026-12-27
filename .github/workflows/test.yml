@@ -124,7 +124,7 @@ jobs:
   benchmark:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -132,11 +132,26 @@ jobs:
         seeds: ['0-2', '3-5']
     steps:
       - uses: actions/checkout@v4
-      - run: python -m benchmarks.benchmark_detailed run --scenarios ${{ matrix.scenario }} --seeds ${{ matrix.seeds }} --actions 8 --out result.json
+      - name: Exact PR base benchmark
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/benchmark-base" "$BASE_SHA"
+          mkdir -p "$RUNNER_TEMP/base-results"
+          cd "$RUNNER_TEMP/benchmark-base"
+          python -m benchmarks.benchmark_detailed run --scenarios ${{ matrix.scenario }} --seeds ${{ matrix.seeds }} --actions 8 --workers 1 --out "$RUNNER_TEMP/base-results/result.json"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: baseline-${{ matrix.scenario }}-${{ matrix.seeds }}
+          path: ${{ runner.temp }}/base-results/result.json
+      - run: python -m benchmarks.benchmark_detailed run --scenarios ${{ matrix.scenario }} --seeds ${{ matrix.seeds }} --actions 8 --workers 1 --out "$RUNNER_TEMP/result.json"
       - uses: actions/upload-artifact@v4
         with:
           name: benchmark-${{ matrix.scenario }}-${{ matrix.seeds }}
-          path: result.json
+          path: ${{ runner.temp }}/result.json
 
   benchmark-summary:
     needs: benchmark
@@ -145,5 +160,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
+          pattern: benchmark-*
           path: results
       - run: python -m benchmarks.benchmark_detailed summary results/*/result.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          pattern: baseline-*
+          path: baseline
+      - name: Compare paired behaviour
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -o pipefail
+          python -m benchmarks.benchmark_detailed compare baseline results --base-sha "$BASE_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
