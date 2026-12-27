@@ -35,7 +35,7 @@ def trace_value(value):
     if isinstance(value, dict) and all(isinstance(k, str) for k in value):
         return {k: trace_value(v) for k, v in value.items()}
     if isinstance(value, (tuple, list)):
-        return {str(i): trace_value(v) for i, v in enumerate(value)}
+        return {'$type': type(value).__name__, **{str(i): trace_value(v) for i, v in enumerate(value)}}
     return repr(value)
 
 def scene_trace(name):
