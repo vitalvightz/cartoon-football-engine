@@ -665,3 +665,41 @@ of the extended early flights. Neither variant was retained.
 The take-off impulse and the time until the next planned support
 are still candidates for an integrated correction. Phase 1A
 remains open with no change to the locomotive force law.
+
+### Visual check against the supplied acceleration references
+
+The reference sheet distinguishes initial support and projection,
+progressive drive, a directional plant and the rise into established
+running. The track block sequence provides a reference for how the
+movement develops. Its crouch is specific to its start protocol.
+The upright football sequence is the closer comparison for the
+standing start.
+
+In the `lone_start` strip, the command changes at 0.20 s. The
+0.30–0.45 s frames show the boot moving backwards while the trunk
+remains mostly upright. Forward lean and visible drive develop after
+the rearward placement. The front and rear views of the jogging cut
+show a lateral plant and recovery steps before the player aligns
+with the exit direction. The steady 28.8 km/h clip shows alternating
+swing and arm drive. These observations identify where to improve
+support and force timing. The reference sheet does not set joint
+angles, poses, stride timing or numerical tolerances.
+
+A scratch ablation allowed the current stance leg to test against
+full anatomical extension in the upward reach check. It moved the
+isolated B1 split from 1.169483 to 1.171233 s. Using only the joint's
+anatomical hip extension limit left B1 and B2 unchanged. Combining
+the two moved B1 to 1.171659 s and B2 10 m to 1.788788 s. The
+combined variant shortened one tall, strong quick-stepper 20 m time
+by 0.024 s while slowing the two other checked gaits. That is not
+evidence for a general extension change. A separate scratch variant
+allowed standing weight transfer before lifting even at maximum
+urgency in an unopposed start. B1 slowed to 1.229051 s and B2 10 m
+to 1.831173 s. No variant was retained.
+
+The visual acceptance target remains forward projection while the
+support foot can transmit force, followed by progressive drive
+and a natural rise. For a directional launch, the plant should turn
+the trajectory before the runner accelerates along the exit. These
+must arise from contact, available force and body geometry. No
+animation, physical limit or benchmark threshold was changed here.
