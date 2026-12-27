@@ -7,6 +7,7 @@ For changes that should move code without altering play. Fixed seeds: whole
 statistical matches, shadowed matches, short physical runs in each scenario, and
 body scenes with the connected body on. About a minute on four cores."""
 import hashlib,json,os,random,sys,time
+from dataclasses import fields
 from concurrent.futures import ProcessPoolExecutor
 sys.path[:0]=[os.getcwd(),os.path.join(os.getcwd(),'tools','viz')]
 PHASES=('deep_build_up','midfield_possession','high_press','attacking_third','box_possession')
@@ -26,8 +27,50 @@ def one(name):
     try: got=repr(make(*args,**how))
     except Exception as error: got=f'{type(error).__name__}: {error}'
     return name,hashlib.sha256(got.encode()).hexdigest()[:16],len(got),round(time.time()-began,1),got if len(got)<300 else ''
+def scene_trace(name):
+    """Full recorded scene frames, only on explicit diagnostic request."""
+    import scenes
+    def state(obj):
+        return {f.name: repr(getattr(obj, f.name)) for f in fields(obj)}
+    return [dict(time=repr(t), players={str(k): state(p) for k,p in players.items()},
+                 ball=state(ball)) for t,players,ball in scenes.SCN[name][3]()]
+
+def first_difference(before, after, path=''):
+    if isinstance(before, dict) and isinstance(after, dict):
+        for key in sorted(before.keys() | after.keys()):
+            field = f'{path}.{key}' if path else key
+            if key not in before or key not in after:
+                return field, before.get(key, '<missing>'), after.get(key, '<missing>')
+            difference = first_difference(before[key], after[key], field)
+            if difference is not None:
+                return difference
+    elif before != after:
+        return path, before, after
+
+def compare_trace(before, after):
+    for index, (old, new) in enumerate(zip(before, after)):
+        difference = first_difference(old, new)
+        if difference is not None:
+            field, base, candidate = difference
+            print(f'First differing frame {index} (time {old["time"]} s): {field}')
+            print(f'Base: {base}\nCandidate: {candidate}')
+            return True
+    if len(before) != len(after):
+        print(f'First missing frame {min(len(before), len(after))}: {len(before)} vs {len(after)} frames')
+        return True
+    print('All recorded frames identical')
+    return False
+
 if __name__=='__main__':
     mode,path=sys.argv[1:3]
+    if mode in ('trace-record', 'trace-compare'):
+        name, = sys.argv[3:]
+        if mode == 'trace-record':
+            with open(path, 'w') as out: json.dump(dict(scene=name, frames=scene_trace(name)), out)
+            sys.exit(0)
+        with open(path) as source: before = json.load(source)
+        if before['scene'] != name: sys.exit('Baseline scene does not match')
+        sys.exit(compare_trace(before['frames'], scene_trace(name)))
     with ProcessPoolExecutor(4,max_tasks_per_child=1) as pool: now={name:rest for name,*rest in pool.map(one,RUNS)}
     if mode=='record':
         for name,(_,size,took,short) in now.items(): print(name,size,f'{took}s',short)
