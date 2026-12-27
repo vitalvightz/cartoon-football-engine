@@ -35,6 +35,7 @@
 
 ## Efficient workflow
 
+- Push every validated checkpoint to a remote working branch immediately. Verify the commit SHA exists on GitHub before continuing. Do not wait until an entire phase is complete or merge unfinished work into `Mainn`.
 - Save quota by reducing wasted work, not necessary reasoning, investigation or validation. No arbitrary file, token or test limits.
 - Avoid unnecessary subagents, repeated explanations and tool calls. Keep command output focused on relevant results and diagnostics.
 - Do not repeat failed approaches without new evidence. If a complex problem remains unresolved after roughly 40 minutes, summarise attempts, findings, remaining risks and the next step rather than continuing blindly.
