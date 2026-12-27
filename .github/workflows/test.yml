@@ -141,17 +141,19 @@ jobs:
           git worktree add --detach "$RUNNER_TEMP/benchmark-base" "$BASE_SHA"
           mkdir -p "$RUNNER_TEMP/base-results"
           cd "$RUNNER_TEMP/benchmark-base"
-          python -m benchmarks.benchmark_detailed run --scenarios ${{ matrix.scenario }} --seeds ${{ matrix.seeds }} --actions 8 --workers 1 --out "$RUNNER_TEMP/base-results/result.json"
+          python -m benchmarks.benchmark_detailed run --scenarios ${{ matrix.scenario }} --seeds ${{ matrix.seeds }} --actions 8 --out "$RUNNER_TEMP/base-results/result.json"
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'pull_request'
         with:
           name: baseline-${{ matrix.scenario }}-${{ matrix.seeds }}
           path: ${{ runner.temp }}/base-results/result.json
-      - run: python -m benchmarks.benchmark_detailed run --scenarios ${{ matrix.scenario }} --seeds ${{ matrix.seeds }} --actions 8 --workers 1 --out "$RUNNER_TEMP/result.json"
+          retention-days: 90
+      - run: python -m benchmarks.benchmark_detailed run --scenarios ${{ matrix.scenario }} --seeds ${{ matrix.seeds }} --actions 8 --out "$RUNNER_TEMP/result.json"
       - uses: actions/upload-artifact@v4
         with:
           name: benchmark-${{ matrix.scenario }}-${{ matrix.seeds }}
           path: ${{ runner.temp }}/result.json
+          retention-days: 90
 
   benchmark-summary:
     needs: benchmark
@@ -162,7 +164,9 @@ jobs:
         with:
           pattern: benchmark-*
           path: results
-      - run: python -m benchmarks.benchmark_detailed summary results/*/result.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: |
+          set -o pipefail
+          python -m benchmarks.benchmark_detailed summary results/*/result.json | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/download-artifact@v4
         if: github.event_name == 'pull_request'
         with:
