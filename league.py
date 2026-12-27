@@ -1,6 +1,87 @@
+import gzip
+import json
 import random
+import re
 from collections import Counter
+from copy import deepcopy
+from pathlib import Path
 from players import ROSTERS, FIRST
+
+EVENT_DIAGNOSTIC_COLLECTIONS = ('pass_events', 'shot_events', 'dribble_events', 'tackle_events')
+
+def _slug(text):
+    return re.sub(r'[^a-z0-9]+', '_', str(text).lower()).strip('_') or 'item'
+
+def diagnostics_filename(report):
+    day = int(report.get('day', 0))
+    return f"{day:02d}_{_slug(report.get('home'))}_vs_{_slug(report.get('away'))}.json.gz"
+
+def diagnostics_dir_for(save_path):
+    path = Path(save_path)
+    return path.with_name(f"{path.stem}.diagnostics")
+
+def extract_diagnostics(report):
+    """Pop heavy contact_shadow blobs from report events into a separate dict."""
+    diagnostics = {}
+    for key in EVENT_DIAGNOSTIC_COLLECTIONS:
+        entries = {}
+        for i, event in enumerate(report.get(key, ())):
+            if 'contact_shadow' in event:
+                entries[str(i)] = event.pop('contact_shadow')
+        if entries:
+            diagnostics[key] = entries
+    return diagnostics
+
+def attach_diagnostics(report, diagnostics):
+    """Return a copy of report with previously extracted contact_shadow blobs restored."""
+    restored = deepcopy(report)
+    for key, entries in (diagnostics or {}).items():
+        events = restored.get(key, ())
+        for index_str, payload in entries.items():
+            index = int(index_str)
+            if 0 <= index < len(events):
+                events[index]['contact_shadow'] = deepcopy(payload)
+    return restored
+
+def save_diagnostics(diagnostics_dir, report, diagnostics):
+    directory = Path(diagnostics_dir)
+    directory.mkdir(parents=True, exist_ok=True)
+    name = diagnostics_filename(report)
+    target = directory / name
+    with gzip.open(target, 'wt', encoding='utf-8') as fh:
+        json.dump(diagnostics, fh, separators=(',', ':'))
+    return f"{directory.name}/{name}"
+
+def load_diagnostics(save_path, report):
+    """Load a match's gzipped contact_shadow sidecar on demand."""
+    ref = report.get('diagnostics_ref')
+    if not ref:
+        return {}
+    path = Path(save_path).parent / ref
+    with gzip.open(path, 'rt', encoding='utf-8') as fh:
+        return json.load(fh)
+
+def compact_report(report, diagnostics_dir=None):
+    """Deduplicate action_events and optionally offload contact_shadow to a gzip sidecar."""
+    if 'action_events' in report and any(k in report for k in ('pass_events', 'dribble_events', 'shot_events')):
+        del report['action_events']
+    if diagnostics_dir is not None:
+        diagnostics = extract_diagnostics(report)
+        if diagnostics:
+            report['diagnostics_ref'] = save_diagnostics(diagnostics_dir, report, diagnostics)
+    return report
+
+def load_game(path):
+    """Load a compact or legacy save file."""
+    return json.loads(Path(path).read_text(encoding='utf-8'))
+
+def save_game(path, s, *, diagnostics_dir=None):
+    """Persist a save file as compact JSON, migrating legacy history reports losslessly."""
+    target = Path(path)
+    diag_dir = diagnostics_dir_for(target) if diagnostics_dir is None else Path(diagnostics_dir)
+    for report in s.get('history', ()):
+        compact_report(report, diag_dir)
+    target.write_text(json.dumps(s, separators=(',', ':')), encoding='utf-8')
 
 def fixtures():
     # Circle rotation, with the established first round fixed.
@@ -24,13 +105,19 @@ def player_totals(s):
         for k,st in m.get('stats',{}).items():
             if k in totals: totals[k].update(st)
     return {k:dict(v, historical_goals=s['players'][k]['goals'], historical_apps=s['players'][k]['apps']) for k,v in totals.items()}
-def advance(s):
+def advance(s, *, diagnostics_dir=None):
     from engine import match
     if s['day']>=len(fixtures()): return []
     r=random.Random(s['seed']+s['day']); pending=[(h,a) for h,a in fixtures()[0] if not any(m['day']==1 and m['home']==h and m['away']==a for m in s['history'])] if s['day']==1 else []
+    def play_and_store(h, a, day=None):
+        report = match(s, h, a, r)
+        if day is not None:
+            report['day'] = day
+        if diagnostics_dir is not None:
+            compact_report(report, diagnostics_dir)
+        return report
     if pending:
-        ms=[match(s,h,a,r) for h,a in pending]
-        for m in ms: m['day']=1
+        ms=[play_and_store(h,a,day=1) for h,a in pending]
         s['history']+=ms
         return ms
-    ms=[match(s,h,a,r) for h,a in fixtures()[s['day']]]; s['history']+=ms; s['day']+=1; return ms
+    ms=[play_and_store(h,a) for h,a in fixtures()[s['day']]]; s['history']+=ms; s['day']+=1; return ms
