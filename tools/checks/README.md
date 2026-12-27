@@ -64,3 +64,31 @@ The moving capsule uses a posed shin with uniform radius for an independent
 geometric oracle. This complements the existing random multi-contact solver
 test and body-overlap scenes, which still exercise tapered shapes and coupled
 player collisions.
+
+
+## First-divergence diagnosis
+
+For an existing visual scene, record full frames before a change and compare
+afterwards using the same environment:
+
+```sh
+python3 tools/checks/same.py trace-record /tmp/scene.json sprint_clip
+python3 tools/checks/same.py trace-compare /tmp/scene.json sprint_clip
+```
+
+Reports the first differing recorded frame, time, player or ball field and
+both values. Frame indices are zero-based, not necessarily engine tick IDs.
+Comparison is exact, like the existing equivalence check; it is not a realism
+benchmark or proof of root cause. Only scene frames are supported, not full
+match traces. Existing record/compare commands and gameplay are unchanged.
+
+For more context at the first differing frame, append `--details` to
+`trace-compare`. This prints every changed recorded field at that frame
+only, including available gait, balance, player and ball state. It does
+not reconstruct unrecorded forces or internal solver state.
+
+For visual investigation, use the existing renderer on each checkout,
+for example `python3 tools/viz/draw.py strip sprint_clip /tmp/candidate.png`.
+Use separate output names for base and candidate. The existing solid
+renderer also shows contact pushes in supported two-player scenes.
+No automatic rendering or gameplay instrumentation is added.
