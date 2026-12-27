@@ -760,12 +760,47 @@ def _deep_merge(base: dict, over: dict) -> dict:
     return out
 
 
+_SCN_INIT_PLAYERS: dict[str, dict] = {}
+_LAST_SCN_RUN: tuple[str, list, dict] | None = None
+
+
+def _run_scn_capture(preset_id: str, make, lone: bool, cancel_event=None, progress_cb=None):
+    """Run an SCN preset builder once while capturing per-tick pushes."""
+    push_log: dict[int, dict[str, list]] = {}
+    if progress_cb:
+        progress_cb(0.15, f'Running engine preset {preset_id}…')
+    orig_tick = pc.advance_tick
+    tick_counter = [0]
+
+    def watched_tick(ball, players, **how):
+        if cancel_event is not None and cancel_event.is_set():
+            raise InterruptedError('Simulation cancelled')
+        out = orig_tick(ball, players, **how)
+        pushes = {k: plist for k, plist in pc.last_pushes(out[1]).items() if plist}
+        if pushes:
+            push_log[tick_counter[0]] = pushes
+        tick_counter[0] += 1
+        return out
+
+    pc.advance_tick = watched_tick
+    try:
+        rows = make()
+    finally:
+        pc.advance_tick = orig_tick
+    if lone:
+        rows = [(t, {'a': p['a']}, b) for t, p, b in rows]
+    return rows, push_log
+
+
 @functools.lru_cache(maxsize=128)
 def _inspect_scn_initial(preset_id: str) -> dict:
     """Run the existing SCN builder once to inspect exact initial t=0 physical state & duration."""
+    global _LAST_SCN_RUN
     title, na, nb, make, yaw, _ = scenes.SCN[preset_id]
-    rows = make()
     lone = (nb == 'x') or preset_id.startswith('lone')
+    rows, push_log = _run_scn_capture(preset_id, make, lone)
+    _SCN_INIT_PLAYERS[preset_id] = copy.deepcopy(rows[0][1])
+    _LAST_SCN_RUN = (preset_id, rows, push_log)
     t0, pl0, ball0 = rows[0]
     t_end = rows[-1][0]
     dur = max(0.8, round(float(t_end - t0), 2))
@@ -933,6 +968,7 @@ def _build_ball_and_world(cfg: dict):
 
 def _run_edited_scn_preset(cfg: dict, cancel_event=None, progress_cb=None):
     """Run an existing SCN preset while applying any user edits (attributes, positions, 3rd player, duration)."""
+    global _LAST_SCN_RUN
     preset_id = cfg['preset_id']
     base_snap = _inspect_scn_initial(preset_id)['config']
     # If the user left everything identical to the SCN snapshot, run SCN directly while capturing pushes;
@@ -952,36 +988,21 @@ def _run_edited_scn_preset(cfg: dict, cancel_event=None, progress_cb=None):
         )
     )
 
-    push_log: dict[int, dict[str, list]] = {}
     if unchanged:
-        if progress_cb:
-            progress_cb(0.15, f'Running engine preset {preset_id}…')
-        orig_tick = pc.advance_tick
-        tick_counter = [0]
-
-        def watched_tick(ball, players, **how):
-            if cancel_event is not None and cancel_event.is_set():
-                raise InterruptedError('Simulation cancelled')
-            out = orig_tick(ball, players, **how)
-            pushes = {k: plist for k, plist in pc.last_pushes(out[1]).items() if plist}
-            if pushes:
-                push_log[tick_counter[0]] = pushes
-            tick_counter[0] += 1
-            return out
-
-        pc.advance_tick = watched_tick
-        try:
-            rows = make()
-        finally:
-            pc.advance_tick = orig_tick
-        if lone:
-            rows = [(t, {'a': p['a']}, b) for t, p, b in rows]
+        if cancel_event is None and _LAST_SCN_RUN is not None and _LAST_SCN_RUN[0] == preset_id:
+            _, rows, push_log = _LAST_SCN_RUN
+            _LAST_SCN_RUN = None
+            return rows, push_log, {}
+        rows, push_log = _run_scn_capture(preset_id, make, lone, cancel_event=cancel_event, progress_cb=progress_cb)
         return rows, push_log, {}
 
-    # User modified the preset: seed from SCN's initial PhysicalPlayers (preserving special pose/control/dive/arms)
+    # User modified the preset: seed from cached SCN t=0 PhysicalPlayers (preserving special pose/control/dive/arms)
     # and apply all user attribute/position/velocity/style/ball/duration/player-count edits!
-    raw_rows = make()
-    _, pl_init, _ = raw_rows[0]
+    pl_init = _SCN_INIT_PLAYERS.get(preset_id)
+    if pl_init is None:
+        raw_rows = make()
+        pl_init = raw_rows[0][1]
+        _SCN_INIT_PLAYERS[preset_id] = copy.deepcopy(pl_init)
     count = max(1, min(3, int(cfg.get('player_count', 2))))
     active_keys = [k for k, _ in PLAYER_SLOTS[:count]]
     env = cfg.get('env', {})

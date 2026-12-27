@@ -8,9 +8,13 @@ import json
 import math
 import os
 from pathlib import Path
+import platform
 import random
+import shutil
 import subprocess
+import sys
 import tempfile
+import zlib
 
 import native
 from body import GAIT_STYLES
@@ -81,6 +85,45 @@ def cpu_budget():
     return count
 
 
+def _build_driver(cache_dir: Path) -> Path:
+    """Compile and cache the physics properties driver, invalidating on source, flags, or engine library changes."""
+    cpp = Path(__file__).with_suffix('.cpp')
+    lib = native.build()
+    win = sys.platform == 'win32'
+    compiler = native._compiler()
+    using_zig = 'ziglang' in compiler
+    flags = [f for f in native.FLAGS if not (win and f == '-fPIC') and not (using_zig and f == '-flto=auto')] + (
+        ['-Wno-braced-scalar-init'] if using_zig else []
+    )
+    command = [*compiler, *flags, '-shared', f'-I{native.HERE}', str(cpp), str(lib)]
+    if win:
+        command.append('-Wl,--export-all-symbols')
+    ext = '.dll' if win else '.so'
+    key = repr(command) + '\n' + cpp.read_text(encoding='utf-8') + '\n' + lib.name
+    stem = f'physics_properties-{zlib.crc32(key.encode()):08x}-{sys.platform}-{platform.machine()}'
+    if win:
+        driver_dir = cache_dir / stem
+        driver = driver_dir / f'properties{ext}'
+        if not driver.exists() or not (driver_dir / 'engine.dll').exists():
+            cache_dir.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=cache_dir) as temp:
+                tmp_dir = Path(temp)
+                subprocess.run([*command, '-o', str(tmp_dir / f'properties{ext}')], check=True)
+                shutil.copy2(lib, tmp_dir / 'engine.dll')
+                if driver_dir.exists():
+                    shutil.rmtree(driver_dir)
+                os.replace(tmp_dir, driver_dir)
+        return driver
+    driver = cache_dir / f'{stem}{ext}'
+    if not driver.exists():
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=cache_dir) as temp:
+            tmp_driver = Path(temp, f'properties{ext}')
+            subprocess.run([*command, '-o', str(tmp_driver)], check=True)
+            os.replace(tmp_driver, driver)
+    return driver
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seed', type=int, default=20261224)
@@ -95,45 +138,42 @@ def main():
     indices = iter(range(args.cases) if args.case is None else (args.case,))
     jobs = min(args.jobs, cpu_budget(), args.cases if args.case is None else 1)
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=args.report.parent) as temp:
-        driver = Path(temp, 'properties.so')
-        subprocess.run([
-            os.environ.get('CXX', 'c++'), *native.FLAGS, '-shared', f'-I{native.HERE}',
-            str(Path(__file__).with_suffix('.cpp')), str(native.build()), '-o', str(driver),
-        ], check=True)
-        run_case = ctypes.CDLL(str(driver.resolve())).physics_property_case
-        run_case.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.POINTER(ctypes.c_double),
-                             ctypes.POINTER(ctypes.c_uint64), ctypes.c_char_p, ctypes.c_size_t]
-        run_case.restype = ctypes.c_int
+    driver = _build_driver(Path(__file__).parent / '__pycache__')
+    if hasattr(os, 'add_dll_directory'):
+        os.add_dll_directory(str(driver.parent.resolve()))
+    run_case = ctypes.CDLL(str(driver.resolve())).physics_property_case
+    run_case.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.POINTER(ctypes.c_double),
+                         ctypes.POINTER(ctypes.c_uint64), ctypes.c_char_p, ctypes.c_size_t]
+    run_case.restype = ctypes.c_int
 
-        def run(prepared):
-            payload, error = prepared
-            if error is not None:
-                return 0, error
-            fingerprint = ctypes.c_uint64()
-            error = ctypes.create_string_buffer(256)
-            failed = run_case(*payload, ctypes.byref(fingerprint), error, len(error))
-            return fingerprint.value, error.value.decode() if failed else None
+    def run(prepared):
+        payload, error = prepared
+        if error is not None:
+            return 0, error
+        fingerprint = ctypes.c_uint64()
+        error = ctypes.create_string_buffer(256)
+        failed = run_case(*payload, ctypes.byref(fingerprint), error, len(error))
+        return fingerprint.value, error.value.decode() if failed else None
 
-        digest = hashlib.sha256()
-        failures = total = 0
-        with ThreadPoolExecutor(jobs) as pool, args.report.open('w') as report:
-            while batch := list(itertools.islice(indices, 4 * jobs)):
-                configs = [configuration(args.seed, index) for index in batch]
-                results = pool.map(run, map(prepare, configs))
-                for index, config, (fingerprint, error) in zip(batch, configs, results):
-                    total += 1
-                    digest.update(fingerprint.to_bytes(8, 'little'))
-                    if error is None:
-                        continue
-                    repro = f'python3 -m tools.checks.physics_properties --seed {args.seed} --case {index}'
-                    json.dump(dict(seed=args.seed, case=index, error=error, configuration=config, reproduce=repro),
-                              report, separators=(',', ':'))
-                    report.write('\n')
-                    report.flush()
-                    failures += 1
-                    if failures <= 3:
-                        print(f'{error} | {repro}')
+    digest = hashlib.sha256()
+    failures = total = 0
+    with ThreadPoolExecutor(jobs) as pool, args.report.open('w') as report:
+        while batch := list(itertools.islice(indices, 4 * jobs)):
+            configs = [configuration(args.seed, index) for index in batch]
+            results = pool.map(run, map(prepare, configs))
+            for index, config, (fingerprint, error) in zip(batch, configs, results):
+                total += 1
+                digest.update(fingerprint.to_bytes(8, 'little'))
+                if error is None:
+                    continue
+                repro = f'python3 -m tools.checks.physics_properties --seed {args.seed} --case {index}'
+                json.dump(dict(seed=args.seed, case=index, error=error, configuration=config, reproduce=repro),
+                          report, separators=(',', ':'))
+                report.write('\n')
+                report.flush()
+                failures += 1
+                if failures <= 3:
+                    print(f'{error} | {repro}')
     print(f'Physics properties: {total} cases, {failures} failed, seed {args.seed}, trace {digest.hexdigest()[:16]}')
     if failures:
         print(f'Failure configurations: {args.report}')

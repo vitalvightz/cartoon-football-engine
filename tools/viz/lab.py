@@ -62,6 +62,7 @@ def work(job):
         cfg = job['cfg']; res = controls.run(cfg, fps=job['fps'], build_geometry=False)
         tel = res['telemetry']; allm = flat(tel)
         out = dict(name=job['name'], cfg_hash=short_hash(cfg), result_hash=short_hash(allm), metrics=select(allm, job['metrics']), wall_s=res['timing']['total_s'])
+        if job.get('return_all'): out['all_metrics'] = allm
         if job.get('measure'): out['custom'] = load_measure(job['measure'])(res['rows'], tel, cfg)
         if job.get('series'): out['series'] = {k: dict(p['series'], times=tel['times']) for k, p in tel['players'].items()}
         return out
@@ -71,7 +72,7 @@ def work(job):
 
 def run_jobs(jobs):
     workers = min(os.cpu_count() or 1, len(jobs))
-    if len(jobs) < 3 or workers < 2: return [work(j) for j in jobs]
+    if len(jobs) < 2 or workers < 2: return [work(j) for j in jobs]
     with cf.ProcessPoolExecutor(workers) as pool: return list(pool.map(work, jobs))
 
 
@@ -177,8 +178,10 @@ def cmd_validate(a):
                 ok = val is not None and lo <= val <= hi
                 checks.append(dict(metric=m, actual=val, range=[lo, hi], in_range=ok))
             cases.append(dict(name=c['name'], metrics=r['metrics'], checks=checks, all_in_range=all(x['in_range'] for x in checks)))
-        return dump(dict(suite=a.suite, title=suite['title'], tier=suite['tier'], citation=suite['citation'],
-                         cases=cases, wall_s=round(time.perf_counter() - t0, 2)))
+        dump(dict(suite=a.suite, title=suite['title'], tier=suite['tier'], citation=suite['citation'],
+                  cases=cases, wall_s=round(time.perf_counter() - t0, 2)))
+        if any('error' in c for c in cases): sys.exit(2)
+        return
 
     presets = controls.discover_presets()
     by_id = {p['id']: p for p in presets}
@@ -191,7 +194,7 @@ def cmd_validate(a):
         selected = [p for p in presets if p.get('benchmark') and (not a.tier or p.get('tier') == a.tier)]
 
     workers = min(os.cpu_count() or 1, len(selected))
-    if len(selected) >= 3 and workers >= 2:
+    if len(selected) >= 2 and workers >= 2:
         with cf.ProcessPoolExecutor(workers) as pool:
             reports = list(pool.map(_validate_one, selected))
     else:
@@ -242,29 +245,51 @@ def finish(a, results, jobs, t0, extra=None):
 
 def cmd_run(a):
     t0 = time.perf_counter(); specs = specs_from(a); jobs = [job(n, c, a) for n, c in specs]
-    results = run_jobs(jobs); visual = {}
-    if (a.video or a.png is not None) and len(jobs) == 1 and 'error' not in results[0]:
-        import mesh, numpy as np
-        cfg = jobs[0]['cfg']; res = controls.run(cfg, fps=a.fps if a.fps != 60 else 30, build_geometry=True)
-        ov, w, h = res['overlays'], *(int(v) for v in a.size.split('x'))
-        if a.video: visual['video'] = str(mesh.VideoExporter().export_headless_mp4(res['packed'], ov, cfg, width=w, height=h, yaw_deg=a.yaw, pitch_deg=a.pitch))
-        if a.png is not None:
-            from PIL import Image
-            i = min(range(len(ov['times'])), key=lambda n: abs(ov['times'][n] - a.png)); pts = [ov['hud'][k][i][:2] for k in ov['keys']]
-            rgb = mesh.render_packed_frame_rgb(res['packed'][ov['offsets'][i]:ov['offsets'][i + 1]], ov['ball'][i], width=w, height=h, yaw_deg=a.yaw, pitch_deg=a.pitch,
-                                               centre=(sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)))
-            path = mesh.EXPORT_DIR / mesh.make_video_filename(cfg, '.png'); Image.fromarray(rgb).save(path); visual['png'] = str(path)
+    want_visual = (a.video or a.png is not None) and len(jobs) == 1
+    visual = {}
+    if want_visual:
+        import mesh
+        cfg = jobs[0]['cfg']; j = jobs[0]
+        try:
+            res = controls.run(cfg, fps=a.fps, build_geometry=True)
+            tel = res['telemetry']; allm = flat(tel)
+            r = dict(name=j['name'], cfg_hash=short_hash(cfg), result_hash=short_hash(allm), metrics=select(allm, j['metrics']), wall_s=res['timing']['total_s'])
+            if j.get('measure'): r['custom'] = load_measure(j['measure'])(res['rows'], tel, cfg)
+            if j.get('series'): r['series'] = {k: dict(p['series'], times=tel['times']) for k, p in tel['players'].items()}
+            results = [r]
+            ov, w, h = res['overlays'], *(int(v) for v in a.size.split('x'))
+            if a.video: visual['video'] = str(mesh.VideoExporter().export_headless_mp4(res['packed'], ov, cfg, width=w, height=h, yaw_deg=a.yaw, pitch_deg=a.pitch))
+            if a.png is not None:
+                from PIL import Image
+                i = min(range(len(ov['times'])), key=lambda n: abs(ov['times'][n] - a.png)); pts = [ov['hud'][k][i][:2] for k in ov['keys']]
+                rgb = mesh.render_packed_frame_rgb(res['packed'][ov['offsets'][i]:ov['offsets'][i + 1]], ov['ball'][i], width=w, height=h, yaw_deg=a.yaw, pitch_deg=a.pitch,
+                                                   centre=(sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)))
+                path = mesh.EXPORT_DIR / mesh.make_video_filename(cfg, '.png'); Image.fromarray(rgb).save(path); visual['png'] = str(path)
+        except Exception as e:
+            results = [dict(name=j['name'], error=f'{type(e).__name__}: {e}')]
+    else:
+        results = run_jobs(jobs)
     dump(dict(runs=finish(a, results, jobs, t0), wall_s=round(time.perf_counter() - t0, 2), fps=a.fps, **visual))
+    if any('error' in r for r in results): sys.exit(2)
 
 
 def cmd_ab(a):
     t0 = time.perf_counter(); (name, base), = specs_from(a)
     other = controls.apply_overrides(base, a.b)
-    jobs = [job('A', base, a), job('B', other, a)]; ra, rb = run_jobs(jobs)
-    if 'error' in ra or 'error' in rb: return dump(dict(error=ra.get('error') or rb.get('error')))
+    jobs = [dict(job('A', base, a), return_all=True), dict(job('B', other, a), return_all=True)]; ra, rb = run_jobs(jobs)
+    if 'error' in ra or 'error' in rb:
+        dump(dict(error=ra.get('error') or rb.get('error')))
+        sys.exit(2)
+    all_a, all_b = ra.pop('all_metrics', {}), rb.pop('all_metrics', {})
     if a.out: Path(a.out).write_text(json.dumps(dict(fps=a.fps, runs=[dict(r, config=j['cfg']) for r, j in zip((ra, rb), jobs)])), encoding='utf-8')
-    dump(dict(base=name, b=a.b, delta=delta(ra['metrics'], rb['metrics']), identical=ra['result_hash'] == rb['result_hash'], wall_s=round(time.perf_counter() - t0, 2),
-              **({'custom': [ra.get('custom'), rb.get('custom')]} if a.measure else {})))
+    sel_delta = delta(ra['metrics'], rb['metrics'])
+    identical = ra['result_hash'] == rb['result_hash']
+    extra = {}
+    if not identical:
+        other_delta = {k: v for k, v in delta(all_a, all_b).items() if k not in sel_delta}
+        if other_delta: extra['other_delta'] = other_delta
+    dump(dict(base=name, b=a.b, delta=sel_delta, identical=identical, wall_s=round(time.perf_counter() - t0, 2),
+              **extra, **({'custom': [ra.get('custom'), rb.get('custom')]} if a.measure else {})))
 
 
 def cmd_sweep(a):
@@ -278,6 +303,7 @@ def cmd_sweep(a):
     rows = [list(c) + [r.get('metrics', {}).get(k) for k in cols] for c, r in zip(combos, results)]
     if a.out: Path(a.out).write_text(json.dumps(dict(fps=a.fps, runs=[dict(r, config=j['cfg']) for r, j in zip(results, jobs)], axes=[p for p, _ in axes])), encoding='utf-8')
     dump(dict(cols=[p for p, _ in axes] + cols, rows=rows, wall_s=round(time.perf_counter() - t0, 2), **({'errors': errors[:3]} if errors else {})))
+    if errors: sys.exit(2)
 
 
 def cmd_check(a):
@@ -291,6 +317,7 @@ def cmd_check(a):
                if (numeric(v) and (not numeric(now['metrics'].get(k)) or abs(now['metrics'][k] - v) > a.tol * max(1.0, abs(v)))) or (not numeric(v) and v != now['metrics'].get(k))}
         report.append(dict(name=old['name'], same=not bad, changed=dict(list(bad.items())[:12]), n_changed=len(bad)))
     dump(dict(all_same=all(r.get('same') for r in report), runs=report, wall_s=round(time.perf_counter() - t0, 2)))
+    if any('error' in r for r in report): sys.exit(2)
 
 
 def parser():
