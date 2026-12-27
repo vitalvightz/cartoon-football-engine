@@ -81,3 +81,14 @@ both values. Frame indices are zero-based, not necessarily engine tick IDs.
 Comparison is exact, like the existing equivalence check; it is not a realism
 benchmark or proof of root cause. Only scene frames are supported, not full
 match traces. Existing record/compare commands and gameplay are unchanged.
+
+For more context at the first differing frame, append `--details` to
+`trace-compare`. This prints every changed recorded field at that frame
+only, including available gait, balance, player and ball state. It does
+not reconstruct unrecorded forces or internal solver state.
+
+For visual investigation, use the existing renderer on each checkout,
+for example `python3 tools/viz/draw.py strip sprint_clip /tmp/candidate.png`.
+Use separate output names for base and candidate. The existing solid
+renderer also shows contact pushes in supported two-player scenes.
+No automatic rendering or gameplay instrumentation is added.
