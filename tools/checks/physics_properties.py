@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import platform
 import random
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -99,7 +100,21 @@ def _build_driver(cache_dir: Path) -> Path:
         command.append('-Wl,--export-all-symbols')
     ext = '.dll' if win else '.so'
     key = repr(command) + '\n' + cpp.read_text(encoding='utf-8') + '\n' + lib.name
-    driver = cache_dir / f'physics_properties-{zlib.crc32(key.encode()):08x}-{sys.platform}-{platform.machine()}{ext}'
+    stem = f'physics_properties-{zlib.crc32(key.encode()):08x}-{sys.platform}-{platform.machine()}'
+    if win:
+        driver_dir = cache_dir / stem
+        driver = driver_dir / f'properties{ext}'
+        if not driver.exists() or not (driver_dir / 'engine.dll').exists():
+            cache_dir.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=cache_dir) as temp:
+                tmp_dir = Path(temp)
+                subprocess.run([*command, '-o', str(tmp_dir / f'properties{ext}')], check=True)
+                shutil.copy2(lib, tmp_dir / 'engine.dll')
+                if driver_dir.exists():
+                    shutil.rmtree(driver_dir)
+                os.replace(tmp_dir, driver_dir)
+        return driver
+    driver = cache_dir / f'{stem}{ext}'
     if not driver.exists():
         cache_dir.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=cache_dir) as temp:
@@ -123,11 +138,9 @@ def main():
     indices = iter(range(args.cases) if args.case is None else (args.case,))
     jobs = min(args.jobs, cpu_budget(), args.cases if args.case is None else 1)
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    lib_path = native.build()
-    native.library()
     driver = _build_driver(Path(__file__).parent / '__pycache__')
     if hasattr(os, 'add_dll_directory'):
-        os.add_dll_directory(str(lib_path.parent))
+        os.add_dll_directory(str(driver.parent.resolve()))
     run_case = ctypes.CDLL(str(driver.resolve())).physics_property_case
     run_case.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.POINTER(ctypes.c_double),
                          ctypes.POINTER(ctypes.c_uint64), ctypes.c_char_p, ctypes.c_size_t]
