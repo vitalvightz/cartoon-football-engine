@@ -165,7 +165,13 @@ def cmd_validate(a):
             raise KeyError(f'Unknown suite: {a.suite} (have: {sorted(sb.STRATA_SUITES)})')
         suite = sb.STRATA_SUITES[a.suite]
         base = controls.extract_preset_config(suite['preset_id'])['config']
-        jobs = [job(c['name'], controls.apply_overrides(base, c['sets']), a) for c in suite['cases']]
+        jobs = []
+        for c in suite['cases']:
+            run = job(c['name'], controls.apply_overrides(base, c['sets']), a)
+            if run['metrics'] != 'all':
+                display = HEADLINE if run['metrics'] == 'headline' else run['metrics']
+                run['metrics'] = ','.join((display, *c['expected']))
+            jobs.append(run)
         results = run_jobs(jobs)
         cases = []
         for c, r in zip(suite['cases'], results):

@@ -1180,7 +1180,8 @@ EXISTING_PRESET_BENCHMARKS: dict[str, dict] = {
             'source_access': 'original_paper',
             'population': 'A: Senior male pro footballer (rating 65, 178 cm, 76 kg) performing 505 shuttle; B: Matched pro running linear sprint for COD deficit',
             'protocol': 'Standing start 0.30 m behind start gate (x=20.3 m), 15 m approach to spatial turn line (x=35.3 m), timing gate at 10 m (x=30.3 m = 5 m before turn); 505 time = gate exit minus gate entry; COD deficit = 505 minus B\'s linear 10 m split.',
-            'protocol_notes': 'Replaces prior clock-triggered 23 km/h surprise reversal with true spatial 15 m turn line and 5 m-in / 5 m-out timing gate.',
+            'protocol_ready': False,
+            'protocol_notes': 'Diagnostic only. The approach currently targets a full stop at the turn line before requesting the reversal. A line-attack protocol needs a validated approach and plant.',
             'limitations': 'Senior pro 505 anchor (2.31±0.15 s) comes from Asimakidis 2025 review + Dos\'Santos 2018 (2.37±0.11 s, deficit 0.44±0.09 s); recreational men 2.54±0.19 s (Lockie 2019).',
             'checks': [
                 {
@@ -1339,7 +1340,7 @@ def evaluate_benchmark(telemetry: dict, preset_meta: dict) -> dict | None:
         return None
     flat = flat_telemetry(telemetry)
     check_results = []
-    protocol_ok = True
+    protocol_ok = bmk.get('protocol_ready', True)
 
     for chk in bmk.get('checks', ()):
         actual = _compute_check_value(flat, chk)

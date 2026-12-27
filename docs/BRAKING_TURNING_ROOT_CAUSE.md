@@ -95,3 +95,48 @@ All runs executed on `origin/Mainn` (`35e27bc`) with `tools/viz/controls.py` (`f
    - Calibrate `STOPS` (`native/constants.hpp:40`) and the `STEP_TIME` lookahead in `stepping.cpp:101` together with `leg_gives` eccentric braking capacity (`LEGS`, `STRETCHED`, `JOINT_HOLD`) against Lin 2025 (`4.63–5.57 m/s²`, `3.6–6.2 m` stop from `~25–27 km/h`).
    - Review `turned_over()` (`native/body/landing.cpp:99`) so intentional rapid 45°–180° cuts are not artificially bottlenecked to `~194 deg/s` during plant-and-redirect steps.
    - Re-measure `eng_505_agility` `plant_gct_ms` after fixing braking + pre-stop trigger, and confirm whether the prolonged GCT disappears completely once the runner attacks the line at realistic speed.
+
+## Independent Phase 1A verification
+
+The sandbox rerun on the original `35e27bc` engine reproduced the B3
+stop at 27.49 km/h, 10.01 m and 3.78 m/s². A strength-only probe at 99
+gave 8.25 m and 4.49 m/s². Raising grip to 1.30 gave 10.17 m and
+3.87 m/s². Reducing grip to 0.50 gave 13.08 m and 3.37 m/s².
+Requesting 15 m/s² braking gave 9.62 m and 3.83 m/s².
+
+A scratch C++ build disconnected only the live movement assignment
+to `limits.stops`. Its B3 telemetry matched baseline byte for byte
+at the reported precision, including the radar window. The same
+build changed the 505 diagnostic gate time from 3.795 to 4.638 s,
+confirming the planner ablation took effect. The `STOPS` branch
+limits planned arrival speed. It does not impose a 3.924 m/s² ceiling
+on actual deceleration. Its direct contribution to the B3 deficit
+was not reproduced in this protocol. Strength remains a verified
+sensitivity, alongside the measured delay in building braking force.
+
+The 505 runner entered the timing gate at 21.93 km/h and reversed
+near x=35.18 m. With a far approach target and the same late trigger,
+it entered at 28.06 km/h and overshot the intended line by 10.02 m.
+Neither trace establishes a valid 505 comparison. Raising requested
+turn rate to 20 rad/s changed the diagnostic time by only 1 ms but
+changed the measured peak facing rate from 372.0 to 451.5 deg/s. The
+45°/90° cut traces reproduced about 194 deg/s. That plateau is
+specific to those contacts. `turned_over` computes available hip
+rotation over remaining support time, which is distinct from a
+universal facing-rate cap.
+
+The sandbox now reports suite-required measurements even with a
+display filter. The dry, wet and mud radar values are 3.78, 3.80 and
+3.49 m/s². For gated sprints, forward displacement along the lane
+drives the crossings, so lateral or return travel cannot trigger an
+unreached beam. B1 pro 5 m then measures 1.186 s, and B2 10/20 m
+measure 1.792/2.992 s against the original ranges.
+
+The 505 plant measurement now selects the forward foot actually
+supporting the turnaround, with a recorded touchdown and lift. The
+original scene gives 566.6 ms without any change to the trajectory.
+Its 3.795 s gate and 1.914 s COD deficit remain diagnostics. The old
+preset still targets a stop at the line and is marked protocol
+unverified. A preplanned line attack with a separately measured
+timing gate and a valid plant can be evaluated after acceleration is
+validated. This pass changes benchmark tooling only.

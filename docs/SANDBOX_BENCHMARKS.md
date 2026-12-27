@@ -29,9 +29,11 @@ Stratified suites (`--suite`): `playing_level_sprint`, `anthropometry_height_mas
 ## Audit Corrections Made to Sandbox Infrastructure
 
 - **Sprint timing separation (`geometry.py`, `controls.py`):** Added `gate_splits_s` (clocked from `gate_offset_m` = 0.3 m B1 / 0.5 m B2) separate from `splits_s` (0.0 m first-movement radar start), plus best `flying_10m_kmh`.
-- **505 Agility (`eng_505_agility`):** Replaced clock-triggered 23 km/h spawn reversal with a standing start 0.30 m behind start gate, 15 m approach to spatial turn line (`action_x=35.3 m`), 5 m-in / 5 m-out timing gate (`cod_505_s`), plant GCT (`plant_gct_ms`), and paired linear 10 m runner for COD deficit.
+- **505 Agility (`eng_505_agility`):** Replaced clock-triggered 23 km/h spawn reversal with a standing start 0.30 m behind start gate, 15 m approach to spatial turn line (`action_x=35.3 m`), 5 m-in / 5 m-out timing gate (`cod_505_s`), plant GCT (`plant_gct_ms`), and paired linear 10 m runner for COD deficit. The current stop-target approach is diagnostic and reports `protocol_verified: false`.
 - **Braking (`bmk_brake_15m_lin`, `geometry.py`):** Replaced instant 25.4 km/h spawn with 15 m sprint build-up to spatial brake line (`action_x=35.0 m`) and added radar window (`radar_decel_mps2`: 99% v_peak to `<2.52 km/h`).
 - **Jumping, Balance, Push, Collision, Keeper (`geometry.py`, `controls.py`):** Added `com_rise_cm` / `flight_time_ms` / `takeoff_up_kmh`, `step_lift_latency_s` / `step_duration_s`, `peak_hand_push_n` + `fixed_anchor=True` (B4), `contact_duration_ms` (>100 N, Seminati), `steady_speed=True`, `keeper_plan_params` matching `match/physical.py`, and faithful `SCN` rating extraction (`lone_touch_*`, `lone_header_*`, `av_timid`/`av_brave`).
+
+The [independent Phase 1A rerun](BRAKING_TURNING_ROOT_CAUSE.md#independent-phase-1a-verification) corrects the timing-gate and plant measurements below and records the suite-reporting repair. The snapshot preserves the original values for comparison.
 
 ## Benchmark Results Snapshot (`Mainn` `be53e81`, connected body ON)
 

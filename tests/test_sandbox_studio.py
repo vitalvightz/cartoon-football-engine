@@ -149,13 +149,25 @@ class SandboxStudioTests(unittest.TestCase):
         self.assertIsNotNone(pa_b3['braking']['radar_decel_mps2'])
         self.assertGreater(pa_b3['braking']['radar_decel_mps2'], 2.0)
 
-        # 3. Upgraded 505 agility shuttle protocol (standing start -> 15 m turn line -> 10 m gate return)
+        # 3. Keep the stopping-target 505 diagnostic separate from a verified protocol.
         cfg_505 = controls.extract_preset_config('eng_505_agility')['config']
         self.assertEqual(cfg_505['players']['a']['speed_kmh'], 0.0)
         res_505 = controls.run(cfg_505, fps=30, build_geometry=False)
         pa_505 = res_505['telemetry']['players']['a']
         self.assertIsNotNone(pa_505['turning']['cod_505_s'])
-        self.assertIsNotNone(pa_505['turning']['plant_gct_ms'])
+        self.assertIsNotNone(pa_505['splits_s']['20m'])
+        self.assertIsNone(pa_505['gate_splits_s']['20m'])
+        self.assertFalse(res_505['benchmark']['protocol_verified'])
+        self.assertFalse(res_505['benchmark']['all_in_range'])
+        peak = max(res_505['rows'], key=lambda row: row[1]['a'].position[0])
+        t, player = round(peak[0], 4), peak[1]['a']
+        side = max(('left', 'right'), key=lambda s: getattr(player.gait, s).anchor[0]
+                   if getattr(player.gait, s).lift is None else -float('inf'))
+        plant = next(f for f in res_505['overlays']['footsteps']
+                     if f['player'] == 'a' and f['side'] == side and f['t_land'] <= t < f['t_lift'])
+        self.assertTrue(plant['complete'])
+        self.assertAlmostEqual(pa_505['turning']['plant_gct_ms'],
+                               (plant['t_lift'] - plant['t_land']) * 1000, delta=.05)
 
         # 4. Jump rise & flight time + B6 lateral step + B4 fixed push + Seminati contact duration
         res_jmp = controls.run(controls.extract_preset_config('bmk_cmj_standing_haugen')['config'], fps=30, build_geometry=False)
@@ -176,6 +188,23 @@ class SandboxStudioTests(unittest.TestCase):
 
         res_col = controls.run(controls.extract_preset_config('bmk_collision_tackle_seminati')['config'], fps=30, build_geometry=False)
         self.assertGreater(res_col['telemetry']['players']['a']['forces']['contact_duration_ms'], 40.0)
+
+    def test_suite_validation_keeps_required_metrics_with_display_filter(self):
+        import io
+        import json
+        from contextlib import redirect_stdout
+        import lab
+
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            lab.main(['validate', '--suite', 'surface_grip_braking', '--metrics', 'a.peak_speed_kmh'])
+        cases = json.loads(buf.getvalue())['cases']
+        self.assertEqual(len(cases), 3)
+        for case in cases:
+            name = 'a.braking.radar_decel_mps2'
+            self.assertIn('a.peak_speed_kmh', case['metrics'])
+            self.assertIsInstance(case['metrics'][name], float)
+            self.assertEqual(case['checks'][0]['actual'], case['metrics'][name])
 
     def test_cli_validate_and_web_studio_api_shared_benchmarks(self):
         import io
