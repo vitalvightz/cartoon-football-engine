@@ -27,11 +27,11 @@ def one(name):
     try: got=repr(make(*args,**how))
     except Exception as error: got=f'{type(error).__name__}: {error}'
     return name,hashlib.sha256(got.encode()).hexdigest()[:16],len(got),round(time.time()-began,1),got if len(got)<300 else ''
-TRACE_VERSION = 1
+TRACE_VERSION = 2
 
 def trace_value(value):
     if is_dataclass(value):
-        return {f.name: trace_value(getattr(value, f.name)) for f in fields(value)}
+        return {'$type': type(value).__qualname__, **{f.name: trace_value(getattr(value, f.name)) for f in fields(value)}}
     if isinstance(value, dict) and all(isinstance(k, str) for k in value):
         return {k: trace_value(v) for k, v in value.items()}
     if isinstance(value, (tuple, list)):
@@ -56,6 +56,9 @@ def differences(before, after, path=''):
         yield path, before, after
 
 def compare_trace(before, after, details=False):
+    if not before or not after:
+        print('Invalid comparison: empty trace')
+        return True
     for index, (old, new) in enumerate(zip(before, after)):
         changes = differences(old, new)
         difference = next(changes, None)
