@@ -140,3 +140,29 @@ class DivergenceTests(unittest.TestCase):
             self.assertTrue(compare_trace(base, candidate, details=True))
         self.assertIn('ball.velocity: slow -> fast', out.getvalue())
         self.assertNotIn('later', out.getvalue())
+
+    def test_nested_trace_and_json_round_trip(self):
+        import json
+        from dataclasses import dataclass
+        from tools.checks.same import trace_value, differences
+
+        @dataclass
+        class Foot:
+            lift: float
+
+        before = trace_value({'left': Foot(0.1)})
+        after = trace_value({'left': Foot(0.2)})
+        self.assertEqual(json.loads(json.dumps(before)), before)
+        self.assertEqual(list(differences(before, after)),
+                         [('left.lift', '0.1', '0.2')])
+
+    def test_real_scene_trace(self):
+        import json
+        from tools.checks.same import scene_trace, compare_trace
+        before = scene_trace('lone_start')
+        self.assertTrue(before)
+        self.assertIn('state', before[0]['players']['a'])
+        self.assertIn('position', before[0]['ball'])
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertFalse(compare_trace(json.loads(json.dumps(before)),
+                                           scene_trace('lone_start')))
