@@ -35,6 +35,7 @@ from body import GAIT_STYLES, STYLE_SPREAD, Style, movement_style, own_limbs
 from match.players import Players
 from movement import BodyPose, Jump, PhysicalPlayer, PlayerIntent, Reach
 from players import choose_gait_style
+import scientific_benchmarks as sb
 
 pc = scenes.pc
 pc.settings.CONNECTED_LEG_GEOMETRY = True
@@ -43,13 +44,25 @@ PLAYER_SLOTS = (('a', 'Red'), ('b', 'Blue'), ('c', 'Green'))
 
 # What the timed ``action`` / ``stance`` / ... of a player may be. The UI and ``lab.py schema`` read these.
 CHOICES = {
-    'action': ['None', 'Brake', 'Turn', 'Jump', 'Standing tackle', 'Sliding tackle', 'First-touch receive', 'Dribble carry',
+    'action': ['None', 'Brake', 'Turn', 'Turn on spot', 'Jump', 'Standing tackle', 'Sliding tackle', 'First-touch receive', 'Dribble carry',
                'Ground pass', 'Chipped pass', 'Whipped cross', 'Driven shot', 'Finesse shot', 'Goalkeeper save', 'Sudden push'],
     'stance': ['normal', 'low_shield', 'braced_wide'],
     'arm_action': ['none', 'bar_nearest', 'hold_nearest', 'shove_nearest'],
     'slide_trail': ['fold', 'along', 'apart'],
     'detail': ['full', 'fast', 'zones'],
 }
+
+
+def keeper_plan_params(profile: dict) -> dict:
+    """Match ``match/physical.py`` goalkeeper planning parameters directly."""
+    reflex = float(profile.get('gk_reflexes', 65))
+    handling = float(profile.get('gk_handling', 65))
+    diving = float(profile.get('gk_diving', 65))
+    return {
+        'delay': 0.35 - 0.002 * reflex,
+        'quality': max(0.01, min(0.99, handling / 100.0)),
+        'dive_speed': math.sqrt(2.0 * 9.81 * (0.2 + 0.4 * diving / 100.0)),
+    }
 
 GAIT_STYLE_LABELS = {
     'Automatic': 'Automatic (from build & ratings)',
@@ -242,6 +255,8 @@ def default_player_config(slot: str = 'a') -> dict:
         'x': offsets['x'],
         'y': offsets['y'],
         'speed_kmh': 0.0,
+        'steady_speed': False,
+        'fixed_anchor': False,
         'facing_deg': offsets['facing_deg'],
         'move_deg': offsets['move_deg'],
         'use_target': True,
@@ -249,8 +264,9 @@ def default_player_config(slot: str = 'a') -> dict:
         'target_y': offsets['target_y'],
         'stance': 'normal',       # normal, low_shield, braced_wide
         'arm_action': 'none',     # none, bar_nearest, hold_nearest, shove_nearest
-        'action': 'None',         # None, Brake, Turn, Jump, Standing tackle, Sliding tackle, First-touch receive, Dribble carry, Ground pass, Chipped pass, Whipped cross, Driven shot, Finesse shot, Goalkeeper save, Sudden push
+        'action': 'None',         # None, Brake, Turn, Turn on spot, Jump, ...
         'action_time': 0.6,
+        'action_x': None,         # Optional spatial trigger X coordinate (m) for Brake / Turn
         'turn_deg': 90.0,
         'slide_trail': 'fold',    # fold, along, apart
         'slide_drive': 0.5,
@@ -269,6 +285,7 @@ def default_config() -> dict:
         'duration_s': 3.0,
         'fps': 60,
         'detail': 'full',
+        'gate_offset_m': 0.0,
         'ball_enabled': True,
         'ball': {
             'x': 32.0,
@@ -403,6 +420,13 @@ def build_engine_player(key: str, pcfg: dict, env: dict, other_keys: list[str], 
         if isinstance(raw.get('capacity'), dict): raw['capacity'] = {**(p.capacity or {}), **raw['capacity']}
         p = replace(p, **raw)
 
+    if pcfg.get('steady_speed', False) and speed_mps > 0.05:
+        cap = dict(p.capacity or {})
+        cap['top'] = speed_mps
+        cap['side_speed'] = min(float(cap.get('side_speed', speed_mps)), speed_mps)
+        cap['back_speed'] = min(float(cap.get('back_speed', speed_mps)), speed_mps)
+        p = replace(p, capacity=cap)
+
     p = pc.with_gait(key, p, 0.0)
     custom_style = _make_style(
         key,
@@ -507,14 +531,29 @@ ENGINE_PRESETS = [
     ),
     _custom_preset(
         'eng_505_agility', 'Braking and turning',
-        '180° Shuttle Cut (505 Agility Test)',
-        'Sprint hard and execute a 180° reversal at 1.4 s to measure braking distance, ankle/knee torque and turn speed.',
+        '505 Agility Shuttle Test (15 m Approach, 5 m Gate)',
+        'Standing start 0.30 m behind start gate (x=20.3 m): A runs 15 m to turn line (x=35.3 m) and returns through 10 m gate (x=30.3 m); B runs linear sprint for COD deficit.',
         -80,
         {
-            'player_count': 2, 'duration_s': 3.6, 'ball_enabled': False,
+            'player_count': 2, 'duration_s': 7.5, 'ball_enabled': False, 'gate_offset_m': 0.3,
             'players': {
-                'a': {'archetype': 'Agile', 'x': 20.0, 'y': 33.0, 'speed_kmh': 23.0, 'facing_deg': 0.0, 'move_deg': 0.0, 'use_target': True, 'target_x': 45.0, 'target_y': 33.0, 'action': 'Turn', 'action_time': 0.9, 'turn_deg': 180.0},
-                'b': {'archetype': 'Tall and lean', 'x': 20.0, 'y': 35.5, 'speed_kmh': 23.0, 'facing_deg': 0.0, 'move_deg': 0.0, 'use_target': True, 'target_x': 45.0, 'target_y': 35.5, 'action': 'Turn', 'action_time': 0.9, 'turn_deg': 180.0},
+                'a': {
+                    'archetype': 'Custom', 'height_cm': 178, 'weight_kg': 76.0,
+                    'running_style': 'textbook', 'pure_style': True,
+                    'ratings': sb.uniform_ratings(65),
+                    'x': 20.0, 'y': 33.0, 'speed_kmh': 0.0,
+                    'facing_deg': 0.0, 'move_deg': 0.0,
+                    'use_target': True, 'target_x': 35.3, 'target_y': 33.0,
+                    'action': 'Turn', 'action_x': 35.3, 'action_time': 0.0, 'turn_deg': 180.0,
+                },
+                'b': {
+                    'archetype': 'Custom', 'height_cm': 178, 'weight_kg': 76.0,
+                    'running_style': 'textbook', 'pure_style': True,
+                    'ratings': sb.uniform_ratings(65),
+                    'x': 20.0, 'y': 35.5, 'speed_kmh': 0.0,
+                    'facing_deg': 0.0, 'move_deg': 0.0,
+                    'use_target': True, 'target_x': 55.0, 'target_y': 35.5,
+                },
             },
         },
     ),
@@ -660,23 +699,54 @@ CATEGORY_ORDER = [
 
 @functools.lru_cache(maxsize=1)
 def discover_presets() -> list[dict]:
-    """Return all engine + scenes.py presets grouped cleanly across the 8 categories."""
-    items = list(ENGINE_PRESETS)
+    """Return all benchmark, engine, and scenes.py presets grouped cleanly across the 8 categories."""
+    items = []
+    for bp in sb.BENCHMARK_PRESETS:
+        items.append({
+            'id': bp['id'],
+            'category': bp['category'],
+            'title': bp['title'],
+            'description': bp['description'],
+            'source': 'benchmark',
+            'tier': bp['tier'],
+            'camera_yaw': float(bp['camera_yaw']),
+            'benchmark': bp['benchmark'],
+        })
+    for ep in ENGINE_PRESETS:
+        meta = sb.EXISTING_PRESET_BENCHMARKS.get(ep['id'], {})
+        entry = {
+            'id': ep['id'],
+            'category': ep['category'],
+            'title': ep['title'],
+            'description': ep['description'],
+            'source': 'engine',
+            'tier': meta.get('tier', 'exploratory'),
+            'camera_yaw': float(ep['camera_yaw']),
+        }
+        if 'benchmark' in meta:
+            entry['benchmark'] = meta['benchmark']
+        items.append(entry)
     for key, entry in scenes.SCN.items():
         raw_title, na, nb, _, yaw, _ = entry
         cat = _categorize_scn(key)
-        items.append({
+        meta = sb.EXISTING_PRESET_BENCHMARKS.get(key, {})
+        item = {
             'id': key,
             'category': cat,
             'title': _friendly_title(key, raw_title),
             'description': raw_title,
             'source': 'scenes',
+            'tier': meta.get('tier', 'exploratory'),
             'role_a': na,
             'role_b': None if nb == 'x' else nb,
             'camera_yaw': float(yaw),
-        })
+        }
+        if 'benchmark' in meta:
+            item['benchmark'] = meta['benchmark']
+        items.append(item)
     cat_rank = {c: i for i, c in enumerate(CATEGORY_ORDER)}
-    items.sort(key=lambda x: (cat_rank.get(x['category'], 99), 0 if x['source'] == 'engine' else 1, x['title']))
+    src_rank = {'benchmark': 0, 'engine': 1, 'scenes': 2}
+    items.sort(key=lambda x: (cat_rank.get(x['category'], 99), src_rank.get(x['source'], 9), x['title']))
     return items
 
 
@@ -757,11 +827,53 @@ def _inspect_scn_initial(preset_id: str) -> dict:
         if p.balance is not None:
             pcfg['ratings']['balance'] = max(1, min(99, round(float(p.balance))))
         pcfg['ratings']['bravery'] = max(1, min(99, round(float(p.bravery * 99.0))))
-    return {'config': cfg, 'camera_yaw': float(yaw), 'title': title}
+        if p.reading is not None:
+            pcfg['ratings']['anticipation'] = max(1, min(99, round(float(p.reading * 99.0))))
+        if p.judgement is not None:
+            pcfg['ratings']['decision'] = max(1, min(99, round(float(p.judgement * 99.0))))
+    # Preserve explicit SCN preset rating arguments (e.g. lone_touch_40/70/95, lone_header_0..5)
+    if preset_id.startswith('lone_touch_'):
+        try:
+            ft_val = max(1, min(99, int(preset_id.rsplit('_', 1)[-1])))
+            cfg['players']['a']['ratings']['first_touch'] = ft_val
+            cfg['players']['a']['ratings']['composure'] = 70
+        except ValueError:
+            pass
+    elif preset_id.startswith('lone_header_'):
+        suffix = preset_id.rsplit('_', 1)[-1]
+        bal_seq = (35, 50, 65, 75, 85, 95)
+        if suffix.isdigit() and 0 <= int(suffix) < len(bal_seq):
+            cfg['players']['a']['ratings']['balance'] = bal_seq[int(suffix)]
+    meta = sb.EXISTING_PRESET_BENCHMARKS.get(preset_id, {})
+    return {
+        'config': cfg,
+        'camera_yaw': float(yaw),
+        'title': title,
+        'tier': meta.get('tier', 'exploratory'),
+        'benchmark': meta.get('benchmark'),
+    }
 
 
 def extract_preset_config(preset_id: str) -> dict:
-    """Return an editable studio configuration populated from any preset."""
+    """Return an editable studio configuration populated from any benchmark, engine, or SCN preset."""
+    for bp in sb.BENCHMARK_PRESETS:
+        if bp['id'] == preset_id:
+            cfg = _deep_merge(default_config(), bp['overrides'])
+            cfg['preset_id'] = preset_id
+            cfg['use_preset_script'] = False
+            for slot in ('a', 'b', 'c'):
+                mine = bp['overrides'].get('players', {}).get(slot, {})
+                arch = cfg['players'][slot].get('archetype')
+                if arch in ARCHETYPES:
+                    cfg['players'][slot] = _deep_merge(apply_archetype(cfg['players'][slot], arch), mine)
+            return {
+                'config': cfg,
+                'camera_yaw': bp['camera_yaw'],
+                'title': bp['title'],
+                'tier': bp['tier'],
+                'benchmark': copy.deepcopy(bp['benchmark']),
+            }
+
     for ep in ENGINE_PRESETS:
         if ep['id'] == preset_id:
             cfg = _deep_merge(default_config(), ep['overrides'])
@@ -771,10 +883,16 @@ def extract_preset_config(preset_id: str) -> dict:
                 mine = ep['overrides'].get('players', {}).get(slot, {})
                 if cfg['players'][slot].get('archetype') in ARCHETYPES:
                     cfg['players'][slot] = _deep_merge(apply_archetype(cfg['players'][slot], cfg['players'][slot]['archetype']), mine)
-            return {'config': cfg, 'camera_yaw': ep['camera_yaw'], 'title': ep['title']}
+            meta = sb.EXISTING_PRESET_BENCHMARKS.get(preset_id, {})
+            return {
+                'config': cfg,
+                'camera_yaw': ep['camera_yaw'],
+                'title': ep['title'],
+                'tier': meta.get('tier', 'exploratory'),
+                'benchmark': copy.deepcopy(meta.get('benchmark')),
+            }
 
     if preset_id in scenes.SCN:
-        import copy
         return copy.deepcopy(_inspect_scn_initial(preset_id))
     raise KeyError(f'Unknown preset: {preset_id}')
 
@@ -904,17 +1022,32 @@ def _step_unified_clock(
 
     action_meta = {}
     triggered = set()
+    fixed_snapshots = {}
     struck = {}
     used = {}
     push_log: dict[int, dict[str, list]] = {}
     rows = []
 
+    gate_offset_m = max(0.0, float(cfg.get('gate_offset_m', 0.0)))
     for k in active_keys:
         pcfg = cfg['players'][k]
         act = pcfg.get('action', 'None')
         at_s = max(0.0, float(pcfg.get('action_time', 0.0)))
+        act_x = pcfg.get('action_x')
         turn_rad = math.radians(float(pcfg.get('turn_deg', 90.0)))
-        action_meta[k] = {'action': act, 'time': at_s, 'turn_rad': turn_rad}
+        action_meta[k] = {
+            'action': act,
+            'time': at_s,
+            'action_x': float(act_x) if act_x is not None else None,
+            'turn_rad': turn_rad,
+            'gate_offset_m': gate_offset_m,
+            'start_x': float(players[k].position[0]),
+            'start_y': float(players[k].position[1]),
+            'steady_speed': bool(pcfg.get('steady_speed', False)),
+            'fixed_anchor': bool(pcfg.get('fixed_anchor', False)),
+        }
+        if pcfg.get('fixed_anchor', False):
+            fixed_snapshots[k] = players[k]
 
     for n in range(total_ticks):
         if cancel_event is not None and cancel_event.is_set():
@@ -924,6 +1057,10 @@ def _step_unified_clock(
 
         t = ball.elapsed
 
+        # Hold anchored targets immobile (e.g. Halim 2022 B4 fixed-handle push protocol)
+        for fk, snap_p in fixed_snapshots.items():
+            players = {**players, fk: snap_p}
+
         # Execute scheduled & continuous physical intentions
         for k in active_keys:
             pcfg = cfg['players'][k]
@@ -931,6 +1068,7 @@ def _step_unified_clock(
             if act == 'None':
                 continue
             at_tick = int(round(max(0.0, float(pcfg.get('action_time', 0.0))) * 240))
+            act_x = action_meta[k]['action_x']
             p = players[k]
             prof = profiles[k]
             lim = dict(scenes.L, **(p.capacity or {}))
@@ -956,17 +1094,28 @@ def _step_unified_clock(
                     players = {**players, k: p}
                 continue
 
-            if k in triggered or n < at_tick:
+            spatial_ready = (act_x is not None and p.position[0] >= act_x - 0.15)
+            time_ready = (act_x is None and n >= at_tick)
+            if k in triggered or not (spatial_ready or time_ready):
                 continue
 
             if act == 'Brake':
                 p = p.target(tuple(p.position[:2]), p.facing, t, 0.0)
+                action_meta[k]['trigger_time_s'] = t
                 players = {**players, k: p}
                 triggered.add(k)
             elif act == 'Turn':
                 ang = math.radians(float(pcfg.get('turn_deg', 90.0)))
                 px, py = p.position[:2]
                 p = p.target((px + 50.0 * math.cos(ang), py + 50.0 * math.sin(ang)), ang, t, 0.0)
+                action_meta[k]['trigger_time_s'] = t
+                players = {**players, k: p}
+                triggered.add(k)
+            elif act == 'Turn on spot':
+                ang = math.radians(float(pcfg.get('turn_deg', 170.0)))
+                px, py = p.position[:2]
+                p = p.target((px, py), ang, t, 0.0)
+                action_meta[k]['trigger_time_s'] = t
                 players = {**players, k: p}
                 triggered.add(k)
             elif act == 'Jump':
@@ -974,6 +1123,7 @@ def _step_unified_clock(
                 rec = p.leap['recovery'] if p.leap else 0.45
                 lead = max(0.22, min(0.55, p.jump_lead(up_v)))
                 p = replace(p, jump=Jump(t + lead, up_v, rec, (0.0, 0.0)))
+                action_meta[k]['trigger_time_s'] = t
                 players = {**players, k: p}
                 triggered.add(k)
             elif act in ('Standing tackle', 'Sliding tackle') and cfg.get('ball_enabled', True):
@@ -1032,19 +1182,20 @@ def _step_unified_clock(
             elif act == 'Goalkeeper save' and cfg.get('ball_enabled', True):
                 if math.hypot(*ball.velocity) > 1.5:
                     team = 1 if p.position[0] > 52.5 else 0
-                    qual = 0.5 * (prof.get('gk_handling', 80) + prof.get('gk_positioning', 80)) / 99.0
-                    dive_spd = 3.2 + 2.4 * (prof.get('gk_diving', 80) / 99.0)
-                    delay = max(0.06, 0.26 - 0.16 * (prof.get('gk_reflexes', 80) / 99.0))
+                    gk_p = keeper_plan_params(prof)
                     p_gk = pc.plan_keeper(
                         ball, p, k, team, limits=lim, time_origin=0.0,
-                        delay=delay, quality=min(0.99, qual), dive_speed=dive_spd, surface=surface,
+                        delay=gk_p['delay'], quality=gk_p['quality'], dive_speed=gk_p['dive_speed'], surface=surface,
                     )
+                    action_meta[k]['trigger_time_s'] = t
                     players = {**players, k: p_gk}
                     triggered.add(k)
             elif act == 'Sudden push':
                 # Apply sudden impulse over 0.10 s (24 ticks), matching scenes.LONE
                 end_push = at_tick + 24
                 if at_tick <= n < end_push:
+                    if 'trigger_time_s' not in action_meta[k]:
+                        action_meta[k]['trigger_time_s'] = t
                     dv_mps = float(pcfg.get('push_speed_kmh', 10.0)) / 3.6
                     ang = math.radians(float(pcfg.get('push_dir_deg', 90.0))) + p.facing
                     imp = ((p.mass * dv_mps * math.cos(ang) / 24.0, p.mass * dv_mps * math.sin(ang) / 24.0), 1.05, 0.0)
@@ -1176,5 +1327,11 @@ def run(cfg: dict, *, fps: int | None = None, build_geometry: bool = True, cance
         rows, pushes, fps=fps or int(cfg.get('fps', 60)), detail=cfg.get('detail', 'full'), action_meta=action_meta,
         cancel_event=cancel_event, progress_cb=progress_cb, build_geometry=build_geometry)
     t2 = time.perf_counter()
-    return dict(rows=rows, packed=packed, overlays=overlays, telemetry=telemetry,
+    bmk_eval = None
+    pid = cfg.get('preset_id', '')
+    if pid:
+        pmeta = next((p for p in discover_presets() if p['id'] == pid), None)
+        if pmeta and pmeta.get('benchmark'):
+            bmk_eval = sb.evaluate_benchmark(telemetry, pmeta)
+    return dict(rows=rows, packed=packed, overlays=overlays, telemetry=telemetry, benchmark=bmk_eval,
                 timing=dict(physics_s=round(t1 - t0, 3), geometry_s=round(t2 - t1, 3), total_s=round(t2 - t0, 3)))

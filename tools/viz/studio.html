@@ -293,14 +293,23 @@ details.sec:not([open]) > summary::after { content: "▸"; }
         <summary>1. Scenario & Test Format</summary>
         <div class="sec-body">
           <div class="row2">
-            <input type="search" id="presetSearch" placeholder="Search 120+ presets…">
+            <input type="search" id="presetSearch" placeholder="Search 130+ presets…">
             <select id="presetCategory" aria-label="Preset category"></select>
+          </div>
+          <div class="select-row">
+            <label for="presetTier">Evidence tier</label>
+            <select id="presetTier" aria-label="Evidence tier">
+              <option value="">All tiers (benchmarks + demos)</option>
+              <option value="validated">Validated benchmarks</option>
+              <option value="estimate">Estimated benchmarks</option>
+              <option value="exploratory">Exploratory / mechanical demos</option>
+            </select>
           </div>
           <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px">
             <select id="presetSelect" aria-label="Scenario preset"></select>
             <button id="btnReloadPreset" title="Reload selected preset starting values">Reset</button>
           </div>
-          <div class="hint" id="presetDesc">Choose any engine preset as an editable starting point, or build a scenario from scratch.</div>
+          <div class="hint" id="presetDesc">Choose any benchmark or engine preset as an editable starting point, or build a scenario from scratch.</div>
 
           <div class="subhead">Active Players</div>
           <div class="seg" id="playerCountSeg">
@@ -423,6 +432,7 @@ details.sec:not([open]) > summary::after { content: "▸"; }
               <option value="None">None (run / hold target)</option>
               <option value="Brake">Brake (hard stop)</option>
               <option value="Turn">Sharp turn / cut</option>
+              <option value="Turn on spot">Turn on spot</option>
               <option value="Jump">Jump / aerial leap</option>
               <option value="Standing tackle">Standing tackle</option>
               <option value="Sliding tackle">Sliding tackle</option>
@@ -2708,6 +2718,31 @@ function renderTelemetryTables() {
 
   let html = '';
 
+  // Scientific Benchmark Evaluation (shared with lab.py validate)
+  const bmk = APP.runA.benchmark;
+  if (bmk) {
+    const tierCls = bmk.tier === 'validated' ? 'pill-ok' : 'pill-mid';
+    const protoCls = bmk.protocol_verified ? 'pill-ok' : 'pill-hi';
+    const rangeCls = bmk.all_in_range ? 'pill-ok' : 'pill-hi';
+    html += `<div style="background:var(--bg-2);padding:8px 9px;border-radius:6px;display:flex;flex-direction:column;gap:5px;border:1px solid var(--border)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap">
+        <span class="pill-warn ${tierCls}">${bmk.tier.toUpperCase()}</span>
+        <span class="pill-warn ${protoCls}">Protocol: ${bmk.protocol_verified ? 'Verified' : 'Incomplete'}</span>
+        <span class="pill-warn ${rangeCls}">${bmk.all_in_range ? 'All In Range' : 'Discrepancy'}</span>
+      </div>
+      <div class="hint" style="color:#dbe6f5">${bmk.citation}</div>
+      <div class="hint"><strong>Population:</strong> ${bmk.population}</div>
+      <table class="metric-table"><thead><tr><th>Benchmark Check</th><th>Actual</th><th>Range</th><th>Status</th></tr></thead><tbody>
+      ${bmk.checks.map(c => {
+        const cls = c.in_range ? 'pill-ok' : 'pill-hi';
+        const txt = c.status === 'in_range' ? 'In Range' : (c.status === 'unmeasured' ? 'N/A' : (c.status === 'below_range' ? 'Low' : 'High'));
+        return `<tr><td>${c.label}</td><td>${fmtVal(c.actual, 2)} ${c.unit}</td><td>${c.range[0]}–${c.range[1]}</td><td><span class="pill-warn ${cls}">${txt}</span></td></tr>`;
+      }).join('')}
+      </tbody></table>
+      <div class="hint"><strong>Limitations:</strong> ${bmk.limitations}</div>
+    </div>`;
+  }
+
   // Overlap & Ball Interaction Summary
   const ia = telA.interaction;
   const ib = telB?.interaction;
@@ -2803,6 +2838,7 @@ function renderTelemetryTables() {
 function populatePresetList() {
   const query = document.getElementById('presetSearch').value.trim().toLowerCase();
   const catFilter = document.getElementById('presetCategory').value;
+  const tierFilter = document.getElementById('presetTier')?.value || '';
   const sel = document.getElementById('presetSelect');
   const prev = sel.value;
   sel.replaceChildren();
@@ -2811,7 +2847,8 @@ function populatePresetList() {
   const groups = {};
   for (const item of APP.initData.presets) {
     if (catFilter && item.category !== catFilter) continue;
-    const hay = `${item.title} ${item.description} ${item.id} ${item.category}`.toLowerCase();
+    if (tierFilter && (item.tier || 'exploratory') !== tierFilter) continue;
+    const hay = `${item.title} ${item.description} ${item.id} ${item.category} ${item.tier || ''}`.toLowerCase();
     if (query && !hay.includes(query)) continue;
     if (!groups[item.category]) {
       const og = document.createElement('optgroup');
@@ -2819,7 +2856,8 @@ function populatePresetList() {
       sel.append(og);
       groups[item.category] = og;
     }
-    groups[item.category].append(new Option(item.title, item.id));
+    const badge = item.tier === 'validated' ? '[V] ' : (item.tier === 'estimate' ? '[E] ' : '');
+    groups[item.category].append(new Option(badge + item.title, item.id));
   }
   if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
 }
@@ -2878,6 +2916,7 @@ function wireEvents() {
   // Presets
   document.getElementById('presetSearch').oninput = populatePresetList;
   document.getElementById('presetCategory').onchange = populatePresetList;
+  document.getElementById('presetTier').onchange = populatePresetList;
   document.getElementById('presetSelect').onchange = e => loadPresetById(e.target.value);
   document.getElementById('btnReloadPreset').onclick = () => loadPresetById(document.getElementById('presetSelect').value);
 
