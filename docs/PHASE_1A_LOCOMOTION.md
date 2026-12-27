@@ -629,3 +629,39 @@ Phase 1A sequencing remains running gait and early acceleration first,
 then braking force and preplanned turning. The 505 approach needs a
 valid line attack and plant before its comparisons can support a
 physics decision. Phase 1B remains paused.
+
+### First-step force and flight trace
+
+After workspace recovery, the existing connected B1 runner was traced
+at 240 Hz, using the original isolated fixture and engine. The trace
+recorded the requested forward acceleration, solved stance limit,
+support geometry limit with unlimited joint torque, and traction
+limit. The logging build reproduces the original gate split at
+1.169483 s. These measurements use the isolated B1 fixture rather
+than the separate 1.186 s sandbox preset.
+
+Across 55 forward-demand ticks in the first centimetre of travel,
+the median request was 6.328 m/s². The median solved and
+geometry-only limits both rounded to 0.042 m/s², while the median
+traction limit was 8.870 m/s². On all 55 ticks the geometry-only
+limit was within 0.03 m/s² of the solved limit. A stronger muscle
+or more grip would have little effect on this part of the start.
+The rearward step landed at 0.250 s with 1.2 cm of forward travel
+and a speed of 0.32 km/h.
+
+The runner crossed the 0.30 m timing plane at 0.592 s at about
+5.86 km/h. In the measured 5 m interval, 132 of 280 ticks were
+airborne (47.1%). The first full flight lasted 0.159 s.
+This separates the slow preparation before the clock from the
+continued loss of force opportunity inside the timed interval.
+
+A scratch variant aimed the airborne swing clock at the next foot's
+reachable landing height instead of the steady running pelvis level.
+B1 slowed to 1.182620 s and B2 10 m slowed from 1.784623 to
+1.820530 s. A separate diagnostic bypassed only the landing
+reach check. B1 stayed at 1.169483 s and B2 10 m gained only
+1.04 ms. This rules out the landing reach veto alone as the cause
+of the extended early flights. Neither variant was retained.
+The take-off impulse and the time until the next planned support
+are still candidates for an integrated correction. Phase 1A
+remains open with no change to the locomotive force law.
