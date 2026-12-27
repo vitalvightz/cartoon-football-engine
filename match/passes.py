@@ -12,22 +12,27 @@ class Passes:
     def short_launch(self,carrier,distance,direction,nearest):
         skill=(self.eff(carrier,'long_passing' if distance>30 else 'passing')+self.eff(carrier,'technique'))/200
         execution_pressure=clamp((5-nearest)/3,0,1)
-        desired=4+.08*distance
-        speed=ball_logic.routine_ground_pass_speed(distance,replace(ball_logic.DEFAULT_SURFACE,sliding=True)) if self.physical_pass_limit is not None else ball_logic.ground_launch_speed(distance,desired,ball_logic.DEFAULT_SURFACE)
+        speed=ball_logic.routine_ground_pass_speed(distance,replace(ball_logic.DEFAULT_SURFACE,sliding=True))
         launch=speed*max(.1,1+self.dice.pass_physics.gauss(0,.035+.12*(1-skill)+.035*execution_pressure))
         if self.physical_mixed_actions: launch=min(launch,ball_logic.striking_speed(self.eff(carrier,'shot_power')))
         angle=self.dice.pass_physics.gauss(0,.008+.035*(1-skill)+.012*execution_pressure+.12*execution_pressure**2*(1-skill)*min(1,5/max(distance,.1)))
         bobble=self.dice.pass_physics.random()<.025*(1-skill)*(1+execution_pressure)
         return (launch*math.cos(direction+angle),launch*math.sin(direction+angle),.8 if bobble else 0),bobble,launch,execution_pressure
 
+    def _pass_pos(self,k,team,phase):
+        if k in self.physical_states:
+            x,y=self.physical_states[k].position
+            return self.role(k),(y-34)/34*(1 if team==0 else -1),(x if team==0 else 105-x)/105
+        return self.position(k,team,phase)
+
     def pass_type(self,k,receiver,final=False):
         attack=self.attack
         x,y=self.lane(k),self.lane(receiver)
         distance,advance,_=self.pass_geometry(receiver)
         forward=advance/105
-        lateral=abs(34*self.attack_width(receiver,self.attacking)-(self.ball_state.position[1]-34)*(1 if self.attacking==0 else -1))
-        receiver_depth=self.position(receiver,self.attacking,'attack')[2]
-        backline=1-sorted(self.defensive_depth(d,self.defending) for d in self.line[self.defending])[1] if len(self.line[self.defending])>=2 else .98
+        lateral=abs(34*self._pass_pos(receiver,self.attacking,'attack')[1]-(self.ball_state.position[1]-34)*(1 if self.attacking==0 else -1))
+        receiver_depth=self._pass_pos(receiver,self.attacking,'attack')[2]
+        backline=1-sorted(self._pass_pos(d,self.defending,'defend')[2] for d in self.line[self.defending])[1] if len(self.line[self.defending])>=2 else .98
         behind_line=receiver_depth>=backline-.08 and receiver_depth<=backline+.03
         awareness=self.eff(k,'decision')/100
         high=clamp((self.press[self.defending]-.35)*2,0,1)
@@ -84,13 +89,13 @@ class Passes:
         return e
 
     def pass_geometry(self,receiver):
-        return passing.pass_geometry(self.ball_state.position[:2], self.attacking, self.defending, self.position, self.attack_width, self.line, self.role, self.defensive_depth, self.defensive_width, self.eff, receiver)
+        return passing.pass_geometry(self.ball_state.position[:2], self.attacking, self.defending, self._pass_pos, lambda k,t: self._pass_pos(k,t,'attack')[1], self.line, self.role, lambda k,t: self._pass_pos(k,t,'defend')[2], lambda k,t: self._pass_pos(k,t,'defend')[1], self.eff, receiver)
 
     def pass_probability(self,k,receiver,kind='short',geometry=None):
         return passing.pass_probability(self.pass_geometry, self.pressure_reach, self.defending, self.line, self.role, self.press, self.eff, PASS_DIFFICULTY, k, receiver, kind, geometry)
 
     def select_receiver(self,k,options,progressive=False,pressure=0.):
-        return passing.select_receiver(self.pass_geometry, self.pass_probability, self.direct, self.attacking, self.transition, self.eff, self.choose, k, options, progressive, wide_space=lambda receiver: self.width_preference[self.attacking]*abs(self.attack_width(receiver,self.attacking))*(1-max((math.exp(-math.hypot(105*(1-self.defensive_depth(d,self.defending)-self.position(receiver,self.attacking,'attack')[2]),34*(self.defensive_width(d,self.defending)+self.attack_width(receiver,self.attacking)))/8) for d in self.line[self.defending] if self.role(d)!='GK'),default=0)),pressure=pressure)
+        return passing.select_receiver(self.pass_geometry, self.pass_probability, self.direct, self.attacking, self.transition, self.eff, self.choose, k, options, progressive, wide_space=lambda receiver: self.width_preference[self.attacking]*abs(self._pass_pos(receiver,self.attacking,'attack')[1])*(1-max((math.exp(-math.hypot(105*(1-self._pass_pos(d,self.defending,'defend')[2]-self._pass_pos(receiver,self.attacking,'attack')[2]),34*(self._pass_pos(d,self.defending,'defend')[1]+self._pass_pos(receiver,self.attacking,'attack')[1]))/8) for d in self.line[self.defending] if self.role(d)!='GK'),default=0)),pressure=pressure)
 
     def pressure_order(self,candidates,team):
         return defending.pressure_order(self.line, self.pressure_reach, self.eff, candidates, team)
