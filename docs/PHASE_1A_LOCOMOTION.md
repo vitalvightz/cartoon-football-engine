@@ -1,0 +1,147 @@
+# Phase 1A locomotion validation
+
+Base `Mainn` at `0b99d7bc7afd45db9d24cfb63ce0808d5950aeb4`. Work is on
+`physics/phase-1a-locomotion`. The two conditions here are the rated movement
+integrator used by default and the experimental connected-body movement path.
+The default in `physics/settings.py` is off. These are isolated movement
+experiments. They do not certify a full match or the three execution paths.
+
+## Controlled comparison
+
+Run `python -m benchmarks.benchmark_locomotion OUTPUT` on each revision.
+The script uses the production player entry point and the game's own rating
+mapping through `tests.body_helpers.footballer`. It holds pitch, intent, capacity,
+freshness, body and random draw fixed except for the named input. The reference
+is 1.80 m, 75 kg, fresh and rated 65. The main sweep uses key `k` for all 15
+presets. Use `--connected-only --key a` or `--key b` to repeat with a different
+draw and initial stride phase. This is a software sensitivity experiment.
+
+- Standing start, eight seconds straight ahead. Splits are interpolated root
+  crossings 5, 10, 20 and 40 m from the initial position. Peak speed is the
+  maximum tick sample. The CSV contains forward acceleration and speed at 240 Hz.
+- Observed stride length is same-foot touchdown-to-touchdown distance. Step rate
+  uses both feet. Contact time is measured from touchdown until lift-off. These
+  summaries sample the final three seconds of the sprint.
+- The stop and turn start at 25.38 km/h. The stop reports forward distance to
+  speed below 2.52 km/h. The cut targets a point 90° to the left, and reports
+  time to rotate the **velocity** by 60°, plus peak downfield overshoot.
+- Height, mass, strength, pace and acceleration are perturbed one at a time.
+  The controls use a fixed mass when changing height or strength. Mass-only
+  trials match because the running joint allowance and supported load are
+  expressed per kg. At equal relative strength, the heavier body still needs
+  more absolute force and torque for the same acceleration. External contacts
+  and mass distribution are outside this comparison.
+- There is no per-player thigh-to-shin length ratio input. For sensitivity only,
+  two throwaway native builds transferred 0.02 of stature (3.6 cm) from thigh
+  to shin and vice versa, holding the combined length, height, mass and ratings
+  fixed. Only `THIGH` and `SHIN` in the copied `native/constants.hpp` changed.
+  These global perturbations are engineering probes and do not establish human
+  segment-proportion ranges or validate a player-specific anatomy feature.
+
+## Findings and repair
+
+All 15 connected gait presets differed by at most 0.047 s over 20 m and
+0.004 km/h at peak on the baseline. The corresponding 40 m spread was 0.039 s.
+The default integrator's trajectories were identical across gait presets. There
+was no evidence for a large straight-line gait penalty in these conditions.
+After the repair, the largest within-key 20 m gait spread across three draws
+was 0.076 s. The corresponding peak-speed spread was under 0.004 km/h.
+The reference quick stepper kept a 3.87 m stride and 4.60 steps/s, while the
+long strider kept a 4.37 m stride and 4.07 steps/s.
+
+The planted-leg solver takes an opposition direction. The ground force acts
+opposite that vector. The eccentric allowance was applied when that force
+pointed along the body's velocity. A fixed torque-limited leg pose
+(`tests.test_native.StrideTests`) produced 944 N for braking and 1,227 N for
+propulsion when scaled to 75 kg at unit relative strength and 2.5 body weights
+of vertical load. After reversing the direction test, the forces exchange
+places. The perpendicular-force tolerance remains in place. The model's existing
+1.3 eccentric multiplier, joint torques, lever arms and grip apply. No per-gait
+torque adjustments were warranted by the isolated results. The multiplier is
+the existing muscle-strength approximation, not a measurement of joint-specific
+eccentric force during a football stop.
+
+| Connected reference, key k | Before | After |
+|---|---:|---:|
+| 5 / 10 / 20 / 40 m from movement command (s) | 1.713 / 2.413 / 3.617 / 5.882 | 1.722 / 2.426 / 3.632 / 5.898 |
+| Observed peak (km/h) | 32.096 | 32.095 |
+| Stride (m) / cadence (steps/s) / contact (ms) | 4.121 / 4.324 / 94.9 | 4.123 / 4.324 / 95.8 |
+| Stop distance (m) | 6.414 | 5.572 |
+| Cut to 60° (s) / downfield overshoot (m) | 1.142 / 6.346 | 1.125 / 5.972 |
+
+| Connected one-factor sweep after repair | 20 m (s), low / high input | Peak (km/h), low / high | Stop (m), low / high | Cut (s), low / high |
+|---|---:|---:|---:|---:|
+| Height 1.65 / 1.95 m | 3.630 / 3.648 | 32.09 / 32.10 | 5.37 / 5.82 | 1.075 / 1.167 |
+| Mass 60 / 90 kg | 3.632 / 3.632 | 32.10 / 32.10 | 5.57 / 5.57 | 1.125 / 1.125 |
+| Knee height −3.6 / +3.6 cm | 3.641 / 3.632 | 32.10 / 32.10 | 5.46 / 5.64 | 1.125 / 1.125 |
+| Strength 40 / 90 | 3.682 / 3.618 | 32.10 / 32.10 | 6.31 / 5.10 | 1.300 / 1.113 |
+| Pace 40 / 90 | 3.860 / 3.525 | 27.33 / 36.56 | 5.57 / 5.57 | 1.121 / 1.121 |
+| Acceleration 40 / 90 | 4.236 / 3.513 | 32.02 / 32.10 | 6.17 / 5.54 | 1.450 / 1.083 |
+
+The finite eight-second peak for acceleration 40 is sampled while the player
+is still gaining speed. Rerunning the reference yielded identical tick traces.
+The two builds produced identical default-integrator traces for all 25 cases.
+
+## Research checks and limits
+
+The benchmark conditions and acceptance ranges are from
+[TESTING_STANDARD.md](TESTING_STANDARD.md#benchmarks). The controlled sweep
+above is separate from the human benchmarks. Loturco et al. used timing gates
+over an indoor track and a standing start 0.3 m back. Reinhardt et al. used
+1 m high timing gates on artificial turf with a forward-leaning split stance
+0.5 m back. Lin et al. used radar for maximal stops following 15 m sprints in
+32 team-sport men. The comparisons use the existing code's root crossings,
+its experimental dry-turf body, and for B3 the existing near-stop threshold.
+[Loturco et al.](https://doi.org/10.1371/journal.pone.0216806)
+[Reinhardt et al.](https://doi.org/10.1371/journal.pone.0217782)
+[Lin et al.](https://doi.org/10.1002/ejsc.70014)
+
+| Benchmark | Before | After | Acceptance |
+|---|---:|---:|---|
+| B1 match / connected, 5 m (s) | 1.114 / 1.166 | 1.114 / 1.169 | Both above 1.06 |
+| B2 match, 10 / 20 m (s) | 1.730 / 2.921 | 1.730 / 2.921 | 10 m passes, 20 m 0.009 s below the fast bound |
+| B2 connected, 10 / 20 m (s) | 1.780 / 2.977 | 1.785 / 2.982 | 10 m 0.005 s above the slow bound, 20 m passes |
+| B3 connected, mean deceleration (m/s²) | 4.136 | 4.612 | Below 4.63; near-stop travel 7.18 → 6.17 m |
+
+The B2 match row reports the current executable test's defaults. B1/B2 connected
+use the documented explicit body settings. The B3 result is the benchmark
+fixture's single phase. The style sweep uses a separate starting condition.
+
+The first steps remain slow. A diagnostic initialization with the front foot
+0.10 m ahead, the back foot 0.20–0.40 m back, the hips lowered 0.05 m and a
+forward lean of 0.20 rad improved the first 0.20 s markedly. It left the B1
+gated split at 1.170–1.180 s and the B2 10 m split at 1.785–1.793 s.
+Changing the initial pose alone did not resolve the gated miss. The simulation
+needs matched start and gate measurements before changes to the early force
+curve can be attributed to an observed football defect. No benchmark ranges or
+rating mappings were changed.
+
+## Regression and visual checks
+
+The direct torque test failed on the baseline and passed after the repair.
+`tests.test_movement`, `tests.test_gait`, `tests.test_native.StrideTests`
+and `tests.test_shared_clock` ran 119 checks after the repair with one
+existing failure and four expected failures. The shuffle's fastest boot
+sample fell from 74.18 to 72.27 km/h against a 72 km/h limit.
+
+The paired contact, jump, keeper and shared-clock suites ran 105 checks per
+revision. Four baseline failures became three, with three expected failures
+on both. The held-player slowdown test passed after the repair. The remaining
+failures were the standing shove (298.1 → 304.0 N against a 291 N upper
+bound), giving ground against a stronger shielder, and the difference in
+ground held when leaning into a push. These checks cover systems touched by
+the leg-force calculation and are tracked for their respective Phase 1 work.
+
+The repository's `tools/viz/draw.py` rendered the start, stop and 90° cut
+from the shared ball/player clock. Slow-motion frames show forward lean on
+the start, a foot planting ahead of the hips during braking and the cut
+completing upright. The stopped-run and sprint traces are also available as
+a Matplotlib chart. The checkout has no existing Matplotlib plotter.
+
+Six fresh-process timings per revision alternated builds on the same host.
+Each timed sample averaged three runs of the start, stop and cut scene batch
+after warm-up and excluded compilation and rendering. Median batch time was
+242.0 → 251.0 ms (+3.7%). Observed times were 232–269 ms before and
+231–312 ms after, so the estimate is noisy. An initial in-process check
+shared Python caches across revisions and gave +11.1%; the fresh-process
+protocol isolates the builds.

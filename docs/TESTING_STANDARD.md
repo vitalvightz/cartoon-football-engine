@@ -534,6 +534,16 @@ their utmost"; Lin's table gives a mean of 4.87 ± 0.70 and a peak of 6.15. The
 old sprint test used its own copy of the rating mapping (not the game's) and an
 unsourced "elite" target.
 
+## Phase 1A rerun
+
+On the isolated `physics/phase-1a-locomotion` branch based on `0b99d7b`,
+B1 connected was 1.166 → 1.169 s (above 1.06); B2 connected was
+1.780 → 1.785 s at 10 m (above 1.78) and 2.977 → 2.982 s at
+20 m (passes). B3 connected was 4.136 → 4.612 m/s² for the existing
+test's single phase (below 4.63). These measurements use the existing
+configurations and acceptance ranges. See the [Phase 1A report](PHASE_1A_LOCOMOTION.md)
+for the current default-integrator results and separate controlled probes.
+
 ## Open failures
 
 Kept as expected failures, so they stay visible and report when fixed. None is

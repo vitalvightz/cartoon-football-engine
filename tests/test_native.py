@@ -47,6 +47,17 @@ class BuildTests(unittest.TestCase):
 
 class StrideTests(unittest.TestCase):
     """Rounding decides nothing, and nothing is worked out twice."""
+    def test_a_torque_limited_leg_can_resist_more_when_braking(self):
+        """Software behaviour: eccentric capacity applies when force opposes motion."""
+        position = (20., 34.)
+        gait = steady_gait(position, (7., 0.), 0., 1.8, 0., 0.)
+        # Keep the contact geometry and force direction fixed. The force is
+        # along -x, so reversing the body velocity changes braking to propulsion.
+        def allowed(speed):
+            return leg_gives(gait, 'left', (1., 0.), 2.5, .9, .4, position, (speed, 0.), 0., 1.8, 1.)
+
+        self.assertGreater(allowed(7.), allowed(-7.))
+
     def test_rounding_neither_slows_a_body_nor_strengthens_its_leg(self):
         # (Its hips a little low, a body that can keep its speed was once told to run that speed less one last digit, and slowed for it.)
         for tenths in range(20,90):
