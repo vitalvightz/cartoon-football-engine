@@ -686,7 +686,7 @@ def pack_simulation(
         dist_arr = cum_dist_by_k[k]
         fac = facings_by_k[k]
 
-        # Interpolated distance split times (s)
+        # Interpolated distance split times (s) from first movement (t=0)
         splits = {}
         for mark in (5.0, 10.0, 15.0, 20.0, 30.0, 40.0, 50.0, 100.0):
             hits = np.flatnonzero(dist_arr >= mark)
@@ -700,6 +700,38 @@ def pack_simulation(
                     splits[f'{int(mark)}m'] = round(float(ts[hi - 1] + frac * (ts[hi] - ts[hi - 1]) - ts[0]), 3)
             else:
                 splits[f'{int(mark)}m'] = None
+
+        # Timing-gate splits (s) clocked from gate_offset_m ahead of start (B1=0.3 m, B2=0.5 m)
+        act_info = action_meta.get(k, {})
+        gate_off = max(0.0, float(act_info.get('gate_offset_m', 0.0)))
+        def _crossing_time(d_target: float):
+            hits = np.flatnonzero(dist_arr >= d_target)
+            if not len(hits):
+                return None
+            hi = int(hits[0])
+            if hi == 0:
+                return float(ts[0])
+            d0, d1 = dist_arr[hi - 1], dist_arr[hi]
+            frac = (d_target - d0) / max(1e-9, d1 - d0)
+            return float(ts[hi - 1] + frac * (ts[hi] - ts[hi - 1]))
+
+        t_gate0 = _crossing_time(gate_off) if gate_off > 0.0 else float(ts[0])
+        gate_splits = {}
+        for mark in (5.0, 10.0, 15.0, 20.0, 30.0, 40.0, 50.0, 100.0):
+            t_mark = _crossing_time(gate_off + mark) if t_gate0 is not None else None
+            gate_splits[f'{int(mark)}m'] = round(t_mark - t_gate0, 3) if (t_gate0 is not None and t_mark is not None) else None
+
+        # Best flying 10 m average speed (km/h), matching Haugen et al. (2014)
+        flying_10m_kmh = None
+        if dist_arr[-1] >= 10.5:
+            # Sample at 0.25 m increments from 0 to dist_end - 10 m
+            starts_m = np.arange(0.0, float(dist_arr[-1]) - 10.0 + 1e-6, 0.25)
+            t_starts = np.interp(starts_m, dist_arr, ts)
+            t_ends = np.interp(starts_m + 10.0, dist_arr, ts)
+            dts_10 = t_ends - t_starts
+            valid_dts = dts_10[dts_10 > 0.2]
+            if len(valid_dts):
+                flying_10m_kmh = round(float(10.0 / np.min(valid_dts) * 3.6), 2)
 
         # Time to speed thresholds (km/h)
         speed_marks = {}
@@ -716,11 +748,12 @@ def pack_simulation(
             else:
                 speed_marks[f'{int(target_kmh)}kmh'] = None
 
-        # Braking analysis
-        act_info = action_meta.get(k, {})
+        # Braking analysis (full stop + Lin 2025 / Harper radar 99% v_peak -> <0.70 m/s window)
         brake_start_idx = None
-        if act_info.get('action') == 'Brake' and act_info.get('time') is not None:
-            brake_start_idx = int(np.searchsorted(ts, float(act_info['time'])).clip(0, n_ticks - 1))
+        if act_info.get('action') == 'Brake':
+            trig_t = act_info.get('trigger_time_s', act_info.get('time'))
+            if trig_t is not None:
+                brake_start_idx = int(np.searchsorted(ts, float(trig_t)).clip(0, n_ticks - 1))
         else:
             peak_idx = int(np.argmax(sp_kmh))
             if peak_idx < n_ticks - 12 and (sp_kmh[peak_idx] - float(np.min(sp_kmh[peak_idx:]))) >= 5.0:
@@ -733,16 +766,38 @@ def pack_simulation(
             'braking_distance_m': None,
             'braking_time_s': None,
             'mean_brake_decel_mps2': None,
+            'radar_entry_speed_kmh': None,
+            'radar_window_s': None,
+            'radar_decel_mps2': None,
             'stopped': False,
         }
         if brake_start_idx is not None and brake_start_idx < n_ticks - 2:
             sub_sp = sp_kmh[brake_start_idx:]
+            sub_mps = sp_mps[brake_start_idx:]
             stop_hits = np.flatnonzero(sub_sp <= 0.6)
             end_offset = int(stop_hits[0]) if len(stop_hits) else int(np.argmin(sub_sp))
             end_idx = brake_start_idx + max(1, end_offset)
             b_dist = float(dist_arr[end_idx] - dist_arr[brake_start_idx])
             b_time = float(ts[end_idx] - ts[brake_start_idx])
             dv_mps = float(sp_mps[brake_start_idx] - sp_mps[end_idx])
+
+            # Radar window (B3 Lin 2025): last tick >= 99% of peak approach speed to first tick < 0.70 m/s
+            radar_decel = None
+            radar_window = None
+            radar_entry = None
+            v_peak_win = float(np.max(sub_mps))
+            under_07 = np.flatnonzero(sub_mps < 0.70)
+            if len(under_07) and v_peak_win > 1.5:
+                r_end = int(under_07[0])
+                at_peak = np.flatnonzero(sub_mps[:r_end + 1] >= 0.99 * v_peak_win)
+                if len(at_peak):
+                    r_beg = int(at_peak[-1])
+                    r_dt = float(ts[brake_start_idx + r_end] - ts[brake_start_idx + r_beg])
+                    if r_dt > 0.05:
+                        radar_window = round(r_dt, 3)
+                        radar_entry = round(float(sub_mps[r_beg] * 3.6), 2)
+                        radar_decel = round(float((sub_mps[r_beg] - sub_mps[r_end]) / r_dt), 2)
+
             braking = {
                 'measured': True,
                 'entry_speed_kmh': round(float(sp_kmh[brake_start_idx]), 2),
@@ -750,6 +805,9 @@ def pack_simulation(
                 'braking_distance_m': round(b_dist, 2),
                 'braking_time_s': round(b_time, 3),
                 'mean_brake_decel_mps2': round(dv_mps / max(1e-6, b_time), 2),
+                'radar_entry_speed_kmh': radar_entry,
+                'radar_window_s': radar_window,
+                'radar_decel_mps2': radar_decel,
                 'stopped': bool(len(stop_hits) > 0),
             }
 
@@ -777,20 +835,64 @@ def pack_simulation(
         turn_min_kmh = None
         retention_pct = None
         turn_complete_s = None
-        if act_info.get('action') == 'Turn' and act_info.get('time') is not None:
-            ti0 = int(np.searchsorted(ts, float(act_info['time'])).clip(0, n_ticks - 1))
-            entry_v = float(sp_kmh[ti0])
-            window_end = min(n_ticks, ti0 + int(1.5 * 240))
-            if window_end > ti0 + 2:
-                turn_min_kmh = round(float(np.min(sp_kmh[ti0:window_end])), 2)
-                if entry_v > 1.0:
-                    retention_pct = round(100.0 * turn_min_kmh / entry_v, 1)
-                aim_rad = act_info.get('turn_rad')
-                if aim_rad is not None:
-                    for idx_t in range(ti0, n_ticks):
-                        if sp_mps[idx_t] > 0.6 and abs(math.degrees(math.remainder(headings[idx_t] - aim_rad, math.tau))) <= 12.0:
-                            turn_complete_s = round(float(ts[idx_t] - ts[ti0]), 3)
-                            break
+        cod_505_s = None
+        plant_gct_ms = None
+        turn_step_count = None
+        first_step_side = None
+
+        if act_info.get('action') in ('Turn', 'Turn on spot'):
+            ti_s = act_info.get('trigger_time_s', act_info.get('time'))
+            if ti_s is not None:
+                ti0 = int(np.searchsorted(ts, float(ti_s)).clip(0, n_ticks - 1))
+                entry_v = float(sp_kmh[ti0])
+                window_end = min(n_ticks, ti0 + int(1.5 * 240))
+                if window_end > ti0 + 2:
+                    turn_min_kmh = round(float(np.min(sp_kmh[ti0:window_end])), 2)
+                    if entry_v > 1.0:
+                        retention_pct = round(100.0 * turn_min_kmh / entry_v, 1)
+                    aim_rad = act_info.get('turn_rad')
+                    if aim_rad is not None:
+                        for idx_t in range(ti0, n_ticks):
+                            if sp_mps[idx_t] > 0.6 and abs(math.degrees(math.remainder(headings[idx_t] - aim_rad, math.tau))) <= 12.0:
+                                turn_complete_s = round(float(ts[idx_t] - ts[ti0]), 3)
+                                break
+
+                # 505 shuttle gate time: timing gate is 5 m before turn line (action_x - 5.0 m)
+                if act_info.get('action') == 'Turn' and act_info.get('action_x') is not None:
+                    gate_x = float(act_info['action_x']) - 5.0
+                    xs = st[:, 0]
+                    cross_in = np.flatnonzero(xs >= gate_x)
+                    if len(cross_in):
+                        i_in = int(cross_in[0])
+                        t_in = float(ts[i_in - 1] + (gate_x - xs[i_in - 1]) / max(1e-9, xs[i_in] - xs[i_in - 1]) * (ts[i_in] - ts[i_in - 1])) if i_in > 0 else float(ts[0])
+                        peak_x_idx = i_in + int(np.argmax(xs[i_in:]))
+                        after_peak = np.flatnonzero(xs[peak_x_idx:] <= gate_x)
+                        if len(after_peak):
+                            i_out = peak_x_idx + int(after_peak[0])
+                            t_out = float(ts[i_out - 1] + (xs[i_out - 1] - gate_x) / max(1e-9, xs[i_out - 1] - xs[i_out]) * (ts[i_out] - ts[i_out - 1])) if i_out > 0 else float(ts[i_out])
+                            cod_505_s = round(t_out - t_in, 3)
+                        # Plant-phase GCT: longest continuous foot contact straddling the turnaround peak_x_idx
+                        t_turn = float(ts[peak_x_idx])
+                        turn_plants = [
+                            (f['t_lift'] - f['t_land']) * 1000.0
+                            for f in footsteps_all
+                            if f['player'] == k and f['t_land'] <= t_turn + 0.15 and f['t_lift'] >= t_turn - 0.15
+                        ]
+                        if turn_plants:
+                            plant_gct_ms = round(float(max(turn_plants)), 1)
+
+                # On-spot turn stepping pattern (B5 Khobkhun 2023)
+                lifts = []
+                for idx_r in range(ti0 + 1, n_ticks):
+                    g_prev = rows[idx_r - 1][1][k].gait
+                    g_now = rows[idx_r][1][k].gait
+                    if g_prev is None or g_now is None:
+                        continue
+                    for side in ('left', 'right'):
+                        if getattr(g_prev, side).lift is None and getattr(g_now, side).lift is not None:
+                            lifts.append((float(ts[idx_r]), side))
+                turn_step_count = len(lifts)
+                first_step_side = lifts[0][1] if lifts else None
 
         turning = {
             'peak_turn_rate_dps': round(float(np.max(vel_turn_rates)) if len(vel_turn_rates) else 0.0, 1),
@@ -799,7 +901,136 @@ def pack_simulation(
             'turn_min_speed_kmh': turn_min_kmh,
             'speed_retention_pct': retention_pct,
             'turn_completion_s': turn_complete_s,
+            'cod_505_s': cod_505_s,
+            'plant_gct_ms': plant_gct_ms,
+            'turn_step_count': turn_step_count,
+            'first_step_side': first_step_side,
         }
+
+        # Jump metrics: baseline CoM, apex CoM, CoM rise (cm), flight time (ms), take-off vertical speed (km/h)
+        com_z_arr = np.asarray(com_z_series[k], dtype=np.float64)
+        airborne_ticks = [
+            idx_r for idx_r in range(n_ticks)
+            if rows[idx_r][1][k].gait is not None
+            and rows[idx_r][1][k].gait.hop is not None
+            and len(rows[idx_r][1][k].gait.hop) > 2
+            and rows[idx_r][1][k].gait.left.lift is not None
+            and rows[idx_r][1][k].gait.right.lift is not None
+        ]
+        # Exclude ordinary running flight phases unless Jump was requested or hop tuple marks a jump
+        jump_metrics = {
+            'jumped': False,
+            'baseline_com_m': None,
+            'apex_com_m': None,
+            'com_rise_cm': None,
+            'flight_time_ms': None,
+            'takeoff_up_kmh': None,
+        }
+        if airborne_ticks:
+            # Find longest contiguous airborne segment
+            best_seg, cur_seg = [], [airborne_ticks[0]]
+            for ti_a in airborne_ticks[1:]:
+                if ti_a == cur_seg[-1] + 1:
+                    cur_seg.append(ti_a)
+                else:
+                    if len(cur_seg) > len(best_seg):
+                        best_seg = cur_seg
+                    cur_seg = [ti_a]
+            if len(cur_seg) > len(best_seg):
+                best_seg = cur_seg
+            t_off = float(ts[best_seg[0]])
+            t_land = float(ts[best_seg[-1]])
+            f_time_s = max(0.0, t_land - t_off)
+            if f_time_s > 0.08:
+                # Standing reference CoM from first quiet frames or height * 0.56 fallback
+                quiet_end = max(1, int(np.searchsorted(ts, min(0.25, t_off * 0.5))))
+                base_com = float(np.median(com_z_arr[:quiet_end])) if len(com_z_arr) else float(rows[0][1][k].height * 0.56)
+                g_rise_vals = [
+                    float(rows[idx_r][1][k].gait.rise[0])
+                    for idx_r in best_seg
+                    if rows[idx_r][1][k].gait.rise is not None
+                ]
+                apex_rise_m = max(g_rise_vals) if g_rise_vals else (0.125 * GRAVITY * f_time_s * f_time_s)
+                apex_com = base_com + apex_rise_m
+                takeoff_up = float(rows[best_seg[0]][1][k].gait.hop[0])
+                jump_metrics = {
+                    'jumped': True,
+                    'baseline_com_m': round(base_com, 3),
+                    'apex_com_m': round(apex_com, 3),
+                    'com_rise_cm': round(apex_rise_m * 100.0, 2),
+                    'flight_time_ms': round(f_time_s * 1000.0, 1),
+                    'takeoff_up_kmh': round(takeoff_up * 3.6, 2),
+                }
+
+        # Balance perturbation recovery step metrics (B6 PMC7815571)
+        balance_metrics = {
+            'step_lift_latency_s': None,
+            'step_duration_s': None,
+            'recovery_steps': None,
+        }
+        if act_info.get('action') == 'Sudden push':
+            t_push = float(act_info.get('trigger_time_s', act_info.get('time', 0.2)))
+            i_push = int(np.searchsorted(ts, t_push).clip(0, n_ticks - 1))
+            lifts_b = []
+            first_lift = None
+            first_land = None
+            for idx_r in range(i_push + 1, n_ticks):
+                g_prev = rows[idx_r - 1][1][k].gait
+                g_now = rows[idx_r][1][k].gait
+                if g_prev is None or g_now is None or rows[idx_r][1][k].dive is not None:
+                    continue
+                for side in ('left', 'right'):
+                    if getattr(g_prev, side).lift is None and getattr(g_now, side).lift is not None:
+                        lifts_b.append((float(ts[idx_r]), side))
+                        if first_lift is None:
+                            first_lift = (float(ts[idx_r]), side)
+                    elif first_lift is not None and first_land is None and side == first_lift[1]:
+                        if getattr(g_prev, side).lift is not None and getattr(g_now, side).lift is None:
+                            first_land = float(ts[idx_r])
+            balance_metrics = {
+                'step_lift_latency_s': round(first_lift[0] - t_push, 3) if first_lift else None,
+                'step_duration_s': round(first_land - first_lift[0], 3) if (first_lift and first_land) else None,
+                'recovery_steps': len(lifts_b),
+            }
+
+        # Hand push force (B4 Halim 2022) & contact duration above 100 N (Seminati 2017)
+        peak_hand_push_n = 0.0
+        for _, pl_r, _ in rows:
+            p_r = pl_r[k]
+            if p_r.hands:
+                hf = sum(h.force for h in p_r.hands if h is not None and math.isfinite(h.force))
+                if hf > peak_hand_push_n:
+                    peak_hand_push_n = hf
+        cf_arr = contact_force_240[k]
+        contact_ticks_100n = int(np.sum(cf_arr > 100.0))
+        contact_duration_ms = round(contact_ticks_100n / 240.0 * 1000.0, 1)
+
+        # Goalkeeper dive / jump take-off speed (B7 / B8 Ibrahim 2019)
+        dive_metrics = {
+            'launched': False,
+            'takeoff_sideways_kmh': None,
+            'takeoff_up_kmh': None,
+            'landing_time_s': None,
+        }
+        for idx_r, (t_r, pl_r, _) in enumerate(rows):
+            p_r = pl_r[k]
+            if p_r.dive is not None or (act_info.get('action') == 'Goalkeeper save' and p_r.jump is not None):
+                act_d = p_r.dive if p_r.dive is not None else p_r.jump
+                if t_r >= act_d.launched_at - 1e-6:
+                    # Whole-body velocity immediately at take-off (includes step before push)
+                    pre_idx = max(0, idx_r - 1)
+                    pre_vx, pre_vy = rows[pre_idx][1][k].state[2:4]
+                    push_xy = getattr(act_d, 'push', (0.0, 0.0))
+                    side_mps = math.hypot(pre_vx + push_xy[0], pre_vy + push_xy[1])
+                    up_mps = float(act_d.speed)
+                    land_t = getattr(act_d, 'landing_at', None)
+                    dive_metrics = {
+                        'launched': True,
+                        'takeoff_sideways_kmh': round(side_mps * 3.6, 2),
+                        'takeoff_up_kmh': round(up_mps * 3.6, 2),
+                        'landing_time_s': round(float(land_t), 3) if land_t is not None else None,
+                    }
+                    break
 
         gs = gait_stats[k]
         sl = gs['stride_lengths']
@@ -820,7 +1051,9 @@ def pack_simulation(
             'distance_m': round(float(dist_arr[-1]), 2),
             'peak_accel_mps2': round(float(np.max(acc_t)), 2),
             'peak_decel_mps2': round(float(np.min(acc_t)), 2),
+            'flying_10m_kmh': flying_10m_kmh,
             'splits_s': splits,
+            'gate_splits_s': gate_splits,
             'speed_marks_s': speed_marks,
             'stride': {
                 'step_count': gs['step_count'],
@@ -836,9 +1069,14 @@ def pack_simulation(
             },
             'braking': braking,
             'turning': turning,
+            'jump': jump_metrics,
+            'balance': balance_metrics,
+            'dive': dive_metrics,
             'forces': {
                 'peak_grf_n': round(float(max(grf_n_series[k])) if grf_n_series[k] else 0.0, 1),
                 'peak_contact_force_n': round(float(np.max(contact_force_240[k])), 1),
+                'peak_hand_push_n': round(float(peak_hand_push_n), 1),
+                'contact_duration_ms': contact_duration_ms,
                 'total_contact_impulse_ns': round(float(total_impulse_ns[k]), 2),
                 'fell': fall_idx is not None,
                 'fall_time_s': round(float(ts[fall_idx]), 3) if fall_idx is not None else None,

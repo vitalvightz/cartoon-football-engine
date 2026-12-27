@@ -1,6 +1,7 @@
 """Agent / command-line front end of the sandbox. Same backend as the web studio (controls.run), no browser.
 
-    py -3.12 tools/viz/lab.py list [-c CATEGORY] [-s TEXT]       find presets (counts only, until filtered)
+    py -3.12 tools/viz/lab.py list [-c CATEGORY] [-s TEXT] [--tier TIER]  find presets (counts only, until filtered)
+    py -3.12 tools/viz/lab.py validate [PRESET ...] [--suite NAME] [--tier TIER]  evaluate against peer-reviewed ranges
     py -3.12 tools/viz/lab.py schema                              every editable key, choice and rating
     py -3.12 tools/viz/lab.py show PRESET [--set path=value ...]  the config a run would use (only what differs from defaults)
     py -3.12 tools/viz/lab.py run [PRESET ...] [--config F] [--set p=v ...] [--out F] [--video] [--png T]
@@ -19,6 +20,7 @@ HERE = Path(__file__).resolve().parent
 for p in (HERE.parent.parent, HERE):
     if str(p) not in sys.path: sys.path.insert(0, str(p))
 import controls
+import scientific_benchmarks as sb
 
 HEADLINE = ('*.peak_speed_kmh,*.distance_m,*.peak_accel_mps2,*.splits_s.*,*.mean_stride_length_m,*.mean_stride_freq_hz,*.mean_gct_ms,'
             '*.braking_distance_m,*.peak_turn_rate_dps,*.peak_contact_force_n,*.peak_grf_n,*.peak_*_torque_nm,*.fell,interaction.peak_overlap_cm,interaction.peak_ball_speed_kmh')
@@ -127,13 +129,82 @@ def diff_from_default(cfg, base, path=''):
 
 def cmd_list(a):
     items = controls.discover_presets()
-    if a.category or a.search or a.all:
+    if a.category or a.search or a.tier or a.all:
         s = (a.search or '').lower()
-        items = [i for i in items if (not a.category or a.category.lower() in i['category'].lower()) and s in f"{i['id']} {i['title']} {i['description']}".lower()]
-        return dump([[i['id'], i['category'], i['title']] for i in items])
+        items = [
+            i for i in items
+            if (not a.category or a.category.lower() in i['category'].lower())
+            and (not a.tier or i.get('tier') == a.tier)
+            and s in f"{i['id']} {i['title']} {i['description']}".lower()
+        ]
+        return dump([[i['id'], i['category'], i.get('tier', 'exploratory'), i['title']] for i in items])
     cats = {}
-    for i in items: cats[i['category']] = cats.get(i['category'], 0) + 1
-    dump(dict(presets=len(items), categories=cats, hint='list -c CATEGORY | list -s TEXT | list --all; any id works with show/run/ab/sweep'))
+    tiers = {}
+    for i in items:
+        cats[i['category']] = cats.get(i['category'], 0) + 1
+        t = i.get('tier', 'exploratory')
+        tiers[t] = tiers.get(t, 0) + 1
+    dump(dict(presets=len(items), tiers=tiers, categories=cats,
+              suites=list(sb.STRATA_SUITES),
+              hint='list -c CATEGORY | list --tier validated | list -s TEXT | list --all; validate [--tier validated|estimate] [--suite NAME]'))
+
+
+def _validate_one(meta):
+    cfg = controls.extract_preset_config(meta['id'])['config']
+    res = controls.run(cfg, fps=30, build_geometry=False)
+    ev = sb.evaluate_benchmark(res['telemetry'], meta)
+    ev['wall_s'] = res['timing']['total_s']
+    return ev
+
+
+def cmd_validate(a):
+    t0 = time.perf_counter()
+    if a.suite:
+        if a.suite not in sb.STRATA_SUITES:
+            raise KeyError(f'Unknown suite: {a.suite} (have: {sorted(sb.STRATA_SUITES)})')
+        suite = sb.STRATA_SUITES[a.suite]
+        base = controls.extract_preset_config(suite['preset_id'])['config']
+        jobs = [job(c['name'], controls.apply_overrides(base, c['sets']), a) for c in suite['cases']]
+        results = run_jobs(jobs)
+        cases = []
+        for c, r in zip(suite['cases'], results):
+            if 'error' in r:
+                cases.append(dict(name=c['name'], error=r['error']))
+                continue
+            checks = []
+            for m, (lo, hi) in c['expected'].items():
+                val = r['metrics'].get(m)
+                ok = val is not None and lo <= val <= hi
+                checks.append(dict(metric=m, actual=val, range=[lo, hi], in_range=ok))
+            cases.append(dict(name=c['name'], metrics=r['metrics'], checks=checks, all_in_range=all(x['in_range'] for x in checks)))
+        return dump(dict(suite=a.suite, title=suite['title'], tier=suite['tier'], citation=suite['citation'],
+                         cases=cases, wall_s=round(time.perf_counter() - t0, 2)))
+
+    presets = controls.discover_presets()
+    by_id = {p['id']: p for p in presets}
+    if a.targets:
+        selected = [by_id[t] for t in a.targets if t in by_id and by_id[t].get('benchmark')]
+        missing = [t for t in a.targets if t not in by_id or not by_id[t].get('benchmark')]
+        if missing:
+            raise KeyError(f'Not benchmark presets: {missing}')
+    else:
+        selected = [p for p in presets if p.get('benchmark') and (not a.tier or p.get('tier') == a.tier)]
+
+    workers = min(os.cpu_count() or 1, len(selected))
+    if len(selected) >= 3 and workers >= 2:
+        with cf.ProcessPoolExecutor(workers) as pool:
+            reports = list(pool.map(_validate_one, selected))
+    else:
+        reports = [_validate_one(m) for m in selected]
+    if a.out:
+        Path(a.out).write_text(json.dumps(dict(benchmarks=reports, wall_s=round(time.perf_counter() - t0, 2)), indent=2), encoding='utf-8')
+    summary = {
+        'total': len(reports),
+        'protocol_verified': sum(1 for r in reports if r['protocol_verified']),
+        'all_in_range': sum(1 for r in reports if r['all_in_range']),
+        'discrepancies': sum(1 for r in reports if r['protocol_verified'] and not r['all_in_range']),
+    }
+    dump(dict(summary=summary, benchmarks=reports, wall_s=round(time.perf_counter() - t0, 2)))
 
 
 def cmd_schema(a):
@@ -236,7 +307,8 @@ def parser():
         s.add_argument('--measure', metavar='FILE.py:FUNC', help='your own measurement: FUNC(rows, telemetry, cfg) -> dict')
         s.add_argument('--series', action='store_true', help='include per-player time series')
         s.add_argument('--out', help='save configs + results for `check` and for reproducing with --config')
-    s = sub.add_parser('list'); s.add_argument('-c', '--category'); s.add_argument('-s', '--search'); s.add_argument('--all', action='store_true'); s.set_defaults(f=cmd_list)
+    s = sub.add_parser('list'); s.add_argument('-c', '--category'); s.add_argument('-s', '--search'); s.add_argument('--tier', choices=('validated', 'estimate', 'exploratory')); s.add_argument('--all', action='store_true'); s.set_defaults(f=cmd_list)
+    s = sub.add_parser('validate'); common(s); measuring(s); s.add_argument('--tier', choices=('validated', 'estimate')); s.add_argument('--suite'); s.set_defaults(f=cmd_validate)
     sub.add_parser('schema').set_defaults(f=cmd_schema); sub.add_parser('metrics').set_defaults(f=cmd_metrics)
     s = sub.add_parser('show'); common(s); s.add_argument('--full', action='store_true'); s.set_defaults(f=cmd_show)
     s = sub.add_parser('run'); common(s); measuring(s); s.set_defaults(f=cmd_run)

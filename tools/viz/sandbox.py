@@ -35,6 +35,7 @@ import native  # Ensure C++ engine library builds/loads upfront
 import controls
 import geometry
 import mesh
+import scientific_benchmarks as sb
 
 THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js'
 THREE_CACHE = ROOT / 'native' / '__pycache__' / 'three.module.min.js'
@@ -109,6 +110,7 @@ class SandboxState:
                         'capsule_floats': int(out['packed'].size),
                         'overlays': out['overlays'],
                         'telemetry': out['telemetry'],
+                        'benchmark': out.get('benchmark'),
                         'timing': out['timing'],
                     }
 
@@ -197,6 +199,8 @@ class StudioHandler(BaseHTTPRequestHandler):
                     'archetypes': controls.ARCHETYPES,
                     'gait_styles': controls.GAIT_STYLE_LABELS,
                     'categories': controls.CATEGORY_ORDER,
+                    'tiers': sb.TIER_LABELS,
+                    'suites': {k: {'title': v['title'], 'tier': v['tier'], 'citation': v['citation']} for k, v in sb.STRATA_SUITES.items()},
                     'presets': controls.discover_presets(),
                     'default_config': controls.default_config(),
                 })

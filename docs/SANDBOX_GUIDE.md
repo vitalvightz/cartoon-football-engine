@@ -15,8 +15,13 @@ On Windows with `ziglang` installed in Python 3.12, use `py -3.12` (or `python3`
 # Discover presets (category counts first; filter before listing all)
 py -3.12 tools/viz/lab.py list
 py -3.12 tools/viz/lab.py list -c "braking"
+py -3.12 tools/viz/lab.py list --tier validated
 py -3.12 tools/viz/lab.py list -s "slide"
 py -3.12 tools/viz/lab.py list --all
+
+# Validate benchmarks against peer-reviewed ranges (see docs/SANDBOX_BENCHMARKS.md)
+py -3.12 tools/viz/lab.py validate --tier validated
+py -3.12 tools/viz/lab.py validate --suite playing_level_sprint
 
 # Discover every editable key, choice, rating, style, archetype, and metric name
 py -3.12 tools/viz/lab.py schema
