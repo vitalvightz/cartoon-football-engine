@@ -92,6 +92,27 @@ jobs:
             echo "No report for the exact base commit; run remains strict and failures unclassified." >> "$GITHUB_STEP_SUMMARY"
           fi
 
+  physics-properties:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Native property sweep
+        env:
+          CASES: ${{ github.event_name == 'workflow_dispatch' && 4096 || 48 }}
+        run: |
+          python3 -m tools.checks.physics_properties --cases "$CASES" --report "$RUNNER_TEMP/physics-failures.jsonl"
+      - name: Save failing cases
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: physics-property-failures
+          path: ${{ runner.temp }}/physics-failures.jsonl
+          if-no-files-found: ignore
+
   detailed-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 6
