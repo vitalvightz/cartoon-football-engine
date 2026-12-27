@@ -128,7 +128,15 @@ def paired_changes(before, after, base_sha):
                               if aa[action, outcome] != bb[action, outcome])
             lines.append(f'{key}: stop {a["stop"]} -> {b["stop"]}; ' +
                          (delta or 'same outcome counts; other record fields changed'))
-    return f'{len(lines)}/{len(old)} paired runs changed\n' + '\n'.join(lines)
+    if all(old[k].get('workers') == new[k].get('workers') == 1 for k in old):
+        from statistics import median
+        ratios = [new[k]['seconds'] / old[k]['seconds'] for k in old
+                  if old[k]['seconds'] > 0 and new[k]['seconds'] > 0
+                  and (old[k]['stop'], old[k]['records']) == (new[k]['stop'], new[k]['records'])]
+        if ratios:
+            lines.append(f"Runtime (unchanged records, {len(ratios)} pairs): median {median(ratios):.3f}x; "
+                         f"range {min(ratios):.3f}–{max(ratios):.3f}x; indicative only, shared-runner noise possible")
+    return f'{sum((old[k]["stop"], old[k]["records"]) != (new[k]["stop"], new[k]["records"]) for k in old)}/{len(old)} paired runs changed\n' + '\n'.join(lines)
 
 
 if __name__ == '__main__':
