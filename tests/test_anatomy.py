@@ -233,18 +233,23 @@ class AnatomyTests(unittest.TestCase):
 class StatureTests(unittest.TestCase):
     def test_squad_heights_match_professional_footballers(self):
         import statistics
-        from players import new, STATURE
-        players=new()['players'].values()
-        heights=[p['height'] for p in players]
-        # CIES 2022 overall professional mean 182.3 cm; positional spread a few cm.
+        from players import new, STATURE, PROFILES, estimate_height
+        players=list(new()['players'].items())
+        # Explicit character heights and masses are design data and are kept verbatim.
+        for key,p in players:
+            self.assertEqual(p['height'],PROFILES[key]['height'])
+            self.assertEqual(p['mass'],PROFILES[key]['mass'])
+        # CIES 2022 professional distribution applies to estimate_height, the fallback for unset heights.
+        estimated={key:estimate_height(p,key) for key,p in players}
+        heights=list(estimated.values())
         self.assertLess(abs(statistics.mean(heights)-1.823),.02)
         self.assertLess(statistics.pstdev(heights),.09)
-        for p in players:
-            self.assertLessEqual(abs(p['height']-STATURE[p['pos']]),2.5*.055+1e-9)
-        keepers=[p['height'] for p in players if p['pos']=='GK']
-        wide=[p['height'] for p in players if p['pos'] in ('LW','RW','LM','RM','AM')]
+        for key,p in players:
+            self.assertLessEqual(abs(estimated[key]-STATURE[p['pos']]),2.5*.055+1e-9)
+        keepers=[estimated[key] for key,p in players if p['pos']=='GK']
+        wide=[estimated[key] for key,p in players if p['pos'] in ('LW','RW','LM','RM','AM')]
         self.assertGreater(statistics.mean(keepers)-statistics.mean(wide),.06)
-        self.assertGreater(statistics.correlation([p['aerial'] for p in players],heights),.3)
+        self.assertGreater(statistics.correlation([p['aerial'] for key,p in players],heights),.3)
 
     def test_height_is_fixed_per_player(self):
         from players import estimate_height
