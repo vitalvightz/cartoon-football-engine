@@ -169,7 +169,7 @@ void slip(Player &was, Player &now, double start, double dt)
     for (Side side : {LEFT, RIGHT}) if (gait.feet[side].planted()) hold[side] = holds(was, gait.feet[side]);
     const double have = (hold[LEFT]+hold[RIGHT])/down;
     if (!sliding && want <= have*(1+1e-9)) return;
-    const V2 way = hard ? (1/hard)*push : V2{0, 0}; double gone = 0;
+    const V2 way = hard ? (1/hard)*push : V2{0, 0};
     for (Side side : {LEFT, RIGHT}) if (Foot &foot = gait.feet[side]; foot.planted()) {
         const bool slips = given(foot.slip_since); V2 v = slips ? foot.slip : V2{0, 0};
         if (!any(v) && want <= (slips ? hold[side] : std::max(hold[side], have))) continue;
@@ -179,21 +179,22 @@ void slip(Player &was, Player &now, double start, double dt)
         v = left*v; foot.slip = v; foot.anchor = foot.anchor+dt*v;
         if (left) {
             foot.slid = (slips ? foot.slid : 0)+size(v)*dt;
-            gone += foot.slid/down;
             if (!slips) foot.slip_since = start;
         } else {
             // A stopped boot can carry static traction again.
             foot.slip_since = NONE; foot.slid = 0;
         }
     }
-    const double lacks = std::max(0., want-have)*full, tip = lacks+GRAVITY*gone/was.centre()*dt;
-    if (lacks) now.shove(-lacks*way, dt);
-    if (!tip || !any(way)) return;
+    // The displaced anchor carries the changed support geometry into push_off. Only this tick's
+    // missing ground impulse adds to the slip response.
+    const double lacks = std::max(0., want-have)*full;
+    if (!lacks || !any(way)) return;
+    now.shove(-lacks*way, dt);
     if (!now.sway.given()) { now.sway = {{0, 0}, {0, 0}, was.awaited}; now.upset_at = start; }
-    now.sway.off = now.sway.off+tip*way; now.sway.turns = now.sway.turns+tip*way;
+    now.sway.off = now.sway.off+lacks*way; now.sway.turns = now.sway.turns+lacks*way;
     // The trunk goes over with the rest of the body.
     const V2 forward = heading(was.at.facing);
-    gait.lean_rate = gait.lean_rate+(tip/was.centre())*V2{dot(way, forward), dot(way, rightwards(forward))};
+    gait.lean_rate = gait.lean_rate+(lacks/was.centre())*V2{dot(way, forward), dot(way, rightwards(forward))};
 }
 
 // After ``pushes`` over ``dt``: they change its velocity by impulse/mass. Its feet answer after a delay, as in balance

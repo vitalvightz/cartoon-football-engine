@@ -51,7 +51,7 @@ Status key: **Complete** = scoped implementation and evidence verified; **Partia
 
 | Task | Status | Evidence / next step |
 |---|---|---|
-| Running gait disproportionately affecting speed | Partial, branch only | [Phase 1A audit](PHASE_1A_LOCOMOTION.md) on `0b99d7b`: 1,980 native setups measured a worst matched 20 m gait spread of 0.191 → 0.084 s after sharing force between support and propulsion. Restored static grip when a slide arrests. Gated acceleration and braking misses remain, and the braking-clock trial was reverted after increasing falls on reversal. |
+| Running gait disproportionately affecting speed | Partial, branch only | [Phase 1A audit](PHASE_1A_LOCOMOTION.md) on `0b99d7b`: 1,980 native setups measured a worst matched 20 m gait spread of 0.191 → 0.084 s after sharing force between support and propulsion. Restored static grip when a slide arrests and removed the repeated tipping impulse from accumulated boot travel. The gait-blended braking clock passes the original stopping fixture. Pose-weighted braking and the gated 5 m and 10 m splits remain open. |
 | Height, weight, limb length, strength effects | Partial | [#38](https://github.com/vitalvightz/cartoon-football-engine/pull/38) profiles; stature/contact CI failures. Isolate each variable and its interactions. |
 | Persistent ball-to-limb recoil and connected-limb momentum sharing | Verify | [Physics authority audit](PHYSICS_AUTHORITY_AUDIT.md); test on current native solver before redevelopment. |
 | Energy conservation, convergence and non-penetration | Partial | Existing collision checks and native tests; [diagnostic tools](../tools/checks/README.md). Reproduce repeated-contact defects; distinguish genuine energy injection from external work. |

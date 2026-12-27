@@ -544,14 +544,23 @@ test's single phase (below 4.63). These measurements use the existing
 configurations and acceptance ranges. See the [Phase 1A report](PHASE_1A_LOCOMOTION.md)
 for the current default-integrator results and separate controlled probes.
 
+### Traction and braking follow-up
+
+The original connected B3 fixture passes with the gait-blended swing clock
+(4.612 → 4.709 m/s²). The 4.63–5.57 m/s² range is unchanged. The sample
+across 24 phases and the separate pose-weighted shared-clock trial still
+include slow stops. See the [Phase 1A report](PHASE_1A_LOCOMOTION.md) for
+the phase spread and for results from the unchanged B1 and B2 fixtures.
+
 ## Open failures
 
 Kept as expected failures, so they stay visible and report when fixed. None is
 acceptable as a final state.
 
-- **Connected stopping (B3).** Better, not there: 3.69 m/s² for 50 and 4.74 for 90, nobody
-  fell in 16 stops. Legs now push as hard as their joints hold with the body tipped past
-  its feet as a runner's is. 35% of the stop is still spent off the turf.
+- **Connected stopping (B3).** The original isolated fixture passes. Across 24
+  initial phases, the mean is 4.585 m/s² and 13 meet the acceptance range.
+  The pose-weighted shared-clock trial reaches 4.449 m/s². See the
+  [Phase 1A follow-up](PHASE_1A_LOCOMOTION.md#traction-braking-and-energy-follow-up-from-57c8b20).
 - **Standing shove (B4).** 303 N against 291 at most. How far back the foot stands sets the
   push; strength hardly does.
 - **Five tests that pass on `Mainn` and fail with the new stopping, starting and shoving**
