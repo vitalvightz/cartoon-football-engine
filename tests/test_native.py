@@ -88,6 +88,21 @@ class PlayerTests(unittest.TestCase):
         for player in (stands,runs,falls,replace(runs,jump=Jump(1.,3.,.2),pending=runs.active,hurt=('left_shin',.5,0.),swerve=(runs.active,1.))):
             self.assertEqual(len(player_row(player)),native.library().movement_size())
 
+    def test_batched_prediction_respects_airborne_gait_for_a_live_tick(self):
+        """Software behaviour: a batch uses the same physics as a single query."""
+        from tests.body_helpers import footballer
+
+        time = 0.
+        player = with_gait('k', PhysicalPlayer((10., 34., 6., 0.), 0., PlayerIntent((100., 34.), 0., time, 0.)), time)
+        gait = steady_gait(player.position, player.state[2:], player.facing, player.height, 7/24, time, player.gait.style)
+        self.assertEqual(gait.rise[2], 0.)
+        player = replace(player, gait=gait)
+        times = (1/480, 1/240, .05)
+        limits = footballer(65)
+        expected = [player.advance(time, t, **limits).state for t in times]
+        self.assertEqual(expected[1][2:], player.state[2:])
+        self.assertEqual([p.state for p in player.advance_many(time, times, **limits)], expected)
+
     def test_what_is_no_number_is_refused(self):
         player=with_gait('a',PhysicalPlayer((20.,34.,5.,0.),0.,PlayerIntent((60.,34.),0.,0.,0.)),0.)
         with self.assertRaisesRegex(ValueError,'state or limits'): replace(player,state=(20.,34.,math.nan,0.)).advance(0.,1/240,top=8.,accel=4.,brake=6.,side_speed=4.,back_speed=3.)

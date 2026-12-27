@@ -145,3 +145,88 @@ after warm-up and excluded compilation and rendering. Median batch time was
 231–312 ms after, so the estimate is noisy. An initial in-process check
 shared Python caches across revisions and gave +11.1%; the fresh-process
 protocol isolates the builds.
+
+## Expanded native combination sweep
+
+Run `python -m benchmarks.locomotion_matrix OUTPUT` to feed production
+player and rating rows into the C++ `advance` function. The inner loop uses
+the existing 240 Hz tick and makes no Python calls. The same 15 gaits and
+four fixed style draws/starting phases cross all 32 combinations of stature
+(1.65/1.95 m), mass (60/90 kg), strength, pace and acceleration (40/90), plus
+the reference profile. This is 1,980 setups and 5,940 maneuvers per build.
+Endpoints match the isolated sweep. The native cadence summary counts
+touchdowns over the full three-second window and a hard stop/cut intent is
+active at the first tick. The hull of this factorial design includes uncommon
+combinations and is for sensitivity, with no claim about their frequency.
+
+| Spread within matched profiles | Mainn median / max | Torque fix median / max | Torque fix, uniform turf median / max |
+|---|---:|---:|---:|
+| 20 m (s) | .039 / .170 | .047 / .191 | .055 / .201 |
+| 40 m (s) | .051 / .187 | .060 / .209 | .062 / .205 |
+| Peak within 8 s (km/h) | .005 / .712 | .005 / .732 | .005 / .732 |
+| Braking distance (m) | .239 / .512 | .166 / .437 | .196 / .407 |
+| Turn to 60° (s) | .079 / .308 | .071 / .271 | .069 / .154 |
+| Setups including a fall | 160 | 84 | 0 |
+
+Across 960 matched extreme-profile pairs for each variable, pace 40 → 90
+increased sampled peak speed in every pair by 8.32–9.26 km/h. Acceleration
+40 → 90 shortened every 20 m time by 0.534–0.782 s. Strength 40 → 90
+shortened every hard stop by 1.01–1.74 m. The 60 and 90 kg sprint times
+matched exactly at fixed strength, as expected for this unopposed per-kg model.
+
+At 1.95 m with strength, pace and acceleration 90, one matched pair reached
+20 m in 3.368 and 3.559 s. Their speeds after 0.5 s were 4.80 and 4.83 km/h.
+During the walk-to-run transition, the slower player landed with its hips
+lower and spent several ticks using the full vertical force allowance. At
+those ticks very little was available for acceleration. The difference is
+gameplay-relevant in a close chase. The largest sampled speed gap occurs at
+1.65 m with strength 40, pace 90 and acceleration 40. An eight-second peak
+samples remaining acceleration and should not be read as a steady-state
+top-speed deficit. In the slow-stop replay the boot begins slipping at 1.292 s
+and the player falls after passing below the near-stop threshold. Holding grip
+uniform while retaining the same nominal boot grip eliminated all falls in
+the matrix. This leaves an interaction to revisit in the grip and recovery
+work, without evidence for a universal gait-specific torque increase.
+
+Repeating the full sweep in both temporary limb builds moved the knee
+by ±2% of stature, or 3.3–3.9 cm across the extreme profiles. Relative to the
+production proportions, the median paired difference in 20 m time was
+0.004 s for the shorter shin and 0.002 s for the longer shin. The maxima
+were 0.106 and 0.116 s. The largest peak-speed change was 0.028 km/h.
+Falls increased to 124 and 108 setups on the patchy pitch. The final
+forecast fix yielded byte-identical isolated movement metrics across all
+1,980 standard setups.
+
+The existing batch prediction discarded the current contact state for
+forecasts ending within the live tick. From a 21.60 km/h airborne stride, the
+single query coasted at 21.60 km/h while the batch returned 21.648 km/h at
+1/240 s. The batch now calls the same live advance for that short interval.
+The software regression covers a partial tick, a full tick and a longer
+forecast. Longer forecasts continue to use stride-averaged movement.
+
+Further benchmark investigation kept the binding B1–B3 ratings and bands.
+A torso-envelope gate at 1 m gave B2 connected 1.824/3.025 s from upright
+and 1.823/3.026 s from a provisional staggered stance. The gate protocol
+improved the 20 m match to the study and increased the 10 m discrepancy.
+For B1, a torso-height sensitivity sweep between 0.9 and 1.1 m gave
+1.214–1.247 s across the two starts. The actual B1 photocell heights are
+unspecified. These virtual gate results are diagnostic, based on the
+existing collision volumes and with arm and leg crossings excluded.
+An exploratory grid of nominal acceleration (5.84, 7.5, 9.0 m/s²) and force
+falloff exponent (1, 1.5, 2) found no connected configuration within both B1
+and B2 bands. It did not justify changing capability ratings or force curves.
+Across 24 equally spaced initial gait phases the B3 mean was 4.508 m/s²
+with default turf and 4.513 m/s² with uniform turf. Eight starts in each
+condition passed. The baseline phase miss therefore extends beyond a
+single unlucky starting phase.
+
+The targeted after-fix run covered 122 gait, movement, native and shared-clock
+checks. The new batch regression passed. The same shuffle failure and four
+expected failures remain. All five sole-control checks passed before and after
+the batch change. No phase 1B changes are included here.
+
+The isolated native prediction microbenchmark alternated builds six times.
+Three samples within one tick took a median 9.85 → 14.35 µs per batch
+(+46%, +4.49 µs). That path now solves the actual contact state. A batch
+of three samples at 0.1, 0.2 and 0.3 s took 20.61 → 21.33 µs (+3.5%).
+These are per-query costs, not match runtimes.

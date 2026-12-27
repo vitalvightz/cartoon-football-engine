@@ -51,7 +51,7 @@ Status key: **Complete** = scoped implementation and evidence verified; **Partia
 
 | Task | Status | Evidence / next step |
 |---|---|---|
-| Running gait disproportionately affecting speed | Partial, branch only | [Phase 1A audit](PHASE_1A_LOCOMOTION.md) on `0b99d7b`: isolated gait differences were small. Corrected reversed eccentric joint allowance on `physics/phase-1a-locomotion`. Gated acceleration and braking benchmark misses remain. |
+| Running gait disproportionately affecting speed | Partial, branch only | [Phase 1A audit](PHASE_1A_LOCOMOTION.md) on `0b99d7b`: 1,980 native setups found a worst matched 20 m gait spread of 0.191 s on default turf. Corrected reversed eccentric joint allowance and batched airborne acceleration on `physics/phase-1a-locomotion`. Gated acceleration and braking benchmark misses remain. |
 | Height, weight, limb length, strength effects | Partial | [#38](https://github.com/vitalvightz/cartoon-football-engine/pull/38) profiles; stature/contact CI failures. Isolate each variable and its interactions. |
 | Persistent ball-to-limb recoil and connected-limb momentum sharing | Verify | [Physics authority audit](PHYSICS_AUTHORITY_AUDIT.md); test on current native solver before redevelopment. |
 | Energy conservation, convergence and non-penetration | Partial | Existing collision checks and native tests; [diagnostic tools](../tools/checks/README.md). Reproduce repeated-contact defects; distinguish genuine energy injection from external work. |
