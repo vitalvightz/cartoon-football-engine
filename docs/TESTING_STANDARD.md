@@ -566,6 +566,16 @@ Read with care: real players **chose** these passes, so they are easier than ave
 | E5 | .82 to .85 | **fails**; the limit stays |
 | E6 | distance .419; about 7 to 17% dearer than the tenth version | **fails** |
 
+**Weighing risk against reward (8.1, the part step 2 needs).** Written before the change, 28 December 2026. Same matches, population and split. A ball is only lost if somebody is there to take it, so his own small errors should weigh by who could punish them. These say nothing about long or short.
+
+| id | What | Before | Expected | Limit |
+|---|---|---|---|---|
+| R1 | Real passes along the ground that no opponent can get to (he gives them all under .02 together): he says, beside really | .92 beside .99 | the same | within .02 |
+| R2 | Real passes along the ground that would cost dear if lost (over .03 of a goal): he says, beside really | .91 beside .996 | the same | within .03 |
+| R3 | What he pictures a real pass along the ground to be worth, beside what came of it | -.0027 beside .0051 | the same | within .003 |
+| R4 | Along the ground, all, kept aside: wrong by | .278 | under .23 (only the average, .19, is out of reach while he can't know which ones a real player would pick) | under .278 |
+| R5 | Real passes along the ground struck on our pitch: met by nobody within 4 s | .11 | .01 | under .04 |
+
 Balls in the air, switches of side and crosses are **watched, not aimed at**: they may go up, and by how much is for the football to say.
 
 ## Results (2026-12-23)

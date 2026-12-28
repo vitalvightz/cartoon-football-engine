@@ -91,7 +91,8 @@ void Moment::ways_to(int j, Undo* undo) {
         tx[w] = clamp(s.x[j]+s.vx[j]*t*.7f+(k&1)*8, 1, 104); ty[w] = clamp(s.y[j]+s.vy[j]*t*.7f, 1, 67); d = far(bx, by, tx[w], ty[w]);
         on[w] = can && d > 3 && !(air && d < 16); float speed = air ? 17.f : pace(d);
         takes[w] = .15f+d/speed+(air ? .5f : 0); float his_t = soon(s.x[j], s.y[j], s.vx[j], s.vy[j], tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
-        comes[w] = his_t; there[w] = std::max(takes[w], his_t); long_[w] = d; loft[w] = air; const float o = air ? out_by(takes[w], strays(d, true, passing, 0)*strays(d, true, passing, 0)) : UNSURE; out[w] = o*o; his[w] = likely(takes[w]-his_t, o);
+        comes[w] = his_t; there[w] = std::max(takes[w], his_t); long_[w] = d; loft[w] = air; const float off = strays(d, air, passing, 0), o = air ? out_by(takes[w], off*off) : std::sqrt(UNSURE*UNSURE+off*off/(RUNS*RUNS)); out[w] = o*o; his[w] = air ? likely(takes[w]-his_t, o) : 1;     // along the ground a mate who is late, or a pass that strays, loses nothing by itself: the ball runs on and he picks it up, unless somebody else is there
+       
         for (int q = 0; q < STEPS; q++) {
             float f = air ? 1 : float(q+1)/STEPS; px[q][w] = bx+(tx[w]-bx)*f; py[q][w] = by+(ty[w]-by)*f; when[q][w] = f == 1 ? there[w] : .15f+f*d/speed;
         }
@@ -120,7 +121,7 @@ void Moment::opponent(int i, int from, int to) {
     const float sure = 1/std::sqrt(1+s.unsure[SIDE+i]/(UNSURE*UNSURE*RUNS*RUNS));       // the less he knows where that man is, the less he can say about a race with him
     for (int w = from; w < to; w++) st[w] = 1-BY_WAY.tends[w]/(1+std::exp(-clamp(best[w]*sure*BY_WAY.sharp[w], -30, 30)));
     to = whole; for (int w = from; w < to; w++) ro[w] = soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
-    const int mates = to < CARRY ? to : CARRY; for (int w = from; w < mates; w++) st[w] *= 1-BY_WAY.end[w]/(1+std::exp(-clamp((comes[w]-NOTICE-ro[w])*sure/UNSURE, -30, 30)));      // and a ball into space is a race: whoever gets there first
+    const int mates = to < CARRY ? to : CARRY; for (int w = from; w < mates; w++) st[w] *= 1-BY_WAY.end[w]/(1+std::exp(-clamp((comes[w]-NOTICE-ro[w])/std::sqrt(out[w]+s.unsure[SIDE+i]/(RUNS*RUNS)), -30, 30)));      // and a ball into space is a race: whoever gets there first
     // A ball in the air can't be cut out on its way: a mate and an opponent who are both there when it comes down share it, by how sure each is to be in time. Over 210 real ones that is nearer than
     // who is there first (wrong by .61 against .72 in the matches kept aside): with seconds to get there, being first by a little settles nothing.
     for (int w = from; w < mates; w++) { float there_too = 1/(1+std::exp(-clamp((takes[w]-ro[w])/std::sqrt(out[w]+s.unsure[SIDE+i]/(RUNS*RUNS)), -30, 30))), shares = his[w]/(his[w]+there_too+1e-6f); st[w] = loft[w] > 0 ? shares : st[w]; }
@@ -182,8 +183,8 @@ float Moment::hurried() const { if (s.safe || s.holder < 0) return 0; float free
 void Moment::weigh(float* chance, float* good, float* harm) const {
     float hurry = hurried(), space[WAYS], ahead[WAYS], cover[WAYS], free[WAYS], loose[WAYS], first[CARRY];
     for (int w = 0; w < WAYS; w++) {
-        float off = loft[w] > 0 ? 0 : strays(long_[w], false, passing, hurry);       // a mate has the time to move to one in the air: that it strays only makes the race harder to call (out)
-        chance[w] = loft[w] > 0 ? 1 : his[w]/(1+off*off/4); space[w] = 9; ahead[w] = cover[w] = 0; free[w] = loose[w] = 1;
+        float off = w < CARRY ? 0 : strays(long_[w], false, passing, hurry);       // a pass that strays only makes the race for it harder to call (out): a ball is lost when somebody is there to take it, not by being a little off
+        chance[w] = w < CARRY ? 1 : his[w]/(1+off*off/4); space[w] = 9; ahead[w] = cover[w] = 0; free[w] = loose[w] = 1;
     }
     for (int w = 0; w < CARRY; w++) first[w] = 1;
     for (int i = 0; i < SIDE; i++) for (int w = 0; w < CARRY; w++) { float c = stops[i][w]; first[w] = c < first[w] ? c : first[w]; chance[w] *= loft[w] > 0 ? 1 : c; }
