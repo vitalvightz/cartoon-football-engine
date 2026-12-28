@@ -9,7 +9,9 @@ The user-approved ten-phase development order, and **the one record of how far d
 | Phase 1A, locomotion | `Mainn`, last [#83](https://github.com/vitalvightz/cartoon-football-engine/pull/83) | Merged in parts; still open: sandbox braking, the 5 m split, turning round ([where it stands](PHASE_1A_LOCOMOTION.md#where-phase-1a-stands)) |
 | Phase 7, step 3 of 9 (choosing) | branch `claude/step3-choosing` | Under way, not merged. Steps 1 ([#79](https://github.com/vitalvightz/cartoon-football-engine/pull/79)) and 2 ([#84](https://github.com/vitalvightz/cartoon-football-engine/pull/84)) are merged and approved |
 | Phase 2, physical tackles, crosses, high balls and blocks | [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59), `fc9cbcc` | Open, not merged; [CI 52286789036](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52286789036) fails |
-| Phase 1, swinging arms and lying legs | branches `physics/arm-spring-trial`, `physics/lying-leg-pose` | Trials, not merged |
+| Phase 1, swinging arms | branch `physics/arm-spring-trial` | Trial, not merged; kept as it is during the pause below |
+
+**Body physics is paused (user, 28 December 2026) until Unreal has been tested.** Nothing further is started on it before then.
 
 **Priority (user, 28 December 2026): in the physical engine, Phase 1 comes before Phase 2.** Brain development (Phase 7, on the practice pitch) carries on independently and waits for neither. Phase 3 follows the first complete authoritative match. Do not start a parallel competing roadmap.
 
@@ -19,6 +21,7 @@ One line for each merge or approved step. Details stay in the pull request or th
 
 | Date | Phase | What | Where |
 |---|---|---|---|
+| 28 Dec | 1 | A falling player's legs no longer flip over, and a fall under way no longer starts over | merged from `physics/lying-leg-pose` |
 | 28 Dec | 7, all | 20 more real matches, 9 of them [kept unseen](../practice/README.md#the-real-matches) for meaningful checkpoints and not opened yet; this page made the one record of progress | [#85](https://github.com/vitalvightz/cartoon-football-engine/pull/85) |
 | 28 Dec | 1 | Safer backing off and turning, quicker starts and stops | [#83](https://github.com/vitalvightz/cartoon-football-engine/pull/83) |
 | 28 Dec | 7 | Step 2: what a player expects and what he risks. Attacks better, defends worse; the defending is handed to step 4 | [#84](https://github.com/vitalvightz/cartoon-football-engine/pull/84) |
@@ -82,6 +85,7 @@ Status key: **Complete** = scoped implementation and evidence verified; **Partia
 | Persistent ball-to-limb recoil and connected-limb momentum sharing | Verify | [Physics authority audit](PHYSICS_AUTHORITY_AUDIT.md); test on current native solver before redevelopment. |
 | Energy conservation, convergence and non-penetration | Partial | Existing collision checks and native tests; [diagnostic tools](../tools/checks/README.md). Reproduce repeated-contact defects; distinguish genuine energy injection from external work. |
 | Balance, lateral movement, stumbling, falling and recovery | Partial | [Testing standard](TESTING_STANDARD.md#open-failures) and current contact/gait failures. |
+| A falling player's legs no longer flip over | Partial, merged | From `physics/lying-leg-pose`. In 240 collisions, ticks with a leg over 72 km/h: 809 to 232, over 216 km/h: 91 to 6 (on `Mainn` of 28 December, `e07f727`: 755 to 211, 125 to 3). A leg out of the foot's reach comes along instead of snapping, and a fall under way no longer starts over. Open: legs shoved hard by another body in a fall; a player who gets up on top of another is lifted by up to 1.8 m and drops back at once (as on `Mainn`). |
 | Physical clothing, boot grip and environmental effects | Verify | Existing grip/holding checks; audit missing effects before adding mechanics. |
 | Nobody is lifted by a player getting up under him | **Paused, not merged** (user, 28 December 2026: no more body physics until Unreal has been tested) | `physics/lifted-too-high`, `3b8f74b`. Over 120 runs into a standing player at 13.7-22 km/h, the highest anyone is held up went from 1.40 m to .73 m, and runs over 60 cm from 5 to 1. **Unfinished:** (1) cut before the leg fix reached `Mainn` (`989056b`), it clashes with it in `carried_along` in `native/movement/strides.cpp`: each side adds its own lines at the same place, and both look to be needed; (2) after that merge, repeat the 120 runs: .55 m and none over 60 cm is expected, but only tried with one line of the leg fix; (3) seven sudden losses of height are left, one of 14 cm and six of 5-7 cm; two more attempts made other runs worse; (4) only 13 test files were run, with 8 failures that are there without it too: run the whole suite; (5) getting up is still a movement on a fixed clock that does not answer contact, for slides above all. |
 

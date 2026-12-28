@@ -72,7 +72,7 @@ def press_players(players, time, dt, before, limits, ball=None):
 
 def last_pushes(players):
     """What pushed each of them in the last press: {key: [((x, y) N s, how high, about its long axis N m s)]}."""
-    room=64*len(players); out=(c_double*(5*room))(); keys=list(players); found={key:[] for key in keys}
-    for n in range(min(room,library().physics_pushes(room,out))):
+    many=library().physics_pushes(0,None); out=(c_double*(5*many))(); keys=list(players); found={key:[] for key in keys}
+    for n in range(library().physics_pushes(many,out)):
         who,x,y,height,turn=out[5*n:5*n+5]; found[keys[int(who)]].append(((x,y),height,turn))
     return found
