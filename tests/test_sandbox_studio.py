@@ -3,18 +3,29 @@ import copy
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 VIZ = ROOT / 'tools' / 'viz'
 if str(VIZ) not in sys.path:
     sys.path.insert(0, str(VIZ))
 
+import physics.settings
+
+# The sandbox switches the connected body on as it loads. Its tests want that; the rest of the run does not.
+_DEFAULT_GEOMETRY = physics.settings.CONNECTED_LEG_GEOMETRY
 import controls
 import geometry
 import mesh
+physics.settings.CONNECTED_LEG_GEOMETRY = _DEFAULT_GEOMETRY
 
 
 class SandboxStudioTests(unittest.TestCase):
+    def setUp(self):
+        connected = patch('physics.settings.CONNECTED_LEG_GEOMETRY', True)
+        connected.start()
+        self.addCleanup(connected.stop)
+
     def test_archetypes_complete_and_idempotent(self):
         required = {
             'Speedster', 'Powerhouse', 'Explosive', 'Agile',

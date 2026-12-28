@@ -54,6 +54,20 @@ class JumpTests(unittest.TestCase):
             low=[min(_lowest(z) for z in zones if z.zone==s+'_foot') for s in ('left','right')]
             self.assertAlmostEqual(*low,delta=.01)
 
+    def test_a_foot_already_due_as_it_meets_the_turf_lands(self):
+        # A jumping body's stride runs to its first landing beat just before the turf and waits there, standing still: the
+        # touchdown then has no rate to time it by (seen in a full match as "Invalid moving contact zone").
+        for speed in (3.,6.):
+            rows=self._jumped(speed,2.6); off,on=self._flight(rows)
+            down=next(i for i in range(off,len(rows)) if rows[i][1].gait.left.lift is None or rows[i][1].gait.right.lift is None)
+            t,player,_=rows[down-1]; gait=player.gait
+            due=replace(player,gait=replace(gait,phase=min(gait.left.land,gait.right.land)))
+            with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+                after=due.advance(t,t+1/240,top=8.,accel=6.,brake=7.,turn_rate=math.radians(420),side_speed=4.,back_speed=5.)
+            feet=(after.gait.left,after.gait.right)
+            self.assertTrue(any(f.lift is None for f in feet),speed)
+            self.assertTrue(all(math.isfinite(v) for f in feet for v in f.anchor),(speed,feet))
+
     def test_a_jump_swings_the_arms(self):
         # Back as the body dips and up as it leaves the turf (Lees et al. 2004).
         for speed in (0.,5.):
