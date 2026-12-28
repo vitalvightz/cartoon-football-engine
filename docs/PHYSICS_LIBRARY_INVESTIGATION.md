@@ -246,7 +246,7 @@ No build, proportion or strength stands apart, so nothing is tuned to one body. 
 
 ### 3.10 Trial in the game, arms only
 
-On the branch `physics/arm-spring-trial`, **not merged**. `native/physics/swings.cpp` holds 3.8 and 3.9 for arms. It replaces, for arms, the shift in `keep_apart` and the exponential in `swing_back`. Legs, gait, the ball and an arm that nothing touches are as before. "Before" is the same `Mainn` (`1ecccdb`); all figures are from this laptop.
+On the branch `physics/arm-spring-trial`, **not merged**. `native/physics/swings.cpp` holds 3.8 and 3.9 for arms. It replaces, for arms, the shift in `keep_apart` and the exponential in `swing_back`. Legs, gait, the ball and an arm that nothing touches are as before. "Before" is the `Mainn` it was built on (`1ecccdb`); all figures are from this laptop. **`Mainn` has since improved the very shift that this replaces** (`ae4ef29`), so "before" is no longer what players get, and the branch now clashes with it in five files. It has to be brought up to date and measured again before any decision to merge.
 
 **What the arm now does.** It keeps its speed from one hit to the next, meets other arms by the same rule as bodies, and is stiff when its player braces (low stance, a push he awaits, being off balance) or works with it. The spring pulls with no more than the muscles can (100 N m at the shoulder and 70 at the elbow, times strength: estimates).
 
@@ -257,43 +257,55 @@ On the branch `physics/arm-spring-trial`, **not merged**. `native/physics/swings
 | Two arms side by side at 18 km/h, the same | about 66 N | 16 / 16 / 17 / 21 N |
 | Arms crossing face to face, the same | about 190 N | 50 / 49 / 52 / 54 N |
 | Momentum lost or made | | none, to rounding |
-| 120 brushes and collisions: ticks with an arm over 3 / 5 / 7 / 10 cm into the other body | 6,118 / 2,542 / 194 / 18 | 2,231 / 942 / **331** / 2 |
-| 240 collisions: ticks with an arm over 20 m/s (72 km/h) / over 60 m/s | 355 / 30 | **617** / 23 |
-| The same, with a leg over 20 / over 60 m/s | 809 / 91 | 509 / 55 |
-| The same: falls | 435 | 406 |
+| 120 brushes and collisions: ticks with an arm over 3 / 5 / 7 / 10 cm into the other body * | 6,118 / 2,542 / 194 / 18 | 2,114 / 707 / 76 / 0 |
+| 240 collisions: ticks with an arm over 72 km/h / over 216 km/h * | 355 / 30 | 362 / **55** |
+| The same with the leg fix (`physics/lying-leg-pose`) merged in, on this laptop only * | | 32 / 0 |
+| The same, with a leg over 72 / over 216 km/h * | 809 / 91 | 646 / 83 |
+| The same: falls * | 435 | 414 |
 | Off-centre hits, 16 cases: turned the wrong way | 2 | 0 |
 | Two who jump side by side, 18 distances: ticks a hand holds the other off, mean | 30 | 50 |
 
-- **Where nothing touches an arm, nothing changed.** Of the 109 drawing scenes 64 are the same bit for bit, among them every one with a single player (sprint, turn, jump, fall).
+Rows marked * were measured on the final code, the others on the first version of the trial (`0020dab`), before the four fixes below.
+
+**Fixed after the first version.** Each was a fault in the arm's pose, not a speed limit:
+
+1. A forearm on its way to a new pose turned by its direction in the world and could flip right over. It now turns on its own elbow.
+2. An elbow past the end of its shoulder's range jumped to the other end. It now goes round by the side.
+3. Shoved, a body left its arms behind ten times as fast as a hanging rod would be left (20, an estimate without a source; now 2, from the rod).
+4. A hand starting to fold into a bar leapt in its first tick.
+
+- **Merge the leg fix first.** Most fast arms that are left are thrown by legs that flip over in a fall: alone, this branch has more arms over 216 km/h than before; with the leg fix, none.
+- **Where nothing pushes a player, nothing changed.** Of 53 drawing scenes with one player 41 are the same bit for bit: every run, turn, jump, header and first touch. The other 12 are players shoved or falling. Over all 109 scenes, 48 are the same.
 - **Shielding and holding** end within 33 cm of before, and holds last about as long (ticks: 284 to 279, 381 to 343, 201 to 227, 663 to 659).
-- **Some outcomes differ**, as any change to contact makes them: the one hit in `bump_fall` now falls, the ones in `bump_side` and `slide_two` no longer do, and the fall in `slide_high` comes at .85 s, not 1.41.
-- **Worse than before**: more ticks with an arm over 20 m/s, and more over 7 cm into the other body. The second is an arm caught between two trunks; the spells looked at last 21-129 ms, against 4-112 before.
+- **Some outcomes differ**, as any change to contact makes them: the one hit in `bump_fall` and both in `arm_shirt` now fall, the one in `bump_side` no longer does, and the falls in `slide_two` and `slide_high` come at 1.30 s and .79 s, not .55 and 1.41.
+- **Still worse than before**: a guarding arm at full stretch across the body jumps in 19 ticks over 48 guards, against 16 (the worst is slower: 130 km/h, against 311).
 
-**Time for a tick** (medians of seven alternating rounds, except the last row):
+**Time for a tick** in the C++ (18 alternating rounds on one fast core, median of the ratios; the same tree against itself differs by up to 5%):
 
-| | Before | Trial | |
-|---|---|---|---|
-| 22 players running | 1.35 ms | 1.41 ms | +4% |
-| Six pairs leaning on each other | .92 | .64 | -30% |
-| Eight in a crowd | .58 | .61 | +5% |
-| All 22 on one spot (best of four) | 2.33 | 2.63 | **+13%** |
+| | Trial against before |
+|---|---|
+| 22 players running | -2% |
+| Six pairs leaning on each other | +10% |
+| Eight in a crowd | +8% |
+| All 22 on one spot, first .4 s | +10% |
+| The same, .9 s | **+14%** |
 
-The last is over the 10% limit. No match has it, and it stays inside the 4.17 ms a tick has.
+It was +55% on that spot until arms looked for contacts only near themselves, by an older way of timing. The last is still over the 10% limit. No match has 22 on one spot, and the tick took 1.2 ms of the 4.17 it has. What costs is that some twenty arms swing at once there, each against everything within 20 cm.
 
 **In slow motion**, before on the left and trial on the right: [runner brushing an arm](../benchmarks/physics_library/results/arm_trial/brush.mp4), [arms side by side at speed](../benchmarks/physics_library/results/arm_trial/beside.mp4), [shielding](../benchmarks/physics_library/results/arm_trial/shield.mp4), [bumped from the side](../benchmarks/physics_library/results/arm_trial/bump.mp4), [two jump for a header](../benchmarks/physics_library/results/arm_trial/header.mp4). In the first, the brush used to drag an 18 km/h runner down to 14.4; now he drops to 16.2 and is back at 17.5 within half a second, and the arm swings aside.
 
 **Estimates, not measurements**: the muscles' limits, the 30 m/s above which a movement counts as a pose drawn anew and not a blow, how hard joints stop, and when a player braces. No person was measured for any of this.
 
-**Tests still open.** The whole suite on this laptop, against the same suite before: one failure gone (`an_overpowered_shielder_gives_ground_on_its_feet`), six new. No existing limit was changed, so the branch is **not ready to merge** until each is settled:
+**Tests still open.** The whole suite with the leg fix merged in, against the same suite before: one failure gone (`an_overpowered_shielder_gives_ground_on_its_feet`), six new. No test and no limit was changed, so the branch is **not ready to merge** until each is settled:
 
-| Test | Result | Cause | Proposal |
+| Test | Result | What it shows | Proposal |
 |---|---|---|---|
-| `a_guarding_arm_folds_to_a_forearm_bar…` | 3.9 cm from the rival, limit 3 | The rival's own arm is now caught between the bar and his trunk; the test measures to the trunk | Measure to the nearest part of him, arms too |
-| `a_shielder_turns_side_on_to_bar…` | 5.7 cm, limit 4 | The same | The same |
-| `an_upper_arm_gives_way_below_the_shoulder…` | fails | Tests the shift that this replaces | Rewrite for the swing |
-| `an_arm_strikes_as_fast_as_it_moves…` | fails | Wants a swung arm to shove no more than a still one, against an arm that has momentum | Rewrite: it shoves by what its own mass carries |
-| `a_fall_and_getting_up_are_continuous` | 22.4 m/s, limit 20 | A lying foot's pose flips over. Older than this: before, 21.3 at two other run-ups. But of 10 run-ups 6 now pass 20, against 2 | Mend the leg's pose, on its own branch |
-| `a_held_player_is_slowed_until_let_go` | 1.35 m, needs over 1.44 | One start among many that vary: over 12 near ones, .85 of the free distance, .82 before | Average over several starts |
+| `an_arm_folds_to_a_bar_without_a_jump` | 13.2 m/s, limit 12 | **A real fault, small**: the arm at full stretch across the body, for 2-3 ticks | Mend the pose |
+| `an_upper_arm_gives_way_below_the_shoulder…` | fails | Old behaviour: it calls the shift that this replaces | Ask the same of the swing |
+| `an_arm_strikes_as_fast_as_it_moves…` | fails | Old behaviour: it wants a swung arm to shove no more than a still one, which denies the arm its momentum | It shoves by what its own mass carries |
+| `a_hit_turns_the_shoulders_square` | .42, needs .5 | Probably old behaviour: a struck arm was a strut and now gives. Over 25 starts the mean goes from .84 to .66, and 21 pass, not 25 | Average over several starts; the limit is the owner's to judge |
+| `a_held_player_is_slowed_until_let_go` | 1.33 m, needs 1.44 | Before, a leftover push helped the player on for .15 s after the hold was let go; now nothing touches. Over 9 starts, .80 of the free distance, .86 before. **Fails on GitHub's machine without this branch too** | Find why the first strides after a hold are slow |
+| `leaning_into_a_push_holds_more_ground` | .46, needs .48 | Chance: over 12 starts leaning gains nothing before (-.08 m) or now (+.01). **Fails on GitHub's machine without this branch too** | Leaning itself needs mending |
 
 ## 4. Cost of 22 players
 
