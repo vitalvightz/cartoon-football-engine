@@ -1,14 +1,14 @@
 # Physics library investigation
 
-28 December 2026, `Mainn` at `000e6fe`. Research only: no production code and no rule in AGENTS.md was changed. Experiments, results and how to repeat them: [benchmarks/physics_library](../benchmarks/physics_library/README.md).
+28 December 2026, `Mainn` at `000e6fe`. Research only: no production code was changed. The rules in section 8 are proposed in the same pull request as this report. Experiments, results and how to repeat them: [benchmarks/physics_library](../benchmarks/physics_library/README.md).
 
 Labels used below: **Measured** = run here, repeatable. **Published** = from a cited source. **Estimate** / **Assumed** = neither.
 
 ## Answer
 
 1. **Do not add a physics library to the game.** None fixes what is wrong, and the engine beats a passive ragdoll where both can be held against people (falls).
-2. **Cost is not the reason.** Measured on the same laptop, 22 full ragdolls cost 1.0-1.7 ms a tick; the engine's whole tick costs 5-7 ms. The reasons are control, regression risk and a second source of truth.
-3. **Borrow one piece of mathematics**: the implicit damped spring (Catto 2011, used by Jolt). It would give pushed limbs, and later the neck and trunk, a relaxed and a braced state, which the engine lacks altogether.
+2. **Cost is not the reason.** On one fast core of the same laptop, 22 full ragdolls cost .3-.6 ms a tick and the engine's whole tick 1.7-2.1 ms, within the 4.17 ms budget (section 4). The reasons are control, regression risk and a second source of truth.
+3. **Borrow one piece of mathematics**: the implicit damped spring (Catto 2011, used by Jolt). It would give pushed limbs, and later the neck and trunk, a relaxed and a braced state, which the engine lacks altogether. A prototype (3.8) works, still and mid-swing, but it has to spring at the limb's joints: the simpler hand-only form first suggested here does not pass.
 4. **Use MuJoCo as an offline reference**, never as truth. MuJoCo, RBDL and Simbody agree to 4 parts in a billion on the same body, so what decides realism is the joint numbers put in, not the library.
 5. **Two gait faults matter more than any library**: the first two sprint steps have no flight, and arms and legs do not cancel each other's turning when running. Neither needs outside code.
 
@@ -82,7 +82,7 @@ Error of each candidate against the jointed arm (RMS, share of the peak), at 240
 | **Hand alone, its three directions together** | **9-13%** | **5-9%** | **11-18%** | **only a rate beside `aside`, 3x3 solve** |
 | Hand, each direction alone | 9-13% | 34-46% | 11-18% | a rate |
 
-The hand-only spring suits this engine: it already stores exactly that offset (`Player.aside`). The three directions must be solved together.
+From these few cases the hand-only spring looked enough, as the engine already stores that offset (`Player.aside`). **The wider test in 3.8 shows it is not.**
 
 Published stiffness: the shoulder rises from about 45 N m/rad at rest, 2.8 times in adduction and 4.6 in abduction, at 16 N m, while its damping ratio stays the same ([Yahya 2022](https://doi.org/10.1109/TBME.2021.3138398)). The elbow at rest is about 8-13 ([Gomi & Osu 1998](https://www.jneurosci.org/content/18/21/8965)), and the moving arm is always underdamped ([Bennett 1992](https://doi.org/10.1007/BF02259118)). So a critically damped return, though simplest, is not what arms do.
 
@@ -158,9 +158,50 @@ Through the walk-run change the foot's sharpest acceleration (1,240-1,330 m/s²)
 - **Muscles.** MyoSuite's elbow has a stiffness of 4-5 N m/rad when slack, in line with people. Clenched, it reaches 50 at 90° but **minus 34 at 60°**, where it is unstable; people stiffen. It has no reflexes. Not usable as evidence for bracing.
 - **Contact on a light limb.** If a 2.3 kg limb took a trunk-stiff blow itself, today's law would throw it back at 2.1 times its speed at 120 Hz. At 240 Hz it rebounds at .21 against a true .11. The implicit form gives .14 and .10. Limbs do not carry momentum today, so this is a hazard ahead, not a present fault.
 
+### 3.8 Prototype of the limb spring
+
+[limb_spring.cpp](../benchmarks/physics_library/limb_spring.cpp), held against the same limb jointed in MuJoCo by [limb_spring.py](../benchmarks/physics_library/limb_spring.py). Arms and legs, five poses, three builds (1.70 m 62 kg, 1.80 m 76 kg, 1.92 m 95 kg), relaxed and braced, four directions, two sizes of blow. The limits, 15% throughout, were fixed before the first run. They are provisional engineering limits. **The reference is a simulator, so this checks the mathematics, not realism.** Hip and knee stiffness, and the arm swing's shape, are assumed.
+
+Three forms were tried:
+
+| Form | Struck while still | Struck in a running swing |
+|---|---|---|
+| The hand or foot alone on a spring | 90% of offsets pass, but 54% in a running pose; what the body receives is up to 52% of the blow out | not tried |
+| The joints, knowing only the pose | 99% pass | 44% passed on a first, partly faulty reference; on the corrected one a relaxed arm is typically 26% out |
+| **The joints, each bone as two points** | **99% pass** (identical to the form above) | **97% pass** |
+
+The last form in full. "Pass" is the share of cases within 15%:
+
+| | Still | Running arm swing, 1.4 a second | Sprinting, 2.2 a second |
+|---|---|---|---|
+| Offset: typical error, worst, pass | 4.5%, 18%, 99% | 6.5%, 25%, 97% | 7.8%, 21%, 97% |
+| Offset, relaxed / braced pass | 98% / 100% | 95% / 100% | 94% / 100% |
+| Push passed to the body, at 50 / 100 ms, pass | 99% / 99% | 99% / 93% | 99% / 89% |
+| Turn passed to the body, at 50 / 100 ms, pass | 100% / 99.5% | 92% / 88% | 89% / 86% |
+
+- **Not every case passes.** The misses are mostly relaxed limbs under the harder blow. The misses in turn are blows aimed almost through the shoulder, whose own turn is small. Against blow times arm length, a measure added after seeing them, 98-100% are within 15% and the worst is 19%.
+- **Relaxed and braced differ as they should.** 3 N s moves a relaxed hand 14.6 cm at most (median) and a braced one 7.4; the prototype gives 14.1 and 7.0.
+- **Heavier limbs move less**: 15.2, 14.6 and 14.0 cm for the three builds; the prototype gives 14.6, 14.1 and 13.5.
+- **Offsets over 20 cm do worse**: 71% pass (still). The pose is taken as the limb's shape however far it has been knocked.
+- **Momentum.** What the limb does not carry, the body has, so none can be lost. With the whole body in the air, its trunk's speed is typically 6% out and its turning 5%. A leg held aside is worst, 31%; at a hundredth of the blow that falls to 2%, so the size of the movement causes it, not the mathematics.
+- **Stability.** 3,000 random limbs, from a hundredth to twice the normal mass, stiffnesses 10 to 100,000 N m/rad, 30-960 Hz: energy never rose, and nothing went wild. By a rough estimate, two thirds of these would blow up if the spring were taken at the start of the tick. 12 limbs too weak to hold their own weight were refused. In a sprinting swing the energy of a relaxed arm's offset can double for a moment, as the swing itself works on it; after half a second at most 37% was left.
+- **Tick rate.** Against a very fine tick: 11% out at 60 Hz, 6% at 120, 3% at 240, 1.5% at 480.
+- **Repeatable** bit for bit on this machine.
+
+**Not tested**: contact itself. The engine pushes a limb aside by moving it, and gives it no impulse. How such a push becomes offsets and speeds of the joints is the open question for any production version.
+
 ## 4. Cost of 22 players
 
-Measured one at a time on one laptop (i5-1235U, Windows 11, .7 GB of memory free). Median ms a tick, 240 Hz; the budget is 4.17.
+**Correction.** The first timings, in the second table, let Windows choose the core. This laptop has fast and slow ones, and other programs were running. Held to one fast core, everything takes about a third of the time, and the engine is inside its budget, not over it. The proportions are much the same. Use this table (medians of two runs, ms a tick, 240 Hz, budget 4.17):
+
+| One fast core | Apart | Pressed in pairs |
+|---|---|---|
+| **Engine, whole tick** | **1.7-1.8** | **2.0-2.1** |
+| MuJoCo, 22 bodies | .32-.33 | .41-.62 |
+| Jolt, 1 thread | .47-.65 | .55-.57 |
+| **Limb spring prototype, all 88 limbs, limb mass included** | **.04-.06** | |
+
+The first timings, any core (i5-1235U, Windows 11, .7 GB of memory free). They still serve to compare the libraries with each other:
 
 | | Apart | Pressed in pairs | Same end twice |
 |---|---|---|---|
@@ -171,12 +212,10 @@ Measured one at a time on one laptop (i5-1235U, Windows 11, .7 GB of memory free
 | Rapier, ordinary joints | 1.0-1.6 | 1.0-1.6 | yes |
 | Rapier, reduced joints | 16-29 | 20-28 | yes |
 | RBDL, joint accelerations only | 2.3-2.4 | | yes |
-| **Implicit springs, 14 axes a player** | **.002** | | |
-| **The same, each arm solved together** | **.008** | | |
 
 - **Not like for like**: the engine's tick also does gait, balance, hands, sight and the ball. A ragdoll would be added on top, not instead.
-- This laptop is slow: the repository's reference job takes 8-11 ms here against 2.05 on the audit machine, where the documented tick is about 2.1-2.2 ms.
-- The springs' cost leaves out working out the arm's mass for its pose. Measure that in a prototype.
+- On one fast core this laptop agrees with the audit machine, whose documented tick is about 2.1-2.2 ms.
+- **The prototype costs 2.2-2.6% of the engine's tick**, a little over the 2% set beforehand. Two thirds of it is working out each limb's mass from its pose. It was timed in turn with the engine on one fast core, where the engine's tick took 1.7-2.5 ms; single runs ranged from 1.4 to 7.9%. That is with every limb of every player knocked at once, and in the air. Working out only the limbs that are off their pose would cost less (estimate, not timed).
 - Jolt was built with AVX2 and its cross-platform determinism option; only this machine was tested. RBDL was timed through Python, which overstates it.
 - `tools/checks/cost.py` is unreliable on Windows: its clock moves in 15.6 ms steps, and it crashed on `crowd 22 40`.
 
@@ -184,7 +223,7 @@ Measured one at a time on one laptop (i5-1235U, Windows 11, .7 GB of memory free
 
 | Mechanism | Verdict | Accuracy | Code | Regression risk |
 |---|---|---|---|---|
-| Relaxed and braced arms | **Borrow algorithm** | Error 26% to 9-13% when let go; first response to a blow | Replaces the exponential; a few more lines and one rate a limb | Medium: contact, hands, saved player row |
+| Relaxed and braced arms | **Borrow algorithm** (prototype: 3.8) | Within 15% of the reference in 97-99% of cases; today's rule has no response to a blow | More than first thought: about 60 lines, and joint offsets, speeds and the last pose kept for each limb in place of `aside` | Medium: contact, hands, saved player row |
 | Neck and head under a blow | **Borrow algorithm**, after the arms | New behaviour | Same function reused | Low-medium |
 | Trunk giving in a barge | Improve validation first | Model says a third too much early impulse | None yet | High: touches B4 and Seminati |
 | Trunk contact law | **Retain** | Steady at 240 Hz to 5% | None | None |
@@ -204,7 +243,7 @@ Determinism holds for the borrowed spring: it is plain arithmetic in a fixed ord
 
 Each is its own branch, with its own approval.
 
-1. **Pushed arms spring back by their own mass and tension.** In `swing_back`, replace the exponential for the hands with the implicit three-way spring, relaxed or braced from the existing tension. See it as: a knocked arm swings and settles, and a braced one barely moves. Accept if within 15% of the reference arm, all present contact tests hold, and the tick is under 2% slower.
+1. **Pushed arms spring back by their own mass and tension.** Carry the prototype's joint form into `swing_back` in place of the exponential, relaxed or braced from the existing tension. See it as: a knocked arm swings and settles, and a braced one barely moves. First settle how a contact's push becomes joint speeds. Do arms before legs, only limbs that are off their pose, and not while Phase 1A is changing the same player state. Accept if all present contact tests hold and the affected scene is under 3% slower.
 2. **Remove the repeated formula.** Let `Rod::along` call `along_bone`. Bit-identical results expected.
 3. **Find out why the first two steps have no flight.** Diagnosis only at first.
 4. **Compare arms and legs with Hamner's data**, then correct whichever is wrong.
@@ -227,17 +266,22 @@ Each is its own branch, with its own approval.
 - Several sources were read as abstracts or excerpts, not in full. Before any becomes a benchmark, read the original, as [RESEARCH_INDEX](RESEARCH_INDEX.md) requires. The neck data are from adolescents, and the fall data from young adults in a laboratory.
 - Tests run: `test_validation_tools` (17 pass) and `test_native` (all pass but `test_two_processes_may_build_at_once`). That one fails on Windows with "Access is denied", as the second process replaces a DLL the first has loaded. No production file differs from `Mainn`, so it is an existing fault. The other test modules were not run.
 - No new benchmark or tolerance is set here. Nothing above validates the reference body itself: only its neck and its passive fall were held against people.
+- The prototype's first moving-arm test had a faulty reference: its shoulder axes skewed as the arm swung, and the arm drifted by itself. Both were put right before the figures in 3.8, and the slow-swing case agrees with the still one.
+- The unit tests on GitHub fail on this branch exactly as on `Mainn`: the same 56 of 598.
 - Limbs struck by other limbs, falls onto others and long repeated contact were not tested against a library.
 
-## 8. Rules proposed for AGENTS.md
+## 8. Rules for AGENTS.md
 
-**Not applied.** For approval:
+Reviewed after the prototype, and put into [AGENTS.md](../AGENTS.md) as a commit of its own in this pull request. They take effect only if it is merged.
 
-> - Before writing new physics mathematics, look for an established formula and cite it in the code. Borrow the formula, not the library.
-> - An outside simulator is a reference, never evidence of realism. Compare with measured people first, and say which of its numbers are assumed.
-> - Outside libraries stay in `benchmarks/`. One may enter the game only with a 22-player timing on the target machine, a repeat-run determinism check, a licence check of code and assets, and approval.
-> - Any new spring or contact on a light part must be implicit, and shown to add no energy at 120 and 240 Hz.
-> - A contact change must report its peak force at 120, 240, 480 and 960 Hz.
+| First draft | Now | Why |
+|---|---|---|
+| Look for an established formula and cite it | Kept; adds the licence check, and saying why where none fits | It is the main rule |
+| A simulator is a reference, never evidence of realism | Kept | 3.7: two libraries' agreement says nothing about people |
+| | **New**: try a new solver in `benchmarks/` first, over the range the game will meet | 3.8: two forms passed the easy cases and failed the wider ones |
+| Libraries stay in `benchmarks/`; how one may enter the game | Kept, shorter | |
+| Springs on light parts "must be implicit" | Must add no energy of its own at 120 and 240 Hz | The result matters, not the method |
+| Report peak force at four tick rates | Only for a change to a contact law | Too heavy for every contact change |
 
 ## 9. Sources
 
