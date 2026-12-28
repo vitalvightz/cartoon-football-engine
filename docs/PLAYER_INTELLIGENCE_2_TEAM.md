@@ -5,16 +5,16 @@
 
 **Three different kinds of "done":**
 
-| | Design approved | Shown on the practice pitch (ninth version, 28 December 2026) | Proved with full bodies |
+| | Design approved | Shown on the practice pitch (tenth version, 28 December 2026) | Proved with full bodies |
 |---|---|---|---|
 | 2.1 Shape | yes | **partly:** without the ball within 2 to 3 m of real; with it 41 m wide, real 46 | no |
-| 2.2 Moving together | **open** | **partly:** slides, stays steady for ten minutes, neighbours cover a gap by themselves; **too few men goal side** (3.6, real 5.5) | no |
-| 2.3 Starting an attack | yes | **yes:** all four checks in or within the noise of the real range | no |
+| 2.2 Moving together | **open** | **partly:** slides, stays steady for ten minutes, neighbours cover a gap by themselves, men get back (5.1 goal side once 6 s have gone, real 5.5); **4.6 over all**, because the ball is lost too near home; they run back too eagerly | no |
+| 2.3 Starting an attack | yes | **partly:** three of four checks in or within the noise of the real range; gets over halfway too seldom (.13, real .24 to .45) | no |
 | 2.4 Moving it up | yes | **partly:** gets forward as often as real sides; loses it too often in the middle and rarely switches sides | no |
 | 2.5 Breaking them down | **open** | **partly:** into the box as often as real sides, but against 2 defenders where they have 4; a deep block is no harder to beat; making room for others shows no benefit | no |
-| 2.6 High, middle, deep | yes | **partly:** the line moves with the dial (35, 39, 42 m); the chances don't change | no |
+| 2.6 High, middle, deep | yes | **partly:** the line moves with the dial (31, 35, 39 m); the chances don't change | no |
 | 2.7 Just lost it | yes | **partly:** wins it back in 5 s as often as real sides; where everyone runs is wrong. Better players (85 against 65) win it back in 10.2 s against 12.1, not a sure difference. Styles not compared | no |
-| 2.8 Just won it | yes | **yes:** all five checks in or within the noise of the real range | no |
+| 2.8 Just won it | yes | **partly:** three of five checks in or within the noise; wins it with few men behind it too often, and breaks too seldom when it has many | no |
 
 Results: `practice/RESULTS.md`. The practice pitch: `practice/README.md`.
 
@@ -232,7 +232,7 @@ It is written: `practice/mind/`. The game's engine doesn't use it yet.
 ## Not proved yet
 
 - **Defending still gives away too much,** and the man on the ball is left too free (`practice/RESULTS.md`). Missing cover (3.1) was tested and is not the main cause.
-- **Too few defenders stay goal side,** 3.6 where real sides have 5.5. The likeliest reason for most of what is still wrong, not proved.
+- **4.6 defenders goal side where real sides have 5.5** (3.6 before the tenth version). Against the same real attacks ours have as many as real sides, so what is left comes from losing the ball near home: passes cut out close to the passer.
 - **Attacks are too narrow,** 41 m where seven real matches had 46, and a deep block isn't harder to beat.
 - **Anything with full bodies.** The circles are set against real players; the detailed body starts, stops and turns slower than those.
 - How big each weight is. Set by watching and by some of these numbers.

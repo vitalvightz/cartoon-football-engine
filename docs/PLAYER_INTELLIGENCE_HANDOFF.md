@@ -1,7 +1,7 @@
 # Player intelligence: carry on from here
 
 Written 28 December 2026 for a new chat. **What we are doing:** building how players think, in 12 layers, tried on a small separate pitch (`practice/`) before the real game gets it.
-**Where we are: layer 2, the whole team. Not finished.** The ninth version of the brain is the newest.
+**Where we are: layer 2, the whole team. Not finished.** The tenth version of the brain is the newest.
 
 ## Read, in this order
 
@@ -15,20 +15,15 @@ Written 28 December 2026 for a new chat. **What we are doing:** building how pla
 player brain map https://claude.ai/artifact/Dja3GqopCcvnS24Y1JbjBr. Update the first whenever the brain changes and the second whenever a piece's status changes, without being asked. Build the page with
 `python3 -m practice.play build OUT/index.html` (needs `ziglang`, version in `.github/workflows/sandbox.yml`).
 
-## Next: too few defenders get back
+## Next: the ball is lost too near home
 
-With the ball 20 to 45 m from their goal, ours have 3.6 defenders between ball and goal; real sides 5.5. It is probably behind most of what is still wrong (shots, goals, the last third). **Probably: not proved.** What is known:
+Defenders getting back is **solved** (tenth version): on the same real attacks ours have 5.1 men goal side, real sides 5.2. In whole matches it is still 4.6 against 5.5, because 63% of those moments come from balls lost 20 to 45 m from their own goal (real 41%).
+Real sides lose them 21 m on, past their own men; ours 10 m on, close to the passer (over 20 m: .16, real .47). Find out why first: does he not see the man who cuts it out, misjudge him, or have nobody free further up?
 
-- It got a little worse in the ninth version, as passing got better.
-- Six seconds and more after losing the ball it is still 3.7, so it is not only slowness to get back.
-- After losing it, the three nearest don't close in (they end 1.3 m further away after 2 s; real 3.3 to 4.4 m, probably because a real side that wins it moves it away from them) and the other seven run back 3.2 m in 4 s (real about 0). So they **do** run back;
-  the question is why the ball still ends up past them.
-- The nearest defender is goal side of the ball .51 of the time, real .81.
+Then, newly seen in the tenth version: after losing it the other seven run back 6.6 m in 4 s, real sides about 0. And real sides go by the ball and pitch for their places **with** the ball too, but that made ours run 18.5 km: how they stand with the ball needs looking at first.
 
-First find the cause with controlled tests: do they not know, not see the point (`lab.moment`: move one man goal side and ask what it is worth), think they can't get there, or choose something else? Then change the brain.
-
-Then the rest of layer 2: rarely switching sides (2.4), .06 against .11 to .22; not wide enough with the ball (2.1), 41 m against 46; height dial too weak (2.6); ball behind the defence valued too high (2.5), pictured .035 against .009 but only
-14 cases; offside 10.7 against 1.7; easy passes to free men cut out close to the passer.
+Then the rest of layer 2: rarely switching sides (2.4), .04 against .11 to .22; not wide enough with the ball (2.1), 41 m against 46; height dial too weak (2.6); ball behind the defence valued too high (2.5), pictured .035 against .009 but only
+14 cases; offside is nearly right now (2.6, real 1.7); too few passes over halfway from the back.
 
 ## Already tried, don't repeat
 
@@ -36,6 +31,7 @@ Then the rest of layer 2: rarely switching sides (2.4), .06 against .11 to .22; 
 - "He overrates being through on goal": **no.**
 - "Missing cover (3.1) is why defending is bad": tested, **not the main cause.** Covering a gap now works.
 - "He plays balls behind the line by bad luck": **no,** by his own sums it is his best choice .96 of the time.
+- "They don't see well enough to get back": **no.** With perfect sight 4.46 men, not 4.35.
 - "Better players win it back sooner" (2.7) can't be judged until layer 10: ratings for choosing are too weak.
 
 ## How the user wants it done
@@ -51,11 +47,11 @@ Then the rest of layer 2: rarely switching sides (2.4), .06 against .11 to .22; 
 ## Tools
 
 ```
-python3 -m unittest practice.test_practice        # 27 tests, 45 s
+python3 -m unittest practice.test_practice        # 28 tests, a minute; the classes can run side by side
 python3 -m practice.experiments moments           # layer 2 pieces one at a time beside real ranges, 1 minute
 python3 -m practice.experiments defending         # defending beside real matches
 python3 -m practice.compare c0cf981 .             # eighth version against now, 1 minute; --all for 120 runs, --cost for speed
 ```
 
 `c0cf981` is the eighth version. Run `compare --all` before believing a small difference, and **score the final code, not the one before the last tidy-up**: a change that only reorders sums still changes every match. The real matches aren't in the
-repo; `practice/convert.py` makes them again from the free download.
+repo; `practice/convert.py` makes them again from the free download (three minutes in all). **Playing real attacks back against our defenders** was the test that settled the last question: scratch work, not in the repo.

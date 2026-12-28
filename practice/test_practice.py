@@ -77,6 +77,16 @@ class KnowsWhoseBallItIs(unittest.TestCase):
                 if k>20 and h%11 and h>=0 and h//11!=t.who//11 and all(F[k-q].holder==h for q in range(6)): n+=1; loose+=t.holder<0
         self.assertGreater(n,200); self.assertLess(loose/n,.25)
 
+class GoesByTheBallWithoutIt(unittest.TestCase):
+    def test_late_mates_do_not_make_him_late(self):
+        """Universal: the same ball, the same man, and only his mates 15 m further up. Without the ball his own place must not move with them (it moved 6 m or more before the tenth version). Limit set before the first run.
+        His first thought only: after that the man on the ball has gone somewhere else, because the men in front of him stand elsewhere."""
+        def place(up,who):
+            line=[(20,10),(20,26),(20,42),(20,58),(30,14),(30,34),(30,54),(40,12),(40,34),(40,56)]; ours=[(5,34),*((x+up*(i!=who),y) for i,(x,y) in enumerate(line,1))]
+            theirs=[(100,34),(80,10),(80,26),(80,42),(80,58),(60,14),(50,34),(60,54),(45,8),(45,30),(45,60)]; T=lab.play(lab.side(level=75),lab.side(level=75),.8,3,lab.start([*ours,*theirs],(50,34),17))[1]
+            return next(t.place_x for t in T if t.who==who)
+        for who in (2,3,6,9): self.assertLess(abs(place(15,who)-place(0,who)),2,who)
+
 class CoversForAMate(unittest.TestCase):
     def test_the_gap_a_centre_back_leaves_is_partly_filled(self):
         """Universal, so only which way: nothing tells anyone to cover, yet the men either side of him close in. 22 m to about 13 in 32 runs; real sides about 12."""
