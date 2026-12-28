@@ -42,7 +42,7 @@ Status key: **Complete** = scoped implementation and evidence verified; **Partia
 | 4 | Attacking and defending | Partial; next |
 | 5 | Aerial football and set pieces | Partial; later |
 | 6 | Individual player capabilities / attribute calibration | Partial; integrate as needed in earlier phases |
-| 7 | Player and tactical intelligence | Partial; design/prototype first, full-engine integration later |
+| 7 | Player and tactical intelligence | Partial; design/prototype first, full-engine integration later. A new [order of work](PLAYER_INTELLIGENCE_ORDER.md) is proposed and waits for the user's yes |
 | 8 | Human behaviour and match realism | Partial; later |
 | 9 | Full-match calibration and optimisation | Partial tooling; final validation |
 | 10 | Game presentation | Partial analytics; later |

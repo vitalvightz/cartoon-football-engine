@@ -15,6 +15,10 @@ Written 28 December 2026 for a new chat. **What we are doing:** building how pla
 player brain map https://claude.ai/artifact/Dja3GqopCcvnS24Y1JbjBr. Update the first whenever the brain changes and the second whenever a piece's status changes, without being asked. Build the page with
 `python3 -m practice.play build OUT/index.html` (needs `ziglang`, version in `.github/workflows/sandbox.yml`).
 
+## First: the order
+
+The user asked on 28 December for the order of the layers to be thought through again. `PLAYER_INTELLIGENCE_ORDER.md` has the proposal. **No change to the brain before the user says yes.** If they do, start at its step 1; what follows here belongs to steps 2 and 5.
+
 ## Next: the ball is lost too near home
 
 Defenders getting back is **solved** (tenth version): on the same real attacks ours have 5.1 men goal side, real sides 5.2. In whole matches it is still 4.6 against 5.5, because 63% of those moments come from balls lost 20 to 45 m from their own goal (real 41%).

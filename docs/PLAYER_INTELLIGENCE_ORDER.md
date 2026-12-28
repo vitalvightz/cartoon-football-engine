@@ -1,0 +1,127 @@
+# In what order do we build the brain?
+
+**Proposed 28 December 2026. Not agreed yet: nothing in the brain changes until the user says yes.** Numbers are the pieces in `PLAYER_INTELLIGENCE_MAP.md`; none is renamed.
+
+## The short answer
+
+Stop finishing one layer at a time. Go from **what one player can do**, to **what he expects**, to **what he chooses**, to **two to four men**, to **the whole team**. Then positions, set pieces and personality.
+Layer 2 is not thrown away. It becomes the test we run after every step, and we come back to finish it at step 5.
+
+| Step | What | Pieces | Ratings checked with it |
+|---|---|---|---|
+| **1** | **Test tools and legs** | 9.1, 11.1 | Pace, acceleration, agility |
+| **2** | **Expecting** | 7.1, 7.2, 7.3, 8.5 | Anticipation |
+| **3** | **Choosing for himself** | 8.1, 8.2, 8.3, 8.6 | Decisions, positioning, off the ball, passing, finishing |
+| **4** | **Two to four men together** | 3.1, 3.2, 3.4, 3.5, 3.7, 8.4, 9.2 | Tackling, marking, teamwork |
+| **5** | **The whole team** | 1.1, 1.2, 1.6, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8 | None new |
+| **6** | **Harder reading and teamwork** | 3.3, 3.6, 6.4, 7.4, 9.3 | Anticipation again, flair |
+| **7** | **Positions and set pieces** | 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 5.1, 5.2, 5.3, 5.4, 5.5 | Keeping, crossing, heading |
+| **8** | **What makes players different** | 1.3, 1.4, 1.5, 8.7, 10.1, 10.2, 10.3, 10.4, 10.5 | All of them |
+| **9** | **The real game** | 9.4, 11.4, 12.3, 12.4 | – |
+
+6.1 to 6.3, 11.2, 11.3, 12.1 and 12.2 are not in a step: they are good enough to build on.
+
+## Why: what the tests say
+
+**1. Our best progress on layer 2 came from outside layer 2.** Holding a man up buys time (8.4), beaten men run back (7.2), being near a pass isn't cutting it out (7.3), late mates prove nothing (how he judges his own place). Each was a wrong belief in one head.
+Each was also **found** by watching the team. So we need both: build in the head, look for faults in the team.
+
+**2. He is wrong about balls in the air.** Real passes, struck again on our pitch from where everyone really stood:
+
+| | Came off in real life | Come off on our pitch | He expects |
+|---|---|---|---|
+| In the air (210) | .65 ±.07 | .57 ±.05 | **.18** ±.03 |
+| Along the ground (486) | .95 | .81 | .83 |
+
+Our column counts balls that ran out as lost; the real one leaves them out. Left out of ours too, it is about .66 in the air and .86 on the ground. So in the air **our pitch is right and his belief is wrong**.
+
+So he almost never plays one: 4 of 996 passes, real sides about 1 in 10. Long balls, switches of play, crosses, corners and headers all rest on this. Working on those first would be building on a wrong belief.
+Just raising the one number he uses for this isn't the cure: he played 37 of 929 in the air, and .30 came off.
+
+**3. The missing ground passes are not bad kicking.** From 272 of the same moments, passing 99 changed the share that come off by .00 ±.02, first touch 99 by .00, slower legs by -.01 ±.03. In 204 of them, about as many are met by nobody within 4 s (.10) as by an opponent (.08).
+That points at going to meet the ball (7.1, 8.5). It isn't proven yet.
+
+**4. Legs matter as much as eyes.** Everybody changed the same way, 80 runs of 2 minutes in two batches:
+
+| | Passes come off | Beaten | Tackles won |
+|---|---|---|---|
+| As it is | .72, .70 | 35, 38 | 27, 36 |
+| Sees everything | .81, .80 | 19, 18 | 21, 24 |
+| Acceleration 50, not 75 | .72, .72 | 16, 18 | 14, 16 |
+| Anticipation 40, not 75 | .69, .68 | 24, 41 | 34, 27 |
+| *Real* | *.78* | *13* | *26* |
+
+And the legs are off. From standing, a 75 runs 20 m in 3.11 s; the scale says 3.35, and 3.15 for a 99. From 50 to 95 is .73 s, the scale says .48. If we settle duels first and legs later, we do duels twice.
+
+**5. His guess of where men run is nearly as good as simple sums can make it.** 2.4 s ahead he is 2.5 m out; the best simple guess, fitted on four real matches and tried on the other three, 2.1 m. Worth doing, not worth weeks.
+
+## What is good enough, and what isn't
+
+A tick on the map means the design is agreed. This is about whether it **works**.
+
+| | Pieces | Which |
+|---|---|---|
+| **Good enough to build on** | 7 | 6.1, 6.2, 6.3, 11.2, 11.3, 12.1, 12.2 |
+| **Built, partly checked** | 19 | 1.1, 1.2, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 3.1, 7.1, 7.2, 7.3, 8.1, 8.2, 8.3, 10.1, 11.1 |
+| **Early version, not checked by itself** | 13 | 1.6, 3.4, 4.1, 6.4, 8.4, 8.5, 8.6, 8.7, 9.1, 9.2, 9.3, 10.3, 12.3 |
+| **Designed or noted, not built** | 6 | 1.3, 1.4, 1.5, 3.7, 7.4, 12.4 |
+| **Not started** | 22 | 3.2, 3.3, 3.5, 3.6, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 5.1, 5.2, 5.3, 5.4, 5.5, 9.4, 10.2, 10.4, 10.5, 11.4 |
+
+"Good enough to build on" is not "proven right". Nobody has measured how well real footballers know where everyone is, so how much ours take in (6.1) rests on a guess. More work can't fix that without new data.
+
+## What needs what
+
+- **Legs → expecting.** "Can I get there?" is only right if it fits what his legs do.
+- **Expecting → choosing.** A choice is worth its gain times its chance. A wrong chance gives a wrong choice, however clever he is.
+- **Choosing → small groups.** Pressing is only wise if a mate can cover, and covering only makes sense if somebody presses. So 8.4 and 3.1 must be built **together**.
+- **Small groups → whole team → positions.** A position says what a man values. It needs something that already works to change.
+- **It also runs backwards.** Only a real situation shows whether a belief is right. So every step is tested in small scenes **and** in whole-team play.
+
+## Where building too early means doing it twice
+
+| Not yet | Because |
+|---|---|
+| Width (2.1), switching sides (2.4), crosses, corners (5.3) | He thinks balls in the air fail |
+| Tackling, line height, counter-attacks (2.6, 2.8) | Legs decide them, and the legs are off |
+| Nine positions (4) | Each would be tuned round today's faults |
+| Habits, confidence, temper (10) | They hide faults: we couldn't tell a bad brain from a moody one |
+| Joining the detailed body (9.4, 12.3) | Two moving targets at once |
+
+## Ratings: with their piece, then all together
+
+Until now all ratings waited for layer 10. Better in two parts:
+1. **With its piece:** does it do one job, once, the right way, about the right size **alone**? A piece isn't finished until its rating is.
+2. **At step 8:** do they still work when they are all different?
+
+Whole-team tests keep everyone at 75, so a rating can't hide a fault in the thinking.
+
+## Where I don't agree with the idea of foundations first
+
+- **The mind isn't like the body.** A leg can be tested alone against a stopwatch. A judgement can't: it is right or wrong only in a situation. So "all foundations first" would give us parts nobody can check.
+- **Better eyes don't fix everything.** With perfect sight, passing gets better, but the men who get back hardly change: 4.46 against 4.35 on the same real attacks, real 5.16.
+- **Matching the physical side doesn't mean perfecting it.** We need legs that are right, not the detailed body.
+
+## How we know a step is done
+
+1. What should happen in real football is written down **before** we measure.
+2. Its own small scenes pass, and its ratings do their one job.
+3. Same seeds: layer 2 gets no worse, and no more than 10% slower.
+4. What is left is written down by piece. After about 40 minutes stuck on one thing, we stop and talk.
+5. The user says yes to the next step.
+
+**This replaces** two older rules, if agreed: "finish layer 2 before layer 3" and "ratings wait for layer 10". It keeps "build only the smallest piece another one needs".
+
+**One thing needs a decision at step 1:** the pitch copies the game's running, and a test makes sure it does. Matching real players means the practice pitch would run differently from today's game. The game itself isn't touched.
+
+## Research behind it
+
+- **Check a simulation of many deciding agents at several levels at once**, not only the total: Grimm and others 2005, 10.1126/science.1116681 (abstract read).
+- **Test skills in situations like the real one:** Pinder and others 2011, 10.1123/jsep.33.1.146 (abstract read).
+- **Skilled players use different clues near and far from the ball**, so reading play can't be checked by one test: Roca and others 2013, 10.1123/jsep.35.2.144 (abstract read).
+
+They support the way of working. The order itself rests on our own tests and judgement.
+
+## How sure is this
+
+The passes were **chosen** by real players, so they are easier than average: read across a row, not as pass completion in matches. Everyone was placed as he stood and the pass struck at once. Running directions are real; which way each man faced is a guess.
+Goals and offsides swing too much between batches to use. Status letters are a judgement from the code, tests and results, not a score. The scripts are on branch `claude/replay-tools`.

@@ -1,6 +1,9 @@
 # Player intelligence: the map
 
-The full list of what has to be designed, biggest to smallest. We finish one layer completely, tick it, then start the next.
+The full list of what has to be designed, biggest to smallest.
+
+> **A new order is proposed (28 December 2026) and waits for the user's yes:** `PLAYER_INTELLIGENCE_ORDER.md`. It also says how well each of the 67 pieces works. Until then we finish one layer completely, tick it, then start the next.
+
 If a later layer shows an earlier one is wrong, it is unticked and fixed. No change to the game's engine happens here.
 
 **A tick means the design is agreed.** It doesn't mean it works yet. `practice/` tries the thinking out with simple bodies, and only the full engine can prove it.
