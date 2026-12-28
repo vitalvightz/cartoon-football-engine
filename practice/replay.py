@@ -8,7 +8,7 @@ import ctypes as C, sys, numpy as np
 from practice import lab, real
 HZ=5; F=C.c_float; D=C.c_double; P=C.c_void_p
 def lib():
-    L=lab.lib(); L.pitch_strike.argtypes=[P,C.c_int,C.c_int,D,D,C.c_bool,P]; L.pitch_track.argtypes=[P,P,C.c_int,P]; L.moment_ways.argtypes=[P,C.c_int,F,F,F,P]; return L
+    L=lab.lib(); L.pitch_strike.argtypes=[P,C.c_int,C.c_int,D,D,C.c_bool,P]; L.pitch_track.argtypes=[P,P,C.c_int,P,P,C.c_int]; L.moment_ways.argtypes=[P,C.c_int,F,F,F,P]; return L
 def eleven(Q,i): k=np.where(np.isfinite(Q[i,:,0]))[0]; return k if len(k)==11 and k[0]==0 else None       # the keeper is first
 def matches(folder):
     """Each half seen from each side, that side attacking x = 105."""
@@ -67,10 +67,10 @@ def attacks(folder,most=14):
             has=np.array([list(k[1]).index(x) if x in k[1] else -1 for x in his[a:e]]); hit=np.r_[0,np.linalg.norm(np.diff(vb[a:e],axis=0),axis=1)]>3; hit|=np.r_[False,np.diff(has)!=0]
             out.append((Q[a:e,0][:,o],Q[a:e,1][:,k[1]],b[a:e],has,hit,np.nan_to_num((Q[a+1,0,o]-Q[a-1,0,o])*HZ/2)))
     return out
-def defend(q,seed=1,ratings={},weights={},**switches):
-    """Where our eleven were, five times a second: (n,11,2)."""
+def defend(q,seed=1,ratings={},weights={},only=None,**switches):
+    """Where our eleven were, five times a second: (n,11,2). only: one of ours by number, among the ten real mates of the man he stands in for."""
     us,them,b,has,hit,v=q; n=len(b); t=np.c_[them.reshape(n,22),b,has,hit].astype(np.float32).copy(order='C'); a=dict(level=75,formation='4-3-3',**ratings); v=np.r_[v,np.zeros((11,2))].astype(np.float64).copy(order='C')
-    r=lab.Run(lab.side(**a),lab.side(**a),seed,lab.start([tuple(map(float,p)) for p in np.r_[us[0],them[0]].clip([0,0],[105,68])],tuple(map(float,b[0,:2]))),weights,(),False,**switches); r._lib(); lib().pitch_track(r.w,t.ctypes.data,n,v.ctypes.data)
+    r=lab.Run(lab.side(**a),lab.side(**a),seed,lab.start([tuple(map(float,p)) for p in np.r_[us[0],them[0]].clip([0,0],[105,68])],tuple(map(float,b[0,:2]))),weights,(),False,**switches); r._lib(); m=us.reshape(n,22).astype(np.float32).copy(order='C'); lib().pitch_track(r.w,t.ctypes.data,n,v.ctypes.data,None if only is None else m.ctypes.data,only or 0)
     f=np.frombuffer(r.go((n-1)/HZ+.05).told()[0],dtype=lab.Frame)[::2]; return np.stack([f['x'][:n,:11],f['y'][:n,:11]],-1)
 def show_attacks(folder):
     K=attacks(folder); O=lab.many([(defend,q,7+i) for i,q in enumerate(K)]); print(f'{len(K)} attacks. Men goal side, ball 20 to 45 m out:'); A=[]

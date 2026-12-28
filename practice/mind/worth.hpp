@@ -8,6 +8,7 @@ struct Taste { float loss, waits; };        // how much losing the ball matters 
 float danger(float x, float y);             // chance a move from here ends in a goal, whoever is about
 float shot(const Scene&, float x, float y, float finishing, float hurried, float* aim = nullptr);     // chance of scoring
 float offside_line(const Scene&);            // past this x a man of the side with the ball is offside
+float in_his_way(float x, float y, float vx, float vy, float unsure, float px, float py, float goal);     // the chance that somebody is in front of the man with the ball at (px, py), between him and the goal at x = goal
 Scene other_side(const Scene&);             // the same moment from the other end; the holder is lost
 
 struct Undo;

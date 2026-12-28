@@ -6,7 +6,7 @@
 #include <functional>
 
 namespace mind {
-constexpr float AHEAD[2] = {.9f, 2.4f};     // s: the two moments he imagines
+constexpr float AHEAD[2] = {.9f, 1.6f};     // s: the two moments he imagines. No further than a man usually keeps the ball (1.6 s in our seven real matches; 1.2 s under control in 60 others, Link & Hoernig 2017, 10.1371/journal.pone.0179953): at 2.4 s it had mostly gone, so closing a man down never looked worth the run
 constexpr float SOON = 1.5f;                 // s: how far ahead he puts himself for (estimate: about as long as moving 5 m takes)
 constexpr float KEEPS_IT = 1.8f;             // s: how long a man keeps the ball. Measured in real matches: .61 still have it after 1 s, .25 after 2.4 s (practice/real.py)
 constexpr float GUARDS = 10;                // m: about how far apart men stand who share the space between them (lines 10.2 m apart, Forcher et al. 2023)
@@ -20,6 +20,9 @@ constexpr float GEARS[4] = {.17f, .35f, .6f, 1};      // a walk, a jog, a run, a
 constexpr float TACKLED = .36f;             // the chance of losing it to whoever is likeliest to be there in time while he runs with it: men hold off more than they dive in, and only one goes. 4,218 real runs of 1.4 s, fitted to four matches; on the other three it is out by .27, not .40 as when each of them was to win it .55 of the time
 constexpr float DROPS = .5f;                // m/s^2: and how far men in front of the ball drop off as it comes at them, up to the same share of the ground it would make on them. Fitted on 60,000 men in front of a real one running with it, in four matches; over 69,000 in the three kept aside he is 1.9 m out after 2.4 s, not 2.6, and it holds for a pass as well
 constexpr float COMES = 2;                  // m/s: how much faster the nearest man may come than he is coming now (estimate)
+// A man with the ball doesn't carry on as he is: with nobody in front of him he comes on. How much further towards the goal he gets than he was heading, by the square of the time, over 6,154 moments of
+// seven real matches: .4 m in .8 s, 1.1 in 1.4, 3 in 2.4, at any speed, and nothing with somebody in front. Fitted to four; on the other three it takes a fifth off how far out he is. Not near the goal, where he looks for a shot.
+constexpr float COMES_ON = .55f;            // m/s^2
 constexpr float AHEAD_OF_HIM = 1;            // m: how far in front of him the ball is when he runs with it
 constexpr float LEFT_BEHIND = 4;             // m: how far a man who has gone past gets while the one he beat stops and turns (estimate: over half a second lost, at 20 to 25 km/h). He is no longer pressing anybody
 constexpr float NEAR = 12;                  // m: how far off someone can be and still have a part in what happens next (estimate: about 2 s of running)
@@ -307,8 +310,15 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
     im.taste[1].loss = .4f+1.2f*g.press+(m.side_on_ball < 0 ? 2*g.on_loss*fresh : 0);      // what winning it there is worth to us
     im.worth_it[0] = p_without > .12f; im.worth_it[1] = p_without < .88f;
     int ours = mine ? m.holder : n.mate, theirs = m.holder >= SIDE ? m.holder : n.theirs;
+    // Where the man with the ball will be, if I leave him to it: see COMES_ON.
+    const int has = m.holder; float comes_on = 0; Point home{0, 0}; if (has != NOBODY && has%SIDE && !m.sees.restart && m.sees.in_hands == NOBODY) {
+        const float goal = has < SIDE ? LONG : 0, to = far(n.x[has], n.y[has], goal, MIDDLE)+.1f; float open = 1;
+        for (int i = (has < SIDE ? SIDE : 0)+1, end = i+SIDE-1; i < end; i++) if (i != s.me && m.sees.playing[i]) open *= 1-in_his_way(n.x[i], n.y[i], n.vx[i], n.vy[i], n.doubt[i], n.x[has], n.y[has], goal);
+        comes_on = COMES_ON*open*clamp((to-20)/10, 0, 1); home = {(goal-n.x[has])/to, (MIDDLE-n.y[has])/to};
+    }
+    auto gets_to = [&](int who, float t) { const float on = carries(t), more = who == has ? comes_on*t*t : 0; return Point{n.x[who]+n.vx[who]*on+home.x*more, n.y[who]+n.vy[who]*on+home.y*more}; };
     for (int h = 0; h < 2; h++) {
-        auto spot = [&](int who, Point met) { if (loose) return met; float on = carries(AHEAD[h]); return Point{clamp(n.x[who]+n.vx[who]*on, 0, LONG), clamp(n.y[who]+n.vy[who]*on, 0, WIDE)}; };
+        auto spot = [&](int who, Point met) { if (loose) return met; const Point p = gets_to(who, AHEAD[h]); return Point{clamp(p.x, 0, LONG), clamp(p.y, 0, WIDE)}; };
         if (im.worth_it[0]) im.at[0][h].imagine(moment(m, n, s.me, AHEAD[h], ours, spot(ours, n.his), loose ? n.t_mates : 0), im.taste[0]);
         if (im.worth_it[1]) im.at[1][h].imagine(moment(m, n, s.me, AHEAD[h], theirs, spot(theirs, n.him), loose ? n.t_them : 0), im.taste[1]);
     }
@@ -355,7 +365,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
             float bx = m.sees.ball_x, by = m.sees.ball_y, hx = n.x[m.holder], hy = n.y[m.holder];
             for (float front : {2.f, 0.f}) {        // between him and the goal, or right at him: where I can be there by the time he is, if he keeps going
                 float x = hx, y = hy; for (float t = 0; t < 4; t += .25f) {
-                    float on = carries(t); x = hx+n.vx[m.holder]*on; y = hy+n.vy[m.holder]*on; float d = std::max(1.f, far(x, y, 0, MIDDLE)); x -= x/d*front; y += (MIDDLE-y)/d*front;
+                    const Point p = gets_to(m.holder, t); const float d = std::max(1.f, far(p.x, p.y, 0, MIDDLE)); x = p.x-p.x/d*front; y = p.y+(MIDDLE-p.y)/d*front;
                     if (soon(s.x, s.y, s.vx, s.vy, x, y, s.legs.top, s.legs.accel) < t+.1f) break;
                 }
                 o[k++] = go(x, y, 1);
