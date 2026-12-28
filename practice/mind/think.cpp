@@ -3,6 +3,7 @@
 #include "sight.hpp"
 #include "worth.hpp"
 #include <algorithm>
+#include <functional>
 
 namespace mind {
 constexpr float AHEAD[2] = {.9f, 2.4f};     // s: the two moments he imagines
@@ -389,6 +390,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
     m.doing = best;
 }
 
+constexpr int THINKS_THROUGH = 8;      // passes. Experienced players think of few, the good ones first (Johnson & Raab 2003, 10.1016/s0749-5978(03)00027-x)
 static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float now, Notes* notes) {
     const GamePlan& g = team.plan; const Ratings& r = s.rated; float fresh = std::exp(-(now-m.turned_over_at)/4), later = W.later*2*g.tempo;
     const Taste taste{(1.6f-1.2f*g.directness)*(1+fresh*(.6f-1.2f*g.on_win)), 0}; float bx = m.sees.ball_x, by = m.sees.ball_y;
@@ -397,16 +399,27 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     for (int w = 0; w < Moment::CARRY; w++) chance[w] *= is_there(n.doubt[w/Moment::EACH]);
     Option o[64]; float ends[64]; int k = 0;       // ends: s until each has come off
     auto add = [&](Kind kind, int who, float x, float y, float likely, float gain, float end = 0) { ends[k] = end; o[k++] = {kind, int8_t(who), x, y, likely, gain, gain, 0, 0}; };
-    auto then = [&](float takes, int who, float x, float y, float vx, float vy) {     // how it looks once that has come off
+    const float as_it_is = a.worth();
+    auto then = [&](float takes, int who, float x, float y, float vx, float vy) {     // how it looks once that has come off, so far as he can tell
         Scene c = moment(m, n, s.me, takes, who, {x, y}, takes);       // whoever has it then has it by this very choice: a mate has only just got it, and he himself kept it because he meant to. Losing it on the way is counted apart
-        c.safe = false; c.vx[who] = vx; c.vy[who] = vy; b.imagine(c, taste); return b.worth()*std::exp(-later*takes);
+        c.safe = false; c.vx[who] = vx; c.vy[who] = vy; b.imagine(c, taste); const float sure = trust(takes); return (sure*b.worth()+(1-sure)*as_it_is)*std::exp(-later*takes);
     };
+    // And how it looks if it doesn't: whichever of them gets it, where he would get it, seen as he will see it. Hurried, with men to beat and mates to find, just as we would be. Taking him for a man
+    // with the ball and all his time made losing it look four times as dear as it was over 700 real ones (.0090 beside .0023); this look says .0028.
+    auto lost = [&](float takes, int who, float x, float y) { b.imagine(moment(m, n, s.me, takes, SIDE+who, {x, y}, takes), Taste{1, 0}); return taste.loss*b.worth(); };
+    int onto = 1; for (int i = 1; i < SIDE; i++) if (a.near[i] < a.near[onto]) onto = i;
+    const float tackled = still ? harm[Moment::HERE] : lost(.7f, onto, bx, by);
+    auto cut_out = [&](int w) { int who = 0; for (int i = 1; i < SIDE; i++) if (a.stops[i][w] < a.stops[who][w]) who = i; Point at; float when; a.meets(who, w, at, when); return lost(when, who, at.x, at.y); };
     auto keeps = [&](float t) {                              // the chance nobody has it off him while he stands on it, or gets himself round, for so long
         float worst = 0; for (int i = SIDE; i < ALL; i++) worst = std::max(worst, likely(t-NOTICE-soon(a.s.x[i], a.s.y[i], a.s.vx[i], a.s.vy[i], bx, by, ORDINARY.top, ORDINARY.accel))); return 1-TACKLED*worst;
     };
     int ways[Moment::CARRY];
-    for (int w = 0; w < Moment::CARRY; w++) if (a.on[w] && chance[w] > .08f) {
-        int j = w/Moment::EACH; const float turn = a.round_to(a.tx[w], a.ty[w]), free = turn > 0 ? keeps(turn) : 1; ways[k] = w; add(a.loft[w] > 0 ? Kind::cross : Kind::pass, j, a.tx[w], a.ty[w], free*chance[w], free*(chance[w]*then(a.there[w], j, a.tx[w], a.ty[w], a.s.vx[j]*.5f, a.s.vy[j]*.5f)-(1-chance[w])*harm[w])-(1-free)*harm[Moment::HERE], a.there[w]);
+    // At a glance about thirty passes are on. He thinks through the few that look best, and the one he had in mind: of 1,800 real moments the choice is the same in 98 of 100 as if he had thought them all through.
+    float glance[Moment::CARRY], ranked[Moment::CARRY]; int on = 0;
+    for (int w = 0; w < Moment::CARRY; w++) if (a.on[w] && chance[w] > .08f) ranked[on++] = glance[w] = chance[w]*good[w]-(1-chance[w])*harm[w];
+    std::sort(ranked, ranked+on, std::greater<float>()); const float enough = on > THINKS_THROUGH ? ranked[THINKS_THROUGH-1] : -1e9f;
+    for (int w = 0; w < Moment::CARRY; w++) if (a.on[w] && chance[w] > .08f && (glance[w] >= enough || m.had_it && w/Moment::EACH == m.doing.who)) {
+        int j = w/Moment::EACH; const float turn = a.round_to(a.tx[w], a.ty[w]), free = turn > 0 ? keeps(turn) : 1; ways[k] = w; add(a.loft[w] > 0 ? Kind::cross : Kind::pass, j, a.tx[w], a.ty[w], free*chance[w], free*(chance[w]*then(a.there[w], j, a.tx[w], a.ty[w], a.s.vx[j]*.5f, a.s.vy[j]*.5f)-(1-chance[w])*cut_out(w))-(1-free)*tackled, a.there[w]);
     }
     if (!still) {
         for (int w = 0; w < 16; w++) {                      // run with it
@@ -418,15 +431,15 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
             // A ball run with needs room to be stopped in: he can see how near the line is.
             float room = std::min(c > .01f ? (LONG-tx)/c : c < -.01f ? -tx/c : 99.f, d > .01f ? (WIDE-ty)/d : d < -.01f ? -ty/d : 99.f), fast = std::min(s.legs.top*(.72f+.2f*r.dribbling), std::sqrt(std::max(0.f, s.vx*c+s.vy*d)*std::max(0.f, s.vx*c+s.vy*d)+2*s.legs.accel*away));
             free *= likely((room-AHEAD_OF_HIM-fast*fast/(2*s.legs.brake))/fast);
-            float v = then(takes, s.me, tx, ty, 5*c, 5*d); add(Kind::carry, s.me, tx, ty, free, free*v-(1-free)*harm[Moment::HERE], takes);
+            float v = then(takes, s.me, tx, ty, 5*c, 5*d); add(Kind::carry, s.me, tx, ty, free, free*v-(1-free)*tackled, takes);
         }
     }
     float aim, score = shot(a.s, bx, by, r.finishing, hurry, &aim);
-    if (score > .015f && !(still && bx < 70)) { const float turn = a.round_to(LONG, aim), free = turn > 0 ? keeps(turn) : 1; add(Kind::shoot, NOBODY, LONG, aim, free*score, free*(score-(1-score)*taste.loss*.006f)-(1-free)*harm[Moment::HERE]); }
+    if (score > .015f && !(still && bx < 70)) { const float turn = a.round_to(LONG, aim), free = turn > 0 ? keeps(turn) : 1; add(Kind::shoot, NOBODY, LONG, aim, free*score, free*(score-(1-score)*taste.loss*.006f)-(1-free)*tackled); }
     if (!still && k) {                                      // or wait: what it is worth is the best he could do next, better or worse by how things will have changed
         float best = -1; for (int i = 0; i < k; i++) best = std::max(best, o[i].gain);
         const float free = keeps(.7f), pace = std::sqrt(s.vx*s.vx+s.vy*s.vy)+1e-6f, left = std::max(0.f, pace-TURNS_WITH_IT*.7f), on = (pace*pace-left*left)/(2*TURNS_WITH_IT)/pace;      // a man on the run can't stop dead: he, and the ball, go on for as long as that takes
-        const float wx = clamp(bx+s.vx*on, 1, 104), wy = clamp(by+s.vy*on, 1, 67); float v = (best+then(.7f, s.me, wx, wy, s.vx*left/pace, s.vy*left/pace)*std::exp(later*.7f)-a.worth())*std::exp(-later*.7f); add(Kind::carry, s.me, wx, wy, free, free*v-(1-free)*harm[Moment::HERE], .7f);
+        const float wx = clamp(bx+s.vx*on, 1, 104), wy = clamp(by+s.vy*on, 1, 67); float v = (best+then(.7f, s.me, wx, wy, s.vx*left/pace, s.vy*left/pace)*std::exp(later*.7f)-as_it_is)*std::exp(-later*.7f); add(Kind::carry, s.me, wx, wy, free, free*v-(1-free)*tackled, .7f);
     }
     if (!k) add(Kind::cross, NOBODY, clamp(bx+40, 0, 100), by < MIDDLE ? 6 : 62, 0, 0);       // nothing on: get rid of it
     int current = -1; float near = 4;                       // what he already had in mind

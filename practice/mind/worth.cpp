@@ -131,6 +131,10 @@ void Moment::opponent(int i, int from, int to) {
     if (i) for (int w = from; w < to; w++) be[w] = spare(x, y, tx[w], ty[w], LONG, 1), ho[w] = in_front(x, y, vx, vy, tx[w], ty[w], LONG, w == HERE ? 0 : there[w], sure);
     else for (int w = from; w < to; w++) be[w] = -99, ho[w] = 0;
 }
+void Moment::meets(int i, int w, Point& at, float& when) const {
+    at = {tx[w], ty[w]}; when = std::max(takes[w], room[i][w]); if (loft[w] > 0) return; float best = there[w]-room[i][w]; const int g = w/EACH*2+w%EACH%2;
+    for (int q = 0; q < STEPS; q++) { float e = this->when[q][g]-soon(s.x[SIDE+i], s.y[SIDE+i], s.vx[SIDE+i], s.vy[SIDE+i], px[q][g], py[q][g], ORDINARY.top, ORDINARY.accel); if (e > best) best = e, at = {px[q][g], py[q][g]}, when = this->when[q][g]; }
+}
 void Moment::covers(int i, int from, int to) {
     const float sure = call(s.unsure[i]);
     if (i) for (int w = from; w < to; w++) back[i][w] = spare(s.x[i], s.y[i], tx[w], ty[w], 0, -1), held_back[i][w] = in_front(s.x[i], s.y[i], s.vx[i], s.vy[i], tx[w], ty[w], 0, 0, sure);

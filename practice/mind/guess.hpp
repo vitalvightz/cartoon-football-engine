@@ -15,6 +15,10 @@ constexpr float TIMING = .15f;      // s out for each second ahead
 // Nor can he see a moment that hasn't happened: how far out his picture of a man is, each way, squared, over 2,000 to 3,700 real moments at each of seven times from .6 to 4 s ahead (.5 m^2 at 1 s,
 // 3.4 at 2, 12 at 3.2; the same in the matches kept aside). So a prize a long way off is a less certain one, whatever kind of ball gets it there.
 inline float strays_by(float ahead) { return .6f*ahead*ahead*std::sqrt(ahead); }     // m^2
+// And the less of a picture is left, the more he goes by how things stand now, as people do with any guess (Koerding & Wolpert 2004, 10.1038/nature02169). With HALF of that blur the two deserve the same. Over
+// 2,400 real passes that came off, set on four matches: what they were worth 2 s later is .0059 out in the three kept aside, against .0070 for the picture alone.
+constexpr float HALF = 2;           // m^2
+inline float trust(float ahead) { return HALF/(HALF+strays_by(ahead)); }
 constexpr float GOES = 2;           // m^2/s^3: how fast doubt about a moving ball grows
 inline float out_by(float ahead, float place) { return std::sqrt(UNSURE*UNSURE+TIMING*TIMING*ahead*ahead+place/(RUNS*RUNS)); }     // s. place: how unsure he is of where, m^2
 inline float likely(float ahead, float out) { return 1/(1+std::exp(-clamp(ahead/out, -30, 30))); }
