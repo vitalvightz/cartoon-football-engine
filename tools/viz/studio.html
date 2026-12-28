@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Football Physics Sandbox — Engine Laboratory</title>
 <style>
 :root {
@@ -62,9 +62,10 @@ input[type="range"] {
 /* App Shell */
 #appShell {
   display: flex; flex-direction: column;
-  width: 100vw; height: 100vh; background: var(--bg-0);
+  width: 100%; height: 100vh; height: 100dvh; background: var(--bg-0);
+  overflow: hidden;
 }
-#appShell:fullscreen { width: 100vw; height: 100vh; }
+#appShell:fullscreen { width: 100vw; height: 100vh; height: 100dvh; }
 
 /* Top Bar */
 .topbar {
@@ -177,7 +178,7 @@ details.sec:not([open]) > summary::after { content: "▸"; }
   flex: 1; min-width: 0; height: 100%; position: relative; overflow: hidden;
 }
 .view-pane + .view-pane { border-left: 2px solid var(--border-hi); }
-.view-pane canvas { display: block; width: 100%; height: 100%; outline: none; }
+.view-pane canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
 .pane-tag {
   position: absolute; bottom: 10px; left: 10px;
   background: rgba(12, 16, 23, 0.85); border: 1px solid var(--border);
@@ -212,7 +213,7 @@ details.sec:not([open]) > summary::after { content: "▸"; }
   z-index: 15; background: rgba(19, 25, 35, 0.95);
   border: 1px solid var(--accent-hi); border-radius: 9px;
   padding: 8px 14px; display: flex; align-items: center; gap: 12px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.45); min-width: 320px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.45); min-width: 0; width: min(360px, calc(100% - 20px));
 }
 .progress-toast[hidden] { display: none !important; }
 .pbar-wrap { flex: 1; display: flex; flex-direction: column; gap: 4px; }
@@ -261,9 +262,220 @@ details.sec:not([open]) > summary::after { content: "▸"; }
   background: var(--bg-2); padding: 5px 7px; border-radius: 6px; font-size: 11.5px;
 }
 
+/* Mobile Drawer Chrome (hidden on desktop) */
+.drawer-header { display: none; }
+.drawer-backdrop { display: none; }
+.btn-short { display: none; }
+
 @media (max-width: 1180px) {
   .side-panel.left { width: 330px; }
   .side-panel.right { width: 335px; }
+}
+
+@media (max-width: 900px) {
+  .btn-full { display: none; }
+  .btn-short { display: inline; }
+
+  /* Compact single-row top bar with safe-area padding */
+  .topbar {
+    height: auto;
+    min-height: 44px;
+    gap: 5px;
+    padding: max(5px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 5px max(8px, env(safe-area-inset-left));
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .topbar::-webkit-scrollbar { display: none; }
+  .topbar button {
+    min-height: 36px;
+    padding: 5px 8px;
+    font-size: 12.5px;
+  }
+  .brand { gap: 4px; font-size: 13px; flex-shrink: 0; }
+  .brand .badge, .status-inline { display: none; }
+  .topbar-spacer { flex: 1; min-width: 2px; }
+
+  /* Full-screen viewport priority: drawers float above .viewport-area */
+  .workspace { overflow: hidden; }
+  .drawer-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 8, 13, 0.52);
+    z-index: 35;
+    opacity: 1;
+    transition: opacity 0.16s ease;
+  }
+  .drawer-backdrop[hidden] { display: none !important; }
+
+  .side-panel {
+    position: absolute;
+    z-index: 40;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.62);
+  }
+  .drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: 10px 12px 9px;
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--border);
+    font-weight: 700;
+    font-size: 13.5px;
+    flex-shrink: 0;
+  }
+  .drawer-header::before {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 34px;
+    height: 3px;
+    border-radius: 99px;
+    background: var(--border-hi);
+  }
+  .drawer-close {
+    min-height: 32px;
+    min-width: 32px;
+    padding: 2px 9px;
+    font-size: 14px;
+    line-height: 1;
+  }
+
+  /* Touch-friendly controls & prevent iOS Safari zoom-on-focus */
+  .side-panel select,
+  .side-panel input[type="number"],
+  .side-panel input[type="text"],
+  .side-panel input[type="search"] {
+    font-size: 16px;
+    min-height: 36px;
+    padding: 6px 8px;
+  }
+  .side-panel button { min-height: 36px; }
+  .side-panel input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; }
+  .field-row {
+    grid-template-columns: minmax(90px, 1.05fr) minmax(70px, 1.15fr) 68px;
+  }
+  .field-row input[type="number"] { width: 68px; }
+  .sec-body { padding: 10px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); }
+
+  /* Single-row horizontally scrollable camera & overlay bar */
+  .hud-cam {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 4px max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left));
+    gap: 5px;
+  }
+  .hud-cam::-webkit-scrollbar { display: none; }
+  .hud-box { flex-shrink: 0; }
+  .hud-box button, .hud-box select { height: 28px; padding: 2px 7px; font-size: 12px; }
+
+  /* Compact non-intrusive live HUD */
+  .hud-live {
+    top: 6px;
+    left: 6px;
+    padding: 4px 8px;
+    font-size: 10.5px;
+    line-height: 1.35;
+    max-width: calc(100% - 12px);
+    border-radius: 6px;
+  }
+
+  /* Bottom Playback Bar */
+  .playback-bar {
+    gap: 5px;
+    padding: 6px max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
+  .playback-bar button {
+    min-height: 36px;
+    padding: 4px 9px;
+    font-size: 12.5px;
+  }
+  #speedBtns {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #speedBtns::-webkit-scrollbar { display: none; }
+  #speedBtns button { min-height: 32px; padding: 3px 7px; font-size: 11.5px; }
+  .progress-toast { bottom: 108px; }
+}
+
+/* Portrait phone: bottom-sheet overlay drawers + 2-row thumb playback bar */
+@media (max-width: 900px) and (orientation: portrait) {
+  .side-panel.left,
+  .side-panel.right {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    width: 100%;
+    height: min(76dvh, 640px);
+    max-height: calc(100% - 16px);
+    border-left: none;
+    border-right: none;
+    border-top: 1px solid var(--border-hi);
+    border-radius: 16px 16px 0 0;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .timeline-wrap { flex: 1 1 100%; order: -1; min-width: 0; }
+  .playback-bar { justify-content: space-between; }
+  #btnPlayPause { min-width: 82px !important; }
+  #speedBtns { flex: 1 1 100%; }
+  #speedBtns button { flex: 1; }
+  .pane-tag { bottom: 6px; left: 6px; font-size: 10.5px; }
+}
+
+/* Landscape phone: side-overlay drawers + single-row playback bar to maximize 3D height */
+@media (max-width: 900px) and (orientation: landscape) {
+  .topbar {
+    min-height: 38px;
+    padding-top: max(3px, env(safe-area-inset-top));
+    padding-bottom: 3px;
+  }
+  .topbar button { min-height: 30px; padding: 3px 8px; }
+  .hud-cam { padding-top: 3px; padding-bottom: 3px; }
+  .hud-box button, .hud-box select { height: 25px; }
+  .playback-bar {
+    flex-wrap: nowrap;
+    padding-top: 4px;
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
+  }
+  .playback-bar button { min-height: 30px; padding: 3px 7px; font-size: 12px; }
+  #btnPlayPause { min-width: 68px !important; }
+  .timeline-wrap { flex: 1 1 140px; min-width: 110px; }
+  #speedBtns button { min-height: 28px; padding: 2px 6px; font-size: 11px; }
+  .side-panel.left {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    width: min(370px, 52vw);
+    height: 100%;
+    border-right: 1px solid var(--border-hi);
+    border-radius: 0 12px 12px 0;
+    box-shadow: 10px 0 32px rgba(0, 0, 0, 0.58);
+  }
+  .side-panel.right {
+    top: 0;
+    bottom: 0;
+    right: 0;
+    left: auto;
+    width: min(370px, 52vw);
+    height: 100%;
+    border-left: 1px solid var(--border-hi);
+    border-radius: 12px 0 0 12px;
+    box-shadow: -10px 0 32px rgba(0, 0, 0, 0.58);
+  }
+  .drawer-header::before { display: none; }
+  .progress-toast { bottom: 50px; }
 }
 </style>
 </head>
@@ -271,23 +483,29 @@ details.sec:not([open]) > summary::after { content: "▸"; }
 <div id="appShell">
   <!-- TOP HEADER BAR -->
   <header class="topbar">
-    <button id="btnToggleLeft" title="Show/hide Setup Panel ([)">☰ Setup</button>
+    <button id="btnToggleLeft" title="Show/hide Setup Panel ([)" aria-label="Setup Panel"><span class="btn-full">☰ Setup</span><span class="btn-short">☰</span></button>
     <div class="brand">
-      <span>⚽ Football Physics Sandbox</span>
+      <span><span class="btn-full">⚽ Football Physics Sandbox</span><span class="btn-short" aria-label="Football Physics Sandbox">⚽</span></span>
       <span class="badge" id="activeScenarioBadge">Custom Lab</span>
     </div>
-    <button id="btnRun" class="primary" title="Run 240 Hz engine simulation (Enter)">▶ Simulate</button>
-    <button id="btnRunAB" class="green" title="Run controlled A/B comparison">⚗ Compare A/B</button>
-    <button id="btnExport" title="Export MP4 video with unique filename">🎬 Export MP4</button>
+    <button id="btnRun" class="primary" title="Run 240 Hz engine simulation (Enter)" aria-label="Simulate"><span class="btn-full">▶ Simulate</span><span class="btn-short">▶ Run</span></button>
+    <button id="btnRunAB" class="green" title="Run controlled A/B comparison" aria-label="Compare A/B"><span class="btn-full">⚗ Compare A/B</span><span class="btn-short">⚗</span></button>
+    <button id="btnExport" title="Export MP4 video with unique filename" aria-label="Export MP4"><span class="btn-full">🎬 Export MP4</span><span class="btn-short">🎬</span></button>
     <span class="status-inline" id="topStatus">Ready</span>
     <div class="topbar-spacer"></div>
-    <button id="btnToggleRight" title="Show/hide Telemetry & Lab Panel (])">📊 Telemetry & A/B</button>
-    <button id="btnFullscreen" title="Toggle Fullscreen (F)">⛶ Fullscreen</button>
+    <button id="btnToggleRight" title="Show/hide Telemetry & Lab Panel (])" aria-label="Telemetry and A/B"><span class="btn-full">📊 Telemetry & A/B</span><span class="btn-short">📊</span></button>
+    <button id="btnFullscreen" title="Toggle Fullscreen (F)" aria-label="Toggle Fullscreen"><span class="btn-full">⛶ Fullscreen</span><span class="btn-short">⛶</span></button>
   </header>
 
   <div class="workspace">
+    <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+
     <!-- LEFT SETUP PANEL -->
     <aside class="side-panel left" id="leftPanel">
+      <div class="drawer-header">
+        <span>Setup &amp; Scenario</span>
+        <button type="button" class="drawer-close" id="btnCloseLeft" aria-label="Close Setup panel">✕</button>
+      </div>
       <!-- 1. SCENARIO PRESETS & TEST FORMAT -->
       <details class="sec" open id="secScenario">
         <summary>1. Scenario & Test Format</summary>
@@ -576,6 +794,10 @@ details.sec:not([open]) > summary::after { content: "▸"; }
 
     <!-- RIGHT SCIENTIFIC TELEMETRY & A/B COMPARISON PANEL -->
     <aside class="side-panel right" id="rightPanel">
+      <div class="drawer-header">
+        <span>Telemetry &amp; A/B Lab</span>
+        <button type="button" class="drawer-close" id="btnCloseRight" aria-label="Close Telemetry panel">✕</button>
+      </div>
       <!-- CONTROLLED A/B EXPERIMENT LAB -->
       <details class="sec" open>
         <summary>Controlled A/B Experiment</summary>
@@ -637,6 +859,12 @@ details.sec:not([open]) > summary::after { content: "▸"; }
     </aside>
   </div>
 </div>
+<script>
+if (window.matchMedia('(max-width: 900px)').matches) {
+  document.getElementById('leftPanel').classList.add('collapsed');
+  document.getElementById('rightPanel').classList.add('collapsed');
+}
+</script>
 
 <script type="module">
 import * as THREE from '/three.module.js';
@@ -1191,37 +1419,98 @@ new ResizeObserver(() => { drawTelemetryChart(); }).observe(document.getElementB
 
 // --- 3D Camera Orbit, Pan, Zoom & Keyboard Free-Fly (100% Independent of Playback) ---
 function attach3DCameraControls(domEl) {
-  let mode = null; // 'orbit' | 'pan'
+  const pointers = new Map(); // pointerId -> { x, y }
+  let mode = null; // 'orbit' | 'pan' | 'pinch'
   let lastX = 0, lastY = 0;
+  let lastMidX = 0, lastMidY = 0, lastPinchDist = 0;
+
+  const applyPanDelta = (dx, dy) => {
+    const yRad = APP.camera.yawDeg * Math.PI / 180;
+    const right = new THREE.Vector3(-Math.sin(yRad), Math.cos(yRad), 0);
+    const scale = APP.camera.distance * 0.0018;
+    const delta = right.clone().multiplyScalar(-dx * scale);
+    delta.z += dy * scale;
+    if (APP.camera.track === 'free') {
+      APP.camera.freeFocus.add(delta);
+    } else {
+      APP.camera.panOffset.add(delta);
+    }
+  };
+
+  const syncGestureBaseline = (forceMousePan = false) => {
+    if (pointers.size === 0) {
+      mode = null;
+      lastPinchDist = 0;
+    } else if (pointers.size === 1) {
+      const [pt] = pointers.values();
+      lastX = pt.x;
+      lastY = pt.y;
+      lastPinchDist = 0;
+      mode = forceMousePan ? 'pan' : 'orbit';
+    } else {
+      const it = pointers.values();
+      const p1 = it.next().value;
+      const p2 = it.next().value;
+      lastMidX = (p1.x + p2.x) * 0.5;
+      lastMidY = (p1.y + p2.y) * 0.5;
+      lastPinchDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      mode = 'pinch';
+    }
+  };
 
   domEl.addEventListener('contextmenu', e => e.preventDefault());
   domEl.addEventListener('pointerdown', e => {
-    mode = (e.button === 2 || e.button === 1 || e.shiftKey) ? 'pan' : 'orbit';
-    lastX = e.clientX; lastY = e.clientY;
-    domEl.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { domEl.setPointerCapture(e.pointerId); } catch (_) {}
+    const isMousePan = e.pointerType === 'mouse' && (e.button === 2 || e.button === 1 || e.shiftKey);
+    syncGestureBaseline(isMousePan);
   });
   domEl.addEventListener('pointermove', e => {
-    if (!mode) return;
-    const dx = e.clientX - lastX;
-    const dy = e.clientY - lastY;
-    lastX = e.clientX; lastY = e.clientY;
-    if (mode === 'orbit') {
-      APP.camera.yawDeg -= dx * 0.35;
-      APP.camera.pitchDeg = Math.max(3, Math.min(89.2, APP.camera.pitchDeg + dy * 0.28));
-    } else {
-      const yRad = APP.camera.yawDeg * Math.PI / 180;
-      const right = new THREE.Vector3(-Math.sin(yRad), Math.cos(yRad), 0);
-      const scale = APP.camera.distance * 0.0018;
-      const delta = right.clone().multiplyScalar(-dx * scale);
-      delta.z += dy * scale;
-      if (APP.camera.track === 'free') {
-        APP.camera.freeFocus.add(delta);
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size >= 2) {
+      const it = pointers.values();
+      const p1 = it.next().value;
+      const p2 = it.next().value;
+      const midX = (p1.x + p2.x) * 0.5;
+      const midY = (p1.y + p2.y) * 0.5;
+      const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      if (mode !== 'pinch') {
+        lastMidX = midX;
+        lastMidY = midY;
+        lastPinchDist = dist;
+        mode = 'pinch';
+        return;
+      }
+      if (lastPinchDist > 4 && dist > 4) {
+        APP.camera.distance = Math.max(1.4, Math.min(115, APP.camera.distance * (lastPinchDist / dist)));
+      }
+      applyPanDelta(midX - lastMidX, midY - lastMidY);
+      lastMidX = midX;
+      lastMidY = midY;
+      lastPinchDist = dist;
+    } else if (pointers.size === 1 && (mode === 'orbit' || mode === 'pan')) {
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      if (mode === 'orbit') {
+        APP.camera.yawDeg -= dx * 0.35;
+        APP.camera.pitchDeg = Math.max(3, Math.min(89.2, APP.camera.pitchDeg + dy * 0.28));
       } else {
-        APP.camera.panOffset.add(delta);
+        applyPanDelta(dx, dy);
       }
     }
   });
-  const endDrag = () => { mode = null; };
+  const endDrag = e => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    try {
+      if (domEl.hasPointerCapture(e.pointerId)) domEl.releasePointerCapture(e.pointerId);
+    } catch (_) {}
+    // Re-anchor remaining pointer(s) so 2→1 or 3→2 transitions never jump the camera.
+    syncGestureBaseline(false);
+  };
   domEl.addEventListener('pointerup', endDrag);
   domEl.addEventListener('pointercancel', endDrag);
   domEl.addEventListener('wheel', e => {
@@ -2889,11 +3178,46 @@ async function loadPresetById(pid) {
 }
 
 function wireEvents() {
-  // Top panels & fullscreen
+  // Top panels & fullscreen (overlay drawers on mobile <= 900px, docked columns on desktop)
   const leftP = document.getElementById('leftPanel');
   const rightP = document.getElementById('rightPanel');
-  document.getElementById('btnToggleLeft').onclick = () => { leftP.classList.toggle('collapsed'); resize3D(); };
-  document.getElementById('btnToggleRight').onclick = () => { rightP.classList.toggle('collapsed'); resize3D(); };
+  const backdrop = document.getElementById('drawerBackdrop');
+  const mobileMQ = window.matchMedia('(max-width: 900px)');
+
+  const syncDrawerBackdrop = () => {
+    const anyOpen = !leftP.classList.contains('collapsed') || !rightP.classList.contains('collapsed');
+    backdrop.hidden = !(mobileMQ.matches && anyOpen);
+  };
+  const closeAllDrawers = () => {
+    leftP.classList.add('collapsed');
+    rightP.classList.add('collapsed');
+    syncDrawerBackdrop();
+    resize3D();
+  };
+  const togglePanel = (target, other) => {
+    const opening = target.classList.contains('collapsed');
+    if (opening && mobileMQ.matches) other.classList.add('collapsed');
+    target.classList.toggle('collapsed', !opening);
+    syncDrawerBackdrop();
+    if (opening && target === leftP) drawPitch2D();
+    if (opening && target === rightP) drawTelemetryChart();
+    resize3D();
+  };
+
+  if (mobileMQ.matches) closeAllDrawers();
+  mobileMQ.addEventListener('change', e => {
+    if (e.matches && !leftP.classList.contains('collapsed') && !rightP.classList.contains('collapsed')) {
+      rightP.classList.add('collapsed');
+    }
+    syncDrawerBackdrop();
+    resize3D();
+  });
+
+  document.getElementById('btnToggleLeft').onclick = () => togglePanel(leftP, rightP);
+  document.getElementById('btnToggleRight').onclick = () => togglePanel(rightP, leftP);
+  document.getElementById('btnCloseLeft').onclick = closeAllDrawers;
+  document.getElementById('btnCloseRight').onclick = closeAllDrawers;
+  backdrop.onclick = closeAllDrawers;
 
   const shell = document.getElementById('appShell');
   const toggleFS = async () => {
@@ -2904,9 +3228,13 @@ function wireEvents() {
   document.addEventListener('fullscreenchange', () => setTimeout(resize3D, 50));
 
   // Simulate, Compare, Cancel, Export
-  document.getElementById('btnRun').onclick = () => executeSimulation(false);
-  document.getElementById('btnRunAB').onclick = () => executeSimulation(true);
-  document.getElementById('btnExecAB').onclick = () => executeSimulation(true);
+  const runAndReveal = withB => {
+    if (mobileMQ.matches) closeAllDrawers();
+    executeSimulation(withB);
+  };
+  document.getElementById('btnRun').onclick = () => runAndReveal(false);
+  document.getElementById('btnRunAB').onclick = () => runAndReveal(true);
+  document.getElementById('btnExecAB').onclick = () => runAndReveal(true);
   document.getElementById('btnExport').onclick = exportVideoMP4;
   document.getElementById('btnCancelJob').onclick = async () => {
     APP.exportBusy = false;
@@ -3158,9 +3486,11 @@ function wireEvents() {
     } else if (e.code === 'KeyF') {
       toggleFS();
     } else if (e.code === 'BracketLeft') {
-      leftP.classList.toggle('collapsed'); resize3D();
+      togglePanel(leftP, rightP);
     } else if (e.code === 'BracketRight') {
-      rightP.classList.toggle('collapsed'); resize3D();
+      togglePanel(rightP, leftP);
+    } else if (e.code === 'Escape' && mobileMQ.matches) {
+      closeAllDrawers();
     }
   });
   window.addEventListener('keyup', e => APP.camera.keysDown.delete(e.code));
