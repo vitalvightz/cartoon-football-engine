@@ -4,7 +4,7 @@
 
 28 December 2026. What was wrong, the numbers and what it hands on are in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 4, continued: marking"; the checks are in `docs/TESTING_STANDARD.md`, M1 to M9.
 
-**In short:** against real attackers the nearest man is about as close as a real one everywhere, and one goes while the others leave it. **Still wrong:** in our own matches only 3.7 men are goal side (real 5.5).
+**In short:** against real attackers the nearest man is about as close as a real one everywhere, and one goes while the others leave it. Also mended: since the fifteenth version men sometimes stood on the ball for up to 100 s. **Still wrong:** in our own matches only 3.5 men are goal side (real 5.5).
 
 ## Fifteenth version: short options
 

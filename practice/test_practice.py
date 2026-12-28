@@ -141,6 +141,15 @@ class KnowsWhenHeCanBeRobbed(unittest.TestCase):
             return [o.pace for o in q.options[:q.n] if o.kind==4 and o.x>41 and math.hypot(o.x-40.5,o.y-34)<5]
         self.assertGreater(min(sure(14)),.95); self.assertLess(max(sure(1.5)),.9)
 
+class GetsOnWithIt(unittest.TestCase):
+    def test_nobody_stands_on_the_ball(self):
+        """Software behaviour: real men have it under half a metre from where it was for over 4 s 2.7 times in 90 minutes of play, over 8 s .2 times. The limit, 10 s, was set after a fault: men stood on it for up to 100 s, 30 times in 90 minutes, and the measures of play leave out a ball that lies still, so none of them showed it."""
+        for seed in range(860021,860033):
+            F=lab.play(lab.side(level=75,formation='4-3-3'),lab.side(level=75,formation='4-3-3'),60,seed)[0]; x=y=since=0; who=-1
+            for f in F:
+                if f.holder<0 or f.holder!=who or math.hypot(f.bx-x,f.by-y)>1: x,y,since=f.bx,f.by,f.t
+                who=f.holder; self.assertLess(f.t-since,10,(seed,who,f.t))
+
 class LooksAfterTheirMen(unittest.TestCase):
     def test_one_goes_to_a_free_attacker_and_the_others_leave_him(self):
         """Universal, so only wide limits (set after seeing 3.1 and 5.6 m, from 5.8 and 12.0; 5.0 when their men don't count). An attacker stands free behind the back line, away from the ball. Nobody is told to mark him."""

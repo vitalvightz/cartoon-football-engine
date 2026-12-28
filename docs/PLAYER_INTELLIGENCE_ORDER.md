@@ -352,7 +352,7 @@ Checks O1 to O10 in `TESTING_STANDARD.md`: all pass. **Nothing tells a mate to c
 | Opponents behind the ball in the last third | 3.9 to 4.4 | 3.3 | **2.6, worse** |
 | The seven furthest off run back in 4 s, m | −.8 to 1.1 | 2.6 | **3.4, worse** |
 
-The game goes forward now, so attacks arrive before enough men are back. That is what the rest of this step is for. **The attacking is not to be weakened to hide unfinished defending** (user, 28 December).
+The game goes forward now, so attacks arrive before enough men are back. That is what the rest of this step is for. **The attacking is not to be weakened to hide unfinished defending** (user, 28 December). These numbers leave out a ball that lies still, which hid a fault: see marking, below.
 
 **Handed on:**
 
@@ -386,15 +386,17 @@ So in his head their men now have to be looked after as places are: by whoever i
 | Attackers in the last 40 m, nearest man, m | 5.0 | 6.2 | **5.0** |
 | One of ours among 21 real men, minding a man: median m; km/h | 4.2; 8.7 | 6.2; 10.3 | **5.3; 8.9** |
 
+**A fault from short options, mended here (8.2).** Men sometimes stood on the ball while everybody waited: 30 times in 90 minutes for over 8 s, up to 100 s, about 1,100 s in all. It was merged in #90 because the measures leave out a ball that lies still; watching the play showed it. He thought keeping it was worth what such moments usually lead to, though nothing was coming: every mate was marked and nobody moved. Now that hope fades the longer he has had the ball, and standing still is judged so from the start (1,619 real waits led to a third less than he hoped). Over 4 s: .9 times in 90 minutes, real 2.7. Who he would pass to in a real passer's shoes is as before (.355 first, .724 in three; step 4 .342, .714, all counted the same way). Making him give it up as soon as nothing improves was dropped: he kept it .75 s with nobody near, real 2.1, now 1.5.
+
 **Tried and dropped:** cheaper running or a cheaper place (he strays more and marks no better); seeing everything (no better, so not eyesight); men counting the same wherever they stand (too tight far from goal: 4.6 m, real 6.6, and fewer goal side).
 
 **Handed on:**
 
 | What | Numbers | To |
 |---|---|---|
-| **Too few men goal side in our own matches** | 3.7, real 5.5 (3.85 without marking, inside the noise). Against real attackers 6.5, real 6.8 | 3.4, 3.7, next |
+| **Too few men goal side in our own matches** | 3.5, real 5.5. Against real attackers 6.5, real 6.8 | 3.4, 3.7, next |
 | The nearest man to the ball isn't goal side, nobody in front of it | .62, real .78; .24, real .36 | 3.4, 3.7, then 8.4 again |
-| Our attackers don't shake off a marker | mates he could play it to 1.27, real 1.5 (1.46 without marking); 2.3 s on the ball, real 1.6 (2.0) | 3.6, 7.4. Not by marking more loosely: against real attackers it is right |
+| Our attackers don't shake off a marker | mates he could play it to 1.28, real 1.5; 2.1 s on the ball, real 1.6 | 3.6, 7.4. Not by marking more loosely: against real attackers it is right |
 
 ## Research behind it
 

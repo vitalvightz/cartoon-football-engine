@@ -789,6 +789,8 @@ O4 and O5 were already about right by standing still in space, so they only guar
 | O9 defending: nearest; second; goal side; within 5 m; length | 5.5; 10.2; 6.8; .75; 33.0 | 5.7; 9.5; 6.5; .92; 30.0 | **5.5; 9.4; 6.5; .94; 30.5** | passes, .94 only just (limit .95; on the building half it is .97, over it). D2 and D3 fail as before (.60, .24), D8 too (6.2 m) |
 | O10 cost, 40 minutes of play | | 96.6% | **105.8%** | passes |
 
+**A fault these checks missed.** In this version men stood on the ball for up to 100 s, about 1,100 s in 90 minutes; found by watching, after the merge. The measures of our own matches leave out a ball that lies still, so O4 to O7 describe only the rest of the play. Mended with marking, below, where O4 to O7 are measured again. `GetsOnWithIt` now watches for it: real men stand on it over 4 s 2.7 times in 90 minutes of play, ours .9.
+
 O1 to O3 hardly tell step 4 from now: among 21 real men a mate already stood about right. The gain is in our own matches, where they move and the ball goes forward.
 
 ### Marking (practice pitch, step 4)
@@ -818,8 +820,8 @@ Written on 28 December 2026, after building on every second attack and before lo
 | M5 D1; D4; D5; D6; D7 | 5.5; 10.2; 6.8; .75; 33.0 | 5.5; 9.6; 6.37; .93; 30.8 / **5.5; 9.8; 6.5; .88; 30.6** | passes. D5 is .03 under its limit on the building half |
 | M6 one man each | second nearest 9.8 m; two within 4 m of an attacker .06; nobody within 6 m .33 (up to 50 m out) | **10.0 m; .06; .33** | passes, all attacks |
 | M7 marking 40, 65, 90 | | **5.1, 4.8, 4.6 m** | passes |
-| M8 our own matches | 5.5 | men goal side **3.7** (268 of 2 minutes; 3.85 without marking). Mates he could play it to 1.27, nobody .24; km/h and nearest opponent pass | **fails**, by .1; O4 fails by .03. Batches of 64 swing by .3 |
-| M9 cost, 40 minutes of play | | **98.4%** | passes |
+| M8 our own matches, 128 of 2 minutes, with nobody left standing on the ball | 5.5 | men goal side **3.5**. O4 mates he could play it to **1.28**, O5 nobody **.24**, O6 **9.8 km/h**, O7 nearest opponent **6.5 m** | **fails**, by .3; O4 fails by .02; O5 to O7 pass. Batches of 64 swing by .3 |
+| M9 cost, 40 minutes of play | | **95.7%** | passes |
 
 D2 (.62, real .78) and D3 (.24, real .36) still fail: they are about the man with the ball, whom marking leaves out.
 

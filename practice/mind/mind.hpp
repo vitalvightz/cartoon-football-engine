@@ -67,7 +67,7 @@ struct Option {
 };
 struct Shout { bool mine; };                            // "mine!"
 struct Mind {
-    Picture sees; Option doing, nearly; float think_at, chosen_at, doubt, doubted_at, turned_over_at, look_x, look_y, look_until; int looks_at; float matters[ALL+1];     // looks_at: who, or ALL for the ball. matters: how much where each one is counts for what he may do next
+    Picture sees; Option doing, nearly; float think_at, chosen_at, doubt, doubted_at, turned_over_at, got_at, look_x, look_y, look_until; int looks_at; float matters[ALL+1];     // looks_at: who, or ALL for the ball. matters: how much where each one is counts for what he may do next
     float adrift;                                       // how far his mind has wandered: it comes and goes by itself. Over 0 costs him attention, the more the less he can concentrate
     float comes;                                        // how near playing it to him is to being the best thing a mate could do with it, as he sees it: 0 to 1
     int side_on_ball;                                   // 1 ours, -1 theirs, 0 nobody's: his belief. last: who had it before now
