@@ -1,4 +1,5 @@
 #include "sight.hpp"
+#include "guess.hpp"
 #include <algorithm>
 
 namespace mind {
@@ -18,7 +19,7 @@ void take_in(Seen& w, float x, float y, float vx, float vy, float misread, float
     w.x += k*dx; w.y += k*dy; w.vx += kv*dx; w.vy += kv*dy; w.doubt -= k*w.both; w.both *= 1-kv; w.doubt_v *= 1-kv;
 }
 float ball_doubt(const Picture& p, float now) {
-    float t = clamp(now-p.ball_seen, 0, 3), t3 = t*t*t; return p.ball_doubt+(now < p.ball_met ? 2 : KICK*KICK/(6*KEPT))*t3;
+    float t = clamp(now-p.ball_seen, 0, 3), t3 = t*t*t; return p.ball_doubt+(now < p.ball_met ? GOES : KICK*KICK/(6*KEPT))*t3;
 }
 // Attention comes and goes by itself, over some 10 s (sources: the document). How much of it he loses when it goes is his concentration, and twice as much once he is worn out, for tired is about .2 then.
 constexpr float COMES_AND_GOES = 10, WANDERS = .6f, WORN = 5;      // s; share lost at an ordinary low ebb by a man who can't concentrate at all, and how much more of it for each bit of tired (estimates)

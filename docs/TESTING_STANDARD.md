@@ -539,6 +539,24 @@ Stopping at 90 comes to 6.5 m/s²; no study at that level was found, so it is pr
 
 Known beforehand and accepted: the first 5 m from a gate stays about .08 s slow at 65 (B1). A softer or harder start curve doesn't mend it without spoiling the time from first movement (3.42 s over 20 m), so the two studies can't both be met.
 
+### What a player expects (practice pitch, step 2)
+
+**Research benchmarks**, written before the brain was changed (28 December 2026). Source: the seven real matches (`practice/convert.py`); sizes set on the first four, judged on the other three. Population: Bundesliga, so everyone is taken for a middling professional (65) with an anticipation of 75; no other rating plays a part. Provisional: seven matches, five pictures a second.
+Read with care: real players **chose** these passes, so they are easier than average. E4 is the check for that.
+
+"Wrong by" is the log loss: 0 is perfect, .69 a coin, and more than "only the average" means his guess is worse than none.
+
+| id | What | Before | Expected | Limit |
+|---|---|---|---|---|
+| E1 | Ball in the air: how much too far he thinks it goes after 1.6 s | 3.1 m | 0 | within 1 m, as the pitch's own ball is (.7) |
+| E2 | Air pass before it is struck: wrong by, on the three matches kept aside | 1.63 | .64 (only the average) | under .75 |
+| E3 | Along the ground, the same | .28 | no worse | under .28 |
+| E4 | Air passes **nobody chose**, on our pitch: what he says beside what comes off | .16 beside .49 | the same | within .15 |
+| E5 | Who gets a ball just struck, in the air, kept aside: wrong by | .99 | .67 (only the average) | under .75 |
+| E6 | Whole teams, 120 runs, same seeds | .304 | no worse | under .33, and no more than 10% dearer |
+
+Balls in the air, switches of side and crosses are **watched, not aimed at**: they may go up, and by how much is for the football to say.
+
 ## Results (2026-12-23)
 
 "Match" is the movement matches use. "Connected" is the foot-driven body

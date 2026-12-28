@@ -95,6 +95,7 @@ void World::collide() {                                 // two bodies can't shar
     }
 }
 
+constexpr double BACKSPIN = 5*2*M_PI;
 void World::kick(int i) {
     Man& m = men[i]; const Option& o = minds[i].doing; if (o.kind < Kind::pass || o.kind == Kind::carry) return;
     bool set = in_hands == i || taker == i; if (now < ready_at || now-minds[i].chosen_at < BACKSWING) return;
@@ -109,8 +110,8 @@ void World::kick(int i) {
         for (int n = 0; n < 12; n++) { v = (lo+hi)/2; Ball b{0, 0, .11, v, 0, 0, true, v*5/7}; while (b.x < d && b.vx > 1) step_ball(b, 1./60); (b.x < d || b.vx < 8.2 ? lo : hi) = v; }
         v = std::min(30., v*(1+wrong*luck.normal()));
     } else if (o.kind == Kind::cross) {
-        double wrong = .025+.10*poor+.06*stress; dir += .6*wrong*luck.normal(); d *= 1+wrong*luck.normal(); up = d > 30 ? .56 : .45; double lo = 5, hi = 38;
-        for (int n = 0; n < 14; n++) { v = (lo+hi)/2; Ball b{0, 0, .11, v*std::cos(up), 0, v*std::sin(up), false}; do step_ball(b, 1./60); while (b.vz > 0 || b.z > .6); (b.x < d ? lo : hi) = v; }
+        double wrong = .025+.10*poor+.06*stress; dir += .6*wrong*luck.normal(); d *= 1+wrong*luck.normal(); up = .45; double lo = 5, hi = 38;       // 26 degrees and 5 turns a second of backspin: then it is in the air as long as real ones, 16 to 51 m (docs/TESTING_STANDARD.md)
+        for (int n = 0; n < 14; n++) { v = (lo+hi)/2; Ball b{0, 0, .11, v*std::cos(up), 0, v*std::sin(up), false, 0, BACKSPIN}; do step_ball(b, 1./60); while (b.vz > 0 || b.z > .6); (b.x < d ? lo : hi) = v; }
     } else {                                                                                    // ball/strikes.py: placed, or driven from further out
         double from = std::hypot((away ? 0 : LONG)-ball.x, MIDDLE-ball.y); v = (15+20*a.shot_power)*(from < 14 ? .74 : .92);
         constexpr double IN_PLAY = 2.5;                                                         // the engine's spread is for a still ball with nobody near; this makes real matches' share on target
@@ -119,7 +120,7 @@ void World::kick(int i) {
     }
     ball.vx = v*std::cos(up)*std::cos(dir); ball.vy = v*std::cos(up)*std::sin(dir); ball.vz = v*std::sin(up); ball.rolls = up == 0; ball.rolls_at = up == 0 ? v*5/7 : 0; if (in_hands == i) ball.z = .3;
     int side = i/SIDE; kicker = i; kicked_at = now; meant_for = o.who == NOBODY ? NOBODY : side*SIDE+o.who; shot = o.kind == Kind::shoot;
-    tell(KICKED, i, meant_for, int(o.kind), tx, ty); hit(i);
+    tell(KICKED, i, meant_for, int(o.kind), tx, ty); hit(i); if (o.kind == Kind::cross) ball.back = BACKSPIN;
     // Offside is judged now, and matters if one of them touches it next.
     double way = side ? -1 : 1, last = -999, second = -999; for (int j = (1-side)*SIDE, end = j+SIDE; j < end; j++) if (playing[j]) { double x = way*(men[j].x-52.5); if (x > last) second = last, last = x; else second = std::max(second, x); }
     double line = std::max({second, way*(ball.x-52.5), 0.}); for (int j = 0; j < ALL; j++) off[j] = !set && j/SIDE == side && j != i && way*(men[j].x-52.5) > line+.2;

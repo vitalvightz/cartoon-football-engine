@@ -80,21 +80,24 @@ static inline float having_it(float in_way, float to_goal) { return .0049f+.36f*
 // How fast a ball along the ground covers so many metres: 9 m/s for a short one, 13 for a long one, as measured in real matches (real.py).
 static inline float pace(float d) { return std::min(13.2f, 6.7f+.31f*d); }
 
+// How far a pass that long strays, m, as match/bounded.py has it.
+static inline float strays(float d, bool air, float passing, float hurry) { return d*(air ? .025f+.10f*(1-passing)+.06f*hurry : .008f+.035f*(1-passing)+.012f*hurry); }
+
 void Moment::ways_to(int j, Undo* undo) {
-    if (undo) { for (float* a : {tx, ty, takes, comes, there, his, long_, loft}) undo->keep(a+j*EACH, EACH); for (int q = 0; q < STEPS; q++) for (float* a : {px[q], py[q], when[q]}) undo->keep(a+j*EACH, EACH); undo->keep(gets[j]+GROUND, WAYS-GROUND); }
+    if (undo) { for (float* a : {tx, ty, takes, comes, there, his, long_, loft, out}) undo->keep(a+j*EACH, EACH); for (int q = 0; q < STEPS; q++) for (float* a : {px[q], py[q], when[q]}) undo->keep(a+j*EACH, EACH); undo->keep(gets[j]+GROUND, WAYS-GROUND); }
     float bx = s.ball_x, by = s.ball_y; bool can = onside[j] = s.x[j] <= line; can = can && j != s.holder && s.x[j] > -50;
     for (int k = 0; k < EACH; k++) {
         int w = j*EACH+k; bool air = k > 1; float d = far(bx, by, s.x[j], s.y[j]), t = .3f+d/pace(d);
         tx[w] = clamp(s.x[j]+s.vx[j]*t*.7f+(k&1)*8, 1, 104); ty[w] = clamp(s.y[j]+s.vy[j]*t*.7f, 1, 67); d = far(bx, by, tx[w], ty[w]);
         on[w] = can && d > 3 && !(air && d < 16); float speed = air ? 17.f : pace(d);
         takes[w] = .15f+d/speed+(air ? .5f : 0); float his_t = soon(s.x[j], s.y[j], s.vx[j], s.vy[j], tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
-        comes[w] = his_t; there[w] = std::max(takes[w], his_t); his[w] = likely(takes[w]-his_t); long_[w] = d; loft[w] = air;
+        comes[w] = his_t; there[w] = std::max(takes[w], his_t); long_[w] = d; loft[w] = air; const float o = air ? out_by(takes[w], strays(d, true, passing, 0)*strays(d, true, passing, 0)) : UNSURE; out[w] = o*o; his[w] = likely(takes[w]-his_t, o);
         for (int q = 0; q < STEPS; q++) {
             float f = air ? 1 : float(q+1)/STEPS; px[q][w] = bx+(tx[w]-bx)*f; py[q][w] = by+(ty[w]-by)*f; when[q][w] = f == 1 ? there[w] : .15f+f*d/speed;
         }
     }
-    float x = s.x[j], y = s.y[j], vx = s.vx[j], vy = s.vy[j], out = can && j ? 0 : 20, *g = gets[j];
-    for (int w = GROUND; w < WAYS; w++) g[w] = out+soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
+    float x = s.x[j], y = s.y[j], vx = s.vx[j], vy = s.vy[j], no = can && j ? 0 : 20, *g = gets[j];
+    for (int w = GROUND; w < WAYS; w++) g[w] = no+soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
 }
 void Moment::first_there(Undo* undo) {
     if (undo) undo->keep(there+GROUND, WAYS-GROUND), undo->keep(his+GROUND, WAYS-GROUND);
@@ -106,7 +109,7 @@ void Moment::first_there(Undo* undo) {
 // .5 s, a third with over 1 s: 1,200 passes along the ground in seven real matches. Fitted to four; on the other three it is off by less than half as much as taking them for nearly sure to (RESULTS.md).
 constexpr float CUTS_OUT = .30f, CLEAR = .12f;
 struct ByWay { float tends[Moment::GROUND], sharp[Moment::GROUND], end[Moment::CARRY]; constexpr ByWay() : tends(), sharp(), end() {      // along the ground to a mate; in the air to one; carried
-    for (int w = 0; w < Moment::GROUND; w++) { bool rolls = w < Moment::CARRY && w%Moment::EACH < 2; tends[w] = rolls ? CUTS_OUT : .95f; sharp[w] = 1/(rolls ? CLEAR : UNSURE); if (w < Moment::CARRY) end[w] = rolls ? .95f : 0; } } };
+    for (int w = 0; w < Moment::GROUND; w++) { bool rolls = w < Moment::CARRY && w%Moment::EACH < 2; tends[w] = rolls ? CUTS_OUT : w < Moment::CARRY ? 0 : .95f; sharp[w] = 1/(rolls ? CLEAR : UNSURE); if (w < Moment::CARRY) end[w] = rolls ? .95f : 0; } } };
 constexpr ByWay BY_WAY;
 void Moment::opponent(int i, int from, int to) {
     float x = s.x[SIDE+i], y = s.y[SIDE+i], vx = s.vx[SIDE+i], vy = s.vy[SIDE+i]; float *st = stops[i], *ro = room[i], *be = behind[i], *ho = holds[i];
@@ -118,6 +121,9 @@ void Moment::opponent(int i, int from, int to) {
     for (int w = from; w < to; w++) st[w] = 1-BY_WAY.tends[w]/(1+std::exp(-clamp(best[w]*sure*BY_WAY.sharp[w], -30, 30)));
     to = whole; for (int w = from; w < to; w++) ro[w] = soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
     const int mates = to < CARRY ? to : CARRY; for (int w = from; w < mates; w++) st[w] *= 1-BY_WAY.end[w]/(1+std::exp(-clamp((comes[w]-NOTICE-ro[w])*sure/UNSURE, -30, 30)));      // and a ball into space is a race: whoever gets there first
+    // A ball in the air can't be cut out on its way: a mate and an opponent who are both there when it comes down share it, by how sure each is to be in time. Over 210 real ones that is nearer than
+    // who is there first (wrong by .61 against .72 in the matches kept aside): with seconds to get there, being first by a little settles nothing.
+    for (int w = from; w < mates; w++) { float there_too = 1/(1+std::exp(-clamp((takes[w]-ro[w])/std::sqrt(out[w]+s.unsure[SIDE+i]/(RUNS*RUNS)), -30, 30))), shares = his[w]/(his[w]+there_too+1e-6f); st[w] = loft[w] > 0 ? shares : st[w]; }
     if (i) for (int w = from; w < to; w++) be[w] = spare(x, y, tx[w], ty[w], LONG, 1), ho[w] = in_front(x, y, vx, vy, tx[w], ty[w], LONG, w == HERE ? 0 : there[w]);
     else for (int w = from; w < to; w++) be[w] = -99, ho[w] = 0;
 }
@@ -174,12 +180,15 @@ float Moment::loses(const float* chance) const {
 }
 float Moment::hurried() const { if (s.safe || s.holder < 0) return 0; float free = 1; for (float r : rush) free *= r; return 1-free; }
 void Moment::weigh(float* chance, float* good, float* harm) const {
-    float hurry = hurried(), space[WAYS], ahead[WAYS], cover[WAYS], free[WAYS], loose[WAYS];
-    for (int w = 0; w < WAYS; w++) {                            // it strays by as much as match/bounded.py has it
-        float strays = long_[w]*(loft[w] > 0 ? .025f+.10f*(1-passing)+.06f*hurry : .008f+.035f*(1-passing)+.012f*hurry);
-        chance[w] = his[w]/(1+strays*strays/4); space[w] = 9; ahead[w] = cover[w] = 0; free[w] = loose[w] = 1;
+    float hurry = hurried(), space[WAYS], ahead[WAYS], cover[WAYS], free[WAYS], loose[WAYS], first[CARRY];
+    for (int w = 0; w < WAYS; w++) {
+        float off = loft[w] > 0 ? 0 : strays(long_[w], false, passing, hurry);       // a mate has the time to move to one in the air: that it strays only makes the race harder to call (out)
+        chance[w] = loft[w] > 0 ? 1 : his[w]/(1+off*off/4); space[w] = 9; ahead[w] = cover[w] = 0; free[w] = loose[w] = 1;
     }
-    for (int i = 0; i < SIDE; i++) for (int w = 0; w < GROUND; w++) chance[w] *= stops[i][w];
+    for (int w = 0; w < CARRY; w++) first[w] = 1;
+    for (int i = 0; i < SIDE; i++) for (int w = 0; w < CARRY; w++) { float c = stops[i][w]; first[w] = c < first[w] ? c : first[w]; chance[w] *= loft[w] > 0 ? 1 : c; }
+    for (int w = 0; w < CARRY; w++) chance[w] *= loft[w] > 0 ? first[w] : 1;      // where it comes down is the same guess for all of them, so more men there aren't more chances to lose it: the first one counts
+    for (int i = 0; i < SIDE; i++) for (int w = CARRY; w < GROUND; w++) chance[w] *= stops[i][w];
     for (int i = 0; i < SIDE; i++) for (int w = GROUND; w < WAYS; w++) chance[w] *= 1-.95f*likely(there[w]-NOTICE-room[i][w]);
     for (int i = 0; i < SIDE; i++) for (int w = 0; w < WAYS; w++) { space[w] = room[i][w] < space[w] ? room[i][w] : space[w]; free[w] *= 1-holds[i][w]; loose[w] *= 1-held_back[i][w]; }
     for (int i = 0; i < SIDE; i++) { float t = since[SIDE+i], u = gets_back(since[i])+SETTLES; for (int w = 0; w < WAYS; w++) {
