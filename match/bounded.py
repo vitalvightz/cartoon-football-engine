@@ -18,9 +18,9 @@ class Bounded:
         """A short run played wholly by the physics; ends with its own report."""
         run=self.set_up_bounded()
         for _ in range(self.physical_pass_limit):
-            # The first kick must preserve the statutory centre-circle exclusion.
-            # Begin the hold/press phase after kickoff has put the ball in play.
-            if not self.physical_mixed_actions and self.physical_possession_phase and (run.actions or self.physical_scenario is not None):
+            # Preserve the legal positions of each stopped restart until its first delivery.
+            # Only open play may use the hold/press assessment window.
+            if not self.physical_mixed_actions and self.physical_possession_phase and run.restart_kind is None and (run.actions or self.physical_scenario is not None):
                 run.frame=self.assess_physical_possession(run.frame,0 if run.frame.holder in self.line[0] else 1)
                 run.frame=self.commit_physical_frame(run.frame)
             run.carrier=run.frame.holder
@@ -34,7 +34,7 @@ class Bounded:
             run.options=[k for k in self.line[self.attacking] if k!=run.carrier and self.role(k)!='GK'
                      and math.dist(self.physical_states[run.carrier].position,self.physical_states[k].position)>=.486
                      and .486<=math.dist(run.origin[:2],self.physical_states[k].position)<=(math.inf if self.physical_mixed_actions else 30)]
-            run.live_choice=self.physical_mixed_actions and (run.actions or self.physical_scenario is not None) and not (run.restart_setups and run.restart_setups[-1]['restart_clock']==self.clock)
+            run.live_choice=self.physical_mixed_actions and (run.actions or self.physical_scenario is not None) and run.restart_kind is None
             if not run.options and not run.live_choice: run.stop='no_short_receiver';break
             run.marker=min(run.defenders,key=lambda k:math.dist(run.origin[:2],run.frame.players[k].position),default=None)
             run.nearest=math.dist(run.origin[:2],run.frame.players[run.marker].position) if run.marker else 5.
@@ -44,9 +44,12 @@ class Bounded:
             if run.receiver is None and run.intention is None and run.marker is None and not run.shooting:
                 run.stop='no_short_receiver';break
             if self.take_action(run): break
+            run.restart_kind=None
             if self.physical_mixed_actions:
                 run.event.update(nearest_defender=run.nearest,directness=self.direct[self.attacking],opponent_press=self.press[self.defending],decision_scores=run.decision_scores,selected_route=run.selected,preferences=run.preferences)
             run.actions.append(run.event)
+            if (run.event.get('terminal') or {}).get('kind')=='offside':
+                self.stats[run.event['terminal']['player']]['offsides']+=1
             if self.physical_mixed_actions and run.event['action'] in ('pass','shot') and run.outcome['handling_review']:
                 run.stop='handling_review';break
             if run.frame.restart:
@@ -103,6 +106,7 @@ class Bounded:
                                                   watch=tuple(run.frame.ball.position[:2]),yields=True)
             run.frame=PhysicalFrame(run.frame.ball,MappingProxyType(dict(self.physical_players)),self.clock,self.holder,self.holder,None)
         run.stop='action_limit' if self.physical_mixed_actions else 'pass_limit';run.actions=[];run.restart_setups=[]
+        run.restart_kind='kick_off' if self.physical_scenario is None else None
         return run
 
     def choose_action(self,run):
@@ -267,12 +271,14 @@ class Bounded:
             initial,aim=ball_logic.launch_shot(run.origin,self.attacking,'placed',self.eff(run.carrier,'shot_power'),
                 self.eff(run.carrier,'technique'),self.eff(run.carrier,'finish'),self.eff(run.carrier,'composure'),self.eff(run.carrier,'balance'),
                 clamp((5-run.nearest)/4,0,1),self.dice.strikes,incoming=run.frame.ball.velocity)
-            proposed,diagnostic=self.shadow_execution(initial,run.carrier,self.attacking,action='shot',authority=True)
+            proposed,diagnostic=self.shadow_execution(initial,run.carrier,self.attacking,action='shot',authority=True,restart_kind=run.restart_kind,check_offside=True)
             run.outcome=diagnostic['outcomes']['mid_mass']
             run.event=dict(action='shot',carrier=run.carrier,role=self.role(run.carrier),target=aim,
                 start_clock=self.clock,physical_clock=proposed.clock,physical_start=run.origin,
                 physical_end=proposed.ball.position,actual_holder=proposed.holder,
-                terminal=run.outcome['terminal'],touches=run.outcome['touches'])
+                terminal=run.outcome['terminal'],touches=run.outcome['touches'],
+                restart=proposed.restart,last_touch=proposed.last_touch,
+                offside_candidates=diagnostic['offside_candidates'],offside_first_touch=diagnostic['offside_first_touch'])
             run.frame=self.commit_physical_frame(proposed)
         elif run.intention:
             proposed,run.event=self.execute_ground(run.frame,run.carrier,self.attacking,run.intention,run.surface)
@@ -291,7 +297,7 @@ class Bounded:
                 velocity,_,_,_=self.short_launch(run.carrier,distance,direction,run.nearest)
                 initial,launch_time=run.frame.launch(run.carrier,velocity)
             if abs(launch_time-self.clock)>1e-8: raise RuntimeError('Physical clocks diverged')
-            proposed,diagnostic=self.shadow_execution(initial,run.carrier,self.attacking,run.receiver,authority=True)
+            proposed,diagnostic=self.shadow_execution(initial,run.carrier,self.attacking,run.receiver,authority=True,restart_kind=run.restart_kind,check_offside=True)
             run.outcome=diagnostic['outcomes']['mid_mass']
             if run.outcome['handling_review'] and not self.physical_mixed_actions:
                 run.stop='handling_review';return True
@@ -303,7 +309,8 @@ class Bounded:
             technique=run.delivery or ('forward' if progress>2 else 'backward' if progress<-2 else 'short')
             run.event=self.record_pass(run.carrier,self.holder if complete else run.receiver,technique,complete,'build_up',
                               list(run.origin[:2]),physical_end=run.frame.ball.position,intended=run.target)
-            run.event.update(delivery=run.delivery or 'ground',intended_receiver=run.receiver,actual_holder=self.holder,physical_start=run.origin,
+            run.event.update(offside_candidates=diagnostic['offside_candidates'],offside_first_touch=diagnostic['offside_first_touch'],
+                         delivery=run.delivery or 'ground',intended_receiver=run.receiver,actual_holder=self.holder,physical_start=run.origin,
                          physical_end=run.frame.ball.position,start_clock=launch_time,physical_clock=self.clock,
                          last_touch=run.frame.last_touch,restart=run.frame.restart,terminal=run.outcome['terminal'],
                          touches=run.outcome['touches'],recovery_windows=run.outcome['recovery_windows'],
@@ -315,11 +322,11 @@ class Bounded:
                 run.event['outcome']=self.physical_outcome(run.event,self.attacking,run.receiver)
 
     def restart_bounded(self,run):
-        """Set up the restart after the ball went out. True if it could not be."""
+        """Set up the restart after a physical boundary or factual first-touch offence."""
         restart=run.frame.restart; stopped_at=run.frame.clock
         self.physical_path(0 if run.frame.last_touch in self.line[0] else 1,run.frame.last_touch,run.origin[:2],
-                      run.event['terminal'],'physical action boundary' if self.physical_mixed_actions else 'physical pass boundary',
-                      run.event.get('action','short'))
+                      run.event['terminal'],'offside' if run.event['terminal']['kind']=='offside' else 'physical action boundary' if self.physical_mixed_actions else 'physical pass boundary',
+                      run.event.get('action','short'),resolved_restart=restart)
         ready=self.setup_physical_restart(run.frame)
         if ready is None:
             run.stop='restart_unresolved';return True
@@ -327,3 +334,4 @@ class Bounded:
             whistle_clock=stopped_at,restart_clock=ready.clock,
             taker=ready.holder,spot=ready.ball.position[:2]))
         run.frame=self.commit_physical_frame(ready)
+        run.restart_kind=restart[0]

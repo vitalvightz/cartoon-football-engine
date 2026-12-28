@@ -209,6 +209,7 @@ class BoundedRun:
     frame: object                   # PhysicalFrame the run has reached
     actions: list
     restart_setups: list
+    restart_kind: str | None         # pending first delivery from a known restart
     stop: str                       # why it ended
     carrier: str
     origin: tuple

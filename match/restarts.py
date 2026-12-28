@@ -106,11 +106,11 @@ class Restarts:
     def award(self,kind,team,reason):
         if self.next_restart is None: self.next_restart=(kind,team,reason)
 
-    def physical_path(self,team,player,origin,terminal,reason,technique,direct_goal=True):
+    def physical_path(self,team,player,origin,terminal,reason,technique,direct_goal=True,*,resolved_restart=None,untouched_restart=None):
         edge=None
         boundary=terminal is not None and terminal.get('side') is not None
         if boundary:
-            kind,restart_team=ball_logic.boundary_restart(terminal,team,direct_goal)
+            kind,restart_team=resolved_restart or ball_logic.boundary_restart(terminal,team,direct_goal,untouched_restart=untouched_restart)
             edge='side' if terminal['kind']=='touchline' else 'far' if terminal['side']==('x_max' if team==0 else 'x_min') else 'near'
             if kind=='kick_off':
                 reason=('pass' if technique=='short' else technique)+' crossed goal line'
