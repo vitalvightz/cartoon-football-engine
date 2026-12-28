@@ -6,6 +6,11 @@ from dataclasses import replace
 from utils import clamp, mean
 from .state import Chain
 
+BESIDE_BALL=.35        # m behind the ball a carrier waits: a short step from its next touch
+PRESS_GAP=2.           # m goal side of the ball a pressing defender holds (estimate)
+PLAYING_DISTANCE=1.3   # m, as discipline.physical_challenge judges a ball within playing distance
+DUEL_REACH=1.          # s: half the two seconds a ground duel is traced for
+
 
 class BuildUp:
     def build_up(self):
@@ -48,6 +53,7 @@ class BuildUp:
         while self.clock<self.minute*60 or (self.minute not in (45,90) and chain.step==-1 and attack.restarted_by in ('goal_kick','throw_in','free_kick','indirect_free_kick','kick_off')):
             chain.step+=1
             self.advance_shadow(self.clock)
+            self.close_on_ball(chain.carrier)
             self.clock+=self.dice.timing.uniform(2,6)*(1.15-.3*self.press[self.defending])
             self.advance_shadow(self.clock,observe=False)
             chain.options=[k for k in attack.attackers if k!=chain.carrier]
@@ -58,14 +64,15 @@ class BuildUp:
             chain.pressure=self.press[self.defending]*mean([self.eff(k,'stamina')/100 for k in chain.nearby])
             trigger=self.eff(chain.carrier,'decision')<75 or chain.step==0
             if trigger and len(chain.nearby)>=2: self.record.counts['press_triggers']+=1
+            challenger=self.challenger(chain.carrier)
             # Take-ons during build-up replace a pass, rather than adding free progression.
-            if not (chain.step==0 and attack.from_restart) and self.role(chain.carrier)!='GK' and chain.nearby and self.dice.moves.random()<0.78*clamp(.048+.035*self.has(chain.carrier,'dribbler')+.018*self.has(chain.carrier,'flair')+.012*(self.role(chain.carrier) in ('LW','RW','LM','RM')),.02,.15):
-                then=self.try_take_on(chain)
+            if not (chain.step==0 and attack.from_restart) and self.role(chain.carrier)!='GK' and challenger and self.dice.moves.random()<0.78*clamp(.048+.035*self.has(chain.carrier,'dribbler')+.018*self.has(chain.carrier,'flair')+.012*(self.role(chain.carrier) in ('LW','RW','LM','RM')),.02,.15):
+                then=self.try_take_on(chain,challenger)
                 if then=='break': break
                 if then=='continue': continue
             # Pressing challenges can interrupt a pass before it is attempted.
-            if not (chain.step==0 and attack.from_restart) and self.role(chain.carrier)!='GK' and chain.nearby and self.dice.duels.random()<.0455*(.7+chain.pressure):
-                then=self.press_carrier(chain)
+            if not (chain.step==0 and attack.from_restart) and self.role(chain.carrier)!='GK' and challenger and self.dice.duels.random()<.0455*(.7+chain.pressure):
+                then=self.press_carrier(chain,challenger)
                 if then=='break': break
                 if then=='continue': continue
             chain.long_goal_kick=chain.from_goal_kick and self.dice.aerials.random()<clamp(.40+.45*(self.direct[self.attacking]-.5)+.20*(self.press[self.defending]-.5),.15,.80)
@@ -96,6 +103,32 @@ class BuildUp:
             attack.creator=None; attack.next_side=self.attacking; self.holder=chain.carrier
         self.record.sequence_lengths.append(chain.step+1)
 
+    def nearest_defender(self):
+        """The outfield defender whose body is nearest the ball."""
+        ball_xy=self.ball_state.position[:2]
+        return min((d for d in self.line[self.defending] if d in self.physical_states and self.role(d)!='GK'),
+                   key=lambda d:math.dist(self.physical_states[d].position,ball_xy),default=None)
+
+    def close_on_ball(self,carrier):
+        """The carrier stays with the ball between actions and the nearest defender comes to it, goal side."""
+        x,y=self.ball_state.position[:2]
+        sign=1 if self.attacking==0 else -1
+        for k,ahead in ((carrier,-BESIDE_BALL),(self.nearest_defender(),PRESS_GAP)):
+            if k not in self.physical_states: continue
+            facing=0. if (ahead<0)==(sign>0) else math.pi
+            self.physical_players[k]=self.physical_states[k].target((clamp(x+sign*ahead,0.,105.),y),facing,self.clock,
+                                                                    watch=(x,y),yields=k!=carrier)
+
+    def challenger(self,carrier):
+        """Who can contest the ball now: nobody unless its carrier has it and a defender can get there within a duel."""
+        defender=self.nearest_defender()
+        if defender is None or carrier not in self.physical_states: return None
+        spot=self.ball_state.position[:2]
+        if math.dist(self.physical_states[carrier].position,spot)>PLAYING_DISTANCE: return None
+        player=self.physical_states[defender]
+        there=player.target(spot,player.facing,self.clock,self.cue(defender)[0]).advance(self.clock,self.clock+DUEL_REACH,**self.limits)
+        return defender if min(math.dist(player.position,spot),math.dist(there.position,spot))<=PLAYING_DISTANCE else None
+
     def spread_support(self,chain):
         """Three players move to give the carrier passing angles."""
         if not chain.from_goal_kick:
@@ -114,10 +147,9 @@ class BuildUp:
                 self.movement_positions[self.attacking][k]=(pos,ow+(tw-ow)*fraction,od+(td-od)*fraction)
                 self.record.counts['support_moves']+=int(distance>.5)
 
-    def try_take_on(self,chain):
+    def try_take_on(self,chain,opponent):
         """Carry past the nearest defender using the existing ground solver."""
         carrier=chain.carrier
-        opponent=chain.nearby[0]
         start_xy=list(self.ball_state.position[:2])
         move=self.dice.moves.choices(['burst','knock_and_run'],[1/4,1/6])[0]
         kind=self.tackle_type(opponent,carrier)
@@ -134,10 +166,9 @@ class BuildUp:
             outcome=outcome,start_xy=start_xy,end_xy=list(self.ball_state.position[:2]),team=self.sides[self.attacking]))
         return self.finish_build_up_duel(chain,frame,result,foul,opponent,kind,start_xy)
 
-    def press_carrier(self,chain):
+    def press_carrier(self,chain,opponent):
         """The nearest defender challenges before the pass."""
         carrier=chain.carrier
-        opponent=chain.nearby[0]
         kind=self.tackle_type(opponent,carrier)
         start_xy=list(self.ball_state.position[:2])
         frame,result,foul=self.resolve_build_up_duel(carrier,opponent,kind,4)

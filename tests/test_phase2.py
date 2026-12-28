@@ -73,3 +73,52 @@ class Phase2Tests(TestCase):
         self.assertEqual(match.record.aerials[0]['winner'],'a')
         self.assertEqual(match.record.aerials[0]['loser'],'d')
         self.assertEqual(match.stats['far']['aerial_duels'],0)
+
+
+class ChallengeRangeTests(TestCase):
+    """Software behaviour: only players who are at the ball contest it."""
+
+    def setUp(self):
+        import random
+        import engine
+        from match import Match
+        state=engine.new()
+        h,a=engine.fixtures()[0][0]
+        self.match=match=Match(state,h,a,random.Random(state['seed']),True,False,None,False,None,False)
+        match.minute=1
+        for t in (0,1):
+            match.assignments[t]=match.assign(match.line[t],match.shapes[t])
+            match.refresh(t)
+        match.start_attack(True)
+        self.outfield=[[k for k in match.line[t] if match.role(k)!='GK'] for t in (match.attacking,match.defending)]
+        for i,side in enumerate(self.outfield):
+            for j,k in enumerate(side): self.place(k,10.+8*j,5. if i else 63.)
+        match.ball_state=ball.BallState((50.,34.,ball.BALL_RADIUS))
+        self.carrier,self.defender=self.outfield[0][0],self.outfield[1][0]
+        self.place(self.carrier,49.7,34.)
+
+    def place(self,k,x,y):
+        player=self.match.physical_players[k]
+        self.match.physical_players[k]=replace(player,state=(x,y,0.,0.)).target((x,y),0.,self.match.clock)
+
+    def test_a_distant_defender_cannot_challenge(self):
+        self.assertIsNone(self.match.challenger(self.carrier))
+
+    def test_the_nearest_defender_in_reach_challenges(self):
+        self.place(self.defender,52.,34.)
+        self.assertEqual(self.match.challenger(self.carrier),self.defender)
+
+    def test_nobody_challenges_a_carrier_without_the_ball(self):
+        self.place(self.defender,52.,34.)
+        self.place(self.carrier,42.,34.)
+        self.assertIsNone(self.match.challenger(self.carrier))
+
+    def test_the_carrier_stays_with_the_ball_while_the_nearest_defender_closes(self):
+        self.place(self.defender,58.,34.)
+        self.match.movement_targets[self.match.attacking][self.carrier]=(80.,10.)
+        self.match.close_on_ball(self.carrier)
+        self.match.clock+=3.
+        self.match.advance_shadow(self.match.clock,observe=False)
+        at={k:self.match.physical_states[k].position for k in (self.carrier,self.defender)}
+        self.assertLess(abs(at[self.carrier][0]-50.),1.3)
+        self.assertLess(abs(at[self.defender][0]-50.),3.)
