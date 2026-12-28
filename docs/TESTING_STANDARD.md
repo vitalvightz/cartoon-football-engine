@@ -577,6 +577,7 @@ Read with care: real players **chose** these passes, so they are easier than ave
 | R5 | Real passes along the ground struck on our pitch: met by nobody within 4 s | .11 | .01 | under .04 |
 | R6 | How far out he takes his picture of an opponent to be, 1, 2 and 3.2 s ahead (one way, beside what it really is) | 0 beside .7, 1.9, 3.5 m | the same | within .3 m |
 | R7 | Any pass at all, struck on our pitch from real scenes kept aside: the tenth he rates highest in the air, pictured beside what came of it (nobody chose these for him) | .016 beside .007 | the same | within 1.5 times |
+| R9 | Real runs with the ball of 4 m or more, 1.4 s, that were kept (1,915): what he pictures the end of it to be worth, beside what it was. Whether he keeps it is his own choice; being tackled is counted apart | .0035 beside .0081 | the same | within a third |
 | R8 | Real passes: how much of a difference he pictures between two passes turns up (1 would be all of it) | .15 | more | no less |
 
 Balls in the air, switches of side and crosses are **watched, not aimed at**: they may go up, and by how much is for the football to say.

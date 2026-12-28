@@ -365,13 +365,13 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
 static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float now, Notes* notes) {
     const GamePlan& g = team.plan; const Ratings& r = s.rated; float fresh = std::exp(-(now-m.turned_over_at)/4), later = W.later*2*g.tempo;
     const Taste taste{(1.6f-1.2f*g.directness)*(1+fresh*(.6f-1.2f*g.on_win)), 0}; float bx = m.sees.ball_x, by = m.sees.ball_y;
-    Moment a, b; a.imagine(moment(m, n, s.me, .15f, s.me, {bx, by}), taste, r.passing); bool still = m.sees.restart || a.s.safe;
+    Moment a, b; a.imagine(moment(m, n, s.me, .15f, s.me, {bx, by}, .15f), taste, r.passing); bool still = m.sees.restart || a.s.safe;
     float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS], hurry = a.hurried(); a.weigh(chance, good, harm);
     for (int w = 0; w < Moment::CARRY; w++) chance[w] *= is_there(n.doubt[w/Moment::EACH]);
     Option o[64]; float ends[64]; int k = 0;       // ends: s until each has come off
     auto add = [&](Kind kind, int who, float x, float y, float likely, float gain, float end = 0) { ends[k] = end; o[k++] = {kind, int8_t(who), x, y, likely, gain, gain, 0, 0}; };
     auto then = [&](float takes, int who, float x, float y, float vx, float vy) {     // how it looks once that has come off
-        Scene c = moment(m, n, s.me, takes, who, {x, y}, who == s.me ? 0 : takes);       // a mate will only just have got it: whoever is closing him down matters then as much as now
+        Scene c = moment(m, n, s.me, takes, who, {x, y}, takes);       // whoever has it then has it by this very choice: a mate has only just got it, and he himself kept it because he meant to. Losing it on the way is counted apart
         c.safe = false; c.vx[who] = vx; c.vy[who] = vy; b.imagine(c, taste); return b.worth()*std::exp(-later*takes);
     };
     int ways[Moment::CARRY];
