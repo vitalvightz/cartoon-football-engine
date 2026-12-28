@@ -161,10 +161,22 @@ def defending():
     from practice import real
     parts=[real.pitch(16,first=120001+100*k) for k in range(4)]
     for k,(lo,hi) in DEFENDING.items(): v=[p[k] for p in parts]; print(f'  {k:75} {show(v,2)}   real {lo} to {hi}   {"yes" if lo<=mean(v)<=hi else "NO"}')
+# Lowest and highest of the seven real matches (real.phases), written down on 24 December 2026 before the pitch was measured. How many real cases there are is in RESULTS.md.
+MOMENTS={'2.3 at the back, left alone: over halfway in 10 s, share':(.24,.45),'2.3 at the back, left alone: lost in 10 s, share':(.22,.56),'2.3 at the back, with a man within 5 m: over halfway in 10 s, share':(.12,.33),'2.3 at the back, with a man within 5 m: lost in 10 s, share':(.52,.74),
+    '2.4 middle third: into the last third in 5 s, share':(.26,.36),'2.4 middle third: lost in 5 s, share':(.30,.47),'2.4 middle third: ball goes 25 m across in 5 s, share':(.11,.22),
+    '2.5 last third: into the box in 8 s, share':(.29,.48),'2.5 last third: still have it 8 s on, share':(.10,.20),'2.5 last third: opponents behind the ball':(3.87,4.38),
+    '2.7 lost it in their half: have it back in 5 s, share':(.40,.52),'2.7 lost it in our half: have it back in 5 s, share':(.39,.65),'2.7 the three nearest: nearer the ball after 2 s, m':(-4.44,-3.27),'2.7 the other seven: run back in 4 s, m':(-.76,1.14),
+    '2.8 won it: few men behind the ball, share':(.08,.17),'2.8 won it with few (5 or less) behind the ball: last 35 m in 10 s, share':(.25,.53),'2.8 won it with many (6 or more) behind the ball: last 35 m in 10 s, share':(.18,.24),'2.8 won it: still have it after 5 s, share':(.50,.62),'2.8 won it: ball is further up after 5 s if we still have it, m':(4.98,12.25)}
+def moments(first=130001,n=96,a={},b={},weights={}):
+    """2.3, 2.4, 2.5, 2.7, 2.8, each by itself. Expect: each inside the range of seven real matches."""
+    import numpy as np
+    from practice import real
+    G=real.phases(lab.many([(real._run,first+s,120,{**E433,**a},{**E433,**b},weights) for s in range(n)]))
+    for k,(lo,hi) in MOMENTS.items(): v=np.array(G.get(k,[np.nan])); v=v[~np.isnan(v)]; e=2*v.std()/max(1,len(v))**.5; print(f'  {k:75} {v.mean():.2f} ±{e:.2f}   real {lo} to {hi}   {"yes" if lo<=v.mean()<=hi else "near" if lo-e<=v.mean()<=hi+e else "NO"}   ({len(v)})')
 def cost():
     """What the thinking takes, with all 22 at it."""
     r,think,n=match(1,E433,E433,60); print(f'  {1e3*think/n:.2f} ms a thought, {n/60/22:.1f} thoughts a second each, {think*90:.0f} s of thinking for 90 minutes on one core')
 
-ALL=dict(goals=goals,shape=shape,managers=managers,blocks=blocks,covering=covering,lasting=lasting,runs=runs,seeing=seeing,tired=tired,better=better,defending=defending,fair=fair,cost=cost)
+ALL=dict(goals=goals,shape=shape,managers=managers,blocks=blocks,covering=covering,lasting=lasting,runs=runs,seeing=seeing,tired=tired,better=better,defending=defending,moments=moments,fair=fair,cost=cost)
 if __name__=='__main__':
     for name in sys.argv[1:] or ALL: print(f'{name}: {ALL[name].__doc__}'); ALL[name](); print(flush=True)

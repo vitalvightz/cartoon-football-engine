@@ -128,6 +128,14 @@ static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, P
             float f = std::min(near-1.5f, comes*std::max(0.f, t-.3f))/near; s.x[closer] = n.x[closer]+(at.x-n.x[closer])*f; s.y[closer] = n.y[closer]+(at.y-n.y[closer])*f;
         }
     }
+    // Men the ball goes past turn and run back: the further it leaves them behind, the harder. How much further back they are than they were heading, m, by the square of the time, over 1,600 good
+    // passes forward in seven real matches: .3 for a man just beaten, .4 with 8 m to make up, .6 with 20, the same in the matches kept aside; about half that for a man who was the wrong side of it already.
+    const int back = who < SIDE ? SIDE : 0; const float home = back ? 1 : -1;
+    for (int i = back+1; i < back+SIDE; i++) if (i != me && s.x[i] > -50) {
+        float past = home*(at.x-s.x[i]); if (past < -5) continue;
+        float runs = clamp(past < 0 ? .3f+.06f*past : .3f+.015f*past, 0, .6f)*(home*(m.sees.ball_x-n.x[i]) > 2 ? .5f : 1), got = std::min(std::min(runs*t*t, past+3), 8*std::max(0.f, t-.5f));
+        if (got > 0) s.x[i] = clamp(s.x[i]+home*got, 0, LONG), s.vx[i] = clamp(s.vx[i]+home*2*got/t, -8, 8);
+    }
     int with = who < SIDE ? 0 : SIDE; float way = with ? -1 : 1, last = -1, second = -1;      // a run is timed: he won't be past the line before the ball is
     for (int i = SIDE-with; i < SIDE-with+SIDE; i++) if (s.x[i] > -50) { float x = with ? LONG-s.x[i] : s.x[i]; if (x > last) second = last, last = x; else second = std::max(second, x); }
     float line = std::max(std::max(second, with ? LONG-at.x : at.x), LONG/2);
@@ -358,7 +366,7 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     };
     int ways[Moment::CARRY];
     for (int w = 0; w < Moment::CARRY; w++) if (a.on[w] && chance[w] > .08f) {
-        int j = w/Moment::EACH; ways[k] = w; add(a.loft[w] > 0 ? Kind::cross : Kind::pass, j, a.tx[w], a.ty[w], chance[w], chance[w]*then(a.takes[w], j, a.tx[w], a.ty[w], a.s.vx[j]*.5f, a.s.vy[j]*.5f)-(1-chance[w])*harm[w], a.takes[w]);
+        int j = w/Moment::EACH; ways[k] = w; add(a.loft[w] > 0 ? Kind::cross : Kind::pass, j, a.tx[w], a.ty[w], chance[w], chance[w]*then(a.there[w], j, a.tx[w], a.ty[w], a.s.vx[j]*.5f, a.s.vy[j]*.5f)-(1-chance[w])*harm[w], a.there[w]);
     }
     if (!still) {
         for (int w = 0; w < 16; w++) {                      // run with it

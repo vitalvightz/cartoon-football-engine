@@ -79,6 +79,20 @@ Each one halved, then doubled, everything else the same (24 matches each). As it
 **Attention, the amount.** We could not find it measured in football. In the laboratory people follow 3 or 4 fast things or about 8 slow ones at once [6, 8], so 4 is the low end of a known range, not a football fact.
 It isn't a limit: with twice as many men to follow he gets half as much of each. Nobody has measured how far out real players are about each other, so we can't check the 1.8 m either.
 
+## Closed for now: what is left, and which layer it belongs to
+
+The user closed this work on 24 December 2026. None of these stops layer 2.
+
+| Still wrong or not known | Belongs to |
+|---|---|
+| A striker looks round most just before he gets the ball (.58 a second against .43); real forwards least | 4.8, 9.4: a close man is felt, and a bad touch is likelier if he looked away |
+| Each look lasts .62 s; real .40 | 6.2 |
+| Passes lost because he didn't know: .85 come off if he sees everything | 7.2: guessing where unseen men will be |
+| How much he can follow at once, "near" and how fast eyes move are guesses that matter a lot | 6.1, once somebody has measured them |
+| He never mixes people up | 6.3 |
+| Tightly marked players: only 14 cases | 11.2 |
+| Shouts | 6.4 |
+
 ## Left out
 
 - He always knows **who** a man is. Real players mix people up, and lose who is who before where [9].

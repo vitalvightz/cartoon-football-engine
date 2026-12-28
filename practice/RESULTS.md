@@ -1,6 +1,64 @@
 # Layer 2 on the practice pitch: results
 
-## Eighth version (newest): looking round against watching the danger
+## Ninth version (newest): is that pass on, and what would it lead to?
+
+28 December 2026. Back to layer 2. Five of its pieces had never been watched by themselves, so `real.phases` now asks the same 19 questions of seven real matches and of the pitch (`python3 -m practice.experiments moments`).
+The real ranges were written down before the pitch was measured.
+
+**What was wrong: at the back, a free man ran backwards with the ball.** 20 to 35 m from his own goal with nobody near, real players pass 22 m and 97% come off. Ours carried it 4 m back, then passed 9 m, and 71% came off. His mates were free: the
+safest 15 to 30 m pass was as safe as in real matches (.84 against .90). He just didn't believe it.
+
+**Two beliefs were wrong. Each was measured in four real matches and checked on three others.**
+
+**1. Being near a pass is not cutting it out.** Of the opponents with time to reach the ball's path:
+
+| Time to spare | Really cut it out | Our pitch | He believed |
+|---|---|---|---|
+| under .2 s | 11% | 13% | 38% |
+| .4 to .6 s | 19% | 13% | 72% |
+| 1.2 to 2 s | 33% | 29% | 94% |
+
+The pitch was right and the brain was wrong. On the matches kept aside the old belief did worse than taking every opponent for the same (47.5 against 41.5, lower is better); the new one gives 20.0. A ball into space also ends in a race with
+his mate, so that is judged as a race. Caution: these are passes real players **chose**, and they avoid some lanes. It also held on the riskier passes ours play.
+
+**2. Beaten men run back.** For a pass along the ground to a mate in front of the defence his picture of what came next was right (worth .0076, turned out .0070). For one behind it he pictured 1.2 defenders goal side; there were 4.8. In real matches a man
+just beaten makes up about .3 m times the square of the seconds, .6 if he is left far behind, half as much if he was the wrong side already. This takes the place of a rougher guess. He also pictured his mate on the ball before he could be there.
+
+**The 19 questions**
+
+| | In the real range | Within the noise | Outside |
+|---|---|---|---|
+| Eighth | 7 | 3 | 9 |
+| **Ninth** | **10** | **4** | **5** |
+
+Still outside: they lose it in the middle third too often (.53 in 5 s, real .30 to .47), hardly switch sides (.06, real .11 to .22), have 2.2 opponents to beat in the last third (real 3.9 to 4.4), and after losing it nobody runs about as real
+sides do (two of the 19).
+
+120 runs each, the same seeds as before:
+
+| | Real | Eighth | **Ninth** |
+|---|---|---|---|
+| Passes | 680 | 432 | **681** |
+| Seconds on the ball | 1.6 | 2.5 | **1.9** |
+| Runs of over 25 m with the ball, an hour | 4.9 | 10.0 | **6.9** |
+| Changes of side an hour | 268 | 196 | 319 |
+| Passes that come off | .78 | .71 | .66, **worse** |
+| Offside | 1.7 | 3.9 | 6.7, **worse** |
+| Shots | 20 | 52 | 64, **worse** |
+| Goals | 2.1 | 8.4 | 8.2 |
+| Defenders goal side, ball 20-45 m out | 5.5 | 3.9 | 3.5, **worse** |
+| Nearest defender is goal side | .81 | .57 | .52, **worse** |
+| Distance from real football | | .361 | .370, no clear difference |
+
+**So: with the ball much better, without it no better.** Better passers punish weak defending more. That is the next thing to look at.
+
+**Cost: 13% more a thought** (.359 ms against .318), over the 10% limit, and 22% more thoughts, since everyone thinks again when the ball moves and it moves more. Together about 38% more. It buys the table above.
+
+**Looked at and left alone:** what having the ball is worth. It was suspected of being too high now; on 9,712 real moments it is a little more accurate than before.
+
+**Still wrong:** when he does choose a ball behind them he expects too much of it (pictured .035, turned out .009; only 14 cases), partly because his mate comes to meet it instead of running on.
+
+## Eighth version: looking round against watching the danger
 
 24 December 2026. Four questions about the seventh version, each answered by changing one thing at a time.
 
