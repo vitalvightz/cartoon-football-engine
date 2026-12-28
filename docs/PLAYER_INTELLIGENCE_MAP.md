@@ -73,7 +73,7 @@ What do all eleven do together?
 - [x] 2.7 Just lost it: win it straight back or run back (notes)
 - [x] 2.8 Just won it: counter-attack or keep it
 
-**How far each has got** (28 December 2026, tenth version, practice pitch; evidence in `PLAYER_INTELLIGENCE_2_TEAM.md`):
+**Capability map** (28 December 2026, through step 4 on the practice pitch; evidence in `PLAYER_INTELLIGENCE_2_TEAM.md`):
 
 | | Works | What is missing |
 |---|---|---|

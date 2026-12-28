@@ -136,7 +136,14 @@ Thinking time for 22 players over 90 minutes, on one core. **The tenth version i
 
 | Step 4 | .363 beside .309 for the tenth and .365 for step 3 that day, best of 12 | | | **121% by the clock, step 3 126% that day.** Counted in instructions, 4 s of play took 90% of the tenth's work, step 3 97% |
 
-So step 4 costs no more than step 3, but by the clock the total is over the limit. Step 3 was 103% when it was measured; why it is dearer on this computer is not known.
+The conflicting clock measurements are real, not an instruction-count pass. A new paired check on the same cloud machine, same compiler flags and 96 distinct 25 s runs (40 minutes per version; order reversed every 12 runs), compared tenth `4859ec6` with step 4 `bbf58cd`:
+
+| | ms/thought | Thoughts/s/player | Projected 90-min thinking time | Relative |
+|---|---:|---:|---:|---:|
+| Tenth | .519 | 2.379 | 146.6 s | 100% |
+| Step 4 | .525 | 2.269 | 141.7 s | **96.6%** |
+
+All eight paired blocks were 85.9–107.6%; the earlier short recheck (same machine, best of three) was 98.7% for step 4 and 99.8% for step 3. `python -m practice.compare 4859ec6 . --cost --all` now reproduces the long method, aggregating actual thinking time and count rather than the fastest separate samples. The 110% gate passes on this measured machine. The earlier 121% result is retained: instruction counts are not wall time, and machine/load or workload differences may explain it; the original cause is not established. No behaviour or weights were tuned for speed.
 
 Step 3 first came to 116%: he now thinks through the eight passes that look best and not all thirty. The choice is the same 98 times in 100.
 
@@ -279,7 +286,13 @@ Piece 8.4 with 3.1. Checks D1 to D13 in `TESTING_STANDARD.md`. Judged first by d
 | 7.2 | The man on the ball just carries on | With nobody in front he comes on: 3 m further in 2.4 s | 6,154 real moments, held in the three matches kept aside |
 | 9.2 | Standing in front of him counted as holding him up | Only if he can still be in front .6 s later | Tells twice as well how far the ball really comes on |
 | 8.4 | | Leaving his place and running both cost more | With the shorter look he ran too much: 13.7 km/h among real men, real 10.9 |
-| 10.1 | Tackling hardly mattered: 90 won .41 of his, 40 won .37 | .47 and .28 | A bad tackler could be early by luck. Now mistimed means late |
+| 10.1 | Tackling hardly mattered: 90 won .41 of his, 40 won .37 | .47 and .28 originally; .41 and .36 on recheck | Post-commitment execution delay no longer makes the foot faster than its minimum travel time |
+
+**Tackle timing is provisional execution, not an outcome bonus.** The practice pitch still checks actual reach, the carrier's body blocking the path, and whose foot reaches the ball first. The same half-normal delay is scaled by the existing tackling rating. At equal distance the mean preparation delay is 133 ms at 40, 99 ms at 75, and 85 ms at 90; the nominal ordinary player stays at .10 s. There is no measured basis for the precise .044 s floor or spread, and this does not model a player choosing to tackle too early. The full body's contact, not this proxy, must determine the tackle when the brain is integrated.
+
+The rerun of 160 short games did not reproduce the original rating-gap pass (105 attempts at 40, 86 at 90; D13 delta .05 against .10 required). The corrected D12 pairing gives .18 predicted vs .16 won on 49/191, not evidence about all tackles. A matched close-down scene yielded no tackles at either rating. Keep the mechanism provisional; do not change the rating or impose a result to satisfy the benchmark.
+
+The shorter lookahead is shared by attacking support runs as well as defending, so it is not a pressing-only change. The attacking effect has not been isolated. Do not split it or tune it from the whole-match imbalance alone.
 
 **The price of running takes back most of the first change in whole matches** (10.1 m again). Against real attackers it does not (5.7 m, real 5.4). So the same men defend about right against real attackers and stand off against ours. The likely reason is that ours move too little with the ball; that is not proven.
 

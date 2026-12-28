@@ -192,19 +192,29 @@ def twos(n=96):
     for d in (3,5): print(f'  {d} m off him: goes in alone {mean(r[3] for r in many([(45-d,34)],[(45,34),(47,46)])):.2f}, with a mate behind him {mean(r[3] for r in many([(45-d,34),(33,36)],[(45,34),(47,46)])):.2f}')
 def _duels(seed,home,away):
     """(what he gave it, came off) for each tackle, for a side with this rating at tackling and the other's."""
-    F,T,E,_=lab.play(lab.side(**E433,defend=home),lab.side(**E433,defend=away),120,seed); out=[[],[]]; last={}; T=list(T); i=0
+    _,T,E,_=lab.play(lab.side(**E433,defend=home),lab.side(**E433,defend=away),120,seed)
+    return _tackle_pairs(T,E)
+def _tackle_pairs(T,E):
+    # Match the latest choice, in the same possession and against the actual opponent.
+    # A prior attempt or intervening possession change cannot supply this attempt's estimate.
+    out=[[],[]]; last={}; i=0
     for e in E:
-        while i<len(T) and T[i].t<=e.t:
-            if T[i].chose.kind==1 and T[i].holder>=SIDE: last[T[i].who]=T[i].chose.pace
-            i+=1
-        if e.what in (4,5): out[e.who//SIDE].append((last.get(e.who),e.what==4))
+        while i<len(T) and T[i].t<e.t:  # contacts happen after the tick; a thought at that time is subsequent
+            last[T[i].who]=T[i]; i+=1
+        if e.what in (4,5):
+            t=last.pop(e.who,None)
+            p=t.chose.pace if t is not None and t.chose.kind==1 and t.holder==SIDE+e.to%SIDE else None
+            out[e.who//SIDE].append((p,e.what==4))
+        if e.what in (1,2,3,4,6,7,8,9,10,11,12): last.clear()  # ball struck, possession lost/gained or play restarted
     return out
 def tackles(n=160):
     """Step 4, D12 and D13. Expect: he gives a tackle about the chance it has (within .10), and 90 at tackling wins .10 more of his than 40."""
     R=lab.many([(_duels,40001+s,*((40,90) if s%2 else (90,40))) for s in range(n)]); A=[]
     for v in (40,90):
         q=[x for s,r in enumerate(R) for x in r[(v==90)==(s%2>0)]]; A+=q; won=mean(b for _,b in q); print(f'  tackling {v}: won {won:.2f} ±{2*(won*(1-won)/len(q))**.5:.2f} of {len(q)}')
-    q=[x for x in A if x[0] is not None]; print(f'  all: he gives them {mean(a for a,_ in q):.2f}, won {mean(b for _,b in q):.2f}   ({len(q)} he had weighed, of {len(A)})')
+    q=[x for x in A if x[0] is not None]
+    if q: print(f'  all: he gives them {mean(a for a,_ in q):.2f}, won {mean(b for _,b in q):.2f}   ({len(q)} he had weighed, of {len(A)})')
+    else: print(f'  no matched estimates, of {len(A)} attempts')
 def cost():
     """What the thinking takes, with all 22 at it."""
     r,think,n=match(1,E433,E433,60); print(f'  {1e3*think/n:.2f} ms a thought, {n/60/22:.1f} thoughts a second each, {think*90:.0f} s of thinking for 90 minutes on one core')

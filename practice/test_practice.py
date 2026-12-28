@@ -85,11 +85,22 @@ class SeesThePointOfDefending(unittest.TestCase):
         self.assertLess(self.worth(72,34)[1],lab.moment(alone,[*self.rest,(72,34)],6)[1])
 
 class DefendsInTwos(unittest.TestCase):
-    """docs/TESTING_STANDARD.md, D9 and D11: true of any football, so only which way round."""
+    """docs/TESTING_STANDARD.md, D9: true of any football, so only which way round."""
     def test_one_goes_and_the_other_covers(self):
         from practice.experiments import _scene
         near=[sorted(_scene(s+1,[(35+s%3,31+s%5-2),(33+s%3,40+s%5-2)],[(45,34),(47,46)])[2]) for s in range(16)]
         self.assertLess(statistics.mean(a for a,_ in near),6); self.assertGreater(statistics.mean(b-a for a,b in near),2); self.assertLess(sum(b<3 for _,b in near)/16,.25)
+
+class TackleEvidence(unittest.TestCase):
+    def test_estimate_belongs_to_the_attempt(self):
+        from practice.experiments import _tackle_pairs
+        def thought(t,who,holder,kind=1):
+            q=lab.Thought(); q.t=t; q.who=who; q.holder=holder; q.chose.kind=kind; q.chose.pace=.25; return q
+        def event(t,what,who,to):
+            q=lab.Event(); q.t=t; q.what=what; q.who=who; q.to=to; return q
+        T=[thought(1,1,12),thought(2,1,12),thought(2.1,1,12,0),thought(3,1,12),thought(4,12,12),thought(5,1,12),thought(5.1,1,13)]
+        E=[event(1.1,5,1,12),event(1.8,5,1,12),event(2.2,5,1,12),event(3.1,1,12,13),event(3.2,5,1,12),event(4.1,4,12,1),event(5.1,5,1,13),event(5.2,5,1,13)]
+        self.assertEqual(_tackle_pairs(T,E),[[(.25,False),(None,False),(None,False),(None,False),(None,False),(.25,False)],[(.25,True)]])
 
 class KnowsWhoseBallItIs(unittest.TestCase):
     def test_a_man_running_with_the_ball_still_has_it_between_touches(self):

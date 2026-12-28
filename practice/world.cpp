@@ -166,7 +166,8 @@ void World::touches(const Ball& b) {
             if (minds[i].doing.kind != Kind::win || now-m.tackled_at < .7 || !mind::lunge(minds[i], feels(i), float(now))) continue;
             Man& h = men[holder]; const Attributes& c = who(holder); double his = std::hypot(ball.x-h.x, ball.y-h.y); m.tackled_at = now;
             // His leg takes a moment to get there, and he times it more or less well; the other man's next touch is due, or he has to catch the ball up.
-            // Mistimed is always late. It could be early too, and then a poor tackler won as many as a good one (.37 of his at 40, .41 at 90); an ordinary one's leg takes as long as before.
+            // The delay after committing cannot shorten the fastest foot travel: .044 and the timing spread are provisional.
+            // At rating 75 the mean preparation time stays .10 s; a less skilful player has more variable delay, not a chance of beating the minimum.
             double foot = .044+d/FOOT+(.04+.12*(1-a.defend))*std::fabs(luck.normal()), next = std::max(0., h.touched_at+between(h)-now)+std::max(0., his-LEG)/3;
             next = std::max(.05, next-.06*c.dribbling)+(.02+.06*(1-c.dribbling))*luck.normal();
             double px = ball.x-m.x, py = ball.y-m.y, along = std::clamp(((h.x-m.x)*px+(h.y-m.y)*py)/(px*px+py*py+1e-9), 0., 1.); bool body = std::hypot(m.x+px*along-h.x, m.y+py*along-h.y) < .3;    // the other man is in the way

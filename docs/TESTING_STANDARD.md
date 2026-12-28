@@ -741,9 +741,11 @@ Written on 28 December 2026, after measuring the brain of step 3 and before fini
 | D9 two against two | one goes | 4.7 and 9.5 m | **3.9 and 8.6 m**; both within 3 m .04 | passes |
 | D10 one against two | slows them | 7.0 km/h, 6.5 with nobody there | **6.6, 6.2** | **can't be judged:** our attackers don't run into open ground (real 10 km/h). He never dived in |
 | D11 goes in, alone and with cover | no less with cover | 0, 0 | **0, .02 to .06** | passes, few cases |
-| D12 gives a tackle, wins it | within .10 | | **.14, .18** | passes on 72 tackles; the other 121 had no thought written down |
-| D13 tackling 40 against 90, won | .10 apart | .37, .41 | **.28, .47** | passes |
-| Cost | 110% | | see `PLAYER_INTELLIGENCE_ORDER.md` | **not met by the clock** |
+| D12 gives a tackle, wins it | within .10 | | **.18, .16** on 49/191 | passes numerically on paired subset; provisional coverage. Previous .14/.18 on 72/193 used stale estimates |
+| D13 tackling 40 against 90, won | .10 apart | .37, .41 | .28, .47 originally; **.36, .41** on recheck (105, 86 attempts) | **not met on recheck**, difference .05; no threshold or outcome changes |
+| Cost | 110% | | 96.6% of tenth, paired 40-minute recheck | **passes on the recheck machine**; earlier 121% by clock, see `PLAYER_INTELLIGENCE_ORDER.md` |
+
+The D12/D13 recheck used `practice.experiments tackles` (all 160 original seeded 120 s runs, same engine logic). D12 counts only the last choice for the actual opponent in the same possession, consumes it at an attempt and ignores a thought recorded at the contact timestamp. The remaining 142 attempts are unmatched, not necessarily unweighed. D13 counts all events independently of pairing; its original pass did not reproduce on this machine. The targeted two-v-two scene (1, 2, 3, 5 m off the carrier; 16 matched seeds each, only tackling changed) produced no first-defender tackle attempts at either rating, so it cannot establish calibrated skill separation. Do not tune the outcomes to hit the .10 gap.
 
 One of ours among 21 real men (`practice.replay FOLDER alone`) runs 12.7, 12.4 and 10.5 km/h as the nearest man, the second and one far away (real 11.4, 10.8, 9.9; step 3: 12.5, 11.7, 9.9). That is up to 15% too fast.
 

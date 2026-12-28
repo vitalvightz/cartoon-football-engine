@@ -12,7 +12,9 @@ Whole teams, 120 runs each, same seeds: distance from real **.379** (thirteenth 
 **Worse:** km over 20 km/h 2.05 a man (1.42, real 1.45), balls behind the defence 6.9 (8.3, real 15.9).
 
 **The 19 questions:** 3 in the real range, 5 near, 11 outside (thirteenth 7, 1, 11). All six defending checks fail. Covering a caught centre-back still works: 2.5 m.
-**Time:** the same as the thirteenth. By the clock both were about 120% of the tenth on that day's computer, over the 110% allowed.
+**Tackles:** recorded D13 was 28% (40) vs 47% (90); on the same 160-seed rerun, 36% of 105 vs 41% of 86, below the 10-point target. Corrected D12: 18% expected, 16% won on 49/191 matched attempts; no complete calibration claim. No behavioural change made in review.
+
+**Time:** earlier about 121% of the tenth by the clock. Paired 40-minute recheck on another machine: 141.7 vs 146.6 s of projected 90-minute thinking time (96.6%); all eight blocks under 110%. See the [cost method](../docs/PLAYER_INTELLIGENCE_ORDER.md#what-it-costs-so-far); the earlier discrepancy remains machine-dependent.
 
 ## Thirteenth version: choosing for himself
 
