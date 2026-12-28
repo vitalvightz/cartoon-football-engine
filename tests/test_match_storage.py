@@ -149,6 +149,43 @@ class MatchStorageTests(unittest.TestCase):
             self.assertEqual(report["diagnostics_ref"], ref)
             self.assertEqual((Path(tmp) / ref).read_bytes(), content)
 
+    def test_missing_sidecar_fails_loudly(self):
+        state = new()
+        state["history"] = [_sample_report()]
+        state["day"] = 1
+        with tempfile.TemporaryDirectory() as tmp:
+            save_path = Path(tmp) / "save.json"
+            save_game(save_path, state)
+            reloaded = load_game(save_path)
+            saved_report = reloaded["history"][0]
+            sidecar = save_path.parent / saved_report["diagnostics_ref"]
+            sidecar.unlink()
+            with self.assertRaises(FileNotFoundError):
+                load_diagnostics(save_path, saved_report)
+            with self.assertRaises(FileNotFoundError):
+                save_game(save_path, reloaded)
+            with self.assertRaises(ValueError):
+                attach_diagnostics(saved_report, {})
+
+    def test_attach_diagnostics_rejects_mismatched_targets(self):
+        report = _sample_report()
+        with self.assertRaises(KeyError):
+            attach_diagnostics(report, {"missing_events": {"0": {}}})
+        with self.assertRaises(IndexError):
+            attach_diagnostics(report, {"pass_events": {"99": {}}})
+
+    def test_sidecar_write_failure_preserves_inline_diagnostics(self):
+        from unittest.mock import patch
+
+        report = _sample_report()
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch("league.save_diagnostics", side_effect=OSError("disk full")):
+                with self.assertRaises(OSError):
+                    compact_report(report, Path(tmp) / "save.diagnostics")
+        self.assertIn("contact_shadow", report["pass_events"][0])
+        self.assertIn("contact_shadow", report["shot_events"][0])
+        self.assertNotIn("diagnostics_ref", report)
+
 
 if __name__ == "__main__":
     unittest.main()

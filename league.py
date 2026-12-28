@@ -1,7 +1,9 @@
 import gzip
 import json
+import os
 import random
 import re
+import tempfile
 from collections import Counter
 from copy import deepcopy
 from pathlib import Path
@@ -20,36 +22,69 @@ def diagnostics_dir_for(save_path):
     path = Path(save_path)
     return path.with_name(f"{path.stem}.diagnostics")
 
-def extract_diagnostics(report):
-    """Pop heavy contact_shadow blobs from report events into a separate dict."""
+def _collect_diagnostics(report):
+    """Collect heavy contact_shadow blobs from report events without mutating report."""
     diagnostics = {}
     for key in EVENT_DIAGNOSTIC_COLLECTIONS:
         entries = {}
         for i, event in enumerate(report.get(key, ())):
             if 'contact_shadow' in event:
-                entries[str(i)] = event.pop('contact_shadow')
+                entries[str(i)] = event['contact_shadow']
         if entries:
             diagnostics[key] = entries
     return diagnostics
 
+def extract_diagnostics(report):
+    """Pop heavy contact_shadow blobs from report events into a separate dict."""
+    diagnostics = _collect_diagnostics(report)
+    for key, entries in diagnostics.items():
+        events = report[key]
+        for index_str in entries:
+            del events[int(index_str)]['contact_shadow']
+    return diagnostics
+
 def attach_diagnostics(report, diagnostics):
     """Return a copy of report with previously extracted contact_shadow blobs restored."""
+    if report.get('diagnostics_ref') and not diagnostics:
+        raise ValueError(f"Missing diagnostics payload for sidecar {report['diagnostics_ref']}")
     restored = deepcopy(report)
     for key, entries in (diagnostics or {}).items():
-        events = restored.get(key, ())
+        if key not in restored:
+            raise KeyError(f"Missing event collection {key!r} while restoring diagnostics")
+        events = restored[key]
         for index_str, payload in entries.items():
             index = int(index_str)
-            if 0 <= index < len(events):
-                events[index]['contact_shadow'] = deepcopy(payload)
+            if not (0 <= index < len(events)):
+                raise IndexError(f"Diagnostic index {index} out of range for {key!r} (len={len(events)})")
+            events[index]['contact_shadow'] = deepcopy(payload)
     return restored
+
+def _atomic_write_text(target, text):
+    target = Path(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=target.name + '.', suffix='.tmp')
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as fh:
+            fh.write(text)
+        os.replace(tmp_name, target)
+    except BaseException:
+        Path(tmp_name).unlink(missing_ok=True)
+        raise
 
 def save_diagnostics(diagnostics_dir, report, diagnostics):
     directory = Path(diagnostics_dir)
     directory.mkdir(parents=True, exist_ok=True)
     name = diagnostics_filename(report)
     target = directory / name
-    with gzip.open(target, 'wt', encoding='utf-8') as fh:
-        json.dump(diagnostics, fh, separators=(',', ':'))
+    fd, tmp_name = tempfile.mkstemp(dir=directory, prefix=name + '.', suffix='.tmp')
+    try:
+        with os.fdopen(fd, 'wb') as raw:
+            with gzip.GzipFile(fileobj=raw, mode='wb') as gz:
+                gz.write(json.dumps(diagnostics, separators=(',', ':')).encode('utf-8'))
+        os.replace(tmp_name, target)
+    except BaseException:
+        Path(tmp_name).unlink(missing_ok=True)
+        raise
     return f"{directory.name}/{name}"
 
 def load_diagnostics(save_path, report):
@@ -58,6 +93,8 @@ def load_diagnostics(save_path, report):
     if not ref:
         return {}
     path = Path(save_path).parent / ref
+    if not path.is_file():
+        raise FileNotFoundError(f"Missing diagnostics sidecar: {path}")
     with gzip.open(path, 'rt', encoding='utf-8') as fh:
         return json.load(fh)
 
@@ -66,9 +103,12 @@ def compact_report(report, diagnostics_dir=None):
     if 'action_events' in report and any(k in report for k in ('pass_events', 'dribble_events', 'shot_events')):
         del report['action_events']
     if diagnostics_dir is not None:
-        diagnostics = extract_diagnostics(report)
+        diagnostics = _collect_diagnostics(report)
         if diagnostics:
-            report['diagnostics_ref'] = save_diagnostics(diagnostics_dir, report, diagnostics)
+            # Persist sidecar first so a write failure never discards inline contact_shadow.
+            ref = save_diagnostics(diagnostics_dir, report, diagnostics)
+            extract_diagnostics(report)
+            report['diagnostics_ref'] = ref
     return report
 
 def load_game(path):
@@ -81,7 +121,10 @@ def save_game(path, s, *, diagnostics_dir=None):
     diag_dir = diagnostics_dir_for(target) if diagnostics_dir is None else Path(diagnostics_dir)
     for report in s.get('history', ()):
         compact_report(report, diag_dir)
-    target.write_text(json.dumps(s, separators=(',', ':')), encoding='utf-8')
+        ref = report.get('diagnostics_ref')
+        if ref and not (target.parent / ref).is_file():
+            raise FileNotFoundError(f"Missing diagnostics sidecar: {target.parent / ref}")
+    _atomic_write_text(target, json.dumps(s, separators=(',', ':')))
 
 def fixtures():
     # Circle rotation, with the established first round fixed.
