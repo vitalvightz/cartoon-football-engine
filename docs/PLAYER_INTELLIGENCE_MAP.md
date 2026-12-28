@@ -127,9 +127,9 @@ What do I actually know?
 
 ## 7. Expecting
 What happens next?
-- [ ] 7.1 Where the ball is going (notes). Step 2: balls in the air slow and hang as real ones do; good for now
+- [ ] 7.1 Where the ball is going (notes). Step 2: balls in the air slow and hang as real ones do, and it passes its checks
 - [ ] 7.2 Where players are running (notes). A small part was needed early for layer 2: beaten men run back, and being near a pass isn't cutting it out. Step 2: a defence drops off as the ball comes at it; mates' runs still open
-- [ ] 7.3 Who gets there first (notes). Step 2: real races called about right, on the ground and in the air; good for now
+- [ ] 7.3 Who gets there first (notes). Step 2: real races called about right, on the ground and in the air, and it passes its checks
 - [ ] 7.4 Reading a pass, shot or feint before it happens (notes)
 
 ## 8. Choosing
