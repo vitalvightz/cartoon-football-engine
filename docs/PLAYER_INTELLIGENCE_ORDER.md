@@ -1,6 +1,6 @@
 # In what order do we build the brain?
 
-**Agreed by the user on 28 December 2026. Steps 1 and 2 are approved and merged; step 3 is built and waits for the user's yes.** Numbers are the pieces in `PLAYER_INTELLIGENCE_MAP.md`: the 12 layers and all 67 pieces stay as they are; only the order of work is new.
+**Agreed by the user on 28 December 2026.** How far we are is in the [roadmap](MASTER_ROADMAP.md), "In hand". Numbers are the pieces in `PLAYER_INTELLIGENCE_MAP.md`: the 12 layers and all 67 pieces stay as they are; only the order of work is new.
 
 The user's conditions:
 - What real people can do comes before what the game does today. Differences are written down in `PRACTICE_VS_ENGINE.md`, so the two can be brought together later.
@@ -210,11 +210,11 @@ All six defending checks fail.
 | Where mates run without the ball | 2.5 m out at 2.4 s before this step (not measured again), simple sums reach 2.1 | 7.2 |
 | Reading a pass or feint early | only a first version, in the eyes | 7.4 |
 
-## Step 3: choosing for himself. Built, waiting for the user's yes
+## Step 3: choosing for himself
 
 Pieces 8.1, 8.2, 8.3 and 8.6. Checks C1 to C12 in `TESTING_STANDARD.md`. Judged first by choosing, as the user asked.
 
-**In the shoes of a real passer** (three matches kept aside): his first pick is the mate the real man chose .40 of the time, in his first three .75. Step 2: .19 and .60. Always taking the nearest: .25 and .65. High balls were his favourite in .47 of those spots, now .30 (real .11).
+**In the shoes of a real passer** (three matches kept aside): his first pick is the mate the real man chose .40 of the time, in his first three .75. Step 2: .19 and .60. Always taking the nearest: .25 and .65. On nine matches kept unseen until the end: .40 and .75 again. High balls were his favourite in .47 of those spots, now .30 (real .11).
 
 **What changed in how he thinks.** Each was a fault found on real matches:
 

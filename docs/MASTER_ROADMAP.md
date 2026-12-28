@@ -7,7 +7,7 @@ The user-approved ten-phase development order, and **the one record of how far d
 | In hand | Where | State |
 |---|---|---|
 | Phase 1A, locomotion | `Mainn`, last [#83](https://github.com/vitalvightz/cartoon-football-engine/pull/83) | Merged in parts; still open: sandbox braking, the 5 m split, turning round ([where it stands](PHASE_1A_LOCOMOTION.md#where-phase-1a-stands)) |
-| Phase 7, step 3 of 9 (choosing) | branch `claude/step3-choosing` | Under way, not merged. Steps 1 ([#79](https://github.com/vitalvightz/cartoon-football-engine/pull/79)) and 2 ([#84](https://github.com/vitalvightz/cartoon-football-engine/pull/84)) are merged and approved |
+| Phase 7, step 3 of 9 (choosing) | branch `claude/step3-choosing` | Built, not merged; waits for the user's yes, as does step 4. Picks the real passer's mate .40 of the time (step 2: .22) on 9 unseen matches; the whole game got slower, because nobody closes the ball down ([results](PLAYER_INTELLIGENCE_ORDER.md#step-3-choosing-for-himself)). Steps 1 ([#79](https://github.com/vitalvightz/cartoon-football-engine/pull/79)) and 2 ([#84](https://github.com/vitalvightz/cartoon-football-engine/pull/84)) are merged and approved |
 | Phase 2, physical tackles, crosses, high balls and blocks | [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59), `fc9cbcc` | Open, not merged; [CI 52286789036](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52286789036) fails |
 | Phase 1, swinging arms | branch `physics/arm-spring-trial` | Trial, not merged; kept as it is during the pause below |
 
@@ -71,7 +71,7 @@ Status key: **Complete** = scoped implementation and evidence verified; **Partia
 | 4 | Attacking and defending | Partial; next |
 | 5 | Aerial football and set pieces | Partial; later |
 | 6 | Individual player capabilities / attribute calibration | Partial; integrate as needed in earlier phases |
-| 7 | Player and tactical intelligence | Partial; design/prototype first, full-engine integration later. A new [order of work](PLAYER_INTELLIGENCE_ORDER.md) is agreed; step 1 (test tools and legs) is done; step 2 (expecting) is approved; step 3 (choosing) is built and waits for approval |
+| 7 | Player and tactical intelligence | Partial; design/prototype first, full-engine integration later. A new [order of work](PLAYER_INTELLIGENCE_ORDER.md) is agreed; step 1 (test tools and legs) is done; step 2 (expecting) is approved; step 3 (choosing) is built |
 | 8 | Human behaviour and match realism | Partial; later |
 | 9 | Full-match calibration and optimisation | Partial tooling; final validation |
 | 10 | Game presentation | Partial analytics; later |

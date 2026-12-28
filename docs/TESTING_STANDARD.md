@@ -684,6 +684,15 @@ Written before the change, 28 December 2026. Seven real Bundesliga matches (Bass
 
 First on the 7 `learn` matches, then once on the 9 kept unseen, on the code to be merged. Whatever comes out is written here.
 
+| | 7 `learn` matches (857 passes) | **9 unseen matches (1,326 passes)** | |
+|---|---|---|---|
+| U1, step 3 | .35 / .72 | **.40 / .75** | passes |
+| Always the nearest | .24 / .67 | .23 / .66 | |
+| U2, step 2 | .17 / .54 | .22 / .60 | passes: step 3 is better on both |
+| U3 | .565 | .567 | passes, only just: when to pass is still judged weakly |
+
+Nothing was changed because of them, so the nine still count as unseen for later steps, though a little less each time.
+
 **Ratings, each by its own job** (whole matches of 90 s can't tell them apart: every difference was inside the noise):
 
 | Rating | What it does now | |

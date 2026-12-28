@@ -134,9 +134,9 @@ What happens next?
 
 ## 8. Choosing
 What is my best option?
-- [ ] 8.1 What I could gain against what I could lose (notes). The part step 2 needed is built early: how sure he can be, and what losing it really costs. **Built in step 3, waits for a yes:** losing it costs what it really costs; pictures count as far as they deserve
-- [ ] 8.2 With the ball: pass, dribble, shoot, cross, hold or clear (notes). **Built in step 3, waits for a yes**
-- [ ] 8.3 Teammate has it: support, run or stay (notes). **Built in step 3, waits for a yes**
+- [ ] 8.1 What I could gain against what I could lose (notes). The part step 2 needed is built early: how sure he can be, and what losing it really costs. Step 3: losing it costs what it really costs; pictures count as far as they deserve
+- [ ] 8.2 With the ball: pass, dribble, shoot, cross, hold or clear (notes). Built in step 3
+- [ ] 8.3 Teammate has it: support, run or stay (notes). Built in step 3
 - [ ] 8.4 Opponent has it: tackle, hold him up, block, mark or cover (notes)
 - [ ] 8.5 Nobody has it: chase or leave it (notes). Step 2: he goes for a ball that is his
 - [ ] 8.6 When to change his mind, and when to stick (notes). Step 3: his price for stopping and turning; sticking longer made no difference
