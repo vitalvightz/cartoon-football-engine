@@ -703,3 +703,65 @@ and a natural rise. For a directional launch, the plant should turn
 the trajectory before the runner accelerates along the exit. These
 must arise from contact, available force and body geometry. No
 animation, physical limit or benchmark threshold was changed here.
+
+### Coupled pressure and swing experiments
+
+These trials used the original connected B1/B2 ratings and timing
+ranges. They also tracked absolute time from the command to each
+plane. The sandbox branch adds gate-entry time and speed
+(`a844c50`) so a delayed entry is visible alongside a faster gated
+split. Its nine regression tests pass. The physical candidates
+below were run as separate native overlays.
+
+| Candidate | B1 0.30 m arrival (s) | B1 5.30 m arrival (s) | B1 gated 5 m (s) | B2 gated 10 / 20 m (s) |
+|---|---:|---:|---:|---:|
+| Baseline | .592 | 1.762 | 1.169 | 1.785 / 2.982 |
+| Ground pressure and pitch momentum | .654 | 1.786 | 1.133 | 1.754 / 2.951 |
+| Swing timed from projected travel and voluntary stance placement | .516 | 1.668 | 1.152 | 1.772 / 2.970 |
+| Swing timed from projected travel alone | .514 | 1.685 | 1.171 | 1.786 / 2.984 |
+
+Using the ground-pressure moment to drive pitch increased the
+lean at the first rear plant from 1.7° to 7.4°. It delayed that
+plant from .250 to .275 s. Entry speed increased from 5.86 to
+6.71 km/h, so despite the gate result the player took 24 ms longer
+to reach 5.30 m from the command. In the 1,980-case matrix the
+median 5 m from command was 48 ms slower, and the worst slowdown
+was 211 ms. It also regressed the hard-start arm-swing check.
+The rendered side, front and rear views show clearer early pitch
+but provide no basis to accept those regressions.
+
+The combined placement and swing candidate moves the body forward
+sooner in the reference B1 case. It still misses B1 by 92 ms.
+Its full matrix has zero falls, but the worst matched 20 m
+gait spread grows from .084 to .147 s. One setup slows by .152 s
+from the command to 20 m. The 62 focused gait and shared-clock
+tests retain the existing shuffle failure and expected sprint
+failure. The wider matrix is the reason this candidate was held.
+
+Using projected travel alone shortened command-to-20 m time by
+a median .067 s. The worst matched spread grew to .146 s,
+concentrated in the tall, high-acceleration, low-strength
+profiles. The 186-test run exposed a new release-from-hold
+failure. The held and released displacements were essentially
+unchanged, while the free player's displacement rose from
+1.797 to 1.958 m. At the original cutoff the released player
+now covered 77% rather than 84% of the free distance. Including
+the expected opposing force when predicting the swing restored
+that check, but failed other contact behaviours that pass on the
+baseline, including the response to a remembered player behind.
+Using the actual planned boot path to estimate swing direction
+also introduced gait and contact failures.
+
+The first timed 5 m remains about 47–48% airborne in the
+baseline and the stronger candidates. They mostly trade off
+setup time, entry speed or the first support. They have not
+reconciled early propulsion and flight timing. No physical
+candidate was retained and no benchmark boundary changed.
+
+The independent braking probe stayed outside the production
+changes. On the sandbox replay with the Phase 1A physics overlaid,
+the early-loading pulse increased the first complete post-line
+braking impulse from .182 to .249 N·s/kg. Whole-stop radar deceleration
+fell from 4.50 to 4.40 m/s² and stopping distance increased from
+8.58 to 8.60 m. The earlier isolated B3 result is insufficient
+evidence for adopting the pulse.
