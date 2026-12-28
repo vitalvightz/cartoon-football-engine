@@ -278,8 +278,9 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         self.assertEqual(event['terminal']['kind'],'touchline')
         last_team=0 if event['last_touch'].startswith(h+'/') else 1
         self.assertEqual(event['restart'],('throw_in',1-last_team))
-        after_restart=next(frame for frame in launch_frames if frame.clock>result['restart_setups'][0]['restart_clock'])
+        after_restart=next(frame for frame in launch_frames if frame.clock==result['restart_setups'][0]['restart_clock'])
         self.assertEqual(after_restart.holder,result['restart_setups'][0]['taker'])
+        self.check_ready_players(after_restart,result['restart_setups'][0],h)
         frame=result['physical_frame']
         self.assertEqual(frame.clock,result['clock'])
         self.assertIsNone(frame.restart)
@@ -293,6 +294,14 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         self.assertTrue(all(math.dist(player.position,result['restart_setups'][-1]['spot'])>=1.98
                             for key,player in frame.players.items() if key.startswith(opponent+'/') and not key.endswith('/GK')))
         self.assertEqual(result['reset_counts'],{'kick_off':1})
+
+    def check_ready_players(self,frame,setup,home):
+        from match.restarts import restart_player_ready
+        for key,player in frame.players.items():
+            if key!=setup['taker']:
+                self.assertTrue(restart_player_ready(setup['kind'],setup['team'],setup['spot'],
+                                                     0 if key.startswith(home+'/') else 1,player.position),
+                                (setup['kind'],key,player.position))
 
     def check_restarts_resume_on_persistent_clock(self,seed,kinds,at_goal=False):
         import engine,random
@@ -318,10 +327,11 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
                 self.assertEqual(tuple(setup['spot']),(5.5 if setup['team']==0 else 99.5,34.))
             # The next physical launch after a restart resumes it, on the
             # same persistent clock, by its taker.
-            resumed=next((f for f in first_launches if f.clock>setup['restart_clock']),None)
+            resumed=next((f for f in first_launches if f.clock==setup['restart_clock']),None)
             if resumed is None: continue
             resumed_any=True
             self.assertEqual(resumed.holder,setup['taker'])
+            self.check_ready_players(resumed,setup,h)
             self.assertEqual(set(resumed.players),set(result['players']))
         self.assertTrue(resumed_any)
         self.assertEqual(result['physical_frame'].clock,result['clock'])
@@ -335,6 +345,82 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
 
     def test_goal_and_kick_off_resume_on_persistent_clock(self):
         self.check_restarts_resume_on_persistent_clock(1,['kick_off'],at_goal=True)
+
+
+    def play_rule_pass(self,origin,receiver_xy,velocity,restart_kind=None):
+        """Set a controlled starting scene, then run actual bounded launch/tick/restart.
+
+        Only the scene and strike are fixed. Never mock contact or the boundary outcome.
+        """
+        import engine,random
+        from dataclasses import replace
+        from movement import PhysicalPlayer
+        from match.bounded import Bounded
+        from physics import PhysicalFrame
+        from types import MappingProxyType
+        h,a=engine.fixtures()[0][0]
+        original_setup=Bounded.set_up_bounded
+        original_launch=PhysicalFrame.launch
+        selected={}
+        def setup(match):
+            run=original_setup(match)
+            kicker=next(k for k in match.line[0] if (match.role(k)=='GK')==(restart_kind=='goal_kick'))
+            receiver=next(k for k in match.line[0] if k!=kicker and match.role(k)!='GK')
+            selected.update(kicker=kicker,receiver=receiver)
+            for t in (0,1):
+                for n,k in enumerate(match.line[t]):
+                    # Keep every other body genuinely outside the delivery lane.
+                    x,y=((30.+n*1.4,4.+n*2.) if t==0 else (70.-n*.7,64.-n*2.))
+                    if t==1 and match.role(k)=='GK': x,y=90.,63.
+                    if k==kicker: x,y=origin[0]-.09,origin[1]+.17
+                    if k==receiver: x,y=receiver_xy
+                    p=PhysicalPlayer.stationary(t,(y-34)/34*(1 if t==0 else -1),
+                                               (x if t==0 else 105-x)/105,match.clock,**match.physique(k))
+                    match.physical_players[k]=replace(p,**match.abilities(k))
+            match.attacking=0;match.defending=1;match.holder=kicker
+            match.ball_state=ball.BallState((*origin,ball.BALL_RADIUS))
+            run.frame=PhysicalFrame(match.ball_state,MappingProxyType(dict(match.physical_players)),match.clock,kicker,kicker,None)
+            run.restart_kind=restart_kind
+            return run
+        def choose(match,run):
+            run.receiver=selected['receiver'];run.target=receiver_xy;run.delivery=None
+        def strike(frame,kicker,ignored): return original_launch(frame,kicker,velocity)
+        with patch.object(Bounded,'set_up_bounded',setup),patch.object(Bounded,'choose_action',choose),patch.object(PhysicalFrame,'launch',strike):
+            result=engine.match(engine.new(),h,a,random.Random(1),physical_pass_limit=1,
+                                physical_scenario='midfield_possession',physical_possession_phase=False)
+        return result,selected
+
+    def test_actual_offside_first_touch_awards_indirect_restart(self):
+        result,players=self.play_rule_pass((60.,34.),(80.,34.),(16.,0.,0.))
+        event=result['actions'][0]
+        self.assertEqual(event['first_contact']['player'],players['receiver'])
+        self.assertIn(players['receiver'],event['offside_candidates'])
+        self.assertEqual(event['offside_first_touch'],players['receiver'])
+        self.assertEqual(event['terminal']['kind'],'offside')
+        self.assertEqual(event['restart'],('indirect_free_kick',1))
+        self.assertFalse(event['completed'])
+        self.assertEqual(result['restart_setups'][0]['kind'],'indirect_free_kick')
+        self.assertEqual(result['restart_setups'][0]['whistle_clock'],event['physical_clock'])
+
+        onside,players=self.play_rule_pass((60.,34.),(68.,34.),(12.,0.,0.))
+        event=onside['actions'][0]
+        self.assertEqual(event['first_contact']['player'],players['receiver'])
+        self.assertIsNone(event['offside_first_touch'])
+        self.assertNotEqual((event['terminal'] or {}).get('kind'),'offside')
+
+    def test_ball_crosses_goal_from_restart_without_other_touch(self):
+        for origin,receiver_xy,velocity,kind,want in (
+            ((1.,34.),(10.,34.),(-25.,0.,0.),'goal_kick',('corner',1)),
+            ((99.5,34.),(90.,34.),(25.,0.,0.),'indirect_free_kick',('goal_kick',1)),
+        ):
+            with self.subTest(kind=kind):
+                result,players=self.play_rule_pass(origin,receiver_xy,velocity,kind)
+                event=result['actions'][0]
+                self.assertEqual(event['terminal']['kind'],'goal')
+                self.assertFalse(any(e['player']!=players['kicker'] for e in event['touches']))
+                self.assertEqual(event['restart'],want)
+                self.assertEqual(result['score'],[0,0])
+                self.assertEqual(result['restart_setups'][0]['kind'],want[0])
 
     def test_mixed_actions_commit_and_replay_physical_endpoints(self):
         import engine, random

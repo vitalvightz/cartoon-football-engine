@@ -106,7 +106,7 @@ class Duelling:
         frame,diagnostic=self.shadow_execution(initial,k,self.defending,action='clearance',authority=True)
         self.commit_physical_frame(frame)
         team=self.defending if frame.last_touch in self.line[self.defending] else self.attacking
-        self.physical_path(team,frame.last_touch,origin,diagnostic['outcomes']['mid_mass']['terminal'],reason,'clearance')
+        self.physical_path(team,frame.last_touch,origin,diagnostic['outcomes']['mid_mass']['terminal'],reason,'clearance',resolved_restart=frame.restart)
         if frame.restart:
             return True
         elif frame.holder is not None:
