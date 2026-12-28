@@ -163,7 +163,7 @@ Upper upright(const Posed &b, const Standing &s)
     return u;
 }
 
-struct FootWay { double yaw = NONE, pitch = NONE, share = 0; bool on_shin = false; };
+struct FootWay { double yaw = NONE, pitch = NONE, share = 0; bool on_shin = false; V3 lies = {}; };       // lies: where a fallen leg's ankle comes to lie
 
 // Where each ankle is to be, and how its boot turns (NaN: as the ankle does). An action's foot goes from its stride to its
 // first point and comes back there from its last.
@@ -203,10 +203,13 @@ void place_feet(const Posed &b, const Standing &s, double shift, V3 ankles[2], F
             // As it stands again its heels are up as far as its stance has them.
             double high = time < d.rising_at() ? std::max(stands, target.z) : stands;
             high += d.up(time, .5, 1)*(target.z-high);
-            const V3 planted = b.stood(raised(flat(target)+under*b.forward, high), shift);
+            // One the body has left out of its leg's reach comes along, as the stride lets go of the leg.
+            const V2 root = p.at-(sign(side)*HIP_JOINT*h)*b.right, off = flat(target)-root;
+            const double reach = std::sqrt(std::max(0., square((THIGH+SHIN)*h)-square(HIP*h+shift-high)));
+            const V3 planted = b.stood(raised(root+(1-std::min(1., 5*std::abs(laid))*std::max(0., 1-reach/std::max(1e-9, size(off))))*off+under*b.forward, high), shift);
             const V2 leg = lying_leg(b, side).ankle;
             const V3 lies = raised(p.at+leg.x*b.forward-(sign(side)*HIP_JOINT*h)*b.right, HIP*h+leg.y);
-            at = at+(1-away)*(between(planted, lies, loose)+gone-middle);
+            way.lies = at+(1-away)*(lies+gone-middle); at = at+(1-away)*(planted+gone-middle);
             // Off the turf its boot hangs from the shin it falls with.
             const bool turf = p.gait.feet[side].planted();
             way.pitch = turf ? foot.pitch : foot.bend; way.share = 1; way.on_shin = !turf;
@@ -251,6 +254,8 @@ Leg place_leg(const Posed &b, Side side, V3 target, const FootWay &way, const Fa
     auto shin_pitch = [&](V2 along) { const V3 shin = at.joint-at.end; return -std::atan2(dot(flat(shin), along), shin.z); };
     if (fallen) {
         const double held = fallen->held;
+        // It comes to lie from where the leg can be: the foot's place on the turf may be out of its reach, past the hip.
+        if (fallen->loose) target = between(folded_leg(hip, target, upper, lower, b.forward, side).end, way.lies, fallen->loose);
         if (held) {
             const Limb was = stand(target);
             at = folded_leg(hip, between(target, was.end, held), upper, lower, b.forward, side);

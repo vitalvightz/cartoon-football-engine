@@ -45,6 +45,8 @@ void carried_along(const Player &was, Player &now, double start, double end)
     }
     // Up again, but still on top of somebody, it comes down on its own legs.
     if (d.falls && !now.dive.given() && d.over && gait.rises()) { gait.rise.z += d.over; gait.rise.v = d.over_rate; }
+    // Nor do its feet step any longer to where it was going, whichever way it spins.
+    if (d.falls && given(gait.aim)) gait.aim = now.at.facing+left*wrapped(gait.aim-was.at.facing);
     now.gait = gait;
 }
 
