@@ -30,7 +30,7 @@ struct Moment {
     void weigh(float* chance, float* good, float* harm) const;
     float worth() const;                                        // good ways count most, then the ground that is ours to use next
 private:
-    void ways_to(int mate, Undo*); void first_there(Undo*); void opponent(int i, int from, int to); void covers(int i, int from, int to); void presses(int i);
+    void ways_to(int mate, Undo*); void first_there(Undo*); void opponent(int i, int from, int to); void covers(int i, int from, int to); void presses(int i); void open_ground(int i);
 };
 // What trying something out has changed, so that it can be put back. A moment is far bigger than what one man's move alters, so this is much cheaper than a copy.
 struct Undo {

@@ -99,11 +99,13 @@ void Moment::ways_to(int j, Undo* undo) {
     float x = s.x[j], y = s.y[j], vx = s.vx[j], vy = s.vy[j], no = can && j ? 0 : 20, *g = gets[j];
     for (int w = GROUND; w < WAYS; w++) g[w] = no+soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
 }
+void Moment::open_ground(int i) { for (int w = GROUND; w < WAYS; w++) stops[i][w] = 1-.95f*likely(there[w]-NOTICE-room[i][w]); }      // a ball into open ground: whoever is there first
 void Moment::first_there(Undo* undo) {
     if (undo) undo->keep(there+GROUND, WAYS-GROUND), undo->keep(his+GROUND, WAYS-GROUND);
     float best[WAYS]; for (int w = GROUND; w < WAYS; w++) best[w] = 20;
     for (int j = 0; j < SIDE; j++) for (int w = GROUND; w < WAYS; w++) best[w] = gets[j][w] < best[w] ? gets[j][w] : best[w];
     for (int w = GROUND; w < WAYS; w++) { there[w] = best[w] > takes[w] ? best[w] : takes[w]; his[w] = likely(takes[w]+1-best[w]); }
+    if (undo) for (int i = 0; i < SIDE; i++) undo->keep(stops[i]+GROUND, WAYS-GROUND), open_ground(i);
 }
 // Being able to reach a pass is not cutting it out: it has to be read, and met at speed. Of the opponents with time to get to the ball's path, 11% did with up to .2 s to spare, 19% with
 // .5 s, a third with over 1 s: 1,200 passes along the ground in seven real matches. Fitted to four; on the other three it is off by less than half as much as taking them for nearly sure to (RESULTS.md).
@@ -124,6 +126,7 @@ void Moment::opponent(int i, int from, int to) {
         st[w] = loft[w] > 0 ? his[w]/(his[w]+wins+1e-6f) : cut[w]*(1-.95f*wins);
     }
     for (int w = CARRY; w < GROUND && w < to; w++) st[w] = 1-.95f/(1+std::exp(-clamp((there[w]-NOTICE-ro[w])*sure*(1/UNSURE), -30, 30)));
+    if (to == WAYS) open_ground(i);
     if (i) for (int w = from; w < to; w++) be[w] = spare(x, y, tx[w], ty[w], LONG, 1), ho[w] = in_front(x, y, vx, vy, tx[w], ty[w], LONG, w == HERE ? 0 : there[w], sure);
     else for (int w = from; w < to; w++) be[w] = -99, ho[w] = 0;
 }
@@ -192,8 +195,7 @@ void Moment::weigh(float* chance, float* good, float* harm) const {
     for (int w = 0; w < CARRY; w++) first[w] = 1;
     for (int i = 0; i < SIDE; i++) for (int w = 0; w < CARRY; w++) { float c = stops[i][w]; first[w] = c < first[w] ? c : first[w]; chance[w] *= loft[w] > 0 ? 1 : c; }
     for (int w = 0; w < CARRY; w++) chance[w] *= loft[w] > 0 ? first[w] : 1;      // where it comes down is the same guess for all of them, so more men there aren't more chances to lose it: the first one counts
-    for (int i = 0; i < SIDE; i++) for (int w = CARRY; w < GROUND; w++) chance[w] *= stops[i][w];
-    for (int i = 0; i < SIDE; i++) for (int w = GROUND; w < WAYS; w++) chance[w] *= 1-.95f*likely(there[w]-NOTICE-room[i][w]);
+    for (int i = 0; i < SIDE; i++) for (int w = CARRY; w < WAYS; w++) chance[w] *= stops[i][w];
     for (int i = 0; i < SIDE; i++) for (int w = 0; w < WAYS; w++) { space[w] = room[i][w] < space[w] ? room[i][w] : space[w]; free[w] *= 1-holds[i][w]; loose[w] *= 1-held_back[i][w]; }
     for (int i = 0; i < SIDE; i++) { float t = since[SIDE+i], u = gets_back(since[i])+SETTLES, goes = 1.4f*side_of(s.unsure[SIDE+i]), comes_back = 1.4f*side_of(s.unsure[i]); for (int w = 0; w < WAYS; w++) {
         ahead[w] += clamp((behind[i][w]+gets_back(t+(w == HERE ? 0 : there[w]))+DELAY*(1-free[w]))*goes+.5f, 0, 1); cover[w] += clamp((back[i][w]+u+DELAY*(1-loose[w]))*comes_back+.5f, 0, 1); } }
