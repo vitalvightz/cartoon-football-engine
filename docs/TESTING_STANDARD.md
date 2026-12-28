@@ -825,6 +825,32 @@ Written on 28 December 2026, after building on every second attack and before lo
 
 D2 (.62, real .78) and D3 (.24, real .36) still fail: they are about the man with the ball, whom marking leaves out.
 
+### The back line and staying back (practice pitch, step 4)
+
+Written on 28 December 2026, after looking at every second attack and at own matches from other seeds, before looking at the others. Pieces 3.4 and 3.7. The brain has not been changed for them: these ask whether what is there already does the job. `practice.replay FOLDER line`. Ours all 75, 4-3-3. "Before" is what the building half gave.
+
+| id | What | Real | Before | Limit |
+|---|---|---|---|---|
+| L1 | Our second to last man, m from our goal, ball 20-35, 35-50, 50-70 m out | 20.2; 29.4; 38.9 | 20.1; 28.2; 37.5 | within 2 |
+| L2 | The line drops as the ball comes and steps up as it goes away, m in 1 s | -3.1; 1.2 | -2.9; .6 | same signs, within .8 |
+| L3 | One man over 3 m behind the next, playing everyone onside, share | .12 | .27 | .20 or less; expected to fail |
+| L4 | With the ball 60-75, 75-90 m from our goal: men who stay with their two highest | 3.7; 3.8 | 3.8; 4.2 | within .8 |
+| L5 | After winning it 15-45 m from our goal: where the middle of our side is 0 to 5 s on, m | 37 to 42 | 36 to 40 | within 3 each time |
+| L6 | Losing it there: men behind the ball | 6 | 2 to 3 | 5 or more; expected to fail |
+
+**Results (28 December 2026).** L1 to L3 on the half kept aside, opened once; L4 to L6 on 64 own matches of 2 minutes on new seeds, beside all seven real ones.
+
+| id | Real | Ours | |
+|---|---|---|---|
+| L1 second to last man, m | 19.2; 28.4; 39.3 | 19.7; 27.6; 37.7 | passes |
+| L2 drops; steps up, m in 1 s | -3.2; 1.0 | -2.9; .3 | passes, stepping up only just |
+| L3 one man hanging back | .16 | .26 | **fails** |
+| L4 men staying back | 3.7; 3.8 | 3.8; 4.2 | passes |
+| L5 our middle 0, 1, 2, 3, 5 s after winning it, m | 37.0; 36.4; 37.2; 38.5; 41.9 | 36.3; 34.2; 33.9; 35.7; 39.7 | **fails** by .3 at 2 s, passes at the others |
+| L6 men behind the ball when it is lost | 6.0 | 2.7 | **fails** |
+
+**Where L6 comes from.** The men are about where real ones are; the ball isn't. 3 s after winning it a real side has it 6 m further up (30.4 to 36.7), ours .7 m further back (26.9 to 26.2), while everybody else goes forward as they should. So it is lost with the side in front of it.
+
 ## Results (2026-12-23)
 
 "Match" is the movement matches use. "Connected" is the foot-driven body

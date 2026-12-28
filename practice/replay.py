@@ -2,6 +2,7 @@
 
     python3 -m practice.replay FOLDER passes     # real passes, struck again with everyone where he was: do they come off, and what did our player expect?
     python3 -m practice.replay FOLDER closing    # the same attacks: do ours close down, cover, hold and mark like the real ones?
+    python3 -m practice.replay FOLDER line       # the same attacks: does the back line stand and move like the real one? And in our own matches: who stays back, and where is the ball when it changes sides?
     python3 -m practice.replay FOLDER alone      # one of ours among 21 real men
     python3 -m practice.replay FOLDER offering   # a side with the ball: one of ours among 21 real men again. Does he offer himself like the real one? (needs scipy)
     python3 -m practice.replay FOLDER onball     # from the moment a real man gets it, all 22 are ours: how long, how far, and where next? (needs scipy)
@@ -172,6 +173,37 @@ def show_closing(folder):
     for lo,hi in ((0,25),(25,50),(50,80)):
         B=[r[(r[:,0]>=lo)&(r[:,0]<hi)] for r in M]
         for n,f in (('nearest man, median m',lambda r: np.median(r[:,1])),('he is goal side',lambda r: r[:,2].mean()),('goes with him, share of his way',_goes_with)): v=[f(r) for r in B]; print(f'{f"attackers {lo}-{hi} m out: "+n:56}{v[0]:7.2f}{v[1]:7.2f}{v[2]:8.2f}{v[3]:7.2f}')
+def _line(q,us):
+    """A row every .4 s: the ball's m from our goal and km/h away from it, where our last, second and fourth man are, and how far the second to last line moves in the next second."""
+    b=q[2]; x=np.sort(us[:,1:,0],1); return [(b[i,0],(b[i+1,0]-b[i-1,0])*HZ/2*3.6,*x[i,[0,1,3]],x[i+HZ,1]-x[i,1]) for i in range(8,min(len(us),len(b))-HZ-1,2) if q[3][i]>=0]
+def _lines(i,q): return _line(q,q[0]),_line(q,defend(q,7+i))
+def _back(P,B,has,live):
+    """Rows for a side with the ball in their half: (the ball, our last man, our men no further up than 2 m beyond their second highest). And from winning it 15 to 45 m from our goal: (seconds on, the ball, our middle, men behind the ball), and from losing it there: men behind the ball."""
+    live=np.asarray(live,bool); W=[]; A=[]; L=[]; n=len(has)
+    for s in (0,1):
+        Q,b=real.mine(P,B,s); u,t=Q[:,0,1:,0],Q[:,1,1:,0]; ok=live&(np.isfinite(u).sum(1)==10)&(np.isfinite(t).sum(1)==10); behind=(u<b[:,None,0]).sum(1)
+        W+=[(b[i,0],np.nanmin(u[i]),(u[i]<=np.sort(t[i])[1]+2).sum()) for i in np.where(ok&(has==s)&(b[:,0]>=60)&(b[:,0]<90))[0][::HZ]]
+        for i in np.where((has[1:]!=has[:-1])&ok[1:]&ok[:-1]&(b[1:,0]>15)&(b[1:,0]<45))[0]+1:
+            if has[i]==1-s: L.append(behind[i])
+            else: A+=[(T,b[j,0],np.nanmean(u[j]),behind[j]) for T in (0,1,2,3,5) for j in [i+T*HZ] if j<n and ok[i:j+1].all() and (has[i:j+1]==s).all()]
+    return W,A,L
+def show_line(folder,games=64,first=890001):
+    """L1 to L6 of docs/TESTING_STANDARD.md."""
+    K=attacks(folder); T=[]
+    for k in (0,1): Z=lab.many([(_lines,i,q) for i,q in enumerate(K[k::2])]); T+=[np.array([x for z in Z for x in z[s]],float) for s in (0,1)]
+    print(f'{"":52}{"real":>8}{"ours":>8}{"real":>10}{"ours":>8}  (the last two: kept aside)'); row=lambda n,f: print(f'{n:52}{f(T[0]):8.2f}{f(T[1]):8.2f}{f(T[2]):10.2f}{f(T[3]):8.2f}')
+    for lo,hi in ((20,35),(35,50),(50,70)):
+        for n,c in (('last man',2),('second',3),('fourth',4)): row(f'ball {lo}-{hi} m out: {n}, m from our goal',lambda r: r[(r[:,0]>=lo)&(r[:,0]<hi),c].mean())
+    mid=lambda r: (r[:,0]>=30)&(r[:,0]<70)
+    row('ball comes at over 10 km/h: the line, m in 1 s',lambda r: r[mid(r)&(r[:,1]<-10),5].mean()); row('ball goes away at over 10 km/h',lambda r: r[mid(r)&(r[:,1]>10),5].mean()); row('last man over 3 m behind the next, share',lambda r: (r[mid(r),3]-r[mid(r),2]>3).mean())
+    a=dict(level=75,formation='4-3-3'); G=[real.real(folder),lab.many([(real._run,first+s,120,a,a,{}) for s in range(games)])]; R=[]
+    for g in G: Z=lab.many([(_back,*x) for x in g]); R.append([np.array([r for z in Z for r in z[k]],float) for k in range(3)])
+    print(f'{"our own matches":60}{"real":>8}{"ours":>8}'); two=lambda n,f: print(f'{n:60}{f(R[0]):8.2f}{f(R[1]):8.2f}')
+    for lo,hi in ((60,75),(75,90)):
+        for n,c in (('last man, m from our goal',1),('men staying back',2)): two(f'with it, {lo}-{hi} m from our goal: {n}',lambda r: r[0][(r[0][:,0]>=lo)&(r[0][:,0]<hi),c].mean())
+    for t in (0,1,2,3,5):
+        for n,c in (('our middle, m',2),('the ball, m',1),('men behind it',3)): two(f'won it 15-45 m out, {t} s on: {n}',lambda r: r[1][r[1][:,0]==t,c].mean())
+    two('lost it 15-45 m out: men behind it',lambda r: r[2].mean())
 def _alone(i,k,cut,q):
     us,them,b,has,hit,_=q; c=slice(cut,cut+41); real=us[c]; ours=defend((real,them[c],b[c],has[c],hit[c],np.gradient(us,1/HZ,axis=0)[cut]),7+i,only=k); at=b[c][:,:2]; out=[]
     for j in range(5,min(len(ours),len(real))-1):
@@ -191,4 +223,4 @@ def show_alone(folder):
 
 if __name__=='__main__':
     lib(); folder=sys.argv[1]
-    for n in sys.argv[2:] or ('passes','attacks'): {'passes':show_passes,'attacks':show_attacks,'closing':show_closing,'alone':show_alone,'offering':show_offering,'onball':show_onball}[n](folder)
+    for n in sys.argv[2:] or ('passes','attacks'): {'passes':show_passes,'attacks':show_attacks,'closing':show_closing,'line':show_line,'alone':show_alone,'offering':show_offering,'onball':show_onball}[n](folder)
