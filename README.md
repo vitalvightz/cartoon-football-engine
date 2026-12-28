@@ -49,6 +49,7 @@ Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, 
 | A jump or header looks wrong | `native/movement/jumps.cpp` for the push and take-off, `native/physics/dives.cpp` for the jump cue |
 | A player runs into someone, or swerves oddly | `native/movement/awareness.cpp` (`goes_round`, `avoids`) |
 | Bodies, goalposts or a player's own limbs pass through each other | `native/physics/solid.cpp`; measure with `tools/checks/solid.py` |
+| A knocked arm swings, sticks or gives wrongly | `native/physics/swings.cpp`; when a player braces: `braces` in `native/physics/hands.cpp`; the numbers are in `physics/constants.py` |
 | Pushes too hard or too soft, bodies fly apart | `native/physics/contacts.cpp`; the measured numbers are in `physics/constants.py` |
 | The ball flies, bounces or rolls wrongly | `native/ball/motion.cpp` (flight, and a tick with all it meets), `native/ball/ground.cpp` (rolling, bouncing); the measured numbers are in `ball/air.py` and `ball/ground.py` |
 | The ball leaves a boot, a body or a post wrongly | `ball/strikes.py`, `native/ball/contact.cpp`, `native/ball/bounds.cpp` |

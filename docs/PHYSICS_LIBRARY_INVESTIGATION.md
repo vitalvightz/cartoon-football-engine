@@ -244,6 +244,57 @@ No build, proportion or strength stands apart, so nothing is tuned to one body. 
 - **Flesh stiffness.** 20 N/mm, about what [Fraunhofer IFF](https://www.dguv.de/medien/ifa/en/fac/kollaborierende_roboter/ifa-skl_final_report.pdf) measured on forearms and upper arms once pressed in (20.9 and 23.7; softer for the first 4 to 7 mm), on volunteers with a 14 mm square. The engine's 2 N/mm is its own estimate. It matters little for movement and much for force and overlap: at 2 N/mm the hand moves 23% less, the striker loses 34% less, and overlap is 3.4 times as deep. From 10 to 40 N/mm movement changes by 3% at most.
 - **Cost** leaves out finding what touches what, which the engine does already. The 2.9% is for a steady press, against an engine tick of 1.53 ms; another run the same day had the engine at 1.36, which would make it 3.3%, so take it as on the limit. That is with 44 arms pressed at once; with every arm struck so fast that every tick is taken in two, it is 5.8%. With all legs on springs as well but untouched, 4.2%.
 
+### 3.10 Trial in the game, arms only
+
+On the branch `physics/arm-spring-trial`, **not merged**. `native/physics/swings.cpp` holds 3.8 and 3.9 for arms. It replaces, for arms, the shift in `keep_apart` and the exponential in `swing_back`. Legs, gait, the ball and an arm that nothing touches are as before. "Before" is the same `Mainn` (`1ecccdb`); all figures are from this laptop.
+
+**What the arm now does.** It keeps its speed from one hit to the next, meets other arms by the same rule as bodies, and is stiff when its player braces (low stance, a push he awaits, being off balance) or works with it. The spring pulls with no more than the muscles can (100 N m at the shoulder and 70 at the elbow, times strength: estimates).
+
+| Measured | Before | Trial |
+|---|---|---|
+| Energy made in a tick by contacts of arms alone, 120-960 Hz | up to .20 J | none |
+| Peak push, the second of two hits .25 s apart, at 120 / 240 / 480 / 960 Hz | 243 / 242 / 260 / 348 N | 70 / 70 / 70 / 71 N |
+| Two arms side by side at 18 km/h, the same | about 66 N | 16 / 16 / 17 / 21 N |
+| Arms crossing face to face, the same | about 190 N | 50 / 49 / 52 / 54 N |
+| Momentum lost or made | | none, to rounding |
+| 120 brushes and collisions: ticks with an arm over 3 / 5 / 7 / 10 cm into the other body | 6,118 / 2,542 / 194 / 18 | 2,231 / 942 / **331** / 2 |
+| 240 collisions: ticks with an arm over 20 m/s (72 km/h) / over 60 m/s | 355 / 30 | **617** / 23 |
+| The same, with a leg over 20 / over 60 m/s | 809 / 91 | 509 / 55 |
+| The same: falls | 435 | 406 |
+| Off-centre hits, 16 cases: turned the wrong way | 2 | 0 |
+| Two who jump side by side, 18 distances: ticks a hand holds the other off, mean | 30 | 50 |
+
+- **Where nothing touches an arm, nothing changed.** Of the 109 drawing scenes 64 are the same bit for bit, among them every one with a single player (sprint, turn, jump, fall).
+- **Shielding and holding** end within 33 cm of before, and holds last about as long (ticks: 284 to 279, 381 to 343, 201 to 227, 663 to 659).
+- **Some outcomes differ**, as any change to contact makes them: the one hit in `bump_fall` now falls, the ones in `bump_side` and `slide_two` no longer do, and the fall in `slide_high` comes at .85 s, not 1.41.
+- **Worse than before**: more ticks with an arm over 20 m/s, and more over 7 cm into the other body. The second is an arm caught between two trunks; the spells looked at last 21-129 ms, against 4-112 before.
+
+**Time for a tick** (medians of seven alternating rounds, except the last row):
+
+| | Before | Trial | |
+|---|---|---|---|
+| 22 players running | 1.35 ms | 1.41 ms | +4% |
+| Six pairs leaning on each other | .92 | .64 | -30% |
+| Eight in a crowd | .58 | .61 | +5% |
+| All 22 on one spot (best of four) | 2.33 | 2.63 | **+13%** |
+
+The last is over the 10% limit. No match has it, and it stays inside the 4.17 ms a tick has.
+
+**In slow motion**, before on the left and trial on the right: [runner brushing an arm](../benchmarks/physics_library/results/arm_trial/brush.mp4), [arms side by side at speed](../benchmarks/physics_library/results/arm_trial/beside.mp4), [shielding](../benchmarks/physics_library/results/arm_trial/shield.mp4), [bumped from the side](../benchmarks/physics_library/results/arm_trial/bump.mp4), [two jump for a header](../benchmarks/physics_library/results/arm_trial/header.mp4). In the first, the brush used to drag an 18 km/h runner down to 14.4; now he drops to 16.2 and is back at 17.5 within half a second, and the arm swings aside.
+
+**Estimates, not measurements**: the muscles' limits, the 30 m/s above which a movement counts as a pose drawn anew and not a blow, how hard joints stop, and when a player braces. No person was measured for any of this.
+
+**Tests still open.** The whole suite on this laptop, against the same suite before: one failure gone (`an_overpowered_shielder_gives_ground_on_its_feet`), six new. No existing limit was changed, so the branch is **not ready to merge** until each is settled:
+
+| Test | Result | Cause | Proposal |
+|---|---|---|---|
+| `a_guarding_arm_folds_to_a_forearm_bar…` | 3.9 cm from the rival, limit 3 | The rival's own arm is now caught between the bar and his trunk; the test measures to the trunk | Measure to the nearest part of him, arms too |
+| `a_shielder_turns_side_on_to_bar…` | 5.7 cm, limit 4 | The same | The same |
+| `an_upper_arm_gives_way_below_the_shoulder…` | fails | Tests the shift that this replaces | Rewrite for the swing |
+| `an_arm_strikes_as_fast_as_it_moves…` | fails | Wants a swung arm to shove no more than a still one, against an arm that has momentum | Rewrite: it shoves by what its own mass carries |
+| `a_fall_and_getting_up_are_continuous` | 22.4 m/s, limit 20 | A lying foot's pose flips over. Older than this: before, 21.3 at two other run-ups. But of 10 run-ups 6 now pass 20, against 2 | Mend the leg's pose, on its own branch |
+| `a_held_player_is_slowed_until_let_go` | 1.35 m, needs over 1.44 | One start among many that vary: over 12 near ones, .85 of the free distance, .82 before | Average over several starts |
+
 ## 4. Cost of 22 players
 
 **Correction.** The first timings, in the second table, let Windows choose the core. This laptop has fast and slow ones, and other programs were running. Held to one fast core, everything takes about a third of the time, and the engine is inside its budget, not over it. The proportions are much the same. Use this table (medians of two runs, ms a tick, 240 Hz, budget 4.17):
@@ -297,7 +348,7 @@ Determinism holds for the borrowed spring: it is plain arithmetic in a fixed ord
 
 Each is its own branch, with its own approval.
 
-1. **Pushed arms spring back by their own mass and tension.** Carry the prototype's joint form into `swing_back` in place of the exponential, relaxed or braced from the existing tension. See it as: a knocked arm swings and settles, and a braced one barely moves. Take the push from 3.9 with it: the spring has nothing to act on without it. Still open: limbs against limbs, and a limb that moves its own body while it is pressed. Do arms before legs, only limbs that are off their pose, and not while Phase 1A is changing the same player state. Accept if all present contact tests hold and the affected scene is under 3% slower.
+1. **Pushed arms spring back by their own mass and tension.** (Trial, awaiting review: 3.10.) Carry the prototype's joint form into `swing_back` in place of the exponential, relaxed or braced from the existing tension. See it as: a knocked arm swings and settles, and a braced one barely moves. Take the push from 3.9 with it: the spring has nothing to act on without it. Still open: limbs against limbs, and a limb that moves its own body while it is pressed. Do arms before legs, only limbs that are off their pose, and not while Phase 1A is changing the same player state. Accept if all present contact tests hold and the affected scene is under 3% slower.
 2. **Remove the repeated formula.** Let `Rod::along` call `along_bone`. Bit-identical results expected.
 3. **Find out why the first two steps have no flight.** Diagnosis only at first.
 4. **Compare arms and legs with Hamner's data**, then correct whichever is wrong.
