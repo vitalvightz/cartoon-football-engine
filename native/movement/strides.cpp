@@ -107,7 +107,9 @@ double turns_with_travel(const Player &was, const Intent &to, double heading, V2
 {
     const V2 ahead = V2{to.x, to.y}-was.place(); const double facing = was.at.facing;
     if (size(was.velocity()) < 1 || !any(ahead) || std::cos(std::atan2(ahead.y, ahead.x)-heading) < .7) return NONE;
-    const V2 v = was.velocity()+STEP_TIME*wants; const double turn = wrapped(heading-facing), led = wrapped(std::atan2(v.y, v.x)-facing);
+    const V2 v = was.velocity()+STEP_TIME*wants; const double turn = wrapped(heading-facing); double led = wrapped(std::atan2(v.y, v.x)-facing);
+    // (Straight behind it is as far round either way.)
+    if (led*turn < 0 && std::abs(led) > PI/2) led += std::copysign(TAU, turn);
     // Never away from where it means to face, nor past it.
     return facing+(turn > 0 ? std::max(0., std::min(turn, led)) : std::min(0., std::max(turn, led)));
 }

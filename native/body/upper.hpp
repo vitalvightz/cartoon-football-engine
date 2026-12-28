@@ -19,8 +19,9 @@ struct Swing { double shoulder, elbow, turned_in, out, fore_out; };
 void balance_arms(const Gait &gait, double height, double out[2]);
 void arm_swing(const Gait &gait, double height, Swing swing[2]);
 struct Reaching { V3 to; double share, bar; V3 elbow, wrist; };     // NaN share: it does not. ``bar``: how far it is folded to that elbow and wrist
-// An arm from its swing (or, without, to the layout's hand), then its share of the way to a reach, then as far aside as something pushed its hand.
-Joints place_arm(const Upper &u, Side side, double height, V2 forward, const Swing *swing, const Reaching &reaching, V3 aside);
+// An arm from its swing (or, without, to the layout's hand), then its share of the way to a reach, then as far ``aside`` as something pushed its hand
+// and its joints let it, which is what comes back there.
+Joints place_arm(const Upper &u, Side side, double height, V2 forward, const Swing *swing, const Reaching &reaching, V3 &aside);
 
 struct Frame { V3 along, back, thumb; };                // along a forearm, the way the back of its hand faces, the thumb's way
 V3 in_front(V3 point, Side side);                       // a hand's place from its shoulder brought round to where arms go

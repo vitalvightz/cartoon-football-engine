@@ -1179,11 +1179,20 @@ EXISTING_PRESET_BENCHMARKS: dict[str, dict] = {
             'doi': '10.3390/sports6040174',
             'source_access': 'original_paper',
             'population': 'A: Senior male pro footballer (rating 65, 178 cm, 76 kg) performing 505 shuttle; B: Matched pro running linear sprint for COD deficit',
-            'protocol': 'Standing start 0.30 m behind start gate (x=20.3 m), 15 m approach to spatial turn line (x=35.3 m), timing gate at 10 m (x=30.3 m = 5 m before turn); 505 time = gate exit minus gate entry; COD deficit = 505 minus B\'s linear 10 m split.',
-            'protocol_ready': False,
-            'protocol_notes': 'Diagnostic only. The approach currently targets a full stop at the turn line before requesting the reversal. A line-attack protocol needs a validated approach and plant.',
+            'protocol': 'Standing start 0.30 m behind start gate (x=20.3 m), flat-out approach, told to turn at x=28.25 m; the turn line is where the furthest foot lands (15 m from the start gate, checked), the timing gate 5 m before it; 505 time = gate exit minus gate entry; COD deficit = 505 minus B\'s linear 10 m split.',
+            'protocol_ready': True,
+            'protocol_notes': 'The order point is fixed; if braking changes, move action_x until turn_approach_m is 15 m again. One stride phase per run: neighbouring order points spread the time by about 0.3 s.',
             'limitations': 'Senior pro 505 anchor (2.31±0.15 s) comes from Asimakidis 2025 review + Dos\'Santos 2018 (2.37±0.11 s, deficit 0.44±0.09 s); recreational men 2.54±0.19 s (Lockie 2019).',
             'checks': [
+                {
+                    'id': 'pro_505_approach_m',
+                    'label': 'Approach from start gate to turning foot (protocol)',
+                    'metric': 'a.turning.turn_approach_m',
+                    'range': [14.5, 15.5],
+                    'central': 15.0,
+                    'unit': 'm',
+                    'direction': 'target_band',
+                },
                 {
                     'id': 'pro_505_time_s',
                     'label': 'Pro 505 shuttle gate time (5 m in + 5 m out)',

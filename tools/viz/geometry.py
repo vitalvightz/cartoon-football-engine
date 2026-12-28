@@ -854,6 +854,7 @@ def pack_simulation(
         retention_pct = None
         turn_complete_s = None
         cod_505_s = None
+        turn_approach_m = None
         plant_gct_ms = None
         turn_step_count = None
         first_step_side = None
@@ -875,9 +876,14 @@ def pack_simulation(
                                 turn_complete_s = round(float(ts[idx_t] - ts[ti0]), 3)
                                 break
 
-                # 505 shuttle gate time: timing gate is 5 m before turn line (action_x - 5.0 m)
-                if act_info.get('action') == 'Turn' and act_info.get('action_x') is not None:
-                    gate_x = float(act_info['action_x']) - 5.0
+                # 505 shuttle gate time. A tested runner chooses when to brake so that a foot reaches the turn
+                # line; this one is told to turn at action_x, so its line is where its furthest foot came down.
+                # The gate is 5 m before that, and the approach says how far it ran from the start gate.
+                reached = [f['x'] for f in footsteps_all if f['player'] == k and f['t_land'] >= float(ti_s)]
+                if act_info.get('action') == 'Turn' and act_info.get('action_x') is not None and reached:
+                    line_x = max(reached)
+                    gate_x = line_x - 5.0
+                    turn_approach_m = round(line_x - act_info['start_x'] - gate_off, 2)
                     xs = st[:, 0]
                     cross_in = np.flatnonzero(xs >= gate_x)
                     if len(cross_in):
@@ -919,6 +925,7 @@ def pack_simulation(
             'speed_retention_pct': retention_pct,
             'turn_completion_s': turn_complete_s,
             'cod_505_s': cod_505_s,
+            'turn_approach_m': turn_approach_m,
             'plant_gct_ms': plant_gct_ms,
             'turn_step_count': turn_step_count,
             'first_step_side': first_step_side,

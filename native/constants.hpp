@@ -111,6 +111,10 @@ constexpr double SET_KNEES = 0.9948376736367679;
 constexpr double SET_LOWEST = 1.3962634015954636;
 constexpr double STAGGER = 0.6;
 constexpr double SET_WIDE = 0.03;
+constexpr double BACKING_LEAN = 0.17453292519943295;
+constexpr double BACKING_KNEES = 0.7853981633974483;
+constexpr double BACKS_IN = 0.2;
+constexpr double BACKS_OFF = 1.4;
 constexpr double EASES = 1.0;
 
 // body

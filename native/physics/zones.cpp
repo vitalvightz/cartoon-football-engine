@@ -331,7 +331,7 @@ template <class F> void each_bone(Solid &s, F change)   // (bone, whether of a l
 // How high above the turf a bone's end lies when it rests there: no stud holds a body up, it sinks in.
 double rests(const Bar &bone, int end) { return bone.radius == STUD_TIP ? -FAR : bone.radius+(end ? -1 : 1)*bone.taper; }
 
-struct Asking { bool turned; Falling *wanted = nullptr; };
+struct Asking { bool turned; Falling *wanted = nullptr; V3 *aside = nullptr; };
 Solid solid(const Posed &b, Asking ask);
 
 double clear_of_turf(const Posed &b, Solid &s, double hip, bool turn)       // the lift that takes a body out of the ground, once turned as its dive has it
@@ -416,7 +416,11 @@ Solid solid(const Posed &b, Asking ask)
     if (swings) arm_swing(p.gait, h, swing);
     const V2 front = p.strides() ? heading(p.facing+trunk_turn(p.gait)) : b.forward;
     set_reaches(b, u, legs, build, shift, reaches);
-    for (Side side : {LEFT, RIGHT}) arms[side] = place_arm(u, side, h, front, swings ? swing+side : nullptr, reaches[side], given(p.aside[side].x) ? b.own(p.aside[side]) : V3{NONE, 0, 0});
+    for (Side side : {LEFT, RIGHT}) {
+        V3 aside = given(p.aside[side].x) ? b.own(p.aside[side]) : V3{NONE, 0, 0};
+        arms[side] = place_arm(u, side, h, front, swings ? swing+side : nullptr, reaches[side], aside);
+        if (ask.aside) ask.aside[side] = {dot(flat(aside), b.forward), -dot(flat(aside), b.right), aside.z};
+    }
     if (fallen) tuck_head(b, u);
     Solid out = bones(u, legs, arms, h, build);
 
@@ -472,7 +476,7 @@ void lay_out(Body &body, bool turned)
     const Person &p = body.person; const Posed b(p); double sum = p.velocity.x+p.velocity.y+b.rises;
     for (const V3 &a : p.aside) if (given(a.x) || given(a.y) || given(a.z)) sum += a.x+a.y+a.z;
     if (p.connected) {
-        body.solid = solid(b, turned); body.many = BONES;
+        body.solid = solid(b, {turned, nullptr, body.aside}); body.many = BONES;
         for (int i = 0; i < BONES; i++) { const Bar &bone = bars(body.solid)[i]; body.rod[i] = rod(middle(bone.one, bone.other), .5*(bone.one-bone.other), bone.radius, bone.taper); }
     } else {
         const Layout s = spheres(b, turned); body.many = LAYOUT;

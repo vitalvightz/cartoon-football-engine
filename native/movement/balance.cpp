@@ -96,6 +96,9 @@ Posture set_for_it(const Player &p, const Moment &m)
     return sets;
 }
 
+// Going back the way it does not face, 0 to 1, from where its own push is taking it.
+double backing(const Moment &m) { return share(-dot(m.velocity+(BACKS_IN*GRAVITY)*m.push, m.forward)/BACKS_OFF); }
+
 }
 
 // The posture it means to hold at ``time``.
@@ -108,7 +111,11 @@ Posture posture(const Player &p, const Moment &m, double time)
         // Dipping to jump and taking the landing, the trunk leans over the knees.
         const Posture sets = set_for_it(p, m); const V2 tips = p.jump.given() ? p.jump.lean : V2{0, 0};
         const double dips = p.jump.given() && p.rises() && p.gait.rise.v < .5 ? share(-p.gait.rise.z/JUMP_DIPS[0]) : 0;
-        return {{JUMP_DIPS[1]*dips+dot(tips, m.forward)+sets.lean.x, -dot(tips, m.left)}, {sets.feet[LEFT], sets.feet[RIGHT]}, std::max(down, sets.hips)};
+        // Backing off, its trunk does not go over with its push as its legs do: it folds at the hips and sits back over bent knees.
+        const double backs = p.jump.given() || p.dive.given() ? 0 : backing(m)*(1-share(size(met(p))/SET_FOR));
+        const double folds = backs*std::max(0., BACKING_LEAN-p.gait.lean.x);
+        return {{JUMP_DIPS[1]*dips+dot(tips, m.forward)+sets.lean.x+folds, -dot(tips, m.left)}, {sets.feet[LEFT], sets.feet[RIGHT]},
+                std::max({down, sets.hips, backs*HIP*p.height*(1-std::cos(BACKING_KNEES/2))})};
     }
     // One that says where both its feet go has chosen its stance itself.
     const Posture sets = given(pose.feet[LEFT].x) && given(pose.feet[RIGHT].x) ? Posture{} : set_for_it(p, m);

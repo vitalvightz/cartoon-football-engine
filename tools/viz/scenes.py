@@ -292,7 +292,24 @@ def SOLO(secs,v=0.,turn=None,jump=None,face=0.,to=(30.,30.)):
     return rows
 SCN.update(lone_turn90=('Turning 90 degrees on the spot','P','x',lambda:SOLO(1.4,turn=90),-70,0),lone_turn180=('Turning 180 degrees on the spot','P','x',lambda:SOLO(1.6,turn=180),-70,0),
  lone_jump=('Jumping from standing','P','x',lambda:SOLO(1.8,jump=(2.8,(0.,0.))),-70,0),lone_jumprun=('Jumping off a run at 18 km/h','P','x',lambda:SOLO(1.8,5.,jump=(2.6,(0.,0.))),-90,0),
- lone_run5=('Running at 18 km/h','P','x',lambda:SOLO(1.2,5.),-90,0),lone_cut90=('Cutting 90 degrees at 21.6 km/h','P','x',lambda:SOLO(1.6,6.,turn=90,to=(32.,60.)),-60,0))
+ lone_run5=('Running at 18 km/h','P','x',lambda:SOLO(1.2,5.),-90,0),lone_cut90=('Cutting 90 degrees at 21.6 km/h','P','x',lambda:SOLO(1.6,6.,turn=90,to=(32.,60.)),-60,0),
+ lone_about=('Turning right round at 29 km/h','P','x',lambda:SOLO(3.6,8.,turn=180,to=(0.,30.)),-90,(1.6,1.7)))
+
+def BACK(away,face=0.,secs=1.6,top=None,change=None):
+    """One player backing off from standing towards ``away`` degrees while facing ``face``, no faster than ``top``; at .8 s ``change`` = (away,face)."""
+    p=body(ath(),30.,30.,0.,0.,(30.,30.),math.radians(face)); pl={'a':p}; ball=BallState((80.,60.,BALL_RADIUS)); rows=[]
+    limits=L if top is None else {**p.capacity,'top':top,'side_speed':min(top,p.capacity['side_speed']),'back_speed':min(top,p.capacity['back_speed'])}
+    if top is not None: pl={'a':replace(p,capacity=limits)}
+    for n in range(int(secs*240)):
+        if n==0 or change and n==192:
+            if n: away,face=change
+            a=pl['a']; pl={'a':a.target(tuple(p+30*w for p,w in zip(a.position,(math.cos(math.radians(away)),math.sin(math.radians(away))))),math.radians(face),n/240,0.)}
+        ball,pl,_=pc.advance_tick(ball,pl,limits=L,body_contacts=True); rows.append((ball.elapsed,pl,ball))
+    return rows
+SCN.update(lone_backoff=('Backing off flat out','P','x',lambda:BACK(180.),-90,0),
+ lone_jockey=('Jockeying side-on at 7 km/h','P','x',lambda:BACK(180.,45.,top=2.),-90,0),
+ lone_jockey_front=('Jockeying side-on at 7 km/h, as the attacker sees it','P','x',lambda:BACK(180.,45.,top=2.),0,0),
+ lone_jockey_switch=('Jockeying, then showing the other side','P','x',lambda:BACK(165.,35.,2.,2.5,(195.,-35.)),0,0))
 
 def DUEL(secs=2.,gap=.62,v=0.,late=0.,arms_a=(N,N),styles=(None,None),up=2.8,**k):
     """Two players side by side who both jump for a high ball, ``b`` ``late`` s after ``a``."""

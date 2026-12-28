@@ -402,6 +402,18 @@ class PlayerContactTests(unittest.TestCase):
         moved=[moves(runs) for runs in (0.,2.5)]
         self.assertGreater(moved[1],moved[0]+.1)
 
+    def test_a_pushed_arm_does_not_snap_at_the_end_of_its_range(self):
+        """Universal: pushed a centimetre further, a runner's hand goes about that much further, also where its shoulder turns no more."""
+        from body import arm_joints
+        from physics import body_zones
+        from unittest.mock import patch
+        runner=self.run_pair(self.player(20.,34.,0.,0.,(60.,34.)),self.player(20.,60.,0.,0.,(20.,60.)),1.2)
+        with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+            for t,players,_ in runner[120::12]:
+                for ahead in (-.25,-.2,-.15,-.1,-.05,0.):
+                    row=[arm_joints(body_zones('a',replace(players['a'],aside=((ahead,.01*i,0.),None,None,None)),t),'left') for i in range(-25,26)]
+                    self.assertLess(max(math.dist(p[n],q[n]) for p,q in zip(row,row[1:]) for n in (1,2)),.06,(t,ahead))
+
     def test_a_held_player_is_slowed_until_let_go(self):
         def went(arms,let_go=None):
             def change(tick,players):
