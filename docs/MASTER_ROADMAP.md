@@ -90,7 +90,7 @@ Develop opposing actions together, reusing existing solvers and Phase 3 mechanic
 
 | Attacking / defending pair | Status | Evidence / work |
 |---|---|---|
-| Shooting / shot blocking | Partial | [#58](https://github.com/vitalvightz/cartoon-football-engine/pull/58) merged; [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59) block work draft. |
+| Shooting / shot blocking | Partial | [#58](https://github.com/vitalvightz/cartoon-football-engine/pull/58) merged; [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59)'s block credit taken on its own: the first outfield defender a shot meets is credited (`tests.test_match.ShotBlockTests`). |
 | Dribbling / jockeying and tackling | Partial | [Batch 4C](BATCH_4C_IMPLEMENTATION_PLAN.md); [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59) draft. |
 | Runs behind / tracking runners | Partial | Practice-pitch design and tactical work; verify full engine. |
 | Chance creation / closing passing lanes | Partial | Legacy and physical choice paths coexist; replace shortcuts. |
