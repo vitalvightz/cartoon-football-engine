@@ -1,6 +1,96 @@
 # Layer 2 on the practice pitch: results
 
-## Ninth version (newest): is that pass on, and what would it lead to?
+## Eleventh version (newest): legs like real players
+
+28 December 2026. Step 1 of the new order (`docs/PLAYER_INTELLIGENCE_ORDER.md`). Nothing in how they think was changed, apart from one thing he knows about himself: how hard he can stop.
+
+**The fault:** one rating, acceleration, decided how he starts, stops **and** turns. In real players those are separate. So acceleration was far too strong and agility did next to nothing.
+**Now** acceleration starts him, and agility and balance stop and turn him, each set against measured players. The law of running is the same as the game's.
+
+| | Real | Before | **Now** |
+|---|---|---|---|
+| 10 m at 50, s | 1.87 ±.11 | 1.92 | **1.84** |
+| 10 m, gap between 50 and 90, s | .24 | .36 | **.23** |
+| Stopping at 50, m/s² | 4.87 ±.70 | 3.95 | **4.83** |
+| 505 turn at 50 and 65, s | 2.54, 2.31 | 2.75, 2.48 | **2.55, 2.44** |
+
+**Whole teams,** 120 runs each, same seeds:
+
+| | Real | Tenth | **Eleventh** |
+|---|---|---|---|
+| Distance from real football | | .314 | **.304**, too close to call |
+| Tackles won | 26 | 32 | **26** |
+| Beaten | 13 | 33 | **28** |
+| Passes that come off | .78 | .72 | .71 |
+| Goals | 2.1 | 6.9 | 7.6 |
+| Offside | 1.7 | 2.6 | .7 |
+| Defenders goal side, ball 20-45 m out | 5.5 | 4.6 | 4.4, a little **worse** |
+| Ball comes on with a man in front within 5 m, km/h | 1.3 | 3.6 | 4.6, **worse** |
+
+**The 19 questions:** 8 in the real range, 3 within the noise, 8 outside (tenth: 8, 4, 7). All six defending checks still fail. So layer 2 is about where it was: this step was for right legs, not better football.
+**Real attacks played back:** 5.13 men goal side from 6 s on, real 5.06. **Real passes struck again:** along the ground .79 come off (real .95), in the air .55 (real .65), where he expects only .18. That is step 2.
+**Cost:** none (.332 against .353 ms a thought, 2.35 against 2.36 thoughts a second).
+
+**A test that measured two things.** The check that each rating does one job first let both men stop after 15 m, when the quicker starter was already going faster. They now stop from the same 21.6 km/h. The limit was not changed.
+
+## Tenth version: why too few defenders got back
+
+28 December 2026. With the ball 20 to 45 m out ours had 3.6 men goal side, real sides 5.5.
+
+**The cause: they took their late mates for proof that all was well.** Each man worked out his place half from the ball and half from the mates he saw. When all are late, each tells the others that being late is right.
+
+**How it was found.** Real attacks were played back, the real attackers and the real ball, against our defenders starting where the real ones stood (836 attacks, seven matches). So any difference is the defending alone.
+
+| 215 of the attacks that got there, one thing changed at a time | Men goal side | Real |
+|---|---|---|
+| As it was | 4.35 | 5.16 |
+| Sees everything | 4.46 | |
+| Changes his mind easily | 4.46 | |
+| Running costs nothing | 4.86 | |
+| **Place from the ball and pitch, not from mates** (6 to 1) | **4.91** | |
+
+Two things follow. Only about .8 of the 2.1 missing men was how they defend; the rest was how fast the ball got there. And it was not eyesight.
+
+**What real men do.** Where does a man without the ball go in the next 2 and 4 s: where the ball puts him, or where his mates' places say? The ball. The share for the ball was .8 to 1.9 in each of seven matches (1.25 and 1.02 for the first four and the other three over 2 s,
+1.46 and 1.20 over 4 s; more than 1 means mates count slightly the other way, as they do when one covers for another). The brain had one half. So without the ball mates no longer count for his place. This takes something out of the brain; no number was set. He still covers for a mate who has left a gap: that is a separate judgement.
+
+On the played-back attacks: **5.08 men goal side, real 5.16.** They now stand about 2 m deeper than the real men did.
+
+120 runs each, the same seeds as before, better in all three batches of 40:
+
+| | Real | Ninth | **Tenth** |
+|---|---|---|---|
+| Distance from real football | | .372 | **.314** |
+| Defenders goal side, ball 20-45 m out | 5.5 | 3.6 | **4.6** |
+| The same, 6 s and more after losing it | 5.5 | 3.7 | **5.1** |
+| Offside | 1.7 | 10.7 | **2.6** |
+| Got it behind the defence | 16 | 23 | **12** |
+| Passes that come off | .78 | .66 | **.72** |
+| Changes of side an hour | 268 | 320 | 274 |
+| Shots | 20 | 67 | 52 |
+| Goals | 2.1 | 6.1 | 6.9, no better |
+| Nearest defender is goal side | .81 | .51 | .54 |
+| Passes | 680 | 698 | 629, **worse** |
+| Km over 20 km/h | 1.4 | 2.2 | 2.9, **worse** |
+
+Cost: about 10% less a thought (.28 against .31 ms).
+
+**The 19 questions: 8 in the real range, 4 within the noise, 7 outside** (ninth: 7, 8, 4). So on these it is **not** better. Newly outside: they win the ball with few men behind it too often (.25, real .08 to .17), break less after winning it with many behind (.09, real .18 to .24),
+and get over halfway from the back less (.13, real .24 to .45). And one that was out is further out: after losing it, the other seven run back 6.6 m in 4 s (ninth 3.2, real about 0). All six defending checks still fail; the one for 6 s and more after losing it only just (4.88, real 4.9 to 6.2).
+
+**What is left of the gap is not running back.** Attacks that start past 45 m now take 6 to 14 s to arrive (real 9 to 21) and meet 4.4 to 4.8 men (real 3.6 to 5.1). But 63% of the moments with the ball 20 to 45 m out come from balls lost there (real 41%):
+
+| Last touched 20-45 m from his own goal, then lost | Real | Ours |
+|---|---|---|
+| The ball had gone, m | 21 | 10 |
+| Over 20 m | .47 | .16 |
+| Men behind the ball when lost | 6.8 | 4.3 |
+
+Real sides lose it far up the pitch, past their own men. Ours have it cut out close to the passer. That is the next thing.
+
+**Tried and left out: the same with the ball.** Real sides do it there too (share 1.0 to 1.2), but ours then ran 18.5 km a man (real 13.4) and scored .386 against .319 (40 runs). Something else in how they stand with the ball must be wrong first.
+
+## Ninth version: is that pass on, and what would it lead to?
 
 28 December 2026. Back to layer 2. Five of its pieces had never been watched by themselves, so `real.phases` now asks the same 19 questions of seven real matches and of the pitch (`python3 -m practice.experiments moments`).
 The real ranges were written down before the pitch was measured.

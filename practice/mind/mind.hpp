@@ -14,8 +14,8 @@ struct Point { float x, y; };
 inline float far(float ax, float ay, float bx, float by) { return std::hypot(bx-ax, by-ay); }
 inline float clamp(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-struct Legs { float top, accel; };                      // m/s, m/s^2
-constexpr Legs ORDINARY{8.9f, 5.8f};                    // what he takes anyone else for: a middling professional, 65
+struct Legs { float top, accel, brake; };               // m/s, m/s^2, m/s^2
+constexpr Legs ORDINARY{8.9f, 5.8f, 8.4f};              // what he takes anyone else for: a middling professional, 65
 
 // 0 to 1. One effect each in here (docs/PLAYER_INTELLIGENCE_2_TEAM.md).
 struct Ratings { float vision, anticipation, decision, positioning, off_the_ball, teamwork, work_rate, passing, dribbling, finishing, concentration, composure; };
@@ -49,7 +49,7 @@ struct Weights {
     float leaving = 2, running = .0001f;            // what being out of his place costs, as a share of what an ordinary attack is worth (2: a man 10 m out costs about a quarter of it, as a missing man did in real matches), and a metre at full pace
     float own = .5f;                                     // how much his own place counts beside all of them together: a share
     float sure = .6f;                                   // how much doubt it takes to change his mind, beside how much there is between his choices
-    float pitch = 1;                                    // how much his place comes from the pitch beside from the mates he sees: a share
+    float pitch = 1;                                    // with the ball, how much his place comes from the pitch beside from the mates he sees: a share. Without it, all of it does
     float hurried = .6f;                                // how much of the good a man right on him takes away: real chances are worth .61 less
     float later = .1f;                                  // how much less a goal chance is worth for each second it takes: a share, for a middling tempo
     float duel = .55f;                                  // the chance that a tackle he is in time for comes off

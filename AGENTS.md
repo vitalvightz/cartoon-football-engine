@@ -15,16 +15,21 @@
 - Expand investigation whenever evidence, uncertainty or regression risk warrants it. For architectural changes, inspect all affected layers. Do not assume the first apparent cause is the root cause.
 - Search for specific symbols and read relevant sections before loading large files. Avoid indiscriminate scans, repeated reads and already-completed audits unless needed. Batch independent searches and reads where practical.
 - Use [docs/RESEARCH_INDEX.md](docs/RESEARCH_INDEX.md) to locate and reuse existing research, benchmarks and known conflicts. Check original peer-reviewed sources and populations when new research is needed; distinguish evidence from estimates.
+- Before writing new physics mathematics, look for an established algorithm, published or in a maintained library. Check the licence of any code or asset, cite the source in the code, and borrow the algorithm, not the dependency. Where none fits, say what was considered and why.
+- Check new physics against measured people first. An outside simulator ([benchmarks/physics_library](benchmarks/physics_library/README.md)) checks the mathematics, never realism; say which of its numbers are assumed.
 
 ## Implementation
 
 - Prefer deletion and simplification. Make the smallest complete, correct change; reuse existing mechanics, solvers and tools. Avoid unnecessary abstractions, dependencies and duplicate implementations.
+- Keep outside physics libraries out of the game's runtime. An exception needs approval, a licence check, a repeat-run determinism check and a 22-player timing on the target machine.
 - Follow the architecture and import order in `README.md`. Native physical execution lives in `native/` (C++); Python remains for orchestration, bindings, data and tests where appropriate. Follow existing ownership, and maintain Python/C++ data contracts when changing them.
 - Player intelligence reads physical state and writes intentions; physical execution determines physical outcomes. Never hide a physical flaw with cosmetic corrections or force an outcome to match a statistic.
 - Preserve behaviour outside the agreed scope. Prioritise root causes and meaningful regressions over insignificant numerical deviations.
 
 ## Testing and calibration
 
+- Try a new solver or force law in `benchmarks/` before production, against an outside reference, with limits fixed before the first run. Cover the poses, movement, builds, directions and tick rates the game will meet; a few easy cases are not enough.
+- A new spring or contact on a light part must add no energy of its own at 120 and 240 Hz. A change to a contact law also reports its peak force at 120, 240, 480 and 960 Hz.
 - Prefer existing native C++ test harnesses for large physics sweeps and calibration, and use the shared Football Physics Sandbox (`tools/viz/lab.py` for agents/CLI, `tools/viz/sandbox.py` for humans) as the preferred environment for engine experiments and physical validation; see [docs/SANDBOX_GUIDE.md](docs/SANDBOX_GUIDE.md). Retain Python integration and regression tests.
 - Before writing temporary testing scripts, discover existing sandbox capabilities (`lab.py list`, `schema`, `metrics`). Establish baselines (`--out`), isolate variables (`ab`), run large sweeps locally (`sweep`), and prefer compact JSON summaries over screenshots, videos, or raw telemetry unless numbers are insufficient.
 - Extend the existing sandbox backend (`tools/viz/controls.py`, `geometry.py`, `lab.py`) when capabilities are missing rather than duplicating testing infrastructure. Distinguish observed behaviour, hypotheses, and validated conclusions.

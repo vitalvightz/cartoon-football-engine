@@ -16,8 +16,8 @@ REAL={('5 m, s',65):(1.03,.05),('10 m, s',65):(1.75,.06),('20 m, s',65):(3.03,.1
     ('fastest, km/h',50):(3.6*8.2,1.),('fastest, km/h',65):(3.6*9.15,1.4),('fastest, km/h',90):(36.,1.)}
 
 class Circle:
-    def __init__(s,level,facing=0.):
-        s.l=lab.Limits(); lab.lib().capacity(C.byref(lab.Attributes(*[level/99]*len(lab.ATTRS))),C.byref(s.l)); s.s=(C.c_double*4)(X,Y,0,0); s.f=C.c_double(facing); s.t=0.; s.aim=(X,Y); s.watch=None
+    def __init__(s,level,facing=0.):         # level: one rating for everything, or (that, {the ones that differ})
+        level,but=level if isinstance(level,tuple) else (level,{}); s.l=lab.Limits(); lab.lib().capacity(C.byref(lab.Attributes(*[but.get(a,level)/99 for a in lab.ATTRS])),C.byref(s.l)); s.s=(C.c_double*4)(X,Y,0,0); s.f=C.c_double(facing); s.t=0.; s.aim=(X,Y); s.watch=None
     def order(s,aim,watch=None): s.aim,s.watch=aim,watch
     def step(s): lab.lib().legs(s.s,C.byref(s.f),C.byref(s.l),*s.aim,(C.c_double*2)(*s.watch) if s.watch else None,1/240,1); s.t+=1/240; return s.s[:4]
 class Detailed:
@@ -43,9 +43,9 @@ def sprint(kind,level):
 def turn(kind,level):
     """The 505: 10 m of run-up, then 5 m to a line, a foot on it, and 5 m back. His middle turns .6 m short: the foot is ahead of it (estimate)."""
     b=kind(level); b.order((X+14.5,Y)); into=until(b,lambda q:q[0]>=X+10); until(b,lambda q:q[0]>=X+14.4 or q[2]<.3); b.order((X-9,Y)); return {'505 turn, s':until(b,lambda q:q[0]<=X+10)-into}
-def stop(kind,level):
-    """As hard as he can from the end of a 15 m sprint, down to .7 m/s."""
-    b=kind(level); b.order((X+70,Y)); until(b,lambda q:q[0]>=X+15); v=b.step()[2]; from_=b.t; b.order((X+15,Y)); return {'stopping, m/s2':(v-.7)/(until(b,lambda q:q[2]<.7)-from_)}
+def stop(kind,level,at=None):
+    """As hard as he can from the end of a 15 m sprint (or from `at` m/s), down to .7 m/s."""
+    b=kind(level); b.order((X+70,Y)); until(b,(lambda q:q[2]>=at) if at else lambda q:q[0]>=X+15); x,_,v,_=b.step(); from_=b.t; b.order((x if at else X+15,Y)); return {'stopping, m/s2':(v-.7)/(until(b,lambda q:q[2]<.7)-from_)}
 def back(kind,level):
     """5 m, forwards and then backwards, watching what is in front."""
     f=kind(level); f.order((X+20,Y)); a=until(f,lambda q:q[0]>=X+5); b=kind(level); b.order((X-5.5,Y),(X+30,Y)); return {'back 5 m, share of forward time':until(b,lambda q:q[0]<=X-5)/a}

@@ -1,0 +1,33 @@
+# Where the practice pitch differs from the game
+
+So the two can be brought together later. **Real players decide which side is right, not the game.** Add a line whenever a change here makes one more difference.
+The game is `match/`, `movement/`, `physics/` and `ball/`. Nothing in it has been changed.
+
+## Different on purpose: the pitch is nearer to real players
+
+| What | Practice pitch | Game | Real | To bring them together |
+|---|---|---|---|---|
+| **How hard he starts** (`fresh` in `world.cpp`; `capacity` in `match/players.py`) | 5.3 m/s² at 50, 5.8 at 65, 6.1 at 75, 6.5 at 90 | 4.7, 5.8, 6.5, 7.1 | 10 m: 1.87 s at 50, 1.75 at 65, 1.63 at 90. The pitch: 1.84, 1.73, 1.61; with the game's: 1.92, 1.73, 1.55 | Same formula in `capacity`, then the sprint benchmarks B1 and B2 again |
+| **What decides stopping and turning** | Agility and balance | Acceleration, almost alone | Quick starters don't turn better; levels differ more in turning than in sprinting | Move `brake` and `lateral_accel` off `a0` in `capacity`; then B3, B7, B8 and the slide and shove tests, which all feel it |
+| **How hard he stops** | 4.8 m/s² at 50 | 4.0 (circle), 3.7 (detailed body) | 4.87 ± .70 | As above. The detailed body has its own limits as well: `TESTING_STANDARD.md`, "Open failures" |
+| **What he believes** | Eyes, memory, doubt: `mind/`, `look.cpp` | An older, simpler picture | | The game needs its own `look.cpp` and a way to carry an `Option` out |
+
+## The same in both
+
+The law of running, braking and turning (only the numbers above differ), top speed, turning the body, backwards and sideways shares, tiredness, the ball in the air and rolling, and how far passes and shots stray.
+`SameLawsAsTheGame` in `practice/test_practice.py` runs legs and ball side by side, and still passes.
+
+## Different because the pitch is simple
+
+| What | Practice pitch | Game |
+|---|---|---|
+| Body | A circle | A whole body: feet, weight, balance, contact |
+| Tackles, first touches, saves | A race of feet and some luck | Worked out from contact |
+| Headers, shielding, fouls, falling | None | Yes |
+| Ball | No spin or wind; skids at 6.2 m/s² before it rolls, set from real passes | Spin, wind; look at the skid when the two are joined |
+
+## Off in both
+
+- The first 5 m from a standing start is about .08 s slow at 65.
+- The 505 turn is slow, though within the spread: 2.44 s at 65, real 2.31 ± .15.
+- Stopping and turning above 65 have no study behind them.

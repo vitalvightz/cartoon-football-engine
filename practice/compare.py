@@ -33,8 +33,8 @@ def score(first):
     return {**yard.measure([d for d,_ in Z]),'passes':C['pass']/g,'passes that come off':C['ok']/max(1,C['pass']),'shots':C['shot']/g,'goals':C[8]/g,'tackles won':C[4]/g,'beaten':C[5]/g,'out of play':C[10]/g,'offside':C[11]/g,'got it behind the defence':C['behind']/g}
 
 def cost():
-    from practice import lab; a=dict(level=75,formation='4-3-3'); lab.play(lab.side(**a),lab.side(**a),1,1); C=[lab.play(lab.side(**a),lab.side(**a),25,s)[3] for s in (91001,91002,91003)]
-    return sum(c.thinking for c in C)/sum(c.thoughts for c in C)*1000,sum(c.thoughts for c in C)/(75*22)
+    from practice import lab; a=dict(level=75,formation='4-3-3'); lab.play(lab.side(**a),lab.side(**a),1,1); C=[lab.play(lab.side(**a),lab.side(**a),25,s)[3] for s in range(91001,91013)]           # 5 minutes: with 75 s the count alone was 12% out
+    return sum(c.thinking for c in C)/sum(c.thoughts for c in C)*1000,sum(c.thoughts for c in C)/(300*22)
 
 def ask(folder,what):
     """Every version runs in its own process, but is measured with today's real.py."""

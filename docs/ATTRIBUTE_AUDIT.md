@@ -9,7 +9,7 @@ Full attribute work is layer 10 of `PLAYER_INTELLIGENCE_MAP.md`. **Nothing here 
 and **can't be trusted yet**: "better players win it back sooner" (2.7) and "tired sides do it worse" (2.2).
 
 Five things for layer 10, biggest first:
-1. **Acceleration is far too strong** beside everything else, and pace does almost nothing.
+1. **Acceleration was far too strong** beside everything else. **Mended 28 December 2026** (step 1 of the new order): it no longer decides stopping and turning too. New numbers under the table.
 2. **Decisions, positioning and off the ball hardly change what a player chooses.** Someone rated 5 chooses nearly as well as someone rated 99.
 3. **Tackling does nothing on the practice pitch.** It makes a tackle less exact, equally early and late, so good and bad cancel out.
 4. **Anticipation is counted twice** (reaction time, and reading how a ball slows), and decisions sit in reaction time too.
@@ -54,6 +54,17 @@ Practice-pitch numbers are evidence about the pitch, not the finished game. The 
 | **First touch** | Run-off, hard balls | Nothing sure | Direction right | 9 |
 | **Tackling** (`defend`) | How exactly he times it | **Nothing** | **Ineffective** | 8.4, the full body |
 | **Keeping** | Reach, and holding on | .42 go in at 5, .37 at 95 | **Too weak** | 4.1; the keeper is a stand-in |
+
+**After step 1.** Same method but only 48 matches, so nothing small can be seen. One side at 95, the other at 35; before is the tenth version on the same seeds:
+
+| Rating | Shots a minute, before | Shots a minute, now | |
+|---|---|---|---|
+| Acceleration | 1.33 to .08 | .85 to .33 (±.38 on the gap) | Its advantage is less than half what it was |
+| Agility | .40 to .56 | .73 to .38 (±.31) | Now seems to help; only just clear of chance |
+| Pace | .44 to .40 | .94 to .33 (±.42) | Now seems to help |
+| Balance | .67 to .88 | .48 to .35 (±.30) | Nothing sure |
+
+Tackles and beaten men show nothing sure for any of them.
 
 **Not on the pitch yet**
 

@@ -511,6 +511,35 @@ and 10 SD from the mean). Not matched: the game's ball flies in to arrive at the
 place and time, where the study's hung still; goal width is taken as 7.32 m, the paper
 gives only the distance from the post; body mass does not enter the dive.
 
+### The practice pitch's legs
+
+Fixed on 2026-12-28 **before** the change to the practice pitch was run. Not blind: the old legs had been measured, and the sources are those above. Run by
+`practice/bodies.py`; one rating for everything unless it says otherwise. The game's own movement is not judged here.
+
+| id | Source | Ratings | Expected | Accept | Why |
+|---|---|---|---|---|---|
+| P1 | B2 (Reinhardt) | 65 | 10 m 1.75 s, 20 m 3.03 s | as B2: 1.67-1.78, 2.93-3.06 (.005 s for reading a clock 240 times a second) | as B2 |
+| P2 | Students and recreational men [31] | 50 | 10 m 1.87 s ± .11 | 1.76-1.98 | one SD |
+| P3 | Difference between levels, 10 m: scale above (1.87 at 50, 1.63 at 90) | 50 and 90 | .24 s | .16-.32 | a third either way; 90 is provisional |
+| P4 | B3 (Lin), stopping after 15 m | 50 | 4.87 m/s² ± .70 | 4.63-5.57 | as B3 |
+| P5 | 505 turn: recreational men [31]; senior professionals [38] | 50; 65 | 2.54 ± .19 s; 2.31 ± .15 s | 2.35-2.73; 2.16-2.46 | one SD. How far short of the line his middle turns (.6 m) is an estimate |
+| P6 | Quick starters don't turn better (Loturco 2019); 505 differs between levels far more than 10 m does [33] | 65, one rating changed to 40 and to 95 | acceleration alone changes the 10 m, and stopping not at all; agility alone changes stopping and the 505, and the 10 m not at all | under 1% for "not at all" | software behaviour, not a benchmark: one job for each rating |
+
+**P6 was corrected after its first run.** It let both men brake after 15 m, where the quicker starter is already going faster, so it measured two things (6.5% apart). Both now brake from 6 m/s; the limit is unchanged, and the old legs still fail it.
+
+| id | Old legs | Now | Verdict |
+|---|---|---|---|
+| P1 | 1.73, 2.93 | 1.73, 2.93 | passes, fast side |
+| P2 | 1.92 | 1.84 | passes |
+| P3 | .36 | .23 | passes, failed before |
+| P4 | 3.95 | 4.83 | passes, failed before |
+| P5 | 2.75; 2.48 | 2.55; 2.44 | passes, failed before |
+| P6 | acceleration changed stopping by over a third | each has its own job | passes, failed before |
+
+Stopping at 90 comes to 6.5 m/s²; no study at that level was found, so it is provisional.
+
+Known beforehand and accepted: the first 5 m from a gate stays about .08 s slow at 65 (B1). A softer or harder start curve doesn't mend it without spoiling the time from first movement (3.42 s over 20 m), so the two studies can't both be met.
+
 ## Results (2026-12-23)
 
 "Match" is the movement matches use. "Connected" is the foot-driven body
