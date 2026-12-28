@@ -173,8 +173,11 @@ void Moment::move(int i, float x, float y, float vx, float vy, Undo* undo) {
 // Pressure. The sooner somebody could be on him, the likelier the ball is lost. Measured on 19,881 moments (many a fraction of a second apart) of four real matches: .47 of
 // balls are lost within 2.4 s with a man under .4 s away, .24 at .7 to 1 s, .11 at 1.3 to 1.6 s, .02 at 2.1 to 3 s. Three more matches: .45, .16, .10, .01. So a man closing in helps long before he arrives.
 constexpr float LOST_USUALLY = .16f;
+// Where he can't tell, he goes by what is usual, not by the worst that could be: the man with the ball is hurried about a quarter of the time in real matches, .03 for each opponent. (People lean on
+// what is usual just as far as they are unsure of what they see: Koerding & Wolpert 2004.) Only spreading each man out had him hurried .39 of the time 2.4 s ahead, against .24.
+constexpr float USUALLY_ON_HIM = .03f;
 void Moment::presses(int i) {
-    float t = soon(s.x[SIDE+i], s.y[SIDE+i], s.vx[SIDE+i], s.vy[SIDE+i], s.ball_x, s.ball_y, ORDINARY.top, ORDINARY.accel); rush[i] = 1-likely(.75f-t, out_by(0, s.unsure[SIDE+i])); near[i] = 1-1/(1+std::exp(t/.7f));
+    float t = soon(s.x[SIDE+i], s.y[SIDE+i], s.vx[SIDE+i], s.vy[SIDE+i], s.ball_x, s.ball_y, ORDINARY.top, ORDINARY.accel); const float sure = call(s.unsure[SIDE+i]); rush[i] = 1-sure*likely(.75f-t)-(1-sure)*USUALLY_ON_HIM; near[i] = 1-1/(1+std::exp(t/.7f));
 }
 // And a man with somebody free to give it to is in much less trouble. Fitted to the same four matches; on the other three it is closer than nearness alone (squared error .0805, not .0832).
 float Moment::loses(const float* chance) const {
