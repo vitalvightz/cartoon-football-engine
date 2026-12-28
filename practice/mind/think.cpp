@@ -425,8 +425,8 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     if (score > .015f && !(still && bx < 70)) { const float turn = a.round_to(LONG, aim), free = turn > 0 ? keeps(turn) : 1; add(Kind::shoot, NOBODY, LONG, aim, free*score, free*(score-(1-score)*taste.loss*.006f)-(1-free)*harm[Moment::HERE]); }
     if (!still && k) {                                      // or wait: what it is worth is the best he could do next, better or worse by how things will have changed
         float best = -1; for (int i = 0; i < k; i++) best = std::max(best, o[i].gain);
-        const float free = keeps(.7f);
-        float v = (best+then(.7f, s.me, bx, by, 0, 0)*std::exp(later*.7f)-a.worth())*std::exp(-later*.7f); add(Kind::carry, s.me, bx, by, free, free*v-(1-free)*harm[Moment::HERE], .7f);
+        const float free = keeps(.7f), pace = std::sqrt(s.vx*s.vx+s.vy*s.vy)+1e-6f, left = std::max(0.f, pace-TURNS_WITH_IT*.7f), on = (pace*pace-left*left)/(2*TURNS_WITH_IT)/pace;      // a man on the run can't stop dead: he, and the ball, go on for as long as that takes
+        const float wx = clamp(bx+s.vx*on, 1, 104), wy = clamp(by+s.vy*on, 1, 67); float v = (best+then(.7f, s.me, wx, wy, s.vx*left/pace, s.vy*left/pace)*std::exp(later*.7f)-a.worth())*std::exp(-later*.7f); add(Kind::carry, s.me, wx, wy, free, free*v-(1-free)*harm[Moment::HERE], .7f);
     }
     if (!k) add(Kind::cross, NOBODY, clamp(bx+40, 0, 100), by < MIDDLE ? 6 : 62, 0, 0);       // nothing on: get rid of it
     int current = -1; float near = 4;                       // what he already had in mind

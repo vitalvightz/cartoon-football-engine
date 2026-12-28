@@ -148,7 +148,8 @@ void Moment::imagine(const Scene& scene, const Taste& t, float skill) {
     constexpr Point GO[5] = {{8, 0}, {6, 5}, {6, -5}, {0, 7}, {0, -7}};
     for (int w = CARRY; w < GROUND; w++) {
         int k = w-CARRY; on[w] = s.holder >= 0; tx[w] = k < 5 ? clamp(bx+GO[k].x, 1, 104) : bx; ty[w] = k < 5 ? clamp(by+GO[k].y, 1, 67) : by;
-        takes[w] = there[w] = 1.4f; his[w] = 1; long_[w] = loft[w] = 0;
+        // and how soon he is there with it depends on how he is already going: speed is as much a help this way as it is in the way of a pass behind him
+        takes[w] = there[w] = k < 5 && s.holder >= 0 && !s.safe ? .15f+soon(bx, by, s.vx[s.holder], s.vy[s.holder], tx[w], ty[w], WITH_IT*ORDINARY.top, ORDINARY.accel) : 1.4f; his[w] = 1; long_[w] = loft[w] = 0;
     }
     for (int i = 0; i < SIDE; i++) opponent(i, 0, WAYS), covers(i, 0, WAYS), presses(i);
 }
