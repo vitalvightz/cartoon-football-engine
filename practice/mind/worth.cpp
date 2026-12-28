@@ -173,12 +173,9 @@ void Moment::presses(int i) {
     float t = soon(s.x[SIDE+i], s.y[SIDE+i], s.vx[SIDE+i], s.vy[SIDE+i], s.ball_x, s.ball_y, ORDINARY.top, ORDINARY.accel); rush[i] = 1-likely(.75f-t); near[i] = 1-1/(1+std::exp(t/.7f));
 }
 // And a man with somebody free to give it to is in much less trouble. Fitted to the same four matches; on the other three it is closer than nearness alone (squared error .0805, not .0832).
-float Moment::loses() const {
+float Moment::loses(const float* chance) const {
     if (s.safe || s.holder < 0) return 0; float free = 1, out = 0; for (float r : near) free *= r;
-    // How free a mate is, by every man who could get in the way and not just the likeliest: that is what this was fitted to.
-    float open[CARRY], hurry = hurried(); for (int w = 0; w < CARRY; w++) { float off = strays(long_[w], false, passing, hurry); open[w] = on[w] && loft[w] == 0 ? his[w]/(1+off*off/4) : 0; }
-    for (int i = 0; i < SIDE; i++) for (int w = 0; w < CARRY; w++) open[w] *= stops[i][w];
-    for (int w = 0; w < CARRY; w++) { float c = open[w]; out = c > out ? c : out; }
+    for (int w = 0; w < CARRY; w++) { float c = on[w] ? chance[w] : 0; out = c > out ? c : out; }
     return clamp((1-free)*(.45f+1.21f*(1-out))-.027f, 0, .9f)*s.stays;
 }
 float Moment::hurried() const { if (s.safe || s.holder < 0) return 0; float free = 1; for (float r : rush) free *= r; return 1-free; }
@@ -188,11 +185,9 @@ void Moment::weigh(float* chance, float* good, float* harm) const {
         float off = loft[w] > 0 ? 0 : strays(long_[w], false, passing, hurry);       // a mate has the time to move to one in the air: that it strays only makes the race harder to call (out)
         chance[w] = loft[w] > 0 ? 1 : his[w]/(1+off*off/4); space[w] = 9; ahead[w] = cover[w] = 0; free[w] = loose[w] = 1;
     }
-    // A pass is lost to one man. Whether the one likeliest to get it does is most of the question, and what makes him late (a well-struck ball, a good spot) makes the others late too: so more men near it
-    // aren't more chances to lose it. Over 3,700 real passes that is nearer than multiplying them all (on the ground wrong by .22 against .28 in the matches kept aside).
     for (int w = 0; w < CARRY; w++) first[w] = 1;
-    for (int i = 0; i < SIDE; i++) for (int w = 0; w < CARRY; w++) first[w] = stops[i][w] < first[w] ? stops[i][w] : first[w];
-    for (int w = 0; w < CARRY; w++) chance[w] *= first[w];
+    for (int i = 0; i < SIDE; i++) for (int w = 0; w < CARRY; w++) { float c = stops[i][w]; first[w] = c < first[w] ? c : first[w]; chance[w] *= loft[w] > 0 ? 1 : c; }
+    for (int w = 0; w < CARRY; w++) chance[w] *= loft[w] > 0 ? first[w] : 1;      // where it comes down is the same guess for all of them, so more men there aren't more chances to lose it: the first one counts
     for (int i = 0; i < SIDE; i++) for (int w = CARRY; w < GROUND; w++) chance[w] *= stops[i][w];
     for (int i = 0; i < SIDE; i++) for (int w = GROUND; w < WAYS; w++) chance[w] *= 1-.95f*likely(there[w]-NOTICE-room[i][w]);
     for (int i = 0; i < SIDE; i++) for (int w = 0; w < WAYS; w++) { space[w] = room[i][w] < space[w] ? room[i][w] : space[w]; free[w] *= 1-holds[i][w]; loose[w] *= 1-held_back[i][w]; }
@@ -219,7 +214,7 @@ float Moment::worth() const {
         float v = found[a].v*(1-std::exp(-q/100)); sum += v*v*v;
     }
     float ground = 0; if (s.holder >= 0) for (int w = GROUND; w < WAYS; w++) { float v = chance[w]*good[w]-(1-chance[w])*harm[w]; ground += (v > 0 ? v : 0)*std::exp(-takes[w]*.5f); }
-    float lost = loses();
+    float lost = loses(chance);
     return std::exp(-taste.waits*s.late)*(1-W.hurried*hurry)*(1-lost)/(1-LOST_USUALLY)*(W.here*s.stays*good[HERE]+(W.now+.5f*W.here*(1-s.stays))*std::cbrt(sum)+W.ground*ground)-lost*harm[HERE];
 }
 }

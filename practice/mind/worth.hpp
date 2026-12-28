@@ -24,7 +24,7 @@ struct Moment {
     void imagine(const Scene&, const Taste&, float passing = .75f);
     void put_back(Undo&);                                       // as it was before the moves made with this undo
     void move(int who, float x, float y, float vx, float vy, Undo* undo = nullptr);     // undo: for anyone but the holder
-    float loses() const;                                        // the chance the ball is lost in the next couple of seconds, by who is near it and whether anyone is free to take it
+    float loses(const float* chance) const;                     // the chance the ball is lost in the next couple of seconds, by who is near it and whether anyone is free to take it. chance: from weigh
     float hurried() const;                                      // 0 all the time he wants, 1 none
     // For each way: the chance it comes off, what it is worth if so, and what it costs if not.
     void weigh(float* chance, float* good, float* harm) const;
