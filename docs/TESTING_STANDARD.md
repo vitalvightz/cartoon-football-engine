@@ -200,6 +200,7 @@ The 20 m and the 5 m / 10 m columns start their clocks differently and must not 
   10 m times differ by .07 s and the turns by .40, so turning separates players far
   better than sprinting. Provisional top end: about 2.10 s at 90 and 2.0 at 99, two and
   three spreads of one level. The run-up (5 to 15 m) changes the time; match it.
+  Engine at 65, 15 m run-up: 2.90-3.13 s over four stride phases, deficit 1.05-1.27; too slow.
   Stopping: Lin 4.87 ± .70 (B3); university players 4.39 ± .63 from 7.2 m/s, academy
   4.33 ± .41 from 8.1 m/s (PMC12913331). Quick accelerators lose *more* time turning
   (Loturco 2019), so never infer agility from pace.

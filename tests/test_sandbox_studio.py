@@ -157,7 +157,7 @@ class SandboxStudioTests(unittest.TestCase):
         self.assertIsNotNone(pa_b3['braking']['radar_decel_mps2'])
         self.assertGreater(pa_b3['braking']['radar_decel_mps2'], 2.0)
 
-        # 3. Keep the stopping-target 505 diagnostic separate from a verified protocol.
+        # 3. The 505 runner attacks the line at speed and plants a foot on it, 15 m from the start gate.
         cfg_505 = controls.extract_preset_config('eng_505_agility')['config']
         self.assertEqual(cfg_505['players']['a']['speed_kmh'], 0.0)
         res_505 = controls.run(cfg_505, fps=30, build_geometry=False)
@@ -165,7 +165,11 @@ class SandboxStudioTests(unittest.TestCase):
         self.assertIsNotNone(pa_505['turning']['cod_505_s'])
         self.assertIsNotNone(pa_505['splits_s']['20m'])
         self.assertIsNone(pa_505['gate_splits_s']['20m'])
-        self.assertFalse(res_505['benchmark']['protocol_verified'])
+        self.assertTrue(res_505['benchmark']['protocol_verified'])
+        self.assertAlmostEqual(pa_505['turning']['turn_approach_m'], 15., delta=.5)
+        gate = 20.3 + pa_505['turning']['turn_approach_m'] - 5.
+        entry = next(p['a'] for _, p, *_ in res_505['rows'] if p['a'].position[0] >= gate)
+        self.assertGreater(entry.state[2] * 3.6, 20.)       # not creeping up to a stop
         self.assertFalse(res_505['benchmark']['all_in_range'])
         peak = max(res_505['rows'], key=lambda row: row[1]['a'].position[0])
         t, player = round(peak[0], 4), peak[1]['a']
