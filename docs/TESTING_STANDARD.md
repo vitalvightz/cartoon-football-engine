@@ -726,6 +726,27 @@ Written on 28 December 2026, after measuring the brain of step 3 and before fini
 **Beliefs:** D12 the chance he gives a tackle, beside how often he wins it: within .10 (step 2: .46 beside .33). **Rating:** D13 tackling (`defend`) 40 against 90, tackles won of those tried: at least .10 apart, the better one higher.
 **Cost:** no more than 110% of the tenth version.
 
+**Results on the final code (28 December 2026).** Building half, then the half kept aside, which was opened once the version was chosen. Get them again with `practice.replay FOLDER closing`, and `practice.experiments twos tackles`.
+
+| id | Real | Step 3 | **Step 4** | Verdict |
+|---|---|---|---|---|
+| D1 closes down, m | 5.4; 5.5 | 6.1; 6.2 | **5.7; 5.7** | passes |
+| D2 nearest is goal side | .79; .78 | .63; .59 | **.66; .62** | **fails**, a little better |
+| D3 somebody in front within 5 m | .39; .36 | .21; .20 | **.26; .23** | **fails**, a little better |
+| D4 second man, m; goal side | 10.0, .75; 10.2, .74 | 10.5, .66; 10.6, .68 | **9.5, .66; 9.5, .66** | distance passes, goal side **fails** |
+| D5 men goal side | 6.7; 6.8 | 6.5; 6.5 | **6.5; 6.5** | passes |
+| D6 men within 5 m | .77; .75 | .73; .73 | **.94; .92** | passes, near the limit |
+| D7 how long, m | 32.6; 33.0 | 29.4; 29.5 | **29.8; 30.0** | passes |
+| D8 last 40 m: attackers' nearest man, m | 5.1; 5.0 | 5.8; 5.9 | **6.1; 6.2** | **fails, and worse** |
+| D9 two against two | one goes | 4.7 and 9.5 m | **3.9 and 8.6 m**; both within 3 m .04 | passes |
+| D10 one against two | slows them | 7.0 km/h, 6.5 with nobody there | **6.6, 6.2** | **can't be judged:** our attackers don't run into open ground (real 10 km/h). He never dived in |
+| D11 goes in, alone and with cover | no less with cover | 0, 0 | **0, .02 to .06** | passes, few cases |
+| D12 gives a tackle, wins it | within .10 | | **.14, .18** | passes on 72 tackles; the other 121 had no thought written down |
+| D13 tackling 40 against 90, won | .10 apart | .37, .41 | **.28, .47** | passes |
+| Cost | 110% | | see `PLAYER_INTELLIGENCE_ORDER.md` | **not met by the clock** |
+
+One of ours among 21 real men (`practice.replay FOLDER alone`) runs 12.7, 12.4 and 10.5 km/h as the nearest man, the second and one far away (real 11.4, 10.8, 9.9; step 3: 12.5, 11.7, 9.9). That is up to 15% too fast.
+
 ## Results (2026-12-23)
 
 "Match" is the movement matches use. "Connected" is the foot-driven body

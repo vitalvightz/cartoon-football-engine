@@ -1,6 +1,20 @@
 # Layer 2 on the practice pitch: results
 
-## Thirteenth version (newest): choosing for himself
+## Fourteenth version (newest): closing down
+
+28 December 2026. Step 4 of the order. What changed and why, and what it hands on, is in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 4"; every check is in `docs/TESTING_STANDARD.md`, D1 to D13.
+
+**In short:** against real attackers our men now **close the ball down about as real ones do**, and one goes while the other covers. They **still don't stay between the ball and the goal** often enough, and leave men in the last 40 m a little freer. In our own matches the ball is still not closed down.
+
+Whole teams, 120 runs each, same seeds: distance from real **.379** (thirteenth .408). For information.
+**Better:** goals 4.5 (6.0, real 2.1), beaten 15 (29, real 13), the ball comes on 1.8 km/h with a man in front (-1.0, real 1.3), a man running with the ball has a defender 4.6 m off (6.2, real 4.6).
+**About the same:** nearest defender 10.1 m (10.3, real 5.7), seconds on the ball 2.95 (3.02, real 1.62), men goal side 4.4 (4.5, real 5.5).
+**Worse:** km over 20 km/h 2.05 a man (1.42, real 1.45), balls behind the defence 6.9 (8.3, real 15.9).
+
+**The 19 questions:** 3 in the real range, 5 near, 11 outside (thirteenth 7, 1, 11). All six defending checks fail. Covering a caught centre-back still works: 2.5 m.
+**Time:** the same as the thirteenth. By the clock both were about 120% of the tenth on that day's computer, over the 110% allowed.
+
+## Thirteenth version: choosing for himself
 
 28 December 2026. Step 3 of the order. What changed and why, and what it hands on, is in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 3"; every check is in `docs/TESTING_STANDARD.md`, C1 to C12.
 

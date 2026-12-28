@@ -38,7 +38,7 @@ then open the page. Tap a player to see what he chose, what else he weighed and 
 | `lab.py` | Builds it, puts the game's own clubs on it, measures, makes the pages (`watch.html`) |
 | `real.py`, `real.json` | The same questions asked of real matches and of the pitch. Bassek and others 2025, doi 10.1038/s41597-025-04505-y, CC BY 4.0. Only the averages are kept here |
 | `matches.json` | Which of the newer real matches are for learning, which are kept unseen, and every time those were opened |
-| `replay.py` | One thing at a time: real passes struck again on our pitch (do they come off, what did he expect?), and real attackers with the real ball against our defenders |
+| `replay.py` | One thing at a time: real passes struck again on our pitch (do they come off, what did he expect?), and real attackers with the real ball against our defenders (`closing`: do they close down, cover and hold?), or against one of ours among ten real mates (`alone`) |
 | `compare.py` | Any two versions of the brain, by commit, on the same seeds beside real football; and what they cost |
 | `play.py` | Runs the sandbox here, or builds it as one file (`build`). Permanent changes: managers in `PLANS` (`lab.py`), the brain's weights in `mind/mind.hpp`. The C++ rebuilds itself |
 | `experiments.py` | What each experiment expects, and running it |

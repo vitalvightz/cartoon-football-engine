@@ -1,6 +1,8 @@
 """Real football played back on our pitch, so that one thing at a time can be judged. Needs the real matches (convert.py).
 
     python3 -m practice.replay FOLDER passes     # real passes, struck again with everyone where he was: do they come off, and what did our player expect?
+    python3 -m practice.replay FOLDER closing    # the same attacks: do ours close down, cover and hold like the real ones?
+    python3 -m practice.replay FOLDER alone      # one of ours among 21 real men
     python3 -m practice.replay FOLDER attacks    # real attackers and the real ball against our defenders: do ours get back like the real ones? (needs scipy)
 
 Read across a row. Real players chose these passes, so they are easier than average. Checks, never targets."""
@@ -78,6 +80,39 @@ def show_attacks(folder):
         got=[((q[0][t*HZ,1:,0]<q[2][t*HZ,0]).sum(),(o[t*HZ,1:,0]<q[2][t*HZ,0]).sum()) for q,o in zip(K,O) if len(o)>t*HZ and len(q[2])>t*HZ and 20<q[2][t*HZ,0]<45]; A+=got*(t>=6); print(f'  {t:2} s after losing it: real {np.mean([x for x,_ in got]):.2f}, ours {np.mean([x for _,x in got]):.2f}  ({len(got)})')
     print(f'  6 s and more: real {np.mean([x for x,_ in A]):.2f}, ours {np.mean([x for _,x in A]):.2f}')
 
+GOAL=np.array([0,34.])
+CLOSING='nearest man, m|he is goal side|somebody in front within 5 m|second man, m|he is goal side|men goal side|men within 5 m|how long the side is, m|attackers in the last 40 m: nearest man, m'.split('|')
+def _closing(q,us):
+    """A row every .4 s from 1.6 s on, while one of them other than the keeper has the ball on the ground."""
+    _,them,b,has,*_=q; out=[]
+    for i in range(8,min(len(us),len(b)),2):
+        if has[i]<=0 or b[i,2]>1: continue
+        ball=b[i,:2]; d=np.linalg.norm(us[i,1:]-ball,axis=1); o=d.argsort(); u=(GOAL-ball)/np.linalg.norm(GOAL-ball); on=(us[i,1:]-ball)@u; aside=np.abs((us[i,1:]-ball)@np.array([-u[1],u[0]])); near=(them[i,1:,0]<40)&(np.linalg.norm(them[i,1:]-ball,axis=1)>3)
+        out.append((d[o[0]],on[o[0]]>0,((on>0)&(on<5)&(aside<np.maximum(2.5,.35*on))).any(),d[o[1]],on[o[1]]>0,(us[i,1:,0]<b[i,0]).sum(),(d<5).sum(),np.ptp(us[i,1:,0]),np.linalg.norm(them[i,1:][near][:,None]-us[i,None,1:],axis=2).min(1).mean() if near.any() else np.nan))
+    return out
+def _both(i,q): return _closing(q,q[0]),_closing(q,defend(q,7+i))
+def show_closing(folder):
+    """D1 to D8 of docs/TESTING_STANDARD.md, on every second attack and on the others."""
+    K=attacks(folder); T=[]
+    for k in (0,1): Z=lab.many([(_both,i,q) for i,q in enumerate(K[k::2])]); T+=[np.nanmean(np.array([x for z in Z for x in z[s]],float),0) for s in (0,1)]
+    print(f'{"":42}{"real":>8}{"ours":>8}{"real":>10}{"ours":>8}  (the last two: kept aside)'); [print(f'{n:42}{T[0][j]:8.2f}{T[1][j]:8.2f}{T[2][j]:10.2f}{T[3][j]:8.2f}') for j,n in enumerate(CLOSING)]
+def _alone(i,k,cut,q):
+    us,them,b,has,hit,_=q; c=slice(cut,cut+41); real=us[c]; ours=defend((real,them[c],b[c],has[c],hit[c],np.gradient(us,1/HZ,axis=0)[cut]),7+i,only=k); at=b[c][:,:2]; out=[]
+    for j in range(5,min(len(ours),len(real))-1):
+        if has[c][j]<0: continue
+        out.append([v for w in (real,ours) for v in (np.linalg.norm(w[j+1,k]-w[j-1,k])*HZ/2*3.6,np.linalg.norm(w[j,k]-at[j]),(w[j,k]-at[j])@(GOAL-at[j])>0)])
+    return out
+def show_alone(folder):
+    """One of ours among 21 real men and the real ball for 8 s, in the shoes of the man nearest the ball, the next, or one far away. The price of running is set by how fast he goes."""
+    jobs={n:[] for n in ('nearest','second','far away')}
+    for i,q in enumerate(attacks(folder)[::2]):
+        for cut in range(5,len(q[2])-26,30):
+            if q[3][cut]<0: continue
+            o=np.linalg.norm(q[0][cut,1:]-q[2][cut,:2],axis=1).argsort()
+            for n,rank in (('nearest',0),('second',1) if (i+cut)%2 else ('far away',4+i%5)): jobs[n].append((_alone,i,1+int(o[rank]),cut,q))
+    print(f'{"":10}{"km/h: real":>12}{"ours":>8}{"m from the ball: real":>24}{"ours":>8}{"goal side: real":>18}{"ours":>8}')
+    for n,J in jobs.items(): m=np.mean([x for z in lab.many(J) for x in z],0); print(f'{n:10}{m[0]:12.1f}{m[3]:8.1f}{m[1]:24.1f}{m[4]:8.1f}{m[2]:18.2f}{m[5]:8.2f}')
+
 if __name__=='__main__':
     lib(); folder=sys.argv[1]
-    for n in sys.argv[2:] or ('passes','attacks'): {'passes':show_passes,'attacks':show_attacks}[n](folder)
+    for n in sys.argv[2:] or ('passes','attacks'): {'passes':show_passes,'attacks':show_attacks,'closing':show_closing,'alone':show_alone}[n](folder)

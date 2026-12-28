@@ -69,8 +69,8 @@ constexpr float GETS_BACK = .09f, LONGEST = 3.5f;
 static inline float side_of(float place) { return 1/std::sqrt(1+.4f*place); }       // nor, near the edge, which side of the ball that man will be: spare() takes .13 s for a metre, and is .2 s out by itself
 static inline float gets_back(float t) { t = t < LONGEST ? t : LONGEST; return GETS_BACK*t*t; }
 // Being in front of a man who comes at you is not standing where he is about to be: he is past in a moment, unless you are going back with him. So what counts is whether you can be in front of where he will be
-// in MEETS s. That tells how far the ball really came on in 1.4 s twice as well as where he is now (2,303 moments of seven matches, fitted to four, as good on the other three). Real men gone at fast are
-// passed more: 3 to 5 m off, .97 are still goal side 1.4 s later if they were backing off, .68 if they came at over 16 km/h.
+// in MEETS s. That tells how far the ball really came on in 1.4 s twice as well as where he is now (2,303 moments of seven matches, fitted to four, as good on the other three). A real man who goes in
+// fast is passed more often: from 3 to 5 m off, .97 are still goal side 1.4 s later if they were backing off, .68 if they came at over 16 km/h.
 constexpr float MEETS = .6f, IN_TIME = 1;      // s; s he may still need
 constexpr float DELAY = 2.9f, FRONT = 2, STEP_IN = .6f;     // s; m from the ball; s he may still need when the ball gets there
 static inline float call(float place) { return 1/std::sqrt(1+place/(UNSURE*UNSURE*RUNS*RUNS)); }      // how fine a race with a man he can still call, not knowing where that man is

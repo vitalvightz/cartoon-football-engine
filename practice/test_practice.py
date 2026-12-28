@@ -84,6 +84,13 @@ class SeesThePointOfDefending(unittest.TestCase):
         marked=iter(self.rest[1:]); alone=[(x,y) if n in (0,6) else (lambda q:(q[0]-1.,q[1]))(next(marked)) for n,(x,y) in enumerate(self.ours)]     # every mate has a man on him
         self.assertLess(self.worth(72,34)[1],lab.moment(alone,[*self.rest,(72,34)],6)[1])
 
+class DefendsInTwos(unittest.TestCase):
+    """docs/TESTING_STANDARD.md, D9 and D11: true of any football, so only which way round."""
+    def test_one_goes_and_the_other_covers(self):
+        from practice.experiments import _scene
+        near=[sorted(_scene(s+1,[(35+s%3,31+s%5-2),(33+s%3,40+s%5-2)],[(45,34),(47,46)])[2]) for s in range(16)]
+        self.assertLess(statistics.mean(a for a,_ in near),6); self.assertGreater(statistics.mean(b-a for a,b in near),2); self.assertLess(sum(b<3 for _,b in near)/16,.25)
+
 class KnowsWhoseBallItIs(unittest.TestCase):
     def test_a_man_running_with_the_ball_still_has_it_between_touches(self):
         """Limit set after measuring .33 before the fix and .15 after it, on other seeds."""
