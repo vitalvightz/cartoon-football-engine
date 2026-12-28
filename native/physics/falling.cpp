@@ -10,9 +10,9 @@ double Jump::height(double time) const
     return t < 0 || t >= 2*speed/GRAVITY ? 0 : std::max(0., speed*t-GRAVITY*t*t/2);
 }
 
-double Dive::up(double time, double start, double end) const { return ease(((time-rising_at())/get_up-start)/(end-start)); }
+double Dive::up(double time, double start, double end) const { return ease(((time-rising_at())/rising()-start)/(end-start)); }
 // 1 while a fallen body's hips are down, 0 once it stands: off its front they come up before its trunk, off its back after it.
-double Dive::hips(double time) const { const double back = (1-front)/2; return 1-up(time, .3*back, .75+.25*back); }
+double Dive::hips(double time) const { if (slide()) return 1-up(time, .25, 1); const double back = (1-front)/2; return 1-up(time, .3*back, .75+.25*back); }
 double Dive::loose(double time) const
 {
     const double down = settled_at()-landing_at;
@@ -26,8 +26,13 @@ double Dive::angle(double time) const
         const double over = down < 1 ? tip*std::max(0., down)+(TOPPLED-tip)*square(std::max(0., down)) : PI/2-(PI/2-TOPPLED)*square(std::max(0., 1-(down-1)*2));
         return over*(1-up(time, .25*(1-back), 1-.5*back))-back*BOW*up(time, .2, .6)*(1-up(time, .6, 1));
     }
-    const double flight = std::min(std::max(0., time-launched_at), landing_at-launched_at), rise = slides ? std::min(recovery, rising()) : recovery;
-    return std::min(PI/2, flight*rotation_rate)*share((ready_at()-time)/rise);
+    const double flight = std::min(std::max(0., time-launched_at), landing_at-launched_at), over = std::min(PI/2, flight*rotation_rate);
+    return slide() ? over*(1-up(time, .35, 1)) : over*share((ready_at()-time)/(slides ? std::min(recovery, rising()) : recovery));
+}
+// It sits up and bows over its feet before its hips leave the turf, as off its back after a fall.
+double Dive::trunk(double time) const
+{
+    return time < rising_at() ? angle(time)*recline : PI/2*recline*(1-up(time, 0, .55))-BOW*up(time, .1, .55)*(1-up(time, .55, 1));
 }
 V3 Dive::foot(Side side, V2 at, double time) const
 {
@@ -54,7 +59,7 @@ V3 Posed::slid(V3 v, bool inverse) const
     const Dive &d = p.dive; const double low = SLIDE_TRUNK[0], high = SLIDE_TRUNK[1], side = d.leading() == LEFT ? 1 : -1;
     const double roll = SLIDE_ROLL*(d.trail == 0 ? share((d.recline-low)/(high-low)) : 0)*laid;
     const V2 onto = side*leftwards(d.direction);        // the side of the folded leg: its front turns that way
-    return inverse ? rotated(leant(v, onto, -roll), p.time, true, d.recline) : leant(rotated(v, p.time, false, d.recline), onto, roll);
+    return inverse ? leant(leant(v, onto, -roll), d.direction, -d.trunk(p.time)) : leant(leant(v, d.direction, d.trunk(p.time)), onto, roll);
 }
 V3 Posed::stood(V3 point, double shift) const
 {

@@ -22,14 +22,15 @@ struct Dive {
     bool folds() const { return slide() && trail == 0; }    // with the other folded under
     Side leading() const { return lead ? RIGHT : LEFT; }
     double ready_at() const { return landing_at+recovery; }
-    double rising() const { return slide() ? .7 : .35; }        // how long a slide takes to get up
+    double rising() const { return slide() ? .7 : falls ? get_up : .35; }       // how long it takes to get up
     double settled_at() const { return falls ? landing_at+(landing_at-launched_at)/2 : landing_at; }
-    double rising_at() const { return ready_at()-get_up; }
+    double rising_at() const { return ready_at()-rising(); }
     double up(double time, double start = 0, double end = 1) const;
     double hips(double time) const;
     double loose(double time) const;
     double saves(double time, double late = 0) const;
     double angle(double time) const;
+    double trunk(double time) const;                    // of a slide, whose trunk comes up before its legs are under it
     double laid_out(double time) const { return falls || slide() ? angle(time)/(PI/2) : 0; }
     V3 foot(Side side, V2 at, double time) const;
 };

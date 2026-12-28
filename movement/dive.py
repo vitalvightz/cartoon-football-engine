@@ -147,9 +147,9 @@ class Dive:
 
     @property
     def rising(self):
-        """Seconds a slide takes to get up: off the folded leg and a hand, its
-        hips come up slower than a jump's (estimate)."""
-        return .7 if self.lead else .35
+        """Seconds it takes to get up. A slide does off the folded leg and a hand,
+        its hips slower than a jump's (estimate)."""
+        return .7 if self.lead else self.get_up if self.fall else .35
 
     @property
     def settled_at(self):
@@ -157,15 +157,16 @@ class Dive:
         return self.landing_at+(self.landing_at-self.launched_at)/2 if self.fall else self.landing_at
 
     @property
-    def rising_at(self): return self.ready_at-self.get_up
+    def rising_at(self): return self.ready_at-self.rising
 
     def up(self,time,start=0.,end=1.):
         """How far (0-1) a fallen body is through that part of getting up."""
-        return ease(clamp(((time-self.rising_at)/self.get_up-start)/(end-start),0.,1.))
+        return ease(clamp(((time-self.rising_at)/self.rising-start)/(end-start),0.,1.))
 
     def hips(self,time):
         """1 while a fallen body's hips are down, 0 once it stands: off its
         front they come up before its trunk, off its back after it."""
+        if self.lead: return 1-self.up(time,.25,1.)
         back=(1-self.front)/2
         return 1-self.up(time,.3*back,.75+.25*back)
 
@@ -186,8 +187,10 @@ class Dive:
             back=(1-self.front)/2
             return over*(1-self.up(time,.25*(1-back),1-.5*back))-back*BOW*self.up(time,.2,.6)*(1-self.up(time,.6,1.))
         flight=min(max(0.,time-self.launched_at),self.landing_at-self.launched_at)
+        over=min(math.pi/2,flight*self.rotation_rate)
+        if self.lead: return over*(1-self.up(time,.35,1.))
         rise=min(self.recovery,self.rising) if self.ground_decel else self.recovery
-        return min(math.pi/2,flight*self.rotation_rate)*clamp((self.ready_at-time)/rise,0.,1.)
+        return over*clamp((self.ready_at-time)/rise,0.,1.)
 
     def sample(self,time):
         if self.ground_decel or time<self.launched_at or time>=self.landing_at: return 0.,0.

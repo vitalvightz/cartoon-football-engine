@@ -405,6 +405,7 @@ constexpr double SLIDE_HURDLE[] = {0.36, -0.02, 0.0};
 constexpr double SLIDE_ROLL = 0.5235987755982988;
 constexpr double SLIDE_HIP = 0.085;
 constexpr double SLIDE_HAND = 0.22;
+constexpr double SLIDE_SIT = 0.2;
 constexpr double SLIDE_ARM[] = {0.24, 0.08, 0.06};
 constexpr double LEGS_APART = 0.6981317007977318;
 constexpr double LEGS_CLOSE = 0.35;

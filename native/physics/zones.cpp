@@ -163,7 +163,7 @@ Upper upright(const Posed &b, const Standing &s)
     return u;
 }
 
-struct FootWay { double yaw = NONE, pitch = NONE, share = 0; bool on_shin = false; V3 lies = {}; };       // lies: where a fallen leg's ankle comes to lie
+struct FootWay { double yaw = NONE, pitch = NONE, share = 0; bool on_shin = false; V3 lies = {}; double turf = 0, sole = 0; };       // lies: where a fallen leg's ankle comes to lie, or a slider's is set down to get up; turf: how far it is, its sole so
 
 // Where each ankle is to be, and how its boot turns (NaN: as the ankle does). An action's foot goes from its stride to its
 // first point and comes back there from its last.
@@ -234,6 +234,14 @@ void place_feet(const Posed &b, const Standing &s, double shift, V3 ankles[2], F
             }
         }
         at = at+by+(1-away)*gone;
+        if (sliding && time > d.rising_at()) {
+            // It gets up over the foot it led with, the other shin still on the turf, and then steps that foot under as well. Each is set
+            // down ahead of its seat, which comes on over them.
+            way.turf = (1-away)*(side == d.leading() ? d.up(time, 0, .4) : d.up(time, .3, .7));
+            const double stands = ANKLE*h+BOOT_SOLE, on = d.up(time, .5, 1), ahead = d.hips(time)*std::max(0., SLIDE_SIT*h-dot(flat(target)-p.at, b.forward));
+            way.sole = on*foot.pitch-d.angle(time);
+            way.lies = b.stood(raised(flat(target)+ahead*b.forward, stands+on*(target.z-stands)), shift)+gone;
+        }
     }
 }
 
@@ -269,6 +277,10 @@ Leg place_leg(const Posed &b, Side side, V3 target, const FootWay &way, const Fa
         roll = tip.roll*(1-held)*(1-fallen->loose);
     } else {
         at = stand(target);
+        if (way.turf) {
+            const Limb set = folded_leg(hip, between(at.end, way.lies, way.turf), upper, lower, b.forward, side);
+            at = solve_limb(hip, set.end, between(at.joint, set.joint, way.turf)-hip, upper, lower, KNEE_FLEXION);
+        }
         const Tilt tip = ankle_tilt(at.joint-at.end, b.forward, side);
         pitch = tip.pitch; roll = tip.roll;
         if (given(way.pitch)) {
@@ -281,6 +293,7 @@ Leg place_leg(const Posed &b, Side side, V3 target, const FootWay &way, const Fa
                 if (std::abs(edge) > 1e-9) at = stand(on_edge(shape, at.end, toes, own, edge));
             }
             pitch += way.share*(own-pitch); roll = roll*(1-way.share)+edge;
+            pitch += way.turf*(way.sole-pitch);
         }
     }
     leg.knee = at.joint; leg.ankle = at.end;
@@ -300,7 +313,7 @@ void set_reaches(const Posed &b, const Upper &u, const Leg legs[2], const Build 
     if (d.folds() && b.laid > 0) {
         // The hand on the folded side goes to the turf beside and behind it.
         const Side side = other(d.leading()); const V2 outward = -sign(side)*b.right;
-        const V3 lying = b.slid(shoulder_joint(u, side, h)-hip); const double high = (1-b.laid)*HIP_CENTRE+b.laid*SLIDE_HIP;
+        const V3 lying = b.slid(shoulder_joint(u, side, h)-hip); const bool rises = p.time > d.rising_at(); const double high = rises ? HIP_CENTRE+shift/h : (1-b.laid)*HIP_CENTRE+b.laid*SLIDE_HIP;
         // Once its shoulder is no higher than its elbow is long, it lies on its forearm.
         const double over = lying.z+high*h-build.radius[UPPER];
         const double wide = std::max(SLIDE_HAND, std::sqrt(std::max(0., UPPER_ARM*UPPER_ARM-square(over/h)))+(over < UPPER_ARM*h ? FOREARM : 0))*h;
@@ -309,7 +322,7 @@ void set_reaches(const Posed &b, const Upper &u, const Leg legs[2], const Build 
         for (Side arm : {LEFT, RIGHT}) {
             // Out wide for balance, high on the free side.
             const V3 balance = u.arm[arm][0]+raised((-sign(arm)*h*SLIDE_ARM[0])*b.right+(h*SLIDE_ARM[1])*b.forward, arm != side ? SLIDE_ARM[2]*h : 0);
-            out[arm] = {arm == side ? between(balance, down, leant) : balance, b.laid, NONE, {}, {}};
+            out[arm] = {arm == side ? between(balance, down, rises ? 1 : leant) : balance, rises ? 1-d.up(p.time, .5, .9) : b.laid, NONE, {}, {}};
         }
     }
     if (!d.falls || !p.strides()) return;
@@ -405,7 +418,7 @@ Solid solid(const Posed &b, Asking ask)
     const Person &p = b.p; const Dive &d = p.dive; const double h = p.height; const bool fallen = d.given() && d.falls && p.strides();
     const Standing s = standing(b, true); const Build build = own_build(p);
     Upper u = upright(b, s);
-    const double shift = fallen ? fall_shift(b, falling_trunk(b, u, build)) : 0;
+    const double shift = fallen ? fall_shift(b, falling_trunk(b, u, build)) : d.given() && d.slide() && p.time > d.rising_at() ? (SLIDE_HIP-HIP_CENTRE)*h*d.hips(p.time) : 0;
     V3 ankles[2]; FootWay ways[2]; Leg legs[2];
     place_feet(b, s, shift, ankles, ways);
     double ground = p.strides() ? 0 : p.jump.height(p.time);
