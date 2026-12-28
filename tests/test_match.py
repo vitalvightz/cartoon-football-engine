@@ -6,6 +6,104 @@ from tests import test_ball_control
 from unittest.mock import patch
 
 
+class RestartLawTests(unittest.TestCase):
+    def test_restart_spots_in_both_directions(self):
+        from match.restarts import restart_spot
+        # IFAB Laws 1, 8, 14–17: metres, the goal area is 5.5 m deep.
+        for team, own, far in ((0,0.,105.),(1,105.,0.)):
+            way=1 if team==0 else -1
+            with self.subTest(team=team):
+                self.assertEqual(restart_spot('kick_off',team,(own,5.)),(52.5,34.))
+                self.assertEqual(restart_spot('goal_kick',team,(own,5.)),(own+way*5.5,34.))
+                self.assertEqual(restart_spot('penalty',team,(far,5.)),(far-way*11.,34.))
+                self.assertEqual(restart_spot('corner',team,(far+way*.11,-.11)),(far,0.))
+                self.assertEqual(restart_spot('corner',team,(far+way*.11,68.11)),(far,68.))
+                self.assertEqual(restart_spot('throw_in',team,(40.,-.11)),(40.,0.))
+                self.assertEqual(restart_spot('throw_in',team,(70.,68.11)),(70.,68.))
+
+
+    def test_normal_restart_position_restrictions(self):
+        from match.restarts import restart_player_ready as ready
+        # Mirror every case; non-takers, excluding defending keeper at penalties.
+        for team in (0,1):
+            mirror=lambda p: p if team==0 else (105.-p[0],68.-p[1])
+            def check(kind,spot,player_team,position,want):
+                with self.subTest(team=team,kind=kind,position=position):
+                    self.assertEqual(ready(kind,team,mirror(spot),team if player_team==0 else 1-team,mirror(position)),want)
+            check('kick_off',(52.5,34.),0,(50.,34.),True)
+            check('kick_off',(52.5,34.),0,(53.,34.),False)
+            check('kick_off',(52.5,34.),1,(61.65,34.),True)
+            check('kick_off',(52.5,34.),1,(60.,34.),False)
+            check('goal_kick',(5.5,34.),1,(16.5,34.),False)
+            check('goal_kick',(5.5,34.),1,(16.51,34.),True)
+            check('goal_kick',(5.5,34.),0,(9.,34.),True)
+            check('corner',(104.89,.11),1,(95.,0.),False)
+            check('corner',(104.89,.11),1,(94.8,0.),True)
+            check('throw_in',(40.,.11),1,(40.,1.99),False)
+            check('throw_in',(40.,.11),1,(40.,2.),True)
+            check('direct_free_kick',(30.,34.),1,(38.,34.),False)
+            check('direct_free_kick',(30.,34.),1,(40.,34.),True)
+            check('direct_free_kick',(5.,34.),1,(15.,34.),False)
+            check('indirect_free_kick',(99.5,34.),1,(105.,34.),True)
+            check('indirect_free_kick',(99.5,34.),1,(104.9,34.),False)
+            check('penalty',(94.,34.),0,(84.,34.),True)
+            check('penalty',(94.,34.),0,(84.9,34.),False)
+            check('penalty',(94.,34.),1,(95.,60.),False)
+            check('penalty',(94.,34.),1,(94.,60.),False)
+            check('dropped_ball',(50.,34.),0,(53.9,34.),False)
+            check('dropped_ball',(50.,34.),1,(54.,34.),True)
+
+
+    def test_dropped_ball_recipient_and_interference(self):
+        from match.restarts import dropped_ball_restart as drop
+        for team in (0,1):
+            goal_x=5. if team==0 else 100.
+            with self.subTest(team=team):
+                self.assertEqual(drop((goal_x,34.),1-team,possession_team=1-team),(team,(goal_x,34.),True))
+                self.assertEqual(drop((50.,34.),1-team,possession_team=team),(team,(50.,34.),False))
+                self.assertEqual(drop((50.,34.),team),(team,(50.,34.),False))
+                self.assertEqual(drop((goal_x,34.),1-team,possession_team=team,interference_at=(50.,34.)),(team,(50.,34.),False))
+
+    def test_repeat_touch_and_countdown_consequences(self):
+        from match.restarts import restart_double_touch, delayed_restart
+        for team in (0,1):
+            with self.subTest(team=team):
+                for kind in ('kick_off','goal_kick','corner','throw_in','direct_free_kick','indirect_free_kick','penalty'):
+                    self.assertEqual(restart_double_touch(kind,team),('indirect_free_kick',1-team))
+                self.assertIsNone(restart_double_touch('dropped_ball',team))
+                self.assertEqual(restart_double_touch('penalty',team,accidental_penalty=True,scored=True),('penalty',team))
+                self.assertEqual(restart_double_touch('penalty',team,accidental_penalty=True,scored=False),('indirect_free_kick',1-team))
+                self.assertEqual(delayed_restart('throw_in',team),('throw_in',1-team))
+                self.assertEqual(delayed_restart('goal_kick',team),('corner',1-team))
+                with self.assertRaises(ValueError): delayed_restart('corner',team)
+
+    def test_existing_match_uses_the_legal_goal_kick_spot(self):
+        import engine, random
+        from match import Match
+        from match.state import Attack
+        home,away=engine.fixtures()[0][0]
+        match=Match(engine.new(),home,away,random.Random(0),True,False,None,True,None,False)
+        match.minute=1
+        for team, spot in ((0,(5.5,34.)),(1,(99.5,34.))):
+            with self.subTest(team=team):
+                match.attack=Attack()
+                match.attack.from_restart=('goal_kick',team,'test')
+                match.attack.goal_kick=team
+                match.restart_play()
+                self.assertEqual(match.ball_state.position[:2],spot)
+
+    def test_attacking_indirect_free_kick_inside_goal_area(self):
+        from match.restarts import restart_spot
+        # Law 13: move to the closest point of the goal-area line parallel to goal.
+        for team, far, way in ((0,105.,1),(1,0.,-1)):
+            with self.subTest(team=team):
+                self.assertEqual(restart_spot('indirect_free_kick',team,(far-way*1.,40.)),(far-way*5.5,40.))
+                self.assertEqual(restart_spot('indirect_free_kick',team,(far-way*6.,40.)),(far-way*6.,40.))
+                self.assertEqual(restart_spot('indirect_free_kick',team,(far-way*1.,44.)),(far-way*1.,44.))
+                self.assertEqual(restart_spot('indirect_free_kick',1-team,(far-way*1.,40.)),(far-way*1.,40.))
+                self.assertEqual(restart_spot('direct_free_kick',team,(50.,30.)),(50.,30.))
+
+
 class PhysicalFrameTests(unittest.TestCase):
     limits=test_ball_control.ContinuousExecutionTests.limits
 
@@ -216,6 +314,8 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         self.assertEqual(len(first_launches),3)
         resumed_any=False
         for setup in result['restart_setups']:
+            if setup['kind']=='goal_kick':
+                self.assertEqual(tuple(setup['spot']),(5.5 if setup['team']==0 else 99.5,34.))
             # The next physical launch after a restart resumes it, on the
             # same persistent clock, by its taker.
             resumed=next((f for f in first_launches if f.clock>setup['restart_clock']),None)
@@ -460,3 +560,53 @@ class ShotBlockTests(unittest.TestCase):
 
     def test_an_untouched_shot_is_not_blocked(self):
         self.assertEqual(self.settle(end='wide'),('wide',[]))
+
+
+class OffsideLawTests(unittest.TestCase):
+    def test_offside_geometry_excludes_arms_and_uses_tapered_extents(self):
+        from match.passes import offside_extent
+        # Existing collision-zone format, including an outstretched arm.
+        for team,way in ((0,1),(1,-1)):
+            flip=lambda x: 52.5+way*x
+            zones=[ball.MovingContact('p',(flip(2.),34.,1.),(0.,0.,0.),.1,'head'),
+                   ball.MovingContact('p',(flip(2.),34.,.2),(0.,0.,0.),.1,'left_foot',axis=(way*.2,0.,0.),taper=.05),
+                   ball.MovingContact('p',(flip(3.),34.,1.),(0.,0.,0.),.2,'right_arm'),
+                   ball.MovingContact('p',(flip(4.),34.,1.),(0.,0.,0.),.1,'right_hand')]
+            self.assertAlmostEqual(offside_extent(zones,team),flip(2.35))
+        # Use actual player body queries too, without starting/changing physics.
+        from physics import body_zones
+        from movement import PhysicalPlayer
+        p=PhysicalPlayer.stationary(0,0,.5,0.)
+        extent=offside_extent(body_zones('p',p,0.),0)
+        self.assertGreater(extent,p.position[0])
+        self.assertLess(extent,p.position[0]+1.)
+
+    def test_positions_at_touch_in_both_directions(self):
+        from match.passes import offside_positions
+        for team,way in ((0,1),(1,-1)):
+            at=lambda x: 52.5+way*x
+            attackers={k:at(x) for k,x in {'passer':12.,'level':10.,'ahead':10.01,'back':9.,'half':0.}.items()}
+            opponents={k:at(x) for k,x in {'gk':2.,'d1':15.,'d2':10.,'d3':3.}.items()}
+            self.assertEqual(offside_positions(team,at(5.),attackers,opponents,toucher='passer'),{'ahead'})
+            # Second-last opponent isn't necessarily the keeper; ball front may govern.
+            self.assertEqual(offside_positions(team,at(10.),attackers,opponents,toucher='passer'),set())
+            ball_front={'level_ball':at(10.+ball.BALL_RADIUS),'past_ball':at(10.+ball.BALL_RADIUS+.01)}
+            self.assertEqual(offside_positions(team,at(10.),ball_front,opponents,toucher='passer'),{'past_ball'})
+            own_half={k:at(x) for k,x in {'level':0.,'ahead':.01,'behind':-.01}.items()}
+            deep={k:at(x) for k,x in {'d1':-1.,'d2':-2.}.items()}
+            self.assertEqual(offside_positions(team,at(-2.),own_half,deep,toucher='passer'),{'ahead'})
+            for restart in ('goal_kick','throw_in','corner'):
+                self.assertFalse(offside_positions(team,at(5.),attackers,opponents,toucher='passer',direct_restart=restart))
+            self.assertEqual(offside_positions(team,at(5.),attackers,opponents,toucher='passer',direct_restart='indirect_free_kick'),{'ahead'})
+
+    def test_position_only_and_deliberate_play_exception(self):
+        from match.passes import offside_after_opponent_play, offside_involvement
+        candidates=frozenset({'a'})
+        self.assertFalse(offside_involvement(candidates,'a'))
+        self.assertFalse(offside_involvement(candidates,'b',touched=True))
+        self.assertTrue(offside_involvement(candidates,'a',touched=True))
+        self.assertTrue(offside_involvement(candidates,'a',interfered=True))
+        for play in ('deflection','rebound','save'):
+            self.assertTrue(offside_involvement(offside_after_opponent_play(candidates,play),'a',touched=True))
+        for play in ('deliberate_play','deliberate_handball'):
+            self.assertFalse(offside_involvement(offside_after_opponent_play(candidates,play),'a',touched=True))

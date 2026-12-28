@@ -3,6 +3,7 @@ import math
 import movement
 from utils import clamp
 from .state import Attack
+from .restarts import restart_spot
 
 
 class Possession:
@@ -61,12 +62,8 @@ class Possession:
             self.holder=None
             kind,team,reason=attack.from_restart
             self.clock+=self.dice.timing.uniform(*{"throw_in":(8,20),"corner":(15,30),"goal_kick":(12,25),"kick_off":(8,18),"free_kick":(10,25),"indirect_free_kick":(10,25)}.get(kind,(10,25)))
-            if kind=="kick_off": self.locate(team,.5,0,reason="kick_off")
-            elif kind=="goal_kick": self.locate(team,.055,0,reason="goal_kick")
-            elif kind in ('throw_in','corner'):
-                x,y=self.ball_state.position[:2]
-                self.reset_ball_state((105 if team==0 else 0, 0 if y<34 else 68) if kind=='corner' else (clamp(x,0,105),0 if y<34 else 68), kind)
-            elif kind=='penalty': self.reset_ball_state((94 if team==0 else 11,34),kind)
+            if kind in ('kick_off','goal_kick','throw_in','corner','penalty'):
+                self.reset_ball_state(restart_spot(kind,team,self.ball_state.position),kind)
             self.record.restarts.append(dict(minute=self.minute,type=kind,team=self.sides[team],reason=reason)); self.record.counts[kind+'_restarts']+=1
             if attack.goal_kick is None: self.give_ball_to(team); self.transition=None
 
