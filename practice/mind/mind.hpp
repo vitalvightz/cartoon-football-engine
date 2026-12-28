@@ -46,7 +46,7 @@ enum class Kind : int8_t { go, win, pass, cross, carry, shoot };    // cross: an
 // How much each thing counts. Goals unless it says otherwise. All were set by watching and by the numbers in practice/RESULTS.md: estimates.
 struct Weights {
     float here = .5f, now = .25f, ground = .1f;         // having the ball where it is, what he could do with it now, and the space his side could use next: shares, so that the sum is what such moments led to in real matches
-    float leaving = 2, running = .0001f;            // what being out of his place costs, as a share of what an ordinary attack is worth (2: a man 10 m out costs about a quarter of it, as a missing man did in real matches), and a metre at full pace
+    float leaving = 2, running = .00015f;           // what being out of his place costs, as a share of what an ordinary attack is worth (2: a man 10 m out costs about a quarter of it, as a missing man did in real matches), and a metre of running. Set so that he goes as far as 7,500 real men with a mate on the ball and 12,700 without went in 2.4 s from where they were: 5.4 and 5.7 m, really 5.6 and 6.0; set on four matches, the same in the three kept aside
     float own = .5f;                                     // how much his own place counts beside all of them together: a share
     float sure = .6f;                                   // how much doubt it takes to change his mind, beside how much there is between his choices
     float pitch = 1;                                    // with the ball, how much his place comes from the pitch beside from the mates he sees: a share. Without it, all of it does

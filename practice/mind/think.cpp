@@ -16,6 +16,7 @@ constexpr float REACHES = 3.5f;              // m: how wrong the passer can be a
 constexpr float ORDINARY_ATTACK = .0093f;
 constexpr float URGENT = 3;                 // s for the pull to act to grow by e (estimate)
 constexpr float SHIFTS = .28f, AT_MOST = .3f;     // m/s^2 and a share of the way: how far everyone without the ball moves towards where it is going, on top of carrying on. The same at 5 m and 40, on the ground and in the air: fitted on 16,000 men in four real matches; over 12,000 in the three kept aside he then has them .2 m too near on average, not .9 too far off
+constexpr float GEARS[4] = {.17f, .35f, .6f, 1};      // a walk, a jog, a run, a sprint: 5, 12, 20 and 33 km/h for a middling man, the middle of each band football is measured in
 constexpr float TACKLED = .36f;             // the chance of losing it to whoever is likeliest to be there in time while he runs with it: men hold off more than they dive in, and only one goes. 4,218 real runs of 1.4 s, fitted to four matches; on the other three it is out by .27, not .40 as when each of them was to win it .55 of the time
 constexpr float DROPS = .5f;                // m/s^2: and how far men in front of the ball drop off as it comes at them, up to the same share of the ground it would make on them. Fitted on 60,000 men in front of a real one running with it, in four matches; over 69,000 in the three kept aside he is 1.9 m out after 2.4 s, not 2.6, and it holds for a pass as well
 constexpr float COMES = 2;                  // m/s: how much faster the nearest man may come than he is coming now (estimate)
@@ -327,16 +328,16 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
         // In seven real matches the man nearest the ball is 9 m out of his usual place, and no cost of it can be seen (practice/RESULTS.md).
         for (int h = 0; h < 2; h++) { float off = far(way.x[h], way.y[h], m.place_x, m.place_y); open += .5f*(1-held[h])*((s.me ? (1-W.own)*places.left_open(way.x[h], way.y[h])+W.own*(std::sqrt(1+off*off/(GUARDS*GUARDS))-1) : std::sqrt(1+off*off/30)-1)-best_kept); }
         float v = std::min(s.legs.top*pace, std::sqrt(s.legs.accel*way.d)), dvx = way.ux*v-s.vx, dvy = way.uy*v-s.vy;       // what has to change about how he is moving
-        Option q{kind, NOBODY, x, y, pace, 0, gain, W.leaving*ORDINARY_ATTACK*strict*open, W.running*tired*(d*pace*pace+W.turning*(dvx*dvx+dvy*dvy))};
+        Option q{kind, NOBODY, x, y, pace, 0, gain, W.leaving*ORDINARY_ATTACK*strict*open, W.running*tired*(d+W.turning*(dvx*dvx+dvy*dvy+(way.v[1] > 0 ? 0 : v*v)))};       // a metre costs a body much the same at any pace, starting and turning as much as many more (Osgnach et al. 2010, 10.1249/MSS.0b013e3181ae5cfd). A man who pulls up has to get going again: with no hurry he glides there
         q.worth = q.gain-q.price-q.effort; return q;
     };
     auto go = [&](float x, float y, float pace) { x = clamp(x, 1, 104); y = clamp(y, 1, 67); float gain = imagine(im, s, Way(s, x, y, pace), p_without, nullptr, held); return weigh(Kind::go, x, y, pace, gain); };
     if (m.started && !m.had_it && m.doing.kind == Kind::go) { current = k; o[k++] = go(m.doing.x, m.doing.y, m.doing.pace); }
-    o[k++] = go(s.x+s.vx*.4f, s.y+s.vy*.4f, .5f);
-    o[k++] = go(m.place_x, m.place_y, .8f);
+    o[k++] = go(s.x+s.vx*.4f, s.y+s.vy*.4f, GEARS[1]);
+    o[k++] = go(m.place_x, m.place_y, GEARS[2]);
     float turn = chance(m)*.785f;
     for (float away : {5.f, 15.f}) for (int a = 0; a < 8; a++) {
-        float w = turn+a*.7854f+away; o[k++] = go(s.x+away*std::cos(w), s.y+away*std::sin(w), away < 10 ? .4f : .8f);
+        float w = turn+a*.7854f+away; o[k++] = go(s.x+away*std::cos(w), s.y+away*std::sin(w), away < 10 ? GEARS[1] : GEARS[2]);
     }
     if (!m.sees.restart && m.sees.in_hands == NOBODY) {
         if (loose) {        // go and get it
@@ -378,7 +379,10 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
         }
     }
     bool attacking = m.side_on_ball > 0; Option best = choose(m, o, k, attacking ? r.off_the_ball : r.positioning, .12f, current, now, notes);
-    if (best.kind == Kind::go) for (float pace : {.35f, 1.f}) { Option q = go(best.x, best.y, pace); if (q.worth > best.worth) best = q; }     // stroll or sprint?
+    if (best.kind == Kind::go) {                            // and how fast? A gear up, or a gear down
+        int g = 0; for (int i = 1; i < 4; i++) if (std::fabs(GEARS[i]-best.pace) < std::fabs(GEARS[g]-best.pace)) g = i;
+        const Option was = best; for (int i : {g-1, g+1}) if (i >= 0 && i < 4) { Option q = go(was.x, was.y, GEARS[i]); if (q.worth > best.worth) best = q; }
+    }
     if (attacking && best.kind == Kind::go) imagine(im, s, Way(s, best.x, best.y, best.pace), p_without, &m.why);
     if (notes) {
         const Way way(s, best.x, best.y, best.pace); int side = p_without > .5f ? 0 : 1; for (int h = 0; h < 2; h++) { note(*notes, h, AHEAD[h], im.at[side][h].s, side); notes->next_x[h][s.me] = way.x[h]; notes->next_y[h][s.me] = way.y[h]; }
