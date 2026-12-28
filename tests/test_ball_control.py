@@ -554,7 +554,7 @@ class MovingPassDecisionTests(unittest.TestCase):
             dummy._pass_pos=lambda k,t,p: Passes._pass_pos(dummy,k,t,p)
             dummy.short_launch=lambda *a: Passes.short_launch(dummy,*a)
             captured={}
-            def fake_shadow(initial,kicker_key,team,receiver_key,authority=False):
+            def fake_shadow(initial,kicker_key,team,receiver_key,authority=False,*,restart_kind=None):
                 captured['initial']=initial
                 captured['receiver']=receiver_key
                 return SimpleNamespace(holder=receiver_key,restart=None,ball=initial),dict(
