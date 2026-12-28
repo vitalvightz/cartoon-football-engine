@@ -103,7 +103,7 @@ void Moment::first_there(Undo* undo) {
     for (int w = GROUND; w < WAYS; w++) { there[w] = best[w] > takes[w] ? best[w] : takes[w]; his[w] = likely(takes[w]+1-best[w]); }
 }
 // Being able to reach a pass is not cutting it out: it has to be read, and met at speed. Of the opponents with time to get to the ball's path, 11% did with up to .2 s to spare, 19% with
-// .5 s, a third with over 1 s: 1,865 passes along the ground in seven real matches. Fitted to four; on the other three it is off by less than half as much as taking them for nearly sure to (RESULTS.md).
+// .5 s, a third with over 1 s: 1,200 passes along the ground in seven real matches. Fitted to four; on the other three it is off by less than half as much as taking them for nearly sure to (RESULTS.md).
 constexpr float CUTS_OUT = .30f, CLEAR = .12f;
 struct ByWay { float tends[Moment::GROUND], sharp[Moment::GROUND], end[Moment::CARRY]; constexpr ByWay() : tends(), sharp(), end() {      // along the ground to a mate; in the air to one; carried
     for (int w = 0; w < Moment::GROUND; w++) { bool rolls = w < Moment::CARRY && w%Moment::EACH < 2; tends[w] = rolls ? CUTS_OUT : .95f; sharp[w] = 1/(rolls ? CLEAR : UNSURE); if (w < Moment::CARRY) end[w] = rolls ? .95f : 0; } } };

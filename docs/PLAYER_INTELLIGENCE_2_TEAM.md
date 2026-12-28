@@ -13,7 +13,7 @@
 | 2.4 Moving it up | yes | **partly:** gets forward as often as real sides; loses it too often in the middle and rarely switches sides | no |
 | 2.5 Breaking them down | **open** | **partly:** into the box as often as real sides, but against 2 defenders where they have 4; a deep block is no harder to beat; making room for others shows no benefit | no |
 | 2.6 High, middle, deep | yes | **partly:** the line moves with the dial (35, 39, 42 m); the chances don't change | no |
-| 2.7 Just lost it | yes | **partly:** wins it back in 5 s as often as real sides, and better players sooner; where everyone runs is wrong. Styles not compared | no |
+| 2.7 Just lost it | yes | **partly:** wins it back in 5 s as often as real sides; where everyone runs is wrong. Better players (85 against 65) win it back in 10.2 s against 12.1, not a sure difference. Styles not compared | no |
 | 2.8 Just won it | yes | **yes:** all five checks in or within the noise of the real range | no |
 
 Results: `practice/RESULTS.md`. The practice pitch: `practice/README.md`.
