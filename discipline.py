@@ -101,12 +101,78 @@ def arm_challenge(incident, *, time_origin, defending_team):
     return severity and dict(_sanction(incident,severity,time_origin,defending_team),offence='pushing')
 
 
-def _sanction(incident, severity, time_origin, defending_team):
+def handball_offence(*, deliberate=False, unjustified_enlargement=False, scorer_direct_or_immediate=False):
+    """Law 12 outfield-handball consequence, not a hand-contact detector.
+
+    Applies also to the keeper outside their own penalty area.
+
+    The latter flag concerns the scorer's own hand/arm contact, not a mate's.
+    Whether an arm position was justified by body motion remains judgement.
+    """
+    return deliberate or unjustified_enlargement or scorer_direct_or_immediate
+
+
+def keeper_illegal_handling(*, released_without_other_touch=False, teammate_kick=False,
+                            direct_teammate_throw=False, attempted_clearance=False):
+    """Handling in the keeper's own area after an already-established event.
+
+    A clear kick/attempt to release into play can excuse the kick/throw-in
+    restriction, but not handling again after releasing from the hands.
+    """
+    return released_without_other_touch or ((teammate_kick or direct_teammate_throw) and not attempted_clearance)
+
+
+def law12_decision(team, position, kind, *, severity=None, opportunity=None,
+                   challenge_for_ball=False, advantage=False, goal_scored=False, ball_in_play=True):
+    """Restart and sanction from classified on-field Law 12 facts (2026/27).
+
+    Caller identifies the offender's team, actual offence position, offence
+    type, manner, and any SPA/DOGSO or successful advantage. No roll and no
+    inference of foul, intent, severity, chance quality or advantage here.
+    For an unrealised advantage, pass advantage=False: original restart wins.
+    Misconduct with ball out of play cannot replace the existing restart.
+    """
     from ball import in_box
+    direct=('direct_foul','deliberate_handball','non_deliberate_handball')
+    indirect=('indirect_foul','keeper_handling')
+    if kind not in (*direct,*indirect,'keeper_time'):
+        raise ValueError(f'Unsupported Law 12 offence: {kind}')
+    if opportunity not in (None,'spa','dogso') or (goal_scored and not advantage):
+        raise ValueError('Invalid opportunity/advantage evidence')
+    card={None:None,'careless':None,'reckless':'yellow','excessive':'red'}[severity]
+    penalty=kind in direct and in_box(position,team)
+    restart=('penalty' if penalty else 'direct_free_kick' if kind in direct else
+             'indirect_free_kick' if kind in indirect else 'corner',1-team)
+    # The keeper's ordinary unlawful handling/timeout within the area does not
+    # itself earn a card. Restart double-touch or other misconduct is separate.
+    if kind in ('keeper_handling','keeper_time'):
+        card=None
+    elif card!='red':
+        mitigated=penalty and (kind=='non_deliberate_handball' or
+                              (kind=='direct_foul' and challenge_for_ball))
+        if opportunity=='dogso':
+            if advantage:
+                if not goal_scored: card='yellow'
+            else:
+                card='yellow' if mitigated else 'red'
+        elif opportunity=='spa' and not advantage and not mitigated:
+            card='yellow'
+    return dict(restart=restart if ball_in_play and not advantage else None,card=card)
+
+
+def minimum_players_met(active_counts, *, temporarily_excused=(0,0)):
+    """Law 3: seven eligible players per side; only permitted temporary exceptions.
+
+    The caller supplies absences covered by temporary dismissal or the
+    applicable temporary substitution/treatment protocols, not sent-off players.
+    """
+    return all(n+excused>=7 for n,excused in zip(active_counts,temporarily_excused,strict=True))
+
+
+def _sanction(incident, severity, time_origin, defending_team):
+    decision=law12_decision(defending_team,incident['position'],'direct_foul',severity=severity)
     return dict(time=incident['time']-time_origin,player=incident['player'],victim=incident['victim'],
-                position=incident['position'],ball_position=incident['ball_position'],severity=severity,
-                card={'careless':None,'reckless':'yellow','excessive':'red'}[severity],
-                restart=('penalty' if in_box(incident['position'],defending_team) else 'direct_free_kick',1-defending_team))
+                position=incident['position'],ball_position=incident['ball_position'],severity=severity,**decision)
 
 
 def physical_advantage(foul, result, final_ball, attacking_players, attacking_team):

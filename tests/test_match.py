@@ -560,3 +560,53 @@ class ShotBlockTests(unittest.TestCase):
 
     def test_an_untouched_shot_is_not_blocked(self):
         self.assertEqual(self.settle(end='wide'),('wide',[]))
+
+
+class OffsideLawTests(unittest.TestCase):
+    def test_offside_geometry_excludes_arms_and_uses_tapered_extents(self):
+        from match.passes import offside_extent
+        # Existing collision-zone format, including an outstretched arm.
+        for team,way in ((0,1),(1,-1)):
+            flip=lambda x: 52.5+way*x
+            zones=[ball.MovingContact('p',(flip(2.),34.,1.),(0.,0.,0.),.1,'head'),
+                   ball.MovingContact('p',(flip(2.),34.,.2),(0.,0.,0.),.1,'left_foot',axis=(way*.2,0.,0.),taper=.05),
+                   ball.MovingContact('p',(flip(3.),34.,1.),(0.,0.,0.),.2,'right_arm'),
+                   ball.MovingContact('p',(flip(4.),34.,1.),(0.,0.,0.),.1,'right_hand')]
+            self.assertAlmostEqual(offside_extent(zones,team),flip(2.35))
+        # Use actual player body queries too, without starting/changing physics.
+        from physics import body_zones
+        from movement import PhysicalPlayer
+        p=PhysicalPlayer.stationary(0,0,.5,0.)
+        extent=offside_extent(body_zones('p',p,0.),0)
+        self.assertGreater(extent,p.position[0])
+        self.assertLess(extent,p.position[0]+1.)
+
+    def test_positions_at_touch_in_both_directions(self):
+        from match.passes import offside_positions
+        for team,way in ((0,1),(1,-1)):
+            at=lambda x: 52.5+way*x
+            attackers={k:at(x) for k,x in {'passer':12.,'level':10.,'ahead':10.01,'back':9.,'half':0.}.items()}
+            opponents={k:at(x) for k,x in {'gk':2.,'d1':15.,'d2':10.,'d3':3.}.items()}
+            self.assertEqual(offside_positions(team,at(5.),attackers,opponents,toucher='passer'),{'ahead'})
+            # Second-last opponent isn't necessarily the keeper; ball front may govern.
+            self.assertEqual(offside_positions(team,at(10.),attackers,opponents,toucher='passer'),set())
+            ball_front={'level_ball':at(10.+ball.BALL_RADIUS),'past_ball':at(10.+ball.BALL_RADIUS+.01)}
+            self.assertEqual(offside_positions(team,at(10.),ball_front,opponents,toucher='passer'),{'past_ball'})
+            own_half={k:at(x) for k,x in {'level':0.,'ahead':.01,'behind':-.01}.items()}
+            deep={k:at(x) for k,x in {'d1':-1.,'d2':-2.}.items()}
+            self.assertEqual(offside_positions(team,at(-2.),own_half,deep,toucher='passer'),{'ahead'})
+            for restart in ('goal_kick','throw_in','corner'):
+                self.assertFalse(offside_positions(team,at(5.),attackers,opponents,toucher='passer',direct_restart=restart))
+            self.assertEqual(offside_positions(team,at(5.),attackers,opponents,toucher='passer',direct_restart='indirect_free_kick'),{'ahead'})
+
+    def test_position_only_and_deliberate_play_exception(self):
+        from match.passes import offside_after_opponent_play, offside_involvement
+        candidates=frozenset({'a'})
+        self.assertFalse(offside_involvement(candidates,'a'))
+        self.assertFalse(offside_involvement(candidates,'b',touched=True))
+        self.assertTrue(offside_involvement(candidates,'a',touched=True))
+        self.assertTrue(offside_involvement(candidates,'a',interfered=True))
+        for play in ('deflection','rebound','save'):
+            self.assertTrue(offside_involvement(offside_after_opponent_play(candidates,play),'a',touched=True))
+        for play in ('deliberate_play','deliberate_handball'):
+            self.assertFalse(offside_involvement(offside_after_opponent_play(candidates,play),'a',touched=True))

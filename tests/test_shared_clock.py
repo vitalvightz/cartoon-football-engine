@@ -4,6 +4,59 @@ import math
 import unittest
 
 
+class MatchHalfTimingTests(unittest.TestCase):
+    def test_overlapping_losses_count_once_and_keep_fractional_time(self):
+        from match.state import HalfTiming
+        half=HalfTiming(0.)
+        half.record_loss(40.,70.25,'injury')
+        half.record_loss(50.,90.,'substitution')
+        half.record_loss(100.,105.5,'discipline')
+        half.record_loss(50.,90.,'substitution duplicate')
+        self.assertEqual(half.lost_between(0.,2700.),55.5)
+        self.assertEqual(half.deadline(2700.),2755.5)
+        self.assertFalse(half.finished(2755.49))
+        self.assertTrue(half.finished(2755.5))
+
+    def test_announced_minimum_and_losses_during_added_time(self):
+        from match.state import HalfTiming
+        half=HalfTiming(0.)
+        half.record_loss(10.,100.,'injury')
+        half.announce(120.)
+        self.assertEqual(half.deadline(2700.),2820.)
+        half.record_loss(2690.,2720.,'delayed restart')
+        half.record_loss(2715.,2730.,'substitution')
+        self.assertEqual(half.deadline(2710.),2830.) # only elapsed added time
+        self.assertEqual(half.deadline(2730.),2850.)
+        self.assertFalse(half.finished(2849.99))
+        self.assertTrue(half.finished(2850.))
+        with self.assertRaises(ValueError): half.announce(119.)
+        half.announce(125.)
+        self.assertEqual(half.deadline(2850.),2855.)
+
+
+    def test_keeper_hold_and_deliberate_restart_countdown_thresholds(self):
+        from match.state import keeper_time_expired, restart_countdown_expired
+        self.assertFalse(keeper_time_expired(42.,50.))
+        self.assertTrue(keeper_time_expired(42.,50.+1/240))
+        self.assertFalse(restart_countdown_expired(120.,124.99))
+        self.assertTrue(restart_countdown_expired(120.,125.))
+        self.assertFalse(restart_countdown_expired(120.,125.,taking=True))
+
+    def test_half_independence_and_extension_for_penalty(self):
+        from match.state import HalfTiming
+        first=HalfTiming(0.)
+        first.record_loss(2600.,2630.,'injury')
+        self.assertTrue(first.finished(2730.))
+        self.assertFalse(first.finished(2730.,penalty_pending=True))
+        self.assertTrue(first.finished(2732.,penalty_pending=False))
+        second=HalfTiming(2732.+900.)
+        self.assertFalse(second.finished(second.regulation_end-0.1))
+        self.assertTrue(second.finished(second.regulation_end))
+        self.assertEqual(second.deadline(second.regulation_end),second.regulation_end)
+        with self.assertRaises(ValueError): second.record_loss(2600.,2630.,'previous half')
+        with self.assertRaises(ValueError): second.record_loss(4000.,3999.,'backwards')
+
+
 class SharedClockTests(unittest.TestCase):
     def test_shared_clock_matches_independent_prediction(self):
         from physics import advance_tick
