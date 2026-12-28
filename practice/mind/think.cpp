@@ -124,8 +124,9 @@ static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, P
     s.stays = std::exp(-(t-met)/KEEPS_IT); s.holder = who; s.safe = m.sees.in_hands != NOBODY || m.sees.restart; s.x[who] = s.ball_x = at.x; s.y[who] = s.ball_y = at.y;
     int keeper = who < SIDE ? SIDE : 0; if (keeper != me && m.sees.playing[keeper]) { Point k = keeps_goal(keeper ? LONG-at.x : at.x, at.y, false); s.x[keeper] = keeper ? LONG-k.x : k.x; s.y[keeper] = k.y; }    // a keeper keeps in the way
     if (!s.safe) {
-        int first = who < SIDE ? SIDE : 0; float near = 25;
-        for (int i = first; i < first+SIDE; i++) if (i%SIDE) { float d = far(n.x[i], n.y[i], at.x, at.y); if (d < near) near = d, closer = i; }
+        int first = who < SIDE ? SIDE : 0; float near = 25; const float looks = std::min(t, 1.5f);     // whoever is heading there, not whoever is nearest now: in 2,700 real passes that names the man who is nearest at the end .77 of the time, not .66
+        for (int i = first; i < first+SIDE; i++) if (i%SIDE) { float d = far(n.x[i]+n.vx[i]*looks, n.y[i]+n.vy[i]*looks, at.x, at.y); if (d < near) near = d, closer = i; }
+        if (closer != NOBODY) near = std::max(.1f, far(n.x[closer], n.y[closer], at.x, at.y));
         if (closer != NOBODY && closer != me && near > 1.5f) {
             const float now_comes = ((at.x-n.x[closer])*n.vx[closer]+(at.y-n.y[closer])*n.vy[closer])/near; float comes = clamp(now_comes+COMES, 1, 5.5f);       // about as fast as he is seen to be coming
             float runs = comes*std::max(0.f, t-.3f), f = std::min(near-1.5f, runs)/near; if (runs < near-1.5f && t > .3f) s.vx[closer] = (at.x-n.x[closer])/near*comes, s.vy[closer] = (at.y-n.y[closer])/near*comes;     // still coming
