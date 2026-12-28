@@ -1,6 +1,6 @@
 # Master development roadmap
 
-The user-approved ten-phase development order, and **the one record of how far development has got**. Last updated: 28 December 2026, `Mainn` at `1b3c7a9` (after [#83](https://github.com/vitalvightz/cartoon-football-engine/pull/83)). Other documents hold designs, evidence and results; where their status lines disagree with this page, this page wins.
+The user-approved ten-phase development order, and **the one record of how far development has got**. Last updated: 28 December 2026, `Mainn` after [#85](https://github.com/vitalvightz/cartoon-football-engine/pull/85). Other documents hold designs, evidence and results; where their status lines disagree with this page, this page wins.
 
 ## Current development state
 
@@ -10,7 +10,6 @@ The user-approved ten-phase development order, and **the one record of how far d
 | Phase 7, step 3 of 9 (choosing) | branch `claude/step3-choosing` | Under way, not merged. Steps 1 ([#79](https://github.com/vitalvightz/cartoon-football-engine/pull/79)) and 2 ([#84](https://github.com/vitalvightz/cartoon-football-engine/pull/84)) are merged and approved |
 | Phase 2, physical tackles, crosses, high balls and blocks | [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59), `fc9cbcc` | Open, not merged; [CI 52286789036](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52286789036) fails |
 | Phase 1, swinging arms and lying legs | branches `physics/arm-spring-trial`, `physics/lying-leg-pose` | Trials, not merged |
-| Phase 7, 20 more real matches, 9 of them kept unseen | branch `data/unseen-matches` | Up for review. The unseen ones have not been opened; they are for meaningful checkpoints only |
 
 **Priority (user, 28 December 2026): in the physical engine, Phase 1 comes before Phase 2.** Brain development (Phase 7, on the practice pitch) carries on independently and waits for neither. Phase 3 follows the first complete authoritative match. Do not start a parallel competing roadmap.
 
@@ -20,6 +19,7 @@ One line for each merge or approved step. Details stay in the pull request or th
 
 | Date | Phase | What | Where |
 |---|---|---|---|
+| 28 Dec | 7, all | 20 more real matches, 9 of them [kept unseen](../practice/README.md#the-real-matches) for meaningful checkpoints and not opened yet; this page made the one record of progress | [#85](https://github.com/vitalvightz/cartoon-football-engine/pull/85) |
 | 28 Dec | 1 | Safer backing off and turning, quicker starts and stops | [#83](https://github.com/vitalvightz/cartoon-football-engine/pull/83) |
 | 28 Dec | 7 | Step 2: what a player expects and what he risks. Attacks better, defends worse; the defending is handed to step 4 | [#84](https://github.com/vitalvightz/cartoon-football-engine/pull/84) |
 | 28 Dec | 1, tooling | Broken stride when a jumper lands; connected bodies leaking into other tests; `ffmpeg` in CI | [#80](https://github.com/vitalvightz/cartoon-football-engine/pull/80), [#81](https://github.com/vitalvightz/cartoon-football-engine/pull/81), [#82](https://github.com/vitalvightz/cartoon-football-engine/pull/82) |
