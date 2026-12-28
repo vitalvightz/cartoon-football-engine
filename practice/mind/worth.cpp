@@ -79,8 +79,8 @@ static inline float in_front(float x, float y, float vx, float vy, float px, flo
 }
 float in_his_way(float x, float y, float vx, float vy, float unsure, float px, float py, float goal) { return in_front(x, y, vx, vy, px, py, goal, 0, call(unsure)); }
 // What a man free on the ball is worth to his side, in goals before they lose it: by how far the goal is and how many can still get in the way.
-// Fitted to 4,831 moments of four real matches, and checked on 4,881 of three others (practice/RESULTS.md); it is worth much the same
-// anywhere in his own half, more and more from there on, and each man fewer in the way is worth about a quarter more.
+// Near the goal it is fitted to 4,831 moments of four real matches, and checked on 4,881 of three others (practice/RESULTS.md): each man fewer in the way is worth about a quarter more.
+// Far from it goals are too rare to tell him anything, so there it is how often the attack gets to the box, at .038 goals each: .0133, a third less for each 43 m further off, not the same all over his own half.
 // The last term is an estimate, for a man clean through: too rare there to measure.
 static inline float having_it(float in_way, float to_goal) { return .0133f*std::exp(-to_goal/105)+.36f*std::exp(-to_goal/80)/(1+std::exp(-.79f+.0845f*to_goal+.21f*in_way-2.2f*std::exp(-2*in_way))); }
 

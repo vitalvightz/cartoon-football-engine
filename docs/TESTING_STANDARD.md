@@ -774,6 +774,23 @@ Written on 28 December 2026, after building on every second spell and before loo
 
 O4 and O5 were already about right by standing still in space, so they only guard against a loss; O6 and O7 show the change.
 
+**Results (28 December 2026).** Spells and beliefs: the half kept aside, opened once, no change afterwards. Our own matches: 64 of 2 minutes on seeds from 810001, not used while building. `practice.replay FOLDER offering onball closing`.
+
+| id | Real | Merged step 4 | Now | |
+|---|---|---|---|---|
+| O1 m from the ball: all; nearest | 22.8; 17.4 | 23.5; 18.4 | **22.9; 17.7** | passes |
+| O2 free to pass to: all; nearest | .22; .33 | .20; .36 | **.22; .36** | passes. As the **third** nearest .20 beside .28: not asked beforehand, and out |
+| O3 km/h | 9.4 | 9.2 | **10.5** | passes, 12% fast (step 4 was nearer) |
+| O4 mates he could play it to | 1.5 | 1.56 | **1.42** | passes |
+| O5 nobody | .19 | .13 | **.20** | passes |
+| O6 mates within 20 m, km/h | 9.8 to 10.4 | 6.2 | **9.4** | passes |
+| O7 nearest opponent, m | 5.7 | 9.9 | **7.0** | passes |
+| O8 robbed | .034 | .097 | **.044** | passes |
+| O9 defending: nearest; second; goal side; within 5 m; length | 5.5; 10.2; 6.8; .75; 33.0 | 5.7; 9.5; 6.5; .92; 30.0 | **5.5; 9.4; 6.5; .94; 30.5** | passes, .94 only just (limit .95; on the building half it is .97, over it). D2 and D3 fail as before (.60, .24), D8 too (6.2 m) |
+| O10 cost, 40 minutes of play | | 96.6% | **105.8%** | passes |
+
+O1 to O3 hardly tell step 4 from now: among 21 real men a mate already stood about right. The gain is in our own matches, where they move and the ball goes forward.
+
 ## Results (2026-12-23)
 
 "Match" is the movement matches use. "Connected" is the foot-driven body

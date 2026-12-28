@@ -17,6 +17,8 @@ constexpr float ORDINARY_ATTACK = .011f;
 constexpr float URGENT = 3;                 // s for the pull to act to grow by e (estimate)
 constexpr float SHIFTS = .28f, AT_MOST = .3f;     // m/s^2 and a share of the way: how far everyone without the ball moves towards where it is going, on top of carrying on. The same at 5 m and 40, on the ground and in the air: fitted on 16,000 men in four real matches; over 12,000 in the three kept aside he then has them .2 m too near on average, not .9 too far off
 constexpr float GEARS[4] = {.17f, .35f, .6f, 1};      // a walk, a jog, a run, a sprint: 5, 12, 20 and 33 km/h for a middling man, the middle of each band football is measured in
+// The chance that he is robbed: hardly ever unless somebody is on him already, and then only if that man can be on his way in time. Fitted to about 11,400 real runs of 4 and 9 m in four matches. In the three kept aside
+// he is robbed on .034 of them and expects .044; when he only asked who could be there in time he expected .097, and so turned back.
 constexpr float TACKLED = .39f, BY_HIM = .5f, STAYS_OFF = .46f, READY = .3f, GOES_IN = .25f;     // share; s
 static float robbed(float now, float spare) { return TACKLED*likely(BY_HIM-now, STAYS_OFF)*likely(spare+READY, GOES_IN); }     // now: how soon somebody could be on him where he is. spare: how long before the ball the likeliest man could be somewhere on its way, s
 constexpr float DROPS = .5f;                // m/s^2: and how far men in front of the ball drop off as it comes at them, up to the same share of the ground it would make on them. Fitted on 60,000 men in front of a real one running with it, in four matches; over 69,000 in the three kept aside he is 1.9 m out after 2.4 s, not 2.6, and it holds for a pass as well
