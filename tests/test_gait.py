@@ -673,6 +673,13 @@ class FootDrivenTests(unittest.TestCase):
         """Universal: nobody falls on dry turf for turning round to run back (135 and 150 degrees, 14 and 25 km/h)."""
         self.assertEqual(self._sent_back(4.,135,True)+self._sent_back(7.05,150,True),[])
 
+    def test_a_player_turning_right_round_is_not_stopped_by_its_own_foot(self):
+        """Universal: once pushed back the way it came, its next foot does not land in its way and lose that speed again."""
+        for told in (2.1,2.2,2.3):
+            back=[row[2].velocity[0] for row in _gait_run(turn=(told,(5.,34.)),seconds=5.) if row[0]>told]
+            back=back[next(i for i,v in enumerate(back) if v<-.25):][:72]
+            self.assertLess(max(v-min(back[:i+1]) for i,v in enumerate(back)),.1,told)
+
     def test_backing_off_at_an_angle_does_not_throw_a_player_over(self):
         """Universal: nor for backing off that way while still facing play, as a defender does."""
         self.assertEqual(self._sent_back(4.,135,False)+self._sent_back(4.,150,False)+self._sent_back(7.05,150,False),[])

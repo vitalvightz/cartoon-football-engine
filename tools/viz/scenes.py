@@ -292,7 +292,8 @@ def SOLO(secs,v=0.,turn=None,jump=None,face=0.,to=(30.,30.)):
     return rows
 SCN.update(lone_turn90=('Turning 90 degrees on the spot','P','x',lambda:SOLO(1.4,turn=90),-70,0),lone_turn180=('Turning 180 degrees on the spot','P','x',lambda:SOLO(1.6,turn=180),-70,0),
  lone_jump=('Jumping from standing','P','x',lambda:SOLO(1.8,jump=(2.8,(0.,0.))),-70,0),lone_jumprun=('Jumping off a run at 18 km/h','P','x',lambda:SOLO(1.8,5.,jump=(2.6,(0.,0.))),-90,0),
- lone_run5=('Running at 18 km/h','P','x',lambda:SOLO(1.2,5.),-90,0),lone_cut90=('Cutting 90 degrees at 21.6 km/h','P','x',lambda:SOLO(1.6,6.,turn=90,to=(32.,60.)),-60,0))
+ lone_run5=('Running at 18 km/h','P','x',lambda:SOLO(1.2,5.),-90,0),lone_cut90=('Cutting 90 degrees at 21.6 km/h','P','x',lambda:SOLO(1.6,6.,turn=90,to=(32.,60.)),-60,0),
+ lone_about=('Turning right round at 29 km/h','P','x',lambda:SOLO(3.6,8.,turn=180,to=(0.,30.)),-90,(1.6,1.7)))
 
 def BACK(away,face=0.,secs=1.6,top=None,change=None):
     """One player backing off from standing towards ``away`` degrees while facing ``face``, no faster than ``top``; at .8 s ``change`` = (away,face)."""

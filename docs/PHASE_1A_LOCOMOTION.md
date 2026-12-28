@@ -976,21 +976,51 @@ points change the result:
 
 | Order at x (m) | Approach (m) | 505 (s; 2.16-2.48) | Plant contact (ms; 370-560) | Deficit (s; .35-.58) |
 |---|---:|---:|---:|---:|
-| 27.75 | 14.35, too short | 3.067 | 271 | 1.210 |
-| 28.00 | 14.91 | 2.979 | 271 | 1.122 |
-| 28.10 | 15.00 | 2.979 | 271 | 1.122 |
-| 28.25 (the preset) | 15.19 | 2.942 | 271 | 1.085 |
-| 28.40 | 15.30 | 3.000 | 267 | 1.143 |
-| 28.50 | 15.65, too long | 2.862 | 258 | 1.005 |
+| 27.75 | 14.35, too short | 2.729 | 271 | .872 |
+| 28.00 | 14.91 | 2.746 | 271 | .889 |
+| 28.10 | 15.00 | 2.733 | 271 | .876 |
+| 28.25 (the preset) | 15.19 | 2.736 | 271 | .879 |
+| 28.40 | 15.31 | 2.788 | 267 | .931 |
+| 28.50 | 15.64, too long | 2.821 | 242 | .964 |
 
-(Measured with everything below in place. Before them the valid
-order points gave 2.90-3.13 s.) The protocol is now valid and the result is still
-slow, by about .5 s.
+(Measured with everything below in place. The valid order points gave 2.90-3.13 s at
+first and 2.94-3.00 s before the last fix here.) The protocol is now valid and the
+result is still slow, by about .25-.3 s.
 
-About .35-.5 s goes in turning round almost on the spot after the stop: the outside
-foot, the one placed to push off, is lifted as soon as the inside foot lands.
+**The next foot no longer lands in its way.** The outside foot sent the body back at 1.3
+km/h, and the next one landed .29 m in front of it, stopped it dead and held it for a
+quarter of a second. It was *aimed* right, behind the body. But every foot is kept on its
+own side of the body, and side-on halfway round, the left foot's own side is where the
+player is going. Its boot already pointed the way the hips would face; now its side may be
+theirs too, if that keeps it nearer where it is wanted.
 
-Tried in the engine and left out:
+| Turning round, about 250 runs each | Before | Now |
+|---|---:|---:|
+| 180 degrees from 25 km/h, to 5 m back (s) | 3.464 | 3.331 |
+| 180 degrees from 14 km/h | 2.933 | 2.822 |
+| 165 degrees from 25 / 14 km/h | 3.558 / 2.954 | 3.534 / 2.938 |
+| 150 degrees | 3.497 / 2.988 | 3.507 / 3.000 |
+| 135 degrees | 3.262 / 2.856 | 3.274 / 2.894 |
+| Falls in all 7,920 | 18 | 18 |
+
+The full stall came at some step phases only (1 of 30 turns tried; the preset was one),
+which is why the preset gains more than the average. Scene: `lone_about`. Sprints and the
+90 degree cut do not change. In 4 more of the 13,860 retreats a player falls.
+
+A leg that would be out of reach by the next tick now leaves the turf in time also when it
+is the way forward that takes it there, not only sideways: with the new footing, boots were
+dragged 7-10 mm in their last tick in 18 of 48 turns, now 11 (10 before).
+
+Tried for this foot and left out: that side always (55 falls in the 180 degree turns
+instead of 3), the nearer of the two outright (.02 s quicker, but the swinging foot jumps
+30 cm in a tick when the choice changes), and an even blend (half the gain). Players
+pressed by another body are left out: their feet are set for that, and the stronger player
+fell in 3 of 150 pushing contests instead of 0.
+
+What is left is mostly the last step in and the slow start back: the outside foot is down
+270 ms where players take 370-560.
+
+Tried earlier and left out:
 
 - *Holding the outside foot down until the other can push*: no gain at walking
   speed, and at running speed 76 falls in the matrix.
@@ -1082,7 +1112,7 @@ over. Every matrix body now also backs off at 90-180 degrees from 0, 7, 14 and 2
 
 | | Before | Now |
 |---|---:|---:|
-| Falls in those 13,860 | 519 | 35 |
+| Falls in those 13,860 | 519 | 39 |
 | Fresh sample of 96 bodies, four retreats, acceleration 90 | 104 of 384 | 1 of 384 |
 | Ground made in 2.5 s: 135 degrees from 14 km/h (m) | 1.19 | 1.84 |
 | Same, 150 degrees from 14 km/h | .17 | .81 |
@@ -1170,10 +1200,10 @@ of a falling body moves faster than 20 m/s, sorted by what moved it:
 
 | | `Mainn` | Before this fix | Now |
 |---|---:|---:|---:|
-| Such ticks | 53 | 88 | 45 |
-| Fastest (m/s) | 98 | 108 | 58 |
-| Starting places with one | 22 | 33 | 29 |
-| Whole bodies shoved more than 4 cm in a tick | 11 | 15 | 2 |
+| Such ticks | 53 | 88 | 38 |
+| Fastest (m/s) | 98 | 108 | 93 |
+| Starting places with one | 22 | 33 | 19 |
+| Whole bodies shoved more than 4 cm in a tick | 11 | 15 | 5 |
 
 Two faults, both older than this branch, in an arm pushed aside by another body:
 
@@ -1198,7 +1228,7 @@ starting places on both:
 
 | Test | Misses by | Repeated |
 |---|---|---|
-| Fall is continuous | head .405 m, limit .4 | speed limit now met; lowest heads .17-.41 against .17-.34 over 24 falls |
+| Fall is continuous | a limb at 32.5 m/s, limit 20 | fewer such ticks than on `Mainn`, above; lowest heads .17-.42 against .17-.34 m (limit .4) over 24 falls |
 | Forearm bar on a man closing in | held 44%, wants 90% | 3 of 16 shielders are knocked over on both; held 82% against 84% |
 | Held player let go | 1.875 m, wants 1.883 | goes further than before (1.87 against 1.51 m); the free runner it is compared with goes 31% further |
 | Seen behind | 20.438, wants 20.384 | `Mainn` fails it too in its own CI run of 2026-12-28; no effect of seeing on either (.500/.492 against .512/.512 m over 24) |
@@ -1231,11 +1261,11 @@ Sandbox benchmarks, one run each, `Mainn` before this branch against now:
 | 10 m gate (s) | 1.807 | 1.785 | 1.67-1.78, missed by 5 ms |
 | 20 m gate (s) | 3.008 | 2.985 | 2.93-3.06 |
 | 20 m from first movement (s) | 3.674 | 3.527 | 3.30-3.52, missed by 7 ms |
-| Stopping distance (m) | 8.58 | 7.71 | 3.6-6.2, missed |
-| Braking (m/s2) | 4.50 | 4.49 | 4.63-5.57, missed |
-| 45 degree cut, lowest speed (km/h) | 22.23 | 22.72 | 13.5-22.5, now missed |
-| 90 degree cut, lowest speed (km/h) | 16.23 | 16.64 | 8.5-16.5, now missed |
-| 505 (s) | 4.176, wrong protocol | 2.942 | 2.16-2.48, missed |
+| Stopping distance (m) | 8.58 | 7.70 | 3.6-6.2, missed |
+| Braking (m/s2) | 4.50 | 4.47 | 4.63-5.57, missed |
+| 45 degree cut, lowest speed (km/h) | 22.23 | 22.74 | 13.5-22.5, now missed |
+| 90 degree cut, lowest speed (km/h) | 16.23 | 16.72 | 8.5-16.5, now missed |
+| 505 (s) | 4.176, wrong protocol | 2.736 | 2.16-2.48, missed |
 
 The two cuts are not weaker. Over eight cut points the runner arrives .2 km/h faster
 (23.7 against 23.5) and its lowest speed is .2 km/h higher.

@@ -373,8 +373,8 @@ struct Tick {
         // along it, but a walker settles onto the one leg that holds the body.
         if (alone && !running) return false;
         // It is over by the next tick.
-        const double pitch = reach.pitch(hip.z); const V3 ankle = boot.ankle(foot.heel ? std::min(pitch, foot.heel) : pitch);
-        hip = hip+raised((dot(velocity, m.left)*dt)*m.left, 0);
+        hip = hip+raised(dt*velocity, 0);
+        const double pitch = Reach(boot, flat(hip), m.leg).pitch(hip.z); const V3 ankle = boot.ankle(foot.heel ? std::min(pitch, foot.heel) : pitch);
         const Limb leg = solve_leg(hip, ankle, ANKLE*height+BOOT_SOLE, upper, lower, m.forward, side, knee_way(m.forward, boot.toe), m.pelvis.y);
         return size(leg.end-ankle) > 1e-3;
     }
