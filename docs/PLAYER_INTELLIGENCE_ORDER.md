@@ -131,6 +131,15 @@ Thinking time for 22 players over 90 minutes, on one core. **The tenth version i
 
 Thoughts are counted over 40 minutes of play, because a count from 75 seconds was 12% out.
 
+## Still open after step 1
+
+| What | Numbers | Looked at again |
+|---|---|---|
+| **Legs above a rating of 65 are not proven** | Stopping 6.5 m/s² at 90 and the turn at 90 have no study behind them; the 10 m for 90 (1.63 s) is a provisional line in the scale | Whenever a study of top players turns up, and at step 8 |
+| **Fewer defenders goal side**, ball 20-45 m out | 4.6 to 4.4, real 5.5. On real attacks played back it is 5.1, as in real football, so where our side loses the ball matters too | Every step; finished at step 5 |
+| **The ball comes on faster with a man in front** within 5 m | 3.6 to 4.6 km/h, real 1.3 | Step 4 (8.4, 9.2) |
+| All six defending checks fail | as before step 1 | Step 5 |
+
 ## Research behind it
 
 - **Check a simulation of many deciding agents at several levels at once**, not only the total: Grimm and others 2005, 10.1126/science.1116681 (abstract read).
