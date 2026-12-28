@@ -23,8 +23,9 @@ BOW=math.radians(40)
 # A body on the turf rolls about its long axis like a log this thick: (its
 # radius, how much higher it lies on its side than on its front, and how far
 # ahead of the middle the turf holds it back), of stature (estimates; the last
-# from Neymar rolling to a stop over 8 m in 3.5 s against Serbia, 2018).
-LOG,ON_SIDE,HOLDS_BACK=.1,.04,.02
+# so that a sprinter felled goes over once or twice. Neymar rolling 8 m in 3.5 s
+# against Serbia, 2018, gives .02, but he kept himself going).
+LOG,ON_SIDE,HOLDS_BACK=.1,.04,.03
 # Going down fast (from the first of these to the second, m/s) it turns a
 # shoulder under and curls up, knees to chest, to roll the speed off as sliding
 # tackles' victims do, as soon as its limbs can (s), and opens as it slows.
@@ -55,10 +56,7 @@ TAPER=.06
 # roll's four turns in 3.5 s, or a little less) and how hard he pushes
 # himself round (rad/s^2, estimate).
 # How many differs by half from one fall to the next (estimate).
-# Coming down at a sprint anyone means to go round about this often, helping
-# the roll on where it falls short, which takes the speed off gently (Dai et al. 2020, Puddle & Maulder 2013; estimate).
-GOES_WITH=1.
-ACTS,ACT_SPIN,ACT_PUSH=2.5,6.,70.
+ACTS,ACT_SPIN,ACT_PUSH=2.,6.,70.
 STRIDE_FADE=.25  # s; how fast the legs of a body on the ground stop striding (estimate)
 
 

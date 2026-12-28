@@ -28,12 +28,12 @@ void fall(Player &p, V2 way, double time, double over)
             ankle = ankle-raised(at, 0);
         }
     }
-    const double chance = mix(p.luck), goes = GOES_WITH*share((speed-ROLLS[1])/(SPRINT_FALL-ROLLS[1]));
+    const double chance = mix(p.luck);
     d.launched_at = time; d.speed = 0; d.direction = to; d.rotation_rate = PI/2/takes; d.landing_at = time+takes; d.recovery = takes/2+speed/decel+GET_UP*slow;
     d.slides = decel; d.falls = 1; d.recline = 1; d.trail = d.toes = d.tuck = d.turn = 0; d.front = 1; d.push = {0, 0};
     d.alert = std::max(time, p.upset_at+ARM_LATENCY*p.reaction/REACTION); d.slow = slow; d.get_up = GET_UP*slow;
     d.bent = strides && !gait.feet[LEFT].planted() ? 1 : -1; d.turning = d.tipped = d.curl = d.tips = 0; d.tip_rate = over;
-    d.acts = TAU*(ACTS*p.theatre*std::min(1., speed/SPRINT_FALL)+goes)*(.5+chance);
+    d.acts = TAU*ACTS*p.theatre*std::min(1., speed/SPRINT_FALL)*(.5+chance);
     // What it lay on still holds it up.
     const bool lay = p.dive.given() && p.dive.falls; d.over = lay ? p.dive.over : 0; d.over_rate = lay ? p.dive.over_rate : 0;
     if (strides) {
