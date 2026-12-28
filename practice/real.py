@@ -141,13 +141,15 @@ def _run(seed,seconds,a,b,weights):
 def pitch(n=24,seconds=120,first=5001,a={},b={},weights={}):
     from practice import lab
     A=dict(level=75,formation='4-3-3'); return measure(lab.many([(_run,first+s,seconds,{**A,**a},{**A,**b},weights) for s in range(n)]))
-def show(cols):
-    for k in next(iter(cols.values())): print(f'{k:78}'+''.join(f'{c.get(k,float("nan")):10.2f}' for c in cols.values()))
+GUESSED=('wide','long','back line','goes on','slides','km','defenders goal side','carried at over 14 km/h: defenders goal side')      # rest on men far from the ball, whom the television picture often misses
+def show(cols,guessed=False):
+    for k in next(iter(cols.values())): print(f'{("~ " if k.startswith(GUESSED) else "  ")*guessed+k:78}'+''.join(f'{c.get(k,float("nan")):10.2f}' for c in cols.values()))
 if __name__=='__main__':
     folders=[a for a in sys.argv[1:] if a!='--save']
     if '--save' in sys.argv: R=measure(real(folders[0])); (HERE/'real.json').write_text(json.dumps({k:round(v,3) for k,v in R.items()},indent=0)+'\n'); print(json.dumps(R,indent=0)); sys.exit()
-    R=json.loads((HERE/'real.json').read_text()); cols={'real':R}
+    R=json.loads((HERE/'real.json').read_text()); cols={'real':R}; guessed=False
     for f in folders:
-        S=real(f); each=[measure(S[i:i+2]) for i in range(0,len(S),2)]; cols.update({Path(f).name[:9]:measure(S),'lowest':{k:min(e.get(k,np.inf) for e in each) for k in R},'highest':{k:max(e.get(k,-np.inf) for e in each) for k in R}})
+        S=real(f); guessed|=any('seen0' in np.load(q) for q in Path(f).glob('*.npz')); each=[measure(S[i:i+2]) for i in range(0,len(S),2)]; cols.update({Path(f).name[:9]:measure(S),'lowest':{k:min(e.get(k,np.inf) for e in each) for k in R},'highest':{k:max(e.get(k,-np.inf) for e in each) for k in R}})
     if not folders: cols['pitch']=pitch()
-    print(' '*78+''.join(f'{c:>10}' for c in cols)); show(cols)
+    print(' '*78+''.join(f'{c:>10}' for c in cols)); show(cols,guessed)
+    if guessed: print('~ rests partly on estimated positions: weak evidence (README.md, The real matches)')

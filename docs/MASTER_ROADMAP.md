@@ -10,9 +10,9 @@ The user-approved ten-phase development order, and **the one record of how far d
 | Phase 7, step 3 of 9 (choosing) | branch `claude/step3-choosing` | Under way, not merged. Steps 1 ([#79](https://github.com/vitalvightz/cartoon-football-engine/pull/79)) and 2 ([#84](https://github.com/vitalvightz/cartoon-football-engine/pull/84)) are merged and approved |
 | Phase 2, physical tackles, crosses, high balls and blocks | [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59), `fc9cbcc` | Open, not merged; [CI 52286789036](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52286789036) fails |
 | Phase 1, swinging arms and lying legs | branches `physics/arm-spring-trial`, `physics/lying-leg-pose` | Trials, not merged |
-| Phase 7, 20 more real matches, 9 of them kept unseen | branch `data/unseen-matches` | Ready, not merged. The unseen ones have not been opened; step 3 can be the first to use them |
+| Phase 7, 20 more real matches, 9 of them kept unseen | branch `data/unseen-matches` | Up for review. The unseen ones have not been opened; they are for meaningful checkpoints only |
 
-**Order between phases 1 and 2: for the user to confirm.** This page has said Phase 2 comes first, with Phase 1 only where it blocks. Draft [#68](https://github.com/vitalvightz/cartoon-football-engine/pull/68) records a later direction (27 December): Phase 1 first, Phase 2 paused. It was never merged. Phase 3 follows the first complete authoritative match. Do not start a parallel competing roadmap.
+**Priority (user, 28 December 2026): in the physical engine, Phase 1 comes before Phase 2.** Brain development (Phase 7, on the practice pitch) carries on independently and waits for neither. Phase 3 follows the first complete authoritative match. Do not start a parallel competing roadmap.
 
 ### Checkpoints, newest first
 
@@ -62,8 +62,8 @@ Status key: **Complete** = scoped implementation and evidence verified; **Partia
 
 | Phase | Focus | Status / priority |
 |---|---|---|
-| 1 | Physical foundations | Partial; resolve execution blockers |
-| 2 | Continuous physical match execution | In progress; current |
+| 1 | Physical foundations | In progress; first priority in the physical engine |
+| 2 | Continuous physical match execution | Partial; after Phase 1 |
 | 3 | Possession and ground football | Partial; next |
 | 4 | Attacking and defending | Partial; next |
 | 5 | Aerial football and set pieces | Partial; later |

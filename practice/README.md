@@ -82,12 +82,28 @@ python3 -m practice.real OUT/learn                          # or practice.replay
 REAL_OPEN="step 3, commit abc1234" python3 -m practice.real OUT/reserved
 ```
 
-**The rule for `reserved`.** Open it once a step is finished on the other matches, on the code that would be merged, with what you expect written down first. The lock writes each opening into `matches.json`; commit that.
+**The rule for `reserved`.** Only for meaningful checkpoints, never for routine development: open it once a step is finished on the other matches, on the code that would be merged, with what you expect written down first. The lock writes each opening into `matches.json`; commit that.
 Report what comes out, good or bad. If something is then changed because of it, those matches are no longer unseen: move them to `learn` and use `spare` next.
 
-**How far to trust the A-League ones.** They are filmed from the television picture. Only about 63% of player positions were on screen (.53 to .74 by half); the rest are SkillCorner's estimate (`seen` in the files). Replays have no positions and count as not in play.
-So believe what happens near the ball first. Be careful with the length and width of a whole team, and with counts by the hour. On `learn` most numbers land close to the seven, such as men goal side 6.0 against 5.5 and the nearest defender 5.6 m against 5.7.
-But a side without the ball is 30 m long, not 33, and there are 24 forward carries over 10 m, not 29. The league or the filming could cause either. One match differs from the next by more than that for many numbers, so look at the lowest and highest too.
+**Estimated positions are not measurements.** The A-League matches are filmed from the television picture. A man off the screen gets a position SkillCorner worked out, not one anybody saw. `seen` in the files says which is which. On the 7 `learn` matches, in play:
+
+| Outfield players, by distance from the ball | Really tracked | Share of all positions |
+|---|---|---|
+| under 5 m | .96 | .08 |
+| 5 to 10 m | .94 | .11 |
+| 10 to 20 m | .87 | .28 |
+| 20 to 30 m | .63 | .25 |
+| 30 to 45 m | .36 | .23 |
+| over 45 m | .20 | .05 |
+
+All outfield players .67, keepers .19. So:
+
+- **Good evidence:** what happens within about 20 m of the ball.
+- **Weak evidence:** whole-team width and length, the back line, how a side slides, distance run, how far men run on, and counting men goal side. `practice.real` puts `~` before these when such matches are shown. They can raise a question, never settle one or decide whether a step passes. For those, the seven Bundesliga matches, with everyone tracked, count for more.
+- **Never fit how men move or where they stand on estimated positions:** that would copy SkillCorner's guess, not football. Use only men with `seen` true. `real.strays` doesn't look at `seen`, so don't use it on these matches.
+- Tracked isn't perfect either: SkillCorner puts its own naming of players at about 97% right and advises smoothing speeds. Replays have no positions and count as not in play, so be careful with counts by the hour too.
+
+On `learn`, a side without the ball is 30 m long, not 33, and there are 24 forward carries over 10 m, not 29. The league or the filming could cause either. One match can differ from the next by more than that, so look at the lowest and highest too.
 
 The scripts that fitted single numbers were one-off work and would have to be written again.
 

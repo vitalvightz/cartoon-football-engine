@@ -466,6 +466,9 @@ trust them: [practice/README.md](../practice/README.md#the-real-matches). "Fitte
 of the Bundesliga seven is still worth doing, but those three have been looked at in every step, so
 they are not unseen.
 
+In the A-League matches about a third of outfield positions are estimated, not tracked. The two are not equal
+evidence: a limit may rest on them only for what happens within about 20 m of the ball, or on men really tracked.
+
 ## Which way to miss
 
 For a capability, aim at the central value. Small, credible deviations are
