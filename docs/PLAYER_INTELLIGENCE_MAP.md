@@ -70,6 +70,19 @@ What do all eleven do together?
 - [x] 2.7 Just lost it: win it straight back or run back (notes)
 - [x] 2.8 Just won it: counter-attack or keep it
 
+**How far each has got** (28 December 2026, ninth version, practice pitch; evidence in `PLAYER_INTELLIGENCE_2_TEAM.md`):
+
+| | Works | What is missing |
+|---|---|---|
+| 2.1 Shape | partly | Not wide enough with the ball: 41 m, real 46 |
+| 2.2 Moving together | partly | Slides, steady, covers a gap. **Too few men goal side** |
+| 2.3 Starting an attack | **yes** | |
+| 2.4 Moving it up | partly | Rarely switches sides; loses it slightly too often in the middle |
+| 2.5 Breaking them down | partly | Gets into the box as often as real sides, against half as many defenders |
+| 2.6 High, middle, deep | partly | The line moves with the dial, but less than it should |
+| 2.7 Just lost it | partly | Wins it back as often as real sides; the rest run about too much |
+| 2.8 Just won it | **yes** | |
+
 ## 3. Small groups
 Who works with whom?
 - [ ] 3.1 One presses, others cover (notes; start from "What a defender has to see the point of" in 2.2)
@@ -112,7 +125,7 @@ What do I actually know?
 ## 7. Expecting
 What happens next?
 - [ ] 7.1 Where the ball is going (notes)
-- [ ] 7.2 Where players are running (notes)
+- [ ] 7.2 Where players are running (notes). A small part was needed early for layer 2: beaten men run back, and being near a pass isn't cutting it out
 - [ ] 7.3 Who gets there first (notes)
 - [ ] 7.4 Reading a pass, shot or feint before it happens (notes)
 
@@ -137,6 +150,7 @@ How does the choice become a real movement?
 
 ## 10. What makes players different
 Why would two players do different things here?
+<!-- Today's ratings, what each does and what is wrong with it: ATTRIBUTE_AUDIT.md -->
 - [ ] 10.1 Which rating does what, counted once each (notes)
 - [ ] 10.2 Habits and traits
 - [ ] 10.3 Pressure and tiredness (notes)

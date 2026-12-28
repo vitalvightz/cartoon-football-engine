@@ -81,14 +81,14 @@ static inline float having_it(float in_way, float to_goal) { return .0049f+.36f*
 static inline float pace(float d) { return std::min(13.2f, 6.7f+.31f*d); }
 
 void Moment::ways_to(int j, Undo* undo) {
-    if (undo) { for (float* a : {tx, ty, takes, there, his, long_, loft}) undo->keep(a+j*EACH, EACH); for (int q = 0; q < STEPS; q++) for (float* a : {px[q], py[q], when[q]}) undo->keep(a+j*EACH, EACH); undo->keep(gets[j]+GROUND, WAYS-GROUND); }
+    if (undo) { for (float* a : {tx, ty, takes, comes, there, his, long_, loft}) undo->keep(a+j*EACH, EACH); for (int q = 0; q < STEPS; q++) for (float* a : {px[q], py[q], when[q]}) undo->keep(a+j*EACH, EACH); undo->keep(gets[j]+GROUND, WAYS-GROUND); }
     float bx = s.ball_x, by = s.ball_y; bool can = onside[j] = s.x[j] <= line; can = can && j != s.holder && s.x[j] > -50;
     for (int k = 0; k < EACH; k++) {
         int w = j*EACH+k; bool air = k > 1; float d = far(bx, by, s.x[j], s.y[j]), t = .3f+d/pace(d);
         tx[w] = clamp(s.x[j]+s.vx[j]*t*.7f+(k&1)*8, 1, 104); ty[w] = clamp(s.y[j]+s.vy[j]*t*.7f, 1, 67); d = far(bx, by, tx[w], ty[w]);
         on[w] = can && d > 3 && !(air && d < 16); float speed = air ? 17.f : pace(d);
         takes[w] = .15f+d/speed+(air ? .5f : 0); float his_t = soon(s.x[j], s.y[j], s.vx[j], s.vy[j], tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
-        there[w] = std::max(takes[w], his_t); his[w] = likely(takes[w]-his_t); long_[w] = d; loft[w] = air;
+        comes[w] = his_t; there[w] = std::max(takes[w], his_t); his[w] = likely(takes[w]-his_t); long_[w] = d; loft[w] = air;
         for (int q = 0; q < STEPS; q++) {
             float f = air ? 1 : float(q+1)/STEPS; px[q][w] = bx+(tx[w]-bx)*f; py[q][w] = by+(ty[w]-by)*f; when[q][w] = f == 1 ? there[w] : .15f+f*d/speed;
         }
@@ -102,6 +102,12 @@ void Moment::first_there(Undo* undo) {
     for (int j = 0; j < SIDE; j++) for (int w = GROUND; w < WAYS; w++) best[w] = gets[j][w] < best[w] ? gets[j][w] : best[w];
     for (int w = GROUND; w < WAYS; w++) { there[w] = best[w] > takes[w] ? best[w] : takes[w]; his[w] = likely(takes[w]+1-best[w]); }
 }
+// Being able to reach a pass is not cutting it out: it has to be read, and met at speed. Of the opponents with time to get to the ball's path, 11% did with up to .2 s to spare, 19% with
+// .5 s, a third with over 1 s: 1,200 passes along the ground in seven real matches. Fitted to four; on the other three it is off by less than half as much as taking them for nearly sure to (RESULTS.md).
+constexpr float CUTS_OUT = .30f, CLEAR = .12f;
+struct ByWay { float tends[Moment::GROUND], sharp[Moment::GROUND], end[Moment::CARRY]; constexpr ByWay() : tends(), sharp(), end() {      // along the ground to a mate; in the air to one; carried
+    for (int w = 0; w < Moment::GROUND; w++) { bool rolls = w < Moment::CARRY && w%Moment::EACH < 2; tends[w] = rolls ? CUTS_OUT : .95f; sharp[w] = 1/(rolls ? CLEAR : UNSURE); if (w < Moment::CARRY) end[w] = rolls ? .95f : 0; } } };
+constexpr ByWay BY_WAY;
 void Moment::opponent(int i, int from, int to) {
     float x = s.x[SIDE+i], y = s.y[SIDE+i], vx = s.vx[SIDE+i], vy = s.vy[SIDE+i]; float *st = stops[i], *ro = room[i], *be = behind[i], *ho = holds[i];
     float best[WAYS]; for (int w = from; w < to; w++) best[w] = -9; int whole = to; if (to > GROUND) to = GROUND;
@@ -109,8 +115,9 @@ void Moment::opponent(int i, int from, int to) {
         float a = when[q][w]-NOTICE-soon(x, y, vx, vy, px[q][w], py[q][w], ORDINARY.top, ORDINARY.accel); best[w] = a > best[w] ? a : best[w];
     }
     const float sure = 1/std::sqrt(1+s.unsure[SIDE+i]/(UNSURE*UNSURE*RUNS*RUNS));       // the less he knows where that man is, the less he can say about a race with him
-    for (int w = from; w < to; w++) st[w] = 1-.95f*likely(best[w]*sure);
+    for (int w = from; w < to; w++) st[w] = 1-BY_WAY.tends[w]/(1+std::exp(-clamp(best[w]*sure*BY_WAY.sharp[w], -30, 30)));
     to = whole; for (int w = from; w < to; w++) ro[w] = soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
+    const int mates = to < CARRY ? to : CARRY; for (int w = from; w < mates; w++) st[w] *= 1-BY_WAY.end[w]/(1+std::exp(-clamp((comes[w]-NOTICE-ro[w])*sure/UNSURE, -30, 30)));      // and a ball into space is a race: whoever gets there first
     if (i) for (int w = from; w < to; w++) be[w] = spare(x, y, tx[w], ty[w], LONG, 1), ho[w] = in_front(x, y, vx, vy, tx[w], ty[w], LONG, w == HERE ? 0 : there[w]);
     else for (int w = from; w < to; w++) be[w] = -99, ho[w] = 0;
 }
@@ -120,7 +127,7 @@ void Moment::covers(int i, int from, int to) {
 }
 
 void Moment::imagine(const Scene& scene, const Taste& t, float skill) {
-    s = scene; taste = t; passing = skill; for (float& q : since) q = s.since; float bx = s.ball_x, by = s.ball_y;
+    s = scene; taste = t; passing = skill; for (int i = 0; i < ALL; i++) since[i] = i < SIDE ? s.since : 0; float bx = s.ball_x, by = s.ball_y;
     for (int w = GROUND; w < WAYS; w++) {
         int k = w-GROUND; tx[w] = 5.8f+11.67f*(k/5); ty[w] = 6.8f+13.6f*(k%5); on[w] = k < 45 && s.holder >= 0; if (k >= 45) tx[w] = bx, ty[w] = by;
         long_[w] = loft[w] = 0; float d = far(bx, by, tx[w], ty[w]); takes[w] = .3f+d/pace(d);
