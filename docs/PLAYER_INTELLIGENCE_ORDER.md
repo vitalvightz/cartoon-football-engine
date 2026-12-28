@@ -72,9 +72,9 @@ A tick on the map means the design is agreed. This is about whether it **works**
 | | Pieces | Which |
 |---|---|---|
 | **Good enough to build on** | 7 | 6.1, 6.2, 6.3, 11.2, 11.3, 12.1, 12.2 |
-| **Built, partly checked** | 22 | 1.1, 1.2, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 3.1, 3.2, 3.5, 7.1, 7.2, 7.3, 8.1, 8.2, 8.3, 8.5, 9.1, 10.1 |
-| **Early version, not checked by itself** | 11 | 1.6, 3.4, 4.1, 6.4, 8.4, 8.6, 8.7, 9.2, 9.3, 10.3, 12.3 |
-| **Designed or noted, not built** | 6 | 1.3, 1.4, 1.5, 3.7, 7.4, 12.4 |
+| **Built, partly checked** | 25 | 1.1, 1.2, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 3.1, 3.2, 3.4, 3.5, 3.7, 7.1, 7.2, 7.3, 8.1, 8.2, 8.3, 8.5, 9.1, 10.1, 11.1 |
+| **Early version, not checked by itself** | 10 | 1.6, 4.1, 6.4, 8.4, 8.6, 8.7, 9.2, 9.3, 10.3, 12.3 |
+| **Designed or noted, not built** | 5 | 1.3, 1.4, 1.5, 7.4, 12.4 |
 | **Not started** | 20 | 3.3, 3.6, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 5.1, 5.2, 5.3, 5.4, 5.5, 9.4, 10.2, 10.4, 10.5, 11.4 |
 
 "Good enough to build on" is not "proven right". Nobody has measured how well real footballers know where everyone is, so how much ours take in (6.1) rests on a guess. More work can't fix that without new data.
@@ -320,7 +320,7 @@ All but the first were read as abstracts only.
 | ~~In our own matches nobody closes down~~ | 10.1 m, real 5.7. **7.0 m with short options, below** | Attackers without the ball: 3.5, 8.3 |
 | Runs too much and in bursts | up to 15% faster than the real man; over 20 km/h .27 of the time, real .11 | Tiredness, step 8 |
 | Tackles come off too seldom | 13 won, 15 beaten; real 26 and 13 | 9.2, with the game's own contact |
-| The back line, staying back; the teamwork rating | not worked on yet. On 28 December the user chose to finish short options and marking (both done, below) and these two before step 5 | 3.4, 3.7, 10.1 |
+| The back line, staying back; the teamwork rating | the first two are checked below; the rating is not worked on yet | 3.4, 3.7, 10.1 |
 | Passing a runner on | not worked on | 3.3, step 6 |
 
 ## Step 4, continued: short options for the man on the ball (3.5)
@@ -397,6 +397,37 @@ So in his head their men now have to be looked after as places are: by whoever i
 | **Too few men goal side in our own matches** | 3.5, real 5.5. Against real attackers 6.5, real 6.8 | 3.4, 3.7, next |
 | The nearest man to the ball isn't goal side, nobody in front of it | .62, real .78; .24, real .36 | 3.4, 3.7, then 8.4 again |
 | Our attackers don't shake off a marker | mates he could play it to 1.28, real 1.5; 2.1 s on the ball, real 1.6 | 3.6, 7.4. Not by marking more loosely: against real attackers it is right |
+
+## Step 4, continued: the back line and staying back (3.4, 3.7)
+
+Checks L1 to L6 in `TESTING_STANDARD.md`: L1, L2 and L4 pass, L3, L5 (by .3 m at one of five times) and L6 fail. **The brain was not changed.** Both behaviours are already there without being told: the line drops 2.9 m in a second when the ball comes (real 3.2), steps up when it goes away, and as many men stay with their two highest attackers as in real sides (3.8 to 4.2, real 3.7 to 3.8).
+
+**Why too few men are goal side in our own matches (3.5, real 5.5).** Not because defenders stand wrong:
+
+| Asked | Real | Ours |
+|---|---|---|
+| Middle of the side 1.5 to 3.5 s after the ball comes within 48 m, m from goal | 39.9 | 40.0 |
+| Where the ball is by then, m out | 34.2 | 30.5 |
+| How far the ball gets in 3 s when an attack is 30 to 45 m out, m | 5.8 | 11.3 |
+| The ball 3 s after winning it 15 to 45 m from our goal, m further up | 6.3 | **-.7** |
+| Men behind the ball when it is lost there | 6.0 | **2.7** |
+| Of all the time they attack 20 to 45 m out, won within 45 m of our goal | .43 | .57 |
+
+**The man on the ball goes back with it from deep while his side goes forward, and loses it with seven men in front of it.** That is the old limitation "doesn't run into open ground from the back" (8.2, 2.3), and it is what the numbers point to; it is proven only when that is mended and more men are back. The other suspect is his long ball to a marked striker: .40 a minute, real .26, and it comes off .47 of the time, real .33 (only 40 of ours).
+
+**Tried and dropped** (none are in the code), against real attackers, where the nearest man to the ball is goal side .64, real .79:
+
+| Tried | What came of it |
+|---|---|
+| The man on the ball has to be looked after like the others | .64 |
+| He can think of facing the man a pass is going to while it is on its way | .62 to .64 |
+| Leaving his place costs less, or nothing if he will soon be holding him up | .63 to .65, and the side comes apart |
+| No place behind his mates' line is worth guarding (they would be offside) | the hanging man goes (.09), but the line stands 2 m too high and own matches get worse (2.9 men goal side) |
+| **Only to find out:** the nearest man in front made to go and face him | somebody in front .36, real .39, but still .63 goal side and 3.4 men back. So pressing isn't what is missing |
+
+**A wrong belief found, not mended:** more than 35 m from goal he thinks beating a man hardly helps (4% for the first). Real attacks from there reach the box .16 to .28 of the time with all ten in the way and .33 to .39 with one beaten; a fifth more for each man fits best, also in the three matches kept aside (log loss .486, was .495 by distance alone). By itself it makes our matches faster still, so it belongs with the forward play from deep, not here.
+
+His judgement of holding a man up is right: over 5,900 real moments no other setting tells better how far the ball comes on.
 
 ## Research behind it
 
