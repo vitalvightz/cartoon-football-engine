@@ -235,6 +235,10 @@ These are per-query costs, not match runtimes.
 
 ### Propulsive landing force
 
+**Withdrawn before merge.** The cap described here is not in the code. See
+[Withdrawal of the landing force cap](#withdrawal-of-the-landing-force-cap).
+Figures recorded after this point in this report were measured with it in.
+
 In the 1.95 m, 90 kg, strength/pace/acceleration 90 comparison (draw `b`),
 the quick-stepper reached the full one-leg vertical budget for 15 ticks
 in the first 1.5 s. At 1.0 s its hips were about 10 cm lower than the
@@ -844,3 +848,25 @@ This is the measurement harness cost on the recovered instance,
 without a physical simulation change. The revised measurements and
 the failed coordination probes are saved with the existing results.
 Phase 1A remains open at coordinated support and recovery.
+
+## Withdrawal of the landing force cap
+
+The cap limited the whole leg force whenever a player pushed along its travel,
+in shoves and collisions as well as sprinting. Merged with `Mainn` at `2cc7e82`,
+five contact checks that pass on `Mainn` failed: fall and get-up continuity,
+swinging-thigh penetration, the stronger player's sustained push, head-on crash
+momentum and trunk penetration. Reverting each physics change on its own traced
+all five to the cap. Limiting it to the running share of the force did not
+remove them and lost the sprint gain, so the cap was removed.
+
+| 1,980 native setups, variable grip | With cap | Without cap |
+|---|---:|---:|
+| Matched-gait 20 m spread, median / max (s) | .038 / .084 | .047 / .191 |
+| Matched-gait 40 m spread, median / max (s) | .044 / .114 | .059 / .209 |
+| Median 20 m / 40 m time (s) | 3.781 / 6.267 | 3.781 / 6.267 |
+| Falls | 0 | 0 |
+
+B1, B2 and B3 are the same with and without it: 1.169 s, 1.785 / 2.982 s and
+4.709 m/s². The wide spread for a tall, strong quick stepper is open again. A
+replacement needs to reserve forward force without taking support away from a
+player in contact.
