@@ -178,6 +178,19 @@ struct Placing {
 
 }
 
+static V3 turned_up(V3 bone, double least, V2 out)       // a bone from its joint, its far end no lower than ``least``
+{
+    if (bone.z >= least) return bone;
+    const double length = size(bone), z = std::min(least, .999*length); const V2 way = flat(bone)+(z-bone.z)*out;
+    return raised((std::sqrt(square(length)-z*z)/std::max(1e-9, size(way)))*way, z);
+}
+
+Joints laid_flat(const Joints &arm, double elbow, double wrist, V2 out)
+{
+    const V3 upper = turned_up(arm.elbow-arm.shoulder, elbow-arm.shoulder.z, out), at = arm.shoulder+upper;
+    return {arm.shoulder, at, at+turned_up(arm.wrist-arm.elbow, wrist-at.z, out)};
+}
+
 Joints place_arm(const Upper &u, Side side, double height, V2 forward, const Swing *swing, const Reaching &reaching, V3 &aside)
 {
     const Placing arm(u, side, height, forward);

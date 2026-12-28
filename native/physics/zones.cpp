@@ -339,7 +339,8 @@ double rests(const Bar &bone, int end) { return bone.radius == STUD_TIP ? -FAR :
 struct Asking { bool turned; Falling *wanted = nullptr; V3 *aside = nullptr; };
 Solid solid(const Posed &b, Asking ask);
 
-double clear_of_turf(const Posed &b, Solid &s, double hip, bool turn)       // the lift that takes a body out of the ground, once turned as its dive has it
+// The lift that takes a body out of the ground, once turned as its dive has it. The arms of a fallen one give way instead of lifting it.
+double clear_of_turf(const Posed &b, Solid &s, double hip, bool turn)
 {
     double ground = -FAR; const V3 centre = raised(b.p.at, hip);
     each_bone(s, [&](Bar &bone, bool leg, double) {
@@ -347,7 +348,8 @@ double clear_of_turf(const Posed &b, Solid &s, double hip, bool turn)       // t
             V3 &at = end ? bone.other : bone.one;
             V3 v = at-centre; v = b.p.dive.slide() && !leg ? b.slid(v) : b.rotated(v, b.p.time);
             if (turn) at = centre+v;
-            ground = std::max(ground, rests(bone, end)-hip-v.z);
+            const bool arm = &bone >= &s.side[LEFT].boot[0] && !leg && &bone < &s.trunk[0];
+            if (!arm || !b.p.dive.falls) ground = std::max(ground, rests(bone, end)-hip-v.z);
         }
     });
     return ground;
@@ -434,6 +436,12 @@ Solid solid(const Posed &b, Asking ask)
         const double falls = d.falls ? fall_shift(b, out) : 0, flies = d.falls || d.slide() ? 0 : grounded_shift(b), ground = clear_of_turf(b, out, b.hip_centre(), true);
         const V3 up = {0, 0, std::max(ground, d.falls ? falls : d.slide() ? lies_at(b, ground) : flies)};
         each_bone(out, [&](Bar &bone, bool, double) { bone.one = bone.one+up; bone.other = bone.other+up; });
+        if (d.falls) for (Side side : {LEFT, RIGHT}) {
+            Half &half = out.side[side]; const auto way = [&](V3 v) { return flat(b.rotated(v, p.time)); };
+            const V2 lies = 2*way(raised(-sign(side)*b.right+.5*b.forward, -.3));      // out, a little in front and down its side
+            const Joints arm = laid_flat(joints(out, side), std::max(rests(half.upper, 1), rests(half.fore, 0)), std::max(rests(half.fore, 1), half.hand.radius), lies);
+            half.upper.other = half.fore.one = arm.elbow; half.fore.other = half.hand.one = half.hand.other = arm.wrist;
+        }
     }
     if (ask.turned) each_bone(out, [&](Bar &bone, bool, double share) {      // hips stay, the belly goes half as far as the chest and the head further
         const V3 by = raised(share*p.bent, 0); bone.one = bone.one+by; bone.other = bone.other+by;

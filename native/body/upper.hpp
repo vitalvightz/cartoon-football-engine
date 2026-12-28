@@ -22,6 +22,9 @@ struct Reaching { V3 to; double share, bar; V3 elbow, wrist; };     // NaN share
 // An arm from its swing (or, without, to the layout's hand), then its share of the way to a reach, then as far ``aside`` as something pushed its hand
 // and its joints let it, which is what comes back there.
 Joints place_arm(const Upper &u, Side side, double height, V2 forward, const Swing *swing, const Reaching &reaching, V3 &aside);
+// An arm the turf is in the way of, turned up at the shoulder and then at the elbow until each rests this high: it gives way under a body
+// and does not prop it up. ``out``: the way it is laid, the more so the further it is turned.
+Joints laid_flat(const Joints &arm, double elbow, double wrist, V2 out);
 
 struct Frame { V3 along, back, thumb; };                // along a forearm, the way the back of its hand faces, the thumb's way
 V3 in_front(V3 point, Side side);                       // a hand's place from its shoulder brought round to where arms go
