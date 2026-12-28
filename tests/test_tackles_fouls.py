@@ -184,3 +184,69 @@ class DirtinessTests(unittest.TestCase):
             self.assertNotIn('dirt',source(judge))
         for body in (movement,physics): self.assertNotIn('dirtiness',source(body))
         self.assertTrue(discipline.sees('shirt pull',1.,.6)); self.assertFalse(discipline.sees('shirt pull',1.,.8))
+
+
+class Law12FactsTests(unittest.TestCase):
+    def test_foul_restart_uses_offence_location_and_type(self):
+        from discipline import law12_decision as decide
+        for team, own_line in ((0,0.),(1,105.)):
+            way=1 if team==0 else -1
+            box=(own_line+way*16.5,34.)  # penalty-area line belongs to the area
+            outside=(own_line+way*16.51,34.)
+            with self.subTest(team=team):
+                for point, restart in ((box,'penalty'),(outside,'direct_free_kick')):
+                    for severity,card in (('careless',None),('reckless','yellow'),('excessive','red')):
+                        self.assertEqual(decide(team,point,'direct_foul',severity=severity),dict(restart=(restart,1-team),card=card))
+                self.assertEqual(decide(team,box,'indirect_foul')['restart'],('indirect_free_kick',1-team))
+                self.assertEqual(decide(team,box,'keeper_handling')['restart'],('indirect_free_kick',1-team))
+                self.assertEqual(decide(team,box,'keeper_time'),dict(restart=('corner',1-team),card=None))
+                self.assertEqual(decide(team,box,'direct_foul',severity='excessive',ball_in_play=False),dict(restart=None,card='red'))
+
+    def test_handball_and_keeper_restrictions_from_evidence(self):
+        from discipline import handball_offence as hand, keeper_illegal_handling as keeper
+        self.assertFalse(hand())   # contact alone (including a teammate's accidental contact)
+        self.assertTrue(hand(deliberate=True))
+        self.assertTrue(hand(unjustified_enlargement=True))
+        self.assertTrue(hand(scorer_direct_or_immediate=True))
+        self.assertFalse(keeper())
+        self.assertTrue(keeper(teammate_kick=True))
+        self.assertTrue(keeper(direct_teammate_throw=True))
+        self.assertFalse(keeper(teammate_kick=True,attempted_clearance=True))
+        self.assertTrue(keeper(released_without_other_touch=True,attempted_clearance=True))
+
+    def test_dogso_spa_penalty_and_advantage_sanctions(self):
+        from discipline import law12_decision as decide
+        box=(95.,34.); outside=(80.,34.)
+        def card(p,kind='direct_foul',**facts): return decide(1,p,kind,**facts)['card']
+        self.assertEqual(card(outside,opportunity='dogso',challenge_for_ball=True),'red')
+        self.assertEqual(card(box,opportunity='dogso',challenge_for_ball=True),'yellow')
+        self.assertEqual(card(box,opportunity='dogso',challenge_for_ball=False),'red')
+        self.assertEqual(card(box,'deliberate_handball',opportunity='dogso'),'red')
+        self.assertEqual(card(box,'non_deliberate_handball',opportunity='dogso'),'yellow')
+        self.assertEqual(card(outside,'non_deliberate_handball',opportunity='dogso'),'red')
+        self.assertIsNone(card(box,opportunity='spa',challenge_for_ball=True))
+        self.assertEqual(card(box,opportunity='spa',challenge_for_ball=False),'yellow')
+        self.assertIsNone(card(box,'non_deliberate_handball',opportunity='spa'))
+        self.assertEqual(card(outside,opportunity='dogso',advantage=True),'yellow')
+        self.assertIsNone(card(outside,opportunity='dogso',advantage=True,goal_scored=True))
+        self.assertEqual(card(outside,opportunity='dogso',advantage=True,goal_scored=True,severity='reckless'),'yellow')
+        self.assertEqual(card(outside,opportunity='dogso',advantage=True,goal_scored=True,severity='excessive'),'red')
+        self.assertIsNone(card(outside,opportunity='spa',advantage=True))
+        self.assertEqual(decide(1,box,'direct_foul',advantage=True)['restart'],None)
+        self.assertEqual(decide(1,box,'direct_foul',advantage=False)['restart'],('penalty',0))
+
+    def test_existing_caution_dismissal_and_minimum_roster(self):
+        from discipline import caution_player, dismiss, minimum_players_met
+        players={k:dict(name=k,ban=0,yellows=0) for k in ('a','b')}
+        stats={k:dict(yellow=0,second_yellow=0,red=0,straight_red=0) for k in players}
+        line=[['a'],['b']]; events=[]; sides=['home','away']
+        self.assertFalse(caution_player(stats,players.get,events,1,sides,line,'a',0,'reckless'))
+        self.assertTrue(caution_player(stats,players.get,events,2,sides,line,'a',0,'reckless'))
+        self.assertEqual((stats['a']['yellow'],stats['a']['red'],stats['a']['second_yellow']),(2,1,1))
+        self.assertNotIn('a',line[0])
+        dismiss(stats,players.get,events,3,sides,line,'b',1,'serious foul play')
+        self.assertEqual((stats['b']['straight_red'],stats['b']['red']),(1,1))
+        self.assertNotIn('b',line[1])
+        self.assertTrue(minimum_players_met((7,11)))
+        self.assertFalse(minimum_players_met((6,11)))
+        self.assertTrue(minimum_players_met((6,11),temporarily_excused=(1,0)))

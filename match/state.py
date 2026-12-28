@@ -6,6 +6,7 @@ Within one:   Chain, Shot, BoundedRun, handed from step to step
 
 Those made afresh each time have no defaults, so reading a value that no step
 has set yet is an error, never something left over from an earlier attack."""
+import math
 import random
 from collections import Counter
 from dataclasses import dataclass
@@ -48,6 +49,69 @@ class Record:
         self.sequence_lengths=[]
         # The managers read these two back to diagnose what goes wrong.
         self.recent_shots=[[],[]]; self.turnovers=[[],[]]
+
+
+def keeper_time_expired(control_at, now):
+    """Law 12: more than eight seconds since actual hand/arm control began."""
+    return now>control_at+8.
+
+
+def restart_countdown_expired(signal_at, now, *, taking=False):
+    """2026/27 deliberate-delay countdown, after the referee's warning.
+
+    Taking a throw-in/goal kick already in progress at expiry is not penalised.
+    This timer does not decide that a delayed restart warranted a warning.
+    """
+    return not taking and now>=signal_at+5.
+
+
+class HalfTiming:
+    """Law 7 accounting over the match's existing clock, not a second clock.
+
+    The caller records observed time lost to eligible causes (injuries, team
+    changes, disciplinary action, celebrations, reviews, deliberate delay,
+    etc.). Ordinary time with the ball out is not automatically all added on.
+    Referee judgement of eligibility and the live match wiring are separate.
+    Times are absolute seconds on the same clock; a new half has a new ledger.
+    """
+    def __init__(self,start,seconds=45*60):
+        if not math.isfinite(start) or not math.isfinite(seconds) or start<0 or seconds<=0:
+            raise ValueError('Invalid half timing')
+        self.start=start
+        self.regulation_end=start+seconds
+        self.losses=[]
+        self.announced=0.
+
+    def record_loss(self,start,end,reason):
+        if not math.isfinite(start) or not math.isfinite(end) or start<self.start or end<start or not reason:
+            raise ValueError('Invalid lost-time interval')
+        self.losses.append((start,end,reason))
+
+    def lost_between(self,start,end):
+        """Union of elapsed intervals: simultaneous causes count only once."""
+        end=max(start,end)
+        spans=sorted((max(start,a),min(end,b)) for a,b,_ in self.losses if a<end and b>start)
+        total=0.
+        covered=start
+        for a,b in spans:
+            total+=max(0.,b-max(a,covered))
+            covered=max(covered,b)
+        return total
+
+    def announce(self,minimum_seconds):
+        if not math.isfinite(minimum_seconds) or minimum_seconds<self.announced:
+            raise ValueError('Announced additional time cannot decrease')
+        self.announced=minimum_seconds
+
+    def deadline(self,now):
+        """No compensation between halves; losses during added time extend it."""
+        regular=self.lost_between(self.start,min(now,self.regulation_end))
+        extra=self.lost_between(self.regulation_end,now)
+        return self.regulation_end+max(regular,self.announced)+extra
+
+    def finished(self,now,*,penalty_pending=False):
+        # A penalty due before the end, including a retake, must be completed.
+        return not penalty_pending and now>=self.regulation_end and now+1e-9>=self.deadline(now)
 
 
 class Shadow:
