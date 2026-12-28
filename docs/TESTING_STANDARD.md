@@ -789,7 +789,7 @@ O4 and O5 were already about right by standing still in space, so they only guar
 | O9 defending: nearest; second; goal side; within 5 m; length | 5.5; 10.2; 6.8; .75; 33.0 | 5.7; 9.5; 6.5; .92; 30.0 | **5.5; 9.4; 6.5; .94; 30.5** | passes, .94 only just (limit .95; on the building half it is .97, over it). D2 and D3 fail as before (.60, .24), D8 too (6.2 m) |
 | O10 cost, 40 minutes of play | | 96.6% | **105.8%** | passes |
 
-**A fault these checks missed.** In this version men stood on the ball for up to 100 s, about 1,100 s in 90 minutes; found by watching, after the merge. The measures of our own matches leave out a ball that lies still, so O4 to O7 describe only the rest of the play. Mended with marking, below, where O4 to O7 are measured again. `GetsOnWithIt` now watches for it: real men stand on it over 4 s 2.7 times in 90 minutes of play, ours .9.
+**A fault these checks missed.** In this version men stood on the ball for up to 100 s, about 1,100 s in 90 minutes; found by watching, after the merge. The measures of our own matches leave out a ball that lies still, so O4 to O7 describe only the rest of the play. Mended with marking, below, where O4 to O7 are measured again. The test `GetsOnWithIt` now fails if anybody stands on it for 10 s. How often it happens was counted separately, over 90 minutes: over 4 s, real men 2.7 times, ours .9.
 
 O1 to O3 hardly tell step 4 from now: among 21 real men a mate already stood about right. The gain is in our own matches, where they move and the ball goes forward.
 

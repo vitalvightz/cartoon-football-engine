@@ -167,7 +167,7 @@ def _both(i,q): o=defend(q,7+i); return _closing(q,q[0]),_closing(q,o),_marking(
 def show_closing(folder):
     """D1 to D8 and M1 to M3 of docs/TESTING_STANDARD.md, on every second attack and on the others."""
     K=attacks(folder); T=[]; M=[]
-    for k in (0,1): Z=lab.many([(_both,i,q) for i,q in enumerate(K[k::2])]); T+=[np.nanmean(np.array([x for z in Z for x in z[s]],float),0) for s in (0,1)]; M+=[np.array([x for z in Z for x in z[s]],float) for s in (2,3)]
+    for k in (0,1): Z=lab.many([(_both,i,q) for i,q in enumerate(K[k::2])]); T+=[np.nanmean(np.array([x for z in Z for x in z[s]],float),0) for s in (0,1)]; M+=[np.array([x for z in Z for x in z[s]],float).reshape(-1,12) for s in (2,3)]
     print(f'{"":42}{"real":>8}{"ours":>8}{"real":>10}{"ours":>8}  (the last two: kept aside)'); [print(f'{n:42}{T[0][j]:8.2f}{T[1][j]:8.2f}{T[2][j]:10.2f}{T[3][j]:8.2f}') for j,n in enumerate(CLOSING)]
     for lo,hi in ((0,25),(25,50),(50,80)):
         B=[r[(r[:,0]>=lo)&(r[:,0]<hi)] for r in M]

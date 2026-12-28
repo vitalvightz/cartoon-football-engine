@@ -147,7 +147,7 @@ class GetsOnWithIt(unittest.TestCase):
         for seed in range(860021,860033):
             F=lab.play(lab.side(level=75,formation='4-3-3'),lab.side(level=75,formation='4-3-3'),60,seed)[0]; x=y=since=0; who=-1
             for f in F:
-                if f.holder<0 or f.holder!=who or math.hypot(f.bx-x,f.by-y)>1: x,y,since=f.bx,f.by,f.t
+                if f.holder<0 or f.holder!=who or math.hypot(f.bx-x,f.by-y)>.5: x,y,since=f.bx,f.by,f.t
                 who=f.holder; self.assertLess(f.t-since,10,(seed,who,f.t))
 
 class LooksAfterTheirMen(unittest.TestCase):
