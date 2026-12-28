@@ -28,7 +28,7 @@ int meeting(const Rod &a, const Rod &b, double margin, Meets out[5])
 Press::Press(int many, Player *players, const Player *before, const Limits *limits, const double *who, const double *rank, const double *heedless, double time, double dt, V3 ball, const double *grips)
     : many(many), players(players), before(before), limits(limits), who(who), rank(rank), heedless(heedless), time(time), dt(dt), ball(ball), grips(grips),
       now(many), was(many), posed(many), parts(many), pushes(many), caught(many), near(many), awaited(many), ready(many), bent(many), turned(many),
-      awaits(many), sets(many), turns(many), known(many*many) {}
+      awaits(many), sets(many), turns(many), bears(many), known(many*many) {}
 
 int Press::find(double number) const { for (int i = 0; i < many; i++) if (who[i] == number) return i; return -1; }
 void Press::notice(int one, int other) { if (!known[one*many+other]) { known[one*many+other] = true; noticed.push_back({one, other}); } }
@@ -417,11 +417,11 @@ void yield_ground(Press &press)
     }
     rub(press, speeds, middles);
     for (int i = 0; i < many; i++) {
-        // The one underneath gets up when the other is off.
-        Dive &d = press.players[i].dive;
-        if (!d.given() || !d.falls || press.time >= d.rising_at()) continue;
-        for (int k : press.near[i]) if (const Dive &over = press.players[k].dive; over.given() && over.falls && over.over > CAUGHT && (d.launched_at < over.launched_at || (d.launched_at == over.launched_at && press.rank[i] < press.rank[k]))) {
-            d.recovery += press.dt; break;
+        // The one underneath, fallen or from a slide, gets up when the other is off. Caught half up it sinks back, as fast as it rose. Pinned, it
+        // rolls on no further for show.
+        if (Dive &d = press.players[i].dive; press.bears[i] && d.given() && (d.falls || d.slide())) {
+            d.recovery += press.dt*(press.time < (d.falls ? d.rising_at() : d.ready_at()-d.rising()) ? 1 : 2);
+            if (d.falls) d.acts = 0;
         }
     }
 }
