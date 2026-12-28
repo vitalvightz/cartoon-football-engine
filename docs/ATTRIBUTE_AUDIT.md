@@ -55,6 +55,8 @@ Practice-pitch numbers are evidence about the pitch, not the finished game. The 
 | **Tackling** (`defend`) | How exactly he times it | **Nothing** | **Ineffective** | 8.4, the full body |
 | **Keeping** | Reach, and holding on | .42 go in at 5, .37 at 95 | **Too weak** | 4.1; the keeper is a stand-in |
 
+**After step 3** decisions, passing, finishing, positioning, off the ball, work rate and teamwork were looked at again, each by its own job: `TESTING_STANDARD.md`, "Choosing for himself".
+
 **After step 1.** Same method but only 48 matches, so nothing small can be seen. One side at 95, the other at 35; before is the tenth version on the same seeds:
 
 | Rating | Shots a minute, before | Shots a minute, now | |

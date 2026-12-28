@@ -1,6 +1,18 @@
 # Layer 2 on the practice pitch: results
 
-## Twelfth version (newest): what he expects, and what he risks
+## Thirteenth version (newest): choosing for himself
+
+28 December 2026. Step 3 of the order. What changed and why, and what it hands on, is in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 3"; every check is in `docs/TESTING_STANDARD.md`, C1 to C12.
+
+**In short:** he **chooses much more like a real player**: put in a real passer's shoes, his first pick is the real one .40 of the time (.19 before). Among real men he runs like one. **The whole game got slower**, because nobody closes the ball down: step 4.
+
+Whole teams, 120 runs each, same seeds: distance from real **.408** (twelfth .340). For information; the user judges this step by choosing.
+**Worse:** seconds on the ball 3.02 (1.83, real 1.62), nearest defender 10.3 m (8.1, real 5.7), 9.5 km a man (14.8, real 13.4), balls behind the defence 8.3 (14.0, real 15.9).
+**Better:** goals 6.0 (13.6, real 2.1), beaten 29 (49, real 13), men goal side 4.5 (3.8, real 5.5), shots 28 (42, real 20).
+
+**The 19 questions:** 7 in the real range, 1 near, 11 outside. **Time:** 103% of the tenth version.
+
+## Twelfth version: what he expects, and what he risks
 
 28 December 2026. Step 2 of the order. What changed, and why, is one table in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 2"; every check is in `docs/TESTING_STANDARD.md`, E1 to E6 and R1 to R17.
 

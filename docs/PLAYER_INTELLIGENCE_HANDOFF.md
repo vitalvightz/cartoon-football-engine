@@ -17,7 +17,7 @@ player brain map https://claude.ai/artifact/Dja3GqopCcvnS24Y1JbjBr. Update the f
 
 ## First: the order
 
-The order of work is now the nine steps in `PLAYER_INTELLIGENCE_ORDER.md`, agreed by the user on 28 December, with their conditions at the top. **Steps 1 and 2 are approved. Working on step 3, choosing, on branch `claude/step3-choosing`:** its checks are C1 on in `TESTING_STANDARD.md`. What is still open after it, by piece, is in the step 2 part of that page. Step 3 is choosing.
+The order of work is now the nine steps in `PLAYER_INTELLIGENCE_ORDER.md`, agreed by the user on 28 December, with their conditions at the top. **Steps 1 and 2 are approved. Step 3, choosing, is built on branch `claude/step3-choosing` and waits for the user's yes.** Its checks are C1 to C12 in `TESTING_STANDARD.md`; what it hands on is in the step 3 part of that page. **Ask before step 4** (defending: 8.4 with 3.1).
 
 ## Next: the ball is lost too near home
 

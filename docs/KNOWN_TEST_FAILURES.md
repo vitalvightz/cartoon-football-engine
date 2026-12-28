@@ -5,6 +5,8 @@ Kept apart from the brain's work, so old failures can't hide new ones. **None of
 **Counted 28 December 2026** from the `unit-tests` job on `Mainn` (`2cc7e82`): 598 tests run, 39 failures and 17 errors = **56**, in 45 different tests (one test can fail in several cases). PR #77 has exactly the same 56.
 Eight more are "expected failures"; those are explained in `TESTING_STANDARD.md`, "Open failures".
 
+**Now 9, not 56** (seen 28 December 2026, later the same day, in a `unit-tests` job on `Mainn`; the table below is still the older list). They are in `test_contacts` (6), `test_gait` (2) and `test_touches`; none is the practice pitch's. The table should be made again from a fresh run.
+
 **The rule:** a branch of ours may not add to this list. Check with
 `python3 -m tools.checks.test_report` (`run` writes a report, `compare` sets two side by side), or read the job's log. When one is mended, strike it here with the commit.
 

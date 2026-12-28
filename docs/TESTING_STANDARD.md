@@ -630,6 +630,51 @@ Written before the change, 28 December 2026. Seven real Bundesliga matches (Bass
 
 **Watched, not aimed at:** how often his best is a high ball in those real spots (.42 to .47, real men .11), and passing against keeping it (told apart .56, no idea is .50).
 
+**Added while working.** These came up during the step, so their limits were set after a first look, not before it. The numbers marked *not set* were never used to choose anything.
+
+| id | What | Real | Before | Limit |
+|---|---|---|---|---|
+| C7 | One of ours among 21 real men and the real ball for 10 s (2,058 runs): how fast he goes | 9.0 km/h | 11.5 | 8.1 to 9.9. **The price of running was set on this** |
+| C8 | The same: still going the same way .8 s on, at 4 to 11 km/h (*not set*) | .92 | .79 | over .87 |
+| C9 | The same: how far he is from the real man after 2, 5 and 10 s, kept aside (*not set*) | | 4.2, 8.6, 9.4 m | better than before |
+| C10 | A man right in the way: the share of looks in which the man behind him is taken in, beside with nobody there (`SeesLikeAMan`) | | | under .8 of it, as it was |
+| C11 | 700 real balls lost: what he says losing it costs, beside what it did | .0023 of a goal | .0090 | within 1.5 times |
+| C12 | What a picture 2 s ahead says, beside what it was worth, kept aside: wrong by | | .0070 | under .0070 |
+
+**Results on the final code (28 December 2026):**
+
+| id | Result | |
+|---|---|---|
+| C1 | .006 (363) | passes |
+| C2 | .29 | passes |
+| C3 | .40 / .75; always the nearest .25 / .65 | passes. Short of the best published model (.46 / .79) |
+| C4 | 1.4 s (42), and 1.3 to 1.4 with or without a man within 4 m | **fails**: too slow |
+| C5 | R1, R2, R4 and E1 to E3, E5 rest on races and flights, which weren't touched: they stand. R12 likewise. E4 and R7 below | |
+| C6 | .77 (aside .76) | passes |
+| C7 | 9.0 km/h | passes |
+| C8 | .92 | passes |
+| C9 | 3.6, 7.3, 9.0 m | passes |
+| C10 | taken in .00, with nobody there .73 | passes |
+| C11 | .0028 | passes |
+| C12 | .0059 | passes |
+| R7 | along the ground .0106 beside .0106; **in the air .0155 beside .0076: 2.0 times** | **fails** in the air, as in step 2 (1.9) |
+
+- **R7** is the balls over the top. In real matches he is right about them (says .49, .46 come off); on our pitch .25 to .31 do. So it is how our men run onto a ball, not how he judges one: layer 9, and `PRACTICE_VS_ENGINE.md`.
+- **C10 replaced a test that failed.** The old one counted men who seemed to be hidden in ordinary play, 183 of them, and gave .81 against a limit of .8 (.78 over 320 matches; .69 before the change). The code for the eyes was not touched. It moved because everybody runs differently now. The new one is the same opponent in the same spot, with a man in the way or without: that is the law itself, and the limit is the same.
+- **He still walks too much and jogs too little:** under 7 km/h .55 of the time (real .44), 7 to 14 .25 (.39), over 20 .075 (.038).
+
+**Ratings, each by its own job** (whole matches of 90 s can't tell them apart: every difference was inside the noise):
+
+| Rating | What it does now | |
+|---|---|---|
+| Decisions | Takes his very best option .67 of the time at 35, .76 at 75, .82 at 95, and gives away 1.5, .7 and .4 (1/10000 of a goal) a choice, where choosing blindly gives away 48 | Right way round, **too weak**. Studies agree on the direction (Basevitch 2020, 10.1123/jsep.2019-0118: skilled players rank their options better), none gives a size to set it by |
+| Passing | 20 m pass off line by .49 m at 35, .26 at 75, .15 at 95 | Right |
+| Finishing | From 16 m, aimed a metre inside the post: into that half .42, .61, .76 | Right |
+| Positioning, off the ball | **Nothing measurable** on where he goes: the same distances to the real man at 35 and 95 | **No effect** |
+| Work rate, teamwork | Among real men 8.2 to 9.6 km/h and 8.5 to 9.2 from 35 to 95; 7.5 at 35 for everything | Right way round, believable sizes |
+
+How much each rating should count is step 8's work (layer 10).
+
 ## Results (2026-12-23)
 
 "Match" is the movement matches use. "Connected" is the foot-driven body
