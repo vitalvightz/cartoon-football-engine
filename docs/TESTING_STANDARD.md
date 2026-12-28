@@ -552,6 +552,13 @@ across 24 phases and the separate pose-weighted shared-clock trial still
 include slow stops. See the [Phase 1A report](PHASE_1A_LOCOMOTION.md) for
 the phase spread and for results from the unchanged B1 and B2 fixtures.
 
+### Driving off from standing
+
+With the first step timed for the way the player means to go, and lean spent
+while driving on, B1 connected is 1.131 s (above 1.06) and B2 connected is
+1.756 s at 10 m and 2.954 s at 20 m: both pass, and B2 is no longer an expected
+failure. Ranges, ratings and fixtures are unchanged.
+
 ## Open failures
 
 Kept as expected failures, so they stay visible and report when fixed. None is
@@ -579,10 +586,12 @@ acceptable as a final state.
   .2 s sooner, already moving at 8.8 km/h. For the high ball (B7) he now has time to jump off
   both feet: 12.8 km/h sideways, inside its range. Likely cause: he speeds up from standing at the
   full rate at once, as in "Connected start" below but the other way. Effect on saves not measured.
-- **Connected start (B1, B2).** About 1 m/s² for the first 0.6 s: it starts
-  upright with feet level and must build its lean, where the tested players
-  start in a split stance already leaning. Smallest correction: let a player who
-  means to sprint set one foot back and lean before or with the first push.
+- **Connected start (B1).** 1.131 s against 1.06. It now sets a foot back at once and spends its
+  lean (B2 passes), but still starts upright with feet level, where the tested players start in a
+  split stance already leaning. The rated force law alone, with no body, gives 1.114 s.
+- **Three checks that miss since the quicker start** (limits not changed): a released player, a
+  guarding arm and the lean into a turn. Reasons in the
+  [Phase 1A report](PHASE_1A_LOCOMOTION.md#driving-off-from-standing).
 - **Match 5 m (B1).** 0.08 s slow. The acceleration from the rating (5.8 m/s² at
   65) with `falloff=2` is a little weak early and already quick by 20 m, so
   raising acceleration alone would worsen B2; the curve shape needs to change.

@@ -870,3 +870,55 @@ B1, B2 and B3 are the same with and without it: 1.169 s, 1.785 / 2.982 s and
 4.709 m/s². The wide spread for a tall, strong quick stepper is open again. A
 replacement needs to reserve forward force without taking support away from a
 player in contact.
+
+## Driving off from standing
+
+Pictures of a false, a parallel and a split start (Frost & Cronin 2011,
+10.1519/JSC.0b013e31820d9ff6, figure 1) show the lean built within the first
+step, off a foot set back. Field athletes' first two contacts last .20 and
+.17 s (fast) or .23 and .19 s (slow), with .05 s of flight between them, knees
+still bent at toe-off (Murphy et al. 2003, PMC3963247). The engine stood
+upright on straight legs for a quarter of a second first. Two causes:
+
+1. **The first step was timed as a sideways one.** At rest there is no
+   direction of travel, so the rescue-step time fell back to the slow sideways
+   figure (.27 s) rather than straight back (.16 s). A body barely moving now
+   takes the direction it means to go, unless it is set against a push.
+2. **The lean it had was not spent.** Push past where the feet reach is paid by
+   the trunk coming upright, but only runners had that reserve. A body leaning
+   the way it drives on now has it in proportion to that lean. An upright one
+   has none, and one slowing down has none: it has no later steps to pay the
+   rotation back in. (Without that limit a walker stopped in .21 m.)
+
+| Connected body | Before | After |
+|---|---:|---:|
+| B1, 5 m gate (.98-1.06 s) | 1.169 | 1.131, still open |
+| B2, 10 m gate (1.67-1.78 s) | 1.785 | 1.756, passes |
+| B2, 20 m gate (2.93-3.06 s) | 2.982 | 2.954, passes |
+| B1 body, 5 m from the command (s) | 1.715 | 1.583 |
+| All rated 50, 5 m from the command (s) | 2.025 | 1.764 |
+| Matrix gait spread at 5 m, median / max (s) | .014 / .162 | .017 / .074 |
+| at 20 m | .047 / .191 | .050 / .123 |
+| at 40 m | .059 / .209 | .064 / .208 |
+
+No falls in 1,980 setups; braking and turning are unchanged; no measurable
+extra cost. The rated force law with no body at all gives B1 1.114 s at the
+5 m gate, so most of the rest of B1 lies in the rating mapping, not the gait.
+
+Tried and left out: a quicker swing clock while speeding up (6 ms at 5 m, but
+the 5 m spread went back to .159 s and three more tests failed); the same for the
+landing clock (slowed the cut of a player rated 90); pushing off the trailing
+leg without a cap (slower); a runner's force law from standstill (launched the
+body .28 m up). Flights between steps 2 and 5 are still .12-.18 s.
+
+Three checks that passed now miss. Each is a consequence of the quicker start:
+
+- *Released player* covers .792 of a free one's distance against .8. Both are
+  quicker; the released one is also bumped by its holder.
+- *Guarding arm*: the defender arrives at 2.12 rather than 2.03 m/s and knocks
+  the shielder over. Over 14 closing speeds of .6-3 m/s shielders fell at two
+  before and three now, at isolated speeds both times.
+- *Lean into a turn*: the runner enters it at 21.3 rather than 18.7 km/h, so the
+  head is .10 m inside the hips about .12 s after the fixed window starts.
+
+*An overpowered shielder gives ground on its feet*, which failed, now passes.

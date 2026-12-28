@@ -620,14 +620,25 @@ class FootDrivenTests(unittest.TestCase):
         mean=(v[began]-v[still])/(still-began)*240
         self.assertTrue(4.63<=mean<=5.57,mean)
 
+    B1=dict(height=1.78,mass=75.4,strength=75,balance=65)
     @unittest.expectedFailure   # see "Open failures" in docs/TESTING_STANDARD.md
     def test_a_footballer_covers_its_first_metres_as_footballers_do(self):
-        # B1 and B2 of docs/TESTING_STANDARD.md, on the connected body.
-        limits=footballer(65); body=dict(height=1.78,mass=75.4,strength=75,balance=65)
-        five,=sprint_splits(limits,.3,(5.,),connected=True,**body)
-        ten,twenty=sprint_splits(limits,.5,(10.,20.),connected=True,**{**body,'height':1.8,'mass':74.})
+        # B1 of docs/TESTING_STANDARD.md, on the connected body.
+        five,=sprint_splits(footballer(65),.3,(5.,),connected=True,**self.B1)
         self.assertTrue(.98<=five<=1.06,five)
+
+    def test_a_footballer_covers_ten_and_twenty_metres_as_footballers_do(self):
+        # B2 of docs/TESTING_STANDARD.md, on the connected body.
+        ten,twenty=sprint_splits(footballer(65),.5,(10.,20.),connected=True,**{**self.B1,'height':1.8,'mass':74.})
         self.assertTrue(1.67<=ten<=1.78,ten); self.assertTrue(2.93<=twenty<=3.06,twenty)
+
+    def test_a_standing_player_sets_a_foot_back_to_drive_off_at_once(self):
+        """Universal rule: no push without a foot behind, so it goes there as fast as a leg steps straight back, not sideways."""
+        rows=self._run(to=(90.,34.),at=0.,seconds=.4,limits=footballer(65),**self.B1); moved=False
+        for t,p in rows:
+            feet=[f for f in (p.gait.left,p.gait.right) if f.lift is None]; moved|=len(feet)<2
+            if moved and max(p.position[0]-f.anchor[0] for f in feet)>.25: break
+        self.assertLess(t,.2)
 
     def test_a_walker_told_to_stop_does_in_a_step_or_two(self):
         rows=self._run(1.5,then=(.01,0.),at=0.); went=[p.position[0] for t,p in rows]

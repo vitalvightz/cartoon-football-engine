@@ -166,7 +166,9 @@ struct Tick {
     {
         const bool left = gait.feet[LEFT].planted(), right = gait.feet[RIGHT].planted(), one = left != right;
         const Side down = left ? LEFT : RIGHT; const Foot &swinging = gait.feet[other(down)];
-        const double ahead = speed ? dot(velocity, m.forward)/speed : 0., across = speed ? dot(velocity, m.left)/speed : 0.;
+        // (Barely moving, it steps the way it means to go.)
+        const V2 going = velocity+on_the_spot(speed)*STEP_TIME*(!(w.pressed && size(w.brace) > SET_FOR) && given(w.wants.x) ? w.wants : V2{0, 0}); const double far = size(going);
+        const double ahead = far ? dot(going, m.forward)/far : 0., across = far ? dot(going, m.left)/far : 0.;
         // (Slower than its legs swing, a hurried body has gone less than a whole contact by the next step, and they have that
         // much less far to come.)
         const double turned = std::sqrt(square(RESCUE_SWING[0]*ahead)+square(RESCUE_SWING[1]*across)), rescue = w.slow*(turned ? turned : RESCUE_SWING[1]);
