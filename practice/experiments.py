@@ -173,10 +173,52 @@ def moments(first=130001,n=96,a={},b={},weights={}):
     from practice import real
     G=real.phases(lab.many([(real._run,first+s,120,{**E433,**a},{**E433,**b},weights) for s in range(n)]))
     for k,(lo,hi) in MOMENTS.items(): v=np.array(G.get(k,[np.nan])); v=v[~np.isnan(v)]; e=2*v.std()/max(1,len(v))**.5; print(f'  {k:75} {v.mean():.2f} ±{e:.2f}   real {lo} to {hi}   {"yes" if lo<=v.mean()<=hi else "near" if lo-e<=v.mean()<=hi+e else "NO"}   ({len(v)})')
+def scene(seed,ours,theirs,ball,seconds=4.,**on):
+    """A few men and the two keepers. Each place is (x, y); ours guard x = 0 and are numbers 1 up, theirs 12 up. The man at `ball` in theirs has it. Same players either side."""
+    where=[(5,34)]+[(40,34)]*10+[(100,34)]+[(60,34)]*10; off=[lab.change(0,'off',i) for i in [*range(1+len(ours),11),*range(12+len(theirs),22)]]
+    for k,p in enumerate(ours): where[1+k]=p
+    for k,p in enumerate(theirs): where[12+k]=p
+    x,y=theirs[ball]; return lab.play(lab.side(**E433),lab.side(**E433),seconds,seed,lab.start(where,(x-.5,y),12+ball),changes=off,**on)
+def _scene(seed,ours,theirs):
+    """While he still has it, up to 3 s: how fast the ball comes at our goal in km/h, how near each of ours gets in m, and whether anybody goes in, and is beaten."""
+    F,T,E,_=scene(seed,ours,theirs,0); far=lambda q: math.dist((q.bx,q.by),(0,34)); n=next((i for i,q in enumerate(F[:31]) if i>5 and q.holder!=12 and q.holder>=0),30); d=[[math.dist((q.x[1+k],q.y[1+k]),(q.bx,q.by)) for q in F[:n+1]] for k in range(len(ours))]
+    return (far(F[0])-far(F[n]))/F[n].t*3.6,[a[0]-a[-1] for a in d],[min(a) for a in d],any(t.chose.kind==1 and 1<=t.who<=len(ours) and t.holder>=11 and t.t<=3 for t in T),any(e.what==5 and e.who<11 and e.t<=3 for e in E)
+def twos(n=96):
+    """Step 4, D9 to D11: two or three men against each other, over many starts. Expect: one of two goes and the other covers; a man alone holds two up; he goes in no less readily with cover."""
+    def many(ours,theirs): return lab.many([(_scene,s+1,[(x+s%3,y+s%5-2) for x,y in ours],theirs) for s in range(n)])
+    R=many([(35,31),(33,40)],[(45,34),(47,46)]); both=mean(min(r[2])<3 and max(r[2])<3 for r in R); near=[sorted(r[2]) for r in R]
+    print(f'  two against two: the nearer one gets to {show([q[0] for q in near])} m, the other to {show([q[1] for q in near])} m; both within 3 m {both:.2f}')
+    alone=many([(34,36)],[(45,34),(45,46)]); nobody=many([],[(45,34),(45,46)]); print(f'  one against two: ball comes on at {show([r[0] for r in alone])} km/h, with nobody there {show([r[0] for r in nobody])}; goes in {mean(r[3] for r in alone):.2f}, beaten {mean(r[4] for r in alone):.2f}')
+    for d in (3,5): print(f'  {d} m off him: goes in alone {mean(r[3] for r in many([(45-d,34)],[(45,34),(47,46)])):.2f}, with a mate behind him {mean(r[3] for r in many([(45-d,34),(33,36)],[(45,34),(47,46)])):.2f}')
+def _duels(seed,home,away):
+    """(what he gave it, came off) for each tackle, for a side with this rating at tackling and the other's."""
+    _,T,E,_=lab.play(lab.side(**E433,defend=home),lab.side(**E433,defend=away),120,seed)
+    return _tackle_pairs(T,E)
+def _tackle_pairs(T,E):
+    # Match the latest choice, in the same possession and against the actual opponent.
+    # A prior attempt or intervening possession change cannot supply this attempt's estimate.
+    out=[[],[]]; last={}; i=0
+    for e in E:
+        while i<len(T) and T[i].t<e.t:  # contacts happen after the tick; a thought at that time is subsequent
+            last[T[i].who]=T[i]; i+=1
+        if e.what in (4,5):
+            t=last.pop(e.who,None)
+            p=t.chose.pace if t is not None and t.chose.kind==1 and t.holder==SIDE+e.to%SIDE else None
+            out[e.who//SIDE].append((p,e.what==4))
+        if e.what in (1,2,3,4,6,7,8,9,10,11,12): last.clear()  # ball struck, possession lost/gained or play restarted
+    return out
+def tackles(n=160):
+    """Step 4, D12 and D13. Expect: he gives a tackle about the chance it has (within .10), and 90 at tackling wins .10 more of his than 40."""
+    R=lab.many([(_duels,40001+s,*((40,90) if s%2 else (90,40))) for s in range(n)]); A=[]
+    for v in (40,90):
+        q=[x for s,r in enumerate(R) for x in r[(v==90)==(s%2>0)]]; A+=q; won=mean(b for _,b in q); print(f'  tackling {v}: won {won:.2f} ±{2*(won*(1-won)/len(q))**.5:.2f} of {len(q)}')
+    q=[x for x in A if x[0] is not None]
+    if q: print(f'  all: he gives them {mean(a for a,_ in q):.2f}, won {mean(b for _,b in q):.2f}   ({len(q)} he had weighed, of {len(A)})')
+    else: print(f'  no matched estimates, of {len(A)} attempts')
 def cost():
     """What the thinking takes, with all 22 at it."""
     r,think,n=match(1,E433,E433,60); print(f'  {1e3*think/n:.2f} ms a thought, {n/60/22:.1f} thoughts a second each, {think*90:.0f} s of thinking for 90 minutes on one core')
 
-ALL=dict(goals=goals,shape=shape,managers=managers,blocks=blocks,covering=covering,lasting=lasting,runs=runs,seeing=seeing,tired=tired,better=better,defending=defending,moments=moments,fair=fair,cost=cost)
+ALL=dict(goals=goals,shape=shape,managers=managers,blocks=blocks,covering=covering,lasting=lasting,runs=runs,seeing=seeing,tired=tired,better=better,defending=defending,moments=moments,fair=fair,twos=twos,tackles=tackles,cost=cost)
 if __name__=='__main__':
     for name in sys.argv[1:] or ALL: print(f'{name}: {ALL[name].__doc__}'); ALL[name](); print(flush=True)

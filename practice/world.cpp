@@ -166,7 +166,9 @@ void World::touches(const Ball& b) {
             if (minds[i].doing.kind != Kind::win || now-m.tackled_at < .7 || !mind::lunge(minds[i], feels(i), float(now))) continue;
             Man& h = men[holder]; const Attributes& c = who(holder); double his = std::hypot(ball.x-h.x, ball.y-h.y); m.tackled_at = now;
             // His leg takes a moment to get there, and he times it more or less well; the other man's next touch is due, or he has to catch the ball up.
-            double foot = .10+d/FOOT+(.04+.12*(1-a.defend))*luck.normal(), next = std::max(0., h.touched_at+between(h)-now)+std::max(0., his-LEG)/3;
+            // The delay after committing cannot shorten the fastest foot travel: .044 and the timing spread are provisional.
+            // At rating 75 the mean preparation time stays .10 s; a less skilful player has more variable delay, not a chance of beating the minimum.
+            double foot = .044+d/FOOT+(.04+.12*(1-a.defend))*std::fabs(luck.normal()), next = std::max(0., h.touched_at+between(h)-now)+std::max(0., his-LEG)/3;
             next = std::max(.05, next-.06*c.dribbling)+(.02+.06*(1-c.dribbling))*luck.normal();
             double px = ball.x-m.x, py = ball.y-m.y, along = std::clamp(((h.x-m.x)*px+(h.y-m.y)*py)/(px*px+py*py+1e-9), 0., 1.); bool body = std::hypot(m.x+px*along-h.x, m.y+py*along-h.y) < .3;    // the other man is in the way
             if (body || foot > next) { m.slowed_until = now+.55; tell(BEATEN, i, holder); continue; }
@@ -276,7 +278,8 @@ bool World::look_into(int who, double t, Inside& out) const {      // the same r
 // For replay.py. A row, five a second: side 1's eleven x, y; the ball x, y, z; which of them has it, or -1; and whether it was touched.
 void World::follow() {
     double u = now*5; int a = std::min(int(u+1e-6), rows-2); double f = std::min(1., u-a); const float *p = track+27*a, *q = p+27;
-    for (int k = 0; k < SIDE; k++) { Man& m = men[SIDE+k]; m.vx = (q[2*k]-p[2*k])*5; m.vy = (q[2*k+1]-p[2*k+1])*5; m.x = p[2*k]+m.vx*f/5; m.y = p[2*k+1]+m.vy*f/5; if (std::hypot(m.vx, m.vy) > 1) m.facing = std::atan2(m.vy, m.vx); }
+    auto put = [&](Man& m, const float* was, const float* is) { m.vx = (is[0]-was[0])*5; m.vy = (is[1]-was[1])*5; m.x = was[0]+m.vx*f/5; m.y = was[1]+m.vy*f/5; if (std::hypot(m.vx, m.vy) > 1) m.facing = std::atan2(m.vy, m.vx); };
+    for (int k = 0; k < SIDE; k++) { put(men[SIDE+k], p+2*k, q+2*k); if (mates && k != only) put(men[k], mates+22*a+2*k, mates+22*(a+1)+2*k); }
     ball.vx = (q[22]-p[22])*5; ball.vy = (q[23]-p[23])*5; ball.vz = (q[24]-p[24])*5; ball.x = p[22]+ball.vx*f/5; ball.y = p[23]+ball.vy*f/5; ball.z = std::max(.11, p[24]+ball.vz*f/5); if (ball.z <= .3) ball.vz = 0;
     holder = p[25] < 0 ? NOBODY : SIDE+int(p[25]); last_touch = SIDE; if (a != row) { row = a; if (p[26] > .5) hits++; }
 }
@@ -294,9 +297,9 @@ void World::run(int until) {
         if (n%120 == 0) for (int i = 0; i < ALL; i++) tire(i);
         if (n%PAST_EVERY == 0) remember();
         if (n%12 == 0) { Frame f; f.t = now; f.bx = ball.x; f.by = ball.y; f.bz = ball.z; for (int i = 0; i < ALL; i++) f.x[i] = men[i].x, f.y[i] = men[i].y, f.tired[i] = std::lround((100-men[i].fitness)/.65), f.gaze[i] = std::lround(std::remainder(men[i].gaze, 2*M_PI)/M_PI*127); f.holder = holder; f.side = last_touch < 0 ? -1 : last_touch/SIDE; frames.push_back(f); }
-        for (int i = 0, end = track ? SIDE : ALL; i < end; i++) if (playing[i] && (n+i)%think_every == 0) { look(i); decide(i); }
+        for (int i = 0, end = track ? SIDE : ALL; i < end; i++) if (playing[i] && (!mates || i == only) && (n+i)%think_every == 0) { look(i); decide(i); }
         if (caught) return;
-        if (track) { for (int i = 0; i < SIDE; i++) if (playing[i]) move(i); now_tick++; now += TICK; follow(); continue; }
+        if (track) { for (int i = 0; i < SIDE; i++) if (playing[i] && (!mates || i == only)) move(i); now_tick++; now += TICK; follow(); continue; }
         Ball before = ball; for (int i = 0; i < ALL; i++) if (playing[i]) move(i); collide();
         if (in_hands == NOBODY && taker == NOBODY) step_ball(ball, TICK);
         now_tick++; now += TICK; touches(before); if (taker == NOBODY) rules(before);
@@ -319,7 +322,7 @@ bool pitch_inside(const void* p, int who, double t, Inside* out) { return ((cons
 // What there is from the given frame, thought and event on.
 void pitch_read(const void* p, const int* from, Frame* f, Thought* t, Event* e) { const World* w = (const World*)p; std::copy(w->frames.begin()+from[0], w->frames.end(), f); std::copy(w->thoughts.begin()+from[1], w->thoughts.end(), t); std::copy(w->events.begin()+from[2], w->events.end(), e); }
 // For replay.py: a real attack to play back, and a real pass struck at once.
-void pitch_track(void* p, const float* t, int rows, const double* v) { World& w = *(World*)p; w.track = t; w.rows = rows; w.follow(); w.already_moving(v); }
+void pitch_track(void* p, const float* t, int rows, const double* v, const float* mates, int only) { World& w = *(World*)p; w.track = t; w.rows = rows; w.mates = mates; w.only = only; w.follow(); w.already_moving(v); }
 void pitch_strike(void* p, int who, int to, double x, double y, bool air, const double* v) {
     World& w = *(World*)p; w.already_moving(v); Man& h = w.men[who]; h.facing = std::atan2(y-h.y, x-h.x); Mind& m = w.minds[who];
     double wrong = std::min(0., h.vx*std::cos(h.facing)+h.vy*std::sin(h.facing)); h.vx -= wrong*std::cos(h.facing); h.vy -= wrong*std::sin(h.facing);      // he did strike it, so by then he had stopped going the other way

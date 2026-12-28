@@ -134,6 +134,17 @@ Thinking time for 22 players over 90 minutes, on one core. **The tenth version i
 
 | Step 3 | .402 beside .399 for the tenth that day | 2.38, tenth 2.33 | | 103% |
 
+| Step 4 | .363 beside .309 for the tenth and .365 for step 3 that day, best of 12 | | | **121% by the clock, step 3 126% that day.** Counted in instructions, 4 s of play took 90% of the tenth's work, step 3 97% |
+
+The conflicting clock measurements are real, not an instruction-count pass. A new paired check on the same cloud machine, same compiler flags and 96 distinct 25 s runs (40 minutes per version; order reversed every 12 runs), compared tenth `4859ec6` with step 4 `bbf58cd`:
+
+| | ms/thought | Thoughts/s/player | Projected 90-min thinking time | Relative |
+|---|---:|---:|---:|---:|
+| Tenth | .519 | 2.379 | 146.6 s | 100% |
+| Step 4 | .525 | 2.269 | 141.7 s | **96.6%** |
+
+All eight paired blocks were 85.9–107.6%; the earlier short recheck (same machine, best of three) was 98.7% for step 4 and 99.8% for step 3. `python -m practice.compare 4859ec6 . --cost --all` now reproduces the long method, aggregating actual thinking time and count rather than the fastest separate samples. The 110% gate passes on this measured machine. The earlier 121% result is retained: instruction counts are not wall time, and machine/load or workload differences may explain it; the original cause is not established. No behaviour or weights were tuned for speed.
+
 Step 3 first came to 116%: he now thinks through the eight passes that look best and not all thirty. The choice is the same 98 times in 100.
 
 Step 2 was 18% dearer a thought until three wastes were taken out (one ball path for everybody he pictures; only points where a pass can be cut out; who gets to open ground kept until something changes). They change nothing he thinks: worth is the same to 7 decimals.
@@ -262,6 +273,54 @@ Pieces 8.1, 8.2, 8.3 and 8.6. Checks C1 to C12 in `TESTING_STANDARD.md`. Judged 
 | Still too many high balls first | .30 of his first picks in real spots, real .11. On our pitch he plays .09 of his passes high, real .13 | 8.2, after step 4 |
 | Walks too much, jogs too little | .55 under 7 km/h, real .44 | 8.3, step 8 |
 | Decisions weak; positioning and off the ball do nothing | above | 10.1, step 8 |
+
+## Step 4: defending in twos to fours
+
+Piece 8.4 with 3.1. Checks D1 to D13 in `TESTING_STANDARD.md`. Judged first by defending against real attackers.
+
+**What makes him go, cover or hold.** Nothing tells him to press. He was wrong about what happens next, and that was mended:
+
+| Piece | Before | Now | Why |
+|---|---|---|---|
+| 8.4 | He judged a run by how things stand 2.4 s on | 1.6 s | By then the ball had mostly gone, so closing down never paid. This is the main cause: by itself it brought the nearest man in whole matches from 10.4 to 6.2 m |
+| 7.2 | The man on the ball just carries on | With nobody in front he comes on: 3 m further in 2.4 s | 6,154 real moments, held in the three matches kept aside |
+| 9.2 | Standing in front of him counted as holding him up | Only if he can still be in front .6 s later | Tells twice as well how far the ball really comes on |
+| 8.4 | | Leaving his place and running both cost more | With the shorter look he ran too much: 13.7 km/h among real men, real 10.9 |
+| 10.1 | Tackling hardly mattered: 90 won .41 of his, 40 won .37 | .47 and .28 originally; .41 and .36 on recheck | Post-commitment execution delay no longer makes the foot faster than its minimum travel time |
+
+**Tackle timing is provisional execution, not an outcome bonus.** The practice pitch still checks actual reach, the carrier's body blocking the path, and whose foot reaches the ball first. The same half-normal delay is scaled by the existing tackling rating. At equal distance the mean preparation delay is 133 ms at 40, 99 ms at 75, and 85 ms at 90; the nominal ordinary player stays at .10 s. There is no measured basis for the precise .044 s floor or spread, and this does not model a player choosing to tackle too early. The full body's contact, not this proxy, must determine the tackle when the brain is integrated.
+
+The rerun of 160 short games did not reproduce the original rating-gap pass (105 attempts at 40, 86 at 90; D13 delta .05 against .10 required). The corrected D12 pairing gives .18 predicted vs .16 won on 49/191, not evidence about all tackles. A matched close-down scene yielded no tackles at either rating. **User decision (28 December):** accept this Step 4 gap as provisional, not a validation pass. Keep the original .10 target open for Step 8 (rating calibration) and full-body tackling integration, where actual contacts and timing determine the outcome. Do not increase the attribute's influence or impose a result to satisfy the benchmark. No Step 5 work is authorised by this decision.
+
+The shorter lookahead is shared by attacking support runs as well as defending, so it is not a pressing-only change. The attacking effect has not been isolated. Do not split it or tune it from the whole-match imbalance alone.
+
+**The price of running takes back most of the first change in whole matches** (10.1 m again). Against real attackers it does not (5.7 m, real 5.4). So the same men defend about right against real attackers and stand off against ours. The likely reason is that ours move too little with the ball; that is not proven.
+
+**Research, checked after the first two were found:**
+
+| What it says | For or against |
+|---|---|
+| A player controls the ball 1.2 ± 1.0 s at a time, 60 Bundesliga matches ([Link & Hoernig 2017](https://doi.org/10.1371/journal.pone.0179953), read in full) | For looking 1 to 2 s ahead. It doesn't say how far ahead defenders look |
+| Pressure is higher in defending that wins the ball, most of all near it and at the end ([153 Bundesliga matches, 2022](https://doi.org/10.1080/24733938.2022.2158213)) | For closing down |
+| A **first defender further from the ball** conceded less by passing, and being off the line to his goal conceded more ([94 Portuguese matches, 2025](https://doi.org/10.1177/17479541251353215)) | **Against** simply getting nearer; for goal side, which still fails here |
+| Pressing at once after losing it gave up more ground, but not clearly more shots ([380 Premier League matches, 2025](https://doi.org/10.1080/24748668.2025.2473799)) | A warning about pressing too eagerly |
+| The five nearest being close together matters, the whole side hardly ([153 matches, 2023](https://doi.org/10.1177/17479541231172695)) | For cover near the ball |
+| Distance and speed between the two decided dribbles in futsal but not in football ([2025](https://doi.org/10.17979/sportis.2025.11.2.11517), only 27 football dribbles, under-17s) | Doesn't confirm being run past. Too small to settle it; our seven matches show it |
+
+All but the first were read as abstracts only.
+
+**Tried and dropped:** the man who can be in front first has that as his place; the ball-man held up counted as further from goal; a man chasing from behind hurrying him less; picturing the mate who goes; a dearer sprint; judging pressure by how he moves beside the man on the ball (truer in real matches, but no better in defending, and whole teams got worse). None kept him goal side.
+
+**Handed on:**
+
+| What | Numbers | To |
+|---|---|---|
+| **Doesn't stay goal side** | nearest man .62 to .66, real .78; somebody in front .23 to .26, real .36 to .39. He chases a ball that has gone past him, where a real man drops off | 3.1 and 3.4, step 5 |
+| Attackers near our goal are freer | nearest man 6.1 m, real 5.0; it was 5.8 | 3.2 marking, not built |
+| In our own matches nobody closes down | 10.1 m, real 5.7 | Attackers without the ball: 3.5, 8.3. Look again after step 5 |
+| Runs too much and in bursts | up to 15% faster than the real man; over 20 km/h .27 of the time, real .11 | Tiredness, step 8 |
+| Tackles come off too seldom | 13 won, 15 beaten; real 26 and 13 | 9.2, with the game's own contact |
+| Passing a runner on, the back line, short options, staying back; the marking and teamwork ratings | not worked on in this step | 3.3 to 3.7, 10.1 |
 
 ## Research behind it
 

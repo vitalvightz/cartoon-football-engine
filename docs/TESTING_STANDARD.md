@@ -711,6 +711,50 @@ Nothing was changed because of them, so the nine still count as unseen for later
 
 How much each rating should count is step 8's work (layer 10).
 
+### Defending in twos to fours (practice pitch, step 4)
+
+Written on 28 December 2026, after measuring the brain of step 3 and before finishing any change. Pieces 8.4 with 3.1. The seven Bundesliga matches (Bassek 2025); men's professionals, compared with ours at 75. **Judged by defending; whole-team numbers inform it.**
+
+**Real attackers and the real ball, our eleven defending** (`practice.replay`, attacks). The attackers can't answer, so a difference is the defending alone. Taken every .4 s from 1.6 s after the ball was lost, while an opponent has it. Every second attack is for building; the others are kept for the end.
+
+| id | What | Real | Step 3 | Expected | Limit |
+|---|---|---|---|---|---|
+| D1 | **Closes down:** nearest man to the ball, m | 5.4 | 6.1 | 5.6 | 4.9 to 6.0 |
+| D2 | **Holds:** the nearest man is goal side of the ball | .79 | .63 | .74 | .71 or more |
+| D3 | **Holds:** somebody in front of the ball within 5 m | .39 | .21 | .32 | .30 or more |
+| D4 | **Covers:** second man from the ball, m, and goal side | 10.0, .75 | 10.5, .66 | 10, .72 | 9 to 11, .70 or more |
+| D5 | Men goal side of the ball | 6.7 | 6.5 | 6.7 | 6.4 to 7.2 |
+| D6 | Doesn't swarm: men within 5 m of the ball | .77 | .73 | .8 | .6 to .95 |
+| D7 | Keeps its shape: how long the side is, m | 32.6 | 29.4 | 31 | 29 to 36 |
+| D8 | Attackers in the last 40 m: how far their nearest man is | 5.1 | 5.8 | 5.4 | 5.6 or less |
+
+**Small scenes** (universal, so only which way round): D9 of two defenders one goes to the ball and the other doesn't. D10 one against two, he slows them down and doesn't dive in. D11 with a mate covering behind him he goes in for a tackle no less readily than alone.
+**Beliefs:** D12 the chance he gives a tackle, beside how often he wins it: within .10 (step 2: .46 beside .33). **Rating:** D13 tackling (`defend`) 40 against 90, tackles won of those tried: at least .10 apart, the better one higher.
+**Cost:** no more than 110% of the tenth version.
+
+**Results on the final code (28 December 2026).** Building half, then the half kept aside, which was opened once the version was chosen. Get them again with `practice.replay FOLDER closing`, and `practice.experiments twos tackles`.
+
+| id | Real | Step 3 | **Step 4** | Verdict |
+|---|---|---|---|---|
+| D1 closes down, m | 5.4; 5.5 | 6.1; 6.2 | **5.7; 5.7** | passes |
+| D2 nearest is goal side | .79; .78 | .63; .59 | **.66; .62** | **fails**, a little better |
+| D3 somebody in front within 5 m | .39; .36 | .21; .20 | **.26; .23** | **fails**, a little better |
+| D4 second man, m; goal side | 10.0, .75; 10.2, .74 | 10.5, .66; 10.6, .68 | **9.5, .66; 9.5, .66** | distance passes, goal side **fails** |
+| D5 men goal side | 6.7; 6.8 | 6.5; 6.5 | **6.5; 6.5** | passes |
+| D6 men within 5 m | .77; .75 | .73; .73 | **.94; .92** | passes, near the limit |
+| D7 how long, m | 32.6; 33.0 | 29.4; 29.5 | **29.8; 30.0** | passes |
+| D8 last 40 m: attackers' nearest man, m | 5.1; 5.0 | 5.8; 5.9 | **6.1; 6.2** | **fails, and worse** |
+| D9 two against two | one goes | 4.7 and 9.5 m | **3.9 and 8.6 m**; both within 3 m .04 | passes |
+| D10 one against two | slows them | 7.0 km/h, 6.5 with nobody there | **6.6, 6.2** | **can't be judged:** our attackers don't run into open ground (real 10 km/h). He never dived in |
+| D11 goes in, alone and with cover | no less with cover | 0, 0 | **0, .02 to .06** | passes, few cases |
+| D12 gives a tackle, wins it | within .10 | | **.18, .16** on 49/191 | passes numerically on paired subset; provisional coverage. Previous .14/.18 on 72/193 used stale estimates |
+| D13 tackling 40 against 90, won | .10 apart | .37, .41 | .28, .47 originally; **.36, .41** on recheck (105, 86 attempts) | **not met on recheck**, difference .05; accepted provisional for Step 4, revalidate at Step 8/full-body tackling integration; no threshold or outcome changes |
+| Cost | 110% | | 96.6% of tenth, paired 40-minute recheck | **passes on the recheck machine**; earlier 121% by clock, see `PLAYER_INTELLIGENCE_ORDER.md` |
+
+The D12/D13 recheck used `practice.experiments tackles` (all 160 original seeded 120 s runs, same engine logic). D12 counts only the last choice for the actual opponent in the same possession, consumes it at an attempt and ignores a thought recorded at the contact timestamp. The remaining 142 attempts are unmatched, not necessarily unweighed. D13 counts all events independently of pairing; its original pass did not reproduce on this machine. The targeted two-v-two scene (1, 2, 3, 5 m off the carrier; 16 matched seeds each, only tackling changed) produced no first-defender tackle attempts at either rating, so it cannot establish calibrated skill separation. User accepted D13 as provisional on 28 December 2026 for the scoped Step 4 merge. The .10 target stays unmet and must be revisited at Step 8 and on full-body tackle integration. Do not tune the outcomes or increase the rating influence merely to hit it.
+
+One of ours among 21 real men (`practice.replay FOLDER alone`) runs 12.7, 12.4 and 10.5 km/h as the nearest man, the second and one far away (real 11.4, 10.8, 9.9; step 3: 12.5, 11.7, 9.9). That is up to 15% too fast.
+
 ## Results (2026-12-23)
 
 "Match" is the movement matches use. "Connected" is the foot-driven body

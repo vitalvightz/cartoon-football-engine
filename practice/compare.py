@@ -2,7 +2,8 @@
 
     python3 -m practice.compare c0cf981 .             # two commits, or . for the files as they are now: 40 matches of 2 minutes each, about a minute a version
     python3 -m practice.compare c0cf981 . --all       # 120 matches in three batches: use this before believing a small difference
-    python3 -m practice.compare c0cf981 . --cost      # ms a thought, taking turns so a busy computer hits both alike
+    python3 -m practice.compare c0cf981 . --cost      # short diagnostic, taking turns
+    python3 -m practice.compare c0cf981 . --cost --all # 40 minutes of distinct seeds for the computing budget
 
 "Distance from real" is the average of |log(ours/real)|: 0 is perfect. Between batches of the same brain it moves by about .02 to .03. It is a check, never a target."""
 import collections, json, math, pathlib, subprocess, sys, tempfile
@@ -32,8 +33,8 @@ def score(first):
     Z=lab.many([(one,first+s) for s in range(N)]); C=sum((c for _,c in Z),collections.Counter()); g=2*sum(d[3].sum() for d,_ in Z)/300/90
     return {**yard.measure([d for d,_ in Z]),'passes':C['pass']/g,'passes that come off':C['ok']/max(1,C['pass']),'shots':C['shot']/g,'goals':C[8]/g,'tackles won':C[4]/g,'beaten':C[5]/g,'out of play':C[10]/g,'offside':C[11]/g,'got it behind the defence':C['behind']/g}
 
-def cost():
-    from practice import lab; a=dict(level=75,formation='4-3-3'); lab.play(lab.side(**a),lab.side(**a),1,1); C=[lab.play(lab.side(**a),lab.side(**a),25,s)[3] for s in range(91001,91013)]           # 5 minutes: with 75 s the count alone was 12% out
+def cost(first=91001):
+    from practice import lab; a=dict(level=75,formation='4-3-3'); lab.play(lab.side(**a),lab.side(**a),1,1); C=[lab.play(lab.side(**a),lab.side(**a),25,s)[3] for s in range(first,first+12)]           # 5 minutes: with 75 s the count alone was 12% out
     return sum(c.thinking for c in C)/sum(c.thoughts for c in C)*1000,sum(c.thoughts for c in C)/(300*22)
 
 def ask(folder,what):
@@ -51,8 +52,16 @@ def main(args):
             d=ROOT if n=='.' else pathlib.Path(tmp)/str(k); at.append(d)
             if n!='.': d.mkdir(); subprocess.run(['tar','x','-C',str(d)],input=subprocess.run(['git','archive',n],cwd=ROOT,capture_output=True,check=True).stdout,check=True)
         if '--cost' in args:
-            R=[[ask(d,'cost()') for d in at] for _ in range(3)]
-            for k,n in enumerate(names): print(f'{n:12} {min(r[k][0] for r in R):.3f} ms a thought, {R[0][k][1]:.2f} thoughts a second each')
+            R=[[] for _ in at]
+            batches=8 if '--all' in args else 3  # 40 min for the gate; 15 min diagnostic
+            for b in range(batches):
+                for k in (range(len(at)) if b%2==0 else reversed(range(len(at)))):
+                    R[k].append(ask(at[k],f'cost({91001+12*b})'))
+            # Equal simulated exposure: aggregate thinking time and count, not minima of unrelated runs.
+            totals=[sum(ms*freq for ms,freq in q)/batches for q in R]
+            for k,n in enumerate(names):
+                freq=sum(v[1] for v in R[k])/batches
+                print(f'{n:12} {totals[k]/freq:.3f} ms a thought, {freq:.2f} thoughts/s/player, {totals[k]*22*5.4:.1f} s/90 min, {100*totals[k]/totals[0]:.1f}% of first')
             return
         J=[[ask(d,f'score({b})') for b in (BATCHES if '--all' in args else BATCHES[:1])] for d in at]
     real={**json.loads((ROOT/'practice/real.json').read_text()),**REAL}; M=[{k:sum(j[k] for j in js)/len(js) for k in js[0]} for js in J]; keys=[k for k in M[0] if k in real]

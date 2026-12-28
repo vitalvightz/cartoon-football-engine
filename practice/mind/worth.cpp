@@ -68,11 +68,16 @@ constexpr float SETTLES = 1.5f;
 constexpr float GETS_BACK = .09f, LONGEST = 3.5f;
 static inline float side_of(float place) { return 1/std::sqrt(1+.4f*place); }       // nor, near the edge, which side of the ball that man will be: spare() takes .13 s for a metre, and is .2 s out by itself
 static inline float gets_back(float t) { t = t < LONGEST ? t : LONGEST; return GETS_BACK*t*t; }
+// Being in front of a man who comes at you is not standing where he is about to be: he is past in a moment, unless you are going back with him. So what counts is whether you can be in front of where he will be
+// in MEETS s. That tells how far the ball really came on in 1.4 s twice as well as where he is now (2,303 moments of seven matches, fitted to four, as good on the other three). A real man who goes in
+// fast is passed more often: from 3 to 5 m off, .97 are still goal side 1.4 s later if they were backing off, .68 if they came at over 16 km/h.
+constexpr float MEETS = .6f, IN_TIME = 1;      // s; s he may still need
 constexpr float DELAY = 2.9f, FRONT = 2, STEP_IN = .6f;     // s; m from the ball; s he may still need when the ball gets there
 static inline float call(float place) { return 1/std::sqrt(1+place/(UNSURE*UNSURE*RUNS*RUNS)); }      // how fine a race with a man he can still call, not knowing where that man is
 static inline float in_front(float x, float y, float vx, float vy, float px, float py, float goal, float left, float sure) {
     float dx = goal-px, dy = MIDDLE-py, f = FRONT/(std::sqrt(dx*dx+dy*dy)+.1f); return likely((left+STEP_IN-soon(x, y, vx, vy, px+dx*f, py+dy*f, ORDINARY.top, ORDINARY.accel))*sure);
 }
+float in_his_way(float x, float y, float vx, float vy, float unsure, float px, float py, float goal) { return in_front(x, y, vx, vy, px, py, goal, 0, call(unsure)); }
 // What a man free on the ball is worth to his side, in goals before they lose it: by how far the goal is and how many can still get in the way.
 // Fitted to 4,831 moments of four real matches, and checked on 4,881 of three others (practice/RESULTS.md); it is worth much the same
 // anywhere in his own half, more and more from there on, and each man fewer in the way is worth about a quarter more.
@@ -128,7 +133,10 @@ void Moment::opponent(int i, int from, int to) {
     }
     for (int w = CARRY; w < GROUND && w < to; w++) st[w] = 1-.95f/(1+std::exp(-clamp((there[w]-NOTICE-ro[w])*sure*(1/UNSURE), -30, 30)));
     if (to == WAYS) open_ground(i);
-    if (i) for (int w = from; w < to; w++) be[w] = spare(x, y, tx[w], ty[w], LONG, 1), ho[w] = in_front(x, y, vx, vy, tx[w], ty[w], LONG, w == HERE ? 0 : there[w], sure);
+    if (i) {
+        for (int w = from; w < to; w++) be[w] = spare(x, y, tx[w], ty[w], LONG, 1), ho[w] = in_front(x, y, vx, vy, tx[w], ty[w], LONG, there[w], sure);
+        if (to > HERE && s.holder >= 0) ho[HERE] = in_front(x, y, vx, vy, s.ball_x+s.vx[s.holder]*MEETS, s.ball_y+s.vy[s.holder]*MEETS, LONG, IN_TIME-STEP_IN, sure);
+    }
     else for (int w = from; w < to; w++) be[w] = -99, ho[w] = 0;
 }
 void Moment::meets(int i, int w, Point& at, float& when) const {
