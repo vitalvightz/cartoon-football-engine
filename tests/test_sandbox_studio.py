@@ -136,10 +136,18 @@ class SandboxStudioTests(unittest.TestCase):
         pa_b1 = res_b1['telemetry']['players']['a']
         self.assertIsNotNone(pa_b1['gate_splits_s']['5m'])
         self.assertLess(pa_b1['gate_splits_s']['5m'], pa_b1['splits_s']['5m'])
+        rows = res_b1['rows']
+        gate_x = rows[0][1]['a'].position[0] + .3
+        crossing = next(i for i, (_, players, _) in enumerate(rows) if players['a'].position[0] >= gate_x)
+        elapsed = pa_b1['gate_entry']['time_s'] + rows[0][0]
+        self.assertGreaterEqual(elapsed, rows[crossing - 1][0] - .0005)
+        self.assertLessEqual(elapsed, rows[crossing][0] + .0005)
+        self.assertGreater(pa_b1['gate_entry']['speed_kmh'], 0.)
 
         res_30 = controls.run(controls.extract_preset_config('bmk_sprint_30m_haugen')['config'], fps=30, build_geometry=False)
         pa_30 = res_30['telemetry']['players']['a']
         self.assertIsNotNone(pa_30['flying_10m_kmh'])
+        self.assertIsNone(pa_30['gate_entry'])
         self.assertGreater(pa_30['flying_10m_kmh'], 25.0)
 
         # 2. 15 m sprint-to-stop radar braking protocol (B3)

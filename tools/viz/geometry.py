@@ -728,6 +728,12 @@ def pack_simulation(
             return float(ts[hi - 1] + frac * (ts[hi] - ts[hi - 1]))
 
         t_gate0 = _crossing_time(gate_off) if gate_off > 0.0 else float(ts[0])
+        gate_entry = None
+        if gate_off > 0 and t_gate0 is not None:
+            gate_entry = {
+                'time_s': round(t_gate0 - float(ts[0]), 3),
+                'speed_kmh': round(float(np.interp(t_gate0, ts, sp_kmh)), 2),
+            }
         gate_splits = {}
         for mark in (5.0, 10.0, 15.0, 20.0, 30.0, 40.0, 50.0, 100.0):
             t_mark = _crossing_time(gate_off + mark) if t_gate0 is not None else None
@@ -1065,6 +1071,7 @@ def pack_simulation(
             'flying_10m_kmh': flying_10m_kmh,
             'splits_s': splits,
             'gate_splits_s': gate_splits,
+            'gate_entry': gate_entry,
             'speed_marks_s': speed_marks,
             'stride': {
                 'step_count': gs['step_count'],
