@@ -72,13 +72,19 @@ static void what_matters(Mind& m, const Self& s, const Now& n) {
     }
     m.matters[ALL] = W.ball*(1+5*std::exp(-near/5));       // to play it, or take it off somebody, he needs it exactly
 }
+// The ball's way ahead as he expects it, worked out once for everybody he pictures running to it.
+struct Path { float air, t[24]; Point at[24]; int n = 0; };
+static Path path(const Picture& p, float anticipation) {
+    Path w; w.air = lands_in(p); for (float t = w.air > .1f ? w.air : .1f; t < 6; t += t < 1 ? .1f : t < 2 ? .2f : .5f) { Point b = ball_ahead(p, t, anticipation); w.t[w.n] = t; w.at[w.n++] = b; if (b.x < 0 || b.x > LONG || b.y < 0 || b.y > WIDE) break; }
+    return w;
+}
 // When and where somebody could meet the ball, as he expects it to run.
-static float meets(const Picture& p, float x, float y, float vx, float vy, Legs legs, float anticipation, Point& at, float* first = nullptr) {
-    float air = lands_in(p), was = 0, late = 0, least = 9; Point nearly = {p.ball_x, p.ball_y}; at = nearly;
-    for (float t = air > .1f ? air : .1f; t < 6; t += t < 1 ? .1f : t < 2 ? .2f : .5f) {
-        Point b = ball_ahead(p, t, anticipation); if (b.x < 0 || b.x > LONG || b.y < 0 || b.y > WIDE) { at = nearly; return std::min(8.f, t+OUT_OF_PLAY+least); }        // it runs out first, as far as he can tell: but if he would only just miss it he may be wrong about that
+static float meets(const Picture& p, const Path& way, float x, float y, float vx, float vy, Legs legs, float anticipation, Point& at, float* first = nullptr) {
+    float was = 0, late = 0, least = 9; Point nearly = {p.ball_x, p.ball_y}; at = nearly;
+    for (int i = 0; i < way.n; i++) {
+        float t = way.t[i]; Point b = way.at[i]; if (b.x < 0 || b.x > LONG || b.y < 0 || b.y > WIDE) { at = nearly; return std::min(8.f, t+OUT_OF_PLAY+least); }        // it runs out first, as far as he can tell: but if he would only just miss it he may be wrong about that
         float dx = b.x-x-vx*t, dy = b.y-y-vy*t, shift = REACH+.4f*legs.accel*t*t;     // a ball going past: how far can he get from where he is drifting to anyway?
-        float by = soon(x, y, vx, vy, b.x, b.y, legs.top, legs.accel)-t; if (first && t == air && by < 0) *first = t+by;
+        float by = soon(x, y, vx, vy, b.x, b.y, legs.top, legs.accel)-t; if (first && t == way.air && by < 0) *first = t+by;
         if (t < 1.1f && dx*dx+dy*dy < shift*shift) { at = b; return t; }
         if (by <= 0) { if (was > 0) { t = was+(t-was)*late/(late-by); b = ball_ahead(p, t, anticipation); } at = b; return t; }
         was = t; late = by; if (by < least) least = by, nearly = b;
@@ -87,7 +93,7 @@ static float meets(const Picture& p, float x, float y, float vx, float vy, Legs 
 }
 Point chase(const Mind& m, const Self& s, float now) {
     Picture p = m.sees; carry_ball(p, now, s.rated.anticipation); Point at;
-    if (m.holder == NOBODY) { meets(p, s.x, s.y, s.vx, s.vy, s.legs, s.rated.anticipation, at); return at; }
+    if (m.holder == NOBODY) { meets(p, path(p, s.rated.anticipation), s.x, s.y, s.vx, s.vy, s.legs, s.rated.anticipation, at); return at; }
     return ball_ahead(p, .1f, s.rated.anticipation);
 }
 // The chance that a foot of mine gets there before he touches it again, if I'm within reach in `mine` s.
@@ -109,9 +115,10 @@ static float ours_leads(const Now& n, bool with_me) {
 static void race(const Mind& m, const Self& s, Now& n) {
     const Point ball{m.sees.ball_x, m.sees.ball_y}; n.t_me = n.t_mates = n.t_them = n.t_caller = 9; n.mate = s.me ? 0 : 1; n.theirs = SIDE; n.mine = n.his = n.him = ball; n.first_me = n.first_mates = n.first_them = 9; float near[2] = {99, 99};
     bool passed = m.holder == NOBODY && std::hypot(m.sees.ball_vx, m.sees.ball_vy) > 4;     // whoever kicked it didn't mean it for himself
+    const Path way = path(m.sees, s.rated.anticipation);
     for (int i = 0; i < ALL; i++) {
         if (!m.sees.playing[i]) continue;
-        const float left = passed && i == m.last ? LEFT_TO_ME : 0; Point at; float there = 99, got = meets(m.sees, n.x[i], n.y[i], n.vx[i], n.vy[i], i == s.me ? s.legs : ORDINARY, s.rated.anticipation, at, &there)+left, first = std::min(there+left, got), d = far(n.x[i], n.y[i], ball.x, ball.y);
+        const float left = passed && i == m.last ? LEFT_TO_ME : 0; Point at; float there = 99, got = meets(m.sees, way, n.x[i], n.y[i], n.vx[i], n.vy[i], i == s.me ? s.legs : ORDINARY, s.rated.anticipation, at, &there)+left, first = std::min(there+left, got), d = far(n.x[i], n.y[i], ball.x, ball.y);
         if (i == s.me) { n.t_me = got; n.first_me = first; n.mine = at; continue; }
         if (i == m.sees.calls) n.t_caller = first;
         bool them = i >= SIDE; float& t = them ? n.first_them : n.first_mates;
