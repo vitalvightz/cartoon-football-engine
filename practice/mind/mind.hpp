@@ -49,7 +49,7 @@ struct Weights {
     float leaving = 2, running = .0001f;            // what being out of his place costs, as a share of what an ordinary attack is worth (2: a man 10 m out costs about a quarter of it, as a missing man did in real matches), and a metre at full pace
     float own = .5f;                                     // how much his own place counts beside all of them together: a share
     float sure = .6f;                                   // how much doubt it takes to change his mind, beside how much there is between his choices
-    float pitch = 1;                                    // how much his place comes from the pitch beside from the mates he sees: a share
+    float pitch = 1;                                    // with the ball, how much his place comes from the pitch beside from the mates he sees: a share. Without it, all of it does
     float hurried = .6f;                                // how much of the good a man right on him takes away: real chances are worth .61 less
     float later = .1f;                                  // how much less a goal chance is worth for each second it takes: a share, for a middling tempo
     float duel = .55f;                                  // the chance that a tackle he is in time for comes off
