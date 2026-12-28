@@ -36,7 +36,7 @@ static float luck(Mind& m) { return -std::log(-std::log(clamp(chance(m), 1e-6f, 
 
 void begin(Mind& m, uint32_t seed) { m = Mind{}; m.seed = seed; m.holder = m.last = NOBODY; m.turned_over_at = -99; m.look_until = -1; m.looks_at = ALL; for (float& f : m.matters) f = 1; for (float& f : m.sees.missed) f = -99; m.sees.calls = m.sees.in_hands = NOBODY; }
 
-struct Now { float x[ALL], y[ALL], vx[ALL], vy[ALL], doubt[ALL]; float p_ours; int theirs; Point mine, his, him; float t_me, t_mates, t_them, t_caller; int mate; float first_me, first_mates, first_them, out, start; };     // where and when I, the first team-mate and the first opponent would meet it. first_: when each would be standing there, which for a ball in the air can be well before anyone can touch it. out: how fine a race he can call, s. start: what ours have over theirs because the ball was meant for them
+struct Now { float x[ALL], y[ALL], vx[ALL], vy[ALL], doubt[ALL]; float p_ours; int theirs; Point mine, his, him; float t_me, t_mates, t_them, t_caller; int mate; float first_me, first_mates, first_them, them_at_mine, them_at_his, me_at_him, mates_at_him, out, start; };     // x_at_y: how soon x could be where y meets it. where and when I, the first team-mate and the first opponent would meet it. first_: when each would be standing there, which for a ball in the air can be well before anyone can touch it. out: how fine a race he can call, s. start: what ours have over theirs because the ball was meant for them
 
 // The chance he is near enough to where I think, for a ball played there.
 static float is_there(float doubt) { return 1-std::exp(-REACHES*REACHES/(2*doubt)); }
@@ -99,6 +99,12 @@ bool lunge(const Mind& m, const Self& s, float now) {
     if (m.holder < SIDE) return true; Picture p = m.sees; carry_ball(p, now, s.rated.anticipation); const Seen& w = m.sees.who[m.holder]; float on = carries(now-w.at);
     return steals(s.x, s.y, p.ball_x, p.ball_y, w.x+w.vx*on, w.y+w.vy*on, 0) >= m.needs;
 }
+// How far ahead of theirs ours is, s. The loser is as far behind as he'd be late where the winner meets it, not where he could catch it himself in the end: a man half a second short of a ball that
+// then runs away from him lost it by half a second, and if either of them has misjudged it he has it.
+static float leads(float ours, float theirs, float them_there, float us_there) { return ours < theirs ? std::max(0.f, std::min(theirs, them_there)-ours) : -std::max(0.f, std::min(ours, us_there)-theirs); }
+static float ours_leads(const Now& n, bool with_me) {
+    return with_me && n.first_me < n.first_mates ? leads(n.first_me, n.first_them, n.them_at_mine, std::min(n.me_at_him, n.mates_at_him)) : leads(n.first_mates, n.first_them, n.them_at_his, with_me ? std::min(n.me_at_him, n.mates_at_him) : n.mates_at_him);
+}
 // Who gets to the ball first, as far as he can tell.
 static void race(const Mind& m, const Self& s, Now& n) {
     const Point ball{m.sees.ball_x, m.sees.ball_y}; n.t_me = n.t_mates = n.t_them = n.t_caller = 9; n.mate = s.me ? 0 : 1; n.theirs = SIDE; n.mine = n.his = n.him = ball; n.first_me = n.first_mates = n.first_them = 9; float near[2] = {99, 99};
@@ -112,11 +118,15 @@ static void race(const Mind& m, const Self& s, Now& n) {
         if (first < t || (first == t && d < near[them])) { t = first; (them ? n.t_them : n.t_mates) = got; near[them] = d; (them ? n.theirs : n.mate) = i; (them ? n.him : n.his) = at; }
     }
     const float when = std::min({n.t_me, n.t_mates, n.t_them, 3.f}); n.out = out_by(when, lands_in(m.sees) > .1f ? GOES*when*when*when : 0); n.start = passed ? m.last < SIDE ? NOTICE : -NOTICE : 0;
-    if (m.holder != NOBODY || m.last == NOBODY) return;
-    for (float t = .2f; t < 6; t += .2f) {                  // let it run out and it belongs to whoever didn't touch it last
+    n.them_at_mine = n.them_at_his = n.me_at_him = n.mates_at_him = 99; if (m.holder != NOBODY) return;
+    float at_his = 0, at_him = 0;       // a ball that has run out is met a while after it crossed the line
+    if (m.last != NOBODY) for (float t = .2f; t < 6; t += .2f) {                  // let it run out and it belongs to whoever didn't touch it last
         Point b = ball_ahead(m.sees, t, s.rated.anticipation); if (b.x > 0 && b.x < LONG && b.y > 0 && b.y < WIDE) continue;
-        float& t_theirs = m.last < SIDE ? n.t_them : n.t_mates; if (t+OUT_OF_PLAY < t_theirs) t_theirs = (m.last < SIDE ? n.first_them : n.first_mates) = t+OUT_OF_PLAY, (m.last < SIDE ? n.him : n.his) = Point{clamp(b.x, 0, LONG), clamp(b.y, 0, WIDE)}; return;
+        const bool us = m.last >= SIDE; if (t+OUT_OF_PLAY < (us ? n.t_mates : n.t_them)) (us ? n.t_mates : n.t_them) = (us ? n.first_mates : n.first_them) = t+OUT_OF_PLAY, (us ? at_his : at_him) = OUT_OF_PLAY, (us ? n.his : n.him) = Point{clamp(b.x, 0, LONG), clamp(b.y, 0, WIDE)}; break;
     }
+    auto there = [&](int i, Point at) { return !m.sees.playing[i] || passed && i == m.last ? 99 : soon(n.x[i], n.y[i], n.vx[i], n.vy[i], at.x, at.y, i == s.me ? s.legs.top : ORDINARY.top, i == s.me ? s.legs.accel : ORDINARY.accel); };
+    for (int i = SIDE; i < ALL; i++) { if (n.first_me < n.first_them) n.them_at_mine = std::min(n.them_at_mine, there(i, n.mine)); if (n.first_mates < n.first_them) n.them_at_his = std::min(n.them_at_his, there(i, n.his)+at_his); }
+    if (n.first_them <= std::max(n.first_me, n.first_mates)) for (int i = 0; i < SIDE; i++) { float& t = i == s.me ? n.me_at_him : n.mates_at_him; t = std::min(t, there(i, n.him)+at_him); }
 }
 
 // The moment t from now, seen from the side with the ball, if `who` has it at `at`. Everyone carries on, except that the first to the ball goes to it, the nearest without it closes him down,
@@ -281,8 +291,8 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
     bool loose = m.holder == NOBODY && !m.sees.restart, mine = m.holder != NOBODY && m.holder < SIDE;
     // Nobody has it, and I'm the nearest of us: my mates can see that, and leave it to me, unless one has shouted for it.
     bool called = m.sees.calls != NOBODY && n.t_caller < n.first_me+1;
-    if (loose && !called && n.first_me < n.first_mates) { const float leaves = LEFT_TO_ME*clamp((n.first_mates-n.first_me)/UNSURE, 0, 1); n.t_mates += leaves; n.first_mates += leaves; }
-    float p_without = loose ? likely(n.first_them-n.first_mates+n.start, n.out) : mine, p_with = loose ? likely(n.first_them-std::min(n.first_me, n.first_mates)+n.start, n.out) : mine;
+    if (loose && !called && n.first_me < n.first_mates) { const float leaves = LEFT_TO_ME*clamp((n.first_mates-n.first_me)/UNSURE, 0, 1); n.t_mates += leaves; n.first_mates += leaves; n.mates_at_him += leaves; }
+    float p_without = loose ? likely(ours_leads(n, false)+n.start, n.out) : mine, p_with = loose ? likely(ours_leads(n, true)+n.start, n.out) : mine;
     Imagined im; im.taste[0].waits = im.taste[1].waits = .1f*g.tempo;
     im.taste[0].loss = (1.7f-1.4f*g.risk)*(1+fresh*(.6f-1.2f*g.on_win));
     im.taste[1].loss = .4f+1.2f*g.press+(m.side_on_ball < 0 ? 2*g.on_loss*fresh : 0);      // what winning it there is worth to us
@@ -329,7 +339,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
                     if (!im.worth_it[1]) go_in.at[1][h].imagine(moment(m, n, s.me, AHEAD[h], theirs, n.him, n.t_them), im.taste[1]);
                 }
                 float q = imagine(go_in, s, Way(s, n.mine.x, n.mine.y, 1), p_with, nullptr, held); if (m.doing.kind == Kind::win) current = k;
-                Option get = weigh(Kind::win, n.mine.x, n.mine.y, 1, q); const float lose_out = 1-likely(n.first_them-n.first_me+n.start, n.out)*likely(n.first_mates-n.first_me);
+                Option get = weigh(Kind::win, n.mine.x, n.mine.y, 1, q); const float lose_out = 1-likely(leads(n.first_me, n.first_them, n.them_at_mine, n.me_at_him)+n.start, n.out)*likely(n.first_mates-n.first_me);
                 get.worth += get.price*(1-lose_out); get.price *= lose_out; o[k++] = get;       // being out of his place costs him nothing if he gets it himself, before them and before his mates: once he has it he isn't charged for it either
             }
         } else if (m.holder >= SIDE) {
