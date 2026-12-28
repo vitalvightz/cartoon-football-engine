@@ -275,13 +275,13 @@ bool World::look_into(int who, double t, Inside& out) const {      // the same r
     auto w = std::make_unique<World>(); static_cast<State&>(*w) = k->state; w->changes = changes; w->watched = who; w->inside.t = t; w->run(now_tick); if (w->caught) out = w->inside; return w->caught;
 }
 
-// For replay.py. A row, five a second: side 1's eleven x, y; the ball x, y, z; which of them has it, or -1; and whether it was touched.
+// For replay.py. A row, five a second: side 1's eleven x, y; the ball x, y, z; which of them has it, 11 more if it is one of side 0, or -1; and whether it was touched.
 void World::follow() {
     double u = now*5; int a = std::min(int(u+1e-6), rows-2); double f = std::min(1., u-a); const float *p = track+27*a, *q = p+27;
     auto put = [&](Man& m, const float* was, const float* is) { m.vx = (is[0]-was[0])*5; m.vy = (is[1]-was[1])*5; m.x = was[0]+m.vx*f/5; m.y = was[1]+m.vy*f/5; if (std::hypot(m.vx, m.vy) > 1) m.facing = std::atan2(m.vy, m.vx); };
     for (int k = 0; k < SIDE; k++) { put(men[SIDE+k], p+2*k, q+2*k); if (mates && k != only) put(men[k], mates+22*a+2*k, mates+22*(a+1)+2*k); }
     ball.vx = (q[22]-p[22])*5; ball.vy = (q[23]-p[23])*5; ball.vz = (q[24]-p[24])*5; ball.x = p[22]+ball.vx*f/5; ball.y = p[23]+ball.vy*f/5; ball.z = std::max(.11, p[24]+ball.vz*f/5); if (ball.z <= .3) ball.vz = 0;
-    holder = p[25] < 0 ? NOBODY : SIDE+int(p[25]); last_touch = SIDE; if (a != row) { row = a; if (p[26] > .5) hits++; }
+    holder = p[25] < 0 ? NOBODY : (SIDE+int(p[25]))%ALL; last_touch = p[25] < SIDE ? SIDE : 0; if (a != row) { row = a; if (p[26] > .5) hits++; }
 }
 // Everybody starts already running as he was (22 x vx, vy), and has had a look round. Which way a man standing still faced isn't known: the ball.
 void World::already_moving(const double* v) {
@@ -323,6 +323,7 @@ bool pitch_inside(const void* p, int who, double t, Inside* out) { return ((cons
 void pitch_read(const void* p, const int* from, Frame* f, Thought* t, Event* e) { const World* w = (const World*)p; std::copy(w->frames.begin()+from[0], w->frames.end(), f); std::copy(w->thoughts.begin()+from[1], w->thoughts.end(), t); std::copy(w->events.begin()+from[2], w->events.end(), e); }
 // For replay.py: a real attack to play back, and a real pass struck at once.
 void pitch_track(void* p, const float* t, int rows, const double* v, const float* mates, int only) { World& w = *(World*)p; w.track = t; w.rows = rows; w.mates = mates; w.only = only; w.follow(); w.already_moving(v); }
+void pitch_moving(void* p, const double* v) { ((World*)p)->already_moving(v); }
 void pitch_strike(void* p, int who, int to, double x, double y, bool air, const double* v) {
     World& w = *(World*)p; w.already_moving(v); Man& h = w.men[who]; h.facing = std::atan2(y-h.y, x-h.x); Mind& m = w.minds[who];
     double wrong = std::min(0., h.vx*std::cos(h.facing)+h.vy*std::sin(h.facing)); h.vx -= wrong*std::cos(h.facing); h.vy -= wrong*std::sin(h.facing);      // he did strike it, so by then he had stopped going the other way

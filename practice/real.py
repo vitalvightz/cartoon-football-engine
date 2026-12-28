@@ -26,6 +26,15 @@ def steady(ok,n):
     """Moments after which ok holds for n more."""
     c=np.concatenate([[0],np.cumsum(~ok)]); i=np.arange(len(ok)); return (c[np.minimum(i+n+1,len(ok))]-c[i]==0)&(i+n<len(ok))
 
+def open_way(ball,mates,opponents):
+    """Whether a pass along the ground to each mate is open, and how long it is. An opponent beside its way shuts it if he can be there: 1 m, and 3.5 m/s from .3 s on, for a ball at 11 m/s (estimates)."""
+    d=mates-ball[:,None]; far=np.linalg.norm(d,axis=-1)+1e-6; u=d/far[...,None]; r=opponents-ball[:,None]; along=np.einsum('nmk,nok->nmo',u,r); off=np.abs(u[...,0][:,:,None]*r[:,None,:,1]-u[...,1][:,:,None]*r[:,None,:,0])
+    return ~((along>.5)&(along<far[...,None])&(off<1+3.5*np.maximum(0,along/11-.3))).any(-1),far
+def offers(us,them,ball,me):
+    """For each moment, how each mate of the man on the ball offers himself: m from the ball, and whether he is free to pass to (4 to 20 m off, an open way, no opponent within 2.5 m)."""
+    us=np.where(np.isfinite(us),us,900.); us[np.arange(len(me)),me]=900; us[:,0]=900; them=np.where(np.isfinite(them),them,-500.); clear,far=open_way(ball,us,them)
+    return far,clear&(far>4)&(far<=20)&(np.linalg.norm(us[:,:,None]-them[:,None],axis=-1).min(-1)>2.5)
+
 def measure(stretches):
     """stretches: [(P, B, has, live)]. Returns {name: number}. Means are over moments, unless it says a share or a rate."""
     G={}; add=lambda k,v: G.setdefault(k,[]).append(np.atleast_1d(np.asarray(v,float))); minutes=0; runs=[]
@@ -57,6 +66,9 @@ def measure(stretches):
             keeps=np.array([(has[k:k+2*HZ+1]==1-s).all() and live[k:k+2*HZ+1].all() for k in i],bool); comes=(far-np.linalg.norm(goal-b[more,:2],axis=1))/2*3.6
             add('nearest defender is goal side of the ball, share',ahead[np.arange(len(i)),near]>0); add('somebody in front of him within 5 m, ball 15-35 m out, share',front[deep]<5); add('ball comes on with somebody in front within 5 m, km/h',comes[keeps&(front<5)]); add('ball comes on with nobody in front within 10 m, km/h',comes[keeps&(front>=10)])
             t=off&(b[:,0]>20)&(b[:,0]<45); add('defenders goal side, ball 20-45 m out',np.nansum(out[t][...,0]<b[t,None,0],1)); t&=held>=6; add('defenders goal side, ball 20-45 m out, 6 s and more after losing it',np.nansum(out[t][...,0]<b[t,None,0],1))
+            i=np.where((c>0)&live)[0]; near,free=offers(us[i],them[i],b[i,:2],c[i]); far=np.sort(near,1); pace=np.linalg.norm(vu[i],axis=-1)*3.6
+            for n,k in (('nearest',0),('second',1),('third',2)): add(f'{n} mate to the man on the ball, m',far[:,k])
+            add('mates he could play it to within 20 m',free.sum(1)); add('nobody he could play it to within 20 m, share',free.sum(1)==0); add('mates within 20 m, km/h',pace[near<=20])
             j=0
             while j<len(c):                                 # carries
                 if c[j]<=0 or not live[j]: j+=1; continue

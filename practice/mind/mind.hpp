@@ -48,15 +48,14 @@ struct Weights {
     float here = .5f, now = .25f, ground = .1f;         // having the ball where it is, what he could do with it now, and the space his side could use next: shares, so that the sum is what such moments led to in real matches
     // What being out of his place costs, as a share of what an ordinary attack is worth, and a metre of running. Both beside how much he thinks a run gains, which is about twice what where 12,269 real defenders went
     // says (step 4). So the place costs double what a missing man did in real matches, and running is set so that one of ours, put among 21 real men and the real ball, runs about as fast as the man he stands in for.
-    float leaving = 4, running = .00025f;
+    float leaving = 4, running = .0003f;
     float own = .5f;                                     // how much his own place counts beside all of them together: a share
     float sure = .6f;                                   // how much doubt it takes to change his mind, beside how much there is between his choices
-    float pitch = 1;                                    // with the ball, how much his place comes from the pitch beside from the mates he sees: a share. Without it, all of it does
     float hurried = .6f;                                // how much of the good a man right on him takes away: real chances are worth .61 less
-    float later = .1f;                                  // how much less a goal chance is worth for each second it takes: a share, for a middling tempo
+    float later = .02f;                                 // how much less what he pictures is worth for each second it takes: a share, for a middling tempo. Hardly any: over 3,572 real moments, balls lost and all, what a moment was worth to a side was the same 1, 2 and 4 s later (.0070, .0069, .0070, .0066)
     float duel = .55f;                                  // the chance that a tackle he is in time for comes off
     float turning = .5f;                                 // getting up to speed or turning, m of running for each (m/s)^2 of change
-    float follows = 1;                                  // how far he expects his marker to come along with him: a share
+    float follows = 1;                                  // how far he expects his marker to come along with him, beside how far real ones do (FOLLOWS): 0 for not at all
     float ball = 4;                                     // how much a metre of doubt about the ball matters beside one about a man in the thick of it
     float takes_in = 4;                                 // how many things a middling man can follow at once, about: it is shared out, not a limit (people track 3 or 4 fast ones, 8 slow ones)
 };

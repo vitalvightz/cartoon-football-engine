@@ -82,7 +82,7 @@ float in_his_way(float x, float y, float vx, float vy, float unsure, float px, f
 // Fitted to 4,831 moments of four real matches, and checked on 4,881 of three others (practice/RESULTS.md); it is worth much the same
 // anywhere in his own half, more and more from there on, and each man fewer in the way is worth about a quarter more.
 // The last term is an estimate, for a man clean through: too rare there to measure.
-static inline float having_it(float in_way, float to_goal) { return .0049f+.36f*std::exp(-to_goal/80)/(1+std::exp(-.79f+.0845f*to_goal+.21f*in_way-2.2f*std::exp(-2*in_way))); }
+static inline float having_it(float in_way, float to_goal) { return .0133f*std::exp(-to_goal/105)+.36f*std::exp(-to_goal/80)/(1+std::exp(-.79f+.0845f*to_goal+.21f*in_way-2.2f*std::exp(-2*in_way))); }
 
 // How fast a ball along the ground covers so many metres: 9 m/s for a short one, 13 for a long one, as measured in real matches (real.py).
 static inline float pace(float d) { return std::min(13.2f, 6.7f+.31f*d); }
