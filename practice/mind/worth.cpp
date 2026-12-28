@@ -175,7 +175,7 @@ void Moment::presses(int i) {
 // And a man with somebody free to give it to is in much less trouble. Fitted to the same four matches; on the other three it is closer than nearness alone (squared error .0805, not .0832).
 float Moment::loses(const float* chance) const {
     if (s.safe || s.holder < 0) return 0; float free = 1, out = 0; for (float r : near) free *= r;
-    for (int w = 0; w < CARRY; w++) { float c = on[w] ? chance[w] : 0; out = c > out ? c : out; }
+    for (int w = 0; w < CARRY; w++) { float c = on[w] && loft[w] == 0 ? chance[w] : 0; out = c > out ? c : out; }      // along the ground: a long ball two men will jump for is no way out of trouble
     return clamp((1-free)*(.45f+1.21f*(1-out))-.027f, 0, .9f)*s.stays;
 }
 float Moment::hurried() const { if (s.safe || s.holder < 0) return 0; float free = 1; for (float r : rush) free *= r; return 1-free; }
