@@ -1,6 +1,6 @@
 """A ground duel from start to finish."""
 import math
-from ball import DEFAULT_SURFACE
+from ball import BALL_RADIUS, DEFAULT_SURFACE, PHYSICS_DT
 from utils import replace
 from movement import resolve_player_normal_contact
 from . import settings
@@ -12,6 +12,11 @@ from .tackles import challenge_contact
 from .steering import ball_goal, follow_ball, rolls_to, runs_into
 from .carry import plan_carry_touch, plan_ground_touch
 
+# How often it is looked at who else might get to the ball (ticks).
+LOOK_ROUND=24
+# How often a player without the ball thinks again (ticks, so 60 times a second); a touch or a change of owner has it do so at once.
+# Whoever has the ball looks for its next touch every tick: the moment for one in a turn is that short.
+THINK_AGAIN=4
 # Nominal carrying-touch limb duration (s), as the carrier has always used.
 CARRY_TOUCH=.20
 
@@ -38,7 +43,7 @@ class GroundDuel:
         self.direction=(target[0]-initial[0],target[1]-initial[1])
         length=math.hypot(*self.direction)
         self.direction=tuple(x/length for x in self.direction) if length else (math.cos(self.players[carrier].facing),math.sin(self.players[carrier].facing))
-        self.struck={}; self.contacts=[]; self.incidents=[]; self.last=None; self.terminal=None
+        self.events=(); self.struck={}; self.contacts=[]; self.incidents=[]; self.last=None; self.terminal=None
         self.control=Possession(carrier if controlled_start else None)
         self.consumed={}; self.planned={}
         if controlled_start:
@@ -48,6 +53,22 @@ class GroundDuel:
             # previous action must collide, not pass through).
             self.struck={(carrier,z.zone):None for z in body_zones(carrier,self.players[carrier],self.now)}
         self.tackle_contacts=[]
+        self.order=tuple(self.players); self.away={}; self.thoughts={}; self.looked=self.now; self.look_at=self.ball.ticks
+
+    def look_round(self):
+        """Leave whoever can not get to the ball before the next look out of the ticks: they only run on, and catch up here.
+
+        A connected body also meets other bodies, so then everybody stays in."""
+        if settings.CONNECTED_LEG_GEOMETRY: return
+        for key,player in self.away.items(): self.players[key]=player.advance(self.looked,self.now,**self.limits)
+        self.away={}; self.looked=self.now; self.look_at=self.ball.ticks+LOOK_ROUND
+        involved={self.carrier,self.defender,self.control.owner,*(event['player'] for event in self.contacts)}
+        for key,player in list(self.players.items()):
+            # Until a contact, the ball gets no faster than all its spin could make it; the reach is the tick's own (tick.cpp).
+            pace=math.hypot(*self.ball.velocity)+BALL_RADIUS*math.hypot(*self.ball.spin)+1+max((player.capacity or {}).get('top',0.),self.limits['top'],math.hypot(*player.state[2:]))
+            reach=2*player.height+BALL_RADIUS+pace*(LOOK_ROUND+1)*PHYSICS_DT
+            if key not in involved and max(abs(a-b) for a,b in zip(player.position,self.ball.position))>reach:
+                self.away[key]=self.players.pop(key)
 
     def plan_actions(self):
         """What carrier and defender do next."""
@@ -74,6 +95,9 @@ class GroundDuel:
         if (player.control is not None and self.now<player.control.end_at or
                 player.dive and self.now<player.dive.ready_at):
             return
+        seen=(len(self.contacts),self.control.owner); until,thought=self.thoughts.get(key,(0,None))
+        if self.control.owner!=key and self.ball.ticks<until and seen==thought: return
+        self.thoughts[key]=(self.ball.ticks+THINK_AGAIN,seen)
         # Move towards the loose ball until control, then keep tactical intent.
         if key==self.carrier and self.control.owner==self.carrier:
             aim=self.direction
@@ -165,6 +189,7 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
     for _ in range(max_ticks*(len(duel.players)+1)+1):
         duel.now=time_origin+duel.ball.elapsed
         if duel.ball.ticks>=deadline and duel.ball.tick_fraction==1: break
+        if duel.ball.ticks>=duel.look_at or duel.events: duel.look_round()
         duel.plan_actions()
         duel.struck=still_struck(duel.ball,duel.players,duel.struck,duel.now,limits)
         before=duel.players;duel.previous_ball=duel.ball
@@ -189,5 +214,7 @@ def trace_ground_duel(ball,players,carrier,defender,*,target,technique,quality,d
             if owner and (owner!=carrier or arrive is not None and math.dist(duel.players[carrier].position,target)<arrive): break
     else:
         raise RuntimeError('Ground contest exceeded its event budget')
-    return duel.ball,duel.players,dict(terminal=duel.terminal,controlled_by=duel.control.owner,contacts=tuple(duel.contacts),
+    duel.now=time_origin+duel.ball.elapsed; duel.look_round()
+    players={k:duel.away.get(k) or duel.players[k] for k in duel.order}
+    return duel.ball,players,dict(terminal=duel.terminal,controlled_by=duel.control.owner,contacts=tuple(duel.contacts),
                              samples=samples,incidents=tuple(duel.incidents),possession=tuple(possession),tackle_contacts=tuple(duel.tackle_contacts),last_touch=duel.last['player'] if duel.last else None)

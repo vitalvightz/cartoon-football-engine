@@ -161,10 +161,10 @@ def plan_slide(ball,player,key,direction,*,action,quality,delay,duration,limits,
 def _swept_bounds(start,end):
     """Box enclosing the interpolated part, including the swept test's contact threshold."""
     radius=max(start.radius+abs(start.taper),end.radius+abs(end.taper))+1e-9
-    axes=(0.,0.,0.)
-    limits=[(min(a-abs(u),b-abs(v))-radius,max(a+abs(u),b+abs(v))+radius)
-            for a,b,u,v in zip(start.centre,end.centre,start.axis or axes,end.axis or axes)]
-    return tuple(x for x,_ in limits),tuple(y for _,y in limits)
+    (ax,ay,az),(bx,by,bz)=start.centre,end.centre
+    ux,uy,uz=map(abs,start.axis or (0.,0.,0.)); vx,vy,vz=map(abs,end.axis or (0.,0.,0.))
+    return ((min(ax-ux,bx-vx)-radius,min(ay-uy,by-vy)-radius,min(az-uz,bz-vz)-radius),
+            (max(ax+ux,bx+vx)+radius,max(ay+uy,by+vy)+radius,max(az+uz,bz+vz)+radius))
 
 
 def challenge_contact(tackler,attacker,before,after,start,end,technique=None,*,limits=None):

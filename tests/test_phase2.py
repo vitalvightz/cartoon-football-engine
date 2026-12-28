@@ -88,6 +88,28 @@ class Phase2Tests(TestCase):
             self.assertEqual([e['loser'] for e in match.record.aerials],['d'] if jumped else [])
 
 
+class DuelBystanderTests(TestCase):
+    """Software behaviour: leaving distant players out of a duel's ticks does not lose or change them."""
+
+    def test_distant_players_run_on_as_if_ticked(self):
+        from unittest.mock import patch
+        from movement import PhysicalPlayer, PlayerIntent
+        from physics.duel import GroundDuel, trace_ground_duel
+        limits=dict(top=8.,accel=4.,brake=6.,turn_rate=None,side_speed=4.,back_speed=3.)
+        def at(x,y,to): return PhysicalPlayer((x,y,0.,0.),0.,PlayerIntent((x,y),0.,0.,0.)).target(to,0.,0.)
+        players=dict(far=at(80.,60.,(60.,50.)),a=at(29.6,34.,(40.,34.)),d=at(33.,34.,(30.,34.)),near=at(31.,37.,(31.,34.)))
+        start=ball.BallState((30.,34.,ball.BALL_RADIUS))
+        def duel(): return trace_ground_duel(start,players,'a','d',target=(40.,34.),technique='standing',quality=dict(a=.7,d=.7),
+                                             delays=dict(a=.2,d=.2),limits=limits,controlled_start=True)
+        end,after,trace=duel()
+        with patch.object(GroundDuel,'look_round',lambda self: None): whole_end,whole,whole_trace=duel()
+        self.assertEqual(list(after),list(players))
+        self.assertEqual((end,trace),(whole_end,whole_trace))
+        for key in ('a','d','near'): self.assertEqual(after[key],whole[key])
+        self.assertNotEqual(after['far'].position,players['far'].position)
+        self.assertLess(max(abs(p-q) for p,q in zip(after['far'].position,whole['far'].position)),.01)   # 1 cm
+
+
 class ChallengeRangeTests(TestCase):
     """Software behaviour: only players who are at the ball contest it."""
 
