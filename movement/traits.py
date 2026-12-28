@@ -76,8 +76,9 @@ TRACTION,TURNING_GRIP,TURN_INERTIA=.97,.05,.0049
 # a leg pushes its foot along no faster than about 5 m/s (estimates: slipping
 # feet reach 1-3 m/s).
 UNEVEN,PATCHES,TORN,SLIP_SPEED=.1,(3.,.3),.6,5.
-# How far a knock of 1 m/s throws the arms, as a rate (1/s) (estimate).
-ARMS_LAG=20.
+# How fast a knock of 1 m/s throws the arms (1/s). A hanging rod whose top is jerked away turns at 1.5 times that speed over
+# its length: about 2 rad/s for an arm, and thrown all the way it has turned by about 1 rad.
+ARMS_LAG=2.
 # A collision seen coming is got ready for from about .3 s before it (Santos
 # et al. 2010), by a player of average reactions; the eyes take in about 100
 # degrees to each side. Trunks meet about BODY_WIDTH apart.

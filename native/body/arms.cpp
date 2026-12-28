@@ -83,6 +83,13 @@ V3 turned(V3 a, V3 b, double share)
     return (std::sin((1-share)*turn)/s)*a+(std::sin(share*turn)/s)*b;
 }
 
+// A forearm as its upper arm is brought from pointing one way to another (both of length 1), its elbow bent as it was.
+V3 brought(V3 fore, V3 from, V3 to)
+{
+    const V3 both = from+to;
+    return fore-dot(fore, both)/std::max(1e-9, dot(both, both)/2)*both+2*dot(fore, from)*to;
+}
+
 // One arm of a body, its shoulder where it is.
 struct Placing {
     const Upper &u; Side side; V2 forward; V3 shoulder, up, ahead, out; double upper, lower, radius[2];
@@ -127,12 +134,15 @@ struct Placing {
     {
         const Limb arm = solve_limb(shoulder, target, bend, upper, lower, ELBOW_FLEXION);
         if (allowed(arm.joint)) return arm;
-        // Past its shoulder's range the whole arm turns back to the edge of it.
+        // Past its shoulder's range the whole arm turns back to the edge of it. The two ends of that meet straight out sideways:
+        // from the one to the other it goes by there.
         const Angles a = hip_angles(shoulder, arm.joint, forward, side, 0); const double middling = (SHOULDER_FLEXION[0]+SHOULDER_FLEXION[1])/2;
-        const double flexion = std::clamp(middling+wrapped(a.flexion-middling), SHOULDER_FLEXION[0], SHOULDER_FLEXION[1]), abduction = std::max(SHOULDER_ABDUCTION, a.abduction);
+        const double meant = middling+wrapped(a.flexion-middling), flexion = std::clamp(meant, SHOULDER_FLEXION[0], SHOULDER_FLEXION[1]);
+        const double past = std::abs(meant-flexion)/(PI-(SHOULDER_FLEXION[1]-SHOULDER_FLEXION[0])/2);
+        const double abduction = std::max(SHOULDER_ABDUCTION, std::atan2(std::sin(a.abduction), std::cos(a.abduction)*std::cos(past*PI/2)));
         const V3 was = (1/upper)*(arm.joint-shoulder), edge = std::cos(abduction)*std::sin(flexion)*ahead+std::sin(abduction)*out-V3{0, 0, std::cos(abduction)*std::cos(flexion)};
-        const V3 fore = arm.end-arm.joint, both = was+edge, elbow = shoulder+upper*edge;
-        return {elbow, elbow+fore-dot(fore, both)/std::max(1e-9, dot(both, both)/2)*both+2*dot(fore, was)*edge};
+        const V3 elbow = shoulder+upper*edge;
+        return {elbow, elbow+brought(arm.end-arm.joint, was, edge)};
     }
 
     // To the layout's own hand. The resting elbow plane goes evenly with the wrist's direction, which is kept in front.
@@ -145,7 +155,14 @@ struct Placing {
         return towards(shoulder+delta, pole-dot(pole, axis)/(1+dot(rest, axis))*(rest+axis));
     }
 
-    // Each bone turned from where it is carried to where the reach has it.
+    // An arm a share of the way from one to another: the forearm turns on its elbow, whichever way the upper arm goes meanwhile.
+    Limb partway(const Limb &one, const Limb &other, double share) const
+    {
+        const V3 from = one.joint-shoulder, to = other.joint-shoulder, now = turned(from, to, share), way = unit(now);
+        return {shoulder+now, shoulder+now+turned(brought(one.end-one.joint, unit(from), way), brought(other.end-other.joint, unit(to), way), share)};
+    }
+
+    // From where it is carried to where the reach has it.
     Limb reaching(const Limb &carried, const Reaching &r) const
     {
         // Reaching out, the elbow hangs below the arm, a little out and back. That turns evenly with the arm wherever it
@@ -154,12 +171,8 @@ struct Placing {
         auto way = [&](const double *v) { return v[0]*ahead+v[1]*out+V3{0, 0, v[2]}; };
         const V3 first = way(OUT_FRONT), pole = across(way(ELBOW_HANGS), first);
         Limb there = towards(r.to, pole-dot(pole, axis)/std::max(1e-3, 1+dot(first, axis))*(first+axis));
-        if (given(r.bar)) {
-            const V3 elbow = shoulder+turned(there.joint-shoulder, r.elbow-shoulder, r.bar);
-            there = {elbow, elbow+turned(there.end-there.joint, r.wrist-r.elbow, r.bar)};
-        }
-        const V3 elbow = shoulder+turned(carried.joint-shoulder, there.joint-shoulder, r.share);
-        return {elbow, elbow+turned(carried.end-carried.joint, there.end-there.joint, r.share)};
+        if (given(r.bar)) there = partway(there, {r.elbow, r.wrist}, r.bar);
+        return partway(carried, there, r.share);
     }
 };
 
