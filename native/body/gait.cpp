@@ -330,8 +330,9 @@ struct Tick {
             if (!startled && std::floor(gait.phase-beat-contact*duty_before) < std::floor(phase-beat-contact*duty+hair) && (duty < .5 || next.planted())
                 && !(duty >= .5 && holding(m, side)) && !low) lift(side);
             // How far behind along the travel: a curve's feet land wide of the body, and that sideways offset is not contact used
-            // up. A walker's last foot stays down: it settles onto that leg.
-            else if (!startled && behind > 0 && (next.planted() || m.time.running)
+            // up. A walker's last foot stays down: it settles onto that leg. So does a runner's that is not rising into a flight:
+            // without it the body would only drop.
+            else if (!startled && behind > 0 && (next.planted() || (m.time.running && (!gait.rises() || gait.rise.v > 0)))
                      && ((behind > behind_end(m, side) && !(next.planted() && drives(m, side))) || overextended(m, side))) {
                 // The body outran the stride (a start, turn or speed-up): the rhythm restarts from this step, as a person's does.
                 if (next.planted()) restart(side); else lift(side, (1-duty)/2);

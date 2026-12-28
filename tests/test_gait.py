@@ -656,6 +656,24 @@ class FootDrivenTests(unittest.TestCase):
                 if t>.5 and p.gait.right.lift is not None: high=max(high,now['right'])
         self.assertGreater(high,.17)
 
+    def test_turning_back_does_not_throw_a_player_over(self):
+        """Universal: nobody falls on dry turf for turning round to run back (135 and 150 degrees, 14 and 25 km/h)."""
+        from movement import PlayerIntent
+        fell=[]
+        for speed,degrees in ((4.,135),(7.05,150)):
+            to=math.radians(degrees); order=PlayerIntent((30.+50*math.cos(to),34.+50*math.sin(to)),to,.1,0.)
+            for h,m in ((1.65,60.),(1.8,75.)):
+                for strength in (40,90):
+                    for style in ('compact_arms','tucked','long_strider'):
+                        for pace in (40,90):
+                            who=dict(height=h,mass=m,strength=strength,balance=65,gait_style=style); limits=footballer(65,pace=pace,acceleration=90)
+                            p=replace(self._run(speed,seconds=.1,limits=limits,**who)[-1][1],active=order)
+                            with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+                                for i in range(24,528):
+                                    p=p.advance(i/240,(i+1)/240,**limits)
+                                    if p.dive: fell.append((h,strength,style,pace,degrees)); break
+        self.assertEqual(fell,[])
+
     B1=dict(height=1.78,mass=75.4,strength=75,balance=65)
     @unittest.expectedFailure   # see "Open failures" in docs/TESTING_STANDARD.md
     def test_a_footballer_covers_its_first_metres_as_footballers_do(self):

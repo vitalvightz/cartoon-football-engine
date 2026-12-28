@@ -91,7 +91,11 @@ Moment::Moment(const Gait &g, V2 at, V2 velocity, double facing, double height)
         moves = -k*hip*along;
     } else moves = std::min(-hip*along, std::max(0., speed*std::sqrt(hip/GRAVITY)-time.duty*time.period*speed*share));
     moves -= (1-k)*hip*std::max(0., dot(g.brace, unit));
-    const double low = hip+(g.rises() ? running*std::min(0., g.rise.z) : 0.);
+    // Pushed aside, it moves away from the foot it pushes off, on average a T^2/6 in the T s until the other comes through. Set
+    // for all of that push at once, the leg would run out first and leave it with nothing under it. (A runner flies on
+    // meanwhile, and one stepping on the spot has the other foot down.)
+    const double through = std::min(time.duty*time.period, RESCUE_SWING[1]), nearer = (1-running)*(1-on_the_spot(std::max(0., speed-1)))*GRAVITY*square(through)/6;
+    const double low = hip+(g.rises() ? running*std::min(0., g.rise.z) : 0.)-nearer;
     // Barely moving, the direction of travel is noise: the same in every direction until 1 m/s.
     shift = still+std::min(1., speed)*(moves*unit-low*(push-along*unit)-still);
     // How far left of the body its midline meets the turf, no further than its hips come in, and it leans already.

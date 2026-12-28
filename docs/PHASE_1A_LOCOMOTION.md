@@ -968,7 +968,7 @@ after it cost up to .24 s.
 The 505 preset sent the runner to a stopping target on the turn line, so it crept
 up to the line and stood there before it turned (4.08 s). It now sprints at a
 target beyond the line and is told to turn at x = 28.25 m. The line is where its
-furthest foot comes down, 15.02 m from the start gate (14.5-15.5 is checked), and
+furthest foot comes down, 15.20 m from the start gate (14.5-15.5 is checked), and
 the timing gate is 5 m before that. It enters at about 25 km/h.
 
 The order point is fixed, so each run is one stride phase, and neighbouring order
@@ -976,16 +976,16 @@ points change the result:
 
 | Order at x (m) | Approach (m) | 505 (s; 2.16-2.48) | Plant contact (ms; 370-560) | Deficit (s; .35-.58) |
 |---|---:|---:|---:|---:|
-| 27.75 | 14.35, too short | 3.006 | 271 | 1.149 |
-| 28.00 | 14.82 | 2.913 | 233 | 1.056 |
-| 28.10 | 14.92 | 2.904 | 233 | 1.047 |
-| 28.25 (the preset) | 15.02 | 3.128 | 254 | 1.271 |
-| 28.40 | 15.26 | 2.962 | 258 | 1.105 |
-| 28.50 | 15.55, too long | 2.832 | 221 | .975 |
+| 27.75 | 14.36, too short | 3.024 | 275 | 1.167 |
+| 28.00 | 14.91 | 2.971 | 271 | 1.114 |
+| 28.10 | 15.00 | 2.966 | 271 | 1.109 |
+| 28.25 (the preset) | 15.20 | 2.928 | 271 | 1.071 |
+| 28.40 | 15.31 | 2.997 | 300 | 1.140 |
+| 28.50 | 15.65, too long | 2.861 | 246 | 1.004 |
 
-The protocol is now valid and the result is still slow, by about .5 s on average
-and .65 s in the preset. The preset was chosen for its approach length, not its
-time: it is the slowest of the six.
+(Measured with the turning fixes of the next section but one. Before them the valid
+order points gave 2.90-3.13 s.) The protocol is now valid and the result is still
+slow, by about .5 s.
 
 About .35-.5 s goes in turning round almost on the spot after the stop: the outside
 foot, the one placed to push off, is lifted as soon as the inside foot lands.
@@ -996,7 +996,8 @@ Tried in the engine and left out:
   speed, and at running speed 76 falls in the matrix.
 - *Turning the hips sooner for a reversal* (looking 1.5 steps ahead): 180 degree
   turns 3.180 to 3.100 s, but the 90 degree cut slows from 1.087 to 1.179 s. Two
-  and three steps ahead are worse and make runners fall.
+  and three steps ahead are worse and make runners fall. Limited to targets
+  behind the runner it leaves cuts alone, but more bodies fall at 135-165 degrees.
 
 ## Lifting the heel for the step being made
 
@@ -1027,3 +1028,46 @@ pushing head-on should end within 5 cm. It uses one starting gap (.60 m), which 
 gives 7 cm and gave 3. Over 41 gaps the mean difference is .3 cm (.8 before) and 11
 gaps are over 5 cm (9 before), so the push is the same and one gap is too few. The
 limit and the test are not changed.
+
+## Falling over in a turn
+
+The matrix only cuts by 90 degrees, so it never showed this: running back at an
+angle, players fell over on dry turf 1-2 s after the order. All 1,980 matrix bodies
+now also turn 180, 165, 150 and 135 degrees from 14 and 25 km/h, each at half of
+those eight (7,920 turns). 458 fell; on `Mainn` before this branch it was 459.
+
+Two causes, both around 6-8 km/h, between walking and running:
+
+- The rule that lifts a foot left behind counted a body barely running as a runner
+  and took its only foot off the turf while it was not rising. It dropped, landed
+  low, lost that foot too, and sank until it counted as fallen. A lone foot now stays
+  down unless the body is rising into a flight, as a walker's already did.
+- Pushed hard aside, the foot landed as far out as the whole push needs, so the leg
+  ran out after about .1 s with the other still .1 s away. The body moves a T^2/6
+  away from its foot on average during that step; the foot now lands that much
+  nearer. This fades out below 1 m/s and as running takes over.
+
+A third fault: a runner reversing straight back began to turn its hips early or not
+at all depending on which side of zero its sideways drift was (.007 km/h was enough).
+
+| | Before | After |
+|---|---:|---:|
+| Falls in the 7,920 turns | 458 | 55 |
+| of these, in the first .1 s, from the sweep's own starting pose | 12 | 12 |
+| Fresh sample, turning round, acceleration 90 | 46 of 192 | 0 of 192 |
+| Same, acceleration 65 | 0 of 192 | 0 of 192 |
+| Backing off at an angle, still facing forward | 144 of 384 | 104 of 384, open |
+
+Sprint, braking and 90 degree cut times are the same to the millisecond, the matrix
+has no falls, and there is no measurable cost.
+
+Tried and left out: applying the first rule to the rhythm's own lift as well (28 new
+falls at 180 degrees and one body braked in 7.2 instead of 5.1 m); letting the lone
+foot go once over-stretched, or for a player knocked or hurried (147-249 falls);
+the second without its .27 s limit (first 5 m 1.58 to 1.74 s).
+
+Still open: *backing off at an angle*, and one cost. In the check that a fall and
+getting up are continuous, limbs jump faster than 20 m/s for one tick in 33 of 48
+starting places against 22 before. It is the known fault in how a falling body is
+posed; players who stumble now fall in other ways and meet it more often. The test
+uses one starting place, which now misses (47 m/s). Its limit is not changed.
