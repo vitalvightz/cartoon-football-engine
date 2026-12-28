@@ -8,6 +8,57 @@ from utils import clamp, mean
 from .constants import PASS_DIFFICULTY
 
 
+def offside_extent(zones, attacking_team):
+    """Goal-facing x of the eligible engine body surface (Law 11).
+
+    Read the existing collision zones at the actual touch. Arms/hands are
+    excluded even for keepers; caps are proxies for anatomical surfaces, not
+    a certified VAR mesh. The caller supplies off-field legal positions if
+    necessary, not an invented body location here.
+    """
+    way=1 if attacking_team==0 else -1
+    eligible=('head','neck','torso','chest','thigh','shin','foot')
+    values=(way*z.centre[0]+z.radius+(abs(way*z.axis[0]+z.taper) if z.axis is not None else 0.)
+            for z in zones if z.zone.split('_')[-1] in eligible)
+    return way*max(values)
+
+
+def offside_positions(team, ball_x, attackers, opponents, *, toucher, direct_restart=None):
+    """Freeze offside candidates at the first teammate contact (keeper throw: release).
+
+    Each player mapping contains their goal-facing eligible x in world metres.
+    The ball x is its centre; use its goal-facing surface (FIFA SAOT guidance).
+    No position is itself an offence, and no further movement changes this set.
+    A new teammate touch takes a new snapshot. Direct goal kicks, throw-ins
+    and corners are exempt; other restarts are not. No role/rating involved.
+    """
+    if direct_restart in ('goal_kick','throw_in','corner'): return frozenset()
+    way=1 if team==0 else -1
+    depth=lambda x: way*(x-52.5)
+    back=sorted((depth(x) for x in opponents.values()),reverse=True)
+    if len(back)<2: raise ValueError('Offside requires effective opponent positions')
+    line=max(0.,depth(ball_x)+ball_logic.BALL_RADIUS,back[1])
+    # Numerical roundoff alone: no artificial 20 cm advantage or probability.
+    return frozenset(k for k,x in attackers.items() if k!=toucher and depth(x)>line+1e-9)
+
+
+def offside_after_opponent_play(candidates, play):
+    """Apply an established Law 11 classification, not a guessed intention.
+
+    A deliberate play (including deliberate handball) resets the old snapshot;
+    a deflection/rebound or deliberate save does not. The referee must judge
+    the actual evidence of control/time to coordinate before labelling play.
+    """
+    if play in ('deliberate_play','deliberate_handball'): return frozenset()
+    if play in ('deflection','rebound','save'): return candidates
+    raise ValueError(f'Unknown opponent play: {play}')
+
+
+def offside_involvement(candidates, player, *, touched=False, interfered=False):
+    """Offence only once the flagged player touches or actually interferes."""
+    return player in candidates and (touched or interfered)
+
+
 class Passes:
     def short_launch(self,carrier,distance,direction,nearest):
         skill=(self.eff(carrier,'long_passing' if distance>30 else 'passing')+self.eff(carrier,'technique'))/200
