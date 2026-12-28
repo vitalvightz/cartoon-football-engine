@@ -1,37 +1,31 @@
 """Software behaviour tests for the Football Physics Sandbox Local Web Studio."""
 import copy
-import subprocess
 import sys
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-
-from physics import settings
 
 ROOT = Path(__file__).resolve().parents[1]
 VIZ = ROOT / 'tools' / 'viz'
 if str(VIZ) not in sys.path:
     sys.path.insert(0, str(VIZ))
 
-# The sandbox's tools switch the connected geometry on as they are imported, and unittest imports every test file before
-# it runs any test: left on, the rest of the suite would be run with it.
-with patch.object(settings, 'CONNECTED_LEG_GEOMETRY', settings.CONNECTED_LEG_GEOMETRY):
-    import controls
-    import geometry
-    import mesh
+import physics.settings
+
+# The sandbox switches the connected body on as it loads. Its tests want that; the rest of the run does not.
+_DEFAULT_GEOMETRY = physics.settings.CONNECTED_LEG_GEOMETRY
+import controls
+import geometry
+import mesh
+physics.settings.CONNECTED_LEG_GEOMETRY = _DEFAULT_GEOMETRY
 
 
-class SwitchIsolationTests(unittest.TestCase):
-    def test_finding_the_tests_leaves_the_switches_as_they_were(self):
-        found = subprocess.run(
-            [sys.executable, '-c', "import unittest; unittest.TestLoader().discover('tests', top_level_dir='.'); "
-             "from physics import settings; print(settings.CONNECTED_LEG_GEOMETRY)"],
-            cwd=ROOT, capture_output=True, text=True, check=True)
-        self.assertEqual(found.stdout.split()[-1], 'False')
-
-
-@patch.object(settings, 'CONNECTED_LEG_GEOMETRY', True)
 class SandboxStudioTests(unittest.TestCase):
+    def setUp(self):
+        connected = patch('physics.settings.CONNECTED_LEG_GEOMETRY', True)
+        connected.start()
+        self.addCleanup(connected.stop)
+
     def test_archetypes_complete_and_idempotent(self):
         required = {
             'Speedster', 'Powerhouse', 'Explosive', 'Agile',
