@@ -108,12 +108,18 @@ void push_off(const Player &was, const Moment &m, Player &now, double dt)
     const double hard = size(push), stood = gait.airborne() ? 0 : on_the_spot(m.speed), high = HIP*was.height+gait.rise.z, most = TIPS*TRUNK_INERTIA*square(was.height);
     const V2 along = m.speed > 1 ? (1/m.speed)*m.velocity : hard ? (1/hard)*push : m.forward;
     const bool leans = was.leant_on(); V2 shorts = {0, 0}, tipping = leans ? V2{0, 0} : was.tipping;
+    // Leaning the way it drives on, it has that much to come upright by over its next steps; slowing down there are none.
+    // Only a clean drive off: free of other bodies, pushing the way it travels, and not leaning into a turn.
+    const V2 over = std::tan(gait.lean.x)*m.forward-std::tan(gait.lean.y)*m.left;
+    const double clean = was.sway.given() || !m.speed || !hard ? 0.
+        : m.unpressed()*std::pow(share(dot(push, m.velocity)/(hard*m.speed)), 4)*share(1-std::abs(gait.lean.y)/.05);
     for (V2 axis : {along, leftwards(along)}) {
         double part = dot(push, axis); const V2 against = part > 0 ? -1*axis : axis;
         if (std::abs(part) > 1e-9) {
-            const double flatter = leans ? 0 : std::max(0., m.time.running*most-dot(tipping, against))/(high*load*GRAVITY*dt);
-            const double over = std::abs(part)-gives(was, m, load, against, was.trusts(), flatter)*dt;
-            if (over > 0) { shorts = shorts+over*against; part -= std::copysign(over, part); }
+            const double rises = dot(m.velocity, against) < 0 ? clean*share(-dot(over, against)/std::tan(-BRAKING_LEAN)) : 0.;
+            const double flatter = leans ? 0 : std::max(0., std::max(m.time.running, rises)*most-dot(tipping, against))/(high*load*GRAVITY*dt);
+            const double lacks = std::abs(part)-gives(was, m, load, against, was.trusts(), flatter)*dt;
+            if (lacks > 0) { shorts = shorts+lacks*against; part -= std::copysign(lacks, part); }
         }
         // The spot under its soles it presses on keeps it from tipping, as far as they reach.
         const V2 ways[2] = {axis, -1*axis}; double ends[2];

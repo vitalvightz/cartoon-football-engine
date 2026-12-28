@@ -532,7 +532,7 @@ ENGINE_PRESETS = [
     _custom_preset(
         'eng_505_agility', 'Braking and turning',
         '505 Agility Shuttle Test (15 m Approach, 5 m Gate)',
-        'Standing start 0.30 m behind start gate (x=20.3 m): A runs 15 m to turn line (x=35.3 m) and returns through 10 m gate (x=30.3 m); B runs linear sprint for COD deficit.',
+        'Standing start 0.30 m behind start gate (x=20.3 m): A sprints flat out, is told to turn at x=28.25 m so its foot reaches a line about 15 m from the gate, and returns; timed over the 5 m before that line and back. B runs linear sprint for COD deficit.',
         -80,
         {
             'player_count': 2, 'duration_s': 7.5, 'ball_enabled': False, 'gate_offset_m': 0.3,
@@ -543,8 +543,8 @@ ENGINE_PRESETS = [
                     'ratings': sb.uniform_ratings(65),
                     'x': 20.0, 'y': 33.0, 'speed_kmh': 0.0,
                     'facing_deg': 0.0, 'move_deg': 0.0,
-                    'use_target': True, 'target_x': 35.3, 'target_y': 33.0,
-                    'action': 'Turn', 'action_x': 35.3, 'action_time': 0.0, 'turn_deg': 180.0,
+                    'use_target': True, 'target_x': 60.0, 'target_y': 33.0,
+                    'action': 'Turn', 'action_x': 28.25, 'action_time': 0.0, 'turn_deg': 180.0,
                 },
                 'b': {
                     'archetype': 'Custom', 'height_cm': 178, 'weight_kg': 76.0,

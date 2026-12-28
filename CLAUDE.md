@@ -4,7 +4,7 @@ A football simulation that will become a game. The goal is realistic football, n
 
 ## How to work
 
-- Use [docs/MASTER_ROADMAP.md](docs/MASTER_ROADMAP.md) for shared sequencing and persistent status; read its current snapshot and relevant phase when starting roadmap work, then follow its maintenance rules after material changes.
+- Use [docs/MASTER_ROADMAP.md](docs/MASTER_ROADMAP.md) for shared sequencing and persistent status; read its current state and relevant phase when starting roadmap work, and update it at every checkpoint, in the same branch. It is the only record of progress: other documents hold designs and results, not status.
 
 - Before a change, say what "done" looks like from a TV broadcast camera.
 - One behaviour per branch. Independent systems may be developed in parallel; merge work before building on it.

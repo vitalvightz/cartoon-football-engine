@@ -426,3 +426,37 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         for limit in (0,-1,True,1.5,'3'):
             with self.subTest(limit=limit),self.assertRaises(ValueError):
                 engine.match(engine.new(),h,a,random.Random(8),physical_pass_limit=limit)
+
+
+class ShotBlockTests(unittest.TestCase):
+    """Software behaviour: a shot is blocked by the outfield defender it meets first, and by nobody else."""
+
+    def settle(self,*touched,end='goal_line'):
+        from collections import Counter
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from match.duelling import Duelling
+        from match.shooting import Shooting
+        match=Mock(line=[['shooter','mate'],['defender','other','keeper']],attacking=0,defending=1,minute=1,
+                   holder=None,stats={k:Counter() for k in ('shooter','mate','defender','other','keeper')},
+                   attack=SimpleNamespace(shooter='shooter',set_piece=None),record=SimpleNamespace(defending=[]))
+        match.intervention=lambda *args: Duelling.intervention(match,*args)
+        touches=tuple(dict(kind='player_contact',player=k,time=1.+i) for i,k in enumerate(touched))
+        first=touches[0] if touches else dict(kind=end)
+        diagnostic=dict(terminal=first,keeper_contact='keeper' if first.get('player')=='keeper' else None,
+                        classification='interceptions' if first.get('player') in match.line[1] else None,
+                        outcomes=dict(mid_mass=dict(terminal=dict(kind=end),restart=None,touches=touches)))
+        shot=SimpleNamespace(gk='keeper',quality=.1,record=dict(physics_shadow={},contact_shadow=diagnostic))
+        Shooting.settle_shot(match,shot)
+        self.assertEqual(sum(s['shot_blocks'] for s in match.stats.values()),len(match.record.defending))
+        return shot.record['outcome'],[e['player'] for e in match.record.defending if e['technique']=='shot_blocks']
+
+    def test_the_first_defender_hit_is_credited(self):
+        self.assertEqual(self.settle('defender','other'),('blocked',['defender']))
+
+    def test_collecting_a_shot_someone_else_met_is_not_a_block(self):
+        for first in ('keeper','mate'):
+            with self.subTest(first=first): self.assertEqual(self.settle(first,'defender'),('mishit',[]))
+
+    def test_an_untouched_shot_is_not_blocked(self):
+        self.assertEqual(self.settle(end='wide'),('wide',[]))

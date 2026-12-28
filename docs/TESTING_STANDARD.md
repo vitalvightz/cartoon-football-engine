@@ -200,6 +200,7 @@ The 20 m and the 5 m / 10 m columns start their clocks differently and must not 
   10 m times differ by .07 s and the turns by .40, so turning separates players far
   better than sprinting. Provisional top end: about 2.10 s at 90 and 2.0 at 99, two and
   three spreads of one level. The run-up (5 to 15 m) changes the time; match it.
+  Engine at 65, 15 m run-up: 2.93-3.00 s over four stride phases, deficit 1.07-1.14; too slow.
   Stopping: Lin 4.87 ± .70 (B3); university players 4.39 ± .63 from 7.2 m/s, academy
   4.33 ± .41 from 8.1 m/s (PMC12913331). Quick accelerators lose *more* time turning
   (Loturco 2019), so never infer agility from pace.
@@ -457,6 +458,17 @@ Ekstrand 2009 10.1136/bjsm.2009.060582; 26 Hägglund 2006 10.1136/bjsm.2006.0266
 Capabilities come from the game's own mapping (`match/players.py`), through
 `tests/body_helpers.footballer`, never from a copy of it in a test.
 
+### Real matches kept unseen (practice pitch)
+
+Tune on the seven Bundesliga matches and on `learn`; check a finished step once on `reserved`. Write
+the expected values and limits here before opening it, and the result after. The sets, the lock and how far to
+trust them: [practice/README.md](../practice/README.md#the-real-matches). "Fitted on four, checked on the other three"
+of the Bundesliga seven is still worth doing, but those three have been looked at in every step, so
+they are not unseen.
+
+In the A-League matches about a third of outfield positions are estimated, not tracked. The two are not equal
+evidence: a limit may rest on them only for what happens within about 20 m of the ball, or on men really tracked.
+
 ## Which way to miss
 
 For a capability, aim at the central value. Small, credible deviations are
@@ -654,6 +666,13 @@ across 24 phases and the separate pose-weighted shared-clock trial still
 include slow stops. See the [Phase 1A report](PHASE_1A_LOCOMOTION.md) for
 the phase spread and for results from the unchanged B1 and B2 fixtures.
 
+### Driving off from standing
+
+With the first step timed for the way the player means to go, and lean spent
+while driving on, B1 connected is 1.131 s (above 1.06) and B2 connected is
+1.756 s at 10 m and 2.954 s at 20 m: both pass, and B2 is no longer an expected
+failure. Ranges, ratings and fixtures are unchanged.
+
 ## Open failures
 
 Kept as expected failures, so they stay visible and report when fixed. None is
@@ -681,10 +700,17 @@ acceptable as a final state.
   .2 s sooner, already moving at 8.8 km/h. For the high ball (B7) he now has time to jump off
   both feet: 12.8 km/h sideways, inside its range. Likely cause: he speeds up from standing at the
   full rate at once, as in "Connected start" below but the other way. Effect on saves not measured.
-- **Connected start (B1, B2).** About 1 m/s² for the first 0.6 s: it starts
-  upright with feet level and must build its lean, where the tested players
-  start in a split stance already leaning. Smallest correction: let a player who
-  means to sprint set one foot back and lean before or with the first push.
+- **Connected start (B1).** 1.131 s against 1.06. It now sets a foot back at once and spends its
+  lean (B2 passes), but still starts upright with feet level, where the tested players start in a
+  split stance already leaning. The rated force law alone, with no body, gives 1.114 s.
+- **Three checks that miss since the quicker start** (limits not changed): a released player, a
+  guarding arm and the lean into a turn. Reasons in the
+  [Phase 1A report](PHASE_1A_LOCOMOTION.md#driving-off-from-standing).
+- **Two checks that miss since the quicker braking step** (limits not changed): a walker told to
+  stop (.280 m against .30) and who is behind it. Reasons in the
+  [Phase 1A report](PHASE_1A_LOCOMOTION.md#bringing-the-next-braking-foot-down).
+- **Connected B3 since then:** 4.706 m/s² over 24 stride phases (passes on average, 10 of 24 alone);
+  4.566 m/s² and 8.05 m over 10 stop lines in the sandbox, still short.
 - **Match 5 m (B1).** 0.08 s slow. The acceleration from the rating (5.8 m/s² at
   65) with `falloff=2` is a little weak early and already quick by 20 m, so
   raising acceleration alone would worsen B2; the curve shape needs to change.

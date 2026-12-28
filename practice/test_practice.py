@@ -174,6 +174,16 @@ class PlaysRealFootballBack(unittest.TestCase):
         n=30; them=np.repeat(105-men[None,:11,:2],n,0); them[...,1]=68-them[...,1]; them[:,1:,0]-=np.arange(n)[:,None]*.6; ball=np.c_[them[:,5],np.full(n,.11)]; us=np.repeat(men[None,:11,:2],n,0)
         self.assertEqual(replay.defend((us,them,ball,np.full(n,5),np.zeros(n),np.zeros((11,2)))).shape,(n,11,2))
 
+class KeepsSomeMatchesUnseen(unittest.TestCase):
+    """Software: what a brain is tuned on and what it is checked on stay apart."""
+    def test_no_club_is_in_both_and_the_lock_holds(self):
+        import json,os,tempfile; from pathlib import Path; from unittest import mock; from practice import real
+        kept=json.loads((real.HERE/'matches.json').read_text(encoding='utf8')); clubs=lambda s: {c for m in kept[s].values() for c in m.split(',')[0].split(' - ')}
+        self.assertFalse(clubs('learn')&clubs('reserved')); self.assertEqual(len({m for s in ('learn','reserved','spare') for m in kept[s]}),20)
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(real,'HERE',Path(d)), mock.patch.dict(os.environ):
+            shut=Path(d)/'reserved'; shut.mkdir(); (Path(d)/'matches.json').write_text('{"opened":[]}'); os.environ.pop('REAL_OPEN',None)
+            with self.assertRaises(SystemExit): real.real(shut)
+            os.environ['REAL_OPEN']='a test'; self.assertEqual(real.real(shut),[]); self.assertEqual(json.loads((Path(d)/'matches.json').read_text())['opened'],['a test'])
 class SameSeedSameGame(unittest.TestCase):
     def test_repeats(self):
         a,b=(lab.play(lab.side('Omnitrix'),lab.side('Omnitrix','counter'),20,7) for _ in range(2))

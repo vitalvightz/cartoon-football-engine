@@ -2,6 +2,9 @@
 #include "body/gait.hpp"
 #include "constants.hpp"
 
+// The quickest a leg comes through to save its body, s, going that way: ahead or back, or across.
+double quickest_swing(double ahead, double across) { return std::sqrt(square(RESCUE_SWING[0]*ahead)+square(RESCUE_SWING[1]*across)); }
+
 double on_the_spot(double speed) { return 1-std::min(1., speed); }
 
 Timing timing(double speed, double height, const Style &style)
@@ -91,7 +94,8 @@ Moment::Moment(const Gait &g, V2 at, V2 velocity, double facing, double height)
         moves = -k*hip*along;
     } else moves = std::min(-hip*along, std::max(0., speed*std::sqrt(hip/GRAVITY)-time.duty*time.period*speed*share));
     moves -= (1-k)*hip*std::max(0., dot(g.brace, unit));
-    const double low = hip+(g.rises() ? running*std::min(0., g.rise.z) : 0.);
+    // From lower hips the same push takes the feet less far out.
+    const double low = hip+(g.rises() ? std::min(0., g.rise.z) : 0.);
     // Barely moving, the direction of travel is noise: the same in every direction until 1 m/s.
     shift = still+std::min(1., speed)*(moves*unit-low*(push-along*unit)-still);
     // How far left of the body its midline meets the turf, no further than its hips come in, and it leans already.
@@ -131,12 +135,17 @@ double Moment::rate() const
     return std::max(rate(LEFT), rate(RIGHT));
 }
 
-// A foot's turf point kept on its own side of the body's midline, within reach.
+// A foot's turf point kept on its own side of a body at `centre`, left of it being `left`, at least `room` and within reach.
+V2 Moment::beside(V2 point, Side side, V2 centre, V2 left, double room) const
+{
+    const double across = sign(side)*dot(point-centre, left);
+    return point+((std::min(STANCE_WIDEST*height, std::max(room, across))-across)*sign(side))*left;
+}
+
+// The same, of the body's midline.
 V2 Moment::own_side(V2 point, Side side, double midline, double least) const
 {
-    const double across = sign(side)*dot(point-at, left);
-    const double out = std::min(STANCE_WIDEST*height, std::max(std::max(least, narrowest)*height+sign(side)*midline, across));
-    return point+((out-across)*sign(side))*left;
+    return beside(point, side, at, left, std::max(least, narrowest)*height+sign(side)*midline);
 }
 
 // Where a foot should land to stay under the body, and where the body is when that contact ends, whether or not the leg can go there.
@@ -154,14 +163,46 @@ void Moment::landing_aim(Side side, double remaining, V2 &point, V2 &after) cons
     after = at+along*velocity+aside*leftwards(velocity);
 }
 
+double Moment::unpressed() const { return 1-::share(size(gait->brace)/SET_FOR); }
+
+// That landing, or as much nearer the body as its leg needs to last, from where the hips are now, until the other foot can be
+// down: pushed off it any sooner, the body would have nothing under it and drop. (A runner flies on meanwhile, and one meeting
+// another body's push has its feet set for that.)
+V2 Moment::lasting(V2 point, Side side, double remaining) const
+{
+    const double much = size(push), means = (1-on_the_spot(2*(speed-1)))*(1-time.running)*unpressed();
+    if (!much || speed <= 1 || means <= 0 || !gait->rises()) return point;
+    const double wait = std::min(time.duty*time.period, quickest_swing(dot(velocity, forward)/speed, dot(velocity, left)/speed)), high = HIP*height+BOOT_SOLE+gait->rise.z;
+    const V2 way = (1/much)*push, hips = at+(remaining+wait)*velocity+(GRAVITY*wait*wait/2)*push+(sign(side)*HIP_JOINT*height)*left;
+    const double yaw = facing+turn_ahead(*gait, side, facing), far = -dot(point-hips, way);
+    const auto lasts = [&](double by) { return Reach(Boot(point+by*way, yaw, height), hips, full_leg(height)).top() >= high; };
+    if (far <= 0 || lasts(0)) return point;
+    double low = 0, by = far;
+    for (int i = 0; i < 8; i++) { const double mid = (low+by)/2; (lasts(mid) ? by : low) = mid; }
+    return point+(means*by)*way;
+}
+
 // Where a swinging foot lands: its share of the contact ahead of the hip, shifted as the body inclines and as its player means to stand.
 V2 Moment::landing(Side side, double remaining) const
 {
-    V2 point, after;
-    landing_aim(side, remaining, point, after);
-    // On its own side of the body as it is now and as it will be when this contact ends, so drifting sideways over it does not cross it.
-    point = own_side(point+gait->feet[side].aside, side, midline);
-    const double across = sign(side)*dot(point-after, left);
-    const double out = std::min(STANCE_WIDEST*height, std::max(narrowest*height+sign(side)*midline, across));
-    return point+((out-across)*sign(side))*left+gait->feet[side].astray;
+    V2 aim, after;
+    landing_aim(side, remaining, aim, after);
+    aim = lasting(aim+gait->feet[side].aside, side, remaining);
+    const auto placed = [&](V2 forward, V2 left) {
+        // On its own side of the body as it is now and as it will be when this contact ends, so drifting sideways over it does not cross it.
+        const double room = narrowest*height+sign(side)*midline;
+        const V2 point = beside(beside(aim+(sign(side)*line*height)*(left-this->left), side, at, left, room), side, after, left, room);
+        // The body may have gone over the foot it stands on: one that comes down level with that leaves its shin room. (A runner's
+        // feet come down on one line, or across it in a curve.)
+        const Foot &stood = gait->feet[other(side)]; const V2 from = point-stood.anchor;
+        if (!stood.planted() || std::abs(dot(from, forward)) >= FOOT*height) return point;
+        return point+(narrowest/STANCE_NARROWEST*std::max(0., 1.1*narrowest*height-sign(side)*dot(from, left))*sign(side))*left;
+    };
+    // Its side is that of the hips as they face now. Turning, it may be that of the hips it comes down for, as its boot is: side-on, a
+    // foot meant to push the body back the way it came would land in its way. The one that keeps it nearer where it is wanted counts,
+    // by the fourth power of the miss so that a swinging foot goes over from one to the other and does not jump. (Not when
+    // another body presses: then its feet are set for that.)
+    const V2 now = placed(forward, left), to = heading(facing+turn_ahead(*gait, side, facing)), then = placed(to, leftwards(to));
+    const double off = square(square(size(now-aim))), miss = square(square(size(then-aim)));
+    return now+(off ? unpressed()*off/(off+miss) : 0.)*(then-now)+gait->feet[side].astray;
 }

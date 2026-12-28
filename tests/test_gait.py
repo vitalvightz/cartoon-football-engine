@@ -1,5 +1,5 @@
 """Walking, running, turning and foot placement."""
-import math
+import itertools, math
 import unittest
 from dataclasses import replace
 from physics import meeting
@@ -514,12 +514,12 @@ class CurveTests(unittest.TestCase):
 
 class TractionTests(unittest.TestCase):
     @staticmethod
-    def _runner():
+    def _runner(speed=7.05):
         from movement import PhysicalPlayer, PlayerIntent
         from physics import with_gait
 
         runner = PhysicalPlayer(
-            (10., 34., 7.05, 0.), 0., PlayerIntent((10.01, 34.), 0., 0., 0.),
+            (10., 34., speed, 0.), 0., PlayerIntent((10.01, 34.), 0., 0., 0.),
             height=1.95, mass=75., strength=40, balance=65, gait_style='long_strider',
         )
         return with_gait('k', runner, 0.), footballer(65, pace=40, acceleration=90)
@@ -545,17 +545,19 @@ class TractionTests(unittest.TestCase):
         from ball import BallState, BALL_RADIUS
         from physics import advance_tick
 
-        player, limits = self._runner()
-        ball = BallState((80., 60., BALL_RADIUS))
         deepest_slide = 0.
-        with patch('physics.settings.CONNECTED_LEG_GEOMETRY', True):
-            for _ in range(720):
-                ball, players, _ = advance_tick(ball, {'k': player}, limits=limits, body_contacts=True)
-                player = players['k']
-                self.assertIsNone(player.dive)
-                for foot in (player.gait.left, player.gait.right):
-                    if foot.slip:
-                        deepest_slide = max(deepest_slide, foot.slip[3])
+        # Which entry speed makes a boot slide depends on where in the stride it is told to stop.
+        for speed in (7.05, 7.65):
+            player, limits = self._runner(speed)
+            ball = BallState((80., 60., BALL_RADIUS))
+            with patch('physics.settings.CONNECTED_LEG_GEOMETRY', True):
+                for _ in range(720):
+                    ball, players, _ = advance_tick(ball, {'k': player}, limits=limits, body_contacts=True)
+                    player = players['k']
+                    self.assertIsNone(player.dive)
+                    for foot in (player.gait.left, player.gait.right):
+                        if foot.slip:
+                            deepest_slide = max(deepest_slide, foot.slip[3])
         self.assertGreater(deepest_slide, .15)
 
 
@@ -620,14 +622,96 @@ class FootDrivenTests(unittest.TestCase):
         mean=(v[began]-v[still])/(still-began)*240
         self.assertTrue(4.63<=mean<=5.57,mean)
 
+    B3=dict(limits=footballer(50),height=1.8,mass=71.28,strength=50,balance=50)
+    def test_a_runner_stops_as_hard_wherever_its_stride_was(self):
+        # B3 of docs/TESTING_STANDARD.md, on average over when in the stride it is told to stop.
+        means=[]
+        for beat in range(12):
+            v=[p.state[2] for t,p in self._run(7.05,then=(.01,0.),at=.1+beat*.04,seconds=3.4,**self.B3) if t>=.1+beat*.04]
+            still=next(i for i,u in enumerate(v) if u<.7); began=max(i for i in range(still) if v[i]>=.99*v[0])
+            means.append((v[began]-v[still])/(still-began)*240)
+        self.assertTrue(4.63<=sum(means)/12<=5.57,means)
+
+    def test_a_braking_runner_steps_quicker_than_it_ran(self):
+        """Universal: a leg wanted sooner does not come through slower (it once did, held to the running rhythm)."""
+        def steps(then):
+            gaps=[]
+            for beat in range(6):
+                rows=self._run(7.05,to=(37.05+90,34.),then=then,at=.1+beat*.04,seconds=1.1,**self.B3)
+                down=[t for (_,a),(t,b) in zip(rows,rows[1:]) for q in ('left','right') if getattr(a.gait,q).lift is not None and getattr(b.gait,q).lift is None]
+                down=[t for t in down if t>.1+beat*.04]; gaps+=[b-a for a,b in zip(down,down[1:3])]
+            return sum(gaps)/len(gaps)
+        ran,braked=steps(None),steps((.01,0.))
+        self.assertLess(braked,ran,(braked,ran))
+
+    def test_a_runner_setting_off_picks_its_feet_up_for_the_step_it_makes(self):
+        """Universal: the third swing of a sprint clears the turf by more than a slow run's, and no foot is flung up."""
+        from physics import body_zones
+        rows=self._run(at=0.,seconds=.8,limits=footballer(65),**self.B1); last={}; high=0.
+        with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+            for t,p in rows:
+                zones={z.zone:z for z in body_zones('k',p,t)}; now={q:zones[f'{q}_foot'].centre[2] for q in ('left','right')}
+                for q in last: self.assertLess(abs(now[q]-last[q])*240,6.,(t,q))
+                last=now
+                if t>.5 and p.gait.right.lift is not None: high=max(high,now['right'])
+        self.assertGreater(high,.17)
+
+    def _sent_back(self,speed,degrees,turns):
+        """Who of 24 bodies running at ``speed`` falls within 2.1 s of being sent ``degrees`` round, turning to run there or still facing ahead."""
+        from movement import PlayerIntent
+        to=math.radians(degrees); order=PlayerIntent((30.+50*math.cos(to),34.+50*math.sin(to)),to if turns else 0.,.1,0.); fell=[]
+        for (h,m),strength,style,pace in itertools.product(((1.65,60.),(1.8,75.)),(40,90),('compact_arms','tucked','long_strider'),(40,90)):
+            limits=footballer(65,pace=pace,acceleration=90)
+            p=replace(self._run(speed,seconds=.1,limits=limits,height=h,mass=m,strength=strength,balance=65,gait_style=style)[-1][1],active=order)
+            with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+                for i in range(24,528):
+                    p=p.advance(i/240,(i+1)/240,**limits)
+                    if p.dive: fell.append((h,strength,style,pace,speed,degrees)); break
+        return fell
+
+    def test_turning_back_does_not_throw_a_player_over(self):
+        """Universal: nobody falls on dry turf for turning round to run back (135 and 150 degrees, 14 and 25 km/h)."""
+        self.assertEqual(self._sent_back(4.,135,True)+self._sent_back(7.05,150,True),[])
+
+    def test_a_player_turning_right_round_is_not_stopped_by_its_own_foot(self):
+        """Universal: once pushed back the way it came, its next foot does not land in its way and lose that speed again."""
+        for told in (2.1,2.2,2.3):
+            back=[row[2].velocity[0] for row in _gait_run(turn=(told,(5.,34.)),seconds=5.) if row[0]>told]
+            back=back[next(i for i,v in enumerate(back) if v<-.25):][:72]
+            self.assertLess(max(v-min(back[:i+1]) for i,v in enumerate(back)),.1,told)
+
+    def test_backing_off_at_an_angle_does_not_throw_a_player_over(self):
+        """Universal: nor for backing off that way while still facing play, as a defender does."""
+        self.assertEqual(self._sent_back(4.,135,False)+self._sent_back(4.,150,False)+self._sent_back(7.05,150,False),[])
+
+    def test_backing_off_sits_back_with_the_trunk_up(self):
+        """Universal: a player backing off flat out folds at the hips over bent knees instead of going over backwards, and is running by 1.5 s."""
+        limits=footballer(65); p=self._run(0.,seconds=.1)[-1][1].target((-60.,34.),0.,.1,0.); tilt=[]
+        with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+            for i in range(24,384):
+                p=p.advance(i/240,(i+1)/240,**limits)
+                if i>120: tilt.append(math.degrees(p.gait.lean[0]+p.gait.posture[0]))
+        self.assertIsNone(p.dive); self.assertGreater(min(tilt),-8.); self.assertLess(max(tilt),20.); self.assertLess(p.state[2],-3.)
+
+    B1=dict(height=1.78,mass=75.4,strength=75,balance=65)
     @unittest.expectedFailure   # see "Open failures" in docs/TESTING_STANDARD.md
     def test_a_footballer_covers_its_first_metres_as_footballers_do(self):
-        # B1 and B2 of docs/TESTING_STANDARD.md, on the connected body.
-        limits=footballer(65); body=dict(height=1.78,mass=75.4,strength=75,balance=65)
-        five,=sprint_splits(limits,.3,(5.,),connected=True,**body)
-        ten,twenty=sprint_splits(limits,.5,(10.,20.),connected=True,**{**body,'height':1.8,'mass':74.})
+        # B1 of docs/TESTING_STANDARD.md, on the connected body.
+        five,=sprint_splits(footballer(65),.3,(5.,),connected=True,**self.B1)
         self.assertTrue(.98<=five<=1.06,five)
+
+    def test_a_footballer_covers_ten_and_twenty_metres_as_footballers_do(self):
+        # B2 of docs/TESTING_STANDARD.md, on the connected body.
+        ten,twenty=sprint_splits(footballer(65),.5,(10.,20.),connected=True,**{**self.B1,'height':1.8,'mass':74.})
         self.assertTrue(1.67<=ten<=1.78,ten); self.assertTrue(2.93<=twenty<=3.06,twenty)
+
+    def test_a_standing_player_sets_a_foot_back_to_drive_off_at_once(self):
+        """Universal rule: no push without a foot behind, so it goes there as fast as a leg steps straight back, not sideways."""
+        rows=self._run(to=(90.,34.),at=0.,seconds=.4,limits=footballer(65),**self.B1); moved=False
+        for t,p in rows:
+            feet=[f for f in (p.gait.left,p.gait.right) if f.lift is None]; moved|=len(feet)<2
+            if moved and max(p.position[0]-f.anchor[0] for f in feet)>.25: break
+        self.assertLess(t,.2)
 
     def test_a_walker_told_to_stop_does_in_a_step_or_two(self):
         rows=self._run(1.5,then=(.01,0.),at=0.); went=[p.position[0] for t,p in rows]
