@@ -289,10 +289,7 @@ Rise step_rise(const Moment &m, Rise rise, double when, double dt, double floats
         force += (1-running)*walking_force(m, rise, aim, dt);
     }
     if (running) force += running*running_force(m, rise, when, dt, floats);
-    // Reserve room in the resultant force for the intended forward push.
-    // m.push is the horizontal-to-vertical force ratio at one body weight.
-    const double drive = m.speed && !m.gait->hops() ? std::max(0., dot(m.push, m.velocity)/m.speed) : 0.;
-    force = std::clamp(force, 0., LEG_FORCE*GRAVITY*feet/std::sqrt(1+drive*drive));
+    force = std::clamp(force, 0., LEG_FORCE*GRAVITY*feet);
     const double a = force-GRAVITY;
     return {rise.z+rise.v*dt+a*dt*dt/2, rise.v+a*dt, force/GRAVITY, aim};
 }

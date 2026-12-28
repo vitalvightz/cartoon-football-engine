@@ -601,27 +601,6 @@ class FootDrivenTests(unittest.TestCase):
             free_ticks += 1
         self.assertGreater(free_ticks, 0)
 
-    def test_a_propulsive_landing_shares_the_leg_force_budget(self):
-        """Software behaviour: a hard landing reserves force for the intended drive."""
-        from body import LEG_FORCE
-        from movement import PhysicalPlayer, PlayerIntent
-        from physics import with_gait
-
-        player = with_gait('b', PhysicalPlayer(
-            (10., 34., 0., 0.), 0., PlayerIntent((100., 34.), 0., 0., 0.),
-            height=1.95, mass=90., strength=90, balance=65, gait_style='quick_stepper',
-        ), 0.)
-        limits = footballer(65, pace=90, acceleration=90)
-        peak = 0.
-        for i in range(360):
-            player = player.advance(i/240, (i+1)/240, **limits)
-            gait = player.gait
-            feet = sum(foot.lift is None for foot in (gait.left, gait.right))
-            if feet == 1 and gait.means and gait.means[0] > 0. and player.state[2] > 0.:
-                peak = max(peak, gait.rise[2])
-                self.assertLessEqual(gait.rise[2]*math.hypot(1., gait.means[0]), LEG_FORCE+1e-9)
-        self.assertGreater(peak, 3.)
-
     def test_a_sliding_boot_grips_again_when_its_slide_stops(self):
         """Software behaviour: a planted foot leaves the sliding state at rest."""
         def slid(gait):
