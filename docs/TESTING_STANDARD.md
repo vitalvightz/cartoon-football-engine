@@ -705,6 +705,27 @@ Nothing was changed because of them, so the nine still count as unseen for later
 
 How much each rating should count is step 8's work (layer 10).
 
+### Defending in twos to fours (practice pitch, step 4)
+
+Written on 28 December 2026, after measuring the brain of step 3 and before finishing any change. Pieces 8.4 with 3.1. The seven Bundesliga matches (Bassek 2025); men's professionals, compared with ours at 75. **Judged by defending; whole-team numbers inform it.**
+
+**Real attackers and the real ball, our eleven defending** (`practice.replay`, attacks). The attackers can't answer, so a difference is the defending alone. Taken every .4 s from 1.6 s after the ball was lost, while an opponent has it. Every second attack is for building; the others are kept for the end.
+
+| id | What | Real | Step 3 | Expected | Limit |
+|---|---|---|---|---|---|
+| D1 | **Closes down:** nearest man to the ball, m | 5.4 | 6.1 | 5.6 | 4.9 to 6.0 |
+| D2 | **Holds:** the nearest man is goal side of the ball | .79 | .63 | .74 | .71 or more |
+| D3 | **Holds:** somebody in front of the ball within 5 m | .39 | .21 | .32 | .30 or more |
+| D4 | **Covers:** second man from the ball, m, and goal side | 10.0, .75 | 10.5, .66 | 10, .72 | 9 to 11, .70 or more |
+| D5 | Men goal side of the ball | 6.7 | 6.5 | 6.7 | 6.4 to 7.2 |
+| D6 | Doesn't swarm: men within 5 m of the ball | .77 | .73 | .8 | .6 to .95 |
+| D7 | Keeps its shape: how long the side is, m | 32.6 | 29.4 | 31 | 29 to 36 |
+| D8 | Attackers in the last 40 m: how far their nearest man is | 5.1 | 5.8 | 5.4 | 5.6 or less |
+
+**Small scenes** (universal, so only which way round): D9 of two defenders one goes to the ball and the other doesn't. D10 one against two, he slows them down and doesn't dive in. D11 with a mate covering behind him he goes in for a tackle no less readily than alone.
+**Beliefs:** D12 the chance he gives a tackle, beside how often he wins it: within .10 (step 2: .46 beside .33). **Rating:** D13 tackling (`defend`) 40 against 90, tackles won of those tried: at least .10 apart, the better one higher.
+**Cost:** no more than 110% of the tenth version.
+
 ## Results (2026-12-23)
 
 "Match" is the movement matches use. "Connected" is the foot-driven body
