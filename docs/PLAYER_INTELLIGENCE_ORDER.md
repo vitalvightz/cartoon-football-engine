@@ -72,10 +72,10 @@ A tick on the map means the design is agreed. This is about whether it **works**
 | | Pieces | Which |
 |---|---|---|
 | **Good enough to build on** | 7 | 6.1, 6.2, 6.3, 11.2, 11.3, 12.1, 12.2 |
-| **Built, partly checked** | 20 | 1.1, 1.2, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 3.1, 7.1, 7.2, 7.3, 8.1, 8.2, 8.3, 8.5, 9.1, 10.1 |
+| **Built, partly checked** | 22 | 1.1, 1.2, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 3.1, 3.2, 3.5, 7.1, 7.2, 7.3, 8.1, 8.2, 8.3, 8.5, 9.1, 10.1 |
 | **Early version, not checked by itself** | 11 | 1.6, 3.4, 4.1, 6.4, 8.4, 8.6, 8.7, 9.2, 9.3, 10.3, 12.3 |
 | **Designed or noted, not built** | 6 | 1.3, 1.4, 1.5, 3.7, 7.4, 12.4 |
-| **Not started** | 22 | 3.2, 3.3, 3.5, 3.6, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 5.1, 5.2, 5.3, 5.4, 5.5, 9.4, 10.2, 10.4, 10.5, 11.4 |
+| **Not started** | 20 | 3.3, 3.6, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 5.1, 5.2, 5.3, 5.4, 5.5, 9.4, 10.2, 10.4, 10.5, 11.4 |
 
 "Good enough to build on" is not "proven right". Nobody has measured how well real footballers know where everyone is, so how much ours take in (6.1) rests on a guess. More work can't fix that without new data.
 
@@ -316,11 +316,11 @@ All but the first were read as abstracts only.
 | What | Numbers | To |
 |---|---|---|
 | **Doesn't stay goal side** | nearest man .62 to .66, real .78; somebody in front .23 to .26, real .36 to .39. He chases a ball that has gone past him, where a real man drops off | 3.1 and 3.4, step 5 |
-| Attackers near our goal are freer | nearest man 6.1 m, real 5.0; it was 5.8 | 3.2 marking, not built |
+| ~~Attackers near our goal are freer~~ | nearest man 6.1 m, real 5.0; it was 5.8. **5.0 with marking, below** | 3.2 |
 | ~~In our own matches nobody closes down~~ | 10.1 m, real 5.7. **7.0 m with short options, below** | Attackers without the ball: 3.5, 8.3 |
 | Runs too much and in bursts | up to 15% faster than the real man; over 20 km/h .27 of the time, real .11 | Tiredness, step 8 |
 | Tackles come off too seldom | 13 won, 15 beaten; real 26 and 13 | 9.2, with the game's own contact |
-| Marking, the back line, staying back; the marking and teamwork ratings | not worked on yet. On 28 December the user chose to finish short options (done, below) and these three before step 5 | 3.2, 3.4, 3.7, 10.1 |
+| The back line, staying back; the teamwork rating | not worked on yet. On 28 December the user chose to finish short options and marking (both done, below) and these two before step 5 | 3.4, 3.7, 10.1 |
 | Passing a runner on | not worked on | 3.3, step 6 |
 
 ## Step 4, continued: short options for the man on the ball (3.5)
@@ -352,7 +352,7 @@ Checks O1 to O10 in `TESTING_STANDARD.md`: all pass. **Nothing tells a mate to c
 | Opponents behind the ball in the last third | 3.9 to 4.4 | 3.3 | **2.6, worse** |
 | The seven furthest off run back in 4 s, m | −.8 to 1.1 | 2.6 | **3.4, worse** |
 
-The game goes forward now, so attacks arrive before enough men are back. That is what the rest of this step is for. **The attacking is not to be weakened to hide unfinished defending** (user, 28 December).
+The game goes forward now, so attacks arrive before enough men are back. That is what the rest of this step is for. **The attacking is not to be weakened to hide unfinished defending** (user, 28 December). These numbers leave out a ball that lies still, which hid a fault: see marking, below.
 
 **Handed on:**
 
@@ -365,6 +365,38 @@ The game goes forward now, so attacks arrive before enough men are back. That is
 | Not wide with the ball | 42 m, real 46 | 2.1, step 5 |
 | The third nearest mate is free less often | .20, real .28 | 3.6 |
 | Mates sprint too much and jog too little | over 20 km/h .21 of the time, real .05 (before the last change of price) | Tiredness, step 8 |
+
+## Step 4, continued: marking (3.2)
+
+Checks M1 to M9 in `TESTING_STANDARD.md`: all pass but M8, our own matches. **Nobody is given a man, and nothing tells him to mark.** One belief was wrong: he looked after places on the pitch, whether or not anybody was there to use them.
+
+| Asked of seven real matches | Answer |
+|---|---|
+| What moves a man away from the ball, over 3 s? | The attacker nearest to him: he goes .44 of the way that man goes, and .15 of the way to where the ball puts him. The ball alone is 2.7 m out, with that man 2.2 (three matches kept aside) |
+| If a mate is nearer to the attacker? | .25: one goes, the others mostly leave it |
+| Closer to goal? | He also closes the gap, .2 of it in 3 s. Beyond 45 m he doesn't |
+| An attacker further from goal than the ball? | Minded less, .28 to .35 |
+
+So in his head their men now have to be looked after as places are: by whoever is nearest, the more so the more dangerous he stands, hardly at all if the ball must go back to reach him. One goes and the others leave him because the nearest man is all that counts, the same thought that already filled gaps. The **marking** rating says how much it matters to him.
+
+| | Real | Before | **Now** (kept aside) |
+|---|---|---|---|
+| Nearest man to an attacker 0-25, 25-50, 50-80 m out, m | 2.7; 4.8; 6.5 | 4.5; 5.9; 8.3 | **2.9; 4.7; 6.7** |
+| Two of us within 4 m of the same attacker | .06 | | **.06** |
+| Attackers in the last 40 m, nearest man, m | 5.0 | 6.2 | **5.0** |
+| One of ours among 21 real men, minding a man: median m; km/h | 4.2; 8.7 | 6.2; 10.3 | **5.3; 8.9** |
+
+**A fault from short options, mended here (8.2).** Men sometimes stood on the ball while everybody waited: 30 times in 90 minutes for over 8 s, up to 100 s, about 1,100 s in all. It was merged in #90 because the measures leave out a ball that lies still; watching the play showed it. He thought keeping it was worth what such moments usually lead to, though nothing was coming: every mate was marked and nobody moved. Now that hope fades the longer he has had the ball, and standing still is judged so from the start (1,619 real waits led to a third less than he hoped). Over 4 s: .9 times in 90 minutes, real 2.7. Who he would pass to in a real passer's shoes is as before (.355 first, .724 in three; step 4 .342, .714, all counted the same way). Making him give it up as soon as nothing improves was dropped: he kept it .75 s with nobody near, real 2.1, now 1.5.
+
+**Tried and dropped:** cheaper running or a cheaper place (he strays more and marks no better); seeing everything (no better, so not eyesight); men counting the same wherever they stand (too tight far from goal: 4.6 m, real 6.6, and fewer goal side).
+
+**Handed on:**
+
+| What | Numbers | To |
+|---|---|---|
+| **Too few men goal side in our own matches** | 3.5, real 5.5. Against real attackers 6.5, real 6.8 | 3.4, 3.7, next |
+| The nearest man to the ball isn't goal side, nobody in front of it | .62, real .78; .24, real .36 | 3.4, 3.7, then 8.4 again |
+| Our attackers don't shake off a marker | mates he could play it to 1.28, real 1.5; 2.1 s on the ball, real 1.6 | 3.6, 7.4. Not by marking more loosely: against real attackers it is right |
 
 ## Research behind it
 

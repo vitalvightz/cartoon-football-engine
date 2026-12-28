@@ -1,7 +1,7 @@
 """Real football played back on our pitch, so that one thing at a time can be judged. Needs the real matches (convert.py).
 
     python3 -m practice.replay FOLDER passes     # real passes, struck again with everyone where he was: do they come off, and what did our player expect?
-    python3 -m practice.replay FOLDER closing    # the same attacks: do ours close down, cover and hold like the real ones?
+    python3 -m practice.replay FOLDER closing    # the same attacks: do ours close down, cover, hold and mark like the real ones?
     python3 -m practice.replay FOLDER alone      # one of ours among 21 real men
     python3 -m practice.replay FOLDER offering   # a side with the ball: one of ours among 21 real men again. Does he offer himself like the real one? (needs scipy)
     python3 -m practice.replay FOLDER onball     # from the moment a real man gets it, all 22 are ours: how long, how far, and where next? (needs scipy)
@@ -150,12 +150,28 @@ def _closing(q,us):
         ball=b[i,:2]; d=np.linalg.norm(us[i,1:]-ball,axis=1); o=d.argsort(); u=(GOAL-ball)/np.linalg.norm(GOAL-ball); on=(us[i,1:]-ball)@u; aside=np.abs((us[i,1:]-ball)@np.array([-u[1],u[0]])); near=(them[i,1:,0]<40)&(np.linalg.norm(them[i,1:]-ball,axis=1)>3)
         out.append((d[o[0]],on[o[0]]>0,((on>0)&(on<5)&(aside<np.maximum(2.5,.35*on))).any(),d[o[1]],on[o[1]]>0,(us[i,1:,0]<b[i,0]).sum(),(d<5).sum(),np.ptp(us[i,1:,0]),np.linalg.norm(them[i,1:][near][:,None]-us[i,None,1:],axis=2).min(1).mean() if near.any() else np.nan))
     return out
-def _both(i,q): return _closing(q,q[0]),_closing(q,defend(q,7+i))
+def _marking(q,us):
+    """A row for each attacker away from the ball, every .4 s: m from our goal, how far off the nearest of us is, goal side, where that man goes in 2 s, where the attacker and the ball go, and the way to him."""
+    _,them,b,has,*_=q; out=[]
+    for i in range(8,min(len(us),len(b))-10,2):
+        if has[i]<0: continue
+        for a in range(1,11):
+            A,A2=them[i,a],them[i+10,a]
+            if a==has[i] or not np.isfinite([A,A2]).all(): continue
+            d=np.linalg.norm(us[i,1:]-A,axis=1); k=1+int(np.nanargmin(d)); p=us[i,k]; out.append((np.linalg.norm(A-GOAL),d[k-1],(p-A)@(GOAL-A)>0,*(us[i+10,k]-p),*(A2-A),*(b[i+10,:2]-b[i,:2]),*(A-p),np.linalg.norm(p-b[i,:2])))
+    return out
+def _goes_with(r):
+    """How much of the attacker's way the man beside him goes, over and above what the ball and the gap between them account for."""
+    r=r[(r[:,1]<10)&(r[:,11]>5)&np.isfinite(r).all(1)]; n=len(r); one=np.r_[np.ones(n),np.zeros(n)]; return np.linalg.lstsq(np.stack([np.r_[r[:,c],r[:,c+1]] for c in (5,7,9)]+[one,1-one],1),np.r_[r[:,3],r[:,4]],rcond=None)[0][0]
+def _both(i,q): o=defend(q,7+i); return _closing(q,q[0]),_closing(q,o),_marking(q,q[0]),_marking(q,o)
 def show_closing(folder):
-    """D1 to D8 of docs/TESTING_STANDARD.md, on every second attack and on the others."""
-    K=attacks(folder); T=[]
-    for k in (0,1): Z=lab.many([(_both,i,q) for i,q in enumerate(K[k::2])]); T+=[np.nanmean(np.array([x for z in Z for x in z[s]],float),0) for s in (0,1)]
+    """D1 to D8 and M1 to M3 of docs/TESTING_STANDARD.md, on every second attack and on the others."""
+    K=attacks(folder); T=[]; M=[]
+    for k in (0,1): Z=lab.many([(_both,i,q) for i,q in enumerate(K[k::2])]); T+=[np.nanmean(np.array([x for z in Z for x in z[s]],float),0) for s in (0,1)]; M+=[np.array([x for z in Z for x in z[s]],float).reshape(-1,12) for s in (2,3)]
     print(f'{"":42}{"real":>8}{"ours":>8}{"real":>10}{"ours":>8}  (the last two: kept aside)'); [print(f'{n:42}{T[0][j]:8.2f}{T[1][j]:8.2f}{T[2][j]:10.2f}{T[3][j]:8.2f}') for j,n in enumerate(CLOSING)]
+    for lo,hi in ((0,25),(25,50),(50,80)):
+        B=[r[(r[:,0]>=lo)&(r[:,0]<hi)] for r in M]
+        for n,f in (('nearest man, median m',lambda r: np.median(r[:,1])),('he is goal side',lambda r: r[:,2].mean()),('goes with him, share of his way',_goes_with)): v=[f(r) for r in B]; print(f'{f"attackers {lo}-{hi} m out: "+n:56}{v[0]:7.2f}{v[1]:7.2f}{v[2]:8.2f}{v[3]:7.2f}')
 def _alone(i,k,cut,q):
     us,them,b,has,hit,_=q; c=slice(cut,cut+41); real=us[c]; ours=defend((real,them[c],b[c],has[c],hit[c],np.gradient(us,1/HZ,axis=0)[cut]),7+i,only=k); at=b[c][:,:2]; out=[]
     for j in range(5,min(len(ours),len(real))-1):

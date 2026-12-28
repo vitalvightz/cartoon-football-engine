@@ -11,7 +11,7 @@ from tactics import START_SHAPES, formation_slots, player_fit
 SIDE,ALL=11,22
 DIALS='directness tempo width risk on_win height press on_loss steer strict'.split()
 ATTRS=('pace acceleration agility balance stamina strength anticipation decision vision positioning off_the_ball teamwork work_rate passing dribbling '
-       'finishing first_touch composure technique defend shot_power keeping concentration').split()
+       'finishing first_touch composure technique defend shot_power keeping concentration marking').split()
 KINDS='go win pass cross carry shoot'.split()
 EVENTS=' kicked got lost tackled beaten saved caught goal wide out offside blocked shouted'.split(' ')
 f,d,i8,i32=C.c_float,C.c_double,C.c_int8,C.c_int
@@ -35,7 +35,7 @@ Counts=struct('Counts',[('frames',i32),('thoughts',i32),('events',i32),('thinkin
 Limits=struct('Limits',[(n,d) for n in 'top accel brake turn_rate side_speed back_speed lateral_accel turn_slow brake_taper'.split()])
 Ball=struct('Ball',[(n,d) for n in 'x y z vx vy vz'.split()]+[('rolls',C.c_bool),('rolls_at',d),('back',d)])
 
-Weights=struct('Weights',[(n,f) for n in 'here now ground leaving running own sure hurried later duel turning follows ball takes_in'.split()])
+Weights=struct('Weights',[(n,f) for n in 'here now ground leaving running own men sure hurried later duel turning follows ball takes_in'.split()])
 
 _lib=None
 def lib():

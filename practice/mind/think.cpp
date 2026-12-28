@@ -208,20 +208,27 @@ static void belongs(Mind& m, const Self& s, const TeamPlan& team, const Now& n, 
 // How well the team's places are looked after if he is at (x, y). A place is anyone's to fill: what counts is how far away the nearest
 // man is, so a gap a mate has left pulls in whoever is beside it, and a man may go if someone has his place. Real sides are
 // seen to do this: one makes up for another (reciprocal compensation, Araujo & Davids 2016).
+// Without the ball their men have to be looked after the same way, by whoever is nearest: a place is guarded because of who could use it. In seven real matches a man away from the ball makes up .15 of the way to where the ball
+// puts him in 3 s, and goes .44 of the way the attacker nearest to him goes, .25 if a mate is nearer to that man (.28 to .35 if he is further from our goal than the ball): 24,000 moments, 2.2 m out in the matches kept aside, 2.7 by the ball alone. Nobody is given a man.
+constexpr float MINDS = 3, THREAT = .03f, BEHIND = 6;      // m he can be off a man and still be looking after him; what a man 30 m from our goal is a danger of; m
 struct Places {
-    float x[SIDE], y[SIDE], near[SIDE], counts[SIDE];       // near: square of how far the closest team-mate will be
-    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& n) {
-        const Shape& shape = m.side_on_ball > 0 ? team.with : team.without; float sum = 0, on = carries(1);
+    float x[ALL], y[ALL], near[ALL], counts[ALL]; int n = SIDE;       // near: square of how far the closest team-mate will be. From SIDE on: their men, from 2 m goal side of them
+    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now) {
+        const Shape& shape = m.side_on_ball > 0 ? team.with : team.without; float sum = 0; const float on = carries(1), ball = far(m.sees.ball_x, m.sees.ball_y, 0, MIDDLE), men = W.men*(.25f+s.rated.marking);
+        auto looked_after = [&](int p) { near[p] = 1e6f; for (int j = 1; j < SIDE; j++) if (j != s.me && m.sees.playing[j]) { float dx = now.x[j]+now.vx[j]*on-x[p], dy = now.y[j]+now.vy[j]*on-y[p]; near[p] = std::min(near[p], dx*dx+dy*dy); } };
         for (int p = 1; p < SIDE; p++) {
-            x[p] = clamp(m.place_x+shape.dx[p]-shape.dx[s.me], 2, 103); y[p] = clamp(m.place_y+shape.dy[p]-shape.dy[s.me], 1, 67); near[p] = 1e6f;
-            for (int j = 1; j < SIDE; j++) if (j != s.me && m.sees.playing[j]) { float dx = n.x[j]+n.vx[j]*on-x[p], dy = n.y[j]+n.vy[j]*on-y[p]; near[p] = std::min(near[p], dx*dx+dy*dy); }
+            x[p] = clamp(m.place_x+shape.dx[p]-shape.dx[s.me], 2, 103); y[p] = clamp(m.place_y+shape.dy[p]-shape.dy[s.me], 1, 67); looked_after(p);
             counts[p] = m.side_on_ball > 0 ? 1 : danger(LONG-x[p], WIDE-y[p]); sum += counts[p]*.1f;     // without the ball the places in front of goal count most
         }
         for (int p = 1; p < SIDE; p++) counts[p] /= sum;
+        if (m.side_on_ball <= 0) for (int i = SIDE+1; i < ALL; i++) if (i != m.holder && m.sees.playing[i]) {
+            const int p = n++; x[p] = now.x[i]+now.vx[i]*on; y[p] = now.y[i]+now.vy[i]*on; const float d = far(x[p], y[p], 0, MIDDLE)+.1f, f = std::min(2.f, d)/d; x[p] -= x[p]*f; y[p] += (MIDDLE-y[p])*f; looked_after(p);
+            counts[p] = men*danger(LONG-x[p], WIDE-y[p])/THREAT*likely(ball-d, BEHIND);       // further off than the ball it has to go back to him first
+        }
     }
     float left_open(float mx, float my) const {
         float open = 0;
-        for (int p = 1; p < SIDE; p++) { float dx = mx-x[p], dy = my-y[p], d = std::min(near[p], dx*dx+dy*dy); open += counts[p]*(std::sqrt(1+d/(GUARDS*GUARDS))-1); }       // near enough is near enough; from further off it is empty for as long as it takes to run there
+        for (int p = 1; p < n; p++) { float dx = mx-x[p], dy = my-y[p], d = std::min(near[p], dx*dx+dy*dy), g = p < SIDE ? GUARDS : MINDS; open += counts[p]*(std::sqrt(1+d/(g*g))-1); }       // near enough is near enough; from further off it is empty for as long as it takes to run there
         return open;
     }
 };
@@ -405,6 +412,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
 
 constexpr int THINKS_THROUGH = 8;      // passes. Experienced players think of few, the good ones first (Johnson & Raab 2003, 10.1016/s0749-5978(03)00027-x)
 static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float now, Notes* notes) {
+    if (!m.had_it) m.got_at = now;
     const GamePlan& g = team.plan; const Ratings& r = s.rated; float fresh = std::exp(-(now-m.turned_over_at)/4), later = W.later*2*g.tempo;
     const Taste taste{(1.6f-1.2f*g.directness)*(1+fresh*(.6f-1.2f*g.on_win)), 0}; float bx = m.sees.ball_x, by = m.sees.ball_y;
     Moment a, b; a.imagine(moment(m, n, s.me, .15f, s.me, {bx, by}, .15f), taste, r.passing); bool still = m.sees.restart || a.s.safe;
@@ -437,6 +445,12 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     for (int w = 0; w < Moment::CARRY; w++) if (a.on[w] && chance[w] > .08f && (glance[w] >= enough || m.had_it && w/Moment::EACH == m.doing.who)) {
         int j = w/Moment::EACH; const float turn = a.round_to(a.tx[w], a.ty[w]), free = turn > 0 ? keeps(turn) : 1; ways[k] = w; add(a.loft[w] > 0 ? Kind::cross : Kind::pass, j, a.tx[w], a.ty[w], free*chance[w], free*(chance[w]*then(a.there[w], j, a.tx[w], a.ty[w], a.s.vx[j]*.5f, a.s.vy[j]*.5f)-(1-chance[w])*cut_out(w))-(1-free)*tackled, a.there[w]);
     }
+    float aim, score = shot(a.s, bx, by, r.finishing, hurry, &aim);
+    if (score > .015f && !(still && bx < 70)) { const float turn = a.round_to(LONG, aim), free = turn > 0 ? keeps(turn) : 1; add(Kind::shoot, NOBODY, LONG, aim, free*score, free*(score-(1-score)*taste.loss*.006f)-(1-free)*tackled); }
+    // Keeping it scores nothing by itself: sooner or later he has to do something with it. How things look counts in full when he has just got it, for something better usually turns up (real men free on the ball keep it 1.6 s in the middle, one in a hundred over 7 s);
+    // the longer he has had it, the less he hopes for more than the best he can do now, and what keeping it changes. Standing still is judged so from the start: over 1,619 real waits what came of it was a third less than he hoped. Without this a man with every mate marked stood on it for a minute.
+    float lets_go = -1; for (int i = 0; i < k; i++) lets_go = std::max(lets_go, o[i].gain);
+    const float tires = 1-std::exp((m.got_at-now)/URGENT), hopes = k ? std::max(0.f, as_it_is-lets_go) : 0;
     if (!still) {
         for (int w = 0; w < 16; w++) {                      // run with it
             float away = w%2 ? 9 : 4, c = std::cos(w/2*.7854f), d = std::sin(w/2*.7854f), tx = bx+away*c, ty = by+away*d; if (tx < 1 || tx > 104 || ty < 1 || ty > 67) continue;
@@ -447,14 +461,12 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
             // A ball run with needs room to be stopped in: he can see how near the line is.
             float room = std::min(c > .01f ? (LONG-tx)/c : c < -.01f ? -tx/c : 99.f, d > .01f ? (WIDE-ty)/d : d < -.01f ? -ty/d : 99.f), fast = std::min(s.legs.top*(.72f+.2f*r.dribbling), std::sqrt(std::max(0.f, s.vx*c+s.vy*d)*std::max(0.f, s.vx*c+s.vy*d)+2*s.legs.accel*away));
             free *= likely((room-AHEAD_OF_HIM-fast*fast/(2*s.legs.brake))/fast);
-            float v = then(takes, s.me, tx, ty, 5*c, 5*d); add(Kind::carry, s.me, tx, ty, free, free*v-(1-free)*tackled, takes);
+            float v = then(takes, s.me, tx, ty, 5*c, 5*d)-tires*hopes; add(Kind::carry, s.me, tx, ty, free, free*v-(1-free)*tackled, takes);
         }
     }
-    float aim, score = shot(a.s, bx, by, r.finishing, hurry, &aim);
-    if (score > .015f && !(still && bx < 70)) { const float turn = a.round_to(LONG, aim), free = turn > 0 ? keeps(turn) : 1; add(Kind::shoot, NOBODY, LONG, aim, free*score, free*(score-(1-score)*taste.loss*.006f)-(1-free)*tackled); }
-    if (!still && k) {                                      // or wait: judged like the rest, by how things look afterwards. What he could do next is in that already; adding the best of it again made waiting look a third dearer than it was over 1,619 real ones (.015 beside .011 in their half)
+    if (!still && k) {                                      // or wait
         const float free = keeps(.7f), pace = std::sqrt(s.vx*s.vx+s.vy*s.vy)+1e-6f, left = std::max(0.f, pace-TURNS_WITH_IT*.7f), on = (pace*pace-left*left)/(2*TURNS_WITH_IT)/pace;      // a man on the run can't stop dead: he, and the ball, go on for as long as that takes
-        const float wx = clamp(bx+s.vx*on, 1, 104), wy = clamp(by+s.vy*on, 1, 67); float v = then(.7f, s.me, wx, wy, s.vx*left/pace, s.vy*left/pace); add(Kind::carry, s.me, wx, wy, free, free*v-(1-free)*tackled, .7f);
+        const float wx = clamp(bx+s.vx*on, 1, 104), wy = clamp(by+s.vy*on, 1, 67); const float v = then(.7f, s.me, wx, wy, s.vx*left/pace, s.vy*left/pace)-hopes; add(Kind::carry, s.me, wx, wy, free, free*v-(1-free)*tackled, .7f);
     }
     if (!k) add(Kind::cross, NOBODY, clamp(bx+40, 0, 100), by < MIDDLE ? 6 : 62, 0, 0);       // nothing on: get rid of it
     int current = -1; float near = 4;                       // what he already had in mind

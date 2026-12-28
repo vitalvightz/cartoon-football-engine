@@ -89,7 +89,7 @@ What do all eleven do together?
 ## 3. Small groups
 Who works with whom?
 - [~] 3.1 One presses, others cover. Step 4: one goes and the other covers; staying goal side is still missing (notes; start from "What a defender has to see the point of" in 2.2)
-- [ ] 3.2 Marking: guard an area, guard a person, or a mix
+- [~] 3.2 Marking: guard an area, guard a person, or a mix. Step 4: a mix that nobody is told: places and their men are both looked after by whoever is nearest. As close to real attackers as real men
 - [ ] 3.3 Passing a runner on to a teammate
 - [ ] 3.4 The back line: stepping up, dropping, offside
 - [~] 3.5 Giving the player on the ball short options. Step 4: mates move for him about as real ones do; from the back he still seldom runs or plays forward
@@ -137,7 +137,7 @@ What is my best option?
 - [ ] 8.1 What I could gain against what I could lose (notes). The part step 2 needed is built early: how sure he can be, and what losing it really costs. Step 3: losing it costs what it really costs; pictures count as far as they deserve. Step 4: what being further up is worth, and being robbed
 - [ ] 8.2 With the ball: pass, dribble, shoot, cross, hold or clear (notes). Built in step 3; step 4: he no longer turns back for fear of being robbed
 - [ ] 8.3 Teammate has it: support, run or stay (notes). Built in step 3; step 4: he knows his marker follows only partly
-- [~] 8.4 Opponent has it: tackle, hold him up, block, mark or cover (notes). Step 4: closes down like real men against real attackers; holding him up and marking still fall short
+- [~] 8.4 Opponent has it: tackle, hold him up, block, mark or cover (notes). Step 4: closes down like real men against real attackers; holding him up still falls short
 - [ ] 8.5 Nobody has it: chase or leave it (notes). Step 2: he goes for a ball that is his
 - [ ] 8.6 When to change his mind, and when to stick (notes). Step 3: his price for stopping and turning; sticking longer made no difference
 - [ ] 8.7 Bad choices that make sense (notes)
