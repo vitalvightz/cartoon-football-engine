@@ -124,6 +124,8 @@ void Moves::move(Player &q, double time) const
         if (n >= LEFT_LEG && strides) { Foot &foot = q.gait.feet[n-LEFT_LEG]; foot.astray = foot.astray+std::min(1., GIVE_MOST*q.height/size(v))*flat(v); continue; }     // no further than any other limb
         if (fallen) v = as.rotated(v, time, true); else if (dive.given()) v = as.slid(v, true);
         v = {dot(flat(v), forward), cross(forward, flat(v)), v.z}; V3 &aside = q.aside[n];
+        // From where the arm really is: a push its joints did not follow would add up until the hand is sent through its own shoulder.
+        if (n < LEFT_LEG && given(aside.x)) aside = body.aside[n];
         if (given(aside.x)) v = v+aside;
         const double far = size(v);
         aside = std::min(1., GIVE_MOST*q.height/(far ? far : 1))*v;

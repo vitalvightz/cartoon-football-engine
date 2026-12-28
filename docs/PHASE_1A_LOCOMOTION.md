@@ -1071,11 +1071,8 @@ An option, not taken: letting the lone foot go only when the body rises fast eno
 to fly until the other foot lands brings the 55 falls to 24, but a stopping player's
 planted boot then drags 2.3 mm (limit 1.5) and the first 5 m take 4 ms longer.
 
-Backing off at an angle is dealt with in the next section. One cost is still open: in the check that a fall and
-getting up are continuous, limbs jump faster than 20 m/s for one tick in 33 of 48
-starting places against 22 before. It is the known fault in how a falling body is
-posed; players who stumble now fall in other ways and meet it more often. The test
-uses one starting place, which now misses (47 m/s). Its limit is not changed.
+Backing off at an angle is dealt with in the next section, and the limbs that jumped
+in falls after it in [Limbs that jump in a fall](#limbs-that-jump-in-a-fall).
 
 ## Backing off and jockeying
 
@@ -1085,10 +1082,11 @@ over. Every matrix body now also backs off at 90-180 degrees from 0, 7, 14 and 2
 
 | | Before | Now |
 |---|---:|---:|
-| Falls in those 13,860 | 519 | 36 |
+| Falls in those 13,860 | 519 | 35 |
 | Fresh sample of 96 bodies, four retreats, acceleration 90 | 104 of 384 | 1 of 384 |
-| Ground made in 2.5 s: 135 degrees from 14 km/h (m) | 1.19 | 1.89 |
+| Ground made in 2.5 s: 135 degrees from 14 km/h (m) | 1.19 | 1.84 |
 | Same, 150 degrees from 14 km/h | .17 | .81 |
+| Same, sideways (90 degrees) from 7 km/h | 3.95 | 3.58 |
 | Same, straight back from standing | 6.24 | 6.24 |
 | Falls in the 7,920 turns above | 55 | 18 (12 from the starting pose) |
 
@@ -1105,6 +1103,13 @@ Four causes, each found by following a fall tick by tick:
   (Asking for all of it is the option above: slower starts.)
 - Any chosen lean or crouch made a player stop to put a foot right in mid-stride. Only
   a stance that says where the feet go does now.
+
+The second of these first let a sidestepping foot come down on the other one: legs
+8.8 cm through each other for 46 ticks in a shuffle, which `Mainn` never does. The rule
+that keeps each foot on its own side now has the last word, and one that comes down level
+with the foot it stands on leaves its shin room (now .1 cm for 3 ticks). That costs the
+.4 m sideways above. Keeping the full stance between the feet everywhere cost far more:
+316 falls and a 90 degree cut in 1.233 instead of 1.087 s.
 
 Most of the falls that are left follow a boot sliding more than 10 cm: the hardest
 accelerators ask the turf for .86 g and it does not hold. That happens in about 3 in 10 of
@@ -1157,6 +1162,52 @@ Tried and left out: aiming the foot for the whole push with a flat boot or a fix
 allowance for the push's own movement (128 falls), hurrying the swinging leg when the
 standing one is about to run out (no effect), and moving the feet forward under the
 folded trunk (750 falls).
+
+## Limbs that jump in a fall
+
+48 falls from a collision, each from another starting place; every tick in which a part
+of a falling body moves faster than 20 m/s, sorted by what moved it:
+
+| | `Mainn` | Before this fix | Now |
+|---|---:|---:|---:|
+| Such ticks | 53 | 88 | 45 |
+| Fastest (m/s) | 98 | 108 | 58 |
+| Starting places with one | 22 | 33 | 29 |
+| Whole bodies shoved more than 4 cm in a tick | 11 | 15 | 2 |
+
+Two faults, both older than this branch, in an arm pushed aside by another body:
+
+- The push was kept as asked for, not as far as the elbow let it go. It added up until
+  the hand was sent to 2-6 cm from its own shoulder, where a folded elbow stops at 17,
+  and there the smallest change swings the arm right round. Only what the joints
+  allowed is kept now.
+- One hair past its shoulder's range, a pushed arm fell back to under half the push: 15
+  cm in a tick, into the other player, and both bodies were thrown 8 cm apart. It now
+  turns back to the edge of its range, as an arm that reaches does.
+
+The same for pushed legs made it worse (107 ticks) and was left out. What is left is
+mostly a foot pushed aside by up to 10 cm in a tick, and one place, up behind the
+shoulder, where an arm still changes sides.
+
+## Failing tests, against `Mainn`
+
+Ten tests fail in the suites these changes touch. `Mainn` fails three of them too (the
+shove from a leg set back, the shuffle's 20 m/s foot, the carry from standing), and one
+that passes here (a shielder giving ground). Each of the others was repeated from many
+starting places on both:
+
+| Test | Misses by | Repeated |
+|---|---|---|
+| Fall is continuous | head .405 m, limit .4 | speed limit now met; lowest heads .17-.41 against .17-.34 over 24 falls |
+| Forearm bar on a man closing in | held 44%, wants 90% | 3 of 16 shielders are knocked over on both; held 82% against 84% |
+| Held player let go | 1.875 m, wants 1.883 | goes further than before (1.87 against 1.51 m); the free runner it is compared with goes 31% further |
+| Seen behind | 20.438, wants 20.384 | no effect of seeing on either (.500/.492 against .512/.512 m over 24) |
+| Wet players pushing | 7.8 cm, limit 5 | no trend with wet; `Mainn` differs by 17 cm at another gap |
+| Walker told to stop | .28 s, wants .3 or more | stops up to 16% sooner from eight of ten moments, as soon from one and 4 ms later from one |
+| Lean into a turn | 8.9 cm, wants 10 | least at the first instant looked at (8.9 against 11.8); the mean over the turn is within 1.3 cm, over four turns |
+
+None of the limits is changed. The two that compare players seen and wet do not measure
+what they say with so few starting places, on `Mainn` either.
 
 ## Where the gait spread comes from
 

@@ -123,11 +123,12 @@ struct Placing {
         return {elbow, wrist};
     }
 
-    Limb towards(V3 target, V3 bend) const
+    Limb towards(V3 target, V3 bend) const { return in_range(solve_limb(shoulder, target, bend, upper, lower, ELBOW_FLEXION)); }
+
+    // Past its shoulder's range the whole arm turns back to the edge of it.
+    Limb in_range(const Limb &arm) const
     {
-        const Limb arm = solve_limb(shoulder, target, bend, upper, lower, ELBOW_FLEXION);
         if (allowed(arm.joint)) return arm;
-        // Past its shoulder's range the whole arm turns back to the edge of it.
         const Angles a = hip_angles(shoulder, arm.joint, forward, side, 0); const double middling = (SHOULDER_FLEXION[0]+SHOULDER_FLEXION[1])/2;
         const double flexion = std::clamp(middling+wrapped(a.flexion-middling), SHOULDER_FLEXION[0], SHOULDER_FLEXION[1]), abduction = std::max(SHOULDER_ABDUCTION, a.abduction);
         const V3 was = (1/upper)*(arm.joint-shoulder), edge = std::cos(abduction)*std::sin(flexion)*ahead+std::sin(abduction)*out-V3{0, 0, std::cos(abduction)*std::cos(flexion)};
@@ -170,25 +171,18 @@ struct Placing {
         const V3 before = line(arm.end), hang = ELBOW_HANGS[0]*ahead+ELBOW_HANGS[1]*out+V3{0, 0, ELBOW_HANGS[2]};
         // A straight arm has no side for its elbow yet: pushed, it bends to hang.
         const V3 held = across(arm.joint-shoulder, before)+std::min(.1, size(aside))*across(hang, before);
-        auto go = [&](double share) {
-            const V3 to = arm.end+share*aside, after = line(to);
-            return solve_limb(shoulder, to, held-dot(held, after)/std::max(1e-3, 1+dot(before, after))*(before+after), upper, lower, ELBOW_FLEXION);
-        };
-        const Limb all = go(1);
-        if (allowed(all.joint)) return all;
-        double low = 0, high = 1;
-        for (int i = 0; i < 12; i++) { const double mid = (low+high)/2; (allowed(go(mid).joint) ? low : high) = mid; }
-        return go(low);
+        const V3 to = arm.end+aside, after = line(to);
+        return towards(to, held-dot(held, after)/std::max(1e-3, 1+dot(before, after))*(before+after));
     }
 };
 
 }
 
-Joints place_arm(const Upper &u, Side side, double height, V2 forward, const Swing *swing, const Reaching &reaching, V3 aside)
+Joints place_arm(const Upper &u, Side side, double height, V2 forward, const Swing *swing, const Reaching &reaching, V3 &aside)
 {
     const Placing arm(u, side, height, forward);
     Limb at = swing ? arm.swung(*swing) : arm.hanging(height);
     if (given(reaching.share)) at = arm.reaching(at, reaching);
-    if (given(aside.x)) at = arm.moved(at, aside);
+    if (given(aside.x)) { const V3 was = at.end; at = arm.moved(at, aside); aside = at.end-was; }
     return {arm.shoulder, at.joint, at.end};
 }

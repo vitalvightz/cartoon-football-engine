@@ -36,7 +36,7 @@ constexpr bool of_half(int bone) { return bone >= 2 && bone < TRUNK_FROM; }
 constexpr int bone_of(Side side, int i) { return 2+A_HALF*side+BOOT_PARTS+i; }
 constexpr double bending(int bone) { return bone >= BONES || of_leg(bone) ? 0 : bone == 0 ? 1.8 : bone == 1 ? 1.4 : bone < TRUNK_FROM+2 && bone >= TRUNK_FROM ? .5 : 1; }
 
-struct Body { bool made = false; Person person; Solid solid; int many; Rod rod[BONES]; };        // not connected: only rods, without an axis (zones.cpp: spheres)
+struct Body { bool made = false; Person person; Solid solid; V3 aside[2]; int many; Rod rod[BONES]; };        // not connected: only rods, without an axis (zones.cpp: spheres). ``aside``: how far each hand went of where it was pushed
 // The player's body at that moment; worked out again only if anything that says where it is has changed, and is not as ``spare`` has it,
 // which it then changes places with. ``acting`` off: as if it did nothing with its limbs. Throws a Trouble if it can not be.
 void pose(Body &body, const Player &p, double time, bool turned = true, bool connected = true, bool acting = true, Body *spare = nullptr);

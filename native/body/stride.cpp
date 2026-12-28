@@ -181,8 +181,13 @@ V2 Moment::landing(Side side, double remaining) const
     V2 point, after;
     landing_aim(side, remaining, point, after);
     // On its own side of the body as it is now and as it will be when this contact ends, so drifting sideways over it does not cross it.
-    point = own_side(point+gait->feet[side].aside, side, midline);
+    point = own_side(lasting(point+gait->feet[side].aside, side, remaining), side, midline);
     const double across = sign(side)*dot(point-after, left);
     const double out = std::min(STANCE_WIDEST*height, std::max(narrowest*height+sign(side)*midline, across));
-    return lasting(point+((out-across)*sign(side))*left, side, remaining)+gait->feet[side].astray;
+    point = point+((out-across)*sign(side))*left;
+    // The body may have gone over the foot it stands on: one that comes down level with that leaves its shin room. (A runner's
+    // feet come down on one line, or across it in a curve.)
+    const Foot &stood = gait->feet[other(side)]; const V2 from = point-stood.anchor;
+    if (stood.planted() && std::abs(dot(from, forward)) < FOOT*height) point = point+(narrowest/STANCE_NARROWEST*std::max(0., 1.1*narrowest*height-sign(side)*dot(from, left))*sign(side))*left;
+    return point+gait->feet[side].astray;
 }
