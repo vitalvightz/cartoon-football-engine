@@ -51,7 +51,7 @@ Self World::feels(int i) const {
     const Man& m = men[i]; const Attributes& a = who(i); bool away = i >= SIDE; Self s;
     s.me = i%SIDE; s.x = away ? LONG-m.x : m.x; s.y = away ? WIDE-m.y : m.y; s.vx = away ? -m.vx : m.vx; s.vy = away ? -m.vy : m.vy; s.facing = away ? m.facing+M_PI : m.facing; s.gaze = away ? m.gaze+M_PI : m.gaze;
     s.tired = 1-left(m, a, 1.4); s.legs = {float(m.now.top), float(m.now.accel), float(m.now.brake)}; s.knows = sides[i/SIDE].knows[i%SIDE]; s.can_touch = holder == i;
-    s.rated = {float(a.vision), float(a.anticipation), float(a.decision), float(a.positioning), float(a.off_the_ball), float(a.teamwork), float(a.work_rate), float(a.passing), float(a.dribbling), float(a.finishing), float(a.concentration), float(a.composure)};
+    s.rated = {float(a.vision), float(a.anticipation), float(a.decision), float(a.positioning), float(a.off_the_ball), float(a.teamwork), float(a.work_rate), float(a.passing), float(a.dribbling), float(a.finishing), float(a.concentration), float(a.composure), float(a.marking)};
     return s;
 }
 

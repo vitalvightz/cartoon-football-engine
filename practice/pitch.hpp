@@ -6,7 +6,7 @@ namespace pitch {
 constexpr double TICK = 1./120;
 struct Limits { double top, accel, brake, turn_rate, side_speed, back_speed, lateral_accel, turn_slow, brake_taper; };
 struct Attributes { double pace, acceleration, agility, balance, stamina, strength, anticipation, decision, vision, positioning, off_the_ball, teamwork,
-    work_rate, passing, dribbling, finishing, first_touch, composure, technique, defend, shot_power, keeping, concentration; };   // 0 to 1
+    work_rate, passing, dribbling, finishing, first_touch, composure, technique, defend, shot_power, keeping, concentration, marking; };   // 0 to 1
 struct Side { mind::TeamPlan plan; Attributes who[mind::SIDE]; float knows[mind::SIDE]; };
 struct Start { double x[mind::ALL], y[mind::ALL], ball_x, ball_y, tired[mind::ALL]; int holder; bool kick_off; };   // both sides on one pitch: side 0 attacks x = 105
 // What to switch off, to see what it does.

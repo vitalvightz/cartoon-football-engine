@@ -208,20 +208,27 @@ static void belongs(Mind& m, const Self& s, const TeamPlan& team, const Now& n, 
 // How well the team's places are looked after if he is at (x, y). A place is anyone's to fill: what counts is how far away the nearest
 // man is, so a gap a mate has left pulls in whoever is beside it, and a man may go if someone has his place. Real sides are
 // seen to do this: one makes up for another (reciprocal compensation, Araujo & Davids 2016).
+// Without the ball their men have to be looked after the same way, by whoever is nearest: a place is guarded because of who could use it. In seven real matches a man away from the ball makes up .15 of the way to where the ball
+// puts him in 3 s, and goes .44 of the way the attacker nearest to him goes, .25 if a mate is nearer to that man (.28 to .35 if he is further from our goal than the ball): 24,000 moments, 2.2 m out in the matches kept aside, 2.7 by the ball alone. Nobody is given a man.
+constexpr float MINDS = 3, THREAT = .03f, BEHIND = 6;      // m he can be off a man and still be looking after him; what a man 30 m from our goal is a danger of; m
 struct Places {
-    float x[SIDE], y[SIDE], near[SIDE], counts[SIDE];       // near: square of how far the closest team-mate will be
-    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& n) {
-        const Shape& shape = m.side_on_ball > 0 ? team.with : team.without; float sum = 0, on = carries(1);
+    float x[ALL], y[ALL], near[ALL], counts[ALL]; int n = SIDE;       // near: square of how far the closest team-mate will be. From SIDE on: their men, from 2 m goal side of them
+    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now) {
+        const Shape& shape = m.side_on_ball > 0 ? team.with : team.without; float sum = 0; const float on = carries(1), ball = far(m.sees.ball_x, m.sees.ball_y, 0, MIDDLE), men = W.men*(.25f+s.rated.marking);
+        auto looked_after = [&](int p) { near[p] = 1e6f; for (int j = 1; j < SIDE; j++) if (j != s.me && m.sees.playing[j]) { float dx = now.x[j]+now.vx[j]*on-x[p], dy = now.y[j]+now.vy[j]*on-y[p]; near[p] = std::min(near[p], dx*dx+dy*dy); } };
         for (int p = 1; p < SIDE; p++) {
-            x[p] = clamp(m.place_x+shape.dx[p]-shape.dx[s.me], 2, 103); y[p] = clamp(m.place_y+shape.dy[p]-shape.dy[s.me], 1, 67); near[p] = 1e6f;
-            for (int j = 1; j < SIDE; j++) if (j != s.me && m.sees.playing[j]) { float dx = n.x[j]+n.vx[j]*on-x[p], dy = n.y[j]+n.vy[j]*on-y[p]; near[p] = std::min(near[p], dx*dx+dy*dy); }
+            x[p] = clamp(m.place_x+shape.dx[p]-shape.dx[s.me], 2, 103); y[p] = clamp(m.place_y+shape.dy[p]-shape.dy[s.me], 1, 67); looked_after(p);
             counts[p] = m.side_on_ball > 0 ? 1 : danger(LONG-x[p], WIDE-y[p]); sum += counts[p]*.1f;     // without the ball the places in front of goal count most
         }
         for (int p = 1; p < SIDE; p++) counts[p] /= sum;
+        if (m.side_on_ball <= 0) for (int i = SIDE+1; i < ALL; i++) if (i != m.holder && m.sees.playing[i]) {
+            const int p = n++; x[p] = now.x[i]+now.vx[i]*on; y[p] = now.y[i]+now.vy[i]*on; const float d = far(x[p], y[p], 0, MIDDLE)+.1f, f = std::min(2.f, d)/d; x[p] -= x[p]*f; y[p] += (MIDDLE-y[p])*f; looked_after(p);
+            counts[p] = men*danger(LONG-x[p], WIDE-y[p])/THREAT*likely(ball-d, BEHIND);       // further off than the ball it has to go back to him first
+        }
     }
     float left_open(float mx, float my) const {
         float open = 0;
-        for (int p = 1; p < SIDE; p++) { float dx = mx-x[p], dy = my-y[p], d = std::min(near[p], dx*dx+dy*dy); open += counts[p]*(std::sqrt(1+d/(GUARDS*GUARDS))-1); }       // near enough is near enough; from further off it is empty for as long as it takes to run there
+        for (int p = 1; p < n; p++) { float dx = mx-x[p], dy = my-y[p], d = std::min(near[p], dx*dx+dy*dy), g = p < SIDE ? GUARDS : MINDS; open += counts[p]*(std::sqrt(1+d/(g*g))-1); }       // near enough is near enough; from further off it is empty for as long as it takes to run there
         return open;
     }
 };

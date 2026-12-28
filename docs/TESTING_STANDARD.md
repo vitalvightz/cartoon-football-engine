@@ -791,6 +791,22 @@ O4 and O5 were already about right by standing still in space, so they only guar
 
 O1 to O3 hardly tell step 4 from now: among 21 real men a mate already stood about right. The gain is in our own matches, where they move and the ball goes forward.
 
+### Marking (practice pitch, step 4)
+
+Written on 28 December 2026, after building on every second attack and before looking at the others. Piece 3.2 with 8.4. The same real attacks as D1 to D8 (`practice.replay FOLDER closing`): attackers other than the man with the ball, by how far they are from the goal, and whoever of the defending side is nearest to each.
+
+| id | What | Real | Before | Expected | Limit |
+|---|---|---|---|---|---|
+| M1 | How far off the nearest man is, median m: attacker 0 to 25, 25 to 50, 50 to 80 m out | 3.0; 4.9; 6.6 | 4.5; 5.9; 8.3 | 3.1; 4.6; 7.2 | within .7; .7; 1 |
+| M2 | He is goal side of him | .71; .70; .76 | .62; .59; .74 | .70; .68; .75 | within .06 |
+| M3 | How much of the attacker's way he goes too | .65; .72; .71 | .47; .55; .54 | .50; .61; .60 | within .15; may miss near goal |
+| M4 | D8: attackers in the last 40 m, nearest man, m | 5.1 | 6.1 | 4.9 | 4.4 to 5.6 |
+| M5 | Closing down is no worse: D1, D4 (distance), D5, D6, D7 | | pass | pass | their own limits |
+| M6 | Nobody is given a man: with two of us near one attacker, only one stays with him (universal, which way only) | | | yes | |
+| M7 | Marking rating, 40 against 90: the nearest man to attackers 25 to 50 m out | | no effect | 90 closer | the sign only; size at step 8 |
+| M8 | Our own matches: men goal side, ball 20-45 m out; O4 to O7 | 5.5 | 3.9; pass | 4.0; pass | 3.8 or more; their own limits |
+| M9 | Cost beside the tenth version | | 105.8% | 107% | 110% |
+
 ## Results (2026-12-23)
 
 "Match" is the movement matches use. "Connected" is the foot-driven body

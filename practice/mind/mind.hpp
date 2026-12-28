@@ -18,7 +18,7 @@ struct Legs { float top, accel, brake; };               // m/s, m/s^2, m/s^2
 constexpr Legs ORDINARY{8.9f, 5.8f, 8.4f};              // what he takes anyone else for: a middling professional, 65
 
 // 0 to 1. One effect each in here (docs/PLAYER_INTELLIGENCE_2_TEAM.md).
-struct Ratings { float vision, anticipation, decision, positioning, off_the_ball, teamwork, work_rate, passing, dribbling, finishing, concentration, composure; };
+struct Ratings { float vision, anticipation, decision, positioning, off_the_ball, teamwork, work_rate, passing, dribbling, finishing, concentration, composure, marking; };
 
 struct GamePlan { float directness, tempo, width, risk, on_win, height, press, on_loss, steer, strict; };   // layer 1's dials
 struct Shape { float dx[SIDE], dy[SIDE]; };             // each man's place from the middle of the team, as he remembers it
@@ -50,6 +50,7 @@ struct Weights {
     // says (step 4). So the place costs double what a missing man did in real matches, and running is set so that one of ours, put among 21 real men and the real ball, runs about as fast as the man he stands in for, in defence and attack.
     float leaving = 4, running = .0003f;
     float own = .5f;                                     // how much his own place counts beside all of them together: a share
+    float men = .7f;                                     // without the ball, how much a man of theirs 30 m from our goal counts to be looked after, beside one of our places. More nearer to it, less further off (Places)
     float sure = .6f;                                   // how much doubt it takes to change his mind, beside how much there is between his choices
     float hurried = .6f;                                // how much of the good a man right on him takes away: real chances are worth .61 less
     float later = .02f;                                 // how much less what he pictures is worth for each second it takes: a share, for a middling tempo. Hardly any: over 3,572 real moments, balls lost and all, what a moment was worth to a side was the same 1, 2 and 4 s later (.0070, .0069, .0070, .0066)
