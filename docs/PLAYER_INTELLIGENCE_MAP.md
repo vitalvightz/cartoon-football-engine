@@ -77,7 +77,7 @@ What do all eleven do together?
 | 2.1 Shape | partly | Not wide enough with the ball: 41 m, real 46 |
 | 2.2 Moving together | partly | Slides, steady, covers a gap. **Too few men goal side** |
 | 2.3 Starting an attack | **yes** | |
-| 2.4 Moving it up | partly | Loses it too often in the middle; rarely switches sides |
+| 2.4 Moving it up | partly | Rarely switches sides; loses it slightly too often in the middle |
 | 2.5 Breaking them down | partly | Gets into the box as often as real sides, against half as many defenders |
 | 2.6 High, middle, deep | partly | The line moves with the dial, but less than it should |
 | 2.7 Just lost it | partly | Wins it back as often as real sides; the rest run about too much |

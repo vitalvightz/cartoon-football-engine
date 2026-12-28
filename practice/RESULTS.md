@@ -29,30 +29,32 @@ just beaten makes up about .3 m times the square of the seconds, .6 if he is lef
 | | In the real range | Within the noise | Outside |
 |---|---|---|---|
 | Eighth | 7 | 3 | 9 |
-| **Ninth** | **10** | **4** | **5** |
+| **Ninth** | **7** | **8** | **4** |
 
-Still outside: they lose it in the middle third too often (.53 in 5 s, real .30 to .47), hardly switch sides (.06, real .11 to .22), have 2.2 opponents to beat in the last third (real 3.9 to 4.4), and after losing it nobody runs about as real
-sides do (two of the 19).
+So the gain is five fewer clearly wrong, not more clearly right. The same brain before a last tidy-up for speed scored 10, 4 and 5: with 96 runs a line or two either way is luck.
+
+Still outside: they hardly switch sides (.06, real .11 to .22), have 2.3 opponents to beat in the last third (real 3.9 to 4.4), and after losing it nobody runs about as real sides do (two of the 19). Only just inside the noise: losing it
+in the middle third (.48 in 5 s, real .30 to .47).
 
 120 runs each, the same seeds as before:
 
 | | Real | Eighth | **Ninth** |
 |---|---|---|---|
-| Passes | 680 | 432 | **681** |
+| Passes | 680 | 432 | **698** |
 | Seconds on the ball | 1.6 | 2.5 | **1.9** |
-| Runs of over 25 m with the ball, an hour | 4.9 | 10.0 | **6.9** |
-| Changes of side an hour | 268 | 196 | 319 |
+| Runs of over 25 m with the ball, an hour | 4.9 | 10.0 | **5.8** |
+| Changes of side an hour | 268 | 196 | 320 |
 | Passes that come off | .78 | .71 | .66, **worse** |
-| Offside | 1.7 | 3.9 | 6.7, **worse** |
-| Shots | 20 | 52 | 64, **worse** |
-| Goals | 2.1 | 8.4 | 8.2 |
-| Defenders goal side, ball 20-45 m out | 5.5 | 3.9 | 3.5, **worse** |
-| Nearest defender is goal side | .81 | .57 | .52, **worse** |
-| Distance from real football | | .361 | .370, no clear difference |
+| Offside | 1.7 | 3.9 | 10.7, **worse** |
+| Shots | 20 | 52 | 67, **worse** |
+| Goals | 2.1 | 8.4 | 6.1 |
+| Defenders goal side, ball 20-45 m out | 5.5 | 3.9 | 3.6, **worse** |
+| Nearest defender is goal side | .81 | .57 | .51, **worse** |
+| Distance from real football | | .361 | .372, no clear difference |
 
 **So: with the ball much better, without it no better.** Better passers punish weak defending more. That is the next thing to look at.
 
-**Cost: 13% more a thought** (.359 ms against .318), over the 10% limit, and 22% more thoughts, since everyone thinks again when the ball moves and it moves more. Together about 38% more. It buys the table above.
+**Cost: about 14% more a thought** (seven timings gave 3 to 24%), over the 10% limit, and 22% more thoughts, since everyone thinks again when the ball moves and it moves more. Together about 40% more. It buys the table above. The user agreed to it on 28 December 2026.
 
 **Looked at and left alone:** what having the ball is worth. It was suspected of being too high now; on 9,712 real moments it is a little more accurate than before.
 
