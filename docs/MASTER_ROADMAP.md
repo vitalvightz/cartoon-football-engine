@@ -43,7 +43,7 @@ Status key: **Complete** = scoped implementation and evidence verified; **Partia
 | 4 | Attacking and defending | Partial; next |
 | 5 | Aerial football and set pieces | Partial; later |
 | 6 | Individual player capabilities / attribute calibration | Partial; integrate as needed in earlier phases |
-| 7 | Player and tactical intelligence | Partial; design/prototype first, full-engine integration later |
+| 7 | Player and tactical intelligence | Partial; design/prototype first, full-engine integration later. A new [order of work](PLAYER_INTELLIGENCE_ORDER.md) is agreed; step 1 (test tools and legs) is built and waits for the user's yes |
 | 8 | Human behaviour and match realism | Partial; later |
 | 9 | Full-match calibration and optimisation | Partial tooling; final validation |
 | 10 | Game presentation | Partial analytics; later |
@@ -127,7 +127,7 @@ Read the [intelligence map](PLAYER_INTELLIGENCE_MAP.md), [design](PLAYER_INTELLI
 | Anticipation and imperfect prediction | Partial | Design/prototype; distinguish observation from real physical state. |
 | Composure and pressure decisions; pass/shot/dribble selection | Partial | Existing decision weights and bounded options; calibrate without hardcoded behaviour. |
 | Situational pitch value and turnover danger | Partial | [Possession value](POSSESSION_VALUE.md); verify application and physical feasibility. |
-| Defensive positioning, rest defence, pressing, marking, roles | Partial | [Tactical audit](TACTICAL_INTELLIGENCE_AUDIT.md), [#32](https://github.com/vitalvightz/cartoon-football-engine/pull/32) practice; layer 2 of the brain is part done (2 of 8 pieces work on the practice pitch, branch only until merged, [team](PLAYER_INTELLIGENCE_2_TEAM.md)); full-engine tactical integration outstanding. |
+| Defensive positioning, rest defence, pressing, marking, roles | Partial | [Tactical audit](TACTICAL_INTELLIGENCE_AUDIT.md), [#32](https://github.com/vitalvightz/cartoon-football-engine/pull/32) practice; layer 2 of the brain is part done (tenth version: defenders get back; none of the 8 pieces is fully right yet, branch only until merged, [team](PLAYER_INTELLIGENCE_2_TEAM.md)); full-engine tactical integration outstanding. |
 | Body orientation, momentum and balance awareness | Verify | Decisions must account for perceived state/capability, never write physical outcomes. |
 
 Use peer-reviewed research and the testing standard before changing behaviour. Establish what exists in the full engine before porting prototype logic.

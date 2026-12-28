@@ -144,8 +144,9 @@ static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, P
     Scene o = other_side(s); o.holder = s.holder-SIDE; o.safe = s.safe; return o;
 }
 
-// Where the shape says he belongs: beside the mates he has seen, and on the right part of the pitch, which stops the whole
-// shape sliding off or turning as each man follows the next.
+// Where the shape says he belongs. Without the ball he goes by the ball and the pitch alone: if his mates are late, being beside them is being late too, and each would take the others for proof
+// that all is well. Real men do so: over 2 and 4 s they make for where the ball puts them, and where their mates are adds nothing, in each of seven matches (practice/RESULTS.md, tenth version).
+// With the ball he also keeps beside the mates he has seen.
 static void belongs(Mind& m, const Self& s, const TeamPlan& team, const Now& n, float now) {
     bool ours = m.side_on_ball > 0; const Shape& shape = ours ? team.with : team.without; const GamePlan& g = team.plan;
     // Where the middle of a real side settles, for where the ball is. Without it: .60 m up for each metre of the ball's, taken while the ball hardly moves (real.settles):
@@ -157,8 +158,8 @@ static void belongs(Mind& m, const Self& s, const TeamPlan& team, const Now& n, 
     if (s.me == 0) { Point k = keeps_goal(bx, by, ours); m.place_x = k.x; m.place_y = k.y; return; }
     float middle = ours ? .46f*bx+33.5f+9*(g.risk-.5f) : .6f*bx+8+12*(g.height-.5f);
     float sum = 0, x = 0, y = 0;
-    for (int j = 1; j < SIDE; j++) {
-        if (j == s.me || !m.sees.playing[j] ) continue;
+    if (ours) for (int j = 1; j < SIDE; j++) {
+        if (j == s.me || !m.sees.playing[j]) continue;
         float ox = shape.dx[s.me]-shape.dx[j], oy = shape.dy[s.me]-shape.dy[j], w = std::exp(-std::hypot(ox, oy)/20)/(1+n.doubt[j]/(IN_PLACE*IN_PLACE));      // he goes by the mates he is sure of
         sum += w; x += w*(n.x[j]+n.vx[j]*on+ox); y += w*(n.y[j]+n.vy[j]*on+oy);
     }
@@ -376,7 +377,7 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
                 worst = std::max(worst, likely(takes*f-NOTICE-soon(a.s.x[i], a.s.y[i], a.s.vx[i], a.s.vy[i], bx+(tx-bx)*f, by+(ty-by)*f, ORDINARY.top, ORDINARY.accel))); free *= 1-W.duel*worst; }
             // A ball run with needs room to be stopped in: he can see how near the line is.
             float room = std::min(c > .01f ? (LONG-tx)/c : c < -.01f ? -tx/c : 99.f, d > .01f ? (WIDE-ty)/d : d < -.01f ? -ty/d : 99.f), fast = std::min(s.legs.top*(.72f+.2f*r.dribbling), std::sqrt(std::max(0.f, s.vx*c+s.vy*d)*std::max(0.f, s.vx*c+s.vy*d)+2*s.legs.accel*away));
-            free *= likely((room-AHEAD_OF_HIM-fast*fast/(2*1.3f*s.legs.accel))/fast);
+            free *= likely((room-AHEAD_OF_HIM-fast*fast/(2*s.legs.brake))/fast);
             float v = then(takes, s.me, tx, ty, 5*c, 5*d); add(Kind::carry, s.me, tx, ty, free, free*v-(1-free)*harm[Moment::HERE], takes);
         }
     }
