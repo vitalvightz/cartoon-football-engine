@@ -408,7 +408,7 @@ def pack_simulation(
                             'player': k, 'side': side,
                             'x': round(float(anc[0]), 3), 'y': round(float(anc[1]), 3),
                             't_land': round(float(t0), 4), 't_lift': round(float(t), 4),
-                            'slipped': sl,
+                            'slipped': sl, 'complete': False,
                         })
                         active_plant[side] = None
                 continue
@@ -439,7 +439,7 @@ def pack_simulation(
                             'player': k, 'side': side,
                             'x': round(float(anc[0]), 3), 'y': round(float(anc[1]), 3),
                             't_land': round(float(t0), 4), 't_lift': round(float(t), 4),
-                            'slipped': sl,
+                            'slipped': sl, 'complete': idx0 > 0,
                         })
                         active_plant[side] = None
 
@@ -450,7 +450,7 @@ def pack_simulation(
                     'player': k, 'side': side,
                     'x': round(float(anc[0]), 3), 'y': round(float(anc[1]), 3),
                     't_land': round(float(t0), 4), 't_lift': round(float(ts[-1]), 4),
-                    'slipped': sl,
+                    'slipped': sl, 'complete': False,
                 })
 
         stride_lengths, stride_freqs, stride_times = [], [], []
@@ -704,18 +704,36 @@ def pack_simulation(
         # Timing-gate splits (s) clocked from gate_offset_m ahead of start (B1=0.3 m, B2=0.5 m)
         act_info = action_meta.get(k, {})
         gate_off = max(0.0, float(act_info.get('gate_offset_m', 0.0)))
+        gate_dist = dist_arr
+        if gate_off > 0:
+            # Gate beams cross the initial lane. Lateral or return travel
+            # does not count towards reaching a beam further along that lane.
+            xy = states_by_k[k][:, :2]
+            axis = np.asarray(rows[0][1][k].active.target) - xy[0]
+            length = math.hypot(*axis)
+            if not length:
+                axis = np.array([math.cos(fac[0]), math.sin(fac[0])])
+                length = 1.
+            gate_dist = (xy - xy[0]) @ (axis / length)
+
         def _crossing_time(d_target: float):
-            hits = np.flatnonzero(dist_arr >= d_target)
+            hits = np.flatnonzero(gate_dist >= d_target)
             if not len(hits):
                 return None
             hi = int(hits[0])
             if hi == 0:
                 return float(ts[0])
-            d0, d1 = dist_arr[hi - 1], dist_arr[hi]
+            d0, d1 = gate_dist[hi - 1], gate_dist[hi]
             frac = (d_target - d0) / max(1e-9, d1 - d0)
             return float(ts[hi - 1] + frac * (ts[hi] - ts[hi - 1]))
 
         t_gate0 = _crossing_time(gate_off) if gate_off > 0.0 else float(ts[0])
+        gate_entry = None
+        if gate_off > 0 and t_gate0 is not None:
+            gate_entry = {
+                'time_s': round(t_gate0 - float(ts[0]), 3),
+                'speed_kmh': round(float(np.interp(t_gate0, ts, sp_kmh)), 2),
+            }
         gate_splits = {}
         for mark in (5.0, 10.0, 15.0, 20.0, 30.0, 40.0, 50.0, 100.0):
             t_mark = _crossing_time(gate_off + mark) if t_gate0 is not None else None
@@ -871,15 +889,14 @@ def pack_simulation(
                             i_out = peak_x_idx + int(after_peak[0])
                             t_out = float(ts[i_out - 1] + (xs[i_out - 1] - gate_x) / max(1e-9, xs[i_out - 1] - xs[i_out]) * (ts[i_out] - ts[i_out - 1])) if i_out > 0 else float(ts[i_out])
                             cod_505_s = round(t_out - t_in, 3)
-                        # Plant-phase GCT: longest continuous foot contact straddling the turnaround peak_x_idx
-                        t_turn = float(ts[peak_x_idx])
-                        turn_plants = [
-                            (f['t_lift'] - f['t_land']) * 1000.0
-                            for f in footsteps_all
-                            if f['player'] == k and f['t_land'] <= t_turn + 0.15 and f['t_lift'] >= t_turn - 0.15
-                        ]
-                        if turn_plants:
-                            plant_gct_ms = round(float(max(turn_plants)), 1)
+                            # The forward plant supporting the reversal itself, with both
+                            # touchdown and lift observed. A nearby step is not the plant.
+                            t_turn = round(float(ts[peak_x_idx]), 4)
+                            plants = (f for f in footsteps_all if f['player'] == k and f['complete']
+                                      and f['t_land'] <= t_turn < f['t_lift'])
+                            plant = max(plants, key=lambda f: (f['x'], f['t_land']), default=None)
+                            if plant:
+                                plant_gct_ms = round((plant['t_lift'] - plant['t_land']) * 1000.0, 1)
 
                 # On-spot turn stepping pattern (B5 Khobkhun 2023)
                 lifts = []
@@ -1054,6 +1071,7 @@ def pack_simulation(
             'flying_10m_kmh': flying_10m_kmh,
             'splits_s': splits,
             'gate_splits_s': gate_splits,
+            'gate_entry': gate_entry,
             'speed_marks_s': speed_marks,
             'stride': {
                 'step_count': gs['step_count'],

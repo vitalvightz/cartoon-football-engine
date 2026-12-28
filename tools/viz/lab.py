@@ -22,7 +22,7 @@ for p in (HERE.parent.parent, HERE):
 import controls
 import scientific_benchmarks as sb
 
-HEADLINE = ('*.peak_speed_kmh,*.distance_m,*.peak_accel_mps2,*.splits_s.*,*.mean_stride_length_m,*.mean_stride_freq_hz,*.mean_gct_ms,'
+HEADLINE = ('*.peak_speed_kmh,*.distance_m,*.peak_accel_mps2,*.splits_s.*,*.gate_entry.*,*.mean_stride_length_m,*.mean_stride_freq_hz,*.mean_gct_ms,'
             '*.braking_distance_m,*.peak_turn_rate_dps,*.peak_contact_force_n,*.peak_grf_n,*.peak_*_torque_nm,*.fell,interaction.peak_overlap_cm,interaction.peak_ball_speed_kmh')
 
 
@@ -165,7 +165,13 @@ def cmd_validate(a):
             raise KeyError(f'Unknown suite: {a.suite} (have: {sorted(sb.STRATA_SUITES)})')
         suite = sb.STRATA_SUITES[a.suite]
         base = controls.extract_preset_config(suite['preset_id'])['config']
-        jobs = [job(c['name'], controls.apply_overrides(base, c['sets']), a) for c in suite['cases']]
+        jobs = []
+        for c in suite['cases']:
+            run = job(c['name'], controls.apply_overrides(base, c['sets']), a)
+            if run['metrics'] != 'all':
+                display = HEADLINE if run['metrics'] == 'headline' else run['metrics']
+                run['metrics'] = ','.join((display, *c['expected']))
+            jobs.append(run)
         results = run_jobs(jobs)
         cases = []
         for c, r in zip(suite['cases'], results):
