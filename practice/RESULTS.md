@@ -1,6 +1,39 @@
 # Layer 2 on the practice pitch: results
 
-## Tenth version (newest): why too few defenders got back
+## Eleventh version (newest): legs like real players
+
+28 December 2026. Step 1 of the new order (`docs/PLAYER_INTELLIGENCE_ORDER.md`). Nothing in how they think was changed, apart from one thing he knows about himself: how hard he can stop.
+
+**The fault:** one rating, acceleration, decided how he starts, stops **and** turns. In real players those are separate. So acceleration was far too strong and agility did next to nothing.
+**Now** acceleration starts him, and agility and balance stop and turn him, each set against measured players. The law of running is the same as the game's.
+
+| | Real | Before | **Now** |
+|---|---|---|---|
+| 10 m at 50, s | 1.87 ±.11 | 1.92 | **1.84** |
+| 10 m, gap between 50 and 90, s | .24 | .36 | **.23** |
+| Stopping at 50, m/s² | 4.87 ±.70 | 3.95 | **4.83** |
+| 505 turn at 50 and 65, s | 2.54, 2.31 | 2.75, 2.48 | **2.55, 2.44** |
+
+**Whole teams,** 120 runs each, same seeds:
+
+| | Real | Tenth | **Eleventh** |
+|---|---|---|---|
+| Distance from real football | | .314 | **.304**, too close to call |
+| Tackles won | 26 | 32 | **26** |
+| Beaten | 13 | 33 | **28** |
+| Passes that come off | .78 | .72 | .71 |
+| Goals | 2.1 | 6.9 | 7.6 |
+| Offside | 1.7 | 2.6 | .7 |
+| Defenders goal side, ball 20-45 m out | 5.5 | 4.6 | 4.4, a little **worse** |
+| Ball comes on with a man in front within 5 m, km/h | 1.3 | 3.6 | 4.6, **worse** |
+
+**The 19 questions:** 8 in the real range, 3 within the noise, 8 outside (tenth: 8, 4, 7). All six defending checks still fail. So layer 2 is about where it was: this step was for right legs, not better football.
+**Real attacks played back:** 5.13 men goal side from 6 s on, real 5.06. **Real passes struck again:** along the ground .79 come off (real .95), in the air .55 (real .65), where he expects only .18. That is step 2.
+**Cost:** none (.332 against .353 ms a thought, 2.35 against 2.36 thoughts a second).
+
+**A test that measured two things.** The check that each rating does one job first let both men stop after 15 m, when the quicker starter was already going faster. They now stop from the same 21.6 km/h. The limit was not changed.
+
+## Tenth version: why too few defenders got back
 
 28 December 2026. With the ball 20 to 45 m out ours had 3.6 men goal side, real sides 5.5.
 

@@ -1,6 +1,9 @@
 # Player intelligence: the map
 
-The full list of what has to be designed, biggest to smallest. We finish one layer completely, tick it, then start the next.
+The full list of what has to be designed, biggest to smallest.
+
+> **The order of work changed on 28 December 2026, agreed by the user:** nine steps across the layers, `PLAYER_INTELLIGENCE_ORDER.md`. It also says how well each of the 67 pieces works. The layers and pieces here stay as they are.
+
 If a later layer shows an earlier one is wrong, it is unticked and fixed. No change to the game's engine happens here.
 
 **A tick means the design is agreed.** It doesn't mean it works yet. `practice/` tries the thinking out with simple bodies, and only the full engine can prove it.
@@ -141,7 +144,7 @@ What is my best option?
 
 ## 9. Doing
 How does the choice become a real movement?
-- [ ] 9.1 What the mind asks the detailed body for
+- [ ] 9.1 What the mind asks the detailed body for (on the practice pitch the legs now answer like real ones: starting, stopping and turning, P1 to P6 in `TESTING_STANDARD.md`)
 - [ ] 9.2 Timing: a run, a jump, a tackle
 - [ ] 9.3 Correcting on the way (notes)
 - [ ] 9.4 When it goes wrong: a slip, a push, a bad touch
@@ -159,7 +162,7 @@ Why would two players do different things here?
 
 ## 11. Proving it looks real
 How do we know it worked?
-- [ ] 11.1 Short situations to watch (notes)
+- [ ] 11.1 Short situations to watch (works: small scenes, and real passes and attacks played back, `practice/replay.py`)
 - [ ] 11.2 Numbers from real football to compare with
 - [ ] 11.3 Checks that nobody knows what he hasn't seen (notes)
 - [ ] 11.4 Watching full matches

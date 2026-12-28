@@ -1,7 +1,7 @@
 # Player intelligence: carry on from here
 
 Written 28 December 2026 for a new chat. **What we are doing:** building how players think, in 12 layers, tried on a small separate pitch (`practice/`) before the real game gets it.
-**Where we are: layer 2, the whole team. Not finished.** The tenth version of the brain is the newest.
+**Where we are: layer 2, the whole team. Not finished.** The eleventh version (legs like real players) is the newest.
 
 ## Read, in this order
 
@@ -14,6 +14,15 @@ Written 28 December 2026 for a new chat. **What we are doing:** building how pla
 **Pages.** Public sandbox: https://vitalvightz.github.io/cartoon-football-engine/ (rebuilds by itself when `Mainn` changes). The user's private pages: practice pitch https://claude.ai/artifact/GQvnXA7gisdcroUyyYtjTX and
 player brain map https://claude.ai/artifact/Dja3GqopCcvnS24Y1JbjBr. Update the first whenever the brain changes and the second whenever a piece's status changes, without being asked. Build the page with
 `python3 -m practice.play build OUT/index.html` (needs `ziglang`, version in `.github/workflows/sandbox.yml`).
+
+## First: the order
+
+The order of work is now the nine steps in `PLAYER_INTELLIGENCE_ORDER.md`, agreed by the user on 28 December, with their conditions at the top. **Step 1 is built and waits for the user's yes; step 2 (expecting) has not begun.** What follows here belongs to steps 2 and 5.
+
+For step 2, found while doing step 1:
+- He expects .18 of real balls in the air to come off; .65 did, and .55 do on our pitch (`practice.replay FOLDER passes`).
+- 12% of real ground passes are met by nobody within 4 s on our pitch: do ours go to meet the ball?
+- Anticipation is counted twice (`reacts` and reading the ball).
 
 ## Next: the ball is lost too near home
 
@@ -39,7 +48,7 @@ Then the rest of layer 2: rarely switching sides (2.4), .04 against .11 to .22; 
 - **Programme the brain, not the behaviour.** No scripts, no forced runs, no team brain, no roles before their layer. Players judge from what they perceive.
 - **Real football is the reference, not the engine.** Statistics check the work; they are never a target to tune to.
 - Prove the cause by a controlled test **before** changing the brain. Write expected values down before measuring. Same seeds for every version.
-- Finish layer 2 before layer 3; only the smallest piece of a later layer, and only when a test shows it is needed. Write leftovers down by layer. **Ask before starting the next layer, and say when layer 2 is done.**
+- Follow the nine steps; only the smallest piece of a later step, and only when a test shows it is needed. Write leftovers down by piece. **Ask before starting the next step, and say when a step is done.**
 - One brain only. Keep the practice pitch small. Don't touch the game engine or the detailed body.
 - Over 10% slower: stop and say what it buys. After 40 minutes on one problem: check in.
 - Plain words (age 11 to 14), short answers, few questions, speeds in km/h. No pull request without a yes; never merge.
