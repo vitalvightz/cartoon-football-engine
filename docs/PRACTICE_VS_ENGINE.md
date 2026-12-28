@@ -24,7 +24,7 @@ The law of running, braking and turning (only the numbers above differ), top spe
 | Body | A circle | A whole body: feet, weight, balance, contact |
 | Tackles, first touches, saves | A race of feet and some luck | Worked out from contact |
 | Headers, shielding, fouls, falling | None | Yes |
-| Ball | No spin or wind; skids at 6.2 m/s² before it rolls, set from real passes | Spin, wind; look at the skid when the two are joined |
+| Ball | Backspin on lofted balls only, by the game's own law (5 turns a second, struck at 26°: then real flight times from 16 to 51 m fit within about .1 s, .12 at worst); no other spin, no wind; skids at 6.2 m/s² before it rolls, set from real passes | Side spin, wind; a rolling ball goes about 2 m too far after 1.6 s against real ones; look at the skid when the two are joined |
 
 ## Off in both
 

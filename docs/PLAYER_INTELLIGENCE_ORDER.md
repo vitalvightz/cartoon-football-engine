@@ -140,6 +140,34 @@ Thoughts are counted over 40 minutes of play, because a count from 75 seconds wa
 | **The ball comes on faster with a man in front** within 5 m | 3.6 to 4.6 km/h, real 1.3 | Step 4 (8.4, 9.2) |
 | All six defending checks fail | as before step 1 | Step 5 |
 
+## Step 2 so far: not finished
+
+What he expects is now close to real football, but **whole teams play worse**, because he goes long far too often. Same 120 runs:
+
+| | Real | Step 1 | Step 2 now | The same, with balls in the air switched off (a control, not a fix) |
+|---|---|---|---|---|
+| Distance from real | | .304 | **.419** | **.286** |
+| Passes come off | .78 | .71 | .60 | .75 |
+| Beaten | 13 | 28 | 48 | 19 |
+| Goals | 2.1 | 7.6 | 8.2 | 4.5 |
+| Defenders goal side, ball 20-45 m out | 5.5 | 4.4 | 4.1 | 4.6 |
+
+So the new expecting helps, and one choice spoils it: about half his passes go through the air (real .13, step 1 .01). Before, he left them alone only because he wrongly thought they always fail.
+
+**Found and mended**, each measured on seven real matches: a ball in the air slows and is held up by backspin; two men who can both reach it share it; everyone without the ball shifts towards where it is going (.28 m times the time squared); whoever is heading there closes the ball down, not whoever is nearest; a mate has only just got a pass when it arrives.
+
+**Tried and taken back:** a man leaving his place for free to win the ball (tackles 34 to 59); one man, not all of them, deciding whether a pass along the ground is cut out (whole teams .29 to .34 with no balls in the air).
+
+**Still open**
+
+| What | Numbers | Belongs to |
+|---|---|---|
+| Going long too often | His odds are right (.59 said, .58 come off), but he still values his favourite long balls twice too high, and by his sums long and short are nearly equal | 8.1, step 3 |
+| Who gets a ball already in the air | wrong by .82 to .85, limit .75 | 7.3 |
+| Gloomy about passes along the ground | says .83, really .96 | 7.3 |
+| Where men run, 2.4 s ahead; anticipation counted twice; going to meet the ball | not started | 7.2, 8.5 |
+| Cost | 7 to 17% over the tenth version, by the timing; the limit is 10% | step 2 |
+
 ## Research behind it
 
 - **Check a simulation of many deciding agents at several levels at once**, not only the total: Grimm and others 2005, 10.1126/science.1116681 (abstract read).

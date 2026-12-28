@@ -552,8 +552,19 @@ Read with care: real players **chose** these passes, so they are easier than ave
 | E2 | Air pass before it is struck: wrong by, on the three matches kept aside | 1.63 | .64 (only the average) | under .75 |
 | E3 | Along the ground, the same | .28 | no worse | under .28 |
 | E4 | Air passes **nobody chose**, on our pitch: what he says beside what comes off | .16 beside .49 | the same | within .15 |
-| E5 | Who gets a ball just struck, in the air, kept aside: wrong by | .99 | .67 (only the average) | under .75 |
+| E5 | Who gets a ball just struck, in the air, kept aside: wrong by | 1.10 (.99 was written here first, by mistake) | .67 (only the average) | under .75 |
 | E6 | Whole teams, 120 runs, same seeds | .304 | no worse | under .33, and no more than 10% dearer |
+
+**Results so far** (28 December 2026, step 2 unfinished):
+
+| id | Result | |
+|---|---|---|
+| E1 | .85 m too far | passes |
+| E2 | .62; says .61, really .66 | passes |
+| E3 | .278; says .83, really .96 | passes, only just |
+| E4 | says .59, .58 come off (along the ground .55 and .65) | passes |
+| E5 | .82 to .85 | **fails**; the limit stays |
+| E6 | distance .419; about 7 to 17% dearer than the tenth version | **fails** |
 
 Balls in the air, switches of side and crosses are **watched, not aimed at**: they may go up, and by how much is for the football to say.
 

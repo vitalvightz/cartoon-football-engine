@@ -57,3 +57,7 @@ Eight more are "expected failures"; those are explained in `TESTING_STANDARD.md`
 | `test_touches` | `TouchMechanicsTests.test_unstarted_touch_is_revalidated_after_a_contact` | 1 |  |
 
 Why each one fails has **not** been looked into here. Only that both branches fail alike.
+
+## Practice pitch, step 2 (branch `claude/step2-expecting` only)
+
+`KnowsWhoseBallItIs.test_a_man_running_with_the_ball_still_has_it_between_touches` fails because it finds 68 moments and needs 200: players run with the ball less while they go long too often. The ability has not changed (.133 wrong over 48 runs, .132 after step 1; limit .25). It should pass again when the choice of long balls is mended, so the test is left as it is.
