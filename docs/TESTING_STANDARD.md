@@ -674,6 +674,16 @@ Written before the change, 28 December 2026. Seven real Bundesliga matches (Bass
 - **C10 replaced a test that failed.** The old one counted men who seemed to be hidden in ordinary play, 183 of them, and gave .81 against a limit of .8 (.78 over 320 matches; .69 before the change). The code for the eyes was not touched. It moved because everybody runs differently now. The new one is the same opponent in the same spot, with a man in the way or without: that is the law itself, and the limit is the same.
 - **He still walks too much and jogs too little:** under 7 km/h .55 of the time (real .44), 7 to 14 .25 (.39), over 20 .075 (.038).
 
+**On matches the brain has never been near** (`practice/README.md`, "The real matches"), written down before anything was measured on them. Only moments where everybody within 25 m of the ball was really tracked, and only passes to a man who was. Other league, other cameras, so a little lower is no surprise.
+
+| id | What | Seven Bundesliga matches | Expected | Limit |
+|---|---|---|---|---|
+| U1 | C3 again: his first pick is the real one / in his first three | .38 / .75 | .35 / .72 | better than always taking the nearest, on both |
+| U2 | The same for step 2's brain | .19 / .60 | | step 3 is better on both |
+| U3 | Tells passing from keeping it (.50 is no idea) | .596 | .58 | over .55 |
+
+First on the 7 `learn` matches, then once on the 9 kept unseen, on the code to be merged. Whatever comes out is written here.
+
 **Ratings, each by its own job** (whole matches of 90 s can't tell them apart: every difference was inside the noise):
 
 | Rating | What it does now | |
