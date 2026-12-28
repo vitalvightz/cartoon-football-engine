@@ -67,9 +67,12 @@ V3 Posed::stood(V3 point, double shift) const
     return hip+rotated(point-hip-V3{0, 0, shift}, p.time, true);
 }
 
+// How far it still needs its arms about itself, for the speed it rolls at.
+static double rolls(const Person &p) { return ease((std::abs(p.spin)-TUCKS[0])/(TUCKS[1]-TUCKS[0])); }
+
 double nursing(const Person &p)
 {
-    return given(p.hurt.part) ? ease((p.time-std::max(p.dive.settled_at(), p.hurt.at))/(ARM_SAVE*p.dive.slow))*(1-p.dive.up(p.time, 0, .3)) : 0;
+    return given(p.hurt.part) ? ease((p.time-std::max(p.dive.settled_at(), p.hurt.at))/(ARM_SAVE*p.dive.slow))*(1-p.dive.up(p.time, 0, .3))*(1-rolls(p)) : 0;
 }
 
 Lying lying_leg(const Posed &b, Side side)
@@ -148,7 +151,7 @@ void fall_arms(const Posed &b, const Upper &u, const Leg legs[2], double shift, 
     // Each hand on its way to the turf, where its shoulder comes down.
     const Person &p = b.p; const Dive &d = p.dive; const double h = p.height, time = p.time;
     const V3 hip = raised(p.at, b.hip_centre());
-    const double tucks = std::max(d.curl*d.loose(time), ease((std::abs(p.spin)-TUCKS[0])/(TUCKS[1]-TUCKS[0]))), held = nursing(p);
+    const double tucks = std::max(d.curl*d.loose(time), rolls(p)), held = nursing(p);
     const V3 front = b.rotated(raised(b.forward, 0), time);
     for (Side side : {LEFT, RIGHT}) {
         const V2 outward = -sign(side)*b.right; const V3 local = u.arm[side][0];

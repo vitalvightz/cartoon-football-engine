@@ -105,7 +105,7 @@ static Acts acts(const Player &p, double time)
 
 Person::Person(const Player &q, double when, bool full, bool acting)
     : gait(q.gait), at(q.place()), velocity(q.velocity()), facing(q.at.facing), height(q.height), mass(q.mass), time(when), connected(full),
-      lean(given(q.pose.lean.x) ? q.pose.lean : V2{0, 0}), jump(q.jump), dive(q.dive), bent(q.bent), squared(q.squared), spin(q.spin), hurt(q.aches() ? q.hurt : Hurt{NONE, NONE, NONE, NONE}),
+      lean(given(q.pose.lean.x) ? q.pose.lean : V2{0, 0}), jump(q.jump), dive(q.dive), bent(q.bent), squared(q.squared), spin(q.spin), hurt(q.clutches() ? q.hurt : Hurt{NONE, NONE, NONE, NONE}),
       gaze(given(q.gaze.heading) ? Gaze{std::clamp(wrapped(q.gaze.heading-facing), -NECK_EASY-SPINE_TWIST, NECK_EASY+SPINE_TWIST), q.gaze.down} : Gaze{0, 0})
 {
     if (acting && q.command.at(time)) acts = ::acts(q, time);

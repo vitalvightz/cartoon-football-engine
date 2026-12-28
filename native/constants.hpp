@@ -62,6 +62,7 @@ constexpr double ROLLS[] = {2.0, 5.0};
 constexpr double CURLS_UP = 0.3;
 constexpr double HURTS = 1.5;
 constexpr double ACHES = 2.0;
+constexpr double CLUTCHES = 0.65;
 constexpr double SPRINT_FALL = 8.0;
 constexpr double SHOULDER_UNDER = 1.0471975511965976;
 constexpr double OVER[] = {0.1, 0.17};

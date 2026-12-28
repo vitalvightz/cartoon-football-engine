@@ -32,7 +32,9 @@ LOG,ON_SIDE,HOLDS_BACK=.1,.04,.03
 ROLLS,CURLS_UP=(2.,5.),.3
 # A hit this fast begins to hurt and one this fast hurts most (m/s); it is still
 # felt this long after (s), and keeps a player down up to this long (estimates).
-HURTFUL,HURTS,ACHES=(3.,9.),1.5,2.
+# From this far between them on (25 km/h; the hardest third of the knocks in falls
+# and slides) its hands go to it, sooner for one who makes the most of it.
+HURTFUL,HURTS,ACHES,CLUTCHES=(3.,9.),1.5,2.,.65
 SPRINT_FALL=8.  # m/s; as fast as a sprint's fall gets
 SHOULDER_UNDER=math.radians(60)
 # Stretched out and curled up: how thick it rolls end over end, how much higher

@@ -92,6 +92,7 @@ struct Player {
     double shoves() const { double most = 0; for (const Want &want : wants) if (want.given()) most = std::max(most, std::min(1., want.push)); return most; }
     bool leant_on() const { return sway.given() && size(sway.push) > .1; }
     double aches() const { return given(hurt.part) && dive.given() && hurt.at > dive.launched_at-HURTS ? ACHES*hurt.hard*(1+2*theatre) : 0; }
+    bool clutches() const { return aches() && hurt.hard > CLUTCHES*(1-theatre); }       // whether its hands go to what hurts
     static double rated(double rating, double norm) { return given(rating) ? share(rating/99) : norm; }
 };
 constexpr double TICK = 1/240.+1e-9;                    // the longest step of the live clock
