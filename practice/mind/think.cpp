@@ -24,6 +24,7 @@ constexpr float NEAR = 12;                  // m: how far off someone can be and
 constexpr float PASSES = 25;                // m: the same for a man with the ball, whose reach is a pass (estimate: most are under 25 m)
 constexpr float HANGS = 3;                  // how much a man counts if everything hangs on him, beside 1 for one who is right by the ball (estimate)
 constexpr float OUT_OF_PLAY = 1;             // s: a ball that runs out counts as reached by the side it goes to that long after (estimate)
+constexpr float TOUCHES = .14f;             // s until a man with the ball touches it again, on average: his touches are .3 to .55 s apart, and you come upon him somewhere in between. Fitted to 40,000 moments on this pitch (the real engine will have its own); taking it for a whole step had defenders judge .62 and win .32
 constexpr float SWING = .2f;                // s for a foot to go in
 constexpr float LEFT_TO_ME = 1.2f;          // s it takes to see that a ball meant for someone else won't be met (estimate)
 
@@ -92,7 +93,7 @@ Point chase(const Mind& m, const Self& s, float now) {
 // The chance that a foot of mine gets there before he touches it again, if I'm within reach in `mine` s.
 static float steals(float x, float y, float bx, float by, float hx, float hy, float mine) {
     float dx = bx-x, dy = by-y, f = clamp(((hx-x)*dx+(hy-y)*dy)/(dx*dx+dy*dy+1e-3f), 0, 1), body = far(x+dx*f, y+dy*f, hx, hy), gone = far(bx, by, hx, hy);
-    return likely(.05f+.35f*gone-mine-SWING)*clamp((body-.2f)/.3f, 0, 1);       // the further he lets it run the longer he needs; his body in between keeps me off it
+    return likely(TOUCHES+.07f*gone-mine-SWING)*clamp((body-.2f)/.3f, 0, 1);       // the further he lets it run the longer he needs; his body in between keeps me off it
 }
 bool lunge(const Mind& m, const Self& s, float now) {
     if (m.holder < SIDE) return true; Picture p = m.sees; carry_ball(p, now, s.rated.anticipation); const Seen& w = m.sees.who[m.holder]; float on = carries(now-w.at);
@@ -353,7 +354,8 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
                 if (m.doing.kind == Kind::win) current = k;
                 o[k++] = weigh(Kind::win, bx, by, 1, win*won*im.taste[1].loss-(1-win)*beaten); o[k-1].pace = win;
                 float gains = won*im.taste[1].loss+beaten, stays = -1; for (int i = 0; i < k-1; i++) stays = std::max(stays, o[i].worth);
-                m.needs = clamp((stays+beaten)/std::max(gains, 1e-4f), .1f, .9f);
+                const float costs = o[k-1].price+o[k-1].effort;       // what going in costs him either way: staying is weighed with its own
+                m.needs = clamp((stays+beaten+costs)/std::max(gains, 1e-4f), .1f, .9f);
             }
         }
     }
