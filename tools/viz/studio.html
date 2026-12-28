@@ -94,10 +94,79 @@ input[type="range"] {
   display: flex; flex-direction: column;
   background: var(--bg-1); overflow-y: auto; overflow-x: hidden;
   flex-shrink: 0;
+  transition: width 0.18s ease, opacity 0.14s ease;
 }
-.side-panel.left { width: 336px; border-right: 1px solid var(--border); }
-.side-panel.right { width: 352px; border-left: 1px solid var(--border); }
-.side-panel.collapsed { display: none !important; }
+.side-panel.left { width: 328px; border-right: 1px solid var(--border); }
+.side-panel.right { width: 344px; border-left: 1px solid var(--border); }
+.side-panel.collapsed {
+  width: 0 !important;
+  min-width: 0 !important;
+  border-width: 0 !important;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Desktop Lateral Sidebar Collapse Handles */
+.side-edge-toggle {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 16;
+  width: 18px;
+  height: 54px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(19, 25, 35, 0.88);
+  border: 1px solid var(--border-hi);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1;
+  border-radius: 0 7px 7px 0;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, width 0.12s;
+}
+.side-edge-toggle:hover { background: var(--bg-3); color: var(--text); width: 22px; }
+.side-edge-toggle.left { left: 0; border-left: none; }
+.side-edge-toggle.right { right: 0; border-right: none; border-radius: 7px 0 0 7px; }
+
+/* Compact 3D Pitch Attribute Pills */
+.pitch-attr-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 6;
+}
+.attr-pill {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(12, 16, 23, 0.78);
+  backdrop-filter: blur(5px);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.25;
+  color: #e6edf7;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.attr-pill .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.attr-pill .lbl { color: #94a3b8; font-weight: 600; }
+.attr-pill .val { color: #f8fafc; font-weight: 700; margin-right: 4px; }
+.attr-pill .val:last-child { margin-right: 0; }
 
 /* Collapsible Sections */
 details.sec {
@@ -106,18 +175,19 @@ details.sec {
 }
 details.sec > summary {
   list-style: none; cursor: pointer;
-  padding: 9px 12px; font-weight: 650; font-size: 12.5px;
-  letter-spacing: 0.01em; background: var(--bg-2);
+  padding: 8px 12px; font-weight: 650; font-size: 12px;
+  letter-spacing: 0.015em; background: var(--bg-2);
   display: flex; align-items: center; justify-content: space-between;
 }
 details.sec > summary::-webkit-details-marker { display: none; }
 details.sec > summary::after { content: "▾"; color: var(--muted); font-size: 12px; }
 details.sec:not([open]) > summary::after { content: "▸"; }
-.sec-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.sec-body { padding: 9px 11px; display: flex; flex-direction: column; gap: 7px; }
 
 /* Control Rows */
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+.row3 button { white-space: nowrap; font-size: 11.5px; padding: 5px 4px; }
 .seg { display: flex; gap: 4px; }
 .seg button { flex: 1; padding: 5px 6px; font-size: 12px; }
 .field-row {
@@ -158,7 +228,7 @@ details.sec:not([open]) > summary::after { content: "▸"; }
   background: #102019; border: 1px solid var(--border);
   border-radius: 8px; overflow: hidden; position: relative;
 }
-#pitch2d { display: block; width: 100%; height: 265px; cursor: grab; touch-action: none; }
+#pitch2d { display: block; width: 100%; height: 205px; cursor: grab; touch-action: none; }
 #pitch2d:active { cursor: grabbing; }
 .pitch-legend {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px;
@@ -308,6 +378,8 @@ details.sec:not([open]) > summary::after { content: "▸"; }
   }
   .drawer-backdrop[hidden] { display: none !important; }
 
+  .side-panel.collapsed { display: none !important; }
+  .side-edge-toggle { display: none !important; }
   .side-panel {
     position: absolute;
     z-index: 40;
@@ -559,31 +631,31 @@ details.sec:not([open]) > summary::after { content: "▸"; }
         <div class="sec-body">
           <div class="seg" id="pitchToolSeg">
             <button data-tool="drag" class="active" title="Drag players, ball, or selected arrows">✋ Drag</button>
-            <button data-tool="ball" title="Click anywhere on pitch to place the ball">⚽ Place Ball</button>
+            <button data-tool="ball" title="Click anywhere on pitch to place the ball">⚽ Ball</button>
             <button data-tool="target" title="Click anywhere on pitch to set selected player's target">⊕ Target</button>
             <button data-tool="aim" title="Click on pitch to aim selected player">↗ Aim</button>
           </div>
           <div class="seg">
-            <button id="btnPitchAuto" class="active" title="Frame active players and ball">Auto-Frame</button>
-            <button id="btnPitchClose" title="16m duel close-up">Duel 16m</button>
-            <button id="btnPitchBox" title="Penalty box view">Box 40m</button>
-            <button id="btnPitchFull" title="Full 105m x 68m pitch">Full 105m</button>
+            <button id="btnPitchAuto" class="active" title="Frame active players and ball">Auto</button>
+            <button id="btnPitchClose" title="16m duel close-up">16m</button>
+            <button id="btnPitchBox" title="Penalty box view">Box</button>
+            <button id="btnPitchFull" title="Full 105m x 68m pitch">105m</button>
           </div>
           <div class="pitch-wrap">
             <canvas id="pitch2d" width="350" height="265"></canvas>
             <div class="pitch-legend" id="pitchDistances">Hover a dot or pick a tool above · Right-drag or scroll to pan/zoom</div>
           </div>
           <div class="row3">
-            <button id="btnSnap">Snap: 0.25m</button>
-            <button id="btnMirrorY">Mirror Y</button>
-            <button id="btnSwapAB">Swap Red↔Blue</button>
+            <button id="btnSnap" title="Toggle grid snap">Snap: 0.25m</button>
+            <button id="btnMirrorY" title="Mirror Y positions across pitch centre">Mirror Y</button>
+            <button id="btnSwapAB" title="Swap Red and Blue positions & profiles">Swap A↔B</button>
           </div>
         </div>
       </details>
 
       <!-- 3. PLAYER PROFILES, MOVEMENT & RATINGS -->
       <details class="sec" open id="secPlayers">
-        <summary>3. Player Profiles & Actions</summary>
+        <summary>3. Player, Archetype &amp; Actions</summary>
         <div class="sec-body">
           <div class="ptabs" id="playerTabs">
             <button class="ptab active" data-slot="a">Red (A)</button>
@@ -591,7 +663,8 @@ details.sec:not([open]) > summary::after { content: "▸"; }
             <button class="ptab" data-slot="c">Green (C)</button>
           </div>
 
-          <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px">
+          <div class="select-row" style="grid-template-columns: 74px minmax(0,1fr) auto;">
+            <label for="selArchetype">Archetype</label>
             <select id="selArchetype" aria-label="Player archetype"></select>
             <button id="btnReapplyArch" title="Re-apply clean archetype ratings">Apply</button>
           </div>
@@ -654,6 +727,10 @@ details.sec:not([open]) > summary::after { content: "▸"; }
               <option value="Jump">Jump / aerial leap</option>
               <option value="Standing tackle">Standing tackle</option>
               <option value="Sliding tackle">Sliding tackle</option>
+              <option value="Poke tackle">Poke tackle (toe stab)</option>
+              <option value="Block tackle">Block tackle (low block)</option>
+              <option value="Recovery lunge">Recovery lunge</option>
+              <option value="Fall / trip">Fall / trip</option>
               <option value="First-touch receive">First-touch ball control</option>
               <option value="Dribble carry">Dribble & carry ball</option>
               <option value="Ground pass">Strike ground pass</option>
@@ -737,6 +814,7 @@ details.sec:not([open]) > summary::after { content: "▸"; }
         </div>
         <div class="hud-box" id="overlayToggles">
           <span>Overlays</span>
+          <button data-ov="attrs" class="active" title="Show compact relevant player attributes on the pitch">Attrs</button>
           <button data-ov="com" class="active" title="Show 3D Centre of Mass & ground plumb line">CoM</button>
           <button data-ov="feet" class="active" title="Show planted feet & ground footsteps">Feet</button>
           <button data-ov="forces" class="active" title="Show contact push force arrows (N)">Forces</button>
@@ -746,7 +824,10 @@ details.sec:not([open]) > summary::after { content: "▸"; }
       </div>
 
       <div class="canvas-stage" id="canvasStage">
+        <button type="button" class="side-edge-toggle left" id="edgeToggleLeft" title="Collapse/expand Setup sidebar ([)" aria-label="Collapse or expand Setup sidebar">‹</button>
+        <button type="button" class="side-edge-toggle right" id="edgeToggleRight" title="Collapse/expand Telemetry sidebar (])" aria-label="Collapse or expand Telemetry sidebar">›</button>
         <div class="view-pane" id="paneA">
+          <div class="pitch-attr-layer" id="attrOverlayLayer"></div>
           <div class="pane-tag" id="paneTagA" hidden>Experiment A (Baseline)</div>
         </div>
         <div class="view-pane" id="paneB" hidden>
@@ -921,7 +1002,7 @@ const APP = {
   runA: null,      // { run_id, overlays, telemetry, timing, capsules: Float32Array }
   runB: null,
   abViewMode: 'ghost',
-  overlays: { com: true, feet: true, forces: true, overlaps: true, trails: false },
+  overlays: { attrs: true, com: true, feet: true, forces: true, overlaps: true, trails: false },
   playback: {
     playing: true,
     loop: true,
@@ -1856,9 +1937,104 @@ function animateLoop(nowMs) {
   camera3D.lookAt(focus);
 
   rendererA.render(worldA.scene, camera3D);
+  updatePlayerAttrLabels();
   if (!paneB.hidden) {
     rendererB.render(worldB.scene, camera3D);
   }
+}
+
+function getRelevantAttrChips(slot) {
+  const cfg = APP.config;
+  if (!cfg || !cfg.players || !cfg.players[slot]) return [];
+  const p = cfg.players[slot];
+  const r = p.ratings || {};
+  const pid = (cfg.preset_id || '').toLowerCase();
+  const act = p.action || 'None';
+  const allActs = Object.values(cfg.players).map(pl => pl?.action || 'None');
+  const hasTackle = allActs.some(a => /tackle|lunge/i.test(a)) || /slide|tackle|sprint_side|sprint_front|sprint_behind|av_|hop_/i.test(pid);
+  const hasJump = allActs.some(a => a === 'Jump') || /jump|header|aerial/i.test(pid);
+  const hasGK = allActs.some(a => a === 'Goalkeeper save') || /keeper|gk_|save/i.test(pid);
+  const hasShot = allActs.some(a => /shot/i.test(a)) || /shot/i.test(pid);
+  const hasPass = allActs.some(a => /pass|cross/i.test(a)) || /pass|cross/i.test(pid);
+  const hasDrib = allActs.some(a => /Dribble|First-touch/i.test(a)) || /drib|touch|carry/i.test(pid);
+  const hasSprint = allActs.some(a => /Brake|Turn/i.test(a)) || /sprint|decel|brake|cut|turn|agility/i.test(pid);
+
+  let keys;
+  if (hasGK && act === 'Goalkeeper save') keys = [['REF', 'gk_reflexes'], ['DIV', 'gk_diving'], ['HAN', 'gk_handling']];
+  else if (hasTackle) keys = [['TKL', 'defend'], ['SPD', 'pace'], ['STR', 'strength'], ['BAL', 'balance']];
+  else if (hasJump) keys = [['JMP', 'jumping_reach'], ['HEA', 'heading'], ['STR', 'strength']];
+  else if (hasShot) keys = [['POW', 'shot_power'], ['FIN', 'finish'], ['CMP', 'composure']];
+  else if (hasPass) keys = [['PAS', 'passing'], ['TEC', 'technique'], ['CMP', 'composure']];
+  else if (hasDrib) keys = [['DRI', 'dribbling'], ['FT', 'first_touch'], ['AGI', 'agility']];
+  else if (hasSprint) keys = [['SPD', 'pace'], ['ACC', 'acceleration'], ['AGI', 'agility']];
+  else keys = [['SPD', 'pace'], ['STR', 'strength'], ['BAL', 'balance']];
+
+  return keys
+    .map(([lbl, key]) => [lbl, r[key]])
+    .filter(([, val]) => val !== undefined && val !== null)
+    .map(([lbl, val]) => [lbl, Math.round(Number(val))]);
+}
+
+function updatePlayerAttrLabels() {
+  const layer = document.getElementById('attrOverlayLayer');
+  if (!layer) return;
+  if (!APP.overlays.attrs || !APP.config) {
+    if (layer.childNodes.length) layer.replaceChildren();
+    return;
+  }
+  const rect = paneA.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10 || typeof camera3D.updateMatrixWorld !== 'function') {
+    layer.replaceChildren();
+    return;
+  }
+  const activeRun = (APP.abViewMode === 'b' && APP.runB) ? APP.runB : APP.runA;
+  const ov = activeRun?.overlays;
+  const idx = ov ? Math.max(0, Math.min(ov.times.length - 1, APP.playback.frameIdx)) : 0;
+  const slots = activeSlots();
+  const frag = document.createDocumentFragment();
+  const proj = new THREE.Vector3();
+  if (typeof proj.project !== 'function') return;
+  camera3D.updateMatrixWorld();
+
+  for (const k of slots) {
+    const chips = getRelevantAttrChips(k);
+    if (!chips.length) continue;
+    let x = APP.config.players[k].x, y = APP.config.players[k].y, z = 2.05;
+    if (ov && ov.com && ov.com[k] && ov.com[k][idx]) {
+      x = ov.com[k][idx][0];
+      y = ov.com[k][idx][1];
+      z = Math.max(1.25, ov.com[k][idx][2] + 1.15);
+    } else if (ov && ov.hud && ov.hud[k] && ov.hud[k][idx]) {
+      x = ov.hud[k][idx][0];
+      y = ov.hud[k][idx][1];
+      z = (Number(APP.config.players[k].height_cm) || 180) / 100 + 0.30;
+    }
+    proj.set(x, y, z).project(camera3D);
+    if (proj.z < -1 || proj.z > 1) continue;
+    const sx = (proj.x * 0.5 + 0.5) * rect.width;
+    const sy = (-proj.y * 0.5 + 0.5) * rect.height;
+    if (sx < -60 || sx > rect.width + 60 || sy < -30 || sy > rect.height + 30) continue;
+
+    const pill = document.createElement('div');
+    pill.className = 'attr-pill';
+    pill.style.left = `${sx.toFixed(1)}px`;
+    pill.style.top = `${sy.toFixed(1)}px`;
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    dot.style.background = PLAYER_META[k].hex;
+    pill.append(dot);
+    for (const [lbl, val] of chips) {
+      const l = document.createElement('span');
+      l.className = 'lbl';
+      l.textContent = lbl;
+      const v = document.createElement('span');
+      v.className = 'val';
+      v.textContent = String(val);
+      pill.append(l, v);
+    }
+    frag.append(pill);
+  }
+  layer.replaceChildren(frag);
 }
 
 function setPlaying(flag) {
@@ -2054,6 +2230,28 @@ function drawPitch2D() {
     pCtx.font = `700 ${10 * dpr}px system-ui`;
     pCtx.textAlign = 'center'; pCtx.textBaseline = 'middle';
     pCtx.fillText(k.toUpperCase(), sx, sy + 0.5 * dpr);
+    if (APP.overlays.attrs) {
+      const chips = getRelevantAttrChips(k).slice(0, 3);
+      if (chips.length) {
+        const txt = chips.map(([l, v]) => `${l} ${v}`).join(' · ');
+        pCtx.font = `600 ${8.5 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+        const padX = 4.5 * dpr;
+        const tw = pCtx.measureText(txt).width + padX * 2;
+        const th = 12.5 * dpr;
+        const tx = Math.max(3 * dpr, Math.min(pitchCanvas.width - tw - 3 * dpr, sx - tw * 0.5));
+        const preferAbove = (k === 'b');
+        const ty = Math.max(3 * dpr, Math.min(pitchCanvas.height - th - 3 * dpr, preferAbove ? (sy - 12.5 * dpr - th) : (sy + 12.5 * dpr)));
+        pCtx.fillStyle = 'rgba(12, 16, 23, 0.84)';
+        pCtx.fillRect(tx, ty, tw, th);
+        pCtx.strokeStyle = col;
+        pCtx.lineWidth = 0.8 * dpr;
+        pCtx.strokeRect(tx, ty, tw, th);
+        pCtx.fillStyle = '#e6edf7';
+        pCtx.textAlign = 'center';
+        pCtx.textBaseline = 'middle';
+        pCtx.fillText(txt, tx + tw * 0.5, ty + th * 0.5 + 0.3 * dpr);
+      }
+    }
     pCtx.restore();
   }
 
@@ -2237,7 +2435,7 @@ pitchCanvas.addEventListener('pointermove', e => {
   const clampX = v => Math.max(0, Math.min(105, snapVal(v)));
   const clampY = v => Math.max(0, Math.min(68, snapVal(v)));
   const dg = APP.pitch2d.drag;
-  APP.config.use_preset_script = false;
+  // Keep use_preset_script true so backend _run_edited_scn_preset() preserves preset actions/poses.
 
   if (dg.kind === 'pan') {
     APP.pitch2d.cx = dg.cx0 - (mx - dg.startX) / scale;
@@ -2286,7 +2484,9 @@ pitchCanvas.addEventListener('wheel', e => {
 const syncFns = { player: [], ballEnv: [], actionExtra: [] };
 
 function markEdited() {
-  if (APP.config) APP.config.use_preset_script = false;
+  // Intentionally preserve APP.config.use_preset_script so edited SCN presets
+  // still run through _run_edited_scn_preset() and retain their native action.
+  drawPitch2D();
 }
 
 function buildPlayerForms() {
@@ -2415,6 +2615,23 @@ function rebuildActionExtraFields() {
     box.append(quickRow);
   }
 
+  const TACKLE_ACTIONS = new Set(['Standing tackle', 'Sliding tackle', 'Poke tackle', 'Block tackle', 'Recovery lunge']);
+  if (TACKLE_ACTIONS.has(act)) {
+    const aRow = document.createElement('div');
+    aRow.className = 'select-row';
+    aRow.innerHTML = `<label>Tackle aim</label><select id="selActionAim">
+      <option value="auto">Auto (ball if near, else target)</option>
+      <option value="ball">Ball</option>
+      <option value="opponent">Nearest opponent</option>
+      <option value="target">Target marker (⊕)</option>
+      <option value="facing">Player facing direction</option>
+    </select>`;
+    box.append(aRow);
+    const aSel = aRow.querySelector('select');
+    aSel.value = p().action_aim || 'auto';
+    aSel.onchange = () => { p().action_aim = aSel.value; markEdited(); };
+  }
+
   syncFns.actionExtra.push(
     makeSliderRow(box, 'Action time (s)', 0, 15, 0.05, () => p().action_time, v => { p().action_time = v; markEdited(); })
   );
@@ -2432,6 +2649,10 @@ function rebuildActionExtraFields() {
     sel.onchange = () => { p().slide_trail = sel.value; markEdited(); };
     syncFns.actionExtra.push(
       makeSliderRow(box, 'Slide drive (0–1)', 0, 1, 0.05, () => p().slide_drive, v => { p().slide_drive = v; markEdited(); })
+    );
+  } else if (act === 'Fall / trip') {
+    syncFns.actionExtra.push(
+      makeSliderRow(box, 'Fall direction (°)', -180, 180, 5, () => p().push_dir_deg, v => { p().push_dir_deg = v; markEdited(); })
     );
   } else if (act === 'Sudden push') {
     syncFns.actionExtra.push(
@@ -3184,15 +3405,23 @@ function wireEvents() {
   const backdrop = document.getElementById('drawerBackdrop');
   const mobileMQ = window.matchMedia('(max-width: 900px)');
 
+  const edgeL = document.getElementById('edgeToggleLeft');
+  const edgeR = document.getElementById('edgeToggleRight');
+  const syncEdgeHandles = () => {
+    if (edgeL) edgeL.textContent = leftP.classList.contains('collapsed') ? '›' : '‹';
+    if (edgeR) edgeR.textContent = rightP.classList.contains('collapsed') ? '‹' : '›';
+  };
   const syncDrawerBackdrop = () => {
     const anyOpen = !leftP.classList.contains('collapsed') || !rightP.classList.contains('collapsed');
     backdrop.hidden = !(mobileMQ.matches && anyOpen);
+    syncEdgeHandles();
   };
   const closeAllDrawers = () => {
     leftP.classList.add('collapsed');
     rightP.classList.add('collapsed');
     syncDrawerBackdrop();
     resize3D();
+    setTimeout(resize3D, 200);
   };
   const togglePanel = (target, other) => {
     const opening = target.classList.contains('collapsed');
@@ -3202,9 +3431,11 @@ function wireEvents() {
     if (opening && target === leftP) drawPitch2D();
     if (opening && target === rightP) drawTelemetryChart();
     resize3D();
+    setTimeout(() => { resize3D(); drawPitch2D(); drawTelemetryChart(); }, 200);
   };
 
   if (mobileMQ.matches) closeAllDrawers();
+  else syncEdgeHandles();
   mobileMQ.addEventListener('change', e => {
     if (e.matches && !leftP.classList.contains('collapsed') && !rightP.classList.contains('collapsed')) {
       rightP.classList.add('collapsed');
@@ -3215,6 +3446,8 @@ function wireEvents() {
 
   document.getElementById('btnToggleLeft').onclick = () => togglePanel(leftP, rightP);
   document.getElementById('btnToggleRight').onclick = () => togglePanel(rightP, leftP);
+  if (edgeL) edgeL.onclick = () => togglePanel(leftP, rightP);
+  if (edgeR) edgeR.onclick = () => togglePanel(rightP, leftP);
   document.getElementById('btnCloseLeft').onclick = closeAllDrawers;
   document.getElementById('btnCloseRight').onclick = closeAllDrawers;
   backdrop.onclick = closeAllDrawers;
