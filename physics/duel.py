@@ -9,16 +9,13 @@ from .touch import consume_deliberate, still_struck
 from .tick import advance_tick
 from .possession import Possession, resolve_contact
 from .tackles import challenge_contact
-from .steering import ball_goal, follow_ball, rolls_to, runs_into
-from .carry import plan_carry_touch, plan_ground_touch
+from .carry import carry_on, plan_ground_touch
 
 # How often it is looked at who else might get to the ball (ticks).
 LOOK_ROUND=24
 # How often a player without the ball thinks again (ticks, so 60 times a second); a touch or a change of owner has it do so at once.
 # Whoever has the ball looks for its next touch every tick: the moment for one in a turn is that short.
 THINK_AGAIN=4
-# Nominal carrying-touch limb duration (s), as the carrier has always used.
-CARRY_TOUCH=.20
 
 
 class GroundDuel:
@@ -98,45 +95,19 @@ class GroundDuel:
         seen=(len(self.contacts),self.control.owner); until,thought=self.thoughts.get(key,(0,None))
         if self.control.owner!=key and self.ball.ticks<until and seen==thought: return
         self.thoughts[key]=(self.ball.ticks+THINK_AGAIN,seen)
-        # Move towards the loose ball until control, then keep tactical intent.
-        if key==self.carrier and self.control.owner==self.carrier:
-            aim=self.direction
-            destination=None
-        else:
-            aim=self.direction if key==self.carrier else tuple(-x for x in self.direction)
-            destination=tuple(b-.12*d for b,d in zip(self.ball.position[:2],aim))
         # Reaction delay models response to an external change. A holder
         # executing their own carry is not reacting, so their run and
         # touch start together; delay applies once control is lost.
-        delay=0. if (key==self.carrier and self.control.owner==self.carrier) or self.contacts else self.delays[key]
-        if destination is None:
-            # In control, run with the ball, not past it: a foot behind
-            # where it will be one touch duration ahead.
-            player=follow_ball(key,player,self.ball,self.now+CARRY_TOUCH,math.atan2(aim[1],aim[0]),
-                               time_origin=self.time_origin,surface=self.surface)
-        else:
-            player=player.target(destination,math.atan2(aim[1],aim[0]),self.now,delay)
+        running=key==self.carrier and self.control.owner==self.carrier
+        delay=0. if running or self.contacts else self.delays[key]
+        cues=dict(quality=self.quality[key],delay=delay,limits=self.limits,time_origin=self.time_origin,surface=self.surface)
         if key==self.carrier:
-            touched,placement=plan_carry_touch(
-                self.ball,player,key,aim,quality=self.quality[key],delay=delay,limits=self.limits,
-                time_origin=self.time_origin,surface=self.surface,duration=CARRY_TOUCH,
-                swing_limit=self.limits['top']*(.4+.6*self.quality[key]),pace_target=self.target)
-            # No touch is achievable on the current run: move to where the
-            # planned contact is reachable instead of running away from it,
-            # unless the ball's own roll already ends at the goal: then its
-            # deceleration is the brake, and the run stays with it rather
-            # than going through it to reach the far side.
-            if placement is not None:
-                placed=player.target(placement[0],placement[1],self.now,delay)
-                if (rolls_to(self.ball,ball_goal(key,player,self.target,math.atan2(aim[1],aim[0]),self.now,self.ball.position),self.surface,player.height)
-                        or runs_into(key,placed,self.ball,self.now,CARRY_TOUCH,time_origin=self.time_origin,surface=self.surface,limits=self.limits)):
-                    placement=None
-            self.players[key]=placed if placement is not None else touched
+            self.players[key]=carry_on(self.ball,player,key,self.direction,self.target,running=running,**cues)
         else:
-            self.players[key]=plan_ground_touch(self.ball,player,key,aim,action=action,quality=self.quality[key],
-                                           delay=delay,limits=self.limits,time_origin=self.time_origin,surface=self.surface,
-                                           technique=self.technique,balance=self.stability.get(key,.5),
-                                           others={self.carrier:self.players[self.carrier]} if settings.CONNECTED_LEG_GEOMETRY else None)
+            aim=tuple(-x for x in self.direction)
+            player=player.target(tuple(b-.12*d for b,d in zip(self.ball.position[:2],aim)),math.atan2(aim[1],aim[0]),self.now,delay)
+            self.players[key]=plan_ground_touch(self.ball,player,key,aim,action=action,technique=self.technique,balance=self.stability.get(key,.5),
+                                           others={self.carrier:self.players[self.carrier]} if settings.CONNECTED_LEG_GEOMETRY else None,**cues)
         self.planned[key]=len(self.contacts)
 
     def note_challenge(self):

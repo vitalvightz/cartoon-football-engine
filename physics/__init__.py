@@ -38,7 +38,7 @@ from .zones import (
 from .dives import takeoff_jump, build_dive
 from .play import watching
 from .touch import RELEASE_TOLERANCE, overlapping, still_struck, consume_deliberate
-from .contacts import meeting, parts_meet, arm_contacts, firmness, press_players, last_pushes
+from .contacts import meeting, arm_contacts, firmness, press_players, last_pushes
 from .tick import advance_tick
 from .possession import (
     moving_retention, holds_ball, Possession, retains_reach, resolve_contact, trace_contact_response, trace_live_pass)
@@ -49,11 +49,10 @@ from .sweeps import limb_sweep_towards, round_legs, left_with, ticks_on
 from .tackles import slide_hook, plan_slide, challenge_contact
 from .keeper import plan_keeper
 from .steering import (
-    touch_closing_speed, positioned_sweep, foot_placement, ground_rest, ball_goal, rolls_to, runs_into, carry_velocity, follow_ball,
-    rolling)
-from .sole import SOLE_OVERLAP, SOLE_STROKES, sole_stroke, plan_sole_touch
-from .carry import plan_ground_touch, plan_carry_touch
-from .duel import CARRY_TOUCH, trace_ground_duel
+    touch_closing_speed, positioned_sweep, foot_placement, ball_goal, follow_ball, rolling)
+from .sole import SOLE_OVERLAP, sole_stroke, plan_sole_touch
+from .carry import CARRY_TOUCH, plan_ground_touch, plan_carry_touch, carry_on
+from .duel import trace_ground_duel
 
 # Defined elsewhere, but also reached through this package.
 from ball import DEFAULT_SURFACE, nearest_part, room, standing_contact_zones, thick

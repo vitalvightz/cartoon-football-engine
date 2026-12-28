@@ -1,10 +1,9 @@
 """Player against player: pushes, trips and knocks (press_players)."""
 import ctypes
 import math
-from ball import BALL_RADIUS, part_at, thick
+from ball import BALL_RADIUS
 from movement.player_row import limit_row, player_row, together
 from native import library
-from utils import replace
 from .constants import CLOTH_GRIP, SKIN_GRIP
 from .play import heedless
 
@@ -16,26 +15,6 @@ def meeting(a,b,margin=0.):
     cross, which counts for less the nearer that is to an end."""
     out=(c_double*35)(); one,two=((c_double*8)(*z.centre,*(z.axis or (0.,0.,0.)),z.radius,z.taper) for z in (a,b))
     return [(s,t,(x,y,z),apart,counts) for s,t,x,y,z,apart,counts in (out[7*n:7*n+7] for n in range(library().physics_meeting(one,two,c_double(margin),out)))]
-
-
-def parts_meet(a,c,b,d):
-    """(share of the tick, the spots of ``a`` and ``b`` that touch, the same
-    spots at its end) when two parts going to ``c`` and ``d`` first meet, or
-    None. Steps on by the gap left over the fastest it can close, as
-    ``first_meeting`` (native/ball/contact.cpp) does."""
-    fastest=math.dist([x-y for x,y in zip(c.centre,a.centre)],[x-y for x,y in zip(d.centre,b.centre)])+sum(math.dist(u.axis,v.axis) for u,v in ((a,c),(b,d)) if u.axis)
-    along=lambda u,v,f: replace(u,centre=tuple(x+f*(y-x) for x,y in zip(u.centre,v.centre)),axis=u.axis and tuple(x+f*(y-x) for x,y in zip(u.axis,v.axis)))
-    spot=lambda zone,s: zone if zone.axis is None else part_at(zone,s)
-    f=0.
-    for _ in range(200):
-        where=min(meeting(along(a,c,f),along(b,d,f),math.inf),key=lambda m:m[3]-thick(a,m[0])-thick(b,m[1]),default=None)
-        if where is None: return None
-        s,t,_,distance,_=where
-        left=distance-thick(a,s)-thick(b,t)
-        if left<1e-9: return f,(spot(a,s),spot(b,t)),(spot(c,s),spot(d,t))
-        if not fastest or f+left/fastest>1.: return None
-        f+=left/fastest
-    return None
 
 
 def arm_contacts(players,time,ball_position):

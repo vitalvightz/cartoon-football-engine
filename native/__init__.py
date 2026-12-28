@@ -46,6 +46,8 @@ physics/possession.cpp who holds the ball, and following play after a contact,
 physics/dives.cpp     choosing a take-off and finding the landing,
 physics/sweeps.cpp    choosing limb paths,
 physics/receiving.cpp preparing for a touch,
+physics/carry.cpp     a touch on the ball while running with it, and following it,
+physics/tackles.cpp   whether a tackle met the other player,
 physics/reach.cpp     choosing a physical approach to the ball,
 physics/keeper.cpp    planning a reach or dive to save,
 physics/calls.cpp      to what Python asks of it all.
@@ -110,7 +112,7 @@ def build(here=HERE):
 @functools.lru_cache(maxsize=1)
 def library():
     made=ctypes.CDLL(str(build()))
-    for name in ('movement_jump_height','movement_push_speed','movement_push_elevation','movement_push_reach','movement_facing','movement_imbalance','movement_balance_limit','movement_jump_lead','movement_turf_grip','movement_mix','physics_grounded_shift','physics_firmness','physics_hurts_like','physics_swung','movement_sure_of','ball_roll','ball_rebound','ball_launch_speed','ball_aim_speed','ball_along_bone','ball_sweep'): getattr(made,name).restype=ctypes.c_double
+    for name in ('movement_jump_height','movement_push_speed','movement_push_elevation','movement_push_reach','movement_facing','movement_imbalance','movement_balance_limit','movement_jump_lead','movement_turf_grip','movement_mix','physics_grounded_shift','physics_firmness','physics_hurts_like','physics_swung','movement_sure_of','ball_roll','ball_rebound','ball_launch_speed','ball_aim_speed','ball_along_bone','ball_sweep','physics_touch_speed'): getattr(made,name).restype=ctypes.c_double
     for name in ('physics_presses','movement_foresees','ball_step','ball_trace','ball_scores'): getattr(made,name).restype=ctypes.c_bool
     for name in ('movement_plan_takeoff','physics_foot_out_and_back','physics_standing_layout'): getattr(made,name).restype=None
     return made

@@ -93,6 +93,20 @@ int physics_receive(const Scene &s, double delay, const double *miss)
     });
 }
 
+// ``goal`` null: only push it along. ``place``: from where the touch could be made if not from here (NaN: it needs none, or can not be).
+int physics_carry_touch(const Scene &s, const V2 &direction, double quality, double delay, double duration, double swing_limit, const V2 *goal, Place &place)
+{
+    return tried([&] { Play &p = set(s); carry_touch(p, p.players[0], p.own[0], direction, quality, delay, duration, swing_limit, goal, place); rows.push_back(0); });
+}
+int physics_carry_on(const Scene &s, const V2 &direction, const V2 &goal, double quality, double delay, double duration, bool running)
+{
+    return tried([&] { Play &p = set(s); carry_on(p, 0, direction, goal, quality, delay, duration, running, p.players[0]); rows.push_back(0); });
+}
+int physics_follow_ball(const Scene &s, double until, double facing, double start)
+{
+    return tried([&] { Play &p = set(s); follow_ball(p.players[0], p.ball, until, facing, start, p.origin, p.world, p.connected); rows.push_back(0); });
+}
+
 int physics_left_with(const Scene &s, double until, double &out)
 {
     return tried([&] {

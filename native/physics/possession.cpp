@@ -11,7 +11,7 @@ V3 hip_of(const Player &p, Side side) { return raised(p.place()-(sign(side)*HIP_
 double springy(double firm) { return BALL_SPRINGS*std::sqrt(firm/(firm+BALL_FIRM)); }
 
 // Provisional cushioning coefficient of a sole and of a keeper's hands. A foot, thigh or chest that receives a ball cushions it by moving.
-constexpr double BOUNCES = .55, SKIN_DRAGS = .2;
+constexpr double SKIN_DRAGS = .2;
 double cushioned(const Touch &touch) { return touch.action == SOLE_CONTROL || touch.action == SAVES_BY_HAND ? BOUNCES*(1-touch.quality) : BOUNCES; }
 
 bool in_box(V3 at, int team) { return (team ? 105-at.x : at.x) <= 16.5 && std::abs(at.y-34) <= 20.16; }

@@ -13,10 +13,6 @@ from .steering import follow_ball, foot_placement, positioned_sweep, rolling
 # forecast's timing error at ball speeds of a few m/s (one tick moves the ball
 # 1.2 cm at 3 m/s); it is the deepest the prescribed sole can overlap the ball.
 SOLE_OVERLAP=.010
-# Candidate sole stroke durations (lift, approach, press, return), shortest
-# first. The lift must clear the ball within the swing budget, so very short
-# strokes are infeasible; 0.5 s is the stroke the sole benchmark validates.
-SOLE_STROKES=()
 
 
 def sole_stroke(velocity, spin, foot_velocity, wanted, mass, restitution, friction, limit, *, tolerance=.02):
