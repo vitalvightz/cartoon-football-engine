@@ -7,6 +7,7 @@ py -3.12 benchmarks/physics_library/engine_side.py                       # the e
 <other env> benchmarks/physics_library/reference_side.py                 # outside libraries, same body and blows -> results/reference.json (about 5 s)
 <other env> benchmarks/physics_library/runtime_cost.py [jolt=PATH]  # 22 bodies at 240 Hz -> results/runtime.json (about 2 min, nothing else running)
 <other env> benchmarks/physics_library/limb_spring.py                    # the limb spring prototype against MuJoCo, then timed -> results/limb_spring.json (about 90 s, nothing else running)
+<other env> benchmarks/physics_library/limb_contact.py                   # a push made into the limb's movement, against MuJoCo, then timed -> results/limb_contact.json and .png (about 80 s, nothing else running)
 py -3.12 benchmarks/physics_library/engine_cost.py                       # the engine's own tick -> results/engine_cost.json (about 30 s, nothing else running)
 <other env> benchmarks/physics_library/figure.py                         # results/comparison.png
 ```
@@ -21,7 +22,7 @@ ENV/Scripts/python -m pip install --no-deps myo-sim==0.2.5        # by itself: i
 
 Run `engine_side.py` first: the others take the body's build from its results. Rebuilt from nothing on 28 December 2026, `engine_side.py` and `reference_side.py` gave the saved results again bit for bit on the same machine. Timings do not repeat like that. On a processor with fast and slow cores, hold each to the same fast one (`cmd /c start /b /wait /affinity 4 ENV\Scripts\python ...`, but not for the 4-thread cases), and compare medians taken in turn; `limb_spring.py` does so by itself.
 
-To hold something new against the reference: `reference_body.py` makes the whole jointed body for MuJoCo (`mjcf`) and RBDL (`biomod`); `limb_spring.py` makes a single limb (`jointed`) and shows how to compare, still, swinging and in the air.
+To hold something new against the reference: `reference_body.py` makes the whole jointed body for MuJoCo (`mjcf`) and RBDL (`biomod`); `limb_spring.py` makes a single limb (`jointed`) and shows how to compare, still, swinging and in the air; `limb_contact.py` adds a body that strikes it (`theirs`).
 
 `limb_spring.cpp` builds itself with any C++17 compiler, or the one in `requirements.txt`. It is a prototype, and nothing in the engine uses it. `jolt_ragdolls.cpp` is built against [Jolt](https://github.com/jrouwe/JoltPhysics) a29021013aea0eecc5659494cd3501a8b351e822, every file under `Jolt/` compiled with the same flags (zig's clang was used here):
 
