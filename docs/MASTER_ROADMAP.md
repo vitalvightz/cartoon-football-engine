@@ -9,7 +9,7 @@ The user-approved ten-phase development order, and **the one record of how far d
 | Phase 1A, locomotion | `Mainn`, last [#83](https://github.com/vitalvightz/cartoon-football-engine/pull/83) | Merged in parts; still open: sandbox braking, the 5 m split, turning round ([where it stands](PHASE_1A_LOCOMOTION.md#where-phase-1a-stands)) |
 | Phase 7, step 3 of 9 (choosing) | branch `claude/step3-choosing` | Under way, not merged. Steps 1 ([#79](https://github.com/vitalvightz/cartoon-football-engine/pull/79)) and 2 ([#84](https://github.com/vitalvightz/cartoon-football-engine/pull/84)) are merged and approved |
 | Phase 2, physical tackles, crosses, high balls and blocks | [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59), `fc9cbcc` | Open, not merged; [CI 52286789036](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52286789036) fails |
-| Phase 1, falls, slides and getting up | branch `physics/looser-falls` | Done on the branch, not merged and not pushed ([what changed](PHYSICS_AUTHORITY_AUDIT.md)) |
+| Phase 1, falls, slides and getting up | [#87](https://github.com/vitalvightz/cartoon-football-engine/pull/87), branch `physics/looser-falls` | Open for review, not merged ([what changed](PHYSICS_AUTHORITY_AUDIT.md)) |
 | Phase 1, swinging arms | branch `physics/arm-spring-trial` | Trial, not merged; kept as it is during the pause below |
 
 **Body physics waits for the Unreal test only where the user has not asked for it (user, 28 December 2026).** What the user asks for goes ahead: falls, slides, rolling and getting up are on `physics/looser-falls`.
