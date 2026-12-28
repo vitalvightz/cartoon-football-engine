@@ -11,19 +11,19 @@ static float rolls(float v, float t, float anticipation, float rolls_at, float* 
 }
 Point ball_ahead(const Picture& p, float t, float anticipation) {
     float v = std::sqrt(p.ball_vx*p.ball_vx+p.ball_vy*p.ball_vy); if (v < .05f) return {p.ball_x, p.ball_y};
-    float air = lands_in(p), flying = t < air ? t : air, far = v*flying*(1-.03f*flying) + (t > flying ? rolls(v*(flying > .1f ? .7f : 1), t-flying, anticipation, p.ball_rolls_at) : 0);    // .7: what a landing leaves it (estimate)
+    float air = lands_in(p), flying = t < air ? t : air, held = 1+AIR*v*flying, far = std::log(held)/AIR + (t > flying ? rolls(v/held*(flying > .1f ? .7f : 1), t-flying, anticipation, p.ball_rolls_at) : 0);    // .7: what a landing leaves it (estimate)
     return {p.ball_x+p.ball_vx/v*far, p.ball_y+p.ball_vy/v*far};
 }
 void carry_ball(Picture& p, float now, float anticipation) {
     float t = now-p.ball_at, v = std::sqrt(p.ball_vx*p.ball_vx+p.ball_vy*p.ball_vy); if (t <= 0) return;
-    Point b = ball_ahead(p, t, anticipation); bool up = p.ball_z > .3f || p.ball_vz > 1; float left = v; if (!up && v > .05f) rolls(v, t, anticipation, p.ball_rolls_at, &left); left /= v+1e-6f;
+    Point b = ball_ahead(p, t, anticipation); bool up = p.ball_z > .3f || p.ball_vz > 1; float left = v; if (!up && v > .05f) rolls(v, t, anticipation, p.ball_rolls_at, &left); if (up) left = v/(1+AIR*v*t); left /= v+1e-6f;
     p.ball_x = clamp(b.x, 0, LONG); p.ball_y = clamp(b.y, 0, WIDE); p.ball_vx *= left; p.ball_vy *= left; p.ball_at = now;
-    if (up) { p.ball_z += p.ball_vz*t-4.905f*t*t; p.ball_vz -= 9.81f*t; if (p.ball_z < .11f) p.ball_z = .11f, p.ball_vz = 0; }
+    if (up) { p.ball_z += p.ball_vz*t-.5f*FALLS*t*t; p.ball_vz -= FALLS*t; if (p.ball_z < .11f) p.ball_z = .11f, p.ball_vz = 0; }
 }
 float lands_in(const Picture& p) {
     float up = p.ball_z-1.f;
     if (up <= 0 && p.ball_vz <= 3) return 0;
-    float under = p.ball_vz*p.ball_vz+2*9.81f*up;
-    return under <= 0 ? 0 : (p.ball_vz+std::sqrt(under))/9.81f;
+    float under = p.ball_vz*p.ball_vz+2*FALLS*up;
+    return under <= 0 ? 0 : (p.ball_vz+std::sqrt(under))/FALLS;
 }
 }

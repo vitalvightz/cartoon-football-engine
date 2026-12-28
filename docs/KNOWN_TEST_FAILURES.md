@@ -57,3 +57,7 @@ Eight more are "expected failures"; those are explained in `TESTING_STANDARD.md`
 | `test_touches` | `TouchMechanicsTests.test_unstarted_touch_is_revalidated_after_a_contact` | 1 |  |
 
 Why each one fails has **not** been looked into here. Only that both branches fail alike.
+
+## Practice pitch
+
+None. `KnowsWhoseBallItIs` failed for a while during step 2, because it found too few men running with the ball while they went long too often. It passes again; the test wasn't changed.

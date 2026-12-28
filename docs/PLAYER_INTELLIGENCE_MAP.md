@@ -127,18 +127,18 @@ What do I actually know?
 
 ## 7. Expecting
 What happens next?
-- [ ] 7.1 Where the ball is going (notes)
-- [ ] 7.2 Where players are running (notes). A small part was needed early for layer 2: beaten men run back, and being near a pass isn't cutting it out
-- [ ] 7.3 Who gets there first (notes)
+- [ ] 7.1 Where the ball is going (notes). Step 2: balls in the air slow and hang as real ones do, and it passes its checks
+- [ ] 7.2 Where players are running (notes). A small part was needed early for layer 2: beaten men run back, and being near a pass isn't cutting it out. Step 2: a defence drops off as the ball comes at it; mates' runs still open
+- [ ] 7.3 Who gets there first (notes). Step 2: real races called about right, on the ground and in the air, and it passes its checks
 - [ ] 7.4 Reading a pass, shot or feint before it happens (notes)
 
 ## 8. Choosing
 What is my best option?
-- [ ] 8.1 What I could gain against what I could lose (notes)
+- [ ] 8.1 What I could gain against what I could lose (notes). The part step 2 needed is built early: how sure he can be, and what losing it really costs. The rest is step 3
 - [ ] 8.2 With the ball: pass, dribble, shoot, cross, hold or clear (notes)
 - [ ] 8.3 Teammate has it: support, run or stay (notes)
 - [ ] 8.4 Opponent has it: tackle, hold him up, block, mark or cover (notes)
-- [ ] 8.5 Nobody has it: chase or leave it (notes)
+- [ ] 8.5 Nobody has it: chase or leave it (notes). Step 2: he goes for a ball that is his
 - [ ] 8.6 When to change his mind, and when to stick (notes)
 - [ ] 8.7 Bad choices that make sense (notes)
 
@@ -154,7 +154,7 @@ How does the choice become a real movement?
 ## 10. What makes players different
 Why would two players do different things here?
 <!-- Today's ratings, what each does and what is wrong with it: ATTRIBUTE_AUDIT.md -->
-- [ ] 10.1 Which rating does what, counted once each (notes)
+- [ ] 10.1 Which rating does what, counted once each (notes). Step 2: anticipation counts once
 - [ ] 10.2 Habits and traits
 - [ ] 10.3 Pressure and tiredness (notes)
 - [ ] 10.4 Confidence and temper

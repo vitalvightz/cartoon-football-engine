@@ -12,7 +12,7 @@ Five things for layer 10, biggest first:
 1. **Acceleration was far too strong** beside everything else. **Mended 28 December 2026** (step 1 of the new order): it no longer decides stopping and turning too. New numbers under the table.
 2. **Decisions, positioning and off the ball hardly change what a player chooses.** Someone rated 5 chooses nearly as well as someone rated 99.
 3. **Tackling does nothing on the practice pitch.** It makes a tackle less exact, equally early and late, so good and bad cancel out.
-4. **Anticipation is counted twice** (reaction time, and reading how a ball slows), and decisions sit in reaction time too.
+4. ~~Anticipation is counted twice~~ **Mended on the practice pitch in step 2:** reaction time is the same for everybody (.23 s), so anticipation and decisions each keep only their own jobs. The game still has both in reaction time.
 5. **Five ratings are read by no match code:** marking, long shots, determination, leadership, keeper kicking. They stay: the finished game needs them.
 
 ## How it was measured
@@ -37,8 +37,8 @@ Practice-pitch numbers are evidence about the pitch, not the finished game. The 
 | **Balance** | Stopping, lean, aim of shots | Shots in the scene: .24 go in at 5, .38 at 95 | Reasonable | 9.4 |
 | **Stamina** | Tiring | Nothing in a minute, as expected | Needs whole matches | 10.3 |
 | **Strength** | Who is pushed when two bump | Nothing | Circles can't show it | The full body |
-| **Anticipation** | 60% of reaction time **and** reading the ball | Nothing sure | **Counted twice** | 7 |
-| **Decisions** | 40% of reaction time **and** how well he picks | Nothing sure. Takes his best option 30, 48, 50, 56% at 5, 50, 75, 99 | **Too weak:** at 5 he should be near random | 8 |
+| **Anticipation** | Reading the ball, and where a kicker shapes to pass | Nothing sure in whole matches (.53 ± .06 of the ball, 95 against 35). By its job: out by .1 m at 95 and 1.5 m at 35 for a rolling ball 2 s on | Counted once since step 2 | 7 |
+| **Decisions** | How well he picks | Nothing sure. Takes his best option 30, 48, 50, 56% at 5, 50, 75, 99 | **Too weak:** at 5 he should be near random | 8 |
 | **Vision** | How much he takes in | Nothing sure | Direction right, amount not known | 6 |
 | **Concentration** | How often his mind wanders | Nothing sure in a minute; he is worse at knowing where people are | Reasonable, small | 10.3 |
 | **Composure** | Attention, and aim, with a man close | Nothing sure | Two effects, two mechanisms: fine | 10.3 |
@@ -83,7 +83,7 @@ Tackles and beaten men show nothing sure for any of them.
 
 ## Counted twice
 
-`HUMAN_PLAYERS_PLAN.md`, "One effect per mechanism", is still right and holds the full list. On the pitch: anticipation and decisions are both in reaction time as well as in their own jobs. Two overall scores, `aerial` and `keeping`, stand beside
+`HUMAN_PLAYERS_PLAN.md`, "One effect per mechanism", is still right and holds the full list. In the game, anticipation and decisions are both in reaction time as well as in their own jobs; on the pitch no longer, since step 2. Two overall scores, `aerial` and `keeping`, stand beside
 the ratings they are made of; code should read one or the other.
 
 Many mental ratings that weren't set by hand are worked out from decisions, passing and tackling (`players.py`), so in made-up players they rise and fall together. That hides what each one does.

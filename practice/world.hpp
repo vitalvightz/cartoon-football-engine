@@ -51,6 +51,6 @@ struct World : State {
     void restart(int side, double x, double y, int taker);
     void kick_off(int side);
     void tell(int what, int who, int to = -1, int kind = 0, double tx = 0, double ty = 0);
-    void hit(int by) { hits++; last_touch = by; }
+    void hit(int by) { hits++; last_touch = by; ball.back = 0; }
 };
 }

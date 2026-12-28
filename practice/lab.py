@@ -33,7 +33,7 @@ Change=struct('Change',[('x',d),('y',d),('tick',i32),('what',i32),('who',i32),('
 Event=struct('Event',[('t',f),('what',i8),('who',i8),('to',i8),('kind',i8),('x',f),('y',f),('tx',f),('ty',f)])
 Counts=struct('Counts',[('frames',i32),('thoughts',i32),('events',i32),('thinking',d),('seconds',d),('ran',f*ALL),('fast',f*ALL),('fitness',f*ALL)])
 Limits=struct('Limits',[(n,d) for n in 'top accel brake turn_rate side_speed back_speed lateral_accel turn_slow brake_taper'.split()])
-Ball=struct('Ball',[(n,d) for n in 'x y z vx vy vz'.split()]+[('rolls',C.c_bool),('rolls_at',d)])
+Ball=struct('Ball',[(n,d) for n in 'x y z vx vy vz'.split()]+[('rolls',C.c_bool),('rolls_at',d),('back',d)])
 
 Weights=struct('Weights',[(n,f) for n in 'here now ground leaving running own sure pitch hurried later duel turning follows ball takes_in'.split()])
 

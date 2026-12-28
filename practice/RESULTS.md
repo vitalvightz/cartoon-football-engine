@@ -1,6 +1,19 @@
 # Layer 2 on the practice pitch: results
 
-## Eleventh version (newest): legs like real players
+## Twelfth version (newest): what he expects, and what he risks
+
+28 December 2026. Step 2 of the order. What changed, and why, is one table in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 2"; every check is in `docs/TESTING_STANDARD.md`, E1 to E6 and R1 to R17.
+
+**In short:** he now expects races, high balls and the next seconds about as they turn out in seven real matches, and a ball counts as lost only if somebody is there to take it. He **attacks more like a real player and defends worse** than the eleventh.
+
+Whole teams, 120 runs each, same seeds: distance from real **.340** (eleventh .304; limit .33, so **not met**). It was .419 before he weighed risk. Passes in the air .20 (real .13); that was never aimed at.
+**Worse:** goals 13.6 (7.6, real 2.1), beaten 49 (28, real 13), tackles won 38 (26, real 26), men goal side 3.8 (4.4, real 5.5).
+**Better:** balls got behind the defence 14.0 (10.2, real 15.9), out of play 50 (64, real 45), seconds on the ball 1.83 (1.98, real 1.62).
+
+**The 19 questions:** 5 in the real range, 7 near, 7 outside (eleventh: 8, 3, 8). All six defending checks fail. Covering a caught centre-back still works.
+**Time:** 107% of the tenth version over 90 minutes.
+
+## Eleventh version: legs like real players
 
 28 December 2026. Step 1 of the new order (`docs/PLAYER_INTELLIGENCE_ORDER.md`). Nothing in how they think was changed, apart from one thing he knows about himself: how hard he can stop.
 

@@ -9,6 +9,15 @@ constexpr float UNSURE = .25f;      // s: how fine a race he can call. Pass mode
 
 constexpr float RUNS = 6;           // m/s: a metre out about where a man is puts the race out by about 1/RUNS s (estimate)
 
+// The further off a race is, the less sure he can be of it: time is judged worse the more of it there is, and he can't tell to the metre where the ball will come down. TIMING was
+// measured on who got to 1,429 real passes in four matches, and holds in the three kept aside (docs/TESTING_STANDARD.md, E1 to E6).
+constexpr float TIMING = .15f;      // s out for each second ahead
+// Nor can he see a moment that hasn't happened: how far out his picture of a man is, each way, squared, over 2,000 to 3,700 real moments at each of seven times from .6 to 4 s ahead (.5 m^2 at 1 s,
+// 3.4 at 2, 12 at 3.2; the same in the matches kept aside). So a prize a long way off is a less certain one, whatever kind of ball gets it there.
+inline float strays_by(float ahead) { return .6f*ahead*ahead*std::sqrt(ahead); }     // m^2
+constexpr float GOES = 2;           // m^2/s^3: how fast doubt about a moving ball grows
+inline float out_by(float ahead, float place) { return std::sqrt(UNSURE*UNSURE+TIMING*TIMING*ahead*ahead+place/(RUNS*RUNS)); }     // s. place: how unsure he is of where, m^2
+inline float likely(float ahead, float out) { return 1/(1+std::exp(-clamp(ahead/out, -30, 30))); }
 inline float likely(float ahead) { return 1/(1+std::exp(-clamp(ahead/UNSURE, -30, 30))); }     // of winning a race by so many seconds
 
 // How soon somebody gets a foot there. Speed towards it helps; speed across it or away has to be stopped first, which takes ground
@@ -22,7 +31,9 @@ inline float soon(float x, float y, float vx, float vy, float tx, float ty, floa
 
 // A ball along the ground as he expects it to slow down. A good reader has it about right (.8 m/s^2 of grass, and the air);
 // a poor one thinks it will keep going.
-inline float slows(float v, float anticipation) { return (.8f+.011f*v*v)*(.4f+.6f*anticipation); }
+constexpr float AIR = .011f;         // 1/m: how much of its speed the air takes off a ball for each metre and each m/s, rolling or flying. People have the fall of a ball and its slowing from long practice
+inline float slows(float v, float anticipation) { return (.8f+AIR*v*v)*(.4f+.6f*anticipation); }
+constexpr float FALLS = 7.5f;        // m/s^2: how fast a struck ball comes down. Backspin holds it up, and he has seen thousands: with 9.8 he looks for real ones .3 s too soon (557 of them, seven matches)
 Point ball_ahead(const Picture&, float t, float anticipation);
 void carry_ball(Picture&, float now, float anticipation);     // where it must be by now, if he last saw it a while ago
 float lands_in(const Picture&);                         // s until a ball in the air is low enough to play; 0 if it is

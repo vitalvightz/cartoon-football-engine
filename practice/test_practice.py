@@ -27,6 +27,8 @@ class SameLawsAsTheGame(unittest.TestCase):
             end=forecast_ball(BallState((20.,34.,BALL_RADIUS),(vx,0.,vz)),2*ticks).final; b=lab.Ball(20,34,BALL_RADIUS,vx,0,vz,vz==0)
             lab.lib().ball_runs(C.byref(b),1/120,ticks)
             self.assertLess(math.dist((b.x,b.y),end.position[:2]),.3 if vz==0 else 1.,(vx,vz))
+        for v in (17.,24.):         # with backspin, still in the air
+            end=forecast_ball(BallState((20.,34.,BALL_RADIUS),(v*.9,0.,v*.435),(0.,-31.4,0.)),320).final; b=lab.Ball(20,34,BALL_RADIUS,v*.9,0,v*.435,False,0,31.4); lab.lib().ball_runs(C.byref(b),1/120,160); self.assertLess(math.dist((b.x,b.z),(end.position[0],end.position[2])),.4,v)
 
     def test_where_goals_come_from(self):
         table=re.search(r'XT\[8\]\[12\] = \{(.*?)\};',(lab.HERE/'mind/worth.cpp').read_text(),re.S)[1]

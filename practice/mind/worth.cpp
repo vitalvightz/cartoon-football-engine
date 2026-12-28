@@ -66,10 +66,12 @@ constexpr float SETTLES = 1.5f;
 // Getting back. Nobody stands and watches: a man who is beaten turns and runs, and what he makes up on where he was drifting to grows with the square of the time. Measured
 // over 3,247 passes, the same in the four matches and the three kept aside: .05 s in .8 s, .15 in 1.4, .3 in 2, .8 in 3. It is what a long ball really buys.
 constexpr float GETS_BACK = .09f, LONGEST = 3.5f;
+static inline float side_of(float place) { return 1/std::sqrt(1+.4f*place); }       // nor, near the edge, which side of the ball that man will be: spare() takes .13 s for a metre, and is .2 s out by itself
 static inline float gets_back(float t) { t = t < LONGEST ? t : LONGEST; return GETS_BACK*t*t; }
 constexpr float DELAY = 2.9f, FRONT = 2, STEP_IN = .6f;     // s; m from the ball; s he may still need when the ball gets there
-static inline float in_front(float x, float y, float vx, float vy, float px, float py, float goal, float left) {
-    float dx = goal-px, dy = MIDDLE-py, f = FRONT/(std::sqrt(dx*dx+dy*dy)+.1f); return likely(left+STEP_IN-soon(x, y, vx, vy, px+dx*f, py+dy*f, ORDINARY.top, ORDINARY.accel));
+static inline float call(float place) { return 1/std::sqrt(1+place/(UNSURE*UNSURE*RUNS*RUNS)); }      // how fine a race with a man he can still call, not knowing where that man is
+static inline float in_front(float x, float y, float vx, float vy, float px, float py, float goal, float left, float sure) {
+    float dx = goal-px, dy = MIDDLE-py, f = FRONT/(std::sqrt(dx*dx+dy*dy)+.1f); return likely((left+STEP_IN-soon(x, y, vx, vy, px+dx*f, py+dy*f, ORDINARY.top, ORDINARY.accel))*sure);
 }
 // What a man free on the ball is worth to his side, in goals before they lose it: by how far the goal is and how many can still get in the way.
 // Fitted to 4,831 moments of four real matches, and checked on 4,881 of three others (practice/RESULTS.md); it is worth much the same
@@ -80,49 +82,57 @@ static inline float having_it(float in_way, float to_goal) { return .0049f+.36f*
 // How fast a ball along the ground covers so many metres: 9 m/s for a short one, 13 for a long one, as measured in real matches (real.py).
 static inline float pace(float d) { return std::min(13.2f, 6.7f+.31f*d); }
 
+// How far a pass that long strays, m, as match/bounded.py has it.
+static inline float strays(float d, bool air, float passing, float hurry) { return d*(air ? .025f+.10f*(1-passing)+.06f*hurry : .008f+.035f*(1-passing)+.012f*hurry); }
+
 void Moment::ways_to(int j, Undo* undo) {
-    if (undo) { for (float* a : {tx, ty, takes, comes, there, his, long_, loft}) undo->keep(a+j*EACH, EACH); for (int q = 0; q < STEPS; q++) for (float* a : {px[q], py[q], when[q]}) undo->keep(a+j*EACH, EACH); undo->keep(gets[j]+GROUND, WAYS-GROUND); }
+    if (undo) { for (float* a : {tx, ty, takes, comes, there, his, long_, loft, out}) undo->keep(a+j*EACH, EACH); for (int q = 0; q < STEPS; q++) for (float* a : {px[q], py[q], when[q]}) undo->keep(a+j*2, 2); undo->keep(gets[j]+GROUND, WAYS-GROUND); }
     float bx = s.ball_x, by = s.ball_y; bool can = onside[j] = s.x[j] <= line; can = can && j != s.holder && s.x[j] > -50;
     for (int k = 0; k < EACH; k++) {
         int w = j*EACH+k; bool air = k > 1; float d = far(bx, by, s.x[j], s.y[j]), t = .3f+d/pace(d);
         tx[w] = clamp(s.x[j]+s.vx[j]*t*.7f+(k&1)*8, 1, 104); ty[w] = clamp(s.y[j]+s.vy[j]*t*.7f, 1, 67); d = far(bx, by, tx[w], ty[w]);
         on[w] = can && d > 3 && !(air && d < 16); float speed = air ? 17.f : pace(d);
         takes[w] = .15f+d/speed+(air ? .5f : 0); float his_t = soon(s.x[j], s.y[j], s.vx[j], s.vy[j], tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
-        comes[w] = his_t; there[w] = std::max(takes[w], his_t); his[w] = likely(takes[w]-his_t); long_[w] = d; loft[w] = air;
-        for (int q = 0; q < STEPS; q++) {
-            float f = air ? 1 : float(q+1)/STEPS; px[q][w] = bx+(tx[w]-bx)*f; py[q][w] = by+(ty[w]-by)*f; when[q][w] = f == 1 ? there[w] : .15f+f*d/speed;
-        }
+        comes[w] = his_t; there[w] = std::max(takes[w], his_t); long_[w] = d; loft[w] = air; const float off = strays(d, air, passing, 0), o = air ? out_by(takes[w], off*off) : std::sqrt(UNSURE*UNSURE+off*off/(RUNS*RUNS)); out[w] = o*o; his[w] = air ? likely(takes[w]-his_t, o) : 1;     // along the ground a mate who is late, or a pass that strays, loses nothing by itself: the ball runs on and he picks it up, unless somebody else is there
+        if (!air) for (int q = 0; q < STEPS; q++) { float f = float(q+1)/(STEPS+1); px[q][j*2+k] = bx+(tx[w]-bx)*f; py[q][j*2+k] = by+(ty[w]-by)*f; when[q][j*2+k] = .15f+f*d/speed; }
     }
-    float x = s.x[j], y = s.y[j], vx = s.vx[j], vy = s.vy[j], out = can && j ? 0 : 20, *g = gets[j];
-    for (int w = GROUND; w < WAYS; w++) g[w] = out+soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
+    float x = s.x[j], y = s.y[j], vx = s.vx[j], vy = s.vy[j], no = can && j ? 0 : 20, *g = gets[j];
+    for (int w = GROUND; w < WAYS; w++) g[w] = no+soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
 }
+void Moment::open_ground(int i) { for (int w = GROUND; w < WAYS; w++) stops[i][w] = 1-.95f*likely(there[w]-NOTICE-room[i][w]); }      // a ball into open ground: whoever is there first
 void Moment::first_there(Undo* undo) {
     if (undo) undo->keep(there+GROUND, WAYS-GROUND), undo->keep(his+GROUND, WAYS-GROUND);
     float best[WAYS]; for (int w = GROUND; w < WAYS; w++) best[w] = 20;
     for (int j = 0; j < SIDE; j++) for (int w = GROUND; w < WAYS; w++) best[w] = gets[j][w] < best[w] ? gets[j][w] : best[w];
     for (int w = GROUND; w < WAYS; w++) { there[w] = best[w] > takes[w] ? best[w] : takes[w]; his[w] = likely(takes[w]+1-best[w]); }
+    if (undo) for (int i = 0; i < SIDE; i++) undo->keep(stops[i]+GROUND, WAYS-GROUND), open_ground(i);
 }
 // Being able to reach a pass is not cutting it out: it has to be read, and met at speed. Of the opponents with time to get to the ball's path, 11% did with up to .2 s to spare, 19% with
 // .5 s, a third with over 1 s: 1,200 passes along the ground in seven real matches. Fitted to four; on the other three it is off by less than half as much as taking them for nearly sure to (RESULTS.md).
 constexpr float CUTS_OUT = .30f, CLEAR = .12f;
-struct ByWay { float tends[Moment::GROUND], sharp[Moment::GROUND], end[Moment::CARRY]; constexpr ByWay() : tends(), sharp(), end() {      // along the ground to a mate; in the air to one; carried
-    for (int w = 0; w < Moment::GROUND; w++) { bool rolls = w < Moment::CARRY && w%Moment::EACH < 2; tends[w] = rolls ? CUTS_OUT : .95f; sharp[w] = 1/(rolls ? CLEAR : UNSURE); if (w < Moment::CARRY) end[w] = rolls ? .95f : 0; } } };
-constexpr ByWay BY_WAY;
 void Moment::opponent(int i, int from, int to) {
-    float x = s.x[SIDE+i], y = s.y[SIDE+i], vx = s.vx[SIDE+i], vy = s.vy[SIDE+i]; float *st = stops[i], *ro = room[i], *be = behind[i], *ho = holds[i];
-    float best[WAYS]; for (int w = from; w < to; w++) best[w] = -9; int whole = to; if (to > GROUND) to = GROUND;
-    for (int q = 0; q < STEPS; q++) for (int w = from; w < to; w++) {
-        float a = when[q][w]-NOTICE-soon(x, y, vx, vy, px[q][w], py[q][w], ORDINARY.top, ORDINARY.accel); best[w] = a > best[w] ? a : best[w];
+    const float x = s.x[SIDE+i], y = s.y[SIDE+i], vx = s.vx[SIDE+i], vy = s.vy[SIDE+i]; float *st = stops[i], *ro = room[i], *be = behind[i], *ho = holds[i];
+    const float sure = call(s.unsure[SIDE+i]), place = s.unsure[SIDE+i]/(RUNS*RUNS);       // the less he knows where that man is, the less he can say about a race with him
+    for (int w = from; w < to; w++) ro[w] = soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
+    const int mates = to < CARRY ? to : CARRY, a = from/EACH*2, b = mates/EACH*2; float best[ROLLS], cut[CARRY];
+    for (int g = a; g < b; g++) best[g] = there[g/2*EACH+g%2]-NOTICE-ro[g/2*EACH+g%2];
+    for (int q = 0; q < STEPS; q++) for (int g = a; g < b; g++) { float e = when[q][g]-NOTICE-soon(x, y, vx, vy, px[q][g], py[q][g], ORDINARY.top, ORDINARY.accel); best[g] = e > best[g] ? e : best[g]; }
+    for (int g = a; g < b; g++) best[g] = 1-CUTS_OUT/(1+std::exp(-clamp(best[g]*sure*(1/CLEAR), -30, 30)));
+    for (int w = from; w < mates; w++) cut[w] = w%EACH < 2 ? best[w/EACH*2+w%EACH%2] : 1;
+    // At the end of it there's a race. Along the ground, into space, whoever gets there first. A ball in the air can't be cut out on its way: a mate and an opponent who are both there when it comes
+    // down share it, by how sure each is to be in time. Over 210 real ones that is nearer than who is there first (wrong by .61 against .72 in the matches kept aside): with seconds to get there, being first by a little settles nothing.
+    for (int w = from; w < mates; w++) {
+        const float has = loft[w] > 0 ? takes[w] : comes[w]-NOTICE, wins = 1/(1+std::exp(-clamp((has-ro[w])/std::sqrt(out[w]+place), -30, 30)));
+        st[w] = loft[w] > 0 ? his[w]/(his[w]+wins+1e-6f) : cut[w]*(1-.95f*wins);
     }
-    const float sure = 1/std::sqrt(1+s.unsure[SIDE+i]/(UNSURE*UNSURE*RUNS*RUNS));       // the less he knows where that man is, the less he can say about a race with him
-    for (int w = from; w < to; w++) st[w] = 1-BY_WAY.tends[w]/(1+std::exp(-clamp(best[w]*sure*BY_WAY.sharp[w], -30, 30)));
-    to = whole; for (int w = from; w < to; w++) ro[w] = soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
-    const int mates = to < CARRY ? to : CARRY; for (int w = from; w < mates; w++) st[w] *= 1-BY_WAY.end[w]/(1+std::exp(-clamp((comes[w]-NOTICE-ro[w])*sure/UNSURE, -30, 30)));      // and a ball into space is a race: whoever gets there first
-    if (i) for (int w = from; w < to; w++) be[w] = spare(x, y, tx[w], ty[w], LONG, 1), ho[w] = in_front(x, y, vx, vy, tx[w], ty[w], LONG, w == HERE ? 0 : there[w]);
+    for (int w = CARRY; w < GROUND && w < to; w++) st[w] = 1-.95f/(1+std::exp(-clamp((there[w]-NOTICE-ro[w])*sure*(1/UNSURE), -30, 30)));
+    if (to == WAYS) open_ground(i);
+    if (i) for (int w = from; w < to; w++) be[w] = spare(x, y, tx[w], ty[w], LONG, 1), ho[w] = in_front(x, y, vx, vy, tx[w], ty[w], LONG, w == HERE ? 0 : there[w], sure);
     else for (int w = from; w < to; w++) be[w] = -99, ho[w] = 0;
 }
 void Moment::covers(int i, int from, int to) {
-    if (i) for (int w = from; w < to; w++) back[i][w] = spare(s.x[i], s.y[i], tx[w], ty[w], 0, -1), held_back[i][w] = in_front(s.x[i], s.y[i], s.vx[i], s.vy[i], tx[w], ty[w], 0, 0);
+    const float sure = call(s.unsure[i]);
+    if (i) for (int w = from; w < to; w++) back[i][w] = spare(s.x[i], s.y[i], tx[w], ty[w], 0, -1), held_back[i][w] = in_front(s.x[i], s.y[i], s.vx[i], s.vy[i], tx[w], ty[w], 0, 0, sure);
     else for (int w = from; w < to; w++) back[i][w] = -99, held_back[i][w] = 0;
 }
 
@@ -137,7 +147,7 @@ void Moment::imagine(const Scene& scene, const Taste& t, float skill) {
     constexpr Point GO[5] = {{8, 0}, {6, 5}, {6, -5}, {0, 7}, {0, -7}};
     for (int w = CARRY; w < GROUND; w++) {
         int k = w-CARRY; on[w] = s.holder >= 0; tx[w] = k < 5 ? clamp(bx+GO[k].x, 1, 104) : bx; ty[w] = k < 5 ? clamp(by+GO[k].y, 1, 67) : by;
-        takes[w] = there[w] = 1.4f; his[w] = 1; long_[w] = loft[w] = 0; for (int q = 0; q < STEPS; q++) px[q][w] = tx[w], py[q][w] = ty[w], when[q][w] = 1.4f;
+        takes[w] = there[w] = 1.4f; his[w] = 1; long_[w] = loft[w] = 0;
     }
     for (int i = 0; i < SIDE; i++) opponent(i, 0, WAYS), covers(i, 0, WAYS), presses(i);
 }
@@ -163,27 +173,32 @@ void Moment::move(int i, float x, float y, float vx, float vy, Undo* undo) {
 // Pressure. The sooner somebody could be on him, the likelier the ball is lost. Measured on 19,881 moments (many a fraction of a second apart) of four real matches: .47 of
 // balls are lost within 2.4 s with a man under .4 s away, .24 at .7 to 1 s, .11 at 1.3 to 1.6 s, .02 at 2.1 to 3 s. Three more matches: .45, .16, .10, .01. So a man closing in helps long before he arrives.
 constexpr float LOST_USUALLY = .16f;
+// Where he can't tell, he goes by what is usual, not by the worst that could be: the man with the ball is hurried about a quarter of the time in real matches, .03 for each opponent. (People lean on
+// what is usual just as far as they are unsure of what they see: Koerding & Wolpert 2004.) Only spreading each man out had him hurried .39 of the time 2.4 s ahead, against .24.
+constexpr float USUALLY_ON_HIM = .03f;
 void Moment::presses(int i) {
-    float t = soon(s.x[SIDE+i], s.y[SIDE+i], s.vx[SIDE+i], s.vy[SIDE+i], s.ball_x, s.ball_y, ORDINARY.top, ORDINARY.accel); rush[i] = 1-likely(.75f-t); near[i] = 1-1/(1+std::exp(t/.7f));
+    float t = soon(s.x[SIDE+i], s.y[SIDE+i], s.vx[SIDE+i], s.vy[SIDE+i], s.ball_x, s.ball_y, ORDINARY.top, ORDINARY.accel); const float sure = call(s.unsure[SIDE+i]); rush[i] = 1-sure*likely(.75f-t)-(1-sure)*USUALLY_ON_HIM; near[i] = 1-1/(1+std::exp(t/.7f));
 }
 // And a man with somebody free to give it to is in much less trouble. Fitted to the same four matches; on the other three it is closer than nearness alone (squared error .0805, not .0832).
 float Moment::loses(const float* chance) const {
     if (s.safe || s.holder < 0) return 0; float free = 1, out = 0; for (float r : near) free *= r;
-    for (int w = 0; w < CARRY; w++) { float c = on[w] ? chance[w] : 0; out = c > out ? c : out; }
+    for (int w = 0; w < CARRY; w++) { float c = on[w] && loft[w] == 0 ? chance[w] : 0; out = c > out ? c : out; }      // along the ground: a long ball two men will jump for is no way out of trouble
     return clamp((1-free)*(.45f+1.21f*(1-out))-.027f, 0, .9f)*s.stays;
 }
 float Moment::hurried() const { if (s.safe || s.holder < 0) return 0; float free = 1; for (float r : rush) free *= r; return 1-free; }
 void Moment::weigh(float* chance, float* good, float* harm) const {
-    float hurry = hurried(), space[WAYS], ahead[WAYS], cover[WAYS], free[WAYS], loose[WAYS];
-    for (int w = 0; w < WAYS; w++) {                            // it strays by as much as match/bounded.py has it
-        float strays = long_[w]*(loft[w] > 0 ? .025f+.10f*(1-passing)+.06f*hurry : .008f+.035f*(1-passing)+.012f*hurry);
-        chance[w] = his[w]/(1+strays*strays/4); space[w] = 9; ahead[w] = cover[w] = 0; free[w] = loose[w] = 1;
+    float hurry = hurried(), space[WAYS], ahead[WAYS], cover[WAYS], free[WAYS], loose[WAYS], first[CARRY];
+    for (int w = 0; w < WAYS; w++) {
+        float off = w < CARRY ? 0 : strays(long_[w], false, passing, hurry);       // a pass that strays only makes the race for it harder to call (out): a ball is lost when somebody is there to take it, not by being a little off
+        chance[w] = w < CARRY ? 1 : his[w]/(1+off*off/4); space[w] = 9; ahead[w] = cover[w] = 0; free[w] = loose[w] = 1;
     }
-    for (int i = 0; i < SIDE; i++) for (int w = 0; w < GROUND; w++) chance[w] *= stops[i][w];
-    for (int i = 0; i < SIDE; i++) for (int w = GROUND; w < WAYS; w++) chance[w] *= 1-.95f*likely(there[w]-NOTICE-room[i][w]);
+    for (int w = 0; w < CARRY; w++) first[w] = 1;
+    for (int i = 0; i < SIDE; i++) for (int w = 0; w < CARRY; w++) { float c = stops[i][w]; first[w] = c < first[w] ? c : first[w]; chance[w] *= loft[w] > 0 ? 1 : c; }
+    for (int w = 0; w < CARRY; w++) chance[w] *= loft[w] > 0 ? first[w] : 1;      // where it comes down is the same guess for all of them, so more men there aren't more chances to lose it: the first one counts
+    for (int i = 0; i < SIDE; i++) for (int w = CARRY; w < WAYS; w++) chance[w] *= stops[i][w];
     for (int i = 0; i < SIDE; i++) for (int w = 0; w < WAYS; w++) { space[w] = room[i][w] < space[w] ? room[i][w] : space[w]; free[w] *= 1-holds[i][w]; loose[w] *= 1-held_back[i][w]; }
-    for (int i = 0; i < SIDE; i++) { float t = since[SIDE+i], u = gets_back(since[i])+SETTLES; for (int w = 0; w < WAYS; w++) {
-        ahead[w] += clamp((behind[i][w]+gets_back(t+(w == HERE ? 0 : there[w]))+DELAY*(1-free[w]))*1.4f+.5f, 0, 1); cover[w] += clamp((back[i][w]+u+DELAY*(1-loose[w]))*1.4f+.5f, 0, 1); } }
+    for (int i = 0; i < SIDE; i++) { float t = since[SIDE+i], u = gets_back(since[i])+SETTLES, goes = 1.4f*side_of(s.unsure[SIDE+i]), comes_back = 1.4f*side_of(s.unsure[i]); for (int w = 0; w < WAYS; w++) {
+        ahead[w] += clamp((behind[i][w]+gets_back(t+(w == HERE ? 0 : there[w]))+DELAY*(1-free[w]))*goes+.5f, 0, 1); cover[w] += clamp((back[i][w]+u+DELAY*(1-loose[w]))*comes_back+.5f, 0, 1); } }
     for (int w = 0; w < WAYS; w++) {
         float x = tx[w], y = ty[w], off = (y-MIDDLE)*(y-MIDDLE)*.64f; good[w] = having_it(ahead[w], std::sqrt((LONG-9-x)*(LONG-9-x)+off));
         if (w < CARRY || w >= GROUND) good[w] *= 1-W.hurried*(1-likely(space[w]-takes[w]-.4f));
