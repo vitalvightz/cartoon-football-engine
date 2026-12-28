@@ -91,9 +91,9 @@ void tumble(Player &p, double start, double end)
                 }
                 d.acts = std::max(0., d.acts-std::abs(spin)*dt);
             }
-            // Knees and elbows make it no rounder a drum curled up.
+            // Knees and elbows make it no rounder a drum curled up. Each side it lands on takes a share of its spin.
             const double back = HOLDS_BACK*radius/LOG*GRAVITY*dt;
-            spin -= held(spin, back/inertia);
+            spin -= held(spin, back/inertia+THUMPS*spin*spin*dt);
             // It lies on its length, less of it curled up, and must be lifted over the end of that: dragging on the turf does
             // not do it, only a hit that sent it over hard enough.
             const double flat = GRAVITY*curled(LIES_ON)*h*std::abs(level)*dt;

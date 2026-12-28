@@ -22,10 +22,10 @@ ARM_LATENCY,ARM_SAVE,TWIST_LATENCY,TWIST=.15,.3,.23,2.6
 BOW=math.radians(40)
 # A body on the turf rolls about its long axis like a log this thick: (its
 # radius, how much higher it lies on its side than on its front, and how far
-# ahead of the middle the turf holds it back), of stature (estimates; the last
-# so that a sprinter felled goes over once or twice. Neymar rolling 8 m in 3.5 s
-# against Serbia, 2018, gives .02, but he kept himself going).
-LOG,ON_SIDE,HOLDS_BACK=.1,.04,.03
+# ahead of the middle the turf holds it back), of stature (estimates). It is no
+# round log: each side it lands on takes a share of its spin, this much a radian,
+# as a hexagonal prism loses (it keeps 11/17 at each edge; eight sides, .29).
+LOG,ON_SIDE,HOLDS_BACK,THUMPS=.1,.04,.012,.4
 # Going down fast (from the first of these to the second, m/s) it turns a
 # shoulder under and curls up, knees to chest, to roll the speed off as sliding
 # tackles' victims do, as soon as its limbs can (s), and opens as it slows.
