@@ -198,8 +198,8 @@ struct Tick {
             // However it is hurried, no leg comes through faster than legs can.
             for (Side side : {LEFT, RIGHT}) if (const Foot &foot = gait.feet[side]; !foot.planted() && quick) {
                 double least = quick;
-                if (w.pressed && speed) {
-                    // (Sent further than a stride takes it by a knock, it has that much more to come. Its own braking does not.)
+                if ((w.pressed || (w.upset && !m.time.running)) && speed) {
+                    // (Sent further than a stride takes it by a knock, it has that much more to come. A runner's own braking does not.)
                     const double s = smooth((gait.phase-foot.lift)/(foot.land-foot.lift));
                     least = std::max(quick, size(flat(foot_point(m, side))-m.landing(side, 0))/std::max(.2, 1-s)/LEG_SPEED);
                 }
