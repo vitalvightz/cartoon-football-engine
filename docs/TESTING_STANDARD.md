@@ -581,6 +581,7 @@ Read with care: real players **chose** these passes, so they are easier than ave
 | R10 | 4,218 real runs of 1.4 s: how sure he is of not being tackled, beside really; wrong by, kept aside | .74 beside .89; .40 | the same; .27 | within .03; under .30 |
 | R11 | The same man still has it .8 to 2.4 s later (7,370 real moments): how hurried he pictures him, beside really | .39 to .52 beside .25 to .31 | the same | within .1 up to 1.4 s |
 | R12 | A scene 2.4 s ahead, given who has the ball where (1,670 real moments): what he pictures it to be worth, beside what it was; and how much of a difference he pictures turns up | .0068 beside .0067; .7 to .9 | the same; 1 | within .001; .8 to 1.25 |
+| R13 | Real men in front of the ball while it comes at them, 2.4 s ahead, kept aside: how far out he is about how far they drop, a man running with it / a pass to a mate | 2.6 / 2.5 m, 1.5 / 1.0 m too far up | 1.9 / 2.3 m, right on average | under 2.1 / 2.4 m, average within .4 m |
 | R8 | Real passes: how much of a difference he pictures between two passes turns up (1 would be all of it) | .15 | more | no less |
 
 Balls in the air, switches of side and crosses are **watched, not aimed at**: they may go up, and by how much is for the football to say.
