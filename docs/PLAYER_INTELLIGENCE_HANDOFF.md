@@ -1,7 +1,7 @@
 # Player intelligence: carry on from here
 
 Written 28 December 2026 for a new chat. **What we are doing:** building how players think, in 12 layers, tried on a small separate pitch (`practice/`) before the real game gets it.
-**Where we are: layer 2, the whole team. Not finished.** The eleventh version (legs like real players) is the newest.
+**Where we are: layer 2, the whole team. Not finished.** The twelfth version (expecting, and weighing risk) is the newest, on branch `claude/step2-expecting`.
 
 ## Read, in this order
 
@@ -17,12 +17,7 @@ player brain map https://claude.ai/artifact/Dja3GqopCcvnS24Y1JbjBr. Update the f
 
 ## First: the order
 
-The order of work is now the nine steps in `PLAYER_INTELLIGENCE_ORDER.md`, agreed by the user on 28 December, with their conditions at the top. **Step 1 is built and waits for the user's yes; step 2 (expecting) has not begun.** What follows here belongs to steps 2 and 5.
-
-For step 2, found while doing step 1:
-- He expects .18 of real balls in the air to come off; .65 did, and .55 do on our pitch (`practice.replay FOLDER passes`).
-- 12% of real ground passes are met by nobody within 4 s on our pitch: do ours go to meet the ball?
-- Anticipation is counted twice (`reacts` and reading the ball).
+The order of work is now the nine steps in `PLAYER_INTELLIGENCE_ORDER.md`, agreed by the user on 28 December, with their conditions at the top. **Step 1 is done; step 2 (expecting) is built and waits for the user's yes.** What is still open after it, by piece, is in the step 2 part of that page. Step 3 is choosing.
 
 ## Next: the ball is lost too near home
 
@@ -56,7 +51,7 @@ Then the rest of layer 2: rarely switching sides (2.4), .04 against .11 to .22; 
 ## Tools
 
 ```
-python3 -m unittest practice.test_practice        # 28 tests, a minute; the classes can run side by side
+python3 -m unittest practice.test_practice        # 35 tests, a minute; the classes can run side by side
 python3 -m practice.experiments moments           # layer 2 pieces one at a time beside real ranges, 1 minute
 python3 -m practice.experiments defending         # defending beside real matches
 python3 -m practice.compare c0cf981 .             # eighth version against now, 1 minute; --all for 120 runs, --cost for speed

@@ -539,6 +539,79 @@ Stopping at 90 comes to 6.5 m/s²; no study at that level was found, so it is pr
 
 Known beforehand and accepted: the first 5 m from a gate stays about .08 s slow at 65 (B1). A softer or harder start curve doesn't mend it without spoiling the time from first movement (3.42 s over 20 m), so the two studies can't both be met.
 
+### What a player expects (practice pitch, step 2)
+
+**Research benchmarks**, written before the brain was changed (28 December 2026). Source: the seven real matches (`practice/convert.py`); sizes set on the first four, judged on the other three. Population: Bundesliga, so everyone is taken for a middling professional (65) with an anticipation of 75; no other rating plays a part. Provisional: seven matches, five pictures a second.
+Read with care: real players **chose** these passes, so they are easier than average. E4 is the check for that.
+
+"Wrong by" is the log loss: 0 is perfect, .69 a coin, and more than "only the average" means his guess is worse than none.
+
+| id | What | Before | Expected | Limit |
+|---|---|---|---|---|
+| E1 | Ball in the air: how much too far he thinks it goes after 1.6 s | 3.1 m | 0 | within 1 m, as the pitch's own ball is (.7) |
+| E2 | Air pass before it is struck: wrong by, on the three matches kept aside | 1.63 | .64 (only the average) | under .75 |
+| E3 | Along the ground, the same | .28 | no worse | under .28 |
+| E4 | Air passes **nobody chose**, on our pitch: what he says beside what comes off | .16 beside .49 | the same | within .15 |
+| E5 | Who gets a ball just struck, in the air, kept aside: wrong by | 1.10 (.99 was written here first, by mistake) | .67 (only the average) | under .75 |
+| E6 | Whole teams, 120 runs, same seeds | .304 | no worse | under .33, and no more than 10% dearer |
+
+**Results on the final step 2 code** (28 December 2026):
+
+| id | Result | |
+|---|---|---|
+| E1 | .85 m too far | passes |
+| E2 | .616; says .61, really .66 | passes |
+| E3 | .217 | passes |
+| E4 | in the air says .59, .61 come off; along the ground .60 and .65 | passes |
+| E5 | .677 (along the ground .134, was .142). Measured on the race in his head (`think.cpp`, `race`); the older numbers came from a copy of an earlier one, and the real one stood at .865 before it was mended | passes |
+| E6 | distance .340 (.341, .358, .327 by batch), step 1 .304; 107% of the tenth version's time over 90 minutes | cost passes, **distance fails** |
+
+**Weighing risk against reward (8.1, the part step 2 needs).** Written before the change, 28 December 2026. Same matches, population and split. A ball is only lost if somebody is there to take it, so his own small errors should weigh by who could punish them. These say nothing about long or short.
+
+| id | What | Before | Expected | Limit |
+|---|---|---|---|---|
+| R1 | Real passes along the ground that no opponent can get to (he gives them all under .02 together): he says, beside really | .92 beside .99 | the same | within .02 |
+| R2 | Real passes along the ground that would cost dear if lost (over .03 of a goal): he says, beside really | .91 beside .996 | the same | within .03 |
+| R3 | What he pictures a real pass along the ground to be worth, beside what came of it | -.0027 beside .0051 | the same | within .003 |
+| R4 | Along the ground, all, kept aside: wrong by | .278 | under .23 (only the average, .19, is out of reach while he can't know which ones a real player would pick) | under .278 |
+| R5 | Real passes along the ground struck on our pitch, everyone starting near his own place: met by nobody within 4 s | .07 | .01 | under .04 |
+| R14 | How sure a defender has to be before he goes in for the ball: the odds at which going in and staying are worth the same, with the same costs on both | .10, the least the code allows, every time | it differs with the moment | not at the least in most |
+| R15 | Tackles on our pitch: how sure he was when he went in, beside how often he won it | .62 beside .32 | the same | within .1 |
+| R16 | Anticipation 95 beside 35: reaction to something he had no sign of | .11 s apart | the same for both | the same |
+| R17 | Anticipation 95 beside 35: out about where a rolling ball will be 2 s on, and about where a pass is going from how the kicker shapes | the 95 nearer in both | the 95 nearer in both | still so once reaction no longer counts it |
+| R6 | How far out he takes his picture of an opponent to be, 1, 2 and 3.2 s ahead (one way, beside what it really is) | 0 beside .7, 1.9, 3.5 m | the same | within .3 m |
+| R7 | Any pass at all, struck on our pitch from real scenes kept aside: the tenth he rates highest in the air, pictured beside what came of it (nobody chose these for him) | .016 beside .007 | the same | within 1.5 times |
+| R9 | Real runs with the ball of 4 m or more, 1.4 s, that were kept (1,915): what he pictures the end of it to be worth, beside what it was. Whether he keeps it is his own choice; being tackled is counted apart | .0035 beside .0081 | the same | within a third |
+| R10 | 4,218 real runs of 1.4 s: how sure he is of not being tackled, beside really; wrong by, kept aside | .74 beside .89; .40 | the same; .27 | within .03; under .30 |
+| R11 | The same man still has it .8 to 2.4 s later (7,370 real moments): how hurried he pictures him, beside really | .39 to .52 beside .25 to .31 | the same | within .1 up to 1.4 s |
+| R12 | A scene 2.4 s ahead, given who has the ball where (1,670 real moments): what he pictures it to be worth, beside what it was; and how much of a difference he pictures turns up | .0068 beside .0067; .7 to .9 | the same; 1 | within .001; .8 to 1.25 |
+| R13 | Real men in front of the ball while it comes at them, 2.4 s ahead, kept aside: how far out he is about how far they drop, a man running with it / a pass to a mate | 2.6 / 2.5 m, 1.5 / 1.0 m too far up | 1.9 / 2.3 m, right on average | under 2.1 / 2.4 m, average within .4 m |
+| R8 | Real passes: how much of a difference he pictures between two passes turns up (1 would be all of it) | .15 | more | no less |
+
+**Results on the final code:**
+
+| id | Result | |
+|---|---|---|
+| R1, R2 | .997 beside .992; .986 beside .996 | pass |
+| R3 | .0026 beside .0056 | right at the limit |
+| R4 | .219 | passes |
+| R5 | .03 (.02 to .03 over three versions) | passes |
+| R6 | the measured law is built in | passes, but it can't fail |
+| R7 | .0141 beside .0062, and .0117 beside .0073 on a second draw: 1.9 times | **fails** |
+| R8 | .14 | no better: his ranking of two passes is still weak |
+| R9 | .0068 beside .0082 | passes |
+| R10 | .88 beside .89; .27 | passes |
+| R11 | .23 to .30 beside .26 to .31 | passes |
+| R12 | .0074 beside .0075 (slope .95) for the same man, .0055 beside .0064 (1.11) for a mate | passes |
+| R13 | 1.9 / 2.4 m; not measured again since, but nothing it rests on has changed | passes, only just for a pass |
+| R14 | at the least allowed in .35 of moments, was .72 | passes |
+| R15 | .46 beside .33, 54 tackles | **fails**, was .62 beside .32 |
+| R16, R17 | .23 s for both; ball 2 s on out by .1 and 1.5 m, a 20 m pass by 1.5 and 5.1 m | pass |
+
+In whole matches a side of 95 for anticipation still has no sure advantage over one of 35 (ball .53 ± .06), so the rating is checked by its job, not by results.
+
+Balls in the air, switches of side and crosses are **watched, not aimed at**: they may go up, and by how much is for the football to say.
+
 ## Results (2026-12-23)
 
 "Match" is the movement matches use. "Connected" is the foot-driven body

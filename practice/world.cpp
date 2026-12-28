@@ -21,7 +21,7 @@ static Limits fresh(const Attributes& a) {
     for (int i = 0; i < 40; i++) { double k = (lo+hi)/2; (k/-std::log(1-k) > ratio ? lo : hi) = k; }
     return {top, a0, 5.6+4.2*nimble, (180+320*a.agility)*M_PI/180, top*(.55+.10*a.agility), top*(.55+.12*a.agility), 3.2+4.7*nimble, 1.90-.50*a.balance, lo};
 }
-static double reacts(const Attributes& a) { return .18+.20*(1-(.6*a.anticipation+.4*a.decision)); }
+constexpr double REACTS = .23;      // s to see something he had no sign of: the same for everybody. Elite and sub-elite players don't differ in it, only in higher thinking (Huijgen 2015, 10.1371/journal.pone.0144580). Anticipation is seeing it coming: how a ball slows, how a kicker shapes
 static double left(const Man& m, const Attributes& a, double power) {      // fatigue, as match/players.py
     double used = .8*std::clamp((100-m.fitness)/65, 0., 1.)+.2*std::min(1., m.sprinted/36); return 1-(.42-.32*a.stamina)*(1-std::pow(1-used, power));
 }
@@ -37,7 +37,7 @@ void World::begin(const Side* s, const Start& start, Switches w, uint64_t seed) 
     holder = in_hands = taker = last_touch = kicker = meant_for = NOBODY; kicked_at = -9; held_since = 0; ready_at = 0;
     for (int i = 0; i < ALL; i++) {
         const Attributes& a = who(i); Man& m = men[i]; m = {}; m.x = start.x[i]; m.y = start.y[i]; m.facing = i < SIDE ? 0 : M_PI; m.fitness = 100-65*start.tired[i]; m.touched_at = m.tackled_at = -9;
-        m.fresh = m.now = fresh(a); m.reaction = reacts(a); playing[i] = true; off[i] = false; heard_hits[i] = 0; read[i] = 0;
+        m.fresh = m.now = fresh(a); m.reaction = REACTS; playing[i] = true; off[i] = false; heard_hits[i] = 0; read[i] = 0;
         mind::begin(minds[i], uint32_t(seed*1000003+i*7919+1)); minds[i].think_at = .02f*i; for (bool& p : minds[i].sees.playing) p = true;
     }
     ball = {start.ball_x, start.ball_y, .11, 0, 0, 0, true};
@@ -95,6 +95,7 @@ void World::collide() {                                 // two bodies can't shar
     }
 }
 
+constexpr double BACKSPIN = 5*2*M_PI;
 void World::kick(int i) {
     Man& m = men[i]; const Option& o = minds[i].doing; if (o.kind < Kind::pass || o.kind == Kind::carry) return;
     bool set = in_hands == i || taker == i; if (now < ready_at || now-minds[i].chosen_at < BACKSWING) return;
@@ -109,8 +110,8 @@ void World::kick(int i) {
         for (int n = 0; n < 12; n++) { v = (lo+hi)/2; Ball b{0, 0, .11, v, 0, 0, true, v*5/7}; while (b.x < d && b.vx > 1) step_ball(b, 1./60); (b.x < d || b.vx < 8.2 ? lo : hi) = v; }
         v = std::min(30., v*(1+wrong*luck.normal()));
     } else if (o.kind == Kind::cross) {
-        double wrong = .025+.10*poor+.06*stress; dir += .6*wrong*luck.normal(); d *= 1+wrong*luck.normal(); up = d > 30 ? .56 : .45; double lo = 5, hi = 38;
-        for (int n = 0; n < 14; n++) { v = (lo+hi)/2; Ball b{0, 0, .11, v*std::cos(up), 0, v*std::sin(up), false}; do step_ball(b, 1./60); while (b.vz > 0 || b.z > .6); (b.x < d ? lo : hi) = v; }
+        double wrong = .025+.10*poor+.06*stress; dir += .6*wrong*luck.normal(); d *= 1+wrong*luck.normal(); up = .45; double lo = 5, hi = 38;       // 26 degrees and 5 turns a second of backspin: then it is in the air as long as real ones, 16 to 51 m (docs/TESTING_STANDARD.md)
+        for (int n = 0; n < 14; n++) { v = (lo+hi)/2; Ball b{0, 0, .11, v*std::cos(up), 0, v*std::sin(up), false, 0, BACKSPIN}; do step_ball(b, 1./60); while (b.vz > 0 || b.z > .6); (b.x < d ? lo : hi) = v; }
     } else {                                                                                    // ball/strikes.py: placed, or driven from further out
         double from = std::hypot((away ? 0 : LONG)-ball.x, MIDDLE-ball.y); v = (15+20*a.shot_power)*(from < 14 ? .74 : .92);
         constexpr double IN_PLAY = 2.5;                                                         // the engine's spread is for a still ball with nobody near; this makes real matches' share on target
@@ -119,7 +120,7 @@ void World::kick(int i) {
     }
     ball.vx = v*std::cos(up)*std::cos(dir); ball.vy = v*std::cos(up)*std::sin(dir); ball.vz = v*std::sin(up); ball.rolls = up == 0; ball.rolls_at = up == 0 ? v*5/7 : 0; if (in_hands == i) ball.z = .3;
     int side = i/SIDE; kicker = i; kicked_at = now; meant_for = o.who == NOBODY ? NOBODY : side*SIDE+o.who; shot = o.kind == Kind::shoot;
-    tell(KICKED, i, meant_for, int(o.kind), tx, ty); hit(i);
+    tell(KICKED, i, meant_for, int(o.kind), tx, ty); hit(i); if (o.kind == Kind::cross) ball.back = BACKSPIN;
     // Offside is judged now, and matters if one of them touches it next.
     double way = side ? -1 : 1, last = -999, second = -999; for (int j = (1-side)*SIDE, end = j+SIDE; j < end; j++) if (playing[j]) { double x = way*(men[j].x-52.5); if (x > last) second = last, last = x; else second = std::max(second, x); }
     double line = std::max({second, way*(ball.x-52.5), 0.}); for (int j = 0; j < ALL; j++) off[j] = !set && j/SIDE == side && j != i && way*(men[j].x-52.5) > line+.2;
@@ -243,7 +244,7 @@ void World::tire(int i) { Man& m = men[i]; const Attributes& a = who(i); double 
 void World::change(const Change& c) {
     const int i = c.who; Man& m = men[i]; const double x = std::clamp(c.x, 0., 105.), y = std::clamp(c.y, 0., 68.);
     if (c.what == SIDES) {
-        for (int j = 0; j < ALL; j++) if (std::memcmp(&who(j), &c.sides[j/SIDE].who[j%SIDE], sizeof(Attributes))) { sides[j/SIDE].who[j%SIDE] = c.sides[j/SIDE].who[j%SIDE]; men[j].fresh = fresh(who(j)); men[j].reaction = reacts(who(j)); tire(j); }
+        for (int j = 0; j < ALL; j++) if (std::memcmp(&who(j), &c.sides[j/SIDE].who[j%SIDE], sizeof(Attributes))) { sides[j/SIDE].who[j%SIDE] = c.sides[j/SIDE].who[j%SIDE]; men[j].fresh = fresh(who(j)); tire(j); }
         for (int t = 0; t < 2; t++) sides[t].plan = c.sides[t].plan, std::copy(c.sides[t].knows, c.sides[t].knows+SIDE, sides[t].knows);
     } else if (c.what == TIRED) { m.fitness = 100-65*std::clamp(c.x, 0., 1.); tire(i); }
     else if (c.what == BALL) { ball.x = x; ball.y = y; if (taker == NOBODY) holder = in_hands = NOBODY; hits++; }
