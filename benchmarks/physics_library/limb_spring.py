@@ -16,7 +16,7 @@ from reference_body import B,HERE,STIFFNESS,frame
 HZ=240; FINE=8      # the reference's steps in a tick
 V=ctypes.c_double*3
 class Bone(ctypes.Structure): _fields_=[('mass',ctypes.c_double),('centre',V),('across',ctypes.c_double),('along',ctypes.c_double),('axis',V)]
-class Limb(ctypes.Structure): _fields_=[('root',V),('middle',V),('end',V),('hinge',V),('upper',Bone),('lower',Bone),('root_holds',ctypes.c_double),('middle_holds',ctypes.c_double),('damped',ctypes.c_double)]
+class Limb(ctypes.Structure): _fields_=[('root',V),('middle',V),('end',V),('hinge',V),('upper',Bone),('lower',Bone),('root_holds',ctypes.c_double),('middle_holds',ctypes.c_double),('damped',ctypes.c_double),('edge',V*4),('least',ctypes.c_double*4),('either',ctypes.c_int),('bends',ctypes.c_double*2),('stops',ctypes.c_double)]
 
 class Whole(ctypes.Structure): _fields_=[('mass',ctypes.c_double),('centre',V),('turns_by',V*3)]
 
@@ -48,20 +48,26 @@ def limb(kind,pose,size,state,damped=.3):
     return dict(root=root,middle=middle,end=end,hinge=out@np.array((0.,-1.,0.)),bones=bones,holds=HOLDS[kind][state],damped=damped,body=(height,mass))
 
 
+def given(l):
+    """A limb, or its poses in turn, as limb_spring.cpp takes them."""
+    bone=lambda b: Bone(b[0],V(*b[1]),b[2],b[3],V(*b[4])); poses=l if isinstance(l,list) else [l]; edges=lambda x: x.get('edges') or dict(ways=[(0,0,0)]*4,least=[-1.]*4,either=0,bends=(0,0),stops=0.)
+    return (Limb*len(poses))(*(Limb(V(*x['root']),V(*x['middle']),V(*x['end']),V(*x['hinge']),bone(x['bones'][0]),bone(x['bones'][1]),*x['holds'],x['damped'],(V*4)(*(V(*w) for w in e['ways'])),(ctypes.c_double*4)(*e['least']),e['either'],(ctypes.c_double*2)(*e['bends']),e['stops']) for x in poses for e in (edges(x),)))
+
+
 def ours(library,l,blow,ticks=120,hz=HZ,start=(0.,)*4,whole=None):
     """What the prototype makes of it. l may be a list: the limb as posed at each tick, from two before the blow."""
-    bone=lambda b: Bone(b[0],V(*b[1]),b[2],b[3],V(*b[4])); given=[Limb(V(*x['root']),V(*x['middle']),V(*x['end']),V(*x['hinge']),bone(x['bones'][0]),bone(x['bones'][1]),*x['holds'],x['damped']) for x in (l if isinstance(l,list) else [l])]; out=np.zeros((ticks,13))
-    done=library.limb_spring_run((Limb*len(given))(*given),len(given),whole and ctypes.byref(whole),V(*blow),(ctypes.c_double*4)(*start),1/hz,ticks,out.ctypes.data); return dict(done=done,off=out[:,:3],rate=out[:,3:6],energy=out[:,6],push=out[:,7:10],turn=out[:,10:])
+    limbs=given(l); out=np.zeros((ticks,13))
+    done=library.limb_spring_run(limbs,len(limbs),whole and ctypes.byref(whole),V(*blow),(ctypes.c_double*4)(*start),1/hz,ticks,out.ctypes.data); return dict(done=done,off=out[:,:3],rate=out[:,3:6],energy=out[:,6],push=out[:,7:10],turn=out[:,10:])
 
 
 def jointed(l,free,axes=((1,0,0),(0,1,0),(0,0,1))):
-    """The same limb in MuJoCo, on a body that is held or (without weight) free to go. Its root's axes turn with those before them."""
+    """The same limb in MuJoCo, on a body that is held or (without weight) free to go. Its root is three hinges, whose axes turn with those before them, or without axes a ball, which has no springs yet."""
     text=lambda v: ' '.join(f'{x:.12g}' for x in v); height,mass=l['body']; joints=l['root'],l['middle']; rest=mass-sum(b[0] for b in l['bones']); turned=(rest*(.25*height)**2,rest*(.25*height)**2,rest*(.085*height)**2)
     def part(n):
         m,c,across,along,w=l['bones'][n]; R=np.array(frame((0,0,0),w)); I=R@np.diag((across,across,along))@R.T; return f'<inertial pos="{text(c-joints[n])}" mass="{m:.12g}" fullinertia="{text((I[0,0],I[1,1],I[2,2],I[0,1],I[0,2],I[1,2]))}"/>'
     hips=np.array((0,0,.56*height)); hinge=lambda n,a,k: f'<joint name="{n}" type="hinge" axis="{text(a)}" stiffness="{k}"/>'
     xml=f'''<mujoco><compiler angle="radian"/><option timestep="{1/HZ/FINE}" integrator="implicitfast" gravity="0 0 {0 if free else -9.81}"/><worldbody><body name="body" pos="{text(hips)}">{'<freejoint/>' if free else ''}<inertial pos="0 0 0" mass="{rest}" diaginertia="{text(turned)}"/>
-    <body name="upper" pos="{text(joints[0]-hips)}">{''.join(hinge(f'r{i}',a,l['holds'][0]) for i,a in enumerate(axes))}{part(0)}<body name="lower" pos="{text(joints[1]-joints[0])}">{hinge('m',l['hinge'],l['holds'][1])}{part(1)}</body></body></body></worldbody></mujoco>'''
+    <body name="upper" pos="{text(joints[0]-hips)}">{''.join(hinge(f'r{i}',a,l['holds'][0]) for i,a in enumerate(axes)) if axes else '<joint name="r" type="ball"/>'}{part(0)}<body name="lower" pos="{text(joints[1]-joints[0])}">{hinge('m',l['hinge'],l['holds'][1])}{part(1)}</body></body></body></worldbody></mujoco>'''
     m=mujoco.MjModel.from_xml_string(xml); d=mujoco.MjData(m); mujoco.mj_forward(m,d); n=m.nv-4; full=np.zeros((m.nv,m.nv)); mujoco.mj_fullM(m,d,full)
     for i in range(4): m.dof_damping[n+i]=2*l['damped']*math.sqrt(l['holds'][i==3]*full[n+i,n+i])
     return m,d,full,dict(rest=rest,turned=np.array(turned),hips=hips)
