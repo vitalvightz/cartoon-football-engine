@@ -43,6 +43,8 @@ void carried_along(const Player &was, Player &now, double start, double end)
         gait.chest = {left*gait.chest.hips, left*gait.chest.chest, left*gait.chest.hips_rate, left*gait.chest.chest_rate};
         gait.posture = {left*gait.posture.lean, {left*gait.posture.feet[LEFT], left*gait.posture.feet[RIGHT]}, left*gait.posture.hips};
     }
+    // Nor do its feet step any longer to where it was going, whichever way it spins.
+    if (d.falls && given(gait.aim)) gait.aim = now.at.facing+left*wrapped(gait.aim-was.at.facing);
     now.gait = gait;
 }
 

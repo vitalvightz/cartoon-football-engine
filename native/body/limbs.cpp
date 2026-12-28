@@ -120,8 +120,9 @@ Limb folded_leg(V3 hip, V3 target, double upper, double lower, V2 forward, Side 
     const double away = std::clamp(std::asin(std::clamp(dot(flat(to), out)/(upper+lower), -.99, .99)), HIP_ABDUCTION[0], HIP_ABDUCTION[1]);
     const double c = std::cos(away), s = std::sin(away);
     double ahead = dot(flat(to), forward)/c, up = to.z/c;
-    // A foot behind the body comes no higher than the hip.
-    up = std::min(up, std::max(0., 3*ahead));
+    // A foot behind the body comes no higher than the hip, one in front no further round than 150 degrees from hanging down: past
+    // that the thigh would have to go over from the front end of its range to the back.
+    up = std::min(up, std::max(0., std::sqrt(3.)*ahead));
     // Nearer the hip than a folded knee brings it, the leg folds under the body: it is moved out to there, evenly, away
     // from a point above the hip.
     const double folded = std::sqrt(upper*upper+lower*lower+2*upper*lower*std::cos(KNEE_FLEXION));
@@ -132,9 +133,7 @@ Limb folded_leg(V3 hip, V3 target, double upper, double lower, V2 forward, Side 
     }
     // A leg that bears nothing never locks its knee straight.
     const double distance = std::max(1e-6, std::min(.995*(upper+lower), std::hypot(ahead, up)));
-    // From hanging down, forward positive; a foot above the hip is behind it.
-    double towards = std::atan2(ahead, -up);
-    if (towards > PI*150/180) towards -= TAU;
+    const double towards = std::atan2(ahead, -up);      // from hanging down, forward positive
     const double inside = std::clamp((upper*upper+distance*distance-lower*lower)/(2*upper*distance), -1., 1.);
     const double thigh = std::clamp(towards+std::acos(inside), HIP_FLEXION[0], HIP_FLEXION[1]);
     // The knee bends for how near the foot is, wherever the hip lets it go.

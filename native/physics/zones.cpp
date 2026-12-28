@@ -203,7 +203,10 @@ void place_feet(const Posed &b, const Standing &s, double shift, V3 ankles[2], F
             // As it stands again its heels are up as far as its stance has them.
             double high = time < d.rising_at() ? std::max(stands, target.z) : stands;
             high += d.up(time, .5, 1)*(target.z-high);
-            const V3 planted = b.stood(raised(flat(target)+under*b.forward, high), shift);
+            // One the body has left out of its leg's reach comes along (as at the start of the fall, left_at).
+            const V2 root = p.at-(sign(side)*HIP_JOINT*h)*b.right, off = flat(target)-root;
+            const double reach = std::sqrt(std::max(0., square((THIGH+SHIN)*h)-square(HIP*h+shift-high)));
+            const V3 planted = b.stood(raised(root+std::min(1., reach/std::max(1e-9, size(off)))*off+under*b.forward, high), shift);
             const V2 leg = lying_leg(b, side).ankle;
             const V3 lies = raised(p.at+leg.x*b.forward-(sign(side)*HIP_JOINT*h)*b.right, HIP*h+leg.y);
             at = at+(1-away)*(between(planted, lies, loose)+gone-middle);
