@@ -117,16 +117,16 @@ class SeesLikeAMan(unittest.TestCase):
         ours=[(5,34),(25,10),(25,26),(25,42),(25,58),(38,14),(40,34),(38,54),(62,12),(62,34),(62,56)]; r=lab.Run(lab.side(level=75,**rated),lab.side(level=75),4,lab.start([*ours,*theirs],(60,34),9),changes=[lab.change(0,'off',i) for i in off]).go(seconds+.6); return r.inside(who,seconds).notes
     far=[(100,34),(90,10),(90,26),(90,42),(90,58),(80,14),(80,30),(80,54),(75,8),(75,60),(55,60)]
     def test_he_cannot_see_through_a_man(self):
-        """In ordinary play: of the men 10 to 30 m in front of him, he takes in fewer of those with somebody right in the way."""
-        got={True:[],False:[]}; runs=[lab.Run(lab.side(level=75),lab.side(level=75),s).go(3.5) for s in range(40)]
-        for r,t in [(r,t) for r in runs for t in r.told()[1] if 2<t.t<3.2]:
-            if t.who%11==0: continue
-            n=r.inside(t.who,t.t).notes; me=t.who%11; X,Y=n.x[me],n.y[me]; gaze=math.atan2(n.look_y-Y,n.look_x-X); men=[(math.hypot(n.x[j]-X,n.y[j]-Y),math.atan2(n.y[j]-Y,n.x[j]-X),j) for j in range(22) if j!=me]
-            for d,way,j in men:
-                if not 10<d<30 or abs(math.remainder(way-gaze,math.tau))>.6: continue
-                aside=min([abs(math.remainder(w-way,math.tau))*q for q,w,_ in men if q<d-1],default=9)
-                if aside<.2 or aside>1.5: got[aside<.2].append(n.sight[j]==3)
-        self.assertGreater(len(got[True]),100); self.assertLess(sum(got[True])/len(got[True]),.8*sum(got[False])/len(got[False]))
+        """The same opponent in the same place, with a man standing right in the way or with nobody there. (Until step 3 this counted men in ordinary play, which moved with how everybody ran, not with his eyes:
+        docs/TESTING_STANDARD.md, C10.)"""
+        ours=[(5,34),(25,10),(25,26),(25,42),(25,58),(38,14),(40,34),(38,54),(62,12),(62,34),(62,56)]; got={True:[],False:[]}
+        for x,y in ((56,38),(57,31),(55,36)):
+            theirs=[(100,34),(90,10),(90,26),(90,58),(80,8),(80,30),(80,60),(75,4),(75,64),((40+x)/2,(34+y)/2),(x,y)]
+            for there in (True,False):
+                for s in range(15):
+                    r=lab.Run(lab.side(level=75),lab.side(level=75),s,lab.start([*ours,*theirs],(60,34),9),changes=[] if there else [lab.change(0,'off',20)]).go(.8)
+                    got[there]+=[r.inside(6,t.t).notes.sight[21]==3 for t in r.told()[1] if t.who==6 and .2<t.t<.7]
+        share={k:sum(v)/len(v) for k,v in got.items()}; self.assertGreater(share[False],.3); self.assertLess(share[True],.8*share[False])
     def test_what_is_behind_him_he_knows_less_well(self):
         n=self.thought([*self.far[:9],(32,34),(48,34)],2.); self.assertGreater(n.unsure[20],n.unsure[21])
     def test_the_more_there_is_to_follow_the_less_he_gets_of_each(self):
@@ -182,6 +182,13 @@ class HasABody(unittest.TestCase):
             men=[(5,34,0,0),(50,34,vx,0),(36,34,0,0)]+[(20,6+7*k,0,0) for k in range(8)]+[(100,34,0,0),(55,38,-3,-2)]+[(85,8*k,0,0) for k in range(9)]; o=(C.c_float*264)()
             L=lab.lib(); L.moment_ways.argtypes=[C.c_void_p,C.c_int,C.c_float,C.c_float,C.c_float,C.c_void_p]; L.moment_ways((C.c_float*88)(*[v for m in men for v in m]),1,50,34,.75,o); return o[8*6+3]
         self.assertGreater(back(0),back(5)+.02); self.assertAlmostEqual(back(0),back(-3),delta=.02)
+
+class RunsNoMoreThanHeNeeds(unittest.TestCase):
+    """docs/TESTING_STANDARD.md, C7 to C9. He walks, jogs, runs and sprints, mostly the first two, as real men do."""
+    def test_he_has_four_gears(self):
+        _,T,_,_=lab.play(lab.side(level=75,formation='4-3-3'),lab.side(level=75,formation='4-3-3'),40,9300); P=[t.chose.pace for t in T if t.who%11 and t.chose.kind==0]
+        share=[sum(abs(p-g)<.01 for p in P)/len(P) for g in (.17,.35,.6,1)]
+        self.assertGreater(sum(share),.99); self.assertGreater(share[0]+share[1],.5); self.assertGreater(min(share),.002)
 
 class PlaysRealFootballBack(unittest.TestCase):
     """Software: the tool in replay.py does what it says, on a made-up moment."""
