@@ -60,7 +60,7 @@ struct Press {
     int many; Player *players; const Player *before; const Limits *limits; const double *who, *rank, *heedless; double time, dt; V3 ball; const double *grips;
     std::vector<Body> now, was, posed; std::vector<Parts> parts;
     std::vector<std::vector<Push>> pushes; std::vector<std::vector<Caught>> caught; std::vector<std::vector<int>> near; std::vector<int> met;
-    std::vector<V2> awaited, ready, bent; std::vector<double> turned; std::vector<bool> awaits, sets, turns; std::vector<std::array<int, 2>> noticed; std::vector<bool> known; std::vector<Pair> held;
+    std::vector<V2> awaited, ready, bent; std::vector<double> turned; std::vector<bool> awaits, sets, turns, bears; std::vector<std::array<int, 2>> noticed; std::vector<bool> known; std::vector<Pair> held;
 
     Press(int many, Player *players, const Player *before, const Limits *limits, const double *who, const double *rank, const double *heedless, double time, double dt, V3 ball, const double *grips);
     void run();

@@ -42,6 +42,18 @@ class PlayerContactTests(unittest.TestCase):
     def falls(self, rows, key):
         return [t for t,p,_ in rows if p[key].dive is not None][:1]
 
+    def test_nobody_is_lifted_by_one_getting_up_under_him(self):
+        # Universal rule: on top of a lying body one is held up no higher than
+        # that is thick (.6 m: on its side, shoulders about .5 m broad, limbs
+        # between), and what holds him up does not vanish in a tick.
+        for v,gap in ((6.1,-.05),(4.6,.05)):
+            rows=self.run_pair(self.player(17.,34.+gap,v,0.,(60.,34.+gap)),self.player(20.,34.,0.,0.,(20.,34.)),6.5)
+            for key in 'ab':
+                dives=[p[key].dive for _,p,_ in rows]
+                self.assertLess(max(d.over for d in dives if d),.6,(v,gap,key))
+                for was,now in zip(dives,dives[1:]):
+                    if was and now and now.launched_at!=was.launched_at: self.assertGreater(now.over,was.over-.03,(v,gap,key))
+
     def test_contact_matches_measured_shoulder_tackles(self):
         # Seminati et al. (2016): a 50 kg bag at 3.7 m/s gives the tackler
         # 2.4-3.4 kN and 160-180 N s over .095-.111 s.
