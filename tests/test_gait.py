@@ -644,6 +644,18 @@ class FootDrivenTests(unittest.TestCase):
         ran,braked=steps(None),steps((.01,0.))
         self.assertLess(braked,ran,(braked,ran))
 
+    def test_a_runner_setting_off_picks_its_feet_up_for_the_step_it_makes(self):
+        """Universal: the third swing of a sprint clears the turf by more than a slow run's, and no foot is flung up."""
+        from physics import body_zones
+        rows=self._run(at=0.,seconds=.8,limits=footballer(65),**self.B1); last={}; high=0.
+        with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+            for t,p in rows:
+                zones={z.zone:z for z in body_zones('k',p,t)}; now={q:zones[f'{q}_foot'].centre[2] for q in ('left','right')}
+                for q in last: self.assertLess(abs(now[q]-last[q])*240,6.,(t,q))
+                last=now
+                if t>.5 and p.gait.right.lift is not None: high=max(high,now['right'])
+        self.assertGreater(high,.17)
+
     B1=dict(height=1.78,mass=75.4,strength=75,balance=65)
     @unittest.expectedFailure   # see "Open failures" in docs/TESTING_STANDARD.md
     def test_a_footballer_covers_its_first_metres_as_footballers_do(self):

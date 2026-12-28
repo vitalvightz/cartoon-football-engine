@@ -221,6 +221,11 @@ V3 foot_point(const Moment &m, Side side)
     // The heel comes up early in the swing and the foot then eases down to
     // the turf: a second harmonic sets how fast it lands (LANDING_SPEED).
     double high = SWING_HEIGHT*stride;
+    // Speeding up, it comes up for the longer step it is making, as far as this swing gives it that step's time to rise.
+    if (const double gains = m.speed ? dot(m.push, m.velocity)/m.speed*GRAVITY*STEP_TIME : 0.; gains > 0 && rate) {
+        const Timing next = timing(m.speed+gains, m.height, gait.style);
+        high = std::max(high, SWING_HEIGHT*next.stride*std::min(1., air/(rate*(1-next.duty)*next.period)));
+    }
     // Starting again from where it was stopped, it has less time to rise.
     if (given(foot.caught)) high *= std::min(1., air/(1-m.time.duty));
     const double early = (high-LANDING_SPEED*stride*air/PI)/2, sine = std::sin(PI*s);

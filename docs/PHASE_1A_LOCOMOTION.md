@@ -962,3 +962,68 @@ after it cost up to .24 s.
   before), so the behaviour holds and the sample is too small.
 - *A sliding runner recovers* no longer slides from 25.4 km/h. The test now also
   runs from 27.5 km/h, where it slides .30 m and recovers. Its limit is the same.
+
+## The 505 attacks its line
+
+The 505 preset sent the runner to a stopping target on the turn line, so it crept
+up to the line and stood there before it turned (4.08 s). It now sprints at a
+target beyond the line and is told to turn at x = 28.25 m. The line is where its
+furthest foot comes down, 15.02 m from the start gate (14.5-15.5 is checked), and
+the timing gate is 5 m before that. It enters at about 25 km/h.
+
+The order point is fixed, so each run is one stride phase, and neighbouring order
+points change the result:
+
+| Order at x (m) | Approach (m) | 505 (s; 2.16-2.48) | Plant contact (ms; 370-560) | Deficit (s; .35-.58) |
+|---|---:|---:|---:|---:|
+| 27.75 | 14.35, too short | 3.006 | 271 | 1.149 |
+| 28.00 | 14.82 | 2.913 | 233 | 1.056 |
+| 28.10 | 14.92 | 2.904 | 233 | 1.047 |
+| 28.25 (the preset) | 15.02 | 3.128 | 254 | 1.271 |
+| 28.40 | 15.26 | 2.962 | 258 | 1.105 |
+| 28.50 | 15.55, too long | 2.832 | 221 | .975 |
+
+The protocol is now valid and the result is still slow, by about .5 s on average
+and .65 s in the preset. The preset was chosen for its approach length, not its
+time: it is the slowest of the six.
+
+About .35-.5 s goes in turning round almost on the spot after the stop: the outside
+foot, the one placed to push off, is lifted as soon as the inside foot lands.
+
+Tried in the engine and left out:
+
+- *Holding the outside foot down until the other can push*: no gain at walking
+  speed, and at running speed 76 falls in the matrix.
+- *Turning the hips sooner for a reversal* (looking 1.5 steps ahead): 180 degree
+  turns 3.180 to 3.100 s, but the 90 degree cut slows from 1.087 to 1.179 s. Two
+  and three steps ahead are worse and make runners fall.
+
+## Lifting the heel for the step being made
+
+In the first strides the swinging foot skimmed the turf. Its height followed the
+stride length of the speed the runner already had, not of the longer step it was
+making. While speeding up it now rises for that step, as far as the swing gives it
+that step's time to rise.
+
+| Sprint start, B1 body, swing starting at | Knee bend before | After | Foot height before (m) | After |
+|---|---:|---:|---:|---:|
+| .17 s | 2 | 11 | .02 | .04 |
+| .37 s | 29 | 29 | .10 | .10 |
+| .57 s | 36 | 41 | .15 | .19 |
+| .73 s | 42 | 45 | .18 | .20 |
+| 1.05 s | 54 | 59 | .24 | .26 |
+| 1.31 s | 60 | 64 | .26 | .29 |
+
+Knee bend is in degrees, from segment centres. It is a modest gain: the first three
+swings are still lower than in the reference pictures. Without the time limit they
+bent 31-48 degrees, but the foot was flung up at 8.7 m/s (4.2 now and before) and
+an arm jumped with it, so that version was left out.
+
+No falls in 1,980 setups or in the uniform-style set; sprint, braking and turning
+times and gait spread are unchanged within a few ms; no measurable extra cost.
+
+One more check misses: *wet players*, in its last line, where a dry and a wet pair
+pushing head-on should end within 5 cm. It uses one starting gap (.60 m), which now
+gives 7 cm and gave 3. Over 41 gaps the mean difference is .3 cm (.8 before) and 11
+gaps are over 5 cm (9 before), so the push is the same and one gap is too few. The
+limit and the test are not changed.
