@@ -15,6 +15,7 @@ constexpr float REACHES = 3.5f;              // m: how wrong the passer can be a
 constexpr float ORDINARY_ATTACK = .0093f;
 constexpr float URGENT = 3;                 // s for the pull to act to grow by e (estimate)
 constexpr float SHIFTS = .28f, AT_MOST = .3f;     // m/s^2 and a share of the way: how far everyone without the ball moves towards where it is going, on top of carrying on. The same at 5 m and 40, on the ground and in the air: fitted on 16,000 men in four real matches; over 12,000 in the three kept aside he then has them .2 m too near on average, not .9 too far off
+constexpr float TACKLED = .36f;             // the chance of losing it to whoever is likeliest to be there in time while he runs with it: men hold off more than they dive in, and only one goes. 4,218 real runs of 1.4 s, fitted to four matches; on the other three it is out by .27, not .40 as when each of them was to win it .55 of the time
 constexpr float COMES = 2;                  // m/s: how much faster the nearest man may come than he is coming now (estimate)
 constexpr float AHEAD_OF_HIM = 1;            // m: how far in front of him the ball is when he runs with it
 constexpr float LEFT_BEHIND = 4;             // m: how far a man who has gone past gets while the one he beat stops and turns (estimate: over half a second lost, at 20 to 25 km/h). He is no longer pressing anybody
@@ -126,6 +127,7 @@ static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, P
     if (!s.safe) {
         int first = who < SIDE ? SIDE : 0; float near = 25; const float looks = std::min(t, 1.5f);     // whoever is heading there, not whoever is nearest now: in 2,700 real passes that names the man who is nearest at the end .77 of the time, not .66
         for (int i = first; i < first+SIDE; i++) if (i%SIDE) { float d = far(n.x[i]+n.vx[i]*looks, n.y[i]+n.vy[i]*looks, at.x, at.y); if (d < near) near = d, closer = i; }
+        if (who == m.holder) closer = NOBODY;       // who has it already has them all set for him: they carry on, and hold off as they arrive. Over 7,370 real moments from .8 to 2.4 s that is nearer, at every one, than picturing somebody charging in
         if (closer != NOBODY) near = std::max(.1f, far(n.x[closer], n.y[closer], at.x, at.y));
         if (closer != NOBODY && closer != me && near > 1.5f) {
             const float now_comes = ((at.x-n.x[closer])*n.vx[closer]+(at.y-n.y[closer])*n.vy[closer])/near; float comes = clamp(now_comes+COMES, 1, 5.5f);       // about as fast as he is seen to be coming
@@ -381,9 +383,10 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     if (!still) {
         for (int w = 0; w < 16; w++) {                      // run with it
             float away = w%2 ? 9 : 4, c = std::cos(w/2*.7854f), d = std::sin(w/2*.7854f), tx = bx+away*c, ty = by+away*d; if (tx < 1 || tx > 104 || ty < 1 || ty > 67) continue;
-            float takes = soon(s.x, s.y, s.vx, s.vy, tx, ty, s.legs.top*(.72f+.2f*r.dribbling), s.legs.accel)+.15f, free = 1;
-            for (int i = SIDE; i < ALL; i++) { float worst = 0; for (float f : {.5f, 1.f})
-                worst = std::max(worst, likely(takes*f-NOTICE-soon(a.s.x[i], a.s.y[i], a.s.vx[i], a.s.vy[i], bx+(tx-bx)*f, by+(ty-by)*f, ORDINARY.top, ORDINARY.accel))); free *= 1-W.duel*worst; }
+            float takes = soon(s.x, s.y, s.vx, s.vy, tx, ty, s.legs.top*(.72f+.2f*r.dribbling), s.legs.accel)+.15f, worst = 0;
+            for (int i = SIDE; i < ALL; i++) for (float f : {.5f, 1.f})
+                worst = std::max(worst, likely(takes*f-NOTICE-soon(a.s.x[i], a.s.y[i], a.s.vx[i], a.s.vy[i], bx+(tx-bx)*f, by+(ty-by)*f, ORDINARY.top, ORDINARY.accel)));
+            float free = 1-TACKLED*worst;
             // A ball run with needs room to be stopped in: he can see how near the line is.
             float room = std::min(c > .01f ? (LONG-tx)/c : c < -.01f ? -tx/c : 99.f, d > .01f ? (WIDE-ty)/d : d < -.01f ? -ty/d : 99.f), fast = std::min(s.legs.top*(.72f+.2f*r.dribbling), std::sqrt(std::max(0.f, s.vx*c+s.vy*d)*std::max(0.f, s.vx*c+s.vy*d)+2*s.legs.accel*away));
             free *= likely((room-AHEAD_OF_HIM-fast*fast/(2*s.legs.brake))/fast);
@@ -393,8 +396,9 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     float aim, score = shot(a.s, bx, by, r.finishing, hurry, &aim);
     if (score > .015f && !(still && bx < 70)) add(Kind::shoot, NOBODY, LONG, aim, score, score-(1-score)*taste.loss*.006f);
     if (!still && k) {                                      // or wait: what it is worth is the best he could do next, better or worse by how things will have changed
-        float best = -1, free = 1; for (int i = 0; i < k; i++) best = std::max(best, o[i].gain);
-        for (int i = SIDE; i < ALL; i++) free *= 1-W.duel*likely(.7f-NOTICE-soon(a.s.x[i], a.s.y[i], a.s.vx[i], a.s.vy[i], bx, by, ORDINARY.top, ORDINARY.accel));
+        float best = -1, worst = 0; for (int i = 0; i < k; i++) best = std::max(best, o[i].gain);
+        for (int i = SIDE; i < ALL; i++) worst = std::max(worst, likely(.7f-NOTICE-soon(a.s.x[i], a.s.y[i], a.s.vx[i], a.s.vy[i], bx, by, ORDINARY.top, ORDINARY.accel)));
+        const float free = 1-TACKLED*worst;
         float v = (best+then(.7f, s.me, bx, by, 0, 0)*std::exp(later*.7f)-a.worth())*std::exp(-later*.7f); add(Kind::carry, s.me, bx, by, free, free*v-(1-free)*harm[Moment::HERE], .7f);
     }
     if (!k) add(Kind::cross, NOBODY, clamp(bx+40, 0, 100), by < MIDDLE ? 6 : 62, 0, 0);       // nothing on: get rid of it
