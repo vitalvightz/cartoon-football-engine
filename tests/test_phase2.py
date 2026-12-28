@@ -64,7 +64,7 @@ class Phase2Tests(TestCase):
         match.stats={k:Counter() for k in ('a','d','far')}
         match.record=SimpleNamespace(counts=Counter(),aerials=[])
         control=ball.BodyControl('head',0.,.3,.8,(0.,0.))
-        players={k:SimpleNamespace(control=control) for k in ('d','far')}
+        players={k:SimpleNamespace(control=control,airborne=lambda at: False) for k in ('d','far')}
         contact=dict(action='header',player='a',time=.1,position=(50.,34.,2.))
         def zones(k,*args):
             return [SimpleNamespace(zone='head',centre=(50.3 if k=='d' else 53.,34.,2.),radius=.12)]
@@ -73,6 +73,19 @@ class Phase2Tests(TestCase):
         self.assertEqual(match.record.aerials[0]['winner'],'a')
         self.assertEqual(match.record.aerials[0]['loser'],'d')
         self.assertEqual(match.stats['far']['aerial_duels'],0)
+
+    def test_a_beaten_rival_must_have_gone_up_for_the_ball(self):
+        for jumped in (True,False):
+            match=Mock()
+            match.line=[['a'],['d']]; match.clock=0.; match.minute=1
+            match.role.return_value='CB'
+            match.stats={k:Counter() for k in ('a','d')}
+            match.record=SimpleNamespace(counts=Counter(),aerials=[])
+            players=dict(d=SimpleNamespace(control=None,airborne=lambda at: jumped))
+            head=SimpleNamespace(zone='head',centre=(50.6,34.,2.),radius=.12)
+            with patch('physics.body_zones',return_value=[head]):
+                Duelling.physical_aerial_duel(match,dict(action='header',player='a',time=.1,position=(50.,34.,2.)),players,'high pass')
+            self.assertEqual([e['loser'] for e in match.record.aerials],['d'] if jumped else [])
 
 
 class ChallengeRangeTests(TestCase):

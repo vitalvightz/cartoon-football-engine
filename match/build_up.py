@@ -4,11 +4,11 @@ import math
 import passing
 from dataclasses import replace
 from utils import clamp, mean
+from .constants import PLAYING_DISTANCE
 from .state import Chain
 
 BESIDE_BALL=.35        # m behind the ball a carrier waits: a short step from its next touch
 PRESS_GAP=2.           # m goal side of the ball a pressing defender holds (estimate)
-PLAYING_DISTANCE=1.3   # m, as discipline.physical_challenge judges a ball within playing distance
 DUEL_REACH=1.          # s: half the two seconds a ground duel is traced for
 
 

@@ -5,3 +5,4 @@ GOAL_HALF_WIDTH=3.66
 DELIBERATE = .14
 # How much likelier (or less) a pass is to arrive, by kind.
 PASS_DIFFICULTY={'through_ball':-.12,'switch':-.07,'chipped':-.08,'backheel':-.12,'cutback':-.05,'backward':.04,'layoff':.02}
+PLAYING_DISTANCE=1.3   # m, as discipline.physical_challenge judges a ball within playing distance

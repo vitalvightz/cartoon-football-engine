@@ -4,6 +4,7 @@ import defending
 import duels
 import math
 from utils import clamp
+from .constants import PLAYING_DISTANCE
 
 
 class Duelling:
@@ -17,7 +18,7 @@ class Duelling:
         return winner,event
 
     def physical_aerial_duel(self,contact,players,context):
-        """Only record a contested header when another head challenge was physically in reach."""
+        """Record a header as a duel when an opponent also went up for it, or tried to head it, within playing distance."""
         if not contact or contact.get('action')!='header': return
         from physics import body_zones
         winner=contact['player']
@@ -29,12 +30,12 @@ class Duelling:
             player=players.get(k)
             if player is None or self.role(k)=='GK': continue
             control=player.control
-            if not isinstance(control,ball_logic.BodyControl) or control.zone!='head' or not control.ready_at<=at<=control.end_at: continue
+            heading=isinstance(control,ball_logic.BodyControl) and control.zone=='head' and control.ready_at<=at<=control.end_at
+            # A loser is held off the ball by the winner's body, so it often has a jump but no header of its own.
+            if not heading and not player.airborne(at): continue
             head=next(z for z in body_zones(k,player,at) if z.zone=='head')
-            gap=math.dist(head.centre,contact['position'])-head.radius-ball_logic.BALL_RADIUS
-            # One ball diameter of clearance allows a close losing challenge,
-            # without labelling a distant planned header as a duel.
-            if gap<=2*ball_logic.BALL_RADIUS: candidates.append((gap,k))
+            gap=math.dist(head.centre[:2],contact['position'][:2])
+            if gap<=PLAYING_DISTANCE: candidates.append((gap,k))
         if not candidates:
             self.record.counts['uncontested_aerial_deliveries']+=1
             return
