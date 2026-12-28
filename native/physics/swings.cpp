@@ -241,32 +241,43 @@ bool Swings::touch(const Near &n, double share, double dt, Touch &out)
 // Every arm that is knocked already, or about to be, and all it may touch.
 void Swings::look()
 {
+    static const auto own = [] { std::vector<std::array<int, 2>> arms; for (const auto &[m, n] : own_pairs()) if (of_arm(m) || of_arm(n)) arms.push_back({m, n}); return arms; }();
     for (int i = 0; i < press.many; i++) for (Side side : {LEFT, RIGHT}) if (press.players[i].swung[side].given()) knock(i, side);
-    std::vector<Near> all; std::vector<std::array<int, 2>> beside; const auto close = [&](const Rod &x, const Rod &y) { const V3 d = x.centre-y.centre; return dot(d, d) < square(x.span+y.span+.3); };
+    std::vector<double> reach(press.many, 0.);          // of a ball round all of a body, from its place on the turf
     for (int i = 0; i < press.many; i++) {
-        const Player &p = press.players[i]; const Rod *rods = press.now[i].rod; const Post &posts = goal(p.at.x); const bool scores = std::abs(p.at.x-posts.part[0].centre.x) < 1.5 && std::abs(p.at.y-34) < 5.5;
-        const bool fallen = p.dive.given() && p.dive.falls; by[i] = {1/p.mass, 1/p.mass, fallen || off_feet(p, press.time) ? 1/p.mass : 0, 1/(p.mass*p.turn_inertia())};
-        for (Side side : {LEFT, RIGHT}) for (int n = 2; n < 5; n++) {
-            const int bone = bone_of(side, n);
-            if (n == 2) {
-                // First, what the arm as a whole is near.
-                beside.clear(); const V3 middle = rods[bone+1].centre; double wide = 0; for (int k : {0, 1, 2}) wide = std::max(wide, apart(rods[bone+k].centre, middle)+rods[bone+k].span);
-                for (int j : press.near[i]) for (int other = 0; other < BONES; other++) if (!of_arm(other) || i < j) { const Rod &y = press.now[j].rod[other]; const V3 d = middle-y.centre; if (dot(d, d) < square(wide+y.span+.3)) beside.push_back({j, other}); }
-            }
-            for (const auto &[j, other] : beside) if (close(rods[bone], press.now[j].rod[other])) all.push_back({i, bone, j, other});
-            if (scores) for (int k = 0; k < 3; k++) if (close(rods[bone], posts.part[k])) all.push_back({i, bone, -1, BONES+k});
-        }
-        // (An arm its pose alone has deep in its own body is let be, but by one lying or beside others.)
-        if (!press.near[i].empty() || scores || fallen || which[i][LEFT] >= 0 || which[i][RIGHT] >= 0) for (const auto &[m, n] : own_pairs()) if (of_arm(m) || of_arm(n)) if (close(rods[m], rods[n])) all.push_back(of_arm(m) ? Near{i, m, i, n} : Near{i, n, i, m});
+        const Player &p = press.players[i]; const V3 place = raised(p.place(), 0); by[i] = {1/p.mass, 1/p.mass, (p.dive.given() && p.dive.falls) || off_feet(p, press.time) ? 1/p.mass : 0, 1/(p.mass*p.turn_inertia())};
+        if (!press.near[i].empty()) for (const Rod &rod : press.now[i].rod) reach[i] = std::max(reach[i], apart(rod.centre, place)+rod.span);
     }
-    for (const Near &n : all) if (Touch t; touch(n, 1, press.dt, t) && (t.soft.stiffness ? t.soft : t.firm).depth+press.dt*std::max(0., t.hard) > 0) {
+    // All within ``room`` of one arm. Of two arms that both ask, the first has it.
+    const auto beside = [&](int i, Side side, double room, auto asks, auto take) {
+        const Player &p = press.players[i]; const Rod *rods = press.now[i].rod; const int first = bone_of(side, 2); const V3 middle = rods[first+1].centre; double wide = room;
+        const auto close = [&](const Rod &x, const Rod &y) { const V3 d = x.centre-y.centre; return dot(d, d) < square(x.span+y.span+room); };
+        const auto mine = [&](int j, int other) { return !of_arm(other) || !asks(j, side_of(other)) || i < j || (i == j && side < side_of(other)); };
+        for (int k : {0, 1, 2}) wide = std::max(wide, apart(rods[first+k].centre, middle)+rods[first+k].span+room);
+        for (int j : press.near[i]) if (apart(middle, raised(press.players[j].place(), 0)) < wide+reach[j]) for (int other = 0; other < BONES; other++) {
+            // First, what the arm as a whole is near.
+            const Rod &y = press.now[j].rod[other]; const V3 d = middle-y.centre;
+            if (dot(d, d) < square(wide+y.span) && mine(j, other)) for (int k : {0, 1, 2}) if (close(rods[first+k], y)) take(Near{i, first+k, j, other});
+        }
+        if (const Post &posts = goal(p.at.x); std::abs(p.at.x-posts.part[0].centre.x) < 1.5 && std::abs(p.at.y-34) < 5.5)
+            for (int k : {0, 1, 2}) for (int post = 0; post < 3; post++) if (close(rods[first+k], posts.part[post])) take(Near{i, first+k, -1, BONES+post});
+        for (const auto &[m, n] : own) for (const auto &[one, other] : {std::array<int, 2>{m, n}, std::array<int, 2>{n, m}})
+            if (of_arm(one) && side_of(one) == side && close(rods[one], rods[other]) && mine(i, other)) take(Near{i, one, i, other});
+    };
+    // Only of an arm that is on its own body, or all but on something else, is it asked how it moves.
+    const auto still = [&](int i, int side) { return which[i][side] < 0; }; std::vector<Near> may;
+    for (int i = 0; i < press.many; i++) {
+        const Player &p = press.players[i]; const double x = goal(p.at.x).part[0].centre.x;
+        // (An arm its pose alone has deep in its own body is let be, but by one lying or beside others.)
+        if (!press.near[i].empty() || (std::abs(p.at.x-x) < 1.5 && std::abs(p.at.y-34) < 5.5) || (p.dive.given() && p.dive.falls) || !still(i, LEFT) || !still(i, RIGHT))
+            for (Side side : {LEFT, RIGHT}) if (still(i, side)) beside(i, side, .05, still, [&](const Near &n) { Meets meets[5]; if (nearest(part(n.who, n.bone, 1, n.who), part(n.rival, n.other, 1, n.who), n.who == n.rival ? 0 : .05, meets)) may.push_back(n); });
+    }
+    for (const Near &n : may) if (Touch t; touch(n, 1, press.dt, t) && (t.soft.stiffness ? t.soft : t.firm).depth+press.dt*std::max(0., t.hard) > 0) {
         if (t.arm[0] < 0) knock(n.who, side_of(n.bone));
         if (t.arm[1] < 0 && n.rival >= 0 && of_arm(n.other)) knock(n.rival, side_of(n.other));
     }
-    for (Near n : all) {
-        if (arm(n.who, n.bone) < 0) { if (arm(n.rival, n.other) < 0) continue; std::swap(n.who, n.rival); std::swap(n.bone, n.other); }
-        near.push_back(n);
-    }
+    const auto swings = [&](int i, int side) { return which[i][side] >= 0; };
+    for (int i = 0; i < press.many; i++) for (Side side : {LEFT, RIGHT}) if (swings(i, side)) beside(i, side, .3, swings, [&](const Near &n) { Meets meets[5]; if (nearest(part(n.who, n.bone, 1, n.who), part(n.rival, n.other, 1, n.who), .2, meets)) near.push_back(n); });
 }
 
 // Where the joints end, as pushes on them.
