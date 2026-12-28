@@ -44,8 +44,9 @@ PLAYER_SLOTS = (('a', 'Red'), ('b', 'Blue'), ('c', 'Green'))
 
 # What the timed ``action`` / ``stance`` / ... of a player may be. The UI and ``lab.py schema`` read these.
 CHOICES = {
-    'action': ['None', 'Brake', 'Turn', 'Turn on spot', 'Jump', 'Standing tackle', 'Sliding tackle', 'First-touch receive', 'Dribble carry',
+    'action': ['None', 'Brake', 'Turn', 'Turn on spot', 'Jump', 'Standing tackle', 'Sliding tackle', 'Poke tackle', 'Block tackle', 'Recovery lunge', 'Fall / trip', 'First-touch receive', 'Dribble carry',
                'Ground pass', 'Chipped pass', 'Whipped cross', 'Driven shot', 'Finesse shot', 'Goalkeeper save', 'Sudden push'],
+    'action_aim': ['auto', 'ball', 'opponent', 'target', 'facing'],
     'stance': ['normal', 'low_shield', 'braced_wide'],
     'arm_action': ['none', 'bar_nearest', 'hold_nearest', 'shove_nearest'],
     'slide_trail': ['fold', 'along', 'apart'],
@@ -230,6 +231,126 @@ ARCHETYPES = {
             'gk_handling': 90, 'gk_positioning': 91, 'gk_kicking': 86,
         },
     },
+    'Ball-winning destroyer': {
+        'summary': 'Relentless tackler who hunts duels, lunges cleanly and covers ground all match.',
+        'height_cm': 181, 'weight_kg': 80, 'leg_build': 1.04, 'arm_build': 1.03,
+        'running_style': 'tucked', 'fitness': 100, 'sprint_load': 0,
+        'ratings': {
+            'pace': 81, 'acceleration': 83, 'agility': 79, 'balance': 87, 'strength': 89,
+            'stamina': 94, 'jumping_reach': 80, 'shot_power': 79, 'first_touch': 76,
+            'dribbling': 74, 'passing': 76, 'finish': 62, 'technique': 74, 'heading': 79,
+            'defend': 95, 'anticipation': 89, 'decision': 82, 'composure': 78,
+            'bravery': 95, 'aggression': 96,
+        },
+    },
+    'Aggressive stopper': {
+        'summary': 'Front-foot centre-back who steps out early for hard blocks, slides and headers.',
+        'height_cm': 189, 'weight_kg': 89, 'leg_build': 1.06, 'arm_build': 1.06,
+        'running_style': 'powerful', 'fitness': 100, 'sprint_load': 0,
+        'ratings': {
+            'pace': 77, 'acceleration': 76, 'agility': 68, 'balance': 85, 'strength': 93,
+            'stamina': 80, 'jumping_reach': 90, 'shot_power': 80, 'first_touch': 70,
+            'dribbling': 62, 'passing': 72, 'finish': 58, 'technique': 68, 'heading': 91,
+            'defend': 93, 'anticipation': 86, 'decision': 80, 'composure': 79,
+            'bravery': 94, 'aggression': 92,
+        },
+    },
+    'Sweeper defender': {
+        'summary': 'Composed recovery centre-back with elite reading, sprint speed and calm passing.',
+        'height_cm': 186, 'weight_kg': 80, 'leg_build': 1.00, 'arm_build': 0.99,
+        'running_style': 'textbook', 'fitness': 100, 'sprint_load': 0,
+        'ratings': {
+            'pace': 88, 'acceleration': 84, 'agility': 79, 'balance': 82, 'strength': 81,
+            'stamina': 84, 'jumping_reach': 84, 'shot_power': 76, 'first_touch': 82,
+            'dribbling': 76, 'passing': 85, 'finish': 60, 'technique': 82, 'heading': 83,
+            'defend': 91, 'anticipation': 95, 'decision': 90, 'composure': 91,
+            'bravery': 82, 'aggression': 72,
+        },
+    },
+    'Inverted winger': {
+        'summary': 'Sharp inside-cutting attacker with burst acceleration, close dribbling and curl.',
+        'height_cm': 175, 'weight_kg': 70, 'leg_build': 0.98, 'arm_build': 0.96,
+        'running_style': 'quick_stepper', 'fitness': 100, 'sprint_load': 0,
+        'ratings': {
+            'pace': 92, 'acceleration': 95, 'agility': 94, 'balance': 89, 'strength': 60,
+            'stamina': 82, 'jumping_reach': 70, 'shot_power': 83, 'first_touch': 90,
+            'dribbling': 94, 'passing': 84, 'finish': 87, 'technique': 91, 'heading': 62,
+            'defend': 48, 'anticipation': 84, 'decision': 82, 'composure': 85,
+            'bravery': 70, 'aggression': 66,
+        },
+    },
+    'Box-to-box engine': {
+        'summary': 'Athletic two-way midfielder built for sustained sprints, duels and late runs.',
+        'height_cm': 182, 'weight_kg': 77, 'leg_build': 1.02, 'arm_build': 1.00,
+        'running_style': 'pumping_arms', 'fitness': 100, 'sprint_load': 0,
+        'ratings': {
+            'pace': 84, 'acceleration': 84, 'agility': 82, 'balance': 84, 'strength': 81,
+            'stamina': 96, 'jumping_reach': 80, 'shot_power': 83, 'first_touch': 82,
+            'dribbling': 81, 'passing': 83, 'finish': 76, 'technique': 82, 'heading': 76,
+            'defend': 82, 'anticipation': 84, 'decision': 84, 'composure': 83,
+            'bravery': 86, 'aggression': 82,
+        },
+    },
+    'Deep playmaker': {
+        'summary': 'Press-resistant controller with elite touch, passing weight and composure.',
+        'height_cm': 176, 'weight_kg': 70, 'leg_build': 0.96, 'arm_build': 0.96,
+        'running_style': 'loose_elbows', 'fitness': 100, 'sprint_load': 0,
+        'ratings': {
+            'pace': 68, 'acceleration': 72, 'agility': 84, 'balance': 86, 'strength': 64,
+            'stamina': 84, 'jumping_reach': 66, 'shot_power': 79, 'first_touch': 95,
+            'dribbling': 88, 'passing': 98, 'finish': 72, 'technique': 96, 'heading': 64,
+            'defend': 72, 'anticipation': 94, 'decision': 96, 'composure': 96,
+            'bravery': 74, 'aggression': 62,
+        },
+    },
+    'Poacher / striker': {
+        'summary': 'Explosive penalty-box finisher with razor anticipation and calm strikes.',
+        'height_cm': 181, 'weight_kg': 76, 'leg_build': 1.01, 'arm_build': 0.99,
+        'running_style': 'Automatic', 'fitness': 100, 'sprint_load': 0,
+        'ratings': {
+            'pace': 86, 'acceleration': 91, 'agility': 86, 'balance': 84, 'strength': 75,
+            'stamina': 76, 'jumping_reach': 82, 'shot_power': 88, 'first_touch': 87,
+            'dribbling': 83, 'passing': 72, 'finish': 96, 'technique': 85, 'heading': 84,
+            'defend': 42, 'anticipation': 95, 'decision': 88, 'composure': 93,
+            'bravery': 84, 'aggression': 78,
+        },
+    },
+    'Target man': {
+        'summary': 'Physical hold-up striker who pins defenders, shields smoothly and attacks crosses.',
+        'height_cm': 193, 'weight_kg': 92, 'leg_build': 1.08, 'arm_build': 1.07,
+        'running_style': 'powerful', 'fitness': 100, 'sprint_load': 0,
+        'ratings': {
+            'pace': 74, 'acceleration': 73, 'agility': 64, 'balance': 90, 'strength': 96,
+            'stamina': 78, 'jumping_reach': 92, 'shot_power': 91, 'first_touch': 84,
+            'dribbling': 72, 'passing': 76, 'finish': 86, 'technique': 79, 'heading': 95,
+            'defend': 52, 'anticipation': 84, 'decision': 80, 'composure': 85,
+            'bravery': 93, 'aggression': 88,
+        },
+    },
+    'Overlapping fullback': {
+        'summary': 'High-energy touchline runner combining recovery pace, stamina and clean tackling.',
+        'height_cm': 178, 'weight_kg': 73, 'leg_build': 1.00, 'arm_build': 0.98,
+        'running_style': 'pumping_arms', 'fitness': 100, 'sprint_load': 0,
+        'ratings': {
+            'pace': 92, 'acceleration': 91, 'agility': 85, 'balance': 80, 'strength': 72,
+            'stamina': 95, 'jumping_reach': 74, 'shot_power': 76, 'first_touch': 79,
+            'dribbling': 82, 'passing': 82, 'finish': 64, 'technique': 80, 'heading': 70,
+            'defend': 84, 'anticipation': 83, 'decision': 80, 'composure': 78,
+            'bravery': 84, 'aggression': 80,
+        },
+    },
+    'Youth prospect': {
+        'summary': 'Lighter, developing academy player — useful for maturity & strength comparisons.',
+        'height_cm': 174, 'weight_kg': 64, 'leg_build': 0.92, 'arm_build': 0.91,
+        'running_style': 'quick_stepper', 'fitness': 100, 'sprint_load': 0,
+        'ratings': {
+            'pace': 82, 'acceleration': 84, 'agility': 85, 'balance': 62, 'strength': 50,
+            'stamina': 72, 'jumping_reach': 64, 'shot_power': 66, 'first_touch': 76,
+            'dribbling': 80, 'passing': 74, 'finish': 68, 'technique': 76, 'heading': 58,
+            'defend': 56, 'anticipation': 68, 'decision': 64, 'composure': 60,
+            'bravery': 62, 'aggression': 58,
+        },
+    },
 }
 
 
@@ -267,6 +388,7 @@ def default_player_config(slot: str = 'a') -> dict:
         'action': 'None',         # None, Brake, Turn, Turn on spot, Jump, ...
         'action_time': 0.6,
         'action_x': None,         # Optional spatial trigger X coordinate (m) for Brake / Turn
+        'action_aim': 'auto',     # auto, ball, opponent, target, facing
         'turn_deg': 90.0,
         'slide_trail': 'fold',    # fold, along, apart
         'slide_drive': 0.5,
@@ -866,6 +988,28 @@ def _inspect_scn_initial(preset_id: str) -> dict:
             pcfg['ratings']['anticipation'] = max(1, min(99, round(float(p.reading * 99.0))))
         if p.judgement is not None:
             pcfg['ratings']['decision'] = max(1, min(99, round(float(p.judgement * 99.0))))
+        # Infer the preset's native action so editing height/direction/placement keeps the action firing.
+        inferred_action = None
+        if p.dive is not None and getattr(p.dive, 'ground_decel', 0):
+            inferred_action = 'Sliding tackle'
+            pcfg['action_time'] = round(max(0.0, float(getattr(p.dive, 'launch', 0.0))), 2)
+            pcfg['slide_trail'] = getattr(p.dive, 'trail', 'fold') or 'fold'
+            pcfg['action_aim'] = 'target' if ball_parked else 'auto'
+        elif p.control is not None and getattr(p.control, 'action', None) == 'tackle_contact':
+            inferred_action = 'Standing tackle'
+            pcfg['action_time'] = 0.0
+            pcfg['action_aim'] = 'target' if ball_parked else 'auto'
+        elif k == 'a' and any(preset_id.startswith(pref) for pref in ('slide_', 'sprint_', 'hop_', 'av_')):
+            inferred_action = 'Sliding tackle'
+            pcfg['action_time'] = 0.0
+            pcfg['slide_trail'] = 'apart' if 'scissors' in preset_id else 'fold'
+            pcfg['slide_drive'] = 1.0 if 'scissors' in preset_id else 0.5
+            pcfg['action_aim'] = 'target' if ball_parked else 'auto'
+        elif p.jump is not None:
+            inferred_action = 'Jump'
+            pcfg['action_time'] = round(max(0.0, float(getattr(p.jump, 'launch', 0.0))), 2)
+        if inferred_action:
+            pcfg['action'] = inferred_action
     # Preserve explicit SCN preset rating arguments (e.g. lone_touch_40/70/95, lone_header_0..5)
     if preset_id.startswith('lone_touch_'):
         try:
@@ -1147,21 +1291,80 @@ def _step_unified_clock(
                 action_meta[k]['trigger_time_s'] = t
                 players = {**players, k: p}
                 triggered.add(k)
-            elif act in ('Standing tackle', 'Sliding tackle') and cfg.get('ball_enabled', True):
-                tech = 'sliding' if act == 'Sliding tackle' else 'standing'
-                dx, dy = ball.position[0] - p.position[0], ball.position[1] - p.position[1]
-                dlen = math.hypot(dx, dy) or 1.0
-                dir_u = (dx / dlen, dy / dlen)
-                qual = max(0.15, min(0.99, prof['defend'] / 99.0))
+            elif act in ('Standing tackle', 'Sliding tackle', 'Poke tackle', 'Block tackle', 'Recovery lunge'):
+                tech_map = {
+                    'Standing tackle': 'standing',
+                    'Sliding tackle': 'sliding',
+                    'Poke tackle': 'poke',
+                    'Block tackle': 'block',
+                    'Recovery lunge': 'recovery',
+                }
+                tech = tech_map[act]
+                px, py = p.position[0], p.position[1]
+                aim_mode = pcfg.get('action_aim', 'auto')
                 others = {ok: op for ok, op in players.items() if ok != k}
+                ball_on = bool(cfg.get('ball_enabled', True))
+                b_dx, b_dy = ball.position[0] - px, ball.position[1] - py
+                b_dist = math.hypot(b_dx, b_dy)
+                t_dx, t_dy = p.active.target[0] - px, p.active.target[1] - py
+                t_dist = math.hypot(t_dx, t_dy)
+
+                def _nearest_opp():
+                    if not others:
+                        return None
+                    return min(others.values(), key=lambda op: math.hypot(op.position[0] - px, op.position[1] - py))
+
+                dx = dy = 0.0
+                if aim_mode == 'ball' and ball_on and b_dist > 0.05:
+                    dx, dy = b_dx, b_dy
+                elif aim_mode == 'opponent' and others:
+                    op = _nearest_opp()
+                    dx, dy = op.position[0] - px, op.position[1] - py
+                elif aim_mode == 'target' and t_dist > 0.05:
+                    dx, dy = t_dx, t_dy
+                elif aim_mode == 'facing':
+                    dx, dy = math.cos(p.facing), math.sin(p.facing)
+                else:
+                    # Auto: ball if enabled and near; else target; else nearest opponent; else facing.
+                    if ball_on and b_dist <= 12.0 and b_dist > 0.05:
+                        dx, dy = b_dx, b_dy
+                    elif t_dist > 0.35:
+                        dx, dy = t_dx, t_dy
+                    elif others:
+                        op = _nearest_opp()
+                        dx, dy = op.position[0] - px, op.position[1] - py
+                    else:
+                        dx, dy = math.cos(p.facing), math.sin(p.facing)
+
+                dlen = math.hypot(dx, dy)
+                if dlen < 0.05:
+                    dir_u = (math.cos(p.facing), math.sin(p.facing))
+                else:
+                    dir_u = (dx / dlen, dy / dlen)
+
+                # When ball is disabled or tackle aims away from ball, place a local target ball strictly for planning the real tackle biomechanics.
+                use_real_ball = ball_on and (aim_mode == 'ball' or (aim_mode == 'auto' and b_dist <= 12.0))
+                if use_real_ball:
+                    tackle_ball = ball
+                else:
+                    reach = 1.15 if tech == 'sliding' else (0.95 if tech in ('poke', 'recovery') else 0.75)
+                    tackle_ball = BallState((px + dir_u[0] * reach, py + dir_u[1] * reach, BALL_RADIUS), (0.0, 0.0, 0.0))
+
+                qual = max(0.15, min(0.99, prof['defend'] / 99.0))
                 p_planned = pc.plan_ground_touch(
-                    ball, p, k, dir_u, action='tackle_contact', quality=qual, delay=0.02,
+                    tackle_ball, p, k, dir_u, action='tackle_contact', quality=qual, delay=0.02,
                     limits=lim, time_origin=0.0, surface=surface, technique=tech,
                     trail=pcfg.get('slide_trail', 'fold'),
                     drive=float(pcfg.get('slide_drive', 0.5)),
                     others=others,
                 )
+                action_meta[k]['trigger_time_s'] = t
                 players = {**players, k: p_planned}
+                triggered.add(k)
+            elif act == 'Fall / trip':
+                ang = math.radians(float(pcfg.get('push_dir_deg', 0.0))) + p.facing
+                action_meta[k]['trigger_time_s'] = t
+                players = {**players, k: p._fall((math.cos(ang), math.sin(ang)), t)}
                 triggered.add(k)
             elif act == 'First-touch receive' and cfg.get('ball_enabled', True):
                 spread = touch_spread(prof['first_touch'], prof['composure'])
