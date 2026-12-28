@@ -401,9 +401,12 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
         Scene c = moment(m, n, s.me, takes, who, {x, y}, takes);       // whoever has it then has it by this very choice: a mate has only just got it, and he himself kept it because he meant to. Losing it on the way is counted apart
         c.safe = false; c.vx[who] = vx; c.vy[who] = vy; b.imagine(c, taste); return b.worth()*std::exp(-later*takes);
     };
+    auto keeps = [&](float t) {                              // the chance nobody has it off him while he stands on it, or gets himself round, for so long
+        float worst = 0; for (int i = SIDE; i < ALL; i++) worst = std::max(worst, likely(t-NOTICE-soon(a.s.x[i], a.s.y[i], a.s.vx[i], a.s.vy[i], bx, by, ORDINARY.top, ORDINARY.accel))); return 1-TACKLED*worst;
+    };
     int ways[Moment::CARRY];
     for (int w = 0; w < Moment::CARRY; w++) if (a.on[w] && chance[w] > .08f) {
-        int j = w/Moment::EACH; ways[k] = w; add(a.loft[w] > 0 ? Kind::cross : Kind::pass, j, a.tx[w], a.ty[w], chance[w], chance[w]*then(a.there[w], j, a.tx[w], a.ty[w], a.s.vx[j]*.5f, a.s.vy[j]*.5f)-(1-chance[w])*harm[w], a.there[w]);
+        int j = w/Moment::EACH; const float turn = a.round_to(a.tx[w], a.ty[w]), free = turn > 0 ? keeps(turn) : 1; ways[k] = w; add(a.loft[w] > 0 ? Kind::cross : Kind::pass, j, a.tx[w], a.ty[w], free*chance[w], free*(chance[w]*then(a.there[w], j, a.tx[w], a.ty[w], a.s.vx[j]*.5f, a.s.vy[j]*.5f)-(1-chance[w])*harm[w])-(1-free)*harm[Moment::HERE], a.there[w]);
     }
     if (!still) {
         for (int w = 0; w < 16; w++) {                      // run with it
@@ -419,11 +422,10 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
         }
     }
     float aim, score = shot(a.s, bx, by, r.finishing, hurry, &aim);
-    if (score > .015f && !(still && bx < 70)) add(Kind::shoot, NOBODY, LONG, aim, score, score-(1-score)*taste.loss*.006f);
+    if (score > .015f && !(still && bx < 70)) { const float turn = a.round_to(LONG, aim), free = turn > 0 ? keeps(turn) : 1; add(Kind::shoot, NOBODY, LONG, aim, free*score, free*(score-(1-score)*taste.loss*.006f)-(1-free)*harm[Moment::HERE]); }
     if (!still && k) {                                      // or wait: what it is worth is the best he could do next, better or worse by how things will have changed
-        float best = -1, worst = 0; for (int i = 0; i < k; i++) best = std::max(best, o[i].gain);
-        for (int i = SIDE; i < ALL; i++) worst = std::max(worst, likely(.7f-NOTICE-soon(a.s.x[i], a.s.y[i], a.s.vx[i], a.s.vy[i], bx, by, ORDINARY.top, ORDINARY.accel)));
-        const float free = 1-TACKLED*worst;
+        float best = -1; for (int i = 0; i < k; i++) best = std::max(best, o[i].gain);
+        const float free = keeps(.7f);
         float v = (best+then(.7f, s.me, bx, by, 0, 0)*std::exp(later*.7f)-a.worth())*std::exp(-later*.7f); add(Kind::carry, s.me, bx, by, free, free*v-(1-free)*harm[Moment::HERE], .7f);
     }
     if (!k) add(Kind::cross, NOBODY, clamp(bx+40, 0, 100), by < MIDDLE ? 6 : 62, 0, 0);       // nothing on: get rid of it

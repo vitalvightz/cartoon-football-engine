@@ -101,7 +101,7 @@ void World::kick(int i) {
     bool set = in_hands == i || taker == i; if (now < ready_at || now-minds[i].chosen_at < BACKSWING) return;
     if (std::hypot(ball.x-m.x, ball.y-m.y) > (set ? 1.5 : LEG+.15) || ball.z > .9 && in_hands != i) return;
     const Attributes& a = who(i); bool away = i >= SIDE; double tx = away ? LONG-o.x : o.x, ty = away ? WIDE-o.y : o.y, dx = tx-ball.x, dy = ty-ball.y, d = std::max(1., std::hypot(dx, dy)), dir = std::atan2(dy, dx);
-    if (angle(dir, m.facing) > 1.3) return;                                                     // turn first
+    if (angle(dir, m.facing) > 1.3 || !set && gets_round(m.vx, m.vy, std::cos(dir), std::sin(dir)) > .05) return;     // turn first, and stop going the other way
     double crowd = 0; for (int j = (1-i/SIDE)*SIDE, end = j+SIDE; j < end; j++) crowd = std::max(crowd, 1-std::hypot(men[j].x-m.x, men[j].y-m.y)/4);
     if (set) crowd = 0; double stress = crowd*(1-.5*a.composure), poor = 1-a.passing, up = 0, v;
     if (o.kind == Kind::pass) {                                                                 // spread as match/bounded.py route_value
@@ -321,7 +321,8 @@ void pitch_read(const void* p, const int* from, Frame* f, Thought* t, Event* e) 
 // For replay.py: a real attack to play back, and a real pass struck at once.
 void pitch_track(void* p, const float* t, int rows, const double* v) { World& w = *(World*)p; w.track = t; w.rows = rows; w.follow(); w.already_moving(v); }
 void pitch_strike(void* p, int who, int to, double x, double y, bool air, const double* v) {
-    World& w = *(World*)p; w.already_moving(v); w.men[who].facing = std::atan2(y-w.men[who].y, x-w.men[who].x); Mind& m = w.minds[who];
+    World& w = *(World*)p; w.already_moving(v); Man& h = w.men[who]; h.facing = std::atan2(y-h.y, x-h.x); Mind& m = w.minds[who];
+    double wrong = std::min(0., h.vx*std::cos(h.facing)+h.vy*std::sin(h.facing)); h.vx -= wrong*std::cos(h.facing); h.vy -= wrong*std::sin(h.facing);      // he did strike it, so by then he had stopped going the other way
     m.doing.kind = air ? Kind::cross : Kind::pass; m.doing.who = to; m.doing.x = x; m.doing.y = y; m.chosen_at = -9; w.ready_at = 0; w.kick(who);
 }
 void pitch_free(void* p) { delete (World*)p; }

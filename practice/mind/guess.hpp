@@ -29,6 +29,11 @@ inline float soon(float x, float y, float vx, float vy, float tx, float ty, floa
     return std::sqrt(2*d/accel + d*d/(top*top));
 }
 
+// His own body. A man can't strike a ball while he is still going the other way: over the last .2 s before 3,239 real passes .081 were, .024 at more than 1 m/s, and those came off .66 of the time, not .91. First he has to
+// stop, ball and all, and real men lose that speed at TURNS_WITH_IT (211 who were going the wrong way a second before; the quickest tenth 4.8). So how soon he can play it depends on which way it is to go: (ux, uy).
+constexpr float TURNS_WITH_IT = 3.2f;       // m/s^2
+inline float gets_round(float vx, float vy, float ux, float uy) { float wrong = -(vx*ux+vy*uy); return wrong > 0 ? wrong/TURNS_WITH_IT : 0; }
+
 // A ball along the ground as he expects it to slow down. A good reader has it about right (.8 m/s^2 of grass, and the air);
 // a poor one thinks it will keep going.
 constexpr float AIR = .011f;         // 1/m: how much of its speed the air takes off a ball for each metre and each m/s, rolling or flying. People have the fall of a ball and its slowing from long practice

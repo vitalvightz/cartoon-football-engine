@@ -1,6 +1,6 @@
 # In what order do we build the brain?
 
-**Agreed by the user on 28 December 2026. Working on step 1.** Numbers are the pieces in `PLAYER_INTELLIGENCE_MAP.md`: the 12 layers and all 67 pieces stay as they are; only the order of work is new.
+**Agreed by the user on 28 December 2026. Steps 1 and 2 are approved and merged; working on step 3.** Numbers are the pieces in `PLAYER_INTELLIGENCE_MAP.md`: the 12 layers and all 67 pieces stay as they are; only the order of work is new.
 
 The user's conditions:
 - What real people can do comes before what the game does today. Differences are written down in `PRACTICE_VS_ENGINE.md`, so the two can be brought together later.
@@ -9,6 +9,7 @@ The user's conditions:
 - Cost is added up over all steps, not only step by step: "What it costs so far", below.
 - The 56 tests that already fail are kept apart: `KNOWN_TEST_FAILURES.md`.
 - Every step is tested on one player, in small scenes and with whole teams. Reuse tests and code first.
+- **Each step is judged first by what it is meant to build** (user, 28 December). Whole-team numbers inform the work; they don't dictate it early. What another step owns is written down there and doesn't block.
 - **The order can change again** when a test shows that one piece needs another.
 
 ## The short answer
@@ -114,7 +115,7 @@ Whole-team tests keep everyone at 75, so a rating can't hide a fault in the thin
 
 1. What should happen in real football is written down **before** we measure.
 2. Its own small scenes pass, and its ratings do their one job.
-3. Same seeds: layer 2 gets no worse, and no more than 10% slower.
+3. Same seeds, whole teams: looked at and written down, against the step they belong to. No more than 10% slower.
 4. What is left is written down by piece. After about 40 minutes stuck on one thing, we stop and talk.
 5. The user says yes to the next step.
 
@@ -144,7 +145,7 @@ Thoughts are counted over 40 minutes of play or more, because a count from 75 se
 | **The ball comes on faster with a man in front** within 5 m | 3.6 to 4.6 km/h, real 1.3 | Step 4 (8.4, 9.2) |
 | All six defending checks fail | as before step 1 | Step 5 |
 
-## Step 2: built, waits for the user's yes
+## Step 2: approved and merged (#84)
 
 **The balls in the air were not the fault. Judging risk was.** So the smallest part of 8.1 was brought forward, with the user's yes. Long passes were never aimed at; their share fell by itself, .50 to .20 (real .13).
 
@@ -180,7 +181,21 @@ So he attacks more like a real player and **defends worse than after step 1**. T
 
 **Tried and dropped:** a ball that drops short counted from both sides (no better); everyone under a high ball sharing it (real matches say no); fearing each opponent's doubt separately (looked hurried .39 of the time, real .24).
 
-**Still open, by piece.** None is chased here:
+**Handed to step 4 (defending: 8.4 with 3.1), by the user on 28 December.** Not a blocker for step 3:
+
+| What | Real | Step 1 | Step 2 |
+|---|---|---|---|
+| Defenders goal side, ball 20-45 m out | 5.5 | 4.4 | 3.8 |
+| Somebody in front of him within 5 m, ball 15-35 m out | .57 | .25 | .33, better |
+| Ball comes on with a man in front, km/h | 1.3 | 4.6 | 9.2 |
+| Nearest defender to the ball, m | 5.7 | 7.4 | 8.1 |
+| Beaten / tackles won | 13 / 26 | 28 / 26 | 49 / 38 |
+| How sure he is of a tackle, beside winning it | | .62 / .32 | .46 / .33 |
+| Three nearest close in within 2 s of losing it, m | 3.3 to 4.4 | | 1.7 |
+
+All six defending checks fail.
+
+**Still open, by piece.**
 
 | What | Numbers | Belongs to |
 |---|---|---|

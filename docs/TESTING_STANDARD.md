@@ -613,6 +613,23 @@ In whole matches a side of 95 for anticipation still has no sure advantage over 
 
 Balls in the air, switches of side and crosses are **watched, not aimed at**: they may go up, and by how much is for the football to say.
 
+### Choosing for himself (practice pitch, step 3)
+
+Written before the change, 28 December 2026. Seven real Bundesliga matches (Bassek 2025); men's professionals, compared with ours at 75. Fitted on four, checked on the three kept aside. **The user's rule: step 3 is judged by choosing. Whole-team numbers inform it, they don't decide it.** Agreeing with a real player is a check, never something to fit: his choice isn't always the best one.
+
+**His own body.** Real players hardly ever strike a ball while still going the other way, and when they do it comes off .66 of the time, not .91. Getting turned with the ball costs them 3.2 m/s of speed a second (211 cases over 1 s; the quickest tenth 4.8). Ours can on our pitch, and don't know they shouldn't be able to.
+
+| id | What | Real | Before | Expected | Limit |
+|---|---|---|---|---|---|
+| C1 | Passes struck while going over 1 m/s the wrong way | .024 (3,239; .015 to .042 by match) | .29 (369) | .02 | under .05 |
+| C2 | Passes over 90 degrees from how he was moving a second before | .25 | .49 | nearer, about .35 | under .40 |
+| C3 | In the spot of a real passer, seeing everyone: the mate he played it to is our man's first pick / in his first three, kept aside | Published models .46 / .79 knowing how he is turned, about .26 / .59 not (Arbues-Sanguesa 2021, 10.1080/02640414.2021.1959176) | .19 / .60; always taking the nearest .25 / .65 | .28 / .68 | better than the nearest |
+| C4 | Running over 2.5 m/s the wrong way: s until he strikes it | .6 to .8 (from 3.2 m/s of speed a second) | .4 | .6 | .4 to 1 |
+| C5 | R1, R2, R4, R12 and E1 to E5, which rest on the same sums | | pass | the same | still pass |
+| C6 | Is what a moment is worth still so 5 s later? Slope, 8,206 real moments | 1 is honest | .79 (aside .77) | the same | no less than .70 |
+
+**Watched, not aimed at:** how often his best is a high ball in those real spots (.42 to .47, real men .11), and passing against keeping it (told apart .56, no idea is .50).
+
 ## Results (2026-12-23)
 
 "Match" is the movement matches use. "Connected" is the foot-driven body

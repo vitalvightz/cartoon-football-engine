@@ -165,6 +165,24 @@ class TriesThingsOutCleanly(unittest.TestCase):
         for who in range(22):
             if who!=6: self.assertTrue(puts_back(scene,6,who,C.c_float(60),C.c_float(20)),who)
 
+class HasABody(unittest.TestCase):
+    """Real football: 3,239 real passes (docs/TESTING_STANDARD.md, C1 to C4)."""
+    def test_he_stops_going_the_wrong_way_before_he_strikes_it(self):
+        wrong=[]
+        for s in range(4):
+            F,_,E,_=lab.play(lab.side(level=75,formation='4-3-3'),lab.side(level=75,formation='4-3-3'),75,9200+s)
+            for e in E:
+                i=int(e.t*10+1e-3); w=e.who
+                if e.what!=1 or e.kind not in (2,3) or i<2 or w%11==0 or F[i].holder!=w or F[i-2].holder!=w: continue
+                x,y=e.tx-e.x,e.ty-e.y; wrong.append(((F[i].x[w]-F[i-2].x[w])*x+(F[i].y[w]-F[i-2].y[w])*y)*5/math.hypot(x,y)<-1)
+        self.assertGreater(len(wrong),20); self.assertLess(sum(wrong)/len(wrong),.08)      # real .024, .015 to .042 by match; .29 before he had one
+    def test_and_knows_it(self):
+        """The same mate behind him, the same man closing in: harder to find when he is running away from that mate."""
+        def back(vx):
+            men=[(5,34,0,0),(50,34,vx,0),(36,34,0,0)]+[(20,6+7*k,0,0) for k in range(8)]+[(100,34,0,0),(55,38,-3,-2)]+[(85,8*k,0,0) for k in range(9)]; o=(C.c_float*264)()
+            L=lab.lib(); L.moment_ways.argtypes=[C.c_void_p,C.c_int,C.c_float,C.c_float,C.c_float,C.c_void_p]; L.moment_ways((C.c_float*88)(*[v for m in men for v in m]),1,50,34,.75,o); return o[8*6+3]
+        self.assertGreater(back(0),back(5)+.02); self.assertAlmostEqual(back(0),back(-3),delta=.02)
+
 class PlaysRealFootballBack(unittest.TestCase):
     """Software: the tool in replay.py does what it says, on a made-up moment."""
     def test_a_pass_is_struck_and_an_attack_followed(self):

@@ -85,16 +85,17 @@ static inline float pace(float d) { return std::min(13.2f, 6.7f+.31f*d); }
 // How far a pass that long strays, m, as match/bounded.py has it.
 static inline float strays(float d, bool air, float passing, float hurry) { return d*(air ? .025f+.10f*(1-passing)+.06f*hurry : .008f+.035f*(1-passing)+.012f*hurry); }
 
+float Moment::round_to(float x, float y) const { if (s.holder < 0 || s.safe) return 0; float dx = x-s.ball_x, dy = y-s.ball_y, d = std::sqrt(dx*dx+dy*dy)+.1f; return gets_round(s.vx[s.holder], s.vy[s.holder], dx/d, dy/d); }
 void Moment::ways_to(int j, Undo* undo) {
     if (undo) { for (float* a : {tx, ty, takes, comes, there, his, long_, loft, out}) undo->keep(a+j*EACH, EACH); for (int q = 0; q < STEPS; q++) for (float* a : {px[q], py[q], when[q]}) undo->keep(a+j*2, 2); undo->keep(gets[j]+GROUND, WAYS-GROUND); }
     float bx = s.ball_x, by = s.ball_y; bool can = onside[j] = s.x[j] <= line; can = can && j != s.holder && s.x[j] > -50;
     for (int k = 0; k < EACH; k++) {
-        int w = j*EACH+k; bool air = k > 1; float d = far(bx, by, s.x[j], s.y[j]), t = .3f+d/pace(d);
+        int w = j*EACH+k; bool air = k > 1; float d = far(bx, by, s.x[j], s.y[j]); const float first = round_to(s.x[j], s.y[j]), t = .3f+first+d/pace(d);
         tx[w] = clamp(s.x[j]+s.vx[j]*t*.7f+(k&1)*8, 1, 104); ty[w] = clamp(s.y[j]+s.vy[j]*t*.7f, 1, 67); d = far(bx, by, tx[w], ty[w]);
         on[w] = can && d > 3 && !(air && d < 16); float speed = air ? 17.f : pace(d);
-        takes[w] = .15f+d/speed+(air ? .5f : 0); float his_t = soon(s.x[j], s.y[j], s.vx[j], s.vy[j], tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
+        takes[w] = .15f+first+d/speed+(air ? .5f : 0); float his_t = soon(s.x[j], s.y[j], s.vx[j], s.vy[j], tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
         comes[w] = his_t; there[w] = std::max(takes[w], his_t); long_[w] = d; loft[w] = air; const float off = strays(d, air, passing, 0), o = air ? out_by(takes[w], off*off) : std::sqrt(UNSURE*UNSURE+off*off/(RUNS*RUNS)); out[w] = o*o; his[w] = air ? likely(takes[w]-his_t, o) : 1;     // along the ground a mate who is late, or a pass that strays, loses nothing by itself: the ball runs on and he picks it up, unless somebody else is there
-        if (!air) for (int q = 0; q < STEPS; q++) { float f = float(q+1)/(STEPS+1); px[q][j*2+k] = bx+(tx[w]-bx)*f; py[q][j*2+k] = by+(ty[w]-by)*f; when[q][j*2+k] = .15f+f*d/speed; }
+        if (!air) for (int q = 0; q < STEPS; q++) { float f = float(q+1)/(STEPS+1); px[q][j*2+k] = bx+(tx[w]-bx)*f; py[q][j*2+k] = by+(ty[w]-by)*f; when[q][j*2+k] = .15f+first+f*d/speed; }
     }
     float x = s.x[j], y = s.y[j], vx = s.vx[j], vy = s.vy[j], no = can && j ? 0 : 20, *g = gets[j];
     for (int w = GROUND; w < WAYS; w++) g[w] = no+soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
@@ -140,7 +141,7 @@ void Moment::imagine(const Scene& scene, const Taste& t, float skill) {
     s = scene; taste = t; passing = skill; for (int i = 0; i < ALL; i++) since[i] = i < SIDE ? s.since : 0; float bx = s.ball_x, by = s.ball_y;
     for (int w = GROUND; w < WAYS; w++) {
         int k = w-GROUND; tx[w] = 5.8f+11.67f*(k/5); ty[w] = 6.8f+13.6f*(k%5); on[w] = k < 45 && s.holder >= 0; if (k >= 45) tx[w] = bx, ty[w] = by;
-        long_[w] = loft[w] = 0; float d = far(bx, by, tx[w], ty[w]); takes[w] = .3f+d/pace(d);
+        long_[w] = loft[w] = 0; float d = far(bx, by, tx[w], ty[w]); takes[w] = .3f+round_to(tx[w], ty[w])+d/pace(d);
     }
     line = offside_line(s); for (int j = 0; j < SIDE; j++) ways_to(j, nullptr);
     first_there(nullptr);
