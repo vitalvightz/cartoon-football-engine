@@ -194,7 +194,7 @@ int movement_advance_many(const Player &p, double start, const double *times, in
     for (int i = 0; i < many; i++) {
         const int whole = std::max(0, int(std::ceil(times[i]/dt)-first-1));
         const int trouble = after(p, out[i], [&](Player &q) {
-            if (!runs) return advance(q, start, times[i], limits);
+            if (!runs || (p.rises() && times[i]-start <= TICK)) return advance(q, start, times[i], limits);
             for (; ticks < whole; ticks++) if (const double to = std::max(start, (first+ticks+1)*dt); to > at) { move(on, at, to, limits); at = to; }
             q = on;
             if (times[i] > at) move(q, at, times[i], limits);

@@ -41,9 +41,9 @@ double leg_gives(const Moment &m, Side side, V2 way, double load, double grip, d
     const V3 hip = m.hip(side, drop);
     const Limb leg = solve_leg(hip, gait_foot(m, side, NONE, drop).at, ANKLE*m.height+BOOT_SOLE, THIGH*m.height, SHIN*m.height, m.forward, side, m.forward, m.pelvis.y);
     const double along = dot(way, m.forward), across = dot(way, m.left);
-    // Slowing the body, its muscles are stretched as they pull. (Pushing square across its way does not slow it: rounding is not to
-    // decide that.)
-    const double holds = strength*(dot(way, m.velocity) < -1e-9*m.speed ? STRETCHED : 1.)/GRAVITY;
+    // The ground pushes opposite to way. Apply the eccentric allowance when that force opposes motion.
+    // A perpendicular push does not brake, even when the dot product rounds away from zero.
+    const double holds = strength*(dot(way, m.velocity) > 1e-9*m.speed ? STRETCHED : 1.)/GRAVITY;
     // Of each joint: how far short of the centre of mass it is, its height, and the turning it takes per metre.
     const V3 joints[3] = {hip, leg.joint, leg.end};
     double beside[3], turning[3];
