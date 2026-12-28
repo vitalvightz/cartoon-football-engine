@@ -1,13 +1,18 @@
 """Slides and standing challenges."""
+import ctypes
 import math
 from ball import (
-    BALL_RADIUS, DEFAULT_SURFACE, FootControl, LimbSweep, PHYSICS_DT, ROLLING_SHARE, air_drag, forecast_ball, room, swept_contact)
+    BALL_RADIUS, DEFAULT_SURFACE, FootControl, LimbSweep, PHYSICS_DT, ROLLING_SHARE, air_drag, forecast_ball, room)
 from body import FOOT, HIP
 from movement import Dive, body_frame
+from movement.player_row import limit_row, player_row
+from movement.stepping import TROUBLE
+from native import library
 from utils import GRAVITY, clamp, replace
+from . import settings
 from .falling import HOOK_DRAW, HOOK_PART, HOOK_ROOM, HOOK_SIDE, HOOK_TURN, HOOK_WIDE, HURDLE_FROM, LUNGE_PUSH, SLIDE_TRUNK, SLIDE_WAIT
 from .zones import body_zones, foot_points, grounded_shift
-from .contacts import parts_meet
+from .play import NAMES
 from .sweeps import left_with, limb_sweep_towards, ticks_on
 
 def slide_hook(key,player,path,*,now,stop,time_origin,quality,action,speed,limits):
@@ -158,69 +163,15 @@ def plan_slide(ball,player,key,direction,*,action,quality,delay,duration,limits,
     return best
 
 
-def _swept_bounds(start,end):
-    """Box enclosing the interpolated part, including the swept test's contact threshold."""
-    radius=max(start.radius+abs(start.taper),end.radius+abs(end.taper))+1e-9
-    axes=(0.,0.,0.)
-    limits=[(min(a-abs(u),b-abs(v))-radius,max(a+abs(u),b+abs(v))+radius)
-            for a,b,u,v in zip(start.centre,end.centre,start.axis or axes,end.axis or axes)]
-    return tuple(x for x,_ in limits),tuple(y for _,y in limits)
-
-
-def challenge_contact(tackler,attacker,before,after,start,end,technique=None,*,limits=None):
-    """Swept foot-to-leg contact evidence; referee severity remains a separate decision."""
-    if end<=start or technique=='contain': return None
-    command=before[tackler].control
-    shoulder=technique=='shoulder'
-    dive=before[tackler].dive
-    sliding=technique=='sliding' and dive and dive.ground_decel
-    if not shoulder and (not isinstance(command,FootControl) or command.action!='tackle_contact'):
-        return None
-    ready=dive.launched_at if sliding else command.ready_at if not shoulder else start
-    finish=dive.ready_at if sliding else command.end_at if not shoulder else end
-    if ready>=end or finish<=start: return None
-    if not shoulder and limits is not None:
-        lo=max(start,ready);hi=min(end,finish)
-        segments=len(command.sweep.waypoints)+1
-        cuts=[lo,hi,*(t for i in range(segments+1) if lo<(t:=command.ready_at+i*command.sweep.duration/segments)<hi)]
-        if sliding: cuts.extend(t for t in (dive.landing_at,dive.ready_at-dive.rising) if lo<t<hi)
-        cuts=sorted(set(cuts))
-        if cuts!=[start,end]:
-            for a,b in zip(cuts,cuts[1:]):
-                first=challenge_contact(tackler,attacker,
-                    {k:before[k].advance(start,a,**limits) for k in (tackler,attacker)},
-                    {k:before[k].advance(start,b,**limits) for k in (tackler,attacker)},a,b,technique)
-                if first: return first
-            return None
-    a0=body_zones(tackler,before[tackler],start);a1=body_zones(tackler,after[tackler],end)
-    b0=body_zones(attacker,before[attacker],start);b1=body_zones(attacker,after[attacker],end)
-    target=[(b,d,_swept_bounds(b,d)) for b,d in zip(b0,b1)
-            if (b.zone in ('torso','chest') if shoulder else b.zone.endswith(('_foot','_shin','_thigh')))]
-    first=None
-    for a,c in zip(a0,a1):
-        if (a.zone not in ('torso','chest') if shoulder else not a.zone.endswith(('_foot','_shin','_thigh')) if sliding else a.zone!=command.sweep.zone): continue
-        low,high=_swept_bounds(a,c)
-        for b,d,(left,right) in target:
-            if any(h<l or r<u for u,h,l,r in zip(low,high,left,right)): continue
-            p=tuple(x-y for x,y in zip(a.centre,b.centre));q=tuple(x-y for x,y in zip(c.centre,d.centre))
-            if a.axis is not None or b.axis is not None:
-                met=parts_meet(a,c,b,d)
-                if met is None: continue
-                f,(a,b),(c,d)=met
-                p=tuple(x-y for x,y in zip(a.centre,b.centre));q=tuple(x-y for x,y in zip(c.centre,d.centre))
-            elif sum((y-x)*x for x,y in zip(p,q))>=0: continue
-            else: f=swept_contact(p,q,(0,0,0),a.radius+b.radius)
-            if f is not None:
-                separation=tuple(x+f*(y-x) for x,y in zip(p,q))
-                distance=math.hypot(*separation)
-                closing=-sum((y-x)*n for x,y,n in zip(p,q,separation))/(end-start)/distance if distance else 0.
-                if closing<=0: continue
-                position=tuple(x+f*(y-x) for x,y in zip(b.centre,d.centre))
-                at=start+f*(end-start)
-                if first is None or at<first['time']:
-                    first=dict(kind='challenge_contact',time=at,player=tackler,victim=attacker,
-                               zone=b.zone,technique=technique,relative_speed=math.dist(p,q)/(end-start),
-                               closing_speed=closing,position=position,normal=tuple(n/distance for n in separation),
-                               swing_start=ready,
-                               lateral=abs(math.sin(math.atan2(separation[1],separation[0])-before[attacker].facing)))
-    return first
+def challenge_contact(tackler,attacker,before,after,start,end,technique=None,*,limits):
+    """Swept foot-to-leg contact evidence (native/physics/tackles.cpp); referee severity remains a separate decision."""
+    if technique=='contain': return None
+    one,other=before[tackler],before[attacker]; out=(ctypes.c_double*12)()
+    trouble=library().physics_challenge(*(player_row(players[key]) for key in (tackler,attacker) for players in (before,after)),
+        limit_row(limits,one.capacity),limit_row(limits,other.capacity),ctypes.c_double(start),ctypes.c_double(end),
+        technique=='shoulder',technique=='sliding',settings.CONNECTED_LEG_GEOMETRY,out)
+    if trouble: raise ValueError(TROUBLE[trouble])
+    time,zone,relative,closing,*spot,ready,lateral=out
+    if time!=time: return None
+    return dict(kind='challenge_contact',time=time,player=tackler,victim=attacker,zone=NAMES[int(zone)],technique=technique,relative_speed=relative,
+                closing_speed=closing,position=tuple(spot[:3]),normal=tuple(spot[3:]),swing_start=ready,lateral=lateral)

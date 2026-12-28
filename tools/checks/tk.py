@@ -20,7 +20,7 @@ def tackle(tech,ax,ay,avx,bx,by,bvx,ballx,bally,face_b,name,secs=1.2,ballv=0.,de
         for e in ev:
             if e['kind']=='player_contact': e=pc.consume_deliberate(e,pl,used); ball=pc.resolve_contact(ball,e,'max_mass',pc.DEFAULT_SURFACE); struck[e['player'],e['zone']]=ball.elapsed
         hits+=[(round(e['time'] if 'time' in e else ball.elapsed,2),e.get('player'),e.get('zone'),e.get('action')) for e in ev if e['kind']=='player_contact']
-        if inc is None: inc=pc.challenge_contact('a','b',before,pl,to+t0,to+ball.elapsed,tech)
+        if inc is None: inc=pc.challenge_contact('a','b',before,pl,to+t0,to+ball.elapsed,tech,limits=L)
         for k,pushes in pc.last_pushes(pl).items():
             for n_ in (0,1): J[k][n_]+=sum(i[n_] for i,*_ in pushes)
             J[k][2]+=any(f.caught is not None for f in (pl[k].gait.left,pl[k].gait.right))

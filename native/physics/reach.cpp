@@ -5,37 +5,15 @@ V2 clamp_target(V2 point) { return {std::clamp(point.x, 0., 105.), std::clamp(po
 
 // The steering forecast examines the same poses as movement_advance_many,
 // with the ball sampled on its own clock. It only needs a yes or no.
-extern "C" int physics_runs_into(const Player &p, const Limits &limits, double start, const double *times, const V3 *points,
-                                int many, bool connected, int &hit)
-{
-    static thread_local std::vector<Player> players;
-    players.resize(many);
-    if (const int trouble = movement_advance_many(p, start, times, many, limits, players.data())) return trouble;
-    Body body; hit = 0;
-    try {
-        for (int i = 0; i < many; i++) {
-            pose(body, players[i], times[i], true, connected, false);
-            for (int j = 0; j < body.many; j++) {
-                const Rod &r = body.rod[j];
-                const double s = connected ? along_bone(points[i], r.centre, r.axis, r.taper) : 0;
-                const double room = apart(points[i], r.at(s))-r.thick(s);
-                // Near tangency, keep Python's math.dist rounding and strict comparison.
-                if (std::abs(room-BALL_RADIUS) <= 1e-12) { hit = -1; return FINE; }
-                if (room < BALL_RADIUS) { hit = 1; return FINE; }
-            }
-        }
-    } catch (Trouble trouble) { return trouble; }
-    return FINE;
-}
-
-void target(Player &p, V2 xy, double facing, double time, double delay, bool yields)
+void target(Player &p, V2 xy, double facing, double time, double delay, bool yields, double expected, V2 arrival)
 {
     const Intent &old = given(p.pending.ready_at) ? p.pending : p.active;
     if (std::abs(std::remainder(facing-old.facing, TAU)) <= .5*PI/180) facing = old.facing;
-    if (xy.x == old.x && xy.y == old.y && facing == old.facing && !given(old.expected_at) &&
-        !given(old.arrival[0]) && !given(old.watch[0]) && yields == bool(old.yields)) return;
+    const auto same = [](double a, double b) { return a == b || (!given(a) && !given(b)); };
+    if (xy.x == old.x && xy.y == old.y && facing == old.facing && same(expected, old.expected_at) &&
+        same(arrival.x, old.arrival[0]) && same(arrival.y, old.arrival[1]) && !given(old.watch[0]) && yields == bool(old.yields)) return;
     if (!std::isfinite(time+delay) || delay < 0 || !std::isfinite(xy.x+xy.y+facing)) throw BAD_STEP;
-    p.pending = {xy.x, xy.y, facing, time+delay, time, NONE, {NONE, NONE}, {NONE, NONE}, double(yields)};
+    p.pending = {xy.x, xy.y, facing, time+delay, time, expected, {arrival.x, arrival.y}, {NONE, NONE}, double(yields)};
 }
 
 namespace {

@@ -64,6 +64,7 @@ struct Play {
     bool live_pass(Without without, int most, bool stop_at_rest, Happening &event, std::vector<Happening> *impacts = nullptr);
     bool contact_response(Happening contact, double bound, Without without, int most, const int *teams, Happening &terminal, std::vector<Happening> &impacts);
 };
+constexpr double BOUNCES = .55;                         // provisional: how much of its speed a ball keeps off a body
 V2 mass_range(int name);                                // how heavy that part may be against the ball, kg
 extern void (*watcher)(const Play &);                   // sees every tick, for tests and drawings (calls.cpp)
 Happening consume(Happening event, const Play &play, std::vector<Used> &used);

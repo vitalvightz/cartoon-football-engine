@@ -554,7 +554,7 @@ class MovingPassDecisionTests(unittest.TestCase):
             dummy._pass_pos=lambda k,t,p: Passes._pass_pos(dummy,k,t,p)
             dummy.short_launch=lambda *a: Passes.short_launch(dummy,*a)
             captured={}
-            def fake_shadow(initial,kicker_key,team,receiver_key,authority=False):
+            def fake_shadow(initial,kicker_key,team,receiver_key,authority=False,direct_goal=True):
                 captured['initial']=initial
                 captured['receiver']=receiver_key
                 return SimpleNamespace(holder=receiver_key,restart=None,ball=initial),dict(
@@ -564,7 +564,7 @@ class MovingPassDecisionTests(unittest.TestCase):
                 return {}
             dummy.shadow_execution=fake_shadow
             dummy.record_pass=fake_record
-            chain=SimpleNamespace(carrier='k',receiver='r',kind=kind,recorded_kind=kind,
+            chain=SimpleNamespace(from_throw_in=False,carrier='k',receiver='r',kind=kind,recorded_kind=kind,
                 pressure=0.1,pass_origin=list(origin[:2]),depth=0.9,step=0,complete=False)
             BuildUp.strike_physical_pass(dummy,chain)
             return captured

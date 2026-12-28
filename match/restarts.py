@@ -30,6 +30,7 @@ class Restarts:
         self.shadow.reset_counts[reason]+=1
         if self.shadow_movement:
             self.shadow.reset_details.append(dict(time=self.clock,action=action or reason,origin=self.ball_state.position,destination=(*xy,ball_logic.BALL_RADIUS),velocity=self.ball_state.velocity,airborne=self.ball_state.position[2]>ball_logic.BALL_RADIUS+1e-9))
+        self.physical_loose=False
         self.ball_state=ball_logic.BallState((*xy,ball_logic.BALL_RADIUS))
 
     def locate(self,team,depth,wide,reason='legacy_locate',action=None):

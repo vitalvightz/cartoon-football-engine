@@ -55,7 +55,8 @@ class Match(Setup, Players, Management, Referee, Restarts, Duelling, Passes, Phy
     def play(self):
         for self.minute in range(1,91):
             self.manage_teams()
-            self.make_substitutions()
+            if self.minute in (1,46) or self.next_restart is not None or not getattr(self,'physical_loose',False):
+                self.make_substitutions()
 
             for t in (0,1):
                 if self.shape_keys[t]!=(tuple(self.line[t]),self.shapes[t]):

@@ -14,7 +14,7 @@ class Possession:
         for t in (0,1): self.assignments[t]=self.assignments[t] if self.shape_keys[t] is None else self.phase_assignments[t]['base']
         previous_team=self.possession_team
         if self.transition is not None: self.possession_team=self.transition
-        if self.possession_team!=previous_team: self.holder=None
+        if self.possession_team!=previous_team and self.holder not in self.line[self.possession_team]: self.holder=None
         self.attacking=self.possession_team; self.defending=1-self.attacking; self.record.possessions[self.attacking]+=1
         if self.goal_kick_team is not None: self.award('goal_kick',self.goal_kick_team,'missed shot')
         self.goal_kick_team=None

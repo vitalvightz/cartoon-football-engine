@@ -1,7 +1,6 @@
 """Crosses."""
 import ball as ball_logic
 import math
-import random
 from utils import clamp
 
 
@@ -39,62 +38,40 @@ class Crossing:
         attack.aerial=kind in ('lofted_cross','early_cross','whipped_cross')
         if attack.set_piece is None:
             self.meet_cross(attack, depth, kind, opponents, width)
-        skill='aerial' if attack.aerial else 'decision'
-        duel=clamp(.5+(self.eff(attack.shooter,skill)-self.eff(attack.marker,skill))/140+(space(attack.shooter)-3)/35,.12,.88)
-        # Delivery pressure is separate from marking the receiver.
-        x=self.ball_state.position[0]/105 if self.defending==0 else 1-self.ball_state.position[0]/105
-        y=(self.ball_state.position[1]-34)/34*(1 if self.defending==0 else -1)
-        dx=1-self.position(attack.shooter,self.attacking,"attack")[2]-x
-        dy=-self.attack_width(attack.shooter,self.attacking)-y
-        def cross_contact(k):
-            px=self.defensive_depth(k,self.defending)-x
-            py=self.defensive_width(k,self.defending)-y
-            t=clamp((105**2*px*dx+34**2*py*dy)/(105**2*dx*dx+34**2*dy*dy+1e-9),0,1)
-            distance=math.hypot(105*(px-t*dx),34*(py-t*dy))
-            reach=math.exp(-max(0,distance-(2+self.eff(k,'pace')/15)*(1+self.press[self.defending]))/(2+self.eff(k,'pace')/20))*(1-.65*t if attack.aerial else 1)*(1-.25*t if kind in ('driven_cross','whipped_cross') else 1)
-            return reach,t
         cross_origin=list(self.ball_state.position[:2])
         sign=1 if self.attacking==0 else -1
-        rd=self.position(attack.shooter,self.attacking,'attack')[2]; rw=self.attack_width(attack.shooter,self.attacking)
-        target=(105*(rd if self.attacking==0 else 1-rd),34+sign*34*rw)
+        rd=self.position(attack.shooter,self.attacking,'attack')[2]
+        target=(105*(rd if self.attacking==0 else 1-rd),34+sign*34*self.attack_width(attack.shooter,self.attacking))
         skill=(self.eff(attack.creator,'passing')+self.eff(attack.creator,'technique'))/200
-        cross_launch=None; contact_shadow=None
-        if self.shadow_contacts:
-            # Copy the strike RNG: a blocked legacy delivery did not consume it.
-            copied_rng=random.Random()
-            copied_rng.setstate(self.dice.cross_physics.getstate())
-            cross_launch=ball_logic.launch_delivery(cross_origin,target,kind,skill,pressure,copied_rng,self.attacking)
-            contact_shadow=self.shadow_execution(cross_launch[0],attack.creator,self.attacking,attack.shooter,tuple(dict.fromkeys((attack.shooter,attack.marker))),action='cross',direct_goal=attack.set_piece!='indirect_free_kick')
-        blocker=max((k for k in attack.defenders if k in self.line[self.defending] and self.role(k)!='GK'),key=lambda k:cross_contact(k)[0]*(self.eff(k,'defend')+self.eff(k,'decision')),default=None)
-        if attack.set_piece is None and blocker is not None and self.dice.defending.random()<.35*cross_contact(blocker)[0]*(self.eff(blocker,'defend')+self.eff(blocker,'decision'))/150:
-            return self.block_cross(attack, blocker, contact_shadow, cross_contact, dx, dy, kind, x, y)
-        if cross_launch is not None: self.dice.cross_physics.setstate(copied_rng.getstate())
-        self.ball_state,execution=ball_logic.trace_cross(cross_origin,target,kind,skill,pressure,self.dice.cross_physics,self.attacking,launch=cross_launch)
-        if contact_shadow is not None: execution['contact_shadow']=contact_shadow
-        terminal=execution['terminal']
-        if terminal is not None and terminal.get('side') is not None:
+        initial,_=ball_logic.launch_delivery(cross_origin,target,kind,skill,pressure,self.dice.cross_physics,self.attacking)
+        frame,diagnostic=self.shadow_execution(initial,attack.creator,self.attacking,attack.shooter,
+            action='cross',direct_goal=attack.set_piece!='indirect_free_kick',authority=True)
+        self.commit_physical_frame(frame)
+        complete=frame.holder==attack.shooter
+        contact=diagnostic['terminal'] or {}
+        defender=contact.get('player')
+        if defender in self.line[self.defending]:
+            if diagnostic['classification']=='blocked_passes':
+                self.intervention(defender,'cross_blocks','delivery stopped')
+            elif frame.holder==defender:
+                self.intervention(defender,'cross_recoveries','ball controlled')
+        if frame.restart:
             self.record.counts['cross_stage_inaccurate']+=1
-            attack.delivery=self.record_pass(attack.creator,attack.shooter,kind,False,'cross',cross_origin)
-            attack.delivery['physics']=execution
-            attack.delivery['end_xy']=list(self.ball_state.position[:2])
-            self.physical_path(self.attacking,attack.creator,cross_origin,terminal,'overhit cross','cross',attack.set_piece!='indirect_free_kick')
-            return True
-        accurate=execution['reachable']
-        complete=accurate and self.dice.match.random()<=duel
-        contested=accurate and attack.aerial and self.dice.aerials.random()<clamp(.55+.35*self.coverage(attack.marker,-attack.zone,False,self.defending)-.06*attack.overload-space(attack.shooter)/40,.25,.95)
-        if contested:
-            winner,event=self.aerial_duel(attack.shooter,attack.marker,'cross',clamp(.5+(self.aerial_skill(attack.shooter)-self.aerial_skill(attack.marker))/140,.12,.88))
-            if winner is None:
-                self.record.counts['cross_stage_interrupted']+=1
-                return True
-            complete=winner==attack.shooter
-        elif accurate and attack.aerial:
-            complete=self.dice.aerials.random()<.80
-            self.record.counts['uncontested_aerial_deliveries']+=1
-        self.record.counts['cross_stage_'+('completed' if complete else 'reception_failed' if accurate else 'inaccurate')]+=1
-        attack.delivery=self.record_pass(attack.creator,attack.shooter,kind,complete,'cross',cross_origin)
-        attack.delivery['physics']=execution
-        return self.end_cross(accurate, attack, complete, contested)
+        else:
+            self.record.counts['cross_stage_'+('completed' if complete else 'reception_failed')]+=1
+        attack.delivery=self.record_pass(attack.creator,attack.shooter,kind,complete,'cross',cross_origin,physical_end=frame.ball.position)
+        attack.delivery['physics']=dict(end_xyz=list(frame.ball.position),arrival_velocity=list(frame.ball.velocity),terminal=diagnostic['outcomes']['mid_mass']['terminal'])
+        attack.delivery['contact_shadow']=diagnostic
+        if complete:
+            self.stats[attack.creator]['crosses_completed']+=1
+            self.stats[attack.creator]['open_play_crosses_completed' if attack.set_piece is None else 'set_piece_crosses_completed']+=1
+            return False
+        if frame.restart:
+            team=self.attacking if frame.last_touch in self.line[self.attacking] else self.defending
+            self.physical_path(team,frame.last_touch,cross_origin,diagnostic['outcomes']['mid_mass']['terminal'],'cross flight',kind,frame.restart[0]=='kick_off')
+        else:
+            self.transition=self.attacking if frame.holder in self.line[self.attacking] else self.defending if frame.holder in self.line[self.defending] else None
+        return True
 
     def end_cross(self, accurate, attack, complete, contested):
         """A cross met, or cleared, recovered or dropping loose. True if the attack ends here."""

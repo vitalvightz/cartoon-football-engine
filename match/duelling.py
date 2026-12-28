@@ -4,6 +4,7 @@ import defending
 import duels
 import math
 from utils import clamp
+from .constants import PLAYING_DISTANCE
 
 
 class Duelling:
@@ -15,6 +16,37 @@ class Duelling:
         if event is not None:
             event['positions']={x:self.role(x),y:self.role(y)}
         return winner,event
+
+    def physical_aerial_duel(self,contact,players,context):
+        """Record a header as a duel when an opponent also went up for it, or tried to head it, within playing distance."""
+        if not contact or contact.get('action')!='header': return
+        from physics import body_zones
+        winner=contact['player']
+        if self.role(winner)=='GK': return
+        opponents=self.line[1 if winner in self.line[0] else 0]
+        at=self.clock+contact['time']
+        candidates=[]
+        for k in opponents:
+            player=players.get(k)
+            if player is None or self.role(k)=='GK': continue
+            control=player.control
+            heading=isinstance(control,ball_logic.BodyControl) and control.zone=='head' and control.ready_at<=at<=control.end_at
+            # A loser is held off the ball by the winner's body, so it often has a jump but no header of its own.
+            if not heading and not player.airborne(at): continue
+            head=next(z for z in body_zones(k,player,at) if z.zone=='head')
+            gap=math.dist(head.centre[:2],contact['position'][:2])
+            if gap<=PLAYING_DISTANCE: candidates.append((gap,k))
+        if not candidates:
+            self.record.counts['uncontested_aerial_deliveries']+=1
+            return
+        loser=min(candidates)[1]
+        for k in (winner,loser):
+            self.stats[k]['aerial_attempts']+=1
+            self.stats[k]['aerial_duels']+=1
+        self.stats[winner]['aerials']+=1
+        self.stats[winner]['aerial_duels_won']+=1
+        self.record.aerials.append(dict(minute=self.minute,winner=winner,loser=loser,context=context,
+            positions={k:self.role(k) for k in (winner,loser)},physical_contact=contact))
 
     def tackle_type(self,k,attacker):
         if self.in_box(self.defending) and self.dice.duels.random()<.65*self.eff(k,'decision')/100:
