@@ -12,6 +12,9 @@ constexpr float RUNS = 6;           // m/s: a metre out about where a man is put
 // The further off a race is, the less sure he can be of it: time is judged worse the more of it there is, and he can't tell to the metre where the ball will come down. TIMING was
 // measured on who got to 1,429 real passes in four matches, and holds in the three kept aside (docs/TESTING_STANDARD.md, E1 to E6).
 constexpr float TIMING = .15f;      // s out for each second ahead
+// Nor can he see a moment that hasn't happened: how far out his picture of a man is, each way, squared, over 2,000 to 3,700 real moments at each of seven times from .6 to 4 s ahead (.5 m^2 at 1 s,
+// 3.4 at 2, 12 at 3.2; the same in the matches kept aside). So a prize a long way off is a less certain one, whatever kind of ball gets it there.
+inline float strays_by(float ahead) { return .6f*ahead*ahead*std::sqrt(ahead); }     // m^2
 constexpr float GOES = 2;           // m^2/s^3: how fast doubt about a moving ball grows
 inline float out_by(float ahead, float place) { return std::sqrt(UNSURE*UNSURE+TIMING*TIMING*ahead*ahead+place/(RUNS*RUNS)); }     // s. place: how unsure he is of where, m^2
 inline float likely(float ahead, float out) { return 1/(1+std::exp(-clamp(ahead/out, -30, 30))); }

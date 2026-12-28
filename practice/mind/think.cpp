@@ -119,8 +119,8 @@ static void race(const Mind& m, const Self& s, Now& n) {
 // The moment t from now, seen from the side with the ball, if `who` has it at `at`. Everyone carries on, except that the first to the ball goes to it, the nearest without it closes him down,
 // and the rest of that side shift towards where it is going, the further the longer it takes. So nobody does a job already being done.
 static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, Point at, float met = 0) {
-    Scene s; int closer = NOBODY; float t = std::max(ahead, met); s.late = t-ahead; s.since = t; float on = carries(t), fade = std::exp(-t/KEEPS);
-    for (int i = 0; i < ALL; i++) { s.x[i] = n.x[i]+n.vx[i]*on; s.y[i] = clamp(n.y[i]+n.vy[i]*on, 0, WIDE); s.vx[i] = n.vx[i]*fade; s.vy[i] = n.vy[i]*fade; s.unsure[i] = n.doubt[i]; if (s.x[i] > -50) s.x[i] = clamp(s.x[i], 0, LONG); }
+    Scene s; int closer = NOBODY; float t = std::max(ahead, met); s.late = t-ahead; s.since = t; float on = carries(t), fade = std::exp(-t/KEEPS), blur = strays_by(t);
+    for (int i = 0; i < ALL; i++) { s.x[i] = n.x[i]+n.vx[i]*on; s.y[i] = clamp(n.y[i]+n.vy[i]*on, 0, WIDE); s.vx[i] = n.vx[i]*fade; s.vy[i] = n.vy[i]*fade; s.unsure[i] = n.doubt[i]+blur; if (s.x[i] > -50) s.x[i] = clamp(s.x[i], 0, LONG); }
     s.stays = std::exp(-(t-met)/KEEPS_IT); s.holder = who; s.safe = m.sees.in_hands != NOBODY || m.sees.restart; s.x[who] = s.ball_x = at.x; s.y[who] = s.ball_y = at.y;
     int keeper = who < SIDE ? SIDE : 0; if (keeper != me && m.sees.playing[keeper]) { Point k = keeps_goal(keeper ? LONG-at.x : at.x, at.y, false); s.x[keeper] = keeper ? LONG-k.x : k.x; s.y[keeper] = k.y; }    // a keeper keeps in the way
     if (!s.safe) {

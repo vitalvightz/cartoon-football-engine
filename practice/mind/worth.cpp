@@ -171,7 +171,7 @@ void Moment::move(int i, float x, float y, float vx, float vy, Undo* undo) {
 // balls are lost within 2.4 s with a man under .4 s away, .24 at .7 to 1 s, .11 at 1.3 to 1.6 s, .02 at 2.1 to 3 s. Three more matches: .45, .16, .10, .01. So a man closing in helps long before he arrives.
 constexpr float LOST_USUALLY = .16f;
 void Moment::presses(int i) {
-    float t = soon(s.x[SIDE+i], s.y[SIDE+i], s.vx[SIDE+i], s.vy[SIDE+i], s.ball_x, s.ball_y, ORDINARY.top, ORDINARY.accel); rush[i] = 1-likely(.75f-t); near[i] = 1-1/(1+std::exp(t/.7f));
+    float t = soon(s.x[SIDE+i], s.y[SIDE+i], s.vx[SIDE+i], s.vy[SIDE+i], s.ball_x, s.ball_y, ORDINARY.top, ORDINARY.accel); rush[i] = 1-likely(.75f-t, out_by(0, s.unsure[SIDE+i])); near[i] = 1-1/(1+std::exp(t/.7f));
 }
 // And a man with somebody free to give it to is in much less trouble. Fitted to the same four matches; on the other three it is closer than nearness alone (squared error .0805, not .0832).
 float Moment::loses(const float* chance) const {
