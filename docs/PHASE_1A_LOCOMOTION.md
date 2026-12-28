@@ -976,14 +976,14 @@ points change the result:
 
 | Order at x (m) | Approach (m) | 505 (s; 2.16-2.48) | Plant contact (ms; 370-560) | Deficit (s; .35-.58) |
 |---|---:|---:|---:|---:|
-| 27.75 | 14.36, too short | 3.024 | 275 | 1.167 |
-| 28.00 | 14.91 | 2.971 | 271 | 1.114 |
-| 28.10 | 15.00 | 2.966 | 271 | 1.109 |
-| 28.25 (the preset) | 15.20 | 2.928 | 271 | 1.071 |
-| 28.40 | 15.31 | 2.997 | 300 | 1.140 |
-| 28.50 | 15.65, too long | 2.861 | 246 | 1.004 |
+| 27.75 | 14.35, too short | 3.067 | 271 | 1.210 |
+| 28.00 | 14.91 | 2.979 | 271 | 1.122 |
+| 28.10 | 15.00 | 2.979 | 271 | 1.122 |
+| 28.25 (the preset) | 15.19 | 2.942 | 271 | 1.085 |
+| 28.40 | 15.30 | 3.000 | 267 | 1.143 |
+| 28.50 | 15.65, too long | 2.862 | 258 | 1.005 |
 
-(Measured with the turning fixes of the next section but one. Before them the valid
+(Measured with everything below in place. Before them the valid
 order points gave 2.90-3.13 s.) The protocol is now valid and the result is still
 slow, by about .5 s.
 
@@ -1201,7 +1201,7 @@ starting places on both:
 | Fall is continuous | head .405 m, limit .4 | speed limit now met; lowest heads .17-.41 against .17-.34 over 24 falls |
 | Forearm bar on a man closing in | held 44%, wants 90% | 3 of 16 shielders are knocked over on both; held 82% against 84% |
 | Held player let go | 1.875 m, wants 1.883 | goes further than before (1.87 against 1.51 m); the free runner it is compared with goes 31% further |
-| Seen behind | 20.438, wants 20.384 | no effect of seeing on either (.500/.492 against .512/.512 m over 24) |
+| Seen behind | 20.438, wants 20.384 | `Mainn` fails it too in its own CI run of 2026-12-28; no effect of seeing on either (.500/.492 against .512/.512 m over 24) |
 | Wet players pushing | 7.8 cm, limit 5 | no trend with wet; `Mainn` differs by 17 cm at another gap |
 | Walker told to stop | .28 s, wants .3 or more | stops up to 16% sooner from eight of ten moments, as soon from one and 4 ms later from one |
 | Lean into a turn | 8.9 cm, wants 10 | least at the first instant looked at (8.9 against 11.8); the mean over the turn is within 1.3 cm, over four turns |
@@ -1235,7 +1235,7 @@ Sandbox benchmarks, one run each, `Mainn` before this branch against now:
 | Braking (m/s2) | 4.50 | 4.49 | 4.63-5.57, missed |
 | 45 degree cut, lowest speed (km/h) | 22.23 | 22.72 | 13.5-22.5, now missed |
 | 90 degree cut, lowest speed (km/h) | 16.23 | 16.64 | 8.5-16.5, now missed |
-| 505 (s) | 4.176, wrong protocol | 2.928 | 2.16-2.48, missed |
+| 505 (s) | 4.176, wrong protocol | 2.942 | 2.16-2.48, missed |
 
 The two cuts are not weaker. Over eight cut points the runner arrives .2 km/h faster
 (23.7 against 23.5) and its lowest speed is .2 km/h higher.
