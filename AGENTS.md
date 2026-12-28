@@ -9,7 +9,7 @@
 
 ## Investigation
 
-- Use [docs/MASTER_ROADMAP.md](docs/MASTER_ROADMAP.md) for shared sequencing and persistent status; read its current snapshot and relevant phase when starting roadmap work, then follow its maintenance rules after material changes.
+- Use [docs/MASTER_ROADMAP.md](docs/MASTER_ROADMAP.md) for shared sequencing and persistent status; read its current state and relevant phase when starting roadmap work, and update it at every checkpoint, in the same branch. It is the only record of progress: other documents hold designs and results, not status.
 
 - Start with the code map in `README.md`. Trace the affected code, callers, dependencies, shared state and tests across layers, including the Python/C++ boundary where applicable.
 - Expand investigation whenever evidence, uncertainty or regression risk warrants it. For architectural changes, inspect all affected layers. Do not assume the first apparent cause is the root cause.

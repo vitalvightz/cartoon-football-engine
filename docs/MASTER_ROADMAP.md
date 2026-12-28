@@ -1,28 +1,53 @@
 # Master development roadmap
 
-The user-approved ten-phase development order and persistent project state. Last reviewed: 26 December 2026, `Mainn` at `82bc58b` (after [#60](https://github.com/vitalvightz/cartoon-football-engine/pull/60)). This is a dated evidence snapshot, not a live CI dashboard.
+The user-approved ten-phase development order, and **the one record of how far development has got**. Last updated: 28 December 2026, `Mainn` at `1b3c7a9` (after [#83](https://github.com/vitalvightz/cartoon-football-engine/pull/83)). Other documents hold designs, evidence and results; where their status lines disagree with this page, this page wins.
 
 ## Current development state
 
-**Current: Phase 2 — continuous physical match execution.** Phase 1 defects that block reliable execution take priority; Phase 3 follows the first complete authoritative match. Do not start a parallel competing roadmap.
+| In hand | Where | State |
+|---|---|---|
+| Phase 1A, locomotion | `Mainn`, last [#83](https://github.com/vitalvightz/cartoon-football-engine/pull/83) | Merged in parts; still open: sandbox braking, the 5 m split, turning round ([where it stands](PHASE_1A_LOCOMOTION.md#where-phase-1a-stands)) |
+| Phase 7, step 3 of 9 (choosing) | branch `claude/step3-choosing` | Under way, not merged. Steps 1 ([#79](https://github.com/vitalvightz/cartoon-football-engine/pull/79)) and 2 ([#84](https://github.com/vitalvightz/cartoon-football-engine/pull/84)) are merged and approved |
+| Phase 2, physical tackles, crosses, high balls and blocks | [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59), `fc9cbcc` | Open, not merged; [CI 52286789036](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52286789036) fails |
+| Phase 1, swinging arms and lying legs | branches `physics/arm-spring-trial`, `physics/lying-leg-pose` | Trials, not merged |
+| Phase 7, 20 more real matches, 9 of them kept unseen | branch `data/unseen-matches` | Ready, not merged. The unseen ones have not been opened; step 3 can be the first to use them |
 
-| Work | State at review | Evidence / next action |
+**Order between phases 1 and 2: for the user to confirm.** This page has said Phase 2 comes first, with Phase 1 only where it blocks. Draft [#68](https://github.com/vitalvightz/cartoon-football-engine/pull/68) records a later direction (27 December): Phase 1 first, Phase 2 paused. It was never merged. Phase 3 follows the first complete authoritative match. Do not start a parallel competing roadmap.
+
+### Checkpoints, newest first
+
+One line for each merge or approved step. Details stay in the pull request or the document it changed.
+
+| Date | Phase | What | Where |
+|---|---|---|---|
+| 28 Dec | 1 | Safer backing off and turning, quicker starts and stops | [#83](https://github.com/vitalvightz/cartoon-football-engine/pull/83) |
+| 28 Dec | 7 | Step 2: what a player expects and what he risks. Attacks better, defends worse; the defending is handed to step 4 | [#84](https://github.com/vitalvightz/cartoon-football-engine/pull/84) |
+| 28 Dec | 1, tooling | Broken stride when a jumper lands; connected bodies leaking into other tests; `ffmpeg` in CI | [#80](https://github.com/vitalvightz/cartoon-football-engine/pull/80), [#81](https://github.com/vitalvightz/cartoon-football-engine/pull/81), [#82](https://github.com/vitalvightz/cartoon-football-engine/pull/82) |
+| 28 Dec | 7 | Step 1: legs like real players, real football played back; defenders get back | [#79](https://github.com/vitalvightz/cartoon-football-engine/pull/79), [#77](https://github.com/vitalvightz/cartoon-football-engine/pull/77) |
+| 28 Dec | 1 | Physics library investigation (sets no benchmark); Phase 1A locomotion and its sandbox measurements | [#78](https://github.com/vitalvightz/cartoon-football-engine/pull/78), [#75](https://github.com/vitalvightz/cartoon-football-engine/pull/75), [#76](https://github.com/vitalvightz/cartoon-football-engine/pull/76) |
+| 28 Dec | 7 | Layer 2: realistic passing, ratings check | [#74](https://github.com/vitalvightz/cartoon-football-engine/pull/74) |
+| 27-28 Dec | tooling | Shared sandbox, its benchmarks, faster tools and match reports | [#70](https://github.com/vitalvightz/cartoon-football-engine/pull/70), [#71](https://github.com/vitalvightz/cartoon-football-engine/pull/71), [#72](https://github.com/vitalvightz/cartoon-football-engine/pull/72), [#73](https://github.com/vitalvightz/cartoon-football-engine/pull/73) |
+| 27 Dec | 2 | Passes start from where the players really are | [#69](https://github.com/vitalvightz/cartoon-football-engine/pull/69) |
+| 27 Dec | tooling | Native property sweeps, paired benchmarks, first divergence, roster tests | [#63](https://github.com/vitalvightz/cartoon-football-engine/pull/63), [#64](https://github.com/vitalvightz/cartoon-football-engine/pull/64), [#65](https://github.com/vitalvightz/cartoon-football-engine/pull/65), [#67](https://github.com/vitalvightz/cartoon-football-engine/pull/67) |
+| 26 Dec | all | This roadmap, the research index, strict test reports | [#61](https://github.com/vitalvightz/cartoon-football-engine/pull/61), [#62](https://github.com/vitalvightz/cartoon-football-engine/pull/62), [#60](https://github.com/vitalvightz/cartoon-football-engine/pull/60) |
+
+### Standing of each strand
+
+| Work | State | Evidence / next action |
 |---|---|---|
 | C++ migration | Complete for the scoped migration | [#33](https://github.com/vitalvightz/cartoon-football-engine/pull/33); [migration report](superpowers/plans/2026-12-23-cpp-migration.md#phase-8-whole-engine-validation-26-december-2026). Not proof of a 90-minute physical match. |
 | Performance optimisation | Initial work complete | [#51](https://github.com/vitalvightz/cartoon-football-engine/pull/51); [bounded passage audit](POST_MIGRATION_PERFORMANCE_AUDIT.md). Matched replay hashes; about 2.08× speedup for the measured workloads, not a full-match runtime. |
 | Legacy outcome replacement | Partial, merged | [#58](https://github.com/vitalvightz/cartoon-football-engine/pull/58): actual physical shot/pass/clearance outcomes in converted paths. [#52](https://github.com/vitalvightz/cartoon-football-engine/pull/52): restart lifecycle fixes. Other statistical paths remain. |
-| Physical tackles/crosses/aerial recovery/shot blocks | Draft, not merged | [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59) at `2dcf571`; [CI 51999856338](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/51999856338) failed unit tests, detailed smoke and 10 benchmark jobs passed. Check against the current base, validate seeded matches and clock, restart, foul and attribution invariants before merge. |
-| Player intelligence | Prototype and partial implementation | [#32](https://github.com/vitalvightz/cartoon-football-engine/pull/32) is practice-pitch work, not full-engine integration; [design map](PLAYER_INTELLIGENCE_MAP.md) distinguishes agreed designs from implementation. |
+| Physical tackles/crosses/aerial recovery/shot blocks | Open, not merged | [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59) at `fc9cbcc`; [CI 52286789036](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52286789036) fails. Check against the current base, validate seeded matches and clock, restart, foul and attribution invariants before merge. |
+| Player intelligence | Prototype and partial implementation | [#32](https://github.com/vitalvightz/cartoon-football-engine/pull/32) is practice-pitch work, not full-engine integration, as is everything since; the nine steps are in the [order of work](PLAYER_INTELLIGENCE_ORDER.md); [design map](PLAYER_INTELLIGENCE_MAP.md) distinguishes agreed designs from implementation. |
 | Player attributes | Partial | [#37](https://github.com/vitalvightz/cartoon-football-engine/pull/37), [#38](https://github.com/vitalvightz/cartoon-football-engine/pull/38) merged; character-specific profiles are estimates; downstream calibration remains. |
 | Analytics and ratings | Partial | [#49](https://github.com/vitalvightz/cartoon-football-engine/pull/49), [#55](https://github.com/vitalvightz/cartoon-football-engine/pull/55), [#57](https://github.com/vitalvightz/cartoon-football-engine/pull/57) merged; V8 opt-in and still needs calibration. Drafts [#48](https://github.com/vitalvightz/cartoon-football-engine/pull/48) (analytics/ratings) and [#56](https://github.com/vitalvightz/cartoon-football-engine/pull/56) (DTP proposal, deferred until V8 validation) are not merged functionality. |
 | Testing infrastructure | Complete for scoped tooling | [#60](https://github.com/vitalvightz/cartoon-football-engine/pull/60) merged; [commands and artifact format](../tools/checks/README.md#test-and-benchmark-efficiency). |
 
 ### Validation snapshot
 
-- PR #60: [CI 52021936215](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52021936215), 574 tests, 9 failures, 8 expected failures, 0 errors; 11 new tooling tests passed, all 10 bounded benchmark jobs and detailed smoke passed. The exact pre-PR base `ae49dc1` had the same nine test names and assertion values ([CI 52015088994](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52015088994), 563 tests). The full suite remains red; the nine failures are not an allowlist.
-- After merge at `82bc58b`: [CI 52023750257](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52023750257) engine tests were still in progress at review. [CI 52023750263](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52023750263) ground kinematics and [CI 52023750331](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52023750331) sandbox succeeded. Follow the links for live status and artifacts; do not assume the previous result still holds.
-- 28 December 2026, branch `claude/bold-dijkstra-qe0hkz` at `4f8b2ed` (not merged): [CI 52240890398](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52240890398) ran 607 tests with 5 failures, 1 error and 7 expected failures, and no `Invalid moving contact zone` or `Invalid stride`. Fixed: a 0/0 touchdown time when a jump's stride waits for the turf, and the sandbox tests switching connected geometry on for the whole suite (the latter also by [#81](https://github.com/vitalvightz/cartoon-football-engine/pull/81), whose version was kept; `Mainn` had 39 failures and 17 errors, [CI 52205647785](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52205647785)). Remaining, none accepted: shove force, overpowered shielder, side-step foot gap, standing carry (skill 55), all four also failing on the untouched code; awareness of a player behind (fails on the CI runner only; identical locally before and after the fix, margin 1.3 cm); video export (CI has no `ffmpeg`).
-- Outstanding failures by topic in the verified PR run: stature (1), holding/shoving/shielding (4), foot motion (1), rating card and striking power (2), standing carry/turn (1). See the actual CI logs and [testing standard](TESTING_STANDARD.md); fix or explicitly document rather than weaken tests.
+- `Mainn` at `1b3c7a9`, 28 December: [CI 52292999393](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52292999393) ran 620 tests: 9 failures, 7 expected failures, no errors. None is accepted; they are listed in [known failures](KNOWN_TEST_FAILURES.md). Fix or explicitly document rather than weaken tests.
+- The public practice-pitch page has not been rebuilt since step 2: [CI 52292999269](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52292999269) stops because `numpy` isn't installed there. The mend (`7bd2a9c`) is on `claude/step3-choosing`.
 - The migration's long bounded kickoff attempt stopped at a recovery horizon after 29.24 s, not 90 minutes. See the migration report above. Later merges made parts of the legacy match physically authoritative; current `match/__init__.py` still separates bounded execution from the full match flow, and `match/passes.py` retains legacy interception/ownership paths. Full authority and full-match speed remain unverified.
 
 ## Permanent architecture
@@ -43,7 +68,7 @@ Status key: **Complete** = scoped implementation and evidence verified; **Partia
 | 4 | Attacking and defending | Partial; next |
 | 5 | Aerial football and set pieces | Partial; later |
 | 6 | Individual player capabilities / attribute calibration | Partial; integrate as needed in earlier phases |
-| 7 | Player and tactical intelligence | Partial; design/prototype first, full-engine integration later. A new [order of work](PLAYER_INTELLIGENCE_ORDER.md) is agreed; step 1 (test tools and legs) is done; step 2 (expecting, with the part of 8.1 it needs) is built and waits for the user's yes |
+| 7 | Player and tactical intelligence | Partial; design/prototype first, full-engine integration later. A new [order of work](PLAYER_INTELLIGENCE_ORDER.md) is agreed; step 1 (test tools and legs) is done; step 2 (expecting) is approved; step 3 (choosing) is under way |
 | 8 | Human behaviour and match realism | Partial; later |
 | 9 | Full-match calibration and optimisation | Partial tooling; final validation |
 | 10 | Game presentation | Partial analytics; later |
@@ -67,7 +92,7 @@ Gate: physical defects preventing reliable continuous play resolved or explicitl
 |---|---|---|
 | C++ migration and initial performance changes | Complete (scoped) | [#33](https://github.com/vitalvightz/cartoon-football-engine/pull/33), [#51](https://github.com/vitalvightz/cartoon-football-engine/pull/51); migration and performance reports above. |
 | Replace independent shot, pass and clearance outcome rolls | Partial | [#58](https://github.com/vitalvightz/cartoon-football-engine/pull/58) merged, [#57](https://github.com/vitalvightz/cartoon-football-engine/pull/57) records location-based xG; inspect remaining outcome shortcuts, including progression/final passes and stopped-ball recovery. |
-| Physical tackles, crosses, aerial recovery and shot blocks | In progress | [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59) draft; validation outstanding. |
+| Physical tackles, crosses, aerial recovery and shot blocks | In progress | [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59) open; validation outstanding. |
 | Consistent possession, loose-ball recovery and restart lifecycle | Partial | [#52](https://github.com/vitalvightz/cartoon-football-engine/pull/52), [#58](https://github.com/vitalvightz/cartoon-football-engine/pull/58); validate across action transitions and legal restarts; remove duplicate state writers only when replacement is proven. |
 | Validate all three execution paths | Verify | Legacy/full-match orchestration, diagnostic shadow and bounded physical paths; do not confuse passage results with whole-match realism. See [architecture recovery plan](ENGINE_ARCHITECTURE_PLAN.md). |
 | Continuous full-match milestone | Later | One complete physical 90-minute match, continuous state/clock, legal restarts with no artificial outcome overrides or unresolved horizon. |
@@ -91,7 +116,7 @@ Develop opposing actions together, reusing existing solvers and Phase 3 mechanic
 | Attacking / defending pair | Status | Evidence / work |
 |---|---|---|
 | Shooting / shot blocking | Partial | [#58](https://github.com/vitalvightz/cartoon-football-engine/pull/58) merged; [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59)'s block credit taken on its own: the first outfield defender a shot meets is credited (`tests.test_match.ShotBlockTests`). |
-| Dribbling / jockeying and tackling | Partial | [Batch 4C](BATCH_4C_IMPLEMENTATION_PLAN.md); [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59) draft. |
+| Dribbling / jockeying and tackling | Partial | [Batch 4C](BATCH_4C_IMPLEMENTATION_PLAN.md); [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59) open. |
 | Runs behind / tracking runners | Partial | Practice-pitch design and tactical work; verify full engine. |
 | Chance creation / closing passing lanes | Partial | Legacy and physical choice paths coexist; replace shortcuts. |
 | Finishing / goalkeeping | Partial | Existing mechanics, known keeper calibration issues in testing standard. |
@@ -99,7 +124,7 @@ Develop opposing actions together, reusing existing solvers and Phase 3 mechanic
 
 ## Phase 5 — Aerial football and set pieces
 
-- **Partial:** jumping and aerial contact, heading technique, crosses and long passes. Existing physical mechanics and [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59) draft; validate contact, timing and skill.
+- **Partial:** jumping and aerial contact, heading technique, crosses and long passes. Existing physical mechanics and [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59) open; validate contact, timing and skill.
 - **Partial:** corners, free kicks, penalties and throw-ins; restart fixes [#52](https://github.com/vitalvightz/cartoon-football-engine/pull/52) are not complete set-piece validation.
 - **Verify:** offside enforcement at the actual pass; current `match/passes.py` still has legacy probability logic. Validate all laws and restarts.
 
@@ -154,7 +179,8 @@ Use peer-reviewed research and the testing standard before changing behaviour. E
 ## Maintain this state
 
 - Before work, read the current snapshot and relevant phase only. Confirm branch/base and overlapping work (open PRs, concurrent edits); a dated snapshot is not the current branch state.
-- At the end of a material roadmap task, update only its row or bullet and, if changed, the current priority or evidence snapshot. Record status, tested commit/PR, evidence link and remaining limitation. Mark branch-only work explicitly until merged; do not mark a gate complete merely because tests pass.
+- **At every checkpoint** (a step finished or approved, a branch pushed for review, a merge), in the same branch: update "In hand", add a line to "Checkpoints" when it merges or is approved, change the phase row it moves, and correct the "Last updated" line. Nothing else needs touching. Record status, tested commit/PR, evidence link and remaining limitation. Mark branch-only work explicitly until merged; do not mark a gate complete merely because tests pass.
+- **Status lives only here.** Other documents link to this page instead of saying what is current, waiting or next. Their results and designs stay where they are.
 - CI already produces test/benchmark artifacts. Link the exact run or artifact and commit rather than copying long output or creating another status file. Use the existing test-report comparison for equivalent baselines; if absent or incompatible, record that.
 - Keep technical research, benchmark values/tolerances and detailed designs in their existing authoritative docs. This roadmap governs **overall sequencing and status**; the older plans remain evidence and technical references. It does not waive the testing standard, user approvals, design gates or branch-specific validation. Do not repeat completed investigations without new evidence, uncertainty or regression risk.
 - No automatic phase completion or full-roadmap rewrite on every PR. If a separate branch is editing the same status, use a small follow-up documentation change to reconcile after merge. Keep findings factual and dated.
