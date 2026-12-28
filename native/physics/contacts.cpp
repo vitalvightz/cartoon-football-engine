@@ -420,7 +420,7 @@ void yield_ground(Press &press)
         // The one underneath, fallen or from a slide, gets up when the other is off. Caught half up it sinks back, as fast as it rose. Pinned, it
         // rolls on no further for show.
         if (Dive &d = press.players[i].dive; press.bears[i] && d.given() && (d.falls || d.slide())) {
-            d.recovery += press.dt*(press.time < (d.falls ? d.rising_at() : d.ready_at()-d.rising()) ? 1 : 2);
+            d.recovery += press.dt*(press.time < d.rising_at() ? 1 : 2);
             if (d.falls) d.acts = 0;
         }
     }

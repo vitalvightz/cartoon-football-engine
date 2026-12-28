@@ -11,7 +11,8 @@ template<int N> void fade(double (&row)[N], double share) { for (double &v : row
 // Off its feet, the body comes to carry its legs along; the stride they were in runs on as it dies away.
 void carried_along(const Player &was, Player &now, double start, double end)
 {
-    const Dive &d = was.dive; const double free = std::exp(-std::max(0., (start+end)/2-d.launched_at)/STRIDE_FADE); const V2 at = now.place(), moved = (1-free)*(at-was.place());
+    const Dive &d = was.dive; const double free = std::exp(-std::max(0., (start+end)/2-d.launched_at)/STRIDE_FADE); const V2 at = now.place(); const bool stands = d.slide() && start >= d.rising_at();
+    const V2 moved = (stands ? 0 : 1-free)*(at-was.place());
     const Moment m(was.gait, at, was.gait.velocity, now.at.facing, now.height); const double drop = m.drop(end);
     Gait gait = was.gait;
     gait.phase += free*here(was).rate()*(end-start);
@@ -27,11 +28,13 @@ void carried_along(const Player &was, Player &now, double start, double end)
     if (falling && d.settled_at() < end && end < d.rising_at() && (size(now.velocity()) > .3 || std::max(std::abs(now.spin), std::abs(now.dive.tip_rate)) > 1
             || now.dive.curl > .05 || end < d.settled_at()+was.aches()))
         now.dive.recovery = std::max(now.dive.recovery, end+.05+d.get_up-d.landing_at);
-    const bool rises = falling && start < now.dive.rising_at() && now.dive.rising_at() <= end;
-    if (rises) now.dive.front = std::cos(now.at.facing-std::atan2(now.dive.direction.y, now.dive.direction.x));
+    const bool rises = lies && now.dive.given() && start < now.dive.rising_at() && now.dive.rising_at() <= end;
+    if (rises && falling) now.dive.front = std::cos(now.at.facing-std::atan2(now.dive.direction.y, now.dive.direction.x));
     if ((lies && start < d.settled_at() && d.settled_at() <= end) || rises) {
         // Laid out on the turf its legs are straight whatever the stride was, and it gets up onto both feet from there.
-        now.gait = steady_gait(at, {0, 0}, now.at.facing, now.height, was.gait.phase, end, was.gait.style);
+        // A slider's come down where the last of its slide brings it.
+        const V2 v = now.velocity(); const double on = rises && d.slide() ? std::min(1/(2*d.slides), SLIDE_SIT*now.height/std::max(1e-9, dot(v, v)))*size(v) : 0;
+        now.gait = steady_gait(at+on*v, {0, 0}, now.at.facing, now.height, was.gait.phase, end, was.gait.style);
         now.gait.arms = was.gait.arms; now.gait.pelvis = was.gait.pelvis; now.gait.arm_rate = {}; now.gait.pelvis_rate = {0, 0};
         return;
     }

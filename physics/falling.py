@@ -25,6 +25,9 @@ SLIDE_HURDLE=(.36,-.02,.0)
 # At full stretch it rolls this far onto the folded leg's side, that hand or
 # forearm on the turf (photos); its hips lie this high (stature).
 SLIDE_ROLL,SLIDE_HIP,SLIDE_HAND=math.radians(30),.085,.22
+# Getting up, it sets its feet down this far ahead of its seat (stature, estimate)
+# while it still slides that far, so that the last of its way takes it over them.
+SLIDE_SIT=.2
 # The other arm is thrown out: this far to the side, ahead and up (photos).
 SLIDE_ARM=(.24,.08,.06)
 # Legs that go in apart start this wide (the hip's own limit) and close in

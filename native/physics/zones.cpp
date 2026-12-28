@@ -105,7 +105,7 @@ static Acts acts(const Player &p, double time)
 
 Person::Person(const Player &q, double when, bool full, bool acting)
     : gait(q.gait), at(q.place()), velocity(q.velocity()), facing(q.at.facing), height(q.height), mass(q.mass), time(when), connected(full),
-      lean(given(q.pose.lean.x) ? q.pose.lean : V2{0, 0}), jump(q.jump), dive(q.dive), bent(q.bent), squared(q.squared), spin(q.spin), hurt(q.aches() ? q.hurt : Hurt{NONE, NONE, NONE, NONE}),
+      lean(given(q.pose.lean.x) ? q.pose.lean : V2{0, 0}), jump(q.jump), dive(q.dive), bent(q.bent), squared(q.squared), spin(q.spin), hurt(q.clutches() ? q.hurt : Hurt{NONE, NONE, NONE, NONE}),
       gaze(given(q.gaze.heading) ? Gaze{std::clamp(wrapped(q.gaze.heading-facing), -NECK_EASY-SPINE_TWIST, NECK_EASY+SPINE_TWIST), q.gaze.down} : Gaze{0, 0})
 {
     if (acting && q.command.at(time)) acts = ::acts(q, time);
@@ -163,7 +163,7 @@ Upper upright(const Posed &b, const Standing &s)
     return u;
 }
 
-struct FootWay { double yaw = NONE, pitch = NONE, share = 0; bool on_shin = false; V3 lies = {}; };       // lies: where a fallen leg's ankle comes to lie
+struct FootWay { double yaw = NONE, pitch = NONE, share = 0; bool on_shin = false; V3 lies = {}; double turf = 0, sole = 0; };       // lies: where a fallen leg's ankle comes to lie, or a slider's is set down to get up; turf: how far it is, its sole so
 
 // Where each ankle is to be, and how its boot turns (NaN: as the ankle does). An action's foot goes from its stride to its
 // first point and comes back there from its last.
@@ -234,6 +234,14 @@ void place_feet(const Posed &b, const Standing &s, double shift, V3 ankles[2], F
             }
         }
         at = at+by+(1-away)*gone;
+        if (sliding && time > d.rising_at()) {
+            // It gets up over the foot it led with, the other shin still on the turf, and then steps that foot under as well. Each is set
+            // down ahead of its seat, which comes on over them.
+            way.turf = (1-away)*(side == d.leading() ? d.up(time, 0, .4) : d.up(time, .3, .7));
+            const double stands = ANKLE*h+BOOT_SOLE, on = d.up(time, .5, 1), ahead = d.hips(time)*std::max(0., SLIDE_SIT*h-dot(flat(target)-p.at, b.forward));
+            way.sole = on*foot.pitch-d.angle(time);
+            way.lies = b.stood(raised(flat(target)+ahead*b.forward, stands+on*(target.z-stands)), shift)+gone;
+        }
     }
 }
 
@@ -269,6 +277,10 @@ Leg place_leg(const Posed &b, Side side, V3 target, const FootWay &way, const Fa
         roll = tip.roll*(1-held)*(1-fallen->loose);
     } else {
         at = stand(target);
+        if (way.turf) {
+            const Limb set = folded_leg(hip, between(at.end, way.lies, way.turf), upper, lower, b.forward, side);
+            at = solve_limb(hip, set.end, between(at.joint, set.joint, way.turf)-hip, upper, lower, KNEE_FLEXION);
+        }
         const Tilt tip = ankle_tilt(at.joint-at.end, b.forward, side);
         pitch = tip.pitch; roll = tip.roll;
         if (given(way.pitch)) {
@@ -281,6 +293,7 @@ Leg place_leg(const Posed &b, Side side, V3 target, const FootWay &way, const Fa
                 if (std::abs(edge) > 1e-9) at = stand(on_edge(shape, at.end, toes, own, edge));
             }
             pitch += way.share*(own-pitch); roll = roll*(1-way.share)+edge;
+            pitch += way.turf*(way.sole-pitch);
         }
     }
     leg.knee = at.joint; leg.ankle = at.end;
@@ -300,7 +313,7 @@ void set_reaches(const Posed &b, const Upper &u, const Leg legs[2], const Build 
     if (d.folds() && b.laid > 0) {
         // The hand on the folded side goes to the turf beside and behind it.
         const Side side = other(d.leading()); const V2 outward = -sign(side)*b.right;
-        const V3 lying = b.slid(shoulder_joint(u, side, h)-hip); const double high = (1-b.laid)*HIP_CENTRE+b.laid*SLIDE_HIP;
+        const V3 lying = b.slid(shoulder_joint(u, side, h)-hip); const bool rises = p.time > d.rising_at(); const double high = rises ? HIP_CENTRE+shift/h : (1-b.laid)*HIP_CENTRE+b.laid*SLIDE_HIP;
         // Once its shoulder is no higher than its elbow is long, it lies on its forearm.
         const double over = lying.z+high*h-build.radius[UPPER];
         const double wide = std::max(SLIDE_HAND, std::sqrt(std::max(0., UPPER_ARM*UPPER_ARM-square(over/h)))+(over < UPPER_ARM*h ? FOREARM : 0))*h;
@@ -309,7 +322,7 @@ void set_reaches(const Posed &b, const Upper &u, const Leg legs[2], const Build 
         for (Side arm : {LEFT, RIGHT}) {
             // Out wide for balance, high on the free side.
             const V3 balance = u.arm[arm][0]+raised((-sign(arm)*h*SLIDE_ARM[0])*b.right+(h*SLIDE_ARM[1])*b.forward, arm != side ? SLIDE_ARM[2]*h : 0);
-            out[arm] = {arm == side ? between(balance, down, leant) : balance, b.laid, NONE, {}, {}};
+            out[arm] = {arm == side ? between(balance, down, leant+(1-leant)*d.up(p.time, 0, .4)) : balance, rises ? 1-d.up(p.time, .5, .9) : b.laid, NONE, {}, {}};
         }
     }
     if (!d.falls || !p.strides()) return;
@@ -339,7 +352,8 @@ double rests(const Bar &bone, int end) { return bone.radius == STUD_TIP ? -FAR :
 struct Asking { bool turned; Falling *wanted = nullptr; V3 *aside = nullptr; };
 Solid solid(const Posed &b, Asking ask);
 
-double clear_of_turf(const Posed &b, Solid &s, double hip, bool turn)       // the lift that takes a body out of the ground, once turned as its dive has it
+// The lift that takes a body out of the ground, once turned as its dive has it. The arms of a fallen one give way instead of lifting it.
+double clear_of_turf(const Posed &b, Solid &s, double hip, bool turn)
 {
     double ground = -FAR; const V3 centre = raised(b.p.at, hip);
     each_bone(s, [&](Bar &bone, bool leg, double) {
@@ -347,7 +361,8 @@ double clear_of_turf(const Posed &b, Solid &s, double hip, bool turn)       // t
             V3 &at = end ? bone.other : bone.one;
             V3 v = at-centre; v = b.p.dive.slide() && !leg ? b.slid(v) : b.rotated(v, b.p.time);
             if (turn) at = centre+v;
-            ground = std::max(ground, rests(bone, end)-hip-v.z);
+            const bool shoulder = !end && (&bone == &s.side[LEFT].upper || &bone == &s.side[RIGHT].upper), arm = &bone >= &s.side[LEFT].boot[0] && !leg && &bone < &s.trunk[0] && !shoulder;
+            if (!arm || !b.p.dive.falls) ground = std::max(ground, rests(bone, end)-hip-v.z);
         }
     });
     return ground;
@@ -403,7 +418,7 @@ Solid solid(const Posed &b, Asking ask)
     const Person &p = b.p; const Dive &d = p.dive; const double h = p.height; const bool fallen = d.given() && d.falls && p.strides();
     const Standing s = standing(b, true); const Build build = own_build(p);
     Upper u = upright(b, s);
-    const double shift = fallen ? fall_shift(b, falling_trunk(b, u, build)) : 0;
+    const double shift = fallen ? fall_shift(b, falling_trunk(b, u, build)) : d.given() && d.slide() && p.time > d.rising_at() ? (SLIDE_HIP-HIP_CENTRE)*h*d.hips(p.time) : 0;
     V3 ankles[2]; FootWay ways[2]; Leg legs[2];
     place_feet(b, s, shift, ankles, ways);
     double ground = p.strides() ? 0 : p.jump.height(p.time);
@@ -434,6 +449,12 @@ Solid solid(const Posed &b, Asking ask)
         const double falls = d.falls ? fall_shift(b, out) : 0, flies = d.falls || d.slide() ? 0 : grounded_shift(b), ground = clear_of_turf(b, out, b.hip_centre(), true);
         const V3 up = {0, 0, std::max(ground, d.falls ? falls : d.slide() ? lies_at(b, ground) : flies)};
         each_bone(out, [&](Bar &bone, bool, double) { bone.one = bone.one+up; bone.other = bone.other+up; });
+        if (d.falls) for (Side side : {LEFT, RIGHT}) {
+            Half &half = out.side[side]; const auto way = [&](V3 v) { return flat(b.rotated(v, p.time)); };
+            const V2 lies = 2*way(raised(-sign(side)*b.right+.5*b.forward, -.3));      // out, a little in front and down its side
+            const Joints arm = laid_flat(joints(out, side), std::max(rests(half.upper, 1), rests(half.fore, 0)), std::max(rests(half.fore, 1), half.hand.radius), lies);
+            half.upper.other = half.fore.one = arm.elbow; half.fore.other = half.hand.one = half.hand.other = arm.wrist;
+        }
     }
     if (ask.turned) each_bone(out, [&](Bar &bone, bool, double share) {      // hips stay, the belly goes half as far as the chest and the head further
         const V3 by = raised(share*p.bent, 0); bone.one = bone.one+by; bone.other = bone.other+by;

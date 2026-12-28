@@ -22,16 +22,19 @@ ARM_LATENCY,ARM_SAVE,TWIST_LATENCY,TWIST=.15,.3,.23,2.6
 BOW=math.radians(40)
 # A body on the turf rolls about its long axis like a log this thick: (its
 # radius, how much higher it lies on its side than on its front, and how far
-# ahead of the middle the turf holds it back), of stature (estimates; the last
-# from Neymar rolling to a stop over 8 m in 3.5 s against Serbia, 2018).
-LOG,ON_SIDE,HOLDS_BACK=.1,.04,.02
+# ahead of the middle the turf holds it back), of stature (estimates). It is no
+# round log: each side it lands on takes a share of its spin, this much a radian,
+# as a hexagonal prism loses (it keeps 11/17 at each edge; eight sides, .29).
+LOG,ON_SIDE,HOLDS_BACK,THUMPS=.1,.04,.012,.4
 # Going down fast (from the first of these to the second, m/s) it turns a
 # shoulder under and curls up, knees to chest, to roll the speed off as sliding
 # tackles' victims do, as soon as its limbs can (s), and opens as it slows.
 ROLLS,CURLS_UP=(2.,5.),.3
 # A hit this fast begins to hurt and one this fast hurts most (m/s); it is still
 # felt this long after (s), and keeps a player down up to this long (estimates).
-HURTFUL,HURTS,ACHES=(3.,9.),1.5,2.
+# From this far between them on (25 km/h; the hardest third of the knocks in falls
+# and slides) its hands go to it, sooner for one who makes the most of it.
+HURTFUL,HURTS,ACHES,CLUTCHES=(3.,9.),1.5,2.,.65
 SPRINT_FALL=8.  # m/s; as fast as a sprint's fall gets
 SHOULDER_UNDER=math.radians(60)
 # Stretched out and curled up: how thick it rolls end over end, how much higher
@@ -55,10 +58,7 @@ TAPER=.06
 # roll's four turns in 3.5 s, or a little less) and how hard he pushes
 # himself round (rad/s^2, estimate).
 # How many differs by half from one fall to the next (estimate).
-# Coming down at a sprint anyone means to go round about this often, helping
-# the roll on where it falls short, which takes the speed off gently (Dai et al. 2020, Puddle & Maulder 2013; estimate).
-GOES_WITH=1.
-ACTS,ACT_SPIN,ACT_PUSH=2.5,6.,70.
+ACTS,ACT_SPIN,ACT_PUSH=2.,6.,70.
 STRIDE_FADE=.25  # s; how fast the legs of a body on the ground stop striding (estimate)
 
 
@@ -149,9 +149,9 @@ class Dive:
 
     @property
     def rising(self):
-        """Seconds a slide takes to get up: off the folded leg and a hand, its
-        hips come up slower than a jump's (estimate)."""
-        return .7 if self.lead else .35
+        """Seconds it takes to get up. A slide does off the folded leg and a hand,
+        its hips slower than a jump's (estimate)."""
+        return .7 if self.lead else self.get_up if self.fall else .35
 
     @property
     def settled_at(self):
@@ -159,15 +159,16 @@ class Dive:
         return self.landing_at+(self.landing_at-self.launched_at)/2 if self.fall else self.landing_at
 
     @property
-    def rising_at(self): return self.ready_at-self.get_up
+    def rising_at(self): return self.ready_at-self.rising
 
     def up(self,time,start=0.,end=1.):
         """How far (0-1) a fallen body is through that part of getting up."""
-        return ease(clamp(((time-self.rising_at)/self.get_up-start)/(end-start),0.,1.))
+        return ease(clamp(((time-self.rising_at)/self.rising-start)/(end-start),0.,1.))
 
     def hips(self,time):
         """1 while a fallen body's hips are down, 0 once it stands: off its
         front they come up before its trunk, off its back after it."""
+        if self.lead: return 1-self.up(time,.25,1.)
         back=(1-self.front)/2
         return 1-self.up(time,.3*back,.75+.25*back)
 
@@ -188,8 +189,10 @@ class Dive:
             back=(1-self.front)/2
             return over*(1-self.up(time,.25*(1-back),1-.5*back))-back*BOW*self.up(time,.2,.6)*(1-self.up(time,.6,1.))
         flight=min(max(0.,time-self.launched_at),self.landing_at-self.launched_at)
+        over=min(math.pi/2,flight*self.rotation_rate)
+        if self.lead: return over*(1-self.up(time,.35,1.))
         rise=min(self.recovery,self.rising) if self.ground_decel else self.recovery
-        return min(math.pi/2,flight*self.rotation_rate)*clamp((self.ready_at-time)/rise,0.,1.)
+        return over*clamp((self.ready_at-time)/rise,0.,1.)
 
     def sample(self,time):
         if self.ground_decel or time<self.launched_at or time>=self.landing_at: return 0.,0.

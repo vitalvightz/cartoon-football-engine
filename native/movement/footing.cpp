@@ -255,7 +255,8 @@ void push(Player &p, const Push *pushes, int many, double time, double dt, const
     sway.off = sway.off-(std::min(a.wanted, a.most)*dt)*a.along;
     if (off) sway.turns = std::min(1., size(sway.off)/off)*sway.turns;
     const V2 goes = sway.off;
-    if (down || (!many && size(sway.off) < 1e-3 && size(sway.push) < 1e-2)) sway = none<Sway>();
+    // Halfway up, its feet are under it again: it keeps its balance on them or loses it.
+    if ((down && time < p.dive.ready_at()-p.dive.rising()/2) || (!many && size(sway.off) < 1e-3 && size(sway.push) < 1e-2)) sway = none<Sway>();
     if (strides && many && !down) {
         // The ground did not give this push, so the trunk does not line up with it; it is turned by it, about the hips.
         const V2 turn = (1/(TRUNK_INERTIA*p.mass*square(p.height)))*bends;

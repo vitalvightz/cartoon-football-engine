@@ -5,7 +5,7 @@ from ball import (
 from body import FOOT, HIP
 from movement import Dive, body_frame
 from utils import GRAVITY, clamp, replace
-from .falling import HOOK_DRAW, HOOK_PART, HOOK_ROOM, HOOK_SIDE, HOOK_TURN, HOOK_WIDE, HURDLE_FROM, LUNGE_PUSH, SLIDE_TRUNK, SLIDE_WAIT
+from .falling import HOOK_DRAW, HOOK_PART, HOOK_ROOM, HOOK_SIDE, HOOK_TURN, HOOK_WIDE, HURDLE_FROM, LUNGE_PUSH, SLIDE_SIT, SLIDE_TRUNK, SLIDE_WAIT
 from .zones import body_zones, foot_points, grounded_shift
 from .contacts import parts_meet
 from .sweeps import left_with, limb_sweep_towards, ticks_on
@@ -108,7 +108,7 @@ def plan_slide(ball,player,key,direction,*,action,quality,delay,duration,limits,
         up=leap+(entry.gait.rise[1] if entry.gait.rise is not None else 0.)
         lower=(up+math.sqrt(up*up+2*GRAVITY*fall))/GRAVITY
         stops=max(duration,run/decel)
-        return replace(player,dive=replace(down,rotation_rate=math.pi/(2*lower),landing_at=launch+lower,recovery=stops+.7),jump=None),launch+lower+stops
+        return replace(player,dive=replace(down,rotation_rate=math.pi/(2*lower),landing_at=launch+lower,recovery=stops-min(stops,math.sqrt(2*SLIDE_SIT*player.height/decel))+down.rising),jump=None),launch+lower+stops
     def leading(entry):
         up=[side for side in ('left','right') if getattr(entry.gait,side).lift is not None]
         return up[0] if up else None
