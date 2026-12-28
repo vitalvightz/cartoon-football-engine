@@ -322,7 +322,7 @@ void set_reaches(const Posed &b, const Upper &u, const Leg legs[2], const Build 
         for (Side arm : {LEFT, RIGHT}) {
             // Out wide for balance, high on the free side.
             const V3 balance = u.arm[arm][0]+raised((-sign(arm)*h*SLIDE_ARM[0])*b.right+(h*SLIDE_ARM[1])*b.forward, arm != side ? SLIDE_ARM[2]*h : 0);
-            out[arm] = {arm == side ? between(balance, down, rises ? 1 : leant) : balance, rises ? 1-d.up(p.time, .5, .9) : b.laid, NONE, {}, {}};
+            out[arm] = {arm == side ? between(balance, down, leant+(1-leant)*d.up(p.time, 0, .4)) : balance, rises ? 1-d.up(p.time, .5, .9) : b.laid, NONE, {}, {}};
         }
     }
     if (!d.falls || !p.strides()) return;
@@ -361,7 +361,7 @@ double clear_of_turf(const Posed &b, Solid &s, double hip, bool turn)
             V3 &at = end ? bone.other : bone.one;
             V3 v = at-centre; v = b.p.dive.slide() && !leg ? b.slid(v) : b.rotated(v, b.p.time);
             if (turn) at = centre+v;
-            const bool arm = &bone >= &s.side[LEFT].boot[0] && !leg && &bone < &s.trunk[0];
+            const bool shoulder = !end && (&bone == &s.side[LEFT].upper || &bone == &s.side[RIGHT].upper), arm = &bone >= &s.side[LEFT].boot[0] && !leg && &bone < &s.trunk[0] && !shoulder;
             if (!arm || !b.p.dive.falls) ground = std::max(ground, rests(bone, end)-hip-v.z);
         }
     });
