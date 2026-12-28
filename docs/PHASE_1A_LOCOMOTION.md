@@ -765,3 +765,82 @@ braking impulse from .182 to .249 N·s/kg. Whole-stop radar deceleration
 fell from 4.50 to 4.40 m/s² and stopping distance increased from
 8.58 to 8.60 m. The earlier isolated B3 result is insufficient
 evidence for adopting the pulse.
+
+### Independent coordination audit after `cdd86f3`
+
+The 47–48% airborne measurement is an observation over the complete
+gated interval, including partial contacts. It is not an acceptance
+limit. Takai et al. measured contact and flight with a 20 N force
+threshold and reported the first four analytical steps from a standing
+split stance on an indoor track. Soccer players wore running shoes.
+The medium-speed group averaged 5.38 m/s, .159 s contact and .073 s
+flight. The ratio of those two group means gives 31.5% flight.
+High-speed soccer players had .148/.073 s, or 33.0%. At maximal
+speed the medium group had .111/.112 s, or 50.2%. Flight fraction
+depends on speed and phase. The maximal-speed observation does not
+validate the same fraction during a start.
+[Takai et al., Table 1](https://doi.org/10.1371/journal.pone.0322216)
+
+In the baseline B1 trace, the complete contact starting at 4.01 m
+begins at 20.08 km/h. It lasts .1125 s, followed by .1375 s flight,
+a 55% flight share for that complete step. The next contact at
+23.12 km/h lasts .1083 s, again followed by .1375 s flight. The
+preceding contact at 16.19 km/h lasts .125 s followed by .1542 s
+flight. These differences support investigating early support
+coordination. A cohort average across four steps and one modelled
+contact are not matched experimental distributions, so the
+published means have not become new test thresholds.
+
+The native phase trace exposes a coordination mismatch beyond
+direction choice. `Moment::rate()` estimates the stride rate from
+speed and the stored swing time. `Tick::set_pace` then applies
+rescue-time, swing-travel, braking and flight constraints to that
+rate. During the first .3 s, their median rates were 4.55 and
+3.89 cycles/s. The largest difference was 1.72 cycles/s. During
+.7–1.0 s the medians were 2.02 and 1.41 cycles/s. Vertical force
+predicts the next landing using nominal period or the earlier
+rate estimate. The resolved rate is not carried into that
+calculation.
+
+Passing the resolved rate directly into the vertical-force
+calculation was tested through two coupled C++ source overlays.
+The experiments used it for flight alone, then for both stance
+period and flight. Both gave B1 1.177149 s and B2 10 m 1.793416 s,
+slower than baseline. Both failed the original B3 and braking
+posture checks in a 23-test targeted run. Combining the resolved
+clock with the path-based swing preserved those failures and
+regressed the step-around turn. The clock mismatch is confirmed,
+but correcting that one estimate has not established a complete
+physical correction.
+
+A further coupled probe used the measured velocity change over
+the tick to forecast the pelvis level at the end of stance.
+B1 measured 1.171667 s and B2 1.785884/2.982860 s. It still failed
+the braking posture check. Shorter recovery under a sustained
+propulsive request, paired with the corresponding landing-clock
+change, also slowed the benchmark. These failed targeted
+experiments were not promoted to full matrices or production.
+
+The path-based swing changes the rate of the common phase, and
+that phase controls both feet. It therefore changes the supporting
+foot's release and pelvis response, not just the recovering foot.
+In the stored path replay, the braking posture and step-around turn
+fail alongside contact-response checks. Restricting path direction
+to zero speed or initial double support preserves the targeted
+checks and gives identical sprint results. The useful gain
+develops while one leg supports the body, where the coupled support
+effects must be handled.
+
+The native matrix now appends gate-entry times, entry speeds and
+the .3 m-offset 5 m and .5 m-offset 10/20 m splits. The existing
+command-time splits remain available. A 15-preset targeted run
+preserved all 19 original columns exactly, and new gate times
+matched the existing Python replay through the native entry point
+within 1e-10 s. The added columns do not change physical execution.
+
+The full 1,980-setup measurement run took 55.356 s wall time and
+55.067 s process CPU. Every original CSV value was preserved exactly.
+This is the measurement harness cost on the recovered instance,
+without a physical simulation change. The revised measurements and
+the failed coordination probes are saved with the existing results.
+Phase 1A remains open at coordinated support and recovery.

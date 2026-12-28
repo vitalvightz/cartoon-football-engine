@@ -25,12 +25,15 @@ int main()
 {
     Player start;
     Limits limits;
-    std::cout << "case,t5,t10,t20,t40,peak_kmh,early_kmh,stride_m,steps_hz,contact_ms,brake_m,turn_s,overshoot_m,fall,peak_load_bw,steady_load_bw,steady_pelvis_range_m,airborne_energy_error_j_per_kg,airborne_speed_error_kmh\n";
+    std::cout << "case,t5,t10,t20,t40,peak_kmh,early_kmh,stride_m,steps_hz,contact_ms,brake_m,turn_s,overshoot_m,fall,peak_load_bw,steady_load_bw,steady_pelvis_range_m,airborne_energy_error_j_per_kg,airborne_speed_error_kmh,gate03_entry_s,gate03_entry_kmh,gate03_5m_s,gate05_entry_s,gate05_entry_kmh,gate05_10m_s,gate05_20m_s\n";
     std::cout.precision(12);
     for (int id = 0; std::cin.read(reinterpret_cast<char *>(&start), sizeof start); ++id) {
         if (!std::cin.read(reinterpret_cast<char *>(&limits), sizeof limits)) return 1;
         double splits[] = {missing, missing, missing, missing};
         const double marks[] = {15., 20., 30., 50.};
+        const double gate_marks[] = {.3, 5.3, .5, 10.5, 20.5};
+        double gate_times[] = {missing, missing, missing, missing, missing};
+        double gate_speeds[] = {missing, missing, missing, missing, missing};
         double peak = 0, early = 0, stop = missing, cut = missing, overshoot = 0;
         bool fell = false;
         int steady_ticks = 0;
@@ -68,6 +71,14 @@ int main()
                     air_speed = std::max(air_speed, size(p.velocity()-velocity));
                 }
                 if (i+1 == hz/2) early = speed;
+                for (int j = 0; j < 5; ++j) {
+                    const double beam = start.at.x+gate_marks[j];
+                    if (!given(gate_times[j]) && x < beam && p.at.x >= beam) {
+                        const double fraction = (beam-x)/(p.at.x-x);
+                        gate_times[j] = (i+fraction)/hz;
+                        gate_speeds[j] = 3.6*size(velocity+fraction*(p.velocity()-velocity));
+                    }
+                }
                 while (split < 4 && p.at.x >= marks[split] && x < marks[split]) {
                     splits[split] = (i+(marks[split]-x)/(p.at.x-x))/hz;
                     ++split;
@@ -98,7 +109,10 @@ int main()
                   << ',' << (steps ? steps/3. : missing) << ',' << (contacts ? 1000.*stance_ticks/(hz*contacts) : missing)
                   << ',' << stop << ',' << cut << ',' << overshoot << ',' << fell
                   << ',' << peak_load << ',' << (steady_ticks ? steady_load/steady_ticks : missing)
-                  << ',' << (steady_ticks ? highest-lowest : missing) << ',' << air_energy << ',' << 3.6*air_speed << '\n';
+                  << ',' << (steady_ticks ? highest-lowest : missing) << ',' << air_energy << ',' << 3.6*air_speed
+                  << ',' << gate_times[0] << ',' << gate_speeds[0] << ',' << gate_times[1]-gate_times[0]
+                  << ',' << gate_times[2] << ',' << gate_speeds[2] << ',' << gate_times[3]-gate_times[2]
+                  << ',' << gate_times[4]-gate_times[2] << '\n';
     }
     return std::cin.eof() && !std::cin.gcount() ? 0 : 1;
 }
