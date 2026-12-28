@@ -33,6 +33,7 @@ A football simulation that will become a game. The goal is realistic football, n
 
 ## Testing and calibration
 
+- Prefer existing native C++ test harnesses for large physics sweeps and calibration; retain Python integration and regression tests.
 - Run only the tests that cover the change: `python3 -m unittest tests.test_keeper`. Slow ones only before merging. Never run `tools/batch4b/bench30.py`.
 - For a change that should alter nothing, run `tools/checks/same.py record FILE` before and `compare FILE` after.
 - Don't let failing tests become normal: fix them or write down why each is acceptable.
@@ -48,7 +49,8 @@ A football simulation that will become a game. The goal is realistic football, n
 
 - Validate physical changes numerically and visually, in slow motion and from several angles where needed. Investigate unrealistic movement even when tests pass, and watch a whole passage of play regularly.
 - When building a movement, find a handful of online reference illustrations and compare them with the engine's drawings.
-- Use the existing tool; don't build another. Render only the scenes the change touches.
+- Use the shared Football Physics Sandbox (`tools/viz/lab.py` for CLI/agents, `tools/viz/sandbox.py` for visual review) as the preferred environment for physical experiments and validation; see [docs/SANDBOX_GUIDE.md](docs/SANDBOX_GUIDE.md). Discover existing presets/keys first, baseline with `--out`, isolate variables with `ab`, batch locally with `sweep`, and prefer compact JSON summaries over images/videos/raw telemetry unless needed. Extend the sandbox rather than writing duplicate test scripts; distinguish observations, hypotheses and validated conclusions.
+- Use the existing drawing tool when visualising a scene; don't build another. Render only the scenes the change touches.
 
 ```
 python3 tools/viz/draw.py strip|hands|feet SCENE OUT.png [step_s] [frames] [offset_s]  # small step = slow motion

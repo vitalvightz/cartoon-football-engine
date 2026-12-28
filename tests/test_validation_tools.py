@@ -112,3 +112,76 @@ class BenchmarkTests(unittest.TestCase):
         self.new[0]['provenance']['dirty'] = True
         with self.assertRaises(ValueError):
             paired_changes(self.base, self.new, 'base')
+
+
+class DivergenceTests(unittest.TestCase):
+    def test_first_changed_frame_and_field(self):
+        from tools.checks.same import compare_trace
+        base = [dict(time=str(i), players={'a': {'state': 'old'}}, ball={}) for i in range(4)]
+        candidate = copy.deepcopy(base)
+        candidate[2]['players']['a']['state'] = 'new'
+        candidate[3]['ball']['velocity'] = 'changed'
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertTrue(compare_trace(base, candidate))
+        self.assertIn('frame 2 (time 2 s): players.a.state', out.getvalue())
+        self.assertIn('Base: old', out.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertFalse(compare_trace(base, base))
+            self.assertTrue(compare_trace(base, base[:-1]))
+
+    def test_details_only_at_first_difference(self):
+        from tools.checks.same import compare_trace
+        base = [dict(time='0', ball={'position': 'old', 'velocity': 'slow'}),
+                dict(time='1', ball={'position': 'old'})]
+        candidate = copy.deepcopy(base)
+        candidate[0]['ball'].update(position='new', velocity='fast')
+        candidate[1]['ball']['position'] = 'later'
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertTrue(compare_trace(base, candidate, details=True))
+        self.assertIn('ball.velocity: slow -> fast', out.getvalue())
+        self.assertNotIn('later', out.getvalue())
+
+    def test_nested_trace_and_json_round_trip(self):
+        import json
+        from dataclasses import dataclass
+        from tools.checks.same import trace_value, differences
+
+        @dataclass
+        class Foot:
+            lift: float
+
+        before = trace_value({'left': Foot(0.1)})
+        after = trace_value({'left': Foot(0.2)})
+        self.assertEqual(json.loads(json.dumps(before)), before)
+        self.assertEqual(list(differences(before, after)),
+                         [('left.lift', '0.1', '0.2')])
+
+    def test_real_scene_trace(self):
+        import json
+        from tools.checks.same import scene_trace, compare_trace
+        before = scene_trace('lone_start')
+        self.assertTrue(before)
+        self.assertIn('state', before[0]['players']['a'])
+        self.assertIn('position', before[0]['ball'])
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertFalse(compare_trace(json.loads(json.dumps(before)),
+                                           scene_trace('lone_start')))
+
+    def test_empty_trace_rejected(self):
+        from tools.checks.same import compare_trace
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(compare_trace([], []))
+
+    def test_dataclass_type_difference(self):
+        from dataclasses import dataclass
+        from tools.checks.same import trace_value, differences
+
+        @dataclass
+        class A:
+            value: int = 1
+
+        @dataclass
+        class B:
+            value: int = 1
+
+        self.assertEqual(next(differences(trace_value(A()), trace_value(B())))[0], '$type')

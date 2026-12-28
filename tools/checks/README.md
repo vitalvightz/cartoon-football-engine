@@ -30,3 +30,65 @@ Existing equivalence, migration, physics and CI checks remain in place.
 - Detailed benchmark `run --out /tmp/result.json` retains the existing JSON list and includes commit, clean/dirty status, environment, seed, scenario, action limit and workers. Save files outside the checkout. Compare clean, matched workloads with `python -m benchmarks.benchmark_detailed compare /tmp/before.json /tmp/after.json --base-sha BASE_COMMIT`. Each argument can instead be an extracted artifact directory containing `result.json` shards. The comparison reports changed runs and outcome-count deltas, ignores noisy timings and does not invent pass/fail thresholds. Older reports still work with `summary` but cannot be verified for paired comparison without provenance.
 
 The existing full CI suite, physical smoke, detailed benchmark matrix and sandbox remain independent gates. Ground kinematics also runs on native source changes.
+
+## Seeded native physics properties
+
+Run from the root with the usual C++ compiler. The Engine tests workflow runs
+48 fixed cases on every PR and 4,096 on manual dispatch. The Python driver uses the game's
+rating mapping and player-row packer once per case. The live steps, poses,
+collisions and replay run in C++ against the existing native build.
+
+```sh
+python3 -m tools.checks.physics_properties
+python3 -m tools.checks.physics_properties --cases 4096 --seed 23 --jobs 4
+python3 -m tools.checks.physics_properties --seed 23 --case 17
+```
+
+A case is determined by seed and index, independent of sweep length and worker
+count. The driver reports a digest in case order for same-build comparisons.
+A failure prints its first violated rule and a replay command. The JSONL
+report records every failed configuration and command in input order. CI
+uploads it on failure. Locally it defaults to
+`tools/checks/__pycache__/physics-failures.jsonl`; use `--report` to save a
+particular run. Replay on the same revision and compiler.
+
+The universal rules cover rigid limb lengths and joint limits, first contact
+and turf penetration, gravitational and contact impulses, and energy. The
+software checks cover finite state, step completion and repeatable traces.
+Ratings vary the inputs and carry no expected performance. Active gait is
+checked for anatomy and stability. Its muscles can add energy, so the passive
+energy checks apply to the ball in vacuum, including its gravitational
+potential, and to an isolated impact after subtracting work from the prescribed
+moving surface. Windy flight is checked for stability and turf clearance.
+The moving capsule uses a posed shin with uniform radius for an independent
+geometric oracle. This complements the existing random multi-contact solver
+test and body-overlap scenes, which still exercise tapered shapes and coupled
+player collisions.
+
+
+## First-divergence diagnosis
+
+For an existing visual scene, record full frames before a change and compare
+afterwards using the same environment:
+
+```sh
+python3 tools/checks/same.py trace-record /tmp/scene.json sprint_clip
+python3 tools/checks/same.py trace-compare /tmp/scene.json sprint_clip
+```
+
+Reports the first differing recorded frame, time, player or ball field and
+both values. Frame indices are zero-based, not necessarily engine tick IDs.
+Comparison is exact, like the existing equivalence check; it is not a realism
+benchmark or proof of root cause. Only scene frames are supported, not full
+match traces. Existing record/compare commands and gameplay are unchanged.
+
+For more context at the first differing frame, append `--details` to
+`trace-compare`. This prints every changed recorded field at that frame
+only, including available gait, balance, player and ball state. It does
+not reconstruct unrecorded forces or internal solver state.
+
+For visual investigation, use the existing renderer on each checkout,
+for example `python3 tools/viz/draw.py strip sprint_clip /tmp/candidate.png`.
+Use separate output names for base and candidate. The existing solid
+renderer also shows contact pushes in supported two-player scenes.
+No automatic rendering or gameplay instrumentation is added.

@@ -4,10 +4,24 @@ No model is loaded during matches. Unknown action details remain missing.
 """
 
 
+def action_events(report):
+    """Return the unified time-ordered action view without duplicating events on disk."""
+    if "action_events" in report:
+        return report["action_events"]
+    return sorted(
+        (dict(event=e, kind=kind)
+         for kind, events in (
+             ("pass", report.get("pass_events", ())),
+             ("dribble", report.get("dribble_events", ())),
+             ("shot", report.get("shot_events", ())))
+         for e in events if "time_s" in e),
+        key=lambda a: (a["event"]["time_s"], a["event"].get("action_order", float("inf"))))
+
+
 def action_rows(report):
     """Return observed SPADL-like actions and identifiers of incomplete events."""
     rows, skipped = [], []
-    for item in report.get("action_events", ()):
+    for item in action_events(report):
         event, kind = item["event"], item["kind"]
         start = event.get("shot_xy" if kind == "shot" else "start_xy")
         end = event.get("end_xy")

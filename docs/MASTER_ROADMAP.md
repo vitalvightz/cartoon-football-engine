@@ -126,7 +126,7 @@ Read the [intelligence map](PLAYER_INTELLIGENCE_MAP.md), [design](PLAYER_INTELLI
 | Anticipation and imperfect prediction | Partial | Design/prototype; distinguish observation from real physical state. |
 | Composure and pressure decisions; pass/shot/dribble selection | Partial | Existing decision weights and bounded options; calibrate without hardcoded behaviour. |
 | Situational pitch value and turnover danger | Partial | [Possession value](POSSESSION_VALUE.md); verify application and physical feasibility. |
-| Defensive positioning, rest defence, pressing, marking, roles | Partial | [Tactical audit](TACTICAL_INTELLIGENCE_AUDIT.md), [#32](https://github.com/vitalvightz/cartoon-football-engine/pull/32) practice; full-engine tactical integration outstanding. |
+| Defensive positioning, rest defence, pressing, marking, roles | Partial | [Tactical audit](TACTICAL_INTELLIGENCE_AUDIT.md), [#32](https://github.com/vitalvightz/cartoon-football-engine/pull/32) practice; layer 2 of the brain is part done (2 of 8 pieces work on the practice pitch, branch only until merged, [team](PLAYER_INTELLIGENCE_2_TEAM.md)); full-engine tactical integration outstanding. |
 | Body orientation, momentum and balance awareness | Verify | Decisions must account for perceived state/capability, never write physical outcomes. |
 
 Use peer-reviewed research and the testing standard before changing behaviour. Establish what exists in the full engine before porting prototype logic.

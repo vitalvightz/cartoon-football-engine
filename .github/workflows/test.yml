@@ -92,6 +92,27 @@ jobs:
             echo "No report for the exact base commit; run remains strict and failures unclassified." >> "$GITHUB_STEP_SUMMARY"
           fi
 
+  physics-properties:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Native property sweep
+        env:
+          CASES: ${{ github.event_name == 'workflow_dispatch' && 4096 || 48 }}
+        run: |
+          python3 -m tools.checks.physics_properties --cases "$CASES" --report "$RUNNER_TEMP/physics-failures.jsonl"
+      - name: Save failing cases
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: physics-property-failures
+          path: ${{ runner.temp }}/physics-failures.jsonl
+          if-no-files-found: ignore
+
   detailed-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 6
@@ -111,18 +132,43 @@ jobs:
         seeds: ['0-2', '3-5']
     steps:
       - uses: actions/checkout@v4
-      - run: python -m benchmarks.benchmark_detailed run --scenarios ${{ matrix.scenario }} --seeds ${{ matrix.seeds }} --actions 8 --out result.json
+      - run: python -m benchmarks.benchmark_detailed run --scenarios ${{ matrix.scenario }} --seeds ${{ matrix.seeds }} --actions 8 --out "$RUNNER_TEMP/result.json"
       - uses: actions/upload-artifact@v4
         with:
           name: benchmark-${{ matrix.scenario }}-${{ matrix.seeds }}
-          path: result.json
+          path: ${{ runner.temp }}/result.json
+          retention-days: 90
 
   benchmark-summary:
+    permissions:
+      contents: read
+      actions: read
     needs: benchmark
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
+          pattern: benchmark-*
           path: results
-      - run: python -m benchmarks.benchmark_detailed summary results/*/result.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: |
+          set -o pipefail
+          python -m benchmarks.benchmark_detailed summary results/*/result.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare cached exact PR base
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -o pipefail
+          runs=$(gh run list --workflow test.yml --commit "$BASE_SHA" --limit 10 --json databaseId,status --jq '.[] | select(.status == "completed") | .databaseId')
+          for run in $runs; do
+            rm -rf baseline
+            if gh run download "$run" --pattern 'benchmark-*' -D baseline; then
+              if python -m benchmarks.benchmark_detailed compare baseline results --base-sha "$BASE_SHA" > "$RUNNER_TEMP/benchmark-comparison.txt" 2>&1; then
+                cat "$RUNNER_TEMP/benchmark-comparison.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            fi
+          done
+          echo "No compatible cached exact-base benchmark; comparison unavailable." >> "$GITHUB_STEP_SUMMARY"

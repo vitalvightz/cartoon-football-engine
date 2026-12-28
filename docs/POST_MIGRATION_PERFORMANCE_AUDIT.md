@@ -76,3 +76,54 @@ python3 tools/checks/baseline.py check
 ```
 
 To run the timing tool against an earlier worktree, copy the script to that worktree's `tools/checks/`. Use the same `PYTHONHASHSEED` and Python version when comparing hashes. The native 240 Hz tick probes use `tools/checks/cost.py` with its reference normalization disabled for raw CPU measurements, 300 timed ticks per run and the existing scene warm-ups.
+
+## Match report storage and memory optimisation
+
+Following the Tier A tooling optimisations in PR #72, a real-match storage audit on `Mainn` (`c0cf981`) found:
+
+- `action_events` was a 100% duplicate of `pass_events`, `shot_events`, and `dribble_events` (**51.0%** of `indent=2` / **49.2%** of compact JSON on Match 0).
+- `pass_events[i].contact_shadow` accounted for **2.79 MB compact** (**88.6%** of `pass_events`, across 535/583 passes) and is only read inside `settle_shot` before `report()` returns.
+- `json.dumps(s, indent=2)` in `main.py` added **+111%** formatting overhead over compact JSON.
+
+### Implemented changes
+
+- Removed duplicated `action_events` from `match/reporting.py` and added `stats.spadl.action_events(report)` to derive the exact same time-ordered view on demand (preserving legacy inline `action_events` when present).
+- Added stdlib `gzip` sidecar offloading (`extract_diagnostics`, `attach_diagnostics`, `save_diagnostics`, `load_diagnostics`, `compact_report`, `save_game`, `load_game`) in `league.py` with atomic writes, extract-after-write safety, explicit errors for missing/mismatched sidecars, and lossless legacy-save migration.
+- Updated `main.py` to persist compact JSON with sidecar diagnostics and skip rewriting the save file on read-only commands (`table`, `stats`).
+- Kept `pass_events[i].physics` and `physics_shadow` inline for existing consumers and tests. No physics, locomotion, attributes, or gameplay behaviour changed.
+
+### Measured results (5 real matches, Round 1 fixtures 0–4, identical seeds)
+
+| Metric | Before (`c0cf981`) | After (`perf/match-report-storage`) | Change |
+|---|---:|---:|---:|
+| Mean single match size | 13.55 MB (`indent=2`) / 6.43 MB (compact) | 0.52 MB (hot, compact) | −96.2% / −92.0% |
+| Single match, no `action_events` only | 6.43 MB (compact) | 3.27 MB (compact) | −49.1% |
+| 5-match save size (main JSON) | 77.55 MB (`indent=2`) / 32.58 MB (compact) | 3.02 MB (compact) | −96.1% (25.7×) / −90.7% (10.8×) |
+| 5-match sidecar diagnostics (`.json.gz`, lossless) | — (inline) | 2.05 MB | ~0.41 MB/match |
+| 5-match combined disk size | 77.55 MB / 32.58 MB | 5.07 MB | −93.5% (15.3×) / −84.4% (6.4×) |
+| Serialization (`dump`) | 24.460 s | 0.714 s | 34.3× faster |
+| Loading (`load`) | 3.866 s | 0.379 s | 10.2× faster |
+| Peak memory during simulation (`tracemalloc`) | 61.73 MB | 41.34 MB | −33.0% |
+| Peak memory during `dump` | 368.50 MB | 6.05 MB | −98.4% (60.9× lower) |
+| Peak memory during `load` | 368.50 MB (carried from dump) | 12.35 MB (standalone) | — |
+| Simulation time (5 matches) | 417.281 s | 416.567 s | Unchanged |
+
+Exact league table, scores, and `player_totals` SHA-256 hash matched between baseline and after runs.
+
+### Full-season estimates (380 matches, linear extrapolation from 5 measured matches)
+
+- Before (`indent=2`): ~5.86 GB; Before (compact): ~2.44 GB.
+- After (main save only): ~196 MB; After (main save + all 380 gzipped sidecars): ~352 MB.
+
+### PR #48 compatibility
+
+Draft PR #48 (`stats/analytics.py:attach_analytics`) reads `report['action_events']`. After this PR merges, update that lookup to `stats.spadl.action_events(report)`.
+
+### Deferred Tier B optimisations
+
+These remain intentionally deferred so development stays focused on the physical foundations roadmap:
+
+- Offloading `pass_events[i].physics` (~119 KB/match compact) once `test_ball_flight.py` reads diagnostics through the sidecar helper.
+- Caching or batching `shadow_movement` / `plan_pursuit` work during full-match statistical simulations (dominated the ~417 s 5-match runtime).
+- Optional binary/columnar storage format if full-season diagnostic archives ever exceed practical disk limits.
+
