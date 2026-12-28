@@ -482,7 +482,7 @@ class BallStateTests(unittest.TestCase):
 
     def test_direct_restart_goals_require_the_right_kind_and_goal(self):
         # An otherwise legal restart reaching a goal with no intervening player
-        # touch (for a dropped ball, fewer than two distinct players touched).
+        # touch (for a dropped ball, exactly one distinct player touched).
         for side,defending in (('x_min',0),('x_max',1)):
             event=dict(kind='goal',side=side)
             for kind in ('kick_off','goal_kick','corner','free_kick','direct_free_kick','penalty',

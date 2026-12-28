@@ -42,8 +42,9 @@ def boundary_restart(event, last_touch, direct_goal=True, *, untouched_restart=N
 
     For a legal restart still untouched by another player, supply its kind.
     A dropped ball needs touches by two distinct players before a goal counts;
-    use ``dropped_ball`` while that condition is unmet. Otherwise omit this
-    argument. The caller must establish touch history (IFAB Laws 8, 13–17).
+    use ``dropped_ball`` after exactly one player has touched it. A ball
+    leaving untouched must be dropped again, outside this classifier.
+    Otherwise omit this argument. The caller must establish touch history (IFAB Laws 8, 13–17).
     ``direct_goal`` retains the existing caller contract.
     """
     if event['kind']=='touchline': return 'throw_in',1-last_touch

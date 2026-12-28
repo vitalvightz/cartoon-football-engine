@@ -21,6 +21,62 @@ class RestartLawTests(unittest.TestCase):
                 self.assertEqual(restart_spot('throw_in',team,(40.,-.11)),(40.,0.))
                 self.assertEqual(restart_spot('throw_in',team,(70.,68.11)),(70.,68.))
 
+
+    def test_normal_restart_position_restrictions(self):
+        from match.restarts import restart_player_ready as ready
+        # Mirror every case; non-takers, excluding defending keeper at penalties.
+        for team in (0,1):
+            mirror=lambda p: p if team==0 else (105.-p[0],68.-p[1])
+            def check(kind,spot,player_team,position,want):
+                with self.subTest(team=team,kind=kind,position=position):
+                    self.assertEqual(ready(kind,team,mirror(spot),team if player_team==0 else 1-team,mirror(position)),want)
+            check('kick_off',(52.5,34.),0,(50.,34.),True)
+            check('kick_off',(52.5,34.),0,(53.,34.),False)
+            check('kick_off',(52.5,34.),1,(61.65,34.),True)
+            check('kick_off',(52.5,34.),1,(60.,34.),False)
+            check('goal_kick',(5.5,34.),1,(16.5,34.),False)
+            check('goal_kick',(5.5,34.),1,(16.51,34.),True)
+            check('goal_kick',(5.5,34.),0,(9.,34.),True)
+            check('corner',(104.89,.11),1,(95.,0.),False)
+            check('corner',(104.89,.11),1,(94.8,0.),True)
+            check('throw_in',(40.,.11),1,(40.,1.99),False)
+            check('throw_in',(40.,.11),1,(40.,2.),True)
+            check('direct_free_kick',(30.,34.),1,(38.,34.),False)
+            check('direct_free_kick',(30.,34.),1,(40.,34.),True)
+            check('direct_free_kick',(5.,34.),1,(15.,34.),False)
+            check('indirect_free_kick',(99.5,34.),1,(105.,34.),True)
+            check('indirect_free_kick',(99.5,34.),1,(104.9,34.),False)
+            check('penalty',(94.,34.),0,(84.,34.),True)
+            check('penalty',(94.,34.),0,(84.9,34.),False)
+            check('penalty',(94.,34.),1,(95.,60.),False)
+            check('penalty',(94.,34.),1,(94.,60.),False)
+            check('dropped_ball',(50.,34.),0,(53.9,34.),False)
+            check('dropped_ball',(50.,34.),1,(54.,34.),True)
+
+
+    def test_dropped_ball_recipient_and_interference(self):
+        from match.restarts import dropped_ball_restart as drop
+        for team in (0,1):
+            goal_x=5. if team==0 else 100.
+            with self.subTest(team=team):
+                self.assertEqual(drop((goal_x,34.),1-team,possession_team=1-team),(team,(goal_x,34.),True))
+                self.assertEqual(drop((50.,34.),1-team,possession_team=team),(team,(50.,34.),False))
+                self.assertEqual(drop((50.,34.),team),(team,(50.,34.),False))
+                self.assertEqual(drop((goal_x,34.),1-team,possession_team=team,interference_at=(50.,34.)),(team,(50.,34.),False))
+
+    def test_repeat_touch_and_countdown_consequences(self):
+        from match.restarts import restart_double_touch, delayed_restart
+        for team in (0,1):
+            with self.subTest(team=team):
+                for kind in ('kick_off','goal_kick','corner','throw_in','direct_free_kick','indirect_free_kick','penalty'):
+                    self.assertEqual(restart_double_touch(kind,team),('indirect_free_kick',1-team))
+                self.assertIsNone(restart_double_touch('dropped_ball',team))
+                self.assertEqual(restart_double_touch('penalty',team,accidental_penalty=True,scored=True),('penalty',team))
+                self.assertEqual(restart_double_touch('penalty',team,accidental_penalty=True,scored=False),('indirect_free_kick',1-team))
+                self.assertEqual(delayed_restart('throw_in',team),('throw_in',1-team))
+                self.assertEqual(delayed_restart('goal_kick',team),('corner',1-team))
+                with self.assertRaises(ValueError): delayed_restart('corner',team)
+
     def test_existing_match_uses_the_legal_goal_kick_spot(self):
         import engine, random
         from match import Match
