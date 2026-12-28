@@ -1,6 +1,6 @@
 # Master development roadmap
 
-The user-approved ten-phase development order, and **the one record of how far development has got**. Last updated: 28 December 2026, Step 4 review on [#89](https://github.com/vitalvightz/cartoon-football-engine/pull/89). Other documents hold designs, evidence and results; where their status lines disagree with this page, this page wins.
+The user-approved ten-phase development order, and **the one record of how far development has got**. Last updated: 28 December 2026, Step 4 accepted as provisional on [#89](https://github.com/vitalvightz/cartoon-football-engine/pull/89). Other documents hold designs, evidence and results; where their status lines disagree with this page, this page wins.
 
 ## Current development state
 
@@ -8,7 +8,7 @@ The user-approved ten-phase development order, and **the one record of how far d
 |---|---|---|
 | Phase 1A, locomotion | `Mainn`, last [#83](https://github.com/vitalvightz/cartoon-football-engine/pull/83) | Merged in parts; still open: sandbox braking, the 5 m split, turning round ([where it stands](PHASE_1A_LOCOMOTION.md#where-phase-1a-stands)) |
 | Phase 7, step 3 of 9 (choosing) | branch `claude/step3-choosing` | Merged: [#86](https://github.com/vitalvightz/cartoon-football-engine/pull/86). Picks the real passer's mate .40 of the time (step 2: .22) on 9 unseen matches; the whole game got slower, because nobody closes the ball down ([results](PLAYER_INTELLIGENCE_ORDER.md#step-3-choosing-for-himself)). Steps 1 ([#79](https://github.com/vitalvightz/cartoon-football-engine/pull/79)) and 2 ([#84](https://github.com/vitalvightz/cartoon-football-engine/pull/84)) are merged and approved |
-| Phase 7, step 4 of 9 (two to four men together, defending first) | branch `claude/project-thread-mx6bpw`, on top of step 3 | Closing down and covering built, [#89](https://github.com/vitalvightz/cartoon-football-engine/pull/89) reviewed but not merged: D13 rating gap did not reproduce (.05 vs .10 required); paired 40-minute computing budget passes (96.6%). Against real attackers nearest man 5.7 m (real 5.4, step 3 6.1). Goal-side positioning and marking are unfinished; Step 5 not started ([results](PLAYER_INTELLIGENCE_ORDER.md#step-4-defending-in-twos-to-fours)) |
+| Phase 7, step 4 of 9 (two to four men together, defending first) | branch `claude/project-thread-mx6bpw`, on top of step 3 | Closing down and covering built, [#89](https://github.com/vitalvightz/cartoon-football-engine/pull/89) approved for merge by the user: D13 rating gap remains provisional (.05 vs .10 required), explicitly deferred to Step 8 and full-body tackling integration; paired 40-minute computing budget passes (96.6%). Against real attackers nearest man 5.7 m (real 5.4, step 3 6.1). Goal-side positioning and marking are unfinished; Step 5 not started ([results](PLAYER_INTELLIGENCE_ORDER.md#step-4-defending-in-twos-to-fours)) |
 | Phase 2, physical tackles, crosses, high balls and blocks | [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59), `fc9cbcc` | Open, not merged; [CI 52286789036](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52286789036) fails |
 | Phase 1, swinging arms | branch `physics/arm-spring-trial` | Trial, not merged; kept as it is during the pause below |
 
@@ -23,6 +23,7 @@ One line for each merge or approved step. Details stay in the pull request or th
 | Date | Phase | What | Where |
 |---|---|---|---|
 | 28 Dec | 1 | A falling player's legs no longer flip over, and a fall under way no longer starts over | merged from `physics/lying-leg-pose` |
+| 28 Dec | 7 | Step 4 scoped checkpoint approved: D13 accepted as provisional, not passed; revalidate at Step 8/full-body tackling integration | [#89](https://github.com/vitalvightz/cartoon-football-engine/pull/89) |
 | 28 Dec | 7 | Step 3 merged; first choice on nine unseen matches .40, top three .75 | [#86](https://github.com/vitalvightz/cartoon-football-engine/pull/86) |
 | 28 Dec | 7, all | 20 more real matches, 9 of them [kept unseen](../practice/README.md#the-real-matches) until the Step 3 checkpoint; this page made the one record of progress | [#85](https://github.com/vitalvightz/cartoon-football-engine/pull/85) |
 | 28 Dec | 1 | Safer backing off and turning, quicker starts and stops | [#83](https://github.com/vitalvightz/cartoon-football-engine/pull/83) |
@@ -73,7 +74,7 @@ Status key: **Complete** = scoped implementation and evidence verified; **Partia
 | 4 | Attacking and defending | Partial; next |
 | 5 | Aerial football and set pieces | Partial; later |
 | 6 | Individual player capabilities / attribute calibration | Partial; integrate as needed in earlier phases |
-| 7 | Player and tactical intelligence | Partial; design/prototype first, full-engine integration later. A new [order of work](PLAYER_INTELLIGENCE_ORDER.md) is agreed; step 1 (test tools and legs) is done; step 2 (expecting) is approved; step 3 (choosing) is merged; step 4 review on #89, D13 unresolved; no step 5 |
+| 7 | Player and tactical intelligence | Partial; design/prototype first, full-engine integration later. A new [order of work](PLAYER_INTELLIGENCE_ORDER.md) is agreed; step 1 (test tools and legs) is done; step 2 (expecting) is approved; step 3 (choosing) is merged; step 4 accepted for merge in #89; D13 target remains unmet and deferred to Step 8/full-body tackling integration; no step 5 |
 | 8 | Human behaviour and match realism | Partial; later |
 | 9 | Full-match calibration and optimisation | Partial tooling; final validation |
 | 10 | Game presentation | Partial analytics; later |
