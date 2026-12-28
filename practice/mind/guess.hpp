@@ -15,6 +15,10 @@ constexpr float TIMING = .15f;      // s out for each second ahead
 // Nor can he see a moment that hasn't happened: how far out his picture of a man is, each way, squared, over 2,000 to 3,700 real moments at each of seven times from .6 to 4 s ahead (.5 m^2 at 1 s,
 // 3.4 at 2, 12 at 3.2; the same in the matches kept aside). So a prize a long way off is a less certain one, whatever kind of ball gets it there.
 inline float strays_by(float ahead) { return .6f*ahead*ahead*std::sqrt(ahead); }     // m^2
+// And the less of a picture is left, the more he goes by how things stand now, as people do with any guess (Koerding & Wolpert 2004, 10.1038/nature02169). With HALF of that blur the two deserve the same. Over
+// 2,400 real passes that came off, set on four matches: what they were worth 2 s later is .0059 out in the three kept aside, against .0070 for the picture alone.
+constexpr float HALF = 2;           // m^2
+inline float trust(float ahead) { return HALF/(HALF+strays_by(ahead)); }
 constexpr float GOES = 2;           // m^2/s^3: how fast doubt about a moving ball grows
 inline float out_by(float ahead, float place) { return std::sqrt(UNSURE*UNSURE+TIMING*TIMING*ahead*ahead+place/(RUNS*RUNS)); }     // s. place: how unsure he is of where, m^2
 inline float likely(float ahead, float out) { return 1/(1+std::exp(-clamp(ahead/out, -30, 30))); }
@@ -28,6 +32,11 @@ inline float soon(float x, float y, float vx, float vy, float tx, float ty, floa
     d += .30f*away*away+.15f*across-to*rest-.48f; d = d > 0 ? d : 0;
     return std::sqrt(2*d/accel + d*d/(top*top));
 }
+
+// His own body. A man can't strike a ball while he is still going the other way: over the last .2 s before 3,239 real passes .081 were, .024 at more than 1 m/s, and those came off .66 of the time, not .91. First he has to
+// stop, ball and all, and real men lose that speed at TURNS_WITH_IT (211 who were going the wrong way a second before; the quickest tenth 4.8). So how soon he can play it depends on which way it is to go: (ux, uy).
+constexpr float TURNS_WITH_IT = 3.2f, WITH_IT = .87f;       // m/s^2; the share of his top speed a middling man runs at with the ball, as with_it has it
+inline float gets_round(float vx, float vy, float ux, float uy) { float wrong = -(vx*ux+vy*uy); return wrong > 0 ? wrong/TURNS_WITH_IT : 0; }
 
 // A ball along the ground as he expects it to slow down. A good reader has it about right (.8 m/s^2 of grass, and the air);
 // a poor one thinks it will keep going.

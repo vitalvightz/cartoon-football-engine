@@ -624,6 +624,93 @@ In whole matches a side of 95 for anticipation still has no sure advantage over 
 
 Balls in the air, switches of side and crosses are **watched, not aimed at**: they may go up, and by how much is for the football to say.
 
+### Choosing for himself (practice pitch, step 3)
+
+Written before the change, 28 December 2026. Seven real Bundesliga matches (Bassek 2025); men's professionals, compared with ours at 75. Fitted on four, checked on the three kept aside. **The user's rule: step 3 is judged by choosing. Whole-team numbers inform it, they don't decide it.** Agreeing with a real player is a check, never something to fit: his choice isn't always the best one.
+
+**His own body.** Real players hardly ever strike a ball while still going the other way, and when they do it comes off .66 of the time, not .91. Getting turned with the ball costs them 3.2 m/s of speed a second (211 cases over 1 s; the quickest tenth 4.8). Ours can on our pitch, and don't know they shouldn't be able to.
+
+| id | What | Real | Before | Expected | Limit |
+|---|---|---|---|---|---|
+| C1 | Passes struck while going over 1 m/s the wrong way | .024 (3,239; .015 to .042 by match) | .29 (369) | .02 | under .05 |
+| C2 | Passes over 90 degrees from how he was moving a second before | .25 | .49 | nearer, about .35 | under .40 |
+| C3 | In the spot of a real passer, seeing everyone: the mate he played it to is our man's first pick / in his first three, kept aside | Published models .46 / .79 knowing how he is turned, about .26 / .59 not (Arbues-Sanguesa 2021, 10.1080/02640414.2021.1959176) | .19 / .60; always taking the nearest .25 / .65 | .28 / .68 | better than the nearest |
+| C4 | Running over 2.5 m/s the wrong way: s until he strikes it | .6 to .8 (from 3.2 m/s of speed a second) | .4 | .6 | .4 to 1 |
+| C5 | R1, R2, R4, R12 and E1 to E5, which rest on the same sums | | pass | the same | still pass |
+| C6 | Is what a moment is worth still so 5 s later? Slope, 8,206 real moments | 1 is honest | .79 (aside .77) | the same | no less than .70 |
+
+**Watched, not aimed at:** how often his best is a high ball in those real spots (.42 to .47, real men .11), and passing against keeping it (told apart .56, no idea is .50).
+
+**Added while working.** These came up during the step, so their limits were set after a first look, not before it. The numbers marked *not set* were never used to choose anything.
+
+| id | What | Real | Before | Limit |
+|---|---|---|---|---|
+| C7 | One of ours among 21 real men and the real ball for 10 s (2,058 runs): how fast he goes | 9.0 km/h | 11.5 | 8.1 to 9.9. **The price of running was set on this** |
+| C8 | The same: still going the same way .8 s on, at 4 to 11 km/h (*not set*) | .92 | .79 | over .87 |
+| C9 | The same: how far he is from the real man after 2, 5 and 10 s, kept aside (*not set*) | | 4.2, 8.6, 9.4 m | better than before |
+| C10 | A man right in the way: the share of looks in which the man behind him is taken in, beside with nobody there (`SeesLikeAMan`) | | | under .8 of it, as it was |
+| C11 | 700 real balls lost: what he says losing it costs, beside what it did | .0023 of a goal | .0090 | within 1.5 times |
+| C12 | What a picture 2 s ahead says, beside what it was worth, kept aside: wrong by | | .0070 | under .0070 |
+
+**Results on the final code (28 December 2026):**
+
+| id | Result | |
+|---|---|---|
+| C1 | .006 (363) | passes |
+| C2 | .29 | passes |
+| C3 | .40 / .75; always the nearest .25 / .65 | passes. Short of the best published model (.46 / .79) |
+| C4 | 1.4 s (42), and 1.3 to 1.4 with or without a man within 4 m | **fails**: too slow |
+| C5 | R1, R2, R4 and E1 to E3, E5 rest on races and flights, which weren't touched: they stand. R12 likewise. E4 and R7 below | |
+| C6 | .77 (aside .76) | passes |
+| C7 | 9.0 km/h | passes |
+| C8 | .92 | passes |
+| C9 | 3.6, 7.3, 9.0 m | passes |
+| C10 | taken in .00, with nobody there .73 | passes |
+| C11 | .0028 | passes |
+| C12 | .0059 | passes |
+| R7 | along the ground .0106 beside .0106; **in the air .0155 beside .0076: 2.0 times** | **fails** in the air, as in step 2 (1.9) |
+
+- **C4, looked into again on 28 December.** Its limit (.4 to 1 s) was worked out from how fast real men brake; nobody had timed them. With one stopwatch on both, 5 looks a second: 240 real passes, median **1.2 s** (single matches 1.0 to 1.4), quartiles .8 and 1.6; ours, 59 passes, **1.2 s**, quartiles .9 and 1.8. So the limit was wrong, not the player: real men miss it too. It stays down as failed against the limit written beforehand. **From now on C4 is: the median timed this way lies between 1.0 and 1.4 s, as in single real matches.** This was set after seeing ours, so it proves nothing about step 3; it is for later versions.
+- **R7 in the air: still fails, cause only partly known.** It shows in our own matches too: balls over the top, he says .47, .22 come off (123), .12 of them offside. On 110 real ones he says .51 and .50 come off, so his judgement holds for real football. Looked into:
+  - *Not* the pass straying, his eyesight, how long the ball is in the air, or giving up on it.
+  - *Not the crowd:* over 225 real high balls, counting every defender there judges no better on the matches kept aside than counting the first.
+  - *Headers:* our men keep a ball met at head height nearly always; real ones .16 of the time with an opponent within 2 m (79), .31 without (114), and the rest go off the head at .6 of the speed. Tried on our pitch: .18 come off, not .22, so that isn't the cause. Taken out again; the numbers are for the heading piece (step 7, layer 9).
+  - *Mates standing still:* his favourite targets do 7 km/h, real ones 14. In the Bundesliga balls to men under 8 km/h came off .23 (22), in the A-League .49 (35): not settled, nothing built on it.
+  - *Open:* our man covers 7 m in the 2.8 s the ball is up, though he could be there in 1.9 s.
+- **C10 replaced a test that failed.** The old one counted men who seemed to be hidden in ordinary play, 183 of them, and gave .81 against a limit of .8 (.78 over 320 matches; .69 before the change). The code for the eyes was not touched. It moved because everybody runs differently now. The new one is the same opponent in the same spot, with a man in the way or without: that is the law itself, and the limit is the same.
+- **He still walks too much and jogs too little:** under 7 km/h .55 of the time (real .44), 7 to 14 .25 (.39), over 20 .075 (.038).
+
+**On matches the brain has never been near** (`practice/README.md`, "The real matches"), written down before anything was measured on them. Only moments where everybody within 25 m of the ball was really tracked, and only passes to a man who was. Other league, other cameras, so a little lower is no surprise.
+
+| id | What | Seven Bundesliga matches | Expected | Limit |
+|---|---|---|---|---|
+| U1 | C3 again: his first pick is the real one / in his first three | .38 / .75 | .35 / .72 | better than always taking the nearest, on both |
+| U2 | The same for step 2's brain | .19 / .60 | | step 3 is better on both |
+| U3 | Tells passing from keeping it (.50 is no idea) | .596 | .58 | over .55 |
+
+First on the 7 `learn` matches, then once on the 9 kept unseen, on the code to be merged. Whatever comes out is written here.
+
+| | 7 `learn` matches (857 passes) | **9 unseen matches (1,326 passes)** | |
+|---|---|---|---|
+| U1, step 3 | .35 / .72 | **.40 / .75** | passes |
+| Always the nearest | .24 / .67 | .23 / .66 | |
+| U2, step 2 | .17 / .54 | .22 / .60 | passes: step 3 is better on both |
+| U3 | .565 | .567 | passes, only just: when to pass is still judged weakly |
+
+Nothing was changed because of them, so the nine still count as unseen for later steps, though a little less each time.
+
+**Ratings, each by its own job** (whole matches of 90 s can't tell them apart: every difference was inside the noise):
+
+| Rating | What it does now | |
+|---|---|---|
+| Decisions | Takes his very best option .67 of the time at 35, .76 at 75, .82 at 95, and gives away 1.5, .7 and .4 (1/10000 of a goal) a choice, where choosing blindly gives away 48 | Right way round, **too weak**. Studies agree on the direction (Basevitch 2020, 10.1123/jsep.2019-0118: skilled players rank their options better), none gives a size to set it by |
+| Passing | 20 m pass off line by .49 m at 35, .26 at 75, .15 at 95 | Right |
+| Finishing | From 16 m, aimed a metre inside the post: into that half .42, .61, .76 | Right |
+| Positioning, off the ball | **Nothing measurable** on where he goes: the same distances to the real man at 35 and 95 | **No effect** |
+| Work rate, teamwork | Among real men 8.2 to 9.6 km/h and 8.5 to 9.2 from 35 to 95; 7.5 at 35 for everything | Right way round, believable sizes |
+
+How much each rating should count is step 8's work (layer 10).
+
 ## Results (2026-12-23)
 
 "Match" is the movement matches use. "Connected" is the foot-driven body

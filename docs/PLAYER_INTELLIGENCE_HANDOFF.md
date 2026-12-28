@@ -1,7 +1,7 @@
 # Player intelligence: carry on from here
 
 Written 28 December 2026 for a new chat. **What we are doing:** building how players think, in 12 layers, tried on a small separate pitch (`practice/`) before the real game gets it.
-**Where we are: layer 2, the whole team. Not finished.** The twelfth version (expecting, and weighing risk) is the newest, on branch `claude/step2-expecting`.
+**Where we are: layer 2, the whole team. Not finished.** The twelfth version (expecting, and weighing risk) is the newest, merged in #84.
 
 ## Read, in this order
 
@@ -17,7 +17,7 @@ player brain map https://claude.ai/artifact/Dja3GqopCcvnS24Y1JbjBr. Update the f
 
 ## First: the order
 
-The order of work is now the nine steps in `PLAYER_INTELLIGENCE_ORDER.md`, agreed by the user on 28 December, with their conditions at the top. **Step 1 is done; step 2 (expecting) is built and waits for the user's yes.** What is still open after it, by piece, is in the step 2 part of that page. Step 3 is choosing.
+The order of work is now the nine steps in `PLAYER_INTELLIGENCE_ORDER.md`, agreed by the user on 28 December, with their conditions at the top. How far we are is in `MASTER_ROADMAP.md`, "In hand". Step 3's checks are C1 to C12 and U1 to U3 in `TESTING_STANDARD.md`; what it hands on is in the step 3 part of that page. **Ask before step 4** (defending: 8.4 with 3.1).
 
 ## Next: the ball is lost too near home
 

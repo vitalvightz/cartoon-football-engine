@@ -1,6 +1,6 @@
 # In what order do we build the brain?
 
-**Agreed by the user on 28 December 2026. Working on step 1.** Numbers are the pieces in `PLAYER_INTELLIGENCE_MAP.md`: the 12 layers and all 67 pieces stay as they are; only the order of work is new.
+**Agreed by the user on 28 December 2026.** How far we are is in the [roadmap](MASTER_ROADMAP.md), "In hand". Numbers are the pieces in `PLAYER_INTELLIGENCE_MAP.md`: the 12 layers and all 67 pieces stay as they are; only the order of work is new.
 
 The user's conditions:
 - What real people can do comes before what the game does today. Differences are written down in `PRACTICE_VS_ENGINE.md`, so the two can be brought together later.
@@ -9,6 +9,7 @@ The user's conditions:
 - Cost is added up over all steps, not only step by step: "What it costs so far", below.
 - The 56 tests that already fail are kept apart: `KNOWN_TEST_FAILURES.md`.
 - Every step is tested on one player, in small scenes and with whole teams. Reuse tests and code first.
+- **Each step is judged first by what it is meant to build** (user, 28 December). Whole-team numbers inform the work; they don't dictate it early. What another step owns is written down there and doesn't block.
 - **The order can change again** when a test shows that one piece needs another.
 
 ## The short answer
@@ -114,7 +115,7 @@ Whole-team tests keep everyone at 75, so a rating can't hide a fault in the thin
 
 1. What should happen in real football is written down **before** we measure.
 2. Its own small scenes pass, and its ratings do their one job.
-3. Same seeds: layer 2 gets no worse, and no more than 10% slower.
+3. Same seeds, whole teams: looked at and written down, against the step they belong to. No more than 10% slower.
 4. What is left is written down by piece. After about 40 minutes stuck on one thing, we stop and talk.
 5. The user says yes to the next step.
 
@@ -131,6 +132,10 @@ Thinking time for 22 players over 90 minutes, on one core. **The tenth version i
 
 | Twelfth, step 2 | .329 beside .301 for the tenth that day | 2.31, tenth 2.35 | | 107% |
 
+| Step 3 | .402 beside .399 for the tenth that day | 2.38, tenth 2.33 | | 103% |
+
+Step 3 first came to 116%: he now thinks through the eight passes that look best and not all thirty. The choice is the same 98 times in 100.
+
 Step 2 was 18% dearer a thought until three wastes were taken out (one ball path for everybody he pictures; only points where a pass can be cut out; who gets to open ground kept until something changes). They change nothing he thinks: worth is the same to 7 decimals.
 
 Thoughts are counted over 40 minutes of play or more, because a count from 75 seconds was 12% out.
@@ -144,7 +149,7 @@ Thoughts are counted over 40 minutes of play or more, because a count from 75 se
 | **The ball comes on faster with a man in front** within 5 m | 3.6 to 4.6 km/h, real 1.3 | Step 4 (8.4, 9.2) |
 | All six defending checks fail | as before step 1 | Step 5 |
 
-## Step 2: built, waits for the user's yes
+## Step 2: approved and merged (#84)
 
 **The balls in the air were not the fault. Judging risk was.** So the smallest part of 8.1 was brought forward, with the user's yes. Long passes were never aimed at; their share fell by itself, .50 to .20 (real .13).
 
@@ -180,16 +185,83 @@ So he attacks more like a real player and **defends worse than after step 1**. T
 
 **Tried and dropped:** a ball that drops short counted from both sides (no better); everyone under a high ball sharing it (real matches say no); fearing each opponent's doubt separately (looked hurried .39 of the time, real .24).
 
-**Still open, by piece.** None is chased here:
+**Handed to step 4 (defending: 8.4 with 3.1), by the user on 28 December.** Not a blocker for step 3:
+
+| What | Real | Step 1 | Step 2 |
+|---|---|---|---|
+| Defenders goal side, ball 20-45 m out | 5.5 | 4.4 | 3.8 |
+| Somebody in front of him within 5 m, ball 15-35 m out | .57 | .25 | .33, better |
+| Ball comes on with a man in front, km/h | 1.3 | 4.6 | 9.2 |
+| Nearest defender to the ball, m | 5.7 | 7.4 | 8.1 |
+| Beaten / tackles won | 13 / 26 | 28 / 26 | 49 / 38 |
+| How sure he is of a tackle, beside winning it | | .62 / .32 | .46 / .33 |
+| Three nearest close in within 2 s of losing it, m | 3.3 to 4.4 | | 1.7 |
+
+All six defending checks fail.
+
+**Still open, by piece.**
 
 | What | Numbers | Belongs to |
 |---|---|---|
 | Defending is worse | the table above; all six defending checks fail | 8.4 with 3.1 (steps 4 and 5) |
 | He goes in for tackles too surely | says .46, wins .33 | 8.4 |
-| His very best long balls promise too much | 1.9 times what comes of them, limit 1.5 | 8.1, step 3 |
+| His very best long balls promise too much | 1.9 times what comes of them, limit 1.5 | Looked into in step 3: he judges them right in real matches; our pitch lets fewer come off. Layer 9 |
 | Ranking two passes | .14 of the difference he pictures turns up | 8.1, step 3 |
 | Where mates run without the ball | 2.5 m out at 2.4 s before this step (not measured again), simple sums reach 2.1 | 7.2 |
 | Reading a pass or feint early | only a first version, in the eyes | 7.4 |
+
+## Step 3: choosing for himself
+
+Pieces 8.1, 8.2, 8.3 and 8.6. Checks C1 to C12 in `TESTING_STANDARD.md`. Judged first by choosing, as the user asked.
+
+**In the shoes of a real passer** (three matches kept aside): his first pick is the mate the real man chose .40 of the time, in his first three .75. Step 2: .19 and .60. Always taking the nearest: .25 and .65. On nine matches kept unseen until the end: .40 and .75 again. High balls were his favourite in .47 of those spots, now .30 (real .11).
+
+**What changed in how he thinks.** Each was a fault found on real matches:
+
+| Piece | Before | Now |
+|---|---|---|
+| 8.2 | He could play a ball backwards while running forwards | He has a body, and knows he must get round first |
+| 8.1 | Losing the ball looked four times as dear as it is | He pictures the moment after he loses it, seen by whoever wins it |
+| 8.1 | He believed a picture 3 s ahead as much as what he sees now | He leans on it only as far as such pictures deserve |
+| 8.2 | He weighed about thirty passes | He thinks through the eight that look best |
+| 8.3 | Stand still, jog or sprint | Walk, jog, run, sprint |
+| 8.3, 8.6 | Stopping and starting cost nothing, so he ran, stopped and turned | It costs what it costs a body. With no hurry he glides there |
+
+**Among 21 real men and the real ball** he now runs 9.0 km/h (real 9.0, before 11.5) and keeps going the same way .92 of the time (real .92, before .79).
+
+**Tried and dropped:** making him stick to his choice longer (that wasn't why he dithered); dearer running (.00015 a metre): it fitted single moments better, but nobody covered for a caught centre-back any more.
+
+**Whole teams, for information** (120 runs each, same seeds):
+
+| | Real | Step 2 | **Step 3** |
+|---|---|---|---|
+| Distance from real | | .340 | **.408, worse** |
+| Goals | 2.1 | 13.6 | 6.0 |
+| Shots | 20 | 42 | 28 |
+| Passes come off | .78 | .71 | .81 |
+| Beaten / tackles won | 13 / 26 | 49 / 38 | 29 / 15 |
+| Defenders goal side, ball 20-45 m out | 5.5 | 3.8 | 4.5 |
+| Nearest defender to the ball, m | 5.7 | 8.1 | **10.3, worse** |
+| Seconds on the ball | 1.62 | 1.83 | **3.02, worse** |
+| km for 90 minutes of play | 13.4 | 14.8 | **9.5, worse** |
+| Changes of side an hour | 268 | 261 | **124, worse** |
+| Got it behind the defence | 15.9 | 14.0 | **8.3, worse** |
+
+**Why it got slower, as far as we know: nobody closes the man on the ball down.** Among real men he runs as they do; among ours he has time, so he takes it. When the nearest man was made to press, only as a test, the ball was held 2.1 s and not 2.6, goals fell from 5.4 to 2.7 a match and everybody ran a little more (10.2 to 10.7 km, real 13.4; 32 short matches). So pressing explains part of it, not all.
+
+**The 19 small scenes:** 7 in the real range, 1 near, 11 outside (step 2: 5, 7, 7). Covering for a caught centre-back works: 1.7 m (it was about 4 after step 2; at least 1 is asked).
+
+**Handed on:**
+
+| What | Numbers | To |
+|---|---|---|
+| Nobody closes the ball down, so the game is slow | nearest man 10.3 m off, real 5.7; won back in 5 s .18, real .40 to .52 | 8.4 with 3.1, **step 4** |
+| Hardly ever over halfway from the back | .04 in 10 s, real .24 to .45 (.07 before the last change) | 2.3, 3.5. Look again after step 4 |
+| Balls over the top come off too seldom on our pitch | .25 to .31, real .46 | Layer 9 |
+| ~~He is slow to play it when running the wrong way~~ | 1.2 s, and real men 1.2 s timed the same way: the limit was wrong (`TESTING_STANDARD.md`) | Settled |
+| Still too many high balls first | .30 of his first picks in real spots, real .11. On our pitch he plays .09 of his passes high, real .13 | 8.2, after step 4 |
+| Walks too much, jogs too little | .55 under 7 km/h, real .44 | 8.3, step 8 |
+| Decisions weak; positioning and off the ball do nothing | above | 10.1, step 8 |
 
 ## Research behind it
 
