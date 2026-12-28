@@ -1,0 +1,8 @@
+# For reference_side.py, runtime_cost.py and figure.py only, in an environment of their own: the engine needs none of these.
+mujoco==4.2.0
+opensim==4.6
+biorbd==1.13.0
+rapier3d==0.36.1
+myo-sim==0.2.5
+numpy
+matplotlib
