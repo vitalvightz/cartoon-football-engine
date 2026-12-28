@@ -64,7 +64,7 @@ class Crossing:
             copied_rng=random.Random()
             copied_rng.setstate(self.dice.cross_physics.getstate())
             cross_launch=ball_logic.launch_delivery(cross_origin,target,kind,skill,pressure,copied_rng,self.attacking)
-            contact_shadow=self.shadow_execution(cross_launch[0],attack.creator,self.attacking,attack.shooter,tuple(dict.fromkeys((attack.shooter,attack.marker))),action='cross',direct_goal=attack.set_piece!='indirect_free_kick')
+            contact_shadow=self.shadow_execution(cross_launch[0],attack.creator,self.attacking,attack.shooter,tuple(dict.fromkeys((attack.shooter,attack.marker))),action='cross',direct_goal=attack.set_piece!='indirect_free_kick',restart_kind=attack.set_piece if attack.set_piece in ('corner','indirect_free_kick') else None)
         blocker=max((k for k in attack.defenders if k in self.line[self.defending] and self.role(k)!='GK'),key=lambda k:cross_contact(k)[0]*(self.eff(k,'defend')+self.eff(k,'decision')),default=None)
         if attack.set_piece is None and blocker is not None and self.dice.defending.random()<.35*cross_contact(blocker)[0]*(self.eff(blocker,'defend')+self.eff(blocker,'decision'))/150:
             return self.block_cross(attack, blocker, contact_shadow, cross_contact, dx, dy, kind, x, y)
@@ -77,7 +77,7 @@ class Crossing:
             attack.delivery=self.record_pass(attack.creator,attack.shooter,kind,False,'cross',cross_origin)
             attack.delivery['physics']=execution
             attack.delivery['end_xy']=list(self.ball_state.position[:2])
-            self.physical_path(self.attacking,attack.creator,cross_origin,terminal,'overhit cross','cross',attack.set_piece!='indirect_free_kick')
+            self.physical_path(self.attacking,attack.creator,cross_origin,terminal,'overhit cross','cross',attack.set_piece!='indirect_free_kick',untouched_restart=attack.set_piece if attack.set_piece in ('corner','indirect_free_kick') else None)
             return True
         accurate=execution['reachable']
         complete=accurate and self.dice.match.random()<=duel

@@ -5,10 +5,11 @@ import discipline
 import math
 import movement
 from dataclasses import replace
-from physics import PhysicalFrame, plan_keeper, plan_pursuit, plan_receiving_control, pursue_loose_ball, trace_contact_response, trace_ground_duel, trace_live_pass
+from physics import PhysicalFrame, body_zones, plan_keeper, plan_pursuit, plan_receiving_control, pursue_loose_ball, trace_contact_response, trace_ground_duel, trace_live_pass
 from types import MappingProxyType
 from utils import clamp, mean
-from .restarts import restart_spot
+from .restarts import restart_spot, restart_player_ready
+from .passes import offside_extent, offside_positions, offside_involvement
 
 
 class Physical:
@@ -191,7 +192,7 @@ class Physical:
         """Run the existing restart delay with live player momentum, then hand back a ready frame."""
         if frame.restart is None: return frame
         kind,team=frame.restart
-        if kind not in ('kick_off','goal_kick','corner','throw_in'): return None
+        if kind not in ('kick_off','goal_kick','corner','throw_in','indirect_free_kick'): return None
         spot=restart_spot(kind,team,frame.ball.position)
         # The bounded throw-in is still a ground-ball proxy, not a lawful throw.
         # Keep the old inset for this and the corner so the sphere starts in play.
@@ -199,25 +200,47 @@ class Physical:
             spot=(clamp(spot[0],.11,104.89),clamp(spot[1],.11,67.89))
         self.ball_state=ball_logic.BallState((*spot,ball_logic.BALL_RADIUS))
         targets=self.physical_shape(team,kickoff=kind=='kick_off')
-        minimum=9.15 if kind=='kick_off' else 9.15 if kind=='corner' else 2. if kind=='throw_in' else 0.
         takers=[k for k in self.line[team] if kind=='goal_kick' or self.role(k)!='GK']
         if not takers: return None
         kicker=(next((k for k in takers if self.role(k)=='GK'),None) if kind=='goal_kick' else None)
         kicker=kicker or min(takers,key=lambda k:math.dist(self.physical_states[k].position,spot))
-        for k in self.line[team]:
-            x,y=targets[k]
-            if kind=='kick_off' and self.role(k)!='GK':
-                x=min(x,52.5) if team==0 else max(x,52.5)
-            targets[k]=(x,y)
+        for t in (0,1):
+            for k in self.line[t]:
+                if k==kicker: continue
+                x,y=targets[k]
+                x,y=clamp(x,.1,104.9),clamp(y,.1,67.9)
+                if kind=='kick_off':
+                    x=min(x,52.4) if t==0 else max(x,52.6)
+                if not restart_player_ready(kind,team,spot,t,(x,y)):
+                    # Put a movement target just inside the legal area; actual
+                    # readiness below still uses the law, never a tolerance waiver.
+                    if kind=='goal_kick': x=16.7 if team==0 else 88.3
+                    elif kind=='throw_in': y=2.2 if spot[1]<34 else 65.8
+                    elif kind=='corner':
+                        corner=restart_spot(kind,team,spot)
+                        dx,dy=x-corner[0],y-corner[1]
+                        length=math.hypot(dx,dy)
+                        if length: x,y=corner[0]+10.35*dx/length,corner[1]+10.35*dy/length
+                    elif kind=='indirect_free_kick':
+                        # Only ordinary stopped restarts; do not anticipate a quick kick.
+                        sign=1 if team==0 else -1
+                        if ball_logic.in_box(spot,team):
+                            x=max(16.7,spot[0]+9.35) if team==0 else min(88.3,spot[0]-9.35)
+                        else:
+                            x=spot[0]-sign*9.35
+                            if not .1<=x<=104.9: x=spot[0]+sign*9.35
+                    elif kind=='kick_off':
+                        dx,dy=x-52.5,y-34.
+                        length=math.hypot(dx,dy)
+                        x,y=52.5+9.35*dx/length,34.+9.35*dy/length
+                targets[k]=(clamp(x,.1,104.9),clamp(y,.1,67.9))
         targets[kicker]=spot
-        for k in self.line[1-team]:
-            x,y=targets[k]
-            if minimum and math.dist((x,y),spot)<minimum:
-                dx,dy=self.physical_states[k].position[0]-spot[0],self.physical_states[k].position[1]-spot[1]
-                length=math.hypot(dx,dy) or 1.
-                targets[k]=(spot[0]+minimum*dx/length,spot[1]+minimum*dy/length)
+        def position_ready():
+            return (math.dist(self.physical_states[kicker].position,spot)<=1. and
+                    all(restart_player_ready(kind,team,spot,t,self.physical_states[k].position)
+                        for t in (0,1) for k in self.line[t] if k!=kicker))
         start=frame.clock
-        delay=self.dice.timing.uniform(*{'throw_in':(8,20),'corner':(15,30),'goal_kick':(12,25),'kick_off':(8,18)}[kind])
+        delay=self.dice.timing.uniform(*{'throw_in':(8,20),'corner':(15,30),'goal_kick':(12,25),'kick_off':(8,18),'indirect_free_kick':(10,25)}[kind])
         deadline=start+delay; now=start; maximum=deadline+20.
         for k,target in targets.items():
             player=self.physical_states[k]
@@ -229,19 +252,8 @@ class Physical:
             updated={k:player.advance(now,now+dt,**self.limits)
                      for k,player in self.physical_states.items()}
             self.physical_players.update(updated); now+=dt
-            ready=now>=deadline and math.dist(self.physical_states[kicker].position,spot)<=1.
-            if kind=='kick_off':
-                ready=ready and all(math.dist(self.physical_states[k].position,spot)>=9.15-.02
-                    for k in self.line[1-team] if self.role(k)!='GK')
-                ready=ready and all((self.physical_states[k].position[0]<=52.5+.02 if team==0 else self.physical_states[k].position[0]>=52.5-.02)
-                    for k in self.line[team] if k!=kicker and self.role(k)!='GK')
-            elif minimum:
-                ready=ready and all(math.dist(self.physical_states[k].position,spot)>=minimum-.02
-                    for k in self.line[1-team] if self.role(k)!='GK')
-            if ready: break
-        if now>=maximum-1e-9 and (math.dist(self.physical_states[kicker].position,spot)>1. or
-                minimum and any(math.dist(self.physical_states[k].position,spot)<minimum-.02 for k in self.line[1-team] if self.role(k)!='GK')):
-            return None
+            if now>=deadline and position_ready(): break
+        if not position_ready(): return None
         self.shadow.seconds+=now-start; self.clock=self.shadow.time=now
         return PhysicalFrame(ball_logic.BallState((*spot,ball_logic.BALL_RADIUS)),
             MappingProxyType(dict(self.physical_players)),now,kicker,kicker,None)
@@ -292,12 +304,13 @@ class Physical:
         result.update(terminal=recovery,elapsed=recovered.elapsed,end_xyz=recovered.position)
         return recovered,recovery_players,result
 
-    def shadow_execution(self,initial,kicker,team,receiver=None,contenders=(),*,action="short_pass",direct_goal=True,authority=False):
+    def shadow_execution(self,initial,kicker,team,receiver=None,contenders=(),*,action="short_pass",direct_goal=True,authority=False,restart_kind=None,check_offside=False):
         """All launched actions use the same clock, contacts and recovery."""
         self.advance_shadow(self.clock,observe=False)
         physical_surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
         initial_players=dict(self.physical_states)
         if kicker not in initial_players: return None
+        launch_players=initial_players if check_offside else None
         initial_players = self.players_after_launch(authority, contenders, initial, initial_players, kicker, physical_surface, receiver, team)
         keeper_teams={k:1-team for k in self.line[1-team] if k in initial_players and self.role(k)=='GK'}
         # The opposing keeper may handle any ball reaching their box, not only shots and
@@ -309,19 +322,36 @@ class Physical:
         flight_impacts=[]
         predicted,contact_players,contact=trace_live_pass(initial,initial_players,limits=self.limits,time_origin=self.clock,passer=kicker,surface=physical_surface,impacts=flight_impacts)
         contacted=contact.get('player') if contact is not None else None
+        # Check only an actual first teammate touch. Use the frozen launch
+        # bodies, never the players' later positions at the reception. Saves,
+        # opponent deflections, interference and possible handball need more evidence.
+        candidates=frozenset()
+        if (check_offside and restart_kind not in ('goal_kick','throw_in','corner')
+                and contacted in self.line[team] and contacted!=kicker
+                and contact.get('kind')=='player_contact' and not contact.get('zone','').endswith(('_hand','_arm'))):
+            extents={k:offside_extent(body_zones(k,p,self.clock),team) for k,p in launch_players.items()}
+            candidates=offside_positions(team,initial.position[0],
+                {k:extents[k] for k in self.line[team] if k in extents},
+                {k:extents[k] for k in self.line[1-team] if k in extents},toucher=kicker,direct_restart=restart_kind)
+        offside=offside_involvement(candidates,contacted,touched=True)
+        offside_event=dict(kind='offside',player=contacted,time=predicted.elapsed,
+                           position=predicted.position) if offside else None
         contact_intent=None
         if contacted in self.line[1-team] and contacted in contact_players:
             contact_intent=defending.pass_contact_intent(
                 initial_players[contacted],contact_players[contacted],contact)
         response=(ball_logic.contact_impulse_envelope(predicted,contact)
-                  if contact is not None and contact.get('kind')=='player_contact' else None)
+                  if contact is not None and contact.get('kind')=='player_contact' and not offside else None)
         touch_assessment=(ball_logic.first_touch_assessment(
             predicted,contact,min(99,self.eff(contacted,'first_touch')))
             if contacted is not None and contact is not None
-            and contact.get('kind')=='player_contact' else None)
+            and contact.get('kind')=='player_contact' and not offside else None)
         snapshots={}
         bounds=('mid_mass',) if authority else ('min_mass','max_mass')
-        self.follow_contact(authority, bounds, contact, contact_players, contacted, keeper_teams, kicker, physical_surface, predicted, response, snapshots, team)
+        if offside:
+            snapshots.update({bound:(predicted,contact_players) for bound in bounds})
+        else:
+            self.follow_contact(authority, bounds, contact, contact_players, contacted, keeper_teams, kicker, physical_surface, predicted, response, snapshots, team)
         loose_recoveries={}
         if contact is None:
             for bound in bounds:
@@ -331,14 +361,18 @@ class Physical:
         for bound in bounds:
             branch=response['continuations'][bound] if response else {}
             recovery=branch.get('recovery') or loose_recoveries.get(bound) or {}
-            terminal=recovery.get('terminal',branch.get('terminal',contact))
-            last_touch=recovery.get('last_touch',branch.get('last_touch',kicker))
+            terminal=offside_event or recovery.get('terminal',branch.get('terminal',contact))
+            last_touch=contacted if offside else recovery.get('last_touch',branch.get('last_touch',kicker))
             final,final_players=snapshots.get(bound,(predicted,contact_players))
             teams={k:t for t in (0,1) for k in self.line[t] if k in final_players}
-            frame=PhysicalFrame.from_trace(initial,final,initial_players,final_players,terminal,
-                                           time_origin=self.clock,last_touch=last_touch,teams=teams,direct_goal=direct_goal)
-            boundary=frame.restart
             touches=tuple(e for e in (contact,*branch.get('contacts',()),recovery.get('first_contact'),*recovery.get('contacts',())) if e and e.get('kind')=='player_contact')
+            untouched=(restart_kind if restart_kind and last_touch==kicker and
+                       not any(e['player']!=kicker for e in touches) else None)
+            frame=PhysicalFrame.from_trace(initial,final,initial_players,final_players,terminal,
+                                           time_origin=self.clock,last_touch=last_touch,teams=teams,
+                                           direct_goal=direct_goal if restart_kind is None else True,
+                                           untouched_restart=untouched)
+            boundary=frame.restart
             handling_review=tuple(e for e in touches if e['zone'].endswith(('_hand','_arm')) and
                 (e['player'] not in keeper_teams or not ball_logic.in_box(e['position'],keeper_teams[e['player']])))
             outcomes[bound]=dict(terminal=terminal,last_touch=frame.last_touch,restart=boundary,handling_review=handling_review,
@@ -364,6 +398,9 @@ class Physical:
                             controlled_by=controller,
                             completion_candidate=controller in self.line[team] if controller is not None else None,
                             classification=defending.classify_pass_contact(contact,self.line[1-team],intent=contact_intent,controlled=controller==contacted and controller is not None))
+        if check_offside:
+            diagnostic['offside_candidates']=tuple(sorted(candidates))
+            diagnostic['offside_first_touch']=contacted if offside else None
         return (frame,diagnostic) if authority else diagnostic
 
     def judge_save(self, action, contacted, initial, keeper_teams, outcomes, physical_surface):
@@ -486,6 +523,7 @@ class Physical:
         if holder in self.line[team]: return 'teammate'
         if any(t['player']==intended for t in touches) and event.get('action')=='pass': return 'miscontrolled'
         if holder is not None: return 'intercepted' if any(t['player'] in self.line[1-team] for t in touches) else 'opponent'
+        if terminal.get('kind')=='offside': return 'offside'
         if terminal.get('side'): return 'out_of_play'
         return 'loose'
 

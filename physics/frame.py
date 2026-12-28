@@ -26,7 +26,7 @@ class PhysicalFrame:
         return self.time_origin+self.ball.elapsed
 
     @classmethod
-    def from_trace(cls, initial, final, before, after, terminal, *, time_origin, last_touch, teams, direct_goal=True):
+    def from_trace(cls, initial, final, before, after, terminal, *, time_origin, last_touch, teams, direct_goal=True, untouched_restart=None):
         if final.elapsed<initial.elapsed or before.keys()!=after.keys() or set(after)!=set(teams):
             raise ValueError('Physical action must advance the complete roster together')
         if not math.isfinite(time_origin):
@@ -42,9 +42,14 @@ class PhysicalFrame:
                 holder=terminal['player']
                 if holder not in after or holder!=last_touch:
                     raise ValueError('Control must follow an actual touch')
+            elif terminal['kind']=='offside':
+                player=terminal['player']
+                if player not in teams or player!=last_touch:
+                    raise ValueError('Offside must follow the flagged player’s actual touch')
+                restart=('indirect_free_kick',1-teams[player])
             elif terminal.get('side') is not None:
                 if last_touch is None: raise ValueError('Boundary requires a last touch')
-                restart=boundary_restart(terminal,teams[last_touch],direct_goal)
+                restart=boundary_restart(terminal,teams[last_touch],direct_goal,untouched_restart=untouched_restart)
             else:
                 raise ValueError('Unresolved contact cannot commit a terminal outcome')
         return cls(final,MappingProxyType(dict(after)),time_origin,holder,last_touch,restart)

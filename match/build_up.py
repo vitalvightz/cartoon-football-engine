@@ -218,7 +218,8 @@ class BuildUp:
             direction=math.atan2(intended[1]-origin[1],intended[0]-origin[0])
             velocity,_,_,_=self.short_launch(chain.carrier,distance,direction,nearest)
             initial=replace(self.ball_state,velocity=velocity,spin=(0.,0.,0.),ticks=0,tick_fraction=1.)
-        frame,diagnostic=self.shadow_execution(initial,chain.carrier,self.attacking,chain.receiver,authority=True)
+        frame,diagnostic=self.shadow_execution(initial,chain.carrier,self.attacking,chain.receiver,authority=True,
+                                               restart_kind=attack.restarted_by if chain.step==0 else None)
         self.commit_physical_frame(frame)
         chain.complete=frame.holder==chain.receiver
         event=self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,chain.complete,'build_up',chain.pass_origin,
@@ -232,7 +233,7 @@ class BuildUp:
         event['physics']=dict(terminal=terminal,end_xyz=list(frame.ball.position))
         if frame.restart:
             team=self.attacking if frame.last_touch in self.line[self.attacking] else self.defending
-            self.physical_path(team,frame.last_touch,chain.pass_origin,terminal,'pass flight',chain.recorded_kind)
+            self.physical_path(team,frame.last_touch,chain.pass_origin,terminal,'pass flight',chain.recorded_kind,resolved_restart=frame.restart)
 
     def contest_high_pass(self,chain):
         """A defender may challenge a high ball in the air."""
