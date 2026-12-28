@@ -1045,7 +1045,8 @@ Two causes, both around 6-8 km/h, between walking and running:
 - Pushed hard aside, the foot landed as far out as the whole push needs, so the leg
   ran out after about .1 s with the other still .1 s away. The body moves a T^2/6
   away from its foot on average during that step; the foot now lands that much
-  nearer. This fades out below 1 m/s and as running takes over.
+  nearer. This fades out below 1 m/s and as running takes over. (Since replaced by the
+  leg's own reach: [Backing off and jockeying](#backing-off-and-jockeying).)
 
 A third fault: a runner reversing straight back began to turn its hips early or not
 at all depending on which side of zero its sideways drift was (.007 km/h was enough).
@@ -1070,11 +1071,92 @@ An option, not taken: letting the lone foot go only when the body rises fast eno
 to fly until the other foot lands brings the 55 falls to 24, but a stopping player's
 planted boot then drags 2.3 mm (limit 1.5) and the first 5 m take 4 ms longer.
 
-Still open: *backing off at an angle*, and one cost. In the check that a fall and
+Backing off at an angle is dealt with in the next section. One cost is still open: in the check that a fall and
 getting up are continuous, limbs jump faster than 20 m/s for one tick in 33 of 48
 starting places against 22 before. It is the known fault in how a falling body is
 posed; players who stumble now fall in other ways and meet it more often. The test
 uses one starting place, which now misses (47 m/s). Its limit is not changed.
+
+## Backing off and jockeying
+
+Backing off at an angle while facing play is everyday defending, and it threw players
+over. Every matrix body now also backs off at 90-180 degrees from 0, 7, 14 and 25 km/h
+(13,860 runs, 2.5 s each).
+
+| | Before | Now |
+|---|---:|---:|
+| Falls in those 13,860 | 519 | 36 |
+| Fresh sample of 96 bodies, four retreats, acceleration 90 | 104 of 384 | 1 of 384 |
+| Ground made in 2.5 s: 135 degrees from 14 km/h (m) | 1.19 | 1.89 |
+| Same, 150 degrees from 14 km/h | .17 | .81 |
+| Same, straight back from standing | 6.24 | 6.24 |
+| Falls in the 7,920 turns above | 55 | 18 (12 from the starting pose) |
+
+Four causes, each found by following a fall tick by tick:
+
+- A foot was set out for its push as if the hips were at standing height, though they
+  were 20-30 cm lower by then: too wide. It now uses the height they are at.
+- A trailing foot landed so far out along the push that, as the body drifted off it,
+  the leg ran out before the other could be down. It now lands as much nearer as its
+  leg needs to last until then (`lasting`). Runners, who fly on, and players braced
+  against a body are left alone.
+- A leg pushed off although the body barely rose, so it only dropped. It now leaves
+  when the body rises at least half as fast as would carry it to the next step.
+  (Asking for all of it is the option above: slower starts.)
+- Any chosen lean or crouch made a player stop to put a foot right in mid-stride. Only
+  a stance that says where the feet go does now.
+
+Most of the falls that are left follow a boot sliding more than 10 cm: the hardest
+accelerators ask the turf for .86 g and it does not hold. That happens in about 3 in 10 of
+the flat-out retreats at 135-165 degrees from 25 km/h, mostly without a fall. Whether a
+player should ask for that little less is open.
+
+### What it looks like
+
+First comparison withdrawn: it used American football cornerbacks, who stay bent over
+their feet. That is another movement. References now: photographs of association
+football defenders jockeying and retreating supplied by the project owner, Tomori
+against Grealish (England training, 2023), and a backward-running sequence. They
+show no single posture: upright retreat, side-on retreat ready to turn and run, and a
+low reactive stance. What they share is a trunk that is upright or a little forward
+over bent knees, with the hips sitting back.
+
+The engine had the whole push in the trunk: straight legs and a body tipped up to 20
+degrees backwards like a plank. The push is the same; a player backing off now folds at
+the hips (trunk about 10 degrees forward) over knees bent about 45, both read off
+pictures and so estimates. It comes with the backward movement and its push, goes when
+they do, and gives way to any posture a player chooses.
+Scenes: `lone_backoff`, `lone_jockey`, `lone_jockey_front`, `lone_jockey_switch`.
+
+### What research says about jockeying
+
+| Finding | Source | Engine |
+|---|---|---|
+| Upright backward running, backward shuffling and the crouched backpedal are different movements | Backward running thesis, AUT 2019, chapter 7 | one posture, deeper only if a player chooses |
+| Top backward speed about 70% of forward, 26-30% slower at matched effort | same thesis; 10.3390/sports6030077 | 55-67% by agility |
+| Steps shorter and quicker than forwards at one speed (12% each) | same thesis | shorter reach, so quicker |
+| Longer flight and stiffer bounce than forwards, 3-17 km/h | 10.1242/jeb.057562 | not compared |
+| Above about 12 km/h backwards, speed comes from step rate, not length | 10.1002/ejsc.70255 (women's rugby sevens) | not compared |
+| Defenders spend 10% of purposeful movement going straight back, 11.5% sideways, 10.5% shuffling; others 5-6% back | Bloomfield et al. 2007, PMC3778701 | not compared |
+| Distance closes and relative speed rises just as a 1v1 breaks | 10.2174/1875399x010030100016 (under-13s) | for Phase 4 |
+
+The thesis and 10.1242/jeb.057562 disagree on flight time; the second measured it on a
+force platform over the whole speed range. Coaching sources (not peer reviewed) agree
+on side-on, knees bent, on the balls of the feet, short quick steps, feet never crossing
+or closing, about an arm's length off, and sprint to close then short steps for the
+last 2-5 m.
+
+Left for later: *when* to jockey, which side to show and how far off to stand are
+decisions (Phase 4, dribbling and jockeying). The body can be told to retreat side-on
+and to switch sides, but nothing in the match orders it yet. At 45 degrees side-on the
+feet still pass each other as in walking back, where a shuffling defender keeps them
+apart. Backward top speed for low agility is under the measured 70%.
+
+Tried and left out: aiming the foot for the whole push with a flat boot or a fixed wait
+(135 degrees from 14 km/h took 4.4 s instead of 2.9), only its sideways part, no
+allowance for the push's own movement (128 falls), hurrying the swinging leg when the
+standing one is about to run out (no effect), and moving the feet forward under the
+folded trunk (750 falls).
 
 ## Where the gait spread comes from
 

@@ -66,6 +66,7 @@ struct Moment {
     V2 own_side(V2 point, Side side, double midline, double least = 0) const;
     V2 landing(Side side, double remaining) const;
     void landing_aim(Side side, double remaining, V2 &point, V2 &after) const;
+    V2 lasting(V2 point, Side side, double remaining) const;
     double running_level() const;                       // how low a runner's hips sit
     double drop(double when) const;                     // how far the pelvis is below standing
     double stance_drop(double when, bool bouncing = true) const;
@@ -73,6 +74,7 @@ struct Moment {
 Style heading_style(const Style &style, V2 velocity, double facing);
 V2 trunk_lean(V2 velocity, V2 acceleration, double facing, double height, const Style &style);
 double on_the_spot(double speed);
+double quickest_swing(double ahead, double across);
 
 // A planted boot under a hip. It rolls on the ball of the foot (pitch below 0) or its heel, whichever stays on the turf.
 struct Boot {

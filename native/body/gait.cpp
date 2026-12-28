@@ -133,7 +133,7 @@ Settling keep_rhythm(const Wave &wave, double phase, double beat, double now, do
     return {wave.at(phase)+off.offset, wave.rate(phase)*beat+off.rate};
 }
 
-bool any(const Posture &p) { return any(p.lean) || any(p.feet[0]) || any(p.feet[1]) || p.hips; }
+bool any(const V2 (&feet)[2]) { return any(feet[LEFT]) || any(feet[RIGHT]); }
 constexpr Side NOBODY = Side(-1);
 
 struct Tick {
@@ -171,7 +171,7 @@ struct Tick {
         const double ahead = far ? dot(going, m.forward)/far : 0., across = far ? dot(going, m.left)/far : 0.;
         // (Slower than its legs swing, a hurried body has gone less than a whole contact by the next step, and they have that
         // much less far to come.)
-        const double turned = std::sqrt(square(RESCUE_SWING[0]*ahead)+square(RESCUE_SWING[1]*across)), rescue = w.slow*(turned ? turned : RESCUE_SWING[1]);
+        const double turned = quickest_swing(ahead, across), rescue = w.slow*(turned ? turned : RESCUE_SWING[1]);
         const double quick = std::min(MAX_SWING, std::max(rescue, speed ? duty*period*speed/LEG_SPEED*std::min(1., speed/LEG_SPEED) : 0.));
         // So does one that brakes: its next foot is wanted ahead of it at once.
         double longest = MAX_SWING+std::max(w.upset, m.slowing)*(quick-MAX_SWING);
@@ -269,7 +269,7 @@ struct Tick {
     // The planted foot furthest from where its player means it to stand now, one at least half a boot from there, if any.
     Side misplaced(const Moment &m) const
     {
-        if (!any(w.posture) || !planted()) return NOBODY;
+        if (!any(w.posture.feet) || !planted()) return NOBODY;
         // (A stance as it means it, but not quite under it, it only leans over; shifting its weight to lift a foot does not change where that goes.)
         Gait meant = gait; meant.posture = w.posture;
         const Moment n(meant, at, {0, 0}, facing, height);
@@ -318,6 +318,9 @@ struct Tick {
         restart(side);
     }
 
+    // Whether a runner pushing off this foot rises into a flight: at least half as fast as would carry it until the other lands.
+    bool leaps(Side side) const { return !gait.rises() || gait.rise.v > GRAVITY/4*std::max(0., feet[other(side)].land-phase)/rate; }
+
     // Lift the feet whose stance ends, by the rhythm or because the leg reaches no further.
     void lift_feet(const Moment &m)
     {
@@ -332,7 +335,7 @@ struct Tick {
             // How far behind along the travel: a curve's feet land wide of the body, and that sideways offset is not contact used
             // up. A walker's last foot stays down: it settles onto that leg. So does a runner's that is not rising into a flight:
             // without it the body would only drop.
-            else if (!startled && behind > 0 && (next.planted() || (m.time.running && (!gait.rises() || gait.rise.v > 0)))
+            else if (!startled && behind > 0 && (next.planted() || (m.time.running && leaps(side)))
                      && ((behind > behind_end(m, side) && !(next.planted() && drives(m, side))) || overextended(m, side))) {
                 // The body outran the stride (a start, turn or speed-up): the rhythm restarts from this step, as a person's does.
                 if (next.planted()) restart(side); else lift(side, (1-duty)/2);
@@ -361,9 +364,9 @@ struct Tick {
         if (!holds) return true;
         // Alone on the turf, a foot leaves once the leg, rolled onto the ball (a runner's still bent at push-off, a walker's out
         // straight), no longer reaches it from where the body's rise carries the hip. A curve's outside foot, set wide of its hip,
-        // runs out sooner. Only a runner's rising body leaves it: a walker settles onto that leg.
+        // runs out sooner. Only a runner's body rising into a flight leaves it: a walker settles onto that leg.
         const double running = m.time.running;
-        if (alone && running && (!gait.rises() || gait.rise.v > 0)
+        if (alone && running && leaps(side)
             && Reach(boot, flat(hip), upper+lower+running*(m.leg-upper-lower)).top() < hip.z-1e-9) return true;
         // Sideways too: a foot the leg can no longer reach in a hard turn or shuffle leaves the turf rather than being dragged
         // along it, but a walker settles onto the one leg that holds the body.

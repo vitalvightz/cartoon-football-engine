@@ -1,5 +1,5 @@
 """Walking, running, turning and foot placement."""
-import math
+import itertools, math
 import unittest
 from dataclasses import replace
 from physics import meeting
@@ -656,23 +656,35 @@ class FootDrivenTests(unittest.TestCase):
                 if t>.5 and p.gait.right.lift is not None: high=max(high,now['right'])
         self.assertGreater(high,.17)
 
+    def _sent_back(self,speed,degrees,turns):
+        """Who of 24 bodies running at ``speed`` falls within 2.1 s of being sent ``degrees`` round, turning to run there or still facing ahead."""
+        from movement import PlayerIntent
+        to=math.radians(degrees); order=PlayerIntent((30.+50*math.cos(to),34.+50*math.sin(to)),to if turns else 0.,.1,0.); fell=[]
+        for (h,m),strength,style,pace in itertools.product(((1.65,60.),(1.8,75.)),(40,90),('compact_arms','tucked','long_strider'),(40,90)):
+            limits=footballer(65,pace=pace,acceleration=90)
+            p=replace(self._run(speed,seconds=.1,limits=limits,height=h,mass=m,strength=strength,balance=65,gait_style=style)[-1][1],active=order)
+            with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+                for i in range(24,528):
+                    p=p.advance(i/240,(i+1)/240,**limits)
+                    if p.dive: fell.append((h,strength,style,pace,speed,degrees)); break
+        return fell
+
     def test_turning_back_does_not_throw_a_player_over(self):
         """Universal: nobody falls on dry turf for turning round to run back (135 and 150 degrees, 14 and 25 km/h)."""
-        from movement import PlayerIntent
-        fell=[]
-        for speed,degrees in ((4.,135),(7.05,150)):
-            to=math.radians(degrees); order=PlayerIntent((30.+50*math.cos(to),34.+50*math.sin(to)),to,.1,0.)
-            for h,m in ((1.65,60.),(1.8,75.)):
-                for strength in (40,90):
-                    for style in ('compact_arms','tucked','long_strider'):
-                        for pace in (40,90):
-                            who=dict(height=h,mass=m,strength=strength,balance=65,gait_style=style); limits=footballer(65,pace=pace,acceleration=90)
-                            p=replace(self._run(speed,seconds=.1,limits=limits,**who)[-1][1],active=order)
-                            with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
-                                for i in range(24,528):
-                                    p=p.advance(i/240,(i+1)/240,**limits)
-                                    if p.dive: fell.append((h,strength,style,pace,degrees)); break
-        self.assertEqual(fell,[])
+        self.assertEqual(self._sent_back(4.,135,True)+self._sent_back(7.05,150,True),[])
+
+    def test_backing_off_at_an_angle_does_not_throw_a_player_over(self):
+        """Universal: nor for backing off that way while still facing play, as a defender does."""
+        self.assertEqual(self._sent_back(4.,135,False)+self._sent_back(4.,150,False)+self._sent_back(7.05,150,False),[])
+
+    def test_backing_off_sits_back_with_the_trunk_up(self):
+        """Universal: a player backing off flat out folds at the hips over bent knees instead of going over backwards, and is running by 1.5 s."""
+        limits=footballer(65); p=self._run(0.,seconds=.1)[-1][1].target((-60.,34.),0.,.1,0.); tilt=[]
+        with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+            for i in range(24,384):
+                p=p.advance(i/240,(i+1)/240,**limits)
+                if i>120: tilt.append(math.degrees(p.gait.lean[0]+p.gait.posture[0]))
+        self.assertIsNone(p.dive); self.assertGreater(min(tilt),-8.); self.assertLess(max(tilt),20.); self.assertLess(p.state[2],-3.)
 
     B1=dict(height=1.78,mass=75.4,strength=75,balance=65)
     @unittest.expectedFailure   # see "Open failures" in docs/TESTING_STANDARD.md

@@ -2,6 +2,9 @@
 #include "body/gait.hpp"
 #include "constants.hpp"
 
+// The quickest a leg comes through to save its body, s, going that way: ahead or back, or across.
+double quickest_swing(double ahead, double across) { return std::sqrt(square(RESCUE_SWING[0]*ahead)+square(RESCUE_SWING[1]*across)); }
+
 double on_the_spot(double speed) { return 1-std::min(1., speed); }
 
 Timing timing(double speed, double height, const Style &style)
@@ -91,11 +94,8 @@ Moment::Moment(const Gait &g, V2 at, V2 velocity, double facing, double height)
         moves = -k*hip*along;
     } else moves = std::min(-hip*along, std::max(0., speed*std::sqrt(hip/GRAVITY)-time.duty*time.period*speed*share));
     moves -= (1-k)*hip*std::max(0., dot(g.brace, unit));
-    // Pushed aside, it moves away from the foot it pushes off, on average a T^2/6 in the T s until the other comes through. Set
-    // for all of that push at once, the leg would run out first and leave it with nothing under it. (A runner flies on
-    // meanwhile, and one stepping on the spot has the other foot down.)
-    const double through = std::min(time.duty*time.period, RESCUE_SWING[1]), nearer = (1-running)*(1-on_the_spot(std::max(0., speed-1)))*GRAVITY*square(through)/6;
-    const double low = hip+(g.rises() ? running*std::min(0., g.rise.z) : 0.)-nearer;
+    // From lower hips the same push takes the feet less far out.
+    const double low = hip+(g.rises() ? std::min(0., g.rise.z) : 0.);
     // Barely moving, the direction of travel is noise: the same in every direction until 1 m/s.
     shift = still+std::min(1., speed)*(moves*unit-low*(push-along*unit)-still);
     // How far left of the body its midline meets the turf, no further than its hips come in, and it leans already.
@@ -158,6 +158,23 @@ void Moment::landing_aim(Side side, double remaining, V2 &point, V2 &after) cons
     after = at+along*velocity+aside*leftwards(velocity);
 }
 
+// That landing, or as much nearer the body as its leg needs to last, from where the hips are now, until the other foot can be
+// down: pushed off it any sooner, the body would have nothing under it and drop. (A runner flies on meanwhile, and one meeting
+// another body's push has its feet set for that.)
+V2 Moment::lasting(V2 point, Side side, double remaining) const
+{
+    const double much = size(push), means = (1-on_the_spot(2*(speed-1)))*(1-time.running)*(1-::share(size(gait->brace)/SET_FOR));
+    if (!much || speed <= 1 || means <= 0 || !gait->rises()) return point;
+    const double wait = std::min(time.duty*time.period, quickest_swing(dot(velocity, forward)/speed, dot(velocity, left)/speed)), high = HIP*height+BOOT_SOLE+gait->rise.z;
+    const V2 way = (1/much)*push, hips = at+(remaining+wait)*velocity+(GRAVITY*wait*wait/2)*push+(sign(side)*HIP_JOINT*height)*left;
+    const double yaw = facing+turn_ahead(*gait, side, facing), far = -dot(point-hips, way);
+    const auto lasts = [&](double by) { return Reach(Boot(point+by*way, yaw, height), hips, full_leg(height)).top() >= high; };
+    if (far <= 0 || lasts(0)) return point;
+    double low = 0, by = far;
+    for (int i = 0; i < 8; i++) { const double mid = (low+by)/2; (lasts(mid) ? by : low) = mid; }
+    return point+(means*by)*way;
+}
+
 // Where a swinging foot lands: its share of the contact ahead of the hip, shifted as the body inclines and as its player means to stand.
 V2 Moment::landing(Side side, double remaining) const
 {
@@ -167,5 +184,5 @@ V2 Moment::landing(Side side, double remaining) const
     point = own_side(point+gait->feet[side].aside, side, midline);
     const double across = sign(side)*dot(point-after, left);
     const double out = std::min(STANCE_WIDEST*height, std::max(narrowest*height+sign(side)*midline, across));
-    return point+((out-across)*sign(side))*left+gait->feet[side].astray;
+    return lasting(point+((out-across)*sign(side))*left, side, remaining)+gait->feet[side].astray;
 }

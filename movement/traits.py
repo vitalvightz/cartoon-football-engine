@@ -26,6 +26,13 @@ ARM_EFFORT=.5
 # foot is set back from the push and one left towards it by this share of how
 # far they go back between them; and each goes out sideways by so much (stature).
 SET_KNEES,SET_LOWEST,STAGGER,SET_WIDE=math.radians(57),math.radians(80),.6,.03
+# Backing off, players stay upright or a little over their knees instead of
+# going over backwards with their push: trunk about 10 degrees forward and
+# knees at 45, read off a photographed backward run and pictures of jockeying
+# defenders, who go lower still at a standstill (docs/PHASE_1A_LOCOMOTION.md).
+# They do so from where their push is taking them BACKS_IN s on, and altogether
+# at a walk's speed (estimates).
+BACKING_LEAN,BACKING_KNEES,BACKS_IN,BACKS_OFF=math.radians(10),math.radians(45),.2,1.4
 # It stays set this long once the push lets up, s (estimate).
 EASES=1.
 STRENGTH=BALANCE=.75    # the norm's share of the strength and balance scales
