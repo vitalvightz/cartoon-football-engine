@@ -259,6 +259,7 @@ void push(Player &p, const Push *pushes, int many, double time, double dt, const
     if (!down) p.spin += turns;
     else if (p.dive.falls) p.dive.turning += turns;
     else p.spin = 0;
-    if (flies) return;
+    // In the air, or going down already, it has no balance to lose.
+    if (flies || (down && time < p.dive.rising_at())) return;
     if (const double far = imbalance(p); far > 1) fall(p, goes, time, size(goes)*(1-1/far)/centre);
 }
