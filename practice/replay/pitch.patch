@@ -1,0 +1,163 @@
+diff -ru -x __pycache__ -x '*.so' /home/user/cartoon-football-engine/practice/RESULTS.md practice/RESULTS.md
+--- /home/user/cartoon-football-engine/practice/RESULTS.md	2026-12-28 01:38:58.894230885 +0000
++++ practice/RESULTS.md	2026-12-28 01:01:29.000000000 +0000
+@@ -1,63 +1,6 @@
+ # Layer 2 on the practice pitch: results
+ 
+-## Tenth version (newest): why too few defenders got back
+-
+-28 December 2026. With the ball 20 to 45 m out ours had 3.6 men goal side, real sides 5.5.
+-
+-**The cause: they took their late mates for proof that all was well.** Each man worked out his place half from the ball and half from the mates he saw. When all are late, each tells the others that being late is right.
+-
+-**How it was found.** Real attacks were played back, the real attackers and the real ball, against our defenders starting where the real ones stood (836 attacks, seven matches). So any difference is the defending alone.
+-
+-| 215 of the attacks that got there, one thing changed at a time | Men goal side | Real |
+-|---|---|---|
+-| As it was | 4.35 | 5.16 |
+-| Sees everything | 4.46 | |
+-| Changes his mind easily | 4.46 | |
+-| Running costs nothing | 4.86 | |
+-| **Place from the ball and pitch, not from mates** (6 to 1) | **4.91** | |
+-
+-Two things follow. Only about .8 of the 2.1 missing men was how they defend; the rest was how fast the ball got there. And it was not eyesight.
+-
+-**What real men do.** Where does a man without the ball go in the next 2 and 4 s: where the ball puts him, or where his mates' places say? The ball. The share for the ball was .8 to 1.9 in each of seven matches (1.25 and 1.02 for the first four and the other three over 2 s,
+-1.46 and 1.20 over 4 s; more than 1 means mates count slightly the other way, as they do when one covers for another). The brain had one half. So without the ball mates no longer count for his place. This takes something out of the brain; no number was set. He still covers for a mate who has left a gap: that is a separate judgement.
+-
+-On the played-back attacks: **5.08 men goal side, real 5.16.** They now stand about 2 m deeper than the real men did.
+-
+-120 runs each, the same seeds as before, better in all three batches of 40:
+-
+-| | Real | Ninth | **Tenth** |
+-|---|---|---|---|
+-| Distance from real football | | .372 | **.314** |
+-| Defenders goal side, ball 20-45 m out | 5.5 | 3.6 | **4.6** |
+-| The same, 6 s and more after losing it | 5.5 | 3.7 | **5.1** |
+-| Offside | 1.7 | 10.7 | **2.6** |
+-| Got it behind the defence | 16 | 23 | **12** |
+-| Passes that come off | .78 | .66 | **.72** |
+-| Changes of side an hour | 268 | 320 | 274 |
+-| Shots | 20 | 67 | 52 |
+-| Goals | 2.1 | 6.1 | 6.9, no better |
+-| Nearest defender is goal side | .81 | .51 | .54 |
+-| Passes | 680 | 698 | 629, **worse** |
+-| Km over 20 km/h | 1.4 | 2.2 | 2.9, **worse** |
+-
+-Cost: about 10% less a thought (.28 against .31 ms).
+-
+-**The 19 questions: 8 in the real range, 4 within the noise, 7 outside** (ninth: 7, 8, 4). So on these it is **not** better. Newly outside: they win the ball with few men behind it too often (.25, real .08 to .17), break less after winning it with many behind (.09, real .18 to .24),
+-and get over halfway from the back less (.13, real .24 to .45). And one that was out is further out: after losing it, the other seven run back 6.6 m in 4 s (ninth 3.2, real about 0). All six defending checks still fail; the one for 6 s and more after losing it only just (4.88, real 4.9 to 6.2).
+-
+-**What is left of the gap is not running back.** Attacks that start past 45 m now take 6 to 14 s to arrive (real 9 to 21) and meet 4.4 to 4.8 men (real 3.6 to 5.1). But 63% of the moments with the ball 20 to 45 m out come from balls lost there (real 41%):
+-
+-| Last touched 20-45 m from his own goal, then lost | Real | Ours |
+-|---|---|---|
+-| The ball had gone, m | 21 | 10 |
+-| Over 20 m | .47 | .16 |
+-| Men behind the ball when lost | 6.8 | 4.3 |
+-
+-Real sides lose it far up the pitch, past their own men. Ours have it cut out close to the passer. That is the next thing.
+-
+-**Tried and left out: the same with the ball.** Real sides do it there too (share 1.0 to 1.2), but ours then ran 18.5 km a man (real 13.4) and scored .386 against .319 (40 runs). Something else in how they stand with the ball must be wrong first.
+-
+-## Ninth version: is that pass on, and what would it lead to?
++## Ninth version (newest): is that pass on, and what would it lead to?
+ 
+ 28 December 2026. Back to layer 2. Five of its pieces had never been watched by themselves, so `real.phases` now asks the same 19 questions of seven real matches and of the pitch (`python3 -m practice.experiments moments`).
+ The real ranges were written down before the pitch was measured.
+diff -ru -x __pycache__ -x '*.so' /home/user/cartoon-football-engine/practice/mind/mind.hpp practice/mind/mind.hpp
+--- /home/user/cartoon-football-engine/practice/mind/mind.hpp	2026-12-28 01:38:58.893544519 +0000
++++ practice/mind/mind.hpp	2026-12-28 01:01:29.000000000 +0000
+@@ -49,7 +49,7 @@
+     float leaving = 2, running = .0001f;            // what being out of his place costs, as a share of what an ordinary attack is worth (2: a man 10 m out costs about a quarter of it, as a missing man did in real matches), and a metre at full pace
+     float own = .5f;                                     // how much his own place counts beside all of them together: a share
+     float sure = .6f;                                   // how much doubt it takes to change his mind, beside how much there is between his choices
+-    float pitch = 1;                                    // with the ball, how much his place comes from the pitch beside from the mates he sees: a share. Without it, all of it does
++    float pitch = 1;                                    // how much his place comes from the pitch beside from the mates he sees: a share
+     float hurried = .6f;                                // how much of the good a man right on him takes away: real chances are worth .61 less
+     float later = .1f;                                  // how much less a goal chance is worth for each second it takes: a share, for a middling tempo
+     float duel = .55f;                                  // the chance that a tackle he is in time for comes off
+diff -ru -x __pycache__ -x '*.so' /home/user/cartoon-football-engine/practice/test_practice.py practice/test_practice.py
+--- /home/user/cartoon-football-engine/practice/test_practice.py	2026-12-28 01:31:52.093930464 +0000
++++ practice/test_practice.py	2026-12-28 01:01:29.000000000 +0000
+@@ -77,16 +77,6 @@
+                 if k>20 and h%11 and h>=0 and h//11!=t.who//11 and all(F[k-q].holder==h for q in range(6)): n+=1; loose+=t.holder<0
+         self.assertGreater(n,200); self.assertLess(loose/n,.25)
+ 
+-class GoesByTheBallWithoutIt(unittest.TestCase):
+-    def test_late_mates_do_not_make_him_late(self):
+-        """Universal: the same ball, the same man, and only his mates 15 m further up. Without the ball his own place must not move with them (it moved 6 m or more before the tenth version). Limit set before the first run.
+-        His first thought only: after that the man on the ball has gone somewhere else, because the men in front of him stand elsewhere."""
+-        def place(up,who):
+-            line=[(20,10),(20,26),(20,42),(20,58),(30,14),(30,34),(30,54),(40,12),(40,34),(40,56)]; ours=[(5,34),*((x+up*(i!=who),y) for i,(x,y) in enumerate(line,1))]
+-            theirs=[(100,34),(80,10),(80,26),(80,42),(80,58),(60,14),(50,34),(60,54),(45,8),(45,30),(45,60)]; T=lab.play(lab.side(level=75),lab.side(level=75),.8,3,lab.start([*ours,*theirs],(50,34),17))[1]
+-            return next(t.place_x for t in T if t.who==who)
+-        for who in (2,3,6,9): self.assertLess(abs(place(15,who)-place(0,who)),2,who)
+-
+ class CoversForAMate(unittest.TestCase):
+     def test_the_gap_a_centre_back_leaves_is_partly_filled(self):
+         """Universal, so only which way: nothing tells anyone to cover, yet the men either side of him close in. 22 m to about 13 in 32 runs; real sides about 12."""
+diff -ru -x __pycache__ -x '*.so' /home/user/cartoon-football-engine/practice/world.cpp practice/world.cpp
+--- /home/user/cartoon-football-engine/practice/world.cpp	2026-12-28 01:19:22.393022853 +0000
++++ practice/world.cpp	2026-12-28 01:52:45.615087240 +0000
+@@ -270,6 +270,13 @@
+     auto w = std::make_unique<World>(); static_cast<State&>(*w) = k->state; w->changes = changes; w->watched = who; w->inside.t = t; w->run(now_tick); if (w->caught) out = w->inside; return w->caught;
+ }
+ 
++// a real attack played back: row = 11 men x,y ; ball x,y,z ; holder(-1 or 0..10) ; hit. 5 a second
++void World::follow() {
++    double u = now*5; int a = std::min(int(u+1e-6), rows-2); double f = std::min(1., u-a); const float *p = track+27*a, *q = p+27;
++    for (int k = 0; k < SIDE; k++) { Man& m = men[SIDE+k]; if (p[2*k] < -500) { m.x = m.y = -999; continue; } m.x = p[2*k]+(q[2*k]-p[2*k])*f; m.y = p[2*k+1]+(q[2*k+1]-p[2*k+1])*f; m.vx = (q[2*k]-p[2*k])*5; m.vy = (q[2*k+1]-p[2*k+1])*5; if (std::hypot(m.vx, m.vy) > 1) m.facing = std::atan2(m.vy, m.vx); }
++    ball.x = p[22]+(q[22]-p[22])*f; ball.y = p[23]+(q[23]-p[23])*f; ball.z = std::max(.11, p[24]+(q[24]-p[24])*f); ball.vx = (q[22]-p[22])*5; ball.vy = (q[23]-p[23])*5; ball.vz = ball.z > .3 ? (q[24]-p[24])*5 : 0;
++    holder = p[25] < 0 ? NOBODY : SIDE+int(p[25]); last_touch = SIDE; if (a != row) { row = a; if (p[26] > .5) hits++; }
++}
+ void World::run(int until) {
+     constexpr int think_every = 12;
+     while (now_tick < until && !caught) {
+@@ -279,8 +286,9 @@
+         if (n%120 == 0) for (int i = 0; i < ALL; i++) tire(i);
+         if (n%PAST_EVERY == 0) remember();
+         if (n%12 == 0) { Frame f; f.t = now; f.bx = ball.x; f.by = ball.y; f.bz = ball.z; for (int i = 0; i < ALL; i++) f.x[i] = men[i].x, f.y[i] = men[i].y, f.tired[i] = std::lround((100-men[i].fitness)/.65), f.gaze[i] = std::lround(std::remainder(men[i].gaze, 2*M_PI)/M_PI*127); f.holder = holder; f.side = last_touch < 0 ? -1 : last_touch/SIDE; frames.push_back(f); }
+-        for (int i = 0; i < ALL; i++) if (playing[i] && (n+i)%think_every == 0) { look(i); decide(i); }
++        for (int i = 0; i < ALL; i++) if (playing[i] && (n+i)%think_every == 0 && !(track && i >= SIDE)) { look(i); decide(i); }
+         if (caught) return;
++        if (track) { for (int i = 0; i < SIDE; i++) if (playing[i]) move(i); now_tick++; now += TICK; follow(); continue; }
+         Ball before = ball; for (int i = 0; i < ALL; i++) if (playing[i]) move(i); collide();
+         if (in_hands == NOBODY && taker == NOBODY) step_ball(ball, TICK);
+         now_tick++; now += TICK; touches(before); if (taker == NOBODY) rules(before);
+@@ -302,6 +310,13 @@
+ bool pitch_inside(const void* p, int who, double t, Inside* out) { return ((const World*)p)->look_into(who, t, *out); }
+ // What there is from the given frame, thought and event on.
+ void pitch_read(const void* p, const int* from, Frame* f, Thought* t, Event* e) { const World* w = (const World*)p; std::copy(w->frames.begin()+from[0], w->frames.end(), f); std::copy(w->thoughts.begin()+from[1], w->thoughts.end(), t); std::copy(w->events.begin()+from[2], w->events.end(), e); }
++void pitch_track(void* p, const float* t, int rows, const double* v) { World& w = *(World*)p; w.track = t; w.rows = rows; w.now_tick = 0; w.follow();
++    for (int i = 0; i < SIDE; i++) { w.men[i].vx = v[2*i]; w.men[i].vy = v[2*i+1]; w.men[i].facing = w.men[i].gaze = std::atan2(w.ball.y-w.men[i].y, w.ball.x-w.men[i].x); }
++    for (int i = 0; i < PASTS; i++) { w.now_tick = i*PAST_EVERY; w.remember(); } w.now_tick = 0; for (int i = 0; i < SIDE; i++) { bool all = w.on.sees_all; w.on.sees_all = true; w.look(i); w.on.sees_all = all; } }
++// a real pass, struck at once from a real moment. v: 22 x (vx, vy) in the world's own frame
++void pitch_strike(void* p, int who, int to, double x, double y, int cross, const double* v) { World& w = *(World*)p; for (int i = 0; i < ALL; i++) { w.men[i].vx = v[2*i]; w.men[i].vy = v[2*i+1]; w.men[i].facing = w.men[i].gaze = std::hypot(v[2*i], v[2*i+1]) > 1 ? std::atan2(v[2*i+1], v[2*i]) : std::atan2(w.ball.y-w.men[i].y, w.ball.x-w.men[i].x); }
++    w.now_tick = 0; for (int i = 0; i < PASTS; i++) { w.now_tick = i*PAST_EVERY; w.remember(); } w.now_tick = 0; for (int i = 0; i < ALL; i++) { bool all = w.on.sees_all; w.on.sees_all = true; w.look(i); w.on.sees_all = all; }
++    w.men[who].facing = std::atan2(y-w.men[who].y, x-w.men[who].x); auto& o = w.minds[who].doing; o.kind = cross ? Kind::cross : Kind::pass; o.who = to; o.x = x; o.y = y; w.minds[who].chosen_at = -9; w.ready_at = 0; w.kick(who); }
+ void pitch_free(void* p) { delete (World*)p; }
+ void legs(double* s, double* facing, const Limits* l, double tx, double ty, const double* watch, double dt, int n) { for (int i = 0; i < n; i++) step_legs(s, *facing, *l, tx, ty, l->top, watch, dt); }
+ void capacity(const Attributes* a, Limits* l) { *l = fresh(*a); }
+@@ -318,5 +333,9 @@
+ void moment_worth(const float* men, int holder, float* out) {
+     mind::Moment m; m.imagine(scene(men, holder), mind::Taste{1, 0}); float chance[mind::Moment::WAYS], good[mind::Moment::WAYS], harm[mind::Moment::WAYS]; m.weigh(chance, good, harm); out[0] = m.worth(); out[1] = m.loses(chance);
+ }
++// every pass he could play in a moment, as he would judge it if he saw it all: 44 ways x (on, x, y, chance, good, harm)
++void moment_ways(const float* men, int holder, float bx, float by, float passing, float* out) { mind::Scene s = scene(men, holder); s.ball_x = bx; s.ball_y = by;
++    mind::Moment m; m.imagine(s, mind::Taste{1, 0}, passing); float c[mind::Moment::WAYS], g[mind::Moment::WAYS], h[mind::Moment::WAYS]; m.weigh(c, g, h);
++    for (int w = 0; w < mind::Moment::CARRY; w++) { float* o = out+6*w; o[0] = m.on[w]; o[1] = m.tx[w]; o[2] = m.ty[w]; o[3] = c[w]; o[4] = g[w]; o[5] = h[w]; } }
+ void ball_runs(Ball* b, double dt, int n) { for (int i = 0; i < n; i++) step_ball(*b, dt); }
+ }
+diff -ru -x __pycache__ -x '*.so' /home/user/cartoon-football-engine/practice/world.hpp practice/world.hpp
+--- /home/user/cartoon-football-engine/practice/world.hpp	2026-12-28 01:19:22.393022853 +0000
++++ practice/world.hpp	2026-12-28 01:25:37.720610389 +0000
+@@ -28,6 +28,7 @@
+     int watched = mind::NOBODY; Inside inside; bool caught = false;                 // whose thoughts to write down
+ 
+     const Attributes& who(int i) const { return sides[i/mind::SIDE].who[i%mind::SIDE]; }
++    const float* track = nullptr; int rows = 0, row = -1; void follow();
+     void begin(const Side*, const Start&, Switches, uint64_t seed);
+     void run(int until);                    // tick
+     void change(const Change&);
