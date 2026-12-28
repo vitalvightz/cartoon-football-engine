@@ -922,3 +922,43 @@ Three checks that passed now miss. Each is a consequence of the quicker start:
   head is .10 m inside the hips about .12 s after the fixed window starts.
 
 *An overpowered shielder gives ground on its feet*, which failed, now passes.
+
+## Bringing the next braking foot down
+
+A braking runner lost most of its time in the air between contacts: steps came
+every .28 s against .25 s while running. The limit on how fast a leg saves the
+body from a knock also applied to any body in a hurry, and braking counts as one.
+It read the ordinary distance still to swing as extra distance and held the legs
+to the running rhythm (1.9 strides/s when the swing clock allowed 2.4). It now
+applies only to a body that has been knocked, tripped or leant on.
+
+| Connected body | Before | After |
+|---|---:|---:|
+| B3 body, mean of 24 stride phases (m/s2; 4.63-5.57) | 4.586 | 4.706 |
+| phases inside the range | 14 | 10 |
+| B3 sandbox, mean of 10 stop lines (m/s2) | 4.394 | 4.566, still short |
+| its stopping distance (m; 3.6-6.2) | 8.47 | 8.05, still long |
+| Strength 75 body, mean of 24 phases (m/s2) | 5.293 | 5.764 |
+| 90 degree cut, B1 body (s) | 1.108 | 1.087 |
+| Matrix gait spread at 40 m, max (s) | .208 | .199 |
+| Matrix braking spread, median / max (m) | .145 / .410 | .125 / .428 |
+
+No falls in 1,980 setups, or in the same with one uniform style; no measurable
+extra cost. In the drawings the leg reaches ahead and the trunk is back about one
+step sooner. More phases gain above the range's floor than below it, so the mean
+passes while fewer single phases do.
+
+Tried and left out: stopping the braking leg's force from starting below zero
+(three versions: 4.65 m/s2 alone in the native run, nothing in the sandbox, and
+nothing on top of this change).
+
+Still open: the flight already under way when the order comes and the stance
+after it cost up to .24 s.
+
+- *A walker told to stop* now travels .280 m from 5.4 km/h; the test wants more
+  than .30 and had .301. It stops 2 cm sooner. The limit is not changed.
+- *Who is behind it* averages four starting places and now misses by 6 cm. Over 20
+  places a player who looked moves .502 m and one who did not .541 (.504 and .510
+  before), so the behaviour holds and the sample is too small.
+- *A sliding runner recovers* no longer slides from 25.4 km/h. The test now also
+  runs from 27.5 km/h, where it slides .30 m and recovers. Its limit is the same.

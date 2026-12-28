@@ -514,12 +514,12 @@ class CurveTests(unittest.TestCase):
 
 class TractionTests(unittest.TestCase):
     @staticmethod
-    def _runner():
+    def _runner(speed=7.05):
         from movement import PhysicalPlayer, PlayerIntent
         from physics import with_gait
 
         runner = PhysicalPlayer(
-            (10., 34., 7.05, 0.), 0., PlayerIntent((10.01, 34.), 0., 0., 0.),
+            (10., 34., speed, 0.), 0., PlayerIntent((10.01, 34.), 0., 0., 0.),
             height=1.95, mass=75., strength=40, balance=65, gait_style='long_strider',
         )
         return with_gait('k', runner, 0.), footballer(65, pace=40, acceleration=90)
@@ -545,17 +545,19 @@ class TractionTests(unittest.TestCase):
         from ball import BallState, BALL_RADIUS
         from physics import advance_tick
 
-        player, limits = self._runner()
-        ball = BallState((80., 60., BALL_RADIUS))
         deepest_slide = 0.
-        with patch('physics.settings.CONNECTED_LEG_GEOMETRY', True):
-            for _ in range(720):
-                ball, players, _ = advance_tick(ball, {'k': player}, limits=limits, body_contacts=True)
-                player = players['k']
-                self.assertIsNone(player.dive)
-                for foot in (player.gait.left, player.gait.right):
-                    if foot.slip:
-                        deepest_slide = max(deepest_slide, foot.slip[3])
+        # Which entry speed makes a boot slide depends on where in the stride it is told to stop.
+        for speed in (7.05, 7.65):
+            player, limits = self._runner(speed)
+            ball = BallState((80., 60., BALL_RADIUS))
+            with patch('physics.settings.CONNECTED_LEG_GEOMETRY', True):
+                for _ in range(720):
+                    ball, players, _ = advance_tick(ball, {'k': player}, limits=limits, body_contacts=True)
+                    player = players['k']
+                    self.assertIsNone(player.dive)
+                    for foot in (player.gait.left, player.gait.right):
+                        if foot.slip:
+                            deepest_slide = max(deepest_slide, foot.slip[3])
         self.assertGreater(deepest_slide, .15)
 
 
@@ -619,6 +621,28 @@ class FootDrivenTests(unittest.TestCase):
         began=max(i for i in range(still) if v[i]>=.99*v[0])
         mean=(v[began]-v[still])/(still-began)*240
         self.assertTrue(4.63<=mean<=5.57,mean)
+
+    B3=dict(limits=footballer(50),height=1.8,mass=71.28,strength=50,balance=50)
+    def test_a_runner_stops_as_hard_wherever_its_stride_was(self):
+        # B3 of docs/TESTING_STANDARD.md, on average over when in the stride it is told to stop.
+        means=[]
+        for beat in range(12):
+            v=[p.state[2] for t,p in self._run(7.05,then=(.01,0.),at=.1+beat*.04,seconds=3.4,**self.B3) if t>=.1+beat*.04]
+            still=next(i for i,u in enumerate(v) if u<.7); began=max(i for i in range(still) if v[i]>=.99*v[0])
+            means.append((v[began]-v[still])/(still-began)*240)
+        self.assertTrue(4.63<=sum(means)/12<=5.57,means)
+
+    def test_a_braking_runner_steps_quicker_than_it_ran(self):
+        """Universal: a leg wanted sooner does not come through slower (it once did, held to the running rhythm)."""
+        def steps(then):
+            gaps=[]
+            for beat in range(6):
+                rows=self._run(7.05,to=(37.05+90,34.),then=then,at=.1+beat*.04,seconds=1.1,**self.B3)
+                down=[t for (_,a),(t,b) in zip(rows,rows[1:]) for q in ('left','right') if getattr(a.gait,q).lift is not None and getattr(b.gait,q).lift is None]
+                down=[t for t in down if t>.1+beat*.04]; gaps+=[b-a for a,b in zip(down,down[1:3])]
+            return sum(gaps)/len(gaps)
+        ran,braked=steps(None),steps((.01,0.))
+        self.assertLess(braked,ran,(braked,ran))
 
     B1=dict(height=1.78,mass=75.4,strength=75,balance=65)
     @unittest.expectedFailure   # see "Open failures" in docs/TESTING_STANDARD.md

@@ -592,6 +592,11 @@ acceptable as a final state.
 - **Three checks that miss since the quicker start** (limits not changed): a released player, a
   guarding arm and the lean into a turn. Reasons in the
   [Phase 1A report](PHASE_1A_LOCOMOTION.md#driving-off-from-standing).
+- **Two checks that miss since the quicker braking step** (limits not changed): a walker told to
+  stop (.280 m against .30) and who is behind it. Reasons in the
+  [Phase 1A report](PHASE_1A_LOCOMOTION.md#bringing-the-next-braking-foot-down).
+- **Connected B3 since then:** 4.706 m/s² over 24 stride phases (passes on average, 10 of 24 alone);
+  4.566 m/s² and 8.05 m over 10 stop lines in the sandbox, still short.
 - **Match 5 m (B1).** 0.08 s slow. The acceleration from the rating (5.8 m/s² at
   65) with `falloff=2` is a little weak early and already quick by 20 m, so
   raising acceleration alone would worsen B2; the curve shape needs to change.
