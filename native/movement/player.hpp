@@ -43,6 +43,9 @@ struct Hurt { double part, side, hard, at; };           // part: a Zone
 struct Want { double who, push, grip; bool given() const { return ::given(who); } };
 struct Arm { V3 goal; double share, bar; V3 elbow, wrist; };        // in its own body's frame
 struct Hand { Arm arm; double who, zone, rate; V3 held; double force, since, pushed, pulled, bar_rate; bool given() const { return ::given(who); } bool holds() const { return ::given(held.x); } };
+// An arm something has knocked: how far out of its pose its shoulder is turned (one turn, in its body's frame) and its elbow bent, how fast that changes,
+// and how fast its shoulder went (native/physics/swings.cpp).
+struct Swung { V3 turn; double bend; V3 turning; double bending; V3 went; bool given() const { return ::given(bend); } };
 struct Known { double who, since, last; };              // somebody it knows to be about
 constexpr int KNOWN = 24;
 enum Doing { PLAIN, HAND_SAVE, TACKLE, LEAN };          // what an action does with the rest of the body; LEAN: a BodyControl
@@ -65,7 +68,7 @@ struct Player {
     Leap leap; Pose pose; Want wants[2];
     // Changed where bodies meet (native/physics).
     double side_on; Weight weight /* the centre from its position */; Hurt hurt; Intent swerve; double swerves_until;
-    Hand hands[2]; V3 aside[4]; V2 bent; double squared; Gaze gaze; V2 gaze_rate; Carried wrists[2]; Known aware[KNOWN];
+    Hand hands[2]; Swung swung[2]; V3 aside[2]; V2 bent; double squared; Gaze gaze; V2 gaze_rate; Carried wrists[2]; Known aware[KNOWN];
 
     bool strides() const { return given(gait.phase); }
     bool rises() const { return strides() && gait.rises(); }

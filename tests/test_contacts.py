@@ -81,7 +81,7 @@ class PlayerContactTests(unittest.TestCase):
         up=players['a']
         def foot(player): return next(z.centre for z in body_zones('a',player,t) if z.zone=='left_foot')
         with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
-            moved=math.dist(foot(up),foot(replace(up,aside=(None,None,(0.,.05,.03),None))))
+            moved=math.dist(foot(up),foot(replace(up,aside=((0.,.05,.03),(0.,0.,0.)))))
         self.assertGreater(moved,.03); self.assertLess(moved,.09)
 
     def test_pushes_are_equal_and_opposite(self):
@@ -1011,6 +1011,53 @@ class PlayerContactTests(unittest.TestCase):
         self.assertLess(math.dist(was,now),.01)
         # A foot swinging away from the obstacle is not stopped.
         self.assertIs(catch_foot(gait,'left',(1.,0.),*pose,1.),gait)
+
+
+class ArmSwingTests(unittest.TestCase):
+    """Universal rules, for any footballer: what a knocked arm carries, and what it does to the bodies (native/physics/swings.cpp)."""
+    def coast(self, players, seconds, rate):
+        """[(time, players, pushes)] of bodies going straight on, with nothing between them but what touches."""
+        dt=1/rate; rows=[]
+        with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+            players={k:physics.with_gait(k,p,0.) for k,p in players.items()}
+            for n in range(round(seconds*rate)):
+                was=players; players={k:replace(p,state=(p.state[0]+dt*p.state[2],p.state[1]+dt*p.state[3],*p.state[2:]),sway=None) for k,p in was.items()}
+                players=physics.press_players(players,n*dt,dt,was,PlayerContactTests.limits); rows.append((n*dt,players,physics.last_pushes(players)))
+        return rows
+
+    def brushes(self):
+        """Arms that meet with no trunk in it: one hit twice in turn, two side by side at 18 km/h, two that face each other."""
+        t=PlayerContactTests(); at=lambda x,y,vx,vy,facing=0.: t.player(x,y,vx,vy,(x+20*vx,y+20*vy),facing)
+        return dict(twice=dict(a=at(19.4,34.5,3.,0.),b=at(20.,34.,0.,0.),c=at(18.65,34.52,3.,0.)),beside=dict(a=at(20.,34.,5.,0.),b=at(19.7,34.62,5.6,-.25)),facing=dict(a=at(20.,34.,1.,0.),b=at(20.9,34.5,-1.,0.,math.pi)))
+
+    def test_arms_that_meet_push_alike_and_make_no_energy_at_any_rate(self):
+        def energy(players): return sum(p.mass/2*(math.hypot(*p.state[2:4])**2+p.turn_inertia*p.spin**2) for p in players.values())
+        for name,players in self.brushes().items():
+            peaks=[]
+            for rate in (120,240):
+                rows=self.coast(players,.8,rate); has=[energy(players)]+[energy(p) for _,p,_ in rows]; peaks.append(max(math.hypot(*(sum(push[0][i] for push in pushes['b']) for i in (0,1)))*rate for *_,pushes in rows))
+                self.assertGreater(peaks[-1],5.,name)
+                for a,b in zip(has,has[1:]): self.assertLess(b-a,.01,(name,rate))
+                for i in (2,3): self.assertAlmostEqual(sum(p.mass*p.state[i] for p in rows[-1][1].values()),sum(p.mass*p.state[i] for p in players.values()),delta=1e-9)
+            self.assertLess(abs(peaks[0]-peaks[1]),.15*max(peaks),(name,peaks))
+
+    def test_a_knocked_arm_swings_on_into_the_next_hit(self):
+        rows=self.coast(self.brushes()['twice'],.8,240); hits=[n for n,(*_,pushes) in enumerate(rows) if pushes['b']]
+        first=next(n for n,m in zip(hits,hits[1:]) if m>n+5); second=next(n for n in hits if n>first)
+        def swing(n): return next(s for s in rows[n][1]['b'].swung if s)
+        # Nothing stops it between the two, and no tick puts it back.
+        self.assertGreater(math.hypot(*swing(second-1).turning,swing(second-1).bending),.2)
+        for n in range(hits[0],len(rows)-1):
+            if not any(rows[n+1][1]['b'].swung): break
+            a,b=swing(n),swing(n+1); self.assertLess(math.dist((*a.turn,a.bend),(*b.turn,b.bend))*240,1.5*max(math.hypot(*x.turning,x.bending) for x in (a,b))+.2,n)
+        # Hit at rest, the arm would come out of the second another way (software behaviour: any difference will do, .3 degrees).
+        players=rows[second-1][1]; still={**players,'b':replace(players['b'],swung=(None,None))}
+        after=[self.coast(p,.05,240)[-1][1]['b'].swung for p in (players,still)]
+        self.assertGreater(max(math.dist(x.turn,y.turn) if x and y else math.hypot(*(x or y).turn) for x,y in zip(*after) if x or y),.005)
+
+    def test_an_arm_nothing_touches_is_as_posed(self):
+        t=PlayerContactTests(); rows=t.run_pair(t.player(17.,34.,8.,0.,(60.,34.)),t.player(17.,40.,0.,0.,(17.,40.)),1.)
+        self.assertFalse(any(s for _,p,_ in rows for q in p.values() for s in q.swung))
 
 
 class SolidTests(unittest.TestCase):

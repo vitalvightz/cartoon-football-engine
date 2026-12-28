@@ -9,7 +9,7 @@ struct Acts {                                           // what it does with its
 };
 
 struct Person {
-    Gait gait; V2 at, velocity; double facing, height, mass, time, connected; V2 lean; Jump jump; Dive dive; Acts acts; Arm arms[2]; V3 aside[4]; V2 bent; double squared, spin;
+    Gait gait; V2 at, velocity; double facing, height, mass, time, connected; V2 lean; Jump jump; Dive dive; Acts acts; Arm arms[2]; struct { V3 turn; double bend; } swung[2]; V3 aside[2]; V2 bent; double squared, spin;
     Hurt hurt; Gaze gaze; Wrist wrists[2];
     Person() = default;
     Person(const Player &p, double time, bool connected, bool acting = true);
@@ -24,6 +24,7 @@ struct Posed {
     V3 rotated(V3 v, double time, bool inverse = false, double share = 1) const;
     V3 slid(V3 v, bool inverse = false) const;          // a trunk vector from the hip as a slide lays and rolls it
     V3 stood(V3 point, double shift) const;             // a point as it stands to the upright body before that is turned
+    V3 laid_down(V3 v, bool inverse = false) const;     // a trunk vector as its fall or slide has it
     V3 own(V3 v) const { return raised(v.x*forward-v.y*right, v.z); }       // from its own frame: ahead, left, up
 };
 
@@ -36,7 +37,8 @@ struct Falling { V3 from, to; double share; };          // a hand: its shoulder,
 void fall_arms(const Posed &b, const Upper &u, const Leg legs[2], double shift, bool wanted, Falling out[2]);
 void tuck_head(const Posed &b, Upper &u);
 
-Solid solid(const Posed &b, bool turned);               // all of a connected body; turned: as its dive and what bends it have it
+struct Posing { Joints arm; V3 axis, ahead, up; };      // an arm as its pose alone has it, whatever knocked it; what its elbow bends about; and which way its trunk faces
+Solid solid(const Posed &b, bool turned, Posing held[2]); // all of a connected body; turned: as its dive and what bends it have it
 
 constexpr int LAYOUT = 27;
 struct Layout { V3 at[LAYOUT]; double radius[LAYOUT]; };    // a standing body as spheres (ball/controls.py: standing_contact_zones)

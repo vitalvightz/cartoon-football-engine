@@ -109,8 +109,8 @@ Person::Person(const Player &q, double when, bool full, bool acting)
       gaze(given(q.gaze.heading) ? Gaze{std::clamp(wrapped(q.gaze.heading-facing), -NECK_EASY-SPINE_TWIST, NECK_EASY+SPINE_TWIST), q.gaze.down} : Gaze{0, 0})
 {
     if (acting && q.command.at(time)) acts = ::acts(q, time);
-    std::copy_n(q.aside, 4, aside);
-    for (Side side : {LEFT, RIGHT}) { arms[side] = q.hands[side].arm; wrists[side] = q.wrists[side].wrist; }
+    std::copy_n(q.aside, 2, aside);
+    for (Side side : {LEFT, RIGHT}) { arms[side] = q.hands[side].arm; wrists[side] = q.wrists[side].wrist; swung[side] = {q.swung[side].turn, q.swung[side].bend}; }
 }
 
 Posed::Posed(const Person &person)
@@ -193,7 +193,7 @@ void place_feet(const Posed &b, const Standing &s, double shift, V3 ankles[2], F
         if (d.given() && d.turn && sliding && side == d.leading()) way.yaw = p.facing+laid*d.turn;
         if (away == 1) continue;
         const Ankle foot = gait_foot(b.m, side, time, drop); V3 target = foot.at;
-        const V3 gone = b.own(p.aside[2+side]);       // on its way back after getting up
+        const V3 gone = b.own(p.aside[side]);       // on its way back after getting up
         if (falling) {
             // Its feet stay on the turf as its hips go down, so its knees bend, until the legs come to lie as the body does.
             // Getting up it sets them a little ahead, under its bent body.
@@ -331,7 +331,7 @@ template <class F> void each_bone(Solid &s, F change)   // (bone, whether of a l
 // How high above the turf a bone's end lies when it rests there: no stud holds a body up, it sinks in.
 double rests(const Bar &bone, int end) { return bone.radius == STUD_TIP ? -FAR : bone.radius+(end ? -1 : 1)*bone.taper; }
 
-struct Asking { bool turned; Falling *wanted = nullptr; };
+struct Asking { bool turned; Falling *wanted = nullptr; Posing *held = nullptr; };
 Solid solid(const Posed &b, Asking ask);
 
 double clear_of_turf(const Posed &b, Solid &s, double hip, bool turn)       // the lift that takes a body out of the ground, once turned as its dive has it
@@ -416,7 +416,13 @@ Solid solid(const Posed &b, Asking ask)
     if (swings) arm_swing(p.gait, h, swing);
     const V2 front = p.strides() ? heading(p.facing+trunk_turn(p.gait)) : b.forward;
     set_reaches(b, u, legs, build, shift, reaches);
-    for (Side side : {LEFT, RIGHT}) arms[side] = place_arm(u, side, h, front, swings ? swing+side : nullptr, reaches[side], given(p.aside[side].x) ? b.own(p.aside[side]) : V3{NONE, 0, 0});
+    for (Side side : {LEFT, RIGHT}) {
+        const Joints arm = arms[side] = place_arm(u, side, h, front, swings ? swing+side : nullptr, reaches[side]); const auto &swung = p.swung[side]; const bool out = given(swung.bend);
+        if (!out && !ask.held) continue;
+        const V3 axis = elbow_axis(arm, side, front);
+        if (out) arms[side] = knocked(arm, axis, b.own(swung.turn), swung.bend);
+        if (ask.held) ask.held[side] = {arm, axis, raised(front, 0), {0, 0, 1}};
+    }
     if (fallen) tuck_head(b, u);
     Solid out = bones(u, legs, arms, h, build);
 
@@ -432,6 +438,11 @@ Solid solid(const Posed &b, Asking ask)
     for (Side side : {LEFT, RIGHT}) {
         Half &half = out.side[side];
         half.hand = place_hand(joints(out, side), side, h, b.forward, half.hand.radius, p.wrists[side]);
+        if (ask.held) {
+            // As the body lies, whose shoulder is where the arm's is.
+            Posing &held = ask.held[side]; const auto lies = [&](V3 v) { return ask.turned ? b.laid_down(v) : v; };
+            held = {{half.upper.one, half.upper.one+lies(held.arm.elbow-held.arm.shoulder), half.upper.one+lies(held.arm.wrist-held.arm.shoulder)}, lies(held.axis), lies(held.ahead), lies(held.up)};
+        }
     }
     return out;
 }
@@ -464,15 +475,16 @@ Layout spheres(const Posed &b, bool turned)
 
 }
 
-Solid solid(const Posed &b, bool turned) { return solid(b, Asking{turned}); }
+Solid solid(const Posed &b, bool turned, Posing held[2]) { return solid(b, Asking{turned, nullptr, held}); }
 
 void lay_out(Body &body, bool turned)
 {
     // (A limb put aside by what is not a number would be held to its joints' range, and look sound.)
     const Person &p = body.person; const Posed b(p); double sum = p.velocity.x+p.velocity.y+b.rises;
-    for (const V3 &a : p.aside) if (given(a.x) || given(a.y) || given(a.z)) sum += a.x+a.y+a.z;
+    for (const V3 &a : p.aside) sum += a.x+a.y+a.z;
+    for (const auto &a : p.swung) if (given(a.bend) || given(a.turn.x) || given(a.turn.y) || given(a.turn.z)) sum += a.bend+a.turn.x+a.turn.y+a.turn.z;
     if (p.connected) {
-        body.solid = solid(b, turned); body.many = BONES;
+        body.solid = solid(b, turned, body.held); body.many = BONES;
         for (int i = 0; i < BONES; i++) { const Bar &bone = bars(body.solid)[i]; body.rod[i] = rod(middle(bone.one, bone.other), .5*(bone.one-bone.other), bone.radius, bone.taper); }
     } else {
         const Layout s = spheres(b, turned); body.many = LAYOUT;

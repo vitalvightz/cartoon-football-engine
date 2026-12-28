@@ -15,6 +15,14 @@ double bar_gap(V3 elbow, V3 wrist, const Rod *trunk, double radius)
     return least;
 }
 
+// Whether a forearm is on an arm of the body it bars, held between the two.
+bool on_arm(const Rod &fore, const Rod *other)
+{
+    Meets meets[5];
+    for (Side side : {LEFT, RIGHT}) for (int n = 2; n < 5; n++) if (nearest(fore, other[bone_of(side, n)], TOUCH, meets)) return true;
+    return false;
+}
+
 struct Barring { bool folds; V3 elbow, wrist; bool behind; };
 
 // An arm folded with its forearm on a body whose nearest point to the shoulder is ``spot``, and whether that is too far behind it: then the arm is
@@ -92,7 +100,7 @@ void use_arm(const Press &press, int which, Side side, const Want &want, int usi
             // It slides along what it bars no faster than an arm moves.
             hand.arm.elbow = towards(hand.arm.elbow, in_frame(facing, folded.elbow-here), ARM_SPEED*dt); hand.arm.wrist = towards(hand.arm.wrist, in_frame(facing, folded.wrist-here), ARM_SPEED*dt);
         } else { hand.arm.elbow = hand.arm.wrist = {NONE, NONE, NONE}; hand.arm.bar = hand.bar_rate = 0; }
-        const bool barred = hand.arm.bar > .5, rests = barred && bar_gap(arm.elbow, arm.wrist, trunk, fore) < TOUCH;
+        const bool barred = hand.arm.bar > .5, rests = barred && (bar_gap(arm.elbow, arm.wrist, trunk, fore) < TOUCH || on_arm(press.body(which).rod[bone_of(side, 3)], press.body(rival).rod));
         if (barred && !rests) lets_go();
         // Its feet go where the push it means can come from, already as it reaches: they give no more until they are there. (Set for more than feet
         // keep up, they would be too far out to stand on.)

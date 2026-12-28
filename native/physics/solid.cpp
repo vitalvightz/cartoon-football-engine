@@ -29,14 +29,14 @@ bool off_feet(const Player &p, double time) { return !p.dive.given() && p.rises(
 namespace {
 
 constexpr int ROUNDS = 24; constexpr double NEAR = 1e-3;    // how often the contacts of a tick are gone over, and how near (m, or m/s) is near enough
-constexpr int MOVES = 18;                               // hips across the turf (x, y), up, turned; chest bent back (x, y); each hand and foot
-enum { LEFT_ARM, RIGHT_ARM, LEFT_LEG, RIGHT_LEG, LIMBS_ };
+constexpr int MOVES = 12;                               // hips across the turf (x, y), up, turned; chest bent back (x, y); each foot
 struct Term { int move; double share; };
 struct Terms { int many = 0; Term at[7]; void add(int move, double share) { at[many++] = {move, share}; } };
-struct Spot { double s, t; V3 line; double apart; };
+
+}
 
 // Where two parts less than ``reach`` from touching are nearest, and the ends of either for two that lie along each other.
-int nearest(const Rod &a, const Rod &b, double reach, Spot out[5])
+int nearest(const Rod &a, const Rod &b, double reach, Meets out[5])
 {
     const V3 d = a.centre-b.centre;
     if (dot(d, d) >= square(a.span+b.span+reach)) return 0;
@@ -52,10 +52,12 @@ int nearest(const Rod &a, const Rod &b, double reach, Spot out[5])
     return n;
 }
 
-// The ways one body can give this tick, and how far it has.
+namespace {
+
+// The ways one body can give this tick, and how far it has. (Its arms swing: swings.cpp.)
 struct Moves {
     const Player &p; const Body &body; V2 middle; double go[MOVES] = {}, by[MOVES] = {}, by_hips[4], most, bends_left; const V3 *gone;
-    bool fallen, flies, strides, stands[2], free[LIMBS_];
+    bool fallen, flies, strides, stands[2], free[2];
 
     // ``gone`` is how far it has been moved already this tick and ``most`` how far (m) that may be: what came together in a tick is undone, no more.
     Moves(const Player &player, const Body &body, double time, unsigned held, const V3 &went, double furthest)
@@ -68,13 +70,8 @@ struct Moves {
         if (fallen || flies) by[2] = 1/m;
         for (Side side : {LEFT, RIGHT}) {
             stands[side] = strides && p.gait.feet[side].planted();
-            // An arm that presses on somebody has its chest behind it; a loose one goes round it.
-            const Hand &hand = p.hands[side]; const double arm = hand.given() && hand.holds() ? BENDS[1] : LIMB_MASS[0];
-            free[side] = !(held>>side&1); free[LEFT_LEG+side] = !(held>>(LEFT_LEG+side)&1) && !stands[side] && (!down || fallen);
-            for (int k = 0; k < 3; k++) {
-                if (free[side]) by[6+3*side+k] = 1/(arm*m);
-                if (free[LEFT_LEG+side] && !(k == 2 && strides)) by[12+3*side+k] = 1/(LIMB_MASS[1]*m);      // a stride's foot is moved along the turf
-            }
+            free[side] = !(held>>side&1) && !stands[side] && (!down || fallen);
+            for (int k = 0; k < 3; k++) if (free[side] && !(k == 2 && strides)) by[6+3*side+k] = 1/(LEG_MASS*m);      // a stride's foot is moved along the turf
         }
         bends_left = std::max(0., BENDS[0]-size(p.bent));
     }
@@ -83,10 +80,10 @@ struct Moves {
     Terms terms(int bone, double s, V3 point, V3 n) const
     {
         Terms out; const bool leg = of_leg(bone);
-        if (of_half(bone)) {
-            const int limb = (leg ? LEFT_LEG : LEFT_ARM)+side_of(bone), i = within(bone), first = 6+3*limb;
+        if (leg) {
+            const int limb = side_of(bone), i = within(bone), first = 6+3*limb;
             // A limb turns about its root: next to it, it cannot go round.
-            const double along = i < 0 || i == 4 ? 1 : i == 1 || i == 2 ? .25-.25*s : .75-.25*s;
+            const double along = i < 0 ? 1 : i == 1 ? .25-.25*s : .75-.25*s;
             if (free[limb] && along >= .35) {
                 const double way[] = {n.x, n.y, n.z};
                 for (int k = 0; k < 3; k++) if (by[first+k]) out.add(first+k, along*way[k]);
@@ -118,13 +115,12 @@ struct Moves {
 void Moves::move(Player &q, double time) const
 {
     const Posed as(body.person); Dive &dive = q.dive; const V2 forward = heading(q.at.facing), centre = middle;
-    for (int n = 0; n < LIMBS_; n++) {
+    for (int n = 0; n < 2; n++) {
         V3 v = limb(n);
         if (!free[n] || !(v.x || v.y || v.z)) continue;
-        if (n >= LEFT_LEG && strides) { Foot &foot = q.gait.feet[n-LEFT_LEG]; foot.astray = foot.astray+std::min(1., GIVE_MOST*q.height/size(v))*flat(v); continue; }     // no further than any other limb
+        if (strides) { Foot &foot = q.gait.feet[n]; foot.astray = foot.astray+std::min(1., GIVE_MOST*q.height/size(v))*flat(v); continue; }     // no further than any other limb
         if (fallen) v = as.rotated(v, time, true); else if (dive.given()) v = as.slid(v, true);
-        v = {dot(flat(v), forward), cross(forward, flat(v)), v.z}; V3 &aside = q.aside[n];
-        if (given(aside.x)) v = v+aside;
+        V3 &aside = q.aside[n]; v = V3{dot(flat(v), forward), cross(forward, flat(v)), v.z}+aside;
         const double far = size(v);
         aside = std::min(1., GIVE_MOST*q.height/(far ? far : 1))*v;
     }
@@ -152,10 +148,10 @@ template<class Skip> void touches(int one, const Rod *a, const Rod *was_a, int o
     }
     for (int i = 0; i < BONES; i++) {
         const Rod &x = a[i]; const double r = x.span+reach;
-        if (x.radius == STUD_TIP || x.centre.x+r < low.x || x.centre.x-r > high.x || x.centre.y+r < low.y || x.centre.y-r > high.y || x.centre.z+r < low.z || x.centre.z-r > high.z) continue;
+        if (of_arm(i) || x.radius == STUD_TIP || x.centre.x+r < low.x || x.centre.x-r > high.x || x.centre.y+r < low.y || x.centre.y-r > high.y || x.centre.z+r < low.z || x.centre.z-r > high.z) continue;
         for (int j = 0; j < parts; j++) {
-            const Rod &y = b[j]; Spot now[5], then[5]; int n;
-            if (y.radius == STUD_TIP || !(n = nearest(x, y, reach, now)) || skip(i, j)) continue;
+            const Rod &y = b[j]; Meets now[5], then[5]; int n;
+            if ((!post && of_arm(j)) || y.radius == STUD_TIP || !(n = nearest(x, y, reach, now)) || skip(i, j)) continue;
             const int m = nearest(was_a[i], was_b[j], reach, then); double was = 0;
             for (int k = 0; k < m; k++) was = std::max(was, was_a[i].thick(then[k].s)+was_b[j].thick(then[k].t)-then[k].apart);
             if (m && dot(then[0].line, now[0].line) < 0) {
@@ -165,11 +161,13 @@ template<class Skip> void touches(int one, const Rod *a, const Rod *was_a, int o
             }
             const double gives = FLESH[zone_of(i)]+FLESH[zone_of(post ? BONES : j)], firm = std::max(gives, was), loose = gives+(firm-gives)*ease;
             for (int k = 0; k < n; k++) {
-                const Spot &spot = now[k]; const double depth = x.thick(spot.s)+y.thick(spot.t)-spot.apart;
+                const Meets &spot = now[k]; const double depth = x.thick(spot.s)+y.thick(spot.t)-spot.apart;
                 if (depth > std::min(firm, loose)-.03) out.push_back({one, other, depth, unit(spot.line), i, spot.s, post ? BONES : j, spot.t, firm, loose, m ? depth-was : 0, &x});
             }
         }
     }
+}
+
 }
 
 // Which parts of one body can meet: not those joined, nor those that always lie together.
@@ -187,6 +185,8 @@ const std::vector<std::array<int, 2>> &own_pairs()
     }();
     return pairs;
 }
+
+namespace {
 
 // What is wanted, what counts towards it (its value now, how readily that moves, how much of it counts), the most of it, how much was given so
 // far, and whose joints are to be kept within what they allow.
@@ -326,8 +326,8 @@ void keep_apart(Press &press, std::vector<Speeds> &speeds, std::vector<Given> &p
         }
         for (int i = 0; i < many; i++) if (goals[i]) touches(i, posed[i].rod, was[i].rod, -1, goals[i]->part, goals[i]->part, 3, ease, [](int, int) { return false; }, contacts);
         for (int i = 0; i < many; i++) if (takes[i]) for (const auto &[m, n] : own_pairs()) {
-            const Rod &x = posed[i].rod[m], &y = posed[i].rod[n]; Spot spots[5];
-            if (x.radius == STUD_TIP || y.radius == STUD_TIP) continue;
+            const Rod &x = posed[i].rod[m], &y = posed[i].rod[n]; Meets spots[5];
+            if (of_arm(m) || of_arm(n) || x.radius == STUD_TIP || y.radius == STUD_TIP) continue;
             const double gives = FLESH[zone_of(m)]+FLESH[zone_of(n)];
             for (int k = 0, found = nearest(x, y, 0, spots); k < found; k++)
                 contacts.push_back({i, i, x.thick(spots[k].s)+y.thick(spots[k].t)-spots[k].apart, unit(spots[k].line), m, spots[k].s, n, spots[k].t, gives, gives, 0, &x});
@@ -340,11 +340,11 @@ void keep_apart(Press &press, std::vector<Speeds> &speeds, std::vector<Given> &p
         solver.resolve(bodies, speeds, dt, stuck, pushes);
         for (int i = 0; i < many; i++) held[i] |= stuck[i];
         for (int i = 0; i < many; i++) if (takes[i] && bodies[i]->any()) {
-            const Moves &body = *bodies[i]; V3 ends[LIMBS_]; const auto end = [&](int limb) { return posed[i].rod[limb < LEFT_LEG ? bone_of(Side(limb), 4) : bone_of(Side(limb-LEFT_LEG), -BOOT_PARTS)].centre; };
-            for (int n = 0; n < LIMBS_; n++) ends[n] = end(n);
+            const Moves &body = *bodies[i]; V3 ends[2]; const auto end = [&](int limb) { return posed[i].rod[bone_of(Side(limb), -BOOT_PARTS)].centre; };
+            for (int n = 0; n < 2; n++) ends[n] = end(n);
             body.move(press.players[i], time); pose(posed[i], press.players[i], time);
             gone[i] = gone[i]+V3{body.go[0], body.go[1], body.go[3]};
-            for (int n = 0; n < LIMBS_; n++) if (body.free[n]) {
+            for (int n = 0; n < 2; n++) if (body.free[n]) {
                 // One its joints did not let go where it was pushed is as good as fixed.
                 const V3 way = body.limb(n); const double wanted = size(way);
                 if (wanted < NEAR) continue;

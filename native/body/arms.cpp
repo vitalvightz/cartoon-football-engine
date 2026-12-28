@@ -161,34 +161,27 @@ struct Placing {
         const V3 elbow = shoulder+turned(carried.joint-shoulder, there.joint-shoulder, r.share);
         return {elbow, elbow+turned(carried.end-carried.joint, there.end-there.joint, r.share)};
     }
-
-    // The hand pushed out of the way of something, as far as the arm lets it. The elbow keeps to its side of the arm: its
-    // plane turns evenly with the line from shoulder to hand.
-    Limb moved(const Limb &arm, V3 aside) const
-    {
-        auto line = [&](V3 p) { const V3 v = p-shoulder; return (1/std::max(1e-9, size(v)))*v; };
-        const V3 before = line(arm.end), hang = ELBOW_HANGS[0]*ahead+ELBOW_HANGS[1]*out+V3{0, 0, ELBOW_HANGS[2]};
-        // A straight arm has no side for its elbow yet: pushed, it bends to hang.
-        const V3 held = across(arm.joint-shoulder, before)+std::min(.1, size(aside))*across(hang, before);
-        auto go = [&](double share) {
-            const V3 to = arm.end+share*aside, after = line(to);
-            return solve_limb(shoulder, to, held-dot(held, after)/std::max(1e-3, 1+dot(before, after))*(before+after), upper, lower, ELBOW_FLEXION);
-        };
-        const Limb all = go(1);
-        if (allowed(all.joint)) return all;
-        double low = 0, high = 1;
-        for (int i = 0; i < 12; i++) { const double mid = (low+high)/2; (allowed(go(mid).joint) ? low : high) = mid; }
-        return go(low);
-    }
 };
 
 }
 
-Joints place_arm(const Upper &u, Side side, double height, V2 forward, const Swing *swing, const Reaching &reaching, V3 aside)
+Joints place_arm(const Upper &u, Side side, double height, V2 forward, const Swing *swing, const Reaching &reaching)
 {
     const Placing arm(u, side, height, forward);
     Limb at = swing ? arm.swung(*swing) : arm.hanging(height);
     if (given(reaching.share)) at = arm.reaching(at, reaching);
-    if (given(aside.x)) at = arm.moved(at, aside);
     return {arm.shoulder, at.joint, at.end};
+}
+
+V3 elbow_axis(const Joints &arm, Side side, V2 forward)
+{
+    // A straight arm has no side for its elbow yet: it bends to hang.
+    const V3 upper = unit(arm.elbow-arm.shoulder), hang = raised(ELBOW_HANGS[0]*forward+(sign(side)*ELBOW_HANGS[1])*leftwards(forward), ELBOW_HANGS[2]);
+    return unit(cross(upper, unit(arm.wrist-arm.elbow))+.05*cross(hang, upper));
+}
+
+V3 turned(V3 by, V3 v)
+{
+    const double q = dot(by, by), r = std::sqrt(q); const V3 x = cross(by, v);
+    return r > 1e-3 ? v+(std::sin(r)/r)*x+((1-std::cos(r))/q)*cross(by, x) : v+(1-q/6)*x+(.5-q/24)*cross(by, x);
 }

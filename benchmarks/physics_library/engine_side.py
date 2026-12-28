@@ -13,7 +13,7 @@ sys.path[:0]=[str(HERE.parents[1]),str(HERE.parents[1]/'tools'/'viz')]
 import scenes as sc, physics as pc
 from ball import BallState
 from body.shape import FOOT_MASS,HAND_MASS,HEAD_MASS,LIMBS,TRUNK_MASS
-from movement.hands import Wrist
+from movement.hands import Swung,Wrist
 HZ=240; HEIGHT,MASS=1.80,76.
 sub=lambda a,b: tuple(x-y for x,y in zip(a,b))
 add=lambda a,b: tuple(x+y for x,y in zip(a,b))
@@ -74,9 +74,9 @@ def free_response():
                 if tense: p=replace(p,wrists=(Wrist(tense=1.),)*2)
                 return dict(a=do(p) if round(t*HZ)==HZ else p)
             return run(dict(a=body(**q)),2.,change)[HZ:]
-        still=go(lambda p:p); hand=go(lambda p:replace(p,aside=((0.,.1,0.),None,None,None))); chest=go(lambda p:replace(p,bent=(0.,.08)))
+        still=go(lambda p:p); hand=go(lambda p:replace(p,swung=(Swung(turn=(.2,0.,0.)),None))); chest=go(lambda p:replace(p,bent=(0.,.08)))
         far=lambda rows,part,i: [math.dist(parts(a[1]['a'],a[0])[part][i].centre,parts(b[1]['a'],b[0])[part][i].centre) for a,b in zip(still,rows)]
-        out[name]=dict(hand=far(hand,'left_hand',0),chest=far(chest,'chest',0),aside=[math.hypot(*(r[1]['a'].aside[0] or (0.,0.,0.))) for r in hand])
+        out[name]=dict(hand=far(hand,'left_hand',0),chest=far(chest,'chest',0),aside=[math.hypot(*(r[1]['a'].swung[0].turn if r[1]['a'].swung[0] else (0.,0.,0.))) for r in hand])
     return out
 
 

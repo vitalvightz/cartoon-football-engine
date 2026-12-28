@@ -15,8 +15,9 @@ struct Rod {
     V3 nearest(V3 point) const { return at(along(point)); }
 };
 Rod rod(V3 centre, V3 axis, double radius, double taper);
-struct Meets { double s, t; V3 line; double apart, counts; };       // where on one, where on the other, from the other to the one, how much it counts
+struct Meets { double s, t; V3 line; double apart, counts = 1; };       // where on one, where on the other, from the other to the one, how much it counts
 int meeting(const Rod &a, const Rod &b, double margin, Meets out[5]);
+int nearest(const Rod &a, const Rod &b, double reach, Meets out[5]);     // the same, the nearest first, and more only for two that lie along each other (solid.cpp)
 
 // The bones in their order (Solid): which part of a body each is, and on which side (-1: neither).
 constexpr int TRUNK_FROM = BONES-5, FIRST_SHIN = 2+BOOT_PARTS;       // pelvis, waist, ribs, chest, shoulders come last
@@ -31,12 +32,14 @@ constexpr Zone zone_of(int bone)
     return i < 0 ? AT_FOOT : i == 0 ? AT_SHIN : i == 1 ? AT_THIGH : i < 4 ? AT_ARM : AT_HAND;
 }
 constexpr bool of_leg(int bone) { const Zone z = zone_of(bone); return z == AT_FOOT || z == AT_SHIN || z == AT_THIGH; }
+constexpr bool of_arm(int bone) { const Zone z = zone_of(bone); return z == AT_ARM || z == AT_HAND; }
+constexpr bool bare(int bone) { return !of_leg(bone) && bone < TRUNK_FROM; }       // heads, arms and hands
 constexpr bool of_trunk(int bone) { return bone < 2 || (bone >= TRUNK_FROM && bone < BONES); }     // with neck and head
 constexpr bool of_half(int bone) { return bone >= 2 && bone < TRUNK_FROM; }
 constexpr int bone_of(Side side, int i) { return 2+A_HALF*side+BOOT_PARTS+i; }
 constexpr double bending(int bone) { return bone >= BONES || of_leg(bone) ? 0 : bone == 0 ? 1.8 : bone == 1 ? 1.4 : bone < TRUNK_FROM+2 && bone >= TRUNK_FROM ? .5 : 1; }
 
-struct Body { bool made = false; Person person; Solid solid; int many; Rod rod[BONES]; };        // not connected: only rods, without an axis (zones.cpp: spheres)
+struct Body { bool made = false; Person person; Solid solid; int many; Rod rod[BONES]; Posing held[2]; };        // not connected: only rods, without an axis (zones.cpp: spheres)
 // The player's body at that moment; worked out again only if anything that says where it is has changed, and is not as ``spare`` has it,
 // which it then changes places with. ``acting`` off: as if it did nothing with its limbs. Throws a Trouble if it can not be.
 void pose(Body &body, const Player &p, double time, bool turned = true, bool connected = true, bool acting = true, Body *spare = nullptr);
@@ -54,7 +57,7 @@ struct Speeds { double v[4]; };                         // x, y, up (off its fee
 struct Held { double pressed; V2 normal, point; double height, skin; };
 struct Pair { int a, b; std::vector<Held> held; };
 struct Group { int many = 0, at[BONES]; void add(int bone) { at[many++] = bone; } };
-struct Parts { bool made = false; Group firm, limbs, legs, upper; };
+struct Parts { bool made = false; Group firm, limbs, legs, head; };
 
 struct Press {
     int many; Player *players; const Player *before; const Limits *limits; const double *who, *rank, *heedless; double time, dt; V3 ball; const double *grips;
@@ -74,13 +77,18 @@ struct Press {
 };
 
 void tell(const Press &press);                          // keeps its pushes for Python to ask about (contacts.cpp)
+void hurt(Press &press, int a, int bone, V3 at, int b, int other, V3 there, double speed);      // two that knock their bones together (contacts.cpp)
 
 // Bars, holds and leans in with the arms (arms.cpp).
 void turns_to_bar(const Press &press, const Player &p, double &waist, double &hips);
 void use_arms(Press &press);
 void leans_in(const Press &press, int which);
 
+// Arms that something knocks, and what that does to the bodies (swings.cpp).
+void swing_arms(Press &press);
+
 // No body goes deeper into another than flesh gives (solid.cpp).
+const std::vector<std::array<int, 2>> &own_pairs();     // which parts of one body can meet
 bool off_feet(const Player &p, double time);
 struct Post { Rod part[3]; };
 const Post &goal(double x);
@@ -88,5 +96,6 @@ void keep_apart(Press &press, std::vector<Speeds> &speeds, std::vector<Given> &p
 
 // Necks, eyes and wrists (hands.cpp).
 double look_round(const Player &p);
+double braces(const Player &p);
 void use_neck(Player &p, double dt, V3 ball);
 void use_wrists(Player &p, const Solid &s, double time, double dt, bool on_ball);

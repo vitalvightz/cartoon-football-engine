@@ -56,6 +56,7 @@ V3 Posed::slid(V3 v, bool inverse) const
     const V2 onto = side*leftwards(d.direction);        // the side of the folded leg: its front turns that way
     return inverse ? rotated(leant(v, onto, -roll), p.time, true, d.recline) : leant(rotated(v, p.time, false, d.recline), onto, roll);
 }
+V3 Posed::laid_down(V3 v, bool inverse) const { return !p.dive.given() || p.time < p.dive.launched_at || p.time >= p.dive.ready_at() ? v : p.dive.slide() ? slid(v, inverse) : rotated(v, p.time, inverse); }
 V3 Posed::stood(V3 point, double shift) const
 {
     const V3 hip = raised(p.at, hip_centre());

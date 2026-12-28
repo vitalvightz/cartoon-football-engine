@@ -9,7 +9,7 @@ from body import NECK_EASY, SPINE_TWIST, STYLE
 # they meet at.
 CONTACT_STIFFNESS, CONTACT_DAMPING, SETTLED_DEPTH = 15e3, 700., .03     # N/m, N s/m, m
 # Heads, arms, lower legs and lifted thighs give way at their joints far sooner than trunks do
-# (estimate: about 200 N, a fending push, at 10 cm).
+# (estimate: about 200 N, a fending push, at 10 cm). Arms swing instead.
 LIMB_STIFFNESS = 2e3
 # Bodies hold each other sideways by this much of what presses them together,
 # dry and soaked. Skin on cloth: .42 dry (Gerhardt et al. 2008); they measured
@@ -36,8 +36,26 @@ FLESH = dict(neck=.02,head=.01,torso=.035,chest=.035,foot=.01,shin=.012,thigh=.0
 # chest (men's chests alone give 67 +- 20 mm in hits of 200-500 J, 87 +- 13 in
 # harder ones: IRCOBI 2003), the rest in line about the hips, with this share of the body's mass (estimate).
 BENDS = .1,.3
-# What an arm and a leg weigh as felt at the hand and foot, of the body's (the leg: Winter; the arm: estimate).
-LIMB_MASS = dict(arm=.03,leg=.06)
+# What a leg weighs as felt at the foot, of the body's (Winter).
+LEG_MASS = .06
+# How hard a loose and a braced arm hold their pose, N m/rad. Shoulder: 45, and 140 to
+# 210 at 16 N m of contraction (15 adults, doi 10.1109/TBME.2021.3138398). Elbow: 7.7 to
+# 13.4 at rest (Gomi & Osu 1998), 40 the most over postures (Mussa-Ivaldi 1985), which
+# stands in for a braced one (assumed). A braced arm's is its player's strength's share
+# of the norm's (estimate). Damped by that share of critical (estimate).
+ARM_HOLDS = dict(shoulder=(45.,175.),elbow=(10.,40.))
+ARM_DAMPED = .3
+# The most its muscles give to hold one up or pull it back, N m: the shoulder's
+# strongest group 68 (SD 28) over young women and men (Holzbaur 2007, doi
+# 10.1016/j.jbiomech.2006.11.013), a footballer's about one SD up; the elbow's an
+# estimate.
+ARM_STRENGTH = 100.,70.
+# No limb goes faster beside its body, m/s (estimate: just past a hard kick's foot).
+LIMB_FASTEST = 30.
+# Past the end of its range a joint holds as the hip does, N m/rad (Silder 2007, the
+# shoulder and elbow assumed alike). Flesh over an arm's bones, N/m: 20.9 and 23.7
+# N/mm once pressed in (Fraunhofer IFF: volunteers, a 14 mm square).
+JOINT_STOPS,ARM_FLESH = 250.,2e4
 # What the hip's muscles hold, N m a kg: 3.0 +- .6 inwards, 2.6 +- .4 outwards in
 # 394 professional footballers (Mosler et al. 2017); taken as the same forwards and back (estimate).
 HIP_HOLDS=3.

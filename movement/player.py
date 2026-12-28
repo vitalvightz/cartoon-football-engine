@@ -69,7 +69,8 @@ class PhysicalPlayer:
     gaze: tuple | None = None
     squared: float = 0.     # how far (0-1) a push on its trunk has untwisted its back
     bent: tuple | None = None   # (x, y) m its chest is driven back by a body pressed into it
-    aside: tuple = (None,)*4        # (forward, left, up) m another body has pushed each hand and lying foot out of its way
+    swung: tuple = (None,)*2        # Swung: each arm that something has knocked out of its pose
+    aside: tuple = ((0.,0.,0.),)*2  # (forward, left, up) m another body has pushed each lying foot out of its way
     luck: int = 0           # seed of its next fall or jump (native/maths.hpp: mix); each moves it on
 
     @property

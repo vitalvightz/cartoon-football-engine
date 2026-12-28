@@ -30,7 +30,7 @@ from .traits import (
     TURN_INERTIA, UNEVEN, PATCHES, TORN, SLIP_SPEED, ARMS_LAG, READY, FIELD_OF_VIEW, BODY_WIDTH, MEMORY, LIGHT_TOUCH, HOP_BERTH,
     HOP_TUCK, HOP_HEIGHT, HOP_BALANCE, SWERVE_BERTH, SWERVES, ROUND_BERTH, ROUND_AHEAD, ROUND_AGAIN, ROUND_WAYS, ROUND_SPEEDS, STEPS_ASIDE, DREAD, MIND, body_mass, ARM_PUSH, ARM_PULL, HAND_GRIP, SWEAT, SWEAT_HEAT,
     KIT_HOLDS, DRIES, DRIES_WIND, RAIN_AREA, PLAYING_SPEED, wetness)
-from .hands import Reach, Hand, Wrist
+from .hands import Reach, Hand, Swung, Wrist
 from .player_row import player_row
 from .player import PhysicalPlayer
 

@@ -37,6 +37,17 @@ class Hand:
 
 
 @dataclass(frozen=True)
+class Swung:
+    """An arm that something has knocked out of its pose (native/physics/swings.cpp),
+    in its own body's frame: forward, left, up."""
+    turn: tuple = (0.,0.,0.)        # its shoulder, about which axis and by how much, radians
+    bend: float = 0.                # its elbow, radians more than its pose has it
+    turning: tuple = (0.,0.,0.)     # how fast those change, 1/s
+    bending: float = 0.
+    went: tuple = (0.,0.,0.)        # how fast its shoulder went, across the pitch, m/s
+
+
+@dataclass(frozen=True)
 class Wrist:
     """How a hand is held on its forearm (body.move_wrist)."""
     bend: tuple = (math.radians(16),0.)     # (back, to the thumb's side), radians

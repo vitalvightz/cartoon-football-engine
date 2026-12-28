@@ -51,7 +51,6 @@ namespace {
 // How deep two groups of parts overlap at most, along which horizontal direction (from second to first), about which point, how fast they close
 // there, how much of it is skin on cloth, and which two parts meet deepest, where along each.
 struct Pressed { double depth = 0; V2 normal = {}; V3 point = {}; double closing = 0, skin = 0; int one = 0; double s = 0; int other = 0; double t = 0; };
-bool bare(int bone) { return !of_leg(bone) && bone < TRUNK_FROM; }     // heads, arms and hands
 
 struct Ball { V3 at; double span; };                    // round all of some parts
 Ball round_all(const Body &a, const Group &parts)
@@ -91,7 +90,7 @@ bool pressing(Press &press, int i, const Group &firsts, int j, const Group &seco
     return true;
 }
 
-// What stands firm, and limbs that give way: trunk, shoulders and the thighs it stands on; head, arms and other legs.
+// What stands firm, and limbs that give way: trunk, shoulders and the thighs it stands on; head, arms (which swings.cpp has) and other legs.
 const Parts &parts_of(Press &press, int i)
 {
     Parts &parts = press.parts[i];
@@ -100,7 +99,8 @@ const Parts &parts_of(Press &press, int i)
     for (int bone = 0; bone < BONES; bone++) {
         const bool leg = of_leg(bone);
         if (bone >= TRUNK_FROM || (leg && (down || (zone_of(bone) == AT_THIGH && p.gait.feet[side_of(bone)].planted())))) { parts.firm.add(bone); continue; }
-        parts.limbs.add(bone); (leg ? parts.legs : parts.upper).add(bone);
+        parts.limbs.add(bone);
+        if (!of_arm(bone)) (leg ? parts.legs : parts.head).add(bone);
     }
     return parts;
 }
@@ -163,6 +163,18 @@ double firm_at(const Press &press, int i, int bone, V3 point)
     const Player &p = press.players[i];
     return firmness(press.body(i).solid, p.height, heading(p.at.facing), heading(p.at.facing+look_round(p)), bone, point);
 }
+
+}
+void hurt(Press &press, int a, int bone, V3 at, int b, int other, V3 there, double speed)
+{
+    // Below this no two spots hurt: the hardest two press as HURTFUL's slowest at it.
+    static const double least = HURTFUL[0]/hurts_like(1, BONE, BONE);
+    if (speed <= least) return;
+    // A sharp elbow or a head hurts where a shoulder would not.
+    const double hurts = hurts_like(speed, firm_at(press, a, bone, there), firm_at(press, b, other, at));
+    feel(press.players[a], press.time, bone, hurts); feel(press.players[b], press.time, other, hurts);
+}
+namespace {
 
 double level(const Player &p) { return p.height*(p.dive.given() ? 1.1 : .5); }      // how far from its middle its body goes
 
@@ -237,8 +249,8 @@ void catch_legs(Press &press, int i, int j)
 void push_apart(Press &press, int a, int b)
 {
     const Parts &mine = parts_of(press, a), &theirs = parts_of(press, b); const Player &first = press.players[a], &second = press.players[b]; const V2 closes = second.velocity()-first.velocity();
-    const Group others = both(theirs.firm, theirs.upper);
-    const struct { const Group *one, *other; } groups[] = {{&mine.firm, &theirs.firm}, {&mine.limbs, &others}, {&mine.firm, &theirs.limbs}, {&mine.upper, &theirs.legs}, {&mine.legs, &theirs.legs}};
+    const Group others = both(theirs.firm, theirs.head), yields = both(mine.head, mine.legs), other_yields = both(theirs.head, theirs.legs);
+    const struct { const Group *one, *other; } groups[] = {{&mine.firm, &theirs.firm}, {&yields, &others}, {&mine.firm, &other_yields}, {&mine.head, &theirs.legs}, {&mine.legs, &theirs.legs}};
     for (int g = 0; g < 5; g++) {
         const bool trunks = g == 0, legs = g == 4; Pressed touch; double stiffness = trunks ? CONTACT_STIFFNESS : LIMB_STIFFNESS;
         if (!pressing(press, a, *groups[g].one, b, *groups[g].other, legs, touch)) continue;
@@ -256,16 +268,9 @@ void push_apart(Press &press, int a, int b)
         const double arm = cross(flat(touch.point)-first.middle(), touch.normal), other = cross(flat(touch.point)-second.middle(), touch.normal);
         // Legs swing far faster than the bodies they belong to.
         const double speed = legs ? touch.closing : dot(closes, touch.normal)+second.spin*other-first.spin*arm;
-        // An arm, head or leg strikes as fast as it is itself swung.
+        // A head or leg strikes as fast as it is itself swung.
         const double strikes = trunks ? speed : std::max(speed, dot(flat(press.motion(b, touch.other, touch.t)-press.motion(a, touch.one, touch.s)), touch.normal));
-        // Below this no two spots hurt: the hardest two press as HURTFUL's slowest at it.
-        static const double least = HURTFUL[0]/hurts_like(1, BONE, BONE);
-        if (strikes > least) {
-            // A sharp elbow or a head hurts where a shoulder would not.
-            const V3 one = press.body(a).rod[touch.one].at(touch.s), two = press.body(b).rod[touch.other].at(touch.t);
-            const double hurts = hurts_like(strikes, firm_at(press, a, touch.one, two), firm_at(press, b, touch.other, one));
-            feel(press.players[a], press.time, touch.one, hurts); feel(press.players[b], press.time, touch.other, hurts);
-        }
+        hurt(press, a, touch.one, press.body(a).rod[touch.one].at(touch.s), b, touch.other, press.body(b).rod[touch.other].at(touch.t), strikes);
         const double force = stiffness*std::max(0., touch.depth+CONTACT_DAMPING/CONTACT_STIFFNESS*speed*std::min(1., touch.depth/SETTLED_DEPTH)); const V2 impulse = (force*press.dt)*touch.normal;
         if (trunks) { press.turned[a] = force*arm; press.turned[b] = -force*other; press.turns[a] = press.turns[b] = true; }
         press.pushes[a].push_back({impulse, touch.point.z, force*press.dt*arm}); press.pushes[b].push_back({-1*impulse, touch.point.z, -force*press.dt*other});
@@ -354,7 +359,7 @@ void turn_side_on(Press &press)
 void swing_back(Player &p, double dt)
 {
     const double left = std::exp(-dt/GIVE_BACK);
-    for (int n = 0; n < 4; n++) if (V3 &v = p.aside[n]; given(v.x)) { v = left*v; if (!(size(v) > 1e-3)) v = n < 2 ? V3{NONE, NONE, NONE} : V3{0, 0, 0}; }
+    for (V3 &v : p.aside) { v = left*v; if (!(size(v) > 1e-3)) v = {0, 0, 0}; }
     p.bent = left*p.bent;
     if (!(size(p.bent) > 1e-3)) p.bent = {0, 0};
     if (Dive &d = p.dive; d.given() && d.over) {
@@ -477,6 +482,7 @@ void Press::run()
     mind_feet(*this);
     use_arms(*this);
     turn_side_on(*this);
+    swing_arms(*this);
     yield_ground(*this);
     take_notice(*this);
     take_pushes(*this);

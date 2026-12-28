@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import native
 from body import leg_gives, rising_speed, steady_gait, step_gait
-from movement import PhysicalPlayer, PlayerIntent
+from movement import PhysicalPlayer, PlayerIntent, Swung
 from physics import body_zones, with_gait
 from utils import replace
 
@@ -121,8 +121,8 @@ class BodyTests(unittest.TestCase):
     def test_a_body_is_never_a_stale_one(self):
         # Whatever moved it: its run, a correction, a push that bends it or a limb of its own.
         was=body_zones('a',self.player,0.); far=lambda other,time=0.: max(math.dist(p.centre,q.centre) for p,q in zip(was,body_zones('a',other,time)))
-        hand,foot=(0.,1e-6,0.),(None,None,(0.,0.,1e-6),None)
-        for what,changed in dict(moved=dict(state=(20.000001,34.,5.,0.)),turned=dict(facing=1e-6),bent=dict(bent=(1e-6,0.)),looks=dict(gaze=(.5,.1,0.,0.)),hand=dict(aside=(hand,None,None,None)),foot=dict(aside=foot),
+        hand,foot=(Swung(turn=(0.,1e-5,0.)),None),((0.,0.,1e-6),(0.,0.,0.))
+        for what,changed in dict(moved=dict(state=(20.000001,34.,5.,0.)),turned=dict(facing=1e-6),bent=dict(bent=(1e-6,0.)),looks=dict(gaze=(.5,.1,0.,0.)),hand=dict(swung=hand),foot=dict(aside=foot),
                                  hurried=dict(gait=replace(self.player.gait,phase=self.player.gait.phase+1e-5))).items():
             self.assertGreater(far(replace(self.player,**changed)),1e-8,what)
         faster=body_zones('a',replace(self.player,state=(20.,34.,6.,0.)),0.)
@@ -130,5 +130,5 @@ class BodyTests(unittest.TestCase):
 
     def test_a_body_that_is_nowhere_is_refused(self):
         bad=(math.nan,0.,0.)
-        for changed in (dict(bent=bad[:2]),dict(state=(20.,34.,*bad[:2])),dict(aside=(bad,None,None,None)),dict(aside=(None,None,None,bad)),dict(aside=((math.inf,0.,0.),None,None,None))):
+        for changed in (dict(bent=bad[:2]),dict(state=(20.,34.,*bad[:2])),dict(swung=(Swung(turn=bad),None)),dict(aside=((0.,0.,0.),bad)),dict(swung=(Swung(turn=(math.inf,0.,0.)),None))):
             with self.assertRaises(ValueError,msg=changed): body_zones('a',replace(self.player,**changed),0.)

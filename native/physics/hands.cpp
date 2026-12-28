@@ -23,6 +23,12 @@ void use_neck(Player &p, double dt, V3 ball)
     p.gaze = {p.at.facing+turn+aside.offset, down+over.offset}; p.gaze_rate = {aside.rate, over.rate};
 }
 
+// How hard it is set for a push: low, with one coming, or fighting for its balance.
+double braces(const Player &p)
+{
+    return std::max({std::min(1., (given(p.pose.low) ? p.pose.low : 0)/(BRACED_LOW*p.height)), std::min(1., 2*size(p.awaited)/p.bracing()), std::min(1., imbalance(p))});
+}
+
 // Both its wrists a tick later: loose when its hands do nothing, locked as they press, grip, land or stop a ball, and as it braces for a hit,
 // shields or fights for its balance.
 void use_wrists(Player &p, const Solid &s, double time, double dt, bool on_ball)
@@ -31,8 +37,7 @@ void use_wrists(Player &p, const Solid &s, double time, double dt, bool on_ball)
     const double moves = std::min(1., size(p.velocity())/3), tone = share(style.hand_tone+on_ball*SHOWS*(style.hand_tone-TONE));
     // Nobody holds a hand still: each drifts over seconds, in its own time.
     const auto drifts = [&](int n) { const double own = 1e3*style.hand_brace*(n+1); return (std::sin(1.1*time+own)+std::sin(2.3*time+own))/2*style.hand_wander; };
-    const double *thrown = p.gait.thrown, braced = std::max({std::min(1., (given(p.pose.low) ? p.pose.low : 0)/(BRACED_LOW*p.height)), std::min(1., 2*size(p.awaited)/p.bracing()),
-                                                             std::min(1., imbalance(p)), std::min(1., size(V3{thrown[0], thrown[1], thrown[2]}))});
+    const double *thrown = p.gait.thrown, braced = std::max(braces(p), std::min(1., size(V3{thrown[0], thrown[1], thrown[2]})));
     // Those who make fists as they brace open their hands less for all else.
     const double opens = std::clamp(1.4-.9*style.hand_brace, .5, 1.);
     for (Side side : {LEFT, RIGHT}) {

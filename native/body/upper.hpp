@@ -19,8 +19,15 @@ struct Swing { double shoulder, elbow, turned_in, out, fore_out; };
 void balance_arms(const Gait &gait, double height, double out[2]);
 void arm_swing(const Gait &gait, double height, Swing swing[2]);
 struct Reaching { V3 to; double share, bar; V3 elbow, wrist; };     // NaN share: it does not. ``bar``: how far it is folded to that elbow and wrist
-// An arm from its swing (or, without, to the layout's hand), then its share of the way to a reach, then as far aside as something pushed its hand.
-Joints place_arm(const Upper &u, Side side, double height, V2 forward, const Swing *swing, const Reaching &reaching, V3 aside);
+// An arm from its swing (or, without, to the layout's hand), then its share of the way to a reach.
+Joints place_arm(const Upper &u, Side side, double height, V2 forward, const Swing *swing, const Reaching &reaching);
+V3 elbow_axis(const Joints &arm, Side side, V2 forward);        // what its forearm folds about
+V3 turned(V3 by, V3 v);                                 // ``v`` turned about ``by``, by as much as that is long
+// An arm knocked out of its pose: its shoulder by one turn, its elbow by so much more.
+inline Joints knocked(const Joints &arm, V3 axis, V3 turn, double bend)
+{
+    const V3 elbow = arm.shoulder+turned(turn, arm.elbow-arm.shoulder); return {arm.shoulder, elbow, elbow+turned(turn, turned(bend*axis, arm.wrist-arm.elbow))};
+}
 
 struct Frame { V3 along, back, thumb; };                // along a forearm, the way the back of its hand faces, the thumb's way
 V3 in_front(V3 point, Side side);                       // a hand's place from its shoulder brought round to where arms go
