@@ -338,7 +338,7 @@ bool puts_back(const float* men, int holder, int who, float x, float y) {
 }
 // What the brain makes of one moment: men[22] as x, y, vx, vy, the side with the ball first, attacking x = 105. out: its worth in goals, the chance the ball is lost soon.
 void moment_worth(const float* men, int holder, float* out) {
-    mind::Moment m; m.imagine(scene(men, holder), mind::Taste{1, 0}); float chance[mind::Moment::WAYS], good[mind::Moment::WAYS], harm[mind::Moment::WAYS]; m.weigh(chance, good, harm); out[0] = m.worth(); out[1] = m.loses(chance);
+    mind::Moment m; m.imagine(scene(men, holder), mind::Taste{1, 0}); out[0] = m.worth(); out[1] = m.loses();
 }
 // Every pass he could play in a moment, as he would judge it if he knew where everyone was: 44 ways x (on, x, y, chance, good, harm).
 void moment_ways(const float* men, int holder, float bx, float by, float passing, float* out) {
