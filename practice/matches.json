@@ -1,0 +1,31 @@
+{
+ "about": "Which SkillCorner matches (A-League 2024/25, broadcast tracking, MIT licence, credit SkillCorner) are for learning and which are kept unseen. Fixed on 28 December 2026 before anything was measured on them. No club is in both learn and reserved; spare is every match between the two groups. See practice/README.md, The real matches.",
+ "commit": "4340d274572876239c154c90bc507a9b3250a656",
+ "learn": {
+  "1874553": "Brisbane Roar - Adelaide United, 2024-11-23",
+  "1925299": "Brisbane Roar - Perth Glory, 2024-12-21",
+  "1959846": "Melbourne Victory - Western United, 2025-01-10",
+  "1996435": "Sydney - Adelaide United, 2025-02-01",
+  "2007448": "Perth Glory - Brisbane Roar, 2025-03-15",
+  "2013725": "Western United - Sydney, 2025-04-27",
+  "2016236": "Western United - Adelaide United, 2025-05-09"
+ },
+ "reserved": {
+  "1886347": "Auckland - Newcastle United Jets, 2024-11-30",
+  "1899585": "Auckland - Wellington Phoenix, 2024-12-07",
+  "1927964": "Western Sydney Wanderers - Wellington Phoenix, 2024-12-22",
+  "1953632": "Central Coast Mariners - Melbourne City, 2024-12-31",
+  "1986691": "Western Sydney Wanderers - Auckland, 2025-01-26",
+  "1996436": "Auckland - Macarthur, 2025-02-01",
+  "2006229": "Melbourne City - Macarthur, 2025-03-07",
+  "2007721": "Auckland - Central Coast Mariners, 2025-03-16",
+  "2010085": "Melbourne City - Central Coast Mariners, 2025-04-05"
+ },
+ "spare": {
+  "2006363": "Melbourne Victory - Central Coast Mariners, 2025-03-08",
+  "2011166": "Wellington Phoenix - Melbourne Victory, 2025-04-12",
+  "2015213": "Western United - Auckland, 2025-05-03",
+  "2017461": "Melbourne Victory - Auckland, 2025-05-17"
+ },
+ "opened": []
+}
