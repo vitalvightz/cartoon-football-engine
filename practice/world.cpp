@@ -14,10 +14,12 @@ constexpr double LEG = .9, ARMS = 1.6, HELD = 2.5;      // m: a leg's reach, a k
 static double between(const Man& m) { return .3+.25*std::hypot(m.vx, m.vy)/m.fresh.top; }      // s from one touch to the next: a step on the ball standing, two at a run (estimate)
 static double angle(double a, double b) { return std::fabs(std::remainder(a-b, 2*M_PI)); }
 
-static Limits fresh(const Attributes& a) {              // match/players.py capacity
-    double top = 5+5.6*std::pow(a.pace, .85), a0 = 2.2+5*(3*a.acceleration*a.acceleration-2*std::pow(a.acceleration, 3)), ratio = (.55+.06*a.agility+.04*a.balance)/1.3, lo = 0, hi = 1-1e-9;
+// Pace and tapering as match/players.py capacity. Starting, stopping and turning are set against real players (docs/TESTING_STANDARD.md, P1 to P6), so each rating has its own job:
+// acceleration starts him, agility and balance stop and turn him. In the game acceleration does all three.
+static Limits fresh(const Attributes& a) {
+    double top = 5+5.6*std::pow(a.pace, .85), a0 = 2.6+4.1*std::pow(a.acceleration, .6), nimble = .7*a.agility+.3*a.balance, ratio = (.55+.06*a.agility+.04*a.balance)/1.3, lo = 0, hi = 1-1e-9;
     for (int i = 0; i < 40; i++) { double k = (lo+hi)/2; (k/-std::log(1-k) > ratio ? lo : hi) = k; }
-    return {top, a0, 1.3*a0, (180+320*a.agility)*M_PI/180, top*(.55+.10*a.agility), top*(.55+.12*a.agility), a0*(.85+.25*a.agility+.10*a.balance), 1.90-.50*a.balance, lo};
+    return {top, a0, 5.6+4.2*nimble, (180+320*a.agility)*M_PI/180, top*(.55+.10*a.agility), top*(.55+.12*a.agility), 3.2+4.7*nimble, 1.90-.50*a.balance, lo};
 }
 static double reacts(const Attributes& a) { return .18+.20*(1-(.6*a.anticipation+.4*a.decision)); }
 static double left(const Man& m, const Attributes& a, double power) {      // fatigue, as match/players.py
@@ -48,7 +50,7 @@ void World::begin(const Side* s, const Start& start, Switches w, uint64_t seed) 
 Self World::feels(int i) const {
     const Man& m = men[i]; const Attributes& a = who(i); bool away = i >= SIDE; Self s;
     s.me = i%SIDE; s.x = away ? LONG-m.x : m.x; s.y = away ? WIDE-m.y : m.y; s.vx = away ? -m.vx : m.vx; s.vy = away ? -m.vy : m.vy; s.facing = away ? m.facing+M_PI : m.facing; s.gaze = away ? m.gaze+M_PI : m.gaze;
-    s.tired = 1-left(m, a, 1.4); s.legs = {float(m.now.top), float(m.now.accel)}; s.knows = sides[i/SIDE].knows[i%SIDE]; s.can_touch = holder == i;
+    s.tired = 1-left(m, a, 1.4); s.legs = {float(m.now.top), float(m.now.accel), float(m.now.brake)}; s.knows = sides[i/SIDE].knows[i%SIDE]; s.can_touch = holder == i;
     s.rated = {float(a.vision), float(a.anticipation), float(a.decision), float(a.positioning), float(a.off_the_ball), float(a.teamwork), float(a.work_rate), float(a.passing), float(a.dribbling), float(a.finishing), float(a.concentration), float(a.composure)};
     return s;
 }
@@ -270,6 +272,18 @@ bool World::look_into(int who, double t, Inside& out) const {      // the same r
     auto w = std::make_unique<World>(); static_cast<State&>(*w) = k->state; w->changes = changes; w->watched = who; w->inside.t = t; w->run(now_tick); if (w->caught) out = w->inside; return w->caught;
 }
 
+// For replay.py. A row, five a second: side 1's eleven x, y; the ball x, y, z; which of them has it, or -1; and whether it was touched.
+void World::follow() {
+    double u = now*5; int a = std::min(int(u+1e-6), rows-2); double f = std::min(1., u-a); const float *p = track+27*a, *q = p+27;
+    for (int k = 0; k < SIDE; k++) { Man& m = men[SIDE+k]; m.vx = (q[2*k]-p[2*k])*5; m.vy = (q[2*k+1]-p[2*k+1])*5; m.x = p[2*k]+m.vx*f/5; m.y = p[2*k+1]+m.vy*f/5; if (std::hypot(m.vx, m.vy) > 1) m.facing = std::atan2(m.vy, m.vx); }
+    ball.vx = (q[22]-p[22])*5; ball.vy = (q[23]-p[23])*5; ball.vz = (q[24]-p[24])*5; ball.x = p[22]+ball.vx*f/5; ball.y = p[23]+ball.vy*f/5; ball.z = std::max(.11, p[24]+ball.vz*f/5); if (ball.z <= .3) ball.vz = 0;
+    holder = p[25] < 0 ? NOBODY : SIDE+int(p[25]); last_touch = SIDE; if (a != row) { row = a; if (p[26] > .5) hits++; }
+}
+// Everybody starts already running as he was (22 x vx, vy), and has had a look round. Which way a man standing still faced isn't known: the ball.
+void World::already_moving(const double* v) {
+    for (int i = 0; i < ALL; i++) { Man& m = men[i]; m.vx = v[2*i]; m.vy = v[2*i+1]; m.facing = m.gaze = std::hypot(m.vx, m.vy) > 1 ? std::atan2(m.vy, m.vx) : std::atan2(ball.y-m.y, ball.x-m.x); }
+    for (int i = 0; i < PASTS; i++) { now_tick = i*PAST_EVERY; remember(); } now_tick = 0; bool all = on.sees_all; on.sees_all = true; for (int i = 0; i < ALL; i++) look(i); on.sees_all = all;
+}
 void World::run(int until) {
     constexpr int think_every = 12;
     while (now_tick < until && !caught) {
@@ -279,8 +293,9 @@ void World::run(int until) {
         if (n%120 == 0) for (int i = 0; i < ALL; i++) tire(i);
         if (n%PAST_EVERY == 0) remember();
         if (n%12 == 0) { Frame f; f.t = now; f.bx = ball.x; f.by = ball.y; f.bz = ball.z; for (int i = 0; i < ALL; i++) f.x[i] = men[i].x, f.y[i] = men[i].y, f.tired[i] = std::lround((100-men[i].fitness)/.65), f.gaze[i] = std::lround(std::remainder(men[i].gaze, 2*M_PI)/M_PI*127); f.holder = holder; f.side = last_touch < 0 ? -1 : last_touch/SIDE; frames.push_back(f); }
-        for (int i = 0; i < ALL; i++) if (playing[i] && (n+i)%think_every == 0) { look(i); decide(i); }
+        for (int i = 0, end = track ? SIDE : ALL; i < end; i++) if (playing[i] && (n+i)%think_every == 0) { look(i); decide(i); }
         if (caught) return;
+        if (track) { for (int i = 0; i < SIDE; i++) if (playing[i]) move(i); now_tick++; now += TICK; follow(); continue; }
         Ball before = ball; for (int i = 0; i < ALL; i++) if (playing[i]) move(i); collide();
         if (in_hands == NOBODY && taker == NOBODY) step_ball(ball, TICK);
         now_tick++; now += TICK; touches(before); if (taker == NOBODY) rules(before);
@@ -302,6 +317,12 @@ void pitch_edit(void* p, const Change* changes, int n, Counts* c) { World& w = *
 bool pitch_inside(const void* p, int who, double t, Inside* out) { return ((const World*)p)->look_into(who, t, *out); }
 // What there is from the given frame, thought and event on.
 void pitch_read(const void* p, const int* from, Frame* f, Thought* t, Event* e) { const World* w = (const World*)p; std::copy(w->frames.begin()+from[0], w->frames.end(), f); std::copy(w->thoughts.begin()+from[1], w->thoughts.end(), t); std::copy(w->events.begin()+from[2], w->events.end(), e); }
+// For replay.py: a real attack to play back, and a real pass struck at once.
+void pitch_track(void* p, const float* t, int rows, const double* v) { World& w = *(World*)p; w.track = t; w.rows = rows; w.follow(); w.already_moving(v); }
+void pitch_strike(void* p, int who, int to, double x, double y, bool air, const double* v) {
+    World& w = *(World*)p; w.already_moving(v); w.men[who].facing = std::atan2(y-w.men[who].y, x-w.men[who].x); Mind& m = w.minds[who];
+    m.doing.kind = air ? Kind::cross : Kind::pass; m.doing.who = to; m.doing.x = x; m.doing.y = y; m.chosen_at = -9; w.ready_at = 0; w.kick(who);
+}
 void pitch_free(void* p) { delete (World*)p; }
 void legs(double* s, double* facing, const Limits* l, double tx, double ty, const double* watch, double dt, int n) { for (int i = 0; i < n; i++) step_legs(s, *facing, *l, tx, ty, l->top, watch, dt); }
 void capacity(const Attributes* a, Limits* l) { *l = fresh(*a); }
@@ -317,6 +338,11 @@ bool puts_back(const float* men, int holder, int who, float x, float y) {
 // What the brain makes of one moment: men[22] as x, y, vx, vy, the side with the ball first, attacking x = 105. out: its worth in goals, the chance the ball is lost soon.
 void moment_worth(const float* men, int holder, float* out) {
     mind::Moment m; m.imagine(scene(men, holder), mind::Taste{1, 0}); float chance[mind::Moment::WAYS], good[mind::Moment::WAYS], harm[mind::Moment::WAYS]; m.weigh(chance, good, harm); out[0] = m.worth(); out[1] = m.loses(chance);
+}
+// Every pass he could play in a moment, as he would judge it if he knew where everyone was: 44 ways x (on, x, y, chance, good, harm).
+void moment_ways(const float* men, int holder, float bx, float by, float passing, float* out) {
+    mind::Scene s = scene(men, holder); s.ball_x = bx; s.ball_y = by; mind::Moment m; m.imagine(s, mind::Taste{1, 0}, passing); float c[mind::Moment::WAYS], g[mind::Moment::WAYS], h[mind::Moment::WAYS]; m.weigh(c, g, h);
+    for (int w = 0; w < mind::Moment::CARRY; w++) for (float v : {float(m.on[w]), m.tx[w], m.ty[w], c[w], g[w], h[w]}) *out++ = v;
 }
 void ball_runs(Ball* b, double dt, int n) { for (int i = 0; i < n; i++) step_ball(*b, dt); }
 }

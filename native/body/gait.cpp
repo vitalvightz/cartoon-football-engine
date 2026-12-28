@@ -242,8 +242,9 @@ struct Tick {
                 const double late = phase+rate*dt/2-foot.land;
                 now.lift += late; now.land += late;
             } else {
-                // It met the turf when its phase came round, part way through the tick.
-                const double late = (phase-foot.land)/rate;
+                // It met the turf when its phase came round, part way through the tick. A jump's stride stops at its landing beat to
+                // wait for the turf: then nothing says when it met it, and it has as the tick ends.
+                const double late = rate ? (phase-foot.land)/rate : 0.;
                 now = grounded(touchdown(m.to(at-late*velocity), side, end-late, 0), facing+turn_ahead(gait, side, facing));
                 now.landed = end-late;
             }
