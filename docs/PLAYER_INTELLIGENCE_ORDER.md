@@ -351,13 +351,14 @@ Checks O1 to O10 in `TESTING_STANDARD.md`: all pass. **Nothing tells a mate to c
 | Opponents behind the ball in the last third | 3.9 to 4.4 | 3.3 | **2.6, worse** |
 | The seven furthest off run back in 4 s, m | −.8 to 1.1 | 2.6 | **3.4, worse** |
 
-The game goes forward now, so attacks arrive before enough men are back. That is what the rest of this step is for.
+The game goes forward now, so attacks arrive before enough men are back. That is what the rest of this step is for. **The attacking is not to be weakened to hide unfinished defending** (user, 28 December).
 
 **Handed on:**
 
 | What | Numbers | To |
 |---|---|---|
 | Too few men back | the last three rows above | 3.7, 3.4, this step |
+| Still doesn't stay goal side | against real attackers the nearest man is goal side .60, real .78; somebody in front within 5 m .24, real .36 | 3.2, 3.4, this step |
 | Still doesn't run into open ground from the back | own third −.3 m, real 2.4; his passes from there go .3 m forward, real 3.0 | 8.2 and 2.3, step 5 |
 | Loses it back late | .20 won back in 5 s in their half, real .40 to .52 | 2.7, step 5 |
 | Not wide with the ball | 42 m, real 46 | 2.1, step 5 |
