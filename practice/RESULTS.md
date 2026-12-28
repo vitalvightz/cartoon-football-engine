@@ -1,6 +1,12 @@
 # Layer 2 on the practice pitch: results
 
-## Fourteenth version (newest): closing down
+## Fifteenth version (newest): short options
+
+28 December 2026. Step 4 of the order, continued. What was wrong in his head, the numbers and what it hands on are in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 4, continued"; the checks are in `docs/TESTING_STANDARD.md`, O1 to O10.
+
+**In short:** mates move for the man on the ball and the game goes forward, so in our own matches the ball is closed down more (nearest man 7.0 m, was 9.9, real 5.7). **Worse:** fewer men are goal side (3.9, was 4.4, real 5.5).
+
+## Fourteenth version: closing down
 
 28 December 2026. Step 4 of the order. What changed and why, and what it hands on, is in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 4"; every check is in `docs/TESTING_STANDARD.md`, D1 to D13.
 

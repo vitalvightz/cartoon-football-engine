@@ -317,10 +317,54 @@ All but the first were read as abstracts only.
 |---|---|---|
 | **Doesn't stay goal side** | nearest man .62 to .66, real .78; somebody in front .23 to .26, real .36 to .39. He chases a ball that has gone past him, where a real man drops off | 3.1 and 3.4, step 5 |
 | Attackers near our goal are freer | nearest man 6.1 m, real 5.0; it was 5.8 | 3.2 marking, not built |
-| In our own matches nobody closes down | 10.1 m, real 5.7 | Attackers without the ball: 3.5, 8.3. Look again after step 5 |
+| ~~In our own matches nobody closes down~~ | 10.1 m, real 5.7. **7.0 m with short options, below** | Attackers without the ball: 3.5, 8.3 |
 | Runs too much and in bursts | up to 15% faster than the real man; over 20 km/h .27 of the time, real .11 | Tiredness, step 8 |
 | Tackles come off too seldom | 13 won, 15 beaten; real 26 and 13 | 9.2, with the game's own contact |
-| Passing a runner on, the back line, short options, staying back; the marking and teamwork ratings | not worked on in this step | 3.3 to 3.7, 10.1 |
+| Marking, the back line, staying back; the marking and teamwork ratings | not worked on yet. On 28 December the user chose to finish short options (done, below) and these three before step 5 | 3.2, 3.4, 3.7, 10.1 |
+| Passing a runner on | not worked on | 3.3, step 6 |
+
+## Step 4, continued: short options for the man on the ball (3.5)
+
+Checks O1 to O10 in `TESTING_STANDARD.md`: all pass. **Nothing tells a mate to come short.** Mates stood still because the man on the ball turned back, and because they thought moving was useless. Each wrong belief was found by asking him about real moments:
+
+| Piece | He believed | Real, and now | Evidence |
+|---|---|---|---|
+| 8.2 | He is robbed on .097 of his runs | .034; now .044. Only somebody already near him can rob him | about 11,400 runs of 4 and 9 m; three matches kept aside |
+| 8.1 | Being robbed costs him three times too much, because he pictured himself running on | The robbed man is still there, 1.5 m from the ball | 251 tackles |
+| 8.1 | The ball is worth the same anywhere in his own half | A third less for each 43 m further from goal | how often attacks reach the box; kept aside, log loss .496, was .507 |
+| 8.2 | Waiting is worth what he could do next, on top | It is judged like any other choice | 1,619 waits |
+| 8.1 | What he pictures is worth a tenth less each second | Hardly less at all | 3,572 moments, 1 to 4 s on |
+| 8.3 | His marker comes along the whole way, so moving gains nothing | A third of the way at most, less from further off | 35,000 moments |
+| 4.1, 8.3 | With the ball, his place depends on where his mates are, so all were late together | It depends on the ball | real men over 4 s |
+
+**Our own matches** (64 of 2 minutes, new seeds):
+
+| | Real | Merged step 4 | **Now** |
+|---|---|---|---|
+| Mates within 20 m, km/h | 9.8 | 6.2 | **9.4** |
+| Nearest opponent to the ball, m | 5.7 | 9.9 | **7.0** |
+| Seconds on the ball | 1.6 | 3.0 | **2.0** |
+| Runs with it when nobody is within 8 m, m forward (real starts) | 3.5 | −1.9 | **.3** |
+| Over halfway in 10 s from the back, left alone | .24 to .45 | .06 | **.25** |
+| Changes of side an hour | 268 | 117 | **200** |
+| km for 90 minutes | 13.4 | 10.1 | **13.6** |
+| Defenders goal side, ball 20-45 m out | 5.5 | 4.4 | **3.9, worse** |
+| Opponents behind the ball in the last third | 3.9 to 4.4 | 3.3 | **2.6, worse** |
+| The seven furthest off run back in 4 s, m | −.8 to 1.1 | 2.6 | **3.4, worse** |
+
+The game goes forward now, so attacks arrive before enough men are back. That is what the rest of this step is for. **The attacking is not to be weakened to hide unfinished defending** (user, 28 December).
+
+**Handed on:**
+
+| What | Numbers | To |
+|---|---|---|
+| Too few men back | the last three rows above | 3.7, 3.4, this step |
+| Still doesn't stay goal side | against real attackers the nearest man is goal side .60, real .78; somebody in front within 5 m .24, real .36 | 3.2, 3.4, this step |
+| Still doesn't run into open ground from the back | own third −.2 m, real 2.4; his passes from there go −.1 m forward, real 3.0 | 8.2 and 2.3, step 5 |
+| Loses it back late | .20 won back in 5 s in their half, real .40 to .52 | 2.7, step 5 |
+| Not wide with the ball | 42 m, real 46 | 2.1, step 5 |
+| The third nearest mate is free less often | .20, real .28 | 3.6 |
+| Mates sprint too much and jog too little | over 20 km/h .21 of the time, real .05 (before the last change of price) | Tiredness, step 8 |
 
 ## Research behind it
 

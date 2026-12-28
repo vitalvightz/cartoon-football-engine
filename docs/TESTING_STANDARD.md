@@ -755,6 +755,42 @@ The D12/D13 recheck used `practice.experiments tackles` (all 160 original seeded
 
 One of ours among 21 real men (`practice.replay FOLDER alone`) runs 12.7, 12.4 and 10.5 km/h as the nearest man, the second and one far away (real 11.4, 10.8, 9.9; step 3: 12.5, 11.7, 9.9). That is up to 15% too fast.
 
+### Offering a short pass (practice pitch, step 4)
+
+Written on 28 December 2026, after building on every second spell and before looking at the others. Piece 3.5, with the beliefs of 8.1 to 8.3 that turned out to be behind it. Seven Bundesliga matches (Bassek 2025); men's professionals beside ours at 75. "Free to pass to": 4 to 20 m off, an open way along the ground, nobody within 2.5 m of him (`real.offers`; the shape of an open way is an estimate, the same for both).
+
+| id | What | Real | Merged step 4 | Expected | Limit |
+|---|---|---|---|---|---|
+| O1 | One of ours among 21 real men, his side on the ball: m from the ball, all, and as the nearest mate | the man he stands in for | | the same | within 1 m |
+| O2 | He is free to pass to | the same man | | the same | within .04 |
+| O3 | How fast he goes, km/h | the same man | | up to 10% more | within 15% |
+| O4 | Our own matches: mates the man on the ball could play it to | 1.5 | 1.6 | 1.5 | 1.3 to 1.7 |
+| O5 | Our own matches: he has nobody | .19 | .12 | .19 | .14 to .24 |
+| O6 | Our own matches: mates within 20 m, km/h | 10.4 | 5.7 | 9.0 | 8.5 to 12 |
+| O7 | Our own matches: nearest opponent to the ball, m (attackers who move make him work) | 5.7 | 10.1 | 6.5 | 7.5 or less |
+| O8 | Belief: he is robbed on a run of 4 or 9 m, three matches kept aside | .034 | .097 | .04 | within .015 |
+| O9 | Defending is no worse: D1, D4 (distance), D5, D6, D7 | | pass | pass | their own limits |
+| O10 | Cost beside the tenth version | | 97% | 100% | 110% |
+
+O4 and O5 were already about right by standing still in space, so they only guard against a loss; O6 and O7 show the change.
+
+**Results (28 December 2026).** Spells and beliefs: the half kept aside, opened once, no change afterwards. Our own matches: 64 of 2 minutes on seeds from 810001, not used while building. `practice.replay FOLDER offering onball closing`.
+
+| id | Real | Merged step 4 | Now | |
+|---|---|---|---|---|
+| O1 m from the ball: all; nearest | 22.8; 17.4 | 23.5; 18.4 | **22.9; 17.7** | passes |
+| O2 free to pass to: all; nearest | .22; .33 | .20; .36 | **.22; .36** | passes. As the **third** nearest .20 beside .28: not asked beforehand, and out |
+| O3 km/h | 9.4 | 9.2 | **10.5** | passes, 12% fast (step 4 was nearer) |
+| O4 mates he could play it to | 1.5 | 1.56 | **1.42** | passes |
+| O5 nobody | .19 | .13 | **.20** | passes |
+| O6 mates within 20 m, km/h | 9.8 to 10.4 | 6.2 | **9.4** | passes |
+| O7 nearest opponent, m | 5.7 | 9.9 | **7.0** | passes |
+| O8 robbed | .034 | .097 | **.044** | passes |
+| O9 defending: nearest; second; goal side; within 5 m; length | 5.5; 10.2; 6.8; .75; 33.0 | 5.7; 9.5; 6.5; .92; 30.0 | **5.5; 9.4; 6.5; .94; 30.5** | passes, .94 only just (limit .95; on the building half it is .97, over it). D2 and D3 fail as before (.60, .24), D8 too (6.2 m) |
+| O10 cost, 40 minutes of play | | 96.6% | **105.8%** | passes |
+
+O1 to O3 hardly tell step 4 from now: among 21 real men a mate already stood about right. The gain is in our own matches, where they move and the ball goes forward.
+
 ## Results (2026-12-23)
 
 "Match" is the movement matches use. "Connected" is the foot-driven body

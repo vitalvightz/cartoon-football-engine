@@ -79,11 +79,11 @@ What do all eleven do together?
 |---|---|---|
 | 2.1 Shape | partly | Not wide enough with the ball: 41 m, real 46 |
 | 2.2 Moving together | partly | Slides, steady, covers a gap, and men get back. Still 4.6 goal side, real 5.5, because the ball is lost too near home. Runs back too eagerly |
-| 2.3 Starting an attack | partly | Gets over halfway too seldom; passes cut out close to the passer |
+| 2.3 Starting an attack | partly | Gets over halfway as often as real sides, just (.25); runs and passes from the back still hardly go forward |
 | 2.4 Moving it up | partly | Rarely switches sides |
 | 2.5 Breaking them down | partly | Gets into the box as often as real sides, against 3 defenders where they have 4 |
 | 2.6 High, middle, deep | partly | The line moves with the dial, but less than it should |
-| 2.7 Just lost it | partly | Wins it back as often as real sides; the rest run about too much |
+| 2.7 Just lost it | partly | Wins it back within 5 s .20 of the time in their half, real .40 to .52; the rest run back too much |
 | 2.8 Just won it | partly | Wins it with few men behind it too often; breaks too seldom when it has many |
 
 ## 3. Small groups
@@ -92,7 +92,7 @@ Who works with whom?
 - [ ] 3.2 Marking: guard an area, guard a person, or a mix
 - [ ] 3.3 Passing a runner on to a teammate
 - [ ] 3.4 The back line: stepping up, dropping, offside
-- [ ] 3.5 Giving the player on the ball short options
+- [~] 3.5 Giving the player on the ball short options. Step 4: mates move for him about as real ones do; from the back he still seldom runs or plays forward
 - [ ] 3.6 Combinations: one-twos, overlaps, runs that open space for others
 - [ ] 3.7 Staying back in case we lose it (notes)
 
@@ -134,9 +134,9 @@ What happens next?
 
 ## 8. Choosing
 What is my best option?
-- [ ] 8.1 What I could gain against what I could lose (notes). The part step 2 needed is built early: how sure he can be, and what losing it really costs. Step 3: losing it costs what it really costs; pictures count as far as they deserve
-- [ ] 8.2 With the ball: pass, dribble, shoot, cross, hold or clear (notes). Built in step 3
-- [ ] 8.3 Teammate has it: support, run or stay (notes). Built in step 3
+- [ ] 8.1 What I could gain against what I could lose (notes). The part step 2 needed is built early: how sure he can be, and what losing it really costs. Step 3: losing it costs what it really costs; pictures count as far as they deserve. Step 4: what being further up is worth, and being robbed
+- [ ] 8.2 With the ball: pass, dribble, shoot, cross, hold or clear (notes). Built in step 3; step 4: he no longer turns back for fear of being robbed
+- [ ] 8.3 Teammate has it: support, run or stay (notes). Built in step 3; step 4: he knows his marker follows only partly
 - [~] 8.4 Opponent has it: tackle, hold him up, block, mark or cover (notes). Step 4: closes down like real men against real attackers; holding him up and marking still fall short
 - [ ] 8.5 Nobody has it: chase or leave it (notes). Step 2: he goes for a ball that is his
 - [ ] 8.6 When to change his mind, and when to stick (notes). Step 3: his price for stopping and turning; sticking longer made no difference

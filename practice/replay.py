@@ -3,6 +3,8 @@
     python3 -m practice.replay FOLDER passes     # real passes, struck again with everyone where he was: do they come off, and what did our player expect?
     python3 -m practice.replay FOLDER closing    # the same attacks: do ours close down, cover and hold like the real ones?
     python3 -m practice.replay FOLDER alone      # one of ours among 21 real men
+    python3 -m practice.replay FOLDER offering   # a side with the ball: one of ours among 21 real men again. Does he offer himself like the real one? (needs scipy)
+    python3 -m practice.replay FOLDER onball     # from the moment a real man gets it, all 22 are ours: how long, how far, and where next? (needs scipy)
     python3 -m practice.replay FOLDER attacks    # real attackers and the real ball against our defenders: do ours get back like the real ones? (needs scipy)
 
 Read across a row. Real players chose these passes, so they are easier than average. Checks, never targets."""
@@ -10,7 +12,7 @@ import ctypes as C, sys, numpy as np
 from practice import lab, real
 HZ=5; F=C.c_float; D=C.c_double; P=C.c_void_p
 def lib():
-    L=lab.lib(); L.pitch_strike.argtypes=[P,C.c_int,C.c_int,D,D,C.c_bool,P]; L.pitch_track.argtypes=[P,P,C.c_int,P,P,C.c_int]; L.moment_ways.argtypes=[P,C.c_int,F,F,F,P]; return L
+    L=lab.lib(); L.pitch_strike.argtypes=[P,C.c_int,C.c_int,D,D,C.c_bool,P]; L.pitch_track.argtypes=[P,P,C.c_int,P,P,C.c_int]; L.moment_ways.argtypes=[P,C.c_int,F,F,F,P]; L.pitch_moving.argtypes=[P,P]; return L
 def eleven(Q,i): k=np.where(np.isfinite(Q[i,:,0]))[0]; return k if len(k)==11 and k[0]==0 else None       # the keeper is first
 def matches(folder):
     """Each half seen from each side, that side attacking x = 105."""
@@ -80,6 +82,64 @@ def show_attacks(folder):
         got=[((q[0][t*HZ,1:,0]<q[2][t*HZ,0]).sum(),(o[t*HZ,1:,0]<q[2][t*HZ,0]).sum()) for q,o in zip(K,O) if len(o)>t*HZ and len(q[2])>t*HZ and 20<q[2][t*HZ,0]<45]; A+=got*(t>=6); print(f'  {t:2} s after losing it: real {np.mean([x for x,_ in got]):.2f}, ours {np.mean([x for _,x in got]):.2f}  ({len(got)})')
     print(f'  6 s and more: real {np.mean([x for x,_ in A]):.2f}, ours {np.mean([x for _,x in A]):.2f}')
 
+def spells(folder,least=4,most=14):
+    """(the eleven with the ball in the 4-3-3's places, theirs, ball, which of ours has it, touched, our speeds) while one side keeps it, that side attacking x = 105."""
+    from scipy.optimize import linear_sum_assignment as match
+    out=[]; q=lab.side(level=75,formation='4-3-3').plan.with_ball; places=np.c_[np.array(q.dx)[1:],np.array(q.dy)[1:]]
+    for _,Q,b,own,_,live,theirs in matches(folder):
+        ours=live&~theirs; cut=[0,*(np.where(np.diff(ours))[0]+1),len(ours)]; vb=np.gradient(b[:,:2],1/HZ,axis=0)
+        for a,e in zip(cut,cut[1:]):
+            if not ours[a] or e-a<least*HZ: continue
+            for a in range(a,e-least*HZ+1,most*HZ):
+                z=min(e,a+most*HZ); k=[np.where(np.isfinite(Q[a:z,s]).all((0,2)))[0] for s in (0,1)]
+                if any(len(x)!=11 or x[0] for x in k): continue
+                mid=np.nanmean(Q[max(0,a-3000):a+3000,0][:,k[0][1:]],0); mid-=mid.mean(0); r,c=match(((mid[:,None]-places[None])**2).sum(-1)); o=np.empty(10,int); o[c]=r; o=np.r_[0,k[0][1:][o]]
+                has=np.array([list(o).index(x) if x in o else -1 for x in own[a:z]]); hit=np.r_[0,np.linalg.norm(np.diff(vb[a:z],axis=0),axis=1)]>3; hit|=np.r_[False,np.diff(has)!=0]
+                out.append((Q[a:z,0][:,o],Q[a:z,1][:,k[1]],b[a:z],has,hit))
+    return out
+def offer(q,cut,k,seed=1,seconds=8,**on):
+    """One of ours in the shoes of number k, whose side has the ball, among 21 real men and the real ball from `cut` on: where he was, five times a second."""
+    us,them,b,has,hit=(x[cut:cut+seconds*HZ+1] for x in q); n=len(b); v=[np.nan_to_num((q[s][min(cut+1,len(q[2])-1)]-q[s][max(cut-1,0)])*HZ/(1+(0<cut<len(q[2])-1))) for s in (0,1)]
+    t=np.c_[them.reshape(n,22),b,np.where(has<0,-1,has+11),hit].astype(np.float32).copy(order='C'); v=np.concatenate(v).astype(np.float64).copy(order='C'); m=us.reshape(n,22).astype(np.float32).copy(order='C'); a=dict(level=75,formation='4-3-3',**on.pop('ratings',{})); w=on.pop('weights',{})
+    r=lab.Run(lab.side(**a),lab.side(**a),seed,lab.start([tuple(map(float,p)) for p in np.r_[us[0],them[0]].clip([0,0],[105,68])],tuple(map(float,b[0,:2]))),w,(),False,**on); r._lib(); lib().pitch_track(r.w,t.ctypes.data,n,v.ctypes.data,m.ctypes.data,k)
+    f=np.frombuffer(r.go((n-1)/HZ+.05).told()[0],dtype=lab.Frame)[::2]; return np.stack([f['x'][:n,k],f['y'][:n,k]],-1)
+
+def _offering(i,cut,k,rank,q,on={}):
+    o=offer(q,cut,k,7+i,**on); us,them,b,has,_=(x[cut:cut+len(o)] for x in q); out=[]; last=np.where(has==k)[0]; end=min(len(o),last[0]-3 if len(last) else len(o)); at=np.array([j for j in range(5,end,5) if has[j]>=0],int)      # not once the ball is on its way to him: it goes to where the real one was
+    if not len(at): return out
+    for w,X in ((us[:,k],us),(o,np.concatenate([us[:,:k],o[:,None],us[:,k+1:]],1))): far,free=real.offers(X[at],them[at],b[at,:2],has[at]); out.append(np.c_[far[:,k],free[:,k],np.linalg.norm(w[at]-w[at-1],axis=-1)*HZ*3.6])
+    return np.c_[np.full(len(at),rank),out[0],out[1]].tolist()
+def show_offering(folder,on={}):
+    """O1 to O3 of docs/TESTING_STANDARD.md, on every second spell and on the others."""
+    S=spells(folder); T=[]
+    for half in (0,1):
+        J=[]
+        for i,q in enumerate(S[half::2]):
+            for cut in range(0,len(q[2])-15,15):
+                h=q[3][cut]
+                if h>0: d=np.linalg.norm(q[0][cut]-q[2][cut,:2],axis=1); d[0]=d[h]=99; r=(i+cut//15)%5; J.append((_offering,i,cut,int(d.argsort()[r]),r+1,q,on))
+        T.append(np.array([x for z in lab.many(J) for x in z],float))
+    print(f'{"":10}{"moments":>8}{"m from the ball: real":>24}{"ours":>7}{"free to pass to: real":>24}{"ours":>7}{"km/h: real":>13}{"ours":>7}')
+    for half,R in zip(('','kept: '),T):
+        for n,k in (('all',R[:,0]>0),('nearest',R[:,0]==1),('second',R[:,0]==2),('third',R[:,0]==3)): m=R[k].mean(0); print(f'{half+n:14}{k.sum():4}{m[1]:24.1f}{m[4]:7.1f}{m[2]:24.2f}{m[5]:7.2f}{m[3]:13.1f}{m[6]:7.1f}')
+
+def _onball(i,cut,q,on={}):
+    us,them,b,has,_=q; n=min(41,len(b)-cut); v=np.nan_to_num(np.concatenate([(x[cut+1]-x[cut-1])*HZ/2 for x in (us,them)])).astype(np.float64).copy(order='C'); a=dict(level=75,formation='4-3-3')
+    r=lab.Run(lab.side(**a),lab.side(**a),i+1,lab.start([tuple(map(float,p)) for p in np.r_[us[cut],them[cut]].clip([0,0],[105,68])],tuple(map(float,b[cut,:2])),int(has[cut])),on.get('weights',{}),(),False); r._lib(); lib().pitch_moving(r.w,v.ctypes.data); f=np.frombuffer(r.go(8.05).told()[0],dtype=lab.Frame)[::2][:n]
+    def then(ball,who,ours):
+        keeps=0
+        for j in range(len(ball)):
+            if not ours[j]: return keeps/HZ,ball[keeps,0]-ball[0,0],0,np.nan
+            if who[j]==has[cut]: keeps=j
+            elif 0<=who[j]<11: return keeps/HZ,ball[keeps,0]-ball[0,0],1,ball[j,0]-ball[keeps,0]
+        return keeps/HZ,ball[keeps,0]-ball[0,0],np.nan,np.nan
+    return (b[cut,0],np.linalg.norm(them[cut,1:]-b[cut,:2],axis=1).min(),*then(b[cut:cut+n],has[cut:cut+n],np.ones(n,bool)),*then(np.stack([f['bx'],f['by']],-1),f['holder'],f['side']==0))
+def show_onball(folder,most=1000):
+    """Real spells are taken only while the side keeps it, so how often it is lost can't be compared."""
+    J=[(_onball,i,j,q) for i,q in enumerate(spells(folder,2,60)) for j in range(1,len(q[2])-1) if q[3][j]>0 and q[3][j]!=next((h for h in q[3][:j][::-1] if h>=0),-1)]; R=np.array(lab.many(J[::max(1,len(J)//most)]),float)
+    print(f'{"":26}{"men":>5}{"s he keeps it: real":>22}{"ours":>7}{"m he takes it forward: real":>29}{"ours":>7}{"m the pass goes forward: real":>31}{"ours":>7}')
+    for n,k in (('own third',R[:,0]<35),('middle third',abs(R[:,0]-52.5)<=17.5),('last third',R[:,0]>70),('nobody within 8 m',R[:,1]>8),('a man within 4 m',R[:,1]<4)): m=np.nanmean(R[k],0); print(f'{n:26}{k.sum():5}{m[2]:22.2f}{m[6]:7.2f}{m[3]:29.1f}{m[7]:7.1f}{m[5]:31.1f}{m[9]:7.1f}')
+
 GOAL=np.array([0,34.])
 CLOSING='nearest man, m|he is goal side|somebody in front within 5 m|second man, m|he is goal side|men goal side|men within 5 m|how long the side is, m|attackers in the last 40 m: nearest man, m'.split('|')
 def _closing(q,us):
@@ -115,4 +175,4 @@ def show_alone(folder):
 
 if __name__=='__main__':
     lib(); folder=sys.argv[1]
-    for n in sys.argv[2:] or ('passes','attacks'): {'passes':show_passes,'attacks':show_attacks,'closing':show_closing,'alone':show_alone}[n](folder)
+    for n in sys.argv[2:] or ('passes','attacks'): {'passes':show_passes,'attacks':show_attacks,'closing':show_closing,'alone':show_alone,'offering':show_offering,'onball':show_onball}[n](folder)

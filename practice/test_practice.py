@@ -123,6 +123,24 @@ class GoesByTheBallWithoutIt(unittest.TestCase):
             return next(t.place_x for t in T if t.who==who)
         for who in (2,3,6,9): self.assertLess(abs(place(15,who)-place(0,who)),2,who)
 
+class OffersHimself(unittest.TestCase):
+    def test_late_mates_do_not_make_him_late_with_the_ball_either(self):
+        """Universal, as above, for the side on the ball: only the man with it stays where he is. Written before the first run."""
+        def place(up,who):
+            line=[(20,10),(20,26),(20,42),(20,58),(30,14),(30,34),(30,54),(40,12),(40,34),(40,56)]; ours=[(5,34),*((x+up*(i not in (who,9)),y) for i,(x,y) in enumerate(line,1))]
+            theirs=[(100,34),(80,10),(80,26),(80,42),(80,58),(60,14),(60,34),(60,54),(55,8),(55,30),(55,60)]; T=lab.play(lab.side(level=75),lab.side(level=75),.8,3,lab.start([*ours,*theirs],(40.5,34),9))[1]
+            return next(t.place_x for t in T if t.who==who)
+        for who in (2,3,6): self.assertLess(abs(place(15,who)-place(0,who)),2,who)
+
+class KnowsWhenHeCanBeRobbed(unittest.TestCase):
+    def test_only_by_somebody_who_is_near(self):
+        """Universal, so only wide limits (set after seeing 1.00 and .85): with nobody within 14 m in front he is all but sure of keeping it on a run forward of 4 m, for real men lose 3 in 100 of all their runs; with a man 1.5 m in front of him he is not."""
+        def sure(gap):
+            ours=[(5,34),(20,10),(20,26),(20,42),(20,58),(30,14),(30,54),(35,24),(50,12),(40,34),(50,56)]; theirs=[(100,34),(80,10),(80,26),(80,42),(80,58),(65,14),(65,34),(65,54),(60,10),(40.5+gap,34),(60,58)]
+            r=lab.Run(lab.side(level=75),lab.side(level=75),3,lab.start([*ours,*theirs],(40.5,34),9)).go(1.2); t=next(t for t in r.told()[1] if t.who==9); q=r.inside(9,t.t).notes
+            return [o.pace for o in q.options[:q.n] if o.kind==4 and o.x>41 and math.hypot(o.x-40.5,o.y-34)<5]
+        self.assertGreater(min(sure(14)),.95); self.assertLess(max(sure(1.5)),.9)
+
 class CoversForAMate(unittest.TestCase):
     def test_the_gap_a_centre_back_leaves_is_partly_filled(self):
         """Universal, so only which way: nothing tells anyone to cover, yet the men either side of him close in. 22 m to about 13 in 32 runs; real sides about 12."""
