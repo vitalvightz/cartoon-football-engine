@@ -1066,8 +1066,45 @@ falls at 180 degrees and one body braked in 7.2 instead of 5.1 m); letting the l
 foot go once over-stretched, or for a player knocked or hurried (147-249 falls);
 the second without its .27 s limit (first 5 m 1.58 to 1.74 s).
 
+An option, not taken: letting the lone foot go only when the body rises fast enough
+to fly until the other foot lands brings the 55 falls to 24, but a stopping player's
+planted boot then drags 2.3 mm (limit 1.5) and the first 5 m take 4 ms longer.
+
 Still open: *backing off at an angle*, and one cost. In the check that a fall and
 getting up are continuous, limbs jump faster than 20 m/s for one tick in 33 of 48
 starting places against 22 before. It is the known fault in how a falling body is
 posed; players who stumble now fall in other ways and meet it more often. The test
 uses one starting place, which now misses (47 m/s). Its limit is not changed.
+
+## Where the gait spread comes from
+
+Of the 15 gaits ten have the same sprint times to the millisecond. The spread is step
+length alone: against its group's median over 40 m a quick stepper gains 22 ms on
+average, stiff hips lose 19, powerful 28 and a long strider 41 (.7%). 36 of 132
+matched groups differ by more than .1 s. The worst (.197 s) are all 1.65 m players
+rated pace 90, acceleration 90 and strength 40: a longer step needs a harder push in
+the same contact, and that is what weak legs lack. It grows with every step from 10 m
+on, while top speeds stay within .2 km/h. That is strength at work, not a fault in a
+gait, so nothing was equalised.
+
+## Where Phase 1A stands
+
+Sandbox benchmarks, one run each, `Mainn` before this branch against now:
+
+| Benchmark | Before | Now | Wanted |
+|---|---:|---:|---:|
+| 5 m gate, professional (s) | 1.196 | 1.161 | .98-1.06, missed |
+| 5 m gate, recreational (s) | 1.370 | 1.268 | 1.01-1.18, missed |
+| 10 m gate (s) | 1.807 | 1.785 | 1.67-1.78, missed by 5 ms |
+| 20 m gate (s) | 3.008 | 2.985 | 2.93-3.06 |
+| 20 m from first movement (s) | 3.674 | 3.527 | 3.30-3.52, missed by 7 ms |
+| Stopping distance (m) | 8.58 | 7.71 | 3.6-6.2, missed |
+| Braking (m/s2) | 4.50 | 4.49 | 4.63-5.57, missed |
+| 45 degree cut, lowest speed (km/h) | 22.23 | 22.72 | 13.5-22.5, now missed |
+| 90 degree cut, lowest speed (km/h) | 16.23 | 16.64 | 8.5-16.5, now missed |
+| 505 (s) | 4.176, wrong protocol | 2.928 | 2.16-2.48, missed |
+
+The two cuts are not weaker. Over eight cut points the runner arrives .2 km/h faster
+(23.7 against 23.5) and its lowest speed is .2 km/h higher.
+
+The match tests, full and bounded, pass before and after in the same 14 s.
