@@ -258,7 +258,7 @@ Pieces 8.1, 8.2, 8.3 and 8.6. Checks C1 to C12 in `TESTING_STANDARD.md`. Judged 
 | Nobody closes the ball down, so the game is slow | nearest man 10.3 m off, real 5.7; won back in 5 s .18, real .40 to .52 | 8.4 with 3.1, **step 4** |
 | Hardly ever over halfway from the back | .04 in 10 s, real .24 to .45 (.07 before the last change) | 2.3, 3.5. Look again after step 4 |
 | Balls over the top come off too seldom on our pitch | .25 to .31, real .46 | Layer 9 |
-| He is slow to play it when running the wrong way | 1.4 s, limit 1 | 9.1 |
+| ~~He is slow to play it when running the wrong way~~ | 1.2 s, and real men 1.2 s timed the same way: the limit was wrong (`TESTING_STANDARD.md`) | Settled |
 | Still too many high balls first | .30 of his first picks in real spots, real .11. On our pitch he plays .09 of his passes high, real .13 | 8.2, after step 4 |
 | Walks too much, jogs too little | .55 under 7 km/h, real .44 | 8.3, step 8 |
 | Decisions weak; positioning and off the ball do nothing | above | 10.1, step 8 |

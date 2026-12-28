@@ -670,7 +670,13 @@ Written before the change, 28 December 2026. Seven real Bundesliga matches (Bass
 | C12 | .0059 | passes |
 | R7 | along the ground .0106 beside .0106; **in the air .0155 beside .0076: 2.0 times** | **fails** in the air, as in step 2 (1.9) |
 
-- **R7** is the balls over the top. In real matches he is right about them (says .49, .46 come off); on our pitch .25 to .31 do. So it is how our men run onto a ball, not how he judges one: layer 9, and `PRACTICE_VS_ENGINE.md`.
+- **C4, looked into again on 28 December.** Its limit (.4 to 1 s) was worked out from how fast real men brake; nobody had timed them. With one stopwatch on both, 5 looks a second: 240 real passes, median **1.2 s** (single matches 1.0 to 1.4), quartiles .8 and 1.6; ours, 59 passes, **1.2 s**, quartiles .9 and 1.8. So the limit was wrong, not the player: real men miss it too. It stays down as failed against the limit written beforehand. **From now on C4 is: the median timed this way lies between 1.0 and 1.4 s, as in single real matches.** This was set after seeing ours, so it proves nothing about step 3; it is for later versions.
+- **R7 in the air: still fails, cause only partly known.** It shows in our own matches too: balls over the top, he says .47, .22 come off (123), .12 of them offside. On 110 real ones he says .51 and .50 come off, so his judgement holds for real football. Looked into:
+  - *Not* the pass straying, his eyesight, how long the ball is in the air, or giving up on it.
+  - *Not the crowd:* over 225 real high balls, counting every defender there judges no better on the matches kept aside than counting the first.
+  - *Headers:* our men keep a ball met at head height nearly always; real ones .16 of the time with an opponent within 2 m (79), .31 without (114), and the rest go off the head at .6 of the speed. Tried on our pitch: .18 come off, not .22, so that isn't the cause. Taken out again; the numbers are for the heading piece (step 7, layer 9).
+  - *Mates standing still:* his favourite targets do 7 km/h, real ones 14. In the Bundesliga balls to men under 8 km/h came off .23 (22), in the A-League .49 (35): not settled, nothing built on it.
+  - *Open:* our man covers 7 m in the 2.8 s the ball is up, though he could be there in 1.9 s.
 - **C10 replaced a test that failed.** The old one counted men who seemed to be hidden in ordinary play, 183 of them, and gave .81 against a limit of .8 (.78 over 320 matches; .69 before the change). The code for the eyes was not touched. It moved because everybody runs differently now. The new one is the same opponent in the same spot, with a man in the way or without: that is the law itself, and the limit is the same.
 - **He still walks too much and jogs too little:** under 7 km/h .55 of the time (real .44), 7 to 14 .25 (.39), over 20 .075 (.038).
 
