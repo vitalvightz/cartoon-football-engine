@@ -458,6 +458,17 @@ Ekstrand 2009 10.1136/bjsm.2009.060582; 26 Hägglund 2006 10.1136/bjsm.2006.0266
 Capabilities come from the game's own mapping (`match/players.py`), through
 `tests/body_helpers.footballer`, never from a copy of it in a test.
 
+### Real matches kept unseen (practice pitch)
+
+Tune on the seven Bundesliga matches and on `learn`; check a finished step once on `reserved`. Write
+the expected values and limits here before opening it, and the result after. The sets, the lock and how far to
+trust them: [practice/README.md](../practice/README.md#the-real-matches). "Fitted on four, checked on the other three"
+of the Bundesliga seven is still worth doing, but those three have been looked at in every step, so
+they are not unseen.
+
+In the A-League matches about a third of outfield positions are estimated, not tracked. The two are not equal
+evidence: a limit may rest on them only for what happens within about 20 m of the ball, or on men really tracked.
+
 ## Which way to miss
 
 For a capability, aim at the central value. Small, credible deviations are

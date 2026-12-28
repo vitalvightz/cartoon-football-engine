@@ -1,11 +1,12 @@
 """The same questions asked of real matches and of the practice pitch, so the two can be put side by side.
 
 python3 -m practice.real                # the practice pitch beside the real numbers in real.json: about a minute
-python3 -m practice.real FOLDER         # measure the real matches again (needs the converted data: see README.md)
+python3 -m practice.real FOLDER...      # real matches from other folders beside them, with the lowest and highest single match (needs the converted data: see README.md)
+python3 -m practice.real FOLDER --save  # measure the seven again and write real.json
 
 Real: seven men's matches, German first and second division, 2022/23. Bassek et al. 2025, doi 10.1038/s41597-025-04505-y, CC BY 4.0.
 Numbers to compare with, never a pass mark: real teams differ, and stop for fouls, corners and throw-ins, which are left out here."""
-import json, sys, warnings
+import json, os, sys, warnings
 from pathlib import Path
 import numpy as np
 HERE=Path(__file__).parent; HZ=5; warnings.filterwarnings('ignore')      # moments a second
@@ -100,6 +101,11 @@ def phases(stretches):
     return R
 
 def real(folder):
+    """Every half in a folder. The unseen matches stay shut until a version is finished: REAL_OPEN="step 3, commit abc1234" opens them, and that is written down in matches.json."""
+    if Path(folder).resolve().name=='reserved':
+        why=os.environ.get('REAL_OPEN'); f=HERE/'matches.json'; kept=json.loads(f.read_text(encoding='utf8'))
+        if not why: raise SystemExit('These matches are kept unseen, for the last check of a finished version. Tune on the others. To open them set REAL_OPEN to the step and commit: practice/README.md')
+        if why not in kept['opened']: kept['opened'].append(why); f.write_text(json.dumps(kept,indent=1)+'\n',encoding='utf8',newline='\n')
     out=[]
     for f in sorted(Path(folder).glob('*.npz')):
         z=np.load(f)
@@ -135,8 +141,15 @@ def _run(seed,seconds,a,b,weights):
 def pitch(n=24,seconds=120,first=5001,a={},b={},weights={}):
     from practice import lab
     A=dict(level=75,formation='4-3-3'); return measure(lab.many([(_run,first+s,seconds,{**A,**a},{**A,**b},weights) for s in range(n)]))
-def show(cols):
-    for k in next(iter(cols.values())): print(f'{k:78}'+''.join(f'{c.get(k,float("nan")):10.2f}' for c in cols.values()))
+GUESSED=('wide','long','back line','goes on','slides','km','defenders goal side','carried at over 14 km/h: defenders goal side')      # rest on men far from the ball, whom the television picture often misses
+def show(cols,guessed=False):
+    for k in next(iter(cols.values())): print(f'{("~ " if k.startswith(GUESSED) else "  ")*guessed+k:78}'+''.join(f'{c.get(k,float("nan")):10.2f}' for c in cols.values()))
 if __name__=='__main__':
-    if sys.argv[1:]: R=measure(real(sys.argv[1])); (HERE/'real.json').write_text(json.dumps({k:round(v,3) for k,v in R.items()},indent=0)+'\n'); print(json.dumps(R,indent=0))
-    else: R=json.loads((HERE/'real.json').read_text()); print(' '*78+'      real     pitch'); show(dict(real=R,pitch=pitch()))
+    folders=[a for a in sys.argv[1:] if a!='--save']
+    if '--save' in sys.argv: R=measure(real(folders[0])); (HERE/'real.json').write_text(json.dumps({k:round(v,3) for k,v in R.items()},indent=0)+'\n'); print(json.dumps(R,indent=0)); sys.exit()
+    R=json.loads((HERE/'real.json').read_text()); cols={'real':R}; guessed=False
+    for f in folders:
+        S=real(f); guessed|=any('seen0' in np.load(q) for q in Path(f).glob('*.npz')); each=[measure(S[i:i+2]) for i in range(0,len(S),2)]; cols.update({Path(f).name[:9]:measure(S),'lowest':{k:min(e.get(k,np.inf) for e in each) for k in R},'highest':{k:max(e.get(k,-np.inf) for e in each) for k in R}})
+    if not folders: cols['pitch']=pitch()
+    print(' '*78+''.join(f'{c:>10}' for c in cols)); show(cols,guessed)
+    if guessed: print('~ rests partly on estimated positions: weak evidence (README.md, The real matches)')

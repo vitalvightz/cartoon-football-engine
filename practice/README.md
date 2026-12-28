@@ -21,6 +21,7 @@ python3 -m unittest practice.test_practice      # seconds
 python3 -m practice.bodies                      # do the circles run like real players? `detailed` adds the game's body
 python3 -m practice.compare c0cf981 .           # is this brain nearer to real football than that one? --all and --cost too
 python3 -m practice.real                        # the pitch beside seven real matches: about a minute
+python3 -m practice.real FOLDER                 # other real matches beside those seven, with the lowest and highest match
 python3 -m practice.replay FOLDER               # real passes and real attacks played back on our pitch: under two minutes
 ```
 
@@ -36,6 +37,7 @@ then open the page. Tap a player to see what he chose, what else he weighed and 
 | `world.cpp`, `body.cpp` | The simple pitch: legs, ball, touches, tackles, rules |
 | `lab.py` | Builds it, puts the game's own clubs on it, measures, makes the pages (`watch.html`) |
 | `real.py`, `real.json` | The same questions asked of real matches and of the pitch. Bassek and others 2025, doi 10.1038/s41597-025-04505-y, CC BY 4.0. Only the averages are kept here |
+| `matches.json` | Which of the newer real matches are for learning, which are kept unseen, and every time those were opened |
 | `replay.py` | One thing at a time: real passes struck again on our pitch (do they come off, what did he expect?), and real attackers with the real ball against our defenders |
 | `compare.py` | Any two versions of the brain, by commit, on the same seeds beside real football; and what they cost |
 | `play.py` | Runs the sandbox here, or builds it as one file (`build`). Permanent changes: managers in `PLANS` (`lab.py`), the brain's weights in `mind/mind.hpp`. The C++ rebuilds itself |
@@ -62,8 +64,48 @@ How hard he starts, stops and turns is set against real players instead (P1 to P
 
 ## The real matches
 
-`real.json` holds averages only. The matches themselves (2.6 GB, free from figshare, doi 10.6084/m9.figshare.28196177) are not in the repo. `convert.py RAW OUT` makes the small files (24 MB) that
-`real.py OUT` reads. The scripts that fitted single numbers were one-off work and would have to be written again.
+None of the matches are in the repo, only averages (`real.json`) and the list (`matches.json`).
+
+| Set | What | Use |
+|---|---|---|
+| The seven | Bundesliga 1 and 2, 2022/23, filmed by fixed cameras. 2.6 GB, figshare, doi 10.6084/m9.figshare.28196177, CC BY 4.0 | As before: every check so far. The brain was tuned beside all seven, so they can't show whether it only fits them |
+| `learn` | 7 A-League matches 2024/25, 6 clubs | Look, tune, try things out |
+| `reserved` | 9 A-League matches, 7 other clubs | **Kept unseen**: only the last check of a finished step |
+| `spare` | 4 matches between those two groups of clubs | Untouched, for when `reserved` is used up |
+
+The A-League matches are [SkillCorner open data](https://github.com/SkillCorner/opendata) (MIT licence, credit SkillCorner). The sets were fixed before anything was measured.
+
+```
+python3 -I practice/convert.py RAW OUT                      # the seven, after downloading them: 24 MB
+python3 -I practice/convert.py skillcorner OUT              # downloads the 20 itself (1.8 GB, keeps 57 MB), a minute or two
+python3 -m practice.real OUT/learn                          # or practice.replay OUT/learn
+REAL_OPEN="step 3, commit abc1234" python3 -m practice.real OUT/reserved
+```
+
+**The rule for `reserved`.** Only for meaningful checkpoints, never for routine development: open it once a step is finished on the other matches, on the code that would be merged, with what you expect written down first. The lock writes each opening into `matches.json`; commit that.
+Report what comes out, good or bad. If something is then changed because of it, those matches are no longer unseen: move them to `learn` and use `spare` next.
+
+**Estimated positions are not measurements.** The A-League matches are filmed from the television picture. A man off the screen gets a position SkillCorner worked out, not one anybody saw. `seen` in the files says which is which. On the 7 `learn` matches, in play:
+
+| Outfield players, by distance from the ball | Really tracked | Share of all positions |
+|---|---|---|
+| under 5 m | .96 | .08 |
+| 5 to 10 m | .94 | .11 |
+| 10 to 20 m | .87 | .28 |
+| 20 to 30 m | .63 | .25 |
+| 30 to 45 m | .36 | .23 |
+| over 45 m | .20 | .05 |
+
+All outfield players .67, keepers .19. So:
+
+- **Good evidence:** what happens within about 20 m of the ball.
+- **Weak evidence:** whole-team width and length, the back line, how a side slides, distance run, how far men run on, and counting men goal side. `practice.real` puts `~` before these when such matches are shown. They can raise a question, never settle one or decide whether a step passes. For those, the seven Bundesliga matches, with everyone tracked, count for more.
+- **Never fit how men move or where they stand on estimated positions:** that would copy SkillCorner's guess, not football. Use only men with `seen` true. `real.strays` doesn't look at `seen`, so don't use it on these matches.
+- Tracked isn't perfect either: SkillCorner puts its own naming of players at about 97% right and advises smoothing speeds. Replays have no positions and count as not in play, so be careful with counts by the hour too.
+
+On `learn`, a side without the ball is 30 m long, not 33, and there are 24 forward carries over 10 m, not 29. The league or the filming could cause either. One match can differ from the next by more than that, so look at the lowest and highest too.
+
+The scripts that fitted single numbers were one-off work and would have to be written again.
 
 ## Simplified, so don't judge it here
 
