@@ -833,7 +833,7 @@ Written on 28 December 2026, after looking at every second attack and at own mat
 |---|---|---|---|---|
 | L1 | Our second to last man, m from our goal, ball 20-35, 35-50, 50-70 m out | 20.2; 29.4; 38.9 | 20.1; 28.2; 37.5 | within 2 |
 | L2 | The line drops as the ball comes and steps up as it goes away, m in 1 s | -3.1; 1.2 | -2.9; .6 | same signs, within .8 |
-| L3 | One man over 3 m behind the next, playing everyone onside, share | .12 | .27 | .20 or less; expected to fail |
+| L3 | Our last man over 3 m behind the next, playing everyone onside, share | .12 | .27 | .20 or less; expected to fail |
 | L4 | With the ball 60-75, 75-90 m from our goal: men who stay with their two highest | 3.7; 3.8 | 3.8; 4.2 | within .8 |
 | L5 | After winning it 15-45 m from our goal: where the middle of our side is 0 to 5 s on, m | 37 to 42 | 36 to 40 | within 3 each time |
 | L6 | Losing it there: men behind the ball | 6 | 2 to 3 | 5 or more; expected to fail |
@@ -844,7 +844,7 @@ Written on 28 December 2026, after looking at every second attack and at own mat
 |---|---|---|---|
 | L1 second to last man, m | 19.2; 28.4; 39.3 | 19.7; 27.6; 37.7 | passes |
 | L2 drops; steps up, m in 1 s | -3.2; 1.0 | -2.9; .3 | passes, stepping up only just |
-| L3 one man hanging back | .16 | .26 | **fails** |
+| L3 last man hanging back | .16 | .26 | **fails** |
 | L4 men staying back | 3.7; 3.8 | 3.8; 4.2 | passes |
 | L5 our middle 0, 1, 2, 3, 5 s after winning it, m | 37.0; 36.4; 37.2; 38.5; 41.9 | 36.3; 34.2; 33.9; 35.7; 39.7 | **fails** by .3 at 2 s, passes at the others |
 | L6 men behind the ball when it is lost | 6.0 | 2.7 | **fails** |

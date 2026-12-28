@@ -175,7 +175,7 @@ def show_closing(folder):
         for n,f in (('nearest man, median m',lambda r: np.median(r[:,1])),('he is goal side',lambda r: r[:,2].mean()),('goes with him, share of his way',_goes_with)): v=[f(r) for r in B]; print(f'{f"attackers {lo}-{hi} m out: "+n:56}{v[0]:7.2f}{v[1]:7.2f}{v[2]:8.2f}{v[3]:7.2f}')
 def _line(q,us):
     """A row every .4 s: the ball's m from our goal and km/h away from it, where our last, second and fourth man are, and how far the second to last line moves in the next second."""
-    b=q[2]; x=np.sort(us[:,1:,0],1); return [(b[i,0],(b[i+1,0]-b[i-1,0])*HZ/2*3.6,*x[i,[0,1,3]],x[i+HZ,1]-x[i,1]) for i in range(8,min(len(us),len(b))-HZ-1,2) if q[3][i]>=0]
+    b=q[2]; x=np.sort(us[:,1:,0],1); return [(b[i,0],(b[i+1,0]-b[i-1,0])*HZ/2*3.6,*x[i,[0,1,3]],x[i+HZ,1]-x[i,1]) for i in range(8,min(len(us),len(b))-HZ,2) if q[3][i]>=0]
 def _lines(i,q): return _line(q,q[0]),_line(q,defend(q,7+i))
 def _back(P,B,has,live):
     """Rows for a side with the ball in their half: (the ball, our last man, our men no further up than 2 m beyond their second highest). And from winning it 15 to 45 m from our goal: (seconds on, the ball, our middle, men behind the ball), and from losing it there: men behind the ball."""

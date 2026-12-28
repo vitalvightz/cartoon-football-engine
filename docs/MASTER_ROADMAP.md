@@ -78,7 +78,7 @@ Status key: **Complete** = scoped implementation and evidence verified; **Partia
 | 4 | Attacking and defending | Partial; next |
 | 5 | Aerial football and set pieces | Partial; later |
 | 6 | Individual player capabilities / attribute calibration | Partial; integrate as needed in earlier phases |
-| 7 | Player and tactical intelligence | Partial; design/prototype first, full-engine integration later. A new [order of work](PLAYER_INTELLIGENCE_ORDER.md) is agreed; step 1 (test tools and legs) is done; step 2 (expecting) is approved; step 3 (choosing) is merged; step 4 merged in #89, and its missing pieces are being finished (short options merged in #90; marking built, not merged); D13 target remains unmet and deferred to Step 8/full-body tackling integration; no step 5 |
+| 7 | Player and tactical intelligence | Partial; design/prototype first, full-engine integration later. A new [order of work](PLAYER_INTELLIGENCE_ORDER.md) is agreed; step 1 (test tools and legs) is done; step 2 (expecting) is approved; step 3 (choosing) is merged; step 4 merged in #89, and its missing pieces are being finished (short options merged in #90; marking merged in #91; the back line and staying back checked); D13 target remains unmet and deferred to Step 8/full-body tackling integration; of step 5 only going forward after winning it deep is approved |
 | 8 | Human behaviour and match realism | Partial; later |
 | 9 | Full-match calibration and optimisation | Partial tooling; final validation |
 | 10 | Game presentation | Partial analytics; later |
