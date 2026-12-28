@@ -70,6 +70,35 @@ def measure(stretches):
     r=np.array(runs); per=60/minutes/2; R['forward carries over 10 m, a side an hour of play']=float((r[:,0]>10).sum()*per); R['forward carries over 25 m, a side an hour of play']=float((r[:,0]>25).sum()*per); R['seconds on the ball']=float(r[r[:,1]>0,1].mean())
     R['changes of side that last 2 s, an hour of play']=float(g['_turn'].sum()*60/minutes); return R
 
+def phases(stretches):
+    """Layer 2's pieces that need watching one at a time, 2.3 to 2.8. Returns {name: [every case]}. A case the whistle or the end cuts short is left out."""
+    R={}; add=lambda k,v: R.setdefault(k,[]).append(float(v)); S=lambda s: int(s*HZ)
+    for P,B,has,live in stretches:
+        live=live.astype(bool); n=len(has); cut=[0,*(np.where(has[1:]!=has[:-1])[0]+1),n]; spells=[(a,b,int(has[a])) for a,b in zip(cut,cut[1:]) if b-a>=S(1) and has[a] in (0,1)]      # a second at least, or it was only a touch
+        whole=lambda a,s: a+S(s)<n and live[a:a+S(s)+1].all()
+        for q,(a,b,s) in enumerate(spells):
+            Q,ball=mine(P,B,s); us,them=Q[:,0,1:],Q[:,1,1:]; x=ball[:,0]; gone=lambda i,T: b<=i+S(T)
+            for i in range(a,b-1):                          # 2.3: the first moment it is settled at the back, 2 s in
+                if i<a+S(2) or x[i]>=35: continue
+                if whole(i,10): pressed='with a man within 5 m' if np.nanmin(np.linalg.norm(them[i]-ball[i,:2],axis=-1))<5 else 'left alone'; add(f'2.3 at the back, {pressed}: over halfway in 10 s, share',(x[i:min(b,i+S(10))]>52.5).any()); add(f'2.3 at the back, {pressed}: lost in 10 s, share',gone(i,10))
+                break
+            for i in range(a+S(1),b,S(5)):                  # 2.4: every 5 s of having it in the middle third
+                if 35<=x[i]<70 and whole(i,5): add('2.4 middle third: into the last third in 5 s, share',(x[i:min(b,i+S(5))]>=70).any()); add('2.4 middle third: lost in 5 s, share',gone(i,5)); add('2.4 middle third: ball goes 25 m across in 5 s, share',np.ptp(ball[i:min(b,i+S(5)),1])>25)
+            for i in range(a,b):                            # 2.5: the first moment in the last third
+                if x[i]<75 or i<a+S(1): continue
+                if whole(i,8): box=(x>88.5)&(np.abs(ball[:,1]-34)<20.2); add('2.5 last third: into the box in 8 s, share',box[i:min(b,i+S(8))].any()); add('2.5 last third: still have it 8 s on, share',not gone(i,8)); add('2.5 last third: opponents behind the ball',np.nansum(them[i,:,0]>x[i]))
+                break
+            if q==0: continue
+            a0,b0,s0=spells[q-1]
+            if s0==s or a-b0>S(1) or b0-a0<S(3): continue   # won off a side that had had it for 3 s
+            if whole(a,5):                                  # 2.7, seen by the side that lost it. 2.8, by the side that won it
+                where='in their half' if x[a]<52.5 else 'in our half'; add(f'2.7 lost it {where}: have it back in 5 s, share',gone(a,5))
+                near=np.argsort(np.linalg.norm(them[a]-ball[a,:2],axis=-1))[:3]; add('2.7 the three nearest: nearer the ball after 2 s, m',np.nanmean(np.linalg.norm(them[a,near]-ball[a,:2],axis=-1)-np.linalg.norm(them[a+S(2),near]-ball[a+S(2),:2],axis=-1)))
+                far=np.argsort(np.linalg.norm(them[a]-ball[a,:2],axis=-1))[3:10]; add('2.7 the other seven: run back in 4 s, m',np.nanmean(them[a+S(4),far,0]-them[a,far,0]))
+            if whole(a,10) and x[a]<70:
+                behind=np.nansum(them[a,:,0]>x[a]); kind='few (5 or less)' if behind<=5 else 'many (6 or more)'; end=min(b,a+S(10)); add(f'2.8 won it with {kind} behind the ball: last 35 m in 10 s, share',(x[a:end]>=70).any()); add('2.8 won it: few men behind the ball, share',behind<=5); add('2.8 won it: ball is further up after 5 s if we still have it, m',x[a+S(5)]-x[a] if not gone(a,5) else np.nan); add('2.8 won it: still have it after 5 s, share',not gone(a,5))
+    return R
+
 def real(folder):
     out=[]
     for f in sorted(Path(folder).glob('*.npz')):

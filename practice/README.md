@@ -19,7 +19,9 @@ python3 -m practice.experiments                 # every layer 2 experiment: some
 python3 -m practice.experiments shape runs      # just these
 python3 -m unittest practice.test_practice      # seconds
 python3 -m practice.bodies                      # do the circles run like real players? `detailed` adds the game's body
+python3 -m practice.compare c0cf981 .           # is this brain nearer to real football than that one? --all and --cost too
 python3 -m practice.real                        # the pitch beside seven real matches: about a minute
+python3 -m practice.replay FOLDER               # real passes and real attacks played back on our pitch: under two minutes
 ```
 
 To watch a run: `lab.page('out.html',[('Title','What to look for',lab.names(),lab.names(),lab.play(lab.side(),lab.side(plan='counter'),60,seed=1))])`,
@@ -34,6 +36,8 @@ then open the page. Tap a player to see what he chose, what else he weighed and 
 | `world.cpp`, `body.cpp` | The simple pitch: legs, ball, touches, tackles, rules |
 | `lab.py` | Builds it, puts the game's own clubs on it, measures, makes the pages (`watch.html`) |
 | `real.py`, `real.json` | The same questions asked of real matches and of the pitch. Bassek and others 2025, doi 10.1038/s41597-025-04505-y, CC BY 4.0. Only the averages are kept here |
+| `replay.py` | One thing at a time: real passes struck again on our pitch (do they come off, what did he expect?), and real attackers with the real ball against our defenders |
+| `compare.py` | Any two versions of the brain, by commit, on the same seeds beside real football; and what they cost |
 | `play.py` | Runs the sandbox here, or builds it as one file (`build`). Permanent changes: managers in `PLANS` (`lab.py`), the brain's weights in `mind/mind.hpp`. The C++ rebuilds itself |
 | `experiments.py` | What each experiment expects, and running it |
 
@@ -52,13 +56,14 @@ needs its own `look.cpp` and its own way of carrying an `Option` out, not a seco
 
 ## The same as the game
 
-Clubs, ratings, formations and positions; how attributes become pace, acceleration, turning and tiredness; running, braking and turning
+Clubs, ratings, formations and positions; how pace, turning the body and tiredness come from ratings; the law of running, braking and turning
 (`movement/stepping.py`); the ball in the air and on the grass; how far passes and shots stray. The tests run the legs and ball beside the game's.
+How hard he starts, stops and turns is set against real players instead (P1 to P6 in `docs/TESTING_STANDARD.md`). Every difference is listed in `docs/PRACTICE_VS_ENGINE.md`.
 
 ## The real matches
 
-`real.json` holds averages only. The matches themselves (2.6 GB, free from figshare, doi 10.6084/m9.figshare.28196177) are not in the repo, and neither are the script that
-turned them into the small files `real.py FOLDER` reads nor the ones that fitted the numbers. Those were one-off work and would have to be written again.
+`real.json` holds averages only. The matches themselves (2.6 GB, free from figshare, doi 10.6084/m9.figshare.28196177) are not in the repo. `convert.py RAW OUT` makes the small files (24 MB) that
+`real.py OUT` reads. The scripts that fitted single numbers were one-off work and would have to be written again.
 
 ## Simplified, so don't judge it here
 

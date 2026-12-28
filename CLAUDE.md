@@ -4,6 +4,8 @@ A football simulation that will become a game. The goal is realistic football, n
 
 ## How to work
 
+- Use [docs/MASTER_ROADMAP.md](docs/MASTER_ROADMAP.md) for shared sequencing and persistent status; read its current snapshot and relevant phase when starting roadmap work, then follow its maintenance rules after material changes.
+
 - Before a change, say what "done" looks like from a TV broadcast camera.
 - One behaviour per branch. Independent systems may be developed in parallel; merge work before building on it.
 - Hard biomechanics may take several attempts; learn from each and don't repeat a failed one. After about 40 minutes on one problem, say what was tried, what is left and whether it is worth it.
@@ -31,6 +33,7 @@ A football simulation that will become a game. The goal is realistic football, n
 
 ## Testing and calibration
 
+- Prefer existing native C++ test harnesses for large physics sweeps and calibration; retain Python integration and regression tests.
 - Run only the tests that cover the change: `python3 -m unittest tests.test_keeper`. Slow ones only before merging. Never run `tools/batch4b/bench30.py`.
 - For a change that should alter nothing, run `tools/checks/same.py record FILE` before and `compare FILE` after.
 - Don't let failing tests become normal: fix them or write down why each is acceptable.
@@ -46,7 +49,8 @@ A football simulation that will become a game. The goal is realistic football, n
 
 - Validate physical changes numerically and visually, in slow motion and from several angles where needed. Investigate unrealistic movement even when tests pass, and watch a whole passage of play regularly.
 - When building a movement, find a handful of online reference illustrations and compare them with the engine's drawings.
-- Use the existing tool; don't build another. Render only the scenes the change touches.
+- Use the shared Football Physics Sandbox (`tools/viz/lab.py` for CLI/agents, `tools/viz/sandbox.py` for visual review) as the preferred environment for physical experiments and validation; see [docs/SANDBOX_GUIDE.md](docs/SANDBOX_GUIDE.md). Discover existing presets/keys first, baseline with `--out`, isolate variables with `ab`, batch locally with `sweep`, and prefer compact JSON summaries over images/videos/raw telemetry unless needed. Extend the sandbox rather than writing duplicate test scripts; distinguish observations, hypotheses and validated conclusions.
+- Use the existing drawing tool when visualising a scene; don't build another. Render only the scenes the change touches.
 
 ```
 python3 tools/viz/draw.py strip|hands|feet SCENE OUT.png [step_s] [frames] [offset_s]  # small step = slow motion
@@ -59,7 +63,7 @@ Scenes are the `SCN` entries in `tools/viz/scenes.py` (`lone*` = one player: use
 
 ## Research and tools
 
-- Reuse research already in `docs/` before searching again.
+- Use [docs/RESEARCH_INDEX.md](docs/RESEARCH_INDEX.md) to find existing research, benchmarks and known conflicts before searching again.
 - OpenAlex and PubMed first, then Consensus and Deep Research; Asta (`.mcp.json`) is a backup. OpenAlex: `https://api.openalex.org/works?search=...`, no key in the URL.
 - Prefer peer-reviewed work, check numbers against the original study and the population against the player rating, and keep evidence separate from estimates.
 - Use plugins (Superpowers, Code Simplifier, GitHub or Git CLI, Skill Creator, Design) only where the task needs them.

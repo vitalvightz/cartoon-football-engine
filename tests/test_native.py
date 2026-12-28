@@ -47,6 +47,17 @@ class BuildTests(unittest.TestCase):
 
 class StrideTests(unittest.TestCase):
     """Rounding decides nothing, and nothing is worked out twice."""
+    def test_a_torque_limited_leg_can_resist_more_when_braking(self):
+        """Software behaviour: eccentric capacity applies when force opposes motion."""
+        position = (20., 34.)
+        gait = steady_gait(position, (7., 0.), 0., 1.8, 0., 0.)
+        # Keep the contact geometry and force direction fixed. The force is
+        # along -x, so reversing the body velocity changes braking to propulsion.
+        def allowed(speed):
+            return leg_gives(gait, 'left', (1., 0.), 2.5, .9, .4, position, (speed, 0.), 0., 1.8, 1.)
+
+        self.assertGreater(allowed(7.), allowed(-7.))
+
     def test_rounding_neither_slows_a_body_nor_strengthens_its_leg(self):
         # (Its hips a little low, a body that can keep its speed was once told to run that speed less one last digit, and slowed for it.)
         for tenths in range(20,90):
@@ -76,6 +87,21 @@ class PlayerTests(unittest.TestCase):
         falls=runs.advance(0.,1/240,top=8.,accel=4.,brake=6.,side_speed=4.,back_speed=3.)._fall((1.,0.),1/240)
         for player in (stands,runs,falls,replace(runs,jump=Jump(1.,3.,.2),pending=runs.active,hurt=('left_shin',.5,0.),swerve=(runs.active,1.))):
             self.assertEqual(len(player_row(player)),native.library().movement_size())
+
+    def test_batched_prediction_respects_airborne_gait_for_a_live_tick(self):
+        """Software behaviour: a batch uses the same physics as a single query."""
+        from tests.body_helpers import footballer
+
+        time = 0.
+        player = with_gait('k', PhysicalPlayer((10., 34., 6., 0.), 0., PlayerIntent((100., 34.), 0., time, 0.)), time)
+        gait = steady_gait(player.position, player.state[2:], player.facing, player.height, 7/24, time, player.gait.style)
+        self.assertEqual(gait.rise[2], 0.)
+        player = replace(player, gait=gait)
+        times = (1/480, 1/240, .05)
+        limits = footballer(65)
+        expected = [player.advance(time, t, **limits).state for t in times]
+        self.assertEqual(expected[1][2:], player.state[2:])
+        self.assertEqual([p.state for p in player.advance_many(time, times, **limits)], expected)
 
     def test_what_is_no_number_is_refused(self):
         player=with_gait('a',PhysicalPlayer((20.,34.,5.,0.),0.,PlayerIntent((60.,34.),0.,0.,0.)),0.)

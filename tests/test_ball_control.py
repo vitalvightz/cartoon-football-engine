@@ -512,6 +512,114 @@ class MovingPassDecisionTests(unittest.TestCase):
         self.assertEqual(clear,['right'])
         self.assertEqual(players['k'].position,(50.,34.))
 
+    def test_strike_physical_pass_uses_physical_state_and_preserves_origin(self):
+        import random
+        from dataclasses import replace
+        from types import SimpleNamespace
+        import ball as ball_logic
+        from match.build_up import BuildUp
+        from match.passes import Passes
+
+        def make_match(receiver_player, kind='short', origin=(50.,34.,0.85), defenders=None, shot_power=75):
+            kicker=self.player(50,34)
+            states={'k':kicker,'r':receiver_player}
+            def_keys=[]
+            if defenders:
+                states.update(defenders)
+                def_keys=list(defenders)
+            dummy=SimpleNamespace()
+            dummy.attacking=0; dummy.defending=1; dummy.minute=1; dummy.clock=10.0
+            dummy.line=[['k','r'],def_keys]
+            dummy.attack=SimpleNamespace(defenders=def_keys,restarted_by=None)
+            dummy.ball_state=ball_logic.BallState(origin,(0.,0.,0.),ticks=3,tick_fraction=.4)
+            dummy.physical_states=states
+            dummy.limits=dict(self.limits)
+            dummy.holder='k'; dummy.next_restart=None
+            dummy.shadow=SimpleNamespace(time=10.0)
+            dummy.movement_positions=[{'k':('CM',0.,.5),'r':('ST',.8,.9)},{}]
+            dummy.dice=SimpleNamespace(pass_physics=random.Random(1),delivery_shadow=random.Random(1))
+            dummy.physical_mixed_actions=False
+            dummy.physical_pass_limit=None
+            dummy.eff=lambda k,a: shot_power if a=='shot_power' else 75
+            dummy.role=lambda k: 'ST' if k=='r' else 'CB' if k in def_keys else 'CM'
+            dummy.advance_shadow=lambda now,observe=False: None
+            dummy.commit_physical_frame=lambda frame: setattr(dummy,'holder',frame.holder)
+            dummy.intervention=lambda *a,**kw: None
+            dummy.physical_path=lambda *a,**kw: None
+            dummy.position=lambda k,t,p: dummy.movement_positions[t][k]
+            dummy.attack_width=lambda k,t: dummy.movement_positions[t][k][1]
+            dummy.defensive_depth=lambda k,t: 0.2
+            dummy.defensive_width=lambda k,t: 0.0
+            dummy.pass_geometry=lambda rec: Passes.pass_geometry(dummy,rec)
+            dummy._pass_pos=lambda k,t,p: Passes._pass_pos(dummy,k,t,p)
+            dummy.short_launch=lambda *a: Passes.short_launch(dummy,*a)
+            captured={}
+            def fake_shadow(initial,kicker_key,team,receiver_key,authority=False,direct_goal=True):
+                captured['initial']=initial
+                captured['receiver']=receiver_key
+                return SimpleNamespace(holder=receiver_key,restart=None,ball=initial),dict(
+                    terminal=None,classification=None,outcomes={'mid_mass':dict(terminal=None)})
+            def fake_record(*args,**kwargs):
+                captured['intended']=kwargs.get('intended')
+                return {}
+            dummy.shadow_execution=fake_shadow
+            dummy.record_pass=fake_record
+            chain=SimpleNamespace(from_throw_in=False,carrier='k',receiver='r',kind=kind,recorded_kind=kind,
+                pressure=0.1,pass_origin=list(origin[:2]),depth=0.9,step=0,complete=False)
+            BuildUp.strike_physical_pass(dummy,chain)
+            return captured
+
+        # Stationary receiver: ignores stale legacy coordinate at (94.5, 61.2), preserves 3D origin & resets launch ticks.
+        still=self.player(62,34).target((62.,34.),0.,10.)
+        still=replace(still,state=(62.,34.,0.,0.),active=still.active,pending=None)
+        res_still=make_match(still,origin=(50.,34.,0.85))
+        self.assertEqual(res_still['initial'].position,(50.,34.,0.85))
+        self.assertEqual(res_still['initial'].ticks,0)
+        self.assertEqual(res_still['initial'].tick_fraction,1.)
+        self.assertLess(math.dist(res_still['intended'],still.position),1.0)
+
+        # Moving receiver / through ball: targets ahead along reachable motion, not current position.
+        runner=replace(self.player(62,34),state=(62.,34.,6.,0.)).target((90.,34.),0.,10.)
+        res_move=make_match(runner,kind='through_ball',origin=(50.,34.,BALL_RADIUS))
+        self.assertGreater(res_move['intended'][0],runner.position[0]+2.0)
+        self.assertGreater(res_move['intended'][0],res_still['intended'][0])
+
+        # Different physical capabilities: faster player receives a further lead target than slower player.
+        slow=replace(runner,capacity={**self.limits,'top':5.5,'accel':2.5,'brake':4.0})
+        fast=replace(runner,capacity={**self.limits,'top':9.5,'accel':5.5,'brake':6.5})
+        res_slow=make_match(slow,kind='through_ball',origin=(50.,34.,BALL_RADIUS))
+        res_fast=make_match(fast,kind='through_ball',origin=(50.,34.,BALL_RADIUS))
+        self.assertGreater(res_fast['intended'][0],res_slow['intended'][0])
+
+        # Chipped pass refines target ahead along running receiver and respects shot_power speed cap.
+        far_runner=replace(self.player(80,34),state=(80.,34.,6.,0.)).target((102.,34.),0.,10.)
+        res_chip=make_match(far_runner,kind='chipped',origin=(25.,34.,BALL_RADIUS),shot_power=50)
+        self.assertGreater(res_chip['intended'][0],far_runner.position[0]+2.0)
+        self.assertLessEqual(math.hypot(*res_chip['initial'].velocity),ball_logic.striking_speed(50)+1e-6)
+
+    def test_pass_intelligence_uses_physical_positions_over_legacy(self):
+        import ball as ball_logic
+        from types import SimpleNamespace
+        from match.passes import Passes
+        dummy=SimpleNamespace(
+            attacking=0,defending=1,
+            ball_state=ball_logic.BallState((50.,34.,BALL_RADIUS)),
+            line=[['k','near','far'],['d']],
+            physical_states={'k':self.player(50,34),'near':self.player(58,34),'far':self.player(90,60),'d':self.player(54,34)},
+            movement_positions=[{'k':('CM',0.,.48),'near':('CM',0.8,.95),'far':('ST',0.,.55)},{'d':('CB',0.,.9)}],
+            phase_assignments=[{'attack':{}},{'defend':{}}],
+            eff=lambda k,a:75,
+            role=lambda k:'CB' if k=='d' else 'CM',
+            position=lambda k,t,p:dummy.movement_positions[t][k],
+        )
+        dummy._pass_pos=lambda k,t,p:Passes._pass_pos(dummy,k,t,p)
+        dist_near,adv_near,obs_near=Passes.pass_geometry(dummy,'near')
+        dist_far,_,_=Passes.pass_geometry(dummy,'far')
+        self.assertAlmostEqual(dist_near,8.0,delta=1e-6)
+        self.assertAlmostEqual(adv_near,8.0,delta=1e-6)
+        self.assertGreater(obs_near,0.5)
+        self.assertGreater(dist_far,40.0)
+
 
 class ReceptionPressureRegressionTests(unittest.TestCase):
     def test_grazing_contact_is_not_repeated_each_tick(self):

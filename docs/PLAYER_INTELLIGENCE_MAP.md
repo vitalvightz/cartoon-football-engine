@@ -1,6 +1,9 @@
 # Player intelligence: the map
 
-The full list of what has to be designed, biggest to smallest. We finish one layer completely, tick it, then start the next.
+The full list of what has to be designed, biggest to smallest.
+
+> **The order of work changed on 28 December 2026, agreed by the user:** nine steps across the layers, `PLAYER_INTELLIGENCE_ORDER.md`. It also says how well each of the 67 pieces works. The layers and pieces here stay as they are.
+
 If a later layer shows an earlier one is wrong, it is unticked and fixed. No change to the game's engine happens here.
 
 **A tick means the design is agreed.** It doesn't mean it works yet. `practice/` tries the thinking out with simple bodies, and only the full engine can prove it.
@@ -70,6 +73,19 @@ What do all eleven do together?
 - [x] 2.7 Just lost it: win it straight back or run back (notes)
 - [x] 2.8 Just won it: counter-attack or keep it
 
+**How far each has got** (28 December 2026, tenth version, practice pitch; evidence in `PLAYER_INTELLIGENCE_2_TEAM.md`):
+
+| | Works | What is missing |
+|---|---|---|
+| 2.1 Shape | partly | Not wide enough with the ball: 41 m, real 46 |
+| 2.2 Moving together | partly | Slides, steady, covers a gap, and men get back. Still 4.6 goal side, real 5.5, because the ball is lost too near home. Runs back too eagerly |
+| 2.3 Starting an attack | partly | Gets over halfway too seldom; passes cut out close to the passer |
+| 2.4 Moving it up | partly | Rarely switches sides |
+| 2.5 Breaking them down | partly | Gets into the box as often as real sides, against 3 defenders where they have 4 |
+| 2.6 High, middle, deep | partly | The line moves with the dial, but less than it should |
+| 2.7 Just lost it | partly | Wins it back as often as real sides; the rest run about too much |
+| 2.8 Just won it | partly | Wins it with few men behind it too often; breaks too seldom when it has many |
+
 ## 3. Small groups
 Who works with whom?
 - [ ] 3.1 One presses, others cover (notes; start from "What a defender has to see the point of" in 2.2)
@@ -112,7 +128,7 @@ What do I actually know?
 ## 7. Expecting
 What happens next?
 - [ ] 7.1 Where the ball is going (notes)
-- [ ] 7.2 Where players are running (notes)
+- [ ] 7.2 Where players are running (notes). A small part was needed early for layer 2: beaten men run back, and being near a pass isn't cutting it out
 - [ ] 7.3 Who gets there first (notes)
 - [ ] 7.4 Reading a pass, shot or feint before it happens (notes)
 
@@ -128,7 +144,7 @@ What is my best option?
 
 ## 9. Doing
 How does the choice become a real movement?
-- [ ] 9.1 What the mind asks the detailed body for
+- [ ] 9.1 What the mind asks the detailed body for (on the practice pitch the legs now answer like real ones: starting, stopping and turning, P1 to P6 in `TESTING_STANDARD.md`)
 - [ ] 9.2 Timing: a run, a jump, a tackle
 - [ ] 9.3 Correcting on the way (notes)
 - [ ] 9.4 When it goes wrong: a slip, a push, a bad touch
@@ -137,6 +153,7 @@ How does the choice become a real movement?
 
 ## 10. What makes players different
 Why would two players do different things here?
+<!-- Today's ratings, what each does and what is wrong with it: ATTRIBUTE_AUDIT.md -->
 - [ ] 10.1 Which rating does what, counted once each (notes)
 - [ ] 10.2 Habits and traits
 - [ ] 10.3 Pressure and tiredness (notes)
@@ -145,7 +162,7 @@ Why would two players do different things here?
 
 ## 11. Proving it looks real
 How do we know it worked?
-- [ ] 11.1 Short situations to watch (notes)
+- [ ] 11.1 Short situations to watch (works: small scenes, and real passes and attacks played back, `practice/replay.py`)
 - [ ] 11.2 Numbers from real football to compare with
 - [ ] 11.3 Checks that nobody knows what he hasn't seen (notes)
 - [ ] 11.4 Watching full matches

@@ -41,9 +41,9 @@ double leg_gives(const Moment &m, Side side, V2 way, double load, double grip, d
     const V3 hip = m.hip(side, drop);
     const Limb leg = solve_leg(hip, gait_foot(m, side, NONE, drop).at, ANKLE*m.height+BOOT_SOLE, THIGH*m.height, SHIN*m.height, m.forward, side, m.forward, m.pelvis.y);
     const double along = dot(way, m.forward), across = dot(way, m.left);
-    // Slowing the body, its muscles are stretched as they pull. (Pushing square across its way does not slow it: rounding is not to
-    // decide that.)
-    const double holds = strength*(dot(way, m.velocity) < -1e-9*m.speed ? STRETCHED : 1.)/GRAVITY;
+    // The ground pushes opposite to way. Apply the eccentric allowance when that force opposes motion.
+    // A perpendicular push does not brake, even when the dot product rounds away from zero.
+    const double holds = strength*(dot(way, m.velocity) > 1e-9*m.speed ? STRETCHED : 1.)/GRAVITY;
     // Of each joint: how far short of the centre of mass it is, its height, and the turning it takes per metre.
     const V3 joints[3] = {hip, leg.joint, leg.end};
     double beside[3], turning[3];
@@ -242,8 +242,9 @@ struct Tick {
                 const double late = phase+rate*dt/2-foot.land;
                 now.lift += late; now.land += late;
             } else {
-                // It met the turf when its phase came round, part way through the tick.
-                const double late = (phase-foot.land)/rate;
+                // It met the turf when its phase came round, part way through the tick. A jump's stride stops at its landing beat to
+                // wait for the turf: then nothing says when it met it, and it has as the tick ends.
+                const double late = rate ? (phase-foot.land)/rate : 0.;
                 now = grounded(touchdown(m.to(at-late*velocity), side, end-late, 0), facing+turn_ahead(gait, side, facing));
                 now.landed = end-late;
             }

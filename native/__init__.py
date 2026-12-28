@@ -54,8 +54,11 @@ Folders and files are named like the Python that calls them. The native
 physical constants are in constants.hpp."""
 import ctypes
 import functools
+import importlib.util
 import os
 import platform
+import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -67,25 +70,40 @@ HERE=Path(__file__).parent
 FLAGS=('-std=c++17','-O3','-flto=auto','-fPIC','-fno-math-errno','-fno-trapping-math','-Wall','-Wextra','-Werror')
 
 
+def _compiler():
+    cxx=os.environ.get('CXX')
+    if cxx: return [cxx] if Path(cxx).exists() else shlex.split(cxx,posix=sys.platform!='win32')
+    for candidate in ('c++','g++','clang++'):
+        if shutil.which(candidate): return [candidate]
+    if importlib.util.find_spec('ziglang') is not None: return [sys.executable,'-m','ziglang','c++']
+    return ['c++']
+
+
 def build(here=HERE):
     """The library's path, compiling it unless this very source has been before."""
-    command=[os.environ.get('CXX','c++'),*FLAGS]
+    win=sys.platform=='win32'
+    compiler=_compiler()
+    using_zig='ziglang' in compiler
+    flags=[f for f in FLAGS if not (win and f=='-fPIC') and not (using_zig and f=='-flto=auto')]+(['-Wno-braced-scalar-init'] if using_zig else [])
+    command=[*compiler,*flags]
     if os.environ.get('NATIVE_CHECKS'): command+=['-g','-fno-lto','-fsanitize=address,undefined']
     sources=sorted(path for path in here.rglob('*.[ch]pp') if '__pycache__' not in path.relative_to(here).parts)
+    ext='.dll' if win else '.so'
     text=repr(command)+''.join(f'{path.relative_to(here)}\n{path.read_text()}' for path in sources)
-    built=here/'__pycache__'/f'engine-{zlib.crc32(text.encode()):08x}-{sys.platform}-{platform.machine()}.so'
+    built=here/'__pycache__'/f'engine-{zlib.crc32(text.encode()):08x}-{sys.platform}-{platform.machine()}{ext}'
     if not built.exists():
         built.parent.mkdir(exist_ok=True)
         # Made to one side and moved into place whole: another process may be building it too.
         with tempfile.TemporaryDirectory(dir=built.parent) as made:
             run=lambda *rest: subprocess.run([*command,*rest],check=True,capture_output=True,text=True)
             compiled=lambda n,path: run('-c',f'-I{here}','-o',f'{made}/{n}.o',str(path)) and f'{made}/{n}.o'
+            link_flags=['-shared',*(['-Wl,--export-all-symbols'] if win else []),'-o',f'{made}/engine{ext}']
             try:
                 with ThreadPoolExecutor(os.cpu_count()) as pool: parts=list(pool.map(compiled,*zip(*enumerate(path for path in sources if path.suffix=='.cpp'))))
-                run('-shared','-o',f'{made}/engine.so',*parts)
+                run(*link_flags,*parts)
             except OSError as error: raise RuntimeError(f'The engine needs a C++ compiler ({command[0]} not found). On Ubuntu: sudo apt install g++') from error
             except subprocess.CalledProcessError as error: raise RuntimeError(f'The C++ did not compile:\n{error.stderr}') from error
-            os.replace(f'{made}/engine.so',built)
+            os.replace(f'{made}/engine{ext}',built)
     return built
 
 

@@ -334,7 +334,8 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         import attributes, pathlib, players
         P=players.new()['players']; listed=[a for group in attributes.GROUPS.values() for a in group]+list(attributes.TOTALS)
         self.assertEqual(len(listed),len(set(listed)))
-        about={'ovr','fitness','form','ban','injury','yellows','goals','assists','apps','rating_sum','rated_apps'}
+        # mass is body mass in kg, not a 1-99 rating.
+        about={'ovr','fitness','form','ban','injury','yellows','goals','assists','apps','rating_sum','rated_apps','mass'}
         for q in P.values(): self.assertEqual({a for a,v in q.items() if isinstance(v,(int,float))}-about,set(listed))
         for parts in (*attributes.HEADLINES.values(),*attributes.KEEPER_HEADLINES.values()):
             self.assertEqual(sum(parts.values()),100); self.assertLessEqual(set(parts),set(listed))
@@ -358,9 +359,12 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
     def test_striking_power_is_physical(self):
         import players
         P=players.new()['players']
-        for q in P.values():
-            # Driven by strength, pace and jump, not by overall or finishing ability.
-            self.assertLessEqual(abs(q['shot_power']-(.5*q['strength']+.3*q['pace']+.2*q['jumping_reach'])),17)
+        for k,q in P.items():
+            if 'shot_power' in players.PROFILES[k]:
+                self.assertEqual(q['shot_power'],players.PROFILES[k]['shot_power'])
+                continue
+            # Derived from strength, pace and aerial (the core jump base), not overall or finishing ability.
+            self.assertLessEqual(abs(q['shot_power']-(.5*q['strength']+.3*q['pace']+.2*q['aerial'])),17)
         weak=P['Omnitrix/Grey Matter']
         self.assertLess(weak['shot_power'],weak['ovr']-40)
 

@@ -5,9 +5,9 @@ from math import isfinite
 from stats.report_playerank import playerank_report
 
 
-def reference(reports):
+def reference(reports, model="V7c"):
     values = [row["contribution"] for report in reports
-              for player, row in playerank_report(report)["players"].items()
+              for player, row in playerank_report(report, model)["players"].items()
               if report["stats"][player].get("minutes", 0) >= 60
               and row["contribution"] is not None]
     if len(values) < 100:
@@ -18,10 +18,13 @@ def reference(reports):
     return low, high
 
 
-def ratings(report, baseline):
+def ratings(report, baseline, model="V7c"):
+    if model not in ("V7c", "V8"):
+        raise ValueError("Unknown rating model")
+    multiplier = 1.5 if model == "V8" else 2
     low, high = baseline
     if not (isfinite(low) and isfinite(high) and low < high):
         raise ValueError('Invalid V7c calibration baseline')
-    return {player: round(max(1, min(10, 6.5 + 2*(row["contribution"]-(low+high)/2)/(high-low))), 1)
+    return {player: round(max(1, min(10, 6.5 + multiplier*(row["contribution"]-(low+high)/2)/(high-low))), 1)
             if row["contribution"] is not None else None
-            for player, row in (report.get("playerank_v7c") or playerank_report(report))["players"].items()}
+            for player, row in (report.get("playerank_" + model.lower()) or playerank_report(report, model))["players"].items()}

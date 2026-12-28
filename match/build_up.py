@@ -1,6 +1,8 @@
 """Passing and carrying until a chance opens."""
 import ball as ball_logic
 import math
+import passing
+from dataclasses import replace
 from utils import clamp, mean
 from .state import Chain
 
@@ -35,7 +37,7 @@ class BuildUp:
         else:
             bx=self.ball_state.position[0]/105 if self.attacking==0 else 1-self.ball_state.position[0]/105
             by=(self.ball_state.position[1]-34)/34*(1 if self.attacking==0 else -1)
-            chain.carrier=min(self.line[self.attacking],key=lambda k:math.hypot(105*(self.position(k,self.attacking,"attack")[2]-bx),34*(self.attack_width(k,self.attacking)-by))/(.5+self.eff(k,"decision")/100))
+            chain.carrier=min(self.line[self.attacking],key=lambda k:(math.dist(self.physical_states[k].position,self.ball_state.position[:2]) if k in self.physical_states else math.hypot(105*(self.position(k,self.attacking,"attack")[2]-bx),34*(self.attack_width(k,self.attacking)-by)))/(.5+self.eff(k,"decision")/100))
         self.holder=chain.carrier
         chain.goal_kick=attack.goal_kick==self.attacking; chain.throw_in=attack.restarted_by=='throw_in'
         if chain.goal_kick:
@@ -47,6 +49,7 @@ class BuildUp:
             chain.step+=1
             self.advance_shadow(self.clock)
             self.clock+=self.dice.timing.uniform(2,6)*(1.15-.3*self.press[self.defending])
+            self.advance_shadow(self.clock,observe=False)
             chain.options=[k for k in attack.attackers if k!=chain.carrier]
             # Keep close support players spread across distinct passing angles.
             self.spread_support(chain)
@@ -207,17 +210,36 @@ class BuildUp:
     def strike_physical_pass(self,chain):
         """Launch an open-play pass and commit its actual contact outcome."""
         attack=self.attack
-        distance,_,_=self.pass_geometry(chain.receiver)
-        nearest=min((math.hypot(105*self.defensive_depth(d,self.defending)-(chain.pass_origin[0] if self.defending==0 else 105-chain.pass_origin[0]),34*self.defensive_width(d,self.defending)-(chain.pass_origin[1]-34)*(1 if self.defending==0 else -1)) for d in attack.defenders if d in self.line[self.defending] and self.role(d)!='GK'),default=5)
-        sign=1 if self.attacking==0 else -1
-        intended=(105*(chain.depth if self.attacking==0 else 1-chain.depth),34+sign*34*self.attack_width(chain.receiver,self.attacking))
+        self.advance_shadow(self.clock,observe=False)
+        origin=self.ball_state.position
+        surface=replace(ball_logic.DEFAULT_SURFACE,sliding=True)
+        receiver=self.physical_states[chain.receiver]
+        intended=passing.lead_target(origin,chain.receiver,receiver,self.clock,self.limits,surface,math.inf)
+        distance=math.dist(origin[:2],intended)
+        nearest=min((math.dist(self.physical_states[d].position,origin[:2]) for d in attack.defenders if d in self.physical_states and self.role(d)!='GK'),default=5.)
         if chain.kind in ('chipped','switch') or distance>30:
+            max_speed=ball_logic.striking_speed(self.eff(chain.carrier,'shot_power'))
+            if chain.kind in ('chipped','switch'):
+                for _ in range(3):
+                    dx,dy=intended[0]-origin[0],intended[1]-origin[1]
+                    distance=math.hypot(dx,dy)
+                    if distance<.486: break
+                    elevation=math.radians(25 if chain.kind=='switch' else 30)
+                    speed=min(max_speed,ball_logic.aim_speed(distance,math.atan2(dy,dx),elevation,ball_logic.delivery_height(chain.kind,distance,elevation),(0.,0.,0.),ball_logic.DEFAULT_ATMOSPHERE,None))
+                    horizontal=speed*math.cos(elevation)
+                    probe=ball_logic.BallState(origin,(horizontal*dx/distance,horizontal*dy/distance,speed*math.sin(elevation)))
+                    end,event=ball_logic.trace_pass(probe,(dx/distance,dy/distance),distance,surface)
+                    if not event or event['kind']!='target': break
+                    predicted=passing.on_pitch(receiver.advance(self.clock,self.clock+end.elapsed,**self.limits).position)
+                    if math.dist(predicted,intended)<.05: break
+                    intended=predicted
             skill=(self.eff(chain.carrier,'long_passing')+self.eff(chain.carrier,'technique'))/200
-            initial,_=ball_logic.launch_delivery(chain.pass_origin,intended,chain.kind,skill,chain.pressure,self.dice.delivery_shadow,self.attacking)
+            launch,_=ball_logic.launch_delivery(origin[:2],intended,chain.kind,skill,chain.pressure,self.dice.delivery_shadow,self.attacking,max_speed=max_speed)
+            initial=replace(self.ball_state,velocity=launch.velocity,spin=launch.spin,ticks=0,tick_fraction=1.)
         else:
-            direction=math.atan2(intended[1]-chain.pass_origin[1],intended[0]-chain.pass_origin[0])
+            direction=math.atan2(intended[1]-origin[1],intended[0]-origin[0])
             velocity,_,_,_=self.short_launch(chain.carrier,distance,direction,nearest)
-            initial=ball_logic.BallState((*chain.pass_origin,ball_logic.BALL_RADIUS),velocity)
+            initial=replace(self.ball_state,velocity=velocity,spin=(0.,0.,0.),ticks=0,tick_fraction=1.)
         direct_goal=not (chain.from_throw_in or attack.restarted_by=='indirect_free_kick' and chain.step==0)
         frame,diagnostic=self.shadow_execution(initial,chain.carrier,self.attacking,chain.receiver,direct_goal=direct_goal,authority=True)
         self.commit_physical_frame(frame)

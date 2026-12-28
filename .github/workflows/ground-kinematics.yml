@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'ball/**'
+      - 'native/**'
       - 'benchmarks/benchmark_ground_kinematics.py'
       - 'benchmarks/results/GROUND_PASS_KINEMATICS_2026-12-20.jsonl'
       - '.github/workflows/ground-kinematics.yml'

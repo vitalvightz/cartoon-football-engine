@@ -1,5 +1,7 @@
 # Testing and attribute calibration standard
 
+For research and benchmark navigation (including known conflicts), see [RESEARCH_INDEX.md](RESEARCH_INDEX.md). This standard remains binding.
+
 Applies to every new and existing test, implementation, debugging session and
 validation. This is the one shared reference; `CLAUDE.md` points here.
 
@@ -508,6 +510,35 @@ and 10 SD from the mean). Not matched: the game's ball flies in to arrive at the
 place and time, where the study's hung still; goal width is taken as 7.32 m, the paper
 gives only the distance from the post; body mass does not enter the dive.
 
+### The practice pitch's legs
+
+Fixed on 2026-12-28 **before** the change to the practice pitch was run. Not blind: the old legs had been measured, and the sources are those above. Run by
+`practice/bodies.py`; one rating for everything unless it says otherwise. The game's own movement is not judged here.
+
+| id | Source | Ratings | Expected | Accept | Why |
+|---|---|---|---|---|---|
+| P1 | B2 (Reinhardt) | 65 | 10 m 1.75 s, 20 m 3.03 s | as B2: 1.67-1.78, 2.93-3.06 (.005 s for reading a clock 240 times a second) | as B2 |
+| P2 | Students and recreational men [31] | 50 | 10 m 1.87 s ± .11 | 1.76-1.98 | one SD |
+| P3 | Difference between levels, 10 m: scale above (1.87 at 50, 1.63 at 90) | 50 and 90 | .24 s | .16-.32 | a third either way; 90 is provisional |
+| P4 | B3 (Lin), stopping after 15 m | 50 | 4.87 m/s² ± .70 | 4.63-5.57 | as B3 |
+| P5 | 505 turn: recreational men [31]; senior professionals [38] | 50; 65 | 2.54 ± .19 s; 2.31 ± .15 s | 2.35-2.73; 2.16-2.46 | one SD. How far short of the line his middle turns (.6 m) is an estimate |
+| P6 | Quick starters don't turn better (Loturco 2019); 505 differs between levels far more than 10 m does [33] | 65, one rating changed to 40 and to 95 | acceleration alone changes the 10 m, and stopping not at all; agility alone changes stopping and the 505, and the 10 m not at all | under 1% for "not at all" | software behaviour, not a benchmark: one job for each rating |
+
+**P6 was corrected after its first run.** It let both men brake after 15 m, where the quicker starter is already going faster, so it measured two things (6.5% apart). Both now brake from 6 m/s; the limit is unchanged, and the old legs still fail it.
+
+| id | Old legs | Now | Verdict |
+|---|---|---|---|
+| P1 | 1.73, 2.93 | 1.73, 2.93 | passes, fast side |
+| P2 | 1.92 | 1.84 | passes |
+| P3 | .36 | .23 | passes, failed before |
+| P4 | 3.95 | 4.83 | passes, failed before |
+| P5 | 2.75; 2.48 | 2.55; 2.44 | passes, failed before |
+| P6 | acceleration changed stopping by over a third | each has its own job | passes, failed before |
+
+Stopping at 90 comes to 6.5 m/s²; no study at that level was found, so it is provisional.
+
+Known beforehand and accepted: the first 5 m from a gate stays about .08 s slow at 65 (B1). A softer or harder start curve doesn't mend it without spoiling the time from first movement (3.42 s over 20 m), so the two studies can't both be met.
+
 ## Results (2026-12-23)
 
 "Match" is the movement matches use. "Connected" is the foot-driven body
@@ -532,14 +563,33 @@ their utmost"; Lin's table gives a mean of 4.87 ± 0.70 and a peak of 6.15. The
 old sprint test used its own copy of the rating mapping (not the game's) and an
 unsourced "elite" target.
 
+## Phase 1A rerun
+
+On the isolated `physics/phase-1a-locomotion` branch based on `0b99d7b`,
+B1 connected was 1.166 → 1.169 s (above 1.06); B2 connected was
+1.780 → 1.785 s at 10 m (above 1.78) and 2.977 → 2.982 s at
+20 m (passes). B3 connected was 4.136 → 4.612 m/s² for the existing
+test's single phase (below 4.63). These measurements use the existing
+configurations and acceptance ranges. See the [Phase 1A report](PHASE_1A_LOCOMOTION.md)
+for the current default-integrator results and separate controlled probes.
+
+### Traction and braking follow-up
+
+The original connected B3 fixture passes with the gait-blended swing clock
+(4.612 → 4.709 m/s²). The 4.63–5.57 m/s² range is unchanged. The sample
+across 24 phases and the separate pose-weighted shared-clock trial still
+include slow stops. See the [Phase 1A report](PHASE_1A_LOCOMOTION.md) for
+the phase spread and for results from the unchanged B1 and B2 fixtures.
+
 ## Open failures
 
 Kept as expected failures, so they stay visible and report when fixed. None is
 acceptable as a final state.
 
-- **Connected stopping (B3).** Better, not there: 3.69 m/s² for 50 and 4.74 for 90, nobody
-  fell in 16 stops. Legs now push as hard as their joints hold with the body tipped past
-  its feet as a runner's is. 35% of the stop is still spent off the turf.
+- **Connected stopping (B3).** The original isolated fixture passes. Across 24
+  initial phases, the mean is 4.585 m/s² and 13 meet the acceptance range.
+  The pose-weighted shared-clock trial reaches 4.449 m/s². See the
+  [Phase 1A follow-up](PHASE_1A_LOCOMOTION.md#traction-braking-and-energy-follow-up-from-57c8b20).
 - **Standing shove (B4).** 303 N against 291 at most. How far back the foot stands sets the
   push; strength hardly does.
 - **Five tests that pass on `Mainn` and fail with the new stopping, starting and shoving**

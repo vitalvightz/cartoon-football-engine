@@ -1,5 +1,7 @@
 # Football engine — architecture decision and recovery plan
 
+> Historical recovery plan: [MASTER_ROADMAP.md](MASTER_ROADMAP.md) now governs overall sequencing and current status. The original next-step instruction and baseline below are retained as historical context, not a competing current development order; the technical evidence, acceptance gates and user approval requirements still apply.
+
 Status: architecture proposal, pending approval before execution-code changes.
 Baseline: universal-ball-physics, 5e9affb770ee8b958cf196f391d02f1e7298288b (7e.4e).
 This document supersedes the incremental 7e migration sequence, not the evidence or invariant tests in PHYSICS_AUTHORITY_AUDIT.md. The real-world validation reference is PHYSICAL_PASS_TARGETS.md.

@@ -251,7 +251,11 @@ double running_force(const Moment &m, Rise rise, double when, double dt, double 
     const Side side = first >= second ? LEFT : RIGHT; const double remaining = std::max(first, second);
     const Foot &foot = gait.feet[side], &next = gait.feet[other(side)];
     const double elapsed = std::min((ahead+back)/speed, std::max(dt/2, given(foot.landed) ? when-foot.landed : (ahead+back)/speed-remaining));
-    double flight = next.planted() ? 0. : std::min(MAX_FLIGHT, std::max(0., (next.land-gait.phase)*period-remaining));
+    // Brake with the quicker swing clock in running; keep the walking transition smooth.
+    const double swing_time = (next.land-gait.phase)/m.rate(other(side));
+    const double nominal_time = (next.land-gait.phase)*period;
+    const double catch_up = m.slowing*smooth(m.time.running);
+    double flight = next.planted() ? 0. : std::min(MAX_FLIGHT, std::max(0., nominal_time+catch_up*(swing_time-nominal_time)-remaining));
     const double usual = (.5-duty)*period;
     // Braking it is off the turf only for as long as its next leg needs to come through.
     flight += m.slowing*(std::min(flight, (.5-duty)/m.rate())-flight);

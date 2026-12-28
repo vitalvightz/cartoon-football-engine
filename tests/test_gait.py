@@ -512,6 +512,53 @@ class CurveTests(unittest.TestCase):
         self.assertEqual(trunk_turn(Gait(0., Foot((0., 0.)), Foot((0., 0.)), (8., 0.), (.1, 0.))), 0.)
 
 
+class TractionTests(unittest.TestCase):
+    @staticmethod
+    def _runner():
+        from movement import PhysicalPlayer, PlayerIntent
+        from physics import with_gait
+
+        runner = PhysicalPlayer(
+            (10., 34., 7.05, 0.), 0., PlayerIntent((10.01, 34.), 0., 0., 0.),
+            height=1.95, mass=75., strength=40, balance=65, gait_style='long_strider',
+        )
+        return with_gait('k', runner, 0.), footballer(65, pace=40, acceleration=90)
+
+    def test_slip_path_history_does_not_change_the_current_force(self):
+        """Software behaviour: same contact position and motion give the same response."""
+        player, limits = self._runner()
+        for tick in range(330):
+            player = player.advance(tick/240, (tick+1)/240, **limits)
+        foot = player.gait.left
+        self.assertIsNotNone(foot.slip)
+        self.assertGreater(abs(foot.slip[1]), .1)
+        same_contact = replace(foot, slip=(*foot.slip[:3], 0.))
+        replay = replace(player, gait=replace(player.gait, left=same_contact))
+        actual = player.advance(330/240, 331/240, **limits)
+        counterfactual = replay.advance(330/240, 331/240, **limits)
+        self.assertEqual(actual.state, counterfactual.state)
+        self.assertEqual(actual.sway, counterfactual.sway)
+        self.assertEqual(actual.gait.lean_rate, counterfactual.gait.lean_rate)
+
+    def test_a_sliding_runner_can_recover_during_a_stop(self):
+        """Software behaviour: the actual displacement matters over a full braking sequence."""
+        from ball import BallState, BALL_RADIUS
+        from physics import advance_tick
+
+        player, limits = self._runner()
+        ball = BallState((80., 60., BALL_RADIUS))
+        deepest_slide = 0.
+        with patch('physics.settings.CONNECTED_LEG_GEOMETRY', True):
+            for _ in range(720):
+                ball, players, _ = advance_tick(ball, {'k': player}, limits=limits, body_contacts=True)
+                player = players['k']
+                self.assertIsNone(player.dive)
+                for foot in (player.gait.left, player.gait.right):
+                    if foot.slip:
+                        deepest_slide = max(deepest_slide, foot.slip[3])
+        self.assertGreater(deepest_slide, .15)
+
+
 class FootDrivenTests(unittest.TestCase):
     """Nothing but its feet moves a player, and it stands only over them."""
     LIMITS=dict(top=8.,accel=6.,brake=7.,turn_rate=math.radians(420),side_speed=4.,back_speed=5.)
@@ -537,7 +584,33 @@ class FootDrivenTests(unittest.TestCase):
                 # In the air it flies on; on the turf no push is over what grips there.
                 self.assertLessEqual(push,(load*a.trusts*9.81*1.05 if load>0 else 0.)+1e-6)
 
-    @unittest.expectedFailure   # see "Open failures" in docs/TESTING_STANDARD.md
+    def test_a_runner_coasts_ballistically_between_contacts(self):
+        """Universal: gravity conserves mechanical energy during free flight."""
+        from movement import GRAVITY
+
+        free_ticks = 0
+        for (_, before), (_, after) in zip(rows := self._run(seconds=3.), rows[1:]):
+            if any(foot.lift is None for player in (before, after) for foot in (player.gait.left, player.gait.right)):
+                continue
+            z0, v0, force0, _ = before.gait.rise
+            z1, v1, force1, _ = after.gait.rise
+            self.assertEqual((force0, force1), (0., 0.))
+            self.assertEqual(after.state[2:], before.state[2:])
+            self.assertAlmostEqual((v1-v0)*240, -GRAVITY, places=9)
+            self.assertAlmostEqual((v1*v1-v0*v0)/2+GRAVITY*(z1-z0), 0., places=12)
+            free_ticks += 1
+        self.assertGreater(free_ticks, 0)
+
+    def test_a_sliding_boot_grips_again_when_its_slide_stops(self):
+        """Software behaviour: a planted foot leaves the sliding state at rest."""
+        def slid(gait):
+            return replace(gait, left=replace(gait.left, slip=(0., .01, 0., 0.)))
+
+        rows = self._run(to=(30., 34.), gait=slid, seconds=1/240, turf=(0., 0.))
+        foot = rows[-1][1].gait.left
+        self.assertIsNone(foot.lift)
+        self.assertIsNone(foot.slip)
+
     def test_a_runner_stops_as_hard_as_footballers_do(self):
         # B3 of docs/TESTING_STANDARD.md (Lin et al. 2025).
         rows=self._run(7.05,then=(.01,0.),at=.1,seconds=3.4,limits=footballer(50),height=1.8,mass=71.28,strength=50,balance=50)
