@@ -203,10 +203,10 @@ void place_feet(const Posed &b, const Standing &s, double shift, V3 ankles[2], F
             // As it stands again its heels are up as far as its stance has them.
             double high = time < d.rising_at() ? std::max(stands, target.z) : stands;
             high += d.up(time, .5, 1)*(target.z-high);
-            // One the body has left out of its leg's reach comes along (as at the start of the fall, left_at).
+            // One the body has left out of its leg's reach comes along, as the stride lets go of the leg.
             const V2 root = p.at-(sign(side)*HIP_JOINT*h)*b.right, off = flat(target)-root;
             const double reach = std::sqrt(std::max(0., square((THIGH+SHIN)*h)-square(HIP*h+shift-high)));
-            const V3 planted = b.stood(raised(root+std::min(1., reach/std::max(1e-9, size(off)))*off+under*b.forward, high), shift);
+            const V3 planted = b.stood(raised(root+(1-std::min(1., 5*std::abs(laid))*std::max(0., 1-reach/std::max(1e-9, size(off))))*off+under*b.forward, high), shift);
             const V2 leg = lying_leg(b, side).ankle;
             const V3 lies = raised(p.at+leg.x*b.forward-(sign(side)*HIP_JOINT*h)*b.right, HIP*h+leg.y);
             way.lies = at+(1-away)*(lies+gone-middle); at = at+(1-away)*(planted+gone-middle);
@@ -257,10 +257,10 @@ Leg place_leg(const Posed &b, Side side, V3 target, const FootWay &way, const Fa
         // It comes to lie from where the leg can be: the foot's place on the turf may be out of its reach, past the hip.
         if (fallen->loose) target = between(folded_leg(hip, target, upper, lower, b.forward, side).end, way.lies, fallen->loose);
         if (held) {
-            const Limb was = stand(target);     // (Its knee as the stride points it: a foot no stride has there would turn the hip now one way, now the other.)
+            const Limb was = stand(target);
             at = folded_leg(hip, between(target, was.end, held), upper, lower, b.forward, side);
             // Its knee goes from where the stride had it.
-            at = solve_limb(hip, at.end, between(at.joint, solve_limb(hip, was.end, raised(knees, 0), upper, lower, KNEE_FLEXION).joint, held)-hip, upper, lower, KNEE_FLEXION);
+            at = solve_limb(hip, at.end, between(at.joint, was.joint, held)-hip, upper, lower, KNEE_FLEXION);
         } else at = folded_leg(hip, target, upper, lower, b.forward, side);
         const Tilt tip = ankle_tilt(at.joint-at.end, b.forward, side, fallen->level); const double shin = shin_pitch(b.forward);
         // Toes half pointed once nothing presses on the sole. (One reaching for the ball is not on its stride.)
