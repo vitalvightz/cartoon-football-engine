@@ -14,11 +14,11 @@ struct Undo;
 // A scene and everything its holder could do next. Moving one player changes only what he has a part in, so trying out
 // where one man might go costs little.
 struct Moment {
-    static constexpr int EACH = 4, CARRY = SIDE*EACH, HERE = CARRY+5, GROUND = HERE+1, WAYS = 96, STEPS = 5;     // for each mate: along the ground or lofted,
+    static constexpr int EACH = 4, CARRY = SIDE*EACH, HERE = CARRY+5, GROUND = HERE+1, WAYS = 96, STEPS = 4, ROLLS = 2*SIDE;     // for each mate: along the ground or lofted,
                                                                 // to him or ahead of him. GROUND on: 45 spots all over the pitch, for whoever gets there
     Scene s; Taste taste; float passing, line; bool onside[SIDE];
     bool on[WAYS]; float tx[WAYS], ty[WAYS], takes[WAYS], comes[WAYS], there[WAYS], his[WAYS], long_[WAYS], loft[WAYS], out[CARRY];     // out: how fine a race he can call there, squared, s^2
-    float px[STEPS][WAYS], py[STEPS][WAYS], when[STEPS][WAYS];
+    float px[STEPS][ROLLS], py[STEPS][ROLLS], when[STEPS][ROLLS];     // points on the way of a ball along the ground, two for each mate: only that one can be cut out before it gets there
     float stops[SIDE][WAYS], room[SIDE][WAYS], behind[SIDE][WAYS], back[SIDE][WAYS], holds[SIDE][WAYS], held_back[SIDE][WAYS], rush[SIDE], near[SIDE], gets[SIDE][WAYS], since[ALL];     // what each opponent, and for back, held_back and gets each of ours, does to each way
 
     void imagine(const Scene&, const Taste&, float passing = .75f);
