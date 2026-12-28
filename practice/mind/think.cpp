@@ -329,8 +329,8 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
                     if (!im.worth_it[1]) go_in.at[1][h].imagine(moment(m, n, s.me, AHEAD[h], theirs, n.him, n.t_them), im.taste[1]);
                 }
                 float q = imagine(go_in, s, Way(s, n.mine.x, n.mine.y, 1), p_with, nullptr, held); if (m.doing.kind == Kind::win) current = k;
-                Option get = weigh(Kind::win, n.mine.x, n.mine.y, 1, q); const float lose_out = 1-likely(n.first_them-n.first_me+n.start, n.out);
-                get.worth += get.price*(1-lose_out); get.price *= lose_out; o[k++] = get;       // being out of his place only hurts if they get it: with the ball at his feet that is where he should be, and once he has it he isn't charged for it either
+                Option get = weigh(Kind::win, n.mine.x, n.mine.y, 1, q); const float lose_out = 1-likely(n.first_them-n.first_me+n.start, n.out)*likely(n.first_mates-n.first_me);
+                get.worth += get.price*(1-lose_out); get.price *= lose_out; o[k++] = get;       // being out of his place costs him nothing if he gets it himself, before them and before his mates: once he has it he isn't charged for it either
             }
         } else if (m.holder >= SIDE) {
             float bx = m.sees.ball_x, by = m.sees.ball_y, hx = n.x[m.holder], hy = n.y[m.holder];
