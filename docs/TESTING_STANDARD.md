@@ -555,16 +555,16 @@ Read with care: real players **chose** these passes, so they are easier than ave
 | E5 | Who gets a ball just struck, in the air, kept aside: wrong by | 1.10 (.99 was written here first, by mistake) | .67 (only the average) | under .75 |
 | E6 | Whole teams, 120 runs, same seeds | .304 | no worse | under .33, and no more than 10% dearer |
 
-**Results so far** (28 December 2026, step 2 unfinished):
+**Results on the final step 2 code** (28 December 2026):
 
 | id | Result | |
 |---|---|---|
 | E1 | .85 m too far | passes |
-| E2 | .62; says .61, really .66 | passes |
-| E3 | .278; says .83, really .96 | passes, only just |
-| E4 | says .59, .58 come off (along the ground .55 and .65) | passes |
-| E5 | .82 to .85 | **fails**; the limit stays |
-| E6 | distance .419; about 7 to 17% dearer than the tenth version | **fails** |
+| E2 | .616; says .61, really .66 | passes |
+| E3 | .217 | passes |
+| E4 | in the air says .59, .61 come off; along the ground .60 and .65 | passes |
+| E5 | .677 (along the ground .134, was .142). Measured on the race in his head (`think.cpp`, `race`); the older numbers came from a copy of an earlier one, and the real one stood at .865 before it was mended | passes |
+| E6 | distance .340 (.341, .358, .327 by batch), step 1 .304; 107% of the tenth version's time over 90 minutes | cost passes, **distance fails** |
 
 **Weighing risk against reward (8.1, the part step 2 needs).** Written before the change, 28 December 2026. Same matches, population and split. A ball is only lost if somebody is there to take it, so his own small errors should weigh by who could punish them. These say nothing about long or short.
 
@@ -587,6 +587,28 @@ Read with care: real players **chose** these passes, so they are easier than ave
 | R12 | A scene 2.4 s ahead, given who has the ball where (1,670 real moments): what he pictures it to be worth, beside what it was; and how much of a difference he pictures turns up | .0068 beside .0067; .7 to .9 | the same; 1 | within .001; .8 to 1.25 |
 | R13 | Real men in front of the ball while it comes at them, 2.4 s ahead, kept aside: how far out he is about how far they drop, a man running with it / a pass to a mate | 2.6 / 2.5 m, 1.5 / 1.0 m too far up | 1.9 / 2.3 m, right on average | under 2.1 / 2.4 m, average within .4 m |
 | R8 | Real passes: how much of a difference he pictures between two passes turns up (1 would be all of it) | .15 | more | no less |
+
+**Results on the final code:**
+
+| id | Result | |
+|---|---|---|
+| R1, R2 | .997 beside .992; .986 beside .996 | pass |
+| R3 | .0026 beside .0056 | right at the limit |
+| R4 | .219 | passes |
+| R5 | .03 (.02 to .03 over three versions) | passes |
+| R6 | the measured law is built in | passes, but it can't fail |
+| R7 | .0141 beside .0062, and .0117 beside .0073 on a second draw: 1.9 times | **fails** |
+| R8 | .14 | no better: his ranking of two passes is still weak |
+| R9 | .0068 beside .0082 | passes |
+| R10 | .88 beside .89; .27 | passes |
+| R11 | .23 to .30 beside .26 to .31 | passes |
+| R12 | .0074 beside .0075 (slope .95) for the same man, .0055 beside .0064 (1.11) for a mate | passes |
+| R13 | 1.9 / 2.4 m; not measured again since, but nothing it rests on has changed | passes, only just for a pass |
+| R14 | at the least allowed in .35 of moments, was .72 | passes |
+| R15 | .46 beside .33, 54 tackles | **fails**, was .62 beside .32 |
+| R16, R17 | .23 s for both; ball 2 s on out by .1 and 1.5 m, a 20 m pass by 1.5 and 5.1 m | pass |
+
+In whole matches a side of 95 for anticipation still has no sure advantage over one of 35 (ball .53 ± .06), so the rating is checked by its job, not by results.
 
 Balls in the air, switches of side and crosses are **watched, not aimed at**: they may go up, and by how much is for the football to say.
 

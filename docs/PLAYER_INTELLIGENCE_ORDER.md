@@ -71,8 +71,8 @@ A tick on the map means the design is agreed. This is about whether it **works**
 | | Pieces | Which |
 |---|---|---|
 | **Good enough to build on** | 7 | 6.1, 6.2, 6.3, 11.2, 11.3, 12.1, 12.2 |
-| **Built, partly checked** | 19 | 1.1, 1.2, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 3.1, 7.1, 7.2, 7.3, 8.1, 8.2, 8.3, 9.1, 10.1 |
-| **Early version, not checked by itself** | 12 | 1.6, 3.4, 4.1, 6.4, 8.4, 8.5, 8.6, 8.7, 9.2, 9.3, 10.3, 12.3 |
+| **Built, partly checked** | 20 | 1.1, 1.2, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 3.1, 7.1, 7.2, 7.3, 8.1, 8.2, 8.3, 8.5, 9.1, 10.1 |
+| **Early version, not checked by itself** | 11 | 1.6, 3.4, 4.1, 6.4, 8.4, 8.6, 8.7, 9.2, 9.3, 10.3, 12.3 |
 | **Designed or noted, not built** | 6 | 1.3, 1.4, 1.5, 3.7, 7.4, 12.4 |
 | **Not started** | 22 | 3.2, 3.3, 3.5, 3.6, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 5.1, 5.2, 5.3, 5.4, 5.5, 9.4, 10.2, 10.4, 10.5, 11.4 |
 
@@ -129,7 +129,11 @@ Thinking time for 22 players over 90 minutes, on one core. **The tenth version i
 | Tenth version, the start | .353 | 2.36 | 99 s | 100% |
 | Eleventh, step 1 | .332 | 2.35 | 93 s | 94%, so no dearer: timings differ by 5% or so |
 
-Thoughts are counted over 40 minutes of play, because a count from 75 seconds was 12% out.
+| Twelfth, step 2 | .329 beside .301 for the tenth that day | 2.31, tenth 2.35 | | 107% |
+
+Step 2 was 18% dearer a thought until three wastes were taken out (one ball path for everybody he pictures; only points where a pass can be cut out; who gets to open ground kept until something changes). They change nothing he thinks: worth is the same to 7 decimals.
+
+Thoughts are counted over 40 minutes of play or more, because a count from 75 seconds was 12% out.
 
 ## Still open after step 1
 
@@ -140,33 +144,52 @@ Thoughts are counted over 40 minutes of play, because a count from 75 seconds wa
 | **The ball comes on faster with a man in front** within 5 m | 3.6 to 4.6 km/h, real 1.3 | Step 4 (8.4, 9.2) |
 | All six defending checks fail | as before step 1 | Step 5 |
 
-## Step 2 so far: not finished
+## Step 2: built, waits for the user's yes
 
-What he expects is now close to real football, but **whole teams play worse**, because he goes long far too often. Same 120 runs:
+**The balls in the air were not the fault. Judging risk was.** So the smallest part of 8.1 was brought forward, with the user's yes. Long passes were never aimed at; their share fell by itself, .50 to .20 (real .13).
 
-| | Real | Step 1 | Step 2 now | The same, with balls in the air switched off (a control, not a fix) |
+| | Real | Step 1 | Step 2 before 8.1 | **Step 2 now** |
 |---|---|---|---|---|
-| Distance from real | | .304 | **.419** | **.286** |
-| Passes come off | .78 | .71 | .60 | .75 |
-| Beaten | 13 | 28 | 48 | 19 |
-| Goals | 2.1 | 7.6 | 8.2 | 4.5 |
-| Defenders goal side, ball 20-45 m out | 5.5 | 4.4 | 4.1 | 4.6 |
+| Distance from real | | .304 | .419 | **.340** |
+| Passes come off | .78 | .71 | .60 | .71 |
+| Got it behind the defence | 15.9 | 10.2 | | 14.0 |
+| Out of play | 45 | 64 | | 50 |
+| Offside | 1.7 | .7 | | 4.8 |
+| Goals | 2.1 | 7.6 | 8.2 | **13.6, worse** |
+| Beaten | 13 | 28 | 48 | **49, worse** |
+| Tackles won | 26 | 26 | | **38, worse** |
+| Defenders goal side, ball 20-45 m out | 5.5 | 4.4 | 4.1 | **3.8, worse** |
+| Ball comes on with a man in front within 5 m, km/h | 1.3 | 4.6 | | **9.2, worse** |
 
-So the new expecting helps, and one choice spoils it: about half his passes go through the air (real .13, step 1 .01). Before, he left them alone only because he wrongly thought they always fail.
+So he attacks more like a real player and **defends worse than after step 1**. The distance misses its limit (.33) by .01, about as much as one batch differs from the next.
 
-**Found and mended**, each measured on seven real matches: a ball in the air slows and is held up by backspin; two men who can both reach it share it; everyone without the ball shifts towards where it is going (.28 m times the time squared); whoever is heading there closes the ball down, not whoever is nearest; a mate has only just got a pass when it arrives.
+**What changed in how he thinks.** Each was a fault found on real matches, then mended:
 
-**Tried and taken back:** a man leaving his place for free to win the ball (tackles 34 to 59); one man, not all of them, deciding whether a pass along the ground is cut out (whole teams .29 to .34 with no balls in the air).
+| Piece | Before | Now |
+|---|---|---|
+| 8.1 | Any small error of his own could lose the ball | Only if somebody is there to take it |
+| 8.1 | A scene 3 s ahead was as sure as one now | The further ahead, the less sure, as measured |
+| 8.1 | Where he can't tell, he feared the worst | He goes by what is usual |
+| 8.1 | He saw somebody dive in at every man on the ball | Most men hold off |
+| 8.1 | A defender forgot what going in costs him | Both choices carry their costs |
+| 7.2 | Defenders stood still as the ball came at them | They drop off |
+| 7.3 | Half a second short of a ball counted as never getting it | He asks how late the other man would be **there** |
+| 7.3 | He thought he had a whole step to get a foot in | He knows about when the next touch comes |
+| 8.5 | Leaving his place for a ball that was his cost him, so nobody went (.07 of ground passes) | Free if he gets it himself (.03, real .01) |
+| 10.1 | Anticipation also made him react faster | Reaction is the same for all; anticipation is seeing it coming |
 
-**Still open**
+**Tried and dropped:** a ball that drops short counted from both sides (no better); everyone under a high ball sharing it (real matches say no); fearing each opponent's doubt separately (looked hurried .39 of the time, real .24).
+
+**Still open, by piece.** None is chased here:
 
 | What | Numbers | Belongs to |
 |---|---|---|
-| Going long too often | His odds are right (.59 said, .58 come off), but he still values his favourite long balls twice too high, and by his sums long and short are nearly equal | 8.1, step 3 |
-| Who gets a ball already in the air | wrong by .82 to .85, limit .75 | 7.3 |
-| Gloomy about passes along the ground | says .83, really .96 | 7.3 |
-| Where men run, 2.4 s ahead; anticipation counted twice; going to meet the ball | not started | 7.2, 8.5 |
-| Cost | 7 to 17% over the tenth version, by the timing; the limit is 10% | step 2 |
+| Defending is worse | the table above; all six defending checks fail | 8.4 with 3.1 (steps 4 and 5) |
+| He goes in for tackles too surely | says .46, wins .33 | 8.4 |
+| His very best long balls promise too much | 1.9 times what comes of them, limit 1.5 | 8.1, step 3 |
+| Ranking two passes | .14 of the difference he pictures turns up | 8.1, step 3 |
+| Where mates run without the ball | 2.5 m out at 2.4 s before this step (not measured again), simple sums reach 2.1 | 7.2 |
+| Reading a pass or feint early | only a first version, in the eyes | 7.4 |
 
 ## Research behind it
 

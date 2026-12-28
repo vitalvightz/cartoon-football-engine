@@ -58,6 +58,6 @@ Eight more are "expected failures"; those are explained in `TESTING_STANDARD.md`
 
 Why each one fails has **not** been looked into here. Only that both branches fail alike.
 
-## Practice pitch, step 2 (branch `claude/step2-expecting` only)
+## Practice pitch
 
-`KnowsWhoseBallItIs.test_a_man_running_with_the_ball_still_has_it_between_touches` fails because it finds 68 moments and needs 200: players run with the ball less while they go long too often. The ability has not changed (.133 wrong over 48 runs, .132 after step 1; limit .25). It should pass again when the choice of long balls is mended, so the test is left as it is.
+None. `KnowsWhoseBallItIs` failed for a while during step 2, because it found too few men running with the ball while they went long too often. It passes again; the test wasn't changed.
