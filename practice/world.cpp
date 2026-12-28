@@ -21,7 +21,7 @@ static Limits fresh(const Attributes& a) {
     for (int i = 0; i < 40; i++) { double k = (lo+hi)/2; (k/-std::log(1-k) > ratio ? lo : hi) = k; }
     return {top, a0, 5.6+4.2*nimble, (180+320*a.agility)*M_PI/180, top*(.55+.10*a.agility), top*(.55+.12*a.agility), 3.2+4.7*nimble, 1.90-.50*a.balance, lo};
 }
-static double reacts(const Attributes& a) { return .18+.20*(1-(.6*a.anticipation+.4*a.decision)); }
+constexpr double REACTS = .23;      // s to see something he had no sign of: the same for everybody. Elite and sub-elite players don't differ in it, only in higher thinking (Huijgen 2015, 10.1371/journal.pone.0144580). Anticipation is seeing it coming: how a ball slows, how a kicker shapes
 static double left(const Man& m, const Attributes& a, double power) {      // fatigue, as match/players.py
     double used = .8*std::clamp((100-m.fitness)/65, 0., 1.)+.2*std::min(1., m.sprinted/36); return 1-(.42-.32*a.stamina)*(1-std::pow(1-used, power));
 }
@@ -37,7 +37,7 @@ void World::begin(const Side* s, const Start& start, Switches w, uint64_t seed) 
     holder = in_hands = taker = last_touch = kicker = meant_for = NOBODY; kicked_at = -9; held_since = 0; ready_at = 0;
     for (int i = 0; i < ALL; i++) {
         const Attributes& a = who(i); Man& m = men[i]; m = {}; m.x = start.x[i]; m.y = start.y[i]; m.facing = i < SIDE ? 0 : M_PI; m.fitness = 100-65*start.tired[i]; m.touched_at = m.tackled_at = -9;
-        m.fresh = m.now = fresh(a); m.reaction = reacts(a); playing[i] = true; off[i] = false; heard_hits[i] = 0; read[i] = 0;
+        m.fresh = m.now = fresh(a); m.reaction = REACTS; playing[i] = true; off[i] = false; heard_hits[i] = 0; read[i] = 0;
         mind::begin(minds[i], uint32_t(seed*1000003+i*7919+1)); minds[i].think_at = .02f*i; for (bool& p : minds[i].sees.playing) p = true;
     }
     ball = {start.ball_x, start.ball_y, .11, 0, 0, 0, true};
@@ -244,7 +244,7 @@ void World::tire(int i) { Man& m = men[i]; const Attributes& a = who(i); double 
 void World::change(const Change& c) {
     const int i = c.who; Man& m = men[i]; const double x = std::clamp(c.x, 0., 105.), y = std::clamp(c.y, 0., 68.);
     if (c.what == SIDES) {
-        for (int j = 0; j < ALL; j++) if (std::memcmp(&who(j), &c.sides[j/SIDE].who[j%SIDE], sizeof(Attributes))) { sides[j/SIDE].who[j%SIDE] = c.sides[j/SIDE].who[j%SIDE]; men[j].fresh = fresh(who(j)); men[j].reaction = reacts(who(j)); tire(j); }
+        for (int j = 0; j < ALL; j++) if (std::memcmp(&who(j), &c.sides[j/SIDE].who[j%SIDE], sizeof(Attributes))) { sides[j/SIDE].who[j%SIDE] = c.sides[j/SIDE].who[j%SIDE]; men[j].fresh = fresh(who(j)); tire(j); }
         for (int t = 0; t < 2; t++) sides[t].plan = c.sides[t].plan, std::copy(c.sides[t].knows, c.sides[t].knows+SIDE, sides[t].knows);
     } else if (c.what == TIRED) { m.fitness = 100-65*std::clamp(c.x, 0., 1.); tire(i); }
     else if (c.what == BALL) { ball.x = x; ball.y = y; if (taker == NOBODY) holder = in_hands = NOBODY; hits++; }

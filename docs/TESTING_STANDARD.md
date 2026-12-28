@@ -577,6 +577,8 @@ Read with care: real players **chose** these passes, so they are easier than ave
 | R5 | Real passes along the ground struck on our pitch, everyone starting near his own place: met by nobody within 4 s | .07 | .01 | under .04 |
 | R14 | How sure a defender has to be before he goes in for the ball: the odds at which going in and staying are worth the same, with the same costs on both | .10, the least the code allows, every time | it differs with the moment | not at the least in most |
 | R15 | Tackles on our pitch: how sure he was when he went in, beside how often he won it | .62 beside .32 | the same | within .1 |
+| R16 | Anticipation 95 beside 35: reaction to something he had no sign of | .11 s apart | the same for both | the same |
+| R17 | Anticipation 95 beside 35: out about where a rolling ball will be 2 s on, and about where a pass is going from how the kicker shapes | the 95 nearer in both | the 95 nearer in both | still so once reaction no longer counts it |
 | R6 | How far out he takes his picture of an opponent to be, 1, 2 and 3.2 s ahead (one way, beside what it really is) | 0 beside .7, 1.9, 3.5 m | the same | within .3 m |
 | R7 | Any pass at all, struck on our pitch from real scenes kept aside: the tenth he rates highest in the air, pictured beside what came of it (nobody chose these for him) | .016 beside .007 | the same | within 1.5 times |
 | R9 | Real runs with the ball of 4 m or more, 1.4 s, that were kept (1,915): what he pictures the end of it to be worth, beside what it was. Whether he keeps it is his own choice; being tackled is counted apart | .0035 beside .0081 | the same | within a third |
