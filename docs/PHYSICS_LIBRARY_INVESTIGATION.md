@@ -210,7 +210,7 @@ Each is its own branch, with its own approval.
 4. **Compare arms and legs with Hamner's data**, then correct whichever is wrong.
 5. **Head and neck give under a blow**, with the spring from 1. Count the head's weight once.
 6. **Find what makes peak force depend on the tick rate** in contacts of several parts.
-7. **Give `cost.py` a clock that works on Windows** (`perf_counter`, or thread time where it is fine enough).
+7. **Two Windows tool faults.** Give `cost.py` a clock fine enough (`perf_counter`), and let `native.build` accept a library that another process has just put in place and loaded.
 
 ### Existing code
 
@@ -225,6 +225,7 @@ Each is its own branch, with its own approval.
 - I first took the arms to be late; the timing check in 3.4 contradicted that, so it is not claimed.
 - The Consensus search ran out of allowance; PubMed and web search were used instead.
 - Several sources were read as abstracts or excerpts, not in full. Before any becomes a benchmark, read the original, as [RESEARCH_INDEX](RESEARCH_INDEX.md) requires. The neck data are from adolescents, and the fall data from young adults in a laboratory.
+- Tests run: `test_validation_tools` (17 pass) and `test_native` (all pass but `test_two_processes_may_build_at_once`). That one fails on Windows with "Access is denied", as the second process replaces a DLL the first has loaded. No production file differs from `Mainn`, so it is an existing fault. The other test modules were not run.
 - No new benchmark or tolerance is set here. Nothing above validates the reference body itself: only its neck and its passive fall were held against people.
 - Limbs struck by other limbs, falls onto others and long repeated contact were not tested against a library.
 
