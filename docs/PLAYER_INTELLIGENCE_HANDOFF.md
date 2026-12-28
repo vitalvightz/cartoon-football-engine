@@ -1,7 +1,7 @@
 # Player intelligence: carry on from here
 
 Written 28 December 2026 for a new chat. **What we are doing:** building how players think, in 12 layers, tried on a small separate pitch (`practice/`) before the real game gets it.
-**Where we are: layer 2, the whole team. Not finished.** The tenth version of the brain is the newest.
+**Where we are: layer 2, the whole team. Not finished.** The eleventh version (legs like real players) is the newest.
 
 ## Read, in this order
 
@@ -17,7 +17,12 @@ player brain map https://claude.ai/artifact/Dja3GqopCcvnS24Y1JbjBr. Update the f
 
 ## First: the order
 
-The order of work is now the nine steps in `PLAYER_INTELLIGENCE_ORDER.md`, agreed by the user on 28 December, with their conditions at the top. **We are at step 1.** What follows here belongs to steps 2 and 5.
+The order of work is now the nine steps in `PLAYER_INTELLIGENCE_ORDER.md`, agreed by the user on 28 December, with their conditions at the top. **Step 1 is built and waits for the user's yes; step 2 (expecting) has not begun.** What follows here belongs to steps 2 and 5.
+
+For step 2, found while doing step 1:
+- He expects .18 of real balls in the air to come off; .65 did, and .55 do on our pitch (`practice.replay FOLDER passes`).
+- 12% of real ground passes are met by nobody within 4 s on our pitch: do ours go to meet the ball?
+- Anticipation is counted twice (`reacts` and reading the ball).
 
 ## Next: the ball is lost too near home
 

@@ -60,7 +60,7 @@ That points at going to meet the ball (7.1, 8.5). It isn't proven yet.
 | Anticipation 40, not 75 | .69, .68 | 24, 41 | 34, 27 |
 | *Real* | *.78* | *13* | *26* |
 
-And the legs are off. From standing, a 75 runs 20 m in 3.11 s; the scale says 3.35, and 3.15 for a 99. From 50 to 95 is .73 s, the scale says .48. If we settle duels first and legs later, we do duels twice.
+And the legs were off: acceleration also decided how hard a man stops and turns, which in real players are separate abilities. Mended in step 1. (An earlier version of this page said a 75 ran 20 m too fast, 3.11 s against 3.35. That compared two ways of starting the clock. Timed alike, a 65 was right; what was too big was the gap between ratings.) If we settled duels first and legs later, we would do duels twice.
 
 **5. His guess of where men run is nearly as good as simple sums can make it.** 2.4 s ahead he is 2.5 m out; the best simple guess, fitted on four real matches and tried on the other three, 2.1 m. Worth doing, not worth weeks.
 
@@ -71,8 +71,8 @@ A tick on the map means the design is agreed. This is about whether it **works**
 | | Pieces | Which |
 |---|---|---|
 | **Good enough to build on** | 7 | 6.1, 6.2, 6.3, 11.2, 11.3, 12.1, 12.2 |
-| **Built, partly checked** | 19 | 1.1, 1.2, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 3.1, 7.1, 7.2, 7.3, 8.1, 8.2, 8.3, 10.1, 11.1 |
-| **Early version, not checked by itself** | 13 | 1.6, 3.4, 4.1, 6.4, 8.4, 8.5, 8.6, 8.7, 9.1, 9.2, 9.3, 10.3, 12.3 |
+| **Built, partly checked** | 19 | 1.1, 1.2, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 3.1, 7.1, 7.2, 7.3, 8.1, 8.2, 8.3, 9.1, 10.1 |
+| **Early version, not checked by itself** | 12 | 1.6, 3.4, 4.1, 6.4, 8.4, 8.5, 8.6, 8.7, 9.2, 9.3, 10.3, 12.3 |
 | **Designed or noted, not built** | 6 | 1.3, 1.4, 1.5, 3.7, 7.4, 12.4 |
 | **Not started** | 22 | 3.2, 3.3, 3.5, 3.6, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 5.1, 5.2, 5.3, 5.4, 5.5, 9.4, 10.2, 10.4, 10.5, 11.4 |
 
@@ -91,7 +91,7 @@ A tick on the map means the design is agreed. This is about whether it **works**
 | Not yet | Because |
 |---|---|
 | Width (2.1), switching sides (2.4), crosses, corners (5.3) | He thinks balls in the air fail |
-| Tackling, line height, counter-attacks (2.6, 2.8) | Legs decide them, and the legs are off |
+| Tackling, line height, counter-attacks (2.6, 2.8) | Legs decide them, and the legs were off until step 1 |
 | Nine positions (4) | Each would be tuned round today's faults |
 | Habits, confidence, temper (10) | They hide faults: we couldn't tell a bad brain from a moody one |
 | Joining the detailed body (9.4, 12.3) | Two moving targets at once |
@@ -126,7 +126,10 @@ Thinking time for 22 players over 90 minutes, on one core. **The tenth version i
 
 | | ms a thought | Thoughts a second each | 90 minutes | Of the tenth |
 |---|---|---|---|---|
-COSTROWS
+| Tenth version, the start | .353 | 2.36 | 99 s | 100% |
+| Eleventh, step 1 | .332 | 2.35 | 93 s | 94%, so no dearer: timings differ by 5% or so |
+
+Thoughts are counted over 40 minutes of play, because a count from 75 seconds was 12% out.
 
 ## Research behind it
 
@@ -139,4 +142,4 @@ They support the way of working. The order itself rests on our own tests and jud
 ## How sure is this
 
 The passes were **chosen** by real players, so they are easier than average: read across a row, not as pass completion in matches. Everyone was placed as he stood and the pass struck at once. Running directions are real; which way each man faced is a guess.
-Goals and offsides swing too much between batches to use. Status letters are a judgement from the code, tests and results, not a score. The scripts are on branch `claude/replay-tools`.
+Goals and offsides swing too much between batches to use. Status letters are a judgement from the code, tests and results, not a score. Play it back with `python3 -m practice.replay`; the first scripts are on branch `claude/replay-tools`.

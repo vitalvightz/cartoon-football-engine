@@ -144,7 +144,7 @@ What is my best option?
 
 ## 9. Doing
 How does the choice become a real movement?
-- [ ] 9.1 What the mind asks the detailed body for
+- [ ] 9.1 What the mind asks the detailed body for (on the practice pitch the legs now answer like real ones: starting, stopping and turning, P1 to P6 in `TESTING_STANDARD.md`)
 - [ ] 9.2 Timing: a run, a jump, a tackle
 - [ ] 9.3 Correcting on the way (notes)
 - [ ] 9.4 When it goes wrong: a slip, a push, a bad touch
@@ -162,7 +162,7 @@ Why would two players do different things here?
 
 ## 11. Proving it looks real
 How do we know it worked?
-- [ ] 11.1 Short situations to watch (notes)
+- [ ] 11.1 Short situations to watch (works: small scenes, and real passes and attacks played back, `practice/replay.py`)
 - [ ] 11.2 Numbers from real football to compare with
 - [ ] 11.3 Checks that nobody knows what he hasn't seen (notes)
 - [ ] 11.4 Watching full matches
