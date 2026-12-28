@@ -480,6 +480,20 @@ class BallStateTests(unittest.TestCase):
         self.assertEqual(ball.boundary_restart(event,0,False),('goal_kick',1))
         self.assertEqual(ball.boundary_restart(event,1,False),('corner',0))
 
+    def test_direct_restart_goals_require_the_right_kind_and_goal(self):
+        # An otherwise legal restart reaching a goal with no intervening player
+        # touch (for a dropped ball, fewer than two distinct players touched).
+        for side,defending in (('x_min',0),('x_max',1)):
+            event=dict(kind='goal',side=side)
+            for kind in ('kick_off','goal_kick','corner','free_kick','direct_free_kick','penalty',
+                         'indirect_free_kick','throw_in','dropped_ball'):
+                with self.subTest(side=side,kind=kind):
+                    expected=('goal_kick',defending) if kind in ('indirect_free_kick','throw_in','dropped_ball') else ('kick_off',defending)
+                    self.assertEqual(ball.boundary_restart(event,1-defending,untouched_restart=kind),expected)
+                    self.assertEqual(ball.boundary_restart(event,defending,untouched_restart=kind),('corner',1-defending))
+            # Ordinary play, including an own goal, is unaffected.
+            self.assertEqual(ball.boundary_restart(event,defending),('kick_off',defending))
+
     def test_match_cross_dispatch_and_deflection(self):
         import engine
         import random

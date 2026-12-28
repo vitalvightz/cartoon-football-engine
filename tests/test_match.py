@@ -6,6 +6,48 @@ from tests import test_ball_control
 from unittest.mock import patch
 
 
+class RestartLawTests(unittest.TestCase):
+    def test_restart_spots_in_both_directions(self):
+        from match.restarts import restart_spot
+        # IFAB Laws 1, 8, 14–17: metres, the goal area is 5.5 m deep.
+        for team, own, far in ((0,0.,105.),(1,105.,0.)):
+            way=1 if team==0 else -1
+            with self.subTest(team=team):
+                self.assertEqual(restart_spot('kick_off',team,(own,5.)),(52.5,34.))
+                self.assertEqual(restart_spot('goal_kick',team,(own,5.)),(own+way*5.5,34.))
+                self.assertEqual(restart_spot('penalty',team,(far,5.)),(far-way*11.,34.))
+                self.assertEqual(restart_spot('corner',team,(far+way*.11,-.11)),(far,0.))
+                self.assertEqual(restart_spot('corner',team,(far+way*.11,68.11)),(far,68.))
+                self.assertEqual(restart_spot('throw_in',team,(40.,-.11)),(40.,0.))
+                self.assertEqual(restart_spot('throw_in',team,(70.,68.11)),(70.,68.))
+
+    def test_existing_match_uses_the_legal_goal_kick_spot(self):
+        import engine, random
+        from match import Match
+        from match.state import Attack
+        home,away=engine.fixtures()[0][0]
+        match=Match(engine.new(),home,away,random.Random(0),True,False,None,True,None,False)
+        match.minute=1
+        for team, spot in ((0,(5.5,34.)),(1,(99.5,34.))):
+            with self.subTest(team=team):
+                match.attack=Attack()
+                match.attack.from_restart=('goal_kick',team,'test')
+                match.attack.goal_kick=team
+                match.restart_play()
+                self.assertEqual(match.ball_state.position[:2],spot)
+
+    def test_attacking_indirect_free_kick_inside_goal_area(self):
+        from match.restarts import restart_spot
+        # Law 13: move to the closest point of the goal-area line parallel to goal.
+        for team, far, way in ((0,105.,1),(1,0.,-1)):
+            with self.subTest(team=team):
+                self.assertEqual(restart_spot('indirect_free_kick',team,(far-way*1.,40.)),(far-way*5.5,40.))
+                self.assertEqual(restart_spot('indirect_free_kick',team,(far-way*6.,40.)),(far-way*6.,40.))
+                self.assertEqual(restart_spot('indirect_free_kick',team,(far-way*1.,44.)),(far-way*1.,44.))
+                self.assertEqual(restart_spot('indirect_free_kick',1-team,(far-way*1.,40.)),(far-way*1.,40.))
+                self.assertEqual(restart_spot('direct_free_kick',team,(50.,30.)),(50.,30.))
+
+
 class PhysicalFrameTests(unittest.TestCase):
     limits=test_ball_control.ContinuousExecutionTests.limits
 
@@ -216,6 +258,8 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         self.assertEqual(len(first_launches),3)
         resumed_any=False
         for setup in result['restart_setups']:
+            if setup['kind']=='goal_kick':
+                self.assertEqual(tuple(setup['spot']),(5.5 if setup['team']==0 else 99.5,34.))
             # The next physical launch after a restart resumes it, on the
             # same persistent clock, by its taker.
             resumed=next((f for f in first_launches if f.clock>setup['restart_clock']),None)

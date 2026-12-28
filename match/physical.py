@@ -8,6 +8,7 @@ from dataclasses import replace
 from physics import PhysicalFrame, plan_keeper, plan_pursuit, plan_receiving_control, pursue_loose_ball, trace_contact_response, trace_ground_duel, trace_live_pass
 from types import MappingProxyType
 from utils import clamp, mean
+from .restarts import restart_spot
 
 
 class Physical:
@@ -190,12 +191,12 @@ class Physical:
         """Run the existing restart delay with live player momentum, then hand back a ready frame."""
         if frame.restart is None: return frame
         kind,team=frame.restart
-        edge=frame.ball.position
-        if kind=='kick_off': spot=(52.5,34.)
-        elif kind=='goal_kick': spot=(105*.055 if team==0 else 105*(1-.055),34.)
-        elif kind=='corner': spot=(.11 if edge[0]<52.5 else 104.89,.11 if edge[1]<34 else 67.89)
-        elif kind=='throw_in': spot=(clamp(edge[0],.11,104.89),.11 if edge[1]<34 else 67.89)
-        else: return None
+        if kind not in ('kick_off','goal_kick','corner','throw_in'): return None
+        spot=restart_spot(kind,team,frame.ball.position)
+        # The bounded throw-in is still a ground-ball proxy, not a lawful throw.
+        # Keep the old inset for this and the corner so the sphere starts in play.
+        if kind in ('corner','throw_in'):
+            spot=(clamp(spot[0],.11,104.89),clamp(spot[1],.11,67.89))
         self.ball_state=ball_logic.BallState((*spot,ball_logic.BALL_RADIUS))
         targets=self.physical_shape(team,kickoff=kind=='kick_off')
         minimum=9.15 if kind=='kick_off' else 9.15 if kind=='corner' else 2. if kind=='throw_in' else 0.

@@ -1,5 +1,28 @@
 """Where the ball goes when play stops, and moving it there."""
 import ball as ball_logic
+from utils import clamp
+
+
+def restart_spot(kind, team, location):
+    """Choose a lawful spot on the 105 x 68 m pitch (IFAB 2026/27, Laws 8, 13–17).
+
+    ``location`` is the observed exit, offence or stoppage location; it is not
+    a forecast. This chooses a spot only, not a taker, delivery or readiness.
+    A free kick to a defending side inside its own goal area may be placed at
+    the offence spot; an attacking indirect kick there has a special spot.
+    Dropped-ball location/recipient exceptions are not handled here.
+    """
+    opposite = 105. if team == 0 else 0.
+    x, y = location[:2]
+    if kind == 'kick_off': return 52.5, 34.
+    if kind == 'goal_kick': return (5.5 if team == 0 else 99.5), 34.
+    if kind == 'penalty': return (94. if team == 0 else 11.), 34.
+    if kind == 'corner': return opposite, (0. if y < 34. else 68.)
+    if kind == 'throw_in': return clamp(x, 0., 105.), (0. if y < 34. else 68.)
+    if kind == 'indirect_free_kick' and abs(x-opposite) <= 5.5 and abs(y-34.) <= 9.16:
+        return (99.5 if team == 0 else 5.5), y
+    if kind in ('free_kick', 'direct_free_kick', 'indirect_free_kick'): return x, y
+    raise ValueError(f'Unsupported restart spot: {kind}')
 
 
 class Restarts:
