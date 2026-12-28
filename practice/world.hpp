@@ -29,6 +29,8 @@ struct World : State {
 
     const Attributes& who(int i) const { return sides[i/mind::SIDE].who[i%mind::SIDE]; }
     void begin(const Side*, const Start&, Switches, uint64_t seed);
+    const float* track = nullptr; int rows = 0, row = -1;       // for replay.py: side 1 and the ball do what they did in a real match
+    void follow(); void already_moving(const double* v);
     void run(int until);                    // tick
     void change(const Change&);
     void edit(const Change*, int n);        // other changes than before: goes back to where they first differ

@@ -1,6 +1,15 @@
 # In what order do we build the brain?
 
-**Proposed 28 December 2026. Not agreed yet: nothing in the brain changes until the user says yes.** Numbers are the pieces in `PLAYER_INTELLIGENCE_MAP.md`; none is renamed.
+**Agreed by the user on 28 December 2026. Working on step 1.** Numbers are the pieces in `PLAYER_INTELLIGENCE_MAP.md`: the 12 layers and all 67 pieces stay as they are; only the order of work is new.
+
+The user's conditions:
+- What real people can do comes before what the game does today. Differences are written down in `PRACTICE_VS_ENGINE.md`, so the two can be brought together later.
+- Seeing and memory (6.1 to 6.3) are **provisionally** good enough, never finished.
+- Ratings are checked with the ability they belong to.
+- Cost is added up over all steps, not only step by step: "What it costs so far", below.
+- The 56 tests that already fail are kept apart: `KNOWN_TEST_FAILURES.md`.
+- Every step is tested on one player, in small scenes and with whole teams. Reuse tests and code first.
+- **The order can change again** when a test shows that one piece needs another.
 
 ## The short answer
 
@@ -19,7 +28,7 @@ Layer 2 is not thrown away. It becomes the test we run after every step, and we 
 | **8** | **What makes players different** | 1.3, 1.4, 1.5, 8.7, 10.1, 10.2, 10.3, 10.4, 10.5 | All of them |
 | **9** | **The real game** | 9.4, 11.4, 12.3, 12.4 | – |
 
-6.1 to 6.3, 11.2, 11.3, 12.1 and 12.2 are not in a step: they are good enough to build on.
+6.1 to 6.3, 11.2, 11.3, 12.1 and 12.2 are not in a step: they are good enough to build on. 6.1 to 6.3 only for now: they are looked at again at steps 2 and 3, and whenever real measurements turn up.
 
 ## Why: what the tests say
 
@@ -109,9 +118,15 @@ Whole-team tests keep everyone at 75, so a rating can't hide a fault in the thin
 4. What is left is written down by piece. After about 40 minutes stuck on one thing, we stop and talk.
 5. The user says yes to the next step.
 
-**This replaces** two older rules, if agreed: "finish layer 2 before layer 3" and "ratings wait for layer 10". It keeps "build only the smallest piece another one needs".
+**This replaces** two older rules: "finish layer 2 before layer 3" and "ratings wait for layer 10". It keeps "build only the smallest piece another one needs".
 
-**One thing needs a decision at step 1:** the pitch copies the game's running, and a test makes sure it does. Matching real players means the practice pitch would run differently from today's game. The game itself isn't touched.
+## What it costs so far
+
+Thinking time for 22 players over 90 minutes, on one core. **The tenth version is 100%, and every step is measured against it**, never only against the step before. Over 110% in all: stop and say what it buys. Both are timed taking turns on the same machine.
+
+| | ms a thought | Thoughts a second each | 90 minutes | Of the tenth |
+|---|---|---|---|---|
+COSTROWS
 
 ## Research behind it
 

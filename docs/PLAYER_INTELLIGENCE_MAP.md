@@ -2,7 +2,7 @@
 
 The full list of what has to be designed, biggest to smallest.
 
-> **A new order is proposed (28 December 2026) and waits for the user's yes:** `PLAYER_INTELLIGENCE_ORDER.md`. It also says how well each of the 67 pieces works. Until then we finish one layer completely, tick it, then start the next.
+> **The order of work changed on 28 December 2026, agreed by the user:** nine steps across the layers, `PLAYER_INTELLIGENCE_ORDER.md`. It also says how well each of the 67 pieces works. The layers and pieces here stay as they are.
 
 If a later layer shows an earlier one is wrong, it is unticked and fixed. No change to the game's engine happens here.
 

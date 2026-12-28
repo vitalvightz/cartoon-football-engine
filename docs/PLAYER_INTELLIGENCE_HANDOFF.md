@@ -17,7 +17,7 @@ player brain map https://claude.ai/artifact/Dja3GqopCcvnS24Y1JbjBr. Update the f
 
 ## First: the order
 
-The user asked on 28 December for the order of the layers to be thought through again. `PLAYER_INTELLIGENCE_ORDER.md` has the proposal. **No change to the brain before the user says yes.** If they do, start at its step 1; what follows here belongs to steps 2 and 5.
+The order of work is now the nine steps in `PLAYER_INTELLIGENCE_ORDER.md`, agreed by the user on 28 December, with their conditions at the top. **We are at step 1.** What follows here belongs to steps 2 and 5.
 
 ## Next: the ball is lost too near home
 
@@ -43,7 +43,7 @@ Then the rest of layer 2: rarely switching sides (2.4), .04 against .11 to .22; 
 - **Programme the brain, not the behaviour.** No scripts, no forced runs, no team brain, no roles before their layer. Players judge from what they perceive.
 - **Real football is the reference, not the engine.** Statistics check the work; they are never a target to tune to.
 - Prove the cause by a controlled test **before** changing the brain. Write expected values down before measuring. Same seeds for every version.
-- Finish layer 2 before layer 3; only the smallest piece of a later layer, and only when a test shows it is needed. Write leftovers down by layer. **Ask before starting the next layer, and say when layer 2 is done.**
+- Follow the nine steps; only the smallest piece of a later step, and only when a test shows it is needed. Write leftovers down by piece. **Ask before starting the next step, and say when a step is done.**
 - One brain only. Keep the practice pitch small. Don't touch the game engine or the detailed body.
 - Over 10% slower: stop and say what it buys. After 40 minutes on one problem: check in.
 - Plain words (age 11 to 14), short answers, few questions, speeds in km/h. No pull request without a yes; never merge.

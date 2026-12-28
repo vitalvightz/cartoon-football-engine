@@ -14,8 +14,8 @@ struct Point { float x, y; };
 inline float far(float ax, float ay, float bx, float by) { return std::hypot(bx-ax, by-ay); }
 inline float clamp(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-struct Legs { float top, accel; };                      // m/s, m/s^2
-constexpr Legs ORDINARY{8.9f, 5.8f};                    // what he takes anyone else for: a middling professional, 65
+struct Legs { float top, accel, brake; };               // m/s, m/s^2, m/s^2
+constexpr Legs ORDINARY{8.9f, 5.8f, 8.4f};              // what he takes anyone else for: a middling professional, 65
 
 // 0 to 1. One effect each in here (docs/PLAYER_INTELLIGENCE_2_TEAM.md).
 struct Ratings { float vision, anticipation, decision, positioning, off_the_ball, teamwork, work_rate, passing, dribbling, finishing, concentration, composure; };

@@ -32,6 +32,22 @@ class SameLawsAsTheGame(unittest.TestCase):
         table=re.search(r'XT\[8\]\[12\] = \{(.*?)\};',(lab.HERE/'mind/worth.cpp').read_text(),re.S)[1]
         self.assertEqual([float(v) for v in re.findall(r'[\d.]+(?=f)',table)],[v for row in XT for v in row])
 
+class RunsLikeARealPlayer(unittest.TestCase):
+    """P1 to P6 of docs/TESTING_STANDARD.md. Expected values and limits are fixed there, before running."""
+    def do(self,test,level): from practice import bodies; return test(bodies)(bodies.Circle,level)
+    def sprint(self,l): return self.do(lambda b:b.sprint,l)
+    def stop(self,l,at=None): from practice import bodies; return bodies.stop(bodies.Circle,l,at)['stopping, m/s2']
+    def turn(self,l): return self.do(lambda b:b.turn,l)['505 turn, s']
+    def within(self,v,low,high): self.assertGreaterEqual(v,low); self.assertLessEqual(v,high)
+    def test_sprint_of_a_professional(self): q=self.sprint(65); self.within(q['10 m, s'],1.665,1.785); self.within(q['20 m, s'],2.925,3.065)        # P1
+    def test_sprint_of_a_student(self): self.within(self.sprint(50)['10 m, s'],1.755,1.985)                                                  # P2
+    def test_gap_between_levels(self): self.within(self.sprint(50)['10 m, s']-self.sprint(90)['10 m, s'],.16,.32)                               # P3
+    def test_stopping(self): self.within(self.stop(50),4.63,5.57)                                                                           # P4
+    def test_turning(self): self.within(self.turn(50),2.35,2.73); self.within(self.turn(65),2.16,2.46)                                       # P5
+    def test_each_rating_has_its_own_job(self):                                                                                            # P6
+        low,high=((65,{'acceleration':r}) for r in (40,95)); self.assertGreater(self.sprint(low)['10 m, s'],self.sprint(high)['10 m, s']+.1); self.assertLess(abs(self.stop(low,6)/self.stop(high,6)-1),.01)
+        low,high=((65,{'agility':r}) for r in (40,95)); self.assertGreater(self.turn(low),self.turn(high)+.05); self.assertGreater(self.stop(high),self.stop(low)); self.assertLess(abs(self.sprint(low)['10 m, s']/self.sprint(high)['10 m, s']-1),.01)
+
 class OneMindEach(unittest.TestCase):
     def test_the_mind_cannot_reach_the_real_pitch(self):
         for path in (lab.HERE/'mind').iterdir():
@@ -146,6 +162,15 @@ class TriesThingsOutCleanly(unittest.TestCase):
         v=[q for n,(x,y) in enumerate([*SeesThePointOfDefending.ours,*SeesThePointOfDefending.rest,(73,34)]) for q in (x,y,n%3-1.,n%4-2.)]; scene=(C.c_float*88)(*v)
         for who in range(22):
             if who!=6: self.assertTrue(puts_back(scene,6,who,C.c_float(60),C.c_float(20)),who)
+
+class PlaysRealFootballBack(unittest.TestCase):
+    """Software: the tool in replay.py does what it says, on a made-up moment."""
+    def test_a_pass_is_struck_and_an_attack_followed(self):
+        import numpy as np; from practice import replay
+        men=np.zeros((22,4),np.float32); men[:11,:2]=[(5,34),(20,10),(20,26),(20,42),(20,58),(40,34),(40,14),(40,54),(60,34),(60,12),(60,56)]; men[11:,:2]=[(100,34),*((85,8*k) for k in range(10))]; men=men.clip(0,[105,68,9,9])
+        air,ok,said,on,*_=replay.strike((men,5,np.array([40.,34.]),6,True,False,20.)); self.assertGreater(said,.8); self.assertEqual(on,1)      # nobody near
+        n=30; them=np.repeat(105-men[None,:11,:2],n,0); them[...,1]=68-them[...,1]; them[:,1:,0]-=np.arange(n)[:,None]*.6; ball=np.c_[them[:,5],np.full(n,.11)]; us=np.repeat(men[None,:11,:2],n,0)
+        self.assertEqual(replay.defend((us,them,ball,np.full(n,5),np.zeros(n),np.zeros((11,2)))).shape,(n,11,2))
 
 class SameSeedSameGame(unittest.TestCase):
     def test_repeats(self):
