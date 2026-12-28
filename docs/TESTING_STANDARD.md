@@ -807,6 +807,22 @@ Written on 28 December 2026, after building on every second attack and before lo
 | M8 | Our own matches: men goal side, ball 20-45 m out; O4 to O7 | 5.5 | 3.9; pass | 4.0; pass | 3.8 or more; their own limits |
 | M9 | Cost beside the tenth version | | 105.8% | 107% | 110% |
 
+**Results (28 December 2026).** The half kept aside, opened once, no change afterwards.
+
+| id | Real | Now, building; kept aside | |
+|---|---|---|---|
+| M1 nearest man, m | 2.7; 4.8; 6.5 | 3.0; 4.7; 7.1 / **2.9; 4.7; 6.7** | passes |
+| M2 goal side of him | .69; .71; .74 | .69; .66; .75 / **.66; .65; .74** | passes, the middle one only just |
+| M3 goes with him | .61; .72; .75 | .53; .63; .63 / **.53; .59; .63** | passes |
+| M4 last 40 m, m | 5.0 | 4.9 / **5.0** | passes (D8, which failed before) |
+| M5 D1; D4; D5; D6; D7 | 5.5; 10.2; 6.8; .75; 33.0 | 5.5; 9.6; 6.37; .93; 30.8 / **5.5; 9.8; 6.5; .88; 30.6** | passes. D5 is .03 under its limit on the building half |
+| M6 one man each | second nearest 9.8 m; two within 4 m of an attacker .06; nobody within 6 m .33 (up to 50 m out) | **10.0 m; .06; .33** | passes, all attacks |
+| M7 marking 40, 65, 90 | | **5.1, 4.8, 4.6 m** | passes |
+| M8 our own matches | 5.5 | men goal side **3.7** (268 of 2 minutes; 3.85 without marking). Mates he could play it to 1.27, nobody .24; km/h and nearest opponent pass | **fails**, by .1; O4 fails by .03. Batches of 64 swing by .3 |
+| M9 cost, 40 minutes of play | | **98.4%** | passes |
+
+D2 (.62, real .78) and D3 (.24, real .36) still fail: they are about the man with the ball, whom marking leaves out.
+
 ## Results (2026-12-23)
 
 "Match" is the movement matches use. "Connected" is the foot-driven body

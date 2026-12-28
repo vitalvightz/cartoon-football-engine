@@ -141,6 +141,14 @@ class KnowsWhenHeCanBeRobbed(unittest.TestCase):
             return [o.pace for o in q.options[:q.n] if o.kind==4 and o.x>41 and math.hypot(o.x-40.5,o.y-34)<5]
         self.assertGreater(min(sure(14)),.95); self.assertLess(max(sure(1.5)),.9)
 
+class LooksAfterTheirMen(unittest.TestCase):
+    def test_one_goes_to_a_free_attacker_and_the_others_leave_him(self):
+        """Universal, so only wide limits (set after seeing 3.1 and 5.6 m, from 5.8 and 12.0; 5.0 when their men don't count). An attacker stands free behind the back line, away from the ball. Nobody is told to mark him."""
+        ours=[(5,34),(20,10),(20,26),(20,42),(20,58),(33,14),(33,34),(33,54),(45,14),(45,34),(45,54)]; theirs=[(100,34),(80,10),(80,26),(80,42),(80,58),(60,10),(58,34),(52,14),(50,60),(50,30),(25,45)]; near=[]
+        for seed in range(12):
+            f=lab.play(lab.side(level=75),lab.side(level=75),3.1,seed,lab.start([*ours,*theirs],(52,15),18))[0][30]; near.append(sorted(math.hypot(f.x[i]-f.x[21],f.y[i]-f.y[21]) for i in range(1,11))[:2])
+        one,two=(sum(q[k] for q in near)/12 for k in (0,1)); self.assertLess(one,4.2); self.assertGreater(two-one,1.5)
+
 class CoversForAMate(unittest.TestCase):
     def test_the_gap_a_centre_back_leaves_is_partly_filled(self):
         """Universal, so only which way: nothing tells anyone to cover, yet the men either side of him close in. 22 m to about 13 in 32 runs; real sides about 12."""

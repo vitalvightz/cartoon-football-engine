@@ -1,6 +1,12 @@
 # Layer 2 on the practice pitch: results
 
-## Fifteenth version (newest): short options
+## Sixteenth version (newest): marking
+
+28 December 2026. What was wrong, the numbers and what it hands on are in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 4, continued: marking"; the checks are in `docs/TESTING_STANDARD.md`, M1 to M9.
+
+**In short:** against real attackers the nearest man is about as close as a real one everywhere, and one goes while the others leave it. **Still wrong:** in our own matches only 3.7 men are goal side (real 5.5).
+
+## Fifteenth version: short options
 
 28 December 2026. Step 4 of the order, continued. What was wrong in his head, the numbers and what it hands on are in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 4, continued"; the checks are in `docs/TESTING_STANDARD.md`, O1 to O10.
 

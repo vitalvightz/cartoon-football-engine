@@ -316,11 +316,11 @@ All but the first were read as abstracts only.
 | What | Numbers | To |
 |---|---|---|
 | **Doesn't stay goal side** | nearest man .62 to .66, real .78; somebody in front .23 to .26, real .36 to .39. He chases a ball that has gone past him, where a real man drops off | 3.1 and 3.4, step 5 |
-| Attackers near our goal are freer | nearest man 6.1 m, real 5.0; it was 5.8 | 3.2 marking, not built |
+| ~~Attackers near our goal are freer~~ | nearest man 6.1 m, real 5.0; it was 5.8. **5.0 with marking, below** | 3.2 |
 | ~~In our own matches nobody closes down~~ | 10.1 m, real 5.7. **7.0 m with short options, below** | Attackers without the ball: 3.5, 8.3 |
 | Runs too much and in bursts | up to 15% faster than the real man; over 20 km/h .27 of the time, real .11 | Tiredness, step 8 |
 | Tackles come off too seldom | 13 won, 15 beaten; real 26 and 13 | 9.2, with the game's own contact |
-| Marking, the back line, staying back; the marking and teamwork ratings | not worked on yet. On 28 December the user chose to finish short options (done, below) and these three before step 5 | 3.2, 3.4, 3.7, 10.1 |
+| The back line, staying back; the teamwork rating | not worked on yet. On 28 December the user chose to finish short options and marking (both done, below) and these two before step 5 | 3.4, 3.7, 10.1 |
 | Passing a runner on | not worked on | 3.3, step 6 |
 
 ## Step 4, continued: short options for the man on the ball (3.5)
@@ -365,6 +365,36 @@ The game goes forward now, so attacks arrive before enough men are back. That is
 | Not wide with the ball | 42 m, real 46 | 2.1, step 5 |
 | The third nearest mate is free less often | .20, real .28 | 3.6 |
 | Mates sprint too much and jog too little | over 20 km/h .21 of the time, real .05 (before the last change of price) | Tiredness, step 8 |
+
+## Step 4, continued: marking (3.2)
+
+Checks M1 to M9 in `TESTING_STANDARD.md`: all pass but M8, our own matches. **Nobody is given a man, and nothing tells him to mark.** One belief was wrong: he looked after places on the pitch, whether or not anybody was there to use them.
+
+| Asked of seven real matches | Answer |
+|---|---|
+| What moves a man away from the ball, over 3 s? | The attacker nearest to him: he goes .44 of the way that man goes, and .15 of the way to where the ball puts him. The ball alone is 2.7 m out, with that man 2.2 (three matches kept aside) |
+| If a mate is nearer to the attacker? | .25: one goes, the others mostly leave it |
+| Closer to goal? | He also closes the gap, .2 of it in 3 s. Beyond 45 m he doesn't |
+| An attacker further from goal than the ball? | Minded less, .28 to .35 |
+
+So in his head their men now have to be looked after as places are: by whoever is nearest, the more so the more dangerous he stands, hardly at all if the ball must go back to reach him. One goes and the others leave him because the nearest man is all that counts, the same thought that already filled gaps. The **marking** rating says how much it matters to him.
+
+| | Real | Before | **Now** (kept aside) |
+|---|---|---|---|
+| Nearest man to an attacker 0-25, 25-50, 50-80 m out, m | 2.7; 4.8; 6.5 | 4.5; 5.9; 8.3 | **2.9; 4.7; 6.7** |
+| Two of us within 4 m of the same attacker | .06 | | **.06** |
+| Attackers in the last 40 m, nearest man, m | 5.0 | 6.2 | **5.0** |
+| One of ours among 21 real men, minding a man: median m; km/h | 4.2; 8.7 | 6.2; 10.3 | **5.3; 8.9** |
+
+**Tried and dropped:** cheaper running or a cheaper place (he strays more and marks no better); seeing everything (no better, so not eyesight); men counting the same wherever they stand (too tight far from goal: 4.6 m, real 6.6, and fewer goal side).
+
+**Handed on:**
+
+| What | Numbers | To |
+|---|---|---|
+| **Too few men goal side in our own matches** | 3.7, real 5.5 (3.85 without marking, inside the noise). Against real attackers 6.5, real 6.8 | 3.4, 3.7, next |
+| The nearest man to the ball isn't goal side, nobody in front of it | .62, real .78; .24, real .36 | 3.4, 3.7, then 8.4 again |
+| Our attackers don't shake off a marker | mates he could play it to 1.27, real 1.5 (1.46 without marking); 2.3 s on the ball, real 1.6 (2.0) | 3.6, 7.4. Not by marking more loosely: against real attackers it is right |
 
 ## Research behind it
 
