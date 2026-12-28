@@ -281,7 +281,8 @@ void World::follow() {
     auto put = [&](Man& m, const float* was, const float* is) { m.vx = (is[0]-was[0])*5; m.vy = (is[1]-was[1])*5; m.x = was[0]+m.vx*f/5; m.y = was[1]+m.vy*f/5; if (std::hypot(m.vx, m.vy) > 1) m.facing = std::atan2(m.vy, m.vx); };
     for (int k = 0; k < SIDE; k++) { put(men[SIDE+k], p+2*k, q+2*k); if (mates && k != only) put(men[k], mates+22*a+2*k, mates+22*(a+1)+2*k); }
     ball.vx = (q[22]-p[22])*5; ball.vy = (q[23]-p[23])*5; ball.vz = (q[24]-p[24])*5; ball.x = p[22]+ball.vx*f/5; ball.y = p[23]+ball.vy*f/5; ball.z = std::max(.11, p[24]+ball.vz*f/5); if (ball.z <= .3) ball.vz = 0;
-    holder = p[25] < 0 ? NOBODY : (SIDE+int(p[25]))%ALL; last_touch = p[25] < SIDE ? SIDE : 0; if (a != row) { row = a; if (p[26] > .5) hits++; }
+    holder = p[25] < 0 ? NOBODY : (SIDE+int(p[25]))%ALL; for (int r = a; r < (row < 0 ? rows : a+1); r++) if (const float h = track[27*r+25]; h >= 0) { last_touch = h < SIDE ? SIDE : 0; break; }      // on its way from one to another it is still theirs; at the start, whoever gets it first
+    if (a != row) { row = a; if (p[26] > .5) hits++; }
 }
 // Everybody starts already running as he was (22 x vx, vy), and has had a look round. Which way a man standing still faced isn't known: the ball.
 void World::already_moving(const double* v) {

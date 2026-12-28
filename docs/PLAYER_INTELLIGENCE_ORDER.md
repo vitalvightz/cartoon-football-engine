@@ -320,7 +320,8 @@ All but the first were read as abstracts only.
 | ~~In our own matches nobody closes down~~ | 10.1 m, real 5.7. **7.0 m with short options, below** | Attackers without the ball: 3.5, 8.3 |
 | Runs too much and in bursts | up to 15% faster than the real man; over 20 km/h .27 of the time, real .11 | Tiredness, step 8 |
 | Tackles come off too seldom | 13 won, 15 beaten; real 26 and 13 | 9.2, with the game's own contact |
-| Passing a runner on, the back line, short options, staying back; the marking and teamwork ratings | not worked on in this step. On 28 December the user chose to finish short options, marking, the back line and staying back before step 5 | 3.2, 3.4, 3.5, 3.7, below |
+| Marking, the back line, staying back; the marking and teamwork ratings | not worked on yet. On 28 December the user chose to finish short options (done, below) and these three before step 5 | 3.2, 3.4, 3.7, 10.1 |
+| Passing a runner on | not worked on | 3.3, step 6 |
 
 ## Step 4, continued: short options for the man on the ball (3.5)
 
@@ -343,7 +344,7 @@ Checks O1 to O10 in `TESTING_STANDARD.md`: all pass. **Nothing tells a mate to c
 | Mates within 20 m, km/h | 9.8 | 6.2 | **9.4** |
 | Nearest opponent to the ball, m | 5.7 | 9.9 | **7.0** |
 | Seconds on the ball | 1.6 | 3.0 | **2.0** |
-| Runs with it when nobody is within 8 m, m forward (real starts) | 3.5 | −2.0 | **.3** |
+| Runs with it when nobody is within 8 m, m forward (real starts) | 3.5 | −1.9 | **.3** |
 | Over halfway in 10 s from the back, left alone | .24 to .45 | .06 | **.25** |
 | Changes of side an hour | 268 | 117 | **200** |
 | km for 90 minutes | 13.4 | 10.1 | **13.6** |
@@ -359,7 +360,7 @@ The game goes forward now, so attacks arrive before enough men are back. That is
 |---|---|---|
 | Too few men back | the last three rows above | 3.7, 3.4, this step |
 | Still doesn't stay goal side | against real attackers the nearest man is goal side .60, real .78; somebody in front within 5 m .24, real .36 | 3.2, 3.4, this step |
-| Still doesn't run into open ground from the back | own third −.3 m, real 2.4; his passes from there go .3 m forward, real 3.0 | 8.2 and 2.3, step 5 |
+| Still doesn't run into open ground from the back | own third −.2 m, real 2.4; his passes from there go −.1 m forward, real 3.0 | 8.2 and 2.3, step 5 |
 | Loses it back late | .20 won back in 5 s in their half, real .40 to .52 | 2.7, step 5 |
 | Not wide with the ball | 42 m, real 46 | 2.1, step 5 |
 | The third nearest mate is free less often | .20, real .28 | 3.6 |

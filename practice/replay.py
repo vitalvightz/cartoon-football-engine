@@ -3,8 +3,8 @@
     python3 -m practice.replay FOLDER passes     # real passes, struck again with everyone where he was: do they come off, and what did our player expect?
     python3 -m practice.replay FOLDER closing    # the same attacks: do ours close down, cover and hold like the real ones?
     python3 -m practice.replay FOLDER alone      # one of ours among 21 real men
-    python3 -m practice.replay FOLDER offering   # a side with the ball: one of ours among 21 real men again. Does he offer himself like the real one?
-    python3 -m practice.replay FOLDER onball     # from the moment a real man gets it, all 22 are ours: how long, how far, and where next?
+    python3 -m practice.replay FOLDER offering   # a side with the ball: one of ours among 21 real men again. Does he offer himself like the real one? (needs scipy)
+    python3 -m practice.replay FOLDER onball     # from the moment a real man gets it, all 22 are ours: how long, how far, and where next? (needs scipy)
     python3 -m practice.replay FOLDER attacks    # real attackers and the real ball against our defenders: do ours get back like the real ones? (needs scipy)
 
 Read across a row. Real players chose these passes, so they are easier than average. Checks, never targets."""
@@ -125,7 +125,7 @@ def show_offering(folder,on={}):
 
 def _onball(i,cut,q,on={}):
     us,them,b,has,_=q; n=min(41,len(b)-cut); v=np.nan_to_num(np.concatenate([(x[cut+1]-x[cut-1])*HZ/2 for x in (us,them)])).astype(np.float64).copy(order='C'); a=dict(level=75,formation='4-3-3')
-    r=lab.Run(lab.side(**a),lab.side(**a),i+1,lab.start([tuple(map(float,p)) for p in np.r_[us[cut],them[cut]].clip([0,0],[105,68])],tuple(map(float,b[cut,:2])),int(has[cut])),on.get('weights',{}),(),False); r._lib(); lib().pitch_moving(r.w,v.ctypes.data); f=np.frombuffer(r.go(8.05).told()[0],dtype=lab.Frame)[::2][:41]
+    r=lab.Run(lab.side(**a),lab.side(**a),i+1,lab.start([tuple(map(float,p)) for p in np.r_[us[cut],them[cut]].clip([0,0],[105,68])],tuple(map(float,b[cut,:2])),int(has[cut])),on.get('weights',{}),(),False); r._lib(); lib().pitch_moving(r.w,v.ctypes.data); f=np.frombuffer(r.go(8.05).told()[0],dtype=lab.Frame)[::2][:n]
     def then(ball,who,ours):
         keeps=0
         for j in range(len(ball)):

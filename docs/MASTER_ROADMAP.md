@@ -25,6 +25,7 @@ One line for each merge or approved step. Details stay in the pull request or th
 |---|---|---|---|
 | 28 Dec | 1 | A player getting up no longer lifts the one on top of him: he waits | merged from `physics/lifted-too-high` |
 | 28 Dec | 1 | A falling player's legs no longer flip over, and a fall under way no longer starts over | merged from `physics/lying-leg-pose` |
+| 28 Dec | 7 | Short options for the man on the ball (3.5): mates move and the ball goes forward; too few men get back, handed to marking, the back line and staying back | [#90](https://github.com/vitalvightz/cartoon-football-engine/pull/90) |
 | 28 Dec | 7 | Step 4 scoped checkpoint approved: D13 accepted as provisional, not passed; revalidate at Step 8/full-body tackling integration | [#89](https://github.com/vitalvightz/cartoon-football-engine/pull/89) |
 | 28 Dec | 7 | Step 3 merged; first choice on nine unseen matches .40, top three .75 | [#86](https://github.com/vitalvightz/cartoon-football-engine/pull/86) |
 | 28 Dec | 7, all | 20 more real matches, 9 of them [kept unseen](../practice/README.md#the-real-matches) until the Step 3 checkpoint; this page made the one record of progress | [#85](https://github.com/vitalvightz/cartoon-football-engine/pull/85) |

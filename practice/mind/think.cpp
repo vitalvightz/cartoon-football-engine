@@ -421,7 +421,7 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     // with the ball and all his time made losing it look four times as dear as it was over 700 real ones (.0090 beside .0023); this look says .0028.
     auto lost = [&](float takes, int who, float x, float y) { b.imagine(moment(m, n, s.me, takes, SIDE+who, {x, y}, takes), Taste{1, 0}); return taste.loss*b.worth(); };
     int onto = 1; for (int i = 1; i < SIDE; i++) if (a.near[i] < a.near[onto]) onto = i;
-    // The man who is robbed is still there, 1.5 m from the ball in 251 real tackles, and on the winner at once. Picturing him running on without it made that look three times as dear as it was (.026 beside .009 in his own third).
+    // The man who is robbed is still there, 1.5 m from the ball in 251 real tackles (here as near as he runs with it), and on the winner at once. Picturing him running on without it made that look three times as dear as it was (.026 beside .009 in his own third).
     auto robbed_here = [&] { Now r = n; r.x[s.me] = bx-AHEAD_OF_HIM; r.y[s.me] = by; r.vx[s.me] = r.vy[s.me] = 0; b.imagine(moment(m, r, s.me, .7f, SIDE+onto, {bx, by}, .7f), Taste{1, 0}); return taste.loss*b.worth(); };
     const float tackled = still ? harm[Moment::HERE] : robbed_here();
     auto cut_out = [&](int w) { int who = 0; for (int i = 1; i < SIDE; i++) if (a.stops[i][w] < a.stops[who][w]) who = i; Point at; float when; a.meets(who, w, at, when); return lost(when, who, at.x, at.y); };
