@@ -1,6 +1,6 @@
 """What 22 of the engine's bodies cost in outside libraries at 240 Hz, run and timed on this machine, and whether they end the same twice.
 
-    python benchmarks/physics_library/runtime_cost.py [jolt=PATH] [springs=PATH] [part of a case's name ...]      -> results/runtime.json
+    python benchmarks/physics_library/runtime_cost.py [jolt=PATH] [part of a case's name ...]      -> results/runtime.json
 
 Wall time of the step alone, one thread unless named. Each case runs in its own process, one after another: nothing else should be running."""
 import hashlib,json,math,statistics,subprocess,sys,time
@@ -87,7 +87,6 @@ if __name__=='__main__':
     path=HERE/'results'/'runtime.json'; found=json.loads(path.read_text()) if path.exists() else {}; given=dict(a.split('=',1) for a in sys.argv[1:] if '=' in a); only=[a for a in sys.argv[1:] if '=' not in a]
     jobs={name:([sys.executable,__file__,'--case',name],None) for name in CASES}
     if 'jolt' in given: jobs.update({f"jolt {where} {threads} thread{'s'*(threads>1)}":([given['jolt'],'22',str(int(where=='pressed')),'1200',str(threads)],body_text()) for where in ('apart','pressed') for threads in (1,4)})
-    if 'springs' in given: jobs['springs']=([given['springs'],'22','50000'],None)
     for name,(command,text) in jobs.items():
         if only and not any(o in name for o in only): continue
         runs=[]
@@ -95,5 +94,5 @@ if __name__=='__main__':
             got=subprocess.run(command,input=text,capture_output=True,text=True)
             if got.returncode: found[name]=dict(failed=(got.stderr.strip().splitlines() or [str(got.returncode)])[-1][:300]); break
             runs.append(json.loads(got.stdout))
-        else: found[name]=dict(min(runs,key=lambda x: x['median_ms']),same_end=runs[0]['end']==runs[1]['end']) if name!='springs' else runs[-1]
+        else: found[name]=dict(min(runs,key=lambda x: x['median_ms']),same_end=runs[0]['end']==runs[1]['end'])
         print(name,{k:v if not isinstance(v,float) else round(v,3) for k,v in found[name].items()},flush=True); path.write_text(json.dumps(found))

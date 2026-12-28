@@ -1,8 +1,9 @@
-# For reference_side.py, runtime_cost.py and figure.py only, in an environment of their own: the engine needs none of these.
+# For everything here but engine_side.py and engine_cost.py, in an environment of their own: the engine needs none of these.
 mujoco==4.2.0
 opensim==4.6
 biorbd==1.13.0
 rapier3d==0.36.1
+# and, by itself, as it asks for an older MuJoCo: pip install --no-deps myo-sim==0.2.5
 numpy>=2
 matplotlib>=3.10
 ziglang            # the C++ compiler, where there is no other
