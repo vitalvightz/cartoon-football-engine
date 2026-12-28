@@ -6,8 +6,11 @@ The experiments behind [docs/PHYSICS_LIBRARY_INVESTIGATION.md](../../docs/PHYSIC
 py -3.12 benchmarks/physics_library/engine_side.py                       # the engine as it is -> results/engine.json (about 15 s)
 <other env> benchmarks/physics_library/reference_side.py                 # outside libraries, same body and blows -> results/reference.json (about 5 s)
 <other env> benchmarks/physics_library/runtime_cost.py [jolt=PATH]  # 22 bodies at 240 Hz -> results/runtime.json (about 2 min, nothing else running)
-<other env> benchmarks/physics_library/limb_spring.py                    # the limb spring prototype against MuJoCo, then timed -> results/limb_spring.json (about 90 s, nothing else running)
-<other env> benchmarks/physics_library/limb_contact.py                   # a push made into the limb's movement, against MuJoCo, then timed -> results/limb_contact.json and .png (about 80 s, nothing else running)
+<other env> benchmarks/physics_library/limb_spring.py                    # the limb spring prototype against MuJoCo, then timed -> results/limb_spring.json (about 4 min, nothing else running)
+<other env> benchmarks/physics_library/limb_contact.py                   # a push made into the limb's movement, against MuJoCo, then timed -> results/limb_contact.json and .png (about 5 min, nothing else running)
+<other env> benchmarks/physics_library/limb_contact.py builds            # the same for any player, arms and legs, friction and joint ends -> results/limb_builds.json (about 80 s)
+py -3.12 benchmarks/physics_library/limb_slow.py engine                  # a clipped arm in the engine -> results/limb_slow.json
+<other env> benchmarks/physics_library/limb_slow.py                      # and in slow motion beside the prototype and MuJoCo -> results/limb_slow_*.png and .gif
 py -3.12 benchmarks/physics_library/engine_cost.py                       # the engine's own tick -> results/engine_cost.json (about 30 s, nothing else running)
 <other env> benchmarks/physics_library/figure.py                         # results/comparison.png
 ```

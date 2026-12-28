@@ -162,29 +162,31 @@ Through the walk-run change the foot's sharpest acceleration (1,240-1,330 m/s²)
 
 [limb_spring.cpp](../benchmarks/physics_library/limb_spring.cpp), held against the same limb jointed in MuJoCo by [limb_spring.py](../benchmarks/physics_library/limb_spring.py). Arms and legs, five poses, three builds (1.70 m 62 kg, 1.80 m 76 kg, 1.92 m 95 kg), relaxed and braced, four directions, two sizes of blow. The limits, 15% throughout, were fixed before the first run. They are provisional engineering limits. **The reference is a simulator, so this checks the mathematics, not realism.** Hip and knee stiffness, and the arm swing's shape, are assumed.
 
-Three forms were tried:
+Four forms were tried:
 
 | Form | Struck while still | Struck in a running swing |
 |---|---|---|
 | The hand or foot alone on a spring | 90% of offsets pass, but 54% in a running pose; what the body receives is up to 52% of the blow out | not tried |
 | The joints, knowing only the pose | 99% pass | 44% passed on a first, partly faulty reference; on the corrected one a relaxed arm is typically 26% out |
-| **The joints, each bone as two points** | **99% pass** (identical to the form above) | **97% pass** |
+| The joints, each bone as two points, the arm's shape taken from its pose | 99% pass (identical to the form above) | 97% pass |
+| **The same, with the limb's true shape and turning** | **All pass** | **100% pass**; 98% in a sprint |
 
 The last form in full. "Pass" is the share of cases within 15%:
 
 | | Still | Running arm swing, 1.4 a second | Sprinting, 2.2 a second |
 |---|---|---|---|
-| Offset: typical error, worst, pass | 4.5%, 18%, 99% | 6.5%, 25%, 97% | 7.8%, 21%, 97% |
-| Offset, relaxed / braced pass | 98% / 100% | 95% / 100% | 94% / 100% |
-| Push passed to the body, at 50 / 100 ms, pass | 99% / 99% | 99% / 93% | 99% / 89% |
-| Turn passed to the body, at 50 / 100 ms, pass | 100% / 99.5% | 92% / 88% | 89% / 86% |
+| Offset: typical error, worst, pass | 3.1%, 8%, 100% | 4.5%, 14%, 100% | 5.8%, 20%, 98% |
+| Offset, relaxed / braced pass | 100% / 100% | 100% / 100% | 96% / 100% |
+| Push passed to the body, at 50 / 100 ms, pass | 100% / 100% | 100% / 100% | 100% / 96% |
+| Turn passed to the body, at 50 / 100 ms, pass | 100% / 100% | 96% / 93% | 94% / 88% |
 
-- **Not every case passes.** The misses are mostly relaxed limbs under the harder blow. The misses in turn are blows aimed almost through the shoulder, whose own turn is small. Against blow times arm length, a measure added after seeing them, 98-100% are within 15% and the worst is 19%.
+- **Two faults in the mathematics were put right** after the first version. The offset is now a real rotation (the left Jacobian of SO(3), [Sola 2018](https://arxiv.org/abs/1812.01537), eq. 145), where it had been a straight shift that made a knocked limb longer. And each point's speed is carried on as the tick solved it: measured along its arc, half of what turning in a circle takes was lost, at any tick rate.
+- **Not every case passes.** The misses in turn are blows aimed almost through the shoulder, whose own turn is small.
 - **Relaxed and braced differ as they should.** 3 N s moves a relaxed hand 14.6 cm at most (median) and a braced one 7.4; the prototype gives 14.1 and 7.0.
 - **Heavier limbs move less**: 15.2, 14.6 and 14.0 cm for the three builds; the prototype gives 14.6, 14.1 and 13.5.
-- **Offsets over 20 cm do worse**: 71% pass (still). The pose is taken as the limb's shape however far it has been knocked.
-- **Momentum.** What the limb does not carry, the body has, so none can be lost. With the whole body in the air, its trunk's speed is typically 6% out and its turning 5%. A leg held aside is worst, 31%; at a hundredth of the blow that falls to 2%, so the size of the movement causes it, not the mathematics.
-- **Stability.** 3,000 random limbs, from a hundredth to twice the normal mass, stiffnesses 10 to 100,000 N m/rad, 30-960 Hz: energy never rose, and nothing went wild. By a rough estimate, two thirds of these would blow up if the spring were taken at the start of the tick. 12 limbs too weak to hold their own weight were refused. In a sprinting swing the energy of a relaxed arm's offset can double for a moment, as the swing itself works on it; after half a second at most 37% was left.
+- **Offsets over 20 cm** pass as well: all 59 (still), worst 10%.
+- **Momentum.** What the limb does not carry, the body has, so none can be lost. With the whole body in the air, its trunk's speed is typically 6% out and its turning 5%. A leg held aside is worst, 31%, and is not explained by the two faults above; at a hundredth of the blow that falls to 2%, so the size of the movement causes it, not the mathematics.
+- **Stability.** 3,000 random limbs, from a hundredth to twice the normal mass, stiffnesses 10 to 100,000 N m/rad, 30-960 Hz: energy never rose, and nothing went wild. By a rough estimate, two thirds of these would blow up if the spring were taken at the start of the tick. 11 limbs too weak to hold their own weight were refused. In a sprinting swing the energy of a relaxed arm's offset can double for a moment, as the swing itself works on it; after half a second at most 37% was left.
 - **Tick rate.** Against a very fine tick: 11% out at 60 Hz, 6% at 120, 3% at 240, 1.5% at 480.
 - **Repeatable** bit for bit on this machine.
 
@@ -192,32 +194,55 @@ Contact itself was not part of this; it is in 3.9.
 
 ### 3.9 Prototype of the push
 
-What gives the spring something to act on. The engine treats a struck limb in two unconnected ways: `push_apart` works out a force that only the bodies feel, and `keep_apart` moves the limb out of the way with no speed. The prototype has one push that does both. It is [Catto's soft contact](https://box2d.org/files/ErinCatto_SoftConstraints_GDC2011.pdf), solved at the end of the tick together with the limb's joints; several pushes at once are settled in turn until they agree (projected Gauss-Seidel). It is in the same [limb_spring.cpp](../benchmarks/physics_library/limb_spring.cpp), tested by [limb_contact.py](../benchmarks/physics_library/limb_contact.py).
+What gives the spring something to act on. The engine treats a struck limb in two unconnected ways: `push_apart` works out a force that only the bodies feel, and `keep_apart` moves the limb out of the way with no speed. The prototype has one push that does both. It is [Catto's soft contact](https://box2d.org/files/ErinCatto_SoftConstraints_GDC2011.pdf), solved at the end of the tick together with the limb's joints. Friction (Coulomb, with the engine's own grips) and the ends of the joints (the engine's own ranges, as one-sided springs) are pushes in the same solver. It is in the same [limb_spring.cpp](../benchmarks/physics_library/limb_spring.cpp), tested by [limb_contact.py](../benchmarks/physics_library/limb_contact.py).
 
-**Verified**: only the mathematics, against MuJoCo's jointed arm under the same contact law at 7,680 steps a second. **Assumed**: that the flesh stiffness below holds for wide contacts, its damping, the joint stiffnesses of 3.8, and the shape of the arm swing. **Nothing here is checked against people being pushed.**
+**Verified**: only the mathematics, against MuJoCo's jointed limb under the same laws at 7,680 steps a second. **Assumed**: that the flesh stiffness below holds for wide contacts, its damping, the joint stiffnesses of 3.8, the shapes of the arm and leg swings, and how hard joints stop (250 N m/rad, from the hip's passive moments in [Silder 2007](https://pubmed.ncbi.nlm.nih.gov/17359981/), used for every joint). **Nothing here is checked against people being pushed.**
 
-An arm was struck on the upper arm, forearm and hand: by a 60 kg body running past (3.6, 10.8 and 21.6 km/h), by another arm (3 kg; 7.2 and 14.4 km/h), and by a body leaning on it with its own trunk behind (1.8 and 3.6 km/h). Three poses, relaxed and braced, and four moments of a running swing. One build only, and arms only.
+**The first test**, one build and arms only: struck on the upper arm, forearm and hand by a 60 kg body running past (3.6, 10.8 and 21.6 km/h), by another arm (3 kg; 7.2 and 14.4 km/h), and by a body leaning on it with its own trunk behind (1.8 and 3.6 km/h). Three poses, relaxed and braced, and four moments of a running swing. No friction or joint ends.
 
 ![How far the hand moves](../benchmarks/physics_library/results/limb_contact.png)
 
-| Limit, fixed before the first run | Result, 286 cases with the hand moved up to 20 cm | |
-|---|---|---|
-| Hand's offset within 15% | 87% pass; typical 9%, worst 33% (in distance: typical 1.1 cm, nine in ten under 2.6, worst 5.5) | **Missed in 13% of cases** |
-| Momentum the striker loses within 15%, at 50 / 100 ms | 96% / 93% pass; typical 3%, worst 90% | Mostly met |
-| Push passed to the arm's body, at 50 / 100 ms | 96% / 92% pass; typical 4%, worst 85% | Mostly met |
-| Deepest overlap within 1 cm | all pass, worst .8 cm | Met |
-| Energy never up by over 1% at 120 and 240 Hz | never up, in 1,069 random cases | Met |
-| Under 3% of the engine's tick, all arms of 22 players pressed | 1.7%; 2.8% if every arm is trapped from both sides | Met |
+| Limit, fixed before the first run | First version | Now | |
+|---|---|---|---|
+| Hand's offset within 15% (286 cases moved up to 20 cm) | 87% | **98.6%** pass; typical 4%, worst 39% | Four miss |
+| The same, moved further (158 cases, not part of the limit) | 25% | **All** pass, worst 13% | |
+| Momentum the striker loses within 15%, at 50 / 100 ms | 96% / 93% | **98% / 98%**; typical 2% | Mostly met |
+| Push passed to the arm's body, at 50 / 100 ms | 96% / 92% | **99% / 98%**; typical 2% | Mostly met |
+| Deepest overlap within 1 cm | .8 cm | all pass, worst .6 cm | Met |
+| Energy never up by over 1% at 120 and 240 Hz | 1,069 random cases | never up in 3,000 random cases at 30-960 Hz, with friction and joint ends | Met |
+| Under 3% of the engine's tick, all arms of 22 players pressed | 1.7% | 2.9% | **Just met**; see below |
 
-- **It behaves as an arm should.** A braced arm moved less than a relaxed one in all 150 pairs, trapped arms aside: clipped, 16 cm against 25 (MuJoCo 16 and 24). Clipped faster it goes further: 10, 18 and 29 cm at 3.6, 10.8 and 21.6 km/h (MuJoCo 11, 20 and 28).
-- **Today's rule, imitated in the same test**, moves the hand 4 cm whether relaxed or braced, and 2 to 4 cm over those speeds. None of its offsets pass. It is an imitation (moved out of the way, no speed, the engine's return), not the engine's own code.
-- **The size of the movement is what costs accuracy**: up to 10 cm, 99% of offsets pass; from 10 to 20 cm, 80%. Relaxed 75%, braced 94%. Of 23 misses on still arms, 19 remain at a tick 16 times finer, so the tick is not the cause. The likely cause is that the arm's shape is taken from its pose however far it has been knocked.
-- **Known fault: a hooked forearm.** Where a passing body catches the forearm of a swinging arm, the prototype drags on it for longer than MuJoCo does: 27 N s against 15 with a relaxed arm, 38 against 22 with a braced one. That slows a 60 kg runner by about 1 km/h too much. It holds over a range of clips, so it is not chance.
-- **An arm trapped dead centre between two round bodies** may slip out either way, and the two sides of the comparison choose differently (64% of 55 cases pass). That tests nothing, so it is left out above. The case was kept, and a fairer one, 3 cm off centre against a broad trunk, was added after seeing it: 89% pass.
-- **A fault found and put right.** With 12 rounds, a light arm between two bodies was not settled, and the bodies came through it: energy rose 70% at 240 Hz. It now goes on until the pushes agree. At 30 Hz, which the engine does not use, 2 fast blows on very stiff flesh still raise it.
-- **Peak force depends on the tick rate**: typically 68, 85, 90 and 95% of the reference's at 120, 240, 480 and 960 Hz. Single cases at 240 Hz range from 61 to 98%. So nothing should be decided by a limb contact's peak force. The momentum, which is what moves players, holds.
-- **Flesh stiffness.** 20 N/mm, about what [Fraunhofer IFF](https://www.dguv.de/medien/ifa/en/fac/kollaborierende_roboter/ifa-skl_final_report.pdf) measured on forearms and upper arms once pressed in (20.9 and 23.7; softer for the first 4 to 7 mm), on volunteers with a 14 mm square. The engine's 2 N/mm is its own estimate. It matters little for movement and much for force and overlap: at 2 N/mm the hand moves 22% less, the striker loses 35% less, and overlap is 3.5 times as deep. From 10 to 40 N/mm movement changes by 3% at most.
-- **Cost** leaves out finding what touches what, which the engine does already. With all legs on springs as well but untouched, it is 2.8%, or 3.9% with every arm trapped.
+**The wide test**: 600 cases of anyone at all, drawn at random. Height 1.62-1.98 m, body mass index 20-27, limbs 8% shorter to longer and 15% lighter to 20% heavier than their owner's build, from half the relaxed stiffness to twice the braced, damping .1-.6, arms and legs, still or in the stride of a run or a sprint, struck anywhere from any side at up to 43 km/h by 1 to 100 kg, grip 0, .45 or .7, joints that end. The limits are the same.
+
+| Pass, within 15% | Offset | Striker's momentum at 100 ms | Push on the body at 100 ms | Overlap |
+|---|---|---|---|---|
+| Moved up to 20 cm (257) | 98% | 95% | 94% | 100% |
+| Moved further (341) | 96% | 98% | 98% | 99.7% |
+| Arms / legs | 95% / 99% | 95% / 98% | 95% / 98% | |
+| Struck while still / in a stride | 99% / 94% | 99.7% / 93% | 99% / 93% | |
+| Shortest / tallest third | 98% / 96% | 97% / 97% | 96% / 98% | |
+| Lightest / heaviest limbs for their owner | 97% / 97% | 96% / 99% | 97% / 98% | |
+| Weakest / strongest third | 95% / 96% | 98% / 94% | 98% / 94% | |
+
+No build, proportion or strength stands apart, so nothing is tuned to one body. What does cost accuracy is a limb in full stride and a fast, brief brush: at a tick 16 times finer every still case in the first 400 passed, so there the tick length is the cause and not the mathematics.
+
+**In slow motion.** The arm: the engine's own scene, a man run past at 10.8 km/h; the other two rows have only the runner's trunk, as a ball, and a shoulder that stays, so compare how the arm moves and not how far. The leg: the engine has no such scene, so its row is its rule, imitated.
+
+![Clipped arm](../benchmarks/physics_library/results/limb_slow_arm.png)
+![Clipped leg](../benchmarks/physics_library/results/limb_slow_leg.png)
+
+(Moving: [arm](../benchmarks/physics_library/results/limb_slow_arm.gif), [leg](../benchmarks/physics_library/results/limb_slow_leg.gif).) The prototype's foot is never more than .8 cm from MuJoCo's; the imitated rule's is up to 29 cm away.
+
+- **The hooked forearm is put right.** Where a passing body caught a swinging forearm, the momentum it lost was out by 71-103% at worst; now by 1-5%. The cause was the straight shift in 3.8.
+- **It behaves as an arm should.** Clipped at 3.6, 10.8 and 21.6 km/h a relaxed hand goes 16, 25 and 34 cm and a braced one 11, 15 and 19 (MuJoCo 16, 25, 34 and 11, 15, 19). Today's rule, imitated, passes none.
+- **The reference's shoulder was changed too.** Its three hinges in a chain gave a spring that depends on which comes first. It is now a ball with the same spring as the prototype's. Against the old chain, the random cases moved up to 20 cm still pass at 95% (offset) and 94% (momentum), and those moved further at 88% and 95%. The limb-spring test in 3.8 keeps the chain.
+- **Small steps.** A tick in which something goes by at over 5 mm a tick is taken in two ([Macklin 2019](https://doi.org/10.1145/3309486.3340247)). Without it only 64% of the brushes that move a limb up to 20 cm gave the striker the right momentum at 240 Hz.
+- **Friction needs many rounds** where a light arm carries it between two bodies. Each contact therefore starts from what it was a tick ago. One trapped arm costs about .7% of a tick. All 44 arms trapped at once, which no match has, would cost 30%.
+- **How hard joints stop matters little.** Four times softer or harder: hand movement typically 1% different, nine in ten within 19%, in the 48 cases that reached an end.
+- **Peak force depends on the tick rate**: typically 85, 89, 94 and 95% of the reference's at 120, 240, 480 and 960 Hz. Single cases at 240 Hz range from 74 to 98%. So nothing should be decided by a limb contact's peak force. The momentum, which is what moves players, holds.
+- **An arm trapped dead centre between two round bodies** may slip out either way, so it is left out of the first table; 95% of those 55 cases now pass as well.
+- **Flesh stiffness.** 20 N/mm, about what [Fraunhofer IFF](https://www.dguv.de/medien/ifa/en/fac/kollaborierende_roboter/ifa-skl_final_report.pdf) measured on forearms and upper arms once pressed in (20.9 and 23.7; softer for the first 4 to 7 mm), on volunteers with a 14 mm square. The engine's 2 N/mm is its own estimate. It matters little for movement and much for force and overlap: at 2 N/mm the hand moves 23% less, the striker loses 34% less, and overlap is 3.4 times as deep. From 10 to 40 N/mm movement changes by 3% at most.
+- **Cost** leaves out finding what touches what, which the engine does already. The 2.9% is for a steady press, against an engine tick of 1.53 ms; another run the same day had the engine at 1.36, which would make it 3.3%, so take it as on the limit. That is with 44 arms pressed at once; with every arm struck so fast that every tick is taken in two, it is 5.8%. With all legs on springs as well but untouched, 4.2%.
 
 ## 4. Cost of 22 players
 
@@ -228,7 +253,7 @@ An arm was struck on the upper arm, forearm and hand: by a 60 kg body running pa
 | **Engine, whole tick** | **1.7-1.8** | **2.0-2.1** |
 | MuJoCo, 22 bodies | .32-.33 | .41-.62 |
 | Jolt, 1 thread | .47-.65 | .55-.57 |
-| **Limb spring prototype, all 88 limbs, limb mass included** | **.04-.06** | |
+| **Limb spring prototype, all 88 limbs, limb mass included** | **.04** | |
 
 The first timings, any core (i5-1235U, Windows 11, .7 GB of memory free). They still serve to compare the libraries with each other:
 
@@ -244,7 +269,7 @@ The first timings, any core (i5-1235U, Windows 11, .7 GB of memory free). They s
 
 - **Not like for like**: the engine's tick also does gait, balance, hands, sight and the ball. A ragdoll would be added on top, not instead.
 - On one fast core this laptop agrees with the audit machine, whose documented tick is about 2.1-2.2 ms.
-- **The prototype costs 2.2-2.6% of the engine's tick**, a little over the 2% set beforehand. Two thirds of it is working out each limb's mass from its pose. It was timed in turn with the engine on one fast core, where the engine's tick took 1.7-2.5 ms; single runs ranged from 1.4 to 7.9%. That is with every limb of every player knocked at once, and in the air. Working out only the limbs that are off their pose would cost less (estimate, not timed).
+- **The prototype costs 2.4% of the engine's tick**, over the 2% set beforehand, with every limb of every player knocked at once and in the air. Half of it is working out each limb's mass. It was timed in turn with the engine on one fast core, where the engine's tick took 1.5 ms. Working out only the limbs that are off their pose would cost less (estimate, not timed).
 - Jolt was built with AVX2 and its cross-platform determinism option; only this machine was tested. RBDL was timed through Python, which overstates it.
 - `tools/checks/cost.py` is unreliable on Windows: its clock moves in 15.6 ms steps, and it crashed on `crowd 22 40`.
 
@@ -252,12 +277,12 @@ The first timings, any core (i5-1235U, Windows 11, .7 GB of memory free). They s
 
 | Mechanism | Verdict | Accuracy | Code | Regression risk |
 |---|---|---|---|---|
-| Relaxed and braced arms | **Borrow algorithm** (prototype: 3.8) | Within 15% of the reference in 97-99% of cases; today's rule has no response to a blow | More than first thought: about 60 lines, and joint offsets, speeds and the last pose kept for each limb in place of `aside` | Medium: contact, hands, saved player row |
+| Relaxed and braced arms | **Borrow algorithm** (prototype: 3.8) | Within 15% of the reference in 98-100% of cases; today's rule has no response to a blow | More than first thought: about 60 lines, and joint offsets, speeds and the last pose kept for each limb in place of `aside` | Medium: contact, hands, saved player row |
 | Neck and head under a blow | **Borrow algorithm**, after the arms | New behaviour | Same function reused | Low-medium |
 | Trunk giving in a barge | Improve validation first | Model says a third too much early impulse | None yet | High: touches B4 and Seminati |
 | Trunk contact law | **Retain** | Steady at 240 Hz to 5% | None | None |
 | Contact sharing between parts | Improve validation | Peak varies with tick rate | Likely a simplification | High |
-| Limb contact, if limbs gain momentum | **Borrow algorithm** (prototype: 3.9) | Offsets within 15% in 87% of cases, momentum in 92-96%; no energy added at 120 and 240 Hz | About 60 lines, in place of the limb parts of `push_apart` and `keep_apart` | Medium: tackles, shielding, holding off |
+| Limb contact, if limbs gain momentum | **Borrow algorithm** (prototype: 3.9) | Offsets and momentum within 15% in 93-99% of cases, over any build, arms and legs; no energy added at 30-960 Hz | Roughly 120 lines with friction and joint ends, in place of the limb parts of `push_apart` and `keep_apart` | Medium: tackles, shielding, holding off |
 | Falls, balance, stumbling | **Retain** | Beats the ragdoll | None | None |
 | First steps | Improve the gait itself | Clear fault | Unknown | High: B1-B2 |
 | Arms against legs | Improve validation | Clear fault, cause open | Likely constants | Medium: gait look |
@@ -272,7 +297,7 @@ Determinism holds for the borrowed spring: it is plain arithmetic in a fixed ord
 
 Each is its own branch, with its own approval.
 
-1. **Pushed arms spring back by their own mass and tension.** Carry the prototype's joint form into `swing_back` in place of the exponential, relaxed or braced from the existing tension. See it as: a knocked arm swings and settles, and a braced one barely moves. Take the push from 3.9 with it: the spring has nothing to act on without it. Still open: a limit on how far a joint may go, the hooked forearm, and limbs against limbs. Do arms before legs, only limbs that are off their pose, and not while Phase 1A is changing the same player state. Accept if all present contact tests hold and the affected scene is under 3% slower.
+1. **Pushed arms spring back by their own mass and tension.** Carry the prototype's joint form into `swing_back` in place of the exponential, relaxed or braced from the existing tension. See it as: a knocked arm swings and settles, and a braced one barely moves. Take the push from 3.9 with it: the spring has nothing to act on without it. Still open: limbs against limbs, and a limb that moves its own body while it is pressed. Do arms before legs, only limbs that are off their pose, and not while Phase 1A is changing the same player state. Accept if all present contact tests hold and the affected scene is under 3% slower.
 2. **Remove the repeated formula.** Let `Rod::along` call `along_bone`. Bit-identical results expected.
 3. **Find out why the first two steps have no flight.** Diagnosis only at first.
 4. **Compare arms and legs with Hamner's data**, then correct whichever is wrong.
@@ -297,7 +322,7 @@ Each is its own branch, with its own approval.
 - No new benchmark or tolerance is set here. Nothing above validates the reference body itself: only its neck and its passive fall were held against people.
 - The prototype's first moving-arm test had a faulty reference: its shoulder axes skewed as the arm swung, and the arm drifted by itself. Both were put right before the figures in 3.8, and the slow-swing case agrees with the still one.
 - The unit tests on GitHub fail on this branch exactly as on `Mainn`: the same 56 of 598.
-- Two limbs that both give, legs being struck, falls onto others and long repeated contact were not tested against a library. In 3.9 the striker is a ball with a weight, not a jointed player, there is no friction, and joints have no end stops.
+- Two limbs that both give, falls onto others and long repeated contact were not tested against a library. In 3.9 the striker is a ball with a weight, not a jointed player, the limb's own body does not move, and the upper arm and thigh have no limit on turning about themselves.
 
 ## 8. Rules for AGENTS.md
 

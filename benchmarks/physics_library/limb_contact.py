@@ -1,6 +1,7 @@
 """A push made into a limb's movement: limb_spring.cpp's contact held against MuJoCo's jointed limb under the same contact law       -> results/limb_contact.json
 
-    python benchmarks/physics_library/limb_contact.py            (requirements.txt; about 80 s, nothing else running for the timing) and limb_contact.png
+    python benchmarks/physics_library/limb_contact.py            (requirements.txt; about 5 min, nothing else running for the timing) and limb_contact.png
+    python benchmarks/physics_library/limb_contact.py builds     anyone's arm or leg, with friction and joints that end, by the same limits        -> results/limb_builds.json
 
 A ball strikes an arm: a body running past clips it (brush), another arm meets it (bump), a body leans on it with its own trunk behind (pinned, leaned). Pinned has it dead centre between two
 balls, from where it may slip out either way: no fair test of either side, kept because it was the first. Leaned, added after seeing that, has a broad trunk and the push 3 cm off centre.
@@ -22,13 +23,14 @@ class Flesh(ctypes.Structure): _fields_=[('stiffness',ctypes.c_double),('damping
 def flesh(stiffness=2e4,grip=0.): return stiffness,stiffness*700/15000,.03,0.,grip      # the trunk's damping to its stiffness (physics/constants.py)
 HARD=(1e9,0.,.03,.02,0.)       # as the engine moves limbs: out of all but the flesh's give
 NONE=((0,0,0),(0,0,0),0,0)
+PARTS=2         # a tick with something near is taken in two
 
 
-def ours(library,l,by,trunk=NONE,law=None,today=False,hz=HZ,ticks=None,radii=RADII):
-    limbs=L.given(l); ticks=ticks or TICKS*hz//HZ; out=np.zeros((ticks,12)); ball=lambda b: Presser(V(*b[0]),V(*b[1]),b[2],b[3])
+def ours(library,l,by,trunk=NONE,law=None,today=False,hz=HZ,ticks=None,radii=RADII,parts=PARTS):
+    limbs=L.given(l); ticks=ticks or TICKS*hz//HZ; out=np.zeros((ticks,18)); ball=lambda b: Presser(V(*b[0]),V(*b[1]),b[2],b[3])
     f=library.limb_contact_run
-    f.argtypes=[ctypes.POINTER(L.Limb),ctypes.c_int,ctypes.c_double*2,Presser,Presser,ctypes.POINTER(Flesh),ctypes.c_int,ctypes.c_double,ctypes.c_int,ctypes.c_void_p]; f.restype=ctypes.c_int
-    done=f(limbs,len(limbs),(ctypes.c_double*2)(*radii),ball(by),ball(trunk),ctypes.byref(Flesh(*(law or flesh()))),int(today),1/hz,ticks,out.ctypes.data); lost=by[2]*(np.array(by[1])-out[:,3:6]); return dict(done=done==ticks,off=out[:,:3],lost=lost,push=out[:,6:9],deep=out[:,9],energy=out[:,10],force=out[:,11])
+    f.argtypes=[ctypes.POINTER(L.Limb),ctypes.c_int,ctypes.c_double*2,Presser,Presser,ctypes.POINTER(Flesh),ctypes.c_int,ctypes.c_int,ctypes.c_double,ctypes.c_int,ctypes.c_void_p]; f.restype=ctypes.c_int
+    done=f(limbs,len(limbs),(ctypes.c_double*2)(*radii),ball(by),ball(trunk),ctypes.byref(Flesh(*(law or flesh()))),int(today),parts,1/hz,ticks,out.ctypes.data); lost=by[2]*(np.array(by[1])-out[:,3:6]); return dict(done=done==ticks,off=out[:,:3],lost=lost,push=out[:,6:9],deep=out[:,9],energy=out[:,10],force=out[:,11],at=[(np.array(l[0]['root'] if isinstance(l,list) else l['root']),*p) for p in out[:,12:].reshape(-1,2,3)])
 
 
 # Where the joints end: the engine's own ranges (native/constants.hpp: SHOULDER_, ELBOW_, HIP_, KNEE_), degrees. Forwards; out to the side; bent.
@@ -94,8 +96,8 @@ def theirs(l,by,trunk=NONE,law=None,ticks=TICKS,phase=None,kind='arm',hertz=SWIN
                 if past>0: d.qfrc_applied[3]+=sign*max(0.,stop(past,-sign*d.qvel[3]))
         mujoco.mj_step(m,d); goes=goes-dt/mass*pushed; at=at+dt*goes; had+=dt*pushed; most=max(most,sum_)
         if step%FINE==FINE-1:
-            mujoco.mj_forward(m,d); mujoco.mj_subtreeVel(m,d); rows.append(np.concatenate((d.xpos[lower]+d.xmat[lower].reshape(3,3)@long[1]-l['end'],mass*(start-goes),had-m.body_subtreemass[upper]*d.subtree_linvel[upper])))
-    rows=np.array(rows); return dict(off=rows[:,:3],lost=rows[:,3:6],push=rows[:,6:],deep=deepest,force=most)
+            mujoco.mj_forward(m,d); mujoco.mj_subtreeVel(m,d); rows.append(np.concatenate((d.xpos[lower]+d.xmat[lower].reshape(3,3)@long[1]-l['end'],mass*(start-goes),had-m.body_subtreemass[upper]*d.subtree_linvel[upper],d.xpos[lower],d.xpos[lower]+d.xmat[lower].reshape(3,3)@long[1])))
+    rows=np.array(rows); return dict(off=rows[:,:3],lost=rows[:,3:6],push=rows[:,6:9],deep=deepest,force=most,at=[(l['root'],*p) for p in rows[:,9:].reshape(-1,2,3)])
 
 
 def meeting(l,where,way,how,much,radii=RADII):
@@ -113,8 +115,8 @@ CASES+=[(phase,state,where,way,how,much) for phase,state,where,way in itertools.
 
 def held(a,b):
     """How far one of ours (a) is from the reference (b)."""
-    peak=size(b['off']).max(); whole=max(size(b['lost']).max(),1e-9); met=int(np.argmax(size(b['lost'])>.01*whole)); at={ms:min(TICKS-1,met+round(ms*.24)) for ms in (50,100)}
-    return dict(offset=float(np.sqrt(np.mean(size(a['off']-b['off'])**2))/peak),peak=float(size(a['off']).max()),deep=float(a['deep'].max()),force=float(a['force'].max()),energy=float(a['energy'].max()/a['energy'][0]),done=a['done'],**{w:{ms:float(size(a[w]-b[w])[n]/whole) for ms,n in at.items()} for w in ('lost','push')})
+    peak=size(b['off']).max(); whole=max(size(b['lost']).max(),1e-9); had=max(float(a['energy'][0]),1e-9); met=int(np.argmax(size(b['lost'])>.01*whole)); at={ms:min(TICKS-1,met+round(ms*.24)) for ms in (50,100)}
+    return dict(offset=float(np.sqrt(np.mean(size(a['off']-b['off'])**2))/peak),peak=float(size(a['off']).max()),deep=float(a['deep'].max()),force=float(a['force'].max()),energy=float(a['energy'].max()/had),done=a['done'],**{w:{ms:float(size(a[w]-b[w])[n]/whole) for ms,n in at.items()} for w in ('lost','push')})
 
 
 def case(c):
@@ -166,12 +168,12 @@ def overlap(l,ball,radii=RADII):
 
 
 def stability(library=None,cases=3000):
-    """Limbs, flesh, balls, speeds and clocks of every kind, half of them with the trunk behind, none touching anything at the start (what is pressed in already has energy to give)."""
+    """Limbs, flesh, grips, balls, speeds and clocks of every kind, their joints ending, half of them with the trunk behind, none touching anything at the start (what is pressed in already has energy to give)."""
     library=library or L.build()[0]; rng=np.random.default_rng(1); out={f'{a}_{b}':dict(cases=0,failed=0,over_1_percent=0,largest_energy_rise=0.) for a in ('at_120_240','at_other_rates') for b in ('one_ball','two')}; done=0
     while done<cases:
-        l=L.limb('arm',str(rng.choice(POSES)),(1.8,76.),'relaxed',damped=rng.uniform(0,1)); light=10**rng.uniform(-1.5,.3); l['holds']=(10**rng.uniform(1.6,4),10**rng.uniform(1.2,4))
+        kind,pose=str(rng.choice(('arm','leg'))),str(rng.choice(POSES)); l=ending(L.limb(kind,pose,(1.8,76.),'relaxed',damped=rng.uniform(0,1)),kind,pose); light=10**rng.uniform(-1.5,.3); l['holds']=(10**rng.uniform(1.6,4),10**rng.uniform(1.2,4))
         for b in l['bones']: b[0]*=light; b[2]*=light; b[3]*=light
-        way=rng.normal(size=3); two=rng.random()<.5; by,trunk=meeting(l,str(rng.choice(('upper','fore','hand'))),way,'leaned' if two else 'bump',rng.uniform(.2,10)); by=(by[0],by[1],10**rng.uniform(0,2),by[3]); law,hz=flesh(10**rng.uniform(3,6)),int(rng.choice((30,60,120,240,480,960)))
+        way=rng.normal(size=3); two=rng.random()<.5; by,trunk=meeting(l,str(rng.choice(('upper','fore','hand'))),way,'leaned' if two else 'bump',rng.uniform(.2,10)); by=(by[0],by[1],10**rng.uniform(0,2),by[3]); law,hz=flesh(10**rng.uniform(3,6),float(rng.choice((0,.45,.7)))),int(rng.choice((30,60,120,240,480,960)))
         if overlap(l,by)>0 or two and overlap(l,trunk)>0: continue
         r=ours(library,l,by,trunk,law,hz=hz,ticks=200); here=out[f"{'at_120_240' if hz in (120,240) else 'at_other_rates'}_{'two' if two else 'one_ball'}"]; done+=1; here['cases']+=1
         if not r['done'] or not np.isfinite(r['energy']).all(): here['failed']+=1; continue
@@ -186,8 +188,14 @@ def softness(library=None):
     base=np.array(run(2e4)); return {k:dict(zip(('hand_moves','striker_loses','peak_force','overlap'),(round(float(x),2) for x in np.median(np.array(run(k))/base,axis=0)))) for k in (2000,6500,10000,40000)}
 
 
-def told(rows,form):
-    near=[r for r in rows if r['peak_m']<=.2]
+def ends_matter(n):
+    """How far the end of case n's limb moves, and what its striker loses, with joints that end four times as softly and as hard, against as they are; None if it reaches no end."""
+    library,_=L.build(); told_,_,l,by,trunk,radii=anyone(n); run=lambda k: (lambda a: (float(size(a['off']).max()),float(size(a['lost']).max())))(ours(library,dict(l,edges=dict(l['edges'],stops=k)),by,trunk,flesh(grip=told_['grip']),radii=radii))
+    none,soft,now,hard=(run(k) for k in (0,STOPS/4,STOPS,STOPS*4)); return None if told_['runs'] or now[1]<.2 or abs(none[0]-now[0])<.001 else (np.array((soft,hard))/now).tolist()
+
+
+def told(rows,form,least=0,most=.2):
+    near=[r for r in rows if least<=r['peak_m']<=most]
     if not near: return None
     share=lambda f: round(sum(map(f,near))/len(near),3); mid=lambda f: round(float(np.median([f(r) for r in near])),3); g=lambda r: r[form]
     return dict(cases=len(near),offset=dict(typical=mid(lambda r: g(r)['offset']),worst=round(max(g(r)['offset'] for r in near),3),ok=share(lambda r: g(r)['offset']<=.15)),**{w:{ms:dict(typical=mid(lambda r: g(r)[w][ms]),worst=round(max(g(r)[w][ms] for r in near),3),ok=share(lambda r: g(r)[w][ms]<=.15)) for ms in (50,100)} for w in ('lost','push')},
@@ -205,9 +213,22 @@ def figure(library):
     axes[0].set_ylabel('hand moved, cm',color=soft); axes[0].legend(frameon=False,fontsize=9,labelcolor=ink); fig.tight_layout(); fig.savefig(HERE/'results'/'limb_contact.png',dpi=110)
 
 
+def everyone(cases=600):
+    """Any player, limb, strength, stride and striker (wide), by each thing that differs   -> results/limb_builds.json"""
+    with multiprocessing.Pool(6) as pool: ends=pool.map_async(ends_matter,range(cases),chunksize=8); rows=[r for r in pool.map(wide,range(cases),chunksize=8) if r['lost']>.2]; ends=np.array([r for r in ends.get() if r])
+    groups={'moved up to 20 cm':told(rows,'soft'),'moved further':told(rows,'soft',.2,9)}
+    for k in ('kind','how','runs','grip','bone'): groups.update({f'{k} {v}':told([r for r in rows if r[k]==v],'soft',0,9) for v in sorted({r[k] for r in rows})})
+    for k in ('height','mass','longer','heavier','strength','damped','speed','ball'):
+        low,high=np.quantile([r[k] for r in rows],(1/3,2/3)); groups.update({f'{k} under {low:.3g}':told([r for r in rows if r[k]<low],'soft',0,9),f'{k} over {high:.3g}':told([r for r in rows if r[k]>high],'soft',0,9)})
+    out=dict(ranges=REAL,joint_ends_4_times=dict(reached_in=len(ends),**{w:{m:[round(float(np.quantile(ends[:,k,i],q)),3) for q in (.05,.5,.95)] for i,m in enumerate(('hand_moves','striker_loses'))} for k,w in enumerate(('softer','harder'))}),groups=groups,rows=rows)
+    (HERE/'results'/'limb_builds.json').write_text(json.dumps(out)); print(json.dumps(out['joint_ends_4_times']))
+    for k,v in groups.items(): print(f"{k:22}{v['cases']:4} offset {v['offset']['typical']:.3f} worst {v['offset']['worst']:.2f} ok {v['offset']['ok']:.3f} | striker {v['lost'][50]['ok']:.3f} {v['lost'][100]['ok']:.3f} | body {v['push'][50]['ok']:.3f} {v['push'][100]['ok']:.3f} | overlap {v['overlap']['ok']:.3f} | energy {v['energy_still']}")
+
+
 if __name__=='__main__':
     library,program=L.build(); (HERE/'results').mkdir(exist_ok=True)
-    with multiprocessing.Pool(4) as pool: other=[pool.apply_async(f) for f in (rates,stability,softness)]; rows=[r for r in pool.map(case,CASES,chunksize=6) if r['lost']>.2]; by_rate,steady,soft=(o.get() for o in other)       # a swinging arm may be gone before the ball is there
+    if sys.argv[1:]==['builds']: everyone(); sys.exit()
+    with multiprocessing.Pool(8) as pool: other=[pool.apply_async(f) for f in (rates,stability,softness)]; rows=[r for r in pool.map(case,CASES,chunksize=6) if r['lost']>.2]; by_rate,steady,soft=(o.get() for o in other)       # a swinging arm may be gone before the ball is there
     still=[r for r in rows if not r['swings']]; fair=[r for r in rows if r['how']!='pinned']; groups={'all but pinned':fair,'everything':rows,**{how:[r for r in still if r['how']==how] for how in HOW},'in a running swing':[r for r in rows if r['swings']],**{s:[r for r in fair if r['state']==s] for s in ('relaxed','braced')},'hand moves under 10 cm':[r for r in fair if r['peak_m']<=.1],'hand moves 10-20 cm':[r for r in fair if .1<r['peak_m']<=.2]}
     out={form:{k:told(v,form) for k,v in groups.items()} for form in ('soft','placed')}; out['today']={k:v and v['offset'] for k,v in ((k,told(v,'today')) for k,v in groups.items())}        # (its pushes come from elsewhere, push_apart: not judged here)
     first=np.array([r['force'] for r in still]); out['rates']={hz:dict(peak_force_typical=round(float(np.median([a[0]/b for a,b in zip(v,first)])),3),peak_force_from_to=[round(float(np.quantile([a[0]/b for a,b in zip(v,first)],q)),3) for q in (.05,.95)],energy_most=round(max(a[1] for a in v),5)) for hz,v in by_rate.items()} if len(first)==sum(isinstance(c[0],str) for c in CASES) else None

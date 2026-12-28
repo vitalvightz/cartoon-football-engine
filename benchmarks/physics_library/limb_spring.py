@@ -1,6 +1,6 @@
 """limb_spring.cpp held against MuJoCo's jointed limb, then timed for 22 players       -> results/limb_spring.json
 
-    python benchmarks/physics_library/limb_spring.py            (requirements.txt; about a minute, nothing else running for the timing)
+    python benchmarks/physics_library/limb_spring.py            (requirements.txt; about 4 min, nothing else running for the timing)
 
 Limits fixed before the first run (engineering limits, provisional, not human benchmarks; the reference is a simulator, whose joint numbers are partly assumed):
     offset      RMS error over .5 s within 15% of the reference's peak, for arms and legs struck so that they move no more than .2 m
@@ -25,7 +25,7 @@ def build():
     """(the library, the program), made once for this very source."""
     source=HERE/'limb_spring.cpp'; import zlib
     out=Path(tempfile.gettempdir())/f'limb_spring-{zlib.crc32(source.read_bytes()):08x}'; out.mkdir(exist_ok=True); ext='.dll' if sys.platform=='win32' else '.so'; made=out/f'limb_spring{ext}',out/'limb_spring.exe'
-    compiler=[shutil.which('c++')] if shutil.which('c++') else [sys.executable,'-m','ziglang','c++']; flags=['-std=c++17','-O3','-Wall','-Wextra','-Werror']
+    compiler=[shutil.which('c++')] if shutil.which('c++') else [sys.executable,'-m','ziglang','c++']; flags=['-std=c++17','-O3','-fno-math-errno','-fno-trapping-math','-Wall','-Wextra','-Werror']
     for path,extra in zip(made,(['-shared']+([] if ext=='.dll' else ['-fPIC']),[])):
         if not path.exists(): subprocess.run([*compiler,*flags,*extra,str(source),'-o',str(path)],check=True)
     library=ctypes.CDLL(str(made[0])); library.limb_spring_run.argtypes=[ctypes.POINTER(Limb),ctypes.c_int,ctypes.POINTER(Whole),V,ctypes.c_double*4,ctypes.c_double,ctypes.c_int,ctypes.c_void_p]; library.limb_spring_run.restype=ctypes.c_int; return library,made[1]
@@ -157,7 +157,7 @@ def timed(program,core=2):
     else: os.sched_setaffinity(0,{core})
     engine="import sys; sys.path.insert(0,'benchmarks/physics_library'); import engine_cost as e; print(e.cost.spread(22,300)['end'],sorted(e.took)[150])"; runs=[]
     for _ in range(7): one=json.loads(subprocess.run([str(program),'22','10000'],capture_output=True,text=True,check=True).stdout); runs.append(dict(one,engine_ms=float(subprocess.run([sys.executable,'-c',engine],cwd=HERE.parents[1],capture_output=True,text=True,check=True).stdout.split()[1])))
-    middle=lambda v: sorted(v)[3]; shares=[r['whole_ms']/r['engine_ms'] for r in runs]; return dict({k:middle(r[k] for r in runs) for k in ('pose_ms','limb_mass_ms','spring_ms','whole_ms','pressed_ms','trapped_ms','engine_ms')},share_of_tick=middle(shares),shares=sorted(shares),same_end=len({r['end'] for r in runs})==1)
+    middle=lambda v: sorted(v)[3]; shares=[r['whole_ms']/r['engine_ms'] for r in runs]; return dict({k:middle(r[k] for r in runs) for k in ('pose_ms','limb_mass_ms','spring_ms','whole_ms','pressed_ms','trapped_ms','halved_ms','engine_ms')},share_of_tick=middle(shares),shares=sorted(shares),same_end=len({r['end'] for r in runs})==1)
 
 
 if __name__=='__main__':
