@@ -7,6 +7,10 @@
 - Before a behaviour change, define what success looks like from a broadcast camera and in measurable outcomes.
 - Keep one behaviour per branch. Check the current branch and working tree; preserve concurrent work. Do not mix unrelated fixes or merge without authorisation.
 
+## Player Ability Principles
+
+- Attributes represent player ability. Relevant ability ratings should be the primary driver of the capabilities they describe. Height, weight, proportions and gait shape how those capabilities are expressed, but must not consistently overpower them under comparable conditions. Preserve genuine physical constraints (including the distinction between relative strength and absolute force). Validate through controlled comparisons across body types; do not force outcomes or add artificial bonuses.
+
 ## Investigation
 
 - Use [docs/MASTER_ROADMAP.md](docs/MASTER_ROADMAP.md) for shared sequencing and persistent status; read its current state and relevant phase when starting roadmap work, and update it at every checkpoint, in the same branch. It is the only record of progress: other documents hold designs and results, not status.

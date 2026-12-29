@@ -220,6 +220,8 @@ Basic integration belongs in earlier phases too. [Attribute definitions](../ATTR
 | Hidden | Partial | Behaviour/tendencies, not guaranteed ability. |
 | Fatigue | Partial | Declining capabilities; integrated calibration across a match. |
 
+Follow the [Player Ability Principles](../AGENTS.md#player-ability-principles) when planning and validating attribute-related work, including earlier phases. Compare ratings across body types under controlled conditions, while preserving genuine physical constraints.
+
 Verify each meaningful attribute in controlled tests with evidence and monitor unintended interactions. Character-specific changes [#37](https://github.com/vitalvightz/cartoon-football-engine/pull/37) and [#38](https://github.com/vitalvightz/cartoon-football-engine/pull/38) are not evidence of universal calibration.
 
 ## Phase 7 — Player and tactical intelligence
