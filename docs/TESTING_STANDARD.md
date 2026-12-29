@@ -1179,6 +1179,22 @@ Asked by the user on 29 December 2026: why a cut-out ball is under control at on
 | N7 | software | 128 whole matches, both on the same seeds: goals; offsides; won back in the other half; km | | none worse than chance allows (two standard errors); km no more than 3% over |
 | N8 | software | All practice tests; the cost | | pass; 110% of the tenth version or less |
 
+**Results, 29 December 2026** (matches 3500001 to 3500128; N2 and N3 on 24 matches a rating):
+
+| id | Before | Now | |
+|---|---|---|---|
+| N1 | | 0 of 192 | passes |
+| N2 | | chest or thigh 1.7 (3 balls only); head 5.5 (9) | passes, on few balls |
+| N3 | | 1.68; 1.37; .91 (15, 26 and 18 balls) | passes; one step is within chance, 40 against 95 only just not |
+| N4 | .71 | .62 | passes |
+| N5 | .90 | .90 | passes |
+| N6 | .85 (140) | .80 (157) | told: no more than chance, as expected |
+| N7 goals; offsides | 8.6; 3.9 | 11.3; 2.1 | passes: +2.6 with a standard error of 1.7; fewer offsides |
+| N7 won back in the other half; km | .190 (589); 16.9 | .220 (639); 16.8 | passes |
+| N8 | | @T | @U |
+
+A test guards it: `MeetsAHighBall`. The old pitch fails it (17 of 17 kept at head height), this one keeps 0 of 8.
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.
