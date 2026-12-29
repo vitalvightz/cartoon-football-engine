@@ -924,7 +924,7 @@ The same mends with a plain yes or no for "was I past the line?" gave 1.2 offsid
 
 ### Knowing the rules (planned: steps 7 and 8, and the referee)
 
-Written on 29 December 2026, before anything is built or run. Where each belongs: "Knowing the rules" in `PLAYER_INTELLIGENCE_ORDER.md`. "Real" for K1 to K4, C1 and C2 is counted from the event files of the seven Bundesliga matches (the set in [practice/README.md](../practice/README.md#the-real-matches)), 52.7 minutes of ball in play a match; in brackets the lowest and highest single match. Ours: every outfielder and keeper 75, 4-3-3, 128 matches of 2 minutes on new seeds. "90 minutes" means ball in play. The limits test the outcome; no brain is tuned to them.
+Written on 29 December 2026, before anything is built or run. Where each belongs: "Knowing the rules" in `PLAYER_INTELLIGENCE_ORDER.md`. "Real" for K1 to K4, C1 and C2 is counted from the event files of the seven Bundesliga matches (the set in [practice/README.md](../practice/README.md#the-real-matches)), 52.7 minutes of ball in play a match; in brackets the lowest and highest single match. Ours: every outfielder and keeper 75, 4-3-3, 128 matches of 2 minutes on new seeds. "90 minutes" means ball in play. The limits test what comes out. None of these numbers may go into the code as a chance of something happening, for a player or a referee.
 
 **Goalkeeper handling, step 7.** A back-pass here is a completed pass from open play by an outfielder to his own keeper: 344 in the seven matches.
 
