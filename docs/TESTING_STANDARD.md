@@ -1126,6 +1126,40 @@ Every outfielder 75, 4-3-3 both, before and now on the same seeds. "Chance" is t
 
 **Told, not asked.** Balls lost up there after 3 s of having it: 181 a match before, 139 now, real 133. Of ours .42 end with their keeper (before .30, real .10): saved shots and crosses he catches. In L3 they are left out, on both sides.
 
+**Changed again the same day, asked by the user: why the ball goes up less after winning it deep (L5).** The version above overvalued near support. A moment's worth adds up all the balls that could be played; with the gain of winning it back counted for each of them, even balls sure to be lost made any spot with mates about look good. In the shoes of real passers 15 to 45 m from their own goal he put a sideways ball at 6.9 (before 3.4; it brought .7) and one 15 to 30 m up at 5.7 (before 3.0; it brought 1.5), in thousandths of a goal. Now only the ball he has counts as one to win back. What he thinks each ball is worth, against what came of 1,875 real ones: the slope, which should be 1, is .51, .48 and .65 (from 15 to 45, 40 to 65 and 60 to 85 m up); .35, .26 and .52 with the fault; .46, .49 and .62 before 2.7. Rank correlation .112, .096, .157; with the fault .104, .071, .144; before .104, .100, .153.
+
+The checks L1 to L8 stay as written, for a third run on other seeds (3300001+, sets 46 and 47). Expected from trying out: L5 back up to about 20 m, L1 and L2 smaller gains, and **L4 may fail**: his patience in midfield came mostly from the fault.
+
+**Results of the third run, 29 December 2026** (128 matches, 3300001 to 3300128; L7's goals and running on 128 more, 3400001 to 3400128). This is the version on the branch. The table above is of the one before it.
+
+| id | Real | Before | Now | |
+|---|---|---|---|---|
+| L1 | 2.14 | 1.03 | **1.29** | passes, only just (.26 more) |
+| L2 | 12.8 | 27.6 (12.3 behind; 1.6 ahead) | **23.6** (8.0 behind; 4.6 ahead) | about 4 m nearer: on the limit |
+| L3 | .44 | .190 (480) | **.281** (378) | more often than before (difference .091, one standard error .029). Not solved |
+| L4 | .43; .11; .73 | .79; .41; .55 | .75; .34; .62 | each nearer, as asked, but no single one by more than chance: most of what the version above showed came from its fault |
+| L5 | 17.5 | 20.9 | **20.5** (20.7 and 20.4) | passes: as far as before |
+| L7 goals; saved and wide; offsides | ; ; 1.7 | 7.7; 33.4; 1.8 | 12.3; 36.9; 1.9 | **fails on goals**: over 256 matches 3.3 more a side (one standard error 1.2) |
+| L7 men goal side; men behind it when lost deep; km | 5.5; 6.0; 13.4 | 3.45; 4.61; 16.2 | 3.51; 4.68; 17.1 | **fails on km**: 5% more, 4.5% over 256 matches (one standard error .7%) |
+| L8 picks the real passer's mate first; in his first three | | .344; .721 | .377; .750 | more often (chance .026; .024) |
+| L8 practice tests; cost | | pass; 103.5% | all 51 pass; 112.3%, then **107.1%** | passes. After the first count undoing a pictured move was made cheaper, which changes no movement (12 matches exactly the same). In the second count the brain before this work took 106.2%, so most of the difference between the counts is the count itself |
+
+**The two that fail.** The running comes from the new place alone: with only that 17.2 km, with only the belief about winning it back 16.1 (before 16.2). The ball travels no further up and down than before (279 m a minute, before 293, real 276). It is likely that they all run to that place the moment the ball changes sides, where real men wait to see whether it lasts (found with the first seconds after the ball changes sides, not mended yet). The place itself is what real sides do, so it stays. The goals come from both beliefs, about half each (1.9 and 1.8, neither by itself beyond chance). Neither limit is changed.
+
+### Why a lost ball isn't won back more often (practice pitch, step 5: 2.7)
+
+Told, not asked. Balls lost in the other half after 3 s of having it, not to their keeper, nor within 3 m of him; ours again within 5 s. "Clearly has it": one of them alone within reach of it, the same rule for real and ours. 886 real losses; ours 80 matches, 3200001 to 3200080, the same ones for all four.
+
+| | Lost | One of them clearly has it within .4 s | nobody for 1.6 s or more | Ours again within 2 s; 5 s |
+|---|---|---|---|---|
+| Real | 886 | .30 | .56 | .21; .44 |
+| Pitch as it is, brain before | 293 | .86 | .10 | .04; .20 |
+| Pitch as it is, brain now | 270 | .86 | .09 | .05; .24 |
+| Copy where fewer cut-out balls stick, brain before | 258 | .67 | .19 | .12; .24 |
+| The same copy, brain now | 222 | .74 | .14 | .16; **.30** |
+
+When one of them clearly has it, real sides win it back .34 of the time, ours .20 before and .23 now; when nobody does, .52, and .32 and .43 (28 and 23 balls only). One standard error of our 5 s numbers is about .03, so one row beside the next can be chance; the first against the last is not (.10, one standard error .04). The copy lets an outfielder keep a cut-out ball .4 times as often as now. That number is made up to test the cause, is not on the branch, and still leaves far fewer loose balls than real.
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.

@@ -450,7 +450,7 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     const GamePlan& g = team.plan; const Ratings& r = s.rated; float fresh = std::exp(-(now-m.turned_over_at)/4), later = W.later*2*g.tempo;
     const Taste taste{(1.6f-1.2f*g.directness)*(1+fresh*(.6f-1.2f*g.on_win)), 0}; float bx = m.sees.ball_x, by = m.sees.ball_y;
     Moment a, b; a.imagine(moment(m, n, s.me, .15f, s.me, {bx, by}, .15f), taste, r.passing); bool still = m.sees.restart || a.s.safe;
-    float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS], hurry = a.hurried(); a.weigh(chance, good, harm, false);
+    float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS], hurry = a.hurried(); a.weigh(chance, good, harm);
     for (int w = 0; w < Moment::CARRY; w++) chance[w] *= is_there(n.doubt[w/Moment::EACH]);
     Option o[64]; float ends[64]; int k = 0;       // ends: s until each has come off
     auto add = [&](Kind kind, int who, float x, float y, float likely, float gain, float end = 0) { ends[k] = end; o[k++] = {kind, int8_t(who), x, y, likely, gain, gain, 0, 0}; };
@@ -472,7 +472,7 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
         return 1-robbed(on_him, t-NOTICE-on_him);
     };
     int ways[Moment::CARRY];
-    // At a glance about thirty passes are on; a glance doesn't count on winning a lost one straight back, or hopeful long balls push better ones out (the mate the real passer chose was then thought of in .68 of 1,368 passes, not .88). He thinks through the few that look best, and the one he had in mind: of 1,800 real moments the choice is the same in 98 of 100 as if he had thought them all through.
+    // At a glance about thirty passes are on. He thinks through the few that look best, and the one he had in mind: of 1,800 real moments the choice is the same in 98 of 100 as if he had thought them all through.
     float glance[Moment::CARRY], ranked[Moment::CARRY]; int on = 0;
     for (int w = 0; w < Moment::CARRY; w++) if (a.on[w] && chance[w] > .08f) ranked[on++] = glance[w] = chance[w]*good[w]-(1-chance[w])*harm[w];
     std::sort(ranked, ranked+on, std::greater<float>()); const float enough = on > THINKS_THROUGH ? ranked[THINKS_THROUGH-1] : -1e9f;

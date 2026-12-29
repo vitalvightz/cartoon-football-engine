@@ -78,12 +78,12 @@ What do all eleven do together?
 | | Works | What is missing |
 |---|---|---|
 | 2.1 Shape | partly | Not wide enough with the ball: 41 m, real 46 |
-| 2.2 Moving together | partly | Slides, steady, covers a gap, and men get back. Comes up behind the ball since 29 December, still not enough (back four 21 m behind it, before 28, real 13). 4.0 goal side, real 5.5. Runs back too eagerly |
+| 2.2 Moving together | partly | Slides, steady, covers a gap, and men get back. Comes up behind the ball since 29 December, still not enough (back four 24 m behind it, before 28, real 13). 3.5 goal side, real 5.5. Runs back too eagerly |
 | 2.3 Starting an attack | partly | Gets over halfway as often as real sides, just (.25); runs and passes from the back still hardly go forward |
-| 2.4 Moving it up | partly | From deep as far as real sides. In midfield he goes forward and long less than he did (.59 and .20 of his first balls, before .79 and .39, real .43 and .11). After winning it deep 12 m up in 7 s (before 20, real 17.5). Rarely switches sides |
+| 2.4 Moving it up | partly | From deep as far as real sides. In midfield he still goes forward and long too soon (.75 and .34 of his first balls, real .43 and .11). After winning it deep 20 m up in 7 s (real 17.5). Rarely switches sides |
 | 2.5 Breaking them down | partly | Gets into the box as often as real sides, against 3 defenders where they have 4 |
 | 2.6 High, middle, deep | partly | The line moves with the dial, but less than it should |
-| 2.7 Just lost it | partly | Wins it back within 5 s as often as real sides near our goal (.44, real .48) but not in their half (.21, real .44, keepers left out). Since 29 December men stand closer to it there (within 15 m 1.5, before 1.05, real 2.1); what is left is likely that a ball cut out on our pitch is under control at once. Caught short deep no more often than real sides since 29 December; after a deep loss with 4 to 6 men behind the ball it is still theirs 3 s later .81 of the time, real .52 |
+| 2.7 Just lost it | partly | Wins it back within 5 s as often as real sides near our goal (.44, real .48) but not in their half (.28, before .19, real .44, keepers left out). Since 29 December men stand closer to it there (within 15 m 1.3, before 1.0, real 2.1); what is left is mostly the pitch: a ball that is cut out is nearly always under control at once. Caught short deep no more often than real sides since 29 December; after a deep loss with 4 to 6 men behind the ball it is still theirs 3 s later .81 of the time, real .52 |
 | 2.8 Just won it | partly | Everybody runs up at once and the ball stays: 1.0 m up in 3 s, real 7.2; the back four 4.2 m, real 1.4. Wins it with few men behind it too often; breaks too seldom when it has many |
 
 ## 3. Small groups

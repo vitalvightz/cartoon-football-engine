@@ -33,7 +33,7 @@ struct Moment {
     void meets(int i, int w, Point& at, float& when) const;     // where and when opponent i would best get in the way of it
     float hurried() const;                                      // 0 all the time he wants, 1 none
     // For each way: the chance it comes off, what it is worth if so, and what it costs if not.
-    void weigh(float* chance, float* good, float* harm, bool regains = true) const;      // regains: counting on winning a lost one straight back
+    void weigh(float* chance, float* good, float* harm) const;
     float worth() const;                                        // good ways count most, then the ground that is ours to use next
 private:
     void ways_to(int mate, Undo*); void first_there(Undo*); void opponent(int i, int from, int to); void covers(int i, int from, int to); void presses(int i); void open_ground(int i);
@@ -41,6 +41,7 @@ private:
 // What trying something out has changed, so that it can be put back. A moment is far bigger than what one man's move alters, so this is much cheaper than a copy.
 struct Undo {
     struct Kept { float* at; int n; }; Kept kept[1200]; float was[8000]; int n = 0, used = 0; Scene s; float line; bool on[Moment::CARRY], onside[SIDE], begun = false;
-    void keep(float* at, int many) { kept[n++] = {at, many}; for (int k = 0; k < many; k++) was[used+k] = at[k]; used += many; }
+    void keep(float* at, int many) { kept[n++] = {at, many}; copy(was+used, at, many); used += many; }
+    static void copy(float* to, const float* from, int many) { if (many == Moment::EACH) for (int k = 0; k < Moment::EACH; k++) to[k] = from[k]; else for (int k = 0; k < many; k++) to[k] = from[k]; }      // nearly all are one mate's four ways: those need no call
 };
 }
