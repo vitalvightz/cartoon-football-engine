@@ -241,6 +241,13 @@ class FootTests(unittest.TestCase):
                     self.assertEqual(len(boot),len(boot_parts(1.8,side)))
                     self.assertTrue(all(math.isfinite(v) for *ends,r in boot for end in ends for v in end))
 
+    def test_a_foot_tipped_past_upright_keeps_its_toes_out_of_the_turf(self):
+        from body import STUD_TIP, fit_boot, ankle_height
+        for degrees in range(-130,-60,2):
+            for lift in (.02,.06,.1,.14,.18):
+                boot=fit_boot((0.,0.,ankle_height(1.8)+lift),(1.,0.,0.),math.radians(degrees),0.,0.,1.8,'left')
+                self.assertGreater(min(end[2]-r for end,r in _ends(boot) if r!=STUD_TIP),-1e-6,(degrees,lift))
+
     def test_standing_boot_rests_flat_and_turned_boot_stays_rigid(self):
         from body import fit_boot, pose_boot, boot_parts, TOE_EXTENSION
         for side in ('left','right'):

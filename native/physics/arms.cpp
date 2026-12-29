@@ -150,8 +150,8 @@ void use_arm(const Press &press, int which, Side side, const Want &want, int usi
     if (aims) {
         // Folding, the hand goes to where the bar has it, not into the gap that closes.
         goal = barring ? hand.arm.wrist : in_frame(facing, goal-here);
-        // A hand moves no faster than its arm to a new place.
-        if ((!hand.holds() || (.005 < hand.arm.bar && hand.arm.bar < .995)) && hand.arm.share > .1) goal = towards(hand.arm.goal, goal, ARM_SPEED*dt);
+        // A hand moves no faster than its arm to a new place, also from barring to holding and back.
+        if (hand.arm.share > .1) goal = towards(hand.arm.goal, goal, ARM_SPEED*dt);
         hand.arm.goal = goal;
     } else if (hand.arm.share < .005) hand = none<Hand>();
 }
