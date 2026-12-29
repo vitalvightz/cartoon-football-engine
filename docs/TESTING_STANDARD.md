@@ -1059,7 +1059,7 @@ Every outfielder 75, 4-3-3 both, before and now on the same seeds. "Chance" is t
 
 **The test whose limit was raised, from 6 to 8 cm (the user's yes, 29 December):** `test_only_what_was_changed_changes_at_that_moment`. A tenth of a second after one man is given the ball by hand, nobody else may be over 6 cm from where he would have been; one man was 6.15 cm off. It plays one match. Over 160 matches the brain before breaks the same limit in .069 of them and this one in .050, at most 6.9 cm in both: a man who changes his mind and pushes off the other way gets that far. The fault it guards against, others losing their speed when something is changed, would put the worst man 24 cm off at least (61 usually). A limit of 8 cm catches that in all 160 and none of them failed for a change of mind. (One match in 160 is 34 cm off for another reason: the man set down by hand landed on top of him, and they were pushed apart.)
 
-**Told, not asked.** Put in the place of real men on the ball (1,122 spells), the balls ours play from their own third now go 3.4 m forward (before .3, real 3.0). In the middle third they go 5.8 m (before .3, real 1.7) and he keeps it 1.0 s (real 1.7): there he now goes forward too soon.
+**Told, not asked.** Put in the place of real men on the ball (1,122 spells), the balls ours play from their own third now go 3.4 m forward (before .3, real 3.0). In the middle third they go 5.8 m (before .3, real 1.7): there he now goes forward too much. (The 1.0 s on the ball, real 1.7, first given here came from the way this test starts him, not from him: he keeps it 1.5 s in whole matches.)
 
 ### Going to meet a pass (practice pitch, found while looking into patience in midfield: 7.1, 8.5)
 
@@ -1079,7 +1079,7 @@ Written on 29 December 2026, after trying two versions on other seeds (2700001+,
 
 | id | Real | Before | Now | |
 |---|---|---|---|---|
-| K1 with less than .4 s to spare, come off | .83 | .623 (586) | **.677** (603) | passes, just: +.054, chance .055. With the matches used for trying out: .584 to .655, chance .045 |
+| K1 with less than .4 s to spare, come off | .83 | .623 (586) | **.677** (603) | the .05 asked for is there (+.054), but on these matches alone it is within chance (.055), so not proven by them. Together with the matches used for trying out: .584 to .655, chance .045 |
 | K2 takes it after he first could, median, s | .35 | .07 | **.25** | passes |
 | K3 all passes along the ground come off | .91 | .831 (2,808) | .834 (2,708) | passes: no fewer, but no more either (chance .020) |
 | K4 shots; offsides; men goal side; km | ; 1.7; 5.5; 13.4 | 43.9; 2.5; 3.48; 15.7 | 48.5; 2.2; 3.47; 16.1 | passes; km 2.5% more |
