@@ -504,6 +504,24 @@ class PlayerContactTests(unittest.TestCase):
         self.assertAlmostEqual(tired.bracing/fresh.bracing,.88)
         self.assertAlmostEqual(tired.balance_limit((1.,0.))/fresh.balance_limit((1.,0.)),.88)
 
+    def test_balance_goes_from_old_men_to_the_best_athletes(self):
+        # Of what untrained young adults (rated 30) recover: older men's share at the bottom (Wojcik 1999), and an
+        # estimate at the top (docs/TESTING_STANDARD.md, "Collisions between players").
+        bears=lambda **rated: self.player(20.,34.,0.,0.,(20.,34.),**rated).balance_limit((1.,0.))
+        young=bears(balance=30,strength=30)
+        for rating,share in ((0,.73),(99,1.35)): self.assertAlmostEqual(bears(balance=rating,strength=rating)/young,share,places=2)
+        self.assertGreater(bears(balance=99,strength=30),bears(balance=30,strength=99))
+        self.assertGreater(bears(balance=30,strength=99),young)
+
+    def test_a_runner_in_the_air_bears_more_from_where_he_leans(self):
+        from body import steady_gait
+        gait=next(g for g in (steady_gait((20.,34.),(6.,0.),0.,1.8,n/40,0.) for n in range(40)) if None not in (g.left.lift,g.right.lift))
+        def bears(way,*lean): return self.player(20.,34.,6.,0.,(80.,34.),gait=replace(gait,lean=lean)).balance_limit(way)
+        ahead=(math.radians(20.),0.)
+        self.assertGreater(bears((-1.,0.),*ahead),1.2*bears((-1.,0.),0.,0.))
+        # Not against one from behind, nor more from either side.
+        for way in ((1.,0.),(0.,1.),(0.,-1.)): self.assertAlmostEqual(bears(way,*ahead),bears(way,0.,0.))
+
     def test_a_hard_hit_topples_and_a_soft_one_does_not(self):
         for speed,down in ((1.,False),(5.,True)):
             with self.subTest(speed=speed):
