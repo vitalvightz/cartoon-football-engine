@@ -622,6 +622,32 @@ Asked by the user on 29 December 2026. **No one wrong belief found, so his choos
 
 **Found on the way: how he meets a pass (7.1, 8.5).** Suspected since step 2. In 3,181 real passes and ours, measured the same way: when a mate has less than .4 s to spare, real ones come off .83 of the time, ours .62. He ran to the first spot he could just reach, so any delay made him miss and the ball rolled past. Real men leave themselves about .35 s. Now he runs to where he is surest to have it, in good time and before any of them, by his own picture and doubt (`chase` in `think.cpp`, no new number). Close passes come off .68; passes in all as often as before (K1 to K5 in `TESTING_STANDARD.md`).
 
+## Winning it back high up (step 5: 2.7)
+
+Asked by the user on 29 December 2026. **Two wrong beliefs found and mended. Our side now stands much closer to the ball. It doesn't win it back more often yet; the reason for that lies in how a ball is won on our pitch, not in where men stand.**
+
+**What we saw**, 989 real losses in the other half beside 308 of ours: ours again within 5 s .40 and .17. Mates within 10 m of the ball 2.0 and 1.2. Once the ball has been up there for 6 s a real back four stands 13 m behind it, ours 28.
+
+**Two beliefs that were wrong:**
+
+- *Being near the ball brings nothing.* He knew that a lost ball costs less with mates behind it, not that a ball lost with mates beside it is often won straight back: .27 of 1,627 real ones with nobody close, .59 with several. So nobody saw a reason to come up. The one with the ball didn't see either that losing it far from everybody is worse. Now each man who can be there within 2.5 s counts (`left_to_them` in `worth.cpp`). Nobody is told to press or to come close.
+- *His place with the ball.* It was the average over every moment, men still running up included. Taken while the ball hardly moves, as was done for the place without it, it is 3 to 6 m further up in the other half.
+
+**What came of it** (L1 to L8 in `TESTING_STANDARD.md`): mates within 15 m 1.5 (before 1.05, real 2.1), the back four 21 m behind the ball, men goal side 4.0 (before 3.3, real 5.5), 139 balls lost up there a match (before 181, real 133). Given a real passer's place he picks the same mate .42 of the time (before .34). It also mends much of what the part above found: from midfield his first ball goes forward .59 of the time (before .79, real .43), high .20 (before .39, real .11), and it is still theirs after 6 s .72 (before .59, real .73).
+
+**The price:**
+
+- After winning it deep the ball is 12 m up after 7 s (before 20, real 17.5). He now plays more short balls there. Most of it comes from the first belief, none from the place. He still values getting the ball up too little (J1: 1.5 times, real 2.0).
+- He keeps it longer in the middle third: 2.4 s (before 2.1, real 1.6).
+
+**Tried and left out:**
+
+- The new place alone: men stayed 5 to 6 m short of it, for nothing told them that being there was worth it.
+- Counting a ball won back as worth as much as having had it all along: it comes back some 15 m further down and is soon lost again, so .4 of that. Counting it in full, men kept the ball for 4 s.
+- Counting on it at a glance: hopeful long balls then pushed better passes out before he had thought about them.
+
+**Why it still isn't won back.** With two men within 10 m ours win it back about .25 of the time, real sides .47. In real matches .54 of these balls are loose for a moment, with nobody clearly having it; ours .16. On our pitch whoever cuts a ball out has it under control at once, and plays on after 1.4 s. And .42 of our losses go to their keeper, saved shots and caught crosses, real .10. **So the next thing to look at is the ball that is cut out, on the pitch and not in the brain** (likely, not proven).
+
 ## Knowing the rules
 
 Asked by the user on 28 December 2026. The referee and the pitch **enforce** a rule. A player **understands** it when it changes what he thinks something is worth. So this is no module and no new piece of the map: each rule goes into the piece whose judgement it changes.

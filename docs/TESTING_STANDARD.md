@@ -1109,6 +1109,23 @@ Every outfielder 75, 4-3-3 both, before and now on the same seeds. "Chance" is t
 
 **First run, 29 December 2026: L8 failed, the version changed, the checks did not.** The mate the real passer chose was in his first three .616 of the time (before .721). Thinking every pass through, he had him there .767 (before .718), so the belief was right and the glance that picks what to think through was wrong: counting on winning the ball back made hopeful long balls look good and pushed better passes out. At a glance he no longer counts on it. The run that counts was then done again, on other seeds (3100001+, sets 44 and 45).
 
+**Results, 29 December 2026** (128 matches, 3100001 to 3100128, before and now on the same ones).
+
+| id | Real | Before | Now | |
+|---|---|---|---|---|
+| L1 mates within 15 m, ball in the other half | 2.14 | 1.05 | **1.51** | passes |
+| L2 back four behind the ball once it has been up 6 s, m (middle three; front three) | 12.8 | 28.0 (11.8 behind; 2.0 ahead) | **21.2** (5.8 behind; 6.3 ahead) | passes |
+| L3 lost up there, not to their keeper: ours again within 5 s | .44 | .220 (450) | .209 (287) | no fewer within chance (.062), and no more: **not solved**, as expected |
+| L4 first ball over 5 m up; high; still ours after 6 s | .43; .11; .73 | .79; .39; .59 | **.59; .20; .72** | passes |
+| L5 ball up 7 s after winning it deep, m | 17.5 | 19.8 | 12.2 (11.4 and 12.9) | passes, only just: it fell by 7.6 m. His first ball there goes over 5 m up .35 of the time (before .48, real .56) |
+| L6 has it in the middle third, mean s; over 5 s (36 matches) | 1.64; .034 | 2.07; .073 | 2.37; .093 | told: slower, further from real |
+| L7 shots; goals; offsides | ; ; 1.7 | 39.9; 9.5; 2.4 | 43.6; 10.8; 2.3 | none worse than chance allows |
+| L7 men goal side; men behind it when lost deep; km | 5.5; 6.0; 13.4 | 3.34; 4.30; 16.2 | **3.96**; 4.11 (chance .43); 15.4 | better; no worse; 5% less |
+| L8 picks the real passer's mate first; in his first three (2,737 passes) | | .344; .721 | **.417; .765** | more often (chance .026; .024) |
+| L8 practice tests; cost | | pass; 103.5% | all 51 pass; 102.0%, and 108.9% in a count of the first version | passes. Two counts of nearly the same code 7 points apart: that count is rougher than the room left |
+
+**Told, not asked.** Balls lost up there after 3 s of having it: 181 a match before, 139 now, real 133. Of ours .42 end with their keeper (before .30, real .10): saved shots and crosses he catches. In L3 they are left out, on both sides.
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.
