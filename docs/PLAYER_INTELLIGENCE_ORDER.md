@@ -716,7 +716,27 @@ Approved by the user on 29 December 2026: why is he too sure of a pass with a ma
 
 **Not solved:** with a man on him he is still .23 too sure, .27 before, too small a change to prove (V3 fails). The rest is lost at the other end: an opponent beats his mate to the ball, nearly as often when the nearest man to the passer is 3 to 5 m off. He also plays it first time less under pressure than before (V5: 1.6 times, 2.4 before), and the mate a real passer chose is a little less often among his first three (.73, .75 before; V4 fails by a hair).
 
-**Not built:** own mates in the way. **A shortcut:** when the ball comes by a man is worked out from where he stands now, not where he will have run to along its way. In 10,867 real cases that comes to the same on average (.087, exactly .084), but it is over .1 out in one of ten.
+**Not built:** own mates in the way. **A shortcut:** *when* the ball comes by a man is worked out from where he stands now; *where* he will be by then does count his running. In 10,867 real cases that comes to the same on average (.087, exactly .084), but it is over .1 out in one of ten.
+
+## Why opponents beat his mate to the ball (6, 8.3)
+
+Approved by the user on 29 December 2026: keep the passer's judgement apart from the receiver's intelligence and his body, and don't chase the real share of passes. Checks W1 to W8: `TESTING_STANDARD.md`, "Watching the ball that is coming to you".
+
+**Three men, three answers** (2,003 real ground passes beside ours):
+
+- **The passer** picks and aims about as real ones do. He is too sure of even races: he expects .88 and .56 come off. That is part of the next question, not this one.
+- **The receiver** is the biggest part. Where no opponent could be first, .973 of real passes came off and .887 of ours. His legs, and how he picks where to run, are good enough: when everybody sees perfectly, passes come off as often as real ones.
+- **The opponent** who can be first gets the ball .6 to .8 of the time, in real matches .25 to .39. Not looked into yet.
+
+**The wrong belief:** he looked at a ball for how near it was *now*. With a pass on its way from 20 m he looked at other men instead. Now a free ball that he reckons he will meet before his mates matters to him as much as one at his feet. No new number, and the same for a man who is going to cut it out.
+
+**What came of it:** his eyes are on a pass coming to him .65 of the time, before .41. Passes nobody else could be first to come off .907, before .887; just too little to prove (W3 fails by a hair). All ground passes .84, before .82, real .91.
+
+**Worse:** he plays it first time under pressure less (.09 of balls, .13 before), and looks round less in the last 10 s (.27 a second, .36 before, real .44). He runs 2.7% more. The first stays open until he understands what a touch under pressure risks.
+
+**Tried, no use alone:** knowing the ball's speed and direction exactly.
+
+**Not solved:** the opponent who gets there first; he thinks he runs backwards quicker than he does; after a near miss he sometimes gives the ball up.
 
 ## Knowing the rules
 

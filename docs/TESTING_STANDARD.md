@@ -1462,6 +1462,52 @@ Told as well: of all ground passes .82 come off, .78 before (real .91). High bal
 
 **Watched:** eight passes with a man within 1.5 m. They go away from him, or over him. One hit a mate who stood in front: he doesn't see his own men in the way yet.
 
+### Watching the ball that is coming to you (practice pitch, 6, 8.3)
+
+Asked by the user on 29 December 2026: why do opponents beat his mate to so many passes? **Written before the run that counts** (seeds 3980001+; found and tried out on 3970001+, 3971001+ and 3972001+). No rating under test; every outfielder 75. "Before" is `1252951`.
+
+**What the comparison says.** 2,003 real ground passes of the same seven matches, stopped ones too, beside ours, put through the same sums:
+
+- **The passer** picks and aims about as real ones do. His mate has as much time to spare as a real one and is as far from the ball's way.
+- **The receiver:** where no opponent was near enough to be first, .973 of the real passes came off and .887 of ours. With everybody seeing perfectly ours came off as often as real ones do on the same legs and the same way of choosing where to run. So it is what he knows about the ball, not his body.
+- **The opponent** who can be first loses the ball for the side .6 to .8 of the time, in real matches .25 to .39. Not explained yet.
+
+**The wrong belief:** how much the ball mattered to a man's eyes went by how far off it was *now*. So with a pass on its way to him from 20 m he looked at men instead, and had his eyes on the ball a third of the time. Real players look away for about .44 s about .44 times a second as they wait for the ball (Jordet 2020, 10.3389/fpsyg.2020.553813; Aksum 2021, 10.1371/journal.pone.0244118), so about a fifth of the time, and people who watch a ball longer catch more (10.1371/journal.pone.0119445). **Mended:** a free ball that he reckons he will meet before his mates matters to him as much as one at his feet. No new number.
+
+| id | Kind | What | Beside it | Asked |
+|---|---|---|---|---|
+| W1 | benchmark | Share of the time a ground pass is on its way, from .3 s after the kick, that the mate who gets it has his eyes within 10 degrees of it; within 41 | trials .37 and .64, now .63 and .82; real about .8 (over 41 degrees is away) | within 41: .7 to .9 |
+| W2 | benchmark | Over his last 10 s before he gets it: looks away a second | real .44, before .33 | told; he must still look round: at least .25 |
+| W3 | benchmark | Ground passes no opponent could be first to: share that come off | before, same seeds; real .973 | more, by over two standard errors |
+| W4 | benchmark | All ground passes: share that come off | before; real .91 | told |
+| W5 | benchmark | In a real passer's shoes (C3): first pick; first three | before | no more than .02 lower |
+| W6 | software | Goals; offsides; km; won back | before, same seeds | none worse than chance allows (two standard errors); km no more than 3% over |
+| W7 | benchmark | Playing it first time (S3), and how sure he is with a man within 1.5 m (V3) | before | told |
+| W8 | software | All practice tests; the cost | | pass; 110% of the tenth version or less |
+
+**Results, 29 December 2026** (3980001 to 3980128, both versions on the same seeds; W1 and W2 on the first 32):
+
+| id | Before | Now | Verdict |
+|---|---|---|---|
+| W1 | within 10 degrees .41; within 41 .67 | .65; .82 | passes |
+| W2 | .36 looks away a second, .51 s each | .27, .53 s each | passes the lower limit, but it moves **away** from the real .44 |
+| W3 | .887 of 1,813 | .907 of 1,856; change +.019, standard error .0105 | **fails** by a hair: 1.8 standard errors, 2 asked. Two trials before went the same way (.887 to .908 on their seeds) but don't count |
+| W4 | .820 | .840; standard error .013 | told |
+| W5 | .381; .729 | the same | passes, but says little: he is given everyone's place there |
+| W6 goals; offsides; km | 9.1; 1.6; 16.6 | 8.6 (standard error 1.7); 1.1 (.7); 17.0 (.2) | passes: km 2.7% over, 3 allowed. That rise is more than chance |
+| W6 won back | .23 | .29 (.03) | passes |
+| W7 first time with a man within 3 m | .128; 2.2 times as often as in the open | .091 (.015); 1.6 times | told: **worse**, and more than chance |
+| W7 too sure within 1.5 m | .286 | .224; standard error of the change .033 | told: better, not proven |
+| W8 | | 55 tests pass; 102.4% | passes |
+
+**The drop in first-time play** isn't because he no longer sees the man on him: as the ball arrives he is .92 m out about an opponent within 3 m, .99 before (halfway value, 93 and 73 cases). Why he does it less isn't found. It belongs with what he thinks a touch under pressure risks, which stays open.
+
+**What is left at the receiver's end:** .907 beside the real .973. With everybody seeing perfectly nearly all of that goes, so it is mostly knowing where ball and men are. On trial seeds, seeing the ball perfectly on top of this mend gave .918, and men too .951. Two smaller things, seen in single moments and not counted: he thinks he turns and runs back quicker than he does (up to .35 s), and after just missing a ball he sometimes gives it up.
+
+`test_he_watches_a_ball_that_is_coming_to_him` guards it; the version before fails it (.48, over .58 asked).
+
+**Watched:** twelve ground passes before and now. His eyes go to the ball and he runs to its way; he still glances round. Three of twelve went to an opponent, each time a man who got to a long ball first.
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.
