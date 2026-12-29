@@ -85,6 +85,9 @@ struct Player {
     double turn_inertia() const { return poised() ? weight.turn : TURN_INERTIA*height*height; }
     double tip_inertia() const { return poised() ? weight.level : OWN_INERTIA*height*height; }
     double bracing() const { return freshness*(BRACE[0]+BRACE[1]*rated(strength, STRENGTH)); }
+    // What of that it feels a shove with, and steps back under one with: past an ordinary man's, strength would only take it
+    // back sooner and faster (docs/TESTING_STANDARD.md, "Strength in shielding"; .5 is an estimate).
+    double yielding() const { return std::min(bracing(), freshness*(BRACE[0]+BRACE[1]*.5)); }
     double latency() const { return LATENCY*reaction/REACTION; }
     double balance_rate() const { return 1/(BALANCE_DELAY-LATENCY+latency()); }
     double slowness() const { return 1-STEP_AGILITY*((given(leap.height) ? leap.agility : AGILITY)-AGILITY); }

@@ -696,7 +696,8 @@ driven back while shielding, so every number below is an **expectation**, not a 
 | S9 | time a tick | at most 10% more |
 | S10 | the look, drawn from the side and the broadcast camera | a set, wide stance; no foot sliding, jumping or legs beyond their reach |
 
-**State, 29 December 2026: the causes are found, no engine change is made yet.** All below was tried in copies.
+**State, 29 December 2026: the wrong order is fixed on `physics/shielding-strength`, not merged: two tests newly fail (below).**
+The causes, as found before the fix:
 
 The limits above were written for a shielder met .15 s after the start, with a foot still in the air. Given time to set himself
 (`-set`: the other starts 1.6-2.2 m off) it is worse: **more strength loses ground**. At 5 km/h a 50 gives 46 cm, a 78 67, a 99
@@ -718,6 +719,52 @@ The limits above were written for a shielder met .15 s after the start, with a f
 
 `test_the_stronger_player_wins_a_sustained_push` looks at three distances. Over 24 of them and both ends the 99 already gains
 .40 ± .05 m on the 20, against the .1 it asks; at those three he happens not to. The starting strides alone sway an even contest by up to .8 m.
+
+**The fix** (`Player::yielding`, native/movement/player.hpp): a player feels a shove, and steps back under one, with his own
+strength up to that of a 50, no more. Below that he is as before. The 50 is an estimate, chosen among the versions below, not measured.
+
+| Set shielder against a 78, 192 starts | Strength 20 | 50 | 78 | 99 |
+|---|---|---|---|---|
+| ground lost at 2 km/h, cm, before → after | 99 → 102 | 70 → 79 | 86 → 79 | 87 → 75 |
+| 5 km/h | 91 → 93 | 52 → 56 | 70 → 54 | 73 → 56 |
+| 9 km/h | 117 → 117 | 112 → 114 | 130 → 120 | 134 → 124 |
+| falls, 2 km/h, % | 70 → 74 | 24 → 30 | 19 → 22 | 15 → 14 |
+| 5 km/h | 67 → 67 | 16 → 17 | 18 → 14 | 16 → 9 |
+| 9 km/h | 96 → 93 | 55 → 60 | 50 → 52 | 43 → 43 |
+
+- At 9 km/h a small wrong order is left: a 50 loses 6 ± 1 cm less than a 78 (was 17), a 99 4 ± 1 more (as before). They also fall
+  less: going back is how a player stays up, so there the ground buys balance.
+- Running collisions: falls in every group of ratings within 3 points (S7); best v weak still 20 points apart (K4). Cost the same (S9).
+- **Not met: S1, S2** (a 99 no better than a 50, why is next); S5 by one point in one cell (a 50 at 2 km/h, 24 to 30%, about 1.3
+  standard errors); S6 for 99 v 75 (+7 ± 8 cm). **S10, how it looks, is not judged yet.**
+- **Newly failing (S8):** `test_a_swinging_thigh_does_not_sink_through_a_standing_one`, 7.24 cm against 7: partly real, over 75
+  starts 5.5 ± .2 cm before, 6.4 ± .2 after, still under 7. `test_trunks_bend_rather_than_sink_into_each_other`, a trunk still bent
+  when the scene ends: chance, in 1 of 41 starts before and after.
+- `test_a_player_knows_who_is_behind_it_by_memory_and_touch` (already on the known list) asks for 5 cm less movement by one who had
+  looked. Over 48 starts there is no such effect, before (.2 ± 2.1 cm) or after (-3.7 ± 2.2).
+
+| Other versions tried | Why not |
+|---|---|
+| Everyone feels and steps back as an ordinary (74) man would | best order of all, and face to face 99 v 20 gains 78 cm, but it lends the weak legs they do not have: K4 falls from 21 points to 12 (1200 new runs) |
+| His own strength, up to an untrained adult's (30) | right order, but at 2 km/h a set 78 falls in 38% instead of 14 |
+| Stepping back no harder than the push exceeds what his feet hold | right order, more falls for the strong at 9 km/h, K4 18 |
+| Only one of the two places | half the wrong order stays |
+
+**How strength and balance share the work.** Every mix of 30, 60, 78 and 99 was run, 48 starts each. Balance decides who stays up
+(strength 99 met at 9 km/h: falls 62% with balance 30, 29% with 99) and hardly touches the ground lost (within 3 cm). Strength
+counts .3 of the balance limit (`BALANCE_SHARE`), and sets how hard a player can answer. The two never meet beyond that: better
+balance does not let a player hold a stance in which he could use his strength.
+
+**Why strength above about 50 brings a shielder little.** What he gives back is the least of his strength (7 m/s² for a 50, 11 for a
+99) and what his planted feet allow from where they stand (about 3.3). The second is the limit about 80% of the time, so the rest of
+the strength is never used. Forwards push harder with a wider stance (r = .54) and lower hips (r = -.56 to -.59)
+([Green et al. 2017](https://doi.org/10.1080/24748668.2017.1309094), 25 rugby forwards); the most push comes with the feet about 70% of
+stature apart, front to back ([Lee 2018](https://doi.org/10.3233/wor-172671)). (Abstracts read.)
+
+**What it would take** (posture and footwork, left alone by the user's decision, 29 December 2026): (1) a set player keeps both feet
+down, or steps one at a time, instead of having on average one down while pushed; (2) how low and wide he can stay for a given time
+follows from his strength, and holding it as he is moved from his balance; (3) his feet land where the coming push will need them.
+Then S1 and S2 apply as they stand.
 
 ### Arms sinking into bodies
 

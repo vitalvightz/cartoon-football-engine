@@ -1,5 +1,6 @@
 """Player against player: pushes, falls, slides, trips."""
 import math
+import os
 import physics
 import unittest
 from ball import room, thick
@@ -84,6 +85,14 @@ class PlayerContactTests(unittest.TestCase):
         self.assertGreater(bent,3)
         self.assertLess(deepest,.075)
         self.assertTrue(all(p.bent is None for p in rows[-1][1].values()))
+
+    def test_a_stronger_shielder_who_is_set_loses_no_more_ground(self):
+        # The same 24 starts for both (one alone sways by tens of cm): it was 17 cm more.
+        from tools.checks.shielding import shielded
+        root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        def lost(strength): return [shielded((root,(strength,78),5.,True,seed)) for seed in range(24)]
+        pairs=[(b[1]-a[1]) for a,b in zip(lost(50),lost(78)) if a and b]
+        self.assertGreater(len(pairs),20); self.assertLess(sum(pairs)/len(pairs),.08)
 
     def test_a_leg_pushed_aside_is_not_snapped_back_once_its_player_is_up(self):
         from dataclasses import replace
