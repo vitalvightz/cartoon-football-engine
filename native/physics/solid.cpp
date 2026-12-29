@@ -35,6 +35,11 @@ struct Term { int move; double share; };
 struct Terms { int many = 0; Term at[7]; void add(int move, double share) { at[many++] = {move, share}; } };
 struct Spot { double s, t; V3 line; double apart; };
 
+// How much of a push at ``s`` along a limb moves it about its root: next to that (under GOES_ROUND) it cannot go round.
+constexpr double GOES_ROUND = .35;
+constexpr double swings(int bone, double s) { const int i = within(bone); return i < 0 || i == 4 ? 1 : i == 1 || i == 2 ? .25-.25*s : .75-.25*s; }
+constexpr bool of_arm(int bone) { const Zone zone = zone_of(bone); return zone == AT_ARM || zone == AT_HAND; }
+
 // Where two parts less than ``reach`` from touching are nearest, and the ends of either for two that lie along each other.
 int nearest(const Rod &a, const Rod &b, double reach, Spot out[5])
 {
@@ -85,10 +90,8 @@ struct Moves {
     {
         Terms out; const bool leg = of_leg(bone);
         if (of_half(bone)) {
-            const int limb = (leg ? LEFT_LEG : LEFT_ARM)+side_of(bone), i = within(bone), first = 6+3*limb;
-            // A limb turns about its root: next to it, it cannot go round.
-            const double along = i < 0 || i == 4 ? 1 : i == 1 || i == 2 ? .25-.25*s : .75-.25*s;
-            if (free[limb] && along >= .35) {
+            const int limb = (leg ? LEFT_LEG : LEFT_ARM)+side_of(bone), first = 6+3*limb; const double along = swings(bone, s);
+            if (free[limb] && along >= GOES_ROUND) {
                 const double way[] = {n.x, n.y, n.z};
                 for (int k = 0; k < 3; k++) if (by[first+k]) out.add(first+k, along*way[k]);
                 return out;
@@ -294,6 +297,25 @@ const Post &goal(double x)
     return posts[std::abs(x-posts[1].part[0].centre.x) < std::abs(x-posts[0].part[0].centre.x)];
 }
 
+// Flesh lets an arm in only as far as its shoulder presses it there (Hooke, two springs in a row): the shoulder, much the softer, gives the rest.
+void let_in(const Press &press, const std::vector<Body> &posed, const std::vector<unsigned> &held, std::vector<Contact> &contacts)
+{
+    for (Contact &c : contacts) if (c.depth > 0) {
+        const int keys[] = {c.one, c.other}, bones[] = {c.x, c.y}; const double at[] = {c.s, c.t}; double aside = 0, joint = FAR; bool gives = false;
+        if (!on_feet(press.players[c.one]) || !on_feet(press.players[c.other])) continue;
+        for (int n : {0, 1}) if (of_arm(bones[n])) {
+            const Player &p = press.players[keys[n]]; const Side side = side_of(bones[n]); const V3 &gone = posed[keys[n]].aside[side]; const V2 forward = heading(p.at.facing);
+            const double along = swings(bones[n], at[n]);
+            if (along < GOES_ROUND) continue;
+            // Nearer the shoulder it gives less, as the square of the lever.
+            joint = std::min(joint, ARM_JOINT/square(along));
+            gives |= !(held[keys[n]]>>side&1);
+            if (given(gone.x)) aside += (n ? -along : along)*dot(raised(gone.x*forward+gone.y*leftwards(forward), gone.z), c.normal);
+        }
+        if (gives) c.loose = std::min(c.loose, joint/(joint+ARM_FLESH)*(c.depth+std::max(0., aside)));
+    }
+}
+
 // Moves the players so that none is deeper in another, in a goalpost, or in itself than flesh gives. ``speeds`` are changed; ``pushes``: what did it.
 // Their poses are where they mean to be; this is as far as the others let them. Limbs are moved first, then backs bend, then hips are held back:
 // a limb at the end of its joints passes the push on.
@@ -328,6 +350,7 @@ void keep_apart(Press &press, std::vector<Speeds> &speeds, std::vector<Given> &p
             const int one = a, other = b;
             touches(a, posed[a].rod, was[a].rod, b, posed[b].rod, was[b].rod, BONES, ease, [&](int i, int j) { return press.sweeps(one, i, other) || press.sweeps(other, j, one); }, contacts);
         }
+        let_in(press, posed, held, contacts);
         for (int i = 0; i < many; i++) if (goals[i]) touches(i, posed[i].rod, was[i].rod, -1, goals[i]->part, goals[i]->part, 3, ease, [](int, int) { return false; }, contacts);
         for (int i = 0; i < many; i++) if (takes[i]) for (const auto &[m, n] : own_pairs()) {
             const Rod &x = posed[i].rod[m], &y = posed[i].rod[n]; Spot spots[5];

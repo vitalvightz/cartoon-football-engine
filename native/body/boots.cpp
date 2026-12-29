@@ -73,7 +73,7 @@ void fit_boot(const BootShape &boot, V3 ankle, V2 forward, double pitch, double 
         pitch *= fits; roll *= fits;
     }
     // Turning about the axis, an end of a toe part rises as a cosine of the bend: it bends to where that first has it on
-    // the turf. The roots are on the axis.
+    // the turf (measured so that a foot tipped past upright does not lose a whole turn). The roots are on the axis.
     const Turned turned(pitch, roll);
     double toe = 0;
     for (int n = 0; n < BOOT_PARTS; n++) {
@@ -85,7 +85,7 @@ void fit_boot(const BootShape &boot, V3 ankle, V2 forward, double pitch, double 
             if (turned.up(tip)-p.radius >= floor) continue;
             const V3 off = tip-boot.root; const double along = dot(off, boot.axis);
             const double still = turned.up(boot.root+along*boot.axis)-p.radius-floor, turns = turned.up(off-along*boot.axis), rises = -turned.up(cross(boot.axis, off));
-            toe = std::max(toe, std::atan2(rises, turns)-std::acos(std::clamp(-still/std::hypot(rises, turns), -1., 1.))+1e-9);
+            toe = std::max(toe, PI/2-std::atan2(turns, rises)-std::acos(std::clamp(-still/std::hypot(rises, turns), -1., 1.))+1e-9);
         }
     }
     pose_boot(boot, ankle, forward, pitch, roll, std::min(toe, TOE_EXTENSION), out);

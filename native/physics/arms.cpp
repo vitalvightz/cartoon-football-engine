@@ -118,9 +118,12 @@ void use_arm(const Press &press, int which, Side side, const Want &want, int usi
             // The arm goes out for a body about to come within its reach.
             const V3 off = arm.shoulder-spot; const double length = size(off), coming = dot(closes, flat(off))/length;
             if (length-skin < full+palm+std::max(0., coming)*READY) goal = spot+(skin/length)*off;
+            // A body stops a hand at its skin (solid.cpp): where the hand was going counts, as deep as flesh would let it.
+            const V3 aside = press.body(which).aside[side], kept = given(aside.x) ? from_frame(facing, aside) : V3{0, 0, 0};
+            const V3 went = arm.wrist-std::min(1., (FLESH[AT_HAND]+FLESH[AT_CHEST])/std::max(1e-9, size(kept)))*kept;
             // Met by the body on its way, a hand not too far round it is on it too.
-            const V3 lands = arm.wrist-zone.nearest(arm.wrist); const double off_it = size(lands);
-            if (given(goal.x) && (barred ? rests : apart(arm.wrist, goal) <= TOUCH || (off_it <= skin && dot(lands, off) > SLIP*off_it*length))) {
+            const V3 lands = went-zone.nearest(went); const double off_it = size(lands);
+            if (given(goal.x) && (barred ? rests : apart(went, goal) <= TOUCH || (off_it <= skin && dot(lands, off) > SLIP*off_it*length))) {
                 hand.held = in_frame(other.at.facing, goal-zone.centre); hand.since = press.time; hand.force = hand.pushed = hand.pulled = 0;
             }
         }
@@ -174,8 +177,8 @@ void use_arm(const Press &press, int which, Side side, const Want &want, int usi
     if (aims) {
         // Folding, the hand goes to where the bar has it, not into the gap that closes.
         goal = barring ? hand.arm.wrist : in_frame(facing, goal-here);
-        // A hand moves no faster than its arm to a new place.
-        if ((!hand.holds() || (.005 < hand.arm.bar && hand.arm.bar < .995)) && hand.arm.share > .1) goal = towards(hand.arm.goal, goal, ARM_SPEED*dt);
+        // A hand moves no faster than its arm to a new place, also from barring to holding and back.
+        if (hand.arm.share > .1) goal = towards(hand.arm.goal, goal, ARM_SPEED*dt);
         hand.arm.goal = goal;
     } else if (hand.arm.share < .005) hand = none<Hand>();
 }

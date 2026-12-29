@@ -21,6 +21,7 @@ Before that day's merges it was 56 (`2cc7e82`); that list is in this file's hist
 | `test_contacts` | ~~`PlayerContactTests.test_leaning_into_a_push_holds_more_ground`~~ passes since `50ed837` | yes |
 | `test_contacts` | `SolidTests.test_no_body_is_moved_further_in_a_tick_than_it_was_going`: **new from that change**, below | **no** |
 | `test_contacts` | `PlayerContactTests.test_the_stronger_player_wins_a_sustained_push` | **no** |
+| `test_contacts` | `PlayerContactTests.test_an_off_centre_hit_turns_a_player_and_boots_stop_it`: **new from `physics/arm-overlap`**, accepted by the user as a known limitation (29 December 2026), limit unchanged ([why](TESTING_STANDARD.md#arms-sinking-into-bodies)) | **no** |
 | `test_gait` | `GaitTests.test_planted_feet_roll_without_sliding` | **no** |
 | `test_gait` | `DirectionTests.test_shuffle_backpedal_and_diagonal_keep_the_feet_apart_and_smooth` | yes |
 | `test_touches` | `TouchMechanicsTests.test_standing_start_carry_and_turn_reach_the_target_with_the_ball` | yes |

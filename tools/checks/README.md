@@ -11,6 +11,7 @@ Working scripts behind the figures in `docs/PHYSICS_AUTHORITY_AUDIT.md` and `doc
 | `crouch.py` | low crouches after a clip | 4 of 14 over .3 s, longest .46 |
 | `knocks.py` | sideways knocks: recovered or fell | falls at 3 m/s |
 | `collisions.py [ROOT] [-n SEEDS] [-from SEED] [-only BLOCK,..]` | who falls when two players meet, by rating, body, speed and direction, and in barges and shielding. One block (`ratings`, `single`, `bodies`, `contests`, `league`) takes one to three minutes | [results](../../docs/TESTING_STANDARD.md#collisions-between-players) |
+| `overlap.py [ROOT]` | how long and deep arms sink into bodies in shielding, jostling and barges, over 24 starts | [results](../../docs/TESTING_STANDARD.md#arms-sinking-into-bodies) |
 | `slip.py GRIP UNEVEN` | slips in flat-out stops and cuts | 1 slip at .97 grip, 8 at .7 |
 | `same.py record FILE`, then `compare FILE` | whether matches, physical runs and body scenes are exactly as before | |
 | `baseline.py record`, `check`, `outcomes`, `compare`, `passages` | how the Python engine behaves, for the C++ one to be held to (`docs/superpowers/plans/2026-12-23-cpp-migration.md`); data in `tests/data/` | |

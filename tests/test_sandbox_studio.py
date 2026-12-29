@@ -30,6 +30,16 @@ class SandboxStudioTests(unittest.TestCase):
         connected.start()
         self.addCleanup(connected.stop)
 
+    def test_a_jostling_arm_goes_from_barring_to_holding_no_faster_than_arms_move(self):
+        from physics.constants import ARM_SPEED
+        config=copy.deepcopy(controls.extract_preset_config('eng_jostle')['config']); config['players']['b']['x']+=.02
+        rows,_,_=controls.simulate_config(config); steps=[]
+        for (_,before,_),(_,after,_) in zip(rows,rows[1:]):
+            for key in 'ab':
+                for one,other in zip(before[key].hands,after[key].hands):
+                    if one and other and one.share>.2 and other.share>.2 and one.player==other.player: steps.append(math.dist(one.goal,other.goal)*240)
+        self.assertGreater(len(steps),100); self.assertLess(max(steps),ARM_SPEED*1.001)
+
     def test_archetypes_complete_and_idempotent(self):
         required = {
             'Speedster', 'Powerhouse', 'Explosive', 'Agile',

@@ -251,6 +251,9 @@ void push_apart(Press &press, int a, int b)
             const auto lever = [](const Player &p, int bone, double s) { return zone_of(bone) == AT_THIGH && !p.gait.feet[side_of(bone)].planted() ? (1-s)/2 : FAR; };
             if (const double far = std::min(lever(first, touch.one, touch.s), lever(second, touch.other, touch.t)); far < FAR) stiffness = std::min(CONTACT_STIFFNESS, LIMB_STIFFNESS/square(std::max(far, .1)));
         }
+        // An arm is let in by its flesh alone, its joint moving it aside (solid.cpp), so flesh is what pushes.
+        const auto of_arm = [](int bone) { return zone_of(bone) == AT_ARM || zone_of(bone) == AT_HAND; };
+        if (stiffness == LIMB_STIFFNESS && !legs && (of_arm(touch.one) || of_arm(touch.other)) && on_feet(first) && on_feet(second)) stiffness = ARM_FLESH;
         press.notice(a, b); press.notice(b, a);
         // How far the push passes to the left of each body's long axis.
         const double arm = cross(flat(touch.point)-first.middle(), touch.normal), other = cross(flat(touch.point)-second.middle(), touch.normal);

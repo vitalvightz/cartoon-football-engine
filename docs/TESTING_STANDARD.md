@@ -665,8 +665,60 @@ follow his ratings (226, 206 and 171 cm for 99, 78 and 32/17, who falls sooner).
 `test_the_stronger_player_wins_a_sustained_push`.
 
 **Overlap in contests** is above the guideline, before and after alike: arms 5–7 cm in for up to 2 s, trunks 4–7 cm for .2 to
-.55 s. It follows from `LIMB_STIFFNESS` (2,000 N/m: 100 N presses 5 cm) and `FLESH` (each chest gives 3.5 cm). Not changed
+.55 s. Arms are dealt with [below](#arms-sinking-into-bodies). It follows from `LIMB_STIFFNESS` (2,000 N/m: 100 N presses 5 cm) and `FLESH` (each chest gives 3.5 cm). Not changed
 here: every contact in the engine rests on them.
+
+### Arms sinking into bodies
+
+Written on 2026-12-29 **before** any change was run (branch `physics/arm-overlap`). Not blind: the depths above had been measured. An arm is to be moved aside by its joint
+while flesh gives only what the same force presses in: two springs in a row (Hooke), as the joint's give is now drawn as arm inside chest.
+
+**Evidence.** Fraunhofer IFF for the DGUV, over 100 people struck lightly with a 14 mm or 30 mm body ([report](https://www.dguv.de/medien/ifa/en/fac/kollaborierende_roboter/ifa-skl_final_report.pdf), table 2; an institute's report,
+not peer reviewed): toe and then linear part, N/mm: chest muscle 3.5 to 6.1 mm, then 9.0; upper arm (humerus) 7.6 to 3.9 mm, then 23.7. At 120 N that is 17 and 8 mm.
+**Estimates:** adding the two (25 mm); that a forearm, wider, sinks less for the same force and a slow lean more, the two roughly cancelling. The joint's stiffness stays the engine's own estimate.
+
+| id | What | Accept |
+|---|---|---|
+| O1 | One arm on a held chest, by itself: depth at 120 N | 17-33 mm (a third either way) |
+| O2 | The same against the exact answer for two springs, 120/240/480/960 Hz: depth and force; energy | within 5%; none added at any rate; peak force at each rate reported |
+| O3 | `eng_jostle`, `eng_barge`, `eng_shield`, `shield_side`: time an arm is over 3 cm in | at most half of before, in each |
+| O4 | The same: deepest an arm goes; trunks and legs | no deeper than before by over .5 cm; time over 3 cm no longer by over .1 s |
+| O5 | Fastest any arm part goes in these and `tools/checks/solid.py` | no faster than before by over 10% |
+| O6 | `tools/checks/collisions.py`, falls for each pair of ratings | within 5 points of before; K1-K10 as before |
+| O7 | Tests that touch contacts, tackles and arms | none newly fails |
+| O8 | Time per tick (`tools/checks/cost.py`) | under 3% slower |
+| O9 | The scenes of O3: time the bodies touch at all. **Added after the first run, and stricter:** that run met O3 mostly by shoving the players apart (jostling touched for .90 s, before 2.19) | at least 80% of before, in each |
+
+**Result: every limit met but two, and one test fails; the user accepted all three as known limitations and the merge (29 December 2026).** The shoulder's own stiffness is now used: 175 N m/rad tensed ([Yahya 2022](https://doi.org/10.1109/TBME.2021.3138398)) at an estimated .5 m, so 700 N/m
+at the hand, and more nearer the shoulder, as the square of the lever. That players on their feet hold their arms tensed is an estimate; at rest it is 45. Flesh (`ARM_FLESH`) is what pushes. Jumping and falling
+players are left as they were. A hand stopped at the skin of the body it goes for has landed (it used to count only once it had sunk in).
+O3-O5 and O9 are judged on the mean of 24 starts a few cm apart (`tools/checks/overlap.py`), not one; this was decided **after** seeing single runs, then eight. "Before" is the same 24 starts.
+
+| id | Before | Now | Verdict |
+|---|---|---|---|
+| O1 | - | 24 mm | passes |
+| O2 | - | exact, no energy left over, at all four rates; peaks at 120/240/480/960 Hz, damped, closing at 7.2 km/h: at the hand 380, 377, 376, 375 N, halfway up the arm 546, 542, 538, 537 N | passes |
+| O3 | shield .59, jostle 1.86, barge 1.41, side-on shield 1.03 s | .22, .75, .45, .60 s | **side-on shield misses** (58% of before), accepted by the user as a known limitation (29 December); the others pass (37, 40, 32%) |
+| O4 | deepest arm 5.6, 6.9, 7.7, 6.5 cm | 4.5, 4.8, 5.0, 5.3 cm; trunks and legs no worse; an arm in its own body no longer either | passes |
+| O5 | an arm's fastest 57, 24, 47, 23 km/h; `solid.py` 109.5 m/s | 28, 23, 45, 24 km/h; 97.2 m/s | passes. Jostling first gave 32 km/h: not a push, but a hand's target jumping 20-30 cm in one tick as a forearm went from barring to holding (the old engine did it too). A hand now goes to its new place no faster than an arm moves (`ARM_SPEED`) then as well |
+| O6 | falls, first and second player, about 470 runs each on `Mainn` `3c59129`: even 24/23%, best v even 22/21, best v weak 29/43, weak v weak 45/43, strong v even 23/22, steady v even 21/23 | 22/21, 20/22, 27/43, 46/46, 23/22, 20/20 | passes, within 3 points. Barges and shielding within 6 (32 runs each). By body: within 7, but a small best man falls to a big weak one in 64% against 54 (96 runs) |
+| O7 | - | one | **fails**, accepted by the user as a known limitation, below |
+| O8 | .81 ms a tick (median of 5) | .79 ms | passes |
+| O9 | 1.76, 2.25, 1.69, 1.60 s | 1.76, 1.90, 1.36, 1.63 s | barge 80%, on the line (79% before the last merge), accepted by the user as a known limitation; the others pass (84% or more) |
+
+Of the tests that failed on the way, all pass but one:
+
+- `test_leaning_into_a_push_holds_more_ground` passes, limit unchanged. With the user's yes it now averages 24 starts 3 cm apart, a whole stride of the one who pushes, not four starts within 15 cm. Leaning away gives .90 m against .54 leaning into it (before: .91, .52).
+  Correction: it was first written here that the closest starts begin with the bodies in each other. They do not; none was left out. There he is met with a foot in the air and is driven back however he leans, before and now.
+- `test_a_fall_and_getting_up_are_continuous` passes. The toes' bend was off by a whole turn once a foot tipped past upright (`fit_boot`), which put them up to 2.5 cm into the turf: over 48 falls 7 did it at first, now none.
+- `test_an_off_centre_hit_turns_a_player_and_boots_stop_it` **fails and stays open**, limit unchanged at .5 rad/s. With the user's yes it now averages 64 points of the walker's stride, not eight. There `Mainn` itself gives .48 on one side and fails, this branch .38.
+  Those averages scatter by .11 to .17. Over 256 runs a side: `Mainn` .69 ± .08 and 1.34 ± .04, now .51 ± .06 and .90 ± .04: **a quarter to a third less turn, really**. Where the bodies meet chest to chest the turn is as before (1.30 against 1.21);
+  it is less where the walker's hand or arm gets there first, which now gives and softens the hit.
+
+Also seen: in the three-man sandwich of `solid.py` two fallen men's thighs lie 16.4 cm in each other (10.6 before); its other scenes are as before or better.
+
+Tried and dropped: a loose shoulder (45) for arms not reaching for anybody (players slide past each other more easily, and a jumper's arms block); the shoulder stiffening with load along its published curve (no better, two limits worse);
+leaving arm against arm out (more overlap); counting a bar as landed from where it was going (nothing gained once jumpers were left out).
 
 ### The practice pitch's legs
 

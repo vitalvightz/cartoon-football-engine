@@ -175,14 +175,15 @@ class PlayerContactTests(unittest.TestCase):
     def test_leaning_into_a_push_holds_more_ground(self):
         from movement import BodyPose
         def gave(lean):
-            # Over 1.2 s from when they touch.
-            total=0.
-            for x in (20.7,20.75,20.8,20.85):
+            # Over 1.2 s from when they touch, on average from every 3 cm of a whole stride of the
+            # one who pushes: met with a foot in the air, it is driven back however it leans.
+            total=0.; starts=[20.66+.03*n for n in range(24)]
+            for x in starts:
                 a=replace(self.player(20.,34.,0.,0.,(20.,34.),math.pi/2),pose=BodyPose(math.pi/2,(.1,lean),(.2,.25),((0.,.55),(0.,-.25)),.12))
-                rows=self.run_pair(a,self.player(x,34.,0.,0.,(x-3,34.),math.pi),2.)
+                rows=self.run_pair(a,self.player(x,34.,0.,0.,(x-3,34.),math.pi),2.6)
                 met=next(i for i,(_,_,forces) in enumerate(rows) if any(forces))
                 total+=rows[met][1]['a'].position[0]-rows[met+288][1]['a'].position[0]
-            return total/4
+            return total/len(starts)
         self.assertGreater(gave(-.2),gave(.3)+.1)
 
     def test_a_knock_is_answered_once_felt_and_as_fast_as_legs_swing(self):
@@ -386,11 +387,11 @@ class PlayerContactTests(unittest.TestCase):
     def test_an_off_centre_hit_turns_a_player_and_boots_stop_it(self):
         from body import steady_gait
         def turned(across):
-            # On average over the strides they meet in: the arms and legs of
-            # any one of them add a turn of their own.
+            # On average over a whole stride of the one who walks: the arms and
+            # legs of any one point of it add a turn of their own.
             peaks=[]
-            for step in range(8):
-                still,walk=(steady_gait(at,(v,0.),facing,1.8,phase/8,0.) for at,v,facing,phase in (((20.,34.),0.,math.pi,step),((18.9,34.+across),1.6,0.,step*3%8)))
+            for step in range(64):
+                still,walk=(steady_gait(at,(v,0.),facing,1.8,phase,0.) for at,v,facing,phase in (((20.,34.),0.,math.pi,step%8/8),((18.9,34.+across),1.6,0.,step/64)))
                 rows=self.run_pair(self.player(20.,34.,0.,0.,(20.,34.),math.pi,gait=still),self.player(18.9,34.+across,1.6,0.,(20.1,34.+across),grip=.1,gait=walk),1.)
                 self.assertEqual(self.falls(rows,'a'),[])
                 peaks.append(max((p['a'].spin for _,p,_ in rows),key=abs))
