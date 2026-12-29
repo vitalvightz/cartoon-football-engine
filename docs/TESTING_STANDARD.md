@@ -993,6 +993,33 @@ Result, 384 matches each: today 54 flags (3.2 a side in 90 minutes), the fault 2
 
 The new test first ran 24 matches: it came out at 23, 15, 13 and 17 on four sets, limit 21. That is chance, so it now runs 48 with the limit at the same rate (42).
 
+### The first seconds after the ball changes sides (practice pitch, step 5, second task: 2.7 and 2.8)
+
+Written on 29 December 2026, before the brain was changed. The count that came first is in `PLAYER_INTELLIGENCE_ORDER.md`, "The first seconds after the ball changes sides". The belief looked at: a man takes the ball for theirs for good the moment it changes sides. Real sides that have just won it still have it 6 s later .63 of the time, .79 when they have had it 12 s (14 halves). So his place counts for both, by that chance: the one for having it and the one for not. The share comes from how long sides keep the ball, not from where men stand. Every outfielder 75, 4-3-3 both; "before" is the merge of #101.
+
+| id | Kind | What | Real | Before | Asked |
+|---|---|---|---|---|---|
+| H1 | benchmark | From 286 real wins 15 to 45 m from their goal: how far up the back four have gone after 2 s; 3 s, while still ours | .6; 1.4 | 2.2; 4.2 | 3 s: .4 to 2.8 |
+| H2 | benchmark | Ball held where it is: share of the way to its place the side makes up in 3 s, in the first 3 s after winning it; losing it | .22; .24 | .46; .47 | .15 to .35 both |
+| H3 | benchmark | The same later on, with it; without it | .41 to .45; .45 to .47 | .57 to .59; .57 to .58 | no further from real |
+| H4 | benchmark | F3, men behind the ball when it is lost deep | 6.0 | 3.2 | told |
+| H5 | software | After losing it: from 217 real losses 15 to 45 m from our goal, after 4 s: still theirs; men behind the ball; ball from our goal, m | .57; 5.4; 26.7 | .39; 3.4; 24.5 | no worse than chance allows |
+| H6 | software | Attacking as good as it was: G5's rows | | | as G5 |
+| H7 | software | All practice tests; the cost | | | pass; 110% of the tenth version or less |
+
+**Results, 29 December 2026.** Two halves of the belief, tried apart: W after winning it, L after losing it (W was only run together with L).
+
+| id | Real | Before | W and L | L alone | |
+|---|---|---|---|---|---|
+| H1 back four up, 2 s; 3 s | .6; 1.4 | 2.2; 4.2 | 1.4; 2.9 | | just misses |
+| H2 way back made up in 3 s after a loss, the ball free to move (another count than .24, which needs it to stay within 6 m; 128 matches) | .20 | .30 | | .22 | L passes; W not measured |
+| H4 men behind it when lost deep | 6.0 | 3.0 | 3.2 | 3.0 | no change |
+| H5 from 217 real losses, after 4 s: still theirs; men behind; ball | .57; 5.4; 26.7 | .41; 3.3; 24.2 | .40; 3.2; 24.1 | .41; 3.3; 24.7 | no change |
+| H6 ball up 7 s after winning it deep, m | 17.5 | 8.6 ± .8 | **5.6 ± .8** | 11.4 ± .8 | **W fails** |
+| H6 shots; offsides, a side in 90 minutes, 128 new matches (2400001+, 2500001+) | ; 1.7 | 39 ± 3; 3.3 | | **48 ± 3; 6.0** | **L fails**: offsides over the 5 allowed, and both sides get in more easily |
+
+Running, a side in 90 minutes: 14.9 km before, 13.3 with W and L, 15.1 with L alone (real 13.4). Neither is in the brain. H3 and H7 weren't run: H6 had already decided. No rule for chance was written down for H3 and H5 beforehand; H5 was read as two standard errors. Write one first when they are used again.
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.
