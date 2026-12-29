@@ -21,12 +21,12 @@ struct Undo;
 struct Moment {
     static constexpr int EACH = 4, CARRY = SIDE*EACH, HERE = CARRY+5, GROUND = HERE+1, WAYS = 96, STEPS = 4, ROLLS = 2*SIDE;     // for each mate: along the ground or lofted,
                                                                 // to him or ahead of him. GROUND on: 45 spots all over the pitch, for whoever gets there
-    Scene s; Taste taste; float passing, line; bool onside[SIDE];
+    Scene s; Taste taste; float passing, unclean, line; bool onside[SIDE];
     bool on[WAYS]; float tx[WAYS], ty[WAYS], takes[WAYS], comes[WAYS], there[WAYS], his[WAYS], long_[WAYS], loft[WAYS], out[CARRY];     // out: how fine a race he can call there, squared, s^2
     float px[STEPS][ROLLS], py[STEPS][ROLLS], when[STEPS][ROLLS];     // points on the way of a ball along the ground, two for each mate: only that one can be cut out before it gets there
     float stops[SIDE][WAYS], room[SIDE][WAYS], behind[SIDE][WAYS], back[SIDE][WAYS], holds[SIDE][WAYS], held_back[SIDE][WAYS], left_to_them[SIDE][WAYS], rush[SIDE], near[SIDE], gets[SIDE][WAYS], since[ALL], goal_far[2][WAYS], goal_near[2][WAYS];     // goal_: how far from their goal, and from ours, each way ends, and exp(-that/80). What each opponent, and for back, held_back, left_to_them and gets each of ours, does to each way
 
-    void imagine(const Scene&, const Taste&, float passing = .75f);
+    void imagine(const Scene&, const Taste&, float passing = .75f, float unclean = 0);     // unclean: how much further a pass strays, m for each metre, because he strikes a ball that is still coming at him
     void put_back(Undo&);                                       // as it was before the moves made with this undo
     void move(int who, float x, float y, float vx, float vy, Undo* undo = nullptr);     // undo: for anyone but the holder
     float loses(const float* chance) const;                     // the chance the ball is lost in the next couple of seconds, by who is near it and whether anyone is free to take it. chance: from weigh

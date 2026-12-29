@@ -1315,6 +1315,47 @@ Software, no rating (29 December 2026). Expected: 110% of the tenth version (`48
 - **The count itself was mended.** `compare.py --cost` timed one brain for some 15 s, then the other, on a machine whose speed drifts by up to a quarter. Now they take turns match by match. The same brain against itself: 100.5%. The older counts of 107% to 118% carried that drift; the limit has not moved.
 - `test_a_moment_is_put_back_exactly` now also checks that what is remembered is never out of date. A version that forgets to forget fails it.
 
+### Playing a ball first time (practice pitch, 8.2)
+
+Asked by the user on 29 December 2026. **Fixed before the run that counts** (seeds 3820001+; tried out on others). Until now a man on the practice pitch brought every ball under control first. Now, while it is on its way, he pictures the moment it reaches him: what he could do with it there and then, less cleanly the faster it comes and the worse his touch, beside having it under control .45 s later (.25 for the touch, .2 for the leg to go back, the pitch's own times). It takes the same doubt to change his mind as anything else does. No share is set anywhere, nor any distance at which he should do it.
+
+**The strike:** the pitch's own pass, cross or shot, plus what his foot doesn't take off a ball coming at him: the same share, .05 + .35 × (1 − first touch), and direction that a first touch leaves on it. So a ball crossing him turns his pass, one straight at him only changes how hard it goes. He can't do it with a ball above the knee (volleys and headers: step 7), that he made up his mind about less than .2 s before, that somebody has touched since, that is to go more than 1.3 rad from where he faces, or while he still runs the other way at over .64 m/s.
+
+**What real players do** (14 real halves, 7,057 times a man met the ball; position data, read as: gone at over 6 m/s within .4 s, so a poor touch or a block counts too; our old pitch, where nobody could choose it, reads .18 the same way): .31 are played first time, .21 of those from a mate, .51 of those from the other side. For a low ball by how near the nearest opponent is, under 1.5, 1.5 to 3, 3 to 5, 5 to 8 and over 8 m: **.43, .48, .32, .17, .04**; which third of the pitch it is makes no difference (.24, .23, .25). They reach a mate .54 of the time. 60 Bundesliga matches: about .28 of ball actions are without control ([Link and Hoernig 2017](https://doi.org/10.1371/journal.pone.0179953)). A side-foot pass over 20 m with the ball on the move is .18 m less accurate on average than with a still one, 1.00 beside .82 ([Carlsson et al. 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC5844211/), 23 Swedish first league women; the speed of the ball isn't given).
+
+| id | Kind | What | Beside it | Asked |
+|---|---|---|---|---|
+| S1 | software | How far a first-time pass leaves from where he aimed, at first touch 40, 75 and 95, balls at 8 m/s or more | under control .017 rad at passing 75 | falls in that order, and more than under control at 40 and 75 |
+| S2 | benchmark | The same at first touch 75 for slow balls (under 4 m/s), what the moving ball adds | Carlsson: .036 rad (.063 beside .051) | .018 to .072: half to twice, for the speed isn't given |
+| S3 | benchmark | Share he plays first time, by choice, by the five distances | real falls from .45 to .04 | with a man within 3 m at least twice as often as with nobody within 5 m. The level is told, not asked: the real numbers hold blocks and poor touches |
+| S4 | benchmark | The same from a mate and from the other side | .21; .51 | more often from the other side |
+| S5 | benchmark | First-time passes that reach a mate | real .54, low balls, clearances and all | told |
+| S6 | software | What he expects of them less what comes of them, beside the same for passes he had under control | | no more than .10 further out |
+| S7 | benchmark | The first to touch a ball cut out in the other half has it at once (N6) | real .29; ours .80 | told: lower than before expected |
+| S8 | software | 128 whole matches, both on the same seeds: goals; offsides; won back in the other half; km | | none worse than chance allows (two standard errors); km no more than 3% over |
+| S9 | software | All practice tests; the cost | | pass; 110% of the tenth version or less |
+
+**Results, 29 December 2026.** The run that counts is 128 matches, 3820001 to 3820128. Because S3 came out just short, every other match played with this same version is told too: 3840001 to 3840064 and 3860001 to 3860128, 320 in all, each beside the version before on the same seed. S1 with first touch 40 and 95: 40 matches each (3830001+).
+
+| id | The run that counts | All 320 matches | Verdict |
+|---|---|---|---|
+| S1 | .133; .060; .045 rad (24, 167 and 49 balls); under control .033 | | passes |
+| S2 | nothing that can be seen (31 slow balls) | .021 rad (84 slow balls) | **not shown**: read from the moving ball, a pass he had under control is .033 off as well, twice what the pitch gives it, and that hides the effect. With so few balls .021 proves little either. The pitch's own sum gives .02 to .04 |
+| S3 | under 1.5 m .096, then .155, .128, .106, over 8 m .038. Within 3 m .131, beyond 5 m .072: **1.8 times** | .123, .147, .134, .098, .045. .137 and .072: 1.9 times (95% of chance: 1.6 to 2.2) | **fails**: the right way round, not twice |
+| S4 | .082 from a mate, .161 from them | .089; .149 | passes |
+| S5 | .71 | .69 | told (real .54, clearances and all) |
+| S6 | .19 out, .16 for passes under control | .21; .165 | passes. **Both are far out**: he is too sure of his passes in our own matches, most with a man on him (see below) |
+| S7 | .77 to .69 | .77 to .72 (690 and 693 balls); nobody clearly has it for 1.6 s .12 to .17 (real .56) | told: lower, as expected; one standard error of the change is .023 |
+| S8 goals; offsides | 10.6 to 7.6; 2.6 to 2.6 | 10.6 to 10.0; 2.6 to 1.8 | passes: none beyond chance the wrong way. The first 128 alone showed 3.0 goals fewer, and that was mostly chance |
+| S8 won back in the other half; km | .31 to .25; 16.9 to 16.7 | .29 to .27; 16.8 to 16.7 | passes, within chance |
+| S9 | all 53 tests pass; 99.8% | | passes |
+
+Read the way the real numbers are read, he now plays .20 first time, .16 before (real .31); for a low ball by distance .32, .25, .22, .18, .09 (real .43, .48, .32, .17, .04).
+
+**The same pass, only the marker moved** (tried out, 96 times each): an 18 m pass along the ground to a man facing it. With one of theirs 1 m behind him he plays it first time 67 times, 2 m 26 times, at 3, 5 and 15 m never. `PlaysItAsItComes` guards it.
+
+**Tried and dropped:** one more look just before he commits (on the same 128 matches 1.9 times with it, 2.3 without: chance); counting a man right in front of him as in the way of a pass (no change); picturing the ball under control 1.1 s later, when half of real men have played it, not .45 (then men left alone play it first time as often as men who are marked); thinking a whole second choice through for that later moment (112% cost, no better).
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.
