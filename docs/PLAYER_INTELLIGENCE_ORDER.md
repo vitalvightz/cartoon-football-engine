@@ -461,7 +461,7 @@ Looked over on 29 December 2026, with the offside work in. The question for each
 | **The nearest man isn't between ball and goal** (3.1, 8.4) | **.62, real .78**; somebody in front of the ball within 5 m .24, real .36; the second man .65, real .74 | .53 to .60, real .81 | **Looked into on 29 December, no one cause found: see below.** Again with step 5 |
 | Too few men goal side; F3, men behind the ball when it is lost deep (3.7) | 6.4, real 6.8: nearly right | 3.3, real 5.5; F3 3.3, real 6.0 | Mostly step 5: where the ball is lost and how fast attacks come (2.2, 2.3, 2.4, 2.8). F3 stays open |
 | The last man hangs back; the line steps up too little (3.4) | .27, real .16; .4 m in a second, real 1.0 | as many stay back as in real sides | Small; with 2.6, step 5 |
-| The teamwork rating (10.1) | only its running is checked | | Step 4: a small check, the last thing left of it |
+| The teamwork rating (10.1) | | **Checked on 29 December: see below.** At 40 he is 3.3 m out about a mate he hasn't seen for 3 s, from 75 up 2.95 | Done for step 4; the rest with 3.3, 3.6 and 7.4 (step 6) |
 | Tackling: rating gap (D13), too few won (9.2) | | 13 won, real 26 | Step 8 and the detailed body, as agreed |
 | Runs too much; offsides | about right among real men | 15.4 km, real 13.4; 3.3, real 1.7 | See "Knowing the rules" |
 
@@ -491,6 +491,16 @@ Chosen by the user on 29 December 2026: count how he gets there first, change on
 **What it looks like.** Watched, and looked into their heads at 307 such moments: men side by side aren't going to the same spot. Each is making for one about 5 m from where the other will be. They are beaten already and run back the same way. In our own matches they are beaten more often because attacks come faster at fewer men: 30 to 45 m from our goal the ball comes on at 16 km/h, real 9, with 5.5 men goal side, real 7.4. That is a reading, not proven, and it doesn't explain the doubling against real attackers.
 
 **Look at it again** with 2.2, 2.3, 2.4 and 2.8 (step 5), by the two counts above rather than D2 alone. D2 to D4 stay failed and their limits stay as they are.
+
+### Teamwork: what it was, and what it is now
+
+It was only a sense of duty: a man with more of it kept his place a little better and ran more. He understood his mates no better. The understanding was already there, though, and not rated: of a mate he hasn't seen for a while, he thinks of where that mate's job puts him. Seven of ten mates are out of sight for over 3 s, so it matters. **Now teamwork sets how much of that he uses.** Nothing new is given to him, nothing but his own picture changes, and players at 75 and up play exactly as before. Checks T1 to T7 in `TESTING_STANDARD.md`.
+
+**What it doesn't do yet:** he covers a mate's gap, and leaves a job to a mate, from what he sees, whatever his teamwork. Reading what a mate is about to do is 3.3, 3.6 and 7.4 (step 6), and a man above 75 has nothing more to gain until then.
+
+**The pieces planned for step 4 are built, but it isn't solved.** These still fail and stay open on purpose: goal side (D2 to D4), men behind the ball when it is lost deep (F3), the tackling gap (D13).
+
+**First task of step 5, approved by the user on 29 December: getting back together after losing it (2.7 with 2.2).** In our own matches the ball comes at our back line at 16 km/h, real 9, at 5.5 men goal side, real 7.4. Goal side and F3 both wait for this. First count, in real matches and ours, where the missing men are when the ball is lost: were they too far up already, do they turn back too late, or do they run back to the wrong place? Change one belief only if one of these stands out.
 
 ## Knowing the rules
 

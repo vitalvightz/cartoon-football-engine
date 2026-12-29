@@ -154,7 +154,7 @@ How does the choice become a real movement?
 ## 10. What makes players different
 Why would two players do different things here?
 <!-- Today's ratings, what each does and what is wrong with it: ATTRIBUTE_AUDIT.md -->
-- [ ] 10.1 Which rating does what, counted once each (notes). Step 2: anticipation counts once
+- [ ] 10.1 Which rating does what, counted once each (notes). Step 2: anticipation counts once. Step 4: teamwork is a price and an understanding, not a boost
 - [ ] 10.2 Habits and traits
 - [ ] 10.3 Pressure and tiredness (notes)
 - [ ] 10.4 Confidence and temper

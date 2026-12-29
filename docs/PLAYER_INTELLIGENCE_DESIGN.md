@@ -184,7 +184,7 @@ One rating, one place in each model. Everything not listed stays as in `HUMAN_PL
 | Decisions | Sharpness in `choose` |
 | Concentration | How reliably he looks when he meant to, late on |
 | Positioning, off the ball | How close his `home` is to the right spot |
-| Teamwork | The price of leaving `home` |
+| Teamwork | The price of leaving `home`; how much he uses what he knows of his mates' jobs |
 | Composure | Technique under pressure only, in the physics |
 
 Reaction time becomes nearly the same for everyone, so anticipation is not paid twice.

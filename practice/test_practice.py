@@ -215,6 +215,16 @@ class SeesLikeAMan(unittest.TestCase):
         """One effect for each: vision always, composure only with somebody close."""
         near=[*self.far[:10],(41.5,34)]; can=lambda theirs,**q: self.thought(theirs,.3,**q).takes_in
         self.assertGreater(can(self.far,vision=95),can(self.far,vision=40)); self.assertGreater(can(near,composure=95),can(near,composure=40)); self.assertAlmostEqual(can(self.far,composure=95),can(self.far,composure=40),5); self.assertGreater(can(self.far),can(near))
+    def test_a_team_man_knows_better_where_mates_out_of_sight_are(self):
+        """Universal, so only which way round. The same man after the same six seconds, his teamwork changed only at the end: he is less sure of mates he hasn't seen for a while, and as sure as ever of the other side."""
+        def he(teamwork,s):
+            h,h2,a=[lab.side(level=75,formation='4-3-3') for _ in range(3)]; h2.who[6].teamwork=teamwork/99; r=lab.Run(h,a,s,changes=[lab.change(6,'sides',sides=(h2,a))]).go(8); return r.inside(6,6.).notes
+        gone=[]; others=[]
+        for s in range(8):
+            a,b=he(75,s),he(10,s)
+            for i in range(1,22):
+                if i not in (6,11): (gone if i<11 and a.age[i]>2 else others if i>11 else []).append(b.unsure[i]-a.unsure[i])
+        self.assertGreater(len(gone),20); self.assertGreater(statistics.mean(gone),.1); self.assertLess(abs(statistics.mean(others)),.03)      # .28 and .00
     def test_his_mind_comes_and_goes(self):
         """Universal, so only which way round. The worse he concentrates the more he loses; it goes in spells, not from one look to the next; and being worn out makes it worse."""
         def lost(c,tired=0.): return [[r.inside(i,at).notes.wandered for at in (3,3.6)] for s in range(5) for r in [lab.Run(lab.side(level=75,concentration=c),lab.side(level=75),s,lab.start(tired=tired)).go(5)] for i in range(1,11)]
