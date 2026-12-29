@@ -958,6 +958,41 @@ One older test had to ask its question better. `test_one_goes_and_the_other_cove
 Worse than before: men run 15.3 km in 90 minutes of play (13.7 before, real 13.4); runs with the ball over 10 m are 43 a side an hour (31 before, real 29); the nearest defender is goal side .53 of the time (.60 before, real .81).
 **Missed until now, for nothing checked it:** offsides, a side in 90 minutes: step 4 as merged 1.4, short options 5 (48 matches of 2 minutes each), marking 8.4, now 9.8 (144 each, so this change adds little or nothing); real 1.7. See "Knowing the rules" in `PLAYER_INTELLIGENCE_ORDER.md`.
 
+### Getting back together after losing it (practice pitch, step 5, first task: 2.7 with 2.2)
+
+Written on 29 December 2026, before the final run. The count that came first is in `PLAYER_INTELLIGENCE_ORDER.md`, "Getting back together after losing it". It led to a fault in the **pitch**, not in a belief: when a man turned with the ball, `World::dribble` had him knock it as hard as if he were already running that way, so it rolled off while he was still turning. Software behaviour, no rating under test; every outfielder 75, 4-3-3 both. The fault and its mend were found on seeds 1700001+, so G2 to G6 run on **new seeds** (2100001+, 64 matches of 2 minutes, before and after on the same ones). The kept test of G2 is shorter: 48 matches of 1 minute, seeds 2090001+.
+
+Sources: the seven Bundesliga matches for G3 and G4. For G2 only match statistics of single players (Opta figures in the press: 2.3 to 3.2 unsuccessful touches in 90 minutes for a midfielder and a striker), so some 10 to 30 a side; "gets away" here is over 2.5 m from him, which isn't the same count. **Provisional.**
+
+| id | Kind | What | Real | Asked |
+|---|---|---|---|---|
+| G1 | software | He can't send the ball off faster than he can follow: turning a quarter or more, share of knocks that end over 2.5 m from him within .9 s | | under .1 (.35 to .43 before) |
+| G2 | benchmark, provisional | The ball gets away from the man on it, a side in 90 minutes | 10 to 30 | 10 to 40 (114 before) |
+| G3 | benchmark | **Caught short:** ball lost with 3 or fewer of ours behind it, of 100 moments on the ball 15 to 45 m from our goal, within 2 s | 2.8 (written as 3.0, added up by hand from a rounded table) | 2 to 4 |
+| G4 | benchmark | F3, men behind the ball when it is lost deep | 6.0 | told, not asked: it counts the losses real sides have when pinned back with everybody behind the ball, and ours are seldom pinned back |
+| G5 | software | Attacking as good as it was: ball 3 s after winning it deep; shots; offsides; running | | not less far up; shots not down by more than chance; offsides within 1.7 to 5; running not up 5% |
+| G6 | software | All practice tests; the cost | | pass; 110% of the tenth version or less |
+
+**Correction to Q4, 29 December 2026.** Offsides were counted again after `test_seldom_offside` (48 matches, at most 7 flags) gave 7 on one machine and 8 and 15 on two others with the same code: another processor rounds differently, so it plays other matches. Over 384 matches of 2 minutes each (seeds 1050001+, 1060001+, 1070001+): **3.8 a side in 90 minutes before the mend of `World::dribble`, 3.2 with it**. So #96's 3.3 was a little lucky, the mend adds none, and Q4's 3.4 lies right on the average: 7 flags is what 48 matches give on average, and the test passes or fails by chance.
+
+**The kept test, revised** (user's yes, 29 December, if it is shown to catch the original fault). It is a guard against the fault coming back (software behaviour), not proof that Q4 is met; Q4 stays as measured, 1.7 real and .8 to 3.4 asked. Written before running: 96 matches of 2 minutes instead of 48, at most 27 flags. Today's rate gives about 15 of them (3.5 a side), the fault about 47 (11.1). Asked, over 384 matches each on new seeds (1100001+), the broken side being the brain of `452dc2c` on today's pitch: drawing 96 of them at random over and over, it is wrong about today's players in at most 1 of 100 draws, and misses the fault in at most 1 of 100; and flags don't bunch in a way that would spoil that (variance over mean of flags a match under 1.3).
+
+Result, 384 matches each: today 54 flags (3.2 a side in 90 minutes), the fault 218 (12.8). Variance over mean .97 and .98. In 200,000 draws of 96 matches: today over 27 in .0003 of them, the fault at 27 or fewer in .00002. **Passes.** The old test (48 matches, at most 7) was wrong about today's players in .36 of draws. A fault half as bad, 8 a side, is caught about 9 times in 10.
+
+**Results, 29 December 2026.** Before is `ddcaa06`. Same seeds for both.
+
+| id | Real | Before | Now | |
+|---|---|---|---|---|
+| G1 gets away after turning 90 to 135 degrees; more | | .44; .43 | **.04; .08** | passes |
+| G2 gets away, a side in 90 minutes | 10 to 30 | 111 | **29** | passes, provisional |
+| G3 caught short, of 100 moments | 2.8 | 4.7 | **2.5** | passes |
+| G4 men behind it when lost deep; balls lost deep in 128 minutes | 6.0 | 2.9 ± .2; 117 | 3.2 ± .2; 82 | **F3 still fails** (told, not asked) |
+| G5 won deep, from 286 real moments, m up after 3 s; 7 s (two sets) | 7.2; 17.5 | .3; 8.0 | .7; 8.5 | no worse |
+| G5 shots a side in 90 minutes; offsides; km | ; 1.7; 13.4 | 39; 2.1; 15.3 | 41; 1.8; 14.5 | passes |
+| G6 50 practice tests; cost | | | all pass; 99.9% of `4859ec6` | passes |
+
+The new test first ran 24 matches: it came out at 23, 15, 13 and 17 on four sets, limit 21. That is chance, so it now runs 48 with the limit at the same rate (42).
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.
