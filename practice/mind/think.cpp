@@ -131,7 +131,7 @@ static void race(const Mind& m, const Self& s, Now& n) {
     bool passed = m.holder == NOBODY && std::hypot(m.sees.ball_vx, m.sees.ball_vy) > 4;     // whoever kicked it didn't mean it for himself
     const Path way = path(m.sees, s.rated.anticipation);
     for (int i = 0; i < ALL; i++) {
-        if (!m.sees.playing[i]) continue;
+        if (!m.sees.playing[i] || i < SIDE && i != s.me && m.beyond[i] > .5f) continue;        // a mate who may well not touch it isn't one to leave it to
         const float left = passed && i == m.last ? LEFT_TO_ME : 0; Point at; float there = 99, got = meets(m.sees, way, n.x[i], n.y[i], n.vx[i], n.vy[i], i == s.me ? s.legs : ORDINARY, s.rated.anticipation, at, &there)+left, first = std::min(there+left, got), d = far(n.x[i], n.y[i], ball.x, ball.y);
         if (i == s.me) { n.t_me = got; n.first_me = first; n.mine = at; continue; }
         if (i == m.sees.calls) n.t_caller = first;
@@ -190,10 +190,11 @@ static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, P
             s.vx[i] = clamp(s.vx[i]+ox*along/t, -8, 8); s.vy[i] = clamp(s.vy[i]+oy*along/t, -8, 8);
         }
     }
-    int with = who < SIDE ? 0 : SIDE; float way = with ? -1 : 1, last = -1, second = -1;      // a run is timed: he won't be past the line before the ball is
-    for (int i = SIDE-with; i < SIDE-with+SIDE; i++) if (s.x[i] > -50) { float x = with ? LONG-s.x[i] : s.x[i]; if (x > last) second = last, last = x; else second = std::max(second, x); }
-    float line = std::max(std::max(second, with ? LONG-at.x : at.x), LONG/2);
-    for (int i = with; i < with+SIDE; i++) if (i != me && i != who && s.x[i] > -50) { float x = with ? LONG-s.x[i] : s.x[i]; if (x > line) s.x[i] = with ? LONG-line : line; }
+    int with = who < SIDE ? 0 : SIDE;
+    // A run is timed: a mate who is onside won't be past the line before the ball is. One who is past it already can't be back at once: he is no further past it than he is now. Of real men 1.5 to 3 m past it,
+    // all still are .2 s later, .84 after 1 s and .51 after 2.4; of those up to 3 m short of it, .03 at most go past (seven matches). Believing that they were all back in time, he played it to men he had seen offside.
+    const float line = last_line(s.x, at.x, with), line_now = last_line(n.x, m.sees.ball_x, with);
+    for (int i = with; i < with+SIDE; i++) if (i != me && i != who && s.x[i] > -50) { float x = with ? LONG-s.x[i] : s.x[i], most = line+std::max(0.f, (with ? LONG-n.x[i] : n.x[i])-line_now); if (x > most) s.x[i] = with ? LONG-most : most; }
     if (who < SIDE) return s;
     Scene o = other_side(s); o.holder = s.holder-SIDE; o.safe = s.safe; return o;
 }
@@ -319,8 +320,9 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
     bool loose = m.holder == NOBODY && !m.sees.restart, mine = m.holder != NOBODY && m.holder < SIDE;
     // Nobody has it, and I'm the nearest of us: my mates can see that, and leave it to me, unless one has shouted for it.
     bool called = m.sees.calls != NOBODY && n.t_caller < n.first_me+1;
-    if (loose && !called && n.first_me < n.first_mates) { const float leaves = LEFT_TO_ME*clamp((n.first_mates-n.first_me)/UNSURE, 0, 1); n.t_mates += leaves; n.first_mates += leaves; n.mates_at_him += leaves; }
-    float p_without = loose ? likely(ours_leads(n, false)+n.start, n.out) : mine, p_with = loose ? likely(ours_leads(n, true)+n.start, n.out) : mine;
+    if (loose && !called && n.first_me < n.first_mates) { const float leaves = LEFT_TO_ME*clamp((n.first_mates-n.first_me)/UNSURE, 0, 1)*(1-m.beyond[s.me]); n.t_mates += leaves; n.first_mates += leaves; n.mates_at_him += leaves; }
+    // Winning the race is worth nothing to a man who was offside when it was played: by the chance that he was, it is theirs.
+    float p_without = loose ? likely(ours_leads(n, false)+n.start, n.out)*(1-m.beyond[n.mate]) : mine, p_with = loose ? likely(ours_leads(n, true)+n.start, n.out)*(1-m.beyond[n.first_me < n.first_mates ? s.me : n.mate]) : mine;
     Imagined im; im.taste[0].waits = im.taste[1].waits = .1f*g.tempo;
     im.taste[0].loss = (1.7f-1.4f*g.risk)*(1+fresh*(.6f-1.2f*g.on_win));
     im.taste[1].loss = .4f+1.2f*g.press+(m.side_on_ball < 0 ? 2*g.on_loss*fresh : 0);      // what winning it there is worth to us
@@ -511,6 +513,11 @@ bool think(Mind& m, const Self& s, const TeamPlan& team, float now, Shout& shout
     int side = holder == NOBODY ? m.side_on_ball : holder < SIDE ? 1 : -1;
     drifts_off(m, 3.4641f*(chance(m)-.5f)); watch(m, s, n.x, n.y, n.doubt, now);
     bool news = !m.started || holder != m.holder && (holder == s.me || m.holder == s.me || side != m.side_on_ball) || p.ball_new;
+    // A mate has just played it: who was past the line then, as far as he can tell? They may not touch it, until somebody else has it or there is a restart. A ball that only comes off a man changes nothing (Law 11).
+    if (holder != NOBODY || p.restart || p.ball_new && m.holder != NOBODY) for (float& b : m.beyond) b = 0;
+    if (holder == NOBODY && p.ball_new && m.holder != NOBODY && m.holder < SIDE && !p.restart) {
+        float doubt; const float line = last_line(n.x, p.ball_x, 0, n.doubt, &doubt)+.3f; for (int i = 1; i < SIDE; i++) if (i != m.holder && p.playing[i]) m.beyond[i] = 1-may_play(line-n.x[i], doubt+(i == s.me ? 0 : n.doubt[i]));
+    }
     if (holder != NOBODY) m.last = holder;
     if (side != m.side_on_ball) { m.side_on_ball = side; m.turned_over_at = now; }
     if (p.ball_new || holder != NOBODY) p.calls = NOBODY;       // that shout was for another ball

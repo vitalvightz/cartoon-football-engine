@@ -460,7 +460,7 @@ Asked by the user on 28 December 2026. The referee and the pitch **enforce** a r
 
 | | Pitch enforces it | Player understands it |
 |---|---|---|
-| Offside | Yes, when the ball is played | Partly. He knows the line, from where he *thinks* the last men are, and that a mate beyond it can't be played to. But he is certain of it, and he believes it at throw-ins and goal kicks too |
+| Offside | Yes, when the ball is played | Yes, as well as he can see it: who is past the line, how sure he can be, and that he may not touch it if he was. But he believes it at throw-ins and goal kicks too |
 | Whose restart it is | Yes | Yes |
 | Fouls, cards, advantage, walls | No: there are none on the practice pitch | No |
 | Score and time left | No | No |
@@ -471,7 +471,7 @@ The main game has some of it as chances to roll: `discipline.temptation` counts 
 
 | Rule | What he has to understand | Piece | Step |
 |---|---|---|---|
-| Offside: when to play it, when to run | How sure can I be that he is onside? | 8.1, 8.3, 3.4 | **4, still open; proposed next** |
+| Offside: when to play it, when to run | How sure can I be that he is onside? | 8.1, 8.3, 3.4 | 4: built, see below |
 | No offside from a throw-in, goal kick or corner | It isn't true now, so I can stand further up | 5.1, 5.2, 5.3 | 7 |
 | Free kicks and walls | From here they can score, and we may stand no nearer than 9.15 m: what do our bodies cover? | 5.4 | 7 |
 | Fouls and cards | What a foul costs me, what a second yellow costs us: part of the price of a tackle | 8.1, 8.4, with 10.4 | 8, after the practice pitch has fouls |
@@ -480,7 +480,15 @@ The main game has some of it as chances to roll: `discipline.temptation` counts 
 
 **Mistakes** come from what he saw, how well he expects, concentration and judgement, which already differ from man to man. No "knows the rules" rating: professionals know them, and get it wrong because they misjudge. Whether experience needs its own effect is for 10.1, step 8.
 
-**Offside first, because it is going wrong.** A side is caught about 10 times in 90 minutes, real 1.7: 1.4 when step 4 was merged, 5 after short options, 8 after marking. In 29 of them the ball was mostly meant for that man (.79), and when the passer chose it he was already 1.3 m past the real line (the middle one). Suspected, not shown: he takes his guess of the line as certain, so a mate half a metre "on" is as good as one 5 m on. More men run up now, so it shows more. To be mended in the belief, never by holding runners back.
+**Offside first, because it was going wrong** (29 December). A side was caught about 11 times in 90 minutes, real 1.7: 1.4 when step 4 was merged, 5 after short options, 8 after marking. The pitch's calls were all right (141 judged again). Our sides play to men near the line three to four times as often as at step 4, and that showed three wrong beliefs that were there all along:
+
+1. **The main one.** He pictured every mate who stood past the line as back onside by the time he kicked it. Of real men 1.5 to 3 m past it, all still are .2 s later, .84 after 1 s, .51 after 2.4. Mending this alone took it from 13.6 to 5.6 on the same matches.
+2. **A man who had been past the line when it was played ran to the ball all the same** (18 of the 33 left). Now, when a mate plays it, each man judges the chance that he and each mate were past the line, and the race for the ball is worth that much less to him.
+3. **The passer took where he thinks men are as certain.** Now a pass to a man close to the line is worth less, by the doubt he already carries: how long since he looked at him, and at the man who makes the line.
+
+No rule tells anybody to stay onside, and nobody is given the real line. Now about 3.3 a side; passes to men near the line are as many as before. Checks Q1 to Q7 in `TESTING_STANDARD.md`.
+
+**What is left:** still twice the real number. Not touched: how a runner times his run, and that he believes in offside at throw-ins and goal kicks too (step 7).
 
 Small faults in the pitch itself, for step 7: it lets every restart off offside, the kick after an offside and the keeper's throw too, where the law lets off only goal kicks, throw-ins and corners. Opponents aren't kept 9.15 m away. There are no free kicks for fouls yet.
 

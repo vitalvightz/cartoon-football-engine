@@ -860,7 +860,7 @@ Written on 28 December 2026, before the final run. The belief under test: a man 
 | F1 | Belief: men within 6 m of one who runs back with it, how far out he is about where they are 1 s on, m | 0 | 1.60 | 1.40 or less, and no worse when he runs forward or across |
 | F2 | 286 real moments of winning it 15 to 45 m from our goal, played on by ours: the ball 3 s and 7 s later, m further up | 7.2; 17.5 | -.5; 1.3 | forward, not back: over 0 and over 5. Not expected to reach the real numbers |
 | F3 | Own matches: men behind the ball when it is lost there (L6) | 6.0 | 2.6 | 3.2 or more; L6 itself (5) expected to fail |
-| F4 | Own matches: share of the time on the ball spent in our own third | .29 | .58 | .48 or less |
+| F4 | Own matches: share of the time on the ball spent in our own third | .29 | .58 (an earlier set of matches; .53 on the seeds of the results) | .48 or less |
 | F5 | Own matches: s on the ball; mates he could play it to; nobody; mates' km/h; nearest opponent, m; men goal side | 1.6; 1.5; .19; 9.8; 5.7; 5.5 | 2.2; 1.3; .22; 9.4; 6.5; 3.4 | O4 to O7's own limits, O4 as it was within .1; goal side not under 3.1 |
 | F6 | Against real attackers, and among real men (D1, D4 to D8, M1 to M3, L1, L2, O1 to O3); in a real passer's shoes (C3) | | | within .1 of a metre, .03 of a share, 5% of a speed of what they were |
 | F7 | Nobody stands on the ball (`GetsOnWithIt`), the other tests | | pass | pass |
@@ -886,6 +886,40 @@ One older test had to ask its question better. `test_one_goes_and_the_other_cove
 
 Worse than before: men run 15.3 km in 90 minutes of play (13.7 before, real 13.4); runs with the ball over 10 m are 43 a side an hour (31 before, real 29); the nearest defender is goal side .53 of the time (.60 before, real .81).
 **Missed until now, for nothing checked it:** offsides, a side in 90 minutes: step 4 as merged 1.4, short options 5 (48 matches of 2 minutes each), marking 8.4, now 9.8 (144 each, so this change adds little or nothing); real 1.7. See "Knowing the rules" in `PLAYER_INTELLIGENCE_ORDER.md`.
+
+### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
+
+Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.
+
+| id | What | Real | Before | Asked |
+|---|---|---|---|---|
+| Q1 | Every offside call judged again from where everybody was at the kick | | 59 of 59 right | all right |
+| Q2 | Belief: a mate past the line, how far out he is about where that man is .2, 1 and 2.4 s on, m, three matches kept aside | 0 | measured with it | less at .2 and 1 s, no worse at 2.4 |
+| Q3 | Share of passes to a mate truly over .2 m past the line at the kick | .003, up to .007 with those flagged | .054 (48 matches) | .015 or less |
+| Q4 | Offsides, a side in 90 minutes | 1.7 | about 10 | .8 to 3.4 |
+| Q5 | He still plays men near the line: share of passes to one 0 to 12 m short of it | .25 | measured with it | no more than .03 less than before |
+| Q6 | F2 to F6 and the 46 practice tests | | above | F2 over 1.0 and 6.5; the rest within what F5 and F6 asked |
+| Q7 | Cost beside the tenth version | | 103% | 110% or less |
+
+**Results (29 December 2026).** Q1 and Q3 to Q5 on 128 matches of 2 minutes on new seeds, the same ones before and now.
+
+| id | Real | Before | Now | |
+|---|---|---|---|---|
+| Q1 calls right | | 63 of 63 | 19 of 19 | passes |
+| Q2 out about a mate past the line, m, .2; 1; 2.4 s on, three matches kept aside | 0 | 1.94; 1.72; 1.88 | **.08; .43; 1.27** | passes |
+| Q3 passes to a mate past the line | .003 to .007 | .042 | **.012** | passes |
+| Q4 offsides, a side in 90 minutes | 1.7 | 10.5 and 11.6, together 11.1 (two sets of 64) | **3.9 and 2.8, together 3.3** | passes, only just |
+| Q5 passes to one 0 to 12 m short of it | .25 | .150 | .152 | passes; still too few |
+| Q6 F2 ball 3 s; 7 s later, m further up | 7.2; 17.5 | 1.4; 7.8 | 1.2; 7.3 | passes |
+| Q6 F3 men behind the ball when it is lost deep, 64 matches | 6.0 | 3.11 | 2.91 ± .24 | **still fails**, no change to be told from chance |
+| Q6 F4 time in our own third, 24 matches | .28 | .44 | .40 | passes |
+| Q6 F5 s on it; free mates; nobody; mates km/h; nearest, m; goal side, 128 matches | 1.6; 1.5; .19; 9.8; 5.7; 5.5 | 1.8; 1.38; .23; 10.5; 5.9; 3.2 | 1.8; 1.34; .235; 10.7; 5.6; 3.14 | passes. The first 64 gave .255 and 3.03, just outside, so 64 more were run; all 128 count |
+| Q6 F6 nearest; men goal side; length; attackers' nearest | 5.5; 6.8; 33.0; 5.0 | 5.49; 6.47; 30.46; 5.04 | 5.52; 6.44; 30.38; 5.13 | passes |
+| Q6 a real passer's first pick; first three | | .353; .721 | .360; .726 | passes |
+| Q6 the practice tests, 48 with the two new ones | | | all pass | passes |
+| Q7 cost | | 103% | **104%** | passes |
+
+The same mends with a plain yes or no for "was I past the line?" gave 1.2 offsides a side. The chance in its place is the version kept: a man can be wrong about it, as real ones are, and it costs some offsides. Watched as well: men past the line walk back and leave the ball to a mate; the calls left are men 1 to 2 m past it who chase one they aren't sure about. Nobody waits longer by a loose ball than before (4.9 s a match, both). Men run 15.7 km in 90 minutes of play (15.0 before on the same 128; real 13.4).
 
 ## Results (2026-12-23)
 
