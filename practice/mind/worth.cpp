@@ -109,7 +109,7 @@ void Moment::ways_to(int j, Undo* undo) {
         tx[w] = clamp(s.x[j]+s.vx[j]*t*.7f+(k&1)*8, 1, 104); ty[w] = clamp(s.y[j]+s.vy[j]*t*.7f, 1, 67); d = far(bx, by, tx[w], ty[w]);
         on[w] = can && d > 3 && !(air && d < 16); float speed = air ? 17.f : pace(d);
         takes[w] = .15f+first+d/speed+(air ? .5f : 0); float his_t = soon(s.x[j], s.y[j], s.vx[j], s.vy[j], tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
-        comes[w] = his_t; there[w] = std::max(takes[w], his_t); long_[w] = d; loft[w] = air; const float off = strays(d, air, passing, 0), o = air ? out_by(takes[w], off*off) : std::sqrt(UNSURE*UNSURE+off*off/(RUNS*RUNS)); out[w] = o*o; his[w] = air ? likely(takes[w]-his_t, o) : 1;     // along the ground a mate who is late, or a pass that strays, loses nothing by itself: the ball runs on and he picks it up, unless somebody else is there
+        comes[w] = his_t; there[w] = std::max(takes[w], his_t); long_[w] = d; loft[w] = air; const float off = std::hypot(strays(d, air, passing, 0), unclean*d), o = air ? out_by(takes[w], off*off) : std::sqrt(UNSURE*UNSURE+off*off/(RUNS*RUNS)); out[w] = o*o; his[w] = air ? likely(takes[w]-his_t, o) : 1;     // along the ground a mate who is late, or a pass that strays, loses nothing by itself: the ball runs on and he picks it up, unless somebody else is there
         if (!air) for (int q = 0; q < STEPS; q++) { float f = float(q+1)/(STEPS+1); px[q][j*2+k] = bx+(tx[w]-bx)*f; py[q][j*2+k] = by+(ty[w]-by)*f; when[q][j*2+k] = .15f+first+f*d/speed; }
     }
     if (undo) { const int from = j/2*2*EACH; for (int g = 0; g < 2; g++) undo->keep(goal_far[g]+from, 2*EACH), undo->keep(goal_near[g]+from, 2*EACH); goals(from, from+2*EACH); }      // without one, whoever asked does all of them at once
@@ -131,20 +131,28 @@ void Moment::first_there(Undo* undo) {
 // Being able to reach a pass is not cutting it out: it has to be read, and met at speed. Of the opponents with time to get to the ball's path, 11% did with up to .2 s to spare, 19% with
 // .5 s, a third with over 1 s: 1,200 passes along the ground in seven real matches. Fitted to four; on the other three it is off by less than half as much as taking them for nearly sure to (RESULTS.md).
 constexpr float CUTS_OUT = .30f, CLEAR = .12f;
+// But a man the ball is played straight at has nothing to read and nowhere to run: it hits him. So what counts there is only whether he will be standing in its way when it comes by, as far as can be told: well for a man
+// at arm's length, less and less for one further off. Of real passes with somebody within .8 m of their way and 2 m of the ball .42 came off (31), and he expected .76 (docs/TESTING_STANDARD.md, V1 to V7).
+constexpr float BODY = .3f, SEEN = .02f, STANDS_IN = 10, OVER = 4;       // m from his middle to the ball's when they touch; m^2: how far out anybody is about a man right in front of him (estimate); m: further off than this he can't tell where that man will be well enough for it to come to more than CUTS_OUT; m: a high ball leaves at 26 degrees, and is over a man's head from here on
+static inline float in_its_way(float aside, float place) { const float k = 1.7f/std::sqrt(place); return 1/(1+std::exp((aside-BODY)*k))-1/(1+std::exp((aside+BODY)*k)); }
 void Moment::opponent(int i, int from, int to) {
     const float x = s.x[SIDE+i], y = s.y[SIDE+i], vx = s.vx[SIDE+i], vy = s.vy[SIDE+i]; float *st = stops[i], *ro = room[i], *be = behind[i], *ho = holds[i];
     const float sure = call(s.unsure[SIDE+i]), place = s.unsure[SIDE+i]/(RUNS*RUNS);       // the less he knows where that man is, the less he can say about a race with him
     for (int w = from; w < to; w++) ro[w] = soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
-    const int mates = to < CARRY ? to : CARRY, a = from/EACH*2, b = mates/EACH*2; float best[ROLLS], cut[CARRY];
-    for (int g = a; g < b; g++) best[g] = there[g/2*EACH+g%2]-NOTICE-ro[g/2*EACH+g%2];
+    const int mates = to < CARRY ? to : CARRY, a = from/EACH*2, b = mates/EACH*2; float best[ROLLS], over[ROLLS], cut[CARRY];
+    for (int g = a; g < b; g++) over[g] = 1, best[g] = there[g/2*EACH+g%2]-NOTICE-ro[g/2*EACH+g%2];
     for (int q = 0; q < STEPS; q++) for (int g = a; g < b; g++) { float e = when[q][g]-NOTICE-soon(x, y, vx, vy, px[q][g], py[q][g], ORDINARY.top, ORDINARY.accel); best[g] = e > best[g] ? e : best[g]; }
     for (int g = a; g < b; g++) best[g] = 1-CUTS_OUT/(1+std::exp(-clamp(best[g]*sure*(1/CLEAR), -30, 30)));
-    for (int w = from; w < mates; w++) cut[w] = w%EACH < 2 ? best[w/EACH*2+w%EACH%2] : 1;
+    if ((x-s.ball_x)*(x-s.ball_x)+(y-s.ball_y)*(y-s.ball_y) < STANDS_IN*STANDS_IN) for (int g = a; g < b; g++) {
+        const float ux = px[0][g]-s.ball_x, uy = py[0][g]-s.ball_y, d2 = ux*ux+uy*uy+1e-6f, step = when[1][g]-when[0][g], f = ((x-s.ball_x)*ux+(y-s.ball_y)*uy)/d2, t = when[0][g]+(f-1)*step;       // f: how far along he stands, in steps
+        const float aside = std::fabs((x+vx*t-s.ball_x)*uy-(y+vy*t-s.ball_y)*ux)/std::sqrt(d2), hit = f > 0 && f < STEPS+1 ? in_its_way(aside, s.unsure[SIDE+i]+strays_by(t > 0 ? t : 0)+SEEN) : 0; best[g] = 1-hit < best[g] ? 1-hit : best[g]; over[g] = f*f*d2 < OVER*OVER ? 1-hit : 1;
+    }
+    for (int w = from; w < mates; w++) cut[w] = (w%EACH < 2 ? best : over)[w/EACH*2+w%EACH%2];      // the high ones go the same ways
     // At the end of it there's a race. Along the ground, into space, whoever gets there first. A ball in the air can't be cut out on its way: a mate and an opponent who are both there when it comes
     // down share it, by how sure each is to be in time. Over 210 real ones that is nearer than who is there first (wrong by .61 against .72 in the matches kept aside): with seconds to get there, being first by a little settles nothing.
     for (int w = from; w < mates; w++) {
         const float has = loft[w] > 0 ? takes[w] : comes[w]-NOTICE, wins = 1/(1+std::exp(-clamp((has-ro[w])/std::sqrt(out[w]+place), -30, 30)));
-        st[w] = loft[w] > 0 ? his[w]/(his[w]+wins+1e-6f) : cut[w]*(1-.95f*wins);
+        st[w] = cut[w]*(loft[w] > 0 ? his[w]/(his[w]+wins+1e-6f) : 1-.95f*wins);
     }
     for (int w = CARRY; w < GROUND && w < to; w++) st[w] = 1-.95f/(1+std::exp(-clamp((there[w]-NOTICE-ro[w])*sure*(1/UNSURE), -30, 30)));
     if (to == WAYS) open_ground(i, GROUND, WAYS);
@@ -165,8 +173,8 @@ void Moment::covers(int i, int from, int to) {
     else for (int w = from; w < to; w++) back[i][w] = -99, held_back[i][w] = 0, left_to_them[i][w] = 1;
 }
 
-void Moment::imagine(const Scene& scene, const Taste& t, float skill) {
-    s = scene; taste = t; passing = skill; for (int i = 0; i < ALL; i++) since[i] = i < SIDE ? s.since : 0; float bx = s.ball_x, by = s.ball_y;
+void Moment::imagine(const Scene& scene, const Taste& t, float skill, float rough) {
+    s = scene; taste = t; passing = skill; unclean = rough; for (int i = 0; i < ALL; i++) since[i] = i < SIDE ? s.since : 0; float bx = s.ball_x, by = s.ball_y;
     for (int w = GROUND; w < WAYS; w++) {
         int k = w-GROUND; tx[w] = 5.8f+11.67f*(k/5); ty[w] = 6.8f+13.6f*(k%5); on[w] = k < 45 && s.holder >= 0; if (k >= 45) tx[w] = bx, ty[w] = by;
         long_[w] = loft[w] = 0; float d = far(bx, by, tx[w], ty[w]); takes[w] = .3f+round_to(tx[w], ty[w])+d/pace(d);
@@ -196,7 +204,7 @@ void Moment::move(int i, float x, float y, float vx, float vy, Undo* undo) {
         if (line != was) { bool changes = false; for (int j = 0; j < SIDE; j++) if (onside[j] != (s.x[j] <= line)) ways_to(j, undo), changes = true; if (changes) first_there(undo); }
         i -= SIDE; if (undo) { for (float* a : {stops[i], room[i], behind[i], holds[i]}) undo->keep(a, WAYS); undo->keep(rush+i, 1); undo->keep(near+i, 1); }
         opponent(i, 0, WAYS); presses(i); }
-    else if (i == s.holder) { s.ball_x = x; s.ball_y = y; imagine(Scene(s), taste, passing); }
+    else if (i == s.holder) { s.ball_x = x; s.ball_y = y; imagine(Scene(s), taste, passing, unclean); }
     else { ways_to(i, undo); first_there(undo); if (undo) undo->keep(back[i], WAYS), undo->keep(held_back[i], WAYS), undo->keep(left_to_them[i], WAYS);
         if (undo) for (auto all : {stops, room, behind, holds, back, held_back, left_to_them}) undo->keep_each(all, i*EACH);
         for (int k = 0; k < SIDE; k++) { opponent(k, i*EACH, i*EACH+EACH); covers(k, i*EACH, i*EACH+EACH); } covers(i, 0, WAYS); }

@@ -192,6 +192,27 @@ class MeetsAHighBall(unittest.TestCase):
         met=[m for m in lab.many([(_high_ball,s,past) for s in range(6) for past in range(5)]) if m]; head=[has for z,has in met if z>1.9]; lower=[has for z,has in met if z<1.4]
         self.assertGreater(len(head),4); self.assertLess(sum(head)/len(head),.5); self.assertGreater(sum(lower)/len(lower),.7)
 
+def _pass_to_nine(seed,near):      # 18 m along the ground to a man facing it, with one of theirs `near` m behind him. Does he play it as it comes?
+    from practice import replay
+    ours=[(5,34),(35,8),(35,26),(35,42),(35,60),(45,18),(42,34),(45,50),(56,20),(60,34),(56,48)]; theirs=[(100,34),(60+near,34),(75,12),(75,24),(75,44),(75,56),(80,20),(80,34),(80,48),(85,28),(85,40)]
+    r=lab.Run(lab.side(level=75),lab.side(level=75),seed,lab.start([*ours,*theirs],(42.4,34),6)); r._lib(); still=(C.c_double*44)(); replay.lib().pitch_strike(r.w,6,9,60.,34.,False,C.addressof(still))
+    E=[e for e in r.go(4).told()[2] if e.t>.05]; k=next((k for k,e in enumerate(E) if e.what==lab.EVENTS.index('got')),None)
+    return k is not None and E[k].who==9 and E[k].kind>=2 and E[k+1].what==lab.EVENTS.index('kicked') and E[k+1].t==E[k].t
+class PlaysItAsItComes(unittest.TestCase):
+    def test_a_man_on_his_back_makes_him_play_it_first_time(self):
+        """Universal, so only which way: real men play a low ball first time .45 of the time with a man within 3 m and .04 with nobody within 8 (docs/TESTING_STANDARD.md, S3). Before, nobody could."""
+        tight,free=(sum(lab.many([(_pass_to_nine,s,d) for s in range(24)])) for d in (1.,15.)); self.assertGreater(tight,free+4)      # 67 and 0 of 96
+
+class SeesABodyInTheWay(unittest.TestCase):
+    def test_a_man_standing_on_the_line_of_a_pass_stops_it(self):
+        """Universal, so only which way: what he expects of an 18 m pass, low and high, with one of theirs 1 m in front of him on its line, 1.5 m beside it, and 6 m ahead (docs/TESTING_STANDARD.md, V1 to V7). Before, a man on the line hardly counted."""
+        from practice import replay; import numpy as np
+        def expects(x,y):
+            men=np.zeros((22,4),np.float32); men[:11,:2]=[(5,34),(50,34),(68,34),(40,5),(40,63),(35,20),(35,48),(30,10),(30,58),(25,30),(25,40)]; men[11:,:2]=[(100,34),(x,y),*[(90,6+7*k) for k in range(9)]]
+            w=replay.ways(men,1,(50,34)); return w[4*2][3],w[4*2+2][3]
+        on,beside,far=expects(51,34),expects(51,35.5),expects(56,34)
+        self.assertLess(on[0],.5*beside[0]); self.assertLess(on[1],.5*beside[1]); self.assertGreater(far[1],.8*beside[1])      # a high ball is over a man further off
+
 def _offsides(seed): return sum(e.what==lab.EVENTS.index('offside') for e in lab.play(lab.side(level=75),lab.side(level=75),120,seed)[2])
 
 class KnowsWhoIsOnside(unittest.TestCase):

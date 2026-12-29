@@ -445,11 +445,21 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
 }
 
 constexpr int THINKS_THROUGH = 8;      // passes. Experienced players think of few, the good ones first (Johnson & Raab 2003, 10.1016/s0749-5978(03)00027-x)
-static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float now, Notes* notes) {
+// A ball on its way to him can be played as it comes. He pictures the moment it reaches him: what he could do with it there and then, less cleanly the faster it comes and the worse his touch, beside
+// having it under control a moment later, with everybody that much nearer. Nothing says when a man should play it first time: that is for the men closing in, his touch and what is on to decide.
+constexpr float SETTLES = .45f;        // s from the ball reaching him until he can have played it if he brings it down first: .25 for the touch, .2 for the leg to go back (world.cpp)
+constexpr float SWINGS = .2f;          // s: once his leg is going back he is committed (BACKSWING in world.cpp)
+constexpr float LEAVES = 12;           // m/s: about how fast a pass leaves him (11.8 for 1,170 real balls played first time)
+constexpr float OPENS = 1.2f;          // rad: how far to either side of the way he faces he can play it without turning first
+// What stays on a ball of the speed it came with, as a share, when he takes it or strikes it: the spread of his first touch (world.cpp, spills). Across the pass it turns it, by about .7 of the whole.
+static float touch_off(float first_touch) { return .7f*(.05f+.35f*(1-first_touch)); }
+struct Coming { float faces_x, faces_y, unclean; };       // the way he will be facing; and how much further it strays
+
+static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float now, Notes* notes, const Coming* coming = nullptr) {
     if (!m.had_it) m.got_at = now;
     const GamePlan& g = team.plan; const Ratings& r = s.rated; float fresh = std::exp(-(now-m.turned_over_at)/4), later = W.later*2*g.tempo;
     const Taste taste{(1.6f-1.2f*g.directness)*(1+fresh*(.6f-1.2f*g.on_win)), 0}; float bx = m.sees.ball_x, by = m.sees.ball_y;
-    Moment a, b; a.imagine(moment(m, n, s.me, .15f, s.me, {bx, by}, .15f), taste, r.passing); bool still = m.sees.restart || a.s.safe;
+    Moment a, b; a.imagine(moment(m, n, s.me, .15f, s.me, {bx, by}, .15f), taste, r.passing, coming ? coming->unclean : 0); bool still = m.sees.restart || a.s.safe;
     float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS], hurry = a.hurried(); a.weigh(chance, good, harm);
     for (int w = 0; w < Moment::CARRY; w++) chance[w] *= is_there(n.doubt[w/Moment::EACH]);
     Option o[64]; float ends[64]; int k = 0;       // ends: s until each has come off
@@ -471,21 +481,25 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     auto keeps = [&](float t) {                              // the chance nobody has it off him while he stands on it, or gets himself round, for so long
         return 1-robbed(on_him, t-NOTICE-on_him);
     };
+    // As it comes he can only play it the way he is facing, and going.
+    auto can_play = [&](float x, float y) { const float dx = x-bx, dy = y-by; return !coming || (dx*coming->faces_x+dy*coming->faces_y > std::cos(OPENS)*std::sqrt(dx*dx+dy*dy) && a.round_to(x, y) <= SWINGS); };       // he can stop going the other way as he swings
     int ways[Moment::CARRY];
     // At a glance about thirty passes are on. He thinks through the few that look best, and the one he had in mind: of 1,800 real moments the choice is the same in 98 of 100 as if he had thought them all through.
     float glance[Moment::CARRY], ranked[Moment::CARRY]; int on = 0;
+    for (int w = 0; w < Moment::CARRY; w++) if (a.on[w] && !can_play(a.tx[w], a.ty[w])) a.on[w] = false;
     for (int w = 0; w < Moment::CARRY; w++) if (a.on[w] && chance[w] > .08f) ranked[on++] = glance[w] = chance[w]*good[w]-(1-chance[w])*harm[w];
     std::sort(ranked, ranked+on, std::greater<float>()); const float enough = on > THINKS_THROUGH ? ranked[THINKS_THROUGH-1] : -1e9f;
     for (int w = 0; w < Moment::CARRY; w++) if (a.on[w] && chance[w] > .08f && (glance[w] >= enough || m.had_it && w/Moment::EACH == m.doing.who)) {
         int j = w/Moment::EACH; const float turn = a.round_to(a.tx[w], a.ty[w]), free = turn > 0 ? keeps(turn) : 1; ways[k] = w; add(a.loft[w] > 0 ? Kind::cross : Kind::pass, j, a.tx[w], a.ty[w], free*chance[w], free*(chance[w]*then(a.there[w], j, a.tx[w], a.ty[w], a.s.vx[j]*.5f, a.s.vy[j]*.5f)-(1-chance[w])*cut_out(w))-(1-free)*tackled, a.there[w]);
     }
     float aim, score = shot(a.s, bx, by, r.finishing, hurry, &aim);
-    if (score > .015f && !(still && bx < 70)) { const float turn = a.round_to(LONG, aim), free = turn > 0 ? keeps(turn) : 1; add(Kind::shoot, NOBODY, LONG, aim, free*score, free*(score-(1-score)*taste.loss*.006f)-(1-free)*tackled); }
+    if (score > .015f && !(still && bx < 70) && can_play(LONG, aim)) { const float turn = a.round_to(LONG, aim), free = turn > 0 ? keeps(turn) : 1; add(Kind::shoot, NOBODY, LONG, aim, free*score, free*(score-(1-score)*taste.loss*.006f)-(1-free)*tackled); }
     // Keeping it scores nothing by itself: sooner or later he has to do something with it. How things look counts in full when he has just got it, for something better usually turns up (real men free on the ball keep it 1.6 s in the middle, one in a hundred over 7 s);
     // the longer he has had it, the less he hopes for more than the best he can do now, and what keeping it changes. Standing still is judged so from the start: over 1,619 real waits what came of it was a third less than he hoped. Without this a man with every mate marked stood on it for a minute.
     float lets_go = -1; for (int i = 0; i < k; i++) lets_go = std::max(lets_go, o[i].gain);
     const float tires = 1-std::exp((m.got_at-now)/URGENT), hopes = k ? std::max(0.f, as_it_is-lets_go) : 0;
-    if (!still) {
+    if (coming) { const float free = keeps(SETTLES); add(Kind::carry, s.me, bx, by, free, free*then(SETTLES, s.me, clamp(bx+.8f*s.vx*SETTLES, 1, 104), clamp(by+.8f*s.vy*SETTLES, 1, 67), .8f*s.vx, .8f*s.vy)-(1-free)*tackled, SETTLES); }        // judged as keeping it is when he has just got it, below
+    else if (!still) {
         for (int w = 0; w < 16; w++) {                      // run with it
             float away = w%2 ? 9 : 4, c = std::cos(w/2*.7854f), d = std::sin(w/2*.7854f), tx = bx+away*c, ty = by+away*d; if (tx < 1 || tx > 104 || ty < 1 || ty > 67) continue;
             float takes = soon(s.x, s.y, s.vx, s.vy, tx, ty, s.legs.top*(.72f+.2f*r.dribbling), s.legs.accel)+.15f, spare = -9;
@@ -498,7 +512,7 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
             float v = then(takes, s.me, tx, ty, 5*c, 5*d)-tires*hopes; add(Kind::carry, s.me, tx, ty, free, free*v-(1-free)*tackled, takes);
         }
     }
-    if (!still && k) {                                      // or wait
+    if (!still && k && !coming) {                                      // or wait
         const float free = keeps(.7f), pace = std::sqrt(s.vx*s.vx+s.vy*s.vy)+1e-6f, left = std::max(0.f, pace-TURNS_WITH_IT*.7f), on = (pace*pace-left*left)/(2*TURNS_WITH_IT)/pace;      // a man on the run can't stop dead: he, and the ball, go on for as long as that takes
         const float wx = clamp(bx+s.vx*on, 1, 104), wy = clamp(by+s.vy*on, 1, 67); const float v = then(.7f, s.me, wx, wy, s.vx*left/pace, s.vy*left/pace)-hopes; add(Kind::carry, s.me, wx, wy, free, free*v-(1-free)*tackled, .7f);
     }
@@ -517,6 +531,19 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
         note(*notes, 0, .15f, a.s, false); note_press(*notes, a);
         if (float end = ends[notes->chosen]) note(*notes, 1, end, moment(m, n, s.me, end, best.who, {best.x, best.y}), false);
     }
+}
+static void as_it_comes(Mind& m, const Self& s, const TeamPlan& team, const Now& n, float now) {
+    const float t = n.t_me; const Point at = n.mine, soon_after = ball_ahead(m.sees, t+.1f, s.rated.anticipation); const float over = std::max(t, .3f), spare = t-soon(s.x, s.y, s.vx, s.vy, at.x, at.y, s.legs.top, s.legs.accel), still = 1-clamp(spare/.3f, 0, 1), vx = (at.x-s.x)/over*still, vy = (at.y-s.y)/over*still;       // there in good time, he waits for it
+    const Scene c = moment(m, n, s.me, t, s.me, at, t); Now there = n; std::copy(c.x, c.x+ALL, there.x); std::copy(c.y, c.y+ALL, there.y); std::copy(c.vx, c.vx+ALL, there.vx); std::copy(c.vy, c.vy+ALL, there.vy); std::copy(c.unsure, c.unsure+ALL, there.doubt);
+    Self me = s; me.x = at.x; me.y = at.y; me.vx = there.vx[s.me] = vx; me.vy = there.vy[s.me] = vy; me.can_touch = true; there.doubt[s.me] = 0;
+    Mind l = m; l.sees.ball_x = at.x; l.sees.ball_y = at.y; l.holder = s.me; l.got_at = now+t; if (l.side_on_ball != 1) l.side_on_ball = 1, l.turned_over_at = now+t;
+    const float bx = (soon_after.x-at.x)/.1f-vx, by = (soon_after.y-at.y)/.1f-vy, fast = std::sqrt(bx*bx+by*by)+1e-3f; const Coming how{-bx/fast, -by/fast, touch_off(s.rated.first_touch)*fast/LEAVES};      // he watches it in
+    l.had_it = true; l.doing = m.first; l.chosen_at = m.first_at+t; l.doubt = m.first_doubt; l.doubted_at = m.first_doubted_at+t;
+    if (m.first.kind == Kind::go) l.doing = {Kind::carry, int8_t(s.me), at.x, at.y, 1, 0, 0, 0, 0};        // a ball is there to be brought down unless something makes that look wrong: the same doubt it takes to change his mind about anything (choose)
+    with_it(l, me, team, there, now+t, nullptr, &how); m.choices = l.choices; std::copy(l.matters, l.matters+ALL, m.matters);
+    m.first_doubt = l.doubt; m.first_doubted_at = now; if (l.doing.kind == Kind::carry) l.doing.kind = Kind::go;
+    if (l.doing.kind != m.first.kind || l.doing.who != m.first.who) m.first_at = now;
+    m.first = l.doing;
 }
 
 bool think(Mind& m, const Self& s, const TeamPlan& team, float now, Shout& shout, Notes* notes, bool explains) {
@@ -559,6 +586,7 @@ bool think(Mind& m, const Self& s, const TeamPlan& team, float now, Shout& shout
     }
     what_matters(m, s, n);
     if (holder == s.me) with_it(m, s, team, n, now, notes); else without_it(m, s, team, n, now, shout, notes, explains);
+    if (holder == NOBODY && !p.restart && m.doing.kind == Kind::win && n.t_me < SOON && n.first_me < n.first_mates) { if (n.t_me > SWINGS) as_it_comes(m, s, team, n, now); } else m.first = {}, m.first_at = now, m.first_doubt = 0, m.first_doubted_at = now;
     if (notes) std::copy(m.matters, m.matters+ALL+1, notes->matters), notes->comes = m.comes;
     m.started = true; m.had_it = holder == s.me;
     m.think_at = now+(holder == s.me ? .25f : .35f+(far(s.x, s.y, p.ball_x, p.ball_y) > 35 ? .25f : 0))+.2f*chance(m);
