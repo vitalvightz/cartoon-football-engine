@@ -68,6 +68,9 @@ Presets are editable starting points. Pass `--config file.json` (or `--config -`
 - **Archetypes:** applied first when set via `--set players.a.archetype=Powerhouse`, as pure immutable copies (no drift on repeated apply).
 - **Custom measurements:** `--measure path/to/file.py:func` where `func(rows, telemetry, cfg) -> dict` reads raw 240 Hz engine frames.
 - **Time series:** pass `--series` on `run` to include per-frame arrays.
+- **Editing a scene:** a `scenes.py` preset keeps its own players, limits and poses; only what you change is changed.
+- **Contests:** `eng_barge`, `eng_shield`, `eng_jostle` (equal players: change one rating) and `eng_shoulder_race`.
+- **Who falls is one moment's luck in one run.** To judge ratings or bodies use `tools/checks/collisions.py`, which runs many stride positions.
 - **Force unified builder:** pass `--free` to build a `scenes.py` preset from parts instead of invoking its original Python script.
 
 Output is single-line compact JSON on stdout. Errors emit `{"error": "..."}` with exit status `2`.
@@ -78,7 +81,7 @@ Output is single-line compact JSON on stdout. Errors emit `{"error": "..."}` wit
 py -3.12 tools/viz/sandbox.py --port 8765
 ```
 
-Features: 1–3 players, drag-and-drop 2D pitch with facing/movement/target arrows, 12 editable archetypes, 121 discovered presets across 8 categories, paired slider + numeric inputs, independent 3D Three.js camera (orbit/pan/zoom/WASD, tracking, view presets, fullscreen), slow-motion / frame-step / timeline scrubbing, 3D overlays (CoM, planted feet, contact forces, overlaps, trails), A/B ghost and split-screen views, clickable time-series graphs, and non-overlapping MP4 export.
+Features: 1–3 players, drag-and-drop 2D pitch with facing/movement/target arrows, 12 editable archetypes, 144 discovered presets across 8 categories, paired slider + numeric inputs, independent 3D Three.js camera (orbit/pan/zoom/WASD, tracking, view presets, fullscreen), slow-motion / frame-step / timeline scrubbing, 3D overlays (CoM, planted feet, contact forces, overlaps, trails), A/B ghost and split-screen views, clickable time-series graphs, and non-overlapping MP4 export.
 
 ## Agent Workflow (Quota-Efficient)
 

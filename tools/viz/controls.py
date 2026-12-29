@@ -47,7 +47,7 @@ CHOICES = {
     'action': ['None', 'Brake', 'Turn', 'Turn on spot', 'Jump', 'Standing tackle', 'Sliding tackle', 'Poke tackle', 'Block tackle', 'Recovery lunge', 'Fall / trip', 'First-touch receive', 'Dribble carry',
                'Ground pass', 'Chipped pass', 'Whipped cross', 'Driven shot', 'Finesse shot', 'Goalkeeper save', 'Sudden push'],
     'action_aim': ['auto', 'ball', 'opponent', 'target', 'facing'],
-    'stance': ['normal', 'low_shield', 'braced_wide'],
+    'stance': ['normal', 'low_shield', 'side_on_shield', 'braced_wide'],
     'arm_action': ['none', 'bar_nearest', 'hold_nearest', 'shove_nearest'],
     'slide_trail': ['fold', 'along', 'apart'],
     'detail': ['full', 'fast', 'zones'],
@@ -383,7 +383,7 @@ def default_player_config(slot: str = 'a') -> dict:
         'use_target': True,
         'target_x': offsets['target_x'],
         'target_y': offsets['target_y'],
-        'stance': 'normal',       # normal, low_shield, braced_wide
+        'stance': 'normal',       # normal, low_shield, side_on_shield, braced_wide
         'arm_action': 'none',     # none, bar_nearest, hold_nearest, shove_nearest
         'action': 'None',         # None, Brake, Turn, Turn on spot, Jump, ...
         'action_time': 0.6,
@@ -564,6 +564,8 @@ def build_engine_player(key: str, pcfg: dict, env: dict, other_keys: list[str], 
     stance = pcfg.get('stance', 'normal')
     if stance == 'low_shield':
         p = replace(p, pose=BodyPose(facing_rad, (0.25, 0.0), (0.2, 0.25), ((0.0, 0.32), (0.0, -0.32)), 0.12))
+    elif stance == 'side_on_shield':      # leaning into what comes from the right, that foot nearer
+        p = replace(p, pose=BodyPose(facing_rad, (0.1, 0.4), (0.2, 0.25), ((0.0, 0.55), (0.0, -0.25)), 0.12))
     elif stance == 'braced_wide':
         p = replace(p, pose=BodyPose(facing_rad, (0.12, 0.25), (0.2, 0.25), ((0.05, 0.30), (0.05, -0.30)), 0.14))
 
@@ -682,14 +684,55 @@ ENGINE_PRESETS = [
     _custom_preset(
         'eng_shoulder_race', 'Shoulder challenges',
         'Shoulder-to-Shoulder Loose Ball Race',
-        'Powerhouse vs Speedster converging on a rolling ball into space.',
+        'Powerhouse and Speedster, level, after one ball rolling away: they lean on each other all the way to it.',
         -35,
         {
-            'player_count': 2, 'duration_s': 3.4, 'ball_enabled': True,
-            'ball': {'x': 27.0, 'y': 34.0, 'height_m': 0.0, 'speed_kmh': 18.0, 'direction_deg': 0.0, 'elevation_deg': 0.0},
+            'player_count': 2, 'duration_s': 3.0, 'ball_enabled': True,
+            'ball': {'x': 31.0, 'y': 34.0, 'height_m': 0.0, 'speed_kmh': 24.0, 'direction_deg': 0.0, 'elevation_deg': 0.0},
             'players': {
-                'a': {'archetype': 'Speedster', 'x': 22.0, 'y': 33.65, 'speed_kmh': 14.0, 'facing_deg': 0.0, 'move_deg': 0.0, 'use_target': True, 'target_x': 48.0, 'target_y': 34.0},
-                'b': {'archetype': 'Powerhouse', 'x': 22.0, 'y': 34.35, 'speed_kmh': 14.0, 'facing_deg': 0.0, 'move_deg': 0.0, 'use_target': True, 'target_x': 48.0, 'target_y': 34.0},
+                'a': {'archetype': 'Speedster', 'x': 22.0, 'y': 33.68, 'speed_kmh': 14.0, 'facing_deg': 0.0, 'move_deg': 0.0, 'use_target': True, 'target_x': 41.0, 'target_y': 34.0},
+                'b': {'archetype': 'Powerhouse', 'x': 22.0, 'y': 34.32, 'speed_kmh': 14.0, 'facing_deg': 0.0, 'move_deg': 0.0, 'use_target': True, 'target_x': 41.0, 'target_y': 34.0},
+            },
+        },
+    ),
+    # Contests between two equal players: change one rating of one of them to see what it is worth.
+    _custom_preset(
+        'eng_barge', 'Shoulder challenges',
+        'Side-by-Side Shoulder Barge',
+        'Two equal players running level at 18 km/h come together shoulder to shoulder.',
+        -35,
+        {
+            'player_count': 2, 'duration_s': 2.0, 'ball_enabled': False,
+            'players': {
+                'a': {'archetype': 'Balanced', 'x': 22.0, 'y': 33.45, 'speed_kmh': 18.0, 'facing_deg': 0.0, 'move_deg': 12.0, 'use_target': True, 'target_x': 42.0, 'target_y': 36.0},
+                'b': {'archetype': 'Balanced', 'x': 22.0, 'y': 34.55, 'speed_kmh': 18.0, 'facing_deg': 0.0, 'move_deg': -12.0, 'use_target': True, 'target_x': 42.0, 'target_y': 32.0},
+            },
+        },
+    ),
+    _custom_preset(
+        'eng_shield', 'Shoulder challenges',
+        'Shielding: Defender Arrives in the Side',
+        'Red stands side-on over the ball, low and with an arm out; an equal defender jogs in and leans on him.',
+        -60,
+        {
+            'player_count': 2, 'duration_s': 2.5, 'ball_enabled': True,
+            'ball': {'x': 29.0, 'y': 34.15, 'height_m': 0.0, 'speed_kmh': 0.0, 'direction_deg': 0.0, 'elevation_deg': 0.0},
+            'players': {
+                'a': {'archetype': 'Balanced', 'x': 30.0, 'y': 34.0, 'speed_kmh': 0.0, 'facing_deg': 90.0, 'move_deg': 90.0, 'use_target': True, 'target_x': 30.0, 'target_y': 34.0, 'stance': 'side_on_shield', 'arm_action': 'bar_nearest'},
+                'b': {'archetype': 'Balanced', 'x': 31.6, 'y': 34.05, 'speed_kmh': 5.0, 'facing_deg': 180.0, 'move_deg': 180.0, 'use_target': True, 'target_x': 29.0, 'target_y': 34.05},
+            },
+        },
+    ),
+    _custom_preset(
+        'eng_jostle', 'Shoulder challenges',
+        'Jostling for the Same Spot',
+        'Two equal players, side by side at a walk with an arm across, both want the same place.',
+        -35,
+        {
+            'player_count': 2, 'duration_s': 2.5, 'ball_enabled': False,
+            'players': {
+                'a': {'archetype': 'Balanced', 'x': 28.5, 'y': 33.65, 'speed_kmh': 5.0, 'facing_deg': 0.0, 'move_deg': 0.0, 'use_target': True, 'target_x': 31.0, 'target_y': 34.0, 'arm_action': 'bar_nearest'},
+                'b': {'archetype': 'Balanced', 'x': 28.5, 'y': 34.35, 'speed_kmh': 5.0, 'facing_deg': 0.0, 'move_deg': 0.0, 'use_target': True, 'target_x': 31.0, 'target_y': 34.0, 'arm_action': 'bar_nearest'},
             },
         },
     ),
@@ -1110,6 +1153,19 @@ def _build_ball_and_world(cfg: dict):
     return ball, surface, atmosphere
 
 
+def _with_edits(scene: PhysicalPlayer, as_shown: PhysicalPlayer, edited: PhysicalPlayer) -> PhysicalPlayer:
+    """The scene's own player with what the user edited: whatever differs between the studio's player for the settings
+    the scene was shown with (``as_shown``) and for the edited ones."""
+    changes = {}
+    for name in (f.name for f in dataclasses.fields(PhysicalPlayer)):
+        own, was, now = (getattr(p, name) for p in (scene, as_shown, edited))
+        if was == now: continue
+        if name == 'capacity': own = own or scenes.L   # a player without limits of his own moves by the scenes'
+        if all(isinstance(v, dict) for v in (own, was, now)): now = {**own, **{k: v for k, v in now.items() if was.get(k) != v}}
+        changes[name] = now
+    return replace(scene, **changes)
+
+
 def _run_edited_scn_preset(cfg: dict, cancel_event=None, progress_cb=None):
     """Run an existing SCN preset while applying any user edits (attributes, positions, 3rd player, duration)."""
     global _LAST_SCN_RUN
@@ -1140,8 +1196,7 @@ def _run_edited_scn_preset(cfg: dict, cancel_event=None, progress_cb=None):
         rows, push_log = _run_scn_capture(preset_id, make, lone, cancel_event=cancel_event, progress_cb=progress_cb)
         return rows, push_log, {}
 
-    # User modified the preset: seed from cached SCN t=0 PhysicalPlayers (preserving special pose/control/dive/arms)
-    # and apply all user attribute/position/velocity/style/ball/duration/player-count edits!
+    # User modified the preset: the scene's own players at t=0, changed only where the user changed them.
     pl_init = _SCN_INIT_PLAYERS.get(preset_id)
     if pl_init is None:
         raw_rows = make()
@@ -1157,14 +1212,10 @@ def _run_edited_scn_preset(cfg: dict, cancel_event=None, progress_cb=None):
     for k in active_keys:
         built_p, prof = build_engine_player(k, cfg['players'][k], env, [o for o in active_keys if o != k], int(cfg.get('seed', 0)))
         if k in pl_init and not (lone and k != 'a'):
-            orig_p = pl_init[k]
-            # Preserve special preset pose/control/arms/jump if user kept stance/action on defaults
-            keep_pose = built_p.pose if cfg['players'][k].get('stance') != 'normal' else (orig_p.pose or built_p.pose)
-            keep_arms = built_p.arms if cfg['players'][k].get('arm_action') != 'none' else (orig_p.arms if any(orig_p.arms) else built_p.arms)
-            keep_ctrl = orig_p.control if cfg['players'][k].get('action') == 'None' else None
-            keep_jump = orig_p.jump if cfg['players'][k].get('action') == 'None' else None
-            keep_dive = orig_p.dive if cfg['players'][k].get('action') == 'None' else None
-            built_p = replace(built_p, pose=keep_pose, arms=keep_arms, control=keep_ctrl, jump=keep_jump, dive=keep_dive)
+            as_shown, _ = build_engine_player(k, base_snap['players'][k], base_snap['env'], [o for o in active_keys if o != k], int(base_snap.get('seed', 0)))
+            built_p = _with_edits(pl_init[k], as_shown, built_p)
+            # An action of the studio's own starts by itself; the scene's would run beside it.
+            if cfg['players'][k].get('action') != 'None': built_p = replace(built_p, control=None, jump=None, dive=None)
         players[k] = built_p
         profiles[k] = prof
 
