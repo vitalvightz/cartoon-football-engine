@@ -1664,7 +1664,7 @@ Asked by the user on 29 December 2026: why do opponents turn reachable passes in
 
 Asked by the user on 29 December 2026: make the first touch at full stretch more real if the detailed engine, research and physical tests support a small change; if not, write it down and look at the risk of taking a touch under pressure. Looked into only, **nothing changed**, so there are no checks with a limit.
 
-**How it was read.** Every first touch of a ball on the ground coming at over 5 m/s, in all seven real matches at 25 looks a second (the raw positions, not the 5 a second used elsewhere), and 124 of our own matches read the same way at 24 (3996001 to 3996064, 3997001 to 3997060). A touch is a jump in the ball's speed or direction of over 3 m/s with a man within 2.2 m. "Stays on it": the ball's speed beside his, .16 s later, middle value. "Kept": it doesn't leave at over 8 m/s. Real speeds are smoothed, and a real man often pushes the ball where he wants it, so what stays on it isn't all error. ± is one standard error.
+**How it was read.** Every first touch of a ball on the ground coming at over 5 m/s, in all seven real matches at 25 looks a second (the raw positions, not the 5 a second used elsewhere), and 124 of our own matches read the same way at 24 (3996001 to 3996064, 3997001 to 3997060). A touch is a change of the ball's velocity, speed and direction taken together as the length of the difference, of over 3 m/s from .16 s before to .16 s after, with a man within 2.2 m; a ball at 5 m/s that only turns does so from 35 degrees on. "Stays on it": the ball's speed beside his, .16 s later, middle value. "Kept": it doesn't leave at over 8 m/s. Real speeds are smoothed, and a real man often pushes the ball where he wants it, so what stays on it isn't all error. ± is one standard error.
 
 | | Real | Ours |
 |---|---|---|
@@ -1682,7 +1682,7 @@ Asked by the user on 29 December 2026: make the first touch at full stretch more
 
 **A stretch costs real men almost nothing.** Nor does the way they run, and the speed of the ball hardly does. Of real balls that would have gone by .8 to .9 m from a man's middle .88 are touched, 1 to 1.2 m .71, 1.2 to 1.5 m .46 (.96 and more under .8 m). So a leg's reach of .9 m isn't too long either.
 
-**The detailed engine says the same.** The share of a ball's speed that stays on it, middle value of 40 tries at 6 and 11 m/s: first touch 40, .21; 75, .08 to .09; 95, .04. The practice pitch: .17, .09, .05. Turning the man by 45, 90, 135 or 180 degrees leaves it at .07 to .10. It has no cushion at full stretch to copy: a man there receives only a ball that comes onto his body, up to about .3 m aside. A touch made worse by stretch or by body direction would have been made up.
+**The detailed engine says the same about speed, rating and body direction. Full stretch it doesn't test.** Run with `ball/strikes.py` (`touch_spread`, composure 75) on the body of `native/physics/receiving.cpp`, a ball along the ground .15 m aside of a standing man; the scripts were for this once and aren't kept, so take it as provisional. The share of a ball's speed that stays on it, middle value of 40 tries at 6 and 11 m/s: first touch 40, .21; 75, .08 to .09; 95, .04. The practice pitch: .17, .09, .05. Turning the man by 45, 90, 135 or 180 degrees leaves it at .07 to .10. It has no cushion at full stretch to copy: a man there receives only a ball that comes onto his body, up to about .3 m aside. So what a stretch costs rests on the 138 real touches alone. A touch made worse by stretch or by body direction would have been made up.
 
 **So the earlier reading was wrong.** It rested on 36 real and 42 of our own balls (.67 and .93). With 430 and 297 the gap is gone.
 
@@ -1690,7 +1690,7 @@ Asked by the user on 29 December 2026: make the first touch at full stretch more
 
 **Told:** our men take the ball .36 m earlier than real ones, who let it come unless they are hurried. With nobody near it costs nothing.
 
-**The risk of a touch under pressure.** He knows it, as far as can be shown, so nothing is taught:
+**The risk of a touch under pressure.** About right from 1.5 m on. Under 1.5 m he may be a little too sure (.06, two standard errors), which these numbers can't settle; it stays open and nothing is taught:
 
 | Opponent, m | He expects to have it still .45 s on | He has (64 matches) |
 |---|---|---|

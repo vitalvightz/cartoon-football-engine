@@ -743,7 +743,7 @@ Approved by the user on 29 December 2026: keep the passer's judgement apart from
 Approved by the user on 29 December 2026. Looked into, nothing changed. Numbers: `TESTING_STANDARD.md`, "Balls an opponent can reach".
 
 - **Expecting and deciding to go:** about right. Our opponents get within 1.5 m of such a ball before a mate does .58 of the time, real ones .47, within chance.
-- **Contact and first touch:** first read as too clean (.67 of 36 real cases beside .93 of 42). **Wrong:** over 430 and 297 balls cut out his side has it 1 s later .60 and .65 of the time. See the next part.
+- **Contact and first touch:** first read as too clean (.67 of 36 real cases beside .93 of 42). **Wrong:** in 430 real and 297 of our own balls cut out his side has it 1 s later .60 and .65 of the time. See the next part.
 - **The passer:** plays twice as many of these balls as real ones do. His judgement is right when he sees everybody (expects .58, .62 came off); about a quarter of what he is too sure of is men he doesn't see right.
 - **Tried and dropped:** opponents reading the pass too early from the passer's body. Passes given away long before are lost no more often.
 
@@ -753,9 +753,9 @@ Approved by the user on 29 December 2026. Looked into, nothing changed. Numbers:
 
 Approved by the user on 29 December 2026. Looked into, **nothing changed**. Numbers: `TESTING_STANDARD.md`, "The first touch beside 3,427 real ones".
 
-- **Stretching and body direction** cost real men almost no control, and none in the detailed engine. Speed and first touch already count, about as much as there. So there is nothing sound to add.
+- **Stretching and body direction** cost real men almost no control. Body direction costs none in the detailed engine either; full stretch can't be tested there. Speed and first touch already count, about as much as there. So there is nothing sound to add.
 - **An opponent close by** does cost: about half as much again to twice as much speed stays on a real ball. The detailed engine's own term for it is small and changes nothing that can be counted here.
-- **The risk of a touch under pressure:** he judges it about right, and losing the ball after one is about as common as in real matches. No wrong belief found.
+- **The risk of a touch under pressure:** he judges it about right with a man 1.5 m off or more. Closer than that he may be a little too sure (expects .91, .85 ±.03): not settled, left open.
 - **Playing it first time under pressure stays open:** the cause isn't the touch, its risk, or how fast the man on him comes.
 
 **Next lead (8.4, 3.1): our men don't arrive with the ball.** As it is touched, .65 of real opponents within 5 m come at over 3 m/s, ours .34.
