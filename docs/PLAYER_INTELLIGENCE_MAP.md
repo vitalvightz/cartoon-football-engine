@@ -73,7 +73,7 @@ What do all eleven do together?
 - [x] 2.7 Just lost it: win it straight back or run back (notes)
 - [x] 2.8 Just won it: counter-attack or keep it
 
-**Capability map** (28 December 2026, through step 4 on the practice pitch; 2.7 brought up to 29 December, after step 5's first task; evidence in `PLAYER_INTELLIGENCE_2_TEAM.md`):
+**Capability map** (28 December 2026, through step 4 on the practice pitch; 2.7 and 2.8 brought up to 29 December, after step 5's second task; evidence in `PLAYER_INTELLIGENCE_2_TEAM.md`):
 
 | | Works | What is missing |
 |---|---|---|
@@ -83,8 +83,8 @@ What do all eleven do together?
 | 2.4 Moving it up | partly | Rarely switches sides |
 | 2.5 Breaking them down | partly | Gets into the box as often as real sides, against 3 defenders where they have 4 |
 | 2.6 High, middle, deep | partly | The line moves with the dial, but less than it should |
-| 2.7 Just lost it | partly | Wins it back within 5 s .20 of the time in their half, real .40 to .52; the rest run back too much. Caught short deep no more often than real sides since 29 December; after a deep loss with 4 to 6 men behind the ball it is still theirs 3 s later .81 of the time, real .52 |
-| 2.8 Just won it | partly | Wins it with few men behind it too often; breaks too seldom when it has many |
+| 2.7 Just lost it | partly | Wins it back within 5 s as often as real sides near our goal (.44, real .48) but not in their half (.20, real .45): too few men around the ball when it is lost there (1.4 within 10 m, real 2.2). Caught short deep no more often than real sides since 29 December; after a deep loss with 4 to 6 men behind the ball it is still theirs 3 s later .81 of the time, real .52 |
+| 2.8 Just won it | partly | Everybody runs up at once and the ball stays: 1.0 m up in 3 s, real 7.2; the back four 4.2 m, real 1.4. Wins it with few men behind it too often; breaks too seldom when it has many |
 
 ## 3. Small groups
 Who works with whom?

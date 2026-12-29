@@ -500,7 +500,7 @@ It was only a sense of duty: a man with more of it kept his place a little bette
 
 **The pieces planned for step 4 are built, but it isn't solved.** These still fail and stay open on purpose: goal side (D2 to D4), men behind the ball when it is lost deep (F3), the tackling gap (D13).
 
-**First task of step 5, approved by the user on 29 December:** getting back together after losing it (2.7 with 2.2), below.
+**First two tasks of step 5, approved by the user on 29 December:** getting back together after losing it (2.7 with 2.2), and the first seconds after the ball changes sides (2.7, 2.8), below.
 
 ## Getting back together after losing it (step 5, first task: 2.7 with 2.2)
 
@@ -522,11 +522,51 @@ Asked by the user on 29 December 2026: first count where the missing men are, wh
 **So being caught short is no longer commoner than in real football.** The average, F3, still is 3.2 and real 6.0, for another reason: real sides have 6 or more behind the ball in .16 of their deep moments, ours in .06. Pinned back like that, they win it, hook it away and lose it again, half of their deep losses within 3 s of winning it. Those losses, with everybody home, make the real average. Ours are seldom pinned back, because attacks on our pitch run through quickly instead of settling in front of a full defence. So F3 can't be mended by men staying behind the ball, and shouldn't be asked to.
 
 **What is left, and what it waits for:**
-- **After a loss the other side keeps it too easily.** With 4 to 6 men behind it in both, 3 s later it is still theirs .81 of the time, real .52; it comes 14 m nearer in 4 s, real 3; and of our 4.5 men behind it 1.5 are left, real 4.8 of 5.0. The mend didn't change this. Watched side by side, the men behind it are there in number but not in depth: ours stand in a flat row 5.0 m behind the ball, real men 7.4, the last one 9 and 12 m (55 and 161 moments). One second later the ball has gone past the row. And nobody wins it back or slows it down. Whether the row or the missing challenge comes first isn't known yet. This is 2.7's other half, winning it straight back, with the tackling gap (D13, step 8) as part of it.
+- **After a loss the other side keeps it too easily.** With 4 to 6 men behind it in both, 3 s later it is still theirs .81 of the time, real .52; it comes 14 m nearer in 4 s, real 3; and of our 4.5 men behind it 1.5 are left, real 4.8 of 5.0. The mend didn't change this. Watched side by side, the men behind it are there in number but not in depth: ours stand in a flat row 5.0 m behind the ball, real men 7.4, the last one 9 and 12 m (55 and 161 moments). One second later the ball has gone past the row. And nobody wins it back or slows it down. Whether the row or the missing challenge comes first wasn't known yet; see the next section. This is 2.7's other half, winning it straight back, with the tackling gap (D13, step 8) as part of it.
 - **Our sides seldom defend settled with everyone home** (2.3, 2.4, 2.8: attacking through midfield, and the defending against it). Goal side (D2 to D4) waits for the same.
 - What he counts on after a loss is right as a price and wrong as a picture. Look again when 2.2 is built.
 
 **Tried and left out:** no time to settle (`SETTLES` 0), before and after the mend.
+
+## The first seconds after the ball changes sides (step 5, second task: 2.7 and 2.8)
+
+Asked by the user on 29 December 2026: why nobody wins it back or slows it down, and why our defenders stand higher than real ones before the ball is lost. Is it one man's wrong judgement, or a side that can't yet do something together? Checks H1 to H7 in `TESTING_STANDARD.md`. **The brain is unchanged.** Two beliefs were tried on a copy and left out.
+
+**They get too high by running up the moment they win it.** At the loss (25 to 45 m out) our back four are 7 m higher than real ones, 31 m from goal and 23. Part of that is which balls get lost: real sides lose many while pinned back. With the ball in the same place for as long, ours are 1 to 4 m higher. From 286 real wins, everybody starting where the real man stood:
+
+| After winning it 15 to 45 m out | Real, 2 s; 3 s | Ours, 2 s; 3 s |
+|---|---|---|
+| Ball has gone up, m | 4.5; 7.2 | .8; 1.0 |
+| Back four have gone up, m | .6; 1.4 | 2.2; 4.2 |
+| Men behind the ball (4.4 at the win) | 5.2; 5.3 | 3.7; 3.3 |
+
+A real side sends the ball up and then follows it. Ours run up and the ball stays. That is also the flat row: lose it now and they are level with it.
+
+**What each man thinks.** He goes up for his place alone: it is 11 m further on, and he sees nothing else to gain by it (.00002 goals, his place .002 to .005). Is the place wrong? No: real men make for the same one (share .8 at first, 1.0 from 2 s on). **The hurry is.** While the ball stays put, a real side makes up .22 of the way in 3 s just after winning it and .24 just after losing it, .41 to .47 later on; ours .46 and .47 from the first moment. A side that has just won it still has it 6 s later .63 of the time, .79 once it has had it 12 s. Real men seem to wait and see. Ours take it for certain.
+
+**Given that doubt, on a copy** (his place for if it goes back counts too, by that chance, nothing fitted to where men stand):
+
+| | Before | After winning it | After losing it |
+|---|---|---|---|
+| Back four go up in 3 s after a win, real 1.4 | 4.2 | **2.9** | |
+| Way back made up in 3 s after a loss, real .20 | .30 | | **.22** |
+| Ball up 7 s after winning it deep (1,144 starts each), real 17.5 | 8.6 ± .8 | **5.6 ± .8, worse** | 11.4 ± .8 |
+| Won back within 5 s in their half, real .45 | .20 | | .19 |
+| Shots; offsides, a side in 90 minutes (128 matches) | 39 ± 3; 3.3 | | **48 ± 3; 6.0, worse** |
+
+(The middle column is both halves together, 48 + 48 matches: km 13.3, was 14.9, real 13.4; after a deep loss still theirs 3 s later .71, was .83, real .52. The last is the second half alone.)
+
+**So one man's judgement is wrong, but mending it alone makes the side worse.** Our sides live off running up at once, for the ball isn't played up to men who are already there. Take the hurry away and the attack stops; and with men hurrying back less, nobody is there to win it, so shots come through. The missing piece is the side's: **moving the ball up through midfield, with men near it.** The same shows where it is lost high up:
+
+| Lost 60 to 95 m from our goal | Real | Ours |
+|---|---|---|
+| Won back within 5 s | .45 | .20 |
+| Our men within 10 m of it; second nearest, m | 2.2; 9.0 | 1.4; 12.8 |
+| Our men level with it or ahead | 2.8 | 1.7 |
+
+Near our own goal we win it back about as often as real sides, .44 and .48. The nearest man is as close as a real one everywhere. The second and third aren't there, because we attack with too few men around the ball. That isn't a belief about pressing.
+
+**What waits for what.** The doubt about a ball just won or lost is right and should come back once the ball goes up through midfield (2.4, with 2.5 and the belief about beating men far from goal, left out in "Going forward after winning it deep"). The tackling gap (D13) stays with step 8.
 
 ## Knowing the rules
 
