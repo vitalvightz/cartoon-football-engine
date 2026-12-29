@@ -3,7 +3,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from stats.playerank import WEIGHTS
+from stats.playerank import MODELS
 from stats.playerank_xg import shot_xg
 from stats.xt import _value
 
@@ -16,9 +16,9 @@ _ROLES = {p: r for r, positions in (
 
 def playerank_report(report, model="V7c"):
     """Partial contributions, not full model scores or calibrated ratings."""
-    if model not in ("V7c", "V8"):
+    if model not in MODELS:
         raise ValueError("Unknown rating model")
-    weights = WEIGHTS if model == "V7c" else json.loads(Path(__file__).with_name("playerank_v8.json").read_text())["weights"]
+    weights = MODELS[model]
     features = {k: Counter() for k in report["stats"]}
     audit = Counter()
 
@@ -51,7 +51,7 @@ def playerank_report(report, model="V7c"):
             x, y = e["shot_xy"]
             if e["team"] == report["away"]:
                 x, y = 105-x, 68-y
-            shot_values[i] = float(e["xg"]) if model == "V8" else shot_xg(x, y, e["body_part"] == "head", kind)
+            shot_values[i] = float(e["xg"]) if model != "V7c" else shot_xg(x, y, e["body_part"] == "head", kind)
             features[k]["xG"] += shot_values[i]
             audit["shot_xg_scored"] += 1
         except (KeyError, TypeError, ValueError):
@@ -193,13 +193,20 @@ def playerank_report(report, model="V7c"):
 
     for e in report.get("restart_events", ()):
         audit["restart_record_" + str(e.get("type", "unknown"))] += 1
-    if model == "V8":
+    if model != "V7c":
         for k, stats in report["stats"].items():
             features[k]["Goal"] = stats.get("goals", 0)
             features[k]["Assist"] = stats.get("assists", 0)
         for i, value in shot_values.items():
             if shots[i].get("outcome") in ("goal", "saved", "blocked", "wide", "over", "woodwork", "mishit", "goal_line_block"):
                 features[actor(shots[i])]["Finishing xG"] += value
+    if model == "V8.1":
+        scored = Counter(e.get("team") for e in shots if e.get("outcome") == "goal")
+        for k, stats in report["stats"].items():
+            features[k]["xG faced"] = stats.get("xg_faced", 0)
+            # Own goals aren't the keeper's: no more than the other side scored from shots.
+            other = report["away" if k.startswith(report["home"] + "/") else "home"]
+            features[k]["Goal conceded"] = min(stats.get("goals_conceded", 0), scored[other])
     return dict(model=model, partial=True, audit=dict(audit),
                 players={k: dict(features={f: v for f, v in row.items() if f in weights},
                                  contribution=sum(weights[f] * v for f, v in row.items() if f in weights) if any(row.values()) else None,

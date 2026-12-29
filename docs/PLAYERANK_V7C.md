@@ -1,12 +1,14 @@
 # Frozen V7c feature provenance
 
+How well V7c, V8 and the legacy rating measure real players: [PLAYER_RATING_VALIDATION.md](PLAYER_RATING_VALIDATION.md).
+
 The training cache used soccer_xg's `XGModel.load_model('openplay_xgboost_basic')` and its underlying model's positive-class probability. Inputs were attacking-relative coordinates on a 105 x 68 m pitch: x = Wyscout x * 1.05, y = (100 - Wyscout y) * .68. Body part was "head" for tag 403, otherwise "foot". Distance = hypot(105-x,34-y). Angle = atan2(7.3*(105-x),(105-x)^2+(34-y)^2-3.65^2) for x < 105; at the goal line it was pi within the posts and zero outside.
 
 Penalty xG was overwritten with 0.7554. Direct free-kick xG was overwritten with 1/(1+exp(1.544-.032*degrees(angle)+.084*distance)).
 
 Passing xT uses playerank_xt_grid.json and accurate Wyscout Pass events only, with signed destination minus origin threat. Do not substitute carry xT or a different xG model for these frozen inputs.
 
-The exact serialized open-play model and its dependency versions still need to be identified and verified before live inference. The original training cache is not a runtime model. The engine's existing descriptive xG and gameplay probabilities must remain unchanged. Team winner discrimination is not individual rating calibration. No live engine integration is claimed by this document.
+The original training cache is not a runtime model. The engine's existing descriptive xG and gameplay probabilities must remain unchanged. Team winner discrimination is not individual rating calibration. The match report shows V7c ratings (`match/__init__.py`).
 
 ## Original VPS model fingerprint
 
@@ -22,4 +24,4 @@ Fingerprint and versions reported by the original VPS. Runtime model retrieval a
 
 ## Portable model verification
 
-On the original VPS, the classifier booster was exported to `/tmp/playerank_xg.json`. Full-precision preprocessing is committed in `stats/playerank_xg_preprocessing.json`. The portable booster with this preprocessing reproduced all 43,078 cached open-play shot predictions with maximum absolute error 0.0 (XGBoost 1.7.6). The exported booster itself still needs transferring into the repository; engine integration and independent runtime tests remain pending.
+On the original VPS, the classifier booster was exported to `/tmp/playerank_xg.json`. Full-precision preprocessing is committed in `stats/playerank_xg_preprocessing.json`. The portable booster with this preprocessing reproduced all 43,078 cached open-play shot predictions with maximum absolute error 0.0 (XGBoost 1.7.6). The booster is in the repository and `stats/playerank_xg.py` runs it.

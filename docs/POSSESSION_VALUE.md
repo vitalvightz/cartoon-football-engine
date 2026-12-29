@@ -46,8 +46,9 @@ using the exact canonical team keys. No grid is bundled or fetched by this code.
    outcomes, not mismatched shadow outcomes.
 4. Assisted xG: verify final-pass-to-shot linkage, including deflections and
    changes of possession.
-5. Player ratings: keep V7c fixed; validate the rating scale and individual
-   player rankings separately from team winner classification.
+5. Player ratings: checked on real players, see
+   [PLAYER_RATING_VALIDATION.md](PLAYER_RATING_VALIDATION.md). A scale for each
+   position on the engine's own matches is still to do.
 
 Tests are software behaviour tests, not real-world benchmarks. Synthetic
 coordinates and confirmed holders test orientation, identity, zero progress,

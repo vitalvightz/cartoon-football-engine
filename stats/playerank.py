@@ -6,6 +6,18 @@ from math import isfinite
 _MODEL = json.loads(Path(__file__).with_name("playerank_v7c.json").read_text())
 WEIGHTS = _MODEL["weights"]
 
+_V8 = json.loads(Path(__file__).with_name("playerank_v8.json").read_text())["weights"]
+_ROLES = ("Goalkeeper", "Defender", "Midfielder", "Forward")
+# V8.1 is V8 with three changes (docs/PLAYER_RATING_VALIDATION.md). Any further change needs a new
+# name and real matches nobody has tuned on.
+#  - a chance is worth something even when missed: V8 takes back .25 of the .15 it gives for it
+#  - an interception counts a quarter as much: it mostly shows how a team plays
+#  - a keeper is judged on goals prevented, not on how many shots his team lets him face
+MODELS = {"V7c": WEIGHTS, "V8": _V8,
+          "V8.1": {**_V8, **{f"{role}|Interception": 0. for role in _ROLES}, "Interception": .005,
+                   "Finishing xG": -.05, "Successful save attempt": 0., "Goalkeeper|Successful save attempt": 0.,
+                   "xG faced": .15, "Goal conceded": -.15}}
+
 
 def contribution(features):
     """Raw additive contribution, not a calibrated individual match rating."""
