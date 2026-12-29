@@ -43,7 +43,8 @@ struct World : State {
     void decide(int i);
     void move(int i);
     void collide();
-    void kick(int i);
+    bool kick(int i, const Ball* coming = nullptr);      // coming: as it came to him, if he plays it first time
+    mind::Point spills(int i, const Ball& before);
     void touches(const Ball& before);
     void get(int i, const Ball& before);
     double off_the_body(int i, const Ball& before);

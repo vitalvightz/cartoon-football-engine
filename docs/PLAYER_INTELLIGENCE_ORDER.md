@@ -686,6 +686,24 @@ All 64 matches of ours give only 140 and 157 such balls, so before and now diffe
 
 **Still open:** when it comes off one of ours, the other side gets it more often than we do. Nobody yet reads where a ball will drop off a body.
 
+## Playing a ball first time (8.2)
+
+Approved by the user on 29 December 2026. Checks S1 to S9: `TESTING_STANDARD.md`, "Playing a ball first time".
+
+**The gap:** real men play about .31 of their balls away as they come, .45 of the low ones with a man within 3 m and .04 with nobody within 8. Ours had to bring every ball under control before they could think of anything else.
+
+**What he can do now.** While a ball is on its way to him he pictures the moment it arrives: what he could do with it there and then, beside having it under control .45 s later with everybody that much nearer. He knows he will be less exact, the more so the faster it comes and the worse his first touch. He leans towards bringing it down, and it takes the usual doubt to change his mind. When he means to play it, he sets his feet for it. Nothing tells him when he should.
+
+**What came of it:**
+- With the same pass, a man 1 m behind him makes him play it first time 67 times of 96; with nobody near he never does.
+- In whole matches the slope is right but too flat: 1.9 times as often with a man within 3 m as with nobody within 5. We asked for 2 (S3 fails), and real men are nearer 5.
+- The better his first touch, the truer the pass, and with a rating of 40 he does it less (.07 of his balls, .10 at 75).
+- Cut-out balls are under control at once a little less often: .72, before .77, real .29. Most of that gap is heading and clearing, so step 7.
+
+**What it brought to light: he is too sure of his passes with a man on him.** In our own matches, with a man within 1.5 m he expects .92 of his ground passes to come off, and .62 do; at 1.5 to 3 m .93 and .78; with nobody within 8 m .98 and .91 (6,551 passes under control, 320 matches). The version before had it too (.94 and .66 within 1.5 m), so first-time play did not bring it in. In real passers' shoes he is about right (.91 and .94), so it is not how he judges a pass in general. It makes bringing the ball down under pressure look safer than it is, which may be why S3 is too flat; that is not proven. Not mended here: it belongs to every pass, not only to first-time ones.
+
+**Not built:** clearing it anywhere to be rid of it, volleys, headers (step 7).
+
 ## Knowing the rules
 
 Asked by the user on 28 December 2026. The referee and the pitch **enforce** a rule. A player **understands** it when it changes what he thinks something is worth. So this is no module and no new piece of the map: each rule goes into the piece whose judgement it changes.

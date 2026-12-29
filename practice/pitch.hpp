@@ -21,7 +21,7 @@ struct Ball { double x, y, z, vx, vy, vz; bool rolls; double rolls_at, back; }; 
 struct Frame { float t, bx, by, bz, x[mind::ALL], y[mind::ALL]; int8_t holder, side, tired[mind::ALL], gaze[mind::ALL]; };       // tired: %, 0 fresh. gaze: 127 is half a turn
 struct Thought { float t; int8_t who, holder, side_on_ball, drew; mind::Option chose, nearly, stay; float place_x, place_y, followed, alone, mates; int16_t sees[46]; };   // sees: where he thinks everyone and the ball are, dm stay, drew, followed, alone, mates explain him, and are filled in only in a run that can be looked into (lab.Run, the page): in lab.play drew is -1 and the last three 0
 enum { KICKED = 1, GOT, LOST, TACKLED, BEATEN, SAVED, CAUGHT, GOAL, WIDE_OF, OUT, OFFSIDE, BLOCKED, SHOUTED };
-struct Event { float t; int8_t what, who, to; int8_t kind; float x, y, tx, ty; };
+struct Event { float t; int8_t what, who, to; int8_t kind; float x, y, tx, ty; };      // GOT with a kind: he played it as it came; tx is then the chance he gave it
 struct Inside { mind::Notes notes; float t, gaze, reaction; };      // one thought, looked into. gaze: on the real pitch, radians
 struct Counts { int frames, thoughts, events; double thinking, seconds; float ran[mind::ALL], fast[mind::ALL], fitness[mind::ALL]; };
 

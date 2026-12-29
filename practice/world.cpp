@@ -51,7 +51,7 @@ Self World::feels(int i) const {
     const Man& m = men[i]; const Attributes& a = who(i); bool away = i >= SIDE; Self s;
     s.me = i%SIDE; s.x = away ? LONG-m.x : m.x; s.y = away ? WIDE-m.y : m.y; s.vx = away ? -m.vx : m.vx; s.vy = away ? -m.vy : m.vy; s.facing = away ? m.facing+M_PI : m.facing; s.gaze = away ? m.gaze+M_PI : m.gaze;
     s.tired = 1-left(m, a, 1.4); s.legs = {float(m.now.top), float(m.now.accel), float(m.now.brake)}; s.knows = sides[i/SIDE].knows[i%SIDE]; s.can_touch = holder == i;
-    s.rated = {float(a.vision), float(a.anticipation), float(a.decision), float(a.positioning), float(a.off_the_ball), float(a.teamwork), float(a.work_rate), float(a.passing), float(a.dribbling), float(a.finishing), float(a.concentration), float(a.composure), float(a.marking)};
+    s.rated = {float(a.vision), float(a.anticipation), float(a.decision), float(a.positioning), float(a.off_the_ball), float(a.teamwork), float(a.work_rate), float(a.passing), float(a.dribbling), float(a.finishing), float(a.concentration), float(a.composure), float(a.marking), float(a.first_touch)};
     return s;
 }
 
@@ -70,7 +70,7 @@ void World::move(int i) {
     Man& m = men[i]; Mind& d = minds[i]; const Attributes& a = who(i); bool away = i >= SIDE; Limits l = m.now; const Option& o = d.doing;
     // His chest stays with the ball: a glance is head and eyes.
     double tx = o.x, ty = o.y, cap = l.top*(o.kind == Kind::go ? o.pace : 1), eye[2] = {holder == i ? d.look_x : d.sees.ball_x, holder == i ? d.look_y : d.sees.ball_y}; const double* watch = eye; bool faces = false;
-    if (o.kind == Kind::win && holder != i) { Point p = chase(d, feels(i), float(now)); tx = p.x; ty = p.y; cap = l.top; }
+    if (o.kind == Kind::win && holder != i) { Self s = feels(i); Point p = chase(d, s, float(now)); tx = p.x; ty = p.y; cap = l.top; if (d.first.kind >= Kind::pass && far(p.x, p.y, s.x, s.y) < LEG-.25) tx = s.x, ty = s.y; }      // means to play it as it comes, and can from here: he sets his feet
     if (away) { tx = LONG-tx; ty = WIDE-ty; eye[0] = LONG-eye[0]; eye[1] = WIDE-eye[1]; }
     if (holder == i || taker == i) {
         double bd = std::hypot(ball.x-m.x, ball.y-m.y);
@@ -96,12 +96,18 @@ void World::collide() {                                 // two bodies can't shar
 }
 
 constexpr double BACKSPIN = 5*2*M_PI;
-void World::kick(int i) {
-    Man& m = men[i]; const Option& o = minds[i].doing; if (o.kind < Kind::pass || o.kind == Kind::carry) return;
-    bool set = in_hands == i || taker == i; if (now < ready_at || now-minds[i].chosen_at < BACKSWING) return;
-    if (std::hypot(ball.x-m.x, ball.y-m.y) > (set ? 1.5 : LEG+.15) || ball.z > .9 && in_hands != i) return;
+// What his foot doesn't take off a ball that comes at him: how fast it is still going, and which way. The same whether he stops it or strikes it.
+Point World::spills(int i, const Ball& b) {
+    const double poor = 1-who(i).first_touch, rx = b.vx-men[i].vx, ry = b.vy-men[i].vy, runs = std::hypot(rx, ry, b.vz)*(.05+.35*poor)*std::fabs(luck.normal()), dir = std::atan2(ry, rx)+(.3+1.2*poor)*luck.normal();
+    return {float(runs*std::cos(dir)), float(runs*std::sin(dir))};
+}
+bool World::kick(int i, const Ball* coming) {
+    Man& m = men[i]; const Option& o = coming ? minds[i].first : minds[i].doing; if (o.kind < Kind::pass || o.kind == Kind::carry) return false;
+    if (coming && heard_hits[i] != hits) return false;      // it has been touched since he made up his mind
+    bool set = in_hands == i || taker == i; if (now < ready_at || now-(coming ? minds[i].first_at : minds[i].chosen_at) < BACKSWING) return false;
+    if (std::hypot(ball.x-m.x, ball.y-m.y) > (set ? 1.5 : LEG+.15) || ball.z > .9 && in_hands != i) return false;
     const Attributes& a = who(i); bool away = i >= SIDE; double tx = away ? LONG-o.x : o.x, ty = away ? WIDE-o.y : o.y, dx = tx-ball.x, dy = ty-ball.y, d = std::max(1., std::hypot(dx, dy)), dir = std::atan2(dy, dx);
-    if (angle(dir, m.facing) > 1.3 || !set && gets_round(m.vx, m.vy, std::cos(dir), std::sin(dir)) > .05) return;     // turn first, and stop going the other way
+    if (angle(dir, m.facing) > 1.3 || !set && gets_round(m.vx, m.vy, std::cos(dir), std::sin(dir)) > (coming ? BACKSWING : .05)) return false;     // turn first, and stop going the other way
     double crowd = 0; for (int j = (1-i/SIDE)*SIDE, end = j+SIDE; j < end; j++) crowd = std::max(crowd, 1-std::hypot(men[j].x-m.x, men[j].y-m.y)/4);
     if (set) crowd = 0; double stress = crowd*(1-.5*a.composure), poor = 1-a.passing, up = 0, v;
     if (o.kind == Kind::pass) {                                                                 // spread as match/bounded.py route_value
@@ -118,13 +124,15 @@ void World::kick(int i) {
         dir += IN_PLAY*(.01+.08*(1-a.finishing)+.04*(1-a.technique)+.04*(1-a.balance)+.08*stress)*luck.normal();
         double t = d/v; up = std::atan2(4.905*t*t+.9-.11, d)+IN_PLAY*(1+5*(1-a.technique)+3*(1-a.balance)+4*stress)*M_PI/180*luck.normal(); up = std::max(up, .0);
     }
+    if (coming) tell(GOT, i, NOBODY, int(o.kind), o.pace);
     ball.vx = v*std::cos(up)*std::cos(dir); ball.vy = v*std::cos(up)*std::sin(dir); ball.vz = v*std::sin(up); ball.rolls = up == 0; ball.rolls_at = up == 0 ? v*5/7 : 0; if (in_hands == i) ball.z = .3;
+    if (coming) { const Point more = spills(i, *coming); ball.vx += more.x; ball.vy += more.y; if (ball.rolls) ball.rolls_at = std::hypot(ball.vx, ball.vy)*5/7; }
     int side = i/SIDE; kicker = i; kicked_at = now; meant_for = o.who == NOBODY ? NOBODY : side*SIDE+o.who; shot = o.kind == Kind::shoot;
     tell(KICKED, i, meant_for, int(o.kind), tx, ty); hit(i); if (o.kind == Kind::cross) ball.back = BACKSPIN;
     // Offside is judged now, and matters if one of them touches it next.
     double way = side ? -1 : 1, last = -999, second = -999; for (int j = (1-side)*SIDE, end = j+SIDE; j < end; j++) if (playing[j]) { double x = way*(men[j].x-52.5); if (x > last) second = last, last = x; else second = std::max(second, x); }
     double line = std::max({second, way*(ball.x-52.5), 0.}); for (int j = 0; j < ALL; j++) off[j] = !set && j/SIDE == side && j != i && way*(men[j].x-52.5) > line+.2;
-    holder = in_hands = taker = NOBODY; m.touched_at = now;
+    holder = in_hands = taker = NOBODY; m.touched_at = now; return true;
 }
 
 void World::dribble(int i) {                            // pushes it on a little way, over and over: between touches it is anybody's
@@ -165,8 +173,8 @@ void World::get(int i, const Ball& before) {            // a first touch: how mu
     if (i%SIDE == 0 && box && !given) { in_hands = holder = i; ball.vx = ball.vy = ball.vz = 0; ready_at = now+1.5; tell(CAUGHT, i); hit(i); shot = false; for (bool& o : off) o = false; return; }
     if (ball.z > KNEE) { if (off_the_body(i, before) > LEG) { comes_off(i, false); return; } ready_at = now+.25; }
     else {
-    double poor = 1-a.first_touch, runs = fast*(.05+.35*poor)*std::fabs(luck.normal()), dir = std::atan2(ry, rx)+(.3+1.2*poor)*luck.normal();
-    ball.vx = m.vx*.8+runs*std::cos(dir); ball.vy = m.vy*.8+runs*std::sin(dir); ball.vz = 0; ball.rolls = true; ready_at = now+.25; }
+    if (had == NOBODY && kick(i, &before)) return;         // plays it as it comes
+    const Point more = spills(i, before); ball.vx = m.vx*.8+more.x; ball.vy = m.vy*.8+more.y; ball.vz = 0; ball.rolls = true; ready_at = now+.25; }
     if (had != i) held_since = now; holder = i; shot = false; kicker = NOBODY; for (bool& o : off) o = false; tell(GOT, i, had); hit(i);
 }
 

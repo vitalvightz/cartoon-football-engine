@@ -18,7 +18,7 @@ struct Legs { float top, accel, brake; };               // m/s, m/s^2, m/s^2
 constexpr Legs ORDINARY{8.9f, 5.8f, 8.4f};              // what he takes anyone else for: a middling professional, 65
 
 // 0 to 1. One effect each in here (docs/PLAYER_INTELLIGENCE_2_TEAM.md).
-struct Ratings { float vision, anticipation, decision, positioning, off_the_ball, teamwork, work_rate, passing, dribbling, finishing, concentration, composure, marking; };
+struct Ratings { float vision, anticipation, decision, positioning, off_the_ball, teamwork, work_rate, passing, dribbling, finishing, concentration, composure, marking, first_touch; };
 
 struct GamePlan { float directness, tempo, width, risk, on_win, height, press, on_loss, steer, strict; };   // layer 1's dials
 struct Shape { float dx[SIDE], dy[SIDE]; };             // each man's place from the middle of the team, as he remembers it
@@ -72,6 +72,7 @@ struct Mind {
     float comes;                                        // how near playing it to him is to being the best thing a mate could do with it, as he sees it: 0 to 1
     int side_on_ball;                                   // 1 ours, -1 theirs, 0 nobody's: his belief. last: who had it before now
     float beyond[SIDE];                                 // the chance that each of his side was past the offside line when a mate last played it, as he saw it
+    Option first; float first_at, first_doubt, first_doubted_at;                       // what he means to do with a ball on its way to him the moment it reaches him, and since when. Kind::go: bring it under control and then see
     int holder, last; uint32_t choices, seed; bool started, had_it;
     struct Why { Option stay; int drew; float followed, alone, mates; } why;    // to explain him: standing still instead; the opponent he
                                                         // counts on, its worth if that man follows or doesn't, and how much of it is for team-mates
