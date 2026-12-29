@@ -1347,12 +1347,15 @@ Asked by the user on 29 December 2026. **Fixed before the run that counts** (see
 | S6 | .19 out, .16 for passes under control | .21; .165 | passes. **Both are far out**: he is too sure of his passes in our own matches, most with a man on him (see below) |
 | S7 | .77 to .69 | .77 to .72 (690 and 693 balls); nobody clearly has it for 1.6 s .12 to .17 (real .56) | told: lower, as expected; one standard error of the change is .023 |
 | S8 goals; offsides | 10.6 to 7.6; 2.6 to 2.6 | 10.6 to 10.0; 2.6 to 1.8 | passes: none beyond chance the wrong way. The first 128 alone showed 3.0 goals fewer, and that was mostly chance |
+| S8, told as well: shots | 55.2 to 55.7 | 55.0 to 55.6 | not asked for beforehand; the same within chance (standard error 2.2) |
 | S8 won back in the other half; km | .31 to .25; 16.9 to 16.7 | .29 to .27; 16.8 to 16.7 | passes, within chance |
 | S9 | all 53 tests pass; 99.8% | | passes |
 
 Read the way the real numbers are read, he now plays .20 first time, .16 before (real .31); for a low ball by distance .32, .25, .22, .18, .09 (real .43, .48, .32, .17, .04).
 
-**The same pass, only the marker moved** (tried out, 96 times each): an 18 m pass along the ground to a man facing it. With one of theirs 1 m behind him he plays it first time 67 times, 2 m 26 times, at 3, 5 and 15 m never. `PlaysItAsItComes` guards it.
+**The same pass, only the marker moved** (tried out, 96 times each): an 18 m pass along the ground to a man facing it. With one of theirs 1 m behind him he plays it first time 67 times, 2 m 26 times, at 3, 5 and 15 m never. `PlaysItAsItComes` guards 1 m against 15 m.
+
+**Changed after the count:** a ball struck first time now starts to roll at 5/7 of the speed it really leaves with, as every other pass does; before, what his touch left on it was forgotten there. On the first 64 matches again: first time within 3 m .141 (.125), beyond 5 m .071 (.071), goals 9.1 (8.4), offsides 2.5 (1.8), 16.6 km (16.7). The same within chance, so the count above stands.
 
 **Tried and dropped:** one more look just before he commits (on the same 128 matches 1.9 times with it, 2.3 without: chance); counting a man right in front of him as in the way of a pass (no change); picturing the ball under control 1.1 s later, when half of real men have played it, not .45 (then men left alone play it first time as often as men who are marked); thinking a whole second choice through for that later moment (112% cost, no better).
 

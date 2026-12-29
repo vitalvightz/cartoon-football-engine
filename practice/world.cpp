@@ -126,7 +126,7 @@ bool World::kick(int i, const Ball* coming) {
     }
     if (coming) tell(GOT, i, NOBODY, int(o.kind), o.pace);
     ball.vx = v*std::cos(up)*std::cos(dir); ball.vy = v*std::cos(up)*std::sin(dir); ball.vz = v*std::sin(up); ball.rolls = up == 0; ball.rolls_at = up == 0 ? v*5/7 : 0; if (in_hands == i) ball.z = .3;
-    if (coming) { const Point more = spills(i, *coming); ball.vx += more.x; ball.vy += more.y; }
+    if (coming) { const Point more = spills(i, *coming); ball.vx += more.x; ball.vy += more.y; if (ball.rolls) ball.rolls_at = std::hypot(ball.vx, ball.vy)*5/7; }
     int side = i/SIDE; kicker = i; kicked_at = now; meant_for = o.who == NOBODY ? NOBODY : side*SIDE+o.who; shot = o.kind == Kind::shoot;
     tell(KICKED, i, meant_for, int(o.kind), tx, ty); hit(i); if (o.kind == Kind::cross) ball.back = BACKSPIN;
     // Offside is judged now, and matters if one of them touches it next.

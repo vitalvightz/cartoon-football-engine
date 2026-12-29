@@ -688,7 +688,7 @@ All 64 matches of ours give only 140 and 157 such balls, so before and now diffe
 
 ## Playing a ball first time (8.2)
 
-Approved by the user on 29 December 2026. Checks S1 to S9 and all numbers: `TESTING_STANDARD.md`, "Playing a ball first time".
+Approved by the user on 29 December 2026. Checks S1 to S9: `TESTING_STANDARD.md`, "Playing a ball first time".
 
 **The gap:** real men play about .31 of their balls away as they come, .45 of the low ones with a man within 3 m and .04 with nobody within 8. Ours had to bring every ball under control before they could think of anything else.
 
