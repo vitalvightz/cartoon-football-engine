@@ -84,8 +84,8 @@ static void place_everyone(const Mind& m, const Self& s, const TeamPlan& team, f
 static void what_matters(Mind& m, const Self& s, const Now& n) {
     const bool ours = m.side_on_ball > 0; const float bx = m.sees.ball_x, by = m.sees.ball_y;
     // A ball he is going to meet matters as much as one at his feet, however far off it still is: where he runs hangs on it. By how far off it is now he had his eyes on it a third of the time while it came to him, and
-    // didn't meet .11 of the balls that nobody else could have reached; real men .03 (docs/TESTING_STANDARD.md, W1 to W8).
-    const float near = m.holder == NOBODY && !m.sees.restart && n.first_me <= n.first_mates ? 0 : far(s.x, s.y, bx, by);
+    // missed balls that no opponent could have been first to (docs/TESTING_STANDARD.md, W1 to W8).
+    const float near = m.holder == NOBODY && !m.sees.restart && n.first_me < 9 && n.first_me <= n.first_mates ? 0 : far(s.x, s.y, bx, by);      // 9: he can't
     const float mine = s.can_touch || m.holder == NOBODY && n.first_me <= std::min(n.first_mates, n.first_them) ? 1 : ours ? m.comes : 0;
     for (int i = 0; i < ALL; i++) {
         float d = far(n.x[i], n.y[i], s.x, s.y), reach = std::exp(-d/PASSES);

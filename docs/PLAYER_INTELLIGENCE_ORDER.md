@@ -724,15 +724,15 @@ Approved by the user on 29 December 2026: keep the passer's judgement apart from
 
 **Three men, three answers** (2,003 real ground passes beside ours):
 
-- **The passer** picks and aims about as real ones do. He is too sure of even races: he expects .88 and .56 come off. That is part of the next question, not this one.
-- **The receiver** is the biggest part. Where no opponent could be first, .973 of real passes came off and .887 of ours. His legs, and how he picks where to run, are good enough: when everybody sees perfectly, passes come off as often as real ones.
-- **The opponent** who can be first gets the ball .6 to .8 of the time, in real matches .25 to .39. Not looked into yet.
+- **The passer** aims about as real ones do, but plays twice as many balls an opponent could be first to: .083 of them, real .044. That is the next question.
+- **The receiver** is the biggest part. Where no opponent could be first, .973 of real passes came off and .887 of ours, before the mend. His legs, and how he picks where to run, are good enough: when everybody sees perfectly, passes come off as often as real ones.
+- **The opponent** who can be first gets the ball .67 of the time, in real matches .41. (First written as .6 to .8 beside .25 to .39: the real kicks were timed wrong.)
 
 **The wrong belief:** he looked at a ball for how near it was *now*. With a pass on its way from 20 m he looked at other men instead. Now a free ball that he reckons he will meet before his mates matters to him as much as one at his feet. No new number, and the same for a man who is going to cut it out.
 
-**What came of it:** his eyes are on a pass coming to him .65 of the time, before .41. Passes nobody else could be first to come off .907, before .887; just too little to prove (W3 fails by a hair). All ground passes .84, before .82, real .91.
+**What came of it:** his eyes are within 41 degrees of a pass coming to him .85 of the time, before .67 (real about .8). Passes no opponent could be first to come off .903, before .891, over 384 matches: small, and W3 fails on the 128 it was to be counted on. All ground passes .84, before .82, real .91.
 
-**Worse:** he plays it first time under pressure less (.09 of balls, .13 before), and looks round less in the last 10 s (.27 a second, .36 before, real .44). He runs 2.7% more. The first stays open until he understands what a touch under pressure risks.
+**What it costs:** he knows less well where the others are when the ball comes (mates 2.3 m out, 2.0 before), because he looks round less while it is on its way. That is a real trade and he doesn't lose by it: his next pass comes off as often. Before the kick he looks round .27 a second whatever we do here; real men more. Playing it first time under pressure stays open until he understands what a touch under pressure risks.
 
 **Tried, no use alone:** knowing the ball's speed and direction exactly.
 
