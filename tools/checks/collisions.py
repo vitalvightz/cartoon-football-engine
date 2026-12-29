@@ -49,7 +49,7 @@ def simulate(job):
     if way is None: one, two = player(a, 30, 30+aside, 0, .6*speed), player(b, 28.9-shift, 30, 0, speed)
     elif way == 'beside': one, two = player(a, 30, 30+(ahead[0]-ahead[1])/8, 6, speed), player(b, 30+aside, 30.75+shift/4, -6, speed)
     elif way == 'shield':
-        one, two = player(a, 30, 30, 90, 0), player(b, 30.9+shift, 30+aside, 180, speed); one.update(target_x=30, target_y=30)
+        one, two = player(a, 30, 30, 90, 0), player(b, 30.9+shift, 30+aside, 180, speed); one.update(target_x=30, target_y=30, stance='side_on_shield', arm_action='bar_nearest')
     else:
         toward = 180-way; back = 1.3+shift; go = math.radians(toward)
         one = player(a, 30-back+(ahead[0]-ahead[1])/8, 30+aside, 0, speed)
@@ -93,8 +93,9 @@ def blocks(root, seeds, first, only):
         def body(key, p):
             height = p.get('height') or players.estimate_height(p, key)
             return p['strength'], p['balance'], p.get('mass') or body_mass(height, p['strength']), height
-        them = [body(*one) for one in sorted(players.new()['players'].items())]; r = random.Random(11+first); some = []
+        them = [body(*one) for one in sorted(players.new()['players'].items())]; some = []
         for s in range(first, first+20*seeds):
+            r = random.Random(11*7919+s)          # (a seed is the same meeting whichever run it is part of)
             some.append((root, *r.sample(them, 2), r.uniform(8, 20), r.choice((0, 0, 45, 90)), s))
         jobs['league', 'league', 'any', 0] = some
     return jobs

@@ -16,7 +16,7 @@ Before that day's merges it was 56 (`2cc7e82`); that list is in this file's hist
 | `test_contacts` | `PlayerContactTests.test_a_held_player_is_slowed_until_let_go` | yes |
 | `test_contacts` | `PlayerContactTests.test_a_player_knows_who_is_behind_it_by_memory_and_touch` | **no** |
 | `test_contacts` | `PlayerContactTests.test_a_shove_comes_from_a_leg_set_back_and_a_lean` | yes |
-| `test_contacts` | ~~`PlayerContactTests.test_leaning_into_a_push_holds_more_ground`~~ passes since the balance change of 29 December 2026 | yes |
+| `test_contacts` | ~~`PlayerContactTests.test_leaning_into_a_push_holds_more_ground`~~ passes since `50ed837` | yes |
 | `test_contacts` | `SolidTests.test_no_body_is_moved_further_in_a_tick_than_it_was_going`: **new from that change**, below | **no** |
 | `test_contacts` | `PlayerContactTests.test_the_stronger_player_wins_a_sustained_push` | **no** |
 | `test_gait` | `GaitTests.test_planted_feet_roll_without_sliding` | **no** |

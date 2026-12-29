@@ -633,12 +633,14 @@ standing one already was. Each was run alone and then together. Points of own fa
 | K4 | 17 → 20 points | just met |
 | K5 | both ways, except that at a sprint both always fall | met |
 | K6, K7 | 78/78 head-on by start speed 7, 10, 13, 17, 22 km/h: 4, 29, 67, 92, 96% → 4, 29, 25, 67, 100% | met |
-| K8 | .25 → .30 | met |
+| K8 | .23 → .26 | met |
 | K9 | 12 → 15 points | met |
 | K10 | exact (`test_contacts`) | met |
-| K11 | ratings .18 → .23, body .25 → .30 | **not met** |
+| K11 | ratings .19 → .20, body .22 → .25 | **not met** |
 | K12 | ratings save 24 → 33, weight 12 → 19, height 3 → 10 | met |
 
+- **K8 and K11 were run again** after review: splitting a run into parts drew other pairs for the same seed. The first draw gave
+  ratings .18 → .23, body .25 → .30: the same verdict.
 - **K11's population was changed before the final run.** The first was a guess (ratings 70 ± 10, 76 ± 7 kg, 1.81 ± .07 m).
   It is now the game's own 404 players: strength 70 ± 18, balance 73 ± 14, 48–140 kg, 1.55–2.15 m. In them strength goes
   with weight (.75), so the two shares overlap, and the weights reach far beyond real squads. With one thing changed at a
@@ -655,10 +657,12 @@ standing one already was. Each was run alone and then together. Points of own fa
   (K6, K7).
 
 **Contests** (`-only contests`, 16 seeds a cell; an observation, no expectation had been written). Side by side at 6 to
-24 km/h hardly anyone falls; run into from behind, 32/17 falls 33% and 78/78 7%; standing side-on with a defender running
-into him at 6, 12, 18 and 24 km/h, 78/78 falls 31, 81, 100, 100% (before 50, 88, 100, 100%). How far a shielder is driven
-back hardly depends on his ratings (245, 228 and 188 cm for 99, 78 and 32/17, who falls sooner). This goes with the open
-failure `test_the_stronger_player_wins_a_sustained_push`.
+24 km/h hardly anyone falls; run into from behind, 32/17 falls 33% and 78/78 7%. A shielder side-on, low and with an arm
+out, met by a defender starting at 6, 12, 18 and 24 km/h (about 9, 14, 19 and 25 as they meet): 78/78 falls 0, 94, 100,
+94% (before 6, 94, 100, 94%), 32/17 44% at the slowest. So good players hold up at a jog, and nearly every shielder goes
+down from about 14 km/h, whatever his ratings: whether that is too many is not known. How far he is driven back does not
+follow his ratings (226, 206 and 171 cm for 99, 78 and 32/17, who falls sooner). This goes with the open failure
+`test_the_stronger_player_wins_a_sustained_push`.
 
 **Overlap in contests** is above the guideline, before and after alike: arms 5–7 cm in for up to 2 s, trunks 4–7 cm for .2 to
 .55 s. It follows from `LIMB_STIFFNESS` (2,000 N/m: 100 N presses 5 cm) and `FLESH` (each chest gives 3.5 cm). Not changed

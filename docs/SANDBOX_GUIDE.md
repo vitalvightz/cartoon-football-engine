@@ -68,7 +68,7 @@ Presets are editable starting points. Pass `--config file.json` (or `--config -`
 - **Archetypes:** applied first when set via `--set players.a.archetype=Powerhouse`, as pure immutable copies (no drift on repeated apply).
 - **Custom measurements:** `--measure path/to/file.py:func` where `func(rows, telemetry, cfg) -> dict` reads raw 240 Hz engine frames.
 - **Time series:** pass `--series` on `run` to include per-frame arrays.
-- **Editing a scene:** a `scenes.py` preset keeps its own players, limits and poses; only what you change is changed.
+- **Editing a scene:** a `scenes.py` preset keeps its own players, limits and poses; only what you change is changed. A tackle or jump is the exception: after any edit it is planned afresh for the players as they now stand.
 - **Contests:** `eng_barge`, `eng_shield`, `eng_jostle` (equal players: change one rating) and `eng_shoulder_race`.
 - **Who falls is one moment's luck in one run.** To judge ratings or bodies use `tools/checks/collisions.py`, which runs many stride positions.
 - **Force unified builder:** pass `--free` to build a `scenes.py` preset from parts instead of invoking its original Python script.
