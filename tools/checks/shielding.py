@@ -1,9 +1,10 @@
 """Whether strength holds ground: one player shielding side-on met by another, and two pushing face to face.
 
-    python3 tools/checks/shielding.py [ROOT] [-n SEEDS] [-v SPEEDS]
+    python3 tools/checks/shielding.py [ROOT] [-n SEEDS] [-v SPEEDS] [-set]
 
 ROOT: the checkout to measure (default: this one), so that a change can be held against the code before it with the same
 starts. Only one strength is changed at a time (balance 78, 76 kg, 1.80 m). SPEEDS: how fast the other sets off, km/h.
+-set: he starts 1.6-2.2 m off, not .6-.9, so that the shielder has set himself before they meet.
 What to expect is in docs/TESTING_STANDARD.md, "Strength in shielding".
 """
 import argparse, math, os, random, sys
@@ -21,9 +22,9 @@ def ready(root):
 
 def shielded(job):
     """Whether each fell, and how far the shielder was driven back a second after they met, m. None: they missed."""
-    root, strengths, speed, seed = job; ready(root)
+    root, strengths, speed, far, seed = job; ready(root)
     import controls
-    r = random.Random(seed*7919); aside, gap = r.uniform(-.15, .15), .6+r.uniform(0, .3)
+    r = random.Random(seed*7919); aside, gap = r.uniform(-.15, .15), (1.6+r.uniform(0, .6) if far else .6+r.uniform(0, .3))
     def player(strength, x, y, toward, v):
         go = math.radians(toward)
         return {'x': x, 'y': y, 'speed_kmh': v, 'facing_deg': toward, 'move_deg': toward, 'height_cm': 180, 'weight_kg': 76, 'running_style': 'textbook', 'pure_style': True,
@@ -31,7 +32,7 @@ def shielded(job):
     one, two = player(strengths[0], 30, 30, 90, 0), player(strengths[1], 30+gap, 30+aside, 180, speed)
     one.update(target_x=30, target_y=30, stance='side_on_shield', arm_action='bar_nearest')
     keys = 'ab' if seed % 2 else 'ba'       # (where in its stride a player starts goes by its name)
-    rows, _, _ = controls.simulate_config(controls.resolve_config({'extends': 'headon_both6', 'use_preset_script': False, 'duration_s': 1.6, 'players': dict(zip(keys, (one, two)))}))
+    rows, _, _ = controls.simulate_config(controls.resolve_config({'extends': 'headon_both6', 'use_preset_script': False, 'duration_s': 2.8 if far else 1.6, 'players': dict(zip(keys, (one, two)))}))
     met = next((i for i, row in enumerate(rows) if any(row[1][k].sway is not None for k in 'ab')), None)
     if met is None: return None
     back = rows[met][1][keys[0]].position[0]-rows[min(len(rows)-1, met+240)][1][keys[0]].position[0]
@@ -52,19 +53,19 @@ def spread(values): return stdev(values)/len(values)**.5
 
 def main():
     parser = argparse.ArgumentParser(); parser.add_argument('root', nargs='?', default=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-    parser.add_argument('-n', type=int, default=64); parser.add_argument('-v', default='2,5,9'); args = parser.parse_args(); root = os.path.abspath(args.root)
+    parser.add_argument('-n', type=int, default=64); parser.add_argument('-v', default='2,5,9'); parser.add_argument('-set', action='store_true'); args = parser.parse_args(); root = os.path.abspath(args.root)
     speeds = [float(v) for v in args.v.split(',')]
-    jobs = [(root, pair, v, s) for v in speeds for pair in PAIRS for s in range(args.n)]; more = [(root, p, n, near) for p in PUSHES.values() for n in range(24) for near in (True, False)]
+    jobs = [(root, pair, v, args.set, s) for v in speeds for pair in PAIRS for s in range(args.n)]; more = [(root, p, n, near) for p in ({} if args.set else PUSHES).values() for n in range(24) for near in (True, False)]
     with ProcessPoolExecutor(min(4, os.cpu_count())) as pool:
         met = dict(zip(jobs, pool.map(shielded, jobs, chunksize=8))); gains = dict(zip(more, pool.map(pushed, more, chunksize=8)))
     even = (78, 78); print('driven back a second after they meet, cm; "against": the same starts, 78 v 78; "less": in how many of them he gave less ground')
     for v in speeds:
         for pair in PAIRS:
-            runs = [(met[root, pair, v, s], met[root, even, v, s]) for s in range(args.n)]; runs = [(a, b) for a, b in runs if a and b]
+            runs = [(met[root, pair, v, args.set, s], met[root, even, v, args.set, s]) for s in range(args.n)]; runs = [(a, b) for a, b in runs if a and b]
             more = [100*(a[1]-b[1]) for a, b in runs]
             print('%4.0f km/h  shielder %2d other %2d  %4.0f cm  against %+4.0f +- %2.0f  less %3.0f%%  fall %3.0f%% %3.0f%%' % (v, *pair, 100*mean(a[1] for a, _ in runs), mean(more), spread(more),
                   100*mean(m < 0 for m in more), *(100*mean(a[0][i] for a, _ in runs) for i in (0, 1))))
-    for name, pair in PUSHES.items():
+    for name, pair in ({} if args.set else PUSHES).items():
         won = [gains[root, pair, n, near] for n in range(24) for near in (True, False)]
         print('face to face %-10s first gains %+3.0f +- %1.0f cm, wins %2d of %d' % (name, 100*mean(won), 100*spread(won), sum(w > 0 for w in won), len(won)))
 
