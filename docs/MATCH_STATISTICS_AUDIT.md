@@ -77,7 +77,7 @@ In a paired replay of seed 107008 (Elmore–Land of Ooo), the foul and accepted 
 
 Two independent pre-PR/PR pairs (107000 and 107001) preserved pass and shot contact traces, final ball, scores, xG, possession proxy, tactical data, disciplinary and restart ledgers, and legacy ratings. PR #107 corrected 29 of 502 and 37 of 507 physical pass completion labels in those pairs, and changed one mishit label to over and one to wide.
 
-Separate native ball traces in both directions produced a wide exit, an over exit and an own-net goal (two of each). Each exit left the score at 0–0 and awarded a goal kick. Each legal own-net crossing credited one own goal and awarded a kickoff to the side conceding. Targeted tests also exercised first-contact shot blocks, keeper saves, an interrupted cross retaining its attempt, same-name canonical pass-to-shot linkage, restart exclusions in xT, and bounded first-touch offside.
+Separate native ball traces in both directions produced a wide exit, an over exit and an own-net goal (two of each). Each wide or over exit left the score at 0–0 and awarded a goal kick. Each legal own-net crossing credited one own goal and awarded a kickoff to the side conceding. Targeted tests also exercised first-contact shot blocks, keeper saves, an interrupted cross retaining its attempt, same-name canonical pass-to-shot linkage, restart exclusions in xT, and bounded first-touch offside.
 
 ### Results from 100 additional matches
 
@@ -121,3 +121,7 @@ The full-match report records an attack-start share and coarse minute increments
 
 
 Internal chance attempts and completions cover selected progression decisions. Their ledger is incomplete when a foul interrupts the action. Defensive contest zones reconcile in aggregate with the opposition’s attack zones, but the report does not identify every contest actor in an independent event row. Deliberate or unseen fouls, dives, and aggregate misconduct have model counters and partial incident evidence. They lack a complete independent ledger for player-level error rates. The match does not emit a continuous loose-ball duel feed or a comprehensive per-player recovery or possession-loss count. Keeper-specific separation of shot goals and own goals across multiple keepers also needs a complete goal-attribution history.
+
+### Own-net reporting follow-up
+
+A shot that ends in the shooting side’s net is reported as an own goal when the last touch was by that side, otherwise as a goal against. The report removes the former mishit and missed-chance counts; the shot attempt and xG remain. The existing internal counters and legacy rating/form are deliberately unchanged. Seven targeted shot tests passed, including controlled cases for either last-touch team.
