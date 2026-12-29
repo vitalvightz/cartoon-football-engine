@@ -502,6 +502,7 @@ Asked by the user on 28 December 2026. The referee and the pitch **enforce** a r
 |---|---|---|
 | Offside | Yes, when the ball is played | Yes, as well as he can see it: who is past the line, how sure he can be, and that he may not touch it if he was. But he believes it at throw-ins and goal kicks too |
 | Whose restart it is | Yes | Yes |
+| Keeper may not handle a mate's pass or throw-in | Yes, by not letting him, so there is never an offence | No. Nor does he picture that the ball is safe in his hands |
 | Fouls, cards, advantage, walls | No: there are none on the practice pitch | No |
 | Score and time left | No | No |
 
@@ -513,10 +514,15 @@ The main game has some of it as chances to roll: `discipline.temptation` counts 
 |---|---|---|---|
 | Offside: when to play it, when to run | How sure can I be that he is onside? | 8.1, 8.3, 3.4 | 4: done, see below |
 | No offside from a throw-in, goal kick or corner | It isn't true now, so I can stand further up | 5.1, 5.2, 5.3 | 7 |
+| Goalkeeper handling and back-passes | In my hands it is safe. May I pick this up: who played it, and did he mean it for me? | 4.1, with 8.1, 8.2 for the passer and 8.4 for the man closing down | 7 |
 | Free kicks and walls | From here they can score, and we may stand no nearer than 9.15 m: what do our bodies cover? | 5.4 | 7 |
 | Fouls and cards | What a foul costs me, what a second yellow costs us: part of the price of a tackle | 8.1, 8.4, with 10.4 | 8, after the practice pitch has fouls |
 | Advantage | It isn't over until the whistle. He plays on now until a restart is shown, so mostly there already | 8.6 | 8, with fouls |
 | Score and time left | What a goal, either way, is still worth | 1.5 for the manager, 8.1 for the player | 8 |
+
+**The referee is not in this table**, for he is not a player. What he sees and decides comes in Phase 8 of the [master roadmap](MASTER_ROADMAP.md#phase-8--human-behaviour-and-match-realism), once physical fouls are reliable evidence. What a player fears a referee will see is his own guess (10.4), never the chance the referee really uses.
+
+The checks for goalkeeper handling, cards and the referee are written down, not run: "Knowing the rules" in `TESTING_STANDARD.md`.
 
 **Mistakes** come from what he saw, how well he expects, concentration and judgement, which already differ from man to man. No "knows the rules" rating: professionals know them, and get it wrong because they misjudge. Whether experience needs its own effect is for 10.1, step 8.
 
