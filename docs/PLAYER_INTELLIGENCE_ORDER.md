@@ -622,6 +622,42 @@ Asked by the user on 29 December 2026. **No one wrong belief found, so his choos
 
 **Found on the way: how he meets a pass (7.1, 8.5).** Suspected since step 2. In 3,181 real passes and ours, measured the same way: when a mate has less than .4 s to spare, real ones come off .83 of the time, ours .62. He ran to the first spot he could just reach, so any delay made him miss and the ball rolled past. Real men leave themselves about .35 s. Now he runs to where he is surest to have it, in good time and before any of them, by his own picture and doubt (`chase` in `think.cpp`, no new number). Close passes come off .68; passes in all as often as before (K1 to K5 in `TESTING_STANDARD.md`).
 
+## Winning it back high up (step 5: 2.7)
+
+Asked by the user on 29 December 2026. **Two wrong beliefs found and mended. Our side stands closer to the ball and wins it back more often (.28, before .19, real .44). What is left lies mostly in how a ball is won on our pitch.** Numbers: L1 to L8 in `TESTING_STANDARD.md`, third run.
+
+**What we saw before any change**, in a first look that also counts balls their keeper gets (989 real losses in the other half beside 308 of ours; L3 leaves those out): ours again within 5 s .40 and .17. Mates within 10 m of the ball 2.0 and 1.2. Once the ball has been up there for 6 s a real back four stands 13 m behind it, ours 28.
+
+**Two beliefs that were wrong:**
+
+- *Being near the ball brings nothing.* He knew that a lost ball costs less with mates behind it, not that a ball lost with mates beside it is often won straight back: .27 of 1,627 real ones with nobody close, .59 with several. So nobody saw a reason to come up. The one with the ball didn't see either that losing it far from everybody is worse. Now each man who can be there within 2.5 s counts (`left_to_them` in `worth.cpp`). Nobody is told to press or to come close.
+- *His place with the ball.* It was the average over every moment, men still running up included. Taken while the ball hardly moves, as was done for the place without it, it is 3 to 6 m further up in the other half.
+
+**Why the first version took the ball up less** (asked by the user, 29 December, 12:51). It was the passer's judgement, not where his mates stood: with the new belief only for men without the ball he went up as before. He **overvalued near support**. A moment's worth adds up all the balls he could play from it, and each of them, even one sure to be lost, was credited with what it is worth to win it back. A ball sideways or back from deep looked twice as good as before, one 15 to 30 m up nearly so (5.7, before 3.0), and a high one no better than before (2.1 and 2.2); what came of 1,875 real ones doesn't bear that out. Now only the ball he has counts as one to win back. His judgement then fits those real balls better than with the fault, and better than before this work in two of the three parts of the pitch, the same in the third.
+
+**What came of it, before and now:** mates within 15 m 1.0 and 1.3 (real 2.1), the back four 28 and 24 m behind the ball (12.8), 7 s after winning it deep the ball 21 and 20 m up (17.5). Given a real passer's place he picks the same mate .38 of the time (before .34).
+
+**What the fault had made look good.** The first version seemed to mend the hurry in midfield as well (first ball forward .59, before .79). Most of that was the fault: now .75. So "why he goes forward too much in midfield" stands as it was. Mates came closer with it too (1.5).
+
+**The price:** 5% more running, all of it from the new place, and about 3 more goals a side. The place is what real sides do. Likely they run to it too soon each time the ball changes sides, which is the doubt that is still missing (2.8). Forward balls of 15 to 30 m are still valued a little too low (J1).
+
+**Left open on purpose, and where each belongs** (user, 29 December: note them, don't tune them away):
+
+| Difference | Now | Real | Looked at again with |
+|---|---|---|---|
+| Running, km | 17.1 | 13.4 | 2.8, doubt right after the ball changes sides (step 5); then tiredness (10.3, step 8) |
+| Goals, a side in 90 minutes | 11 | 1 to 1.5 | defending as a whole team (2.6, 2.7, step 5); then the keeper (4.1, step 7) |
+| From midfield, first ball over 5 m up; high | .75; .34 | .43; .11 | 2.3 and 2.5 (step 5), once our sides stop attacks through midfield |
+
+**Why it still isn't won back as often as in real matches.** In .56 of real losses up there nobody clearly has the ball for a while, and .52 of those are won back; on our pitch that is .10. An opponent who cuts a pass out nearly always has it under control at once. On a copy of the pitch where fewer cut-out balls stick, the brain before won back .24 (.20 on the pitch as it is) and the one now .30 (.24). So standing closer does pay, and pays more once balls come loose: **an unfinished mechanism of the pitch, not a wrong belief.** Also: .40 of our losses end with their keeper, saved shots and caught crosses, real .10; and the man who won it finds a mate with his next ball .74 of the time, real .51.
+
+**Tried and left out:**
+
+- The new place alone: men stayed 5 to 6 m short of it, for nothing told them that being there was worth it.
+- Counting a ball won back as worth as much as having had it all along: it comes back some 15 m further down and is soon lost again, so .4 of that. Counting it in full, men kept the ball for 4 s.
+- Counting on winning it back for every ball he could imagine, or for every pass but not for the spots on the ground: near support overvalued, 12 m up after 7 s in both.
+- Making cut-out balls come loose with a made-up share: only to test the cause. How often a ball sticks should come from its speed, height and how he meets it, set beside real ones.
+
 ## Knowing the rules
 
 Asked by the user on 28 December 2026. The referee and the pitch **enforce** a rule. A player **understands** it when it changes what he thinks something is worth. So this is no module and no new piece of the map: each rule goes into the piece whose judgement it changes.

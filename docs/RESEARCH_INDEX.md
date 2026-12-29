@@ -1,6 +1,8 @@
 # Research and benchmark index
 
-Lookup only, not a second testing standard. Start here to reuse existing work, then read the relevant section of [TESTING_STANDARD.md](TESTING_STANDARD.md), which remains binding for test classification, ratings, conditions, tolerances and results. The [master roadmap](MASTER_ROADMAP.md) governs development order. This inventory was checked against Mainn at `d9e80c9` (2026-12-26); no papers were independently re-read and no benchmarks were rerun for this index.
+**Lookup, not a second testing standard.** Find your topic in the [research and checks table](#find-the-existing-research-and-executable-checks), then follow its owning evidence document. Check [conflicting targets](#duplicated-evidence-and-conflicting-or-incomparable-targets) before reuse. [TESTING_STANDARD.md](TESTING_STANDARD.md) owns acceptance criteria; [MASTER_ROADMAP.md](MASTER_ROADMAP.md) owns status and order.
+
+Inventory checked against Mainn at `d9e80c9` (2026-12-26); no papers re-read or benchmarks rerun for the index.
 
 ## Evidence status
 
@@ -59,6 +61,6 @@ These are reconciliation notes, not new targets or permission to change anything
 
 ## Run and maintain
 
-- For a change, pick the standard's relevant benchmark or regression test first. Follow its evidence/conditions/ratings/expectation/tolerance rules before a new research run. Record source access, measurement definition, population and uncertainty in the owning document.
+- Pick the relevant existing check and follow the [benchmark method](TESTING_STANDARD.md#benchmark-method). Record source access, measurement definition, population and uncertainty in the owning evidence document.
 - [Engine CI](../.github/workflows/test.yml) and [validation tooling](../tools/checks/README.md) own targeted test reports, baseline comparisons and bounded smoke/detailed runs. [Detailed benchmark](../benchmarks/benchmark_detailed.py) is a diagnostic, not a representative match. Historical Batch 2B/3A/3B and 4B scripts and [results](../benchmarks/results/) are useful for comparable regressions, not current calibrated baselines by default. Never run the obsolete `tools/batch4b/bench30.py`; a historical 30-match script/result is not the current default.
 - Before searching for a new study, check the owning doc and its DOI/source entries; reuse the source rather than recording it twice. Add findings and results to that doc, update this index only when a lookup or caveat materially changes. Do not copy rating tables or tolerances here. Keep unverified, superseded or incompatible values labelled; never resolve a conflict by changing a rating or relaxing a threshold.
