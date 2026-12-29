@@ -448,7 +448,7 @@ So about four fifths of what is missing is where the ball is, one fifth where th
 
 **Mended:** men near him come along when he goes another way than he was heading, about .5 of that way from 1 m off, .3 from 5, .1 from 14 (`COMES_ALONG`, 16,000 real moments, fitted to four matches, as good on the three kept aside). Nothing tells him to go forward. He turns back in .05 of real passers' spots now, .13 before, and picks the real passer's mate as often as before.
 
-**Tried and left out:** the other wrong belief, that beating men far from goal is worth almost nothing (above). Real sides reach the box from 45 to 90 m out .15 of the time with all ten in the way and .40 with two to four beaten (196 moments); from 80 m he says .0062 and .0064. With it mended, the ball gets as far in 7 s from those 286 moments as real sides take it. But it changes how every man on the pitch values every moment: he picks the real passer's mate no more often, goals double (12.4 a side in 90 minutes, 6.2 without it, real 2.1), and men run 17.4 km. It belongs with attacking through midfield and the defending against it, in the rest of step 5.
+**Tried and left out:** the other wrong belief, that beating men far from goal is worth almost nothing (above). Real sides reach the box from 45 to 90 m out .15 of the time with all ten in the way and .40 with two to four beaten (196 moments); from 80 m he says .0062 and .0064. With it mended, the ball gets as far in 7 s from those 286 moments as real sides take it. But it changes how every man on the pitch values every moment: he picks the real passer's mate no more often, goals double (12.4 a side in 90 minutes, 6.2 without it, real 2.1), and men run 17.4 km. It belongs with attacking through midfield and the defending against it, in the rest of step 5. (Mended in another way since: "Moving the ball up through midfield".)
 
 **What is left:** the ball goes 1.4 m up in 3 s, real 7.2. **In our own matches too few men are still behind it when it is lost deep: 3.1, 3.0 before, real 6.0** (measured for #95; the later figure, 3.3, is in "What remains of step 4"). So the ball explains the gap in the same moments as real men, but going a little further forward doesn't close it. Men goal side stay 3.1, real 5.5: attacks still come too fast through midfield. A man who runs back for a loose ball was seen to glide on for 3 s before he turned. Men run 12% more than before.
 
@@ -500,7 +500,7 @@ It was only a sense of duty: a man with more of it kept his place a little bette
 
 **The pieces planned for step 4 are built, but it isn't solved.** These still fail and stay open on purpose: goal side (D2 to D4), men behind the ball when it is lost deep (F3), the tackling gap (D13).
 
-**First two tasks of step 5, approved by the user on 29 December:** getting back together after losing it (2.7 with 2.2), and the first seconds after the ball changes sides (2.7, 2.8), below. The third, moving the ball up through midfield (2.4), is approved the same day.
+**First two tasks of step 5, approved by the user on 29 December:** getting back together after losing it (2.7 with 2.2), and the first seconds after the ball changes sides (2.7, 2.8), below. The third, moving the ball up through midfield (2.4), approved the same day, comes after those.
 
 ## Getting back together after losing it (step 5, first task: 2.7 with 2.2)
 
@@ -566,7 +566,33 @@ A real side sends the ball up and then follows it. Ours run up and the ball stay
 
 Near our own goal we win it back about as often as real sides, .44 and .48. The nearest man is as close as a real one everywhere. The second and third aren't there, because we attack with too few men around the ball. That isn't a belief about pressing.
 
-**What waits for what.** The doubt about a ball just won or lost is right and should come back once the ball goes up through midfield (2.4, with 2.5 and the belief about beating men far from goal, left out in "Going forward after winning it deep"). The tackling gap (D13) stays with step 8.
+**What waits for what.** The doubt about a ball just won came back with the next part. The doubt about one just lost still waits: by itself it let both sides in more easily. The tackling gap (D13) stays with step 8.
+
+## Moving the ball up through midfield (step 5, third task: 2.4)
+
+**What we saw.** From 286 real moments in which a side had just won it deep, real sides had the ball 17.5 m up after 7 s, ours 8. Real first balls go over 5 m forward .56 of the time, ours .26, though mates were free.
+
+**What he got wrong.** In real passers' shoes he knows well how likely each ball is to come off, and what losing it costs. What it *brings* he had wrong: a ball 15 to 30 m up is worth twice as much as one sideways in real matches, and the same to him. He counted every opponent who could still get back in time as in his way, so beating men far from goal hardly mattered.
+
+**What is true.** 6,184 real moments over 35 m from goal: men with 1.5 s or more to spare tell best whether a side gets to the box within 30 s. A man who only just gets back holds it up little. Each one fewer makes it about a tenth likelier.
+
+**Mended, two beliefs:**
+
+- far from goal he counts those men (`IN_GOOD_TIME`, `EACH_MAN` in `worth.cpp`). Near goal nothing changes;
+- a ball just won may go back, so for the first seconds a man's place for that counts too, by its chance (`BACK_AGAIN`, `SURE_BY` in `think.cpp`). This is the doubt left out in the part before. Without the first mend it held the ball back; with it, it stops everybody running up at once.
+
+Nobody is told to play forward, run or stay.
+
+**What came of it** (checks J1 to J8 in `TESTING_STANDARD.md`): the ball is 18 m up after 7 s. First balls go forward .37 of the time and back .16 (real .15). More men are goal side, 3.4 (before 3.1, real 5.5), and 2 s after losing it deep 2.7 men are behind the ball (before 2.0), with no change to defending itself. Shots, goals and offsides are the same within chance.
+
+**What the version left out of #95 did wrong.** It raised the worth for every man beaten, near goal and far, and by his old count. Goals doubled. This one counts who is really beaten, and leaves the worth near goal alone.
+
+**What is left:**
+
+- The back four still go up 3.6 m in the first 3 s (before 4.2, real 1.4).
+- In the middle third he now goes forward too soon: his balls go 5.8 m up (real 1.7) and he keeps it 1.0 s (real 1.7). Patience with it is 2.3 and 2.5. Not looked into.
+- Running 15.6 km (before 14.6, real 13.4). Not eagerness: put among real men, ours run no more than before. The ball goes up and down more.
+- Goal side (D2 to D4) and F3 stay open. Both moved the right way.
 
 ## Knowing the rules
 

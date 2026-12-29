@@ -1020,6 +1020,47 @@ Written on 29 December 2026, before the brain was changed. The count that came f
 
 Running, a side in 90 minutes: 14.9 km before, 13.3 with W and L, 15.1 with L alone (real 13.4). Neither is in the brain. H3 and H7 weren't run: H6 had already decided. No rule for chance was written down for H3 and H5 beforehand; H5 was read as two standard errors. Write one first when they are used again.
 
+### Moving the ball up through midfield (practice pitch, step 5, third task: 2.4)
+
+Written on 29 December 2026, after trying versions on other seeds (1700001+, sets 10 and 11) and before the run that counts (seeds 2600001+, sets 30 to 33). Two beliefs changed, both about what is true of real football, neither fitted to these rows:
+
+- **Who still counts as in the way far from goal.** He counted everybody who could still get back in time, so beating men brought next to nothing. In 6,184 real moments over 35 m from goal, counting only men with 1.5 s or more to spare tells best whether the box is reached within 30 s.
+- **A ball just won may go back** (W above, the numbers unchanged).
+
+Every outfielder 75, 4-3-3 both, before and now on the same seeds. "Chance" is two standard errors of the difference between before and now.
+
+| id | Kind | What | Real | Asked |
+|---|---|---|---|---|
+| J1 | benchmark | What having it is worth to him once a ball has come off, 15 to 30 m up against sideways (872 real passes) | 2.0 times | 1.4 times or more |
+| J2 | benchmark | From 286 real wins 15 to 45 m from their goal: ball up after 7 s while still ours, m | 17.5 | 12 to 23 |
+| J3 | benchmark | The first ball he plays from there: over 5 m up; over 5 m back | .56; .15 | .35 to .75; .25 or less |
+| J4 | benchmark | H1, H2: back four up in 3 s, m; way to its place made up in the first 3 s after winning it | 1.4; .22 | .4 to 2.8; .15 to .35 |
+| J5 | software | Whole matches: shots; offsides; goals, a side in 90 minutes | ; 1.7; | shots no fewer than chance allows; offsides 5 or fewer; goals no more than chance allows (they doubled in the version left out of #95) |
+| J6 | software | Whole matches, defending: men goal side; men behind it when lost deep; won back or stopped within 3 s of losing it deep | 5.5; 6.0; | none worse than chance allows |
+| J7 | software | Running, km in 90 minutes | 13.4 | no more than a tenth over before (17.4 in the version left out of #95) |
+| J8 | software | Picks the real passer's mate; all practice tests; the cost | | as often as before; pass; 110% of the tenth version or less |
+
+**Results, 29 December 2026** (128 matches, 2600001 to 2600128, before and now on the same ones).
+
+| id | Real | Before | Now | |
+|---|---|---|---|---|
+| J1 a ball 15 to 30 m up against sideways, once the mate has it | 2.0 times | 1.1 | 1.5 | passes |
+| J2 ball up 7 s after winning it deep, m (sets 30 and 31; 32 and 33) | 17.5 | 7.8; 9.1 (± 1.1) | 17.8; 18.9 (± 1.1) | passes |
+| J3 first ball over 5 m up; over 5 m back | .56; .15 | .26; .31 | .37; .16 | passes |
+| J4 back four up in 3 s, m; way to its place made up in 3 s | 1.4; .22 | 4.2; .46 | **3.6; .36** | **misses both** (2.8; .35) |
+| J5 shots; offsides; goals | ; 1.7; | 38.0; 3.7; 9.8 | 40.1; 3.7; 11.4 | passes: shots +2.1 (chance 7.1), goals +1.6 (chance 3.8) |
+| J6 men goal side | 5.5 | 3.07 | **3.42** (chance .19) | better |
+| J6 men behind it when lost deep; then 2 s on | 6.0; | 3.59; 2.01 | 3.95 (chance .44); **2.74** (chance .48) | no worse; better |
+| J6 theirs no longer 3 s after losing it deep | | .21 | .31 (chance .10) | no worse |
+| J7 running, km | 13.4 | 14.6 | 15.6, 7% more | passes |
+| J8 picks the real passer's mate first; in his first three (2,737 passes) | | .360; .726 | .344; .721 | as often, within chance (.026; .024) |
+| J8 cost | | 99.9% of `4859ec6` | 107.9% | passes |
+| J8 practice tests | | all pass | one fails, below | **open** |
+
+**The test that fails, by 1.5 mm:** `test_only_what_was_changed_changes_at_that_moment`. A tenth of a second after one man is given the ball by hand, nobody else may be over 6 cm from where he would have been; one man is 6.15 cm off. It plays one match. Over 160 matches the brain before breaks the same limit in .069 of them and this one in .050, at most 6.9 cm in both: a man who changes his mind and pushes off the other way gets that far. The fault it guards against, others losing their speed when something is changed, would put the worst man 24 cm off at least (61 usually). A limit of 8 cm would catch that in all 160 and never fail for a change of mind. Not changed: it needs the user's yes.
+
+**Told, not asked.** Put in the place of real men on the ball (1,122 spells), the balls ours play from their own third now go 3.4 m forward (before .3, real 3.0). In the middle third they go 5.8 m (before .3, real 1.7) and he keeps it 1.0 s (real 1.7): there he now goes forward too soon.
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.

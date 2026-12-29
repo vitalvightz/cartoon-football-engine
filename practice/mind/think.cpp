@@ -3,6 +3,7 @@
 #include "sight.hpp"
 #include "worth.hpp"
 #include <algorithm>
+#include <optional>
 #include <functional>
 
 namespace mind {
@@ -14,6 +15,7 @@ constexpr float REACHES = 3.5f;              // m: how wrong the passer can be a
 // Goals an attack is worth on average, .011 a moment on the ball in seven real matches. A man's place is kept for the attacks still to come, and those are
 // ordinary ones: how dangerous it is now is already in what he imagines, so it must not make leaving his place dearer.
 constexpr float ORDINARY_ATTACK = .011f;
+constexpr float BACK_AGAIN = .21f, SURE_BY = 7;     // share; s: how much likelier than usual a side that has just won it is to lose it again, and how long that takes to wear off: 6 s later .63 still have it, .79 once they have had it 12 s (14 real halves)
 constexpr float URGENT = 3;                 // s for the pull to act to grow by e (estimate)
 constexpr float SHIFTS = .28f, AT_MOST = .3f;     // m/s^2 and a share of the way: how far everyone without the ball moves towards where it is going, on top of carrying on. The same at 5 m and 40, on the ground and in the air: fitted on 16,000 men in four real matches; over 12,000 in the three kept aside he then has them .2 m too near on average, not .9 too far off
 constexpr float GEARS[4] = {.17f, .35f, .6f, 1};      // a walk, a jog, a run, a sprint: 5, 12, 20 and 33 km/h for a middling man, the middle of each band football is measured in
@@ -204,18 +206,18 @@ static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, P
 // Where the shape says he belongs. He goes by the ball and the pitch alone: if his mates are late, being beside them is being late too, and each would take the others for proof
 // that all is well. Real men do so: over 2 and 4 s they make for where the ball puts them, and where their mates are adds nothing, in each of seven matches (practice/RESULTS.md, tenth version).
 // With the ball too: over 4 s they make up .28 of the way across to where the ball puts them and -.12 of the way to their place beside their mates, up the pitch .18 and .07.
-static void belongs(Mind& m, const Self& s, const TeamPlan& team, const Now& n, float now) {
-    bool ours = m.side_on_ball > 0; const Shape& shape = ours ? team.with : team.without; const GamePlan& g = team.plan;
+static Point belongs(const Mind& m, const Self& s, const TeamPlan& team, const Now& n, bool ours) {
+    const Shape& shape = ours ? team.with : team.without; const GamePlan& g = team.plan;
     // Where the middle of a real side settles, for where the ball is. Without it: .60 m up for each metre of the ball's, taken while the ball hardly moves (real.settles):
     // the average over every moment is of men still running back, and believing that made them late. With it: .46. Across: .23 or .32 m. Seven Bundesliga matches (practice/real.py); the manager's dials move it.
     // He goes by where the ball is about to be: a real side keeps its distance from a moving ball without trailing behind it, so its men must see it coming.
     float bx = m.sees.ball_x, by = m.sees.ball_y; const float on = carries(SOON);
     if (m.holder != NOBODY && !m.sees.restart) bx += n.vx[m.holder]*on, by += n.vy[m.holder]*on;
     else if (m.holder == NOBODY) { Point b = ball_ahead(m.sees, std::min({SOON, n.t_me, n.t_mates, n.t_them}), s.rated.anticipation); bx = b.x; by = b.y; }
-    if (s.me == 0) { Point k = keeps_goal(bx, by, ours); m.place_x = k.x; m.place_y = k.y; return; }
+    if (s.me == 0) return keeps_goal(bx, by, ours);
     float middle = ours ? .46f*bx+33.5f+9*(g.risk-.5f) : .6f*bx+8+12*(g.height-.5f);
     const float across = MIDDLE+(by-MIDDLE)*(ours ? .23f : .32f);
-    m.place_x = clamp(middle+shape.dx[s.me], 2, 103); m.place_y = clamp(across+shape.dy[s.me], 1, 67);
+    return {clamp(middle+shape.dx[s.me], 2, 103), clamp(across+shape.dy[s.me], 1, 67)};
 }
 
 // How well the team's places are looked after if he is at (x, y). A place is anyone's to fill: what counts is how far away the nearest
@@ -226,23 +228,28 @@ static void belongs(Mind& m, const Self& s, const TeamPlan& team, const Now& n, 
 constexpr float MINDS = 3, THREAT = .03f, BEHIND = 6;      // m he can be off a man and still be looking after him; what a man 30 m from our goal is a danger of; m
 struct Places {
     float x[ALL], y[ALL], near[ALL], counts[ALL]; int n = SIDE;       // near: square of how far the closest team-mate will be. From SIDE on: their men, from 2 m goal side of them
-    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now) {
-        const Shape& shape = m.side_on_ball > 0 ? team.with : team.without; float sum = 0; const float on = carries(1), ball = far(m.sees.ball_x, m.sees.ball_y, 0, MIDDLE), men = W.men*(.25f+s.rated.marking);
+    float mine_x, mine_y, kept;        // his own, and what is left open with him in it
+    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine) : mine_x(mine.x), mine_y(mine.y) {
+        const Shape& shape = ours ? team.with : team.without; float sum = 0; const float on = carries(1), ball = far(m.sees.ball_x, m.sees.ball_y, 0, MIDDLE), men = W.men*(.25f+s.rated.marking);
         auto looked_after = [&](int p) { near[p] = 1e6f; for (int j = 1; j < SIDE; j++) if (j != s.me && m.sees.playing[j]) { float dx = now.x[j]+now.vx[j]*on-x[p], dy = now.y[j]+now.vy[j]*on-y[p]; near[p] = std::min(near[p], dx*dx+dy*dy); } };
         for (int p = 1; p < SIDE; p++) {
-            x[p] = clamp(m.place_x+shape.dx[p]-shape.dx[s.me], 2, 103); y[p] = clamp(m.place_y+shape.dy[p]-shape.dy[s.me], 1, 67); looked_after(p);
-            counts[p] = m.side_on_ball > 0 ? 1 : danger(LONG-x[p], WIDE-y[p]); sum += counts[p]*.1f;     // without the ball the places in front of goal count most
+            x[p] = clamp(mine.x+shape.dx[p]-shape.dx[s.me], 2, 103); y[p] = clamp(mine.y+shape.dy[p]-shape.dy[s.me], 1, 67); looked_after(p);
+            counts[p] = ours ? 1 : danger(LONG-x[p], WIDE-y[p]); sum += counts[p]*.1f;     // without the ball the places in front of goal count most
         }
         for (int p = 1; p < SIDE; p++) counts[p] /= sum;
-        if (m.side_on_ball <= 0) for (int i = SIDE+1; i < ALL; i++) if (i != m.holder && m.sees.playing[i]) {
+        if (!ours) for (int i = SIDE+1; i < ALL; i++) if (i != m.holder && m.sees.playing[i]) {
             const int p = n++; x[p] = now.x[i]+now.vx[i]*on; y[p] = now.y[i]+now.vy[i]*on; const float d = far(x[p], y[p], 0, MIDDLE)+.1f, f = std::min(2.f, d)/d; x[p] -= x[p]*f; y[p] += (MIDDLE-y[p])*f; looked_after(p);
             counts[p] = men*danger(LONG-x[p], WIDE-y[p])/THREAT*likely(ball-d, BEHIND);       // further off than the ball it has to go back to him first
         }
+        kept = s.me ? left_open(mine.x, mine.y) : 0;
     }
     float left_open(float mx, float my) const {
         float open = 0;
         for (int p = 1; p < n; p++) { float dx = mx-x[p], dy = my-y[p], d = std::min(near[p], dx*dx+dy*dy), g = p < SIDE ? GUARDS : MINDS; open += counts[p]*(std::sqrt(1+d/(g*g))-1); }       // near enough is near enough; from further off it is empty for as long as it takes to run there
         return open;
+    }
+    float costs(bool keeper, float px, float py) const {               // being there and not in his own place
+        const float off = far(px, py, mine_x, mine_y); return keeper ? std::sqrt(1+off*off/30)-1 : (1-W.own)*(left_open(px, py)-kept)+W.own*(std::sqrt(1+off*off/(GUARDS*GUARDS))-1);
     }
 };
 
@@ -350,13 +357,16 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
     }
     Option o[48]; int k = 0, current = -1;
     float strict = g.strict*(.5f+r.teamwork)*(s.me ? 1.f : 2.5f), tired = (1.5f-r.work_rate)*(1+2*s.tired);
-    const Places places(m, s, team, n); const float best_kept = s.me ? (1-W.own)*places.left_open(m.place_x, m.place_y) : 0;
+    // A side that has just won it often loses it again (BACK_AGAIN). Until that has worn off, his place for if it goes back counts too, by that chance.
+    const float back = m.side_on_ball > 0 ? BACK_AGAIN*std::exp(-since*since/(SURE_BY*SURE_BY)) : 0;
+    const Places places(m, s, team, n, m.side_on_ball > 0, {m.place_x, m.place_y}); std::optional<Places> if_lost; if (back > .02f) if_lost.emplace(m, s, team, n, false, belongs(m, s, team, n, false));
+    auto costs = [&](float x, float y) { const float c = places.costs(!s.me, x, y); return if_lost ? c+back*(if_lost->costs(!s.me, x, y)-c) : c; };
     float held[2] = {0, 0};
     auto weigh = [&](Kind kind, float x, float y, float pace, float gain) {
         const Way way(s, x, y, pace); float open = 0, d = far(s.x, s.y, way.x[1], way.y[1]);        // what counts is where he gets to in that time, and the running he does in it
         // Holding the ball up gives everyone, him too, the time to fill the gap he left (worth.cpp, Delay): so far as he does that, his absence costs nothing.
         // In seven real matches the man nearest the ball is 9 m out of his usual place, and no cost of it can be seen (practice/RESULTS.md).
-        for (int h = 0; h < 2; h++) { float off = far(way.x[h], way.y[h], m.place_x, m.place_y); open += .5f*(1-held[h])*((s.me ? (1-W.own)*places.left_open(way.x[h], way.y[h])+W.own*(std::sqrt(1+off*off/(GUARDS*GUARDS))-1) : std::sqrt(1+off*off/30)-1)-best_kept); }
+        for (int h = 0; h < 2; h++) open += .5f*(1-held[h])*costs(way.x[h], way.y[h]);
         float v = std::min(s.legs.top*pace, std::sqrt(s.legs.accel*way.d)), dvx = way.ux*v-s.vx, dvy = way.uy*v-s.vy;       // what has to change about how he is moving
         Option q{kind, NOBODY, x, y, pace, 0, gain, W.leaving*ORDINARY_ATTACK*strict*open, W.running*tired*(d+W.turning*(dvx*dvx+dvy*dvy+(way.v[1] > 0 ? 0 : v*v)))};       // a metre costs a body much the same at any pace, starting and turning as much as many more (Osgnach et al. 2010, 10.1249/MSS.0b013e3181ae5cfd). A man who pulls up has to get going again: with no hurry he glides there
         q.worth = q.gain-q.price-q.effort; return q;
@@ -531,7 +541,7 @@ bool think(Mind& m, const Self& s, const TeamPlan& team, float now, Shout& shout
     race(m, s, n);
     if (holder == NOBODY && m.side_on_ball == 0) m.side_on_ball = std::min(n.first_me, n.first_mates) < n.first_them ? 1 : -1;
     p.ball_met = holder == NOBODY ? now+std::min({n.t_me, n.t_mates, n.t_them})-.3f : now;
-    belongs(m, s, team, n, now);
+    { const Point p = belongs(m, s, team, n, m.side_on_ball > 0); m.place_x = p.x; m.place_y = p.y; }
     if (notes) {
         *notes = Notes{}; notes->holder = holder; notes->ball_x = p.ball_x; notes->ball_y = p.ball_y; notes->look_x = m.look_x; notes->look_y = m.look_y;
         for (int i = 0; i < ALL; i++) notes->playing[i] = p.playing[i], notes->x[i] = n.x[i], notes->y[i] = n.y[i], notes->age[i] = i == s.me ? 0 : now-p.clear[i], notes->unsure[i] = std::sqrt(n.doubt[i]), notes->sight[i] = p.sight[i];

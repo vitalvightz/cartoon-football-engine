@@ -83,6 +83,10 @@ class SeesThePointOfDefending(unittest.TestCase):
     def test_somebody_free_to_pass_to_makes_pressure_less_dangerous(self):
         marked=iter(self.rest[1:]); alone=[(x,y) if n in (0,6) else (lambda q:(q[0]-1.,q[1]))(next(marked)) for n,(x,y) in enumerate(self.ours)]     # every mate has a man on him
         self.assertLess(self.worth(72,34)[1],lab.moment(alone,[*self.rest,(72,34)],6)[1])
+    def test_beating_three_men_is_worth_having_far_from_goal_too(self):
+        ours=[(5,34),*[(30,8+14*i) for i in range(4)],(45,34),(44,14),(44,54),(60,10),(62,34),(60,58)]
+        def beaten(n): return lab.moment(ours,[(100,34),*[(75,10+16*i) for i in range(4)],*[(38 if k < n else 58,8+10*k) for k in range(6)]],5)[0]      # 7 m past them, so they can just get back
+        self.assertGreater(beaten(3),beaten(0))
 
 class TurnsWithAManOnHim(unittest.TestCase):
     """docs/TESTING_STANDARD.md, F1: men near him come along when he turns. In real matches (353 runs from a man within 3 m) running back left him worse off than going on, .0012 of a goal beside .0026."""
