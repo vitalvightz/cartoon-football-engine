@@ -668,6 +668,121 @@ follow his ratings (226, 206 and 171 cm for 99, 78 and 32/17, who falls sooner).
 .55 s. Arms are dealt with [below](#arms-sinking-into-bodies). It follows from `LIMB_STIFFNESS` (2,000 N/m: 100 N presses 5 cm) and `FLESH` (each chest gives 3.5 cm). Not changed
 here: every contact in the engine rests on them.
 
+### Strength in shielding
+
+Limits written on 29 December 2026 before any change to the engine, after measuring it as it was (`33381b3`).
+Tool: `tools/checks/shielding.py` (64 starts a cell; only one strength changed at a time).
+
+**The fault.** Strength 50, 78 and 99 are driven back the same: 83, 86, 87 cm at a walk, 95, 91, 92 at 5 km/h. A 78 could
+push back with 9 m/s² and a 99 with 11, but from where their feet stand only 3.3 can come. The feet are set for the push
+a player is already giving, and that is no more than his feet allow, so his strength never gets in.
+
+**Evidence.** Pushing as hard as they can, people want about 70% of their height from front to back for their feet
+([Lee 2018](https://doi.org/10.3233/wor-172671), 23 young adults, abstract). Of 25 rugby forwards those lower and with a wider stance pushed harder
+(stance width r .54, pelvis height −.56 to −.59; [Green 2017](https://doi.org/10.1080/24748668.2017.1309094), abstract).
+Body and strength explain about a fifth of who wins a rugby collision [61]. No study was found of how far a footballer is
+driven back while shielding, so every number below is an **expectation**, not a benchmark.
+
+| # | What | Limit |
+|---|---|---|
+| S1 | shielder 99 against 78, same opponent, at 2 and 5 km/h | driven back at least 10% less, and by more than two standard errors |
+| S2 | shielder 50 against 78, same | at least 5% more, by more than two standard errors |
+| S3 | no guaranteed winner | in at least 10% of the same starts the 99 gives more ground than the 78 |
+| S4 | even players (78, 78) | driven back no further than before, and no less than 60% of it |
+| S5 | falls at 2, 5 and 9 km/h | no cell over 5 points up; the weaker still fall more |
+| S6 | face to face, 48 starts | 99 v 20 at least 10 cm (as the test asks), 99 v 75 more than two standard errors; 90 v 65 kg still ahead |
+| S7 | falls in running collisions, by rating (`collisions.py`) | within 5 points |
+| S8 | tests | none newly fails, no limit changed |
+| S9 | time a tick | at most 10% more |
+| S10 | the look, drawn from the side and the broadcast camera | a set, wide stance; no foot sliding, jumping or legs beyond their reach |
+
+**State, 29 December 2026: the wrong order is fixed and merged, approved by the user with the limits it leaves (below).**
+The causes, as found before the fix:
+
+The limits above were written for a shielder met .15 s after the start, with a foot still in the air. Given time to set himself
+(`-set`: the other starts 1.6-2.2 m off) it is worse: **more strength loses ground**. At 5 km/h a 50 gives 46 cm, a 78 67, a 99
+72; at 9 km/h 106, 128, 136 (32 starts; again over 48: 46, 67, 71 and 110, 128, 134).
+
+1. **Why it is the wrong way round.** `brace` drives a player back under his trunk when the push is more than his feet can answer.
+   He feels a push up to his own strength, so a strong man counts as overpowered sooner, and he goes back with what strength he
+   has left, so he goes back faster. With strength taken out of the whole engine, 50, 78 and 99 give the same to the centimetre; let
+   into only one of these two places, it brings the wrong order back (13 and 8 cm at 5 km/h). Alone in the arms, legs or answer it does not.
+2. **Why 50 to 99 hardly differ.** His feet, on average one of them down, can hold about 3.3 m/s² from where they stand; a 50 has 7,
+   a 99 11 to give. Where a foot stands decides, as in B4.
+
+| Tried | Result |
+|---|---|
+| Feet set further out, for .3, .5 or .7 of what he could give | nothing changes: he has passed over the foot before the other lands |
+| No going back at all | the wrong order goes, but 78s fall in 47% instead of 9 (5 km/h): it is needed |
+| Going back only as far as his balance is in danger | still the wrong way round, more falls |
+| Both places limited by the turf's grip, the same for all (two lines) | the wrong order goes: 63, 63, 63 cm; a 20 now clearly loses ground (125 cm; face to face 99 v 20 gains 79 cm, before 40). **Not taken**: weak players fall less in running collisions (50 to 39%, S7), trunks sink 8.4 cm (limit 7.5) and a thigh 7.2 (limit 7), and a 99 is still no better than a 50 (S1, S2) |
+
+`test_the_stronger_player_wins_a_sustained_push` looks at three distances. Over 24 of them and both ends the 99 already gains
+.40 ± .05 m on the 20, against the .1 it asks; at those three he happens not to. The starting strides alone sway an even contest by up to .8 m.
+
+**The fix** (`Player::yielding`, native/movement/player.hpp): a player feels a shove, and steps back under one, with his own
+strength up to that of a 50, no more. Below that he is as before. **The 50 is an estimate**, chosen among the versions below: no study
+found says from what strength a man stops giving ground sooner for being stronger. Measure it again if stance or footwork changes.
+
+| Set shielder against a 78, 192 starts | Strength 20 | 50 | 78 | 99 |
+|---|---|---|---|---|
+| ground lost at 2 km/h, cm, before → after | 99 → 102 | 70 → 79 | 86 → 79 | 87 → 75 |
+| 5 km/h | 91 → 93 | 52 → 56 | 70 → 54 | 73 → 56 |
+| 9 km/h | 117 → 117 | 112 → 114 | 130 → 120 | 134 → 124 |
+| falls, 2 km/h, % | 70 → 74 | 24 → 30 | 19 → 22 | 15 → 14 |
+| 5 km/h | 67 → 67 | 16 → 17 | 18 → 14 | 16 → 9 |
+| 9 km/h | 96 → 93 | 55 → 60 | 50 → 52 | 43 → 43 |
+
+- At 9 km/h a small wrong order is left: a 50 loses 6 ± 1 cm less than a 78 (was 17), a 99 4 ± 1 more (as before). They also fall
+  less: going back is how a player stays up, so there the ground buys balance.
+- Running collisions: falls in every group of ratings within 3 points (S7); best v weak still 20 points apart (K4). Cost the same (S9).
+- **Not met: S1, S2** (a 99 no better than a 50, why is next); S5 by one point in one cell (a 50 at 2 km/h, 24 to 30%, about 1.3
+  standard errors); S6 for 99 v 75 (+7 ± 8 cm).
+- **The two tests that newly failed at their single starts (S8)** now look at starts spread over one whole stride, on `Mainn` and
+  the branch alike (user's yes, 29 December 2026). `test_a_swinging_thigh_does_not_sink_through_a_standing_one`: 40 starts, limit still a mean of 7 cm.
+  `test_trunks_bend_rather_than_sink_into_each_other`: straight again in at least 95% of 120 starts (before: its one start), what is left under 1°;
+  its 7.5 cm holds for the old start as before, and for the mean of 40.
+
+  | Whole stride | `Mainn` | With the fix |
+  |---|---|---|
+  | thigh in thigh, 120 starts: mean; deepest | 4.60 ± .15; 8.0 cm | 4.73 ± .16; 8.5 cm |
+  | trunk in trunk, 120 starts: mean; deepest | 6.78 ± .07; 10.7 cm | 6.74 ± .07; 9.4 cm |
+  | trunks straight at the end, those 120 starts; 480 others | 120; 468 (97.5%) | 117; 475 (99.0%) |
+  | most bend left | .37° | .1° |
+
+  Everyone with some bend left is on the ground, and it cannot be seen: no defect. The first 40 starts tried for the trunks
+  gave 37, one short; hence the 480 others, and all 120 in the test. Close to the three old thigh starts the fix does sink thighs
+  .9 cm deeper (5.5 to 6.4 cm, 75 starts); over the whole stride it does not.
+- **S10, how it looks: fine.** Strips of a 50 and a 99 at 5 km/h show the same lean into the contact as before, both on their feet.
+  48 starts of each: planted feet slide less than .1 cm (before up to .5), no limb jumps further than before (most in 1/120 s 23 cm, before
+  31), feet about 60 cm apart, head no lower. In the sandbox's shielding scene he stays closer, so an arm is over 3 cm in for .31 s
+  instead of .22 (± .03); jostling and barging as before. In the side-on scene 5 of 24 starts have a fall, before 2.
+- `test_a_player_knows_who_is_behind_it_by_memory_and_touch` (already on the known list) asks for 5 cm less movement by one who had
+  looked. Over 48 starts there is no such effect, before (.2 ± 2.1 cm) or after (-3.7 ± 2.2).
+
+| Other versions tried | Why not |
+|---|---|
+| Everyone feels and steps back as an ordinary (74) man would | best order of all, and face to face 99 v 20 gains 78 cm, but it lends the weak legs they do not have: K4 falls from 21 points to 12 (1200 new runs) |
+| His own strength, up to an untrained adult's (30) | right order, but at 2 km/h a set 78 falls in 38% instead of 14 |
+| Stepping back no harder than the push exceeds what his feet hold | right order, more falls for the strong at 9 km/h, K4 18 |
+| Only one of the two places | half the wrong order stays |
+
+**How strength and balance share the work.** Every mix of 30, 60, 78 and 99 was run, 48 starts each. Balance decides who stays up
+(strength 99 met at 9 km/h: falls 62% with balance 30, 29% with 99) and hardly touches the ground lost (within 3 cm). Strength
+counts .3 of the balance limit (`BALANCE_SHARE`), and sets how hard a player can answer. The two never meet beyond that: better
+balance does not let a player hold a stance in which he could use his strength.
+
+**Why strength above about 50 brings a shielder little.** What he gives back is the least of his strength (7 m/s² for a 50, 11 for a
+99) and what his planted feet allow from where they stand (about 3.3). The second is the limit about 80% of the time, so the rest of
+the strength is never used. Forwards push harder with a wider stance (r = .54) and lower hips (r = -.56 to -.59)
+([Green et al. 2017](https://doi.org/10.1080/24748668.2017.1309094), 25 rugby forwards); the most push comes with the feet about 70% of
+stature apart, front to back ([Lee 2018](https://doi.org/10.3233/wor-172671)). (Abstracts read.)
+
+**What it would take** (posture and footwork, left alone by the user's decision, 29 December 2026): (1) a set player keeps both feet
+down, or steps one at a time, instead of having on average one down while pushed; (2) how low and wide he can stay for a given time
+follows from his strength, and holding it as he is moved from his balance; (3) his feet land where the coming push will need them.
+Then S1 and S2 apply as they stand.
+
 ### Arms sinking into bodies
 
 Written on 2026-12-29 **before** any change was run (branch `physics/arm-overlap`). Not blind: the depths above had been measured. An arm is to be moved aside by its joint

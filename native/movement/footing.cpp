@@ -154,7 +154,7 @@ void brace(const Player &was, const Moment &m, Player &now, double time, double 
     if (size(now.sway.push) > a.most && turning && !slipping(was.gait.feet[LEFT]) && !slipping(was.gait.feet[RIGHT])) {
         // Overpowered by the push itself, it gives ground: what its legs have left drives it the way it topples, back under its
         // trunk, and it topples that much less. (A leg that is all taken up with holding it up has none.)
-        const double left = std::min(load*std::min(was.bracing(), GRAVITY*was.grip), GRAVITY*std::sqrt(std::max(0., square(LEG_FORCE)-load*load)));
+        const double left = std::min(load*std::min(was.yielding(), GRAVITY*was.grip), GRAVITY*std::sqrt(std::max(0., square(LEG_FORCE)-load*load)));
         const double goes = std::min(turning, std::max(0., left-a.most)*dt)/turning;
         by = by+goes*now.sway.turns; now.sway.turns = (1-goes)*now.sway.turns;
     }
@@ -245,8 +245,8 @@ void push(Player &p, const Push *pushes, int many, double time, double dt, const
         const V2 felt = jolt-dt*sway.push; const double rates[3] = {dot(felt, forward), dot(felt, right), turns*SHOULDER_JOINT*p.height};
         for (int i : {0, 1, 2}) p.gait.thrown_rate[i] += ARMS_LAG*rates[i];
     }
-    // It meets the push it feels, up to what it can give, and what is left over.
-    const double felt = std::min(1., p.bracing()*dt/std::max(1e-9, hard))/dt, answers = p.balance_rate()*dt;
+    // It meets the push it feels, and what is left over.
+    const double felt = std::min(1., p.yielding()*dt/std::max(1e-9, hard))/dt, answers = p.balance_rate()*dt;
     sway.push = sway.push+answers*(felt*jolt-sway.push);
     p.sway = sway;
     const Moment m = here(p); const Answer a = answer(p, strides ? &m : nullptr, load);
