@@ -27,6 +27,8 @@ Before that day's merges it was 56 (`2cc7e82`); that list is in this file's hist
 
 Why each of the others fails has **not** been looked into here. Whether the four new ones came with a merge or show only on the CI machine isn't known either.
 
+**Passes but checks little:** `test_body_shape` `SpineTests.test_a_hurt_neck_is_held_as_a_head_is` compares two poses that are the same whatever is hurt, because a live player's hands are kept from the last tick. It did so on `Mainn` too. Its head-on run went from 14 to 22 km/h, as equal players now often stay up at 14; what it asserts is unchanged.
+
 ## Practice pitch
 
 None. `KnowsWhoseBallItIs` failed for a while during step 2, because it found too few men running with the ball while they went long too often. It passes again; the test wasn't changed.
