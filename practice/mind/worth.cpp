@@ -43,7 +43,7 @@ float shot(const Scene& s, float x, float y, float finishing, float hurry, float
 float last_line(const float* x, float ball, int with, const float* unsure, float* doubt) {
     float last = -1, second = -1; int a = NOBODY, b = NOBODY;
     for (int i = SIDE-with; i < SIDE-with+SIDE; i++) if (x[i] > -50) { const float d = with ? LONG-x[i] : x[i]; if (d > last) second = last, b = a, last = d, a = i; else if (d > second) second = d, b = i; }
-    const float line = std::max(std::max(second, with ? LONG-ball : ball), LONG/2); if (doubt) *doubt = b != NOBODY && second >= line ? unsure[b] : 0; return line;
+    const float line = std::max(std::max(second, with ? LONG-ball : ball), LONG/2); if (doubt) *doubt = unsure && b != NOBODY && second >= line ? unsure[b] : 0; return line;
 }
 float offside_line(const Scene& s, float* doubt) { return last_line(s.x, s.ball_x, 0, s.unsure, doubt)+.3f; }
 Scene other_side(const Scene& s) {

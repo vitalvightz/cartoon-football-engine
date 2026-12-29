@@ -180,7 +180,7 @@ class KnowsWhoIsOnside(unittest.TestCase):
         o=lab.Run(lab.side(level=75),lab.side(level=75),4,lab.start([*ours,*theirs],(50.4,34),6),{},(),True,sees_all=True).go(.6).inside(6,.05).notes; return any(q.kind in (2,3) and q.who==9 for q in o.options[:o.n])
     def test_a_man_past_the_line_is_not_back_at_once(self):
         """Universal. He used to picture every mate back onside by the time he kicked it. Of real men 1.5 to 3 m past the line, all still are .2 s later (docs/TESTING_STANDARD.md, Q2)."""
-        self.assertTrue(self.passes_to(69)); self.assertFalse(self.passes_to(74))
+        self.assertTrue(self.passes_to(69)); self.assertFalse(self.passes_to(71.5)); self.assertFalse(self.passes_to(73))
     def test_seldom_offside(self):
         """Benchmark Q4: 1.7 a side in 90 minutes in real matches. Up to 3.4 a side is 7 flags in 48 matches of 2 minutes; about 23 before."""
         self.assertLessEqual(sum(lab.many([(_offsides,1050001+s) for s in range(48)])),7)

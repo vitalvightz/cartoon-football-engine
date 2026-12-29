@@ -498,7 +498,8 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
 }
 
 bool think(Mind& m, const Self& s, const TeamPlan& team, float now, Shout& shout, Notes* notes) {
-    shout = {}; Picture& p = m.sees; carry_ball(p, now, s.rated.anticipation); Now n; place_everyone(m, s, team, now, n);
+    shout = {}; Picture& p = m.sees; const float ago = p.ball_at > p.ball_seen ? 0 : now-p.ball_at;       // how long since what he last saw of the ball; none if he read the pass before it went
+    carry_ball(p, now, s.rated.anticipation); Now n; place_everyone(m, s, team, now, n);
     int holder = NOBODY; const float unsure = ball_doubt(p, now); float near = 1;
     if (p.in_hands != NOBODY) holder = p.in_hands; else if (p.restart) holder = p.taker;
     else if (p.ball_z < 1.4f) for (int i = 0; i < ALL; i++) if (p.playing[i] && i != s.me) { float d = far(n.x[i], n.y[i], p.ball_x, p.ball_y); d /= 1.4f+std::min(1.5f, std::sqrt(unsure+n.doubt[i])); if (d < near && std::hypot(p.ball_vx-n.vx[i], p.ball_vy-n.vy[i]) < 3.5f) near = d, holder = i; }        // he can't be sure to the metre from far off
@@ -516,7 +517,8 @@ bool think(Mind& m, const Self& s, const TeamPlan& team, float now, Shout& shout
     // A mate has just played it: who was past the line then, as far as he can tell? They may not touch it, until somebody else has it or there is a restart. A ball that only comes off a man changes nothing (Law 11).
     if (holder != NOBODY || p.restart || p.ball_new && m.holder != NOBODY) for (float& b : m.beyond) b = 0;
     if (holder == NOBODY && p.ball_new && m.holder != NOBODY && m.holder < SIDE && !p.restart) {
-        float doubt; const float line = last_line(n.x, p.ball_x, 0, n.doubt, &doubt)+.3f; for (int i = 1; i < SIDE; i++) if (i != m.holder && p.playing[i]) m.beyond[i] = 1-may_play(line-n.x[i], doubt+(i == s.me ? 0 : n.doubt[i]));
+        float then[ALL], doubt; for (int i = 0; i < ALL; i++) then[i] = n.x[i]-n.vx[i]*ago;       // where they were when it was struck, not where they are now that he has taken it in
+        const float line = last_line(then, p.ball_x-p.ball_vx*ago, 0, n.doubt, &doubt)+.3f; for (int i = 0; i < SIDE; i++) if (i != m.holder && p.playing[i]) m.beyond[i] = 1-may_play(line-then[i], doubt+(i == s.me ? 0 : n.doubt[i]));
     }
     if (holder != NOBODY) m.last = holder;
     if (side != m.side_on_ball) { m.side_on_ball = side; m.turned_over_at = now; }

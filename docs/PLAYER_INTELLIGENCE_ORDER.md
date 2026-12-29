@@ -459,11 +459,11 @@ Looked over on 29 December 2026, with the offside work in. The question for each
 | What is left | Against real attackers | In our own matches | So it belongs to |
 |---|---|---|---|
 | **The nearest man isn't between ball and goal** (3.1, 8.4) | **.62, real .78**; somebody in front of the ball within 5 m .24, real .36; the second man .65, real .74 | .53 to .60, real .81 | **Step 4 itself: the only big fault that shows here too** |
-| Too few men goal side; F3, men behind the ball when it is lost deep (3.7) | 6.4, real 6.8: nearly right | 3.1, real 5.5; F3 2.9, real 6.0 | Mostly step 5: where the ball is lost and how fast attacks come (2.2, 2.3, 2.4, 2.8). F3 stays open |
+| Too few men goal side; F3, men behind the ball when it is lost deep (3.7) | 6.4, real 6.8: nearly right | 3.3, real 5.5; F3 3.3, real 6.0 | Mostly step 5: where the ball is lost and how fast attacks come (2.2, 2.3, 2.4, 2.8). F3 stays open |
 | The last man hangs back; the line steps up too little (3.4) | .27, real .16; .4 m in a second, real 1.0 | as many stay back as in real sides | Small; with 2.6, step 5 |
 | The teamwork rating (10.1) | only its running is checked | | Step 4: a small check, after the first row |
 | Tackling: rating gap (D13), too few won (9.2) | | 13 won, real 26 | Step 8 and the detailed body, as agreed |
-| Runs too much; offsides | about right among real men | 15.7 km, real 13.4; 3.3, real 1.7 | See "Knowing the rules" |
+| Runs too much; offsides | about right among real men | 15.4 km, real 13.4; 3.3, real 1.7 | See "Knowing the rules" |
 
 **Proposed next: the first row.** Second men, cover and the whole side's shape rest on the first defender being on the right side of the ball, so step 5 would be built on this fault. It has been tried about ten times without gain (above), always by changing what he values. What hasn't been asked is **how he gets on the wrong side**: was the ball passed beyond him, was he run past, or did he go at it from behind while a mate was better placed? So first count those three in real and ours, with the replay we have, and change nothing until one of them stands out. If none does, or one try doesn't mend it, write that down and go on to step 5.
 
@@ -508,7 +508,7 @@ No rule tells anybody to stay onside, and nobody is given the real line. Now abo
 | | Now, real | What is known | Look at it again with |
 |---|---|---|---|
 | Offsides, a side in 90 minutes | 3.3, 1.7 | The calls left are mostly men 1 to 2 m past the line. Nobody has worked on how a runner times his run, or on a whole line stepping up | 3.6 and 8.3 (step 6), 2.6 (step 5). Offside at throw-ins and goal kicks: 5.1 to 5.3 (step 7) |
-| Running, km in 90 minutes | 15.7, 13.4 | It grew as the game got faster: 13.7 after marking, 15.0 after forward play, 15.7 now (some of that is chance). Among 21 real men one of ours ran about as they do (8.9 km/h, real 8.7, measured after marking), which points at our whole matches rather than at his own choice; not proven | The game's tempo: 2.2, 2.4, 2.8 (step 5). What tiredness costs him: 10.3 (step 8) |
+| Running, km in 90 minutes | 15.4, 13.4 | It grew as the game got faster: 13.7 after marking, 15.0 after forward play, 15.4 now (some of that is chance). Among 21 real men one of ours ran about as they do (8.9 km/h, real 8.7, measured after marking), which points at our whole matches rather than at his own choice; not proven | The game's tempo: 2.2, 2.4, 2.8 (step 5). What tiredness costs him: 10.3 (step 8) |
 
 Small faults in the pitch itself, for step 7: it lets every restart off offside, the kick after an offside and the keeper's throw too, where the law lets off only goal kicks, throw-ins and corners. Opponents aren't kept 9.15 m away. There are no free kicks for fouls yet.
 
