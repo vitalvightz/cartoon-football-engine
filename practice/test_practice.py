@@ -233,6 +233,13 @@ class CoversForAMate(unittest.TestCase):
         from practice.experiments import _cover
         runs=[_cover(s,20.,46) for s in range(101,109)]; self.assertLess(sum(r[2] for r in runs)/8,sum(r[0] for r in runs)/8-3)
 
+def _eyes_on_it(seed):
+    F,_,E,_=lab.play(lab.side(level=75),lab.side(level=75),60,seed); E=[e for e in E if lab.EVENTS[e.what] not in ('beaten','shouted')]; o=[]
+    for e,n in zip(E,E[1:]):
+        if e.what==1 and e.kind==2 and n.what==2 and n.who//11==e.who//11 and n.who%11 and n.t-e.t>.6:      # a ground pass, and the mate who got it
+            o+=[abs(math.remainder(math.atan2(f.by-f.y[n.who],f.bx-f.x[n.who])-f.gaze[n.who]/127*math.pi,math.tau))<math.radians(10) for f in F[math.ceil(e.t*10)+3:int(n.t*10)]]
+    return o
+
 class SeesLikeAMan(unittest.TestCase):
     """Universal, so only which way round. Nobody has moved far yet: he is mate 6 at (40, 34), and the ball is at (60, 34)."""
     def thought(self,theirs,seconds=.6,who=6,off=(),**rated):
@@ -276,6 +283,10 @@ class SeesLikeAMan(unittest.TestCase):
         """Universal, so only which way round: on the ball with nobody to pass to, the same opponent counts for more the nearer he is."""
         for x,y in ((1.5,2),(2,-1.5),(-2,1)):
             close,off=[self.thought([*self.far[:9],(62+k*x,34+k*y),(100,60)],.3,who=9,off=[*range(1,9),10]).matters[20] for k in (1,5)]; self.assertGreater(close,off,(x,y))
+    def test_he_watches_a_ball_that_is_coming_to_him(self):
+        """Software: guards against looking elsewhere because the ball is still far off (docs/TESTING_STANDARD.md, W1 to W8). Real men look away about a fifth of the time as they wait for a pass. Within 10 degrees of it here
+        .71 of the time (.64 to .78 in ten sixes of matches), with the old fault .46 (.40 to .55)."""
+        on=sum(lab.many([(_eyes_on_it,s) for s in range(12)]),[]); self.assertGreater(len(on),500); self.assertGreater(statistics.mean(on),.58)
     def test_looking_round_is_no_timer(self):
         F,_,_,_=lab.play(lab.side(level=75),lab.side(level=75),20,5); gaps=[]; turn=lambda a,b: abs(math.remainder((b-a)/127*math.pi,math.tau))
         for i in (3,6,7,14,17): swings=[k for k in range(1,len(F)) if turn(F[k-1].gaze[i],F[k].gaze[i])>.35]; gaps+=[b-a for a,b in zip(swings,swings[1:])]

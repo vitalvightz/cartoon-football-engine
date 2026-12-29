@@ -716,7 +716,38 @@ Approved by the user on 29 December 2026: why is he too sure of a pass with a ma
 
 **Not solved:** with a man on him he is still .23 too sure, .27 before, too small a change to prove (V3 fails). The rest is lost at the other end: an opponent beats his mate to the ball, nearly as often when the nearest man to the passer is 3 to 5 m off. He also plays it first time less under pressure than before (V5: 1.6 times, 2.4 before), and the mate a real passer chose is a little less often among his first three (.73, .75 before; V4 fails by a hair).
 
-**Not built:** own mates in the way. **A shortcut:** when the ball comes by a man is worked out from where he stands now, not where he will have run to along its way. In 10,867 real cases that comes to the same on average (.087, exactly .084), but it is over .1 out in one of ten.
+**Not built:** own mates in the way. **A shortcut:** *when* the ball comes by a man is worked out from where he stands now; *where* he will be by then does count his running. In 10,867 real cases that comes to the same on average (.087, exactly .084), but it is over .1 out in one of ten.
+
+## Why opponents beat his mate to the ball (6, 8.3)
+
+Approved by the user on 29 December 2026: keep the passer's judgement apart from the receiver's intelligence and his body, and don't chase the real share of passes. Checks W1 to W8: `TESTING_STANDARD.md`, "Watching the ball that is coming to you".
+
+**Three men, three answers** (2,003 real ground passes beside ours):
+
+- **The passer** aims about as real ones do, but plays twice as many balls an opponent could be first to: .083 of them, real .044. That is the next question.
+- **The receiver** is the biggest part. Where no opponent could be first, .973 of real passes came off and .887 of ours, before the mend. His legs, and how he picks where to run, are good enough: when everybody sees perfectly, passes come off as often as real ones.
+- **The opponent** who can be first gets the ball .67 of the time, in real matches .41. (First written as .6 to .8 beside .25 to .39: the real kicks were timed wrong.)
+
+**The wrong belief:** he looked at a ball for how near it was *now*. With a pass on its way from 20 m he looked at other men instead. Now a free ball that he reckons he will meet before his mates matters to him as much as one at his feet. No new number, and the same for a man who is going to cut it out.
+
+**What came of it:** his eyes are within 41 degrees of a pass coming to him .85 of the time, before .67 (real about .8). Passes no opponent could be first to come off .903, before .891, over 384 matches: small, and W3 fails on the 128 it was to be counted on. All ground passes .84, before .82, real .91.
+
+**What it costs:** he knows less well where the others are when the ball comes (mates 2.3 m out, 2.0 before), because he looks round less while it is on its way. That is a real trade and he doesn't lose by it: his next pass comes off as often. Before the kick he looks round .27 a second whatever we do here; real men more. Playing it first time under pressure stays open until he understands what a touch under pressure risks.
+
+**Tried, no use alone:** knowing the ball's speed and direction exactly.
+
+**Not solved:** he thinks he runs backwards quicker than he does; after a near miss he sometimes gives the ball up.
+
+## Why opponents win so many balls they can reach (7.3, 8.1, first touch)
+
+Approved by the user on 29 December 2026. Looked into, nothing changed. Numbers: `TESTING_STANDARD.md`, "Balls an opponent can reach".
+
+- **Expecting and deciding to go:** about right. Our opponents get within 1.5 m of such a ball before a mate does .58 of the time, real ones .47, within chance.
+- **Contact and first touch:** too clean. Real opponents have it 1 s later in .67 of cases, ours in .93. On the practice pitch a man has a ground ball the moment it is within a leg's reach, always at full stretch, and that costs him no control. A fault of the pitch, not of the brain. It helps the mates as well.
+- **The passer:** plays twice as many of these balls as real ones do. His judgement is right when he sees everybody (expects .58, .62 came off); about a quarter of what he is too sure of is men he doesn't see right.
+- **Tried and dropped:** opponents reading the pass too early from the passer's body. Passes given away long before are lost no more often.
+
+**Before the kick our players look round .27 a second, real ones about .44.** That is the time when seeing the men right pays, for the passer and for his mates. Not looked into yet.
 
 ## Knowing the rules
 
