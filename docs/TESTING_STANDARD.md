@@ -866,24 +866,26 @@ Written on 28 December 2026, before the final run. The belief under test: a man 
 | F7 | Nobody stands on the ball (`GetsOnWithIt`), the other tests | | pass | pass |
 | F8 | Cost beside the tenth version, 40 minutes of play | | 95.7% | 110% or less |
 
-**Results (28 December 2026).** F2 is the average of three sets of seeds. F3 to F5: 64 own matches of 2 minutes on new seeds, "before" 32 of the same.
+**Results (29 December 2026),** after a fault found in review was mended: in the picture of this very moment, a man running straight on counted as having turned. "Before" is the version before (`94a821e`), on the same seeds.
 
 | id | Real | Before | Now | |
 |---|---|---|---|---|
 | F1 out about men within 6 m, m: runs back; across; forward | 0 | 1.60; 1.63; 1.11 | **1.34; 1.31; .97** | passes |
-| F2 ball 3 s; 7 s after winning it, m further up | 7.2; 17.5 | -.5; 1.3 | **1.5; 8.1** (1.3 to 2.0; 7.8 to 8.3) | passes, far short of real |
-| F3 men behind the ball when it is lost deep | 6.0 | 2.9 | **3.4** (3.2 and 3.6; 3.0 on 32 more) | passes, just; **L6 still fails** |
-| F4 time in our own third | .28 | .53 | **.40** (24 matches) | passes |
-| F5 s on it; free mates; nobody; mates km/h; nearest, m; goal side | 1.6; 1.5; .19; 9.8; 5.7; 5.5 | 2.1; 1.28; .24; 9.9; 6.5; 3.3 | **1.9; 1.35; .23; 10.6; 5.7; 3.2** | passes. Men goal side did not improve |
+| F2 ball 3 s; 7 s after winning it, m further up, three sets of seeds | 7.2; 17.5 | -.4; 1.9 | **1.4; 7.8** | passes, far short of real |
+| F3 men behind the ball when it is lost deep, 64 matches | 6.0 | 2.98 ± .25 | **3.11 ± .23** | **fails** (3.2 asked): no gain that can be told from chance. 32 matches had said 3.4 |
+| F4 time in our own third, 24 matches | .28 | .53 | **.44** | passes |
+| F5 s on it; free mates; nobody; mates km/h; nearest, m; goal side, 64 matches | 1.6; 1.5; .19; 9.8; 5.7; 5.5 | 2.1; 1.28; .24; 9.9; 6.5; 3.3 | **1.8; 1.36; .24; 10.7; 5.9; 3.1** | passes |
 | F6 against real attackers: nearest; men goal side; length; attackers' nearest | 5.5; 6.8; 33.0; 5.0 | 5.49; 6.50; 30.58; 4.97 | 5.49; 6.47; 30.46; 5.04 | length misses by .02 (.12 out, .1 asked); the rest pass |
-| F6 real passer's first pick / first three | | .353 / .721 | **.360 / .738** | passes |
+| F6 mates' distance; free to pass to; real passer's first pick / first three | 22.8; .22 | 22.9; .22; .353 / .721 | 22.9; .22; .353 / .721 | passes |
 | F7 46 practice tests | | | all pass | passes, see below |
-| F8 cost, 40 minutes of play | | | **100%** of the tenth version, 4.5% more than the version before | passes |
+| F8 cost | | | **103%** of the tenth version | passes |
 
 One older test had to ask its question better. `test_one_goes_and_the_other_covers` took how near each defender ever came in 3 s, so a man who now runs on at them counted against the defenders (.29 of 160, limit .25). Their own judgement is unchanged. It now looks at the moment the first of them is nearest to him: the other is within 3 m in .16 of 160 (.07 before), and 6 m further off on average. The limit is the same.
 
-Worse than before, on the same seeds: men run 15.4 km in 90 minutes of play (13.7 before, real 13.4); runs with the ball over 10 m are 48 a side an hour (31 before, real 29); the nearest defender is goal side .53 of the time (.60 before, real .81).
-**Missed until now, for nothing checked it:** offsides, a side in 90 minutes, 96 or 48 matches of 2 minutes: step 4 as merged 1.4, short options 5, marking 9, now **13**; real 1.7. See "Knowing the rules" in `PLAYER_INTELLIGENCE_ORDER.md`.
+`test_one_goes_to_a_free_attacker_and_the_others_leave_him` ran 12 times, too few: its average swings by .38 m from set to set, and the version before missed the limit in .27 of such sets. Over 1,600 runs both are the same (3.97 ± .03 m). It now runs 400 times. The limit is the same.
+
+Worse than before: men run 15.3 km in 90 minutes of play (13.7 before, real 13.4); runs with the ball over 10 m are 43 a side an hour (31 before, real 29); the nearest defender is goal side .53 of the time (.60 before, real .81).
+**Missed until now, for nothing checked it:** offsides, a side in 90 minutes: step 4 as merged 1.4, short options 5 (48 matches of 2 minutes each), marking 8.4, now 9.8 (144 each, so this change adds little or nothing); real 1.7. See "Knowing the rules" in `PLAYER_INTELLIGENCE_ORDER.md`.
 
 ## Results (2026-12-23)
 

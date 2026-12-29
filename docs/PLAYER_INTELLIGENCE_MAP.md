@@ -91,7 +91,7 @@ Who works with whom?
 - [~] 3.1 One presses, others cover. Step 4: one goes and the other covers; staying goal side is still missing (notes; start from "What a defender has to see the point of" in 2.2)
 - [~] 3.2 Marking: guard an area, guard a person, or a mix. Step 4: a mix that nobody is told: places and their men are both looked after by whoever is nearest. As close to real attackers as real men
 - [ ] 3.3 Passing a runner on to a teammate
-- [~] 3.4 The back line: stepping up, dropping, offside. Step 4: stands and moves like real lines without being told; one man still hangs back too often, and players are too sure where the offside line is: 13 offsides a side, real 1.7
+- [~] 3.4 The back line: stepping up, dropping, offside. Step 4: stands and moves like real lines without being told; one man still hangs back too often, and players are too sure who is onside: about 10 offsides a side, real 1.7
 - [~] 3.5 Giving the player on the ball short options. Step 4: mates move for him about as real ones do; from the back he still seldom runs or plays forward
 - [ ] 3.6 Combinations: one-twos, overlaps, runs that open space for others
 - [~] 3.7 Staying back in case we lose it. Step 4: as many stay as in real sides, without being told; but lost deep, the ball still has only 3 men behind it, real 6. Going forward after winning it deep is mended in part
@@ -175,7 +175,7 @@ How do 22 minds run quickly in C++?
 - [ ] 12.4 Build order and speed limits (notes)
 
 # Knowing the rules
-The referee enforces a rule; a player understands it when it changes what he thinks something is worth. So it is no piece of its own: it sits in 1.5, 3.4, 5.1 to 5.4, 8.1, 8.3, 8.4 and 8.6. What they know now, and when each comes: "Knowing the rules" in `PLAYER_INTELLIGENCE_ORDER.md`.
+The referee enforces a rule; a player understands it when it changes what he thinks something is worth. So it is no piece of its own: it sits in 1.5, 3.4, 5.1 to 5.4, 8.1, 8.3, 8.4, 8.6 and 10.4. What they know now, and when each comes: "Knowing the rules" in `PLAYER_INTELLIGENCE_ORDER.md`.
 
 # Where the map comes from
 

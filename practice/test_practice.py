@@ -161,13 +161,15 @@ class GetsOnWithIt(unittest.TestCase):
                 if f.holder<0 or f.holder!=who or math.hypot(f.bx-x,f.by-y)>.5: x,y,since=f.bx,f.by,f.t
                 who=f.holder; self.assertLess(f.t-since,10,(seed,who,f.t))
 
+def _free_attacker(seed):
+    ours=[(5,34),(20,10),(20,26),(20,42),(20,58),(33,14),(33,34),(33,54),(45,14),(45,34),(45,54)]; theirs=[(100,34),(80,10),(80,26),(80,42),(80,58),(60,10),(58,34),(52,14),(50,60),(50,30),(25,45)]
+    f=lab.play(lab.side(level=75),lab.side(level=75),3.1,seed,lab.start([*ours,*theirs],(52,15),18))[0][30]; return sorted(math.hypot(f.x[i]-f.x[21],f.y[i]-f.y[21]) for i in range(1,11))[:2]
+
 class LooksAfterTheirMen(unittest.TestCase):
     def test_one_goes_to_a_free_attacker_and_the_others_leave_him(self):
-        """Universal, so only wide limits (set after seeing 3.1 and 5.6 m, from 5.8 and 12.0; 5.0 when their men don't count). An attacker stands free behind the back line, away from the ball. Nobody is told to mark him."""
-        ours=[(5,34),(20,10),(20,26),(20,42),(20,58),(33,14),(33,34),(33,54),(45,14),(45,34),(45,54)]; theirs=[(100,34),(80,10),(80,26),(80,42),(80,58),(60,10),(58,34),(52,14),(50,60),(50,30),(25,45)]; near=[]
-        for seed in range(12):
-            f=lab.play(lab.side(level=75),lab.side(level=75),3.1,seed,lab.start([*ours,*theirs],(52,15),18))[0][30]; near.append(sorted(math.hypot(f.x[i]-f.x[21],f.y[i]-f.y[21]) for i in range(1,11))[:2])
-        one,two=(sum(q[k] for q in near)/12 for k in (0,1)); self.assertLess(one,4.2); self.assertGreater(two-one,1.5)
+        """Universal, so only wide limits (set after seeing 3.1 and 5.6 m, from 5.8 and 12.0; 5.0 when their men don't count). An attacker stands free behind the back line, away from the ball. Nobody is told to mark him.
+        400 runs: the average of 12 swings by .38 m from set to set, of 96 by .13; over 1,600 it is 3.97."""
+        near=lab.many([(_free_attacker,seed) for seed in range(400)]); one,two=(statistics.mean(q[k] for q in near) for k in (0,1)); self.assertLess(one,4.2); self.assertGreater(two-one,1.5)
 
 class CoversForAMate(unittest.TestCase):
     def test_the_gap_a_centre_back_leaves_is_partly_filled(self):

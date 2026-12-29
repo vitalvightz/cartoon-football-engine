@@ -446,11 +446,11 @@ So about four fifths of what is missing is where the ball is, one fifth where th
 
 **What he thought.** With a man within 3 m he took turning back for as good as going on. He pictured that man 3.5 m away once he had turned; in real matches he was 2.5 m away. He believed that everybody carries on as they were going, so turning shook them off.
 
-**Mended:** men near him come along when he goes another way than he was heading, about .5 of that way from 1 m off, .3 from 5, .1 from 14 (`COMES_ALONG`, 16,000 real moments, fitted to four matches, as good on the three kept aside). Nothing tells him to go forward. He turns back in .05 of real passers' spots now, .13 before, and picks the real passer's mate slightly more often.
+**Mended:** men near him come along when he goes another way than he was heading, about .5 of that way from 1 m off, .3 from 5, .1 from 14 (`COMES_ALONG`, 16,000 real moments, fitted to four matches, as good on the three kept aside). Nothing tells him to go forward. He turns back in .05 of real passers' spots now, .13 before, and picks the real passer's mate as often as before.
 
-**Tried and left out:** the other wrong belief, that beating men far from goal is worth almost nothing (above). Real sides reach the box from 45 to 90 m out .15 of the time with all ten in the way and .40 with two to four beaten (196 moments); from 80 m he says .0062 and .0064. With it mended, the ball gets as far in 7 s from those 286 moments as real sides take it. But it changes how every man on the pitch values every moment: he picks the real passer's mate no more often (.350, .360 without it), goals double (12.4 a side in 90 minutes, 6.2 without it, real 2.1), and men run 17.4 km. It belongs with attacking through midfield and the defending against it, in the rest of step 5.
+**Tried and left out:** the other wrong belief, that beating men far from goal is worth almost nothing (above). Real sides reach the box from 45 to 90 m out .15 of the time with all ten in the way and .40 with two to four beaten (196 moments); from 80 m he says .0062 and .0064. With it mended, the ball gets as far in 7 s from those 286 moments as real sides take it. But it changes how every man on the pitch values every moment: he picks the real passer's mate no more often, goals double (12.4 a side in 90 minutes, 6.2 without it, real 2.1), and men run 17.4 km. It belongs with attacking through midfield and the defending against it, in the rest of step 5.
 
-**What is left:** the ball goes 1.5 m up in 3 s, real 7.2. 3.4 men are behind it when it is lost deep, real 6.0. Men goal side in our own matches stay 3.2, real 5.5: attacks still come too fast through midfield. A man who runs back for a loose ball was seen to glide on for 3 s before he turned. Men run 12% more than before, and offsides went from 9 to 13 a side: next section.
+**What is left:** the ball goes 1.4 m up in 3 s, real 7.2. **In our own matches too few men are still behind it when it is lost deep: 3.1, 3.0 before, real 6.0.** So the ball explains the gap in the same moments as real men, but going a little further forward doesn't close it. Men goal side stay 3.1, real 5.5: attacks still come too fast through midfield. A man who runs back for a loose ball was seen to glide on for 3 s before he turned. Men run 12% more than before.
 
 ## Knowing the rules
 
@@ -480,9 +480,9 @@ The main game has some of it as chances to roll: `discipline.temptation` counts 
 
 **Mistakes** come from what he saw, how well he expects, concentration and judgement, which already differ from man to man. No "knows the rules" rating: professionals know them, and get it wrong because they misjudge. Whether experience needs its own effect is for 10.1, step 8.
 
-**Offside first, because it is going wrong.** A side is caught 13 times in 90 minutes, real 1.7: 1.4 when step 4 was merged, 5 after short options, 9 after marking. In 29 of them the ball was mostly meant for that man (.79), and when the passer chose it he was already 1.3 m past the real line (the middle one). Suspected, not shown: he takes his guess of the line as certain, so a mate half a metre "on" is as good as one 5 m on. More men run up now, so it shows more. To be mended in the belief, never by holding runners back.
+**Offside first, because it is going wrong.** A side is caught about 10 times in 90 minutes, real 1.7: 1.4 when step 4 was merged, 5 after short options, 8 after marking. In 29 of them the ball was mostly meant for that man (.79), and when the passer chose it he was already 1.3 m past the real line (the middle one). Suspected, not shown: he takes his guess of the line as certain, so a mate half a metre "on" is as good as one 5 m on. More men run up now, so it shows more. To be mended in the belief, never by holding runners back.
 
-Small faults in the pitch itself, for step 7: it lets every restart off offside, free kicks and the keeper's throw too, where the law lets off only goal kicks, throw-ins and corners; and opponents aren't kept 9.15 m away.
+Small faults in the pitch itself, for step 7: it lets every restart off offside, the kick after an offside and the keeper's throw too, where the law lets off only goal kicks, throw-ins and corners. Opponents aren't kept 9.15 m away. There are no free kicks for fouls yet.
 
 ## Research behind it
 

@@ -183,7 +183,7 @@ static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, P
         float makes = home*(at.x-m.sees.ball_x-s.x[i]+n.x[i]); if (makes <= 0) continue;
         float got = std::min(DROPS*t*t, AT_MOST*makes); s.x[i] = clamp(s.x[i]+home*got, 0, LONG); s.vx[i] = clamp(s.vx[i]+home*(got < AT_MOST*makes ? 2*DROPS*t : got/t), -8, 8);
     }
-    if (!s.safe && who == m.holder) {
+    if (!s.safe && who == m.holder && (at.x != m.sees.ball_x || at.y != m.sees.ball_y)) {        // with the ball still where it is he has gone nowhere yet
         const float ox = at.x-m.sees.ball_x-n.vx[who]*on, oy = at.y-m.sees.ball_y-n.vy[who]*on;
         for (int i = back+1; i < back+SIDE; i++) if (i != me && s.x[i] > -50) {
             const float along = COMES_ALONG*std::exp(-far(n.x[i], n.y[i], m.sees.ball_x, m.sees.ball_y)/FROM); s.x[i] = clamp(s.x[i]+ox*along, 0, LONG); s.y[i] = clamp(s.y[i]+oy*along, 0, WIDE);
