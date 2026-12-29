@@ -112,7 +112,7 @@ void Moment::ways_to(int j, Undo* undo) {
         comes[w] = his_t; there[w] = std::max(takes[w], his_t); long_[w] = d; loft[w] = air; const float off = strays(d, air, passing, 0), o = air ? out_by(takes[w], off*off) : std::sqrt(UNSURE*UNSURE+off*off/(RUNS*RUNS)); out[w] = o*o; his[w] = air ? likely(takes[w]-his_t, o) : 1;     // along the ground a mate who is late, or a pass that strays, loses nothing by itself: the ball runs on and he picks it up, unless somebody else is there
         if (!air) for (int q = 0; q < STEPS; q++) { float f = float(q+1)/(STEPS+1); px[q][j*2+k] = bx+(tx[w]-bx)*f; py[q][j*2+k] = by+(ty[w]-by)*f; when[q][j*2+k] = .15f+first+f*d/speed; }
     }
-    if (undo) { const int from = j/2*2*EACH; for (int g = 0; g < 2; g++) undo->keep(goal_far[g]+from, 2*EACH), undo->keep(goal_near[g]+from, 2*EACH); goals(from, from+2*EACH); }
+    if (undo) { const int from = j/2*2*EACH; for (int g = 0; g < 2; g++) undo->keep(goal_far[g]+from, 2*EACH), undo->keep(goal_near[g]+from, 2*EACH); goals(from, from+2*EACH); }      // without one, whoever asked does all of them at once
     float x = s.x[j], y = s.y[j], vx = s.vx[j], vy = s.vy[j], no = can && j ? 0 : 20, *g = gets[j];
     for (int w = GROUND; w < WAYS; w++) g[w] = no+soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
 }
@@ -182,7 +182,7 @@ void Moment::imagine(const Scene& scene, const Taste& t, float skill) {
     goals(0, WAYS); for (int i = 0; i < SIDE; i++) opponent(i, 0, WAYS), covers(i, 0, WAYS), presses(i);
 }
 void Moment::put_back(Undo& u) {
-    while (u.n) { const Undo::Kept& k = u.kept[--u.n]; u.used -= k.n*k.rows; for (int i = 0; i < k.rows; i++) Undo::copy(k.at+i*WAYS, u.was+u.used+i*k.n, k.n); }
+    while (u.n) { const Undo::Kept& k = u.kept[--u.n]; if (k.at) { u.used -= k.n; Undo::copy(k.at, u.was+u.used, k.n); } else { u.used -= SIDE*EACH; for (int i = 0; i < SIDE; i++) Undo::copy(&k.all[i][k.n], u.was+u.used+i*EACH, EACH); } }
     if (u.costs) costed = u.costs = false;
     if (u.begun) s = u.s, line = u.line, std::copy(u.on, u.on+CARRY, on), std::copy(u.onside, u.onside+SIDE, onside);
     u.begun = false;
@@ -200,6 +200,7 @@ void Moment::move(int i, float x, float y, float vx, float vy, Undo* undo) {
     else { ways_to(i, undo); first_there(undo); if (undo) undo->keep(back[i], WAYS), undo->keep(held_back[i], WAYS), undo->keep(left_to_them[i], WAYS);
         if (undo) for (auto all : {stops, room, behind, holds, back, held_back, left_to_them}) undo->keep_each(all, i*EACH);
         for (int k = 0; k < SIDE; k++) { opponent(k, i*EACH, i*EACH+EACH); covers(k, i*EACH, i*EACH+EACH); } covers(i, 0, WAYS); }
+    if (!undo) goals(0, CARRY);
 }
 // Pressure. The sooner somebody could be on him, the likelier the ball is lost. Measured on 19,881 moments (many a fraction of a second apart) of four real matches: .47 of
 // balls are lost within 2.4 s with a man under .4 s away, .24 at .7 to 1 s, .11 at 1.3 to 1.6 s, .02 at 2.1 to 3 s. Three more matches: .45, .16, .10, .01. So a man closing in helps long before he arrives.

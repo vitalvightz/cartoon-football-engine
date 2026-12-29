@@ -43,9 +43,9 @@ public:
 };
 // What trying something out has changed, so that it can be put back. A moment is far bigger than what one man's move alters, so this is much cheaper than a copy.
 struct Undo {
-    struct Kept { float* at; int n, rows; }; Kept kept[1200]; float was[8000]; int n = 0, used = 0; bool costs = false; Scene s; float line; bool on[Moment::CARRY], onside[SIDE], begun = false;
-    void keep(float* at, int many) { kept[n++] = {at, many, 1}; copy(was+used, at, many); used += many; }
-    void keep_each(float (*all)[Moment::WAYS], int from) { kept[n++] = {&all[0][from], Moment::EACH, SIDE}; for (int i = 0; i < SIDE; i++, used += Moment::EACH) copy(was+used, &all[i][from], Moment::EACH); }      // one mate's four ways, for every man
+    struct Kept { float* at; int n; float (*all)[Moment::WAYS]; }; Kept kept[1200]; float was[8000]; int n = 0, used = 0; bool costs = false; Scene s; float line; bool on[Moment::CARRY], onside[SIDE], begun = false;
+    void keep(float* at, int many) { kept[n++] = {at, many, nullptr}; copy(was+used, at, many); used += many; }
+    void keep_each(float (*all)[Moment::WAYS], int from) { kept[n++] = {nullptr, from, all}; for (int i = 0; i < SIDE; i++, used += Moment::EACH) copy(was+used, &all[i][from], Moment::EACH); }      // one mate's four ways, for every man: n is then the first of them
     static void copy(float* to, const float* from, int many) { if (many == Moment::EACH) std::memcpy(to, from, Moment::EACH*sizeof(float)); else for (int k = 0; k < many; k++) to[k] = from[k]; }      // nearly all are one mate's four ways: those need no call
 };
 }
