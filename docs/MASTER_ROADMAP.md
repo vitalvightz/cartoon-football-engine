@@ -1,6 +1,6 @@
 # Master development roadmap
 
-The user-approved ten-phase development order, and **the one record of how far development has got**. Last updated: 29 December 2026, marking merged ([#91](https://github.com/vitalvightz/cartoon-football-engine/pull/91)), the back line and staying back checked ([#93](https://github.com/vitalvightz/cartoon-football-engine/pull/93), merged); going forward after winning it deep merged ([#95](https://github.com/vitalvightz/cartoon-football-engine/pull/95)); knowing who is onside merged ([#96](https://github.com/vitalvightz/cartoon-football-engine/pull/96)); what remains of step 4 looked over; understanding the rules placed in the brain's order of work; factual rules foundation (#92) and evidence-backed match integration (#94) merged; football rules development paused at the evidence boundary. Other documents hold designs, evidence and results; where their status lines disagree with this page, this page wins.
+The user-approved ten-phase development order, and **the one record of how far development has got**. Last updated: 29 December 2026, player ratings checked on real football and a drift in the match statistics recorded; marking merged ([#91](https://github.com/vitalvightz/cartoon-football-engine/pull/91)), the back line and staying back checked ([#93](https://github.com/vitalvightz/cartoon-football-engine/pull/93), merged); going forward after winning it deep merged ([#95](https://github.com/vitalvightz/cartoon-football-engine/pull/95)); knowing who is onside merged ([#96](https://github.com/vitalvightz/cartoon-football-engine/pull/96)); what remains of step 4 looked over; understanding the rules placed in the brain's order of work; factual rules foundation (#92) and evidence-backed match integration (#94) merged; football rules development paused at the evidence boundary. Other documents hold designs, evidence and results; where their status lines disagree with this page, this page wins.
 
 ## Current development state
 
@@ -12,11 +12,32 @@ The user-approved ten-phase development order, and **the one record of how far d
 | Phases 2/5/8, factual rules | [#92](https://github.com/vitalvightz/cartoon-football-engine/pull/92) (`3567001`), [#94](https://github.com/vitalvightz/cartoon-football-engine/pull/94) (`ac71c72`) | Merged; **paused**. Foundation CI same eight failures and seven expected failures as base; #94: 56 local targeted/regression tests pass, physical smoke/properties and all ten benchmark jobs plus summary pass; unit CI completed: 641 tests, identical eight baseline failures and seven expected failures, plus one new test-double signature error, subsequently fixed and targeted test passed (`7ffcdf4`; subsequent Mainn CI confirms 641 tests, identical eight baseline failures, seven expected, no new errors). Bounded legal restart positions, first-touch offside/IFK and direct scoring active in evidenced paths. No full physical match authority or new subjective judgement. Resume only at the gates below. |
 | Phase 2, physical tackles, crosses, high balls and blocks | [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59), `fc9cbcc` | Open, not merged; [CI 52286789036](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52286789036) fails |
 | Phase 1, falls, slides and getting up | [#87](https://github.com/vitalvightz/cartoon-football-engine/pull/87), branch `physics/looser-falls` | Open for review, not merged ([what changed](PHYSICS_AUTHORITY_AUDIT.md)) |
+| Phase 10, player ratings checked on real football | branch `claude/optimistic-sagan-rvbtb0` | Done, not merged, no live rating changed. On an unseen season a small change to V8 judges outfield players better than V7c, V8 or legacy; no system is proven for keepers ([results](PLAYER_RATING_VALIDATION.md)). **Waits for the user:** whether to offer it as an opt-in model, best after the drift below is fixed |
 | Phase 1, swinging arms | branch `physics/arm-spring-trial` | Trial, not merged; kept as it is during the pause below |
 
 **Body physics waits for the Unreal test only where the user has not asked for it (user, 28 December 2026).** What the user asks for goes ahead: falls, slides, rolling and getting up are on `physics/looser-falls`.
 
 **Priority (user, 28 December 2026): in the physical engine, Phase 1 comes before Phase 2.** Brain development (Phase 7, on the practice pitch) carries on independently and waits for neither. Phase 3 follows the first complete authoritative match. Do not start a parallel competing roadmap.
+
+### Known drift: match statistics
+
+**Found 29 December 2026; recorded only, not being fixed yet (user).** The full statistical match has moved away from real football since before [#58](https://github.com/vitalvightz/cartoon-football-engine/pull/58). The same ten fixtures and seeds, per team per match; real is Wyscout 2017/18, five leagues.
+
+| | Before #58 (`d419608`) | `Mainn` (`abff89e`) | Real |
+|---|---|---|---|
+| Shots | 13.1 | 4.05 | 11.8 |
+| Goals | 1.30 | 1.05 | 1.31 |
+| xG | 1.63 | .18 | 1.21 |
+| Passes completed | 86% of 409 | 53% of 259 | about 85% |
+| Interceptions | 8.3 | 76.7 | 45 (counted more widely) |
+| Shots wide or over | 4.85 | 0 | not compared |
+| Aerial duels, corners, fouls | 14.4, 4.75, 11.3 | 1.8, 1.7, 6.1 | not compared |
+| Computing time a match | 2.8 s | 22.5 s | |
+
+- Goals look right only because far more of the few shots go in: 1.05 goals from .18 xG.
+- **Cause not isolated.** #57, #58 and #69 all fall in between. The low pass completion fits the known 9 m gap between carrier and ball, which is a guess until tested. The old xG was a gameplay value, not one from the shot's position, so the two xG figures aren't alike.
+- Ten matches, so small differences mean little; these are not small.
+- **It blocks** season simulation, rating scales, and anything else read from match statistics. A full season would also take about 2.4 hours on one core.
 
 ### Checkpoints, newest first
 
@@ -58,7 +79,7 @@ One line for each merge or approved step. Details stay in the pull request or th
 | Physical tackles/crosses/aerial recovery/shot blocks | Open, not merged | [#59](https://github.com/vitalvightz/cartoon-football-engine/pull/59) at `fc9cbcc`; [CI 52286789036](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52286789036) fails. Check against the current base, validate seeded matches and clock, restart, foul and attribution invariants before merge. |
 | Player intelligence | Prototype and partial implementation | [#32](https://github.com/vitalvightz/cartoon-football-engine/pull/32) is practice-pitch work, not full-engine integration, as is everything since; the nine steps are in the [order of work](PLAYER_INTELLIGENCE_ORDER.md); [design map](PLAYER_INTELLIGENCE_MAP.md) distinguishes agreed designs from implementation. |
 | Player attributes | Partial | [#37](https://github.com/vitalvightz/cartoon-football-engine/pull/37), [#38](https://github.com/vitalvightz/cartoon-football-engine/pull/38) merged; character-specific profiles are estimates; downstream calibration remains. |
-| Analytics and ratings | Partial | [#49](https://github.com/vitalvightz/cartoon-football-engine/pull/49), [#55](https://github.com/vitalvightz/cartoon-football-engine/pull/55), [#57](https://github.com/vitalvightz/cartoon-football-engine/pull/57) merged; V8 opt-in and still needs calibration. Drafts [#48](https://github.com/vitalvightz/cartoon-football-engine/pull/48) (analytics/ratings) and [#56](https://github.com/vitalvightz/cartoon-football-engine/pull/56) (DTP proposal, deferred until V8 validation) are not merged functionality. |
+| Analytics and ratings | Partial | [#49](https://github.com/vitalvightz/cartoon-football-engine/pull/49), [#55](https://github.com/vitalvightz/cartoon-football-engine/pull/55), [#57](https://github.com/vitalvightz/cartoon-football-engine/pull/57) merged; V8 opt-in. V7c, V8 and legacy [checked on real players](PLAYER_RATING_VALIDATION.md); each position still needs its own scale on the engine's matches. Drafts [#48](https://github.com/vitalvightz/cartoon-football-engine/pull/48) (analytics/ratings) and [#56](https://github.com/vitalvightz/cartoon-football-engine/pull/56) (DTP proposal, deferred until V8 validation) are not merged functionality. |
 | Testing infrastructure | Complete for scoped tooling | [#60](https://github.com/vitalvightz/cartoon-football-engine/pull/60) merged; [commands and artifact format](../tools/checks/README.md#test-and-benchmark-efficiency). |
 
 ### Validation snapshot
@@ -216,11 +237,12 @@ Use peer-reviewed research and the testing standard before changing behaviour. E
 - **Partial:** goals, shots, xG, pass completion, possession, turnovers, defensive actions, tactical spacing, movement and player/attribute differences. Reported statistics exist; full-authority distributions are not yet validated.
 - **Partial:** simulation speed, consistency and reproducibility. Native migration and bounded benchmarks are evidence, not 90-minute performance.
 - **Complete (tooling scope):** [#60](https://github.com/vitalvightz/cartoon-football-engine/pull/60) strict test reports, exact-base artifact comparison, paired benchmarks and conservative affected-test suggestions. Use [existing tools](../tools/checks/README.md) rather than new tools for the same purpose.
+- **Known fault:** [match statistics have drifted](#known-drift-match-statistics).
 - **Later:** representative continuous 90-minute matches; calibrate against real data using [testing standard](TESTING_STANDARD.md) and [physical pass targets](PHYSICAL_PASS_TARGETS.md). Never run obsolete `tools/batch4b/bench30.py` or tune thresholds to pass.
 
 ## Phase 10 — Game presentation
 
-- **Partial:** PlayerRank and match ratings; [#50](https://github.com/vitalvightz/cartoon-football-engine/pull/50), [#53](https://github.com/vitalvightz/cartoon-football-engine/pull/53), [#55](https://github.com/vitalvightz/cartoon-football-engine/pull/55), [#57](https://github.com/vitalvightz/cartoon-football-engine/pull/57); [V7c documentation](PLAYERANK_V7C.md). V8 requires calibration; draft [#48](https://github.com/vitalvightz/cartoon-football-engine/pull/48) and [#56](https://github.com/vitalvightz/cartoon-football-engine/pull/56) are proposals/experiments, not merged features.
+- **Partial:** PlayerRank and match ratings; [#50](https://github.com/vitalvightz/cartoon-football-engine/pull/50), [#53](https://github.com/vitalvightz/cartoon-football-engine/pull/53), [#55](https://github.com/vitalvightz/cartoon-football-engine/pull/55), [#57](https://github.com/vitalvightz/cartoon-football-engine/pull/57); [V7c documentation](PLAYERANK_V7C.md), [check on real players](PLAYER_RATING_VALIDATION.md). V8 requires a scale for each position; draft [#48](https://github.com/vitalvightz/cartoon-football-engine/pull/48) and [#56](https://github.com/vitalvightz/cartoon-football-engine/pull/56) are proposals/experiments, not merged features.
 - **Partial:** statistics and analytics; reported xG and xT ([#49](https://github.com/vitalvightz/cartoon-football-engine/pull/49), [#57](https://github.com/vitalvightz/cartoon-football-engine/pull/57)) must describe the match, not decide it.
 - **Later / Verify:** commentary, highlights, visuals, kits, animations, league and game experience; league already expanded ([#35](https://github.com/vitalvightz/cartoon-football-engine/pull/35)), presentation completeness unverified.
 

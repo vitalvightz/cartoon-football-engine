@@ -493,6 +493,19 @@ evidence: a limit may rest on them only for what happens within about 20 m of th
 
 If R1 or R2 fails, V8 stays as it is. Passing them allows the candidate to be proposed, not used: replacing the live rating needs the user's yes.
 
+Results, 29 December 2026, first and only run on the unseen season:
+
+| id | Result | Verdict |
+|---|---|---|
+| R1 | +.03 to +.07; defenders .00 to +.05, midfielders +.01 to +.07, forwards +.05 to +.14 | passes |
+| R2 | `repeats` +.01 to +.04, `growth` .00 to +.04, `effect` −.01 to +.02 | passes |
+| R3 | +.15 to +.26 | passes |
+| R4 | .59 on 206 men | passes, but proves less than hoped: V7c, mostly style, gets .67 |
+| R5 | style share .01; `effect` .15 to V8's −.15 (difference +.08 to +.53) | passes |
+| R6 | Candidate .14 and .28, V8 .16 and .27, V7c −.01 and .58: no. Legacy .22 and .33 clears both limits | **prediction wrong for legacy.** Not claimed: it had .12 and .30 on the tuning season, and its `value_own` interval here (−.01 to .43) reaches zero |
+
+The limits were not touched.
+
 ## Which way to miss
 
 For a capability, aim at the central value. Small, credible deviations are
