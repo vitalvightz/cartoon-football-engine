@@ -41,6 +41,6 @@ void bend_spine(Upper &u, double height, V2 forward, V2 pelvis, double turn, dou
     }
     // (the skull nods on top of the neck: half of it moves the head.)
     const V3 joint = hips+neck*height*up, ribs_up = trunk_axis(u), line = unit(ribs_up+upright*NECK_LEVELS*(V3{0, 0, 1}-ribs_up));
-    const V3 ahead = unit(across(raised(heading(gaze.heading), 0), line)); const double nod = upright*gaze.down/2;
+    const V3 ahead = unit(across(raised(heading(gaze.heading), 0), line)); const double nod = gaze.down/2;
     u.head = joint+apart(u.head, joint)*(std::cos(nod)*line+std::sin(nod)*ahead);
 }

@@ -207,7 +207,7 @@ def sure_of(player, key, time):
 
 
 def foresees(player, other, sure=0.):
-    """The push it gets ready for from another it sees about to collide with it, or is ``sure`` of, or None."""
+    """The push it gets ready for from another about to collide with it that it is ``sure`` of (0-1; 0: has not noticed), or None."""
     from ctypes import c_double
     from native import library
     push=(c_double*2)()

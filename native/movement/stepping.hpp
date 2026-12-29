@@ -4,7 +4,9 @@
 
 struct Motion { double x, y, vx, vy, facing; };
 struct Intent { double x, y, facing, ready_at, observed_at, expected_at, arrival[2], watch[2], yields; };
-struct Limits { double top, accel, brake, turn_rate, side_speed, back_speed, lateral_accel, falloff, turn_slow, brake_taper, load, coast, stops; };
+struct Limits { double top, accel, brake, turn_rate, side_speed, back_speed, lateral_accel, falloff, turn_slow, brake_taper, load, coast, stops;
+    double aside() const { return given(lateral_accel) && lateral_accel ? std::min(accel, lateral_accel) : accel; }      // how hard it goes sideways
+};
 
 enum Trouble { FINE = 0, BAD_STEP = 1, STALE_PENDING = 2, BAD_STATE = 3, BAD_DIRECTION_LIMITS = 4, BAD_TURN = 5, BAD_INTERVAL = 6, TOO_LONG = 7, BAD_PART = 8, OUT_OF_REACH = 9, BAD_CLOCK = 10, TOO_MANY = 11, TOO_OFTEN = 12 };
 

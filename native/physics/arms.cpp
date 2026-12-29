@@ -58,23 +58,39 @@ void holds_off(const Press &press, int which, Want arms[2])
     }
 }
 
+// What its hands are to stop: something nearly at its head that it has seen for as long as it takes to react. Out of the way of a ball anyone with
+// time to think keeps them.
+Danger wards_off(const Press &press, int which)
+{
+    const Player &p = press.players[which]; const Danger none = {NONE, {}, {}}; const double knew = press.time-p.alarmed;
+    if (!given(p.alarmed) || int(press.heedless[which])&8 || knew < p.reaction) return none;
+    bool ball, up = false; const Danger comes = scares(press, which, ball);
+    for (const Hand &hand : p.hands) up |= hand.given() && hand.who == press.who[which];
+    return comes.until < FLINCH_SOON && (!ball || up || knew+comes.until < p.reaction+GUARD_THINKS+FLINCH_SOON) ? comes : none;
+}
+
 struct Reached { V2 ready = {}, impulse = {}; V3 at = {}; bool sets = false, gives = false; };
 
-// One arm a tick later. ``using_``: how many of them it uses.
-void use_arm(const Press &press, int which, Side side, const Want &want, int using_, Hand &hand, Reached &out)
+// One arm a tick later. ``using_``: how many of them it uses. ``danger``: what a free hand goes up against; such a hand has its own player's number.
+void use_arm(const Press &press, int which, Side side, const Want &want, int using_, const Danger &danger, Hand &hand, Reached &out)
 {
     const Player &p = press.players[which]; const double h = p.height, dt = press.dt, facing = p.at.facing; const V3 here = raised(p.place(), 0);
     const int rival = want.given() && !p.dive.given() ? press.find(want.who) : -1;
-    if (rival < 0 && !hand.given()) { hand = none<Hand>(); return; }
-    const Joints arm = joints(press.body(which).solid, side); const double full = .999*(UPPER_ARM+FOREARM)*h, palm = WRIST_OFF*h; V3 goal = {NONE, 0, 0}; bool folds = false;
+    const double own = press.who[which]; const bool wards = danger.given() && rival < 0 && (!hand.given() || hand.who == own);
+    if (rival < 0 && !hand.given() && !wards) { hand = none<Hand>(); return; }
+    const Joints arm = joints(press.body(which).solid, side); const double full = .999*(UPPER_ARM+FOREARM)*h, palm = WRIST_OFF*h; V3 goal = {NONE, 0, 0}, root = arm.shoulder, wrist = arm.wrist; bool folds = false;
+    if (p.dive.given() && wards) {      // laid out, its arms are placed as if it stood and turned with it
+        Body upright; pose(upright, p, press.time, false); const Joints stood = joints(upright.solid, side); root = stood.shoulder; wrist = stood.wrist;
+    }
+    const auto goes_for = [&](double who, int zone) {
+        const V3 off = {NONE, NONE, NONE}; return Hand{{in_frame(facing, wrist-here), 0, 0, off, off}, who, double(zone), 0, off, 0, NONE, 0, 0, 0};
+    };
     const auto lets_go = [&] { hand.held = {NONE, NONE, NONE}; hand.force = 0; };
     if (rival >= 0) {
         const Player &other = press.players[rival]; const Rod *trunk = press.body(rival).rod+TRUNK_FROM;
         const auto nearest = [&](V3 point) { int best = 0; for (int i = 1; i < 5; i++) if (trunk[i].room(point) < trunk[best].room(point)) best = i; return best; };
-        if (!hand.given() || hand.who != want.who) {
-            const V3 off = {NONE, NONE, NONE};
-            hand = {{in_frame(facing, arm.wrist-here), 0, 0, off, off}, want.who, double(nearest(arm.shoulder)), 0, off, 0, NONE, 0, 0, 0};
-        }
+        if (hand.given() && hand.who == own) { hand.who = want.who; hand.zone = nearest(arm.shoulder); }     // from the ball straight on to it
+        if (!hand.given() || hand.who != want.who) hand = goes_for(want.who, nearest(arm.shoulder));
         const Rod &zone = trunk[int(hand.zone)]; double skin = zone.radius+palm;
         // It goes for the part of it nearest the shoulder.
         const V3 spot = zone.nearest(arm.shoulder); const double near = apart(arm.shoulder, spot)-zone.radius;
@@ -136,14 +152,25 @@ void use_arm(const Press &press, int which, Side side, const Want &want, int usi
             }
         }
     } else lets_go();
+    double reaches = 1;
+    if (wards) {
+        if (!hand.given()) hand = goes_for(own, 0);
+        // Close in, not out to the ball: just over a hand's length from the middle of its head, where the ball comes at it, so that its fingers clear
+        // its face. Each palm goes there from its own shoulder's side, its wrist a hand away and half a hand down as it slants in.
+        const double fast = size(danger.flies), off = 1.2*HAND_LENGTH*h; const V3 way = (1/fast)*danger.flies, head = press.body(which).rod[0].centre;
+        const V3 spot = head+(off/size(danger.at))*danger.at; V3 back = arm.shoulder-spot;
+        back = back-dot(back, way)*way; back = (HAND_LENGTH*h/size(back))*back; back.z /= 2;
+        goal = spot+back; goal = head+std::max(1., off/apart(goal, head))*(goal-head); reaches = std::min(1., fast/GUARD_FULL);
+        if (p.dive.given()) { const Posed lies(press.body(which).person); goal = root+(p.dive.slide() ? lies.slid(goal-arm.shoulder, true) : lies.rotated(goal-arm.shoulder, press.time, true)); }
+    }
     const bool barring = hand.arm.bar && folds;
     if (given(goal.x) && !barring) {
         // No arm goes far round behind: there it stops short, and lets go.
-        const double turn = facing+trunk_turn(p.gait); const V3 to = in_frame(turn, goal-arm.shoulder), least = in_front(to, side);
-        if (apart(to, least) > 1e-9) { goal = arm.shoulder+from_frame(turn, least); lets_go(); }
+        const double turn = facing+trunk_turn(p.gait); const V3 to = in_frame(turn, goal-root), least = in_front(to, side);
+        if (apart(to, least) > 1e-9) { goal = root+from_frame(turn, least); lets_go(); }
     }
-    const bool aims = given(goal.x); const Settling left = settle(hand.arm.share-aims, hand.rate, dt, LEAN_STIFFNESS);
-    hand.arm.share = aims+left.offset; hand.rate = left.rate;
+    const bool aims = given(goal.x); const double meant = aims*reaches; const Settling left = settle(hand.arm.share-meant, hand.rate, dt, LEAN_STIFFNESS);
+    hand.arm.share = meant+left.offset; hand.rate = left.rate;
     if (aims) {
         // Folding, the hand goes to where the bar has it, not into the gap that closes.
         goal = barring ? hand.arm.wrist : in_frame(facing, goal-here);
@@ -203,11 +230,12 @@ void leans_in(const Press &press, int which)
 void use_arms(Press &press)
 {
     for (int i = 0; i < press.many; i++) {
+        press.swung[i] = swung_at_head(press, i);
         Player &p = press.players[i]; Want arms[2]; holds_off(press, i, arms);
-        const int using_ = arms[LEFT].given()+arms[RIGHT].given();
-        if (!using_ && !p.hands[LEFT].given() && !p.hands[RIGHT].given()) continue;
+        const int using_ = arms[LEFT].given()+arms[RIGHT].given(); const Danger danger = wards_off(press, i);
+        if (!using_ && !danger.given() && !p.hands[LEFT].given() && !p.hands[RIGHT].given()) continue;
         for (Side side : {LEFT, RIGHT}) {
-            Reached out; use_arm(press, i, side, arms[side], using_, p.hands[side], out);
+            Reached out; use_arm(press, i, side, arms[side], using_, danger, p.hands[side], out);
             if (out.sets) { press.awaited[i] = press.ready[i] = out.ready; press.awaits[i] = press.sets[i] = true; }
             if (!out.gives) continue;
             const int rival = press.find(arms[side].who);

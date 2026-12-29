@@ -111,6 +111,7 @@ Person::Person(const Player &q, double when, bool full, bool acting)
     if (acting && q.command.at(time)) acts = ::acts(q, time);
     std::copy_n(q.aside, 4, aside);
     for (Side side : {LEFT, RIGHT}) { arms[side] = q.hands[side].arm; wrists[side] = q.wrists[side].wrist; }
+    ducks = q.dive.given() && given(q.swung.x);
 }
 
 Posed::Posed(const Person &person)
@@ -157,7 +158,7 @@ Upper upright(const Posed &b, const Standing &s)
         // Laid out, it is as straight as it fell.
         const double stride = 1-b.laid, look = p.gaze.heading;
         bend_spine(u, p.height, b.forward, stride*b.m.pelvis, stride*(1-p.squared)*shoulders_turn(p.gait, p.height, look), stride*std::max(0., p.gait.posture.lean.x),
-                   {p.facing+stride*look, p.gaze.down}, stride);
+                   {p.facing+stride*look, p.ducks ? p.gaze.down : stride*p.gaze.down}, stride);
     }
     for (Side side : {LEFT, RIGHT}) if (given(p.acts.limbs[2+side].x)) u.hand[side] = hands[side]+b.own(p.acts.limbs[2+side]);
     return u;
@@ -322,7 +323,9 @@ void set_reaches(const Posed &b, const Upper &u, const Leg legs[2], const Build 
         for (Side arm : {LEFT, RIGHT}) {
             // Out wide for balance, high on the free side.
             const V3 balance = u.arm[arm][0]+raised((-sign(arm)*h*SLIDE_ARM[0])*b.right+(h*SLIDE_ARM[1])*b.forward, arm != side ? SLIDE_ARM[2]*h : 0);
-            out[arm] = {arm == side ? between(balance, down, leant+(1-leant)*d.up(p.time, 0, .4)) : balance, rises ? 1-d.up(p.time, .5, .9) : b.laid, NONE, {}, {}};
+            Reaching &r = out[arm]; const double lies = rises ? 1-d.up(p.time, .5, .9) : b.laid, wards = arm == side || !given(r.share) ? 0 : r.share;     // (it leans on the other)
+            const V3 to = wards ? between(balance, r.to, wards) : balance;
+            r = {arm == side ? between(balance, down, leant+(1-leant)*d.up(p.time, 0, .4)) : to, std::max(wards, lies), NONE, {}, {}};
         }
     }
     if (!d.falls || !p.strides()) return;

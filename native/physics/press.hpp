@@ -56,13 +56,15 @@ struct Pair { int a, b; std::vector<Held> held; };
 struct Group { int many = 0, at[BONES]; void add(int bone) { at[many++] = bone; } };
 struct Parts { bool made = false; Group firm, limbs, legs, upper; };
 
+struct Danger { double until; V3 at, flies; bool given() const { return ::given(until); } };       // what is on its way to a head: in how long, where it comes close, and how fast it then goes, seen from the head
+
 struct Press {
-    int many; Player *players; const Player *before; const Limits *limits; const double *who, *rank, *heedless; double time, dt; V3 ball; const double *grips;
+    int many; Player *players; const Player *before; const Limits *limits; const double *who, *rank, *heedless; double time, dt; V3 ball, flies; const double *grips;      // flies: how fast the ball goes
     std::vector<Body> now, was, posed; std::vector<Parts> parts;
     std::vector<std::vector<Push>> pushes; std::vector<std::vector<Caught>> caught; std::vector<std::vector<int>> near; std::vector<int> met;
-    std::vector<V2> awaited, ready, bent; std::vector<double> turned; std::vector<bool> awaits, sets, turns, bears; std::vector<std::array<int, 2>> noticed; std::vector<bool> known; std::vector<Pair> held;
+    std::vector<Danger> swung; std::vector<V2> awaited, ready, bent; std::vector<double> turned; std::vector<bool> awaits, sets, turns, bears; std::vector<std::array<int, 2>> noticed; std::vector<bool> known; std::vector<Pair> held;
 
-    Press(int many, Player *players, const Player *before, const Limits *limits, const double *who, const double *rank, const double *heedless, double time, double dt, V3 ball, const double *grips);
+    Press(int many, Player *players, const Player *before, const Limits *limits, const double *who, const double *rank, const double *heedless, double time, double dt, V3 ball, V3 flies, const double *grips);
     void run();
     const Body &body(int i) const { return now[i]; }    // as the press found it, straight: what bends out of the way is part of how deep two are pressed
     const Body &earlier(int i);                         // and a tick before
@@ -87,6 +89,8 @@ const Post &goal(double x);
 void keep_apart(Press &press, std::vector<Speeds> &speeds, std::vector<Given> &pushes);
 
 // Necks, eyes and wrists (hands.cpp).
+Danger swung_at_head(Press &press, int which);          // by any rival's arm, head or boot
+Danger scares(const Press &press, int which, bool &ball);       // the first of them and the ball to get there; ``ball``: that is the ball
 double look_round(const Player &p);
-void use_neck(Player &p, double dt, V3 ball);
+void use_neck(Press &press, int which);
 void use_wrists(Player &p, const Solid &s, double time, double dt, bool on_ball);

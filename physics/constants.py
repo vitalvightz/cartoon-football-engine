@@ -84,6 +84,17 @@ BRACED_LOW,ON_BALL,SHOWS=.05,1.5,.6
 # a second, as in a hurried full turn (Khobkhun et al. 2023). Nobody looks at what is further
 # round than eyes, neck and ribs go together (estimate).
 LOOK_RATE,LOOK_FASTEST,LOOK_ROUND,LOOK_MOST=12.,math.radians(300),math.radians(130),NECK_EASY+SPINE_TWIST
+# A ball at its head makes a player flinch .2 s after it could be seen coming, as pitchers do in play (.202 s, Lyu et al. 2025).
+# How near the middle of its head it must pass (m; 20 cm from the face, Sambo & Iannetti 2013), how soon (s) and how far round
+# the face turns from it are provisional.
+FLINCH_LATENCY,FLINCH_NEAR,FLINCH_SOON,FLINCH_AWAY=.2,.4,.6,math.radians(45)
+# A rival's arm, head or boot closing slower than 1.5 m/s (5.4 km/h) is no blow: the slowest of 62 head impacts rebuilt from match
+# video (Withnall et al. 2005: elbows 1.7-4.6 m/s, hands 5.2-9.3, heads 1.5-3.0).
+SWUNG_SLOWEST=1.5
+# Its hands go up as far as the danger asks, all the way for a ball closing at 14 m/s (50 km/h), the slowest that is likely to concuss
+# whichever part of the head it meets (Cao et al. 2024, a model); below that, a straight line (provisional). Calling hands off takes .224 s (elite athletes, Fleddermann et al. 2023):
+# with that long on top of its reaction and FLINCH_SOON it keeps them out of a ball's way (provisional).
+GUARD_FULL,GUARD_THINKS=14.,.224
 
 
 HOP_SIGHT=9.   # m; no hop starts further off than this
