@@ -132,7 +132,8 @@ void World::dribble(int i) {                            // pushes it on a little
     const Attributes& a = who(i); bool away = i >= SIDE; double tx = away ? LONG-o.x : o.x, ty = away ? WIDE-o.y : o.y, dx = tx-m.x, dy = ty-m.y, go = std::hypot(dx, dy), wrong = .25-.2*a.dribbling;
     if (o.kind != Kind::carry || go < .8) { ball.vx = m.vx*.6; ball.vy = m.vy*.6; }                 // keeps it at his feet
     else {
-        double v = std::hypot(m.vx, m.vy), want = std::max(1.5, std::min({v+.9, m.now.top*(.72+.2*a.dribbling)+.2, std::sqrt(2*m.now.brake*go)*.8+.5})), dir = std::atan2(dy, dx)+wrong*.5*luck.normal();
+        double dir = std::atan2(dy, dx)+wrong*.5*luck.normal(), v = std::max(0., m.vx*std::cos(dir)+m.vy*std::sin(dir));     // only as fast as he already goes that way: he has to turn before he can run after it
+        double want = std::max(1.5, std::min({v+.9, m.now.top*(.72+.2*a.dribbling)+.2, std::sqrt(2*m.now.brake*go)*.8+.5}));
         want *= 1+wrong*luck.normal()*.6; double px = m.x+std::cos(dir)*.5-ball.x, py = m.y+std::sin(dir)*.5-ball.y;     // and in front of him
         ball.vx = std::cos(dir)*want+px*1.2; ball.vy = std::sin(dir)*want+py*1.2;
     }

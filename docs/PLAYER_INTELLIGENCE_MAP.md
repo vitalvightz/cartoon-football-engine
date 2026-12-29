@@ -83,7 +83,7 @@ What do all eleven do together?
 | 2.4 Moving it up | partly | Rarely switches sides |
 | 2.5 Breaking them down | partly | Gets into the box as often as real sides, against 3 defenders where they have 4 |
 | 2.6 High, middle, deep | partly | The line moves with the dial, but less than it should |
-| 2.7 Just lost it | partly | Wins it back within 5 s .20 of the time in their half, real .40 to .52; the rest run back too much |
+| 2.7 Just lost it | partly | Wins it back within 5 s .20 of the time in their half, real .40 to .52; the rest run back too much. Caught short deep no more often than real sides since 29 December; after a deep loss it is still theirs 3 s later .81 of the time, real .52 |
 | 2.8 Just won it | partly | Wins it with few men behind it too often; breaks too seldom when it has many |
 
 ## 3. Small groups

@@ -500,7 +500,33 @@ It was only a sense of duty: a man with more of it kept his place a little bette
 
 **The pieces planned for step 4 are built, but it isn't solved.** These still fail and stay open on purpose: goal side (D2 to D4), men behind the ball when it is lost deep (F3), the tackling gap (D13).
 
-**First task of step 5, approved by the user on 29 December: getting back together after losing it (2.7 with 2.2).** In our own matches the ball comes at our back line at 16 km/h, real 9, at 5.5 men goal side, real 7.4. Goal side and F3 both wait for this. First count, in real matches and ours, where the missing men are when the ball is lost: were they too far up already, do they turn back too late, or do they run back to the wrong place? Change one belief only if one of these stands out.
+**First task of step 5, approved by the user on 29 December:** getting back together after losing it (2.7 with 2.2), below.
+
+## Getting back together after losing it (step 5, first task: 2.7 with 2.2)
+
+Asked by the user on 29 December 2026: first count where the missing men are, whether they see the danger, and why each man's choice doesn't add up to a side that gets back. Nothing else of step 5 is approved. Checks G1 to G6 in `TESTING_STANDARD.md`. 14 real halves beside 64 of our own matches.
+
+**Where are they?** Ahead of the ball already when it is lost. Only deep in our own half, 15 to 45 m out: 3.1 behind it, real 6.4 (every loss, own matches of 150 s), the side's middle 39 m from goal, real 30. Lost in midfield (45 to 70 m) it is 6.7, real 7.2; lost up front we have as many as real sides.
+
+**Do they see it?** Yes. .83 know within .3 s and .90 within .6. .63 choose to go back within .3 s, .79 within 1 s, and then they run back at about 14 km/h, real men 6 to 10.
+
+**Do they fear it beforehand?** Each man counts on 8.0 of us being in the way after a deep loss when 4.2 are. In truth it is 3.5 a second later and 2.7 after 3 s. Real sides that start with 4.4 stay at 4.3. He gives the winner 1.5 s to settle it (`SETTLES`) and a mate time to hold him up. That looked like the answer. **It isn't:** how dear the loss feels to him tells what came of real losses as well as anything we tried instead (log loss .340 against .340), and with the 1.5 s taken out 3.1 men are behind the ball, 2.9 with it: chance. Tried again after the mend below: no better, and he loses it more. Left as it is.
+
+**Why it didn't add up: nobody could have seen it coming.** With few men behind him and nobody near, a real man loses the ball within 2 s in 1 or 2 of 100 moments, ours in 3 to 5. About one in three of the balls lost deep had rolled away from the man on it. **That was the pitch, not the brain.** When he turned, his foot sent the ball off as fast as he had been running the other way, and it was gone before he was round (.43 of turns over a quarter). His own idea, that turning takes time but the ball stays with him, was right. `World::dribble` now sends it only as fast as he already goes that way. One line; the brain is unchanged.
+
+| Of 100 moments on the ball deep | Real | Before | Now |
+|---|---|---|---|
+| Lost within 2 s with 3 or fewer behind it | 2.8 | 4.7 | **2.5** |
+| Ball gets away from the man on it, a side in 90 minutes | 10 to 30 | 111 | **29** |
+
+**So being caught short is no longer commoner than in real football.** The average, F3, still is 3.2 and real 6.0, for another reason: real sides have 6 or more behind the ball in .16 of their deep moments, ours in .06. Pinned back like that, they win it, hook it away and lose it again, half of their deep losses within 3 s of winning it. Those losses, with everybody home, make the real average. Ours are seldom pinned back, because attacks on our pitch run through quickly instead of settling in front of a full defence. So F3 can't be mended by men staying behind the ball, and shouldn't be asked to.
+
+**What is left, and what it waits for:**
+- **After a loss the other side keeps it too easily.** With 4 to 6 men behind it in both, 3 s later it is still theirs .81 of the time, real .52; it comes 14 m nearer in 4 s, real 3; and of our 4.5 men behind it 1.5 are left, real 4.8 of 5.0. The mend didn't change this. Watched side by side, the men behind it are there in number but not in depth: ours stand in a flat row 5.0 m behind the ball, real men 7.4, the last one 9 and 12 m (55 and 161 moments). One second later the ball has gone past the row. And nobody wins it back or slows it down. Whether the row or the missing challenge comes first isn't known yet. This is 2.7's other half, winning it straight back, with the tackling gap (D13, step 8) as part of it.
+- **Our sides seldom defend settled with everyone home** (2.3, 2.4, 2.8: attacking through midfield, and the defending against it). Goal side (D2 to D4) waits for the same.
+- What he counts on after a loss is right as a price and wrong as a picture. Look again when 2.2 is built.
+
+**Tried and left out:** no time to settle (`SETTLES` 0), before and after the mend.
 
 ## Knowing the rules
 
