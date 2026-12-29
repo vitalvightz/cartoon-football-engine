@@ -58,7 +58,7 @@ How does this team want to play?
 - [x] 1.2 Without the ball: how high to defend, how hard to press
 - [x] 1.3 Picking the formation and the players for it
 - [x] 1.4 Planning for the opponent
-- [x] 1.5 Changing things during the match: score, time, tiredness, substitutions, red cards
+- [x] 1.5 Changing things during the match: score, time, tiredness, substitutions, red cards. Each player's own sense of score and time is 8.1
 - [x] 1.6 How strictly players must obey
 
 ## 2. The whole team
@@ -91,10 +91,10 @@ Who works with whom?
 - [~] 3.1 One presses, others cover. Step 4: one goes and the other covers; staying goal side is still missing (notes; start from "What a defender has to see the point of" in 2.2)
 - [~] 3.2 Marking: guard an area, guard a person, or a mix. Step 4: a mix that nobody is told: places and their men are both looked after by whoever is nearest. As close to real attackers as real men
 - [ ] 3.3 Passing a runner on to a teammate
-- [~] 3.4 The back line: stepping up, dropping, offside. Step 4: stands and moves like real lines without being told; one man still hangs back too often
+- [~] 3.4 The back line: stepping up, dropping, offside. Step 4: stands and moves like real lines without being told; one man still hangs back too often, and players are too sure where the offside line is: 13 offsides a side, real 1.7
 - [~] 3.5 Giving the player on the ball short options. Step 4: mates move for him about as real ones do; from the back he still seldom runs or plays forward
 - [ ] 3.6 Combinations: one-twos, overlaps, runs that open space for others
-- [~] 3.7 Staying back in case we lose it. Step 4: as many stay as in real sides, without being told; but lost deep, the ball still has only 3 men behind it, real 6
+- [~] 3.7 Staying back in case we lose it. Step 4: as many stay as in real sides, without being told; but lost deep, the ball still has only 3 men behind it, real 6. Going forward after winning it deep is mended in part
 
 ## 4. Positions
 What is this one player's job, in each moment?
@@ -113,7 +113,7 @@ What happens when play restarts?
 - [ ] 5.1 Kick-offs and goal kicks
 - [ ] 5.2 Throw-ins
 - [ ] 5.3 Corners, attacking and defending
-- [ ] 5.4 Free kicks and walls
+- [ ] 5.4 Free kicks and walls: what a free kick from here is worth, and what a wall covers
 - [ ] 5.5 Penalties
 
 # Part B: One player's mind. What do I do?
@@ -137,9 +137,9 @@ What is my best option?
 - [ ] 8.1 What I could gain against what I could lose (notes). The part step 2 needed is built early: how sure he can be, and what losing it really costs. Step 3: losing it costs what it really costs; pictures count as far as they deserve. Step 4: what being further up is worth, and being robbed
 - [ ] 8.2 With the ball: pass, dribble, shoot, cross, hold or clear (notes). Built in step 3; step 4: he no longer turns back for fear of being robbed
 - [ ] 8.3 Teammate has it: support, run or stay (notes). Built in step 3; step 4: he knows his marker follows only partly
-- [~] 8.4 Opponent has it: tackle, hold him up, block, mark or cover (notes). Step 4: closes down like real men against real attackers; holding him up still falls short
+- [~] 8.4 Opponent has it: tackle, hold him up, block, mark or cover (notes). Step 4: closes down like real men against real attackers; holding him up still falls short. Later: what a foul or a second yellow costs
 - [ ] 8.5 Nobody has it: chase or leave it (notes). Step 2: he goes for a ball that is his
-- [ ] 8.6 When to change his mind, and when to stick (notes). Step 3: his price for stopping and turning; sticking longer made no difference
+- [ ] 8.6 When to change his mind, and when to stick (notes). Step 3: his price for stopping and turning; sticking longer made no difference. Later: playing on until the whistle
 - [ ] 8.7 Bad choices that make sense (notes)
 
 ## 9. Doing
@@ -173,6 +173,9 @@ How do 22 minds run quickly in C++?
 - [ ] 12.2 How often each thing is worked out (notes)
 - [ ] 12.3 How the data and files are laid out (notes)
 - [ ] 12.4 Build order and speed limits (notes)
+
+# Knowing the rules
+The referee enforces a rule; a player understands it when it changes what he thinks something is worth. So it is no piece of its own: it sits in 1.5, 3.4, 5.1 to 5.4, 8.1, 8.3, 8.4 and 8.6. What they know now, and when each comes: "Knowing the rules" in `PLAYER_INTELLIGENCE_ORDER.md`.
 
 # Where the map comes from
 

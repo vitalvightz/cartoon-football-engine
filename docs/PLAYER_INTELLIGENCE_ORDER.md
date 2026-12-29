@@ -429,6 +429,61 @@ Checks L1 to L6 in `TESTING_STANDARD.md`: L1, L2 and L4 pass, L3, L5 (by .3 m at
 
 His judgement of holding a man up is right: over 5,900 real moments no other setting tells better how far the ball comes on.
 
+## Going forward after winning it deep (8.2, a narrow piece of 2.3)
+
+Approved by the user on 28 December as the next dependency; nothing else of step 5 is. Checks F1 to F8 in `TESTING_STANDARD.md`.
+
+**Is the ball really the cause?** We took 286 real moments of winning it 15 to 45 m from our goal and let ours play on from exactly there. 3 s later, where both still have it (144):
+
+| Men behind the ball | |
+|---|---|
+| Real men, real ball | 5.2 |
+| Our men, real ball | 4.7 |
+| Real men, our ball | 3.1 |
+| Our men, our ball | 2.5 |
+
+So about four fifths of what is missing is where the ball is, one fifth where the men are (they go up 2 m too far). In our own whole matches it is not enough by itself: see what is left.
+
+**What he thought.** With a man within 3 m he took turning back for as good as going on. He pictured that man 3.5 m away once he had turned; in real matches he was 2.5 m away. He believed that everybody carries on as they were going, so turning shook them off.
+
+**Mended:** men near him come along when he goes another way than he was heading, about .5 of that way from 1 m off, .3 from 5, .1 from 14 (`COMES_ALONG`, 16,000 real moments, fitted to four matches, as good on the three kept aside). Nothing tells him to go forward. He turns back in .05 of real passers' spots now, .13 before, and picks the real passer's mate slightly more often.
+
+**Tried and left out:** the other wrong belief, that beating men far from goal is worth almost nothing (above). Real sides reach the box from 45 to 90 m out .15 of the time with all ten in the way and .40 with two to four beaten (196 moments); from 80 m he says .0062 and .0064. With it mended, the ball gets as far in 7 s from those 286 moments as real sides take it. But it changes how every man on the pitch values every moment: he picks the real passer's mate no more often (.350, .360 without it), goals double (12.4 a side in 90 minutes, 6.2 without it, real 2.1), and men run 17.4 km. It belongs with attacking through midfield and the defending against it, in the rest of step 5.
+
+**What is left:** the ball goes 1.5 m up in 3 s, real 7.2. 3.4 men are behind it when it is lost deep, real 6.0. Men goal side in our own matches stay 3.2, real 5.5: attacks still come too fast through midfield. A man who runs back for a loose ball was seen to glide on for 3 s before he turned. Men run 12% more than before, and offsides went from 9 to 13 a side: next section.
+
+## Knowing the rules
+
+Asked by the user on 28 December 2026. The referee and the pitch **enforce** a rule. A player **understands** it when it changes what he thinks something is worth. So this is no module and no new piece of the map: each rule goes into the piece whose judgement it changes.
+
+**What our players know now** (read in `practice/`, 28 December):
+
+| | Pitch enforces it | Player understands it |
+|---|---|---|
+| Offside | Yes, when the ball is played | Partly. He knows the line, from where he *thinks* the last men are, and that a mate beyond it can't be played to. But he is certain of it, and he believes it at throw-ins and goal kicks too |
+| Whose restart it is | Yes | Yes |
+| Fouls, cards, advantage, walls | No: there are none on the practice pitch | No |
+| Score and time left | No | No |
+
+The main game has some of it as chances to roll: `discipline.temptation` counts a yellow card, the score and the minute. That is not the brain, and is not to be copied into it.
+
+**Where each goes:**
+
+| Rule | What he has to understand | Piece | Step |
+|---|---|---|---|
+| Offside: when to play it, when to run | How sure can I be that he is onside? | 8.1, 8.3, 3.4 | **4, still open; proposed next** |
+| No offside from a throw-in, goal kick or corner | It isn't true now, so I can stand further up | 5.1, 5.2, 5.3 | 7 |
+| Free kicks and walls | From here they can score, and we may stand no nearer than 9.15 m: what do our bodies cover? | 5.4 | 7 |
+| Fouls and cards | What a foul costs me, what a second yellow costs us: part of the price of a tackle | 8.1, 8.4, with 10.4 | 8, after the practice pitch has fouls |
+| Advantage | It isn't over until the whistle. He plays on now until a restart is shown, so mostly there already | 8.6 | 8, with fouls |
+| Score and time left | What a goal, either way, is still worth | 1.5 for the manager, 8.1 for the player | 8 |
+
+**Mistakes** come from what he saw, how well he expects, concentration and judgement, which already differ from man to man. No "knows the rules" rating: professionals know them, and get it wrong because they misjudge. Whether experience needs its own effect is for 10.1, step 8.
+
+**Offside first, because it is going wrong.** A side is caught 13 times in 90 minutes, real 1.7: 1.4 when step 4 was merged, 5 after short options, 9 after marking. In 29 of them the ball was mostly meant for that man (.79), and when the passer chose it he was already 1.3 m past the real line (the middle one). Suspected, not shown: he takes his guess of the line as certain, so a mate half a metre "on" is as good as one 5 m on. More men run up now, so it shows more. To be mended in the belief, never by holding runners back.
+
+Small faults in the pitch itself, for step 7: it lets every restart off offside, free kicks and the keeper's throw too, where the law lets off only goal kicks, throw-ins and corners; and opponents aren't kept 9.15 m away.
+
 ## Research behind it
 
 - **Check a simulation of many deciding agents at several levels at once**, not only the total: Grimm and others 2005, 10.1126/science.1116681 (abstract read).

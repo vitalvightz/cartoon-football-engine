@@ -84,12 +84,23 @@ class SeesThePointOfDefending(unittest.TestCase):
         marked=iter(self.rest[1:]); alone=[(x,y) if n in (0,6) else (lambda q:(q[0]-1.,q[1]))(next(marked)) for n,(x,y) in enumerate(self.ours)]     # every mate has a man on him
         self.assertLess(self.worth(72,34)[1],lab.moment(alone,[*self.rest,(72,34)],6)[1])
 
+class TurnsWithAManOnHim(unittest.TestCase):
+    """docs/TESTING_STANDARD.md, F1: men near him come along when he turns. In real matches (353 runs from a man within 3 m) running back left him worse off than going on, .0012 of a goal beside .0026."""
+    def test_running_back_does_not_shake_a_man_off(self):
+        ours=[(8,34),(22,10),(18,26),(18,42),(22,58),(34,24),(30,34),(34,46),(55,12),(58,34),(55,56)]; A=lab.side(level=75,formation='4-3-3'); gains=[]
+        for dx,dy in ((2,0),(3,0),(2,1.5)):
+            theirs=[(100,34),(80,12),(84,27),(84,41),(80,56),(62,22),(60,34),(62,46),(45,14),(30+dx,34+dy),(45,54)]; N=lab.Run(A,A,1,lab.start([*ours,*theirs],(30.5,34),6)).go(.2).inside(6,0.).notes
+            worth={(round(p.x-N.ball_x),round(p.y-N.ball_y)): p.worth for p in N.options[:N.n] if p.kind==4}; gains.append(worth[-9,0]-worth[9,0])
+        self.assertLess(statistics.mean(gains),.001)
+
 class DefendsInTwos(unittest.TestCase):
     """docs/TESTING_STANDARD.md, D9: true of any football, so only which way round."""
     def test_one_goes_and_the_other_covers(self):
-        from practice.experiments import _scene
-        near=[sorted(_scene(s+1,[(35+s%3,31+s%5-2),(33+s%3,40+s%5-2)],[(45,34),(47,46)])[2]) for s in range(16)]
-        self.assertLess(statistics.mean(a for a,_ in near),6); self.assertGreater(statistics.mean(b-a for a,b in near),2); self.assertLess(sum(b<3 for _,b in near)/16,.25)
+        from practice.experiments import scene
+        def when_met(s):       # how near both are at the moment the first of them is nearest to him. Later on he may have run past one and at the other: that says what he did, not what they did
+            F=scene(s+1,[(35+s%3,31+s%5-2),(33+s%3,40+s%5-2)],[(45,34),(47,46)],0)[0]; n=next((i for i,q in enumerate(F[:31]) if i>5 and q.holder!=12 and q.holder>=0),30); return min(sorted(math.dist((q.x[k],q.y[k]),(q.bx,q.by)) for k in (1,2)) for q in F[:n+1])
+        near=[when_met(s) for s in range(32)]
+        self.assertLess(statistics.mean(a for a,_ in near),6); self.assertGreater(statistics.mean(b-a for a,b in near),2); self.assertLess(sum(b<3 for _,b in near)/32,.25)
 
 class TackleEvidence(unittest.TestCase):
     def test_estimate_belongs_to_the_attempt(self):
