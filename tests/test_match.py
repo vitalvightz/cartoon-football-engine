@@ -711,6 +711,39 @@ class ShotBlockTests(unittest.TestCase):
         self.assertTrue(shot.record['goal_against'])
 
 
+class PenaltyRecordingTests(unittest.TestCase):
+    def test_penalty_is_attributed_to_the_fouler_not_the_shot_marker(self):
+        import random
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        import engine
+        from ball import BallState
+        from match import Match
+
+        home, away = engine.fixtures()[0][0]
+        match = Match(engine.new(), home, away, random.Random(107000),
+                      False, False, None, True, None, False)
+        scorer = match.line[0][-1]
+        offender, marker = match.line[1][1:3]
+        match.minute = 80
+        match.attacking, match.defending = 0, 1
+        match.ball_state = BallState((94., 34., .11))
+        with patch.object(match.dice.detail, 'random', return_value=0.):
+            self.assertTrue(match.challenge_foul(offender, scorer, 'holding', 0, 1, meant=True))
+        self.assertEqual(match.next_restart, ('penalty', 0, 'physical foul'))
+
+        match.attack = SimpleNamespace(creator=scorer, shooter=scorer, marker=marker,
+                                       cross=False, second_ball=False, set_piece='penalty',
+                                       zone=0, zone_name='centre', delivery=None, rebound=None)
+        match.size_up_shot()
+        report = match.report()
+        self.assertEqual(report['stats'][offender].get('penalties_conceded', 0), 1)
+        self.assertEqual(report['stats'][marker].get('penalties_conceded', 0), 0)
+        self.assertEqual(report['team_stats'][away]['penalties_conceded'], 1)
+        self.assertEqual(match.stats[marker]['penalties_conceded'], 1)
+
+
 class CrossRecordingTests(unittest.TestCase):
     def test_launched_cross_interrupted_by_foul_still_records_attempt(self):
         from collections import Counter

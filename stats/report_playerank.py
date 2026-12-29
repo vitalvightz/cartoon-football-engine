@@ -182,14 +182,19 @@ def playerank_report(report, model="V7c"):
             else:
                 audit["save_unmapped"] += 1
 
-    for e in report.get("events", ()):
+    events = report.get("events", ())
+    for i, e in enumerate(events):
         if len(e) < 4:
             continue
         action = {"foul": "Foul", "yellow": "Yellow card"}.get(e[1])
         if e[1] == "red":
             action = "Second yellow" if len(e) > 4 and e[4].startswith("second yellow:") else "Red card"
-        if e[1] == "yellow" and any(len(v) > 4 and v[:1] == e[:1] and v[1] == "red" and v[2:4] == e[2:4] and v[4] == "second yellow: " + e[4] for v in report["events"]):
-            continue
+        if e[1] == "yellow" and len(e) > 4 and i + 1 < len(events):
+            # Discipline emits the associated dismissal immediately after the second caution.
+            dismissal = events[i + 1]
+            if (len(dismissal) > 4 and dismissal[0] == e[0] and dismissal[1] == "red"
+                    and dismissal[2:4] == e[2:4] and dismissal[4] == "second yellow: " + e[4]):
+                continue
         if action:
             add(actor(dict(team=e[2], player=e[3])), action)
             audit["discipline_mapped"] += 1

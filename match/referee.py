@@ -43,6 +43,8 @@ class Referee:
         st['foul_'+incident.replace(' ','_')]+=1
         self.stats[victim]['set_pieces_won']+=1
         self.record.counts['located_fouls']+=1
+        if restart=='penalty' and self.next_restart is None:
+            self.record.penalty_offenders[marker]+=1
         self.award(restart,i,'physical foul')
         if straight: self.dismiss(marker,j,'serious foul play: '+incident,3)
         elif caution: self.caution_player(marker,j,incident)
