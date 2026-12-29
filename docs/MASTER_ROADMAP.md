@@ -47,7 +47,7 @@ One line for each merge or approved step. Details stay in the pull request or th
 |---|---|---|---|
 | 29 Dec | 10 | `main.py season` saves after every round and carries on from there if stopped; before, it saved only at the end | [#102](https://github.com/vitalvightz/cartoon-football-engine/pull/102) |
 | 29 Dec | 10 | Player ratings checked on real football; V8.1 added as an opt-in model, live rating unchanged; PlayerRank paused | [#100](https://github.com/vitalvightz/cartoon-football-engine/pull/100) |
-| 29 Dec | 7 | The first seconds after the ball changes sides: cause found, two beliefs tried and left out, brain unchanged; waits for the ball going up through midfield | findings only |
+| 29 Dec | 7 | The first seconds after the ball changes sides: cause found, two beliefs tried and left out, brain unchanged; waits for the ball going up through midfield | [#104](https://github.com/vitalvightz/cartoon-football-engine/pull/104), findings only |
 | 29 Dec | 7 | Getting back after losing it, counted; a man who turns no longer kicks the ball away from himself (the pitch, not the brain): caught short 4.7 to 2.5 of 100 deep moments, real 2.8 | [#101](https://github.com/vitalvightz/cartoon-football-engine/pull/101) |
 | 29 Dec | 7 | Teamwork sets how well a man uses what he knows of his mates' jobs; the pieces planned for step 4 are built, D2 to D4, F3 and D13 stay open | [#98](https://github.com/vitalvightz/cartoon-football-engine/pull/98) |
 | 29 Dec | 7 | Knowing who is onside, and whether he may play it: offsides about 11 to 3.3 a side, real 1.7 | [#96](https://github.com/vitalvightz/cartoon-football-engine/pull/96) |

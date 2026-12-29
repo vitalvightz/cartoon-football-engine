@@ -993,7 +993,7 @@ Result, 384 matches each: today 54 flags (3.2 a side in 90 minutes), the fault 2
 
 The new test first ran 24 matches: it came out at 23, 15, 13 and 17 on four sets, limit 21. That is chance, so it now runs 48 with the limit at the same rate (42).
 
-### The first seconds after the ball changes sides (practice pitch, step 5, second task: 2.7 and 2.8 with 3.7)
+### The first seconds after the ball changes sides (practice pitch, step 5, second task: 2.7 and 2.8)
 
 Written on 29 December 2026, before the brain was changed. The count that came first is in `PLAYER_INTELLIGENCE_ORDER.md`, "The first seconds after the ball changes sides". The belief looked at: a man takes the ball for theirs for good the moment it changes sides. Real sides that have just won it still have it 6 s later .63 of the time, .79 when they have had it 12 s (14 halves). So his place counts for both, by that chance: the one for having it and the one for not. The share comes from how long sides keep the ball, not from where men stand. Every outfielder 75, 4-3-3 both; "before" is the merge of #101.
 
@@ -1012,13 +1012,13 @@ Written on 29 December 2026, before the brain was changed. The count that came f
 | id | Real | Before | W and L | L alone | |
 |---|---|---|---|---|---|
 | H1 back four up, 2 s; 3 s | .6; 1.4 | 2.2; 4.2 | 1.4; 2.9 | | just misses |
-| H2 way back made up in 3 s (128 matches, whenever it was lost) | .20 | .30 | | .22 | L passes; W not measured |
+| H2 way back made up in 3 s after a loss, the ball free to move (another count than .24, which needs it to stay within 6 m; 128 matches) | .20 | .30 | | .22 | L passes; W not measured |
 | H4 men behind it when lost deep | 6.0 | 3.0 | 3.2 | 3.0 | no change |
 | H5 from 217 real losses, after 4 s: still theirs; men behind; ball | .57; 5.4; 26.7 | .41; 3.3; 24.2 | .40; 3.2; 24.1 | .41; 3.3; 24.7 | no change |
 | H6 ball up 7 s after winning it deep, m | 17.5 | 8.6 ± .8 | **5.6 ± .8** | 11.4 ± .8 | **W fails** |
 | H6 shots; offsides, a side in 90 minutes, 128 new matches (2400001+, 2500001+) | ; 1.7 | 39 ± 3; 3.3 | | **48 ± 3; 6.0** | **L fails**: offsides over the 5 allowed, and both sides get in more easily |
 
-Neither is in the brain. H3 and H7 weren't run: H6 had already decided.
+Running, a side in 90 minutes: 14.9 km before, 13.3 with W and L, 15.1 with L alone (real 13.4). Neither is in the brain. H3 and H7 weren't run: H6 had already decided. No rule for chance was written down for H3 and H5 beforehand; H5 was read as two standard errors. Write one first when they are used again.
 
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
