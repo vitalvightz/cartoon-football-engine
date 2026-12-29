@@ -2,7 +2,7 @@
 
 A football simulation: a season of matches, with players and ball that move by physics.
 
-[Master development roadmap and current state](docs/MASTER_ROADMAP.md).
+Start with [AGENTS.md](AGENTS.md) for development rules and the [master roadmap](docs/MASTER_ROADMAP.md#current-development-state) for current priorities. This README is the map of the code and tools.
 
 Full matches need the `xgboost` Python package, which scores each shot's chance (xG): `python3 -m pip install xgboost`. Without it they crash at the first shot from open play.
 
@@ -10,10 +10,20 @@ Full matches need the `xgboost` Python package, which scores each shot's chance 
 python3 main.py --help                                          # play a season
 python3 -m unittest discover -s tests -t .                      # every test
 python3 -m unittest tests.test_keeper                           # one topic
-python3 tools/viz/draw.py strip SCENE OUT.png                   # draw a movement
 python3 tools/checks/same.py record BEFORE.json                 # before a change that should alter nothing ...
 python3 tools/checks/same.py compare BEFORE.json                # ... and after it
 ```
+
+For detailed sandbox experiments, see [SANDBOX_GUIDE.md](docs/SANDBOX_GUIDE.md). Additional drawing commands:
+
+```
+python3 tools/viz/draw.py strip|hands|feet SCENE OUT.png [step_s] [frames] [offset_s]  # small step = slow motion
+python3 tools/viz/draw.py solid SCENE OUT.png               # five moments, side and top, pushes
+python3 tools/viz/draw.py firm SCENE OUT.png [seconds_in]   # how hard the body is, all over
+python3 tools/viz/draw.py overlap SCENE                     # deepest body overlap, cm
+```
+
+Scenes are the `SCN` entries in `tools/viz/scenes.py` (`lone*` = one player: use `strip`). Needs numpy, Pillow, DejaVu fonts and the connected body module.
 
 ## Where things are
 
