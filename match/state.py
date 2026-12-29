@@ -45,6 +45,7 @@ class Record:
         self.goals=[]; self.events=[]
         self.xg=[0.,0.]; self.possessions=[0,0]
         self.zones=[Counter(),Counter()]
+        self.penalty_offenders=Counter()
         self.counts=Counter()
         self.sequence_lengths=[]
         # The managers read these two back to diagnose what goes wrong.

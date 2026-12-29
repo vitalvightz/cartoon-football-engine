@@ -159,6 +159,28 @@ class TestReportPlayerank(unittest.TestCase):
         self.assertEqual(result['players']['H/p']['features']['Ground loose ball duel lost'], 1)
         self.assertEqual(result['players']['A/p']['features']['Ground loose ball duel won'], 1)
 
+    def test_two_cautions_in_same_minute_keep_first_booking(self):
+        from collections import Counter
+        from discipline import caution_player, dismiss
+
+        player = {"name": "p", "ban": 0, "yellows": 0}
+        other = {"name": "q", "ban": 0, "yellows": 0}
+        players = {"H/p": player, "A/q": other}
+        stats = {key: Counter() for key in players}
+        lineup = [["H/p"], ["A/q"]]
+        events = []
+        sides = ["H", "A"]
+        for _ in range(2):
+            caution_player(stats, players.__getitem__, events, 80, sides, lineup, "H/p", 0, "holding")
+        dismiss(stats, players.__getitem__, events, 80, sides, lineup, "A/q", 1, "serious foul play", 3)
+
+        report = dict(home="H", away="A", stats=stats, events=events)
+        result = playerank_report(report)["players"]
+        self.assertEqual(stats["H/p"]["yellow"], 2)
+        self.assertEqual(result["H/p"]["features"]["Yellow card"], 1)
+        self.assertEqual(result["H/p"]["features"]["Second yellow"], 1)
+        self.assertEqual(result["A/q"]["features"]["Red card"], 1)
+
     def test_match_event_consistency(self):
         import engine
         import random

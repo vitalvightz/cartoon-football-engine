@@ -31,7 +31,9 @@ class Reporting:
         # Only the report changes. Live substitutions and historical ratings
         # still use their existing legacy counters until their own review.
         reported_stats={k:Counter(st) for k,st in self.stats.items()}
-        for st in reported_stats.values():
+        for k,st in reported_stats.items():
+            if 'penalties_conceded' in st or k in self.record.penalty_offenders:
+                st['penalties_conceded']=self.record.penalty_offenders[k]
             for field in list(st):
                 if field=='passes_completed' or field.startswith('pass_') and field.endswith('_completed') or field in ('geometric_switch_completed','geometric_progressive_completed','progressive_passes_completed'):
                     st[field]=0
