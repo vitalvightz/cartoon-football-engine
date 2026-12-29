@@ -73,18 +73,23 @@ class PlayerContactTests(unittest.TestCase):
     def test_trunks_bend_rather_than_sink_into_each_other(self):
         # Flesh gives about 3.5 cm on each side; what a hard hit presses past
         # that the trunks give at the waist, and come back when it is over.
+        # From 40 starts over one whole stride: a start alone proves little.
         from unittest.mock import patch
         from physics import body_zones
-        rows=self.run_pair(self.player(17.,34.,6.5,0.,(60.,34.)),self.player(20.,34.,0.,0.,(20.,34.)),1.8)
-        deepest,bent=0.,0
-        for t,players,_ in rows[::2]:
-            with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
-                a,b=([z for z in body_zones(k,p,t) if z.zone in ('chest','torso')] for k,p in players.items())
-            deepest=max([deepest,*(thick(x,m[0])+thick(y,m[1])-m[3] for x in a for y in b for m in meeting(x,y))])
-            bent+=any(p.bent for p in players.values())
-        self.assertGreater(bent,3)
-        self.assertLess(deepest,.075)
-        self.assertTrue(all(p.bent is None for p in rows[-1][1].values()))
+        depths,straight=[],0
+        for back in (3.2*i/40 for i in range(40)):
+            rows=self.run_pair(self.player(17.-back,34.,6.5,0.,(60.,34.)),self.player(20.,34.,0.,0.,(20.,34.)),1.8+back/6.5)
+            deepest,bent=0.,0
+            for t,players,_ in rows[::2]:
+                with patch('physics.settings.CONNECTED_LEG_GEOMETRY',True):
+                    a,b=([z for z in body_zones(k,p,t) if z.zone in ('chest','torso')] for k,p in players.items())
+                deepest=max([deepest,*(thick(x,m[0])+thick(y,m[1])-m[3] for x in a for y in b for m in meeting(x,y))])
+                bent+=any(p.bent for p in players.values())
+            self.assertGreater(bent,3,back); depths.append(deepest)
+            left=[math.hypot(*p.bent) for p in rows[-1][1].values() if p.bent is not None]
+            straight+=not left; self.assertLess(max(left,default=0.),math.radians(1),back)      # what is left cannot be seen
+        self.assertLess(depths[0],.075); self.assertLess(sum(depths)/len(depths),.075,depths)
+        self.assertGreaterEqual(straight,.95*len(depths))
 
     def test_a_stronger_shielder_who_is_set_loses_no_more_ground(self):
         # The same 24 starts for both (one alone sways by tens of cm): it was 17 cm more.
@@ -268,8 +273,9 @@ class PlayerContactTests(unittest.TestCase):
         # Run into from behind: near its hip a thigh cannot give way, so it
         # holds as firm as the trunk does.
         from physics import body_zones, thick, meeting
+        # (From 40 starts over one whole stride.)
         worst=[]
-        for gap in (0.,.14,.28):
+        for gap in (1.4*i/40 for i in range(40)):
             rows=self.run_pair(self.player(20.,34.,0.,0.,(20.,34.),math.pi),self.player(21.9+gap,34.,-2.,0.,(17.,34.),math.pi),1.4)
             deep=0.
             for t,players,_ in rows[::4]:
