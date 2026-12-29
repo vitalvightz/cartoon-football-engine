@@ -111,7 +111,17 @@ static float meets(const Picture& p, const Path& way, float x, float y, float vx
 }
 Point chase(const Mind& m, const Self& s, float now) {
     Picture p = m.sees; carry_ball(p, now, s.rated.anticipation); Point at;
-    if (m.holder == NOBODY) { meets(p, path(p, s.rated.anticipation), s.x, s.y, s.vx, s.vy, s.legs, s.rated.anticipation, at); return at; }
+    if (m.holder == NOBODY) {
+        // The first spot he could just reach is one he misses if he is a moment late. He goes where he is surest to have it: there in good time, and before any of them.
+        // Of 2,443 real passes along the ground that came off, half were taken .35 s or more after he could first have been on their line; going for the first spot, ours took them after .07.
+        const Path way = path(p, s.rated.anticipation); float top = 0, first = 99; if (meets(p, way, s.x, s.y, s.vx, s.vy, s.legs, s.rated.anticipation, at) > 6) return at;
+        for (int i = 0; i < way.n; i++) {
+            const Point b = way.at[i]; const float t = way.t[i], me = soon(s.x, s.y, s.vx, s.vy, b.x, b.y, s.legs.top, s.legs.accel), out = out_by(t, way.air > .1f ? GOES*t*t*t : 0); if (b.x < 0 || b.x > LONG || b.y < 0 || b.y > WIDE) break;
+            for (int j = SIDE; j < ALL; j++) if (p.playing[j]) { const Seen& w = p.who[j]; const float on = carries(now-w.at); first = std::min(first, std::max(t, soon(w.x+w.vx*on, w.y+w.vy*on, w.vx, w.vy, b.x, b.y, ORDINARY.top, ORDINARY.accel))); }
+            const float sure = likely(t-me, out)*likely(first-std::max(t, me), out); if (sure > top) top = sure, at = b;
+        }
+        return at;
+    }
     return ball_ahead(p, .1f, s.rated.anticipation);
 }
 // The chance that a foot of mine gets there before he touches it again, if I'm within reach in `mine` s.

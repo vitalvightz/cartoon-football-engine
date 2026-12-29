@@ -590,9 +590,37 @@ Nobody is told to play forward, run or stay.
 **What is left:**
 
 - The back four still go up 3.6 m in the first 3 s (before 4.2, real 1.4).
-- In the middle third he now goes forward too soon: his balls go 5.8 m up (real 1.7) and he keeps it 1.0 s (real 1.7). Patience with it is 2.3 and 2.5, looked into next (approved by the user on 29 December).
+- In the middle third he now goes forward too much: his balls go 5.8 m up (real 1.7). Looked into the same day: next part.
 - Running 15.6 km (before 14.6, real 13.4). Not eagerness: put among real men, ours run no more than before. The ball goes up and down more.
 - Goal side (D2 to D4) and F3 stay open. Both moved the right way.
+
+## Why he goes forward too much in midfield (step 5: 2.3, 2.5)
+
+Asked by the user on 29 December 2026. **No one wrong belief found, so his choosing is unchanged. One fault found on the way and mended: how he goes to meet a pass.**
+
+**What we saw.** A man 40 to 65 m up gets the ball in settled play. Real: 942 moments. Ours: carried on from those same moments, and beside it 175 such moments from our own whole matches.
+
+| | Real | Ours, carried on | Ours, whole matches |
+|---|---|---|---|
+| Plays it after, s | 1.2 | .6 | **1.5** |
+| First ball over 5 m up; over 5 m back | .43; .30 | .66; .12 | .85; .04 |
+| In the air | .11 | .30 | .41 |
+| Still theirs after 6 s | .73 | .53 | .58 |
+
+**So he is not in a hurry; he goes forward and long too often.** (Corrected the same day.) Carried on from a real moment he gets the ball already under control and knows where everybody is, so he plays it at once: with nobody within 12 m .41 of ours had played it after .4 s, .02 of real men. In whole matches nobody of ours does. The "1.0 s (real 1.7)" of the part above came from the same kind of test. Don't read time on the ball from it.
+
+**Why he goes forward: here it pays.** From the same real moments ours get the ball under control in their box within 25 s .38 of the time, real sides .09, and it comes back into our box .08 (real .02). So he isn't wrong about our own matches. **Our sides don't stop an attack through midfield**, which is the team's unfinished defending. Making him more careful would hide that.
+
+**What it is not:**
+
+- *Thinking too much of going forward.* Counting which box the ball is next brought into under control within 30 s, 811 real balls from there, lost ones too: 15 to 30 m up brought about three times as much as sideways, and he puts those same balls about level. (J1 is another count, only what having it is worth once a ball has come off, from everywhere on the pitch: real 2.0 times, his 1.5.)
+- *Misjudging chances in real football.* In real passers' shoes he says .91 along the ground and .57 in the air; .94 and .53 came off.
+- *His eyes.* Seeing everything, he goes forward as often (.69; as he sees, .66).
+- *Mates setting off late.* They set off about as fast as real ones. Counting it changed his choices only a little (.62).
+
+**Also open: balls in the air come off too seldom on our pitch,** .28 forward, real .54. With an opponent nearer as it drops, real mates still end up with it .39 of the time, ours .05: on our pitch the nearest man simply has it. Heading and second balls are step 7. A simple header rule did not mend it when tried in step 3, so this is only partly understood.
+
+**Found on the way: how he meets a pass (7.1, 8.5).** Suspected since step 2. In 3,181 real passes and ours, measured the same way: when a mate has less than .4 s to spare, real ones come off .83 of the time, ours .62. He ran to the first spot he could just reach, so any delay made him miss and the ball rolled past. Real men leave themselves about .35 s. Now he runs to where he is surest to have it, in good time and before any of them, by his own picture and doubt (`chase` in `think.cpp`, no new number). Close passes come off .68; passes in all as often as before (K1 to K5 in `TESTING_STANDARD.md`).
 
 ## Knowing the rules
 

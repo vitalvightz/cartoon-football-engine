@@ -80,7 +80,7 @@ What do all eleven do together?
 | 2.1 Shape | partly | Not wide enough with the ball: 41 m, real 46 |
 | 2.2 Moving together | partly | Slides, steady, covers a gap, and men get back. Still 4.6 goal side, real 5.5, because the ball is lost too near home. Runs back too eagerly |
 | 2.3 Starting an attack | partly | Gets over halfway as often as real sides, just (.25); runs and passes from the back still hardly go forward |
-| 2.4 Moving it up | partly | From deep as far as real sides. In midfield he goes forward too soon. Rarely switches sides |
+| 2.4 Moving it up | partly | From deep as far as real sides. In midfield he goes forward and long too much: looked into on 29 December, it pays because our sides don't stop attacks through midfield. Rarely switches sides |
 | 2.5 Breaking them down | partly | Gets into the box as often as real sides, against 3 defenders where they have 4 |
 | 2.6 High, middle, deep | partly | The line moves with the dial, but less than it should |
 | 2.7 Just lost it | partly | Wins it back within 5 s as often as real sides near our goal (.44, real .48) but not in their half (.20, real .45): too few men around the ball when it is lost there (1.4 within 10 m, real 2.2). Caught short deep no more often than real sides since 29 December; after a deep loss with 4 to 6 men behind the ball it is still theirs 3 s later .81 of the time, real .52 |
@@ -127,7 +127,7 @@ What do I actually know?
 
 ## 7. Expecting
 What happens next?
-- [ ] 7.1 Where the ball is going (notes). Step 2: balls in the air slow and hang as real ones do, and it passes its checks
+- [ ] 7.1 Where the ball is going (notes). Step 2: balls in the air slow and hang as real ones do, and it passes its checks. 29 December: he meets a pass where he is surest to have it, not at the first spot he can just reach
 - [ ] 7.2 Where players are running (notes). A small part was needed early for layer 2: beaten men run back, and being near a pass isn't cutting it out. Step 2: a defence drops off as the ball comes at it; mates' runs still open
 - [ ] 7.3 Who gets there first (notes). Step 2: real races called about right, on the ground and in the air, and it passes its checks
 - [ ] 7.4 Reading a pass, shot or feint before it happens (notes)
@@ -138,7 +138,7 @@ What is my best option?
 - [ ] 8.2 With the ball: pass, dribble, shoot, cross, hold or clear (notes). Built in step 3; step 4: he no longer turns back for fear of being robbed
 - [ ] 8.3 Teammate has it: support, run or stay (notes). Built in step 3; step 4: he knows his marker follows only partly
 - [~] 8.4 Opponent has it: tackle, hold him up, block, mark or cover (notes). Step 4: closes down like real men against real attackers; holding him up still falls short. Later: what a foul or a second yellow costs
-- [ ] 8.5 Nobody has it: chase or leave it (notes). Step 2: he goes for a ball that is his
+- [ ] 8.5 Nobody has it: chase or leave it (notes). Step 2: he goes for a ball that is his. 29 December: and meets it where he is surest to have it
 - [ ] 8.6 When to change his mind, and when to stick (notes). Step 3: his price for stopping and turning; sticking longer made no difference. Later: playing on until the whistle
 - [ ] 8.7 Bad choices that make sense (notes)
 
