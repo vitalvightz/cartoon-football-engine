@@ -668,6 +668,34 @@ follow his ratings (226, 206 and 171 cm for 99, 78 and 32/17, who falls sooner).
 .55 s. Arms are dealt with [below](#arms-sinking-into-bodies). It follows from `LIMB_STIFFNESS` (2,000 N/m: 100 N presses 5 cm) and `FLESH` (each chest gives 3.5 cm). Not changed
 here: every contact in the engine rests on them.
 
+### Strength in shielding
+
+Limits written on 29 December 2026 before any change to the engine, after measuring it as it was (`33381b3`).
+Tool: `tools/checks/shielding.py` (64 starts a cell; only one strength changed at a time).
+
+**The fault.** Strength 50, 78 and 99 are driven back the same: 83, 86, 87 cm at a walk, 95, 91, 92 at 5 km/h. A 78 could
+push back with 9 m/s² and a 99 with 11, but from where their feet stand only 3.3 can come. The feet are set for the push
+a player is already giving, and that is no more than his feet allow, so his strength never gets in.
+
+**Evidence.** Pushing as hard as they can, people want about 70% of their height from front to back for their feet
+([Lee 2018](https://doi.org/10.3233/wor-172671), 23 young adults, abstract). Of 25 rugby forwards those lower and with a wider stance pushed harder
+(stance width r .54, pelvis height −.56 to −.59; [Green 2017](https://doi.org/10.1080/24748668.2017.1309094), abstract).
+Body and strength explain about a fifth of who wins a rugby collision [61]. No study was found of how far a footballer is
+driven back while shielding, so every number below is an **expectation**, not a benchmark.
+
+| # | What | Limit |
+|---|---|---|
+| S1 | shielder 99 against 78, same opponent, at 2 and 5 km/h | driven back at least 10% less, and by more than two standard errors |
+| S2 | shielder 50 against 78, same | at least 5% more, by more than two standard errors |
+| S3 | no guaranteed winner | in at least 10% of the same starts the 99 gives more ground than the 78 |
+| S4 | even players (78, 78) | driven back no further than before, and no less than 60% of it |
+| S5 | falls at 2, 5 and 9 km/h | no cell over 5 points up; the weaker still fall more |
+| S6 | face to face, 48 starts | 99 v 20 at least 10 cm (as the test asks), 99 v 75 more than two standard errors; 90 v 65 kg still ahead |
+| S7 | falls in running collisions, by rating (`collisions.py`) | within 5 points |
+| S8 | tests | none newly fails, no limit changed |
+| S9 | time a tick | at most 10% more |
+| S10 | the look, drawn from the side and the broadcast camera | a set, wide stance; no foot sliding, jumping or legs beyond their reach |
+
 ### Arms sinking into bodies
 
 Written on 2026-12-29 **before** any change was run (branch `physics/arm-overlap`). Not blind: the depths above had been measured. An arm is to be moved aside by its joint
