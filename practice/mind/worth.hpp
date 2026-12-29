@@ -7,7 +7,10 @@ struct Taste { float loss, waits; };        // how much losing the ball matters 
 
 float danger(float x, float y);             // chance a move from here ends in a goal, whoever is about
 float shot(const Scene&, float x, float y, float finishing, float hurried, float* aim = nullptr);     // chance of scoring
-float offside_line(const Scene&);            // past this x a man of the side with the ball is offside
+float last_line(const float* x, float ball, int with, const float* unsure = nullptr, float* doubt = nullptr);      // how far up a man of the side that starts at `with` can be without being offside, m from his own goal line. doubt: how unsure he is of the man who makes it
+float offside_line(const Scene&, float* doubt = nullptr);            // past this x a man of the side with the ball is offside
+// The chance that a man this many m short of the line is onside. He may have the man, or the line, a metre or two wrong: the closer it is and the longer since he looked, the less sure he can be.
+inline float may_play(float short_of_it, float doubt) { return likely(short_of_it, .55f*std::sqrt(doubt)+.01f); }
 float in_his_way(float x, float y, float vx, float vy, float unsure, float px, float py, float goal);     // the chance that somebody is in front of the man with the ball at (px, py), between him and the goal at x = goal
 Scene other_side(const Scene&);             // the same moment from the other end; the holder is lost
 

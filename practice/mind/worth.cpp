@@ -40,11 +40,12 @@ float shot(const Scene& s, float x, float y, float finishing, float hurry, float
     }
     return best;
 }
-float offside_line(const Scene& s) {
-    float last = -1, second = -1;
-    for (int i = SIDE; i < ALL; i++) { if (s.x[i] > last) { second = last; last = s.x[i]; } else second = std::max(second, s.x[i]); }
-    return std::max(std::max(second, s.ball_x), LONG/2)+.3f;
+float last_line(const float* x, float ball, int with, const float* unsure, float* doubt) {
+    float last = -1, second = -1; int a = NOBODY, b = NOBODY;
+    for (int i = SIDE-with; i < SIDE-with+SIDE; i++) if (x[i] > -50) { const float d = with ? LONG-x[i] : x[i]; if (d > last) second = last, b = a, last = d, a = i; else if (d > second) second = d, b = i; }
+    const float line = std::max(std::max(second, with ? LONG-ball : ball), LONG/2); if (doubt) *doubt = unsure && b != NOBODY && second >= line ? unsure[b] : 0; return line;
 }
+float offside_line(const Scene& s, float* doubt) { return last_line(s.x, s.ball_x, 0, s.unsure, doubt)+.3f; }
 Scene other_side(const Scene& s) {
     Scene o; o.holder = NOBODY; o.safe = false; o.late = s.late; o.stays = s.stays; o.since = s.since; o.ball_x = LONG-s.ball_x; o.ball_y = WIDE-s.ball_y;
     for (int i = 0; i < ALL; i++) { int j = (i+SIDE)%ALL; o.x[i] = s.x[j] > -50 ? LONG-s.x[j] : s.x[j]; o.y[i] = WIDE-s.y[j]; o.vx[i] = -s.vx[j]; o.vy[i] = -s.vy[j]; o.unsure[i] = s.unsure[j]; }
@@ -206,6 +207,7 @@ void Moment::weigh(float* chance, float* good, float* harm) const {
         float off = w < CARRY ? 0 : strays(long_[w], false, passing, hurry);       // a pass that strays only makes the race for it harder to call (out): a ball is lost when somebody is there to take it, not by being a little off
         chance[w] = w < CARRY ? 1 : his[w]/(1+off*off/4); space[w] = 9; ahead[w] = cover[w] = 0; free[w] = loose[w] = 1;
     }
+    if (s.holder >= 0 && !s.safe) { float doubt; offside_line(s, &doubt); for (int j = 0; j < SIDE; j++) if (onside[j]) { const float sure = may_play(line-s.x[j], s.unsure[j]+doubt); for (int w = j*EACH; w < j*EACH+EACH; w++) chance[w] *= sure; } }      // a flag loses the ball there
     for (int w = 0; w < CARRY; w++) first[w] = 1;
     for (int i = 0; i < SIDE; i++) for (int w = 0; w < CARRY; w++) { float c = stops[i][w]; first[w] = c < first[w] ? c : first[w]; chance[w] *= loft[w] > 0 ? 1 : c; }
     for (int w = 0; w < CARRY; w++) chance[w] *= loft[w] > 0 ? first[w] : 1;      // where it comes down is the same guess for all of them, so more men there aren't more chances to lose it: the first one counts

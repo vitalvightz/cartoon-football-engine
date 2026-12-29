@@ -71,6 +71,7 @@ struct Mind {
     float adrift;                                       // how far his mind has wandered: it comes and goes by itself. Over 0 costs him attention, the more the less he can concentrate
     float comes;                                        // how near playing it to him is to being the best thing a mate could do with it, as he sees it: 0 to 1
     int side_on_ball;                                   // 1 ours, -1 theirs, 0 nobody's: his belief. last: who had it before now
+    float beyond[SIDE];                                 // the chance that each of his side was past the offside line when a mate last played it, as he saw it
     int holder, last; uint32_t choices, seed; bool started, had_it;
     struct Why { Option stay; int drew; float followed, alone, mates; } why;    // to explain him: standing still instead; the opponent he
                                                         // counts on, its worth if that man follows or doesn't, and how much of it is for team-mates

@@ -171,6 +171,20 @@ class LooksAfterTheirMen(unittest.TestCase):
         400 runs: the average of 12 swings by .38 m from set to set, of 96 by .13; over 1,600 it is 3.97."""
         near=lab.many([(_free_attacker,seed) for seed in range(400)]); one,two=(statistics.mean(q[k] for q in near) for k in (0,1)); self.assertLess(one,4.2); self.assertGreater(two-one,1.5)
 
+def _offsides(seed): return sum(e.what==lab.EVENTS.index('offside') for e in lab.play(lab.side(level=75),lab.side(level=75),120,seed)[2])
+
+class KnowsWhoIsOnside(unittest.TestCase):
+    def passes_to(self,x):
+        """Whether he thinks of playing it to mate 9, who stands at x with nobody near him. Their line is at 70."""
+        ours=[(5,34),(35,8),(35,26),(35,42),(35,60),(45,18),(50,34),(45,50),(60,10),(x,42),(60,60)]; theirs=[(100,34),(70,12),(70,24),(70,50),(70,60),(60,20),(58,30),(62,52),(52,20),(50,50),(48,42)]
+        o=lab.Run(lab.side(level=75),lab.side(level=75),4,lab.start([*ours,*theirs],(50.4,34),6),{},(),True,sees_all=True).go(.6).inside(6,.05).notes; return any(q.kind in (2,3) and q.who==9 for q in o.options[:o.n])
+    def test_a_man_past_the_line_is_not_back_at_once(self):
+        """Universal. He used to picture every mate back onside by the time he kicked it. Of real men 1.5 to 3 m past the line, all still are .2 s later (docs/TESTING_STANDARD.md, Q2)."""
+        self.assertTrue(self.passes_to(69)); self.assertFalse(self.passes_to(71.5)); self.assertFalse(self.passes_to(73))
+    def test_seldom_offside(self):
+        """Benchmark Q4: 1.7 a side in 90 minutes in real matches. .8 to 3.4 a side is 2 to 7 flags in 48 matches of 2 minutes; about 23 before. Few enough to swing by 3 from chance: if it fails, count Q4 on 128 matches first."""
+        flags=sum(lab.many([(_offsides,1050001+s) for s in range(48)])); self.assertGreaterEqual(flags,2); self.assertLessEqual(flags,7)
+
 class CoversForAMate(unittest.TestCase):
     def test_the_gap_a_centre_back_leaves_is_partly_filled(self):
         """Universal, so only which way: nothing tells anyone to cover, yet the men either side of him close in. 22 m to about 13 in 32 runs; real sides about 12."""

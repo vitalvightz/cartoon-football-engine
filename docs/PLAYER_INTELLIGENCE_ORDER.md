@@ -452,6 +452,21 @@ So about four fifths of what is missing is where the ball is, one fifth where th
 
 **What is left:** the ball goes 1.4 m up in 3 s, real 7.2. **In our own matches too few men are still behind it when it is lost deep: 3.1, 3.0 before, real 6.0.** So the ball explains the gap in the same moments as real men, but going a little further forward doesn't close it. Men goal side stay 3.1, real 5.5: attacks still come too fast through midfield. A man who runs back for a loose ball was seen to glide on for 3 s before he turned. Men run 12% more than before.
 
+## What remains of step 4
+
+Looked over on 29 December 2026, with the offside work in. The question for each: is it a fault in defending itself, or does it come from a layer that isn't finished? **Against real attackers and the real ball, our unfinished attacking can't be to blame. In our own matches it can.**
+
+| What is left | Against real attackers | In our own matches | So it belongs to |
+|---|---|---|---|
+| **The nearest man isn't between ball and goal** (3.1, 8.4) | **.62, real .78**; somebody in front of the ball within 5 m .24, real .36; the second man .65, real .74 | .53 to .60, real .81 | **Step 4 itself: the only big fault that shows here too** |
+| Too few men goal side; F3, men behind the ball when it is lost deep (3.7) | 6.4, real 6.8: nearly right | 3.3, real 5.5; F3 3.3, real 6.0 | Mostly step 5: where the ball is lost and how fast attacks come (2.2, 2.3, 2.4, 2.8). F3 stays open |
+| The last man hangs back; the line steps up too little (3.4) | .27, real .16; .4 m in a second, real 1.0 | as many stay back as in real sides | Small; with 2.6, step 5 |
+| The teamwork rating (10.1) | only its running is checked | | Step 4: a small check, after the first row |
+| Tackling: rating gap (D13), too few won (9.2) | | 13 won, real 26 | Step 8 and the detailed body, as agreed |
+| Runs too much; offsides | about right among real men | 15.4 km, real 13.4; 3.3, real 1.7 | See "Knowing the rules" |
+
+**Proposed next: the first row.** Second men, cover and the whole side's shape rest on the first defender being on the right side of the ball, so step 5 would be built on this fault. It has been tried about ten times without gain (above), always by changing what he values. What hasn't been asked is **how he gets on the wrong side**: was the ball passed beyond him, was he run past, or did he go at it from behind while a mate was better placed? So first count those three in real and ours, with the replay we have, and change nothing until one of them stands out. If none does, or one try doesn't mend it, write that down and go on to step 5.
+
 ## Knowing the rules
 
 Asked by the user on 28 December 2026. The referee and the pitch **enforce** a rule. A player **understands** it when it changes what he thinks something is worth. So this is no module and no new piece of the map: each rule goes into the piece whose judgement it changes.
@@ -460,7 +475,7 @@ Asked by the user on 28 December 2026. The referee and the pitch **enforce** a r
 
 | | Pitch enforces it | Player understands it |
 |---|---|---|
-| Offside | Yes, when the ball is played | Partly. He knows the line, from where he *thinks* the last men are, and that a mate beyond it can't be played to. But he is certain of it, and he believes it at throw-ins and goal kicks too |
+| Offside | Yes, when the ball is played | Yes, as well as he can see it: who is past the line, how sure he can be, and that he may not touch it if he was. But he believes it at throw-ins and goal kicks too |
 | Whose restart it is | Yes | Yes |
 | Fouls, cards, advantage, walls | No: there are none on the practice pitch | No |
 | Score and time left | No | No |
@@ -471,7 +486,7 @@ The main game has some of it as chances to roll: `discipline.temptation` counts 
 
 | Rule | What he has to understand | Piece | Step |
 |---|---|---|---|
-| Offside: when to play it, when to run | How sure can I be that he is onside? | 8.1, 8.3, 3.4 | **4, still open; proposed next** |
+| Offside: when to play it, when to run | How sure can I be that he is onside? | 8.1, 8.3, 3.4 | 4: done, see below |
 | No offside from a throw-in, goal kick or corner | It isn't true now, so I can stand further up | 5.1, 5.2, 5.3 | 7 |
 | Free kicks and walls | From here they can score, and we may stand no nearer than 9.15 m: what do our bodies cover? | 5.4 | 7 |
 | Fouls and cards | What a foul costs me, what a second yellow costs us: part of the price of a tackle | 8.1, 8.4, with 10.4 | 8, after the practice pitch has fouls |
@@ -480,7 +495,20 @@ The main game has some of it as chances to roll: `discipline.temptation` counts 
 
 **Mistakes** come from what he saw, how well he expects, concentration and judgement, which already differ from man to man. No "knows the rules" rating: professionals know them, and get it wrong because they misjudge. Whether experience needs its own effect is for 10.1, step 8.
 
-**Offside first, because it is going wrong.** A side is caught about 10 times in 90 minutes, real 1.7: 1.4 when step 4 was merged, 5 after short options, 8 after marking. In 29 of them the ball was mostly meant for that man (.79), and when the passer chose it he was already 1.3 m past the real line (the middle one). Suspected, not shown: he takes his guess of the line as certain, so a mate half a metre "on" is as good as one 5 m on. More men run up now, so it shows more. To be mended in the belief, never by holding runners back.
+**Offside first, because it was going wrong** (29 December). A side was caught about 11 times in 90 minutes, real 1.7: 1.4 when step 4 was merged, 5 after short options, 8 after marking. The pitch's calls were all right (141 judged again). Our sides play to men near the line three to four times as often as at step 4, and that showed three wrong beliefs that were there all along:
+
+1. **The main one.** He pictured every mate who stood past the line as back onside by the time he kicked it. Of real men 1.5 to 3 m past it, all still are .2 s later, .84 after 1 s, .51 after 2.4. Mending this alone took it from 13.6 to 5.6 on the same matches.
+2. **A man who had been past the line when it was played ran to the ball all the same** (18 of the 33 left). Now, when a mate plays it, each man judges the chance that he and each mate were past the line, and the race for the ball is worth that much less to him.
+3. **The passer took where he thinks men are as certain.** Now a pass to a man close to the line is worth less, by the doubt he already carries: how long since he looked at him, and at the man who makes the line.
+
+No rule tells anybody to stay onside, and nobody is given the real line. Now about 3.3 a side; passes to men near the line are as many as before. Checks Q1 to Q7 in `TESTING_STANDARD.md`.
+
+**What is left, and where it belongs.** Real averages are for comparing, not targets, and parts of the game that aren't built yet push both of these numbers. So neither is tuned here (user, 29 December):
+
+| | Now, real | What is known | Look at it again with |
+|---|---|---|---|
+| Offsides, a side in 90 minutes | 3.3, 1.7 | The calls left are mostly men 1 to 2 m past the line. Nobody has worked on how a runner times his run, or on a whole line stepping up | 3.6 and 8.3 (step 6), 2.6 (step 5). Offside at throw-ins and goal kicks: 5.1 to 5.3 (step 7) |
+| Running, km in 90 minutes | 15.4, 13.4 | It grew as the game got faster: 13.7 after marking, 15.0 after forward play, 15.4 now (some of that is chance). Among 21 real men one of ours ran about as they do (8.9 km/h, real 8.7, measured after marking), which points at our whole matches rather than at his own choice; not proven | The game's tempo: 2.2, 2.4, 2.8 (step 5). What tiredness costs him: 10.3 (step 8) |
 
 Small faults in the pitch itself, for step 7: it lets every restart off offside, the kick after an offside and the keeper's throw too, where the law lets off only goal kicks, throw-ins and corners. Opponents aren't kept 9.15 m away. There are no free kicks for fouls yet.
 
