@@ -1,9 +1,14 @@
 """Regression tests for single-source-of-truth match reports and diagnostic sidecars."""
+import contextlib
 import copy
+import io
 import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+import main
 
 from league import (
     attach_diagnostics,
@@ -185,6 +190,32 @@ class MatchStorageTests(unittest.TestCase):
         self.assertIn("contact_shadow", report["pass_events"][0])
         self.assertIn("contact_shadow", report["shot_events"][0])
         self.assertNotIn("diagnostics_ref", report)
+
+
+class SeasonSavingTests(unittest.TestCase):
+    def test_a_stopped_season_carries_on_from_the_last_whole_round(self):
+        def play(path, stop_after=None):
+            played = []
+
+            def match(s, h, a, r):
+                if len(played) == stop_after:
+                    raise KeyboardInterrupt
+                played.append((h, a))
+                s["players"][s["teams"][h][0]]["apps"] += 1
+                return dict(day=s["day"], home=h, away=a, score=[r.randrange(5), r.randrange(5)], stats={})
+            with patch("engine.match", match), patch("sys.argv", ["main.py", "season", "--save", str(path)]), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                main.main()
+            return played
+
+        with tempfile.TemporaryDirectory() as tmp:
+            whole, stopped = Path(tmp, "whole.json"), Path(tmp, "stopped.json")
+            fixtures = play(whole)
+            with self.assertRaises(KeyboardInterrupt):
+                play(stopped, stop_after=len(fixtures) // 2)
+            rest = play(stopped)
+            self.assertLessEqual(len(rest) - len(fixtures) // 2, 10)    # one round played again at most
+            self.assertEqual(load_game(stopped), load_game(whole))
 
 
 if __name__ == "__main__":

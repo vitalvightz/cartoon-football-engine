@@ -4,6 +4,8 @@ A football simulation: a season of matches, with players and ball that move by p
 
 [Master development roadmap and current state](docs/MASTER_ROADMAP.md).
 
+Full matches need the `xgboost` Python package, which scores each shot's chance (xG): `python3 -m pip install xgboost`. Without it they crash at the first shot from open play.
+
 ```
 python3 main.py --help                                          # play a season
 python3 -m unittest discover -s tests -t .                      # every test
