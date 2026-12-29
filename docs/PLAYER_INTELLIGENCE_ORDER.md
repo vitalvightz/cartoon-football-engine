@@ -504,7 +504,7 @@ It was only a sense of duty: a man with more of it kept his place a little bette
 
 ## Getting back together after losing it (step 5, first task: 2.7 with 2.2)
 
-Asked by the user on 29 December 2026: first count where the missing men are, whether they see the danger, and why each man's choice doesn't add up to a side that gets back. Nothing else of step 5 is approved. Checks G1 to G6 in `TESTING_STANDARD.md`. 14 real halves beside 64 of our own matches.
+Asked by the user on 29 December 2026: first count where the missing men are, whether they see the danger, and why each man's choice doesn't add up to a side that gets back. Then, chosen by the user the same day, what follows from it: the first seconds after losing it. Nothing else of step 5 is approved. Checks G1 to G6 in `TESTING_STANDARD.md`. 14 real halves beside 64 of our own matches.
 
 **Where are they?** Ahead of the ball already when it is lost. Only deep in our own half, 15 to 45 m out: 3.1 behind it, real 6.4 (every loss, own matches of 150 s), the side's middle 39 m from goal, real 30. Lost in midfield (45 to 70 m) it is 6.7, real 7.2; lost up front we have as many as real sides.
 
@@ -514,9 +514,9 @@ Asked by the user on 29 December 2026: first count where the missing men are, wh
 
 **Why it didn't add up: nobody could have seen it coming.** With few men behind him and nobody near, a real man loses the ball within 2 s in 1 or 2 of 100 moments, ours in 3 to 5. About one in three of the balls lost deep had rolled away from the man on it. **That was the pitch, not the brain.** When he turned, his foot sent the ball off as fast as he had been running the other way, and it was gone before he was round (.43 of turns over a quarter). His own idea, that turning takes time but the ball stays with him, was right. `World::dribble` now sends it only as fast as he already goes that way. One line; the brain is unchanged.
 
-| Of 100 moments on the ball deep | Real | Before | Now |
+| | Real | Before | Now |
 |---|---|---|---|
-| Lost within 2 s with 3 or fewer behind it | 2.8 | 4.7 | **2.5** |
+| Of 100 moments on the ball deep: lost within 2 s with 3 or fewer behind it | 2.8 | 4.7 | **2.5** |
 | Ball gets away from the man on it, a side in 90 minutes | 10 to 30 | 111 | **29** |
 
 **So being caught short is no longer commoner than in real football.** The average, F3, still is 3.2 and real 6.0, for another reason: real sides have 6 or more behind the ball in .16 of their deep moments, ours in .06. Pinned back like that, they win it, hook it away and lose it again, half of their deep losses within 3 s of winning it. Those losses, with everybody home, make the real average. Ours are seldom pinned back, because attacks on our pitch run through quickly instead of settling in front of a full defence. So F3 can't be mended by men staying behind the ball, and shouldn't be asked to.

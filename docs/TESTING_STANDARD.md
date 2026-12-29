@@ -960,13 +960,13 @@ Worse than before: men run 15.3 km in 90 minutes of play (13.7 before, real 13.4
 
 ### Getting back together after losing it (practice pitch, step 5, first task: 2.7 with 2.2)
 
-Written on 29 December 2026, before the final run. The count that came first is in `PLAYER_INTELLIGENCE_ORDER.md`, "Getting back together after losing it". It led to a fault in the **pitch**, not in a belief: when a man turned with the ball, `World::dribble` had him knock it as hard as if he were already running that way, so it rolled off while he was still turning. Software behaviour, no rating under test; every outfielder 75, 4-3-3 both. The fault and its mend were found on seeds 1700001+, so G2 to G6 run on **new seeds** (2100001+, 64 matches of 2 minutes, before and after on the same ones).
+Written on 29 December 2026, before the final run. The count that came first is in `PLAYER_INTELLIGENCE_ORDER.md`, "Getting back together after losing it". It led to a fault in the **pitch**, not in a belief: when a man turned with the ball, `World::dribble` had him knock it as hard as if he were already running that way, so it rolled off while he was still turning. Software behaviour, no rating under test; every outfielder 75, 4-3-3 both. The fault and its mend were found on seeds 1700001+, so G2 to G6 run on **new seeds** (2100001+, 64 matches of 2 minutes, before and after on the same ones). The kept test of G2 is shorter: 48 matches of 1 minute, seeds 2090001+.
 
 Sources: the seven Bundesliga matches for G3 and G4. For G2 only match statistics of single players (Opta figures in the press: 2.3 to 3.2 unsuccessful touches in 90 minutes for a midfielder and a striker), so some 10 to 30 a side; "gets away" here is over 2.5 m from him, which isn't the same count. **Provisional.**
 
 | id | Kind | What | Real | Asked |
 |---|---|---|---|---|
-| G1 | universal | He can't send the ball off faster than he can follow: turning a quarter or more, share of knocks that end over 2.5 m from him within .9 s | | under .1 (.35 to .43 before) |
+| G1 | software | He can't send the ball off faster than he can follow: turning a quarter or more, share of knocks that end over 2.5 m from him within .9 s | | under .1 (.35 to .43 before) |
 | G2 | benchmark, provisional | The ball gets away from the man on it, a side in 90 minutes | 10 to 30 | 10 to 40 (114 before) |
 | G3 | benchmark | **Caught short:** ball lost with 3 or fewer of ours behind it, of 100 moments on the ball 15 to 45 m from our goal, within 2 s | 2.8 (written as 3.0, added up by hand from a rounded table) | 2 to 4 |
 | G4 | benchmark | F3, men behind the ball when it is lost deep | 6.0 | told, not asked: it counts the losses real sides have when pinned back with everybody behind the ball, and ours are seldom pinned back |
