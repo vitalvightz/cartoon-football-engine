@@ -19,7 +19,7 @@ struct Change { double x, y; int tick, what, who; Side sides[2]; };
 struct Man { double x, y, vx, vy, facing, gaze, fitness, sprinted, slowed_until, touched_at, tackled_at, reaction, ran, fast; Limits fresh, now; };
 struct Ball { double x, y, z, vx, vy, vz; bool rolls; double rolls_at, back; };     // rolls_at: it skids until it is down to this speed. back: backspin, rad/s, which holds a lofted ball up
 struct Frame { float t, bx, by, bz, x[mind::ALL], y[mind::ALL]; int8_t holder, side, tired[mind::ALL], gaze[mind::ALL]; };       // tired: %, 0 fresh. gaze: 127 is half a turn
-struct Thought { float t; int8_t who, holder, side_on_ball, drew; mind::Option chose, nearly, stay; float place_x, place_y, followed, alone, mates; int16_t sees[46]; };   // sees: where he thinks everyone and the ball are, dm
+struct Thought { float t; int8_t who, holder, side_on_ball, drew; mind::Option chose, nearly, stay; float place_x, place_y, followed, alone, mates; int16_t sees[46]; };   // sees: where he thinks everyone and the ball are, dm stay, drew, followed, alone, mates explain him, and are filled in only in a run that can be looked into (lab.Run, the page): in lab.play drew is -1 and the last three 0
 enum { KICKED = 1, GOT, LOST, TACKLED, BEATEN, SAVED, CAUGHT, GOAL, WIDE_OF, OUT, OFFSIDE, BLOCKED, SHOUTED };
 struct Event { float t; int8_t what, who, to; int8_t kind; float x, y, tx, ty; };
 struct Inside { mind::Notes notes; float t, gaze, reaction; };      // one thought, looked into. gaze: on the real pitch, radians
