@@ -88,7 +88,7 @@ What do all eleven do together?
 
 ## 3. Small groups
 Who works with whom?
-- [~] 3.1 One presses, others cover. Step 4: one goes and the other covers; staying goal side is still missing (notes; start from "What a defender has to see the point of" in 2.2)
+- [~] 3.1 One presses, others cover. Step 4: one goes and the other covers; staying goal side is still missing: looked into on 29 December, no one cause found, again with step 5 (notes; "How the nearest man gets on the wrong side" in `PLAYER_INTELLIGENCE_ORDER.md`)
 - [~] 3.2 Marking: guard an area, guard a person, or a mix. Step 4: a mix that nobody is told: places and their men are both looked after by whoever is nearest. As close to real attackers as real men
 - [ ] 3.3 Passing a runner on to a teammate
 - [~] 3.4 The back line: stepping up, dropping, offside. Step 4: stands and moves like real lines without being told; one man still hangs back too often, and offsides are about 3 a side, real 1.7 (they were about 10: players misjudged who was onside)

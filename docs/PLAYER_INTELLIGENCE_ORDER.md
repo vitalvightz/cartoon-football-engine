@@ -450,7 +450,7 @@ So about four fifths of what is missing is where the ball is, one fifth where th
 
 **Tried and left out:** the other wrong belief, that beating men far from goal is worth almost nothing (above). Real sides reach the box from 45 to 90 m out .15 of the time with all ten in the way and .40 with two to four beaten (196 moments); from 80 m he says .0062 and .0064. With it mended, the ball gets as far in 7 s from those 286 moments as real sides take it. But it changes how every man on the pitch values every moment: he picks the real passer's mate no more often, goals double (12.4 a side in 90 minutes, 6.2 without it, real 2.1), and men run 17.4 km. It belongs with attacking through midfield and the defending against it, in the rest of step 5.
 
-**What is left:** the ball goes 1.4 m up in 3 s, real 7.2. **In our own matches too few men are still behind it when it is lost deep: 3.1, 3.0 before, real 6.0.** So the ball explains the gap in the same moments as real men, but going a little further forward doesn't close it. Men goal side stay 3.1, real 5.5: attacks still come too fast through midfield. A man who runs back for a loose ball was seen to glide on for 3 s before he turned. Men run 12% more than before.
+**What is left:** the ball goes 1.4 m up in 3 s, real 7.2. **In our own matches too few men are still behind it when it is lost deep: 3.1, 3.0 before, real 6.0** (measured for #95; the later figure, 3.3, is in "What remains of step 4"). So the ball explains the gap in the same moments as real men, but going a little further forward doesn't close it. Men goal side stay 3.1, real 5.5: attacks still come too fast through midfield. A man who runs back for a loose ball was seen to glide on for 3 s before he turned. Men run 12% more than before.
 
 ## What remains of step 4
 
@@ -458,14 +458,39 @@ Looked over on 29 December 2026, with the offside work in. The question for each
 
 | What is left | Against real attackers | In our own matches | So it belongs to |
 |---|---|---|---|
-| **The nearest man isn't between ball and goal** (3.1, 8.4) | **.62, real .78**; somebody in front of the ball within 5 m .24, real .36; the second man .65, real .74 | .53 to .60, real .81 | **Step 4 itself: the only big fault that shows here too** |
+| **The nearest man isn't between ball and goal** (3.1, 8.4) | **.62, real .78**; somebody in front of the ball within 5 m .24, real .36; the second man .65, real .74 | .53 to .60, real .81 | **Looked into on 29 December, no one cause found: see below.** Again with step 5 |
 | Too few men goal side; F3, men behind the ball when it is lost deep (3.7) | 6.4, real 6.8: nearly right | 3.3, real 5.5; F3 3.3, real 6.0 | Mostly step 5: where the ball is lost and how fast attacks come (2.2, 2.3, 2.4, 2.8). F3 stays open |
 | The last man hangs back; the line steps up too little (3.4) | .27, real .16; .4 m in a second, real 1.0 | as many stay back as in real sides | Small; with 2.6, step 5 |
-| The teamwork rating (10.1) | only its running is checked | | Step 4: a small check, after the first row |
+| The teamwork rating (10.1) | only its running is checked | | Step 4: a small check, the last thing left of it |
 | Tackling: rating gap (D13), too few won (9.2) | | 13 won, real 26 | Step 8 and the detailed body, as agreed |
 | Runs too much; offsides | about right among real men | 15.4 km, real 13.4; 3.3, real 1.7 | See "Knowing the rules" |
 
-**Proposed next: the first row.** Second men, cover and the whole side's shape rest on the first defender being on the right side of the ball, so step 5 would be built on this fault. It has been tried about ten times without gain (above), always by changing what he values. What hasn't been asked is **how he gets on the wrong side**: was the ball passed beyond him, was he run past, or did he go at it from behind while a mate was better placed? So first count those three in real and ours, with the replay we have, and change nothing until one of them stands out. If none does, or one try doesn't mend it, write that down and go on to step 5.
+### How the nearest man gets on the wrong side: looked for, not found
+
+Chosen by the user on 29 December 2026: count how he gets there first, change one belief only if a clear cause shows, and if none does, close it with that written down. **None did, so the brain is as it was.** 836 real attacks, ours defending against the real attackers and the real ball, and 48 to 64 of our own matches.
+
+**What is really wrong, and what is the measure.** Move the real men smoothly by 3 m each way, and they are goal side .70 of the time, not .79. A real dribble was made to go round somebody else, so played back it goes past whoever stands a little differently. That is about half of our gap in D2 and D3. Two counts don't have that trouble, and show a real fault, the same in both halves of the matches (`practice.replay FOLDER closing` prints them now):
+
+| | Real men | Ours, same attacks | Our own matches |
+|---|---|---|---|
+| Men within 5 m of the ball on the wrong side of it | .23 to .26 | **.44 to .45** | 1.05 at 15 to 30 m from our goal, real .51 |
+| Two of ours within 2.5 m of each other, both within 12 m of the ball | .04 to .07 | **.25 to .27** | .22, real .07 |
+
+**What it isn't:**
+
+| Asked | Answer |
+|---|---|
+| Which way did he get there? | Every way is up, none by itself: the ball passed beyond him .15 (real .10), run past close by .06 (.03), carried past further off .06 (.02), never goal side .07 (.04), went past it himself .03 (.02) |
+| Does one reason send him? Each taken away in turn: hurrying the man, holding him up, winning it, looking after their men; and leaving his place made twice as dear | Nearest goal side stays .59 to .63 |
+| Is it seeing late, or the price of running? | .61 and .60 |
+| Is being in the ball's way worth too little to him? | About right: .19 thousandths of a goal a metre, real .20 but very unsure (± .37) |
+| Does he think two in one place is as good as two apart? | No: 45 to 90 degrees round from his mate is worth clearly more to him |
+| Then does he not think of those spots? By the ball he thinks of the same two as everybody | Two more beside the man: no change (.61, side by side .28). Dropped |
+| Does he not picture the mate who goes? | Pictured: no change against real attackers (.61, .27), a little less side by side in our own matches (.18, was .22). Dropped, for the second time |
+
+**What it looks like.** Watched, and looked into their heads at 307 such moments: men side by side aren't going to the same spot. Each is making for one about 5 m from where the other will be. They are beaten already and run back the same way. In our own matches they are beaten more often because attacks come faster at fewer men: 30 to 45 m from our goal the ball comes on at 16 km/h, real 9, with 5.5 men goal side, real 7.4. That is a reading, not proven, and it doesn't explain the doubling against real attackers.
+
+**Look at it again** with 2.2, 2.3, 2.4 and 2.8 (step 5), by the two counts above rather than D2 alone. D2 to D4 stay failed and their limits stay as they are.
 
 ## Knowing the rules
 

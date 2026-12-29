@@ -142,14 +142,14 @@ def show_onball(folder,most=1000):
     for n,k in (('own third',R[:,0]<35),('middle third',abs(R[:,0]-52.5)<=17.5),('last third',R[:,0]>70),('nobody within 8 m',R[:,1]>8),('a man within 4 m',R[:,1]<4)): m=np.nanmean(R[k],0); print(f'{n:26}{k.sum():5}{m[2]:22.2f}{m[6]:7.2f}{m[3]:29.1f}{m[7]:7.1f}{m[5]:31.1f}{m[9]:7.1f}')
 
 GOAL=np.array([0,34.])
-CLOSING='nearest man, m|he is goal side|somebody in front within 5 m|second man, m|he is goal side|men goal side|men within 5 m|how long the side is, m|attackers in the last 40 m: nearest man, m'.split('|')
+CLOSING='nearest man, m|he is goal side|somebody in front within 5 m|second man, m|he is goal side|men goal side|men within 5 m|how long the side is, m|attackers in the last 40 m: nearest man, m|men within 5 m on the wrong side of it|two within 12 m of it and 2.5 m of each other'.split('|')
 def _closing(q,us):
     """A row every .4 s from 1.6 s on, while one of them other than the keeper has the ball on the ground."""
     _,them,b,has,*_=q; out=[]
     for i in range(8,min(len(us),len(b)),2):
         if has[i]<=0 or b[i,2]>1: continue
         ball=b[i,:2]; d=np.linalg.norm(us[i,1:]-ball,axis=1); o=d.argsort(); u=(GOAL-ball)/np.linalg.norm(GOAL-ball); on=(us[i,1:]-ball)@u; aside=np.abs((us[i,1:]-ball)@np.array([-u[1],u[0]])); near=(them[i,1:,0]<40)&(np.linalg.norm(them[i,1:]-ball,axis=1)>3)
-        out.append((d[o[0]],on[o[0]]>0,((on>0)&(on<5)&(aside<np.maximum(2.5,.35*on))).any(),d[o[1]],on[o[1]]>0,(us[i,1:,0]<b[i,0]).sum(),(d<5).sum(),np.ptp(us[i,1:,0]),np.linalg.norm(them[i,1:][near][:,None]-us[i,None,1:],axis=2).min(1).mean() if near.any() else np.nan))
+        out.append((d[o[0]],on[o[0]]>0,((on>0)&(on<5)&(aside<np.maximum(2.5,.35*on))).any(),d[o[1]],on[o[1]]>0,(us[i,1:,0]<b[i,0]).sum(),(d<5).sum(),np.ptp(us[i,1:,0]),np.linalg.norm(them[i,1:][near][:,None]-us[i,None,1:],axis=2).min(1).mean() if near.any() else np.nan,((d<5)&(on<=0)).sum(),any(d[x]<12 and d[y]<12 and np.linalg.norm(us[i,1+x]-us[i,1+y])<2.5 for x in range(10) for y in range(x))))
     return out
 def _marking(q,us):
     """A row for each attacker away from the ball, every .4 s: m from our goal, how far off the nearest of us is, goal side, where that man goes in 2 s, where the attacker and the ball go, and the way to him."""
