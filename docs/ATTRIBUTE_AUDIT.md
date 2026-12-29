@@ -44,7 +44,7 @@ Practice-pitch numbers are evidence about the pitch, not the finished game. The 
 | **Composure** | Attention, and aim, with a man close | Nothing sure | Two effects, two mechanisms: fine | 10.3 |
 | **Positioning** | How well he picks a place without the ball | More tackles (+3.5) | **Too weak**, as decisions | 3, 4 |
 | **Off the ball** | The same with it | Nothing | **Too weak** | 3.5, 3.6 |
-| **Teamwork** | What leaving his place costs him | **Less** of the ball: 42 to 58% | Doubtful: staying put too much loses the ball | 3.1 |
+| **Teamwork** | What leaving his place costs him. Since 29 December also how much he uses what he knows of the jobs of mates he hasn't just seen (matches in this row are from before that) | **Less** of the ball: 42 to 58% | Doubtful: staying put too much loses the ball | 3.1 |
 | **Work rate** | What a run costs him | Sprints 396 m to 239 | Right | |
 | **Passing** | Aim, and what he thinks he can hit | **Less** of the ball: 45 to 55% (2.8, not sure) | Doubtful: he may take on harder passes. Look again after the ninth version | 8.2 |
 | **Dribbling** | Speed and touch with it | Nothing sure | Too weak | 9 |

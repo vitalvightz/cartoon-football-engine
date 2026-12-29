@@ -498,9 +498,9 @@ It was only a sense of duty: a man with more of it kept his place a little bette
 
 **What it doesn't do yet:** he covers a mate's gap, and leaves a job to a mate, from what he sees, whatever his teamwork. Reading what a mate is about to do is 3.3, 3.6 and 7.4 (step 6), and a man above 75 has nothing more to gain until then.
 
-**Step 4 is finished, with these left open on purpose:** goal side (D2 to D4), men behind the ball when it is lost deep (F3), the tackling gap (D13).
+**The pieces planned for step 4 are built, but it isn't solved.** These still fail and stay open on purpose: goal side (D2 to D4), men behind the ball when it is lost deep (F3), the tackling gap (D13).
 
-**Proposed first task of step 5, not approved: getting back together after losing it (2.7 with 2.2).** In our own matches the ball comes at our back line at 16 km/h, real 9, at 5.5 men goal side, real 7.4. Goal side and F3 both wait for this. First count, in real matches and ours, where the missing men are when the ball is lost: were they too far up already, do they turn back too late, or do they run back to the wrong place? Change one belief only if one of these stands out.
+**First task of step 5, approved by the user on 29 December: getting back together after losing it (2.7 with 2.2).** In our own matches the ball comes at our back line at 16 km/h, real 9, at 5.5 men goal side, real 7.4. Goal side and F3 both wait for this. First count, in real matches and ours, where the missing men are when the ball is lost: were they too far up already, do they turn back too late, or do they run back to the wrong place? Change one belief only if one of these stands out.
 
 ## Knowing the rules
 

@@ -782,11 +782,11 @@ Written on 29 December 2026 after a trial of eight matches to see that the scrip
 | T2 m from his place, their ball | 5.62, 5.44, 5.33 (-.29 ± .27) | 5.81, 5.44, 5.33 (-.49 ± .25) | passes, small. With our ball no clear difference |
 | T3 gap closed more after 3.9 s, ball 62 and 46 m out | .75, .79, .69; 4.42, 4.31, 3.64 (each ± .4 to 1.1) | 40: .40; 4.36 | **no clear difference**: he covers from what he sees, whatever the rating |
 | T4 two side by side by the ball; men running at a loose ball | .15, .15, .14 | .13, .15, .14 (± .03); .69 at 40, .75 at 95 (± .07) | no more often, as expected, and **no less often either** |
-| T5 out by, m, about a mate not seen for over 3 s | 2.95 at every rating | rated 1: 3.85; 40: 3.27; **75 and up: 2.95** (40 against 75: .32 ± .06) | **passes** |
+| T5 out by, m, about a mate not seen for 1.5 s or more | 2.83 at every rating | 40: 3.12; **75 and up: 2.83** (.29 ± .05) | **passes** |
 | T6 shots for, against; km | 42, 49; 13.8 at 40. 46, 49; 15.7 at 95 | 44, 46; 13.7 at 40. 95 as before | shots pass; **running fails: 15% more at 95 than at 40** |
 | T7 75 at everything | | bit for bit as before (so is 95), same computing time | passes |
 
-T5 was first measured by changing a whole side: that can't show it, because his mates then move differently too (.01 ± .14). So it was measured on the same man, moment and glimpse, 5,203 mates out of sight over 60 matches. **Checked against real men:** of one not seen for 3 s, the way to his place tells where he is 1.6 s later up to 1.4 m better than carrying on as he was; of one in plain sight, nothing. So the belief is right and only its use is rated.
+T5 was first measured by changing a whole side: that can't show it, because his mates then move differently too (.01 ± .14). So it was measured on the same man, moment and glimpse, 5,866 mates out of sight over 60 matches. By how long ago he saw him, 40 against 75: under half a second .00 m, up to 1.5 s .03, up to 3 s .05, longer .32 (3.27 against 2.95; rated 1, 3.85). So it changes nothing about a mate in plain sight. A man rated 1 still uses about a quarter (an estimate): the scale's "ignores it" is about keeping to the plan, and even he knows a left back plays on the left. **Checked against real men:** of one not seen for 3 s, the way to his place tells where he is 1.6 s later up to 1.4 m better than carrying on as he was; of one in plain sight, nothing. So the belief is right and only its use is rated.
 T6: the running comes from the price of his place, not from the new part. Not tuned: running is looked at with step 5 and tiredness (step 8).
 
 ### Offering a short pass (practice pitch, step 4)
