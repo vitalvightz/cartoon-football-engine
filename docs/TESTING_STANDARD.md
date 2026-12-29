@@ -1164,6 +1164,21 @@ Told, not asked. Balls lost in the other half after 3 s of having it, not to the
 
 When one of them clearly has it, real sides win it back .34 of the time, ours .20 before and .23 now; when nobody does, .52, and .32 and .43 (28 and 23 balls only). One standard error of our 5 s numbers is about .03, so one row beside the next can be chance; the first against the last is not (.10, one standard error .04). The copy lets an outfielder keep a cut-out ball .4 times as often as now. That number is made up to test the cause, is not on the branch, and still leaves far fewer loose balls than real.
 
+### A ball above the knee meets a body (practice pitch)
+
+Asked by the user on 29 December 2026: why a cut-out ball is under control at once so often. **Fixed before the run that counts** (seeds 3500001+; tried out on others). Along the ground the pitch and the detailed engine agree, so nothing changes there. Out of the air they don't: on our pitch a man could take a head-high ball from .9 m away and keep it, in the detailed engine it bounces off him. Now it meets thigh, chest or head, with the detailed engine's own numbers: restitution .55, friction .2, the masses in `native/ball/contact.cpp`, the errors in `ball.strikes.touch_spread`. No share of balls is set anywhere.
+
+| id | Kind | What | Beside it | Asked |
+|---|---|---|---|---|
+| N1 | software | Balls that leave a man faster than they came, above the knee | | none |
+| N2 | software | Closing at 10 to 14 m/s, rating 75: speed off chest or thigh; off the head, m/s | detailed engine 2.4 to 4.4; 5.0 | 1.2 to 5.5; 4.0 to 6.5: half to twice for the chest, whose timing the detailed engine hasn't finished |
+| N3 | software | Speed off chest or thigh at first touch 40, 75 and 95 | | falls in that order |
+| N4 | benchmark | High passes from real moments that come off, within 7 s | real .65; he expects .61 | .55 to .75 (210 passes: two standard errors are .07, and .03 for reading real ones) |
+| N5 | software | Ground passes from real moments that come off | | within .02 of before |
+| N6 | benchmark | Lost in the other half: the first of them to touch it has it at once | real .29 | told. **Hardly any change expected**: few of our lost balls are met high up |
+| N7 | software | 128 whole matches, both on the same seeds: goals; offsides; won back in the other half; km | | none worse than chance allows (two standard errors); km no more than 3% over |
+| N8 | software | All practice tests; the cost | | pass; 110% of the tenth version or less |
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.
