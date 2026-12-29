@@ -131,7 +131,7 @@ def settles(folder,having=False,least=12):
     R=[]
     for P,B,has,live in real(folder):
         live=live.astype(bool); since=np.zeros(len(has))
-        for i in range(1,len(has)): since[i]=0 if has[i]!=has[i-1] else since[i-1]+1/HZ
+        for i in range(1,len(has)): since[i]=0 if has[i]!=has[i-1] or not live[i] else since[i-1]+1/HZ
         for s in (0,1):
             Q,b=mine(P,B,s); x=Q[:,0,1:,0]; n=int(3*HZ); w=live&(has==(s if having else 1-s))&(since>=least)&(np.isfinite(x).sum(1)>=10); w[:n]=False; i=np.where(w)[0]; R.append(np.stack([b[i,0],np.nanmean(x[i],1),abs(b[i,0]-b[i-n,0])],1))
     R=np.concatenate(R); R=R[np.isfinite(R).all(1)]; still=R[R[:,2]<5]; zone=lambda r: (np.clip(r[:,0],0,104)//10).astype(int); weight=lambda r: 1/np.sqrt(np.bincount(zone(r))[zone(r)])      # each 10 m of pitch counts the same
