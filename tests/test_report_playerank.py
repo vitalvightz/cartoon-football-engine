@@ -42,6 +42,21 @@ class TestReportPlayerank(unittest.TestCase):
         self.assertEqual(result["audit"]["pass_xt_scored"], 1)
         self.assertEqual(result["audit"]["pass_xt_unverified_class"], 4)
 
+    def test_kickoff_delivery_counts_as_pass_but_not_open_play_xt(self):
+        events = [dict(team="H", player="p", completed=complete, technique="short",
+                       stage="build_up", start_xy=[52.5, 34], end_xy=[50, 34],
+                       wyscout_event_name=name, restart_type="kick_off")
+                  for complete, name in ((True, "Free Kick"), (False, "Pass"))]
+        for model in ("V7c", "V8", "V8.1"):
+            with self.subTest(model=model):
+                result = playerank_report(dict(home="H", away="A", stats={"H/p": {}}, pass_events=events), model)
+                features = result["players"]["H/p"]["features"]
+                self.assertEqual(features["Simple pass accurate"], 1)
+                self.assertEqual(features["Simple pass inaccurate"], 1)
+                self.assertEqual(result["audit"]["pass_subtype_mapped"], 2)
+                self.assertEqual(result["audit"]["pass_xt_unverified_class"], 1)
+                self.assertNotIn("pass_xt_scored", result["audit"])
+
     def test_key_pass(self):
         shot = dict(team="H", player="q", type="open_play", body_part="foot",
                     shot_xy=[95, 34], origin="delivery", outcome="saved")
