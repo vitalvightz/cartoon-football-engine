@@ -185,6 +185,7 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         self.assertTrue(any(event['completed'] for event in actions))
         self.assertTrue(all(event['actual_holder']!=event['player_id'] for event in actions))
         self.assertEqual(actions[0]['restart_type'],'kick_off')
+        self.assertEqual(actions[0]['wyscout_event_name'],'Pass')
         for event in actions:
             if event['completed']:
                 self.assertEqual(event['recipient_id'],event['actual_holder'])

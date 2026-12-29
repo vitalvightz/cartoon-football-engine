@@ -110,7 +110,7 @@ class Passes:
         if restart or kind=='throw_in':
             self.attack.restart_pass_recorded=True
         if restart or kind=='throw_in':
-            e['wyscout_event_name']='Free Kick'
+            e['wyscout_event_name']='Pass' if restart=='kick_off' else 'Free Kick'
             e['restart_type']=restart or 'throw_in'
         e["start_xy"]=list(self.ball_state.position[:2]) if origin is None else origin
         if receiver and kind!='throw_in' and stage!='cross':
