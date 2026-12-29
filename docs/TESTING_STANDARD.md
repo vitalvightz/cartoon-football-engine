@@ -668,6 +668,26 @@ follow his ratings (226, 206 and 171 cm for 99, 78 and 32/17, who falls sooner).
 .55 s. It follows from `LIMB_STIFFNESS` (2,000 N/m: 100 N presses 5 cm) and `FLESH` (each chest gives 3.5 cm). Not changed
 here: every contact in the engine rests on them.
 
+### Arms sinking into bodies
+
+Written on 2026-12-29 **before** any change was run (branch `physics/arm-overlap`). Not blind: the depths above had been measured. An arm is to be moved aside by its joint
+while flesh gives only what the same force presses in: two springs in a row (Hooke), as the joint's give is now drawn as arm inside chest.
+
+**Evidence.** Fraunhofer IFF for the DGUV, over 100 people struck lightly with a 14 mm or 30 mm body ([report](https://www.dguv.de/medien/ifa/en/fac/kollaborierende_roboter/ifa-skl_final_report.pdf), table 2; an institute's report,
+not peer reviewed): toe and then linear part, N/mm: chest muscle 3.5 to 6.1 mm, then 9.0; upper arm (humerus) 7.6 to 3.9 mm, then 23.7. At 120 N that is 17 and 8 mm.
+**Estimates:** adding the two (25 mm); that a forearm, wider, sinks less for the same force and a slow lean more, the two roughly cancelling. The joint's stiffness stays the engine's own estimate.
+
+| id | What | Accept |
+|---|---|---|
+| O1 | One arm on a held chest, by itself: depth at 120 N | 17-33 mm (a third either way) |
+| O2 | The same against the exact answer for two springs, 120/240/480/960 Hz: depth and force; energy | within 5%; none added at any rate; peak force at each rate reported |
+| O3 | `eng_jostle`, `eng_barge`, `eng_shield`, `shield_side`: time an arm is over 3 cm in | at most half of before, in each |
+| O4 | The same: deepest an arm goes; trunks and legs | no deeper than before by over .5 cm; time over 3 cm no longer by over .1 s |
+| O5 | Fastest any arm part goes in these and `tools/checks/solid.py` | no faster than before by over 10% |
+| O6 | `tools/checks/collisions.py`, falls for each pair of ratings | within 5 points of before; K1-K10 as before |
+| O7 | Tests that touch contacts, tackles and arms | none newly fails |
+| O8 | Time per tick (`tools/checks/cost.py`) | under 3% slower |
+
 ### The practice pitch's legs
 
 Fixed on 2026-12-28 **before** the change to the practice pitch was run. Not blind: the old legs had been measured, and the sources are those above. Run by
