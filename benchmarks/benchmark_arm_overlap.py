@@ -3,7 +3,7 @@
     python benchmarks/benchmark_arm_overlap.py
 
 The law tried: flesh pushes by how far in the arm is, and the arm is moved aside until its joint pushes as hard, no faster than GIVE_SPEED and coming
-back over GIVE_BACK, as native/physics/solid.cpp moves limbs. A loose joint and one holding somebody off."""
+back over GIVE_BACK, as native/physics/solid.cpp moves limbs. At the hand, and halfway to the shoulder, where the joint gives a quarter as much."""
 import math,sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
@@ -28,7 +28,7 @@ def meets(joint,speed,hz,damped,seconds=1.2,held=None):
 
 if __name__=='__main__':
     ok=True
-    for name,joint in zip(('loose','holding off'),ARM_JOINT):
+    for name,joint in ('at the hand',ARM_JOINT),('halfway up',4*ARM_JOINT):
         whole=joint*ARM_FLESH/(joint+ARM_FLESH)
         for push in (30.,60.,120.):
             got=[1000*meets(joint,0,hz,True,held=push/whole)[-1][1] for hz in RATES]; exact=1000*push/ARM_FLESH

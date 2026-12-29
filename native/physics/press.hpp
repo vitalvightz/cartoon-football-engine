@@ -56,6 +56,9 @@ struct Pair { int a, b; std::vector<Held> held; };
 struct Group { int many = 0, at[BONES]; void add(int bone) { at[many++] = bone; } };
 struct Parts { bool made = false; Group firm, limbs, legs, upper; };
 
+// Neither down nor jumping.
+inline bool on_feet(const Player &p) { return !p.dive.given() && !p.jump.given(); }
+
 struct Press {
     int many; Player *players; const Player *before; const Limits *limits; const double *who, *rank, *heedless; double time, dt; V3 ball; const double *grips;
     std::vector<Body> now, was, posed; std::vector<Parts> parts;

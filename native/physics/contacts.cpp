@@ -253,7 +253,7 @@ void push_apart(Press &press, int a, int b)
         }
         // An arm is let in by its flesh alone, its joint moving it aside (solid.cpp), so flesh is what pushes.
         const auto of_arm = [](int bone) { return zone_of(bone) == AT_ARM || zone_of(bone) == AT_HAND; };
-        if (stiffness == LIMB_STIFFNESS && !legs && (of_arm(touch.one) || of_arm(touch.other)) && !first.dive.given() && !second.dive.given()) stiffness = ARM_FLESH;
+        if (stiffness == LIMB_STIFFNESS && !legs && (of_arm(touch.one) || of_arm(touch.other)) && on_feet(first) && on_feet(second)) stiffness = ARM_FLESH;
         press.notice(a, b); press.notice(b, a);
         // How far the push passes to the left of each body's long axis.
         const double arm = cross(flat(touch.point)-first.middle(), touch.normal), other = cross(flat(touch.point)-second.middle(), touch.normal);

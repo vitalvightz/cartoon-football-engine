@@ -301,17 +301,18 @@ const Post &goal(double x)
 void let_in(const Press &press, const std::vector<Body> &posed, const std::vector<unsigned> &held, std::vector<Contact> &contacts)
 {
     for (Contact &c : contacts) if (c.depth > 0) {
-        const int keys[] = {c.one, c.other}, bones[] = {c.x, c.y}; const double at[] = {c.s, c.t}; double aside = 0; bool gives = false, holds = false;
-        if (press.players[c.one].dive.given() || press.players[c.other].dive.given()) continue;
+        const int keys[] = {c.one, c.other}, bones[] = {c.x, c.y}; const double at[] = {c.s, c.t}; double aside = 0, joint = FAR; bool gives = false;
+        if (!on_feet(press.players[c.one]) || !on_feet(press.players[c.other])) continue;
         for (int n : {0, 1}) if (of_arm(bones[n])) {
             const Player &p = press.players[keys[n]]; const Side side = side_of(bones[n]); const V3 &gone = posed[keys[n]].aside[side]; const V2 forward = heading(p.at.facing);
             const double along = swings(bones[n], at[n]);
-            holds |= p.hands[side].given();        // reaching for somebody or holding him off, it is tensed
             if (along < GOES_ROUND) continue;
+            // Nearer the shoulder it gives less, as the square of the lever.
+            joint = std::min(joint, ARM_JOINT/square(along));
             gives |= !(held[keys[n]]>>side&1);
             if (given(gone.x)) aside += (n ? -along : along)*dot(raised(gone.x*forward+gone.y*leftwards(forward), gone.z), c.normal);
         }
-        if (gives) c.loose = std::min(c.loose, ARM_JOINT[holds]/(ARM_JOINT[holds]+ARM_FLESH)*(c.depth+std::max(0., aside)));
+        if (gives) c.loose = std::min(c.loose, joint/(joint+ARM_FLESH)*(c.depth+std::max(0., aside)));
     }
 }
 

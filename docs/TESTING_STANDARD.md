@@ -689,25 +689,33 @@ not peer reviewed): toe and then linear part, N/mm: chest muscle 3.5 to 6.1 mm, 
 | O8 | Time per tick (`tools/checks/cost.py`) | under 3% slower |
 | O9 | The scenes of O3: time the bodies touch at all. **Added after the first run, and stricter:** that run met O3 mostly by shoving the players apart (jostling touched for .90 s, before 2.19) | at least 80% of before, in each |
 
-**Result so far: better, but NOT ready to merge.** The shoulder's own stiffness is now used, 45 N m/rad loose and 175 tensed ([Yahya 2022](https://doi.org/10.1109/TBME.2021.3138398)) at
-an estimated .5 m from it, so 180 and 700 N/m; an arm reaching for somebody or holding him off counts as tensed (an estimate). Flesh (`ARM_FLESH`) is what pushes.
-The scenes of O3 turned out to depend on a few cm of starting place, so O3-O5 and O9 are judged on the mean of eight starts, not one (`tools/checks/overlap.py`); this was decided **after** seeing single runs.
+**Result so far: better, but NOT ready to merge.** The shoulder's own stiffness is now used: 175 N m/rad tensed ([Yahya 2022](https://doi.org/10.1109/TBME.2021.3138398)) at an estimated .5 m, so 700 N/m
+at the hand, and more nearer the shoulder, as the square of the lever. That players on their feet hold their arms tensed is an estimate; at rest it is 45. Flesh (`ARM_FLESH`) is what pushes. Jumping and falling
+players are left as they were. A hand stopped at the skin of the body it goes for has landed (it used to count only once it had sunk in).
+O3-O5 and O9 are judged on the mean of 24 starts a few cm apart (`tools/checks/overlap.py`), not one; this was decided **after** seeing single runs, then eight. "Before" is the same 24 starts.
 
 | id | Before | Now | Verdict |
 |---|---|---|---|
 | O1 | - | 24 mm | passes |
-| O2 | - | exact, no energy left over, at all four rates; peaks at 120/240/480/960 Hz, damped, closing at 7.2 km/h: loose 201, 200, 200, 199 N, tensed 380, 377, 376, 375 N | **fails in one case**: loose, undamped, 7.2 km/h: 197, 217, 226, 230 N, exact 163, as the arm is moved no faster than `GIVE_SPEED`. The engine always damps |
-| O3 | shield .45, jostle 1.96, barge 1.43, side-on shield 1.03 s | .27, .92, .06, .31 s | **shield fails** (60% of before); the others pass (47, 4, 30%) |
-| O4 | deepest arm 5.4, 7.1, 7.6, 6.6 cm | 5.1, 4.6, 3.5, 4.9 cm; trunks and legs no worse | passes |
-| O5 | an arm's fastest 63, 21, 47, 23 km/h | 60, 31, 46, 23 km/h | **jostle fails** (+44%); `solid.py` not yet run on this version |
-| O6 | falls, first and second player: even 28/22%, best v even 21/26, best v weak 27/46, weak v weak 51/54, strong v even 25/25, steady v even 22/22 | 23/21, 24/25, 30/44, 53/49, 27/23, 22/23 | about 5 points at most, eight stride positions each; K1-K10 not yet rerun |
-| O7 | - | four tests newly fail | **fails**, below |
-| O8 | .75 ms a tick (median of 5) | .75 ms | passes |
-| O9 | 1.84, 2.29, 1.68, 1.59 s | 1.69, 2.09, 1.54, 1.51 s | passes (91% or more) |
+| O2 | - | exact, no energy left over, at all four rates; peaks at 120/240/480/960 Hz, damped, closing at 7.2 km/h: at the hand 380, 377, 376, 375 N, halfway up the arm 546, 542, 538, 537 N | passes |
+| O3 | shield .59, jostle 1.86, barge 1.41, side-on shield 1.03 s | .26, .70, .46, .60 s | **side-on shield fails** (58% of before); the others pass (44, 38, 33%) |
+| O4 | deepest arm 5.6, 6.9, 7.7, 6.5 cm | 4.7, 4.9, 5.0, 5.3 cm; trunks and legs no worse; an arm in its own body no longer either | passes |
+| O5 | an arm's fastest 57, 24, 47, 23 km/h; `solid.py` 109.5 m/s | 54, 32, 44, 24 km/h; 97.2 m/s | **jostle fails** (+35%) |
+| O6 | falls, first and second player: even 28/22%, best v even 21/26, best v weak 27/46, weak v weak 51/54, strong v even 25/25, steady v even 22/22 | 26/24, 21/21, 31/47, 55/56, 22/22, 24/23 | passes. Barges and shielding as before; the other blocks of K1-K10 not rerun |
+| O7 | - | three tests newly fail | **fails**, below |
+| O8 | .81 ms a tick (median of 5) | .79 ms | passes |
+| O9 | 1.76, 2.25, 1.69, 1.60 s | 1.77, 1.85, 1.33, 1.63 s | **barge just fails** (79%); the others pass (82% or more) |
 
-Newly failing: `test_a_hand_that_goes_for_a_body_lands_on_it` (a hand settles after .37 s, limit .25), `test_who_jumps_beside_a_rival_holds_him_off_as_bravely_as_he_is` (holds for 15 ticks, limit 30),
-`test_bodies_drag_on_each_other_as_they_slide_past` (.49 against .53) and `test_leaning_into_a_push_holds_more_ground`. The last rests on four starts and says little: over 24 starts
-the old engine gives .42 ± .05 m against .29 ± .11 (standard errors), the new one .21 ± .07 against .28 ± .10. Tried and dropped: leaving a reaching hand where it is; it swaps one failing test for others.
+Newly failing, all in `test_contacts.py`. Of the four that failed first, the hand that lands, the jumper and the drag now pass; two others have come up.
+
+- `test_leaning_into_a_push_holds_more_ground` (.27 m against .38, wanted .1 more, not less). A real change. Over 24 starts, the six closest begin with the bodies in each other, and there leaning into it loses far more, before (1.2 m against .5) and now (1.1 against .4);
+  in the other 18, leaning away gave .40 ± .04 m before and .18 ± .06 now, leaning into it nothing either time. Letting the shoulder give is what does it, not the firmer flesh:
+  the arm no longer stays wedged 5 cm inside the other man, and the chests meet square.
+- `test_an_off_centre_hit_turns_a_player_and_boots_stop_it` (.43 rad/s, wanted .5, over eight strides). Over 128 strides .87 ± .10 before, .64 ± .08 now, the right way in 88 and 87%: probably turned a little less, and eight strides scatter by about .3.
+- `test_a_fall_and_getting_up_are_continuous` (a boot 1.3 cm under the turf for three ticks as a man stumbles). Luck of the scene: over 48 like it, it happens in 7 before and in 3 now.
+
+Tried and dropped: a loose shoulder (45) for arms not reaching for anybody (players slide past each other more easily, and a jumper's arms block); the shoulder stiffening with load along its published curve (no better, two limits worse);
+leaving arm against arm out (more overlap); counting a bar as landed from where it was going (nothing gained once jumpers were left out).
 
 ### The practice pitch's legs
 
