@@ -74,6 +74,13 @@ def keeper_contact(state, team, start_y, reflexes, diving, handling, positioning
     return kind,BallState(state.position,velocity,spin,state.ticks,state.tick_fraction)
 
 
+def shot_flight_outcome(event):
+    """Report the existing geometric goal-line classification without rerolling it."""
+    if event is None: return 'stopped'
+    if event['kind']=='goal_line': return 'over' if event['position'][2]>2.44-BALL_RADIUS else 'wide'
+    return event['kind']
+
+
 def shot_shadow(initial, aim, team, rng, keeper=None, surface=DEFAULT_SURFACE, atmosphere=DEFAULT_ATMOSPHERE, properties=None):
     """Compare unopposed flight and a separate keeper-only trajectory, never live scoring."""
     target=None
@@ -95,10 +102,6 @@ def shot_shadow(initial, aim, team, rng, keeper=None, surface=DEFAULT_SURFACE, a
                       arrival_spin=contact.spin,outgoing_velocity=rebound.velocity,outgoing_spin=rebound.spin,
                       end_xyz=result.position,terminal=event,contacts=hits,
                       restart=boundary_restart(event,1-team) if event else None)
-    def outcome(event):
-        if event is None: return 'stopped'
-        if event['kind']=='goal_line': return 'over' if event['position'][2]>2.44-BALL_RADIUS else 'wide'
-        return event['kind']
     return dict(aim=aim,launch_xyz=initial.position,launch_velocity=initial.velocity,launch_spin=initial.spin,
                 launch_speed_ms=math.hypot(*initial.velocity),end_xyz=state.position,terminal=terminal,
-                outcome=outcome(terminal),keeper_outcome=outcome(save['terminal'] if save else terminal),contacts=contacts,keeper=save)
+                outcome=shot_flight_outcome(terminal),keeper_outcome=shot_flight_outcome(save['terminal'] if save else terminal),contacts=contacts,keeper=save)

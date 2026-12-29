@@ -6,6 +6,7 @@ from tactics import player_fit
 from utils import clamp
 from .state import Shot
 from stats.playerank_xg import shot_xg
+from ball.shots import shot_flight_outcome
 
 
 class Shooting:
@@ -41,6 +42,7 @@ class Shooting:
         shot.record=dict(minute=self.minute,team=self.sides[self.attacking],player=self.player(attack.shooter)['name'],technique=shot.technique,body_part='head' if shot.headed else 'foot',type=attack.set_piece or 'open_play',xg=shot.quality,first_time=attack.cross or shot.technique in ('tap_in','volley','half_volley','backheel'),zone=attack.zone_name,origin=attack.rebound[2] if attack.rebound else 'second_ball' if attack.second_ball else 'delivery' if attack.delivery else 'individual')
         self.holder=None
         shot.record['position']=self.role(attack.shooter)
+        shot.record['player_id']=attack.shooter
         shot.record['action_order']=len(self.record.passes)+len(self.record.dribbles)+len(self.record.shots)
         self.record.shots.append(shot.record)
         if attack.creator!=attack.shooter:
@@ -104,6 +106,7 @@ class Shooting:
         result=diagnostic['outcomes']['mid_mass']
         terminal=result['terminal'] or {}
         restart=result['restart']
+        if 'end_xyz' in result: shot.record['end_xy']=list(result['end_xyz'][:2])
         if terminal.get('kind')=='goal' and restart==('kick_off',self.defending):
             shot.record['outcome']='goal'; self.stats[attack.shooter]['goals_'+shot.technique]+=1
             self.record.zones[self.attacking][attack.zone_name+'_goals']+=1
@@ -115,7 +118,7 @@ class Shooting:
             if assist:
                 self.stats[assist]['assists']+=1; self.stats[assist]['key_passes']-=1
                 if attack.delivery: attack.delivery['goal_assist']=True; self.stats[assist]['assists_'+attack.delivery['technique']]+=1
-            self.record.goals.append(dict(minute=self.minute,team=self.sides[self.attacking],player=self.player(attack.shooter)['name'],type=attack.set_piece or 'open_play',technique=shot.technique,assist=self.player(assist)['name'] if assist else None)); self.record.events.append([self.minute,'goal',self.sides[self.attacking],self.player(attack.shooter)['name']])
+            self.record.goals.append(dict(minute=self.minute,team=self.sides[self.attacking],player=self.player(attack.shooter)['name'],type=attack.set_piece or 'open_play',technique=shot.technique,assist=self.player(assist)['name'] if assist else None,player_id=attack.shooter,assist_id=assist)); self.record.events.append([self.minute,'goal',self.sides[self.attacking],self.player(attack.shooter)['name']])
             self.award('kick_off',self.defending,'goal scored')
             q=self.player(attack.shooter)
             if self.dice.discipline.random()<.006*(1+.6*self.has(attack.shooter,'flair'))*self.misconduct_risk(attack.shooter)*(1+.5*(self.minute>=75 and self.score[self.attacking]-self.score[self.defending]==1)):
@@ -134,10 +137,21 @@ class Shooting:
                 # Only the first player the shot meets can block it: a defender who collects it later has not.
                 blocker=(diagnostic['terminal'] or {}).get('player')
                 if blocker not in self.line[self.defending] or blocker==diagnostic['keeper_contact']: blocker=None
-                shot.record['outcome']='blocked' if blocker else terminal['kind'] if terminal.get('kind') in ('wide','over') else 'mishit'
-                if blocker: self.intervention(blocker,'shot_blocks','physical contact')
+                outcome=shot_flight_outcome(terminal) if terminal.get('kind')=='goal_line' and terminal.get('side')==('x_max' if self.attacking==0 else 'x_min') and 'position' in terminal else terminal.get('kind')
+                shot.record['outcome']='blocked' if blocker else outcome if outcome in ('wide','over') else 'mishit'
+                if blocker:
+                    self.intervention(blocker,'shot_blocks','physical contact')
+                    shot.record['block_player_id']=blocker
                 self.stats[attack.shooter]['shots_'+shot.record['outcome']]+=1
-            if restart:
+            if terminal.get('kind')=='goal' and restart==('kick_off',self.attacking):
+                # The already committed whole-ball goal is at our end. Count
+                # it once for the other side, not as a goal by the shot taker.
+                last=result['last_touch']
+                team=self.attacking if last in self.line[self.attacking] else self.defending
+                self.physical_path(team,last,shot.record['shot_xy'],terminal,'shot flight',shot.technique,
+                                   resolved_restart=restart)
+                shot.record['goal_against']=True
+            elif restart:
                 self.award(*restart,'shot flight')
             else:
                 self.transition=self.attacking if self.holder in self.line[self.attacking] else self.defending

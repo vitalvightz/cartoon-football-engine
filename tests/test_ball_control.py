@@ -520,7 +520,7 @@ class MovingPassDecisionTests(unittest.TestCase):
         from match.build_up import BuildUp
         from match.passes import Passes
 
-        def make_match(receiver_player, kind='short', origin=(50.,34.,0.85), defenders=None, shot_power=75):
+        def make_match(receiver_player, kind='short', origin=(50.,34.,0.85), defenders=None, shot_power=75, *, holder='r', opposing_touch=False):
             kicker=self.player(50,34)
             states={'k':kicker,'r':receiver_player}
             def_keys=[]
@@ -529,7 +529,7 @@ class MovingPassDecisionTests(unittest.TestCase):
                 def_keys=list(defenders)
             dummy=SimpleNamespace()
             dummy.attacking=0; dummy.defending=1; dummy.minute=1; dummy.clock=10.0
-            dummy.line=[['k','r'],def_keys]
+            dummy.line=[['k','r','mate'],def_keys+['opponent']]
             dummy.attack=SimpleNamespace(defenders=def_keys,restarted_by=None)
             dummy.ball_state=ball_logic.BallState(origin,(0.,0.,0.),ticks=3,tick_fraction=.4)
             dummy.physical_states=states
@@ -542,8 +542,9 @@ class MovingPassDecisionTests(unittest.TestCase):
             dummy.physical_pass_limit=None
             dummy.eff=lambda k,a: shot_power if a=='shot_power' else 75
             dummy.role=lambda k: 'ST' if k=='r' else 'CB' if k in def_keys else 'CM'
+            dummy.player=lambda k: dict(name=k)
             dummy.advance_shadow=lambda now,observe=False: None
-            dummy.commit_physical_frame=lambda frame: setattr(dummy,'holder',frame.holder)
+            dummy.commit_physical_frame=lambda frame: (setattr(dummy,'holder',frame.holder),setattr(dummy,'clock',12.0))
             dummy.intervention=lambda *a,**kw: None
             dummy.physical_path=lambda *a,**kw: None
             dummy.position=lambda k,t,p: dummy.movement_positions[t][k]
@@ -557,11 +558,14 @@ class MovingPassDecisionTests(unittest.TestCase):
             def fake_shadow(initial,kicker_key,team,receiver_key,authority=False,*,restart_kind=None):
                 captured['initial']=initial
                 captured['receiver']=receiver_key
-                return SimpleNamespace(holder=receiver_key,restart=None,ball=initial),dict(
-                    terminal=None,classification=None,outcomes={'mid_mass':dict(terminal=None)})
+                touches=([dict(player='opponent')] if opposing_touch else []) + ([dict(player=holder)] if holder else [])
+                return SimpleNamespace(holder=holder,restart=None,ball=initial),dict(
+                    terminal=None,classification=None,outcomes={'mid_mass':dict(terminal=None,touches=touches)})
             def fake_record(*args,**kwargs):
                 captured['intended']=kwargs.get('intended')
-                return {}
+                captured['record_args']=args
+                captured['event']={}
+                return captured['event']
             dummy.shadow_execution=fake_shadow
             dummy.record_pass=fake_record
             chain=SimpleNamespace(carrier='k',receiver='r',kind=kind,recorded_kind=kind,
@@ -577,6 +581,21 @@ class MovingPassDecisionTests(unittest.TestCase):
         self.assertEqual(res_still['initial'].ticks,0)
         self.assertEqual(res_still['initial'].tick_fraction,1.)
         self.assertLess(math.dist(res_still['intended'],still.position),1.0)
+
+        # Record the actual direct teammate, without changing the aimed receiver
+        # or treating an opponent's deflection/recovery as a clean completion.
+        for holder,opposing_touch,expected_recipient,complete in (
+                ('mate',False,'mate',True),('r',True,'r',False),
+                ('opponent',True,'r',False),('k',False,'r',False),(None,False,'r',False)):
+            with self.subTest(holder=holder,opposing_touch=opposing_touch):
+                result=make_match(still,holder=holder,opposing_touch=opposing_touch)
+                self.assertEqual(result['event']['recipient_id'],expected_recipient)
+                self.assertEqual(result['event']['completed'],complete)
+                self.assertEqual(result['record_args'][3],holder=='r')
+                self.assertEqual(result['event']['intended_receiver'],'r')
+                self.assertEqual(result['event']['actual_holder'],holder)
+                self.assertEqual(result['event']['time_s'],10.)
+                self.assertEqual(result['event']['physical_clock'],12.)
 
         # Moving receiver / through ball: targets ahead along reachable motion, not current position.
         runner=replace(self.player(62,34),state=(62.,34.,6.,0.)).target((90.,34.),0.,10.)

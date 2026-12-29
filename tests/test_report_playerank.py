@@ -70,6 +70,18 @@ class TestReportPlayerank(unittest.TestCase):
                 with patch("stats.report_playerank.shot_xg", return_value=threshold):
                     self.assertEqual(playerank_report(report)["audit"]["key_pass_mapped"], 1)
 
+    def test_key_pass_uses_recipient_id_when_supplied(self):
+        shot=dict(team="H",player="Same",player_id="H/q",type="open_play",body_part="foot",
+                  shot_xy=[95,34],origin="delivery",outcome="saved")
+        delivery=dict(team="H",player="Same",player_id="H/p",recipient="Same",recipient_id="H/q",
+                      completed=True,technique="through_ball",stage="chance_creation",shot_index=0,
+                      start_xy=[70,34],end_xy=[95,34])
+        report=dict(home="H",away="A",stats={"H/p":{},"H/q":{}},shot_events=[shot],pass_events=[delivery])
+        with patch("stats.report_playerank.shot_xg",return_value=.4):
+            self.assertEqual(playerank_report(report)["audit"]["key_pass_mapped"],1)
+            delivery["recipient_id"]="H/other"
+            self.assertNotIn("key_pass_mapped",playerank_report(report)["audit"])
+
     def test_ground_duel_recovery(self):
         report = dict(home="H", away="A", stats={"H/p": {}, "A/p": {}, "A/q": {}},
                       tackle_events=[dict(attacker="H/p", defender="A/p", outcome="won", recovery_player="A/q"),
@@ -147,6 +159,28 @@ class TestReportPlayerank(unittest.TestCase):
         self.assertEqual(result['players']['H/p']['features']['Ground loose ball duel lost'], 1)
         self.assertEqual(result['players']['A/p']['features']['Ground loose ball duel won'], 1)
 
+    def test_two_cautions_in_same_minute_keep_first_booking(self):
+        from collections import Counter
+        from discipline import caution_player, dismiss
+
+        player = {"name": "p", "ban": 0, "yellows": 0}
+        other = {"name": "q", "ban": 0, "yellows": 0}
+        players = {"H/p": player, "A/q": other}
+        stats = {key: Counter() for key in players}
+        lineup = [["H/p"], ["A/q"]]
+        events = []
+        sides = ["H", "A"]
+        for _ in range(2):
+            caution_player(stats, players.__getitem__, events, 80, sides, lineup, "H/p", 0, "holding")
+        dismiss(stats, players.__getitem__, events, 80, sides, lineup, "A/q", 1, "serious foul play", 3)
+
+        report = dict(home="H", away="A", stats=stats, events=events)
+        result = playerank_report(report)["players"]
+        self.assertEqual(stats["H/p"]["yellow"], 2)
+        self.assertEqual(result["H/p"]["features"]["Yellow card"], 1)
+        self.assertEqual(result["H/p"]["features"]["Second yellow"], 1)
+        self.assertEqual(result["A/q"]["features"]["Red card"], 1)
+
     def test_match_event_consistency(self):
         import engine
         import random
@@ -162,6 +196,48 @@ class TestReportPlayerank(unittest.TestCase):
             self.assertEqual(st.get("saves", 0),
                              sum(e.get("outcome") == "saved" and e.get("save_player_id") == k
                                  for e in report["shot_events"]), k)
+        # Reconcile independent event records, not only team sums of the same counters.
+        passes=report["pass_events"]; shots=report["shot_events"]
+        dribbles=report["dribble_events"]; tackles=report["tackle_events"]
+        aerials=report["aerial_events"]; defenses=report["defensive_events"]
+        from collections import Counter
+        per_player_offsides=Counter(p["offside_player_id"] for p in passes if p.get("outcome")=="offside")
+        for k, st in stats.items():
+            pp=[p for p in passes if p["player_id"]==k and p["stage"]!="cross" and p["technique"]!="throw_in"]
+            ss=[p for p in shots if p["player_id"]==k]
+            dd=[p for p in dribbles if p["player"]==k]
+            self.assertEqual(st.get("passes",0),len(pp),k)
+            self.assertEqual(st.get("passes_completed",0),sum(p["completed"] for p in pp),k)
+            self.assertEqual(st.get("dribbles",0),len(dd),k)
+            self.assertEqual(st.get("dribbles_completed",0),sum(p["completed"] for p in dd),k)
+            self.assertEqual(st.get("shots",0),len(ss),k)
+            self.assertAlmostEqual(st.get("xg",0),sum(p["xg"] for p in ss))
+            self.assertEqual(st.get("on_target",0),sum(p["outcome"] in ("goal","saved") for p in ss))
+            self.assertEqual(st.get("shots_blocked",0),sum(p["outcome"]=="blocked" for p in ss))
+            self.assertEqual(st.get("ground_duels",0),sum(k in (p["defender"],p["attacker"]) for p in tackles))
+            self.assertEqual(st.get("tackles",0),sum(p["defender"]==k and p["outcome"]=="won" for p in tackles))
+            self.assertEqual(st.get("aerial_duels",0),sum(k in (p["winner"],p["loser"]) for p in aerials))
+            self.assertEqual(st.get("aerial_duels_won",0),sum(p["winner"]==k for p in aerials))
+            self.assertEqual(st.get("offsides",0),per_player_offsides[k])
+            for technique,n in Counter(p["technique"] for p in defenses if p["player"]==k).items():
+                self.assertEqual(st.get(technique,0),n,(k,technique))
+        for p in passes:
+            physical=p.get("contact_shadow",{}).get("outcomes",{}).get("mid_mass",{})
+            if p["stage"]=="build_up" and "touches" in physical:
+                holder=physical["holder"]
+                # Check the contract against the independent recorded contacts.
+                same_team=bool(holder and holder.startswith(p["team"]+"/"))
+                clean=all(x["player"].startswith(p["team"]+"/") for x in physical["touches"])
+                self.assertEqual(p["completed"],same_team and holder!=p["player_id"] and clean)
+                if p["completed"]:
+                    self.assertEqual(p["recipient_id"],holder)
+                self.assertEqual(p["actual_holder"],holder)
+        for i,team in enumerate((home,away)):
+            self.assertEqual(report["score"][i],sum(g["team"]==team for g in report["goals"]))
+            self.assertAlmostEqual(report["xg"][i],round(sum(s["xg"] for s in shots if s["team"]==team),2))
+            self.assertEqual(report["possession"][i],round(100*report["possession_counts"][i]/sum(report["possession_counts"])))
+        self.assertEqual(report["possession_basis"],"attack_starts")
+        self.assertEqual(len({p["action_order"] for p in passes+shots+dribbles}),len(passes+shots+dribbles))
         original = copy.deepcopy(report)
         with patch("stats.report_playerank.shot_xg", return_value=.2):
             result = playerank_report(report)
