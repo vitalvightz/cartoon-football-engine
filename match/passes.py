@@ -59,6 +59,16 @@ def offside_involvement(candidates, player, *, touched=False, interfered=False):
     return player in candidates and (touched or interfered)
 
 
+def completed_physical_pass(passer, holder, teammates, opponents, touches):
+    """A different teammate controls the delivery with no opponent touch.
+
+    A recovery after an opponent's touch is possession retained, not a clean
+    pass completion. Same-player recovery and unresolved balls are not passes.
+    This is the existing bounded-match completion convention.
+    """
+    return holder in teammates and holder != passer and not any(e['player'] in opponents for e in touches)
+
+
 class Passes:
     def short_launch(self,carrier,distance,direction,nearest):
         skill=(self.eff(carrier,'long_passing' if distance>30 else 'passing')+self.eff(carrier,'technique'))/200
@@ -132,6 +142,7 @@ class Passes:
         e['time_s']=self.clock
         e['action_order']=len(self.record.passes)+len(self.record.dribbles)+len(self.record.shots)
         e['player_id']=k
+        e['recipient_id']=receiver
         self.record.passes.append(e); self.stats[k]['pass_'+kind]+=1
         if kind!='throw_in' and stage!='cross':
             self.stats[k]['passes']+=1

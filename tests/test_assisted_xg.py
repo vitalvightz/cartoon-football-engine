@@ -38,3 +38,12 @@ class TestAssistedXG(unittest.TestCase):
     def test_unassisted_shot(self):
         self.report["pass_events"] = []
         self.assertEqual(assisted_xg(self.report, self.predictions)["players"], {})
+
+    def test_canonical_recipient_identity_over_display_name(self):
+        p=self.report["pass_events"][0]
+        shot=self.report["shot_events"][0]
+        p.update(player="Same",recipient="Same",player_id="p1",recipient_id="p2")
+        shot.update(player="Same",player_id="p2")
+        self.assertEqual(assisted_xg(self.report,self.predictions)["players"]["p1"],.75)
+        p["recipient_id"]="p3"
+        self.assertEqual(assisted_xg(self.report,self.predictions)["skipped"],[0])

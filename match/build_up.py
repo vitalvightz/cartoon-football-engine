@@ -5,6 +5,7 @@ import passing
 from dataclasses import replace
 from utils import clamp, mean
 from .constants import DELIBERATE
+from .passes import completed_physical_pass
 from .state import Chain
 
 
@@ -58,7 +59,7 @@ class BuildUp:
                 self.record.counts['long_goal_kicks']+=int(chain.long_goal_kick)
             else: chain.kind=self.pass_type(chain.carrier,chain.receiver)
             if not chain.from_goal_kick and not chain.from_throw_in and self.offside(chain.receiver,chain.carrier,chain.kind):
-                self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,False,'build_up',restart=attack.restarted_by if chain.step==0 and attack.restarted_by in ('free_kick','indirect_free_kick') else None); attack.next_side=self.defending; self.award('indirect_free_kick',self.defending,'offside'); break
+                self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,False,'build_up',restart=attack.restarted_by if chain.step==0 and attack.restarted_by in ('free_kick','indirect_free_kick') else None).update(outcome='offside',offside_player_id=chain.receiver); attack.next_side=self.defending; self.award('indirect_free_kick',self.defending,'offside'); break
             chain.pass_origin=list(self.ball_state.position[:2])
             chain.depth=self.position(chain.receiver,self.attacking,"attack")[2]
             # Open-play passes use actual contact and possession, not legacy interception rolls.
@@ -218,13 +219,22 @@ class BuildUp:
             direction=math.atan2(intended[1]-origin[1],intended[0]-origin[0])
             velocity,_,_,_=self.short_launch(chain.carrier,distance,direction,nearest)
             initial=replace(self.ball_state,velocity=velocity,spin=(0.,0.,0.),ticks=0,tick_fraction=1.)
+        launch_clock=self.clock
+        restart_kind=attack.restarted_by if chain.step==0 else None
         frame,diagnostic=self.shadow_execution(initial,chain.carrier,self.attacking,chain.receiver,authority=True,
-                                               restart_kind=attack.restarted_by if chain.step==0 else None)
+                                               restart_kind=restart_kind)
         self.commit_physical_frame(frame)
+        outcome=diagnostic['outcomes']['mid_mass']
+        # Keep the legacy live rating/management inputs until that phase is
+        # revisited. The canonical event and final report use actual contacts.
         chain.complete=frame.holder==chain.receiver
+        complete=completed_physical_pass(chain.carrier,frame.holder,self.line[self.attacking],self.line[self.defending],outcome['touches'])
         event=self.record_pass(chain.carrier,chain.receiver,chain.recorded_kind,chain.complete,'build_up',chain.pass_origin,
-            physical_end=frame.ball.position,intended=intended,restart=attack.restarted_by if chain.step==0 and attack.restarted_by in ('free_kick','indirect_free_kick') else None)
-        event['contact_shadow']=diagnostic
+            physical_end=frame.ball.position,intended=intended,restart=restart_kind)
+        recipient=frame.holder if complete else chain.receiver
+        event.update(completed=complete,recipient=self.player(recipient)['name'],recipient_id=recipient,
+                     contact_shadow=diagnostic,intended_receiver=chain.receiver,actual_holder=frame.holder,
+                     time_s=launch_clock,start_clock=launch_clock,physical_clock=self.clock)
         contact=diagnostic['terminal'] or {}
         classification=diagnostic['classification']
         if classification in ('interceptions','blocked_passes') and contact.get('player') in self.line[self.defending]:

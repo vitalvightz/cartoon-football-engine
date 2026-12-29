@@ -86,6 +86,11 @@ class Crossing:
             winner,event=self.aerial_duel(attack.shooter,attack.marker,'cross',clamp(.5+(self.aerial_skill(attack.shooter)-self.aerial_skill(attack.marker))/140,.12,.88))
             if winner is None:
                 self.record.counts['cross_stage_interrupted']+=1
+                # The cross has already flown. Do not lose the attempt or
+                # change the holder/restart when the aerial foul interrupts it.
+                attack.delivery=self.record_pass(attack.creator,attack.shooter,kind,False,'cross',cross_origin,
+                                                 physical_end=self.ball_state.position)
+                attack.delivery.update(physics=execution,outcome='interrupted_by_foul')
                 return True
             complete=winner==attack.shooter
         elif accurate and attack.aerial:

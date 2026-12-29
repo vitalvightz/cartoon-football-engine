@@ -227,7 +227,7 @@ class Chances:
         attack=self.attack
         kind=self.pass_type(attack.creator,attack.shooter,True)
         if self.offside(attack.shooter,attack.creator,kind):
-            self.record_pass(attack.creator,attack.shooter,kind,False,'chance_creation'); self.transition=self.defending; self.award('indirect_free_kick',self.defending,'offside'); return True
+            self.record_pass(attack.creator,attack.shooter,kind,False,'chance_creation').update(outcome='offside',offside_player_id=attack.shooter); self.transition=self.defending; self.award('indirect_free_kick',self.defending,'offside'); return True
         long_shadow=self.long_pass_shadow(attack.creator,attack.shooter,kind,self.press[self.defending])
         intercepted=self.read_pass(attack.defenders,attack.shooter,kind,attack.creator) if attack.set_piece is None else None
         if intercepted is not None:

@@ -184,8 +184,10 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         self.assertEqual(len(actions),4)
         self.assertTrue(any(event['completed'] for event in actions))
         self.assertTrue(all(event['actual_holder']!=event['player_id'] for event in actions))
+        self.assertEqual(actions[0]['restart_type'],'kick_off')
         for event in actions:
             if event['completed']:
+                self.assertEqual(event['recipient_id'],event['actual_holder'])
                 self.assertEqual(event['actual_holder'].split('/')[0],event['player_id'].split('/')[0])
                 self.assertNotEqual(event['actual_holder'],event['player_id'])
         self.assertEqual(result['stop_reason'],'pass_limit')
@@ -617,7 +619,7 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
 class ShotBlockTests(unittest.TestCase):
     """Software behaviour: a shot is blocked by the outfield defender it meets first, and by nobody else."""
 
-    def settle(self,*touched,end='goal_line'):
+    def settle(self,*touched,end='goal_line',position=None):
         from collections import Counter
         from types import SimpleNamespace
         from unittest.mock import Mock
@@ -628,13 +630,16 @@ class ShotBlockTests(unittest.TestCase):
                    attack=SimpleNamespace(shooter='shooter',set_piece=None),record=SimpleNamespace(defending=[]))
         match.intervention=lambda *args: Duelling.intervention(match,*args)
         touches=tuple(dict(kind='player_contact',player=k,time=1.+i) for i,k in enumerate(touched))
-        first=touches[0] if touches else dict(kind=end)
+        terminal=dict(kind=end) if position is None else dict(kind=end,position=position,side='x_max')
+        first=touches[0] if touches else terminal
         diagnostic=dict(terminal=first,keeper_contact='keeper' if first.get('player')=='keeper' else None,
                         classification='interceptions' if first.get('player') in match.line[1] else None,
-                        outcomes=dict(mid_mass=dict(terminal=dict(kind=end),restart=None,touches=touches)))
+                        outcomes=dict(mid_mass=dict(terminal=terminal,restart=None,touches=touches)))
         shot=SimpleNamespace(gk='keeper',quality=.1,record=dict(physics_shadow={},contact_shadow=diagnostic))
         Shooting.settle_shot(match,shot)
         self.assertEqual(sum(s['shot_blocks'] for s in match.stats.values()),len(match.record.defending))
+        if shot.record['outcome']=='blocked':
+            self.assertEqual(shot.record['block_player_id'],touched[0])
         return shot.record['outcome'],[e['player'] for e in match.record.defending if e['technique']=='shot_blocks']
 
     def test_the_first_defender_hit_is_credited(self):
@@ -646,6 +651,110 @@ class ShotBlockTests(unittest.TestCase):
 
     def test_an_untouched_shot_is_not_blocked(self):
         self.assertEqual(self.settle(end='wide'),('wide',[]))
+
+    def test_goal_line_exit_reports_over_or_wide_from_physical_position(self):
+        self.assertEqual(self.settle(position=(105.11,34.,3.)),('over',[]))
+        self.assertEqual(self.settle(position=(105.11,28.,1.)),('wide',[]))
+        self.assertEqual(self.settle('defender',position=(105.11,34.,3.)),('blocked',['defender']))
+
+
+    def test_confirmed_keeper_save_records_one_shot_and_one_save(self):
+        from collections import Counter
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from match.shooting import Shooting
+        match=Mock(line=[['shooter'],['keeper']],attacking=0,defending=1,holder='keeper',
+                   stats={k:Counter() for k in ('shooter','keeper')},
+                   attack=SimpleNamespace(shooter='shooter',set_piece=None))
+        terminal=dict(kind='controlled',mode='held',player='keeper')
+        diagnostic=dict(terminal=dict(kind='player_contact',player='keeper'),keeper_contact='keeper',
+                        outcomes=dict(mid_mass=dict(terminal=terminal,restart=None,save_candidate=True,keeper_outcome='caught')))
+        shot=SimpleNamespace(gk='keeper',quality=.2,record=dict(physics_shadow={},contact_shadow=diagnostic))
+        Shooting.settle_shot(match,shot)
+        self.assertEqual(shot.record['outcome'],'saved')
+        self.assertEqual(shot.record['save_player_id'],'keeper')
+        self.assertEqual(match.stats['shooter']['on_target'],1)
+        self.assertEqual(match.stats['keeper']['saves'],1)
+        self.assertEqual(match.stats['keeper']['save_caught'],1)
+        self.assertAlmostEqual(match.stats['keeper']['xg_faced'],.2)
+
+    def test_goal_crossing_at_shooters_own_end_is_counted_once(self):
+        from collections import Counter
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from ball import BallState
+        from match.restarts import Restarts
+        from match.shooting import Shooting
+        match=Mock(line=[['shooter','home_gk'],['other','keeper']],attacking=0,defending=1,
+                   minute=1,holder=None,score=[0,0],sides=['Home','Away'],next_restart=None,
+                   stats={k:Counter() for k in ('shooter','home_gk','other','keeper')},
+                   attack=SimpleNamespace(shooter='shooter',set_piece=None),
+                   record=SimpleNamespace(goals=[],events=[],ball_paths=[]),
+                   ball_state=BallState((-.11,34.,.5)))
+        match.player=lambda k:dict(name=k)
+        match.role=lambda k:'GK' if k.endswith('gk') or k=='keeper' else 'ST'
+        match.award=lambda *a: Restarts.award(match,*a)
+        match.physical_path=lambda *a,**kw: Restarts.physical_path(match,*a,**kw)
+        terminal=dict(kind='goal',side='x_min',position=(-.11,34.,.5))
+        diagnostic=dict(terminal=terminal,keeper_contact=None,
+                        outcomes=dict(mid_mass=dict(terminal=terminal,restart=('kick_off',0),last_touch='shooter')))
+        shot=SimpleNamespace(gk='keeper',quality=.1,technique='placed',
+                             record=dict(physics_shadow={},contact_shadow=diagnostic,shot_xy=[50.,34.]))
+        Shooting.settle_shot(match,shot)
+        self.assertEqual(match.score,[0,1])
+        self.assertEqual(match.stats['shooter']['own_goals'],1)
+        self.assertEqual(match.stats['shooter']['goals'],0)
+        self.assertEqual(match.stats['home_gk']['goals_conceded'],1)
+        self.assertEqual(match.record.goals[0]['player_id'],'shooter')
+        self.assertEqual(len(match.record.goals),1)
+        self.assertEqual(match.next_restart[:2],('kick_off',0))
+        self.assertTrue(shot.record['goal_against'])
+
+
+class CrossRecordingTests(unittest.TestCase):
+    def test_launched_cross_interrupted_by_foul_still_records_attempt(self):
+        from collections import Counter
+        from types import SimpleNamespace
+        from unittest.mock import Mock, patch
+        from ball import BallState
+        from match.crossing import Crossing
+        from match.passes import Passes
+        attack=SimpleNamespace(creator='c',shooter='s',marker='d',defenders=['d'],
+                               set_piece='corner',aerial_edge=0.,overload=0.,zone=0,restart_pass_recorded=False)
+        state=BallState((88.,34.,.5))
+        execution=dict(terminal=None,reachable=True,end_xyz=state.position)
+        match=Mock(attack=attack,attacking=0,defending=1,line=[['c','s'],['d']],
+                   sides=['Home','Away'],minute=3,clock=10.,holder='c',
+                   ball_state=BallState((104.8,1.,.11)),stats={k:Counter() for k in ('c','s','d')},
+                   record=SimpleNamespace(counts=Counter(),passes=[],dribbles=[],shots=[]),shadow_contacts=False,
+                   press=[.5,.5],next_restart=('free_kick',1,'foul'))
+        match.player=lambda k:dict(name=k)
+        match.role.return_value='CM'
+        match.position.return_value=('CM',0.,.85)
+        match.defensive_depth.return_value=.15
+        match.defensive_width.return_value=0.
+        match.attack_width.return_value=0.
+        match.eff.return_value=75
+        match.anticipation.return_value=.75
+        match.coverage.return_value=1.
+        match.width_preference=[.5,.5]
+        match.dice.passes.choices.return_value=['lofted_cross']
+        match.dice.match.random.return_value=0.
+        match.dice.aerials.random.return_value=0.
+        match.aerial_skill.return_value=75.
+        match.aerial_duel.return_value=(None,None)
+        match.record_pass=lambda *a,**kw: Passes.record_pass(match,*a,**kw)
+        with patch('match.crossing.ball_logic.trace_cross',return_value=(state,execution)):
+            self.assertTrue(Crossing.cross_ball(match))
+        self.assertEqual(match.stats['c']['crosses'],1)
+        self.assertEqual(len(match.record.passes),1)
+        event=match.record.passes[0]
+        self.assertFalse(event['completed'])
+        self.assertEqual(event['outcome'],'interrupted_by_foul')
+        self.assertEqual(event['recipient_id'],'s')
+        self.assertEqual(event['end_xy'],list(state.position[:2]))
+        self.assertEqual(match.holder,'c')
+        self.assertEqual(match.next_restart,('free_kick',1,'foul'))
 
 
 class OffsideLawTests(unittest.TestCase):

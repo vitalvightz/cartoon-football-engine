@@ -10,6 +10,7 @@ from physics import PhysicalFrame
 from types import MappingProxyType
 from utils import clamp, mean
 from .constants import GOAL_HALF_WIDTH
+from .passes import completed_physical_pass
 from .state import BoundedRun
 
 
@@ -303,15 +304,15 @@ class Bounded:
                 run.stop='handling_review';return True
             # Commit actual endpoint together, without legacy reception placement.
             run.frame=self.commit_physical_frame(proposed)
-            complete=self.holder in self.line[self.attacking] and self.holder!=run.carrier and not any(e['player'] in self.line[self.defending] for e in run.outcome['touches'])
+            complete=completed_physical_pass(run.carrier,self.holder,self.line[self.attacking],self.line[self.defending],run.outcome['touches'])
             # Technique from the actual delivery and aimed direction, not from length alone.
             progress=(1 if self.attacking==0 else -1)*(run.target[0]-run.origin[0])
             technique=run.delivery or ('forward' if progress>2 else 'backward' if progress<-2 else 'short')
             run.event=self.record_pass(run.carrier,self.holder if complete else run.receiver,technique,complete,'build_up',
-                              list(run.origin[:2]),physical_end=run.frame.ball.position,intended=run.target)
+                              list(run.origin[:2]),physical_end=run.frame.ball.position,intended=run.target,restart=run.restart_kind)
             run.event.update(offside_candidates=diagnostic['offside_candidates'],offside_first_touch=diagnostic['offside_first_touch'],
                          delivery=run.delivery or 'ground',intended_receiver=run.receiver,actual_holder=self.holder,physical_start=run.origin,
-                         physical_end=run.frame.ball.position,start_clock=launch_time,physical_clock=self.clock,
+                         physical_end=run.frame.ball.position,time_s=launch_time,start_clock=launch_time,physical_clock=self.clock,
                          last_touch=run.frame.last_touch,restart=run.frame.restart,terminal=run.outcome['terminal'],
                          touches=run.outcome['touches'],recovery_windows=run.outcome['recovery_windows'],
                          intended_target=run.target,intended_distance=distance,launch_velocity=initial.velocity,

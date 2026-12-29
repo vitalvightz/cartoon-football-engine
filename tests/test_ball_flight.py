@@ -317,7 +317,8 @@ class BallStateTests(unittest.TestCase):
                         frame=PhysicalFrame.from_trace(initial,forced[0],players,players,forced[1],
                             time_origin=self.clock,last_touch=kicker,teams=teams)
                         return frame,dict(terminal=forced[1],classification=None,
-                            outcomes={'mid_mass':dict(terminal=forced[1])})
+                            outcomes={'mid_mass':dict(terminal=forced[1],touches=(),holder=frame.holder,
+                                                      last_touch=frame.last_touch,restart=frame.restart)})
                     return execute(self,initial,kicker,team,*args,**kwargs)
                 state=engine.new()
                 h,a=engine.fixtures()[0][0]
