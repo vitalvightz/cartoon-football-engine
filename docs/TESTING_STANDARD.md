@@ -975,6 +975,10 @@ Sources: the seven Bundesliga matches for G3 and G4. For G2 only match statistic
 
 **Correction to Q4, 29 December 2026.** Offsides were counted again after `test_seldom_offside` (48 matches, at most 7 flags) gave 7 on one machine and 8 and 15 on two others with the same code: another processor rounds differently, so it plays other matches. Over 384 matches of 2 minutes each (seeds 1050001+, 1060001+, 1070001+): **3.8 a side in 90 minutes before the mend of `World::dribble`, 3.2 with it**. So #96's 3.3 was a little lucky, the mend adds none, and Q4's 3.4 lies right on the average: 7 flags is what 48 matches give on average, and the test passes or fails by chance.
 
+**The kept test, revised** (user's yes, 29 December, if it is shown to catch the original fault). It is a guard against the fault coming back (software behaviour), not proof that Q4 is met; Q4 stays as measured, 1.7 real and .8 to 3.4 asked. Written before running: 96 matches of 2 minutes instead of 48, at most 27 flags. Today's rate gives about 15 of them (3.5 a side), the fault about 47 (11.1). Asked, over 384 matches each on new seeds (1100001+), the broken side being the brain of `452dc2c` on today's pitch: drawing 96 of them at random over and over, it is wrong about today's players in at most 1 of 100 draws, and misses the fault in at most 1 of 100; and flags don't bunch in a way that would spoil that (variance over mean of flags a match under 1.3).
+
+Result, 384 matches each: today 54 flags (3.2 a side in 90 minutes), the fault 218 (12.8). Variance over mean .97 and .98. In 200,000 draws of 96 matches: today over 27 in .0003 of them, the fault at 27 or fewer in .00002. **Passes.** The old test (48 matches, at most 7) was wrong about today's players in .36 of draws. A fault half as bad, 8 a side, is caught about 9 times in 10.
+
 **Results, 29 December 2026.** Before is `ddcaa06`. Same seeds for both.
 
 | id | Real | Before | Now | |
