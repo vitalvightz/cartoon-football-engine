@@ -209,7 +209,7 @@ float Moment::loses(const float* chance) const {
     return clamp((1-free)*(.45f+1.21f*(1-out))-.027f, 0, .9f)*s.stays;
 }
 float Moment::hurried() const { if (s.safe || s.holder < 0) return 0; float free = 1; for (float r : rush) free *= r; return 1-free; }
-void Moment::weigh(float* chance, float* good, float* harm) const {
+void Moment::weigh(float* chance, float* good, float* harm, bool regains) const {
     float hurry = hurried(), space[WAYS], early[WAYS], ahead[WAYS], cover[WAYS], free[WAYS], loose[WAYS], theirs[WAYS], first[CARRY];
     for (int w = 0; w < WAYS; w++) {
         float off = w < CARRY ? 0 : strays(long_[w], false, passing, hurry);       // a pass that strays only makes the race for it harder to call (out): a ball is lost when somebody is there to take it, not by being a little off
@@ -224,7 +224,7 @@ void Moment::weigh(float* chance, float* good, float* harm) const {
     for (int i = 0; i < SIDE; i++) { float t = since[SIDE+i], u = gets_back(since[i])+SETTLES, goes = 1.4f*side_of(s.unsure[SIDE+i]), comes_back = 1.4f*side_of(s.unsure[i]); for (int w = 0; w < WAYS; w++) {
         const float in_time = behind[i][w]+gets_back(t+(w == HERE ? 0 : there[w])); early[w] += clamp((in_time-IN_GOOD_TIME)*goes+.5f, 0, 1); ahead[w] += clamp((in_time+DELAY*(1-free[w]))*goes+.5f, 0, 1); cover[w] += clamp((back[i][w]+u+DELAY*(1-loose[w]))*comes_back+.5f, 0, 1); } }
     for (int w = 0; w < WAYS; w++) {
-        float x = tx[w], y = ty[w], off = (y-MIDDLE)*(y-MIDDLE)*.64f; good[w] = having_it(ahead[w], std::sqrt((LONG-9-x)*(LONG-9-x)+off), early[w]); const float again = AGAIN*(1-theirs[w])*good[w];
+        float x = tx[w], y = ty[w], off = (y-MIDDLE)*(y-MIDDLE)*.64f; good[w] = having_it(ahead[w], std::sqrt((LONG-9-x)*(LONG-9-x)+off), early[w]); const float again = regains ? AGAIN*(1-theirs[w])*good[w] : 0;
         if (w < CARRY || w >= GROUND) good[w] *= 1-W.hurried*(1-likely(space[w]-takes[w]-.4f));
         harm[w] = taste.loss*having_it(cover[w], std::sqrt((x-9)*(x-9)+off))*theirs[w]/USUALLY_STAYS_LOST-again;
     }

@@ -33,7 +33,7 @@ struct Moment {
     void meets(int i, int w, Point& at, float& when) const;     // where and when opponent i would best get in the way of it
     float hurried() const;                                      // 0 all the time he wants, 1 none
     // For each way: the chance it comes off, what it is worth if so, and what it costs if not.
-    void weigh(float* chance, float* good, float* harm) const;
+    void weigh(float* chance, float* good, float* harm, bool regains = true) const;      // regains: counting on winning a lost one straight back
     float worth() const;                                        // good ways count most, then the ground that is ours to use next
 private:
     void ways_to(int mate, Undo*); void first_there(Undo*); void opponent(int i, int from, int to); void covers(int i, int from, int to); void presses(int i); void open_ground(int i);

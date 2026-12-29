@@ -1107,6 +1107,8 @@ Every outfielder 75, 4-3-3 both, before and now on the same seeds. "Chance" is t
 | L7 | software | Whole matches: shots; goals; offsides; men goal side; men behind it when lost deep; km | ; ; 1.7; 5.5; 6.0; 13.4 | none worse than chance allows; km no more than 3% over |
 | L8 | software | Picks the real passer's mate; all practice tests; the cost | | as often as before; pass; 110% of the tenth version or less |
 
+**First run, 29 December 2026: L8 failed, the version changed, the checks did not.** The mate the real passer chose was in his first three .616 of the time (before .721). Thinking every pass through, he had him there .767 (before .718), so the belief was right and the glance that picks what to think through was wrong: counting on winning the ball back made hopeful long balls look good and pushed better passes out. At a glance he no longer counts on it. The run that counts was then done again, on other seeds (3100001+, sets 44 and 45).
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.
