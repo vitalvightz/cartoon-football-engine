@@ -18,6 +18,7 @@ import physics.settings
 # The sandbox switches the connected body on as it loads. Its tests want that; the rest of the run does not.
 _DEFAULT_GEOMETRY = physics.settings.CONNECTED_LEG_GEOMETRY
 import controls
+import scenes
 import geometry
 import mesh
 physics.settings.CONNECTED_LEG_GEOMETRY = _DEFAULT_GEOMETRY
@@ -143,6 +144,46 @@ class SandboxStudioTests(unittest.TestCase):
         self.assertAlmostEqual(gk_params['delay'], 0.35 - 0.002 * 65, places=6)
         self.assertAlmostEqual(gk_params['quality'], 0.65, places=6)
         self.assertAlmostEqual(gk_params['dive_speed'], math.sqrt(2.0 * 9.81 * (0.2 + 0.4 * 0.65)), places=6)
+
+    def _bodies_touch(self, rows):
+        """Seconds the two bodies spend against each other, looked at 60 times a second."""
+        import physics as pc
+        touching = 0
+        for t, pl, _ in rows[::4]:
+            zones = [pc.body_zones(k, pl[k], t) for k in 'ab']
+            touching += any(pc.thick(x, m[0]) + pc.thick(y, m[1]) - m[3] > -.004 for x in zones[0] for y in zones[1] for m in pc.meeting(x, y))
+        return touching / 60
+
+    def test_side_by_side_shielding_and_jostling_bodies_meet_and_stay_together(self):
+        """Software behaviour: a scene named after a contest holds one, for its whole length."""
+        for pid in ('eng_shoulder_race', 'eng_barge', 'eng_shield', 'eng_jostle', 'shield_rear', 'shield_side', 'arm_rear'):
+            with self.subTest(pid):
+                cfg = controls.extract_preset_config(pid)['config']
+                rows, _, _ = controls.simulate_config(cfg)
+                self.assertGreater(self._bodies_touch(rows), .8)
+
+    def test_a_ball_touched_in_a_scene_does_not_stop_its_clock(self):
+        """Software behaviour: a touch answers itself, so a scene lasts as long as it says and time always moves."""
+        rows = scenes.SCN['shield_rear'][3]()
+        times = [r[0] for r in rows]
+        self.assertTrue(all(b > a for a, b in zip(times, times[1:])))
+        self.assertAlmostEqual(times[-1], 2.6, delta=.02)
+
+    def test_editing_a_scene_changes_only_what_was_edited(self):
+        """Software behaviour: an edit that means nothing here (passing) leaves the scene's movement as it was, and a
+        rating that does reaches the player."""
+        base = controls.extract_preset_config('shield_hold')['config']
+        shown, _, _ = controls.simulate_config(copy.deepcopy(base))
+        idle, strong = copy.deepcopy(base), copy.deepcopy(base)
+        idle['players']['a']['ratings']['passing'] += 1
+        strong['players']['a']['ratings'].update(strength=99, balance=99)
+        same, _, _ = controls.simulate_config(idle)
+        for k in 'ab':
+            self.assertLess(math.dist(shown[-1][1][k].position, same[-1][1][k].position), .02)
+        first = controls.simulate_config(strong)[0][0][1]
+        self.assertEqual((first['a'].strength, first['a'].balance), (99, 99))
+        self.assertEqual((first['b'].strength, first['b'].balance), (shown[0][1]['b'].strength, shown[0][1]['b'].balance))
+        self.assertEqual((first['a'].pose, first['a'].capacity['top']), (shown[0][1]['a'].pose, scenes.L['top']))
 
     def test_protocol_telemetry_across_sprint_braking_505_jump_balance_push_and_collision(self):
         # 1. Gate-offset sprint splits vs first-movement splits + flying 10 m

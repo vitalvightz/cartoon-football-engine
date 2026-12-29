@@ -733,10 +733,14 @@ class ShotBlockTests(unittest.TestCase):
                 report = match.report()
                 self.assertEqual(report['shot_events'][0]['outcome'], 'own_goal' if own else 'goal_against')
                 self.assertEqual(report['stats'][shooter]['shots_mishit'], 0)
+                self.assertEqual(report['stats'][shooter]['shots_off_target'], 0)
+                self.assertEqual(report['team_stats'][home].get('shots_off_target', 0), 0)
                 self.assertEqual(report['stats'][shooter]['big_chances_missed'], 0)
                 self.assertEqual(report['stats'][shooter]['shots'], 1)
                 self.assertEqual(report['ratings'][shooter], expected)
                 self.assertEqual(st['big_chances_missed'], 1)
+                self.assertEqual(st['shots_mishit'], 1)
+                self.assertEqual(st['shots_off_target'], 1)
                 self.assertEqual(match.record.shots[0]['outcome'], 'mishit')
 
 

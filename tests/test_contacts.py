@@ -347,15 +347,41 @@ class PlayerContactTests(unittest.TestCase):
     def test_only_a_collision_seen_coming_is_got_ready_for(self):
         still=self.player(20.,34.,0.,0.,(20.,34.))
         far,near,behind=(self.player(x,34.,v,0.,(20.,34.)) for x,v in ((26.,-4.),(21.2,-4.),(18.8,4.)))
-        self.assertIsNone(foresees(still,far))
+        self.assertIsNone(foresees(still,far,1.))
         self.assertIsNone(foresees(still,behind))
-        self.assertLess(foresees(still,near)[0],0.)
+        self.assertLess(foresees(still,near,1.)[0],0.)
+        # In view but not noticed yet, it is not known; noticed and in view, it is known for certain.
+        self.assertIsNone(foresees(still,near))
+        self.assertEqual(foresees(still,near,.5),foresees(still,near,1.))
         passing=self.player(21.2,35.5,-4.,0.,(10.,35.5))
-        self.assertIsNone(foresees(still,passing))
+        self.assertIsNone(foresees(still,passing,1.))
         # Half a second off there is time to set the feet; slower reactions leave less of it.
         soon=self.player(22.5,34.,-4.,0.,(20.,34.))
-        self.assertLess(foresees(still,soon)[0],0.)
-        self.assertIsNone(foresees(replace(still,reaction=.45),soon))
+        self.assertLess(foresees(still,soon,1.)[0],0.)
+        self.assertIsNone(foresees(replace(still,reaction=.45),soon,1.))
+
+    def test_getting_set_for_a_hit_takes_noticing_first(self):
+        tick=1/240; comes=72*tick
+        def braced(lead,reaction,seen=()):
+            """How long after a runner comes into view, `lead` s from touching it, a player gets set for him, and when they
+            touch. Until then he is behind it, but for the ticks in ``seen``."""
+            still=replace(self.player(20.,34.,0.,0.,(20.,34.)),reaction=reaction)
+            def runner(x): return self.player(x,34.05,-5.,0.,(0.,34.05),math.pi,capacity=dict(self.limits,top=9.))
+            def change(n,players): return {**players,'b':runner(35. if n in seen else 5.)} if n<72 else {**players,'b':runner(20.5+5*lead)} if n==72 else players
+            rows=self.run_pair(still,runner(5.),.8,change)
+            return (next((t-comes for t,p,_ in rows if any(p['a'].awaited) and not p['a'].sway),None),
+                    next((t-comes for t,p,_ in rows if p['a'].sway),None))
+        for reaction in (.18,.23,.28):
+            for lead in (.35,.25,.15,.08):
+                with self.subTest(reaction=reaction,lead=lead):
+                    set_at,touched=braced(lead,reaction); self.assertIsNotNone(touched)
+                    if set_at is None: self.assertLess(touched,reaction+2*tick)
+                    else: self.assertGreaterEqual(set_at,reaction-1e-9); self.assertLess(set_at,reaction+2*tick)
+        # One it had noticed, lost from view and sees again is no surprise: the wait is not counted twice.
+        self.assertLess(braced(.35,.23,range(1,20))[0],2*tick)
+        # Nor is one who was before it from the start.
+        rows=self.run_pair(self.player(20.,34.,0.,0.,(20.,34.)),self.player(21.6,34.,-5.,0.,(5.,34.),math.pi),.1)
+        self.assertTrue(any(rows[0][1]['a'].awaited))
 
     def test_an_off_centre_hit_turns_a_player_and_boots_stop_it(self):
         from body import steady_gait
@@ -503,6 +529,24 @@ class PlayerContactTests(unittest.TestCase):
         fresh,tired=(replace(self.player(20.,34.,0.,0.,(20.,34.)),freshness=f) for f in (1.,.88))
         self.assertAlmostEqual(tired.bracing/fresh.bracing,.88)
         self.assertAlmostEqual(tired.balance_limit((1.,0.))/fresh.balance_limit((1.,0.)),.88)
+
+    def test_balance_goes_from_old_men_to_the_best_athletes(self):
+        # Of what untrained young adults (rated 30) recover: older men's share at the bottom (Wojcik 1999), and an
+        # estimate at the top (docs/TESTING_STANDARD.md, "Collisions between players").
+        bears=lambda **rated: self.player(20.,34.,0.,0.,(20.,34.),**rated).balance_limit((1.,0.))
+        young=bears(balance=30,strength=30)
+        for rating,share in ((0,.73),(99,1.35)): self.assertAlmostEqual(bears(balance=rating,strength=rating)/young,share,places=2)
+        self.assertGreater(bears(balance=99,strength=30),bears(balance=30,strength=99))
+        self.assertGreater(bears(balance=30,strength=99),young)
+
+    def test_a_runner_in_the_air_bears_more_from_where_he_leans(self):
+        from body import steady_gait
+        gait=next(g for g in (steady_gait((20.,34.),(6.,0.),0.,1.8,n/40,0.) for n in range(40)) if None not in (g.left.lift,g.right.lift))
+        def bears(way,*lean): return self.player(20.,34.,6.,0.,(80.,34.),gait=replace(gait,lean=lean)).balance_limit(way)
+        ahead=(math.radians(20.),0.)
+        self.assertGreater(bears((-1.,0.),*ahead),1.2*bears((-1.,0.),0.,0.))
+        # Not against one from behind, nor more from either side.
+        for way in ((1.,0.),(0.,1.),(0.,-1.)): self.assertAlmostEqual(bears(way,*ahead),bears(way,0.,0.))
 
     def test_a_hard_hit_topples_and_a_soft_one_does_not(self):
         for speed,down in ((1.,False),(5.,True)):

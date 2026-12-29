@@ -51,7 +51,9 @@ class Reporting:
         for shot in reported_shots:
             if not shot.get('goal_against'): continue
             st=reported_stats[shot['player_id']]
-            if shot['outcome']=='mishit': st['shots_mishit']-=1
+            if shot['outcome']=='mishit':
+                st['shots_mishit']-=1
+                st['shots_off_target']-=1
             if shot['xg']>=.30: st['big_chances_missed']-=1
             if shot['type']=='penalty': st['penalties_missed']-=1
             last=shot['contact_shadow']['outcomes']['mid_mass']['last_touch']

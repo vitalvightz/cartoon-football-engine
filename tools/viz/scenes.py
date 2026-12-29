@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 import physics as pc
 from tests import test_contacts
-from ball import BallState,BALL_RADIUS
+from ball import BallState,BALL_RADIUS,FootControl,LimbSweep
 from body import steady_gait,movement_style
 from movement import PhysicalPlayer as P,PlayerIntent as I,BodyPose,Reach
 pc.settings.CONNECTED_LEG_GEOMETRY=True
@@ -54,11 +54,17 @@ LS=dict(
  low_side_on=lambda q=D,w=D:dict(a=pose(still(q,20,34,pi/2),(.1,.1),.12,(0.,.35),(0.,-.35)),b=pressb(w,20.75)),
  hazard=lambda q=D,w=D:dict(a=pose(body(q,20,34,0,0,(20,34.1),pi/2),(0.,0.),.15,(.55,.05),None),b=ph(body(w,20.2+2*.75,34.55,-2,0,(5,34.55),pi),.2,'b')),
 )
+def tick(ball,pl,struck,used):
+    """One tick, whoever the ball touches playing it. (Left unanswered, a touch comes again at once and time stands still.)"""
+    struck=pc.still_struck(ball,pl,struck,ball.elapsed,L); ball,pl,ev=pc.advance_tick(ball,pl,limits=L,body_contacts=True,exclude_zones=struck,time_origin=0.)
+    for e in ev:
+        if e['kind']=='player_contact': e=pc.consume_deliberate(e,pl,used); ball=pc.resolve_contact(ball,e,'max_mass',pc.DEFAULT_SURFACE); struck[e['player'],e['zone']]=ball.elapsed
+    return ball,pl,struck
 def runl(name,secs=1.6,q=D,w=D,pl=None,ball=None,change=None):
-    ball=ball or BallState((80.,10.,BALL_RADIUS)); pl=pl or LS[name](q,w); rows=[]
-    for n in range(int(secs*240)):
-        if change: pl=change(n,pl)
-        ball,pl,_=pc.advance_tick(ball,pl,limits=L,body_contacts=True); rows.append((ball.elapsed,pl,ball))
+    ball=ball or BallState((80.,10.,BALL_RADIUS)); pl=pl or LS[name](q,w); rows=[]; struck={}; used={}
+    while ball.elapsed<secs-1e-6:
+        if change: pl=change(len(rows),pl)
+        ball,pl,struck=tick(ball,pl,struck,used); rows.append((ball.elapsed,pl,ball))
     return rows
 TK={
  'late_shin':('standing',20,34.1,2.5,20.95,34.,0,21.25,34.1,pi/2),
@@ -70,11 +76,7 @@ def tackle(tech,ax,ay,avx,bx,by,bvx,ballx,bally,face_b,secs=1.2,ballv=0.,trail='
     pl={k:pc.with_gait(k,p,0.) for k,p in dict(a=a,b=b).items()}; ball=BallState((ballx,bally,BALL_RADIUS),(ballv,0.,0.))
     pl['a']=pc.plan_ground_touch(ball,pl['a'],'a',(1.,0.),action='tackle_contact',quality=.75,delay=.02,limits=dict(L,**(pl['a'].capacity or {})),time_origin=0.,surface=pc.DEFAULT_SURFACE,technique=tech,trail=trail,drive=drive,**more)
     struck={}; used={}; rows=[]
-    for n in range(int(secs*260)):
-        struck=pc.still_struck(ball,pl,struck,ball.elapsed,L); ball,pl,ev=pc.advance_tick(ball,pl,limits=L,body_contacts=True,exclude_zones=struck,time_origin=0.)
-        for e in ev:
-            if e['kind']=='player_contact': e=pc.consume_deliberate(e,pl,used); ball=pc.resolve_contact(ball,e,'max_mass',pc.DEFAULT_SURFACE); struck[e['player'],e['zone']]=ball.elapsed
-        rows.append((ball.elapsed,pl,ball))
+    for n in range(int(secs*260)): ball,pl,struck=tick(ball,pl,struck,used); rows.append((ball.elapsed,pl,ball))
     return rows
 def pair(x,y,lean=.25,accel=5.5,feet=FEET,qa={},qb={},low=.12):
     a=replace(PLAYER(20.,34.,0.,0.,(20.,34.),pi/2,**qa),pose=BodyPose(pi/2,(.1,lean),(.2,.25),feet,low) if feet else None)
@@ -137,7 +139,7 @@ def burst(u=3.,into=1.,c=2.5,T=.45):
 def far3(rows): return [(t,p,BallState((80.,10.,BALL_RADIUS))) for t,p,_ in rows]
 @contextmanager
 def heedless(**who):
-    """Those players get ready for no hit (1) or out of nobody's way (2) (physics.contacts.heedless)."""
+    """Those players get ready for no hit (1), out of nobody's way (2) or flinch from no ball (4) (physics.contacts.heedless)."""
     from physics.contacts import heedless as those
     those.update(who)
     try: yield
@@ -339,6 +341,41 @@ SCN.update({f'lone_header_again_{n}':(f'Same player, jump {n+1}','P','x',(lambda
 # A jump pushed each way at 5.4 km/h (he faces the x axis).
 SCN.update({f'lone_header_{n}':(f'Jumping {n}','P','x',(lambda v: lambda:HEADER('p1',push=v))(v),-50,(.8,1.5))
             for n,v in dict(ahead=(1.5,0.),back=(-1.5,0.),left=(0.,1.5),right=(0.,-1.5)).items()})
+def STRUCK(kmh=80.,far=10.,off=0.,secs=.9,heed=0,guard=False,way=0.):
+    """One player standing as a ball is struck at his head from ``far`` m away, ``way`` degrees round to his left, to pass ``off`` m to its left;
+    ``heed`` 4: it does not scare him. ``guard``: his hands may go up, as they do not yet in matches."""
+    from unittest.mock import patch
+    from tests.body_helpers import ball_arriving
+    pl={'a':body(ath(),30,30,0,0,(30,30),0)}; c,s=math.cos(math.radians(way)),math.sin(math.radians(way))
+    ball=ball_arriving((30.+far*c,30.+far*s,.3),(30.-off*s,30.+off*c,1.69),far/(kmh/3.6)); rows=[]
+    with heedless(a=heed),patch("physics.settings.GUARD_FACE",guard):
+        for n in range(int(secs*240)): ball,pl,_=pc.advance_tick(ball,pl,limits=L,body_contacts=True); rows.append((ball.elapsed,pl,ball))
+    return rows
+SCN.update(lone_flinch=('A shot at his head at 80 km/h from 10 m','P','x',STRUCK,-90,0),lone_flinch_front=('A shot at his head at 80 km/h from 10 m, from the front','P','x',STRUCK,-20,0),
+ lone_flinch_side=('A shot that just misses his head, at 80 km/h from 10 m','P','x',lambda:STRUCK(off=.3),-20,0))
+def GUARD(**more): return lambda:STRUCK(60.,guard=True,**more)
+SCN.update(lone_guard=('Hands up to a ball at 60 km/h from 10 m','P','x',GUARD(),-90,0),lone_guard_front=('Hands up to a ball at 60 km/h from 10 m, from the front','P','x',GUARD(),-20,0),
+ lone_guard_left=('Hands up to a ball at 60 km/h from his left','P','x',GUARD(way=60.),-20,0),lone_guard_miss=('Hands up to a ball that just misses, and down again','P','x',GUARD(off=-.35,secs=1.5),-20,0))
+def LIMB(way=50.,takes=.25,far=.6,speed=0.,jump=False,mind=True,reach=(.5,-.25,.85),secs=1.2):
+    """``a`` stands, or jumps, as a rival ``way`` degrees round to his left swings an arm up at his head at .3 s, or runs at him (km/h).
+    ``mind`` off: as in matches, no rival's limb scares him."""
+    from unittest.mock import patch
+    from movement import Jump
+    w=math.radians(way); x,y=30.+far*math.cos(w),30.+far*math.sin(w); v=speed/3.6; c,s=-math.cos(w),-math.sin(w)
+    pl={'a':body(ath(),30.,30.,0,0,(30.,30.),0),'b':body(ath(),x,y,v*c,v*s,(x+30*c,y+30*s) if v else (x,y),w+math.pi)}; ball=BallState((80.,60.,BALL_RADIUS)); rows=[]
+    if jump: pl['a']=replace(pl['a'],jump=Jump(.4,2.8,.25,(0.,0.)))
+    still=(0,0,0); path=tuple(tuple(q*math.sin(math.pi*k/20)**2 for q in reach) for k in range(1,20))
+    with patch('physics.settings.MIND_LIMBS',mind),patch('physics.settings.GUARD_FACE',mind):
+        for n in range(int(secs*240)):
+            if n==72 and not v: pl={**pl,'b':replace(pl['b'],control=FootControl(LimbSweep('right_hand',still,still,2*takes,60.,path),.3,1.,'hand_save'))}
+            ball,pl,_=pc.advance_tick(ball,pl,limits=L,body_contacts=True); rows.append((ball.elapsed,pl,ball))
+    return rows
+def DOWN(mind=True):
+    from unittest.mock import patch
+    with patch('physics.settings.MIND_LIMBS',mind),patch('physics.settings.GUARD_FACE',mind): return AV(.7,0.,130,0.)
+SCN.update(limb_elbow=('An arm swung up at his head','Him','Rival',lambda:LIMB(),-20,(0.,.5)),limb_slow=('A slower arm: his hands have time','Him','Rival',lambda:LIMB(takes=.5),-20,(0.,.6)),
+ limb_behind=('The same arm from behind: unseen','Him','Rival',lambda:LIMB(way=180.),-20,(0.,.5)),limb_jump=('An arm at his head as he jumps for a header','Him','Rival',lambda:LIMB(jump=True),-20,(0.,.5)),
+ limb_run=('A man runs at him at 14 km/h','Him','Runner',lambda:LIMB(far=3.2,speed=14.),-20,(-.6,.2)),limb_down=('Down after a slide, boots at his head','On the ground','Standing',DOWN,-70,(0.,.6)))
 def CURVE(radius,v,secs=1.8):
     """One player running a curve to the left, facing where they go."""
     pl={'a':body(ath(),30.,30.,v,0.,(60.,30.),0.)}; ball=BallState((80.,60.,BALL_RADIUS)); rows=[]

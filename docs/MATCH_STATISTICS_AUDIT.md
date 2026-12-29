@@ -124,4 +124,4 @@ Internal chance attempts and completions cover selected progression decisions. T
 
 ### Own-net reporting follow-up
 
-A shot that ends in the shooting side’s net is reported as an own goal when the last touch was by that side, otherwise as a goal against. The report removes the former mishit and missed-chance counts; the shot attempt and xG remain. The existing internal counters and legacy rating/form are deliberately unchanged. Seven targeted shot tests passed, including controlled cases for either last-touch team.
+A shot that ends in the shooting side’s net is reported as an own goal when the last touch was by that side, otherwise as a goal against. The report removes the former mishit, off-target and missed-chance counts; the shot attempt and xG remain. The existing internal counters and legacy rating/form are deliberately unchanged. Seven targeted shot tests passed, including controlled cases for either last-touch team.

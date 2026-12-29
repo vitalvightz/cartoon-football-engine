@@ -29,7 +29,7 @@ void receive(const Play &play, int i, Player &player, double delay, const double
 {
     if (player.dive.given() && play.now() < player.dive.ready_at()) return;
     Play trial;
-    trial.alone(play, i, player);
+    trial.alone(play, i, player); trial.heedless[0] = int(trial.heedless[0])|4;      // he means to play it
     const Ball &ball = play.ball;
     Happening contact;
     const bool stop_at_rest = dot(ball.velocity, ball.velocity) != 0 || !ball.on_turf();

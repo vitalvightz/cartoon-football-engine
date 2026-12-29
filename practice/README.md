@@ -112,7 +112,7 @@ The scripts that fitted single numbers were one-off work and would have to be wr
 - **Bodies are circles,** set against real players, not against the detailed body, which starts, stops and turns slower than real ones. The first 5 m and the
   505 turn are a little slow (`RESULTS.md`). The detailed body took about 11 to 15 s of computing for one second of 22 players when timed here, so it
   can't be used for hundreds of runs.
-- **Tackles are a race of feet to the ball, with luck.** First touches and saves go by odds. The brain sees only what it can judge from where people are. No fouls, headers, shielding or falling.
+- **Tackles are a race of feet to the ball, with luck.** A ball on the ground is taken down by odds, and so are saves. A ball above the knee meets thigh, chest or head and comes off it as in the detailed engine; nobody jumps or aims a header yet. The brain sees only what it can judge from where people are. No fouls, headers, shielding or falling.
 - **No spin or wind.** After several bounces the ball ends up to 1.9 m short over 4 s.
 - **Restarts are plain.** Throw-ins are taken like kicks. After a goal everyone is put back at once.
 - A side keeps at least one man besides its keeper. If the keeper goes, nobody else goes in goal.

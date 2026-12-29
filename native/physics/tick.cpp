@@ -53,7 +53,7 @@ void Play::tick(const Without &without, const Rules &rules)
         changed(i);
     }
     if (connected && rules.bodies && until > start) {
-        Press press(many(), players.data(), before.data(), own.data(), who.data(), rank.data(), heedless.data(), origin+until, gone, ball.at, grips);
+        Press press(many(), players.data(), before.data(), own.data(), who.data(), rank.data(), heedless.data(), origin+until, gone, ball.at, ball.velocity, grips);
         press.run(); tell(press);
     }
     if (watcher) watcher(*this);
