@@ -86,7 +86,7 @@ def physical_possession_value(report, grid, home, away):
         if not team:
             audit["unknown_actor"] += 1
             continue
-        if event.get("restart") or (event.get("terminal") or {}).get("side"):
+        if event.get("restart_type") or event.get("restart") or (event.get("terminal") or {}).get("side"):
             audit["restart"] += 1
             continue
         if not owner:

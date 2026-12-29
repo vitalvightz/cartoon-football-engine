@@ -110,7 +110,10 @@ def playerank_report(report, model="V7c"):
         i = e.get("shot_index")
         if open_pass and k and type(i) is int and 0 <= i < len(shots) and i not in key_shots:
             shot = shots[i]
-            if (shot.get("team") == e.get("team") and shot.get("player") == e.get("recipient")
+            recipient_matches = (e["recipient_id"] == shot["player_id"]
+                                 if e.get("recipient_id") and shot.get("player_id")
+                                 else shot.get("player") == e.get("recipient"))
+            if (shot.get("team") == e.get("team") and recipient_matches
                     and actor(shot) not in (None, k) and shot.get("origin") == "delivery"
                     and shot.get("outcome") in ("saved", "blocked", "wide", "over", "woodwork", "mishit", "goal_line_block")
                     and not e.get("goal_assist") and shot_values.get(i, 0) >= key_thresholds.get(subtype, .04)):

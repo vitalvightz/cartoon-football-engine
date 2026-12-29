@@ -58,12 +58,13 @@ class TestXT(unittest.TestCase):
             event("carry", "A/P", "A/Q", (0, 34), (105, 34)),
             event("dribble", "A/P", None, (105, 34), (0, 34)),
             event("pass", "A/P", "B/Q", (105, 34), (0, 34), restart=["throw_in", 1]),
+            event("pass", "A/P", "A/Q", (0, 34), (105, 34), completed=True, restart_type="kick_off"),
             event("dribble", "A/P", "A/P", (0, 34), (105, 34), touches=[{"player": "B/Q"}]),
         ])
         original = copy.deepcopy(report)
         result = physical_possession_value(report, grid, "A", "B")
         self.assertEqual(result["audit"], {"valued_move": 3, "lost": 1,
-                                          "team_retained": 3, "unresolved": 1, "restart": 1})
+                                          "team_retained": 3, "unresolved": 1, "restart": 2})
         self.assertAlmostEqual(result["xt"]["players"]["A/P"]["net"], .22)
         self.assertAlmostEqual(result["xt"]["players"]["B/P"]["net"], .11)
         self.assertEqual(result["losses"]["A/P"], {"actions": 1, "value": .11})

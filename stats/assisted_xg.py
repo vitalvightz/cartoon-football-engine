@@ -23,9 +23,13 @@ def assisted_xg(report, predictions):
             raise ValueError("Invalid or duplicate pass-to-shot link")
         seen.add(i)
         s = shots[i]
+        recipient_matches = (p["recipient_id"] == s["player_id"] if p.get("recipient_id") and s.get("player_id")
+                             else p.get("recipient") == s.get("player"))
+        self_pass = (p["player_id"] == s["player_id"] if p.get("player_id") and s.get("player_id")
+                     else p.get("player") == s.get("player"))
         if (not p.get("completed") or p.get("team") != s.get("team")
-                or p.get("recipient") != s.get("player")
-                or not p.get("player_id") or p.get("player") == s.get("player")
+                or not recipient_matches
+                or not p.get("player_id") or self_pass
                 or p.get("action_order", float("inf")) >= s.get("action_order", -1)
                 or s.get("type") in ("penalty", "direct_free_kick")):
             skipped.append(i)

@@ -120,10 +120,10 @@ class Restarts:
                 self.stats[player]['own_goals' if own else 'goals']+=1
                 keeper=next((k for k in self.line[restart_team] if self.role(k)=='GK'),None)
                 if keeper: self.stats[keeper]['goals_conceded']+=1
-                self.record.goals.append(dict(minute=self.minute,team=self.sides[scored],player=self.player(player)['name'],type='own_goal' if own else 'open_play',technique=technique,assist=None))
+                self.record.goals.append(dict(minute=self.minute,team=self.sides[scored],player=self.player(player)['name'],type='own_goal' if own else 'open_play',technique=technique,assist=None,player_id=player,assist_id=None))
                 self.record.events.append([self.minute,'goal',self.sides[scored],self.player(player)['name']])
             self.award(kind,restart_team,reason)
-        self.record.ball_paths.append(dict(minute=self.minute,reason=reason,start=origin,end=list(self.ball_state.position[:2]),last_touch=self.sides[team],boundary=edge,physics=terminal))
+        self.record.ball_paths.append(dict(minute=self.minute,reason=reason,start=origin,end=list(self.ball_state.position[:2]),last_touch=self.sides[team],last_touch_player_id=player,boundary=edge,physics=terminal))
         return restart_team if boundary else None
 
     def reset_ball_state(self,xy, reason, action=None):
