@@ -21,9 +21,11 @@ def main():
         ms=advance(s, diagnostics_dir=diag_dir)
         print(json.dumps(ms if args.full else [_summarize_match(m) for m in ms],indent=2))
     if args.command=='season':
-        while s['day']<len(fixtures()): advance(s, diagnostics_dir=diag_dir)
+        while s['day']<len(fixtures()):
+            advance(s, diagnostics_dir=diag_dir)
+            save_game(path, s, diagnostics_dir=diag_dir)    # a season takes hours: stopping loses one round at most
     print(json.dumps(table(s),indent=2))
-    if args.command in ('next','season','reset') or not path.exists():
+    if args.command in ('next','reset') or not path.exists():
         save_game(path, s, diagnostics_dir=diag_dir)
 
 if __name__=='__main__':
