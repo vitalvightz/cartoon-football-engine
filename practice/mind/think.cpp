@@ -25,6 +25,9 @@ constexpr float DROPS = .5f;                // m/s^2: and how far men in front o
 // A man who sets off doesn't take his marker with him: only a part of the way, the less the further off that man is. Over 35,000 real moments, of what he adds to his way in 1.6 s the nearest opponent adds .32 from under 2 m,
 // .26 from 2 to 4, .20 from 4 to 7 and .14 from 7 to 14, the same in the matches kept aside. Believing that he comes the whole way made every offer look useless, and mates stood still.
 constexpr float FOLLOWS = .33f, LETS_GO = 12;     // share; m
+// And a man with the ball who goes another way than he was heading doesn't leave the men around him where they were. They go this share of that way with him, the less the further off they are: about .5 from 1 m, .3 from 5, .1 from 14.
+// Over 16,000 real moments of men running with it, fitted to four matches: in the three kept aside a man within 6 m of one who turns back is then 1.3 m out, not 1.6. Without it, turning back seemed to shake off whoever was on him: he pictured that man 3.5 m away, and he was 2.5.
+constexpr float COMES_ALONG = .54f, FROM = 8.5f;     // share; m
 constexpr float COMES = 2;                  // m/s: how much faster the nearest man may come than he is coming now (estimate)
 // A man with the ball doesn't carry on as he is: with nobody in front of him he comes on. How much further towards the goal he gets than he was heading, by the square of the time, over 6,154 moments of
 // seven real matches: .4 m in .8 s, 1.1 in 1.4, 3 in 2.4, at any speed, and nothing with somebody in front. Fitted to four; on the other three it takes a fifth off how far out he is. Not near the goal, where he looks for a shot.
@@ -179,6 +182,13 @@ static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, P
     if (!s.safe) for (int i = back+1; i < back+SIDE; i++) if (i != me && i != closer && home*(n.x[i]-m.sees.ball_x) > 0 && (who == m.holder || home*(s.x[i]-at.x) > 0)) {
         float makes = home*(at.x-m.sees.ball_x-s.x[i]+n.x[i]); if (makes <= 0) continue;
         float got = std::min(DROPS*t*t, AT_MOST*makes); s.x[i] = clamp(s.x[i]+home*got, 0, LONG); s.vx[i] = clamp(s.vx[i]+home*(got < AT_MOST*makes ? 2*DROPS*t : got/t), -8, 8);
+    }
+    if (!s.safe && who == m.holder && (at.x != m.sees.ball_x || at.y != m.sees.ball_y)) {        // with the ball still where it is he has gone nowhere yet
+        const float ox = at.x-m.sees.ball_x-n.vx[who]*on, oy = at.y-m.sees.ball_y-n.vy[who]*on;
+        for (int i = back+1; i < back+SIDE; i++) if (i != me && s.x[i] > -50) {
+            const float along = COMES_ALONG*std::exp(-far(n.x[i], n.y[i], m.sees.ball_x, m.sees.ball_y)/FROM); s.x[i] = clamp(s.x[i]+ox*along, 0, LONG); s.y[i] = clamp(s.y[i]+oy*along, 0, WIDE);
+            s.vx[i] = clamp(s.vx[i]+ox*along/t, -8, 8); s.vy[i] = clamp(s.vy[i]+oy*along/t, -8, 8);
+        }
     }
     int with = who < SIDE ? 0 : SIDE; float way = with ? -1 : 1, last = -1, second = -1;      // a run is timed: he won't be past the line before the ball is
     for (int i = SIDE-with; i < SIDE-with+SIDE; i++) if (s.x[i] > -50) { float x = with ? LONG-s.x[i] : s.x[i]; if (x > last) second = last, last = x; else second = std::max(second, x); }

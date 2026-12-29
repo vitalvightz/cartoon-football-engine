@@ -84,12 +84,23 @@ class SeesThePointOfDefending(unittest.TestCase):
         marked=iter(self.rest[1:]); alone=[(x,y) if n in (0,6) else (lambda q:(q[0]-1.,q[1]))(next(marked)) for n,(x,y) in enumerate(self.ours)]     # every mate has a man on him
         self.assertLess(self.worth(72,34)[1],lab.moment(alone,[*self.rest,(72,34)],6)[1])
 
+class TurnsWithAManOnHim(unittest.TestCase):
+    """docs/TESTING_STANDARD.md, F1: men near him come along when he turns. In real matches (353 runs from a man within 3 m) running back left him worse off than going on, .0012 of a goal beside .0026."""
+    def test_running_back_does_not_shake_a_man_off(self):
+        ours=[(8,34),(22,10),(18,26),(18,42),(22,58),(34,24),(30,34),(34,46),(55,12),(58,34),(55,56)]; A=lab.side(level=75,formation='4-3-3'); gains=[]
+        for dx,dy in ((2,0),(3,0),(2,1.5)):
+            theirs=[(100,34),(80,12),(84,27),(84,41),(80,56),(62,22),(60,34),(62,46),(45,14),(30+dx,34+dy),(45,54)]; N=lab.Run(A,A,1,lab.start([*ours,*theirs],(30.5,34),6)).go(.2).inside(6,0.).notes
+            worth={(round(p.x-N.ball_x),round(p.y-N.ball_y)): p.worth for p in N.options[:N.n] if p.kind==4}; gains.append(worth[-9,0]-worth[9,0])
+        self.assertLess(statistics.mean(gains),.001)
+
 class DefendsInTwos(unittest.TestCase):
     """docs/TESTING_STANDARD.md, D9: true of any football, so only which way round."""
     def test_one_goes_and_the_other_covers(self):
-        from practice.experiments import _scene
-        near=[sorted(_scene(s+1,[(35+s%3,31+s%5-2),(33+s%3,40+s%5-2)],[(45,34),(47,46)])[2]) for s in range(16)]
-        self.assertLess(statistics.mean(a for a,_ in near),6); self.assertGreater(statistics.mean(b-a for a,b in near),2); self.assertLess(sum(b<3 for _,b in near)/16,.25)
+        from practice.experiments import scene
+        def when_met(s):       # how near both are at the moment the first of them is nearest to him. Later on he may have run past one and at the other: that says what he did, not what they did
+            F=scene(s+1,[(35+s%3,31+s%5-2),(33+s%3,40+s%5-2)],[(45,34),(47,46)],0)[0]; n=next((i for i,q in enumerate(F[:31]) if i>5 and q.holder!=12 and q.holder>=0),30); return min(sorted(math.dist((q.x[k],q.y[k]),(q.bx,q.by)) for k in (1,2)) for q in F[:n+1])
+        near=[when_met(s) for s in range(32)]
+        self.assertLess(statistics.mean(a for a,_ in near),6); self.assertGreater(statistics.mean(b-a for a,b in near),2); self.assertLess(sum(b<3 for _,b in near)/32,.25)
 
 class TackleEvidence(unittest.TestCase):
     def test_estimate_belongs_to_the_attempt(self):
@@ -150,13 +161,15 @@ class GetsOnWithIt(unittest.TestCase):
                 if f.holder<0 or f.holder!=who or math.hypot(f.bx-x,f.by-y)>.5: x,y,since=f.bx,f.by,f.t
                 who=f.holder; self.assertLess(f.t-since,10,(seed,who,f.t))
 
+def _free_attacker(seed):
+    ours=[(5,34),(20,10),(20,26),(20,42),(20,58),(33,14),(33,34),(33,54),(45,14),(45,34),(45,54)]; theirs=[(100,34),(80,10),(80,26),(80,42),(80,58),(60,10),(58,34),(52,14),(50,60),(50,30),(25,45)]
+    f=lab.play(lab.side(level=75),lab.side(level=75),3.1,seed,lab.start([*ours,*theirs],(52,15),18))[0][30]; return sorted(math.hypot(f.x[i]-f.x[21],f.y[i]-f.y[21]) for i in range(1,11))[:2]
+
 class LooksAfterTheirMen(unittest.TestCase):
     def test_one_goes_to_a_free_attacker_and_the_others_leave_him(self):
-        """Universal, so only wide limits (set after seeing 3.1 and 5.6 m, from 5.8 and 12.0; 5.0 when their men don't count). An attacker stands free behind the back line, away from the ball. Nobody is told to mark him."""
-        ours=[(5,34),(20,10),(20,26),(20,42),(20,58),(33,14),(33,34),(33,54),(45,14),(45,34),(45,54)]; theirs=[(100,34),(80,10),(80,26),(80,42),(80,58),(60,10),(58,34),(52,14),(50,60),(50,30),(25,45)]; near=[]
-        for seed in range(12):
-            f=lab.play(lab.side(level=75),lab.side(level=75),3.1,seed,lab.start([*ours,*theirs],(52,15),18))[0][30]; near.append(sorted(math.hypot(f.x[i]-f.x[21],f.y[i]-f.y[21]) for i in range(1,11))[:2])
-        one,two=(sum(q[k] for q in near)/12 for k in (0,1)); self.assertLess(one,4.2); self.assertGreater(two-one,1.5)
+        """Universal, so only wide limits (set after seeing 3.1 and 5.6 m, from 5.8 and 12.0; 5.0 when their men don't count). An attacker stands free behind the back line, away from the ball. Nobody is told to mark him.
+        400 runs: the average of 12 swings by .38 m from set to set, of 96 by .13; over 1,600 it is 3.97."""
+        near=lab.many([(_free_attacker,seed) for seed in range(400)]); one,two=(statistics.mean(q[k] for q in near) for k in (0,1)); self.assertLess(one,4.2); self.assertGreater(two-one,1.5)
 
 class CoversForAMate(unittest.TestCase):
     def test_the_gap_a_centre_back_leaves_is_partly_filled(self):
