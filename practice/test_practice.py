@@ -331,9 +331,10 @@ class ChangedWhileItRuns(unittest.TestCase):
         slow=lab.side(); slow.who[9].pace=.05
         for change in (lab.change(5,'place',5,60,30),lab.change(5,'tired',5,.9),lab.change(5,'sides',sides=(slow,self.sides[1])),lab.change(5,'off',5),lab.change(5,'give',5)):
             F,_,_=self.after(change); self.assertEqual(F[:50],self.plain[0][:50]); self.assertNotEqual(F[50:],self.plain[0][50:])
-            # Everybody else runs on just as he was going: a tenth of a second later nobody is anywhere else.
+            # Everybody else runs on just as he was going: a tenth of a second later nobody is anywhere else, but for a man who changes his mind and pushes off the other way (up to 7 cm in 160 matches).
+            # Were the others to lose their speed, the worst man would be 24 cm off or more (docs/TESTING_STANDARD.md, J8).
             for i in range(22):
-                if i!=5: self.assertLess(math.hypot(F[51][4+i]-self.plain[0][51][4+i],F[51][26+i]-self.plain[0][51][26+i]),.06,(change.what,i))
+                if i!=5: self.assertLess(math.hypot(F[51][4+i]-self.plain[0][51][4+i],F[51][26+i]-self.plain[0][51][26+i]),.08,(change.what,i))
     def test_a_man_sent_off_is_gone_until_he_comes_back(self):
         F,T,E=self.after(lab.change(3,'off',14),lab.change(7,'on',14,52,1)); away=lambda t: 3<=t<7-1e-6
         self.assertTrue(all((q[4+14]==-999)==away(q[0]+1e-4) for q in F)); self.assertFalse([t for t in T if t[1]==14 and away(t[0])]); self.assertFalse([e for e in E if e[2]==14 and 3.01<e[0]<7]); self.assertTrue([t for t in T if t[1]==14 and t[0]>7])

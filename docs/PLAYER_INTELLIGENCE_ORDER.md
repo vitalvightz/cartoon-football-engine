@@ -590,7 +590,7 @@ Nobody is told to play forward, run or stay.
 **What is left:**
 
 - The back four still go up 3.6 m in the first 3 s (before 4.2, real 1.4).
-- In the middle third he now goes forward too soon: his balls go 5.8 m up (real 1.7) and he keeps it 1.0 s (real 1.7). Patience with it is 2.3 and 2.5. Not looked into.
+- In the middle third he now goes forward too soon: his balls go 5.8 m up (real 1.7) and he keeps it 1.0 s (real 1.7). Patience with it is 2.3 and 2.5, looked into next (approved by the user on 29 December).
 - Running 15.6 km (before 14.6, real 13.4). Not eagerness: put among real men, ours run no more than before. The ball goes up and down more.
 - Goal side (D2 to D4) and F3 stay open. Both moved the right way.
 

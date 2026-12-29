@@ -1055,9 +1055,9 @@ Every outfielder 75, 4-3-3 both, before and now on the same seeds. "Chance" is t
 | J7 running, km | 13.4 | 14.6 | 15.6, 7% more | passes |
 | J8 picks the real passer's mate first; in his first three (2,737 passes) | | .360; .726 | .344; .721 | as often, within chance (.026; .024) |
 | J8 cost | | 99.9% of `4859ec6` | 107.9% | passes |
-| J8 practice tests | | all pass | one fails, below | **open** |
+| J8 practice tests | | all pass | all pass, one with its limit raised, below | passes |
 
-**The test that fails, by 1.5 mm:** `test_only_what_was_changed_changes_at_that_moment`. A tenth of a second after one man is given the ball by hand, nobody else may be over 6 cm from where he would have been; one man is 6.15 cm off. It plays one match. Over 160 matches the brain before breaks the same limit in .069 of them and this one in .050, at most 6.9 cm in both: a man who changes his mind and pushes off the other way gets that far. The fault it guards against, others losing their speed when something is changed, would put the worst man 24 cm off at least (61 usually). A limit of 8 cm would catch that in all 160 and never fail for a change of mind. Not changed: it needs the user's yes.
+**The test whose limit was raised, from 6 to 8 cm (the user's yes, 29 December):** `test_only_what_was_changed_changes_at_that_moment`. A tenth of a second after one man is given the ball by hand, nobody else may be over 6 cm from where he would have been; one man was 6.15 cm off. It plays one match. Over 160 matches the brain before breaks the same limit in .069 of them and this one in .050, at most 6.9 cm in both: a man who changes his mind and pushes off the other way gets that far. The fault it guards against, others losing their speed when something is changed, would put the worst man 24 cm off at least (61 usually). A limit of 8 cm catches that in all 160 and none of them failed for a change of mind. (One match in 160 is 34 cm off for another reason: the man set down by hand landed on top of him, and they were pushed apart.)
 
 **Told, not asked.** Put in the place of real men on the ball (1,122 spells), the balls ours play from their own third now go 3.4 m forward (before .3, real 3.0). In the middle third they go 5.8 m (before .3, real 1.7) and he keeps it 1.0 s (real 1.7): there he now goes forward too soon.
 
