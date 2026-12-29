@@ -452,6 +452,21 @@ So about four fifths of what is missing is where the ball is, one fifth where th
 
 **What is left:** the ball goes 1.4 m up in 3 s, real 7.2. **In our own matches too few men are still behind it when it is lost deep: 3.1, 3.0 before, real 6.0.** So the ball explains the gap in the same moments as real men, but going a little further forward doesn't close it. Men goal side stay 3.1, real 5.5: attacks still come too fast through midfield. A man who runs back for a loose ball was seen to glide on for 3 s before he turned. Men run 12% more than before.
 
+## What remains of step 4
+
+Looked over on 29 December 2026, with the offside work in. The question for each: is it a fault in defending itself, or does it come from a layer that isn't finished? **Against real attackers and the real ball, our unfinished attacking can't be to blame. In our own matches it can.**
+
+| What is left | Against real attackers | In our own matches | So it belongs to |
+|---|---|---|---|
+| **The nearest man isn't between ball and goal** (3.1, 8.4) | **.62, real .78**; somebody in front of the ball within 5 m .24, real .36; the second man .65, real .74 | .53 to .60, real .81 | **Step 4 itself: the only big fault that shows here too** |
+| Too few men goal side; F3, men behind the ball when it is lost deep (3.7) | 6.4, real 6.8: nearly right | 3.1, real 5.5; F3 2.9, real 6.0 | Mostly step 5: where the ball is lost and how fast attacks come (2.2, 2.3, 2.4, 2.8). F3 stays open |
+| The last man hangs back; the line steps up too little (3.4) | .27, real .16; .4 m in a second, real 1.0 | as many stay back as in real sides | Small; with 2.6, step 5 |
+| The teamwork rating (10.1) | only its running is checked | | Step 4: a small check, after the first row |
+| Tackling: rating gap (D13), too few won (9.2) | | 13 won, real 26 | Step 8 and the detailed body, as agreed |
+| Runs too much; offsides | about right among real men | 15.7 km, real 13.4; 3.3, real 1.7 | See "Knowing the rules" |
+
+**Proposed next: the first row.** Second men, cover and the whole side's shape rest on the first defender being on the right side of the ball, so step 5 would be built on this fault. It has been tried about ten times without gain (above), always by changing what he values. What hasn't been asked is **how he gets on the wrong side**: was the ball passed beyond him, was he run past, or did he go at it from behind while a mate was better placed? So first count those three in real and ours, with the replay we have, and change nothing until one of them stands out. If none does, or one try doesn't mend it, write that down and go on to step 5.
+
 ## Knowing the rules
 
 Asked by the user on 28 December 2026. The referee and the pitch **enforce** a rule. A player **understands** it when it changes what he thinks something is worth. So this is no module and no new piece of the map: each rule goes into the piece whose judgement it changes.
@@ -471,7 +486,7 @@ The main game has some of it as chances to roll: `discipline.temptation` counts 
 
 | Rule | What he has to understand | Piece | Step |
 |---|---|---|---|
-| Offside: when to play it, when to run | How sure can I be that he is onside? | 8.1, 8.3, 3.4 | 4: built, see below |
+| Offside: when to play it, when to run | How sure can I be that he is onside? | 8.1, 8.3, 3.4 | 4: done, see below |
 | No offside from a throw-in, goal kick or corner | It isn't true now, so I can stand further up | 5.1, 5.2, 5.3 | 7 |
 | Free kicks and walls | From here they can score, and we may stand no nearer than 9.15 m: what do our bodies cover? | 5.4 | 7 |
 | Fouls and cards | What a foul costs me, what a second yellow costs us: part of the price of a tackle | 8.1, 8.4, with 10.4 | 8, after the practice pitch has fouls |
