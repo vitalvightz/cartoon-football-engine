@@ -36,7 +36,7 @@ The user-approved ten-phase development order, and **the one record of how far d
 
 - Goals look right only because far more of the few shots go in: 1.05 goals from .18 xG.
 - **Cause not isolated.** #57, #58 and #69 all fall in between. The low pass completion fits the known 9 m gap between carrier and ball, which is a guess until tested. The old xG was a gameplay value, not one from the shot's position, so the two xG figures aren't alike.
-- Ten matches, so small differences mean little; these are not small.
+- Ten matches, so small differences mean little; these are not small. To repeat: `engine.fixtures()[1][i]` for i from 0 to 9, each on a new season `s` with `random.Random(s['seed']+100+i)`; counts from the report's `team_stats` and `shot_events`.
 - **It blocks** season simulation, rating scales, and anything else read from match statistics. A full season would also take about 2.4 hours on one core.
 
 ### Checkpoints, newest first

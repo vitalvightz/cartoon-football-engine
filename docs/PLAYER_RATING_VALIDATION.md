@@ -41,7 +41,7 @@ Every player is compared with others of his role and league. Figures are correla
 
 ## Results on the unseen season
 
-StatsBomb 2015/16, four leagues, 1,517 matches; every scoreline was rebuilt correctly from the events. Outfield, average of three roles, 95% interval:
+StatsBomb 2015/16, four leagues, 1,517 matches; final scores are the provider's, and the goals found in the events give the same goal difference in every match (checked once, separately). Outfield, average of three roles, 95% interval:
 
 | | Legacy | V7c | V8 | Candidate |
 |---|---|---|---|---|

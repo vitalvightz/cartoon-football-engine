@@ -1,7 +1,7 @@
 """Do our player ratings measure a footballer's own quality? Checked on real matches.
 
-    python -m benchmarks.benchmark_playerank load wyscout   RAW TM OUT.pkl [COMPETITION ...]
-    python -m benchmarks.benchmark_playerank load statsbomb RAW TM OUT.pkl [COMPETITION/SEASON ...]
+    python -m benchmarks.benchmark_playerank load wyscout   RAW TM OUT.pkl COMPETITION ...
+    python -m benchmarks.benchmark_playerank load statsbomb RAW TM OUT.pkl COMPETITION/SEASON ...
     python -m benchmarks.benchmark_playerank check OUT.pkl [LATER.pkl]
 
 RAW: events.zip, matches.zip, players.json (doi 10.6084/m9.figshare.c.4415000), or a clone of
@@ -57,7 +57,7 @@ def finish(comp, match, date, teams, score, squads, moves, goals, features, peop
             for q, g in features.items():
                 if side.get(q) == teams[1-i]:
                     for minute, xg, on_target, goal in g.get('shots', ()):
-                        if start <= minute <= end:
+                        if start < minute <= end or minute == start == 0:     # stoppage time is minute 45: the first keeper's
                             f['xG faced'] += xg
                             f['Goal conceded'] += goal
                             f['On target faced'] += on_target

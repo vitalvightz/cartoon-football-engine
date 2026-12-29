@@ -478,9 +478,9 @@ evidence: a limit may rest on them only for what happens within about 20 m of th
 - **Tuned on:** Wyscout 2017/18, five leagues, 1,826 matches. V7c was trained on it, so it is not a fair test of V7c either.
 - **Unseen:** StatsBomb open data 2015/16, England, Spain, Italy and France, 1,517 matches: another season and
   another data company. Only its list of matches had been looked at. The encoding was set on the 64 matches of World Cup 2018, which both companies cover.
-- **Population:** a man's season for one club, ten or more matches of at least 60 minutes, set against others of his role and league.
+- **Population:** a man's season for one club, ten or more matches of at least 60 minutes, four or more of them in each half of the season's split, set against others of his role and league.
 - **Intervals:** 95%, players redrawn 300 times. "Outfield" averages defenders, midfielders and forwards. Every limit is
-  **provisional**: no paper gives a pass mark; they come from the tuning season, whose figures are in brackets.
+  **provisional**: no paper gives a pass mark. They come from the tuning season, whose figures are in brackets, except R4's, which is a guess.
 
 | id | Question | Expected on the unseen season | Accept |
 |---|---|---|---|
@@ -502,7 +502,7 @@ Results, 29 December 2026, first and only run on the unseen season:
 | R3 | +.15 to +.26 | passes |
 | R4 | .59 on 206 men | passes, but proves less than hoped: V7c, mostly style, gets .67 |
 | R5 | style share .01; `effect` .15 to V8's −.15 (difference +.08 to +.53) | passes |
-| R6 | Candidate .14 and .28, V8 .16 and .27, V7c −.01 and .58: no. Legacy .22 and .33 clears both limits | **prediction wrong for legacy.** Not claimed: it had .12 and .30 on the tuning season, and its `value_own` interval here (−.01 to .43) reaches zero |
+| R6 | Candidate .14 and .28, V8 .16 and .27, V7c −.01 and .58: no. Legacy .22 and .33 clears both limits | **legacy passes as the rule was written, so the prediction was wrong.** We still don't claim it knows good keepers: it had .12 and .30 on the tuning season, and its `value_own` interval here (−.01 to .43) reaches zero |
 
 The limits were not touched. The candidate is now the opt-in model V8.1, same weights. This season is used up: any later model needs matches nobody has tuned on.
 
