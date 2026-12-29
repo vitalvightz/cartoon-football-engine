@@ -135,7 +135,7 @@ What happens next?
 ## 8. Choosing
 What is my best option?
 - [ ] 8.1 What I could gain against what I could lose (notes). The part step 2 needed is built early: how sure he can be, and what losing it really costs. Step 3: losing it costs what it really costs; pictures count as far as they deserve. Step 4: what being further up is worth, and being robbed
-- [ ] 8.2 With the ball: pass, dribble, shoot, cross, hold or clear (notes). Built in step 3; step 4: he no longer turns back for fear of being robbed. Since 29 December he can also play a ball as it comes (S1 to S9; S3 fails: too little more often under pressure). He sees a body in the way of a pass (V1 to V7; V3 and V4 fail). Known fault: too sure of who gets to a pass at its other end
+- [ ] 8.2 With the ball: pass, dribble, shoot, cross, hold or clear (notes). Built in step 3; step 4: he no longer turns back for fear of being robbed. Since 29 December he can also play a ball as it comes (S1 to S9; S3 fails: too little more often under pressure). He sees a body in the way of a low pass, and of the first 4 m of a high one (V1 to V7; V3 and V4 fail). Known fault: too sure of who gets to a pass at its other end
 - [ ] 8.3 Teammate has it: support, run or stay (notes). Built in step 3; step 4: he knows his marker follows only partly
 - [~] 8.4 Opponent has it: tackle, hold him up, block, mark or cover (notes). Step 4: closes down like real men against real attackers; holding him up still falls short. Later: what a foul or a second yellow costs
 - [ ] 8.5 Nobody has it: chase or leave it (notes). Step 2: he goes for a ball that is his. 29 December: and meets it where he is surest to have it

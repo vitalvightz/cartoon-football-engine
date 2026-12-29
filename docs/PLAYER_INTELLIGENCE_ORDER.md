@@ -716,7 +716,7 @@ Approved by the user on 29 December 2026: why is he too sure of a pass with a ma
 
 **Not solved:** with a man on him he is still .23 too sure, .27 before, too small a change to prove (V3 fails). The rest is lost at the other end: an opponent beats his mate to the ball, nearly as often when the nearest man to the passer is 3 to 5 m off. He also plays it first time less under pressure than before (V5: 1.6 times, 2.4 before), and the mate a real passer chose is a little less often among his first three (.73, .75 before; V4 fails by a hair).
 
-**Not built:** own mates in the way.
+**Not built:** own mates in the way. **A shortcut:** when the ball comes by a man is worked out from where he stands now, not where he will have run to along its way. In 10,867 real cases that comes to the same on average (.087, exactly .084), but it is over .1 out in one of ten.
 
 ## Knowing the rules
 
