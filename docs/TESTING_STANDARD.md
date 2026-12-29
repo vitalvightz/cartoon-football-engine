@@ -1650,15 +1650,58 @@ Asked by the user on 29 December 2026: why do opponents turn reachable passes in
 | Passes where an opponent can be first | .044 (78) | .083 (72) | **twice as many are played** |
 | He gets within 1.5 m of the ball before a mate | .47 | .58 | the same within chance (standard error .06 each): expecting and deciding to go are about right |
 | Then the ball is lost | .81 (36) | .95 (42) | ours lose more |
-| Then his side has it 1 s later | .67 | .93 | **contact and first touch: too clean** (standard errors .08, .04) |
+| Then his side has it 1 s later | .67 | .93 | first read as a touch that is too clean (standard errors .08, .04). **Not borne out** by 430 real balls cut out: see [below](#the-first-touch-beside-3427-real-ones-practice-pitch-82) |
 | He doesn't get there; lost all the same | .05 (41) | .27 (30) | the receiver's end |
 | All of them: lost | .41 | .67 | |
 
 **Expecting isn't too good.** Opponents read a pass from how the passer shapes. Real players hardly can .4 s before the kick (55 to 64% right between two sides, 80 to 90% at contact; 10.3390/sports6030073). Ours know it before the kick in .40 of passes, over .4 s before in .16. But passes given away long before are lost no more often than those settled on .2 s before (.15 and .13 of 108 and 538), so that isn't it.
 
-**First touch.** On the practice pitch every first touch of a ground ball, 1,691 of them, came with the ball .84 to .9 m from the man's middle: he has it the moment it is within a leg's reach, at full stretch. How far he stretches counts for nothing, and with a first touch of 75 a ball coming at him slower than about 53 km/h never just comes off him. Opponents kept .79 of the balls they cut out and played .21 first time; none only came off them. That is a gap in the pitch, not a belief. A real rule for it needs the foot, and is for the detailed body or a stand-in the user agrees to.
+**First touch.** On the practice pitch every first touch of a ground ball, 1,691 of them, came with the ball .84 to .9 m from the man's middle: he has it the moment it is within a leg's reach. With a first touch of 75 a ball coming at him slower than about 53 km/h never just comes off him. Opponents kept .79 of the balls they cut out and played .21 first time. This was first taken for a fault that hands opponents the ball; the next part tests that and finds it isn't.
 
-**Why twice as many are played.** In a real passer's shoes, seeing everybody, he judges these very balls right: he expects .58, .62 came off. In our own matches he expects .83 and .41 come off. Put at the same spots with everybody where they truly are he would expect .71. So about a quarter of the gap is not seeing the men right, and the rest comes after the kick: the clean first touch above, a kick that strays, and the mate's own misses.
+**Why twice as many are played.** In a real passer's shoes, seeing everybody, he judges these very balls right: he expects .58, .62 came off. In our own matches he expects .83 and .41 come off. Put at the same spots with everybody where they truly are he would expect .71. So about a quarter of the gap is not seeing the men right, and the rest comes after the kick: a kick that strays, and the mate's own misses.
+
+### The first touch beside 3,427 real ones (practice pitch, 8.2)
+
+Asked by the user on 29 December 2026: make the first touch at full stretch more real if the detailed engine, research and physical tests support a small change; if not, write it down and look at the risk of taking a touch under pressure. Looked into only, **nothing changed**, so there are no checks with a limit.
+
+**How it was read.** Every first touch of a ball on the ground coming at over 5 m/s, in all seven real matches at 25 looks a second (the raw positions, not the 5 a second used elsewhere), and 124 of our own matches read the same way at 24 (3996001 to 3996064, 3997001 to 3997060). A touch is a change of the ball's velocity, speed and direction taken together as the length of the difference, of over 3 m/s from .16 s before to .16 s after, with a man within 2.2 m; a ball at 5 m/s that only turns does so from 35 degrees on. "Stays on it": the ball's speed beside his, .16 s later, middle value. "Kept": it doesn't leave at over 8 m/s. Real speeds are smoothed, and a real man often pushes the ball where he wants it, so what stays on it isn't all error. ± is one standard error.
+
+| | Real | Ours |
+|---|---|---|
+| Ball from his middle at the touch, 10th, 50th and 90th in 100 | .22, .54, .78 m | .84, .90, 1.04 m |
+| Free, ball would pass under .4 m from him: stays on it, m/s; theirs 1 s on | 1.9; .02 | 1.1; .02 |
+| .4 to .7 m | 1.6; .03 | 1.2; .03 |
+| **.7 to 1.1 m, at a stretch** | **1.5 ±.1; .05 ±.02** (138) | 1.2; .01 (95) |
+| Free, standing; coming to it; across; running away from it | 1.6; 1.8; 1.9; 1.8 | 1.2; 2.0; 1.5; .8 |
+| Free, closing at 3 to 6, 6 to 9, 9 to 12, over 12 m/s | 1.7; 1.7; 1.7; 1.9 | .7; 1.1; 1.6; 2.4 |
+| **Opponent within 1.5 m; 1.5 to 3 m; over 5 m: stays on it** | **3.3 ±.3; 2.5 ±.2; 1.7** | 1.5; 1.2; 1.1 |
+| Kept with an opponent within 3 m: theirs 1 s on | .18 ±.02 (258) | .13 ±.02 (225) |
+| The same, 3 to 5 m | .09 ±.02 | .04 ±.01 |
+| **Cut out: his side has it 1 s on; the other side** | **.60 ±.02; .10** (430) | **.65 ±.03; .10** (297) |
+| Leaves at over 8 m/s with an opponent within 3 m; 3 to 5 m; over 5 m | .52; .37; .11 | .20; .15; .06 |
+
+**A stretch costs real men almost nothing.** Nor does the way they run, and the speed of the ball hardly does. Of real balls that would have gone by .8 to .9 m from a man's middle .88 are touched, 1 to 1.2 m .71, 1.2 to 1.5 m .46 (.96 and more under .8 m). So a leg's reach of .9 m isn't too long either.
+
+**The detailed engine says the same about speed, rating and body direction. Full stretch it doesn't test.** Run with `ball/strikes.py` (`touch_spread`, composure 75) on the body of `native/physics/receiving.cpp`, a ball along the ground .15 m aside of a standing man; the scripts were for this once and aren't kept, so take it as provisional. The share of a ball's speed that stays on it, middle value of 40 tries at 6 and 11 m/s: first touch 40, .21; 75, .08 to .09; 95, .04. The practice pitch: .17, .09, .05. Turning the man by 45, 90, 135 or 180 degrees leaves it at .07 to .10. It has no cushion at full stretch to copy: a man there receives only a ball that comes onto his body, up to about .3 m aside. So what a stretch costs rests on the 138 real touches alone. A touch made worse by stretch or by body direction would have been made up.
+
+**So the earlier reading was wrong.** It rested on 36 real and 42 of our own balls (.67 and .93). With 430 and 297 the gap is gone.
+
+**A man close by is what costs,** and the detailed engine has a term for it that the practice pitch leaves out: up to a quarter more spread at composure 75. Tried on a copy: with an opponent within 3 m the ball is theirs within 1 s as often as before (.14 of 203 beside .13 of 187, the same 40 matches). Twice the spread, a made-up size, changes that no more (.14 of 196). Left out: it would add code whose effect nobody could check.
+
+**Told:** our men take the ball .36 m earlier than real ones, who let it come unless they are hurried. With nobody near it costs nothing.
+
+**The risk of a touch under pressure.** About right from 1.5 m on. Under 1.5 m he may be a little too sure (.06, two standard errors), which these numbers can't settle; it stays open and nothing is taught:
+
+| Opponent, m | He expects to have it still .45 s on | He has (64 matches) |
+|---|---|---|
+| under 1.5 | .91 | .85 ±.03 |
+| 1.5 to 3 | .94 | .95 ±.02 |
+| 3 to 5 | .96 | 1.00 |
+| over 5 | .99 | 1.00 |
+
+Afterwards he is too sure of his pass, but as much so when he plays it first time (within 1.5 m: expects .94 and .69 come off under control, .89 and .55 first time, 22 balls). So that doesn't tip him towards the touch. Making him fear it more than it costs would be a false belief put in to reach a share. **Playing it first time under pressure stays open**, and neither the touch nor its risk is the cause.
+
+**Found on the way: our men don't arrive with the ball.** At the moment of the touch, of opponents within 5 m .65 of real ones close at over 3 m/s, ours .34 (1,120 and 705 cases); within 3 m they come at 3.2 ±.1 and 2.0 ±.2 m/s on average. That isn't why ours seldom play it first time: they do so .22 of the time when a man within 3 m comes that fast and .20 when he hardly moves. Not looked into yet (8.4, 3.1).
 
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
