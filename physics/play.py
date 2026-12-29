@@ -21,9 +21,9 @@ NAMES=[prefix+zone for zone in ZONES for prefix in ('','left_','right_')]
 NAMED={name:float(n) for n,name in enumerate(NAMES)}
 ACTIONS=tuple(CONTACT_ACTION_ZONES)
 # For scenes that need it: 1 for each key that gets ready for no hit, 2 for one that gets out of nobody's way, 4 for one that flinches from no ball,
-# 8 for one that keeps its hands down from it, or their sum.
+# 8 for one that keeps its hands down, 16 for one no rival's limbs scare, or their sum.
 heedless={}
-def minds(players): return (heedless.get(key,0)|(0 if settings.GUARD_FACE else 8) for key in players)
+def minds(players): return (heedless.get(key,0)|(0 if settings.GUARD_FACE else 8)|(0 if settings.MIND_LIMBS else 16) for key in players)
 _double=ctypes.c_double
 _pointer=ctypes.POINTER(_double)
 

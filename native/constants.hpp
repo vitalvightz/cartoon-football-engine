@@ -391,6 +391,7 @@ constexpr double FLINCH_LATENCY = 0.2;
 constexpr double FLINCH_NEAR = 0.4;
 constexpr double FLINCH_SOON = 0.6;
 constexpr double FLINCH_AWAY = 0.7853981633974483;
+constexpr double SWUNG_SLOWEST = 1.5;
 constexpr double GUARD_FULL = 14.0;
 constexpr double GUARD_THINKS = 0.224;
 constexpr double HOP_SIGHT = 9.0;

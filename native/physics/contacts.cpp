@@ -27,7 +27,7 @@ int meeting(const Rod &a, const Rod &b, double margin, Meets out[5])
 
 Press::Press(int many, Player *players, const Player *before, const Limits *limits, const double *who, const double *rank, const double *heedless, double time, double dt, V3 ball, V3 flies, const double *grips)
     : many(many), players(players), before(before), limits(limits), who(who), rank(rank), heedless(heedless), time(time), dt(dt), ball(ball), flies(flies), grips(grips),
-      now(many), was(many), posed(many), parts(many), pushes(many), caught(many), near(many), awaited(many), ready(many), bent(many), turned(many),
+      now(many), was(many), posed(many), parts(many), pushes(many), caught(many), near(many), swung(many, Danger{NONE, {}, {}}), awaited(many), ready(many), bent(many), turned(many),
       awaits(many), sets(many), turns(many), bears(many), known(many*many) {}
 
 int Press::find(double number) const { for (int i = 0; i < many; i++) if (who[i] == number) return i; return -1; }
@@ -453,7 +453,7 @@ void take_pushes(Press &press)
             const double turned = press.turned[i], against = -std::copysign(turned, turned*shoulders_turn(p.gait, p.height, look_round(p)));
             p.squared += std::clamp(share(against/TWIST_HOLDS)-p.squared, -dt/LEAN_TIME, dt/TWIST_GIVES);
         }
-        use_neck(p, press.time, dt, press.ball, press.flies, int(press.heedless[i])&4);
+        use_neck(press, i);
         use_wrists(p, press.body(i).solid, press.time, dt, given(press.ball.x) && size(flat(press.ball)-p.place()) < ON_BALL);
     }
 }

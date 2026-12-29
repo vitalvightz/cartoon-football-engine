@@ -6,6 +6,7 @@ Written 29 December 2026 on `Mainn` at `b7b2e75`. The measurements in sections 1
 
 - **Our players protect themselves in a fall, and hardly anywhere else.** A ball struck at a player's face gets no response at all: the head moves 0.0 cm and the hands stay 80 cm away.
 - **Our players brace for things they cannot know yet.** A rival who appears .15 s before contact is braced for 4 ms later, at full strength. A person needs about .2 s to notice.
+- **Built since** (all four steps; [step 4](#step-4-results-29-december-2026) last). Steps 3 and 4 are off in matches.
 - **Recommendation:** one small "is something about to hit me, and since when could I tell?" estimate, shared by the ball, bodies and limbs. It sets the targets the engine already has for head, hands and bracing. No new physics.
 - **Four small branches**, in this order: bracing waits until he has noticed; he flinches from a ball at his head; his hands come up if there is time; the same for an arm, head or boot.
 - **What this will not fix.** Much of the robotic look is physical and stays deferred: arms that swing about twice too hard, a perfectly level running head, a neck that barely gives, and pushed limbs that all spring back the same way. This work adds missing reactions. It does not make ordinary running look looser.
@@ -60,6 +61,12 @@ Every study here was read as an **abstract only**, except [20], [36], [37], [40]
 | Differences | Fear (standing at a height) makes arm and leg responses earlier and larger | [31] 26 young adults |
 | Differences | Tiredness worsens movement most when the turn is unexpected | [32] 45 female footballers |
 | Football | Of 192 head incidents, 58% were heading duels. An arm, elbow or hand hit the head in 41%, a head in 32%, a foot in 13% | [33] 313 elite matches |
+| Football | Elbow-to-head blows rebuilt from match video: 1.7-4.6 m/s (6-17 km/h), under 5% risk of concussion; hands 5.2-9.3 (19-33); heads 1.5-3.0 (5-11), up to 67% | [53] 62 impacts. Abstract |
+| Football | 1,362 incidents of a hit to the head: an arm or elbow in 44%, 58% in heading duels; in injuries the elbow was raised in 23% | [54], [55] German professional leagues |
+| Football | Most duels hurt nobody: 11,514 headers, 71% in a duel, only 31 critical incidents, 6 of them elbows. Aerial duels were also the commonest risky situation at the 2022 World Cup | [56], [59] |
+| Football | In 61% of concussions there was an aerial challenge, in 47% head met head | [57] |
+| Football | In 93% of the incidents studied, the man exposed had his attention **away from the opponent** | [58] injury incidents, Icelandic elite football |
+| Things coming at us | The reflex is stronger only when the hand moves **towards** the face, so people predict where it is going | [60] |
 | Football | Unexpected ball contacts and head-to-head hits give the highest head accelerations | [34] review |
 
 ### What we would be assuming
@@ -78,7 +85,7 @@ These have no direct measurement and stay **provisional**.
 | Bravery relates to thrill-seeking and low anxiety | Reasonable, but nobody measured football bravery. It supports a direction, not a size |
 | Ordinary adults stand in for footballers | No study here measured professional footballers' protective reflexes |
 
-**Not found:** guarding the face from a **football** in open play, how footballers' instincts differ by level, or a link between aggression and reflexes. Nor a study of defenders keeping their arms behind them, or of handball and time to react. Aggression therefore gets no reflex effect here.
+**Not found:** how soon a footballer flinches from an elbow, a head or a boot (step 4 reuses the .20 s); guarding the face from a **football** in open play, how footballers' instincts differ by level, or a link between aggression and reflexes. Nor a study of defenders keeping their arms behind them, or of handball and time to react. Aggression therefore gets no reflex effect here.
 
 ## 2. What we have now
 
@@ -264,7 +271,7 @@ One behaviour and one branch each, merged and approved before the next. Line cou
 | **1. Getting set takes noticing** (built, [results](#step-1-results-29-december-2026)) | A man hit just as he turns, or blind side, is caught out | No new estimate or time was needed: being in view counts only once `sure_of` says he has noticed. `awareness.cpp`, `contacts.cpp`, 4 lines | More falls from surprise hits. Contacts seen in good time must not change |
 | **2. Flinch** (built, [results](#step-2-results-29-december-2026)) | Head tucks and turns from a ball at it | `use_neck`, one new time (`alarmed`). About 25 lines ([plan](../plans/2026-12-29-flinch.md)) | Spoiling headers |
 | **3. Hands up** (built, off in matches, [results](#step-3-results-29-december-2026)) | Hands reach the face if he is far enough away | Arm target may be a point in front of his own face. `arms.cpp`, target choice only. About 30 lines | **Handball:** a guarding hand could be an offence. (Corrected 29 December: I had written that nothing notices a hand touching the ball. The match engine does: `handling_review` stops the run for a decision nobody makes yet) |
-| **4. Arms, heads and boots** | Flinch and guard in aerial duels | Same estimate on near rivals' limbs. About 20 lines | Cost in crowds |
+| **4. Arms, heads and boots** (built, off in matches, [results](#step-4-results-29-december-2026)) | Flinch and guard in aerial duels | Same estimate on near rivals' limbs. About 20 lines | Cost in crowds |
 
 For steps 2-4 I'd first compare with a handful of real photographs, as your rules ask.
 
@@ -287,6 +294,7 @@ Fixed now, before anything is built. Each goes into the testing standard in the 
 | I9 | 3 | Benchmark, provisional | From when he could tell until the hands guard [2] | 530 ms; accept 410-590 (one SD slower, two faster). Reaction .28, the model's average, as B6 |
 | I10 | 3 | Software | Ball at 50 km/h from 10 m; 110 km/h from 10 m | Hands there first; hands not there |
 | I14-I20 | 3 | | Fixed on approval of step 3, before running | [Testing standard](../../TESTING_STANDARD.md#hands-up-instincts-step-3) |
+| I21-I28 | 4 | | Fixed on approval of step 4, before running | [Testing standard](../../TESTING_STANDARD.md#arms-heads-and-boots-instincts-step-4) |
 | I11 | 4 | Software | Rival's forearm at the head, seen and unseen | Flinch only when seen |
 | I12 | all | Software | Time of the affected scenes and a 22-man crowd | No more than 10% slower; I expect under 2%, not yet measured |
 | I13 | all | Visual | Sandbox and drawings, slow motion, side and front | Judged by you from the broadcast view |
@@ -421,6 +429,63 @@ Base `9d41448` against the change, connected bodies on, `GUARD_FACE` on in the t
 
 **Tests:** `tests/test_guard.py` (15: step 2's six again with hands on, and nine). Contacts keep the same five known failures and gait the same two; arms, tackles, body shape, shared clock, native, ball contact and control, jumps, feet, keeper, styles, match, sandbox, validation tools and the practice brain pass. **Drawings:** `lone_guard`, `lone_guard_front`, `lone_guard_left`, `lone_guard_miss`.
 
+### The user's three points on approving step 3
+
+- **Handball:** a player prefers to keep his arms close; involuntary protection may override that. Built so for a ball; the preference itself is the brain's.
+- **Bravery:** may move willingness to face danger and hold a position, never the reflex. Sizes wait for Layer 10.
+- **Anticipation:** seeing danger early should not simply switch protection off; he should come to duck, turn or get ready instead. For limbs nothing is switched off (I25). For a ball he has time to think about, the hands still stay down and nothing replaces them: that choice is the brain's and is missing.
+
+### Step 4 results (29 December 2026)
+
+Base `ac6e8c4` against the change, connected bodies on. **Off in matches** (`physics.settings.MIND_LIMBS`).
+
+**What he does.** For each rival near enough, he judges whether an elbow, wrist, hand, boot or head that he can see is on its way to his head: where it goes if it keeps on, no further than that limb reaches, faster than 5.4 km/h (the slowest blow in [53]) and within .6 s. A head counts only once its owner could no longer run clear of him. From there it is steps 2 and 3 as they were: .20 s to a flinch, his own reaction time to the hands. Meaning to play the ball blinds him to the ball only, not to an elbow.
+
+| Check | Result | |
+|---|---|---|
+| I11: arm seen / from behind | Flinch / none | Met |
+| I21: .25 s arm / .12 s arm | Flinch no sooner than .20 s / past before he moves | Met |
+| I22: jumping, heading; with no rival | Flinches; ball leaves exactly as before | Met |
+| I23, I24: running past, side by side, leaning, slow hand; both header duels | Nobody flinches | Met |
+| I25: a man running at him at 14 km/h | Head turned and hands started before they meet | Met |
+| I26: down after a slide, boots beside him | Free hand and chin answer; the hand he leans on stays | Met |
+| I27: bravery 1 and 99; a hand on a rival | Identical; stays | Met |
+| I28: switched off | 121 scenes and 66 passages identical to step 3 | Met |
+| I12: ms a tick, 10 crowding / 6 pairs (medians of 5) / 22 with a ball (of 9, hands on in both) | 1.02 / .81 / 1.38 before; on 1.06 / .81 / 1.45 | Met: up to 5%, inside the spread |
+
+**A man on the ground.** I first wrote that a body laid out cannot answer, and put it off to the physics work. The user asked why, and was right: **the existing controls can do it, and no physics had to change.** Three things in our own code were in the way. `wards_off` turned away anyone in a dive; the hand's target was given in the standing body's frame and then turned over with the body; and the lying pose dropped both the chin's target and, in a slide, the free arm's. Now:
+
+- After a slide, a boot at walking pace moves the free hand 12-23 cm towards the face and the head about 7 cm.
+- After a fall, with a runner coming at him in nine ways, he answered in six (in the other three the danger lasted under .2 s): the chin tucks 3-9 cm. The hands move 4-14 cm towards the boot's path, late, because the arms are still breaking the fall and then pushing him up.
+- A kick that arrives within .2 s meets no answer, as it should.
+- Still left out, by choice in the pose code and not because of the physics: a man laid out tucks his chin but does not **turn** his head. A boot from beyond the top of his head is unseen, because sight goes by which way his body faces.
+
+**False alarms, measured in play.** With it on, 24 passages of the full engine (about 10,000 player-seconds) gave 49 flinches, one per 209 player-seconds; 90% were at something that came within 20 cm of the head and 53% at something that touched it. The first version managed 59% and 30%: it took a runner to carry straight on, though he can still swerve. That is why a head now waits. An earlier version also held an alarm for .2 s after any scare, and flinched in ordinary jostling and headers; it was thrown out. Nobody has measured how often footballers flinch, so there is no target.
+
+**It changes play.** Switched on, 36 of 66 passages differ and 10 have different actions or outcomes. One scene of 121 changes who goes down (`slide_high`: the second man falls too). A turned head meets a rival differently, so in close collisions this is expected, but it is a reason to watch whole matches before switching it on.
+
+**What it looks like.** From the broadcast camera it is small: a turn of the head and hands starting up. The arm that crosses the face in the user's Croatia v Czech Republic photograph is not reproduced: at .25-.5 s of warning our hands have only just started.
+
+**Before it is switched on in matches**
+
+| | What is missing |
+|---|---|
+| Body | Matches run with connected bodies off, where none of this runs |
+| Body | How much a hand is raised grows with speed on the ball's scale, full at 50 km/h. A head at 10 km/h is far more dangerous than a ball at 10 [53], so hands under-react to people. Needs evidence for a second scale |
+| Body | Shoulders cannot shrug and a raised arm gives no resistance of its own; wait for the Unreal and Chaos assessment |
+| Referee | Hands up in a duel can touch the ball or a face. Step 3's table applies, and nothing judges a raised arm or a high boot |
+| Brain | Where he looks. Sight is by body facing, with nobody blocking the view; most hurt players were looking elsewhere [58] |
+| Brain | Ducking, turning away or pulling out when he sees it early |
+
+**Limits**
+
+- One alarm for everything: a second rival's elbow inside the same scare is not timed afresh.
+- Straight lines only: an arm that curls round is noticed late.
+- A standing kicker's boot reaches only about .75 m in this engine, so boots matter only to low heads.
+- The .20 s, the .39 m and the .6 s come from balls.
+
+**Tests:** `tests/test_limbs.py` (8). Contacts keep the same five known failures and gait the same two; arms, tackles, body shape, shared clock, native, ball contact and control, jumps, feet, keeper, styles, match, sandbox and validation tools pass. **Drawings:** `limb_elbow`, `limb_slow`, `limb_behind`, `limb_jump`, `limb_run`, `limb_down`.
+
 ## 7. Keeping clear of other work
 
 - **Brain (Phase 7):** nothing in `practice/` is touched. When the brain joins the body, its picture replaces `sees` as the source of "can he tell?", and nothing else changes.
@@ -486,3 +551,11 @@ According to PubMed and OpenAlex. Abstracts only, but for 20, 36, 37, 40 and 43.
 52. Konter & Beckmann 2019, in Football Psychology, [10.4324/9781315268248-4](https://doi.org/10.4324/9781315268248-4); abstract
 
 Law 12: [IFAB, Laws of the Game 2026/27](https://downloads.theifab.com/downloads/laws-of-the-game-202627-single-pages), "Handling the ball".
+53. Withnall 2005, Br J Sports Med, [10.1136/bjsm.2005.019182](https://doi.org/10.1136/bjsm.2005.019182); abstract
+54. Beaudouin 2021, Int J Sports Med, [10.1055/a-1338-1402](https://doi.org/10.1055/a-1338-1402); abstract
+55. Beaudouin 2020 (online 2018), Clin J Sport Med, [10.1097/jsm.0000000000000572](https://doi.org/10.1097/jsm.0000000000000572); abstract
+56. Weber 2022, BMC Sports Sci Med Rehabil, [10.1186/s13102-022-00521-2](https://doi.org/10.1186/s13102-022-00521-2); abstract
+57. Cassoudesalle 2021 (online 2020), Scand J Med Sci Sports, [10.1111/sms.13852](https://doi.org/10.1111/sms.13852); abstract
+58. Arnason 2004, Am J Sports Med, [10.1177/0363546504262973](https://doi.org/10.1177/0363546504262973); abstract
+59. Peek 2024, Sci Med Football, [10.1080/24733938.2024.2409689](https://doi.org/10.1080/24733938.2024.2409689); abstract
+60. Bisio 2017, J Neurosci, [10.1523/jneurosci.0371-16.2016](https://doi.org/10.1523/jneurosci.0371-16.2016); abstract

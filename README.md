@@ -42,7 +42,7 @@ Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, 
 | What you see | Start in |
 |---|---|
 | A step, knee or foot looks wrong | `native/body/gait.cpp` (one tick of it), then `stance.cpp`, `rise.cpp` or `landing.cpp` beside it; the measured numbers, and where they come from, are in the `body/` file of the topic |
-| Arms or hands look wrong | `native/body/arms.cpp`, `native/body/hands.cpp`; the measured numbers are in `body/arms.py` and `body/hands.py`; holding, barring, hands up from a ball: `native/physics/arms.cpp`; heads (also flinching from a ball), wrists: `native/physics/hands.cpp` |
+| Arms or hands look wrong | `native/body/arms.cpp`, `native/body/hands.cpp`; the measured numbers are in `body/arms.py` and `body/hands.py`; holding, barring, hands up from a ball or a rival's limb: `native/physics/arms.cpp`; heads (also flinching from a ball or a rival's limb), wrists: `native/physics/hands.cpp` |
 | A body part is in the wrong place, or joined on wrongly | `solid` in `native/physics/zones.cpp`: legs, then trunk and arms, then what a fall or slide does to them all |
 | A start, stop or cut is too quick, too slow, or not where its feet push | `push_off` in `native/movement/footing.cpp`, then `Moment::Moment` in `native/body/stride.cpp` and `plan_push` in `native/body/gait.cpp` |
 | A player runs, turns or stops wrongly, or is expected somewhere it can't get to | `native/movement/stepping.cpp`; what goes in and comes out is in `movement/stepping.py` |

@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 import physics as pc
 from tests import test_contacts
-from ball import BallState,BALL_RADIUS
+from ball import BallState,BALL_RADIUS,FootControl,LimbSweep
 from body import steady_gait,movement_style
 from movement import PhysicalPlayer as P,PlayerIntent as I,BodyPose,Reach
 pc.settings.CONNECTED_LEG_GEOMETRY=True
@@ -354,6 +354,26 @@ SCN.update(lone_flinch=('A shot at his head at 80 km/h from 10 m','P','x',STRUCK
 def GUARD(**more): return lambda:STRUCK(60.,guard=True,**more)
 SCN.update(lone_guard=('Hands up to a ball at 60 km/h from 10 m','P','x',GUARD(),-90,0),lone_guard_front=('Hands up to a ball at 60 km/h from 10 m, from the front','P','x',GUARD(),-20,0),
  lone_guard_left=('Hands up to a ball at 60 km/h from his left','P','x',GUARD(way=60.),-20,0),lone_guard_miss=('Hands up to a ball that just misses, and down again','P','x',GUARD(off=-.35,secs=1.5),-20,0))
+def LIMB(way=50.,takes=.25,far=.6,speed=0.,jump=False,mind=True,reach=(.5,-.25,.85),secs=1.2):
+    """``a`` stands, or jumps, as a rival ``way`` degrees round to his left swings an arm up at his head at .3 s, or runs at him (km/h).
+    ``mind`` off: as in matches, no rival's limb scares him."""
+    from unittest.mock import patch
+    from movement import Jump
+    w=math.radians(way); x,y=30.+far*math.cos(w),30.+far*math.sin(w); v=speed/3.6; c,s=-math.cos(w),-math.sin(w)
+    pl={'a':body(ath(),30.,30.,0,0,(30.,30.),0),'b':body(ath(),x,y,v*c,v*s,(x+30*c,y+30*s) if v else (x,y),w+math.pi)}; ball=BallState((80.,60.,BALL_RADIUS)); rows=[]
+    if jump: pl['a']=replace(pl['a'],jump=Jump(.4,2.8,.25,(0.,0.)))
+    still=(0,0,0); path=tuple(tuple(q*math.sin(math.pi*k/20)**2 for q in reach) for k in range(1,20))
+    with patch('physics.settings.MIND_LIMBS',mind),patch('physics.settings.GUARD_FACE',mind):
+        for n in range(int(secs*240)):
+            if n==72 and not v: pl={**pl,'b':replace(pl['b'],control=FootControl(LimbSweep('right_hand',still,still,2*takes,60.,path),.3,1.,'hand_save'))}
+            ball,pl,_=pc.advance_tick(ball,pl,limits=L,body_contacts=True); rows.append((ball.elapsed,pl,ball))
+    return rows
+def DOWN(mind=True):
+    from unittest.mock import patch
+    with patch('physics.settings.MIND_LIMBS',mind),patch('physics.settings.GUARD_FACE',mind): return AV(.7,0.,130,0.)
+SCN.update(limb_elbow=('An arm swung up at his head','Him','Rival',lambda:LIMB(),-20,(0.,.5)),limb_slow=('A slower arm: his hands have time','Him','Rival',lambda:LIMB(takes=.5),-20,(0.,.6)),
+ limb_behind=('The same arm from behind: unseen','Him','Rival',lambda:LIMB(way=180.),-20,(0.,.5)),limb_jump=('An arm at his head as he jumps for a header','Him','Rival',lambda:LIMB(jump=True),-20,(0.,.5)),
+ limb_run=('A man runs at him at 14 km/h','Him','Runner',lambda:LIMB(far=3.2,speed=14.),-20,(-.6,.2)),limb_down=('Down after a slide, boots at his head','On the ground','Standing',DOWN,-70,(0.,.6)))
 def CURVE(radius,v,secs=1.8):
     """One player running a curve to the left, facing where they go."""
     pl={'a':body(ath(),30.,30.,v,0.,(60.,30.),0.)}; ball=BallState((80.,60.,BALL_RADIUS)); rows=[]

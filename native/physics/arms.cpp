@@ -58,15 +58,15 @@ void holds_off(const Press &press, int which, Want arms[2])
     }
 }
 
-// The ball its hands are to stop: one that surprised it, is nearly at its head and that it has seen for as long as it takes to react. Anyone with
-// time to think keeps them out of its way. (Whether it means to play the ball, use_neck has settled.)
+// What its hands are to stop: something nearly at its head that it has seen for as long as it takes to react. Out of the way of a ball anyone with
+// time to think keeps them.
 Danger wards_off(const Press &press, int which)
 {
     const Player &p = press.players[which]; const Danger none = {NONE, {}, {}}; const double knew = press.time-p.alarmed;
-    if (!given(p.alarmed) || int(press.heedless[which])&8 || knew < p.reaction || !given(press.ball.x)) return none;
-    const Danger comes = comes_at_head(p, press.ball, press.flies); bool up = false;
+    if (!given(p.alarmed) || int(press.heedless[which])&8 || knew < p.reaction) return none;
+    bool ball, up = false; const Danger comes = scares(press, which, ball);
     for (const Hand &hand : p.hands) up |= hand.given() && hand.who == press.who[which];
-    return comes.until < FLINCH_SOON && (up || knew+comes.until < p.reaction+GUARD_THINKS+FLINCH_SOON) ? comes : none;
+    return comes.until < FLINCH_SOON && (!ball || up || knew+comes.until < p.reaction+GUARD_THINKS+FLINCH_SOON) ? comes : none;
 }
 
 struct Reached { V2 ready = {}, impulse = {}; V3 at = {}; bool sets = false, gives = false; };
@@ -78,9 +78,12 @@ void use_arm(const Press &press, int which, Side side, const Want &want, int usi
     const int rival = want.given() && !p.dive.given() ? press.find(want.who) : -1;
     const double own = press.who[which]; const bool wards = danger.given() && rival < 0 && (!hand.given() || hand.who == own);
     if (rival < 0 && !hand.given() && !wards) { hand = none<Hand>(); return; }
-    const Joints arm = joints(press.body(which).solid, side); const double full = .999*(UPPER_ARM+FOREARM)*h, palm = WRIST_OFF*h; V3 goal = {NONE, 0, 0}; bool folds = false;
+    const Joints arm = joints(press.body(which).solid, side); const double full = .999*(UPPER_ARM+FOREARM)*h, palm = WRIST_OFF*h; V3 goal = {NONE, 0, 0}, root = arm.shoulder, wrist = arm.wrist; bool folds = false;
+    if (p.dive.given() && wards) {      // laid out, its arms are placed as if it stood and turned with it
+        Body upright; pose(upright, p, press.time, false); const Joints stood = joints(upright.solid, side); root = stood.shoulder; wrist = stood.wrist;
+    }
     const auto goes_for = [&](double who, int zone) {
-        const V3 off = {NONE, NONE, NONE}; return Hand{{in_frame(facing, arm.wrist-here), 0, 0, off, off}, who, double(zone), 0, off, 0, NONE, 0, 0, 0};
+        const V3 off = {NONE, NONE, NONE}; return Hand{{in_frame(facing, wrist-here), 0, 0, off, off}, who, double(zone), 0, off, 0, NONE, 0, 0, 0};
     };
     const auto lets_go = [&] { hand.held = {NONE, NONE, NONE}; hand.force = 0; };
     if (rival >= 0) {
@@ -158,12 +161,13 @@ void use_arm(const Press &press, int which, Side side, const Want &want, int usi
         const V3 spot = head+(off/size(danger.at))*danger.at; V3 back = arm.shoulder-spot;
         back = back-dot(back, way)*way; back = (HAND_LENGTH*h/size(back))*back; back.z /= 2;
         goal = spot+back; goal = head+std::max(1., off/apart(goal, head))*(goal-head); reaches = std::min(1., fast/GUARD_FULL);
+        if (p.dive.given()) { const Posed lies(press.body(which).person); goal = root+(p.dive.slide() ? lies.slid(goal-arm.shoulder, true) : lies.rotated(goal-arm.shoulder, press.time, true)); }
     }
     const bool barring = hand.arm.bar && folds;
     if (given(goal.x) && !barring) {
         // No arm goes far round behind: there it stops short, and lets go.
-        const double turn = facing+trunk_turn(p.gait); const V3 to = in_frame(turn, goal-arm.shoulder), least = in_front(to, side);
-        if (apart(to, least) > 1e-9) { goal = arm.shoulder+from_frame(turn, least); lets_go(); }
+        const double turn = facing+trunk_turn(p.gait); const V3 to = in_frame(turn, goal-root), least = in_front(to, side);
+        if (apart(to, least) > 1e-9) { goal = root+from_frame(turn, least); lets_go(); }
     }
     const bool aims = given(goal.x); const double meant = aims*reaches; const Settling left = settle(hand.arm.share-meant, hand.rate, dt, LEAN_STIFFNESS);
     hand.arm.share = meant+left.offset; hand.rate = left.rate;
@@ -226,6 +230,7 @@ void leans_in(const Press &press, int which)
 void use_arms(Press &press)
 {
     for (int i = 0; i < press.many; i++) {
+        press.swung[i] = swung_at_head(press, i);
         Player &p = press.players[i]; Want arms[2]; holds_off(press, i, arms);
         const int using_ = arms[LEFT].given()+arms[RIGHT].given(); const Danger danger = wards_off(press, i);
         if (!using_ && !danger.given() && !p.hands[LEFT].given() && !p.hands[RIGHT].given()) continue;

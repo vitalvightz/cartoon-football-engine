@@ -1194,6 +1194,25 @@ Fixed 29 December 2026 before running. Connected bodies on, `GUARD_FACE` on, a s
 
 **Result, 29 December 2026:** all met (I9 .54 s, I14 .20 s); [figures, and what changed after the first run](superpowers/specs/2026-12-29-neurological-foundations-design.md#step-3-results-29-december-2026). The size for each speed (I15) and the time limit (I20) are **provisional**: [why](superpowers/specs/2026-12-29-neurological-foundations-design.md#what-we-would-be-assuming). Test: `tests/test_guard.py`.
 
+### Arms, heads and boots (instincts, step 4)
+
+Fixed 29 December 2026 before running as tests; a first look at the drawings' scenes had shown which blows the body can make. Connected bodies and `MIND_LIMBS` on, players of reaction .28 s. "Flinch" means his head leaves the way it goes with the reflex off. No study times a footballer's flinch from an elbow, so there is **no benchmark**: the .20 s is the one step 2 measured against pitchers. No rating bears on any of it.
+
+| Id | Kind | Check | Accept |
+|---|---|---|---|
+| I11 | Software | A rival .6 m away swings his forearm up at the head in .25 s, from 50° to the side and from behind | flinch; none |
+| I21 | Software | The same arm in .25 s and in .12 s | he starts no sooner than .20 s after the arm does; the fast one is past before he moves |
+| I22 | Software | He jumps for a ball, and he is mid-way through a planned header, as the arm comes; the same with no rival | flinch both times; with no rival the ball leaves exactly as with the reflex off |
+| I23 | Software | No blow: a rival running past 1 m away at 18 km/h, two jogging side by side .8 m apart, two leaning on each other, a hand raised to the face slower than 5.4 km/h, an arm swung the other way | no flinch |
+| I24 | Software | Two going up for the same header, standing and running (`header`, `header_run`) | nobody flinches; both move exactly as with the reflex off |
+| I25 | Software | A man running at him at 14 km/h, in view all the way, hands on | head turned from him, and hands started, before they meet: seeing it early does not switch protection off |
+| I26 | Software | A runner's boots by a man on the ground after a slide (first written as "his body cannot answer"; the user asked why, and it can: rewritten before running) | alarmed for at least .20 s; his free hand at least 5 cm nearer his face than with the reflex off and his chin at least 3 cm nearer his chest; the hand he leans on moves no more than 1 cm; no hand or head jumps more than 1 cm further in a tick than with it off |
+| I27 | Software | Bravery 1 and 99; a hand on a rival | identical; stays there |
+| I28 | Software | Switched off: every scene and 66 passages of play | identical to step 3 |
+| I12 | Software | Time of a crowd, pairs and 22 with a ball | no more than 10% slower |
+
+**Result (29 December 2026):** all met; numbers in the [design document](superpowers/specs/2026-12-29-neurological-foundations-design.md#step-4-results-29-december-2026). Tests: `tests/test_limbs.py`. Two set-ups were corrected, no accepted range was: from his right side the .25 s arm is in view 12 ms too briefly for a .20 s flinch, so that side uses .35 s; and I22's header first used a plan that ended before any flinch could start.
+
 ## Results (2026-12-23)
 
 "Match" is the movement matches use. "Connected" is the foot-driven body

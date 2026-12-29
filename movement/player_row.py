@@ -13,7 +13,7 @@ from .stepping import TROUBLE, PlayerIntent, _intent, _limits
 NONE=math.nan
 KNOWN=24            # how many others it can have in mind
 SECTIONS=dict(gait='141d',moving='17dQ',active='11d',pending='11d',jump='11d',dive='48d',command='148d',traits='19d',stance='7d',wants='6d',
-              side_on='1d',weight='5d',hurt='4d',swerve='12d',hands='44d',aside='12d',back='8d',wrists='42d',aware=f'{3*KNOWN}d')
+              side_on='1d',weight='5d',hurt='4d',swerve='12d',hands='44d',aside='12d',back='10d',wrists='42d',aware=f'{3*KNOWN}d')
 _pack={name:struct.Struct(form).pack for name,form in SECTIONS.items()}
 _read={name:struct.Struct(form).unpack_from for name,form in SECTIONS.items()}
 _no={name:struct.pack(form,*(NONE,)*int(form[:-1])) for name,form in SECTIONS.items() if form[-1]!='Q'}
@@ -150,7 +150,7 @@ def _made(player):
         none['swerve'] if p.swerve is None else pack['swerve'](*_intent(p.swerve[0]),p.swerve[1]),
         none['hands'] if p.hands==(None,None) else pack['hands'](*(v for hand in p.hands for v in _hand_row(hand))),
         pack['aside'](*(v for aside,clear in zip(p.aside,(_spot,_spot,(0.,0.,0.),(0.,0.,0.))) for v in aside or clear)),
-        pack['back'](*(p.bent or (0.,0.)),p.squared,*(p.gaze or (NONE,)*4),NONE if p.alarmed is None else p.alarmed),pack['wrists'](*(v for wrist in p.wrists for v in _wrist_row(wrist))),_known_row(p.aware)))
+        pack['back'](*(p.bent or (0.,0.)),p.squared,*(p.gaze or (NONE,)*4),NONE if p.alarmed is None else p.alarmed,*(p.swung or _spot[:2])),pack['wrists'](*(v for wrist in p.wrists for v in _wrist_row(wrist))),_known_row(p.aware)))
 
 
 def player_row(player):
@@ -181,9 +181,9 @@ def _changes(style,row,out):
     def read(part): return _read[part](out,_at[part].start)
     if style and new('gait'): fields['gait']=_gait(out,style)
     if out[_met]!=row[_met]:
-        (fields['side_on'],),weight,hurt=map(read,('side_on','weight','hurt')); hands,aside,(bx,by,fields['squared'],*gaze,alarmed),wrists,aware=map(read,('hands','aside','back','wrists','aware'))
+        (fields['side_on'],),weight,hurt=map(read,('side_on','weight','hurt')); hands,aside,(bx,by,fields['squared'],*gaze,alarmed,last,way),wrists,aware=map(read,('hands','aside','back','wrists','aware'))
         fields.update(weight=None if weight[3]!=weight[3] else (weight[:3],*weight[3:]),hands=(_hand(hands[:22]),_hand(hands[22:])),aside=tuple(None if v[0]!=v[0] or not any(v) else v for v in (aside[n:n+3] for n in (0,3,6,9))),
-                      bent=(bx,by) if bx or by else None,gaze=None if gaze[0]!=gaze[0] else tuple(gaze),alarmed=None if alarmed!=alarmed else alarmed,wrists=(_wrist(wrists[:21]),_wrist(wrists[21:])),
+                      bent=(bx,by) if bx or by else None,gaze=None if gaze[0]!=gaze[0] else tuple(gaze),alarmed=None if alarmed!=alarmed else alarmed,swung=None if last!=last else (last,way),wrists=(_wrist(wrists[:21]),_wrist(wrists[21:])),
                       aware=tuple((_keys[int(aware[n])],*aware[n+1:n+3]) for n in range(0,3*KNOWN,3) if aware[n]==aware[n]))
         if new('hurt'): part,side,*how=hurt; fields['hurt']=(('' if side!=side else 'right_' if side else 'left_')+ZONES[int(part)],*how)
         if new('swerve'): fields['swerve']=_swerve(read('swerve'))
