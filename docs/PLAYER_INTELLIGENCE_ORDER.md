@@ -578,14 +578,14 @@ Near our own goal we win it back about as often as real sides, .44 and .48. The 
 
 **Mended, two beliefs:**
 
-- far from goal he counts those men (`IN_GOOD_TIME`, `EACH_MAN` in `worth.cpp`). Near goal nothing changes;
+- far from goal he counts those men (`IN_GOOD_TIME`, `EACH_MAN` in `worth.cpp`). It fades out towards goal, where the worth by shots counts most: with five in the way and three of them in good time, 1.44 times at 60 m, 1.12 at 20 m;
 - a ball just won may go back, so for the first seconds a man's place for that counts too, by its chance (`BACK_AGAIN`, `SURE_BY` in `think.cpp`). This is the doubt left out in the part before. Without the first mend it held the ball back; with it, it stops everybody running up at once.
 
 Nobody is told to play forward, run or stay.
 
 **What came of it** (checks J1 to J8 in `TESTING_STANDARD.md`): the ball is 18 m up after 7 s. First balls go forward .37 of the time and back .16 (real .15). More men are goal side, 3.4 (before 3.1, real 5.5), and 2 s after losing it deep 2.7 men are behind the ball (before 2.0), with no change to defending itself. Shots, goals and offsides are the same within chance.
 
-**What the version left out of #95 did wrong.** It raised the worth for every man beaten, near goal and far, and by his old count. Goals doubled. This one counts who is really beaten, and leaves the worth near goal alone.
+**What the version left out of #95 did wrong.** It raised the worth for every man beaten, near goal and far, and by his old count. Goals doubled. This one counts who is really beaten, and matters less and less near goal.
 
 **What is left:**
 
