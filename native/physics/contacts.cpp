@@ -462,6 +462,9 @@ void take_pushes(Press &press)
 
 void Press::run()
 {
+    // One whose eyes this tick opens (use_neck) has been watching whoever is before it: only someone who comes into view later is news to it.
+    for (int i = 0; i < many; i++) if (Player &p = players[i]; !given(p.gaze.heading))
+        for (int k = 0; k < many; k++) if (k != i && sees(p, players[k].place())) notices(p, who[k], time-2*p.reaction);
     for (int i = 0; i < many; i++) {
         // Each as its pose weighs up now: what the pushes on it turn and tip. What turns it is not lost as its limbs come in or go out: it turns
         // faster or slower.

@@ -21,7 +21,8 @@ double sure_of(const Player &p, double who, double time)
     return 0;
 }
 
-// The push it gets ready for if it sees them about to collide (Santos et al. 2010), or is ``sure`` of the other unseen.
+// The push it gets ready for if it knows they are about to collide (Santos et al. 2010): how ``sure`` it is of the other, certain if it sees them
+// too. One it has not noticed yet (sure_of) takes it unawares.
 bool foresees(const Player &p, const Player &other, double sure, V2 &push)
 {
     const V2 gap = other.place()-p.place(); V2 travel = other.velocity()-p.velocity(); const double far = size(gap); double speed = size(travel);
@@ -33,7 +34,7 @@ bool foresees(const Player &p, const Player &other, double sure, V2 &push)
     double until = -dot(gap, travel)/square(speed); const double miss = std::abs(cross(gap, travel))/speed;
     if (until <= 0 || miss >= BODY_WIDTH) return false;
     until -= std::sqrt(square(BODY_WIDTH)-square(miss))/speed;
-    if (sees(p, other.place())) sure = 1;
+    if (sure && sees(p, other.place())) sure = 1;       // in view, but only once it has noticed them
     // It has the time a step takes to set its feet, too.
     if (!sure || until > READY+STEP_TIME*p.slowness()+.28-p.reaction) return false;
     // Along the line between them when they meet.

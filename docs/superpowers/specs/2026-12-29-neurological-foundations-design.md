@@ -213,7 +213,7 @@ One behaviour and one branch each, merged and approved before the next. Line cou
 
 | Step | What changes on screen | Code | Main risk |
 |---|---|---|---|
-| **1. Getting set takes noticing** | A man hit just as he turns, or blind side, is caught out | Shared estimate; `sure = 1` goes. `awareness.cpp`, `contacts.cpp`, one new time in the player row. About 20 lines | More falls from surprise hits. Contacts seen in good time must not change |
+| **1. Getting set takes noticing** (built, [results](#step-1-results-29-december-2026)) | A man hit just as he turns, or blind side, is caught out | No new estimate or time was needed: being in view counts only once `sure_of` says he has noticed. `awareness.cpp`, `contacts.cpp`, 4 lines | More falls from surprise hits. Contacts seen in good time must not change |
 | **2. Flinch** | Head tucks and turns from a ball at it | `use_neck`, one new time. About 30 lines | Spoiling headers |
 | **3. Hands up** | Hands reach the face if he is far enough away | Arm target may be a point in front of his own face. `arms.cpp`, target choice only. About 30 lines | **Handball:** a guarding hand could be an offence. The rules have no detector for a hand touching the ball yet, so nothing is given today; whoever adds one must allow for this |
 | **4. Arms, heads and boots** | Flinch and guard in aerial duels | Same estimate on near rivals' limbs. About 20 lines | Cost in crowds |
@@ -245,6 +245,35 @@ Fixed now, before anything is built. Each goes into the testing standard in the 
 I9's people are ordinary young women, not footballers, so it guards against nonsense and does not prove realism. The full suite has [eight known failures](../../KNOWN_TEST_FAILURES.md); no step may add one.
 
 **Stopping rule:** if step 1 changes a contact that was seen in good time, it goes no further until I understand why.
+
+### Step 1 results (29 December 2026)
+
+Base `3ef1e92` against the change; same scenarios, connected bodies on. The player stands and a runner comes at 10, 18 or 25 km/h on five lines up to 20 cm off centre, so 15 runs a row.
+
+| Check | Before | After | Result |
+|---|---|---|---|
+| I1: in view .35 / .25 / .15 / .08 s before contact, reaction .23 | Set 4 ms after he appears | Set at .237 s in 13 / 2 / 0 / 0 of 15 | Met |
+| The same, reaction .18 and .28 | 4 ms | .188 and .287 s: each man's own time | Met |
+| I2: from behind, never seen | Never set | Never set, 15 of 15 identical | Met |
+| I3: seen for longer than his reaction | | 30 of 30 identical | Met |
+| Turns round to find a runner (60 runs) | Set before his reaction time in 36 of 36 | 0 of 21 | Met |
+| Seen, lost and seen again | Set at once | Set at once: no second wait (unit test) | Met |
+| Hit before he noticed (30 runs) | | 29 identical to the engine's own `heedless` man, so nothing is added to the touch response | Met |
+| I4: sway ratio | | | **Dropped**: only the abstract could be read, so the push cannot be matched |
+| I12: 22 men spread / 10 crowding / 6 pairs, ms a tick (medians of 3) | 1.44 / .56 / .87 | 1.40 / .57 / .83 | Met: no measurable cost |
+| I13: drawings, side and front | A wide bracing step .24 s before the hit | No step; caught upright | For the user to judge |
+
+**Every other difference, and its cause.** Each half of the change was run alone.
+
+- *When play opens, whoever is in front of him is already known.* Without this, 38 of 73 two-player sandbox scenes changed, because many start with a rival within .3 s and he would have had to notice him from nothing. With it, 4 move differently (`tackle_shin`, `slide`, `headon6`, `headon_both6`): he also knows the man for his other uses of awareness from the first tick, not only for getting set. Over 25 starts up to 2.6 cm apart, falls went from 21 to 25 for the man slid at in `slide`, and from 21 to 13 in `headon_both6`, where they meet .11 s after the start. It matters only in the first fraction of a second of a scene.
+- *Getting set takes noticing.* 3 of 18 connected-body passages of the full engine play out differently (`deep_build_up` 3, `high_press` 2, `kickoff` 2). Whole matches with connected bodies off are identical.
+
+**Tests:** contacts 68, the same five known failures with the same numbers; gait, the same two as on the base commit; arms, tackles, body shape, shared clock, native, ball contact and control, jumps, feet, keeper, styles, match and the practice brain (51) all pass.
+
+**Limits**
+
+- A man he has already noticed who suddenly changes course is still braced for within 4 ms, as before. The full cure is a clock that restarts, which needs a new time in the player row.
+- Being caught out shows in the body more than in the result. When the runner appeared late, 57 of 60 fell against 55 before, and ground given was within 10%. Even a man set in good time is knocked as far (2.01 m) as one hit from behind (1.99 m). That is the body's own bracing strength, which this step may not touch.
 
 ## 7. Keeping clear of other work
 

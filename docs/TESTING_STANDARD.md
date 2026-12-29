@@ -1157,6 +1157,10 @@ No check on distance: Mallo 2012 found fewest errors at 11 to 15 m, Hossner 2019
 
 [K-a] 10.1007/s10479-022-04733-0. [K-b] 10.1055/a-0958-8608. [K-c] 10.1080/02640410903518184. [K-d] 10.3389/fspor.2020.595703. [K-e] 10.1080/02640414.2012.711485; 10.1080/02640414.2019.1570898; 10.1007/s12662-024-00947-5.
 
+### Getting set for a hit (instincts, step 1)
+
+Software behaviour, no rating. A player gets set for a collision no sooner than his own `reaction` after the rival first comes into view, and not at all if the touch comes first; a rival noticed before, even if lost from view for a moment, costs no second wait. Test: `test_getting_set_for_a_hit_takes_noticing_first`. Scenarios, expected values and [results](superpowers/specs/2026-12-29-neurological-foundations-design.md#step-1-results-29-december-2026). The sway benchmark (Santos 2010) was dropped: only its abstract could be read.
+
 ## Results (2026-12-23)
 
 "Match" is the movement matches use. "Connected" is the foot-driven body
