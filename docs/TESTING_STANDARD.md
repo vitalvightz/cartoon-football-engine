@@ -1411,6 +1411,57 @@ Read the way the real numbers are read, he now plays .20 first time, .16 before 
 
 **Tried and dropped:** one more look just before he commits (on the same 128 matches 1.9 times with it, 2.3 without: chance); counting a man right in front of him as in the way of a pass (no change); picturing the ball under control 1.1 s later, when half of real men have played it, not .45 (then men left alone play it first time as often as men who are marked); thinking a whole second choice through for that later moment (112% cost, no better).
 
+### A body in the ball's way (practice pitch, 8.1, 8.2)
+
+Asked by the user on 29 December 2026: why is he too sure of a pass with a man on him? **Written before the run that counts** (seeds 3950001+; tried out on others). A first count, 3930001 to 3930128, showed a hole: he now chipped a third more balls, and 11% of them hit the man in front, 4% before, for he took a high ball to clear anybody. The same question now holds for high balls over their first 4 m, and those matches became trials. No rating under test; every outfielder 75. "Before" is `72413b2`.
+
+**What real passes do.** So far they were read from positions alone, and that leaves out every pass stopped within 6 m. The event data of the same seven matches has them all: 2,432 low passes from open play that could be found in the positions (some 3,000 of 5,226 passes could be, high ones too; the clocks differ by up to 2 s and were lined up by where the ball was). By how near the nearest opponent was at the kick:
+
+| | under 1.5 m | 1.5 to 3 | 3 to 5 | 5 to 8 | over 8 |
+|---|---|---|---|---|---|
+| Really came off (163, 585, 571, 491, 622) | .70 | .86 | .90 | .96 | .99 |
+| Those he would think of (104, 415, 415, 389, 506): came off | .64 | .85 | .90 | .96 | .99 |
+| He expected, before | .80 | .88 | .90 | .95 | .96 |
+
+So real passes fail under pressure too, and he knew it, but for the nearest men. With somebody within .8 m of the ball's way and 2 m of the ball, .42 of 31 came off and he expected .76; on our own pitch .45 of 87 and .91.
+
+**The wrong belief:** he only reckoned with men who could *get to* a ball, and with each of those for .30 at most, for it has to be read. A man who already stands where it is going has nothing to read: it hits him. **Mended:** he also asks whether somebody will be standing within .3 m of its way when it comes by, as far as he can tell. That is sure for a man at arm's length and hardly anything for one far off. It uses the doubt he already has about where men are. The pitch itself is as it was.
+
+| id | Kind | What | Beside it | Asked |
+|---|---|---|---|---|
+| V1 | benchmark | The same real passes: what he expects less what came of them, by the five distances. Seen before this was written | .16, .03, .00, -.01, -.03 | told |
+| V2 | software | 128 of our own matches: ground passes lost within .3 s of the kick with a man within 2 m, a match | before, same seeds | fewer, by more than two standard errors |
+| V2b | software | High passes that hit one of theirs within .35 s of the kick, share of them | before .04; first count .11 | no higher than before, by more than chance (two standard errors) |
+| V3 | benchmark | The same: how much too sure he is of a ground pass with a man within 1.5 m | before, same seeds; first count .30 to .26, too little to prove | less, by more than two standard errors. What is left is told |
+| V4 | benchmark | The mate the real passer chose is his first pick; in his first three (C3) | before | no more than .02 lower |
+| V5 | benchmark | Playing it first time (S3): with a man within 3 m beside nobody within 5 m | before; real about 5 times as often | told; 2 was asked |
+| V6 | software | Goals; offsides; km; won back in the other half; a ball run with instead of passed | before, same seeds | none worse than chance allows (two standard errors); km no more than 3% over |
+| V7 | software | All practice tests; the cost | | pass; 110% of the tenth version or less |
+
+**Results, 29 December 2026** (3950001 to 3950128, both versions on the same seeds):
+
+| id | Before | Now | Verdict |
+|---|---|---|---|
+| V1 | .16, .03, .00, -.01, -.03 | .07, -.02, -.01, -.02, -.03 | told |
+| V2 | .54 a match | .22; change -.32, standard error .08 | passes |
+| V2b | .058 of 417 | .065 of 540; standard error of the change .016 | passes |
+| V3 | .273 | .232; standard error of the change .034 | **fails**: the right way, too small to prove. In the first count .295 to .255 |
+| V4 | .383; .752 | .381; .729 | **fails** by a little on his first three (.023, asked .020). These real passes are the ones read from positions, so none that a man in front stopped is among them |
+| V5 | 2.4 times (95% of chance: 1.9 to 3.0); .152 with a man within 3 m | 1.6 times (1.2 to 2.1); .119 | told: **worse**. He now sees what can go wrong with a pass past the man on him, and nothing yet makes bringing it down there look as risky as it is |
+| V6 goals; offsides; km | 7.2; 1.8; 16.7 | 8.8 (standard error 1.3); 2.1 (.8); 16.6 (.2) | passes |
+| V6 won back; run with it | .27; 9.1 m and 2.3 s a time, tackled .036 of them | .24 (.04); 9.4 m and 2.5 s, .048 (.16 a match on .19) | passes, within chance |
+| V7 | | all 54 tests pass; 97.6% | passes |
+
+Told as well: of all ground passes .82 come off, .78 before (real .91). High balls are .17 of his passes, .12 before; with a man within 1.5 m .21, before .12, over 8 m .12 and .10. Real passes: .42 and .14. So he goes the real way there, not far enough.
+
+**What is left of it (V3).** Of his own passes with a man within 1.5 m, .05 now go to that man, .16 are lost near the mate, and .05 run out. With the nearest man 3 to 5 m off .13 are lost near the mate as well, with nobody within 5 m .05. So the rest is not about the man on him: it is who gets to a pass at its other end. That is the next thing to look at.
+
+`SeesABodyInTheWay` guards it; the version before fails it (it expected 1.00 of a pass straight at a man).
+
+**Cost:** asked of everybody it came to 111.4%. Further than 10 m off nobody can say where a man will be well enough for it to matter, so there he doesn't ask.
+
+**Watched:** eight passes with a man within 1.5 m. They go away from him, or over him. One hit a mate who stood in front: he doesn't see his own men in the way yet.
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.
