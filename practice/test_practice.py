@@ -181,6 +181,17 @@ class LooksAfterTheirMen(unittest.TestCase):
         400 runs: the average of 12 swings by .38 m from set to set, of 96 by .13; over 1,600 it is 3.97."""
         near=lab.many([(_free_attacker,seed) for seed in range(400)]); one,two=(statistics.mean(q[k] for q in near) for k in (0,1)); self.assertLess(one,4.2); self.assertGreater(two-one,1.5)
 
+def _high_ball(seed,past):      # kicked 35 m to a man with nobody near him, past m over him. How high he meets it, m, and whether he has it at once
+    from practice import replay
+    ours=[(5,34),(20,8),(20,26),(20,42),(20,60),(30,18),(30,34),(30,50),(40,10),(65,34),(40,60)]; theirs=[(100,34),*[(100,5+6*k) for k in range(10)]]
+    r=lab.Run(lab.side(level=75),lab.side(level=75),seed,lab.start([*ours,*theirs],(30.4,34),6)); r._lib(); still=(C.c_double*44)(); replay.lib().pitch_strike(r.w,6,9,65.+past,34.,True,C.addressof(still))
+    F,_,E,_=r.go(4).told()[:4]; e=next((e for e in E if e.t>.05 and e.what in (lab.EVENTS.index('got'),lab.EVENTS.index('blocked'))),None); return e and (F[math.ceil(e.t*10-1e-6)-1].bz,e.what==lab.EVENTS.index('got'))
+class MeetsAHighBall(unittest.TestCase):
+    def test_a_ball_at_his_head_comes_off_it(self):
+        """Universal, so only which way: he used to pluck a ball at head height out of the air like one on the ground, 17 of 17. A head can't take it down, his chest and thigh often can (docs/TESTING_STANDARD.md, N2)."""
+        met=[m for m in lab.many([(_high_ball,s,past) for s in range(6) for past in range(5)]) if m]; head=[has for z,has in met if z>1.9]; lower=[has for z,has in met if z<1.4]
+        self.assertGreater(len(head),4); self.assertLess(sum(head)/len(head),.5); self.assertGreater(sum(lower)/len(lower),.7)
+
 def _offsides(seed): return sum(e.what==lab.EVENTS.index('offside') for e in lab.play(lab.side(level=75),lab.side(level=75),120,seed)[2])
 
 class KnowsWhoIsOnside(unittest.TestCase):

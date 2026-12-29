@@ -46,6 +46,8 @@ struct World : State {
     void kick(int i);
     void touches(const Ball& before);
     void get(int i, const Ball& before);
+    double off_the_body(int i, const Ball& before);
+    void comes_off(int i, bool keeper);
     void dribble(int i);
     bool dive(const Ball& before, int end);
     void rules(const Ball& before);
