@@ -590,9 +590,35 @@ Nobody is told to play forward, run or stay.
 **What is left:**
 
 - The back four still go up 3.6 m in the first 3 s (before 4.2, real 1.4).
-- In the middle third he now goes forward too soon: his balls go 5.8 m up (real 1.7) and he keeps it 1.0 s (real 1.7). Patience with it is 2.3 and 2.5, looked into next (approved by the user on 29 December).
+- In the middle third he now goes forward too soon: his balls go 5.8 m up (real 1.7) and he keeps it 1.0 s (real 1.7). Looked into the same day: next part.
 - Running 15.6 km (before 14.6, real 13.4). Not eagerness: put among real men, ours run no more than before. The ball goes up and down more.
 - Goal side (D2 to D4) and F3 stay open. Both moved the right way.
+
+## Why he goes forward too soon in midfield (step 5: 2.3, 2.5)
+
+Asked by the user on 29 December 2026. **No one wrong belief found, so his choosing is unchanged. One fault found on the way and mended: how he goes to meet a pass.**
+
+**What we saw.** The same 942 real moments, a man 40 to 65 m up getting the ball in settled play:
+
+| | Real | Ours |
+|---|---|---|
+| Plays it after, s | 1.2 | .6 |
+| First ball over 5 m up; over 5 m back | .43; .30 | .66; .12 |
+| Still theirs after 6 s | .73 | .53 |
+
+**What it is not:**
+
+- *Thinking too much of going forward.* What came of 1,118 real balls from there: 15 to 30 m up brought more than twice as much as sideways. He puts those same balls about level, so if anything he thinks too little of it.
+- *Misjudging chances in real football.* In real passers' shoes he says .91 along the ground and .57 in the air; .94 and .53 came off.
+- *His eyes.* Seeing everything, he goes forward as often (.69; as he sees, .66).
+- *Mates setting off late.* They set off about as fast as real ones. Counting it changed his choices only a little (.62).
+
+**What is left, and depends on other pieces:**
+
+- *Balls in the air come off too seldom on our pitch:* .28 forward, real .54. With an opponent nearer as it drops, real mates still end up with it .39 of the time, ours .05: on our pitch the nearest man simply has it. Heading and second balls are 9.2 and step 7. A simple header rule did not mend it when tried in step 3, so this is only partly understood.
+- *Nobody makes him pay for hurrying.* A side that loses it high up wins it back within 5 s .20 of the time, real .45 (2.7), and too few men are goal side. That is unfinished work of the team, and may be why hurrying pays here. **A guess, not shown.**
+
+**Found on the way: how he meets a pass (7.1, 8.5).** Suspected since step 2. In 3,181 real passes and ours, measured the same way: when a mate has less than .4 s to spare, real ones come off .83 of the time, ours .62. He ran to the first spot he could just reach, so any delay made him miss and the ball rolled past. Real men leave themselves about .35 s. Now he runs to where he is surest to have it, in good time and before any of them, by his own picture and doubt (`chase` in `think.cpp`, no new number). Close passes come off .68; passes in all as often as before (K1 to K5 in `TESTING_STANDARD.md`).
 
 ## Knowing the rules
 

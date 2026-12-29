@@ -1061,6 +1061,32 @@ Every outfielder 75, 4-3-3 both, before and now on the same seeds. "Chance" is t
 
 **Told, not asked.** Put in the place of real men on the ball (1,122 spells), the balls ours play from their own third now go 3.4 m forward (before .3, real 3.0). In the middle third they go 5.8 m (before .3, real 1.7) and he keeps it 1.0 s (real 1.7): there he now goes forward too soon.
 
+### Going to meet a pass (practice pitch, found while looking into patience in midfield: 7.1, 8.5)
+
+Written on 29 December 2026, after trying two versions on other seeds (2700001+, 2710001+, 2720001+) and before the run that counts (seeds 2800001+). One thing changed: which spot he runs to when nobody has the ball. He ran to the first spot he could *just* reach, so any small delay made him miss and the ball rolled 1 to 2 m past him. Now he runs to where he is surest to have it: there in good time, and before any of them. He judges both from his own picture, with the doubt he already had. No new number.
+
+"To spare" is worked out the same way for 3,181 real passes along the ground and ours: from the ball's speed and direction just after the kick, how long before the ball the best placed mate could be somewhere on its line. Every outfielder 75, 4-3-3 both, before and now on the same seeds. "Chance" is two standard errors of the difference.
+
+| id | Kind | What | Real | Asked |
+|---|---|---|---|---|
+| K1 | benchmark | Passes along the ground to a mate with less than .4 s to spare: come off | .83 | at least .05 more than before. The rest of the way to real is not expected from this alone |
+| K2 | benchmark | How long after he could first have been on its line he takes the ball, median, s | .35 | .15 to .50 |
+| K3 | benchmark | All passes along the ground: come off | .91 | no fewer than before |
+| K4 | software | Whole matches: shots; offsides; men goal side; km | ; 1.7; 5.5; 13.4 | shots, offsides and goal side no worse than chance allows; km no more than 3% over before |
+| K5 | software | All practice tests; the cost | | pass; 110% of the tenth version or less |
+
+**Results, 29 December 2026** (before and now on the same matches: K1 and K3 on 2800001 to 2800160, K2 on 2800001 to 2800060, K4 on 2800201 to 2800328).
+
+| id | Real | Before | Now | |
+|---|---|---|---|---|
+| K1 with less than .4 s to spare, come off | .83 | .623 (586) | **.677** (603) | passes, just: +.054, chance .055. With the matches used for trying out: .584 to .655, chance .045 |
+| K2 takes it after he first could, median, s | .35 | .07 | **.25** | passes |
+| K3 all passes along the ground come off | .91 | .831 (2,808) | .834 (2,708) | passes: no fewer, but no more either (chance .020) |
+| K4 shots; offsides; men goal side; km | ; 1.7; 5.5; 13.4 | 43.9; 2.5; 3.48; 15.7 | 48.5; 2.2; 3.47; 16.1 | passes; km 2.5% more |
+| K5 practice tests; cost | | pass; 107.9% | all 51 pass; 103.5% | passes. That count leaves out the legs, where the new sums are: the whole pitch takes the same time as before (1.62 to 1.65 s for a minute of play, both) |
+
+Played from the same 194 real midfield moments with the same first pass, 10 passes that nobody of ours got now come off and 3 that came off don't. **It mends what can be seen, a man letting an easy ball roll past him. It is not why most passes fail, and it does not make him more patient.**
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.
