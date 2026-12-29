@@ -62,6 +62,8 @@ static Point keeps_goal(float bx, float by, bool ours) {
 }
 
 // Where he thinks everyone is this instant, and how sure he is. Of a mate he also knows where he belongs, if he knows the system, and leans on that the more the less he has seen of him.
+// How much of that he uses is his teamwork: a man who plays for himself has seen the same, but doesn't think of what his mates' jobs are. From 75 up he uses all there is to know. Of real men out of sight for 3 s,
+// their jobs tell where they are 1.6 s on up to 1.4 m better than the way they were going; of a man in plain sight, nothing (docs/TESTING_STANDARD.md, "What teamwork does").
 static void place_everyone(const Mind& m, const Self& s, const TeamPlan& team, float now, Now& n) {
     const Shape& shape = m.side_on_ball > 0 ? team.with : team.without;
     for (int i = 0; i < ALL; i++) {
@@ -69,7 +71,7 @@ static void place_everyone(const Mind& m, const Self& s, const TeamPlan& team, f
         const Seen& w = m.sees.who[i]; float age = std::max(0.f, now-w.at), on = carries(age), fade = 1-on/KEEPS;
         n.x[i] = clamp(w.x+w.vx*on, 0, LONG); n.y[i] = clamp(w.y+w.vy*on, 0, WIDE); n.vx[i] = w.vx*fade; n.vy[i] = w.vy*fade; n.doubt[i] = doubt_after(w, age, wanders(far(w.x, w.y, m.sees.ball_x, m.sees.ball_y)));
         if (i && i < SIDE && s.me && m.started) {
-            float leans = s.knows*n.doubt[i]/(n.doubt[i]+IN_PLACE*IN_PLACE), ox = shape.dx[i]-shape.dx[s.me], oy = shape.dy[i]-shape.dy[s.me];
+            float leans = s.knows*std::min(1.f, .25f+s.rated.teamwork)*n.doubt[i]/(n.doubt[i]+IN_PLACE*IN_PLACE), ox = shape.dx[i]-shape.dx[s.me], oy = shape.dy[i]-shape.dy[s.me];
             n.x[i] += leans*(clamp(m.place_x+ox, 0, LONG)-n.x[i]); n.y[i] += leans*(clamp(m.place_y+oy, 0, WIDE)-n.y[i]); n.doubt[i] *= 1-leans;
         }
     }

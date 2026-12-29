@@ -191,7 +191,7 @@ Each has one job here, so nothing is counted twice. Layer 10 has the final list.
 | | Its one job in this layer |
 |---|---|
 | Positioning (without) and off the ball (with) | How well he judges which place is useful |
-| Teamwork | How much leaving his place costs him |
+| Teamwork | How much leaving his place costs him, and how much he thinks of his mates' jobs when he can't see them |
 | Knowing the system | How exactly he remembers his place, and reads team-mates |
 | Work rate | How much a run costs him |
 | Vision and looking around (layer 6) | How many team-mates and opponents he is going on |

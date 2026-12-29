@@ -756,6 +756,39 @@ The D12/D13 recheck used `practice.experiments tackles` (all 160 original seeded
 
 One of ours among 21 real men (`practice.replay FOLDER alone`) runs 12.7, 12.4 and 10.5 km/h as the nearest man, the second and one far away (real 11.4, 10.8, 9.9; step 3: 12.5, 11.7, 9.9). That is up to 15% too fast.
 
+### What teamwork does (practice pitch, step 4)
+
+Written on 29 December 2026 after a trial of eight matches to see that the script runs, before the real ones. Piece 10.1 with 3.1. User, 29 December: teamwork must act through how a player understands, expects and fits in with his mates, not as a boost.
+
+**Source.** Knowing what a mate is likely to do, and not needing to be told, is what training together builds (Blaser & Seiler 2019, 10.3389/fpsyg.2019.00077, 46 under-18 and under-21 players in pairs, abstract read; Malone & Lorimer 2020, 10.1080/21520704.2020.1760982, a practice paper). One man presses and the others cover the zone behind him in play that wins the ball (Fernandes and others 2021, 10.3389/fpsyg.2021.798201, 32 World Cup matches, abstract read). **None gives a size for a rating**, so every row is provisional and asks only which way round. Scale: "keeping to the plan, cover given": 1 ignores it, 50 follows it in settled play, 99 adjusts for teammates.
+
+**Setup.** One side's ten at teamwork 40, 75 or 95, all else 75; the other side 75 at everything; 4-3-3 both; 64 seeds, the same for each level, sides swapped every other one; 120 s each. "Clear" is a difference beyond twice its standard error.
+
+| id | Kind | What | Expected, 95 beside 40 |
+|---|---|---|---|
+| T1 | universal | No boost: the rating is read only where he thinks, never by the pitch, legs, passes or tackles | true in the code |
+| T2 | benchmark | **Keeps to the plan:** m from his place beside the others | smaller |
+| T3 | benchmark | **Covers:** a centre-back caught 22 m up; how much more the men beside him close the gap (`experiments covering`) | at least as much |
+| T4 | benchmark | **Fits in:** two of ours side by side by the ball; men running at a loose ball | no more often |
+| T5 | benchmark | **Understands:** how far out he is about where a mate is, when he hasn't seen him for 1.5 s | smaller |
+| T6 | benchmark | **No gift:** shots for and against, and running | shots within what such matches differ by chance; running no more than 10% up |
+| T7 | software | Everybody at 75: nothing changes; cost no more than 110% of the tenth version | same |
+
+**Results, 29 December 2026.** Before: the rating did one thing, the price of leaving his place. Now it also sets how much he uses what he knows of his mates' jobs, for mates he hasn't seen for a while; from 75 up, all of it.
+
+| id | Before: 40, 75, 95 | Now: 40, 75, 95 | Verdict |
+|---|---|---|---|
+| T1 no boost | read once, where he thinks | twice, where he thinks | passes |
+| T2 m from his place, their ball | 5.62, 5.44, 5.33 (-.29 ± .27) | 5.81, 5.44, 5.33 (-.49 ± .25) | passes, small. With our ball no clear difference |
+| T3 gap closed more after 3.9 s, ball 62 and 46 m out | .75, .79, .69; 4.42, 4.31, 3.64 (each ± .4 to 1.1) | 40: .40; 4.36 | **no clear difference**: he covers from what he sees, whatever the rating |
+| T4 two side by side by the ball; men running at a loose ball | .15, .15, .14 | .13, .15, .14 (± .03); .69 at 40, .75 at 95 (± .07) | no more often, as expected, and **no less often either** |
+| T5 out by, m, about a mate not seen for over 3 s | 2.95 at every rating | rated 1: 3.85; 40: 3.27; **75 and up: 2.95** (40 against 75: .32 ± .06) | **passes** |
+| T6 shots for, against; km | 42, 49; 13.8 at 40. 46, 49; 15.7 at 95 | 44, 46; 13.7 at 40. 95 as before | shots pass; **running fails: 15% more at 95 than at 40** |
+| T7 75 at everything | | bit for bit as before (so is 95), same computing time | passes |
+
+T5 was first measured by changing a whole side: that can't show it, because his mates then move differently too (.01 ± .14). So it was measured on the same man, moment and glimpse, 5,203 mates out of sight over 60 matches. **Checked against real men:** of one not seen for 3 s, the way to his place tells where he is 1.6 s later up to 1.4 m better than carrying on as he was; of one in plain sight, nothing. So the belief is right and only its use is rated.
+T6: the running comes from the price of his place, not from the new part. Not tuned: running is looked at with step 5 and tiredness (step 8).
+
 ### Offering a short pass (practice pitch, step 4)
 
 Written on 28 December 2026, after building on every second spell and before looking at the others. Piece 3.5, with the beliefs of 8.1 to 8.3 that turned out to be behind it. Seven Bundesliga matches (Bassek 2025); men's professionals beside ours at 75. "Free to pass to": 4 to 20 m off, an open way along the ground, nobody within 2.5 m of him (`real.offers`; the shape of an open way is an estimate, the same for both).
