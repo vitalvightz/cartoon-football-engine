@@ -39,9 +39,12 @@ STRENGTH=BALANCE=.75    # the norm's share of the strength and balance scales
 # The furthest lean young adults recover from in one step; more steps add
 # about a degree (Cyr & Smeesters 2009). Balance scales what a player manages.
 RECOVERY_LEAN=dict(front=math.radians(30.9),side=math.radians(22.),back=math.radians(16.4))
-# (Estimate; footballers do better than untrained adults. Reactions and agility
+# At a rating of 1, UNTRAINED and 99, of that lean. The weakest recover older
+# men's share of it (.73, Wojcik et al. 1999). The best are an estimate, nearly
+# four of the 9% by which untrained young men differ. (Reactions and agility
 # account for the rest of the spread: native/movement/player.hpp: latency, slowness.)
-BALANCE_RANGE=(.875,1.275)
+BALANCE_RANGE=(.73,1.,1.35)
+UNTRAINED=30/99        # untrained young adults, on the 0-1 scale
 # Holding a body on the leg it lands on takes strength as well as balance
 # (weaker legs limit the lean older adults recover from; the split is an
 # estimate).
