@@ -973,6 +973,8 @@ Sources: the seven Bundesliga matches for G3 and G4. For G2 only match statistic
 | G5 | software | Attacking as good as it was: ball 3 s after winning it deep; shots; offsides; running | | not less far up; shots not down by more than chance; offsides within 1.7 to 5; running not up 5% |
 | G6 | software | All practice tests; the cost | | pass; 110% of the tenth version or less |
 
+**Correction to Q4, 29 December 2026.** Offsides were counted again after `test_seldom_offside` (48 matches, at most 7 flags) gave 7 on one machine and 8 and 15 on two others with the same code: another processor rounds differently, so it plays other matches. Over 384 matches of 2 minutes each (seeds 1050001+, 1060001+, 1070001+): **3.8 a side in 90 minutes before the mend of `World::dribble`, 3.2 with it**. So #96's 3.3 was a little lucky, the mend adds none, and Q4's 3.4 lies right on the average: 7 flags is what 48 matches give on average, and the test passes or fails by chance.
+
 **Results, 29 December 2026.** Before is `ddcaa06`. Same seeds for both.
 
 | id | Real | Before | Now | |
