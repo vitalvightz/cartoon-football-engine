@@ -58,14 +58,14 @@ def firmness(player,time,bone,point):
     return library().physics_firmness(player_row(player),c_double(time),bone,(c_double*3)(*point))
 
 
-def press_players(players, time, dt, before, limits, ball=None):
+def press_players(players, time, dt, before, limits, ball=None, flies=(0.,0.,0.)):
     """Bodies touching at ``time`` push each other apart for ``dt``, equally
     and oppositely; how far each one gives way follows from its mass, its
     push on the turf and its balance. ``before`` is where they were a tick
-    ago, ``ball`` where the ball is (native/physics/contacts.cpp)."""
+    ago, ``ball`` where the ball is and ``flies`` how fast it goes (native/physics/contacts.cpp)."""
     many=len(players); numbers=c_double*many; order={key:n for n,key in enumerate(sorted(players,key=str))}
     own=(ctypes.c_char_p*many)(*(limit_row(limits,player.capacity) for player in players.values()))
-    at=(c_double*3)(*((*ball,BALL_RADIUS)[:3] if ball is not None else (math.nan,)*3))
+    at=(c_double*6)(*((*ball,BALL_RADIUS)[:3] if ball is not None else (math.nan,)*3),*flies)
     return together(lambda many,rows,were,who,out: library().physics_press(
         many,rows,were,who,out,own,numbers(*map(order.get,players)),numbers(*(heedless.get(key,0) for key in players)),c_double(time),c_double(dt),at,(c_double*4)(*SKIN_GRIP,*CLOTH_GRIP)),players,before)
 

@@ -67,6 +67,7 @@ class PhysicalPlayer:
     wrists: tuple = (Wrist(),)*2    # left and right
     # Where its head is turned: (heading, down) radians, and how fast each changes.
     gaze: tuple | None = None
+    alarmed: float | None = None    # since when it has seen a ball on its way to its head
     squared: float = 0.     # how far (0-1) a push on its trunk has untwisted its back
     bent: tuple | None = None   # (x, y) m its chest is driven back by a body pressed into it
     aside: tuple = (None,)*4        # (forward, left, up) m another body has pushed each hand and lying foot out of its way

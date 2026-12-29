@@ -20,7 +20,7 @@ ZONES=('neck','head','torso','chest','foot','shin','thigh','arm','hand','body')
 NAMES=[prefix+zone for zone in ZONES for prefix in ('','left_','right_')]
 NAMED={name:float(n) for n,name in enumerate(NAMES)}
 ACTIONS=tuple(CONTACT_ACTION_ZONES)
-# For scenes that need it: 1 for each key that gets ready for no hit, 2 for one that gets out of nobody's way, 3 for both.
+# For scenes that need it: 1 for each key that gets ready for no hit, 2 for one that gets out of nobody's way, 4 for one that flinches from no ball, or their sum.
 heedless={}
 _double=ctypes.c_double
 _pointer=ctypes.POINTER(_double)

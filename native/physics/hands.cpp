@@ -4,8 +4,16 @@
 // How far to the left of its heading its head is turned, as far as its neck and ribs let it.
 double look_round(const Player &p) { return given(p.gaze.heading) ? std::clamp(wrapped(p.gaze.heading-p.at.facing), -LOOK_MOST, LOOK_MOST) : 0; }
 
-// Its head turned further to what it looks at: the ball, or, with that behind it or itself going down, the way it is turning.
-void use_neck(Player &p, double dt, V3 ball)
+// How long until a ball it can see gets to its head, going on as it goes (NaN: not at all).
+static double comes_at_head(const Player &p, V3 ball, V3 flies)
+{
+    const V3 off = ball-raised(p.place(), .94*p.height+p.lowered()); const V2 travel = flat(flies)-p.velocity(); const double until = -dot(flat(off), travel)/dot(travel, travel);
+    return until > 0 && size(raised(flat(off)+until*travel, off.z+until*(flies.z-GRAVITY*until/2))) < FLINCH_NEAR && sees(p, flat(ball)) ? until : NONE;
+}
+
+// Its head turned further to what it looks at: the ball, or, with that behind it or itself going down, the way it is turning. From a ball about to
+// hit its head it turns away, chin down, unless it means to play it or goes up for it. Nothing about the player changes that.
+void use_neck(Player &p, double time, double dt, V3 ball, V3 flies, bool heedless)
 {
     const double h = p.height; double turn = given(p.gait.aim) ? wrapped(p.gait.aim-p.at.facing) : 0, down = 0;
     if (!given(p.gaze.heading)) { p.gaze = {p.at.facing, 0}; p.gaze_rate = {0, 0}; }
@@ -14,8 +22,13 @@ void use_neck(Player &p, double dt, V3 ball)
         const bool can = std::abs(round) < LOOK_ROUND;
         if (far > .1 && can) turn = std::copysign(std::max(0., std::abs(round)-EYES), round);
         const double drop = std::atan2(.94*h-ball.z, std::max(far, .1));
-        if (can) down = std::clamp(std::copysign(std::max(0., std::abs(drop)-EYES), drop), NECK_LOOKS[0], NECK_LOOKS[1]);
-    }
+        const bool plays = p.command.given() && time < p.command.end_at;
+        const double until = heedless || plays || p.jump.given() ? NONE : comes_at_head(p, ball, flies);
+        if (!given(until)) p.alarmed = NONE; else if (!given(p.alarmed)) p.alarmed = time-dt;      // (it came through this tick)
+        if (until < FLINCH_SOON && time-p.alarmed >= FLINCH_LATENCY) {
+            const double from = look_round(p)-round; turn = round+std::copysign(std::max(FLINCH_AWAY, std::abs(from)), from); down = NECK_LOOKS[1];
+        } else if (can) down = std::clamp(std::copysign(std::max(0., std::abs(drop)-EYES), drop), NECK_LOOKS[0], NECK_LOOKS[1]);
+    } else p.alarmed = NONE;
     // From side to side it goes round by the front, and it stays where it looks as the body turns under it. Far off, it heads for a point as far
     // ahead as gives it its top speed.
     const double far = 2*LOOK_FASTEST/LOOK_RATE, now = look_round(p); turn = std::clamp(std::clamp(turn, -LOOK_MOST, LOOK_MOST), now-far, now+far);

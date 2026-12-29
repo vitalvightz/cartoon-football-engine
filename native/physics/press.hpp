@@ -57,12 +57,12 @@ struct Group { int many = 0, at[BONES]; void add(int bone) { at[many++] = bone; 
 struct Parts { bool made = false; Group firm, limbs, legs, upper; };
 
 struct Press {
-    int many; Player *players; const Player *before; const Limits *limits; const double *who, *rank, *heedless; double time, dt; V3 ball; const double *grips;
+    int many; Player *players; const Player *before; const Limits *limits; const double *who, *rank, *heedless; double time, dt; V3 ball, flies; const double *grips;      // flies: how fast the ball goes
     std::vector<Body> now, was, posed; std::vector<Parts> parts;
     std::vector<std::vector<Push>> pushes; std::vector<std::vector<Caught>> caught; std::vector<std::vector<int>> near; std::vector<int> met;
     std::vector<V2> awaited, ready, bent; std::vector<double> turned; std::vector<bool> awaits, sets, turns, bears; std::vector<std::array<int, 2>> noticed; std::vector<bool> known; std::vector<Pair> held;
 
-    Press(int many, Player *players, const Player *before, const Limits *limits, const double *who, const double *rank, const double *heedless, double time, double dt, V3 ball, const double *grips);
+    Press(int many, Player *players, const Player *before, const Limits *limits, const double *who, const double *rank, const double *heedless, double time, double dt, V3 ball, V3 flies, const double *grips);
     void run();
     const Body &body(int i) const { return now[i]; }    // as the press found it, straight: what bends out of the way is part of how deep two are pressed
     const Body &earlier(int i);                         // and a tick before
@@ -88,5 +88,5 @@ void keep_apart(Press &press, std::vector<Speeds> &speeds, std::vector<Given> &p
 
 // Necks, eyes and wrists (hands.cpp).
 double look_round(const Player &p);
-void use_neck(Player &p, double dt, V3 ball);
+void use_neck(Player &p, double time, double dt, V3 ball, V3 flies, bool heedless);
 void use_wrists(Player &p, const Solid &s, double time, double dt, bool on_ball);

@@ -1,6 +1,6 @@
 # Instincts and protective responses: findings and plan
 
-Written 29 December 2026 on `Mainn` at `b7b2e75`. **Research, audit and design only: nothing is built, and nothing will be until the user approves.** Status lives in the [master roadmap](../../MASTER_ROADMAP.md).
+Written 29 December 2026 on `Mainn` at `b7b2e75`. The measurements in sections 1 to 3 are from before anything was built; each step is built only once the user approves it. Status lives in the [master roadmap](../../MASTER_ROADMAP.md).
 
 ## In short
 
@@ -14,7 +14,7 @@ Written 29 December 2026 on `Mainn` at `b7b2e75`. **Research, audit and design o
 
 ## 1. What the research says
 
-Every study here was read as an **abstract only**, except where the repository already records more. Under the [testing standard](../../TESTING_STANDARD.md), a number must be checked in the full paper before it becomes a fixed benchmark. Numbered references are at the end.
+Every study here was read as an **abstract only**, except [20], [36] and [37], read in full on 29 December 2026, and where the repository already records more. Under the [testing standard](../../TESTING_STANDARD.md), a number must be checked in the full paper before it becomes a fixed benchmark. Numbered references are at the end.
 
 ### Established findings
 
@@ -32,6 +32,10 @@ Every study here was read as an **abstract only**, except where the repository a
 | Things coming at us | A startle comes first and is the same on both sides. A second response follows, aimed at the threatened spot | [13] monkeys |
 | Things coming at us | The body keeps a "safety margin" 20-40 cm from the face. It is larger in more anxious people | [14] 15 adults |
 | Things coming at us | Boxers' trained guard changes this reflex | [15] 13 boxers, 13 others |
+| Things coming at us | **In real play**, softball pitchers start to defend themselves .202 s after a ball is hit back at them, amateurs and professionals alike, sooner the greater the threat. Abstract only | [38] 84 balls, nine tournaments |
+| Things coming at us | Told to guard the head, waiting for it, best of 8 tries: hands start after 105 ± 19 ms from 8.25 m and 71 ± 15 from about 5 m, ball at 76 km/h; 143-182 ms more to get there (men) | [36] 24 adults |
+| Things coming at us | Busy with a task, a sharp tip coming at the eyes from the side of their view: the **head** starts back mostly after 200-400 ms, most often about 300, whatever the task, and sooner from nearer | [37] 11 and 9 adults |
+| Football | Women shut their eyes 1.9 frames before a header, men 1.6, so even a wanted header has a late blink. 4% of head impacts were not meant | [39] 973 impacts, 2023 World Cup |
 | Startle | It shows earliest in the neck muscles, and fades with repetition | [16], [17], [18] |
 | Getting set | Catchers tense about 100 ms before impact, timed by when it will arrive and sized by the momentum they **expect** | [19] |
 | Getting set | When a shoulder push is predictable the body sways 17 ± 5.5 mm, when it is not 28 ± 9.6 | [20] 8 adults |
@@ -54,13 +58,15 @@ These have no direct measurement and stay **provisional**.
 
 | Assumption | Why this value |
 |---|---|
-| A flinch from something seen starts after .15 s | Between the automatic hand correction (125-160 ms [23]) and ordinary reaction. It is the engine's existing `ARM_LATENCY`. I found no human figure for a ball at the face |
+| A flinch from something seen starts after .20 s (was .15; changed 29 December, before anything was run) | What pitchers do in real play, .202 s [38]. People told to expect it manage about .1 [36]; people busy with something else take about .3 [37]. Those are hands and whole-body defences, and heads fleeing a robot's tool: nobody has timed a footballer's head |
+| He flinches only once it will arrive within .6 s | Adults seem to judge by time left [12], and a full answer with the hands takes about .53-.66 s [2]: anything later than that can be dealt with, so is no shock. Nobody flinches from a lofted ball two seconds away |
+| Chin down 45°, face 45° from the ball | Photographs only: a defender hit by a shot, a coach beside the pitch, a man ducking a shoe. No study measured the angles |
 | The hands' guard starts after the player's own reaction time | It is aimed and slower than the startle [13]. Ours (.18-.38 s) plus 279 ms of movement [35] gives .46-.66 s, around the measured 530 ± 60 |
 | A threat is worth guarding against if it will pass within 20-40 cm of the face | [14] measured this with a reflex to the hand, not with a ball |
 | Bravery relates to thrill-seeking and low anxiety | Reasonable, but nobody measured football bravery. It supports a direction, not a size |
 | Ordinary adults stand in for footballers | No study here measured professional footballers' protective reflexes |
 
-**Not found:** guarding the face from a ball in open play, how footballers' instincts differ by level, or a link between aggression and reflexes. Aggression therefore gets no reflex effect here.
+**Not found:** guarding the face from a **football** in open play, how footballers' instincts differ by level, or a link between aggression and reflexes. Aggression therefore gets no reflex effect here.
 
 ## 2. What we have now
 
@@ -141,7 +147,7 @@ For the ball, a rival's trunk, or a rival's arm, head or boot, the player asks:
 
 | Level | Starts | Decides | Examples |
 |---|---|---|---|
-| **Reflexive** | .15 s after he could tell | Nothing: it fires for every threat, whoever he is; larger the nearer and more sudden | Chin tucks, head turns away |
+| **Reflexive** | .20 s after he could tell | Nothing: it fires for every threat, whoever he is; larger the nearer and more sudden | Chin tucks, head turns away |
 | **Automatic** | After his reaction time | Aim and size, from time left and how sure he is | Hands to the face, tensing for a shoulder, arms for balance |
 | **Conscious** | When the brain says | What he is trying to do, and what risk he accepts | Heading it, staying in the duel, pulling out |
 
@@ -214,7 +220,7 @@ One behaviour and one branch each, merged and approved before the next. Line cou
 | Step | What changes on screen | Code | Main risk |
 |---|---|---|---|
 | **1. Getting set takes noticing** (built, [results](#step-1-results-29-december-2026)) | A man hit just as he turns, or blind side, is caught out | No new estimate or time was needed: being in view counts only once `sure_of` says he has noticed. `awareness.cpp`, `contacts.cpp`, 4 lines | More falls from surprise hits. Contacts seen in good time must not change |
-| **2. Flinch** | Head tucks and turns from a ball at it | `use_neck`, one new time. About 30 lines | Spoiling headers |
+| **2. Flinch** (built, [results](#step-2-results-29-december-2026)) | Head tucks and turns from a ball at it | `use_neck`, one new time (`alarmed`). About 25 lines ([plan](../plans/2026-12-29-flinch.md)) | Spoiling headers |
 | **3. Hands up** | Hands reach the face if he is far enough away | Arm target may be a point in front of his own face. `arms.cpp`, target choice only. About 30 lines | **Handball:** a guarding hand could be an offence. The rules have no detector for a hand touching the ball yet, so nothing is given today; whoever adds one must allow for this |
 | **4. Arms, heads and boots** | Flinch and guard in aerial duels | Same estimate on near rivals' limbs. About 20 lines | Cost in crowds |
 
@@ -232,10 +238,10 @@ Fixed now, before anything is built. Each goes into the testing standard in the 
 | I2 | 1 | Software | Rival from behind, never seen | No tensing before the touch, as now |
 | I3 | 1 | Software | Facing run-ins at 10, 18 and 25 km/h, seen for longer than his reaction | Identical to before (`tools/checks/same.py` or the scene's own numbers) |
 | I4 | 1 | Benchmark, provisional | Sway when a shoulder push is unexpected against expected [20] | Ratio 1.6; accept 1.3-2.0. **Read the paper first**; drop it if the push cannot be matched |
-| I5 | 2 | Software | Ball at the head at 50, 80 and 110 km/h from 10 m | Head starts .15 s after the strike, within a tick (4 ms) |
+| I5 | 2 | Software | Ball at the head at 50, 80 and 110 km/h from 10 m | Head starts .20 s after the strike, within a tick (4 ms) |
 | I6 | 2 | Software | Same with bravery 1 and 99 | Head movement identical |
-| I7 | 2 | Software | Ball passing 1 m wide; ball from behind | No response |
-| I8 | 2, 3 | Software | Sandbox `header` | Ball leaves exactly as before |
+| I7 | 2 | Software | Ball passing 1 m wide; ball from behind; lofted ball in the air for 2 s | No response; for the lofted ball, none until .6 s before it arrives |
+| I8 | 2, 3 | Software | A ball he means to head, take on the chest or jump for, connected bodies on. (The sandbox `header` scene has no ball near it, so it proves nothing here) | Ball leaves exactly as before |
 | I9 | 3 | Benchmark, provisional | From when he could tell until the hands guard [2] | 530 ms; accept 410-590 (one SD slower, two faster). Reaction .28, the model's average, as B6 |
 | I10 | 3 | Software | Ball at 50 km/h from 10 m; 110 km/h from 10 m | Hands there first; hands not there |
 | I11 | 4 | Software | Rival's forearm at the head, seen and unseen | Flinch only when seen |
@@ -259,7 +265,7 @@ Base `3ef1e92` against the change; same scenarios, connected bodies on. The play
 | Turns round to find a runner (60 runs) | Set before his reaction time in 36 of 36 | 0 of 21 | Met |
 | Seen, lost and seen again | Set at once | Set at once: no second wait (unit test) | Met |
 | Hit before he noticed (30 runs) | | 29 identical to the engine's own `heedless` man, so nothing is added to the touch response | Met |
-| I4: sway ratio | | | **Dropped**: only the abstract could be read, so the push cannot be matched |
+| I4: sway ratio | | | **Dropped**. Corrected: I said only the abstract could be read, but the paper is free. Read in full, it still cannot be matched: a light weight on a string knocks both **outstretched hands**, and our players get set only for bodies. Raising how much getting set helps would also be body physics, which these steps may not touch |
 | I12: 22 men spread / 10 crowding / 6 pairs, ms a tick (medians of 3) | 1.44 / .56 / .87 | 1.40 / .57 / .83 | Met: no measurable cost |
 | I13: drawings, side and front | A wide bracing step .24 s before the hit | No step; caught upright | For the user to judge |
 
@@ -275,6 +281,42 @@ Base `3ef1e92` against the change; same scenarios, connected bodies on. The play
 - A man he has already noticed who suddenly changes course is still braced for within 4 ms, as before. The full cure is a clock that restarts, which needs a new time in the player row.
 - Being caught out shows in the body more than in the result. When the runner appeared late, 57 of 60 fell against 55 before, and ground given was within 10%. Even a man set in good time is knocked as far (2.01 m) as one hit from behind (1.99 m). That is the body's own bracing strength, which this step may not touch.
 
+### Step 2 results (29 December 2026)
+
+Base `9cb1131` against the change, connected bodies on. Acceptance numbers were fixed before the first run.
+
+| Check | Result | |
+|---|---|---|
+| I5: head starts to move after a strike from 10 m at 50 / 80 / 110 km/h | .200 s each (pitchers in real play .202 s) | Met |
+| I6: bravery 1 and 99 | Identical | Met |
+| I7: ball 1 m wide, knee high, or from behind | No flinch | Met |
+| I7: lofted, 2 s in the air | Watches it, then flinches within the last .6 s | Met |
+| I8: ball headed, chested or jumped for | Ball leaves exactly as without the reflex | Met |
+| I12: 22 men spread / 10 crowding / 6 pairs / 22 with a ball driven through them, ms a tick (medians of 5) | 1.63 / 1.01 / .79 / 1.41 before; 1.63 / 1.01 / .80 / 1.43 after | Met: no measurable cost |
+
+**How far he gets is not set anywhere; it follows from the time he has.** Of the full 45° down and round:
+
+| Strike | Time | Chin down, face away | Head moves |
+|---|---|---|---|
+| 80 km/h from 5 m | .22 s | 1° | 0 cm: it simply hits him |
+| 110 km/h from 10 m | .32 s | 20° | 3 cm |
+| 80 km/h from 10 m | .44 s | 35° | 6 cm |
+| 50 km/h from 10 m | .70 s | 44° | 8 cm |
+
+**What else changed.** Nothing in 114 sandbox scenes, nor in the actions and outcomes of 66 passages of the full engine. A closer look at 60 passages found flinches only in the trials a kicker runs before choosing how to strike it, never by the man a pass was meant for. In 24 lofted balls contested by two men with a third behind them, 22 ended the same and 2 with the ball about 1 cm away; the third man often ducks a ball coming on at him.
+
+**Drawings:** `lone_flinch`, `lone_flinch_front` and `lone_flinch_side` in the sandbox. Beside the photographs the head bows and turns the same way. In the photographs the shoulders rise and a hand comes up too; ours do not.
+
+**Tests:** `tests/test_flinch.py` (6). Contacts and gait keep the same five and two known failures; arms, tackles, body shape, shared clock, native, ball contact and control, jumps, feet, keeper, styles, match, sandbox and the practice brain all pass.
+
+**Limits**
+
+- The size of the flinch comes from photographs, not measurements. The .20 s comes from the summary of [38]; its full text could not be opened.
+- A ball that only just misses (passing within 40 cm of the middle of his head) makes him flinch too, so the head goes down and comes back up. People do this.
+- He judges the ball by gravity alone, so a swerving one is recognised a little late or early.
+- Any speed counts: a gentle ball he has no plan to play makes him turn away as a hard one does.
+- Passages of play with a shot at someone's head are rare, so this is proven in set-up scenes more than in matches. Whole matches run with connected bodies off and do not show it at all.
+
 ## 7. Keeping clear of other work
 
 - **Brain (Phase 7):** nothing in `practice/` is touched. When the brain joins the body, its picture replaces `sees` as the source of "can he tell?", and nothing else changes.
@@ -284,7 +326,7 @@ Base `3ef1e92` against the change; same scenarios, connected bodies on. The play
 
 ## References
 
-According to PubMed and OpenAlex. Abstracts only.
+According to PubMed and OpenAlex. Abstracts only, but for 20, 36 and 37.
 
 1. Hsiao & Robinovitch 1998, J Biomech, [10.1016/S0021-9290(97)00114-0](https://doi.org/10.1016/S0021-9290%2897%2900114-0)
 2. Robinovitch 2005, J Gerontol A, [10.1093/gerona/60.12.1553](https://doi.org/10.1093/gerona/60.12.1553); also quotes the real-fall times (wrist 680 ± 116 ms, pelvis 715 ± 160)
@@ -321,3 +363,7 @@ According to PubMed and OpenAlex. Abstracts only.
 33. Andersen 2004, Br J Sports Med, [10.1136/bjsm.2003.009357](https://doi.org/10.1136/bjsm.2003.009357)
 34. Caccese & Kaminski 2016, Sports Med, [10.1007/s40279-016-0544-7](https://doi.org/10.1007/s40279-016-0544-7)
 35. DeGoede 2001, J Gerontol A, [10.1093/gerona/56.9.M584](https://doi.org/10.1093/gerona/56.9.M584); older women took 335 ms
+36. Lipps 2013, J Sports Sci, [10.1080/02640414.2012.746726](https://doi.org/10.1080/02640414.2012.746726); full text PMC3608833
+37. Hattori 2012, J Robotics Soc Japan, [10.7210/jrsj.30.648](https://doi.org/10.7210/jrsj.30.648); in Japanese; times read off its Figs 5 and 7
+38. Lyu 2025, Sports Eng, [10.1007/s12283-025-00523-6](https://doi.org/10.1007/s12283-025-00523-6); the publisher's page would not load, read it in full before setting a benchmark on it
+39. Peek 2024, BMJ Open Sport Exerc Med, [10.1136/bmjsem-2024-002066](https://doi.org/10.1136/bmjsem-2024-002066); abstract

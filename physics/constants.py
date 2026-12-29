@@ -84,6 +84,10 @@ BRACED_LOW,ON_BALL,SHOWS=.05,1.5,.6
 # a second, as in a hurried full turn (Khobkhun et al. 2023). Nobody looks at what is further
 # round than eyes, neck and ribs go together (estimate).
 LOOK_RATE,LOOK_FASTEST,LOOK_ROUND,LOOK_MOST=12.,math.radians(300),math.radians(130),NECK_EASY+SPINE_TWIST
+# A ball at its head makes a player flinch .2 s after it could be seen coming, as pitchers do in play (.202 s, Lyu et al. 2025).
+# How near the middle of its head it must pass (m; 20 cm from the face, Sambo & Iannetti 2013), how soon (s) and how far round
+# the face turns from it are provisional.
+FLINCH_LATENCY,FLINCH_NEAR,FLINCH_SOON,FLINCH_AWAY=.2,.4,.6,math.radians(45)
 
 
 HOP_SIGHT=9.   # m; no hop starts further off than this

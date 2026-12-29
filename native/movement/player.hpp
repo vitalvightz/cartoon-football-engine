@@ -66,7 +66,7 @@ struct Player {
     Leap leap; Pose pose; Want wants[2];
     // Changed where bodies meet (native/physics).
     double side_on; Weight weight /* the centre from its position */; Hurt hurt; Intent swerve; double swerves_until;
-    Hand hands[2]; V3 aside[4]; V2 bent; double squared; Gaze gaze; V2 gaze_rate; Carried wrists[2]; Known aware[KNOWN];
+    Hand hands[2]; V3 aside[4]; V2 bent; double squared; Gaze gaze; V2 gaze_rate; double alarmed; Carried wrists[2]; Known aware[KNOWN];
 
     bool strides() const { return given(gait.phase); }
     bool rises() const { return strides() && gait.rises(); }

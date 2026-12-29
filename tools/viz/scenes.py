@@ -137,7 +137,7 @@ def burst(u=3.,into=1.,c=2.5,T=.45):
 def far3(rows): return [(t,p,BallState((80.,10.,BALL_RADIUS))) for t,p,_ in rows]
 @contextmanager
 def heedless(**who):
-    """Those players get ready for no hit (1) or out of nobody's way (2) (physics.contacts.heedless)."""
+    """Those players get ready for no hit (1), out of nobody's way (2) or flinch from no ball (4) (physics.contacts.heedless)."""
     from physics.contacts import heedless as those
     those.update(who)
     try: yield
@@ -339,6 +339,15 @@ SCN.update({f'lone_header_again_{n}':(f'Same player, jump {n+1}','P','x',(lambda
 # A jump pushed each way at 5.4 km/h (he faces the x axis).
 SCN.update({f'lone_header_{n}':(f'Jumping {n}','P','x',(lambda v: lambda:HEADER('p1',push=v))(v),-50,(.8,1.5))
             for n,v in dict(ahead=(1.5,0.),back=(-1.5,0.),left=(0.,1.5),right=(0.,-1.5)).items()})
+def STRUCK(kmh=80.,far=10.,off=0.,secs=.9,heed=0):
+    """One player standing as a ball is struck at his head from ``far`` m in front of him, to pass ``off`` m to its left; ``heed`` 4: it does not scare him."""
+    from tests.body_helpers import ball_arriving
+    pl={'a':body(ath(),30,30,0,0,(30,30),0)}; ball=ball_arriving((30.+far,30.,.3),(30.,30.+off,1.69),far/(kmh/3.6)); rows=[]
+    with heedless(a=heed):
+        for n in range(int(secs*240)): ball,pl,_=pc.advance_tick(ball,pl,limits=L,body_contacts=True); rows.append((ball.elapsed,pl,ball))
+    return rows
+SCN.update(lone_flinch=('A shot at his head at 80 km/h from 10 m','P','x',STRUCK,-90,0),lone_flinch_front=('A shot at his head at 80 km/h from 10 m, from the front','P','x',STRUCK,-20,0),
+ lone_flinch_side=('A shot that just misses his head, at 80 km/h from 10 m','P','x',lambda:STRUCK(off=.3),-20,0))
 def CURVE(radius,v,secs=1.8):
     """One player running a curve to the left, facing where they go."""
     pl={'a':body(ath(),30.,30.,v,0.,(60.,30.),0.)}; ball=BallState((80.,60.,BALL_RADIUS)); rows=[]

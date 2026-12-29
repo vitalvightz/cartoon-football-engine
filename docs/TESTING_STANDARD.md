@@ -1159,7 +1159,20 @@ No check on distance: Mallo 2012 found fewest errors at 11 to 15 m, Hossner 2019
 
 ### Getting set for a hit (instincts, step 1)
 
-Software behaviour, no rating. A player gets set for a collision no sooner than his own `reaction` after the rival first comes into view, and not at all if the touch comes first; a rival noticed before, even if lost from view for a moment, costs no second wait. Test: `test_getting_set_for_a_hit_takes_noticing_first`. Scenarios, expected values and [results](superpowers/specs/2026-12-29-neurological-foundations-design.md#step-1-results-29-december-2026). The sway benchmark (Santos 2010) was dropped: only its abstract could be read.
+Software behaviour, no rating. A player gets set for a collision no sooner than his own `reaction` after the rival first comes into view, and not at all if the touch comes first; a rival noticed before, even if lost from view for a moment, costs no second wait. Test: `test_getting_set_for_a_hit_takes_noticing_first`. Scenarios, expected values and [results](superpowers/specs/2026-12-29-neurological-foundations-design.md#step-1-results-29-december-2026). The sway benchmark (Santos 2010) was dropped: read in full, its light knock on both outstretched hands has no match here.
+
+### Flinching from a ball (instincts, step 2)
+
+Software behaviour, no rating: the reflex depends on nothing about the player. Fixed 29 December 2026 before running. Connected bodies on, a standing player, the ball struck at his head from 10 m at 50, 80 and 110 km/h.
+
+| Id | Check | Accept |
+|---|---|---|
+| I5 | From the strike until his head starts to move | .20 s, within a tick; pitchers in real play .202 s (Lyu 2025, 10.1007/s12283-025-00523-6, abstract) |
+| I6 | The same with bravery 1 and 99 | identical |
+| I7 | A ball 1 m wide; from behind; lofted, 2 s in the air | none; none; none until .6 s before it arrives |
+| I8 | A ball he means to head, chest or jump for | leaves exactly as without the reflex |
+
+The size, chin and face 45°, comes from photographs, so it is **provisional** and has no benchmark. Evidence and [results, all met](superpowers/specs/2026-12-29-neurological-foundations-design.md#step-2-results-29-december-2026). Test: `tests/test_flinch.py`.
 
 ## Results (2026-12-23)
 

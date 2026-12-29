@@ -25,8 +25,8 @@ int meeting(const Rod &a, const Rod &b, double margin, Meets out[5])
     return n;
 }
 
-Press::Press(int many, Player *players, const Player *before, const Limits *limits, const double *who, const double *rank, const double *heedless, double time, double dt, V3 ball, const double *grips)
-    : many(many), players(players), before(before), limits(limits), who(who), rank(rank), heedless(heedless), time(time), dt(dt), ball(ball), grips(grips),
+Press::Press(int many, Player *players, const Player *before, const Limits *limits, const double *who, const double *rank, const double *heedless, double time, double dt, V3 ball, V3 flies, const double *grips)
+    : many(many), players(players), before(before), limits(limits), who(who), rank(rank), heedless(heedless), time(time), dt(dt), ball(ball), flies(flies), grips(grips),
       now(many), was(many), posed(many), parts(many), pushes(many), caught(many), near(many), awaited(many), ready(many), bent(many), turned(many),
       awaits(many), sets(many), turns(many), bears(many), known(many*many) {}
 
@@ -453,7 +453,7 @@ void take_pushes(Press &press)
             const double turned = press.turned[i], against = -std::copysign(turned, turned*shoulders_turn(p.gait, p.height, look_round(p)));
             p.squared += std::clamp(share(against/TWIST_HOLDS)-p.squared, -dt/LEAN_TIME, dt/TWIST_GIVES);
         }
-        use_neck(p, dt, press.ball);
+        use_neck(p, press.time, dt, press.ball, press.flies, int(press.heedless[i])&4);
         use_wrists(p, press.body(i).solid, press.time, dt, given(press.ball.x) && size(flat(press.ball)-p.place()) < ON_BALL);
     }
 }
@@ -497,13 +497,14 @@ void tell(const Press &press)
     for (int i = 0; i < press.many; i++) for (const Push &push : press.pushes[i]) told.push_back({double(i), push.impulse.x, push.impulse.y, push.height, push.turn});
 }
 
-// ``heedless``: 1 for one that gets ready for no hit, 2 for one that gets out of nobody's way, 3 for both.
+// ``heedless``: 1 for one that gets ready for no hit, 2 for one that gets out of nobody's way, 4 for one that flinches from no ball, or their sum.
+// ``ball``: where it is, and how fast it goes.
 extern "C" int physics_press(int many, const Player *const *players, const Player *const *before, const double *who, Player *out, const Limits *const *limits, const double *rank,
                              const double *heedless, double time, double dt, const double *ball, const double *grips)
 {
     std::vector<Player> was(many); std::vector<Limits> own(many);
     for (int i = 0; i < many; i++) { out[i] = *players[i]; was[i] = *before[i]; own[i] = *limits[i]; }
-    Press press(many, out, was.data(), own.data(), who, rank, heedless, time, dt, {ball[0], ball[1], ball[2]}, grips);
+    Press press(many, out, was.data(), own.data(), who, rank, heedless, time, dt, {ball[0], ball[1], ball[2]}, {ball[3], ball[4], ball[5]}, grips);
     press.run(); tell(press);
     return 0;
 }
