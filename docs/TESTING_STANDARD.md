@@ -922,6 +922,42 @@ Written on 29 December 2026, before the final run. Software behaviour and belief
 
 The same mends with a plain yes or no for "was I past the line?" gave 1.2 offsides a side. The chance in its place is the version kept: a man can be wrong about it, as real ones are, and it costs some offsides. Watched as well: men past the line walk back and leave the ball to a mate; the calls left are men 1 to 2 m past it who chase one they aren't sure about. Nobody waits longer by a loose ball than before (4.9 s a match before, 5.0 now). Men run 15.4 km in 90 minutes of play (15.0 before on the same 128; real 13.4).
 
+### Knowing the rules (planned: steps 7 and 8, and the referee)
+
+Written on 29 December 2026, before anything is built or run. Where each belongs: "Knowing the rules" in `PLAYER_INTELLIGENCE_ORDER.md`. "Real" for K1 to K4, C1 and C2 is counted from the event files of the seven Bundesliga matches (the set in [practice/README.md](../practice/README.md#the-real-matches)), 52.7 minutes of ball in play a match; in brackets the lowest and highest single match. Ours: every outfielder and keeper 75, 4-3-3, 128 matches of 2 minutes on new seeds. "90 minutes" means ball in play. The limits test what comes out. None of these numbers may go into the code as a chance of something happening, for a player or a referee.
+
+**Goalkeeper handling, step 7.** A back-pass here is a completed pass from open play by an outfielder to his own keeper: 344 in the seven matches.
+
+| id | What | Real | Now | Limit |
+|---|---|---|---|---|
+| K1 | Back-passes, a side in 90 minutes | 42 (25 to 55) | 47 (64 matches) | 25 to 55 |
+| K2 | Back-passes he picks up against the law, each pick-up judged by `keeper_illegal_handling` | 0 of 344: no indirect free kick was taken inside a penalty area | can't happen | 1% or less (0 of 344 can't rule out .9%) |
+| K3 | What he plays next reaches a mate, share | .78 (.52 to .89) | measured with it | .52 to .89 |
+| K4 | From the back-pass being played to his own kick, median s | 3.3 (2.8 to 3.9) | measured with it | 2.8 to 3.9 |
+
+**Fouls and cards, step 8,** after the practice pitch has fouls.
+
+| id | What | Real | Limit |
+|---|---|---|---|
+| C1 | Fouls given, a side in 90 minutes | 19.5 (14.9 to 29.1); 160 in all | 14.9 to 29.1 |
+| C2 | Yellow cards for a foul, a foul given | .14 (23 of 160) | .09 to .21 (what 23 of 160 can't rule out) |
+| C3 | Goals lost by a side a man short for the last 30 minutes, beside eleven against eleven | .39 away, .50 at home; 1,826 matches, five top leagues [K-a] | .2 to .7, provisional: we have no home side |
+| C4 | A booked man fouls less than the same man in the same moments unbooked | no usable number: 5 of the 160 fouls were by booked men | **provisional**: direction only, until a larger source is found |
+
+**Referee, Phase 8.** Not to be run until physical fouls are reliable evidence: before that a wrong call can't be told from a wrong foul. Each call is judged against what the engine knows happened. The studies count different things, so they are kept apart.
+
+| id | What | Real | Limit |
+|---|---|---|---|
+| R1 | Fouls he gave that were fouls | .98 of 347, Norway's top league [K-b] | .93 or more, provisional |
+| R2 | Offside judgements that are wrong, and which way | .175 of 4,960, Premier League: 773 not flagged, 95 flagged wrongly [K-c] | .10 to .25, more missed than wrongly flagged; provisional |
+| R3 | Wrong more often with somebody in the way than with a clear view, from the same distance | direction only: 42 penalty situations [K-d] | same direction; provisional |
+
+No check on distance: Mallo 2012 found fewest errors at 11 to 15 m, Hossner 2019 more wrong whistles at 10 to 15 m, and a controlled study of ten referees no effect on being right [K-e]. Distance is not to be built in as a chance of error.
+
+**How far to trust them.** The seven matches have been looked at, so a finished step is also checked once on `reserved`, with its own limits written first, for whatever that data can show. Two of the seven had a red card. The studies were read as abstracts only; read K-a to K-d in full before the check that rests on them.
+
+[K-a] 10.1007/s10479-022-04733-0. [K-b] 10.1055/a-0958-8608. [K-c] 10.1080/02640410903518184. [K-d] 10.3389/fspor.2020.595703. [K-e] 10.1080/02640414.2012.711485; 10.1080/02640414.2019.1570898; 10.1007/s12662-024-00947-5.
+
 ## Results (2026-12-23)
 
 "Match" is the movement matches use. "Connected" is the foot-driven body

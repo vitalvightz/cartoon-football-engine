@@ -175,7 +175,7 @@ How do 22 minds run quickly in C++?
 - [ ] 12.4 Build order and speed limits (notes)
 
 # Knowing the rules
-The referee enforces a rule; a player understands it when it changes what he thinks something is worth. So it is no piece of its own: it sits in 1.5, 3.4, 5.1 to 5.4, 8.1, 8.3, 8.4, 8.6 and 10.4. What they know now, and when each comes: "Knowing the rules" in `PLAYER_INTELLIGENCE_ORDER.md`.
+The referee enforces a rule; a player understands it when it changes what he thinks something is worth. So it is no piece of its own: it sits in 1.5, 3.4, 4.1, 5.1 to 5.4, 8.1 to 8.4, 8.6 and 10.4. The referee's own eyes are not on this map: Phase 8 of `MASTER_ROADMAP.md`. What they know now, and when each comes: "Knowing the rules" in `PLAYER_INTELLIGENCE_ORDER.md`.
 
 # Where the map comes from
 
