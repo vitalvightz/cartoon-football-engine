@@ -219,13 +219,13 @@ static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, P
 static Point belongs(const Mind& m, const Self& s, const TeamPlan& team, const Now& n, bool ours) {
     const Shape& shape = ours ? team.with : team.without; const GamePlan& g = team.plan;
     // Where the middle of a real side settles, for where the ball is. Without it: .60 m up for each metre of the ball's, taken while the ball hardly moves (real.settles):
-    // the average over every moment is of men still running back, and believing that made them late. With it: .46. Across: .23 or .32 m. Seven Bundesliga matches (practice/real.py); the manager's dials move it.
+    // the average over every moment is of men still running back, and believing that made them late. With it: .57, taken the same way (.46 over every moment, which left them 3 to 6 m short of it in the other half). Across: .23 or .32 m. Seven Bundesliga matches (practice/real.py); the manager's dials move it.
     // He goes by where the ball is about to be: a real side keeps its distance from a moving ball without trailing behind it, so its men must see it coming.
     float bx = m.sees.ball_x, by = m.sees.ball_y; const float on = carries(SOON);
     if (m.holder != NOBODY && !m.sees.restart) bx += n.vx[m.holder]*on, by += n.vy[m.holder]*on;
     else if (m.holder == NOBODY) { Point b = ball_ahead(m.sees, std::min({SOON, n.t_me, n.t_mates, n.t_them}), s.rated.anticipation); bx = b.x; by = b.y; }
     if (s.me == 0) return keeps_goal(bx, by, ours);
-    float middle = ours ? .46f*bx+33.5f+9*(g.risk-.5f) : .6f*bx+8+12*(g.height-.5f);
+    float middle = ours ? .57f*bx+28.8f+9*(g.risk-.5f) : .6f*bx+8+12*(g.height-.5f);
     const float across = MIDDLE+(by-MIDDLE)*(ours ? .23f : .32f);
     return {clamp(middle+shape.dx[s.me], 2, 103), clamp(across+shape.dy[s.me], 1, 67)};
 }

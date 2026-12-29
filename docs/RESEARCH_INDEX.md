@@ -1,6 +1,8 @@
 # Research and benchmark index
 
-Lookup only, not a second testing standard. Start here to reuse existing work, then read the relevant section of [TESTING_STANDARD.md](TESTING_STANDARD.md), which remains binding for test classification, ratings, conditions, tolerances and results. The [master roadmap](MASTER_ROADMAP.md) governs development order. This inventory was checked against Mainn at `d9e80c9` (2026-12-26); no papers were independently re-read and no benchmarks were rerun for this index.
+**Lookup, not a second testing standard.** Find your topic in the [research and checks table](#find-the-existing-research-and-executable-checks), then follow its owning evidence document. Check [conflicting targets](#duplicated-evidence-and-conflicting-or-incomparable-targets) before reuse. [TESTING_STANDARD.md](TESTING_STANDARD.md) owns acceptance criteria; [MASTER_ROADMAP.md](MASTER_ROADMAP.md) owns status and order.
+
+Inventory checked against Mainn at `d9e80c9` (2026-12-26); no papers re-read or benchmarks rerun for the index.
 
 ## Evidence status
 
@@ -18,6 +20,7 @@ Before using historical findings for a new mechanic or calibration, verify the o
 | Topic | Owning evidence / target document | Existing checks (not all are research benchmarks) |
 |---|---|---|
 | Anatomy, mass, joint ranges, gait, sprint, braking, balance, pushing, jumps, fatigue, physical/technical/mental/hidden attributes | [Testing standard: scales](TESTING_STANDARD.md#attribute-reference-scales), [sources](TESTING_STANDARD.md#sources), [existing test audit](TESTING_STANDARD.md#audit-of-the-existing-tests); Winter, ANSUR II, de Leva and named studies in tests | [anatomy](../tests/test_anatomy.py), [body shape](../tests/test_body_shape.py), [feet](../tests/test_feet.py), [arms/hands](../tests/test_arms_hands.py), [movement](../tests/test_movement.py), [gait](../tests/test_gait.py), [jumps](../tests/test_jumps.py), [contacts](../tests/test_contacts.py) |
+| Collisions between players: regaining balance, bracing, strength, weight, leaning in; who wins a rugby collision | [Testing standard: collisions](TESTING_STANDARD.md#collisions-between-players), sources 52–62 (mostly abstracts). No study found that counts football falls | [collisions.py](../tools/checks/collisions.py), [contacts](../tests/test_contacts.py) |
 | Joint stiffness relaxed and braced, neck, angular momentum, first sprint steps; outside physics libraries | [Physics library investigation](PHYSICS_LIBRARY_INVESTIGATION.md): published values with their limits, a matched outside body, and a limb spring prototype; sets no benchmark | [experiments](../benchmarks/physics_library/README.md), not tests |
 | Protective reflexes, guarding the head, bracing, startle, conscious or automatic movement | [Instincts and protective responses](superpowers/specs/2026-12-29-neurological-foundations-design.md): 60 studies, **mostly abstracts**; that document says which were read in full (Santos 2010, Lipps 2013, Hattori 2012, Eckner 2010, Borrelli 2020). Also bravery and composure under threat. Flinch time .20 s from real play (Lyu 2025, abstract) | `tests/test_contacts.py`, `tests/test_flinch.py`, `tests/test_guard.py`, `tests/test_limbs.py`; checks I1–I28 are in that document |
 | Goalkeeper reaction, low/high dives | [Testing standard: goalkeeper scales](TESTING_STANDARD.md#goalkeeping-scales), B7–B8; [physical authority audit](PHYSICS_AUTHORITY_AUDIT.md) records earlier provisional mappings | [keeper](../tests/test_keeper.py) |
@@ -59,6 +62,6 @@ These are reconciliation notes, not new targets or permission to change anything
 
 ## Run and maintain
 
-- For a change, pick the standard's relevant benchmark or regression test first. Follow its evidence/conditions/ratings/expectation/tolerance rules before a new research run. Record source access, measurement definition, population and uncertainty in the owning document.
+- Pick the relevant existing check and follow the [benchmark method](TESTING_STANDARD.md#benchmark-method). Record source access, measurement definition, population and uncertainty in the owning evidence document.
 - [Engine CI](../.github/workflows/test.yml) and [validation tooling](../tools/checks/README.md) own targeted test reports, baseline comparisons and bounded smoke/detailed runs. [Detailed benchmark](../benchmarks/benchmark_detailed.py) is a diagnostic, not a representative match. Historical Batch 2B/3A/3B and 4B scripts and [results](../benchmarks/results/) are useful for comparable regressions, not current calibrated baselines by default. Never run the obsolete `tools/batch4b/bench30.py`; a historical 30-match script/result is not the current default.
 - Before searching for a new study, check the owning doc and its DOI/source entries; reuse the source rather than recording it twice. Add findings and results to that doc, update this index only when a lookup or caveat materially changes. Do not copy rating tables or tolerances here. Keep unverified, superseded or incompatible values labelled; never resolve a conflict by changing a rating or relaxing a threshold.

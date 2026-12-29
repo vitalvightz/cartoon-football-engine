@@ -1,9 +1,8 @@
 # Testing and attribute calibration standard
 
-For research and benchmark navigation (including known conflicts), see [RESEARCH_INDEX.md](RESEARCH_INDEX.md). This standard remains binding.
+This is the binding source for test classification, attribute calibration, acceptance limits and benchmark results. Development rules live in [AGENTS.md](../AGENTS.md); research lookup and known conflicts in [RESEARCH_INDEX.md](RESEARCH_INDEX.md).
 
-Applies to every new and existing test, implementation, debugging session and
-validation. This is the one shared reference; `CLAUDE.md` points here.
+**Read before testing:** [Three kinds of test](#three-kinds-of-test), [Benchmark method](#benchmark-method), [Which way to miss](#which-way-to-miss), and the relevant scale below. Use the [benchmark tables](#benchmarks) and [open failures](#open-failures) only as needed. Do not load the entire evidence record for every task.
 
 ## Attribute reference scales
 
@@ -207,7 +206,8 @@ The 20 m and the 5 m / 10 m columns start their clocks differently and must not 
 - **Balance: anchors by age, none by training.** Largest forward lean recovered in one
   step: young men 32.2 ± 3.0°, older men 23.5 ± 2.6° [16], repeated at 32.5 and 23.9;
   young women 30.7°, older women 16.2° [17]. Over all directions the middle-aged
-  reach .77 and older adults .52 of the young [37]. Untrained young adults are 30. No
+  reach .77 and older adults .52 of the young [37]. Untrained young adults are 30; in the
+  engine 1 recovers .73 of their lean and 99 1.35 ("Collisions between players"). No
   study of athletes was found, so everything above 30 is an estimate. National players
   sway less than regional ones (Paillard 2006); reach tests do not rise steadily
   with level (Butler 2012, González-Fernández 2022), so do not use them.
@@ -412,6 +412,12 @@ footballers (core.ac.uk/download/pdf/225890385.pdf, excerpts). 49 Asimakidis 202
 10.1007/s40279-024-02071-8 (tables of countermovement and free-arm jumps). 50 PLoS One
 10.1371/journal.pone.0336672 (2025, tables 10–11). Abstract only: 51 Haugen 2012
 10.1519/JSC.0b013e318226030b.
+Abstracts only (collisions, 29 December 2026): 52 Graham 2015 10.1016/j.exger.2015.04.006; 53 Wojcik 2001
+10.1016/s0021-9290(00)00152-4; 54 Kadono 2013 10.1016/j.jbiomech.2012.08.046; 55 Karamanidis 2007
+10.1007/s00421-006-0318-2; 56 Verniba 2014, J J Sport Med 1(1):003 (OpenAlex W2189356379); 57 Matrangola 2009
+10.1249/mss.0b013e31819bd4bd; 58 Robinovitch 2002 10.1152/jn.2002.88.2.613; 59 Bhatt 2005
+10.1016/j.gaitpost.2004.01.008; 60 Yang 2008 10.1016/j.jbiomech.2008.04.005; 61 Woodhouse 2022
+10.1080/17461391.2022.2144765; 62 Hendricks 2014, J Sports Sci Med 13:557 (PMC4126292).
 Read for the numbers used: 40 PMC11167479; 41 Physiological benchmarks in elite football, 2025,
 Sports 13:181 (table 1).
 League and tracking figures, not peer-reviewed: 42 premierleague.com, top speeds since
@@ -454,6 +460,10 @@ Ekstrand 2009 10.1136/bjsm.2009.060582; 26 Hägglund 2006 10.1136/bjsm.2006.0266
 6. Run, then record the actual result. A miss is investigated in the mechanics:
    never change a rating or widen a tolerance to pass, never hardcode an outcome.
 7. No defensible rating or source: mark it **provisional**.
+
+Ratings are benchmark inputs, not universal-test pass conditions. For attribute benchmarks use the attribute's own scale (general table only as a fallback); only bold measured anchors establish expected values. Anchors help choose ratings, not create a checklist of tests. Behaviour and hidden ratings describe tendencies rather than ability.
+
+Never widen a tolerance just to pass. A test limit may only be raised with the user's approval, one at a time, with the reason recorded, when the miss is not visible, changes no outcome and does not accumulate.
 
 Capabilities come from the game's own mapping (`match/players.py`), through
 `tests/body_helpers.footballer`, never from a copy of it in a test.
@@ -558,6 +568,105 @@ written. The upward misses do not depend on the choice (2.59 and 2.02 lie more t
 and 10 SD from the mean). Not matched: the game's ball flies in to arrive at the same
 place and time, where the study's hung still; goal width is taken as 7.32 m, the paper
 gives only the distance from the post; body mass does not enter the dive.
+
+### Collisions between players
+
+Written on 29 December 2026, before the runs it judges (only a trial of 4 seeds a cell on the unchanged code had been
+seen, and an earlier sweep of head-on runs). Tool: `tools/checks/collisions.py`. No study was found that counts how
+often footballers fall when they run into each other, so **no fall rate below is a measured benchmark**: each is an
+expectation about football, marked estimate. What is measured is how people regain balance, and how much body and
+strength decide a collision in rugby.
+
+**Evidence** (abstracts only, except [16]; numbers as the abstracts give them)
+
+| What | Found | Who | Used for |
+|---|---|---|---|
+| Spread of recoverable lean | 32.2 ± 3.0°, so 9% between young men; older men 23.5° (.73 of the young) | untrained, laboratory [16] | how wide the balance scale may be |
+| Strength and recovering | leg strength explains 8–19% of the furthest lean recovered; step length, hip push and an upright trunk together 69% | 117 older adults [52] | balance counts for more than strength |
+| | joint strength did not predict it well | young and older, single step [53] | same |
+| | ageing's loss of strength matters after a backward loss of balance only for very short or long steps | simulation [54] | same |
+| Training | runners recover in one step more often than the inactive, with no stronger legs | 19 young, 30 older [55] | training moves balance, not only strength |
+| | varsity ice hockey players let their centre of mass go 27% less far (1.03 against 1.41) than untrained men | 10 and 10, minor journal [56] | athletes above 1, by how much is not measured |
+| Weight and strength, feet in place | 1° more lean takes 8.6% less weight or 15.3% more strength | 9 obese men, model [57] | both count, modestly |
+| Bracing beforehand | ankles already pressing raise the lean recovered by 11 ± 14% | 23 young adults [58] | being ready helps, and little |
+| Leaning and moving into it | a centre of mass further forward or faster is more stable against going over backwards | 47 young adults slipped while walking [59]; model and 927 slips of 99 [60] | a runner leaning into a knock is harder to knock back |
+| Who wins a rugby collision | body and strength explain 21% (forwards) and 23% (backs) of it | 51 international women [61] | ratings should decide a part, not all |
+| | mass, speed and momentum alone do not predict it well | 60 tackles [62] | no guaranteed winner |
+
+**The balance scale** follows from this. 30 (untrained young adults) stays 1. At 1 it is .73, the older men's share:
+young men's own spread puts their weakest 3% at .82. At 99 it is 1.35, an **estimate**: nearly four of the young men's
+spreads, as far above them as the best jumpers and pushers are on their scales. A wider scale (.55 to 1.65 was tried
+as a probe) has no support.
+
+K11 and K12 were added after the run on the unchanged code and before any candidate's results had been read. There the
+ratings explained .00 and the body .20.
+
+**Expected** (24 stride phases a cell; ratings are strength/balance; speeds at impact, each player)
+
+| id | Kind | What | Expected | Accept |
+|---|---|---|---|---|
+| K1 | software | equal players: neither side favoured | falls of a and b alike | within 10 points over all head-on cells |
+| K2 | software | a better rating never harms its owner | 99/99 falls no more than 78/78 against the same player | not over 5 points more, over all ways and speeds |
+| K3 | software | ratings are not passed on: the other player's falls hardly change | 78/78 against 99/99 as against 78/78 | within 15 points |
+| K4 | estimate | the better player comes off better | 99/99 against 32/17: the weaker falls more in head-on, 45° and crossing runs | at least 20 points more over all speeds |
+| K5 | estimate | nothing is guaranteed | the same pair | the better still falls sometimes; the weaker still stays up sometimes |
+| K6 | estimate | faster is worse | falls rise from 7 to 22 km/h starts | each step at most 10 points back |
+| K7 | estimate | two good players bumping at a jog (up to about 13 km/h) stay up; at a sprint most meetings floor someone | 78/78 head-on | up to 10% falls at the slowest; someone down in at least half at the fastest |
+| K8 | [61] | who comes off better, in a league's spread of players | body and strength and balance explain a part | .05–.35 of the variance |
+| K9 | estimate | heavier and equal in the rest: falls less | 90 against 64 kg | the lighter at least 10 points more |
+| K10 | universal | leaning helps only against a push it leans into | the limit for a push from behind or the side is the same | exact |
+| K11 | requirement | ability leads, body shapes it (the owner's rule, 29 December 2026: attributes are the primary driver; height, weight and proportions must not consistently overpower them) | in the league's spread, strength and balance together against weight and height together | the ratings' share of the variance at least the body's |
+| K12 | requirement | the same, one thing changed at a time | against the same 78/78, 76 kg, 1.80 m player: how many points of falls 99/99 instead of 32/17 saves, against what 90 kg instead of 64, and 1.93 m instead of 1.68, save | the ratings save more than either |
+
+**Results** (29 December 2026; 24 seeds a cell from 1000, not looked at while choosing; before → after)
+
+What changed: the wider balance scale, and a runner with both feet in the air is credited for leaning into a push, as a
+standing one already was. Each was run alone and then together. Points of own falls saved by 99/99 instead of 32/17, by
+90 kg instead of 64 and by 1.93 m instead of 1.68: before 17, 19, 8; scale only 26, 19, 7; lean only 21, 24, 11; both 30,
+21, 16 (seeds from 0).
+
+| id | Result | |
+|---|---|---|
+| K1 | a and b within 5 points | met |
+| K2 | 99/99 falls 3 points less than 78/78 | met |
+| K3 | the other's falls change by 1 point | met |
+| K4 | 17 → 20 points | just met |
+| K5 | both ways, except that at a sprint both always fall | met |
+| K6, K7 | 78/78 head-on by start speed 7, 10, 13, 17, 22 km/h: 4, 29, 67, 92, 96% → 4, 29, 25, 67, 100% | met |
+| K8 | .23 → .26 | met |
+| K9 | 12 → 15 points | met |
+| K10 | exact (`test_contacts`) | met |
+| K11 | ratings .19 → .20, body .22 → .25 | **not met** |
+| K12 | ratings save 24 → 33, weight 12 → 19, height 3 → 10 | met |
+
+- **K8 and K11 were run again** after review: splitting a run into parts drew other pairs for the same seed. The first draw gave
+  ratings .18 → .23, body .25 → .30: the same verdict.
+- **K11's population was changed before the final run.** The first was a guess (ratings 70 ± 10, 76 ± 7 kg, 1.81 ± .07 m).
+  It is now the game's own 404 players: strength 70 ± 18, balance 73 ± 14, 48–140 kg, 1.55–2.15 m. In them strength goes
+  with weight (.75), so the two shares overlap, and the weights reach far beyond real squads. With one thing changed at a
+  time (K12) ratings lead. Not tuned further: the scale is as wide as the evidence allows.
+- **Between good players ratings decide little.** Against the same 78/78, 360 meetings each: 78/78 falls 33%, 99/99 30%,
+  strength alone 99 35%, balance alone 99 26%, 32/17 71% (its opponent 45%). Strength alone does nothing that can be told
+  from chance here; [52] gives it 8–19% of recovery.
+- **The same player opposite a better one can go down more**, about half a second later: nearly always by tripping over
+  the one already lying there. His own rating is untouched.
+- **One run proves nothing.** The scene `headon_both6` is dead in line, both in mirrored strides: 3 of 10 stride positions
+  floor someone there, 8 to 10 of 10 from nearly any other distance. The first tables also mixed in running style, which
+  the game picks by build and ratings, and the starting stride, which goes by the player's name; both are held fixed now.
+- **Tried and left out:** counting a push only once it has turned the runner back. Head-on sprints then floored nobody
+  (K6, K7).
+
+**Contests** (`-only contests`, 16 seeds a cell; an observation, no expectation had been written). Side by side at 6 to
+24 km/h hardly anyone falls; run into from behind, 32/17 falls 33% and 78/78 7%. A shielder side-on, low and with an arm
+out, met by a defender starting at 6, 12, 18 and 24 km/h (about 9, 14, 19 and 25 as they meet): 78/78 falls 0, 94, 100,
+94% (before 6, 94, 100, 94%), 32/17 44% at the slowest. So good players hold up at a jog, and nearly every shielder goes
+down from about 14 km/h, whatever his ratings: whether that is too many is not known. How far he is driven back does not
+follow his ratings (226, 206 and 171 cm for 99, 78 and 32/17, who falls sooner). This goes with the open failure
+`test_the_stronger_player_wins_a_sustained_push`.
+
+**Overlap in contests** is above the guideline, before and after alike: arms 5–7 cm in for up to 2 s, trunks 4–7 cm for .2 to
+.55 s. It follows from `LIMB_STIFFNESS` (2,000 N/m: 100 N presses 5 cm) and `FLESH` (each chest gives 3.5 cm). Not changed
+here: every contact in the engine rests on them.
 
 ### The practice pitch's legs
 
@@ -1087,6 +1196,111 @@ Written on 29 December 2026, after trying two versions on other seeds (2700001+,
 
 Played from the same 194 real midfield moments with the same first pass, 10 passes that nobody of ours got now come off and 3 that came off don't. **It mends what can be seen, a man letting an easy ball roll past him. It is not why most passes fail, and it does not make him more patient.**
 
+### Winning it back high up (practice pitch, step 5: 2.7)
+
+Written on 29 December 2026, after trying versions on other seeds (2900001 to 2900999, sets 40 and 41) and before the run that counts (seeds 3000001+, sets 42 and 43). Two beliefs changed, both about what is true of real football, neither fitted to these rows:
+
+- **A ball lost with mates close by is often won straight back.** He knew that a lost ball costs less with mates behind it, not that it costs less with mates beside it, so being near the ball looked useless to them. In 1,627 real losses the ball was ours again within 5 s in .27 with nobody close and .59 with several: each man who can be there within 2.5 s takes .15 off the chance that it stays lost. Fitted to four matches it tells better on the three kept aside than what is usual (.640 beside .680), and the other way round. A ball won back so is worth .4 (± .05) of having it where it was lost: it comes back about 15 m further down and is soon lost again (918 real ones; .34 in the first four matches, .51 in the last three).
+- **Where his place is with the ball.** `.46` m up for each metre of the ball's, `33.5` m on, was the average over every moment, men still running up included. While the ball hardly moves (under 5 m in 3 s; 20,622 real moments) real sides stand at `.57` and `28.8` (`.56`, `29.1` in the first four matches, `.58`, `28.5` in the last three). The place without the ball was mended for the same reason before (`real.settles`; the time a side has had the ball starts again after every stoppage. The place without the ball was taken before that was so: it would come out at `.57` and `9.7` instead of `.6` and `8`, 1.1 m apart at most between 20 and 85 m up, and is left as it is).
+
+Every outfielder 75, 4-3-3 both, before and now on the same seeds. "Chance" is two standard errors of the difference.
+
+| id | Kind | What | Real | Asked |
+|---|---|---|---|---|
+| L1 | benchmark | Ball in the other half (over 60 m up) and ours: mates within 15 m of it | 2.14 | .25 more than before, or more |
+| L2 | benchmark | The same, once it has been up there 6 s: back four behind the ball, m | 12.8 | 4 m nearer than before, or more |
+| L3 | benchmark | Lost up there after 3 s of having it, not to their keeper: ours again within 5 s | .44 | no fewer than chance allows. Not expected to be solved: on this pitch whoever wins a ball has it under control at once |
+| L4 | benchmark | From 40 to 65 m up, in whole matches: first ball over 5 m up; high; still ours after 6 s | .43; .11; .73 | each nearer to real than before |
+| L5 | benchmark | J2: ball up 7 s after winning it deep, m | 17.5 | 12 to 23, as J2 |
+| L6 | software | How long a man has it in the middle third, mean, s; over 5 s | 1.64; .034 | told: in the try-outs he got slower, 2.0 to 2.6 and .06 to .13 |
+| L7 | software | Whole matches: shots; goals; offsides; men goal side; men behind it when lost deep; km | ; ; 1.7; 5.5; 6.0; 13.4 | none worse than chance allows; km no more than 3% over |
+| L8 | software | Picks the real passer's mate; all practice tests; the cost | | as often as before; pass; 110% of the tenth version or less |
+
+**First run, 29 December 2026: L8 failed, the version changed, the checks did not.** The mate the real passer chose was in his first three .616 of the time (before .721). Thinking every pass through, he had him there .767 (before .718), so the belief was right and the glance that picks what to think through was wrong: counting on winning the ball back made hopeful long balls look good and pushed better passes out. At a glance he no longer counts on it. The run that counts was then done again, on other seeds (3100001+, sets 44 and 45).
+
+**Results, 29 December 2026** (128 matches, 3100001 to 3100128, before and now on the same ones).
+
+| id | Real | Before | Now | |
+|---|---|---|---|---|
+| L1 mates within 15 m, ball in the other half | 2.14 | 1.05 | **1.51** | passes |
+| L2 back four behind the ball once it has been up 6 s, m (middle three; front three) | 12.8 | 28.0 (11.8 behind; 2.0 ahead) | **21.2** (5.8 behind; 6.3 ahead) | passes |
+| L3 lost up there, not to their keeper: ours again within 5 s | .44 | .220 (450) | .209 (287) | no fewer within chance (.062), and no more: **not solved**, as expected |
+| L4 first ball over 5 m up; high; still ours after 6 s | .43; .11; .73 | .79; .39; .59 | **.59; .20; .72** | passes |
+| L5 ball up 7 s after winning it deep, m | 17.5 | 19.8 | 12.2 (11.4 and 12.9) | passes, only just: it fell by 7.6 m. His first ball there goes over 5 m up .35 of the time (before .48, real .56) |
+| L6 has it in the middle third, mean s; over 5 s (36 matches) | 1.64; .034 | 2.07; .073 | 2.37; .093 | told: slower, further from real |
+| L7 shots; goals; offsides | ; ; 1.7 | 39.9; 9.5; 2.4 | 43.6; 10.8; 2.3 | none worse than chance allows |
+| L7 men goal side; men behind it when lost deep; km | 5.5; 6.0; 13.4 | 3.34; 4.30; 16.2 | **3.96**; 4.11 (chance .43); 15.4 | better; no worse; 5% less |
+| L8 picks the real passer's mate first; in his first three (2,737 passes) | | .344; .721 | **.417; .765** | more often (chance .026; .024) |
+| L8 practice tests; cost | | pass; 103.5% | all 51 pass; 102.0%, and 108.9% in a count of the first version | passes. Two counts of nearly the same code 7 points apart: that count is rougher than the room left |
+
+**Told, not asked.** Balls lost up there after 3 s of having it: 181 a match before, 139 now, real 133. Of ours .42 end with their keeper (before .30, real .10): saved shots and crosses he catches. In L3 they are left out, on both sides.
+
+**Changed again the same day, asked by the user: why the ball goes up less after winning it deep (L5).** The version above overvalued near support. A moment's worth adds up all the balls that could be played; with the gain of winning it back counted for each of them, even balls sure to be lost made any spot with mates about look good. In the shoes of real passers 15 to 45 m from their own goal he put a sideways ball at 6.9 (before 3.4; it brought .7) and one 15 to 30 m up at 5.7 (before 3.0; it brought 1.5), in thousandths of a goal. Now only the ball he has counts as one to win back. What he thinks each ball is worth, against what came of 1,875 real ones: the slope, which should be 1, is .51, .48 and .65 (from 15 to 45, 40 to 65 and 60 to 85 m up); .35, .26 and .52 with the fault; .46, .49 and .62 before 2.7. Rank correlation .112, .096, .157; with the fault .104, .071, .144; before .104, .100, .153. So better than before from 15 to 45 and from 60 to 85 m up, the same from 40 to 65.
+
+The checks L1 to L8 stay as written, for a third run on other seeds (3300001+, sets 46 and 47). Expected from trying out: L5 back up to about 20 m, L1 and L2 smaller gains, and **L4 may fail**: his patience in midfield came mostly from the fault.
+
+**Results of the third run, 29 December 2026** (128 matches, 3300001 to 3300128; L7's goals and running on 128 more, 3400001 to 3400128). This is the version on the branch. The table above is of the one before it.
+
+| id | Real | Before | Now | |
+|---|---|---|---|---|
+| L1 | 2.14 | 1.03 | **1.29** | passes, only just (.26 more) |
+| L2 | 12.8 | 27.6 (12.3 behind; 1.6 ahead) | **23.6** (8.0 behind; 4.6 ahead) | about 4 m nearer: on the limit |
+| L3 | .44 | .190 (480) | **.281** (378) | more often than before (difference .091, one standard error .029). Not solved |
+| L4 | .43; .11; .73 | .79; .41; .55 | .75; .34; .62 | each nearer, as asked, but no single one by more than chance: most of what the version above showed came from its fault |
+| L5 | 17.5 | 20.9 | **20.5** (20.7 and 20.4) | passes: as far as before |
+| L7 goals; saved and wide; offsides | ; ; 1.7 | 7.7; 33.4; 1.8 | 12.3; 36.9; 1.9 | **fails on goals**: 4.6 more a side in these 128 matches, 1.9 more in the other 128 (7.7 and 9.7), 3.3 over all 256 (one standard error 1.2) |
+| L7 men goal side; men behind it when lost deep; km | 5.5; 6.0; 13.4 | 3.45; 4.61; 16.2 | 3.51; 4.68; 17.1 | **fails on km**: 5.4% more here, 3.6% in the other 128 (16.25 and 16.83), 4.5% over all 256 (one standard error .7%) |
+| L6 has it in the middle third, mean s; over 5 s (36 matches) | 1.64; .034 | 2.07; .073 | 2.21; .096 | told: a little slower, further from real |
+| L8 picks the real passer's mate first; in his first three | | .344; .721 | .377; .750 | more often (chance .026; .024) |
+| L8 practice tests; cost | | pass; 103.5% | all 51 pass; 112.3%, then **107.1%** | passes. After the first count undoing a pictured move was made cheaper, which changes no movement (12 matches exactly the same). In the second count the brain before this work took 106.2%, so most of the difference between the counts is the count itself |
+
+**The two that fail.** The running comes from the new place alone: with only that 17.2 km, with only the belief about winning it back 16.1 (before 16.2). The ball travels no further up and down than before (279 m a minute, before 293, real 276). It is likely that they all run to that place the moment the ball changes sides, where real men wait to see whether it lasts (found with the first seconds after the ball changes sides, not mended yet). The place itself is what real sides do, so it stays. On the first 128 matches each belief alone gave 1.9 and 1.8 more goals, neither beyond chance. Neither limit is changed.
+
+### Why a lost ball isn't won back more often (practice pitch, step 5: 2.7)
+
+Told, not asked. Balls lost in the other half after 3 s of having it, not to their keeper, nor within 3 m of him; ours again within 5 s. "Clearly has it": one of them alone within reach of it, the same rule for real and ours. 886 real losses; ours 80 matches, 3200001 to 3200080, the same ones for all four.
+
+| | Lost | One of them clearly has it within .4 s | nobody for 1.6 s or more | Ours again within 2 s; 5 s |
+|---|---|---|---|---|
+| Real | 886 | .30 | .56 | .21; .44 |
+| Pitch as it is, brain before | 293 | .86 | .10 | .04; .20 |
+| Pitch as it is, brain now | 270 | .86 | .09 | .05; .24 |
+| Copy where fewer cut-out balls stick, brain before | 258 | .67 | .19 | .12; .24 |
+| The same copy, brain now | 222 | .74 | .14 | .16; **.30** |
+
+When one of them clearly has it, real sides win it back .34 of the time, ours .20 before and .23 now; when nobody does, .52, and .32 and .43 (28 and 23 balls only). One standard error of our 5 s numbers is about .03, so one row beside the next can be chance; the first against the last is not (.10, one standard error .04). The copy lets an outfielder keep a cut-out ball .4 times as often as now. That number is made up to test the cause, is not on the branch, and still leaves far fewer loose balls than real.
+
+### A ball above the knee meets a body (practice pitch)
+
+Asked by the user on 29 December 2026: why a cut-out ball is under control at once so often. **Fixed before the run that counts** (seeds 3500001+; tried out on others). Along the ground the pitch and the detailed engine agree, so nothing changes there. Out of the air they don't: on our pitch a man could take a head-high ball from .9 m away and keep it, in the detailed engine it bounces off him. Now it meets thigh, chest or head, with the detailed engine's own numbers: restitution .55, friction .2, the masses in `native/ball/contact.cpp`, the errors in `ball.strikes.touch_spread`. No share of balls is set anywhere.
+
+| id | Kind | What | Beside it | Asked |
+|---|---|---|---|---|
+| N1 | software | Balls that leave a man faster than they came, above the knee | | none |
+| N2 | software | Closing at 10 to 14 m/s, rating 75: speed off chest or thigh; off the head, m/s | detailed engine 2.4 to 4.4; 5.0 | 1.2 to 5.5; 4.0 to 6.5: half to twice for the chest, whose timing the detailed engine hasn't finished |
+| N3 | software | Speed off chest or thigh at first touch 40, 75 and 95 | | falls in that order |
+| N4 | benchmark | High passes from real moments that come off, within 7 s | real .65; he expects .61 | .55 to .75 (210 passes: two standard errors are .07, and .03 for reading real ones) |
+| N5 | software | Ground passes from real moments that come off | | within .02 of before |
+| N6 | benchmark | Lost in the other half: the first of them to touch it has it at once | real .29 | told. **Hardly any change expected**: few of our lost balls are met high up |
+| N7 | software | 128 whole matches, both on the same seeds: goals; offsides; won back in the other half; km | | none worse than chance allows (two standard errors); km no more than 3% over |
+| N8 | software | All practice tests; the cost | | pass; 110% of the tenth version or less |
+
+**Results, 29 December 2026** (matches 3500001 to 3500128; N2 and N3 on 24 matches a rating):
+
+| id | Before | Now | |
+|---|---|---|---|
+| N1 | | 0 of 192 | passes |
+| N2 | | chest or thigh 1.7 (3 balls only); head 5.5 (9) | passes, on few balls |
+| N3 | | 1.68; 1.37; .91 (15, 26 and 18 balls) | passes; one step is within chance, 40 against 95 only just not |
+| N4 | .71 | .62 | passes |
+| N5 | .90 | .90 | passes |
+| N6 | .85 (140) | .80 (157) | told: no more than chance, as expected |
+| N7 goals; offsides | 8.6; 3.9 | 11.3; 2.1 | passes: +2.6 with a standard error of 1.7. On 128 more matches (3600001+) 7.9 and 9.0; over all 256 +1.9 with a standard error of 1.1, so probably a little more, not proven |
+| N7 won back in the other half; km | .190 (589); 16.9 | .220 (639); 16.8 | passes |
+| N8 practice tests; cost | all 51 pass; 114.3% | all 52 pass; 115.2%, then 118.1% | tests pass, **the cost fails**. It failed before this mend too: the brain merged in #112 takes 114.3% in the same count (107.1% when it was merged, so that count was on the lucky side). The mend adds no work of the mind: counted in instructions, a thought costs the same with and without it (3.12 million both on seed 21, 3.07 on 22) |
+
+A test guards it: `MeetsAHighBall`. The old pitch fails it (17 of 17 kept at head height), this one keeps 0 of 8.
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.
@@ -1329,7 +1543,7 @@ Read from the code, not simulated, except the keeper dives (B7). Nothing was cha
 | Keeper reaction | 250 ms at 50, 220 at 65, 170 at 90, 152 at 99 | 211 ± 25 at 65 [28]; above that nothing measured | right at 65; perhaps 10 ms quick at the top and 25 slow at 50, but those are estimates: leave it |
 | Pushing force | 7.4 N/kg at 50, 9.0 at 65, 12.8 at 99 | 6.2 and 10.1; about 15.7 at 99, estimated | not on this evidence (see Strength above); B4 still shows 75 pushing only 12% more than 30 |
 | Top speed | 8.1 m/s at 50, 8.9 at 65, 10.2 at 90, 10.6 at 99 | tracked peak 8.2, 9.15, 10.0, 10.5 | none: settled in the game's favour, within 3% |
-| Weakest balance | recovers .88 of a young adult's lean at 1 | older men .74, older women .53 | lower the floor; 30 already matches |
+| Weakest balance | recovers .73 of a young adult's lean at 1 (.88 before 29 December 2026) | older men .73, older women .53 | done for the men's figure; 30 already matches |
 | Hidden attributes | 1–20 except `pressure` | one 1–99 scale asked for | convert on reading, or store 1–99 |
 | Ratings filled in for players (`players.py`) | each starts from a few others, then strays about 10 points: acceleration from pace, aggression from dirtiness, bravery from ambition and big matches | FM27: pace and acceleration .60, aggression and dirtiness .66, bravery and big matches .50, bravery and ambition .20 [46] | loosen bravery from ambition; the others are fair |
 | Braking | follows acceleration | measured separately | keep noted; no new attribute |

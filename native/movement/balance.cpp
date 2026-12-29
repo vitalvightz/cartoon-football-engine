@@ -33,16 +33,25 @@ double balance_limit(const Player &p, const Moment *m, V2 way)
         lean = 1/size(V2{ahead/std::tan(furthest[ahead >= 0 ? 0 : 2]), across/std::tan(furthest[1])});
     }
     const double rating = BALANCE_SHARE*p.rated(p.balance, BALANCE)+(1-BALANCE_SHARE)*p.rated(p.strength, STRENGTH);
+    const double able = rating < UNTRAINED ? BALANCE_RANGE[0]+(BALANCE_RANGE[1]-BALANCE_RANGE[0])*rating/UNTRAINED
+        : BALANCE_RANGE[1]+(BALANCE_RANGE[2]-BALANCE_RANGE[1])*(rating-UNTRAINED)/(1-UNTRAINED);
     // A step reaches as far from lowered hips, which topple over it faster. One that comes later, for slower reactions or
     // legs, catches less.
     const Topples t = topples(p); const double step = STEP_TIME+p.latency()-LATENCY+(p.slowness()-1)*(STEP_TIME-LATENCY);
-    double limit = std::exp(t.rate*(STEP_TIME-step))*lean*CENTRE_OF_MASS*p.height*t.caught*(BALANCE_RANGE[0]+(BALANCE_RANGE[1]-BALANCE_RANGE[0])*rating);
+    double limit = std::exp(t.rate*(STEP_TIME-step))*lean*CENTRE_OF_MASS*p.height*t.caught*able;
     if (length && m) {
         // That is from an ordinary stance. Over a foot already set further out that way it topples later, by the time the
-        // step takes.
-        const double sole = FOOT*size(V2{(ahead > 0 ? .75 : .25)*ahead, BALL_BREADTH/2*across}); const V2 centre = p.offset();
-        const double reach = footing(*m, (1/length)*way, given(centre.x) ? &centre : nullptr)*(HIP*p.height+p.lowered());
-        limit += t.caught*(1-std::exp(-t.rate*step))*std::max(0., reach-(FEET_STANDING*std::abs(across)+sole)*p.height);
+        // step takes. With both feet off the turf, the trunk's lean says how far it is ahead of where its feet push from: a
+        // runner speeding up leans into what comes at him, and has that far to go before he is over them.
+        const double hips = HIP*p.height+p.lowered(); double further;
+        if (p.gait.airborne()) {
+            const V2 over = std::tan(p.gait.lean.x)*forward+std::tan(p.gait.lean.y)*rightwards(forward);
+            further = -hips*dot(over, way)/length;
+        } else {
+            const double sole = FOOT*size(V2{(ahead > 0 ? .75 : .25)*ahead, BALL_BREADTH/2*across}); const V2 centre = p.offset();
+            further = footing(*m, (1/length)*way, given(centre.x) ? &centre : nullptr)*hips-(FEET_STANDING*std::abs(across)+sole)*p.height;
+        }
+        limit += t.caught*(1-std::exp(-t.rate*step))*std::max(0., further);
     }
     return p.freshness*limit;
 }

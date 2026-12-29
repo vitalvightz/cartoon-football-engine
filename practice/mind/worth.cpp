@@ -67,6 +67,10 @@ constexpr float SETTLES = 1.5f;
 // Getting back. Nobody stands and watches: a man who is beaten turns and runs, and what he makes up on where he was drifting to grows with the square of the time. Measured
 // over 3,247 passes, the same in the four matches and the three kept aside: .05 s in .8 s, .15 in 1.4, .3 in 2, .8 in 3. It is what a long ball really buys.
 constexpr float GETS_BACK = .09f, LONGEST = 3.5f;
+// Winning it straight back. A ball lost with mates close by is often ours again within 5 s: .27 of 1,627 real ones with nobody close, .43 usually, .59 with several. Each man who can be at the ball by
+// CLOSE s after it is lost makes it that much less likely to stay lost. Fitted to four matches it tells better on the three kept aside than what is usual, and the other way round. What it is worth then is AGAIN of having it where it was lost: it comes back some 15 m further down
+// and is soon lost once more (918 real ones, docs/TESTING_STANDARD.md, L1 to L8).
+constexpr float STAYS_LOST = .9f, USUALLY_STAYS_LOST = .565f, WINS_BACK = .15f, CLOSE = 2.5f, AGAIN = .4f;      // with nobody close; on average; how much each man takes off it; s; share
 static inline float side_of(float place) { return 1/std::sqrt(1+.4f*place); }       // nor, near the edge, which side of the ball that man will be: spare() takes .13 s for a metre, and is .2 s out by itself
 static inline float gets_back(float t) { t = t < LONGEST ? t : LONGEST; return GETS_BACK*t*t; }
 // Being in front of a man who comes at you is not standing where he is about to be: he is past in a moment, unless you are going back with him. So what counts is whether you can be in front of where he will be
@@ -149,8 +153,9 @@ void Moment::meets(int i, int w, Point& at, float& when) const {
 }
 void Moment::covers(int i, int from, int to) {
     const float sure = call(s.unsure[i]);
-    if (i) for (int w = from; w < to; w++) back[i][w] = spare(s.x[i], s.y[i], tx[w], ty[w], 0, -1), held_back[i][w] = in_front(s.x[i], s.y[i], s.vx[i], s.vy[i], tx[w], ty[w], 0, 0, sure);
-    else for (int w = from; w < to; w++) back[i][w] = -99, held_back[i][w] = 0;
+    if (i) for (int w = from; w < to; w++) back[i][w] = spare(s.x[i], s.y[i], tx[w], ty[w], 0, -1), held_back[i][w] = in_front(s.x[i], s.y[i], s.vx[i], s.vy[i], tx[w], ty[w], 0, 0, sure),
+        left_to_them[i][w] = 1-WINS_BACK*likely((takes[w]+CLOSE-soon(s.x[i], s.y[i], s.vx[i], s.vy[i], tx[w], ty[w], ORDINARY.top, ORDINARY.accel))*sure);
+    else for (int w = from; w < to; w++) back[i][w] = -99, held_back[i][w] = 0, left_to_them[i][w] = 1;
 }
 
 void Moment::imagine(const Scene& scene, const Taste& t, float skill) {
@@ -170,7 +175,7 @@ void Moment::imagine(const Scene& scene, const Taste& t, float skill) {
     for (int i = 0; i < SIDE; i++) opponent(i, 0, WAYS), covers(i, 0, WAYS), presses(i);
 }
 void Moment::put_back(Undo& u) {
-    while (u.n) { const Undo::Kept& k = u.kept[--u.n]; u.used -= k.n; std::copy(u.was+u.used, u.was+u.used+k.n, k.at); }
+    while (u.n) { const Undo::Kept& k = u.kept[--u.n]; u.used -= k.n; Undo::copy(k.at, u.was+u.used, k.n); }
     if (u.begun) s = u.s, line = u.line, std::copy(u.on, u.on+CARRY, on), std::copy(u.onside, u.onside+SIDE, onside);
     u.begun = false;
 }
@@ -184,8 +189,8 @@ void Moment::move(int i, float x, float y, float vx, float vy, Undo* undo) {
         i -= SIDE; if (undo) { for (float* a : {stops[i], room[i], behind[i], holds[i]}) undo->keep(a, WAYS); undo->keep(rush+i, 1); undo->keep(near+i, 1); }
         opponent(i, 0, WAYS); presses(i); }
     else if (i == s.holder) { s.ball_x = x; s.ball_y = y; imagine(Scene(s), taste, passing); }
-    else { ways_to(i, undo); first_there(undo); if (undo) undo->keep(back[i], WAYS), undo->keep(held_back[i], WAYS);
-        for (int k = 0; k < SIDE; k++) { if (undo) for (float* a : {stops[k], room[k], behind[k], holds[k], back[k], held_back[k]}) undo->keep(a+i*EACH, EACH);
+    else { ways_to(i, undo); first_there(undo); if (undo) undo->keep(back[i], WAYS), undo->keep(held_back[i], WAYS), undo->keep(left_to_them[i], WAYS);
+        for (int k = 0; k < SIDE; k++) { if (undo) for (float* a : {stops[k], room[k], behind[k], holds[k], back[k], held_back[k], left_to_them[k]}) undo->keep(a+i*EACH, EACH);
              opponent(k, i*EACH, i*EACH+EACH); covers(k, i*EACH, i*EACH+EACH); } covers(i, 0, WAYS); }
 }
 // Pressure. The sooner somebody could be on him, the likelier the ball is lost. Measured on 19,881 moments (many a fraction of a second apart) of four real matches: .47 of
@@ -205,23 +210,23 @@ float Moment::loses(const float* chance) const {
 }
 float Moment::hurried() const { if (s.safe || s.holder < 0) return 0; float free = 1; for (float r : rush) free *= r; return 1-free; }
 void Moment::weigh(float* chance, float* good, float* harm) const {
-    float hurry = hurried(), space[WAYS], early[WAYS], ahead[WAYS], cover[WAYS], free[WAYS], loose[WAYS], first[CARRY];
+    float hurry = hurried(), space[WAYS], early[WAYS], ahead[WAYS], cover[WAYS], free[WAYS], loose[WAYS], theirs[WAYS], first[CARRY];
     for (int w = 0; w < WAYS; w++) {
         float off = w < CARRY ? 0 : strays(long_[w], false, passing, hurry);       // a pass that strays only makes the race for it harder to call (out): a ball is lost when somebody is there to take it, not by being a little off
-        chance[w] = w < CARRY ? 1 : his[w]/(1+off*off/4); space[w] = 9; early[w] = ahead[w] = cover[w] = 0; free[w] = loose[w] = 1;
+        chance[w] = w < CARRY ? 1 : his[w]/(1+off*off/4); space[w] = 9; early[w] = ahead[w] = cover[w] = 0; free[w] = loose[w] = 1; theirs[w] = STAYS_LOST;
     }
     if (s.holder >= 0 && !s.safe) { float doubt; offside_line(s, &doubt); for (int j = 0; j < SIDE; j++) if (onside[j]) { const float sure = may_play(line-s.x[j], s.unsure[j]+doubt); for (int w = j*EACH; w < j*EACH+EACH; w++) chance[w] *= sure; } }      // a flag loses the ball there
     for (int w = 0; w < CARRY; w++) first[w] = 1;
     for (int i = 0; i < SIDE; i++) for (int w = 0; w < CARRY; w++) { float c = stops[i][w]; first[w] = c < first[w] ? c : first[w]; chance[w] *= loft[w] > 0 ? 1 : c; }
     for (int w = 0; w < CARRY; w++) chance[w] *= loft[w] > 0 ? first[w] : 1;      // where it comes down is the same guess for all of them, so more men there aren't more chances to lose it: the first one counts
     for (int i = 0; i < SIDE; i++) for (int w = CARRY; w < WAYS; w++) chance[w] *= stops[i][w];
-    for (int i = 0; i < SIDE; i++) for (int w = 0; w < WAYS; w++) { space[w] = room[i][w] < space[w] ? room[i][w] : space[w]; free[w] *= 1-holds[i][w]; loose[w] *= 1-held_back[i][w]; }
+    for (int i = 0; i < SIDE; i++) for (int w = 0; w < WAYS; w++) { space[w] = room[i][w] < space[w] ? room[i][w] : space[w]; free[w] *= 1-holds[i][w]; loose[w] *= 1-held_back[i][w]; theirs[w] *= left_to_them[i][w]; }
     for (int i = 0; i < SIDE; i++) { float t = since[SIDE+i], u = gets_back(since[i])+SETTLES, goes = 1.4f*side_of(s.unsure[SIDE+i]), comes_back = 1.4f*side_of(s.unsure[i]); for (int w = 0; w < WAYS; w++) {
         const float in_time = behind[i][w]+gets_back(t+(w == HERE ? 0 : there[w])); early[w] += clamp((in_time-IN_GOOD_TIME)*goes+.5f, 0, 1); ahead[w] += clamp((in_time+DELAY*(1-free[w]))*goes+.5f, 0, 1); cover[w] += clamp((back[i][w]+u+DELAY*(1-loose[w]))*comes_back+.5f, 0, 1); } }
     for (int w = 0; w < WAYS; w++) {
-        float x = tx[w], y = ty[w], off = (y-MIDDLE)*(y-MIDDLE)*.64f; good[w] = having_it(ahead[w], std::sqrt((LONG-9-x)*(LONG-9-x)+off), early[w]);
+        float x = tx[w], y = ty[w], off = (y-MIDDLE)*(y-MIDDLE)*.64f; good[w] = having_it(ahead[w], std::sqrt((LONG-9-x)*(LONG-9-x)+off), early[w]); const float again = w == HERE ? AGAIN*(1-theirs[w])*good[w] : 0;      // of all the balls he could imagine, only the one he has is really his to lose: counted for every one of them, balls sure to be lost made any spot with mates about look twice as good as it was
         if (w < CARRY || w >= GROUND) good[w] *= 1-W.hurried*(1-likely(space[w]-takes[w]-.4f));
-        harm[w] = taste.loss*having_it(cover[w], std::sqrt((x-9)*(x-9)+off));
+        harm[w] = taste.loss*having_it(cover[w], std::sqrt((x-9)*(x-9)+off))*theirs[w]/USUALLY_STAYS_LOST-again;
     }
 }
 float Moment::worth() const {

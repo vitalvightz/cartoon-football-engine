@@ -54,11 +54,17 @@ LS=dict(
  low_side_on=lambda q=D,w=D:dict(a=pose(still(q,20,34,pi/2),(.1,.1),.12,(0.,.35),(0.,-.35)),b=pressb(w,20.75)),
  hazard=lambda q=D,w=D:dict(a=pose(body(q,20,34,0,0,(20,34.1),pi/2),(0.,0.),.15,(.55,.05),None),b=ph(body(w,20.2+2*.75,34.55,-2,0,(5,34.55),pi),.2,'b')),
 )
+def tick(ball,pl,struck,used):
+    """One tick, whoever the ball touches playing it. (Left unanswered, a touch comes again at once and time stands still.)"""
+    struck=pc.still_struck(ball,pl,struck,ball.elapsed,L); ball,pl,ev=pc.advance_tick(ball,pl,limits=L,body_contacts=True,exclude_zones=struck,time_origin=0.)
+    for e in ev:
+        if e['kind']=='player_contact': e=pc.consume_deliberate(e,pl,used); ball=pc.resolve_contact(ball,e,'max_mass',pc.DEFAULT_SURFACE); struck[e['player'],e['zone']]=ball.elapsed
+    return ball,pl,struck
 def runl(name,secs=1.6,q=D,w=D,pl=None,ball=None,change=None):
-    ball=ball or BallState((80.,10.,BALL_RADIUS)); pl=pl or LS[name](q,w); rows=[]
-    for n in range(int(secs*240)):
-        if change: pl=change(n,pl)
-        ball,pl,_=pc.advance_tick(ball,pl,limits=L,body_contacts=True); rows.append((ball.elapsed,pl,ball))
+    ball=ball or BallState((80.,10.,BALL_RADIUS)); pl=pl or LS[name](q,w); rows=[]; struck={}; used={}
+    while ball.elapsed<secs-1e-6:
+        if change: pl=change(len(rows),pl)
+        ball,pl,struck=tick(ball,pl,struck,used); rows.append((ball.elapsed,pl,ball))
     return rows
 TK={
  'late_shin':('standing',20,34.1,2.5,20.95,34.,0,21.25,34.1,pi/2),
@@ -70,11 +76,7 @@ def tackle(tech,ax,ay,avx,bx,by,bvx,ballx,bally,face_b,secs=1.2,ballv=0.,trail='
     pl={k:pc.with_gait(k,p,0.) for k,p in dict(a=a,b=b).items()}; ball=BallState((ballx,bally,BALL_RADIUS),(ballv,0.,0.))
     pl['a']=pc.plan_ground_touch(ball,pl['a'],'a',(1.,0.),action='tackle_contact',quality=.75,delay=.02,limits=dict(L,**(pl['a'].capacity or {})),time_origin=0.,surface=pc.DEFAULT_SURFACE,technique=tech,trail=trail,drive=drive,**more)
     struck={}; used={}; rows=[]
-    for n in range(int(secs*260)):
-        struck=pc.still_struck(ball,pl,struck,ball.elapsed,L); ball,pl,ev=pc.advance_tick(ball,pl,limits=L,body_contacts=True,exclude_zones=struck,time_origin=0.)
-        for e in ev:
-            if e['kind']=='player_contact': e=pc.consume_deliberate(e,pl,used); ball=pc.resolve_contact(ball,e,'max_mass',pc.DEFAULT_SURFACE); struck[e['player'],e['zone']]=ball.elapsed
-        rows.append((ball.elapsed,pl,ball))
+    for n in range(int(secs*260)): ball,pl,struck=tick(ball,pl,struck,used); rows.append((ball.elapsed,pl,ball))
     return rows
 def pair(x,y,lean=.25,accel=5.5,feet=FEET,qa={},qb={},low=.12):
     a=replace(PLAYER(20.,34.,0.,0.,(20.,34.),pi/2,**qa),pose=BodyPose(pi/2,(.1,lean),(.2,.25),feet,low) if feet else None)

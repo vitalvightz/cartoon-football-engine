@@ -23,7 +23,7 @@ struct Moment {
     Scene s; Taste taste; float passing, line; bool onside[SIDE];
     bool on[WAYS]; float tx[WAYS], ty[WAYS], takes[WAYS], comes[WAYS], there[WAYS], his[WAYS], long_[WAYS], loft[WAYS], out[CARRY];     // out: how fine a race he can call there, squared, s^2
     float px[STEPS][ROLLS], py[STEPS][ROLLS], when[STEPS][ROLLS];     // points on the way of a ball along the ground, two for each mate: only that one can be cut out before it gets there
-    float stops[SIDE][WAYS], room[SIDE][WAYS], behind[SIDE][WAYS], back[SIDE][WAYS], holds[SIDE][WAYS], held_back[SIDE][WAYS], rush[SIDE], near[SIDE], gets[SIDE][WAYS], since[ALL];     // what each opponent, and for back, held_back and gets each of ours, does to each way
+    float stops[SIDE][WAYS], room[SIDE][WAYS], behind[SIDE][WAYS], back[SIDE][WAYS], holds[SIDE][WAYS], held_back[SIDE][WAYS], left_to_them[SIDE][WAYS], rush[SIDE], near[SIDE], gets[SIDE][WAYS], since[ALL];     // what each opponent, and for back, held_back, left_to_them and gets each of ours, does to each way
 
     void imagine(const Scene&, const Taste&, float passing = .75f);
     void put_back(Undo&);                                       // as it was before the moves made with this undo
@@ -41,6 +41,7 @@ private:
 // What trying something out has changed, so that it can be put back. A moment is far bigger than what one man's move alters, so this is much cheaper than a copy.
 struct Undo {
     struct Kept { float* at; int n; }; Kept kept[1200]; float was[8000]; int n = 0, used = 0; Scene s; float line; bool on[Moment::CARRY], onside[SIDE], begun = false;
-    void keep(float* at, int many) { kept[n++] = {at, many}; for (int k = 0; k < many; k++) was[used+k] = at[k]; used += many; }
+    void keep(float* at, int many) { kept[n++] = {at, many}; copy(was+used, at, many); used += many; }
+    static void copy(float* to, const float* from, int many) { if (many == Moment::EACH) for (int k = 0; k < Moment::EACH; k++) to[k] = from[k]; else for (int k = 0; k < many; k++) to[k] = from[k]; }      // nearly all are one mate's four ways: those need no call
 };
 }
