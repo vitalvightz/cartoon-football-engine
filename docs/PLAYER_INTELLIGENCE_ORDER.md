@@ -469,12 +469,12 @@ Looked over on 29 December 2026, with the offside work in. The question for each
 
 Chosen by the user on 29 December 2026: count how he gets there first, change one belief only if a clear cause shows, and if none does, close it with that written down. **None did, so the brain is as it was.** 836 real attacks, ours defending against the real attackers and the real ball, and 48 to 64 of our own matches.
 
-**What is really wrong, and what is the measure.** Real men moved a smooth 3 m from where they were are goal side .70 of the time, not .79. A real dribble was made to go round somebody else, so played back it goes past whoever stands a little differently. That is about half of our gap in D2 and D3. Two counts don't have that trouble, and show a real fault, the same in both halves of the matches (`practice.replay FOLDER closing` prints them now):
+**What is really wrong, and what is the measure.** Move the real men smoothly by 3 m each way, and they are goal side .70 of the time, not .79. A real dribble was made to go round somebody else, so played back it goes past whoever stands a little differently. That is about half of our gap in D2 and D3. Two counts don't have that trouble, and show a real fault, the same in both halves of the matches (`practice.replay FOLDER closing` prints them now):
 
 | | Real men | Ours, same attacks | Our own matches |
 |---|---|---|---|
 | Men within 5 m of the ball on the wrong side of it | .23 to .26 | **.44 to .45** | 1.05 at 15 to 30 m from our goal, real .51 |
-| Two of ours within 2.5 m of each other, by the ball | .04 to .07 | **.25 to .27** | .22, real .07 |
+| Two of ours within 2.5 m of each other, both within 12 m of the ball | .04 to .07 | **.25 to .27** | .22, real .07 |
 
 **What it isn't:**
 
@@ -490,7 +490,7 @@ Chosen by the user on 29 December 2026: count how he gets there first, change on
 
 **What it looks like.** Watched, and looked into their heads at 307 such moments: men side by side aren't going to the same spot. Each is making for one about 5 m from where the other will be. They are beaten already and run back the same way. In our own matches they are beaten more often because attacks come faster at fewer men: 30 to 45 m from our goal the ball comes on at 16 km/h, real 9, with 5.5 men goal side, real 7.4. That is a reading, not proven, and it doesn't explain the doubling against real attackers.
 
-**Look at it again** with 2.2, 2.4 and 2.8 (step 5), by the two counts above rather than D2 alone. D2 to D4 stay failed and their limits stay as they are.
+**Look at it again** with 2.2, 2.3, 2.4 and 2.8 (step 5), by the two counts above rather than D2 alone. D2 to D4 stay failed and their limits stay as they are.
 
 ## Knowing the rules
 

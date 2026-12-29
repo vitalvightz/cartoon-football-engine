@@ -142,7 +142,7 @@ def show_onball(folder,most=1000):
     for n,k in (('own third',R[:,0]<35),('middle third',abs(R[:,0]-52.5)<=17.5),('last third',R[:,0]>70),('nobody within 8 m',R[:,1]>8),('a man within 4 m',R[:,1]<4)): m=np.nanmean(R[k],0); print(f'{n:26}{k.sum():5}{m[2]:22.2f}{m[6]:7.2f}{m[3]:29.1f}{m[7]:7.1f}{m[5]:31.1f}{m[9]:7.1f}')
 
 GOAL=np.array([0,34.])
-CLOSING='nearest man, m|he is goal side|somebody in front within 5 m|second man, m|he is goal side|men goal side|men within 5 m|how long the side is, m|attackers in the last 40 m: nearest man, m|men within 5 m on the wrong side of it|two within 2.5 m of each other near it'.split('|')
+CLOSING='nearest man, m|he is goal side|somebody in front within 5 m|second man, m|he is goal side|men goal side|men within 5 m|how long the side is, m|attackers in the last 40 m: nearest man, m|men within 5 m on the wrong side of it|two within 12 m of it and 2.5 m of each other'.split('|')
 def _closing(q,us):
     """A row every .4 s from 1.6 s on, while one of them other than the keeper has the ball on the ground."""
     _,them,b,has,*_=q; out=[]
