@@ -676,11 +676,13 @@ The other side's first touch of a ball we lose in the other half (776 real, by p
 2. **Along the ground: no fault.** At 7 to 13 m/s the detailed engine too has the ball under control at once .83 to 1.0 of the time at first touch 75, .58 to .83 at 40. In .58 of the real cases the ball leaves the man at over 6 m/s straight away, faster than a poor touch gives. The likely reading is that he clears it or passes it on first time; position data can't show what he meant. Our man can't picture that: every ball he gets he first brings under control. **An option missing in his head (8.2).** A share of failed touches would have hidden it.
 3. **We lose fewer balls in the air.** Real men jump and head it away (.27 of first touches over 1.9 m up). Ours can't jump or aim a header yet (step 7), and play fewer high balls that are contested.
 
-All 64 matches of ours give only 140 and 157 such balls, so before and now differ by no more than chance.
+All 64 matches of ours give only 140 and 157 such balls, so before and now differ by no more than chance. The few over 1.5 m that he still has at once drop beside him off his chest or head, where he can reach them.
 
 **So the mend alone hardly moves the .56 "nobody clearly has it"**, as foreseen in N6. That number should come closer when 2 and 3 are built, not before.
 
-**What the mend did change, before and now:** at his head he kept 17 of 17 high balls, now 0 of 8, at chest or thigh 12 of 12. High passes from real moments come off .71 and .62 of the time (real .65, he expects .61): he used to be better on our pitch than in his own head. Goals 8.6 and 11.3 a side, within chance (one standard error 1.7), but the wrong way; offsides 3.9 and 2.1. A likely reason, not checked: nobody can head a ball away from goal yet, so what comes off a body there stays there.
+**What the mend did change, before and now:** at his head he kept 17 of 17 high balls, now 0 of 8, at chest or thigh 12 of 12. High passes from real moments come off .71 and .62 of the time (real .65, he expects .61): he used to be better on our pitch than in his own head. Goals 8.3 and 10.1 a side over 256 matches, within chance (one standard error 1.1), but the wrong way; offsides 2.9 and 1.9. A likely reason for the goals, not checked: nobody can head a ball away from goal yet, so what comes off a body there stays there.
+
+**Computing cost is over the limit:** 115% to 118% of the tenth version, limit 110%. It is the brain already merged (114%), not this mend, which changes no thinking. It has to come down without changing play before another piece adds to it.
 
 **Still open:** when it comes off one of ours, the other side gets it more often than we do. Nobody yet reads where a ball will drop off a body.
 

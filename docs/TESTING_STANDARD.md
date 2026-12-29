@@ -1189,9 +1189,9 @@ Asked by the user on 29 December 2026: why a cut-out ball is under control at on
 | N4 | .71 | .62 | passes |
 | N5 | .90 | .90 | passes |
 | N6 | .85 (140) | .80 (157) | told: no more than chance, as expected |
-| N7 goals; offsides | 8.6; 3.9 | 11.3; 2.1 | passes: +2.6 with a standard error of 1.7; fewer offsides |
+| N7 goals; offsides | 8.6; 3.9 | 11.3; 2.1 | passes: +2.6 with a standard error of 1.7. On 128 more matches (3600001+) 7.9 and 9.0; over all 256 +1.9 with a standard error of 1.1, so probably a little more, not proven |
 | N7 won back in the other half; km | .190 (589); 16.9 | .220 (639); 16.8 | passes |
-| N8 | | @T | @U |
+| N8 practice tests; cost | all 51 pass; 114.3% | all 52 pass; 115.2%, then 118.1% | tests pass, **the cost fails**. It failed before this mend too: the brain merged in #112 takes 114.3% in the same count (107.1% when it was merged, so that count was on the lucky side). The mend adds no work of the mind: counted in instructions, a thought costs the same with and without it (3.12 million both on seed 21, 3.07 on 22) |
 
 A test guards it: `MeetsAHighBall`. The old pitch fails it (17 of 17 kept at head height), this one keeps 0 of 8.
 

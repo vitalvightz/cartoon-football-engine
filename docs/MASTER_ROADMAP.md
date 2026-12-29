@@ -90,7 +90,7 @@ Historical measurements from the merged steps; see the [order of work](PLAYER_IN
 - #93: L1/L2/L4 pass; L3/L5/L6 fail. #95: progress after a deep regain 1.4 m in 3 s (before −.4, real 7.2), 7.8 m in 7 s (before 1.9, real 17.5); F3 3.1 vs previous 3.0 and real 6.0, cost 103%. #96: offsides ~11 to 3.3 (real 1.7); three wrong beliefs fixed, cost 102%; excess running 15.4 km vs real 13.4 deferred.
 - #97: nearest defender goal-side .62 vs real .78; roughly half the gap is playback, rest real; no wrong belief isolated, brain unchanged. #98: teamwork out-of-sight mate position error 3.3 m at rating 40, 2.95 at 75; 75+ unchanged; rating 95 runs 15% more than 40, deferred to Steps 5/8.
 - #101: caught short at deep turnover 4.7 to 2.5 per 100 (real 2.8); pitch control fixed, brain unchanged; F3 3.2 vs real 6.0 measures something else. #104: players trust turnovers too soon; experimental doubt improved movement but worsened attacks/defence, not merged into brain. #105: 7 s after deep regain the ball moves 18 m (before 8, real 17.5), more goal-side players; back four still rise too soon. #106: premature forward choice pays because midfield attacks are not stopped; choice unchanged, pass reception fixed.
-- #112: balls won back in the other half .19 to .28 (real .44). Goals (+3.3 a side) and running (+4.5%) fail L7 and are written down with the steps they belong to; cost 107.1%.
+- #112: balls won back in the other half .19 to .28 (real .44). Goals (+3.3 a side) and running (+4.5%) fail L7 and are written down with the steps they belong to; cost 107.1%, but 114.3% when counted again: over the 110% limit, to be brought down.
 
 ### Standing of each strand
 
