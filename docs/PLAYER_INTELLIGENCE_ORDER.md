@@ -641,6 +641,14 @@ Asked by the user on 29 December 2026. **Two wrong beliefs found and mended. Our
 
 **The price:** 5% more running, all of it from the new place, and about 3 more goals a side. The place is what real sides do. Likely they run to it too soon each time the ball changes sides, which is the doubt that is still missing (2.8). Forward balls of 15 to 30 m are still valued a little too low (J1).
 
+**Left open on purpose, and where each belongs** (user, 29 December: note them, don't tune them away):
+
+| Difference | Now | Real | Looked at again with |
+|---|---|---|---|
+| Running, km | 17.1 | 13.4 | 2.8, doubt right after the ball changes sides (step 5); then tiredness (10.3, step 8) |
+| Goals, a side in 90 minutes | 11 | 1 to 1.5 | defending as a whole team (2.6, 2.7, step 5); then the keeper (4.1, step 7) |
+| From midfield, first ball over 5 m up; high | .75; .34 | .43; .11 | 2.3 and 2.5 (step 5), once our sides stop attacks through midfield |
+
 **Why it still isn't won back as often as in real matches.** In .56 of real losses up there nobody clearly has the ball for a while, and .52 of those are won back; on our pitch that is .10. An opponent who cuts a pass out nearly always has it under control at once. On a copy of the pitch where fewer cut-out balls stick, the brain before won back .24 (.20 on the pitch as it is) and the one now .30 (.24). So standing closer does pay, and pays more once balls come loose: **an unfinished mechanism of the pitch, not a wrong belief.** Also: .40 of our losses end with their keeper, saved shots and caught crosses, real .10; and the man who won it finds a mate with his next ball .74 of the time, real .51.
 
 **Tried and left out:**
