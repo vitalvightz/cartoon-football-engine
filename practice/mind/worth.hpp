@@ -23,7 +23,7 @@ struct Moment {
     Scene s; Taste taste; float passing, line; bool onside[SIDE];
     bool on[WAYS]; float tx[WAYS], ty[WAYS], takes[WAYS], comes[WAYS], there[WAYS], his[WAYS], long_[WAYS], loft[WAYS], out[CARRY];     // out: how fine a race he can call there, squared, s^2
     float px[STEPS][ROLLS], py[STEPS][ROLLS], when[STEPS][ROLLS];     // points on the way of a ball along the ground, two for each mate: only that one can be cut out before it gets there
-    float stops[SIDE][WAYS], room[SIDE][WAYS], behind[SIDE][WAYS], back[SIDE][WAYS], holds[SIDE][WAYS], held_back[SIDE][WAYS], rush[SIDE], near[SIDE], gets[SIDE][WAYS], since[ALL];     // what each opponent, and for back, held_back and gets each of ours, does to each way
+    float stops[SIDE][WAYS], room[SIDE][WAYS], behind[SIDE][WAYS], back[SIDE][WAYS], holds[SIDE][WAYS], held_back[SIDE][WAYS], left_to_them[SIDE][WAYS], rush[SIDE], near[SIDE], gets[SIDE][WAYS], since[ALL];     // what each opponent, and for back, held_back, left_to_them and gets each of ours, does to each way
 
     void imagine(const Scene&, const Taste&, float passing = .75f);
     void put_back(Undo&);                                       // as it was before the moves made with this undo

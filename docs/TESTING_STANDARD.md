@@ -1087,6 +1087,26 @@ Written on 29 December 2026, after trying two versions on other seeds (2700001+,
 
 Played from the same 194 real midfield moments with the same first pass, 10 passes that nobody of ours got now come off and 3 that came off don't. **It mends what can be seen, a man letting an easy ball roll past him. It is not why most passes fail, and it does not make him more patient.**
 
+### Winning it back high up (practice pitch, step 5: 2.7)
+
+Written on 29 December 2026, after trying versions on other seeds (2900001 to 2900999, sets 40 and 41) and before the run that counts (seeds 3000001+, sets 42 and 43). Two beliefs changed, both about what is true of real football, neither fitted to these rows:
+
+- **A ball lost with mates close by is often won straight back.** He knew that a lost ball costs less with mates behind it, not that it costs less with mates beside it, so being near the ball looked useless to them. In 1,627 real losses the ball was ours again within 5 s in .27 with nobody close and .59 with several: each man who can be there within 2.5 s takes .15 off the chance that it stays lost. Fitted to four matches it tells better on the three kept aside than what is usual (.640 beside .680), and the other way round. A ball won back so is worth .4 (± .05) of having it where it was lost: it comes back about 15 m further down and is soon lost again (918 real ones; .34 in the first four matches, .51 in the last three).
+- **Where his place is with the ball.** `.46` m up for each metre of the ball's, `33.5` m on, was the average over every moment, men still running up included. While the ball hardly moves (under 5 m in 3 s; 20,622 real moments) real sides stand at `.57` and `28.8` (`.56`, `29.1` in the first four matches, `.58`, `28.5` in the last three). The place without the ball was mended for the same reason before (`real.settles`).
+
+Every outfielder 75, 4-3-3 both, before and now on the same seeds. "Chance" is two standard errors of the difference.
+
+| id | Kind | What | Real | Asked |
+|---|---|---|---|---|
+| L1 | benchmark | Ball in the other half (over 60 m up) and ours: mates within 15 m of it | 2.14 | .25 more than before, or more |
+| L2 | benchmark | The same, once it has been up there 6 s: back four behind the ball, m | 12.8 | 4 m nearer than before, or more |
+| L3 | benchmark | Lost up there after 3 s of having it, not to their keeper: ours again within 5 s | .44 | no fewer than chance allows. Not expected to be solved: on this pitch whoever wins a ball has it under control at once |
+| L4 | benchmark | From 40 to 65 m up, in whole matches: first ball over 5 m up; high; still ours after 6 s | .43; .11; .73 | each nearer to real than before |
+| L5 | benchmark | J2: ball up 7 s after winning it deep, m | 17.5 | 12 to 23, as J2 |
+| L6 | software | How long a man has it in the middle third, mean, s; over 5 s | 1.64; .034 | told: in the try-outs he got slower, 2.0 to 2.6 and .06 to .13 |
+| L7 | software | Whole matches: shots; goals; offsides; men goal side; men behind it when lost deep; km | ; ; 1.7; 5.5; 6.0; 13.4 | none worse than chance allows; km no more than 3% over |
+| L8 | software | Picks the real passer's mate; all practice tests; the cost | | as often as before; pass; 110% of the tenth version or less |
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.
