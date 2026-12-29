@@ -13,6 +13,7 @@ AT=(50.,34.); HEAD=1.69
 
 
 class FlinchTests(unittest.TestCase):
+    MEETS='head'        # what a ball at 50 km/h from 10 m meets
     def stands(self,facing=0.,**more):
         return with_gait('a',PhysicalPlayer((*AT,0.,0.),facing,PlayerIntent(AT,facing,0.,0.),**more),0.)
 
@@ -41,7 +42,7 @@ class FlinchTests(unittest.TestCase):
         for kmh in (50,80,110):
             with self.subTest(kmh=kmh):
                 ball=self.struck(kmh); (rows,event),(calm,_)=(self.meets(ball,self.stands(),1.2,h) for h in (0,4))
-                self.assertEqual(event['zone'],'head')
+                self.assertRegex(event['zone'],self.MEETS if kmh==50 else 'head')
                 self.assertAlmostEqual(self.moved(rows,calm),.2,delta=TICK+1e-9)
                 # By then his face is on its way down and off the ball's line.
                 self.assertGreater(rows[-1][1].gaze[1],math.radians(8)); self.assertGreater(abs(rows[-1][1].gaze[0]),math.radians(8))

@@ -14,7 +14,7 @@ Written 29 December 2026 on `Mainn` at `b7b2e75`. The measurements in sections 1
 
 ## 1. What the research says
 
-Every study here was read as an **abstract only**, except [20], [36] and [37], read in full on 29 December 2026, and where the repository already records more. Under the [testing standard](../../TESTING_STANDARD.md), a number must be checked in the full paper before it becomes a fixed benchmark. Numbered references are at the end.
+Every study here was read as an **abstract only**, except [20], [36], [37], [40] and [43], read in full on 29 December 2026, and where the repository already records more. Under the [testing standard](../../TESTING_STANDARD.md), a number must be checked in the full paper before it becomes a fixed benchmark. Numbered references are at the end.
 
 ### Established findings
 
@@ -36,6 +36,16 @@ Every study here was read as an **abstract only**, except [20], [36] and [37], r
 | Things coming at us | Told to guard the head, waiting for it, best of 8 tries: hands start after 105 ± 19 ms from 8.25 m and 71 ± 15 from about 5 m, ball at 76 km/h; 143-182 ms more to get there (men) | [36] 24 adults |
 | Things coming at us | Busy with a task, a sharp tip coming at the eyes from the side of their view: the **head** starts back mostly after 200-400 ms, most often about 300, whatever the task, and sooner from nearer | [37] 11 and 9 adults |
 | Football | Women shut their eyes 1.9 frames before a header, men 1.6, so even a wanted header has a late blink. 4% of head impacts were not meant | [39] 973 impacts, 2023 World Cup |
+| Hands up | A foam ball at the face at 76 km/h from 8.25 m, warned, hands on hips: wrists pass collarbone height 246 ± 27 ms after it is fired (men 236, women 257). Everyone used both hands | [40] 26 adults |
+| How bad it is | Computer model of a head hit by a football: concussion becomes likely from 67 km/h in the face, 62 forehead, 50 back of the head, 64 temple, 69 jaw | [41] a model, not people |
+| How bad it is | People dodging a slow ball (4-7 km/h) move faster the faster it comes | [42] |
+| How bad it is | Dropped from higher, people's arms start at the **same** moment but straighten further (100° to 131°). Danger sets the size of the movement, not when it starts | [43] 14 young adults |
+| Holding back | Calling off a reach already ordered takes 206 ms; with the hands, 224 ± 35 in 106 elite team-sport athletes, a little less in the most expert | [44], [45] |
+| Fear in a fight | Police officers facing a knife that gives shocks react sooner, lean back, duck more and do the skill worse than with a rubber one | [46] 13 officers |
+| Fear in a fight | Facing someone who shoots back, officers act sooner, make themselves smaller and blink more | [47] 7 officers |
+| Fear in a fight | How anxious officers were by nature changed how anxious they **felt**, but not what they chose or how well they did it. How they felt at that moment did go with doing it worse | [48] |
+| Fear in a fight | Martial arts practice helps under threat but does not remove the loss. Experience counted most; thrill-seeking and self-control also helped | [49], [50] |
+| Holding posture | At a height, willingness to take physical risks and minding one's own movements predicted how standing posture changed; not how a planned movement was prepared | [51] 82 young adults |
 | Startle | It shows earliest in the neck muscles, and fades with repetition | [16], [17], [18] |
 | Getting set | Catchers tense about 100 ms before impact, timed by when it will arrive and sized by the momentum they **expect** | [19] |
 | Getting set | When a shoulder push is predictable the body sways 17 ± 5.5 mm, when it is not 28 ± 9.6 | [20] 8 adults |
@@ -63,10 +73,12 @@ These have no direct measurement and stay **provisional**.
 | Chin down 45°, face 45° from the ball | Photographs only: a defender hit by a shot, a coach beside the pitch, a man ducking a shoe. No study measured the angles |
 | The hands' guard starts after the player's own reaction time | It is aimed and slower than the startle [13]. Ours (.18-.38 s) plus 279 ms of movement [35] gives .46-.66 s, around the measured 530 ± 60 |
 | A threat is worth guarding against if it will pass within 20-40 cm of the face | [14] measured this with a reflex to the hand, not with a ball |
+| How much a hand is raised grows evenly with closing speed, full from 50 km/h (was 67; [changed after the first run](#step-3-results-29-december-2026)) | Bigger for worse danger is measured [42][43], and 50 km/h is the least that puts any part of the head at risk [41]. The straight line from nothing is ours; nobody has measured it |
+| With time enough to think he keeps his hands down: his own reaction, plus .224 s to call the hands off [45], plus the .6 s a full answer takes | Each part is measured, but adding them up is ours. It comes to about 1.1 s. No study was found of footballers holding their arms in, or of what that costs their balance |
 | Bravery relates to thrill-seeking and low anxiety | Reasonable, but nobody measured football bravery. It supports a direction, not a size |
 | Ordinary adults stand in for footballers | No study here measured professional footballers' protective reflexes |
 
-**Not found:** guarding the face from a **football** in open play, how footballers' instincts differ by level, or a link between aggression and reflexes. Aggression therefore gets no reflex effect here.
+**Not found:** guarding the face from a **football** in open play, how footballers' instincts differ by level, or a link between aggression and reflexes. Nor a study of defenders keeping their arms behind them, or of handball and time to react. Aggression therefore gets no reflex effect here.
 
 ## 2. What we have now
 
@@ -173,6 +185,24 @@ Targets only: where a body part should go, how soon, and how firmly. Nothing abo
 
 Today's engine turns these into movement. If Chaos later replaces part of the body, it would receive the same targets. No adapter is needed or proposed.
 
+### Hands up (step 3): three things kept apart
+
+| | Who decides | When | In the engine |
+|---|---|---|---|
+| **Protection he cannot help** | Nobody | The ball is a surprise and is nearly on him | Step 3, in the body. It knows no rules and no ratings |
+| **Minding the handball rule** | The player | He has had time to think | Step 3 holds only the time limit: with that long, his hands stay out of it. What he does instead (head it, turn, step away, arms behind him), and how much the risk matters where he stands, belong to the brain |
+| **Whether it was an offence** | The referee | Afterwards | Not built and not touched. Law 12 (2026/27) asks if the touch was deliberate, for example moving the hand towards the ball, or if the arm made the body unnaturally bigger without the movement justifying it. It has **no exception for protecting the face**, so a reflex may still be penalised |
+
+The brain may later choose what to do with the time he has. It must not be able to switch off the first row, and the referee must judge what happened, not which row caused it.
+
+**How the hands move**
+
+- *Whether:* the same `alarmed` and the same course of the ball as the flinch. No second sense of danger. The hands wait for his own `reaction`, counted from the moment he could tell, so not on top of the flinch's .20 s.
+- *Where:* no pose. The target is the spot where the ball will come within .4 m of the middle of his head, brought in to just over a hand's length from the middle of his head. Each palm heads for it from its own shoulder's side. The arm's length and how far round it goes decide what really gets there.
+- *How much:* the arm's existing share between what it was doing and the target. Closing speed sets it, full from 50 km/h.
+- *Busy hands:* a hand holding or fending off a rival stays there. The free one goes.
+- *Off in matches* (`physics.settings.GUARD_FACE`) until the points under step 3's results are settled.
+
 ### Attributes
 
 The first four steps add **no** attribute effects; they use only the existing reaction time. Your rule is that mechanisms come first and attribute work belongs to Layer 10. This table is the proposal for then.
@@ -187,6 +217,18 @@ The first four steps add **no** attribute effects; they use only the existing re
 | Aggression | How willingly he goes into contact, and how hard he holds off | Any protective response (no evidence) | Not in movement |
 | Balance | How big an upset he recovers from | Noticing | Already works |
 | Fatigue | Strength and quality of the response, more so when surprised [32] | A second penalty on reaction | Already in `freshness` and the mental ratings |
+
+**Bravery and composure: what the research supports** (asked for on 29 December 2026; nothing here is built). Nobody has measured either in footballers against how they protect themselves. Courage scales for football exist, and describe it as facing danger and carrying on regardless [52]; that supports the meaning, not a size. The nearest evidence is police work, standing at heights and startles.
+
+| Question | Bravery | Composure |
+|---|---|---|
+| Withdrawing from danger he has time to weigh | **Likely less.** Threat makes people lean away and duck [46][47]; thrill-seekers cope better [50] | **Likely less.** Self-control helped [50]; feeling anxious went with doing worse [48] |
+| Holding posture and doing the skill anyway | **Some support**: risk-takers' posture changed differently under threat [51], direction not to be read off an abstract | **Some support**, but practice counts for more than character [49][50] |
+| Bracing for a hit | **Unknown.** Nothing found | **Unknown.** Nothing found |
+| Holding the arms in when a ball comes and there is time | **Unknown** | **Plausible, untested**: calling a movement off is a skill, slightly better in more expert athletes [45] |
+| The involuntary part: does it start, and when | **No effect to be built.** Thrill-seekers' startles are weaker [29][30], but your rule is that bravery never switches a reflex off, and [43] says danger does not move the start | **No effect to be built** |
+
+For Layer 10 this suggests: bravery and composure move the **chosen** response only (how much danger he accepts before breaking off, how well he keeps to his action), through the feeling of the moment rather than directly [48]; experience may deserve more weight than either. It does **not** support a brave player braces harder, or a composed one reacts sooner.
 
 ## 5. What can be done when
 
@@ -221,7 +263,7 @@ One behaviour and one branch each, merged and approved before the next. Line cou
 |---|---|---|---|
 | **1. Getting set takes noticing** (built, [results](#step-1-results-29-december-2026)) | A man hit just as he turns, or blind side, is caught out | No new estimate or time was needed: being in view counts only once `sure_of` says he has noticed. `awareness.cpp`, `contacts.cpp`, 4 lines | More falls from surprise hits. Contacts seen in good time must not change |
 | **2. Flinch** (built, [results](#step-2-results-29-december-2026)) | Head tucks and turns from a ball at it | `use_neck`, one new time (`alarmed`). About 25 lines ([plan](../plans/2026-12-29-flinch.md)) | Spoiling headers |
-| **3. Hands up** | Hands reach the face if he is far enough away | Arm target may be a point in front of his own face. `arms.cpp`, target choice only. About 30 lines | **Handball:** a guarding hand could be an offence. The rules have no detector for a hand touching the ball yet, so nothing is given today; whoever adds one must allow for this |
+| **3. Hands up** (built, off in matches, [results](#step-3-results-29-december-2026)) | Hands reach the face if he is far enough away | Arm target may be a point in front of his own face. `arms.cpp`, target choice only. About 30 lines | **Handball:** a guarding hand could be an offence. (Corrected 29 December: I had written that nothing notices a hand touching the ball. The match engine does: `handling_review` stops the run for a decision nobody makes yet) |
 | **4. Arms, heads and boots** | Flinch and guard in aerial duels | Same estimate on near rivals' limbs. About 20 lines | Cost in crowds |
 
 For steps 2-4 I'd first compare with a handful of real photographs, as your rules ask.
@@ -244,6 +286,7 @@ Fixed now, before anything is built. Each goes into the testing standard in the 
 | I8 | 2, 3 | Software | A ball he means to head, take on the chest or jump for, connected bodies on. (The sandbox `header` scene has no ball near it, so it proves nothing here) | Ball leaves exactly as before |
 | I9 | 3 | Benchmark, provisional | From when he could tell until the hands guard [2] | 530 ms; accept 410-590 (one SD slower, two faster). Reaction .28, the model's average, as B6 |
 | I10 | 3 | Software | Ball at 50 km/h from 10 m; 110 km/h from 10 m | Hands there first; hands not there |
+| I14-I20 | 3 | | Fixed on approval of step 3, before running | [Testing standard](../../TESTING_STANDARD.md#hands-up-instincts-step-3) |
 | I11 | 4 | Software | Rival's forearm at the head, seen and unseen | Flinch only when seen |
 | I12 | all | Software | Time of the affected scenes and a 22-man crowd | No more than 10% slower; I expect under 2%, not yet measured |
 | I13 | all | Visual | Sandbox and drawings, slow motion, side and front | Judged by you from the broadcast view |
@@ -313,9 +356,70 @@ Base `9cb1131` against the change, connected bodies on. Acceptance numbers were 
 
 - The size of the flinch comes from photographs, not measurements. The .20 s comes from the summary of [38]; its full text could not be opened.
 - A ball that only just misses (passing within 40 cm of the middle of his head) makes him flinch too, so the head goes down and comes back up. People do this.
-- He judges the ball by gravity alone, so a swerving one is recognised a little late or early.
+- He cannot foresee swerve, so a swerving ball is recognised a little late or early. (Step 3 taught him that the air slows it.)
 - Any speed counts: a gentle ball he has no plan to play makes him turn away as a hard one does.
 - Passages of play with a shot at someone's head are rare, so this is proven in set-up scenes more than in matches. Whole matches run with connected bodies off and do not show it at all.
+
+### Step 3 results (29 December 2026)
+
+Base `9d41448` against the change, connected bodies on, `GUARD_FACE` on in the tests and the `lone_guard` scenes only. **It stays off in matches.**
+
+| Check | Result | |
+|---|---|---|
+| I8: ball headed, chested or jumped for | Ball leaves exactly as without the hands | Met |
+| I9: guarding after a strike at 70 km/h from 16.5 m | .54 s (people .53; accepted .41-.59) | Met |
+| I10: 50 and 110 km/h from 10 m | Hand first; head first | Met |
+| I14: hands' first move to wrist past the shoulder | .20 s (accepted .105-.208) | Met, at the slow end |
+| I15: 20 / 35 / 50 / 90 km/h, .8 s away | Same start; palms go 43 / 64 / 83 / 85 cm | Met |
+| I16: from either side, from above | Nearer hand leads; hands higher | Met |
+| I17: one hand on a rival | It stays; the other goes | Met |
+| I18: switched off | 117 scenes and 18 passages identical to step 2 | Met |
+| I19: own hand in own head; bravery 1 and 99 | Within 1 cm; identical | Met |
+| I20: 25 m in view; the same ball turning in late | Hands stay down; hands go up | Met |
+| I12: ms a tick, 10 crowding / 6 pairs / 22 with a ball through them (medians of 5) | 1.01 / .80 / 1.37 before; 1.00 / .82 / 1.36 after | Met: within 3%, inside the spread |
+
+**What a ball struck at his head meets.** Nothing in the code says any of this; it follows from the time he has and how fast the ball closes.
+
+| From | A hand | His head |
+|---|---|---|
+| 5 m | never | every speed: no time |
+| 10 m | 50-70 km/h | up to 40 (hands only part of the way up), from 80 (no time) |
+| 16.5 m | 60-110 km/h | up to 50: he had time to think, so his hands stay out of it |
+| 25 m | 90-110 km/h | 30-80: the same |
+
+**The last column is the brain's to fix.** A man with time to think should head it, chest it or move. This step only keeps his hands out of it, so today the ball hits him.
+
+**Changed after the first run, and why.** 13 of 15 tests passed at first; no accepted range was widened.
+
+1. *Full effort from 50 km/h, not 67.* At 50 the hands stopped a quarter short and the ball went over them. 67 km/h is the risk for a ball in the face [41], but he is turning his face away and cannot choose what it hits; 50 is the lowest risk for any part of the head. I10 and the 67 contradicted each other. I15's speeds moved with it (35 and 50 for 40 and 67).
+2. *He allows for the air slowing the ball.* Judging by gravity alone, he noticed a ball struck from 25 m .4 s late, so the time to think never applied. This also mends step 2. It changed no scene or passage, because the flinch itself waits for the last .6 s.
+3. *The palms stop just in front of the face, not out at the ball.* The user's reference photographs show bent elbows and forearms close in. This also left fewer moments with one hand inside the other.
+4. *Step 2's 50 km/h check expected the head to be hit.* With hands on, it must be a hand (I10), so the test takes either set's own answer.
+
+**Beside the photographs.** The user supplied nine, with notes; they are press photographs and are not stored here. The open palm beside a turned face with a bent elbow matches Fluminense v Grêmio best. What they show and ours do not: raised shoulders, forearms crossing, one arm across the eyes (Scotland), hands kept low while the head turns (Fulham). Most are walls, where men had time to choose, so those are decisions and belong to the brain, not to this reflex.
+
+**Not scripted (the user's rule).** No pose is stored. What already makes two men differ: where the ball comes from and how high, how fast, their own reaction time, height, which way they face, what their arms were doing and whether a hand is busy. **What does not yet:** two men of one height and reaction time facing the same ball do the same thing. Mental attributes are for Layer 10, through the table above, and must come from evidence and not from dice.
+
+**Before it is switched on in matches**
+
+| | What is missing |
+|---|---|
+| Body | Matches run with connected bodies off, where none of this shows |
+| Body | An arm that has reached holds its place stiffly. A hard ball should drive the hand back towards the face; ours does not give. Waits for the Unreal and Chaos assessment |
+| Body | Shoulders cannot rise. On the way up the hands can pass through each other, by up to 6 cm for about a tenth of a second. Not visible from the broadcast camera, changes nothing; left |
+| Referee | Any ball on a hand or arm ends the run with `handling_review` (keeper in his own box excepted), and **nobody decides**. Switched on today, matches would stop |
+| Referee | Nothing records whether the arm went up by reflex or by choice, how long he had, or how big it made him. Law 12 has no exception for protecting the face, so the referee needs those facts, not a verdict from here |
+| Referee | It makes more handballs. At 60 km/h from 10 m a ball passing 20-30 cm beside his head used to miss him; now it can touch a hand |
+| Brain | Knowing the risk: his own box, the score, whether he is the keeper, what to do instead, and holding the arms behind him. Arms already hanging in the ball's way are not pulled in. It must not be able to switch the reflex off |
+| Brain | A kicker's trial runs would foresee the hands of the men in front of him, which nobody can know |
+
+**Limits**
+
+- In 66 passages of the full engine with the hands on, nothing changed at all: no ball surprised anyone at the head. That shows it does no harm, not how it looks in play. It is proven in set-up scenes only.
+- The start time, rise time and time to guard are ordinary adults', mostly warned. The time limit (about 1.1 s) and the straight line from speed to effort are ours.
+- He still cannot foresee swerve.
+
+**Tests:** `tests/test_guard.py` (15: step 2's six again with hands on, and nine). Contacts keep the same five known failures and gait the same two; arms, tackles, body shape, shared clock, native, ball contact and control, jumps, feet, keeper, styles, match, sandbox, validation tools and the practice brain pass. **Drawings:** `lone_guard`, `lone_guard_front`, `lone_guard_left`, `lone_guard_miss`.
 
 ## 7. Keeping clear of other work
 
@@ -326,7 +430,7 @@ Base `9cb1131` against the change, connected bodies on. Acceptance numbers were 
 
 ## References
 
-According to PubMed and OpenAlex. Abstracts only, but for 20, 36 and 37.
+According to PubMed and OpenAlex. Abstracts only, but for 20, 36, 37, 40 and 43.
 
 1. Hsiao & Robinovitch 1998, J Biomech, [10.1016/S0021-9290(97)00114-0](https://doi.org/10.1016/S0021-9290%2897%2900114-0)
 2. Robinovitch 2005, J Gerontol A, [10.1093/gerona/60.12.1553](https://doi.org/10.1093/gerona/60.12.1553); also quotes the real-fall times (wrist 680 ± 116 ms, pelvis 715 ± 160)
@@ -367,3 +471,18 @@ According to PubMed and OpenAlex. Abstracts only, but for 20, 36 and 37.
 37. Hattori 2012, J Robotics Soc Japan, [10.7210/jrsj.30.648](https://doi.org/10.7210/jrsj.30.648); in Japanese; times read off its Figs 5 and 7
 38. Lyu 2025, Sports Eng, [10.1007/s12283-025-00523-6](https://doi.org/10.1007/s12283-025-00523-6); the publisher's page would not load, read it in full before setting a benchmark on it
 39. Peek 2024, BMJ Open Sport Exerc Med, [10.1136/bmjsem-2024-002066](https://doi.org/10.1136/bmjsem-2024-002066); abstract
+40. Eckner 2010, Med Sci Sports Exerc, [10.1249/MSS.0b013e3181f1cc51](https://doi.org/10.1249/MSS.0b013e3181f1cc51); full text PMC4537056
+41. Cao 2024, Injury, [10.1016/j.injury.2024.111658](https://doi.org/10.1016/j.injury.2024.111658); abstract
+42. Li & Laurent 2001, Ecol Psychol, [10.1207/S15326969ECO1301_2](https://doi.org/10.1207/S15326969ECO1301_2); abstract
+43. Borrelli 2020, J Biomech, [10.1016/j.jbiomech.2019.109569](https://doi.org/10.1016/j.jbiomech.2019.109569); full text PMC7054927
+44. Mirabella 2006, Exp Brain Res, [10.1007/s00221-006-0456-0](https://doi.org/10.1007/s00221-006-0456-0); abstract
+45. Fleddermann 2023, Front Psychol, [10.3389/fpsyg.2023.1192483](https://doi.org/10.3389/fpsyg.2023.1192483); abstract
+46. Renden 2014 (online 2013), Anxiety Stress Coping, [10.1080/10615806.2013.810213](https://doi.org/10.1080/10615806.2013.810213); abstract
+47. Nieuwenhuys & Oudejans 2010, Anxiety Stress Coping, [10.1080/10615800902977494](https://doi.org/10.1080/10615800902977494); abstract
+48. Renden 2017 (online 2015), Legal Criminol Psychol, [10.1111/lcrp.12077](https://doi.org/10.1111/lcrp.12077); abstract
+49. Renden 2015, Ergonomics, [10.1080/00140139.2015.1013578](https://doi.org/10.1080/00140139.2015.1013578); abstract
+50. Landman 2016 (online 2015), Ergonomics, [10.1080/00140139.2015.1107625](https://doi.org/10.1080/00140139.2015.1107625); abstract
+51. Zaback 2015, Hum Mov Sci, [10.1016/j.humov.2015.01.015](https://doi.org/10.1016/j.humov.2015.01.015); abstract, from the author's thesis on the same work
+52. Konter & Beckmann 2019, in Football Psychology, [10.4324/9781315268248-4](https://doi.org/10.4324/9781315268248-4); abstract
+
+Law 12: [IFAB, Laws of the Game 2026/27](https://downloads.theifab.com/downloads/laws-of-the-game-202627-single-pages), "Handling the ball".

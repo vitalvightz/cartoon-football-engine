@@ -497,7 +497,8 @@ void tell(const Press &press)
     for (int i = 0; i < press.many; i++) for (const Push &push : press.pushes[i]) told.push_back({double(i), push.impulse.x, push.impulse.y, push.height, push.turn});
 }
 
-// ``heedless``: 1 for one that gets ready for no hit, 2 for one that gets out of nobody's way, 4 for one that flinches from no ball, or their sum.
+// ``heedless``: 1 for one that gets ready for no hit, 2 for one that gets out of nobody's way, 4 for one that flinches from no ball,
+// 8 for one that keeps its hands down from it, or their sum.
 // ``ball``: where it is, and how fast it goes.
 extern "C" int physics_press(int many, const Player *const *players, const Player *const *before, const double *who, Player *out, const Limits *const *limits, const double *rank,
                              const double *heedless, double time, double dt, const double *ball, const double *grips)

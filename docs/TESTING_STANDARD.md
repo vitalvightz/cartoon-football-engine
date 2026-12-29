@@ -1174,6 +1174,26 @@ Software behaviour, no rating: the reflex depends on nothing about the player. F
 
 The size, chin and face 45°, comes from photographs, so it is **provisional** and has no benchmark. Evidence and [results, all met](superpowers/specs/2026-12-29-neurological-foundations-design.md#step-2-results-29-december-2026). Test: `tests/test_flinch.py`.
 
+### Hands up (instincts, step 3)
+
+Fixed 29 December 2026 before running. Connected bodies on, `GUARD_FACE` on, a standing player with reaction .28 s (the model's average, as B6), the ball struck at his head and in view from the start. "Guarding" means the middle of a palm is within a ball's radius (.11 m) of the ball's line to his head. No player rating bears on any of it, so the two benchmarks are of ordinary adults.
+
+| Id | Kind | Check | Accept |
+|---|---|---|---|
+| I8 | Software | A ball he means to head, chest or jump for | leaves exactly as with the hands off |
+| I9 | Benchmark, **provisional** | 70 km/h from 16.5 m: from the strike until he is guarding (Robinovitch 2005, 10.1093/gerona/60.12.1553, abstract; 530 ± 60 ms, women 18-35, guarding in a fall) | .53 s; .41-.59 |
+| I10 | Software | 50 km/h from 10 m; 110 km/h from 10 m | the ball meets a hand or arm first; it meets the head |
+| I12 | Software | Time of a crowd and of the scenes | no more than 10% slower |
+| I14 | Benchmark, **provisional** | 76 km/h from 16.5 m: from the hands' first move until the first wrist passes collarbone height (Lipps 2013, 10.1080/02640414.2012.746726, and Eckner 2010, 10.1249/MSS.0b013e3181f1cc51, both read in full; men 143 ± 19 to 182 ± 26 ms, from the hips) | .143-.182 s; .105-.208 (one SD slower, two faster) |
+| I15 | Software | 20, 35, 50 and 90 km/h, .8 s away | the hands start on the same tick; go further the faster, but no further at 90 than at 50 (first written with 67 for 50: [corrected](superpowers/specs/2026-12-29-neurological-foundations-design.md#step-3-results-29-december-2026)) |
+| I16 | Software | From 60° left and right; dropping from above | the nearer side's palm is nearest the line; the hands are at least 5 cm higher than for a level ball |
+| I17 | Software | One hand on a rival | that hand stays with him, the other guards |
+| I18 | Software | Switched off | identical to step 2 |
+| I19 | Software | His own hand in his own head; bravery 1 and 99 | never deeper than 1 cm; identical |
+| I20 | Software | 70 km/h from 25 m, in view all the way; the same ball, going wide until 12 m away | hands stay as they were; hands go up |
+
+**Result, 29 December 2026:** all met (I9 .54 s, I14 .20 s); [figures, and what changed after the first run](superpowers/specs/2026-12-29-neurological-foundations-design.md#step-3-results-29-december-2026). The size for each speed (I15) and the time limit (I20) are **provisional**: [why](superpowers/specs/2026-12-29-neurological-foundations-design.md#what-we-would-be-assuming). Test: `tests/test_guard.py`.
+
 ## Results (2026-12-23)
 
 "Match" is the movement matches use. "Connected" is the foot-driven body

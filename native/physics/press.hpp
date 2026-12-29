@@ -87,6 +87,8 @@ const Post &goal(double x);
 void keep_apart(Press &press, std::vector<Speeds> &speeds, std::vector<Given> &pushes);
 
 // Necks, eyes and wrists (hands.cpp).
+struct Danger { double until; V3 at, flies; bool given() const { return ::given(until); } };       // a ball on its way to a head: in how long, where it comes close, and how fast it then goes, seen from the head
+Danger comes_at_head(const Player &p, V3 ball, V3 flies);
 double look_round(const Player &p);
 void use_neck(Player &p, double time, double dt, V3 ball, V3 flies, bool heedless);
 void use_wrists(Player &p, const Solid &s, double time, double dt, bool on_ball);

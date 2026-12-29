@@ -1,14 +1,21 @@
 // Necks, eyes and wrists.
+#include "ball/ball.hpp"
 #include "physics/press.hpp"
 
 // How far to the left of its heading its head is turned, as far as its neck and ribs let it.
 double look_round(const Player &p) { return given(p.gaze.heading) ? std::clamp(wrapped(p.gaze.heading-p.at.facing), -LOOK_MOST, LOOK_MOST) : 0; }
 
-// How long until a ball it can see gets to its head, going on as it goes (NaN: not at all).
-static double comes_at_head(const Player &p, V3 ball, V3 flies)
+// A ball it can see that gets to its head, slowing and falling as balls do; what its spin does it sees only as it happens.
+Danger comes_at_head(const Player &p, V3 ball, V3 flies)
 {
-    const V3 off = ball-raised(p.place(), .94*p.height+p.lowered()); const V2 travel = flat(flies)-p.velocity(); const double until = -dot(flat(off), travel)/dot(travel, travel);
-    return until > 0 && size(raised(flat(off)+until*travel, off.z+until*(flies.z-GRAVITY*until/2))) < FLINCH_NEAR && sees(p, flat(ball)) ? until : NONE;
+    const V3 off = ball-raised(p.place(), .94*p.height+p.lowered()); const V2 travel = flat(flies)-p.velocity(); const double steady = -dot(flat(off), travel)/dot(travel, travel);
+    // Air takes from its speed in step with its square: ``slows`` as a share of what it then has.
+    const double fast = size(flies), slowing = air_drag(fast)*fast, until = slowing ? std::expm1(slowing*steady)/slowing : steady, slows = slowing*until;
+    const V3 passes = raised(flat(off)+steady*travel, off.z+steady*flies.z-GRAVITY*square(until)/(2+2*slows/3));
+    const V3 goes = (1/(1+slows))*raised(travel, flies.z-GRAVITY*until*(1+slows/2));
+    if (!(steady > 0 && size(passes) < FLINCH_NEAR && sees(p, flat(ball)))) return {NONE, {}, {}};
+    const V3 way = (1/size(goes))*goes; const double along = dot(passes, way);
+    return {until, passes-(along+std::sqrt(square(along)+square(FLINCH_NEAR)-dot(passes, passes)))*way, goes};
 }
 
 // Its head turned further to what it looks at: the ball, or, with that behind it or itself going down, the way it is turning. From a ball about to
@@ -23,7 +30,7 @@ void use_neck(Player &p, double time, double dt, V3 ball, V3 flies, bool heedles
         if (far > .1 && can) turn = std::copysign(std::max(0., std::abs(round)-EYES), round);
         const double drop = std::atan2(.94*h-ball.z, std::max(far, .1));
         const bool plays = p.command.given() && time < p.command.end_at;
-        const double until = heedless || plays || p.jump.given() ? NONE : comes_at_head(p, ball, flies);
+        const double until = heedless || plays || p.jump.given() ? NONE : comes_at_head(p, ball, flies).until;
         if (!given(until)) p.alarmed = NONE; else if (!given(p.alarmed)) p.alarmed = time-dt;      // (it came through this tick)
         if (until < FLINCH_SOON && time-p.alarmed >= FLINCH_LATENCY) {
             const double from = look_round(p)-round; turn = round+std::copysign(std::max(FLINCH_AWAY, std::abs(from)), from); down = NECK_LOOKS[1];

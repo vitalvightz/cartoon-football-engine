@@ -6,7 +6,7 @@ from movement.player_row import limit_row, player_row, together
 from native import library
 from utils import replace
 from .constants import CLOTH_GRIP, SKIN_GRIP
-from .play import heedless
+from .play import heedless, minds
 
 c_double=ctypes.c_double
 def meeting(a,b,margin=0.):
@@ -67,7 +67,7 @@ def press_players(players, time, dt, before, limits, ball=None, flies=(0.,0.,0.)
     own=(ctypes.c_char_p*many)(*(limit_row(limits,player.capacity) for player in players.values()))
     at=(c_double*6)(*((*ball,BALL_RADIUS)[:3] if ball is not None else (math.nan,)*3),*flies)
     return together(lambda many,rows,were,who,out: library().physics_press(
-        many,rows,were,who,out,own,numbers(*map(order.get,players)),numbers(*(heedless.get(key,0) for key in players)),c_double(time),c_double(dt),at,(c_double*4)(*SKIN_GRIP,*CLOTH_GRIP)),players,before)
+        many,rows,were,who,out,own,numbers(*map(order.get,players)),numbers(*minds(players)),c_double(time),c_double(dt),at,(c_double*4)(*SKIN_GRIP,*CLOTH_GRIP)),players,before)
 
 
 def last_pushes(players):

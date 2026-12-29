@@ -88,6 +88,10 @@ LOOK_RATE,LOOK_FASTEST,LOOK_ROUND,LOOK_MOST=12.,math.radians(300),math.radians(1
 # How near the middle of its head it must pass (m; 20 cm from the face, Sambo & Iannetti 2013), how soon (s) and how far round
 # the face turns from it are provisional.
 FLINCH_LATENCY,FLINCH_NEAR,FLINCH_SOON,FLINCH_AWAY=.2,.4,.6,math.radians(45)
+# Its hands go up as far as the danger asks, all the way for a ball closing at 14 m/s (50 km/h), the slowest that is likely to concuss
+# whichever part of the head it meets (Cao et al. 2024, a model); below that, a straight line (provisional). Calling hands off takes .224 s (elite athletes, Fleddermann et al. 2023):
+# with that long on top of its reaction and FLINCH_SOON it keeps them out of a ball's way (provisional).
+GUARD_FULL,GUARD_THINKS=14.,.224
 
 
 HOP_SIGHT=9.   # m; no hop starts further off than this
