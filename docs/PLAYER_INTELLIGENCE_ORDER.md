@@ -682,7 +682,7 @@ All 64 matches of ours give only 140 and 157 such balls, so before and now diffe
 
 **What the mend did change, before and now:** at his head he kept 17 of 17 high balls, now 0 of 8, at chest or thigh 12 of 12. High passes from real moments come off .71 and .62 of the time (real .65, he expects .61): he used to be better on our pitch than in his own head. Goals 8.3 and 10.1 a side over 256 matches, within chance (one standard error 1.1), but the wrong way; offsides 2.9 and 1.9. A likely reason for the goals, not checked: nobody can head a ball away from goal yet, so what comes off a body there stays there.
 
-**Computing cost is over the limit:** 115% to 118% of the tenth version, limit 110%. It is the brain already merged (114%), not this mend, which changes no thinking. It has to come down without changing play before another piece adds to it.
+**Computing cost was over the limit** when this was merged (#115): 115% to 118% of the tenth version, limit 110%. It was the brain already merged, not this mend. Brought down to 99.5% afterwards with play exactly the same: `TESTING_STANDARD.md`, "Computing cost cut with play unchanged".
 
 **Still open:** when it comes off one of ours, the other side gets it more often than we do. Nobody yet reads where a ball will drop off a body.
 

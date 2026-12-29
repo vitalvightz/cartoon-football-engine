@@ -57,7 +57,7 @@ Self World::feels(int i) const {
 
 void World::decide(int i) {
     Self s = feels(i); Mind& m = minds[i]; Shout shout; auto from = std::chrono::steady_clock::now();
-    bool noting = i == watched && float(now) >= inside.t-1e-4f, thought = think(m, s, sides[i/SIDE].plan, float(now), shout, noting ? &inside.notes : nullptr);
+    bool noting = i == watched && float(now) >= inside.t-1e-4f, thought = think(m, s, sides[i/SIDE].plan, float(now), shout, noting ? &inside.notes : nullptr, keeps);       // only a run somebody can look into has to explain itself
     thinking += std::chrono::duration<double>(std::chrono::steady_clock::now()-from).count();
     if (!thought) return;
     if (noting) { inside.t = now; inside.gaze = men[i].gaze; inside.reaction = men[i].reaction; caught = true; }
@@ -361,7 +361,9 @@ static mind::Scene scene(const float* men, int holder) {
 // Whether a moment is the very same, byte for byte, after `who` and then a defender have been tried somewhere else and put back.
 bool puts_back(const float* men, int holder, int who, float x, float y) {
     mind::Moment m; m.imagine(scene(men, holder), mind::Taste{1, 0}); std::vector<char> was(sizeof m); std::memcpy(was.data(), &m, sizeof m); float worth = m.worth();
-    mind::Undo undo; m.move(who, x, y, 1, 0, &undo); bool changed = m.worth() != worth; m.move(mind::SIDE+2, 60, 30, 0, 0, &undo); m.put_back(undo); return changed && !std::memcmp(was.data(), &m, sizeof m);
+    mind::Undo undo; m.move(who, x, y, 1, 0, &undo); bool changed = m.worth() != worth; m.move(mind::SIDE+2, 60, 30, 0, 0, &undo);
+    float then = m.worth(); m.costed = false; bool remembered = m.worth() == then; m.put_back(undo);       // what he remembers of it is never out of date, during or after
+    return changed && remembered && m.worth() == worth && !std::memcmp(was.data(), &m, offsetof(mind::Moment, cost));
 }
 // What the brain makes of one moment: men[22] as x, y, vx, vy, the side with the ball first, attacking x = 105. out: its worth in goals, the chance the ball is lost soon.
 void moment_worth(const float* men, int holder, float* out) {

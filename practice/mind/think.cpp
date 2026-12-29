@@ -334,7 +334,7 @@ static void note_risks(Notes& to, const Moment& theirs) {
     float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS]; theirs.weigh(chance, good, harm);
     for (int w = 0; w < Moment::CARRY; w++) if (theirs.on[w] && chance[w]*good[w] > to.risk[w/Moment::EACH]) { int j = w/Moment::EACH; to.risk[j] = chance[w]*good[w]; to.risk_x[j] = LONG-theirs.tx[w]; to.risk_y[j] = WIDE-theirs.ty[w]; }
 }
-static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float now, Shout& shout, Notes* notes) {
+static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float now, Shout& shout, Notes* notes, bool explains) {
     const GamePlan& g = team.plan; const Ratings& r = s.rated; float since = now-m.turned_over_at, fresh = std::exp(-since/4);
     bool loose = m.holder == NOBODY && !m.sees.restart, mine = m.holder != NOBODY && m.holder < SIDE;
     // Nobody has it, and I'm the nearest of us: my mates can see that, and leave it to me, unless one has shouted for it.
@@ -433,7 +433,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
         int g = 0; for (int i = 1; i < 4; i++) if (std::fabs(GEARS[i]-best.pace) < std::fabs(GEARS[g]-best.pace)) g = i;
         const Option was = best; for (int i : {g-1, g+1}) if (i >= 0 && i < 4) { Option q = go(was.x, was.y, GEARS[i]); if (q.worth > best.worth) best = q; }
     }
-    if (attacking && best.kind == Kind::go) imagine(im, s, Way(s, best.x, best.y, best.pace), p_without, &m.why);
+    if (explains && attacking && best.kind == Kind::go) imagine(im, s, Way(s, best.x, best.y, best.pace), p_without, &m.why);
     if (notes) {
         const Way way(s, best.x, best.y, best.pace); int side = p_without > .5f ? 0 : 1; for (int h = 0; h < 2; h++) { note(*notes, h, AHEAD[h], im.at[side][h].s, side); notes->next_x[h][s.me] = way.x[h]; notes->next_y[h][s.me] = way.y[h]; }
         if (im.worth_it[0]) note_press(*notes, im.at[0][0]);
@@ -519,7 +519,7 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     }
 }
 
-bool think(Mind& m, const Self& s, const TeamPlan& team, float now, Shout& shout, Notes* notes) {
+bool think(Mind& m, const Self& s, const TeamPlan& team, float now, Shout& shout, Notes* notes, bool explains) {
     shout = {}; Picture& p = m.sees; const float ago = p.ball_at > p.ball_seen ? 0 : now-p.ball_at;       // how long since what he last saw of the ball; none if he read the pass before it went
     carry_ball(p, now, s.rated.anticipation); Now n; place_everyone(m, s, team, now, n);
     int holder = NOBODY; const float unsure = ball_doubt(p, now); float near = 1;
@@ -558,7 +558,7 @@ bool think(Mind& m, const Self& s, const TeamPlan& team, float now, Shout& shout
         notes->unsure[ALL] = std::sqrt(unsure); notes->sight[ALL] = p.sight[ALL]; notes->ball_age = now-p.ball_seen; notes->looks_at = m.looks_at; notes->takes_in = takes_in(s, p.pressed, m.adrift); notes->wandered = wandered(s, m.adrift);
     }
     what_matters(m, s, n);
-    if (holder == s.me) with_it(m, s, team, n, now, notes); else without_it(m, s, team, n, now, shout, notes);
+    if (holder == s.me) with_it(m, s, team, n, now, notes); else without_it(m, s, team, n, now, shout, notes, explains);
     if (notes) std::copy(m.matters, m.matters+ALL+1, notes->matters), notes->comes = m.comes;
     m.started = true; m.had_it = holder == s.me;
     m.think_at = now+(holder == s.me ? .25f : .35f+(far(s.x, s.y, p.ball_x, p.ball_y) > 35 ? .25f : 0))+.2f*chance(m);

@@ -33,9 +33,13 @@ def score(first):
     Z=lab.many([(one,first+s) for s in range(N)]); C=sum((c for _,c in Z),collections.Counter()); g=2*sum(d[3].sum() for d,_ in Z)/300/90
     return {**yard.measure([d for d,_ in Z]),'passes':C['pass']/g,'passes that come off':C['ok']/max(1,C['pass']),'shots':C['shot']/g,'goals':C[8]/g,'tackles won':C[4]/g,'beaten':C[5]/g,'out of play':C[10]/g,'offside':C[11]/g,'got it behind the defence':C['behind']/g}
 
-def cost(first=91001):
-    from practice import lab; a=dict(level=75,formation='4-3-3'); lab.play(lab.side(**a),lab.side(**a),1,1); C=[lab.play(lab.side(**a),lab.side(**a),25,s)[3] for s in range(first,first+12)]           # 5 minutes: with 75 s the count alone was 12% out
-    return sum(c.thinking for c in C)/sum(c.thoughts for c in C)*1000,sum(c.thoughts for c in C)/(300*22)
+def timed(folder):
+    """One version, waiting to be told which match to play: 25 s of it, then the time it took to think and how often it thought. 12 matches are 5 minutes: with 75 s the count alone was 12% out."""
+    code=f"import sys; sys.path[:0]=[{str(folder)!r}]\nfrom practice import lab\na=dict(level=75,formation='4-3-3'); play=lambda t,s: lab.play(lab.side(**a),lab.side(**a),t,s)[3]; play(1,1); print('ready',flush=True)\nfor l in sys.stdin: c=play(25,int(l)); print(c.thinking,c.thoughts,flush=True)"
+    p=subprocess.Popen([sys.executable,'-c',code],cwd=folder,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
+    if p.stdout.readline()!='ready\n': sys.exit(f'{folder} did not start')
+    return p
+def think(p,seed): p.stdin.write(f'{seed}\n'); p.stdin.flush(); return [float(v) for v in p.stdout.readline().split()]
 
 def ask(folder,what):
     """Every version runs in its own process, but is measured with today's real.py."""
@@ -52,16 +56,14 @@ def main(args):
             d=ROOT if n=='.' else pathlib.Path(tmp)/str(k); at.append(d)
             if n!='.': d.mkdir(); subprocess.run(['tar','x','-C',str(d)],input=subprocess.run(['git','archive',n],cwd=ROOT,capture_output=True,check=True).stdout,check=True)
         if '--cost' in args:
-            R=[[] for _ in at]
-            batches=8 if '--all' in args else 3  # 40 min for the gate; 15 min diagnostic
-            for b in range(batches):
-                for k in (range(len(at)) if b%2==0 else reversed(range(len(at)))):
-                    R[k].append(ask(at[k],f'cost({91001+12*b})'))
+            batches=8 if '--all' in args else 3; P=[timed(d) for d in at]; sums=[[0.,0.] for _ in at]  # 40 min for the gate; 15 min diagnostic
+            for m in range(12*batches):         # taking turns match by match: this machine runs up to a quarter faster or slower from one minute to the next, and that has to hit every version alike
+                for k in (range(len(P)) if m%2==0 else reversed(range(len(P)))):
+                    for q,v in enumerate(think(P[k],91001+m)): sums[k][q]+=v
+            for p in P: p.stdin.close(); p.wait()
             # Equal simulated exposure: aggregate thinking time and count, not minima of unrelated runs.
-            totals=[sum(ms*freq for ms,freq in q)/batches for q in R]
-            for k,n in enumerate(names):
-                freq=sum(v[1] for v in R[k])/batches
-                print(f'{n:12} {totals[k]/freq:.3f} ms a thought, {freq:.2f} thoughts/s/player, {totals[k]*22*5.4:.1f} s/90 min, {100*totals[k]/totals[0]:.1f}% of first')
+            each=[s/n for s,n in sums]
+            for k,n in enumerate(names): freq=sums[k][1]/(300*22*batches); print(f'{n:12} {each[k]*1000:.3f} ms a thought, {freq:.2f} thoughts/s/player, {each[k]*freq*22*5400:.1f} s/90 min, {100*sums[k][0]/sums[0][0]:.1f}% of first')
             return
         J=[[ask(d,f'score({b})') for b in (BATCHES if '--all' in args else BATCHES[:1])] for d in at]
     real={**json.loads((ROOT/'practice/real.json').read_text()),**REAL}; M=[{k:sum(j[k] for j in js)/len(js) for k in js[0]} for js in J]; keys=[k for k in M[0] if k in real]
