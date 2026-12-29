@@ -700,9 +700,23 @@ Approved by the user on 29 December 2026. Checks S1 to S9: `TESTING_STANDARD.md`
 - The better his first touch, the truer the pass, and with a rating of 40 he does it less (.07 of his balls, .10 at 75).
 - Cut-out balls are under control at once a little less often: .72, before .77, real .29. Most of that gap is heading and clearing, so step 7.
 
-**What it brought to light: he is too sure of his passes with a man on him.** In our own matches, with a man within 1.5 m he expects .92 of his ground passes to come off, and .62 do; at 1.5 to 3 m .93 and .78; with nobody within 8 m .98 and .91 (6,551 passes under control, 320 matches). The version before had it too (.94 and .66 within 1.5 m), so first-time play did not bring it in. In real passers' shoes he is about right (.91 and .94), so it is not how he judges a pass in general. It makes bringing the ball down under pressure look safer than it is, which may be why S3 is too flat; that is not proven. Not mended here: it belongs to every pass, not only to first-time ones.
+**What it brought to light: he is too sure of his passes with a man on him.** In our own matches, with a man within 1.5 m he expects .92 of his ground passes to come off, and .62 do; at 1.5 to 3 m .93 and .78; with nobody within 8 m .98 and .91 (6,551 passes under control, 320 matches). The version before had it too (.94 and .66 within 1.5 m), so first-time play did not bring it in. In real passers' shoes he is about right (.91 and .94), so it is not how he judges a pass in general. It makes bringing the ball down under pressure look safer than it is, which may be why S3 is too flat; that is not proven. Not mended here: it belongs to every pass, not only to first-time ones. Looked into next, below.
 
 **Not built:** clearing it anywhere to be rid of it, volleys, headers (step 7).
+
+## A body in the ball's way (8.1, 8.2)
+
+Approved by the user on 29 December 2026: why is he too sure of a pass with a man on him? Checks V1 to V7: `TESTING_STANDARD.md`, "A body in the ball's way".
+
+**Real passes fail under pressure too.** Counting every pass, also those stopped at once: .70 come off with a man within 1.5 m, .99 with nobody within 8. In those real spots our man was right at every distance but the nearest, where he expected .80 of passes of which .64 came off.
+
+**The wrong belief:** he only thought of men who could get *to* the ball. One who already stands where it is going didn't bother him, so he hit it straight at men a metre away. Now he asks whether somebody will be standing there when it comes by, as far as he can tell, for low balls and for the first 4 m of high ones.
+
+**What came of it:** passes that hit a man at once .54 to .22 a match; low passes that come off .78 to .82 (real .91). Under pressure he plays more high balls, as real men do.
+
+**Not solved:** with a man on him he is still .23 too sure, .27 before, too small a change to prove (V3 fails). The rest is lost at the other end: an opponent beats his mate to the ball, nearly as often when the nearest man to the passer is 3 to 5 m off. He also plays it first time less under pressure than before (V5: 1.6 times, 2.4 before), and the mate a real passer chose is a little less often among his first three (.73, .75 before; V4 fails by a hair).
+
+**Not built:** own mates in the way. **A shortcut:** when the ball comes by a man is worked out from where he stands now, not where he will have run to along its way. In 10,867 real cases that comes to the same on average (.087, exactly .084), but it is over .1 out in one of ten.
 
 ## Knowing the rules
 
