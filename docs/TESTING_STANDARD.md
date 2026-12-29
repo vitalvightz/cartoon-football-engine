@@ -1,9 +1,8 @@
 # Testing and attribute calibration standard
 
-For research and benchmark navigation (including known conflicts), see [RESEARCH_INDEX.md](RESEARCH_INDEX.md). This standard remains binding.
+This is the binding source for test classification, attribute calibration, acceptance limits and benchmark results. Development rules live in [AGENTS.md](../AGENTS.md); research lookup and known conflicts in [RESEARCH_INDEX.md](RESEARCH_INDEX.md).
 
-Applies to every new and existing test, implementation, debugging session and
-validation. This is the one shared reference; `CLAUDE.md` points here.
+**Read before testing:** [Three kinds of test](#three-kinds-of-test), [Benchmark method](#benchmark-method), [Which way to miss](#which-way-to-miss), and the relevant scale below. Use the [benchmark tables](#benchmarks) and [open failures](#open-failures) only as needed. Do not load the entire evidence record for every task.
 
 ## Attribute reference scales
 
@@ -454,6 +453,10 @@ Ekstrand 2009 10.1136/bjsm.2009.060582; 26 Hägglund 2006 10.1136/bjsm.2006.0266
 6. Run, then record the actual result. A miss is investigated in the mechanics:
    never change a rating or widen a tolerance to pass, never hardcode an outcome.
 7. No defensible rating or source: mark it **provisional**.
+
+Ratings are benchmark inputs, not universal-test pass conditions. For attribute benchmarks use the attribute's own scale (general table only as a fallback); only bold measured anchors establish expected values. Anchors help choose ratings, not create a checklist of tests. Behaviour and hidden ratings describe tendencies rather than ability.
+
+Never widen a tolerance just to pass. A test limit may only be raised with the user's approval, one at a time, with the reason recorded, when the miss is not visible, changes no outcome and does not accumulate.
 
 Capabilities come from the game's own mapping (`match/players.py`), through
 `tests/body_helpers.footballer`, never from a copy of it in a test.
