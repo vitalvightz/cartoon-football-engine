@@ -594,7 +594,7 @@ Nobody is told to play forward, run or stay.
 - Running 15.6 km (before 14.6, real 13.4). Not eagerness: put among real men, ours run no more than before. The ball goes up and down more.
 - Goal side (D2 to D4) and F3 stay open. Both moved the right way.
 
-## Why he goes forward too soon in midfield (step 5: 2.3, 2.5)
+## Why he goes forward too much in midfield (step 5: 2.3, 2.5)
 
 Asked by the user on 29 December 2026. **No one wrong belief found, so his choosing is unchanged. One fault found on the way and mended: how he goes to meet a pass.**
 
@@ -613,7 +613,7 @@ Asked by the user on 29 December 2026. **No one wrong belief found, so his choos
 
 **What it is not:**
 
-- *Thinking too much of going forward.* What came of 811 real balls from there: 15 to 30 m up brought about three times as much as sideways. He puts those same balls about level.
+- *Thinking too much of going forward.* Counting which box the ball is next brought into under control within 30 s, 811 real balls from there, lost ones too: 15 to 30 m up brought about three times as much as sideways, and he puts those same balls about level. (J1 is another count, only what having it is worth once a ball has come off, from everywhere on the pitch: real 2.0 times, his 1.5.)
 - *Misjudging chances in real football.* In real passers' shoes he says .91 along the ground and .57 in the air; .94 and .53 came off.
 - *His eyes.* Seeing everything, he goes forward as often (.69; as he sees, .66).
 - *Mates setting off late.* They set off about as fast as real ones. Counting it changed his choices only a little (.62).

@@ -19,7 +19,7 @@ player brain map https://claude.ai/artifact/Dja3GqopCcvnS24Y1JbjBr. Update the f
 
 The order of work is now the nine steps in `PLAYER_INTELLIGENCE_ORDER.md`, agreed by the user on 28 December, with their conditions at the top. How far we are is in `MASTER_ROADMAP.md`, "In hand". Step 3's checks are C1 to C12 and U1 to U3 in `TESTING_STANDARD.md`; what it hands on is in the step 3 part of that page. Step 4's are D1 to D13; what it tried, dropped and hands on is in its part of that page. **Of step 5 only the first task (getting back together after losing it, 2.7 with 2.2) and what follows from it, the first seconds after the ball changes sides (2.7, 2.8), were approved (user, 29 December); both are done. Moving the ball up through midfield (2.4) is merged. Why he goes forward too soon in midfield is looked into (29 December): his choosing is unchanged, how he meets a pass is mended in #106. The user approved the next task on 29 December: why our sides seldom win the ball back in the other half (2.7). Ask before anything else in it.**
 
-## Next: the ball is lost too near home
+## An older finding: the ball is lost too near home (worked on since in step 5, not the next task)
 
 Defenders getting back is **solved** (tenth version): on the same real attacks ours have 5.1 men goal side, real sides 5.2. In whole matches it is still 4.6 against 5.5, because 63% of those moments come from balls lost 20 to 45 m from their own goal (real 41%).
 Real sides lose them 21 m on, past their own men; ours 10 m on, close to the passer (over 20 m: .16, real .47). Find out why first: does he not see the man who cuts it out, misjudge him, or have nobody free further up?
