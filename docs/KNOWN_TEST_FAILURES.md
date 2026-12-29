@@ -16,13 +16,18 @@ Before that day's merges it was 56 (`2cc7e82`); that list is in this file's hist
 | `test_contacts` | `PlayerContactTests.test_a_held_player_is_slowed_until_let_go` | yes |
 | `test_contacts` | `PlayerContactTests.test_a_player_knows_who_is_behind_it_by_memory_and_touch` | **no** |
 | `test_contacts` | `PlayerContactTests.test_a_shove_comes_from_a_leg_set_back_and_a_lean` | yes |
-| `test_contacts` | `PlayerContactTests.test_leaning_into_a_push_holds_more_ground` | yes |
+| `test_contacts` | ~~`PlayerContactTests.test_leaning_into_a_push_holds_more_ground`~~ passes since `50ed837` | yes |
+| `test_contacts` | `SolidTests.test_no_body_is_moved_further_in_a_tick_than_it_was_going`: **new from that change**, below | **no** |
 | `test_contacts` | `PlayerContactTests.test_the_stronger_player_wins_a_sustained_push` | **no** |
 | `test_gait` | `GaitTests.test_planted_feet_roll_without_sliding` | **no** |
 | `test_gait` | `DirectionTests.test_shuffle_backpedal_and_diagonal_keep_the_feet_apart_and_smooth` | yes |
 | `test_touches` | `TouchMechanicsTests.test_standing_start_carry_and_turn_reach_the_target_with_the_ball` | yes |
 
-Why each one fails has **not** been looked into here. Whether the four new ones came with a merge or show only on the CI machine isn't known either.
+**The new one** (`claude/happy-fermi-eqonoz`): a part moves at 22.035 m/s, limit 22.0. Two fallen, tangled bodies spring apart, an old fault that this crash now happens to reach. Over 400 crashes it is no commoner (16 runs and 26 ticks, before 20 and 40), but the worst single jump was larger (90 m/s, before 47). Not accepted and the limit not raised; it belongs with the fallen-body contacts.
+
+Why each of the others fails has **not** been looked into here. Whether the four new ones came with a merge or show only on the CI machine isn't known either.
+
+**Passes but checks little:** `test_body_shape` `SpineTests.test_a_hurt_neck_is_held_as_a_head_is` compares two poses that are the same whatever is hurt, because a live player's hands are kept from the last tick. It did so on `Mainn` too. Its head-on run went from 14 to 22 km/h, as equal players now often stay up at 14; what it asserts is unchanged.
 
 ## Practice pitch
 
