@@ -11,6 +11,11 @@ CONTACT_STIFFNESS, CONTACT_DAMPING, SETTLED_DEPTH = 15e3, 700., .03     # N/m, N
 # Heads, arms, lower legs and lifted thighs give way at their joints far sooner than trunks do
 # (estimate: about 200 N, a fending push, at 10 cm).
 LIMB_STIFFNESS = 2e3
+# N/m, of an arm of a player on its feet, how far in it is let (docs/TESTING_STANDARD.md, Arms sinking into bodies). Flesh of chest and upper arm together: 120 N
+# over 25 mm (Fraunhofer IFF for the DGUV, table 2; adding the two is an estimate). Shoulder at a hand .5 m from it, loose and holding somebody off: 45 and
+# 175 N m/rad (doi 10.1109/TBME.2021.3138398).
+ARM_FLESH = 5e3
+ARM_JOINT = 180.,700.
 # Bodies hold each other sideways by this much of what presses them together,
 # dry and soaked. Skin on cloth: .42 dry (Gerhardt et al. 2008); they measured
 # .91 soaked at light pressure, but wet skin grips less the harder it is

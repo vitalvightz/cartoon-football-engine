@@ -687,6 +687,27 @@ not peer reviewed): toe and then linear part, N/mm: chest muscle 3.5 to 6.1 mm, 
 | O6 | `tools/checks/collisions.py`, falls for each pair of ratings | within 5 points of before; K1-K10 as before |
 | O7 | Tests that touch contacts, tackles and arms | none newly fails |
 | O8 | Time per tick (`tools/checks/cost.py`) | under 3% slower |
+| O9 | The scenes of O3: time the bodies touch at all. **Added after the first run, and stricter:** that run met O3 mostly by shoving the players apart (jostling touched for .90 s, before 2.19) | at least 80% of before, in each |
+
+**Result so far: better, but NOT ready to merge.** The shoulder's own stiffness is now used, 45 N m/rad loose and 175 tensed ([Yahya 2022](https://doi.org/10.1109/TBME.2021.3138398)) at
+an estimated .5 m from it, so 180 and 700 N/m; an arm reaching for somebody or holding him off counts as tensed (an estimate). Flesh (`ARM_FLESH`) is what pushes.
+The scenes of O3 turned out to depend on a few cm of starting place, so O3-O5 and O9 are judged on the mean of eight starts, not one (`tools/checks/overlap.py`); this was decided **after** seeing single runs.
+
+| id | Before | Now | Verdict |
+|---|---|---|---|
+| O1 | - | 24 mm | passes |
+| O2 | - | exact, no energy left over, at all four rates; peaks at 120/240/480/960 Hz, damped, closing at 7.2 km/h: loose 201, 200, 200, 199 N, tensed 380, 377, 376, 375 N | **fails in one case**: loose, undamped, 7.2 km/h: 197, 217, 226, 230 N, exact 163, as the arm is moved no faster than `GIVE_SPEED`. The engine always damps |
+| O3 | shield .45, jostle 1.96, barge 1.43, side-on shield 1.03 s | .27, .92, .06, .31 s | **shield fails** (60% of before); the others pass (47, 4, 30%) |
+| O4 | deepest arm 5.4, 7.1, 7.6, 6.6 cm | 5.1, 4.6, 3.5, 4.9 cm; trunks and legs no worse | passes |
+| O5 | an arm's fastest 63, 21, 47, 23 km/h | 60, 31, 46, 23 km/h | **jostle fails** (+44%); `solid.py` not yet run on this version |
+| O6 | falls, first and second player: even 28/22%, best v even 21/26, best v weak 27/46, weak v weak 51/54, strong v even 25/25, steady v even 22/22 | 23/21, 24/25, 30/44, 53/49, 27/23, 22/23 | about 5 points at most, eight stride positions each; K1-K10 not yet rerun |
+| O7 | - | four tests newly fail | **fails**, below |
+| O8 | .75 ms a tick (median of 5) | .75 ms | passes |
+| O9 | 1.84, 2.29, 1.68, 1.59 s | 1.69, 2.09, 1.54, 1.51 s | passes (91% or more) |
+
+Newly failing: `test_a_hand_that_goes_for_a_body_lands_on_it` (a hand settles after .37 s, limit .25), `test_who_jumps_beside_a_rival_holds_him_off_as_bravely_as_he_is` (holds for 15 ticks, limit 30),
+`test_bodies_drag_on_each_other_as_they_slide_past` (.49 against .53) and `test_leaning_into_a_push_holds_more_ground`. The last rests on four starts and says little: over 24 starts
+the old engine gives .42 ± .05 m against .29 ± .11 (standard errors), the new one .21 ± .07 against .28 ± .10. Tried and dropped: leaving a reaching hand where it is; it swaps one failing test for others.
 
 ### The practice pitch's legs
 
