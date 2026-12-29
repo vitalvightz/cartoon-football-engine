@@ -488,7 +488,12 @@ The main game has some of it as chances to roll: `discipline.temptation` counts 
 
 No rule tells anybody to stay onside, and nobody is given the real line. Now about 3.3 a side; passes to men near the line are as many as before. Checks Q1 to Q7 in `TESTING_STANDARD.md`.
 
-**What is left:** still twice the real number. Not touched: how a runner times his run, and that he believes in offside at throw-ins and goal kicks too (step 7).
+**What is left, and where it belongs.** Real averages are for comparing, not targets, and parts of the game that aren't built yet push both of these numbers. So neither is tuned here (user, 29 December):
+
+| | Now, real | What is known | Look at it again with |
+|---|---|---|---|
+| Offsides, a side in 90 minutes | 3.3, 1.7 | The calls left are mostly men 1 to 2 m past the line. Nobody has worked on how a runner times his run, or on a whole line stepping up | 3.6 and 8.3 (step 6), 2.6 (step 5). Offside at throw-ins and goal kicks: 5.1 to 5.3 (step 7) |
+| Running, km in 90 minutes | 15.7, 13.4 | It grew as the game got faster: 13.7 after marking, 15.0 after forward play, 15.7 now (some of that is chance). Among 21 real men one of ours ran about as they do (8.9 km/h, real 8.7, measured after marking), which points at our whole matches rather than at his own choice; not proven | The game's tempo: 2.2, 2.4, 2.8 (step 5). What tiredness costs him: 10.3 (step 8) |
 
 Small faults in the pitch itself, for step 7: it lets every restart off offside, the kick after an offside and the keeper's throw too, where the law lets off only goal kicks, throw-ins and corners. Opponents aren't kept 9.15 m away. There are no free kicks for fouls yet.
 
