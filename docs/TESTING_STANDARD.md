@@ -1510,7 +1510,7 @@ Asked by the user on 29 December 2026: why do opponents beat his mate to so many
 |---|---|---|---|
 | W1 | within 10 degrees .41; within 41 .67 | .67; .85 | passes |
 | W2 | .36 looks away a second | .29 | passes the lower limit; further from the real .44 |
-| W3 | .887 on the first 128; .893 on the 256 fresh | +.009, standard error .010; +.013, standard error .007 | **fails** where it was to be counted. On all 384 together +.012, 2.2 standard errors: a small gain, most likely real |
+| W3 | .887 on the first 128; .893 on the 256 fresh | .897 (+.009, standard error .010); .907 (+.013, standard error .007) | **fails** where it was to be counted. On all 384 together +.012, 2.2 standard errors: a small gain, most likely real |
 | W4 | .825 on the 256 fresh | .844; standard error .008 | told |
 | W6 goals; offsides; km | 9.1; 1.6; 16.6 on the first 128. 9.6; 2.2; 16.9 on the fresh | 7.6 (1.5); 1.1 (.6); 17.1 (.2). 10.3 (1.2); 1.7 (.6); 16.8 (.1) | km 3.4% over on the first, 3 allowed: **fails**; .7% **under** on twice as many fresh ones, so he doesn't run more |
 | W6 won back | .23 | .23 | passes |
@@ -1520,11 +1520,30 @@ Asked by the user on 29 December 2026: why do opponents beat his mate to so many
 
 **The drop in first-time play** (first version) isn't because he no longer sees the man on him: as the ball arrives he is .92 m out about an opponent within 3 m, .99 before (halfway value, 93 and 73 cases). Why he does it less isn't found. It belongs with what he thinks a touch under pressure risks, which stays open.
 
-**What is left at the receiver's end:** .907 beside the real .973. With everybody seeing perfectly nearly all of that goes, so it is mostly knowing where ball and men are. On trial seeds, seeing the ball perfectly on top of this mend gave .918, and men too .951. Two smaller things, seen in single moments and not counted: he thinks he turns and runs back quicker than he does (up to .35 s), and after just missing a ball he sometimes gives it up.
+**What is left at the receiver's end:** .903 over 384 matches beside the real .973. With everybody seeing perfectly nearly all of that goes, so it is mostly knowing where ball and men are. On trial seeds, with the first version, seeing the ball perfectly on top of it gave .918, and men too .951. Two smaller things, seen in single moments and not counted: he thinks he turns and runs back quicker than he does (up to .35 s), and after just missing a ball he sometimes gives it up.
 
 `test_he_watches_a_ball_that_is_coming_to_him` guards against the old fault only, at 10 degrees (the version before gives .48, over .58 asked); W1 itself is counted, not tested.
 
 **Watched:** twelve ground passes before and now. His eyes go to the ball and he runs to its way; he still glances round. Three of twelve went to an opponent, each time a man who got to a long ball first.
+
+### Balls an opponent can reach (practice pitch, 7.3, 8.1, first touch)
+
+Asked by the user on 29 December 2026: why do opponents turn reachable passes into possession so often? Keep expecting, deciding, contact and first touch apart. Looked into only, **nothing changed**, so there are no checks with a limit. Real: 1,787 ground passes of the seven matches, the kick taken as the last look with the ball at the passer's feet. Ours: 869 (64 matches), read the same way, 5 looks a second. "Can be first": by his own sums (`soon`) he is on the ball's way in time, and before any mate.
+
+| Step | Real | Ours | Read as |
+|---|---|---|---|
+| Passes where an opponent can be first | .044 (78) | .083 (72) | **twice as many are played** |
+| He gets within 1.5 m of the ball before a mate | .47 | .58 | the same within chance (standard error .06 each): expecting and deciding to go are about right |
+| Then the ball is lost | .81 (36) | .95 (42) | ours lose more |
+| Then his side has it 1 s later | .67 | .93 | **contact and first touch: too clean** (standard errors .08, .04) |
+| He doesn't get there; lost all the same | .05 (41) | .27 (30) | the receiver's end |
+| All of them: lost | .41 | .67 | |
+
+**Expecting isn't too good.** Opponents read a pass from how the passer shapes. Real players hardly can .4 s before the kick (55 to 64% right between two sides, 80 to 90% at contact; 10.3390/sports6030073). Ours know it before the kick in .40 of passes, over .4 s before in .16. But passes given away long before are lost no more often than those settled on .2 s before (.15 and .13 of 108 and 538), so that isn't it.
+
+**First touch.** On the practice pitch every first touch of a ground ball, 1,691 of them, came with the ball .84 to .9 m from the man's middle: he has it the moment it is within a leg's reach, at full stretch. How far he stretches counts for nothing, and with a first touch of 75 a ball coming at him slower than about 53 km/h never just comes off him. Opponents kept .79 of the balls they cut out and played .21 first time; none only came off them. That is a gap in the pitch, not a belief. A real rule for it needs the foot, and is for the detailed body or a stand-in the user agrees to.
+
+**Why twice as many are played.** In a real passer's shoes, seeing everybody, he judges these very balls right: he expects .58, .62 came off. In our own matches he expects .83 and .41 come off. Put at the same spots with everybody where they truly are he would expect .71. So about a quarter of the gap is not seeing the men right, and the rest comes after the kick: the clean first touch above, a kick that strays, and the mate's own misses.
 
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 

@@ -736,7 +736,18 @@ Approved by the user on 29 December 2026: keep the passer's judgement apart from
 
 **Tried, no use alone:** knowing the ball's speed and direction exactly.
 
-**Not solved:** the opponent who gets there first; he thinks he runs backwards quicker than he does; after a near miss he sometimes gives the ball up.
+**Not solved:** he thinks he runs backwards quicker than he does; after a near miss he sometimes gives the ball up.
+
+## Why opponents win so many balls they can reach (7.3, 8.1, first touch)
+
+Approved by the user on 29 December 2026. Looked into, nothing changed. Numbers: `TESTING_STANDARD.md`, "Balls an opponent can reach".
+
+- **Expecting and deciding to go:** about right. Our opponents get to such a ball first .58 of the time, real ones .47, within chance.
+- **Contact and first touch:** too clean. Real opponents have it 1 s later in .67 of cases, ours in .93. On the practice pitch a man has a ground ball the moment it is within a leg's reach, always at full stretch, and that costs him no control. A fault of the pitch, not of the brain. It helps the mates as well.
+- **The passer:** plays twice as many of these balls as real ones do. His judgement is right when he sees everybody (expects .58, .62 came off); about a quarter of what he is too sure of is men he doesn't see right.
+- **Tried and dropped:** opponents reading the pass too early from the passer's body. Passes given away long before are lost no more often.
+
+**Before the kick our players look round .27 a second, real ones about .44.** That is the time when seeing the men right pays, for the passer and for his mates. Not looked into yet.
 
 ## Knowing the rules
 
