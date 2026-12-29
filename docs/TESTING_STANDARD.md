@@ -696,7 +696,7 @@ driven back while shielding, so every number below is an **expectation**, not a 
 | S9 | time a tick | at most 10% more |
 | S10 | the look, drawn from the side and the broadcast camera | a set, wide stance; no foot sliding, jumping or legs beyond their reach |
 
-**State, 29 December 2026: the wrong order is fixed on `physics/shielding-strength`, not merged: two tests newly fail (below).**
+**State, 29 December 2026: the wrong order is fixed and merged, approved by the user with the limits it leaves (below).**
 The causes, as found before the fix:
 
 The limits above were written for a shielder met .15 s after the start, with a foot still in the air. Given time to set himself
@@ -721,7 +721,8 @@ The limits above were written for a shielder met .15 s after the start, with a f
 .40 ± .05 m on the 20, against the .1 it asks; at those three he happens not to. The starting strides alone sway an even contest by up to .8 m.
 
 **The fix** (`Player::yielding`, native/movement/player.hpp): a player feels a shove, and steps back under one, with his own
-strength up to that of a 50, no more. Below that he is as before. The 50 is an estimate, chosen among the versions below, not measured.
+strength up to that of a 50, no more. Below that he is as before. **The 50 is an estimate**, chosen among the versions below: no study
+found says from what strength a man stops giving ground sooner for being stronger. Measure it again if stance or footwork changes.
 
 | Set shielder against a 78, 192 starts | Strength 20 | 50 | 78 | 99 |
 |---|---|---|---|---|
@@ -736,10 +737,26 @@ strength up to that of a 50, no more. Below that he is as before. The 50 is an e
   less: going back is how a player stays up, so there the ground buys balance.
 - Running collisions: falls in every group of ratings within 3 points (S7); best v weak still 20 points apart (K4). Cost the same (S9).
 - **Not met: S1, S2** (a 99 no better than a 50, why is next); S5 by one point in one cell (a 50 at 2 km/h, 24 to 30%, about 1.3
-  standard errors); S6 for 99 v 75 (+7 ± 8 cm). **S10, how it looks, is not judged yet.**
-- **Newly failing (S8):** `test_a_swinging_thigh_does_not_sink_through_a_standing_one`, 7.24 cm against 7: partly real, over 75
-  starts 5.5 ± .2 cm before, 6.4 ± .2 after, still under 7. `test_trunks_bend_rather_than_sink_into_each_other`, a trunk still bent
-  when the scene ends: chance, in 1 of 41 starts before and after.
+  standard errors); S6 for 99 v 75 (+7 ± 8 cm).
+- **The two tests that newly failed at their single starts (S8)** now look at starts spread over one whole stride, on `Mainn` and
+  the branch alike (user's yes, 29 December 2026). `test_a_swinging_thigh_does_not_sink_through_a_standing_one`: 40 starts, limit still a mean of 7 cm.
+  `test_trunks_bend_rather_than_sink_into_each_other`: straight again in at least 95% of 120 starts (before: its one start), what is left under 1°;
+  its 7.5 cm holds for the old start as before, and for the mean of 40.
+
+  | Whole stride | `Mainn` | With the fix |
+  |---|---|---|
+  | thigh in thigh, 120 starts: mean; deepest | 4.60 ± .15; 8.0 cm | 4.73 ± .16; 8.5 cm |
+  | trunk in trunk, 120 starts: mean; deepest | 6.78 ± .07; 10.7 cm | 6.74 ± .07; 9.4 cm |
+  | trunks straight at the end, those 120 starts; 480 others | 120; 468 (97.5%) | 117; 475 (99.0%) |
+  | most bend left | .37° | .1° |
+
+  Everyone with some bend left is on the ground, and it cannot be seen: no defect. The first 40 starts tried for the trunks
+  gave 37, one short; hence the 480 others, and all 120 in the test. Close to the three old thigh starts the fix does sink thighs
+  .9 cm deeper (5.5 to 6.4 cm, 75 starts); over the whole stride it does not.
+- **S10, how it looks: fine.** Strips of a 50 and a 99 at 5 km/h show the same lean into the contact as before, both on their feet.
+  48 starts of each: planted feet slide less than .1 cm (before up to .5), no limb jumps further than before (most in 1/120 s 23 cm, before
+  31), feet about 60 cm apart, head no lower. In the sandbox's shielding scene he stays closer, so an arm is over 3 cm in for .31 s
+  instead of .22 (± .03); jostling and barging as before. In the side-on scene 5 of 24 starts have a fall, before 2.
 - `test_a_player_knows_who_is_behind_it_by_memory_and_touch` (already on the known list) asks for 5 cm less movement by one who had
   looked. Over 48 starts there is no such effect, before (.2 ± 2.1 cm) or after (-3.7 ± 2.2).
 
