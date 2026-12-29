@@ -1,9 +1,12 @@
 """Software behaviour tests for the Football Physics Sandbox Local Web Studio."""
 import copy
+import math
 import sys
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 VIZ = ROOT / 'tools' / 'viz'
@@ -264,6 +267,101 @@ class SandboxStudioTests(unittest.TestCase):
         finally:
             srv.shutdown()
             srv.server_close()
+
+
+
+class UnrealCoordinateContractTests(unittest.TestCase):
+    """Reference checks for the documented coordinate contract, not an Unreal adapter."""
+
+    S = np.diag([1., -1., 1.])
+    origin = np.array([52.5, 34., 0.])
+
+    def assertVector(self, actual, expected):
+        np.testing.assert_allclose(actual, expected, rtol=0., atol=1e-9)
+
+    def point(self, xyz):
+        return 100. * self.S @ (np.asarray(xyz) - self.origin)
+
+    def test_position_and_pitch_origin(self):
+        for source, expected in (
+            ((52.5, 34., 0.), (0., 0., 0.)),
+            ((0., 0., 0.), (-5250., 3400., 0.)),
+            ((0., 68., 0.), (-5250., -3400., 0.)),
+            ((105., 0., 0.), (5250., 3400., 0.)),
+            ((105., 68., 0.), (5250., -3400., 0.)),
+            ((60., 30., 1.25), (750., 400., 125.)),
+        ):
+            with self.subTest(source=source):
+                actual = self.point(source)
+                self.assertVector(actual, expected)
+                self.assertVector(self.origin + self.S @ actual / 100., source)
+
+    def test_scale_and_velocity(self):
+        displacement = self.point((55.5, 38., 0.)) - self.point((52.5, 34., 0.))
+        self.assertVector(displacement, (300., -400., 0.))
+        self.assertAlmostEqual(np.linalg.norm(displacement), 500.)
+        # Directions have no unit conversion; velocity does, but no origin offset.
+        self.assertVector(self.S @ np.array([.6, .8, 0.]), (.6, -.8, 0.))
+        self.assertVector(100. * self.S @ np.array([3., -4., 2.]), (300., 400., 200.))
+
+    def test_left_right_and_facing_use_anatomical_labels(self):
+        from tests.body_helpers import standing
+        for heading, expected in (
+            (0., (1., 0., 0.)), (math.pi/2, (0., -1., 0.)),
+            (-math.pi/2, (0., 1., 0.)), (math.pi, (-1., 0., 0.)),
+        ):
+            with self.subTest(heading=heading):
+                forward = self.S @ np.array([math.cos(heading), math.sin(heading), 0.])
+                self.assertVector(forward, expected)
+                right = np.array([-forward[1], forward[0], 0.])
+                joints = geometry.joints(standing(facing=heading))
+                for joint in ('hip', 'shoulder'):
+                    left = self.point(joints['left', joint])
+                    other = self.point(joints['right', joint])
+                    self.assertLess(np.dot(left-other, right), 0.)
+
+    def test_height_and_ball_radius(self):
+        from ball import BALL_RADIUS, BallState
+        from tests.body_helpers import standing
+        self.assertVector(self.point((52.5, 34., 1.93)), (0., 0., 193.))
+        self.assertVector(self.point(BallState().position), (0., 0., 11.))
+        self.assertAlmostEqual(100. * BALL_RADIUS, 11.)
+        for height in (1.70, 1.95):
+            joints = geometry.joints(standing(height=height))
+            head, pelvis = joints['head'], joints['pelvis']
+            # Actual body landmarks, not an assumption that the head centre is stature.
+            self.assertAlmostEqual(self.point(head)[2], 100. * head[2])
+            self.assertGreater(self.point(head)[2], self.point(pelvis)[2])
+            self.assertAlmostEqual(np.linalg.norm(self.point(head)-self.point(pelvis)),
+                                   100. * math.dist(head, pelvis))
+
+    def test_body_rotation_is_proper_and_changes_basis(self):
+        # Right-hand +90 degree rotations around X, Y and Z, with independently
+        # specified reflected-basis results. Test a composed pose as well.
+        x = np.array([[1., 0., 0.], [0., 0., -1.], [0., 1., 0.]])
+        y = np.array([[0., 0., 1.], [0., 1., 0.], [-1., 0., 0.]])
+        z = np.array([[0., -1., 0.], [1., 0., 0.], [0., 0., 1.]])
+        for source, expected in ((x, x.T), (y, y), (z, z.T), (z @ y @ x, z.T @ y @ x.T)):
+            mapped = self.S @ source @ self.S
+            self.assertVector(mapped, expected)
+            self.assertVector(mapped.T @ mapped, np.eye(3))
+            self.assertAlmostEqual(np.linalg.det(mapped), 1.)
+            marked = np.array([.2, -.3, .7])
+            self.assertVector(mapped @ (self.S @ marked), self.S @ (source @ marked))
+
+    def test_ball_spin_is_axial_not_a_scaled_direction(self):
+        from ball import BallState, BALL_RADIUS
+        ball = BallState(velocity=(3., -4., 2.), spin=(2., 3., -4.))
+        spin = -self.S @ np.array(ball.spin)
+        self.assertVector(spin, (-2., 3., 4.))
+        self.assertAlmostEqual(np.linalg.norm(spin), np.linalg.norm(ball.spin))
+        for marker in ((1., 0., 0.), (0., 1., 0.), (0., 0., -1.), (.3, -.6, .2)):
+            radius = BALL_RADIUS * np.array(marker)
+            self.assertVector(np.cross(spin, 100. * self.S @ radius),
+                              100. * self.S @ np.cross(ball.spin, radius))
+        # A ball rolling +X without slipping has +Y spin in engine convention.
+        rolling = -self.S @ np.array([0., 3./BALL_RADIUS, 0.])
+        self.assertVector(np.cross(rolling, (0., 0., -100.*BALL_RADIUS)), (-300., 0., 0.))
 
 
 if __name__ == '__main__':
