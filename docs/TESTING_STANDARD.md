@@ -1046,7 +1046,7 @@ Every outfielder 75, 4-3-3 both, before and now on the same seeds. "Chance" is t
 |---|---|---|---|---|
 | J1 a ball 15 to 30 m up against sideways, once the mate has it | 2.0 times | 1.1 | 1.5 | passes |
 | J2 ball up 7 s after winning it deep, m (sets 30 and 31; 32 and 33) | 17.5 | 7.8; 9.1 (± 1.1) | 17.8; 18.9 (± 1.1) | passes |
-| J3 first ball over 5 m up; over 5 m back | .56; .15 | .26; .31 | .37; .16 | passes |
+| J3 first ball over 5 m up; over 5 m back (corrected the same day: the count had followed the wrong man of ours, and first gave .26; .31 and .37; .16) | .56; .15 | .31; .25 | .45; .14 | passes |
 | J4 back four up in 3 s, m; way to its place made up in 3 s | 1.4; .22 | 4.2; .46 | **3.6; .36** | **misses both** (2.8; .35) |
 | J5 shots; offsides; goals | ; 1.7; | 38.0; 3.7; 9.8 | 40.1; 3.7; 11.4 | passes: shots +2.1 (chance 7.1), goals +1.6 (chance 3.8) |
 | J6 men goal side | 5.5 | 3.07 | **3.42** (chance .19) | better |

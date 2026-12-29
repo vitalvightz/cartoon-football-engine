@@ -570,7 +570,7 @@ Near our own goal we win it back about as often as real sides, .44 and .48. The 
 
 ## Moving the ball up through midfield (step 5, third task: 2.4)
 
-**What we saw.** From 286 real moments in which a side had just won it deep, real sides had the ball 17.5 m up after 7 s, ours 8. Real first balls go over 5 m forward .56 of the time, ours .26, though mates were free.
+**What we saw.** From 286 real moments in which a side had just won it deep, real sides had the ball 17.5 m up after 7 s, ours 8. Real first balls go over 5 m forward .56 of the time, ours .31, though mates were free.
 
 **What he got wrong.** In real passers' shoes he knows well how likely each ball is to come off, and what losing it costs. What it *brings* he had wrong: a ball 15 to 30 m up is worth twice as much as one sideways in real matches, and the same to him. He counted every opponent who could still get back in time as in his way, so beating men far from goal hardly mattered.
 
@@ -583,7 +583,7 @@ Near our own goal we win it back about as often as real sides, .44 and .48. The 
 
 Nobody is told to play forward, run or stay.
 
-**What came of it** (checks J1 to J8 in `TESTING_STANDARD.md`): the ball is 18 m up after 7 s. First balls go forward .37 of the time and back .16 (real .15). More men are goal side, 3.4 (before 3.1, real 5.5), and 2 s after losing it deep 2.7 men are behind the ball (before 2.0), with no change to defending itself. Shots, goals and offsides are the same within chance.
+**What came of it** (checks J1 to J8 in `TESTING_STANDARD.md`): the ball is 18 m up after 7 s. First balls go forward .45 of the time and back .14 (real .15). More men are goal side, 3.4 (before 3.1, real 5.5), and 2 s after losing it deep 2.7 men are behind the ball (before 2.0), with no change to defending itself. Shots, goals and offsides are the same within chance.
 
 **What the version left out of #95 did wrong.** It raised the worth for every man beaten, near goal and far, and by his old count. Goals doubled. This one counts who is really beaten, and matters less and less near goal.
 
