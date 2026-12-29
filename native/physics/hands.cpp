@@ -33,7 +33,6 @@ Danger swung_at_head(Press &press, int which)
     for (int i = 0; i < press.many; i++) {
         const Player &other = press.players[i]; const double h = other.height;
         if (i == which || size(other.place()-p.place()) > (p.height+h)/2+FLINCH_SOON*size(other.velocity()-p.velocity()) || !press.body(i).person.connected) continue;
-        const Limits &l = press.limits[i]; const double aside = given(l.lateral_accel) && l.lateral_accel ? std::min(l.accel, l.lateral_accel) : l.accel;
         const V3 goes = press.motion(which, 0, 0); const Rod *rods = press.body(i).rod;
         const auto comes = [&](int bone, double s, int root, double reach) {
             const V3 at = rods[bone].at(s), off = at-head, flies = press.motion(i, bone, s)-goes; const double fast = size(flies), until = -dot(off, flies)/square(fast);
@@ -44,7 +43,7 @@ Danger swung_at_head(Press &press, int which)
                 if (out > reach) passes = from+(reach/out)*limb;
             }
             const double near = FLINCH_NEAR-BALL_RADIUS+rods[bone].thick(s);        // as near its skin as a ball's
-            if (!root && !other.dive.given() && !off_feet(other, press.time) && until > std::sqrt(2*near/aside)) return;
+            if (!root && !other.dive.given() && !off_feet(other, press.time) && until > std::sqrt(2*near/press.limits[i].aside())) return;
             if (size(passes) < near) first = {until, (near/size(off))*off, flies};
         };
         comes(0, 0, 0, 0);

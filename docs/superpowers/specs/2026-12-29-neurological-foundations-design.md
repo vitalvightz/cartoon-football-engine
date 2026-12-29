@@ -6,7 +6,7 @@ Written 29 December 2026 on `Mainn` at `b7b2e75`. The measurements in sections 1
 
 - **Our players protect themselves in a fall, and hardly anywhere else.** A ball struck at a player's face gets no response at all: the head moves 0.0 cm and the hands stay 80 cm away.
 - **Our players brace for things they cannot know yet.** A rival who appears .15 s before contact is braced for 4 ms later, at full strength. A person needs about .2 s to notice.
-- **Built since** (all four steps; [step 4](#step-4-results-29-december-2026) last). Steps 3 and 4 are off in matches.
+- **All four steps are built and approved, and the work is paused:** [where it stands](#all-four-steps-together-where-it-stands). The points below are how things were before.
 - **Recommendation:** one small "is something about to hit me, and since when could I tell?" estimate, shared by the ball, bodies and limbs. It sets the targets the engine already has for head, hands and bracing. No new physics.
 - **Four small branches**, in this order: bracing waits until he has noticed; he flinches from a ball at his head; his hands come up if there is time; the same for an arm, head or boot.
 - **What this will not fix.** Much of the robotic look is physical and stays deferred: arms that swing about twice too hard, a perfectly level running head, a neck that barely gives, and pushed limbs that all spring back the same way. This work adds missing reactions. It does not make ordinary running look looser.
@@ -483,8 +483,74 @@ Base `ac6e8c4` against the change, connected bodies on. **Off in matches** (`phy
 - Straight lines only: an arm that curls round is noticed late.
 - A standing kicker's boot reaches only about .75 m in this engine, so boots matter only to low heads.
 - The .20 s, the .39 m and the .6 s come from balls.
+- [Danger, the grounded head and mental attributes](#remaining-limits) in more detail.
 
 **Tests:** `tests/test_limbs.py` (8). Contacts keep the same five known failures and gait the same two; arms, tackles, body shape, shared clock, native, ball contact and control, jumps, feet, keeper, styles, match, sandbox and validation tools pass. **Drawings:** `limb_elbow`, `limb_slow`, `limb_behind`, `limb_jump`, `limb_run`, `limb_down`.
+
+## All four steps together: where it stands
+
+Consolidated 29 December 2026. Steps 1 and 2 approved; steps 3 and 4 approved as **provisional foundations, off in matches**. Neurological work is **paused** here.
+
+| Step | Senses | Waits | Moves | Runs |
+|---|---|---|---|---|
+| 1. Getting set | `sure_of`, `foresees` (a trunk he knows of) | His own reaction, from first view | Bracing (`awaited`) | With connected bodies |
+| 2. Flinch | `comes_at_head` (the ball) | .20 s from when he could tell | Head (`gaze`) | With connected bodies |
+| 3. Hands up | The same | His own reaction, from the same moment | Arms' existing target | `GUARD_FACE`, off |
+| 4. Arms, heads, boots | `swung_at_head` (a rival's limb or head) | The same as 2 and 3 | The same as 2 and 3 | `MIND_LIMBS`, off |
+
+Connected bodies are off in matches, so **today none of the four shows in a match**. Steps 1 and 2 will run as soon as connected bodies do; 3 and 4 need their switches as well.
+
+### Duplicated logic: what was checked
+
+| Looked at | Verdict |
+|---|---|
+| Whether danger is near, for head and for hands | One place, `scares`. Neck and arms both ask it, share one start time (`alarmed`) and cannot disagree |
+| How hard a man can run sideways | **Was written three times** (two older, one from step 4). Now one, `Limits::aside` |
+| "When and where will it reach me?": `foresees`, `comes_at_head`, `swung_at_head` | Three sums, kept apart. A trunk is flat and as wide as a body, a ball falls and slows in the air, a limb ends where its reach does. The design hoped to share one; that would need a switch for each case and save nothing |
+| Two memories: `sure_of` for people, `alarmed` for things at the head | Not duplicates: one is "I know he is there", the other "this is about to hit me" |
+| Reaction time counted twice | No. Flinch and hands both count from the same first moment, not one after the other |
+| Bracing, flinch and hands in one run-in | They move different parts. A hand on a rival stays there, and arms breaking a fall keep doing most of that |
+| The practice brain | Untouched; no protective reflex there |
+| Notes on the test switches, constants in the tests | Two notes were out of date and the limb tests had their own copy of four constants. Mended |
+
+Nothing moved: 127 scenes with the switches off, 18 passages off and all 66 on, are identical before and after this tidying.
+
+### Remaining limits
+
+**How bad the danger is**
+
+- The flinch has one size. Time left decides how much of it happens; speed, weight and hardness do not. A gentle ball turns the head like a hard one.
+- Hands rise with closing speed only, on a scale from balls (full at 50 km/h). Elbows do harm at 6-17 km/h and heads at 5-11 [53], so against people the hands **do too little where it matters most**.
+- A hand, an elbow, a boot and a head of one speed count the same.
+- No study found gives a second scale, so none was invented.
+
+**The head of a man on the ground**
+
+- He tucks his chin but does not turn his head: the lying pose drops the turn. Our own code, not a limit of the physics.
+- The hand he leans on, and arms still breaking a fall, hardly help. After a fall the hands come late and only part of the way.
+- A boot from beyond the top of his head is unseen, because sight goes by which way his body faces.
+- He does not curl up, roll away or cover his head with both arms. Those are choices or new movements, and nobody has built them.
+- Tried in slides and falls in the sandbox only, never in a real passage of play.
+
+**Mental attributes are not joined in**
+
+- What makes two men differ today is only their reaction time, height, position and what their arms are doing. (`cue` already shortens reaction for anticipation and decisions, as before this work.)
+- Bravery, composure, concentration, aggression and experience have **no** effect on any of the four. The [table](#attributes) holds the evidence and the proposals; sizes wait for Layer 10. Two men alike in the list above answer the same danger the same way.
+- When that work comes: the reflex itself stays out of bravery's reach, and anticipation must not be counted twice.
+
+### What each open point waits for
+
+| Waits for | What |
+|---|---|
+| **Unreal and Chaos assessment** | A hand that gives when a hard ball meets it; shoulders that shrug; a neck whose tension protects the head; limbs with their own weight, so a raised arm can resist. Whether Unreal is needed for these is **not shown**; the assessment is to tell |
+| **Connected bodies in matches** | Everything here being seen at all, and then whole matches watched with 3 and 4 on: they changed 36 of 66 passages |
+| **Refereeing** | Someone to decide `handling_review`; judging a raised arm and a high boot; a record of how long he had, whether the hand moved to the ball and how big he made himself. Law 12 has no exception for protecting the face |
+| **Player intelligence** | Where he looks, who blocks his view; heading, ducking, turning or pulling out when he sees it early; knowing the handball risk and keeping his arms in; walls. It must not be able to switch the reflex off |
+| **Layer 10** | The attribute effects above |
+| **Evidence** | A scale of danger for elbows, heads and boots; how soon and how often footballers flinch; the angles of the flinch |
+| **Nothing but a decision** | Turning the head when laid out; an alarm that starts afresh for a second rival; bracing afresh when a known rival changes course |
+
+**To take it up again:** connected bodies in matches first, then a referee for handball, then `GUARD_FACE`, then `MIND_LIMBS`, watching whole matches at each.
 
 ## 7. Keeping clear of other work
 

@@ -6,9 +6,10 @@ from unittest.mock import patch
 from ball import BALL_RADIUS, BallState, BodyControl, FootControl, LimbSweep
 from movement import Jump, PhysicalPlayer, PlayerIntent, Reach
 from physics import advance_tick, body_zones, play, with_gait
-from tests.body_helpers import ball_arriving, footballer
+from tests.body_helpers import ball_arriving
+from tests.test_flinch import AT, HEAD, LIMITS, TICK
 
-TICK=1/240; LIMITS=footballer(75); AT=(50.,34.); HEAD=1.69; START=.3
+START=.3
 FAR=BallState((80.,60.,BALL_RADIUS))
 UP=(.5,-.25,.85)        # from where his right hand hangs to a head .6 m in front of him (ahead, right, up)
 
