@@ -2,6 +2,7 @@
 from statistics import quantiles
 from math import isfinite
 
+from stats.playerank import MODELS
 from stats.report_playerank import playerank_report
 
 
@@ -19,9 +20,9 @@ def reference(reports, model="V7c"):
 
 
 def ratings(report, baseline, model="V7c"):
-    if model not in ("V7c", "V8"):
+    if model not in MODELS:
         raise ValueError("Unknown rating model")
-    multiplier = 1.5 if model == "V8" else 2
+    multiplier = 2 if model == "V7c" else 1.5
     low, high = baseline
     if not (isfinite(low) and isfinite(high) and low < high):
         raise ValueError('Invalid V7c calibration baseline')

@@ -504,7 +504,7 @@ Results, 29 December 2026, first and only run on the unseen season:
 | R5 | style share .01; `effect` .15 to V8's −.15 (difference +.08 to +.53) | passes |
 | R6 | Candidate .14 and .28, V8 .16 and .27, V7c −.01 and .58: no. Legacy .22 and .33 clears both limits | **prediction wrong for legacy.** Not claimed: it had .12 and .30 on the tuning season, and its `value_own` interval here (−.01 to .43) reaches zero |
 
-The limits were not touched.
+The limits were not touched. The candidate is now the opt-in model V8.1, same weights. This season is used up: any later model needs matches nobody has tuned on.
 
 ## Which way to miss
 

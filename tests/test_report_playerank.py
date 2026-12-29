@@ -168,3 +168,22 @@ class TestReportPlayerank(unittest.TestCase):
         self.assertEqual(report, original)
         self.assertEqual(result["audit"].get("save_mapped", 0),
                          sum(st.get("saves", 0) for st in stats.values()))
+
+    def test_v8_1(self):
+        shot = dict(team="H", player="p", type="open_play", body_part="foot", shot_xy=[90, 30], xg=.2)
+        report = dict(home="H", away="A", player_positions={"H/p": "ST", "A/g": "GK", "A/d": "CB"},
+                      stats={"H/p": {"goals": 1}, "A/g": {"xg_faced": .6, "goals_conceded": 2}, "A/d": {}},
+                      shot_events=[dict(shot, outcome="goal"), dict(shot, outcome="wide"),
+                                   dict(shot, outcome="saved", save_player_id="A/g")],
+                      defensive_events=[dict(technique="interceptions", player="A/d")])
+        score = {m: {k: row["contribution"] for k, row in playerank_report(report, m)["players"].items()}
+                 for m in ("V8", "V8.1")}
+        # Three chances of .2, one scored; one of the two goals he let in was an own goal.
+        self.assertAlmostEqual(score["V8.1"]["H/p"], .25 + .6*.10)
+        self.assertAlmostEqual(score["V8.1"]["A/g"], .15*(.6 - 1))
+        self.assertAlmostEqual(score["V8.1"]["A/d"], .005)
+        self.assertAlmostEqual(score["V8"]["H/p"], .25 - .6*.10)
+        self.assertAlmostEqual(score["V8"]["A/g"], .036)
+        self.assertNotIn("xG faced", playerank_report(report, "V8")["players"]["A/g"]["features"])
+        with self.assertRaises(ValueError):
+            playerank_report(report, "V9")

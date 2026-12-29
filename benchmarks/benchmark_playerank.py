@@ -24,12 +24,11 @@ from pathlib import Path
 import numpy as np
 
 from ratings import match_rating
-from stats.playerank import event_features
+from stats.playerank import MODELS, event_features
 from stats.playerank_xg import shot_xg
 
 STATS = Path(__file__).parents[1]/'stats'
 ROLES = ('Goalkeeper', 'Defender', 'Midfielder', 'Forward')
-WEIGHTS = {m: json.loads((STATS/f'playerank_{m.lower()}.json').read_text())['weights'] for m in ('V7c', 'V8')}
 
 
 # ---- One row a player a match, the same from either provider -------------------------------------
@@ -250,17 +249,10 @@ def legacy(row):
 
 
 def weighted(name):
-    return lambda row: sum(WEIGHTS[name][k]*v for k, v in row['f'].items() if k in WEIGHTS[name])
+    return lambda row: sum(MODELS[name][k]*v for k, v in row['f'].items() if k in MODELS[name])
 
 
-# V8 with three changes, chosen on Wyscout 2017/18. Not used by the game.
-#  - a chance is worth something even when missed: V8 takes back .25 of the .15 it gives for it
-#  - winning the ball by interception counts a quarter: it mostly shows how a team plays
-#  - a keeper is judged on goals prevented, not on how many shots his team lets him face
-WEIGHTS['candidate'] = {**WEIGHTS['V8'], **{f'{role}|Interception': 0. for role in ROLES}, 'Interception': .005,
-                        'Finishing xG': -.05, 'Successful save attempt': 0., 'Goalkeeper|Successful save attempt': 0.,
-                        'xG faced': .15, 'Goal conceded': -.15}
-SYSTEMS = {'legacy': legacy, **{name: weighted(name) for name in WEIGHTS}}
+SYSTEMS = {'legacy': legacy, **{name: weighted(name) for name in MODELS}}
 
 
 # ---- What a player was worth before the season: an opinion of him not made from these matches -------

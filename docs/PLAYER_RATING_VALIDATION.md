@@ -2,6 +2,7 @@
 
 Checked on real football, 29 December 2026. Predictions and verdicts: [testing standard](TESTING_STANDARD.md#player-match-ratings-on-real-football).
 Code: `benchmarks/benchmark_playerank.py`. **No live rating was changed.**
+The candidate below is now the opt-in model **V8.1**; the results are kept as they were measured.
 
 ## In short
 
@@ -80,7 +81,15 @@ half a season of it says little about the other half (.28). Legacy did best on t
 
 ## The candidate
 
-V8 with three changes, each supported on the tuning season. It lives only in the benchmark (`WEIGHTS['candidate']`).
+V8 with three changes, each supported on the tuning season. It is `MODELS["V8.1"]` in `stats/playerank.py`, with the weights that were validated:
+
+```python
+from stats.report_playerank import playerank_report
+playerank_report(report, "V8.1")        # also "V7c" (the default) and "V8"
+```
+
+`ratings(report, baseline, "V8.1")` puts it on the 1-10 scale, but needs a baseline from `reference(reports, "V8.1")` first. None is set, on purpose: see
+"Between positions" above and the drift. Nothing in a match asks for V8.1. Own goals aren't charged to the keeper, as in the validation.
 
 1. A chance is worth .10 of its xG even when missed. V8 made it cost .10.
 2. An interception counts .005, not about .02. They mostly show how a team plays, and the two data companies count them very differently (about 40 and 10 a side a match).
@@ -90,7 +99,18 @@ Tried and dropped: more weight on passing threat (xT), which gained almost nothi
 
 ## Limits
 
-- The unseen season is now used. A later version needs another.
+What V8.1 still can't do:
+
+- **Goalkeepers: not proven.** Don't use it to say one keeper is better than another. Half a season says little about the other half, and it never sees how hard a shot was to reach.
+- **Between positions: not fair yet.** Keepers come out low and forwards high. Compare players only within a position.
+- **Playing style: about 40% of the differences.** A man who sees more of the ball, in a role that shoots and creates, still gains by it.
+- **Defenders: only what they do on the ball.** Good positioning is not in the data.
+
+**Rule for any later model:** a new name, predictions written first, and matches that were never tuned on. Wyscout 2017/18 (tuning) and StatsBomb 2015/16 (the check above) are both
+used up: they may be used to tune, never again as proof. V7c, V8 and V8.1 stay as they are, so results can be compared.
+
+About the check itself:
+
 - The three changes were chosen from ten variants on one season. The unseen gain (+.03 to +.07) is smaller than the tuning one, as expected.
 - Market values come from Transfermarkt's users. 1,875 of 2,176 players had one from before the season; matching was by name, so some may be wrong or missing.
 - The two companies define duels, interceptions and key passes differently; `statsbomb()` shows each choice. On 1,104 performances covered by both, scores agreed .65 to .94 by role and system.
@@ -99,8 +119,10 @@ Tried and dropped: more weight on passing threat (xT), which gained almost nothi
 - **Nothing here says the ratings work on our own matches.** The engine's match statistics are far from real at the moment ([roadmap](MASTER_ROADMAP.md#known-drift-match-statistics)), and any formula fed with them inherits that.
 - StatsBomb open data and Wyscout's published set are not copied into the repository. Their licences have not been checked for use in a game that is sold.
 
-## Next, if approved
+## Next
 
-1. Put the match statistics right first.
-2. Then offer the candidate as an opt-in model beside V8, with a scale for each position set on the engine's own matches.
+PlayerRank is **paused** (user, 29 December 2026). When it resumes:
+
+1. The match statistics must be right first (Phase 2).
+2. Then set a scale for each position on the engine's own matches.
 3. Replace the live rating only after that, with the user's yes.
