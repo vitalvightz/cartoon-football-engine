@@ -469,6 +469,43 @@ they are not unseen.
 In the A-League matches about a third of outfield positions are estimated, not tracked. The two are not equal
 evidence: a limit may rest on them only for what happens within about 20 m of the ball, or on men really tracked.
 
+### Player match ratings on real football
+
+**Research benchmarks**, written on 29 December 2026 **before** any match of the unseen set was opened. Run by
+`benchmarks/benchmark_playerank.py`; what each measure means, and the research behind it:
+[PLAYER_RATING_VALIDATION.md](PLAYER_RATING_VALIDATION.md). No player ratings are involved: these judge a formula on real men.
+
+- **Tuned on:** Wyscout 2017/18, five leagues, 1,826 matches. V7c was trained on it, so it is not a fair test of V7c either.
+- **Unseen:** StatsBomb open data 2015/16, England, Spain, Italy and France, 1,517 matches: another season and
+  another data company. Only its list of matches had been looked at. The encoding was set on the 64 matches of World Cup 2018, which both companies cover.
+- **Population:** a man's season for one club, ten or more matches of at least 60 minutes, four or more of them in each half of the season's split, set against others of his role and league.
+- **Intervals:** 95%, players redrawn 300 times. "Outfield" averages defenders, midfielders and forwards. Every limit is
+  **provisional**: no paper gives a pass mark. They come from the tuning season, whose figures are in brackets, except R4's, which is a guess.
+
+| id | Question | Expected on the unseen season | Accept |
+|---|---|---|---|
+| R1 | Does the candidate know a man's own quality better than V8? (`value_own`, outfield) | +.03 to +.08 (+.04 to +.08) | interval above 0, and no single role's interval wholly below 0 |
+| R2 | Does it lose anything for it? (`repeats`, `growth`, `effect`, outfield) | no loss (+.01 to +.05, .00 to +.05, +.01 to +.04) | no interval wholly below 0 |
+| R3 | Is it about quality, not style or club? (`value_own_not_style`, outfield) | about .2 (+.17 to +.26) | interval above 0 |
+| R4 | Does the rating go with a man to a new club, two seasons on? (outfield) | above .2; not tried before | r of .2 or more |
+| R5 | Is a keeper judged on keeping, not on how busy he is? (`style`, `effect`) | style share under .2 (.01, V8 .63); effect above V8 | both |
+| R6 | May we say that a system knows good keepers? | no: none does on the tuning season | `value_own` .2 or more **and** `repeats` .3 or more |
+
+If R1 or R2 fails, V8 stays as it is. Passing them allows the candidate to be proposed, not used: replacing the live rating needs the user's yes.
+
+Results, 29 December 2026, first and only run on the unseen season:
+
+| id | Result | Verdict |
+|---|---|---|
+| R1 | +.03 to +.07; defenders .00 to +.05, midfielders +.01 to +.07, forwards +.05 to +.14 | passes |
+| R2 | `repeats` +.01 to +.04, `growth` .00 to +.04, `effect` −.01 to +.02 | passes |
+| R3 | +.15 to +.26 | passes |
+| R4 | .59 on 206 men | passes, but proves less than hoped: V7c, mostly style, gets .67 |
+| R5 | style share .01; `effect` .15 to V8's −.15 (difference +.08 to +.53) | passes |
+| R6 | Candidate .14 and .28, V8 .16 and .27, V7c −.01 and .58: no. Legacy .22 and .33 clears both limits | **legacy passes as the rule was written, so the prediction was wrong.** We still don't claim it knows good keepers: it had .12 and .30 on the tuning season, and its `value_own` interval here (−.01 to .43) reaches zero |
+
+The limits were not touched. The candidate is now the opt-in model V8.1, same weights. This season is used up: any later model needs matches nobody has tuned on.
+
 ## Which way to miss
 
 For a capability, aim at the central value. Small, credible deviations are
