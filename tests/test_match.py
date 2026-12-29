@@ -185,6 +185,7 @@ class BoundedPhysicalMatchTests(unittest.TestCase):
         self.assertTrue(any(event['completed'] for event in actions))
         self.assertTrue(all(event['actual_holder']!=event['player_id'] for event in actions))
         self.assertEqual(actions[0]['restart_type'],'kick_off')
+        self.assertEqual(actions[0]['wyscout_event_name'],'Pass')
         for event in actions:
             if event['completed']:
                 self.assertEqual(event['recipient_id'],event['actual_holder'])
@@ -709,6 +710,39 @@ class ShotBlockTests(unittest.TestCase):
         self.assertEqual(len(match.record.goals),1)
         self.assertEqual(match.next_restart[:2],('kick_off',0))
         self.assertTrue(shot.record['goal_against'])
+
+    def test_own_net_shot_report_does_not_invent_a_mishit_or_missed_chance(self):
+        import random
+        import engine
+        from match import Match
+        from ratings import match_rating
+
+        home, away = engine.fixtures()[0][0]
+        for own in (True, False):
+            with self.subTest(own=own):
+                match = Match(engine.new(), home, away, random.Random(0),
+                              False, False, None, True, None, False)
+                shooter = match.line[0][0]
+                last = shooter if own else match.line[1][0]
+                match.score = [0, 1]
+                st = match.stats[shooter]
+                st.update(shots=1, shots_mishit=1, big_chances=1, big_chances_missed=1)
+                match.record.shots.append(dict(player_id=shooter, team=home, xg=.4,
+                    type='open_play', outcome='mishit', goal_against=True,
+                    contact_shadow=dict(outcomes=dict(mid_mass=dict(last_touch=last)))))
+                expected = round(match_rating(st, match.player(shooter)['pos'], 0, 1), 1)
+                report = match.report()
+                self.assertEqual(report['shot_events'][0]['outcome'], 'own_goal' if own else 'goal_against')
+                self.assertEqual(report['stats'][shooter]['shots_mishit'], 0)
+                self.assertEqual(report['stats'][shooter]['shots_off_target'], 0)
+                self.assertEqual(report['team_stats'][home].get('shots_off_target', 0), 0)
+                self.assertEqual(report['stats'][shooter]['big_chances_missed'], 0)
+                self.assertEqual(report['stats'][shooter]['shots'], 1)
+                self.assertEqual(report['ratings'][shooter], expected)
+                self.assertEqual(st['big_chances_missed'], 1)
+                self.assertEqual(st['shots_mishit'], 1)
+                self.assertEqual(st['shots_off_target'], 1)
+                self.assertEqual(match.record.shots[0]['outcome'], 'mishit')
 
 
 class PenaltyRecordingTests(unittest.TestCase):

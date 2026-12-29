@@ -57,7 +57,7 @@ Self World::feels(int i) const {
 
 void World::decide(int i) {
     Self s = feels(i); Mind& m = minds[i]; Shout shout; auto from = std::chrono::steady_clock::now();
-    bool noting = i == watched && float(now) >= inside.t-1e-4f, thought = think(m, s, sides[i/SIDE].plan, float(now), shout, noting ? &inside.notes : nullptr);
+    bool noting = i == watched && float(now) >= inside.t-1e-4f, thought = think(m, s, sides[i/SIDE].plan, float(now), shout, noting ? &inside.notes : nullptr, keeps);       // only a run somebody can look into has to explain itself
     thinking += std::chrono::duration<double>(std::chrono::steady_clock::now()-from).count();
     if (!thought) return;
     if (noting) { inside.t = now; inside.gaze = men[i].gaze; inside.reaction = men[i].reaction; caught = true; }
@@ -140,14 +140,34 @@ void World::dribble(int i) {                            // pushes it on a little
     m.touched_at = now; last_touch = i;
 }
 
+// A ball above the knee meets his thigh, chest or head: a body in its way, as in the detailed engine (native/ball/contact.cpp, ball/contact.py). It comes back with .49 of the speed it closed with (restitution .55,
+// 7 to 17 kg behind it against .43) and rubs along him (friction .2). Thigh and chest can go with it: at a third of its speed nothing is left. The head can't. How far off he is, in time and firmness, is
+// ball.strikes.touch_spread. Says how far from him it comes down, m. Nobody jumps for a ball or aims a header yet.
+constexpr double KNEE = .5, NECK = 1.5, BODY = .3, BACK = 1.49, RUBS = .2, DEEP = .15, ASIDE = 4;         // m; m; m from his middle to the ball's; share; friction; m a chest gives; m/s^2
+static double steps(double seen) { return std::min(LEG-BODY, ASIDE/2*seen*seen*(seen > 0)); }       // how far he can get behind it, since he saw it coming
+double World::off_the_body(int i, const Ball& b) {
+    const Man& m = men[i]; const double poor = 1-who(i).first_touch, rx = b.vx-m.vx, ry = b.vy-m.vy, flat = std::hypot(rx, ry)+1e-6, ux = rx/flat, uy = ry/flat;
+    const double seen = now-kicked_at-m.reaction, wide = (ball.y-m.y)*ux-(ball.x-m.x)*uy, off = std::copysign(std::clamp((std::fabs(wide)-steps(seen))/BODY, 0., .99), wide), in = std::sqrt(1-off*off), nx = -ux*in-uy*off, ny = -uy*in+ux*off, shuts = flat*in, need = shuts*(1-1/BACK);     // n: from him to the ball
+    double gives = 0; if (ball.z < NECK && seen > .25) gives = need*std::max(0., 1-(.05+.5*poor)*std::fabs(luck.normal())-(.007+.045*poor)*std::fabs(luck.normal())*need/DEEP);
+    const double presses = BACK*(shuts-gives), along = flat*off, slides = std::hypot(along, b.vz)+1e-6, keeps = 1-std::min(RUBS*presses/slides, .4), away = presses-shuts, side = along*keeps;
+    const double vx = nx*away-ny*side, vy = ny*away+nx*side; ball.vx = m.vx+vx; ball.vy = m.vy+vy; ball.vz = b.vz*keeps; ball.rolls = false;
+    return std::hypot(vx, vy)*(ball.vz+std::sqrt(ball.vz*ball.vz+19.62*(ball.z-.11)))/9.81;
+}
+void World::comes_off(int i, bool keeper) {             // it only comes off him, and is anybody's
+    men[i].touched_at = now; tell(keeper && shot ? SAVED : BLOCKED, i, kicker); if (kicker != NOBODY && kicker/SIDE != i/SIDE) for (bool& o : off) o = false;
+    hit(i); if (!keeper) shot = shot && luck.unit() < .3; kicker = i; kicked_at = now-.2; meant_for = NOBODY;
+}
+
 void World::get(int i, const Ball& before) {            // a first touch: how much of the ball's speed stays on, and where it goes
-    Man& m = men[i]; const Attributes& a = who(i); int side = i/SIDE; double rx = before.vx-m.vx, ry = before.vy-m.vy, fast = std::hypot(rx, ry), high = std::max(0., ball.z-.5);
+    Man& m = men[i]; const Attributes& a = who(i); int side = i/SIDE; double rx = before.vx-m.vx, ry = before.vy-m.vy, fast = std::hypot(rx, ry, before.vz);
     if (off[i] && kicker != NOBODY && kicker/SIDE == side) { tell(OFFSIDE, i); restart(1-side, ball.x, ball.y, NOBODY); return; }
     int had = holder; m.touched_at = now; bool box = std::fabs(ball.y-MIDDLE) < 20.16 && (side ? ball.x > 88.5 : ball.x < 16.5), given = kicker != NOBODY && kicker/SIDE == side && meant_for == i;
     if (i%SIDE == 0 && box && !given) { in_hands = holder = i; ball.vx = ball.vy = ball.vz = 0; ready_at = now+1.5; tell(CAUGHT, i); hit(i); shot = false; for (bool& o : off) o = false; return; }
-    double poor = 1-a.first_touch, runs = fast*(.05+.35*poor)*std::fabs(luck.normal())*(1+high), dir = std::atan2(ry, rx)+(.3+1.2*poor)*luck.normal();
-    ball.vx = m.vx*.8+runs*std::cos(dir); ball.vy = m.vy*.8+runs*std::sin(dir); ball.vz = 0; if (ball.z > .5) ball.vz = -2; ball.rolls = true;
-    if (had != i) held_since = now; holder = i; ready_at = now+.25; shot = false; kicker = NOBODY; for (bool& o : off) o = false; tell(GOT, i, had); hit(i);
+    if (ball.z > KNEE) { if (off_the_body(i, before) > LEG) { comes_off(i, false); return; } ready_at = now+.25; }
+    else {
+    double poor = 1-a.first_touch, runs = fast*(.05+.35*poor)*std::fabs(luck.normal()), dir = std::atan2(ry, rx)+(.3+1.2*poor)*luck.normal();
+    ball.vx = m.vx*.8+runs*std::cos(dir); ball.vy = m.vy*.8+runs*std::sin(dir); ball.vz = 0; ball.rolls = true; ready_at = now+.25; }
+    if (had != i) held_since = now; holder = i; shot = false; kicker = NOBODY; for (bool& o : off) o = false; tell(GOT, i, had); hit(i);
 }
 
 void World::touches(const Ball& b) {
@@ -161,6 +181,7 @@ void World::touches(const Ball& b) {
         bool keeper = i%SIDE == 0, theirs = holder != NOBODY && holder/SIDE != i/SIDE; if (holder != NOBODY && !theirs) continue;
         double since = now-kicked_at-m.reaction, stretch = std::clamp(since/.25, 0., 1.), reach = .25+(LEG-.25)*stretch, top = 1.9;      // he can't stick a leg out at what he hasn't seen yet
         if (keeper && !theirs) reach = .3+(ARMS-.3)*stretch, top = 2.6;
+        if (ball.z > KNEE && !keeper) { const double ux = b.vx-m.vx, uy = b.vy-m.vy, ahead = -((ball.x-m.x)*ux+(ball.y-m.y)*uy)/(std::hypot(ux, uy)+1e-6); if (ahead > BODY) continue; reach = BODY+steps(since); }      // it has to come to him
         if (d > reach || ball.z > top) continue;
         const Attributes& a = who(i);
         if (theirs) {                                   // a tackle: whose foot gets to the ball first? A stand-in for the contact the real engine works out
@@ -183,13 +204,12 @@ void World::touches(const Ball& b) {
         if (d < best) best = d, near = i;
     }
     if (near == NOBODY || holder != NOBODY) return;
-    Man& m = men[near]; double fast = std::hypot(b.vx-m.vx, b.vy-m.vy), seen = now-kicked_at-m.reaction; const Attributes& a = who(near); bool keeper = near%SIDE == 0;
+    Man& m = men[near]; double fast = std::hypot(b.vx-m.vx, b.vy-m.vy, b.vz), seen = now-kicked_at-m.reaction; const Attributes& a = who(near); bool keeper = near%SIDE == 0;
     // Too hard or too sudden to bring down: it only comes off him.
     double keeps = keeper ? .6+.4*a.keeping : a.first_touch, holds = std::clamp(1.25-(fast*(1.3-.6*keeps)-(keeper ? 14 : 9))/14-(seen < .1 ? .7 : 0), .05, 1.);
-    if (luck.unit() > holds) {
+    if ((keeper || ball.z <= KNEE) && luck.unit() > holds) {
         double dir = std::atan2(b.vy, b.vx)+1.2*luck.normal(), v = fast*(.15+.35*luck.unit()); if (keeper) dir = std::atan2(b.vy, b.vx)+(luck.unit() < .5 ? 1.7 : -1.7);
-        ball.vx = v*std::cos(dir); ball.vy = v*std::sin(dir); ball.vz = 2*luck.unit(); ball.rolls = true; m.touched_at = now;
-        tell(keeper && shot ? SAVED : BLOCKED, near, kicker); if (kicker != NOBODY && kicker/SIDE != near/SIDE) for (bool& o : off) o = false; hit(near); if (!keeper) shot = shot && luck.unit() < .3; kicker = near; kicked_at = now-.2; meant_for = NOBODY; return;
+        ball.vx = v*std::cos(dir); ball.vy = v*std::sin(dir); ball.vz = 2*luck.unit(); ball.rolls = true; comes_off(near, keeper); return;
     }
     get(near, b);
 }
@@ -341,7 +361,9 @@ static mind::Scene scene(const float* men, int holder) {
 // Whether a moment is the very same, byte for byte, after `who` and then a defender have been tried somewhere else and put back.
 bool puts_back(const float* men, int holder, int who, float x, float y) {
     mind::Moment m; m.imagine(scene(men, holder), mind::Taste{1, 0}); std::vector<char> was(sizeof m); std::memcpy(was.data(), &m, sizeof m); float worth = m.worth();
-    mind::Undo undo; m.move(who, x, y, 1, 0, &undo); bool changed = m.worth() != worth; m.move(mind::SIDE+2, 60, 30, 0, 0, &undo); m.put_back(undo); return changed && !std::memcmp(was.data(), &m, sizeof m);
+    mind::Undo undo; m.move(who, x, y, 1, 0, &undo); bool changed = m.worth() != worth; m.move(mind::SIDE+2, 60, 30, 0, 0, &undo);
+    float then = m.worth(); m.costed = false; bool remembered = m.worth() == then; m.put_back(undo);       // what he remembers of it is never out of date, during or after
+    return changed && remembered && m.worth() == worth && !std::memcmp(was.data(), &m, offsetof(mind::Moment, cost));
 }
 // What the brain makes of one moment: men[22] as x, y, vx, vy, the side with the ball first, attacking x = 105. out: its worth in goals, the chance the ball is lost soon.
 void moment_worth(const float* men, int holder, float* out) {

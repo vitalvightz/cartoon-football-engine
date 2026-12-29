@@ -9,7 +9,7 @@ struct Acts {                                           // what it does with its
 };
 
 struct Person {
-    Gait gait; V2 at, velocity; double facing, height, mass, time, connected; V2 lean; Jump jump; Dive dive; Acts acts; Arm arms[2]; V3 aside[4]; V2 bent; double squared, spin;
+    Gait gait; V2 at, velocity; double facing, height, mass, time, connected; V2 lean; Jump jump; Dive dive; Acts acts; Arm arms[2]; V3 aside[4]; V2 bent; double squared, spin, ducks;      // ducks: laid out, its head goes from a blow
     Hurt hurt; Gaze gaze; Wrist wrists[2];
     Person() = default;
     Person(const Player &p, double time, bool connected, bool acting = true);

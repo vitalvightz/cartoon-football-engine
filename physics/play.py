@@ -20,8 +20,10 @@ ZONES=('neck','head','torso','chest','foot','shin','thigh','arm','hand','body')
 NAMES=[prefix+zone for zone in ZONES for prefix in ('','left_','right_')]
 NAMED={name:float(n) for n,name in enumerate(NAMES)}
 ACTIONS=tuple(CONTACT_ACTION_ZONES)
-# For scenes that need it: 1 for each key that gets ready for no hit, 2 for one that gets out of nobody's way, 3 for both.
+# For scenes that need it: 1 for each key that gets ready for no hit, 2 for one that gets out of nobody's way, 4 for one that flinches from nothing,
+# 8 for one that keeps its hands down, 16 for one no rival's limbs scare, or their sum.
 heedless={}
+def minds(players): return (heedless.get(key,0)|(0 if settings.GUARD_FACE else 8)|(0 if settings.MIND_LIMBS else 16) for key in players)
 _double=ctypes.c_double
 _pointer=ctypes.POINTER(_double)
 
@@ -41,7 +43,7 @@ class Scene(ctypes.Structure):
         self.kept=(rows,held(*map(player_row,self.set_off.values())),held(*(limit_row(limits,player.capacity) for player in players.values())),
                    ctypes.create_string_buffer(limit_row(limits,None)),ctypes.create_string_buffer(world_row(surface,atmosphere,properties)),
                    _row(ball),
-                   numbers(*map(number,players)),numbers(*map(order.get,players)),numbers(*(heedless.get(key,0) for key in players)),(_double*4)(*SKIN_GRIP,*CLOTH_GRIP))
+                   numbers(*map(number,players)),numbers(*map(order.get,players)),numbers(*minds(players)),(_double*4)(*SKIN_GRIP,*CLOTH_GRIP))
         super().__init__(many,*(ctypes.cast(part,ctypes.c_void_p) for part in self.kept),time_origin,connected,bytes(key in exclude for key in players))
 
     def ask(self,what,*rest):

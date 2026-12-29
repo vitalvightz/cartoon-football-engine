@@ -21,7 +21,8 @@ double sure_of(const Player &p, double who, double time)
     return 0;
 }
 
-// The push it gets ready for if it sees them about to collide (Santos et al. 2010), or is ``sure`` of the other unseen.
+// The push it gets ready for if it knows they are about to collide (Santos et al. 2010): how ``sure`` it is of the other, certain if it sees them
+// too. One it has not noticed yet (sure_of) takes it unawares.
 bool foresees(const Player &p, const Player &other, double sure, V2 &push)
 {
     const V2 gap = other.place()-p.place(); V2 travel = other.velocity()-p.velocity(); const double far = size(gap); double speed = size(travel);
@@ -33,7 +34,7 @@ bool foresees(const Player &p, const Player &other, double sure, V2 &push)
     double until = -dot(gap, travel)/square(speed); const double miss = std::abs(cross(gap, travel))/speed;
     if (until <= 0 || miss >= BODY_WIDTH) return false;
     until -= std::sqrt(square(BODY_WIDTH)-square(miss))/speed;
-    if (sees(p, other.place())) sure = 1;
+    if (sure && sees(p, other.place())) sure = 1;       // in view, but only once it has noticed them
     // It has the time a step takes to set its feet, too.
     if (!sure || until > READY+STEP_TIME*p.slowness()+.28-p.reaction) return false;
     // Along the line between them when they meet.
@@ -94,7 +95,7 @@ template<class Under> bool goes_aside(Player &p, Under under, double first, doub
     // On and back come to mind first, then to the side it can go sooner.
     static const int left_first[] = {0, 4, 2, 6, 1, 3, 7, 5}, right_first[] = {0, 4, 6, 2, 7, 5, 1, 3};
     const int *thinks = when[LEFT] <= when[RIGHT] ? left_first : right_first; const int many = std::min(8, 2+int(std::nearbyint(6*p.judgement)));
-    const double aside = given(l.lateral_accel) && l.lateral_accel ? std::min(l.accel, l.lateral_accel) : l.accel;
+    const double aside = l.aside();
     for (double change : SWERVES) {
         if (change > most) break;
         double best = NONE, goes = 0; V2 went = {0, 0};
@@ -203,7 +204,7 @@ void goes_round(Player &p, const Other *others, int many, double time, const Lim
     if (far < .1 || p.active.ready_at > time) return;
     const double pace = std::min(std::max(speed, 1.), far/STEP_TIME), duty = timing(speed, p.height, p.gait.style).duty; const V2 wants = (pace/far)*to;
     // Its feet push only while they are down, and to the side only the outer one does.
-    const double aside = (given(l.lateral_accel) && l.lateral_accel ? std::min(l.accel, l.lateral_accel) : l.accel)*std::min(1., duty), along = l.brake*std::min(1., 2*duty);
+    const double aside = l.aside()*std::min(1., duty), along = l.brake*std::min(1., 2*duty);
     const V2 unit = speed > .3 ? (1/speed)*velocity : (1/far)*to; const int steps = int(std::nearbyint(std::min(ROUND_AHEAD, far/pace)*10));
     const auto spare = [&](V2 goes) {
         // The least it passes them by, past what it means to.

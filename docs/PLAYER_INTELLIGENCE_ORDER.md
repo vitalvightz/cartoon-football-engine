@@ -649,7 +649,7 @@ Asked by the user on 29 December 2026. **Two wrong beliefs found and mended. Our
 | Goals, a side in 90 minutes | 11 | 1 to 1.5 | defending as a whole team (2.6, 2.7, step 5); then the keeper (4.1, step 7) |
 | From midfield, first ball over 5 m up; high | .75; .34 | .43; .11 | 2.3 and 2.5 (step 5), once our sides stop attacks through midfield |
 
-**Why it still isn't won back as often as in real matches.** In .56 of real losses up there nobody clearly has the ball for a while, and .52 of those are won back; on our pitch that is .10. An opponent who cuts a pass out nearly always has it under control at once. On a copy of the pitch where fewer cut-out balls stick, the brain before won back .24 (.20 on the pitch as it is) and the one now .30 (.24). So standing closer does pay, and pays more once balls come loose: **an unfinished mechanism of the pitch, not a wrong belief.** Also: .40 of our losses end with their keeper, saved shots and caught crosses, real .10; and the man who won it finds a mate with his next ball .74 of the time, real .51.
+**Why it still isn't won back as often as in real matches.** In .56 of real losses up there nobody clearly has the ball for a while, and .52 of those are won back; on our pitch that is .10. An opponent who cuts a pass out nearly always has it under control at once. On a copy of the pitch where fewer cut-out balls stick, the brain before won back .24 (.20 on the pitch as it is) and the one now .30 (.24). So standing closer does pay, and pays more once balls come loose: **not a wrong belief about winning it back.** What it is instead: [the next part](#why-a-cut-out-ball-is-under-control-at-once-the-practice-pitch-not-the-brain). Also: .40 of our losses end with their keeper, saved shots and caught crosses, real .10; and the man who won it finds a mate with his next ball .74 of the time, real .51.
 
 **Tried and left out:**
 
@@ -657,6 +657,34 @@ Asked by the user on 29 December 2026. **Two wrong beliefs found and mended. Our
 - Counting a ball won back as worth as much as having had it all along: it comes back some 15 m further down and is soon lost again, so .4 of that. Counting it in full, men kept the ball for 4 s.
 - Counting on winning it back for every ball he could imagine, or for every pass but not for the spots on the ground: near support overvalued, 12 m up after 7 s in both.
 - Making cut-out balls come loose with a made-up share: only to test the cause. How often a ball sticks should come from its speed, height and how he meets it, set beside real ones.
+
+## Why a cut-out ball is under control at once (the practice pitch, not the brain)
+
+Asked by the user on 29 December 2026, with one condition: no made-up share of balls that come loose. **Three causes. One is a fault in the pitch and is mended; the other two are skills not built yet.** Checks N1 to N8 in `TESTING_STANDARD.md`. The brain is unchanged.
+
+The other side's first touch of a ball we lose in the other half (776 real, by position data 5 times a second):
+
+| | Real | Before | Now |
+|---|---|---|---|
+| Has it under control at once | .29 | .85 | .80 |
+| Meets it over .5 m up; over 1.5 m | .50; .34 | .23; .10 | .25; .09 |
+| Over 1.5 m up: under control at once (14 of ours) | .00 | .71 | .64 |
+| On the ground all the way: under control at once | .46 | .87 | .80 |
+| Ball leaves him faster than 6 m/s | .64 | .31 | .32 |
+
+1. **Out of the air: a fault in the pitch, mended.** He could take a ball at head height from .9 m away and keep it. In the detailed engine it comes off his head, chest or thigh (0 of 144 kept at once). Now a ball above the knee has to come to him, and leaves by the detailed engine's own numbers. A chest or thigh can give with it, better with a better first touch; a head can't.
+2. **Along the ground: no fault.** At 7 to 13 m/s the detailed engine too has the ball under control at once .83 to 1.0 of the time at first touch 75, .58 to .83 at 40. In .58 of the real cases the ball leaves the man at over 6 m/s straight away, faster than a poor touch gives. The likely reading is that he clears it or passes it on first time; position data can't show what he meant. Our man can't picture that: every ball he gets he first brings under control. **An option missing in his head (8.2).** A share of failed touches would have hidden it.
+3. **We lose fewer balls in the air.** Real men jump and head it away (.27 of first touches over 1.9 m up). Ours can't jump or aim a header yet (step 7), and play fewer high balls that are contested.
+
+All 64 matches of ours give only 140 and 157 such balls, so before and now differ by no more than chance. The few over 1.5 m that he still has at once drop beside him off his chest or head, where he can reach them.
+
+**So the mend alone hardly moves the .56 "nobody clearly has it"**, as foreseen in N6. That number should come closer when 2 and 3 are built, not before.
+
+**What the mend did change, before and now:** at his head he kept 17 of 17 high balls, now 0 of 8, at chest or thigh 12 of 12. High passes from real moments come off .71 and .62 of the time (real .65, he expects .61): he used to be better on our pitch than in his own head. Goals 8.3 and 10.1 a side over 256 matches, within chance (one standard error 1.1), but the wrong way; offsides 2.9 and 1.9. A likely reason for the goals, not checked: nobody can head a ball away from goal yet, so what comes off a body there stays there.
+
+**Computing cost was over the limit** when this was merged (#115): 115% to 118% of the tenth version, limit 110%. It was the brain already merged, not this mend. Brought down to 99.5% afterwards with play exactly the same: `TESTING_STANDARD.md`, "Computing cost cut with play unchanged".
+
+**Still open:** when it comes off one of ours, the other side gets it more often than we do. Nobody yet reads where a ball will drop off a body.
 
 ## Knowing the rules
 

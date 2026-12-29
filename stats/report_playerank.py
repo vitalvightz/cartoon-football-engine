@@ -86,8 +86,9 @@ def playerank_report(report, model="V7c"):
         explicit = e.get("wyscout_event_name")
         open_pass = not e.get("restart_type") and technique != "throw_in" and (explicit == "Pass" or (explicit is None and
                     stage in ("build_up", "cross", "progression", "chance_creation") and technique != "throw_in"))
-        subtype = (e.get("wyscout_pass_subtype") or subtypes.get(technique)) if open_pass else None
-        if open_pass and technique == "switch":
+        pass_delivery = open_pass or e.get("restart_type") == "kick_off"
+        subtype = (e.get("wyscout_pass_subtype") or subtypes.get(technique)) if pass_delivery else None
+        if pass_delivery and technique == "switch":
             height = e.get("delivery_height")
             subtype = "High pass" if height == "high" else "Simple pass" if height == "ground" else None
             if height is None:

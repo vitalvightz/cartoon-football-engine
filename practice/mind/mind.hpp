@@ -91,7 +91,7 @@ struct Notes {
 };
 void begin(Mind&, uint32_t seed);
 // Has anything happened to make him think again? If so he does, and doing changes.
-bool think(Mind&, const Self&, const TeamPlan&, float now, Shout&, Notes* notes = nullptr);
+bool think(Mind&, const Self&, const TeamPlan&, float now, Shout&, Notes* notes = nullptr, bool explains = true);      // explains: fill in Mind::why too. It changes nothing he does
 // Where he runs to meet the ball or win it, watching it all the way: legs follow eyes between decisions.
 Point chase(const Mind&, const Self&, float now);
 // Is this the moment to put a foot in? He judges it from how far the ball has got from the other man, and whose body is in the way.
