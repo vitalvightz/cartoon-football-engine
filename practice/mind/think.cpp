@@ -342,6 +342,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
     bool loose = m.holder == NOBODY && !m.sees.restart, mine = m.holder != NOBODY && m.holder < SIDE;
     // Nobody has it, and I'm the nearest of us: my mates can see that, and leave it to me, unless one has shouted for it.
     bool called = m.sees.calls != NOBODY && n.t_caller < n.first_me+1;
+    const bool nearest = n.me_at_him <= n.mates_at_him;       // to the man of theirs it is going to, before the next line
     if (loose && !called && n.first_me < n.first_mates) { const float leaves = LEFT_TO_ME*clamp((n.first_mates-n.first_me)/UNSURE, 0, 1)*(1-m.beyond[s.me]); n.t_mates += leaves; n.first_mates += leaves; n.mates_at_him += leaves; }
     // Winning the race is worth nothing to a man who was offside when it was played: by the chance that he was, it is theirs.
     float p_without = loose ? likely(ours_leads(n, false)+n.start, n.out)*(1-m.beyond[n.mate]) : mine, p_with = loose ? likely(ours_leads(n, true)+n.start, n.out)*(1-m.beyond[n.first_me < n.first_mates ? s.me : n.mate]) : mine;
@@ -404,6 +405,9 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
                 Option get = weigh(Kind::win, n.mine.x, n.mine.y, 1, q); const float lose_out = 1-likely(leads(n.first_me, n.first_them, n.them_at_mine, n.me_at_him)+n.start, n.out)*likely(n.first_mates-n.first_me);
                 get.worth += get.price*(1-lose_out); get.price *= lose_out; o[k++] = get;       // being out of his place costs him nothing if he gets it himself, before them and before his mates: once he has it he isn't charged for it either
             }
+            // Or be on the man it is going to as it gets there: right at him, or between him and the goal. Real men set off while the ball is still travelling; ours didn't weigh it until he had it, and came at half the pace (docs/TESTING_STANDARD.md, X1 to X9).
+            // It comes to mind if he expects to be there no later than any of his mates. The others see him nearer, and have their own men and places to weigh.
+            if (im.worth_it[1] && nearest) for (float front : {2.f, 0.f}) { const float d = std::max(1.f, far(n.him.x, n.him.y, 0, MIDDLE)); o[k++] = go(n.him.x-n.him.x/d*front, n.him.y+(MIDDLE-n.him.y)/d*front, 1); }
         } else if (m.holder >= SIDE) {
             float bx = m.sees.ball_x, by = m.sees.ball_y, hx = n.x[m.holder], hy = n.y[m.holder];
             for (float front : {2.f, 0.f}) {        // between him and the goal, or right at him: where I can be there by the time he is, if he keeps going

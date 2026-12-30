@@ -758,7 +758,17 @@ Approved by the user on 29 December 2026. Looked into, **nothing changed**. Numb
 - **The risk of a touch under pressure:** he judges it about right with a man 1.5 m off or more. Closer than that he may be a little too sure (expects .91, .85 ±.03): not settled, left open.
 - **Playing it first time under pressure stays open:** the cause isn't the touch, its risk, or how fast the man on him comes.
 
-**Next lead (8.4, 3.1): our men don't arrive with the ball.** As it is touched, .65 of real opponents within 5 m come at over 3 m/s, ours .34.
+**Next lead (8.4, 3.1): our men don't arrive with the ball.** As it is touched, .65 of real opponents within 5 m come at over 3 m/s, ours .34. See the next part.
+
+## Arriving with the ball (8.4 with 3.1)
+
+Approved by the user on 29 December 2026: do our defenders underestimate the danger, react too late, or misjudge where the receiver will meet the ball? Numbers: `TESTING_STANDARD.md`, X1 to X9.
+
+- **None of the three as such.** They set off as soon as real ones, know the receiver in .82 to .89 of cases and the spot to about 1 m. But going to the receiver was only among the things a man weighs once the receiver had the ball. While it travelled he compared standing, his place, and steps round him, never that.
+- **Mended:** if he expects to be there no later than any mate, he weighs being on the receiver, or 2 m goal side of him, as the ball arrives. No reward or push: running, his place and the men he looks after count as always, and in .70 of passes he still doesn't come fast.
+- **Result:** among 21 real men and the real ball he comes fast in .30 of passes (before .21, real .35), and more so when the real man did. In our own matches .23 (before .17, real .38). Goals and shots the same over 300 matches.
+- **Open:** two at once from within 10 m .18 of passes (before .17, real .13; X6 just fails). The user, 30 December: this waits for step 6, coordination between mates, unless a fault is found that can be checked by itself. Also open: the rest of the gap in our own matches.
+- **Tried and dropped:** the option for everybody (two at once .29); picturing himself later (no change).
 
 ## Knowing the rules
 
