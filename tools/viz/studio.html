@@ -662,6 +662,7 @@ details.sec:not([open]) > summary::after { content: "▸"; }
             <button class="ptab" data-slot="b">Blue (B)</button>
             <button class="ptab" data-slot="c">Green (C)</button>
           </div>
+          <div id="armedActionBadge" class="pill-warn pill-ok" style="display:none;font-size:11px;padding:3px 8px;border-radius:6px;text-align:center;"></div>
 
           <div class="select-row" style="grid-template-columns: 74px minmax(0,1fr) auto;">
             <label for="selArchetype">Archetype</label>
@@ -2256,6 +2257,32 @@ function drawPitch2D() {
     pCtx.restore();
   }
 
+  // Spatial trigger line (action_x) for the selected player
+  const selPl = APP.config.players[APP.selectedPlayer];
+  if (selPl && selPl.action !== 'None' && selPl.action_x !== null && selPl.action_x !== undefined) {
+    const [txLine] = toScreen(selPl.action_x, 34);
+    pCtx.save();
+    pCtx.setLineDash([5 * dpr, 4 * dpr]);
+    pCtx.strokeStyle = 'rgba(245, 158, 11, 0.9)';
+    pCtx.lineWidth = 1.6 * dpr;
+    pCtx.beginPath();
+    pCtx.moveTo(txLine, 0);
+    pCtx.lineTo(txLine, pitchCanvas.height);
+    pCtx.stroke();
+    pCtx.setLineDash([]);
+    pCtx.fillStyle = 'rgba(12, 16, 23, 0.88)';
+    const lbl = `Trigger X=${Number(selPl.action_x).toFixed(1)}m`;
+    pCtx.font = `700 ${9 * dpr}px ui-monospace, SFMono-Regular, monospace`;
+    const lw = pCtx.measureText(lbl).width + 8 * dpr;
+    const lx = Math.max(4 * dpr, Math.min(pitchCanvas.width - lw - 4 * dpr, txLine - lw * 0.5));
+    pCtx.fillRect(lx, 4 * dpr, lw, 14 * dpr);
+    pCtx.fillStyle = '#fcd34d';
+    pCtx.textAlign = 'center';
+    pCtx.textBaseline = 'middle';
+    pCtx.fillText(lbl, lx + lw * 0.5, 11 * dpr);
+    pCtx.restore();
+  }
+
   // Ball & ball direction handle
   if (APP.config.ball_enabled) {
     const b = APP.config.ball;
@@ -2443,7 +2470,13 @@ pitchCanvas.addEventListener('pointermove', e => {
     APP.pitch2d.cy = dg.cy0 + (my - dg.startY) / scale;
   } else if (dg.kind === 'player') {
     const p = APP.config.players[dg.slot];
-    p.x = clampX(wx); p.y = clampY(wy);
+    const nx = clampX(wx), ny = clampY(wy);
+    const dx = nx - p.x, dy = ny - p.y;
+    p.x = nx; p.y = ny;
+    if (p.use_target && (dx !== 0 || dy !== 0)) {
+      p.target_x = Math.max(0, Math.min(105, Math.round((p.target_x + dx) * 100) / 100));
+      p.target_y = Math.max(0, Math.min(68, Math.round((p.target_y + dy) * 100) / 100));
+    }
     syncPlayerControls();
   } else if (dg.kind === 'target') {
     const p = APP.config.players[dg.slot];
@@ -2557,11 +2590,27 @@ const ACTION_TIPS = {
 
 const BALL_STRIKE_ACTIONS = new Set(['Ground pass', 'Chipped pass', 'Whipped cross', 'Driven shot', 'Finesse shot', 'Dribble carry']);
 
+function updateArmedActionBadge() {
+  const badge = document.getElementById('armedActionBadge');
+  if (!badge || !APP.config) return;
+  const pl = APP.config.players[APP.selectedPlayer];
+  const slotName = PLAYER_META[APP.selectedPlayer]?.name || APP.selectedPlayer.toUpperCase();
+  if (!pl || !pl.action || pl.action === 'None') {
+    badge.style.display = 'none';
+    return;
+  }
+  const hasX = pl.action_x !== null && pl.action_x !== undefined;
+  const when = hasX ? `X = ${Number(pl.action_x).toFixed(1)} m` : `${Number(pl.action_time || 0).toFixed(2)} s`;
+  badge.textContent = `${slotName} armed: ${pl.action} @ ${when}`;
+  badge.style.display = 'block';
+}
+
 function rebuildActionExtraFields() {
   const box = document.getElementById('actionExtraFields');
   box.replaceChildren();
   syncFns.actionExtra = [];
   if (!APP.config) return;
+  updateArmedActionBadge();
   const p = () => APP.config.players[APP.selectedPlayer];
   const act = p().action;
   if (act === 'None') return;
@@ -2633,9 +2682,48 @@ function rebuildActionExtraFields() {
     aSel.onchange = () => { p().action_aim = aSel.value; markEdited(); };
   }
 
-  syncFns.actionExtra.push(
-    makeSliderRow(box, 'Action time (s)', 0, 15, 0.05, () => p().action_time, v => { p().action_time = v; markEdited(); })
-  );
+  const trigRow = document.createElement('div');
+  trigRow.className = 'select-row';
+  trigRow.innerHTML = `<label>Trigger by</label><select id="selTriggerMode">
+    <option value="time">Time (s)</option>
+    <option value="x">Pitch line X (m)</option>
+  </select>`;
+  box.append(trigRow);
+  const tSel = trigRow.querySelector('select');
+  const useX = p().action_x !== null && p().action_x !== undefined;
+  tSel.value = useX ? 'x' : 'time';
+  tSel.onchange = () => {
+    const pl = p();
+    if (tSel.value === 'x') {
+      if (pl.action_x === null || pl.action_x === undefined) {
+        const rad = (Number(pl.facing_deg) || 0) * Math.PI / 180;
+        pl.action_x = Math.max(0, Math.min(105, Math.round((pl.x + 5 * Math.cos(rad)) * 10) / 10));
+      }
+    } else {
+      pl.action_x = null;
+    }
+    markEdited();
+    rebuildActionExtraFields();
+    drawPitch2D();
+  };
+
+  if (useX) {
+    syncFns.actionExtra.push(
+      makeSliderRow(box, 'Trigger X (m)', 0, 105, 0.25, () => p().action_x ?? 0, v => {
+        p().action_x = v;
+        updateArmedActionBadge();
+        markEdited();
+      })
+    );
+  } else {
+    syncFns.actionExtra.push(
+      makeSliderRow(box, 'Action time (s)', 0, 15, 0.05, () => p().action_time, v => {
+        p().action_time = v;
+        updateArmedActionBadge();
+        markEdited();
+      })
+    );
+  }
   if (act === 'Turn') {
     syncFns.actionExtra.push(
       makeSliderRow(box, 'New heading (°)', -180, 180, 5, () => p().turn_deg, v => { p().turn_deg = v; markEdited(); })
