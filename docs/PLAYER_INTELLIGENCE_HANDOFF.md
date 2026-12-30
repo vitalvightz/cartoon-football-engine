@@ -24,6 +24,8 @@ For the Step 6 opening check (7.4), use `python -m practice.replay GERMAN_FOLDER
 
 For runs before passes and losses, use `python -m practice.replay GERMAN_FOLDER changes`. The [follow-up check](TESTING_STANDARD.md#reading-movement-before-a-pass-or-turnover-practice-pitch-step-6-74) found shorter position errors with recent acceleration but mixed results on who gets nearer the space. Keep the current forecast until a cue improves that judgment too.
 
+For cues about intentions, use `python -m practice.replay GERMAN_FOLDER intent`. The [intent check](TESTING_STANDARD.md#reading-a-possible-run-from-the-situation-practice-pitch-step-6-74) reuses existing pass values and normal perception. It separates seeing an opportunity from knowing whether a player will take it. The controlled cue works for the scene tested. The tracking sample does not justify changing the forecast.
+
 ## An older finding: the ball is lost too near home (worked on since in step 5, not the next task)
 
 Defenders getting back is **solved** (tenth version): on the same real attacks ours have 5.1 men goal side, real sides 5.2. In whole matches it is still 4.6 against 5.5, because 63% of those moments come from balls lost 20 to 45 m from their own goal (real 41%).

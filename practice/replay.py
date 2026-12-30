@@ -6,6 +6,7 @@
     python3 -m practice.replay FOLDER alone      # one of ours among 21 real men
     python3 -m practice.replay FOLDER offering   # a side with the ball: one of ours among 21 real men again. Does he offer himself like the real one? (needs scipy)
     python3 -m practice.replay FOLDER onball     # from the moment a real man gets it, all 22 are ours: how long, how far, and where next? (needs scipy)
+    python3 -m practice.replay GERMAN_FOLDER intent   # test existing pass values as clues for an emerging run
     python3 -m practice.replay GERMAN_FOLDER changes  # forecast movement before passes and turnovers
     python3 -m practice.replay GERMAN_FOLDER movement # compare short movement forecasts with full-pitch tracking
     python3 -m practice.replay FOLDER attacks    # real attackers and the real ball against our defenders: do ours get back like the real ones? (needs scipy)
@@ -233,6 +234,9 @@ if __name__=='__main__':
             show(folder)
         elif name == 'changes':
             from practice.movement_changes import show
+            show(folder)
+        elif name == 'intent':
+            from practice.movement_intent import show
             show(folder)
         else:
             commands[name](folder)
