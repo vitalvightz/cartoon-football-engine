@@ -245,7 +245,7 @@ Real players manage .78 with human eyes, so ours still miss something real ones 
 
 | | Real | Seventh | **Eighth** |
 |---|---|---|---|
-| Looks away, last 10 s before getting the ball | .44 a second | .51 | .45 |
+| Looks away, last 10 s before getting the ball (ours: over 41 degrees; real: any turn) | .44 a second | .51 | .45 |
 | How long each lasts | .40 s | .50 s | .62 s, **worse** |
 | Centre-backs, wingers | about level | .57, .53 | .48, .44 |
 | Full-backs | few | .39 | .36 |

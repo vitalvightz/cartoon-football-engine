@@ -1756,7 +1756,7 @@ Asked by the user on 29 December 2026: do defenders underestimate the danger, re
 
 Looked into on 30 December 2026, at the user's request: do our men undervalue information, overvalue watching the ball, or misunderstand what they need to know? Code `0831b20`. No brain change was made, so there are no limits to pass; everything here is told.
 
-**The gap was mostly in our counting.** We set our looks of over 41 degrees from the ball beside Jordet's .44 a second. The 41 comes from Aksum 2021, whose glasses lost the ball there. Jordet 2020 counted by eye every turn of the face away from the ball and gives no angle. The same looks of ours, counted at other angles (1,081 balls, seeds 5011001 to 5011090, 2 minutes each):
+**The gap was mostly in our counting.** We set our looks of over 41 degrees from the ball beside Jordet's .44 a second. The 41 comes from Aksum 2021, whose glasses lost the ball there. Jordet 2020 counted by eye every turn of the face away from the ball and gives no angle. The same looks of ours, counted at other angles (1,081 balls, seeds 5011001 to 5011090, 2 minutes each, with a script for this once; `python3 -m practice.experiments seeing`, 96 matches of 1 minute, gives .43, .36 and .30 for 20, 30 and 41 on 602 balls):
 
 | Away from the ball by more than | 15 degrees | 20 | 25 | 30 | 41 | 60 |
 |---|---|---|---|---|---|---|
@@ -1778,7 +1778,7 @@ W2 and the .27 "before the kick" in the parts below used the same comparison. Th
 | 4, now | .30 | .53 | 1.5 | .722; .708 | .14 | .30 |
 | 8 | .18 | .53 | .7 | .723; .722 | .08 | .26 |
 
-Goals and tackles show no order. Looking round half as often again or nearly twice as often gains nothing that can be seen, and at nearly twice as often the side wins fewer of their passes (.52 fewer, three standard errors), so taking the eyes off the ball has its price. An advantage under about .03 of possession would be missed. It teaches him little more: mates 2.4 to 2.0 m out as he gets it. Seeing everybody perfectly is another matter: next pass comes off .77 (.71), and he plays it after .7 s instead of 1.9.
+Goals and tackles show no order. Looking round half as often again or nearly twice as often gains nothing that can be seen, and at nearly twice as often the side wins fewer of their passes (.38 fewer than the other side, where a side with the present weight wins .14 more in that seat: .52 between them, ±.17, three standard errors), so taking the eyes off the ball has its price. An advantage under about .03 of possession would be missed. It teaches him little more: mates 2.4 to 2.0 m out as he gets it. Seeing everybody perfectly is another matter: next pass comes off .77 (.71), and he plays it after .7 s instead of 1.9.
 
 **Do they misunderstand what they need to know?** No sign of it. Who counts for him .9 s before the pass is ranked much as it is once he has the ball (.71, half way .84; 165 balls). He is no less ready for the ball than he should be: the chance he gives of being next is .18 on average, .10 are. The four men his choice will hang on he knows twice as well as the rest (1.5 and 2.9 m out).
 
@@ -1792,7 +1792,7 @@ Goals and tackles show no order. Looking round half as often again or nearly twi
 | Seven real matches | 1.16 | 2.1 | 3.1 | 4.2 | 6.5 | 9.8 |
 | Our pitch | .96 | 1.7 | 2.4 | 3.3 | 5.1 | 7.9 |
 
-`KICK` in `mind/sight.cpp` is 14; 11 fits the real balls. Tried on a copy: .30 to .31 looks a second, within chance. Too small to be the cause and nothing to gain that can be counted, so it was left and is written down here.
+`KICK` in `practice/mind/sight.cpp` is 14; 11 fits the real balls. Tried on a copy: .30 to .31 looks a second, within chance. Too small to be the cause and nothing to gain that can be counted, so it was left and is written down here.
 
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
