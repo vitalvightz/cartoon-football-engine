@@ -330,6 +330,21 @@ class GoesForTheBall(unittest.TestCase):
                 t=next(t for t in T if t.who==w and t.t>goal+1e-3); mine=lambda x,y: (x,y) if w<11 else (105-x,68-y); there=lambda n: (t.sees[2*n]/10,t.sees[2*n+1]/10)
                 self.assertLess(max(math.dist(mine(52.5,34),there(22)),*(math.dist(mine(f.x[j],f.y[j]),there(j if w<11 else (j+11)%22)) for j in range(22))),3,(seed,w))
 
+def _gets(seed):
+    """m he thinks he gets towards where he is going in .9 s, less what he does get."""
+    a=dict(level=75,formation='4-3-3'); r=lab.Run(lab.side(**a),lab.side(**a),seed).go(40); F=r.told()[0]; out=[]
+    for i in range(50,380,30):
+        for w in (*range(1,11),*range(12,22)):
+            k=r.inside(w,F[i].t)
+            if F[i].holder==w or k is None or k.t>F[i].t+.25: continue
+            n,j=k.notes,round(k.t*10); o=n.options[n.chosen]; at=lambda f: (f.x[w],f.y[w]) if w<11 else (105-f.x[w],68-f.y[w]); (x,y),(x2,y2)=at(F[j]),at(F[j+9]); d=math.dist((x,y),(o.x,o.y))
+            if o.kind==0 and d>3: out.append(((n.next_x[w%11]-x2)*(o.x-x)+(n.next_y[w%11]-y2)*(o.y-y))/d)
+    return out
+class KnowsHisLegs(unittest.TestCase):
+    def test_he_knows_how_far_his_legs_take_him(self):
+        """docs/TESTING_STANDARD.md, BB1. On average over what everybody without the ball sets off to do. When he reckoned with half the way at once it was 1.02 m too far, so there always seemed to be time left to drop back."""
+        Z=sum(lab.many([(_gets,s) for s in range(21,29)]),[]); self.assertGreater(len(Z),300); self.assertLess(statistics.mean(Z),.5)
+
 class AManInFront(unittest.TestCase):
     """docs/TESTING_STANDARD.md, "Attacks through midfield", AA2."""
     def test_a_man_in_front_matters_far_from_goal_too(self):

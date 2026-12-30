@@ -273,8 +273,12 @@ struct Places {
 struct Way {
     float x[2], y[2], v[2], ux, uy, d;
     Way(const Self& s, float tx, float ty, float pace) {
-        float top = s.legs.top*pace, takes = soon(s.x, s.y, s.vx, s.vy, tx, ty, top, s.legs.accel)+.05f; d = far(s.x, s.y, tx, ty); ux = d > .5f ? (tx-s.x)/d : 0; uy = d > .5f ? (ty-s.y)/d : 0;
-        for (int h = 0; h < 2; h++) { float f = clamp(AHEAD[h]/takes, 0, 1); f = f*f*(3-2*f)*.5f+f*.5f; x[h] = s.x+(tx-s.x)*f; y[h] = s.y+(ty-s.y)*f; v[h] = takes > AHEAD[h] ? top*std::min(1.f, .4f+f) : 0; }      // slow away, as anyone is
+        const float top = s.legs.top*pace; d = far(s.x, s.y, tx, ty); ux = d > .5f ? (tx-s.x)/d : 0; uy = d > .5f ? (ty-s.y)/d : 0;
+        float v0 = s.vx*ux+s.vy*uy, on = 0, was = 0;       // his legs, as he feels them: first he has to stop going the other way, and the faster he goes the less he gains
+        for (int h = 0; h < 2; h++) {
+            for (const float dt = (AHEAD[h]-was)/3; was < AHEAD[h]-1e-3f; was += dt) { const float fast = std::max(0.f, v0)/s.legs.top, then = v0 < top ? std::min(top, v0+s.legs.accel*(1-fast*fast)*dt) : top; on += .5f*(v0+then)*dt; v0 = then; }
+            const float f = std::min(on, d); x[h] = s.x+ux*f; y[h] = s.y+uy*f; v[h] = on < d ? v0 : 0;
+        }
     }
 };
 struct Imagined { Moment at[2][2]; Taste taste[2]; bool worth_it[2]; };     // [0] we have it, [1] they do

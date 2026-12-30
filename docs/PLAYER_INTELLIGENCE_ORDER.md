@@ -830,7 +830,18 @@ A man runs at over 3 m/s with an opponent within 2.5 m in front of him. 1.2 s la
 - **Tried without those two beliefs:** he goes in by himself, and the ball is lost .13 of the time (real .17). But he dives in all over the pitch: 94 won and 212 missed in 90 minutes, real 26 and 13. Not kept. With only the first belief mended nothing gets better and more tackles are missed.
 - **Does it matter for attacks through midfield?** Little. From the 942 real moments the box is reached .33 now, .34 when made to go back with him, .30 when made to go in, .29 with both (each ±.02), real .09. So duels are a small part of it.
 
-**What waits for what:** when to go in can only be judged well once a tackle comes off as often as in real football (step 8 with D13, the detailed body). Don't mend the two tackling beliefs before that. **What can be done now:** the belief about his own legs. It is wrong, it is needed to go back in time, and with it mended the box is reached .29 of the time. It needs the cost of running fitted again.
+**What waits for what:** when to go in can only be judged well once a tackle comes off as often as in real football (step 8 with D13, the detailed body). Don't mend the two tackling beliefs before that. **What can be done now:** the belief about his own legs. It is wrong, it is needed to go back in time, and with it mended the box is reached .29 of the time. It needs the cost of running fitted again. Done, next section.
+
+## What he believes about his own legs (7.2, 8.3, 8.4)
+
+Asked for by the user on 30 December 2026. **Merged as #129 with the user's yes.** Numbers: `TESTING_STANDARD.md`, "What he believes about his own legs".
+
+- **What was wrong:** everybody thought he would be 3.9 m on after .9 s, and got 2.9. Most wrong from standing still and when he had to turn back. So there always seemed to be time left.
+- **The mend:** he adds up what his own legs do: stop first, then gain speed, less and less. His legs are his own attributes, so a quick man and a slow man each judge their own.
+- **The price of running** was set with the wrong belief, so it was set again the same way: one of ours among 21 real men should run about as fast as the man he stands in for. .0003 became .00045.
+- **What it brings:** in our own matches 14.4 km a man in 90 minutes, was 15.6 (real 13.4). Goals, shots and passes hold up. Among real men he runs as they do, with the ball and without. Our defence is as long as a real one.
+- **What it doesn't bring:** a runner gets past the man in front about as often (.64, was .68, real .23), and attacks from midfield reach the box as often (.32, real .09). So this belief was a small part of that.
+- **Open:** a mate walks into the short pass at a kick-off (5 of 98; step 7). A few more slow balls run out of play.
 
 ## Knowing the rules
 
