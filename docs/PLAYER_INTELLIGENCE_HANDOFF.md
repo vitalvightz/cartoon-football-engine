@@ -22,6 +22,8 @@ For defensive line height, start with the [2.6 evidence](TESTING_STANDARD.md#def
 
 For the Step 6 opening check (7.4), use `python -m practice.replay GERMAN_FOLDER movement`. It starts from information already available to the observer and compares his actual forecast with where teammates and opponents go. The [movement evidence](TESTING_STANDARD.md#reading-movement-around-the-ball-practice-pitch-step-6-opening-74) explains which steady possessions were counted and how to check a cue before a pass or turnover next. Keep the Step 5 replay cases for checking what the new movement reading changes.
 
+For runs before passes and losses, use `python -m practice.replay GERMAN_FOLDER changes`. The [follow-up check](TESTING_STANDARD.md#reading-movement-before-a-pass-or-turnover-practice-pitch-step-6-74) found shorter position errors with recent acceleration but mixed results on who gets nearer the space. Keep the current forecast until a cue improves that judgment too.
+
 ## An older finding: the ball is lost too near home (worked on since in step 5, not the next task)
 
 Defenders getting back is **solved** (tenth version): on the same real attacks ours have 5.1 men goal side, real sides 5.2. In whole matches it is still 4.6 against 5.5, because 63% of those moments come from balls lost 20 to 45 m from their own goal (real 41%).

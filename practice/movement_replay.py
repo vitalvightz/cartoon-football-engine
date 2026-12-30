@@ -39,7 +39,7 @@ def _velocity(positions, i):
     return (3*positions[i]-4*positions[i-1]+positions[i-2])*(real.HZ/2)
 
 
-def _forecast(game, i, positions, ball, holder):
+def _picture(i, positions, ball, holder):
     velocity = _velocity(positions, 4)
     labelled = np.c_[positions[4], velocity, np.arange(22)]
     placed, new_holder, _ = replay.placed(labelled, holder, holder)
@@ -62,7 +62,7 @@ def _forecast(game, i, positions, ball, holder):
     replay.lib().pitch_track(r.w, tracks.ctypes.data, len(tracks), v.ctypes.data, mates.ctypes.data, observer)
     thought = r.go(.1).inside(observer, 0)
     if thought is None or thought.notes.holder != new_holder:
-        return []
+        return None
 
     notes = thought.notes
     near = np.linalg.norm(current-ball, axis=1) <= 20
@@ -70,13 +70,21 @@ def _forecast(game, i, positions, ball, holder):
     seen = np.c_[notes.x, notes.y]
     predicted = np.stack([np.asarray(notes.next_x), np.asarray(notes.next_y)], axis=-1).reshape(2, 22, 2)
     accel = (velocity-_velocity(positions, 2))[order]*(real.HZ/2)
+    if not np.allclose(tuple(notes.when), HORIZONS, atol=1e-3):
+        return None
+    return thought.t, positions[:, order], near, seen, predicted, v, accel
+
+
+def _forecast(game, i, positions, ball, holder):
+    picture = _picture(i, positions, ball, holder)
+    if picture is None:
+        return []
+    t, positions, near, seen, predicted, v, accel = picture
     result = []
     for h, dt in enumerate(HORIZONS):
-        if abs(notes.when[h]-dt) > 1e-3:
-            return []
-        frame = 4+(dt+thought.t)*real.HZ
+        frame = 4+(dt+t)*real.HZ
         j = int(frame)
-        actual = (positions[j]+(positions[j+1]-positions[j])*(frame-j))[order]
+        actual = positions[j]+(positions[j+1]-positions[j])*(frame-j)
         # Same four-second slowdown as carries() in sight.hpp.
         damped = seen+v*(4*(-np.expm1(-dt/4)))
         # Short, bounded acceleration is a comparison only, not a fitted model.
@@ -88,8 +96,8 @@ def _forecast(game, i, positions, ball, holder):
     return result
 
 
-def show(folder):
-    """Use full tracking only. Report distance errors for the same observations."""
+def _full_tracking(folder):
+    """Check the learning data source before opening any tracking arrays."""
     folder = Path(folder).resolve()
     paths = sorted(folder.glob('*.npz'))
     if folder.name in {'learn', 'reserved', 'spare'} or not paths:
@@ -98,7 +106,12 @@ def show(folder):
         with np.load(path) as match:
             if any(name.startswith('seen') for name in match.files):
                 raise SystemExit('Broadcast tracking is unsuitable for this forecast check.')
+    return folder
 
+
+def show(folder):
+    """Report distance errors for the same observations."""
+    folder = _full_tracking(folder)
     jobs = [(_forecast, *sample) for sample in _samples(folder)]
     results = lab.many(jobs)
     rows = np.asarray([row for result in results for row in result])
