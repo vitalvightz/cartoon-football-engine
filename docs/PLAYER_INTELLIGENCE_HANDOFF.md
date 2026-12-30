@@ -1,11 +1,10 @@
 # Player intelligence: carry on from here
 
-Written 28 December 2026 for a new chat. **What we are doing:** building how players think, in 12 layers, tried on a small separate pitch (`practice/`) before the real game gets it.
-**Where we are: layer 2, the whole team. Not finished.** The twelfth version (expecting, and weighing risk) is the newest, merged in #84.
+The practice pitch tests how players think before the brain goes into the full game. See the [master roadmap](MASTER_ROADMAP.md#current-development-state) for the branch, approvals and next step.
 
 ## Read, in this order
 
-1. `CLAUDE.md`, `AGENTS.md`, `docs/MASTER_ROADMAP.md` phase 7 (update only the rows our work changes)
+1. `AGENTS.md`, `CLAUDE.md`, then the master roadmap’s current state and Phase 7
 2. `docs/PLAYER_INTELLIGENCE_MAP.md`: the 12 layers and 67 pieces, and how far layer 2 has got
 3. `docs/PLAYER_INTELLIGENCE_2_TEAM.md`: the agreed design of layer 2 and its status table
 4. `practice/README.md`, then the newest version at the top of `practice/RESULTS.md`
@@ -17,7 +16,9 @@ player brain map https://claude.ai/artifact/Dja3GqopCcvnS24Y1JbjBr. Update the f
 
 ## First: the order
 
-The order of work is now the nine steps in `PLAYER_INTELLIGENCE_ORDER.md`, agreed by the user on 28 December, with their conditions at the top. How far we are is in `MASTER_ROADMAP.md`, "In hand". Step 3's checks are C1 to C12 and U1 to U3 in `TESTING_STANDARD.md`; what it hands on is in the step 3 part of that page. Step 4's are D1 to D13; what it tried, dropped and hands on is in its part of that page. **Of step 5 only the first task (getting back together after losing it, 2.7 with 2.2) and what follows from it, the first seconds after the ball changes sides (2.7, 2.8), were approved (user, 29 December); both are done. Moving the ball up through midfield (2.4) is merged. Why he goes forward too much in midfield is looked into (29 December): his choosing is unchanged, how he meets a pass is mended in #106 (merged). Why a cut-out ball is under control at once (the pitch, 29 December) is worked out and merged in #115, N1 to N8: a ball above the knee now comes off a body, brain unchanged. The computing cost and playing a ball first time (8.2, S1 to S9), a body in the ball's way (8.1, V1 to V7) and watching a ball that is coming to him (6, 8.3, W1 to W8): their status is in `MASTER_ROADMAP.md`. Winning the ball back in the other half (2.7) is in #112, merged, approved by the user (L1 to L8). Ask before anything else in it.**
+Use the [nine-step order](PLAYER_INTELLIGENCE_ORDER.md). The validated runtime in #129 corrected what players expect of their own legs. #130 merged the width investigation without changing that runtime. [#131](https://github.com/vitalvightz/cartoon-football-engine/pull/131) has separate evidence on attacking transitions. Claude’s branch-only `2fb67a2` checks slow balls going out after #129 and has no runtime changes or line-height findings.
+
+For defensive line height, start with the [2.6 evidence](TESTING_STANDARD.md#defensive-line-height-practice-pitch-step-5-26). It compares the manager's height settings on the same seeds, and one practice defender against the full practice defence in the same real clips. Keep the main sequence and the approval gate in the roadmap.
 
 ## An older finding: the ball is lost too near home (worked on since in step 5, not the next task)
 
@@ -51,11 +52,10 @@ Then the rest of layer 2: rarely switching sides (2.4), .04 against .11 to .22; 
 ## Tools
 
 ```
-python3 -m unittest practice.test_practice        # 35 tests, a minute; the classes can run side by side
+python3 -m unittest practice.test_practice        # practice-pitch test suite
 python3 -m practice.experiments moments           # layer 2 pieces one at a time beside real ranges, 1 minute
 python3 -m practice.experiments defending         # defending beside real matches
 python3 -m practice.compare c0cf981 .             # eighth version against now, 1 minute; --all for 120 runs, --cost for speed
 ```
 
-`c0cf981` is the eighth version. Run `compare --all` before believing a small difference, and **score the final code, not the one before the last tidy-up**: a change that only reorders sums still changes every match. The real matches aren't in the
-repo; `practice/convert.py` makes them again from the free download (three minutes in all). **Playing real attacks back against our defenders** was the test that settled the last question: scratch work, not in the repo.
+For exact paired comparisons use the commits and seeds in the evidence. The cumulative cost reference is `4859ec6`. Use `python3 -m practice.replay FOLDER line` for the existing back-line benchmark and `practice.replay.defend(..., only=k)` for a single practice defender among real teammates. Rebuild local datasets with [the converter](../practice/README.md#the-real-matches). Use the German matches for the whole defensive line and only observed near-ball positions from SkillCorner `learn`. Leave protected matches closed until a finished step has written expectations.
