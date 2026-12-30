@@ -817,6 +817,21 @@ Asked for by the user on 30 December 2026: why do our sides let attacks run thro
 - **Tried and left out:** everybody thinks he gets away much faster than his legs can (on average over play he thinks 3.9 m in .9 s and gets 2.9; from standing it is 3.5 to 4.4 and 2.3). True, but mending it alone adds 1.5 km of running, because the cost of running was fitted with the old belief. Its own step.
 - **Still open, the defending side:** the man facing a runner hardly holds him up. Against the same real attackers somebody is in front within 9 m .26 of the time (real .40). When run at he thinks he will still be in front .9 s later .72 of the time, and is .36. And he wins the ball within a second .03 to .04 of the time, real .16. He weighs a tackle only against where the ball is now, not that it is coming to him. This is where most of what is left of the .33 against .09 is likely to come from; the tackling rating (D13, step 8) is not to be tuned for it.
 
+## Why a runner gets past our defenders (3.1, 7.2, 8.4)
+
+Asked for by the user on 30 December 2026: tell apart where they stand, what they expect, when they go in, and what the pitch lets them do. **Looked into, brain unchanged.** Numbers: `TESTING_STANDARD.md`, "A runner and the man in front of him".
+
+A man runs at over 3 m/s with an opponent within 2.5 m in front of him. 1.2 s later he is past him .60 of the time on our pitch, .23 in real matches. He has lost the ball .05 of the time, real .17.
+
+- **Seeing:** not it. With perfect sight he is past just as often (.65).
+- **Where he stands and what he expects:** half of it. Real men are already going back with the runner at 2.1 m/s when he is still 3 m off; ours at .9. One known reason: everybody overrates how fast he gets away, so there always seems to be time. Made to go with him (a trial, not a mend), he is passed .38 of the time. But the runner doesn't slow down, and the ball isn't won more often.
+- **When he goes in:** he hardly does. Two reasons. He judges a tackle by where the ball is now, not that it is coming to him: he gives it .05, and made to go in he wins it in .14 of these meetings. And he counts the full price of leaving his place for it.
+- **What the pitch lets him do:** made to go in, he wins the ball about as often as real men in these meetings. But in all his tackles he wins under half, real men two of three, and a miss leaves him standing for half a second. That is the simple stand-in for contact.
+- **Tried without those two beliefs:** he goes in by himself, and the ball is lost .13 of the time (real .17). But he dives in all over the pitch: 94 won and 212 missed in 90 minutes, real 26 and 13. Not kept. With only the first belief mended nothing gets better and more tackles are missed.
+- **Does it matter for attacks through midfield?** Little. From the 942 real moments the box is reached .33 now, .34 when made to go back with him, .30 when made to go in, .29 with both (each ±.02), real .09. So duels are a small part of it.
+
+**What waits for what:** when to go in can only be judged well once a tackle comes off as often as in real football (step 8 with D13, the detailed body). Don't mend the two tackling beliefs before that. **What can be done now:** the belief about his own legs. It is wrong, it is needed to go back in time, and with it mended the box is reached .29 of the time. It needs the cost of running fitted again.
+
 ## Knowing the rules
 
 Asked by the user on 28 December 2026. The referee and the pitch **enforce** a rule. A player **understands** it when it changes what he thinks something is worth. So this is no module and no new piece of the map: each rule goes into the piece whose judgement it changes.

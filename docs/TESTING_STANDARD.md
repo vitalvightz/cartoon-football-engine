@@ -1945,6 +1945,29 @@ Asked for on 30 December 2026: why do our sides let attacks run through midfield
 - **The gain comes from the side with the ball.** With the belief on one side only, all of it shows when the attackers have it. Our defenders hold nobody up any better, so AA4 stays far off.
 - **One practice test changed its setting, and its limit got stricter** (`test_somebody_about_to_take_it_off_him_is_on_his_mind`): it is about a man on the ball, but from 2.2 m behind him the opponent had already taken it before he looked, before this change as well, and it passed by luck (1.88 to 1.72). There he now starts 3.4 m off, and the test checks first that the man still has the ball. **Does it still do its job?** (Asked by the user, 30 December.) Moved like that alone it did not: the brain was broken in four ways and it passed all four, where the old one had caught three, thanks to the spot where the ball was already lost. So it now asks how much more he counts from close by, 1.35: as built 1.53, 1.57 and 2.54 in its three directions. With whoever could take the ball off him left out 1.15, with that turned round .60, with nearness left out .70, with both left out .31. It now catches all four; the old one missed the first.
 
+### A runner and the man in front of him (practice pitch, 3.1, 7.2, 8.4)
+
+Looked into on 30 December 2026 with the brain of #127. **A search for causes, not a test of a mend: no limits were fixed beforehand, and nothing in the brain changed.** A meeting: a man runs with the ball at over 3 m/s towards goal, 10 to 85 m from it, and an opponent is in front of him within 2.5 m. Real: seven matches, 240 meetings. Ours: 128 matches of 2 minutes (258 meetings) for the first row, 64 for the others, seeds from 7630001. "Box": from the 942 real midfield moments of AA4, within 25 s, seeds from 5000. Chance: about ±.05 on the shares of the 64, ±.015 on the box.
+
+| | Past him after 1.2 s | Ball lost in 1.2 s; 2.4 s | Runner's next second, m | Tackles won; missed, both sides in 2 minutes | Box |
+|---|---|---|---|---|---|
+| **Real** | .23 | .17; .30 | 3.4 | .6; .3 | .09 |
+| **Ours** | .60 | .05; .13 | 4.5 | 1.0; 1.2 | .33 |
+| Sees everything exactly | .65 | .01; .13 | 3.8 | .6; 1.2 | |
+| Tackling 99 for everybody | .62 | .08; .17 | 4.6 | 1.2; 1.1 | |
+| Knows his own legs | .57 | .07; .14 | 4.1 | 1.1; 1.5 | .29 |
+| Trial: made to go back with him | .38 | .04; .13 | 4.5 | 1.0; 1.2 | .34 |
+| Trial: made to go in within 1.8 m of the ball | .66 | .14; .20 | 3.8 | 1.9; 4.0 | .30 |
+| Trial: both | .55 | .18; .26 | 4.2 | 1.7; 3.8 | .29 |
+| Belief: the ball comes to him | .58 | .04; .15 | 4.5 | 1.2; 1.9 | |
+| The same, and his legs, and no price for his place if he wins it | .52 | .06; .16 | 4.3 | 1.2; 2.4 | |
+| The ball comes to him, and going in costs no place | .69 | .13; .23 | 4.1 | 2.1; 4.7 | .31 |
+| The same, and his legs | .60 | .13; .27 | 3.4 | 2.1; 4.9 | .28 |
+
+- With the ball within 1.6 m of him he gives a tackle .03 to .08; counting that it comes to him, .12 to .18. Made to go in he takes it in .14 of the meetings, so the second is about right.
+- The runner expects to keep it .94 of the time as he goes on, and on our pitch he does (.96 over 1.2 s). His belief is right for this pitch; real men keep it .83.
+- Real tackles are the 26 won and 13 missed in 90 minutes used before; meetings are counted from positions, so "lost" there also holds bad touches.
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.
