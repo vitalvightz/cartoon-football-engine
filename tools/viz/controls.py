@@ -957,6 +957,33 @@ def _run_scn_capture(preset_id: str, make, lone: bool, cancel_event=None, progre
     return rows, push_log
 
 
+# Delayed-callback SCN presets whose actions fire after t=0 (mirroring tools/viz/scenes.py).
+_SCN_KNOCK_MAP = {
+    'lone_side': (2.6, 90),
+    'lone_back': (2.4, 180),
+    'lone_front': (4.0, 0),
+    'lone_run': (2.8, 60),
+    'lone_sprint': (2.8, 75),
+}
+_SCN_TRIP_TIME = {
+    'lone_trip4': 0.60,
+    'lone_trip7': 0.65,
+    'lone_trip7b': 0.70,
+    'lone_trip9': 0.60,
+    'lone_roll9': 0.59,
+    'lone_act7': 0.45,
+    'lone_trip_free': 0.55,
+}
+_SCN_SOLO_ACTION = {
+    'lone_turn90': ('Turn on spot', 0.20, 90),
+    'lone_turn180': ('Turn on spot', 0.20, 180),
+    'lone_cut90': ('Turn', 0.20, 90),
+    'lone_cut_front': ('Turn', 0.20, 90),
+    'lone_cut60': ('Turn', 0.20, 60),
+    'lone_stop': ('Brake', 0.20, None),
+}
+
+
 @functools.lru_cache(maxsize=128)
 def _inspect_scn_initial(preset_id: str) -> dict:
     """Run the existing SCN builder once to inspect exact initial t=0 physical state & duration."""
@@ -1042,6 +1069,9 @@ def _inspect_scn_initial(preset_id: str) -> dict:
             inferred_action = 'Standing tackle'
             pcfg['action_time'] = 0.0
             pcfg['action_aim'] = 'target' if ball_parked else 'auto'
+        elif preset_id.startswith('lone_touch_') and k == 'a':
+            inferred_action = 'First-touch receive'
+            pcfg['action_time'] = 0.0
         elif k == 'a' and any(preset_id.startswith(pref) for pref in ('slide_', 'sprint_', 'hop_', 'av_')):
             inferred_action = 'Sliding tackle'
             pcfg['action_time'] = 0.0
@@ -1051,6 +1081,31 @@ def _inspect_scn_initial(preset_id: str) -> dict:
         elif p.jump is not None:
             inferred_action = 'Jump'
             pcfg['action_time'] = round(max(0.0, float(getattr(p.jump, 'launch', 0.0))), 2)
+        elif k == 'a' and preset_id in _SCN_KNOCK_MAP:
+            dv_mps, ang_deg = _SCN_KNOCK_MAP[preset_id]
+            inferred_action = 'Sudden push'
+            pcfg['action_time'] = 0.20
+            pcfg['push_speed_kmh'] = round(dv_mps * 3.6, 1)
+            pcfg['push_dir_deg'] = float(ang_deg)
+        elif k == 'a' and preset_id in _SCN_TRIP_TIME:
+            inferred_action = 'Fall / trip'
+            pcfg['action_time'] = _SCN_TRIP_TIME[preset_id]
+            pcfg['push_dir_deg'] = 0.0
+        elif preset_id == 'header':
+            inferred_action = 'Jump'
+            pcfg['action_time'] = 0.40
+        elif preset_id == 'header_run':
+            inferred_action = 'Jump'
+            pcfg['action_time'] = 0.40 if k == 'a' else 0.45
+        elif k == 'a' and (preset_id.startswith('lone_header_') or preset_id in ('lone_jump', 'lone_jumprun')):
+            inferred_action = 'Jump'
+            pcfg['action_time'] = 0.50
+        elif k == 'a' and preset_id in _SCN_SOLO_ACTION:
+            act_name, act_t, turn_deg = _SCN_SOLO_ACTION[preset_id]
+            inferred_action = act_name
+            pcfg['action_time'] = act_t
+            if turn_deg is not None:
+                pcfg['turn_deg'] = float(turn_deg)
         if inferred_action:
             pcfg['action'] = inferred_action
     # Preserve explicit SCN preset rating arguments (e.g. lone_touch_40/70/95, lone_header_0..5)
@@ -1310,7 +1365,11 @@ def _step_unified_clock(
                     players = {**players, k: p}
                 continue
 
-            spatial_ready = (act_x is not None and p.position[0] >= act_x - 0.15)
+            start_x = action_meta[k]['start_x']
+            spatial_ready = (
+                act_x is not None
+                and ((p.position[0] >= act_x - 0.15) if start_x <= act_x else (p.position[0] <= act_x + 0.15))
+            )
             time_ready = (act_x is None and n >= at_tick)
             if k in triggered or not (spatial_ready or time_ready):
                 continue
