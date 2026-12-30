@@ -779,7 +779,7 @@ Approved by the user on 30 December 2026: do our players undervalue information,
 - **Misunderstand what to know:** no. He already looks most to the men his choice will hang on, and is not caught out by the ball coming to him.
 - **Overvalue the ball:** a little. He fears it will be 16 to 28% further off after up to 1 s unwatched than it is in real matches. Putting that right moves almost nothing (.30 to .31), so it was left.
 - **What would help is a better look, not more looks.** With everybody seen perfectly he plays it after .7 s, not 1.9, and .77 come off, not .71. How much one look teaches is an estimate (6.1); no evidence yet that it is wrong.
-- **Open:** strikers look round more than most, real forwards least. Each look lasts .5 s, real .4.
+- **Open:** strikers look round more than most, real forwards least: the user, 30 December, leaves differences between positions until player roles are developed (step 7). Each look lasts .5 s, real .4.
 
 ## Knowing the rules
 
