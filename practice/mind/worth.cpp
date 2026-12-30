@@ -89,7 +89,8 @@ float in_his_way(float x, float y, float vx, float vy, float unsure, float px, f
 // The last term is an estimate, for a man clean through: too rare there to measure.
 // Far from goal what counts is who is beaten now: a man who only just gets back in the way holds an attack up little. Of the ways to count them (6,184 real moments over 35 m out, four matches), men with 1.5 s to spare told best
 // whether the box was reached within 30 s, in the three matches kept aside too; each one less makes it a tenth likelier. Counting everybody who could still be there in time, a ball 15 to 30 m up looked worth no more than one sideways: in real matches it is worth twice as much.
-constexpr float IN_GOOD_TIME = 1.5f, EACH_MAN = .1f, USUAL = 7;      // s; share; men
+// With somebody in front of him the others gain time (Delay) out here as well: counted that way they tell it better still, in both halves of the matches (docs/TESTING_STANDARD.md, AA1 to AA9). Without it he ran straight at whoever stood there.
+constexpr float IN_GOOD_TIME = 1.5f, EACH_MAN = .1f, USUAL = 9;      // s; share; men
 static inline float having_it(float in_way, float to_goal, float near_goal, float in_good_time = USUAL) { return .0133f*std::exp(-to_goal/105+EACH_MAN*(USUAL-in_good_time))+.36f*near_goal/(1+std::exp(-.79f+.0845f*to_goal+.21f*in_way-2.2f*std::exp(-2*in_way))); }
 
 // How fast a ball along the ground covers so many metres: 9 m/s for a short one, 13 for a long one, as measured in real matches (real.py).
@@ -239,7 +240,7 @@ void Moment::weigh(float* chance, float* good, float* harm) const {
     for (int i = 0; i < SIDE; i++) for (int w = CARRY; w < WAYS; w++) chance[w] *= stops[i][w];
     for (int i = 0; i < SIDE; i++) for (int w = 0; w < WAYS; w++) { space[w] = room[i][w] < space[w] ? room[i][w] : space[w]; free[w] *= 1-holds[i][w]; }
     for (int i = 0; i < SIDE; i++) { const float t = since[SIDE+i], goes = 1.4f*side_of(s.unsure[SIDE+i]); for (int w = 0; w < WAYS; w++) {
-        const float in_time = behind[i][w]+gets_back(t+(w == HERE ? 0 : there[w])); early[w] += clamp((in_time-IN_GOOD_TIME)*goes+.5f, 0, 1); ahead[w] += clamp((in_time+DELAY*(1-free[w]))*goes+.5f, 0, 1); } }
+        const float in_time = behind[i][w]+gets_back(t+(w == HERE ? 0 : there[w]))+DELAY*(1-free[w]); early[w] += clamp((in_time-IN_GOOD_TIME)*goes+.5f, 0, 1); ahead[w] += clamp(in_time*goes+.5f, 0, 1); } }
     for (int w = 0; w < WAYS; w++) {
         good[w] = having_it(ahead[w], goal_far[0][w], goal_near[0][w], early[w]);
         if (w < CARRY || w >= GROUND) good[w] *= 1-W.hurried*(1-likely(space[w]-takes[w]-.4f));

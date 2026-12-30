@@ -806,6 +806,17 @@ Approved by the user on 30 December 2026: why do passes that look safe fail more
 - **What it did for the share:** almost nothing. Safe passes .916 to .918, real .977. The mends are right because the old behaviour was wrong, not because the number moved.
 - **Still open (W3):** with everything seen right .951 come off. The rest is mostly opponents who get to more balls on our pitch than real ones do. That was looked into twice before. It waits for the body (legs, reach, contact) and for teamwork (step 6), so it isn't dug into again here.
 
+## Attacks through midfield (2.3, 2.4; 3.1, 8.4)
+
+Asked for by the user on 30 December 2026: why do our sides let attacks run through midfield? From 942 real moments in midfield ours reach the box within 25 s .39 of the time, real sides .09. Checks AA1 to AA9 are in the [testing standard](TESTING_STANDARD.md). **One wrong belief mended, on the side with the ball. One check fails. The defending side stays open.**
+
+- **What we saw:** ours run straight at a man in front of them (2.2 m/s towards goal with him 2 to 4 m off; real players stand off, about 0).
+- **Why:** near goal he knew that a man in front gives the others time to get back. Far from goal he left it out. In real matches it cuts the chance of reaching the box by about half or more. Now he counts it there too, with the numbers he already had.
+- **What it does:** 6 s on the ball is 59 m up (was 70, real 56) with 6.2 men goal side (4.4, real 7.5). The box is reached .33 of the time (was .39). More passes come off (.860 to .885, real .95), running drops from 17.1 to 15.7 km (real 13.4), shots drop by an eighth, goals stay the same.
+- **What fails (AA6):** from real moments of winning it deep, the ball is up only 10 m after 7 s (was 18, real 17.5). In their own matches it is 14 m (real 17). The belief holds there too, so real players must go past that man in another way, likely with a pass or a run that ours don't see yet. That is a lead, not a finding.
+- **Tried and left out:** everybody thinks he gets away much faster than his legs can (3.9 m in .9 s, does 2.9). True, but mending it alone adds 1.5 km of running, because the cost of running was fitted with the old belief. Its own step.
+- **Still open, the defending side:** the man facing a runner hardly holds him up. Against the same real attackers somebody is in front within 9 m .26 of the time (real .40). When run at he thinks he will still be in front .9 s later .72 of the time, and is .36. And he wins the ball within a second .03 to .04 of the time, real .16. He weighs a tackle only against where the ball is now, not that it is coming to him. This is where most of what is left of the .33 against .09 is likely to come from; the tackling rating (D13, step 8) is not to be tuned for it.
+
 ## Knowing the rules
 
 Asked by the user on 28 December 2026. The referee and the pitch **enforce** a rule. A player **understands** it when it changes what he thinks something is worth. So this is no module and no new piece of the map: each rule goes into the piece whose judgement it changes.

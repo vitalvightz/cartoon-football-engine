@@ -291,8 +291,10 @@ class SeesLikeAMan(unittest.TestCase):
         self.assertLess(statistics.mean(abs(b-a) for a,b in poor),statistics.mean(abs(a-b) for (a,_),(_,b) in zip(poor,poor[1:])))
     def test_somebody_about_to_take_it_off_him_is_on_his_mind(self):
         """Universal, so only which way round: on the ball with nobody to pass to, the same opponent counts for more the nearer he is."""
-        for x,y in ((1.5,2),(2,-1.5),(-2,1)):
-            close,off=[self.thought([*self.far[:9],(62+k*x,34+k*y),(100,60)],.3,who=9,off=[*range(1,9),10]).matters[20] for k in (1,5)]; self.assertGreater(close,off,(x,y))
+        for x,y in ((1.5,2),(2,-1.5),(-3,1.5)):      # 2.5 to 3.4 m off, and five times that. From 2.2 m behind him the ball is gone before he looks
+            close,off=[self.thought([*self.far[:9],(62+k*x,34+k*y),(100,60)],.3,who=9,off=[*range(1,9),10]) for k in (1,5)]
+            for n in (close,off): self.assertNotEqual(n.options[n.chosen].kind,0,(x,y,'he has lost it'))
+            self.assertGreater(close.matters[20],off.matters[20],(x,y))
     def test_he_watches_a_ball_that_is_coming_to_him(self):
         """Software: guards against looking elsewhere because the ball is still far off (docs/TESTING_STANDARD.md, W1 to W8). Real men look away about a fifth of the time as they wait for a pass. Within 10 degrees of it here
         .71 of the time (.64 to .78 in ten sixes of matches), with the old fault .46 (.40 to .55)."""
@@ -326,6 +328,13 @@ class GoesForTheBall(unittest.TestCase):
             for w in range(22):
                 t=next(t for t in T if t.who==w and t.t>goal+1e-3); mine=lambda x,y: (x,y) if w<11 else (105-x,68-y); there=lambda n: (t.sees[2*n]/10,t.sees[2*n+1]/10)
                 self.assertLess(max(math.dist(mine(52.5,34),there(22)),*(math.dist(mine(f.x[j],f.y[j]),there(j if w<11 else (j+11)%22)) for j in range(22))),3,(seed,w))
+
+class AManInFront(unittest.TestCase):
+    """docs/TESTING_STANDARD.md, "Attacks through midfield", AA2."""
+    def test_a_man_in_front_matters_far_from_goal_too(self):
+        """45 m up, everybody else the same. In real matches it takes the chance of getting to the box within 30 s from .18 to .06 with 5 or 6 back in good time; he used to take .36 off."""
+        ours=[(5,34),*[(25,8+17*i) for i in range(4)],(45,34),(40,14),(40,54),(60,10),(62,34),(60,58)]
+        for back in (62,68,74): worth=lambda x: lab.moment(ours,[(100,34),*[(back,10+16*i) for i in range(4)],*[(48 if k%2 else 38,6+14*k) for k in range(5)],(x,34)],5)[0]; self.assertLess(worth(48),.55*worth(41),back)
 
 class LeavesHisPlaceWhenItCanBeSpared(unittest.TestCase):
     def test_holding_the_ball_up_makes_the_gap_behind_him_cheaper(self):
