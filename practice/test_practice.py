@@ -290,11 +290,12 @@ class SeesLikeAMan(unittest.TestCase):
         mean=lambda q: statistics.mean(a for a,_ in q); poor=lost(20); self.assertGreater(mean(poor),mean(lost(90))); self.assertGreater(mean(lost(20,1.)),mean(poor))
         self.assertLess(statistics.mean(abs(b-a) for a,b in poor),statistics.mean(abs(a-b) for (a,_),(_,b) in zip(poor,poor[1:])))
     def test_somebody_about_to_take_it_off_him_is_on_his_mind(self):
-        """Universal, so only which way round: on the ball with nobody to pass to, the same opponent counts for more the nearer he is."""
+        """On the ball with nobody to pass to, the same opponent counts for more the nearer he is. Which way round is universal; how much is software: 1.53 or more as built, down to 1.16 or less in one of the three with each of four parts of it broken
+        (docs/TESTING_STANDARD.md, "Attacks through midfield")."""
         for x,y in ((1.5,2),(2,-1.5),(-3,1.5)):      # 2.5 to 3.4 m off, and five times that. From 2.2 m behind him the ball is gone before he looks
             close,off=[self.thought([*self.far[:9],(62+k*x,34+k*y),(100,60)],.3,who=9,off=[*range(1,9),10]) for k in (1,5)]
             for n in (close,off): self.assertNotEqual(n.options[n.chosen].kind,0,(x,y,'he has lost it'))
-            self.assertGreater(close.matters[20],off.matters[20],(x,y))
+            self.assertGreater(close.matters[20]-off.matters[20],1.35,(x,y))
     def test_he_watches_a_ball_that_is_coming_to_him(self):
         """Software: guards against looking elsewhere because the ball is still far off (docs/TESTING_STANDARD.md, W1 to W8). Real men look away about a fifth of the time as they wait for a pass. Within 10 degrees of it here
         .71 of the time (.64 to .78 in ten sixes of matches), with the old fault .46 (.40 to .55)."""
