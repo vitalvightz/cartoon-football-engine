@@ -841,7 +841,7 @@ Asked for by the user on 30 December 2026. **Merged as #129 with the user's yes.
 - **The price of running** was set with the wrong belief, so it was set again the same way: one of ours among 21 real men should run about as fast as the man he stands in for. .0003 became .00045.
 - **What it brings:** in our own matches 14.4 km a man in 90 minutes, was 15.6 (real 13.4). Goals, shots and passes hold up. Among real men he runs as they do, with the ball and without. Our defence is as long as a real one.
 - **What it doesn't bring:** a runner gets past the man in front about as often (.64, was .68, real .23), and attacks from midfield reach the box as often (.32, real .09). So this belief was a small part of that.
-- **Open:** a mate walks into the short pass at a kick-off (5 of 98; step 7). A few more slow balls run out of play.
+- **Open:** a mate walks into the short pass at a kick-off (5 of 98; step 7).
 
 ## Knowing the rules
 

@@ -2000,7 +2000,7 @@ Asked for by the user on 30 December 2026. **The wrong belief:** when he picture
 
 Told, 320 matches of 2 minutes, a match: goals .36 to .32 (±.05), shots 2.03 to 2.02 (±.10), all passes that come off .880 to .892 (±.007), risky share .069 to .061, the ball changes sides 7.1 to 6.7 times, passes in 90 minutes 628 to 593. Our men stand 37 m long, was 34.5, with the ball; among real attackers our defence is 32.2 m long, was 30.8 (real 32.6).
 
-**Worse:** the first pass after a goal reaches a mate in 93 of 98, was 111 of 111. All five are the same: his mate walks up to the ball to run past it, and the short pass comes off him from 2 m. That is knowing how to stand at a kick-off (step 7). And over 64 matches slow balls that run out of play untouched after more than 4 s went from 11 to 24, while all balls out fell over the 320; not looked into.
+**Worse:** the first pass after a goal reaches a mate in 93 of 98, was 111 of 111. All five are the same: his mate walks up to the ball to run past it, and the short pass comes off him from 2 m. That is knowing how to stand at a kick-off (step 7). Slow balls that run out of play untouched after more than 4 s went from 11 to 24 in 64 matches; that was chance: 20 and 22 in 128 fresh ones (seeds 7300001 to 7300128), and a mate who could have been there over .5 s before the ball 19 and 20 times. Mostly it is the other side's keeper who had the time, and letting it go for a goal kick is right.
 
 
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
