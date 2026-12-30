@@ -1798,7 +1798,7 @@ Goals and tackles show no order. Looking round half as often again or nearly twi
 
 Looked into on 30 December 2026, at the user's request: do our men misjudge opponents' reach, make too little of what they don't know, overvalue the reward, or lack better passes? Code `9f004c3`. No brain change was made, so there are no limits to pass; everything here is told. "Risky" means that by the brain's own running sums an opponent can be on the way of a ground pass before the first mate. "Worth" is in thousandths of a goal, by the brain's own sums. Counted with scripts for this once, on own matches of 2 minutes and the seven real ones.
 
-**Where the risky ones come from** (counted in the same way from the ball as struck; 180 matches each, seeds 7003001 to 7003080 and 7004001 to 7004100):
+**Where the risky ones come from** (counted in the same way from the ball as struck; real: the seven matches; ours: 180 practice matches for each column, seeds 7003001 to 7003080 and 7004001 to 7004100):
 
 | Ground passes | Real | Ours | Ours, everybody seen perfectly |
 |---|---|---|---|
@@ -1838,6 +1838,66 @@ The brain's highest is .30, which fits real matches. On our pitch opponents cut 
 Only .05 to .10 of the risky ones were not his own favourite as he saw it. Of the passes that were risky as he struck them, about a third were not when he decided: men had moved on.
 
 **Not settled:** why our opponents get so much from a ball they can reach; why safe-looking passes are lost (of those lost with over .6 s to spare .46 go out of play, with .3 to .6 s .25); whether real passers see better or have mates who move in time.
+
+### Safe passes (practice pitch, 6, 8.1)
+
+Looked into on 30 December 2026, at the user's request: why do passes that look safe fail more often here than in real football? "Safe" means that by the brain's own running sums no opponent can be on the ball's way before the first mate; here also that a mate can be on it in time.
+
+Three faults were found that are no human mistakes:
+
+1. **His aim jumped.** A man going for a loose ball weighs spots on its way up to 1.4 m apart, and picked the surest afresh 120 times a second. So his aim jumped back and forth between two of them, and his legs spent their strength on turning. Mended by taking the spot between them where he is surest.
+2. **After a goal nobody knew where anybody was.** The pitch puts all 22 back at once, but what they believed was left as it was, with the ball still in the net. Mended by letting them have a look round, as they already do at the start.
+3. **He backed off with the ball.** (Found by watching play after the first two were mended and counted.) Every spot further on gave him a little more time in hand, so a man already on the way of a slow ball kept retreating before it, for up to 6 s. The sum left out that the ball hasn't gone past yet: once he stands there he can't be late. Mended by dividing by the chance of that. No new number.
+
+**Checks, fixed before counting.** Before is `c3402ed`. The first two mends were counted on seeds 7100001 to 7100320. Y4 and Y5 were added with the third, and then everything was counted again on fresh ones, 7500001 to 7500320, both versions on the same seeds, two minutes each. That second count decides.
+
+| | Kind | What | Expected | Limit |
+|---|---|---|---|---|
+| Y1 | software | Standing 16 to 24 m off, a pass going by 2 to 4 m beside him, everything seen: his speed .6 s after he sets off. Flat out in a straight line his legs give 3.5 m/s. Before, on 120 trial runs, 2.46 | more | at least 2.7 on fresh seeds |
+| Y2 | benchmark | Safe ground passes that come off | real .977 | no fewer than before beyond chance; more is hoped for, but replaying 956 passes promised only +.003 ±.006 |
+| Y3 | benchmark | All ground passes: share risky; come off | real .044; .950 | told |
+| Y4 | software | A pass of 6 to 12 m going by 1 or 2 m beside a mate who stands or runs the same way, nobody else near, everything seen: s from when it is first within 2.5 m of him until he has it. Before, on 108 trial runs, 1.75 (now 1.16) | less | at most 1.4 on fresh seeds |
+| Y5 | benchmark | Safe ground passes where a mate gets within 3 m and the ball is still not within 1.2 m of anybody .8 s later | real .047; .126 on 80 trial matches with the first two mends | fewer than before |
+| Z1 | software | The first time each man thinks after a goal: how far out he has the ball and the other 21 | 0 | all within 3 m |
+| Z2 | benchmark | The first kick after a goal reaches a mate | .9 or more (estimate: nobody may come within 9.15 m) | at least .9 |
+| Z3 | software | Goals; shots; offsides; km; won back | before | none worse than chance allows (two standard errors); km no more than 3% over |
+| Z4 | software | All practice tests; the cost | | pass; 110% of `4859ec6` or less |
+
+**Results, 30 December 2026** (second count, seeds 7500001 to 7500320; ± is two standard errors).
+
+| | Real | Before | Now | |
+|---|---|---|---|---|
+| Y1 speed .6 s after he sets off, m/s (seeds 11 to 18; again on 7500001 to 7500008) | | 2.41; 2.46 | 2.85; 2.85 | passes |
+| Y2 safe ground passes come off | .977 | .916 (3,813) | .918 (3,837) | passes: no fewer. **But no more either**: +.002 ±.014. With over .3 s to spare .931 to .940, ±.012 |
+| Y3 risky share; all come off | .044; .950 | .074; .857 | .076; .862 | told |
+| Y4 s until he has a slow ball | | 1.78 | 1.15 | passes |
+| Y5 a mate gets near and nobody takes it for .8 s | .047 | .133 | .123 | fewer, but within chance (±.016): **not proven** |
+| Z1 how far out he has ball and men after a goal, worst, m | | 60 | under 3 | passes |
+| Z2 first kick after a goal reaches a mate | | .928 (129 of 139) | 1.000 (135 of 135) | passes; over 4 s before anybody had it 53 times, now 2. The limit of .9 was too easy: the old version meets it as well |
+| Z3 a match of 2 minutes: goals; shots; offsides; km for a player over 90 minutes | | .46; 2.6; .13; 17.0 | .44; 2.5; .11; 17.0 | passes. Won back, counted as the ball changing sides: 7.65 before, 8.14 now, .49 ±.32 more often, not worse: probably because more is played: the ball no longer lies still after goals |
+| Z4 practice tests; cost | | 56 pass; 106.4% | all 59 pass; 102.6% | passes |
+
+The first count (two mends, seeds 7100001 to 7100320) said the same: safe passes .917 to .920 ±.012, running +1.3%.
+
+**Where safe passes are lost.** 1,452 safe passes from 120 matches (7006001 to 7006120), each replayed from the kick with one thing changed; only the second line on perception changes two at once. ± is one standard error, about .006.
+
+| Kind of error | What was changed | Come off | |
+|---|---|---|---|
+| | as it was | .913 | real .977 |
+| Execution | struck exactly as he meant | -.001 | nothing |
+| Receiving | a clean first touch every time | .000 | nothing |
+| Anticipation | the best placed mate always goes | +.008 | small |
+| Anticipation | aim that doesn't jump, and no backing off (both sides) | +.006 | small; mended |
+| Perception | his side sees the ball right | +.028 | the biggest. Ours to keep: people misjudge a ball |
+| Perception | all 22 see everything right, with the mends | +.038 | .951 come off |
+| Pitch | after a goal nobody knew where anybody was | kick-offs were .036 of these passes and .12 of the losses | mended |
+| Pitch | what is left with everything right | .951, real .977 | open: mostly opponents who cut out more than real ones do |
+
+**Looked at and left alone:**
+
+- **A guess taken for certain.** From the kicker's body a man guesses where the ball will go. The guess can be well out, but he is as sure of it as of a ball he saw, so now and then he looks away and goes the wrong way for half a second. Making him doubt it changed nothing on the same 1,452 passes (-.001 ±.005), so it was left out.
+- **The keeper's passes from his hands** are lost most (.21) and don't gain when everything is seen right. Not explained; 68 passes only.
+- **Running backwards** takes .2 to .5 s longer than he believes. That is the legs of the pitch, and waits for the body.
 
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 

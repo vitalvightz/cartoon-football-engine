@@ -118,11 +118,14 @@ Point chase(const Mind& m, const Self& s, float now) {
         // The first spot he could just reach is one he misses if he is a moment late. He goes where he is surest to have it: there in good time, and before any of them.
         // Of 2,443 real passes along the ground that came off, half were taken .35 s or more after he could first have been on their line; going for the first spot, ours took them after .07.
         const Path way = path(p, s.rated.anticipation); float top = 0, first = 99; if (meets(p, way, s.x, s.y, s.vx, s.vy, s.legs, s.rated.anticipation, at) > 6) return at;
+        float is[24] = {}; int best = -1;
         for (int i = 0; i < way.n; i++) {
             const Point b = way.at[i]; const float t = way.t[i], me = soon(s.x, s.y, s.vx, s.vy, b.x, b.y, s.legs.top, s.legs.accel), out = out_by(t, way.air > .1f ? GOES*t*t*t : 0); if (b.x < 0 || b.x > LONG || b.y < 0 || b.y > WIDE) break;
             for (int j = SIDE; j < ALL; j++) if (p.playing[j]) { const Seen& w = p.who[j]; const float on = carries(now-w.at); first = std::min(first, std::max(t, soon(w.x+w.vx*on, w.y+w.vy*on, w.vx, w.vy, b.x, b.y, ORDINARY.top, ORDINARY.accel))); }
-            const float sure = likely(t-me, out)*likely(first-std::max(t, me), out); if (sure > top) top = sure, at = b;
+            const float sure = likely(t-me, out)/likely(t, out)*likely(first-std::max(t, me), out); is[i] = sure; if (sure > top) top = sure, at = b, best = i;          // it hasn't gone past there yet: once he stands there he can't be late, and need not back off for more time
         }
+        // The spots he weighs are up to 1.4 m apart. The surest lies between them: without this his aim jumped from one to the next at every step, and he set off at half the pace his legs have.
+        if (best > 0 && best < way.n-1) { const float a = way.t[best]-way.t[best-1], c = way.t[best+1]-way.t[best], l = (top-is[best-1])/a, r = (top-is[best+1])/c; if (l+r > 0) at = ball_ahead(p, way.t[best]+.5f*(l*c-r*a)/(l+r), s.rated.anticipation); }
         return at;
     }
     return ball_ahead(p, .1f, s.rated.anticipation);

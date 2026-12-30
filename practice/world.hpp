@@ -37,7 +37,7 @@ struct World : State {
     void edit(const Change*, int n);        // other changes than before: goes back to where they first differ
     bool look_into(int who, double t, Inside&) const;
     void tire(int i);
-    void remember();
+    void remember(); void look_round();
     void look(int i);                       // look.cpp
     mind::Self feels(int i) const;
     void decide(int i);
