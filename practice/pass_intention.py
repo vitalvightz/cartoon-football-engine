@@ -13,7 +13,7 @@ EVIDENCE = 24  # the carrier turns at .2 s
 END = 144
 
 
-def trial(seed, mirror, defender, private, outcome):
+def trial(seed, mirror, defender, private, outcome, *, marker=3):
     positions = _lineup()
     ball = positions[6].copy()
     carrier, observer = 6, 8
@@ -24,7 +24,7 @@ def trial(seed, mirror, defender, private, outcome):
     if defender:
         positions = np.roll(np.array([105, 68])-positions, 11, axis=0)
         ball = np.array([105, 68])-ball
-        carrier, observer = 17, 3
+        carrier, observer = 17, marker
     direction = -1 if defender else 1
     history = np.tile(np.r_[positions[11:].ravel(), ball, .11, (carrier+11)%22, 0], (8, 1))
     if outcome:
