@@ -747,7 +747,7 @@ Approved by the user on 29 December 2026. Looked into, nothing changed. Numbers:
 - **The passer:** plays twice as many of these balls as real ones do. His judgement is right when he sees everybody (expects .58, .62 came off); about a quarter of what he is too sure of is men he doesn't see right.
 - **Tried and dropped:** opponents reading the pass too early from the passer's body. Passes given away long before are lost no more often.
 
-**Before the kick our players look round .27 a second, real ones about .44.** That is the time when seeing the men right pays, for the passer and for his mates. Not looked into yet.
+**Before the kick our players look round .27 a second, real ones about .44.** Looked into since: those two were not counted alike. See "Looking round before the pass".
 
 ## The first touch, and its risk under pressure (8.2)
 
@@ -769,6 +769,17 @@ Approved by the user on 29 December 2026: do our defenders underestimate the dan
 - **Result:** among 21 real men and the real ball he comes fast in .30 of passes (before .21, real .35), and more so when the real man did. In our own matches .23 (before .17, real .38). Goals and shots the same over 300 matches.
 - **Open:** two at once from within 10 m .18 of passes (before .17, real .13; X6 just fails). The user, 30 December: this waits for step 6, coordination between mates, unless a fault is found that can be checked by itself. Also open: the rest of the gap in our own matches.
 - **Tried and dropped:** the option for everybody (two at once .29); picturing himself later (no change).
+
+## Looking round before the pass (6)
+
+Approved by the user on 30 December 2026: do our players undervalue information, overvalue watching the ball, or misunderstand what they need to know? Looked into, **brain unchanged**. Numbers: `TESTING_STANDARD.md`, "Looking round before the pass".
+
+- **The gap was mostly our own counting.** We counted looks of over 41 degrees from the ball; the real .44 a second is any turn of the face away. Counted from 20 degrees ours is .43, from 30 .36. With a man closer or further off it changes as with real players.
+- **Undervalue information:** no. Sides that look round nearly twice as often, or half as often, play no better or worse (480 matches beside 160 with both alike).
+- **Misunderstand what to know:** no. He already looks most to the men his choice will hang on, and is not caught out by the ball coming to him.
+- **Overvalue the ball:** a little. He fears it will be 16 to 28% further off after up to 1 s unwatched than it is in real matches. Putting that right moves almost nothing (.30 to .31), so it was left.
+- **What would help is a better look, not more looks.** With everybody seen perfectly he plays it after .7 s, not 1.9, and .77 come off, not .71. How much one look teaches is an estimate (6.1); no evidence yet that it is wrong.
+- **Open:** strikers look round more than most, real forwards least. Each look lasts .5 s, real .4.
 
 ## Knowing the rules
 
