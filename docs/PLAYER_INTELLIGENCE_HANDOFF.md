@@ -32,6 +32,8 @@ Use `python -m practice.pass_intention` for the [private-plan boundary](TESTING_
 
 Use the [professional men's footage pilot](TESTING_STANDARD.md#observable-preparation-before-release-practice-pitch-step-6-74) for preparation, holding and late changes. Compare outcomes in continuous possessions and time the visible preparation, any supported early read and physical movement independently. The college camera check is separate. Use public training footage or footage authorised for the project.
 
+Use [the options check](TESTING_STANDARD.md#keeping-options-open-under-uncertainty-practice-pitch-step-6-74) to separate early positioning from the passer’s aim. In the same setup a pass to a moving player's feet and the existing near ground-pass target can give very different outcomes.
+
 ## An older finding: the ball is lost too near home (worked on since in step 5, not the next task)
 
 Defenders getting back is **solved** (tenth version): on the same real attacks ours have 5.1 men goal side, real sides 5.2. In whole matches it is still 4.6 against 5.5, because 63% of those moments come from balls lost 20 to 45 m from their own goal (real 41%).
