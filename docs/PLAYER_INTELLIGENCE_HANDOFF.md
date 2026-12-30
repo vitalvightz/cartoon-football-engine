@@ -28,7 +28,7 @@ For cues about intentions, use `python -m practice.replay GERMAN_FOLDER intent`.
 
 For body orientation, use `python -m practice.movement_orientation`. The [orientation check](TESTING_STANDARD.md#body-orientation-before-a-run-practice-pitch-step-6-74) keeps the same standing pass opportunity and only turns the prospective runner. It separates the runner's physical start from what the passer or defender knows. Use the live replay thoughts where the observation must follow the prescribed external track.
 
-Use `python -m practice.pass_cue_audit` to inspect the existing carrier cue against actual readiness, release and interruption. The [preparation evidence](TESTING_STANDARD.md#reading-a-possible-pass-before-release-practice-pitch-step-6-74) records the research, the information this cue exposes today, and what to label in real footage before changing the forecast.
+Use `python -m practice.pass_intention` for the [private-plan boundary](TESTING_STANDARD.md#private-pass-plans-and-observable-evidence-practice-pitch-step-6-74). The carrier’s selected aim has been removed from the observer’s picture. The paired fixture tests real ball observations after follow-through, holding possession and a late opposite release. Keep the older preparation audit pinned to its original checkpoint.
 
 ## An older finding: the ball is lost too near home (worked on since in step 5, not the next task)
 

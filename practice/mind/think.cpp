@@ -561,7 +561,7 @@ static void as_it_comes(Mind& m, const Self& s, const TeamPlan& team, const Now&
 }
 
 bool think(Mind& m, const Self& s, const TeamPlan& team, float now, Shout& shout, Notes* notes, bool explains) {
-    shout = {}; Picture& p = m.sees; const float ago = p.ball_at > p.ball_seen ? 0 : now-p.ball_at;       // how long since what he last saw of the ball; none if he read the pass before it went
+    shout = {}; Picture& p = m.sees; const float ago = now-p.ball_at;       // how long since the ball picture was last updated
     carry_ball(p, now, s.rated.anticipation); Now n; place_everyone(m, s, team, now, n);
     int holder = NOBODY; const float unsure = ball_doubt(p, now); float near = 1;
     if (p.in_hands != NOBODY) holder = p.in_hands; else if (p.restart) holder = p.taker;
