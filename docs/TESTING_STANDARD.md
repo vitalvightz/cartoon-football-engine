@@ -2057,6 +2057,54 @@ Inspected top-down start/end and 1 s trajectory points in the middle-ranked deep
 
 **Preservation and cost:** source of the brain, practice body, test thresholds and detailed engine untouched. #129's paired cumulative cost 99.6% of `4859ec6` (BB8) and [exact-base sandbox run](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52754874421) (61/61 practice tests; WASM built, browser smoke 200 frames/899 thoughts, deployed) remain applicable; no reason to rerun the 40-minute cost test or the full physical match. A duplicate local full-suite rerun was stopped after the same original CI was verified; targeted five tests passed. No benchmark from reserves opened. Keep the role, combinations and future-movement work in their existing steps; no new limits or general place-price change.
 
+### Attacking transitions (practice pitch, 2.8)
+
+30 December 2026, diagnostic checkpoint at `a1030ea` (#130, runtime identical to #129). Written expectations before examining the new runs: an open forward path and a useful forward outlet should raise the value of advancing; a defender in the way and loss without protection should make a safe option more attractive. A recovering opponent should reduce the time available without a prescribed counter mode. Review the existing 2.8 ranges, but do not fit to them. Condition on field position, available support and opposition; compare identical starts; keep losses in the sample.
+
+**Fresh baseline:** `real.phases`, 64 balanced 120 s matches, 4-3-3, outfield ratings 75, seeds 8300001–8300064; the seven German first/second-division matches (14 halves). Original Bassek position XMLs from the PySport mirror described in the width audit, all seven mirror SHA-256 hashes and byte counts matched. The seven SkillCorner learning matches were also converted and used only for observed near-ball context. Reserved/spare untouched. The standard `real._run` moving-ball/live proxy excludes stationary practice frames (including restarts) and the first 15 s. Its possession label is last touch, not continuous controlled possession; the real provider labels possession. `real.phases` furthermore selects starts followed by 10 s of uninterrupted live play and spells of at least one second, so its 5 s retention value is conditional on that selection.
+
+| Existing 2.8 check | Real (cases) | Current (cases) | Prior real match range |
+|---|---:|---:|---:|
+| Few (≤5) opponents goal side at win | .124 (852) | .094 (159) | .08–.17 |
+| Few: reach last 35 m within 10 s | .368 (106) | .600 (15) | .25–.53 |
+| Many: reach last 35 m within 10 s | .209 (746) | .215 (144) | .18–.24 |
+| Still has it at 5 s | .547 (852) | .824 (159) | .50–.62 |
+| Progress at 5 s if still has it, m | 9.10 (852 starts) | 10.48 (159 starts) | 4.98–12.25 |
+
+The few-defender sample is small. In particular neither the former excess of few-defender wins nor the former lack of breaks against many is clear in this fresh baseline. The high selected retention needs care: excluding interruptions can favour simulation spells with fewer turnovers. As a companion count, use all changes of side after ≥3 s of opponent live possession, in strict 11v11, x<70, with 7 s of recording remaining; stop the progress measurement at the first loss or non-live frame, whichever occurs first. The same current moving-ball/live proxy applies. These are *not* unconditional real control-loss rates or the old J2 protocol. Include 1,034 real and 269 simulated wins.
+
+| From that change | Real n | Current n | Real ball progress 3 s / 7 s, m | Current | Real / current uninterrupted retention at 5 s |
+|---|---:|---:|---:|---:|---:|
+| Deep (x<35) | 583 | 205 | 5.59 / 12.28 | 2.35 / 7.79 | .44 / .50 |
+| Middle (35≤x<70) | 451 | 64 | 4.61 / 8.50 | 5.77 / 15.94 | .39 / .69 |
+| All | 1,034 | 269 | 5.16 / 10.63 | 3.17 / 9.73 | .42 / .55 |
+
+Field location matters: only 19 simulated wins had ≤5 goal-side opponents at the switch, and 18 of them were in midfield. This is not proof of a conditional decision defect. `real.offers` (estimated ground path, not a real player's intention) at switches with an inferred carrier: safe-looking forward outlet 3 s progress 5.24 m (77), without one 2.86 (49); real 5.68 (161) and 4.14 (130). These groups are not matched on field position/pressure and exclude unknown carriers. Seven SkillCorner learn matches: 505 live wins followed by a detected outfielder carrier within 1 s at x<70; detected rival within 4 m, .483 uninterrupted retention after 5 s and 4.63 m progress (240), no detected rival within 4 m .694 and 8.55 m (265). A visible teammate >5 m ahead within 20 m occurs in 390, .613 retention against .530 without (115). No claim that unseen players are absent, or that these associations are causal; no broadcast-derived team counts.
+
+**Same-start replays:** from `replay.matches` select actual live changes after ≥3 s of opposing live possession; require the first inferred outfield carrier within 1 s, x 15–70, full 11v11 at the start, finite ball coordinates and plausible initial speeds (≤13 m/s). Do not require survival afterwards. Use `replay.placed` to map both sides to 4-3-3 jobs, `pitch_moving` to initialise observed velocities/facing proxy, and play all 22 on the current practice pitch for 7 s (seeds 8400001+i). Take up to 20 evenly spaced starts per deep (15–35)/middle (35–70) and few/many opponent cell in existing match iteration order before looking at outcomes. Eligible 19/109/47/137 respectively; 79 replays. The real ball stays real only in the comparison trace; this is not a forced real path. Stop at first change of last-touch side, stoppage event or real non-live frame. Endpoints are the last sample before the stop, so the progress table includes failed attacks, and neither retention nor distance is an absolute tactical target. Starts initialise perception from the present scene, not actual pre-win memory.
+
+| Same starts | n | Real ball progress 3 s / 5 s / 7 s, m | Current | Still live and same side at 7 s, real / current |
+|---|---:|---:|---:|---:|
+| Deep, few | 19 | 10.2 / 15.3 / 18.7 | 5.3 / 9.9 / 18.7 | 5 / 12 |
+| Deep, many | 20 | 6.8 / 11.8 / 15.6 | 1.5 / 4.3 / 8.6 | 8 / 14 |
+| Middle, few | 20 | 4.5 / 9.3 / 14.0 | 6.7 / 11.8 / 16.8 | 7 / 9 |
+| Middle, many | 20 | 5.1 / 9.9 / 14.2 | 5.6 / 12.2 / 15.5 | 9 / 10 |
+
+Mean paired deep 3 s difference −5.12 ±4.85 m (2 SE across 39 starts, descriptive, not independent across matches), middle +1.38 ±3.52; seven-second differences are much noisier. Back four at 3 s (or stop): paired deep +.49 ±1.26 m, middle −.35 ±.85; no evidence that they still all race up at the old 4.2 m rate. Real starts with many defenders deep remain slow, but the player may retain it rather than make a risky pass; the real outcome of the unchosen alternative is unknown. For the 20 deep/many starts with perfect sight only, progress 3/5/7 s −.35/−.05/4.59 m, retained 18/20. Sight alone does not restore the progression; this is a diagnostic, not an eyesight change. Inspected median paired top-down traces (game/frame 0/1053, 4/7725, 0/427): deep play goes sideways towards a mate rather than up the line, the middle/few counter travels +13.0 m vs +12.1 in three seconds, and middle/many can choose a sideways ball. No claim about exact human tactical intention. This sample is **not** the 286-start J2/AA6/BB5 test; its existing miss (11.2 m vs lower limit 12 at #129) stays open.
+
+**Controlled choices, same brain:** use `lab.moment`, `Run(..., sees_all=True).go(.35).inside(holder,0)` with the man at (45,34), same mates at x42 and x61–63. Mirror all y coordinates as a second check. Three midfield opponents at x58,58,53 move 16 m behind their original positions (same back line); in the blocked scene a defender stands at (48,34). Scores are model values, not measured goal rates.
+
+| Scene | Best forward option score | Best option not >5 m forward | Choice in both mirrors |
+|---|---:|---:|---|
+| Open, forward mates available | .027719 | .024609 | 18 m forward pass |
+| Open, forward mates moved back to x36 | .014160 | .013752 | 9 m forward carry |
+| Blocked | .007253 | .008298 | sideways/back 16 m pass |
+| Blocked, closer safe outlet at (40,27) | .007482 | .009972 | short safe pass |
+
+The open moment's model value is .02418 vs .00769 blocked. In the open scene, give the same three rivals velocities +4 m/s recovering or −4 m/s going the wrong way (existing `pitch_moving`); best forward score .02509 vs .03023, same forward pass. In the blocked scene, change only `on_win` 0→1: forward score .00633→.00836, safer option .00774→.00919; still chooses safety. With `replay.ways` for the same pass, recipient, ball and opponents, shifting own back four 44 m forward (starting x24–28) increases harm of a loss at the short/back outlet .00848→.01362, but decreases it at the forward outlet .00628→.00384 (now nearby recovering mates). Chance and good unchanged for these individual lanes. This is context-sensitive loss judgment, not an arbitrary safety/attack reward.
+
+**Conclusion and gates:** The existing `Moment::weigh` values opponents who can get back in time, pressure/delay, available open routes and the recovery value of nearby mates; `with_it` compares consequences of a pass, carry, shot or waiting, including the loss location. `without_it` values prospective receiving/support and the cost of leaving a place, with the already fitted extra risk after a win (continuous decay, not a mandatory counter window). #95, #104–106, #112, #127 and #129 already addressed these mechanisms. The fresh comparison shows no independent false belief requiring a new 2.8 rule. Deep progression remains slow at first, while midfield can be too easy; selected retention is high. Existing long-pass/reception and midfield-defence limitations, teammates' anticipation/coordination (7.2 revisit; 7.4, 3.6 step 6), positional roles and tactics (step 7), tackle/control/heading and full bodies remain dependencies; do not infer their causal shares from aggregates. Preserve the previously validated support, recovery, defensive protection and running. Six targeted existing tests (`SeesThePointOfDefending`, `TurnsWithAManOnHim`) pass. No runtime, test thresholds, physical engine or data split changed; exact runtime #129 sandbox CI 61/61 and 99.6% cumulative cost of `4859ec6` remain applicable. No need to repeat the full budget run or deploy unchanged practice source. No merge or further Step 5 task until approval.
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.

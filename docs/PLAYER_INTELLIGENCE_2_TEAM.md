@@ -183,6 +183,7 @@ So no setting of that one weight gives both a press and a shape.
 - The other team is out of place, so forward places are free that normally aren't. **That is what a counter is.** It fades as they get back.
 - So no timer. A counter ends when it stops being the best choice.
 - The **after winning it** dial sets how much losing it again straight away worries this team.
+- 30 December: [current transition evidence](TESTING_STANDARD.md#attacking-transitions-practice-pitch-28) confirms the direction of open-path, support and safety choices; early deep progression and selected retention remain unresolved. No new counter mechanism or change to the brain.
 
 ## What decides if a team is good together
 

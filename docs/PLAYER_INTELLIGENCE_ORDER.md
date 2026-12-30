@@ -853,7 +853,16 @@ Asked for by the user on 30 December 2026, at `e6d66c1` (#129). **Investigation 
 - He already understands distinct clear passing lanes, can estimate a marker following him, and weighs the cost of running. In equal-length mirrored scenes an open lane is worth more. The manager's width dial changes the price of leaving his place and the preferred direction; it does not force a run. The remaining gap is not evidence for a universal new width reward or a larger formation.
 - He still has only a short look ahead, expects most teammates to carry on rather than anticipate their combinations, and knows no special job for a wide player. Ground switches are undervalued in the selected replay sample, but ordinary long ground passes are underestimated too; no isolated switch-specific correction or causal link to width is established. Later dependencies: 7.2 (revisit the existing expectation), 7.4 and 3.6 (step 6, predicting teammates, combinations, pulling others out); 4.3/4.7 and 4.9 (step 7, role and style). Recheck the same contextual width/near support/defensive protection when these are built. Do not start them under this task.
 
-The measured mechanism is the price of leaving the generic place in the observed clips. Its correct situational replacement and the contribution of future receiving opportunities remain **provisional**. No existing threshold, formation, price, running, recovery or physics changed. Wait for user approval.
+The measured mechanism is the price of leaving the generic place in the observed clips. Its correct situational replacement and the contribution of future receiving opportunities remain **provisional**. No existing threshold, formation, price, running, recovery or physics changed. Merged as #130 with user approval on 30 December.
+
+
+## Attacking transitions (step 5: 2.8)
+
+Approved 30 December 2026 after #130. [New baseline and replay evidence](TESTING_STANDARD.md#attacking-transitions-practice-pitch-28). **Findings only, brain unchanged.** The old 2.8 findings no longer describe all of the current game: in 64 fresh matches the few-defender regain share is .094 (real .124), and reaching the last third with many defenders goal side .215 (real .209). The few-defender sample is small. Five-second retention is still high in the selected uninterrupted sample.
+
+- In controlled scenes he recognises a disorganised side and the available forward mate, sends it forward when worth it, carries when support is absent, and takes the safe outlet when a defender blocks the path. An opponent getting back reduces the value; loss cost changes with where mates can cover or recover it. The manager changes his risk judgment, not his destination.
+- Same-start replays (79): slow first seconds after deep wins, especially with many defenders ahead; midfield breaks are not consistently too slow. Perfect sight in 20 deep/many starts did not resolve the gap. The old claim that all back fours rush up is not supported by this limited current replay sample. Selected real passes, the practice pitch's first touch/defending and unfinished teammate anticipation all limit interpretation.
+- No demonstrated wrong belief that merits a new counter mode, bonus, timer or alteration of #112's recovery protection. Keep J2/AA6/BB5 open and revisit when the existing teammate anticipation/coordination (step 6), roles (step 7) and detailed-body evidence are ready. Do not start them here.
 
 ## Knowing the rules
 

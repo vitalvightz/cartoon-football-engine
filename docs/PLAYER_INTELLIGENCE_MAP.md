@@ -73,7 +73,7 @@ What do all eleven do together?
 - [x] 2.7 Just lost it: win it straight back or run back (notes)
 - [x] 2.8 Just won it: counter-attack or keep it
 
-**Capability map** (28 December 2026, through step 4 on the practice pitch; 2.2, 2.4, 2.7 and 2.8 brought up to 29 December, with #112; evidence in `PLAYER_INTELLIGENCE_2_TEAM.md`, for those four in the step 5 parts of `PLAYER_INTELLIGENCE_ORDER.md`):
+**Capability map** (28 December 2026, through step 4 on the practice pitch; 2.2, 2.4 and 2.7 updated through #112 on 29 December; 2.1, 2.4 and 2.8 revisited on 30 December; evidence in `PLAYER_INTELLIGENCE_2_TEAM.md` and the step 5 parts of `PLAYER_INTELLIGENCE_ORDER.md`):
 
 | | Works | What is missing |
 |---|---|---|
@@ -84,7 +84,7 @@ What do all eleven do together?
 | 2.5 Breaking them down | partly | Gets into the box as often as real sides, against 3 defenders where they have 4 |
 | 2.6 High, middle, deep | partly | The line moves with the dial, but less than it should |
 | 2.7 Just lost it | partly | Wins it back within 5 s as often as real sides near our goal (.44, real .48) but not in their half (.28, before .19, real .44, keepers left out). Since 29 December men stand closer to it there (within 15 m 1.3, before 1.0, real 2.1); what is left: a ball that is cut out is still under control at once too often (.72, real .29): he can play it first time now (8.2), but nobody heads it (step 7). Caught short deep no more often than real sides since 29 December; after a deep loss with 4 to 6 men behind the ball it is still theirs 3 s later .81 of the time, real .52 |
-| 2.8 Just won it | partly | Everybody runs up at once and the ball stays: 1.0 m up in 3 s, real 7.2; the back four 4.2 m, real 1.4. Wins it with few men behind it too often; breaks too seldom when it has many |
+| 2.8 Just won it | partly | 30 Dec: few-defender wins .094 vs .124, many-defender breaks .215 vs .209; recognises open/blocked options and recovery cost. Deep first seconds remain slow, retention high in selected spells. [New evidence](TESTING_STANDARD.md#attacking-transitions-practice-pitch-28); no separate defect proved, J2/AA6/BB5 open. |
 
 ## 3. Small groups
 Who works with whom?
