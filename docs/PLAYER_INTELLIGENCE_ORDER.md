@@ -775,7 +775,7 @@ Approved by the user on 29 December 2026: do our defenders underestimate the dan
 Approved by the user on 30 December 2026: do our players undervalue information, overvalue watching the ball, or misunderstand what they need to know? Looked into, **brain unchanged**. Numbers: `TESTING_STANDARD.md`, "Looking round before the pass".
 
 - **The gap was mostly our own counting.** We counted looks of over 41 degrees from the ball; the real .44 a second is any turn of the face away. Counted from 20 degrees ours is .43, from 30 .36. With a man closer or further off it changes as with real players.
-- **Undervalue information:** no. Sides that look round nearly twice as often, or half as often, play no better or worse (480 matches beside 160 with both alike).
+- **Undervalue information:** no sign of it. Sides that look round half as often again or nearly twice as often play no better, and at nearly twice they cut out fewer passes (480 matches beside 160 with both alike).
 - **Misunderstand what to know:** no. He already looks most to the men his choice will hang on, and is not caught out by the ball coming to him.
 - **Overvalue the ball:** a little. He fears it will be 16 to 28% further off after up to 1 s unwatched than it is in real matches. Putting that right moves almost nothing (.30 to .31), so it was left.
 - **What would help is a better look, not more looks.** With everybody seen perfectly he plays it after .7 s, not 1.9, and .77 come off, not .71. How much one look teaches is an estimate (6.1); no evidence yet that it is wrong.

@@ -1771,14 +1771,14 @@ W2 and the .27 "before the kick" in the parts below used the same comparison. Th
 
 **Do they undervalue information?** One side gave the ball another weight, the other side the present one (4); 160 matches of 2 minutes each, the same seeds. The side in that seat has it .53 of the time and plays 1.5 more passes even when both are alike, so read against the third row.
 
-| Weight of the ball | Looks a second (41 degrees) | Has the ball (±.01) | Passes more than the other side (±.4) | Passes that come off, both sides |
-|---|---|---|---|---|
-| 1 | .55 | .52 | 1.7 | .710; .707 |
-| 2 | .45 | .52 | 1.3 | .713; .704 |
-| 4, now | .30 | .53 | 1.5 | .722; .708 |
-| 8 | .18 | .53 | .7 | .723; .722 |
+| Weight of the ball | Looks a second (41 degrees) | Has the ball (±.01) | Passes more than the other side (±.4) | Passes that come off, both sides | Their passes it wins, more than the other side (±.12) | Shots more (±.13) |
+|---|---|---|---|---|---|---|
+| 1 | .55 | .52 | 1.7 | .710; .707 | **-.38** | -.04 |
+| 2 | .45 | .52 | 1.3 | .713; .704 | -.01 | .20 |
+| 4, now | .30 | .53 | 1.5 | .722; .708 | .14 | .30 |
+| 8 | .18 | .53 | .7 | .723; .722 | .08 | .26 |
 
-Goals, shots and tackles show no order either. Looking round nearly twice as often gains nothing that can be seen, nor does it cost anything; an advantage under about .03 of possession would be missed. It teaches him little more: mates 2.4 to 2.0 m out as he gets it. Seeing everybody perfectly is another matter: next pass comes off .77 (.71), and he plays it after .7 s instead of 1.9.
+Goals and tackles show no order. Looking round half as often again or nearly twice as often gains nothing that can be seen, and at nearly twice as often the side wins fewer of their passes (.52 fewer, three standard errors), so taking the eyes off the ball has its price. An advantage under about .03 of possession would be missed. It teaches him little more: mates 2.4 to 2.0 m out as he gets it. Seeing everybody perfectly is another matter: next pass comes off .77 (.71), and he plays it after .7 s instead of 1.9.
 
 **Do they misunderstand what they need to know?** No sign of it. Who counts for him .9 s before the pass is ranked much as it is once he has the ball (.71, half way .84; 165 balls). He is no less ready for the ball than he should be: the chance he gives of being next is .18 on average, .10 are. The four men his choice will hang on he knows twice as well as the rest (1.5 and 2.9 m out).
 
