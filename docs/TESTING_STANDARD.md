@@ -2186,6 +2186,27 @@ Ties count half. No matching pairs qualified for a pass from deep or for a turno
 
 Validation used the seven existing tests for defensive pressure, marking and blocked passes, plus checks of distinct-scene matching and the controlled lane. The intent command rejects the broadcast-learning folder. No protected data were used. The runtime is unchanged and its prior 99.6% cumulative cost still applies.
 
+### Body orientation before a run (practice pitch, Step 6, 7.4)
+
+**Expectations before running.** Turn only the prospective runner's body towards the receiving space or 180° away. Keep initial gaze, ball carrier, positions and velocities the same. Use the open lane from the intent check in deep and midfield situations, with mirrored scenes and paired seeds. The standing pass opportunity should be identical. In observer replays allow only the defender or the passer to move and hold the runner’s position, speed and facing fixed. Compare what the observer sees and chooses on his first thought and again after enough time to look. In a separate replay allow only the runner to move. Compare his first choice and progress after his decision. Use both clear and ordinary sight to separate a visible cue from the runner changing what he can see. An early difference in travel with the same choice is a body effect. It cannot show that anyone read a decision. The German tracking has no body orientation to validate the cue in matches. No signals or forecast rules are added.
+
+**Method.** Run `python -m practice.movement_orientation`. Reuse the open lane from the previous check with the ball at x=53 m and a translated lineup with the ball at x=31 m. Mirror across the pitch and use eight matched seeds in each mirror. The starting ground pass ahead of the runner has the same value at both facings (.00980 at x=53 and .00415 at x=31 in model units). The fixture sets the runner's body angle after the ordinary starting look. It gives no agent extra information, and the gaze and initial velocities are identical. Freeze the other 21 players and the ball at the same positions in both replays. Use the observer's actual logged choices and remembered positions through .8 s. The rewind inspector rebuilds from its saved state without the external track, so the orientation test uses the live thought log. Read earlier controlled after-move results obtained with the rewind inspector as a lead, since subsequent reconstructed motion may differ from the prescribed track.
+
+**Results.** Across 64 pairs per observer, the defender and the passer had the same recorded positions, first choice and later chosen actions, targets and paces for either facing. A movement control, starting the runner at 12.6 km/h towards the lane instead of stationary, changed the defender's picture and first option score in the same fixture. The selected defensive action still held. An observer currently reads where the other player is and how he moves. The off-ball player's body angle is not stored in the observer's picture. The moving control demonstrates that the replay can register a cue it already has.
+
+| Runner test | First target at least 2 m ahead, toward / away | Extra forward travel when facing the lane at .2 s / .8 s |
+|---|---:|---:|
+| Deep, clear sight | 16/16 each | .033 m / .329 m |
+| Deep, ordinary sight | 16/16 each | .033 m / .329 m |
+| Midfield, clear sight | 16/16 each | .028 m / .281 m |
+| Midfield, ordinary sight | 16/16 each | .028 m / .286 m |
+
+The first action, target and pace were identical under clear sight in all 32 pairs. Ordinary sight changed one first target or pace in the deep scene, and changed the first option score in eight pairs at each depth. The runner's own facing affects his view and how quickly his legs execute a decision. His later choices can then differ as his position and speed diverge. The consistent head start belongs to execution. It gives no evidence that the passer or defender understood the runner's intention.
+
+**Decision.** Keep the forecast and ordinary play unchanged. The tracking lacks body orientation, so this experiment cannot establish whether a visible angle genuinely predicts an off-ball run. The signalling code currently shares a call for a loose ball. A held-ball signal about a proposed run is a different cue and would need its own evidence before any implementation. The Step 5 width, transition and defensive-line questions remain open.
+
+Eight existing tests for legs, defending, vision and deterministic play passed. Two 20-second unmodified practice matches (seeds 86201 and 86202) produced identical frames, thoughts and events with and without the fixture hook. No tracking datasets were opened. The prior 99.6% cumulative cost measurement still applies to ordinary play.
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.

@@ -357,6 +357,8 @@ void pitch_read(const void* p, const int* from, Frame* f, Thought* t, Event* e) 
 // For replay.py: a real attack to play back, and a real pass struck at once.
 void pitch_track(void* p, const float* t, int rows, const double* v, const float* mates, int only) { World& w = *(World*)p; w.track = t; w.rows = rows; w.mates = mates; w.only = only; w.follow(); w.already_moving(v); }
 void pitch_moving(void* p, const double* v) { ((World*)p)->already_moving(v); }
+// Set body orientation for a replay at its starting state, leaving gaze and velocity alone.
+void pitch_face(void* p, int who, double angle) { ((World*)p)->men[who].facing = angle; }
 void pitch_strike(void* p, int who, int to, double x, double y, bool air, const double* v) {
     World& w = *(World*)p; w.already_moving(v); Man& h = w.men[who]; h.facing = std::atan2(y-h.y, x-h.x); Mind& m = w.minds[who];
     double wrong = std::min(0., h.vx*std::cos(h.facing)+h.vy*std::sin(h.facing)); h.vx -= wrong*std::cos(h.facing); h.vy -= wrong*std::sin(h.facing);      // he did strike it, so by then he had stopped going the other way
