@@ -233,7 +233,7 @@ It is written: `practice/mind/`. The game's engine doesn't use it yet.
 
 - **Defending still gives away too much,** and the man on the ball is left too free (`practice/RESULTS.md`). Missing cover (3.1) was tested and is not the main cause.
 - **4.6 defenders goal side where real sides have 5.5** (3.6 before the tenth version). Against the same real attacks ours have as many as real sides, so what is left comes from losing the ball near home: passes cut out close to the passer.
-- **Attacks are too narrow,** 41 m where seven real matches had 46, and a deep block isn't harder to beat.
+- **Attacks are too narrow.** The 30 December [width audit](TESTING_STANDARD.md#attacking-width-and-spatial-intelligence-practice-pitch-21-24-83) found the largest gap in settled/deep possession, not all compact attacks, and traced inward runs to the generic place price rather than the #112 support belief. Role and anticipation judgment remain open; a deep block is not yet harder to beat.
 - **Anything with full bodies.** The circles are set against real players; the detailed body starts, stops and turns slower than those.
 - How big each weight is. Set by watching and by some of these numbers.
 

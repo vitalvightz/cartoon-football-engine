@@ -2003,6 +2003,60 @@ Told, 320 matches of 2 minutes, a match: goals .36 to .32 (±.05), shots 2.03 to
 **Worse:** the first pass after a goal reaches a mate in 93 of 98, was 111 of 111. All five are the same: his mate walks up to the ball to run past it, and the short pass comes off him from 2 m. That is knowing how to stand at a kick-off (step 7). And over 64 matches slow balls that run out of play untouched after more than 4 s went from 11 to 24, while all balls out fell over the 320; not looked into.
 
 
+### Attacking width and spatial intelligence (practice pitch, 2.1, 2.4, 8.3)
+
+30 December 2026, **diagnostic only**, at `e6d66c1` (#129). Expectations for the diagnosis: an open lane should be worth more than a blocked one of the same length; the width dial should affect the relative price of moving in/out, not set the player's destination; if the recovery belief causes the narrow shape, isolating it should restore a substantial part of the missing width. Separately, if leaving the generic place causes the inward runs, removing that price in a trial should reduce those runs. No absolute width pass mark, new fit or modified engine code.
+
+**Context, samples and limits.** Reused Bassek et al.'s seven Bundesliga matches (DOI 10.6084/m9.figshare.28196177, CC BY 4.0). Figshare access was blocked, so the identical raw position XML files were fetched from the [PySport mirror](https://huggingface.co/datasets/pysport/idsse-data), with all seven byte counts and published Figshare MD5s matched, and converted by `practice/convert.py`. Reused all seven SkillCorner `learn` matches with the existing converter, not `reserved` or `spare`. No new football research or change to the split.
+
+For the table, reuse `real.mine`, `real.carrier` and `real.offers` at 5 Hz. Live in-play frames with 10 outfielders on each side, all positions finite (full tracking; not broadcast estimates). Practice: 24 paired 90-second 4-3-3 vs 4-3-3 matches, all outfielders 75, seeds 8100001–8100024, after 15 s, same moving-ball filter as `practice.compare.one`. Width = maximum minus minimum outfielder y; settled = same side in live possession for at least 6 s; deep x <35, middle 35–70, last/compact x ≥70, at least five opponents goal side of ball and opponent width <40 m; ball near touchline = |y-34| ≥17, central = <8. These masks may overlap. The original 46 m reference includes other moments; the strict 11v11 comparison gives 47.2 m. Frames from the same match are not independent. Frame-weighted means; use paired seed differences for uncertainty.
+
+| Width, m | Before #112 (`7dd8a2f^1`) | After #112 (`7dd8a2f`) | Current | Current, recovery benefit removed (probe only) | Bundesliga |
+|---|---:|---:|---:|---:|---:|
+| All in possession | 41.0 | 40.6 | 40.9 | 41.3 | 47.2 |
+| Settled | 43.7 | 42.9 | 43.9 | 43.8 | 54.3 |
+| Building deep | 39.3 | 38.9 | 39.8 | 40.2 | 48.3 |
+| Middle third | 41.8 | 41.3 | 42.0 | 42.0 | 48.5 |
+| Last third, compact defence | 43.8 | 42.8 | 40.7 | 41.6 | 42.7 |
+| Ball near touchline | 42.8 | 42.8 | 43.1 | 43.5 | 47.5 |
+| Ball central | 39.4 | 39.4 | 39.5 | 39.8 | 47.3 |
+
+Current vs real frame counts: all 8,423/93,060; settled 4,325/47,592; deep 3,922/33,108; middle 2,798/40,956; compact last third 182/7,162; near touchline 2,659/46,191; central 3,225/23,515. The compact-defence comparison is weak from the limited simulated exposure. One Bundesliga match has little 11v11 play (864 moments); no red-card shapes were pooled as 11v11. Real individual-match settled width ranges 40.2–56.7 m.
+
+The historical #112 change in all-possession width is -0.43 ±0.78 m (mean paired-seed difference ±2 SE), with +0.28 ±0.18 nearby mates (1.8–15 m of the ball). Settled width changes -0.63 ±0.78. On current code the recovery-only probe used `STAYS_LOST=USUALLY_STAYS_LOST=.565`, `WINS_BACK=AGAIN=0` in a scratch copy of `worth.cpp`, keeping the normal loss value and all other code the same. Width +0.38 ±0.76; settled +0.00 ±0.56. Nearby mates 2.22 to 2.08, open short outlets 1.63 to 1.52, pass completion under the existing `compare.one` event convention .785 to .727 (paired -.057 ±.047). Winning it back within 5 s high up .327 to .208, too few episodes to establish a separate effect; no claim that it is unchanged. Retention 5 s after a win and switching counts likewise noisy in 24 seeds. This is diagnostic evidence against withdrawing #112, not a new tuning target.
+
+The far touchline gap (68 minus greatest y when ball y<34; least y otherwise) is 14.9 m in settled possession, real 9.4; nearby support is 1.80 against 1.76. In compact attacks the far edge is already closer to the line than in real football (17.1 vs 18.5); do not widen every situation. SkillCorner's observed (not inferred) teammates 1.8–20 m from a visible inferred carrier, all learn matches, average separation 12.92 m (125,458 player-moments); with the ball ≥17 m from centre 12.78 m (64,869). Use this only for nearby context because off-screen positions and even detection selection are biased; never as evidence of whole width.
+
+**One wide player among 21 real players:** reuse `replay.spells(folder, least=6, most=14)` and `replay.offer(q, 15, k, seed=8200001+i, seconds=3)`. For each spell i, sample at 3 s while an outfielder controls the ball; choose the two outermost outfielders (near/far side relative to ball), at least 12 m from the centreline; exclude the carrier and anyone receiving during the next 3 s. Take up to 12 equally spaced eligible spells per deep/middle/last × near/far cell, before looking at outcomes. These clips retain the 4-3-3 slot assignment from replay; they aren't evidence of actual role instructions. Positive movement is outward from the centreline.
+
+| Situation (12 each) | Real lateral movement, m | Current |
+|---|---:|---:|
+| Deep, far side | +1.32 | -2.97 |
+| Deep, near side | +1.27 | -1.98 |
+| Middle, far side | -0.05 | -4.68 |
+| Middle, near side | -0.87 | -3.17 |
+| Last, far side | -1.75 | -2.83 |
+| Last, near side | -1.29 | -2.20 |
+
+Same real clips, far-side only (12+12), no change to the 21 men or ball. The following are **isolating probes**, not proposed settings.
+
+| Probe | Deep, m outward | Middle, m outward |
+|---|---:|---:|
+| Current | -2.97 | -4.68 |
+| Perfect sight | -3.33 | -4.51 |
+| Without recovery benefit | -2.85 | -4.68 |
+| Without place price (`leaving=0`) | +0.18 | -0.00 |
+| Team place price only (`own=0`) | -2.41 | -2.11 |
+| Own place price only (`own=1`) | -3.21 | -6.39 |
+
+Inspected top-down start/end and 1 s trajectory points in the middle-ranked deep/far (spell 745, slot 4) and middle/far (1039, slot 4) examples. The real full-back moves outward or stays beside the far line; the practice replacement drifts towards the shape/centre, while the other players and ball are identical. In the latter example real +0.47 m vs practice -5.14 m. Turning off the place price nearly eliminates inward movement, **not** proof it creates a useful run: the player can also simply stay where he is. Both the shared shape and personal starting job matter. The missing role/anticipation judgment is not fixed by deleting that price.
+
+**Controlled choices:** `lab.moment` at x=25, 52, 75 with carrier y=34, the same target x+10 and y=41 (blocked by opponents at x+2/y38 and x+7/y39) or y=27 (clear); mirror the entire scene. In six comparisons of equal length, clear lane wins, for example midfield .00624 vs .00556 expected goals. With the 4-3-3 slots in their actual order, `lab.Run(..., sees_all=True).go(.3).inside(who,0)` on a middle-third position gave, for both full-backs, higher-scored inward than outward options at width dial 0, and the opposite at width dial 1; the chosen option could still be to stay. The wide dial does not force a move. Five existing `SeesThePointOfDefending` tests passed (including the free outlet and delay); no new test threshold.
+
+**Switches:** `replay.passes` identifies likely intended targets (position proxy, not certain player intent). For real selected 25–55 m ground passes, lateral displacement ≥25 m (257) expectation .718, real .942; other passes (239) on-path estimate .808, real .940 among those considered on, but the lateral passes are longer. Sampled 12 each per distance band 20s/30s/40s (25–50 m available bands), evenly spaced from the same eligible real passes, `replay.strike` on two seeds 8201/8202. Of 36 legal switches expected .677, practice .889, real .972; of 34 legal others expected .672, practice .794, real .941. This supports general underestimation for this selected long ground-pass sample, **not** an isolated new wrong belief specific to width. Selection excludes some lost balls and the underlying reception, anticipation and body simplifications still apply. No tuning from these counts.
+
+**Preservation and cost:** source of the brain, practice body, test thresholds and detailed engine untouched. #129's paired cumulative cost 99.6% of `4859ec6` (BB8) and [exact-base sandbox run](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52754874421) (61/61 practice tests; WASM built, browser smoke 200 frames/899 thoughts, deployed) remain applicable; no reason to rerun the 40-minute cost test or the full physical match. A duplicate local full-suite rerun was stopped after the same original CI was verified; targeted five tests passed. No benchmark from reserves opened. Keep the role, combinations and future-movement work in their existing steps; no new limits or general place-price change.
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.
