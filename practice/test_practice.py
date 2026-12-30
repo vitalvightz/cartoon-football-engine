@@ -302,6 +302,31 @@ class SeesLikeAMan(unittest.TestCase):
         for i in (3,6,7,14,17): swings=[k for k in range(1,len(F)) if turn(F[k-1].gaze[i],F[k].gaze[i])>.35]; gaps+=[b-a for a,b in zip(swings,swings[1:])]
         self.assertGreater(len(gaps),20); self.assertGreater(statistics.pstdev(gaps),.5*statistics.mean(gaps))
 
+def _strike(men,rest,ball,who,to,x,y,seed,seconds,runs=(0,0),**on):
+    """A ground pass struck at once, everybody standing still but one: runs says who, and how fast up the pitch, m/s. Side 1 far off, unless rest says otherwise."""
+    import numpy as np; from practice import replay
+    A=lab.side(level=75,formation='4-3-3'); r=lab.Run(A,A,seed,lab.start([*men,*rest],ball,who),keeps=False,**on); r._lib(); v=np.zeros(44); v[2*runs[0]]=runs[1]; replay.lib().pitch_strike(r.w,who,to,x,y,False,v.ctypes.data); return r.go(seconds).told()
+def _sets_off(off,beside,seed):
+    F,*_=_strike([(5,34),(5,5),(5,60),(5,20),(5,50),(30,34),(30+off,34),(8,10),(8,55),(8,15),(8,45)],[(104,34)]+[(100,4+6*k) for k in range(10)],(30.4,34),5,6,30+off,34+beside,seed,2.5,sees_all=True)
+    v=[math.dist((a.x[6],a.y[6]),(b.x[6],b.y[6]))*10 for a,b in zip(F,F[1:])]; k=next(i for i,q in enumerate(v) if q>.3); return v[k+6]
+def _takes_it(off,beside,runs,seed):
+    F,_,E,_=_strike([(5,34),(5,5),(5,60),(5,20),(5,50),(30,34),(30+off,34),(8,10),(8,55),(8,15),(8,45)],[(104,34)]+[(100,4+6*k) for k in range(10)],(30.4,34),5,6,30+off,34+beside,seed,9,runs=(6,runs),sees_all=True)
+    return next(e.t for e in E if e.what==2 and e.who==6)-next(f.t for f in F if math.hypot(f.x[6]-f.bx,f.y[6]-f.by)<2.5)
+class GoesForTheBall(unittest.TestCase):
+    """docs/TESTING_STANDARD.md, "Safe passes", Y1, Y4 and Z1."""
+    def test_he_sets_off_for_one_spot(self):
+        """His speed .6 s after he sets off for a pass that goes by beside him. When his aim jumped between spots on its way it was 2.46 m/s; flat out in a straight line it is 3.5."""
+        self.assertGreater(statistics.mean(lab.many([(_sets_off,off,beside,s) for off in (16,18,20,22,24) for beside in (2,3,4) for s in range(11,19)])),2.7)
+    def test_he_does_not_back_off_with_a_slow_ball(self):
+        """s from when a gentle pass is within 2.5 m of him until he has it, nobody else near. When every spot further on looked a little surer it was 1.75."""
+        self.assertLess(statistics.mean(lab.many([(_takes_it,off,beside,runs,s) for off in (6,9,12) for beside in (1,2) for runs in (0,2,4) for s in range(11,17)])),1.4)
+    def test_after_a_goal_he_knows_where_everybody_is(self):
+        for seed in (4,5,6):
+            F,T,E,_=_strike([(5,34),*[(60+4*k,8+6*k) for k in range(9)],(101,34)],[(90,10),*[(70-4*k,60-5*k) for k in range(10)]],(101.4,34),10,9,112,34,seed,3); goal=next(e.t for e in E if e.what==8); f=next(f for f in F if f.t>goal)
+            for w in range(22):
+                t=next(t for t in T if t.who==w and t.t>goal+1e-3); mine=lambda x,y: (x,y) if w<11 else (105-x,68-y); there=lambda n: (t.sees[2*n]/10,t.sees[2*n+1]/10)
+                self.assertLess(max(math.dist(mine(52.5,34),there(22)),*(math.dist(mine(f.x[j],f.y[j]),there(j if w<11 else (j+11)%22)) for j in range(22))),3,(seed,w))
+
 class LeavesHisPlaceWhenItCanBeSpared(unittest.TestCase):
     def test_holding_the_ball_up_makes_the_gap_behind_him_cheaper(self):
         """Universal, so only which way round: a centre back out of his place costs less with a mate in front of the man on the ball, because everyone then has time to fill in.

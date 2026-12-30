@@ -42,9 +42,12 @@ void World::begin(const Side* s, const Start& start, Switches w, uint64_t seed) 
     }
     ball = {start.ball_x, start.ball_y, .11, 0, 0, 0, true};
     if (start.kick_off) kick_off(0); else if (start.holder >= 0) { holder = last_touch = start.holder; if (holder%SIDE == 0) in_hands = holder; }
-    for (int i = 0; i < PASTS; i++) { now_tick = i*PAST_EVERY; remember(); } now_tick = 0;
-    // They start knowing where everyone is.
-    for (int i = 0; i < ALL; i++) { bool all = on.sees_all; on.sees_all = true; look(i); on.sees_all = all; }
+    look_round();
+}
+// Before a kick-off everybody has had time to see where everyone is.
+void World::look_round() {
+    const int n = now_tick; for (int i = 0; i < PASTS; i++) { now_tick = n+i*PAST_EVERY; remember(); } now_tick = n;
+    const bool all = on.sees_all; on.sees_all = true; for (int i = 0; i < ALL; i++) if (playing[i]) look(i); on.sees_all = all;
 }
 
 Self World::feels(int i) const {
@@ -258,7 +261,7 @@ void World::rules(const Ball& b) {
         double line = end ? 105 : 0; if (end ? ball.x <= line : ball.x >= line) continue;
         double f = (line-b.x)/(ball.x-b.x), y = b.y+(ball.y-b.y)*f, z = b.z+(ball.z-b.z)*f, off_middle = y-MIDDLE; int attacks = end ? 0 : 1, keeper = (1-attacks)*SIDE;
         if (std::fabs(off_middle) < 3.66 && z < 2.44) {
-            tell(GOAL, last_touch, attacks); kick_off(1-attacks); return;
+            tell(GOAL, last_touch, attacks); kick_off(1-attacks); look_round(); return;
         }
         if (shot) tell(WIDE_OF, kicker);
         if (last_touch/SIDE == attacks) { tell(OUT, last_touch, 0); restart(1-attacks, end ? 99.5 : 5.5, MIDDLE+(y > MIDDLE ? 6 : -6), keeper); }
@@ -316,7 +319,7 @@ void World::follow() {
 // Everybody starts already running as he was (22 x vx, vy), and has had a look round. Which way a man standing still faced isn't known: the ball.
 void World::already_moving(const double* v) {
     for (int i = 0; i < ALL; i++) { Man& m = men[i]; m.vx = v[2*i]; m.vy = v[2*i+1]; m.facing = m.gaze = std::hypot(m.vx, m.vy) > 1 ? std::atan2(m.vy, m.vx) : std::atan2(ball.y-m.y, ball.x-m.x); }
-    for (int i = 0; i < PASTS; i++) { now_tick = i*PAST_EVERY; remember(); } now_tick = 0; bool all = on.sees_all; on.sees_all = true; for (int i = 0; i < ALL; i++) look(i); on.sees_all = all;
+    look_round();
 }
 void World::run(int until) {
     constexpr int think_every = 12;

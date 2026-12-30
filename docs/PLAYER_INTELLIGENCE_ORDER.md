@@ -794,6 +794,18 @@ Approved by the user on 30 December 2026: do our players misjudge opponents' rea
 - **Waits for teamwork (step 6):** mates who tell him about a man he can't see, and who show for the ball in time.
 - **Next lead: safe passes.** Two thirds of what our passes lose beyond real ones is lost on balls that looked safe: .892 come off, real .966 (the open target W3, counted another way). With everybody seen perfectly .949.
 
+## Safe passes (6, 8.1)
+
+Approved by the user on 30 December 2026: why do passes that look safe fail more often than in real football? Keep errors of seeing, anticipating, striking, receiving and the pitch apart; don't improve his sight; document what waits for unfinished parts. Numbers: `TESTING_STANDARD.md`, "Safe passes".
+
+- **How it was sorted:** 1,452 safe passes, each replayed from the kick with one thing changed.
+- **Striking and the first touch:** nothing is lost there.
+- **Seeing:** the biggest part. If the receiver's side saw the ball exactly, .028 more would come off. People do misjudge a ball, so it stays.
+- **Anticipating:** two faults that no human has, both in how he goes for a loose ball. His aim jumped between spots, so he set off slowly; and he kept backing off with a slow ball, because every spot further on looked a little surer. Mended, no new number.
+- **The pitch:** after a goal everybody was put back, but nobody knew it, so the ball could lie untouched for seconds. Mended: they have a look round first. The first kick after a goal now always reached a mate (135 of 135).
+- **What it did for the share:** almost nothing. Safe passes .916 to .918, real .977. The mends are right because the old behaviour was wrong, not because the number moved.
+- **Still open (W3):** with everything seen right .951 come off. The rest is mostly opponents who get to more balls on our pitch than real ones do. That was looked into twice before. It waits for the body (legs, reach, contact) and for teamwork (step 6), so it isn't dug into again here.
+
 ## Knowing the rules
 
 Asked by the user on 28 December 2026. The referee and the pitch **enforce** a rule. A player **understands** it when it changes what he thinks something is worth. So this is no module and no new piece of the map: each rule goes into the piece whose judgement it changes.
