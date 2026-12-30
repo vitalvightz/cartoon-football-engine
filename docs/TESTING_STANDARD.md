@@ -1703,6 +1703,55 @@ Afterwards he is too sure of his pass, but as much so when he plays it first tim
 
 **Found on the way: our men don't arrive with the ball.** At the moment of the touch, of opponents within 5 m .65 of real ones close at over 3 m/s, ours .34 (1,120 and 705 cases); within 3 m they come at 3.2 ±.1 and 2.0 ±.2 m/s on average. That isn't why ours seldom play it first time: they do so .22 of the time when a man within 3 m comes that fast and .20 when he hardly moves. Not looked into yet (8.4, 3.1).
 
+### Arriving with the ball (practice pitch, 8.4 with 3.1)
+
+Asked by the user on 29 December 2026: do defenders underestimate the danger, react too late, or misjudge where the receiver will meet the ball? They must weigh pressing, covering and holding, never be made to close down. Written on 29 December 2026 after the trials below and **before the counting run**. Before is `06b69c8`.
+
+**What was seen first.** 3,774 real passes along the ground at 25 looks a second (seven matches) beside our own. Followed: the man nearest to where the ball will be met, from the kick to the touch.
+
+| | Real | Ours |
+|---|---|---|
+| Comes at the spot, m/s, at the kick, half way, at the touch (10 to 15 m off it) | 1.2, 2.3, 2.3 | .6, 1.1, 1.1 |
+| Over 3 m/s at the touch | .38 ±.01 | .17 ±.01 |
+
+- **Late?** No. Both begin to speed up in the first quarter of the flight.
+- **Wrong about where or who?** No. A third of the way through, he has the right receiver in .82 to .89 of cases and the spot .8 to 1.5 m out.
+- **The options.** With the ball loose he weighed: carry on, stand, go to his place, 16 steps round him (5 m at a jog, 15 m at a run), and get the ball himself. Closing the man down was only ever weighed once that man had it. So he never compared it. That is what is mended: the same two options, right at him or 2 m goal side of him, at the spot and moment he expects.
+- **Tried and dropped:** picturing himself at the moment the ball arrives rather than .9 s on (no change). Giving the options to everybody: then two or more came in .29 of passes (real .13). So a man weighs it if he expects to be there no later than any mate, by the picture he has.
+- One of ours in the place of the real man, the other 21 real, 582 passes in the first 14 s of an attack: over 3 m/s at the touch .20 before, .29 with it, real .34. The next nearest: .27, .31, real .30.
+
+**Checks.** New passes: those played later than 14 s into an attack in the same real matches (358, not looked at before). New matches: seeds 4001001 on. All ours 75. Real: this project's seven matches.
+
+| id | What | Real | Asked |
+|---|---|---|---|
+| X1 | One of ours in the place of the nearest man, new passes: over 3 m/s towards the spot at the touch | counted with it | more than before by over two standard errors of the pairs, and within .08 of real |
+| X2 | The same, the next nearest man | counted with it | within .08 of real |
+| X3 | He judges, and isn't made to: he comes at under 3 m/s | | in more than half of X1's passes |
+| X4 | X1's passes: he comes more often when the real man came than when he didn't | | yes, by over .10 |
+| X5 | Own matches (128): the nearest man at the kick over 3 m/s at the touch | .38 | more than before by over two standard errors. How near to .38 is told, not asked |
+| X6 | Own matches: two or more from within 10 m of the spot at over 3 m/s | .13 | no more than .18. **The trial gave .23 (before .16), so expected to fail** |
+| X7 | Real attacks, all eleven ours, the half kept aside (D1 to D8): men goal side; second man | | no worse than before by over .2 men, .5 m |
+| X8 | Own matches (120, `practice.compare --all`): goals, shots, behind the defence, offside, passes that come off, running | | told; none further from real by more than chance between batches |
+| X9 | Cost (`--cost --all`) beside `4859ec6` | | 110% at most |
+
+**Counted twice.** After the first count the new software test showed a mistake in the code: a man who could be first to the ball somewhere took his mates for 1.2 s later than they were, for this too, so two could each think they were nearest (17 of 48 runs, 1 or 2 after the mend). The limits stayed. X1 to X4 were counted again on the same 358 passes, so for the mended code those are no longer unseen; X5 and X6 on new seeds (4101001 on).
+
+| id | First count | **Mended code** | |
+|---|---|---|---|
+| X1 | .21 to .31, real .35 | **.21 to .30 (+.089 ±.021), real .35 (.045 ±.031 short)** | passes |
+| X2 | .21 to .27, real .23 | **.26 (.025 ±.032 over)** | passes |
+| X3 | .69 | **.70** | passes |
+| X4 | .42 and .26 | **.44 and .23** (before .28 and .18) | passes |
+| X5 | .178 to .243 | **.166 to .232, ±.011**; within 5 m at the touch .33 to .39, real .69 | passes; real .38 still far off |
+| X6 | .159 to .207 | **.166 to .184 ±.009** | **fails**, by a hair |
+| X7 | 6.50 to 6.46 men; 9.63 to 9.37 m | **6.49; 9.51** (real 6.82; 10.20) | passes |
+| X8 | | goals 9.2 to 12.2, beaten 33 to 41 over 120 matches of 2 minutes; distance from real .348 to .344 | see below |
+| X9 | | **106.4%** (before 102.7%) | passes |
+
+**X8, the goals.** Going in fast can get a man beaten, so goals, shots and beaten were counted again on 300 new pairs of matches (4201001 on): goals a match .49 to .44 (-.05 ±.06), shots 2.41 both, beaten 1.41 to 1.33 (±.10), tackles won .86 to 1.05 (+.18 ±.09), offside .13 to .10, running the same. So the rise was chance.
+
+**Why own matches gain less than one man among real ones** isn't known. Whoever stands nearest at the kick is often going the other way, and others are sooner there. Left open, with X6.
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.

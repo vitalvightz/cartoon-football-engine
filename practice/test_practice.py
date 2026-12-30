@@ -175,6 +175,16 @@ def _free_attacker(seed):
     ours=[(5,34),(20,10),(20,26),(20,42),(20,58),(33,14),(33,34),(33,54),(45,14),(45,34),(45,54)]; theirs=[(100,34),(80,10),(80,26),(80,42),(80,58),(60,10),(58,34),(52,14),(50,60),(50,30),(25,45)]
     f=lab.play(lab.side(level=75),lab.side(level=75),3.1,seed,lab.start([*ours,*theirs],(52,15),18))[0][30]; return sorted(math.hypot(f.x[i]-f.x[21],f.y[i]-f.y[21]) for i in range(1,11))[:2]
 
+def _closing_down(seed):      # a square pass of 20 m to a man facing us. Half way there: does it cross the mind of each of our ten to be on him as it arrives?
+    from practice import replay
+    ours=[(5,34),(28,12),(28,28),(28,40),(28,56),(38,14),(41,34),(38,54),(85,14),(80,34),(85,54)]; theirs=[(100,34),(80,12),(80,26),(80,42),(80,56),(50,54),(50,34),(66,44),(58,8),(70,34),(58,60)]
+    r=lab.Run(lab.side(level=75),lab.side(level=75),seed,lab.start([*ours,*theirs],(50.4,54),16)); r._lib(); still=(C.c_double*44)(); replay.lib().pitch_strike(r.w,16,17,50.,34.,False,C.addressof(still)); r.go(2)
+    q=[r.inside(i,.8) for i in range(1,11)]; return [bool(q[i]) and q[i].notes.holder<0 and any(o.kind==0 and o.pace==1 and o.x>48 and abs(o.y-34)<5 for o in q[i].notes.options[:q[i].notes.n]) for i in range(10)]
+class ArrivesWithTheBall(unittest.TestCase):
+    def test_the_nearest_man_weighs_going_to_the_receiver_before_he_has_it(self):
+        """Universal, so only which way: it used to cross nobody's mind until the ball was there (docs/TESTING_STANDARD.md, X1 to X9). Whether he goes is for him to weigh."""
+        minds=lab.many([(_closing_down,seed) for seed in range(48)]); self.assertGreater(sum(any(m[4:7]) for m in minds),12); self.assertLess(sum(sum(m)>1 for m in minds),9); self.assertEqual(sum(sum(m[:4]) for m in minds),0)
+
 class LooksAfterTheirMen(unittest.TestCase):
     def test_one_goes_to_a_free_attacker_and_the_others_leave_him(self):
         """Universal, so only wide limits (set after seeing 3.1 and 5.6 m, from 5.8 and 12.0; 5.0 when their men don't count). An attacker stands free behind the back line, away from the ball. Nobody is told to mark him.
