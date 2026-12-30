@@ -2106,6 +2106,29 @@ Inspected top-down start/end and 1 s trajectory points in the middle-ranked deep
 
 **Preservation and cost:** source of the brain, practice body, test thresholds and detailed engine untouched. #129's paired cumulative cost 99.6% of `4859ec6` (BB8) and [exact-base sandbox run](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52754874421) (61/61 practice tests; WASM built, browser smoke 200 frames/899 thoughts, deployed) remain applicable; no reason to rerun the 40-minute cost test or the full physical match. A duplicate local full-suite rerun was stopped after the same original CI was verified; targeted five tests passed. No benchmark from reserves opened. Keep the role, combinations and future-movement work in their existing steps; no new limits or general place-price change.
 
+### Reading movement around the ball (practice pitch, Step 6 opening, 7.4)
+
+**Expectations before running.** First compare the position a player pictures .9 and 1.6 s ahead with tracking, given continued possession by the same carrier. Use both teammates and opponents and separate who is on the ball. Start with direct sight to distinguish a forecast problem from missing information. Compare the existing forecast with standing still, constant observed velocity and the existing slowing-run model alone. The football adjustments should help most for the defending side. A recent change in speed or direction is a candidate cue only if its advantage over the current forecast survives by-match comparisons in both roles. This is a diagnostic with no new pass mark. Keep protected matches closed. If the forecast does change later, the existing choice, pressure, running and cumulative 110% cost checks still apply.
+
+**Method.** Run `python -m practice.replay GERMAN_FOLDER movement` on the Bassek tracking set already used for #132. Take up to 12 evenly spaced qualifying starts per half, viewpoint and side with possession. Require a live 11v11 scene, ball 35–70 m out, and the same inferred outfield carrier from .4 s before the start through 1.8 s after it. Start the same level-75 observer with a clear view, using the second-order backward velocity estimate from the last three tracking frames. Only those past frames initialize the replay. Future frames are used to select sustained possessions and score the forecasts. Compare non-keepers other than the observer and carrier, within 20 m of the ball. The same player can appear in both viewpoints and successive samples. There are 562 usable starts of 564 selected. One of the seven matches contributes no qualifying sample here.
+
+| Whose movement | Ahead | Existing brain, m error | Existing slowdown alone | Keep observed velocity | Stay still | Recent acceleration probe |
+|---|---:|---:|---:|---:|---:|---:|
+| Observer's attacking teammate | .9 s | .681 | .669 | .614 | 2.737 | .612 |
+| Observer's attacking teammate | 1.6 s | 1.700 | 1.693 | 1.579 | 4.767 | 1.637 |
+| Observer's defending opponent | .9 s | .826 | .855 | .798 | 3.214 | .789 |
+| Observer's defending opponent | 1.6 s | 1.936 | 2.147 | 2.053 | 5.536 | 2.086 |
+| Observer's defending teammate | .9 s | .816 | .844 | .790 | 3.170 | .778 |
+| Observer's defending teammate | 1.6 s | 1.920 | 2.120 | 2.028 | 5.468 | 2.059 |
+| Observer's attacking opponent | .9 s | .686 | .673 | .618 | 2.797 | .615 |
+| Observer's attacking opponent | 1.6 s | 1.717 | 1.708 | 1.593 | 4.864 | 1.650 |
+
+At 1.6 s, the brain beats straight-line movement for defenders in five of six samples by match and ties to three decimal places in the sixth. Straight-line movement beats the brain for supporting attackers by .03–.26 m in all six. The recent-acceleration probe adds a short displacement to the slowed run using velocity from .4 s earlier. It modestly helps at .9 s but does not improve the 1.6 s forecasts in both roles. Do not give all players a stronger acceleration forecast, or remove the existing defensive adjustments. A smaller position error in continued possessions does not yet establish that a different guess improves a pass, a run or a marking handover.
+
+**Research and follow-through.** The existing German data supply player paths without identifying what anyone intended. The existing R11–R13 tests cover expected pressure, the worth of the imagined scene and how defenders drop. Gredin et al. found in a video task with skilled players that knowledge of an opponent's tendencies helped most when the movement cue was unclear. The experiment involved reading an attacker with the ball. It supports comparing the strength of different cues and provides no numerical rule for reading off-ball movement. [Bassek et al.](https://doi.org/10.1038/s41597-025-04505-y) · [Gredin et al., abstract](https://doi.org/10.1080/02640414.2020.1845494)
+
+The replay ran on all seven German files. Seven existing checks for pressure, closing a receiver and offside judgments passed. The command rejects the broadcast-learning folder. This checkpoint adds a practice replay measurement. The decision code and detailed engine are unchanged and the earlier 99.6% cumulative cost still applies. Next, test whether a run or change of direction already visible **before** a pass or a loss changes which player is expected to reach the next useful space. Measure both false predictions and successful early reads. Then use the #130 width, #131 deep transition and #132 runner/step-up cases to judge any newly validated cue. Those outcomes and the late-runner handover remain open. No protected datasets were used.
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.
