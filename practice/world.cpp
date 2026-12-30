@@ -359,6 +359,25 @@ void pitch_track(void* p, const float* t, int rows, const double* v, const float
 void pitch_moving(void* p, const double* v) { ((World*)p)->already_moving(v); }
 // Set body orientation for a replay at its starting state, leaving gaze and velocity alone.
 void pitch_face(void* p, int who, double angle) { ((World*)p)->men[who].facing = angle; }
+// Audit the last recorded passing cue without changing either mind or body.
+int pitch_pass_cue(const void* p, int carrier, double* out) {
+    const World& w = *(const World*)p;
+    if (w.holder != carrier) return -1;
+    if (w.now_tick == 0) return 0;
+    const Past& past = w.past[((w.now_tick-1)/PAST_EVERY)%PASTS];
+    if (past.shapes_at <= 0) return 0;
+    const double dir = std::atan2(past.aim_y-past.ball.y, past.aim_x-past.ball.x);
+    out[0] = past.t; out[1] = past.shapes_at;
+    out[2] = std::abs(std::remainder(dir-past.men[carrier].facing, 2*M_PI));
+    return 1;
+}
+double pitch_pass_read(const void* p, int who, double* out) {
+    const World& w = *(const World*)p;
+    const mind::Picture& picture = w.minds[who].sees;
+    out[0] = std::hypot(picture.ball_vx, picture.ball_vy);
+    out[1] = std::hypot(w.ball.vx, w.ball.vy);
+    return w.read[who];
+}
 void pitch_strike(void* p, int who, int to, double x, double y, bool air, const double* v) {
     World& w = *(World*)p; w.already_moving(v); Man& h = w.men[who]; h.facing = std::atan2(y-h.y, x-h.x); Mind& m = w.minds[who];
     double wrong = std::min(0., h.vx*std::cos(h.facing)+h.vy*std::sin(h.facing)); h.vx -= wrong*std::cos(h.facing); h.vy -= wrong*std::sin(h.facing);      // he did strike it, so by then he had stopped going the other way
