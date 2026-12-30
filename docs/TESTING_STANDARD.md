@@ -1899,6 +1899,52 @@ The first count (two mends, seeds 7100001 to 7100320) said the same: safe passes
 - **The keeper's passes from his hands** are lost most (.21) and don't gain when everything is seen right. Not explained; 68 passes only.
 - **Running backwards** takes .2 to .5 s longer than he believes. That is the legs of the pitch, and waits for the body.
 
+### Attacks through midfield (practice pitch, step 5: 2.3, 2.4; 3.1, 8.4)
+
+Asked for on 30 December 2026: why do our sides let attacks run through midfield? From the same 942 real moments with the ball 40 to 65 m up, ours get it under control in the other box within 25 s .39 of the time, real sides .09.
+
+**Two wrong beliefs were found, one on each side of the ball:**
+
+1. **A man in front hardly mattered to him far from goal.** Near goal he knew that somebody in front of the man with the ball gives everybody else time to get back. Out there he left it out. In real matches (6,401 moments over 35 m from goal), with 5 or 6 men back in good time, the box is reached within 30 s .18 of the time with nobody in front, .06 with somebody there. Counting the time gained there too tells it better on matches it wasn't fitted to, both ways round (.2929 to .2903; .3230 to .3210; smaller is better), with the numbers he already had. Only the usual count of men goes from 7 to 9, so that an ordinary moment is worth the same as before.
+2. **He thought he gets away much faster than he does.** In the first .9 s from standing his legs take him 2.3 m; he reckoned with 3.5 to 4.4. Running towards the ball at 2 m/s and wanting to go back, .4 m; he reckoned with 3.5. So there always seemed to be time left to drop back. The mend tried adds up what his own legs do. No new number. (Tried and left out, see the results.)
+
+**Checks, fixed before counting.** Before is `c03eb66`. Whole matches: seeds 7700001 to 7700320, both versions, two minutes each. Real moments: seeds from 5000.
+
+| | Kind | What | Expected | Limit |
+|---|---|---|---|---|
+| AA1 | software | How much further he thinks he gets in .9 s than he does, m, mean. Before 1.02 | 0 | under .5 |
+| AA2 | software | 45 m up: worth of having it with a man in front, as a share of the same with him behind. Before .64 | real chance of the box .063 to .18 | under .55 |
+| AA3 | benchmark | From the 942 real moments, 6 s on while still theirs: the ball, m up; men goal side | 56; 7.5 | 65 or less; 5 or more (before 71; 4.3) |
+| AA4 | benchmark | From there: under control in the box within 25 s | .09 | fewer than before beyond chance |
+| AA5 | benchmark | The same: still theirs after 6 s | .73 | no fewer than before beyond chance |
+| AA6 | benchmark | Not timid: J2, the ball up 7 s after winning it deep | 17.5 | 12 to 23, as J2 |
+| AA7 | benchmark | Picks the real passer's mate first (J8) | | as often as before within chance |
+| AA8 | software | Whole matches: goals; shots; offsides; won back; safe passes that come off; km | before | told, except: offsides 5 a side in 90 minutes or fewer, safe passes no fewer beyond chance, km no more than 3% over. Fewer goals and shots are expected: real 1 to 1.5 goals |
+| AA9 | software | All practice tests; the cost | | pass; 110% of `4859ec6` or less |
+
+**Results (30 December 2026).** Both mends together were counted first (seeds 7700001 to 7700320), then the first one alone on the same seeds. **Only the first is kept.** The second is true, but how much running costs a man was fitted while he had the wrong belief: with it he runs 1.5 km more than with the first alone, and it stops no more attacks. It needs that fitted again, so it is a step of its own.
+
+| | Real | Before | First mend (kept) | Both | |
+|---|---|---|---|---|---|
+| AA1 | 0 | 1.02 | not mended | .24 | belongs to the second |
+| AA2 | | .64 | .50 | .50 | passes |
+| AA3 ball, m up; goal side | 56.0; 7.5 | 70.0; 4.4 | 58.7; 6.2 | 59.8; 6.1 | passes |
+| AA4 | .09 | .39 | .33 ±.02 | .29 | passes, still far from real |
+| AA5 | .73 | .61 | .65 | .62 | passes |
+| AA6 | 17.5 | 18.0 | **9.8** | 8.0 | **fails** (limit 12) |
+| AA7 first; first three | | .377; .737 | .369; .734 | | passes |
+| AA8 goals; shots, a side in 2 minutes | | .40; 2.42 | .42 ±.05; 2.13 ±.10 | .34; 1.98 | told |
+| AA8 offsides; safe passes; km | 1.7 a side in 90; .977; 13.4 | .10; .925; 17.1 | .09; .933; 15.7 | .10; .925; 17.2 | passes |
+| AA8 all passes that come off; those an opponent can be first to | .95; .044 | .860; .086 | .885; .064 | .872; .072 | told |
+| AA8 ball a mate could have had, not taken | | .116 | .137 ±.007 | .140 | told, a little worse |
+| AA9 tests; cost | | | 60 pass, one after its setting changed (below); 103.1% | | passes |
+
+- **AA6 is a real miss, and the limit stays.** It starts from 286 real moments. In 64 of our own matches (seeds 7800101 to 7800164) it shows far less: while still theirs 7 s after winning it 10 to 45 m up, the ball is 14.2 ±1.4 m further (before 19.6 ±1.5, real 17.0 ±1.5), and the keeper has had it in .11 (.09; real .14).
+- **It is not because the belief is wrong there.** With the men back in good time held the same, somebody in front lowers the real chance of reaching the box by about two thirds in the first 8 s after winning it (log -1.07 ±.36) and by nearly half later on (-.61 ±.27; 8,127 moments, 584 half-minutes drawn again). Letting him count it only for running with the ball, not for passes, gave 11.5 m: left out.
+- **How sure:** counted in whole half-minutes, not single moments, the new sum tells it better by .0016 ±.0012 overall and .0041 ±.0023 just after winning it, and no better in settled play. So that a man in front matters is sure; that this exact size is best is not.
+- **The gain comes from the side with the ball.** With the belief on one side only, all of it shows when the attackers have it. Our defenders hold nobody up any better, so AA4 stays far off.
+- **One practice test changed its setting, and its limit got stricter** (`test_somebody_about_to_take_it_off_him_is_on_his_mind`): it is about a man on the ball, but from 2.2 m behind him the opponent had already taken it before he looked, before this change as well, and it passed by luck (1.88 to 1.72). There he now starts 3.4 m off, and the test checks first that the man still has the ball. **Does it still do its job?** (Asked by the user, 30 December.) Moved like that alone it did not: the brain was broken in four ways and it passed all four, where the old one had caught three, thanks to the spot where the ball was already lost. So it now asks how much more he counts from close by, 1.35: as built 1.53, 1.57 and 2.54 in its three directions. With whoever could take the ball off him left out 1.15, with that turned round .60, with nearness left out .70, with both left out .31. It now catches all four; the old one missed the first.
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.
