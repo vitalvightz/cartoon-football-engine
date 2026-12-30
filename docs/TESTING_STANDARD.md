@@ -1794,6 +1794,51 @@ Goals and tackles show no order. Looking round half as often again or nearly twi
 
 `KICK` in `practice/mind/sight.cpp` is 14; 11 fits the real balls. Tried on a copy: .30 to .31 looks a second, within chance. Too small to be the cause and nothing to gain that can be counted, so it was left and is written down here.
 
+### Risky passes (practice pitch, 8.1, 6)
+
+Looked into on 30 December 2026, at the user's request: do our men misjudge opponents' reach, make too little of what they don't know, overvalue the reward, or lack better passes? Code `9f004c3`. No brain change was made, so there are no limits to pass; everything here is told. "Risky" means that by the brain's own running sums an opponent can be on the way of a ground pass before the first mate. "Worth" is in thousandths of a goal, by the brain's own sums. Counted with scripts for this once, on own matches of 2 minutes and the seven real ones.
+
+**Where the risky ones come from** (counted in the same way from the ball as struck; 180 matches each, seeds 7003001 to 7003080 and 7004001 to 7004100):
+
+| Ground passes | Real | Ours | Ours, everybody seen perfectly |
+|---|---|---|---|
+| Counted | 1,787 | 2,452 | 3,421 |
+| Risky | .044 ±.005 | .081 ±.006 | **.048** ±.004 |
+| Risky ones that come off | .59 ±.06 | .38 ±.03 | .42 ±.04 |
+| The others that come off | .966 | .892 | .949 |
+| All that come off | .950 | .851 | .923 |
+
+- So nearly all of the extra risk goes when nobody is seen wrong. In the last column all 22 see perfectly; asked in the very moments of our own matches, with only the passer seeing all, he picks a risky one .047 to .049 of the time. The choosing itself, with the same reach, reward and mates, takes about as many risks as real men. In real passers' places, seeing all, the brain picks a risky ball .067 ±.008 of the time: a little more than they did.
+- The extra risky balls make up about a third of what our passes lose beyond real ones (.032 of .099). **Two thirds are lost on passes that looked safe.**
+
+**Reach.** Of the likeliest opponents with so much time to spare, this share really cut the ball out:
+
+| To spare | 0 to .2 s | .2 to .5 | .5 to 1 | over 1 s |
+|---|---|---|---|---|
+| Real | .17 | .28 | .33 | .31 |
+| Ours (34, 23, 18, 10) | .44 | .39 | .44 | .30 |
+
+The brain's highest is .30, which fits real matches. On our pitch opponents cut out more, as found on 29 December. Teaching him that would go against the real evidence.
+
+**What he doesn't know.** 1,563 choices, kick-offs left out (seeds 7002001 to 7002090). Half of the opponents are within 1.30 m of where he thinks (he expects 1.27), of the mates 1.27 (1.33). Opponents he hasn't seen well for a while are further out than he expects (2.66 m, 2.15), and far misses come more often than he allows for.
+
+- All the passes he weighs are worth a little **less** to him than they are (by .45). The one he picks is worth 1.3 **more** to him than it is (±.1): the pass that his mistakes flatter most is the one that looks best.
+- Being less sure of the opponents near the spot doesn't go with that. For a pass that looks good to him, doubt about them doesn't make it truly worth less than he thinks. So counting his doubt more would not pick out the bad ones.
+
+**Better passes.** Mates he can reach safely: 3.9 (real 3.1); of them forward 2.2 (1.6). No safe one forward: .22 of the time (.29). When he plays a risky one: 2.6 safe ones, 1.2 forward, none forward .47.
+
+**What kind of choice it was.** 3,189 ground passes, 291 of them (9.1 in 100) risky at the moment he decided. "Clearly better" is by more than 2 thousandths, seen perfectly:
+
+| In 100 ground passes | Ours | Everybody seen perfectly (927) |
+|---|---|---|
+| He knew, and it was still the best or nearly: a calculated risk | 1.7 | 5.3 |
+| He knew, but something clearly better was on | 3.3 | 1.9 |
+| He didn't know an opponent could get there | 4.0 | .4 |
+
+Only .05 to .10 of the risky ones were not his own favourite as he saw it. Of the passes that were risky as he struck them, about a third were not when he decided: men had moved on.
+
+**Not settled:** why our opponents get so much from a ball they can reach; why safe-looking passes are lost (of those lost with over .6 s to spare .46 go out of play, with .3 to .6 s .25); whether real passers see better or have mates who move in time.
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.

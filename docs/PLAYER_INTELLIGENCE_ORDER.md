@@ -781,6 +781,19 @@ Approved by the user on 30 December 2026: do our players undervalue information,
 - **What would help is a better look, not more looks.** With everybody seen perfectly he plays it after .7 s, not 1.9, and .77 come off, not .71. How much one look teaches is an estimate (6.1); no evidence yet that it is wrong.
 - **Open:** strikers look round more than most, real forwards least: the user, 30 December, leaves differences between positions until player roles are developed (step 7). Each look lasts .5 s, real .4.
 
+## Risky passes (8.1, 6)
+
+Approved by the user on 30 December 2026: do our players misjudge opponents' reach, make too little of what they don't know, overvalue the reward, or lack better passes? Looked into, **brain unchanged**. Numbers: `TESTING_STANDARD.md`, "Risky passes".
+
+- **The cause is mostly that he sees some men wrong.** An opponent can be first to .081 of our ground passes, .044 of real ones. When our players see everybody perfectly it is .048, with nothing else changed.
+- **Reach:** what he believes fits real matches. On our pitch opponents cut out more of the balls they can reach than real ones do, so there he is too hopeful. The belief was left; the pitch's side of it stays open.
+- **What he doesn't know:** he allows for it about right, a little too little for opponents not seen for a while. But he picks the pass that looks best, and that is often the one his mistakes flatter. Counting his doubt more would not pick out the bad ones.
+- **Reward:** no clear sign that he overvalues it. Seeing everybody he takes about as many risks as real passers; in their own places a little more (.067 ±.008).
+- **Better passes:** he has as many safe mates as real passers, or more. In about half of the risky ones no safe pass forward was on.
+- **Which kind:** of 9.1 risky ones in 100, 1.7 are calculated risks, 3.3 he knew about but something clearly better was on, 4.0 he didn't know about.
+- **Waits for teamwork (step 6):** mates who tell him about a man he can't see, and who show for the ball in time.
+- **Next lead: safe passes.** Two thirds of what our passes lose beyond real ones is lost on balls that looked safe: .892 come off, real .966.
+
 ## Knowing the rules
 
 Asked by the user on 28 December 2026. The referee and the pitch **enforce** a rule. A player **understands** it when it changes what he thinks something is worth. So this is no module and no new piece of the map: each rule goes into the piece whose judgement it changes.
