@@ -77,10 +77,10 @@ What do all eleven do together?
 
 | | Works | What is missing |
 |---|---|---|
-| 2.1 Shape | partly | Not wide enough with the ball: 41 m, real 46 |
+| 2.1 Shape | partly | 30 Dec width audit: 40.9 m vs 47.2 in 11v11, settled 43.9 vs 54.3. Wide men drawn inward by generic-place price, not primarily #112 or sight. Role/anticipation judgment remains open; [evidence](TESTING_STANDARD.md#attacking-width-and-spatial-intelligence-practice-pitch-21-24-83). |
 | 2.2 Moving together | partly | Slides, steady, covers a gap, and men get back. Comes up behind the ball since 29 December, still not enough (back four 24 m behind it, before 28, real 13). 3.5 goal side, real 5.5. Runs back too eagerly |
 | 2.3 Starting an attack | partly | Gets over halfway as often as real sides, just (.25); runs and passes from the back still hardly go forward |
-| 2.4 Moving it up | partly | From deep as far as real sides. In midfield he still goes forward and long too soon (.75 and .34 of his first balls, real .43 and .11). After winning it deep 20 m up in 7 s (real 17.5). Rarely switches sides |
+| 2.4 Moving it up | partly | From deep as far as real sides. In midfield he still goes forward and long too soon (.75 and .34 of his first balls, real .43 and .11). After winning it deep 20 m up in 7 s (real 17.5). Rarely switches sides; 30 Dec selected long ground passes undervalued, no distinct switch-specific cause proved. |
 | 2.5 Breaking them down | partly | Gets into the box as often as real sides, against 3 defenders where they have 4 |
 | 2.6 High, middle, deep | partly | The line moves with the dial, but less than it should |
 | 2.7 Just lost it | partly | Wins it back within 5 s as often as real sides near our goal (.44, real .48) but not in their half (.28, before .19, real .44, keepers left out). Since 29 December men stand closer to it there (within 15 m 1.3, before 1.0, real 2.1); what is left: a ball that is cut out is still under control at once too often (.72, real .29): he can play it first time now (8.2), but nobody heads it (step 7). Caught short deep no more often than real sides since 29 December; after a deep loss with 4 to 6 men behind the ball it is still theirs 3 s later .81 of the time, real .52 |
@@ -136,7 +136,7 @@ What happens next?
 What is my best option?
 - [ ] 8.1 What I could gain against what I could lose (notes). The part step 2 needed is built early: how sure he can be, and what losing it really costs. Step 3: losing it costs what it really costs; pictures count as far as they deserve. Step 4: what being further up is worth, and being robbed
 - [ ] 8.2 With the ball: pass, dribble, shoot, cross, hold or clear (notes). Built in step 3; step 4: he no longer turns back for fear of being robbed. Since 29 December he can also play a ball as it comes (S1 to S9; S3 fails: too little more often under pressure). He sees an opponent's body in the way of a low pass, and of the first 4 m of a high one (V1 to V7; V3 and V4 fail). Known fault: too sure of who gets to a pass at its other end
-- [ ] 8.3 Teammate has it: support, run or stay (notes). Built in step 3; step 4: he knows his marker follows only partly
+- [ ] 8.3 Teammate has it: support, run or stay (notes). Built in step 3; step 4: he knows his marker follows only partly. 30 Dec: clear and diverse lanes valued; wide men still drift inward from their starting places; the role/anticipation cause remains open (steps 6/7).
 - [~] 8.4 Opponent has it: tackle, hold him up, block, mark or cover (notes). Step 4: closes down like real men against real attackers; holding him up still falls short. Later: what a foul or a second yellow costs
 - [ ] 8.5 Nobody has it: chase or leave it (notes). Step 2: he goes for a ball that is his. 29 December: and meets it where he is surest to have it, and keeps his eyes on one he is going to meet (W1 to W8; W3 fails by a hair)
 - [ ] 8.6 When to change his mind, and when to stick (notes). Step 3: his price for stopping and turning; sticking longer made no difference. Later: playing on until the whistle

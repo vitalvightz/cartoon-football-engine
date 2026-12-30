@@ -843,6 +843,18 @@ Asked for by the user on 30 December 2026. **Merged as #129 with the user's yes.
 - **What it doesn't bring:** a runner gets past the man in front about as often (.64, was .68, real .23), and attacks from midfield reach the box as often (.32, real .09). So this belief was a small part of that.
 - **Open:** a mate walks into the short pass at a kick-off (5 of 98; step 7). A few more slow balls run out of play.
 
+## Attacking width and spatial intelligence (step 5: 2.1, 2.4, 8.3)
+
+Asked for by the user on 30 December 2026, at `e6d66c1` (#129). **Investigation only: no brain change.** [Measurements and checks](TESTING_STANDARD.md#attacking-width-and-spatial-intelligence-practice-pitch-21-24-83).
+
+- The shortfall is not uniform. In matched 11v11 moments our sides are 40.9 m wide (real 47.2); after 6 s of possession 43.9 against 54.3. Deep and midfield possession are particularly narrow. Against a compact last-third block the gap is much smaller (few simulated moments).
+- **#112 is not the main cause.** At the same 24 starts its merge changed width by less than 1 m and increased near support. On today's brain, removing only the recovery benefit in a scratch copy leaves settled width unchanged while pass completion worsens. Do not trade off that benefit for width.
+- **Why a player comes inside:** in 72 clips with one of ours among 21 real players, wide players come inside too much, even with the same real ball and opponents. For 24 far-side clips from deep/midfield, perfect sight or removing the recovery benefit does not fix this. Removing the price of leaving his place almost removes the drift; testing its team and personal parts separately shows both contribute, the personal part particularly in midfield. The generic 4-3-3 place is what he knows, not yet the situational job of the far-side full-back/winger. Turning off this price is not a solution: it also protects team shape and recovery.
+- He already understands distinct clear passing lanes, can estimate a marker following him, and weighs the cost of running. In equal-length mirrored scenes an open lane is worth more. The manager's width dial changes the price of leaving his place and the preferred direction; it does not force a run. The remaining gap is not evidence for a universal new width reward or a larger formation.
+- He still has only a short look ahead, expects most teammates to carry on rather than anticipate their combinations, and knows no special job for a wide player. Ground switches are undervalued in the selected replay sample, but ordinary long ground passes are underestimated too; no isolated switch-specific correction or causal link to width is established. Later dependencies: 7.2 (revisit the existing expectation), 7.4 and 3.6 (step 6, predicting teammates, combinations, pulling others out); 4.3/4.7 and 4.9 (step 7, role and style). Recheck the same contextual width/near support/defensive protection when these are built. Do not start them under this task.
+
+The measured mechanism is the price of leaving the generic place in the observed clips. Its correct situational replacement and the contribution of future receiving opportunities remain **provisional**. No existing threshold, formation, price, running, recovery or physics changed. Wait for user approval.
+
 ## Knowing the rules
 
 Asked by the user on 28 December 2026. The referee and the pitch **enforce** a rule. A player **understands** it when it changes what he thinks something is worth. So this is no module and no new piece of the map: each rule goes into the piece whose judgement it changes.
