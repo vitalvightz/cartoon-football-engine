@@ -1750,7 +1750,7 @@ Asked by the user on 29 December 2026: do defenders underestimate the danger, re
 
 **X8, the goals.** Going in fast can get a man beaten, so goals, shots and beaten were counted again on 300 new pairs of matches (4201001 on): goals a match .49 to .44 (-.05 ±.06), shots 2.41 both, beaten 1.41 to 1.33 (±.10), tackles won .86 to 1.05 (+.18 ±.09), offside .13 to .10, running the same. So the rise was chance.
 
-**Why own matches gain less than one man among real ones** isn't known. Whoever stands nearest at the kick is often going the other way, and others are sooner there. Left open, with X6.
+**Why own matches gain less than one man among real ones** isn't known. Whoever stands nearest at the kick is often going the other way, and others are sooner there. Left open. X6 waits for step 6 (user, 30 December 2026); its limit stays.
 
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
