@@ -834,7 +834,7 @@ A man runs at over 3 m/s with an opponent within 2.5 m in front of him. 1.2 s la
 
 ## What he believes about his own legs (7.2, 8.3, 8.4)
 
-Asked for by the user on 30 December 2026. **Built and counted on the branch, waits for the user's yes.** Numbers: `TESTING_STANDARD.md`, "What he believes about his own legs".
+Asked for by the user on 30 December 2026. **Merged as #129 with the user's yes.** Numbers: `TESTING_STANDARD.md`, "What he believes about his own legs".
 
 - **What was wrong:** everybody thought he would be 3.9 m on after .9 s, and got 2.9. Most wrong from standing still and when he had to turn back. So there always seemed to be time left.
 - **The mend:** he adds up what his own legs do: stop first, then gain speed, less and less. His legs are his own attributes, so a quick man and a slow man each judge their own.
