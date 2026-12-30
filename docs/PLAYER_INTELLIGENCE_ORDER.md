@@ -855,6 +855,12 @@ Asked for by the user on 30 December 2026, at `e6d66c1` (#129). **Investigation 
 
 The measured mechanism is the price of leaving the generic place in the observed clips. Its correct situational replacement and the contribution of future receiving opportunities remain **provisional**. No existing threshold, formation, price, running, recovery or physics changed. Wait for user approval.
 
+## Defensive line height (step 5: 2.6)
+
+The manager's dial changes the starting point for the team's shape. A defender can still hold his place or retreat if the danger calls for it. In real attacks replayed on the practice pitch, one replacement retreated too little against runners even among real teammates and with perfect sight. Replacing everyone made the line's movement further from the real one. How far each defender should move depends partly on what he expects the other backs and the runners to do.
+
+The [checks and replay evidence](TESTING_STANDARD.md#defensive-line-height-practice-pitch-step-5-26) support handing that timing problem to Step 6 (3.3, 3.6, 7.4). Keep 2.6 partial. Revisit the high, middle and deep comparisons after work on shared reads and run timing. Whole-match differences between the blocks still need evidence. The pitch's simple tackle and aerial play also limit what match outcomes can establish.
+
 ## Knowing the rules
 
 Asked by the user on 28 December 2026. The referee and the pitch **enforce** a rule. A player **understands** it when it changes what he thinks something is worth. So this is no module and no new piece of the map: each rule goes into the piece whose judgement it changes.

@@ -12,7 +12,7 @@
 | 2.3 Starting an attack | yes | **partly:** three of four checks in or within the noise of the real range; gets over halfway too seldom (.13, real .24 to .45) | no |
 | 2.4 Moving it up | yes | **partly:** from deep the ball gets up as far as with real sides; in midfield he goes forward too soon and loses it too often, and rarely switches sides (29 December, step 5's third task) | no |
 | 2.5 Breaking them down | **open** | **partly:** into the box as often as real sides, but against 2 defenders where they have 4; a deep block is no harder to beat; making room for others shows no benefit | no |
-| 2.6 High, middle, deep | yes | **partly:** the line moves with the dial (31, 35, 39 m); the chances don't change | no |
+| 2.6 High, middle, deep | yes | **partly:** the dial moves the line, with weaker effects on play. See the [2.6 evidence](TESTING_STANDARD.md#defensive-line-height-practice-pitch-step-5-26) | no |
 | 2.7 Just lost it | yes | **partly:** wins it back in 5 s as often as real sides; where everyone runs is wrong. Better players (85 against 65) win it back in 10.2 s against 12.1, not a sure difference. Styles not compared | no |
 | 2.8 Just won it | yes | **partly:** three of five checks in or within the noise; wins it with few men behind it too often, and breaks too seldom when it has many | no |
 
@@ -165,11 +165,9 @@ So no setting of that one weight gives both a press and a shape.
 
 ## 2.6 High, middle or deep
 
-- The **height** dial is one more thing to stay near: an agreed line on the pitch, with a price for leaving it like any other place.
-- In the test it moved the back line from 24 to 49 m with the ball at 75, by itself. The line is what they want, and the danger can pull them off it.
-- High leaves space behind. Deep gives the ball away in front. Neither is told about the other.
-- **A fault the test found:** with a very high line and the ball already behind them, they stayed upfield. Each only considered places within 3 m, and none
-  helped. So **a player must also consider far places**, such as running all the way back. Test it early.
+- The **height** dial shifts the preferred shape without the ball, including the midfield. It does not set a player's destination or change the spacing between the preferred places. Each player weighs his place against the attack he sees.
+- A higher line leaves more grass behind it. Staying deep leaves more room upfield. Whether either choice helps depends on pressure on the passer, where a runner can go and when teammates move.
+- The early version could not find a useful retreat when the ball was already behind a high line. The current brain considers longer moves and retreats in the controlled version of that situation. See the [2.6 evidence](TESTING_STANDARD.md#defensive-line-height-practice-pitch-step-5-26) for the remaining judgment and coordination limits.
 
 ## 2.7 Just lost it
 
