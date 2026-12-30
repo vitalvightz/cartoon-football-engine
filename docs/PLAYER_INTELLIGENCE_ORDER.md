@@ -792,7 +792,7 @@ Approved by the user on 30 December 2026: do our players misjudge opponents' rea
 - **Better passes:** he has as many safe mates as real passers, or more. In about half of the risky ones no safe pass forward was on.
 - **Which kind:** of 9.1 risky ones in 100, 1.7 are calculated risks, 3.3 he knew about but something clearly better was on, 4.0 he didn't know about.
 - **Waits for teamwork (step 6):** mates who tell him about a man he can't see, and who show for the ball in time.
-- **Next lead: safe passes.** Two thirds of what our passes lose beyond real ones is lost on balls that looked safe: .892 come off, real .966.
+- **Next lead: safe passes.** Two thirds of what our passes lose beyond real ones is lost on balls that looked safe: .892 come off, real .966 (the open target W3, counted another way). With everybody seen perfectly .949.
 
 ## Knowing the rules
 
