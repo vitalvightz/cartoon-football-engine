@@ -21,23 +21,21 @@ static Limits fresh(const Attributes& a) {
     for (int i = 0; i < 40; i++) { double k = (lo+hi)/2; (k/-std::log(1-k) > ratio ? lo : hi) = k; }
     return {top, a0, 5.6+4.2*nimble, (180+320*a.agility)*M_PI/180, top*(.55+.10*a.agility), top*(.55+.12*a.agility), 3.2+4.7*nimble, 1.90-.50*a.balance, lo};
 }
-constexpr double REACTS = .23;      // s to see something he had no sign of: the same for everybody. Elite and sub-elite players don't differ in it, only in higher thinking (Huijgen 2015, 10.1371/journal.pone.0144580). Anticipation is seeing it coming: how a ball slows, how a kicker shapes
+constexpr double REACTS = .23;      // s to see something he had no sign of: the same for everybody. Elite and sub-elite players don't differ in it, only in higher thinking (Huijgen 2015, 10.1371/journal.pone.0144580). Anticipation helps judge how a moving ball slows
 static double left(const Man& m, const Attributes& a, double power) {      // fatigue, as match/players.py
     double used = .8*std::clamp((100-m.fitness)/65, 0., 1.)+.2*std::min(1., m.sprinted/36); return 1-(.42-.32*a.stamina)*(1-std::pow(1-used, power));
 }
 
 void World::tell(int what, int w, int to, int kind, double tx, double ty) { events.push_back({float(now), int8_t(what), int8_t(w), int8_t(to), int8_t(kind), float(ball.x), float(ball.y), float(tx), float(ty)}); }
 
-void World::remember() { Past& p = past[now_tick/PAST_EVERY%PASTS]; p.t = now; std::memcpy(p.men, men, sizeof men); std::memcpy(p.playing, playing, sizeof playing); p.ball = ball; p.in_hands = in_hands; p.taker = taker; p.hits = hits; p.shapes_at = 0;
-    int has = taker != NOBODY ? taker : holder; if (has != NOBODY && minds[has].doing.kind == Kind::pass && minds[has].had_it) { const Option& o = minds[has].doing; p.shapes_at = minds[has].chosen_at; p.aim_x = has < SIDE ? o.x : LONG-o.x; p.aim_y = has < SIDE ? o.y : WIDE-o.y; }
-}
+void World::remember() { Past& p = past[now_tick/PAST_EVERY%PASTS]; p.t = now; std::memcpy(p.men, men, sizeof men); std::memcpy(p.playing, playing, sizeof playing); p.ball = ball; p.in_hands = in_hands; p.taker = taker; p.hits = hits; }
 
 void World::begin(const Side* s, const Start& start, Switches w, uint64_t seed) {
     sides[0] = s[0]; sides[1] = s[1]; changed = 0; on = w; luck.s = seed*7919+13; now_tick = 0; now = 0; hits = tried = 0; shot = false;
     holder = in_hands = taker = last_touch = kicker = meant_for = NOBODY; kicked_at = -9; held_since = 0; ready_at = 0;
     for (int i = 0; i < ALL; i++) {
         const Attributes& a = who(i); Man& m = men[i]; m = {}; m.x = start.x[i]; m.y = start.y[i]; m.facing = i < SIDE ? 0 : M_PI; m.fitness = 100-65*start.tired[i]; m.touched_at = m.tackled_at = -9;
-        m.fresh = m.now = fresh(a); m.reaction = REACTS; playing[i] = true; off[i] = false; heard_hits[i] = 0; read[i] = 0;
+        m.fresh = m.now = fresh(a); m.reaction = REACTS; playing[i] = true; off[i] = false; heard_hits[i] = 0;
         mind::begin(minds[i], uint32_t(seed*1000003+i*7919+1)); minds[i].think_at = .02f*i; for (bool& p : minds[i].sees.playing) p = true;
     }
     ball = {start.ball_x, start.ball_y, .11, 0, 0, 0, true};
@@ -357,6 +355,22 @@ void pitch_read(const void* p, const int* from, Frame* f, Thought* t, Event* e) 
 // For replay.py: a real attack to play back, and a real pass struck at once.
 void pitch_track(void* p, const float* t, int rows, const double* v, const float* mates, int only) { World& w = *(World*)p; w.track = t; w.rows = rows; w.mates = mates; w.only = only; w.follow(); w.already_moving(v); }
 void pitch_moving(void* p, const double* v) { ((World*)p)->already_moving(v); }
+// Set body orientation for a replay at its starting state, leaving gaze and velocity alone.
+void pitch_face(void* p, int who, double angle) { ((World*)p)->men[who].facing = angle; }
+// Controlled replays can seed a private plan without moving its author.
+void pitch_private_pass(void* p, int carrier, double x, double y) {
+    World& w = *(World*)p;
+    mind::Mind& m = w.minds[carrier];
+    m.doing = {mind::Kind::pass, mind::NOBODY, float(x), float(y), 0, 0, 0, 0, 0};
+    m.chosen_at = w.now;
+    m.had_it = true;
+}
+void pitch_ball_picture(const void* p, int who, float* out) {
+    const World& w = *(const World*)p;
+    const mind::Picture& picture = w.minds[who].sees;
+    out[0] = picture.ball_vx;
+    out[1] = picture.ball_vy;
+}
 void pitch_strike(void* p, int who, int to, double x, double y, bool air, const double* v) {
     World& w = *(World*)p; w.already_moving(v); Man& h = w.men[who]; h.facing = std::atan2(y-h.y, x-h.x); Mind& m = w.minds[who];
     double wrong = std::min(0., h.vx*std::cos(h.facing)+h.vy*std::sin(h.facing)); h.vx -= wrong*std::cos(h.facing); h.vy -= wrong*std::sin(h.facing);      // he did strike it, so by then he had stopped going the other way

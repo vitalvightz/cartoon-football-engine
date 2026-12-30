@@ -20,6 +20,16 @@ Use the [nine-step order](PLAYER_INTELLIGENCE_ORDER.md). The validated runtime i
 
 For defensive line height, start with the [2.6 evidence](TESTING_STANDARD.md#defensive-line-height-practice-pitch-step-5-26). It compares the manager's height settings on the same seeds, and one practice defender against the full practice defence in the same real clips. Keep the main sequence and the approval gate in the roadmap.
 
+For the Step 6 opening check (7.4), use `python -m practice.replay GERMAN_FOLDER movement`. It starts from information already available to the observer and compares his actual forecast with where teammates and opponents go. The [movement evidence](TESTING_STANDARD.md#reading-movement-around-the-ball-practice-pitch-step-6-opening-74) explains which steady possessions were counted and how to check a cue before a pass or turnover next. Keep the Step 5 replay cases for checking what the new movement reading changes.
+
+For runs before passes and losses, use `python -m practice.replay GERMAN_FOLDER changes`. The [follow-up check](TESTING_STANDARD.md#reading-movement-before-a-pass-or-turnover-practice-pitch-step-6-74) found shorter position errors with recent acceleration but mixed results on who gets nearer the space. Keep the current forecast until a cue improves that judgment too.
+
+For cues about intentions, use `python -m practice.replay GERMAN_FOLDER intent`. The [intent check](TESTING_STANDARD.md#reading-a-possible-run-from-the-situation-practice-pitch-step-6-74) reuses existing pass values and normal perception. It separates seeing an opportunity from knowing whether a player will take it. The controlled cue works for the scene tested. The tracking sample does not justify changing the forecast.
+
+For body orientation, use `python -m practice.movement_orientation`. The [orientation check](TESTING_STANDARD.md#body-orientation-before-a-run-practice-pitch-step-6-74) keeps the same standing pass opportunity and only turns the prospective runner. It separates the runner's physical start from what the passer or defender knows. Use the live replay thoughts where the observation must follow the prescribed external track.
+
+Use `python -m practice.pass_intention` for the [private-plan boundary](TESTING_STANDARD.md#private-pass-plans-and-observable-evidence-practice-pitch-step-6-74). The carrier’s selected aim has been removed from the observer’s picture. The paired fixture tests real ball observations after follow-through, holding possession and a late opposite release. Keep the older preparation audit pinned to its original checkpoint.
+
 ## An older finding: the ball is lost too near home (worked on since in step 5, not the next task)
 
 Defenders getting back is **solved** (tenth version): on the same real attacks ours have 5.1 men goal side, real sides 5.2. In whole matches it is still 4.6 against 5.5, because 63% of those moments come from balls lost 20 to 45 m from their own goal (real 41%).

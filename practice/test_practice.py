@@ -412,6 +412,25 @@ class KeepsSomeMatchesUnseen(unittest.TestCase):
             shut=Path(d)/'reserved'; shut.mkdir(); (Path(d)/'matches.json').write_text('{"opened":[]}'); os.environ.pop('REAL_OPEN',None)
             with self.assertRaises(SystemExit): real.real(shut)
             os.environ['REAL_OPEN']='a test'; self.assertEqual(real.real(shut),[]); self.assertEqual(json.loads((Path(d)/'matches.json').read_text())['opened'],['a test'])
+class ObservesPassEvidence(unittest.TestCase):
+    def test_private_pass_aim_does_not_change_an_observers_read(self):
+        from practice.pass_intention import RELEASE, trial
+
+        for defender in (False, True):
+            for outcome in (1, 0, -1):
+                with self.subTest(defender=defender, outcome=outcome):
+                    toward = trial(86401, False, defender, 1, outcome)
+                    away = trial(86401, False, defender, -1, outcome)
+                    self.assertEqual(toward, away)
+                    forecast, actions, _ = toward
+                    self.assertTrue(all(abs(v) < 3/3.6 for _, v in forecast[:RELEASE]))
+                    self.assertFalse(any(t < RELEASE/120 and kind == 1 for t, kind, *_ in actions))
+                    if outcome:
+                        self.assertTrue(any(v*outcome > 3/3.6 for _, v in forecast[RELEASE:]))
+                    else:
+                        self.assertTrue(all(abs(v) < 3/3.6 for _, v in forecast[RELEASE:]))
+
+
 class SameSeedSameGame(unittest.TestCase):
     def test_repeats(self):
         a,b=(lab.play(lab.side('Omnitrix'),lab.side('Omnitrix','counter'),20,7) for _ in range(2))
