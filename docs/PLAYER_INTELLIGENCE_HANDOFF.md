@@ -30,6 +30,8 @@ For body orientation, use `python -m practice.movement_orientation`. The [orient
 
 Use `python -m practice.pass_intention` for the [private-plan boundary](TESTING_STANDARD.md#private-pass-plans-and-observable-evidence-practice-pitch-step-6-74). The carrier’s selected aim has been removed from the observer’s picture. The paired fixture tests real ball observations after follow-through, holding possession and a late opposite release. Keep the older preparation audit pinned to its original checkpoint.
 
+Use the [professional men's footage pilot](TESTING_STANDARD.md#observable-preparation-before-release-practice-pitch-step-6-74) for preparation, holding and late changes. Compare outcomes in continuous possessions and time the visible preparation, any supported early read and physical movement independently. The college camera check is separate. Use public training footage or footage authorised for the project.
+
 ## An older finding: the ball is lost too near home (worked on since in step 5, not the next task)
 
 Defenders getting back is **solved** (tenth version): on the same real attacks ours have 5.1 men goal side, real sides 5.2. In whole matches it is still 4.6 against 5.5, because 63% of those moments come from balls lost 20 to 45 m from their own goal (real 41%).
