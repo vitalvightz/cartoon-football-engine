@@ -1968,6 +1968,23 @@ Looked into on 30 December 2026 with the brain of #127. **A search for causes, n
 - The runner expects to keep it .94 of the time as he goes on, and on our pitch he does (.96 over 1.2 s). His belief is right for this pitch; real men keep it .83.
 - Real tackles are the 26 won and 13 missed in 90 minutes used before; meetings are counted from positions, so "lost" there also holds bad touches.
 
+### What he believes about his own legs (practice pitch, 7.2, 8.3, 8.4)
+
+Asked for by the user on 30 December 2026. **The wrong belief:** when he pictures where a run takes him in .9 and 1.6 s, he gets away far too fast (on average over play 3.9 m in .9 s, does 2.9). **The mend:** he adds up what his own legs do: first stop going the other way, then gain speed, the less the faster he goes. No new number. **The price of running** was set with the old belief, so it is set again in the same way as C7: one of ours among 21 real men and the real ball should run about as fast as the man he stands in for. In defence .00047 matches (1,203 runs of 8 s: real 10.9 km/h; .0003 gives 12.8, .0004 11.8, .0005 10.6), in attack a little less (4,411 moments: at .00047 9.1, real 9.5). Set to .00045, was .0003.
+
+**Checks, fixed before counting.** Before is `ae235e4`. Whole matches: seeds 7900001 to 7900320, both versions. Real moments: seeds from 6000.
+
+| | Kind | What | Limit |
+|---|---|---|---|
+| BB1 | software | How much further he thinks he gets in .9 s than he does, m, mean | under .5 (before 1.02) |
+| BB2 | benchmark | One of ours among 21 real men, km/h, in defence; in attack | each within 5% of real |
+| BB3 | benchmark | A runner and the man in front (above): past him after 1.2 s, 128 matches from 7950001 | no more often than before beyond chance; real .23 |
+| BB4 | benchmark | The 942 real midfield moments: in the box within 25 s | no more than before beyond chance; real .09 |
+| BB5 | benchmark | J2: the ball up 7 s after winning it deep, m | no less than before beyond chance (AA6 stays open: 12 to 23) |
+| BB6 | benchmark | Real attackers and ball: the nearest man's distance (`practice.replay FOLDER closing`) | no more than .3 m further than before |
+| BB7 | software | Whole matches: km; offsides; safe passes that come off; the rest told | no more km than before; 5 a side in 90 minutes or fewer; no fewer beyond chance |
+| BB8 | software | All practice tests; cost | pass; 110% of `4859ec6` or less |
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.

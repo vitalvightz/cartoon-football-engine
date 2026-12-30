@@ -48,7 +48,7 @@ struct Weights {
     float here = .5f, now = .25f, ground = .1f;         // having the ball where it is, what he could do with it now, and the space his side could use next: shares, so that the sum is what such moments led to in real matches
     // What being out of his place costs, as a share of what an ordinary attack is worth, and a metre of running. Both beside how much he thinks a run gains, which is about twice what where 12,269 real defenders went
     // says (step 4). So the place costs double what a missing man did in real matches, and running is set so that one of ours, put among 21 real men and the real ball, runs about as fast as the man he stands in for, in defence and attack.
-    float leaving = 4, running = .0003f;
+    float leaving = 4, running = .00045f;
     float own = .5f;                                     // how much his own place counts beside all of them together: a share
     float men = .7f;                                     // without the ball, how much a man of theirs 30 m from our goal counts to be looked after, beside one of our places. More nearer to it, less further off (Places)
     float sure = .6f;                                   // how much doubt it takes to change his mind, beside how much there is between his choices
