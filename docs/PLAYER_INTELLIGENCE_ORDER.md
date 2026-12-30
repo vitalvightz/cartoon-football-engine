@@ -798,7 +798,7 @@ Approved by the user on 30 December 2026: do our players misjudge opponents' rea
 
 Approved by the user on 30 December 2026: why do passes that look safe fail more often than in real football? Keep errors of seeing, anticipating, striking, receiving and the pitch apart; don't improve his sight; document what waits for unfinished parts. Numbers: `TESTING_STANDARD.md`, "Safe passes".
 
-- **How it was sorted:** 1,452 safe passes, each replayed from the kick with one thing changed.
+- **How it was sorted:** 1,452 safe passes, each replayed from the kick with one thing changed, and once with everything seen right and the mends together.
 - **Striking and the first touch:** nothing is lost there.
 - **Seeing:** the biggest part. If the receiver's side saw the ball exactly, .028 more would come off. People do misjudge a ball, so it stays.
 - **Anticipating:** two faults that no human has, both in how he goes for a loose ball. His aim jumped between spots, so he set off slowly; and he kept backing off with a slow ball, because every spot further on looked a little surer. Mended, no new number.

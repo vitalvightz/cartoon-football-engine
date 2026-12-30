@@ -1867,19 +1867,19 @@ Three faults were found that are no human mistakes:
 
 | | Real | Before | Now | |
 |---|---|---|---|---|
-| Y1 speed .6 s after he sets off, m/s (seeds 11 to 18) | | 2.41 | 2.85 | passes |
+| Y1 speed .6 s after he sets off, m/s (seeds 11 to 18; again on 7500001 to 7500008) | | 2.41; 2.46 | 2.85; 2.85 | passes |
 | Y2 safe ground passes come off | .977 | .916 (3,813) | .918 (3,837) | passes: no fewer. **But no more either**: +.002 ±.014. With over .3 s to spare .931 to .940, ±.012 |
 | Y3 risky share; all come off | .044; .950 | .074; .857 | .076; .862 | told |
 | Y4 s until he has a slow ball | | 1.78 | 1.15 | passes |
 | Y5 a mate gets near and nobody takes it for .8 s | .047 | .133 | .123 | fewer, but within chance (±.016): **not proven** |
 | Z1 how far out he has ball and men after a goal, worst, m | | 60 | under 3 | passes |
 | Z2 first kick after a goal reaches a mate | | .928 (129 of 139) | 1.000 (135 of 135) | passes; over 4 s before anybody had it 53 times, now 2. The limit of .9 was too easy: the old version meets it as well |
-| Z3 a match of 2 minutes: goals; shots; offsides; km for a player over 90 minutes | | .46; 2.6; .13; 17.0 | .44; 2.5; .11; 17.0 | passes. The ball changes sides .49 ±.32 times more often: probably because more is played: the ball no longer lies still after goals |
+| Z3 a match of 2 minutes: goals; shots; offsides; km for a player over 90 minutes | | .46; 2.6; .13; 17.0 | .44; 2.5; .11; 17.0 | passes. Won back, counted as the ball changing sides: 7.65 before, 8.14 now, .49 ±.32 more often, not worse: probably because more is played: the ball no longer lies still after goals |
 | Z4 practice tests; cost | | 56 pass; 106.4% | all 59 pass; 102.6% | passes |
 
 The first count (two mends, seeds 7100001 to 7100320) said the same: safe passes .917 to .920 ±.012, running +1.3%.
 
-**Where safe passes are lost.** 1,452 safe passes from 120 matches (7006001 to 7006120), each replayed from the kick with one thing changed. ± is one standard error, about .006.
+**Where safe passes are lost.** 1,452 safe passes from 120 matches (7006001 to 7006120), each replayed from the kick with one thing changed; only the second line on perception changes two at once. ± is one standard error, about .006.
 
 | Kind of error | What was changed | Come off | |
 |---|---|---|---|
