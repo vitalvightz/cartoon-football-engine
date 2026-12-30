@@ -241,9 +241,11 @@ Real players manage .78 with human eyes, so ours still miss something real ones 
 
 **Looking round now** (`python3 -m practice.experiments seeing`), counted the way Jordet did. The seventh version's own table, further down, counted it another way, so its figures differ from the ones here.
 
+**Corrected on 30 December 2026:** "the way Jordet did" was wrong. These count looks of over 41 degrees; Jordet counted any turn of the face away from the ball. The command now shows 20, 30 and 41 degrees (`docs/TESTING_STANDARD.md`, "Looking round before the pass").
+
 | | Real | Seventh | **Eighth** |
 |---|---|---|---|
-| Looks away, last 10 s before getting the ball | .44 a second | .51 | .45 |
+| Looks away, last 10 s before getting the ball (ours: over 41 degrees; real: any turn) | .44 a second | .51 | .45 |
 | How long each lasts | .40 s | .50 s | .62 s, **worse** |
 | Centre-backs, wingers | about level | .57, .53 | .48, .44 |
 | Full-backs | few | .39 | .36 |

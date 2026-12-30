@@ -57,17 +57,17 @@ def blocks():
     rows=[(f'height {h}',pair({**E433},{**E433,'height':h},40)) for h in (.1,.5,.9)]
     table([(n,b) for n,(a,b) in rows],['back','long_off','wide_off']); print('  against it:'); table([(n,a) for n,(a,b) in rows],['shots','goals','ball','complete'],dict(goals=2,ball=2,complete=2))
 def _looks(seed,more={},weights={},tired=0.,**on):
-    """A row for each ball a team-mate gets to somebody, counted the way Jordet et al. 2020 did: over the last 10 s, or since his side won it, how often he looked away from the ball (over 41 degrees, where an eye-tracker's picture loses it) and for how long; how near the nearest opponent was as he got it, and who he is. And how wrong everyone was about each man."""
+    """A row for each ball a team-mate gets to somebody, over the last 10 s, or since his side won it: how often he looked away from the ball by over 20, 30 and 41 degrees, and for how long by over 41, where an eye-tracker's picture loses it (Aksum 2021). Jordet 2020 counted every turn of the face away from the ball and gives no angle. How near the nearest opponent was as he got it, and who he is. And how wrong everyone was about each man."""
     import numpy as np
     me=lab.side(**{**E433,**more}); F,T,E,c=lab.play(me,me,60,seed,lab.start(tired=tired),weights=weights,**on); q=np.frombuffer(F,dtype=lab.Frame); X,Y=q['x'],q['y']; rows=[]; pi=np.pi; was=None
-    off=np.abs((q['gaze']/127*pi-np.arctan2(q['by'][:,None]-Y,q['bx'][:,None]-X)+pi)%(2*pi)-pi)>41*pi/180
+    apart=np.abs((q['gaze']/127*pi-np.arctan2(q['by'][:,None]-Y,q['bx'][:,None]-X)+pi)%(2*pi)-pi)*180/pi
     for e in E:
         if e.what!=2: continue
         p,frm,was=e.who,was,e.who; n=k=min(len(q)-1,int(e.t*10))
         if p%11==0 or frm is None or frm==p or frm//11!=p//11 or e.t<8: continue
         while k>0 and n-k<100 and q['side'][k-1]==p//11: k-=1
         if n-k<10: continue
-        a=off[k:n,p]; opp=slice(11-p//11*11,22-p//11*11); rows.append(((a[1:]&~a[:-1]).sum(),(n-k)/10,a.sum()/10,np.hypot(X[n,opp]-X[n,p],Y[n,opp]-Y[n,p]).min(),p%11))
+        off=[apart[k:n,p]>w for w in (20,30,41)]; opp=slice(11-p//11*11,22-p//11*11); rows.append((*((a[1:]&~a[:-1]).sum() for a in off),(n-k)/10,off[2].sum()/10,np.hypot(X[n,opp]-X[n,p],Y[n,opp]-Y[n,p]).min(),p%11))
     wrong=[]
     for h in T:
         if h.t<8 or h.who%11==0: continue
@@ -75,14 +75,15 @@ def _looks(seed,more={},weights={},tired=0.,**on):
         for k in range(22):
             if k==own: continue
             j=(k+11)%22 if away else k; r=flip(f.x[j],f.y[j]); wrong.append((math.dist(sees(k),r),math.dist(r,me_),math.dist(r,ball)))
-    return np.array(rows).reshape(-1,5),np.array(wrong)
+    return np.array(rows).reshape(-1,7),np.array(wrong)
 def seeing():
-    """6, 9. Nothing says when to look round or how much he may take in, so all of this comes out by itself. One number was set by it: how much a metre of doubt about the ball matters (Weights.ball), so that the first line is about right."""
+    """6, 9. Nothing says when to look round or how much he may take in, so all of this comes out by itself. One number was set by it: how much a metre of doubt about the ball matters (Weights.ball), so that the first lines are about right."""
     import numpy as np
     def run(n=12,**more): R=lab.many([(functools.partial(_looks,**more),910001+s) for s in range(n)]); return np.concatenate([r[0] for r in R]),np.concatenate([r[1] for r in R])
-    L,wrong=run(96); s,over,away,near,slot=L.T; rate=s/over
-    def say(name,m,real=''): print(f'  {name:46} {rate[m].mean():.2f} +-{2*rate[m].std()/m.sum()**.5:.2f} a second, {away[m].sum()/max(1,s[m].sum()):.2f} s each, {m.sum():4} balls   {real}')
-    say('the last 10 s before he gets the ball',s>=0,'real: .44 a second (Jordet 2020), .40 s (Aksum 2021)')
+    L,wrong=run(96); some,more,far,over,away,near,slot=L.T; rate=some/over
+    def say(name,m,real='',rate=rate): print(f'  {name:46} {rate[m].mean():.2f} +-{2*rate[m].std()/m.sum()**.5:.2f} a second, {m.sum():4} balls   {real}')
+    print('  looks away in the last 10 s before he gets the ball'); every=over>0; say('  by over 20 degrees',every,'real: .44 a second, any turn of the face away (Jordet 2020)'); say('  by over 30',every,'',more/over); say('  by over 41',every,f'{away.sum()/far.sum():.2f} s each, real .40 (Aksum 2021)',far/over)
+    print('  the same by over 20 degrees, for')
     for lo,hi,real in ((0,1,'fewest'),(1,4,'more'),(4,99,'most')): say(f'  nearest opponent {lo} to {hi} m',(near>=lo)&(near<hi),'real: '+real)
     for name,who,real in (('centre backs',(2,3),'as many as wingers'),('full backs',(1,4),'few'),('central midfield',(5,6,7),'most'),('wingers',(8,10),'as many as centre backs'),('striker',(9,),'fewest')): say('  '+name,np.isin(slot,who),'real: '+real)
     print('  how wrong he is about where a man is, m: the middling one, and one in ten is worse than')

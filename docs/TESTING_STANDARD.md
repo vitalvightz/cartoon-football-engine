@@ -1589,7 +1589,7 @@ Asked by the user on 29 December 2026: why do opponents beat his mate to so many
 
 **Corrected the same evening.** Those real figures took the kick from the event clock, and in some of the real passes the passer still had the ball then, so the ball looked slow and an opponent looked in time. With the kick taken, for real and ours alike, as the last look with the ball at the passer's feet (1,787 real passes, 869 of ours after the mend): an opponent could be first at .044 of real passes and .083 of ours, and then .41 and .67 are lost; no opponent near enough, .98 and .92 come off. So the receiver's gap stands, the opponent's is smaller than it looked, and our passers play **twice as many** balls an opponent can reach.
 
-**The wrong belief:** how much the ball mattered to a man's eyes went by how far off it was *now*. So with a pass on its way to him from 20 m he looked at men instead, and had his eyes on the ball a third of the time. Real players look away for about .44 s about .44 times a second as they wait for the ball (Jordet 2020, 10.3389/fpsyg.2020.553813; Aksum 2021, 10.1371/journal.pone.0244118), so about a fifth of the time, and people who watch a ball longer catch more (10.1371/journal.pone.0119445). **Mended:** a free ball that he reckons he will meet before his mates matters to him as much as one at his feet. No new number.
+**The wrong belief:** how much the ball mattered to a man's eyes went by how far off it was *now*. So with a pass on its way to him from 20 m he looked at men instead, and had his eyes on the ball a third of the time. (Corrected on 30 December: these two studies count a look differently, see "Looking round before the pass".) Real players look away for about .44 s about .44 times a second as they wait for the ball (Jordet 2020, 10.3389/fpsyg.2020.553813; Aksum 2021, 10.1371/journal.pone.0244118), so about a fifth of the time, and people who watch a ball longer catch more (10.1371/journal.pone.0119445). **Mended:** a free ball that he reckons he will meet before his mates matters to him as much as one at his feet. No new number.
 
 | id | Kind | What | Beside it | Asked |
 |---|---|---|---|---|
@@ -1751,6 +1751,48 @@ Asked by the user on 29 December 2026: do defenders underestimate the danger, re
 **X8, the goals.** Going in fast can get a man beaten, so goals, shots and beaten were counted again on 300 new pairs of matches (4201001 on): goals a match .49 to .44 (-.05 ±.06), shots 2.41 both, beaten 1.41 to 1.33 (±.10), tackles won .86 to 1.05 (+.18 ±.09), offside .13 to .10, running the same. So the rise was chance.
 
 **Why own matches gain less than one man among real ones** isn't known. Whoever stands nearest at the kick is often going the other way, and others are sooner there. Left open. X6 waits for step 6 (user, 30 December 2026); its limit stays.
+
+### Looking round before the pass (practice pitch, 6)
+
+Looked into on 30 December 2026, at the user's request: do our men undervalue information, overvalue watching the ball, or misunderstand what they need to know? Code `0831b20`. No brain change was made, so there are no limits to pass; everything here is told.
+
+**The gap was mostly in our counting.** We set our looks of over 41 degrees from the ball beside Jordet's .44 a second. The 41 comes from Aksum 2021, whose glasses lost the ball there. Jordet 2020 counted by eye every turn of the face away from the ball and gives no angle. The same looks of ours, counted at other angles (1,081 balls, seeds 5011001 to 5011090, 2 minutes each, with a script for this once; `python3 -m practice.experiments seeing`, 96 matches of 1 minute, gives .43, .36 and .30 for 20, 30 and 41 on 602 balls):
+
+| Away from the ball by more than | 15 degrees | 20 | 25 | 30 | 41 | 60 |
+|---|---|---|---|---|---|---|
+| Looks away a second (±.01) | .48 | .43 | .40 | .36 | .30 | .21 |
+
+- Jordet: .44, spread between balls .30; ours at 20 degrees .43, spread .30. The angle at which a person watching film sees a face as turned away isn't known, so .36 to .43 is as close as this can be put. "Fewer than real players" is not shown.
+- Aksum, at 41 degrees: 869 looks in 60 recorded minutes of four midfielders, .24 a second, more if the time the ball was dead is taken off, which isn't given. Ours in midfield .31. Each lasts .40 s, ours .51.
+- By how near an opponent is, at 20 degrees: 0 to 1 m .41, 1 to 2 .44, 2 to 4 .49, 4 to 8 .45, over 8 .37. Real: fewest at 0 to 1 m, rising to about 4 m. Same shape, but the first is within chance.
+- By place: centre backs .51, midfield .44, full backs .39, wingers .35, **striker .49, where real forwards look round least**. Not solved, known since the eighth version.
+
+W2 and the .27 "before the kick" in the parts below used the same comparison. Their before and after stand, being counted alike. How far they are from .44 does not.
+
+**Do they undervalue information?** One side gave the ball another weight, the other side the present one (4); 160 matches of 2 minutes each, the same seeds. The side in that seat has it .53 of the time and plays 1.5 more passes even when both are alike, so read against the third row.
+
+| Weight of the ball | Looks a second (41 degrees) | Has the ball (±.01) | Passes more than the other side (±.4) | Passes that come off, both sides | Their passes it wins, more than the other side (±.12) | Shots more (±.13) |
+|---|---|---|---|---|---|---|
+| 1 | .55 | .52 | 1.7 | .710; .707 | **-.38** | -.04 |
+| 2 | .45 | .52 | 1.3 | .713; .704 | -.01 | .20 |
+| 4, now | .30 | .53 | 1.5 | .722; .708 | .14 | .30 |
+| 8 | .18 | .53 | .7 | .723; .722 | .08 | .26 |
+
+Goals and tackles show no order. Looking round half as often again or nearly twice as often gains nothing that can be seen, and at nearly twice as often the side wins fewer of their passes (.38 fewer than the other side, where a side with the present weight wins .14 more in that seat: .52 between them, ±.17, three standard errors), so taking the eyes off the ball has its price. An advantage under about .03 of possession would be missed. It teaches him little more: mates 2.4 to 2.0 m out as he gets it. Seeing everybody perfectly is another matter: next pass comes off .77 (.71), and he plays it after .7 s instead of 1.9.
+
+**Do they misunderstand what they need to know?** No sign of it. Who counts for him .9 s before the pass is ranked much as it is once he has the ball (.71, half way .84; 165 balls). He is no less ready for the ball than he should be: the chance he gives of being next is .18 on average, .10 are. The four men his choice will hang on he knows twice as well as the rest (1.5 and 2.9 m out).
+
+**Does he know how stale his picture is?** In seven real matches, how far men end up from where they were heading is what he thinks, within 17% after 2 and 3 s; after 1 s he fears a little too much for men far from the ball. On our pitch they stray a third or more further, because our matches are run faster (known, open).
+
+**Do they overvalue the ball? A little.** How far a ball at somebody's feet is from where it was heading, m:
+
+| Not seen for | .4 s | .6 | .8 | 1 | 1.4 | 2 |
+|---|---|---|---|---|---|---|
+| He fears | 1.35 | 2.5 | 3.8 | 5.3 | 8.8 | 15.1 |
+| Seven real matches | 1.16 | 2.1 | 3.1 | 4.2 | 6.5 | 9.8 |
+| Our pitch | .96 | 1.7 | 2.4 | 3.3 | 5.1 | 7.9 |
+
+`KICK` in `practice/mind/sight.cpp` is 14; 11 fits the real balls. Tried on a copy: .30 to .31 looks a second, within chance. Too small to be the cause and nothing to gain that can be counted, so it was left and is written down here.
 
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 

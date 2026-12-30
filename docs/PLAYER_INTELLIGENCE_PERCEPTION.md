@@ -107,4 +107,4 @@ The user closed this work on 24 December 2026. None of these stops layer 2.
 9. 10.1016/j.cognition.2015.10.016. 10. 10.1038/s41598-024-53835-1. 11. 10.1123/jsep.29.3.365. 12. Aksum 2021, below.
 13. Sullivan 2012, 10.1167/12.13.19. 14. Tong 2017, 10.1167/17.1.28. 15. Esterman-type task, 10.3758/s13414-012-0413-x. 16. 10.1038/s41598-026-73046-0. 17. 10.3389/fpsyg.2019.02014.
 
-To compare with: scans in the last 10 s before the ball, Jordet 2020, 10.3389/fpsyg.2020.553813 (27 Premier League players); how long each lasts, Aksum 2021, 10.1371/journal.pone.0244118.
+To compare with: scans in the last 10 s before the ball, Jordet 2020, 10.3389/fpsyg.2020.553813 (27 Premier League players; any turn of the face away from the ball, no angle given); how long each lasts, Aksum 2021, 10.1371/journal.pone.0244118 (four midfielders; the ball more than about 41 degrees off).
