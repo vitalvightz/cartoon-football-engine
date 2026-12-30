@@ -1985,6 +1985,24 @@ Asked for by the user on 30 December 2026. **The wrong belief:** when he picture
 | BB7 | software | Whole matches: km; offsides; safe passes that come off; the rest told | no more km than before; 5 a side in 90 minutes or fewer; no fewer beyond chance |
 | BB8 | software | All practice tests; cost | pass; 110% of `4859ec6` or less |
 
+**Results, 30 December 2026.**
+
+| | Before | Now | |
+|---|---|---|---|
+| BB1 | 1.02 m | under .5 (.24 before the price was set again) | passes |
+| BB2 | 12.1 in defence (real 10.9); 10.4 in attack (real 9.5) | 11.2; 9.5. Kept aside, attack: 9.2 (real 9.4) | passes. The price was set on the same defending moments, so that half shows only that the fit worked |
+| BB3 | .68 | .64 (247 meetings) | passes, no sure gain. He goes back at 1.2 m/s, was 1.0 |
+| BB4 | .323 | .317 | passes, no gain |
+| BB5 | 10.0 m | 11.2 | passes; AA6 still missed (12) |
+| BB6 | 5.11 m; kept aside 5.10 | 5.53; 5.40 (real 5.43; 5.47) | **missed as written** (.42 further, limit .3), and nearer to real |
+| BB7 | 15.6 km; offsides 3.7 in 90 minutes both sides together; safe passes .930 | 14.4 ±.1 (real 13.4); 2.0; .938 | passes |
+| BB8 | | 61 tests pass; 99.6% | passes |
+
+Told, 320 matches of 2 minutes, a match: goals .36 to .32 (±.05), shots 2.03 to 2.02 (±.10), all passes that come off .880 to .892 (±.007), risky share .069 to .061, the ball changes sides 7.1 to 6.7 times, passes in 90 minutes 628 to 593. Our men stand 37 m long, was 34.5, with the ball; among real attackers our defence is 32.2 m long, was 30.8 (real 32.6).
+
+**Worse:** the first pass after a goal reaches a mate in 93 of 98, was 111 of 111. All five are the same: his mate walks up to the ball to run past it, and the short pass comes off him from 2 m. That is knowing how to stand at a kick-off (step 7). And over 64 matches slow balls that run out of play untouched after more than 4 s went from 11 to 24, while all balls out fell over the 320; not looked into.
+
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.
