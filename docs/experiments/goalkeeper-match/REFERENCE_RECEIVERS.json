@@ -1,0 +1,78 @@
+{
+ "real_eligible": 803,
+ "practice_eligible": 1113,
+ "real_next": 44,
+ "practice_next": 31,
+ "real_cross": 4,
+ "practice_cross": 1,
+ "matched": {
+  "nreal": 44,
+  "npractice": 31,
+  "matched": 0,
+  "practice": {
+   "current_ray": null,
+   "future_ray": null,
+   "delta_ray": null,
+   "kx": null
+  },
+  "real": {
+   "current_ray": null,
+   "future_ray": null,
+   "delta_ray": null,
+   "kx": null
+  },
+  "delta_interval": {
+   "current_ray": [
+    null,
+    null
+   ],
+   "future_ray": [
+    null,
+    null
+   ],
+   "delta_ray": [
+    null,
+    null
+   ],
+   "kx": [
+    null,
+    null
+   ]
+  }
+ },
+ "coarse_sensitivity": {
+  "nreal": 40,
+  "npractice": 30,
+  "matched": 16,
+  "practice": {
+   "current_ray": 0.5894189440900729,
+   "future_ray": 2.1841040262619043,
+   "delta_ray": 1.5946850821718312,
+   "kx": 6.3504941165447235
+  },
+  "real": {
+   "current_ray": 0.8523437296784224,
+   "future_ray": 1.2557792672015866,
+   "delta_ray": 0.4034355375231642,
+   "kx": 3.4521867930889134
+  },
+  "delta_interval": {
+   "current_ray": [
+    -0.5830192212242513,
+    0.03658643341920568
+   ],
+   "future_ray": [
+    0.34017109906432713,
+    1.5007623734238886
+   ],
+   "delta_ray": [
+    0.5777762843589601,
+    1.6682416194479952
+   ],
+   "kx": [
+    1.291343192645719,
+    3.952501377637694
+   ]
+  }
+ }
+}

@@ -75,3 +75,6 @@ python "$D/context_summary.py"
 python "$D/context_plot.py"
 ```
 Only original replays/notes needed for the first three; no extra games. Compressed [conditional values](CONTEXT_VALUES.csv.gz), [actual notes](CONTEXT_NOTES.csv.gz), [line controls](CONTEXT_LINE.csv.gz) and [matched strata](CONTEXT_MATCHED.csv) retain the compact per-observation evidence. `gzip -dc` to inspect the CSVs; full diagnostic JSON generated locally. Scripts run only from evidence tooling; C++ wrapper calls existing compiled implementation, not a replacement runtime.
+
+
+**Approved contextual findings; follow-up complete.** The [320-match bounded reference investigation](REFERENCE_RESULTS.md) tests the existing cover-aware prediction offline and recommends retaining the reference rather than forcing depth. Await independent disposition; no runtime change.

@@ -296,3 +296,8 @@ User-approved change to the [positional validation method](POSITIONAL_INTELLIGEN
 ### Contextual positioning investigation (31 December 2026)
 
 [Evidence and proposal](experiments/goalkeeper-match/CONTEXT_RESULTS.md). Same frozen baseline, 153 factual-geometry static comparisons (64 real clips), 96 actual thoughts (32 clips), 28 valid controlled line starts. The generic expected place and positional price cannot distinguish line depth; existing threat, screen and anticipation valuation can. In discrepant paths, direct-shot protection often favours the replacement, but conditional next receiver sometimes favours the recorded keeper. No isolated reason to force a deeper line. Review a minimal contextual-reference hypothesis, not a score/weight change; no runtime candidate approved. Distribution and receiver coordination remain separate, prior C/D and physical dependencies retained. CPU unchanged (last verified 103.4% of 4859ec6). Await review.
+
+
+### Bounded reference investigation (320-match standard)
+
+[Results and disposition](experiments/goalkeeper-match/REFERENCE_RESULTS.md). Expanded same frozen ordinary configuration to 320 games; medium-depth gap persists, particularly with established cover. Exact forecast-anchor reuse responds to uncovered holder but shifts only .29m in discrepant clips; existing threat judgement already represents it. Line-only or duplicated next-holder mixture unjustified. No runtime change; recommend retain current reference with unresolved contextual match limitations. Acceptance conditions for reopening recorded; distribution remains separate. Await independent review before next step.
