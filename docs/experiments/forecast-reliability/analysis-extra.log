@@ -1,0 +1,22 @@
+paired steady horizons 562
+raw error corr 0.72 change-error MAE/RMSE 0.0013438176739001 0.0019382092147272071 p90abs 0.0032096976647153505 single MAE [0.00157243 0.00181048]
+cond error corr 0.697 change-error MAE/RMSE 0.001362068834618787 0.0019875239630487047 p90abs 0.00333722718060017 single MAE [0.00154022 0.00177795]
+others error corr 0.678 change-error MAE/RMSE 0.0014147378537069872 0.002109471303121541 p90abs 0.0032249057432636643 single MAE [0.00159968 0.00189205]
+mirrored snapshots 562
+0.9 281 corr 0.9031323673306711 diff error median/mean abs 0.00021530454978346825 0.000528229913587087
+1.6 281 corr 0.9031606035328109 diff error median/mean abs 0.00036686845123767853 0.000667156809615717
+pass raw vs blended paired 83 blend improves 36 worsens 47 prev MAE 0.0032740776737063496
+pass by match Counter({0: 19, 5: 16, 2: 13, 3: 13, 6: 12, 4: 9, 1: 1})
+intersection 54 starts 27
+perfect 0.9 all states 27 players 193 actual/old/new [1.127 0.979 1.307] 68% [0.642 0.824] 95% [0.896 0.974]
+perfect 0.9 last two learning matches states 12 players 82 actual/old/new [1.011 0.979 1.308] 68% [0.683 0.866] 95% [0.927 1.   ]
+  current position RMS observed/model 0.1362608692363847 0.18949345905166948 velocity RMS observed/model 0.5019683586498899 0.948043015215075 goal-value cond MAE 0.002069942868763098
+normal 0.9 all states 27 players 193 actual/old/new [2.187 1.23  2.088] 68% [0.311 0.674] 95% [0.632 0.948]
+normal 0.9 last two learning matches states 12 players 82 actual/old/new [2.099 1.217 2.068] 68% [0.341 0.707] 95% [0.671 0.963]
+  current position RMS observed/model 0.7433132757106525 0.7684752194182429 velocity RMS observed/model 1.391677846484639 1.4944960607828965 goal-value cond MAE 0.0025309607369342338
+perfect 1.6 all states 27 players 193 actual/old/new [2.429 1.98  2.399] 68% [0.565 0.71 ] 95% [0.87  0.943]
+perfect 1.6 last two learning matches states 12 players 82 actual/old/new [2.2  1.98 2.4 ] 68% [0.61  0.756] 95% [0.915 0.963]
+  current position RMS observed/model 0.1362608692363847 0.18949345905166948 velocity RMS observed/model 0.50196835864989 0.948043015215075 goal-value cond MAE 0.002721048400012983
+normal 1.6 all states 27 players 193 actual/old/new [3.592 2.116 3.263] 68% [0.301 0.627] 95% [0.658 0.927]
+normal 1.6 last two learning matches states 12 players 82 actual/old/new [3.472 2.108 3.242] 68% [0.402 0.634] 95% [0.659 0.915]
+  current position RMS observed/model 0.7433132757106525 0.7684752194182429 velocity RMS observed/model 1.391677846484639 1.4944960607828965 goal-value cond MAE 0.0027715214053858762
