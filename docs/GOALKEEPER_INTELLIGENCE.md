@@ -2,8 +2,8 @@
 
 **Status:** research started; checklist not yet closed. No implementation authorised by this record.  
 **Scope:** foundational goalkeeper responsibilities, not specialist roles (4.9), new physical actions, or set-piece development.  
-**Current task:** **7. Architectural audit** (sections 1–6 recorded).  
-**Next action:** Read brain/body maps, roadmap, implementation and prior tests; establish actual gaps before proposing runtime changes. Section 8 remains locked pending approval.
+**Current task:** **7. Architectural audit — controlled validation gate.** Code and history reviewed; no recurring goalkeeper decision fault established.  
+**Next action:** Run matched goalkeeper judgement scenarios and visual examples (cover, future shooter, support and 1v1). Attribute failures to existing mechanisms before proposing Section 8 implementation; no runtime changes without approval.
 
 Binding references: [positional standard](POSITIONAL_INTELLIGENCE_STANDARD.md), [development order](PLAYER_INTELLIGENCE_ORDER.md), [roadmap](MASTER_ROADMAP.md), [brain map](PLAYER_INTELLIGENCE_MAP.md), [research index](RESEARCH_INDEX.md), [testing standard](TESTING_STANDARD.md).
 
@@ -74,12 +74,12 @@ The item order mirrors the binding universal checklist. Sections 1–6 are resea
 
 ### 7. Architectural audit
 
-- [ ] **7.1** Read the relevant [brain map](PLAYER_INTELLIGENCE_MAP.md), body development map in the [roadmap](MASTER_ROADMAP.md) and its linked phase documents, and the current roadmap.
-- [ ] **7.2** Trace the actual implementation, its interactions, previous PRs, experiments and regression tests; identify what the brain already understands.
-- [ ] **7.3** Identify reusable shared calculations.
-- [ ] **7.4** Identify genuinely missing intelligence and recurring football problems attributable to it.
-- [ ] **7.5** Identify unfinished physical dependencies.
-- [ ] **7.6** Avoid duplicating mechanisms or introducing scripted behaviour.
+- [x] **7.1** Read the relevant [brain map](PLAYER_INTELLIGENCE_MAP.md), body development map in the [roadmap](MASTER_ROADMAP.md) and its linked phase documents, and the current roadmap.
+- [x] **7.2** Trace the actual implementation, its interactions, previous PRs, experiments and regression tests; identify what the brain already understands.
+- [x] **7.3** Identify reusable shared calculations.
+- [ ] **7.4** Identify genuinely missing intelligence and recurring football problems attributable to it (pending controlled proof; candidate gaps documented).
+- [x] **7.5** Identify unfinished physical dependencies.
+- [x] **7.6** Avoid duplicating mechanisms or introducing scripted behaviour.
 
 ### 8. Implementation and validation
 
@@ -160,22 +160,37 @@ Limits: no calibrated trust, communication or cover reliability; audit existing 
 6.6 Elite versus ordinary: Murphy supports earlier and more accurate shooter identification; no perfect knowledge, no universal earlier commitment, no numerical skill mapping. Other differences require targeted evidence if implementation needs them.
 Disposition: foundational research covered with stated limitations. Audit actual code next; no new runtime authorised.
 
-## Section 7 — Architectural audit (not started in full)
+## Section 7 — Architectural audit (code-and-evidence review; controlled goalkeeper validation still required)
 
-Prior code-reading observations from the initial discussion, to verify against the actual branch before treating them as audit findings:
+**7.1 — Maps and roadmap reviewed [x].** Read `AGENTS.md`, `PLAYER_INTELLIGENCE_MAP.md` (4.1 and shared limitations), `PLAYER_INTELLIGENCE_ORDER.md`, the positional standard, current `MASTER_ROADMAP.md` and physical authority audit. Practice brain remains independently developable; detailed body and unified physical-match authority are paused pending Unreal/Chaos evaluation. The brain map does not say foundational goalkeeper intelligence is already validated.
 
-- `practice/mind/think.cpp`: `keeps_goal()` provides a ball-relative goalkeeping position; existing movement choices also score options. Verify how the keeper's own move is valued, and how defenders and alternative threats affect that value. Do not assume the positional formula is the sole cause of poor positioning.
-- Shared perception, ball-path, race, risk/reward and decision mechanisms are potential reuse points. The general future-holder feature (#140) was validated for outfield judgement only; goalkeeper applicability is unproved.
-- #142's shared contact/control/rebound forecast is available to clearance judgement; do not claim every goalkeeper action already uses it. Read the accepted scope and preserve it.
-- The detailed physics has keeper hand-save, jump and dive planning. The practice pitch uses simplified execution; audit the boundary before proposing new actions.
+**7.2 — Actual implementation traced [x, with validation gap].** In `practice/mind/think.cpp`:
+- `place_everyone`, `what_matters`, `watch` and `think` use individual observations, sight age and uncertainty and revise thinking on events and at normal cadence. `race`, `meets` and `path` forecast ball arrivals. `without_it` constructs possible possession outcomes, offers stay/move/intercept/press/goal-side choices and uses `choose` after effort and risk costs. `with_it` considers pass, carry, shot, cross, holding and clearance, with shared judgement. This is not a goalkeeper-only reflex script.
+- `keeps_goal` (lines ~75–80) derives a basic goal-relative reference from the ball and own possession. `belongs` returns it directly for player 0 (~266), and `moment` uses it to place an imagined opposing goalkeeper (~212). The keeper does **not** automatically follow that reference: `without_it` competes movement alternatives and penalises deviation from his reference via `Places::costs` (~300). Shared possession futures and defenders alter those alternative values. Thus “keeper ignores defenders” cannot be claimed as an observed failure without comparing decisions.
+- `without_it`'s `successor` future-holder possibility excludes keeper observer (`s.me` must be nonzero), loose ball, hands and restarts (~432); #140 only demonstrated outfield judgement, **not keeper early anticipation**. Keeper can nevertheless anticipate the *current* holder, near future ball and potential interception through shared scenes.
+- `mind.hpp` `Kind` has six general options (go/win/pass/cross/carry/shoot); no independently verified specialised catch/parry, 1v1 set/wait or goalkeeper communication decision among these. `Shout` only conveys `mine` on a loose-ball winning choice (~543); no wider tactical command channel was demonstrated by this audit.
+- `practice/RESULTS.md` reports keeper collecting 38% of central behind-line balls versus 36% in its real comparison; `keeps_goal` was previously corrected from a static position based on seven matches. Those historical checks **do not validate** varied 1v1, near-post/cutback, defensive-cover, short build-up or rebound choices. `practice/README.md` says saves are simplified odds and bodies are circles. No new live scenario run was performed for this audit.
 
-No fault is proven, no runtime changes have been made, and the earlier informal research claims require source verification before checklist completion.
+**7.3 — Calculations to reuse [x].** Reuse observed positions and uncertainty (`place_everyone`), ball trajectory/arrival and keeper-capable contact reach (`path`, `race`, `meets`), forecast possession scenes (`moment`, `Moment::worth`, `imagine`), teammate pressure/cover (`in_his_way`, `Places`), risk/effort/turning and stable choice/reconsideration (`Way`, `weigh`, `choose`). Keeper-specific `keeps_goal` is a reference, not proven optimal. `with_it` already handles possession options. Check any new keeper judgment at those existing interfaces, not in a parallel keeper brain.
+
+**7.4 — Missing intelligence assessment [partial, not proven recurring fault].** The evidence supports *questions* but has not established a recurrent mismatch or attributable root cause:
+1. Does the keeper appropriately respond to defender cover, goal angle, an available passing outlet and the risk of advancing, **despite** the ball-relative reference penalty? Run matched controlled choices with the ball held fixed and defensive cover varied. Measure movement, chosen alternative, goal exposure and actual arrival, not just preferred standing point.
+2. Does he anticipate a plausible **next** shooter before a pass when one defender is beaten? The general successor hook excludes `s.me==0`; test observational scene differences first, and if absent trace whether existing `moment` already yields it. Do not copy #140 automatically.
+3. Does he offer the right support during short build-up and distinguish legal handling, catching versus parrying, rebound recovery and command-to-defender effects? Review actual physical/practice authority separately; do not infer missing intelligence solely from an option enum.
+4. Existing research already indicates a broadly credible central-ball behind-line claim rate (38% vs 36%); preserve it as a regression anchor, not a forced outcome target.
+**Disposition:** reproducible failures and causal code paths are **not yet proven**. No runtime patch is justified until matched controls/visual episodes expose a meaningful repeated wrong decision.
+
+**7.5 — Physical dependencies [x, explicitly deferred].** `native/physics/keeper.cpp` `physics_plan_keeper` forecasts ball trajectory, reaches with hand sweeps and lean/crouch, assesses jump/dive launch and recovery using body limits. `tests/test_keeper.py` covers dive takeoff/flight/landing and inability to steer after launch; `ATTRIBUTE_CALIBRATION.md` calibrates reflex/dive and documents uncertain keeper-specific scales. This physical planner is **not equivalent** to the practice brain or a unified authoritative match. `PHYSICS_AUTHORITY_AUDIT.md` / roadmap document paused single-authority integration, actual handling and timed/legal possession, contact, restarts and rebound physical dependencies. Defer real catch/parry vs deflection, complete aerial saves, keeper handling laws and authoritative match behaviours **until** their physical event and integrated test gates reopen; do not fake these as brain choices.
+
+**7.6 — Architectural guardrail [x].** Preserve shared options, perception, uncertainty, chance values, running cost and intention/reconsideration. Any changes must improve observed role-aware *judgment* without fixed positioning zones, automatic sweep/charge or specialist sweeper-keeper logic; avoid a duplicate gaze/forecast/risk/communication system. Current audit recommends **no code change yet**.
+
+**Evidence audit limits:** Source inspection and existing historical tests, **not** new controlled A/B runs, 90-minute outcomes, CPU runs or independent visual review. Earlier research tick marks mean foundational questions addressed, not runtime correctness. Section 8 is gated: controlled goalkeeper scenarios first establish an issue; only then request approval for the smallest solution and measure the cumulative 110% CPU budget.
 
 ## Section 8 — Implementation and validation (locked pending research, audit and approval)
 
 | Proposed change | Evidence / proven gap | Expected controlled result | Dependencies | Status |
 |---|---|---|---|---|
-| None approved | Pending sections 1–7 | Pending | Pending | Not started |
+| None approved | Section 7 code audit done; recurring decision failure not established | Matched controls and visual evidence first | Physical match integration remains paused | Not started |
 
 ## Checkpoint log
 
@@ -184,3 +199,5 @@ No fault is proven, no runtime changes have been made, and the earlier informal 
 - 31 December 2026 — Sections 1–3 recorded (17/46 foundational checklist items addressed, with limitations). Verified core FIFA sources and Murphy abstract; outstanding secondary leads reserved for section 6. Next: sections 4–6, then commit. No runtime changes.
 
 - 31 December 2026 — Sections 4–6 recorded; 32/46 items addressed. Verified core original study abstracts and FIFA published match analyses; excluded unverified secondary claims. Next: section 7 architectural audit. No runtime changes.
+
+- 31 December 2026 — Section 7 code/architecture checkpoint: shared vision, arrival, risk, decision and possession reused; ball-relative keeper reference interacts with alternatives, not an automatic script. Identified proof gaps, physical-authority deferrals; 37/46 items assessed, 7.4 remains open for recurring controlled evidence. No runtime code modified.
