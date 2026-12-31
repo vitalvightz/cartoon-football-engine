@@ -67,3 +67,7 @@ Preserves the original report at [Mainn 46faeff](https://github.com/vitalvightz/
 - [Knowing the rules](RULES_AND_RESEARCH.md#knowing-the-rules)
 - [Research behind it](RULES_AND_RESEARCH.md#research-behind-it)
 - [How sure is this](RULES_AND_RESEARCH.md#how-sure-is-this)
+
+## Historical handoff
+
+- [Step 6 handoff and commands](STEP6_HANDOFF.md) — historical, not the current plan.
