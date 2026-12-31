@@ -24,7 +24,7 @@ def learning(folder):
                 yield players, data[f'B{h}'], data[f'has{h}'], data[f'live{h}'] == 1
 
 
-def exchanges(stretches, starts=None):
+def exchanges(stretches, starts=None, profile=None):
     for game, (players, ball, has, live) in enumerate(stretches):
         controls = [real.carrier(players, ball, has, side) for side in range(2)]
         at = np.flatnonzero(np.maximum(*controls) >= 0)
@@ -56,6 +56,9 @@ def exchanges(stretches, starts=None):
                 starts[key[0]].append((game, i, side, passer, receiver))
             # Is the receiver moving towards the passer, across him or away?
             cosine = now @ (path[4]-start) / (max(speed, .01)*distance.item())
+            if profile is not None and speed >= 2:
+                profile(game, key, i, j, 11*int(side)+int(passer), 11*int(side)+int(receiver),
+                        path, ball[i:j+1, :2], now, cosine, distance.item())
             yield game, key, (speed, (j-i)/real.HZ, np.linalg.norm(change),
                               change @ now / speed if speed >= 2 else np.nan,
                               np.sign(cosine) if abs(cosine) > .5 else 0)

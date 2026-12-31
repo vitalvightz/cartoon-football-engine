@@ -95,7 +95,8 @@ def compare_destinations(case, detail):
     if inside is None or not 0 <= inside.notes.chosen < inside.notes.n:
         return
     chosen = inside.notes.options[inside.notes.chosen]
-    if chosen.kind != event.kind or chosen.who != event.to:
+    if (chosen.kind != event.kind or chosen.who != event.to or
+            not np.allclose([chosen.x, chosen.y], [event.tx, event.ty])):
         return
     side = lab.side(**TEAM)
     ways = replay.ways(np.c_[positions, velocity], CARRIER, positions[CARRIER])

@@ -402,6 +402,19 @@ class PlaysRealFootballBack(unittest.TestCase):
         n=30; them=np.repeat(105-men[None,:11,:2],n,0); them[...,1]=68-them[...,1]; them[:,1:,0]-=np.arange(n)[:,None]*.6; ball=np.c_[them[:,5],np.full(n,.11)]; us=np.repeat(men[None,:11,:2],n,0)
         self.assertEqual(replay.defend((us,them,ball,np.full(n,5),np.zeros(n),np.zeros((11,2)))).shape,(n,11,2))
 
+    def test_first_reach_uses_direction_and_keeps_equal_races_tied(self):
+        import numpy as np
+        from practice.pass_contact import race
+        men = np.array([[60, 33, 0, 0], [60, 35, 0, 0], [40, 34, 0, 0]], np.float32)
+        right = race(men, (50, 34), (11, 0))
+        left = race(np.asfortranarray(men), (50, 34), (-11, 0))
+        self.assertEqual(right[0], right[1])
+        self.assertLess(right[0], right[2])
+        self.assertLess(left[2], left[0])
+        with self.assertRaises(ValueError):
+            race(men[:, :2], (50, 34), (11, 0))
+
+
 class KeepsSomeMatchesUnseen(unittest.TestCase):
     """Software: what a brain is tuned on and what it is checked on stay apart."""
     def test_no_club_is_in_both_and_the_lock_holds(self):
