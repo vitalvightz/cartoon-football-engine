@@ -75,3 +75,6 @@ python3 -m practice.compare c0cf981 .             # eighth version against now, 
 ```
 
 For exact paired comparisons use the commits and seeds in the evidence. The cumulative cost reference is `4859ec6`. Use `python3 -m practice.replay FOLDER line` for the existing back-line benchmark and `practice.replay.defend(..., only=k)` for a single practice defender among real teammates. Rebuild local datasets with [the converter](../practice/README.md#the-real-matches). Use the German matches for the whole defensive line and only observed near-ball positions from SkillCorner `learn`. Leave protected matches closed until a finished step has written expectations.
+
+
+**Proposal 1 checkpoint (31 Dec):** [Future-holder experiment](TESTING_STANDARD.md#future-ball-holder-anticipation-proposal-1-practice-pitch-step-6-7483) reverted after the controls did not activate the extra scene. Preserve the existing brain; await user review. The evidence and unapplied patch are reusable; proposals 2 and 3 remain paused.
