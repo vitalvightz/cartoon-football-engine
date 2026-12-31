@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <optional>
 #include <functional>
+#include <limits>
 
 namespace mind {
 constexpr float AHEAD[2] = {.9f, 1.6f};     // s: the two moments he imagines. No further than a man usually keeps the ball (1.6 s in our seven real matches; 1.2 s under control in 60 others, Link & Hoernig 2017, 10.1371/journal.pone.0179953): at 2.4 s it had mostly gone, so closing a man down never looked worth the run
@@ -115,13 +116,28 @@ static Path path(const Picture& p, float anticipation) {
     return w;
 }
 // When and where somebody could meet the ball, as he expects it to run.
-static float meets(const Picture& p, const Path& way, float x, float y, float vx, float vy, Legs legs, float anticipation, Point& at, float* first = nullptr) {
+static float meets(const Picture& p, const Path& way, float x, float y, float vx, float vy, Legs legs, float anticipation, Point& at, float* first = nullptr, float notice = 0, bool keeper = false, float available = 0) {
     float was = 0, late = 0, least = 9; Point nearly = {p.ball_x, p.ball_y}; at = nearly;
     for (int i = 0; i < way.n; i++) {
-        float t = way.t[i]; Point b = way.at[i]; if (b.x < 0 || b.x > LONG || b.y < 0 || b.y > WIDE) { at = nearly; return std::min(8.f, t+OUT_OF_PLAY+least); }        // it runs out first, as far as he can tell: but if he would only just miss it he may be wrong about that
-        float dx = b.x-x-vx*t, dy = b.y-y-vy*t, shift = REACH+.4f*legs.accel*t*t;     // a ball going past: how far can he get from where he is drifting to anyway?
-        float by = soon(x, y, vx, vy, b.x, b.y, legs.top, legs.accel)-t; if (first && t == way.air && by < 0) *first = t+by;
+        float t = way.t[i]; if (t < available) continue; Point b = way.at[i]; if (b.x < 0 || b.x > LONG || b.y < 0 || b.y > WIDE) { at = nearly; return std::min(8.f, t+OUT_OF_PLAY+least); }        // it runs out first, as far as he can tell: but if he would only just miss it he may be wrong about that
+        const float drift = std::min(t, notice), answer = t-drift;
+        float dx = b.x-x-vx*t, dy = b.y-y-vy*t, shift = notice ? float(contact_reach(clamp(answer/CONTACT_RISE, 0, 1), keeper && answer > 0))+.4f*legs.accel*answer*answer : REACH+.4f*legs.accel*t*t;
+        // The same swept closest approach used by physical contact: a fast
+        // ball can brush a body between samples even before a leg can extend.
+        if (notice && answer < CONTACT_RISE) {
+            const float prev = std::max(available, i ? way.t[i-1] : 0.f);
+            const Point q = ball_ahead(p,prev,anticipation);
+            const float px=q.x-x-vx*prev, py=q.y-y-vy*prev, ux=dx-px, uy=dy-py, d2=ux*ux+uy*uy;
+            const float f = d2 > 0 ? clamp(-(px*ux+py*uy)/d2,0,1) : 0, u=prev+(t-prev)*f, able=std::max(0.f,u-notice);
+            const float reach=float(contact_reach(clamp(able/CONTACT_RISE,0,1),keeper && able > 0))+.4f*legs.accel*able*able;
+            if ((px+ux*f)*(px+ux*f)+(py+uy*f)*(py+uy*f)<reach*reach) { at=ball_ahead(p,u,anticipation);return u; }
+        }
+        float by = notice ? soon(x+vx*drift,y+vy*drift,vx,vy,b.x,b.y,legs.top,legs.accel)-answer : soon(x,y,vx,vy,b.x,b.y,legs.top,legs.accel)-t;
+        if (first && t == way.air && by < 0) *first = t+by;
         if (t < 1.1f && dx*dx+dy*dy < shift*shift) { at = b; return t; }
+        // A hypothetical, not-yet-released kick cannot use full leg reach
+        // before a player has noticed it and extended. A body can still be hit.
+        if (notice && answer < CONTACT_RISE) { was = 0; continue; }
         if (by <= 0) { if (was > 0) { t = was+(t-was)*late/(late-by); b = ball_ahead(p, t, anticipation); } at = b; return t; }
         was = t; late = by; if (by < least) least = by, nearly = b;
     }
@@ -540,6 +556,105 @@ constexpr float OPENS = 1.2f;          // rad: how far to either side of the way
 static float touch_off(float first_touch) { return .7f*(.05f+.35f*(1-first_touch)); }
 struct Coming { float faces_x, faces_y, unclean; };       // the way he will be facing; and how much further it strays
 
+// A ground ball into space, not a pass to an invented recipient. Use the existing
+// space geometry, perceived ball flight and loose-ball reach until the ball
+// reaches the intended stopping area. The execution still
+// belongs to World::kick. A journey with no credible contact before a boundary
+// is not an in-play clearance option: restart valuation is separate.
+struct LooseContact { int ours = NOBODY, theirs = NOBODY; float to_us = 9, to_them = 9, wins = 0; Point us{}, them{}; };
+struct SpaceBall { int ours = NOBODY, theirs = NOBODY; Point us{}, them{}; float to_us = 9, to_them = 9, wins = 0, block = 0, blocked_at = 0; int blocker = NOBODY; Point blocked{}; float control_us = 1, control_them = 1; LooseContact after_us, after_them; };
+static float stopping_distance(float speed, float anticipation) {
+    Picture p{}; p.ball_z = .11f; p.ball_vx = speed; p.ball_rolls_at = speed*5/7;
+    return ball_ahead(p, std::numeric_limits<float>::max(), anticipation).x;
+}
+static bool space_ball(const Moment& a, const Self& s, int w, SpaceBall& out) {
+    const float dx = a.tx[w]-a.s.ball_x, dy = a.ty[w]-a.s.ball_y, d = std::hypot(dx, dy), turn = a.round_to(a.tx[w], a.ty[w]);
+    if (d <= 3) return false; // same minimum distance as a pass
+    const Point dir{dx/d, dy/d};
+    // Same launch-speed limits as the existing ground kick. Invert the player's
+    // own stopping-distance forecast; the kick uses the shared rolling solver.
+    float lo = 8, hi = 30;
+    for (int i = 0; i < 10; i++) { const float v = (lo+hi)*.5f; (stopping_distance(v, s.rated.anticipation) < d ? lo : hi) = v; }
+    const float speed = (lo+hi)*.5f;
+    Picture p{}; p.ball_x = a.s.ball_x; p.ball_y = a.s.ball_y; p.ball_z = .11f; p.ball_vx = speed*dir.x; p.ball_vy = speed*dir.y; p.ball_rolls_at = speed*5/7;
+    const Path way = path(p, s.rated.anticipation);
+    const float until = way.t[way.n-1];
+    for (int i = 0; i < ALL; i++) {
+        if (i == s.me || a.s.x[i] < -50 || i < SIDE && !a.onside[i]) continue;
+        const float x = clamp(a.s.x[i]+a.s.vx[i]*turn, 0, LONG), y = clamp(a.s.y[i]+a.s.vy[i]*turn, 0, WIDE);
+        Point at; const float t = meets(p, way, x, y, a.s.vx[i], a.s.vy[i], ORDINARY, s.rated.anticipation, at, nullptr, NOTICE, i%SIDE == 0);
+        if (t > until) continue;
+        if (i < SIDE && t < out.to_us) out.ours = i, out.to_us = t, out.us = at;
+        if (i >= SIDE && t < out.to_them) out.theirs = i, out.to_them = t, out.them = at;
+    }
+    if (out.ours == NOBODY && out.theirs == NOBODY) return false;
+    // Races and uncertainty are the same as for a loose ball. Whoever is
+    // behind in the race may be only a fraction of a second late where the
+    // winner first meets it. Do not equate reach with certain possession.
+    float first = std::min(out.to_us, out.to_them);
+    auto reaches = [&](int from, int to, Point at) {
+        float t = 9;
+        for (int i = from; i < to; i++) if (i != s.me && a.s.x[i] > -50 && (i >= SIDE || a.onside[i])) {
+            float v = soon(clamp(a.s.x[i]+a.s.vx[i]*turn, 0, LONG), clamp(a.s.y[i]+a.s.vy[i]*turn, 0, WIDE), a.s.vx[i], a.s.vy[i], at.x, at.y, ORDINARY.top, ORDINARY.accel); t = std::min(t, v);
+        }
+        return t;
+    };
+    if (out.ours != NOBODY) {
+        const float error = a.clearance_spread(far(p.ball_x, p.ball_y, out.us.x, out.us.y));
+        const float lead = leads(out.to_us, out.to_them, reaches(SIDE, ALL, out.us), reaches(0, SIDE, out.them));
+        out.wins = likely(lead+NOTICE, out_by(first, error*error+a.s.unsure[out.ours]+(out.theirs == NOBODY ? 0 : a.s.unsure[out.theirs]))) * is_there(a.s.unsure[out.ours]);
+        float doubt; offside_line(a.s, &doubt); out.wins *= may_play(a.line-a.s.x[out.ours], a.s.unsure[out.ours]+doubt);
+    }
+    // If an opponent could not get there before the horizon, the unlikely
+    // loss is assessed at the mate's contact, not at an invented distant spot.
+    if (out.theirs == NOBODY) {
+        float near = 99; for (int i = SIDE; i < ALL; i++) if (a.s.x[i] > -50) { float t = soon(a.s.x[i], a.s.y[i], a.s.vx[i], a.s.vy[i], out.us.x, out.us.y, ORDINARY.top, ORDINARY.accel); if (t < near) near = t, out.theirs = i; }
+        if (out.theirs == NOBODY) return false;
+        out.them = out.us; out.to_them = out.to_us;
+    }
+    // First contact may be a deflection. Use the existing ordinary-player
+    // assumption, ball forecast and control law, averaged over preparation.
+    // No access to the contact player's hidden ratings or intended run.
+    auto contact = [&](int who, Point at, float t, LooseContact& after) {
+        const bool keeper = who%SIDE == 0;
+        const Point next = ball_ahead(p, t+.1f, s.rated.anticipation);
+        const float fast = far((next.x-at.x)/.1f, (next.y-at.y)/.1f, a.s.vx[who], a.s.vy[who]);
+        const float sure = out_by(t, a.s.unsure[who]);
+        const float ready = likely(t-NOTICE-READ_TOUCH, sure), ordinary = 65.f/99;
+        const float ability = keeper ? .6f+.4f*ordinary : ordinary;
+        const float control = ready*touch_control(fast, ability, keeper, true)+(1-ready)*touch_control(fast, ability, keeper, false);
+        // Reuse the ball journey and arrival model for a deflection, not a
+        // stationary prize at the first touch. The existing deflection
+        // distribution gives mean velocity and marginal spread, no new draw.
+        const float mean = fast*float(DEFLECT_LOW+DEFLECT_RANGE/2);
+        const float forward = mean*float(keeper ? std::cos(KEEPER_DEFLECT_TURN) : std::exp(-.5*DEFLECT_TURN*DEFLECT_TURN));
+        const float variance = .5f*(mean*mean + float(DEFLECT_RANGE*DEFLECT_RANGE/12)*fast*fast-forward*forward);
+        Picture rebound{}; rebound.ball_x=at.x;rebound.ball_y=at.y;rebound.ball_z=.11f;
+        rebound.ball_vx=dir.x*forward;rebound.ball_vy=dir.y*forward;rebound.ball_rolls_at=std::fabs(forward);
+        const Path way_back=path(rebound,s.rated.anticipation);
+        for (int i = 0; i < ALL; i++) if (a.s.x[i] > -50 && (i >= SIDE || a.onside[i])) {
+            const float x=i==who ? at.x : clamp(a.s.x[i]+a.s.vx[i]*(turn+t),0,LONG), y=i==who ? at.y : clamp(a.s.y[i]+a.s.vy[i]*(turn+t),0,WIDE);
+            const float available=i==who ? float(std::max(TOUCH_AGAIN,KICKER_WAIT-DEFLECT_KICK_AGE)) : i==s.me ? std::max(0.f,float(TOUCH_AGAIN)-t) : 0;
+            Point where;const float arrive=meets(rebound,way_back,x,y,a.s.vx[i],a.s.vy[i],ORDINARY,s.rated.anticipation,where,nullptr,NOTICE,i%SIDE==0,available);
+            if(arrive>way_back.t[way_back.n-1])continue;
+            if(i<SIDE && arrive<after.to_us)after.ours=i,after.to_us=arrive,after.us=where;
+            if(i>=SIDE && arrive<after.to_them)after.theirs=i,after.to_them=arrive,after.them=where;
+        }
+        const float time=std::min(after.to_us,after.to_them);
+        after.wins = after.ours == NOBODY ? 0 : after.theirs == NOBODY ? 1 : likely(after.to_them-after.to_us, out_by(t+time, variance*time*time+a.s.unsure[after.ours]+a.s.unsure[after.theirs]));
+        after.to_us += .15f+turn+t; after.to_them += .15f+turn+t;
+        return control;
+    };
+    if (out.ours != NOBODY) out.control_us = contact(out.ours, out.us, out.to_us, out.after_us);
+    out.control_them = contact(out.theirs, out.them, out.to_them, out.after_them);
+    // Direct obstruction near the kicker may happen between discrete samples.
+    const Point first_at = out.to_us < out.to_them ? out.us : out.them;
+    const float length = far(p.ball_x, p.ball_y, first_at.x, first_at.y);
+    for (int i = 0; i < SIDE; i++) { Point at; float when; const float hit = a.release_block(i, dir, speed, turn, length, at, when); if (hit > out.block) out.block = hit, out.blocker = i, out.blocked = at, out.blocked_at = when; }
+    out.to_us += .15f+turn; out.to_them += .15f+turn;
+    return true;
+}
+
 static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float now, Notes* notes, const Coming* coming = nullptr) {
     if (!m.had_it) m.got_at = now;
     const GamePlan& g = team.plan; const Ratings& r = s.rated; float fresh = std::exp(-(now-m.turned_over_at)/4), later = W.later*2*g.tempo;
@@ -549,7 +664,7 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     for (int w = 0; w < Moment::CARRY; w++) chance[w] *= is_there(n.doubt[w/Moment::EACH]);
     Option o[64]; uint32_t slots[64]; float ends[64]; int k = 0;       // ends: s until each has come off
     // Pass slots are the existing receiver/variant indices, not their rank or filtered list index.
-    enum BallSlot : uint32_t { shooting = Moment::CARRY, control, carrying, waiting = carrying+16, escape };
+    enum BallSlot : uint32_t { shooting = Moment::CARRY, control, carrying, waiting = carrying+16, escape, clearance };
     auto add = [&](uint32_t slot, Kind kind, int who, float x, float y, float likely, float gain, float end = 0) {
         int i = offer(o, slots, k, {kind, int8_t(who), x, y, likely, gain, gain, 0, 0}, slot); if (i >= 0) ends[i] = end; return i;
     };
@@ -584,6 +699,43 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     for (int w = 0; w < Moment::CARRY; w++) if (a.on[w] && chance[w] > .08f && (glance[w] >= enough || m.had_it && w/Moment::EACH == m.doing.who)) {
         int j = w/Moment::EACH; const float turn = a.round_to(a.tx[w], a.ty[w]), free = turn > 0 ? keeps(turn) : 1; int i = add(w, a.loft[w] > 0 ? Kind::cross : Kind::pass, j, a.tx[w], a.ty[w], free*chance[w], free*(chance[w]*then(a.there[w], j, a.tx[w], a.ty[w], a.s.vx[j]*.5f, a.s.vy[j]*.5f)-(1-chance[w])*cut_out(w))-(1-free)*tackled, a.there[w]); if (i >= 0) ways[i] = w;
     }
+    const int first_clearance = k;
+    // Existing open-space values supply a shortlist, but not a safe ball journey.
+    // Think through two spots (a quarter of the existing pass shortlist) plus
+    // a clearance already in mind. No zone or pressure condition on considering one.
+    if (!still) {
+        int spaces[Moment::WAYS-Moment::GROUND], many = 0;
+        float value[Moment::WAYS]; const float shortest = stopping_distance(8, r.anticipation), longest = stopping_distance(30, r.anticipation);
+        for (int w = Moment::GROUND; w < Moment::WAYS; w++) if (a.on[w] && can_play(a.tx[w], a.ty[w])) {
+            const float distance = far(bx, by, a.tx[w], a.ty[w]);
+            if (distance <= 3 || distance < shortest || distance > longest) continue;
+            spaces[many++] = w; value[w] = chance[w]*good[w]-(1-chance[w])*harm[w];
+        }
+        std::sort(spaces, spaces+many, [&](int x, int y){ return value[x] > value[y]; });
+        int offered = 0;
+        for (int i = 0; i < many; i++) {
+            int w = spaces[i];
+            const bool current = m.had_it && m.doing.kind == Kind::pass && m.doing.who == NOBODY && far(a.tx[w], a.ty[w], m.doing.x, m.doing.y) < .5f;
+            if (!current && (i >= THINKS_THROUGH || offered >= THINKS_THROUGH/4)) continue;
+            SpaceBall ball; if (!space_ball(a, s, w, ball)) continue;
+            ++offered;
+            const float turn = a.round_to(a.tx[w], a.ty[w]), free = turn > 0 ? keeps(turn) : 1;
+            const float won = ball.ours == NOBODY ? 0 : then(ball.to_us, ball.ours, ball.us.x, ball.us.y, a.s.vx[ball.ours]*.5f, a.s.vy[ball.ours]*.5f);
+            const float lost_there = lost(ball.to_them, ball.theirs-SIDE, ball.them.x, ball.them.y);
+            const float blocked = ball.blocker == NOBODY ? 0 : lost(ball.blocked_at, ball.blocker, ball.blocked.x, ball.blocked.y);
+            auto loose = [&](const LooseContact& race) {
+                const float ours = race.ours == NOBODY ? 0 : then(race.to_us, race.ours, race.us.x, race.us.y, a.s.vx[race.ours]*.5f, a.s.vy[race.ours]*.5f);
+                const float theirs = race.theirs == NOBODY ? 0 : lost(race.to_them, race.theirs-SIDE, race.them.x, race.them.y);
+                return race.wins*ours-(1-race.wins)*theirs;
+            };
+            const float ours = ball.control_us*won + (ball.control_us < 1 ? (1-ball.control_us)*loose(ball.after_us) : 0);
+            const float theirs = -ball.control_them*lost_there + (ball.control_them < 1 ? (1-ball.control_them)*loose(ball.after_them) : 0);
+            const float won_ball = ball.wins*(ball.control_us+(1-ball.control_us)*ball.after_us.wins)+(1-ball.wins)*(1-ball.control_them)*ball.after_them.wins;
+            const float v = (1-ball.block)*(ball.wins*ours+(1-ball.wins)*theirs)-ball.block*blocked;
+            add(clearance+w-Moment::GROUND, Kind::pass, NOBODY, a.tx[w], a.ty[w], free*(1-ball.block)*won_ball, free*v-(1-free)*tackled);
+        }
+    }
+    const int after_clearance = k;
     float aim, score = shot(a.s, bx, by, r.finishing, hurry, &aim);
     if (score > .015f && !(still && bx < 70) && can_play(LONG, aim)) { const float turn = a.round_to(LONG, aim), free = turn > 0 ? keeps(turn) : 1; add(shooting, Kind::shoot, NOBODY, LONG, aim, free*score, free*(score-(1-score)*taste.loss*.006f)-(1-free)*tackled); }
     // Keeping it scores nothing by itself: sooner or later he has to do something with it. How things look counts in full when he has just got it, for something better usually turns up (real men free on the ball keep it 1.6 s in the middle, one in a hundred over 7 s);
@@ -609,15 +761,21 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
         const float wx = clamp(bx+s.vx*on, 1, 104), wy = clamp(by+s.vy*on, 1, 67); const float v = then(.7f, s.me, wx, wy, s.vx*left/pace, s.vy*left/pace)-hopes; add(waiting, Kind::carry, s.me, wx, wy, free, free*v-(1-free)*tackled, .7f);
     }
     if (!k) add(escape, Kind::cross, NOBODY, clamp(bx+40, 0, 100), by < MIDDLE ? 6 : 62, 0, 0);       // nothing on: get rid of it
+    // Optional clearances compete using the ordinary reference. Their real value can
+    // affect the existing holding calculation above, but their count cannot distort it.
+    std::rotate(o+first_clearance, o+after_clearance, o+k);
+    std::rotate(slots+first_clearance, slots+after_clearance, slots+k);
+    std::rotate(ends+first_clearance, ends+after_clearance, ends+k);
+    const int reference = k-(after_clearance-first_clearance);
     int current = -1; float near = 4;                       // what he already had in mind
     if (m.had_it) for (int i = 0; i < k; i++) if (o[i].kind == m.doing.kind && o[i].who == m.doing.who) { float d = far(o[i].x, o[i].y, m.doing.x, m.doing.y); if (d < near || d == near && current >= 0 && slots[i] < slots[current]) near = d, current = i; }
     // What his choice hangs on: the men he could well play it to, and whoever could cut those passes out. The nearer a pass is to being the best thing on, the more it matters that he has it right.
-    float top = -1, low = 1; for (int i = 0; i < k; i++) top = std::max(top, o[i].worth), low = std::min(low, o[i].worth);
-    for (int i = 0; i < k && o[i].who >= 0 && o[i].who != s.me; i++) {
+    float top = -1, low = 1; for (int i = 0; i < reference; i++) top = std::max(top, o[i].worth), low = std::min(low, o[i].worth);
+    for (int i = 0; i < reference && o[i].who >= 0 && o[i].who != s.me; i++) {
         float close = (o[i].worth-low)/(top-low+1e-6f), hangs = HANGS*std::pow(close, 6); m.matters[o[i].who] += hangs; for (int j = 0; j < SIDE; j++) { float past = a.stops[j][ways[i]]; m.matters[SIDE+j] += hangs*4*past*(1-past); }       // whether that man gets to it: most where it could go either way, for a man sure to cut it out needs no second look
     }
     for (int j = 0; j < SIDE; j++) m.matters[SIDE+j] += HANGS*(1-a.near[j]);       // and whoever could take it off him, the sooner the more
-    const float spread = choice_spread(o, k);
+    const float spread = choice_spread(o, reference ? reference : k);
     Option best = choose(m, o, slots, k, spread, coming ? Draw::reception : Draw::possession, r.decision, .22f, current, now, notes); if (current < 0 || best.kind != m.doing.kind || best.who != m.doing.who) m.chosen_at = now;
     m.doing = best;
     if (notes) {

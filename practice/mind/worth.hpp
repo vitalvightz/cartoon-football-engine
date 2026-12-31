@@ -32,6 +32,8 @@ struct Moment {
     float loses(const float* chance) const;                     // the chance the ball is lost in the next couple of seconds, by who is near it and whether anyone is free to take it. chance: from weigh
     float round_to(float x, float y) const;                     // s before the man with the ball is turned far enough to play it there
     void meets(int i, int w, Point& at, float& when) const;     // where and when opponent i would best get in the way of it
+    float clearance_spread(float distance) const;
+    float release_block(int i, Point direction, float speed, float turn, float distance, Point& at, float& when) const;
     float hurried() const;                                      // 0 all the time he wants, 1 none
     // For each way: the chance it comes off, what it is worth if so, and what it costs if not.
     void weigh(float* chance, float* good, float* harm) const;

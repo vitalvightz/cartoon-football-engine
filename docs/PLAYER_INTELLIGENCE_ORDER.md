@@ -4,7 +4,7 @@
 
 ## Before choosing the next step
 
-Read the [roadmap's current approvals and blockers](MASTER_ROADMAP.md#current-development-state), the relevant [brain map](PLAYER_INTELLIGENCE_MAP.md) pieces and the [handoff](PLAYER_INTELLIGENCE_HANDOFF.md). The decision architecture, clearance pause and unfinished Steps 4–6 belong to the roadmap. Find their prior evidence in the links below; do not treat an archived approval or experimental result as permission to resume. Keep reserved datasets locked and detailed physics separate.
+Read the [roadmap's current approvals and blockers](MASTER_ROADMAP.md#current-development-state), the relevant [brain map](PLAYER_INTELLIGENCE_MAP.md) pieces and the [handoff](PLAYER_INTELLIGENCE_HANDOFF.md). The decision architecture, accepted bounded clearance mechanism and deferred rebound refinement, and unfinished Steps 4–6 belong to the roadmap. Find their prior evidence in the links below; do not treat an archived approval or experimental result as permission to resume. Keep reserved datasets locked and detailed physics separate.
 
 ## The user's conditions
 
@@ -62,7 +62,7 @@ Whole-team tests keep everyone at 75, so a rating can't hide a fault in the thin
 
 ## Computing budget
 
-The reference is the tenth practice brain (`4859ec6`), not whichever previous branch happens to be faster. The [binding test standard](TESTING_STANDARD.md#regression-and-computing-gates) and [current benchmarks](BENCHMARKS.md#latest-verified-measurements) hold the 110% cumulative gate and latest measured cost (#143: 98.1%). Earlier timing conflicts and explanations are retained in [What it costs so far](history/intelligence/FOUNDATIONS_AND_ORDER.md#what-it-costs-so-far).
+The reference is the tenth practice brain (`4859ec6`), not whichever previous branch happens to be faster. The [binding test standard](TESTING_STANDARD.md#regression-and-computing-gates) and [current benchmarks](BENCHMARKS.md#latest-verified-measurements) hold the 110% cumulative gate and latest measured cost (#142: 100.1%). Earlier timing conflicts and explanations are retained in [What it costs so far](history/intelligence/FOUNDATIONS_AND_ORDER.md#what-it-costs-so-far).
 
 ## Knowing the rules
 

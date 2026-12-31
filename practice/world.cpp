@@ -114,8 +114,9 @@ bool World::kick(int i, const Ball* coming) {
     if (set) crowd = 0; double stress = crowd*(1-.5*a.composure), poor = 1-a.passing, up = 0, v;
     if (o.kind == Kind::pass) {                                                                 // spread as match/bounded.py route_value
         double wrong = .008+.035*poor+.012*stress; dir += wrong*luck.normal();
-        double lo = 8, hi = 30;                                                                 // still 30 km/h when it gets there, as in real matches (real.py)
-        for (int n = 0; n < 12; n++) { v = (lo+hi)/2; Ball b{0, 0, .11, v, 0, 0, true, v*5/7}; while (b.x < d && b.vx > 1) step_ball(b, 1./60); (b.x < d || b.vx < 8.2 ? lo : hi) = v; }
+        double lo = 8, hi = 30;                                                                 // still 30 km/h at a named mate, as in real matches (real.py)
+        const double arrives = o.who == NOBODY ? 1 : 8.2;       // an in-play space clearance aims to leave the ball there, not to roll past an absent receiver
+        for (int n = 0; n < 12; n++) { v = (lo+hi)/2; Ball b{0, 0, .11, v, 0, 0, true, v*5/7}; while (b.x < d && b.vx > 1) step_ball(b, 1./60); (b.x < d || b.vx < arrives ? lo : hi) = v; }
         v = std::min(30., v*(1+wrong*luck.normal()));
     } else if (o.kind == Kind::cross) {
         double wrong = .025+.10*poor+.06*stress; dir += .6*wrong*luck.normal(); d *= 1+wrong*luck.normal(); up = .45; double lo = 5, hi = 38;       // 26 degrees and 5 turns a second of backspin: then it is in the air as long as real ones, 16 to 51 m (docs/TESTING_STANDARD.md)
@@ -165,7 +166,7 @@ double World::off_the_body(int i, const Ball& b) {
 }
 void World::comes_off(int i, bool keeper) {             // it only comes off him, and is anybody's
     men[i].touched_at = now; tell(keeper && shot ? SAVED : BLOCKED, i, kicker); if (kicker != NOBODY && kicker/SIDE != i/SIDE) for (bool& o : off) o = false;
-    hit(i); if (!keeper) shot = shot && luck.unit() < .3; kicker = i; kicked_at = now-.2; meant_for = NOBODY;
+    hit(i); if (!keeper) shot = shot && luck.unit() < .3; kicker = i; kicked_at = now-DEFLECT_KICK_AGE; meant_for = NOBODY;
 }
 
 void World::get(int i, const Ball& before) {            // a first touch: how much of the ball's speed stays on, and where it goes
@@ -186,11 +187,11 @@ void World::touches(const Ball& b) {
     if (holder != NOBODY) { Man& m = men[holder]; if (std::hypot(ball.x-m.x, ball.y-m.y) > HELD) { tell(LOST, holder); hits++; holder = NOBODY; } }
     int near = NOBODY; double best = 9; double sx = ball.x-b.x, sy = ball.y-b.y, len = sx*sx+sy*sy;
     for (int i = 0; i < ALL; i++) {
-        if (i == holder || i == kicker && now-kicked_at < .5) continue;
+        if (i == holder || i == kicker && now-kicked_at < KICKER_WAIT) continue;
         Man& m = men[i]; double f = len > 0 ? std::clamp(((m.x-b.x)*sx+(m.y-b.y)*sy)/len, 0., 1.) : 0, d = std::hypot(b.x+sx*f-m.x, b.y+sy*f-m.y); if (d > ARMS) continue;
         bool keeper = i%SIDE == 0, theirs = holder != NOBODY && holder/SIDE != i/SIDE; if (holder != NOBODY && !theirs) continue;
-        double since = now-kicked_at-m.reaction, stretch = std::clamp(since/.25, 0., 1.), reach = .25+(LEG-.25)*stretch, top = 1.9;      // he can't stick a leg out at what he hasn't seen yet
-        if (keeper && !theirs) reach = .3+(ARMS-.3)*stretch, top = 2.6;
+        double since = now-kicked_at-m.reaction, stretch = std::clamp(since/CONTACT_RISE, 0., 1.), reach = contact_reach(stretch, false), top = 1.9;      // he can't stick a leg out at what he hasn't seen yet
+        if (keeper && !theirs) reach = contact_reach(stretch, true), top = 2.6;
         if (ball.z > KNEE && !keeper) { const double ux = b.vx-m.vx, uy = b.vy-m.vy, ahead = -((ball.x-m.x)*ux+(ball.y-m.y)*uy)/(std::hypot(ux, uy)+1e-6); if (ahead > BODY) continue; reach = BODY+steps(since); }      // it has to come to him
         if (d > reach || ball.z > top) continue;
         const Attributes& a = who(i);
@@ -209,16 +210,16 @@ void World::touches(const Ball& b) {
             else { double dir = m.facing+luck.normal(), v = 2+4*luck.unit(); ball.vx = v*std::cos(dir); ball.vy = v*std::sin(dir); holder = NOBODY; kicker = NOBODY; for (bool& o : off) o = false; hit(i); m.touched_at = now; }
             return;
         }
-        if (now-m.touched_at < .25) continue;
+        if (now-m.touched_at < TOUCH_AGAIN) continue;
         if (stretch <= 0 && !(d < .25)) continue;
         if (d < best) best = d, near = i;
     }
     if (near == NOBODY || holder != NOBODY) return;
     Man& m = men[near]; double fast = std::hypot(b.vx-m.vx, b.vy-m.vy, b.vz), seen = now-kicked_at-m.reaction; const Attributes& a = who(near); bool keeper = near%SIDE == 0;
     // Too hard or too sudden to bring down: it only comes off him.
-    double keeps = keeper ? .6+.4*a.keeping : a.first_touch, holds = std::clamp(1.25-(fast*(1.3-.6*keeps)-(keeper ? 14 : 9))/14-(seen < .1 ? .7 : 0), .05, 1.);
+    double keeps = keeper ? .6+.4*a.keeping : a.first_touch, holds = touch_control(fast, keeps, keeper, !(seen < READ_TOUCH));
     if ((keeper || ball.z <= KNEE) && luck.unit() > holds) {
-        double dir = std::atan2(b.vy, b.vx)+1.2*luck.normal(), v = fast*(.15+.35*luck.unit()); if (keeper) dir = std::atan2(b.vy, b.vx)+(luck.unit() < .5 ? 1.7 : -1.7);
+        double dir = std::atan2(b.vy, b.vx)+DEFLECT_TURN*luck.normal(), v = deflect_speed(fast, luck.unit()); if (keeper) dir = std::atan2(b.vy, b.vx)+(luck.unit() < .5 ? KEEPER_DEFLECT_TURN : -KEEPER_DEFLECT_TURN);
         ball.vx = v*std::cos(dir); ball.vy = v*std::sin(dir); ball.vz = 2*luck.unit(); ball.rolls = true; comes_off(near, keeper); return;
     }
     get(near, b);
@@ -251,7 +252,7 @@ bool World::dive(const Ball& b, int end) {
     bool holds = luck.unit() < .35+.5*a.keeping-.02*std::hypot(b.vx, b.vy); k.touched_at = now; tell(SAVED, i, kicker); hit(i); tried = hits; shot = false;
     k.y = std::clamp(ball.y, k.y-1.5, k.y+1.5); k.slowed_until = now+1;
     if (holds) { in_hands = holder = i; ready_at = now+1.5; ball.vx = ball.vy = ball.vz = 0; tell(CAUGHT, i); return true; }
-    double v = 5+6*luck.unit(), dir = (cross > MIDDLE ? 1 : -1)*(.9+1.*luck.unit()); ball.vx = (end ? -1 : 1)*v*std::cos(dir); ball.vy = v*std::sin(dir); ball.vz = 2*luck.unit(); kicker = i; kicked_at = now-.2; meant_for = NOBODY;
+    double v = 5+6*luck.unit(), dir = (cross > MIDDLE ? 1 : -1)*(.9+1.*luck.unit()); ball.vx = (end ? -1 : 1)*v*std::cos(dir); ball.vy = v*std::sin(dir); ball.vz = 2*luck.unit(); kicker = i; kicked_at = now-DEFLECT_KICK_AGE; meant_for = NOBODY;
     return true;
 }
 void World::rules(const Ball& b) {

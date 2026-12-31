@@ -1,0 +1,8 @@
+diff --git a/practice/mind/think.cpp b/practice/mind/think.cpp
+index 571742b..9236a13 100644
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -8,0 +9 @@
++#include <cstdio>
+@@ -670,0 +672 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float
++            if (notes) std::fprintf(stderr, "space t=%.6f me=%d dest=(%.3f,%.3f) ours=%d at=(%.3f,%.3f) time=%.3f theirs=%d at=(%.3f,%.3f) time=%.3f wins=%.6f block=%.6f ball=(%.3f,%.3f)\n", now,s.me,a.tx[w],a.ty[w],ball.ours,ball.us.x,ball.us.y,ball.to_us,ball.theirs,ball.them.x,ball.them.y,ball.to_them,ball.wins,ball.block,a.s.ball_x,a.s.ball_y);

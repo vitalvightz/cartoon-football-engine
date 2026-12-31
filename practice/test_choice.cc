@@ -175,7 +175,32 @@ static void reference_extensions() {
     assert(stronger_wins==checks && additional_wins>0);
     std::cout<<"Reference independent of extensions: "<<checks<<" exact shared value/doubt comparisons; "<<stronger_wins<<" stronger and "<<additional_wins<<" viable additional choices won\n";
 }
+// Reuse the execution contact arithmetic exactly; distinguish an actual
+// early body crossing from a leg that cannot yet be extended. The latter
+// uses the recorded 230042 release geometry, not a match-outcome target.
+static void clearance_contact() {
+    for (bool keeper : {false, true}) for (double stretch : {0., .1, .5, 1.}) {
+        const double old = keeper ? .3+(1.6-.3)*stretch : .25+(.9-.25)*stretch;
+        assert(contact_reach(stretch,keeper)==old);
+    }
+    for (bool keeper : {false,true}) for (bool ready : {false,true})
+        for (double fast : {0., 6., 11., 20., 29.}) for (double keeps : {.4,.65,.95}) {
+            const double old=std::clamp(1.25-(fast*(1.3-.6*keeps)-(keeper ? 14 : 9))/14-(!ready ? .7 : 0),.05,1.);
+            assert(touch_control(fast,keeps,keeper,ready)==old);
+        }
+    Picture p{}; p.ball_x=26.21603f; p.ball_y=37.76661f; p.ball_z=.11f;
+    p.ball_vx=13.55565f; p.ball_vy=-1.41872f; p.ball_rolls_at=std::hypot(p.ball_vx,p.ball_vy)*5/7;
+    const Path way=path(p,.75f); Point before{}, corrected{}, through{};
+    const float old=meets(p,way,27.75714f,37.08928f,0,0,ORDINARY,.75f,before);
+    const float now=meets(p,way,27.75714f,37.08928f,0,0,ORDINARY,.75f,corrected,nullptr,NOTICE);
+    const Point near=ball_ahead(p,.1f,.75f);
+    const float hit=meets(p,way,near.x,near.y,0,0,ORDINARY,.75f,through,nullptr,NOTICE);
+    assert(old < NOTICE && now > NOTICE && hit < NOTICE);
+    assert(touch_control(20,.65,false,false)<touch_control(20,.65,false,true));
+    std::cout<<"Clearance contact: recorded pre-reaction miss "<<old<<" -> "<<now<<", direct body contact "<<hit<<"; execution equations exact\n";
+}
 int main() {
+    clearance_contact();
     reference_extensions();
     world_random_sources();
     forecast_covariance();

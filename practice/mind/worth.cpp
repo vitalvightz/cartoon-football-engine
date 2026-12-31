@@ -136,6 +136,19 @@ constexpr float CUTS_OUT = .30f, CLEAR = .12f;
 // at arm's length, less and less for one further off. Of real passes with somebody within .8 m of their way and 2 m of the ball .42 came off (31), and he expected .76 (docs/TESTING_STANDARD.md, V1 to V7).
 constexpr float BODY = .3f, SEEN = .02f, STANDS_IN = 10, OVER = 4;       // m from his middle to the ball's when they touch; m^2: how far out anybody is about a man right in front of him (estimate); m: further off than this he can't tell where that man will be well enough for it to come to more than CUTS_OUT; m: a high ball leaves at 26 degrees, and is over a man's head from here on
 static inline float in_its_way(float aside, float place) { const float k = 1.7f/std::sqrt(place); return 1/(1+std::exp((aside-BODY)*k))-1/(1+std::exp((aside+BODY)*k)); }
+static inline float body_hit(float aside, float unsure, float t) { return in_its_way(aside, unsure+strays_by(t > 0 ? t : 0)+SEEN); }
+float Moment::clearance_spread(float distance) const { return std::hypot(strays(distance, false, passing, hurried()), unclean*distance); }
+// A nearby body may stop the ball before the first sampled loose-ball reach.
+float Moment::release_block(int i, Point direction, float speed, float turn, float distance, Point& at, float& when) const {
+    const int j = SIDE+i; const float x = s.x[j]-s.ball_x, y = s.y[j]-s.ball_y;
+    if (x*x+y*y >= STANDS_IN*STANDS_IN) return 0;
+    const float along = x*direction.x+y*direction.y;
+    if (along <= 0 || along >= distance) return 0;
+    when = turn+.15f+along/speed;
+    const float aside = std::fabs((x+s.vx[j]*when)*direction.y-(y+s.vy[j]*when)*direction.x);
+    at = {s.ball_x+along*direction.x, s.ball_y+along*direction.y};
+    return body_hit(aside, s.unsure[j], when);
+}
 void Moment::opponent(int i, int from, int to) {
     const float x = s.x[SIDE+i], y = s.y[SIDE+i], vx = s.vx[SIDE+i], vy = s.vy[SIDE+i]; float *st = stops[i], *ro = room[i], *be = behind[i], *ho = holds[i];
     const float sure = call(s.unsure[SIDE+i]), place = s.unsure[SIDE+i]/(RUNS*RUNS);       // the less he knows where that man is, the less he can say about a race with him
@@ -146,7 +159,7 @@ void Moment::opponent(int i, int from, int to) {
     for (int g = a; g < b; g++) best[g] = 1-CUTS_OUT/(1+std::exp(-clamp(best[g]*sure*(1/CLEAR), -30, 30)));
     if ((x-s.ball_x)*(x-s.ball_x)+(y-s.ball_y)*(y-s.ball_y) < STANDS_IN*STANDS_IN) for (int g = a; g < b; g++) {
         const float ux = px[0][g]-s.ball_x, uy = py[0][g]-s.ball_y, d2 = ux*ux+uy*uy+1e-6f, step = when[1][g]-when[0][g], f = ((x-s.ball_x)*ux+(y-s.ball_y)*uy)/d2, t = when[0][g]+(f-1)*step;       // f: how far along he stands, in steps
-        const float aside = std::fabs((x+vx*t-s.ball_x)*uy-(y+vy*t-s.ball_y)*ux)/std::sqrt(d2), hit = f > 0 && f < STEPS+1 ? in_its_way(aside, s.unsure[SIDE+i]+strays_by(t > 0 ? t : 0)+SEEN) : 0; best[g] = 1-hit < best[g] ? 1-hit : best[g]; over[g] = f*f*d2 < OVER*OVER ? 1-hit : 1;
+        const float aside = std::fabs((x+vx*t-s.ball_x)*uy-(y+vy*t-s.ball_y)*ux)/std::sqrt(d2), hit = f > 0 && f < STEPS+1 ? body_hit(aside, s.unsure[SIDE+i], t) : 0; best[g] = 1-hit < best[g] ? 1-hit : best[g]; over[g] = f*f*d2 < OVER*OVER ? 1-hit : 1;
     }
     for (int w = from; w < mates; w++) cut[w] = (w%EACH < 2 ? best : over)[w/EACH*2+w%EACH%2];      // the high ones go the same ways
     // At the end of it there's a race. Along the ground, into space, whoever gets there first. A ball in the air can't be cut out on its way: a mate and an opponent who are both there when it comes
