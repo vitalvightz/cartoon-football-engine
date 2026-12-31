@@ -1,11 +1,26 @@
 # Centre-back intelligence — Step 7 (4.2)
 
-**Status:** Foundational centre-back accepted (46/46); A retained, B approved, C skipped. Development paused; merge gate pending.
+**Status:** Foundational centre-back accepted (46/46; #154 merged). Professional positional capability development resumed with one bounded experiment at a time.
 **Scope:** foundational centre-back intelligence in the independent C++ practice pitch. Study the defensive unit as context, develop the individual footballer's understanding. No specialist centre-back roles (4.9), set pieces, new physics or central defensive controller.
-**Current task:** Finalise approved foundational scope; merge after relevant checks and no new failures.
-**Next action:** Await next positional research handoff; no further centre-back development.
+**Current task:** Capability 1 — anticipating a dangerous next opponent receiver; experiment and independent review pending.
+**Next action:** Validate and review this capability before choosing another. Historical foundational stop/approval passages below remain historical.
 
 Binding references: [AGENTS](../AGENTS.md), [positional standard](POSITIONAL_INTELLIGENCE_STANDARD.md), [development order](PLAYER_INTELLIGENCE_ORDER.md), [roadmap](MASTER_ROADMAP.md), [brain map](PLAYER_INTELLIGENCE_MAP.md), [research index](RESEARCH_INDEX.md), [testing standard](TESTING_STANDARD.md), [benchmarks](BENCHMARKS.md).
+
+
+## Incremental capability development — 31 December 2026
+
+The research in Sections 1–6 is the specification; foundation checks establish the brain's ingredients, not professional match performance. Follow the revised [testing standard](TESTING_STANDARD.md#player-intelligence-match-first-discovery-and-validation). Do not repeat completed research or require a new extensive fault study for a documented missing fundamental capability. Develop and independently review one capability before the next.
+
+| Responsibility | Starting disposition |
+|---|---|
+| Perceive and update, weigh pressure/hold/intercept/tackle, central protection, own-keeper recovery, possession/clearance and own-side future-holder anticipation | Implemented and controlled-tested; ordinary-match quality remains open. |
+| Opponent next receiver: value the subsequent threat before the pass | Partial: existing threatening-pass valuation and runner coverage; no explicit next-held scene for outfield defenders. **Capability 1 experiment** reuses goalkeeper C's bounded uncertain successor. |
+| Coordinated defensive line, runner coverage/handovers, rest defence, build-up progression | Partial: individual shape, route, recovery and valuation mechanisms exist; documented gaps remain. Select individually after review; do not revive rejected #141/positional-price patches. |
+| Explicit communication of runner responsibility; recognition of visible pass preparation | Missing/limited; observable information and communication dependencies, not perfect shared plans. |
+| Aerial, contact-dependent marking/tackling, specialist roles and detailed rules | Deferred pending separately approved physical/tactical prerequisites. |
+
+Capability 1 changes only late opponent-held judgement, using the existing credibility calculation, the same immediate threat and costs, and bounded own-keeper recovery in the alternate scene. The brain has no role-labelled defensive runtime; this shared capability is tested with centre-back controls/replays and all players in ordinary matches. [Pre-registered acceptance](experiments/centre-back/professional/EXPECTATIONS.md). No next capability until review.
 
 ## Starting state — 31 December 2026
 
