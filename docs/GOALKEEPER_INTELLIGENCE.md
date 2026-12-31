@@ -1,9 +1,9 @@
 # Goalkeeper intelligence — Step 7 (4.1)
 
-**Status:** research and controlled architectural audit complete (38/46 foundational items assessed); D implemented and validated on branch, C awaits independent approval. Section 8 remains partial.  
+**Status:** A/B foundations accepted; D and C implemented and validated on working branch; 45/46 assessed/validated within foundational scope. Final acceptance review pending, including 8.4 real-football comparison.  
 **Scope:** foundational goalkeeper responsibilities, not specialist roles (4.9), new physical actions, or set-piece development.  
-**Current task:** **D validated, C returned for engineering review.** A/B sufficient at foundational scope.  
-**Next action:** Review the [independent C proposal](experiments/goalkeeper/D_VALIDATION.md#independent-engineering-review-of-c-no-implementation) and await approval before changing C. [D validation](experiments/goalkeeper/D_VALIDATION.md#results).
+**Current task:** **Final foundational goalkeeper checklist review.** D and C validated as judgement mechanisms only; A/B accepted.  
+**Next action:** Review [C validation](experiments/goalkeeper/C_VALIDATION.md), [D validation](experiments/goalkeeper/D_VALIDATION.md#results), and the final 8.4 evidence disposition. No specialist roles, more tuning, PR or next position without approval.
 
 Binding references: [positional standard](POSITIONAL_INTELLIGENCE_STANDARD.md), [development order](PLAYER_INTELLIGENCE_ORDER.md), [roadmap](MASTER_ROADMAP.md), [brain map](PLAYER_INTELLIGENCE_MAP.md), [research index](RESEARCH_INDEX.md), [testing standard](TESTING_STANDARD.md).
 
@@ -83,14 +83,14 @@ The item order mirrors the binding universal checklist. Sections 1–6 are resea
 
 ### 8. Implementation and validation
 
-- [ ] **8.1** Make the smallest justified change, if any. D complete; C not approved.
-- [ ] **8.2** Test individual judgement in controlled situations, with expectations stated before changes. D controls passed; C pending.
-- [ ] **8.3** Test coordination with neighbouring positions. D matched outlet/pressure controls passed; wider positional coordination remains open.
-- [ ] **8.4** Compare against real football using relevant evidence.
-- [ ] **8.5** Visually observe the resulting play. D paired path review complete; C pending.
-- [ ] **8.6** Preserve existing intelligence and regression tests. D 65/65 + updated choice harness; C pending.
-- [ ] **8.7** Maintain the [cumulative CPU budget of 110%](TESTING_STANDARD.md#regression-and-computing-gates). D 106.0%; C not tested.
-- [ ] **8.8** Document outstanding limitations and update the brain map and roadmap.
+- [x] **8.1** Make the smallest justified change, if any. A/B reused; D/C validated.
+- [x] **8.2** Test individual judgement in controlled situations, with expectations stated before changes. D/C controls passed.
+- [x] **8.3** Test coordination with neighbouring positions. Foundational A/B defender interaction, D outlet/pressure and C opponent/defender interactions tested; broader coordination remains a limitation.
+- [ ] **8.4** Compare against real football using relevant evidence. Research sections 1–6 establish qualitative coaching/observational parallels; no new representative real-game replay or measured match-performance comparison. Final reviewer must decide whether existing foundational evidence suffices or targeted comparison is necessary (no reserved data).
+- [x] **8.5** Visually observe the resulting play. D/C paired diagnostic trajectories inspected; full-body observation deferred.
+- [x] **8.6** Preserve existing intelligence and regression tests. C 65/65 including D and new choice assertions.
+- [x] **8.7** Maintain the [cumulative CPU budget of 110%](TESTING_STANDARD.md#regression-and-computing-gates). Same-session D 104.9%, C 106.8%.
+- [x] **8.8** Document outstanding limitations and update the brain map and roadmap. Evidence and exact dependencies saved.
 
 ## Research record
 
@@ -234,12 +234,12 @@ Reproduce from repo root using `PYTHONPATH=. python docs/experiments/goalkeeper/
 
 No changes to A/B suggested. No catch/parry, high ball, sweeping, communication or role-specific reaction work: those remain documented dependencies. Approval needed before any runtime experiment; no PR opened.
 
-## Section 8 — Implementation and validation (locked pending research, audit and approval)
+## Section 8 — Implementation and validation (final review pending)
 
 | Proposed change | Evidence / proven gap | Expected controlled result | Dependencies | Status |
 |---|---|---|---|---|
 | D: loss-consequence judgement | Fixed loss location, identical harm despite distinct conditional shot risk | Distinguishes protected/exposed goal; support unchanged | [D evidence](experiments/goalkeeper/D_VALIDATION.md); no physics | Validated, retained on branch |
-| C: next-shooter anticipation | Current-holder scene lacks explicit future shooter; generic receiver risk exists | Credible versus screened future threat and revision | [Independent C review](experiments/goalkeeper/D_VALIDATION.md#independent-engineering-review-of-c-no-implementation) | Awaiting approval; no runtime change |
+| C: next-shooter anticipation | Current-holder scene lacks explicit future shooter; generic receiver risk exists | Credible versus screened weight and judgement, abandoned receiver dropped | [C validation](experiments/goalkeeper/C_VALIDATION.md); no physics | Validated, retained on branch; final review |
 
 ## Checkpoint log
 
@@ -254,3 +254,5 @@ No changes to A/B suggested. No catch/parry, high ball, sweeping, communication 
 - 31 December 2026 — A–D controls completed: 128 live starts + 16 matched lane-closure replays, static causal checks. Checklist 38/46 assessed; Section 8 remains open. D-first proposal, C independently conditional. No runtime changes, PR or merge.
 
 - 31 December 2026 — Approved D implemented with relative keeper exposure within existing near-goal loss value; 128 paired controls, 65/65 and updated choice harness, 106.0% full CPU. A/B preserved; C reviewed and paused. [Validation](experiments/goalkeeper/D_VALIDATION.md).
+
+- 31 December 2026 — Approved C implemented, 48 additional controls + 24 short closure/abandonment replays, all 128 originals preserve first actions; 65/65 and C/D same-session CPU 106.8%/104.9%. C retained as judgement only. 45/46 assessed; final 8.4 comparison disposition and foundational review remain. [Evidence](experiments/goalkeeper/C_VALIDATION.md).

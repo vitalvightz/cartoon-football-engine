@@ -118,6 +118,11 @@ static inline float having_it(float in_way, float to_goal, float near_goal, floa
 
 // How fast a ball along the ground covers so many metres: 9 m/s for a short one, 13 for a long one, as measured in real matches (real.py).
 static inline float pace(float d) { return std::min(13.2f, 6.7f+.31f*d); }
+// A ground pass cannot reach the existing shot range if even its maximum
+// travel in this horizon falls short. No need to build a launch then.
+bool pass_can_reach_shot(float x, float y, float seconds) {
+    return far(x, y, 0, MIDDLE) <= SHOT_RANGE+pace(LONG)*seconds;
+}
 
 // How far a pass that long strays, m, as match/bounded.py has it.
 static inline float strays(float d, bool air, float passing, float hurry) { return d*(air ? .025f+.10f*(1-passing)+.06f*hurry : .008f+.035f*(1-passing)+.012f*hurry); }

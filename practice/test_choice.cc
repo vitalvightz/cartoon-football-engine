@@ -243,8 +243,32 @@ static void keeper_loss_judgement(){
     }
 }
 
+// Keeper C: the existing scene blend replaces only the late defensive value.
+static void keeper_next_shooter_judgement() {
+    assert(!pass_can_reach_shot(80,34,AHEAD[1]));
+    assert(pass_can_reach_shot(40,34,AHEAD[1]));
+    Scene a=other_side(loss_scene(5,32,14,30.5f)), b=a;
+    a.holder=9; a.ball_x=a.x[9]; a.ball_y=a.y[9];
+    b.holder=10; b.ball_x=b.x[10]; b.ball_y=b.y[10];
+    Imagined im{}; im.worth_it[1]=true; im.taste[1]={1,0};
+    im.at[1][0].imagine(a,im.taste[1]); im.at[1][1].imagine(a,im.taste[1]);
+    Moment next; next.imagine(b,im.taste[1]);
+    Self keeper{}; keeper.me=0;keeper.x=5;keeper.y=32;keeper.legs=ORDINARY;
+    Way way(keeper,5,37,.6f); float held[2], other_held[2];
+    const float present=imagine(im,keeper,way,0,nullptr,held);
+    const float zero=imagine(im,keeper,way,0,nullptr,other_held,&next,0);
+    assert(present==zero && held[0]==other_held[0] && held[1]==other_held[1]);
+    const float partial=imagine(im,keeper,way,0,nullptr,other_held,&next,.2f);
+    const float full=imagine(im,keeper,way,0,nullptr,other_held,&next,1);
+    assert(std::abs(partial-(present+.2f*(full-present)))<1e-6f && std::abs(full-present)>1e-5f);
+    assert(held[0]==other_held[0] && held[1]==other_held[1]);
+    for(int h=0;h<2;h++) im.at[1][h].move(SIDE,LONG-way.x[h],WIDE-way.y[h],-way.ux*way.v[h],-way.uy*way.v[h]);
+    next.move(SIDE,LONG-way.x[1],WIDE-way.y[1],-way.ux*way.v[1],-way.uy*way.v[1]);
+    assert(std::abs(full+.5f*(im.at[1][0].worth()+next.worth()))<1e-6f);
+}
 int main() {
     keeper_loss_judgement();
+    keeper_next_shooter_judgement();
     clearance_contact();
     reference_extensions();
     world_random_sources();
