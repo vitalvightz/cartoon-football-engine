@@ -2,7 +2,7 @@
 
 Kept apart from the brain's work, so old failures can't hide new ones. **None of these is accepted.** They belong to the game's body and ball work, not to the practice pitch.
 
-**Counted 28 December 2026** from the `unit-tests` job on `Mainn` (`1b3c7a9`, [CI 52292999393](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52292999393)): 620 tests run, **9 failures**, no errors. Seven more are "expected failures"; those are explained in `TESTING_STANDARD.md`, "Open failures".
+**Counted 28 December 2026** from the `unit-tests` job on `Mainn` (`1b3c7a9`, [CI 52292999393](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52292999393)): 620 tests run, **9 failures**, no errors. Seven more are "expected failures"; those are explained in [historical open failures](history/testing/PHYSICAL_BENCHMARK_HISTORY.md#open-failures).
 Before that day's merges it was 56 (`2cc7e82`); that list is in this file's history at `d4ba101`. Four of the nine were not on it.
 
 **Earlier on 29 December: eight**, confirmed across [#107 CI](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52504331320) and [#108 CI](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52524534702), and reproduced locally on `Mainn b7b2e75` (29 December 2026, Python unittest, eight targeted tests in 36 seconds). The falling/getting-up continuity test passed in CI after [the falling-leg merge `989056b`](https://github.com/vitalvightz/cartoon-football-engine/commit/989056b51e25894ad960dc4c7382c2f4e3eb83a1). Seven expected failures remain separate.
@@ -21,7 +21,7 @@ Before that day's merges it was 56 (`2cc7e82`); that list is in this file's hist
 | `test_contacts` | ~~`PlayerContactTests.test_leaning_into_a_push_holds_more_ground`~~ passes since `50ed837` | yes |
 | `test_contacts` | `SolidTests.test_no_body_is_moved_further_in_a_tick_than_it_was_going`: **new from that change**, below | **no** |
 | `test_contacts` | `PlayerContactTests.test_the_stronger_player_wins_a_sustained_push` | **no** |
-| `test_contacts` | `PlayerContactTests.test_an_off_centre_hit_turns_a_player_and_boots_stop_it`: **new from `physics/arm-overlap`**, accepted by the user as a known limitation (29 December 2026), limit unchanged ([why](TESTING_STANDARD.md#arms-sinking-into-bodies)) | **no** |
+| `test_contacts` | `PlayerContactTests.test_an_off_centre_hit_turns_a_player_and_boots_stop_it`: **new from `physics/arm-overlap`**, accepted by the user as a known limitation (29 December 2026), limit unchanged ([why](history/testing/BODY_CONTACTS.md#arms-sinking-into-bodies)) | **no** |
 | `test_gait` | `GaitTests.test_planted_feet_roll_without_sliding` | **no** |
 | `test_gait` | `DirectionTests.test_shuffle_backpedal_and_diagonal_keep_the_feet_apart_and_smooth` | yes |
 | `test_touches` | `TouchMechanicsTests.test_standing_start_carry_and_turn_reach_the_target_with_the_ball` | yes |
