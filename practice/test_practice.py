@@ -483,7 +483,13 @@ class ChangedWhileItRuns(unittest.TestCase):
         r=lab.Run(*self.sides,3).go(10); self.assertEqual(told(r.edit(changes).go(10).told()),self.after(*changes)); self.assertEqual(told(r.edit([]).go(10).told()),self.plain)
     def test_only_what_was_changed_changes_at_that_moment(self):
         slow=lab.side(); slow.who[9].pace=.05
-        for change in (lab.change(5,'place',5,60,30),lab.change(5,'tired',5,.9),lab.change(5,'sides',sides=(slow,self.sides[1])),lab.change(5,'off',5),lab.change(5,'give',5)):
+        # Put him into open grass, not another player's path. Guard the fixture
+        # against future changes to the first five seconds of play.
+        destination=(60,5); f=self.plain[0][50]
+        for point in (destination,(f[4+5],f[26+5])):
+            self.assertGreater(min(math.dist(point,(f[4+i],f[26+i])) for i in range(22) if i!=5),3,'contact-free placement')
+            self.assertGreater(math.dist(point,(f[1],f[2])),5,'placement away from the ball')
+        for change in (lab.change(5,'place',5,*destination),lab.change(5,'tired',5,.9),lab.change(5,'sides',sides=(slow,self.sides[1])),lab.change(5,'off',5),lab.change(5,'give',5)):
             F,_,_=self.after(change); self.assertEqual(F[:50],self.plain[0][:50]); self.assertNotEqual(F[50:],self.plain[0][50:])
             # Everybody else runs on just as he was going: a tenth of a second later nobody is anywhere else, but for a man who changes his mind and pushes off the other way (up to 7 cm in 160 matches).
             # Were the others to lose their speed, the worst man would be 24 cm off or more (docs/TESTING_STANDARD.md, J8).
