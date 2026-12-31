@@ -1,0 +1,56 @@
+// Exercise the real chooser and random addressing, without exporting a test-only API.
+#include "mind/think.cpp"
+#include <cassert>
+#include <iostream>
+using namespace mind;
+
+struct Choices {
+    Option o[64]; uint32_t slots[64]; int n = 0;
+    int add(Option q, uint32_t slot) { return offer(o, slots, n, q, slot); }
+    int index(uint32_t slot) const { for (int i=0; i<n; i++) if (slots[i]==slot) return i; return -1; }
+    Notes pick(Mind& m, float skill, Draw purpose, int current=-1) {
+        Notes notes{}; choose(m,o,slots,n,purpose,skill,.22f,current,1,&notes); return notes;
+    }
+};
+static Option option(int i, float worth) { return {Kind::pass,int8_t(i),float(25+i),34,.8f,worth,worth,0,0}; }
+static Choices six(bool reversed=false) {
+    Choices c; const float values[]={.01f,.0098f,.006f,.005f,.004f,.003f};
+    for (int j=0;j<6;j++) { int i=reversed?5-j:j; c.add(option(i,values[i]), 10+i); }
+    return c;
+}
+int main() {
+    int low_errors=0, high_errors=0, strong_wins=0, changed_epoch=0;
+    for (uint32_t seed=1;seed<=1024;seed++) {
+        Mind m; begin(m,seed); m.choices=17; m.chosen_at=m.doubted_at=1;
+        Choices a=six(), b=six(true), c=six();
+        c.add(a.o[0],a.slots[0]); c.add(a.o[0],80); // same action twice, including another description
+        assert(c.n==a.n);
+        Choices d; d.add(option(5,.9f),85); // even a flattering duplicate cannot gain a second ticket
+        for(int i=5;i>=0;i--) d.add(a.o[i],a.slots[i]);
+        assert(d.n==a.n && d.index(15)>=0 && d.index(85)<0 && d.o[d.index(15)].worth==a.o[a.index(15)].worth);
+        auto x=m,y=m,z=m,w=m;
+        Notes aa=a.pick(x,.5f,Draw::possession,a.index(10)), bb=b.pick(y,.5f,Draw::possession,b.index(10)), cc=c.pick(z,.5f,Draw::possession,c.index(10)), dd=d.pick(w,.5f,Draw::possession,d.index(10));
+        assert(a.slots[aa.chosen]==b.slots[bb.chosen] && a.slots[aa.chosen]==c.slots[cc.chosen] && a.slots[aa.chosen]==d.slots[dd.chosen]);
+        assert(x.doubt==y.doubt && x.doubt==z.doubt && x.doubt==w.doubt && aa.kept==bb.kept);
+        for(int i=0;i<a.n;i++) { assert(aa.felt[i]==bb.felt[b.index(a.slots[i])] && aa.felt[i]==cc.felt[c.index(a.slots[i])] && aa.felt[i]==dd.felt[d.index(a.slots[i])]); }
+        Choices more=six(); more.add(option(7,-.02f),90); auto extra=m, original=m;
+        const Notes q=more.pick(extra,.5f,Draw::possession), p=a.pick(original,.5f,Draw::possession);
+        // Median changes from .006 to .005. Only the scale may change, not the underlying draw.
+        for(int i=0;i<a.n;i++) assert(std::fabs((p.felt[i]-a.o[i].worth)/.002f-(q.felt[i]-a.o[i].worth)/.0025f)<.00001f);
+        assert(extra.choices==m.choices && original.choices==m.choices);
+        for(Draw purpose:{Draw::lapse,Draw::search,Draw::cadence,Draw::reception}) assert(chance(extra,purpose)==chance(original,purpose));
+        auto low=m,high=m,next=m; ++next.choices;
+        low_errors+=a.slots[a.pick(low,0,Draw::possession).chosen]!=10;
+        high_errors+=a.slots[a.pick(high,1,Draw::possession).chosen]!=10;
+        changed_epoch+=a.slots[a.pick(next,.5f,Draw::possession).chosen]!=a.slots[p.chosen];
+        Choices stronger=six(); stronger.add(option(8,.05f),91); auto strong=m;
+        strong_wins+=stronger.slots[stronger.pick(strong,.5f,Draw::possession,0).chosen]==91;
+        // Equal best raw values: stable tie resolution is still variable across looks/seeds.
+        Choices tie; tie.add(option(1,.01f),16); tie.add(option(2,.01f),17); Choices tie_reverse; tie_reverse.add(tie.o[1],17); tie_reverse.add(tie.o[0],16); auto tm=m,tn=m;
+        assert(tie.slots[tie.pick(tm,.5f,Draw::movement).chosen]==tie_reverse.slots[tie_reverse.pick(tn,.5f,Draw::movement).chosen]);
+    }
+    assert(low_errors>high_errors && high_errors>0 && changed_epoch>0 && strong_wins>1000);
+    Choices distinct; Option move{Kind::go,NOBODY,20,20,.35f,.01f,.01f,0,0}; distinct.add(move,1); distinct.add(move,2); move.pace=.6f; distinct.add(move,3); move.x=std::nextafter(move.x,21.f); distinct.add(move,4); assert(distinct.n==3);
+    auto ground=option(2,.01f); distinct.add(ground,5); auto air=ground; air.kind=Kind::cross; distinct.add(air,6); ground.who=3; distinct.add(ground,7); assert(distinct.n==6);
+    std::cout << "1024 seeds: low/high rating non-best "<<low_errors<<"/"<<high_errors<<", new epoch changes "<<changed_epoch<<", stronger action wins "<<strong_wins<<"\n";
+}
