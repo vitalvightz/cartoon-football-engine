@@ -38,11 +38,11 @@ def passes(folder):
     return out
 def ways(men,me,ball,passing=.75):
     o=np.zeros((44,6),np.float32); men=np.ascontiguousarray(men,np.float32); lib().moment_ways(men.ctypes.data,me,*map(float,ball),passing,o.ctypes.data); return o
-def placed(men,me,to):
+def placed(men,me,to,first_with_ball=True):
     """The same men, each side numbered so that everyone starts in the 4-3-3 place he is nearest to, whatever his number in the data. Without it they start 26 m from where they think they belong, not 8, and leave a pass alone to run home."""
     from scipy.optimize import linear_sum_assignment as match
     order=[]; plan=lab.side(level=75,formation='4-3-3').plan
-    for q,shape in ((0,plan.with_ball),(11,plan.without)):
+    for q,shape in ((0,plan.with_ball if first_with_ball else plan.without),(11,plan.without if first_with_ball else plan.with_ball)):
         p=men[q+1:q+11,:2] if not q else np.array([105,68])-men[q+1:q+11,:2]; d=np.c_[np.array(shape.dx)[1:],np.array(shape.dy)[1:]]; c=((p-p.mean(0))[:,None]-(d-d.mean(0))[None])**2
         i,j=match(c.sum(2)); k=np.zeros(10,int); k[j]=i; order+=[q,*(q+1+k)]
     return men[order],order.index(me),order.index(to)
@@ -75,11 +75,15 @@ def attacks(folder,most=14):
             has=np.array([list(k[1]).index(x) if x in k[1] else -1 for x in his[a:e]]); hit=np.r_[0,np.linalg.norm(np.diff(vb[a:e],axis=0),axis=1)]>3; hit|=np.r_[False,np.diff(has)!=0]
             out.append((Q[a:e,0][:,o],Q[a:e,1][:,k[1]],b[a:e],has,hit,np.nan_to_num((Q[a+1,0,o]-Q[a-1,0,o])*HZ/2)))
     return out
-def defend(q,seed=1,ratings={},weights={},only=None,**switches):
+def defend(q,seed=1,ratings={},weights={},only=None, inspect=False, **switches):
     """Where our eleven were, five times a second: (n,11,2). only: one of ours by number, among the ten real mates of the man he stands in for."""
     us,them,b,has,hit,v=q; n=len(b); t=np.c_[them.reshape(n,22),b,has,hit].astype(np.float32).copy(order='C'); a=dict(level=75,formation='4-3-3',**ratings); v=np.r_[v,np.zeros((11,2))].astype(np.float64).copy(order='C')
-    r=lab.Run(lab.side(**a),lab.side(**a),seed,lab.start([tuple(map(float,p)) for p in np.r_[us[0],them[0]].clip([0,0],[105,68])],tuple(map(float,b[0,:2]))),weights,(),False,**switches); r._lib(); m=us.reshape(n,22).astype(np.float32).copy(order='C'); lib().pitch_track(r.w,t.ctypes.data,n,v.ctypes.data,None if only is None else m.ctypes.data,only or 0)
-    f=np.frombuffer(r.go((n-1)/HZ+.05).told()[0],dtype=lab.Frame)[::2]; return np.stack([f['x'][:n,:11],f['y'][:n,:11]],-1)
+    r=lab.Run(lab.side(**a),lab.side(**a),seed,lab.start([tuple(map(float,p)) for p in np.r_[us[0],them[0]].clip([0,0],[105,68])],tuple(map(float,b[0,:2]))),weights,(),inspect,**switches); r._lib(); m=us.reshape(n,22).astype(np.float32).copy(order='C'); lib().pitch_track(r.w,t.ctypes.data,n,v.ctypes.data,None if only is None else m.ctypes.data,only or 0)
+    r.go((n-1)/HZ+.05)
+    if inspect:
+        return r
+    f=np.frombuffer(r.told()[0],dtype=lab.Frame)[::2]
+    return np.stack([f['x'][:n,:11],f['y'][:n,:11]],-1)
 def show_attacks(folder):
     K=attacks(folder); O=lab.many([(defend,q,7+i) for i,q in enumerate(K)]); print(f'{len(K)} attacks. Men goal side, ball 20 to 45 m out:'); A=[]
     for t in (2,4,6,8,10,12):
