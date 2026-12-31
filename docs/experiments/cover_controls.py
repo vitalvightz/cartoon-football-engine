@@ -22,7 +22,7 @@ def scene(mode, mirror):
         v[B,0]=-4 if mode!='farther' else -2
     elif mode=='close_away':
         them[Q]=(80,43); us[B]=(34,30.2); v[B,0]=5
-    elif mode=='shared':
+    elif mode in ('shared','shared_moving','shared_lost','shared_moving_away','shared_lost_away'):
         us[A]=(36,30.5); us[B]=(44.5,34)
     # busy and separate: B screens Q, while A screens R.
     # busy contrasts the same B with no second dangerous runner.
@@ -30,12 +30,20 @@ def scene(mode, mirror):
         us[A]=(36,30.5); them[Q]=(80,43)
     elif mode=='busy':
         us[A]=(36,30.5)
+    if mode in ('shared_moving','shared_lost','shared_moving_away','shared_lost_away'):
+        v[B,0]=2.5 if mode.endswith("_away") else -2.5
     path=us[None]+ts[:,None,None]*v[None]
+    attack=np.repeat(them[None],len(ts),0)
+    if mode in ('shared_moving','shared_lost','shared_moving_away','shared_lost_away'):
+        # The carrier, receivers and screen translate together; only the
+        # screen's later sideways turn differs between the two controls.
+        attack[:,[H,R,Q],0]+=v[B,0]*ts[:,None]
+        if mode.startswith('shared_lost'):
+            path[:,B,1]+=3*np.maximum(ts-.8,0)
     if mode=='reverse':
         path[:,B,0]=us[B,0]-4*np.minimum(ts,.8)+4*np.maximum(ts-.8,0)
     if mirror:
-        path[:,:,1]=68-path[:,:,1]; them[:,1]=68-them[:,1]; v[:,1]*=-1
-    attack=np.repeat(them[None],len(ts),0)
+        path[:,:,1]=68-path[:,:,1]; attack[:,:,1]=68-attack[:,:,1]; v[:,1]*=-1
     ball=np.c_[attack[:,H],np.full(len(ts),.11)]
     return path,attack,ball,np.full(len(ts),H),np.zeros(len(ts)),v
 
@@ -55,7 +63,11 @@ def run(mode, mirror, seed, perfect):
         options=[[int(o.kind),int(o.who),float(o.x),float(o.y),float(o.pace),float(o.gain),float(o.price),float(o.effort),float(o.worth)] for o in n.options[:n.n]]
         rows.append(dict(t=ins.t,holder=n.holder,chosen=n.chosen,options=options,
                          mate=[n.x[B],n.y[B],n.age[B],n.unsure[B]],risk=list(n.risk)))
+    # Whether the prescribed teammate alone screens each lane. Exclude
+    # the observer and any other defenders from the diagnostic.
+    screen=real.open_way(ball[:len(defence),:2],attack[:len(defence),[R,Q]],path[:len(defence),B:B+1])[0]
     return dict(rows=rows, lanes=np.mean(lanes,0).tolist(), both=float(np.mean(lanes.all(1))), either=float(np.mean(lanes.any(1))),
+                screen=screen.tolist(), observed_lanes=lanes.tolist(),
                 path=defence[:,A].tolist())
 
 if __name__=='__main__':
