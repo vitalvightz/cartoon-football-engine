@@ -184,6 +184,8 @@ So no setting of that one weight gives both a press and a shape.
 
 - 30 December: [current transition evidence](TESTING_STANDARD.md#attacking-transitions-practice-pitch-28) confirms the direction of open-path, support and safety choices; early deep progression and selected retention remain unresolved. No new counter mechanism or change to the brain.
 
+[Runner coverage evidence](TESTING_STANDARD.md#sharing-responsibility-for-a-runner-practice-pitch-step-6-33) distinguishes changes of nearest defender from changes in lane protection. Quiet-ball runners had more open lanes against practice defenders. The evidence does not tie this to the Step 5 width or line-height gap.
+
 ## What decides if a team is good together
 
 Each has one job here, so nothing is counted twice. Layer 10 has the final list.

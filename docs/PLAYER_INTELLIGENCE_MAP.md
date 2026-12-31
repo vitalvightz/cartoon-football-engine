@@ -90,7 +90,7 @@ What do all eleven do together?
 Who works with whom?
 - [~] 3.1 One presses, others cover. Step 4: one goes and the other covers; staying goal side is still missing: looked into on 29 December, no one cause found, again with step 5 (notes; "How the nearest man gets on the wrong side" in `PLAYER_INTELLIGENCE_ORDER.md`)
 - [~] 3.2 Marking: guard an area, guard a person, or a mix. Step 4: a mix that nobody is told: places and their men are both looked after by whoever is nearest. As close to real attackers as real men
-- [ ] 3.3 Passing a runner on to a teammate. Proposed next Step 6 check using the line-height replays
+- [ ] 3.3 Passing a runner on to a teammate. Defenders already value cover by a nearby teammate. Quiet-ball tracking exposes more open lanes in replays. [Runner coverage evidence](TESTING_STANDARD.md#sharing-responsibility-for-a-runner-practice-pitch-step-6-33)
 - [~] 3.4 The back line: stepping up, dropping, offside. Step 4: stands and moves like real lines without being told; one man still hangs back too often, and offsides are about 3 a side, real 1.7 (they were about 10: players misjudged who was onside)
 - [~] 3.5 Giving the player on the ball short options. Step 4: mates move for him about as real ones do; from the back he still seldom runs or plays forward
 - [ ] 3.6 Combinations: one-twos, overlaps, runs that open space for others

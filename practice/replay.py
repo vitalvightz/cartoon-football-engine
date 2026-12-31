@@ -75,11 +75,15 @@ def attacks(folder,most=14):
             has=np.array([list(k[1]).index(x) if x in k[1] else -1 for x in his[a:e]]); hit=np.r_[0,np.linalg.norm(np.diff(vb[a:e],axis=0),axis=1)]>3; hit|=np.r_[False,np.diff(has)!=0]
             out.append((Q[a:e,0][:,o],Q[a:e,1][:,k[1]],b[a:e],has,hit,np.nan_to_num((Q[a+1,0,o]-Q[a-1,0,o])*HZ/2)))
     return out
-def defend(q,seed=1,ratings={},weights={},only=None,**switches):
+def defend(q,seed=1,ratings={},weights={},only=None, inspect=False, **switches):
     """Where our eleven were, five times a second: (n,11,2). only: one of ours by number, among the ten real mates of the man he stands in for."""
     us,them,b,has,hit,v=q; n=len(b); t=np.c_[them.reshape(n,22),b,has,hit].astype(np.float32).copy(order='C'); a=dict(level=75,formation='4-3-3',**ratings); v=np.r_[v,np.zeros((11,2))].astype(np.float64).copy(order='C')
-    r=lab.Run(lab.side(**a),lab.side(**a),seed,lab.start([tuple(map(float,p)) for p in np.r_[us[0],them[0]].clip([0,0],[105,68])],tuple(map(float,b[0,:2]))),weights,(),False,**switches); r._lib(); m=us.reshape(n,22).astype(np.float32).copy(order='C'); lib().pitch_track(r.w,t.ctypes.data,n,v.ctypes.data,None if only is None else m.ctypes.data,only or 0)
-    f=np.frombuffer(r.go((n-1)/HZ+.05).told()[0],dtype=lab.Frame)[::2]; return np.stack([f['x'][:n,:11],f['y'][:n,:11]],-1)
+    r=lab.Run(lab.side(**a),lab.side(**a),seed,lab.start([tuple(map(float,p)) for p in np.r_[us[0],them[0]].clip([0,0],[105,68])],tuple(map(float,b[0,:2]))),weights,(),inspect,**switches); r._lib(); m=us.reshape(n,22).astype(np.float32).copy(order='C'); lib().pitch_track(r.w,t.ctypes.data,n,v.ctypes.data,None if only is None else m.ctypes.data,only or 0)
+    r.go((n-1)/HZ+.05)
+    if inspect:
+        return r
+    f=np.frombuffer(r.told()[0],dtype=lab.Frame)[::2]
+    return np.stack([f['x'][:n,:11],f['y'][:n,:11]],-1)
 def show_attacks(folder):
     K=attacks(folder); O=lab.many([(defend,q,7+i) for i,q in enumerate(K)]); print(f'{len(K)} attacks. Men goal side, ball 20 to 45 m out:'); A=[]
     for t in (2,4,6,8,10,12):
