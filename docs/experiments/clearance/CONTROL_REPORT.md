@@ -20,3 +20,32 @@ Share exact physical control/reach and deflection arithmetic unchanged in execut
 
 ## Gates in progress
 All 40 original controlled starts offer clearances and choose ordinary actions with same action-kind counts; wide trapped later kick into space 5/8 as before. Direct blocker still lowers route value. Near second-ball mate still improves relative value, safe outlet preferred. Pressured incoming reception first-time 12/14→11/14, targeted space 12→8; open first-time 3/16→4/16, space 1→0. No frequency target. 96 original replay starts: 5s retention 85→83/96 vs previous #142 (Mainn 83), pressed 37→35/48, open 48/48 both; direct pressed-control failure 1→1, dangerous dispossessions 4→3, dangerous losses 10→9; space releases 21→9. Match/regression/CPU underway. No tuning.
+
+## Completed paired match and replay results
+No rerun or retuning of Mainn or prior #142; identical recorded seeds/starts and original measurement tool. Candidate [exact results](CONTROL_RESULTS.json); comparison [prior raw results](REFRESH_RESULTS.json).
+
+| Metric (48 paired 90s practice games) | Mainn | Prior #142 | Contact/control candidate |
+|---|---:|---:|---:|
+| Controls / pressed acquisitions | 670 /162 | 695 /163 | 667 /176 |
+| Direct pressured control failure (no intervening kick) | 9/161 | 10/161 | 8/168 |
+| Team loss after pressed control | 18/161 | 21/161 | 15/168 |
+| Dangerous losses | 18 | 24 | 17 |
+| Dangerous dispossessions | 10 | 6 | 4 |
+| Loss-following-shot episodes | 13/137 | 21/149 | 9/133 |
+| Safe control retention | 137/204 | 139/219 | 126/197 |
+| First-time kicks | 36 | 35 | 35 |
+| Named passes / targetless space kicks | 746 /0 | 720 /52 | 721 /31 |
+
+Loss-following-shot rate 9.49%→14.09%→6.77%; paired 10,000 whole-seed bootstrap (same seed 142, descriptive not independent population claim): candidate vs prior −7.33pp [−12.67,−1.56], vs Mainn −2.72pp [−8.87,+3.09]. 15 paired matches lower, four higher, 29 unchanged vs prior. Dangerous dispossessions vs Mainn −.125/match [−.250,−.021]. Direct failed-control rate and safe retention intervals overlap zero; safe retention rate 67.16%→63.47%→63.96% (candidate vs Mainn −3.20pp [−11.09,+4.56]). We do not claim these changes are caused solely by individual corrected kicks. 96 starts retained 5s 83/85/83: two improvements of old #142 no longer happen; no worsening from original Mainn. Fewer loss-following shots in this sample are encouraging, not approval by statistic. Third arrival and first touch arithmetic controls pass; residual mean-rebound overconfidence remains. Full regression and computing gate pending.
+
+Local full practice regressions: **65/65** in 320.642s, unchanged BB1/J8 thresholds. Native contact/reaction controls, covariance, keyed decision reference, skill, and reaffirmation passed. [Sandbox CI](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52983697791) passed. Full computing gate and detailed unit CI pending.
+
+Full computing gate (96 × 25s interleaved per version, no competing experiment):
+```
+4859ec6      0.598 ms a thought, 2.38 thoughts/s/player, 169.1 s/90 min, 100.0% of first
+607b357      0.644 ms a thought, 2.15 thoughts/s/player, 164.7 s/90 min, 97.4% of first
+.            0.663 ms a thought, 2.15 thoughts/s/player, 169.3 s/90 min, 100.1% of first
+```
+**100.1%** against 110%, +2.7pp relative to refreshed Mainn 97.4%. [Engine CI](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52983698015): all thirteen non-unit jobs passed; unit run 697 tests, the exact same 16 failure/error IDs as Mainn #146 (eight failures, eight errors, seven expected failures). No new CI failure. The final documentation/evidence checkpoint does not change tested runtime.
+
+**Recommendation:** retain the experimentally validated reach/control/conditional loose-recovery distinction on #142 for review, not as a calibrated complete clearance solution and not because the shot count happened to improve. Specific third pre-reaction reach fault corrected, direct control estimates respond sensibly, safe controls not forced away, old capabilities and CPU retained. One rebound case remains overconfident and successful examples also have lower estimates; exact human second-ball expectations are not established. No further speculative directional sampling, first-touch penalties, thresholds or tuning. Preserve the opportunity to refine only if new evidence establishes a specific error. #142 remains open and unmerged; detailed body and generic decision/commitment systems unchanged.
