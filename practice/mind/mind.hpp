@@ -89,6 +89,8 @@ struct Notes {
     float press[SIDE], risk[SIDE], risk_x[SIDE], risk_y[SIDE];      // each opponent: how much he alone cuts our man's chance of keeping the ball; what the best ball to him is worth to them, goals
     float doubt, sure, look_x, look_y; int looks_at;
     float unsure[ALL+1], matters[ALL+1], ball_age, takes_in, wandered, comes; Sight sight[ALL+1];     // unsure: m, how far out he may well be about each, and the ball. wandered: share of his attention lost to a lapse. comes: as in Mind
+    int future_holder = NOBODY; float future_weight = 0;
+    int future_candidate = NOBODY; float candidate_weight = 0;    // optional alternative holder; not a private plan or calibrated probability
 };
 void begin(Mind&, uint32_t seed);
 // Has anything happened to make him think again? If so he does, and doing changes.

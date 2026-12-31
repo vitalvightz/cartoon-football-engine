@@ -1,0 +1,119 @@
+diff --git a/practice/lab.py b/practice/lab.py
+index e639ce7..3957337 100644
+--- a/practice/lab.py
++++ b/practice/lab.py
+@@ -27,7 +27,7 @@ Frame=struct('Frame',[('t',f),('bx',f),('by',f),('bz',f),('x',f*ALL),('y',f*ALL)
+ Option=struct('Option',[('kind',i8),('who',i8),('x',f),('y',f),('pace',f),('worth',f),('gain',f),('price',f),('effort',f)])
+ Thought=struct('Thought',[('t',f),('who',i8),('holder',i8),('side_on_ball',i8),('drew',i8),('chose',Option),('nearly',Option),('stay',Option),('place_x',f),('place_y',f),('followed',f),('alone',f),('mates',f),('sees',C.c_int16*46)])
+ Notes=struct('Notes',[('n',i32),('chosen',i32),('holder',i32),('next_holder',i32*2),('kept',C.c_bool),('playing',C.c_bool*ALL),('options',Option*64),('felt',f*64),('x',f*ALL),('y',f*ALL),('age',f*ALL),('ball_x',f),('ball_y',f),('when',f*2),('next_x',f*(2*ALL)),('next_y',f*(2*ALL)),
+-    ('press',f*SIDE),('risk',f*SIDE),('risk_x',f*SIDE),('risk_y',f*SIDE),('doubt',f),('sure',f),('look_x',f),('look_y',f),('looks_at',i32),('unsure',f*(ALL+1)),('matters',f*(ALL+1)),('ball_age',f),('takes_in',f),('wandered',f),('comes',f),('sight',i8*(ALL+1))])
++    ('press',f*SIDE),('risk',f*SIDE),('risk_x',f*SIDE),('risk_y',f*SIDE),('doubt',f),('sure',f),('look_x',f),('look_y',f),('looks_at',i32),('unsure',f*(ALL+1)),('matters',f*(ALL+1)),('ball_age',f),('takes_in',f),('wandered',f),('comes',f),('sight',i8*(ALL+1)),('future_holder',i32),('future_weight',f)])
+ Inside=struct('Inside',[('notes',Notes),('t',f),('gaze',f),('reaction',f)])
+ Change=struct('Change',[('x',d),('y',d),('tick',i32),('what',i32),('who',i32),('sides',Side*2)]); CHANGES=' sides place ball give tired off on'.split(' ')
+ Event=struct('Event',[('t',f),('what',i8),('who',i8),('to',i8),('kind',i8),('x',f),('y',f),('tx',f),('ty',f)])
+diff --git a/practice/mind/mind.hpp b/practice/mind/mind.hpp
+index 72b5aff..39d5a7c 100644
+--- a/practice/mind/mind.hpp
++++ b/practice/mind/mind.hpp
+@@ -89,6 +89,7 @@ struct Notes {
+     float press[SIDE], risk[SIDE], risk_x[SIDE], risk_y[SIDE];      // each opponent: how much he alone cuts our man's chance of keeping the ball; what the best ball to him is worth to them, goals
+     float doubt, sure, look_x, look_y; int looks_at;
+     float unsure[ALL+1], matters[ALL+1], ball_age, takes_in, wandered, comes; Sight sight[ALL+1];     // unsure: m, how far out he may well be about each, and the ball. wandered: share of his attention lost to a lapse. comes: as in Mind
++    int future_holder = NOBODY; float future_weight = 0;    // optional alternative holder; not a private plan or calibrated probability
+ };
+ void begin(Mind&, uint32_t seed);
+ // Has anything happened to make him think again? If so he does, and doing changes.
+diff --git a/practice/mind/think.cpp b/practice/mind/think.cpp
+index 92cc0e9..47147b2 100644
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -284,22 +284,31 @@ struct Way {
+ struct Imagined { Moment at[2][2]; Taste taste[2]; bool worth_it[2]; };     // [0] we have it, [1] they do
+
+ // How the next moments look if he does this. held: how likely he is in front of their man with the ball by then. The man minding him comes some of the way.
+-static float imagine(Imagined& im, const Self& s, const Way& way, float p, Mind::Why* why = nullptr, float* held = nullptr) {
++static float imagine(Imagined& im, const Self& s, const Way& way, float p, Mind::Why* why = nullptr, float* held = nullptr,
++                     Moment* successor = nullptr, float weight = 0) {
+     float total = 0; Undo undo; if (held) held[0] = held[1] = 0;
+     for (int h = 0; h < 2; h++) {
+         float mx = way.x[h], my = way.y[h], ux = way.ux, uy = way.uy, mv = way.v[h], here = 0;
+-        if (im.worth_it[0] && im.at[0][h].s.holder == s.me) here += p*im.at[0][h].worth();      // I'll have it
+-        else if (im.worth_it[0]) {
+-            Moment& a = im.at[0][h]; float was_x = a.s.x[s.me], was_y = a.s.y[s.me]; a.move(s.me, mx, my, ux*mv, uy*mv, &undo);
+-            const float left = why && h ? a.worth() : 0; int minder = NOBODY; float near = 14;
++        auto attacking = [&](Moment& a, Mind::Why* explain) {
++            float was_x = a.s.x[s.me], was_y = a.s.y[s.me]; a.move(s.me, mx, my, ux*mv, uy*mv, &undo);
++            const float left = explain && h ? a.worth() : 0; int minder = NOBODY; float near = 14;
+             for (int i = SIDE+1; i < ALL; i++) { float q = far(a.s.x[i], a.s.y[i], was_x, was_y); if (q < near) near = q, minder = i; }
+             if (minder != NOBODY && way.d > 2) {
+                 const float comes = W.follows*FOLLOWS*std::exp(-near/LETS_GO);
+                 a.move(minder, a.s.x[minder]+(mx-was_x)*comes, a.s.y[minder]+(my-was_y)*comes, a.s.vx[minder], a.s.vy[minder], &undo);
+             }
+-            const float then = a.worth(); here += p*then;
+-            if (why && h) { why->drew = minder; why->followed = then; why->alone = left; a.move(s.me, -999, 0, 0, 0, &undo); why->mates = a.worth(); }
++            const float then = a.worth();
++            if (explain && h) { explain->drew = minder; explain->followed = then; explain->alone = left; a.move(s.me, -999, 0, 0, 0, &undo); explain->mates = a.worth(); }
+             a.put_back(undo);
++            return then;
++        };
++        if (im.worth_it[0] && im.at[0][h].s.holder == s.me) here += p*im.at[0][h].worth();      // I'll have it
++        else if (im.worth_it[0]) {
++            float then = attacking(im.at[0][h], why);
++            // A transfer is only a possibility. Replace a fraction of the late
++            // attacking picture with it; the early view and all costs stay.
++            if (h && successor) then += weight*(attacking(*successor, nullptr)-then);
++            here += p*then;
+         }
+         if (im.worth_it[1]) {
+             Moment& b = im.at[1][h]; b.move(SIDE+s.me, LONG-mx, WIDE-my, -ux*mv, -uy*mv, &undo); here -= (1-p)*b.worth(); if (held) held[h] = (1-p)*b.holds[s.me][Moment::HERE]; b.put_back(undo);
+@@ -376,6 +385,41 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
+         for (int w = 0; w < Moment::CARRY; w++) if (a.on[w]) { float v = chance[w]*good[w]-(1-chance[w])*harm[w]; top = std::max(top, v); if (w/Moment::EACH == s.me) me = std::max(me, v); }
+         if (top > 0) m.comes = p_without*std::pow(me/top, 6.f);
+     }
++    // One possible next holder, inferred from the same public options a
++    // carrier could see. Rank distinct receivers, not four versions of each pass.
++    // Relative option value is a provisional confidence weight, NOT a calibrated
++    // chance of a choice. A safer hold, carry or shot competes for that weight.
++    std::optional<Moment> successor; float future_weight = 0;
++    if (mine && s.me && !m.sees.restart && m.sees.in_hands == NOBODY) {
++        Moment launch;
++        launch.imagine(moment(m, n, s.me, .15f, has, {m.sees.ball_x, m.sees.ball_y}, .15f), im.taste[0]);
++        float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS]; launch.weigh(chance, good, harm);
++        float alternatives = 0, best = 0, other = shot(launch.s, launch.s.ball_x, launch.s.ball_y, .75f, launch.hurried(), nullptr);
++        int target = NOBODY;
++        for (int j = 0; j < SIDE; j++) {
++            float value = 0; int way = NOBODY;
++            for (int w = j*Moment::EACH; w < (j+1)*Moment::EACH; w++) if (launch.on[w]) {
++                chance[w] *= is_there(n.doubt[j]);
++                const float q = chance[w]*good[w]-(1-chance[w])*harm[w];
++                if (q > value) value = q, way = w;
++            }
++            alternatives += value;
++            if (value > best) best = value, target = way;
++        }
++        for (int w = Moment::CARRY; w < Moment::GROUND; w++) if (launch.on[w])
++            other = std::max(other, chance[w]*good[w]-(1-chance[w])*harm[w]);
++        if (target != NOBODY && target/Moment::EACH != s.me && launch.loft[target] == 0) {
++            const float arrives = .15f+launch.there[target];
++            const float confidence = best/(alternatives+other)*chance[target]*trust(arrives);
++            if (arrives <= AHEAD[1] && confidence > .12f) {     // same small-possibility cutoff as the possession pictures
++                const int next = target/Moment::EACH;
++                Scene at = moment(m, n, s.me, AHEAD[1], next, {launch.tx[target], launch.ty[target]}, arrives);
++                at.safe = false; at.vx[next] = launch.s.vx[next]*.5f; at.vy[next] = launch.s.vy[next]*.5f;
++                successor.emplace(); successor->imagine(at, im.taste[0]); future_weight = confidence;
++                if (notes) notes->future_holder = next, notes->future_weight = confidence;
++            }
++        }
++    }
+     Option o[48]; int k = 0, current = -1;
+     float strict = g.strict*(.5f+r.teamwork)*(s.me ? 1.f : 2.5f), tired = (1.5f-r.work_rate)*(1+2*s.tired);
+     // A side that has just won it often loses it again (BACK_AGAIN). Until that has worn off, his place for if it goes back counts too, by that chance.
+@@ -392,7 +436,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
+         Option q{kind, NOBODY, x, y, pace, 0, gain, W.leaving*ORDINARY_ATTACK*strict*open, W.running*tired*(d+W.turning*(dvx*dvx+dvy*dvy+(way.v[1] > 0 ? 0 : v*v)))};       // a metre costs a body much the same at any pace, starting and turning as much as many more (Osgnach et al. 2010, 10.1249/MSS.0b013e3181ae5cfd). A man who pulls up has to get going again: with no hurry he glides there
+         q.worth = q.gain-q.price-q.effort; return q;
+     };
+-    auto go = [&](float x, float y, float pace) { x = clamp(x, 1, 104); y = clamp(y, 1, 67); float gain = imagine(im, s, Way(s, x, y, pace), p_without, nullptr, held); return weigh(Kind::go, x, y, pace, gain); };
++    auto go = [&](float x, float y, float pace) { x = clamp(x, 1, 104); y = clamp(y, 1, 67); float gain = imagine(im, s, Way(s, x, y, pace), p_without, nullptr, held, successor ? &*successor : nullptr, future_weight); return weigh(Kind::go, x, y, pace, gain); };
+     if (m.started && !m.had_it && m.doing.kind == Kind::go) { current = k; o[k++] = go(m.doing.x, m.doing.y, m.doing.pace); }
+     o[k++] = go(s.x+s.vx*.4f, s.y+s.vy*.4f, GEARS[1]);
+     o[k++] = go(m.place_x, m.place_y, GEARS[2]);
