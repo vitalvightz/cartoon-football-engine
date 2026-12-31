@@ -1,9 +1,9 @@
 # Centre-back intelligence — Step 7 (4.2)
 
-**Status:** 38/46 assessed; Section 7.4 controlled evidence complete, awaiting independent engineering adjudication. Section 8 remains open.  
+**Status:** 38/46 assessed; A retained, C skipped, B bounded implementation experiment validated and awaiting independent review. Section 8 remains open.  
 **Scope:** foundational centre-back intelligence in the independent C++ practice pitch. Study the defensive unit as context, develop the individual footballer's understanding. No specialist centre-back roles (4.9), set pieces, new physics or central defensive controller.  
-**Current task:** A/B and conditional C evidence complete; no runtime changes.  
-**Next action:** Review A retained, B demonstrated keeper forecast error, C not triggered; approve or decline one bounded B experiment.
+**Current task:** Approved B experiment complete: keeper recovery bounded; 65/65, 103.4% cumulative CPU; branch not merged.  
+**Next action:** Independently review [B validation](experiments/centre-back/B_VALIDATION.md) before retaining the change and completing the foundational checklist.
 
 Binding references: [AGENTS](../AGENTS.md), [positional standard](POSITIONAL_INTELLIGENCE_STANDARD.md), [development order](PLAYER_INTELLIGENCE_ORDER.md), [roadmap](MASTER_ROADMAP.md), [brain map](PLAYER_INTELLIGENCE_MAP.md), [research index](RESEARCH_INDEX.md), [testing standard](TESTING_STANDARD.md), [benchmarks](BENCHMARKS.md).
 
@@ -239,7 +239,7 @@ For A/B use a small set of distinct plausible geometries, mirrored coordinates, 
 
 ## Section 8 — Implementation and validation
 
-Locked until the user adjudicates A/B/C and approves any next experiment. All eight items remain open; no runtime change or further position started.
+A retained and C skipped by user. B approved as one bounded experiment; [validation](experiments/centre-back/B_VALIDATION.md) records 144 original natural starts, 16 tracked controls, 64 other-outfield starts, 176 exact GK first decisions, 132 exact available GK revision queries, 65/65 full practice checks and same-session CPU 106.3% → 103.4% (110% limit). No final checklist completion or further position until independent review. All eight Section 8 items remain formally open.
 
 ## Checkpoint log
 
@@ -254,3 +254,5 @@ Locked until the user adjudicates A/B/C and approves any next experiment. All ei
 - Checkpoint verification: during the audit #153 merged into Mainn `b7e2d9c27b76b759f144007f144dff0b1b869a24` (five new commits). Compared old base to new Mainn: only sandbox workflow, README, UI watch.html and roadmap changed, no C++ brain or native test changes. The source audit remains applicable. Branch intentionally not merged/rebased; reconcile the roadmap and sync current Mainn before approved engineering, preserving the UI changes.
 
 - 31 December 2026 — Synced with Mainn `b7e2d9c` preserving #153; 38/46 assessed. A/B and conditional C adjudication evidence committed, no runtime changes. Await independent engineering review; proposed B only.
+
+- 31 December 2026 — Approved B experiment implemented and validated; goalkeeper forecasts preserve observations and bound recovery using existing movement logic. Same-session full CPU 103.4%, 65/65 checks; A/C and original GK intelligence preserved. Await independent review before checklist completion or PR.

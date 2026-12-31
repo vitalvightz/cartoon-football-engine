@@ -195,6 +195,13 @@ static void race(const Mind& m, const Self& s, Now& n) {
     if (n.first_them <= std::max(n.first_me, n.first_mates)) for (int i = 0; i < SIDE; i++) { float& t = i == s.me ? n.me_at_him : n.mates_at_him; t = std::min(t, there(i, n.him)+at_him); }
 }
 
+// The existing movement-option integrator: gain ground with the legs, not by
+// assuming the destination is already reached.
+static inline void run_on(float dt, const Legs& legs, float top, float& speed, float& distance) {
+    const float fast = std::max(0.f, speed)/legs.top, then = speed < top ? std::min(top, speed+legs.accel*(1-fast*fast)*dt) : top;
+    distance += .5f*(speed+then)*dt; speed = then;
+}
+
 // The scene's place error carries existing speed error and its covariance with place forward
 // (Var(X+cV)); strays_by is still the measured movement error from a known starting state.
 // The moment t from now, seen from the side with the ball, if `who` has it at `at`. Everyone carries on, except that the first to the ball goes to it, the nearest without it closes him down,
@@ -203,7 +210,22 @@ static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, P
     Scene s; int closer = NOBODY; float t = std::max(ahead, met); s.late = t-ahead; s.since = t; float on = carries(t), fade = std::exp(-t/KEEPS), blur = strays_by(t);
     for (int i = 0; i < ALL; i++) { s.x[i] = n.x[i]+n.vx[i]*on; s.y[i] = clamp(n.y[i]+n.vy[i]*on, 0, WIDE); s.vx[i] = n.vx[i]*fade; s.vy[i] = n.vy[i]*fade; s.unsure[i] = n.doubt[i]+2*on*n.both[i]+on*on*n.doubt_v[i]+blur; if (s.x[i] > -50) s.x[i] = clamp(s.x[i], 0, LONG); }
     s.stays = std::exp(-(t-met)/KEEPS_IT); s.holder = who; s.safe = m.sees.in_hands != NOBODY || m.sees.restart; s.x[who] = s.ball_x = at.x; s.y[who] = s.ball_y = at.y;
-    int keeper = who < SIDE ? SIDE : 0; if (keeper != me && m.sees.playing[keeper]) { Point k = keeps_goal(keeper ? LONG-at.x : at.x, at.y, false); s.x[keeper] = keeper ? LONG-k.x : k.x; s.y[keeper] = k.y; }    // a keeper keeps in the way
+    int keeper = who < SIDE ? SIDE : 0;
+    if (keeper != me && m.sees.playing[keeper]) {
+        Point k = keeps_goal(keeper ? LONG-at.x : at.x, at.y, false);
+        if (!keeper && who == m.holder && !s.safe) { // our keeper: he may be recovering, not already there
+            const float dx = k.x-s.x[0], dy = k.y-s.y[0], d = std::hypot(dx, dy);
+            if (d > 0) {
+                const float ux = dx/d, uy = dy/d, v = n.vx[0]*ux+n.vy[0]*uy;
+                float speed = v, runs = 0;
+                for (int i = 0; i < 3; i++) run_on(t/3, ORDINARY, ORDINARY.top, speed, runs);
+                // Coasting already counted his observed movement; add only reachable
+                // progress toward the expected place. Keep the observed speed/blur.
+                const float extra = clamp(runs-v*on, 0, d);
+                s.x[0] += ux*extra; s.y[0] += uy*extra;
+            }
+        } else { s.x[keeper] = keeper ? LONG-k.x : k.x; s.y[keeper] = k.y; }
+    }
     if (!s.safe) {
         int first = who < SIDE ? SIDE : 0; float near = 25; const float looks = std::min(t, 1.5f);     // whoever is heading there, not whoever is nearest now: in 2,700 real passes that names the man who is nearest at the end .77 of the time, not .66
         for (int i = first; i < first+SIDE; i++) if (i%SIDE) { float d = far(n.x[i]+n.vx[i]*looks, n.y[i]+n.vy[i]*looks, at.x, at.y); if (d < near) near = d, closer = i; }
@@ -303,7 +325,7 @@ struct Way {
         const float top = s.legs.top*pace; d = far(s.x, s.y, tx, ty); ux = d > .5f ? (tx-s.x)/d : 0; uy = d > .5f ? (ty-s.y)/d : 0;
         float v0 = s.vx*ux+s.vy*uy, on = 0, was = 0;       // his legs, as he feels them: first he has to stop going the other way, and the faster he goes the less he gains
         for (int h = 0; h < 2; h++) {
-            for (const float dt = (AHEAD[h]-was)/3; was < AHEAD[h]-1e-3f; was += dt) { const float fast = std::max(0.f, v0)/s.legs.top, then = v0 < top ? std::min(top, v0+s.legs.accel*(1-fast*fast)*dt) : top; on += .5f*(v0+then)*dt; v0 = then; }
+            for (const float dt = (AHEAD[h]-was)/3; was < AHEAD[h]-1e-3f; was += dt) run_on(dt, s.legs, top, v0, on);
             const float f = std::min(on, d); x[h] = s.x+ux*f; y[h] = s.y+uy*f; v[h] = on < d ? v0 : 0;
         }
     }

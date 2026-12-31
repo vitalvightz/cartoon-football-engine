@@ -99,7 +99,7 @@ Who works with whom?
 ## 4. Positions
 What is this one player's job, in each moment? Apply the binding [positional intelligence checklist](POSITIONAL_INTELLIGENCE_STANDARD.md) to each foundational position (4.1–4.8) before advancing. Specialist styles (4.9) are separate.
 - [x] 4.1 Goalkeeper — foundational scope accepted (46/46); A/B retained, D loss-goal exposure and C next-shooter judgement approved (65/65, 106.8% CPU). Qualitative real-football agreement; match-performance improvement unproven. Physical, collective and specialist dependencies deferred. [Completion and resumption conditions](GOALKEEPER_INTELLIGENCE.md#84--real-football-comparison-and-foundational-acceptance-31-december-2026).
-- [~] 4.2 Centre-back — research and architectural investigation (38/46 assessed). Existing receiver anticipation sufficient in controls; demonstrated keeper-position forecast omission, awaiting correction approval; no runner candidate change justified. [Evidence](experiments/centre-back/RESULTS.md).
+- [~] 4.2 Centre-back — research and architectural investigation (38/46 assessed). Existing receiver anticipation retained; bounded own-keeper recovery forecast validated in approved B experiment (65/65, candidate 103.4% vs same-session Mainn 106.3%); C skipped. [Evidence](experiments/centre-back/B_VALIDATION.md); independent review before acceptance.
 - [ ] 4.3 Full-back and wing-back
 - [ ] 4.4 Defensive midfielder
 - [ ] 4.5 Central midfielder

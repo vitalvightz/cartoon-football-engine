@@ -266,7 +266,50 @@ static void keeper_next_shooter_judgement() {
     next.move(SIDE,LONG-way.x[1],WIDE-way.y[1],-way.ux*way.v[1],-way.uy*way.v[1]);
     assert(std::abs(full+.5f*(im.at[1][0].worth()+next.worth()))<1e-6f);
 }
+// Step 7 CB B: the defending keeper belongs to the same perceived world.
+static void keeper_recovery_forecast() {
+    for (bool mirror : {false,true}) {
+        Mind m; begin(m,1); m.holder=20; m.sees.ball_x=16; m.sees.ball_y=34;
+        Now n{}; for (int i=0;i<ALL;i++) { m.sees.playing[i]=true; n.x[i]=i<SIDE ? 20 : 45; n.y[i]=5+2*i; }
+        n.x[20]=16; n.y[20]=34;
+        const Point target=keeps_goal(16,34,false); const float sign=mirror?-1.f:1.f;
+        n.x[0]=target.x; n.y[0]=target.y+10*sign;
+        n.doubt[0]=2; n.both[0]=-.3f; n.doubt_v[0]=1.5f;
+        auto forecast=[&](int observer,float t,int who=20) { return other_side(moment(m,n,observer,t,who,{16,34})); };
+        float previous=10;
+        for (float t:{.15f,AHEAD[0],AHEAD[1]}) {
+            n.vy[0]=0; auto standing=forecast(2,t);
+            float remaining=(standing.y[0]-target.y)*sign;
+            assert(remaining>0 && remaining<previous);
+            assert(10-remaining<=.5f*ORDINARY.accel*t*t+1e-5f);
+            previous=remaining;
+            n.vy[0]=-4*sign; auto returning=forecast(2,t);
+            assert((returning.y[0]-target.y)*sign>=-1e-5f && (returning.y[0]-target.y)*sign<remaining);
+            assert(std::abs(returning.vy[0]-n.vy[0]*std::exp(-t/KEEPS))<1e-5f);
+            const float c=carries(t);
+            assert(std::abs(returning.unsure[0]-(n.doubt[0]+2*c*n.both[0]+c*c*n.doubt_v[0]+strays_by(t)))<1e-5f);
+            for (int observer:{1,3,6,9}) { auto other=forecast(observer,t); assert(other.x[0]==returning.x[0] && other.y[0]==returning.y[0] && other.unsure[0]==returning.unsure[0]); }
+            n.vy[0]=4*sign; auto away=forecast(2,t);
+            assert((away.y[0]-target.y)*sign>remaining);
+            printf("keeper recovery mirror %d time %.2f remaining standing %.5f returning %.5f away %.5f\n",mirror,t,remaining,(returning.y[0]-target.y)*sign,(away.y[0]-target.y)*sign);
+        }
+        n.vy[0]=0; n.y[0]=target.y;
+        auto set=forecast(2,.9f); assert(std::abs(set.x[0]-target.x)<1e-5f && set.y[0]==target.y);
+        n.x[0]=8.8f; auto advanced=forecast(2,.9f); assert(advanced.x[0]>target.x && advanced.x[0]<n.x[0]);
+        // Self keeper, other possible holder, loose ball and restart retain
+        // their previous, separate scene rules; no global keeper/model change.
+        auto own=forecast(0,.9f); assert(std::abs(own.x[0]-n.x[0])<1e-5f);
+        auto next=forecast(2,.9f,21); assert(std::abs(next.x[0]-target.x)<1e-5f);
+        m.holder=NOBODY; auto loose=forecast(2,.9f); assert(std::abs(loose.x[0]-target.x)<1e-5f);
+        m.holder=20;m.sees.restart=2;auto restart=forecast(2,.9f);assert(std::abs(restart.x[0]-target.x)<1e-5f);
+        m.sees.restart=0;m.holder=2;n.x[SIDE]=90; n.y[SIDE]=44;
+        auto attack=moment(m,n,3,.9f,2,{90,34});const auto opp=keeps_goal(15,34,false);
+        assert(std::abs(attack.x[SIDE]-(LONG-opp.x))<1e-5f && attack.y[SIDE]==opp.y);
+    }
+}
+
 int main() {
+    keeper_recovery_forecast();
     keeper_loss_judgement();
     keeper_next_shooter_judgement();
     clearance_contact();
