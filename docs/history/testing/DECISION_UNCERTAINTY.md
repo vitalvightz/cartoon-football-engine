@@ -148,3 +148,7 @@ Both split-only and split-plus-forecast pass all 65 practice regressions includi
 ### Decisiveness and tactical gain (31 December)
 
 [Evidence-only #149 continuation](../../experiments/relative-uncertainty/decisiveness/README.md): six requested scientific sources and existing commitment/effort audit. Identical sampled confidence spans 129× net benefit; frozen alternative evidence scales reduce model regret but increase negative-margin switches without validating continuous judgement. Existing 40/95 first-best choices 15/32 vs 28/32; two costly revisions supported by true geometry, so do not suppress revisions. Exact gain decomposition: price plus ranked routes within factor two of total SD 96/96 (oracle, not cheap estimator). No runtime change; delay value and gain/receiving uncertainty unresolved. #146 open, clearance paused.
+
+### Act now versus waiting (31 December)
+
+[Evidence-only #149 follow-up](../../experiments/relative-uncertainty/act-or-wait/README.md). Seven positive retained movement margins disappear; all seven later turn efforts greater. Existing relative delayed path predicts aligned comparisons 16/19; 35/39 favour now vs ideal delayed pair choice, but cheap predictor and actual one-thought intervention do not validate benefit. Historical #146+#147 39 exact paired starts: same overall own/opponent/loose holder at +1.6s, +0.73m extra actor running; cheap-act subgroup no reliable outcome improvement. No new chooser, runtime or threshold, #146 remains open, clearance paused.

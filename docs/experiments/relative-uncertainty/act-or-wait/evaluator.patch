@@ -1,0 +1,55 @@
+--- a/mind/think.cpp
++++ b/mind/think.cpp
+@@ -58,0 +59,3 @@
++static float audit_delayed_effort[2],audit_delayed_min_effort[2],audit_h_gain[2],audit_h_price[2],audit_pair_h[2][2];
++static float audit_ball[6]; static float audit_turns[64], audit_ends[64]; static int audit_wait_slot;
++static float audit_delay=0; static float audit_delayed_gain[2],audit_delayed_price[2],audit_delayed_x[2],audit_delayed_y[2];
+@@ -321 +324 @@
+-    Way(const Self& s, float tx, float ty, float pace) {
++    Way(const Self& s, float tx, float ty, float pace, const float* horizons=AHEAD) {
+@@ -325 +328 @@
+-            for (const float dt = (AHEAD[h]-was)/3; was < AHEAD[h]-1e-3f; was += dt) { const float fast = std::max(0.f, v0)/s.legs.top, then = v0 < top ? std::min(top, v0+s.legs.accel*(1-fast*fast)*dt) : top; on += .5f*(v0+then)*dt; v0 = then; }
++            for (const float dt = (horizons[h]-was)/3; was < horizons[h]-1e-3f; was += dt) { const float fast = std::max(0.f, v0)/s.legs.top, then = v0 < top ? std::min(top, v0+s.legs.accel*(1-fast*fast)*dt) : top; on += .5f*(v0+then)*dt; v0 = then; }
+@@ -363 +366 @@
+-        total += .5f*here;
++        audit_h_gain[h]=here; total += .5f*here;
+@@ -488,2 +491,3 @@
+-    auto weigh = [&](Kind kind, float x, float y, float pace, float gain) {
+-        const Way way(s, x, y, pace); float open = 0, d = far(s.x, s.y, way.x[1], way.y[1]);        // what counts is where he gets to in that time, and the running he does in it
++    auto weigh = [&](Kind kind, float x, float y, float pace, float gain, const Way* path=nullptr, const Self* effort_from=nullptr) {
++        const Self& body=effort_from?*effort_from:s;
++        const Way way=path ? *path : Way(s, x, y, pace); float open = 0, d = far(body.x, body.y, way.x[1], way.y[1]);        // what counts is where he gets to in that time, and the running he does in it
+@@ -492,2 +496,2 @@
+-        for (int h = 0; h < 2; h++) open += .5f*(1-held[h])*costs(way.x[h], way.y[h]);
+-        float v = std::min(s.legs.top*pace, std::sqrt(s.legs.accel*way.d)), dvx = way.ux*v-s.vx, dvy = way.uy*v-s.vy;       // what has to change about how he is moving
++        for (int h = 0; h < 2; h++) { const float c=(1-held[h])*costs(way.x[h],way.y[h]); audit_h_price[h]=W.leaving*ORDINARY_ATTACK*strict*c; open += .5f*c; }
++        float v = std::min(body.legs.top*pace, std::sqrt(body.legs.accel*way.d)), dvx = way.ux*v-body.vx, dvy = way.uy*v-body.vy;       // what has to change about how he is moving
+@@ -502 +506,21 @@
+-      for(int j=0;j<2;j++) audit_pair_result[j]=go(audit_pair[j].x,audit_pair[j].y,audit_pair[j].pace); audit_pair_hit=true;
++      for(int j=0;j<2;j++) { audit_pair_result[j]=go(audit_pair[j].x,audit_pair[j].y,audit_pair[j].pace); for(int h=0;h<2;h++)audit_pair_h[j][h]=audit_h_gain[h]-audit_h_price[h]; }
++      audit_pair_hit=true;
++      // For diagnosis only: same original tactical horizons. Continue incumbent up
++      // to the next scheduled thought, then pursue the original alternative.
++      // Do not use the unmodified whole-way effort formula on a two-leg path.
++      if(audit_delay>=0 && audit_delay<AHEAD[0]) {
++        float first_h[2]={audit_delay,audit_delay};
++        const Way first(s,audit_pair[1].x,audit_pair[1].y,audit_pair[1].pace,first_h);
++        Self from=s;
++        if(audit_delay>0){from.x=first.x[1];from.y=first.y[1];from.vx=first.ux*first.v[1];from.vy=first.uy*first.v[1];}
++        float late_h[2]={AHEAD[0]-audit_delay,AHEAD[1]-audit_delay};
++        for(int j=0;j<2;j++) {
++          const Way later(from,audit_pair[j].x,audit_pair[j].y,audit_pair[j].pace,late_h);
++          const float gain=imagine(im,s,later,p_without,nullptr,held,successor ? &*successor : nullptr,future_weight);
++          const Option v=weigh(Kind::go,audit_pair[j].x,audit_pair[j].y,audit_pair[j].pace,gain,&later,&from);
++          audit_delayed_effort[j]=v.effort;
++          audit_delayed_gain[j]=v.gain;audit_delayed_price[j]=v.price;
++          audit_delayed_x[j]=later.x[1];audit_delayed_y[j]=later.y[1];
++          audit_delayed_min_effort[j]=W.running*tired*far(s.x,s.y,later.x[1],later.y[1]);
++        }
++      }
+@@ -658,0 +683,5 @@
++    // Record existing physical timing and tactical quantities, no new choices.
++    audit_ball[0]=on_him;audit_ball[1]=hurry;audit_ball[2]=keeps(.7f);
++    audit_ball[3]=keeps(.25f+.2f*mind::chance(m,Draw::cadence));audit_ball[4]=hopes;audit_ball[5]=tackled;
++    audit_wait_slot=waiting;
++    for(int i=0;i<k;i++){audit_ends[i]=ends[i];audit_turns[i]=o[i].kind==Kind::pass||o[i].kind==Kind::cross||o[i].kind==Kind::shoot?a.round_to(o[i].x,o[i].y):0;}

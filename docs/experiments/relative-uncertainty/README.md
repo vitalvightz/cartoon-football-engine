@@ -56,3 +56,5 @@ Copy prior #148 `relative-evaluator.patch` evaluator and captured input folders 
 [Held-aware positional-cost research](cheap-sensitivity/README.md): exact existing price, affordable bounded evaluation, but incomplete total uncertainty and incompatible persistence evidence scale. No runtime change.
 
 **Decisiveness follow-up:** [Research, value/uncertainty distinction and tactical gain decomposition](decisiveness/README.md). Keep existing runtime and forecast experiment separate.
+
+**Act-or-wait:** [Integrated timing, effort and causal passage evidence](act-or-wait/README.md). No runtime gate retained.

@@ -1,0 +1,25 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -9,0 +10,6 @@
++// Disposable one-thought diagnostic, not a runtime policy.
++static uint32_t audit_seed=0;
++static int audit_tick=-1,audit_hits=0;
++extern "C" void audit_act_now(uint32_t seed,int tick){audit_seed=seed;audit_tick=tick;audit_hits=0;}
++extern "C" int audit_act_hits(){return audit_hits;}
++
+@@ -356,2 +362,4 @@
+-        else if (best == current) m.doubt = 0;    // he reconsidered and reaffirmed it; do not bank that permission for a later choice
+-    }
++    }
++    if(purpose==Draw::movement && m.seed==audit_seed && int(std::lround(now*120))==audit_tick &&
++       current>=0 && best==current && liked!=current &&
++       o[liked].kind==Kind::go && o[current].kind==Kind::go && o[liked].worth>o[current].worth) {best=liked;++audit_hits;}
+--- a/practice/world.cpp
++++ b/practice/world.cpp
+@@ -344,0 +345,6 @@
++// Read exact physical endpoint for the disposable paired replay; no mutation.
++void audit_endpoint(const void* p,double* out){
++ const World& w=*(const World*)p;
++ out[0]=w.now;out[1]=w.holder;out[2]=w.last_touch;out[3]=w.ball.x;out[4]=w.ball.y;out[5]=w.ball.z;
++ for(int i=0;i<mind::ALL;i++){out[6+4*i]=w.men[i].x;out[7+4*i]=w.men[i].y;out[8+4*i]=w.men[i].vx;out[9+4*i]=w.men[i].vy;}
++}
