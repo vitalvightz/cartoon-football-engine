@@ -10,8 +10,8 @@ struct Choices {
     Option o[64]; uint32_t slots[64]; int n = 0;
     int add(Option q, uint32_t slot) { return offer(o, slots, n, q, slot); }
     int index(uint32_t slot) const { for (int i=0; i<n; i++) if (slots[i]==slot) return i; return -1; }
-    Notes pick(Mind& m, float skill, Draw purpose, int current=-1) {
-        Notes notes{}; choose(m,o,slots,n,purpose,skill,.22f,current,1,&notes); return notes;
+    Notes pick(Mind& m, float skill, Draw purpose, int current=-1, float spread=-1) {
+        Notes notes{}; choose(m,o,slots,n,spread<0?choice_spread(o,n):spread,purpose,skill,.22f,current,1,&notes); return notes;
     }
 };
 static Option option(int i, float worth) { return {Kind::pass,int8_t(i),float(25+i),34,.8f,worth,worth,0,0}; }
@@ -84,19 +84,48 @@ static void reaffirmed_intention() {
     Choices close=six(); Mind pending; begin(pending,1); pending.chosen_at=pending.doubted_at=1;
     const int current=close.index(11), preferred=close.index(10);
     float now=1;
-    Notes first{}; choose(pending,close.o,close.slots,close.n,Draw::possession,.5f,0,current,now,&first);
+    Notes first{}; choose(pending,close.o,close.slots,close.n,choice_spread(close.o,close.n),Draw::possession,.5f,0,current,now,&first);
     assert(first.chosen==current && first.doubt>0 && first.doubt<first.sure);
     bool moved=false;
     for(int look=0;look<16 && !moved;look++) {
         ++pending.choices; now+=.25f;
-        Notes q{}; choose(pending,close.o,close.slots,close.n,Draw::possession,.5f,0,current,now,&q);
+        Notes q{}; choose(pending,close.o,close.slots,close.n,choice_spread(close.o,close.n),Draw::possession,.5f,0,current,now,&q);
         moved=q.chosen==preferred;
     }
     assert(moved);
 
     std::cout<<"Reaffirmed intention: "<<observed<<" reconsiderations consumed; "<<reconsidered<<" later noise-only changes blocked; real stronger alternative "<<viable<<" retained\n";
 }
+static void reference_extensions() {
+    int checks=0, stronger_wins=0, additional_wins=0;
+    for(uint32_t seed=1;seed<=1024;seed++) for(Draw purpose:{Draw::movement,Draw::possession,Draw::reception})
+        for(float skill:{.2f,.5f,.9f}) {
+        Choices a=six(), more=six(true);
+        // Freeze a current reference search, not the eventual selection list.
+        const float ref=choice_spread(a.o,a.n);
+        for(int j=0;j<8;j++) {
+            auto q=option(j,-.02f-.001f*j); q.x=50+j; more.add(q,100+j);
+        }
+        assert(choice_spread(more.o,more.n)!=ref && more.n==a.n+8);
+        Mind x; begin(x,seed);x.choices=17;x.chosen_at=x.doubted_at=1; x.doubt=.15f;auto y=x;
+        auto p=a.pick(x,skill,purpose,a.index(11),ref), q=more.pick(y,skill,purpose,more.index(11),ref);
+        for(int i=0;i<a.n;i++) assert(p.felt[i]==q.felt[more.index(a.slots[i])]);
+        assert(a.slots[p.chosen]==more.slots[q.chosen]);
+        assert(x.doubt==y.doubt&&p.doubt==q.doubt&&p.sure==q.sure&&p.kept==q.kept); ++checks;
+        Choices extra=six(); extra.add(option(8,.05f),91);
+        Mind strong;begin(strong,seed);strong.choices=17;strong.chosen_at=strong.doubted_at=1;
+        auto chosen=extra.pick(strong,skill,purpose,extra.index(11),ref);
+        stronger_wins+=extra.slots[chosen.chosen]==91;
+        Choices viable=six(); viable.add(option(8,.0097f),91);
+        Mind free;begin(free,seed);free.choices=17;
+        auto pick=viable.pick(free,skill,purpose,-1,ref);
+        additional_wins+=viable.slots[pick.chosen]==91;
+    }
+    assert(stronger_wins==checks && additional_wins>0);
+    std::cout<<"Reference independent of extensions: "<<checks<<" exact shared value/doubt comparisons; "<<stronger_wins<<" stronger and "<<additional_wins<<" viable additional choices won\n";
+}
 int main() {
+    reference_extensions();
     world_random_sources();
     reaffirmed_intention();
     int low_errors=0, high_errors=0, strong_wins=0, changed_epoch=0;
@@ -114,9 +143,11 @@ int main() {
         assert(x.doubt==y.doubt && x.doubt==z.doubt && x.doubt==w.doubt && aa.kept==bb.kept);
         for(int i=0;i<a.n;i++) { assert(aa.felt[i]==bb.felt[b.index(a.slots[i])] && aa.felt[i]==cc.felt[c.index(a.slots[i])] && aa.felt[i]==dd.felt[d.index(a.slots[i])]); }
         Choices more=six(); more.add(option(7,-.02f),90); auto extra=m, original=m;
-        const Notes q=more.pick(extra,.5f,Draw::possession), p=a.pick(original,.5f,Draw::possession);
-        // Median changes from .006 to .005. Only the scale may change, not the underlying draw.
-        for(int i=0;i<a.n;i++) assert(std::fabs((p.felt[i]-a.o[i].worth)/.002f-(q.felt[i]-a.o[i].worth)/.0025f)<.00001f);
+        const float reference=choice_spread(a.o,a.n);
+        const Notes q=more.pick(extra,.5f,Draw::possession,-1,reference), p=a.pick(original,.5f,Draw::possession);
+        assert(choice_spread(more.o,more.n)!=reference); // old menu statistic would have changed
+        for(int i=0;i<a.n;i++) assert(p.felt[i]==q.felt[more.index(a.slots[i])]);
+        assert(a.slots[p.chosen]==more.slots[q.chosen]);
         assert(extra.choices==m.choices && original.choices==m.choices);
         for(Draw purpose:{Draw::lapse,Draw::search,Draw::cadence,Draw::reception}) assert(chance(extra,purpose)==chance(original,purpose));
         auto low=m,high=m,next=m; ++next.choices;
