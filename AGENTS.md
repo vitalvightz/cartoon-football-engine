@@ -10,6 +10,7 @@
 |---|---|
 | Status, scope, order and outstanding gates | [Master roadmap](docs/MASTER_ROADMAP.md) |
 | Architecture, code locations, commands | [README](README.md) |
+| Step 7 positional research and per-position completion gate | [Positional intelligence standard](docs/POSITIONAL_INTELLIGENCE_STANDARD.md) (binding for foundational positions) |
 | Permanent testing rules and acceptance method | [Testing standard](docs/TESTING_STANDARD.md) (binding) |
 | Rating scales and scientific evidence | [Attribute calibration](docs/ATTRIBUTE_CALIBRATION.md) (relevant attribute only) |
 | Current measurements, test limits and check IDs | [Benchmarks](docs/BENCHMARKS.md) (relevant section only) |

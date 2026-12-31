@@ -97,7 +97,7 @@ Who works with whom?
 - [~] 3.7 Staying back in case we lose it. Step 4: as many stay as in real sides, without being told; but lost deep, the ball still has only 3 men behind it, real 6. Going forward after winning it deep is mended in part
 
 ## 4. Positions
-What is this one player's job, in each moment?
+What is this one player's job, in each moment? Apply the binding [positional intelligence checklist](POSITIONAL_INTELLIGENCE_STANDARD.md) to each foundational position (4.1–4.8) before advancing. Specialist styles (4.9) are separate.
 - [ ] 4.1 Goalkeeper (notes)
 - [ ] 4.2 Centre-back
 - [ ] 4.3 Full-back and wing-back
