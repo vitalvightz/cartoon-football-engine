@@ -1,6 +1,6 @@
 # Step 7 — Foundational defensive midfielder
 
-Research and architecture checkpoint: 37/46 assessed; genuine gap verification and Section 8 remain open. Ordinary holding midfielder, not specialist variants. Programme the brain, not the behaviour. Follow [binding standard](POSITIONAL_INTELLIGENCE_STANDARD.md). No runtime changes or implementation handoff yet.
+Research and bounded engineering checkpoint: **38/46 assessed**; A/B investigated, C conditional not triggered, Section 8 awaits independent review. Ordinary holding midfielder, not specialist variants. Programme the brain, not the behaviour. Follow [binding standard](POSITIONAL_INTELLIGENCE_STANDARD.md). No runtime changes or proposed correction.
 
 ## 1. Understanding the position
 - [x] 1.1 Purpose: connect defence and attack, protect central areas, maintain balance and facilitate possession.
@@ -51,7 +51,7 @@ Audit against Mainn `1cef7360d2663efbb111668762d2674640d550fc` (PR #156 merged).
 - [x] 7.1 Read AGENTS, roadmap, intelligence map/order, positional standard, goalkeeper/centre-back/full-back evidence, testing/research/benchmark references and relevant physical boundary.
 - [x] 7.2 Read shared runtime and prior evidence: `practice/mind/think.cpp` (place_everyone, what_matters, Places, without_it, with_it, as_it_comes); `practice/mind/worth.cpp` (Moment::weigh/costs/worth); sight, world, replay and practice tests. Relevant regression classes include SeesThePointOfDefending, DefendsInTwos, CoversForAMate, LeavesHisPlaceWhenItCanBeSpared, KnowsWhenHeCanBeRobbed, KeepsTheBallWhenHeTurns, PlaysItAsItComes, ObservesPassEvidence and SeesLikeAMan. Read existing tests, not newly executed. Reviewed merged #112, #138, #139, #140, #141, #154 and #156 records and historical transition, passing, cover, team-shape and positional-price experiments.
 - [x] 7.3 Reuse: place_everyone and what_matters handle uncertain observations and relevance; without_it considers press/screen/movement alternatives, present routes and short future scenes; Places prices position/cover and turnover recovery; with_it compares actual pressure, completion, future possession value and opponent loss value, and as_it_comes reuses it for pre-reception decisions. No separate CDM score warranted.
-- [ ] 7.4 Establish a genuine recurring intelligence gap, or demonstrate sufficient existing judgement with bounded controls (below).
+- [x] 7.4 [Bounded controls](experiments/defensive-midfielder/RESULTS.md): A/B discriminate actual passing opportunities, pressure, loss cover and central threats; no isolated recurring faulty belief demonstrated. Historical midfield/deep progression remains unresolved; natural phase sample had no eligible episodes. C conditional not triggered. Independent review pending.
 - [x] 7.5 Separate body from brain: orientation/turning, shielding/contact, first-touch execution, ball dynamics, locomotion, aerial work and detailed fatigue remain governed by body/physics dependencies. A failed action is not automatically a wrong belief. Preserve fixed CPU baseline.
 - [x] 7.6 Avoid duplicate mechanisms: #112 already values nearby recovery and #140 anticipates uncertain future holders; #139/#141 shared runner-cover experiments found no isolated handover fault and rejected timing variants; #154 corrected own keeper recovery under opposition-held open play, #156 showed existing overlapping-runner and cover sensitivity. No revived timing experiments, central controller, scripted pivot movements, fixed scan frequency, new danger score or role-specific bonuses.
 
@@ -74,4 +74,14 @@ For each, use normal perception, controlled matched starts with negative control
 - [ ] 8.7 Fixed cumulative CPU limit 110% against 4859ec6 (last accepted 103.4%)
 - [ ] 8.8 Limitations, maps and roadmap
 
-Physical development remains paused. No protected data access. Complete research and independent audit before engineering handoff.
+Physical development remains paused. No protected data access. Await independent review; Section 8 remains open.
+
+## Bounded engineering evidence — 31 December 2026
+
+[Full report, reproducible diagnostics and evidence](experiments/defensive-midfielder/RESULTS.md). Synced against Mainn `1cef736`; all 36 practice source/test blobs identical. 176 primary + 32 follow-up controlled starts: 208/208 exact original-record parity; 1,024 pass and 1,600 movement options reconstructed within 1e-6; 14/14 focused regressions. Fixed CPU last verified 103.4% of 4859ec6 (110% limit), no runtime or test-threshold change and no new benchmark.
+
+- **A — existing central possession judgement:** credible forward path wins, blocked direct lane causes an alternative pass, pressure on the receiver encourages retention or alternative forward outlet, and close holder pressure makes midfield recycle naturally. Recovery/cover costs respond to actual geometry; moving CBs near the ball can improve counter-pressure rather than expose the goal. Keeping depth but widening them increases loss cost modestly. All initial thoughts fresh; balanced manager freshness taste multiplier neutral. Small normal actual-phase sample produced no eligible episodes, so historical excessive forward midfield passing and slow deep-regain progression remain open; no isolated CDM-specific faulty belief established. Reopen when recurring credible progression/retention choice is demonstrably undervalued given actual cover, pressure and route evidence.
+- **B — existing central protection:** in both actual single/double-pivot formations ground-central danger increases with a viable central runner and falls with actual teammate protection; single pivot changed 8/8 first targets with cover, double often maintains pressure because other threats remain, with 2/8 target changes when carrier already delayed. No guaranteed handover and no revived #141.
+- **C — conditional not triggered:** no distinct pre-reception defect isolated. Existing `as_it_comes` remains; no new validation claim.
+
+Recommendation: retain A/B within controlled scope, skip C, do not change runtime. Await independent review before completing Section 8 or proposing implementation; distinguish controlled judgement from match outcomes.
