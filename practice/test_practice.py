@@ -9,6 +9,15 @@ from practice import lab
 
 LIMITS=dict(top=9.2,accel=6.,brake=7.8,turn_rate=math.radians(436),side_speed=5.8,back_speed=5.9,lateral_accel=6.4,turn_slow=1.5,brake_taper=.6)
 
+class DecisionVariability(unittest.TestCase):
+    def test_choice_draws_and_equivalent_actions(self):
+        import subprocess, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            exe=Path(d)/'choice'
+            subprocess.run(['g++','-std=c++17','-O3','-ffast-math','-fno-associative-math','-march=x86-64-v3',str(lab.HERE/'test_choice.cc'),lab.lib()._name,'-o',str(exe)],check=True)
+            subprocess.run([str(exe)],check=True)
+
 class SameLawsAsTheGame(unittest.TestCase):
     def test_legs(self):
         dt=1/120
