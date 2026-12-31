@@ -1,10 +1,25 @@
 // Guesses about what happens next, from what a player knows. No forecasts from the engine.
 #pragma once
 #include "mind.hpp"
+#include <algorithm>
 
 namespace mind {
 constexpr float REACH = .9f;        // m, how far a leg gets from the body's middle (estimate)
 constexpr float NOTICE = .2f;       // s before anyone answers something new
+// The same practice-pitch contact envelope and control arithmetic, used with
+// observed/ordinary estimates in a hypothetical kick, never private attributes.
+constexpr double CONTACT_RISE = .25, TOUCH_AGAIN = .25, KICKER_WAIT = .5, READ_TOUCH = .1;
+inline double contact_reach(double stretch, bool keeper) {
+    return keeper ? .3+(1.6-.3)*stretch : .25+(.9-.25)*stretch;
+}
+// Existing physical deflection distribution: used as a short, uncertain
+// recovery picture rather than an invented certain stop at contact.
+constexpr double DEFLECT_LOW = .15, DEFLECT_RANGE = .35, DEFLECT_TURN = 1.2, KEEPER_DEFLECT_TURN = 1.7, DEFLECT_KICK_AGE = .2;
+inline double deflect_speed(double fast, double draw) { return fast*(DEFLECT_LOW+DEFLECT_RANGE*draw); }
+inline double touch_control(double fast, double keeps, bool keeper, bool prepared) {
+    return std::clamp(1.25-(fast*(1.3-.6*keeps)-(keeper ? 14 : 9))/14-(prepared ? 0 : .7), .05, 1.);
+}
+
 constexpr float UNSURE = .25f;      // s: how fine a race he can call. Pass models fit .45 to .54 / 1.81 (Spearman 2017, 2018)
 
 constexpr float RUNS = 6;           // m/s: a metre out about where a man is puts the race out by about 1/RUNS s (estimate)

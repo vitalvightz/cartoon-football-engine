@@ -116,13 +116,28 @@ static Path path(const Picture& p, float anticipation) {
     return w;
 }
 // When and where somebody could meet the ball, as he expects it to run.
-static float meets(const Picture& p, const Path& way, float x, float y, float vx, float vy, Legs legs, float anticipation, Point& at, float* first = nullptr) {
+static float meets(const Picture& p, const Path& way, float x, float y, float vx, float vy, Legs legs, float anticipation, Point& at, float* first = nullptr, float notice = 0, bool keeper = false, float available = 0) {
     float was = 0, late = 0, least = 9; Point nearly = {p.ball_x, p.ball_y}; at = nearly;
     for (int i = 0; i < way.n; i++) {
-        float t = way.t[i]; Point b = way.at[i]; if (b.x < 0 || b.x > LONG || b.y < 0 || b.y > WIDE) { at = nearly; return std::min(8.f, t+OUT_OF_PLAY+least); }        // it runs out first, as far as he can tell: but if he would only just miss it he may be wrong about that
-        float dx = b.x-x-vx*t, dy = b.y-y-vy*t, shift = REACH+.4f*legs.accel*t*t;     // a ball going past: how far can he get from where he is drifting to anyway?
-        float by = soon(x, y, vx, vy, b.x, b.y, legs.top, legs.accel)-t; if (first && t == way.air && by < 0) *first = t+by;
+        float t = way.t[i]; if (t < available) continue; Point b = way.at[i]; if (b.x < 0 || b.x > LONG || b.y < 0 || b.y > WIDE) { at = nearly; return std::min(8.f, t+OUT_OF_PLAY+least); }        // it runs out first, as far as he can tell: but if he would only just miss it he may be wrong about that
+        const float drift = std::min(t, notice), answer = t-drift;
+        float dx = b.x-x-vx*t, dy = b.y-y-vy*t, shift = notice ? float(contact_reach(clamp(answer/CONTACT_RISE, 0, 1), keeper && answer > 0))+.4f*legs.accel*answer*answer : REACH+.4f*legs.accel*t*t;
+        // The same swept closest approach used by physical contact: a fast
+        // ball can brush a body between samples even before a leg can extend.
+        if (notice && answer < CONTACT_RISE) {
+            const float prev = std::max(available, i ? way.t[i-1] : 0.f);
+            const Point q = ball_ahead(p,prev,anticipation);
+            const float px=q.x-x-vx*prev, py=q.y-y-vy*prev, ux=dx-px, uy=dy-py, d2=ux*ux+uy*uy;
+            const float f = d2 > 0 ? clamp(-(px*ux+py*uy)/d2,0,1) : 0, u=prev+(t-prev)*f, able=std::max(0.f,u-notice);
+            const float reach=float(contact_reach(clamp(able/CONTACT_RISE,0,1),keeper && able > 0))+.4f*legs.accel*able*able;
+            if ((px+ux*f)*(px+ux*f)+(py+uy*f)*(py+uy*f)<reach*reach) { at=ball_ahead(p,u,anticipation);return u; }
+        }
+        float by = notice ? soon(x+vx*drift,y+vy*drift,vx,vy,b.x,b.y,legs.top,legs.accel)-answer : soon(x,y,vx,vy,b.x,b.y,legs.top,legs.accel)-t;
+        if (first && t == way.air && by < 0) *first = t+by;
         if (t < 1.1f && dx*dx+dy*dy < shift*shift) { at = b; return t; }
+        // A hypothetical, not-yet-released kick cannot use full leg reach
+        // before a player has noticed it and extended. A body can still be hit.
+        if (notice && answer < CONTACT_RISE) { was = 0; continue; }
         if (by <= 0) { if (was > 0) { t = was+(t-was)*late/(late-by); b = ball_ahead(p, t, anticipation); } at = b; return t; }
         was = t; late = by; if (by < least) least = by, nearly = b;
     }
@@ -546,7 +561,8 @@ struct Coming { float faces_x, faces_y, unclean; };       // the way he will be 
 // reaches the intended stopping area. The execution still
 // belongs to World::kick. A journey with no credible contact before a boundary
 // is not an in-play clearance option: restart valuation is separate.
-struct SpaceBall { int ours = NOBODY, theirs = NOBODY; Point us{}, them{}; float to_us = 9, to_them = 9, wins = 0, block = 0, blocked_at = 0; int blocker = NOBODY; Point blocked{}; };
+struct LooseContact { int ours = NOBODY, theirs = NOBODY; float to_us = 9, to_them = 9, wins = 0; Point us{}, them{}; };
+struct SpaceBall { int ours = NOBODY, theirs = NOBODY; Point us{}, them{}; float to_us = 9, to_them = 9, wins = 0, block = 0, blocked_at = 0; int blocker = NOBODY; Point blocked{}; float control_us = 1, control_them = 1; LooseContact after_us, after_them; };
 static float stopping_distance(float speed, float anticipation) {
     Picture p{}; p.ball_z = .11f; p.ball_vx = speed; p.ball_rolls_at = speed*5/7;
     return ball_ahead(p, std::numeric_limits<float>::max(), anticipation).x;
@@ -566,7 +582,7 @@ static bool space_ball(const Moment& a, const Self& s, int w, SpaceBall& out) {
     for (int i = 0; i < ALL; i++) {
         if (i == s.me || a.s.x[i] < -50 || i < SIDE && !a.onside[i]) continue;
         const float x = clamp(a.s.x[i]+a.s.vx[i]*turn, 0, LONG), y = clamp(a.s.y[i]+a.s.vy[i]*turn, 0, WIDE);
-        Point at; const float t = meets(p, way, x, y, a.s.vx[i], a.s.vy[i], ORDINARY, s.rated.anticipation, at);
+        Point at; const float t = meets(p, way, x, y, a.s.vx[i], a.s.vy[i], ORDINARY, s.rated.anticipation, at, nullptr, NOTICE, i%SIDE == 0);
         if (t > until) continue;
         if (i < SIDE && t < out.to_us) out.ours = i, out.to_us = t, out.us = at;
         if (i >= SIDE && t < out.to_them) out.theirs = i, out.to_them = t, out.them = at;
@@ -596,6 +612,41 @@ static bool space_ball(const Moment& a, const Self& s, int w, SpaceBall& out) {
         if (out.theirs == NOBODY) return false;
         out.them = out.us; out.to_them = out.to_us;
     }
+    // First contact may be a deflection. Use the existing ordinary-player
+    // assumption, ball forecast and control law, averaged over preparation.
+    // No access to the contact player's hidden ratings or intended run.
+    auto contact = [&](int who, Point at, float t, LooseContact& after) {
+        const bool keeper = who%SIDE == 0;
+        const Point next = ball_ahead(p, t+.1f, s.rated.anticipation);
+        const float fast = far((next.x-at.x)/.1f, (next.y-at.y)/.1f, a.s.vx[who], a.s.vy[who]);
+        const float sure = out_by(t, a.s.unsure[who]);
+        const float ready = likely(t-NOTICE-READ_TOUCH, sure), ordinary = 65.f/99;
+        const float ability = keeper ? .6f+.4f*ordinary : ordinary;
+        const float control = ready*touch_control(fast, ability, keeper, true)+(1-ready)*touch_control(fast, ability, keeper, false);
+        // Reuse the ball journey and arrival model for a deflection, not a
+        // stationary prize at the first touch. The existing deflection
+        // distribution gives mean velocity and marginal spread, no new draw.
+        const float mean = fast*float(DEFLECT_LOW+DEFLECT_RANGE/2);
+        const float forward = mean*float(keeper ? std::cos(KEEPER_DEFLECT_TURN) : std::exp(-.5*DEFLECT_TURN*DEFLECT_TURN));
+        const float variance = .5f*(mean*mean + float(DEFLECT_RANGE*DEFLECT_RANGE/12)*fast*fast-forward*forward);
+        Picture rebound{}; rebound.ball_x=at.x;rebound.ball_y=at.y;rebound.ball_z=.11f;
+        rebound.ball_vx=dir.x*forward;rebound.ball_vy=dir.y*forward;rebound.ball_rolls_at=std::fabs(forward);
+        const Path way_back=path(rebound,s.rated.anticipation);
+        for (int i = 0; i < ALL; i++) if (a.s.x[i] > -50 && (i >= SIDE || a.onside[i])) {
+            const float x=i==who ? at.x : clamp(a.s.x[i]+a.s.vx[i]*(turn+t),0,LONG), y=i==who ? at.y : clamp(a.s.y[i]+a.s.vy[i]*(turn+t),0,WIDE);
+            const float available=i==who ? float(std::max(TOUCH_AGAIN,KICKER_WAIT-DEFLECT_KICK_AGE)) : i==s.me ? std::max(0.f,float(TOUCH_AGAIN)-t) : 0;
+            Point where;const float arrive=meets(rebound,way_back,x,y,a.s.vx[i],a.s.vy[i],ORDINARY,s.rated.anticipation,where,nullptr,NOTICE,i%SIDE==0,available);
+            if(arrive>way_back.t[way_back.n-1])continue;
+            if(i<SIDE && arrive<after.to_us)after.ours=i,after.to_us=arrive,after.us=where;
+            if(i>=SIDE && arrive<after.to_them)after.theirs=i,after.to_them=arrive,after.them=where;
+        }
+        const float time=std::min(after.to_us,after.to_them);
+        after.wins = after.ours == NOBODY ? 0 : after.theirs == NOBODY ? 1 : likely(after.to_them-after.to_us, out_by(t+time, variance*time*time+a.s.unsure[after.ours]+a.s.unsure[after.theirs]));
+        after.to_us += .15f+turn+t; after.to_them += .15f+turn+t;
+        return control;
+    };
+    if (out.ours != NOBODY) out.control_us = contact(out.ours, out.us, out.to_us, out.after_us);
+    out.control_them = contact(out.theirs, out.them, out.to_them, out.after_them);
     // Direct obstruction near the kicker may happen between discrete samples.
     const Point first_at = out.to_us < out.to_them ? out.us : out.them;
     const float length = far(p.ball_x, p.ball_y, first_at.x, first_at.y);
@@ -672,8 +723,16 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
             const float won = ball.ours == NOBODY ? 0 : then(ball.to_us, ball.ours, ball.us.x, ball.us.y, a.s.vx[ball.ours]*.5f, a.s.vy[ball.ours]*.5f);
             const float lost_there = lost(ball.to_them, ball.theirs-SIDE, ball.them.x, ball.them.y);
             const float blocked = ball.blocker == NOBODY ? 0 : lost(ball.blocked_at, ball.blocker, ball.blocked.x, ball.blocked.y);
-            const float v = (1-ball.block)*(ball.wins*won-(1-ball.wins)*lost_there)-ball.block*blocked;
-            add(clearance+w-Moment::GROUND, Kind::pass, NOBODY, a.tx[w], a.ty[w], free*(1-ball.block)*ball.wins, free*v-(1-free)*tackled);
+            auto loose = [&](const LooseContact& race) {
+                const float ours = race.ours == NOBODY ? 0 : then(race.to_us, race.ours, race.us.x, race.us.y, a.s.vx[race.ours]*.5f, a.s.vy[race.ours]*.5f);
+                const float theirs = race.theirs == NOBODY ? 0 : lost(race.to_them, race.theirs-SIDE, race.them.x, race.them.y);
+                return race.wins*ours-(1-race.wins)*theirs;
+            };
+            const float ours = ball.control_us*won + (ball.control_us < 1 ? (1-ball.control_us)*loose(ball.after_us) : 0);
+            const float theirs = -ball.control_them*lost_there + (ball.control_them < 1 ? (1-ball.control_them)*loose(ball.after_them) : 0);
+            const float won_ball = ball.wins*(ball.control_us+(1-ball.control_us)*ball.after_us.wins)+(1-ball.wins)*(1-ball.control_them)*ball.after_them.wins;
+            const float v = (1-ball.block)*(ball.wins*ours+(1-ball.wins)*theirs)-ball.block*blocked;
+            add(clearance+w-Moment::GROUND, Kind::pass, NOBODY, a.tx[w], a.ty[w], free*(1-ball.block)*won_ball, free*v-(1-free)*tackled);
         }
     }
     const int after_clearance = k;
