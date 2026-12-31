@@ -8,8 +8,8 @@ Snapshot based on recorded evidence through 31 December 2026.
 
 | Area | Latest recorded checkpoint | Status / limits |
 |---|---|---|
-| Practice brain cumulative computing | Step 7 goalkeeper C branch: tenth 162.1 s/90 min; D 170.0 s (104.9%), C 173.2 s (106.8%) | Passes 110%; 96 interleaved 25 s starts/version. [C same-session gate](experiments/goalkeeper/C_VALIDATION.md#computing-and-regression-gate); earlier D 106.0%, covariance 97.1% and clearance 100.1% separately measured. |
-| Practice regression | Step 7 goalkeeper C branch: 65/65 including D and C choice checks | [C validation](experiments/goalkeeper/C_VALIDATION.md#computing-and-regression-gate), no PR/CI yet. |
+| Practice brain cumulative computing | Step 7 goalkeeper accepted C checkpoint: tenth 162.1 s/90 min; D 170.0 s (104.9%), C 173.2 s (106.8%) | Passes 110%; 96 interleaved 25 s starts/version. [C same-session gate](experiments/goalkeeper/C_VALIDATION.md#computing-and-regression-gate); earlier D 106.0%, covariance 97.1% and clearance 100.1% separately measured. |
+| Practice regression | Step 7 goalkeeper accepted C checkpoint: 65/65 including D and C choice checks | [C validation](experiments/goalkeeper/C_VALIDATION.md#computing-and-regression-gate), local regression gate on accepted runtime; PR checks separate. |
 | Practice RNG split (#147 merged) | 99.5% of tenth reference; refreshed Mainn 100.3%; 65/65 local practice tests | 110% gate passes; #146 on same split 99.0%, 65/65, held because median judgement unresolved. [Independent evidence](experiments/world-rng-isolation/README.md). |
 | Reaffirmed intention (candidate) | 65/65 both variants, CPU 96.5% (refreshed Mainn 97.2%), #146+reaffirm 99.7% | [Full gate and paired evidence](experiments/persistence-reaffirmation/README.md); median scale/forecast and clearance remain open. |
 | Detailed engine | #147: 697 tests, eight existing failures, eight existing errors, seven expected failures; all 13 non-unit jobs passed | Exact base comparison found no new or changed findings. [Engine CI](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52942706887); [known failures](KNOWN_TEST_FAILURES.md) |
@@ -18,7 +18,7 @@ Snapshot based on recorded evidence through 31 December 2026.
 | Match statistics and ratings | [Statistics audit](MATCH_STATISTICS_AUDIT.md), [PlayerRank validation](PLAYER_RATING_VALIDATION.md) | Recording evidence is separate from realism; R1–R6 below are the dated external validation, not live rating replacement. |
 | Unreal visual contract | [Movement data contract](SANDBOX_GUIDE.md#unreal-visual-layer--movement-data-contract-29-december-2026) | Six independent coordinate tests passed; rig and rendering checks await Unreal. |
 
-The [roadmap](MASTER_ROADMAP.md#current-development-state) owns current development status. Forecast covariance and clearance are merged; goalkeeper D/C are validated on their working branch, not merged. See their approval gates.
+The [roadmap](MASTER_ROADMAP.md#current-development-state) owns current development status. Forecast covariance and clearance are merged; goalkeeper D/C are validated and accepted for foundational scope; merge gate is separate. See their approval gates.
 
 ### Player match ratings on real football
 
