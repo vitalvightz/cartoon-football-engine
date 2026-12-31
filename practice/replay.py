@@ -38,11 +38,11 @@ def passes(folder):
     return out
 def ways(men,me,ball,passing=.75):
     o=np.zeros((44,6),np.float32); men=np.ascontiguousarray(men,np.float32); lib().moment_ways(men.ctypes.data,me,*map(float,ball),passing,o.ctypes.data); return o
-def placed(men,me,to):
+def placed(men,me,to,first_with_ball=True):
     """The same men, each side numbered so that everyone starts in the 4-3-3 place he is nearest to, whatever his number in the data. Without it they start 26 m from where they think they belong, not 8, and leave a pass alone to run home."""
     from scipy.optimize import linear_sum_assignment as match
     order=[]; plan=lab.side(level=75,formation='4-3-3').plan
-    for q,shape in ((0,plan.with_ball),(11,plan.without)):
+    for q,shape in ((0,plan.with_ball if first_with_ball else plan.without),(11,plan.without if first_with_ball else plan.with_ball)):
         p=men[q+1:q+11,:2] if not q else np.array([105,68])-men[q+1:q+11,:2]; d=np.c_[np.array(shape.dx)[1:],np.array(shape.dy)[1:]]; c=((p-p.mean(0))[:,None]-(d-d.mean(0))[None])**2
         i,j=match(c.sum(2)); k=np.zeros(10,int); k[j]=i; order+=[q,*(q+1+k)]
     return men[order],order.index(me),order.index(to)

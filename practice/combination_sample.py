@@ -156,7 +156,8 @@ def replay_run(row,seed,perfect):
     init=np.c_[np.concatenate([us[0],them[0]]),v.reshape(22,2),np.arange(22)]
     men,hh,rr=replay.placed(init,h,r)
     order=men[:11,4].astype(int)
-    q=us[:,order],them,b,np.full(len(b),hh),np.zeros(len(b))
+    opposition=men[11:,4].astype(int)-11
+    q=us[:,order],them[:,opposition],b,np.full(len(b),hh),np.zeros(len(b))
     # Existing solo attacker in a recorded attack. The first pair of real samples
     # supplies the initial velocity used by offer; its motion is not a private plan.
     ours=replay.offer(q,0,rr,seed=seed,seconds=3,sees_all=perfect)

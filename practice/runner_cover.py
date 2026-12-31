@@ -84,14 +84,16 @@ def coverage(defence, attack, ball, pair, runner, holder):
 def play(row, seed, perfect=False, inspect=False):
     identity, defence, attack, ball, pair, runner, holder, velocity = row
     initial = np.r_[np.c_[defence[0], velocity], np.c_[attack[0], np.zeros((11, 2))]]
-    shape, _, _ = replay.placed(np.c_[initial, np.arange(22)], 1, 1)
+    shape, _, _ = replay.placed(np.c_[initial, np.arange(22)], 1, 1, first_with_ball=False)
     order = shape[:11, 4].astype(int)
-    has = np.full(len(ball), holder)
-    q = defence[:, order], attack, ball, has, np.zeros(len(ball)), velocity[order]
+    attack_order = shape[11:, 4].astype(int)-11
+    attack_reverse = np.argsort(attack_order)
+    has = np.full(len(ball), attack_reverse[holder])
+    q = defence[:, order], attack[:, attack_order], ball, has, np.zeros(len(ball)), velocity[order]
     ours = replay.defend(q, seed=seed, sees_all=perfect, inspect=inspect)
     reverse = np.argsort(order)
     if inspect:
-        return ours, reverse
+        return ours, reverse, attack_reverse
     return coverage(ours[:, reverse], attack, ball, pair, runner, holder)
 
 
@@ -144,7 +146,8 @@ def match(german, skill):
 
 def inspect_clip(row, seed):
     identity, defence, attack, ball, pair, runner, holder, _ = row
-    run, reverse = play(row, seed, inspect=True)
+    run, reverse, attack_reverse = play(row, seed, inspect=True)
+    seen_runner = 11 + attack_reverse[runner]
     f = np.frombuffer(run.told()[0], dtype=lab.Frame)[::2][:len(ball)]
     live = np.stack([f['x'][:, reverse], f['y'][:, reverse]], -1)
     print('clip half/side/frame', identity, 'seed', seed, 'pair', pair, 'runner', runner, 'carrier', holder)
@@ -160,8 +163,8 @@ def inspect_clip(row, seed):
                 q = n.options[n.chosen]
                 print('defender', who, round(view.t, 2), 'aim', round(q.x, 2), round(q.y, 2),
                       'gain and price', round(q.gain, 4), round(q.price, 4),
-                      'runner seen', round(n.x[11+runner], 2), round(n.y[11+runner], 2),
-                      'runner forecast', round(n.next_x[11+runner], 2), round(n.next_y[11+runner], 2))
+                      'runner seen', round(n.x[seen_runner], 2), round(n.y[seen_runner], 2),
+                      'runner forecast', round(n.next_x[seen_runner], 2), round(n.next_y[seen_runner], 2))
 
 
 def controlled(mode, press, other, mirror, seed, mate_motion=None, height=.5, open_lane=False):
