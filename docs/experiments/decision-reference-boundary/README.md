@@ -21,7 +21,7 @@ Recorded #142 replay 37: 24 baseline choices plus two additional clearances; all
 
 Native control: 1,024 seeds × three existing purposes × three skills = **9,216 exact** common felt-value, choice, doubt, bound and persistence checks when eight very poor distinct candidates are appended and reference order reversed. 9,216/9,216 clearly stronger additional options win; 2,089 viable nearby-value additional options win under realistic choice noise. Existing native skill split 422/285 inferior picks, 472 later epoch changes, 1,023/1,024 stronger wins, #148 reaffirmation 631/227 and useful stronger 631, and execution/sight isolation all unchanged. No threshold tuning. Six exact pre-existing timing starts, 91001–91006 ×15 s, byte-identical frame/thought/event SHA256 and counts on Mainn and candidate. No reserved data.
 
-Full practice regressions and interleaved 110% CPU gate pending; do not merge without these and approval.
+**Full regression:** [65/65](regression.log) passed in 325.114 seconds, including unchanged BB1/J8, offside, reception, perception, support, movement, private-intention, reserved-data lock. **Full computing gate:** [96 interleaved ×25s starts per version](cpu.log), no competing local experiments, tenth reference 100%, refreshed Mainn 97.4%, candidate **99.9%** (2.5 percentage points above refreshed Mainn but below cumulative 110%; no claimed speedup). The same median sort and action evaluations run, so no extra forecasts or sampling; identical thought frequency. Candidate is safe to review, not a full median calibration. CI/review/explicit approval still required.
 
 ## #146 independent merge dependency
 
