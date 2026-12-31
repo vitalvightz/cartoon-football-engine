@@ -1,6 +1,6 @@
 # Step 7 — Foundational defensive midfielder
 
-Research and bounded engineering checkpoint: **38/46 assessed**; A/B investigated, C conditional not triggered, Section 8 awaits independent review. Ordinary holding midfielder, not specialist variants. Programme the brain, not the behaviour. Follow [binding standard](POSITIONAL_INTELLIGENCE_STANDARD.md). No runtime changes or proposed correction.
+Foundational defensive midfielder accepted, 31 December 2026: **46/46 accounted for**; A/B retained, C skipped, development paused. Ordinary holding midfielder, not specialist variants. Programme the brain, not the behaviour. Follow [binding standard](POSITIONAL_INTELLIGENCE_STANDARD.md). No runtime changes or proposed correction.
 
 ## 1. Understanding the position
 - [x] 1.1 Purpose: connect defence and attack, protect central areas, maintain balance and facilitate possession.
@@ -51,7 +51,7 @@ Audit against Mainn `1cef7360d2663efbb111668762d2674640d550fc` (PR #156 merged).
 - [x] 7.1 Read AGENTS, roadmap, intelligence map/order, positional standard, goalkeeper/centre-back/full-back evidence, testing/research/benchmark references and relevant physical boundary.
 - [x] 7.2 Read shared runtime and prior evidence: `practice/mind/think.cpp` (place_everyone, what_matters, Places, without_it, with_it, as_it_comes); `practice/mind/worth.cpp` (Moment::weigh/costs/worth); sight, world, replay and practice tests. Relevant regression classes include SeesThePointOfDefending, DefendsInTwos, CoversForAMate, LeavesHisPlaceWhenItCanBeSpared, KnowsWhenHeCanBeRobbed, KeepsTheBallWhenHeTurns, PlaysItAsItComes, ObservesPassEvidence and SeesLikeAMan. Read existing tests, not newly executed. Reviewed merged #112, #138, #139, #140, #141, #154 and #156 records and historical transition, passing, cover, team-shape and positional-price experiments.
 - [x] 7.3 Reuse: place_everyone and what_matters handle uncertain observations and relevance; without_it considers press/screen/movement alternatives, present routes and short future scenes; Places prices position/cover and turnover recovery; with_it compares actual pressure, completion, future possession value and opponent loss value, and as_it_comes reuses it for pre-reception decisions. No separate CDM score warranted.
-- [x] 7.4 [Bounded controls](experiments/defensive-midfielder/RESULTS.md): A/B discriminate actual passing opportunities, pressure, loss cover and central threats; no isolated recurring faulty belief demonstrated. Historical midfield/deep progression remains unresolved; natural phase sample had no eligible episodes. C conditional not triggered. Independent review pending.
+- [x] 7.4 [Bounded controls](experiments/defensive-midfielder/RESULTS.md): A/B discriminate actual passing opportunities, pressure, loss cover and central threats; no isolated recurring faulty belief demonstrated. Historical midfield/deep progression remains unresolved; natural phase sample had no eligible episodes. C skipped after independent review; unresolved historical phase problems expressly deferred.
 - [x] 7.5 Separate body from brain: orientation/turning, shielding/contact, first-touch execution, ball dynamics, locomotion, aerial work and detailed fatigue remain governed by body/physics dependencies. A failed action is not automatically a wrong belief. Preserve fixed CPU baseline.
 - [x] 7.6 Avoid duplicate mechanisms: #112 already values nearby recovery and #140 anticipates uncertain future holders; #139/#141 shared runner-cover experiments found no isolated handover fault and rejected timing variants; #154 corrected own keeper recovery under opposition-held open play, #156 showed existing overlapping-runner and cover sensitivity. No revived timing experiments, central controller, scripted pivot movements, fixed scan frequency, new danger score or role-specific bonuses.
 
@@ -65,16 +65,16 @@ Audit against Mainn `1cef7360d2663efbb111668762d2674640d550fc` (PR #156 merged).
 For each, use normal perception, controlled matched starts with negative controls and mirrored geometry where appropriate; log diagnostic parity and report unchanged choices as meaningful where values change. Stop when sufficient existing intelligence is established. Any candidate runtime change requires a separate approval, a minimal reused calculation, preserved regression tests and cumulative CPU at most 110% against 4859ec6 (last accepted 103.4%, not remeasured). No protected match data; no speculative calibration or specialist roles.
 
 ## 8. Implementation and validation
-- [ ] 8.1 Smallest justified change, if any
-- [ ] 8.2 Controlled judgement
-- [ ] 8.3 Coordination
-- [ ] 8.4 Real-football comparison
-- [ ] 8.5 Visual observation
-- [ ] 8.6 Regression preservation
-- [ ] 8.7 Fixed cumulative CPU limit 110% against 4859ec6 (last accepted 103.4%)
-- [ ] 8.8 Limitations, maps and roadmap
+- [x] 8.1 Smallest justified change — none in foundational scope. A/B accepted, C not applicable (distinct pre-reception gap not demonstrated).
+- [x] 8.2 Controlled judgement — 208/208 exact original-record parity; 1,024 pass and 1,600 movement valuations reconstructed within 1e-6. Distinguishes credible/blocked outlets, holding, pressure and loss cover; open and protected central routes.
+- [x] 8.3 Coordination — actual single/double-pivot contexts, CB cover and another defender delaying carrier; first choices change where additional protection makes an alternative valuable. No mandated handover or collective controller.
+- [x] 8.4 Real-football comparison — verified research compared below; qualitative agreement, not measured match performance.
+- [x] 8.5 Visual observation — [six matched controlled path panels](experiments/defensive-midfielder/PATHS.png) from existing 1.8s records, same seed. First targets versus subsequent CDM/ball paths reviewed separately; no new behaviour or full physical/broadcast validation.
+- [x] 8.6 Regression preservation — 14/14 targeted checks; all 36 practice source/test blobs identical to last verified #154 runtime, 65/65 practice baseline; no threshold changed.
+- [x] 8.7 Fixed cumulative CPU limit 110% against 4859ec6 — last accepted 103.4%, 6.6 percentage points headroom. Runtime unchanged; no new cost measurement justified.
+- [x] 8.8 Limitations, maps and roadmap — phase problems remain unresolved; dependencies and resumption gates below.
 
-Physical development remains paused. No protected data access. Await independent review; Section 8 remains open.
+All 46 applicable items accounted for within foundational scope. Physical development paused and protected data locked. No runtime changes.
 
 ## Bounded engineering evidence — 31 December 2026
 
@@ -84,4 +84,25 @@ Physical development remains paused. No protected data access. Await independent
 - **B — existing central protection:** in both actual single/double-pivot formations ground-central danger increases with a viable central runner and falls with actual teammate protection; single pivot changed 8/8 first targets with cover, double often maintains pressure because other threats remain, with 2/8 target changes when carrier already delayed. No guaranteed handover and no revived #141.
 - **C — conditional not triggered:** no distinct pre-reception defect isolated. Existing `as_it_comes` remains; no new validation claim.
 
-Recommendation: retain A/B within controlled scope, skip C, do not change runtime. Await independent review before completing Section 8 or proposing implementation; distinguish controlled judgement from match outcomes.
+Independent review accepted A/B and skipped C on 31 December 2026. No runtime change.
+
+## 8.4 — Real-football comparison and foundational acceptance
+
+Reuse verified Section 6 evidence; no new calibration or statistical target.
+
+| Investigation | Verified research | Existing brain and validation limit |
+|---|---|---|
+| A — central possession (retained) | FIFA holding-midfielder coaching describes receiving under pressure, choosing progression versus retention, and protecting transitions. UEFA's Patrick Berg example shows attracting pressure can free another player's forward pass. | In paired controls, open routes win, blocking a direct lane redirects to another outlet, receiver pressure encourages retention or a better pass, and close holder pressure makes the middle-geometry CDM recycle. Central protection and nearby recovery influence expected loss. These are qualitatively consistent with context-sensitive progression and support; not validation of Berg's specific movements or settled-midfield/deep-regain match performance. |
+| B — central defensive protection (retained) | Mascherano describes compactness, covering centre-backs and support; FIFA holding-midfielder guidance emphasises central screens and transition protection. Bradley's World Cup tracking (722 players, 64 matches) describes high distance and out-of-possession high-intensity work; not a prescribed running target. | Actual single and double pivot controls value dangerous central routes and reduce their danger with effective teammate cover. Another defender delaying the carrier changes the value of screening versus advancing. 8/8 single-pivot first targets changed with cover; double pivot often retained a pressure option, with 2/8 changes when carrier already delayed. Consistent with shared protection, not a measured interception, cover/hand-over rate or physical running workload. |
+| C — pre-reception (skipped) | Jordet et al. (2020) measured contextual scanning and a small adjusted association with completion, Roca et al. (2013) observed expert anticipation/decision differences in filmed tasks. FIFA coaching also stresses scanning and preparing before receiving. | Existing perception, uncertainty and `as_it_comes` already reuse future arrival and on-ball judgement, but A/B identified no distinct pre-reception gap requiring another experiment. Not an independent validation of CDM scanning or first-touch performance; no prescribed scan count or skill target. |
+
+These sources describe human behaviour or coaching advice; they do not validate exact engine scores, manager tastes, skill calibration or match outcomes. The eight-game phase sample yielded zero eligible episodes and supplies **no** current match evidence of settled-midfield or deep-regain performance. No target to match global passing averages.
+
+### Resumption conditions
+
+- **Midfield possession and deep-regain progression (2.4/2.8/4.4):** remain open. Reopen on recurring actual evidence of an incorrect conditional judgement: e.g. a valuable safe progressive route unnecessarily declined after a deep regain, or a less valuable risky forward/long pass preferred over a credible retain/recycle option in settled possession. Compare like game states, actual perceived routes, pressure, time, technical feasibility, defensive cover, manager instructions and costs; trace raw/felt decisions and separate execution and ordinary variability. Initial synthetic starts are all fresh and the zero-eligible actual-phase sample cannot resolve either. No directness retuning, artificial backward/forward rewards or new commitment mechanisms to match historical averages.
+- **Collective tactics and neighbouring roles:** revisit when remaining foundational midfield/attacking positions and manager instructions are developed, and recurring gaps in central screening, second balls, shared runner responsibility, press timing, defensive-line cooperation, or receiving/support timing can be attributed to missing judgement. Preserve validated keeper, centre-back and full-back mechanisms; no scripted handover or rejected #141 timing revival.
+- **Physical dependencies:** shielding, turning, tackles/duels and contact need validated locomotion, balance, tackling and ball execution; receive under pressure, high balls, headers and aerial recovery require validated first touch/aerial execution and rebound physics; persistent recovery/running demands require validated fatigue and repeated accelerations. Continuous authoritative physical match and broadcast-level validation wait for approved body development and Unreal evaluation. No new physics.
+- **Specialist variants:** regista/deep-lying playmaker, ball-winning midfielder, half-back and specialist single/double-pivot tactical duties wait for ordinary foundational positions and their relationships, plus evidence about actual manager instructions and roles. No specialist completion claimed by this gate.
+
+**Disposition:** 46/46 accounted for in ordinary foundational scope; A/B retained, C skipped, unresolved problems explicitly deferred. Runtime unchanged; fixed CPU ceiling 110% of 4859ec6. Pause CDM and await next positional research handoff.
