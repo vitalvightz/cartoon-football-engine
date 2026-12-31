@@ -7,7 +7,7 @@ for prefix in ('','FOLLOW_','PHASE_'):
     a=json.loads((root/(prefix+'BASE.json')).read_text());b=json.loads((root/(prefix+'DIAG.json')).read_text())
     c=copy.deepcopy(b)
     for x in c:x.pop('diag',None)
-    assert a==c,prefix
+    if a!=c: raise ValueError(f'{prefix or "primary"}: diagnostic parity failed')
     print(prefix or 'primary',len(a),'exact parity')
     for x in b:
         if not x.get('valid',True):continue
@@ -33,7 +33,8 @@ for prefix in ('','FOLLOW_','PHASE_'):
                 if dp[0]:vals.update(late_central_risk=dp[13],late_striker_risk=dp[16],personal=dp[6],collective=dp[9])
                 row.update({label+'_'+k:v for k,v in vals.items()})
         rows.append(row)
-assert max(errA)<1e-6 and max(errB)<1e-6
+if not errA or not errB or not all(np.isfinite(e) and e<1e-6 for e in errA+errB):
+    raise ValueError('Option reconstruction missing, non-finite or outside 1e-6')
 print('recomputed pass/movement options',len(errA),len(errB),'max error',max(errA),max(errB))
 fields=list(dict.fromkeys(k for r in rows for k in r))
 with open(root/'EVIDENCE.csv','w',newline='') as f:

@@ -1,4 +1,9 @@
-"""Small natural phase sample; includes all eligible episode-first thoughts, no selection by action."""
+"""Historical exploratory phase selector (not a validated possession timeline).
+No selection by action. It emitted zero rows in the recorded run; preceding
+frames can miss the first thought after a regain and Frame.side is last touch.
+Do not use this to establish genuine phase eligibility or absence of episodes.
+Preserved solely to reproduce the recorded zero-row exploratory output.
+"""
 import json,sys,ctypes as C
 import numpy as np
 from practice import lab
