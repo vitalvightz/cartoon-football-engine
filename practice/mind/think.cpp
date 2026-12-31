@@ -66,7 +66,7 @@ static int offer(Option* o, uint32_t* slots, int& n, Option q, uint32_t slot) {
 
 void begin(Mind& m, uint32_t seed) { m = Mind{}; m.seed = seed; m.holder = m.last = NOBODY; m.turned_over_at = -99; m.look_until = -1; m.looks_at = ALL; for (float& f : m.matters) f = 1; for (float& f : m.sees.missed) f = -99; m.sees.calls = m.sees.in_hands = NOBODY; }
 
-struct Now { float x[ALL], y[ALL], vx[ALL], vy[ALL], doubt[ALL]; float p_ours; int theirs; Point mine, his, him; float t_me, t_mates, t_them, t_caller; int mate; float first_me, first_mates, first_them, them_at_mine, them_at_his, me_at_him, mates_at_him, out, start; };     // x_at_y: how soon x could be where y meets it. where and when I, the first team-mate and the first opponent would meet it. first_: when each would be standing there, which for a ball in the air can be well before anyone can touch it. out: how fine a race he can call, s. start: what ours have over theirs because the ball was meant for them
+struct Now { float x[ALL], y[ALL], vx[ALL], vy[ALL], doubt[ALL], both[ALL], doubt_v[ALL]; float p_ours; int theirs; Point mine, his, him; float t_me, t_mates, t_them, t_caller; int mate; float first_me, first_mates, first_them, them_at_mine, them_at_his, me_at_him, mates_at_him, out, start; };     // x_at_y: how soon x could be where y meets it. where and when I, the first team-mate and the first opponent would meet it. first_: when each would be standing there, which for a ball in the air can be well before anyone can touch it. out: how fine a race he can call, s. start: what ours have over theirs because the ball was meant for them
 
 // The chance he is near enough to where I think, for a ball played there.
 static float is_there(float doubt) { return 1-std::exp(-REACHES*REACHES/(2*doubt)); }
@@ -83,15 +83,16 @@ static Point keeps_goal(float bx, float by, bool ours) {
 static void place_everyone(const Mind& m, const Self& s, const TeamPlan& team, float now, Now& n) {
     const Shape& shape = m.side_on_ball > 0 ? team.with : team.without;
     for (int i = 0; i < ALL; i++) {
-        if (!m.sees.playing[i]) { n.x[i] = -999; n.y[i] = -999; n.vx[i] = n.vy[i] = 0; n.doubt[i] = 1; continue; }
-        const Seen& w = m.sees.who[i]; float age = std::max(0.f, now-w.at), on = carries(age), fade = 1-on/KEEPS;
-        n.x[i] = clamp(w.x+w.vx*on, 0, LONG); n.y[i] = clamp(w.y+w.vy*on, 0, WIDE); n.vx[i] = w.vx*fade; n.vy[i] = w.vy*fade; n.doubt[i] = doubt_after(w, age, wanders(far(w.x, w.y, m.sees.ball_x, m.sees.ball_y)));
+        if (!m.sees.playing[i]) { n.x[i] = -999; n.y[i] = -999; n.vx[i] = n.vy[i] = n.both[i] = n.doubt_v[i] = 0; n.doubt[i] = 1; continue; }
+        Seen w = m.sees.who[i]; const float age = std::max(0.f, now-w.at);
+        drift(w, age, wanders(far(w.x, w.y, m.sees.ball_x, m.sees.ball_y)));
+        n.x[i] = clamp(w.x, 0, LONG); n.y[i] = clamp(w.y, 0, WIDE); n.vx[i] = w.vx; n.vy[i] = w.vy; n.doubt[i] = w.doubt; n.both[i] = w.both; n.doubt_v[i] = w.doubt_v;
         if (i && i < SIDE && s.me && m.started) {
             float leans = s.knows*std::min(1.f, .25f+s.rated.teamwork)*n.doubt[i]/(n.doubt[i]+IN_PLACE*IN_PLACE), ox = shape.dx[i]-shape.dx[s.me], oy = shape.dy[i]-shape.dy[s.me];
-            n.x[i] += leans*(clamp(m.place_x+ox, 0, LONG)-n.x[i]); n.y[i] += leans*(clamp(m.place_y+oy, 0, WIDE)-n.y[i]); n.doubt[i] *= 1-leans;
+            n.x[i] += leans*(clamp(m.place_x+ox, 0, LONG)-n.x[i]); n.y[i] += leans*(clamp(m.place_y+oy, 0, WIDE)-n.y[i]); n.doubt[i] *= 1-leans; n.both[i] *= 1-leans;
         }
     }
-    n.x[s.me] = s.x; n.y[s.me] = s.y; n.vx[s.me] = s.vx; n.vy[s.me] = s.vy; n.doubt[s.me] = 0;
+    n.x[s.me] = s.x; n.y[s.me] = s.y; n.vx[s.me] = s.vx; n.vy[s.me] = s.vy; n.doubt[s.me] = n.both[s.me] = n.doubt_v[s.me] = 0;
 }
 // How much each man's whereabouts count for what he may have to do next: those near the ball, near him, those he could bring in if it is his or may soon be, and without the ball whoever stands
 // where goals come from and he could still get to. With the ball, with_it adds whoever his choice hangs on.
@@ -184,11 +185,13 @@ static void race(const Mind& m, const Self& s, Now& n) {
     if (n.first_them <= std::max(n.first_me, n.first_mates)) for (int i = 0; i < SIDE; i++) { float& t = i == s.me ? n.me_at_him : n.mates_at_him; t = std::min(t, there(i, n.him)+at_him); }
 }
 
+// The scene's place error carries existing speed error and its covariance with place forward
+// (Var(X+cV)); strays_by is still the measured movement error from a known starting state.
 // The moment t from now, seen from the side with the ball, if `who` has it at `at`. Everyone carries on, except that the first to the ball goes to it, the nearest without it closes him down,
 // and the rest of that side shift towards where it is going, the further the longer it takes. So nobody does a job already being done.
 static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, Point at, float met = 0) {
     Scene s; int closer = NOBODY; float t = std::max(ahead, met); s.late = t-ahead; s.since = t; float on = carries(t), fade = std::exp(-t/KEEPS), blur = strays_by(t);
-    for (int i = 0; i < ALL; i++) { s.x[i] = n.x[i]+n.vx[i]*on; s.y[i] = clamp(n.y[i]+n.vy[i]*on, 0, WIDE); s.vx[i] = n.vx[i]*fade; s.vy[i] = n.vy[i]*fade; s.unsure[i] = n.doubt[i]+blur; if (s.x[i] > -50) s.x[i] = clamp(s.x[i], 0, LONG); }
+    for (int i = 0; i < ALL; i++) { s.x[i] = n.x[i]+n.vx[i]*on; s.y[i] = clamp(n.y[i]+n.vy[i]*on, 0, WIDE); s.vx[i] = n.vx[i]*fade; s.vy[i] = n.vy[i]*fade; s.unsure[i] = n.doubt[i]+2*on*n.both[i]+on*on*n.doubt_v[i]+blur; if (s.x[i] > -50) s.x[i] = clamp(s.x[i], 0, LONG); }
     s.stays = std::exp(-(t-met)/KEEPS_IT); s.holder = who; s.safe = m.sees.in_hands != NOBODY || m.sees.restart; s.x[who] = s.ball_x = at.x; s.y[who] = s.ball_y = at.y;
     int keeper = who < SIDE ? SIDE : 0; if (keeper != me && m.sees.playing[keeper]) { Point k = keeps_goal(keeper ? LONG-at.x : at.x, at.y, false); s.x[keeper] = keeper ? LONG-k.x : k.x; s.y[keeper] = k.y; }    // a keeper keeps in the way
     if (!s.safe) {
@@ -614,10 +617,17 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
         if (float end = ends[notes->chosen]) note(*notes, 1, end, moment(m, n, s.me, end, best.who, {best.x, best.y}), false);
     }
 }
+// The scene already includes the initial place variance. Rebase only the remaining
+// speed variance and its covariance with place, without adding process blur twice.
+static void rebase_motion_uncertainty(Now& n, float t) {
+    const float on = carries(t), fade = std::exp(-t/KEEPS);
+    for (int i = 0; i < ALL; i++) { n.both[i] = (n.both[i]+on*n.doubt_v[i])*fade; n.doubt_v[i] *= fade*fade; }
+}
 static void as_it_comes(Mind& m, const Self& s, const TeamPlan& team, const Now& n, float now) {
     const float t = n.t_me; const Point at = n.mine, soon_after = ball_ahead(m.sees, t+.1f, s.rated.anticipation); const float over = std::max(t, .3f), spare = t-soon(s.x, s.y, s.vx, s.vy, at.x, at.y, s.legs.top, s.legs.accel), still = 1-clamp(spare/.3f, 0, 1), vx = (at.x-s.x)/over*still, vy = (at.y-s.y)/over*still;       // there in good time, he waits for it
     const Scene c = moment(m, n, s.me, t, s.me, at, t); Now there = n; std::copy(c.x, c.x+ALL, there.x); std::copy(c.y, c.y+ALL, there.y); std::copy(c.vx, c.vx+ALL, there.vx); std::copy(c.vy, c.vy+ALL, there.vy); std::copy(c.unsure, c.unsure+ALL, there.doubt);
-    Self me = s; me.x = at.x; me.y = at.y; me.vx = there.vx[s.me] = vx; me.vy = there.vy[s.me] = vy; me.can_touch = true; there.doubt[s.me] = 0;
+    rebase_motion_uncertainty(there, t);
+    Self me = s; me.x = at.x; me.y = at.y; me.vx = there.vx[s.me] = vx; me.vy = there.vy[s.me] = vy; me.can_touch = true; there.doubt[s.me] = there.both[s.me] = there.doubt_v[s.me] = 0;
     Mind l = m; l.sees.ball_x = at.x; l.sees.ball_y = at.y; l.holder = s.me; l.got_at = now+t; if (l.side_on_ball != 1) l.side_on_ball = 1, l.turned_over_at = now+t;
     const float bx = (soon_after.x-at.x)/.1f-vx, by = (soon_after.y-at.y)/.1f-vy, fast = std::sqrt(bx*bx+by*by)+1e-3f; const Coming how{-bx/fast, -by/fast, touch_off(s.rated.first_touch)*fast/LEAVES};      // he watches it in
     l.had_it = true; l.doing = m.first; l.chosen_at = m.first_at+t; l.doubt = m.first_doubt; l.doubted_at = m.first_doubted_at+t;
