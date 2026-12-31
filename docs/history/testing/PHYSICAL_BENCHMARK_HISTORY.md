@@ -59,7 +59,7 @@ acceptable as a final state.
 - **Connected stopping (B3).** The original isolated fixture passes. Across 24
   initial phases, the mean is 4.585 m/s² and 13 meet the acceptance range.
   The pose-weighted shared-clock trial reaches 4.449 m/s². See the
-  [Phase 1A follow-up](../../PHASE_1A_LOCOMOTION.md#traction-braking-and-energy-follow-up-from-57c8b20).
+  [Phase 1A follow-up](../locomotion/TRACTION_AND_BRAKING.md#traction-braking-and-energy-follow-up-from-57c8b20).
 - **Standing shove (B4).** 303 N against 291 at most. How far back the foot stands sets the
   push; strength hardly does.
 - **Five tests that pass on `Mainn` and fail with the new stopping, starting and shoving**
@@ -83,10 +83,10 @@ acceptable as a final state.
   split stance already leaning. The rated force law alone, with no body, gives 1.114 s.
 - **Three checks that miss since the quicker start** (limits not changed): a released player, a
   guarding arm and the lean into a turn. Reasons in the
-  [Phase 1A report](../../PHASE_1A_LOCOMOTION.md#driving-off-from-standing).
+  [Phase 1A report](../locomotion/START_BRAKE_AND_TURN.md#driving-off-from-standing).
 - **Two checks that miss since the quicker braking step** (limits not changed): a walker told to
   stop (.280 m against .30) and who is behind it. Reasons in the
-  [Phase 1A report](../../PHASE_1A_LOCOMOTION.md#bringing-the-next-braking-foot-down).
+  [Phase 1A report](../locomotion/START_BRAKE_AND_TURN.md#bringing-the-next-braking-foot-down).
 - **Connected B3 since then:** 4.706 m/s² over 24 stride phases (passes on average, 10 of 24 alone);
   4.566 m/s² and 8.05 m over 10 stop lines in the sandbox, still short.
 - **Match 5 m (B1).** 0.08 s slow. The acceleration from the rating (5.8 m/s² at
