@@ -1,0 +1,152 @@
+--- a/practice/mind/mind.hpp
++++ b/practice/mind/mind.hpp
+@@ -9,6 +9,7 @@
+ namespace mind {
+ constexpr int SIDE = 11, ALL = 22, NOBODY = -1;
+ constexpr float LONG = 105, WIDE = 68, MIDDLE = 34, POST = 3.66f;
++constexpr float HAND_LIMIT = 8; // IFAB Law 12: time controlling the ball with hands/arms
+ 
+ struct Point { float x, y; };
+ inline float far(float ax, float ay, float bx, float by) { return std::hypot(bx-ax, by-ay); }
+@@ -40,7 +41,7 @@
+     int taker;                                          // of a restart
+     int calls;                                          // the mate who last shouted that the ball is his, or NOBODY
+ };
+-struct Self { int me; float x, y, vx, vy, facing, tired; Legs legs; Ratings rated; float knows; bool can_touch; float gaze; };   // he feels his own body
++struct Self { int me; float x, y, vx, vy, facing, tired; Legs legs; Ratings rated; float knows; bool can_touch; float gaze; float hand_left = 0; };   // he feels his own body
+ 
+ enum class Kind : int8_t { go, win, pass, cross, carry, shoot };    // cross: any ball in the air
+ // How much each thing counts. Goals unless it says otherwise. All were set by watching and by the numbers in practice/RESULTS.md: estimates.
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -699,9 +699,9 @@
+         int i = offer(o, slots, k, {kind, int8_t(who), x, y, likely, gain, gain, 0, 0}, slot); if (i >= 0) ends[i] = end; return i;
+     };
+     const float as_it_is = a.worth();
+-    auto then = [&](float takes, int who, float x, float y, float vx, float vy) {     // how it looks once that has come off, so far as he can tell
++    auto then = [&](float takes, int who, float x, float y, float vx, float vy, bool safe = false) {     // how it looks once that has come off, so far as he can tell
+         Scene c = moment(m, n, s.me, takes, who, {x, y}, takes);       // whoever has it then has it by this very choice: a mate has only just got it, and he himself kept it because he meant to. Losing it on the way is counted apart
+-        c.safe = false; c.vx[who] = vx; c.vy[who] = vy; b.imagine(c, taste); const float sure = trust(takes); return (sure*b.worth()+(1-sure)*as_it_is)*std::exp(-later*takes);
++        c.safe = safe; c.vx[who] = vx; c.vy[who] = vy; b.imagine(c, taste); const float sure = trust(takes); return (sure*b.worth()+(1-sure)*as_it_is)*std::exp(-later*takes);
+     };
+     // And how it looks if it doesn't: whichever of them gets it, where he would get it, seen as he will see it. Hurried, with men to beat and mates to find, just as we would be. Taking him for a man
+     // with the ball and all his time made losing it look four times as dear as it was over 700 real ones (.0090 beside .0023); this look says .0028.
+@@ -790,13 +790,19 @@
+         const float free = keeps(.7f), pace = std::sqrt(s.vx*s.vx+s.vy*s.vy)+1e-6f, left = std::max(0.f, pace-TURNS_WITH_IT*.7f), on = (pace*pace-left*left)/(2*TURNS_WITH_IT)/pace;      // a man on the run can't stop dead: he, and the ball, go on for as long as that takes
+         const float wx = clamp(bx+s.vx*on, 1, 104), wy = clamp(by+s.vy*on, 1, 67); const float v = then(.7f, s.me, wx, wy, s.vx*left/pace, s.vy*left/pace)-hopes; add(waiting, Kind::carry, s.me, wx, wy, free, free*v-(1-free)*tackled, .7f);
+     }
++    const bool has_release = k != 0;
+     if (!k) add(escape, Kind::cross, NOBODY, clamp(bx+40, 0, 100), by < MIDDLE ? 6 : 62, 0, 0);       // nothing on: get rid of it
++    const int ordinary = k;
++    // In hands, the ordinary wait is stationary and safe. Leave enough time for its
++    // existing horizon (normal reconsideration and backswing fit inside it).
++    if (has_release && !coming && m.sees.in_hands == s.me && s.can_touch && s.hand_left > .7f)
++        add(waiting, Kind::carry, s.me, bx, by, 1, then(.7f, s.me, bx, by, 0, 0, true)-hopes, .7f);
+     // Optional clearances compete using the ordinary reference. Their real value can
+     // affect the existing holding calculation above, but their count cannot distort it.
+     std::rotate(o+first_clearance, o+after_clearance, o+k);
+     std::rotate(slots+first_clearance, slots+after_clearance, slots+k);
+     std::rotate(ends+first_clearance, ends+after_clearance, ends+k);
+-    const int reference = k-(after_clearance-first_clearance);
++    const int reference = ordinary-(after_clearance-first_clearance);
+     int current = -1; float near = 4;                       // what he already had in mind
+     if (m.had_it) for (int i = 0; i < k; i++) if (o[i].kind == m.doing.kind && o[i].who == m.doing.who) { float d = far(o[i].x, o[i].y, m.doing.x, m.doing.y); if (d < near || d == near && current >= 0 && slots[i] < slots[current]) near = d, current = i; }
+     // What his choice hangs on: the men he could well play it to, and whoever could cut those passes out. The nearer a pass is to being the best thing on, the more it matters that he has it right.
+--- a/practice/world.cpp
++++ b/practice/world.cpp
+@@ -52,7 +52,7 @@
+ Self World::feels(int i) const {
+     const Man& m = men[i]; const Attributes& a = who(i); bool away = i >= SIDE; Self s;
+     s.me = i%SIDE; s.x = away ? LONG-m.x : m.x; s.y = away ? WIDE-m.y : m.y; s.vx = away ? -m.vx : m.vx; s.vy = away ? -m.vy : m.vy; s.facing = away ? m.facing+M_PI : m.facing; s.gaze = away ? m.gaze+M_PI : m.gaze;
+-    s.tired = 1-left(m, a, 1.4); s.legs = {float(m.now.top), float(m.now.accel), float(m.now.brake)}; s.knows = sides[i/SIDE].knows[i%SIDE]; s.can_touch = holder == i;
++    s.tired = 1-left(m, a, 1.4); s.legs = {float(m.now.top), float(m.now.accel), float(m.now.brake)}; s.knows = sides[i/SIDE].knows[i%SIDE]; s.can_touch = holder == i; s.hand_left = in_hands == i ? std::max(0., HAND_LIMIT-(now-held_since)) : 0;
+     s.rated = {float(a.vision), float(a.anticipation), float(a.decision), float(a.positioning), float(a.off_the_ball), float(a.teamwork), float(a.work_rate), float(a.passing), float(a.dribbling), float(a.finishing), float(a.concentration), float(a.composure), float(a.marking), float(a.first_touch)};
+     return s;
+ }
+@@ -173,7 +173,7 @@
+     Man& m = men[i]; const Attributes& a = who(i); int side = i/SIDE; double rx = before.vx-m.vx, ry = before.vy-m.vy, fast = std::hypot(rx, ry, before.vz);
+     if (off[i] && kicker != NOBODY && kicker/SIDE == side) { tell(OFFSIDE, i); restart(1-side, ball.x, ball.y, NOBODY); return; }
+     int had = holder; m.touched_at = now; bool box = std::fabs(ball.y-MIDDLE) < 20.16 && (side ? ball.x > 88.5 : ball.x < 16.5), given = kicker != NOBODY && kicker/SIDE == side && meant_for == i;
+-    if (i%SIDE == 0 && box && !given) { in_hands = holder = i; ball.vx = ball.vy = ball.vz = 0; ready_at = now+1.5; tell(CAUGHT, i); hit(i); shot = false; for (bool& o : off) o = false; return; }
++    if (i%SIDE == 0 && box && !given) { in_hands = holder = i; ball.vx = ball.vy = ball.vz = 0; held_since = now; ready_at = now+1.5; tell(CAUGHT, i); hit(i); shot = false; for (bool& o : off) o = false; return; }
+     if (ball.z > KNEE) { if (off_the_body(i, before) > LEG) { comes_off(i, false); return; } ready_at = now+.25; }
+     else {
+     if (had == NOBODY && kick(i, &before)) return;         // plays it as it comes
+@@ -251,12 +251,20 @@
+     if (std::hypot(ball.y-k.y, .7*std::max(0., ball.z-1.2)) > reach*(.95+.1*luck.normal())) return false;
+     bool holds = luck.unit() < .35+.5*a.keeping-.02*std::hypot(b.vx, b.vy); k.touched_at = now; tell(SAVED, i, kicker); hit(i); tried = hits; shot = false;
+     k.y = std::clamp(ball.y, k.y-1.5, k.y+1.5); k.slowed_until = now+1;
+-    if (holds) { in_hands = holder = i; ready_at = now+1.5; ball.vx = ball.vy = ball.vz = 0; tell(CAUGHT, i); return true; }
++    if (holds) { in_hands = holder = i; held_since = now; ready_at = now+1.5; ball.vx = ball.vy = ball.vz = 0; tell(CAUGHT, i); return true; }
+     double v = 5+6*luck.unit(), dir = (cross > MIDDLE ? 1 : -1)*(.9+1.*luck.unit()); ball.vx = (end ? -1 : 1)*v*std::cos(dir); ball.vy = v*std::sin(dir); ball.vz = 2*luck.unit(); kicker = i; kicked_at = now-DEFLECT_KICK_AGE; meant_for = NOBODY;
+     return true;
+ }
+ void World::rules(const Ball& b) {
+-    if (taker != NOBODY || in_hands != NOBODY || dive(b, 0) || dive(b, 1)) return;
++    if (in_hands != NOBODY) {      // Law 12: a corner if hand control exceeds eight seconds; exact deadline still legal.
++        if (now-held_since > HAND_LIMIT+1e-8) {
++            const int w = in_hands, side = w/SIDE;
++            tell(OUT, w, 1, 1);   // corner, kind=1 distinguishes a holding-time offence from boundary crossing
++            restart(1-side, side ? LONG : 0, men[w].y > MIDDLE ? WIDE-.3 : .3, NOBODY);
++        }
++        return;
++    }
++    if (taker != NOBODY || dive(b, 0) || dive(b, 1)) return;
+     for (int end = 0; end < 2; end++) {
+         double line = end ? 105 : 0; if (end ? ball.x <= line : ball.x >= line) continue;
+         double f = (line-b.x)/(ball.x-b.x), y = b.y+(ball.y-b.y)*f, z = b.z+(ball.z-b.z)*f, off_middle = y-MIDDLE; int attacks = end ? 0 : 1, keeper = (1-attacks)*SIDE;
+--- a/practice/test_choice.cc
++++ b/practice/test_choice.cc
+@@ -308,7 +308,52 @@
+     }
+ }
+ 
++// The brain's optional hand wait cannot change existing release values or noise.
++static void keeper_hand_wait() {
++    Mind m{}; begin(m,123); m.holder=0; m.sees.in_hands=0; m.sees.ball_x=5; m.sees.ball_y=34; m.side_on_ball=1;
++    Self s{};s.me=0;s.x=5;s.y=34;s.legs=ORDINARY;s.can_touch=true;s.rated={.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f};
++    Now n{};TeamPlan team{};team.plan={.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f};
++    for(int i=0;i<ALL;i++) {m.sees.playing[i]=true;n.x[i]=i<SIDE?10+(i%4)*8:55+(i%4)*8;n.y[i]=8+(i%5)*12;n.doubt[i]=.1f;}
++    n.x[0]=s.x;n.y[0]=s.y;
++    Mind early=m,late=m;Notes a{},b{};s.hand_left=8;with_it(early,s,team,n,1,&a);
++    s.hand_left=.7f;with_it(late,s,team,n,1,&b);
++    assert(a.n==b.n+1 && a.options[a.n-1].kind==Kind::carry && a.options[a.n-1].pace==1);
++    for(int i=0;i<b.n;i++) {assert(a.options[i].worth==b.options[i].worth && a.felt[i]==b.felt[i]);assert(a.options[i].kind==b.options[i].kind && a.options[i].who==b.options[i].who);}
++    assert(b.options[b.chosen].kind!=Kind::carry);
++    // A previous wait cannot persist after the horizon becomes infeasible.
++    early.had_it=true;early.doing=a.options[a.n-1];early.doubt=0;Notes expiry{};with_it(early,s,team,n,1.5f,&expiry);
++    assert(expiry.options[expiry.chosen].kind!=Kind::carry);
++    auto restart=m; restart.sees.in_hands=NOBODY;restart.sees.restart=1;s.hand_left=8;Notes r{};with_it(restart,s,team,n,1,&r);
++    for(int i=0;i<r.n;i++)assert(r.options[i].kind!=Kind::carry);
++
++    for(int side:{0,1}) for(bool high:{false,true}) {
++        auto w=std::make_unique<pitch::World>();pitch::Side teams[2]{};pitch::Start start{};int g=side*SIDE;start.holder=g;
++        for(int i=0;i<ALL;i++){start.x[i]=i<SIDE?10+i:70+i;start.y[i]=10+i;}
++        start.x[g]=side?100:5;start.y[g]=high?42:26;start.ball_x=start.x[g];start.ball_y=start.y[g];
++        w->begin(teams,start,{},41);assert(w->in_hands==g && w->feels(g).hand_left==HAND_LIMIT);
++        w->now=8;w->rules(w->ball);assert(w->in_hands==g && w->events.empty());
++        w->now=8+pitch::TICK;w->rules(w->ball);
++        assert(w->in_hands==NOBODY && w->taker/SIDE==1-side && w->events.back().what==pitch::OUT && w->events.back().to==1 && w->events.back().kind==1);
++        assert(w->ball.x==(side?104.7:.3) && w->ball.y==(high?67.7:.3));
++        w->now=20;pitch::Change give{};give.what=pitch::GIVE;give.who=g;w->change(give);assert(w->held_since==20 && w->feels(g).hand_left==8);
++        w->in_hands=w->holder=w->kicker=NOBODY;w->now=27;w->get(g,w->ball);assert(w->in_hands==g && w->held_since==27 && w->feels(g).hand_left==8);
++    }
++    // Catch from a dive is a new hand-control epoch; a parry is not.
++    int catches=0,parries=0;
++    for(int seed=1;seed<=32;seed++) {
++        auto w=std::make_unique<pitch::World>();pitch::Side teams[2]{};pitch::Start st{};st.holder=NOBODY;
++        for(int i=0;i<ALL;i++){st.x[i]=i<SIDE?10+i:70+i;st.y[i]=10+i;}
++        st.x[0]=5;st.y[0]=34;st.ball_x=5.3;st.ball_y=34;
++        w->begin(teams,st,{},seed);w->now=12;w->kicked_at=11;w->hits=1;w->tried=0;w->held_since=3;
++        auto before=w->ball;before.x=5.3;w->ball.x=4.9;w->ball.vx=-10;w->ball.z=.11;
++        if(w->dive(before,0)){if(w->in_hands==0){assert(w->held_since==12 && w->feels(0).hand_left==8);catches++;}else{assert(w->held_since==3 && w->feels(0).hand_left==0);parries++;}}
++    }
++    assert(catches && parries);
++    std::cout<<"hand wait reference, deadline, four mirrored corners, catch/reset and dive/parry passed\n";
++}
++
+ int main() {
++    keeper_hand_wait();
+     keeper_recovery_forecast();
+     keeper_loss_judgement();
+     keeper_next_shooter_judgement();
