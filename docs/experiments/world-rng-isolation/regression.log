@@ -1,0 +1,12 @@
+Split-only local 0e19a5b
+Native test_choice: Sight/execution random sources: exact kick/touch isolation passed.
+1024 seeds: low/high rating non-best 422/285, new epoch changes 472, stronger action wins 1023.
+DecisionVariability, SameSeedSameGame, ChangedWhileItRuns: 8/8, 26.609s.
+All remaining practice tests: 57/57, 481.768s.
+Total 65/65, no failures/errors; original J8 setup and strict 8cm threshold unchanged.
+
+Split + #146 forecast local 6aa2708
+Native chooser, covariance tests and sight/physical isolation pass.
+All practice tests: 65/65, 513.886s.
+Original J8 setup and strict 8cm threshold unchanged.
+No detailed-engine production files modified.
