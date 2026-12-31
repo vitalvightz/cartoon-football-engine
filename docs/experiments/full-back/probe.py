@@ -91,7 +91,11 @@ def tracked(g,var,mirror,seed):
         mask=np.arange(22)!=obs
         assert int(actual[0])==h and np.max(np.abs(observed[mask]-expected[mask]))<.001 and np.max(abs(actual[1:3]-b))<.001
         row=describe(info,mirror,h)
-        if row:row['actual_fb']=observed[obs].tolist();row['actual_runner']=observed[runner].tolist()
+        if row:
+            # Validate raw engine coordinates above; export the same canonical reflection as describe().
+            y=lambda v:68-v if mirror else v
+            row['actual_fb']=[float(observed[obs,0]),float(y(observed[obs,1]))]
+            row['actual_runner']=[float(observed[runner,0]),float(y(observed[runner,1]))]
         out.append(row)
     return dict(geometry=g,variant=var,mirror=mirror,seed=seed,traces=out)
 def diagnostic():

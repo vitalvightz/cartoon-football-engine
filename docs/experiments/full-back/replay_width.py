@@ -45,6 +45,14 @@ def run(i,k,q):
 if __name__=='__main__':
     # Explicit folder of the seven already used German learning matches.
     # Do not pass learn/reserved/spare directories.
-    folder=pathlib.Path(sys.argv[1]);assert len(list(folder.glob('DFL-MAT-*.npz')))==7
+    supplied=pathlib.Path(sys.argv[1]);folder=supplied.resolve()
+    files=list(folder.glob('*.npz'))
+    # Refuse mixed data folders or aliases to other datasets before loading any file.
+    assert folder.name=='german' and not supplied.is_symlink()
+    assert not any(p.lower() in ('reserved','spare') for p in folder.parts)
+    assert len(files)==7 and all(p.name.startswith('DFL-MAT-') and p.is_file() and not p.is_symlink() for p in files)
     if DIAG:diagnostic()
-    print(json.dumps([run(i,k,q) for i,k,q in select(folder)],separators=(',',':')))
+    selected=select(folder)
+    assert [(i,k) for i,k,q in selected][:2]==[(745,4),(1039,4)]
+    assert [i for i,k,q in selected][2:]==[67,270,301,1028], 'Not the recorded learning sample'
+    print(json.dumps([run(i,k,q) for i,k,q in selected],separators=(',',':')))

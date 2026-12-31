@@ -4,7 +4,7 @@ Mainn `cf8035c6a6e89f608170095262bb311e1dd719a0` (#154). The research branch was
 
 ## Method and evidence limits
 
-128 primary natural starts (64 attacking, 64 defending), 16 actual tracked C revision starts, 32 short-route complementary-width starts, 16 already-covered-carrier starts and six targeted previously used German learning clips. Normal sight, balanced 4-3-3, level/keeping 75, common seeds, mirror coordinates **and slot identities**. Matched synthetic starts are not independent real matches. Actual replay role labels are fitted 4-3-3 slots, not verified tactical instructions. The six historical clips deliberately select outward real movement, not a representative rate.
+128 primary natural starts (64 attacking, 64 defending), 16 actual tracked C revision starts, 32 short-route complementary-width starts, 16 already-covered-carrier starts and six targeted previously used German learning clips. Normal sight, balanced 4-3-3, level 75; synthetic controls explicitly keeping=75, historical clips use `lab.side(**TEAM)` (the original roster's keeping, as #130), with no change between paired runs. Common seeds, mirror coordinates **and slot identities** for synthetic controls. Matched synthetic starts are not independent real matches. Actual replay role labels are fitted 4-3-3 slots, not verified tactical instructions. The six historical clips deliberately select outward real movement, not a representative rate.
 
 The original practice library and a temporary diagnostic library produced **198/198 exact original-record parity** (176 natural, 16 synthetic tracked, six historical tracked). Existing movement-option gain, price and raw worth re-evaluated using original copies within 1e-6 in all 403 valid holder observations. The observer hook runs after the choice; never adds an option to the chooser, never changes weights or a reference, never modifies a runtime file. Decompose price exactly into its existing personal and collective terms including the turnover/holding factors. Conditional future influence = actual gain minus the same existing current-holder calculation without the optional successor; **not** a proposed ablation or parameter. The separately queried pass after a candidate moves is a marginal route diagnostic (does not follow an extra marker); the full option gain uses ordinary marker response and all routes/effort/shape. Existing raw and felt option values recorded before final movement, actual paths recorded separately.
 
@@ -27,7 +27,7 @@ With winger wide, same inward option becomes .00206 more valuable relative to st
 
 **Short-route follow-up** distinguishes starting narrow from wide, and winger inside from already wide, without long switches (32 starts). Same reference (40.31,54.23). Narrow FB y45: outward exceeds inside raw worth (both worse than staying after actual running cost), all 16 stay. Already wide y60: when winger inside all eight stay wide; when winger wide three of eight choose inward and the other five stay. The alternative role context changes choice without any width bonus. The candidate future holder is mainly the central midfielder (6); its weight changes with available routes (~.096–.118), but the full movement value is dominated by current opportunity/position/effort in these snapshots. Neither guaranteed move nor perfect tactical role inference established.
 
-**Actual repeating inward drift, isolated from execution.** The first controls started wide, so reopened only the two #130 specifically documented German clips (spells 745/1039, slot4, cut15, seed 8200001+i) and four input-selected learning clips (first two deep and middle satisfying the pre-stated criteria, no simulated-outcome selection). Same 21 real players and ball, 3s native replay; no reserved data.
+**Actual repeating inward drift, isolated from execution.** The first controls started wide, so reopened only the two #130 specifically documented German clips (spells 745/1039, slot4, cut15, seed 8200001+i) and four input-selected learning clips (first two deep and middle satisfying the original selector's narrow criteria, no simulated-outcome selection; start/end holder must be an outfielder and the far-side extreme outfielder must be slot 1 or 4 (see [selection detail](REPLAY_PLAN.md))). Same 21 real players and ball, 3s native replay; no reserved data.
 
 | Clip | Real outward m | Practice outward m | Best existing raw option vs prior/drift at first valid thought: gain / personal price / collective price / effort difference |
 |---|---:|---:|---|
@@ -65,8 +65,24 @@ The raw best outward movement relative to staying: .01512→.01667→.00683→.0
 
 13/13 focused existing practice checks passed: GoesByTheBallWithoutIt, OffersHimself, CoversForAMate, LeavesHisPlaceWhenItCanBeSpared, DefendsInTwos, LooksAfterTheirMen, SeesThePointOfDefending, ArrivesWithTheBall and native DecisionVariability (including keeper recovery and original goalkeeper C/D). No production/runtime/test changes; #154 65/65 full practice suite, fixed cumulative 103.4% of 4859ec6 (110% max) still latest. Final #154 push verified exact detailed baseline, no new failures. No new full cost run justified for evidence-only branch. All body/specialist work remains paused. No numerical real-match performance validation.
 
-**Recommendation to independent reviewer:** no runtime change justified from these investigations; retain existing A/C judgement in the demonstrated contexts, explicitly carry the unresolved width/role valuation discrepancy as evidence, skip B because its trigger was not established. Item 7.4 assessed; do not mark Section 8 or 46/46 complete before user adjudication. If user requests further A investigation, require a recurring strong credible wide benefit in equivalent game states (not width statistics or a price ablation). No PR or merge.
+**Independent review disposition (31 December):** A/C retained, B skipped; 46/46 foundational items accounted for, no runtime correction. Width/role valuation remains unresolved: reopen only for a recurring genuinely valuable wide outlet or teammate-space benefit undervalued despite adequate defensive cover, not width statistics or a price ablation. [Football comparison and resumption conditions](../../FULL_BACK_INTELLIGENCE.md#84--real-football-comparison-and-foundational-acceptance). Merge after relevant checks/no new failures; pause and await the next research handoff.
 
 ### Reproduce
 
-From the evidence branch root, run `PYTHONPATH=. python3 docs/experiments/full-back/probe.py` to BASE.json; add `diag` to DIAG.json. Add `short` / `covered` (with and without `diag`) to SHORT_BASE/SHORT_DIAG and COVER_BASE/COVER_DIAG. For the six already used German clips only: `PYTHONPATH=. python3 docs/experiments/full-back/replay_width.py GERMAN_LEARNING_FOLDER` and same with `diag` to REPLAY_BASE/REPLAY_DIAG. Folder must be the seven prior DFL-MAT public tracking matches, never reserved/spare. Save outputs to one folder; run `python3 docs/experiments/full-back/summarize.py OUTPUT_FOLDER` to assert parity and export EVIDENCE.csv, PAIR_A.csv. No temporary hook is in the practice runtime.
+From the evidence branch root with the existing practice dependencies, set `GERMAN_LEARNING_FOLDER` to the isolated `german` folder containing **only** the seven previously used public DFL-MAT converted matches (not reserved/spare). Run:
+```sh
+set -e
+p=docs/experiments/full-back
+out=$(mktemp -d)
+export PYTHONPATH=.
+python3 "$p/probe.py" > "$out/BASE.json"
+python3 "$p/probe.py" diag > "$out/DIAG.json"
+python3 "$p/probe.py" short > "$out/SHORT_BASE.json"
+python3 "$p/probe.py" short diag > "$out/SHORT_DIAG.json"
+python3 "$p/probe.py" covered > "$out/COVER_BASE.json"
+python3 "$p/probe.py" covered diag > "$out/COVER_DIAG.json"
+python3 "$p/replay_width.py" "$GERMAN_LEARNING_FOLDER" > "$out/REPLAY_BASE.json"
+python3 "$p/replay_width.py" "$GERMAN_LEARNING_FOLDER" diag > "$out/REPLAY_DIAG.json"
+python3 "$p/summarize.py" "$out"
+```
+Outputs: EVIDENCE.csv and PAIR_A.csv in `$out`. Raw tracked positions are checked in engine coordinates, then the exported mirrored FB/runner paths use the same canonical coordinate reflection as other traces. These auxiliary raw fields are not consumed by the CSV summaries. No temporary hook is in the practice runtime.
