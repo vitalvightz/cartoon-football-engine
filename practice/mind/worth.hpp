@@ -4,8 +4,9 @@
 #include <cstring>
 
 namespace mind {
-struct Taste { float loss, waits; };        // how much losing the ball matters to him; how much what comes later does
+struct Taste { float loss, waits; bool keeper_loss = false; };        // how much losing the ball matters to him; how much what comes later does
 
+Point keeps_goal(float bx, float by, bool ours);
 float danger(float x, float y);             // chance a move from here ends in a goal, whoever is about
 float shot(const Scene&, float x, float y, float finishing, float hurried, float* aim = nullptr);     // chance of scoring
 float last_line(const float* x, float ball, int with, const float* unsure = nullptr, float* doubt = nullptr);      // how far up a man of the side that starts at `with` can be without being offside, m from his own goal line. doubt: how unsure he is of the man who makes it

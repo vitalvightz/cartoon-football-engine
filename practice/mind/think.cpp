@@ -72,12 +72,6 @@ struct Now { float x[ALL], y[ALL], vx[ALL], vy[ALL], doubt[ALL], both[ALL], doub
 // The chance he is near enough to where I think, for a ball played there.
 static float is_there(float doubt) { return 1-std::exp(-REACHES*REACHES/(2*doubt)); }
 
-// Where a keeper stands: on the line from the ball to the middle of his goal, further out the further off the ball is, and 5 m more when his side has it.
-// Measured in seven real matches: within .6 m of that line for a ball in the last 25 m, 3 m out when it is near, 5 m at 30 m, 21 m at 90 m (practice/real.py).
-static Point keeps_goal(float bx, float by, bool ours) {
-    float d = std::max(1.f, far(bx, by, 0, MIDDLE)), out = std::min(d*.6f, 3+.07f*std::min(d, 30.f)+.28f*std::max(0.f, d-30)+(ours ? 5.5f : 0)); return {std::max(.5f, bx/d*out), MIDDLE+(by-MIDDLE)/d*out};
-}
-
 // Where he thinks everyone is this instant, and how sure he is. Of a mate he also knows where he belongs, if he knows the system, and leans on that the more the less he has seen of him.
 // How much of that he uses is his teamwork: a man who plays for himself has seen the same, but doesn't think of what his mates' jobs are. From 75 up he uses all there is to know. Of real men out of sight for 3 s,
 // their jobs tell where they are 1.6 s on up to 1.4 m better than the way they were going; of a man in plain sight, nothing (docs/TESTING_STANDARD.md, "What teamwork does").
@@ -402,6 +396,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
     // Winning the race is worth nothing to a man who was offside when it was played: by the chance that he was, it is theirs.
     float p_without = loose ? likely(ours_leads(n, false)+n.start, n.out)*(1-m.beyond[n.mate]) : mine, p_with = loose ? likely(ours_leads(n, true)+n.start, n.out)*(1-m.beyond[n.first_me < n.first_mates ? s.me : n.mate]) : mine;
     Imagined im; im.taste[0].waits = im.taste[1].waits = .1f*g.tempo;
+    im.taste[0].keeper_loss = mine && !s.me && !m.sees.restart && m.sees.in_hands == NOBODY;
     im.taste[0].loss = (1.7f-1.4f*g.risk)*(1+fresh*(.6f-1.2f*g.on_win));
     im.taste[1].loss = .4f+1.2f*g.press+(m.side_on_ball < 0 ? 2*g.on_loss*fresh : 0);      // what winning it there is worth to us
     im.worth_it[0] = p_without > .12f; im.worth_it[1] = p_without < .88f;

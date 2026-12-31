@@ -19,9 +19,16 @@ float danger(float x, float y) {
     int c = std::min(int(u), 10), r = std::min(int(v), 6); float fu = u-c, fv = v-r;
     return (XT[r][c]*(1-fu)+XT[r][c+1]*fu)*(1-fv)+(XT[r+1][c]*(1-fu)+XT[r+1][c+1]*fu)*fv;
 }
+// Where a keeper stands: on the line from the ball to the middle of his goal, further out the further off the ball is, and 5 m more when his side has it.
+// Measured in seven real matches: within .6 m of that line for a ball in the last 25 m, 3 m out when it is near, 5 m at 30 m, 21 m at 90 m (practice/real.py).
+Point keeps_goal(float bx, float by, bool ours) {
+    float d = std::max(1.f, far(bx, by, 0, MIDDLE)), out = std::min(d*.6f, 3+.07f*std::min(d, 30.f)+.28f*std::max(0.f, d-30)+(ours ? 5.5f : 0)); return {std::max(.5f, bx/d*out), MIDDLE+(by-MIDDLE)/d*out};
+}
+
 // Fitted to 107 real shots: agrees with a professional chance model (r = .73) at every distance (practice/README.md).
-float shot(const Scene& s, float x, float y, float finishing, float hurry, float* at) {
-    float d = far(x, y, LONG, MIDDLE); if (at) *at = MIDDLE; if (d > 38) return 0;
+constexpr float SHOT_RANGE = 38;
+static float shot_at(const Scene& s, float x, float y, float finishing, float hurry, float* at, int end) {
+    float d = far(x, y, LONG, MIDDLE); if (at) *at = MIDDLE; if (d > SHOT_RANGE) return 0;
     float angle = .12f+.24f*(1-finishing)+.10f*hurry, best = 0;       // how far a shot in a match strays: a moving ball, a run, a man on him
     for (float aim : {-2.9f, -1.4f, 1.4f, 2.9f}) {
         float ty = MIDDLE+aim, dx = LONG-x, dy = ty-y, len = std::sqrt(dx*dx+dy*dy)+1e-3f;
@@ -29,7 +36,7 @@ float shot(const Scene& s, float x, float y, float finishing, float hurry, float
         float wide = (POST-std::fabs(aim))/spread, inside = (POST+std::fabs(aim))/spread;
         float target = clamp(1/(1+std::exp(-1.7f*wide))+1/(1+std::exp(-1.7f*inside))-1, 0, 1)/(1+.25f*angle*angle*d*d);       // or over the bar
         float open = 1;
-        for (int i = SIDE; i < ALL; i++) {
+        for (int i = SIDE; i < end; i++) {
             float along = ((s.x[i]-x)*dx+(s.y[i]-y)*dy)/len, off = std::fabs((s.x[i]-x)*dy-(s.y[i]-y)*dx)/len;
             if (along < .3f || along > len+1) continue;
             float has = along/24;                                       // s before it is level with him
@@ -39,6 +46,22 @@ float shot(const Scene& s, float x, float y, float finishing, float hurry, float
         if (target*open > best) { best = target*open; if (at) *at = ty; }
     }
     return best;
+}
+float shot(const Scene& s, float x, float y, float finishing, float hurry, float* at) {
+    return shot_at(s, x, y, finishing, hurry, at, ALL);
+}
+
+// Relative shot danger compared with the keeper already implicit in the fitted
+// near-goal possession value. Only the keeper differs; outfield cover is
+// accounted for in costs(), not counted again here.
+static float keeper_exposure(float x, float y, float kx, float ky) {
+    Scene view{};
+    const Point ref = keeps_goal(x, y, false);
+    view.x[SIDE] = LONG-ref.x; view.y[SIDE] = WIDE-ref.y;
+    const float usual = shot_at(view, LONG-x, WIDE-y, .75f, 0, nullptr, SIDE+1);
+    if (usual <= 0) return 1;
+    view.x[SIDE] = LONG-kx; view.y[SIDE] = WIDE-ky;
+    return shot_at(view, LONG-x, WIDE-y, .75f, 0, nullptr, SIDE+1)/usual;
 }
 float last_line(const float* x, float ball, int with, const float* unsure, float* doubt) {
     float last = -1, second = -1; int a = NOBODY, b = NOBODY;
@@ -91,7 +114,7 @@ float in_his_way(float x, float y, float vx, float vy, float unsure, float px, f
 // whether the box was reached within 30 s, in the three matches kept aside too; each one less makes it a tenth likelier. Counting everybody who could still be there in time, a ball 15 to 30 m up looked worth no more than one sideways: in real matches it is worth twice as much.
 // With somebody in front of him the others gain time (Delay) out here as well: counted that way they tell it better still, in both halves of the matches (docs/TESTING_STANDARD.md, AA1 to AA9). Without it he ran straight at whoever stood there.
 constexpr float IN_GOOD_TIME = 1.5f, EACH_MAN = .1f, USUAL = 9;      // s; share; men
-static inline float having_it(float in_way, float to_goal, float near_goal, float in_good_time = USUAL) { return .0133f*std::exp(-to_goal/105+EACH_MAN*(USUAL-in_good_time))+.36f*near_goal/(1+std::exp(-.79f+.0845f*to_goal+.21f*in_way-2.2f*std::exp(-2*in_way))); }
+static inline float having_it(float in_way, float to_goal, float near_goal, float in_good_time = USUAL, float exposure = 1) { return .0133f*std::exp(-to_goal/105+EACH_MAN*(USUAL-in_good_time))+exposure*(.36f*near_goal/(1+std::exp(-.79f+.0845f*to_goal+.21f*in_way-2.2f*std::exp(-2*in_way)))); }
 
 // How fast a ball along the ground covers so many metres: 9 m/s for a short one, 13 for a long one, as measured in real matches (real.py).
 static inline float pace(float d) { return std::min(13.2f, 6.7f+.31f*d); }
@@ -266,7 +289,13 @@ void Moment::costs() const {
     float cover[WAYS], loose[WAYS], theirs[WAYS]; for (int w = 0; w < WAYS; w++) cover[w] = 0, loose[w] = 1, theirs[w] = STAYS_LOST;
     for (int i = 0; i < SIDE; i++) for (int w = 0; w < WAYS; w++) { loose[w] *= 1-held_back[i][w]; theirs[w] *= left_to_them[i][w]; }
     for (int i = 0; i < SIDE; i++) { const float u = gets_back(since[i])+SETTLES, comes_back = 1.4f*side_of(s.unsure[i]); for (int w = 0; w < WAYS; w++) cover[w] += clamp((back[i][w]+u+DELAY*(1-loose[w]))*comes_back+.5f, 0, 1); }
-    for (int w = 0; w < WAYS; w++) cost[w] = taste.loss*having_it(cover[w], goal_far[1][w], goal_near[1][w])*theirs[w];
+    if (!taste.keeper_loss) {
+        for (int w = 0; w < WAYS; w++) cost[w] = taste.loss*having_it(cover[w], goal_far[1][w], goal_near[1][w])*theirs[w];
+    } else for (int w = 0; w < WAYS; w++) {
+        const float exposure = far(tx[w], ty[w], 0, MIDDLE) <= SHOT_RANGE ? keeper_exposure(tx[w], ty[w], s.x[0], s.y[0]) : 1.f;
+        const float value = clamp(having_it(cover[w], goal_far[1][w], goal_near[1][w], USUAL, exposure), 0, 1);
+        cost[w] = taste.loss*value*theirs[w];
+    }
     kept_from_us = theirs[HERE]; costed = true;
 }
 float Moment::worth() const {

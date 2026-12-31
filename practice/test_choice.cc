@@ -4,6 +4,7 @@
 #include <memory>
 #include <cassert>
 #include <iostream>
+#include <cstdio>
 using namespace mind;
 
 struct Choices {
@@ -199,7 +200,51 @@ static void clearance_contact() {
     assert(touch_control(20,.65,false,false)<touch_control(20,.65,false,true));
     std::cout<<"Clearance contact: recorded pre-reaction miss "<<old<<" -> "<<now<<", direct body contact "<<hit<<"; execution equations exact\n";
 }
+// Step 7 goalkeeper D: risk changes only on losing possession, not successful support.
+static Scene loss_scene(float kx, float ky, float x, float y) {
+    Scene s{}; float pos[ALL][2]={{5,33},{17,15},{25,25},{14,30.5},{20,53},{29,21},{30,34},{32,47},{48,14},{47,34},{48,53},
+       {100,34},{65,12},{65,27},{65,42},{65,56},{36,18},{31,36},{37,52},{29,24},{15,29.5},{19,45}};
+    for(int i=0;i<ALL;i++) s.x[i]=pos[i][0],s.y[i]=pos[i][1];
+    s.x[0]=kx;s.y[0]=ky;s.x[3]=x;s.y[3]=y;s.holder=2;s.ball_x=s.x[2];s.ball_y=s.y[2];return s;
+}
+static float loss_harm(const Scene& s,bool keeper, float *chance=nullptr,float* gain=nullptr) {
+    Moment m;m.imagine(s,Taste{1,0,keeper});float c[Moment::WAYS],g[Moment::WAYS],h[Moment::WAYS];
+    m.weigh(c,g,h);assert(m.on[12]);if(chance)*chance=c[12];if(gain)*gain=g[12];return h[12];
+}
+static void keeper_loss_judgement(){
+    for (bool mirror:{false,true}) {
+        const float y=mirror?37.5f:30.5f, x=14;auto b=loss_scene(5,33,x,y);if(mirror){for(int i=0;i<ALL;i++) if(i!=3)b.y[i]=68-b.y[i];b.ball_y=b.y[b.holder];}
+        const Point ref=keeps_goal(x,y,false);b.x[0]=ref.x;b.y[0]=ref.y;
+        const float old=loss_harm(b,false),same=loss_harm(b,true);assert(std::abs(old-same)<1e-6);
+        auto good=b,bad=b; good.x[0]=13;good.y[0]=mirror?38:30;bad.x[0]=20;bad.y[0]=mirror?38:30;
+        // Fixed endpoint; reference neutral, within-goal coverage and exposed beyond shooter distinguished.
+        float c1,g1,c2,g2; const float hg=loss_harm(good,true,&c1,&g1), hb=loss_harm(bad,true);
+        const float baseg=loss_harm(good,false,&c2,&g2);
+        assert(std::abs(c1-c2)<1e-7 && std::abs(g1-g2)<1e-7);
+        assert(hg<hb && hb>loss_harm(bad,false));
+        // Compare two actual movements using previous reference only, not a movement reward.
+        auto behind=b; behind.x[0]=5;behind.y[0]=mirror?35:33;
+        printf("mirror %d baseline %.8f reference %.8f behind %.8f advanced %.8f exposed %.8f ordinary %.8f chance %.8f gain %.8f\n",mirror,old,same,loss_harm(behind,true),hg,hb,baseg,c1,g1);
+        assert(hg<loss_harm(behind,true));
+        auto far=b;far.x[3]=45;far.y[3]=34;assert(std::abs(loss_harm(far,false)-loss_harm(far,true))<1e-7);
+        // A safe outlet keeps full success value; weighting only matters on loss.
+        auto safe=b;safe.x[0]=9;safe.y[0]=mirror?35:33;
+        for(int i=SIDE+1;i<ALL;i++) safe.x[i]=65+(i%3)*3;
+        Moment plain, adjusted;plain.imagine(safe,Taste{1,0});adjusted.imagine(safe,Taste{1,0,true});
+        float pc[Moment::WAYS],pg[Moment::WAYS],ph[Moment::WAYS],ac[Moment::WAYS],ag[Moment::WAYS],ah[Moment::WAYS];
+        plain.weigh(pc,pg,ph);adjusted.weigh(ac,ag,ah);
+        assert(plain.on[0] && adjusted.on[0]);
+        assert(pc[0]==ac[0] && pg[0]==ag[0] && ac[0]*ag[0]-(1-ac[0])*ah[0]>0);
+        printf("safe outlet chance %.8f gain %.8f net before %.8f after %.8f\n", ac[0],ag[0],pc[0]*pg[0]-(1-pc[0])*ph[0],ac[0]*ag[0]-(1-ac[0])*ah[0]);
+        // Existing cached costs must reflect own keeper movement and restore on undo.
+        Moment m;m.imagine(b,Taste{1,0,true});float c[Moment::WAYS],g[Moment::WAYS],h[Moment::WAYS];m.weigh(c,g,h);float was=h[12];
+        Undo undo;m.move(0,bad.x[0],bad.y[0],0,0,&undo);m.weigh(c,g,h);assert(h[12]>was);
+        m.put_back(undo);m.weigh(c,g,h);assert(std::abs(h[12]-was)<1e-6);
+    }
+}
+
 int main() {
+    keeper_loss_judgement();
     clearance_contact();
     reference_extensions();
     world_random_sources();

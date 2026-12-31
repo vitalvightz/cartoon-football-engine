@@ -1,9 +1,9 @@
 # Goalkeeper intelligence — Step 7 (4.1)
 
-**Status:** research and controlled architectural audit completed (38/46 assessed); Section 8 awaiting approval. No implementation authorised by this record.  
+**Status:** research and controlled architectural audit complete (38/46 foundational items assessed); D implemented and validated on branch, C awaits independent approval. Section 8 remains partial.  
 **Scope:** foundational goalkeeper responsibilities, not specialist roles (4.9), new physical actions, or set-piece development.  
-**Current task:** **Section 7.4 evidence complete; engineering decision required.** D exposes a specific loss-consequence omission; C is a bounded future-shooter hypothesis.  
-**Next action:** Review the [controlled engineering evidence](#section-74--controlled-engineering-evidence-31-december) and approve or reject the proposed D-first experiment. No runtime changes without approval.
+**Current task:** **D validated, C returned for engineering review.** A/B sufficient at foundational scope.  
+**Next action:** Review the [independent C proposal](experiments/goalkeeper/D_VALIDATION.md#independent-engineering-review-of-c-no-implementation) and await approval before changing C. [D validation](experiments/goalkeeper/D_VALIDATION.md#results).
 
 Binding references: [positional standard](POSITIONAL_INTELLIGENCE_STANDARD.md), [development order](PLAYER_INTELLIGENCE_ORDER.md), [roadmap](MASTER_ROADMAP.md), [brain map](PLAYER_INTELLIGENCE_MAP.md), [research index](RESEARCH_INDEX.md), [testing standard](TESTING_STANDARD.md).
 
@@ -83,13 +83,13 @@ The item order mirrors the binding universal checklist. Sections 1–6 are resea
 
 ### 8. Implementation and validation
 
-- [ ] **8.1** Make the smallest justified change, if any.
-- [ ] **8.2** Test individual judgement in controlled situations, with expectations stated before changes.
-- [ ] **8.3** Test coordination with neighbouring positions.
+- [ ] **8.1** Make the smallest justified change, if any. D complete; C not approved.
+- [ ] **8.2** Test individual judgement in controlled situations, with expectations stated before changes. D controls passed; C pending.
+- [ ] **8.3** Test coordination with neighbouring positions. D matched outlet/pressure controls passed; wider positional coordination remains open.
 - [ ] **8.4** Compare against real football using relevant evidence.
-- [ ] **8.5** Visually observe the resulting play.
-- [ ] **8.6** Preserve existing intelligence and regression tests.
-- [ ] **8.7** Maintain the [cumulative CPU budget of 110%](TESTING_STANDARD.md#regression-and-computing-gates).
+- [ ] **8.5** Visually observe the resulting play. D paired path review complete; C pending.
+- [ ] **8.6** Preserve existing intelligence and regression tests. D 65/65 + updated choice harness; C pending.
+- [ ] **8.7** Maintain the [cumulative CPU budget of 110%](TESTING_STANDARD.md#regression-and-computing-gates). D 106.0%; C not tested.
 - [ ] **8.8** Document outstanding limitations and update the brain map and roadmap.
 
 ## Research record
@@ -238,8 +238,8 @@ No changes to A/B suggested. No catch/parry, high ball, sweeping, communication 
 
 | Proposed change | Evidence / proven gap | Expected controlled result | Dependencies | Status |
 |---|---|---|---|---|
-| D: loss-consequence judgement | Fixed loss location, identical harm despite distinct conditional shot risk | Distinguish exposed/protected goal without forced movement | Reuse shared risk; no physics | Awaiting approval |
-| C: next-shooter anticipation | Current-holder scene lacks explicit future shooter; generic receiver risk exists | Credible versus screened future threat and revision | Verify overlap with current pass valuation | Paused pending D review |
+| D: loss-consequence judgement | Fixed loss location, identical harm despite distinct conditional shot risk | Distinguishes protected/exposed goal; support unchanged | [D evidence](experiments/goalkeeper/D_VALIDATION.md); no physics | Validated, retained on branch |
+| C: next-shooter anticipation | Current-holder scene lacks explicit future shooter; generic receiver risk exists | Credible versus screened future threat and revision | [Independent C review](experiments/goalkeeper/D_VALIDATION.md#independent-engineering-review-of-c-no-implementation) | Awaiting approval; no runtime change |
 
 ## Checkpoint log
 
@@ -252,3 +252,5 @@ No changes to A/B suggested. No catch/parry, high ball, sweeping, communication 
 - 31 December 2026 — Section 7 code/architecture checkpoint: shared vision, arrival, risk, decision and possession reused; ball-relative keeper reference interacts with alternatives, not an automatic script. Identified proof gaps, physical-authority deferrals; 37/46 items assessed, 7.4 remains open for recurring controlled evidence. No runtime code modified.
 
 - 31 December 2026 — A–D controls completed: 128 live starts + 16 matched lane-closure replays, static causal checks. Checklist 38/46 assessed; Section 8 remains open. D-first proposal, C independently conditional. No runtime changes, PR or merge.
+
+- 31 December 2026 — Approved D implemented with relative keeper exposure within existing near-goal loss value; 128 paired controls, 65/65 and updated choice harness, 106.0% full CPU. A/B preserved; C reviewed and paused. [Validation](experiments/goalkeeper/D_VALIDATION.md).
