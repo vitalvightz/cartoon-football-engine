@@ -1,9 +1,9 @@
 # Centre-back intelligence — Step 7 (4.2)
 
-**Status:** 37/46 checklist items assessed; sections 1–6 researched, Section 7 source audit complete except 7.4 controlled gap confirmation.  
+**Status:** 38/46 assessed; Section 7.4 controlled evidence complete, awaiting independent engineering adjudication. Section 8 remains open.  
 **Scope:** foundational centre-back intelligence in the independent C++ practice pitch. Study the defensive unit as context, develop the individual footballer's understanding. No specialist centre-back roles (4.9), set pieces, new physics or central defensive controller.  
-**Current task:** Section 7.4 — bounded investigations A/B and conditional C authorised; no runtime changes.  
-**Next action:** Conduct approved controls and return evidence for independent review before implementation.
+**Current task:** A/B and conditional C evidence complete; no runtime changes.  
+**Next action:** Review A retained, B demonstrated keeper forecast error, C not triggered; approve or decline one bounded B experiment.
 
 Binding references: [AGENTS](../AGENTS.md), [positional standard](POSITIONAL_INTELLIGENCE_STANDARD.md), [development order](PLAYER_INTELLIGENCE_ORDER.md), [roadmap](MASTER_ROADMAP.md), [brain map](PLAYER_INTELLIGENCE_MAP.md), [research index](RESEARCH_INDEX.md), [testing standard](TESTING_STANDARD.md), [benchmarks](BENCHMARKS.md).
 
@@ -42,7 +42,7 @@ The brain map's partial statuses in 2.2, 2.6, 2.7, 3.1–3.4, 3.7 and 6.4 are no
 
 ## Ordered checklist
 
-The 46 items mirror the binding universal standard. Sections 1–6 research; section 7 architecture; section 8 implementation and validation. Items 1.1–6.6 are marked researched; five architectural items assessed; 7.4 and validation remain open.
+The 46 items mirror the binding universal standard. Sections 1–6 research; section 7 architecture; section 8 implementation and validation. Items 1.1–6.6 are marked researched; all six architectural items assessed; implementation and validation remain open pending adjudication.
 
 ### 1. Understanding the position
 
@@ -99,7 +99,7 @@ The 46 items mirror the binding universal standard. Sections 1–6 research; sec
 - [x] **7.1** Read the relevant [brain map](PLAYER_INTELLIGENCE_MAP.md), body development map in the [roadmap](MASTER_ROADMAP.md) and its linked phase documents, and the current roadmap.
 - [x] **7.2** Trace the actual implementation, its interactions, previous PRs, experiments and regression tests; identify what the brain already understands.
 - [x] **7.3** Identify reusable shared calculations.
-- [ ] **7.4** Identify genuinely missing intelligence and recurring football problems attributable to it.
+- [x] **7.4** Identify genuinely missing intelligence and recurring football problems attributable to it — [A/B findings, C not triggered](experiments/centre-back/RESULTS.md); B correction awaiting approval.
 - [x] **7.5** Identify unfinished physical dependencies.
 - [x] **7.6** Avoid duplicating mechanisms or introducing scripted behaviour.
 
@@ -209,7 +209,7 @@ Historical source and tests reviewed: [brain foundations](history/testing/BRAIN_
 
 **7.3 — Reusable calculations [x].** Reuse Picture/Now, memory age and covariance, path/race/soon/Way, belongs/Places, moment/Moment and cached move/put_back, existing shot and pass-route values, possession loss/control, current alternative ranking and semantic random streams. Existing diagnostics: lab.Run.inside → Notes (perceived positions/ages/uncertainties, predicted scenes, risk/pressure, successor and weight, option gain/price/effort/raw/felt worth), lab.moment/replay.ways, pitch_moving, native test_choice and practice.experiments. Normal bootstrap sees the start clearly; test later ordinary observations, not just first thought. Keep diagnostic computations out of per-tick runtime.
 
-**7.4 — Genuine missing intelligence / football impact [open].** Two concrete source-level omissions and a separate candidate-search question are identified below; none has yet been shown to cause recurring bad centre-back judgement. Existing match leads: quiet runner lane exposure 28.2% vs real 14.7% (corrected #139, 37 starts; perfect sight 27.0%); selected runner clips retreat 4.17m vs real 6.59m with one replacement, 3.80m with all replacements; step-up lag worsens with all replaced. These are historical selected samples, fixed replay attackers and unknown tactics, not causal or acceptance targets. Prior crossing/stop/reversal/pressure tests already demonstrate existing discrimination. Do not repeat them, re-run old real clips or convert the figures into tuning targets without new causal evidence.
+**7.4 — Genuine missing intelligence / football impact [assessed; evidence below].** Two concrete source-level omissions and a separate candidate-search question are identified below; none has yet been shown to cause recurring bad centre-back judgement. Existing match leads: quiet runner lane exposure 28.2% vs real 14.7% (corrected #139, 37 starts; perfect sight 27.0%); selected runner clips retreat 4.17m vs real 6.59m with one replacement, 3.80m with all replacements; step-up lag worsens with all replaced. These are historical selected samples, fixed replay attackers and unknown tactics, not causal or acceptance targets. Prior crossing/stop/reversal/pressure tests already demonstrate existing discrimination. Do not repeat them, re-run old real clips or convert the figures into tuning targets without new causal evidence.
 
 **7.5 — Unfinished physical dependencies [x: identified; deferrals require approval before completion].** Practice bodies are circles; tackle and save contact is approximate, no aimed headers/jumps, shielding, fouls or falling, detailed body and single authoritative physical match paused. Existing approximate directional motion/arrival is enough for foundational ground judgement. Defer aerial duel/header choice and landing recovery until reliable aerial contest/contact and brain-body interface; contact-dependent jockeying posture, shoulder/arm shielding, tackle technique/block execution and recovery until detailed balance, limbs and contact gates; foul/card/advantage trade-offs and set-piece duties until physical incident and rule/Step 8 context gates. Distinguish ground positioning and danger judgement (testable now) from physical execution. Wider role-specific full-back, DM, specialist CB and collective communication responsibilities require their own approved scope; not a blanket excuse for independently fixable CB judgement.
 
@@ -233,9 +233,13 @@ For A/B use a small set of distinct plausible geometries, mirrored coordinates, 
 
 **Audit limitation:** code/evidence review only, no new runtime measurements, match dataset access, test runs or independent visual rerun. All 32 research items plus five architectural items assessed; 7.4 and all eight Section 8 items remain open (37/46). Proposed handoff is not authorisation for Dot to start.
 
+## Bounded engineering evidence — 31 December 2026
+
+[Full report and reproducible controls](experiments/centre-back/RESULTS.md) (144 natural starts, 16 tracked starts; exact diagnostic parity; 11/11 targeted regressions). A: existing judgement anticipates credible receiver danger, although no extra explicit successor scene; conditional next-shot danger reduced by original best movement in 48/48. No recurring missing valuation proved; retain. B: the model sees a displaced keeper but replaces position with default immediately; two near-goal contexts show 2.7–3× direct shot exposure in an observation-retaining diagnostic, and six central starts re-rank toward protecting the goal. Proposed one bounded correction to keeper forecast reachability; not implemented. C: existing search contains useful cover options; conditional investigation not triggered. Current gate unchanged (106.8% of 4859ec6); no fresh CPU measurement. All protected datasets remain locked.
+
 ## Section 8 — Implementation and validation
 
-Locked until the bounded evidence phase is approved, gaps are adjudicated and any implementation receives separate approval. Dot must not independently start runtime investigations.
+Locked until the user adjudicates A/B/C and approves any next experiment. All eight items remain open; no runtime change or further position started.
 
 ## Checkpoint log
 
@@ -248,3 +252,5 @@ Locked until the bounded evidence phase is approved, gaps are adjudicated and an
 - 31 December 2026 — Section 7 source/evidence audit assessed (37/46); 7.4 remains open. Proposed A/B and conditional C controls await approval. No runtime edits, tests, benchmark or protected data access.
 
 - Checkpoint verification: during the audit #153 merged into Mainn `b7e2d9c27b76b759f144007f144dff0b1b869a24` (five new commits). Compared old base to new Mainn: only sandbox workflow, README, UI watch.html and roadmap changed, no C++ brain or native test changes. The source audit remains applicable. Branch intentionally not merged/rebased; reconcile the roadmap and sync current Mainn before approved engineering, preserving the UI changes.
+
+- 31 December 2026 — Synced with Mainn `b7e2d9c` preserving #153; 38/46 assessed. A/B and conditional C adjudication evidence committed, no runtime changes. Await independent engineering review; proposed B only.
