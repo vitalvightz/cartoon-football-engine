@@ -26,7 +26,8 @@ def rows(folder):
     if e['t']<=15:continue
     what=int(e['what']);kind=int(e['kind']);who=int(e['who']);side=who//11
     d['goals']+=what==8;d['shots']+=what==1 and kind==5;d['tackles']+=what==4;d['offside']+=what==11
-    if what==1 and kind in (2,3):
+    if what==1 and kind in (2,3) and e['to']<0:d['clearances']+=1
+    if what==1 and kind in (2,3) and e['to']>=0:
      d['passes']+=1
      rec=next((v for v in E[i+1:] if v['t']<=e['t']+5 and v['what'] in (2,4,7,8,10,11)),None)
      own=bool(rec is not None and rec['what'] in (2,7) and rec['who']//11==side)
@@ -36,9 +37,10 @@ def rows(folder):
       launch_depth=105-e['x'] if side==0 else e['x']; dest_depth=105-e['tx'] if side==0 else e['tx']
       if launch_depth<=45 and dest_depth<=30 and np.hypot(e['tx']-e['x'],e['ty']-e['y'])<=22:
        d['threat_pass']+=1;d['threat_received']+=own
-       if own:
+       if own and rec['t']<=115:
+        d['threat_followup']+=1
         d['threat_shot']+=any(x['what']==1 and x['kind']==5 and x['who']//11==side and rec['t']<x['t']<=rec['t']+5 for x in E[i+1:])
-        if e['t']>110:d['right_censored']+=1
+       elif own:d['right_censored']+=1
    yield dict(seed=int(p.stem.split('-')[1]),**d)
 def CI(a,b):
  dif=np.asarray(b)-np.asarray(a); rng=np.random.default_rng(20261231); sample=dif[rng.integers(len(dif),size=(2000,len(dif)))].mean(1)
@@ -57,7 +59,7 @@ def learning():
  return out
 if __name__=='__main__':
  a=list(rows(ROOT/'base'));b=list(rows(ROOT/'candidate'));assert [r['seed'] for r in a]==[r['seed'] for r in b] and len(a)==320
- metrics={k:CI([r.get(k,0) for r in a],[r.get(k,0) for r in b]) for k in ['live','shots','goals','passes','tackles','offside','threat_pass','threat_received','threat_shot']}
- for n,d in [('pass_retained','passes'),('pass_progress','pass_retained'),('threat_received','threat_pass'),('threat_shot','threat_received'),('open_routes','eligible_routes'),('cb_goal_side','danger_samples')]:metrics[n+'/'+d]=ratio(a,b,n,d)
+ metrics={k:CI([r.get(k,0) for r in a],[r.get(k,0) for r in b]) for k in ['live','shots','goals','passes','tackles','offside','clearances','threat_pass','threat_received','threat_shot']}
+ for n,d in [('pass_retained','passes'),('pass_progress','pass_retained'),('threat_received','threat_pass'),('threat_shot','threat_followup'),('open_routes','eligible_routes'),('cb_goal_side','danger_samples')]:metrics[n+'/'+d]=ratio(a,b,n,d)
  l=learning();out=dict(metrics=metrics,learning=l,base=a,candidate=b);(ROOT/'SUMMARY.json').write_text(json.dumps(out,separators=(',',':')))
  print(json.dumps(metrics,indent=2));print('learning',len(l),'changed',sum(x['changed']>.01 for x in l),'mean distance',np.mean([x['dist'] for x in l],axis=0),'goal side',np.mean([x['goal_side'] for x in l],axis=0),'mean path error',np.mean([x['path_error'] for x in l],axis=0))
