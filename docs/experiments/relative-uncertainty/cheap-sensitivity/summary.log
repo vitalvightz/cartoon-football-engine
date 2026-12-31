@@ -1,0 +1,53 @@
+component n 96 price dominates 85 gain dominates 11 effort max SD 0.0 price/full SD [0.6322, 0.9891, 1.0035] gain/full [0.0011, 0.1209, 0.7897] price rank 0.9924036896364622
+direct-results.jsonl n 96 full ratio [0.0, 0.4538, 1.116] within2 0.46875 rank 0.593260894460252 raw maxerror 0.0
+ conditional derivative error median 0.0036815306287248306
+anchor-results.jsonl n 96 full ratio [0.0975, 0.8858, 1.1661] within2 0.6666666666666666 rank 0.821243982083158 raw maxerror 0.0
+race-anchor-results.jsonl n 96 full ratio [0.1116, 0.8915, 1.2213] within2 0.6770833333333334 rank 0.8521314482466604 raw maxerror 0.0
+  all 96 direct/small price SD [0.2648, 1.0, 1.0008] median gradient rel error 0.0014227406107446515 small vs 1sigma price gradient error 0.3756264173931714
+  held-ball 54 direct/small price SD [0.9142, 1.0, 1.0006] median gradient rel error 0.0010146302527087856 small vs 1sigma price gradient error 0.28658239110476147
+  loose 42 direct/small price SD [0.0011, 1.0, 1.0031] median gradient rel error 0.04175117632007973 small vs 1sigma price gradient error 0.5199542394353565
+  known holder+held weight zero 29 direct/small price SD [0.9997, 1.0, 1.0003] median gradient rel error 0.0004990960952114165 small vs 1sigma price gradient error 0.3990556965340006
+reference missing 0 truth missing 0 exact reproduction max 0.0
+nonlinear-results.jsonl nominal maxerror 9.313225746e-10 held maxerror 0 median sample corr 0.9718880614274956 sign probability MAE 32 0.03515625
+  all 8 n 96 ratio [0.4246, 0.9127, 1.3506] within2 0.8541666666666666
+  all 16 n 96 ratio [0.3993, 0.9366, 1.213] within2 0.8541666666666666
+  all 32 n 96 ratio [0.4698, 0.9947, 1.034] within2 0.875
+  held-ball 8 n 54 ratio [0.4713, 0.8925, 1.3367] within2 0.8703703703703703
+  held-ball 16 n 54 ratio [0.4131, 0.9331, 1.2854] within2 0.8703703703703703
+  held-ball 32 n 54 ratio [0.4682, 0.9911, 1.0534] within2 0.8518518518518519
+  loose 8 n 42 ratio [0.3869, 0.9257, 1.3463] within2 0.8333333333333334
+  loose 16 n 42 ratio [0.4068, 0.9462, 1.1853] within2 0.8333333333333334
+  loose 32 n 42 ratio [0.5331, 0.9967, 1.012] within2 0.9047619047619048
+ confidence oldprob Brier 0.14458142809209823 AUC 0.7378917378917379
+ confidence prob8 Brier 0.14973958333333334 AUC 0.7044159544159544
+ confidence prob32 Brier 0.13785807291666666 AUC 0.7564102564102564
+ confidence fullprob Brier 0.13446044921875 AUC 0.7852564102564102
+frozen one-thought switch counts {'old': 57, 'new': np.int64(89), 'full': np.int64(90)} geometry-negative switches {'old': 9, 'new': np.int64(16), 'full': np.int64(16)} new vs full 3
+exact price/full SD [0.6883, 0.9923, 1.0086] gain/full [0.0071, 0.1111, 0.6783] worst ratio8 cases [(56, np.float64(0.11), np.float64(0.879), np.float64(0.155)), (17, np.float64(0.111), np.float64(0.835), np.float64(0.213)), (6, np.float64(0.144), np.float64(0.18), np.float64(0.902)), (33, np.float64(0.193), np.float64(0.977), np.float64(0.034)), (1, np.float64(0.219), np.float64(0.976), np.float64(0.037)), (93, np.float64(0.229), np.float64(0.461), np.float64(0.914))]
+nonlinear-held-results.jsonl nominal maxerror 2.095475793e-09 held maxerror 0 median sample corr 0.9851874943993493 sign probability MAE 32 0.024088541666666668
+  all 8 n 96 ratio [0.5903, 0.962, 1.3506] within2 0.9166666666666666
+  all 16 n 96 ratio [0.689, 0.9583, 1.2117] within2 0.9270833333333334
+  all 32 n 96 ratio [0.6548, 0.9923, 1.0345] within2 0.9375
+  held-ball 8 n 54 ratio [0.6459, 0.9327, 1.3386] within2 0.9259259259259259
+  held-ball 16 n 54 ratio [0.6638, 0.9436, 1.2793] within2 0.9259259259259259
+  held-ball 32 n 54 ratio [0.6064, 0.9893, 1.0538] within2 0.9074074074074074
+  loose 8 n 42 ratio [0.5374, 0.9807, 1.3463] within2 0.9047619047619048
+  loose 16 n 42 ratio [0.7692, 0.9801, 1.1847] within2 0.9285714285714286
+  loose 32 n 42 ratio [0.8545, 0.9953, 1.0098] within2 0.9761904761904762
+ confidence oldprob Brier 0.14458142809209823 AUC 0.7378917378917379
+ confidence prob8 Brier 0.15071614583333334 AUC 0.7094017094017094
+ confidence prob32 Brier 0.13677978515625 AUC 0.7695868945868946
+ confidence fullprob Brier 0.13446044921875 AUC 0.7852564102564102
+frozen one-thought switch counts {'old': 57, 'new': np.int64(89), 'full': np.int64(90)} geometry-negative switches {'old': 9, 'new': np.int64(16), 'full': np.int64(16)} new vs full 3
+exact price/full SD [0.6883, 0.9923, 1.0086] gain/full [0.0071, 0.1111, 0.6783] worst ratio8 cases [(6, np.float64(0.144), np.float64(0.18), np.float64(0.902)), (93, np.float64(0.178), np.float64(0.461), np.float64(0.914)), (89, np.float64(0.379), np.float64(0.517), np.float64(0.832)), (27, np.float64(0.399), np.float64(0.609), np.float64(0.771)), (13, np.float64(0.45), np.float64(0.506), np.float64(0.709)), (38, np.float64(0.461), np.float64(0.854), np.float64(0.261))]
+reweighted valid 2951.0 of 3072 nominal error 3.539071258e-09
+  held reweight/full [0.6064, 0.9893, 1.0538] price only same mask/full [0.6064, 0.9893, 1.0538]
+  loose reweight/full [0.8545, 0.9975, 1.0064] price only same mask/full [0.8545, 0.9984, 1.0065]
+inclusive timing all 96 mean us [568.77, 66.101, 118.027] relative 8/16 [0.1162, 0.2075]
+inclusive timing held 54 mean us [570.71, 28.349, 50.955] relative 8/16 [0.0497, 0.0893]
+inclusive timing loose 42 mean us [566.275, 114.64, 204.264] relative 8/16 [0.2024, 0.3607]
+movement overhead extrapolation 8/16 [0.04197172 0.07494276]
+held-price 8 sign Brier 0.15071614583333334 AUC 0.7094017094017094 frozen switches 89 geometry-negative 16
+held-price 16 sign Brier 0.13236490885416666 AUC 0.7838319088319088 frozen switches 90 geometry-negative 16
+held-price 32 sign Brier 0.13677978515625 AUC 0.7695868945868946 frozen switches 90 geometry-negative 16
+local partial price top1/top2 full variance share [0.0138, 0.4562, 0.9978] [0.0283, 0.8057, 0.9993] hits [0.57291667 0.69791667]

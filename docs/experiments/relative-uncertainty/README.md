@@ -50,3 +50,7 @@ Variance contribution is often sparse: oracle largest source median 75.8%, large
 ## Reproduction
 
 Copy prior #148 `relative-evaluator.patch` evaluator and captured input folders into scratch (see [prior experiment](../persistence-reaffirmation/README.md)). Apply `shared-evaluator.patch` to its disposable `mind/think.cpp`, compile `shared.cpp` and `geometry.cpp` with the same C++17 `mind/guess.cpp sight.cpp worth.cpp`. Run `run.py` against existing `median-persistence-audit/panel` and `pressure`; for real receiving run `real_incoming.py` on the earlier instrumented corrected-forecast worktree (same seven German learning matches), then `run_real.py`. Analysis scripts consume only outputs. Copy shared evaluator to `cost-eval`, apply `pair-evaluator.patch`, compile `cost.cpp`, `sensitivity.cpp`, `markers.cpp` with the same sources; run `run_feasibility.py`, then `sensitivity-summary.py`. Do not commit raw tracking, captures or sample JSONL. Timing is bounded and offline; no full-match/production regression run warranted for evidence-only change.
+
+### Cheaper pair-specific continuation
+
+[Held-aware positional-cost research](cheap-sensitivity/README.md): exact existing price, affordable bounded evaluation, but incomplete total uncertainty and incompatible persistence evidence scale. No runtime change.

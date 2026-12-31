@@ -1,0 +1,13 @@
+--- a/components.cpp
++++ b/components.cpp
+@@ -28,8 +28,8 @@
+  if(std::fabs(baseline-(k.a.worth-k.b.worth))>1e-6)return 3;
+  float total[4]={},cross=0; std::vector<float> slopes[4];for(auto& row:audit_z)for(float& v:row)v=0;
+  for(int j=0;j<ALL;j++)if(j!=s.self.me&&s.before.sees.playing[j])for(int axis=0;axis<4;axis++){
+-  audit_z[j][axis]=1;Parts plus=margin(s);audit_z[j][axis]=-1;Parts minus=margin(s);audit_z[j][axis]=0;
+-  float ds[4]={.5f*(plus.value-minus.value),.5f*(plus.gain-minus.gain),.5f*(plus.price-minus.price),.5f*(plus.effort-minus.effort)};
++  audit_z[j][axis]=.05f;Parts plus=margin(s);audit_z[j][axis]=-.05f;Parts minus=margin(s);audit_z[j][axis]=0;
++  float ds[4]={10.f*(plus.value-minus.value),10.f*(plus.gain-minus.gain),10.f*(plus.price-minus.price),10.f*(plus.effort-minus.effort)};
+   for(int i=0;i<4;i++){total[i]+=ds[i]*ds[i];slopes[i].push_back(ds[i]);}cross+=ds[1]*ds[2];
+  }
+  std::cout<<std::setprecision(10)<<"{\"player\":"<<s.player<<",\"time\":"<<s.now<<",\"margin\":"<<baseline<<",\"variance\":[";

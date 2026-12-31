@@ -1,0 +1,102 @@
+--- a/mind/think.cpp
++++ b/mind/think.cpp
+@@ -95,7 +95,7 @@
+ // Where he thinks everyone is this instant, and how sure he is. Of a mate he also knows where he belongs, if he knows the system, and leans on that the more the less he has seen of him.
+ // How much of that he uses is his teamwork: a man who plays for himself has seen the same, but doesn't think of what his mates' jobs are. From 75 up he uses all there is to know. Of real men out of sight for 3 s,
+ // their jobs tell where they are 1.6 s on up to 1.4 m better than the way they were going; of a man in plain sight, nothing (docs/TESTING_STANDARD.md, "What teamwork does").
+-static Now audit_now;
++static Now audit_now,audit_pre_n; static int audit_loose_unmatched=0;
+ static void place_everyone(const Mind& m, const Self& s, const TeamPlan& team, float now, Now& n) {
+     const Shape& shape = m.side_on_ball > 0 ? team.with : team.without;
+     for (int i = 0; i < ALL; i++) {
+@@ -289,7 +289,7 @@
+ // Without the ball their men have to be looked after the same way, by whoever is nearest: a place is guarded because of who could use it. In seven real matches a man away from the ball makes up .15 of the way to where the ball
+ // puts him in 3 s, and goes .44 of the way the attacker nearest to him goes, .25 if a mate is nearer to that man (.28 to .35 if he is further from our goal than the ball): 24,000 moments, 2.2 m out in the matches kept aside, 2.7 by the ball alone. Nobody is given a man.
+ constexpr float MINDS = 3, THREAT = .03f, BEHIND = 6;      // m he can be off a man and still be looking after him; what a man 30 m from our goal is a danger of; m
+-struct PriceGradient { float x[ALL]{}, y[ALL]{}, vx[ALL]{}, vy[ALL]{}, ax=0,ay=0; void add(int j,float dx,float dy){ if(j>=0){ x[j]+=dx;y[j]+=dy; } } };
++struct PriceGradient { float x[ALL]{}, y[ALL]{}, vx[ALL]{}, vy[ALL]{}, rx[ALL]{},ry[ALL]{},ax=0,ay=0; void add(int j,float dx,float dy){ if(j>=0){ x[j]+=dx;y[j]+=dy; } } };
+ static PriceGradient audit_price_gradient[2], audit_price_numeric[2]; static float audit_price_conditional[2];
+ static bool audit_direct_price=false, audit_price_numeric_on=false; static int audit_price_holder=-1; static float audit_price_held[2][2];
+ struct Places {
+@@ -550,17 +550,37 @@
+         // Existing belongs() depends on the holder's two velocity components
+         // when the ball is held. Local derivative evaluated without a new thought.
+         // The loose-ball race time and held factors are still deliberately omitted.
+-        auto anchor_chain=[&](PriceGradient& g,bool ours) {
+-            if(m.holder==NOBODY||m.holder==s.me||m.sees.restart)return;
+-            const int k=m.holder;const float eps=.01f;Now z=n;
+-            z.vx[k]+=eps;Point a=belongs(m,s,team,z,ours);z.vx[k]-=2*eps;Point b=belongs(m,s,team,z,ours);
+-            g.vx[k]+=(g.ax*(a.x-b.x)+g.ay*(a.y-b.y))/(2*eps);
+-            z=n;z.vy[k]+=eps;a=belongs(m,s,team,z,ours);z.vy[k]-=2*eps;b=belongs(m,s,team,z,ours);
+-            g.vy[k]+=(g.ax*(a.x-b.x)+g.ay*(a.y-b.y))/(2*eps);
++        auto anchor_chain=[&](PriceGradient& g,bool ours,const Now& original) {
++            const float eps=.01f;
++            if(m.holder!=NOBODY) {
++                if(m.holder==s.me||m.sees.restart)return;
++                int k=m.holder;Now z=original;
++                z.vx[k]+=eps;Point a=belongs(m,s,team,z,ours);z.vx[k]-=2*eps;Point b=belongs(m,s,team,z,ours);
++                g.vx[k]+=(g.ax*(a.x-b.x)+g.ay*(a.y-b.y))/(2*eps);
++                z=original;z.vy[k]+=eps;a=belongs(m,s,team,z,ours);z.vy[k]-=2*eps;b=belongs(m,s,team,z,ours);
++                g.vy[k]+=(g.ax*(a.x-b.x)+g.ay*(a.y-b.y))/(2*eps);return;
++            }
++            const float t=std::min({SOON,original.t_me,original.t_mates,original.t_them});
++            if(t==SOON||t==original.t_me)return;
++            bool them=original.t_them<original.t_mates;int k=them?original.theirs:original.mate;
++            if(k==NOBODY||k==s.me||!m.sees.playing[k])return;
++            // Existing ball path and exact winning candidate only, not a new race.
++            const Path way=path(m.sees,s.rated.anticipation);
++            const float left=std::hypot(m.sees.ball_vx,m.sees.ball_vy)>4&&k==m.last?LEFT_TO_ME:0;
++            auto got=[&](const Now& z){Point x;return meets(m.sees,way,z.x[k],z.y[k],z.vx[k],z.vy[k],ORDINARY,s.rated.anticipation,x)+left;};
++            if(std::fabs(got(original)-t)>1e-4f){++audit_loose_unmatched;return;}
++            for(int axis=0;axis<4;axis++){
++                Now z=original;float* at=axis==0?&z.x[k]:axis==1?&z.y[k]:axis==2?&z.vx[k]:&z.vy[k];
++                *at+=eps;(them?z.t_them:z.t_mates)=got(z);Point a=belongs(m,s,team,z,ours);
++                *at-=2*eps;(them?z.t_them:z.t_mates)=got(z);Point b=belongs(m,s,team,z,ours);
++                float slope=(g.ax*(a.x-b.x)+g.ay*(a.y-b.y))/(2*eps);
++                (axis==0?g.rx[k]:axis==1?g.ry[k]:axis==2?g.vx[k]:g.vy[k])+=slope;
++            }
+         };
+-        anchor_chain(audit_price_gradient[j],m.side_on_ball>0);if(if_lost)anchor_chain(second,false);
++        anchor_chain(audit_price_gradient[j],m.side_on_ball>0,audit_pre_n);if(if_lost)anchor_chain(second,false,n);
+         for(int k=0;k<ALL;k++){
+             audit_price_gradient[j].x[k]+=second.x[k];audit_price_gradient[j].y[k]+=second.y[k];
++            audit_price_gradient[j].rx[k]+=second.rx[k];audit_price_gradient[j].ry[k]+=second.ry[k];
+             audit_price_gradient[j].vx[k]+=second.vx[k];audit_price_gradient[j].vy[k]+=second.vy[k];
+         }
+         // Numerical derivative only for the conditional Places calculation;
+@@ -795,6 +815,7 @@
+     if (!news && !look_again && now < m.think_at) return false;
+     audit_news=news; if (news) m.doubt = W.sure;                               // something happened: he looks at it afresh
+     race(m, s, n);
++    if(audit_pair_only&&audit_direct_price)audit_pre_n=n;
+     if (holder == NOBODY && m.side_on_ball == 0) m.side_on_ball = std::min(n.first_me, n.first_mates) < n.first_them ? 1 : -1;
+     p.ball_met = holder == NOBODY ? now+std::min({n.t_me, n.t_mates, n.t_them})-.3f : now;
+     { const Point p = belongs(m, s, team, n, m.side_on_ball > 0); m.place_x = p.x; m.place_y = p.y; }
+--- a/direct.cpp
++++ b/direct.cpp
+@@ -21,7 +21,7 @@
+  }
+  if(eligible.empty())return 0;
+  auto k=*std::min_element(eligible.begin(),eligible.end(),[](const Match& a,const Match& b){return std::fabs(a.s.now-1.75f)<std::fabs(b.s.now-1.75f);});
+- s=k.s;audit_pair[0]=k.a;audit_pair[1]=k.b;run(s,true,true,true);
++ s=k.s;audit_pair[0]=k.a;audit_pair[1]=k.b;audit_loose_unmatched=0;run(s,true,true,true); int unmatched=audit_loose_unmatched;
+  double max_value_error=0;for(int j=0;j<2;j++)max_value_error=std::max(max_value_error,double(std::fabs(audit_pair[j].worth-audit_pair_result[j].worth)));
+  std::vector<float> slope,fd;float on=carries(1);
+  for(int j=0;j<ALL;j++)if(j!=s.self.me&&s.before.sees.playing[j]){
+@@ -30,14 +30,14 @@
+    auto* g=numeric?audit_price_numeric:audit_price_gradient;auto& dest=numeric?fd:slope;
+    // worth = gain - price - effort. Pair = A-B.
+    float x=g[1].x[j]-g[0].x[j], y=g[1].y[j]-g[0].y[j];
+-   float vx=g[1].vx[j]-g[0].vx[j],vy=g[1].vy[j]-g[0].vy[j];dest.insert(dest.end(),{x*p+(x*on+vx)*c,y*p+(y*on+vy)*c,(x*on+vx)*v,(y*on+vy)*v});
++   float vx=g[1].vx[j]-g[0].vx[j],vy=g[1].vy[j]-g[0].vy[j];float rx=g[1].rx[j]-g[0].rx[j],ry=g[1].ry[j]-g[0].ry[j];dest.insert(dest.end(),{(x+rx)*p+(x*on+vx)*c,(y+ry)*p+(y*on+vy)*c,(x*on+vx)*v,(y*on+vy)*v});
+   }
+  }
+  // Time the increment inside an identical already-created pair context.
+  // No numerical check or competing evaluations in measured section.
+  double base=0,direct=0;
+  for(int j=0;j<16;j++)if(j%2==0){base+=run(s,true,false);direct+=run(s,true,true);}else{direct+=run(s,true,true);base+=run(s,true,false);}
+- std::cout<<std::setprecision(10)<<"{\"player\":"<<s.player<<",\"time\":"<<s.now<<",\"holder\":"<<audit_price_holder<<",\"held\":["<<audit_price_held[0][0]<<","<<audit_price_held[0][1]<<","<<audit_price_held[1][0]<<","<<audit_price_held[1][1]<<"],\"max_value_error\":"<<max_value_error<<",\"base_us\":"<<base/16<<",\"direct_us\":"<<direct/16<<",\"slope\":[";
++ std::cout<<std::setprecision(10)<<"{\"player\":"<<s.player<<",\"time\":"<<s.now<<",\"holder\":"<<audit_price_holder<<",\"unmatched\":"<<unmatched<<",\"held\":["<<audit_price_held[0][0]<<","<<audit_price_held[0][1]<<","<<audit_price_held[1][0]<<","<<audit_price_held[1][1]<<"],\"max_value_error\":"<<max_value_error<<",\"base_us\":"<<base/16<<",\"direct_us\":"<<direct/16<<",\"slope\":[";
+  for(unsigned j=0;j<slope.size();j++)std::cout<<(j?",":"")<<slope[j];std::cout<<"],\"conditional_fd\":[";
+  for(unsigned j=0;j<fd.size();j++)std::cout<<(j?",":"")<<fd[j];std::cout<<"]}\n";
+ }

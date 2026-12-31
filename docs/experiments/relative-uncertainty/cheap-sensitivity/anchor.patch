@@ -1,0 +1,117 @@
+--- a/mind/think.cpp
++++ b/mind/think.cpp
+@@ -289,20 +289,20 @@
+ // Without the ball their men have to be looked after the same way, by whoever is nearest: a place is guarded because of who could use it. In seven real matches a man away from the ball makes up .15 of the way to where the ball
+ // puts him in 3 s, and goes .44 of the way the attacker nearest to him goes, .25 if a mate is nearer to that man (.28 to .35 if he is further from our goal than the ball): 24,000 moments, 2.2 m out in the matches kept aside, 2.7 by the ball alone. Nobody is given a man.
+ constexpr float MINDS = 3, THREAT = .03f, BEHIND = 6;      // m he can be off a man and still be looking after him; what a man 30 m from our goal is a danger of; m
+-struct PriceGradient { float x[ALL]{}, y[ALL]{}; void add(int j,float dx,float dy){ if(j>=0){ x[j]+=dx;y[j]+=dy; } } };
++struct PriceGradient { float x[ALL]{}, y[ALL]{}, vx[ALL]{}, vy[ALL]{}, ax=0,ay=0; void add(int j,float dx,float dy){ if(j>=0){ x[j]+=dx;y[j]+=dy; } } };
+ static PriceGradient audit_price_gradient[2], audit_price_numeric[2]; static float audit_price_conditional[2];
+-static bool audit_direct_price=false, audit_price_numeric_on=false;
++static bool audit_direct_price=false, audit_price_numeric_on=false; static int audit_price_holder=-1; static float audit_price_held[2][2];
+ struct Places {
+-    float x[ALL], y[ALL], near[ALL], counts[ALL]; int nearest[ALL],owner[ALL]; int n = SIDE;       // near: square of how far the closest team-mate will be. From SIDE on: their men, from 2 m goal side of them
++    float x[ALL], y[ALL], near[ALL], counts[ALL]; int nearest[ALL],owner[ALL]; float anchor_dx[ALL]{},anchor_dy[ALL]{},count_dx[ALL]{},count_dy[ALL]{}; int n = SIDE;       // near: square of how far the closest team-mate will be. From SIDE on: their men, from 2 m goal side of them
+     float mine_x, mine_y, kept;        // his own, and what is left open with him in it
+     Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine) : mine_x(mine.x), mine_y(mine.y) {
+-        const Shape& shape = ours ? team.with : team.without; float sum = 0; const float on = carries(1), ball = far(m.sees.ball_x, m.sees.ball_y, 0, MIDDLE), men = W.men*(.25f+s.rated.marking);
++        const Shape& shape = ours ? team.with : team.without; float sum = 0; const float on = carries(1), ball = far(m.sees.ball_x, m.sees.ball_y, 0, MIDDLE), men = W.men*(.25f+s.rated.marking); float sum_dx=0,sum_dy=0;
+         auto looked_after = [&](int p) { near[p] = 1e6f; nearest[p]=-1; for (int j = 1; j < SIDE; j++) if (j != s.me && m.sees.playing[j]) { float dx = now.x[j]+now.vx[j]*on-x[p], dy = now.y[j]+now.vy[j]*on-y[p]; const float sq=dx*dx+dy*dy; if(sq<near[p])nearest[p]=j; near[p] = std::min(near[p], sq); } };
+         for (int p = 1; p < SIDE; p++) {
+-            owner[p]=-1; x[p] = clamp(mine.x+shape.dx[p]-shape.dx[s.me], 2, 103); y[p] = clamp(mine.y+shape.dy[p]-shape.dy[s.me], 1, 67); looked_after(p);
+-            counts[p] = ours ? 1 : danger(LONG-x[p], WIDE-y[p]); sum += counts[p]*.1f;     // without the ball the places in front of goal count most
+-        }
+-        for (int p = 1; p < SIDE; p++) counts[p] /= sum;
++            owner[p]=-1; float rawx=mine.x+shape.dx[p]-shape.dx[s.me],rawy=mine.y+shape.dy[p]-shape.dy[s.me]; x[p] = clamp(rawx, 2, 103); y[p] = clamp(rawy, 1, 67); anchor_dx[p]=rawx>2&&rawx<103;anchor_dy[p]=rawy>1&&rawy<67;looked_after(p);
++            counts[p] = ours ? 1 : danger(LONG-x[p], WIDE-y[p]); sum += counts[p]*.1f; if(audit_direct_price&&!ours){Point slope=danger_slope(LONG-x[p],WIDE-y[p]);count_dx[p]=-slope.x*anchor_dx[p];count_dy[p]=-slope.y*anchor_dy[p];sum_dx+=.1f*count_dx[p];sum_dy+=.1f*count_dy[p];}     // without the ball the places in front of goal count most
++        }
++        for (int p = 1; p < SIDE; p++) {counts[p] /= sum; if(audit_direct_price){count_dx[p]=(count_dx[p]-counts[p]*sum_dx)/sum;count_dy[p]=(count_dy[p]-counts[p]*sum_dy)/sum;}}
+         if (!ours) for (int i = SIDE+1; i < ALL; i++) if (i != m.holder && m.sees.playing[i]) {
+             const int p = n++; owner[p]=i; x[p] = now.x[i]+now.vx[i]*on; y[p] = now.y[i]+now.vy[i]*on; const float d = far(x[p], y[p], 0, MIDDLE)+.1f, f = std::min(2.f, d)/d; x[p] -= x[p]*f; y[p] += (MIDDLE-y[p])*f; looked_after(p);
+             counts[p] = men*danger(LONG-x[p], WIDE-y[p])/THREAT*likely(ball-d, BEHIND);       // further off than the ball it has to go back to him first
+@@ -316,7 +316,7 @@
+     }
+     // Analytic partial: same left_open terms, differentiated with respect
+     // to the other players' one-second projected coordinates. Anchor fixed.
+-    void open_gradient(const Now& now,float ball,float men,float mx,float my,float scale,PriceGradient& out)const {
++    void open_gradient(const Now& now,float ball,float men,float mx,float my,float scale,PriceGradient& out,bool target_moves=false)const {
+         const float on=carries(1);
+         for(int p=1;p<n;p++) {
+             float dx=mx-x[p],dy=my-y[p],self=dx*dx+dy*dy,g=p<SIDE?GUARDS:MINDS;
+@@ -325,8 +325,8 @@
+             if(near[p]<=self&&nearest[p]>=0) {
+                 int j=nearest[p];float ex=now.x[j]+now.vx[j]*on-x[p],ey=now.y[j]+now.vy[j]*on-y[p];
+                 out.add(j,2*w*ex,2*w*ey);px=-2*w*ex;py=-2*w*ey;
+-            } else {px=-2*w*dx;py=-2*w*dy;}
+-            int j=owner[p];if(j<0)continue;
++            } else {px=-2*w*dx;py=-2*w*dy;if(target_moves){out.ax+=2*w*dx;out.ay+=2*w*dy;}}
++            int j=owner[p];if(j<0){out.ax+=px*anchor_dx[p]+scale*(root-1)*count_dx[p];out.ay+=py*anchor_dy[p]+scale*(root-1)*count_dy[p];continue;}
+             float zx=now.x[j]+now.vx[j]*on,zy=now.y[j]+now.vy[j]*on-MIDDLE,rad=std::sqrt(zx*zx+zy*zy),dist=rad+.1f;
+             float d_x=rad>0?zx/rad:0,d_y=rad>0?zy/rad:0;
+             float f=dist>2?1-2/dist:0,fx=dist>2?2*d_x/(dist*dist):0,fy=dist>2?2*d_y/(dist*dist):0;
+@@ -340,9 +340,11 @@
+         }
+     }
+     void gradient(const Now& now,float ball,float men,bool keeper,float px,float py,float scale,PriceGradient& out)const {
+-        if(keeper)return;scale*=1-W.own;
++        const float dx=mine_x-px,dy=mine_y-py,g2=keeper?30:GUARDS*GUARDS,weight=scale*(keeper?1:W.own)/(g2*std::sqrt(1+(dx*dx+dy*dy)/g2));
++        out.ax+=weight*dx;out.ay+=weight*dy;if(keeper)return;
++        scale*=1-W.own;
+         open_gradient(now,ball,men,px,py,scale,out);
+-        open_gradient(now,ball,men,mine_x,mine_y,-scale,out);
++        open_gradient(now,ball,men,mine_x,mine_y,-scale,out,true);
+     }
+     float costs(bool keeper, float px, float py) const {               // being there and not in his own place
+         const float off = far(px, py, mine_x, mine_y); return keeper ? std::sqrt(1+off*off/30)-1 : (1-W.own)*(left_open(px, py)-kept)+W.own*(std::sqrt(1+off*off/(GUARDS*GUARDS))-1);
+@@ -536,13 +538,30 @@
+       for(int j=0;j<2;j++) {
+         audit_pair_result[j]=go(audit_pair[j].x,audit_pair[j].y,audit_pair[j].pace);
+         if(!audit_direct_price)continue; audit_now=n;
+-        audit_price_gradient[j]={}; audit_price_numeric[j]={};
++        audit_price_gradient[j]={}; audit_price_numeric[j]={};audit_price_holder=m.holder; audit_price_held[j][0]=held[0];audit_price_held[j][1]=held[1];
++        PriceGradient second{};
+         const Way way(s,audit_pair[j].x,audit_pair[j].y,audit_pair[j].pace);
+         const float ball=far(m.sees.ball_x,m.sees.ball_y,0,MIDDLE),men=W.men*(.25f+s.rated.marking),coeff=W.leaving*ORDINARY_ATTACK*strict;
+         for(int h=0;h<2;h++){
+             float weight=.5f*(1-held[h])*coeff;
+             places.gradient(n,ball,men,!s.me,way.x[h],way.y[h],weight*(if_lost?1-back:1),audit_price_gradient[j]);
+-            if(if_lost)if_lost->gradient(n,ball,men,!s.me,way.x[h],way.y[h],weight*back,audit_price_gradient[j]);
++            if(if_lost)if_lost->gradient(n,ball,men,!s.me,way.x[h],way.y[h],weight*back,second);
++        }
++        // Existing belongs() depends on the holder's two velocity components
++        // when the ball is held. Local derivative evaluated without a new thought.
++        // The loose-ball race time and held factors are still deliberately omitted.
++        auto anchor_chain=[&](PriceGradient& g,bool ours) {
++            if(m.holder==NOBODY||m.holder==s.me||m.sees.restart)return;
++            const int k=m.holder;const float eps=.01f;Now z=n;
++            z.vx[k]+=eps;Point a=belongs(m,s,team,z,ours);z.vx[k]-=2*eps;Point b=belongs(m,s,team,z,ours);
++            g.vx[k]+=(g.ax*(a.x-b.x)+g.ay*(a.y-b.y))/(2*eps);
++            z=n;z.vy[k]+=eps;a=belongs(m,s,team,z,ours);z.vy[k]-=2*eps;b=belongs(m,s,team,z,ours);
++            g.vy[k]+=(g.ax*(a.x-b.x)+g.ay*(a.y-b.y))/(2*eps);
++        };
++        anchor_chain(audit_price_gradient[j],m.side_on_ball>0);if(if_lost)anchor_chain(second,false);
++        for(int k=0;k<ALL;k++){
++            audit_price_gradient[j].x[k]+=second.x[k];audit_price_gradient[j].y[k]+=second.y[k];
++            audit_price_gradient[j].vx[k]+=second.vx[k];audit_price_gradient[j].vy[k]+=second.vy[k];
+         }
+         // Numerical derivative only for the conditional Places calculation;
+         // no replay or second Moment. Used solely to validate the formula.
+--- a/direct.cpp
++++ b/direct.cpp
+@@ -30,14 +30,14 @@
+    auto* g=numeric?audit_price_numeric:audit_price_gradient;auto& dest=numeric?fd:slope;
+    // worth = gain - price - effort. Pair = A-B.
+    float x=g[1].x[j]-g[0].x[j], y=g[1].y[j]-g[0].y[j];
+-   dest.insert(dest.end(),{x*(p+on*c),y*(p+on*c),x*on*v,y*on*v});
++   float vx=g[1].vx[j]-g[0].vx[j],vy=g[1].vy[j]-g[0].vy[j];dest.insert(dest.end(),{x*p+(x*on+vx)*c,y*p+(y*on+vy)*c,(x*on+vx)*v,(y*on+vy)*v});
+   }
+  }
+  // Time the increment inside an identical already-created pair context.
+  // No numerical check or competing evaluations in measured section.
+  double base=0,direct=0;
+  for(int j=0;j<16;j++)if(j%2==0){base+=run(s,true,false);direct+=run(s,true,true);}else{direct+=run(s,true,true);base+=run(s,true,false);}
+- std::cout<<std::setprecision(10)<<"{\"player\":"<<s.player<<",\"time\":"<<s.now<<",\"max_value_error\":"<<max_value_error<<",\"base_us\":"<<base/16<<",\"direct_us\":"<<direct/16<<",\"slope\":[";
++ std::cout<<std::setprecision(10)<<"{\"player\":"<<s.player<<",\"time\":"<<s.now<<",\"holder\":"<<audit_price_holder<<",\"held\":["<<audit_price_held[0][0]<<","<<audit_price_held[0][1]<<","<<audit_price_held[1][0]<<","<<audit_price_held[1][1]<<"],\"max_value_error\":"<<max_value_error<<",\"base_us\":"<<base/16<<",\"direct_us\":"<<direct/16<<",\"slope\":[";
+  for(unsigned j=0;j<slope.size();j++)std::cout<<(j?",":"")<<slope[j];std::cout<<"],\"conditional_fd\":[";
+  for(unsigned j=0;j<fd.size();j++)std::cout<<(j?",":"")<<fd[j];std::cout<<"]}\n";
+ }

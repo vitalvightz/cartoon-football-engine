@@ -1,0 +1,82 @@
+--- a/mind/think.cpp
++++ b/mind/think.cpp
+@@ -56,7 +56,7 @@
+ };
+ static int audit_mode=0; // 0 old, 1 corrected, 2 corrected/old spread, 3 old/corrected spread
+ static bool covariance_on=true;
+-static bool audit_price_capture=false,audit_price_only=false; static float audit_price_margin=0; static float audit_price_only_held[2][2]; static float audit_held[2][2]; static bool audit_pair_only=false; static uint32_t audit_dep=0,audit_marker=0; static float audit_current_matters[ALL]; static Option audit_pair[2],audit_pair_result[2]; static bool audit_news=false; static bool audit_perturb=false; static float audit_z[ALL][4]; static int audit_psd=0,audit_clamped=0,audit_people=0; static bool audit_truth=false; static float truth[ALL][4];
++static bool audit_price_capture=false,audit_price_only=false; static float audit_current_attack,audit_current_defend,audit_attack[2],audit_defend[2],audit_gain[2],audit_p0;static bool audit_seen_attack,audit_seen_defend,audit_gain_available;static float audit_reweight_delta; static float audit_price_margin=0; static float audit_price_only_held[2][2]; static float audit_held[2][2]; static bool audit_pair_only=false; static uint32_t audit_dep=0,audit_marker=0; static float audit_current_matters[ALL]; static Option audit_pair[2],audit_pair_result[2]; static bool audit_news=false; static bool audit_perturb=false; static float audit_z[ALL][4]; static int audit_psd=0,audit_clamped=0,audit_people=0; static bool audit_truth=false; static float truth[ALL][4];
+ static float audit_scales[2][6];
+ static std::vector<AuditChoice> audit_choices;
+ // One epoch per look, not per random call. Namespaces keep the lapse, search,
+@@ -332,7 +332,7 @@
+ // How the next moments look if he does this. held: how likely he is in front of their man with the ball by then. The man minding him comes some of the way.
+ static float imagine(Imagined& im, const Self& s, const Way& way, float p, Mind::Why* why = nullptr, float* held = nullptr,
+                      Moment* successor = nullptr, float weight = 0) {
+-    float total = 0; Undo undo; if (held) held[0] = held[1] = 0;
++    float total = 0; Undo undo; if (held) held[0] = held[1] = 0; if(audit_pair_only&&audit_price_capture){audit_current_attack=audit_current_defend=0;}
+     for (int h = 0; h < 2; h++) {
+         float mx = way.x[h], my = way.y[h], ux = way.ux, uy = way.uy, mv = way.v[h], here = 0;
+         auto attacking = [&](Moment& a, Mind::Why* explain) {
+@@ -349,16 +349,16 @@
+             a.put_back(undo);
+             return then;
+         };
+-        if (im.worth_it[0] && im.at[0][h].s.holder == s.me) here += p*im.at[0][h].worth();      // I'll have it
++        if (im.worth_it[0] && im.at[0][h].s.holder == s.me) {float v=im.at[0][h].worth();here+=p*v;if(audit_pair_only&&audit_price_capture)audit_current_attack+=.5f*v;}      // I'll have it
+         else if (im.worth_it[0]) {
+             float then = attacking(im.at[0][h], why);
+             // A transfer is only a possibility. Replace a fraction of the late
+             // attacking picture with it; the early view and all costs stay.
+             if (h && successor) then += weight*(attacking(*successor, nullptr)-then);
+-            here += p*then;
++            here += p*then; if(audit_pair_only&&audit_price_capture)audit_current_attack+=.5f*then;
+         }
+         if (im.worth_it[1]) {
+-            Moment& b = im.at[1][h]; b.move(SIDE+s.me, LONG-mx, WIDE-my, -ux*mv, -uy*mv, &undo); here -= (1-p)*b.worth(); if (held) held[h] = (1-p)*b.holds[s.me][Moment::HERE]; b.put_back(undo);
++            Moment& b = im.at[1][h]; b.move(SIDE+s.me, LONG-mx, WIDE-my, -ux*mv, -uy*mv, &undo); float v=b.worth();here -= (1-p)*v;if(audit_pair_only&&audit_price_capture)audit_current_defend+=.5f*v; if (held) held[h] = (1-p)*b.holds[s.me][Moment::HERE]; b.put_back(undo);
+         }
+         total += .5f*here;
+     }
+@@ -456,7 +456,9 @@
+                 price[j]+=.5f*(1-held)*c;
+             }
+         }
+-        audit_price_margin=W.leaving*ORDINARY_ATTACK*strict*(price[1]-price[0]);return;
++        audit_price_margin=W.leaving*ORDINARY_ATTACK*strict*(price[1]-price[0]);
++        audit_gain_available=(!im.worth_it[0]||audit_seen_attack)&&(!im.worth_it[1]||audit_seen_defend);
++        audit_reweight_delta=(im.worth_it[0]?p_without*(audit_attack[0]-audit_attack[1]):0)-(im.worth_it[1]?(1-p_without)*(audit_defend[0]-audit_defend[1]):0)-(audit_gain[0]-audit_gain[1]);return;
+     }
+     for (int h = 0; h < 2; h++) {
+         auto spot = [&](int who, Point met) { if (loose) return met; const Point p = gets_to(who, AHEAD[h]); return Point{clamp(p.x, 0, LONG), clamp(p.y, 0, WIDE)}; };
+@@ -528,7 +530,8 @@
+       if(m.holder!=NOBODY) audit_dep|=1u<<m.holder;
+       else { if(n.mate!=NOBODY) audit_dep|=1u<<n.mate; if(n.theirs!=NOBODY) audit_dep|=1u<<n.theirs; }
+       std::copy(m.matters,m.matters+ALL,audit_current_matters);
+-      for(int j=0;j<2;j++){audit_pair_result[j]=go(audit_pair[j].x,audit_pair[j].y,audit_pair[j].pace);if(audit_price_capture){audit_held[j][0]=held[0];audit_held[j][1]=held[1];}}
++      audit_p0=p_without;audit_seen_attack=im.worth_it[0];audit_seen_defend=im.worth_it[1];
++      for(int j=0;j<2;j++){audit_pair_result[j]=go(audit_pair[j].x,audit_pair[j].y,audit_pair[j].pace);if(audit_price_capture){audit_held[j][0]=held[0];audit_held[j][1]=held[1];audit_attack[j]=audit_current_attack;audit_defend[j]=audit_current_defend;audit_gain[j]=audit_pair_result[j].gain;}}
+       return;
+     }
+     auto add = [&](Option q, uint32_t slot) { offer(o, slots, k, q, slot); };
+--- a/price.cpp
++++ b/price.cpp
+@@ -37,13 +37,13 @@
+  auto k=*std::min_element(eligible.begin(),eligible.end(),[](const Match& a,const Match& b){return std::fabs(a.s.now-1.75f)<std::fabs(b.s.now-1.75f);});
+  s=k.s;audit_pair[0]=k.a;audit_pair[1]=k.b;run(s,true);
+  float base=k.a.worth-k.b.worth,price0=price_margin(audit_price_context,nullptr),expected=k.b.price-k.a.price;
+- float nominal_error=std::fabs(price0-expected);float held_error=0;for(int j=0;j<2;j++)for(int h=0;h<2;h++)held_error=std::max(held_error,std::fabs(audit_price_only_held[j][h]-audit_held[j][h]));
++ float nominal_error=std::fabs(price0-expected);float gain_error=std::fabs(audit_reweight_delta);float held_error=0;for(int j=0;j<2;j++)for(int h=0;h<2;h++)held_error=std::max(held_error,std::fabs(audit_price_only_held[j][h]-audit_held[j][h]));
+  std::mt19937 gen(s.before.seed);std::normal_distribution<float> normal;
+- float z[ALL][4],samples[32];double us=0;
++ float z[ALL][4],samples[32],reweighted[32];bool valid[32];double us=0;
+  for(int j=0;j<32;j++){
+   if(j%2==0)for(auto& row:z)for(float& v:row)v=normal(gen);else for(auto& row:z)for(float& v:row)v=-v;
+-  auto start=std::chrono::steady_clock::now();float p=price_margin(audit_price_context,z);us+=std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now()-start).count();samples[j]=base+(p-price0);
++  auto start=std::chrono::steady_clock::now();float p=price_margin(audit_price_context,z);us+=std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now()-start).count();samples[j]=base+(p-price0);reweighted[j]=samples[j]+audit_reweight_delta;valid[j]=audit_gain_available;
+  }
+- std::cout<<std::setprecision(10)<<"{\"player\":"<<s.player<<",\"time\":"<<s.now<<",\"holder\":"<<audit_price_context.m.holder<<",\"base\":"<<base<<",\"nominal_error\":"<<nominal_error<<",\"held_error\":"<<held_error<<",\"per_sample_us\":"<<us/32<<",\"samples\":[";
+- for(int j=0;j<32;j++)std::cout<<(j?",":"")<<samples[j];std::cout<<"]}\n";
++ std::cout<<std::setprecision(10)<<"{\"player\":"<<s.player<<",\"time\":"<<s.now<<",\"holder\":"<<audit_price_context.m.holder<<",\"base\":"<<base<<",\"nominal_error\":"<<nominal_error<<",\"held_error\":"<<held_error<<",\"gain_error\":"<<gain_error<<",\"per_sample_us\":"<<us/32<<",\"samples\":[";
++ for(int j=0;j<32;j++)std::cout<<(j?",":"")<<samples[j];std::cout<<"],\"reweighted\":[";for(int j=0;j<32;j++){if(j)std::cout<<",";if(valid[j])std::cout<<reweighted[j];else std::cout<<"null";}std::cout<<"]}\n";
+ }

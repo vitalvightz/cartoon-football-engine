@@ -1,0 +1,41 @@
+--- a/mind/think.cpp
++++ b/mind/think.cpp
+@@ -56,7 +56,7 @@
+ };
+ static int audit_mode=0; // 0 old, 1 corrected, 2 corrected/old spread, 3 old/corrected spread
+ static bool covariance_on=true;
+-static bool audit_pair_only=false; static uint32_t audit_dep=0,audit_marker=0; static float audit_current_matters[ALL]; static Option audit_pair[2],audit_pair_result[2]; static bool audit_news=false; static bool audit_perturb=false; static float audit_z[ALL][4]; static int audit_psd=0,audit_clamped=0,audit_people=0; static bool audit_truth=false; static float truth[ALL][4];
++static bool audit_price_capture=false; static float audit_held[2][2]; static bool audit_pair_only=false; static uint32_t audit_dep=0,audit_marker=0; static float audit_current_matters[ALL]; static Option audit_pair[2],audit_pair_result[2]; static bool audit_news=false; static bool audit_perturb=false; static float audit_z[ALL][4]; static int audit_psd=0,audit_clamped=0,audit_people=0; static bool audit_truth=false; static float truth[ALL][4];
+ static float audit_scales[2][6];
+ static std::vector<AuditChoice> audit_choices;
+ // One epoch per look, not per random call. Namespaces keep the lapse, search,
+@@ -408,13 +408,19 @@
+     float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS]; theirs.weigh(chance, good, harm);
+     for (int w = 0; w < Moment::CARRY; w++) if (theirs.on[w] && chance[w]*good[w] > to.risk[w/Moment::EACH]) { int j = w/Moment::EACH; to.risk[j] = chance[w]*good[w]; to.risk_x[j] = LONG-theirs.tx[w]; to.risk_y[j] = WIDE-theirs.ty[w]; }
+ }
++static void leaves_to_nearest(const Mind& m,const Self& s,Now& n,bool loose,bool called) {
++    if (loose && !called && n.first_me < n.first_mates) { const float leaves = LEFT_TO_ME*clamp((n.first_mates-n.first_me)/UNSURE, 0, 1)*(1-m.beyond[s.me]); n.t_mates += leaves; n.first_mates += leaves; n.mates_at_him += leaves; }
++}
++struct PriceContext {Mind m; Self s; TeamPlan team; Now n; float now;};
++static PriceContext audit_price_context;
+ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float now, Shout& shout, Notes* notes, bool explains) {
++    if(audit_pair_only&&audit_price_capture) audit_price_context={m,s,team,n,now};
+     const GamePlan& g = team.plan; const Ratings& r = s.rated; float since = now-m.turned_over_at, fresh = std::exp(-since/4);
+     bool loose = m.holder == NOBODY && !m.sees.restart, mine = m.holder != NOBODY && m.holder < SIDE;
+     // Nobody has it, and I'm the nearest of us: my mates can see that, and leave it to me, unless one has shouted for it.
+     bool called = m.sees.calls != NOBODY && n.t_caller < n.first_me+1;
+     const bool nearest = n.me_at_him <= n.mates_at_him;       // to the man of theirs it is going to, before the next line
+-    if (loose && !called && n.first_me < n.first_mates) { const float leaves = LEFT_TO_ME*clamp((n.first_mates-n.first_me)/UNSURE, 0, 1)*(1-m.beyond[s.me]); n.t_mates += leaves; n.first_mates += leaves; n.mates_at_him += leaves; }
++    leaves_to_nearest(m,s,n,loose,called);
+     // Winning the race is worth nothing to a man who was offside when it was played: by the chance that he was, it is theirs.
+     float p_without = loose ? likely(ours_leads(n, false)+n.start, n.out)*(1-m.beyond[n.mate]) : mine, p_with = loose ? likely(ours_leads(n, true)+n.start, n.out)*(1-m.beyond[n.first_me < n.first_mates ? s.me : n.mate]) : mine;
+     Imagined im; im.taste[0].waits = im.taste[1].waits = .1f*g.tempo;
+@@ -499,7 +505,7 @@
+       if(m.holder!=NOBODY) audit_dep|=1u<<m.holder;
+       else { if(n.mate!=NOBODY) audit_dep|=1u<<n.mate; if(n.theirs!=NOBODY) audit_dep|=1u<<n.theirs; }
+       std::copy(m.matters,m.matters+ALL,audit_current_matters);
+-      for(int j=0;j<2;j++) audit_pair_result[j]=go(audit_pair[j].x,audit_pair[j].y,audit_pair[j].pace);
++      for(int j=0;j<2;j++){audit_pair_result[j]=go(audit_pair[j].x,audit_pair[j].y,audit_pair[j].pace);if(audit_price_capture){audit_held[j][0]=held[0];audit_held[j][1]=held[1];}}
+       return;
+     }
+     auto add = [&](Option q, uint32_t slot) { offer(o, slots, k, q, slot); };

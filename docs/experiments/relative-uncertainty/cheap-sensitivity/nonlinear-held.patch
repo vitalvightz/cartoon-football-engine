@@ -1,0 +1,125 @@
+--- a/mind/think.cpp
++++ b/mind/think.cpp
+@@ -56,7 +56,7 @@
+ };
+ static int audit_mode=0; // 0 old, 1 corrected, 2 corrected/old spread, 3 old/corrected spread
+ static bool covariance_on=true;
+-static bool audit_price_capture=false; static float audit_held[2][2]; static bool audit_pair_only=false; static uint32_t audit_dep=0,audit_marker=0; static float audit_current_matters[ALL]; static Option audit_pair[2],audit_pair_result[2]; static bool audit_news=false; static bool audit_perturb=false; static float audit_z[ALL][4]; static int audit_psd=0,audit_clamped=0,audit_people=0; static bool audit_truth=false; static float truth[ALL][4];
++static bool audit_price_capture=false,audit_price_only=false; static float audit_price_margin=0; static float audit_price_only_held[2][2]; static float audit_held[2][2]; static bool audit_pair_only=false; static uint32_t audit_dep=0,audit_marker=0; static float audit_current_matters[ALL]; static Option audit_pair[2],audit_pair_result[2]; static bool audit_news=false; static bool audit_perturb=false; static float audit_z[ALL][4]; static int audit_psd=0,audit_clamped=0,audit_people=0; static bool audit_truth=false; static float truth[ALL][4];
+ static float audit_scales[2][6];
+ static std::vector<AuditChoice> audit_choices;
+ // One epoch per look, not per random call. Namespaces keep the lapse, search,
+@@ -414,7 +414,7 @@
+ struct PriceContext {Mind m; Self s; TeamPlan team; Now n; float now;};
+ static PriceContext audit_price_context;
+ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float now, Shout& shout, Notes* notes, bool explains) {
+-    if(audit_pair_only&&audit_price_capture) audit_price_context={m,s,team,n,now};
++    if(audit_pair_only&&audit_price_capture&&!audit_price_only) audit_price_context={m,s,team,n,now};
+     const GamePlan& g = team.plan; const Ratings& r = s.rated; float since = now-m.turned_over_at, fresh = std::exp(-since/4);
+     bool loose = m.holder == NOBODY && !m.sees.restart, mine = m.holder != NOBODY && m.holder < SIDE;
+     // Nobody has it, and I'm the nearest of us: my mates can see that, and leave it to me, unless one has shouted for it.
+@@ -435,6 +435,29 @@
+         comes_on = COMES_ON*open*clamp((to-20)/10, 0, 1); home = {(goal-n.x[has])/to, (MIDDLE-n.y[has])/to};
+     }
+     auto gets_to = [&](int who, float t) { const float on = carries(t), more = who == has ? comes_on*t*t : 0; return Point{n.x[who]+n.vx[who]*on+home.x*more, n.y[who]+n.vy[who]*on+home.y*more}; };
++    if(audit_price_only) {
++        // Same common beliefs, same position cost and HERE protection,
++        // but no tactical Moment valuation, candidate enumeration or chooser.
++        bool attacking=m.side_on_ball>0;
++        float strict=g.strict*(.5f+r.teamwork)*(s.me?1.f:2.5f);
++        float back=attacking?BACK_AGAIN*std::exp(-since*since/(SURE_BY*SURE_BY)):0;
++        const Places places(m,s,team,n,attacking,{m.place_x,m.place_y});
++        std::optional<Places> if_lost;if(back>.02f)if_lost.emplace(m,s,team,n,false,belongs(m,s,team,n,false));
++        Way ways[2]={Way(s,audit_pair[0].x,audit_pair[0].y,audit_pair[0].pace),Way(s,audit_pair[1].x,audit_pair[1].y,audit_pair[1].pace)};
++        float price[2]={};
++        for(int h=0;h<2;h++){
++            Scene scene{}; if(im.worth_it[1]){
++                const Point b=gets_to(theirs,AHEAD[h]);const Point at=loose?n.him:Point{clamp(b.x,0,LONG),clamp(b.y,0,WIDE)};
++                scene=moment(m,n,s.me,AHEAD[h],theirs,at,loose?n.t_them:0);
++            }
++            for(int j=0;j<2;j++){
++                auto& w=ways[j];float held=im.worth_it[1]?(1-p_without)*holds_here(scene,s.me,LONG-w.x[h],WIDE-w.y[h],-w.ux*w.v[h],-w.uy*w.v[h],1):0;
++                audit_price_only_held[j][h]=held;float c=places.costs(!s.me,w.x[h],w.y[h]);if(if_lost)c+=back*(if_lost->costs(!s.me,w.x[h],w.y[h])-c);
++                price[j]+=.5f*(1-held)*c;
++            }
++        }
++        audit_price_margin=W.leaving*ORDINARY_ATTACK*strict*(price[1]-price[0]);return;
++    }
+     for (int h = 0; h < 2; h++) {
+         auto spot = [&](int who, Point met) { if (loose) return met; const Point p = gets_to(who, AHEAD[h]); return Point{clamp(p.x, 0, LONG), clamp(p.y, 0, WIDE)}; };
+         if (im.worth_it[0]) im.at[0][h].imagine(moment(m, n, s.me, AHEAD[h], ours, spot(ours, n.his), loose ? n.t_mates : 0), im.taste[0]);
+--- a/mind/worth.cpp
++++ b/mind/worth.cpp
+@@ -83,6 +83,7 @@
+     float dx = goal-px, dy = MIDDLE-py, f = FRONT/(std::sqrt(dx*dx+dy*dy)+.1f); return likely((left+STEP_IN-soon(x, y, vx, vy, px+dx*f, py+dy*f, ORDINARY.top, ORDINARY.accel))*sure);
+ }
+ float in_his_way(float x, float y, float vx, float vy, float unsure, float px, float py, float goal) { return in_front(x, y, vx, vy, px, py, goal, 0, call(unsure)); }
++float holds_here(const Scene& s,int i,float x,float y,float vx,float vy,float sure) { return i&&s.holder>=0?in_front(x,y,vx,vy,s.ball_x+s.vx[s.holder]*MEETS,s.ball_y+s.vy[s.holder]*MEETS,LONG,IN_TIME-STEP_IN,sure):0; }
+ // What a man free on the ball is worth to his side, in goals before they lose it: by how far the goal is and how many can still get in the way.
+ // Near the goal it is fitted to 4,831 moments of four real matches, and checked on 4,881 of three others (practice/RESULTS.md): each man fewer in the way is worth about a quarter more.
+ // Far from it goals are too rare to tell him anything, so there it is how often the attack gets to the box, at .038 goals each: .0133, a third less for each 43 m further off, not the same all over his own half.
+@@ -159,7 +160,7 @@
+     if (to == WAYS) open_ground(i, GROUND, WAYS);
+     if (i) {
+         for (int w = from; w < to; w++) be[w] = spare(x, y, tx[w], ty[w], LONG, 1), ho[w] = in_front(x, y, vx, vy, tx[w], ty[w], LONG, there[w], sure);
+-        if (to > HERE && s.holder >= 0) ho[HERE] = in_front(x, y, vx, vy, s.ball_x+s.vx[s.holder]*MEETS, s.ball_y+s.vy[s.holder]*MEETS, LONG, IN_TIME-STEP_IN, sure);
++        if (to > HERE && s.holder >= 0) ho[HERE] = holds_here(s,i,x,y,vx,vy,sure);
+     }
+     else for (int w = from; w < to; w++) be[w] = -99, ho[w] = 0;
+ }
+--- a/mind/worth.hpp
++++ b/mind/worth.hpp
+@@ -12,7 +12,8 @@
+ float offside_line(const Scene&, float* doubt = nullptr);            // past this x a man of the side with the ball is offside
+ // The chance that a man this many m short of the line is onside. He may have the man, or the line, a metre or two wrong: the closer it is and the longer since he looked, the less sure he can be.
+ inline float may_play(float short_of_it, float doubt) { return likely(short_of_it, .55f*std::sqrt(doubt)+.01f); }
+-float in_his_way(float x, float y, float vx, float vy, float unsure, float px, float py, float goal);     // the chance that somebody is in front of the man with the ball at (px, py), between him and the goal at x = goal
++float in_his_way(float x, float y, float vx, float vy, float unsure, float px, float py, float goal);
++float holds_here(const Scene& s,int i,float x,float y,float vx,float vy,float sure);     // the chance that somebody is in front of the man with the ball at (px, py), between him and the goal at x = goal
+ Scene other_side(const Scene&);             // the same moment from the other end; the holder is lost
+ 
+ struct Undo;
+--- a/price.cpp
++++ b/price.cpp
+@@ -20,21 +20,10 @@
+   n.vx[i]+=c*z[i][0]+v*z[i][2];n.vy[i]+=c*z[i][1]+v*z[i][3];
+  }
+  bool loose=m.holder==NOBODY&&!m.sees.restart;
+- if(loose&&z)race(m,s,n); // no chooser, no Moment, no new path model
+- bool ours=m.side_on_ball>0;
+- const Point place=z?belongs(m,s,team,n,ours):Point{m.place_x,m.place_y};
+- bool called=m.sees.calls!=NOBODY&&n.t_caller<n.first_me+1;
+- leaves_to_nearest(m,s,n,loose,called);
+- const float back=ours?BACK_AGAIN*std::exp(-std::pow(ctx.now-m.turned_over_at,2)/(SURE_BY*SURE_BY)):0;
+- const Places places(m,s,team,n,ours,place);std::optional<Places> lost;if(back>.02f)lost.emplace(m,s,team,n,false,belongs(m,s,team,n,false));
+- const float strict=team.plan.strict*(.5f+s.rated.teamwork)*(s.me?1.f:2.5f),coeff=W.leaving*ORDINARY_ATTACK*strict;
+- float price[2]={};
+- for(int j=0;j<2;j++){
+-  Way way(s,audit_pair[j].x,audit_pair[j].y,audit_pair[j].pace);
+-  for(int h=0;h<2;h++){float c=places.costs(!s.me,way.x[h],way.y[h]);if(lost)c+=back*(lost->costs(!s.me,way.x[h],way.y[h])-c);price[j]+=.5f*(1-audit_held[j][h])*c;}
+-  price[j]*=coeff;
+- }
+- return price[1]-price[0]; // contribution to A-B worth
++ if(loose&&z)race(m,s,n);
++ Mind copy=m;if(z){Point q=belongs(copy,s,team,n,copy.side_on_ball>0);copy.place_x=q.x;copy.place_y=q.y;}
++ audit_price_only=true;Shout sh;without_it(copy,s,team,n,ctx.now,sh,nullptr,false);audit_price_only=false;
++ return audit_price_margin;
+ }
+ int main(int argc,char** argv){
+  if(argc!=2)return 2;std::ifstream in(argv[1],std::ios::binary);AuditSnapshot s{};std::vector<Match> eligible;
+@@ -48,13 +37,13 @@
+  auto k=*std::min_element(eligible.begin(),eligible.end(),[](const Match& a,const Match& b){return std::fabs(a.s.now-1.75f)<std::fabs(b.s.now-1.75f);});
+  s=k.s;audit_pair[0]=k.a;audit_pair[1]=k.b;run(s,true);
+  float base=k.a.worth-k.b.worth,price0=price_margin(audit_price_context,nullptr),expected=k.b.price-k.a.price;
+- float nominal_error=std::fabs(price0-expected);
++ float nominal_error=std::fabs(price0-expected);float held_error=0;for(int j=0;j<2;j++)for(int h=0;h<2;h++)held_error=std::max(held_error,std::fabs(audit_price_only_held[j][h]-audit_held[j][h]));
+  std::mt19937 gen(s.before.seed);std::normal_distribution<float> normal;
+  float z[ALL][4],samples[32];double us=0;
+  for(int j=0;j<32;j++){
+   if(j%2==0)for(auto& row:z)for(float& v:row)v=normal(gen);else for(auto& row:z)for(float& v:row)v=-v;
+   auto start=std::chrono::steady_clock::now();float p=price_margin(audit_price_context,z);us+=std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now()-start).count();samples[j]=base+(p-price0);
+  }
+- std::cout<<std::setprecision(10)<<"{\"player\":"<<s.player<<",\"time\":"<<s.now<<",\"holder\":"<<audit_price_context.m.holder<<",\"base\":"<<base<<",\"nominal_error\":"<<nominal_error<<",\"per_sample_us\":"<<us/32<<",\"samples\":[";
++ std::cout<<std::setprecision(10)<<"{\"player\":"<<s.player<<",\"time\":"<<s.now<<",\"holder\":"<<audit_price_context.m.holder<<",\"base\":"<<base<<",\"nominal_error\":"<<nominal_error<<",\"held_error\":"<<held_error<<",\"per_sample_us\":"<<us/32<<",\"samples\":[";
+  for(int j=0;j<32;j++)std::cout<<(j?",":"")<<samples[j];std::cout<<"]}\n";
+ }
