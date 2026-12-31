@@ -1,0 +1,42 @@
+purpose 3 n 765 ref/current quantiles [0.1836, 0.6074, 0.9302, 1.3585, 3.7359] factor>2 or <.5 49
+purpose 5 n 21 ref/current quantiles [0.3429, 0.6726, 1.2169, 2.4673, 3.0502] factor>2 or <.5 5
+purpose 4 n 20 ref/current quantiles [0.2648, 0.2975, 0.7074, 1.3503, 1.8032] factor>2 or <.5 3
+(3, 'persistence-only', 'total') 765
+(3, 'both', 'total') 765
+(3, 'persistence-only', 'different') 25
+(3, 'persistence-only', 'earlier switch') 16
+(3, 'both', 'different') 31
+(3, 'both', 'earlier switch') 17
+(5, 'persistence-only', 'total') 21
+(5, 'both', 'total') 21
+(3, 'persistence-only', 'later switch') 9
+(3, 'both', 'later switch') 10
+(4, 'persistence-only', 'total') 20
+(4, 'persistence-only', 'different') 3
+(4, 'persistence-only', 'earlier switch') 1
+(4, 'both', 'total') 20
+(4, 'both', 'different') 4
+(4, 'both', 'earlier switch') 1
+(4, 'persistence-only', 'later switch') 2
+(4, 'both', 'later switch') 2
+(5, 'persistence-only', 'different') 1
+(5, 'persistence-only', 'earlier switch') 1
+(5, 'both', 'different') 1
+(5, 'both', 'earlier switch') 1
+case2 ('base', 2, 6, 0.4499999881, 4, 'persistence-only', 58, 58, 62, 0.542278589880493, 0.00034858752000000055, 0.00034858752000000055)
+case2 ('base', 2, 6, 0.4499999881, 4, 'both', 58, 58, 62, 0.542278589880493, 0.00034858752000000055, 0.00034858752000000055)
+case2 ('base', 2, 6, 1.149999976, 4, 'persistence-only', 62, 58, 62, 1.7290034657574438, 0.00018160138499999888, 0.00018160138499999888)
+case2 ('base', 2, 6, 1.149999976, 4, 'both', 62, 58, 62, 1.7290034657574438, 0.00018160138499999888, 6.42370439999998e-05)
+largest absolute multiplicative reference differences among changed cases
+('base', 1, 19, 1.641666651, 3, 'persistence-only', 0, 1, 0, 3.618849871833562, 0.0009599345499999999, 0.0009599345499999999)
+('base', 1, 19, 1.641666651, 3, 'both', 0, 1, 0, 3.618849871833562, 0.0009599345499999999, 0)
+('candidate', 0, 10, 2.016666651, 5, 'persistence-only', 45, 45, 36, 0.3428704898573343, 0.0011507952600000003, 0.0011507952600000003)
+('candidate', 0, 10, 2.016666651, 5, 'both', 45, 45, 36, 0.3428704898573343, 0.0011507952600000003, 0.0011507952600000003)
+('base', 0, 18, 1.75, 3, 'both', 0, 13, 2, 0.3801460051839034, 0, 0.000500887630000002)
+('candidate', 3, 9, 2.825000048, 3, 'persistence-only', 0, 1, 0, 2.378437470291702, 0.0008751275020000004, 0.0008751275020000004)
+('candidate', 3, 9, 2.825000048, 3, 'both', 0, 1, 0, 2.378437470291702, 0.0008751275020000004, 0.0008751275020000004)
+('candidate', 1, 19, 2.141666651, 3, 'persistence-only', 0, 4, 0, 2.360426345478693, 0.0015217515170000001, 0.0015217515170000001)
+('candidate', 1, 19, 2.141666651, 3, 'both', 0, 4, 0, 2.360426345478693, 0.0015217515170000001, 0.0015217515170000001)
+('base', 2, 18, 2.650000095, 3, 'persistence-only', 0, 18, 0, 2.034102078124489, 0.0021639950570000004, 0.0021639950570000004)
+('base', 2, 18, 2.650000095, 3, 'both', 0, 18, 0, 2.034102078124489, 0.0021639950570000004, 0.0021639950570000004)
+('base', 2, 18, 1.450000048, 3, 'both', 0, 17, 2, 0.49398639559043545, 0.004783956339999999, 0.00601684861)

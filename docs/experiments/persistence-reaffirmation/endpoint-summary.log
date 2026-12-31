@@ -1,0 +1,13 @@
+base-endpoint.jsonl last touch 83 ours 45 opp 6 loose 45 progress -4.375460942586263
+reaffirm-endpoint.jsonl last touch 84 ours 43 opp 6 loose 47 progress -4.268342728416125
+candidate-endpoint.jsonl last touch 82 ours 33 opp 8 loose 55 progress -5.937927201390266
+forecast-reaffirm-endpoint.jsonl last touch 82 ours 35 opp 8 loose 53 progress -5.459582100311915
+base-endpoint.jsonl -> reaffirm-endpoint.jsonl last touch clusters 48 delta 0.010416666666666666 descriptive95 [0.0, 0.03125]
+base-endpoint.jsonl -> reaffirm-endpoint.jsonl holder clusters 48 delta -0.020833333333333332 descriptive95 [-0.125, 0.08333333333333333]
+base-endpoint.jsonl -> reaffirm-endpoint.jsonl progress clusters 48 delta 0.10711821417013805 descriptive95 [-0.6482056560615698, 0.8776360703011356]
+candidate-endpoint.jsonl -> forecast-reaffirm-endpoint.jsonl last touch clusters 48 delta 0.0 descriptive95 [-0.03125, 0.03125]
+candidate-endpoint.jsonl -> forecast-reaffirm-endpoint.jsonl holder clusters 48 delta 0.020833333333333332 descriptive95 [-0.052083333333333336, 0.09375]
+candidate-endpoint.jsonl -> forecast-reaffirm-endpoint.jsonl progress clusters 48 delta 0.4783451010783513 descriptive95 [-0.30959738592306774, 1.379813673347235]
+reaffirm-endpoint.jsonl -> forecast-reaffirm-endpoint.jsonl last touch clusters 48 delta -0.020833333333333332 descriptive95 [-0.052083333333333336, 0.0]
+reaffirm-endpoint.jsonl -> forecast-reaffirm-endpoint.jsonl holder clusters 48 delta -0.08333333333333333 descriptive95 [-0.19791666666666666, 0.020833333333333332]
+reaffirm-endpoint.jsonl -> forecast-reaffirm-endpoint.jsonl progress clusters 48 delta -1.19123937189579 descriptive95 [-2.48964572524031, 0.06019994144638383]
