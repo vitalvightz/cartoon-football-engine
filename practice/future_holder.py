@@ -1,5 +1,7 @@
 """Diagnostic matched starts for a possible future receiver, not scripted play in the brain."""
 from itertools import product
+import json
+import sys
 import numpy as np
 from practice import lab, replay
 from practice.movement_intent import _lineup
@@ -42,7 +44,8 @@ def initial(mode, mirror, seed, perfect):
     return (getattr(n,'future_holder',-1),getattr(n,'future_weight',0.0),
             o.x,68-o.y if mirror else o.y,o.worth,o.gain,o.price,o.effort,
             end[0]-p[C,0],(end[1]-p[C,1])*(-1 if mirror else 1),
-            future_value(p,pt),future_value(p,end))
+            future_value(p,pt),future_value(p,end),
+            getattr(n,'future_candidate',-1),getattr(n,'candidate_weight',0.0))
 
 
 def track(mode,mirror,seed):
@@ -60,20 +63,34 @@ def track(mode,mirror,seed):
     return pos[[0,4,8,15]]-pos[0]
 
 
-def report():
-    seeds=range(8600001,8600005)
+def samples():
+    seeds=range(8600001,8600005); result={}
     for mode in ('credible','blocked','immediate','unsafe'):
         for perfect in (True,False):
-            rows=[initial(mode,m,s,perfect) for m,s in product((False,True),seeds)]
-            rows=[r for r in rows if r is not None]
+            for mirror,seed in product((False,True),seeds):
+                row=initial(mode,mirror,seed,perfect)
+                result[f'{mode}/{perfect}/{mirror}/{seed}']=None if row is None else np.asarray(row,dtype=float).tolist()
+    for mode in ('misleading','abandoned'):
+        for mirror,seed in product((False,True),seeds):
+            result[f'{mode}/{mirror}/{seed}']=track(mode,mirror,seed).tolist()
+    return result
+
+
+def report(data):
+    for mode in ('credible','blocked','immediate','unsafe'):
+        for perfect in (True,False):
+            rows=[r for k,r in data.items() if k.startswith(f'{mode}/{perfect}/') and r is not None]
             print(mode,perfect,len(rows),'holder/weight',[(x[0],round(x[1],3)) for x in rows],
                   'aim x,y, worth/gain/price/effort, dx/dy, B->C .9/1.6 value',
-                  np.mean([x[2:] for x in rows],axis=0).round(5) if rows else '-')
-            if mode=='credible' and perfect:
-                print('credible first choices', [np.round(x,4).tolist() for x in rows])
+                  np.mean([x[2:12] for x in rows],axis=0).round(5) if rows else '-')
+            print('eligible candidate/weight',[(int(x[12]),round(x[13],6)) for x in rows])
     for mode in ('misleading','abandoned'):
-        paths=[track(mode,m,s) for m,s in product((False,True),seeds)]
+        paths=[r for k,r in data.items() if k.startswith(f'{mode}/')]
         print('prescribed held ball',mode,'positions relative to start',np.mean(paths,axis=0).round(3))
 
 if __name__=='__main__':
-    report()
+    data=samples()
+    if '--json' in sys.argv:
+        print(json.dumps(data))
+    else:
+        report(data)
