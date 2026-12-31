@@ -2331,6 +2331,48 @@ For a diagnostic comparison, in a temporary copy of the practice source insert `
 
 A useful further check is whether the live carrier chooses a reachable target when the receiver changes pace and a defender can contest both routes. Use the existing deep regain and wide support cases, then check the cost of stepping out against a runner. Those #130–132 dependencies remain unresolved. Ten targeted practice tests passed covering perception of private plans, defensive value, cover, offers and restoring imagined positions. No production cost change. The last cumulative measurement was 92.1% against the 110% limit. Reserved datasets stayed closed.
 
+### Passing into movement (practice pitch, Step 6, 7.4)
+
+**Question and checks.** Does the live carrier choose a useful place for the receiver? A change would need a repeated, avoidable error under pressure, with a better available choice using the same information. Check first control, the value of alternatives, the receiver's adjustment and the defender's race separately. Keep steady runs, other outlets and the cost of losing possession as controls. A high success rate alone could just mean avoiding difficult passes.
+
+**Automated comparison.** Run `python -m practice.receiving_sample GERMAN_FOLDER LEARN_FOLDER`. Use the seven German men's first and second division matches (Bassek et al.) and the seven SkillCorner men's A-League learning matches in matches.json. Use only detected players for SkillCorner. A defender off camera can make space look free. Missing ball frames are excluded, but the converted files cannot guarantee every finite ball position was directly observed. No reserved matches.
+
+Use the same 5 Hz carrier check for both sides and the practice pitch. Take consecutive inferred controls by different outfield teammates, 0.4–2 s apart, ball at most 1.5 m high, travelling 5–25 m straight-line distance. Require live play and the receiver's track from 0.8 s before the last carrier sample through control. These are likely completed exchanges. The intended recipient, exact kick and failed attempts cannot be recovered reliably this way.
+
+Compare two 0.4 s windows before departure. A turn takes priority if speed is at least 1 m/s in both and direction changes by over about 45 degrees. Otherwise label a speed change of at least 1 m/s, or steady. Match by that label, pressure within 3 m of the ball, receiver room over 2.5 m, open ground lane (`real.open_way`), distance 4–12 or over 12–20 m and speed below or above 2 m/s. Each simulated case gets the mean of matching real cases, allowing reuse. Distances below are receiver displacement along the initial run for speeds of at least 2 m/s. All cuts are for analysis only.
+
+| Comparison under pressure | Sim cases | Sim metres | Real metres | Sim seeds with shorter mean |
+|---|---:|---:|---:|---:|
+| German, broad groups | 41 | 5.19 | 4.11 | 2/19 |
+| SkillCorner, broad groups | 39 | 5.25 | 3.96 | 2/19 |
+| German, also within 0.5 m/s and one frame of time to control | 34 | 4.97 | 6.42 | 15/18 |
+| SkillCorner, same tighter comparison | 28 | 4.61 | 6.21 | 15/16 |
+| German, also same heading group | 24 | 4.49 | 6.04 | 13/16 |
+| SkillCorner, also same heading group | 17 | 4.14 | 6.07 | 9/12 |
+
+**Measured.** 1,667 German and 1,526 SkillCorner exchanges. In 24 three-minute practice games (seeds 5001–5024, balanced 4-3-3, level 75, standard first 15 s exclusion), 208 exchanges, 206 and 195 with broad matches respectively. Matching speed and duration reverses the difference. It persists grouping runs towards the ball, across or away (within 60 degrees of either radial direction, otherwise across). Including unpressured cases with tight speed, time and heading matches gives 4.67 vs 5.84 m (67) and 4.39 vs 5.37 m (53). These comparisons share games. Time to control is itself affected by the pass. This describes how players arrive, without identifying the cause. Only 8 accelerating, 15 braking and 2 turning simulated exchanges matched the German broad groups. Steady movement dominates.
+
+**Live decisions.** Replay German situations with the carrier under pressure, using all 22 players, causal starting velocities and `replay.placed`. Draw up to 32 complete starts per group. Restart all minds, let everyone decide for four seconds and pair ordinary vision with perfect sight for everyone on the same seed. The label describes the real receiver before restart. He may change his mind before the simulated kick. Choosing someone else can be sensible.
+
+| Original receiver | Starts | Ground pass to him | He controlled first | Same two counts with perfect sight |
+|---|---:|---:|---:|---:|
+| Accelerating | 18 | 4 | 2 | 4 / 3 |
+| Braking | 23 | 10 | 7 | 9 / 7 |
+| Turning | 10 | 0 | 0 | 1 / 1 |
+| Steady | 32 | 8 | 7 | 8 / 6 |
+
+Of 83 ordinary starts, 36 ground passes went to another target and 25 had no ground pass as the carrier's first recorded kick or loss within the window. Of the 22 sent to the reference player, 16 reached him first, two reached another teammate, three reached opponents and one was dead. Perfect sight still gave 16 reference controls across 22 attempts, with different choices and outcomes. No evidence here that improving sight alone solves it.
+
+47 of 58 ground passes could be matched to the last recorded choice by kind, player and aim. On those 47 the target was a median 2.50 m from the player's feet around release. Median receiver position error around the first 0.15 s forecast was 0.16 m (nearest 10 Hz frame). 43 had the highest recorded value, including 17 of 18 matched passes to the reference player. Median estimated chance was 0.984. These are internal judgements on a subset. The short forecast cannot validate the whole run, a top score cannot validate the valuation, and pass chance is not a prediction of named first control alone.
+
+**Controlled check.** `python -m practice.moving_receiver` uses 112 mirrored or paired starts in central, wide and deeper layouts, two seeds. Three had no kick or loss. In 109 ground passes, 83 named receivers, eight other teammates and eight opponents controlled first. Ten remained unresolved at 3.5 s. Only two receivers had accelerated by release. 26 accelerated in the following half second, including all eight opposition controls. This can be a response to the kick. The setups repeat geometry and are not independent matches.
+
+In the first printed midfield example a defender won despite a 0.09 m short forecast error and the carrier rating the pass highest. Perfect sight kept the loss. In the deep example the forecast missed by 0.63 m and the ball was unresolved. Perfect sight changed the outcome to a reception. Restarting the contests from approximate release positions with four matched seeds gave attacking controls of 4/4/0 and 3/4/0 for original aim, recalculated near and farther lead respectively. These restarts reset gaze, body direction and memory. They cannot establish that a different live choice would have won. The forced replay helper now converts velocities to contiguous doubles before native code reads them. Discarded early forced results from single-precision frame differences. Verified identical deep outcomes for single, double and column-major inputs. #135's original starts already used doubles.
+
+**Interpretation.** In `mind/worth.cpp`, the near pass already allows for movement. The other existing target adds eight metres towards goal. Passing skill affects spread. The contest estimates arrival from current movement with ordinary legs for others, checks the lane and allows a late receiver to collect a rolling ball if unopposed. `mind/think.cpp` weighs success, interceptions, pressure, losses and alternatives. `world.cpp` executes the kick with ability, composure and error. The receiver can reconsider. There is no explicit estimate of whether he keeps his run and no individual model of another player's starting ability in that race. Giving the passer private plans or exact hidden ratings would invalidate this test.
+
+**Decision.** Leave production unchanged. Next trace the same uninterrupted races from choice through first contact, including failures. Compare where the planned kick would cross the run, where the actual ball crosses, when the receiver changes his route and who can reach it first. Start with pressured steady runs and braking. Inspect clips for ambiguous changes only. No demonstrated link yet to #130–132. Deep starts are not regains and these samples do not vary the defensive line. Nine targeted practice tests passed. Generating the 24 games took 88 s wall time, the paired audit with cached games about 24 s and the controlled check 15 s. No match runtime change. Last cumulative measurement 92.1% against the 110% ceiling.
+
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 
 Written on 29 December 2026, before the final run. Software behaviour and beliefs, no rating under test; every outfielder 75. Laws: Law 11 as in `match/passes.py` (`offside_positions`). Real: the seven Bundesliga matches. "Before" is `452dc2c`. The three mends were found on seeds 970001+ and 980001+, so Q3 to Q5 are run on **new seeds**, 128 matches of 2 minutes.

@@ -23,6 +23,7 @@ def prepared(seed, mirror, defender):
 
 def contest(side, seed, positions, velocity, target, destination):
     """Restart live play and classify first control separately from unresolved balls."""
+    velocity = np.ascontiguousarray(velocity, dtype=np.float64)
     start = lab.start(positions.tolist(), tuple(positions[6]), 6)
     run = lab.Run(side, side, seed, start, keeps=False)
     run._lib()
