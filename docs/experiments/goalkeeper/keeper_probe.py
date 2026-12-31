@@ -34,7 +34,9 @@ def scene(case, variant, geometry, mirror):
     if mirror: p[:,1]=68-p[:,1]; b[1]=68-b[1]; v[:,1]*=-1
     return p,v,b,h
 def inspect(r,t,mirror,p):
-    info=r.inside(0,t)
+    return describe(r.inside(0,t),mirror)
+
+def describe(info,mirror):
     if info is None:return None
     n=info.notes
     def option(i):

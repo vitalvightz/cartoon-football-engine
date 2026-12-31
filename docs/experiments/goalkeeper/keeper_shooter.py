@@ -1,9 +1,10 @@
-"""One bounded C probe. Run on D and C: PYTHONPATH=. python .../keeper_shooter.py."""
+"""One bounded C probe. Run on D and C: PYTHONPATH=. python3 .../keeper_shooter.py."""
 import itertools,json
 import numpy as np
 from practice import lab,replay
 from practice.movement_replay import TEAM
 from keeper_probe import scene,inspect
+from tracked_probe import tracked_notes
 
 def setup(geometry,screen,mirror):
     p,v,_,h=scene('C',0,0,False)
@@ -43,8 +44,7 @@ def closure(mirror,seed,close,abandon=False):
             else:x[i,3]=p[3]+(target-p[3])*min(1,max(0,(i*.2-.2)/1.4))
     ball=np.c_[np.repeat(b[None],16,axis=0),np.full(16,.11)]
     q=(x[:,:11],x[:,11:],ball,np.full(16,h-11),np.zeros(16),v[:11])
-    r=replay.defend(q,seed=seed,only=0,inspect=True,sees_all=False,ratings={'keeping':75})
-    return dict(mirror=mirror,seed=seed,close=close,abandon=abandon,trace=[inspect(r,t,mirror,p) for t in (0,.6,1.2,1.8,2.4,2.8)])
+    return dict(mirror=mirror,seed=seed,close=close,abandon=abandon,trace=tracked_notes(q,seed,mirror,(0,.6,1.2,1.8,2.4,2.8)))
 
 if __name__=='__main__':
     rows=[live(*a) for a in itertools.product(range(3),(False,True),(False,True),range(87001,87005))]

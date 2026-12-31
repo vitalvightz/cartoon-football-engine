@@ -5,6 +5,7 @@ import itertools,json,ctypes as C
 import numpy as np
 from practice import replay,lab
 from keeper_probe import scene,inspect
+from tracked_probe import tracked_notes
 def closing(mirror,seed,close):
     p,v,b,h=scene('C',0,0,mirror)
     x=np.repeat(p[None],16,axis=0)
@@ -13,8 +14,7 @@ def closing(mirror,seed,close):
         for i in range(16): x[i,3]=p[3]+(target-p[3])*min(1,max(0,(i*.2-.2)/2.4))
     ball=np.c_[np.repeat(b[None],16,axis=0),np.full(16,.11)]
     q=(x[:,:11],x[:,11:],ball,np.full(16,h-11),np.zeros(16),v[:11])
-    r=replay.defend(q,seed=seed,only=0,inspect=True,sees_all=False,ratings={'keeping':75})
-    return [inspect(r,t,mirror,p) for t in (0,1.0,2.0,2.5)]
+    return tracked_notes(q,seed,mirror,(0,1.0,2.0,2.5))
 def statics():
     out=[]
     for case,g,v in itertools.product('CD',range(2),range(2)):
