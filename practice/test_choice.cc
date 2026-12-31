@@ -53,8 +53,52 @@ static void world_random_sources() {
     }
     std::cout<<"Sight/execution random sources: exact kick/touch isolation passed\n";
 }
+// If he had enough doubt to reconsider, and chose the same intention afresh,
+// the old permission must not survive to the next unrelated thought.
+static void reaffirmed_intention() {
+    int observed=0, reconsidered=0, viable=0;
+    for(uint32_t seed=1;seed<=1024;seed++) {
+        Mind m; begin(m,seed); m.choices=17; m.chosen_at=m.doubted_at=1; m.doubt=W.sure;
+        Choices a=six(); const int current=a.index(10);
+        auto first=m; Notes q=a.pick(first,.5f,Draw::possession,current);
+        if(q.chosen!=current || q.kept) continue;
+        ++observed;
+        assert(first.doubt==0);
+        ++first.choices;
+        first.chosen_at=first.doubted_at=1;
+        auto fresh=first; fresh.doubt=W.sure;
+        Notes reconsider=a.pick(fresh,.5f,Draw::possession,current);
+        if(reconsider.chosen!=current) {
+            ++reconsidered;
+            assert(a.o[reconsider.chosen].worth<a.o[current].worth);
+            const Notes follow=a.pick(first,.5f,Draw::possession,current);
+            assert(follow.chosen==current); // same inferior alternative with no new permission
+        }
+        Choices better; better.add(a.o[current],a.slots[current]); better.add(option(8,.05f),91);
+        auto changed=first; Notes real=better.pick(changed,.5f,Draw::possession,current);
+        viable+=better.slots[real.chosen]==91;
+    }
+    assert(observed>0 && reconsidered>0 && viable==observed);
+    // A close but repeatedly better alternative must still build evidence.
+    // Suppress draws here solely to isolate the existing leaky accumulation law.
+    Choices close=six(); Mind pending; begin(pending,1); pending.chosen_at=pending.doubted_at=1;
+    const int current=close.index(11), preferred=close.index(10);
+    float now=1;
+    Notes first{}; choose(pending,close.o,close.slots,close.n,Draw::possession,.5f,0,current,now,&first);
+    assert(first.chosen==current && first.doubt>0 && first.doubt<first.sure);
+    bool moved=false;
+    for(int look=0;look<16 && !moved;look++) {
+        ++pending.choices; now+=.25f;
+        Notes q{}; choose(pending,close.o,close.slots,close.n,Draw::possession,.5f,0,current,now,&q);
+        moved=q.chosen==preferred;
+    }
+    assert(moved);
+
+    std::cout<<"Reaffirmed intention: "<<observed<<" reconsiderations consumed; "<<reconsidered<<" later noise-only changes blocked; real stronger alternative "<<viable<<" retained\n";
+}
 int main() {
     world_random_sources();
+    reaffirmed_intention();
     int low_errors=0, high_errors=0, strong_wins=0, changed_epoch=0;
     for (uint32_t seed=1;seed<=1024;seed++) {
         Mind m; begin(m,seed); m.choices=17; m.chosen_at=m.doubted_at=1;

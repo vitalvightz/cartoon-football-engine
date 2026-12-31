@@ -1,0 +1,55 @@
+cases 96 rows 17565 exclusions Counter({"(3, 'all')": 17090, "(4, 'all')": 447, "(5, 'all')": 327, "(5, 'endpoints')": 236, "(3, 'purpose')": 40, "(5, 'purpose')": 23})
+purpose 3 fit RMS 0.0021986592046471013 fit
+n 8661 abs-error mean 0.00081013575360013 RMS 0.0021986592046471013 median abs error 0.00021130731410000034 pair reverse 0.11788477081168457 median old spread 0.003660315648 RMS / fitted 1.0 corr abs residual/median 0.2647077336098757 corr abs residual/uncertainty 0.09994440922597507
+  fraction abs err within fitted RMS 0.914905900011546 within 1.96 RMS 0.9679020898279644 within old median 0.9772543586190972 raw gap median 0.0008950531499999984 median evidence ratio new/old 1.664492226916304
+held
+n 8389 abs-error mean 0.0007252567970340666 RMS 0.0019241250039590252 median abs error 0.00020078383000000227 pair reverse 0.11717725593038503 median old spread 0.003625158221 RMS / fitted 0.8751356280646775 corr abs residual/median 0.22103559939972195 corr abs residual/uncertainty 0.12523353938380638
+  fraction abs err within fitted RMS 0.9219215639527953 within 1.96 RMS 0.9744904041006079 within old median 0.9805697937775658 raw gap median 0.0008700720500000002 median evidence ratio new/old 1.6485091023824103
+held pressure,deep 0 0
+n 2109 abs-error mean 0.0006997966750548223 RMS 0.001621850015930352 median abs error 0.0002085743479999999 pair reverse 0.11853959222380275 median old spread 0.003478650004 RMS / fitted 0.7376541177925159 corr abs residual/median 0.28574774546286846 corr abs residual/uncertainty 0.13320585546156724
+  fraction abs err within fitted RMS 0.9174964438122333 within 1.96 RMS 0.9743954480796586 within old median 0.9824561403508771 raw gap median 0.000969102722 median evidence ratio new/old 1.581904140718131
+held pressure,deep 0 1
+n 2045 abs-error mean 0.0006337577477324924 RMS 0.0013804946873473328 median abs error 0.0002112998619999999 pair reverse 0.1354523227383863 median old spread 0.003736932296 RMS / fitted 0.6278802483029247 corr abs residual/median 0.1560617775788069 corr abs residual/uncertainty 0.14861289815281595
+  fraction abs err within fitted RMS 0.9364303178484108 within 1.96 RMS 0.9833740831295843 within old median 0.9833740831295843 raw gap median 0.0007287482730000006 median evidence ratio new/old 1.6993233715945961
+held pressure,deep 1 0
+n 2190 abs-error mean 0.00079692212402191 RMS 0.002145730971202285 median abs error 0.0002031177284999991 pair reverse 0.1091324200913242 median old spread 0.0035479576329999997 RMS / fitted 0.9759270407469485 corr abs residual/median 0.23120386892604947 corr abs residual/uncertainty 0.1567113522628649
+  fraction abs err within fitted RMS 0.9118721461187215 within 1.96 RMS 0.9675799086757991 within old median 0.9753424657534246 raw gap median 0.0009872470974999987 median evidence ratio new/old 1.613412489308484
+held pressure,deep 1 1
+n 2045 abs-error mean 0.0007662660327174742 RMS 0.002374510308686096 median abs error 0.00018472596999999716 pair reverse 0.10611246943765282 median old spread 0.003674027976 RMS / fitted 1.0799810646721941 corr abs residual/median 0.21682441623289098 corr abs residual/uncertainty 0.09213600133270547
+  fraction abs err within fitted RMS 0.9227383863080685 within 1.96 RMS 0.9731051344743277 within old median 0.9814180929095354 raw gap median 0.000814371742 median evidence ratio new/old 1.670726068945574
+purpose 4 fit RMS 0.00040932296578834323 fit
+n 207 abs-error mean 0.00024171862932850237 RMS 0.00040932296578834323 median abs error 0.00012586079500000007 pair reverse 0.18357487922705315 median old spread 0.0003588101827 RMS / fitted 1.0 corr abs residual/median 0.1955281828298815 corr abs residual/uncertainty 0.41161300555101293
+  fraction abs err within fitted RMS 0.8115942028985508 within 1.96 RMS 0.9323671497584541 within old median 0.7971014492753623 raw gap median 0.00014196335999999872 median evidence ratio new/old 0.87689506242651
+held
+n 240 abs-error mean 0.00017230134540000003 RMS 0.00029763693016512694 median abs error 9.13017430000003e-05 pair reverse 0.19166666666666668 median old spread 0.00033832667400000003 RMS / fitted 0.7271444679188414 corr abs residual/median 0.12917323347068665 corr abs residual/uncertainty 0.3436523870569217
+  fraction abs err within fitted RMS 0.9083333333333333 within 1.96 RMS 0.975 within old median 0.85 raw gap median 0.00017228537000000058 median evidence ratio new/old 0.8269746085210223
+held pressure,deep 0 0
+n 63 abs-error mean 0.000240940026031746 RMS 0.00043378652618953473 median abs error 0.0001354683200000019 pair reverse 0.15873015873015872 median old spread 0.000381749589 RMS / fitted 1.0597659121180152 corr abs residual/median 0.09280981657379804 corr abs residual/uncertainty 0.35966760575845547
+  fraction abs err within fitted RMS 0.8888888888888888 within 1.96 RMS 0.9365079365079365 within old median 0.8571428571428571 raw gap median 0.00027508101999999986 median evidence ratio new/old 0.9328007957454509
+held pressure,deep 0 1
+n 84 abs-error mean 0.00012838801959523803 RMS 0.0002050686832895747 median abs error 8.142413549999976e-05 pair reverse 0.16666666666666666 median old spread 0.0002379370853 RMS / fitted 0.5009948144361234 corr abs residual/median 0.29856595300090766 corr abs residual/uncertainty 0.4641885478451749
+  fraction abs err within fitted RMS 0.9523809523809523 within 1.96 RMS 0.9880952380952381 within old median 0.8690476190476191 raw gap median 0.00015690270849999998 median evidence ratio new/old 0.5823146770274876
+held pressure,deep 1 0
+n 47 abs-error mean 0.0001848323535957449 RMS 0.00026561507204030745 median abs error 8.910708000000114e-05 pair reverse 0.1276595744680851 median old spread 0.0004518190399 RMS / fitted 0.6489131913933565 corr abs residual/median -0.09776252943548662 corr abs residual/uncertainty 0.35652607421768
+  fraction abs err within fitted RMS 0.8297872340425532 within 1.96 RMS 1.0 within old median 0.851063829787234 raw gap median 0.00025016255999999945 median evidence ratio new/old 1.1035673790035372
+held pressure,deep 1 1
+n 46 abs-error mean 0.00014568232589130435 RMS 0.00023581130925811225 median abs error 8.188234700000048e-05 pair reverse 0.34782608695652173 median old spread 0.00033050926865 RMS / fitted 0.5761008518150137 corr abs residual/median 0.019541468978550053 corr abs residual/uncertainty 0.43007203302537905
+  fraction abs err within fitted RMS 0.9347826086956522 within 1.96 RMS 0.9782608695652174 within old median 0.8043478260869565 raw gap median 0.00011225137900000006 median evidence ratio new/old 0.8079227737425799
+purpose 5 fit RMS 0.0008239658377431487 fit
+n 31 abs-error mean 0.0006328763503225808 RMS 0.0008239658377431487 median abs error 0.0005415007430000004 pair reverse 0.06451612903225806 median old spread 0.00148253073 RMS / fitted 1.0 corr abs residual/median 0.007212338347228567 corr abs residual/uncertainty -0.06726135082944744
+  fraction abs err within fitted RMS 0.7096774193548387 within 1.96 RMS 0.9032258064516129 within old median 0.7096774193548387 raw gap median 0.0014063650740000003 median evidence ratio new/old 1.7982935318370044
+held
+n 37 abs-error mean 0.0005645205768540541 RMS 0.0009297145134469105 median abs error 0.00029893685100000015 pair reverse 0.05405405405405406 median old spread 0.001682047732 RMS / fitted 1.1283410923848598 corr abs residual/median 0.10754350409868887 corr abs residual/uncertainty 0.11804770434605949
+  fraction abs err within fitted RMS 0.8378378378378378 within 1.96 RMS 0.9459459459459459 within old median 0.8918918918918919 raw gap median 0.0016205054710000007 median evidence ratio new/old 2.040142336807907
+held pressure,deep 0 0
+n 4 abs-error mean 0.0005829896555000008 RMS 0.0006891327420123412 median abs error 0.0005750500150000005 pair reverse 0.25 median old spread 0.0007266199682 RMS / fitted 0.8363608179434759 corr abs residual/median -0.021634336073110782 corr abs residual/uncertainty -0.43989368495388576
+  fraction abs err within fitted RMS 0.75 within 1.96 RMS 1.0 within old median 0.75 raw gap median 0.0011338596244999995 median evidence ratio new/old 0.8820001203814005
+held pressure,deep 0 1
+n 4 abs-error mean 0.0004936532786499999 RMS 0.0007753538669513004 median abs error 0.00018946721650000002 pair reverse 0.0 median old spread 0.0026206538315 RMS / fitted 0.941002443833112 corr abs residual/median 0.5080904939550838 corr abs residual/uncertainty -0.23424982024465557
+  fraction abs err within fitted RMS 0.75 within 1.96 RMS 1.0 within old median 1.0 raw gap median 0.0022821316964999998 median evidence ratio new/old 3.177893812757185
+held pressure,deep 1 0
+n 17 abs-error mean 0.0007657948331176471 RMS 0.0012014938462978604 median abs error 0.00047743832500000017 pair reverse 0.058823529411764705 median old spread 0.001682047732 RMS / fitted 1.4581840548010643 corr abs residual/median 0.1832841111583262 corr abs residual/uncertainty 0.20125192774041606
+  fraction abs err within fitted RMS 0.8235294117647058 within 1.96 RMS 0.8823529411764706 within old median 0.8235294117647058 raw gap median 0.0022539002840000003 median evidence ratio new/old 2.040142336807907
+held pressure,deep 1 1
+n 12 abs-error mean 0.00029684812033333336 RMS 0.0005112369594762914 median abs error 0.0001234735835000003 pair reverse 0.0 median old spread 0.002704289742 RMS / fitted 0.6204589268853365 corr abs residual/median 0.1335301790664054 corr abs residual/uncertainty -0.16704690607106878
+  fraction abs err within fitted RMS 0.9166666666666666 within 1.96 RMS 1.0 within old median 1.0 raw gap median 0.0015074859840000002 median evidence ratio new/old 3.279274872036927
