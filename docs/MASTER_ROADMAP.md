@@ -17,6 +17,8 @@ The user-approved ten-phase development order and sole record of progress. **Las
 | Statistics / PlayerRank (Phases 9/10) | #107–109 recording audit merged, no gameplay changes. Continuous possession/distance/incident evidence deferred. V8.1 opt-in; rating development paused until stats are reliable and fresh unseen matches available. Kickoff reporting follow-up was recorded as candidate, CI pending in prior checkpoint; verify before relying on it. | [Recording audit](MATCH_STATISTICS_AUDIT.md), [rating validation](PLAYER_RATING_VALIDATION.md) |
 | Unreal visual layer (Phase 10) | Pre-install preparation complete; standalone C++ remains source of simulation. Replay raw 240 Hz data, map one rig/MetaHuman, validate ball rotation and 22-player visual cost after installation. Chaos replacement undecided. | [Sandbox movement contract](SANDBOX_GUIDE.md#unreal-visual-layer--movement-data-contract-29-december-2026) |
 
+**Practice-pitch interface:** mobile player inspector and match controls revised on `ui/practice-brain-inspector`. UI-only; uses existing recorded thoughts and replay frames, with no brain/physics or saved-set-up format changes. Browser acceptance checks cover all inspector tabs, full option list, target preview and mobile width. Review/CI pending. See [practice pitch guide](../practice/README.md).
+
 **Current boundary:** detailed physical work waits for Unreal evaluation; Phase 1 before Phase 2, Phase 3 after a complete authoritative match. Practice brain development proceeds independently only with approval. Keep reserved data locked and do not force behaviour to hit averages.
 
 ### Known drift: match statistics
