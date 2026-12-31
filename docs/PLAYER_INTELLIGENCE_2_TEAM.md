@@ -14,7 +14,7 @@
 | 2.5 Breaking them down | **open** | **partly:** into the box as often as real sides, but against 2 defenders where they have 4; a deep block is no harder to beat; making room for others shows no benefit | no |
 | 2.6 High, middle, deep | yes | **partly:** the dial moves the line, with weaker effects on play. See the [2.6 evidence](TESTING_STANDARD.md#defensive-line-height-practice-pitch-step-5-26) | no |
 | 2.7 Just lost it | yes | **partly:** wins it back in 5 s as often as real sides; where everyone runs is wrong. Better players (85 against 65) win it back in 10.2 s against 12.1, not a sure difference. Styles not compared | no |
-| 2.8 Just won it | yes | **partly:** controlled choices respond to open routes and support. Deep regains still advance slowly in the first seconds. [Evidence](TESTING_STANDARD.md#attacking-transitions-practice-pitch-28) |
+| 2.8 Just won it | yes | **partly:** controlled choices respond to open routes and support. Deep regains still advance slowly in the first seconds. [Evidence](TESTING_STANDARD.md#attacking-transitions-practice-pitch-28) | no |
 
 Results: `practice/RESULTS.md`. The practice pitch: `practice/README.md`.
 
