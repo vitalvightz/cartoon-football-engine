@@ -1,0 +1,41 @@
+Matched keys: 645
+live 40 None 32 release [{'pass': 31, 'held': 1}, {'pass': 31, 'held': 1}] outcome [{'opponent': 3, 'receiver': 24, 'mate': 1, None: 1, 'unresolved': 3}, {'opponent': 4, 'unresolved': 4, 'receiver': 23, None: 1}] retain [0.90625, 0.84375] switch [0.4375, 0.625] progress [-4.188150763511658, -5.775959521532059] initial regret [9.70156688708812e-05, 9.687105193734169e-05]
+live 40 False 16 release [{'pass': 15, 'held': 1}, {'pass': 15, 'held': 1}] outcome [{'opponent': 3, 'receiver': 9, 'mate': 1, None: 1, 'unresolved': 2}, {'opponent': 4, 'unresolved': 3, 'receiver': 8, None: 1}] retain [0.8125, 0.6875] switch [0.625, 1.0625] progress [-0.5878369212150574, -2.723221719264984] initial regret [6.687163840979338e-05, 6.686471169814467e-05]
+live 40 True 16 release [{'pass': 16}, {'pass': 16}] outcome [{'receiver': 15, 'unresolved': 1}, {'receiver': 15, 'unresolved': 1}] retain [1.0, 1.0] switch [0.25, 0.1875] progress [-7.788464605808258, -8.828697323799133] initial regret [0.00012715969933196902, 0.0001268773921765387]
+live 75 None 96 release [{'pass': 92, 'held': 4}, {'pass': 94, 'held': 2}] outcome [{'opponent': 11, 'unresolved': 9, 'mate': 2, 'receiver': 70, None: 4}, {'opponent': 13, 'receiver': 73, 'unresolved': 7, 'mate': 1, None: 2}] retain [0.8958333333333334, 0.8645833333333334] switch [0.3541666666666667, 0.46875] progress [-4.264461040496826, -5.511638606588046] initial regret [4.429159647164246e-05, 4.413884016685188e-05]
+live 75 False 48 release [{'pass': 44, 'held': 4}, {'pass': 46, 'held': 2}] outcome [{'opponent': 8, 'unresolved': 7, 'receiver': 28, 'mate': 1, None: 4}, {'opponent': 10, 'receiver': 32, 'unresolved': 4, None: 2}] retain [0.8333333333333334, 0.7916666666666666] switch [0.625, 0.7916666666666666] progress [-0.9444475571314493, -2.873971939086914] initial regret [3.8556172512471676e-05, 3.9098832833891116e-05]
+live 75 True 48 release [{'pass': 48}, {'pass': 48}] outcome [{'opponent': 3, 'mate': 1, 'receiver': 42, 'unresolved': 2}, {'opponent': 3, 'mate': 1, 'receiver': 41, 'unresolved': 3}] retain [0.9583333333333334, 0.9375] switch [0.08333333333333333, 0.14583333333333334] progress [-7.584474523862203, -8.149305274089178] initial regret [5.002702043081323e-05, 4.917884749981264e-05]
+live 95 None 32 release [{'pass': 32}, {'pass': 32}] outcome [{'unresolved': 4, 'receiver': 26, 'opponent': 2}, {'receiver': 27, 'unresolved': 3, 'opponent': 2}] retain [0.9375, 0.9375] switch [0.40625, 0.375] progress [-4.726799160242081, -5.803065210580826] initial regret [4.078319761902094e-06, 3.381574060767889e-06]
+live 95 False 16 release [{'pass': 16}, {'pass': 16}] outcome [{'unresolved': 4, 'opponent': 2, 'receiver': 10}, {'receiver': 11, 'unresolved': 3, 'opponent': 2}] retain [0.875, 0.875] switch [0.8125, 0.75] progress [-1.4509837627410889, -2.1264471411705017] initial regret [4.580564564093947e-06, 5.439127562567592e-06]
+live 95 True 16 release [{'pass': 16}, {'pass': 16}] outcome [{'receiver': 16}, {'receiver': 16}] retain [1.0, 1.0] switch [0.0, 0.0] progress [-8.002614557743073, -9.47968327999115] initial regret [3.5760749597102404e-06, 1.3240205589681864e-06]
+live75 mirror-cluster contrast progress {'clusters': 48, 'mean': -1.24718, 'descriptive95': [-2.30667, -0.20713]}
+live75 mirror-cluster contrast retained {'clusters': 48, 'mean': -0.03125, 'descriptive95': [-0.07292, 0.0]}
+live75 mirror-cluster contrast receiver {'clusters': 48, 'mean': 0.03125, 'descriptive95': [-0.03125, 0.10417]}
+live75 mirror-cluster contrast opponent {'clusters': 48, 'mean': 0.02083, 'descriptive95': [0.0, 0.05208]}
+live75 mirror-cluster contrast switch {'clusters': 48, 'mean': 0.11458, 'descriptive95': [0.02083, 0.22917]}
+live75 mirror-cluster contrast pass forward {'clusters': 48, 'mean': -0.33658, 'descriptive95': [-0.78307, 0.04268]}
+initial chosen semantic differences 0
+initial identical pass options 768 probability delta up/down/within 1e-6, worth same diagnostic [(0, 556, 212, -1.5676021575927734e-05), (68, 692, 8, -9.897768904920667e-06)]
+real starts normal 101 offered [0.6732673267326733, 0.6732673267326733] common 68 selected [0.25742574257425743, 0.25742574257425743] top3 [0.6732673267326733, 0.6732673267326733] mean probability [0.9261776108075591, 0.9255994948394158] actual receiver [0.7941176470588235, 0.7941176470588235] team Brier [0.05435931110007197, 0.054409213039429166] intended receiver Brier [0.17342704663182282, 0.17336663790447862]
+real starts perfect 101 offered [0.6732673267326733, 0.6732673267326733] common 68 selected [0.25742574257425743, 0.25742574257425743] top3 [0.6732673267326733, 0.6732673267326733] mean probability [0.9260618743651053, 0.9255287090645117] actual receiver [0.7941176470588235, 0.7941176470588235] team Brier [0.054480649065703754, 0.05450067252632687] intended receiver Brier [0.17354739586158244, 0.17345656520139005]
+same prescribed launch [{'receiver': 69, 'mate': 9, 'opponent': 7, None: 4, 'invalid_launch': 8, 'dead': 2, 'unresolved': 2}, {'receiver': 69, 'mate': 9, 'opponent': 5, None: 4, 'invalid_launch': 8, 'unresolved': 4, 'dead': 2}]
+defensive runner None 96 real [4.14465, 0.00579, 0.60532, 0.02083, 0.24769, 1.37963, 10.00488, 0.24421] sim [[4.43696, 0.0081, 0.67824, 0.01042, 0.34144, 1.42593, 6.80023, 0.32986], [4.42909, 0.0081, 0.67477, 0.01042, 0.34028, 1.42361, 6.84076, 0.32986]]
+defensive runner True 37 real [3.55221, 0.01201, 0.54354, 0.05405, 0.14715, 1.35736, 8.33709, 0.14715] sim [[4.12594, 0.01502, 0.63664, 0.02703, 0.30631, 1.36937, 5.68852, 0.29429], [4.10954, 0.01502, 0.63063, 0.02703, 0.30631, 1.37237, 5.73263, 0.29429]]
+defensive runner False 59 real [4.51618, 0.00188, 0.64407, 0.0, 0.31073, 1.3936, 11.05078, 0.30508] sim [[4.63201, 0.00377, 0.70433, 0.0, 0.36347, 1.46139, 7.49741, 0.35217], [4.62949, 0.00377, 0.70245, 0.0, 0.36158, 1.45574, 7.53569, 0.35217]]
+open eligible lane without cover changed 0
+defensive movement controls cross 16 late [[4.47584, 0.0, 0.69643, 0.25, 0.0, 1.32143, 2.31857, 0.0], [4.47584, 0.0, 0.69643, 0.25, 0.0, 1.32143, 2.31857, 0.0]] exact late counts 16
+defensive movement controls hold 16 late [[3.90512, 0.0, 0.0, 0.0, 0.0, 1.32143, 0.60069, 0.0], [3.90512, 0.0, 0.0, 0.0, 0.0, 1.32143, 0.60069, 0.0]] exact late counts 16
+defensive movement controls stop 16 late [[4.07805, 0.0, 0.5, 0.0, 0.0, 1.32143, 2.61752, 0.0], [4.0783, 0.0, 0.5, 0.0, 0.0, 1.32143, 2.61494, 0.0]] exact late counts 15
+defensive movement controls reverse 16 late [[4.01695, 0.0, 0.51786, 0.0, 0.0, 1.32143, 2.62585, 0.0], [4.01695, 0.0, 0.51786, 0.0, 0.0, 1.32143, 2.62585, 0.0]] exact late counts 16
+private target and actual release identical [48, 48]
+private target and actual release early_pursuit [0, 0]
+private target and actual release early_false_read [0, 0]
+private target and actual release actual_read [32, 32]
+private target and actual release late_directed [7, 7]
+real offball replays, pairs with observations 84 rank, real dist/free/speed, ours dist/free/speed [[3.17857, 24.56909, 0.2263, 8.80201, 23.12267, 0.26899, 9.5643], [3.17857, 24.56909, 0.2263, 8.80201, 23.15595, 0.26264, 9.46151]]
+future holder credible 16 weight [0.08817710354924202, 0.08819109946489334] identical movement choices 16
+future holder blocked 16 weight [0.0033007776364684105, 0.003507564775645733] identical movement choices 16
+future holder immediate 16 weight [0.0796121172606945, 0.07961979880928993] identical movement choices 16
+future holder unsafe 16 weight [0.10943806916475296, 0.10945696383714676] identical movement choices 16
+future holder track misleading 8 identical paths 3
+future holder track abandoned 8 identical paths 3
