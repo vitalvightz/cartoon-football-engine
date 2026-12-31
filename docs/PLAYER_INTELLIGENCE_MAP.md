@@ -84,13 +84,13 @@ What do all eleven do together?
 | 2.5 Breaking them down | partly | Gets into the box as often as real sides, against 3 defenders where they have 4 |
 | 2.6 High, middle, deep | partly | The manager moves the line. Danger can pull a defender deeper, but in matched runs he still drops too little. The full defence also steps up less evenly. Timing and coordination remain open. See [evidence](TESTING_STANDARD.md#defensive-line-height-practice-pitch-step-5-26). |
 | 2.7 Just lost it | partly | Wins it back within 5 s as often as real sides near our goal (.44, real .48) but not in their half (.28, before .19, real .44, keepers left out). Since 29 December men stand closer to it there (within 15 m 1.3, before 1.0, real 2.1); what is left: a ball that is cut out is still under control at once too often (.72, real .29): he can play it first time now (8.2), but nobody heads it (step 7). Caught short deep no more often than real sides since 29 December; after a deep loss with 4 to 6 men behind the ball it is still theirs 3 s later .81 of the time, real .52 |
-| 2.8 Just won it | partly | Everybody runs up at once and the ball stays: 1.0 m up in 3 s, real 7.2; the back four 4.2 m, real 1.4. Wins it with few men behind it too often; breaks too seldom when it has many |
+| 2.8 Just won it | partly | 30 Dec: few-defender wins .094 vs .124, many-defender breaks .215 vs .209; recognises open/blocked options and recovery cost. Deep first seconds remain slow, retention high in selected spells. [New evidence](TESTING_STANDARD.md#attacking-transitions-practice-pitch-28); no separate defect proved, J2/AA6/BB5 open. |
 
 ## 3. Small groups
 Who works with whom?
 - [~] 3.1 One presses, others cover. Step 4: one goes and the other covers; staying goal side is still missing: looked into on 29 December, no one cause found, again with step 5 (notes; "How the nearest man gets on the wrong side" in `PLAYER_INTELLIGENCE_ORDER.md`)
 - [~] 3.2 Marking: guard an area, guard a person, or a mix. Step 4: a mix that nobody is told: places and their men are both looked after by whoever is nearest. As close to real attackers as real men
-- [ ] 3.3 Passing a runner on to a teammate
+- [ ] 3.3 Passing a runner on to a teammate. Proposed next Step 6 check using the line-height replays
 - [~] 3.4 The back line: stepping up, dropping, offside. Step 4: stands and moves like real lines without being told; one man still hangs back too often, and offsides are about 3 a side, real 1.7 (they were about 10: players misjudged who was onside)
 - [~] 3.5 Giving the player on the ball short options. Step 4: mates move for him about as real ones do; from the back he still seldom runs or plays forward
 - [ ] 3.6 Combinations: one-twos, overlaps, runs that open space for others
@@ -123,14 +123,14 @@ What do I actually know?
 - [~] 6.1 What he can see, and what he misses (`PLAYER_INTELLIGENCE_PERCEPTION.md`)
 - [~] 6.2 Looking around before the ball comes (same)
 - [~] 6.3 Remembering who was where, and forgetting (same)
-- [ ] 6.4 Shouts from teammates (notes)
+- [ ] 6.4 Shouts from teammates (notes). A loose-ball claim exists. Communication about a runner still needs evidence.
 
 ## 7. Expecting
 What happens next?
 - [ ] 7.1 Where the ball is going (notes). Step 2: balls in the air slow and hang as real ones do, and it passes its checks. 29 December: he meets a pass where he is surest to have it, not at the first spot he can just reach
 - [ ] 7.2 Where players are running (notes). A small part was needed early for layer 2: beaten men run back, and being near a pass isn't cutting it out. Step 2: a defence drops off as the ball comes at it; mates' runs still open
 - [ ] 7.3 Who gets there first (notes). Step 2: real races called about right, on the ground and in the air, and it passes its checks
-- [~] 7.4 Reading a pass, shot or feint before it happens. The practice pitch revises from observed ball motion and uses positional context. The private pass-plan shortcut is removed. Reading visible preparation remains open. [Evidence](TESTING_STANDARD.md#private-pass-plans-and-observable-evidence-practice-pitch-step-6-74) [Professional match footage](TESTING_STANDARD.md#observable-preparation-before-release-practice-pitch-step-6-74) separates visible preparation from physical commitment. [Movement under uncertainty](TESTING_STANDARD.md#keeping-options-open-under-uncertainty-practice-pitch-step-6-74) already values several available routes. [Live passing into movement](TESTING_STANDARD.md#passing-into-movement-practice-pitch-step-6-74) finds shorter travel along comparable runs. [Choice to contact](TESTING_STANDARD.md#from-choice-to-contact-practice-pitch-step-6-74) found loose balls inflated the difference. Discrete aims already allow for error. Check the defender’s arrival and first-time choices before changing prediction.
+- [~] 7.4 Reading a pass, shot or feint before it happens. The practice pitch revises from observed ball motion and uses positional context. The private pass-plan shortcut is removed. Reading visible preparation remains open. [Evidence](TESTING_STANDARD.md#private-pass-plans-and-observable-evidence-practice-pitch-step-6-74) [Professional match footage](TESTING_STANDARD.md#observable-preparation-before-release-practice-pitch-step-6-74) separates visible preparation from physical commitment. [Movement under uncertainty](TESTING_STANDARD.md#keeping-options-open-under-uncertainty-practice-pitch-step-6-74) already values several available routes. [Live passing into movement](TESTING_STANDARD.md#passing-into-movement-practice-pitch-step-6-74) finds shorter travel along comparable runs. [Choice to contact](TESTING_STANDARD.md#from-choice-to-contact-practice-pitch-step-6-74) found loose balls inflated the difference. Discrete aims already allow for error. [Interception after release](TESTING_STANDARD.md#interception-after-release-practice-pitch-step-6-74) now compares sight, launch and response. Runner responsibility (3.3) is the next proposed checkpoint.
 
 ## 8. Choosing
 What is my best option?

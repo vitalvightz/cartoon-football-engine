@@ -179,7 +179,72 @@ def validate(folder, raw, failed=False):
     print('failed' if failed else 'completed', sum(counts.values()), counts, 'first .4 s', np.mean(runs) if runs else None)
 
 
-def picture(run, me, to, thought, target, path, success, audit):
+def compare_arrivals(inside, players, frames, kick, contact, thoughts, picture, people, audit):
+    """Change the inputs one at a time in the offline race, never in live play."""
+    me, to, winner = (int(v) for v in (kick['who'], kick['to'], contact['who']))
+    if contact['what'] not in (2, 7, 12) or winner < 0:
+        return
+    away = me >= 11
+    order = ([*range(11, 22), *range(11)] if away else list(range(22)))
+    order = [order[j] for j in people]
+
+    def local(point):
+        return [105, 68] - point if away else point
+
+    def index(t):
+        return np.searchsorted(frames['t'], t, side='right') - 1
+
+    def actual(at):
+        a, b = players[at, order], players[at-2, order]
+        return np.c_[local(a), (-1 if away else 1)*(a-b)/.2]
+
+    def shot(origin, aim):
+        delta = aim-origin
+        return 11*delta/np.linalg.norm(delta)
+
+    n = inside.notes
+    box = np.array([n.ball_x, n.ball_y])
+    aim = local(np.array([kick['tx'], kick['ty']]))
+    origin = local(np.array([kick['x'], kick['y']]))
+    at = index(kick['t'])
+    compared = index(inside.t+n.when[0]+.05)
+    real_picture = actual(compared)
+    real_launch = actual(at)
+    # Both samples precede contact for the traces selected below.
+    flown = np.array([frames['bx'][at+1:at+3], frames['by'][at+1:at+3]]).T
+    launch_velocity = (local(flown[1])-local(flown[0]))/.1
+    races = (race(picture, box, shot(box, aim)),
+             race(real_picture, box, shot(box, aim)),
+             race(real_launch, origin, shot(origin, aim)),
+             race(real_launch, origin, launch_velocity))
+    if winner == to:
+        label = 'receiver won'
+    elif winner in order:
+        label = 'defender touched first'
+    else:
+        return
+    worlds = [int(row[0] < min(row[1:])) for row in races]
+    audit[label].append(worlds)
+    if winner in order[1:] and worlds[0]:
+        d = order.index(winner)
+        misses = np.linalg.norm(picture[:, :2]-real_picture[:, :2], axis=1)
+        before = index(contact['t'])
+        point = np.array([contact['x'], contact['y']])
+        flight = np.c_[frames['bx'][at+1:before+1], frames['by'][at+1:before+1]]
+        closest = np.linalg.norm(players[at+1:before+1, to]-flight, axis=1).min()
+        attempts = thoughts[(thoughts['who'] == to) & (thoughts['t'] > kick['t'])
+                            & (thoughts['t'] < contact['t']) & (thoughts['chose']['kind'] == 1)]
+        first = attempts[0]['t']-kick['t'] if len(attempts) else np.nan
+        audit['apparently reachable interceptions'].append([
+            kick['t'], me, to, winner, *worlds, n.options[n.chosen].pace,
+            n.age[people[0]], n.age[people[d]], misses[0], misses[d],
+            kick['t']-inside.t, contact['t']-kick['t'],
+            np.linalg.norm(players[before, to]-point), np.linalg.norm(launch_velocity),
+            closest, first, *[v for row in races for v in row[[0, d]]],
+        ])
+
+
+def picture(run, me, to, thought, target, path, success, audit, context=None):
     """What appeared reachable from this thought, before the result was known."""
     inside = run.inside(me, max(0, float(thought['t'])-1e-5))
     if not inside or abs(inside.t-thought['t']) > .001:
@@ -201,6 +266,8 @@ def picture(run, me, to, thought, target, path, success, audit):
     people = [to%11] + [i for i in range(11, 22) if n.playing[i]]
     state = np.c_[expected, (expected-now)/n.when[0]][people]
     ball = np.array([n.ball_x, n.ball_y])
+    if context is not None:
+        compare_arrivals(inside, *context, state, people, audit)
     # Diagnostic sensitivity only. Existing real.open_way speed and one ground
     # kick spread from World::kick at this rating before extra pressure.
     spread = .008+.035*(1-TEAM['level']/99)
@@ -234,6 +301,12 @@ def trace(frames, thoughts, events, counts, audit, run=None):
         origin = np.array([kick['x'], kick['y']])
         aim = np.array([kick['tx'], kick['ty']])
         counts['passes'] += 1
+        # World records a first-time touch immediately before its kick.
+        previous = events[k-1] if k else None
+        first_time = (previous is not None and previous['t'] == t
+                      and previous['who'] == me and previous['what'] == 2
+                      and previous['kind'] == 2)
+        counts['first-time' if first_time else 'ordinary'] += 1
         if to < 0 or at+4 >= len(xy):
             counts['no target or edge'] += 1
             continue
@@ -278,7 +351,11 @@ def trace(frames, thoughts, events, counts, audit, run=None):
         if outcome(hit) == 'target':
             audit['target'].append([along[4], along[-1], aim_run, error, closed, speeds.sum(),
                                 speed*(end-at)/10, (first-aim)@unit, (first-origin)@ray-np.linalg.norm(line)])
-        prior = thoughts[(thoughts['who'] == me) & (thoughts['t'] <= t)]
+        if first_time:
+            counts['early-flight first-time', outcome(hit)] += 1
+            continue
+        # A thought sharing the event timestamp runs on the next tick, after release.
+        prior = thoughts[(thoughts['who'] == me) & (thoughts['t'] < t)]
         if not len(prior):
             continue
         opts = prior['chose']
@@ -291,7 +368,7 @@ def trace(frames, thoughts, events, counts, audit, run=None):
             counts['unmatched thought'] += 1
             continue
         if run is not None:
-            picture(run, me, to, prior[-1], global_xy(aim), path, outcome(hit), audit)
+            picture(run, me, to, prior[-1], global_xy(aim), path, outcome(hit), audit, (xy, frames, kick, hit, thoughts))
         if outcome(hit) != 'target':
             continue
         start = np.flatnonzero(~fits)
@@ -309,15 +386,18 @@ def trace(frames, thoughts, events, counts, audit, run=None):
 def game(seed):
     a = lab.side(**TEAM)
     run = lab.Run(a, a, seed, keeps=seed < 5009).go(180)
-    return analyse(run.told()[:3], run if seed < 5009 else None)
+    return analyse(run.told()[:3], run if seed < 5009 else None, seed)
 
 
-def analyse(buffers, run=None):
+def analyse(buffers, run=None, seed=None):
     audit = defaultdict(list)
     counts = Counter()
     f, t, e = [np.frombuffer(buf, dtype=dtype) for buf, dtype in
                zip(buffers, (lab.Frame, lab.Thought, lab.Event))]
     trace(f, t, e, counts, audit, run)
+    key = 'apparently reachable interceptions'
+    if key in audit:
+        audit[key] = [[seed, *row] for row in audit[key]]
     q = f[::2]
     p = np.stack([q['x'], q['y']], axis=-1).reshape(-1, 2, 11, 2)
     b = np.c_[q['bx'], q['by'], q['bz']]
@@ -341,8 +421,17 @@ def report(games):
     print('target also: path length, initial speed x time, contact past aim along run and pass')
     print('choice: seconds, revision, perceived error, chance. meet: seconds, beyond aim')
     print('picture: forecast miss, chance, wins/9, alternative present, alternative won more')
+    print('arrival comparisons: receiver-first count from picture, corrected positions and '
+          'velocities, release state, then measured early flight')
     for key, rows in audit.items():
-        print(key, len(rows), np.mean(rows, axis=0).round(3))
+        if key == 'apparently reachable interceptions':
+            print(key, 'seed, time, passer, receiver, defender, four race results, chance, '
+                  'two sight ages, two errors, wait, flight, receiver gap at touch, speed, '
+                  'minimum receiver gap, first win decision, four arrival time pairs')
+            for row in rows:
+                print(np.round(row, 3).tolist())
+        else:
+            print(key, len(rows), np.mean(rows, axis=0).round(3))
     return profiles(stretches, kicks)
 
 
