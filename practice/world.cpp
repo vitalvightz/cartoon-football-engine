@@ -377,6 +377,23 @@ void pitch_strike(void* p, int who, int to, double x, double y, bool air, const 
     m.doing.kind = air ? Kind::cross : Kind::pass; m.doing.who = to; m.doing.x = x; m.doing.y = y; m.chosen_at = -9; w.ready_at = 0; w.kick(who);
 }
 void pitch_free(void* p) { delete (World*)p; }
+// Offline diagnostics only. First reachable sample on a low ball, with the practice
+// pitch's own ball and arrival laws. No access to the subsequent play.
+void pitch_race(const double* men, int n, const double* kick, double* times) {
+    double speed = std::hypot(kick[2], kick[3]);
+    Ball b{kick[0], kick[1], .11, kick[2], kick[3], 0, true, speed*5/7};
+    for (int i = 0; i < n; ++i) times[i] = 99;
+    for (int tick = 1; tick <= 3*120; ++tick) {
+        step_ball(b, TICK);
+        if (b.x < 0 || b.x > 105 || b.y < 0 || b.y > 68) break;
+        if (tick%6) continue;
+        for (int i = 0; i < n; ++i) if (times[i] == 99) {
+            const double* p = men+4*i;
+            if (mind::soon(p[0], p[1], p[2], p[3], b.x, b.y, mind::ORDINARY.top, mind::ORDINARY.accel) <= tick*TICK)
+                times[i] = tick*TICK;
+        }
+    }
+}
 void legs(double* s, double* facing, const Limits* l, double tx, double ty, const double* watch, double dt, int n) { for (int i = 0; i < n; i++) step_legs(s, *facing, *l, tx, ty, l->top, watch, dt); }
 void capacity(const Attributes* a, Limits* l) { *l = fresh(*a); }
 static mind::Scene scene(const float* men, int holder) {

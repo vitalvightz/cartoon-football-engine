@@ -2339,7 +2339,7 @@ A useful further check is whether the live carrier chooses a reachable target wh
 
 Use the same 5 Hz carrier check for both sides and the practice pitch. Take consecutive inferred controls by different outfield teammates, 0.4–2 s apart, ball at most 1.5 m high, travelling 5–25 m straight-line distance. Require live play and the receiver's track from 0.8 s before the last carrier sample through control. These are likely completed exchanges. The intended recipient, exact kick and failed attempts cannot be recovered reliably this way.
 
-Compare two 0.4 s windows before departure. A turn takes priority if speed is at least 1 m/s in both and direction changes by over about 45 degrees. Otherwise label a speed change of at least 1 m/s, or steady. Match by that label, pressure within 3 m of the ball, receiver room over 2.5 m, open ground lane (`real.open_way`), distance 4–12 or over 12–20 m and speed below or above 2 m/s. Each simulated case gets the mean of matching real cases, allowing reuse. Distances below are receiver displacement along the initial run for speeds of at least 2 m/s. All cuts are for analysis only.
+Compare two 0.4 s windows before departure. A turn takes priority if speed is at least 1 m/s in both and direction changes by over about 45 degrees. Otherwise label a speed change of at least 1 m/s, or steady. Match by that label, pressure within 3 m of the ball, nearest opponent within 2.5 m of the receiver or farther away, open ground lane (`real.open_way`), distance 4–12 or over 12–20 m and speed below or above 2 m/s. Each simulated case gets the mean of matching real cases, allowing reuse. Distances below are receiver displacement along the initial run for speeds of at least 2 m/s. All cuts are for analysis only.
 
 | Comparison under pressure | Sim cases | Sim metres | Real metres | Sim seeds with shorter mean |
 |---|---:|---:|---:|---:|
@@ -2361,7 +2361,7 @@ Compare two 0.4 s windows before departure. A turn takes priority if speed is at
 | Turning | 10 | 0 | 0 | 1 / 1 |
 | Steady | 32 | 8 | 7 | 8 / 6 |
 
-Of 83 ordinary starts, 36 ground passes went to another target and 25 had no ground pass as the carrier's first recorded kick or loss within the window. Of the 22 sent to the reference player, 16 reached him first, two reached another teammate, three reached opponents and one was dead. Perfect sight still gave 16 reference controls across 22 attempts, with different choices and outcomes. No evidence here that improving sight alone solves it.
+Of 83 ordinary starts, 36 ground passes went to another target and 25 had no ground pass as the carrier's first recorded kick or loss within the window. Of the 22 sent to the reference player, 16 reached him first, two reached another teammate, three reached opponents and one was dead. Perfect sight gave 17 reference controls across 22 attempts, with different choices and outcomes. No evidence here that improving sight alone solves it.
 
 47 of 58 ground passes could be matched to the last recorded choice by kind, player and aim. On those 47 the target was a median 2.50 m from the player's feet around release. Median receiver position error around the first 0.15 s forecast was 0.16 m (nearest 10 Hz frame). 43 had the highest recorded value, including 17 of 18 matched passes to the reference player. Median estimated chance was 0.984. These are internal judgements on a subset. The short forecast cannot validate the whole run, a top score cannot validate the valuation, and pass chance is not a prediction of named first control alone.
 
@@ -2372,6 +2372,51 @@ In the first printed midfield example a defender won despite a 0.09 m short fore
 **Interpretation.** In `mind/worth.cpp`, the near pass already allows for movement. The other existing target adds eight metres towards goal. Passing skill affects spread. The contest estimates arrival from current movement with ordinary legs for others, checks the lane and allows a late receiver to collect a rolling ball if unopposed. `mind/think.cpp` weighs success, interceptions, pressure, losses and alternatives. `world.cpp` executes the kick with ability, composure and error. The receiver can reconsider. There is no explicit estimate of whether he keeps his run and no individual model of another player's starting ability in that race. Giving the passer private plans or exact hidden ratings would invalidate this test.
 
 **Decision.** Leave production unchanged. Next trace the same uninterrupted races from choice through first contact, including failures. Compare where the planned kick would cross the run, where the actual ball crosses, when the receiver changes his route and who can reach it first. Start with pressured steady runs and braking. Inspect clips for ambiguous changes only. No demonstrated link yet to #130–132. Deep starts are not regains and these samples do not vary the defensive line. Nine targeted practice tests passed. Generating the 24 games took 88 s wall time, the paired audit with cached games about 24 s and the controlled check 15 s. No match runtime change. Last cumulative measurement 92.1% against the 110% ceiling.
+
+### From choice to contact (practice pitch, Step 6, 7.4)
+
+**Check before changing anything.** First verify that the tracked exchange was a pass to that man. Look for the shortfall before first contact, then separate distance covered from direction. A better pass would have to be available in the carrier's picture, survive plausible kick errors and justify the risk of losing it. Check other outlets, failed attempts and changes of direction. More metres alone are not success.
+
+**Reproduce.** Run `python -m practice.pass_contact GERMAN_FOLDER LEARN_FOLDER RAW_FOLDER` with the same converted games as #136. In RAW_FOLDER use the seven corresponding Bassek et al. event and tracking files named `02_DFL-MAT-….xml` and `03_DFL-MAT-….xml` as in convert.py. Only the seven learning IDs in matches.json are loaded for SkillCorner. For this run the German event files came from the [IDSSE mirror](https://huggingface.co/datasets/pysport/idsse-data) with sizes checked against its manifest. Research and limitations are in the [index](RESEARCH_INDEX.md).
+
+**What caused the large gap?** The 5 Hz method finds a player near the ball followed by a different teammate near it. It can mistake a loose ball for a pass. In both tight comparisons one apparent pass followed a block, one a tackle and one a loss. For example in seed 5007 around 174 s, opponent 20 kicked, player 2 blocked, then 3 collected. Player 2 never aimed at 3. Also, two German-matched and one SkillCorner-matched exchanges had another intended receiver. These comparisons use overlapping simulated cases. Do not add the counts.
+
+| Pressure, speed, heading, movement change, distance band, room and lane matched | German | SkillCorner |
+|---|---:|---:|
+| Also match control time as in #136, simulated / real metres along run | 4.49 / 6.04 (24) | 4.14 / 6.07 (17) |
+| Same cases up to first proximity within 1.8 m | 4.22 / 5.65 | 4.00 / 5.72 |
+| Require one ground kick by that passer within 0.4 s of the proxy, aimed at that receiver | 4.92 / 5.79 (19) | 4.89 / 5.44 (13) |
+| Actual path length for those linked cases | 5.44 / 6.27 | 5.70 / 5.67 |
+| Linked, drop control time matching | 5.29 / 5.83 (26) | 5.27 / 6.09 (19) |
+
+The original difference mainly built up before proximity, a proxy for contact. After linking the kick, 14/19 and 9/13 simulated runs were shorter along their initial direction. In the German comparison the remaining 0.87 m mostly reflects less ground covered. In SkillCorner they covered about the same ground but changed direction more. The carrier's mean aim projected along the initial run was 4.29 and 4.35 m respectively. Players can meet a rolling ball beyond that point. Conditioning on time to control changes the size and sample, without explaining the whole difference. Linking only the simulated side is a sensitivity check. The real side can also contain false exchanges. Neither residual identifies a single football fault.
+
+**Live play.** Reused the #136 design, 24 three-minute games, 208 simulated and 3,193 real exchanges. Separately traced all 682 ground kicks after 15 s in those games, including failures. At actual release 83 targeted someone moving at least 2 m/s, 4–20 m away, with an opponent within 3 m of the ball. First recorded contact and control agreed for 51 named players, nine other teammates and 17 opponents. Five ended in a dead ball or restart, one was censored. Three early contacts and the censored case lack the 0.4 s check. Across the other 79 attempts the receiver moved 1.66 m along his run by that check, versus 1.64 m on 50 direct receptions. Counting only successes changes little at that early point. Later movement after an interception would answer a different question.
+
+In those 50 receptions the ball was a mean 0.064 m off the intended line at the early sample. That tests direction only. The defender initially closest to the aim closed 0.48 m on it by contact on average. The receiver's body moved 4.35 m along the run by the last pre-contact frame against 3.48 m implied by the aim. These 10 Hz frame measurements are approximate.
+
+Only credit a valuation when the recorded thought matches player, kind **and aim**. 40 of 79 matched, including 29 direct receptions. First-time or revised actions need special care. In those 29 the final sequence choosing that player started 0.25 s before release on average. Aim changed by 0.25 m. The last stored observation was 1.54 m from the receiver's position at thought time on average. The receiver first chose to win the ball 0.32 s after release, aiming 0.36 m beyond the kick target along the original run on average. This measures a decision, not the first physical movement. Sight delay, a short forecast and the whole pass are different things.
+
+**What else was reachable?** For the first eight seeds, inspect saved thoughts without interrupting the match. Eleven kicks had a verified matching internal picture. Mean 0.15 s forecast error was 1.25 m for eight direct receptions, 1.92 m for two opponent controls and 1.43 m for one other teammate. Too few for calibration. The passer evaluates discrete near and farther ground targets and accounts for error and interception risk. He does not search a continuous window of directions and speeds.
+
+For each shortlisted ground destination to that player, estimate motion from the passer's current and forecast positions only. Run the existing ball and arrival models on nine combinations around the direction and the open-lane check's 11 m/s speed, plus or minus the existing unhurried ground kick spread. Count receiver arrivals strictly before perceived opponents. Four pictures contained another such destination. None won more trials than the choice. Even the two interceptions looked reachable in all nine trials. This simple race ignores execution delay, uncertainty about missing players, other teammates and value after reception. It cannot prove optimality or justify replacing the live calculation.
+
+**German failed attempts.** Align open-play flat pass timestamps to each half's frame clock and require a departure by the named passer within two 5 Hz frames. Only use the first 0.4 s to estimate ball velocity, with player velocities from the preceding 0.4 s. Use the same ball law and ordinary arrival estimates for up to three seconds. Leave races within one tracking frame unresolved. Exclude short paths below 2.5 m and possible immediate blocks within leg reach. These are diagnostic filters and some deflections can escape detection.
+
+| Event screen | Completed or other non-failure | Unsuccessful |
+|---|---:|---:|
+| Total | 3,493 | 388 |
+| No recipient label for validation | 11 | — |
+| Timing or departure uncertain | 2,534 | 270 |
+| Missing tracking or incomplete sides | 101 | 18 |
+| Short or possible immediate block | 107 | 22 |
+| Nobody reachable | 11 | 9 |
+| Ambiguous | 13 | 6 |
+| Retained | 716 | 63 |
+
+Before applying it to failures, the estimate agreed with 680/716 named recipients and 151/154 in the moving, pressured distance band. Only 26 failures met that band. Mean early movement was 1.41 m on the 154 and 1.70 m on those 26 inferred runs. Failed kicks can point away from the intended player. Low coverage, timing error and different mixes of situations rule out treating these as a correction to the matched table. SkillCorner supplied no equivalent labels here. No footage was needed to settle the false simulated exchanges. Video cannot establish which other aim was available in a simulated player's picture.
+
+**Decision.** Correct the measurement and retain the brain. Next isolate first-time and revised choices in the unlinked thoughts, then compare the predicted and actual defender arrival on intercepted passes where the receiver appeared to win. Preserve alternative value and turnover cost. No direct evidence here about width, deep regains or line settings. Eight focused practice tests passed. Recording the 24 games took 87 s wall time, plus 36 s for saved pictures in eight of the same seeds. The latter reproduced the recorded stretches and event counts. No extra match work in production. Last runtime measurement 92.1% against 110%. Reserved data stayed closed.
 
 ### Who is onside? (practice pitch, 3.4, 8.1, 8.3)
 

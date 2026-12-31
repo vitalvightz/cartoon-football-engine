@@ -34,7 +34,7 @@ Use the [professional men's footage pilot](TESTING_STANDARD.md#observable-prepar
 
 Use [the options check](TESTING_STANDARD.md#keeping-options-open-under-uncertainty-practice-pitch-step-6-74) to separate early positioning from the passer’s aim. In the same setup a pass to a moving player's feet and the existing near ground-pass target can give very different outcomes.
 
-[Live passing into movement](TESTING_STANDARD.md#passing-into-movement-practice-pitch-step-6-74) compares 3,193 real exchanges, 24 short practice matches and 83 paired German restarts. Use `python -m practice.receiving_sample GERMAN_FOLDER LEARN_FOLDER` and `python -m practice.moving_receiver`. Next keep the live minds and bodies through release. Trace intended and actual ball paths against the receiver's change of route and the defender's arrival. Include unsuccessful attempts. Keep width, deep transitions and line height open.
+[Live passing into movement](TESTING_STANDARD.md#passing-into-movement-practice-pitch-step-6-74) compares 3,193 real exchanges, 24 short practice matches and 83 paired German restarts. Use `python -m practice.receiving_sample GERMAN_FOLDER LEARN_FOLDER` and `python -m practice.moving_receiver`. [Choice to contact](TESTING_STANDARD.md#from-choice-to-contact-practice-pitch-step-6-74) links actual kicks, including failed attempts. Use `python -m practice.pass_contact GERMAN_FOLDER LEARN_FOLDER RAW_FOLDER`. Trace the first-time decision separately when the last ordinary thought does not match the kick. Then check the defender’s arrival and the value of other options. Keep width, deep transitions and line height open.
 
 ## An older finding: the ball is lost too near home (worked on since in step 5, not the next task)
 
