@@ -34,6 +34,10 @@ Layer 2 is not thrown away. It becomes the test we run after every step, and we 
 
 6.1 to 6.3, 11.2, 11.3, 12.1 and 12.2 are not in a step: they are good enough to build on. 6.1 to 6.3 only for now: they are looked at again at steps 2 and 3, and whenever real measurements turn up.
 
+## Step 7 positional completion gate
+
+Each foundational position (4.1–4.8) must complete the binding [universal positional intelligence checklist](POSITIONAL_INTELLIGENCE_STANDARD.md) before moving to the next position. Research, architecture and evidence can establish that shared intelligence already handles an item; do not add code simply to tick it off. Specialist variants (4.9) follow the foundations. Select the order of foundational positions by value and dependencies, with approval, rather than treating the item numbers as a fixed queue.
+
 ## What needs what
 
 - **Legs → expecting.** "Can I get there?" is only right if it fits what his legs do.
