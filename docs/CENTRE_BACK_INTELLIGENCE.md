@@ -1,9 +1,9 @@
 # Centre-back intelligence — Step 7 (4.2)
 
-**Status:** 0/46 checklist items assessed; research setup only.  
+**Status:** 17/46 checklist items researched (sections 1–3); architectural audit and engineering not started.  
 **Scope:** foundational centre-back intelligence in the independent C++ practice pitch. Study the defensive unit as context, develop the individual footballer's understanding. No specialist centre-back roles (4.9), set pieces, new physics or central defensive controller.  
-**Current task:** Section 1 — Understanding the position (1.1–1.5), not yet started.  
-**Next action:** Research sections 1–3 in order and save the first evidence checkpoint before sections 4–6. Engineering remains locked until research, architectural audit and explicit handoff approval.
+**Current task:** Section 4 — Decision-making (4.1–4.5), research only.  
+**Next action:** Research sections 4–6 in order and save the second evidence checkpoint before section 7. Engineering remains locked until research, architectural audit and explicit handoff approval.
 
 Binding references: [AGENTS](../AGENTS.md), [positional standard](POSITIONAL_INTELLIGENCE_STANDARD.md), [development order](PLAYER_INTELLIGENCE_ORDER.md), [roadmap](MASTER_ROADMAP.md), [brain map](PLAYER_INTELLIGENCE_MAP.md), [research index](RESEARCH_INDEX.md), [testing standard](TESTING_STANDARD.md), [benchmarks](BENCHMARKS.md).
 
@@ -42,33 +42,33 @@ The brain map's partial statuses in 2.2, 2.6, 2.7, 3.1–3.4, 3.7 and 6.4 are no
 
 ## Ordered checklist
 
-The 46 items mirror the binding universal standard. Sections 1–6 research; section 7 architecture; section 8 implementation and validation. All items remain open.
+The 46 items mirror the binding universal standard. Sections 1–6 research; section 7 architecture; section 8 implementation and validation. Items 1.1–3.5 are marked researched; all architectural and validation dispositions remain open.
 
 ### 1. Understanding the position
 
-- [ ] **1.1** Purpose: why does this position exist?
-- [ ] **1.2** Objectives: what is the player trying to achieve?
-- [ ] **1.3** Responsibilities: what is he responsible for personally and collectively?
-- [ ] **1.4** Priorities: what matters most, and when?
-- [ ] **1.5** Trade-offs: what does he sacrifice by pursuing one objective over another?
+- [x] **1.1** Purpose: why does this position exist?
+- [x] **1.2** Objectives: what is the player trying to achieve?
+- [x] **1.3** Responsibilities: what is he responsible for personally and collectively?
+- [x] **1.4** Priorities: what matters most, and when?
+- [x] **1.5** Trade-offs: what does he sacrifice by pursuing one objective over another?
 
 ### 2. Understanding the game
 
-- [ ] **2.1** Responsibilities when his team has possession.
-- [ ] **2.2** Responsibilities when the opposition has possession.
-- [ ] **2.3** Responsibilities immediately after winning possession.
-- [ ] **2.4** Responsibilities immediately after losing possession.
-- [ ] **2.5** How pitch location influences his judgement.
-- [ ] **2.6** How pressure, space and time influence his judgement.
-- [ ] **2.7** How formations and manager instructions influence his priorities.
+- [x] **2.1** Responsibilities when his team has possession.
+- [x] **2.2** Responsibilities when the opposition has possession.
+- [x] **2.3** Responsibilities immediately after winning possession.
+- [x] **2.4** Responsibilities immediately after losing possession.
+- [x] **2.5** How pitch location influences his judgement.
+- [x] **2.6** How pressure, space and time influence his judgement.
+- [x] **2.7** How formations and manager instructions influence his priorities.
 
 ### 3. Perception and anticipation
 
-- [ ] **3.1** What information does he actively look for?
-- [ ] **3.2** Which teammates and opponents matter most?
-- [ ] **3.3** What movements and threats does he anticipate?
-- [ ] **3.4** What information is uncertain or unavailable?
-- [ ] **3.5** What makes him reconsider his expectations?
+- [x] **3.1** What information does he actively look for?
+- [x] **3.2** Which teammates and opponents matter most?
+- [x] **3.3** What movements and threats does he anticipate?
+- [x] **3.4** What information is uncertain or unavailable?
+- [x] **3.5** What makes him reconsider his expectations?
 
 ### 4. Decision-making
 
@@ -116,40 +116,63 @@ The 46 items mirror the binding universal standard. Sections 1–6 research; sec
 
 ## Research record
 
-### Section 1 — Understanding the position (next)
+### Section 1 — Understanding the position (1.1–1.5; researched)
 
-Questions to establish, not accepted findings:
-- 1.1 Purpose: what does a central defender contribute that neighbouring positions do not?
-- 1.2 Objectives: what is he trying to protect, prevent or enable, with and without the ball?
-- 1.3 Responsibilities: identify his individual responsibilities and how they relate to his goalkeeper, fellow centre-back(s), full-backs, defensive midfielders and opposing attackers/runners.
-- 1.4 Priorities: what changes his judgement of danger, possession support and protection of space? Avoid fixed ranking without evidence.
-- 1.5 Trade-offs: when might stepping out, staying, following a runner, covering a teammate or being available in possession sacrifice a different objective? Establish the reason, not an automatic movement.
+**Individual purpose, objectives and responsibilities — 1.1–1.3.** The centre-back protects the central route to goal, reduces promising attacking space, competes for dangerous balls, supports defensive teammates and helps possession advance from the back. The player does not necessarily need to win the ball: delay, denial, and making a pass or shot difficult can be valuable. He must account for the goalkeeper, partner centre-back(s), full-backs, midfield screening, ball carrier and off-ball runners. **Evidence:** [FIFA: Lehmann, defending with a back four](https://www.fifatrainingcentre.com/en/practice/elite-sessions/out-of-possession/defending-with-a-back-four.php) explicitly describes compactness, central protection, marking, line/midfield relationships and body orientation; [FIFA: Skinner, building from the back](https://www.fifatrainingcentre.com/en/practice/elite-sessions/in-possession/building_from_the_back_skinner.php) describes the centre-back carrying and selecting alternatives as passing lanes close. **Type:** governing-body coaching guidance; specific examples, not a universal best-action proof.
 
-Start with relevant existing sources indexed for group defending, positional play and runner coverage, then verify direct published footballer/coach accounts, FIFA/UEFA guidance and original research appropriate to centre-backs. Record differences in context (formation, pressure, ball location, opponent and available cover) without assuming one tactical system defines the position. Source claims must be verified before being marked researched.
+**Priorities — 1.4.** Relative urgency depends on proximity to goal, whether the ball carrier has time and options, credible receiver/runner threats, teammate coverage and recoverability. A defender may prioritise blocking a dangerous route over a tackle. [FIFA U-20 World Cup 2023 centre-backs](https://www.fifatrainingcentre.com/en/game/tournaments/2023-u20-fwc/centre-backs-defending-on-front-foot.php) includes real tournament clips of early engagement, the need to see threats and teammates narrowing to cover a vacated space. **Type:** professional technical observation and selected match examples, not frequencies or a measured rule.
 
-### Section 2 — Understanding the game
+**Trade-offs — 1.5.** Stepping out may prevent an attack while creating a gap behind; tracking one runner may free another; staying deep may protect goal while surrendering pressure; carrying forward may increase progression while weakening transition cover; clearance may lower immediate danger while giving away the ball. [FIFA rest defence](https://www.fifatrainingcentre.com/en/game/tournaments/olympic-football-tournament/moft/rest-defence.php) establishes why a side protects against losing possession while attacking. **Type:** coaching/tactical analysis plus explicit inference from competing outcomes. No weights, fixed actions, one-man marking system or movement targets inferred.
 
-Pending section 1.
+**Engineering question, not a gap:** Does existing threat/cover/possession valuation already represent these competing interests for an individual centre-back? Audit later; preserve the prior rejected defensive-cover and personal-price trials.
 
-### Section 3 — Perception and anticipation
+### Section 2 — Understanding the game (2.1–2.7; researched)
 
-Pending section 2.
+| Item | Judgement required | Source, evidence type and limits |
+|---|---|---|
+| **2.1 Own possession** | Provide a passing option, weigh progressive carry/pass/recycle against exposure on loss; recognise available cover behind an advancing teammate. | [FIFA Skinner](https://www.fifatrainingcentre.com/en/practice/elite-sessions/in-possession/building_from_the_back_skinner.php) and [FIFA rest defence](https://www.fifatrainingcentre.com/en/game/tournaments/olympic-football-tournament/moft/rest-defence.php). Coaching plus selected tournament footage, not quantified optimum. |
+| **2.2 Opposition possession** | Judge current carrier, probable receiver, penetrating runner, goal danger, the value of pressure/cover, and whether another defender handles the primary threat. | [FIFA Lehmann](https://www.fifatrainingcentre.com/en/practice/elite-sessions/out-of-possession/defending-with-a-back-four.php), [FIFA centre-back clips](https://www.fifatrainingcentre.com/en/game/tournaments/2023-u20-fwc/centre-backs-defending-on-front-foot.php). Coaching and observational examples; no automatic press/retreat rule. |
+| **2.3 Immediately winning possession** | Recognise a potential counterattack, but distinguish secure possession and genuine progression from a risky ball under renewed pressure. | [FIFA Skinner](https://www.fifatrainingcentre.com/en/practice/elite-sessions/in-possession/building_from_the_back_skinner.php), [FIFA rest defence](https://www.fifatrainingcentre.com/en/game/tournaments/olympic-football-tournament/moft/rest-defence.php). Tactical guidance; counterattacking opportunity depends on opponents and actual control. |
+| **2.4 Immediately losing possession** | Revalue immediate intervention against recovering cover and preventing penetration; consider rest-defence teammates and exposed runners. | [FIFA rest defence](https://www.fifatrainingcentre.com/en/game/tournaments/olympic-football-tournament/moft/rest-defence.php), [FIFA Johnson](https://www.fifatrainingcentre.com/en/practice/elite-sessions/out-of-possession/johnson-defending-principles.php). Coaching; cannot prescribe every player's reaction. |
+| **2.5 Pitch location** | Context changes cost of error: near-goal chances, central access, width, space behind and progression potential matter more than arbitrary zones. | [FIFA Lehmann](https://www.fifatrainingcentre.com/en/practice/elite-sessions/out-of-possession/defending-with-a-back-four.php), [FIFA U-20 examples](https://www.fifatrainingcentre.com/en/game/tournaments/2023-u20-fwc/centre-backs-defending-on-front-foot.php). Inference from tactical contexts, not measured coordinate thresholds. |
+| **2.6 Pressure, space, time** | An unpressured passer can exploit a runner; pressing and available cover alter whether defending high is safe. Consider ball flight and future reach, not simply static distance. | [FIFA back-four coaching](https://www.fifatrainingcentre.com/en/practice/elite-sessions/out-of-possession/defending-with-a-back-four.php), [FIFA U-20 clips](https://www.fifatrainingcentre.com/en/game/tournaments/2023-u20-fwc/centre-backs-defending-on-front-foot.php). Tactical examples; temporal danger must be established by engine controls, not assigned constants. |
+| **2.7 Formation and manager instruction** | Changes of line height, press and two/three-centre-back structure affect neighbours, acceptable risk and available cover; instructions inform priorities but do not eliminate immediate context. | [FIFA rest-defence structure](https://www.fifatrainingcentre.com/en/game/tournaments/olympic-football-tournament/moft/rest-defence.php), [FIFA Lehmann](https://www.fifatrainingcentre.com/en/practice/elite-sessions/out-of-possession/defending-with-a-back-four.php). System-specific coaching, not a universal formation rule. |
+
+**Supporting measured context:** [FIFA Qatar 2022 physical analysis](https://www.fifatrainingcentre.com/en/fwc2022/physical-analysis/how-do-various-positions-cover-distances.php) reports that centre-backs and defensive midfielders recorded approximately 70–85% of their high-intensity/sprint distances **without possession**. This describes match movement demand, not a brain target, and cannot distinguish a good decision from a bad one.
+
+**Existing engine leads only:** See [team shape](history/testing/TEAM_SHAPE.md), [transition/recovery](history/testing/TRANSITIONS_AND_RECOVERY.md) and [runner handovers](history/testing/RUNNER_COVER_AND_COMBINATIONS.md). Prior runner/line gaps may reflect perception, judgement, roles, attackers or execution; no centre-back-specific defect shown.
+
+### Section 3 — Perception and anticipation (3.1–3.5; researched)
+
+**3.1 Actively sought information.** Ball and carrier, nearby and blind-side attackers, paths to goal, probable pass targets and runs, supporting defenders, goalkeeper's space, orientation and available cover. Scanning has an opportunity cost when a duel or interception is imminent. [FIFA U-20 centre-backs](https://www.fifatrainingcentre.com/en/game/tournaments/2023-u20-fwc/centre-backs-defending-on-front-foot.php) discusses avoiding blind-side danger; [FIFA Lehmann](https://www.fifatrainingcentre.com/en/practice/elite-sessions/out-of-possession/defending-with-a-back-four.php) emphasises orientation to see attackers. **Type:** elite coaching/match examples; not a mandated search sequence.
+
+**3.2 Which players matter.** Weight opponents by credible future danger and teammates by ability to cover or receive, not by nearest distance alone. The goalkeeper/partner/full-back/defensive midfielder can change what this centre-back personally needs to handle. [FIFA U-20](https://www.fifatrainingcentre.com/en/game/tournaments/2023-u20-fwc/centre-backs-defending-on-front-foot.php) presents a Senegal defender advancing while colleagues narrow into the space he vacated and England players handling switching forwards. **Type:** selected match observation; positions and responsibilities are context-dependent.
+
+**3.3 Forecasting.** Consider credible through balls, receivers, striker drops and turns, blind-side runs, dribbles, teammate engagements and second-order spaces. Predict with uncertainty rather than assume a pass happens. [FIFA U-20](https://www.fifatrainingcentre.com/en/game/tournaments/2023-u20-fwc/centre-backs-defending-on-front-foot.php) provides engagement examples; [FIFA back-four session](https://www.fifatrainingcentre.com/en/practice/elite-sessions/out-of-possession/defending-with-a-back-four.php) describes how teams seek or deny spaces. **Type:** coaching/qualitative; no quantitative pass prediction target.
+
+**3.4 Unavailable/uncertain information.** Distinguish currently observed players and ball movement, stale remembered locations, predicted paths, and unknown hidden intent. Opponent intention is not directly observable. The existing [research index](RESEARCH_INDEX.md#find-the-existing-research-and-executable-checks) identifies player memory, perception and anticipation as shared foundations. [Pokolm et al. 2022](https://pubmed.ncbi.nlm.nih.gov/35468590/) analysed 17 selected UEFA youth matches and 239 players; scanning related to passing success, body orientation and pressure. **Type:** peer-reviewed video observational study, predominantly an in-possession association, not centre-back out-of-possession causal evidence.
+
+**3.5 Revision cues.** Re-evaluate on an observed change of carrier pressure, ball trajectory, receiver availability, runner direction, teammate cover/engagement or opponent position. Do not force constant reactivity when a decision remains justified. [FIFA U-20](https://www.fifatrainingcentre.com/en/game/tournaments/2023-u20-fwc/centre-backs-defending-on-front-foot.php) includes strikers exchanging positions and defenders adjusting. **Type:** qualitative selected footage; exact reconsideration cost/delay remains an engineering audit question.
+
+**Defender scanning measurement and limits:** [2026 visual exploratory activity study](https://www.tandfonline.com/doi/full/10.1080/24748668.2026.2680761) reports 16 English academy defenders (one match each), scanning rates: pre-set-piece **0.32/s** (95% CI 0.29–0.35), prolonged defending **0.24/s** (0.20–0.28), preceding positive defensive action **0.17/s** (0.14–0.21). **Type:** observed phase associations, youth-defender sample, not professional centre-backs specifically; *not* evidence that low scanning causes successful tackles or that the engine should replicate rates. Set pieces remain outside this foundation.
+
+**Architecture questions deferred to section 7:** Trace what a defender genuinely perceives and remembers, which opponents are valued, future-holder and runner prediction, credibility of teammate cover, time-to-ball, reaction/reconsideration, and uncertainty. The existing perception/forecast/coverage/possession stack may already support all five requirements; do not create centre-back-only vision, new danger scores or perfect sight. No runtime test was performed.
 
 ### Section 4 — Decision-making
 
-Pending first research checkpoint.
+Next research section after the committed 1–3 checkpoint.
 
 ### Section 5 — Relationships and coordination
 
-Pending section 4.
+Pending section 4; research only.
 
 ### Section 6 — Research and evidence
 
-Pending section 5; cross-check supplied evidence, limitations and elite/ordinary distinctions.
+Pending section 5; cross-check evidence quality, limitations and elite/ordinary distinctions.
 
 ## Section 7 — Architectural audit
 
-Pending sections 1–6. No independently demonstrated centre-back-specific intelligence gap claimed at setup. Link the actual implementation, callers, previous experiments and existing tests when assessed.
+Pending sections 4–6. No independently demonstrated centre-back-specific intelligence gap claimed at setup. Link the actual implementation, callers, previous experiments and existing tests when assessed.
 
 ## Section 8 — Implementation and validation
 
@@ -158,3 +181,5 @@ Locked until research and architectural audit are completed and the bounded engi
 ## Checkpoint log
 
 - 31 December 2026 — Verified merged goalkeeper base, read positional standard and relevant prior evidence, created ordered research record. 0/46 assessed. Next: section 1. Documentation only; reserved datasets untouched.
+
+- 31 December 2026 — Sections 1–3 recorded against verified FIFA material and published scanning studies. 17/46 researched, not runtime-complete. Source types/limits and audit questions preserved; next section 4. No runtime, protected data or handoff.
