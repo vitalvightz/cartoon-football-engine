@@ -34,6 +34,8 @@ Use the [professional men's footage pilot](TESTING_STANDARD.md#observable-prepar
 
 Use [the options check](TESTING_STANDARD.md#keeping-options-open-under-uncertainty-practice-pitch-step-6-74) to separate early positioning from the passer’s aim. In the same setup a pass to a moving player's feet and the existing near ground-pass target can give very different outcomes.
 
+[Live passing into movement](TESTING_STANDARD.md#passing-into-movement-practice-pitch-step-6-74) compares 3,193 real exchanges, 24 short practice matches and 83 paired German restarts. Use `python -m practice.receiving_sample GERMAN_FOLDER LEARN_FOLDER` and `python -m practice.moving_receiver`. Next keep the live minds and bodies through release. Trace intended and actual ball paths against the receiver's change of route and the defender's arrival. Include unsuccessful attempts. Keep width, deep transitions and line height open.
+
 ## An older finding: the ball is lost too near home (worked on since in step 5, not the next task)
 
 Defenders getting back is **solved** (tenth version): on the same real attacks ours have 5.1 men goal side, real sides 5.2. In whole matches it is still 4.6 against 5.5, because 63% of those moments come from balls lost 20 to 45 m from their own goal (real 41%).
