@@ -105,12 +105,13 @@ def spells(folder,least=4,most=14):
                 has=np.array([list(o).index(x) if x in o else -1 for x in own[a:z]]); hit=np.r_[0,np.linalg.norm(np.diff(vb[a:z],axis=0),axis=1)]>3; hit|=np.r_[False,np.diff(has)!=0]
                 out.append((Q[a:z,0][:,o],Q[a:z,1][:,k[1]],b[a:z],has,hit))
     return out
-def offer(q,cut,k,seed=1,seconds=8,**on):
+def offer(q,cut,k,seed=1,seconds=8,inspect=None,**on):
     """One of ours in the shoes of number k, whose side has the ball, among 21 real men and the real ball from `cut` on: where he was, five times a second."""
     us,them,b,has,hit=(x[cut:cut+seconds*HZ+1] for x in q); n=len(b); v=[np.nan_to_num((q[s][min(cut+1,len(q[2])-1)]-q[s][max(cut-1,0)])*HZ/(1+(0<cut<len(q[2])-1))) for s in (0,1)]
     t=np.c_[them.reshape(n,22),b,np.where(has<0,-1,has+11),hit].astype(np.float32).copy(order='C'); v=np.concatenate(v).astype(np.float64).copy(order='C'); m=us.reshape(n,22).astype(np.float32).copy(order='C'); a=dict(level=75,formation='4-3-3',**on.pop('ratings',{})); w=on.pop('weights',{})
-    r=lab.Run(lab.side(**a),lab.side(**a),seed,lab.start([tuple(map(float,p)) for p in np.r_[us[0],them[0]].clip([0,0],[105,68])],tuple(map(float,b[0,:2]))),w,(),False,**on); r._lib(); lib().pitch_track(r.w,t.ctypes.data,n,v.ctypes.data,m.ctypes.data,k)
-    f=np.frombuffer(r.go((n-1)/HZ+.05).told()[0],dtype=lab.Frame)[::2]; return np.stack([f['x'][:n,k],f['y'][:n,k]],-1)
+    r=lab.Run(lab.side(**a),lab.side(**a),seed,lab.start([tuple(map(float,p)) for p in np.r_[us[0],them[0]].clip([0,0],[105,68])],tuple(map(float,b[0,:2]))),w,(),inspect is not None,**on); r._lib(); lib().pitch_track(r.w,t.ctypes.data,n,v.ctypes.data,m.ctypes.data,k)
+    f=np.frombuffer(r.go((n-1)/HZ+.05).told()[0],dtype=lab.Frame)[::2]; pos=np.stack([f['x'][:n,k],f['y'][:n,k]],-1)
+    return pos if inspect is None else (pos,inspect(r))
 
 def _offering(i,cut,k,rank,q,on={}):
     o=offer(q,cut,k,7+i,**on); us,them,b,has,_=(x[cut:cut+len(o)] for x in q); out=[]; last=np.where(has==k)[0]; end=min(len(o),last[0]-3 if len(last) else len(o)); at=np.array([j for j in range(5,end,5) if has[j]>=0],int)      # not once the ball is on its way to him: it goes to where the real one was

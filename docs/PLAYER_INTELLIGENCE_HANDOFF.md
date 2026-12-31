@@ -78,3 +78,5 @@ For exact paired comparisons use the commits and seeds in the evidence. The cumu
 
 
 **Proposal 1 checkpoint (31 Dec):** [Future-holder experiment](TESTING_STANDARD.md#future-ball-holder-anticipation-proposal-1-practice-pitch-step-6-7483) reverted after both the original and the approved selection correction failed to activate the extra scene. The correction distinguishes open from blocked relay candidates, but the original confidence gate still excludes them. Preserve the existing brain; await user review. The evidence and unapplied patch are reusable; proposals 2 and 3 remain paused.
+
+**Continuous influence checkpoint (31 Dec):** [Approved controlled experiment](TESTING_STANDARD.md#continuous-influence-31-december-one-approved-experiment) removes only the extra cutoff. Same confidence, 64 active scenes and larger credible judgement effects; no changed controlled paths. Experimental #140 only, awaiting approval and full cost gate before merge. Do not start proposals 2/3.
