@@ -96,3 +96,6 @@ python "$D/reference_probe.py"
 python "$D/reference_probe_table.py"
 ```
 Original 64 files reused if present; expand runner only adds missing seeds. Tables and compact exact observations stored alongside evidence. Full 320 frame/position files regenerated, not committed as large duplicates.
+
+
+User accepted rejection of the proposed positioning correction; underlying issue remains open. [Final research-led purpose audit](PURPOSE_RESULTS.md) follows with professional coaching, original scientific research and reused actual match motion/shot evidence, no runtime change.

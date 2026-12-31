@@ -301,3 +301,8 @@ User-approved change to the [positional validation method](POSITIONAL_INTELLIGEN
 ### Bounded reference investigation (320-match standard)
 
 [Results and disposition](experiments/goalkeeper-match/REFERENCE_RESULTS.md). Expanded same frozen ordinary configuration to 320 games; medium-depth gap persists, particularly with established cover. Exact forecast-anchor reuse responds to uncovered holder but shifts only .29m in discrepant clips; existing threat judgement already represents it. Line-only or duplicated next-holder mixture unjustified. No runtime change; recommend retain current reference with unresolved contextual match limitations. Acceptance conditions for reopening recorded; distribution remains separate. Await independent review before next step.
+
+
+### Final positioning-purpose research (31 December 2026)
+
+User accepted rejection of contextual-reference correction but kept the problem open. [Research, 320-match read-only motion/shot audit and reopening criteria](experiments/goalkeeper-match/PURPOSE_RESULTS.md). Professional coaches describe a changing purpose conditional on what defenders can cover, what residual threat remains and when the keeper can be ready to act; current ball-relative prior cannot distinguish those duties, although immediate shot/arrival/next-holder intelligence already does part of the work. Some strong-cover replays show extra following/advance; actual meaningful shot outcomes in that context are too sparse and save readiness/depth-height protection not physically represented. Keep existing reference and A–D; no new score or runtime correction. Await independent review before distribution. Physical and tactical dependencies remain paused.
