@@ -4,12 +4,12 @@ Use [testing rules](TESTING_STANDARD.md) for acceptance policy, [attribute calib
 
 ## Latest verified measurements
 
-Snapshot based on the recorded evidence through 31 December 2026; no benchmarks were rerun for this documentation change.
+Snapshot based on recorded evidence through 31 December 2026.
 
 | Area | Latest recorded checkpoint | Status / limits |
 |---|---|---|
-| Practice brain cumulative computing | #143: tenth reference 160.9 s thinking/90 min (100%); refreshed base 154.2 s (95.8%); candidate 157.9 s (98.1%) | Passes 110%; 96 interleaved 25 s starts per version. [Full gate](history/testing/DECISION_UNCERTAINTY.md#decision-variability-and-reset-aware-leg-judgement-31-december) |
-| Practice regression | #143: 65/65 tests plus browser smoke | [Final sandbox CI](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52903682212) |
+| Practice brain cumulative computing | #146 refresh: tenth 165.8 s thinking/90 min (100%), merged #150 base 158.6 s (95.6%), covariance 161.1 s (97.1%) | Passes 110%; 96 interleaved 25 s starts/version. [Refresh gate](experiments/forecast-behaviour/REFRESH.md) |
+| Practice regression | #146 refresh: 65/65 plus browser smoke | [Sandbox CI](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52977281964) |
 | Practice RNG split (#147 merged) | 99.5% of tenth reference; refreshed Mainn 100.3%; 65/65 local practice tests | 110% gate passes; #146 on same split 99.0%, 65/65, held because median judgement unresolved. [Independent evidence](experiments/world-rng-isolation/README.md). |
 | Reaffirmed intention (candidate) | 65/65 both variants, CPU 96.5% (refreshed Mainn 97.2%), #146+reaffirm 99.7% | [Full gate and paired evidence](experiments/persistence-reaffirmation/README.md); median scale/forecast and clearance remain open. |
 | Detailed engine | #147: 697 tests, eight existing failures, eight existing errors, seven expected failures; all 13 non-unit jobs passed | Exact base comparison found no new or changed findings. [Engine CI](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52942706887); [known failures](KNOWN_TEST_FAILURES.md) |
@@ -18,7 +18,7 @@ Snapshot based on the recorded evidence through 31 December 2026; no benchmarks 
 | Match statistics and ratings | [Statistics audit](MATCH_STATISTICS_AUDIT.md), [PlayerRank validation](PLAYER_RATING_VALIDATION.md) | Recording evidence is separate from realism; R1–R6 below are the dated external validation, not live rating replacement. |
 | Unreal visual contract | [Movement data contract](SANDBOX_GUIDE.md#unreal-visual-layer--movement-data-contract-29-december-2026) | Six independent coordinate tests passed; rig and rendering checks await Unreal. |
 
-The [roadmap](MASTER_ROADMAP.md#current-development-state) owns current development status. Forecast uncertainty investigation and clearance are not validated runtime changes; see their approval gates.
+The [roadmap](MASTER_ROADMAP.md#current-development-state) owns current development status. Forecast covariance accuracy independently validated; clearance is still experimental. See their approval gates.
 
 ### Player match ratings on real football
 
