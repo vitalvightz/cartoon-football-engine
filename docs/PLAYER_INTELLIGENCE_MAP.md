@@ -100,7 +100,7 @@ Who works with whom?
 What is this one player's job, in each moment? Apply the binding [positional intelligence checklist](POSITIONAL_INTELLIGENCE_STANDARD.md) to each foundational position (4.1–4.8) before advancing. Specialist styles (4.9) are separate.
 - [x] 4.1 Goalkeeper — foundational scope accepted (46/46); A/B retained, D loss-goal exposure and C next-shooter judgement approved (65/65, 106.8% CPU). Qualitative real-football agreement; match-performance improvement unproven. Physical, collective and specialist dependencies deferred. [Completion and resumption conditions](GOALKEEPER_INTELLIGENCE.md#84--real-football-comparison-and-foundational-acceptance-31-december-2026).
 - [x] 4.2 Centre-back — foundational scope accepted (46/46); A retained, B bounded own-keeper recovery approved (65/65, CPU 103.4% of fixed reference `4859ec6` vs same-session Mainn 106.3% of the same reference), C skipped. Qualitative real-football agreement; match-performance improvement unproven. Physical, collective and specialist dependencies deferred. [Completion and resumption conditions](CENTRE_BACK_INTELLIGENCE.md#84--real-football-comparison-and-foundational-acceptance). Await next positional research handoff.
-- [ ] 4.3 Full-back and wing-back
+- [~] 4.3 Full-back and wing-back — ordinary full-back evidence assessed (38/46); historical inward drift persists in selected contexts, generic positional reference dominates weak gain but incorrect role judgement not isolated. C wide defensive judgement adequate in bounded controls, B conditional not triggered. [Evidence](experiments/full-back/RESULTS.md); awaiting independent review. Wing-back/specialist roles untouched.
 - [ ] 4.4 Defensive midfielder
 - [ ] 4.5 Central midfielder
 - [ ] 4.6 Attacking midfielder

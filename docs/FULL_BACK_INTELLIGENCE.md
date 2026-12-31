@@ -1,6 +1,6 @@
 # Full-back intelligence — Step 7 foundational position (4.3)
 
-Research checkpoint, 31 December 2026. Sections 1–6 drafted (32/46); Section 7 architecture audit completed except causal gap confirmation (37/46 assessed); bounded diagnostic handoff only, no runtime approval. Programme the brain, not the behaviour. Ordinary full-back only; specialist inverted full-backs and wing-backs excluded. Follow [positional standard](POSITIONAL_INTELLIGENCE_STANDARD.md). Previous centre-back #154 accepted; fixed CPU gate 110% against 4859ec6.
+Research and controlled evidence checkpoint, 31 December 2026. **38/46 assessed**; Sections 1–7 assessed, A and C investigated, B conditional not triggered. No runtime change recommended; independent review pending. Programme the brain, not the behaviour. Ordinary full-back only; specialist inverted full-backs and wing-backs excluded. Follow [positional standard](POSITIONAL_INTELLIGENCE_STANDARD.md). Previous centre-back #154 accepted; fixed CPU gate 110% against 4859ec6.
 
 ## 1. Understanding the position
 - [x] 1.1 Purpose: protect wide routes and support progression and width.
@@ -56,7 +56,7 @@ Attention, memory, covariance, movement forecasting, event-driven revision, widt
 - [x] 7.1 Maps and roadmap: brain map 4.3 and outstanding collective layers, body roadmap, Phase 1A and authority boundaries reviewed.
 - [x] 7.2 Implementation, PRs, experiments and tests: actual shared source and relevant regressions reviewed against merged Mainn; see audit below.
 - [x] 7.3 Reuse: belongs, Places, Way, imagine, Moment::worth, future-holder prediction, existing covariance and keeper recovery.
-- [ ] 7.4 Genuine recurring gaps
+- [x] 7.4 Genuine recurring gaps — [controlled evidence](experiments/full-back/RESULTS.md): recurring inward drift traced to existing price versus weak gain; isolated incorrect belief not established; retain C, conditional B not triggered. Await adjudication.
 - [x] 7.5 Physical dependencies: Aerial contact/cross reception after reliable aerial execution; shielding/duels after balance/contact; repeated recovery after validated fatigue and movement; specialist roles after foundations.
 - [x] 7.6 No duplication/scripts: No dedicated overlap system, fixed width, arbitrary bonuses, duplicated cover or central controller.
 
@@ -70,7 +70,7 @@ Attention, memory, covariance, movement forecasting, event-driven revision, widt
 - [ ] 8.7 Fixed CPU gate
 - [ ] 8.8 Limitations, maps and roadmap
 
-Next: confirm or rule out specific recurring intelligence gaps (7.4) through the bounded diagnostic handoff below. No runtime approval.
+Next: independent review of the controlled findings below. All eight Section 8 items remain open; no approved runtime change, no PR or merge.
 
 ## Sections 4–6 evidence record
 - [FIFA wide areas](https://www.fifatrainingcentre.com/en/game/game-insights/using-wide-areas.php); [UEFA Bodo/Glimt vs Tottenham](https://www.uefa.com/uefachampionsleague/news/029e-1edad93db147-4fb49a772fee-1000--in-the-zone-how-bodo-glimt-gave-tottenham-a-scare/); [FIFA full-back positioning](https://www.fifatrainingcentre.com/en/game/tournaments/fcwc/2025/team-analyses/emerging-positioning-of-the-inverted-full-back.php). Specialist examples inform ordinary responsibilities only.
@@ -85,9 +85,20 @@ Reviewed Mainn think.cpp, worth.cpp, brain map, TEAM_SHAPE, RUNNER_COVER_AND_COM
 - C: verify wide defensive judgement with isolated winger versus overlap, cover available/unavailable, central versus far-side danger. Existing shared mechanisms may suffice. #141 cover timing variants rejected; do not repeat.
 - 7.4 remains open: recurring width difference is established historically, but specific missing intelligence not isolated. Inspect perception, option availability, raw gain, price, effort, uncertainty and selected action separately. No runtime changes authorised. Fixed cumulative 110% CPU gate against 4859ec6; protected datasets locked.
 
-### Architecture and diagnostic handoff
+### Architecture and diagnostic handoff (historical pre-investigation specification)
 - Verified actual `practice/mind/think.cpp` (blob 5c630bd), `worth.cpp` (a8f0536), sight, look/world callers, lab/replay diagnostics and targeted regression definitions. `GoesByTheBallWithoutIt` and `OffersHimself` protect ball-relative reference against unrelated teammate displacement; `CoversForAMate`, `LeavesHisPlaceWhenItCanBeSpared`, `DefendsInTwos`, `LooksAfterTheirMen` and `SeesThePointOfDefending` protect shared cover and delay; `ArrivesWithTheBall`, `SeesLikeAMan`, `DecisionVariability` protect anticipation, imperfect perception and choice stability. These do not individually prove full-back judgement. #154 preserves prior centre-back/keeper work; 103.4% last verified cumulative CPU, not freshly measured here.
 - **A — situational responsibility (priority):** matched far-side build-up with viable versus blocked switch, winger wide versus inside, credible replacement cover versus exposed rest defence. Inspect current and predicted locations, reference, personal versus collective price, team gain, effort and raw/felt order. Test whether the existing player understands when wider support has genuine value and when staying narrow protects the team. Historical width discrepancy is evidence to investigate, not a target. In `Places`, the team slots are reconstructed from the observer's `mine` and formation offsets; stale-teammate priors also use the observer's place. Do not inadvertently shift the whole perceived formation when examining individual duty, or duplicate existing collective relief.
 - **B — developing attack (conditional):** only if A or new controlled evidence exposes insufficient anticipation, test an overlap/underlap or decoy opportunity with credible versus closing lane and teammate availability. Check reachable options, existing future-holder influence and effect on others, including changed judgement without changed chosen movement. #139 already established a static decoy benefit; #140 already gives uncertain successor value. No repeat of those experiments or horizon extension by default.
 - **C — wide defending:** small matched isolated winger/overlapping runner, with and without credible teammate cover, central danger versus far-side threat. Inspect pressure, danger, responsibility, available movement and revision when a run is perceived. Keep #141 rejected timing variants archived and preserve #154; do not build a handover controller. If shared intelligence suffices, retain it.
 - Use normal imperfect sight, fixed matched starts and targeted investigations. Prestate expected judgement relationships, include negative and mirrored controls, inspect actual thoughts and later revision where relevant; use controlled perfect sight only to isolate a demonstrated perception question. Distinguish missing option, wrong belief, valuation and execution limits. Stop as soon as evidence discriminates. Document findings and checklist/roadmap on working branch, verify remote checkpoint, return for independent review before any runtime change. Keep protected data locked. No specialists, fixed wide positions, arbitrary tuning, duplicate prediction or physics changes.
+
+
+## Bounded engineering evidence — 31 December 2026
+
+Synced against Mainn `cf8035c`; 36 practice source/test blobs exact. [Full report and reproducible evidence](experiments/full-back/RESULTS.md): 176 natural starts, 16 tracked C revisions, six targeted German learning clips; 198/198 exact diagnostic parity, 403 valid observations, 13/13 targeted regressions. No runtime edits or new CPU measurement; accepted #154 gate 103.4% against fixed 110% of `4859ec6` remains.
+
+- **A — assessed, unresolved attribution:** four of six selected historical clips reproduced inward drift. Existing reference/personal and collective cost beats very small tactical gain, not a movement execution fault. Direct outlet was weak or blocked in those four; controlled open/blocked lane, winger width and credible replacement cover change actual option values. In short-route controls with an already-wide full-back, all eight stay wide when winger inside, three of eight move inward when winger already wide. No isolated incorrect situational duty demonstrated. Preserve width discrepancy for later role/route evidence; do not remove/reweight price or revive Proposal 3.
+- **B — conditional not triggered:** no recurring missing anticipation isolated; #139 marker/team space value and #140 uncertain future-holder remain. Longer combination timing remains partial, not a new validated capability.
+- **C — retain:** overlap risk increases 2.5–3.3× when available, falls with cover, central threat changes pressure/coverage trade-off. Actual tracked revision responds to an advancing runner; with a partner already delaying the carrier, five of eight first choices change when another teammate covers the overlap. Existing shared judgement adequate within tested ground scope; no fixed handovers or restarted #141.
+
+Recommendation: no runtime correction at this checkpoint. Retain existing mechanisms, record genuine unresolved width/role discrepancy and physical/tactical dependencies. Do not complete Section 8 or advance until independent review. Protected datasets locked, body and specialist roles paused.
