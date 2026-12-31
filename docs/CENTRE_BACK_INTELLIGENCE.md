@@ -2,8 +2,8 @@
 
 **Status:** 37/46 checklist items assessed; sections 1–6 researched, Section 7 source audit complete except 7.4 controlled gap confirmation.  
 **Scope:** foundational centre-back intelligence in the independent C++ practice pitch. Study the defensive unit as context, develop the individual footballer's understanding. No specialist centre-back roles (4.9), set pieces, new physics or central defensive controller.  
-**Current task:** Section 7.4 — await approval of bounded controlled investigations; no runtime changes.  
-**Next action:** Approve or revise proposed A/B and conditional C handoff; evidence only before separate implementation approval.
+**Current task:** Section 7.4 — bounded investigations A/B and conditional C authorised; no runtime changes.  
+**Next action:** Conduct approved controls and return evidence for independent review before implementation.
 
 Binding references: [AGENTS](../AGENTS.md), [positional standard](POSITIONAL_INTELLIGENCE_STANDARD.md), [development order](PLAYER_INTELLIGENCE_ORDER.md), [roadmap](MASTER_ROADMAP.md), [brain map](PLAYER_INTELLIGENCE_MAP.md), [research index](RESEARCH_INDEX.md), [testing standard](TESTING_STANDARD.md), [benchmarks](BENCHMARKS.md).
 

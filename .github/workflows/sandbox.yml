@@ -33,6 +33,25 @@ jobs:
             p.on('pageerror', e => wrong.push(e.message)); await p.goto('file://' + process.cwd() + '/site/index.html');
             await p.waitForFunction(() => document.body.dataset.ran, null, {timeout: 90000});
             const ran = await p.evaluate(() => document.body.dataset.ran); console.log('frames and thoughts:', ran);
+            // Read an actual recorded thought, not a mock. All five sections and all options fit a phone.
+            await p.evaluate(() => { toggle(false); t = 8; pick = 14; shown = null; });
+            await p.waitForFunction(() => !document.getElementById('mind').hidden && look?.notes.n > 0);
+            const before = await p.evaluate(() => JSON.stringify(R.F));
+            for (const width of [320, 390, 1280]) {
+              await p.setViewportSize({width, height: 900});
+              for (const id of ['vision','future','risk','memory','decision']) {
+                await p.click('[data-panel="' + id + '"]');
+                if (!await p.locator('#' + id).isVisible()) throw Error('brain tab did not open: ' + id);
+                if (!await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)) throw Error('horizontal overflow at ' + width + ': ' + id);
+              }
+            }
+            const more = p.locator('#decision details summary');
+            if (await more.count()) await more.click();
+            if (await p.locator('#decision .option:visible').count() !== await p.evaluate(() => look.notes.n)) throw Error('missing decision options');
+            await p.locator('#decision [data-option]').first().click();
+            if (!await p.evaluate(() => preview && preview.key === look)) throw Error('option target not shown');
+            await p.locator('#decision [data-option]').first().click();
+            if (before !== await p.evaluate(() => JSON.stringify(R.F))) throw Error('inspector changed the match');
             // And do the controls reach the C++? Stopped at 8 s, a man is taken off: the same up to then, without him after.
             const was = await p.evaluate(() => { toggle(false); t = 8; pick = 14; return JSON.stringify(R.F.slice(0, 80)); });
             await p.click('#off'); await p.click('#play'); await p.waitForFunction(() => document.body.dataset.ran && !busy, null, {timeout: 60000});
