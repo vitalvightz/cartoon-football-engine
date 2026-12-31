@@ -1,6 +1,6 @@
 # Acting now or waiting for clearer information — 31 December
 
-Evidence-only continuation of #149. Mainn #148 unchanged; #146 covariance open, clearance #142 paused. [Expectations](EXPECTATIONS.md), [timing and pressure audit](summary.log), [integrated and causal results](integrated.log).
+**Archived by user direction, 31 December.** Evidence-only continuation of #149. Do not expand the commitment system without a recurring football problem demonstrably attributable to missing intelligence. Return to mathematical median interference; do not use this experiment to change urgency or commitment. Mainn #148 unchanged; #146 covariance open, clearance #142 paused. [Expectations](EXPECTATIONS.md), [timing and pressure audit](summary.log), [integrated and causal results](integrated.log).
 
 ## Architectural audit
 
