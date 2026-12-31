@@ -332,11 +332,16 @@ static float imagine(Imagined& im, const Self& s, const Way& way, float p, Mind:
     return total;
 }
 
+// Sample the reference search once. Optional extra alternatives can compete
+// without changing the judgement uncertainty of the reference alternatives.
+static float choice_spread(const Option* o, int n) {
+    float v[64]; for (int i = 0; i < n; i++) v[i] = o[i].worth;
+    std::sort(v, v+n);
+    return .5f*(v[n-1]-v[n/2]);
+}
 // He doesn't drop what he is doing for something barely better: doubt builds up until it is worth changing, at once if it is
 // clearly wrong, slowly if it is close, and not at all if it hardly matters. That is how people settle choices (drift diffusion).
-static Option choose(Mind& m, Option* o, const uint32_t* slots, int n, Draw purpose, float skill, float heat, int current, float now, Notes* notes) {
-    float v[64]; for (int i = 0; i < n; i++) v[i] = o[i].worth;
-    std::sort(v, v+n); float spread = .5f*(v[n-1]-v[n/2]);        // how much there is between a good choice and a middling one
+static Option choose(Mind& m, Option* o, const uint32_t* slots, int n, float spread, Draw purpose, float skill, float heat, int current, float now, Notes* notes) {
     int best = 0, next = 0; float top = -1e9f, tie = -1e9f;
     for (int i = 0; i < n; i++) {
         float draw = luck(m, purpose, slots[i]), v = o[i].worth+heat*(1.5f-skill)*spread*draw;
@@ -504,7 +509,8 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
             }
         }
     }
-    bool attacking = m.side_on_ball > 0; Option best = choose(m, o, slots, k, Draw::movement, attacking ? r.off_the_ball : r.positioning, .12f, current, now, notes);
+    const float spread = choice_spread(o, k);
+    bool attacking = m.side_on_ball > 0; Option best = choose(m, o, slots, k, spread, Draw::movement, attacking ? r.off_the_ball : r.positioning, .12f, current, now, notes);
     if (best.kind == Kind::go) {                            // and how fast? A gear up, or a gear down
         int g = 0; for (int i = 1; i < 4; i++) if (std::fabs(GEARS[i]-best.pace) < std::fabs(GEARS[g]-best.pace)) g = i;
         const Option was = best; for (int i : {g-1, g+1}) if (i >= 0 && i < 4) { Option q = go(was.x, was.y, GEARS[i]); if (q.worth > best.worth) best = q; }
@@ -608,7 +614,8 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
         float close = (o[i].worth-low)/(top-low+1e-6f), hangs = HANGS*std::pow(close, 6); m.matters[o[i].who] += hangs; for (int j = 0; j < SIDE; j++) { float past = a.stops[j][ways[i]]; m.matters[SIDE+j] += hangs*4*past*(1-past); }       // whether that man gets to it: most where it could go either way, for a man sure to cut it out needs no second look
     }
     for (int j = 0; j < SIDE; j++) m.matters[SIDE+j] += HANGS*(1-a.near[j]);       // and whoever could take it off him, the sooner the more
-    Option best = choose(m, o, slots, k, coming ? Draw::reception : Draw::possession, r.decision, .22f, current, now, notes); if (current < 0 || best.kind != m.doing.kind || best.who != m.doing.who) m.chosen_at = now;
+    const float spread = choice_spread(o, k);
+    Option best = choose(m, o, slots, k, spread, coming ? Draw::reception : Draw::possession, r.decision, .22f, current, now, notes); if (current < 0 || best.kind != m.doing.kind || best.who != m.doing.who) m.chosen_at = now;
     m.doing = best;
     if (notes) {
         note(*notes, 0, .15f, a.s, false); note_press(*notes, a);
