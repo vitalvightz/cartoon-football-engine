@@ -1,5 +1,6 @@
 # Instincts and protective responses: findings and plan
 
+**Reference document, not a routine agent read.** Start with [the active roadmap](../../MASTER_ROADMAP.md#current-development-state) and the [four-step status](#all-four-steps-together-where-it-stands) or [dependency gates](#what-each-open-point-waits-for). Open the relevant research, implementation or acceptance section only if the work is approved. The full design, results and sources are retained.
 Written 29 December 2026 on `Mainn` at `b7b2e75`. The measurements in sections 1 to 3 are from before anything was built; each step is built only once the user approves it. Status lives in the [master roadmap](../../MASTER_ROADMAP.md).
 
 ## In short

@@ -1,6 +1,6 @@
 # Research and benchmark index
 
-**Lookup, not a second testing standard.** Find your topic in the [research and checks table](#find-the-existing-research-and-executable-checks), then follow its owning evidence document. Check [conflicting targets](#duplicated-evidence-and-conflicting-or-incomparable-targets) before reuse. [TESTING_STANDARD.md](TESTING_STANDARD.md) owns permanent acceptance rules; [ATTRIBUTE_CALIBRATION.md](ATTRIBUTE_CALIBRATION.md) owns rating scales and sources; [BENCHMARKS.md](BENCHMARKS.md) owns the current measurement snapshot and case-specific check index, with complete [historical evidence](history/testing/README.md); [MASTER_ROADMAP.md](MASTER_ROADMAP.md) owns status and order.
+**Lookup, not a second testing standard.** Find your topic in the [research and checks table](#find-the-existing-research-and-executable-checks), then follow its owning evidence document. Check [conflicting targets](#duplicated-evidence-and-conflicting-or-incomparable-targets) before reuse. [TESTING_STANDARD.md](TESTING_STANDARD.md) owns permanent acceptance rules; [ATTRIBUTE_CALIBRATION.md](ATTRIBUTE_CALIBRATION.md) owns rating scales and sources; [BENCHMARKS.md](BENCHMARKS.md) owns the current measurement snapshot and case-specific check index, with complete [test evidence](history/testing/README.md) and [topic archives](history/README.md); [MASTER_ROADMAP.md](MASTER_ROADMAP.md) owns status and order.
 
 Inventory checked against Mainn at `d9e80c9` (2026-12-26); no papers re-read or benchmarks rerun for the index.
 
