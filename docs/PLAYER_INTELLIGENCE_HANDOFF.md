@@ -16,7 +16,7 @@ player brain map https://claude.ai/artifact/Dja3GqopCcvnS24Y1JbjBr. Update the f
 
 ## First: the order
 
-Use the [nine-step order](PLAYER_INTELLIGENCE_ORDER.md). The validated runtime in #129 corrected what players expect of their own legs. #130 merged the width investigation without changing that runtime. [#131](https://github.com/vitalvightz/cartoon-football-engine/pull/131) has separate evidence on attacking transitions. Claude’s branch-only `2fb67a2` checks slow balls going out after #129 and has no runtime changes or line-height findings.
+Use the [nine-step order](PLAYER_INTELLIGENCE_ORDER.md). The validated runtime in #129 corrected what players expect of their own legs. #130 merged the width investigation without changing that runtime. The [2.8 evidence](TESTING_STANDARD.md#attacking-transitions-practice-pitch-28) carries forward #131’s transition checkpoint. Early progression after a deep regain remains open. Claude’s branch-only `2fb67a2` checks slow balls going out after #129 and has no runtime changes or line-height findings.
 
 For defensive line height, start with the [2.6 evidence](TESTING_STANDARD.md#defensive-line-height-practice-pitch-step-5-26). It compares the manager's height settings on the same seeds, and one practice defender against the full practice defence in the same real clips. Keep the main sequence and the approval gate in the roadmap.
 
@@ -34,7 +34,7 @@ Use the [professional men's footage pilot](TESTING_STANDARD.md#observable-prepar
 
 Use [the options check](TESTING_STANDARD.md#keeping-options-open-under-uncertainty-practice-pitch-step-6-74) to separate early positioning from the passer’s aim. In the same setup a pass to a moving player's feet and the existing near ground-pass target can give very different outcomes.
 
-[Live passing into movement](TESTING_STANDARD.md#passing-into-movement-practice-pitch-step-6-74) compares 3,193 real exchanges, 24 short practice matches and 83 paired German restarts. Use `python -m practice.receiving_sample GERMAN_FOLDER LEARN_FOLDER` and `python -m practice.moving_receiver`. [Choice to contact](TESTING_STANDARD.md#from-choice-to-contact-practice-pitch-step-6-74) links actual kicks, including failed attempts. Use `python -m practice.pass_contact GERMAN_FOLDER LEARN_FOLDER RAW_FOLDER`. Trace the first-time decision separately when the last ordinary thought does not match the kick. Then check the defender’s arrival and the value of other options. Keep width, deep transitions and line height open.
+[Live passing into movement](TESTING_STANDARD.md#passing-into-movement-practice-pitch-step-6-74) compares 3,193 real exchanges, 24 short practice matches and 83 paired German restarts. Use `python -m practice.receiving_sample GERMAN_FOLDER LEARN_FOLDER` and `python -m practice.moving_receiver`. [Choice to contact](TESTING_STANDARD.md#from-choice-to-contact-practice-pitch-step-6-74) links actual kicks, including failed attempts. Use `python -m practice.pass_contact GERMAN_FOLDER LEARN_FOLDER RAW_FOLDER`. [Interception after release](TESTING_STANDARD.md#interception-after-release-practice-pitch-step-6-74) matches ordinary thoughts strictly before release and uses the touch event to recognise first-time play. After approval, test 3.3 runner responsibility using the existing line-height replays. Keep width, deep transitions and line height open.
 
 ## An older finding: the ball is lost too near home (worked on since in step 5, not the next task)
 

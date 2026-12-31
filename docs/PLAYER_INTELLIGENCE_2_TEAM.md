@@ -14,7 +14,7 @@
 | 2.5 Breaking them down | **open** | **partly:** into the box as often as real sides, but against 2 defenders where they have 4; a deep block is no harder to beat; making room for others shows no benefit | no |
 | 2.6 High, middle, deep | yes | **partly:** the dial moves the line, with weaker effects on play. See the [2.6 evidence](TESTING_STANDARD.md#defensive-line-height-practice-pitch-step-5-26) | no |
 | 2.7 Just lost it | yes | **partly:** wins it back in 5 s as often as real sides; where everyone runs is wrong. Better players (85 against 65) win it back in 10.2 s against 12.1, not a sure difference. Styles not compared | no |
-| 2.8 Just won it | yes | **partly:** three of five checks in or within the noise; wins it with few men behind it too often, and breaks too seldom when it has many | no |
+| 2.8 Just won it | yes | **partly:** controlled choices respond to open routes and support. Deep regains still advance slowly in the first seconds. [Evidence](TESTING_STANDARD.md#attacking-transitions-practice-pitch-28) | no |
 
 Results: `practice/RESULTS.md`. The practice pitch: `practice/README.md`.
 
@@ -181,6 +181,8 @@ So no setting of that one weight gives both a press and a shape.
 - The other team is out of place, so forward places are free that normally aren't. **That is what a counter is.** It fades as they get back.
 - So no timer. A counter ends when it stops being the best choice.
 - The **after winning it** dial sets how much losing it again straight away worries this team.
+
+- 30 December: [current transition evidence](TESTING_STANDARD.md#attacking-transitions-practice-pitch-28) confirms the direction of open-path, support and safety choices; early deep progression and selected retention remain unresolved. No new counter mechanism or change to the brain.
 
 ## What decides if a team is good together
 

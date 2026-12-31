@@ -855,6 +855,14 @@ Asked for by the user on 30 December 2026, at `e6d66c1` (#129). **Investigation 
 
 The measured mechanism is the price of leaving the generic place in the observed clips. Its correct situational replacement and the contribution of future receiving opportunities remain **provisional**. No existing threshold, formation, price, running, recovery or physics changed. Wait for user approval.
 
+## Attacking transitions (step 5: 2.8)
+
+Approved 30 December 2026 after #130. [New baseline and replay evidence](TESTING_STANDARD.md#attacking-transitions-practice-pitch-28). **Findings only, brain unchanged.** The old 2.8 findings no longer describe all of the current game: in 64 fresh matches the few-defender regain share is .094 (real .124), and reaching the last third with many defenders goal side .215 (real .209). The few-defender sample is small. Five-second retention is still high in the selected uninterrupted sample.
+
+- In controlled scenes he recognises a disorganised side and the available forward mate, sends it forward when worth it, carries when support is absent, and takes the safe outlet when a defender blocks the path. An opponent getting back reduces the value; loss cost changes with where mates can cover or recover it. The manager changes his risk judgment, not his destination.
+- Same-start replays (79): slow first seconds after deep wins, especially with many defenders ahead; midfield breaks are not consistently too slow. Perfect sight in 20 deep/many starts did not resolve the gap. The old claim that all back fours rush up is not supported by this limited current replay sample. Selected real passes, the practice pitch's first touch/defending and unfinished teammate anticipation all limit interpretation.
+- No demonstrated wrong belief that merits a new counter mode, bonus, timer or alteration of #112's recovery protection. Keep J2/AA6/BB5 open and revisit when the existing teammate anticipation/coordination (step 6), roles (step 7) and detailed-body evidence are ready. Do not start them here.
+
 ## Defensive line height (step 5: 2.6)
 
 The manager's dial changes the starting point for the team's shape. A defender can still hold his place or retreat if the danger calls for it. In real attacks replayed on the practice pitch, one replacement retreated too little against runners even among real teammates and with perfect sight. Replacing everyone made the line's movement further from the real one. How far each defender should move depends partly on what he expects the other backs and the runners to do.
