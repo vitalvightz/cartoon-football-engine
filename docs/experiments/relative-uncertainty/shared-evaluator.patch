@@ -1,0 +1,39 @@
+--- a/mind/think.cpp
++++ b/mind/think.cpp
+@@ -56,7 +56,7 @@
+ };
+ static int audit_mode=0; // 0 old, 1 corrected, 2 corrected/old spread, 3 old/corrected spread
+ static bool covariance_on=true;
+-static bool audit_news=false; static bool audit_truth=false; static float truth[ALL][4];
++static bool audit_news=false; static bool audit_perturb=false; static float audit_z[ALL][4]; static int audit_psd=0,audit_clamped=0,audit_people=0; static bool audit_truth=false; static float truth[ALL][4];
+ static float audit_scales[2][6];
+ static std::vector<AuditChoice> audit_choices;
+ // One epoch per look, not per random call. Namespaces keep the lapse, search,
+@@ -109,6 +109,19 @@
+     }
+     n.x[s.me] = s.x; n.y[s.me] = s.y; n.vx[s.me] = s.vx; n.vy[s.me] = s.vy; n.doubt[s.me] = n.both[s.me] = n.doubt_v[s.me] = 0;
+     if(audit_truth) for(int i=0;i<ALL;i++) if(i!=s.me && m.sees.playing[i]) { n.x[i]=truth[i][0]; n.y[i]=truth[i][1]; n.vx[i]=truth[i][2]; n.vy[i]=truth[i][3]; }
++    if(audit_perturb) for(int i=0;i<ALL;i++) if(i!=s.me && m.sees.playing[i]) {
++        ++audit_people;
++        const float p=std::sqrt(std::max(0.f,n.doubt[i]));
++        const float c=p>0 ? n.both[i]/p : 0;
++        const float conditional=n.doubt_v[i]-c*c;
++        if(conditional < -1e-5f) ++audit_psd;
++        const float v=std::sqrt(std::max(0.f,conditional));
++        const float x=n.x[i]+p*audit_z[i][0], y=n.y[i]+p*audit_z[i][1];
++        if(x<0||x>LONG||y<0||y>WIDE) ++audit_clamped;
++        n.x[i]=clamp(x,0,LONG); n.y[i]=clamp(y,0,WIDE);
++        n.vx[i]+=c*audit_z[i][0]+v*audit_z[i][2];
++        n.vy[i]+=c*audit_z[i][1]+v*audit_z[i][3];
++    }
+ }
+ // How much each man's whereabouts count for what he may have to do next: those near the ball, near him, those he could bring in if it is his or may soon be, and without the ball whoever stands
+ // where goals come from and he could still get to. With the ball, with_it adds whoever his choice hangs on.
+@@ -375,6 +388,7 @@
+         m.doubt = m.doubt*(m.doubt < sure ? std::exp(m.doubted_at-now) : 1.f)+std::max(0.f, o[best].worth-o[current].worth)/(spread+1e-6f); m.doubted_at = now;
+         if (notes) notes->doubt = m.doubt, notes->sure = sure;
+         if (m.doubt < sure) best = current;
++        else if (best == current) m.doubt = 0;
+     }
+     ac.accumulated=m.doubt;ac.liked=slots[liked];ac.chosen=slots[best];audit_choices.push_back(ac);
+     if (best != current) m.doubt = 0;

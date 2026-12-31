@@ -1,0 +1,6 @@
+pairs 96 local/ensemble SD ratio [0.657, 1.031, 1.559] Spearman 0.945130222463375
+oracle top 1 and 2 shares [0.447, 0.758, 1.0] [0.747, 0.941, 1.0]
+previous attention top1/2 shares [0.0, 0.065, 0.996] [0.0, 0.393, 0.998] hit top contributor [0.3125  0.46875]
+current attention top1/2 shares [0.0, 0.268, 1.0] [0.007, 0.528, 1.0] hit top contributor [0.41666667 0.53125   ]
+existing dep union holder/race/future/marker share [0.025, 0.536, 1.0] cardinality [1.0, 2.0, 3.0] contains top contributor 0.5416666666666666
+existing markers share [0.0, 0.0, 0.062] count [0.0, 0.0, 1.0] contains top contributor 0.03125

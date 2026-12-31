@@ -1,0 +1,180 @@
+cases 168 pairs 1795 sample people 1206240 clipped 3067 nonPSD 0
+diagnostic timing mean ms 1.46141942729805 1.3761268586932867 aggregate ratio 0.9416371734140302 one more full evaluation of every thought cost ~100%, not a gate
+panel 3 seed 74101 semantic {'total': 456, 'sample_valid': 14572, 'sample_possible': 14592, 'truth_valid': 455, 'analyzed': 455}
+  actual sign reversal 0.1077 pair SD goals 0.0003494999627866112 independent SD goals 0.0025747770279901886 ratio quantiles [0.0296, 0.1582, 0.7489] corr median 0.9832202902239953 fraction negative corr 0.03296703296703297
+   paired Brier 0.05795 AUC 0.92691
+   independent Brier 0.1144 AUC 0.8866
+   median-normal diagnostic Brier 0.15919 AUC 0.78848
+  coverage central68/95 0.6593 0.8615 RMS nominal truth residual 0.0015024241748884152 RMS pair SD 0.00353626065260316
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.7513 0.4817 -0.0027 0.4643
+  first16/full32 SD ratios [0.7489, 0.9985, 1.1875] median valid samples 32.0
+panel 3 seed 74101 strict {'total': 456, 'sample_valid': 13541, 'sample_possible': 14592, 'truth_valid': 418, 'analyzed': 413}
+  actual sign reversal 0.1017 pair SD goals 0.000331639555099114 independent SD goals 0.0025034613985988885 ratio quantiles [0.0304, 0.1473, 0.677] corr median 0.9852370244437284 fraction negative corr 0.031476997578692496
+   paired Brier 0.05292 AUC 0.933
+   independent Brier 0.10923 AUC 0.90451
+   median-normal diagnostic Brier 0.15662 AUC 0.81081
+  coverage central68/95 0.6707 0.8717 RMS nominal truth residual 0.0013119198390960955 RMS pair SD 0.003622718877578569
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.7826 0.5208 -0.0499 0.5111
+  first16/full32 SD ratios [0.776, 1.0124, 1.2031] median valid samples 32.0
+panel 3 seed 74102 semantic {'total': 447, 'sample_valid': 14241, 'sample_possible': 14304, 'truth_valid': 445, 'analyzed': 445}
+  actual sign reversal 0.1101 pair SD goals 0.0002649211814918235 independent SD goals 0.002292398838329093 ratio quantiles [0.0315, 0.1725, 0.6318] corr median 0.9768042823135539 fraction negative corr 0.02247191011235955
+   paired Brier 0.06484 AUC 0.91731
+   independent Brier 0.12051 AUC 0.85122
+   median-normal diagnostic Brier 0.16679 AUC 0.75361
+  coverage central68/95 0.6562 0.8629 RMS nominal truth residual 0.001495111961509968 RMS pair SD 0.0012452562872529442
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.6817 0.466 -0.0565 0.4495
+  first16/full32 SD ratios [0.7665, 0.9935, 1.168] median valid samples 32.0
+panel 3 seed 74102 strict {'total': 447, 'sample_valid': 13097, 'sample_possible': 14304, 'truth_valid': 413, 'analyzed': 395}
+  actual sign reversal 0.1215 pair SD goals 0.00024488412853794776 independent SD goals 0.0021332013592235076 ratio quantiles [0.031, 0.1683, 0.5398] corr median 0.9782150940091987 fraction negative corr 0.017721518987341773
+   paired Brier 0.06862 AUC 0.91823
+   independent Brier 0.12088 AUC 0.85531
+   median-normal diagnostic Brier 0.17046 AUC 0.76147
+  coverage central68/95 0.6658 0.8633 RMS nominal truth residual 0.0015068841566460679 RMS pair SD 0.0011855162659391428
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.7464 0.4957 -0.1221 0.4685
+  first16/full32 SD ratios [0.7988, 1.0096, 1.1791] median valid samples 32.0
+panel 4 seed 74101 semantic {'total': 207, 'sample_valid': 6434, 'sample_possible': 6624, 'truth_valid': 207, 'analyzed': 207}
+  actual sign reversal 0.2029 pair SD goals 0.00018557989979952423 independent SD goals 0.0004551442744126099 ratio quantiles [0.205, 0.4125, 0.6989] corr median 0.8598202991493603 fraction negative corr 0.01932367149758454
+   paired Brier 0.11435 AUC 0.87388
+   independent Brier 0.14529 AUC 0.85469
+   median-normal diagnostic Brier 0.16033 AUC 0.70433
+  coverage central68/95 0.6184 0.8213 RMS nominal truth residual 0.0005188593381108611 RMS pair SD 0.0003699135137711477
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.626 0.6689 0.1227 0.5691
+  first16/full32 SD ratios [0.7218, 0.9997, 1.1585] median valid samples 32.0
+panel 4 seed 74101 strict {'total': 207, 'sample_valid': 3767, 'sample_possible': 6624, 'truth_valid': 148, 'analyzed': 117}
+  actual sign reversal 0.188 pair SD goals 0.00018175600196269358 independent SD goals 0.00044633512541742234 ratio quantiles [0.1673, 0.3663, 0.7055] corr median 0.8873007241836316 fraction negative corr 0.02564102564102564
+   paired Brier 0.1161 AUC 0.85837
+   independent Brier 0.14814 AUC 0.8244
+   median-normal diagnostic Brier 0.15897 AUC 0.69617
+  coverage central68/95 0.6154 0.8205 RMS nominal truth residual 0.00042877737608290346 RMS pair SD 0.00033682506294244435
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.6117 0.6943 0.2809 0.6052
+  first16/full32 SD ratios [0.6981, 1.0065, 1.1622] median valid samples 32.0
+panel 4 seed 74102 semantic {'total': 240, 'sample_valid': 7481, 'sample_possible': 7680, 'truth_valid': 236, 'analyzed': 236}
+  actual sign reversal 0.1864 pair SD goals 0.00017680768153013383 independent SD goals 0.00044193227466537017 ratio quantiles [0.2413, 0.4111, 0.7119] corr median 0.8680548437936859 fraction negative corr 0.01694915254237288
+   paired Brier 0.10229 AUC 0.87115
+   independent Brier 0.12967 AUC 0.88459
+   median-normal diagnostic Brier 0.14536 AUC 0.72869
+  coverage central68/95 0.7076 0.9025 RMS nominal truth residual 0.0004716241199471319 RMS pair SD 0.0003849364850109283
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.5745 0.5989 0.0882 0.5242
+  first16/full32 SD ratios [0.7475, 1.0296, 1.1893] median valid samples 32.0
+panel 4 seed 74102 strict {'total': 240, 'sample_valid': 4467, 'sample_possible': 7680, 'truth_valid': 172, 'analyzed': 130}
+  actual sign reversal 0.1538 pair SD goals 0.00016685671374037721 independent SD goals 0.0004208331989883119 ratio quantiles [0.1978, 0.3665, 0.606] corr median 0.8941518695269491 fraction negative corr 0.0
+   paired Brier 0.0922 AUC 0.8825
+   independent Brier 0.12372 AUC 0.88227
+   median-normal diagnostic Brier 0.12147 AUC 0.80727
+  coverage central68/95 0.7769 0.9615 RMS nominal truth residual 0.00018271910205671854 RMS pair SD 0.00022794902642642536
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.5318 0.5376 0.1596 0.4325
+  first16/full32 SD ratios [0.7941, 1.0308, 1.1645] median valid samples 32.0
+panel 5 seed 74101 semantic {'total': 169, 'sample_valid': 4665, 'sample_possible': 5408, 'truth_valid': 142, 'analyzed': 137}
+  actual sign reversal 0.0803 pair SD goals 0.0006255725182251616 independent SD goals 0.0009778583320631138 ratio quantiles [0.3876, 0.696, 0.9482] corr median 0.6056007432011541 fraction negative corr 0.058394160583941604
+   paired Brier 0.08 AUC 0.69877
+   independent Brier 0.06969 AUC 0.85354
+   median-normal diagnostic Brier 0.12267 AUC 0.3153
+  coverage central68/95 0.5109 0.7445 RMS nominal truth residual 0.0012556812604568879 RMS pair SD 0.0013522135148697578
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.4707 0.5097 0.1129 -0.0268
+  first16/full32 SD ratios [0.7527, 1.0012, 1.2108] median valid samples 32.0
+panel 5 seed 74101 strict {'total': 169, 'sample_valid': 151, 'sample_possible': 5408, 'truth_valid': 13}
+panel 5 seed 74102 semantic {'total': 157, 'sample_valid': 4447, 'sample_possible': 5024, 'truth_valid': 142, 'analyzed': 140}
+  actual sign reversal 0.1 pair SD goals 0.0005659696232101707 independent SD goals 0.0008396550836503435 ratio quantiles [0.3945, 0.735, 0.9406] corr median 0.5928970457719782 fraction negative corr 0.02857142857142857
+   paired Brier 0.06236 AUC 0.90731
+   independent Brier 0.06203 AUC 0.9246
+   median-normal diagnostic Brier 0.12274 AUC 0.56463
+  coverage central68/95 0.4857 0.7429 RMS nominal truth residual 0.001746608726015986 RMS pair SD 0.0010776566478979638
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.5269 0.578 0.2648 0.1258
+  first16/full32 SD ratios [0.756, 0.9763, 1.2029] median valid samples 31.0
+panel 5 seed 74102 strict {'total': 157, 'sample_valid': 215, 'sample_possible': 5024, 'truth_valid': 17}
+box_safe_outlet semantic {'total': 8, 'sample_valid': 247, 'sample_possible': 256, 'truth_valid': 8, 'analyzed': 8}
+  actual sign reversal 0.0 pair SD goals 0.0046836205393990344 independent SD goals 0.006206718400456413 ratio quantiles [0.6332, 0.7405, 0.7877] corr median 0.8205807805320535 fraction negative corr 0.0
+   paired Brier 0.0 AUC nan
+   independent Brier 0.02824 AUC nan
+   median-normal diagnostic Brier 0.08366 AUC nan
+  coverage central68/95 1.0 1.0 RMS nominal truth residual 0.0005050756687229542 RMS pair SD 0.0044481231509283245
+  Spearman abs residual vs pair SD / independent SD / median / geom -0.2381 -0.381 nan nan
+  first16/full32 SD ratios [0.611, 0.8231, 1.0627] median valid samples 31.0
+box_safe_outlet strict {'total': 8, 'sample_valid': 19, 'sample_possible': 256, 'truth_valid': 0}
+central_box_open semantic {'total': 8, 'sample_valid': 256, 'sample_possible': 256, 'truth_valid': 8, 'analyzed': 8}
+  actual sign reversal 0.0 pair SD goals 4.861943961641041e-05 independent SD goals 0.00019324352138044154 ratio quantiles [0.1899, 0.2513, 0.2973] corr median 0.9438853751093703 fraction negative corr 0.0
+   paired Brier 0.00012 AUC nan
+   independent Brier 0.04469 AUC nan
+   median-normal diagnostic Brier 0.13735 AUC nan
+  coverage central68/95 1.0 1.0 RMS nominal truth residual 3.468347413573123e-05 RMS pair SD 5.067163759496694e-05
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.2857 -0.4286 nan nan
+  first16/full32 SD ratios [0.8485, 1.0342, 1.1583] median valid samples 32.0
+central_box_open strict {'total': 8, 'sample_valid': 256, 'sample_possible': 256, 'truth_valid': 8, 'analyzed': 8}
+  actual sign reversal 0.0 pair SD goals 4.861943961641041e-05 independent SD goals 0.00019324352138044154 ratio quantiles [0.1899, 0.2513, 0.2973] corr median 0.9438853751093703 fraction negative corr 0.0
+   paired Brier 0.00012 AUC nan
+   independent Brier 0.04469 AUC nan
+   median-normal diagnostic Brier 0.13735 AUC nan
+  coverage central68/95 1.0 1.0 RMS nominal truth residual 3.468347413573123e-05 RMS pair SD 5.067163759496694e-05
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.2857 -0.4286 nan nan
+  first16/full32 SD ratios [0.8485, 1.0342, 1.1583] median valid samples 32.0
+central_box_trapped semantic {'total': 8, 'sample_valid': 121, 'sample_possible': 256, 'truth_valid': 7, 'analyzed': 3}
+  actual sign reversal 0.0 pair SD goals 0.002467493975257074 independent SD goals 0.0031002726054277074 ratio quantiles [0.7898, 0.8869, 0.9014] corr median 0.23961586005154822 fraction negative corr 0.0
+   paired Brier 0.01358 AUC nan
+   independent Brier 0.00764 AUC nan
+   median-normal diagnostic Brier 0.09053 AUC nan
+  coverage central68/95 0.3333 1.0 RMS nominal truth residual 0.00018186163751864707 RMS pair SD 0.002582714031062804
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.5 0.5 nan nan
+  first16/full32 SD ratios [0.4505, 0.6733, 0.8961] median valid samples 18.0
+central_box_trapped strict {'total': 8, 'sample_valid': 14, 'sample_possible': 256, 'truth_valid': 0}
+edge_trapped semantic {'total': 8, 'sample_valid': 246, 'sample_possible': 256, 'truth_valid': 8, 'analyzed': 8}
+  actual sign reversal 0.0 pair SD goals 0.0003704093855452057 independent SD goals 0.0028368983582647 ratio quantiles [0.1198, 0.1342, 0.1457] corr median 0.9938850572659562 fraction negative corr 0.0
+   paired Brier 0.0 AUC nan
+   independent Brier 0.12254 AUC nan
+   median-normal diagnostic Brier 0.09303 AUC nan
+  coverage central68/95 1.0 1.0 RMS nominal truth residual 8.82393262843391e-05 RMS pair SD 0.0003750898498857427
+  Spearman abs residual vs pair SD / independent SD / median / geom -0.3333 -0.3571 nan nan
+  first16/full32 SD ratios [0.8204, 0.9596, 1.1377] median valid samples 31.0
+edge_trapped strict {'total': 8, 'sample_valid': 53, 'sample_possible': 256, 'truth_valid': 0}
+incoming_1.0_False semantic {'total': 14, 'sample_valid': 345, 'sample_possible': 448, 'truth_valid': 7, 'analyzed': 7}
+  actual sign reversal 0.2857 pair SD goals 0.0023616960442941395 independent SD goals 0.003412170840983726 ratio quantiles [0.4816, 0.6744, 0.7868] corr median 0.7232009821117528 fraction negative corr 0.0
+   paired Brier 0.1546 AUC 0.85
+   independent Brier 0.14714 AUC 1.0
+   median-normal diagnostic Brier 0.25003 AUC 0.5
+  coverage central68/95 0.5714 0.8571 RMS nominal truth residual 0.002571348160916494 RMS pair SD 0.002534534613944711
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.0357 0.6786 0.5357 -0.25
+  first16/full32 SD ratios [0.6289, 0.7111, 1.1128] median valid samples 32.0
+incoming_1.0_False strict {'total': 14, 'sample_valid': 14, 'sample_possible': 448, 'truth_valid': 0}
+incoming_1.0_True semantic {'total': 13, 'sample_valid': 314, 'sample_possible': 416, 'truth_valid': 6, 'analyzed': 6}
+  actual sign reversal 0.1667 pair SD goals 0.0017740283818710684 independent SD goals 0.0030417295583788106 ratio quantiles [0.5477, 0.6414, 0.8297] corr median 0.6462090685734978 fraction negative corr 0.0
+   paired Brier 0.16309 AUC 0.5
+   independent Brier 0.13944 AUC 0.6
+   median-normal diagnostic Brier 0.16594 AUC 0.0
+  coverage central68/95 0.6667 0.8333 RMS nominal truth residual 0.0025285328164668746 RMS pair SD 0.002112865734901214
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.8286 0.4857 -0.0857 -0.0286
+  first16/full32 SD ratios [0.8593, 0.9422, 1.1094] median valid samples 32.0
+incoming_1.0_True strict {'total': 13, 'sample_valid': 9, 'sample_possible': 416, 'truth_valid': 0}
+incoming_15.0_False semantic {'total': 26, 'sample_valid': 785, 'sample_possible': 832, 'truth_valid': 26, 'analyzed': 26}
+  actual sign reversal 0.5769 pair SD goals 0.0013690560432146855 independent SD goals 0.0024749443956815884 ratio quantiles [0.4687, 0.5488, 0.6207] corr median 0.8327559297893037 fraction negative corr 0.0
+   paired Brier 0.382 AUC 0.73636
+   independent Brier 0.31112 AUC 0.73939
+   median-normal diagnostic Brier 0.38807 AUC 0.89697
+  coverage central68/95 0.1923 0.2692 RMS nominal truth residual 0.010652258762666005 RMS pair SD 0.0014182240843304435
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.6376 0.6034 0.293 0.9227
+  first16/full32 SD ratios [0.898, 1.0079, 1.1832] median valid samples 32.0
+incoming_15.0_False strict {'total': 26, 'sample_valid': 46, 'sample_possible': 832, 'truth_valid': 1}
+incoming_15.0_True semantic {'total': 26, 'sample_valid': 803, 'sample_possible': 832, 'truth_valid': 26, 'analyzed': 26}
+  actual sign reversal 0.5769 pair SD goals 0.0014656533169727295 independent SD goals 0.0025266910175106806 ratio quantiles [0.4856, 0.5685, 0.6983] corr median 0.8852077649397035 fraction negative corr 0.0
+   paired Brier 0.47728 AUC 0.53333
+   independent Brier 0.38513 AUC 0.61212
+   median-normal diagnostic Brier 0.46609 AUC 0.68485
+  coverage central68/95 0.0769 0.1923 RMS nominal truth residual 0.013139765283497438 RMS pair SD 0.0018292479638724224
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.7874 0.7285 -0.6335 0.8653
+  first16/full32 SD ratios [0.8787, 0.9903, 1.1905] median valid samples 32.0
+incoming_15.0_True strict {'total': 26, 'sample_valid': 27, 'sample_possible': 832, 'truth_valid': 0}
+wide_trapped semantic {'total': 8, 'sample_valid': 256, 'sample_possible': 256, 'truth_valid': 8, 'analyzed': 8}
+  actual sign reversal 0.0 pair SD goals 0.00046894820052450657 independent SD goals 0.001409805823372053 ratio quantiles [0.2745, 0.3334, 0.3985] corr median 0.8954403814835104 fraction negative corr 0.0
+   paired Brier 0.00195 AUC nan
+   independent Brier 0.0848 AUC nan
+   median-normal diagnostic Brier 0.08059 AUC nan
+  coverage central68/95 1.0 1.0 RMS nominal truth residual 1.3860421860361501e-05 RMS pair SD 0.0004993756180616191
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.4524 0.4048 nan nan
+  first16/full32 SD ratios [0.6939, 1.1013, 1.2233] median valid samples 32.0
+wide_trapped strict {'total': 8, 'sample_valid': 256, 'sample_possible': 256, 'truth_valid': 8, 'analyzed': 8}
+  actual sign reversal 0.0 pair SD goals 0.00046894820052450657 independent SD goals 0.001409805823372053 ratio quantiles [0.2745, 0.3334, 0.3985] corr median 0.8954403814835104 fraction negative corr 0.0
+   paired Brier 0.00195 AUC nan
+   independent Brier 0.0848 AUC nan
+   median-normal diagnostic Brier 0.08059 AUC nan
+  coverage central68/95 1.0 1.0 RMS nominal truth residual 1.3860421860361501e-05 RMS pair SD 0.0004993756180616191
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.4524 0.4048 nan nan
+  first16/full32 SD ratios [0.6939, 1.1013, 1.2233] median valid samples 32.0
+prior median case 76 pair 62 58 base [0.01073800586, 0.01039649546] truth [0.01007254422, 0.009799444117, 0, 0] spread 0.000636767596 strict samples 32 margin SD 0.00017569936411843622

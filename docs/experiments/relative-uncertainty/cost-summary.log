@@ -1,0 +1,4 @@
+movement / incumbent / positive challenge / go-pair eligible / sampled / mismatch [17090, 14861, 6507, 6172, 1278, 0] max raw error 0.0
+full / exact-pair mean microseconds 592.2849817423057 157.24673395931134 ratio 0.26549167851047595
+positive challenge pct 38.07489760093622 ordinary go/go positive challenge pct 36.11468695143359
+extra movement aggregate for 2/4/8/16/32 pair samples [19.18, 38.35, 76.71, 153.41, 306.82]

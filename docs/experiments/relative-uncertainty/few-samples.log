@@ -1,0 +1,13 @@
+held 3 complete strict pairs 365
+2 sd ratio p10/med/p90 [0.102, 0.761, 1.791] within factor2 0.552 empirical sign Brier 0.09041 normal sign Brier 0.07816
+4 sd ratio p10/med/p90 [0.355, 0.943, 1.556] within factor2 0.772 empirical sign Brier 0.08271 normal sign Brier 0.07474
+8 sd ratio p10/med/p90 [0.582, 0.993, 1.412] within factor2 0.963 empirical sign Brier 0.07928 normal sign Brier 0.07631
+16 sd ratio p10/med/p90 [0.803, 1.009, 1.17] within factor2 0.997 empirical sign Brier 0.07542 normal sign Brier 0.0766
+32 sd ratio p10/med/p90 [1.0, 1.0, 1.0] within factor2 1.0 empirical sign Brier 0.07367 normal sign Brier 0.077
+held 4 complete strict pairs 122
+2 sd ratio p10/med/p90 [0.174, 0.787, 1.703] within factor2 0.574 empirical sign Brier 0.1373 normal sign Brier 0.12846
+4 sd ratio p10/med/p90 [0.426, 0.838, 1.495] within factor2 0.836 empirical sign Brier 0.10809 normal sign Brier 0.09415
+8 sd ratio p10/med/p90 [0.649, 0.944, 1.332] within factor2 0.984 empirical sign Brier 0.09516 normal sign Brier 0.08715
+16 sd ratio p10/med/p90 [0.789, 1.028, 1.146] within factor2 1.0 empirical sign Brier 0.08722 normal sign Brier 0.085
+32 sd ratio p10/med/p90 [1.0, 1.0, 1.0] within factor2 1.0 empirical sign Brier 0.09326 normal sign Brier 0.08898
+held 5 complete strict pairs 0

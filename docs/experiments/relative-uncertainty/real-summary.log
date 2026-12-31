@@ -1,0 +1,28 @@
+captured starts 62 with receiving pairs 43 pairs 97
+all real learning semantic {'total': 97, 'sample_valid': 2639, 'sample_possible': 3104, 'truth_valid': 84, 'analyzed': 82}
+  actual sign reversal 0.122 pair SD goals 0.0016591195654736331 independent SD goals 0.0017841824514510424 ratio quantiles [0.5439, 0.8463, 1.0257] corr median 0.42834684264238865 fraction negative corr 0.18292682926829268
+   paired Brier 0.06298 AUC 0.89028
+   independent Brier 0.06805 AUC 0.92917
+   median-normal diagnostic Brier 0.09964 AUC 0.78472
+  coverage central68/95 0.5244 0.8171 RMS nominal truth residual 0.002653587681370207 RMS pair SD 0.002737160326388934
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.4714 0.4257 0.2576 0.1939
+  first16/full32 SD ratios [0.7187, 1.0006, 1.1566] median valid samples 30.0
+all real learning strict {'total': 97, 'sample_valid': 97, 'sample_possible': 3104, 'truth_valid': 8}
+earlier five learning matches semantic {'total': 73, 'sample_valid': 1980, 'sample_possible': 2336, 'truth_valid': 60, 'analyzed': 58}
+  actual sign reversal 0.1034 pair SD goals 0.0016500563030235624 independent SD goals 0.0017173825331852264 ratio quantiles [0.5507, 0.7995, 1.006] corr median 0.42834684264238865 fraction negative corr 0.13793103448275862
+   paired Brier 0.0578 AUC 0.84615
+   independent Brier 0.0574 AUC 0.91667
+   median-normal diagnostic Brier 0.09513 AUC 0.77244
+  coverage central68/95 0.5345 0.8448 RMS nominal truth residual 0.002296698973976943 RMS pair SD 0.002412445871439781
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.4026 0.3629 0.2851 0.212
+  first16/full32 SD ratios [0.6776, 0.9629, 1.1733] median valid samples 31.0
+earlier five learning matches strict {'total': 73, 'sample_valid': 66, 'sample_possible': 2336, 'truth_valid': 6}
+last two learning matches semantic {'total': 24, 'sample_valid': 659, 'sample_possible': 768, 'truth_valid': 24, 'analyzed': 24}
+  actual sign reversal 0.1667 pair SD goals 0.0018126808951273443 independent SD goals 0.002347711181779376 ratio quantiles [0.5128, 0.9274, 1.0387] corr median 0.37673419066577474 fraction negative corr 0.2916666666666667
+   paired Brier 0.07552 AUC 0.95625
+   independent Brier 0.09379 AUC 0.9
+   median-normal diagnostic Brier 0.11052 AUC 0.8625
+  coverage central68/95 0.5 0.75 RMS nominal truth residual 0.003363191338552475 RMS pair SD 0.0033960388119896644
+  Spearman abs residual vs pair SD / independent SD / median / geom 0.6704 0.56 0.1148 0.0017
+  first16/full32 SD ratios [0.8398, 1.0752, 1.1513] median valid samples 28.0
+last two learning matches strict {'total': 24, 'sample_valid': 31, 'sample_possible': 768, 'truth_valid': 2}

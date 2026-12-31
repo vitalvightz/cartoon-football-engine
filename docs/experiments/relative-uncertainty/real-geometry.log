@@ -1,0 +1,4 @@
+real incoming earlier five matches 515 position RMS actual/pred 0.839 0.828 95% position coverage 0.942 velocity RMS actual/pred 1.529 1.47 95% velocity coverage 0.938 median age 0.825
+real incoming last two matches 128 position RMS actual/pred 0.789 0.795 95% position coverage 0.961 velocity RMS actual/pred 1.442 1.424 95% velocity coverage 0.945 median age 0.842
+all real incoming 643 position RMS actual/pred 0.829 0.821 95% position coverage 0.946 velocity RMS actual/pred 1.512 1.461 95% velocity coverage 0.939 median age 0.825
+real incoming age>.7s 354 position RMS actual/pred 1.039 1.013 95% position coverage 0.927 velocity RMS actual/pred 1.721 1.572 95% velocity coverage 0.912 median age 1.033

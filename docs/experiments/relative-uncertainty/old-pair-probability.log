@@ -1,0 +1,10 @@
+held movement strict 395 existing Gumbel pair preference Brier 0.10407 AUC 0.76147
+held movement strict 395 shared geometry sign fraction Brier 0.06862 AUC 0.91823
+held possession strict 130 existing Gumbel pair preference Brier 0.11478 AUC 0.80727
+held possession strict 130 shared geometry sign fraction Brier 0.0922 AUC 0.8825
+held incoming semantic 140 existing Gumbel pair preference Brier 0.08452 AUC 0.56406
+held incoming semantic 140 shared geometry sign fraction Brier 0.06236 AUC 0.90731
+real incoming semantic 82 existing Gumbel pair preference Brier 0.10674 AUC 0.78472
+real incoming semantic 82 shared geometry sign fraction Brier 0.06298 AUC 0.89028
+last two real learning matches 24 existing Gumbel pair preference Brier 0.14515 AUC 0.8625
+last two real learning matches 24 shared geometry sign fraction Brier 0.07552 AUC 0.95625

@@ -1,0 +1,49 @@
+--- a/mind/think.cpp
++++ b/mind/think.cpp
+@@ -56,7 +56,7 @@
+ };
+ static int audit_mode=0; // 0 old, 1 corrected, 2 corrected/old spread, 3 old/corrected spread
+ static bool covariance_on=true;
+-static bool audit_news=false; static bool audit_perturb=false; static float audit_z[ALL][4]; static int audit_psd=0,audit_clamped=0,audit_people=0; static bool audit_truth=false; static float truth[ALL][4];
++static bool audit_pair_only=false; static uint32_t audit_dep=0,audit_marker=0; static float audit_current_matters[ALL]; static Option audit_pair[2],audit_pair_result[2]; static bool audit_news=false; static bool audit_perturb=false; static float audit_z[ALL][4]; static int audit_psd=0,audit_clamped=0,audit_people=0; static bool audit_truth=false; static float truth[ALL][4];
+ static float audit_scales[2][6];
+ static std::vector<AuditChoice> audit_choices;
+ // One epoch per look, not per random call. Namespaces keep the lapse, search,
+@@ -340,6 +340,7 @@
+             const float left = explain && h ? a.worth() : 0; int minder = NOBODY; float near = 14;
+             for (int i = SIDE+1; i < ALL; i++) { float q = far(a.s.x[i], a.s.y[i], was_x, was_y); if (q < near) near = q, minder = i; }
+             if (minder != NOBODY && way.d > 2) {
++                if(audit_pair_only) audit_marker|=1u<<minder;
+                 const float comes = W.follows*FOLLOWS*std::exp(-near/LETS_GO);
+                 a.move(minder, a.s.x[minder]+(mx-was_x)*comes, a.s.y[minder]+(my-was_y)*comes, a.s.vx[minder], a.s.vy[minder], &undo);
+             }
+@@ -464,6 +465,7 @@
+         for (int w = Moment::CARRY; w < Moment::GROUND; w++) if (launch.on[w])
+             other = std::max(other, chance[w]*good[w]-(1-chance[w])*harm[w]);
+         if (target != NOBODY) {
++            if(audit_pair_only) audit_dep|=1u<<(target/Moment::EACH);
+             const float arrives = .15f+launch.there[target];
+             const float confidence = best/(alternatives+other)*chance[target]*trust(arrives);
+             if (notes) notes->future_candidate = target/Moment::EACH, notes->candidate_weight = confidence;
+@@ -493,6 +495,13 @@
+         q.worth = q.gain-q.price-q.effort; return q;
+     };
+     auto go = [&](float x, float y, float pace) { x = clamp(x, 1, 104); y = clamp(y, 1, 67); float gain = imagine(im, s, Way(s, x, y, pace), p_without, nullptr, held, successor ? &*successor : nullptr, future_weight); return weigh(Kind::go, x, y, pace, gain); };
++    if(audit_pair_only) {
++      if(m.holder!=NOBODY) audit_dep|=1u<<m.holder;
++      else { if(n.mate!=NOBODY) audit_dep|=1u<<n.mate; if(n.theirs!=NOBODY) audit_dep|=1u<<n.theirs; }
++      std::copy(m.matters,m.matters+ALL,audit_current_matters);
++      for(int j=0;j<2;j++) audit_pair_result[j]=go(audit_pair[j].x,audit_pair[j].y,audit_pair[j].pace);
++      return;
++    }
+     auto add = [&](Option q, uint32_t slot) { offer(o, slots, k, q, slot); };
+     if (m.started && !m.had_it && m.doing.kind == Kind::go) { current = k; add(go(m.doing.x, m.doing.y, m.doing.pace), previous); }
+     add(go(s.x+s.vx*.4f, s.y+s.vy*.4f, GEARS[1]), drift);
+@@ -715,6 +724,7 @@
+     }
+     what_matters(m, s, n);
+     if (holder == s.me) with_it(m, s, team, n, now, notes); else without_it(m, s, team, n, now, shout, notes, explains);
++    if(audit_pair_only) return true;
+     if (holder == NOBODY && !p.restart && m.doing.kind == Kind::win && n.t_me < SOON && n.first_me < n.first_mates) { if (n.t_me > SWINGS) as_it_comes(m, s, team, n, now); } else m.first = {}, m.first_at = now, m.first_doubt = 0, m.first_doubted_at = now;
+     if (notes) std::copy(m.matters, m.matters+ALL+1, notes->matters), notes->comes = m.comes;
+     m.started = true; m.had_it = holder == s.me;
