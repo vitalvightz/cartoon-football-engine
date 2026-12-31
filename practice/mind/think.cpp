@@ -72,12 +72,6 @@ struct Now { float x[ALL], y[ALL], vx[ALL], vy[ALL], doubt[ALL], both[ALL], doub
 // The chance he is near enough to where I think, for a ball played there.
 static float is_there(float doubt) { return 1-std::exp(-REACHES*REACHES/(2*doubt)); }
 
-// Where a keeper stands: on the line from the ball to the middle of his goal, further out the further off the ball is, and 5 m more when his side has it.
-// Measured in seven real matches: within .6 m of that line for a ball in the last 25 m, 3 m out when it is near, 5 m at 30 m, 21 m at 90 m (practice/real.py).
-static Point keeps_goal(float bx, float by, bool ours) {
-    float d = std::max(1.f, far(bx, by, 0, MIDDLE)), out = std::min(d*.6f, 3+.07f*std::min(d, 30.f)+.28f*std::max(0.f, d-30)+(ours ? 5.5f : 0)); return {std::max(.5f, bx/d*out), MIDDLE+(by-MIDDLE)/d*out};
-}
-
 // Where he thinks everyone is this instant, and how sure he is. Of a mate he also knows where he belongs, if he knows the system, and leans on that the more the less he has seen of him.
 // How much of that he uses is his teamwork: a man who plays for himself has seen the same, but doesn't think of what his mates' jobs are. From 75 up he uses all there is to know. Of real men out of sight for 3 s,
 // their jobs tell where they are 1.6 s on up to 1.4 m better than the way they were going; of a man in plain sight, nothing (docs/TESTING_STANDARD.md, "What teamwork does").
@@ -340,11 +334,19 @@ static float imagine(Imagined& im, const Self& s, const Way& way, float p, Mind:
             float then = attacking(im.at[0][h], why);
             // A transfer is only a possibility. Replace a fraction of the late
             // attacking picture with it; the early view and all costs stay.
-            if (h && successor) then += weight*(attacking(*successor, nullptr)-then);
+            if (h && successor && s.me) then += weight*(attacking(*successor, nullptr)-then);
             here += p*then;
         }
         if (im.worth_it[1]) {
-            Moment& b = im.at[1][h]; b.move(SIDE+s.me, LONG-mx, WIDE-my, -ux*mv, -uy*mv, &undo); here -= (1-p)*b.worth(); if (held) held[h] = (1-p)*b.holds[s.me][Moment::HERE]; b.put_back(undo);
+            auto defending = [&](Moment& b, bool current) {
+                b.move(SIDE+s.me, LONG-mx, WIDE-my, -ux*mv, -uy*mv, &undo);
+                const float value = b.worth();
+                if (current && held) held[h] = (1-p)*b.holds[s.me][Moment::HERE];
+                b.put_back(undo); return value;
+            };
+            float then = defending(im.at[1][h], true);
+            if (h && successor && !s.me) then += weight*(defending(*successor, false)-then);
+            here -= (1-p)*then;
         }
         total += .5f*here;
     }
@@ -402,6 +404,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
     // Winning the race is worth nothing to a man who was offside when it was played: by the chance that he was, it is theirs.
     float p_without = loose ? likely(ours_leads(n, false)+n.start, n.out)*(1-m.beyond[n.mate]) : mine, p_with = loose ? likely(ours_leads(n, true)+n.start, n.out)*(1-m.beyond[n.first_me < n.first_mates ? s.me : n.mate]) : mine;
     Imagined im; im.taste[0].waits = im.taste[1].waits = .1f*g.tempo;
+    im.taste[0].keeper_loss = mine && !s.me && !m.sees.restart && m.sees.in_hands == NOBODY;
     im.taste[0].loss = (1.7f-1.4f*g.risk)*(1+fresh*(.6f-1.2f*g.on_win));
     im.taste[1].loss = .4f+1.2f*g.press+(m.side_on_ball < 0 ? 2*g.on_loss*fresh : 0);      // what winning it there is worth to us
     im.worth_it[0] = p_without > .12f; im.worth_it[1] = p_without < .88f;
@@ -429,19 +432,23 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
     // Relative option value is a provisional confidence weight, NOT a calibrated
     // chance of a choice. A safer hold, carry or shot competes for that weight.
     std::optional<Moment> successor; float future_weight = 0;
-    if (mine && s.me && !m.sees.restart && m.sees.in_hands == NOBODY) {
+    const bool next_shooter = !s.me && has >= SIDE && pass_can_reach_shot(m.sees.ball_x, m.sees.ball_y, AHEAD[1]);
+    if (((mine && s.me) || next_shooter) && !m.sees.restart && m.sees.in_hands == NOBODY) {
+        const int offset = next_shooter ? SIDE : 0;
+        const Taste& taste = im.taste[next_shooter ? 1 : 0];
         Moment launch;
-        launch.imagine(moment(m, n, s.me, .15f, has, {m.sees.ball_x, m.sees.ball_y}, .15f), im.taste[0]);
+        launch.imagine(moment(m, n, s.me, .15f, has, {m.sees.ball_x, m.sees.ball_y}, .15f), taste);
         float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS]; launch.weigh(chance, good, harm);
         float alternatives = 0, best = 0, other = shot(launch.s, launch.s.ball_x, launch.s.ball_y, .75f, launch.hurried(), nullptr);
         int target = NOBODY;
         for (int j = 0; j < SIDE; j++) {
             float value = 0;
             for (int w = j*Moment::EACH; w < (j+1)*Moment::EACH; w++) if (launch.on[w]) {
-                chance[w] *= is_there(n.doubt[j]);
+                chance[w] *= is_there(n.doubt[j+offset]);
                 const float q = chance[w]*good[w]-(1-chance[w])*harm[w];
                 value = std::max(value, q); // all receivers, including me, still compete for confidence
-                if (j != s.me && launch.loft[w] == 0 && .15f+launch.there[w] <= AHEAD[1] && q > best)
+                if (j+offset != s.me && launch.loft[w] == 0 && .15f+launch.there[w] <= AHEAD[1] && q > best
+                    && (!next_shooter || shot(launch.s, launch.tx[w], launch.ty[w], .75f, 0, nullptr) > 0))
                     best = q, target = w; // rank only eligible extra holders, not the direct pass
             }
             alternatives += value;
@@ -451,12 +458,13 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
         if (target != NOBODY) {
             const float arrives = .15f+launch.there[target];
             const float confidence = best/(alternatives+other)*chance[target]*trust(arrives);
-            if (notes) notes->future_candidate = target/Moment::EACH, notes->candidate_weight = confidence;
+            const int receiver = target/Moment::EACH, next = receiver+offset;
+            if (notes) notes->future_candidate = next, notes->candidate_weight = confidence;
             // The possible future counts in proportion to uncertain evidence, not an all-or-nothing gate.
-            const int next = target/Moment::EACH;
-            Scene at = moment(m, n, s.me, AHEAD[1], next, {launch.tx[target], launch.ty[target]}, arrives);
-            at.safe = false; at.vx[next] = launch.s.vx[next]*.5f; at.vy[next] = launch.s.vy[next]*.5f;
-            successor.emplace(); successor->imagine(at, im.taste[0]); future_weight = confidence;
+            const Point to = next_shooter ? Point{LONG-launch.tx[target], WIDE-launch.ty[target]} : Point{launch.tx[target], launch.ty[target]};
+            Scene at = moment(m, n, s.me, AHEAD[1], next, to, arrives);
+            at.safe = false; at.vx[receiver] = launch.s.vx[receiver]*.5f; at.vy[receiver] = launch.s.vy[receiver]*.5f;
+            successor.emplace(); successor->imagine(at, taste); future_weight = confidence;
             if (notes) notes->future_holder = next, notes->future_weight = confidence;
         }
     }

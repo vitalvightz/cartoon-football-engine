@@ -8,17 +8,17 @@ Snapshot based on recorded evidence through 31 December 2026.
 
 | Area | Latest recorded checkpoint | Status / limits |
 |---|---|---|
-| Practice brain cumulative computing | #146 refresh: tenth 165.8 s thinking/90 min (100%), merged #150 base 158.6 s (95.6%), covariance 161.1 s (97.1%) | Passes 110%; 96 interleaved 25 s starts/version. [Refresh gate](experiments/forecast-behaviour/REFRESH.md) |
-| Practice regression | #146 refresh: 65/65 plus browser smoke | [Sandbox CI](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52977281964) |
+| Practice brain cumulative computing | Step 7 goalkeeper accepted C checkpoint: tenth 162.1 s/90 min; D 170.0 s (104.9%), C 173.2 s (106.8%) | Passes 110%; 96 interleaved 25 s starts/version. [C same-session gate](experiments/goalkeeper/C_VALIDATION.md#computing-and-regression-gate); earlier D 106.0%, covariance 97.1% and clearance 100.1% separately measured. |
+| Practice regression | Step 7 goalkeeper accepted C checkpoint: 65/65 including D and C choice checks | [C validation](experiments/goalkeeper/C_VALIDATION.md#computing-and-regression-gate), local regression gate on accepted runtime; PR checks separate. |
 | Practice RNG split (#147 merged) | 99.5% of tenth reference; refreshed Mainn 100.3%; 65/65 local practice tests | 110% gate passes; #146 on same split 99.0%, 65/65, held because median judgement unresolved. [Independent evidence](experiments/world-rng-isolation/README.md). |
-| Reaffirmed intention (candidate) | 65/65 both variants, CPU 96.5% (refreshed Mainn 97.2%), #146+reaffirm 99.7% | [Full gate and paired evidence](experiments/persistence-reaffirmation/README.md); median scale/forecast and clearance remain open. |
+| Reaffirmed intention (historical pre-merge checkpoint) | 65/65 both variants, CPU 96.5% (refreshed Mainn 97.2%), #146+reaffirm 99.7% | [Full gate and paired evidence](experiments/persistence-reaffirmation/README.md); median scale/forecast and clearance were open at that checkpoint; see the roadmap for current status. |
 | Detailed engine | #147: 697 tests, eight existing failures, eight existing errors, seven expected failures; all 13 non-unit jobs passed | Exact base comparison found no new or changed findings. [Engine CI](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/52942706887); [known failures](KNOWN_TEST_FAILURES.md) |
 | Physical locomotion | [Phase 1A report](PHASE_1A_LOCOMOTION.md#where-phase-1a-stands) | 5 m split, sandbox braking and turning remain open; body work paused. Earlier B1–B8 results retained [here](history/testing/PHYSICAL_BENCHMARK_HISTORY.md#results-2026-12-23). |
 | Practice locomotion | See P1–P6 below (28 Dec checkpoint) | These are measurements of the simplified practice pitch, not the detailed body; subsequent leg judgement changes are in the [movement evidence](history/testing/PASSING_AND_MOVEMENT.md#what-he-believes-about-his-own-legs-practice-pitch-72-83-84). |
 | Match statistics and ratings | [Statistics audit](MATCH_STATISTICS_AUDIT.md), [PlayerRank validation](PLAYER_RATING_VALIDATION.md) | Recording evidence is separate from realism; R1–R6 below are the dated external validation, not live rating replacement. |
 | Unreal visual contract | [Movement data contract](SANDBOX_GUIDE.md#unreal-visual-layer--movement-data-contract-29-december-2026) | Six independent coordinate tests passed; rig and rendering checks await Unreal. |
 
-The [roadmap](MASTER_ROADMAP.md#current-development-state) owns current development status. Forecast covariance accuracy independently validated; clearance is still experimental. See their approval gates.
+The [roadmap](MASTER_ROADMAP.md#current-development-state) owns current development status. Forecast covariance and clearance are merged; goalkeeper D/C are validated and accepted for foundational scope; merge gate is separate. See their approval gates.
 
 ### Player match ratings on real football
 
