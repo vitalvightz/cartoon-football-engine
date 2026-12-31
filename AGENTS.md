@@ -45,6 +45,7 @@
 
 ## Testing and calibration
 
+- Every player-intelligence/positional engineering prompt and investigation must follow the [binding match-first method](docs/TESTING_STANDARD.md#player-intelligence-match-first-discovery-and-validation): research, ordinary seeded matches and real comparison before controlled diagnosis; default 320 two-minute matches for major discovery and fresh paired acceptance batches. Preserve the positional checklist, but do not treat it as match-performance acceptance. Justify sample exceptions and keep protected data locked.
 - Follow the binding [testing standard](docs/TESTING_STANDARD.md#three-kinds-of-test) before implementation/testing; use the relevant [rating scale](docs/ATTRIBUTE_CALIBRATION.md), [benchmark](docs/BENCHMARKS.md) and tolerance rules. Never alter ratings, hardcode outcomes or loosen tests to pass.
 - Run targeted tests, then affected integration/regressions proportional to risk; slow checks before merging if relevant. Do not recreate the retired 30-match batch4b runner; use targeted checks and the documented benchmark tools. For behaviour-preserving work use `tools/checks/same.py record FILE` before and `compare FILE` after. Fix or document failures; distinguish baseline failures from regressions.
 - Test new solvers/force laws in `benchmarks/` against an outside reference before production, with pre-set limits across relevant poses, movements, builds, directions and tick rates. A new spring or light-part contact must add no energy at 120/240 Hz; for contact-law changes report peak force at 120/240/480/960 Hz.
