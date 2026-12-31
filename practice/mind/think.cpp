@@ -350,6 +350,7 @@ static Option choose(Mind& m, Option* o, const uint32_t* slots, int n, Draw purp
         m.doubt = m.doubt*(m.doubt < sure ? std::exp(m.doubted_at-now) : 1.f)+std::max(0.f, o[best].worth-o[current].worth)/(spread+1e-6f); m.doubted_at = now;
         if (notes) notes->doubt = m.doubt, notes->sure = sure;
         if (m.doubt < sure) best = current;
+        else if (best == current) m.doubt = 0;    // he reconsidered and reaffirmed it; do not bank that permission for a later choice
     }
     if (best != current) m.doubt = 0;
     if (notes) notes->chosen = best, notes->kept = best != liked;
