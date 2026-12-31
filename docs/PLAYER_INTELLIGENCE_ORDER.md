@@ -873,6 +873,10 @@ The [checks and replay evidence](TESTING_STANDARD.md#defensive-line-height-pract
 
 [Runner coverage evidence](TESTING_STANDARD.md#sharing-responsibility-for-a-runner-practice-pitch-step-6-33) compares 96 German starts, SkillCorner learning sequences and controls with pressure, stops and reversals. Quiet possessions expose a coverage gap. The nearest defender can change just because an attacker runs between two screened positions. The choice evidence leaves 3.3 partial pending a test that can distinguish predicted availability from a teammate actually intervening. Link to 9.3 only when the observation and subsequent movement can be timed.
 
+## Attacking combinations (step 6: 3.6)
+
+[Evidence](TESTING_STANDARD.md#attacking-combinations-practice-pitch-step-6-36) from 14 learning matches, 32 practice games, 96 live second-choice restarts and 38 selected solo replays. The existing brain values freeing another player without receiving. Fewer returns in matched proxy categories do not establish that one-twos are missing (forward-moving returns 5/56 vs 49/503 German). The missing distinction is a useful future route through an intermediate receiver versus a merely reachable immediate route; a real run depends on roles, reading movement and a cost of leaving cover. Keep 3.3, 3.6, width, deep progression and defensive-line timing open. Do not add a scripted combination or repeat prior receiving tests.
+
 ## Knowing the rules
 
 Asked by the user on 28 December 2026. The referee and the pitch **enforce** a rule. A player **understands** it when it changes what he thinks something is worth. So this is no module and no new piece of the map: each rule goes into the piece whose judgement it changes.

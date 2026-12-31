@@ -93,7 +93,7 @@ Who works with whom?
 - [ ] 3.3 Passing a runner on to a teammate. Defenders already value cover by a nearby teammate. Quiet-ball tracking exposes more open lanes in replays. [Runner coverage evidence](TESTING_STANDARD.md#sharing-responsibility-for-a-runner-practice-pitch-step-6-33)
 - [~] 3.4 The back line: stepping up, dropping, offside. Step 4: stands and moves like real lines without being told; one man still hangs back too often, and offsides are about 3 a side, real 1.7 (they were about 10: players misjudged who was onside)
 - [~] 3.5 Giving the player on the ball short options. Step 4: mates move for him about as real ones do; from the back he still seldom runs or plays forward
-- [ ] 3.6 Combinations: one-twos, overlaps, runs that open space for others
+- [~] 3.6 Combinations: existing value accounts for a marker following and the routes opened for others. Fewer quick return exchanges, but similar forward-moving return share in the selected tracking screen. Joint timing, judging the next holder’s options and role-dependent runs remain open. [Evidence](TESTING_STANDARD.md#attacking-combinations-practice-pitch-step-6-36)
 - [~] 3.7 Staying back in case we lose it. Step 4: as many stay as in real sides, without being told; but lost deep, the ball still has only 3 men behind it, real 6. Going forward after winning it deep is mended in part
 
 ## 4. Positions
