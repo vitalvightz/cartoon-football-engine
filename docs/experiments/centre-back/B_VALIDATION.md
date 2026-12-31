@@ -1,6 +1,6 @@
 # B — goalkeeper relationship: bounded recovery trial
 
-**Status: approved experiment, awaiting independent review before checklist completion.** Baseline Mainn `b7e2d9c27b76b759f144007f144dff0b1b869a24` and evidence commit `a8cbe2e`. [Pre-registered expectations](B_EXPECTATIONS.md), [previous A/B/C evidence](RESULTS.md). A retained, C skipped. No goalkeeper-role expansion, new scene, shot/risk model, scoring weight or physical execution changes.
+**Status: user accepted the validated B experiment on 31 December 2026.** Baseline Mainn `b7e2d9c27b76b759f144007f144dff0b1b869a24` and evidence commit `a8cbe2e`. [Pre-registered expectations](B_EXPECTATIONS.md), [previous A/B/C evidence](RESULTS.md). A retained, C skipped. No goalkeeper-role expansion, new scene, shot/risk model, scoring weight or physical execution changes.
 
 ## Exact architectural change
 
@@ -44,4 +44,4 @@ GK original 128 A–D starts plus 48 C starts: **176/176 first chosen coordinate
 
 **Computing gate PASS.** Same session, `python3 -m practice.compare 4859ec6 b239b432342a43ed35e348ed98121f3fbf9f655d . --cost --all` (96 identical interleaved 25s starts per version, 40min simulated each; no other CPU workloads from this audit during timing). Local b239b43 is the exact accepted Mainn runtime, candidate 05dd24a. Reference: .620ms/thought, 2.38 thoughts/s/player, 175.3s thinking/90min (100%). Mainn: .731ms, 2.14, 186.3s (106.3%). Candidate: .712ms, 2.14, 181.3s (**103.4%**, 6.6 percentage points below 110%). Measured change −2.9 percentage points / −2.7% vs the same-session Mainn. Do not infer that adding one keeper projection itself saves 2.7%; whole-match trajectories and timing vary, and the experiment is about judgement, not optimisation. No repeat benchmark.
 
-Do not mark final checklist complete yet; review whether the judgement correction merits retention. Research supports goalkeeper/defender coordination and credible protection qualitatively, not the precise recovery prediction or a match-performance improvement. Advanced aerial handling/contacts, collective roles and higher tactical coordination remain previously documented dependencies. No reserved datasets opened; no further experiment, PR or merge until approval.
+User accepted retention; see the [foundational completion record](../../CENTRE_BACK_INTELLIGENCE.md#84--real-football-comparison-and-foundational-acceptance). Research supports goalkeeper/defender coordination and credible protection qualitatively, not the precise recovery prediction or a match-performance improvement. Advanced aerial handling/contacts, collective roles and higher tactical coordination remain previously documented dependencies. No reserved datasets opened; no further experiment, PR or merge until approval.
