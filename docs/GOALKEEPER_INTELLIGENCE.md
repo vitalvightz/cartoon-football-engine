@@ -3,7 +3,7 @@
 **Status:** research started; checklist not yet closed. No implementation authorised by this record.  
 **Scope:** foundational goalkeeper responsibilities, not specialist roles (4.9), new physical actions, or set-piece development.  
 **Current task:** **7. Architectural audit — controlled validation gate.** Code and history reviewed; no recurring goalkeeper decision fault established.  
-**Next action:** Run matched goalkeeper judgement scenarios and visual examples (cover, future shooter, support and 1v1). Attribute failures to existing mechanisms before proposing Section 8 implementation; no runtime changes without approval.
+**Next action:** Execute the bounded Section 7.4 engineering handoff below (A–D), then report a causal judgement gap or documented disposition. No runtime changes without approval.
 
 Binding references: [positional standard](POSITIONAL_INTELLIGENCE_STANDARD.md), [development order](PLAYER_INTELLIGENCE_ORDER.md), [roadmap](MASTER_ROADMAP.md), [brain map](PLAYER_INTELLIGENCE_MAP.md), [research index](RESEARCH_INDEX.md), [testing standard](TESTING_STANDARD.md).
 
@@ -185,6 +185,23 @@ Disposition: foundational research covered with stated limitations. Audit actual
 **7.6 — Architectural guardrail [x].** Preserve shared options, perception, uncertainty, chance values, running cost and intention/reconsideration. Any changes must improve observed role-aware *judgment* without fixed positioning zones, automatic sweep/charge or specialist sweeper-keeper logic; avoid a duplicate gaze/forecast/risk/communication system. Current audit recommends **no code change yet**.
 
 **Evidence audit limits:** Source inspection and existing historical tests, **not** new controlled A/B runs, 90-minute outcomes, CPU runs or independent visual review. Earlier research tick marks mean foundational questions addressed, not runtime correctness. Section 8 is gated: controlled goalkeeper scenarios first establish an issue; only then request approval for the smallest solution and measure the cumulative 110% CPU budget.
+
+## Engineering handoff — next bounded checkpoint (Section 7.4)
+
+**Decision:** prioritize foundational goalkeeper judgment of goal protection versus defending space, then next-shooter anticipation and possession support in the same audit. Do not start specialist roles, physics integration, set pieces or another general uncertainty investigation. The research in Sections 1–6 is finished for this scope; reuse it rather than repeat it.
+
+**Before running anything:** read AGENTS.md, this entire record, the positional standard, relevant brain-map 4.1/shared layers, body/authority limitations, roadmap and testing-standard rules. Verify branch/base and open overlapping work. Read the actual callers of the named functions and existing goalkeeper/replay fixtures. Reuse these; only build minimal offline instrumentation if the existing trace cannot answer a question.
+
+| Priority / matched pair | Expected judgement (not a prescribed movement) |
+|---|---|
+| A: Same ball and keeper state, defender actively delaying/covering versus beaten, route exposed | Assess who can prevent the shot or reach the ball; account for remaining goal danger. Do not assume closer or further is always better. |
+| B: Same geometry and cover, loose heavy touch versus controlled ball; vary realistic arrival time | A reachable loose ball improves the interception option relative to holding; a controlled ball with an opponent able to shoot raises the danger of committing. |
+| C: Same carrier position, credible open next shooter versus screened receiver | Future shooting threat should affect relative option worth before release only to the extent observable evidence supports it; revise if the lane closes. Investigate the keeper exclusion from #140 only if existing scene valuation does not already account for this. |
+| D: Own team in possession, safe available outlet angle versus covered passing lane and exposed goal on loss | The keeper should value useful support versus goal protection using existing possession/space calculations; no mandatory forward movement. |
+
+Start with A/B; include C/D in this bounded audit. Use mirrored positions and matched seeds/ratings, ordinary imperfect sight, identical current ball/keeper state within each pair, and at least one case where staying is best. Trace perceived scene, candidates, raw value components (arrival, threat, place, effort, uncertainty), final ranking and chosen action. Inspect a short natural continuation and visual example per relevant class. Distinguish absent information, unavailable action, wrong valuation, choice uncertainty and physical execution. Do not count forced movement or a changed score alone as proof of improved judgment; equally, unchanged winning action does not prove an option's value is irrelevant. Existing 38% vs 36% behind-line claim evidence is a preservation anchor, not a calibration target.
+
+**Stop condition:** one concise evidence table covering A–D, cite exact function/path and prior tests, mark each gap as handled, demonstrated and independently fixable, or deferred with dependency. If recurring or clearly causal bad judgment exists, recommend the smallest shared-mechanism correction and state a falsifiable prediction before coding; otherwise recommend closing the relevant item with explicit limitations. No speculative changes, parameter sweeps, or broad match batches before a causal controlled result. Preserve #140/#142/#146 and existing tests. Keep protected datasets closed; no runtime change, PR opening or merge until approved. Once approved, use focused tests, coordination examples, real-football comparison, visual and proportional regression checks plus cumulative CPU gate (110% of established reference) before closing Section 8. Commit evidence and update the roadmap/current task; report commit hash and next concrete decision. The head-of-engineering review decides the next implementation, not an aggregate metric alone.
 
 ## Section 8 — Implementation and validation (locked pending research, audit and approval)
 
