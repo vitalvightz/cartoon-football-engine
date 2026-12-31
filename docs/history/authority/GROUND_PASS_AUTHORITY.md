@@ -177,7 +177,7 @@ Changes, restricted to the opt-in bounded ground build-up mode:
 
 ### Experiments and independent sample
 
-Reproduce the original 12 chains with `python benchmark_spacing_pressure.py`. Each experiment patch with its matching name applies to the baseline revision independently. Original A2 baseline raw data retained in SPACING_PRESSURE_CANDIDATE_2026-12-20.jsonl. Four variants logged in MOVING_PASS_*_EXPERIMENT_2026-12-20.jsonl; the final refactored build reproduced the lane experiment byte-for-byte in MOVING_PASS_FINAL_2026-12-20.jsonl. Source patches establish the precise experimental variants.
+Reproduce the original 12 chains with `python benchmark_spacing_pressure.py`. Each experiment patch with its matching name applies to the baseline revision independently. Original A2 baseline raw data retained in SPACING_PRESSURE_CANDIDATE_2026-12-20.jsonl. Four variants logged in MOVING_PASS_*_EXPERIMENT_2026-12-20.jsonl; the final refactored build reproduced the lane experiment byte-for-byte in [MOVING_PASS_FINAL_2026-12-20.jsonl](https://github.com/vitalvightz/cartoon-football-engine/blob/46faeff61b74216804824b700a865401f75e5927/benchmarks/results/MOVING_PASS_FINAL_2026-12-20.jsonl). That duplicate pathname was retired after verifying the exact same Git blob (b07174cda0c0f8df3f4ef6d46669efbf0e1ebb01); the identical raw data remain in [MOVING_PASS_LANE_EXPERIMENT_2026-12-20.jsonl](../../../benchmarks/results/MOVING_PASS_LANE_EXPERIMENT_2026-12-20.jsonl). Source patches establish the precise experimental variants.
 
 | Measure | A2 baseline | Lead only | Lead + release | Lead + release + lane shortlist (retained) | Continuous lane risk weighting |
 |---|---:|---:|---:|---:|---:|

@@ -125,7 +125,7 @@ Protective instincts branch paused; use the [specific reference section](superpo
 
 ## Phase 9 — Full-match calibration and optimisation
 
-Recording audit done for scoped events; whole-match movement, time possession, outcome distributions and speed are not verified. Use existing [test tools](../tools/checks/README.md), [statistics audit](MATCH_STATISTICS_AUDIT.md), [physical pass targets](PHYSICAL_PASS_TARGETS.md) and paired matches after Phase 2. Never run obsolete `tools/batch4b/bench30.py` or tune thresholds for averages.
+Recording audit done for scoped events; whole-match movement, time possession, outcome distributions and speed are not verified. Use existing [test tools](../tools/checks/README.md), [statistics audit](MATCH_STATISTICS_AUDIT.md), [physical pass targets](PHYSICAL_PASS_TARGETS.md) and paired matches after Phase 2. Do not recreate the retired 30-match batch4b runner or tune thresholds for averages.
 
 ## Phase 10 — Game presentation
 
