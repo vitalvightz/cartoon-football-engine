@@ -1,0 +1,71 @@
+movement held n 395 negative truth 38 median nominal margin 0.000932510939999999 mean absolute truth 0.002158237420966405
+  nominal wrong 38 total regret goals 0.0336177
+  sample mean wrong 37 total regret goals 0.024722
+  sign-majority wrong 36 total regret goals 0.0250334
+  nominal vs sampled mean MAE 0.0006078836520923544 0.0006269389176114468 sign confidence Brier 0.06861529473051832 old choice Brier 0.10406666166522494
+  confidence vs nominal margin rank 0.462 confidence vs abs expected net rank 0.548 expected net vs nominal rank 0.918 total expected downside quantile [0.0, 0.0, 0.0001248]
+  unanimous 247 unanimous abs net p10/50/90 [0.0003564, 0.0011604, 0.007704] uncertain (nonunanimous) abs net p10/50/90 [1.8e-05, 0.0003341, 0.0014147]
+possession held n 130 negative truth 20 median nominal margin 0.000185481742 mean absolute truth 0.00028727248716923083
+  nominal wrong 20 total regret goals 0.0030516
+  sample mean wrong 18 total regret goals 0.002237
+  sign-majority wrong 16 total regret goals 0.0022266
+  nominal vs sampled mean MAE 0.00012896152362307692 0.00010397180298439108 sign confidence Brier 0.0922035403311966 old choice Brier 0.11478429346577158
+  confidence vs nominal margin rank 0.72 confidence vs abs expected net rank 0.786 expected net vs nominal rank 0.88 total expected downside quantile [0.0, 6e-06, 5.85e-05]
+  unanimous 33 unanimous abs net p10/50/90 [0.0003396, 0.0004888, 0.0006215] uncertain (nonunanimous) abs net p10/50/90 [2.46e-05, 0.0001214, 0.0004719]
+  ball outcome-risk proxy vs comparative SD rank 0.349 outcome-risk proxy vs absolute comparison error rank 0.082 difference completion probability vs relative SD rank 0.208
+receiving semantic held n 140 negative truth 14 median nominal margin 0.0013248443140000004 mean absolute truth 0.002192753184311857
+  nominal wrong 14 total regret goals 0.0206014
+  sample mean wrong 13 total regret goals 0.0146135
+  sign-majority wrong 13 total regret goals 0.0146555
+  nominal vs sampled mean MAE 0.0010466092543225 0.000959047769157538 sign confidence Brier 0.06236300746191284 old choice Brier 0.08452124792013647
+  confidence vs nominal margin rank 0.385 confidence vs abs expected net rank 0.344 expected net vs nominal rank 0.943 total expected downside quantile [0.0, 0.0, 7.96e-05]
+  unanimous 98 unanimous abs net p10/50/90 [0.0008515, 0.0016937, 0.0050124] uncertain (nonunanimous) abs net p10/50/90 [0.0001658, 0.0008968, 0.0035671]
+  ball outcome-risk proxy vs comparative SD rank 0.687 outcome-risk proxy vs absolute comparison error rank 0.427 difference completion probability vs relative SD rank 0.644
+possession pressure n 16 negative truth 0 median nominal margin 0.00046082737400000027 mean absolute truth 0.0004495397443749999
+  nominal wrong 0 total regret goals 0.0
+  sample mean wrong 0 total regret goals 0.0
+  sign-majority wrong 0 total regret goals 0.0
+  nominal vs sampled mean MAE 2.2190390250000205e-05 2.9372717218945424e-05 sign confidence Brier 0.00103759765625 old choice Brier 0.007221120344438224
+  confidence vs nominal margin rank -0.754 confidence vs abs expected net rank -0.51 expected net vs nominal rank 0.868 total expected downside quantile [0.0, 4e-07, 5.92e-05]
+  unanimous 8 unanimous abs net p10/50/90 [0.0001582, 0.0001633, 0.000381] uncertain (nonunanimous) abs net p10/50/90 [0.0005219, 0.000754, 0.0008059]
+  ball outcome-risk proxy vs comparative SD rank 0.868 outcome-risk proxy vs absolute comparison error rank -0.868 difference completion probability vs relative SD rank 0.868
+receiving pressure semantic n 65 negative truth 33 median nominal margin 0.001943427138 mean absolute truth 0.006956539344412307
+  nominal wrong 33 total regret goals 0.2452216
+  sample mean wrong 36 total regret goals 0.312789
+  sign-majority wrong 34 total regret goals 0.2804928
+  nominal vs sampled mean MAE 0.007361787390174478 0.007508832935858933 sign confidence Brier 0.37541393350481744 old choice Brier 0.4693951812361548
+  confidence vs nominal margin rank 0.738 confidence vs abs expected net rank 0.893 expected net vs nominal rank 0.837 total expected downside quantile [0.0, 6.59e-05, 0.0008136]
+  unanimous 19 unanimous abs net p10/50/90 [0.0031448, 0.0036695, 0.0041492] uncertain (nonunanimous) abs net p10/50/90 [0.0003239, 0.0012155, 0.0031914]
+  ball outcome-risk proxy vs comparative SD rank 0.274 outcome-risk proxy vs absolute comparison error rank -0.482 difference completion probability vs relative SD rank -0.023
+real receiving semantic n 82 negative truth 10 median nominal margin 0.0029927219730000007 mean absolute truth 0.0037109082832180486
+  nominal wrong 10 total regret goals 0.0245139
+  sample mean wrong 7 total regret goals 0.0175419
+  sign-majority wrong 8 total regret goals 0.0190164
+  nominal vs sampled mean MAE 0.001722999141006732 0.001730924790591552 sign confidence Brier 0.06298350884508991 old choice Brier 0.10674390879858495
+  confidence vs nominal margin rank 0.515 confidence vs abs expected net rank 0.587 expected net vs nominal rank 0.899 total expected downside quantile [0.0, 0.0, 0.0002385]
+  unanimous 51 unanimous abs net p10/50/90 [0.0022572, 0.0043382, 0.0086778] uncertain (nonunanimous) abs net p10/50/90 [0.0003724, 0.0014484, 0.0045338]
+  ball outcome-risk proxy vs comparative SD rank 0.333 outcome-risk proxy vs absolute comparison error rank 0.015 difference completion probability vs relative SD rank 0.432
+fixed positive movement n 96 negative truth 18 median nominal margin 0.0010784119365 mean absolute truth 0.002252662083790792
+  nominal wrong 18 total regret goals 0.0122222
+  sample mean wrong 20 total regret goals 0.0189622
+  sign-majority wrong 20 total regret goals 0.0189622
+  nominal vs sampled mean MAE 0.0010634111106861458 0.000959787030595155 sign confidence Brier 0.13446044921875 old choice Brier 0.14458142809209823
+  confidence vs nominal margin rank 0.441 confidence vs abs expected net rank 0.589 expected net vs nominal rank 0.926 total expected downside quantile [0.0, 6.1e-06, 0.0003576]
+  unanimous 44 unanimous abs net p10/50/90 [0.000499, 0.0015871, 0.0060906] uncertain (nonunanimous) abs net p10/50/90 [9.49e-05, 0.000376, 0.0034935]
+frozen original switches 57 geometry-negative switches 9 positive holds 30 geometry regret goals 0.049749849830156 median switch margin 0.0021517938
+frozen SD substitution switches 90 geometry-negative switches 16 positive holds 4 geometry regret goals 0.021363238105366 median switch margin 0.0011691781694999999
+frozen sign confidence substitution switches 83 geometry-negative switches 15 positive holds 10 geometry regret goals 0.027778741903766 median switch margin 0.001211893745
+frozen consequence-balanced confidence substitution switches 87 geometry-negative switches 15 positive holds 6 geometry regret goals 0.019646859029066002 median switch margin 0.001112748869
+same confidence, different stakes: examples of lowest and highest net for unanimous
+  [6, 0.0003021750599, 0.0001775091514, np.float64(1.0), np.float64(0.000157792630493125), np.float64(0.000157792630493125), np.float64(0.0), 0.6000000098957919, 0.5613042116]
+  [89, 0.0002671889961, 0.0002376921475, np.float64(1.0), np.float64(0.000266815302890625), np.float64(0.000266815302890625), np.float64(0.0), 3.059908285085733e-09, 0.4751337469]
+  [37, 0.009149953723, 0.01047726348, np.float64(1.0), np.float64(0.0099992917389375), np.float64(0.0099992917389375), np.float64(0.0), 0.5999999750805569, 0.4021920264]
+  [15, 0.02367339469, 0.02101272903, np.float64(1.0), np.float64(0.0203179530203125), np.float64(0.0203179530203125), np.float64(0.0), 0.5999999933549341, 0.5251039863]
+nonunanimous large expected improvement
+  [33, 0.005189884454, 0.006091989577, np.float64(0.84375), np.float64(0.0051566768670625), np.float64(0.005930042127125), np.float64(0.0007733652600625), 2.8852097599951776e-08, 0.491238445]
+  [56, 0.009304406121, 0.01021207124, np.float64(0.875), np.float64(0.005448332812987813), np.float64(0.005892151268128438), np.float64(0.000443818455140625), 0.59999998252746, 0.4595570266]
+  [1, 0.006615424529, 0.01280128397, np.float64(0.90625), np.float64(0.00871872389640625), np.float64(0.00895031524075), np.float64(0.00023159134434375), 2.6390293506040052e-08, 0.491238445]
+ensemble gain dominates price 10 gain SD vs nominal abs gain difference rank 0.757 gain SD vs nominal abs price difference rank 0.215 gain SD vs nominal effort difference rank 0.072
+gain-dominant n 10 gains abs quantile [1.4e-06, 7.43e-05, 0.0004756] price abs quantile [8.88e-05, 0.0009579, 0.0025545] gain SD quantile [3.79e-05, 0.0001266, 0.0002649] gain/full SD [0.6921546, 0.8016251, 0.9756352]
+price-dominant n 86 gains abs quantile [2e-07, 5.29e-05, 0.0004705] price abs quantile [0.0002573, 0.0029541, 0.0077769] gain SD quantile [1.8e-06, 5.87e-05, 0.000244] gain/full SD [0.0051533, 0.0826039, 0.4138047]
+largest gain/full cases [[27.0, 0.00012474385806373204, 7.593287972156429e-05, 9.62169941723841e-05, 0.0005020932300000003, 0.0024460330599999983, 0.001097693806, 1.0, 0.000866188784121875], [89.0, 2.694161784151604e-05, 1.3919805687860239e-05, 2.2413639708504834e-05, 1.4947729999994011e-06, 0.0002828370699999999, 4.664366100000025e-05, 1.0, 0.000266815302890625], [6.0, 4.3935128385482115e-05, 7.905980854419929e-06, 3.960823529387e-05, 0.00010796543200000067, 9.395368400000152e-05, 2.44104299999999e-05, 1.0, 0.000157792630493125], [93.0, 0.0008671482152608143, 0.0003994443627749063, 0.0007928437696378569, 9.220099999977804e-08, 0.0005193867249999999, 4.422012700000012e-05, 0.625, 0.000271951008487], [61.0, 5.265462180660222e-05, 3.795277552100746e-05, 5.1034292421263405e-05, 8.137710400000012e-05, 4.277471400000038e-05, 1.0730000000000028e-05, 0.5, 5.843459804218749e-06], [3.0, 0.00014125638980434598, 0.0001342084240223842, 0.00014596117141289414, 0.00042817462200000003, 0.0023120790800000013, 0.001097693806, 1.0, 0.000818394939434375]]

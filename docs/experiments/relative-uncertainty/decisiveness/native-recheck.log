@@ -1,0 +1,6 @@
+python -m unittest practice.test_practice.DecisionVariability -v
+Sight/execution random sources: exact kick/touch isolation passed
+Reaffirmed intention: 631 reconsiderations consumed; 227 later noise-only changes blocked; real stronger alternative 631 retained
+1024 seeds: low/high rating non-best 422/285, new epoch changes 472, stronger action wins 1023
+Ran 1 test in 22.498s
+OK

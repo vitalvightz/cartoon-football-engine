@@ -1,0 +1,92 @@
+--- a/mind/worth.cpp
++++ b/mind/worth.cpp
+@@ -256,6 +256,7 @@
+     for (int w = 0; w < WAYS; w++) cost[w] = taste.loss*having_it(cover[w], goal_far[1][w], goal_near[1][w])*theirs[w];
+     kept_from_us = theirs[HERE]; costed = true;
+ }
++float audit_worth_parts[4];
+ float Moment::worth() const {
+     struct Found { float v, x, y; } found[SIDE+7]; int n = 0; float chance[WAYS], good[WAYS], harm[WAYS], hurry = hurried(); weigh(chance, good, harm); hurry *= s.stays;
+     for (int w = 0; w < GROUND; w += w < CARRY ? EACH : 1) {
+@@ -272,6 +273,11 @@
+     }
+     float ground = 0; if (s.holder >= 0) for (int w = GROUND; w < WAYS; w++) { float v = chance[w]*good[w]-(1-chance[w])*harm[w]; ground += (v > 0 ? v : 0)*std::exp(-takes[w]*.5f); }
+     float lost = loses(chance);
++    const float k=std::exp(-taste.waits*s.late)*(1-W.hurried*hurry)*(1-lost)/(1-LOST_USUALLY);
++    audit_worth_parts[0]=k*W.here*s.stays*good[HERE];
++    audit_worth_parts[1]=k*(W.now+.5f*W.here*(1-s.stays))*std::cbrt(sum);
++    audit_worth_parts[2]=k*W.ground*ground;
++    audit_worth_parts[3]=-lost*harm[HERE];
+     return std::exp(-taste.waits*s.late)*(1-W.hurried*hurry)*(1-lost)/(1-LOST_USUALLY)*(W.here*s.stays*good[HERE]+(W.now+.5f*W.here*(1-s.stays))*std::cbrt(sum)+W.ground*ground)-lost*harm[HERE];
+ }
+ }
+--- a/mind/think.cpp
++++ b/mind/think.cpp
+@@ -330,9 +330,11 @@
+ struct Imagined { Moment at[2][2]; Taste taste[2]; bool worth_it[2]; };     // [0] we have it, [1] they do
+ 
+ // How the next moments look if he does this. held: how likely he is in front of their man with the ball by then. The man minding him comes some of the way.
++extern float audit_worth_parts[4];
++static float audit_gain_parts[4], audit_pair_parts[2][4];
+ static float imagine(Imagined& im, const Self& s, const Way& way, float p, Mind::Why* why = nullptr, float* held = nullptr,
+                      Moment* successor = nullptr, float weight = 0) {
+-    float total = 0; Undo undo; if (held) held[0] = held[1] = 0;
++    float total = 0; Undo undo; std::fill(audit_gain_parts,audit_gain_parts+4,0); if (held) held[0] = held[1] = 0;
+     for (int h = 0; h < 2; h++) {
+         float mx = way.x[h], my = way.y[h], ux = way.ux, uy = way.uy, mv = way.v[h], here = 0;
+         auto attacking = [&](Moment& a, Mind::Why* explain) {
+@@ -349,16 +351,17 @@
+             a.put_back(undo);
+             return then;
+         };
+-        if (im.worth_it[0] && im.at[0][h].s.holder == s.me) here += p*im.at[0][h].worth();      // I'll have it
++        if (im.worth_it[0] && im.at[0][h].s.holder == s.me) { here += p*im.at[0][h].worth(); for(int j=0;j<4;j++)audit_gain_parts[j]+=.5f*p*audit_worth_parts[j]; }      // I'll have it
+         else if (im.worth_it[0]) {
+             float then = attacking(im.at[0][h], why);
+             // A transfer is only a possibility. Replace a fraction of the late
+             // attacking picture with it; the early view and all costs stay.
+-            if (h && successor) then += weight*(attacking(*successor, nullptr)-then);
+-            here += p*then;
++            float parts[4]; std::copy(audit_worth_parts,audit_worth_parts+4,parts);
++            if (h && successor) { then += weight*(attacking(*successor, nullptr)-then); for(int j=0;j<4;j++)parts[j]+=weight*(audit_worth_parts[j]-parts[j]); }
++            here += p*then; for(int j=0;j<4;j++)audit_gain_parts[j]+=.5f*p*parts[j];
+         }
+         if (im.worth_it[1]) {
+-            Moment& b = im.at[1][h]; b.move(SIDE+s.me, LONG-mx, WIDE-my, -ux*mv, -uy*mv, &undo); here -= (1-p)*b.worth(); if (held) held[h] = (1-p)*b.holds[s.me][Moment::HERE]; b.put_back(undo);
++            Moment& b = im.at[1][h]; b.move(SIDE+s.me, LONG-mx, WIDE-my, -ux*mv, -uy*mv, &undo); here -= (1-p)*b.worth(); for(int j=0;j<4;j++)audit_gain_parts[j]-=.5f*(1-p)*audit_worth_parts[j]; if (held) held[h] = (1-p)*b.holds[s.me][Moment::HERE]; b.put_back(undo);
+         }
+         total += .5f*here;
+     }
+@@ -499,7 +502,7 @@
+       if(m.holder!=NOBODY) audit_dep|=1u<<m.holder;
+       else { if(n.mate!=NOBODY) audit_dep|=1u<<n.mate; if(n.theirs!=NOBODY) audit_dep|=1u<<n.theirs; }
+       std::copy(m.matters,m.matters+ALL,audit_current_matters);
+-      for(int j=0;j<2;j++) audit_pair_result[j]=go(audit_pair[j].x,audit_pair[j].y,audit_pair[j].pace); audit_pair_hit=true;
++      for(int j=0;j<2;j++) {audit_pair_result[j]=go(audit_pair[j].x,audit_pair[j].y,audit_pair[j].pace);std::copy(audit_gain_parts,audit_gain_parts+4,audit_pair_parts[j]);} audit_pair_hit=true;
+       return;
+     }
+     auto add = [&](Option q, uint32_t slot) { offer(o, slots, k, q, slot); };
+--- a/reference.cpp
++++ b/reference.cpp
+@@ -27,12 +27,12 @@
+  if(std::fabs(baseline-(k.a.worth-k.b.worth))>1e-6)return 3;
+  // Same earlier 32 fixed-pair draws; price and gain not stored previously.
+  std::mt19937 gen(s.before.seed);std::normal_distribution<float> z;
+- float samples[32],prices[32],gains[32];int valid[32];
++ float samples[32],prices[32],gains[32],parts[32][4];int valid[32];
+  for(int n=0;n<32;n++){
+   if(n%2==0)for(auto& row:audit_z)for(float& v:row)v=z(gen);else for(auto& row:audit_z)for(float& v:row)v=-v;
+   samples[n]=margin(s);valid[n]=audit_pair_hit;
+   prices[n]=audit_pair_result[1].price-audit_pair_result[0].price;
+-  gains[n]=audit_pair_result[0].gain-audit_pair_result[1].gain;
++  gains[n]=audit_pair_result[0].gain-audit_pair_result[1].gain; for(int j=0;j<4;j++)parts[n][j]=audit_pair_parts[0][j]-audit_pair_parts[1][j];
+  }
+  // Fixed action pair on true current other-player geometry only; no real choice inference.
+  for(int j=0;j<ALL;j++) {int w=(j+(s.player>=SIDE?SIDE:0))%ALL;truth[j][0]=s.player>=SIDE?LONG-s.actual[w][0]:s.actual[w][0];truth[j][1]=s.player>=SIDE?WIDE-s.actual[w][1]:s.actual[w][1];truth[j][2]=s.player>=SIDE?-s.actual[w][2]:s.actual[w][2];truth[j][3]=s.player>=SIDE?-s.actual[w][3]:s.actual[w][3];}
+@@ -42,5 +42,5 @@
+  if(audit_pair_hit)std::cout<<actual;else std::cout<<"null";
+  std::cout<<",\"total\":[";for(int j=0;j<32;j++){if(j)std::cout<<",";if(valid[j])std::cout<<samples[j];else std::cout<<"null";}
+  std::cout<<"],\"price\":[";for(int j=0;j<32;j++){if(j)std::cout<<",";if(valid[j])std::cout<<prices[j];else std::cout<<"null";}
+- std::cout<<"],\"gain\":[";for(int j=0;j<32;j++){if(j)std::cout<<",";if(valid[j])std::cout<<gains[j];else std::cout<<"null";}std::cout<<"]}\n";
++ std::cout<<"],\"gain\":[";for(int j=0;j<32;j++){if(j)std::cout<<",";if(valid[j])std::cout<<gains[j];else std::cout<<"null";}std::cout<<"],\"parts\":[";for(int n=0;n<32;n++){if(n)std::cout<<",";std::cout<<"[";for(int j=0;j<4;j++)std::cout<<(j?",":"")<<parts[n][j];std::cout<<"]";}std::cout<<"]}\n";
+ }

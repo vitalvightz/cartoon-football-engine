@@ -1,0 +1,31 @@
+count 96 total recompile max difference 5.979090999999994e-07 component sum max difference 7.654307800000065e-09
+max SD relative difference 4.177512499714542e-05
+all 96 largest component {'HERE': 7, 'routes': 61, 'ground': 24, 'loss': 4} component/gain SD median [0.0320401  0.69521845 0.33538437 0.05063902]
+HERE price+component within2 94 / 96 median SD ratio 0.9946329837816779
+routes price+component within2 96 / 96 median SD ratio 0.9973421080869865
+ground price+component within2 93 / 96 median SD ratio 0.9958205410116927
+loss price+component within2 92 / 96 median SD ratio 0.9884964806416816
+price within2 93
+gain-dominant 10 largest component {'HERE': 0, 'routes': 5, 'ground': 5, 'loss': 0} component/gain SD median [0.01176993 0.53838073 0.65530149 0.00898193]
+HERE price+component within2 8 / 10 median SD ratio 0.5828943214921942
+routes price+component within2 10 / 10 median SD ratio 0.8038175235769871
+ground price+component within2 7 / 10 median SD ratio 0.7644787722721118
+loss price+component within2 6 / 10 median SD ratio 0.5515667743249566
+price within2 7
+case 2 gain 0.0001095682 components [0.    0.38  0.741 0.002]
+case 3 gain 0.000145961 components [0.001 0.536 0.591 0.006]
+case 6 gain 3.960805e-05 components [0.015 0.798 0.353 0.012]
+case 13 gain 0.000171378 components [0.028 1.033 0.049 0.031]
+case 27 gain 9.621701e-05 components [0.    0.992 0.72  0.   ]
+case 42 gain 0.0001437288 components [0.    0.42  0.792 0.002]
+case 61 gain 5.103429e-05 components [0.05  0.986 0.03  0.018]
+case 66 gain 0.0002062805 components [0.009 0.541 0.76  0.001]
+case 89 gain 2.241346e-05 components [0.267 0.45  0.736 0.013]
+case 93 gain 0.0007928445 components [0.317 0.381 0.184 0.164]
+reaffirm-behaviour.jsonl 40 32 first best 15 mean initial model regret 9.70156688708812e-05 median first thought 0.05000000074505806 switches 15 median release 0.2749999910593033
+reaffirm-behaviour.jsonl 95 32 first best 28 mean initial model regret 4.078319761902094e-06 median first thought 0.05000000074505806 switches 13 median release 0.25833332538604736
+forecast-reaffirm-behaviour.jsonl 40 32 first best 15 mean initial model regret 9.687105193734169e-05 median first thought 0.05000000074505806 switches 15 median release 0.2749999910593033
+forecast-reaffirm-behaviour.jsonl 95 32 first best 28 mean initial model regret 3.381574060767889e-06 median first thought 0.05000000074505806 switches 13 median release 0.25833332538604736
+Counter({'current': 611, 'incumbent_best_retained_positive_doubt': 29, 'later_switch_needs_prior': 2})
+('base-3.jsonl', 2, 3, (1.883333325, 0.03287245333, 0, 0.0004758928000000006, 0.002582511865, 0), 2.283333302, 0, 4, 0.2770821684544897, 0.2881831825, 0.03287245333, 0.2991172373)
+('base-3.jsonl', 7, 3, (2.541666746, 0.137810424, 0, 0.0008529592299999986, 0.002814329229, 0), 3.141666651, 0, 4, 0.32081814999547503, 0.3639184237, 0.137810424, 0.3964501321)
