@@ -98,7 +98,7 @@ Who works with whom?
 
 ## 4. Positions
 What is this one player's job, in each moment? Apply the binding [positional intelligence checklist](POSITIONAL_INTELLIGENCE_STANDARD.md) to each foundational position (4.1–4.8) before advancing. Specialist styles (4.9) are separate.
-- [ ] 4.1 Goalkeeper (notes)
+- [~] 4.1 Goalkeeper — foundational research and controlled architectural audit (38/46 assessed). Existing ground race and defensive-cover value demonstrated; explicit loss-goal exposure omitted, future-shooter scene partial. Section 8 awaits approval; [evidence](GOALKEEPER_INTELLIGENCE.md#section-74--controlled-engineering-evidence-31-december).
 - [ ] 4.2 Centre-back
 - [ ] 4.3 Full-back and wing-back
 - [ ] 4.4 Defensive midfielder
