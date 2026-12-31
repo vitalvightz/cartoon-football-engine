@@ -246,3 +246,5 @@ Locked until the bounded evidence phase is approved, gaps are adjudicated and an
 - 31 December 2026 — Sections 4–6 research checkpoint; 32/46 researched. Source limitations and provisional leads retained; next section 7. No runtime changes, protected data access or engineering handoff.
 
 - 31 December 2026 — Section 7 source/evidence audit assessed (37/46); 7.4 remains open. Proposed A/B and conditional C controls await approval. No runtime edits, tests, benchmark or protected data access.
+
+- Checkpoint verification: during the audit #153 merged into Mainn `b7e2d9c27b76b759f144007f144dff0b1b869a24` (five new commits). Compared old base to new Mainn: only sandbox workflow, README, UI watch.html and roadmap changed, no C++ brain or native test changes. The source audit remains applicable. Branch intentionally not merged/rebased; reconcile the roadmap and sync current Mainn before approved engineering, preserving the UI changes.
