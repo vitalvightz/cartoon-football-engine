@@ -1,0 +1,49 @@
+diff --git a/practice/mind/think.cpp b/practice/mind/think.cpp
+index e3dff93..450c37c 100644
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -1,3 +1,4 @@
++#include <cstdio>
+ // Deciding. He imagines each thing he could do, what others would do about it, and how good that moment is for his side.
+ // There are no modes: attacking, defending, pressing and countering are what the best choice happens to be.
+ #include "sight.hpp"
+@@ -334,7 +335,9 @@ static float imagine(Imagined& im, const Self& s, const Way& way, float p, Mind:
+ 
+ // He doesn't drop what he is doing for something barely better: doubt builds up until it is worth changing, at once if it is
+ // clearly wrong, slowly if it is close, and not at all if it hardly matters. That is how people settle choices (drift diffusion).
++static float diag_low, diag_high, diag_h; static int diag_me;
+ static Option choose(Mind& m, Option* o, const uint32_t* slots, int n, Draw purpose, float skill, float heat, int current, float now, Notes* notes) {
++    const float prior_doubt=m.doubt, prior_doubted=m.doubted_at, prior_chosen=m.chosen_at;
+     float v[64]; for (int i = 0; i < n; i++) v[i] = o[i].worth;
+     std::sort(v, v+n); float spread = .5f*(v[n-1]-v[n/2]);        // how much there is between a good choice and a middling one
+     int best = 0, next = 0; float top = -1e9f, tie = -1e9f;
+@@ -352,6 +355,8 @@ static Option choose(Mind& m, Option* o, const uint32_t* slots, int n, Draw purp
+         if (m.doubt < sure) best = current;
+     }
+     if (best != current) m.doubt = 0;
++    std::fprintf(stderr,"D,%u,%u,%u,%d,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%d,%.9g,%.9g,%.9g,%.9g,%d,%d,%.9g",m.seed,m.choices,uint32_t(purpose),diag_me,now,diag_low,diag_high,diag_h,skill,heat,current,prior_doubt,prior_doubted,prior_chosen,W.sure,liked,best,m.doubt);
++    for(int i=0;i<n;i++) std::fprintf(stderr,",%u:%d:%d:%.9g:%.9g",slots[i],int(o[i].kind),int(o[i].who),o[i].worth,luck(m,purpose,slots[i])); std::fputc('\n',stderr);
+     if (notes) notes->chosen = best, notes->kept = best != liked;
+     for (int i = 0; i < n; i++) if (i != best && (next == best || (o[i].worth > o[next].worth || o[i].worth == o[next].worth && slots[i] < slots[next]))) next = i;
+     m.nearly = o[next]; m.why = {o[0], NOBODY, 0, 0, 0}; return o[best];
+@@ -503,6 +508,12 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
+             }
+         }
+     }
++    diag_low=diag_high=diag_h=0; diag_me=s.me;
++    for (int h=0;h<2;h++) for (int side=0;side<2;side++) if (im.worth_it[side]) {
++        Moment probe=im.at[side][h]; float c[Moment::WAYS], g[Moment::WAYS], a[Moment::WAYS]; probe.weigh(c,g,a);
++        float p=.5f*(side ? 1-p_without : p_without), hurry=probe.hurried();
++        diag_low+=p*(1-hurry)*std::fabs(probe.worth()); diag_high+=p*hurry*(g[Moment::HERE]+a[Moment::HERE]); diag_h+=p*hurry;
++    }
+     bool attacking = m.side_on_ball > 0; Option best = choose(m, o, slots, k, Draw::movement, attacking ? r.off_the_ball : r.positioning, .12f, current, now, notes);
+     if (best.kind == Kind::go) {                            // and how fast? A gear up, or a gear down
+         int g = 0; for (int i = 1; i < 4; i++) if (std::fabs(GEARS[i]-best.pace) < std::fabs(GEARS[g]-best.pace)) g = i;
+@@ -607,6 +618,7 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float
+         float close = (o[i].worth-low)/(top-low+1e-6f), hangs = HANGS*std::pow(close, 6); m.matters[o[i].who] += hangs; for (int j = 0; j < SIDE; j++) { float past = a.stops[j][ways[i]]; m.matters[SIDE+j] += hangs*4*past*(1-past); }       // whether that man gets to it: most where it could go either way, for a man sure to cut it out needs no second look
+     }
+     for (int j = 0; j < SIDE; j++) m.matters[SIDE+j] += HANGS*(1-a.near[j]);       // and whoever could take it off him, the sooner the more
++    diag_low=(1-hurry)*std::fabs(as_it_is); diag_high=hurry*(good[Moment::HERE]+harm[Moment::HERE]); diag_h=hurry; diag_me=s.me;
+     Option best = choose(m, o, slots, k, coming ? Draw::reception : Draw::possession, r.decision, .22f, current, now, notes); if (current < 0 || best.kind != m.doing.kind || best.who != m.doing.who) m.chosen_at = now;
+     m.doing = best;
+     if (notes) {

@@ -1,6 +1,6 @@
 # Do our player ratings measure the player?
 
-Checked on real football, 29 December 2026. Predictions and verdicts: [testing standard](TESTING_STANDARD.md#player-match-ratings-on-real-football).
+Checked on real football, 29 December 2026. Predictions and verdicts: [testing standard](BENCHMARKS.md#player-match-ratings-on-real-football).
 Code: `benchmarks/benchmark_playerank.py`. **No live rating was changed.**
 The candidate below is now the opt-in model **V8.1**; the results are kept as they were measured.
 

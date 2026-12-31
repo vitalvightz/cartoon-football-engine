@@ -3,7 +3,7 @@
 Baseline: `origin/Mainn` at `35e27bc` (includes PR #71 and PR #72), connected body geometry enabled.
 Scope: read-only investigation of the braking, turning, and plant-GCT discrepancies recorded in [SANDBOX_BENCHMARKS.md](SANDBOX_BENCHMARKS.md). **No core physics, locomotion, or preset code was modified.**
 
-> The 505 approach is corrected since; its figures here come from the old stop-target approach. See [the 505 attacks its line](PHASE_1A_LOCOMOTION.md#the-505-attacks-its-line).
+> The 505 approach is corrected since; its figures here come from the old stop-target approach. See [the 505 attacks its line](history/locomotion/START_BRAKE_AND_TURN.md#the-505-attacks-its-line).
 
 ## Executive Summary
 

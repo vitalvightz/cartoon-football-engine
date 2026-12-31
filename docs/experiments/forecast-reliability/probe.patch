@@ -1,0 +1,66 @@
+diff --git a/practice/mind/think.cpp b/practice/mind/think.cpp
+index e3dff93..0adba22 100644
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -1,3 +1,4 @@
++#include <vector>
+ // Deciding. He imagines each thing he could do, what others would do about it, and how good that moment is for his side.
+ // There are no modes: attacking, defending, pressing and countering are what the best choice happens to be.
+ #include "sight.hpp"
+@@ -7,6 +8,25 @@
+ #include <functional>
+ 
+ namespace mind {
++// Disposable read-only forecast diagnostic. Copies only; not a runtime API.
++struct AuditForecast { Scene scene; Taste taste; float passing, unclean, now, ahead, value, prev, confidence, chance; int side, slot, me; };
++static std::vector<AuditForecast> forecasts; static int audit_me=-1, audit_mode=0, audit_slot=-1; static float first_now=-1, audit_chance=0, audit_after=0; static float audit_current[1+ALL*13]; static bool audit_has_current=false;
++extern "C" void forecast_audit_start(int me,int mode) { forecasts.clear(); audit_me=me; audit_mode=mode; first_now=-1; audit_slot=-1; audit_after=0; audit_has_current=false; }
++extern "C" void forecast_audit_after(float t) { audit_after=t; }
++static void record_forecast(const Moment& a, int me, int side, int slot, float now, float ahead, float prev=0, float confidence=1, float chance=0) {
++    if(me!=audit_me || now<audit_after || (first_now>=0 && first_now!=now)) return; first_now=now; Moment copy=a;
++    forecasts.push_back({copy.s,copy.taste,copy.passing,copy.unclean,now,ahead,copy.worth(),prev,confidence,chance,side,slot,me});
++}
++extern "C" int forecast_audit_current(float* out) { if(!audit_has_current) return 0; std::copy(audit_current,audit_current+1+ALL*13,out); return 1; }
++extern "C" int forecast_audit_count() { return forecasts.size(); }
++// metadata (16), then 22*[x,y,vx,vy,variance]. Both 2D coordinates in forecast-holder frame.
++extern "C" void forecast_audit_read(int index, float* out) {
++    const auto& a=forecasts[index]; const auto& s=a.scene; float meta[]={float(a.side),float(a.slot),float(a.me),float(s.holder),a.now,a.ahead,a.value,a.prev,a.confidence,a.chance,s.ball_x,s.ball_y,s.since,s.late,s.stays,float(s.safe)};
++    std::copy(meta,meta+16,out); out+=16; for(int i=0;i<ALL;i++) { *out++=s.x[i];*out++=s.y[i];*out++=s.vx[i];*out++=s.vy[i];*out++=s.unsure[i]; }
++}
++extern "C" float forecast_audit_score(int index,const float* geo,const float* ball) {
++    const auto& a=forecasts[index]; Scene s=a.scene; for(int i=0;i<ALL;i++) {s.x[i]=geo[4*i];s.y[i]=geo[4*i+1];s.vx[i]=geo[4*i+2];s.vy[i]=geo[4*i+3];} s.ball_x=ball[0];s.ball_y=ball[1]; Moment z;z.imagine(s,a.taste,a.passing,a.unclean);return z.worth();
++}
+ constexpr float AHEAD[2] = {.9f, 1.6f};     // s: the two moments he imagines. No further than a man usually keeps the ball (1.6 s in our seven real matches; 1.2 s under control in 60 others, Link & Hoernig 2017, 10.1371/journal.pone.0179953): at 2.4 s it had mostly gone, so closing a man down never looked worth the run
+ constexpr float SOON = 1.5f;                 // s: how far ahead he puts himself for (estimate: about as long as moving 5 m takes)
+ constexpr float KEEPS_IT = 1.8f;             // s: how long a man keeps the ball. Measured in real matches: .61 still have it after 1 s, .25 after 2.4 s (practice/real.py)
+@@ -393,6 +413,12 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
+         if (im.worth_it[0]) im.at[0][h].imagine(moment(m, n, s.me, AHEAD[h], ours, spot(ours, n.his), loose ? n.t_mates : 0), im.taste[0]);
+         if (im.worth_it[1]) im.at[1][h].imagine(moment(m, n, s.me, AHEAD[h], theirs, spot(theirs, n.him), loose ? n.t_them : 0), im.taste[1]);
+     }
++    if(audit_mode==1 && s.me==audit_me && now>=audit_after && first_now<0) {
++        audit_has_current=true; audit_current[0]=now; float* out=audit_current+1;
++        for(int i=0;i<ALL;i++) { const Seen& w=m.sees.who[i]; float age=std::max(0.f,now-w.at), on=carries(age);
++            *out++=n.x[i]; *out++=n.y[i]; *out++=n.doubt[i]; *out++=clamp(w.x+w.vx*on,0,LONG); *out++=clamp(w.y+w.vy*on,0,WIDE); *out++=doubt_after(w,age,wanders(far(w.x,w.y,m.sees.ball_x,m.sees.ball_y))); *out++=now-m.sees.clear[i]; *out++=m.sees.sight[i]; Seen present=w; drift(present,age,wanders(far(w.x,w.y,m.sees.ball_x,m.sees.ball_y))); *out++=n.vx[i]; *out++=n.vy[i]; *out++=present.doubt_v; *out++=present.both; *out++=present.doubt; }
++    }
++    if(audit_mode==1 && s.me==audit_me) for(int h=0;h<2;h++) for(int side=0;side<2;side++) if(im.worth_it[side]) record_forecast(im.at[side][h],s.me,side,-1,now,AHEAD[h]);
+     // Could it come to him? As near as playing it to him is to being the best thing the man on the ball could do.
+     m.comes = 0; if (im.worth_it[0] && s.me) {
+         float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS], top = 0, me = 0; const Moment& a = im.at[0][0]; a.weigh(chance, good, harm);
+@@ -546,7 +572,7 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float
+     const float as_it_is = a.worth();
+     auto then = [&](float takes, int who, float x, float y, float vx, float vy) {     // how it looks once that has come off, so far as he can tell
+         Scene c = moment(m, n, s.me, takes, who, {x, y}, takes);       // whoever has it then has it by this very choice: a mate has only just got it, and he himself kept it because he meant to. Losing it on the way is counted apart
+-        c.safe = false; c.vx[who] = vx; c.vy[who] = vy; b.imagine(c, taste); const float sure = trust(takes); return (sure*b.worth()+(1-sure)*as_it_is)*std::exp(-later*takes);
++        c.safe = false; c.vx[who] = vx; c.vy[who] = vy; b.imagine(c, taste); const float sure = trust(takes); if(audit_mode==2 && !coming && audit_slot>=0) record_forecast(b,s.me,0,audit_slot,now,takes,as_it_is,sure,audit_chance); return (sure*b.worth()+(1-sure)*as_it_is)*std::exp(-later*takes);
+     };
+     // And how it looks if it doesn't: whichever of them gets it, where he would get it, seen as he will see it. Hurried, with men to beat and mates to find, just as we would be. Taking him for a man
+     // with the ball and all his time made losing it look four times as dear as it was over 700 real ones (.0090 beside .0023); this look says .0028.
+@@ -572,7 +598,7 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float
+     for (int w = 0; w < Moment::CARRY; w++) if (a.on[w] && chance[w] > .08f) ranked[on++] = glance[w] = chance[w]*good[w]-(1-chance[w])*harm[w];
+     std::sort(ranked, ranked+on, std::greater<float>()); const float enough = on > THINKS_THROUGH ? ranked[THINKS_THROUGH-1] : -1e9f;
+     for (int w = 0; w < Moment::CARRY; w++) if (a.on[w] && chance[w] > .08f && (glance[w] >= enough || m.had_it && w/Moment::EACH == m.doing.who)) {
+-        int j = w/Moment::EACH; const float turn = a.round_to(a.tx[w], a.ty[w]), free = turn > 0 ? keeps(turn) : 1; int i = add(w, a.loft[w] > 0 ? Kind::cross : Kind::pass, j, a.tx[w], a.ty[w], free*chance[w], free*(chance[w]*then(a.there[w], j, a.tx[w], a.ty[w], a.s.vx[j]*.5f, a.s.vy[j]*.5f)-(1-chance[w])*cut_out(w))-(1-free)*tackled, a.there[w]); if (i >= 0) ways[i] = w;
++        int j = w/Moment::EACH; const float turn = a.round_to(a.tx[w], a.ty[w]), free = turn > 0 ? keeps(turn) : 1; audit_slot=w; audit_chance=chance[w]; int i = add(w, a.loft[w] > 0 ? Kind::cross : Kind::pass, j, a.tx[w], a.ty[w], free*chance[w], free*(chance[w]*then(a.there[w], j, a.tx[w], a.ty[w], a.s.vx[j]*.5f, a.s.vy[j]*.5f)-(1-chance[w])*cut_out(w))-(1-free)*tackled, a.there[w]); if (i >= 0) ways[i] = w; audit_slot=-1;
+     }
+     float aim, score = shot(a.s, bx, by, r.finishing, hurry, &aim);
+     if (score > .015f && !(still && bx < 70) && can_play(LONG, aim)) { const float turn = a.round_to(LONG, aim), free = turn > 0 ? keeps(turn) : 1; add(shooting, Kind::shoot, NOBODY, LONG, aim, free*score, free*(score-(1-score)*taste.loss*.006f)-(1-free)*tackled); }

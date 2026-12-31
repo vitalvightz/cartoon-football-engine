@@ -2,19 +2,19 @@
 
 ## Sixteenth version (newest): marking
 
-28 December 2026. What was wrong, the numbers and what it hands on are in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 4, continued: marking"; the checks are in `docs/TESTING_STANDARD.md`, M1 to M9.
+28 December 2026. What was wrong, the numbers and what it hands on are in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 4, continued: marking"; the checks are in `docs/BENCHMARKS.md` (case-specific check index), M1 to M9.
 
 **In short:** against real attackers the nearest man is about as close as a real one everywhere, and one goes while the others leave it. Also mended: since the fifteenth version men sometimes stood on the ball for up to 100 s. **Still wrong:** in our own matches only 3.5 men are goal side (real 5.5).
 
 ## Fifteenth version: short options
 
-28 December 2026. Step 4 of the order, continued. What was wrong in his head, the numbers and what it hands on are in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 4, continued"; the checks are in `docs/TESTING_STANDARD.md`, O1 to O10.
+28 December 2026. Step 4 of the order, continued. What was wrong in his head, the numbers and what it hands on are in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 4, continued"; the checks are in `docs/BENCHMARKS.md` (case-specific check index), O1 to O10.
 
 **In short:** mates move for the man on the ball and the game goes forward, so in our own matches the ball is closed down more (nearest man 7.0 m, was 9.9, real 5.7). **Worse:** fewer men are goal side (3.9, was 4.4, real 5.5).
 
 ## Fourteenth version: closing down
 
-28 December 2026. Step 4 of the order. What changed and why, and what it hands on, is in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 4"; every check is in `docs/TESTING_STANDARD.md`, D1 to D13.
+28 December 2026. Step 4 of the order. What changed and why, and what it hands on, is in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 4"; every check is in `docs/BENCHMARKS.md` (case-specific check index), D1 to D13.
 
 **In short:** against real attackers our men now **close the ball down about as real ones do**, and one goes while the other covers. They **still don't stay between the ball and the goal** often enough, and leave men in the last 40 m a little freer. In our own matches the ball is still not closed down.
 
@@ -26,11 +26,11 @@ Whole teams, 120 runs each, same seeds: distance from real **.379** (thirteenth 
 **The 19 questions:** 3 in the real range, 5 near, 11 outside (thirteenth 7, 1, 11). All six defending checks fail. Covering a caught centre-back still works: 2.5 m.
 **Tackles:** recorded D13 was 28% (40) vs 47% (90); on the same 160-seed rerun, 36% of 105 vs 41% of 86, below the 10-point target. Corrected D12: 18% expected, 16% won on 49/191 matched attempts; no complete calibration claim. No behavioural change made in review.
 
-**Time:** earlier about 121% of the tenth by the clock. Paired 40-minute recheck on another machine: 141.7 vs 146.6 s of projected 90-minute thinking time (96.6%); all eight blocks under 110%. See the [cost method](../docs/PLAYER_INTELLIGENCE_ORDER.md#what-it-costs-so-far); the earlier discrepancy remains machine-dependent.
+**Time:** earlier about 121% of the tenth by the clock. Paired 40-minute recheck on another machine: 141.7 vs 146.6 s of projected 90-minute thinking time (96.6%); all eight blocks under 110%. See the [cost method](../docs/history/intelligence/FOUNDATIONS_AND_ORDER.md#what-it-costs-so-far); the earlier discrepancy remains machine-dependent.
 
 ## Thirteenth version: choosing for himself
 
-28 December 2026. Step 3 of the order. What changed and why, and what it hands on, is in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 3"; every check is in `docs/TESTING_STANDARD.md`, C1 to C12.
+28 December 2026. Step 3 of the order. What changed and why, and what it hands on, is in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 3"; every check is in `docs/BENCHMARKS.md` (case-specific check index), C1 to C12.
 
 **In short:** he **chooses much more like a real player**: put in a real passer's shoes, his first pick is the real one .40 of the time (.19 before). Among real men he runs like one. **The whole game got slower**, because nobody closes the ball down: step 4.
 
@@ -42,7 +42,7 @@ Whole teams, 120 runs each, same seeds: distance from real **.408** (twelfth .34
 
 ## Twelfth version: what he expects, and what he risks
 
-28 December 2026. Step 2 of the order. What changed, and why, is one table in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 2"; every check is in `docs/TESTING_STANDARD.md`, E1 to E6 and R1 to R17.
+28 December 2026. Step 2 of the order. What changed, and why, is one table in `docs/PLAYER_INTELLIGENCE_ORDER.md`, "Step 2"; every check is in `docs/BENCHMARKS.md` (case-specific check index), E1 to E6 and R1 to R17.
 
 **In short:** he now expects races, high balls and the next seconds about as they turn out in seven real matches, and a ball counts as lost only if somebody is there to take it. He **attacks more like a real player and defends worse** than the eleventh.
 
@@ -241,7 +241,7 @@ Real players manage .78 with human eyes, so ours still miss something real ones 
 
 **Looking round now** (`python3 -m practice.experiments seeing`), counted the way Jordet did. The seventh version's own table, further down, counted it another way, so its figures differ from the ones here.
 
-**Corrected on 30 December 2026:** "the way Jordet did" was wrong. These count looks of over 41 degrees; Jordet counted any turn of the face away from the ball. The command now shows 20, 30 and 41 degrees (`docs/TESTING_STANDARD.md`, "Looking round before the pass").
+**Corrected on 30 December 2026:** "the way Jordet did" was wrong. These count looks of over 41 degrees; Jordet counted any turn of the face away from the ball. The command now shows 20, 30 and 41 degrees (`docs/BENCHMARKS.md` (case-specific check index), "Looking round before the pass").
 
 | | Real | Seventh | **Eighth** |
 |---|---|---|---|
@@ -571,7 +571,7 @@ What each should show was written in `experiments.py` before it ran, and has not
 | Part | Standing |
 |---|---|
 | Ball in the air and on the grass; ratings, formations, tiredness | the game's own, tested beside it |
-| Running, stopping, turning | set against the real scales in `TESTING_STANDARD.md`. At 65 the 10 m, 20 m, stopping and top speed are within the usual spread. **Slow side:** the first 5 m (1.11 s against 1.03 ±.05), the 505 (2.48 against 2.31 ±.15), and stopping at 50 (3.95 against 4.87 ±.70) |
+| Running, stopping, turning | set against the real scales in `docs/ATTRIBUTE_CALIBRATION.md` and `docs/BENCHMARKS.md`. At 65 the 10 m, 20 m, stopping and top speed are within the usual spread. **Slow side:** the first 5 m (1.11 s against 1.03 ±.05), the 505 (2.48 against 2.31 ±.15), and stopping at 50 (3.95 against 4.87 ±.70) |
 | Worth of having the ball, risk of losing it, shots, pass timing, how stale a glance gets, the keeper's place, the side's places | fitted to the seven matches, so those matches can't prove them |
 | Doubt that eases the longer he waits (urgency) | from research (Cisek and others 2009, doi 10.1523/jneurosci.1844-09.2009); the 3 s is an estimate |
 | Every weight in `mind.hpp`; how fast the nearest man may come (7 km/h faster than now) | estimates |

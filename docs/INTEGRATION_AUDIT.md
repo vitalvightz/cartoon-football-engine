@@ -80,7 +80,7 @@ and can be archived separately.
 
 `test_ball_state` and `test_body` run verbose on the integration and on both
 original tips, compared test by test. The 30-match benchmark and
-`tools/batch4b/par_tests.py` are not run.
+[the historical parallel test runner](https://github.com/vitalvightz/cartoon-football-engine/blob/46faeff61b74216804824b700a865401f75e5927/tools/batch4b/par_tests.py) are not run. The latter was retired in favour of the strict test-report tooling.
 
 | | Integration | exciting-feynman | inspiring-dijkstra |
 |---|---|---|---|

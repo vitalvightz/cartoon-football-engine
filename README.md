@@ -40,10 +40,10 @@ Scenes are the `SCN` entries in `tools/viz/scenes.py` (`lone*` = one player: use
 | `players.py`, `attributes.py`, `squads.py`, `ratings.py` | Players, what their attributes mean, selection and substitutions, match ratings. `ATTRIBUTES.md` is made from `attributes.py`. |
 | `tactics.py`, `passing.py`, `defending.py`, `duels.py`, `discipline.py` | Rules the match uses for each. |
 | `utils.py` | Small shared helpers. (`mix`, the random numbers falls and jumps draw from the seed each player carries, is in `native/maths.hpp`.) |
-| `tests/` | Named by topic, like the code. Ratings, tolerances and benchmarks follow `docs/TESTING_STANDARD.md`. |
+| `tests/` | Named by topic, like the code. Permanent rules: [testing standard](docs/TESTING_STANDARD.md). [Rating scales](docs/ATTRIBUTE_CALIBRATION.md) and [benchmark evidence](docs/BENCHMARKS.md) are separate; historical experiments are indexed in [research](docs/RESEARCH_INDEX.md). |
 | `tools/`, `benchmarks/` | Drawings and checks; comparisons with real football. Results are in `benchmarks/results/`. |
 | `practice/` | A separate small pitch for testing how players think, with simple bodies. Not part of the game. See its `README.md`. |
-| `docs/` | Plans and audits in use. `docs/history/` holds finished batches, `docs/experiments/` patches that were tried. |
+| `docs/` | Plans and audits in use. [Research archives](docs/history/README.md) hold historical reports and checkpoints; `docs/experiments/` holds tried patches and diagnostics. |
 
 Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, `movement` and `physics` a file uses only those listed above it, and the packages build on each other in this order: `body` → `movement` → `ball` → `physics` → `match`. A few functions in `movement` and `passing.py` still reach forward into `physics`, importing it inside the function.
 

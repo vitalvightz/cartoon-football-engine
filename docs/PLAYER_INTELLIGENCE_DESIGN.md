@@ -53,8 +53,7 @@ struct Mind    { Picture sees; Option doing; int32_t look_at, think_at; uint32_t
 `World` lives in a header that the thinking files do not include. A leak is then a compile error, not a bug to find later.
 This is the biggest gain from writing it in C++ first.
 
-**Chance** comes from the shared generator in the C++ plan, seeded by match, player and `choices` (which decision of his this
-is). One player thinking an extra time then changes nobody else's luck.
+**Chance** in the practice brain is seeded by match, player, look epoch (`choices`), and the purpose of the draw. Each candidate has a semantic slot (receiver/variant, run direction/distance, current task, etc.), not its index among the options that survived filtering. A hypothetical reception does not consume another draw from the live mind. Equivalent executable options count once, including a pass led into the same clamped destination. Reordering candidates or adding one must not reassign the other draws; changing actual beliefs can still change decisions. The Gumbel, ability scaling, median-based spread of distinct options, persistence and urgency are unchanged. The world's separate perception/execution randomness is unchanged. [Experimental evidence and limitations](history/testing/DECISION_UNCERTAINTY.md#decision-variability-and-reset-aware-leg-judgement-31-december).
 
 ## The six shared models
 
@@ -242,7 +241,7 @@ It will change matches that use physics, so their baselines must be recorded aft
 
 Each is a starting position, repeated over many seeds, and a check on **how often** something happens. They are written as
 data, so Python can draw them and C++ can run them. Shares marked * are guesses: fix them, with ratings and reasons, in
-`TESTING_STANDARD.md` before running.
+the owning [benchmark evidence](BENCHMARKS.md#case-specific-acceptance-criteria-and-measurements) before running.
 
 | # | Situation | What should happen |
 |---|---|---|

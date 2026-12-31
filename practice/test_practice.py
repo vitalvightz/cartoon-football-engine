@@ -9,6 +9,15 @@ from practice import lab
 
 LIMITS=dict(top=9.2,accel=6.,brake=7.8,turn_rate=math.radians(436),side_speed=5.8,back_speed=5.9,lateral_accel=6.4,turn_slow=1.5,brake_taper=.6)
 
+class DecisionVariability(unittest.TestCase):
+    def test_choice_draws_and_equivalent_actions(self):
+        import subprocess, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            exe=Path(d)/'choice'
+            subprocess.run(['g++','-std=c++17','-O3','-ffast-math','-fno-associative-math','-march=x86-64-v3',str(lab.HERE/'test_choice.cc'),lab.lib()._name,'-o',str(exe)],check=True)
+            subprocess.run([str(exe)],check=True)
+
 class SameLawsAsTheGame(unittest.TestCase):
     def test_legs(self):
         dt=1/120
@@ -330,17 +339,27 @@ class GoesForTheBall(unittest.TestCase):
                 t=next(t for t in T if t.who==w and t.t>goal+1e-3); mine=lambda x,y: (x,y) if w<11 else (105-x,68-y); there=lambda n: (t.sees[2*n]/10,t.sees[2*n+1]/10)
                 self.assertLess(max(math.dist(mine(52.5,34),there(22)),*(math.dist(mine(f.x[j],f.y[j]),there(j if w<11 else (j+11)%22)) for j in range(22))),3,(seed,w))
 
+def _continuous_run(goals, start, end):
+    # Kick-off instantly repositions both teams; that displacement is not running.
+    return not any(start < t <= end for t in goals)
+
 def _gets(seed):
     """m he thinks he gets towards where he is going in .9 s, less what he does get."""
-    a=dict(level=75,formation='4-3-3'); r=lab.Run(lab.side(**a),lab.side(**a),seed).go(40); F=r.told()[0]; out=[]
+    a=dict(level=75,formation='4-3-3'); r=lab.Run(lab.side(**a),lab.side(**a),seed).go(40); F,_,E,_=r.told(); goals=[e.t for e in E if e.what==lab.EVENTS.index("goal")]; out=[]
     for i in range(50,380,30):
         for w in (*range(1,11),*range(12,22)):
             k=r.inside(w,F[i].t)
             if F[i].holder==w or k is None or k.t>F[i].t+.25: continue
             n,j=k.notes,round(k.t*10); o=n.options[n.chosen]; at=lambda f: (f.x[w],f.y[w]) if w<11 else (105-f.x[w],68-f.y[w]); (x,y),(x2,y2)=at(F[j]),at(F[j+9]); d=math.dist((x,y),(o.x,o.y))
-            if o.kind==0 and d>3: out.append(((n.next_x[w%11]-x2)*(o.x-x)+(n.next_y[w%11]-y2)*(o.y-y))/d)
+            if o.kind==0 and d>3 and _continuous_run(goals,F[j].t,F[j+9].t): out.append(((n.next_x[w%11]-x2)*(o.x-x)+(n.next_y[w%11]-y2)*(o.y-y))/d)
     return out
 class KnowsHisLegs(unittest.TestCase):
+    def test_goal_reset_is_not_running(self):
+        self.assertTrue(_continuous_run([], 1., 1.9))
+        self.assertTrue(_continuous_run([1., 2.], 1., 1.9))
+        self.assertFalse(_continuous_run([1.5], 1., 1.9))
+        self.assertFalse(_continuous_run([1.9], 1., 1.9))
+
     def test_he_knows_how_far_his_legs_take_him(self):
         """docs/TESTING_STANDARD.md, BB1. On average over what everybody without the ball sets off to do. When he reckoned with half the way at once it was 1.02 m too far, so there always seemed to be time left to drop back."""
         Z=sum(lab.many([(_gets,s) for s in range(21,29)]),[]); self.assertGreater(len(Z),300); self.assertLess(statistics.mean(Z),.5)
@@ -464,7 +483,13 @@ class ChangedWhileItRuns(unittest.TestCase):
         r=lab.Run(*self.sides,3).go(10); self.assertEqual(told(r.edit(changes).go(10).told()),self.after(*changes)); self.assertEqual(told(r.edit([]).go(10).told()),self.plain)
     def test_only_what_was_changed_changes_at_that_moment(self):
         slow=lab.side(); slow.who[9].pace=.05
-        for change in (lab.change(5,'place',5,60,30),lab.change(5,'tired',5,.9),lab.change(5,'sides',sides=(slow,self.sides[1])),lab.change(5,'off',5),lab.change(5,'give',5)):
+        # Put him into open grass, not another player's path. Guard the fixture
+        # against future changes to the first five seconds of play.
+        destination=(60,5); f=self.plain[0][50]
+        for point in (destination,(f[4+5],f[26+5])):
+            self.assertGreater(min(math.dist(point,(f[4+i],f[26+i])) for i in range(22) if i!=5),3,'contact-free placement')
+            self.assertGreater(math.dist(point,(f[1],f[2])),5,'placement away from the ball')
+        for change in (lab.change(5,'place',5,*destination),lab.change(5,'tired',5,.9),lab.change(5,'sides',sides=(slow,self.sides[1])),lab.change(5,'off',5),lab.change(5,'give',5)):
             F,_,_=self.after(change); self.assertEqual(F[:50],self.plain[0][:50]); self.assertNotEqual(F[50:],self.plain[0][50:])
             # Everybody else runs on just as he was going: a tenth of a second later nobody is anywhere else, but for a man who changes his mind and pushes off the other way (up to 7 cm in 160 matches).
             # Were the others to lose their speed, the worst man would be 24 cm off or more (docs/TESTING_STANDARD.md, J8).

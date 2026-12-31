@@ -36,7 +36,7 @@ void World::look(int i) {
     bool his = holder == i, ball_in = !his && (off[ALL] < FIELD || d[ALL] < 1.5) && shows[ALL] > .15; double unsure = ball_doubt(p, float(at)); drawn[ALL] = ball_in ? m.matters[ALL]*std::sqrt(unsure) : 0; all += drawn[ALL];
     p.pressed = std::clamp(1-close/5, 0., 1.); const double can = takes_in(self, p.pressed, m.adrift)/all, ease = 1/still;          // the time it takes to take something in is part of his reaction time
     auto reading = [&](int j, float& along, float& across) { double spare = 1/(can*drawn[j]+1e-9), worse = ease*(1+spare)/(shows[j]*shows[j]); float wrong = misread(d[j], off[j], along, across)*worse; along *= std::sqrt(worse); across *= std::sqrt(worse); return wrong+1e-4f; };
-    float ball_along, ball_across, ball_wrong = reading(ALL, ball_along, ball_across); const double ball_n[2] = {luck.normal(), luck.normal()};
+    float ball_along, ball_across, ball_wrong = reading(ALL, ball_along, ball_across); const double ball_n[2] = {sight_luck.normal(), sight_luck.normal()};
     for (int j = 0; j < ALL; j++) {
         if (d[j] < 0) continue;
         const Man& him = then.men[j]; double x = him.x, y = him.y, vx = him.vx, vy = him.vy; Seen& w = p.who[slots[j]];
@@ -44,10 +44,10 @@ void World::look(int i) {
         if (!drawn[j]) { if (off[j] < .35 && std::fabs(swing) < most) p.missed[slots[j]] = now; continue; }
         float along, across, wrong = reading(j, along, across); if (wrong > 20*w.doubt) continue;       // tells him nothing
         // Two things side by side are misjudged together, so he can tell who the ball is with from further off than he can tell just where they are.
-        double same = std::exp(-std::fabs(std::remainder(way[j]-way[ALL], 2*M_PI))/.175)*(ball_in ? 1 : 0), own = std::sqrt(1-same*same), a = along*(same*ball_n[0]+own*luck.normal()), b = across*(same*ball_n[1]+own*luck.normal()), c = std::cos(way[j]), n = std::sin(way[j]);
+        double same = std::exp(-std::fabs(std::remainder(way[j]-way[ALL], 2*M_PI))/.175)*(ball_in ? 1 : 0), own = std::sqrt(1-same*same), a = along*(same*ball_n[0]+own*sight_luck.normal()), b = across*(same*ball_n[1]+own*sight_luck.normal()), c = std::cos(way[j]), n = std::sin(way[j]);
         // Speed is seen for itself, about as well anywhere in view (to 6%, McKee & Nakayama 1983).
         float speed = std::hypot(vx-me.vx, vy-me.vy), wrong_v = .0036f*speed*speed*wrong/misread(d[j], off[j])+.5f*wrong; double sv = std::sqrt(wrong_v);
-        x += a*c-b*n; y += a*n+b*c; vx += sv*luck.normal(); vy += sv*luck.normal(); flip(x, y, vx, vy);
+        x += a*c-b*n; y += a*n+b*c; vx += sv*sight_luck.normal(); vy += sv*sight_luck.normal(); flip(x, y, vx, vy);
         float gap = (x-w.x)*(x-w.x)+(y-w.y)*(y-w.y); if (gap > 9*2*(w.doubt+wrong)) { w.doubt += gap; if (gap > 4 && m.matters[slots[j]] > .5f) p.surprised = true; }       // not where he could have been: he drops what he thought he knew
         take_in(w, x, y, vx, vy, wrong, wrong_v); if (wrong < 2.25f) p.sight[slots[j]] = TAKEN_IN, p.clear[slots[j]] = at;
     }
@@ -56,7 +56,7 @@ void World::look(int i) {
     if (his || on.sees_all || ball_in && ball_wrong < 20*unsure) {
         bool hit = b.hits != heard_hits[i]; float k_ = 1;
         if (!his && !on.sees_all) {
-            double c = std::cos(way[ALL]), n = std::sin(way[ALL]); x += ball_along*ball_n[0]*c-ball_across*ball_n[1]*n; y += ball_along*ball_n[0]*n+ball_across*ball_n[1]*c; double poor = std::sqrt(ball_wrong/misread(d[ALL], off[ALL])), fast = 1+.06*poor*luck.normal(), aside = .02*poor*luck.normal(), was = vx; vx = fast*(vx-aside*vy); vy = fast*(vy+aside*was);
+            double c = std::cos(way[ALL]), n = std::sin(way[ALL]); x += ball_along*ball_n[0]*c-ball_across*ball_n[1]*n; y += ball_along*ball_n[0]*n+ball_across*ball_n[1]*c; double poor = std::sqrt(ball_wrong/misread(d[ALL], off[ALL])), fast = 1+.06*poor*sight_luck.normal(), aside = .02*poor*sight_luck.normal(), was = vx; vx = fast*(vx-aside*vy); vy = fast*(vy+aside*was);
             flip(x, y, vx, vy); float ago = at-p.ball_at, gap = std::pow(x-p.ball_x-p.ball_vx*ago, 2)+std::pow(y-p.ball_y-p.ball_vy*ago, 2); flip(x, y, vx, vy);
             if (hit || gap > 9*2*(unsure+ball_wrong)) unsure += 25+gap; k_ = unsure/(unsure+ball_wrong);        // it was struck: what he expected of it no longer holds
         }

@@ -6,7 +6,7 @@
 #include "pitch.hpp"
 
 namespace pitch {
-struct Luck {                               // the pitch's own chance, one seed for the whole run
+struct Luck {                               // the pitch's own chance, seeded per source
     uint64_t s;
     double unit() { s += 0x9e3779b97f4a7c15ull; uint64_t z = s; z = (z^z>>30)*0xbf58476d1ce4e5b9ull; z = (z^z>>27)*0x94d049bb133111ebull; return ((z^z>>31)>>11)*0x1p-53; }
     double normal() { double u = std::max(unit(), 1e-12); return std::sqrt(-2*std::log(u))*std::cos(2*M_PI*unit()); }
@@ -16,7 +16,7 @@ struct Past { double t; Man men[mind::ALL]; bool playing[mind::ALL]; Ball ball; 
 
 // All there is to know about a run at one instant: put it back and the very same football follows.
 struct State {
-    Man men[mind::ALL]; bool playing[mind::ALL]; Ball ball; mind::Mind minds[mind::ALL]; Side sides[2]; int changed; Switches on; Luck luck;
+    Man men[mind::ALL]; bool playing[mind::ALL]; Ball ball; mind::Mind minds[mind::ALL]; Side sides[2]; int changed; Switches on; Luck luck, sight_luck;  // execution and perception; checkpoints retain both
     Past past[PASTS]; int now_tick, hits, tried, heard_hits[mind::ALL];
     int holder, in_hands, taker, last_touch, kicker, meant_for; double now, kicked_at, held_since, ready_at; bool off[mind::ALL]; bool shot;
 };
