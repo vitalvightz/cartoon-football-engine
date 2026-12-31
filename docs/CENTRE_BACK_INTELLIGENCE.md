@@ -1,7 +1,7 @@
 # Centre-back intelligence — Step 7 (4.2)
 
 **Status:** Foundational centre-back accepted (46/46); A retained, B approved, C skipped. Development paused; merge gate pending.
-**Scope:** foundational centre-back intelligence in the independent C++ practice pitch. Study the defensive unit as context, develop the individual footballer's understanding. No specialist centre-back roles (4.9), set pieces, new physics or central defensive controller.  
+**Scope:** foundational centre-back intelligence in the independent C++ practice pitch. Study the defensive unit as context, develop the individual footballer's understanding. No specialist centre-back roles (4.9), set pieces, new physics or central defensive controller.
 **Current task:** Finalise approved foundational scope; merge after relevant checks and no new failures.
 **Next action:** Await next positional research handoff; no further centre-back development.
 

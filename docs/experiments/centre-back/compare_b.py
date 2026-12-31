@@ -36,11 +36,11 @@ print('Keeper tracked queries exact (includes originally missing):',n)
 rows=[]
 for a,b in matched(base['starts'],trial['starts'],('case','geometry','variant','seed','mirror')):
     x,y=first(a),first(b); assert x['saw']==y['saw'] and x['unsure']==y['unsure']
-    o,p=np.asarray(x['opts']),np.asarray(y['opts']); z=np.asarray(y['diag']['options']); assert o.shape==p.shape and np.allclose(o[:,:5],p[:,:5],atol=1e-6)
+    o,p=np.asarray(x['opts']),np.asarray(y['opts']); z=np.asarray(y['diag']['options']); assert o.shape==p.shape and np.allclose(o[:,:5],p[:,:5],atol=1e-6,rtol=0)
     ix=np.where(o[:,0]==0)[0]; oldbest=ix[o[ix,5].argmax()]; best=ix[p[ix,5].argmax()]
     r=dict(**{k:a[k] for k in ('case','geometry','variant','mirror','seed')},observer=2,
            base_early=x['diag']['summary'][14],trial_early=y['diag']['summary'][14],base_late=x['diag']['summary'][18],trial_late=y['diag']['summary'][18],
-           base_risk=x['risk'][10],trial_risk=y['risk'][10],choice_changed=int(not np.allclose(aim(x)[:5],aim(y)[:5],atol=1e-4)),rank_changed=int(best!=oldbest),
+           base_risk=x['risk'][10],trial_risk=y['risk'][10],choice_changed=int(not np.allclose(aim(x)[:5],aim(y)[:5],atol=1e-4,rtol=0)),rank_changed=int(best!=oldbest),
            trial_oldbest_net=p[oldbest,5],trial_best_net=p[best,5],conditional_worth_improvement=z[0,6]-z[best,6],conditional_shot_improvement=z[0,7]-z[best,7],
            keeper_forecast_early_y=y['forecasts'][0][0][1],keeper_forecast_late_y=y['forecasts'][1][0][1])
     rows.append(r)
