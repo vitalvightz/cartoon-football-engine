@@ -1,6 +1,6 @@
 # Full-back intelligence — Step 7 foundational position (4.3)
 
-Research and controlled evidence checkpoint, 31 December 2026. **38/46 assessed**; Sections 1–7 assessed, A and C investigated, B conditional not triggered. No runtime change recommended; independent review pending. Programme the brain, not the behaviour. Ordinary full-back only; specialist inverted full-backs and wing-backs excluded. Follow [positional standard](POSITIONAL_INTELLIGENCE_STANDARD.md). Previous centre-back #154 accepted; fixed CPU gate 110% against 4859ec6.
+Foundational full-back accepted, 31 December 2026. **46/46 accounted for** within ordinary-position scope; A and C retained, B skipped after independent review. No runtime change; development paused. Programme the brain, not the behaviour. Ordinary full-back only; specialist inverted full-backs and wing-backs excluded. Follow [positional standard](POSITIONAL_INTELLIGENCE_STANDARD.md). Previous centre-back #154 accepted; fixed CPU gate 110% against 4859ec6.
 
 ## 1. Understanding the position
 - [x] 1.1 Purpose: protect wide routes and support progression and width.
@@ -56,21 +56,21 @@ Attention, memory, covariance, movement forecasting, event-driven revision, widt
 - [x] 7.1 Maps and roadmap: brain map 4.3 and outstanding collective layers, body roadmap, Phase 1A and authority boundaries reviewed.
 - [x] 7.2 Implementation, PRs, experiments and tests: actual shared source and relevant regressions reviewed against merged Mainn; see audit below.
 - [x] 7.3 Reuse: belongs, Places, Way, imagine, Moment::worth, future-holder prediction, existing covariance and keeper recovery.
-- [x] 7.4 Genuine recurring gaps — [controlled evidence](experiments/full-back/RESULTS.md): recurring inward drift traced to existing price versus weak gain; isolated incorrect belief not established; retain C, conditional B not triggered. Await adjudication.
+- [x] 7.4 Genuine recurring gaps — [controlled evidence](experiments/full-back/RESULTS.md): recurring inward drift traced to existing price versus weak gain; isolated incorrect belief not established; A and C retained; B skipped. Width remains explicitly deferred under the resumption condition below.
 - [x] 7.5 Physical dependencies: Aerial contact/cross reception after reliable aerial execution; shielding/duels after balance/contact; repeated recovery after validated fatigue and movement; specialist roles after foundations.
 - [x] 7.6 No duplication/scripts: No dedicated overlap system, fixed width, arbitrary bonuses, duplicated cover or central controller.
 
 ## 8. Implementation and validation
-- [ ] 8.1 Smallest justified change
-- [ ] 8.2 Controlled judgement
-- [ ] 8.3 Coordination
-- [ ] 8.4 Real-football comparison
-- [ ] 8.5 Visual observation
-- [ ] 8.6 Regressions
-- [ ] 8.7 Fixed CPU gate
-- [ ] 8.8 Limitations, maps and roadmap
+- [x] 8.1 Smallest justified change — none required in foundational scope; A/C retain, B not applicable (conditional investigation not justified).
+- [x] 8.2 Controlled judgement — 192 controlled starts (176 natural, 16 tracked revisions), plus six selected learning replays; 198/198 exact diagnostic parity. A discriminates outlet/occupancy/cover, C distinguishes threats and revises with new evidence.
+- [x] 8.3 Coordination — matched winger width, midfield replacement cover, centre-back delaying the carrier and overlap coverage; five of eight first choices change with runner cover in the covered-carrier control. No assumed handover or duplicated controller.
+- [x] 8.4 Real-football comparison — qualitative agreement and limitations below; numerical match-performance validation deferred.
+- [x] 8.5 Visual observation — [matched learning replay paths](experiments/full-back/WIDTH_PATHS.png), four of six selected clips show inward drift; controlled paths and actual choices separate movement from valuation. Not a representative match sample or full-body visual assessment.
+- [x] 8.6 Regressions — 13/13 focused existing checks; all 36 practice source/test blobs match #154 Mainn, which passed 65/65. No runtime or threshold change.
+- [x] 8.7 Fixed CPU gate — last accepted 103.4% of 4859ec6, 110% ceiling. Runtime identical, so no new benchmark justified; 6.6 percentage points headroom, not a new measurement.
+- [x] 8.8 Limitations, maps and roadmap — unresolved width and explicit physical, tactical and specialist resumption conditions below.
 
-Next: independent review of the controlled findings below. All eight Section 8 items remain open; no approved runtime change, no PR or merge.
+All 46 items accounted for at the foundational gate. Approval of the evidence and pause is not a claim that all full-back intelligence is finished.
 
 ## Sections 4–6 evidence record
 - [FIFA wide areas](https://www.fifatrainingcentre.com/en/game/game-insights/using-wide-areas.php); [UEFA Bodo/Glimt vs Tottenham](https://www.uefa.com/uefachampionsleague/news/029e-1edad93db147-4fb49a772fee-1000--in-the-zone-how-bodo-glimt-gave-tottenham-a-scare/); [FIFA full-back positioning](https://www.fifatrainingcentre.com/en/game/tournaments/fcwc/2025/team-analyses/emerging-positioning-of-the-inverted-full-back.php). Specialist examples inform ordinary responsibilities only.
@@ -101,4 +101,25 @@ Synced against Mainn `cf8035c`; 36 practice source/test blobs exact. [Full repor
 - **B — conditional not triggered:** no recurring missing anticipation isolated; #139 marker/team space value and #140 uncertain future-holder remain. Longer combination timing remains partial, not a new validated capability.
 - **C — retain:** overlap risk increases 2.5–3.3× when available, falls with cover, central threat changes pressure/coverage trade-off. Actual tracked revision responds to an advancing runner; with a partner already delaying the carrier, five of eight first choices change when another teammate covers the overlap. Existing shared judgement adequate within tested ground scope; no fixed handovers or restarted #141.
 
-Recommendation: no runtime correction at this checkpoint. Retain existing mechanisms, record genuine unresolved width/role discrepancy and physical/tactical dependencies. Do not complete Section 8 or advance until independent review. Protected datasets locked, body and specialist roles paused.
+Independent review accepted A and C and skipped B on 31 December 2026. No runtime correction or additional experiment. Protected datasets locked, body and specialist roles paused.
+
+## 8.4 — Real-football comparison and foundational acceptance
+
+Reuse the verified Section 6 evidence; no new calibration or target.
+
+| Investigation | Real-football evidence | What our tests demonstrate and do not |
+|---|---|---|
+| A — positional responsibilities (retained) | FIFA wide-area guidance, UEFA Solskjaer analysis of Bodo/Glimt and Kerkez's account emphasise complementary width, timing and making room for teammates; Lehmann's back-four session prioritises central protection. | The brain values open over blocked outlets, accounts for winger occupancy and replacement cover, and makes different choices when the winger already supplies width. This is qualitatively consistent with conditional support, but four of six deliberately selected historical paths still drift inward. The six clips cannot estimate prevalence or prove the alternative decision would be better. Historical settled width remains 43.9m vs 54.3m; not a target. |
+| B — attacking anticipation (skipped) | Ju et al. (2023) measured more high-intensity overlap/underlap distance in wide defenders (244 EPL players); UEFA and Kerkez describe runs which benefit others without receiving. Jordet and Roca support context-dependent attention/anticipation, not exact forecast values. | #139 already represents decoy/team gain and #140 uncertain next-holder preparation. A did not isolate a missing anticipation mechanism. No claim that overlapping/underlapping, coordinated third-man runs or their frequencies are validated for full-backs. |
+| C — wide defence (retained) | FIFA Lehmann back-four practice stresses compact central protection and coordinated defending; UEFA wide-play observations describe complementary support and recovery. Baptista et al. (2018) observed longer modal high-intensity bouts and more sharp turns than centre-backs in a small one-club sample. | Controlled risk increases with dangerous overlapping or central threats and falls with credible coverage; tracked judgement updates as a runner advances. With a partner delaying the ball carrier, another defender covering the runner changes five of eight first choices. Consistent with press/delay/cover judgement, not measured tackle, interception, sprint or match-performance improvement. |
+
+Research measures or describes human behaviour; internal tests establish only the stated value/choice relationships under known situations. Published running and scanning measures do not validate exact engine weights, skill calibration or match outcomes. No fresh match population benchmark, full-body experiment, protected-data validation or physical match-performance claim.
+
+### Resumption conditions
+
+- **Attacking width (2.1/4.3):** remain open. Reopen when repeated credible wide outlets or teammate-space opportunities establish genuinely valuable tactical gain being undervalued **despite adequate defensive cover**, accounting for actual pass feasibility, movement cost, instructions, and other responsibilities. Inspect existing route/receiving value and role reference before any correction; the selected inward traces alone do not justify changing price. Do not revive rejected Proposal 3 or force wider positions.
+- **Collective tactics and attacking combinations:** revisit once foundational neighbouring midfield/winger responsibilities and manager tactics provide the appropriate context, and recurrent faults in overlaps, timing, switches, defensive line, runner sharing or recovery can be attributed to a specific missing judgement. Existing shared cover and future-holder values stay; no scripted handovers or extra prediction scenes without evidence.
+- **Physical dependencies:** high/aerial crosses and receiving, headings and clearance execution wait for validated authoritative ball contact and aerial work; pressing/tackles, shielding and shoulder duels wait for approved contact, balance and tackling validation; repeated high-speed recovery and turning wait for validated locomotion and fatigue. Full-match physical outcomes and broadcast observation wait for the authoritative continuous physical match after approved body/Unreal evaluation. No new physics here.
+- **Specialist variants:** wing-back, inverted/auxiliary midfield and other tactical variants wait until foundational positions and their relationships are complete and specialist instructions are developed with their own evidence. Do not treat ordinary full-back completion as completion of wing-back.
+
+**Disposition:** all 46 foundational items assessed/resolved or expressly deferred as above. A/C retained; B skipped. Runtime unchanged; fixed CPU budget remains 110% of 4859ec6. Await next positional research handoff; do not start another position autonomously.
