@@ -25,9 +25,9 @@ int main() {
         Choices a=six(), b=six(true), c=six();
         c.add(a.o[0],a.slots[0]); c.add(a.o[0],80); // same action twice, including another description
         assert(c.n==a.n);
-        Choices d; d.add(option(5,.003f),85); // order does not decide which description is retained
+        Choices d; d.add(option(5,.9f),85); // even a flattering duplicate cannot gain a second ticket
         for(int i=5;i>=0;i--) d.add(a.o[i],a.slots[i]);
-        assert(d.n==a.n && d.index(15)>=0 && d.index(85)<0);
+        assert(d.n==a.n && d.index(15)>=0 && d.index(85)<0 && d.o[d.index(15)].worth==a.o[a.index(15)].worth);
         auto x=m,y=m,z=m,w=m;
         Notes aa=a.pick(x,.5f,Draw::possession,a.index(10)), bb=b.pick(y,.5f,Draw::possession,b.index(10)), cc=c.pick(z,.5f,Draw::possession,c.index(10)), dd=d.pick(w,.5f,Draw::possession,d.index(10));
         assert(a.slots[aa.chosen]==b.slots[bb.chosen] && a.slots[aa.chosen]==c.slots[cc.chosen] && a.slots[aa.chosen]==d.slots[dd.chosen]);

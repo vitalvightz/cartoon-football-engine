@@ -140,7 +140,7 @@ What is my best option?
 - [~] 8.4 Opponent has it: tackle, hold him up, block, mark or cover (notes). Step 4: closes down like real men against real attackers; holding him up still falls short. Later: what a foul or a second yellow costs
 - [ ] 8.5 Nobody has it: chase or leave it (notes). Step 2: he goes for a ball that is his. 29 December: and meets it where he is surest to have it, and keeps his eyes on one he is going to meet (W1 to W8; W3 fails by a hair)
 - [ ] 8.6 When to change his mind, and when to stick (notes). Step 3: his price for stopping and turning; sticking longer made no difference. Later: playing on until the whistle
-- [ ] 8.7 Bad choices that make sense (notes)
+- [ ] 8.7 Bad choices that make sense (notes). 31 Dec experimental #143: player/look/purpose/semantic-option keyed draws and exact-action deduplication pass controlled invariance and skill tests. The distinct-option median still changes uncertainty and persistence when the option set changes; no new uncertainty constant or realism claim. [Evidence](TESTING_STANDARD.md#decision-variability-and-reset-aware-leg-judgement-31-december). Clearance #142 paused; experiment not merged.
 
 ## 9. Doing
 How does the choice become a real movement?
