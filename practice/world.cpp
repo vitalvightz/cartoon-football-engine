@@ -31,7 +31,8 @@ void World::tell(int what, int w, int to, int kind, double tx, double ty) { even
 void World::remember() { Past& p = past[now_tick/PAST_EVERY%PASTS]; p.t = now; std::memcpy(p.men, men, sizeof men); std::memcpy(p.playing, playing, sizeof playing); p.ball = ball; p.in_hands = in_hands; p.taker = taker; p.hits = hits; }
 
 void World::begin(const Side* s, const Start& start, Switches w, uint64_t seed) {
-    sides[0] = s[0]; sides[1] = s[1]; changed = 0; on = w; luck.s = seed*7919+13; now_tick = 0; now = 0; hits = tried = 0; shot = false;
+    // Odd additive step: the high-bit offset starts sight half a period away from execution.
+    sides[0] = s[0]; sides[1] = s[1]; changed = 0; on = w; luck.s = seed*7919+13; sight_luck.s = luck.s + (uint64_t{1}<<63); now_tick = 0; now = 0; hits = tried = 0; shot = false;
     holder = in_hands = taker = last_touch = kicker = meant_for = NOBODY; kicked_at = -9; held_since = 0; ready_at = 0;
     for (int i = 0; i < ALL; i++) {
         const Attributes& a = who(i); Man& m = men[i]; m = {}; m.x = start.x[i]; m.y = start.y[i]; m.facing = i < SIDE ? 0 : M_PI; m.fitness = 100-65*start.tired[i]; m.touched_at = m.tackled_at = -9;

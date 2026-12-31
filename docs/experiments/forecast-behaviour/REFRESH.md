@@ -1,0 +1,1 @@
+Refresh #146: preserve #150 reference, #148 reconsideration, #147 RNG and unchanged current forecast means. Expect independent covariance controls, same prior 645 matched starts where reference runtime is equivalent, full practice and CPU gate; no further changes.

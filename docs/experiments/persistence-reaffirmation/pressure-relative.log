@@ -1,0 +1,9 @@
+box_safe_outlet n 8 counts Counter({'observations': 8}) RMS 0.0003938762163667516 relative fitted 0.9622626856720788 old med 0.007910365239 old evidence ratio new 19.280824859023163 truth reversal 0
+central_box_open n 8 counts Counter({'observations': 8}) RMS 3.468347413573123e-05 relative fitted 0.0847337604645074 old med 0.0005609313957 old evidence ratio new 1.369485606588886 truth reversal 0
+central_box_trapped n 8 counts Counter({'observations': 8}) RMS 0.00026255986356070313 relative fitted 0.6414491379808632 old med 0.01197149046 old evidence ratio new 29.17821194092208 truth reversal 0
+edge_trapped n 8 counts Counter({'observations': 8}) RMS 0.00013081234653048368 relative fitted 0.3195822308150807 old med 0.002119118348 old evidence ratio new 5.166950243515299 truth reversal 0
+incoming_1.0_False no matched fixed-endpoint pair Counter({'observations': 14, 'endpoint_excluded': 14})
+incoming_1.0_True n 1 counts Counter({'observations': 13, 'endpoint_excluded': 11, 'different_purpose': 1}) RMS 0.005875366040999999 relative fitted 7.130594221105926 old med 0.001784850727 old evidence ratio new 2.164757187867967 truth reversal 1
+incoming_15.0_False n 5 counts Counter({'observations': 26, 'endpoint_excluded': 21}) RMS 0.011346539060055533 relative fitted 13.770642592578627 old med 0.001730906544 old evidence ratio new 2.099367591678657 truth reversal 4
+incoming_15.0_True n 4 counts Counter({'observations': 26, 'endpoint_excluded': 22}) RMS 0.006955224598428167 relative fitted 8.441156513816885 old med 0.0015030007344999999 old evidence ratio new 1.823106685986514 truth reversal 2
+wide_trapped n 8 counts Counter({'observations': 8}) RMS 1.3860421860361501e-05 relative fitted 0.03386182310505535 old med 0.001287315274 old evidence ratio new 3.1397591200502073 truth reversal 0

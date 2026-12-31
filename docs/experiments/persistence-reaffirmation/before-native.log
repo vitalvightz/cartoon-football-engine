@@ -1,0 +1,3 @@
+choice: practice/test_choice.cc:66: void reaffirmed_intention(): Assertion `first.doubt==0' failed.
+Ran 1 test in 18.108s
+FAILED (errors=1)

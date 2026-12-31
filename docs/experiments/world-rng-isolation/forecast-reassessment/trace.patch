@@ -1,0 +1,32 @@
+--- capture.py
++++ capture.py
+@@ -4,10 +4,10 @@
+ import ctypes as C,json,sys,os
+ from pathlib import Path
+ CASES=[
+- (74101,(0,0),False,True,True,True,False),   # opponent/opponent, retention lost
+- (74101,(0,-5),False,False,False,True,False),# other mate/opponent
+- (74102,(0,0),False,False,False,False,False),# unresolved/opponent, different eventual target
+- (74102,(5,0),False,False,False,True,False),# unresolved/receiver, favourable
++ (74102,(0,0),False,True,False,True,False),  # sole adverse retention difference
++ (74102,(5,0),True,False,False,True,False),  # sole favourable retention difference
++ (74102,(5,0),True,True,False,False,False),  # greatest adverse progress; pass recipient changes
++ (74101,(5,0),True,False,True,False,False),  # next-greatest adverse progress; held becomes pass
+ ]
+ def action(o):return [int(o.kind),int(o.who),float(o.x),float(o.y),float(o.pace),float(o.worth)]
+ def case(c,stem):
+--- instrument_capture.py
++++ instrument_capture.py
+@@ -45,10 +45,10 @@
+  assert old in s;s=s.replace(old,new)
+  f.write_text(s)
+  f=p/'look.cpp';s=f.read_text().replace('#include "world.hpp"','#include "world.hpp"\n#include "audit_capture.hpp"')
+- s=s.replace('void World::look(int i) {','void World::look(int i) {\n    const uint64_t audit_before=luck.s; unsigned audit_mask=0;')
++ s=s.replace('void World::look(int i) {','void World::look(int i) {\n    const uint64_t audit_before=sight_luck.s; unsigned audit_mask=0;')
+  old='if (wrong > 20*w.doubt) continue;'
+  assert old in s;s=s.replace(old,old+' audit_mask |= 1u<<j;')
+  old='    if (last.in_hands == i) p.in_hands = k;'
+- new=old+'''\n    if(audit_log) std::fprintf(audit_log,"L %.9g %d %llu %llu %u\\n",now,i,(unsigned long long)audit_before,(unsigned long long)luck.s,audit_mask);'''
++ new=old+'''\n    if(audit_log) std::fprintf(audit_log,"L %.9g %d %llu %llu %u\\n",now,i,(unsigned long long)audit_before,(unsigned long long)sight_luck.s,audit_mask);'''
+  assert old in s;s=s.replace(old,new)
+  f.write_text(s)

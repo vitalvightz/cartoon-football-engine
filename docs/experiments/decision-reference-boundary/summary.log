@@ -1,0 +1,27 @@
+clearance replay 26 24 26 24 max diff 9.660841897130013e-05 reference 0.0011097908718511462 enlarged 0.0011473802151158452 same reference in enlarged 0.0011097908718511462 extras [-0.00919818039983511, -0.006254534237086773]
+clearance replay 37 24 26 24 max diff 0.0 reference 0.0007769774092594162 enlarged 0.0008722844795556739 same reference in enlarged 0.0007769774092594162 extras [-0.015265018679201603, -0.012676363810896873]
+clearance replay 19 25 27 25 max diff 0.0002680891193449497 reference 0.0018776242213789374 enlarged 0.0017440311203245074 same reference in enlarged 0.0018776242213789374 extras [-0.0035885260440409184, -0.004409493412822485]
+captures 96
+group 3 total 17090 both 17090 same semantic menu 17090 strict menu 17090 material change 95 both crosses 2 restored 7 same menu both crosses 2 same liked/current both crosses 1
+  changed 95 strict truth 84 positive 46 negative 38 zero 0 mean 0.00028730015249023815 sum 0.024133212809180002 median 0.0001311977394
+  scale sufficient 2 strict truth 2 positive 1 negative 1 zero 0 mean 0.0002298234035 sum 0.000459646807 median 0.0002298234035
+  scale sufficient strict menu 2 strict truth 2 positive 1 negative 1 zero 0 mean 0.0002298234035 sum 0.000459646807 median 0.0002298234035
+  not restored 88 strict truth 77 positive 43 negative 34 zero 0 mean 0.00025833167619454544 sum 0.01989153906698 median 0.0001367777586
+group 4 total 447 both 447 same semantic menu 417 strict menu 417 material change 66 both crosses 1 restored 3 same menu both crosses 1 same liked/current both crosses 1
+  changed 66 strict truth 35 positive 22 negative 13 zero 0 mean 0.0001548293579068571 sum 0.00541902752674 median 6.917119026e-05
+  scale sufficient 1 strict truth 1 positive 1 negative 0 zero 0 mean 0.0002731001005 sum 0.0002731001005 median 0.0002731001005
+  scale sufficient strict menu 1 strict truth 1 positive 1 negative 0 zero 0 mean 0.0002731001005 sum 0.0002731001005 median 0.0002731001005
+  not restored 63 strict truth 34 positive 21 negative 13 zero 0 mean 0.00015135080665411763 sum 0.00514592742624 median 6.0877297074999996e-05
+group 5 total 328 both 327 same semantic menu 163 strict menu 163 material change 14 both crosses 0 restored 0 same menu both crosses 0 same liked/current both crosses 0
+  changed 14 strict truth 1 positive 1 negative 0 zero 0 mean 0.0001033307053 sum 0.0001033307053 median 0.0001033307053
+  scale sufficient 0 strict truth 0 positive 0 negative 0 zero 0 mean None sum 0 median None
+  scale sufficient strict menu 0 strict truth 0 positive 0 negative 0 zero 0 mean None sum 0 median None
+  not restored 14 strict truth 1 positive 1 negative 0 zero 0 mean 0.0001033307053 sum 0.0001033307053 median 0.0001033307053
+group all total 17865 both 17864 same semantic menu 17670 strict menu 17670 material change 175 both crosses 3 restored 10 same menu both crosses 3 same liked/current both crosses 2
+  changed 175 strict truth 120 positive 69 negative 51 zero 0 mean 0.0002471297586768334 sum 0.02965557104122 median 9.445566684000001e-05
+  scale sufficient 3 strict truth 3 positive 2 negative 1 zero 0 mean 0.00024424896916666665 sum 0.0007327469075 median 0.0002731001005
+  scale sufficient strict menu 3 strict truth 3 positive 2 negative 1 zero 0 mean 0.00024424896916666665 sum 0.0007327469075 median 0.0002731001005
+  not restored 165 strict truth 112 positive 65 negative 47 zero 0 mean 0.00022447140355821428 sum 0.02514079719852 median 9.445566684000001e-05
+scale-alone example {'player': 6, 'time': 0.9499999881, 'purpose': 3, 'both': 1, 'menu': 1, 'strict_menu': 1, 'changed': 1, 'old_spread': 0.002890329808, 'new_spread': 0.002965574153, 'old_pick': 1, 'new_pick': 4, 'restore_old': 1, 'recreate_new': 1, 'same_liked': 0, 'same_current': 1, 'truth': -0.001331986859, 'raw_old': -0.02166568488, 'raw_new': -0.0221057348, 'case': 15}
+scale-alone example {'player': 2, 'time': 0.8833333254, 'purpose': 3, 'both': 1, 'menu': 1, 'strict_menu': 1, 'changed': 1, 'old_spread': 0.00345010031, 'new_spread': 0.003422793001, 'old_pick': 0, 'new_pick': 16, 'restore_old': 1, 'recreate_new': 1, 'same_liked': 1, 'same_current': 1, 'truth': 0.001791633666, 'raw_old': -0.01650773734, 'raw_new': -0.01494831219, 'case': 31}
+scale-alone example {'player': 6, 'time': 0.4499999881, 'purpose': 4, 'both': 1, 'menu': 1, 'strict_menu': 1, 'changed': 1, 'old_spread': 0.0007006027736, 'new_spread': 0.000636767596, 'old_pick': 58, 'new_pick': 62, 'restore_old': 1, 'recreate_new': 1, 'same_liked': 1, 'same_current': 1, 'truth': 0.0002731001005, 'raw_old': 0.01067048032, 'raw_new': 0.01073800586, 'case': 76}
