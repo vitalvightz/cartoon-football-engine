@@ -21,7 +21,7 @@ Five things for layer 10, biggest first:
   real, and "nothing seen" means nothing big, not nothing.
 - **One skill alone:** a shot or a duel set up 300 times at 5, 35, 65 and 95.
 - **Choices:** how often he takes what he himself thinks is best.
-- **Speed:** against the scales in `TESTING_STANDARD.md`.
+- **Speed:** against the scales in [ATTRIBUTE_CALIBRATION.md](ATTRIBUTE_CALIBRATION.md).
 
 Practice-pitch numbers are evidence about the pitch, not the finished game. The main engine was read, not measured.
 
@@ -55,7 +55,7 @@ Practice-pitch numbers are evidence about the pitch, not the finished game. The 
 | **Tackling** (`defend`) | How exactly he times it | **Nothing** | **Ineffective** | 8.4, the full body |
 | **Keeping** | Reach, and holding on | .42 go in at 5, .37 at 95 | **Too weak** | 4.1; the keeper is a stand-in |
 
-**After step 3** decisions, passing, finishing, positioning, off the ball, work rate and teamwork were looked at again, each by its own job: `TESTING_STANDARD.md`, "Choosing for himself".
+**After step 3** decisions, passing, finishing, positioning, off the ball, work rate and teamwork were looked at again, each by its own job: [Choosing for himself](history/testing/BRAIN_FOUNDATIONS.md#choosing-for-himself-practice-pitch-step-3).
 
 **After step 1.** Same method but only 48 matches, so nothing small can be seen. One side at 95, the other at 35; before is the tenth version on the same seeds:
 

@@ -293,8 +293,8 @@ Fixed now, before anything is built. Each goes into the testing standard in the 
 | I8 | 2, 3 | Software | A ball he means to head, take on the chest or jump for, connected bodies on. (The sandbox `header` scene has no ball near it, so it proves nothing here) | Ball leaves exactly as before |
 | I9 | 3 | Benchmark, provisional | From when he could tell until the hands guard [2] | 530 ms; accept 410-590 (one SD slower, two faster). Reaction .28, the model's average, as B6 |
 | I10 | 3 | Software | Ball at 50 km/h from 10 m; 110 km/h from 10 m | Hands there first; hands not there |
-| I14-I20 | 3 | | Fixed on approval of step 3, before running | [Testing standard](../../TESTING_STANDARD.md#hands-up-instincts-step-3) |
-| I21-I28 | 4 | | Fixed on approval of step 4, before running | [Testing standard](../../TESTING_STANDARD.md#arms-heads-and-boots-instincts-step-4) |
+| I14-I20 | 3 | | Fixed on approval of step 3, before running | [Testing standard](../../history/testing/RULES_AND_INSTINCTS.md#hands-up-instincts-step-3) |
+| I21-I28 | 4 | | Fixed on approval of step 4, before running | [Testing standard](../../history/testing/RULES_AND_INSTINCTS.md#arms-heads-and-boots-instincts-step-4) |
 | I11 | 4 | Software | Rival's forearm at the head, seen and unseen | Flinch only when seen |
 | I12 | all | Software | Time of the affected scenes and a 22-man crowd | No more than 10% slower; I expect under 2%, not yet measured |
 | I13 | all | Visual | Sandbox and drawings, slow motion, side and front | Judged by you from the broadcast view |

@@ -85,7 +85,7 @@ The two builds produced identical default-integrator traces for all 25 cases.
 ## Research checks and limits
 
 The benchmark conditions and acceptance ranges are from
-[TESTING_STANDARD.md](TESTING_STANDARD.md#benchmarks). The controlled sweep
+[TESTING_STANDARD.md](BENCHMARKS.md#benchmarks). The controlled sweep
 above is separate from the human benchmarks. Loturco et al. used timing gates
 over an indoor track and a standing start 0.3 m back. Reinhardt et al. used
 1 m high timing gates on artificial turf with a forward-leaning split stance

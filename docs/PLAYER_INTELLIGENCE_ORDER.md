@@ -223,7 +223,7 @@ All six defending checks fail.
 
 ## Step 3: choosing for himself
 
-Pieces 8.1, 8.2, 8.3 and 8.6. Checks C1 to C12 in `TESTING_STANDARD.md`. Judged first by choosing, as the user asked.
+Pieces 8.1, 8.2, 8.3 and 8.6. Checks C1 to C12 in `BENCHMARKS.md` (case-specific check index). Judged first by choosing, as the user asked.
 
 **In the shoes of a real passer** (three matches kept aside): his first pick is the mate the real man chose .40 of the time, in his first three .75. Step 2: .19 and .60. Always taking the nearest: .25 and .65. On nine matches kept unseen until the end: .40 and .75 again. High balls were his favourite in .47 of those spots, now .30 (real .11).
 
@@ -269,14 +269,14 @@ Pieces 8.1, 8.2, 8.3 and 8.6. Checks C1 to C12 in `TESTING_STANDARD.md`. Judged 
 | Nobody closes the ball down, so the game is slow | nearest man 10.3 m off, real 5.7; won back in 5 s .18, real .40 to .52 | 8.4 with 3.1, **step 4** |
 | Hardly ever over halfway from the back | .04 in 10 s, real .24 to .45 (.07 before the last change) | 2.3, 3.5. Look again after step 4 |
 | Balls over the top come off too seldom on our pitch | .25 to .31, real .46 | Layer 9 |
-| ~~He is slow to play it when running the wrong way~~ | 1.2 s, and real men 1.2 s timed the same way: the limit was wrong (`TESTING_STANDARD.md`) | Settled |
+| ~~He is slow to play it when running the wrong way~~ | 1.2 s, and real men 1.2 s timed the same way: the limit was wrong (`BENCHMARKS.md` (case-specific check index)) | Settled |
 | Still too many high balls first | .30 of his first picks in real spots, real .11. On our pitch he plays .09 of his passes high, real .13 | 8.2, after step 4 |
 | Walks too much, jogs too little | .55 under 7 km/h, real .44 | 8.3, step 8 |
 | Decisions weak; positioning and off the ball do nothing | above | 10.1, step 8 |
 
 ## Step 4: defending in twos to fours
 
-Piece 8.4 with 3.1. Checks D1 to D13 in `TESTING_STANDARD.md`. Judged first by defending against real attackers.
+Piece 8.4 with 3.1. Checks D1 to D13 in `BENCHMARKS.md` (case-specific check index). Judged first by defending against real attackers.
 
 **What makes him go, cover or hold.** Nothing tells him to press. He was wrong about what happens next, and that was mended:
 
@@ -325,7 +325,7 @@ All but the first were read as abstracts only.
 
 ## Step 4, continued: short options for the man on the ball (3.5)
 
-Checks O1 to O10 in `TESTING_STANDARD.md`: all pass. **Nothing tells a mate to come short.** Mates stood still because the man on the ball turned back, and because they thought moving was useless. Each wrong belief was found by asking him about real moments:
+Checks O1 to O10 in `BENCHMARKS.md` (case-specific check index): all pass. **Nothing tells a mate to come short.** Mates stood still because the man on the ball turned back, and because they thought moving was useless. Each wrong belief was found by asking him about real moments:
 
 | Piece | He believed | Real, and now | Evidence |
 |---|---|---|---|
@@ -368,7 +368,7 @@ The game goes forward now, so attacks arrive before enough men are back. That is
 
 ## Step 4, continued: marking (3.2)
 
-Checks M1 to M9 in `TESTING_STANDARD.md`: all pass but M8, our own matches. **Nobody is given a man, and nothing tells him to mark.** One belief was wrong: he looked after places on the pitch, whether or not anybody was there to use them.
+Checks M1 to M9 in `BENCHMARKS.md` (case-specific check index): all pass but M8, our own matches. **Nobody is given a man, and nothing tells him to mark.** One belief was wrong: he looked after places on the pitch, whether or not anybody was there to use them.
 
 | Asked of seven real matches | Answer |
 |---|---|
@@ -400,7 +400,7 @@ So in his head their men now have to be looked after as places are: by whoever i
 
 ## Step 4, continued: the back line and staying back (3.4, 3.7)
 
-Checks L1 to L6 in `TESTING_STANDARD.md`: L1, L2 and L4 pass, L3, L5 (by .3 m at one of five times) and L6 fail. **The brain was not changed.** Both behaviours are already there without being told: the line drops 2.9 m in a second when the ball comes (real 3.2), steps up when it goes away, and as many men stay with their two highest attackers as in real sides (3.8 to 4.2, real 3.7 to 3.8).
+Checks L1 to L6 in `BENCHMARKS.md` (case-specific check index): L1, L2 and L4 pass, L3, L5 (by .3 m at one of five times) and L6 fail. **The brain was not changed.** Both behaviours are already there without being told: the line drops 2.9 m in a second when the ball comes (real 3.2), steps up when it goes away, and as many men stay with their two highest attackers as in real sides (3.8 to 4.2, real 3.7 to 3.8).
 
 **Why too few men are goal side in our own matches (3.5, real 5.5).** Not because defenders stand wrong:
 
@@ -431,7 +431,7 @@ His judgement of holding a man up is right: over 5,900 real moments no other set
 
 ## Going forward after winning it deep (8.2, a narrow piece of 2.3)
 
-Approved by the user on 28 December as the next dependency; nothing else of step 5 is. Checks F1 to F8 in `TESTING_STANDARD.md`.
+Approved by the user on 28 December as the next dependency; nothing else of step 5 is. Checks F1 to F8 in `BENCHMARKS.md` (case-specific check index).
 
 **Is the ball really the cause?** We took 286 real moments of winning it 15 to 45 m from our goal and let ours play on from exactly there. 3 s later, where both still have it (144):
 
@@ -494,7 +494,7 @@ Chosen by the user on 29 December 2026: count how he gets there first, change on
 
 ### Teamwork: what it was, and what it is now
 
-It was only a sense of duty: a man with more of it kept his place a little better and ran more. He understood his mates no better. The understanding was already there, though, and not rated: of a mate he hasn't seen for a while, he thinks of where that mate's job puts him. Seven of ten mates are out of sight for over 3 s, so it matters. **Now teamwork sets how much of that he uses.** Nothing new is given to him, nothing but his own picture changes, and players at 75 and up play exactly as before. Checks T1 to T7 in `TESTING_STANDARD.md`.
+It was only a sense of duty: a man with more of it kept his place a little better and ran more. He understood his mates no better. The understanding was already there, though, and not rated: of a mate he hasn't seen for a while, he thinks of where that mate's job puts him. Seven of ten mates are out of sight for over 3 s, so it matters. **Now teamwork sets how much of that he uses.** Nothing new is given to him, nothing but his own picture changes, and players at 75 and up play exactly as before. Checks T1 to T7 in `BENCHMARKS.md` (case-specific check index).
 
 **What it doesn't do yet:** he covers a mate's gap, and leaves a job to a mate, from what he sees, whatever his teamwork. Reading what a mate is about to do is 3.3, 3.6 and 7.4 (step 6), and a man above 75 has nothing more to gain until then.
 
@@ -504,7 +504,7 @@ It was only a sense of duty: a man with more of it kept his place a little bette
 
 ## Getting back together after losing it (step 5, first task: 2.7 with 2.2)
 
-Asked by the user on 29 December 2026: first count where the missing men are, whether they see the danger, and why each man's choice doesn't add up to a side that gets back. Then, chosen by the user the same day, what follows from it: the first seconds after losing it. Checks G1 to G6 in `TESTING_STANDARD.md`. 14 real halves beside 64 of our own matches.
+Asked by the user on 29 December 2026: first count where the missing men are, whether they see the danger, and why each man's choice doesn't add up to a side that gets back. Then, chosen by the user the same day, what follows from it: the first seconds after losing it. Checks G1 to G6 in `BENCHMARKS.md` (case-specific check index). 14 real halves beside 64 of our own matches.
 
 **Where are they?** Ahead of the ball already when it is lost. Only deep in our own half, 15 to 45 m out: 3.1 behind it, real 6.4 (every loss, own matches of 150 s), the side's middle 39 m from goal, real 30. Lost in midfield (45 to 70 m) it is 6.7, real 7.2; lost up front we have as many as real sides.
 
@@ -530,7 +530,7 @@ Asked by the user on 29 December 2026: first count where the missing men are, wh
 
 ## The first seconds after the ball changes sides (step 5, second task: 2.7 and 2.8)
 
-Asked by the user on 29 December 2026: why nobody wins it back or slows it down, and why our defenders stand higher than real ones before the ball is lost. Is it one man's wrong judgement, or a side that can't yet do something together? Checks H1 to H7 in `TESTING_STANDARD.md`. **The brain is unchanged.** Two beliefs were tried on a copy and left out.
+Asked by the user on 29 December 2026: why nobody wins it back or slows it down, and why our defenders stand higher than real ones before the ball is lost. Is it one man's wrong judgement, or a side that can't yet do something together? Checks H1 to H7 in `BENCHMARKS.md` (case-specific check index). **The brain is unchanged.** Two beliefs were tried on a copy and left out.
 
 **They get too high by running up the moment they win it.** At the loss (25 to 45 m out) our back four are 7 m higher than real ones, 31 m from goal and 23. Part of that is which balls get lost: real sides lose many while pinned back. With the ball in the same place for as long, ours are 1 to 4 m higher. From 286 real wins, everybody starting where the real man stood:
 
@@ -583,7 +583,7 @@ Near our own goal we win it back about as often as real sides, .44 and .48. The 
 
 Nobody is told to play forward, run or stay.
 
-**What came of it** (checks J1 to J8 in `TESTING_STANDARD.md`): the ball is 18 m up after 7 s. First balls go forward .45 of the time and back .14 (real .15). More men are goal side, 3.4 (before 3.1, real 5.5), and 2 s after losing it deep 2.7 men are behind the ball (before 2.0), with no change to defending itself. Shots, goals and offsides are the same within chance.
+**What came of it** (checks J1 to J8 in `BENCHMARKS.md` (case-specific check index)): the ball is 18 m up after 7 s. First balls go forward .45 of the time and back .14 (real .15). More men are goal side, 3.4 (before 3.1, real 5.5), and 2 s after losing it deep 2.7 men are behind the ball (before 2.0), with no change to defending itself. Shots, goals and offsides are the same within chance.
 
 **What the version left out of #95 did wrong.** It raised the worth for every man beaten, near goal and far, and by his old count. Goals doubled. This one counts who is really beaten, and matters less and less near goal.
 
@@ -620,11 +620,11 @@ Asked by the user on 29 December 2026. **No one wrong belief found, so his choos
 
 **Also open: balls in the air come off too seldom on our pitch,** .28 forward, real .54. With an opponent nearer as it drops, real mates still end up with it .39 of the time, ours .05: on our pitch the nearest man simply has it. Heading and second balls are step 7. A simple header rule did not mend it when tried in step 3, so this is only partly understood.
 
-**Found on the way: how he meets a pass (7.1, 8.5).** Suspected since step 2. In 3,181 real passes and ours, measured the same way: when a mate has less than .4 s to spare, real ones come off .83 of the time, ours .62. He ran to the first spot he could just reach, so any delay made him miss and the ball rolled past. Real men leave themselves about .35 s. Now he runs to where he is surest to have it, in good time and before any of them, by his own picture and doubt (`chase` in `think.cpp`, no new number). Close passes come off .68; passes in all as often as before (K1 to K5 in `TESTING_STANDARD.md`).
+**Found on the way: how he meets a pass (7.1, 8.5).** Suspected since step 2. In 3,181 real passes and ours, measured the same way: when a mate has less than .4 s to spare, real ones come off .83 of the time, ours .62. He ran to the first spot he could just reach, so any delay made him miss and the ball rolled past. Real men leave themselves about .35 s. Now he runs to where he is surest to have it, in good time and before any of them, by his own picture and doubt (`chase` in `think.cpp`, no new number). Close passes come off .68; passes in all as often as before (K1 to K5 in `BENCHMARKS.md` (case-specific check index)).
 
 ## Winning it back high up (step 5: 2.7)
 
-Asked by the user on 29 December 2026. **Two wrong beliefs found and mended. Our side stands closer to the ball and wins it back more often (.28, before .19, real .44). What is left lies mostly in how a ball is won on our pitch.** Numbers: L1 to L8 in `TESTING_STANDARD.md`, third run.
+Asked by the user on 29 December 2026. **Two wrong beliefs found and mended. Our side stands closer to the ball and wins it back more often (.28, before .19, real .44). What is left lies mostly in how a ball is won on our pitch.** Numbers: L1 to L8 in `BENCHMARKS.md` (case-specific check index), third run.
 
 **What we saw before any change**, in a first look that also counts balls their keeper gets (989 real losses in the other half beside 308 of ours; L3 leaves those out): ours again within 5 s .40 and .17. Mates within 10 m of the ball 2.0 and 1.2. Once the ball has been up there for 6 s a real back four stands 13 m behind it, ours 28.
 
@@ -660,7 +660,7 @@ Asked by the user on 29 December 2026. **Two wrong beliefs found and mended. Our
 
 ## Why a cut-out ball is under control at once (the practice pitch, not the brain)
 
-Asked by the user on 29 December 2026, with one condition: no made-up share of balls that come loose. **Three causes. One is a fault in the pitch and is mended; the other two are skills not built yet.** Checks N1 to N8 in `TESTING_STANDARD.md`. The brain is unchanged.
+Asked by the user on 29 December 2026, with one condition: no made-up share of balls that come loose. **Three causes. One is a fault in the pitch and is mended; the other two are skills not built yet.** Checks N1 to N8 in `BENCHMARKS.md` (case-specific check index). The brain is unchanged.
 
 The other side's first touch of a ball we lose in the other half (776 real, by position data 5 times a second):
 
@@ -682,13 +682,13 @@ All 64 matches of ours give only 140 and 157 such balls, so before and now diffe
 
 **What the mend did change, before and now:** at his head he kept 17 of 17 high balls, now 0 of 8, at chest or thigh 12 of 12. High passes from real moments come off .71 and .62 of the time (real .65, he expects .61): he used to be better on our pitch than in his own head. Goals 8.3 and 10.1 a side over 256 matches, within chance (one standard error 1.1), but the wrong way; offsides 2.9 and 1.9. A likely reason for the goals, not checked: nobody can head a ball away from goal yet, so what comes off a body there stays there.
 
-**Computing cost was over the limit** when this was merged (#115): 115% to 118% of the tenth version, limit 110%. It was the brain already merged, not this mend. Brought down to 99.5% afterwards with play exactly the same: `TESTING_STANDARD.md`, "Computing cost cut with play unchanged".
+**Computing cost was over the limit** when this was merged (#115): 115% to 118% of the tenth version, limit 110%. It was the brain already merged, not this mend. Brought down to 99.5% afterwards with play exactly the same: `BENCHMARKS.md` (case-specific check index), "Computing cost cut with play unchanged".
 
 **Still open:** when it comes off one of ours, the other side gets it more often than we do. Nobody yet reads where a ball will drop off a body.
 
 ## Playing a ball first time (8.2)
 
-Approved by the user on 29 December 2026. Checks S1 to S9: `TESTING_STANDARD.md`, "Playing a ball first time".
+Approved by the user on 29 December 2026. Checks S1 to S9: `BENCHMARKS.md` (case-specific check index), "Playing a ball first time".
 
 **The gap:** real men play about .31 of their balls away as they come, .45 of the low ones with a man within 3 m and .04 with nobody within 8. Ours had to bring every ball under control before they could think of anything else.
 
@@ -706,7 +706,7 @@ Approved by the user on 29 December 2026. Checks S1 to S9: `TESTING_STANDARD.md`
 
 ## A body in the ball's way (8.1, 8.2)
 
-Approved by the user on 29 December 2026: why is he too sure of a pass with a man on him? Checks V1 to V7: `TESTING_STANDARD.md`, "A body in the ball's way".
+Approved by the user on 29 December 2026: why is he too sure of a pass with a man on him? Checks V1 to V7: `BENCHMARKS.md` (case-specific check index), "A body in the ball's way".
 
 **Real passes fail under pressure too.** Counting every pass, also those stopped at once: .70 come off with a man within 1.5 m, .99 with nobody within 8. In those real spots our man was right at every distance but the nearest, where he expected .80 of passes of which .64 came off.
 
@@ -720,7 +720,7 @@ Approved by the user on 29 December 2026: why is he too sure of a pass with a ma
 
 ## Why opponents beat his mate to the ball (6, 8.3)
 
-Approved by the user on 29 December 2026: keep the passer's judgement apart from the receiver's intelligence and his body, and don't chase the real share of passes. Checks W1 to W8: `TESTING_STANDARD.md`, "Watching the ball that is coming to you".
+Approved by the user on 29 December 2026: keep the passer's judgement apart from the receiver's intelligence and his body, and don't chase the real share of passes. Checks W1 to W8: `BENCHMARKS.md` (case-specific check index), "Watching the ball that is coming to you".
 
 **Three men, three answers** (2,003 real ground passes beside ours):
 
@@ -740,7 +740,7 @@ Approved by the user on 29 December 2026: keep the passer's judgement apart from
 
 ## Why opponents win so many balls they can reach (7.3, 8.1, first touch)
 
-Approved by the user on 29 December 2026. Looked into, nothing changed. Numbers: `TESTING_STANDARD.md`, "Balls an opponent can reach".
+Approved by the user on 29 December 2026. Looked into, nothing changed. Numbers: `BENCHMARKS.md` (case-specific check index), "Balls an opponent can reach".
 
 - **Expecting and deciding to go:** about right. Our opponents get within 1.5 m of such a ball before a mate does .58 of the time, real ones .47, within chance.
 - **Contact and first touch:** first read as too clean (.67 of 36 real cases beside .93 of 42). **Wrong:** in 430 real and 297 of our own balls cut out his side has it 1 s later .60 and .65 of the time. See the next part.
@@ -751,7 +751,7 @@ Approved by the user on 29 December 2026. Looked into, nothing changed. Numbers:
 
 ## The first touch, and its risk under pressure (8.2)
 
-Approved by the user on 29 December 2026. Looked into, **nothing changed**. Numbers: `TESTING_STANDARD.md`, "The first touch beside 3,427 real ones".
+Approved by the user on 29 December 2026. Looked into, **nothing changed**. Numbers: `BENCHMARKS.md` (case-specific check index), "The first touch beside 3,427 real ones".
 
 - **Stretching and body direction** cost real men almost no control. Body direction costs none in the detailed engine either; full stretch can't be tested there. Speed and first touch already count, about as much as there. So there is nothing sound to add.
 - **An opponent close by** does cost: about half as much again to twice as much speed stays on a real ball. The detailed engine's own term for it is small and changes nothing that can be counted here.
@@ -762,7 +762,7 @@ Approved by the user on 29 December 2026. Looked into, **nothing changed**. Numb
 
 ## Arriving with the ball (8.4 with 3.1)
 
-Approved by the user on 29 December 2026: do our defenders underestimate the danger, react too late, or misjudge where the receiver will meet the ball? Numbers: `TESTING_STANDARD.md`, X1 to X9.
+Approved by the user on 29 December 2026: do our defenders underestimate the danger, react too late, or misjudge where the receiver will meet the ball? Numbers: `BENCHMARKS.md` (case-specific check index), X1 to X9.
 
 - **None of the three as such.** They set off as soon as real ones, know the receiver in .82 to .89 of cases and the spot to about 1 m. But going to the receiver was only among the things a man weighs once the receiver had the ball. While it travelled he compared standing, his place, and steps round him, never that.
 - **Mended:** if he expects to be there no later than any mate, he weighs being on the receiver, or 2 m goal side of him, as the ball arrives. No reward or push: running, his place and the men he looks after count as always, and in .70 of passes he still doesn't come fast.
@@ -772,7 +772,7 @@ Approved by the user on 29 December 2026: do our defenders underestimate the dan
 
 ## Looking round before the pass (6)
 
-Approved by the user on 30 December 2026: do our players undervalue information, overvalue watching the ball, or misunderstand what they need to know? Looked into, **brain unchanged**. Numbers: `TESTING_STANDARD.md`, "Looking round before the pass".
+Approved by the user on 30 December 2026: do our players undervalue information, overvalue watching the ball, or misunderstand what they need to know? Looked into, **brain unchanged**. Numbers: `BENCHMARKS.md` (case-specific check index), "Looking round before the pass".
 
 - **The gap was mostly our own counting.** We counted looks of over 41 degrees from the ball; the real .44 a second is any turn of the face away. Counted from 20 degrees ours is .43, from 30 .36. With a man closer or further off it changes as with real players.
 - **Undervalue information:** no sign of it. Sides that look round half as often again or nearly twice as often play no better, and at nearly twice they cut out fewer passes (480 matches beside 160 with both alike).
@@ -783,7 +783,7 @@ Approved by the user on 30 December 2026: do our players undervalue information,
 
 ## Risky passes (8.1, 6)
 
-Approved by the user on 30 December 2026: do our players misjudge opponents' reach, make too little of what they don't know, overvalue the reward, or lack better passes? Looked into, **brain unchanged**. Numbers: `TESTING_STANDARD.md`, "Risky passes".
+Approved by the user on 30 December 2026: do our players misjudge opponents' reach, make too little of what they don't know, overvalue the reward, or lack better passes? Looked into, **brain unchanged**. Numbers: `BENCHMARKS.md` (case-specific check index), "Risky passes".
 
 - **The cause is mostly that he sees some men wrong.** An opponent can be first to .081 of our ground passes, .044 of real ones. When our players see everybody perfectly it is .048, with nothing else changed.
 - **Reach:** what he believes fits real matches. On our pitch opponents cut out more of the balls they can reach than real ones do, so there he is too hopeful. The belief was left; the pitch's side of it stays open.
@@ -796,7 +796,7 @@ Approved by the user on 30 December 2026: do our players misjudge opponents' rea
 
 ## Safe passes (6, 8.1)
 
-Approved by the user on 30 December 2026: why do passes that look safe fail more often than in real football? Keep errors of seeing, anticipating, striking, receiving and the pitch apart; don't improve his sight; document what waits for unfinished parts. Numbers: `TESTING_STANDARD.md`, "Safe passes".
+Approved by the user on 30 December 2026: why do passes that look safe fail more often than in real football? Keep errors of seeing, anticipating, striking, receiving and the pitch apart; don't improve his sight; document what waits for unfinished parts. Numbers: `BENCHMARKS.md` (case-specific check index), "Safe passes".
 
 - **How it was sorted:** 1,452 safe passes, each replayed from the kick with one thing changed, and once with everything seen right and the mends together.
 - **Striking and the first touch:** nothing is lost there.
@@ -808,7 +808,7 @@ Approved by the user on 30 December 2026: why do passes that look safe fail more
 
 ## Attacks through midfield (2.3, 2.4; 3.1, 8.4)
 
-Asked for by the user on 30 December 2026: why do our sides let attacks run through midfield? From 942 real moments in midfield ours reach the box within 25 s .39 of the time, real sides .09. Checks AA1 to AA9 are in the [testing standard](TESTING_STANDARD.md). **One wrong belief mended, on the side with the ball. One check fails. The defending side stays open.**
+Asked for by the user on 30 December 2026: why do our sides let attacks run through midfield? From 942 real moments in midfield ours reach the box within 25 s .39 of the time, real sides .09. Checks AA1 to AA9 are in the [benchmark evidence](BENCHMARKS.md#case-specific-acceptance-criteria-and-measurements). **One wrong belief mended, on the side with the ball. One check fails. The defending side stays open.**
 
 - **What we saw:** ours run straight at a man in front of them (2.2 m/s towards goal with him 2 to 4 m off; real players stand off, about 0).
 - **Why:** near goal he knew that a man in front gives the others time to get back. Far from goal he left it out. In real matches it cuts the chance of reaching the box by about half or more. Now he counts it there too, with the numbers he already had.
@@ -819,7 +819,7 @@ Asked for by the user on 30 December 2026: why do our sides let attacks run thro
 
 ## Why a runner gets past our defenders (3.1, 7.2, 8.4)
 
-Asked for by the user on 30 December 2026: tell apart where they stand, what they expect, when they go in, and what the pitch lets them do. **Looked into, brain unchanged.** Numbers: `TESTING_STANDARD.md`, "A runner and the man in front of him".
+Asked for by the user on 30 December 2026: tell apart where they stand, what they expect, when they go in, and what the pitch lets them do. **Looked into, brain unchanged.** Numbers: `BENCHMARKS.md` (case-specific check index), "A runner and the man in front of him".
 
 A man runs at over 3 m/s with an opponent within 2.5 m in front of him. 1.2 s later he is past him .60 of the time on our pitch, .23 in real matches. He has lost the ball .05 of the time, real .17.
 
@@ -834,7 +834,7 @@ A man runs at over 3 m/s with an opponent within 2.5 m in front of him. 1.2 s la
 
 ## What he believes about his own legs (7.2, 8.3, 8.4)
 
-Asked for by the user on 30 December 2026. **Merged as #129 with the user's yes.** Numbers: `TESTING_STANDARD.md`, "What he believes about his own legs".
+Asked for by the user on 30 December 2026. **Merged as #129 with the user's yes.** Numbers: `BENCHMARKS.md` (case-specific check index), "What he believes about his own legs".
 
 - **What was wrong:** everybody thought he would be 3.9 m on after .9 s, and got 2.9. Most wrong from standing still and when he had to turn back. So there always seemed to be time left.
 - **The mend:** he adds up what his own legs do: stop first, then gain speed, less and less. His legs are his own attributes, so a quick man and a slow man each judge their own.
@@ -845,7 +845,7 @@ Asked for by the user on 30 December 2026. **Merged as #129 with the user's yes.
 
 ## Attacking width and spatial intelligence (step 5: 2.1, 2.4, 8.3)
 
-Asked for by the user on 30 December 2026, at `e6d66c1` (#129). **Investigation only: no brain change.** [Measurements and checks](TESTING_STANDARD.md#attacking-width-and-spatial-intelligence-practice-pitch-21-24-83).
+Asked for by the user on 30 December 2026, at `e6d66c1` (#129). **Investigation only: no brain change.** [Measurements and checks](history/testing/TEAM_SHAPE.md#attacking-width-and-spatial-intelligence-practice-pitch-21-24-83).
 
 - The shortfall is not uniform. In matched 11v11 moments our sides are 40.9 m wide (real 47.2); after 6 s of possession 43.9 against 54.3. Deep and midfield possession are particularly narrow. Against a compact last-third block the gap is much smaller (few simulated moments).
 - **#112 is not the main cause.** At the same 24 starts its merge changed width by less than 1 m and increased near support. On today's brain, removing only the recovery benefit in a scratch copy leaves settled width unchanged while pass completion worsens. Do not trade off that benefit for width.
@@ -857,7 +857,7 @@ The measured mechanism is the price of leaving the generic place in the observed
 
 ## Attacking transitions (step 5: 2.8)
 
-Approved 30 December 2026 after #130. [New baseline and replay evidence](TESTING_STANDARD.md#attacking-transitions-practice-pitch-28). **Findings only, brain unchanged.** The old 2.8 findings no longer describe all of the current game: in 64 fresh matches the few-defender regain share is .094 (real .124), and reaching the last third with many defenders goal side .215 (real .209). The few-defender sample is small. Five-second retention is still high in the selected uninterrupted sample.
+Approved 30 December 2026 after #130. [New baseline and replay evidence](history/testing/TEAM_SHAPE.md#attacking-transitions-practice-pitch-28). **Findings only, brain unchanged.** The old 2.8 findings no longer describe all of the current game: in 64 fresh matches the few-defender regain share is .094 (real .124), and reaching the last third with many defenders goal side .215 (real .209). The few-defender sample is small. Five-second retention is still high in the selected uninterrupted sample.
 
 - In controlled scenes he recognises a disorganised side and the available forward mate, sends it forward when worth it, carries when support is absent, and takes the safe outlet when a defender blocks the path. An opponent getting back reduces the value; loss cost changes with where mates can cover or recover it. The manager changes his risk judgment, not his destination.
 - Same-start replays (79): slow first seconds after deep wins, especially with many defenders ahead; midfield breaks are not consistently too slow. Perfect sight in 20 deep/many starts did not resolve the gap. The old claim that all back fours rush up is not supported by this limited current replay sample. Selected real passes, the practice pitch's first touch/defending and unfinished teammate anticipation all limit interpretation.
@@ -867,15 +867,15 @@ Approved 30 December 2026 after #130. [New baseline and replay evidence](TESTING
 
 The manager's dial changes the starting point for the team's shape. A defender can still hold his place or retreat if the danger calls for it. In real attacks replayed on the practice pitch, one replacement retreated too little against runners even among real teammates and with perfect sight. Replacing everyone made the line's movement further from the real one. How far each defender should move depends partly on what he expects the other backs and the runners to do.
 
-The [checks and replay evidence](TESTING_STANDARD.md#defensive-line-height-practice-pitch-step-5-26) support handing that timing problem to Step 6 (3.3, 3.6, 7.4). Keep 2.6 partial. Revisit the high, middle and deep comparisons after work on shared reads and run timing. Whole-match differences between the blocks still need evidence. The pitch's simple tackle and aerial play also limit what match outcomes can establish.
+The [checks and replay evidence](history/testing/TEAM_SHAPE.md#defensive-line-height-practice-pitch-step-5-26) support handing that timing problem to Step 6 (3.3, 3.6, 7.4). Keep 2.6 partial. Revisit the high, middle and deep comparisons after work on shared reads and run timing. Whole-match differences between the blocks still need evidence. The pitch's simple tackle and aerial play also limit what match outcomes can establish.
 
 ## Sharing responsibility for a runner (step 6: 3.3)
 
-[Runner coverage evidence](TESTING_STANDARD.md#sharing-responsibility-for-a-runner-practice-pitch-step-6-33) compares 96 German starts, SkillCorner learning sequences and controls with pressure, stops and reversals. Quiet possessions expose a coverage gap. The nearest defender can change just because an attacker runs between two screened positions. The choice evidence leaves 3.3 partial pending a test that can distinguish predicted availability from a teammate actually intervening. Link to 9.3 only when the observation and subsequent movement can be timed.
+[Runner coverage evidence](history/testing/RUNNER_COVER_AND_COMBINATIONS.md#sharing-responsibility-for-a-runner-practice-pitch-step-6-33) compares 96 German starts, SkillCorner learning sequences and controls with pressure, stops and reversals. Quiet possessions expose a coverage gap. The nearest defender can change just because an attacker runs between two screened positions. The choice evidence leaves 3.3 partial pending a test that can distinguish predicted availability from a teammate actually intervening. Link to 9.3 only when the observation and subsequent movement can be timed.
 
 ## Attacking combinations (step 6: 3.6)
 
-[Evidence](TESTING_STANDARD.md#attacking-combinations-practice-pitch-step-6-36) from 14 learning matches, 32 practice games, 96 live second-choice restarts and 38 selected solo replays. The existing brain values freeing another player without receiving. Fewer returns in matched proxy categories do not establish that one-twos are missing (forward-moving returns 5/56 vs 49/503 German). The missing distinction is a useful future route through an intermediate receiver versus a merely reachable immediate route; a real run depends on roles, reading movement and a cost of leaving cover. Keep 3.3, 3.6, width, deep progression and defensive-line timing open. Do not add a scripted combination or repeat prior receiving tests.
+[Evidence](history/testing/RUNNER_COVER_AND_COMBINATIONS.md#attacking-combinations-practice-pitch-step-6-36) from 14 learning matches, 32 practice games, 96 live second-choice restarts and 38 selected solo replays. The existing brain values freeing another player without receiving. Fewer returns in matched proxy categories do not establish that one-twos are missing (forward-moving returns 5/56 vs 49/503 German). The missing distinction is a useful future route through an intermediate receiver versus a merely reachable immediate route; a real run depends on roles, reading movement and a cost of leaving cover. Keep 3.3, 3.6, width, deep progression and defensive-line timing open. Do not add a scripted combination or repeat prior receiving tests.
 
 ## Step 6 consolidation (31 December)
 
@@ -889,11 +889,11 @@ The [checks and replay evidence](TESTING_STANDARD.md#defensive-line-height-pract
 
 **Architecture distinction:** `with_it::then` already uses `moment` to picture a future holder and `Moment::worth` to weigh their possible next actions. `without_it` builds .9/1.6 s scenes for the current holder (or predicted winner of a loose ball); it values moving oneself and a partly-following marker, alternative passing routes and protection. At #139 it generally did **not** condition its own movement on a plausible, not-yet-played transfer. #140 now adds one continuously weighted possible future holder for perceived live own possession only. Do not duplicate on-ball planning or allow access to a private chosen target.
 
-**Proposal 1 experiment and approval checkpoint (31 December):** Proposal 1 subsequently approved as an experiment only; [results](TESTING_STANDARD.md#future-ball-holder-anticipation-proposal-1-practice-pitch-step-6-7483) found no accepted successor in 64 starts. The user-approved [selection correction](TESTING_STANDARD.md#targeted-receiver-selection-correction-31-december-user-approved) identified a plausible alternative in all 64 starts but none crossed the existing .12 confidence gate; short cost rose from 94.8% to 96.8% of the tenth brain. Both gated variants reverted. [Continuous influence](TESTING_STANDARD.md#continuous-influence-31-december-one-approved-experiment) subsequently approved experimentally: 64/64 activations, credible judgement sensitivity 26.6× blocked relative to staying, no changed moves, 101.9% short cumulative cost. [Independent review and full gate](TESTING_STANDARD.md#independent-research-and-architecture-review-31-december) support retention, 97.2% of reference (91.5% base). User approved merging [#140](https://github.com/vitalvightz/cartoon-football-engine/pull/140) on 31 December as a validated judgement mechanism, not a proven match-performance improvement. Proposal 2 first experiment [results](TESTING_STANDARD.md#credible-defensive-cover--one-controlled-experiment-31-december) led to reverting that trial. [User-approved teammate-only experiment](TESTING_STANDARD.md#teammate-only-cover-timing--approved-targeted-experiment-31-december) preserved existing shared-screen assessment; 100.4% full gate, mixed replays. User rejected it after the causal audit; both variants archived. [Proposal 3 architectural audit](TESTING_STANDARD.md#personal-place-price--mandatory-architectural-audit-before-proposal-3-31-december) recommends skipping the standalone task. No more tuning of Proposal 1.
+**Proposal 1 experiment and approval checkpoint (31 December):** Proposal 1 subsequently approved as an experiment only; [results](history/testing/FUTURE_HOLDER.md#future-ball-holder-anticipation-proposal-1-practice-pitch-step-6-7483) found no accepted successor in 64 starts. The user-approved [selection correction](history/testing/FUTURE_HOLDER.md#targeted-receiver-selection-correction-31-december-user-approved) identified a plausible alternative in all 64 starts but none crossed the existing .12 confidence gate; short cost rose from 94.8% to 96.8% of the tenth brain. Both gated variants reverted. [Continuous influence](history/testing/FUTURE_HOLDER.md#continuous-influence-31-december-one-approved-experiment) subsequently approved experimentally: 64/64 activations, credible judgement sensitivity 26.6× blocked relative to staying, no changed moves, 101.9% short cumulative cost. [Independent review and full gate](history/testing/FUTURE_HOLDER.md#independent-research-and-architecture-review-31-december) support retention, 97.2% of reference (91.5% base). User approved merging [#140](https://github.com/vitalvightz/cartoon-football-engine/pull/140) on 31 December as a validated judgement mechanism, not a proven match-performance improvement. Proposal 2 first experiment [results](history/testing/DEFENSIVE_COVER.md#credible-defensive-cover--one-controlled-experiment-31-december) led to reverting that trial. [User-approved teammate-only experiment](history/testing/DEFENSIVE_COVER.md#teammate-only-cover-timing--approved-targeted-experiment-31-december) preserved existing shared-screen assessment; 100.4% full gate, mixed replays. User rejected it after the causal audit; both variants archived. [Proposal 3 architectural audit](history/testing/POSITIONAL_PRICE.md#personal-place-price--mandatory-architectural-audit-before-proposal-3-31-december) recommends skipping the standalone task. No more tuning of Proposal 1.
 
 1. **One plausible future holder (7.4/8.3) — approved as a bounded judgement mechanism.** In held-ball off-ball choices only, select a distinct plausible successor from existing `Moment::weigh` options, using success chance, relative value, preparation and travel time, not treating value as a calibrated probability. Reuse `moment`, `Moment::move`/undo and the existing uncertainty/hold scene. Blend or replace part of the late snapshot, never add a second reward on top of the same route. One extra scenario at most; no recursive search. Test matched relay with only a credible second receiving route changed, and blocked/abandoned/false-expectation controls. Then reuse #130 far-side, #131 deep starts and #139 combination clips. Watch offside, support and recovery; measure thinking cost before expansion. Research: FIFA Croatia and UEFA wide choices, Kerkez/Xavi accounts, uncertainty evidence in the testing standard. This could help counter-attacks, width, combinations and creating room, not proved to cause them.
-2. **Credible cover by time, not distance (3.3/8.4) — rejected and archived.** [Original investigation](TESTING_STANDARD.md#credible-defensive-cover--proposal-2-investigation-31-december-3384), [first trial](TESTING_STANDARD.md#credible-defensive-cover--one-controlled-experiment-31-december), [narrower trial](TESTING_STANDARD.md#teammate-only-cover-timing--approved-targeted-experiment-31-december) and [causal audit](TESTING_STANDARD.md#proposal-2--adverse-replay-decision-audit-31-december) preserve the result. It corrected a narrow time ranking but did not solve shared responsibility and introduced unintended choice-spread coupling. User rejected both variants; no further corrections.
-3. **Credible relief of personal place price (2.1/8.3, later 4.3/4.7) — [mandatory architectural audit](TESTING_STANDARD.md#personal-place-price--mandatory-architectural-audit-before-proposal-3-31-december) recommends skipping standalone implementation.** Existing team-place relief accounts for occupied slots; a separate residual personal role cost remains. #130 identifies contribution of generic positional price to inward drift, not a recurrent failure of conditional personal relief. Wait for the approved role work if a specific missing judgement is later demonstrated; no new hypothesis or tuning now.
+2. **Credible cover by time, not distance (3.3/8.4) — rejected and archived.** [Original investigation](history/testing/DEFENSIVE_COVER.md#credible-defensive-cover--proposal-2-investigation-31-december-3384), [first trial](history/testing/DEFENSIVE_COVER.md#credible-defensive-cover--one-controlled-experiment-31-december), [narrower trial](history/testing/DEFENSIVE_COVER.md#teammate-only-cover-timing--approved-targeted-experiment-31-december) and [causal audit](history/testing/DEFENSIVE_COVER.md#proposal-2--adverse-replay-decision-audit-31-december) preserve the result. It corrected a narrow time ranking but did not solve shared responsibility and introduced unintended choice-spread coupling. User rejected both variants; no further corrections.
+3. **Credible relief of personal place price (2.1/8.3, later 4.3/4.7) — [mandatory architectural audit](history/testing/POSITIONAL_PRICE.md#personal-place-price--mandatory-architectural-audit-before-proposal-3-31-december) recommends skipping standalone implementation.** Existing team-place relief accounts for occupied slots; a separate residual personal role cost remains. #130 identifies contribution of generic positional price to inward drift, not a recurrent failure of conditional personal relief. Wait for the approved role work if a specific missing judgement is later demonstrated; no new hypothesis or tuning now.
 
 Treat both team/individual costs and forward alternatives as beliefs, not commands. No evidence that the five gaps share one cause. Keep the 110% cumulative limit; #140’s full paired gate was 97.2%, leaving 12.8 reference percentage points of nominal headroom, not a budget to spend unmeasured. Fix no baseline physical or legs-test issue under this paused evidence checkpoint.
 
@@ -927,7 +927,7 @@ The main game has some of it as chances to roll: `discipline.temptation` counts 
 
 **The referee is not in this table**, for he is not a player. What he sees and decides comes in Phase 8 of the [master roadmap](MASTER_ROADMAP.md#phase-8--human-behaviour-and-match-realism), once physical fouls are reliable evidence. What a player fears a referee will see is his own guess (10.4), never the chance the referee really uses.
 
-The checks for goalkeeper handling, cards and the referee are written down, not run: "Knowing the rules" in `TESTING_STANDARD.md`.
+The checks for goalkeeper handling, cards and the referee are written down, not run: "Knowing the rules" in `BENCHMARKS.md` (case-specific check index).
 
 **Mistakes** come from what he saw, how well he expects, concentration and judgement, which already differ from man to man. No "knows the rules" rating: professionals know them, and get it wrong because they misjudge. Whether experience needs its own effect is for 10.1, step 8.
 
@@ -937,7 +937,7 @@ The checks for goalkeeper handling, cards and the referee are written down, not 
 2. **A man who had been past the line when it was played ran to the ball all the same** (18 of the 33 left). Now, when a mate plays it, each man judges the chance that he and each mate were past the line, and the race for the ball is worth that much less to him.
 3. **The passer took where he thinks men are as certain.** Now a pass to a man close to the line is worth less, by the doubt he already carries: how long since he looked at him, and at the man who makes the line.
 
-No rule tells anybody to stay onside, and nobody is given the real line. Now about 3.3 a side; passes to men near the line are as many as before. Checks Q1 to Q7 in `TESTING_STANDARD.md`.
+No rule tells anybody to stay onside, and nobody is given the real line. Now about 3.3 a side; passes to men near the line are as many as before. Checks Q1 to Q7 in `BENCHMARKS.md` (case-specific check index).
 
 **What is left, and where it belongs.** Real averages are for comparing, not targets, and parts of the game that aren't built yet push both of these numbers. So neither is tuned here (user, 29 December):
 
