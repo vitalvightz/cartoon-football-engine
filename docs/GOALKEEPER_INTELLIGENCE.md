@@ -1,9 +1,9 @@
 # Goalkeeper intelligence — Step 7 (4.1)
 
-**Status:** 46/46 foundational checklist items assessed and accepted. A/B retained; D and C validated judgement mechanisms accepted. No further goalkeeper development in this scope.  
+**Status:** 46/46 foundational checklist items assessed and accepted. A/B retained; D and C validated judgement mechanisms accepted. No further foundational runtime development; separate match-first evidence under review.  
 **Scope:** foundational goalkeeper responsibilities, not specialist roles (4.9), new physical actions, or set-piece development.  
-**Current task:** **Foundational goalkeeper complete; PR verification and merge authorised.**  
-**Next action:** Verify goalkeeper PR and merge after relevant checks/no new failures. Then await centre-back research handoff. No specialist roles, further goalkeeper tuning or physical work.
+**Current task:** **Foundational goalkeeper complete (#152); match-first validation evidence under independent review.**  
+**Next action:** review [normal match and same-real-start findings](experiments/goalkeeper-match/RESULTS.md) before authorising any further controlled correction; A–D retained. No specialist roles or physical work. After match validation accepted, repeat for CB, FB and CDM.
 
 Binding references: [positional standard](POSITIONAL_INTELLIGENCE_STANDARD.md), [development order](PLAYER_INTELLIGENCE_ORDER.md), [roadmap](MASTER_ROADMAP.md), [brain map](PLAYER_INTELLIGENCE_MAP.md), [research index](RESEARCH_INDEX.md), [testing standard](TESTING_STANDARD.md).
 
@@ -286,3 +286,8 @@ This closes the checklist using the previously verified research in Sections 1�
 - 31 December 2026 — User approved C, retained D and explicitly accepted the foundational evidence. Compared A–D with verified football research, closed 8.4 (46/46) and recorded resumption conditions. Goalkeeper development paused; merge authorised after checks. Centre-back awaits handoff.
 
 - 31 December 2026 — PR review identified replay inspection dropping tracked inputs from checkpoint reconstruction. Corrected diagnostics only: capture notes while the actual track is being run, verify actual holder/ball/other-player coordinates at every captured thought; reran D/C closure and abandonment only. Revised evidence confirms the same qualitative C conclusion; no runtime changes or new experiments. [Corrected revision evidence](experiments/goalkeeper/C_VALIDATION.md#review-correction--actual-tracked-revision).
+
+
+## Match-first validation checkpoint (31 December 2026)
+
+User-approved change to the [positional validation method](POSITIONAL_INTELLIGENCE_STANDARD.md#match-first-gate-approved-31-december-2026). Foundational 46/46 and C/D controlled mechanisms remain accepted; separate match gate **not yet accepted**. [Match report](experiments/goalkeeper-match/RESULTS.md) uses 64 ordinary 120s seeded games, seven German learning matches, 168 real keeper replacement replays, same initial states and actual tracks, 30 selected perfect-sight/historical comparisons. Recurrent 20–35m threat context: keeper x +1.81m vs matched real in natural play and +2.39m on the same real tracks; 14/32 replacement paths >3m further out at 4s. Perfect sight partly closes the gap; identical pre-#152 paths in 30 selected clips show this predates A–D. Existing reference/price dominates selected choices, not proof of wrong direct-shot protection. Own possession normal depth similar yet selected real roles retreat towards generic reference; test only if valuable coverage/outlet is undervalued. Shorter distribution and actual hand-release/receiver follow-up identify shared reception/physical/perception leads rather than proven keeper-specific transition or pass fault. Actual shot/loose-ball/catch limits explicitly documented. No runtime, physics, protected data, or cost gate change. Await review of proposed controlled investigation; no next position.

@@ -1,0 +1,154 @@
+[
+ {
+  "spell": 10,
+  "label": "discrepant",
+  "t": 1.0,
+  "holder": 15,
+  "actual_shot": 0.0,
+  "real_keeper_shot": 0.0,
+  "next_holder": -1,
+  "conditional_next": null
+ },
+ {
+  "spell": 44,
+  "label": "discrepant",
+  "t": 1.5,
+  "holder": 12,
+  "actual_shot": 0.0,
+  "real_keeper_shot": 0.0,
+  "next_holder": -1,
+  "conditional_next": null
+ },
+ {
+  "spell": 56,
+  "label": "discrepant",
+  "t": 1.0,
+  "holder": 17,
+  "actual_shot": 0.015842759981751442,
+  "real_keeper_shot": 0.027384189888834953,
+  "next_holder": -1,
+  "conditional_next": null
+ },
+ {
+  "spell": 56,
+  "label": "discrepant",
+  "t": 2.200000047683716,
+  "holder": 17,
+  "actual_shot": 0.024453533813357353,
+  "real_keeper_shot": 0.02671946957707405,
+  "next_holder": -1,
+  "conditional_next": null
+ },
+ {
+  "spell": 56,
+  "label": "discrepant",
+  "t": 3.4000000953674316,
+  "holder": 17,
+  "actual_shot": 0.017181212082505226,
+  "real_keeper_shot": 0.015447388403117657,
+  "next_holder": -1,
+  "conditional_next": null
+ },
+ {
+  "spell": 132,
+  "label": "discrepant",
+  "t": 1.0,
+  "holder": 14,
+  "actual_shot": 0.0,
+  "real_keeper_shot": 0.0,
+  "next_holder": 13,
+  "conditional_next": [
+   0.0131684560328722,
+   0.03272908180952072
+  ]
+ },
+ {
+  "spell": 132,
+  "label": "discrepant",
+  "t": 2.700000047683716,
+  "holder": 14,
+  "actual_shot": 0.0,
+  "real_keeper_shot": 0.0,
+  "next_holder": -1,
+  "conditional_next": null
+ },
+ {
+  "spell": 132,
+  "label": "discrepant",
+  "t": 3.0999999046325684,
+  "holder": 14,
+  "actual_shot": 0.0,
+  "real_keeper_shot": 0.0,
+  "next_holder": -1,
+  "conditional_next": null
+ },
+ {
+  "spell": 378,
+  "label": "near-match",
+  "t": 1.0,
+  "holder": 15,
+  "actual_shot": 0.0,
+  "real_keeper_shot": 0.0,
+  "next_holder": -1,
+  "conditional_next": null
+ },
+ {
+  "spell": 378,
+  "label": "near-match",
+  "t": 2.0999999046325684,
+  "holder": 15,
+  "actual_shot": 0.0,
+  "real_keeper_shot": 0.0,
+  "next_holder": -1,
+  "conditional_next": null
+ },
+ {
+  "spell": 378,
+  "label": "near-match",
+  "t": 3.0,
+  "holder": 15,
+  "actual_shot": 0.006046911235898733,
+  "real_keeper_shot": 0.012616901658475399,
+  "next_holder": -1,
+  "conditional_next": null
+ },
+ {
+  "spell": 441,
+  "label": "near-match",
+  "t": 1.0,
+  "holder": 18,
+  "actual_shot": 0.019806573167443275,
+  "real_keeper_shot": 0.024368224665522575,
+  "next_holder": 15,
+  "conditional_next": [
+   0.04583305865526199,
+   0.042437803000211716
+  ]
+ },
+ {
+  "spell": 441,
+  "label": "near-match",
+  "t": 2.0,
+  "holder": 18,
+  "actual_shot": 0.02453523874282837,
+  "real_keeper_shot": 0.03401574492454529,
+  "next_holder": 15,
+  "conditional_next": [
+   0.08510944992303848,
+   0.07050127536058426
+  ]
+ },
+ {
+  "spell": 441,
+  "label": "near-match",
+  "t": 3.4000000953674316,
+  "holder": 18,
+  "actual_shot": 0.0724899098277092,
+  "real_keeper_shot": 0.047390732914209366,
+  "next_holder": 12,
+  "conditional_next": [
+   0.11087033152580261,
+   0.09224492311477661
+  ]
+ }
+]
