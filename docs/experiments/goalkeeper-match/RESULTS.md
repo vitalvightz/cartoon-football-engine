@@ -1,6 +1,6 @@
 # Goalkeeper match-first validation — frozen Mainn, 31 December 2026
 
-**Discovery, not acceptance or a runtime candidate.** Mainn `79c06caac12e78cebdae4e52fd4111f440ccadd2` (#157), all 36 practice C++/Python source/test blobs verified exact. A–D foundational judgement remains accepted; match evidence exposes problems that checklist/controls alone did not show. [Method recovered from Claude's five investigations](METHODOLOGY.md) · [pre-stated match plan](PLAN.md) · [match-discovered follow-up plan](TRACE_PLAN.md). No protected data, new physics, runtime change or new CPU gate.
+**Discovery accepted by user; not a runtime candidate or closed match gate.** Mainn `79c06caac12e78cebdae4e52fd4111f440ccadd2` (#157), all 36 practice C++/Python source/test blobs verified exact. A–D foundational judgement remains accepted; match evidence exposes problems that checklist/controls alone did not show. [Method recovered from Claude's five investigations](METHODOLOGY.md) · [pre-stated match plan](PLAN.md) · [match-discovered follow-up plan](TRACE_PLAN.md). No protected data, new physics, runtime change or new CPU gate.
 
 ## 1. Exposure and comparability
 
@@ -92,3 +92,6 @@ git archive c28194bf3a53399838572824de5344658cd7dcab | tar xf - -C "$base"
 (cd "$base" && PYTHONPATH=. python3 "$abs/historical.py")
 ```
 [Matched summary](SUMMARY.json), [per-replay depth](REPLAY_SUMMARY.csv), [historical exact path summary](HISTORICAL_SUMMARY.csv), [tracked thought components](TRACKED_SUMMARY.csv), [ordinary thought trace](LIVE_SUMMARY.csv), [distribution races](DIST_RACE.json), [receiver thoughts](RECEIVER_NOTES.json), [conditional shot checks](SHOT_CHECK.json), [recovery](RECOVERY.csv), [shot releases](SHOTS.json). The seven exact public file names are enforced in measure.py. Real and simulated ball/path comparisons are descriptive; figures actually inspected at selected starts.
+
+
+Follow-up: user approved the discovery and requested a bounded contextual-positioning investigation. See [causal findings](CONTEXT_RESULTS.md); runtime unchanged and distribution remains separate.
