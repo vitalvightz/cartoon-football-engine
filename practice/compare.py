@@ -21,7 +21,8 @@ def one(seed):
         if e.t<=15: continue
         C[e.what]+=1
         if e.what==KICKED and e.kind==SHOOT: C['shot']+=1
-        if e.what==KICKED and e.kind in PASSES:
+        if e.what==KICKED and e.kind in PASSES and e.to<0: C['clearance']+=1
+        if e.what==KICKED and e.kind in PASSES and e.to>=0:
             end=next((x for x in E[k+1:k+20] if x.what in (2,7,4,8,10,11)),None); C['pass']+=1; C['ok']+=bool(end and end.what in (2,7) and end.who//11==e.who//11)
     for t in (0,1):
         Q,b=yard.mine(P,B,t); c=yard.carrier(P,B,side,1-t); last=np.nanmin(Q[:,0,1:,0],1); at=np.where((c[1:]>0)&(c[1:]!=c[:-1])&live[1:]&(b[1:,0]<60))[0]+1
@@ -31,7 +32,7 @@ def one(seed):
 def score(first):
     from practice import lab; import yard
     Z=lab.many([(one,first+s) for s in range(N)]); C=sum((c for _,c in Z),collections.Counter()); g=2*sum(d[3].sum() for d,_ in Z)/300/90
-    return {**yard.measure([d for d,_ in Z]),'passes':C['pass']/g,'passes that come off':C['ok']/max(1,C['pass']),'shots':C['shot']/g,'goals':C[8]/g,'tackles won':C[4]/g,'beaten':C[5]/g,'out of play':C[10]/g,'offside':C[11]/g,'got it behind the defence':C['behind']/g}
+    return {**yard.measure([d for d,_ in Z]),'passes':C['pass']/g,'clearances':C['clearance']/g,'passes that come off':C['ok']/max(1,C['pass']),'shots':C['shot']/g,'goals':C[8]/g,'tackles won':C[4]/g,'beaten':C[5]/g,'out of play':C[10]/g,'offside':C[11]/g,'got it behind the defence':C['behind']/g}
 
 def timed(folder):
     """One version, waiting to be told which match to play: 25 s of it, then the time it took to think and how often it thought. 12 matches are 5 minutes: with 75 s the count alone was 12% out."""

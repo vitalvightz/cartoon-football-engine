@@ -113,8 +113,9 @@ bool World::kick(int i, const Ball* coming) {
     if (set) crowd = 0; double stress = crowd*(1-.5*a.composure), poor = 1-a.passing, up = 0, v;
     if (o.kind == Kind::pass) {                                                                 // spread as match/bounded.py route_value
         double wrong = .008+.035*poor+.012*stress; dir += wrong*luck.normal();
-        double lo = 8, hi = 30;                                                                 // still 30 km/h when it gets there, as in real matches (real.py)
-        for (int n = 0; n < 12; n++) { v = (lo+hi)/2; Ball b{0, 0, .11, v, 0, 0, true, v*5/7}; while (b.x < d && b.vx > 1) step_ball(b, 1./60); (b.x < d || b.vx < 8.2 ? lo : hi) = v; }
+        double lo = 8, hi = 30;                                                                 // still 30 km/h at a named mate, as in real matches (real.py)
+        const double arrives = o.who == NOBODY ? 1 : 8.2;       // an in-play space clearance aims to leave the ball there, not to roll past an absent receiver
+        for (int n = 0; n < 12; n++) { v = (lo+hi)/2; Ball b{0, 0, .11, v, 0, 0, true, v*5/7}; while (b.x < d && b.vx > 1) step_ball(b, 1./60); (b.x < d || b.vx < arrives ? lo : hi) = v; }
         v = std::min(30., v*(1+wrong*luck.normal()));
     } else if (o.kind == Kind::cross) {
         double wrong = .025+.10*poor+.06*stress; dir += .6*wrong*luck.normal(); d *= 1+wrong*luck.normal(); up = .45; double lo = 5, hi = 38;       // 26 degrees and 5 turns a second of backspin: then it is in the air as long as real ones, 16 to 51 m (docs/TESTING_STANDARD.md)

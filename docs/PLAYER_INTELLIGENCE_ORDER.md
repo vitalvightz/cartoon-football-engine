@@ -948,6 +948,10 @@ No rule tells anybody to stay onside, and nobody is given the real line. Now abo
 
 Small faults in the pitch itself, for step 7: it lets every restart off offside, the kick after an offside and the keeper's throw too, where the law lets off only goal kicks, throw-ins and corners. Opponents aren't kept 9.15 m away. There are no free kicks for fouls yet.
 
+## Step 7 clearance intelligence (31 December)
+
+[Controlled and learning-replay evidence](TESTING_STANDARD.md#step-7-reachable-foot-clearance-experiment-31-december): actual missing selectable clearance into open space; ground paths and physical stopping destination tested. Not accepted: no demonstrated reduction in failed pressured controls or dangerous losses, adverse replays mostly without a clearance selected, and a locomotion regression. Preserve current roles and defer intentional out-of-play choices, headers and higher volleys. No further tuning without approval.
+
 ## Research behind it
 
 - **Check a simulation of many deciding agents at several levels at once**, not only the total: Grimm and others 2005, 10.1126/science.1116681 (abstract read).

@@ -152,10 +152,10 @@ def summary(F,T,E,c):
     for t in (0,1):
         mine=[e for e in E if e.who>=0 and e.who//SIDE==t]; passes=done=0; long=0
         for n,e in enumerate(E):
-            if e.what==1 and e.who//SIDE==t and e.kind in (2,3):
+            if e.what==1 and e.who//SIDE==t and e.kind in (2,3) and e.to>=0:
                 passes+=1; got=next((g for g in E[n+1:n+30] if g.what in (2,7,10,8,11)),None); done+=bool(got and got.what in (2,7) and got.who//SIDE==t); long+=e.kind==3
         have,not_=spread(later,t,True),spread(later,t,False); m=mean
-        out.append(dict(ball=sum(q.side==t for q in F)/len(F),passes=passes*5400/secs,complete=done/max(1,passes),long=long/max(1,passes),
+        out.append(dict(ball=sum(q.side==t for q in F)/len(F),passes=passes*5400/secs,clearances=sum(e.what==1 and e.kind in (2,3) and e.to<0 for e in mine)*5400/secs,complete=done/max(1,passes),long=long/max(1,passes),
             shots=sum(e.what==1 and e.kind==5 for e in mine)*5400/secs,goals=sum(e.what==8 and e.to==t for e in E)*5400/secs,tackles=sum(e.what==4 for e in mine)*5400/secs,
             km=m(c.ran[t*SIDE+1:t*SIDE+SIDE])/1000*5400/secs,fast_km=m(c.fast[t*SIDE+1:t*SIDE+SIDE])/1000*5400/secs,
             wide=m(r[0] for r in have) if have else 0,long_m=m(r[1] for r in have) if have else 0,wide_off=m(r[0] for r in not_) if not_ else 0,long_off=m(r[1] for r in not_) if not_ else 0,
