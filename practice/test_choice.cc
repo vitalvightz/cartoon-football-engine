@@ -1,5 +1,7 @@
 // Exercise the real chooser and random addressing, without exporting a test-only API.
 #include "mind/think.cpp"
+#include "world.hpp"
+#include <memory>
 #include <cassert>
 #include <iostream>
 using namespace mind;
@@ -18,7 +20,41 @@ static Choices six(bool reversed=false) {
     for (int j=0;j<6;j++) { int i=reversed?5-j:j; c.add(option(i,values[i]), 10+i); }
     return c;
 }
+// An unrelated player's accepted or exact look cannot advance physical execution luck.
+static void world_random_sources() {
+    using namespace pitch;
+    constexpr int passer=6, receiver=9, observer=14;
+    const double xy[ALL][2]={{5,34},{20,10},{20,26},{20,42},{20,58},{35,10},{52.5,34},{35,58},{70,15},{64,34},{70,55},
+        {100,34},{88,10},{88,26},{88,42},{88,54},{75,8},{76,34},{75,60},{57,19},{58,34},{57,49}};
+    for(bool receiving:{false,true}) for(bool exact:{false,true}) {
+        auto a=std::make_unique<World>(), b=std::make_unique<World>();
+        Side sides[2]{}; Start start{};
+        for(int i=0;i<ALL;i++) {
+            start.x[i]=xy[i][0]; start.y[i]=xy[i][1];
+            sides[i/SIDE].who[i%SIDE]={.75,.75,.75,.75,.75,.75,.75,.75,.75,.75,.75,.75,.75,.75,.75,.75,.75,.75,.75,.75,.75,.75,.75,.75};
+            sides[i/SIDE].knows[i%SIDE]=.75f;
+        }
+        start.ball_x=start.x[receiving?receiver:passer]; start.ball_y=34; start.holder=receiving?NOBODY:passer;
+        a->begin(sides,start,{false,false},74101);
+        a->now=.3; a->now_tick=36; a->remember(); a->now=.5; a->now_tick=60; a->remember();
+        a->men[observer].gaze=a->men[observer].facing=M_PI;
+        a->minds[observer].look_x=LONG-start.ball_x; a->minds[observer].look_y=WIDE-start.ball_y;
+        a->minds[passer].doing={Kind::pass,receiver,64,34,1,0,0,0,0}; a->minds[passer].chosen_at=0;
+        if(receiving) { a->ball.vx=20; a->kicker=a->last_touch=passer; a->kicked_at=-.5; a->meant_for=receiver; }
+        static_cast<State&>(*b)=*a;
+        b->on.sees_all=exact; b->look(observer); b->on.sees_all=false;
+        assert(a->luck.s==b->luck.s && a->sight_luck.s!=b->sight_luck.s);
+        const uint64_t av=a->sight_luck.s,bv=b->sight_luck.s;
+        if(receiving) { Ball before=a->ball; before.x-=.1; a->touches(before); b->touches(before); }
+        else { assert(a->kick(passer)); assert(b->kick(passer)); }
+        assert(a->sight_luck.s==av && b->sight_luck.s==bv && a->luck.s==b->luck.s);
+        assert(a->holder==b->holder && a->ball.vx==b->ball.vx && a->ball.vy==b->ball.vy && a->ball.vz==b->ball.vz);
+        assert(!a->events.empty() && !b->events.empty() && a->events.back().what==b->events.back().what);
+    }
+    std::cout<<"Sight/execution random sources: exact kick/touch isolation passed\n";
+}
 int main() {
+    world_random_sources();
     int low_errors=0, high_errors=0, strong_wins=0, changed_epoch=0;
     for (uint32_t seed=1;seed<=1024;seed++) {
         Mind m; begin(m,seed); m.choices=17; m.chosen_at=m.doubted_at=1;
