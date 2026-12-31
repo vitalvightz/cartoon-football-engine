@@ -1,0 +1,24 @@
+raw.csv
+skill 0.4 receive False look-draws {'4': 4096} restored 4096 exact events changed 4096 categorical changes 0
+angle_deg mean ± SD -0.009428 ± 1.660009 -> -0.002114 ± 1.637580 paired delta 95% descriptive interval +0.007314 [-0.064532, +0.079160]
+speed_mps mean ± SD 13.607814 ± 0.387923 -> 13.603647 ± 0.392753 paired delta 95% descriptive interval -0.004167 [-0.021182, +0.012848]
+skill 0.4 receive True look-draws {'4': 4096} restored 4096 exact events changed 4096 categorical changes 1938
+held 1573 1547 proportion delta -0.006348 [-0.027415, +0.014720] expected 0.37857142857142834
+skill 0.95 receive False look-draws {'4': 4096} restored 4096 exact events changed 4096 categorical changes 0
+angle_deg mean ± SD -0.003170 ± 0.558107 -> -0.000711 ± 0.550566 paired delta 95% descriptive interval +0.002459 [-0.021696, +0.026614]
+speed_mps mean ± SD 13.603988 ± 0.130422 -> 13.602588 ± 0.132046 paired delta 95% descriptive interval -0.001401 [-0.007122, +0.004320]
+skill 0.95 receive True look-draws {'4': 4096} restored 4096 exact events changed 4096 categorical changes 988
+held 3508 3512 proportion delta +0.000977 [-0.014066, +0.016019] expected 0.8499999999999999
+exact sight consumed 4 uniforms; actual kick velocity (13.698137,0.407299802) vs (13.7074483,0.215059318)
+stale.csv
+skill 0.4 receive False look-draws {'16': 4096} restored 4096 exact events changed 4096 categorical changes 0
+angle_deg mean ± SD -0.009428 ± 1.660009 -> 0.001430 ± 1.664769 paired delta 95% descriptive interval +0.010858 [-0.061813, +0.083529]
+speed_mps mean ± SD 13.607814 ± 0.387923 -> 13.605616 ± 0.393563 paired delta 95% descriptive interval -0.002198 [-0.018970, +0.014574]
+skill 0.4 receive True look-draws {'16': 4096} restored 4096 exact events changed 4096 categorical changes 1906
+held 1573 1529 proportion delta -0.010742 [-0.031633, +0.010149] expected 0.37857142857142834
+skill 0.95 receive False look-draws {'16': 4096} restored 4096 exact events changed 4096 categorical changes 0
+angle_deg mean ± SD -0.003170 ± 0.558107 -> 0.000481 ± 0.559707 paired delta 95% descriptive interval +0.003651 [-0.020782, +0.028083]
+speed_mps mean ± SD 13.603988 ± 0.130422 -> 13.603249 ± 0.132319 paired delta 95% descriptive interval -0.000739 [-0.006378, +0.004900]
+skill 0.95 receive True look-draws {'16': 4096} restored 4096 exact events changed 4096 categorical changes 1020
+held 3508 3458 proportion delta -0.012207 [-0.027487, +0.003073] expected 0.8499999999999999
+exact sight consumed 4 uniforms; actual kick velocity (13.698137,0.407299802) vs (13.7074483,0.215059318)
