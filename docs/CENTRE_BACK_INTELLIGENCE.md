@@ -1,9 +1,9 @@
 # Centre-back intelligence — Step 7 (4.2)
 
-**Status:** 17/46 checklist items researched (sections 1–3); architectural audit and engineering not started.  
+**Status:** 32/46 checklist items researched (sections 1–6); architectural audit and engineering not started.  
 **Scope:** foundational centre-back intelligence in the independent C++ practice pitch. Study the defensive unit as context, develop the individual footballer's understanding. No specialist centre-back roles (4.9), set pieces, new physics or central defensive controller.  
-**Current task:** Section 4 — Decision-making (4.1–4.5), research only.  
-**Next action:** Research sections 4–6 in order and save the second evidence checkpoint before section 7. Engineering remains locked until research, architectural audit and explicit handoff approval.
+**Current task:** Section 7 — Architectural audit (7.1–7.6), no runtime changes.  
+**Next action:** Trace existing implementation, tests and prior experiments before proposing a bounded handoff. Engineering remains locked until research, architectural audit and explicit handoff approval.
 
 Binding references: [AGENTS](../AGENTS.md), [positional standard](POSITIONAL_INTELLIGENCE_STANDARD.md), [development order](PLAYER_INTELLIGENCE_ORDER.md), [roadmap](MASTER_ROADMAP.md), [brain map](PLAYER_INTELLIGENCE_MAP.md), [research index](RESEARCH_INDEX.md), [testing standard](TESTING_STANDARD.md), [benchmarks](BENCHMARKS.md).
 
@@ -42,7 +42,7 @@ The brain map's partial statuses in 2.2, 2.6, 2.7, 3.1–3.4, 3.7 and 6.4 are no
 
 ## Ordered checklist
 
-The 46 items mirror the binding universal standard. Sections 1–6 research; section 7 architecture; section 8 implementation and validation. Items 1.1–3.5 are marked researched; all architectural and validation dispositions remain open.
+The 46 items mirror the binding universal standard. Sections 1–6 research; section 7 architecture; section 8 implementation and validation. Items 1.1–6.6 are marked researched; all architectural and validation dispositions remain open.
 
 ### 1. Understanding the position
 
@@ -72,27 +72,27 @@ The 46 items mirror the binding universal standard. Sections 1–6 research; sec
 
 ### 4. Decision-making
 
-- [ ] **4.1** What decisions are available to him?
-- [ ] **4.2** What makes each decision attractive or dangerous?
-- [ ] **4.3** When is leaving his position worthwhile?
-- [ ] **4.4** When should he commit, hesitate or reconsider?
-- [ ] **4.5** How do his physical capabilities and technical attributes influence his decisions?
+- [x] **4.1** What decisions are available to him?
+- [x] **4.2** What makes each decision attractive or dangerous?
+- [x] **4.3** When is leaving his position worthwhile?
+- [x] **4.4** When should he commit, hesitate or reconsider?
+- [x] **4.5** How do his physical capabilities and technical attributes influence his decisions?
 
 ### 5. Relationships and coordination
 
-- [ ] **5.1** How does he understand neighbouring positions?
-- [ ] **5.2** How does he support teammates?
-- [ ] **5.3** How does he understand cover and shared responsibilities?
-- [ ] **5.4** How does another player's movement change his own judgement?
+- [x] **5.1** How does he understand neighbouring positions?
+- [x] **5.2** How does he support teammates?
+- [x] **5.3** How does he understand cover and shared responsibilities?
+- [x] **5.4** How does another player's movement change his own judgement?
 
 ### 6. Research and evidence
 
-- [ ] **6.1** Consult professional coaches and players (published explanations or existing evidence; no need to contact anyone).
-- [ ] **6.2** Consult governing-body coaching material, e.g. FIFA and UEFA.
-- [ ] **6.3** Consult relevant scientific studies.
-- [ ] **6.4** Examine real match footage and tracking data where useful, keeping reserved datasets locked.
-- [ ] **6.5** Separate measured evidence from coaching opinion, inference and assumptions.
-- [ ] **6.6** Identify differences between ordinary and elite players.
+- [x] **6.1** Consult professional coaches and players (published explanations or existing evidence; no need to contact anyone).
+- [x] **6.2** Consult governing-body coaching material, e.g. FIFA and UEFA.
+- [x] **6.3** Consult relevant scientific studies.
+- [x] **6.4** Examine real match footage and tracking data where useful, keeping reserved datasets locked.
+- [x] **6.5** Separate measured evidence from coaching opinion, inference and assumptions.
+- [x] **6.6** Identify differences between ordinary and elite players.
 
 ### 7. Architectural audit
 
@@ -158,21 +158,39 @@ The 46 items mirror the binding universal standard. Sections 1–6 research; sec
 
 **Architecture questions deferred to section 7:** Trace what a defender genuinely perceives and remembers, which opponents are valued, future-holder and runner prediction, credibility of teammate cover, time-to-ball, reaction/reconsideration, and uncertainty. The existing perception/forecast/coverage/possession stack may already support all five requirements; do not create centre-back-only vision, new danger scores or perfect sight. No runtime test was performed.
 
-### Section 4 — Decision-making
+### Section 4 — Decision-making (4.1–4.5; researched)
 
-Next research section after the committed 1–3 checkpoint.
+- **4.1 Available decisions:** pressure, delay, tackle, intercept, block, track, cover, adjust depth; in possession pass, carry, recycle, clear, support and retain transition protection. [FIFA defending principles](https://www.fifatrainingcentre.com/en/practice/elite-sessions/out-of-possession/johnson-defending-principles.php) and [building from the back](https://www.fifatrainingcentre.com/en/practice/elite-sessions/in-possession/building_from_the_back_skinner.php). Coaching guidance; audit existing action options rather than introduce role-specific actions.
+- **4.2 Value and danger:** assess probability of successful intervention, danger prevented, space exposed, opponent alternatives and credible teammate protection. [FIFA U-20 centre-backs](https://www.fifatrainingcentre.com/en/game/tournaments/2023-u20-fwc/centre-backs-defending-on-front-foot.php). Selected examples, not fixed risk weights. Existing coverage and positional-price evidence must be preserved.
+- **4.3 Leaving position:** advancing can deny a receiver a turn or dangerous pass even without winning possession; compare that benefit against exposed runners and recovery ability. FIFA's U-20 examples show teammates narrowing behind an advancing defender. The Fluminense–Dortmund 2025 Club World Cup example discussed in research illustrates a similar striker-drop/runner problem; exact original article link not recovered here, so treat that example as a lead, not independent validation. No mandatory stepping-out behaviour.
+- **4.4 Commitment and revision:** poor touch, constrained receiver orientation and predictable pass may improve intervention prospects; changing runner, cover or ball trajectory can invalidate an earlier choice. [FIFA back-four coaching](https://www.fifatrainingcentre.com/en/practice/elite-sessions/out-of-possession/defending-with-a-back-four.php). Qualitative guidance; balance premature intervention against missed opportunity. No arbitrary commitment timers.
+- **4.5 Capabilities:** acceleration, speed, agility, strength/balance, tackle execution, control and passing affect feasible outcomes; anticipation and concentration affect available information. [UEFA changing central defender](https://www.uefa.com/uefachampionsleague/news/025a-0ea6ac084b48-b8f76e031844-1000--the-changing-face-of-the-central-defender/) and [attribute calibration](ATTRIBUTE_CALIBRATION.md). Coaching and engineering inference; no direct rating mapping. Use existing reach, execution and uncertainty; physical execution dependencies remain separate.
 
-### Section 5 — Relationships and coordination
+### Section 5 — Relationships and coordination (5.1–5.4; researched)
 
-Pending section 4; research only.
+- **5.1 Neighbours:** goalkeeper protection and interception, partner centre-back engagement/cover, full-back wide responsibility, defensive midfielder screening, advanced teammates' pressure and passing availability. [FIFA back-four session](https://www.fifatrainingcentre.com/en/practice/elite-sessions/out-of-possession/defending-with-a-back-four.php). Role context, not a central controller.
+- **5.2 Support:** protect space a teammate cannot defend, screen routes, offer a passing outlet and preserve protection on loss. [FIFA small-group defensive coordination](https://www.fifatrainingcentre.com/en/practice/talent-coach-programme/zonal-defending/developing-defensive-coordination-in-small-groups.php), [rest defence](https://www.fifatrainingcentre.com/en/game/tournaments/olympic-football-tournament/moft/rest-defence.php). Coaching guidance; proximity alone is not support.
+- **5.3 Shared responsibilities:** [FIFA strong centre-back partnerships](https://www.fifatrainingcentre.com/en/game/tournaments/fu17wc/2023/post-tournament-analysis/strong-centre-back-partnerships.php) discusses Germany's Jeltsch/Odogu partnership and coordination with full-backs. Responsibilities may transfer as threats and coverage change. Selected youth tournament examples, not proof of universal marking rules. Preserve [runner handover evidence](history/testing/RUNNER_COVER_AND_COMBINATIONS.md).
+- **5.4 Teammate movement:** partner stepping out, full-back advancing, midfielder screening a runner, goalkeeper advancing or teammate losing a duel changes expected protection; pressure on passer changes pass feasibility. [FIFA U-20 centre-backs](https://www.fifatrainingcentre.com/en/game/tournaments/2023-u20-fwc/centre-backs-defending-on-front-foot.php). Inference from match examples; audit marginal contribution to protection and uncertainty, not automatic coordinated movement.
 
-### Section 6 — Research and evidence
+**Measured supporting evidence:** [Fernandes et al.](https://doi.org/10.3389/fpsyg.2021.798201) observational analysis of defensive interaction in 32 World Cup matches; [Freitas et al.](https://doi.org/10.1177/17479541251353215) 94 Portuguese top-flight matches, five-second loss episodes without recovery, interpersonal alignment associated with opposition progression. The latter omits orientation, speed and tactical systems; neither establishes an optimal defensive distance or causal handover rule. [Research index](RESEARCH_INDEX.md) records existing source and applicability limits. Do not revive rejected #141 timing proposals without new causal evidence.
 
-Pending section 5; cross-check evidence quality, limitations and elite/ordinary distinctions.
+### Section 6 — Research and evidence (6.1–6.6; researched)
+
+| Item | Evidence and disposition |
+|---|---|
+| **6.1 Professional accounts** | Published coaching/player perspectives in FIFA back-four, build-up and U-20 technical analysis linked above, plus UEFA central defender article. They support adaptability, awareness, intervention timing and possession contribution; expert guidance is not experimental proof. |
+| **6.2 Governing bodies** | FIFA and UEFA sources throughout sections 1–5 cover central protection, build-up, transitions, individual intervention and shared cover. No drill instructions copied into runtime. |
+| **6.3 Science** | Fernandes, Freitas and the scanning studies in section 3 provide observational evidence. [Roca et al., perceptual-cognitive skills](https://doi.org/10.1037/a0031026) and North, Hope & Williams (2016), *The relative importance of different perceptual-cognitive skills during anticipation*, are relevant expertise research leads. Video/lab tasks do not establish live centre-back decision thresholds. Some research was reviewed via abstracts/excerpts, not full papers. |
+| **6.4 Match evidence** | FIFA U-17 partnership and U-20 front-foot articles document selected Germany, England and Senegal examples of cover, switching responsibilities and early engagement. These are published technical observations, not independently recoded footage or fresh tracking measurements. Reuse existing [team shape](history/testing/TEAM_SHAPE.md) and [runner evidence](history/testing/RUNNER_COVER_AND_COMBINATIONS.md); reserved datasets remain locked. |
+| **6.5 Evidence classification** | Measured associations: scanning and defensive interactions in stated samples. Coaching/observation: when cover and intervention may be valuable. Inference: candidate individual judgement requirements. Unknown: universal optimal spacing, exact weights, actual missing centre-back intelligence and quantitative match benefit. No new acceptance targets. |
+| **6.6 Skill differences** | Expertise studies suggest skilled players anticipate better and select information according to context, including body cues near the ball and collective patterns further away. The conversation reported North et al. 12 skilled/12 less-skilled and 58.3% vs 36.1% final-pass prediction accuracy; original table and exact source link not independently recovered at this checkpoint, so numbers remain provisional, not calibration targets. Skilled/less-skilled experimental groups are not necessarily elite/ordinary professional centre-backs. Audit existing anticipation, concentration and uncertainty attributes before considering changes. |
+
+**Research conclusion:** All 32 research questions covered within foundational scope. Evidence supports context-dependent judgement, not prescribed movements. Section 7 must establish whether existing perception, forecasts, risk, coverage, possession and positional cost already satisfy these requirements. No demonstrated new intelligence gap, runtime experiment or quantitative match improvement. Unrecovered source details remain provisional; verify original sources before using them as acceptance evidence.
 
 ## Section 7 — Architectural audit
 
-Pending sections 4–6. No independently demonstrated centre-back-specific intelligence gap claimed at setup. Link the actual implementation, callers, previous experiments and existing tests when assessed.
+Next: trace actual implementation and existing evidence. No independently demonstrated centre-back-specific intelligence gap claimed at setup. Link the actual implementation, callers, previous experiments and existing tests when assessed.
 
 ## Section 8 — Implementation and validation
 
@@ -183,3 +201,5 @@ Locked until research and architectural audit are completed and the bounded engi
 - 31 December 2026 — Verified merged goalkeeper base, read positional standard and relevant prior evidence, created ordered research record. 0/46 assessed. Next: section 1. Documentation only; reserved datasets untouched.
 
 - 31 December 2026 — Sections 1–3 recorded against verified FIFA material and published scanning studies. 17/46 researched, not runtime-complete. Source types/limits and audit questions preserved; next section 4. No runtime, protected data or handoff.
+
+- 31 December 2026 — Sections 4–6 research checkpoint; 32/46 researched. Source limitations and provisional leads retained; next section 7. No runtime changes, protected data access or engineering handoff.
