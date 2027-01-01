@@ -6,6 +6,8 @@
 2. Check the branch/base, working tree and overlapping PRs. Read the [roadmap's current state](docs/MASTER_ROADMAP.md#current-development-state) and only the relevant phase; confirm the requested work is approved.
 3. Use the references below to find only what the task needs. Do not load whole research histories by default.
 
+**Before running any simulation batch, use the existing parallel tools.** For player intelligence and 2D coaching use [`practice.lab.many()`](practice/README.md#fast-parallel-2d-experiments) (independent C++ runs on separate processes, #30); for detailed physical experiments use [`tools/viz/lab.py sweep`](docs/SANDBOX_GUIDE.md) or the [native checks](tools/checks/README.md). See the [fast testing map](README.md#fast-testing--use-the-existing-tools) for the other accepted tools. Do not create a duplicate runner or default to serial loops for independent runs. Report the runner, worker/CPU allocation, scenario count, simulated duration and measured wall time for substantial batches; justify any serial exception. Keep the interleaved CPU gate serial and isolated, and avoid competing process pools.
+
 | Need | Read |
 |---|---|
 | Status, scope, order and outstanding gates | [Master roadmap](docs/MASTER_ROADMAP.md) |
