@@ -29,3 +29,5 @@ To reproduce the lead-in reel from the repo root with the seven existing convert
 ```sh
 PYTHONPATH=. python3 docs/experiments/full-back/training/lead_in.py /tmp/build-up-lead-in.mp4 /path/to/german
 ```
+
+[Matched professional versus practice support](MATCHED_SUPPORT.md) compares the same carry and players from before receipt.

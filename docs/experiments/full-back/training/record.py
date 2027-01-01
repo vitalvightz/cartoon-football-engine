@@ -72,7 +72,7 @@ def professional_clips(folder):
     raise ValueError('Both reference examples were not found.')
 
 
-def record(path, clips, *, setup_seconds=0):
+def record(path, clips, *, setup_seconds=0, references=None):
     fig, ax = plt.subplots(figsize=(12,8), dpi=100)
     fig.patch.set_facecolor('#101c26')
     ax.set_facecolor('#244838')
@@ -91,6 +91,8 @@ def record(path, clips, *, setup_seconds=0):
     marker = ax.scatter([],[],s=220,facecolor='none',edgecolor='#ffe07c',linewidth=2.5,zorder=4)
     ball_artist = ax.scatter([],[],s=32,color='white',edgecolor='#101c26',zorder=6)
     trail, = ax.plot([],[],color='#ffe07c',lw=2,alpha=.75)
+    reference, = ax.plot([],[],color='#79e4d2',lw=2,alpha=.85)
+    reference_dot = ax.scatter([],[],s=190,facecolor='none',edgecolor='#79e4d2',linewidth=2.2,zorder=4)
     intent, = ax.plot([],[],color='#ffe07c',lw=1.5,ls='--',alpha=.8)
     labels = [ax.text(0,0,'',color='white',size=8,ha='center',va='center',zorder=5) for _ in range(11)]
     title = fig.text(.07,.93,'',size=19,color='white',weight='bold')
@@ -100,6 +102,7 @@ def record(path, clips, *, setup_seconds=0):
     with writer.saving(fig,path,100):
         for name, us, them, ball, fb, decisions, events, fps in clips:
             title.set_text(name)
+            pro = references.get(name) if references else None
             for i in range(len(ball)):
                 t = i/fps
                 home.set_offsets(us[i])
@@ -107,6 +110,12 @@ def record(path, clips, *, setup_seconds=0):
                 marker.set_offsets(us[i,fb:fb+1])
                 ball_artist.set_offsets(ball[i:i+1,:2])
                 trail.set_data(*us[:i+1,fb].T)
+                if pro is not None:
+                    reference.set_data(*pro[:i+1].T)
+                    reference_dot.set_offsets(pro[i:i+1])
+                else:
+                    reference.set_data([],[])
+                    reference_dot.set_offsets(np.empty((0,2)))
                 for j, label in enumerate(labels):
                     label.set_position(us[i,j])
                     label.set_text(str(j))
@@ -144,7 +153,7 @@ def record(path, clips, *, setup_seconds=0):
                               'cross':'lofted pass', 'carry':'carry', 'shoot':'shoot'}[lab.KINDS[choice.kind]]
                     target = f' to #{choice.who}' if choice.kind in (2,3) and choice.who >= 0 else ''
                     note = f'CB #{centre.who}: {action}{target}  |  {note}'
-                detail.set_text(note)
+                detail.set_text("Gold: our full-back  •  Teal: professional  •  Recorded ball and other players" if pro is not None else note)
                 for _ in range(10//fps):
                     writer.grab_frame()
     plt.close(fig)
