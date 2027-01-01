@@ -1,0 +1,18 @@
+german players 152 relevant 116 adverse 46 positive 6 neutral to adverse 70 passages adverse 37
+own loss depth among adverse Counter({'shadow_shallower': 36, 'shadow_deeper': 7, 'similar': 3})
+first signal Counter({'scanning': 14, 'anticipation': 6, 'physical_limit_signal': 1, 'urgency': 1}) overlap Counter({0: 24, 1: 22})
+all signals Counter({'scanning': 14, 'physical_limit_signal': 7, 'anticipation': 6, 'urgency': 3, 'reconsideration': 1}) none 24
+scanning examples [(28, 2, 11.0, 7.51, 10.26, 4.68), (36, 3, 17.6, -5.04, 3.31, 11.27), (59, 2, 38.8, 0.04, 1.54, 18.58), (60, 2, 18.6, -15.3, 1.45, 5.28), (72, 3, 9.8, 8.24, 13.53, 3.67), (82, 2, 12.0, 8.51, 12.66, 6.68), (149, 2, 8.8, 1.03, 3.15, 7.68), (158, 3, 14.4, 0.64, 12.74, 7.68)]
+anticipation examples [(36, 2, 16.0, 5.87, 5.72, 11.88), (69, 3, 5.8, 2.18, 10.68, 2.28), (158, 2, 11.0, 0.88, 4.67, 7.78), (213, 2, 8.4, 2.89, 5.07, 6.98), (225, 3, 8.2, 11.99, 10.86, 5.18), (225, 2, 8.2, 4.47, 7.07, 7.08)]
+urgency examples [(197, 2, 22.4, -3.59, 3.26, 21.88)]
+reconsideration examples []
+physical_limit_signal examples [(56, 3, 13.0, -2.75, 3.01, 11.07)]
+learn players 14 relevant 12 adverse 5 positive 0 neutral to adverse 7 passages adverse 5
+own loss depth among adverse Counter({'shadow_shallower': 5})
+first signal Counter({'anticipation': 1, 'scanning': 1}) overlap Counter({0: 3, 1: 2})
+all signals Counter({'anticipation': 1, 'scanning': 1}) none 3
+scanning examples [(639, 3, 57.4, 12.0, 11.63, 54.88)]
+anticipation examples [(394, 2, 23.2, 13.91, 13.01, 21.58)]
+urgency examples []
+reconsideration examples []
+physical_limit_signal examples []

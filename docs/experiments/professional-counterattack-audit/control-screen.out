@@ -1,0 +1,5 @@
+adverse 46 first Counter({'scanning': 14, 'anticipation': 6, 'urgency': 1, 'physical_limit_signal': 1}) all Counter({'scanning': 14, 'physical_limit_signal': 7, 'anticipation': 6, 'urgency': 3, 'reconsideration': 1}) none 24
+opportunity 338.6
+control 46 first Counter({'scanning': 15, 'urgency': 5, 'reconsideration': 2, 'physical_limit_signal': 2, 'anticipation': 1}) all Counter({'scanning': 15, 'urgency': 5, 'reconsideration': 3, 'physical_limit_signal': 3, 'anticipation': 1}) none 24
+opportunity 402.0
+distance median/max 1.0766129358494592 3.24556142542661 unmatched 0 eligible controls 63

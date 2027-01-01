@@ -1,0 +1,13 @@
+german DFL-MAT-J03WMX {'turnovers': 488, 'prior_live': 213, 'counter_entry': 108, 'entry_below_progress': 104, 'entry_3_to_5m': 15, 'entry_short_opp_spell': 65, 'complete': 108, 'roster': 108, 'cb_labels': 108, 'eligible': 108, 'visible_core': 38}
+german DFL-MAT-J03WN1 {'turnovers': 461, 'prior_live': 216, 'counter_entry': 113, 'entry_below_progress': 103, 'entry_3_to_5m': 16, 'entry_short_opp_spell': 56, 'complete': 113, 'roster': 11, 'cb_labels': 11, 'eligible': 11, 'visible_core': 2}
+german DFL-MAT-J03WOH {'turnovers': 362, 'prior_live': 190, 'counter_entry': 92, 'entry_below_progress': 97, 'entry_3_to_5m': 14, 'entry_short_opp_spell': 47, 'complete': 92, 'roster': 92, 'cb_labels': 92, 'eligible': 92, 'visible_core': 24}
+german DFL-MAT-J03WOY {'turnovers': 414, 'prior_live': 202, 'counter_entry': 111, 'entry_below_progress': 91, 'entry_3_to_5m': 11, 'entry_short_opp_spell': 43, 'complete': 111, 'roster': 111, 'cb_labels': 51, 'eligible': 51, 'visible_core': 12}
+learn 1874553 {'turnovers': 265, 'prior_live': 148, 'counter_entry': 51, 'entry_below_progress': 97, 'entry_3_to_5m': 14, 'entry_short_opp_spell': 26, 'complete': 51, 'roster': 51, 'cb_labels': 51, 'eligible': 51, 'visible_core': 14}
+learn 1925299 {'turnovers': 266, 'prior_live': 153, 'counter_entry': 61, 'entry_below_progress': 91, 'entry_3_to_5m': 10, 'entry_short_opp_spell': 31, 'complete': 61, 'roster': 61, 'cb_labels': 61, 'eligible': 61, 'visible_core': 23}
+learn 1959846 {'turnovers': 251, 'prior_live': 149, 'counter_entry': 67, 'entry_below_progress': 82, 'entry_3_to_5m': 10, 'entry_short_opp_spell': 18, 'complete': 66, 'roster': 66, 'cb_labels': 63, 'eligible': 63, 'visible_core': 25}
+learn 1996435 {'turnovers': 300, 'prior_live': 174, 'counter_entry': 73, 'entry_below_progress': 100, 'entry_3_to_5m': 8, 'entry_short_opp_spell': 35, 'complete': 72, 'roster': 72, 'cb_labels': 72, 'eligible': 72, 'visible_core': 21}
+learn 2007448 {'turnovers': 233, 'prior_live': 139, 'counter_entry': 62, 'entry_below_progress': 77, 'entry_3_to_5m': 12, 'entry_short_opp_spell': 21, 'complete': 62, 'roster': 62, 'cb_labels': 62, 'eligible': 62, 'visible_core': 23}
+learn 2013725 {'turnovers': 307, 'prior_live': 184, 'counter_entry': 87, 'entry_below_progress': 96, 'entry_3_to_5m': 16, 'entry_short_opp_spell': 24, 'complete': 87, 'roster': 87, 'cb_labels': 48, 'eligible': 48, 'visible_core': 27}
+learn 2016236 {'turnovers': 282, 'prior_live': 165, 'counter_entry': 72, 'entry_below_progress': 93, 'entry_3_to_5m': 8, 'entry_short_opp_spell': 24, 'complete': 70, 'roster': 70, 'cb_labels': 27, 'eligible': 27, 'visible_core': 5}
+german eligible total 262 directly visible relevant 76 all seconds 5429.0
+learn eligible total 384 directly visible relevant 138 all seconds 9214.4
