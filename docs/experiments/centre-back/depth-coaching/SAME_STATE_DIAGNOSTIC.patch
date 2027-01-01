@@ -1,0 +1,11 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -507,7 +507,7 @@
+     // it before the attack can use it. Use the existing legal ball routes and
+     // my own movement, never assume a teammate will take over the position.
+     float need_by = 0;
+-    if (s.me && has >= SIDE && m.side_on_ball < 0 && !m.sees.restart && m.sees.in_hands == NOBODY) {
++    if (now >= 16.0916f && s.me == 2 && has >= SIDE && m.side_on_ball < 0 && !m.sees.restart && m.sees.in_hands == NOBODY) {
+         bool deepest = true; for (int j = 1; j < SIDE; j++) if (m.sees.playing[j]) deepest &= team.without.dx[j] >= team.without.dx[s.me];
+         if (deepest) {
+             auto arrives = [&](const Moment& b) {
