@@ -2,7 +2,7 @@
 
 A football simulation: a season of matches, with players and ball that move by physics.
 
-Start with [AGENTS.md](AGENTS.md) for development rules and the [master roadmap](docs/MASTER_ROADMAP.md#current-development-state) for current priorities. This README is the map of the code and tools.
+Start with [AGENTS.md](AGENTS.md) for development rules and the [master roadmap](docs/MASTER_ROADMAP.md#current-development-state) for current priorities. Use the [documentation directory](docs/README.md) for task-specific reading routes. This README is the map of the code and tools.
 
 ## Fast testing — use the existing tools
 
