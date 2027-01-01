@@ -1,0 +1,33 @@
+defence 0 time 39.6 carrier 9 ball [ 2.1 28.6] carrier xy [ 3.7 28.7] line 3.49
+events [(38.52, 'lost', 20, -1, 0), (40.12, 'out', 20, 0, 0), (43.12, 'kicked', 0, 7, 2)]
+at 37.6 ball [13.  29.7] runner [15.  29.8] line 11.2
+CB 2 [14.7 31.1] thought 37.28 holder 20 role [ 2.  38.2] go [ 6.58 30.9   1.  ]
+CB 3 [18.3 30. ] thought 37.17 holder -1 role [ 5.9 27.3] win [ 0.88 30.35  1.  ]
+at 38.6 ball [ 6.9 29.1] runner [ 9.5 29.3] line 7.4
+CB 2 [ 9.6 30.6] thought 38.48 holder 20 role [ 2.  37.8] go [ 2.55 29.77  0.6 ]
+CB 3 [11.8 29.1] thought 38.17 holder 20 role [ 2.  26.4] go [ 2.   26.84  0.6 ]
+at 39.6 ball [ 2.1 28.6] runner [ 3.7 28.7] line 3.5
+CB 2 [ 3.5 29.6] thought 39.28 holder -1 role [ 2.  37.8] win [ 0.62 28.58  1.  ]
+CB 3 [ 6.6 28.9] thought 39.28 holder -1 role [ 2.  26.8] go [ 1.   29.03  0.35]
+defence 0 time 110.6 carrier 9 ball [15.8 34.8] carrier xy [17.6 35. ] line 18.05
+events [(112.32, 'got', 20, -1, 0), (112.57, 'kicked', 20, -1, 5), (112.7, 'saved', 0, 20, 0)]
+at 108.6 ball [28.5 35.9] runner [31.2 36.2] line 31.5
+CB 2 [32.  35.7] thought 108.58 holder -1 role [ 3.3 39.4] go [17.77 40.23  1.  ]
+CB 3 [31.5 35.8] thought 108.18 holder -1 role [ 8.2 28.9] go [ 3.45 33.97  1.  ]
+at 109.6 ball [21.6 35.3] runner [24.2 35.4] line 24.6
+CB 2 [25.5 36.5] thought 109.58 holder -1 role [ 9.4 39.9] win [16.07 34.91  1.  ]
+CB 3 [24.6 35.3] thought 109.28 holder -1 role [ 8.4 28.9] go [ 3.45 33.97  1.  ]
+at 110.6 ball [15.8 34.8] runner [17.6 35. ] line 18.1
+CB 2 [18.5 35.2] thought 110.58 holder 3 role [20.7 40.8] go [15.96 34.8   0.35]
+CB 3 [18.1 34.9] thought 110.47 holder -1 role [ 6.3 28.7] win [13.4  34.49  1.  ]
+defence 0 time 116.0 carrier 10 ball [ 0.9 50. ] carrier xy [ 1.3 50.3] line 2.75
+events [(115.81, 'got', 21, -1, 0), (116.53, 'kicked', 21, 20, 2), (117.68, 'got', 2, -1, 2), (117.68, 'kicked', 2, 6, 2), (118.18, 'got', 6, -1, 0)]
+at 114.0 ball [ 2.6 43.3] runner [ 6.2 53.6] line 1.1
+CB 2 [ 3.7 34.2] thought 113.98 holder -1 role [ 2.  44.5] go [ 7.9  37.    0.17]
+CB 3 [ 1.1 34. ] thought 113.88 holder -1 role [ 2.  34.2] go [ 6.16 35.35  0.35]
+at 115.0 ball [ 1.8 47.5] runner [ 4.1 52.4] line 2.5
+CB 2 [ 5.2 35.3] thought 114.88 holder -1 role [ 2.  44.4] go [ 7.9  37.    0.35]
+CB 3 [ 2.5 34.5] thought 114.78 holder -1 role [ 2.  33.5] go [ 3.27 34.64  0.17]
+at 116.0 ball [ 0.9 50. ] runner [ 1.3 50.3] line 2.8
+CB 2 [ 7.1 36.5] thought 115.78 holder -1 role [ 2.  44.9] go [ 7.9  37.    0.17]
+CB 3 [ 3.3 34.6] thought 115.97 holder -1 role [ 2.  34.2] go [ 3.27 34.64  0.17]

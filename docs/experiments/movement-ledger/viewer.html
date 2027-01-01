@@ -3,10 +3,11 @@
 <h2>Centre-back passage review</h2><select id="run"></select><select id="clip"></select><button id="play">Play</button><button id="step">Next thought</button><output id="clock"></output>
 <p><small>Gold · simulated defender　 White ring · recorded defender (5 Hz)　 Blue · team　 Coral · opposition　 White · ball　 Red cross · remembered ball　 Dashed · intention</small></p>
 <canvas width="1050" height="680" id="pitch"></canvas><input type="range" min="0" value="0" id="slider">
-<pre id="report"></pre><small>One independent shadow per replay. Latest actual simulated thought at or before frame time. The professional’s intentions are unknown. Tracking data from DFL via Figshare 28196177, CC BY 4.0.</small>
+<pre id="report"></pre><small>Switch versions at the same time to compare. Each replay replaces one centre-back. Latest actual simulated thought at or before frame time. The professional’s intentions are unknown. Tracking data from DFL via Figshare 28196177, CC BY 4.0.</small>
 <script>
 const runs=/*DATA*/,ctx=pitch.getContext('2d'),fmt=(v,d=2)=>v.toFixed(d)
-for(let key in runs)run.add(new Option(key,key))
+const labels={control:'Accepted · PR 179',localgap:'First candidate',support:'Corrected candidate'}
+for(let key in runs)run.add(new Option(labels[key]||key,key))
 for(let key in Object.values(runs)[0])clip.add(new Option(key,key))
 function draw(){
  let s=runs[run.value][clip.value];slider.max=s.t.length-1
@@ -29,8 +30,8 @@ function draw(){
  '\n\n        kind         x         y  pace/win       raw      gain     price    effort      felt\n  '+row(o)+'  final\n'+n.options.map((a,j)=>(j===n.choice?'* ':'  ')+row(a)+fmt(n.felt[j],6).padStart(10)).join('\n')
 }
 let timer
-function stop(){clearInterval(timer);timer=null;play.textContent='Play'}
-play.onclick=()=>{if(timer)return stop();if(+slider.value>=+slider.max)slider.value=0;play.textContent='Pause';timer=setInterval(()=>{slider.stepUp();draw();if(+slider.value>=+slider.max)stop()},100)}
-step.onclick=()=>{stop();let s=runs[run.value][clip.value];let n=s.notes.find(n=>n.t>s.t[+slider.value]+1e-6);if(n){let i=s.t.findIndex(t=>t+1e-6>=n.t);slider.value=i<0?slider.max:i;draw()}}
+function pauseReplay(){clearInterval(timer);timer=null;play.textContent='Play'}
+play.onclick=()=>{if(timer)return pauseReplay();if(+slider.value>=+slider.max)slider.value=0;play.textContent='Pause';timer=setInterval(()=>{slider.stepUp();draw();if(+slider.value>=+slider.max)pauseReplay()},100)}
+step.onclick=()=>{pauseReplay();let s=runs[run.value][clip.value];let n=s.notes.find(n=>n.t>s.t[+slider.value]+1e-6);if(n){let i=s.t.findIndex(t=>t+1e-6>=n.t);slider.value=i<0?slider.max:i;draw()}}
 run.onchange=slider.oninput=draw;clip.onchange=()=>{slider.value=0;draw()};draw()
 </script>
