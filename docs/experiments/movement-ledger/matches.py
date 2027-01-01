@@ -4,7 +4,7 @@ import numpy as np
 from practice import lab,compare,real
 sys.modules['yard']=real
 
-def sample(seed):
+def sample(seed,observe=None):
     (P,B,side,live),events=compare.one(seed)
     row=dict(seed=seed,seconds=live.sum()/5)
     for k in ('pass','ok','clearance','shot','behind',4,5,8,10,11):
@@ -37,7 +37,7 @@ def sample(seed):
             if i+15<len(q) and defend[i:i+16].all():
                 row['losses']+=1
                 row['recovery']+=np.mean(cb[i+15,:,0]<b[i+15,0])
-    return row
+    return row if observe is None else (row,observe(P,B,side,live))
 
 if __name__=='__main__':
     lab.lib()
