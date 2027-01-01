@@ -294,16 +294,38 @@ constexpr float MINDS = 3, THREAT = .03f, BEHIND = 6;      // m he can be off a 
 struct Places {
     float x[ALL], y[ALL], near[ALL], counts[ALL]; int n = SIDE;       // near: square of how far the closest team-mate will be. From SIDE on: their men, from 2 m goal side of them
     float mine_x, mine_y, kept;        // his own, and what is left open with him in it
-    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine) : mine_x(mine.x), mine_y(mine.y) {
-        const Shape& shape = ours ? team.with : team.without; float sum = 0; const float on = carries(1), ball = far(m.sees.ball_x, m.sees.ball_y, 0, MIDDLE), men = W.men*(.25f+s.rated.marking);
-        auto looked_after = [&](int p) { near[p] = 1e6f; for (int j = 1; j < SIDE; j++) if (j != s.me && m.sees.playing[j]) { float dx = now.x[j]+now.vx[j]*on-x[p], dy = now.y[j]+now.vy[j]*on-y[p]; near[p] = std::min(near[p], dx*dx+dy*dy); } };
+    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine, const Scene* defence = nullptr) : mine_x(mine.x), mine_y(mine.y) {
+        const Shape& shape = ours ? team.with : team.without;
+        float sum = 0;
+        const float on = carries(1), men = W.men*(.25f+s.rated.marking);
+        const float ball = defence ? far(LONG-defence->ball_x, WIDE-defence->ball_y, 0, MIDDLE)
+                                   : far(m.sees.ball_x, m.sees.ball_y, 0, MIDDLE);
+        // Defensive scenes face the other way. Use each man's one forecast
+        // location for all jobs, including the role he leaves to press.
+        auto at = [&](int i) -> Point {
+            if (!defence) return {now.x[i]+now.vx[i]*on, now.y[i]+now.vy[i]*on};
+            int j = (i+SIDE)%ALL;
+            return {LONG-defence->x[j], WIDE-defence->y[j]};
+        };
+        auto looked_after = [&](int p) {
+            // Beyond one nominal gap the slot is vacant. A distant defender
+            // being less far away cannot fill two other formation slots.
+            // Specific receivers retain their own access and marking terms.
+            near[p] = p < SIDE && !ours ? GUARDS*GUARDS : 1e6f;
+            for (int j = 1; j < SIDE; j++) if (j != s.me && m.sees.playing[j]) {
+                Point mate = at(j);
+                float dx = mate.x-x[p], dy = mate.y-y[p];
+                near[p] = std::min(near[p], dx*dx+dy*dy);
+            }
+        };
+        const int carrier = defence ? SIDE+defence->holder : m.holder;
         for (int p = 1; p < SIDE; p++) {
             x[p] = clamp(mine.x+shape.dx[p]-shape.dx[s.me], 2, 103); y[p] = clamp(mine.y+shape.dy[p]-shape.dy[s.me], 1, 67); looked_after(p);
             counts[p] = ours ? 1 : danger(LONG-x[p], WIDE-y[p]); sum += counts[p]*.1f;     // without the ball the places in front of goal count most
         }
         for (int p = 1; p < SIDE; p++) counts[p] /= sum;
-        if (!ours) for (int i = SIDE+1; i < ALL; i++) if (i != m.holder && m.sees.playing[i]) {
-            const int p = n++; x[p] = now.x[i]+now.vx[i]*on; y[p] = now.y[i]+now.vy[i]*on; const float d = far(x[p], y[p], 0, MIDDLE)+.1f, f = std::min(2.f, d)/d; x[p] -= x[p]*f; y[p] += (MIDDLE-y[p])*f; looked_after(p);
+        if (!ours) for (int i = SIDE+1; i < ALL; i++) if (i != carrier && m.sees.playing[i]) {
+            const int p = n++; Point mark = at(i); x[p] = mark.x; y[p] = mark.y; const float d = far(x[p], y[p], 0, MIDDLE)+.1f, f = std::min(2.f, d)/d; x[p] -= x[p]*f; y[p] += (MIDDLE-y[p])*f; looked_after(p);
             counts[p] = men*danger(LONG-x[p], WIDE-y[p])/THREAT*likely(ball-d, BEHIND);       // further off than the ball it has to go back to him first
         }
         kept = s.me ? left_open(mine.x, mine.y) : 0;
@@ -320,25 +342,41 @@ struct Places {
 
 // Where he will have got to by those two moments if he sets off for (x, y).
 struct Way {
-    float x[2], y[2], v[2], ux, uy, d;
+    float x[2], y[2], v[2], ux, uy, d, speed;
     Way(const Self& s, float tx, float ty, float pace) {
-        const float top = s.legs.top*pace; d = far(s.x, s.y, tx, ty); ux = d > .5f ? (tx-s.x)/d : 0; uy = d > .5f ? (ty-s.y)/d : 0;
+        const float top = speed = s.legs.top*pace; d = far(s.x, s.y, tx, ty); ux = d > .5f ? (tx-s.x)/d : 0; uy = d > .5f ? (ty-s.y)/d : 0;
         float v0 = s.vx*ux+s.vy*uy, on = 0, was = 0;       // his legs, as he feels them: first he has to stop going the other way, and the faster he goes the less he gains
         for (int h = 0; h < 2; h++) {
             for (const float dt = (AHEAD[h]-was)/3; was < AHEAD[h]-1e-3f; was += dt) run_on(dt, s.legs, top, v0, on);
             const float f = std::min(on, d); x[h] = s.x+ux*f; y[h] = s.y+uy*f; v[h] = on < d ? v0 : 0;
         }
     }
+    // Query the same feasible continuation at the conditional event clock,
+    // not at the earlier sample time. An arrival forecast is still conditional.
+    void at(const Self& s, int h, float t, float& px, float& py, float& pv) const {
+        px=x[h]; py=y[h]; pv=v[h];
+        if(t<=AHEAD[h]) return;
+        int k=h;
+        if (t>=AHEAD[1]) { k=1; px=x[k]; py=y[k]; pv=v[k]; }
+        const float elapsed=t-AHEAD[k];
+        if(elapsed<=0) return;
+        float on=(px-s.x)*ux+(py-s.y)*uy;
+        if(on>=d-1e-5f) return;
+        for(int i=0;i<3;i++) run_on(elapsed/3,s.legs,speed,pv,on);
+        if(on>=d) on=d,pv=0;
+        px=s.x+ux*on; py=s.y+uy*on;
+    }
 };
 struct Imagined { Moment at[2][2]; Taste taste[2]; bool worth_it[2]; };     // [0] we have it, [1] they do
 
 // How the next moments look if he does this. held: how likely he is in front of their man with the ball by then. The man minding him comes some of the way.
 static float imagine(Imagined& im, const Self& s, const Way& way, float p, Mind::Why* why = nullptr, float* held = nullptr,
-                     Moment* successor = nullptr, float weight = 0) {
+                     Moment* successor = nullptr, float weight = 0, float* next_hold = nullptr) {
     float total = 0; Undo undo; if (held) held[0] = held[1] = 0;
     for (int h = 0; h < 2; h++) {
         float mx = way.x[h], my = way.y[h], ux = way.ux, uy = way.uy, mv = way.v[h], here = 0;
         auto attacking = [&](Moment& a, Mind::Why* explain) {
+            float mx,my,mv; way.at(s,h,a.s.since,mx,my,mv);
             float was_x = a.s.x[s.me], was_y = a.s.y[s.me]; a.move(s.me, mx, my, ux*mv, uy*mv, &undo);
             const float left = explain && h ? a.worth() : 0; int minder = NOBODY; float near = 14;
             for (int i = SIDE+1; i < ALL; i++) { float q = far(a.s.x[i], a.s.y[i], was_x, was_y); if (q < near) near = q, minder = i; }
@@ -361,8 +399,10 @@ static float imagine(Imagined& im, const Self& s, const Way& way, float p, Mind:
         }
         if (im.worth_it[1]) {
             auto defending = [&](Moment& b, bool current) {
+                float mx,my,mv; way.at(s,h,b.s.since,mx,my,mv);
                 b.move(SIDE+s.me, LONG-mx, WIDE-my, -ux*mv, -uy*mv, &undo);
                 const float value = b.worth();
+                if (!current && next_hold) *next_hold = (1-p)*b.holds[s.me][Moment::HERE];
                 if (current && held) held[h] = (1-p)*b.holds[s.me][Moment::HERE];
                 b.put_back(undo); return value;
             };
@@ -497,17 +537,46 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
     const float back = m.side_on_ball > 0 ? BACK_AGAIN*std::exp(-since*since/(SURE_BY*SURE_BY)) : 0;
     const Places places(m, s, team, n, m.side_on_ball > 0, {m.place_x, m.place_y}); std::optional<Places> if_lost; if (back > .02f) if_lost.emplace(m, s, team, n, false, belongs(m, s, team, n, false));
     auto costs = [&](float x, float y) { const float c = places.costs(!s.me, x, y); return if_lost ? c+back*(if_lost->costs(!s.me, x, y)-c) : c; };
-    float held[2] = {0, 0};
-    auto weigh = [&](Kind kind, float x, float y, float pace, float gain) {
-        const Way way(s, x, y, pace); float open = 0, d = far(s.x, s.y, way.x[1], way.y[1]);        // what counts is where he gets to in that time, and the running he does in it
-        // Holding the ball up gives everyone, him too, the time to fill the gap he left (worth.cpp, Delay): so far as he does that, his absence costs nothing.
-        // In seven real matches the man nearest the ball is 9 m out of his usual place, and no cost of it can be seen (practice/RESULTS.md).
-        for (int h = 0; h < 2; h++) open += .5f*(1-held[h])*costs(way.x[h], way.y[h]);
+    // Cache shared conditional coverage once per picture, not once per option.
+    std::optional<Places> coverage[2], after_pass;
+    if (im.worth_it[1]) {
+        const Point home = m.side_on_ball > 0 ? belongs(m, s, team, n, false) : Point{m.place_x, m.place_y};
+        for (int h = 0; h < 2; h++)
+            coverage[h].emplace(m, s, team, n, false, home, &im.at[1][h].s);
+        if (next_shooter && successor)
+            after_pass.emplace(m, s, team, n, false, home, &successor->s);
+    }
+    struct Outcome { float gain, held[2], possession, next_hold; };
+    auto weigh = [&](Kind kind, float x, float y, float pace, const Way& way, const Outcome& outcome) {
+        float open = 0, d = far(s.x, s.y, way.x[1], way.y[1]);        // what counts is where he gets to in that time, and the running he does in it
+        for (int h = 0; h < 2; h++) {
+            const float p = outcome.possession;
+            if (!coverage[h]) {
+                open += .5f*(1-outcome.held[h])*costs(way.x[h], way.y[h]);
+                continue;
+            }
+            auto debt = [&](const Places& jobs, const Scene& scene) {
+                float px, py, pv;
+                way.at(s, h, scene.since, px, py, pv);
+                return jobs.costs(!s.me, px, py);
+            };
+            float loss = (1-p-outcome.held[h])*debt(*coverage[h], im.at[1][h].s);
+            if (h && after_pass && kind == Kind::go)
+                loss += future_weight*((1-p-outcome.next_hold)*debt(*after_pass, successor->s)-loss);
+            open += .5f*(loss + (p > 0 ? p*costs(way.x[h], way.y[h]) : 0));
+        }
         float v = std::min(s.legs.top*pace, std::sqrt(s.legs.accel*way.d)), dvx = way.ux*v-s.vx, dvy = way.uy*v-s.vy;       // what has to change about how he is moving
-        Option q{kind, NOBODY, x, y, pace, 0, gain, W.leaving*ORDINARY_ATTACK*strict*open, W.running*tired*(d+W.turning*(dvx*dvx+dvy*dvy+(way.v[1] > 0 ? 0 : v*v)))};       // a metre costs a body much the same at any pace, starting and turning as much as many more (Osgnach et al. 2010, 10.1249/MSS.0b013e3181ae5cfd). A man who pulls up has to get going again: with no hurry he glides there
+        Option q{kind, NOBODY, x, y, pace, 0, outcome.gain, W.leaving*ORDINARY_ATTACK*strict*open, W.running*tired*(d+W.turning*(dvx*dvx+dvy*dvy+(way.v[1] > 0 ? 0 : v*v)))};       // a metre costs a body much the same at any pace, starting and turning as much as many more (Osgnach et al. 2010, 10.1249/MSS.0b013e3181ae5cfd). A man who pulls up has to get going again: with no hurry he glides there
         q.worth = q.gain-q.price-q.effort; return q;
     };
-    auto go = [&](float x, float y, float pace) { x = clamp(x, 1, 104); y = clamp(y, 1, 67); float gain = imagine(im, s, Way(s, x, y, pace), p_without, nullptr, held, successor ? &*successor : nullptr, future_weight); return weigh(Kind::go, x, y, pace, gain); };
+    auto go = [&](float x, float y, float pace) {
+        x = clamp(x, 1, 104); y = clamp(y, 1, 67);
+        const Way way(s, x, y, pace);
+        Outcome result{};
+        result.possession = p_without;
+        result.gain = imagine(im, s, way, p_without, nullptr, result.held, successor ? &*successor : nullptr, future_weight, &result.next_hold);
+        return weigh(Kind::go, x, y, pace, way, result);
+    };
     auto add = [&](Option q, uint32_t slot) { offer(o, slots, k, q, slot); };
     if (m.started && !m.had_it && m.doing.kind == Kind::go) { current = k; add(go(m.doing.x, m.doing.y, m.doing.pace), previous); }
     add(go(s.x+s.vx*.4f, s.y+s.vy*.4f, GEARS[1]), drift);
@@ -524,8 +593,11 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
                     go_in.at[0][h].imagine(n.first_me < n.first_mates ? moment(m, n, s.me, AHEAD[h], s.me, n.mine, n.t_me) : moment(m, n, s.me, AHEAD[h], ours, n.his, n.t_mates), im.taste[0]);
                     if (!im.worth_it[1]) go_in.at[1][h].imagine(moment(m, n, s.me, AHEAD[h], theirs, n.him, n.t_them), im.taste[1]);
                 }
-                float q = imagine(go_in, s, Way(s, n.mine.x, n.mine.y, 1), p_with, nullptr, held); if (m.doing.kind == Kind::win) current = k;
-                Option get = weigh(Kind::win, n.mine.x, n.mine.y, 1, q); const float lose_out = 1-likely(leads(n.first_me, n.first_them, n.them_at_mine, n.me_at_him)+n.start, n.out)*likely(n.first_mates-n.first_me);
+                const Way way(s, n.mine.x, n.mine.y, 1);
+                Outcome result{};
+                result.possession = p_with;
+                result.gain = imagine(go_in, s, way, p_with, nullptr, result.held); if (m.doing.kind == Kind::win) current = k;
+                Option get = weigh(Kind::win, n.mine.x, n.mine.y, 1, way, result); const float lose_out = 1-likely(leads(n.first_me, n.first_them, n.them_at_mine, n.me_at_him)+n.start, n.out)*likely(n.first_mates-n.first_me);
                 get.worth += get.price*(1-lose_out); get.price *= lose_out; add(get, meet);       // being out of his place costs him nothing if he gets it himself, before them and before his mates: once he has it he isn't charged for it either
             }
             // Or be on the man it is going to as it gets there: right at him, or between him and the goal. Real men set off while the ball is still travelling; ours didn't weigh it until he had it, and came at half the pace (docs/TESTING_STANDARD.md, X1 to X9).
@@ -551,7 +623,9 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
                     beaten += .5f*a.worth(); won += .5f*b.worth();
                 }
                 if (m.doing.kind == Kind::win) current = k;
-                Option get = weigh(Kind::win, bx, by, 1, win*won*im.taste[1].loss-(1-win)*beaten); get.pace = win; add(get, meet);
+                // In neither outcome is he still screening the carrier.
+                const Outcome duel{win*won*im.taste[1].loss-(1-win)*beaten, {0, 0}};
+                Option get = weigh(Kind::win, bx, by, 1, Way(s, bx, by, 1), duel); get.pace = win; add(get, meet);
                 float gains = won*im.taste[1].loss+beaten, stays = -1; for (int i = 0; i < k-1; i++) stays = std::max(stays, o[i].worth);
                 const float costs = o[k-1].price+o[k-1].effort;       // what going in costs him either way: staying is weighed with its own
                 m.needs = clamp((stays+beaten+costs)/std::max(gains, 1e-4f), .1f, .9f);

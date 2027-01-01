@@ -401,7 +401,39 @@ static void absent_defender_no_pressure() {
     assert(absent.hurried()==same.hurried());
     std::cout<<"Absent defender contributes neutral pressure; actual uncertain players keep prior\n";
 }
+// The intended run is continuous through late contact. A single conditional
+// defender position must account for both his pressure and the slot he vacates.
+static void movement_consequences() {
+    Self observer{};
+    observer.me=2; observer.x=32; observer.y=41; observer.legs=ORDINARY;
+    Way run(observer,55,41,.6f);
+    float x,y,v,late_x,late_y,late_v;
+    run.at(observer,0,2.5f,x,y,v);
+    run.at(observer,1,2.5f,late_x,late_y,late_v);
+    assert(x==late_x && y==late_y && v==late_v && x>run.x[1] && x<=55);
+    Way stay(observer,32,41,.35f);
+    stay.at(observer,0,2.5f,x,y,v);
+    assert(x==32 && y==41 && v==0);
+    Mind m; begin(m,1); m.sees.playing[3]=true;
+    Now n{}; TeamPlan team{}; Scene scene{};
+    scene.holder=7; scene.ball_x=70; scene.ball_y=23;
+    team.without.dy[3]=-11;
+    auto jobs=[&](float mate_y) {
+        scene.x[SIDE+3]=LONG-32; scene.y[SIDE+3]=WIDE-mate_y;
+        return Places(m,observer,team,n,false,{32,41},&scene);
+    };
+    auto central=jobs(30), shifted=jobs(41);
+    assert(central.near[3]==0 && shifted.near[2]==0);
+    assert(shifted.near[3]==GUARDS*GUARDS);
+    // One compatible screen can protect both. No exclusive task assignment.
+    auto between=jobs(35);
+    assert(between.near[3]==25 && between.near[2]==36);
+    m.sees.playing[3]=false;
+    assert(jobs(30).near[3]==GUARDS*GUARDS);
+}
+
 int main() {
+    movement_consequences();
     absent_defender_no_pressure();
     absent_defender_not_forecast();
     responsibility_evidence();

@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><title>Centre-back passage review</title>
+<style>body{margin:2em auto;max-width:900px;padding:0 15px;background:#101d25;color:#ecf2f7;font:16px system-ui}select,button{font:inherit;padding:6px;margin-right:8px}canvas,input{width:100%}canvas{max-height:58vh;object-fit:contain}button{cursor:pointer}pre{overflow:auto;line-height:1.5}small{color:#b2c7cb}</style>
+<h2>Centre-back passage review</h2><select id="run"></select><select id="clip"></select><button id="play">Play</button><button id="step">Next thought</button><output id="clock"></output>
+<p><small>Gold · simulated defender　 White ring · recorded defender (5 Hz)　 Blue · team　 Coral · opposition　 White · ball　 Red cross · remembered ball　 Dashed · intention</small></p>
+<canvas width="1050" height="680" id="pitch"></canvas><input type="range" min="0" value="0" id="slider">
+<pre id="report"></pre><small>One independent shadow per replay. Latest actual simulated thought at or before frame time. The professional’s intentions are unknown. Tracking data from DFL via Figshare 28196177, CC BY 4.0.</small>
+<script>
+const runs=/*DATA*/,ctx=pitch.getContext('2d'),fmt=(v,d=2)=>v.toFixed(d)
+for(let key in runs)run.add(new Option(key,key))
+for(let key in Object.values(runs)[0])clip.add(new Option(key,key))
+function draw(){
+ let s=runs[run.value][clip.value];slider.max=s.t.length-1
+ let i=+slider.value,t=s.t[i],n=s.notes.filter(x=>x.t<=t+1e-6).pop()
+ clock.value=fmt(t,1)+' s'
+ ctx.fillStyle='#17574f';ctx.fillRect(0,0,1050,680);ctx.strokeStyle='#80aa9c';ctx.lineWidth=2
+ for(let x of [0,525])ctx.strokeRect(x,0,525,680)
+ for(let x of [0,885])ctx.strokeRect(x,138,165,404)
+ function dot(x,y,r,c){ctx.beginPath();ctx.arc(x*10,y*10,r,0,7);if(c){ctx.fillStyle=c;ctx.fill()}else ctx.stroke()}
+ dot(52.5,34,91.5)
+ let k=s.who,o=n?.chosen
+ if(n){ctx.strokeStyle='#ffcf59';ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(10*s.x[i][k],10*s.y[i][k]);ctx.lineTo(10*o[2],10*o[3]);ctx.stroke();ctx.setLineDash([])}
+ s.x[i].forEach((x,j)=>dot(x,s.y[i][j],j==k?10:7,j==k?'#ffcf59':j<11?'#60baff':'#ff836f'))
+ if(n){ctx.strokeStyle='#ffb8b8';ctx.beginPath();let [bx,by]=n.ball;for(let sign of [-1,1]){ctx.moveTo(10*bx-6,10*by-6*sign);ctx.lineTo(10*bx+6,10*by+6*sign)}ctx.stroke()}
+ ctx.strokeStyle='white';dot(...s.pro[Math.floor(i/2)],12);dot(...s.ball[i].slice(0,2),5,'white')
+ if(!n){report.textContent='Awaiting first thought';return}
+ function row(a){return [['go','win','pass','cross','carry','shoot'][a[0]],...a.slice(2).map((v,j)=>fmt(v,j<3?2:6))].map(x=>x.padStart(10)).join('')}
+ report.textContent='Thought '+fmt(n.t,3)+' s    perceived holder '+n.perceived_holder+' (−1 loose)    ball age '+fmt(n.ball_age)+' s    role '+n.place.map(v=>fmt(v))+
+ '\nDoubt '+fmt(n.doubt,4)+' / '+fmt(n.sure,4)+(n.kept?'   commitment retained':'   felt leader selected')+
+ '\n\n        kind         x         y  pace/win       raw      gain     price    effort      felt\n  '+row(o)+'  final\n'+n.options.map((a,j)=>(j===n.choice?'* ':'  ')+row(a)+fmt(n.felt[j],6).padStart(10)).join('\n')
+}
+let timer
+function stop(){clearInterval(timer);timer=null;play.textContent='Play'}
+play.onclick=()=>{if(timer)return stop();if(+slider.value>=+slider.max)slider.value=0;play.textContent='Pause';timer=setInterval(()=>{slider.stepUp();draw();if(+slider.value>=+slider.max)stop()},100)}
+step.onclick=()=>{stop();let s=runs[run.value][clip.value];let n=s.notes.find(n=>n.t>s.t[+slider.value]+1e-6);if(n){let i=s.t.findIndex(t=>t+1e-6>=n.t);slider.value=i<0?slider.max:i;draw()}}
+run.onchange=slider.oninput=draw;clip.onchange=()=>{slider.value=0;draw()};draw()
+</script>

@@ -257,3 +257,7 @@ Forecast availability correction: an absent-player sentinel could become a phant
 ### Shared availability / collective consequences follow-up
 
 [Evidence and exact rejected trial patches](experiments/shared-availability/RESULTS.md): physically possible intervention is not necessarily available when an existing threat would become exposed; compatible simultaneous screens remain valid. Exact diagnostic across 12 genuine learning passages proves conditional conflicts and occasionally material team-value effects, not teammates’ intentions. Five bounded runtime variants including the final decision-time-anchored helper trajectory failed source controls, despite partial individual improvement. No runtime retained, no 320 or fixed CPU gate claim. Positional discipline remains incomplete. Further work would require a reviewed common time-indexed public protection consequence representation, not another helper selection or positional-cost adjustment. Existing #166/#168 intelligence preserved.
+
+### Movement decisions and conditional coverage
+
+[Worked score trace and diagram](experiments/movement-ledger/README.md) cover perception, races, shared forecasts, valuation, doubt, pace and execution. On the development branch, practice/mind/think.cpp reuses Way at conditional contact, gives outcomes independent delay evidence and reads defensive Places from the same scene as Moment. Generic formation vacancies saturate at the existing formation interval. Current disposition is in the roadmap.
