@@ -1,0 +1,937 @@
+version,case,mirror,cue,time,carrier_x,cb2_x,cb3_x,ball_x,holder,events
+clock-base,runner_moves,0,ordinary,0.0,31.0,30.0,28.2,31.0,20,
+clock-base,runner_moves,0,ordinary,1.0,28.465,29.519,28.192,27.92,20,
+clock-base,runner_moves,0,ordinary,2.0,23.415,26.131,23.696,22.495,20,
+clock-base,runner_moves,0,ordinary,3.0,17.535,19.761,19.142,16.566,20,"[(4.733, 1, 20, -1), (5.15, 9, 20, -1), (5.15, 10, 20, 0)]"
+clock-base,runner_moves,0,ordinary,4.0,11.863,13.274,13.491,11.168,20,
+clock-base,runner_moves,0,ordinary,5.0,8.041,6.916,8.04,2.926,-1,
+clock-base,runner_moves,0,ordinary,7.9,8.71,11.11,13.79,5.5,-1,"[(4.733, 1, 20, -1), (5.15, 9, 20, -1), (5.15, 10, 20, 0)]"
+clock-base,runner_moves,0,moving,0.0,31.0,30.0,28.2,31.0,20,
+clock-base,runner_moves,0,moving,1.0,27.497,30.487,28.16,28.793,20,
+clock-base,runner_moves,0,moving,2.0,27.458,33.74,25.728,25.612,-1,
+clock-base,runner_moves,0,moving,3.0,30.586,32.041,20.485,22.811,-1,"[(1.442, 1, 20, 21), (7.875, 2, 21, -1)]"
+clock-base,runner_moves,0,moving,4.0,35.9,28.681,14.423,20.567,-1,
+clock-base,runner_moves,0,moving,5.0,39.615,24.986,11.19,18.769,-1,
+clock-base,runner_moves,0,moving,7.9,36.816,18.99,8.012,15.543,21,"[(1.442, 1, 20, 21), (7.875, 2, 21, -1)]"
+clock-base,runner_moves,0,perfect,0.0,31.0,30.0,28.2,31.0,20,
+clock-base,runner_moves,0,perfect,1.0,28.764,29.49,28.38,26.827,-1,
+clock-base,runner_moves,0,perfect,2.0,27.987,26.705,24.52,20.751,-1,
+clock-base,runner_moves,0,perfect,3.0,27.987,20.839,19.287,15.917,-1,"[(0.642, 1, 20, 21), (4.05, 7, 0, -1), (5.55, 1, 0, 3)]"
+clock-base,runner_moves,0,perfect,4.0,27.987,16.134,14.082,12.04,-1,
+clock-base,runner_moves,0,perfect,5.0,29.01,12.733,12.764,11.565,0,
+clock-base,runner_moves,0,perfect,7.9,39.849,23.101,17.638,17.305,-1,"[(0.642, 1, 20, 21), (4.05, 7, 0, -1), (5.55, 1, 0, 3)]"
+clock-base,runner_moves,1,ordinary,0.0,31.0,28.2,30.0,31.0,20,
+clock-base,runner_moves,1,ordinary,1.0,28.193,28.251,28.962,27.988,20,
+clock-base,runner_moves,1,ordinary,2.0,22.317,24.613,24.415,21.55,20,
+clock-base,runner_moves,1,ordinary,3.0,16.298,18.889,17.729,15.274,20,"[(4.333, 1, 20, -1), (4.542, 6, 0, 20), (4.542, 7, 0, -1), (6.042, 1, 0, 2)]"
+clock-base,runner_moves,1,ordinary,4.0,11.213,13.297,11.336,11.413,20,
+clock-base,runner_moves,1,ordinary,5.0,8.057,8.312,6.021,6.566,0,
+clock-base,runner_moves,1,ordinary,7.9,14.686,16.34,17.337,25.497,-1,"[(4.333, 1, 20, -1), (4.542, 6, 0, 20), (4.542, 7, 0, -1), (6.042, 1, 0, 2)]"
+clock-base,runner_moves,1,moving,0.0,31.0,28.2,30.0,31.0,20,
+clock-base,runner_moves,1,moving,1.0,29.685,27.879,28.816,24.347,-1,
+clock-base,runner_moves,1,moving,2.0,33.226,22.938,23.873,18.357,-1,
+clock-base,runner_moves,1,moving,3.0,38.436,16.163,16.984,13.555,-1,"[(0.242, 1, 20, 21), (3.317, 7, 0, -1), (4.817, 1, 0, 2), (5.2, 2, 3, -1)]"
+clock-base,runner_moves,1,moving,4.0,41.945,11.132,12.166,11.987,0,
+clock-base,runner_moves,1,moving,5.0,42.486,11.413,12.667,12.699,-1,
+clock-base,runner_moves,1,moving,7.9,45.068,26.198,20.958,19.952,3,"[(0.242, 1, 20, 21), (3.317, 7, 0, -1), (4.817, 1, 0, 2), (5.2, 2, 3, -1)]"
+clock-base,runner_moves,1,perfect,0.0,31.0,28.2,30.0,31.0,20,
+clock-base,runner_moves,1,perfect,1.0,28.634,28.295,28.929,26.986,-1,
+clock-base,runner_moves,1,perfect,2.0,27.595,24.6,24.66,21.331,-1,
+clock-base,runner_moves,1,perfect,3.0,27.595,17.96,19.751,16.82,-1,"[(0.642, 1, 20, 21), (4.117, 7, 0, -1), (5.617, 1, 0, 2)]"
+clock-base,runner_moves,1,perfect,4.0,27.595,12.943,16.863,13.205,-1,
+clock-base,runner_moves,1,perfect,5.0,27.987,11.128,14.806,12.574,0,
+clock-base,runner_moves,1,perfect,7.9,39.885,14.051,27.967,13.881,-1,"[(0.642, 1, 20, 21), (4.117, 7, 0, -1), (5.617, 1, 0, 2)]"
+clock-base,support,0,ordinary,0.0,31.0,30.0,28.2,31.0,20,
+clock-base,support,0,ordinary,1.0,31.009,28.826,28.175,25.245,-1,
+clock-base,support,0,ordinary,2.0,31.408,23.749,23.264,19.646,-1,
+clock-base,support,0,ordinary,3.0,31.803,18.063,16.221,15.162,-1,"[(0.242, 1, 20, 21), (3.875, 2, 0, -1), (6.3, 1, 0, 2)]"
+clock-base,support,0,ordinary,4.0,31.821,12.79,10.586,12.083,0,
+clock-base,support,0,ordinary,5.0,33.548,10.536,8.936,13.974,0,
+clock-base,support,0,ordinary,7.9,46.075,23.602,23.278,28.278,-1,"[(0.242, 1, 20, 21), (3.875, 2, 0, -1), (6.3, 1, 0, 2)]"
+clock-base,support,0,moving,0.0,31.0,30.0,28.2,31.0,20,
+clock-base,support,0,moving,1.0,29.892,28.826,28.498,24.922,-1,
+clock-base,support,0,moving,2.0,33.16,23.749,23.703,19.517,-1,
+clock-base,support,0,moving,3.0,38.006,18.326,16.707,15.188,-1,"[(0.242, 1, 20, 21), (4.308, 2, 0, -1), (5.133, 5, 21, 0), (5.558, 3, 0, -1), (6.358, 2, 21, -1)]"
+clock-base,support,0,moving,4.0,39.995,13.307,11.135,11.72,-1,
+clock-base,support,0,moving,5.0,39.221,10.86,9.278,9.985,0,
+clock-base,support,0,moving,7.9,29.932,11.939,9.16,13.276,21,"[(0.242, 1, 20, 21), (4.308, 2, 0, -1), (5.133, 5, 21, 0), (5.558, 3, 0, -1), (6.358, 2, 21, -1)]"
+clock-base,support,0,perfect,0.0,31.0,30.0,28.2,31.0,20,
+clock-base,support,0,perfect,1.0,31.008,28.826,28.174,25.245,-1,
+clock-base,support,0,perfect,2.0,31.407,23.749,23.255,19.646,-1,
+clock-base,support,0,perfect,3.0,31.803,17.782,16.201,15.162,-1,"[(0.242, 1, 20, 21), (3.817, 7, 0, -1), (5.317, 1, 0, 3), (7.617, 2, 3, -1)]"
+clock-base,support,0,perfect,4.0,31.676,13.17,11.79,12.207,0,
+clock-base,support,0,perfect,5.0,33.378,11.956,11.714,11.979,0,
+clock-base,support,0,perfect,7.9,39.837,25.073,16.403,16.297,3,"[(0.242, 1, 20, 21), (3.817, 7, 0, -1), (5.317, 1, 0, 3), (7.617, 2, 3, -1)]"
+clock-base,support,1,ordinary,0.0,31.0,28.2,30.0,31.0,20,
+clock-base,support,1,ordinary,1.0,31.129,27.863,28.675,25.259,-1,
+clock-base,support,1,ordinary,2.0,31.129,22.906,23.541,19.678,-1,
+clock-base,support,1,ordinary,3.0,31.125,15.031,17.752,15.211,-1,"[(0.242, 1, 20, 21), (5.05, 2, 21, -1)]"
+clock-base,support,1,ordinary,4.0,30.6,8.112,12.184,11.631,-1,
+clock-base,support,1,ordinary,5.0,30.119,5.957,8.438,8.791,-1,
+clock-base,support,1,ordinary,7.9,25.152,9.361,8.553,9.463,21,"[(0.242, 1, 20, 21), (5.05, 2, 21, -1)]"
+clock-base,support,1,moving,0.0,31.0,28.2,30.0,31.0,20,
+clock-base,support,1,moving,1.0,29.202,28.533,28.578,24.943,-1,
+clock-base,support,1,moving,2.0,28.673,24.07,23.29,19.563,-1,
+clock-base,support,1,moving,3.0,28.144,16.447,18.09,15.255,-1,"[(0.242, 1, 20, 21), (5.525, 2, 21, -1)]"
+clock-base,support,1,moving,4.0,27.729,11.034,14.649,11.803,-1,
+clock-base,support,1,moving,5.0,27.046,8.764,11.598,9.065,-1,
+clock-base,support,1,moving,7.9,25.86,10.711,7.421,9.835,21,"[(0.242, 1, 20, 21), (5.525, 2, 21, -1)]"
+clock-base,support,1,perfect,0.0,31.0,28.2,30.0,31.0,20,
+clock-base,support,1,perfect,1.0,30.987,27.864,28.675,25.259,-1,
+clock-base,support,1,perfect,2.0,30.987,22.9,23.419,19.678,-1,
+clock-base,support,1,perfect,3.0,30.987,16.124,18.119,15.211,-1,"[(0.242, 1, 20, 21), (5.042, 2, 0, -1), (6.125, 3, 0, -1), (6.125, 2, 3, -1)]"
+clock-base,support,1,perfect,4.0,30.987,11.303,14.405,11.631,-1,
+clock-base,support,1,perfect,5.0,30.29,8.886,10.596,8.791,-1,
+clock-base,support,1,perfect,7.9,34.883,18.724,13.198,13.524,3,"[(0.242, 1, 20, 21), (5.042, 2, 0, -1), (6.125, 3, 0, -1), (6.125, 2, 3, -1)]"
+clock-base,wide,0,ordinary,0.0,31.0,29.0,30.0,31.0,20,
+clock-base,wide,0,ordinary,1.0,28.045,28.616,29.687,27.776,20,
+clock-base,wide,0,ordinary,2.0,25.259,26.323,27.043,23.179,-1,
+clock-base,wide,0,ordinary,3.0,26.064,21.461,22.83,19.816,-1,"[(1.033, 1, 20, 21), (7.483, 2, 3, -1)]"
+clock-base,wide,0,ordinary,4.0,27.097,16.602,17.614,17.123,-1,
+clock-base,wide,0,ordinary,5.0,28.165,12.866,13.456,14.965,-1,
+clock-base,wide,0,ordinary,7.9,26.827,9.707,11.197,10.978,3,"[(1.033, 1, 20, 21), (7.483, 2, 3, -1)]"
+clock-base,wide,0,moving,0.0,31.0,29.0,30.0,31.0,20,
+clock-base,wide,0,moving,1.0,27.291,28.59,29.834,28.793,20,
+clock-base,wide,0,moving,2.0,26.953,25.878,29.666,26.41,20,
+clock-base,wide,0,moving,3.0,24.297,23.798,29.493,23.902,20,"[(5.542, 1, 20, -1), (6.117, 9, 20, -1), (6.117, 10, 20, 0)]"
+clock-base,wide,0,moving,4.0,19.465,20.688,28.506,18.99,20,
+clock-base,wide,0,moving,5.0,13.614,16.252,23.253,13.312,20,
+clock-base,wide,0,moving,7.9,4.856,9.409,11.444,5.5,-1,"[(5.542, 1, 20, -1), (6.117, 9, 20, -1), (6.117, 10, 20, 0)]"
+clock-base,wide,0,perfect,0.0,31.0,29.0,30.0,31.0,20,
+clock-base,wide,0,perfect,1.0,28.69,28.59,29.643,27.858,-1,
+clock-base,wide,0,perfect,2.0,29.076,26.075,26.587,24.071,-1,
+clock-base,wide,0,perfect,3.0,30.25,21.689,22.034,19.469,21,"[(0.642, 1, 20, 21), (2.342, 2, 21, -1), (4.325, 1, 21, -1), (4.942, 9, 21, -1), (4.942, 10, 21, 0)]"
+clock-base,wide,0,perfect,4.0,31.617,17.411,16.496,13.634,21,
+clock-base,wide,0,perfect,5.0,29.018,11.475,9.987,5.5,-1,
+clock-base,wide,0,perfect,7.9,33.371,16.481,15.101,5.5,-1,"[(0.642, 1, 20, 21), (2.342, 2, 21, -1), (4.325, 1, 21, -1), (4.942, 9, 21, -1), (4.942, 10, 21, 0)]"
+clock-base,wide,1,ordinary,0.0,31.0,30.0,29.0,31.0,20,
+clock-base,wide,1,ordinary,1.0,27.965,29.3,28.487,27.828,20,
+clock-base,wide,1,ordinary,2.0,21.649,26.1,25.273,20.915,20,
+clock-base,wide,1,ordinary,3.0,15.939,20.605,19.064,15.202,20,"[(5.825, 5, 3, 20), (6.433, 1, 20, -1), (6.617, 6, 0, 20)]"
+clock-base,wide,1,ordinary,4.0,12.318,16.581,13.737,13.107,20,
+clock-base,wide,1,ordinary,5.0,12.037,14.236,11.416,9.905,20,
+clock-base,wide,1,ordinary,7.9,7.043,8.56,4.397,5.397,-1,"[(5.825, 5, 3, 20), (6.433, 1, 20, -1), (6.617, 6, 0, 20)]"
+clock-base,wide,1,moving,0.0,31.0,30.0,29.0,31.0,20,
+clock-base,wide,1,moving,1.0,27.287,29.698,28.978,29.852,-1,
+clock-base,wide,1,moving,2.0,28.611,32.956,30.613,31.689,-1,
+clock-base,wide,1,moving,3.0,33.241,38.678,34.984,35.185,3,"[(0.742, 4, 3, 20), (2.175, 2, 3, -1), (3.675, 1, 3, 2), (6.217, 2, 2, -1)]"
+clock-base,wide,1,moving,4.0,38.818,44.984,40.411,41.75,-1,
+clock-base,wide,1,moving,5.0,44.188,50.088,44.04,46.93,-1,
+clock-base,wide,1,moving,7.9,53.248,57.248,41.747,57.641,2,"[(0.742, 4, 3, 20), (2.175, 2, 3, -1), (3.675, 1, 3, 2), (6.217, 2, 2, -1)]"
+clock-base,wide,1,perfect,0.0,31.0,30.0,29.0,31.0,20,
+clock-base,wide,1,perfect,1.0,27.965,29.298,28.217,27.828,20,
+clock-base,wide,1,perfect,2.0,21.649,26.103,24.174,20.915,20,
+clock-base,wide,1,perfect,3.0,15.939,20.596,18.522,15.202,20,"[(5.642, 1, 20, -1), (6.175, 8, 20, 1), (7.675, 1, 2, 0)]"
+clock-base,wide,1,perfect,4.0,12.318,15.639,12.985,13.107,20,
+clock-base,wide,1,perfect,5.0,10.62,14.425,10.579,9.81,20,
+clock-base,wide,1,perfect,7.9,62.904,51.847,24.332,48.961,-1,"[(5.642, 1, 20, -1), (6.175, 8, 20, 1), (7.675, 1, 2, 0)]"
+clock-base,last_man,0,ordinary,0.0,14.0,18.0,7.0,14.0,20,
+clock-base,last_man,0,ordinary,1.0,11.274,15.911,8.714,12.665,20,
+clock-base,last_man,0,ordinary,2.0,11.682,11.644,12.246,7.852,-1,
+clock-base,last_man,0,ordinary,3.0,62.126,52.0,22.405,52.5,-1,"[(1.833, 1, 20, -1), (2.4, 8, 20, 1), (3.908, 1, 2, 0), (5.933, 2, 3, -1)]"
+clock-base,last_man,0,ordinary,4.0,63.431,51.975,23.946,50.566,-1,
+clock-base,last_man,0,ordinary,5.0,62.504,50.011,23.75,34.023,-1,
+clock-base,last_man,0,ordinary,7.9,46.764,45.32,24.626,24.96,3,"[(1.833, 1, 20, -1), (2.4, 8, 20, 1), (3.908, 1, 2, 0), (5.933, 2, 3, -1)]"
+clock-base,last_man,0,moving,0.0,14.0,18.0,7.0,14.0,20,
+clock-base,last_man,0,moving,1.0,10.291,16.296,8.816,11.793,20,
+clock-base,last_man,0,moving,2.0,11.54,12.307,10.759,7.317,-1,
+clock-base,last_man,0,moving,3.0,14.141,8.993,11.143,5.5,-1,"[(1.358, 5, 3, 20), (1.833, 1, 20, -1), (2.417, 9, 20, -1), (2.417, 10, 20, 0), (5.417, 1, 0, 2), (7.2, 2, 2, -1)]"
+clock-base,last_man,0,moving,4.0,19.208,9.584,15.022,5.5,-1,
+clock-base,last_man,0,moving,5.0,24.885,12.787,20.641,5.5,-1,
+clock-base,last_man,0,moving,7.9,39.6,22.057,37.068,21.764,2,"[(1.358, 5, 3, 20), (1.833, 1, 20, -1), (2.417, 9, 20, -1), (2.417, 10, 20, 0), (5.417, 1, 0, 2), (7.2, 2, 2, -1)]"
+clock-base,last_man,0,perfect,0.0,14.0,18.0,7.0,14.0,20,
+clock-base,last_man,0,perfect,1.0,11.274,15.911,8.71,12.665,20,
+clock-base,last_man,0,perfect,2.0,11.247,12.012,9.992,11.147,20,
+clock-base,last_man,0,perfect,3.0,9.811,10.153,9.839,5.5,-1,"[(2.233, 1, 20, -1), (2.792, 9, 20, -1), (2.792, 10, 20, 0), (5.792, 1, 0, 2), (7.567, 2, 2, -1), (7.817, 1, 2, 3)]"
+clock-base,last_man,0,perfect,4.0,8.627,10.099,10.113,5.5,-1,
+clock-base,last_man,0,perfect,5.0,7.784,13.731,14.387,5.5,-1,
+clock-base,last_man,0,perfect,7.9,13.463,20.472,28.685,20.558,-1,"[(2.233, 1, 20, -1), (2.792, 9, 20, -1), (2.792, 10, 20, 0), (5.792, 1, 0, 2), (7.567, 2, 2, -1), (7.817, 1, 2, 3)]"
+clock-base,last_man,1,ordinary,0.0,14.0,7.0,18.0,14.0,20,
+clock-base,last_man,1,ordinary,1.0,11.334,8.456,15.848,11.302,20,
+clock-base,last_man,1,ordinary,2.0,61.885,52.0,22.066,52.5,-1,
+clock-base,last_man,1,ordinary,3.0,63.161,52.0,23.354,52.5,-1,"[(1.033, 1, 20, -1), (1.608, 8, 20, 1), (3.117, 1, 2, 0), (5.317, 2, 3, -1)]"
+clock-base,last_man,1,ordinary,4.0,63.097,50.406,23.563,37.241,-1,
+clock-base,last_man,1,ordinary,5.0,58.595,48.917,20.384,23.731,-1,
+clock-base,last_man,1,ordinary,7.9,49.54,43.565,25.657,26.019,3,"[(1.033, 1, 20, -1), (1.608, 8, 20, 1), (3.117, 1, 2, 0), (5.317, 2, 3, -1)]"
+clock-base,last_man,1,moving,0.0,14.0,7.0,18.0,14.0,20,
+clock-base,last_man,1,moving,1.0,10.613,6.779,16.401,11.437,20,
+clock-base,last_man,1,moving,2.0,61.878,52.0,22.059,52.5,-1,
+clock-base,last_man,1,moving,3.0,63.155,52.0,23.347,52.5,-1,"[(1.033, 1, 20, -1), (1.6, 8, 20, 1), (3.108, 1, 2, 0), (5.2, 2, 3, -1)]"
+clock-base,last_man,1,moving,4.0,63.063,50.089,23.562,36.885,-1,
+clock-base,last_man,1,moving,5.0,58.517,46.679,20.621,23.144,-1,
+clock-base,last_man,1,moving,7.9,43.515,45.278,26.959,27.853,3,"[(1.033, 1, 20, -1), (1.6, 8, 20, 1), (3.108, 1, 2, 0), (5.2, 2, 3, -1)]"
+clock-base,last_man,1,perfect,0.0,14.0,7.0,18.0,14.0,20,
+clock-base,last_man,1,perfect,1.0,11.334,8.493,15.858,11.302,20,
+clock-base,last_man,1,perfect,2.0,61.885,52.0,22.066,52.5,-1,
+clock-base,last_man,1,perfect,3.0,63.162,52.0,23.354,52.5,-1,"[(1.033, 1, 20, -1), (1.608, 8, 20, 1), (3.117, 1, 2, 0)]"
+clock-base,last_man,1,perfect,4.0,63.098,51.144,23.649,40.958,-1,
+clock-base,last_man,1,perfect,5.0,58.596,51.144,20.308,31.264,-1,
+clock-base,last_man,1,perfect,7.9,50.402,47.189,8.251,12.798,-1,"[(1.033, 1, 20, -1), (1.608, 8, 20, 1), (3.117, 1, 2, 0)]"
+clock-base,breakthrough,0,ordinary,0.0,24.2,22.5,28.2,24.2,20,
+clock-base,breakthrough,0,ordinary,1.0,21.129,21.386,26.16,22.573,20,
+clock-base,breakthrough,0,ordinary,2.0,20.711,20.014,21.219,20.527,20,
+clock-base,breakthrough,0,ordinary,3.0,16.995,20.096,19.144,16.622,20,"[(4.733, 1, 20, -1), (5.192, 9, 20, -1), (5.192, 10, 20, 0)]"
+clock-base,breakthrough,0,ordinary,4.0,12.928,16.479,15.103,12.34,20,
+clock-base,breakthrough,0,ordinary,5.0,9.405,12.038,9.398,3.809,-1,
+clock-base,breakthrough,0,ordinary,7.9,6.398,15.571,2.972,5.5,-1,"[(4.733, 1, 20, -1), (5.192, 9, 20, -1), (5.192, 10, 20, 0)]"
+clock-base,breakthrough,0,moving,0.0,24.2,22.5,28.2,24.2,20,
+clock-base,breakthrough,0,moving,1.0,20.491,20.672,26.236,21.993,20,
+clock-base,breakthrough,0,moving,2.0,19.813,19.313,21.139,19.612,20,
+clock-base,breakthrough,0,moving,3.0,16.513,17.738,16.198,15.992,20,"[(4.233, 1, 20, -1), (4.508, 7, 0, -1), (6.008, 1, 0, 2), (6.375, 2, 20, -1), (7.525, 1, 20, -1)]"
+clock-base,breakthrough,0,moving,4.0,12.29,14.532,12.889,11.966,20,
+clock-base,breakthrough,0,moving,5.0,9.415,11.252,9.621,5.383,0,
+clock-base,breakthrough,0,moving,7.9,10.271,15.455,12.115,2.648,-1,"[(4.233, 1, 20, -1), (4.508, 7, 0, -1), (6.008, 1, 0, 2), (6.375, 2, 20, -1), (7.525, 1, 20, -1)]"
+clock-base,breakthrough,0,perfect,0.0,24.2,22.5,28.2,24.2,20,
+clock-base,breakthrough,0,perfect,1.0,21.129,21.386,26.159,22.573,20,
+clock-base,breakthrough,0,perfect,2.0,20.759,18.96,21.437,20.486,20,
+clock-base,breakthrough,0,perfect,3.0,16.94,16.49,18.115,16.301,20,"[(4.733, 1, 20, -1), (5.242, 9, 20, -1), (5.242, 10, 20, 0)]"
+clock-base,breakthrough,0,perfect,4.0,12.82,11.724,17.685,12.47,20,
+clock-base,breakthrough,0,perfect,5.0,9.364,8.431,13.579,4.218,-1,
+clock-base,breakthrough,0,perfect,7.9,8.456,12.787,14.035,5.5,-1,"[(4.733, 1, 20, -1), (5.242, 9, 20, -1), (5.242, 10, 20, 0)]"
+clock-base,breakthrough,1,ordinary,0.0,24.2,28.2,22.5,24.2,20,
+clock-base,breakthrough,1,ordinary,1.0,21.129,26.156,21.39,22.573,20,
+clock-base,breakthrough,1,ordinary,2.0,22.278,20.763,18.723,21.877,-1,
+clock-base,breakthrough,1,ordinary,3.0,23.807,15.646,18.406,21.373,-1,"[(1.333, 1, 20, 21), (6.267, 2, 21, -1)]"
+clock-base,breakthrough,1,ordinary,4.0,25.271,14.052,18.831,20.969,-1,
+clock-base,breakthrough,1,ordinary,5.0,26.051,14.052,19.729,20.646,-1,
+clock-base,breakthrough,1,ordinary,7.9,27.526,16.136,18.388,17.845,21,"[(1.333, 1, 20, 21), (6.267, 2, 21, -1)]"
+clock-base,breakthrough,1,moving,0.0,24.2,28.2,22.5,24.2,20,
+clock-base,breakthrough,1,moving,1.0,20.491,26.212,20.992,21.993,20,
+clock-base,breakthrough,1,moving,2.0,21.699,22.195,19.681,23.447,20,
+clock-base,breakthrough,1,moving,3.0,23.547,24.45,19.589,27.791,-1,"[(1.692, 5, 2, 20), (2.175, 3, 20, -1), (4.108, 2, 2, -1)]"
+clock-base,breakthrough,1,moving,4.0,29.287,30.0,19.406,31.112,-1,
+clock-base,breakthrough,1,moving,5.0,34.871,34.849,21.449,34.975,2,
+clock-base,breakthrough,1,moving,7.9,47.067,48.512,29.587,48.966,2,"[(1.692, 5, 2, 20), (2.175, 3, 20, -1), (4.108, 2, 2, -1)]"
+clock-base,breakthrough,1,perfect,0.0,24.2,28.2,22.5,24.2,20,
+clock-base,breakthrough,1,perfect,1.0,21.129,26.156,21.211,22.573,20,
+clock-base,breakthrough,1,perfect,2.0,21.787,21.195,18.504,21.551,20,
+clock-base,breakthrough,1,perfect,3.0,19.441,20.699,19.304,19.113,20,"[(4.833, 1, 20, -1), (5.433, 8, 20, 1), (6.933, 1, 2, 0)]"
+clock-base,breakthrough,1,perfect,4.0,15.455,17.469,17.487,15.071,20,
+clock-base,breakthrough,1,perfect,5.0,11.328,13.119,13.22,7.802,-1,
+clock-base,breakthrough,1,perfect,7.9,60.462,50.811,23.68,39.769,-1,"[(4.833, 1, 20, -1), (5.433, 8, 20, 1), (6.933, 1, 2, 0)]"
+clock-candidate,runner_moves,0,ordinary,0.0,31.0,30.0,28.2,31.0,20,
+clock-candidate,runner_moves,0,ordinary,1.0,28.461,29.223,28.197,27.92,20,
+clock-candidate,runner_moves,0,ordinary,2.0,23.431,27.149,23.582,22.516,20,
+clock-candidate,runner_moves,0,ordinary,3.0,17.555,21.939,18.789,16.584,20,"[(4.733, 1, 20, -1), (5.092, 9, 20, -1), (5.092, 10, 20, 0)]"
+clock-candidate,runner_moves,0,ordinary,4.0,11.805,15.018,14.58,11.19,20,
+clock-candidate,runner_moves,0,ordinary,5.0,7.196,8.905,8.988,1.775,-1,
+clock-candidate,runner_moves,0,ordinary,7.9,6.195,13.459,14.233,5.5,-1,"[(4.733, 1, 20, -1), (5.092, 9, 20, -1), (5.092, 10, 20, 0)]"
+clock-candidate,runner_moves,0,moving,0.0,31.0,30.0,28.2,31.0,20,
+clock-candidate,runner_moves,0,moving,1.0,27.497,30.487,28.015,28.793,20,
+clock-candidate,runner_moves,0,moving,2.0,27.419,33.014,24.383,25.066,-1,
+clock-candidate,runner_moves,0,moving,3.0,30.405,34.127,18.412,21.548,-1,"[(1.442, 1, 20, 21), (6.2, 2, 21, -1)]"
+clock-candidate,runner_moves,0,moving,4.0,35.972,33.277,13.742,18.732,-1,
+clock-candidate,runner_moves,0,moving,5.0,39.836,31.7,10.738,16.475,-1,
+clock-candidate,runner_moves,0,moving,7.9,32.214,25.671,5.613,13.044,21,"[(1.442, 1, 20, 21), (6.2, 2, 21, -1)]"
+clock-candidate,runner_moves,0,perfect,0.0,31.0,30.0,28.2,31.0,20,
+clock-candidate,runner_moves,0,perfect,1.0,28.764,28.985,28.38,26.827,-1,
+clock-candidate,runner_moves,0,perfect,2.0,27.987,25.433,24.52,20.751,-1,
+clock-candidate,runner_moves,0,perfect,3.0,27.987,19.386,19.287,15.917,-1,"[(0.642, 1, 20, 21), (4.058, 7, 0, -1), (5.558, 1, 0, 3)]"
+clock-candidate,runner_moves,0,perfect,4.0,27.987,15.036,14.082,12.04,-1,
+clock-candidate,runner_moves,0,perfect,5.0,29.01,12.093,12.764,11.558,0,
+clock-candidate,runner_moves,0,perfect,7.9,39.849,23.147,17.62,17.277,-1,"[(0.642, 1, 20, 21), (4.058, 7, 0, -1), (5.558, 1, 0, 3)]"
+clock-candidate,runner_moves,1,ordinary,0.0,31.0,28.2,30.0,31.0,20,
+clock-candidate,runner_moves,1,ordinary,1.0,28.193,28.251,28.864,27.988,20,
+clock-candidate,runner_moves,1,ordinary,2.0,22.318,24.689,25.545,21.55,20,
+clock-candidate,runner_moves,1,ordinary,3.0,16.302,19.047,18.59,15.274,20,"[(3.942, 1, 20, -1), (4.45, 9, 20, -1), (4.45, 10, 20, 0), (7.45, 1, 0, 3)]"
+clock-candidate,runner_moves,1,ordinary,4.0,10.78,12.586,11.798,9.187,-1,
+clock-candidate,runner_moves,1,ordinary,5.0,6.532,8.205,6.891,5.5,-1,
+clock-candidate,runner_moves,1,ordinary,7.9,6.279,18.956,17.062,11.673,-1,"[(3.942, 1, 20, -1), (4.45, 9, 20, -1), (4.45, 10, 20, 0), (7.45, 1, 0, 3)]"
+clock-candidate,runner_moves,1,moving,0.0,31.0,28.2,30.0,31.0,20,
+clock-candidate,runner_moves,1,moving,1.0,29.685,27.879,28.816,24.347,-1,
+clock-candidate,runner_moves,1,moving,2.0,33.226,22.938,23.873,18.357,-1,
+clock-candidate,runner_moves,1,moving,3.0,38.436,16.163,16.984,13.555,-1,"[(0.242, 1, 20, 21), (3.317, 7, 0, -1), (4.817, 1, 0, 2), (5.2, 2, 3, -1)]"
+clock-candidate,runner_moves,1,moving,4.0,41.945,11.132,12.166,11.987,0,
+clock-candidate,runner_moves,1,moving,5.0,42.486,11.413,12.667,12.699,-1,
+clock-candidate,runner_moves,1,moving,7.9,45.068,26.198,20.958,19.952,3,"[(0.242, 1, 20, 21), (3.317, 7, 0, -1), (4.817, 1, 0, 2), (5.2, 2, 3, -1)]"
+clock-candidate,runner_moves,1,perfect,0.0,31.0,28.2,30.0,31.0,20,
+clock-candidate,runner_moves,1,perfect,1.0,28.632,28.31,28.757,26.986,-1,
+clock-candidate,runner_moves,1,perfect,2.0,27.595,24.686,24.631,21.331,-1,
+clock-candidate,runner_moves,1,perfect,3.0,27.595,18.074,19.853,16.82,-1,"[(0.642, 1, 20, 21), (5.25, 2, 21, -1), (6.325, 1, 21, 20)]"
+clock-candidate,runner_moves,1,perfect,4.0,27.595,13.064,16.884,13.205,-1,
+clock-candidate,runner_moves,1,perfect,5.0,27.374,10.617,12.806,10.337,-1,
+clock-candidate,runner_moves,1,perfect,7.9,23.572,13.14,9.626,20.732,-1,"[(0.642, 1, 20, 21), (5.25, 2, 21, -1), (6.325, 1, 21, 20)]"
+clock-candidate,support,0,ordinary,0.0,31.0,30.0,28.2,31.0,20,
+clock-candidate,support,0,ordinary,1.0,31.009,28.628,28.175,25.245,-1,
+clock-candidate,support,0,ordinary,2.0,31.408,23.36,23.264,19.646,-1,
+clock-candidate,support,0,ordinary,3.0,31.581,17.656,16.221,15.162,-1,"[(0.242, 1, 20, 21), (4.867, 2, 0, -1), (5.992, 3, 0, -1), (7.1, 2, 0, -1)]"
+clock-candidate,support,0,ordinary,4.0,31.128,12.734,10.553,11.569,-1,
+clock-candidate,support,0,ordinary,5.0,31.189,8.402,8.297,8.652,0,
+clock-candidate,support,0,ordinary,7.9,38.837,13.653,18.431,14.338,0,"[(0.242, 1, 20, 21), (4.867, 2, 0, -1), (5.992, 3, 0, -1), (7.1, 2, 0, -1)]"
+clock-candidate,support,0,moving,0.0,31.0,30.0,28.2,31.0,20,
+clock-candidate,support,0,moving,1.0,29.892,28.826,28.498,24.922,-1,
+clock-candidate,support,0,moving,2.0,33.16,23.749,23.703,19.517,-1,
+clock-candidate,support,0,moving,3.0,38.006,18.326,16.707,15.188,-1,"[(0.242, 1, 20, 21), (4.308, 2, 0, -1), (5.133, 5, 21, 0), (5.558, 3, 0, -1), (6.358, 2, 21, -1)]"
+clock-candidate,support,0,moving,4.0,39.995,13.307,11.135,11.72,-1,
+clock-candidate,support,0,moving,5.0,39.221,10.86,9.278,9.985,0,
+clock-candidate,support,0,moving,7.9,28.773,12.953,8.944,13.276,21,"[(0.242, 1, 20, 21), (4.308, 2, 0, -1), (5.133, 5, 21, 0), (5.558, 3, 0, -1), (6.358, 2, 21, -1)]"
+clock-candidate,support,0,perfect,0.0,31.0,30.0,28.2,31.0,20,
+clock-candidate,support,0,perfect,1.0,31.008,28.626,28.174,25.245,-1,
+clock-candidate,support,0,perfect,2.0,31.407,23.357,23.255,19.646,-1,
+clock-candidate,support,0,perfect,3.0,31.803,17.358,16.201,15.162,-1,"[(0.242, 1, 20, 21), (3.817, 7, 0, -1), (5.317, 1, 0, 3), (7.617, 2, 3, -1)]"
+clock-candidate,support,0,perfect,4.0,31.676,12.812,11.79,12.206,0,
+clock-candidate,support,0,perfect,5.0,33.378,11.749,11.714,11.987,0,
+clock-candidate,support,0,perfect,7.9,40.347,25.063,16.397,16.294,3,"[(0.242, 1, 20, 21), (3.817, 7, 0, -1), (5.317, 1, 0, 3), (7.617, 2, 3, -1)]"
+clock-candidate,support,1,ordinary,0.0,31.0,28.2,30.0,31.0,20,
+clock-candidate,support,1,ordinary,1.0,31.129,27.863,28.356,25.259,-1,
+clock-candidate,support,1,ordinary,2.0,31.129,22.906,22.977,19.678,-1,
+clock-candidate,support,1,ordinary,3.0,30.891,15.059,17.215,15.211,-1,"[(0.242, 1, 20, 21), (5.25, 2, 21, -1)]"
+clock-candidate,support,1,ordinary,4.0,30.275,9.351,12.455,11.631,-1,
+clock-candidate,support,1,ordinary,5.0,29.095,7.607,7.825,8.791,-1,
+clock-candidate,support,1,ordinary,7.9,25.339,12.776,4.602,7.435,21,"[(0.242, 1, 20, 21), (5.25, 2, 21, -1)]"
+clock-candidate,support,1,moving,0.0,31.0,28.2,30.0,31.0,20,
+clock-candidate,support,1,moving,1.0,29.202,28.533,28.578,24.943,-1,
+clock-candidate,support,1,moving,2.0,28.673,24.07,23.29,19.563,-1,
+clock-candidate,support,1,moving,3.0,28.144,16.447,18.09,15.255,-1,"[(0.242, 1, 20, 21), (5.525, 2, 21, -1)]"
+clock-candidate,support,1,moving,4.0,27.729,11.034,14.649,11.803,-1,
+clock-candidate,support,1,moving,5.0,27.046,8.764,11.598,9.065,-1,
+clock-candidate,support,1,moving,7.9,25.936,9.998,7.436,9.835,21,"[(0.242, 1, 20, 21), (5.525, 2, 21, -1)]"
+clock-candidate,support,1,perfect,0.0,31.0,28.2,30.0,31.0,20,
+clock-candidate,support,1,perfect,1.0,30.987,27.864,28.356,25.259,-1,
+clock-candidate,support,1,perfect,2.0,30.987,22.9,22.876,19.678,-1,
+clock-candidate,support,1,perfect,3.0,30.987,16.124,17.686,15.211,-1,"[(0.242, 1, 20, 21), (5.025, 2, 0, -1), (6.125, 3, 0, -1), (6.408, 2, 3, -1)]"
+clock-candidate,support,1,perfect,4.0,30.987,11.303,14.086,11.631,-1,
+clock-candidate,support,1,perfect,5.0,30.29,8.886,10.622,8.791,-1,
+clock-candidate,support,1,perfect,7.9,34.749,19.004,8.919,9.116,3,"[(0.242, 1, 20, 21), (5.025, 2, 0, -1), (6.125, 3, 0, -1), (6.408, 2, 3, -1)]"
+clock-candidate,wide,0,ordinary,0.0,31.0,29.0,30.0,31.0,20,
+clock-candidate,wide,0,ordinary,1.0,27.971,28.616,28.514,27.776,20,
+clock-candidate,wide,0,ordinary,2.0,22.289,25.724,23.62,21.492,20,
+clock-candidate,wide,0,ordinary,3.0,16.703,18.94,16.096,16.404,20,"[(5.833, 1, 20, -1), (5.967, 6, 0, 20)]"
+clock-candidate,wide,0,ordinary,4.0,13.548,12.817,10.927,14.104,20,
+clock-candidate,wide,0,ordinary,5.0,10.845,11.143,10.735,10.548,20,
+clock-candidate,wide,0,ordinary,7.9,7.211,4.535,5.023,8.114,-1,"[(5.833, 1, 20, -1), (5.967, 6, 0, 20)]"
+clock-candidate,wide,0,moving,0.0,31.0,29.0,30.0,31.0,20,
+clock-candidate,wide,0,moving,1.0,27.291,28.59,29.834,28.793,20,
+clock-candidate,wide,0,moving,2.0,26.953,25.878,29.606,26.41,20,
+clock-candidate,wide,0,moving,3.0,24.297,23.798,27.92,23.902,20,"[(5.833, 1, 20, -1), (6.408, 9, 20, -1), (6.408, 10, 20, 0)]"
+clock-candidate,wide,0,moving,4.0,19.417,19.71,26.455,18.962,20,
+clock-candidate,wide,0,moving,5.0,13.574,15.61,21.642,13.282,20,
+clock-candidate,wide,0,moving,7.9,5.941,4.475,7.928,5.5,-1,"[(5.833, 1, 20, -1), (6.408, 9, 20, -1), (6.408, 10, 20, 0)]"
+clock-candidate,wide,0,perfect,0.0,31.0,29.0,30.0,31.0,20,
+clock-candidate,wide,0,perfect,1.0,28.689,28.589,28.483,27.858,-1,
+clock-candidate,wide,0,perfect,2.0,28.059,26.079,24.214,23.661,3,
+clock-candidate,wide,0,perfect,3.0,29.979,25.858,20.215,19.816,3,"[(0.642, 1, 20, 21), (1.658, 2, 3, -1)]"
+clock-candidate,wide,0,perfect,4.0,33.163,28.904,19.867,21.262,3,
+clock-candidate,wide,0,perfect,5.0,35.909,33.201,23.62,23.495,3,
+clock-candidate,wide,0,perfect,7.9,43.931,45.95,42.543,40.786,3,"[(0.642, 1, 20, 21), (1.658, 2, 3, -1)]"
+clock-candidate,wide,1,ordinary,0.0,31.0,30.0,29.0,31.0,20,
+clock-candidate,wide,1,ordinary,1.0,27.965,29.179,28.487,27.828,20,
+clock-candidate,wide,1,ordinary,2.0,21.649,25.889,25.282,20.915,20,
+clock-candidate,wide,1,ordinary,3.0,15.939,21.005,19.089,15.202,20,"[(6.142, 1, 20, -1), (6.392, 6, 0, 20), (6.392, 7, 0, -1), (7.892, 1, 0, 2)]"
+clock-candidate,wide,1,ordinary,4.0,12.318,15.93,13.753,13.107,20,
+clock-candidate,wide,1,ordinary,5.0,12.037,13.419,11.77,9.905,20,
+clock-candidate,wide,1,ordinary,7.9,5.567,18.841,5.321,3.902,-1,"[(6.142, 1, 20, -1), (6.392, 6, 0, 20), (6.392, 7, 0, -1), (7.892, 1, 0, 2)]"
+clock-candidate,wide,1,moving,0.0,31.0,30.0,29.0,31.0,20,
+clock-candidate,wide,1,moving,1.0,27.289,29.698,28.828,28.763,-1,
+clock-candidate,wide,1,moving,2.0,26.89,32.523,27.222,27.144,20,
+clock-candidate,wide,1,moving,3.0,27.409,33.163,25.033,25.21,-1,"[(0.983, 4, 3, 20), (1.242, 2, 20, -1), (2.042, 1, 20, 21), (7.208, 2, 21, -1), (7.992, 5, 2, 21)]"
+clock-candidate,wide,1,moving,4.0,29.304,29.808,20.659,23.732,-1,
+clock-candidate,wide,1,moving,5.0,33.574,25.292,16.759,22.549,-1,
+clock-candidate,wide,1,moving,7.9,38.388,20.232,11.255,19.554,21,"[(0.983, 4, 3, 20), (1.242, 2, 20, -1), (2.042, 1, 20, 21), (7.208, 2, 21, -1), (7.992, 5, 2, 21)]"
+clock-candidate,wide,1,perfect,0.0,31.0,30.0,29.0,31.0,20,
+clock-candidate,wide,1,perfect,1.0,27.965,29.298,28.217,27.828,20,
+clock-candidate,wide,1,perfect,2.0,21.649,26.103,24.174,20.915,20,
+clock-candidate,wide,1,perfect,3.0,15.939,19.581,18.522,15.202,20,"[(5.642, 1, 20, -1), (6.067, 9, 20, -1), (6.067, 10, 20, 0)]"
+clock-candidate,wide,1,perfect,4.0,12.318,13.131,12.985,13.107,20,
+clock-candidate,wide,1,perfect,5.0,10.17,12.728,10.583,9.81,20,
+clock-candidate,wide,1,perfect,7.9,5.792,11.076,9.601,5.5,-1,"[(5.642, 1, 20, -1), (6.067, 9, 20, -1), (6.067, 10, 20, 0)]"
+clock-candidate,last_man,0,ordinary,0.0,14.0,18.0,7.0,14.0,20,
+clock-candidate,last_man,0,ordinary,1.0,11.274,15.911,8.714,12.665,20,
+clock-candidate,last_man,0,ordinary,2.0,11.682,11.644,12.246,7.852,-1,
+clock-candidate,last_man,0,ordinary,3.0,62.126,52.0,22.405,52.5,-1,"[(1.833, 1, 20, -1), (2.4, 8, 20, 1), (3.908, 1, 2, 0), (5.95, 2, 3, -1)]"
+clock-candidate,last_man,0,ordinary,4.0,63.431,51.975,23.946,50.566,-1,
+clock-candidate,last_man,0,ordinary,5.0,62.504,50.011,23.758,34.023,-1,
+clock-candidate,last_man,0,ordinary,7.9,45.577,44.081,24.318,24.715,3,"[(1.833, 1, 20, -1), (2.4, 8, 20, 1), (3.908, 1, 2, 0), (5.95, 2, 3, -1)]"
+clock-candidate,last_man,0,moving,0.0,14.0,18.0,7.0,14.0,20,
+clock-candidate,last_man,0,moving,1.0,10.291,16.296,8.816,11.793,20,
+clock-candidate,last_man,0,moving,2.0,11.54,12.307,10.757,7.318,-1,
+clock-candidate,last_man,0,moving,3.0,14.144,8.985,10.253,5.5,-1,"[(1.358, 5, 3, 20), (1.833, 1, 20, -1), (2.417, 9, 20, -1), (2.417, 10, 20, 0), (5.417, 1, 0, 2), (7.508, 2, 2, -1)]"
+clock-candidate,last_man,0,moving,4.0,19.2,9.586,13.6,5.5,-1,
+clock-candidate,last_man,0,moving,5.0,24.877,13.571,19.986,5.5,-1,
+clock-candidate,last_man,0,moving,7.9,38.705,23.462,35.29,23.012,2,"[(1.358, 5, 3, 20), (1.833, 1, 20, -1), (2.417, 9, 20, -1), (2.417, 10, 20, 0), (5.417, 1, 0, 2), (7.508, 2, 2, -1)]"
+clock-candidate,last_man,0,perfect,0.0,14.0,18.0,7.0,14.0,20,
+clock-candidate,last_man,0,perfect,1.0,11.274,15.911,8.71,12.665,20,
+clock-candidate,last_man,0,perfect,2.0,11.247,12.012,9.992,11.147,20,
+clock-candidate,last_man,0,perfect,3.0,9.811,10.153,9.839,5.5,-1,"[(2.233, 1, 20, -1), (2.792, 9, 20, -1), (2.792, 10, 20, 0), (5.792, 1, 0, 2), (7.65, 2, 2, -1), (7.9, 1, 2, 3)]"
+clock-candidate,last_man,0,perfect,4.0,8.362,10.141,10.114,5.5,-1,
+clock-candidate,last_man,0,perfect,5.0,7.623,13.953,14.194,5.5,-1,
+clock-candidate,last_man,0,perfect,7.9,14.37,20.718,26.068,20.082,-1,"[(2.233, 1, 20, -1), (2.792, 9, 20, -1), (2.792, 10, 20, 0), (5.792, 1, 0, 2), (7.65, 2, 2, -1), (7.9, 1, 2, 3)]"
+clock-candidate,last_man,1,ordinary,0.0,14.0,7.0,18.0,14.0,20,
+clock-candidate,last_man,1,ordinary,1.0,11.334,8.456,15.848,11.302,20,
+clock-candidate,last_man,1,ordinary,2.0,61.885,52.0,22.066,52.5,-1,
+clock-candidate,last_man,1,ordinary,3.0,63.161,52.0,23.354,52.5,-1,"[(1.033, 1, 20, -1), (1.608, 8, 20, 1), (3.117, 1, 2, 0), (5.317, 2, 3, -1)]"
+clock-candidate,last_man,1,ordinary,4.0,63.097,50.406,23.563,37.241,-1,
+clock-candidate,last_man,1,ordinary,5.0,58.595,48.917,20.384,23.731,-1,
+clock-candidate,last_man,1,ordinary,7.9,49.443,43.566,25.657,26.019,3,"[(1.033, 1, 20, -1), (1.608, 8, 20, 1), (3.117, 1, 2, 0), (5.317, 2, 3, -1)]"
+clock-candidate,last_man,1,moving,0.0,14.0,7.0,18.0,14.0,20,
+clock-candidate,last_man,1,moving,1.0,10.613,6.779,16.401,11.437,20,
+clock-candidate,last_man,1,moving,2.0,61.878,52.0,22.059,52.5,-1,
+clock-candidate,last_man,1,moving,3.0,63.155,52.0,23.347,52.5,-1,"[(1.033, 1, 20, -1), (1.6, 8, 20, 1), (3.108, 1, 2, 0), (5.2, 2, 3, -1)]"
+clock-candidate,last_man,1,moving,4.0,63.063,50.089,23.562,36.885,-1,
+clock-candidate,last_man,1,moving,5.0,58.517,46.679,20.621,23.144,-1,
+clock-candidate,last_man,1,moving,7.9,43.516,45.278,27.19,27.901,3,"[(1.033, 1, 20, -1), (1.6, 8, 20, 1), (3.108, 1, 2, 0), (5.2, 2, 3, -1)]"
+clock-candidate,last_man,1,perfect,0.0,14.0,7.0,18.0,14.0,20,
+clock-candidate,last_man,1,perfect,1.0,11.334,8.493,15.858,11.302,20,
+clock-candidate,last_man,1,perfect,2.0,61.885,52.0,22.066,52.5,-1,
+clock-candidate,last_man,1,perfect,3.0,63.162,52.0,23.354,52.5,-1,"[(1.033, 1, 20, -1), (1.608, 8, 20, 1), (3.117, 1, 2, 0)]"
+clock-candidate,last_man,1,perfect,4.0,63.098,51.144,23.649,40.958,-1,
+clock-candidate,last_man,1,perfect,5.0,58.596,51.144,20.308,31.264,-1,
+clock-candidate,last_man,1,perfect,7.9,50.402,47.189,8.251,12.798,-1,"[(1.033, 1, 20, -1), (1.608, 8, 20, 1), (3.117, 1, 2, 0)]"
+clock-candidate,breakthrough,0,ordinary,0.0,24.2,22.5,28.2,24.2,20,
+clock-candidate,breakthrough,0,ordinary,1.0,21.129,21.04,26.159,22.573,20,
+clock-candidate,breakthrough,0,ordinary,2.0,20.759,16.785,21.46,20.486,20,
+clock-candidate,breakthrough,0,ordinary,3.0,15.462,15.403,19.353,15.119,20,"[(3.942, 1, 20, -1), (4.175, 6, 0, 20), (7.617, 2, 20, -1)]"
+clock-candidate,breakthrough,0,ordinary,4.0,10.123,11.371,13.554,8.249,-1,
+clock-candidate,breakthrough,0,ordinary,5.0,6.329,5.984,9.179,6.398,-1,
+clock-candidate,breakthrough,0,ordinary,7.9,9.196,6.937,7.561,9.321,20,"[(3.942, 1, 20, -1), (4.175, 6, 0, 20), (7.617, 2, 20, -1)]"
+clock-candidate,breakthrough,0,moving,0.0,24.2,22.5,28.2,24.2,20,
+clock-candidate,breakthrough,0,moving,1.0,20.491,20.413,26.236,21.993,20,
+clock-candidate,breakthrough,0,moving,2.0,22.606,18.139,21.722,23.123,20,
+clock-candidate,breakthrough,0,moving,3.0,24.509,20.997,22.993,22.803,-1,"[(2.833, 1, 20, 21)]"
+clock-candidate,breakthrough,0,moving,4.0,24.456,23.957,24.754,16.195,-1,
+clock-candidate,breakthrough,0,moving,5.0,24.456,21.198,21.738,11.126,-1,
+clock-candidate,breakthrough,0,moving,7.9,22.115,7.011,10.998,1.47,-1,"[(2.833, 1, 20, 21)]"
+clock-candidate,breakthrough,0,perfect,0.0,24.2,22.5,28.2,24.2,20,
+clock-candidate,breakthrough,0,perfect,1.0,21.129,21.04,26.159,22.573,20,
+clock-candidate,breakthrough,0,perfect,2.0,20.759,16.828,21.441,20.486,20,
+clock-candidate,breakthrough,0,perfect,3.0,15.957,15.799,19.312,15.435,20,"[(4.233, 1, 20, -1), (4.433, 6, 0, 20), (7.817, 2, 2, -1)]"
+clock-candidate,breakthrough,0,perfect,4.0,11.168,12.058,14.796,10.804,20,
+clock-candidate,breakthrough,0,perfect,5.0,7.832,8.12,9.596,6.389,-1,
+clock-candidate,breakthrough,0,perfect,7.9,8.366,8.317,4.069,8.457,2,"[(4.233, 1, 20, -1), (4.433, 6, 0, 20), (7.817, 2, 2, -1)]"
+clock-candidate,breakthrough,1,ordinary,0.0,24.2,28.2,22.5,24.2,20,
+clock-candidate,breakthrough,1,ordinary,1.0,21.129,26.156,21.39,22.573,20,
+clock-candidate,breakthrough,1,ordinary,2.0,22.278,20.764,18.723,21.877,-1,
+clock-candidate,breakthrough,1,ordinary,3.0,23.592,19.223,18.408,21.373,-1,"[(1.333, 1, 20, 21), (6.258, 2, 21, -1)]"
+clock-candidate,breakthrough,1,ordinary,4.0,26.209,17.745,19.341,20.969,-1,
+clock-candidate,breakthrough,1,ordinary,5.0,28.631,16.174,19.149,20.646,-1,
+clock-candidate,breakthrough,1,ordinary,7.9,26.637,13.933,18.565,17.607,21,"[(1.333, 1, 20, 21), (6.258, 2, 21, -1)]"
+clock-candidate,breakthrough,1,moving,0.0,24.2,28.2,22.5,24.2,20,
+clock-candidate,breakthrough,1,moving,1.0,20.491,26.212,20.811,21.993,20,
+clock-candidate,breakthrough,1,moving,2.0,21.803,21.774,18.488,22.779,20,
+clock-candidate,breakthrough,1,moving,3.0,25.08,22.648,20.897,25.82,20,"[(1.692, 5, 2, 20), (4.467, 1, 20, 21)]"
+clock-candidate,breakthrough,1,moving,4.0,29.194,24.119,25.535,29.451,20,
+clock-candidate,breakthrough,1,moving,5.0,30.544,21.726,30.397,26.25,-1,
+clock-candidate,breakthrough,1,moving,7.9,27.803,7.685,22.616,12.999,-1,"[(1.692, 5, 2, 20), (4.467, 1, 20, 21)]"
+clock-candidate,breakthrough,1,perfect,0.0,24.2,28.2,22.5,24.2,20,
+clock-candidate,breakthrough,1,perfect,1.0,21.129,26.156,21.123,22.573,20,
+clock-candidate,breakthrough,1,perfect,2.0,21.783,21.193,18.28,21.551,20,
+clock-candidate,breakthrough,1,perfect,3.0,19.94,19.996,15.377,19.359,20,"[(4.833, 1, 20, -1), (5.325, 8, 20, 1), (6.892, 1, 2, 0)]"
+clock-candidate,breakthrough,1,perfect,4.0,14.823,18.319,12.079,14.301,20,
+clock-candidate,breakthrough,1,perfect,5.0,9.609,13.267,7.884,5.984,-1,
+clock-candidate,breakthrough,1,perfect,7.9,62.511,51.043,24.094,39.646,-1,"[(4.833, 1, 20, -1), (5.325, 8, 20, 1), (6.892, 1, 2, 0)]"
+conditional,runner_moves,0,ordinary,0.0,31.0,30.0,28.2,31.0,20,
+conditional,runner_moves,0,ordinary,1.0,28.136,29.223,28.219,27.92,20,
+conditional,runner_moves,0,ordinary,2.0,21.57,25.232,24.542,20.964,20,
+conditional,runner_moves,0,ordinary,3.0,15.734,18.872,18.136,14.774,20,"[(4.733, 1, 20, -1), (5.225, 8, 20, 1), (6.725, 1, 2, 0)]"
+conditional,runner_moves,0,ordinary,4.0,10.528,12.151,12.517,11.232,20,
+conditional,runner_moves,0,ordinary,5.0,9.98,7.307,8.148,4.503,-1,
+conditional,runner_moves,0,ordinary,7.9,61.583,50.331,22.581,32.459,-1,"[(4.733, 1, 20, -1), (5.225, 8, 20, 1), (6.725, 1, 2, 0)]"
+conditional,runner_moves,0,moving,0.0,31.0,30.0,28.2,31.0,20,
+conditional,runner_moves,0,moving,1.0,27.497,30.487,28.015,28.793,20,
+conditional,runner_moves,0,moving,2.0,27.419,33.009,24.383,25.066,-1,
+conditional,runner_moves,0,moving,3.0,30.405,34.126,18.412,21.548,-1,"[(1.442, 1, 20, 21), (6.783, 2, 21, -1)]"
+conditional,runner_moves,0,moving,4.0,35.971,32.975,13.742,18.732,-1,
+conditional,runner_moves,0,moving,5.0,39.848,31.226,10.738,16.475,-1,
+conditional,runner_moves,0,moving,7.9,33.256,24.501,6.232,12.036,21,"[(1.442, 1, 20, 21), (6.783, 2, 21, -1)]"
+conditional,runner_moves,0,perfect,0.0,31.0,30.0,28.2,31.0,20,
+conditional,runner_moves,0,perfect,1.0,28.678,29.013,28.237,26.831,-1,
+conditional,runner_moves,0,perfect,2.0,27.705,25.52,24.883,20.764,-1,
+conditional,runner_moves,0,perfect,3.0,27.705,19.511,19.672,15.937,-1,"[(0.642, 1, 20, 21), (4.05, 7, 0, -1), (5.55, 1, 0, 3)]"
+conditional,runner_moves,0,perfect,4.0,27.705,15.142,14.467,12.066,-1,
+conditional,runner_moves,0,perfect,5.0,28.727,12.166,13.149,11.601,0,
+conditional,runner_moves,0,perfect,7.9,41.213,23.175,18.072,17.715,-1,"[(0.642, 1, 20, 21), (4.05, 7, 0, -1), (5.55, 1, 0, 3)]"
+conditional,runner_moves,1,ordinary,0.0,31.0,28.2,30.0,31.0,20,
+conditional,runner_moves,1,ordinary,1.0,28.193,28.251,28.768,27.988,20,
+conditional,runner_moves,1,ordinary,2.0,22.317,24.689,24.878,21.55,20,
+conditional,runner_moves,1,ordinary,3.0,16.298,18.987,18.531,15.274,20,"[(3.942, 1, 20, -1), (4.458, 9, 20, -1), (4.458, 10, 20, 0), (7.458, 1, 0, 2)]"
+conditional,runner_moves,1,ordinary,4.0,10.778,13.354,12.283,9.198,-1,
+conditional,runner_moves,1,ordinary,5.0,7.451,9.058,7.343,5.5,-1,
+conditional,runner_moves,1,ordinary,7.9,5.737,18.961,12.519,10.508,-1,"[(3.942, 1, 20, -1), (4.458, 9, 20, -1), (4.458, 10, 20, 0), (7.458, 1, 0, 2)]"
+conditional,runner_moves,1,moving,0.0,31.0,28.2,30.0,31.0,20,
+conditional,runner_moves,1,moving,1.0,29.685,27.879,28.816,24.347,-1,
+conditional,runner_moves,1,moving,2.0,33.226,22.938,23.873,18.357,-1,
+conditional,runner_moves,1,moving,3.0,38.436,16.163,16.984,13.555,-1,"[(0.242, 1, 20, 21), (3.317, 7, 0, -1), (4.817, 1, 0, 2), (5.2, 2, 3, -1)]"
+conditional,runner_moves,1,moving,4.0,41.945,11.132,12.166,11.987,0,
+conditional,runner_moves,1,moving,5.0,42.486,11.413,12.667,12.699,-1,
+conditional,runner_moves,1,moving,7.9,45.068,26.198,20.958,19.952,3,"[(0.242, 1, 20, 21), (3.317, 7, 0, -1), (4.817, 1, 0, 2), (5.2, 2, 3, -1)]"
+conditional,runner_moves,1,perfect,0.0,31.0,28.2,30.0,31.0,20,
+conditional,runner_moves,1,perfect,1.0,28.632,28.31,28.757,26.986,-1,
+conditional,runner_moves,1,perfect,2.0,27.595,24.686,24.631,21.331,-1,
+conditional,runner_moves,1,perfect,3.0,27.595,18.074,19.853,16.82,-1,"[(0.642, 1, 20, 21), (5.25, 2, 21, -1)]"
+conditional,runner_moves,1,perfect,4.0,27.595,13.064,16.884,13.205,-1,
+conditional,runner_moves,1,perfect,5.0,27.507,10.617,12.753,10.337,-1,
+conditional,runner_moves,1,perfect,7.9,26.917,8.251,9.914,8.632,21,"[(0.642, 1, 20, 21), (5.25, 2, 21, -1)]"
+conditional,support,0,ordinary,0.0,31.0,30.0,28.2,31.0,20,
+conditional,support,0,ordinary,1.0,31.009,28.628,27.867,25.245,-1,
+conditional,support,0,ordinary,2.0,31.408,23.36,22.871,19.646,-1,
+conditional,support,0,ordinary,3.0,31.804,17.925,15.78,15.161,-1,"[(0.242, 1, 20, 21), (3.875, 2, 0, -1)]"
+conditional,support,0,ordinary,4.0,31.513,14.342,10.365,12.063,0,
+conditional,support,0,ordinary,5.0,31.964,12.262,8.732,13.865,0,
+conditional,support,0,ordinary,7.9,40.701,19.849,23.188,19.679,0,"[(0.242, 1, 20, 21), (3.875, 2, 0, -1)]"
+conditional,support,0,moving,0.0,31.0,30.0,28.2,31.0,20,
+conditional,support,0,moving,1.0,29.892,28.826,28.498,24.922,-1,
+conditional,support,0,moving,2.0,33.16,23.749,23.703,19.517,-1,
+conditional,support,0,moving,3.0,38.006,18.326,16.707,15.188,-1,"[(0.242, 1, 20, 21), (4.308, 2, 0, -1), (5.133, 5, 21, 0), (5.558, 3, 0, -1), (6.35, 2, 21, -1)]"
+conditional,support,0,moving,4.0,39.995,13.307,11.135,11.72,-1,
+conditional,support,0,moving,5.0,39.221,10.86,9.278,9.985,0,
+conditional,support,0,moving,7.9,32.724,12.632,10.446,15.052,21,"[(0.242, 1, 20, 21), (4.308, 2, 0, -1), (5.133, 5, 21, 0), (5.558, 3, 0, -1), (6.35, 2, 21, -1)]"
+conditional,support,0,perfect,0.0,31.0,30.0,28.2,31.0,20,
+conditional,support,0,perfect,1.0,31.002,28.626,27.868,25.245,-1,
+conditional,support,0,perfect,2.0,31.002,23.357,22.867,19.646,-1,
+conditional,support,0,perfect,3.0,31.002,17.358,15.768,15.161,-1,"[(0.242, 1, 20, 21), (3.817, 7, 0, -1), (5.317, 1, 0, 3), (7.625, 2, 3, -1)]"
+conditional,support,0,perfect,4.0,31.002,12.812,11.359,12.206,0,
+conditional,support,0,perfect,5.0,32.39,11.749,11.284,11.981,0,
+conditional,support,0,perfect,7.9,39.912,25.063,15.773,15.685,3,"[(0.242, 1, 20, 21), (3.817, 7, 0, -1), (5.317, 1, 0, 3), (7.625, 2, 3, -1)]"
+conditional,support,1,ordinary,0.0,31.0,28.2,30.0,31.0,20,
+conditional,support,1,ordinary,1.0,31.129,27.863,28.356,25.259,-1,
+conditional,support,1,ordinary,2.0,31.129,22.906,22.977,19.678,-1,
+conditional,support,1,ordinary,3.0,30.891,15.059,17.215,15.211,-1,"[(0.242, 1, 20, 21), (5.092, 2, 21, -1)]"
+conditional,support,1,ordinary,4.0,30.275,9.351,12.454,11.631,-1,
+conditional,support,1,ordinary,5.0,29.095,7.607,7.404,8.791,-1,
+conditional,support,1,ordinary,7.9,26.307,13.695,3.045,9.994,21,"[(0.242, 1, 20, 21), (5.092, 2, 21, -1)]"
+conditional,support,1,moving,0.0,31.0,28.2,30.0,31.0,20,
+conditional,support,1,moving,1.0,29.202,28.533,28.578,24.943,-1,
+conditional,support,1,moving,2.0,28.673,24.07,23.29,19.563,-1,
+conditional,support,1,moving,3.0,28.144,16.447,18.09,15.255,-1,"[(0.242, 1, 20, 21), (5.525, 2, 21, -1)]"
+conditional,support,1,moving,4.0,27.729,11.034,14.649,11.803,-1,
+conditional,support,1,moving,5.0,27.046,8.764,11.752,9.065,-1,
+conditional,support,1,moving,7.9,23.764,10.538,8.643,9.835,21,"[(0.242, 1, 20, 21), (5.525, 2, 21, -1)]"
+conditional,support,1,perfect,0.0,31.0,28.2,30.0,31.0,20,
+conditional,support,1,perfect,1.0,30.987,27.864,28.356,25.259,-1,
+conditional,support,1,perfect,2.0,30.987,22.9,22.876,19.678,-1,
+conditional,support,1,perfect,3.0,30.987,16.124,17.686,15.211,-1,"[(0.242, 1, 20, 21), (5.025, 2, 0, -1), (6.125, 3, 0, -1), (6.408, 2, 3, -1)]"
+conditional,support,1,perfect,4.0,30.987,11.303,14.086,11.631,-1,
+conditional,support,1,perfect,5.0,30.29,8.886,10.622,8.791,-1,
+conditional,support,1,perfect,7.9,34.749,19.004,8.919,9.116,3,"[(0.242, 1, 20, 21), (5.025, 2, 0, -1), (6.125, 3, 0, -1), (6.408, 2, 3, -1)]"
+conditional,wide,0,ordinary,0.0,31.0,29.0,30.0,31.0,20,
+conditional,wide,0,ordinary,1.0,27.971,28.189,28.514,27.776,20,
+conditional,wide,0,ordinary,2.0,22.088,24.181,23.635,21.456,20,
+conditional,wide,0,ordinary,3.0,16.663,17.827,16.85,16.468,20,"[(5.142, 1, 20, -1), (5.433, 9, 20, -1), (5.433, 10, 20, 0)]"
+conditional,wide,0,ordinary,4.0,12.191,13.408,11.555,12.056,20,
+conditional,wide,0,ordinary,5.0,6.98,10.369,9.402,6.527,20,
+conditional,wide,0,ordinary,7.9,4.282,11.616,9.6,5.5,-1,"[(5.142, 1, 20, -1), (5.433, 9, 20, -1), (5.433, 10, 20, 0)]"
+conditional,wide,0,moving,0.0,31.0,29.0,30.0,31.0,20,
+conditional,wide,0,moving,1.0,27.291,28.624,29.834,28.793,20,
+conditional,wide,0,moving,2.0,26.958,25.891,30.258,26.411,20,
+conditional,wide,0,moving,3.0,24.604,24.196,30.025,24.059,20,"[(6.142, 1, 20, -1), (6.675, 9, 20, -1), (6.675, 10, 20, 0)]"
+conditional,wide,0,moving,4.0,21.213,21.313,33.225,20.746,20,
+conditional,wide,0,moving,5.0,15.73,17.528,31.787,15.4,20,
+conditional,wide,0,moving,7.9,4.843,4.492,26.159,5.5,-1,"[(6.142, 1, 20, -1), (6.675, 9, 20, -1), (6.675, 10, 20, 0)]"
+conditional,wide,0,perfect,0.0,31.0,29.0,30.0,31.0,20,
+conditional,wide,0,perfect,1.0,28.689,28.589,28.483,27.858,-1,
+conditional,wide,0,perfect,2.0,28.059,26.079,24.214,23.661,3,
+conditional,wide,0,perfect,3.0,29.979,25.858,20.215,19.816,3,"[(0.642, 1, 20, 21), (1.658, 2, 3, -1)]"
+conditional,wide,0,perfect,4.0,33.163,28.904,19.867,21.262,3,
+conditional,wide,0,perfect,5.0,35.909,33.201,23.62,23.495,3,
+conditional,wide,0,perfect,7.9,43.931,45.95,42.543,40.786,3,"[(0.642, 1, 20, 21), (1.658, 2, 3, -1)]"
+conditional,wide,1,ordinary,0.0,31.0,30.0,29.0,31.0,20,
+conditional,wide,1,ordinary,1.0,27.965,29.179,28.215,27.828,20,
+conditional,wide,1,ordinary,2.0,21.649,25.897,23.939,20.915,20,
+conditional,wide,1,ordinary,3.0,15.939,21.597,17.189,15.202,20,"[(6.433, 1, 20, -1), (6.725, 7, 0, -1)]"
+conditional,wide,1,ordinary,4.0,12.318,16.627,12.101,13.107,20,
+conditional,wide,1,ordinary,5.0,12.037,14.109,10.911,9.905,20,
+conditional,wide,1,ordinary,7.9,2.156,14.361,4.696,1.241,0,"[(6.433, 1, 20, -1), (6.725, 7, 0, -1)]"
+conditional,wide,1,moving,0.0,31.0,30.0,29.0,31.0,20,
+conditional,wide,1,moving,1.0,27.289,29.698,28.828,28.763,-1,
+conditional,wide,1,moving,2.0,26.89,32.703,27.208,27.141,20,
+conditional,wide,1,moving,3.0,27.126,35.534,24.115,25.213,-1,"[(0.983, 4, 3, 20), (1.242, 2, 20, -1), (2.042, 1, 20, 21), (7.433, 2, 21, -1)]"
+conditional,wide,1,moving,4.0,28.649,33.099,19.735,23.74,-1,
+conditional,wide,1,moving,5.0,32.938,28.243,15.695,22.561,-1,
+conditional,wide,1,moving,7.9,37.799,19.497,12.0,20.442,21,"[(0.983, 4, 3, 20), (1.242, 2, 20, -1), (2.042, 1, 20, 21), (7.433, 2, 21, -1)]"
+conditional,wide,1,perfect,0.0,31.0,30.0,29.0,31.0,20,
+conditional,wide,1,perfect,1.0,27.965,29.298,28.217,27.828,20,
+conditional,wide,1,perfect,2.0,21.649,26.103,24.151,20.915,20,
+conditional,wide,1,perfect,3.0,15.939,19.581,18.499,15.202,20,"[(5.225, 4, 3, 20), (5.475, 2, 3, -1), (6.175, 1, 3, 0), (6.858, 2, 0, -1), (7.283, 1, 0, 2)]"
+conditional,wide,1,perfect,4.0,12.318,13.131,13.311,13.107,20,
+conditional,wide,1,perfect,5.0,12.037,12.894,10.687,9.905,20,
+conditional,wide,1,perfect,7.9,5.376,21.652,8.013,10.98,-1,"[(5.225, 4, 3, 20), (5.475, 2, 3, -1), (6.175, 1, 3, 0), (6.858, 2, 0, -1), (7.283, 1, 0, 2)]"
+conditional,last_man,0,ordinary,0.0,14.0,18.0,7.0,14.0,20,
+conditional,last_man,0,ordinary,1.0,11.274,15.911,8.714,12.665,20,
+conditional,last_man,0,ordinary,2.0,11.683,11.611,12.565,7.853,-1,
+conditional,last_man,0,ordinary,3.0,62.126,52.0,22.405,52.5,-1,"[(1.833, 1, 20, -1), (2.4, 8, 20, 1), (3.908, 1, 2, 0), (5.942, 2, 3, -1)]"
+conditional,last_man,0,ordinary,4.0,63.431,51.975,23.946,50.566,-1,
+conditional,last_man,0,ordinary,5.0,62.504,50.011,23.754,34.023,-1,
+conditional,last_man,0,ordinary,7.9,44.735,45.232,23.318,23.966,3,"[(1.833, 1, 20, -1), (2.4, 8, 20, 1), (3.908, 1, 2, 0), (5.942, 2, 3, -1)]"
+conditional,last_man,0,moving,0.0,14.0,18.0,7.0,14.0,20,
+conditional,last_man,0,moving,1.0,10.291,16.296,8.816,11.793,20,
+conditional,last_man,0,moving,2.0,11.54,12.307,10.757,7.318,-1,
+conditional,last_man,0,moving,3.0,13.997,8.993,8.654,5.5,-1,"[(1.358, 5, 3, 20), (1.833, 1, 20, -1), (2.417, 9, 20, -1), (2.417, 10, 20, 0), (5.417, 1, 0, 2), (7.292, 2, 2, -1)]"
+conditional,last_man,0,moving,4.0,18.818,9.584,10.594,5.5,-1,
+conditional,last_man,0,moving,5.0,24.49,12.789,15.53,5.5,-1,
+conditional,last_man,0,moving,7.9,38.189,22.784,32.122,22.488,2,"[(1.358, 5, 3, 20), (1.833, 1, 20, -1), (2.417, 9, 20, -1), (2.417, 10, 20, 0), (5.417, 1, 0, 2), (7.292, 2, 2, -1)]"
+conditional,last_man,0,perfect,0.0,14.0,18.0,7.0,14.0,20,
+conditional,last_man,0,perfect,1.0,11.274,15.911,8.71,12.665,20,
+conditional,last_man,0,perfect,2.0,11.247,12.012,9.992,11.147,20,
+conditional,last_man,0,perfect,3.0,9.811,10.153,9.839,5.5,-1,"[(2.233, 1, 20, -1), (2.792, 9, 20, -1), (2.792, 10, 20, 0), (5.792, 1, 0, 2), (7.65, 2, 2, -1), (7.9, 1, 2, 3)]"
+conditional,last_man,0,perfect,4.0,8.362,10.141,10.114,5.5,-1,
+conditional,last_man,0,perfect,5.0,7.623,13.953,14.194,5.5,-1,
+conditional,last_man,0,perfect,7.9,14.37,20.718,26.068,20.082,-1,"[(2.233, 1, 20, -1), (2.792, 9, 20, -1), (2.792, 10, 20, 0), (5.792, 1, 0, 2), (7.65, 2, 2, -1), (7.9, 1, 2, 3)]"
+conditional,last_man,1,ordinary,0.0,14.0,7.0,18.0,14.0,20,
+conditional,last_man,1,ordinary,1.0,11.334,8.456,15.848,11.302,20,
+conditional,last_man,1,ordinary,2.0,61.885,52.0,22.066,52.5,-1,
+conditional,last_man,1,ordinary,3.0,63.161,52.0,23.354,52.5,-1,"[(1.033, 1, 20, -1), (1.608, 8, 20, 1), (3.117, 1, 2, 0), (5.317, 2, 3, -1)]"
+conditional,last_man,1,ordinary,4.0,63.097,50.406,23.563,37.241,-1,
+conditional,last_man,1,ordinary,5.0,58.595,48.917,20.384,23.731,-1,
+conditional,last_man,1,ordinary,7.9,49.443,43.565,25.657,26.019,3,"[(1.033, 1, 20, -1), (1.608, 8, 20, 1), (3.117, 1, 2, 0), (5.317, 2, 3, -1)]"
+conditional,last_man,1,moving,0.0,14.0,7.0,18.0,14.0,20,
+conditional,last_man,1,moving,1.0,10.613,6.779,16.401,11.437,20,
+conditional,last_man,1,moving,2.0,61.878,52.0,22.059,52.5,-1,
+conditional,last_man,1,moving,3.0,63.155,52.0,23.347,52.5,-1,"[(1.033, 1, 20, -1), (1.6, 8, 20, 1), (3.108, 1, 2, 0), (5.2, 2, 3, -1)]"
+conditional,last_man,1,moving,4.0,63.063,50.089,23.562,36.885,-1,
+conditional,last_man,1,moving,5.0,58.517,46.679,20.621,23.144,-1,
+conditional,last_man,1,moving,7.9,43.516,45.278,27.19,27.901,3,"[(1.033, 1, 20, -1), (1.6, 8, 20, 1), (3.108, 1, 2, 0), (5.2, 2, 3, -1)]"
+conditional,last_man,1,perfect,0.0,14.0,7.0,18.0,14.0,20,
+conditional,last_man,1,perfect,1.0,11.334,8.493,15.858,11.302,20,
+conditional,last_man,1,perfect,2.0,61.885,52.0,22.066,52.5,-1,
+conditional,last_man,1,perfect,3.0,63.162,52.0,23.354,52.5,-1,"[(1.033, 1, 20, -1), (1.608, 8, 20, 1), (3.117, 1, 2, 0)]"
+conditional,last_man,1,perfect,4.0,63.098,51.144,23.649,40.958,-1,
+conditional,last_man,1,perfect,5.0,58.596,51.144,20.308,31.264,-1,
+conditional,last_man,1,perfect,7.9,50.402,47.189,8.251,12.798,-1,"[(1.033, 1, 20, -1), (1.608, 8, 20, 1), (3.117, 1, 2, 0)]"
+conditional,breakthrough,0,ordinary,0.0,24.2,22.5,28.2,24.2,20,
+conditional,breakthrough,0,ordinary,1.0,21.129,20.196,26.159,22.573,20,
+conditional,breakthrough,0,ordinary,2.0,20.759,15.626,21.449,20.486,20,
+conditional,breakthrough,0,ordinary,3.0,15.462,14.462,19.393,15.119,20,"[(3.942, 1, 20, -1), (4.05, 6, 0, 20), (7.15, 7, 0, -1)]"
+conditional,breakthrough,0,ordinary,4.0,10.123,11.646,14.154,8.223,-1,
+conditional,breakthrough,0,ordinary,5.0,7.111,6.434,8.738,8.889,-1,
+conditional,breakthrough,0,ordinary,7.9,12.58,6.248,10.245,11.263,0,"[(3.942, 1, 20, -1), (4.05, 6, 0, 20), (7.15, 7, 0, -1)]"
+conditional,breakthrough,0,moving,0.0,24.2,22.5,28.2,24.2,20,
+conditional,breakthrough,0,moving,1.0,20.491,20.411,26.236,21.993,20,
+conditional,breakthrough,0,moving,2.0,19.813,16.215,21.645,19.612,20,
+conditional,breakthrough,0,moving,3.0,14.566,14.185,18.143,14.281,20,"[(3.942, 1, 20, -1), (4.192, 7, 0, -1), (5.692, 1, 0, 2), (6.217, 2, 2, -1)]"
+conditional,breakthrough,0,moving,4.0,9.331,11.612,11.93,7.436,-1,
+conditional,breakthrough,0,moving,5.0,5.512,8.538,7.472,3.51,0,
+conditional,breakthrough,0,moving,7.9,12.2,16.552,18.358,16.026,2,"[(3.942, 1, 20, -1), (4.192, 7, 0, -1), (5.692, 1, 0, 2), (6.217, 2, 2, -1)]"
+conditional,breakthrough,0,perfect,0.0,24.2,22.5,28.2,24.2,20,
+conditional,breakthrough,0,perfect,1.0,21.129,20.196,26.159,22.573,20,
+conditional,breakthrough,0,perfect,2.0,20.623,15.698,21.126,20.528,20,
+conditional,breakthrough,0,perfect,3.0,14.927,13.343,18.583,14.29,20,"[(3.942, 1, 20, -1), (4.217, 7, 0, -1), (5.717, 1, 0, 2), (6.433, 2, 2, -1)]"
+conditional,breakthrough,0,perfect,4.0,9.4,9.956,12.49,7.759,-1,
+conditional,breakthrough,0,perfect,5.0,5.747,8.365,6.596,2.728,0,
+conditional,breakthrough,0,perfect,7.9,12.264,17.624,4.694,17.617,2,"[(3.942, 1, 20, -1), (4.217, 7, 0, -1), (5.717, 1, 0, 2), (6.433, 2, 2, -1)]"
+conditional,breakthrough,1,ordinary,0.0,24.2,28.2,22.5,24.2,20,
+conditional,breakthrough,1,ordinary,1.0,21.129,26.156,20.167,22.573,20,
+conditional,breakthrough,1,ordinary,2.0,20.982,21.233,17.358,21.027,20,
+conditional,breakthrough,1,ordinary,3.0,16.699,18.882,16.467,16.07,20,"[(4.333, 1, 20, -1), (4.775, 9, 20, -1), (4.775, 10, 20, 0), (7.8, 1, 0, 2), (7.808, 6, 0, 0), (7.808, 7, 0, -1)]"
+conditional,breakthrough,1,ordinary,4.0,11.28,13.91,14.014,10.485,20,
+conditional,breakthrough,1,ordinary,5.0,6.52,8.091,9.128,5.5,-1,
+conditional,breakthrough,1,ordinary,7.9,6.117,2.725,15.349,5.334,0,"[(4.333, 1, 20, -1), (4.775, 9, 20, -1), (4.775, 10, 20, 0), (7.8, 1, 0, 2), (7.808, 6, 0, 0), (7.808, 7, 0, -1)]"
+conditional,breakthrough,1,moving,0.0,24.2,28.2,22.5,24.2,20,
+conditional,breakthrough,1,moving,1.0,20.491,26.212,20.811,21.993,20,
+conditional,breakthrough,1,moving,2.0,21.497,21.996,18.294,22.779,20,
+conditional,breakthrough,1,moving,3.0,23.409,23.89,17.811,25.207,-1,"[(1.692, 5, 2, 20), (2.433, 3, 20, -1), (3.392, 2, 2, -1), (3.392, 1, 2, -1), (6.767, 2, 11, -1)]"
+conditional,breakthrough,1,moving,4.0,28.475,27.026,18.969,37.542,-1,
+conditional,breakthrough,1,moving,5.0,35.744,31.484,24.239,52.277,-1,
+conditional,breakthrough,1,moving,7.9,59.449,47.904,41.604,71.333,11,"[(1.692, 5, 2, 20), (2.433, 3, 20, -1), (3.392, 2, 2, -1), (3.392, 1, 2, -1), (6.767, 2, 11, -1)]"
+conditional,breakthrough,1,perfect,0.0,24.2,28.2,22.5,24.2,20,
+conditional,breakthrough,1,perfect,1.0,21.129,26.156,20.164,22.573,20,
+conditional,breakthrough,1,perfect,2.0,21.248,21.252,15.241,21.027,20,
+conditional,breakthrough,1,perfect,3.0,17.565,19.724,13.494,16.994,20,"[(4.333, 1, 20, -1), (4.783, 7, 0, -1), (6.283, 1, 0, 3), (6.85, 2, 3, -1), (7.983, 1, 3, 2)]"
+conditional,breakthrough,1,perfect,4.0,12.137,15.473,12.084,11.613,20,
+conditional,breakthrough,1,perfect,5.0,7.663,9.704,8.953,2.361,0,
+conditional,breakthrough,1,perfect,7.9,7.904,14.992,12.564,12.665,3,"[(4.333, 1, 20, -1), (4.783, 7, 0, -1), (6.283, 1, 0, 3), (6.85, 2, 3, -1), (7.983, 1, 3, 2)]"
+relief,runner_moves,0,ordinary,0.0,31.0,30.0,28.2,31.0,20,
+relief,runner_moves,0,ordinary,1.0,28.199,28.984,27.339,27.92,20,
+relief,runner_moves,0,ordinary,2.0,25.324,24.806,24.402,23.861,-1,
+relief,runner_moves,0,ordinary,3.0,26.852,19.076,18.291,19.813,-1,"[(1.033, 1, 20, 21), (1.083, 12, 3, 20), (1.292, 2, 20, -1), (1.55, 1, 20, 21), (6.233, 2, 21, -1)]"
+relief,runner_moves,0,ordinary,4.0,32.145,14.159,12.479,16.686,-1,
+relief,runner_moves,0,ordinary,5.0,37.48,11.294,8.226,14.178,-1,
+relief,runner_moves,0,ordinary,7.9,33.024,12.83,8.154,11.488,21,"[(1.033, 1, 20, 21), (1.083, 12, 3, 20), (1.292, 2, 20, -1), (1.55, 1, 20, 21), (6.233, 2, 21, -1)]"
+relief,runner_moves,0,moving,0.0,31.0,30.0,28.2,31.0,20,
+relief,runner_moves,0,moving,1.0,27.497,30.487,28.024,28.793,20,
+relief,runner_moves,0,moving,2.0,27.188,33.386,27.108,26.684,-1,
+relief,runner_moves,0,moving,3.0,27.858,32.964,23.069,23.409,-1,"[(1.117, 5, 3, 20), (1.442, 1, 20, 21), (1.458, 12, 3, 20), (1.7, 2, 20, -1), (1.958, 1, 20, 21), (4.925, 2, 21, -1), (6.75, 5, 2, 21)]"
+relief,runner_moves,0,moving,4.0,32.964,30.297,16.686,21.064,-1,
+relief,runner_moves,0,moving,5.0,36.477,26.24,12.162,19.072,21,
+relief,runner_moves,0,moving,7.9,32.948,17.184,10.044,20.654,21,"[(1.117, 5, 3, 20), (1.442, 1, 20, 21), (1.458, 12, 3, 20), (1.7, 2, 20, -1), (1.958, 1, 20, 21), (4.925, 2, 21, -1), (6.75, 5, 2, 21)]"
+relief,runner_moves,0,perfect,0.0,31.0,30.0,28.2,31.0,20,
+relief,runner_moves,0,perfect,1.0,28.199,28.951,27.339,27.92,20,
+relief,runner_moves,0,perfect,2.0,25.331,24.905,24.502,25.197,20,
+relief,runner_moves,0,perfect,3.0,21.247,20.731,21.46,21.102,20,"[(1.033, 1, 20, 21), (1.083, 12, 3, 20), (1.292, 2, 20, -1), (6.733, 1, 20, -1), (7.367, 9, 20, -1), (7.367, 10, 20, 0)]"
+relief,runner_moves,0,perfect,4.0,17.282,16.481,17.268,17.294,20,
+relief,runner_moves,0,perfect,5.0,13.574,14.47,14.297,14.642,20,
+relief,runner_moves,0,perfect,7.9,8.196,7.911,8.748,5.5,-1,"[(1.033, 1, 20, 21), (1.083, 12, 3, 20), (1.292, 2, 20, -1), (6.733, 1, 20, -1), (7.367, 9, 20, -1), (7.367, 10, 20, 0)]"
+relief,runner_moves,1,ordinary,0.0,31.0,28.2,30.0,31.0,20,
+relief,runner_moves,1,ordinary,1.0,28.193,28.251,28.768,27.988,20,
+relief,runner_moves,1,ordinary,2.0,22.317,24.689,24.878,21.55,20,
+relief,runner_moves,1,ordinary,3.0,16.298,18.987,19.216,15.274,20,"[(4.833, 1, 20, -1), (5.358, 9, 20, -1), (5.358, 10, 20, 0)]"
+relief,runner_moves,1,ordinary,4.0,11.196,12.933,12.08,11.564,20,
+relief,runner_moves,1,ordinary,5.0,9.744,9.621,6.052,6.627,-1,
+relief,runner_moves,1,ordinary,7.9,6.55,14.666,13.24,5.5,-1,"[(4.833, 1, 20, -1), (5.358, 9, 20, -1), (5.358, 10, 20, 0)]"
+relief,runner_moves,1,moving,0.0,31.0,28.2,30.0,31.0,20,
+relief,runner_moves,1,moving,1.0,29.685,27.879,28.816,24.347,-1,
+relief,runner_moves,1,moving,2.0,33.226,22.938,23.873,18.357,-1,
+relief,runner_moves,1,moving,3.0,38.436,16.163,16.984,13.555,-1,"[(0.242, 1, 20, 21), (3.317, 7, 0, -1), (4.817, 1, 0, 2), (5.2, 2, 3, -1)]"
+relief,runner_moves,1,moving,4.0,41.945,11.132,12.166,11.987,0,
+relief,runner_moves,1,moving,5.0,42.486,11.413,12.667,12.699,-1,
+relief,runner_moves,1,moving,7.9,45.068,26.198,20.958,19.952,3,"[(0.242, 1, 20, 21), (3.317, 7, 0, -1), (4.817, 1, 0, 2), (5.2, 2, 3, -1)]"
+relief,runner_moves,1,perfect,0.0,31.0,28.2,30.0,31.0,20,
+relief,runner_moves,1,perfect,1.0,28.632,28.31,28.757,26.986,-1,
+relief,runner_moves,1,perfect,2.0,27.595,24.686,24.631,21.331,-1,
+relief,runner_moves,1,perfect,3.0,27.595,18.074,19.853,16.82,-1,"[(0.642, 1, 20, 21), (5.25, 2, 21, -1)]"
+relief,runner_moves,1,perfect,4.0,27.595,13.064,16.884,13.205,-1,
+relief,runner_moves,1,perfect,5.0,27.507,10.617,12.753,10.337,-1,
+relief,runner_moves,1,perfect,7.9,26.917,8.251,9.914,8.632,21,"[(0.642, 1, 20, 21), (5.25, 2, 21, -1)]"
+relief,support,0,ordinary,0.0,31.0,30.0,28.2,31.0,20,
+relief,support,0,ordinary,1.0,31.009,28.628,27.867,25.245,-1,
+relief,support,0,ordinary,2.0,31.408,23.36,22.871,19.646,-1,
+relief,support,0,ordinary,3.0,31.804,17.925,15.78,15.161,-1,"[(0.242, 1, 20, 21), (3.875, 2, 0, -1)]"
+relief,support,0,ordinary,4.0,31.513,14.342,10.365,12.063,0,
+relief,support,0,ordinary,5.0,31.964,12.262,8.732,13.865,0,
+relief,support,0,ordinary,7.9,40.701,19.849,23.188,19.679,0,"[(0.242, 1, 20, 21), (3.875, 2, 0, -1)]"
+relief,support,0,moving,0.0,31.0,30.0,28.2,31.0,20,
+relief,support,0,moving,1.0,29.892,28.826,28.498,24.922,-1,
+relief,support,0,moving,2.0,33.16,23.749,23.703,19.517,-1,
+relief,support,0,moving,3.0,38.006,18.326,16.707,15.188,-1,"[(0.242, 1, 20, 21), (4.308, 2, 0, -1), (5.133, 5, 21, 0), (5.558, 3, 0, -1), (6.35, 2, 21, -1)]"
+relief,support,0,moving,4.0,39.995,13.307,11.135,11.72,-1,
+relief,support,0,moving,5.0,39.221,10.86,9.278,9.985,0,
+relief,support,0,moving,7.9,32.724,12.632,10.447,15.052,21,"[(0.242, 1, 20, 21), (4.308, 2, 0, -1), (5.133, 5, 21, 0), (5.558, 3, 0, -1), (6.35, 2, 21, -1)]"
+relief,support,0,perfect,0.0,31.0,30.0,28.2,31.0,20,
+relief,support,0,perfect,1.0,31.002,28.626,27.868,25.245,-1,
+relief,support,0,perfect,2.0,31.002,23.357,22.867,19.646,-1,
+relief,support,0,perfect,3.0,31.002,17.358,15.768,15.161,-1,"[(0.242, 1, 20, 21), (3.817, 7, 0, -1), (5.317, 1, 0, 3), (7.625, 2, 3, -1)]"
+relief,support,0,perfect,4.0,31.002,12.812,11.359,12.206,0,
+relief,support,0,perfect,5.0,32.39,11.749,11.284,11.981,0,
+relief,support,0,perfect,7.9,39.912,25.063,15.773,15.685,3,"[(0.242, 1, 20, 21), (3.817, 7, 0, -1), (5.317, 1, 0, 3), (7.625, 2, 3, -1)]"
+relief,support,1,ordinary,0.0,31.0,28.2,30.0,31.0,20,
+relief,support,1,ordinary,1.0,31.129,27.863,28.356,25.259,-1,
+relief,support,1,ordinary,2.0,31.129,22.906,22.977,19.678,-1,
+relief,support,1,ordinary,3.0,30.891,15.059,17.215,15.211,-1,"[(0.242, 1, 20, 21), (5.092, 2, 21, -1)]"
+relief,support,1,ordinary,4.0,30.275,9.351,12.454,11.631,-1,
+relief,support,1,ordinary,5.0,29.095,7.607,7.404,8.791,-1,
+relief,support,1,ordinary,7.9,25.563,14.575,3.046,9.994,21,"[(0.242, 1, 20, 21), (5.092, 2, 21, -1)]"
+relief,support,1,moving,0.0,31.0,28.2,30.0,31.0,20,
+relief,support,1,moving,1.0,29.202,28.533,28.578,24.943,-1,
+relief,support,1,moving,2.0,28.673,24.07,23.29,19.563,-1,
+relief,support,1,moving,3.0,28.144,16.447,18.09,15.255,-1,"[(0.242, 1, 20, 21), (5.525, 2, 21, -1)]"
+relief,support,1,moving,4.0,27.729,11.034,14.649,11.803,-1,
+relief,support,1,moving,5.0,27.046,8.764,11.727,9.065,-1,
+relief,support,1,moving,7.9,23.206,10.538,8.13,9.835,21,"[(0.242, 1, 20, 21), (5.525, 2, 21, -1)]"
+relief,support,1,perfect,0.0,31.0,28.2,30.0,31.0,20,
+relief,support,1,perfect,1.0,30.987,27.864,28.356,25.259,-1,
+relief,support,1,perfect,2.0,30.987,22.9,22.876,19.678,-1,
+relief,support,1,perfect,3.0,30.987,16.124,17.686,15.211,-1,"[(0.242, 1, 20, 21), (5.025, 2, 0, -1), (6.125, 3, 0, -1), (6.408, 2, 3, -1)]"
+relief,support,1,perfect,4.0,30.987,11.303,14.086,11.631,-1,
+relief,support,1,perfect,5.0,30.29,8.886,10.622,8.791,-1,
+relief,support,1,perfect,7.9,34.749,19.004,8.919,9.116,3,"[(0.242, 1, 20, 21), (5.025, 2, 0, -1), (6.125, 3, 0, -1), (6.408, 2, 3, -1)]"
+relief,wide,0,ordinary,0.0,31.0,29.0,30.0,31.0,20,
+relief,wide,0,ordinary,1.0,27.971,28.189,28.514,27.776,20,
+relief,wide,0,ordinary,2.0,22.088,24.571,23.635,21.456,20,
+relief,wide,0,ordinary,3.0,16.628,19.171,16.852,16.439,20,"[(5.975, 1, 20, 21), (7.492, 2, 21, -1)]"
+relief,wide,0,ordinary,4.0,13.195,13.715,13.295,12.594,20,
+relief,wide,0,ordinary,5.0,9.541,9.1,11.844,9.233,20,
+relief,wide,0,ordinary,7.9,10.616,7.411,14.727,22.543,21,"[(5.975, 1, 20, 21), (7.492, 2, 21, -1)]"
+relief,wide,0,moving,0.0,31.0,29.0,30.0,31.0,20,
+relief,wide,0,moving,1.0,27.291,28.624,29.834,28.793,20,
+relief,wide,0,moving,2.0,26.958,25.891,30.258,26.411,20,
+relief,wide,0,moving,3.0,24.604,24.196,30.025,24.059,20,"[(6.142, 1, 20, -1), (6.667, 9, 20, -1), (6.667, 10, 20, 0)]"
+relief,wide,0,moving,4.0,21.023,20.287,33.618,20.567,20,
+relief,wide,0,moving,5.0,15.441,16.115,32.721,15.12,20,
+relief,wide,0,moving,7.9,4.652,4.982,21.323,5.5,-1,"[(6.142, 1, 20, -1), (6.667, 9, 20, -1), (6.667, 10, 20, 0)]"
+relief,wide,0,perfect,0.0,31.0,29.0,30.0,31.0,20,
+relief,wide,0,perfect,1.0,28.689,28.589,28.483,27.858,-1,
+relief,wide,0,perfect,2.0,28.059,26.079,24.214,23.661,3,
+relief,wide,0,perfect,3.0,29.979,25.858,20.215,19.816,3,"[(0.642, 1, 20, 21), (1.658, 2, 3, -1)]"
+relief,wide,0,perfect,4.0,33.163,28.904,19.867,21.262,3,
+relief,wide,0,perfect,5.0,35.909,33.201,23.62,23.495,3,
+relief,wide,0,perfect,7.9,43.931,45.95,42.543,40.786,3,"[(0.642, 1, 20, 21), (1.658, 2, 3, -1)]"
+relief,wide,1,ordinary,0.0,31.0,30.0,29.0,31.0,20,
+relief,wide,1,ordinary,1.0,27.965,29.179,28.215,27.828,20,
+relief,wide,1,ordinary,2.0,21.649,25.819,23.939,20.915,20,
+relief,wide,1,ordinary,3.0,15.939,20.799,17.189,15.202,20,"[(6.933, 1, 20, -1), (7.35, 6, 0, 20)]"
+relief,wide,1,ordinary,4.0,12.318,15.217,12.094,13.107,20,
+relief,wide,1,ordinary,5.0,12.586,12.924,10.409,12.887,20,
+relief,wide,1,ordinary,7.9,11.238,11.011,10.441,3.933,-1,"[(6.933, 1, 20, -1), (7.35, 6, 0, 20)]"
+relief,wide,1,moving,0.0,31.0,30.0,29.0,31.0,20,
+relief,wide,1,moving,1.0,27.289,29.698,28.828,28.763,-1,
+relief,wide,1,moving,2.0,26.89,32.703,27.208,27.141,20,
+relief,wide,1,moving,3.0,27.126,35.534,24.115,25.213,-1,"[(0.983, 4, 3, 20), (1.242, 2, 20, -1), (2.042, 1, 20, 21), (7.433, 2, 21, -1)]"
+relief,wide,1,moving,4.0,28.649,33.099,19.735,23.74,-1,
+relief,wide,1,moving,5.0,32.938,28.243,15.695,22.561,-1,
+relief,wide,1,moving,7.9,37.799,19.497,12.0,20.442,21,"[(0.983, 4, 3, 20), (1.242, 2, 20, -1), (2.042, 1, 20, 21), (7.433, 2, 21, -1)]"
+relief,wide,1,perfect,0.0,31.0,30.0,29.0,31.0,20,
+relief,wide,1,perfect,1.0,27.965,29.298,28.217,27.828,20,
+relief,wide,1,perfect,2.0,21.649,26.103,24.151,20.915,20,
+relief,wide,1,perfect,3.0,15.939,20.162,18.499,15.202,20,"[(5.642, 5, 3, 20), (6.142, 1, 20, -1), (6.458, 6, 0, 20)]"
+relief,wide,1,perfect,4.0,12.318,14.626,12.854,13.107,20,
+relief,wide,1,perfect,5.0,12.081,11.964,9.441,10.177,20,
+relief,wide,1,perfect,7.9,5.982,19.194,5.668,4.372,-1,"[(5.642, 5, 3, 20), (6.142, 1, 20, -1), (6.458, 6, 0, 20)]"
+relief,last_man,0,ordinary,0.0,14.0,18.0,7.0,14.0,20,
+relief,last_man,0,ordinary,1.0,11.274,15.911,8.714,12.665,20,
+relief,last_man,0,ordinary,2.0,11.683,11.611,12.565,7.853,-1,
+relief,last_man,0,ordinary,3.0,62.126,52.0,22.405,52.5,-1,"[(1.833, 1, 20, -1), (2.4, 8, 20, 1), (3.908, 1, 2, 0), (5.942, 2, 3, -1)]"
+relief,last_man,0,ordinary,4.0,63.431,51.975,23.946,50.566,-1,
+relief,last_man,0,ordinary,5.0,62.504,50.011,23.754,34.023,-1,
+relief,last_man,0,ordinary,7.9,44.735,45.232,23.318,23.966,3,"[(1.833, 1, 20, -1), (2.4, 8, 20, 1), (3.908, 1, 2, 0), (5.942, 2, 3, -1)]"
+relief,last_man,0,moving,0.0,14.0,18.0,7.0,14.0,20,
+relief,last_man,0,moving,1.0,10.291,16.296,8.816,11.793,20,
+relief,last_man,0,moving,2.0,11.54,12.307,10.757,7.318,-1,
+relief,last_man,0,moving,3.0,13.997,8.993,8.654,5.5,-1,"[(1.358, 5, 3, 20), (1.833, 1, 20, -1), (2.417, 9, 20, -1), (2.417, 10, 20, 0), (5.417, 1, 0, 2), (7.292, 2, 2, -1)]"
+relief,last_man,0,moving,4.0,18.818,9.584,10.594,5.5,-1,
+relief,last_man,0,moving,5.0,24.49,12.789,15.53,5.5,-1,
+relief,last_man,0,moving,7.9,38.189,22.784,32.122,22.488,2,"[(1.358, 5, 3, 20), (1.833, 1, 20, -1), (2.417, 9, 20, -1), (2.417, 10, 20, 0), (5.417, 1, 0, 2), (7.292, 2, 2, -1)]"
+relief,last_man,0,perfect,0.0,14.0,18.0,7.0,14.0,20,
+relief,last_man,0,perfect,1.0,11.274,15.911,8.71,12.665,20,
+relief,last_man,0,perfect,2.0,11.247,12.012,9.992,11.147,20,
+relief,last_man,0,perfect,3.0,9.811,10.153,9.839,5.5,-1,"[(2.233, 1, 20, -1), (2.792, 9, 20, -1), (2.792, 10, 20, 0), (5.792, 1, 0, 2), (7.65, 2, 2, -1), (7.9, 1, 2, 3)]"
+relief,last_man,0,perfect,4.0,8.362,10.141,10.114,5.5,-1,
+relief,last_man,0,perfect,5.0,7.623,13.953,14.194,5.5,-1,
+relief,last_man,0,perfect,7.9,14.37,20.718,26.068,20.082,-1,"[(2.233, 1, 20, -1), (2.792, 9, 20, -1), (2.792, 10, 20, 0), (5.792, 1, 0, 2), (7.65, 2, 2, -1), (7.9, 1, 2, 3)]"
+relief,last_man,1,ordinary,0.0,14.0,7.0,18.0,14.0,20,
+relief,last_man,1,ordinary,1.0,11.334,8.456,15.848,11.302,20,
+relief,last_man,1,ordinary,2.0,61.885,52.0,22.066,52.5,-1,
+relief,last_man,1,ordinary,3.0,63.161,52.0,23.354,52.5,-1,"[(1.033, 1, 20, -1), (1.608, 8, 20, 1), (3.117, 1, 2, 0), (5.317, 2, 3, -1)]"
+relief,last_man,1,ordinary,4.0,63.097,50.406,23.563,37.241,-1,
+relief,last_man,1,ordinary,5.0,58.595,48.917,20.384,23.731,-1,
+relief,last_man,1,ordinary,7.9,49.601,43.565,25.657,26.019,3,"[(1.033, 1, 20, -1), (1.608, 8, 20, 1), (3.117, 1, 2, 0), (5.317, 2, 3, -1)]"
+relief,last_man,1,moving,0.0,14.0,7.0,18.0,14.0,20,
+relief,last_man,1,moving,1.0,10.613,6.779,16.401,11.437,20,
+relief,last_man,1,moving,2.0,61.878,52.0,22.059,52.5,-1,
+relief,last_man,1,moving,3.0,63.155,52.0,23.347,52.5,-1,"[(1.033, 1, 20, -1), (1.6, 8, 20, 1), (3.108, 1, 2, 0), (5.2, 2, 3, -1)]"
+relief,last_man,1,moving,4.0,63.063,50.089,23.562,36.885,-1,
+relief,last_man,1,moving,5.0,58.517,46.679,20.621,23.144,-1,
+relief,last_man,1,moving,7.9,43.566,45.278,27.19,27.901,3,"[(1.033, 1, 20, -1), (1.6, 8, 20, 1), (3.108, 1, 2, 0), (5.2, 2, 3, -1)]"
+relief,last_man,1,perfect,0.0,14.0,7.0,18.0,14.0,20,
+relief,last_man,1,perfect,1.0,11.334,8.493,15.858,11.302,20,
+relief,last_man,1,perfect,2.0,61.885,52.0,22.066,52.5,-1,
+relief,last_man,1,perfect,3.0,63.162,52.0,23.354,52.5,-1,"[(1.033, 1, 20, -1), (1.608, 8, 20, 1), (3.117, 1, 2, 0)]"
+relief,last_man,1,perfect,4.0,63.098,51.144,23.649,40.958,-1,
+relief,last_man,1,perfect,5.0,58.596,51.144,20.308,31.264,-1,
+relief,last_man,1,perfect,7.9,50.402,47.189,8.251,12.798,-1,"[(1.033, 1, 20, -1), (1.608, 8, 20, 1), (3.117, 1, 2, 0)]"
+relief,breakthrough,0,ordinary,0.0,24.2,22.5,28.2,24.2,20,
+relief,breakthrough,0,ordinary,1.0,21.129,20.196,26.159,22.573,20,
+relief,breakthrough,0,ordinary,2.0,20.759,15.626,21.449,20.486,20,
+relief,breakthrough,0,ordinary,3.0,15.462,14.462,19.393,15.119,20,"[(3.942, 1, 20, -1), (4.05, 6, 0, 20), (7.15, 7, 0, -1)]"
+relief,breakthrough,0,ordinary,4.0,10.123,11.646,14.154,8.223,-1,
+relief,breakthrough,0,ordinary,5.0,7.111,6.434,8.738,8.889,-1,
+relief,breakthrough,0,ordinary,7.9,12.58,6.248,10.245,11.263,0,"[(3.942, 1, 20, -1), (4.05, 6, 0, 20), (7.15, 7, 0, -1)]"
+relief,breakthrough,0,moving,0.0,24.2,22.5,28.2,24.2,20,
+relief,breakthrough,0,moving,1.0,20.491,20.411,26.236,21.993,20,
+relief,breakthrough,0,moving,2.0,19.813,16.215,21.645,19.612,20,
+relief,breakthrough,0,moving,3.0,14.566,13.492,18.143,14.281,20,"[(3.942, 1, 20, -1), (4.217, 7, 0, -1), (5.717, 1, 0, 2), (6.6, 2, 2, -1), (7.683, 1, 2, 3)]"
+relief,breakthrough,0,moving,4.0,9.331,10.303,12.515,7.426,-1,
+relief,breakthrough,0,moving,5.0,5.295,8.552,9.086,2.939,0,
+relief,breakthrough,0,moving,7.9,12.861,16.334,19.889,17.226,-1,"[(3.942, 1, 20, -1), (4.217, 7, 0, -1), (5.717, 1, 0, 2), (6.6, 2, 2, -1), (7.683, 1, 2, 3)]"
+relief,breakthrough,0,perfect,0.0,24.2,22.5,28.2,24.2,20,
+relief,breakthrough,0,perfect,1.0,21.129,20.196,26.159,22.573,20,
+relief,breakthrough,0,perfect,2.0,20.623,15.698,21.126,20.528,20,
+relief,breakthrough,0,perfect,3.0,14.927,13.475,18.583,14.29,20,"[(3.942, 1, 20, -1), (4.217, 7, 0, -1), (5.717, 1, 0, 2), (6.442, 2, 2, -1)]"
+relief,breakthrough,0,perfect,4.0,9.4,10.056,12.49,7.759,-1,
+relief,breakthrough,0,perfect,5.0,5.747,8.45,6.596,2.727,0,
+relief,breakthrough,0,perfect,7.9,12.281,17.688,5.257,17.674,2,"[(3.942, 1, 20, -1), (4.217, 7, 0, -1), (5.717, 1, 0, 2), (6.442, 2, 2, -1)]"
+relief,breakthrough,1,ordinary,0.0,24.2,28.2,22.5,24.2,20,
+relief,breakthrough,1,ordinary,1.0,21.129,26.156,20.167,22.573,20,
+relief,breakthrough,1,ordinary,2.0,20.982,21.233,17.412,21.027,20,
+relief,breakthrough,1,ordinary,3.0,16.699,18.921,16.445,16.07,20,"[(4.333, 1, 20, -1), (4.775, 9, 20, -1), (4.775, 10, 20, 0), (7.8, 1, 0, 3)]"
+relief,breakthrough,1,ordinary,4.0,11.28,13.887,13.55,10.485,20,
+relief,breakthrough,1,ordinary,5.0,6.761,8.842,8.644,5.5,-1,
+relief,breakthrough,1,ordinary,7.9,5.681,5.402,14.913,6.942,-1,"[(4.333, 1, 20, -1), (4.775, 9, 20, -1), (4.775, 10, 20, 0), (7.8, 1, 0, 3)]"
+relief,breakthrough,1,moving,0.0,24.2,28.2,22.5,24.2,20,
+relief,breakthrough,1,moving,1.0,20.491,26.212,20.811,21.993,20,
+relief,breakthrough,1,moving,2.0,21.497,21.996,18.294,22.779,20,
+relief,breakthrough,1,moving,3.0,23.409,23.89,17.811,25.207,-1,"[(1.692, 5, 2, 20), (2.433, 3, 20, -1), (3.392, 2, 2, -1), (3.392, 1, 2, -1), (6.767, 2, 11, -1)]"
+relief,breakthrough,1,moving,4.0,28.475,27.026,18.969,37.542,-1,
+relief,breakthrough,1,moving,5.0,35.744,31.484,24.239,52.277,-1,
+relief,breakthrough,1,moving,7.9,59.449,47.904,41.604,71.333,11,"[(1.692, 5, 2, 20), (2.433, 3, 20, -1), (3.392, 2, 2, -1), (3.392, 1, 2, -1), (6.767, 2, 11, -1)]"
+relief,breakthrough,1,perfect,0.0,24.2,28.2,22.5,24.2,20,
+relief,breakthrough,1,perfect,1.0,21.129,26.156,20.164,22.573,20,
+relief,breakthrough,1,perfect,2.0,21.248,21.252,15.241,21.027,20,
+relief,breakthrough,1,perfect,3.0,17.565,19.724,13.494,16.994,20,"[(4.333, 1, 20, -1), (4.783, 7, 0, -1), (6.283, 1, 0, 3), (6.85, 2, 3, -1), (7.983, 1, 3, 2)]"
+relief,breakthrough,1,perfect,4.0,12.137,15.473,12.084,11.613,20,
+relief,breakthrough,1,perfect,5.0,7.663,9.704,8.955,2.361,0,
+relief,breakthrough,1,perfect,7.9,7.904,14.972,12.616,12.706,3,"[(4.333, 1, 20, -1), (4.783, 7, 0, -1), (6.283, 1, 0, 3), (6.85, 2, 3, -1), (7.983, 1, 3, 2)]"
+freeze-base,runner_moves,0,ordinary,0.0,31.0,30.0,28.2,31.0,20,
+freeze-base,runner_moves,0,ordinary,1.0,28.465,29.05,28.733,27.92,20,
+freeze-base,runner_moves,0,ordinary,2.0,23.415,24.567,25.811,22.495,20,
+freeze-base,runner_moves,0,ordinary,2.9,18.125,19.301,20.48,17.148,20,[]
+freeze-base,runner_moves,1,ordinary,0.0,31.0,28.2,30.0,31.0,20,
+freeze-base,runner_moves,1,ordinary,1.0,28.193,28.296,29.001,27.988,20,
+freeze-base,runner_moves,1,ordinary,2.0,22.317,24.934,24.295,21.55,20,
+freeze-base,runner_moves,1,ordinary,2.9,16.892,19.836,17.771,15.847,20,[]
+freeze-base,support,0,ordinary,0.0,31.0,30.0,28.2,31.0,20,
+freeze-base,support,0,ordinary,1.0,31.009,29.116,28.174,25.245,-1,
+freeze-base,support,0,ordinary,2.0,31.408,25.765,23.248,19.646,-1,
+freeze-base,support,0,ordinary,2.9,31.765,20.043,17.07,15.571,-1,[]
+freeze-base,support,1,ordinary,0.0,31.0,28.2,30.0,31.0,20,
+freeze-base,support,1,ordinary,1.0,31.129,28.174,28.906,25.259,-1,
+freeze-base,support,1,ordinary,2.0,31.129,24.328,25.414,19.678,-1,
+freeze-base,support,1,ordinary,2.9,31.127,18.174,19.475,15.619,-1,[]
+freeze-base,wide,0,ordinary,0.0,31.0,29.0,30.0,31.0,20,
+freeze-base,wide,0,ordinary,1.0,28.045,28.616,29.686,27.776,20,
+freeze-base,wide,0,ordinary,2.0,25.259,26.426,26.987,23.179,-1,
+freeze-base,wide,0,ordinary,2.9,25.928,22.084,21.462,20.123,-1,[]
+freeze-base,wide,1,ordinary,0.0,31.0,30.0,29.0,31.0,20,
+freeze-base,wide,1,ordinary,1.0,27.965,29.299,28.217,27.828,20,
+freeze-base,wide,1,ordinary,2.0,21.649,26.851,24.336,20.915,20,
+freeze-base,wide,1,ordinary,2.9,16.508,22.936,19.261,15.664,20,[]
+frozen-candidate,runner_moves,0,ordinary,0.0,31.0,30.0,28.2,31.0,20,
+frozen-candidate,runner_moves,0,ordinary,1.0,28.465,28.829,28.733,27.92,20,
+frozen-candidate,runner_moves,0,ordinary,2.0,23.415,24.264,25.811,22.495,20,
+frozen-candidate,runner_moves,0,ordinary,2.9,18.125,19.344,20.793,17.148,20,[]
+frozen-candidate,runner_moves,1,ordinary,0.0,31.0,28.2,30.0,31.0,20,
+frozen-candidate,runner_moves,1,ordinary,1.0,28.193,28.296,28.86,27.988,20,
+frozen-candidate,runner_moves,1,ordinary,2.0,22.317,24.951,24.67,21.55,20,
+frozen-candidate,runner_moves,1,ordinary,2.9,16.892,19.782,19.317,15.847,20,[]
+frozen-candidate,support,0,ordinary,0.0,31.0,30.0,28.2,31.0,20,
+frozen-candidate,support,0,ordinary,1.0,31.009,28.939,28.174,25.245,-1,
+frozen-candidate,support,0,ordinary,2.0,31.408,25.477,23.248,19.646,-1,
+frozen-candidate,support,0,ordinary,2.9,31.765,19.583,16.748,15.571,-1,[]
+frozen-candidate,support,1,ordinary,0.0,31.0,28.2,30.0,31.0,20,
+frozen-candidate,support,1,ordinary,1.0,31.129,28.173,28.625,25.259,-1,
+frozen-candidate,support,1,ordinary,2.0,31.129,24.377,25.232,19.678,-1,
+frozen-candidate,support,1,ordinary,2.9,31.127,19.668,21.129,15.619,-1,[]
+frozen-candidate,wide,0,ordinary,0.0,31.0,29.0,30.0,31.0,20,
+frozen-candidate,wide,0,ordinary,1.0,28.045,28.616,28.507,27.776,20,
+frozen-candidate,wide,0,ordinary,2.0,25.259,26.393,23.789,23.179,-1,
+frozen-candidate,wide,0,ordinary,2.9,25.928,22.014,21.059,20.123,-1,[]
+frozen-candidate,wide,1,ordinary,0.0,31.0,30.0,29.0,31.0,20,
+frozen-candidate,wide,1,ordinary,1.0,27.965,29.178,28.217,27.828,20,
+frozen-candidate,wide,1,ordinary,2.0,21.649,25.893,24.66,20.915,20,
+frozen-candidate,wide,1,ordinary,2.9,16.508,21.567,19.093,15.664,20,[]
+conditional-frozen,runner_moves,0,ordinary,0.0,31.0,30.0,28.2,31.0,20,
+conditional-frozen,runner_moves,0,ordinary,1.0,28.465,28.829,28.22,27.92,20,
+conditional-frozen,runner_moves,0,ordinary,2.0,23.415,23.909,24.591,22.495,20,
+conditional-frozen,runner_moves,0,ordinary,2.9,18.125,18.739,19.529,17.148,20,[]
+conditional-frozen,runner_moves,1,ordinary,0.0,31.0,28.2,30.0,31.0,20,
+conditional-frozen,runner_moves,1,ordinary,1.0,28.193,28.312,28.764,27.988,20,
+conditional-frozen,runner_moves,1,ordinary,2.0,22.317,25.327,24.051,21.55,20,
+conditional-frozen,runner_moves,1,ordinary,2.9,16.892,19.741,18.308,15.847,20,[]
+conditional-frozen,support,0,ordinary,0.0,31.0,30.0,28.2,31.0,20,
+conditional-frozen,support,0,ordinary,1.0,31.009,28.939,28.2,25.245,-1,
+conditional-frozen,support,0,ordinary,2.0,31.408,25.477,24.442,19.646,-1,
+conditional-frozen,support,0,ordinary,2.9,31.765,19.508,19.613,15.571,-1,[]
+conditional-frozen,support,1,ordinary,0.0,31.0,28.2,30.0,31.0,20,
+conditional-frozen,support,1,ordinary,1.0,31.129,28.173,28.625,25.259,-1,
+conditional-frozen,support,1,ordinary,2.0,31.129,24.377,25.232,19.678,-1,
+conditional-frozen,support,1,ordinary,2.9,31.127,19.668,21.129,15.619,-1,[]
+conditional-frozen,wide,0,ordinary,0.0,31.0,29.0,30.0,31.0,20,
+conditional-frozen,wide,0,ordinary,1.0,28.045,28.616,28.507,27.776,20,
+conditional-frozen,wide,0,ordinary,2.0,25.259,26.393,23.789,23.179,-1,
+conditional-frozen,wide,0,ordinary,2.9,25.928,22.014,21.059,20.123,-1,[]
+conditional-frozen,wide,1,ordinary,0.0,31.0,30.0,29.0,31.0,20,
+conditional-frozen,wide,1,ordinary,1.0,27.965,29.178,28.217,27.828,20,
+conditional-frozen,wide,1,ordinary,2.0,21.649,25.893,24.66,20.915,20,
+conditional-frozen,wide,1,ordinary,2.9,16.508,21.567,19.093,15.664,20,[]
+relief-frozen,runner_moves,0,ordinary,0.0,31.0,30.0,28.2,31.0,20,
+relief-frozen,runner_moves,0,ordinary,1.0,28.465,28.401,27.339,27.92,20,
+relief-frozen,runner_moves,0,ordinary,2.0,23.415,25.669,23.848,22.495,20,
+relief-frozen,runner_moves,0,ordinary,2.9,18.125,20.882,18.788,17.148,20,[]
+relief-frozen,runner_moves,1,ordinary,0.0,31.0,28.2,30.0,31.0,20,
+relief-frozen,runner_moves,1,ordinary,1.0,28.193,28.312,28.764,27.988,20,
+relief-frozen,runner_moves,1,ordinary,2.0,22.317,25.327,24.051,21.55,20,
+relief-frozen,runner_moves,1,ordinary,2.9,16.892,19.741,18.308,15.847,20,[]
+relief-frozen,support,0,ordinary,0.0,31.0,30.0,28.2,31.0,20,
+relief-frozen,support,0,ordinary,1.0,31.009,28.939,28.2,25.245,-1,
+relief-frozen,support,0,ordinary,2.0,31.408,25.477,24.442,19.646,-1,
+relief-frozen,support,0,ordinary,2.9,31.765,19.508,19.613,15.571,-1,[]
+relief-frozen,support,1,ordinary,0.0,31.0,28.2,30.0,31.0,20,
+relief-frozen,support,1,ordinary,1.0,31.129,28.173,28.625,25.259,-1,
+relief-frozen,support,1,ordinary,2.0,31.129,24.377,25.232,19.678,-1,
+relief-frozen,support,1,ordinary,2.9,31.127,19.668,21.129,15.619,-1,[]
+relief-frozen,wide,0,ordinary,0.0,31.0,29.0,30.0,31.0,20,
+relief-frozen,wide,0,ordinary,1.0,28.045,28.616,28.507,27.776,20,
+relief-frozen,wide,0,ordinary,2.0,25.259,26.393,23.789,23.179,-1,
+relief-frozen,wide,0,ordinary,2.9,25.928,22.014,21.059,20.123,-1,[]
+relief-frozen,wide,1,ordinary,0.0,31.0,30.0,29.0,31.0,20,
+relief-frozen,wide,1,ordinary,1.0,27.965,29.178,28.217,27.828,20,
+relief-frozen,wide,1,ordinary,2.0,21.649,25.893,24.532,20.915,20,
+relief-frozen,wide,1,ordinary,2.9,16.508,21.267,19.535,15.664,20,[]

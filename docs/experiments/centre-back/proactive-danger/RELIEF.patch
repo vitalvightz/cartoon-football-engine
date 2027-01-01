@@ -1,0 +1,71 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -362,8 +362,9 @@
+         if (im.worth_it[1]) {
+             auto defending = [&](Moment& b, bool current) {
+                 b.move(SIDE+s.me, LONG-mx, WIDE-my, -ux*mv, -uy*mv, &undo);
+-                const float value = b.worth();
+-                if (current && held) held[h] = (1-p)*b.holds[s.me][Moment::HERE];
++                float delayed = 0;
++                const float value = b.worth(current && held ? &delayed : nullptr, s.me);
++                if (current && held) held[h] = (1-p)*delayed;
+                 b.put_back(undo); return value;
+             };
+             float then = defending(im.at[1][h], true);
+--- a/practice/mind/worth.cpp
++++ b/practice/mind/worth.cpp
+@@ -335,29 +335,36 @@
+     }
+     kept_from_us = theirs[HERE]; costed = true;
+ }
+-float Moment::worth() const {
+-    struct Found { float v, x, y; } found[SIDE+7]; int n = 0; float chance[WAYS], good[WAYS], harm[WAYS], hurry = hurried(); weigh(chance, good, harm); hurry *= s.stays;
++float Moment::worth(float* delayed, int defender) const {
++    struct Found { float v, x, y; int route; } found[SIDE+7]; int n = 0; float chance[WAYS], good[WAYS], harm[WAYS], hurry = hurried(); weigh(chance, good, harm); hurry *= s.stays;
+     const float lost = loses(chance), future = (1-W.hurried*hurry)*(1-lost)/(1-LOST_USUALLY);
+     for (int w = 0; w < GROUND; w += w < CARRY ? EACH : 1) {
+-        Found best{0, 0, 0}; for (int k = w; k < w+(w < CARRY ? EACH : 1); k++) {
++        Found best{0, 0, 0, -1}; for (int k = w; k < w+(w < CARRY ? EACH : 1); k++) {
+             float v = on[k] ? chance[k]*good[k]-(1-chance[k])*harm[k] : 0;
+             // A carry which could be under way before this imagined moment is
+             // not additionally exposed to the projected stationary holder's
+             // future pressure/loss. Keep its conditional route value, and leave
+             // the existing aggregate and all other options on their old scale.
+             if (k >= CARRY && k < HERE && immediate[k-CARRY]) v /= future;
+-            if (v > best.v) best = {v, tx[k], ty[k]};
++            if (v > best.v) best = {v, tx[k], ty[k], k};
+         }
+         if (best.v > 0) found[n++] = best;
+     }
+-    if (s.holder >= 0) { float v = shot(s, s.ball_x, s.ball_y, .75f, hurry); if (v > .01f) found[n++] = {v, LONG, MIDDLE}; }
++    if (s.holder >= 0) { float v = shot(s, s.ball_x, s.ball_y, .75f, hurry); if (v > .01f) found[n++] = {v, LONG, MIDDLE, -1}; }
+     // More ways out are better, the best most of all; a second one in the same place is hardly another way.
+     std::sort(found, found+n, [](const Found& a, const Found& b) { return a.v > b.v; });
++    const float here = delayed ? holds[defender][HERE] : 0; float delay = 0;
+     float sum = 0, fx[SIDE+7], fy[SIDE+7]; for (int a = 0; a < n; a++) fx[a] = found[a].x, fy[a] = found[a].y;
+     for (int a = 0; a < n; a++) {
+         float q = 1e9f; for (int b = 0; b < a; b++) { float dx = fx[a]-fx[b], dy = fy[a]-fy[b], e = dx*dx+dy*dy; q = e < q ? e : q; }       // only the nearest better one counts
+-        float v = found[a].v*(1-std::exp(-q/100)); sum += v*v*v;
+-    }
++        float v = found[a].v*(1-std::exp(-q/100)); const float contribution = v*v*v; sum += contribution;
++        const int w = found[a].route;
++        if (delayed && w >= CARRY && w < HERE && immediate[w-CARRY]) {
++            float uncovered = 1; for (int i = 0; i < SIDE; i++) if (i != defender) uncovered *= 1-holds[i][w];
++            delay += contribution*std::max(0.f, holds[defender][w]-here)*uncovered;
++        }
++    }
++    if (delayed) *delayed = here+(sum > 0 ? delay/sum : 0);
+     float ground = 0; if (s.holder >= 0) for (int w = GROUND; w < WAYS; w++) { float v = chance[w]*good[w]-(1-chance[w])*harm[w]; ground += (v > 0 ? v : 0)*std::exp(-takes[w]*.5f); }
+     return std::exp(-taste.waits*s.late)*(1-W.hurried*hurry)*(1-lost)/(1-LOST_USUALLY)*(W.here*s.stays*good[HERE]+(W.now+.5f*W.here*(1-s.stays))*std::cbrt(sum)+W.ground*ground)-lost*harm[HERE];
+ }
+--- a/practice/mind/worth.hpp
++++ b/practice/mind/worth.hpp
+@@ -49,7 +49,7 @@
+     float hurried() const;                                      // 0 all the time he wants, 1 none
+     // For each way: the chance it comes off, what it is worth if so, and what it costs if not.
+     void weigh(float* chance, float* good, float* harm) const;
+-    float worth() const;                                        // good ways count most, then the ground that is ours to use next
++    float worth(float* delayed = nullptr, int defender = 0) const;                                        // good ways count most, then the ground that is ours to use next
+ private:
+     void ways_to(int mate, Undo*); void goals(int from, int to); void costs() const; void first_there(Undo*); void opponent(int i, int from, int to); void covers(int i, int from, int to); void presses(int i); void open_ground(int i, int from, int to);
+ public:

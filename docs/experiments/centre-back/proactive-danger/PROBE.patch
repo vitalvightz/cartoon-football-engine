@@ -1,0 +1,19 @@
+--- ../cb-coaching-clean/practice/world.cpp	2027-01-01 05:15:36.205771471 +0000
++++ probe/practice/world.cpp	2027-01-01 10:52:44.892073513 +0000
+@@ -68,8 +68,15 @@
+     if (shout.mine && !on.silent) for (int j = i/SIDE*SIDE, end = j+SIDE; j < end; j++) if (j != i && std::hypot(men[j].x-men[i].x, men[j].y-men[i].y) < 25) { minds[j].sees.calls = i%SIDE; }
+ }
+ 
++// Diagnostic only: physical feasibility of one already-generated option on
++// the fixed opposition path. Never a player policy or production switch.
++static int probe_who=-1; static double probe_start=0,probe_end=0,probe_x=0,probe_y=0,probe_pace=0;
++extern "C" void pitch_probe(int who,double start,double end,double x,double y,double pace) {
++    probe_who=who;probe_start=start;probe_end=end;probe_x=x;probe_y=y;probe_pace=pace;
++}
+ void World::move(int i) {
+-    Man& m = men[i]; Mind& d = minds[i]; const Attributes& a = who(i); bool away = i >= SIDE; Limits l = m.now; const Option& o = d.doing;
++    Man& m = men[i]; Mind& d = minds[i]; const Attributes& a = who(i); bool away = i >= SIDE; Limits l = m.now; Option o = d.doing;
++    if (track && i == probe_who && now>=probe_start && now<probe_end) { o.kind=Kind::go; o.x=probe_x; o.y=probe_y; o.pace=probe_pace; }
+     // His chest stays with the ball: a glance is head and eyes.
+     double tx = o.x, ty = o.y, cap = l.top*(o.kind == Kind::go ? o.pace : 1), eye[2] = {holder == i ? d.look_x : d.sees.ball_x, holder == i ? d.look_y : d.sees.ball_y}; const double* watch = eye; bool faces = false;
+     if (o.kind == Kind::win && holder != i) { Self s = feels(i); Point p = chase(d, s, float(now)); tx = p.x; ty = p.y; cap = l.top; if (d.first.kind >= Kind::pass && far(p.x, p.y, s.x, s.y) < LEG-.25) tx = s.x, ty = s.y; }      // means to play it as it comes, and can from here: he sets his feet

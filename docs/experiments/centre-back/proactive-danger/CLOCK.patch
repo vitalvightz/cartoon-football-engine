@@ -1,0 +1,76 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -438,10 +438,12 @@
+         comes_on = COMES_ON*open*clamp((to-20)/10, 0, 1); home = {(goal-n.x[has])/to, (MIDDLE-n.y[has])/to};
+     }
+     auto gets_to = [&](int who, float t) { const float on = carries(t), more = who == has ? comes_on*t*t : 0; return Point{n.x[who]+n.vx[who]*on+home.x*more, n.y[who]+n.vy[who]*on+home.y*more}; };
++    const bool held_opponent = has >= SIDE && !loose && !m.sees.restart && m.sees.in_hands == NOBODY;
++    const CarryOrigin carrier = held_opponent ? CarryOrigin{{LONG-n.x[has], WIDE-n.y[has]}, {-n.vx[has], -n.vy[has]}} : CarryOrigin{};
+     for (int h = 0; h < 2; h++) {
+         auto spot = [&](int who, Point met) { if (loose) return met; const Point p = gets_to(who, AHEAD[h]); return Point{clamp(p.x, 0, LONG), clamp(p.y, 0, WIDE)}; };
+         if (im.worth_it[0]) im.at[0][h].imagine(moment(m, n, s.me, AHEAD[h], ours, spot(ours, n.his), loose ? n.t_mates : 0), im.taste[0]);
+-        if (im.worth_it[1]) im.at[1][h].imagine(moment(m, n, s.me, AHEAD[h], theirs, spot(theirs, n.him), loose ? n.t_them : 0), im.taste[1]);
++        if (im.worth_it[1]) im.at[1][h].imagine(moment(m, n, s.me, AHEAD[h], theirs, spot(theirs, n.him), loose ? n.t_them : 0), im.taste[1], .75f, 0, held_opponent ? &carrier : nullptr);
+     }
+     // Could it come to him? As near as playing it to him is to being the best thing the man on the ball could do.
+     m.comes = 0; if (im.worth_it[0] && s.me) {
+--- a/practice/mind/worth.cpp
++++ b/practice/mind/worth.cpp
+@@ -105,7 +105,7 @@
+ static inline float in_front(float x, float y, float vx, float vy, float px, float py, float goal, float left, float sure) {
+     float dx = goal-px, dy = MIDDLE-py, f = FRONT/(std::sqrt(dx*dx+dy*dy)+.1f); return likely((left+STEP_IN-soon(x, y, vx, vy, px+dx*f, py+dy*f, ORDINARY.top, ORDINARY.accel))*sure);
+ }
+-float in_his_way(float x, float y, float vx, float vy, float unsure, float px, float py, float goal) { return in_front(x, y, vx, vy, px, py, goal, 0, call(unsure)); }
++float in_his_way(float x, float y, float vx, float vy, float unsure, float px, float py, float goal, float left) { return in_front(x, y, vx, vy, px, py, goal, left, call(unsure)); }
+ // What a man free on the ball is worth to his side, in goals before they lose it: by how far the goal is and how many can still get in the way.
+ // Near the goal it is fitted to 4,831 moments of four real matches, and checked on 4,881 of three others (practice/RESULTS.md): each man fewer in the way is worth about a quarter more.
+ // Far from it goals are too rare to tell him anything, so there it is how often the attack gets to the box, at .038 goals each: .0133, a third less for each 43 m further off, not the same all over his own half.
+@@ -234,7 +234,7 @@
+     else for (int w = from; w < to; w++) back[i][w] = -99, held_back[i][w] = 0, left_to_them[i][w] = 1;
+ }
+ 
+-void Moment::imagine(const Scene& scene, const Taste& t, float skill, float rough) {
++void Moment::imagine(const Scene& scene, const Taste& t, float skill, float rough, const CarryOrigin* carry) {
+     s = scene; taste = t; passing = skill; unclean = rough; for (int i = 0; i < ALL; i++) since[i] = i < SIDE ? s.since : 0; float bx = s.ball_x, by = s.ball_y;
+     for (int w = GROUND; w < WAYS; w++) {
+         int k = w-GROUND; tx[w] = 5.8f+11.67f*(k/5); ty[w] = 6.8f+13.6f*(k%5); on[w] = k < 45 && s.holder >= 0; if (k >= 45) tx[w] = bx, ty[w] = by;
+@@ -247,6 +247,16 @@
+         int k = w-CARRY; on[w] = s.holder >= 0; tx[w] = k < 5 ? clamp(bx+GO[k].x, 1, 104) : bx; ty[w] = k < 5 ? clamp(by+GO[k].y, 1, 67) : by;
+         // and how soon he is there with it depends on how he is already going: speed is as much a help this way as it is in the way of a pass behind him
+         takes[w] = there[w] = k < 5 && s.holder >= 0 && !s.safe ? .15f+soon(bx, by, s.vx[s.holder], s.vy[s.holder], tx[w], ty[w], WITH_IT*ORDINARY.top, ORDINARY.accel) : 1.4f; his[w] = 1; long_[w] = loft[w] = 0;
++        // For an existing opponent holder this destination could be attacked
++        // immediately. Don't give the defence the snapshot horizon AND a fresh
++        // carry's travel budget to that same point. Both clocks describe feasible
++        // alternatives, not the carrier's private intention.
++        if (k < 5) {
++            if (carry && s.holder >= 0 && !s.safe) {
++                const float left = std::max(0.f, .15f+soon(carry->at.x, carry->at.y, carry->velocity.x, carry->velocity.y, tx[w], ty[w], WITH_IT*ORDINARY.top, ORDINARY.accel)-s.since);
++                there[w] = takes[w] = std::min(there[w], left);
++            }
++        }
+     }
+     goals(0, WAYS); for (int i = 0; i < SIDE; i++) opponent(i, 0, WAYS), covers(i, 0, WAYS), presses(i);
+ }
+--- a/practice/mind/worth.hpp
++++ b/practice/mind/worth.hpp
+@@ -14,9 +14,10 @@
+ float offside_line(const Scene&, float* doubt = nullptr);            // past this x a man of the side with the ball is offside
+ // The chance that a man this many m short of the line is onside. He may have the man, or the line, a metre or two wrong: the closer it is and the longer since he looked, the less sure he can be.
+ inline float may_play(float short_of_it, float doubt) { return likely(short_of_it, .55f*std::sqrt(doubt)+.01f); }
+-float in_his_way(float x, float y, float vx, float vy, float unsure, float px, float py, float goal);     // the chance that somebody is in front of the man with the ball at (px, py), between him and the goal at x = goal
++float in_his_way(float x, float y, float vx, float vy, float unsure, float px, float py, float goal, float left = 0);     // the chance that somebody is in front of the man with the ball at (px, py), between him and the goal at x = goal
+ Scene other_side(const Scene&);             // the same moment from the other end; the holder is lost
+ 
++struct CarryOrigin { Point at, velocity; }; // observed holder, before the imagined moment
+ struct Undo;
+ // Evidence for one observed defender's contribution to a contemplated route.
+ // Separate current-trajectory screen from possible interception or arrival.
+@@ -35,7 +36,7 @@
+     float px[STEPS][ROLLS], py[STEPS][ROLLS], when[STEPS][ROLLS];     // points on the way of a ball along the ground, two for each mate: only that one can be cut out before it gets there
+     float stops[SIDE][WAYS], room[SIDE][WAYS], behind[SIDE][WAYS], back[SIDE][WAYS], holds[SIDE][WAYS], held_back[SIDE][WAYS], left_to_them[SIDE][WAYS], rush[SIDE], near[SIDE], gets[SIDE][WAYS], since[ALL], goal_far[2][WAYS], goal_near[2][WAYS];     // goal_: how far from their goal, and from ours, each way ends, and exp(-that/80). What each opponent, and for back, held_back, left_to_them and gets each of ours, does to each way
+ 
+-    void imagine(const Scene&, const Taste&, float passing = .75f, float unclean = 0);     // unclean: how much further a pass strays, m for each metre, because he strikes a ball that is still coming at him
++    void imagine(const Scene&, const Taste&, float passing = .75f, float unclean = 0, const CarryOrigin* carry = nullptr);     // unclean: how much further a pass strays, m for each metre, because he strikes a ball that is still coming at him
+     void put_back(Undo&);                                       // as it was before the moves made with this undo
+     void move(int who, float x, float y, float vx, float vy, Undo* undo = nullptr);     // undo: for anyone but the holder
+     float loses(const float* chance) const;                     // the chance the ball is lost in the next couple of seconds, by who is near it and whether anyone is free to take it. chance: from weigh
