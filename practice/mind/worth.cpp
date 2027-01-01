@@ -278,6 +278,7 @@ constexpr float LOST_USUALLY = .16f;
 // what is usual just as far as they are unsure of what they see: Koerding & Wolpert 2004.) Only spreading each man out had him hurried .39 of the time 2.4 s ahead, against .24.
 constexpr float USUALLY_ON_HIM = .03f;
 void Moment::presses(int i) {
+    if (s.x[SIDE+i] < -50) { rush[i] = near[i] = 1; return; } // an absent player is not a vaguely seen one
     float t = soon(s.x[SIDE+i], s.y[SIDE+i], s.vx[SIDE+i], s.vy[SIDE+i], s.ball_x, s.ball_y, ORDINARY.top, ORDINARY.accel); const float sure = call(s.unsure[SIDE+i]); rush[i] = 1-sure*likely(.75f-t)-(1-sure)*USUALLY_ON_HIM; near[i] = 1-1/(1+std::exp(t/.7f));
 }
 // And a man with somebody free to give it to is in much less trouble. Fitted to the same four matches; on the other three it is closer than nearness alone (squared error .0805, not .0832).

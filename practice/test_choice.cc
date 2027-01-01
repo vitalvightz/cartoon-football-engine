@@ -354,7 +354,56 @@ static void responsibility_evidence() {
     std::cout<<"Responsibility: mirrored pressure/screen, shared screen, role exchange, uncertainty and ineligible-route controls passed\n";
 }
 
+// A sent-off player cannot be restored by a projected retreat and
+// counted as the second-deepest defender or a possible screen.
+static void absent_defender_not_forecast() {
+    Mind m;begin(m,19);m.holder=20;m.side_on_ball=-1;
+    m.sees.ball_x=31;m.sees.ball_y=30;
+    Self observer{};observer.me=2;observer.x=28.2f;observer.y=30.5f;observer.legs=ORDINARY;
+    TeamPlan team{};
+    Now n{};
+    for(int i=0;i<ALL;i++){
+        m.sees.playing[i]=true;n.x[i]=i<SIDE?40:65;n.y[i]=34;n.doubt[i]=.1f;
+    }
+    n.x[0]=4;n.x[1]=17;n.x[2]=28.2f;n.y[2]=30.5f;n.x[20]=31;n.y[20]=30;n.x[21]=10;n.y[21]=43;
+    n.x[3]=n.y[3]=-999;n.doubt[3]=1;m.sees.playing[3]=false;
+    for(float t:{.9f,1.6f}) {
+        auto scene=moment(m,n,observer.me,t,20,{30,30});
+        assert(scene.x[SIDE+3]==-999);
+        Moment b; b.imagine(scene,Taste{1,0});
+        assert(!b.protection(3,Moment::HERE).relevant);
+        assert(b.line<90 && !b.on[10*Moment::EACH]); // runner was beyond the real second-last defender
+    }
+    // Available mate still receives the same retreat calculation.
+    n.x[3]=20;n.y[3]=41;m.sees.playing[3]=true;
+    auto scene=moment(m,n,observer.me,1.6f,20,{30,30});
+    assert(scene.x[SIDE+3]>-50 && scene.x[SIDE+3]<LONG);
+    std::cout<<"Unavailable defender remains absent from forecast and offside line\n";
+}
+// For an absent defender both product factors are neutral, regardless of
+// the sentinel's stored uncertainty. A real, uncertain defender retains
+// the established pressure prior rather than being mistaken for absent.
+static void absent_defender_no_pressure() {
+    Scene scene{};
+    scene.holder=9;scene.ball_x=60;scene.ball_y=34;
+    for(int i=0;i<ALL;i++){scene.x[i]=i<SIDE?60:80;scene.y[i]=34;scene.unsure[i]=.1f;}
+    scene.x[SIDE+3]=-999;scene.unsure[SIDE+3]=9;
+    Moment absent;absent.imagine(scene,Taste{1,0});
+    assert(absent.rush[3]==1 && absent.near[3]==1);
+    assert(!absent.protection(3,Moment::HERE).relevant);
+    Scene visible=scene;visible.x[SIDE+3]=100;
+    Moment actual;actual.imagine(visible,Taste{1,0});
+    assert(actual.rush[3]<1 && actual.protection(3,Moment::HERE).relevant);
+    visible.unsure[SIDE+3]=.1f;Moment seen;seen.imagine(visible,Taste{1,0});
+    assert(actual.rush[3]<seen.rush[3]); // weak distant pressure regresses towards existing prior
+    // Same roster must not gain pressure from different uncertainty of an absent man.
+    scene.unsure[SIDE+3]=.1f;Moment same;same.imagine(scene,Taste{1,0});
+    assert(absent.hurried()==same.hurried());
+    std::cout<<"Absent defender contributes neutral pressure; actual uncertain players keep prior\n";
+}
 int main() {
+    absent_defender_no_pressure();
+    absent_defender_not_forecast();
     responsibility_evidence();
     keeper_recovery_forecast();
     keeper_loss_judgement();
