@@ -1,0 +1,32 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -317,6 +317,17 @@
+     void detail(float px,float py) const {
+         for(int p=1;p<n;p++) {float xx=px-x[p],yy=py-y[p],mx=mine_x-x[p],my=mine_y-y[p],g=p<SIDE?GUARDS:MINDS; float a=std::min(near[p],xx*xx+yy*yy),b=std::min(near[p],mx*mx+my*my); std::fprintf(stderr,",%d:%.6f:%.6f",p,counts[p],counts[p]*(std::sqrt(1+a/(g*g))-std::sqrt(1+b/(g*g)))); }
+     }
++    float abandoned(bool keeper, float px, float py, float rx, float ry) const {
++        const float a = far(px,py,mine_x,mine_y), b = far(rx,ry,mine_x,mine_y), g2 = keeper ? 30.f : GUARDS*GUARDS;
++        const float personal = std::max(0.f,std::sqrt(1+a*a/g2)-std::sqrt(1+b*b/g2));
++        if (keeper) return personal;
++        float lost = 0; for(int p=1;p<n;p++) {
++            float dx=px-x[p],dy=py-y[p],qx=rx-x[p],qy=ry-y[p],g=p<SIDE?GUARDS:MINDS;
++            const float now=std::min(near[p],dx*dx+dy*dy),before=std::min(near[p],qx*qx+qy*qy);
++            lost += counts[p]*std::max(0.f,std::sqrt(1+now/(g*g))-std::sqrt(1+before/(g*g)));
++        }
++        return (1-W.own)*lost+W.own*personal;
++    }
+     float costs(bool keeper, float px, float py) const {               // being there and not in his own place
+         const float off = far(px, py, mine_x, mine_y); return keeper ? std::sqrt(1+off*off/30)-1 : (1-W.own)*(left_open(px, py)-kept)+W.own*(std::sqrt(1+off*off/(GUARDS*GUARDS))-1);
+     }
+@@ -510,7 +521,10 @@
+         float v = std::min(s.legs.top*pace, std::sqrt(s.legs.accel*way.d)), dvx = way.ux*v-s.vx, dvy = way.uy*v-s.vy;       // what has to change about how he is moving
+         Option q{kind, NOBODY, x, y, pace, 0, gain, W.leaving*ORDINARY_ATTACK*strict*open, W.running*tired*(d+W.turning*(dvx*dvx+dvy*dvy+(way.v[1] > 0 ? 0 : v*v)))};       // a metre costs a body much the same at any pace, starting and turning as much as many more (Osgnach et al. 2010, 10.1249/MSS.0b013e3181ae5cfd). A man who pulls up has to get going again: with no hurry he glides there
+         q.worth = q.gain-q.price-q.effort;
+-        if (notes && now < .2 && (s.me==2 || s.me==3) && has>=SIDE) for(int h=0;h<2;h++) {float off=far(way.x[h],way.y[h],places.mine_x,places.mine_y); std::fprintf(stderr,"PLACE,%.5f,%d,%d,%d,%.4f,%.4f,%.4f,%.5f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f",now,s.me,k,h,x,y,pace,held[h],q.worth,q.gain,q.price,q.effort,off,places.costs(false,way.x[h],way.y[h]));places.detail(way.x[h],way.y[h]);std::fprintf(stderr,"\n");}
++        if (notes && now < .2 && (s.me==2 || s.me==3) && has>=SIDE) for(int h=0;h<2;h++) {float off=far(way.x[h],way.y[h],places.mine_x,places.mine_y); std::fprintf(stderr,"PLACE,%.5f,%d,%d,%d,%.4f,%.4f,%.4f,%.5f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f",now,s.me,k,h,x,y,pace,held[h],q.worth,q.gain,q.price,q.effort,off,places.costs(false,way.x[h],way.y[h]));places.detail(way.x[h],way.y[h]);std::fprintf(stderr,"\n");
++            const float co=carries(AHEAD[h]), rx=clamp(s.x+s.vx*co,0,LONG),ry=clamp(s.y+s.vy*co,0,WIDE);
++            const float old=places.costs(false,way.x[h],way.y[h]),base=places.costs(false,rx,ry),abandoned=places.abandoned(false,way.x[h],way.y[h],rx,ry);
++            std::fprintf(stderr,"MARGINAL,%.5f,%d,%d,%d,%.3f,%.3f,%.5f,%.6f,%.6f,%.6f,%.6f,%.6f\n",now,s.me,k,h,rx,ry,held[h],old,base,abandoned,old-held[h]*old,old-held[h]*abandoned);}
+         return q;
+     };
+     auto go = [&](float x, float y, float pace) { x = clamp(x, 1, 104); y = clamp(y, 1, 67); float gain = imagine(im, s, Way(s, x, y, pace), p_without, nullptr, held, successor ? &*successor : nullptr, future_weight); return weigh(Kind::go, x, y, pace, gain); };

@@ -1,0 +1,56 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -293,7 +293,7 @@
+ // puts him in 3 s, and goes .44 of the way the attacker nearest to him goes, .25 if a mate is nearer to that man (.28 to .35 if he is further from our goal than the ball): 24,000 moments, 2.2 m out in the matches kept aside, 2.7 by the ball alone. Nobody is given a man.
+ constexpr float MINDS = 3, THREAT = .03f, BEHIND = 6;      // m he can be off a man and still be looking after him; what a man 30 m from our goal is a danger of; m
+ struct Places {
+-    float x[ALL], y[ALL], near[ALL], counts[ALL]; int n = SIDE;       // near: square of how far the closest team-mate will be. From SIDE on: their men, from 2 m goal side of them
++    float x[ALL], y[ALL], near[ALL], counts[ALL], previous[ALL]; int n = SIDE;       // near: square of how far the closest team-mate will be. From SIDE on: their men, from 2 m goal side of them
+     float mine_x, mine_y, kept;        // his own, and what is left open with him in it
+     Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine) : mine_x(mine.x), mine_y(mine.y) {
+         const Shape& shape = ours ? team.with : team.without; float sum = 0; const float on = carries(1), ball = far(m.sees.ball_x, m.sees.ball_y, 0, MIDDLE), men = W.men*(.25f+s.rated.marking);
+@@ -308,17 +308,23 @@
+             counts[p] = men*danger(LONG-x[p], WIDE-y[p])/THREAT*likely(ball-d, BEHIND);       // further off than the ball it has to go back to him first
+         }
+         kept = s.me ? left_open(mine.x, mine.y) : 0;
+-    }
+-    float left_open(float mx, float my) const {
++        for (int p = 1; p < n; p++) { const float dx = mine.x-x[p], dy = mine.y-y[p], g = p < SIDE ? GUARDS : MINDS; previous[p] = std::sqrt(1+std::min(near[p],dx*dx+dy*dy)/(g*g))-1; }
++    }
++    float left_open(float mx, float my, float* occupied = nullptr) const {
+         float open = 0;
+-        for (int p = 1; p < n; p++) { float dx = mx-x[p], dy = my-y[p], d = std::min(near[p], dx*dx+dy*dy), g = p < SIDE ? GUARDS : MINDS; open += counts[p]*(std::sqrt(1+d/(g*g))-1); }       // near enough is near enough; from further off it is empty for as long as it takes to run there
++        for (int p = 1; p < n; p++) { float dx = mx-x[p], dy = my-y[p], d = std::min(near[p], dx*dx+dy*dy), g = p < SIDE ? GUARDS : MINDS; const float here = std::sqrt(1+d/(g*g))-1; open += counts[p]*here; if (occupied) *occupied += counts[p]*std::min(0.f, here-previous[p]); }       // near enough is near enough; from further off it is empty for as long as it takes to run there
+         return open;
+     }
+     void detail(float px,float py) const {
+         for(int p=1;p<n;p++) {float xx=px-x[p],yy=py-y[p],mx=mine_x-x[p],my=mine_y-y[p],g=p<SIDE?GUARDS:MINDS; float a=std::min(near[p],xx*xx+yy*yy),b=std::min(near[p],mx*mx+my*my); std::fprintf(stderr,",%d:%.6f:%.6f",p,counts[p],counts[p]*(std::sqrt(1+a/(g*g))-std::sqrt(1+b/(g*g)))); }
+     }
+-    float costs(bool keeper, float px, float py) const {               // being there and not in his own place
+-        const float off = far(px, py, mine_x, mine_y); return keeper ? std::sqrt(1+off*off/30)-1 : (1-W.own)*(left_open(px, py)-kept)+W.own*(std::sqrt(1+off*off/(GUARDS*GUARDS))-1);
++    float costs(bool keeper, float px, float py, float held = 0) const {               // being there and not in his own place
++        const float off = far(px, py, mine_x, mine_y); if (keeper) return (1-held)*(std::sqrt(1+off*off/30)-1);
++        float occupied = 0; const float left = left_open(px, py, held > 0 ? &occupied : nullptr)-kept;
++        const float price = (1-W.own)*left+W.own*(std::sqrt(1+off*off/(GUARDS*GUARDS))-1);
++        // Delay buys time to fill what is left open, not a smaller benefit
++        // for useful space that this player is already moving to cover.
++        return (1-held)*price+held*(1-W.own)*occupied;
+     }
+ };
+ 
+@@ -500,13 +506,13 @@
+     // A side that has just won it often loses it again (BACK_AGAIN). Until that has worn off, his place for if it goes back counts too, by that chance.
+     const float back = m.side_on_ball > 0 ? BACK_AGAIN*std::exp(-since*since/(SURE_BY*SURE_BY)) : 0;
+     const Places places(m, s, team, n, m.side_on_ball > 0, {m.place_x, m.place_y}); std::optional<Places> if_lost; if (back > .02f) if_lost.emplace(m, s, team, n, false, belongs(m, s, team, n, false));
+-    auto costs = [&](float x, float y) { const float c = places.costs(!s.me, x, y); return if_lost ? c+back*(if_lost->costs(!s.me, x, y)-c) : c; };
++    auto costs = [&](float x, float y, float holding) { const float c = places.costs(!s.me, x, y, holding); return if_lost ? c+back*(if_lost->costs(!s.me, x, y, holding)-c) : c; };
+     float held[2] = {0, 0};
+     auto weigh = [&](Kind kind, float x, float y, float pace, float gain) {
+         const Way way(s, x, y, pace); float open = 0, d = far(s.x, s.y, way.x[1], way.y[1]);        // what counts is where he gets to in that time, and the running he does in it
+         // Holding the ball up gives everyone, him too, the time to fill the gap he left (worth.cpp, Delay): so far as he does that, his absence costs nothing.
+         // In seven real matches the man nearest the ball is 9 m out of his usual place, and no cost of it can be seen (practice/RESULTS.md).
+-        for (int h = 0; h < 2; h++) open += .5f*(1-held[h])*costs(way.x[h], way.y[h]);
++        for (int h = 0; h < 2; h++) open += .5f*costs(way.x[h], way.y[h], held[h]);
+         float v = std::min(s.legs.top*pace, std::sqrt(s.legs.accel*way.d)), dvx = way.ux*v-s.vx, dvy = way.uy*v-s.vy;       // what has to change about how he is moving
+         Option q{kind, NOBODY, x, y, pace, 0, gain, W.leaving*ORDINARY_ATTACK*strict*open, W.running*tired*(d+W.turning*(dvx*dvx+dvy*dvy+(way.v[1] > 0 ? 0 : v*v)))};       // a metre costs a body much the same at any pace, starting and turning as much as many more (Osgnach et al. 2010, 10.1249/MSS.0b013e3181ae5cfd). A man who pulls up has to get going again: with no hurry he glides there
+         q.worth = q.gain-q.price-q.effort;

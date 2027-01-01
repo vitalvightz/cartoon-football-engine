@@ -1,0 +1,15 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -300,9 +300,9 @@
+         auto looked_after = [&](int p) { near[p] = 1e6f; for (int j = 1; j < SIDE; j++) if (j != s.me && m.sees.playing[j]) { float dx = now.x[j]+now.vx[j]*on-x[p], dy = now.y[j]+now.vy[j]*on-y[p]; near[p] = std::min(near[p], dx*dx+dy*dy); } };
+         for (int p = 1; p < SIDE; p++) {
+             x[p] = clamp(mine.x+shape.dx[p]-shape.dx[s.me], 2, 103); y[p] = clamp(mine.y+shape.dy[p]-shape.dy[s.me], 1, 67); looked_after(p);
+-            counts[p] = ours ? 1 : danger(LONG-x[p], WIDE-y[p]); sum += counts[p]*.1f;     // without the ball the places in front of goal count most
+-        }
+-        for (int p = 1; p < SIDE; p++) counts[p] /= sum;
++            counts[p] = m.sees.playing[p] ? (ours ? 1 : danger(LONG-x[p], WIDE-y[p])) : 0; sum += counts[p];     // without the ball the places in front of goal count most
++        }
++        int roles=0; for(int p=1;p<SIDE;p++) roles+=m.sees.playing[p]; for (int p = 1; p < SIDE; p++) counts[p] *= roles/std::max(sum,1e-6f);
+         if (!ours) for (int i = SIDE+1; i < ALL; i++) if (i != m.holder && m.sees.playing[i]) {
+             const int p = n++; x[p] = now.x[i]+now.vx[i]*on; y[p] = now.y[i]+now.vy[i]*on; const float d = far(x[p], y[p], 0, MIDDLE)+.1f, f = std::min(2.f, d)/d; x[p] -= x[p]*f; y[p] += (MIDDLE-y[p])*f; looked_after(p);
+             counts[p] = men*danger(LONG-x[p], WIDE-y[p])/THREAT*likely(ball-d, BEHIND);       // further off than the ball it has to go back to him first
