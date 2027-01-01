@@ -491,7 +491,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
         }
     }
     Option o[48]; uint32_t slots[48]; int k = 0, current = -1;
-    enum MoveSlot : uint32_t { previous, drift, place, ring, meet = ring+16, screen, press, screen_receiver };
+    enum MoveSlot : uint32_t { previous, drift, place, ring, meet = ring+16, screen, press };
     float strict = g.strict*(.5f+r.teamwork)*(s.me ? 1.f : 2.5f), tired = (1.5f-r.work_rate)*(1+2*s.tired);
     // A side that has just won it often loses it again (BACK_AGAIN). Until that has worn off, his place for if it goes back counts too, by that chance.
     const float back = m.side_on_ball > 0 ? BACK_AGAIN*std::exp(-since*since/(SURE_BY*SURE_BY)) : 0;
@@ -559,13 +559,6 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
         }
     }
     const float spread = choice_spread(o, k);
-    // Another possible job, not an assigned runner. Value the same current
-    // and possible late scenes and costs; keep the original choice reference.
-    if (s.me && next_shooter && successor) {
-        const Point p{LONG-successor->s.ball_x, WIDE-successor->s.ball_y};
-        const float d = std::max(1.f, far(p.x, p.y, 0, MIDDLE));
-        add(go(p.x-p.x/d*2, p.y+(MIDDLE-p.y)/d*2, 1), screen_receiver);
-    }
     bool attacking = m.side_on_ball > 0; Option best = choose(m, o, slots, k, spread, Draw::movement, attacking ? r.off_the_ball : r.positioning, .12f, current, now, notes);
     if (best.kind == Kind::go) {                            // and how fast? A gear up, or a gear down
         int g = 0; for (int i = 1; i < 4; i++) if (std::fabs(GEARS[i]-best.pace) < std::fabs(GEARS[g]-best.pace)) g = i;
