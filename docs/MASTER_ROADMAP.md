@@ -35,6 +35,8 @@ Underlying gameplay distribution drift is separate from corrected recording. The
 
 ### Phase 7 checkpoint evidence
 
+**Responsibility recognition (1 January):** [evidence-only checkpoint](experiments/centre-back/responsibility-recognition/RESULTS.md). 36 paired live starts and seven native contrasts establish that current indexed pressure/screen evidence follows actual movement and uncertainty; matched arrival but moving away changes existing judgement. Manager slot geometry is known; no explicit reciprocal task commitment. No new runtime change justified. Next possible bounded step is an observable current-threat/neighbour query using existing pressure, direct screen and arrival evidence separately, with multiple supporting IDs and uncertainty; independent review before implementation or prediction.
+
 [Archived phase 7 measurements](history/roadmap/CHECKPOINTS_2026-12-31.md#phase-7-checkpoint-evidence) and [brain investigation history](history/intelligence/README.md).
 
 ### Standing of each strand

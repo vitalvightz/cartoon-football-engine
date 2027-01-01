@@ -34,6 +34,10 @@ Capability 1 changes only late opponent-held judgement, using the existing credi
 - Open PRs checked: #149 and #131 archived/superseded evidence, #59 paused physical match, #56 defensive threat metric research and #48 experimental match analytics/ratings. Do not build on or merge their changes. No centre-back branch existed under the searched prefix before setup.
 - Detailed physical body and continuous-match authority paused pending Unreal/Chaos evaluation and approval. No protected datasets opened. No code changes, new tests or runtime measurements in this checkpoint.
 
+## Responsibility recognition — 1 January 2027
+
+[Evidence](experiments/centre-back/responsibility-recognition/RESULTS.md): 36 paired small live starts, 410 inspected thoughts (188 perceived opposition-held), seven native contrasts and five focused regressions. Existing individual pressure, lane stop and manager geometry work; a matched receiver-arrival contrast shows observed screen direction affects actual choice, and one defender can screen two lanes. Recognition of the relevant neighbouring defender's **undertaken** responsibility and reciprocal response is not established. No runtime change justified. Preserve current evidence/IDs; do not add role labels, reintroduce #162/#164 models or assume reachability equals intent. Review a later current-threat/adjacent-defender query before any consumer or conditional prediction.
+
 ## Research and review workflow
 
 1. Head of engineering owns research and independent review; Dot implements only a narrowly approved handoff after section 7. Verify current base and overlapping work before changes. Read relevant brain/body maps, roadmap, actual implementation, existing tests and prior PRs/experiments before proposing engineering.

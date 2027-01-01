@@ -1,0 +1,85 @@
+--- a/practice/mind/mind.hpp
++++ b/practice/mind/mind.hpp
+@@ -90,7 +90,14 @@
+     float doubt, sure, look_x, look_y; int looks_at;
+     float unsure[ALL+1], matters[ALL+1], ball_age, takes_in, wandered, comes; Sight sight[ALL+1];     // unsure: m, how far out he may well be about each, and the ball. wandered: share of his attention lost to a lapse. comes: as in Mind
+     int future_holder = NOBODY; float future_weight = 0;
+-    int future_candidate = NOBODY; float candidate_weight = 0;    // optional alternative holder; not a private plan or calibrated probability
++    int future_candidate = NOBODY; float candidate_weight = 0;
++    // Diagnostic-only: direct perceived geometry and existing indexed future evidence.
++    bool responsibilities = false;
++    float known_vx[ALL], known_vy[ALL], role_x[SIDE], role_y[SIDE], base_pressure[SIDE], base_hold[SIDE], base_arrival[SIDE], forecast_pressure[SIDE], forecast_hold[SIDE];
++    int slot_peer[SIDE], runner_peer[SIDE]; float runner_gap[SIDE], runner_doubt[SIDE], slot_gap[SIDE];
++    bool legal[SIDE]; float target_x[SIDE],target_y[SIDE],target_time[SIDE], route_chance[SIDE];
++    float body_screen[SIDE][SIDE], possible_stop[SIDE][SIDE], arrival[SIDE][SIDE], forecast_stop[SIDE][SIDE], after_hold[SIDE][SIDE];
++    // optional alternative holder; not a private plan or calibrated probability
+ };
+ void begin(Mind&, uint32_t seed);
+ // Has anything happened to make him think again? If so he does, and doing changes.
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -292,18 +292,18 @@
+ // puts him in 3 s, and goes .44 of the way the attacker nearest to him goes, .25 if a mate is nearer to that man (.28 to .35 if he is further from our goal than the ball): 24,000 moments, 2.2 m out in the matches kept aside, 2.7 by the ball alone. Nobody is given a man.
+ constexpr float MINDS = 3, THREAT = .03f, BEHIND = 6;      // m he can be off a man and still be looking after him; what a man 30 m from our goal is a danger of; m
+ struct Places {
+-    float x[ALL], y[ALL], near[ALL], counts[ALL]; int n = SIDE;       // near: square of how far the closest team-mate will be. From SIDE on: their men, from 2 m goal side of them
++    float x[ALL], y[ALL], near[ALL], counts[ALL]; int n = SIDE; int peer[ALL], target[ALL];       // near: square of how far the closest team-mate will be. From SIDE on: their men, from 2 m goal side of them
+     float mine_x, mine_y, kept;        // his own, and what is left open with him in it
+     Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine) : mine_x(mine.x), mine_y(mine.y) {
+         const Shape& shape = ours ? team.with : team.without; float sum = 0; const float on = carries(1), ball = far(m.sees.ball_x, m.sees.ball_y, 0, MIDDLE), men = W.men*(.25f+s.rated.marking);
+-        auto looked_after = [&](int p) { near[p] = 1e6f; for (int j = 1; j < SIDE; j++) if (j != s.me && m.sees.playing[j]) { float dx = now.x[j]+now.vx[j]*on-x[p], dy = now.y[j]+now.vy[j]*on-y[p]; near[p] = std::min(near[p], dx*dx+dy*dy); } };
++        auto looked_after = [&](int p) { near[p] = 1e6f; peer[p]=NOBODY; for (int j = 1; j < SIDE; j++) if (j != s.me && m.sees.playing[j]) { float dx = now.x[j]+now.vx[j]*on-x[p], dy = now.y[j]+now.vy[j]*on-y[p]; const float d=dx*dx+dy*dy; if (d<near[p]) peer[p]=j; near[p] = std::min(near[p], d); } };
+         for (int p = 1; p < SIDE; p++) {
+             x[p] = clamp(mine.x+shape.dx[p]-shape.dx[s.me], 2, 103); y[p] = clamp(mine.y+shape.dy[p]-shape.dy[s.me], 1, 67); looked_after(p);
+             counts[p] = ours ? 1 : danger(LONG-x[p], WIDE-y[p]); sum += counts[p]*.1f;     // without the ball the places in front of goal count most
+         }
+         for (int p = 1; p < SIDE; p++) counts[p] /= sum;
+         if (!ours) for (int i = SIDE+1; i < ALL; i++) if (i != m.holder && m.sees.playing[i]) {
+-            const int p = n++; x[p] = now.x[i]+now.vx[i]*on; y[p] = now.y[i]+now.vy[i]*on; const float d = far(x[p], y[p], 0, MIDDLE)+.1f, f = std::min(2.f, d)/d; x[p] -= x[p]*f; y[p] += (MIDDLE-y[p])*f; looked_after(p);
++            const int p = n++; target[p]=i; x[p] = now.x[i]+now.vx[i]*on; y[p] = now.y[i]+now.vy[i]*on; const float d = far(x[p], y[p], 0, MIDDLE)+.1f, f = std::min(2.f, d)/d; x[p] -= x[p]*f; y[p] += (MIDDLE-y[p])*f; looked_after(p);
+             counts[p] = men*danger(LONG-x[p], WIDE-y[p])/THREAT*likely(ball-d, BEHIND);       // further off than the ball it has to go back to him first
+         }
+         kept = s.me ? left_open(mine.x, mine.y) : 0;
+@@ -569,6 +569,31 @@
+         const Way way(s, best.x, best.y, best.pace); int side = p_without > .5f ? 0 : 1; for (int h = 0; h < 2; h++) { note(*notes, h, AHEAD[h], im.at[side][h].s, side); notes->next_x[h][s.me] = way.x[h]; notes->next_y[h][s.me] = way.y[h]; }
+         if (im.worth_it[0]) note_press(*notes, im.at[0][0]);
+         if (im.worth_it[1]) note_risks(*notes, im.at[1][0]);
++        if (has>=SIDE && !m.sees.restart && m.sees.in_hands==NOBODY) {
++            notes->responsibilities=true;
++            // Distinct current-perception comparator using the existing Moment.
++            // The unmodified brain values the .9s + 1.6s forecast, not this added diagnostic calculation.
++            Moment present; present.imagine(moment(m,n,s.me,0,has,{m.sees.ball_x,m.sees.ball_y}),im.taste[1]);
++            const Moment& forecast=im.at[1][0]; float chance[Moment::WAYS],good[Moment::WAYS],harm[Moment::WAYS];present.weigh(chance,good,harm);
++            for(int i=0;i<ALL;i++) notes->known_vx[i]=n.vx[i],notes->known_vy[i]=n.vy[i];
++            for(int i=0;i<SIDE;i++) {
++                notes->slot_peer[i]=notes->runner_peer[i]=NOBODY;
++                if (i) notes->role_x[i]=places.x[i],notes->role_y[i]=places.y[i],notes->slot_peer[i]=places.peer[i],notes->slot_gap[i]=std::sqrt(places.near[i]);
++                notes->base_pressure[i]=1-present.rush[i];notes->base_hold[i]=present.holds[i][Moment::HERE];notes->base_arrival[i]=present.room[i][Moment::HERE];
++                notes->forecast_pressure[i]=1-forecast.rush[i];notes->forecast_hold[i]=forecast.holds[i][Moment::HERE];
++            }
++            for(int p=SIDE;p<places.n;p++) {int j=places.target[p]-SIDE;notes->runner_peer[j]=places.peer[p];notes->runner_gap[j]=std::sqrt(places.near[p]);notes->runner_doubt[j]=places.peer[p]==NOBODY?0:n.doubt[places.peer[p]];}
++            for(int j=0;j<SIDE;j++) {
++                const int w=j*Moment::EACH; notes->legal[j]=present.on[w]; if(!present.on[w]) continue;
++                const float dx=present.tx[w]-present.s.ball_x,dy=present.ty[w]-present.s.ball_y,d=std::hypot(dx,dy),turn=present.round_to(present.tx[w],present.ty[w]);
++                const Point dir{dx/d,dy/d};const float speed=d/(present.takes[w]-.15f-turn);
++                notes->target_x[j]=LONG-present.tx[w];notes->target_y[j]=WIDE-present.ty[w];notes->target_time[j]=present.takes[w];notes->route_chance[j]=chance[w];
++                for(int i=0;i<SIDE;i++) { Point at; float when; notes->body_screen[j][i]=present.release_block(i,dir,speed,turn,d,at,when);
++                    notes->possible_stop[j][i]=1-present.stops[i][w]; notes->arrival[j][i]=present.room[i][w];
++                    notes->forecast_stop[j][i]=1-forecast.stops[i][w];notes->after_hold[j][i]=present.holds[i][w];}
++            }
++        }
++
+     }
+     shout.mine = best.kind == Kind::win && loose;
+     if (!(m.started && best.kind == m.doing.kind && far(best.x, best.y, m.doing.x, m.doing.y) < .5f)) m.chosen_at = now;
+--- a/practice/lab.py
++++ b/practice/lab.py
+@@ -27,7 +27,7 @@
+ Option=struct('Option',[('kind',i8),('who',i8),('x',f),('y',f),('pace',f),('worth',f),('gain',f),('price',f),('effort',f)])
+ Thought=struct('Thought',[('t',f),('who',i8),('holder',i8),('side_on_ball',i8),('drew',i8),('chose',Option),('nearly',Option),('stay',Option),('place_x',f),('place_y',f),('followed',f),('alone',f),('mates',f),('sees',C.c_int16*46)])
+ Notes=struct('Notes',[('n',i32),('chosen',i32),('holder',i32),('next_holder',i32*2),('kept',C.c_bool),('playing',C.c_bool*ALL),('options',Option*64),('felt',f*64),('x',f*ALL),('y',f*ALL),('age',f*ALL),('ball_x',f),('ball_y',f),('when',f*2),('next_x',f*(2*ALL)),('next_y',f*(2*ALL)),
+-    ('press',f*SIDE),('risk',f*SIDE),('risk_x',f*SIDE),('risk_y',f*SIDE),('doubt',f),('sure',f),('look_x',f),('look_y',f),('looks_at',i32),('unsure',f*(ALL+1)),('matters',f*(ALL+1)),('ball_age',f),('takes_in',f),('wandered',f),('comes',f),('sight',i8*(ALL+1)),('future_holder',i32),('future_weight',f),('future_candidate',i32),('candidate_weight',f)])
++    ('press',f*SIDE),('risk',f*SIDE),('risk_x',f*SIDE),('risk_y',f*SIDE),('doubt',f),('sure',f),('look_x',f),('look_y',f),('looks_at',i32),('unsure',f*(ALL+1)),('matters',f*(ALL+1)),('ball_age',f),('takes_in',f),('wandered',f),('comes',f),('sight',i8*(ALL+1)),('future_holder',i32),('future_weight',f),('future_candidate',i32),('candidate_weight',f),('responsibilities',C.c_bool),('known_vx',f*ALL),('known_vy',f*ALL),('role_x',f*SIDE),('role_y',f*SIDE),('base_pressure',f*SIDE),('base_hold',f*SIDE),('base_arrival',f*SIDE),('forecast_pressure',f*SIDE),('forecast_hold',f*SIDE),('slot_peer',i32*SIDE),('runner_peer',i32*SIDE),('runner_gap',f*SIDE),('runner_doubt',f*SIDE),('slot_gap',f*SIDE),('legal',C.c_bool*SIDE),('target_x',f*SIDE),('target_y',f*SIDE),('target_time',f*SIDE),('route_chance',f*SIDE),('body_screen',f*(SIDE*SIDE)),('possible_stop',f*(SIDE*SIDE)),('arrival',f*(SIDE*SIDE)),('forecast_stop',f*(SIDE*SIDE)),('after_hold',f*(SIDE*SIDE))])
+ Inside=struct('Inside',[('notes',Notes),('t',f),('gaze',f),('reaction',f)])
+ Change=struct('Change',[('x',d),('y',d),('tick',i32),('what',i32),('who',i32),('sides',Side*2)]); CHANGES=' sides place ball give tired off on'.split(' ')
+ Event=struct('Event',[('t',f),('what',i8),('who',i8),('to',i8),('kind',i8),('x',f),('y',f),('tx',f),('ty',f)])
