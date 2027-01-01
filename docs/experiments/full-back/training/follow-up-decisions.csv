@@ -2,77 +2,119 @@ scenario,seconds,player,actual_holder,perceived_holder,x,y,option,action,target_
 Longer possession,0.083,2,2,2,19.00,43.00,chosen,carry,2,23.00,43.00,0.012298
 Longer possession,0.083,2,2,2,19.00,43.00,alternative,carry,2,21.83,40.17,0.012171
 Longer possession,0.092,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.000720
-Longer possession,0.092,1,2,2,25.00,46.00,alternative,go,-1,23.55,50.78,0.000040
-Longer possession,0.483,2,2,2,19.52,43.00,chosen,carry,2,23.42,42.97,0.044887
-Longer possession,0.483,2,2,2,19.52,43.00,alternative,carry,2,22.25,40.14,0.044012
-Longer possession,0.592,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.036209
-Longer possession,0.592,1,2,2,25.00,46.00,alternative,go,-1,23.50,50.77,0.035138
-Longer possession,0.883,2,2,2,20.94,42.99,chosen,carry,2,25.00,42.89,0.046874
-Longer possession,0.883,2,2,2,20.94,42.99,alternative,carry,2,23.83,40.06,0.044780
-Longer possession,1.192,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.036975
-Longer possession,1.192,1,2,2,25.00,46.00,alternative,go,-1,25.89,50.92,0.036492
-Longer possession,1.283,2,2,2,23.07,42.94,chosen,carry,2,27.24,42.83,0.053944
-Longer possession,1.283,2,2,2,23.07,42.94,alternative,carry,2,26.32,42.75,0.052555
-Longer possession,1.683,2,2,2,25.43,42.87,chosen,carry,2,29.39,42.82,0.056432
-Longer possession,1.683,2,2,2,25.43,42.87,alternative,carry,2,28.36,42.74,0.055407
-Longer possession,1.692,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.036522
-Longer possession,1.692,1,2,2,25.00,46.00,alternative,go,-1,26.26,50.84,0.035296
-Longer possession,1.983,2,2,2,27.19,42.85,chosen,carry,2,30.52,42.82,0.056708
-Longer possession,1.983,2,2,2,27.19,42.85,alternative,carry,2,31.24,42.87,0.057291
-Longer possession,2.192,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.048655
-Longer possession,2.192,1,2,2,25.00,46.00,alternative,go,-1,25.26,50.99,0.047454
-Longer possession,2.483,2,2,2,29.78,42.83,chosen,pass,9,60.98,36.54,0.060233
-Longer possession,2.483,2,2,2,29.78,42.83,alternative,cross,9,60.98,36.54,0.060316
-Longer possession,2.783,2,-1,-1,30.92,42.64,chosen,win,-1,31.36,42.60,0.058962
-Longer possession,2.783,2,-1,-1,30.92,42.64,alternative,go,-1,32.47,42.33,0.040662
-Longer possession,2.792,1,-1,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.050477
-Longer possession,2.792,1,-1,2,25.00,46.00,alternative,go,-1,26.76,50.68,0.049388
-Longer possession,2.983,2,-1,-1,31.56,42.53,chosen,go,-1,46.38,40.55,0.041208
-Longer possession,2.983,2,-1,-1,31.56,42.53,alternative,go,-1,44.17,41.53,0.041152
-Longer possession,2.992,1,-1,-1,25.00,46.00,chosen,go,-1,25.00,46.00,0.031153
-Longer possession,2.992,1,-1,-1,25.00,46.00,alternative,go,-1,29.65,47.84,0.031296
-Longer possession,3.583,2,-1,-1,34.03,42.20,chosen,go,-1,46.38,40.55,0.046782
-Longer possession,3.583,2,-1,-1,34.03,42.20,alternative,go,-1,48.70,39.55,0.045523
-Longer possession,3.592,1,-1,-1,25.00,46.00,chosen,go,-1,25.00,46.00,0.027510
-Longer possession,3.592,1,-1,-1,25.00,46.00,alternative,go,-1,28.64,49.42,0.027897
+Longer possession,0.092,1,2,2,25.00,46.00,alternative,go,-1,26.68,50.71,0.000053
+Longer possession,0.383,2,2,2,19.30,43.00,chosen,carry,2,23.08,43.00,0.044627
+Longer possession,0.383,2,2,2,19.30,43.00,alternative,carry,2,21.91,40.17,0.043883
+Longer possession,0.492,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.035285
+Longer possession,0.492,1,2,2,25.00,46.00,alternative,go,-1,23.73,50.83,0.034657
+Longer possession,0.783,2,2,2,20.51,43.00,chosen,carry,2,24.38,42.95,0.046011
+Longer possession,0.783,2,2,2,20.51,43.00,alternative,carry,2,23.21,40.12,0.044476
+Longer possession,1.092,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.036085
+Longer possession,1.092,1,2,2,25.00,46.00,alternative,go,-1,26.28,50.83,0.035490
+Longer possession,1.283,2,2,2,22.99,42.97,chosen,carry,2,26.97,43.07,0.052930
+Longer possession,1.283,2,2,2,22.99,42.97,alternative,carry,2,25.54,43.04,0.051311
+Longer possession,1.492,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.036882
+Longer possession,1.492,1,2,2,25.00,46.00,alternative,go,-1,24.38,50.96,0.036017
+Longer possession,1.783,2,2,2,25.67,43.04,chosen,carry,2,29.72,43.12,0.056465
+Longer possession,1.783,2,2,2,25.67,43.04,alternative,carry,2,28.20,43.18,0.054945
+Longer possession,1.892,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.041102
+Longer possession,1.892,1,2,2,25.00,46.00,alternative,go,-1,25.41,50.98,0.039890
+Longer possession,2.083,2,2,2,27.28,43.07,chosen,carry,2,30.64,43.21,0.060663
+Longer possession,2.083,2,2,2,27.28,43.07,alternative,cross,9,62.60,35.84,0.060769
+Longer possession,2.392,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.046800
+Longer possession,2.392,1,2,2,25.00,46.00,alternative,go,-1,26.31,50.83,0.045804
+Longer possession,2.483,2,2,2,29.49,43.16,chosen,cross,9,62.41,34.24,0.063261
+Longer possession,2.483,2,2,2,29.49,43.16,alternative,pass,9,62.41,34.24,0.063013
+Longer possession,2.883,2,2,2,31.34,43.57,chosen,carry,2,36.79,43.98,0.052952
+Longer possession,2.883,2,2,2,31.34,43.57,alternative,carry,2,35.62,41.15,0.053146
+Longer possession,2.892,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.047016
+Longer possession,2.892,1,2,2,25.00,46.00,alternative,go,-1,28.00,50.00,0.045952
+Longer possession,3.283,2,2,2,33.64,44.03,chosen,pass,8,61.06,52.09,0.057350
+Longer possession,3.283,2,2,2,33.64,44.03,alternative,cross,8,61.06,52.09,0.057214
+Longer possession,3.492,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.038605
+Longer possession,3.492,1,2,2,25.00,46.00,alternative,go,-1,28.62,49.45,0.038407
+Longer possession,3.683,2,2,2,35.78,44.41,chosen,pass,8,60.53,52.65,0.054169
+Longer possession,3.683,2,2,2,35.78,44.41,alternative,cross,8,60.53,52.65,0.053873
+Longer possession,3.992,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.025549
+Longer possession,3.992,1,2,2,25.00,46.00,alternative,go,-1,29.40,48.37,0.025518
+Longer possession,4.083,2,2,2,37.75,44.74,chosen,pass,8,60.22,55.79,0.050894
+Longer possession,4.083,2,2,2,37.75,44.74,alternative,cross,8,60.22,55.79,0.050720
+Longer possession,4.483,2,2,2,39.72,45.06,chosen,pass,8,60.17,55.41,0.042408
+Longer possession,4.483,2,2,2,39.72,45.06,alternative,cross,8,60.17,55.41,0.042262
+Longer possession,4.492,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.025034
+Longer possession,4.492,1,2,2,25.00,46.00,alternative,go,-1,29.51,48.16,0.025362
+Longer possession,4.883,2,2,2,41.70,45.38,chosen,pass,6,47.63,33.54,0.039518
+Longer possession,4.883,2,2,2,41.70,45.38,alternative,carry,2,45.78,46.04,0.040019
+Longer possession,4.892,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.030664
+Longer possession,4.892,1,2,2,25.00,46.00,alternative,go,-1,29.12,48.83,0.031029
+Longer possession,5.283,2,-1,-1,43.67,45.70,chosen,win,-1,45.03,45.89,0.039830
+Longer possession,5.283,2,-1,-1,43.67,45.70,alternative,go,-1,45.57,46.00,0.028960
+Longer possession,5.392,1,-1,2,25.00,46.00,chosen,go,-1,29.39,48.40,0.030215
+Longer possession,5.392,1,-1,2,25.00,46.00,alternative,go,-1,25.00,46.00,0.029132
+Longer possession,5.583,2,-1,-1,44.99,45.93,chosen,go,-1,46.67,46.13,0.039863
+Longer possession,5.583,2,-1,-1,44.99,45.93,alternative,go,-1,49.84,45.06,0.037294
+Longer possession,5.592,1,-1,-1,25.12,46.06,chosen,go,-1,29.96,47.27,0.017847
+Longer possession,5.592,1,-1,-1,25.12,46.06,alternative,go,-1,29.39,48.40,0.017692
+Longer possession,5.983,2,-1,-1,46.09,46.06,chosen,go,-1,46.67,46.13,0.039777
+Longer possession,5.983,2,-1,-1,46.09,46.06,alternative,go,-1,46.70,46.13,0.039497
 "Same start, CB opens toward flank",0.083,2,2,2,19.00,43.00,chosen,carry,2,23.00,43.00,0.012298
 "Same start, CB opens toward flank",0.083,2,2,2,19.00,43.00,alternative,carry,2,21.83,40.17,0.012171
 "Same start, CB opens toward flank",0.092,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.000720
-"Same start, CB opens toward flank",0.092,1,2,2,25.00,46.00,alternative,go,-1,23.55,50.78,0.000040
-"Same start, CB opens toward flank",0.483,2,2,2,19.51,43.00,chosen,carry,2,23.42,42.97,0.044867
-"Same start, CB opens toward flank",0.483,2,2,2,19.51,43.00,alternative,carry,2,22.24,40.14,0.044004
-"Same start, CB opens toward flank",0.592,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.036098
-"Same start, CB opens toward flank",0.592,1,2,2,25.00,46.00,alternative,go,-1,23.50,50.77,0.035011
-"Same start, CB opens toward flank",0.883,2,2,2,20.91,42.99,chosen,carry,2,24.98,42.89,0.046367
-"Same start, CB opens toward flank",0.883,2,2,2,20.91,42.99,alternative,carry,2,23.81,40.06,0.044671
-"Same start, CB opens toward flank",1.192,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.037397
-"Same start, CB opens toward flank",1.192,1,2,2,25.00,46.00,alternative,go,-1,25.89,50.92,0.036453
-"Same start, CB opens toward flank",1.283,2,2,2,23.04,42.94,chosen,carry,2,27.21,42.83,0.052403
-"Same start, CB opens toward flank",1.283,2,2,2,23.04,42.94,alternative,carry,2,26.29,42.75,0.050898
-"Same start, CB opens toward flank",1.683,2,2,2,25.40,42.87,chosen,carry,2,28.33,42.74,0.057517
-"Same start, CB opens toward flank",1.683,2,2,2,25.40,42.87,alternative,carry,2,29.37,42.82,0.058079
-"Same start, CB opens toward flank",1.692,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.037343
-"Same start, CB opens toward flank",1.692,1,2,2,25.00,46.00,alternative,go,-1,26.26,50.84,0.036048
-"Same start, CB opens toward flank",1.883,2,2,2,26.52,42.82,chosen,carry,2,29.59,42.72,0.058919
-"Same start, CB opens toward flank",1.883,2,2,2,26.52,42.82,alternative,carry,2,30.62,42.86,0.058911
-"Same start, CB opens toward flank",1.983,2,2,2,27.08,42.81,chosen,carry,2,30.46,42.76,0.059602
-"Same start, CB opens toward flank",1.983,2,2,2,27.08,42.81,alternative,carry,2,31.22,42.87,0.059153
-"Same start, CB opens toward flank",2.192,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.046293
-"Same start, CB opens toward flank",2.192,1,2,2,25.00,46.00,alternative,go,-1,25.26,50.99,0.045068
-"Same start, CB opens toward flank",2.483,2,2,2,29.68,42.77,chosen,pass,9,60.20,35.93,0.059388
-"Same start, CB opens toward flank",2.483,2,2,2,29.68,42.77,alternative,cross,9,60.20,35.93,0.059430
-"Same start, CB opens toward flank",2.783,2,-1,-1,30.85,42.59,chosen,win,-1,31.30,42.54,0.059556
-"Same start, CB opens toward flank",2.783,2,-1,-1,30.85,42.59,alternative,go,-1,32.42,42.23,0.040053
-"Same start, CB opens toward flank",2.792,1,-1,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.052445
-"Same start, CB opens toward flank",2.792,1,-1,2,25.00,46.00,alternative,go,-1,26.76,50.68,0.051256
-"Same start, CB opens toward flank",2.983,2,-1,-1,31.51,42.47,chosen,go,-1,46.33,40.49,0.041741
-"Same start, CB opens toward flank",2.983,2,-1,-1,31.51,42.47,alternative,go,-1,43.27,41.41,0.041568
-"Same start, CB opens toward flank",2.992,1,-1,-1,25.00,46.00,chosen,go,-1,25.00,46.00,0.033973
-"Same start, CB opens toward flank",2.992,1,-1,-1,25.00,46.00,alternative,go,-1,29.65,47.84,0.033852
-"Same start, CB opens toward flank",3.583,2,-1,-1,33.44,42.21,chosen,go,-1,46.33,40.49,0.042661
-"Same start, CB opens toward flank",3.583,2,-1,-1,33.44,42.21,alternative,go,-1,48.15,39.56,0.042781
-"Same start, CB opens toward flank",3.592,1,-1,-1,25.00,46.00,chosen,go,-1,25.00,46.00,0.036897
-"Same start, CB opens toward flank",3.592,1,-1,-1,25.00,46.00,alternative,go,-1,28.64,49.42,0.037042
+"Same start, CB opens toward flank",0.092,1,2,2,25.00,46.00,alternative,go,-1,26.68,50.71,0.000053
+"Same start, CB opens toward flank",0.383,2,2,2,19.30,43.00,chosen,carry,2,23.08,43.00,0.044627
+"Same start, CB opens toward flank",0.383,2,2,2,19.30,43.00,alternative,carry,2,21.91,40.17,0.043883
+"Same start, CB opens toward flank",0.492,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.035285
+"Same start, CB opens toward flank",0.492,1,2,2,25.00,46.00,alternative,go,-1,23.73,50.83,0.034657
+"Same start, CB opens toward flank",0.783,2,2,2,20.51,43.00,chosen,carry,2,24.38,42.95,0.046011
+"Same start, CB opens toward flank",0.783,2,2,2,20.51,43.00,alternative,carry,2,23.21,40.12,0.044476
+"Same start, CB opens toward flank",1.092,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.036085
+"Same start, CB opens toward flank",1.092,1,2,2,25.00,46.00,alternative,go,-1,26.28,50.83,0.035490
+"Same start, CB opens toward flank",1.283,2,2,2,22.99,42.97,chosen,carry,2,26.97,43.07,0.052930
+"Same start, CB opens toward flank",1.283,2,2,2,22.99,42.97,alternative,carry,2,25.54,43.04,0.051311
+"Same start, CB opens toward flank",1.492,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.036882
+"Same start, CB opens toward flank",1.492,1,2,2,25.00,46.00,alternative,go,-1,24.38,50.96,0.036017
+"Same start, CB opens toward flank",1.783,2,2,2,25.67,43.04,chosen,carry,2,29.72,43.12,0.056465
+"Same start, CB opens toward flank",1.783,2,2,2,25.67,43.04,alternative,carry,2,28.20,43.18,0.054945
+"Same start, CB opens toward flank",1.892,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.041102
+"Same start, CB opens toward flank",1.892,1,2,2,25.00,46.00,alternative,go,-1,25.41,50.98,0.039890
+"Same start, CB opens toward flank",2.083,2,2,2,27.28,43.07,chosen,carry,2,30.64,43.21,0.060663
+"Same start, CB opens toward flank",2.083,2,2,2,27.28,43.07,alternative,cross,9,62.60,35.84,0.060769
+"Same start, CB opens toward flank",2.392,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.046800
+"Same start, CB opens toward flank",2.392,1,2,2,25.00,46.00,alternative,go,-1,26.31,50.83,0.045804
+"Same start, CB opens toward flank",2.483,2,2,2,29.49,43.16,chosen,cross,9,62.41,34.24,0.063261
+"Same start, CB opens toward flank",2.483,2,2,2,29.49,43.16,alternative,pass,9,62.41,34.24,0.063013
+"Same start, CB opens toward flank",2.883,2,2,2,31.34,43.57,chosen,carry,2,36.79,43.98,0.052952
+"Same start, CB opens toward flank",2.883,2,2,2,31.34,43.57,alternative,carry,2,35.62,41.15,0.053146
+"Same start, CB opens toward flank",2.892,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.047016
+"Same start, CB opens toward flank",2.892,1,2,2,25.00,46.00,alternative,go,-1,28.00,50.00,0.045952
+"Same start, CB opens toward flank",3.283,2,2,2,33.64,44.03,chosen,pass,8,61.06,52.09,0.057350
+"Same start, CB opens toward flank",3.283,2,2,2,33.64,44.03,alternative,cross,8,61.06,52.09,0.057214
+"Same start, CB opens toward flank",3.492,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.038605
+"Same start, CB opens toward flank",3.492,1,2,2,25.00,46.00,alternative,go,-1,28.62,49.45,0.038407
+"Same start, CB opens toward flank",3.683,2,2,2,35.78,44.41,chosen,pass,8,60.53,52.65,0.054169
+"Same start, CB opens toward flank",3.683,2,2,2,35.78,44.41,alternative,cross,8,60.53,52.65,0.053873
+"Same start, CB opens toward flank",3.992,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.025549
+"Same start, CB opens toward flank",3.992,1,2,2,25.00,46.00,alternative,go,-1,29.40,48.37,0.025518
+"Same start, CB opens toward flank",4.083,2,2,2,37.75,44.74,chosen,pass,8,60.22,55.79,0.050894
+"Same start, CB opens toward flank",4.083,2,2,2,37.75,44.74,alternative,cross,8,60.22,55.79,0.050720
+"Same start, CB opens toward flank",4.483,2,2,2,39.72,45.06,chosen,pass,8,60.17,55.41,0.042408
+"Same start, CB opens toward flank",4.483,2,2,2,39.72,45.06,alternative,cross,8,60.17,55.41,0.042262
+"Same start, CB opens toward flank",4.492,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.025034
+"Same start, CB opens toward flank",4.492,1,2,2,25.00,46.00,alternative,go,-1,29.51,48.16,0.025362
+"Same start, CB opens toward flank",4.883,2,2,2,41.70,45.38,chosen,pass,6,47.63,33.54,0.039518
+"Same start, CB opens toward flank",4.883,2,2,2,41.70,45.38,alternative,carry,2,45.78,46.04,0.040019
+"Same start, CB opens toward flank",4.892,1,2,2,25.00,46.00,chosen,go,-1,25.00,46.00,0.030664
+"Same start, CB opens toward flank",4.892,1,2,2,25.00,46.00,alternative,go,-1,29.12,48.83,0.031029
+"Same start, CB opens toward flank",5.283,2,-1,-1,43.67,45.70,chosen,win,-1,45.03,45.89,0.039830
+"Same start, CB opens toward flank",5.283,2,-1,-1,43.67,45.70,alternative,go,-1,45.57,46.00,0.028960
+"Same start, CB opens toward flank",5.392,1,-1,2,25.00,46.00,chosen,go,-1,29.39,48.40,0.030215
+"Same start, CB opens toward flank",5.392,1,-1,2,25.00,46.00,alternative,go,-1,25.00,46.00,0.029132
+"Same start, CB opens toward flank",5.583,2,-1,-1,44.99,45.93,chosen,go,-1,46.67,46.13,0.039863
+"Same start, CB opens toward flank",5.583,2,-1,-1,44.99,45.93,alternative,go,-1,49.84,45.06,0.037294
+"Same start, CB opens toward flank",5.592,1,-1,-1,25.12,46.06,chosen,go,-1,29.96,47.27,0.017847
+"Same start, CB opens toward flank",5.592,1,-1,-1,25.12,46.06,alternative,go,-1,29.39,48.40,0.017692
+"Same start, CB opens toward flank",5.983,2,-1,-1,46.09,46.06,chosen,go,-1,46.67,46.13,0.039777
+"Same start, CB opens toward flank",5.983,2,-1,-1,46.09,46.06,alternative,go,-1,46.70,46.13,0.039497
 Full-back receives in open space,0.083,2,2,2,20.00,42.00,chosen,pass,-1,52.48,47.60,0.012586
 Full-back receives in open space,0.083,2,2,2,20.00,42.00,alternative,pass,-1,64.15,61.20,0.012435
 Full-back receives in open space,0.092,1,2,2,55.00,50.00,chosen,go,-1,55.00,50.00,-0.009727
@@ -133,6 +175,14 @@ Full-back receives in open space,5.592,1,1,1,60.50,50.73,chosen,carry,1,65.01,50
 Full-back receives in open space,5.592,1,1,1,60.50,50.73,alternative,carry,1,69.72,50.69,0.070237
 Full-back receives in open space,5.892,1,1,1,62.53,50.68,chosen,carry,1,66.40,50.63,0.071976
 Full-back receives in open space,5.892,1,1,1,62.53,50.68,alternative,carry,1,71.95,50.72,0.073394
+Full-back receives in open space,6.083,2,1,1,29.03,44.52,chosen,go,-1,56.19,44.49,0.059735
+Full-back receives in open space,6.083,2,1,1,29.03,44.52,alternative,go,-1,43.83,46.36,0.060037
+Full-back receives in open space,6.292,1,1,1,64.89,50.65,chosen,carry,1,68.34,50.81,0.080977
+Full-back receives in open space,6.292,1,1,1,64.89,50.65,alternative,carry,1,74.65,50.81,0.081068
+Full-back receives in open space,6.583,2,1,1,31.85,44.61,chosen,go,-1,56.19,44.49,0.074046
+Full-back receives in open space,6.583,2,1,1,31.85,44.61,alternative,go,-1,46.63,46.53,0.074057
+Full-back receives in open space,6.692,1,1,1,67.11,50.81,chosen,carry,1,77.11,50.91,0.088422
+Full-back receives in open space,6.692,1,1,1,67.11,50.81,alternative,carry,1,71.50,51.13,0.085321
 Centre-back carries forward,0.083,2,2,2,17.00,36.00,chosen,carry,2,21.00,36.00,0.012404
 Centre-back carries forward,0.083,2,2,2,17.00,36.00,alternative,pass,-1,52.48,34.00,0.012449
 Centre-back carries forward,0.092,1,2,2,29.00,60.00,chosen,go,-1,26.64,55.59,0.002323
@@ -179,5 +229,7 @@ Centre-back carries forward,4.592,1,-1,-1,27.92,54.18,chosen,go,-1,32.85,53.43,0
 Centre-back carries forward,4.592,1,-1,-1,27.92,54.18,alternative,go,-1,30.05,51.97,0.081630
 Centre-back carries forward,4.783,2,-1,-1,40.14,34.47,chosen,go,-1,53.89,28.70,0.065439
 Centre-back carries forward,4.783,2,-1,-1,40.14,34.47,alternative,go,-1,53.93,40.18,0.064954
-Centre-back carries forward,4.992,1,-1,-1,28.46,54.03,chosen,go,-1,55.52,54.70,0.073174
-Centre-back carries forward,4.992,1,-1,-1,28.46,54.03,alternative,go,-1,43.66,55.32,0.073060
+Centre-back carries forward,4.992,1,-1,-1,28.75,53.99,chosen,go,-1,55.52,54.70,0.073174
+Centre-back carries forward,4.992,1,-1,-1,28.75,53.99,alternative,go,-1,43.66,55.32,0.073060
+Centre-back carries forward,5.183,2,-1,-1,42.26,33.71,chosen,go,-1,53.89,28.70,0.163039
+Centre-back carries forward,5.183,2,-1,-1,42.26,33.71,alternative,go,-1,56.68,37.56,0.162583

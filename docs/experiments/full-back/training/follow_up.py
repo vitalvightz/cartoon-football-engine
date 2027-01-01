@@ -12,11 +12,13 @@ RECEIVING_SHAPE = dict(enumerate([
     (6,34), (55,50), (20,42), (19,25), (24,14), (29,40),
     (31,31), (29,19), (36,49), (37,31), (37,18),
 ]))
+LONG_HOLD = dict(seed=89024, seconds=6.1)
+MINIMUM_SECONDS = 4
 STARTS = (
-    ('Longer possession', 46, {}),
-    ('Same start, CB opens toward flank', 46, dict(facing=80)),
-    ('Full-back receives in open space', 48, dict(positions=RECEIVING_SHAPE, facing=95, seconds=6)),
-    ('Centre-back carries forward', 60, dict(positions={1:(29,60), 2:(17,36)}, seconds=5)),
+    ('Longer possession', 46, LONG_HOLD),
+    ('Same start, CB opens toward flank', 46, dict(**LONG_HOLD, facing=45)),
+    ('Full-back receives in open space', 48, dict(positions=RECEIVING_SHAPE, facing=95, seconds=7.1)),
+    ('Centre-back carries forward', 60, dict(positions={1:(29,60), 2:(17,36)}, seconds=5.4)),
 )
 
 
@@ -61,6 +63,10 @@ def main():
         ball.writerow('scenario seconds event player target_slot action ball_x ball_y target_x target_y'.split())
         for name, back_y, setup in STARTS:
             result, nearest = run(43, CENTRE_BACK, back_y, **setup)
+            assert len(result[0]) >= MINIMUM_SECONDS*10
+            if setup.get('seed') == LONG_HOLD['seed']:
+                release = next(e for e in result[2] if e.what == 1 and e.who == CENTRE_BACK)
+                assert release.t >= MINIMUM_SECONDS
             write_decisions(rows, name, result)
             if setup.get('positions') is RECEIVING_SHAPE:
                 reception_options(args.output, result)
@@ -72,7 +78,7 @@ def main():
             clips.append((name, words, names, names, result))
     lab.page(args.output/'follow-up.html', clips)
     record(args.output/'follow-up.mp4', (practice_clip(name, result, both=True)
-                                         for name, _, _, _, result in clips))
+                                         for name, _, _, _, result in clips), setup_seconds=1)
 
 
 if __name__ == '__main__':

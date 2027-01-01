@@ -61,13 +61,14 @@ def professional_clips(folder):
             found.add(label)
             print(f'{label} | spell {spell}, sample {start}, slot {fb}, outward {dy:.2f} m, '
                   f'total displacement {np.linalg.norm(ours[end-1,fb]-ours[start,fb]):.2f} m')
-            yield f'German learning match, spell {spell}  |  {label}', ours[start:end], theirs[start:end], ball[start:end], fb, (), (), 5
+            lead_in = max(0,start-5)
+            yield f'German learning match, spell {spell}  |  {label}', ours[lead_in:end], theirs[lead_in:end], ball[lead_in:end], fb, (), (), 5
             if len(found)==2:
                 return
     raise ValueError('Both reference examples were not found.')
 
 
-def record(path, clips):
+def record(path, clips, *, setup_seconds=0):
     fig, ax = plt.subplots(figsize=(12,8), dpi=100)
     fig.patch.set_facecolor('#101c26')
     ax.set_facecolor('#244838')
@@ -118,6 +119,11 @@ def record(path, clips):
                     fb_action = f'LB {label}  |  target ({q.x:.1f}, {q.y:.1f})'
                     if q.kind != 0 or delta >= .5:
                         intent.set_data(*np.array([us[i,fb],[q.x,q.y]]).T)
+                if i == 0 and setup_seconds:
+                    status.set_text('Starting positions  •  LB #1 circled, CB #2 on the ball')
+                    detail.set_text('Setup view  •  Live play starts at 0.0s')
+                    for _ in range(round(setup_seconds*10)):
+                        writer.grab_frame()
                 status.set_text(f'{t:04.1f}s  •  {fb_action}')
                 event = next((e for e in reversed(events) if e.t <= t and e.what in (1,2)),None)
                 if decisions:

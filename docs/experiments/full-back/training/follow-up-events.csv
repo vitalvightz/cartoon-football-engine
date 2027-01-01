@@ -1,6 +1,6 @@
 scenario,seconds,event,player,target_slot,action,ball_x,ball_y,target_x,target_y
-Longer possession,2.692,kicked,2,9,pass,30.93,42.64,60.98,36.54
-"Same start, CB opens toward flank",2.692,kicked,2,9,pass,30.92,42.60,60.20,35.93
+Longer possession,5.283,kicked,2,6,pass,44.62,45.85,47.63,33.54
+"Same start, CB opens toward flank",5.283,kicked,2,6,pass,44.62,45.85,47.63,33.54
 Full-back receives in open space,0.292,kicked,2,-1,pass,20.00,42.00,52.48,47.60
 Full-back receives in open space,2.967,got,5,-1,,39.56,44.87,1.00,0.00
 Full-back receives in open space,2.967,kicked,5,8,pass,39.56,44.87,60.09,53.10

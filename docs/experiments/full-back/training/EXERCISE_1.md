@@ -23,7 +23,7 @@ The short diagonal outlet and staying available behind the wide winger look cred
 
 ## Professional clips
 
-Two four-second player-tracking replays selected from the previously used German learning matches. Spell 7 at sample 5 shows the fitted left-back holding a wide position during build-up, moving 1.11 m in total displacement. Spell 10 at sample 5 shows him moving 7.63 m outward and receiving. Both start with a same-side fitted centre-back in possession. These are examples of two plausible responses. Opponents are present, slot roles are fitted from tracking, and the view is a reconstruction of recorded positions.
+Two four-second player-tracking replays with one second of earlier play, selected from the previously used German learning matches. Spell 7 at sample 5 shows the fitted left-back holding a wide position during build-up, moving 1.11 m in total displacement. Spell 10 at sample 5 shows him moving 7.63 m outward and receiving. Both start with a same-side fitted centre-back in possession. These are examples of two plausible responses. Opponents are present, slot roles are fitted from tracking, and the view is a reconstruction of recorded positions.
 
 Tracking source: Manuel Bassek, Robert Rein, Hendrik Weber and Daniel Memmert, *An integrated dataset of spatiotemporal and event data in elite soccer*, CC BY 4.0. Cropped to two passages, oriented to attack right and rendered as dots with the full-back highlighted. [Source data](https://doi.org/10.6084/m9.figshare.28196177) · [Licence](https://creativecommons.org/licenses/by/4.0/)
 
