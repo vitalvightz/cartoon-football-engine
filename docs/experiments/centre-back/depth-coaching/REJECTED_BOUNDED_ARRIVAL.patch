@@ -1,0 +1,114 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -293,8 +293,8 @@
+ constexpr float MINDS = 3, THREAT = .03f, BEHIND = 6;      // m he can be off a man and still be looking after him; what a man 30 m from our goal is a danger of; m
+ struct Places {
+     float x[ALL], y[ALL], near[ALL], counts[ALL]; int n = SIDE;       // near: square of how far the closest team-mate will be. From SIDE on: their men, from 2 m goal side of them
+-    float mine_x, mine_y, kept;        // his own, and what is left open with him in it
+-    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine) : mine_x(mine.x), mine_y(mine.y) {
++    float mine_x, mine_y, kept; int own_slot;        // his own, and what is left open with him in it
++    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine) : mine_x(mine.x), mine_y(mine.y), own_slot(s.me) {
+         const Shape& shape = ours ? team.with : team.without; float sum = 0; const float on = carries(1), ball = far(m.sees.ball_x, m.sees.ball_y, 0, MIDDLE), men = W.men*(.25f+s.rated.marking);
+         auto looked_after = [&](int p) { near[p] = 1e6f; for (int j = 1; j < SIDE; j++) if (j != s.me && m.sees.playing[j]) { float dx = now.x[j]+now.vx[j]*on-x[p], dy = now.y[j]+now.vy[j]*on-y[p]; near[p] = std::min(near[p], dx*dx+dy*dy); } };
+         for (int p = 1; p < SIDE; p++) {
+@@ -308,13 +308,20 @@
+         }
+         kept = s.me ? left_open(mine.x, mine.y) : 0;
+     }
+-    float left_open(float mx, float my) const {
++    float left_open(float mx, float my, float recover = 0) const {
+         float open = 0;
+-        for (int p = 1; p < n; p++) { float dx = mx-x[p], dy = my-y[p], d = std::min(near[p], dx*dx+dy*dy), g = p < SIDE ? GUARDS : MINDS; open += counts[p]*(std::sqrt(1+d/(g*g))-1); }       // near enough is near enough; from further off it is empty for as long as it takes to run there
++        for (int p = 1; p < n; p++) { float dx = mx-x[p], dy = my-y[p], d = std::min(near[p], dx*dx+dy*dy), g = p < SIDE ? GUARDS : MINDS; open += (p == own_slot ? 1-recover : 1)*counts[p]*(std::sqrt(1+d/(g*g))-1); }       // near enough is near enough; from further off it is empty for as long as it takes to run there
+         return open;
+     }
+-    float costs(bool keeper, float px, float py) const {               // being there and not in his own place
+-        const float off = far(px, py, mine_x, mine_y); return keeper ? std::sqrt(1+off*off/30)-1 : (1-W.own)*(left_open(px, py)-kept)+W.own*(std::sqrt(1+off*off/(GUARDS*GUARDS))-1);
++    float costs(bool keeper, float px, float py, float recover = 0) const {               // being there and not in his own place
++        const float off = far(px, py, mine_x, mine_y);
++        if (keeper) return std::sqrt(1+off*off/30)-1;
++        const float personal = W.own*(std::sqrt(1+off*off/(GUARDS*GUARDS))-1);
++        const float price = (1-W.own)*(left_open(px, py)-kept)+personal;
++        if (recover <= 0 || price <= 0) return price;
++        // Being able to recover one's place relieves its cost; it does not
++        // create an extra reward for occupying somebody else's place.
++        return std::max(0.f, (1-W.own)*(left_open(px, py, recover)-kept)+(1-recover)*personal);
+     }
+ };
+ 
+@@ -496,13 +503,39 @@
+     // A side that has just won it often loses it again (BACK_AGAIN). Until that has worn off, his place for if it goes back counts too, by that chance.
+     const float back = m.side_on_ball > 0 ? BACK_AGAIN*std::exp(-since*since/(SURE_BY*SURE_BY)) : 0;
+     const Places places(m, s, team, n, m.side_on_ball > 0, {m.place_x, m.place_y}); std::optional<Places> if_lost; if (back > .02f) if_lost.emplace(m, s, team, n, false, belongs(m, s, team, n, false));
+-    auto costs = [&](float x, float y) { const float c = places.costs(!s.me, x, y); return if_lost ? c+back*(if_lost->costs(!s.me, x, y)-c) : c; };
++    // An ordinary place need not already be occupied if I can still recover
++    // it before the attack can use it. Use the existing legal ball routes and
++    // my own movement, never assume a teammate will take over the position.
++    float need_by = 0;
++    if (s.me && has >= SIDE && m.side_on_ball < 0 && !m.sees.restart && m.sees.in_hands == NOBODY) {
++        bool deepest = true; for (int j = 1; j < SIDE; j++) if (m.sees.playing[j]) deepest &= team.without.dx[j] >= team.without.dx[s.me];
++        if (deepest) {
++            auto arrives = [&](const Moment& b) {
++                float soonest = far(LONG-places.mine_x, WIDE-places.mine_y, b.s.ball_x, b.s.ball_y)/(ORDINARY.top*WITH_IT);
++                for (int w = 0; w < Moment::WAYS; w++) if (w != Moment::HERE && b.on[w] && b.his[w] > 0) {
++                    float t = b.there[w]+far(LONG-places.mine_x, WIDE-places.mine_y, b.tx[w], b.ty[w])/(ORDINARY.top*WITH_IT);
++                    soonest = std::min(soonest, t);
++                }
++                return soonest;
++            };
++            float then = arrives(im.at[1][1]);
++            if (successor) then += future_weight*(arrives(*successor)-then);
++            need_by = std::min(AHEAD[0]+arrives(im.at[1][0]), AHEAD[1]+then);
++        }
++    }
++    auto costs = [&](const Way& way, int h) {
++        const float x = way.x[h], y = way.y[h], left = need_by-AHEAD[h];
++        float recover = 0;
++        if (left > 0) recover = likely(left-soon(x, y, way.ux*way.v[h], way.uy*way.v[h], places.mine_x, places.mine_y, s.legs.top, s.legs.accel), out_by(left, 0));
++        const float c = places.costs(!s.me, x, y, recover);
++        return if_lost ? c+back*(if_lost->costs(!s.me, x, y)-c) : c;
++    };
+     float held[2] = {0, 0};
+     auto weigh = [&](Kind kind, float x, float y, float pace, float gain) {
+         const Way way(s, x, y, pace); float open = 0, d = far(s.x, s.y, way.x[1], way.y[1]);        // what counts is where he gets to in that time, and the running he does in it
+         // Holding the ball up gives everyone, him too, the time to fill the gap he left (worth.cpp, Delay): so far as he does that, his absence costs nothing.
+         // In seven real matches the man nearest the ball is 9 m out of his usual place, and no cost of it can be seen (practice/RESULTS.md).
+-        for (int h = 0; h < 2; h++) open += .5f*(1-held[h])*costs(way.x[h], way.y[h]);
++        for (int h = 0; h < 2; h++) open += .5f*(1-held[h])*costs(way, h);
+         float v = std::min(s.legs.top*pace, std::sqrt(s.legs.accel*way.d)), dvx = way.ux*v-s.vx, dvy = way.uy*v-s.vy;       // what has to change about how he is moving
+         Option q{kind, NOBODY, x, y, pace, 0, gain, W.leaving*ORDINARY_ATTACK*strict*open, W.running*tired*(d+W.turning*(dvx*dvx+dvy*dvy+(way.v[1] > 0 ? 0 : v*v)))};       // a metre costs a body much the same at any pace, starting and turning as much as many more (Osgnach et al. 2010, 10.1249/MSS.0b013e3181ae5cfd). A man who pulls up has to get going again: with no hurry he glides there
+         q.worth = q.gain-q.price-q.effort; return q;
+--- a/practice/test_choice.cc
++++ b/practice/test_choice.cc
+@@ -312,7 +312,31 @@
+     }
+ }
+ 
++// Returning an ordinary assigned place in time relieves a positive cost;
++// it must not invent a reward, reduce the marking of an opponent or treat
++// a teammate's unfilled place as the observer's assigned responsibility.
++static void own_place_recovery_price() {
++    Mind m; begin(m,1); m.holder=20; m.sees.ball_x=29; m.sees.ball_y=34;
++    Self s{}; s.me=2; s.x=15; s.y=34; s.legs=ORDINARY;
++    TeamPlan plan{}; Now n{};
++    for (int i=0;i<ALL;i++) {
++        m.sees.playing[i]=true; n.x[i]=i<SIDE ? 22 : 36; n.y[i]=5+2*i;
++        if (i>0 && i<SIDE) plan.without.dx[i]=i<=3 ? -12 : 3;
++    }
++    const Places p(m,s,plan,n,false,{7,34});
++    for (float x : {2.f,7.f,15.f,25.f,35.f}) for (float y : {15.f,34.f,50.f}) {
++        const float old=p.costs(false,x,y), part=p.costs(false,x,y,.5f), full=p.costs(false,x,y,1);
++        if (old<=0) assert(part==old && full==old);
++        else assert(full>=0 && part>=full && part<=old);
++        assert(p.costs(true,x,y,1)==p.costs(true,x,y));
++        const float dx=x-p.x[s.me], dy=y-p.y[s.me];
++        const float own=p.counts[s.me]*(std::sqrt(1+std::min(p.near[s.me],dx*dx+dy*dy)/(GUARDS*GUARDS))-1);
++        assert(std::fabs(p.left_open(x,y)-p.left_open(x,y,1)-own)<1e-5f);
++    }
++}
++
+ int main() {
++    own_place_recovery_price();
+     keeper_recovery_forecast();
+     keeper_loss_judgement();
+     keeper_next_shooter_judgement();

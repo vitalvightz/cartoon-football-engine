@@ -4,8 +4,8 @@
 
 **Status:** Foundational centre-back accepted (46/46; #154 merged). Professional positional capability development resumed with one bounded experiment at a time.
 **Scope:** foundational centre-back intelligence in the independent C++ practice pitch. Study the defensive unit as context, develop the individual footballer's understanding. No specialist centre-back roles (4.9), set pieces, new physics or central defensive controller.
-**Current task:** Capability 2 experiment completed and rejected/reverted; evidence awaits review. Next user-requested capability is coordinated defensive depth.
-**Next action:** Independent review of capability 2; coordinate defensive depth as a separate capability. Historical foundational stop/approval passages below remain historical.
+**Current task:** Capability 3 coordinated defensive depth: #162 depth-only and coach-first experiments rejected after fresh paired match gate despite correcting original local judgement. [Evidence](experiments/centre-back/depth-coaching/STATUS.md).
+**Next action:** Keep the unresolved coordination problem open; return for independent review before further runtime experiments. No deeper shape tuning or advancing capabilities. Historical foundational stop/approval passages below remain historical.
 
 Binding references: [AGENTS](../AGENTS.md), [positional standard](POSITIONAL_INTELLIGENCE_STANDARD.md), [development order](PLAYER_INTELLIGENCE_ORDER.md), [roadmap](MASTER_ROADMAP.md), [brain map](PLAYER_INTELLIGENCE_MAP.md), [research index](RESEARCH_INDEX.md), [testing standard](TESTING_STANDARD.md), [benchmarks](BENCHMARKS.md).
 
@@ -313,3 +313,4 @@ Use only existing verified material from Sections 1–6 and the goalkeeper evide
 - 31 December 2026 — Approved B experiment implemented and validated; goalkeeper forecasts preserve observations and bound recovery using existing movement logic. Same-session full CPU 103.4%, 65/65 checks; A/C and original GK intelligence preserved. Await independent review before checklist completion or PR.
 
 - 31 December 2026 — User accepted A, B and skipping C. All 46 items complete for foundational scope; research comparison/resumption conditions documented. Merge authorised conditional on relevant checks and no new failures.
+
