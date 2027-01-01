@@ -77,3 +77,28 @@ All 640 completed; interrupted executor resumed only missing seed captures, inte
 ## Regression verification
 
 65/65 existing practice tests passed; all original thresholds unchanged. Due executor disconnection after the first 27 passing dots (nine prior to native test output + 18 after), resumed tests 28–65 in exact standard unittest order, all 38 passed. Includes existing keeper recovery/C/D, native exact coordinated-depth checks; offside, scanning, skill, variability, shared defensive cover, one presses/another covers, player edit J8, and physical movement gates. Logs preserved. CI on detailed engine is a separate PR check, not yet claimed.
+
+## Protection follow-up — consequential adverse evidence
+
+Using only the existing 640 match captures, stratified near-goal opponent possession by ball depth and central/wide location; no runtime tuning. Actual ball-relative cover is not the same as position relative to other defenders. This descriptive analysis is exploratory and whole-seed paired; it is not a causal proof for every event.
+
+| Event-context proxy | Base → candidate | Difference interval |
+|---|---:|---:|
+| No outfielder goal-side of ball (all near samples) | 267/2594 (10.29%) → 380/2496 (15.22%) | +2.65 to +7.27 pp |
+| No back-four player goal-side | 277/2594 (10.68%) → 395/2496 (15.83%) | +2.77 to +7.56 pp |
+| No outfielder goal-side, central ball within 20m | 169/1064 (15.88%) → 222/1049 (21.16%) | +1.38 to +9.22 pp |
+| Central ball within 20m, no CB goal-side and opponent shot within 3s | 258/1064 (24.25%) → 305/1049 (29.08%) | +.27 to +9.16 pp |
+| No outfielder goal-side, ball 10–20m | 119/1166 (10.21%) → 171/1075 (15.91%) | +2.68 to +8.82 pp |
+| No outfielder goal-side, ball within 10m | 121/326 (37.12%) → 144/389 (37.02%) | −8.77 to +8.50 pp |
+
+The central adverse exposure persists within ball zones, not just differing numbers of attacks. Shot-follow-up proxy does not prove a direct possession chain, and total shots/goals remain inconclusive. However, losing already useful goal-side cover is contrary to the acceptance criterion. The candidate does not freeze the back line mechanically, but the narrower geometry still confuses peer **depth** with effective collective protection.
+
+Example chosen by largest central uncovered sample changes: seed 8970171, opponent drives after receiving at ~30s; first native frame divergence at 30.5; at 30.375 the same perceived state and existing weak-side full-back (slot15, our goal coordinate x17.37) chooses x20.54, with unchanged gain/effort, yet price falls .004146→.001583. At 30.875, baseline selects deeper x14.77 while candidate selects x26.37; positions have already diverged, so the alternatives are not a strict identical-state attribution. Ball reaches x19.9 by 32.6s with all candidate outfield players behind the ball in attacking direction (deepest defender x22.3), goalkeeper x6.3. Seed 8970070 and 8970108 also show opponent carrying beyond every defender after a changed sequence (first uncovered 31.7s/22.2s respectively). This is a warning, not proof all exposures arose from wrong choices: different play paths and pressure matter. [Exact selected adverse thoughts](ADVERSE_TRACE.json), [capture-only context audit](context_audit.py) and compressed per-seed results in CONTEXT.json.gz. No speculative third patch.
+
+## CPU gate
+
+96 interleaved 25s starts per version using fixed reference 4859ec6, no other simulation or analysis workload during benchmark. Reference 94.8599s; frozen Mainn 98.8527s (104.21%); candidate 100.4003s (**105.84%**, +1.63 percentage points versus same-session Mainn, 4.16 points below 110%). Counts 125,614 / 113,238 / 113,154. [Raw CPU runs](CPU.json).
+
+## Recommendation — reject and revert the candidate; keep the capability open
+
+A real mispricing was demonstrated in the user's recording, and it is possible to improve the judgment without scripting. But 320 match pairs reveal a material defensive exposure trade-off despite 65/65 regression and the CPU gate passing. Reducing isolation must never become a substitute for maintaining actual protection. The current experimental reference treats predicted peer depth as enough evidence of collective coverage even when a deeper defender may provide important last-man protection; in future consider existing threat, cover, movement and anticipated interaction together, not another spacing cost. This is not a request to revive rejected timing/hand-off proposals or perfect all defensive intelligence. Preserve the exact rejected runtime patch, the prior broad rejection, all evidence and #159; no runtime change retained, no advance to another capability until independent review. Goalkeeper visibility and physical development remain separate/paused.
