@@ -9,6 +9,17 @@
 - A short 4–10 second exercise may isolate a calculation or skill, but no fixed duration, setup lead-in, shot/save, tackle, final frame or statistic establishes completeness. A visible static setup is useful for orientation, not a substitute for actual lead-in or previously acquired memory. A synthetic start is a controlled exercise, not a reconstruction of everything a player knew in an earlier match.
 - Examine four linked scales: **team** (phase, shape and collective objectives); **unit** (e.g. back line and midfield); **group** (interacting defenders/attackers); **individual** (what this player knew, could do and chose). Revisit the other participants as a responsibility changes. Outcomes alone don't identify good judgement.
 
+### Scenario provenance: use human-designed football
+
+For football coaching and capability acceptance, use **professional human-designed drills or actual professional learning passages**. Search coaches' and governing bodies' published sessions, diagrams or footage first. Cite the source/session, its football purpose, pitch area/dimensions, player and goalkeeper counts, entry/start/restart, ball delivery, roles and constraints; faithfully reproduce those conditions and any documented progressions. Use representative alternative sourced exercises and actual matched learning sequences for variation, not AI-invented starting geometry, runs or velocities. Repeat identical source-backed starts/seeds where useful.
+
+A tracking replay is measured football evidence; a reconstructed published coaching drill is a source-driven practice exercise, not measured tracking. Record which details come from data, the coach's explicit instructions or the diagram and which are unavailable. Do not invent missing positions, velocities, prior memory or constraints, or present a guessed approximation as the coach's drill. If existing tooling cannot faithfully represent the source, record the limitation and use an authorized real learning sequence or ordinary match evidence instead. Synthetic one-off starts remain valid **only** for explicitly labelled diagnostics of a specific calculation/invariant, never for validating football competence or acceptance. Preserve historical results with their actual scope.
+
+Examples to reuse when relevant (not mandatory drill choices):
+- [FIFA / Stuart McLaren — Developing defensive coordination in small groups](https://www.fifatrainingcentre.com/en/practice/talent-coach-programme/zonal-defending/developing-defensive-coordination-in-small-groups.php): human-designed 2v2 entry and coach-fed ball in a 30 × 20 m area with two goalkeepers; pressure and cover.
+- [The FA / Adam Dunleavy — 2v2 attack vs defence](https://www.thefa.com/bootroom/resources/coaching/2v2-attack-vs-defence): halfway-line start and transitions; follow its published sequence.
+- [UEFA — Paris defensive masterclass](https://www.uefa.com/uefachampionsleague/news/0297-1d47369633e4-5fcd3dbf35cd-1000--champions-league-performance-insights-paris-defensive-master/): professional example of Pacho and Marquinhos slowing Salah and recovering collectively; a real reference, not an invented simulation start.
+
 ## 2. Capture and compare on one timeline
 
 Use the existing practice viewer and native detailed sandbox, not a second football simulator or a new mandatory runtime logger.
@@ -47,7 +58,7 @@ Keep simulation, capture and rendered-frame clocks distinct. The current 2D prac
 
 In the owning evidence document and PR, link the record (do not paste redundant reports). Use the following minimum template for a player-intelligence claim:
 
-- Question/phase, predeclared expected understanding and exceptions; actual number of eligible cases and selection rationale.
+- Question/phase, predeclared expected understanding and exceptions; actual number of eligible cases and selection rationale. Link the human-designed drill/session or actual professional learning source, its reproduced constraints and any missing details; label synthetic calculations as diagnostic only.
 - Frozen revisions, seed/start/state/changes, data source/partition and reproducibility method; controller/capture/render cadence; footage/replay/trace links.
 - Selected comparable passages with footballing lead-in/end reasons, clock anchors and completeness (full / partial / unverified); successful, adverse and opposite cases.
 - For each selected passage: team/unit/group/individual timeline, successive then-known perception, expectations, options, decisions, movement/physical interactions; earliest causal divergence, consequences, recovery, unknowns. Identify diagnostic versus natural play and why the comparison is fair.
