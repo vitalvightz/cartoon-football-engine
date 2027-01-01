@@ -1,0 +1,49 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -475,17 +475,39 @@
+             }
+             alternatives += value;
+         }
+-        for (int w = Moment::CARRY; w < Moment::GROUND; w++) if (launch.on[w])
+-            other = std::max(other, chance[w]*good[w]-(1-chance[w])*harm[w]);
++        for (int w = Moment::CARRY; w < Moment::GROUND; w++) if (launch.on[w]) {
++            const float q = chance[w]*good[w]-(1-chance[w])*harm[w];
++            other = std::max(other, q);
++            // Their plausible carry can compete with the pass for the same
++            // late picture. Do not assume he completes an eight-metre carry
++            // in 1.6 s; only imagine what his observed motion/ordinary legs
++            // could reach by then. Their current-holder picture stays.
++            if (next_shooter && s.me && w < Moment::HERE && q > best
++                    && shot(launch.s, launch.tx[w], launch.ty[w], .75f, 0, nullptr) > 0)
++                best=q, target=w;
++        }
+         if (target != NOBODY) {
+-            const float arrives = .15f+launch.there[target];
++            const bool carry=target>=Moment::CARRY;
++            const float arrives = carry ? AHEAD[1] : .15f+launch.there[target];
+             const float confidence = best/(alternatives+other)*chance[target]*trust(arrives);
+-            const int receiver = target/Moment::EACH, next = receiver+offset;
++            const int receiver = carry ? launch.s.holder : target/Moment::EACH, next = receiver+offset;
+             if (notes) notes->future_candidate = next, notes->candidate_weight = confidence;
+             // The possible future counts in proportion to uncertain evidence, not an all-or-nothing gate.
+-            const Point to = next_shooter ? Point{LONG-launch.tx[target], WIDE-launch.ty[target]} : Point{launch.tx[target], launch.ty[target]};
+-            Scene at = moment(m, n, s.me, AHEAD[1], next, to, arrives, next_shooter && s.me);
+-            at.safe = false; at.vx[receiver] = launch.s.vx[receiver]*.5f; at.vy[receiver] = launch.s.vy[receiver]*.5f;
++            Point to{launch.tx[target],launch.ty[target]};
++            float vx=launch.s.vx[receiver]*.5f, vy=launch.s.vy[receiver]*.5f;
++            if (carry) {
++                const float dx=to.x-launch.s.ball_x, dy=to.y-launch.s.ball_y, d=std::hypot(dx,dy);
++                if (d>0) {
++                    const float ux=dx/d, uy=dy/d; float speed=launch.s.vx[receiver]*ux+launch.s.vy[receiver]*uy, runs=0;
++                    const float dt=(AHEAD[1]-.15f)/3;
++                    for(int i=0;i<3;i++) run_on(dt, ORDINARY, WITH_IT*ORDINARY.top, speed, runs);
++                    const float f=clamp(runs,0,d);
++                    to={launch.s.ball_x+ux*f,launch.s.ball_y+uy*f};vx=ux*speed;vy=uy*speed;
++                }
++            }
++            if(next_shooter) to={LONG-to.x,WIDE-to.y};
++            Scene at = moment(m, n, s.me, AHEAD[1], next, to, carry?0:arrives, next_shooter && s.me);
++            at.safe = false; at.vx[receiver] = vx; at.vy[receiver] = vy;
+             successor.emplace(); successor->imagine(at, taste); future_weight = confidence;
+             if (notes) notes->future_holder = next, notes->future_weight = confidence;
+         }

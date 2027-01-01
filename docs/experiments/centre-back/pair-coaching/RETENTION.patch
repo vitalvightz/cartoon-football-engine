@@ -1,0 +1,105 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -432,16 +432,61 @@
+     im.worth_it[0] = p_without > .12f; im.worth_it[1] = p_without < .88f;
+     int ours = mine ? m.holder : n.mate, theirs = m.holder >= SIDE ? m.holder : n.theirs;
+     // Where the man with the ball will be, if I leave him to it: see COMES_ON.
+-    const int has = m.holder; float comes_on = 0; Point home{0, 0}; if (has != NOBODY && has%SIDE && !m.sees.restart && m.sees.in_hands == NOBODY) {
++    const int has = m.holder;
++    // Reuse the existing launch calculation; it is now available before
++    // the held-ball scenes, so carry and hold can describe retention without
++    // displacing the independently uncertain future receiver.
++    const bool next_shooter = has >= SIDE && pass_can_reach_shot(m.sees.ball_x, m.sees.ball_y, AHEAD[1]);
++    std::optional<Moment> start;
++    float launch_chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS];
++    int carrying=NOBODY; float retention=0, carry_value=0;
++    if (((mine && s.me) || next_shooter) && !m.sees.restart && m.sees.in_hands == NOBODY) {
++        start.emplace();
++        start->imagine(moment(m,n,s.me,.15f,has,{m.sees.ball_x,m.sees.ball_y},.15f),im.taste[next_shooter?1:0]);
++        start->weigh(launch_chance,good,harm);
++        if(next_shooter && s.me) for(int w=Moment::CARRY;w<=Moment::HERE;w++) if(start->on[w]) {
++            const float q=std::max(0.f,launch_chance[w]*good[w]-(1-launch_chance[w])*harm[w]);
++            retention+=q;
++            if(w<Moment::HERE && q>carry_value) carrying=w,carry_value=q;
++        }
++    }
++    float comes_on = 0; Point home{0, 0}; if (has != NOBODY && has%SIDE && !m.sees.restart && m.sees.in_hands == NOBODY) {
+         const float goal = has < SIDE ? LONG : 0, to = far(n.x[has], n.y[has], goal, MIDDLE)+.1f; float open = 1;
+         for (int i = (has < SIDE ? SIDE : 0)+1, end = i+SIDE-1; i < end; i++) if (i != s.me && m.sees.playing[i]) open *= 1-in_his_way(n.x[i], n.y[i], n.vx[i], n.vy[i], n.doubt[i], n.x[has], n.y[has], goal);
+         comes_on = COMES_ON*open*clamp((to-20)/10, 0, 1); home = {(goal-n.x[has])/to, (MIDDLE-n.y[has])/to};
+     }
+-    auto gets_to = [&](int who, float t) { const float on = carries(t), more = who == has ? comes_on*t*t : 0; return Point{n.x[who]+n.vx[who]*on+home.x*more, n.y[who]+n.vy[who]*on+home.y*more}; };
++    struct Retention { Point at{}, velocity{}; float weight=0; };
++    auto retained = [&](float t) {
++        Retention p;
++        if(carrying==NOBODY || t<=.15f) return p;
++        const Moment& a=*start; const int i=a.s.holder;
++        const float dx=a.tx[carrying]-a.s.ball_x, dy=a.ty[carrying]-a.s.ball_y, d=std::hypot(dx,dy);
++        if(d<=0) return p;
++        const float ux=dx/d, uy=dy/d, dt=(t-.15f)/3; float speed=a.s.vx[i]*ux+a.s.vy[i]*uy, runs=0;
++        for(int k=0;k<3;k++)run_on(dt,ORDINARY,WITH_IT*ORDINARY.top,speed,runs);
++        const float f=clamp(runs,0,d);
++        p.at={LONG-a.s.ball_x-ux*f,WIDE-a.s.ball_y-uy*f};p.velocity={-ux*speed,-uy*speed};
++        p.weight=carry_value/retention*launch_chance[carrying]*trust(t);
++        return p;
++    };
++    auto gets_to = [&](int who, float t) { 
++        const float on=carries(t),more=who==has ? comes_on*t*t : 0;
++        Point at{n.x[who]+n.vx[who]*on+home.x*more,n.y[who]+n.vy[who]*on+home.y*more};
++        if(who==has && carrying!=NOBODY) { const Retention r=retained(t);at.x+=r.weight*(r.at.x-at.x);at.y+=r.weight*(r.at.y-at.y); }
++        return at;
++    };
+     for (int h = 0; h < 2; h++) {
+         auto spot = [&](int who, Point met) { if (loose) return met; const Point p = gets_to(who, AHEAD[h]); return Point{clamp(p.x, 0, LONG), clamp(p.y, 0, WIDE)}; };
+         if (im.worth_it[0]) im.at[0][h].imagine(moment(m, n, s.me, AHEAD[h], ours, spot(ours, n.his), loose ? n.t_mates : 0), im.taste[0]);
+-        if (im.worth_it[1]) im.at[1][h].imagine(moment(m, n, s.me, AHEAD[h], theirs, spot(theirs, n.him), loose ? n.t_them : 0), im.taste[1]);
++        if (im.worth_it[1]) {
++            Scene at=moment(m,n,s.me,AHEAD[h],theirs,spot(theirs,n.him),loose?n.t_them:0);
++            if(carrying!=NOBODY && theirs==has) {
++                const Retention r=retained(AHEAD[h]);
++                at.vx[at.holder]+=r.weight*(-r.velocity.x-at.vx[at.holder]);
++                at.vy[at.holder]+=r.weight*(-r.velocity.y-at.vy[at.holder]);
++            }
++            im.at[1][h].imagine(at,im.taste[1]);
++        }
+     }
+     // Could it come to him? As near as playing it to him is to being the best thing the man on the ball could do.
+     m.comes = 0; if (im.worth_it[0] && s.me) {
+@@ -454,20 +499,17 @@
+     // Relative option value is a provisional confidence weight, NOT a calibrated
+     // chance of a choice. A safer hold, carry or shot competes for that weight.
+     std::optional<Moment> successor; float future_weight = 0;
+-    const bool next_shooter = has >= SIDE && pass_can_reach_shot(m.sees.ball_x, m.sees.ball_y, AHEAD[1]);
+-    if (((mine && s.me) || next_shooter) && !m.sees.restart && m.sees.in_hands == NOBODY) {
++    if (start) {
+         const int offset = next_shooter ? SIDE : 0;
+         const Taste& taste = im.taste[next_shooter ? 1 : 0];
+-        Moment launch;
+-        launch.imagine(moment(m, n, s.me, .15f, has, {m.sees.ball_x, m.sees.ball_y}, .15f), taste);
+-        float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS]; launch.weigh(chance, good, harm);
++        const Moment& launch=*start;
+         float alternatives = 0, best = 0, other = shot(launch.s, launch.s.ball_x, launch.s.ball_y, .75f, launch.hurried(), nullptr);
+         int target = NOBODY;
+         for (int j = 0; j < SIDE; j++) {
+             float value = 0;
+             for (int w = j*Moment::EACH; w < (j+1)*Moment::EACH; w++) if (launch.on[w]) {
+-                chance[w] *= is_there(n.doubt[j+offset]);
+-                const float q = chance[w]*good[w]-(1-chance[w])*harm[w];
++                launch_chance[w] *= is_there(n.doubt[j+offset]);
++                const float q = launch_chance[w]*good[w]-(1-launch_chance[w])*harm[w];
+                 value = std::max(value, q); // all receivers, including me, still compete for confidence
+                 if (j+offset != s.me && launch.loft[w] == 0 && .15f+launch.there[w] <= AHEAD[1] && q > best
+                     && (!next_shooter || shot(launch.s, launch.tx[w], launch.ty[w], .75f, 0, nullptr) > 0))
+@@ -476,10 +518,10 @@
+             alternatives += value;
+         }
+         for (int w = Moment::CARRY; w < Moment::GROUND; w++) if (launch.on[w])
+-            other = std::max(other, chance[w]*good[w]-(1-chance[w])*harm[w]);
++            other = std::max(other, launch_chance[w]*good[w]-(1-launch_chance[w])*harm[w]);
+         if (target != NOBODY) {
+             const float arrives = .15f+launch.there[target];
+-            const float confidence = best/(alternatives+other)*chance[target]*trust(arrives);
++            const float confidence = best/(alternatives+other)*launch_chance[target]*trust(arrives);
+             const int receiver = target/Moment::EACH, next = receiver+offset;
+             if (notes) notes->future_candidate = next, notes->candidate_weight = confidence;
+             // The possible future counts in proportion to uncertain evidence, not an all-or-nothing gate.

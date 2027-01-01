@@ -1,0 +1,78 @@
+--- a/practice/mind/guess.hpp
++++ b/practice/mind/guess.hpp
+@@ -39,6 +39,13 @@
+ inline float likely(float ahead, float out) { return 1/(1+std::exp(-clamp(ahead/out, -30, 30))); }
+ inline float likely(float ahead) { return 1/(1+std::exp(-clamp(ahead/UNSURE, -30, 30))); }     // of winning a race by so many seconds
+ 
++// Existing calibrated chance of robbery: the carrier must first be under
++// pressure and a defender must have time to reach some part of the run.
++constexpr float TACKLED = .39f, BY_HIM = .5f, STAYS_OFF = .46f, READY = .3f, GOES_IN = .25f;
++inline float robbery_pressure(float now) { return TACKLED*likely(BY_HIM-now, STAYS_OFF); }
++inline float robbery_reach(float spare, float sure=1) { return likely((spare+READY)*sure, GOES_IN); }
++inline float robbed(float now, float spare) { return robbery_pressure(now)*robbery_reach(spare); }
++
+ // How soon somebody gets a foot there. Speed towards it helps; speed across it or away has to be stopped first, which takes ground
+ // that grows with its square. The numbers are fitted to running on the pitch: .2 s out on average, whichever way he was going.
+ inline float soon(float x, float y, float vx, float vy, float tx, float ty, float top, float accel) {
+--- a/practice/mind/worth.cpp
++++ b/practice/mind/worth.cpp
+@@ -195,7 +195,13 @@
+         screen = pass_screen(*this, i, w/EACH*2+w%EACH%2, under);
+         if (loft[w] > 0 && !under) screen = 0;
+     }
+-    return {true, call(s.unsure[SIDE+i]), 1-rush[i], holds[i][w], screen, 1-stops[i][w], room[i][w]};
++    float stop=1-stops[i][w];
++    if(w>=CARRY && w<HERE) {
++        float nearest=9;
++        for(int j=0;j<SIDE;j++)if(s.x[SIDE+j]>-50)nearest=std::min(nearest,room[j][HERE]);
++        stop*=robbery_pressure(nearest);
++    }
++    return {true, call(s.unsure[SIDE+i]), 1-rush[i], holds[i][w], screen, stop, room[i][w]};
+ }
+ void Moment::opponent(int i, int from, int to) {
+     const float x = s.x[SIDE+i], y = s.y[SIDE+i], vx = s.vx[SIDE+i], vy = s.vy[SIDE+i]; float *st = stops[i], *ro = room[i], *be = behind[i], *ho = holds[i];
+@@ -215,7 +221,15 @@
+         const float has = loft[w] > 0 ? takes[w] : comes[w]-NOTICE, wins = 1/(1+std::exp(-clamp((has-ro[w])/std::sqrt(out[w]+place), -30, 30)));
+         st[w] = cut[w]*(loft[w] > 0 ? his[w]/(his[w]+wins+1e-6f) : 1-.95f*wins);
+     }
+-    for (int w = CARRY; w < GROUND && w < to; w++) st[w] = 1-.95f/(1+std::exp(-clamp((there[w]-NOTICE-ro[w])*sure*(1/UNSURE), -30, 30)));
++    // Reachability at a carry's endpoint is not winning the ball. Match
++    // the already calibrated on-ball robbery model: halfway/end and pressure
++    // now. This row stores conditional reach, combined with pressure in weigh.
++    for (int w = CARRY; w < HERE && w < to; w++) {
++        const float mid=soon(x,y,vx,vy,(s.ball_x+tx[w])*.5f,(s.ball_y+ty[w])*.5f,ORDINARY.top,ORDINARY.accel);
++        const float spare=std::max(there[w]*.5f-NOTICE-mid,there[w]-NOTICE-ro[w]);
++        st[w]=x < -50 ? 1 : 1-robbery_reach(spare,sure);
++    }
++    if(to>HERE) st[HERE] = 1-.95f/(1+std::exp(-clamp((there[HERE]-NOTICE-ro[HERE])*sure*(1/UNSURE), -30, 30)));
+     if (to == WAYS) open_ground(i, GROUND, WAYS);
+     if (i) {
+         for (int w = from; w < to; w++) be[w] = spare(x, y, tx[w], ty[w], LONG, 1), ho[w] = in_front(x, y, vx, vy, tx[w], ty[w], LONG, there[w], sure);
+@@ -298,7 +312,15 @@
+     for (int w = 0; w < CARRY; w++) first[w] = 1;
+     for (int i = 0; i < SIDE; i++) for (int w = 0; w < CARRY; w++) { float c = stops[i][w]; first[w] = c < first[w] ? c : first[w]; chance[w] *= loft[w] > 0 ? 1 : c; }
+     for (int w = 0; w < CARRY; w++) chance[w] *= loft[w] > 0 ? first[w] : 1;      // where it comes down is the same guess for all of them, so more men there aren't more chances to lose it: the first one counts
+-    for (int i = 0; i < SIDE; i++) for (int w = CARRY; w < WAYS; w++) chance[w] *= stops[i][w];
++    float nearest=9;
++    for(int i=0;i<SIDE;i++) if(s.x[SIDE+i]>-50) nearest=std::min(nearest,room[i][HERE]);
++    const float pressure=robbery_pressure(nearest);
++    for(int w=CARRY;w<HERE;w++) {
++        float reach=0;
++        for(int i=0;i<SIDE;i++) reach=std::max(reach,1-stops[i][w]);
++        chance[w]*=1-pressure*reach;
++    }
++    for (int i = 0; i < SIDE; i++) for (int w = HERE; w < WAYS; w++) chance[w] *= stops[i][w];
+     for (int i = 0; i < SIDE; i++) for (int w = 0; w < WAYS; w++) { space[w] = room[i][w] < space[w] ? room[i][w] : space[w]; free[w] *= 1-holds[i][w]; }
+     for (int i = 0; i < SIDE; i++) { const float t = since[SIDE+i], goes = 1.4f*side_of(s.unsure[SIDE+i]); for (int w = 0; w < WAYS; w++) {
+         const float in_time = behind[i][w]+gets_back(t+(w == HERE ? 0 : there[w]))+DELAY*(1-free[w]); early[w] += clamp((in_time-IN_GOOD_TIME)*goes+.5f, 0, 1); ahead[w] += clamp(in_time*goes+.5f, 0, 1); } }
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -22,8 +22,6 @@
+ constexpr float GEARS[4] = {.17f, .35f, .6f, 1};      // a walk, a jog, a run, a sprint: 5, 12, 20 and 33 km/h for a middling man, the middle of each band football is measured in
+ // The chance that he is robbed: hardly ever unless somebody is on him already, and then only if that man can be on his way in time. Fitted to about 11,400 real runs of 4 and 9 m in four matches. In the three kept aside
+ // he is robbed on .034 of them and expects .044; when he only asked who could be there in time he expected .097, and so turned back.
+-constexpr float TACKLED = .39f, BY_HIM = .5f, STAYS_OFF = .46f, READY = .3f, GOES_IN = .25f;     // share; s
+-static float robbed(float now, float spare) { return TACKLED*likely(BY_HIM-now, STAYS_OFF)*likely(spare+READY, GOES_IN); }     // now: how soon somebody could be on him where he is. spare: how long before the ball the likeliest man could be somewhere on its way, s
+ constexpr float DROPS = .5f;                // m/s^2: and how far men in front of the ball drop off as it comes at them, up to the same share of the ground it would make on them. Fitted on 60,000 men in front of a real one running with it, in four matches; over 69,000 in the three kept aside he is 1.9 m out after 2.4 s, not 2.6, and it holds for a pass as well
+ // A man who sets off doesn't take his marker with him: only a part of the way, the less the further off that man is. Over 35,000 real moments, of what he adds to his way in 1.6 s the nearest opponent adds .32 from under 2 m,
+ // .26 from 2 to 4, .20 from 4 to 7 and .14 from 7 to 14, the same in the matches kept aside. Believing that he comes the whole way made every offer look useless, and mates stood still.

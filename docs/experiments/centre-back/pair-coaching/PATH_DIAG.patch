@@ -1,0 +1,34 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -6,6 +6,7 @@
+ #include <optional>
+ #include <functional>
+ #include <limits>
++#include <cstdio>
+ 
+ namespace mind {
+ constexpr float AHEAD[2] = {.9f, 1.6f};     // s: the two moments he imagines. No further than a man usually keeps the ball (1.6 s in our seven real matches; 1.2 s under control in 60 others, Link & Hoernig 2017, 10.1371/journal.pone.0179953): at 2.4 s it had mostly gone, so closing a man down never looked worth the run
+@@ -461,6 +462,23 @@
+         Moment launch;
+         launch.imagine(moment(m, n, s.me, .15f, has, {m.sees.ball_x, m.sees.ball_y}, .15f), taste);
+         float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS]; launch.weigh(chance, good, harm);
++        if(notes && next_shooter && s.me && now < .3f) {
++            float on_him=9;
++            for(int i=SIDE;i<ALL;i++)if(launch.s.x[i]>-50)
++                on_him=std::min(on_him,soon(launch.s.x[i],launch.s.y[i],launch.s.vx[i],launch.s.vy[i],launch.s.ball_x,launch.s.ball_y,ORDINARY.top,ORDINARY.accel));
++            for(int w=Moment::CARRY;w<Moment::HERE;w++) {
++                const float takes=launch.takes[w], bx=launch.s.ball_x,by=launch.s.ball_y,tx=launch.tx[w],ty=launch.ty[w];
++                float spare=-9;
++                std::fprintf(stderr,"PATH,%.5f,%d,%d,%d,%.6f,%.6f,%.6f,%.6f,%.6f",now,s.me,has,w,chance[w],good[w],harm[w],takes,on_him);
++                for(int i=SIDE;i<ALL;i++)if(launch.s.x[i]>-50) {
++                    const float mid=takes*.5f-NOTICE-soon(launch.s.x[i],launch.s.y[i],launch.s.vx[i],launch.s.vy[i],(bx+tx)*.5f,(by+ty)*.5f,ORDINARY.top,ORDINARY.accel);
++                    const float end=takes-NOTICE-launch.room[i-SIDE][w];
++                    spare=std::max(spare,std::max(mid,end));
++                    std::fprintf(stderr,",%d:%.5f:%.5f:%.5f",i-SIDE,mid,end,1-launch.stops[i-SIDE][w]);
++                }
++                std::fprintf(stderr,",%.6f\n",1-robbed(on_him,spare));
++            }
++        }
+         float alternatives = 0, best = 0, other = shot(launch.s, launch.s.ball_x, launch.s.ball_y, .75f, launch.hurried(), nullptr);
+         int target = NOBODY;
+         for (int j = 0; j < SIDE; j++) {

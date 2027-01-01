@@ -1,0 +1,56 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -6,6 +6,7 @@
+ #include <optional>
+ #include <functional>
+ #include <limits>
++#include <cstdio>
+ 
+ namespace mind {
+ constexpr float AHEAD[2] = {.9f, 1.6f};     // s: the two moments he imagines. No further than a man usually keeps the ball (1.6 s in our seven real matches; 1.2 s under control in 60 others, Link & Hoernig 2017, 10.1371/journal.pone.0179953): at 2.4 s it had mostly gone, so closing a man down never looked worth the run
+@@ -453,7 +454,7 @@
+     // carrier could see. Rank distinct receivers, not four versions of each pass.
+     // Relative option value is a provisional confidence weight, NOT a calibrated
+     // chance of a choice. A safer hold, carry or shot competes for that weight.
+-    std::optional<Moment> successor; float future_weight = 0;
++    std::optional<Moment> successor; float future_weight = 0; Point carry_screen{}; int carry_way=NOBODY; float carry_value=0;
+     const bool next_shooter = has >= SIDE && pass_can_reach_shot(m.sees.ball_x, m.sees.ball_y, AHEAD[1]);
+     if (((mine && s.me) || next_shooter) && !m.sees.restart && m.sees.in_hands == NOBODY) {
+         const int offset = next_shooter ? SIDE : 0;
+@@ -475,8 +476,21 @@
+             }
+             alternatives += value;
+         }
+-        for (int w = Moment::CARRY; w < Moment::GROUND; w++) if (launch.on[w])
+-            other = std::max(other, chance[w]*good[w]-(1-chance[w])*harm[w]);
++        for (int w = Moment::CARRY; w < Moment::GROUND; w++) if (launch.on[w]) {
++            const float q=chance[w]*good[w]-(1-chance[w])*harm[w];
++            other=std::max(other,q);
++            if(notes && next_shooter && s.me && w<Moment::HERE && q>carry_value)carry_way=w,carry_value=q;
++        }
++        if(carry_way!=NOBODY) {
++            const float dx=launch.tx[carry_way]-launch.s.ball_x,dy=launch.ty[carry_way]-launch.s.ball_y,d=std::hypot(dx,dy);
++            if(d>0){
++                const float ux=dx/d,uy=dy/d;float speed=launch.s.vx[launch.s.holder]*ux+launch.s.vy[launch.s.holder]*uy,runs=0;
++                const float dt=(AHEAD[1]-.15f)/3;
++                for(int i=0;i<3;i++)run_on(dt,ORDINARY,WITH_IT*ORDINARY.top,speed,runs);
++                const float f=clamp(runs,0,d),x=LONG-launch.s.ball_x-ux*f,y=WIDE-launch.s.ball_y-uy*f;
++                const float to=std::max(1.f,far(x,y,0,MIDDLE)); carry_screen={x-x/to*2,y+(MIDDLE-y)/to*2};
++            }
++        }
+         if (target != NOBODY) {
+             const float arrives = .15f+launch.there[target];
+             const float confidence = best/(alternatives+other)*chance[target]*trust(arrives);
+@@ -558,6 +572,12 @@
+             }
+         }
+     }
++    if(notes && carry_way!=NOBODY) {
++        const Option q=go(carry_screen.x,carry_screen.y,1);
++        float top=-1e9f;int idx=-1;
++        for(int i=0;i<k;i++)if(o[i].worth>top)top=o[i].worth,idx=i;
++        std::fprintf(stderr,"CAND,%.6f,%d,%d,%d,%.6f,%.6f,%.6f,%.8f,%.8f,%.8f,%.8f,%.8f,%d,%.6f,%.6f,%.6f\n",now,s.me,has,carry_way,carry_screen.x,carry_screen.y,carry_value,q.worth,q.gain,q.price,q.effort,top,idx,o[idx].x,o[idx].y,o[idx].pace);
++    }
+     const float spread = choice_spread(o, k);
+     bool attacking = m.side_on_ball > 0; Option best = choose(m, o, slots, k, spread, Draw::movement, attacking ? r.off_the_ball : r.positioning, .12f, current, now, notes);
+     if (best.kind == Kind::go) {                            // and how fast? A gear up, or a gear down

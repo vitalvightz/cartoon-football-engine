@@ -1,0 +1,12 @@
+--- a/practice/world.cpp
++++ b/practice/world.cpp
+@@ -420,3 +420,9 @@
+ }
+ void ball_runs(Ball* b, double dt, int n) { for (int i = 0; i < n; i++) step_ball(*b, dt); }
+ }
++// Isolated coaching harness only. Apply pre-existing roster before perception seeding.
++extern "C" void pitch_coach_start(void* p) {
++    auto& w = *(pitch::World*)p;
++    while (w.changed < int(w.changes.size()) && w.changes[w.changed].tick <= 0)
++        w.change(w.changes[w.changed++]);
++}
