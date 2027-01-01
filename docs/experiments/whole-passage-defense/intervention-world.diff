@@ -1,0 +1,44 @@
+--- dual/practice/world.cpp	2027-01-01 11:22:55.224370367 +0000
++++ intervention/practice/world.cpp	2027-01-01 11:28:08.422711550 +0000
+@@ -13,7 +13,7 @@
+ static Decide chosen_brain[2]{mind::think,mind::think};
+ static void* brain_lib[2]{};
+ static unsigned brain_mask=0, trace_mask=0;
+-static FILE* trace_file=nullptr;
++static FILE* trace_file=nullptr; static int first_override[mind::ALL]; static bool override_set=false; static FILE* contact_file=nullptr;
+ struct MixedTrace {
+     int who, brain, holder, in_hands;
+     float t, gaze, reaction, place_x, place_y, last_doubt, last_chosen_at;
+@@ -79,6 +79,12 @@
+     bool noting = i == watched && float(now) >= inside.t-1e-4f, thought = chosen_brain[i/SIDE](m, s, sides[i/SIDE].plan, float(now), shout, noting ? &inside.notes : traced ? &row.notes : nullptr, keeps);       // only a run somebody can look into has to explain itself
+     thinking += std::chrono::duration<double>(std::chrono::steady_clock::now()-from).count();
+     if (!thought) return;
++    // Diagnostic only; choose one existing offered option at the first
++    // decision, then normal mind/physics carry on. Never in primary mixed runs.
++    if (override_set && traced && first_override[i]>=0) {
++        const int j=first_override[i];first_override[i]=-1;
++        if(j<row.notes.n && row.notes.options[j].kind==Kind::go) m.doing=row.notes.options[j];
++    }
+     if (traced) {
+         row.who=i;row.brain=(brain_mask>>(i/SIDE))&1;row.holder=holder;row.in_hands=in_hands;row.t=now;row.gaze=men[i].gaze;row.reaction=men[i].reaction;row.place_x=m.place_x;row.place_y=m.place_y;row.chosen=m.doing;
+         row.actual_ball[0]=ball.x;row.actual_ball[1]=ball.y;row.actual_ball[2]=ball.z;row.actual_ball[3]=ball.vx;row.actual_ball[4]=ball.vy;row.actual_ball[5]=ball.vz;
+@@ -120,6 +126,7 @@
+         Man &a = men[i], &b = men[j]; double dx = b.x-a.x, dy = b.y-a.y, d = std::hypot(dx, dy); if (d >= .5 || d < 1e-9) continue;
+         dx /= d; dy /= d; double closing = (a.vx-b.vx)*dx+(a.vy-b.vy)*dy, sa = .7+.6*who(i).strength, sb = .7+.6*who(j).strength, share = sb/(sa+sb);
+         if (closing > 0) { a.vx -= closing*share*dx; a.vy -= closing*share*dy; b.vx += closing*(1-share)*dx; b.vy += closing*(1-share)*dy; }
++        if (contact_file && closing>0 && i/SIDE!=j/SIDE) std::fprintf(contact_file,"%.6f,%d,%d,%d,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n", now,i,j,holder,d,closing,dx,dy,b.vx,b.vy);
+         double push = .5-d; a.x -= push*share*dx; a.y -= push*share*dy; b.x += push*(1-share)*dx; b.y += push*(1-share)*dy;
+     }
+ }
+@@ -466,7 +473,9 @@
+     return true;
+ }
+ extern "C" size_t pitch_mixed_size() { return sizeof(pitch::MixedTrace); }
+-extern "C" void pitch_mixed_trace(unsigned mask,const char* path,const char*) {
++extern "C" void pitch_mixed_trace(unsigned mask,const char* path,const char* detail) {
+     if(pitch::trace_file) std::fclose(pitch::trace_file);
+-    pitch::trace_mask=mask; pitch::trace_file=path?std::fopen(path,"wb"):nullptr;
++    pitch::trace_mask=mask; pitch::trace_file=path?std::fopen(path,"wb"):nullptr; if(pitch::contact_file)std::fclose(pitch::contact_file);pitch::contact_file=detail?std::fopen(detail,"w"):nullptr;
+ }
++
++extern "C" void pitch_override_first(const int* indices) { pitch::override_set=indices!=nullptr; if(indices) std::memcpy(pitch::first_override,indices,sizeof(pitch::first_override)); }

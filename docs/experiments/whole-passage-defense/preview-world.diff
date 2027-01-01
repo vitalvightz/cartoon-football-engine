@@ -1,0 +1,26 @@
+--- dual/practice/world.cpp	2027-01-01 11:22:55.224370367 +0000
++++ motion-audit/practice/world.cpp	2027-01-01 11:30:36.626374801 +0000
+@@ -20,7 +20,7 @@
+     mind::Option previous, chosen;
+     float actual_ball[6], x[mind::ALL], y[mind::ALL], vx[mind::ALL], vy[mind::ALL];
+     mind::Notes notes;
+-    float memory[mind::ALL][8], perceived_ball_v[3];
++    float memory[mind::ALL][8], perceived_ball_v[3]; double facing; Limits physical;
+ };
+ using namespace mind;
+ constexpr double BACKSWING = .2;                       // s: a pass can't leave sooner after he makes up his mind (estimate)
+@@ -82,7 +82,7 @@
+     if (traced) {
+         row.who=i;row.brain=(brain_mask>>(i/SIDE))&1;row.holder=holder;row.in_hands=in_hands;row.t=now;row.gaze=men[i].gaze;row.reaction=men[i].reaction;row.place_x=m.place_x;row.place_y=m.place_y;row.chosen=m.doing;
+         row.actual_ball[0]=ball.x;row.actual_ball[1]=ball.y;row.actual_ball[2]=ball.z;row.actual_ball[3]=ball.vx;row.actual_ball[4]=ball.vy;row.actual_ball[5]=ball.vz;
+-        row.perceived_ball_v[0]=m.sees.ball_vx;row.perceived_ball_v[1]=m.sees.ball_vy;row.perceived_ball_v[2]=m.sees.ball_vz;
++        row.facing=men[i].facing;row.physical=men[i].now;row.perceived_ball_v[0]=m.sees.ball_vx;row.perceived_ball_v[1]=m.sees.ball_vy;row.perceived_ball_v[2]=m.sees.ball_vz;
+         for(int j=0;j<ALL;j++) {
+             row.x[j]=men[j].x;row.y[j]=men[j].y;row.vx[j]=men[j].vx;row.vy[j]=men[j].vy;
+             const auto& q=m.sees.who[j];auto& v=row.memory[j];v[0]=q.x;v[1]=q.y;v[2]=q.vx;v[3]=q.vy;v[4]=q.at;v[5]=q.doubt;v[6]=q.both;v[7]=q.doubt_v;
+@@ -470,3 +470,5 @@
+     if(pitch::trace_file) std::fclose(pitch::trace_file);
+     pitch::trace_mask=mask; pitch::trace_file=path?std::fopen(path,"wb"):nullptr;
+ }
++
++extern "C" void pitch_forecast_body(double* pos,double* face,const pitch::Limits* l,double tx,double ty,double cap,const double* watch,double dt,int n) { for(int i=0;i<n;i++) pitch::step_legs(pos,*face,*l,tx,ty,cap,watch,dt,false); }
