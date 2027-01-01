@@ -1,0 +1,6 @@
+test_only_what_was_changed_changes_at_that_moment (j8_fixture.ChangedWhileItRuns.test_only_what_was_changed_changes_at_that_moment) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.302s
+
+OK

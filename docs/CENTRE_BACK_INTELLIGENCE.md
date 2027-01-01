@@ -4,8 +4,8 @@
 
 **Status:** Foundational centre-back accepted (46/46; #154 merged). Professional positional capability development resumed with one bounded experiment at a time.
 **Scope:** foundational centre-back intelligence in the independent C++ practice pitch. Study the defensive unit as context, develop the individual footballer's understanding. No specialist centre-back roles (4.9), set pieces, new physics or central defensive controller.
-**Current task:** Capability 3 coordinated defensive depth: #162 depth-only patch rejected; continue coach-first experiments under #161/#163. [Coaching checkpoint](experiments/centre-back/depth-coaching/STATUS.md).
-**Next action:** Validate the lesson across varied live exercises; only if successful run the shared-system match gate, then return for independent review. Historical foundational stop/approval passages below remain historical.
+**Current task:** Capability 3 coordinated defensive depth: #162 depth-only and coach-first experiments rejected after fresh paired match gate despite correcting original local judgement. [Evidence](experiments/centre-back/depth-coaching/STATUS.md).
+**Next action:** Keep the unresolved coordination problem open; return for independent review before further runtime experiments. No deeper shape tuning or advancing capabilities. Historical foundational stop/approval passages below remain historical.
 
 Binding references: [AGENTS](../AGENTS.md), [positional standard](POSITIONAL_INTELLIGENCE_STANDARD.md), [development order](PLAYER_INTELLIGENCE_ORDER.md), [roadmap](MASTER_ROADMAP.md), [brain map](PLAYER_INTELLIGENCE_MAP.md), [research index](RESEARCH_INDEX.md), [testing standard](TESTING_STANDARD.md), [benchmarks](BENCHMARKS.md).
 

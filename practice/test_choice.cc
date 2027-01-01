@@ -312,31 +312,7 @@ static void keeper_recovery_forecast() {
     }
 }
 
-// Returning an ordinary assigned place in time relieves a positive cost;
-// it must not invent a reward, reduce the marking of an opponent or treat
-// a teammate's unfilled place as the observer's assigned responsibility.
-static void own_place_recovery_price() {
-    Mind m; begin(m,1); m.holder=20; m.sees.ball_x=29; m.sees.ball_y=34;
-    Self s{}; s.me=2; s.x=15; s.y=34; s.legs=ORDINARY;
-    TeamPlan plan{}; Now n{};
-    for (int i=0;i<ALL;i++) {
-        m.sees.playing[i]=true; n.x[i]=i<SIDE ? 22 : 36; n.y[i]=5+2*i;
-        if (i>0 && i<SIDE) plan.without.dx[i]=i<=3 ? -12 : 3;
-    }
-    const Places p(m,s,plan,n,false,{7,34});
-    for (float x : {2.f,7.f,15.f,25.f,35.f}) for (float y : {15.f,34.f,50.f}) {
-        const float old=p.costs(false,x,y), part=p.costs(false,x,y,.5f), full=p.costs(false,x,y,1);
-        if (old<=0) assert(part==old && full==old);
-        else assert(full>=0 && part>=full && part<=old);
-        assert(p.costs(true,x,y,1)==p.costs(true,x,y));
-        const float dx=x-p.x[s.me], dy=y-p.y[s.me];
-        const float own=p.counts[s.me]*(std::sqrt(1+std::min(p.near[s.me],dx*dx+dy*dy)/(GUARDS*GUARDS))-1);
-        assert(std::fabs(p.left_open(x,y)-p.left_open(x,y,1)-own)<1e-5f);
-    }
-}
-
 int main() {
-    own_place_recovery_price();
     keeper_recovery_forecast();
     keeper_loss_judgement();
     keeper_next_shooter_judgement();
