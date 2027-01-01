@@ -541,8 +541,13 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
     std::optional<Places> coverage[2], after_pass;
     if (im.worth_it[1]) {
         const Point home = m.side_on_ball > 0 ? belongs(m, s, team, n, false) : Point{m.place_x, m.place_y};
-        for (int h = 0; h < 2; h++)
-            coverage[h].emplace(m, s, team, n, false, home, &im.at[1][h].s);
+        for (int h = 0; h < 2; h++) {
+            const Scene& scene = im.at[1][h].s;
+            // Until a potential turnover can occur the current support duty
+            // still applies. Future possession value can already anticipate it.
+            if (m.side_on_ball > 0 && scene.late > 0) continue;
+            coverage[h].emplace(m, s, team, n, false, home, &scene);
+        }
         if (next_shooter && successor)
             after_pass.emplace(m, s, team, n, false, home, &successor->s);
     }
@@ -552,7 +557,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
         for (int h = 0; h < 2; h++) {
             const float p = outcome.possession;
             if (!coverage[h]) {
-                open += .5f*(1-outcome.held[h])*costs(way.x[h], way.y[h]);
+                open += .5f*costs(way.x[h], way.y[h]);
                 continue;
             }
             auto debt = [&](const Places& jobs, const Scene& scene) {

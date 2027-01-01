@@ -1,5 +1,7 @@
 # Movement scoring at 110742d
 
+[Match evaluation, regression and correction](RUNS.md) · [Corrected candidate](SUPPORT.md)
+
 The accepted pitch is frozen at PR 179. [Six worked decisions](examples.md) use live Notes from both-shadow replays, checked against native Frame, Thought and Event fields. Coordinates are metres with our goal at x=0. Each shadow replaces one player independently. These are simulated thoughts, never attributed to the professional.
 
 ```mermaid
@@ -28,6 +30,8 @@ flowchart TD
 
 ## What is priced
 
+[Follow the exact C++ branches and probability terms](trace.md).
+
 The equations below refer to practice/mind, defaults in mind.hpp. Read alongside [the route investigation](../event-clock/RESULTS.md) and [availability controls](../shared-availability/RESULTS.md).
 
 1. sight.cpp carries noisy position and velocity with covariance and updates from sightings. The agent uses its own perceived holder, ages, playing mask, tactical phase and races. In think.cpp the controlled side gives ownership 0 or 1. Loose ownership p is likely(ours_leads + start, out) times the predicted first teammate's onside probability. Racing includes self and changes both first recipient and p. Ordinary scenes omit our branch at p≤.12 and theirs at p≥.88, races use .05/.95. Remaining mass is not renormalised.
@@ -54,11 +58,11 @@ The first joint evaluation used the actual conditional scene to place defenders,
 
 A concrete failure motivated the final change. In #1008 CB2's first thought both samples resolve at the same predicted contact, 2.50 s. A candidate toward (30.66,36.90) reaches (33.0,39.3). It receives reductions of .233 and .293 in the weighted vacancy sum at (33.0,31.1) and (33.0,20.1). It is still 19.2 m from the latter slot. Simply being closer than the nearest teammate 21.9 m away was enough. The joint trial pulled CB2 to (17.7,38.0) by nine seconds, against recorded (24.1,66.2).
 
-The working candidate (localgap) treats a defensive formation slot as empty beyond one existing formation interval, GUARDS. This is a modelling assumption about generic space, not a measured ten-metre interception radius. Individual marks, pass stops and the personal role penalty keep their original scales. A single position can cover compatible nearby tasks. No assignments, new weights, decision smoothing or extra thoughts. The candidate still uses expected teammate movement. It cannot infer that a teammate will choose the predicted path, and the valuation still does not solve a joint tactical plan. Uncertainty, persistence, perception, physique and the on-ball model are unchanged.
+The first candidate (localgap) treats a defensive formation slot as empty beyond one existing formation interval, GUARDS. This is a modelling assumption about generic space, not a measured ten-metre interception radius. Individual marks, pass stops and the personal role penalty keep their original scales. A single position can cover compatible nearby tasks. No assignments, new weights, decision smoothing or extra thoughts. The candidate still uses expected teammate movement. It cannot infer that a teammate will choose the predicted path, and the valuation still does not solve a joint tactical plan. Uncertainty, persistence, perception, physique and the on-ball model are unchanged.
 
-## Evidence and limits
+## First candidate evidence and limits
 
-The [original 320 discovery review](../centre-back/proactive-danger/RESULTS.md) found that narrowing depth error could enable more runners (234/2590 to 331/2670). Hence the focus on pressure, recovery and penetration. The six selected passages have exact native/direct frame, thought and event parity for each build separately. See [raw path comparisons](results.csv). Isolated, braking, joint and timed are diagnostic builds. All archived patches are relative to 110742d and are alternatives, never stacked. The working candidate is the C++ diff on this branch.
+The [original 320 discovery review](../centre-back/proactive-danger/RESULTS.md) found that narrowing depth error could enable more runners (234/2590 to 331/2670). Hence the focus on pressure, recovery and penetration. The six selected passages have exact native/direct frame, thought and event parity for each build separately. See [raw path comparisons](results.csv). Isolated, braking, joint and timed are diagnostic builds. All archived patches are relative to 110742d and are alternatives, never stacked. The first candidate is commit 1fc2d96. The follow-up is labelled support.
 
 Mean over complete 5 Hz independent CB trajectories in four Bundesliga learning matches, metres. Reversal is total absolute longitudinal travel less net absolute displacement. These are descriptive and include prelude and resolution. The windows overlap in places and are not independent matches.
 
@@ -82,3 +86,9 @@ The [existing autonomous diagnostics](coaching.csv) cover 36 starts with differe
 Use practice/convert.py on the learning-only DFL match information and positional XML from [Figshare 28196177](https://doi.org/10.6084/m9.figshare.28196177) (CC BY 4.0). Only J03WMX, J03WN1, J03WOH and J03WOY are needed. Run bash reproduce.sh CHECKOUT GERMAN_NPZ NEW_OUTPUT for each checkout. Pass the resulting traces directories to examples.py (control only), measure.py and viewer.py (control then candidate), redirecting stdout to Markdown, CSV and HTML respectively. Full synchronized paths are reconstructed tracking, not broadcast video. The star identifies the pre-gear selection.
 
 For the wider cohort run transfer.py OUT.gz shadow or team in the same prepared job directory with the native checkout on PYTHONPATH and OUTDIR set. Use summary.py MODE FILES and pressure.py TEAM_FILES. Run matches.py OUTPUT.csv separately with each checkout on PYTHONPATH and compare via paired.py ACCEPTED.csv CANDIDATE.csv. Use python -m practice.compare 4859ec6 . --cost --all on an otherwise idle machine.
+
+### Additional controls
+
+Pass a fourth argument shadow, team or validation to reproduce.sh with a fresh output folder for each. The validation manifest is frozen. After the run, supply the two compressed files to summary.py with the appropriate mode. To keep its output names distinct, give each generated file a unique basename before summarising. pressure.py accepts team outputs. For the human exercise and historic controls use exercise.sh CHECKOUT NEW_DIRECTORY FULL_PATH_TO_CONTROL_CLEAN_JSON. On the control run supply the path where its own clean.json will be written.
+
+For the side-swapped diagnostic build a temporary copy of the accepted practice folder, apply the two world.cpp tracing patches as in reproduce.sh and use that copy first on PYTHONPATH, followed by the accepted checkout. Get the two native library paths by printing lab.lib()._name in each unmodified checkout. Run cross.py BASE_SO CANDIDATE_SO OUTPUT.csv and crossover_summary.py OUTPUT.csv. The simulator loads two think functions. Only the first candidate was evaluated in this additional diagnostic.
