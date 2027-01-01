@@ -123,3 +123,7 @@ Research measures or describes human behaviour; internal tests establish only th
 - **Specialist variants:** wing-back, inverted/auxiliary midfield and other tactical variants wait until foundational positions and their relationships are complete and specialist instructions are developed with their own evidence. Do not treat ordinary full-back completion as completion of wing-back.
 
 **Disposition:** all 46 foundational items assessed/resolved or expressly deferred as above. A/C retained; B skipped. Runtime unchanged; fixed CPU budget remains 110% of 4859ec6. Await next positional research handoff; do not start another position autonomously.
+
+## Professional development A — width without receiving
+
+The shared brain can already value a teammate's newly open route when a marker follows, including in a possible next-holder scene. It predicts displacement by proximity, without resolving conflicting responsibilities. [Pressure discount experiment](experiments/full-back/width/RESULTS.md) reverted after 320 pairs. Net other outlets changed by +0.147 ± 0.378 per match (two seed SE), with unchanged paths on all six selected learning clips. Retain existing valuation. Distinguish tracking a credible threat from collective ball-side movement before another response change. Await independent review before B.

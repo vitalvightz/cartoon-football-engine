@@ -1,0 +1,8 @@
+1 0 0 free 0.964656 alone 0.01630479 followed 0.01630479 mates 0.01617394 predicted-with-discount 0.01630479
+1 0 1 free 0.964656 alone 0.01630479 followed 0.01950250 mates 0.01939736 predicted-with-discount 0.01940911
+1 1 0 free 0.216111 alone 0.00778945 followed 0.00778945 mates 0.00750518 predicted-with-discount 0.00778945
+1 1 1 free 0.216111 alone 0.00778945 followed 0.01278410 mates 0.01251053 predicted-with-discount 0.00661932
+-1 0 0 free 0.964656 alone 0.01630479 followed 0.01630479 mates 0.01617394 predicted-with-discount 0.01630479
+-1 0 1 free 0.964656 alone 0.01630479 followed 0.01950250 mates 0.01939736 predicted-with-discount 0.01940911
+-1 1 0 free 0.216111 alone 0.00778945 followed 0.00778945 mates 0.00750518 predicted-with-discount 0.00778945
+-1 1 1 free 0.216111 alone 0.00778945 followed 0.01278410 mates 0.01251053 predicted-with-discount 0.00661932

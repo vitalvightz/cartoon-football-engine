@@ -1,0 +1,15 @@
+diff --git a/practice/mind/think.cpp b/practice/mind/think.cpp
+index 5c630bd..7abe699 100644
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -343,7 +343,9 @@ static float imagine(Imagined& im, const Self& s, const Way& way, float p, Mind:
+             const float left = explain && h ? a.worth() : 0; int minder = NOBODY; float near = 14;
+             for (int i = SIDE+1; i < ALL; i++) { float q = far(a.s.x[i], a.s.y[i], was_x, was_y); if (q < near) near = q, minder = i; }
+             if (minder != NOBODY && way.d > 2) {
+-                const float comes = W.follows*FOLLOWS*std::exp(-near/LETS_GO);
++                // A defender close enough to press the holder is less free to follow me.
++                const float free = a.s.safe || a.s.holder < 0 ? 1.f : a.rush[minder-SIDE];
++                const float comes = W.follows*FOLLOWS*std::exp(-near/LETS_GO)*free;
+                 a.move(minder, a.s.x[minder]+(mx-was_x)*comes, a.s.y[minder]+(my-was_y)*comes, a.s.vx[minder], a.s.vy[minder], &undo);
+             }
+             const float then = a.worth();
