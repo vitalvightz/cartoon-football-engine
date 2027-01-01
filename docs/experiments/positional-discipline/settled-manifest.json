@@ -1,0 +1,1212 @@
+[
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WMX",
+    "half": 0,
+    "side": 1,
+    "start": 215,
+    "turn": 248,
+    "end": 427,
+    "end_reason": "next_source_phase",
+    "cb": [
+      6,
+      8
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    ],
+    "source_frames": [
+      11075,
+      11240,
+      12135
+    ],
+    "visible_cues": 3,
+    "prior_s": 6.6,
+    "total_s": 42.4,
+    "phase_start": 248,
+    "phase_end": 411,
+    "phase_owner": 0,
+    "depth": 0,
+    "id": 1000
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WMX",
+    "half": 0,
+    "side": 1,
+    "start": 83,
+    "turn": 118,
+    "end": 248,
+    "end_reason": "next_source_phase",
+    "cb": [
+      6,
+      8
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    ],
+    "source_frames": [
+      10415,
+      10590,
+      11240
+    ],
+    "visible_cues": 3,
+    "prior_s": 7.0,
+    "total_s": 33.0,
+    "phase_start": 118,
+    "phase_end": 215,
+    "phase_owner": 0,
+    "depth": 1,
+    "id": 1001
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WMX",
+    "half": 0,
+    "side": 0,
+    "start": 427,
+    "turn": 464,
+    "end": 509,
+    "end_reason": "dead_ball",
+    "cb": [
+      5,
+      9
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    ],
+    "source_frames": [
+      12135,
+      12320,
+      12545
+    ],
+    "visible_cues": 3,
+    "prior_s": 7.4,
+    "total_s": 16.4,
+    "phase_start": 464,
+    "phase_end": 509,
+    "phase_owner": 0,
+    "depth": 2,
+    "id": 1002
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WMX",
+    "half": 0,
+    "side": 1,
+    "start": 427,
+    "turn": 464,
+    "end": 509,
+    "end_reason": "dead_ball",
+    "cb": [
+      6,
+      8
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    ],
+    "source_frames": [
+      12135,
+      12320,
+      12545
+    ],
+    "visible_cues": 3,
+    "prior_s": 7.4,
+    "total_s": 16.4,
+    "phase_start": 464,
+    "phase_end": 509,
+    "phase_owner": 1,
+    "depth": 0,
+    "id": 1003
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WMX",
+    "half": 0,
+    "side": 0,
+    "start": 83,
+    "turn": 118,
+    "end": 248,
+    "end_reason": "next_source_phase",
+    "cb": [
+      5,
+      9
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    ],
+    "source_frames": [
+      10415,
+      10590,
+      11240
+    ],
+    "visible_cues": 3,
+    "prior_s": 7.0,
+    "total_s": 33.0,
+    "phase_start": 118,
+    "phase_end": 215,
+    "phase_owner": 1,
+    "depth": 1,
+    "id": 1004
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WMX",
+    "half": 0,
+    "side": 0,
+    "start": 215,
+    "turn": 248,
+    "end": 427,
+    "end_reason": "next_source_phase",
+    "cb": [
+      5,
+      9
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    ],
+    "source_frames": [
+      11075,
+      11240,
+      12135
+    ],
+    "visible_cues": 3,
+    "prior_s": 6.6,
+    "total_s": 42.4,
+    "phase_start": 248,
+    "phase_end": 411,
+    "phase_owner": 1,
+    "depth": 2,
+    "id": 1005
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WN1",
+    "half": 0,
+    "side": 1,
+    "start": 908,
+    "turn": 961,
+    "end": 1073,
+    "end_reason": "next_source_phase",
+    "cb": [
+      1,
+      6
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    ],
+    "source_frames": [
+      14540,
+      14805,
+      15365
+    ],
+    "visible_cues": 3,
+    "prior_s": 10.6,
+    "total_s": 33.0,
+    "phase_start": 961,
+    "phase_end": 1008,
+    "phase_owner": 0,
+    "depth": 0,
+    "id": 1006
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WN1",
+    "half": 0,
+    "side": 0,
+    "start": 768,
+    "turn": 768,
+    "end": 827,
+    "end_reason": "next_source_phase",
+    "cb": [
+      5,
+      10
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    ],
+    "source_frames": [
+      13840,
+      13840,
+      14135
+    ],
+    "visible_cues": 3,
+    "prior_s": 0.0,
+    "total_s": 11.8,
+    "phase_start": 768,
+    "phase_end": 820,
+    "phase_owner": 0,
+    "depth": 1,
+    "id": 1007
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WN1",
+    "half": 0,
+    "side": 1,
+    "start": 768,
+    "turn": 768,
+    "end": 827,
+    "end_reason": "next_source_phase",
+    "cb": [
+      1,
+      6
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    ],
+    "source_frames": [
+      13840,
+      13840,
+      14135
+    ],
+    "visible_cues": 3,
+    "prior_s": 0.0,
+    "total_s": 11.8,
+    "phase_start": 768,
+    "phase_end": 820,
+    "phase_owner": 1,
+    "depth": 1,
+    "id": 1008
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WN1",
+    "half": 0,
+    "side": 0,
+    "start": 908,
+    "turn": 961,
+    "end": 1073,
+    "end_reason": "next_source_phase",
+    "cb": [
+      5,
+      10
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    ],
+    "source_frames": [
+      14540,
+      14805,
+      15365
+    ],
+    "visible_cues": 3,
+    "prior_s": 10.6,
+    "total_s": 33.0,
+    "phase_start": 961,
+    "phase_end": 1008,
+    "phase_owner": 1,
+    "depth": 2,
+    "id": 1009
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WOH",
+    "half": 0,
+    "side": 0,
+    "start": 885,
+    "turn": 885,
+    "end": 946,
+    "end_reason": "dead_ball",
+    "cb": [
+      2,
+      6
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    ],
+    "source_frames": [
+      14425,
+      14425,
+      14730
+    ],
+    "visible_cues": 3,
+    "prior_s": 0.0,
+    "total_s": 12.2,
+    "phase_start": 885,
+    "phase_end": 929,
+    "phase_owner": 0,
+    "depth": 0,
+    "id": 1010
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WOH",
+    "half": 0,
+    "side": 1,
+    "start": 1121,
+    "turn": 1121,
+    "end": 1208,
+    "end_reason": "dead_ball",
+    "cb": [
+      3,
+      10
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    ],
+    "source_frames": [
+      15605,
+      15605,
+      16040
+    ],
+    "visible_cues": 3,
+    "prior_s": 0.0,
+    "total_s": 17.4,
+    "phase_start": 1121,
+    "phase_end": 1167,
+    "phase_owner": 0,
+    "depth": 1,
+    "id": 1011
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WOH",
+    "half": 0,
+    "side": 0,
+    "start": 4206,
+    "turn": 4206,
+    "end": 4297,
+    "end_reason": "next_source_phase",
+    "cb": [
+      2,
+      6
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    ],
+    "source_frames": [
+      31030,
+      31030,
+      31485
+    ],
+    "visible_cues": 3,
+    "prior_s": 0.0,
+    "total_s": 18.2,
+    "phase_start": 4206,
+    "phase_end": 4286,
+    "phase_owner": 0,
+    "depth": 2,
+    "id": 1012
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WOH",
+    "half": 0,
+    "side": 1,
+    "start": 4206,
+    "turn": 4206,
+    "end": 4297,
+    "end_reason": "next_source_phase",
+    "cb": [
+      3,
+      10
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    ],
+    "source_frames": [
+      31030,
+      31030,
+      31485
+    ],
+    "visible_cues": 3,
+    "prior_s": 0.0,
+    "total_s": 18.2,
+    "phase_start": 4206,
+    "phase_end": 4286,
+    "phase_owner": 1,
+    "depth": 0,
+    "id": 1013
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WOH",
+    "half": 0,
+    "side": 0,
+    "start": 1121,
+    "turn": 1121,
+    "end": 1208,
+    "end_reason": "dead_ball",
+    "cb": [
+      2,
+      6
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    ],
+    "source_frames": [
+      15605,
+      15605,
+      16040
+    ],
+    "visible_cues": 3,
+    "prior_s": 0.0,
+    "total_s": 17.4,
+    "phase_start": 1121,
+    "phase_end": 1167,
+    "phase_owner": 1,
+    "depth": 1,
+    "id": 1014
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WOH",
+    "half": 0,
+    "side": 1,
+    "start": 885,
+    "turn": 885,
+    "end": 946,
+    "end_reason": "dead_ball",
+    "cb": [
+      3,
+      10
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    ],
+    "source_frames": [
+      14425,
+      14425,
+      14730
+    ],
+    "visible_cues": 3,
+    "prior_s": 0.0,
+    "total_s": 12.2,
+    "phase_start": 885,
+    "phase_end": 929,
+    "phase_owner": 1,
+    "depth": 2,
+    "id": 1015
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WOY",
+    "half": 0,
+    "side": 0,
+    "start": 273,
+    "turn": 273,
+    "end": 428,
+    "end_reason": "next_source_phase",
+    "cb": [
+      6,
+      8
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11
+      ]
+    ],
+    "source_frames": [
+      11365,
+      11365,
+      12140
+    ],
+    "visible_cues": 3,
+    "prior_s": 0.0,
+    "total_s": 31.0,
+    "phase_start": 273,
+    "phase_end": 378,
+    "phase_owner": 0,
+    "depth": 0,
+    "id": 1016
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WOY",
+    "half": 0,
+    "side": 0,
+    "start": 579,
+    "turn": 584,
+    "end": 834,
+    "end_reason": "next_source_phase",
+    "cb": [
+      6,
+      8
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11
+      ]
+    ],
+    "source_frames": [
+      12895,
+      12920,
+      14170
+    ],
+    "visible_cues": 3,
+    "prior_s": 1.0,
+    "total_s": 51.0,
+    "phase_start": 584,
+    "phase_end": 827,
+    "phase_owner": 0,
+    "depth": 1,
+    "id": 1017
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WOY",
+    "half": 0,
+    "side": 0,
+    "start": 1561,
+    "turn": 1561,
+    "end": 1623,
+    "end_reason": "next_source_phase",
+    "cb": [
+      6,
+      8
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11
+      ]
+    ],
+    "source_frames": [
+      17805,
+      17805,
+      18115
+    ],
+    "visible_cues": 3,
+    "prior_s": 0.0,
+    "total_s": 12.4,
+    "phase_start": 1561,
+    "phase_end": 1602,
+    "phase_owner": 0,
+    "depth": 2,
+    "id": 1018
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WOY",
+    "half": 0,
+    "side": 0,
+    "start": 3205,
+    "turn": 3205,
+    "end": 3292,
+    "end_reason": "dead_ball",
+    "cb": [
+      6,
+      8
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11
+      ]
+    ],
+    "source_frames": [
+      26025,
+      26025,
+      26460
+    ],
+    "visible_cues": 3,
+    "prior_s": 0.0,
+    "total_s": 17.4,
+    "phase_start": 3205,
+    "phase_end": 3292,
+    "phase_owner": 1,
+    "depth": 0,
+    "id": 1019
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WOY",
+    "half": 0,
+    "side": 0,
+    "start": 273,
+    "turn": 378,
+    "end": 437,
+    "end_reason": "next_source_phase",
+    "cb": [
+      6,
+      8
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11
+      ]
+    ],
+    "source_frames": [
+      11365,
+      11890,
+      12185
+    ],
+    "visible_cues": 3,
+    "prior_s": 21.0,
+    "total_s": 32.8,
+    "phase_start": 378,
+    "phase_end": 428,
+    "phase_owner": 1,
+    "depth": 1,
+    "id": 1020
+  },
+  {
+    "group": "german",
+    "match": "DFL-MAT-J03WOY",
+    "half": 0,
+    "side": 0,
+    "start": 1229,
+    "turn": 1229,
+    "end": 1285,
+    "end_reason": "dead_ball",
+    "cb": [
+      6,
+      8
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11
+      ]
+    ],
+    "source_frames": [
+      16145,
+      16145,
+      16425
+    ],
+    "visible_cues": 3,
+    "prior_s": 0.0,
+    "total_s": 11.2,
+    "phase_start": 1229,
+    "phase_end": 1285,
+    "phase_owner": 1,
+    "depth": 2,
+    "id": 1021
+  }
+]

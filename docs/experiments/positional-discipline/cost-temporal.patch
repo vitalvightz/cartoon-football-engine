@@ -1,0 +1,32 @@
+--- baseline/practice/mind/think.cpp
++++ cost-temporal/practice/mind/think.cpp
+@@ -367,7 +367,7 @@
+             auto defending = [&](Moment& b, bool current) {
+                 b.move(SIDE+s.me, LONG-mx, WIDE-my, -ux*mv, -uy*mv, &undo);
+                 const float value = b.worth();
+-                if (current && held) held[h] = (1-p)*b.holds[s.me][Moment::HERE];
++                if (current && held && b.s.late == 0) held[h] = (1-p)*b.holds[s.me][Moment::HERE];
+                 b.put_back(undo); return value;
+             };
+             float then = defending(im.at[1][h], true);
+@@ -500,8 +500,18 @@
+     float strict = g.strict*(.5f+r.teamwork)*(s.me ? 1.f : 2.5f), tired = (1.5f-r.work_rate)*(1+2*s.tired);
+     // A side that has just won it often loses it again (BACK_AGAIN). Until that has worn off, his place for if it goes back counts too, by that chance.
+     const float back = m.side_on_ball > 0 ? BACK_AGAIN*std::exp(-since*since/(SURE_BY*SURE_BY)) : 0;
+-    const Places places(m, s, team, n, m.side_on_ball > 0, {m.place_x, m.place_y}); std::optional<Places> if_lost; if (back > .02f) if_lost.emplace(m, s, team, n, false, belongs(m, s, team, n, false));
+-    auto costs = [&](float x, float y) { const float c = places.costs(!s.me, x, y); return if_lost ? c+back*(if_lost->costs(!s.me, x, y)-c) : c; };
++    const bool ours_now = m.side_on_ball > 0;
++    const Point reference{m.place_x, m.place_y};
++    const float lost_again = back > .02f ? back : 0;
++    // During a loose ball the same uncertain future possession used in tactical
++    // judgement also determines which team responsibilities are relevant.
++    const float other_weight = loose ? (ours_now ? 1-p_without*(1-lost_again) : p_without) : lost_again;
++    const Places places(m, s, team, n, ours_now, reference); std::optional<Places> alternative;
++    if (other_weight > 0) {
++        const Point other = belongs(m, s, team, n, !ours_now);
++        alternative.emplace(m, s, team, n, !ours_now, other);
++    }
++    auto costs = [&](float x, float y) { const float c = places.costs(!s.me, x, y); return alternative ? c+other_weight*(alternative->costs(!s.me, x, y)-c) : c; };
+     float held[2] = {0, 0};
+     auto weigh = [&](Kind kind, float x, float y, float pace, float gain) {
+         const Way way(s, x, y, pace); float open = 0, d = far(s.x, s.y, way.x[1], way.y[1]);        // what counts is where he gets to in that time, and the running he does in it
