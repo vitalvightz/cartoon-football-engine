@@ -20,11 +20,13 @@ def simulate(r,team):
 if __name__=='__main__':
     lab.lib()
     rows=[r for file in ('manifest.json','settled-manifest.json') for r in json.load(open(file)) if r['group']=='german' and r['visible_cues']>=3]
+    if sys.argv[2] in ('forward','forward-team'):
+        rows=json.load(open('forward.json'))
     if sys.argv[2]=='validation':
         rows=json.load(open('validation.json'))
     if sys.argv[2]=='team':
         rows=[r for r in rows if r['id'] in (25,43,58,68,102,130,156,225,242,1002,1004,1006,1008,1015)]
-    outcomes=lab.many([(simulate,r,sys.argv[2]=='team') for r in rows])
+    outcomes=lab.many([(simulate,r,sys.argv[2] in ('team','forward-team')) for r in rows])
     with gzip.open(sys.argv[1],'wt',compresslevel=2) as out:
         json.dump(outcomes,out,separators=(',',':'))
     print(len(outcomes),sys.argv,flush=True)

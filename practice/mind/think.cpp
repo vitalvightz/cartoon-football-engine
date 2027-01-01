@@ -308,10 +308,7 @@ struct Places {
             return {LONG-defence->x[j], WIDE-defence->y[j]};
         };
         auto looked_after = [&](int p) {
-            // Beyond one nominal gap the slot is vacant. A distant defender
-            // being less far away cannot fill two other formation slots.
-            // Specific receivers retain their own access and marking terms.
-            near[p] = p < SIDE && !ours ? GUARDS*GUARDS : 1e6f;
+            near[p] = 1e6f;
             for (int j = 1; j < SIDE; j++) if (j != s.me && m.sees.playing[j]) {
                 Point mate = at(j);
                 float dx = mate.x-x[p], dy = mate.y-y[p];
@@ -609,13 +606,21 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
             // It comes to mind if he expects to be there no later than any of his mates. The others see him nearer, and have their own men and places to weigh.
             if (im.worth_it[1] && nearest) for (float front : {2.f, 0.f}) { const float d = std::max(1.f, far(n.him.x, n.him.y, 0, MIDDLE)); add(go(n.him.x-n.him.x/d*front, n.him.y+(MIDDLE-n.him.y)/d*front, 1), front > 0 ? screen : press); }
         } else if (m.holder >= SIDE) {
+            // A close approach may be affordable at a run even when a sprint
+            // would lose to staying. Compare the same adjacent gear the winner
+            // could already try, without giving a destination a second draw.
+            auto approach = [&](float x, float y, MoveSlot slot) {
+                Option fast = go(x, y, GEARS[3]);
+                Option run = go(x, y, GEARS[2]);
+                add(run.worth > fast.worth ? run : fast, slot);
+            };
             float bx = m.sees.ball_x, by = m.sees.ball_y, hx = n.x[m.holder], hy = n.y[m.holder];
             for (float front : {2.f, 0.f}) {        // between him and the goal, or right at him: where I can be there by the time he is, if he keeps going
                 float x = hx, y = hy; for (float t = 0; t < 4; t += .25f) {
                     const Point p = gets_to(m.holder, t); const float d = std::max(1.f, far(p.x, p.y, 0, MIDDLE)); x = p.x-p.x/d*front; y = p.y+(MIDDLE-p.y)/d*front;
                     if (soon(s.x, s.y, s.vx, s.vy, x, y, s.legs.top, s.legs.accel) < t+.1f) break;
                 }
-                add(go(x, y, 1), front > 0 ? screen : press);
+                approach(x, y, front > 0 ? screen : press);
             }
             float mine = soon(s.x, s.y, s.vx, s.vy, bx, by, s.legs.top, s.legs.accel);
             if (mine < 1.2f) {

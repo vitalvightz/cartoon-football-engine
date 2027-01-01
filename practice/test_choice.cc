@@ -424,12 +424,18 @@ static void movement_consequences() {
     };
     auto central=jobs(30), shifted=jobs(41);
     assert(central.near[3]==0 && shifted.near[2]==0);
-    assert(shifted.near[3]==GUARDS*GUARDS);
+    // The other role is eleven metres away. Clipping this to one
+    // nominal gap would hide the cost of leaving it even further away.
+    assert(shifted.near[3]==121);
+    assert(shifted.left_open(32,30)<shifted.left_open(32,41));
     // One compatible screen can protect both. No exclusive task assignment.
     auto between=jobs(35);
     assert(between.near[3]==25 && between.near[2]==36);
     m.sees.playing[3]=false;
-    assert(jobs(30).near[3]==GUARDS*GUARDS);
+    auto alone=jobs(30);
+    assert(alone.near[3]==1e6f);
+    // No phantom teammate at ten metres when everyone is beaten.
+    assert(alone.left_open(32,55)<alone.left_open(32,60));
 }
 
 int main() {

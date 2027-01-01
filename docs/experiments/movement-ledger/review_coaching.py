@@ -27,7 +27,7 @@ if __name__=='__main__':
         with open(kind+'.csv','w') as file:
             w=csv.writer(file,lineterminator='\n')
             w.writerow(header.split())
-            for label in ('control','localgap','support'):
+            for label in ('control','localgap','support','combined',*sys.argv[2:]):
                 if kind=='fa':
                     rows=list(map(opening,json.load(gzip.open(root/(label+'-fa.gz')))))
                     assert len(rows)==64
