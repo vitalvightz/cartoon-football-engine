@@ -317,3 +317,7 @@ Use only existing verified material from Sections 1–6 and the goalkeeper evide
 ## Responsibility recognition implementation checkpoint — 1 January 2027
 
 Responsibility recognition: the shared `Moment::protection` query separates observed direct body screening, possible interception, pressure, delay, arrival and existing uncertainty by defender and legal route. It does not establish intention or guarantee a handover. 32 paired coaching passages exactly unchanged; native and 5 focused regressions pass; CPU 108.38% fixed ceiling (same-session Mainn 107.35%). Diagnostic alternative screen options did not demonstrate a recurring gap; no new decision scorer or option retained. Coordinated future response remains open pending independent approval. [Evidence](experiments/centre-back/responsibility-query/RESULTS.md).
+
+### Forecast availability correction (1 January 2027)
+
+Forecast availability correction: an absent-player sentinel could become a phantom deepest defender during the retreat forecast; an uncertain-player pressure prior also counted absent slots. Two factual guards preserve absence and neutral pressure; real unseen players retain uncertainty. New native regressions fail before and pass final. 14 full-roster passages exact, 58 inspected ghost slots → 0 in sparse/dismissal controls, 65/65 initial-guard and 19/19 affected final checks, final CPU 106.12% (fixed 110%, #166 104.49% same session). No cooperative judgement improvement claimed. [Evidence](experiments/centre-back/absence-forecast/RESULTS.md).

@@ -1,0 +1,60 @@
+--- a/practice/mind/think.cpp	2026-12-31 23:16:05.036756006 +0000
++++ b/practice/mind/think.cpp	2027-01-01 04:49:09.486762588 +0000
+@@ -6,6 +6,7 @@
+ #include <optional>
+ #include <functional>
+ #include <limits>
++#include <cstdio>
+ 
+ namespace mind {
+ constexpr float AHEAD[2] = {.9f, 1.6f};     // s: the two moments he imagines. No further than a man usually keeps the ball (1.6 s in our seven real matches; 1.2 s under control in 60 others, Link & Hoernig 2017, 10.1371/journal.pone.0179953): at 2.4 s it had mostly gone, so closing a man down never looked worth the run
+@@ -330,7 +331,7 @@
+         }
+     }
+ };
+-struct Imagined { Moment at[2][2]; Taste taste[2]; bool worth_it[2]; };     // [0] we have it, [1] they do
++struct Imagined { Moment at[2][2]; Taste taste[2]; bool worth_it[2]; bool trace=false; float tx=0, ty=0, pace=0; };     // [0] we have it, [1] they do
+ 
+ // How the next moments look if he does this. held: how likely he is in front of their man with the ball by then. The man minding him comes some of the way.
+ static float imagine(Imagined& im, const Self& s, const Way& way, float p, Mind::Why* why = nullptr, float* held = nullptr,
+@@ -363,6 +364,13 @@
+             auto defending = [&](Moment& b, bool current) {
+                 b.move(SIDE+s.me, LONG-mx, WIDE-my, -ux*mv, -uy*mv, &undo);
+                 const float value = b.worth();
++                if (current && im.trace) {
++                    constexpr int w=10*Moment::EACH;
++                    const auto own=b.protection(s.me,w), peer=b.protection(3,w), own_ball=b.protection(s.me,Moment::HERE), peer_ball=b.protection(3,Moment::HERE);
++                    float chance[Moment::WAYS],good[Moment::WAYS],harm[Moment::WAYS]; b.weigh(chance,good,harm);
++                    std::fprintf(stderr,"PEER,%d,%.5f,%.5f,%.5f,%d,%.6f,%.6f,%.6f\n",h,im.tx,im.ty,im.pace,int(peer.relevant),b.s.x[SIDE+3],b.s.y[SIDE+3],b.line);
++                    std::fprintf(stderr,"ROUTE,%d,%.5f,%.5f,%.5f,%.6f,%.6f,%d,%.7f,%.7f,%.7f,%.7f,%.7f,%.7f,%.7f,%.7f,%.7f,%.7f,%.7f,%.7f,%.7f,%.7f,%.7f,%.7f,%.7f\n",h,im.tx,im.ty,im.pace,LONG-b.s.x[SIDE+s.me],WIDE-b.s.y[SIDE+s.me],int(b.on[w]),own.screen,peer.screen,own.stop,peer.stop,own_ball.pressure,peer_ball.pressure,own_ball.delay,peer_ball.delay,peer.certainty,chance[w],good[w],harm[w],chance[w]*good[w]-(1-chance[w])*harm[w],value,peer.arrival,b.loses(chance),b.hurried());
++                }
+                 if (current && held) held[h] = (1-p)*b.holds[s.me][Moment::HERE];
+                 b.put_back(undo); return value;
+             };
+@@ -425,7 +433,7 @@
+     if (loose && !called && n.first_me < n.first_mates) { const float leaves = LEFT_TO_ME*clamp((n.first_mates-n.first_me)/UNSURE, 0, 1)*(1-m.beyond[s.me]); n.t_mates += leaves; n.first_mates += leaves; n.mates_at_him += leaves; }
+     // Winning the race is worth nothing to a man who was offside when it was played: by the chance that he was, it is theirs.
+     float p_without = loose ? likely(ours_leads(n, false)+n.start, n.out)*(1-m.beyond[n.mate]) : mine, p_with = loose ? likely(ours_leads(n, true)+n.start, n.out)*(1-m.beyond[n.first_me < n.first_mates ? s.me : n.mate]) : mine;
+-    Imagined im; im.taste[0].waits = im.taste[1].waits = .1f*g.tempo;
++    Imagined im; im.trace=notes!=nullptr && s.me==2 && m.holder>=SIDE; im.taste[0].waits = im.taste[1].waits = .1f*g.tempo;
+     im.taste[0].keeper_loss = mine && !s.me && !m.sees.restart && m.sees.in_hands == NOBODY;
+     im.taste[0].loss = (1.7f-1.4f*g.risk)*(1+fresh*(.6f-1.2f*g.on_win));
+     im.taste[1].loss = .4f+1.2f*g.press+(m.side_on_ball < 0 ? 2*g.on_loss*fresh : 0);      // what winning it there is worth to us
+@@ -495,7 +503,7 @@
+     float strict = g.strict*(.5f+r.teamwork)*(s.me ? 1.f : 2.5f), tired = (1.5f-r.work_rate)*(1+2*s.tired);
+     // A side that has just won it often loses it again (BACK_AGAIN). Until that has worn off, his place for if it goes back counts too, by that chance.
+     const float back = m.side_on_ball > 0 ? BACK_AGAIN*std::exp(-since*since/(SURE_BY*SURE_BY)) : 0;
+-    const Places places(m, s, team, n, m.side_on_ball > 0, {m.place_x, m.place_y}); std::optional<Places> if_lost; if (back > .02f) if_lost.emplace(m, s, team, n, false, belongs(m, s, team, n, false));
++    const Places places(m, s, team, n, m.side_on_ball > 0, {m.place_x, m.place_y}); if(im.trace) std::fprintf(stderr,"PLACES,%.7f,%.7f,%.7f,%.7f,%.7f\n",places.x[places.n-1],places.y[places.n-1],places.near[places.n-1],places.kept,places.counts[places.n-1]); std::optional<Places> if_lost; if (back > .02f) if_lost.emplace(m, s, team, n, false, belongs(m, s, team, n, false));
+     auto costs = [&](float x, float y) { const float c = places.costs(!s.me, x, y); return if_lost ? c+back*(if_lost->costs(!s.me, x, y)-c) : c; };
+     float held[2] = {0, 0};
+     auto weigh = [&](Kind kind, float x, float y, float pace, float gain) {
+@@ -507,7 +515,7 @@
+         Option q{kind, NOBODY, x, y, pace, 0, gain, W.leaving*ORDINARY_ATTACK*strict*open, W.running*tired*(d+W.turning*(dvx*dvx+dvy*dvy+(way.v[1] > 0 ? 0 : v*v)))};       // a metre costs a body much the same at any pace, starting and turning as much as many more (Osgnach et al. 2010, 10.1249/MSS.0b013e3181ae5cfd). A man who pulls up has to get going again: with no hurry he glides there
+         q.worth = q.gain-q.price-q.effort; return q;
+     };
+-    auto go = [&](float x, float y, float pace) { x = clamp(x, 1, 104); y = clamp(y, 1, 67); float gain = imagine(im, s, Way(s, x, y, pace), p_without, nullptr, held, successor ? &*successor : nullptr, future_weight); return weigh(Kind::go, x, y, pace, gain); };
++    auto go = [&](float x, float y, float pace) { x = clamp(x, 1, 104); y = clamp(y, 1, 67); im.tx=x; im.ty=y; im.pace=pace; float gain = imagine(im, s, Way(s, x, y, pace), p_without, nullptr, held, successor ? &*successor : nullptr, future_weight); return weigh(Kind::go, x, y, pace, gain); };
+     auto add = [&](Option q, uint32_t slot) { offer(o, slots, k, q, slot); };
+     if (m.started && !m.had_it && m.doing.kind == Kind::go) { current = k; add(go(m.doing.x, m.doing.y, m.doing.pace), previous); }
+     add(go(s.x+s.vx*.4f, s.y+s.vy*.4f, GEARS[1]), drift);

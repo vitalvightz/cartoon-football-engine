@@ -248,7 +248,7 @@ static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, P
     if (!s.safe) for (int i = back+1; i < back+SIDE; i++) if (i != me && i != closer && s.x[i] > -50) {
         float dx = at.x-s.x[i], dy = at.y-s.y[i], d = std::sqrt(dx*dx+dy*dy)+1e-3f, got = std::min(SHIFTS*t*t, AT_MOST*d), v = got < AT_MOST*d ? 2*SHIFTS*t : 0; s.x[i] += dx/d*got; s.y[i] += dy/d*got; s.vx[i] = clamp(s.vx[i]+dx/d*v, -8, 8); s.vy[i] = clamp(s.vy[i]+dy/d*v, -8, 8);
     }
-    if (!s.safe) for (int i = back+1; i < back+SIDE; i++) if (i != me && i != closer && home*(n.x[i]-m.sees.ball_x) > 0 && (who == m.holder || home*(s.x[i]-at.x) > 0)) {
+    if (!s.safe) for (int i = back+1; i < back+SIDE; i++) if (i != me && i != closer && s.x[i] > -50 && home*(n.x[i]-m.sees.ball_x) > 0 && (who == m.holder || home*(s.x[i]-at.x) > 0)) {
         float makes = home*(at.x-m.sees.ball_x-s.x[i]+n.x[i]); if (makes <= 0) continue;
         float got = std::min(DROPS*t*t, AT_MOST*makes); s.x[i] = clamp(s.x[i]+home*got, 0, LONG); s.vx[i] = clamp(s.vx[i]+home*(got < AT_MOST*makes ? 2*DROPS*t : got/t), -8, 8);
     }

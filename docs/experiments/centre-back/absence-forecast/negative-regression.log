@@ -1,0 +1,2 @@
+regression-base: ../cb-remaining-threats-evidence/absence_regression.cc:372: void absent_defender_not_forecast(): Assertion `scene.x[SIDE+3]==-999' failed.
+exit_status=134
