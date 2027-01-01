@@ -1,0 +1,2 @@
+pressure-base: ../cb-remaining-threats-evidence/pressure_regression.cc:392: void absent_defender_no_pressure(): Assertion `absent.rush[3]==1 && absent.near[3]==1' failed.
+exit_status=134
