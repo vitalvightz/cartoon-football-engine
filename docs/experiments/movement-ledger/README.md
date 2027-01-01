@@ -1,6 +1,6 @@
 # Movement scoring at 110742d
 
-[Match evaluation, regression and correction](RUNS.md) · [Support correction](SUPPORT.md) · [Recovery and pressure](RECOVERY.md)
+[Match evaluation, regression and correction](RUNS.md) · [Support correction](SUPPORT.md) · [Recovery and pressure](RECOVERY.md) · [High press and 1008](ISOLATION.md)
 
 The accepted pitch is frozen at PR 179. [Six worked decisions](examples.md) use live Notes from both-shadow replays, checked against native Frame, Thought and Event fields. Coordinates are metres with our goal at x=0. Each shadow replaces one player independently. These are simulated thoughts, never attributed to the professional.
 

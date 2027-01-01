@@ -6,7 +6,7 @@
 <pre id="report"></pre><small>Switch versions at the same time to compare. Each replay replaces one centre-back. Latest actual simulated thought at or before frame time. The professional’s intentions are unknown. Tracking data from DFL via Figshare 28196177, CC BY 4.0.</small>
 <script>
 const runs=/*DATA*/,ctx=pitch.getContext('2d'),fmt=(v,d=2)=>v.toFixed(d)
-const labels={control:'Accepted · PR 179',localgap:'First candidate',support:'Support correction',carrier:'Continuous recovery + carrier approach'}
+const labels={check0:'Candidate',check16:'First look without far full-back role',check8:'First look without partner role',check24:'First look without both roles',check17:'Whole clip without far full-back role',check25:'Whole clip without both roles',control:'Accepted · PR 179',localgap:'First candidate',support:'Support correction',carrier:'Continuous recovery + carrier approach'}
 for(let key in runs)run.add(new Option(labels[key]||key,key))
 for(let key in Object.values(runs)[0])clip.add(new Option(key,key))
 function draw(){
@@ -33,5 +33,5 @@ let timer
 function pauseReplay(){clearInterval(timer);timer=null;play.textContent='Play'}
 play.onclick=()=>{if(timer)return pauseReplay();if(+slider.value>=+slider.max)slider.value=0;play.textContent='Pause';timer=setInterval(()=>{slider.stepUp();draw();if(+slider.value>=+slider.max)pauseReplay()},100)}
 step.onclick=()=>{pauseReplay();let s=runs[run.value][clip.value];let n=s.notes.find(n=>n.t>s.t[+slider.value]+1e-6);if(n){let i=s.t.findIndex(t=>t+1e-6>=n.t);slider.value=i<0?slider.max:i;draw()}}
-run.onchange=slider.oninput=draw;clip.onchange=()=>{slider.value=0;draw()};draw()
+run.onchange=slider.oninput=draw;clip.onchange=()=>{slider.value=0;draw()};if(runs.check0){clip.value='1008 · CB 2';slider.value=1}draw()
 </script>
