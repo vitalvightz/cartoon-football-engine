@@ -8,17 +8,23 @@ import matplotlib.pyplot as plt
 from matplotlib.animation import FFMpegWriter
 import numpy as np
 
-from build_up import CASES, FULL_BACK, run
+from build_up import CASES, FULL_BACK, lab, run
 
 
 def practice_clips():
     for title, winger_y, holder, back_y in CASES:
         (frames, thoughts, events, _), _ = run(winger_y, holder, back_y)
-        home = np.array([list(f.x[:11]) for f in frames]), np.array([list(f.y[:11]) for f in frames])
-        away = np.array([list(f.x[11:]) for f in frames]), np.array([list(f.y[11:]) for f in frames])
-        ball = np.array([(f.bx, f.by, f.bz) for f in frames])
-        decisions = [t for t in thoughts if t.who == FULL_BACK]
-        yield title, np.stack(home,-1), np.stack(away,-1), ball, FULL_BACK, decisions, events, 10
+        yield practice_clip(title, (frames, thoughts, events))
+
+
+def practice_clip(title, recording, *, both=False):
+    frames, thoughts, events = recording[:3]
+    home = np.array([list(f.x[:11]) for f in frames]), np.array([list(f.y[:11]) for f in frames])
+    away = np.array([list(f.x[11:]) for f in frames]), np.array([list(f.y[11:]) for f in frames])
+    ball = np.array([(f.bx, f.by, f.bz) for f in frames])
+    slots = (FULL_BACK, 2) if both else (FULL_BACK,)
+    decisions = [t for t in thoughts if t.who in slots]
+    return title, np.stack(home,-1), np.stack(away,-1), ball, FULL_BACK, decisions, events, 10
 
 
 def professional_clips(folder):
@@ -101,7 +107,7 @@ def record(path, clips):
                     label.set_text(str(j))
                     label.set_color('#122331')
                 intent.set_data([],[])
-                thought = next((q for q in reversed(decisions) if q.t<=t+1e-4),None)
+                thought = next((q for q in reversed(decisions) if q.who == fb and q.t<=t+1e-4),None)
                 fb_action = 'Full-back highlighted'
                 if thought is not None:
                     q = thought.chose
@@ -121,6 +127,13 @@ def record(path, clips):
                         note = f'Player {event.who} {action}  •  {event.t:.2f}s'
                 else:
                     note = 'Professional player tracking  •  Home attacks right  •  Fitted position labels'
+                centre = next((q for q in reversed(decisions) if q.who == 2 and q.t<=t+1e-4),None)
+                if centre is not None:
+                    choice = centre.chose
+                    action = {'go':'support or hold', 'win':'seek ball', 'pass':'ground pass',
+                              'cross':'lofted pass', 'carry':'carry', 'shoot':'shoot'}[lab.KINDS[choice.kind]]
+                    target = f' to #{choice.who}' if choice.kind in (2,3) and choice.who >= 0 else ''
+                    note = f'CB #{centre.who}: {action}{target}  |  {note}'
                 detail.set_text(note)
                 for _ in range(10//fps):
                     writer.grab_frame()

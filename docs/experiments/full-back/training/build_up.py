@@ -1,6 +1,7 @@
 """Exercise 1. Run from the repo root with PYTHONPATH=. and an output directory."""
 import argparse
 import csv
+import ctypes as C
 import math
 from pathlib import Path
 
@@ -20,17 +21,28 @@ CASES = (
 )
 
 
-def run(winger_y, holder, back_y):
+def open_pitch(winger_y, holder, back_y, *, positions=None, seed=SEED, facing=None):
     home = HOME.copy()
     home[FULL_BACK] = (home[FULL_BACK][0], back_y)
     home[8] = (home[8][0], winger_y)
+    home = [positions.get(i, entry) for i, entry in enumerate(home)] if positions else home
     # Keep slot 12 well outside the working area. Off commands are setup only.
     away = [(102,34)] + [(104,2)] + [(104,4+6*j) for j in range(9)]
     changes = [lab.change(0, 'off', j) for j in range(lab.SIDE, lab.ALL) if j != 12]
     side = lab.side(**TEAM)
-    pitch = lab.Run(side, lab.side(plan='counter', **TEAM), SEED, lab.start(home+away, home[holder], holder),
+    pitch = lab.Run(side, lab.side(plan='counter', **TEAM), seed, lab.start(home+away, home[holder], holder),
                     changes=changes, sees_all=False)
-    recording = pitch.go(SECONDS).told()
+    if facing is not None:
+        # Existing replay entry point. Initial orientation only.
+        lib = lab.lib()
+        lib.pitch_face.argtypes = [C.c_void_p, C.c_int, C.c_double]
+        lib.pitch_face.restype = None
+        lib.pitch_face(pitch.w, holder, math.radians(facing))
+    return pitch
+
+
+def run(winger_y, holder, back_y, *, seconds=SECONDS, **setup):
+    recording = open_pitch(winger_y, holder, back_y, **setup).go(seconds).told()
     frames, thoughts, events, _ = recording
     assert all(sum(frame.x[j] >= 0 for j in range(lab.SIDE, lab.ALL)) == 1 for frame in frames)
     assert not any(event.who >= lab.SIDE for event in events)

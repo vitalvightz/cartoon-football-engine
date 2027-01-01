@@ -41,3 +41,5 @@ python3 docs/experiments/full-back/training/record.py /tmp/full-back-training/pr
 ```
 
 Practice runtime checkpoint `db20d47`. Nine focused existing tests passed across GoesByTheBallWithoutIt, OffersHimself, ChangedWhileItRuns and DecisionVariability. Each run verified the distant opponent's closest approach and lack of involvement in ball events. The files change the training harness and documentation only. The ordinary-match and cumulative CPU gates apply to a future runtime candidate. Protected data stayed locked.
+
+[Additional Exercise 1 variations and recordings](FOLLOW_UP.md)
