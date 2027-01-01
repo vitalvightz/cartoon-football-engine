@@ -1,4 +1,4 @@
-# Master development roadmap
+| Step 7 centre-back (4.2) | **Foundational 46/46 #154; capability 1 #159 merged and live** (validated anticipation, match effects inconclusive). Capability 2 receiver-screen experiment rejected/reverted: 12/48 raw best, 0/66 eligible professional thoughts raw best or chosen; 320 paired matches inconclusive, 65/65 regressions, 105.80% CPU vs 102.26% same session. Await independent review. Next scope: coordinated defensive depth, one capability at a time; no forced line shape or new physics. | [Capability 1](experiments/centre-back/professional/RESULTS.md), [Capability 2](experiments/centre-back/receiver-screen/RESULTS.md) |nt roadmap
 
 The user-approved ten-phase development order and sole record of progress. **Last updated: 31 December 2026.** Read the current state and relevant phase only. Historical checkpoints and detailed evidence are separate.
 
