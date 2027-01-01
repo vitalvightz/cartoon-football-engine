@@ -1,0 +1,4 @@
+source DFL-CLU-00000P v DFL-CLU-000011 half 1 start/turnover/cue/end seconds [0.0, 8.2, 14.2, 29.4] frame IDs [56770 56975 57125 57505]
+role map home [(0, 0, 'TW'), (1, 5, 'LV'), (2, 10, 'IVL'), (3, 3, 'IVR'), (4, 8, 'RV'), (5, 1, 'DMR'), (6, 6, 'DML'), (7, 4, 'ORM'), (8, 2, 'OLM'), (9, 9, 'ZO'), (10, 7, 'STZ')]
+shadow 3 thoughts 73 frames 295
+shadow 2 thoughts 75 frames 295
