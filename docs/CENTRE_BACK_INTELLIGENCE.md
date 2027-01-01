@@ -313,3 +313,7 @@ Use only existing verified material from Sections 1–6 and the goalkeeper evide
 - 31 December 2026 — Approved B experiment implemented and validated; goalkeeper forecasts preserve observations and bound recovery using existing movement logic. Same-session full CPU 103.4%, 65/65 checks; A/C and original GK intelligence preserved. Await independent review before checklist completion or PR.
 
 - 31 December 2026 — User accepted A, B and skipping C. All 46 items complete for foundational scope; research comparison/resumption conditions documented. Merge authorised conditional on relevant checks and no new failures.
+
+## Responsibility recognition implementation checkpoint — 1 January 2027
+
+Responsibility recognition: the shared `Moment::protection` query separates observed direct body screening, possible interception, pressure, delay, arrival and existing uncertainty by defender and legal route. It does not establish intention or guarantee a handover. 32 paired coaching passages exactly unchanged; native and 5 focused regressions pass; CPU 108.38% fixed ceiling (same-session Mainn 107.35%). Diagnostic alternative screen options did not demonstrate a recurring gap; no new decision scorer or option retained. Coordinated future response remains open pending independent approval. [Evidence](experiments/centre-back/responsibility-query/RESULTS.md).

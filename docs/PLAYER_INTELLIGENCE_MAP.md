@@ -211,3 +211,7 @@ The referee enforces a rule; a player understands it when it changes what he thi
 4. Sports Interactive, Football Manager 26 tactics. https://www.footballmanager.com/fm26/features/possession-out-possession-fm26s-new-tactical-evolution
 
 Read as extracts, not whole papers.
+
+### Responsibility recognition checkpoint (4.2 / 2.2 / 3.3)
+
+Responsibility recognition: the shared `Moment::protection` query separates observed direct body screening, possible interception, pressure, delay, arrival and existing uncertainty by defender and legal route. It does not establish intention or guarantee a handover. 32 paired coaching passages exactly unchanged; native and 5 focused regressions pass; CPU 108.38% fixed ceiling (same-session Mainn 107.35%). Diagnostic alternative screen options did not demonstrate a recurring gap; no new decision scorer or option retained. Coordinated future response remains open pending independent approval. [Evidence](experiments/centre-back/responsibility-query/RESULTS.md).

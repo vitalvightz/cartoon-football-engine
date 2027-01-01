@@ -140,6 +140,10 @@ Recording audit done for scoped events; whole-match movement, time possession, o
 
 PlayerRank V8.1 opt-in; rating weights unchanged, needs accurate match evidence and fresh validation. Statistics/xG/xT describe outcomes. Unreal is visual first, standalone engine retained; no new API or Chaos commitment. [Movement contract](SANDBOX_GUIDE.md#unreal-visual-layer--movement-data-contract-29-december-2026), [rating study](PLAYER_RATING_VALIDATION.md), [historical Phase 10 detail](history/roadmap/PHASES_6_TO_10_2026-12-31.md#phase-10--game-presentation). Commentary, highlights, kits, animations and league/game experience remain later or unverified.
 
+### Centre-back recognition review checkpoint
+
+Responsibility recognition: the shared `Moment::protection` query separates observed direct body screening, possible interception, pressure, delay, arrival and existing uncertainty by defender and legal route. It does not establish intention or guarantee a handover. 32 paired coaching passages exactly unchanged; native and 5 focused regressions pass; CPU 108.38% fixed ceiling (same-session Mainn 107.35%). Diagnostic alternative screen options did not demonstrate a recurring gap; no new decision scorer or option retained. Coordinated future response remains open pending independent approval. [Evidence](experiments/centre-back/responsibility-query/RESULTS.md).
+
 ## Maintain this state
 
 - Before work, read the current snapshot and relevant phase only; verify branch/base, approvals and overlapping PRs.
