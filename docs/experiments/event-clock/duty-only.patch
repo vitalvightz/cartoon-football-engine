@@ -1,0 +1,67 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -295,8 +295,8 @@
+ struct Places {
+     float x[ALL], y[ALL], near[ALL], counts[ALL]; int n = SIDE;       // near: square of how far the closest team-mate will be. From SIDE on: their men, from 2 m goal side of them
+     float mine_x, mine_y, kept;        // his own, and what is left open with him in it
+-    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine) : mine_x(mine.x), mine_y(mine.y) {
+-        const Shape& shape = ours ? team.with : team.without; float sum = 0; const float on = carries(1), ball = far(m.sees.ball_x, m.sees.ball_y, 0, MIDDLE), men = W.men*(.25f+s.rated.marking);
++    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine, float horizon=1) : mine_x(mine.x), mine_y(mine.y) {
++        const Shape& shape = ours ? team.with : team.without; float sum = 0; const float on = carries(horizon), ball = far(m.sees.ball_x, m.sees.ball_y, 0, MIDDLE), men = W.men*(.25f+s.rated.marking);
+         auto looked_after = [&](int p) { near[p] = 1e6f; for (int j = 1; j < SIDE; j++) if (j != s.me && m.sees.playing[j]) { float dx = now.x[j]+now.vx[j]*on-x[p], dy = now.y[j]+now.vy[j]*on-y[p]; near[p] = std::min(near[p], dx*dx+dy*dy); } };
+         for (int p = 1; p < SIDE; p++) {
+             x[p] = clamp(mine.x+shape.dx[p]-shape.dx[s.me], 2, 103); y[p] = clamp(mine.y+shape.dy[p]-shape.dy[s.me], 1, 67); looked_after(p);
+@@ -502,12 +502,38 @@
+     const float back = m.side_on_ball > 0 ? BACK_AGAIN*std::exp(-since*since/(SURE_BY*SURE_BY)) : 0;
+     const Places places(m, s, team, n, m.side_on_ball > 0, {m.place_x, m.place_y}); std::optional<Places> if_lost; if (back > .02f) if_lost.emplace(m, s, team, n, false, belongs(m, s, team, n, false));
+     auto costs = [&](float x, float y) { const float c = places.costs(!s.me, x, y); return if_lost ? c+back*(if_lost->costs(!s.me, x, y)-c) : c; };
++    // The same two conditional outcomes already used in tactical valuation
++    // can change a role only once that scene could be reached. Until then
++    // the old responsibility still exists. No role is released merely
++    // because the race will probably be won at some later time.
++    std::optional<Places> role[2][2];
++    const bool was_ours=m.side_on_ball>0;
++    if(loose) for(int h=0;h<2;h++) for(int own=0;own<2;own++) {
++        const Point p=bool(own)==was_ours?Point{m.place_x,m.place_y}:belongs(m,s,team,n,own);
++        role[h][own].emplace(m,s,team,n,own,p,AHEAD[h]);
++    }
++    float role_p=p_without, role_meet=n.t_mates, self_win=0;
++
+     float held[2] = {0, 0};
+     auto weigh = [&](Kind kind, float x, float y, float pace, float gain) {
+         const Way way(s, x, y, pace); float open = 0, d = far(s.x, s.y, way.x[1], way.y[1]);        // what counts is where he gets to in that time, and the running he does in it
+         // Holding the ball up gives everyone, him too, the time to fill the gap he left (worth.cpp, Delay): so far as he does that, his absence costs nothing.
+         // In seven real matches the man nearest the ball is 9 m out of his usual place, and no cost of it can be seen (practice/RESULTS.md).
+-        for (int h = 0; h < 2; h++) open += .5f*(1-held[h])*costs(way.x[h], way.y[h]);
++        for (int h = 0; h < 2; h++) {
++            if(!loose) open += .5f*(1-held[h])*costs(way.x[h],way.y[h]);
++            else {
++                const bool ours_by=role_meet<=AHEAD[h], theirs_by=n.t_them<=AHEAD[h];
++                const float old_own=was_ours*(role_p*!ours_by+(1-role_p)*!theirs_by);
++                const float own=role_p*ours_by+old_own*(1-back), opp=1-own;
++                // Hold is a conditional defensive contribution, not a release
++                // of all positional costs before the opponent has the ball.
++                const float relief=theirs_by?std::min(opp,held[h]):0;
++                const float collecting=kind==Kind::win&&n.t_me<=AHEAD[h]?std::min(own,self_win):0;
++                const float own_cost=role[h][1]->costs(!s.me,way.x[h],way.y[h]), opp_cost=role[h][0]->costs(!s.me,way.x[h],way.y[h]);
++                open += .5f*((own-collecting)*own_cost+(opp-relief)*opp_cost);
++                if(notes && (s.me==2||s.me==3)) std::fprintf(stderr,"CLOCK_ROLE,%.5f,%d,%d,%d,%.5f,%.5f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n",now,s.me,int(kind),h,x,y,own,opp,collecting,relief,own_cost,opp_cost);
++            }
++        }
+         float v = std::min(s.legs.top*pace, std::sqrt(s.legs.accel*way.d)), dvx = way.ux*v-s.vx, dvy = way.uy*v-s.vy;       // what has to change about how he is moving
+         Option q{kind, NOBODY, x, y, pace, 0, gain, W.leaving*ORDINARY_ATTACK*strict*open, W.running*tired*(d+W.turning*(dvx*dvx+dvy*dvy+(way.v[1] > 0 ? 0 : v*v)))};       // a metre costs a body much the same at any pace, starting and turning as much as many more (Osgnach et al. 2010, 10.1249/MSS.0b013e3181ae5cfd). A man who pulls up has to get going again: with no hurry he glides there
+         q.worth = q.gain-q.price-q.effort;
+@@ -534,8 +560,11 @@
+                     if (!im.worth_it[1]) go_in.at[1][h].imagine(moment(m, n, s.me, AHEAD[h], theirs, n.him, n.t_them), im.taste[1]);
+                 }
+                 float q = imagine(go_in, s, Way(s, n.mine.x, n.mine.y, 1), p_with, nullptr, held); if (m.doing.kind == Kind::win) current = k;
+-                Option get = weigh(Kind::win, n.mine.x, n.mine.y, 1, q); const float lose_out = 1-likely(leads(n.first_me, n.first_them, n.them_at_mine, n.me_at_him)+n.start, n.out)*likely(n.first_mates-n.first_me);
+-                get.worth += get.price*(1-lose_out); get.price *= lose_out; add(get, meet);       // being out of his place costs him nothing if he gets it himself, before them and before his mates: once he has it he isn't charged for it either
++                role_p=p_with; role_meet=n.first_me<n.first_mates?n.t_me:n.t_mates;
++                self_win=likely(leads(n.first_me,n.first_them,n.them_at_mine,n.me_at_him)+n.start,n.out)*likely(n.first_mates-n.first_me);
++                Option get=weigh(Kind::win,n.mine.x,n.mine.y,1,q);
++                role_p=p_without; role_meet=n.t_mates; self_win=0;
++                add(get,meet); // once conditional self control could occur, not during the approach
+             }
+             // Or be on the man it is going to as it gets there: right at him, or between him and the goal. Real men set off while the ball is still travelling; ours didn't weigh it until he had it, and came at half the pace (docs/TESTING_STANDARD.md, X1 to X9).
+             // It comes to mind if he expects to be there no later than any of his mates. The others see him nearer, and have their own men and places to weigh.

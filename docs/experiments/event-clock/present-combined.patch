@@ -1,0 +1,182 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -324,17 +324,32 @@
+ 
+ // Where he will have got to by those two moments if he sets off for (x, y).
+ struct Way {
+-    float x[2], y[2], v[2], ux, uy, d;
++    float x[2], y[2], v[2], ux, uy, d, speed, top_speed;
+     Way(const Self& s, float tx, float ty, float pace) {
+-        const float top = s.legs.top*pace; d = far(s.x, s.y, tx, ty); ux = d > .5f ? (tx-s.x)/d : 0; uy = d > .5f ? (ty-s.y)/d : 0;
++        const float top = top_speed = speed = s.legs.top*pace; d = far(s.x, s.y, tx, ty); ux = d > .5f ? (tx-s.x)/d : 0; uy = d > .5f ? (ty-s.y)/d : 0;
+         float v0 = s.vx*ux+s.vy*uy, on = 0, was = 0;       // his legs, as he feels them: first he has to stop going the other way, and the faster he goes the less he gains
+         for (int h = 0; h < 2; h++) {
+             for (const float dt = (AHEAD[h]-was)/3; was < AHEAD[h]-1e-3f; was += dt) run_on(dt, s.legs, top, v0, on);
+             const float f = std::min(on, d); x[h] = s.x+ux*f; y[h] = s.y+uy*f; v[h] = on < d ? v0 : 0;
+         }
+     }
++    // Query the same feasible continuation at the conditional event clock,
++    // not at the earlier sample time. An arrival forecast is still conditional.
++    void at(const Self& s, int h, float t, float& px, float& py, float& pv) const {
++        px=x[h]; py=y[h]; pv=v[h];
++        if(t<=AHEAD[h]) return;
++        int k=h;
++        if (t>=AHEAD[1]) { k=1; px=x[k]; py=y[k]; pv=v[k]; }
++        const float elapsed=t-AHEAD[k];
++        if(elapsed<=0) return;
++        float on=(px-s.x)*ux+(py-s.y)*uy;
++        if(on>=d-1e-5f) return;
++        for(int i=0;i<3;i++) run_on(elapsed/3,s.legs,speed,pv,on);
++        if(on>=d) on=d,pv=0;
++        px=s.x+ux*on; py=s.y+uy*on;
++    }
+ };
+-struct Imagined { Moment at[2][2]; Taste taste[2]; bool worth_it[2]; };     // [0] we have it, [1] they do
++struct Imagined { Moment at[2][2]; Taste taste[2]; bool worth_it[2]; bool present=false; };     // [0] we have it, [1] they do
+ 
+ // How the next moments look if he does this. held: how likely he is in front of their man with the ball by then. The man minding him comes some of the way.
+ static float imagine(Imagined& im, const Self& s, const Way& way, float p, Mind::Why* why = nullptr, float* held = nullptr,
+@@ -343,6 +358,7 @@
+     for (int h = 0; h < 2; h++) {
+         float mx = way.x[h], my = way.y[h], ux = way.ux, uy = way.uy, mv = way.v[h], here = 0;
+         auto attacking = [&](Moment& a, Mind::Why* explain) {
++            float mx,my,mv; way.at(s,h,a.s.since,mx,my,mv);
+             float was_x = a.s.x[s.me], was_y = a.s.y[s.me]; a.move(s.me, mx, my, ux*mv, uy*mv, &undo);
+             const float left = explain && h ? a.worth() : 0; int minder = NOBODY; float near = 14;
+             for (int i = SIDE+1; i < ALL; i++) { float q = far(a.s.x[i], a.s.y[i], was_x, was_y); if (q < near) near = q, minder = i; }
+@@ -365,7 +381,14 @@
+         }
+         if (im.worth_it[1]) {
+             auto defending = [&](Moment& b, bool current) {
+-                b.move(SIDE+s.me, LONG-mx, WIDE-my, -ux*mv, -uy*mv, &undo);
++                float mx,my,mv; way.at(s,h,b.s.since,mx,my,mv);
++                if (current && h==0 && im.present) {
++                    float speed=s.vx*ux+s.vy*uy, distance=0;
++                    run_on(NOTICE,s.legs,way.top_speed,speed,distance);
++                    if(distance>=way.d) distance=way.d,speed=0;
++                    const Response r{LONG-s.x-ux*distance,WIDE-s.y-uy*distance,-ux*speed,-uy*speed,NOTICE};
++                    b.move(SIDE+s.me,LONG-s.x,WIDE-s.y,-s.vx,-s.vy,&undo,&r);
++                } else b.move(SIDE+s.me, LONG-mx, WIDE-my, -ux*mv, -uy*mv, &undo);
+                 const float value = b.worth();
+                 if (current && held) held[h] = (1-p)*b.holds[s.me][Moment::HERE];
+                 b.put_back(undo); return value;
+@@ -443,10 +466,14 @@
+         comes_on = COMES_ON*open*clamp((to-20)/10, 0, 1); home = {(goal-n.x[has])/to, (MIDDLE-n.y[has])/to};
+     }
+     auto gets_to = [&](int who, float t) { const float on = carries(t), more = who == has ? comes_on*t*t : 0; return Point{n.x[who]+n.vx[who]*on+home.x*more, n.y[who]+n.vy[who]*on+home.y*more}; };
++    im.present=has>=SIDE && !m.sees.restart && m.sees.in_hands==NOBODY;
+     for (int h = 0; h < 2; h++) {
+         auto spot = [&](int who, Point met) { if (loose) return met; const Point p = gets_to(who, AHEAD[h]); return Point{clamp(p.x, 0, LONG), clamp(p.y, 0, WIDE)}; };
+         if (im.worth_it[0]) im.at[0][h].imagine(moment(m, n, s.me, AHEAD[h], ours, spot(ours, n.his), loose ? n.t_mates : 0), im.taste[0]);
+-        if (im.worth_it[1]) im.at[1][h].imagine(moment(m, n, s.me, AHEAD[h], theirs, spot(theirs, n.him), loose ? n.t_them : 0), im.taste[1]);
++        if (im.worth_it[1]) {
++            const bool present=im.present && h==0;
++            im.at[1][h].imagine(moment(m,n,s.me,present?0:AHEAD[h],theirs,present?Point{m.sees.ball_x,m.sees.ball_y}:spot(theirs,n.him),loose?n.t_them:0),im.taste[1]);
++        }
+     }
+     // Could it come to him? As near as playing it to him is to being the best thing the man on the ball could do.
+     m.comes = 0; if (im.worth_it[0] && s.me) {
+--- a/practice/mind/worth.hpp
++++ b/practice/mind/worth.hpp
+@@ -18,6 +18,9 @@
+ Scene other_side(const Scene&);             // the same moment from the other end; the holder is lost
+ 
+ struct Undo;
++// Candidate's reachable position when the next information can be acted on.
++// All route times remain relative to the observed scene.
++struct Response { float x,y,vx,vy,t; };
+ // Evidence for one observed defender's contribution to a contemplated route.
+ // Separate current-trajectory screen from possible interception or arrival.
+ // The numbers describe protection, never an assigned duty or private intention.
+@@ -37,7 +40,7 @@
+ 
+     void imagine(const Scene&, const Taste&, float passing = .75f, float unclean = 0);     // unclean: how much further a pass strays, m for each metre, because he strikes a ball that is still coming at him
+     void put_back(Undo&);                                       // as it was before the moves made with this undo
+-    void move(int who, float x, float y, float vx, float vy, Undo* undo = nullptr);     // undo: for anyone but the holder
++    void move(int who, float x, float y, float vx, float vy, Undo* undo = nullptr, const Response* response = nullptr);     // undo: for anyone but the holder
+     float loses(const float* chance) const;                     // the chance the ball is lost in the next couple of seconds, by who is near it and whether anyone is free to take it. chance: from weigh
+     float round_to(float x, float y) const;                     // s before the man with the ball is turned far enough to play it there
+     void meets(int i, int w, Point& at, float& when) const;     // where and when opponent i would best get in the way of it
+@@ -49,7 +52,7 @@
+     void weigh(float* chance, float* good, float* harm) const;
+     float worth() const;                                        // good ways count most, then the ground that is ours to use next
+ private:
+-    void ways_to(int mate, Undo*); void goals(int from, int to); void costs() const; void first_there(Undo*); void opponent(int i, int from, int to); void covers(int i, int from, int to); void presses(int i); void open_ground(int i, int from, int to);
++    void ways_to(int mate, Undo*); void goals(int from, int to); void costs() const; void first_there(Undo*); void opponent(int i, int from, int to, const Response* response=nullptr); void covers(int i, int from, int to); void presses(int i); void open_ground(int i, int from, int to, float notice=NOTICE);
+ public:
+     mutable float cost[WAYS], kept_from_us; mutable bool costed = false;      // what losing it there costs, once weighed. It hangs on where our own men are alone, so it lasts while only opponents move. Last in here: it is remembered, not part of the moment
+ };
+--- a/practice/mind/worth.cpp
++++ b/practice/mind/worth.cpp
+@@ -145,7 +145,7 @@
+     float x = s.x[j], y = s.y[j], vx = s.vx[j], vy = s.vy[j], no = can && j ? 0 : 20, *g = gets[j];
+     for (int w = GROUND; w < WAYS; w++) g[w] = no+soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
+ }
+-void Moment::open_ground(int i, int from, int to) { for (int w = from; w < to; w++) stops[i][w] = 1-.95f*likely(there[w]-NOTICE-room[i][w]); }      // a ball into open ground: whoever is there first
++void Moment::open_ground(int i, int from, int to, float notice) { for (int w = from; w < to; w++) stops[i][w] = 1-.95f*likely(there[w]-notice-room[i][w]); }      // a ball into open ground: whoever is there first
+ void Moment::first_there(Undo* undo) {
+     if (undo) undo->keep(there+GROUND, WAYS-GROUND), undo->keep(his+GROUND, WAYS-GROUND);
+     float best[WAYS]; for (int w = GROUND; w < WAYS; w++) best[w] = 20;
+@@ -197,13 +197,16 @@
+     }
+     return {true, call(s.unsure[SIDE+i]), 1-rush[i], holds[i][w], screen, 1-stops[i][w], room[i][w]};
+ }
+-void Moment::opponent(int i, int from, int to) {
++void Moment::opponent(int i, int from, int to, const Response* response) {
+     const float x = s.x[SIDE+i], y = s.y[SIDE+i], vx = s.vx[SIDE+i], vy = s.vy[SIDE+i]; float *st = stops[i], *ro = room[i], *be = behind[i], *ho = holds[i];
++    const float ax=response?response->x:x, ay=response?response->y:y, avx=response?response->vx:vx, avy=response?response->vy:vy;
++    const float elapsed=response?response->t:0, notice=response?0:NOTICE;
++    auto arrival = [&](float px,float py) { return elapsed+soon(ax,ay,avx,avy,px,py,ORDINARY.top,ORDINARY.accel); };
+     const float sure = call(s.unsure[SIDE+i]), place = s.unsure[SIDE+i]/(RUNS*RUNS);       // the less he knows where that man is, the less he can say about a race with him
+-    for (int w = from; w < to; w++) ro[w] = soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
++    for (int w = from; w < to; w++) ro[w] = arrival(tx[w],ty[w]);
+     const int mates = to < CARRY ? to : CARRY, a = from/EACH*2, b = mates/EACH*2; float best[ROLLS], over[ROLLS], cut[CARRY];
+-    for (int g = a; g < b; g++) over[g] = 1, best[g] = there[g/2*EACH+g%2]-NOTICE-ro[g/2*EACH+g%2];
+-    for (int q = 0; q < STEPS; q++) for (int g = a; g < b; g++) { float e = when[q][g]-NOTICE-soon(x, y, vx, vy, px[q][g], py[q][g], ORDINARY.top, ORDINARY.accel); best[g] = e > best[g] ? e : best[g]; }
++    for (int g = a; g < b; g++) over[g] = 1, best[g] = there[g/2*EACH+g%2]-notice-ro[g/2*EACH+g%2];
++    for (int q = 0; q < STEPS; q++) for (int g = a; g < b; g++) { float e = when[q][g]-notice-arrival(px[q][g],py[q][g]); best[g] = e > best[g] ? e : best[g]; }
+     for (int g = a; g < b; g++) best[g] = 1-CUTS_OUT/(1+std::exp(-clamp(best[g]*sure*(1/CLEAR), -30, 30)));
+     if ((x-s.ball_x)*(x-s.ball_x)+(y-s.ball_y)*(y-s.ball_y) < STANDS_IN*STANDS_IN) for (int g = a; g < b; g++) {
+         bool under; const float hit = pass_screen(*this, i, g, under); best[g] = 1-hit < best[g] ? 1-hit : best[g]; over[g] = under ? 1-hit : 1;
+@@ -212,14 +215,18 @@
+     // At the end of it there's a race. Along the ground, into space, whoever gets there first. A ball in the air can't be cut out on its way: a mate and an opponent who are both there when it comes
+     // down share it, by how sure each is to be in time. Over 210 real ones that is nearer than who is there first (wrong by .61 against .72 in the matches kept aside): with seconds to get there, being first by a little settles nothing.
+     for (int w = from; w < mates; w++) {
+-        const float has = loft[w] > 0 ? takes[w] : comes[w]-NOTICE, wins = 1/(1+std::exp(-clamp((has-ro[w])/std::sqrt(out[w]+place), -30, 30)));
++        const float has = loft[w] > 0 ? takes[w] : comes[w]-notice, wins = 1/(1+std::exp(-clamp((has-ro[w])/std::sqrt(out[w]+place), -30, 30)));
+         st[w] = cut[w]*(loft[w] > 0 ? his[w]/(his[w]+wins+1e-6f) : 1-.95f*wins);
+     }
+-    for (int w = CARRY; w < GROUND && w < to; w++) st[w] = 1-.95f/(1+std::exp(-clamp((there[w]-NOTICE-ro[w])*sure*(1/UNSURE), -30, 30)));
+-    if (to == WAYS) open_ground(i, GROUND, WAYS);
++    for (int w = CARRY; w < GROUND && w < to; w++) st[w] = 1-.95f/(1+std::exp(-clamp((there[w]-notice-ro[w])*sure*(1/UNSURE), -30, 30)));
++    if (to == WAYS) open_ground(i, GROUND, WAYS,notice);
+     if (i) {
+-        for (int w = from; w < to; w++) be[w] = spare(x, y, tx[w], ty[w], LONG, 1), ho[w] = in_front(x, y, vx, vy, tx[w], ty[w], LONG, there[w], sure);
+-        if (to > HERE && s.holder >= 0) ho[HERE] = in_front(x, y, vx, vy, s.ball_x+s.vx[s.holder]*MEETS, s.ball_y+s.vy[s.holder]*MEETS, LONG, IN_TIME-STEP_IN, sure);
++        for (int w = from; w < to; w++) {
++            const float left=std::max(0.f,there[w]-elapsed);
++            be[w] = w==HERE ? spare(x,y,tx[w],ty[w],LONG,1) : spare(ax,ay,tx[w],ty[w],LONG,1)+(response ? gets_back(left)-gets_back(there[w]) : 0);
++            ho[w] = in_front(ax,ay,avx,avy,tx[w],ty[w],LONG,left,sure);
++        }
++        if (to > HERE && s.holder >= 0) ho[HERE] = in_front(ax,ay,avx,avy,s.ball_x+s.vx[s.holder]*MEETS,s.ball_y+s.vy[s.holder]*MEETS,LONG,std::max(0.f,IN_TIME-STEP_IN-elapsed),sure);
+     }
+     else for (int w = from; w < to; w++) be[w] = -99, ho[w] = 0;
+ }
+@@ -256,7 +263,7 @@
+     if (u.begun) s = u.s, line = u.line, std::copy(u.on, u.on+CARRY, on), std::copy(u.onside, u.onside+SIDE, onside);
+     u.begun = false;
+ }
+-void Moment::move(int i, float x, float y, float vx, float vy, Undo* undo) {
++void Moment::move(int i, float x, float y, float vx, float vy, Undo* undo, const Response* response) {
+     if (undo && !undo->begun) undo->begun = true, undo->s = s, undo->line = line, std::copy(on, on+CARRY, undo->on), std::copy(onside, onside+SIDE, undo->onside);
+     if (undo) undo->keep(since+i, 1);
+     s.x[i] = x; s.y[i] = y; s.vx[i] = vx; s.vy[i] = vy; s.unsure[i] = 0; since[i] = 0;      // where he gets to is known: nothing to add
+@@ -264,7 +271,7 @@
+         float was = line; line = offside_line(s);           // a defender who steps up, or doesn't, changes who is offside
+         if (line != was) { bool changes = false; for (int j = 0; j < SIDE; j++) if (onside[j] != (s.x[j] <= line)) ways_to(j, undo), changes = true; if (changes) first_there(undo); }
+         i -= SIDE; if (undo) { for (float* a : {stops[i], room[i], behind[i], holds[i]}) undo->keep(a, WAYS); undo->keep(rush+i, 1); undo->keep(near+i, 1); }
+-        opponent(i, 0, WAYS); presses(i); }
++        opponent(i, 0, WAYS,response); presses(i); }
+     else if (i == s.holder) { s.ball_x = x; s.ball_y = y; imagine(Scene(s), taste, passing, unclean); }
+     else { ways_to(i, undo); first_there(undo); if (undo) undo->keep(back[i], WAYS), undo->keep(held_back[i], WAYS), undo->keep(left_to_them[i], WAYS);
+         if (undo) for (auto all : {stops, room, behind, holds, back, held_back, left_to_them}) undo->keep_each(all, i*EACH);

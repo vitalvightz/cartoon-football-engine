@@ -1,0 +1,99 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -324,25 +324,42 @@
+ 
+ // Where he will have got to by those two moments if he sets off for (x, y).
+ struct Way {
+-    float x[2], y[2], v[2], ux, uy, d;
++    float x[2], y[2], v[2], ux, uy, d, speed;
+     Way(const Self& s, float tx, float ty, float pace) {
+-        const float top = s.legs.top*pace; d = far(s.x, s.y, tx, ty); ux = d > .5f ? (tx-s.x)/d : 0; uy = d > .5f ? (ty-s.y)/d : 0;
++        const float top = speed = s.legs.top*pace; d = far(s.x, s.y, tx, ty); ux = d > .5f ? (tx-s.x)/d : 0; uy = d > .5f ? (ty-s.y)/d : 0;
+         float v0 = s.vx*ux+s.vy*uy, on = 0, was = 0;       // his legs, as he feels them: first he has to stop going the other way, and the faster he goes the less he gains
+         for (int h = 0; h < 2; h++) {
+             for (const float dt = (AHEAD[h]-was)/3; was < AHEAD[h]-1e-3f; was += dt) run_on(dt, s.legs, top, v0, on);
+             const float f = std::min(on, d); x[h] = s.x+ux*f; y[h] = s.y+uy*f; v[h] = on < d ? v0 : 0;
+         }
+     }
++    // Query the same feasible continuation at the conditional event clock,
++    // not at the earlier sample time. An arrival forecast is still conditional.
++    void at(const Self& s, int h, float t, float& px, float& py, float& pv) const {
++        px=x[h]; py=y[h]; pv=v[h];
++        if(t<=AHEAD[h]) return;
++        int k=h;
++        if (t>=AHEAD[1]) { k=1; px=x[k]; py=y[k]; pv=v[k]; }
++        const float elapsed=t-AHEAD[k];
++        if(elapsed<=0) return;
++        float on=(px-s.x)*ux+(py-s.y)*uy;
++        if(on>=d-1e-5f) return;
++        for(int i=0;i<3;i++) run_on(elapsed/3,s.legs,speed,pv,on);
++        if(on>=d) on=d,pv=0;
++        px=s.x+ux*on; py=s.y+uy*on;
++    }
+ };
++static float duty_time=-1,duty_tx=0,duty_ty=0,duty_pace=0;
+ struct Imagined { Moment at[2][2]; Taste taste[2]; bool worth_it[2]; };     // [0] we have it, [1] they do
+ 
+ // How the next moments look if he does this. held: how likely he is in front of their man with the ball by then. The man minding him comes some of the way.
+ static float imagine(Imagined& im, const Self& s, const Way& way, float p, Mind::Why* why = nullptr, float* held = nullptr,
+-                     Moment* successor = nullptr, float weight = 0) {
++                     Moment* successor = nullptr, float weight = 0, bool align=false) {
+     float total = 0; Undo undo; if (held) held[0] = held[1] = 0;
+     for (int h = 0; h < 2; h++) {
+         float mx = way.x[h], my = way.y[h], ux = way.ux, uy = way.uy, mv = way.v[h], here = 0;
+         auto attacking = [&](Moment& a, Mind::Why* explain) {
++            float mx=way.x[h],my=way.y[h],mv=way.v[h]; if(align)way.at(s,h,a.s.since,mx,my,mv);
+             float was_x = a.s.x[s.me], was_y = a.s.y[s.me]; a.move(s.me, mx, my, ux*mv, uy*mv, &undo);
+             const float left = explain && h ? a.worth() : 0; int minder = NOBODY; float near = 14;
+             for (int i = SIDE+1; i < ALL; i++) { float q = far(a.s.x[i], a.s.y[i], was_x, was_y); if (q < near) near = q, minder = i; }
+@@ -365,8 +382,29 @@
+         }
+         if (im.worth_it[1]) {
+             auto defending = [&](Moment& b, bool current) {
++                float mx=way.x[h],my=way.y[h],mv=way.v[h]; if(align)way.at(s,h,b.s.since,mx,my,mv);
+                 b.move(SIDE+s.me, LONG-mx, WIDE-my, -ux*mv, -uy*mv, &undo);
+                 const float value = b.worth();
++                if(duty_time>=0&&current) {
++                    float c[Moment::WAYS],g[Moment::WAYS],u[Moment::WAYS]; b.weigh(c,g,u);
++                    std::fprintf(stderr,"VALUE,%.5f,%d,%.6f,%.6f,%.6f,%d,%.6f,%.6f,%.6f,%.6f,%.8f,%.8f,%.8f,%.8f\n",duty_time,int(align),duty_tx,duty_ty,duty_pace,h,b.s.since,b.s.late,mx,my,p,value,b.loses(c),b.hurried());
++                    if(align&&std::fabs(duty_time-5.575f)<.0001f&&((std::fabs(duty_tx-37.785172f)<.001f&&std::fabs(duty_ty-35.918015f)<.001f)||(std::fabs(duty_tx-25.368681f)<.001f&&std::fabs(duty_ty-50.812160f)<.001f))&&std::fabs(duty_pace-.6f)<.001f) {
++                        // Diagnostic only: conditional on central RV not leaving his observed
++                        // central protection for this hypothetical aerial LA route. Retain
++                        // any direct screen, all other defenders and all other routes.
++                        const int i=4,w=39;const Protection his=b.protection(i,w);
++                        const float st=b.stops[i][w],ho=b.holds[i][w],room=b.room[i][w];
++                        b.stops[i][w]=1-his.screen;b.holds[i][w]=0;b.room[i][w]=9;
++                        const float conditional=b.worth();float cc[Moment::WAYS],gg[Moment::WAYS],uu[Moment::WAYS];b.weigh(cc,gg,uu);
++                        std::fprintf(stderr,"CENTRAL_CONDITION,%.5f,%.6f,%.6f,%d,%.8f,%.8f,%.8f,%.8f,%.8f,%.8f\n",duty_time,duty_tx,duty_ty,h,value,conditional,c[w],cc[w],g[w],gg[w]);
++                        b.stops[i][w]=st;b.holds[i][w]=ho;b.room[i][w]=room;
++                    }
++                    for(int j=1;j<SIDE;j++){int w=j*Moment::EACH;for(int k=w+1;k<w+Moment::EACH;k++)if(b.on[k]&&(!b.on[w]||c[k]*g[k]>c[w]*g[w]))w=k;if(!b.on[w])continue;
++                        std::fprintf(stderr,"ROUTE,%.5f,%d,%.6f,%.6f,%.6f,%d,%.5f,%d,%d,%.6f,%.6f,%.6f,%.8f,%.8f,%.8f",duty_time,int(align),duty_tx,duty_ty,duty_pace,h,b.s.since,b.s.holder,j,LONG-b.tx[w],WIDE-b.ty[w],b.there[w],c[w],g[w],u[w]);
++                        for(int i=1;i<SIDE;i++){const Protection a=b.protection(i,w);std::fprintf(stderr,",%d:%.6f:%.6f:%.6f:%.6f:%.6f:%.6f",i,a.certainty,a.pressure,a.delay,a.screen,a.stop,a.arrival);}std::fprintf(stderr,",WAY:%d:%.1f\n",w,b.loft[w]);
++                    }
++                }
++
+                 if (current && held) held[h] = (1-p)*b.holds[s.me][Moment::HERE];
+                 b.put_back(undo); return value;
+             };
+@@ -430,6 +468,7 @@
+     // Winning the race is worth nothing to a man who was offside when it was played: by the chance that he was, it is theirs.
+     float p_without = loose ? likely(ours_leads(n, false)+n.start, n.out)*(1-m.beyond[n.mate]) : mine, p_with = loose ? likely(ours_leads(n, true)+n.start, n.out)*(1-m.beyond[n.first_me < n.first_mates ? s.me : n.mate]) : mine;
+     if(notes) std::fprintf(stderr,"DISC,%.5f,%d,%d,%d,%.8f,%.8f,%.8f,%.8f,%.8f,%.8f\n",now,s.me,m.holder,m.side_on_ball,p_without,p_with,n.t_me,n.t_mates,n.t_them,m.place_x);
++    duty_time=(notes&&s.me==3&&(std::fabs(now-.875f)<.0001f||std::fabs(now-2.075f)<.0001f||std::fabs(now-3.075f)<.0001f||std::fabs(now-5.575f)<.0001f||std::fabs(now-6.575f)<.0001f))?now:-1;
+     Imagined im; im.taste[0].waits = im.taste[1].waits = .1f*g.tempo;
+     im.taste[0].keeper_loss = mine && !s.me && !m.sees.restart && m.sees.in_hands == NOBODY;
+     im.taste[0].loss = (1.7f-1.4f*g.risk)*(1+fresh*(.6f-1.2f*g.on_win));
+@@ -516,7 +555,11 @@
+         if (notes && now < .2 && (s.me==2 || s.me==3) && has>=SIDE) for(int h=0;h<2;h++) {float off=far(way.x[h],way.y[h],places.mine_x,places.mine_y); std::fprintf(stderr,"PLACE,%.5f,%d,%d,%d,%.4f,%.4f,%.4f,%.5f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f",now,s.me,k,h,x,y,pace,held[h],q.worth,q.gain,q.price,q.effort,off,places.costs(false,way.x[h],way.y[h]));places.detail(way.x[h],way.y[h]);std::fprintf(stderr,"\n");}
+         return q;
+     };
+-    auto go = [&](float x, float y, float pace) { x = clamp(x, 1, 104); y = clamp(y, 1, 67); float gain = imagine(im, s, Way(s, x, y, pace), p_without, nullptr, held, successor ? &*successor : nullptr, future_weight); return weigh(Kind::go, x, y, pace, gain); };
++    auto go = [&](float x, float y, float pace) { x = clamp(x, 1, 104); y = clamp(y, 1, 67); duty_tx=x; duty_ty=y; duty_pace=pace;
++        float gain=imagine(im,s,Way(s,x,y,pace),p_without,nullptr,held,successor?&*successor:nullptr,future_weight);
++        if(duty_time>=0) {float aligned_held[2];float aligned=imagine(im,s,Way(s,x,y,pace),p_without,nullptr,aligned_held,successor?&*successor:nullptr,future_weight,true);
++            std::fprintf(stderr,"COUNTERFACT,%.5f,%.6f,%.6f,%.6f,%.8f,%.8f,%.8f,%.8f,%.8f,%.8f\n",duty_time,x,y,pace,gain,aligned,held[0],held[1],aligned_held[0],aligned_held[1]);}
++        return weigh(Kind::go, x, y, pace, gain); };
+     auto add = [&](Option q, uint32_t slot) { offer(o, slots, k, q, slot); };
+     if (m.started && !m.had_it && m.doing.kind == Kind::go) { current = k; add(go(m.doing.x, m.doing.y, m.doing.pace), previous); }
+     add(go(s.x+s.vx*.4f, s.y+s.vy*.4f, GEARS[1]), drift);
