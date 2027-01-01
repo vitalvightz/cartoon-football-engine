@@ -1,6 +1,8 @@
 # Full-back intelligence — Step 7 foundational position (4.3)
 
-Foundational full-back accepted, 31 December 2026. **46/46 accounted for** within ordinary-position scope; A and C retained, B skipped after independent review. No runtime change; development paused. Programme the brain, not the behaviour. Ordinary full-back only; specialist inverted full-backs and wing-backs excluded. Follow [positional standard](POSITIONAL_INTELLIGENCE_STANDARD.md). Previous centre-back #154 accepted; fixed CPU gate 110% against 4859ec6.
+> **Current development method (1 January 2027):** The 46-point foundation was assessed, not a declaration of complete professional play. Develop remaining individual positional skills with [shadow-play coaching](POSITIONAL_COACHING.md), not a new full research/checklist cycle or mandatory 320 paired matches for each football lesson. Shared-brain and defensive-unit changes still use the [higher-evidence engineering route](TESTING_STANDARD.md#shared-brain-unit-and-team-changes-match-first). Historical experiment results and paused physical work remain unchanged.
+
+Foundational full-back accepted, 31 December 2026. **46/46 accounted for** within ordinary-position scope; A and C retained, B skipped after independent review. No runtime change in the foundational review; further individual positional coaching is now active. Programme the brain, not the behaviour. Ordinary full-back only; specialist inverted full-backs and wing-backs excluded. Follow [positional standard](POSITIONAL_INTELLIGENCE_STANDARD.md). Previous centre-back #154 accepted; fixed CPU gate 110% against 4859ec6.
 
 ## 1. Understanding the position
 - [x] 1.1 Purpose: protect wide routes and support progression and width.
