@@ -1,6 +1,6 @@
 # Exercise 1 review
 
-**Satisfactory for unopposed build-up.** The full-back can move early to offer an angle, hold a useful outlet and help play forward once he receives. The clips leave his response to a live press and his ability to draw a defender open. No specific misunderstanding warrants a brain change. Return for review before Exercise 2.
+**Earlier assessment, superseded by the [carry and support review](ADJUSTING_SUPPORT.md).** The full-back can move early to offer an angle, hold a useful outlet and help play forward once he receives. The clips leave his response to a live press and his ability to draw a defender open. No specific misunderstanding warrants a brain change. Return for review before Exercise 2.
 
 [Four representative recordings](review.mp4) · [Parallel starts](review-starts.csv) · [Original four clips](exercise-1.mp4) · [Four follow-up clips](follow-up.mp4) · [Professional references](professional-reference.mp4)
 

@@ -27,7 +27,7 @@ def practice_clip(title, recording, *, both=False):
     return title, np.stack(home,-1), np.stack(away,-1), ball, FULL_BACK, decisions, events, 10
 
 
-def professional_clips(folder):
+def german_spells(folder):
     from practice import replay
 
     folder = folder.resolve()
@@ -35,8 +35,12 @@ def professional_clips(folder):
     if folder.name != 'german' or {'reserved','spare'}.intersection(folder.parts) or len(files) != 7 or any(
             not path.name.startswith('DFL-MAT-') or path.is_symlink() for path in files):
         raise ValueError('Use only the seven converted German learning matches.')
+    return replay.spells(folder, least=6, most=14)
+
+
+def professional_clips(folder):
     found = set()
-    for spell, (ours, theirs, ball, holders, _) in enumerate(replay.spells(folder, least=6, most=14)):
+    for spell, (ours, theirs, ball, holders, _) in enumerate(german_spells(folder)):
         for start in range(0,len(ball)-20,5):
             end = start+21
             if holders[start] not in (2,3) or not 10 <= ball[start,0] <= 35:
