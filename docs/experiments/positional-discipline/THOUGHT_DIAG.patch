@@ -1,0 +1,19 @@
+--- motion-audit/practice/mind/think.cpp
++++ diagnostic/practice/mind/think.cpp
+@@ -429,6 +429,7 @@
+     if (loose && !called && n.first_me < n.first_mates) { const float leaves = LEFT_TO_ME*clamp((n.first_mates-n.first_me)/UNSURE, 0, 1)*(1-m.beyond[s.me]); n.t_mates += leaves; n.first_mates += leaves; n.mates_at_him += leaves; }
+     // Winning the race is worth nothing to a man who was offside when it was played: by the chance that he was, it is theirs.
+     float p_without = loose ? likely(ours_leads(n, false)+n.start, n.out)*(1-m.beyond[n.mate]) : mine, p_with = loose ? likely(ours_leads(n, true)+n.start, n.out)*(1-m.beyond[n.first_me < n.first_mates ? s.me : n.mate]) : mine;
++    if(notes) std::fprintf(stderr,"DISC,%.5f,%d,%d,%d,%.8f,%.8f,%.8f,%.8f,%.8f,%.8f\n",now,s.me,m.holder,m.side_on_ball,p_without,p_with,n.t_me,n.t_mates,n.t_them,m.place_x);
+     Imagined im; im.taste[0].waits = im.taste[1].waits = .1f*g.tempo;
+     im.taste[0].keeper_loss = mine && !s.me && !m.sees.restart && m.sees.in_hands == NOBODY;
+     im.taste[0].loss = (1.7f-1.4f*g.risk)*(1+fresh*(.6f-1.2f*g.on_win));
+@@ -510,6 +511,8 @@
+         float v = std::min(s.legs.top*pace, std::sqrt(s.legs.accel*way.d)), dvx = way.ux*v-s.vx, dvy = way.uy*v-s.vy;       // what has to change about how he is moving
+         Option q{kind, NOBODY, x, y, pace, 0, gain, W.leaving*ORDINARY_ATTACK*strict*open, W.running*tired*(d+W.turning*(dvx*dvx+dvy*dvy+(way.v[1] > 0 ? 0 : v*v)))};       // a metre costs a body much the same at any pace, starting and turning as much as many more (Osgnach et al. 2010, 10.1249/MSS.0b013e3181ae5cfd). A man who pulls up has to get going again: with no hurry he glides there
+         q.worth = q.gain-q.price-q.effort;
++        if(notes) std::fprintf(stderr,"OPTION,%.5f,%d,%d,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f\n",now,s.me,int(kind),x,y,pace,held[0],held[1],gain,q.price,q.effort,q.worth,way.x[1]);
++
+         if (notes && now < .2 && (s.me==2 || s.me==3) && has>=SIDE) for(int h=0;h<2;h++) {float off=far(way.x[h],way.y[h],places.mine_x,places.mine_y); std::fprintf(stderr,"PLACE,%.5f,%d,%d,%d,%.4f,%.4f,%.4f,%.5f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f",now,s.me,k,h,x,y,pace,held[h],q.worth,q.gain,q.price,q.effort,off,places.costs(false,way.x[h],way.y[h]));places.detail(way.x[h],way.y[h]);std::fprintf(stderr,"\n");}
+         return q;
+     };
