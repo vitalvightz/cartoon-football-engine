@@ -1,0 +1,73 @@
+--- a/practice/mind/worth.hpp
++++ b/practice/mind/worth.hpp
+@@ -32,6 +32,7 @@
+                                                                 // to him or ahead of him. GROUND on: 45 spots all over the pitch, for whoever gets there
+     Scene s; Taste taste; float passing, unclean, line; bool onside[SIDE];
+     bool on[WAYS]; float tx[WAYS], ty[WAYS], takes[WAYS], comes[WAYS], there[WAYS], his[WAYS], long_[WAYS], loft[WAYS], out[CARRY];     // out: how fine a race he can call there, squared, s^2
++    float preparation[SIDE], preparation_drift[SIDE], preparation_fade[SIDE];
+     float px[STEPS][ROLLS], py[STEPS][ROLLS], when[STEPS][ROLLS];     // points on the way of a ball along the ground, two for each mate: only that one can be cut out before it gets there
+     float stops[SIDE][WAYS], room[SIDE][WAYS], behind[SIDE][WAYS], back[SIDE][WAYS], holds[SIDE][WAYS], held_back[SIDE][WAYS], left_to_them[SIDE][WAYS], rush[SIDE], near[SIDE], gets[SIDE][WAYS], since[ALL], goal_far[2][WAYS], goal_near[2][WAYS];     // goal_: how far from their goal, and from ours, each way ends, and exp(-that/80). What each opponent, and for back, held_back, left_to_them and gets each of ours, does to each way
+ 
+--- a/practice/mind/worth.cpp
++++ b/practice/mind/worth.cpp
+@@ -1,4 +1,5 @@
+ #include "worth.hpp"
++#include "sight.hpp"
+ #include <algorithm>
+ 
+ namespace mind {
+@@ -133,8 +134,16 @@
+     costed = false;
+     if (undo) { undo->costs = true; for (float* a : {tx, ty, takes, comes, there, his, long_, loft, out}) undo->keep(a+j*EACH, EACH); for (int q = 0; q < STEPS; q++) for (float* a : {px[q], py[q], when[q]}) undo->keep(a+j*2, 2); undo->keep(gets[j]+GROUND, WAYS-GROUND); }
+     float bx = s.ball_x, by = s.ball_y; bool can = onside[j] = s.x[j] <= line; can = can && j != s.holder && s.x[j] > -50;
++    // Before the holder is turned towards this possible receiver, another
++    // player has not necessarily begun the route-specific response. Keep
++    // the motion already observed (including actual preparation) instead.
++    if(undo){undo->keep(preparation+j,1);undo->keep(preparation_drift+j,1);undo->keep(preparation_fade+j,1);}
++    preparation[j]=round_to(s.x[j],s.y[j]);
++    preparation_fade[j]=std::exp(-preparation[j]/KEEPS);
++    preparation_drift[j]=KEEPS*(1-preparation_fade[j]);
++
+     for (int k = 0; k < EACH; k++) {
+-        int w = j*EACH+k; bool air = k > 1; float d = far(bx, by, s.x[j], s.y[j]); const float first = round_to(s.x[j], s.y[j]), t = .3f+first+d/pace(d);
++        int w = j*EACH+k; bool air = k > 1; float d = far(bx, by, s.x[j], s.y[j]); const float first = preparation[j], t = .3f+first+d/pace(d);
+         tx[w] = clamp(s.x[j]+s.vx[j]*t*.7f+(k&1)*8, 1, 104); ty[w] = clamp(s.y[j]+s.vy[j]*t*.7f, 1, 67); d = far(bx, by, tx[w], ty[w]);
+         on[w] = can && d > 3 && !(air && d < 16); float speed = air ? 17.f : pace(d);
+         takes[w] = .15f+first+d/speed+(air ? .5f : 0); float his_t = soon(s.x[j], s.y[j], s.vx[j], s.vy[j], tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
+@@ -200,10 +209,19 @@
+ void Moment::opponent(int i, int from, int to) {
+     const float x = s.x[SIDE+i], y = s.y[SIDE+i], vx = s.vx[SIDE+i], vy = s.vy[SIDE+i]; float *st = stops[i], *ro = room[i], *be = behind[i], *ho = holds[i];
+     const float sure = call(s.unsure[SIDE+i]), place = s.unsure[SIDE+i]/(RUNS*RUNS);       // the less he knows where that man is, the less he can say about a race with him
+-    for (int w = from; w < to; w++) ro[w] = soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
++    float rx[SIDE],ry[SIDE],rvx[SIDE],rvy[SIDE];
++    for(int j=from/EACH;j<std::min(to,CARRY)/EACH;j++){
++        const float c=preparation_drift[j],f=preparation_fade[j];
++        rx[j]=x>-50?clamp(x+vx*c,0,LONG):x;
++        ry[j]=clamp(y+vy*c,0,WIDE);rvx[j]=vx*f;rvy[j]=vy*f;
++    }
++    auto arrival=[&](int j,float px,float py){
++        return preparation[j]+soon(rx[j],ry[j],rvx[j],rvy[j],px,py,ORDINARY.top,ORDINARY.accel);
++    };
++    for (int w = from; w < to; w++) ro[w] = w<CARRY?arrival(w/EACH,tx[w],ty[w]):soon(x,y,vx,vy,tx[w],ty[w],ORDINARY.top,ORDINARY.accel);
+     const int mates = to < CARRY ? to : CARRY, a = from/EACH*2, b = mates/EACH*2; float best[ROLLS], over[ROLLS], cut[CARRY];
+     for (int g = a; g < b; g++) over[g] = 1, best[g] = there[g/2*EACH+g%2]-NOTICE-ro[g/2*EACH+g%2];
+-    for (int q = 0; q < STEPS; q++) for (int g = a; g < b; g++) { float e = when[q][g]-NOTICE-soon(x, y, vx, vy, px[q][g], py[q][g], ORDINARY.top, ORDINARY.accel); best[g] = e > best[g] ? e : best[g]; }
++    for (int q = 0; q < STEPS; q++) for (int g = a; g < b; g++) { float e = when[q][g]-NOTICE-arrival(g/2,px[q][g],py[q][g]); best[g] = e > best[g] ? e : best[g]; }
+     for (int g = a; g < b; g++) best[g] = 1-CUTS_OUT/(1+std::exp(-clamp(best[g]*sure*(1/CLEAR), -30, 30)));
+     if ((x-s.ball_x)*(x-s.ball_x)+(y-s.ball_y)*(y-s.ball_y) < STANDS_IN*STANDS_IN) for (int g = a; g < b; g++) {
+         bool under; const float hit = pass_screen(*this, i, g, under); best[g] = 1-hit < best[g] ? 1-hit : best[g]; over[g] = under ? 1-hit : 1;
+@@ -218,7 +236,13 @@
+     for (int w = CARRY; w < GROUND && w < to; w++) st[w] = 1-.95f/(1+std::exp(-clamp((there[w]-NOTICE-ro[w])*sure*(1/UNSURE), -30, 30)));
+     if (to == WAYS) open_ground(i, GROUND, WAYS);
+     if (i) {
+-        for (int w = from; w < to; w++) be[w] = spare(x, y, tx[w], ty[w], LONG, 1), ho[w] = in_front(x, y, vx, vy, tx[w], ty[w], LONG, there[w], sure);
++        for (int w=from;w<to;w++){
++            if(w<CARRY&&preparation[w/EACH]>0){
++                const int j=w/EACH;const float left=there[w]-preparation[j];
++                be[w]=spare(rx[j],ry[j],tx[w],ty[w],LONG,1)+gets_back(left)-gets_back(there[w]);
++                ho[w]=in_front(rx[j],ry[j],rvx[j],rvy[j],tx[w],ty[w],LONG,left,sure);
++            }else be[w]=spare(x,y,tx[w],ty[w],LONG,1),ho[w]=in_front(x,y,vx,vy,tx[w],ty[w],LONG,there[w],sure);
++        }
+         if (to > HERE && s.holder >= 0) ho[HERE] = in_front(x, y, vx, vy, s.ball_x+s.vx[s.holder]*MEETS, s.ball_y+s.vy[s.holder]*MEETS, LONG, IN_TIME-STEP_IN, sure);
+     }
+     else for (int w = from; w < to; w++) be[w] = -99, ho[w] = 0;

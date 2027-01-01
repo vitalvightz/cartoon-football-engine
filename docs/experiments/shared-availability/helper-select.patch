@@ -1,0 +1,290 @@
+--- a/practice/mind/guess.hpp
++++ b/practice/mind/guess.hpp
+@@ -66,4 +66,9 @@
+ struct Scene {                                          // always from the side with the ball: 0-10 have it and attack x = 105
+     float x[ALL], y[ALL], vx[ALL], vy[ALL], unsure[ALL], ball_x, ball_y; int holder; bool safe; float late, stays = 1, since = 0;     // unsure: how far out he may be about each man's place, m^2. safe: in the keeper's hands. late: s still to wait for the ball. since: how far off this moment is, s
+ };
++
++inline void run_on(float dt, const Legs& legs, float top, float& speed, float& distance) {
++    const float fast = std::max(0.f, speed)/legs.top, then = speed < top ? std::min(top, speed+legs.accel*(1-fast*fast)*dt) : top;
++    distance += .5f*(speed+then)*dt; speed = then;
++}
+ }
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -198,10 +198,7 @@
+ 
+ // The existing movement-option integrator: gain ground with the legs, not by
+ // assuming the destination is already reached.
+-static inline void run_on(float dt, const Legs& legs, float top, float& speed, float& distance) {
+-    const float fast = std::max(0.f, speed)/legs.top, then = speed < top ? std::min(top, speed+legs.accel*(1-fast*fast)*dt) : top;
+-    distance += .5f*(speed+then)*dt; speed = then;
+-}
++
+ 
+ // The scene's place error carries existing speed error and its covariance with place forward
+ // (Var(X+cV)); strays_by is still the measured movement error from a known starting state.
+@@ -334,7 +331,72 @@
+         }
+     }
+ };
+-struct Imagined { Moment at[2][2]; Taste taste[2]; bool worth_it[2]; };     // [0] we have it, [1] they do
++struct Help { int who=NOBODY;float weight=0;Moment::Cover continuing,preparing; };
++struct Imagined { Moment at[2][2]; Taste taste[2]; bool worth_it[2]; Help help[2]; bool diagnostic=false;float when=0; };     // [0] we have it, [1] they do
++
++
++static void credible_routes(const Moment& b,int (&target)[2],float (&confidence)[2]){
++    float chance[Moment::WAYS],good[Moment::WAYS],harm[Moment::WAYS];b.weigh(chance,good,harm);
++    float alternatives=0,best[2]={},other=shot(b.s,b.s.ball_x,b.s.ball_y,.75f,b.hurried(),nullptr);
++    target[0]=target[1]=NOBODY;
++    for(int j=0;j<SIDE;j++){
++        float value=0;int wbest=NOBODY;
++        for(int w=j*Moment::EACH;w<(j+1)*Moment::EACH;w++)if(b.on[w]){
++            chance[w]*=is_there(b.s.unsure[j]);
++            const float q=chance[w]*good[w]-(1-chance[w])*harm[w];
++            if(q>value)value=q,wbest=w;
++        }
++        alternatives+=value;
++        if(value>best[0]){best[1]=best[0];target[1]=target[0];best[0]=value;target[0]=wbest;}
++        else if(value>best[1])best[1]=value,target[1]=wbest;
++    }
++    for(int w=Moment::CARRY;w<Moment::GROUND;w++)if(b.on[w])other=std::max(other,chance[w]*good[w]-(1-chance[w])*harm[w]);
++    for(int k=0;k<2;k++)confidence[k]=target[k]==NOBODY?0:best[k]/(alternatives+other)*chance[target[k]]*trust(.15f+b.there[target[k]]);
++}
++static void possible_help(Imagined& im,const Self& s,float time,Notes* notes){
++    if(!im.worth_it[1])return;
++    Moment& late=im.at[1][1];if(late.s.safe||late.s.holder<0)return;
++    int route[2];float confidence[2];credible_routes(late,route,confidence);
++    float relevant=-1;int selected=NOBODY;Help chosen;
++    for(int k=0;k<2;k++){
++        const int B=route[k],A=route[1-k];if(B==NOBODY||confidence[k]<=0)continue;
++        int who=NOBODY,compatible=NOBODY;float strongest=0,joint=0;
++        for(int i=1;i<SIDE;i++)if(i!=s.me&&late.s.x[SIDE+i]>-50){
++            const CoverPath keep=late.cover_path(i,B,false),prep=late.cover_path(i,B,true);
++            const float gain=late.cover_stop(i,B,prep)-late.cover_stop(i,B,keep);
++            if(gain<=0)continue;
++            if(gain>strongest)strongest=gain,compatible=i;
++            if(A!=NOBODY){
++                const float relinquished=late.cover_stop(i,A,keep)-late.cover_stop(i,A,prep);
++                // One alternative worth examining should have an actual
++                // preparation benefit AND a possible responsibility trade-off.
++                // This selects evidence, never adds to a player's score.
++                const float both=std::min(gain,relinquished);
++                if(both>joint)joint=both,who=i;
++            }
++        }
++        if(who==NOBODY)who=compatible;
++        if(who==NOBODY)continue;
++        Help a;a.who=who;a.weight=confidence[k];
++        late.cover(who,late.cover_path(who,B,false),a.continuing);
++        late.cover(who,late.cover_path(who,B,true),a.preparing);
++        Undo undo;late.use_cover(who,a.continuing,&undo);const float keep=late.worth();
++        late.use_cover(who,a.preparing,nullptr);const float prep=late.worth();late.put_back(undo);
++        // Compare actual existing goal-value consequence under this public
++        // receiver possibility. The alternative remains conditional, not an
++        // intention prediction or a new movement reward.
++        const float relevance=a.weight*std::fabs(prep-keep);
++        if(relevance>relevant){relevant=relevance;selected=B;chosen=a;}
++        if(notes)std::fprintf(stderr,"HELP_CONSIDER,%.5f,%d,%d,%d,%d,%.8f,%.8f,%.8f,%.8f,%.8f\n",time,s.me,who,B,A,a.weight,joint,keep,prep,relevance);
++    }
++    if(selected==NOBODY)return;
++    im.help[1]=chosen;im.diagnostic=notes!=nullptr;im.when=time;
++    Moment& early=im.at[1][0];
++    if(!early.s.safe&&early.on[selected]&&early.s.x[SIDE+chosen.who]>-50){
++        Help& a=im.help[0];a.who=chosen.who;a.weight=0;early.cover(a.who,early.cover_path(a.who,selected,false),a.continuing);
++    }
++    if(notes)std::fprintf(stderr,"HELP,%.5f,%d,1,%d,%d,%.8f,%.8f\n",time,s.me,chosen.who,selected,chosen.weight,relevant);
++}
+ 
+ // How the next moments look if he does this. held: how likely he is in front of their man with the ball by then. The man minding him comes some of the way.
+ static float imagine(Imagined& im, const Self& s, const Way& way, float p, Mind::Why* why = nullptr, float* held = nullptr,
+@@ -366,7 +428,14 @@
+         if (im.worth_it[1]) {
+             auto defending = [&](Moment& b, bool current) {
+                 b.move(SIDE+s.me, LONG-mx, WIDE-my, -ux*mv, -uy*mv, &undo);
+-                const float value = b.worth();
++                float value;
++                Help& a=im.help[h];
++                if(current&&a.who!=NOBODY){
++                    b.use_cover(a.who,a.continuing,&undo);const float continuing=b.worth();value=continuing;
++                    if(a.weight>0){b.use_cover(a.who,a.preparing,nullptr);const float alternate=b.worth();value+=a.weight*(alternate-continuing);
++                        if(im.diagnostic)std::fprintf(stderr,"HELP_VALUE,%.5f,%d,%d,%d,%.6f,%.6f,%.9f,%.9f,%.9f,%.8f\n",im.when,s.me,h,a.who,s.x+way.ux*way.d,s.y+way.uy*way.d,continuing,alternate,value,a.weight);
++                    }
++                }else value=b.worth();
+                 if (current && held) held[h] = (1-p)*b.holds[s.me][Moment::HERE];
+                 b.put_back(undo); return value;
+             };
+@@ -448,6 +517,7 @@
+         if (im.worth_it[0]) im.at[0][h].imagine(moment(m, n, s.me, AHEAD[h], ours, spot(ours, n.his), loose ? n.t_mates : 0), im.taste[0]);
+         if (im.worth_it[1]) im.at[1][h].imagine(moment(m, n, s.me, AHEAD[h], theirs, spot(theirs, n.him), loose ? n.t_them : 0), im.taste[1]);
+     }
++    possible_help(im,s,now,notes);
+     // Could it come to him? As near as playing it to him is to being the best thing the man on the ball could do.
+     m.comes = 0; if (im.worth_it[0] && s.me) {
+         float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS], top = 0, me = 0; const Moment& a = im.at[0][0]; a.weigh(chance, good, harm);
+--- a/practice/mind/worth.hpp
++++ b/practice/mind/worth.hpp
+@@ -18,6 +18,10 @@
+ Scene other_side(const Scene&);             // the same moment from the other end; the holder is lost
+ 
+ struct Undo;
++struct Response { float x,y,vx,vy,t; };
++// One conditional trajectory before the next action can be distinguished.
++// Continuing observed motion is separate from possible early preparation.
++struct CoverPath { float x,y,vx,vy; Point aim; bool prepare; Response at(float t) const; };
+ // Evidence for one observed defender's contribution to a contemplated route.
+ // Separate current-trajectory screen from possible interception or arrival.
+ // The numbers describe protection, never an assigned duty or private intention.
+@@ -31,6 +35,9 @@
+     static constexpr int EACH = 4, CARRY = SIDE*EACH, HERE = CARRY+5, GROUND = HERE+1, WAYS = 96, STEPS = 4, ROLLS = 2*SIDE;     // for each mate: along the ground or lofted,
+                                                                 // to him or ahead of him. GROUND on: 45 spots all over the pitch, for whoever gets there
+     Scene s; Taste taste; float passing, unclean, line; bool onside[SIDE];
++    struct Cover {
++        float stop[WAYS],room[WAYS],behind[WAYS],hold[WAYS],near;
++    };
+     bool on[WAYS]; float tx[WAYS], ty[WAYS], takes[WAYS], comes[WAYS], there[WAYS], his[WAYS], long_[WAYS], loft[WAYS], out[CARRY];     // out: how fine a race he can call there, squared, s^2
+     float px[STEPS][ROLLS], py[STEPS][ROLLS], when[STEPS][ROLLS];     // points on the way of a ball along the ground, two for each mate: only that one can be cut out before it gets there
+     float stops[SIDE][WAYS], room[SIDE][WAYS], behind[SIDE][WAYS], back[SIDE][WAYS], holds[SIDE][WAYS], held_back[SIDE][WAYS], left_to_them[SIDE][WAYS], rush[SIDE], near[SIDE], gets[SIDE][WAYS], since[ALL], goal_far[2][WAYS], goal_near[2][WAYS];     // goal_: how far from their goal, and from ours, each way ends, and exp(-that/80). What each opponent, and for back, held_back, left_to_them and gets each of ours, does to each way
+@@ -43,13 +50,17 @@
+     void meets(int i, int w, Point& at, float& when) const;     // where and when opponent i would best get in the way of it
+     float clearance_spread(float distance) const;
+     float release_block(int i, Point direction, float speed, float turn, float distance, Point& at, float& when) const;
++    CoverPath cover_path(int defender,int way,bool prepare) const;
++    float cover_stop(int defender,int way,const CoverPath&);
++    void cover(int defender,const CoverPath&,Cover&);
++    void use_cover(int defender,const Cover&,Undo*);
+     Protection protection(int defender, int way) const;     // defender index on the side without it; read-only, no new evaluation
+     float hurried() const;                                      // 0 all the time he wants, 1 none
+     // For each way: the chance it comes off, what it is worth if so, and what it costs if not.
+     void weigh(float* chance, float* good, float* harm) const;
+     float worth() const;                                        // good ways count most, then the ground that is ours to use next
+ private:
+-    void ways_to(int mate, Undo*); void goals(int from, int to); void costs() const; void first_there(Undo*); void opponent(int i, int from, int to); void covers(int i, int from, int to); void presses(int i); void open_ground(int i, int from, int to);
++    void ways_to(int mate, Undo*); void goals(int from, int to); void costs() const; void first_there(Undo*); void opponent(int i, int from, int to, const Response* response=nullptr,const CoverPath* path=nullptr); void covers(int i, int from, int to); void presses(int i); void open_ground(int i, int from, int to, float notice=NOTICE);
+ public:
+     mutable float cost[WAYS], kept_from_us; mutable bool costed = false;      // what losing it there costs, once weighed. It hangs on where our own men are alone, so it lasts while only opponents move. Last in here: it is remembered, not part of the moment
+ };
+--- a/practice/mind/worth.cpp
++++ b/practice/mind/worth.cpp
+@@ -1,4 +1,5 @@
+ #include "worth.hpp"
++#include "sight.hpp"
+ #include <algorithm>
+ 
+ namespace mind {
+@@ -145,7 +146,7 @@
+     float x = s.x[j], y = s.y[j], vx = s.vx[j], vy = s.vy[j], no = can && j ? 0 : 20, *g = gets[j];
+     for (int w = GROUND; w < WAYS; w++) g[w] = no+soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
+ }
+-void Moment::open_ground(int i, int from, int to) { for (int w = from; w < to; w++) stops[i][w] = 1-.95f*likely(there[w]-NOTICE-room[i][w]); }      // a ball into open ground: whoever is there first
++void Moment::open_ground(int i, int from, int to,float notice) { for (int w = from; w < to; w++) stops[i][w] = 1-.95f*likely(there[w]-notice-room[i][w]); }      // a ball into open ground: whoever is there first
+ void Moment::first_there(Undo* undo) {
+     if (undo) undo->keep(there+GROUND, WAYS-GROUND), undo->keep(his+GROUND, WAYS-GROUND);
+     float best[WAYS]; for (int w = GROUND; w < WAYS; w++) best[w] = 20;
+@@ -179,10 +180,12 @@
+ }
+ // Direct body screen on a sampled pass, before the receiver's arrival race.
+ // Used both in the pass valuation and when identifying the observed defender.
+-static inline float pass_screen(const Moment& m, int i, int g, bool& under) {
++static inline float pass_screen(const Moment& m, int i, int g, bool& under,const CoverPath* path=nullptr) {
+     const float x = m.s.x[SIDE+i], y = m.s.y[SIDE+i], vx = m.s.vx[SIDE+i], vy = m.s.vy[SIDE+i];
+     const float ux = m.px[0][g]-m.s.ball_x, uy = m.py[0][g]-m.s.ball_y, d2 = ux*ux+uy*uy+1e-6f, step = m.when[1][g]-m.when[0][g], f = ((x-m.s.ball_x)*ux+(y-m.s.ball_y)*uy)/d2, t = m.when[0][g]+(f-1)*step;
+-    const float aside = std::fabs((x+vx*t-m.s.ball_x)*uy-(y+vy*t-m.s.ball_y)*ux)/std::sqrt(d2);
++    float px=x+vx*t,py=y+vy*t;
++    if(path&&path->prepare&&t>0){const Response a=path->at(t);px=a.x;py=a.y;}
++    const float aside = std::fabs((px-m.s.ball_x)*uy-(py-m.s.ball_y)*ux)/std::sqrt(d2);
+     under = f*f*d2 < OVER*OVER;
+     return f > 0 && f < Moment::STEPS+1 ? body_hit(aside, m.s.unsure[SIDE+i], t) : 0;
+ }
+@@ -197,32 +200,81 @@
+     }
+     return {true, call(s.unsure[SIDE+i]), 1-rush[i], holds[i][w], screen, 1-stops[i][w], room[i][w]};
+ }
+-void Moment::opponent(int i, int from, int to) {
++void Moment::opponent(int i, int from, int to,const Response* response,const CoverPath* path) {
+     const float x = s.x[SIDE+i], y = s.y[SIDE+i], vx = s.vx[SIDE+i], vy = s.vy[SIDE+i]; float *st = stops[i], *ro = room[i], *be = behind[i], *ho = holds[i];
++    const float ax=response?response->x:x,ay=response?response->y:y,avx=response?response->vx:vx,avy=response?response->vy:vy;
++    const float elapsed=response?response->t:0,notice=response?0:NOTICE;
++    auto arrival=[&](float a,float b){return elapsed+soon(ax,ay,avx,avy,a,b,ORDINARY.top,ORDINARY.accel);};
+     const float sure = call(s.unsure[SIDE+i]), place = s.unsure[SIDE+i]/(RUNS*RUNS);       // the less he knows where that man is, the less he can say about a race with him
+-    for (int w = from; w < to; w++) ro[w] = soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
++    for (int w = from; w < to; w++) ro[w] = arrival(tx[w],ty[w]);
+     const int mates = to < CARRY ? to : CARRY, a = from/EACH*2, b = mates/EACH*2; float best[ROLLS], over[ROLLS], cut[CARRY];
+-    for (int g = a; g < b; g++) over[g] = 1, best[g] = there[g/2*EACH+g%2]-NOTICE-ro[g/2*EACH+g%2];
+-    for (int q = 0; q < STEPS; q++) for (int g = a; g < b; g++) { float e = when[q][g]-NOTICE-soon(x, y, vx, vy, px[q][g], py[q][g], ORDINARY.top, ORDINARY.accel); best[g] = e > best[g] ? e : best[g]; }
++    for (int g = a; g < b; g++) over[g] = 1, best[g] = there[g/2*EACH+g%2]-notice-ro[g/2*EACH+g%2];
++    for (int q = 0; q < STEPS; q++) for (int g = a; g < b; g++) { float e = when[q][g]-notice-arrival(px[q][g],py[q][g]); best[g] = e > best[g] ? e : best[g]; }
+     for (int g = a; g < b; g++) best[g] = 1-CUTS_OUT/(1+std::exp(-clamp(best[g]*sure*(1/CLEAR), -30, 30)));
+     if ((x-s.ball_x)*(x-s.ball_x)+(y-s.ball_y)*(y-s.ball_y) < STANDS_IN*STANDS_IN) for (int g = a; g < b; g++) {
+-        bool under; const float hit = pass_screen(*this, i, g, under); best[g] = 1-hit < best[g] ? 1-hit : best[g]; over[g] = under ? 1-hit : 1;
++        bool under; const float hit = pass_screen(*this, i, g, under,path); best[g] = 1-hit < best[g] ? 1-hit : best[g]; over[g] = under ? 1-hit : 1;
+     }
+     for (int w = from; w < mates; w++) cut[w] = (w%EACH < 2 ? best : over)[w/EACH*2+w%EACH%2];      // the high ones go the same ways
+     // At the end of it there's a race. Along the ground, into space, whoever gets there first. A ball in the air can't be cut out on its way: a mate and an opponent who are both there when it comes
+     // down share it, by how sure each is to be in time. Over 210 real ones that is nearer than who is there first (wrong by .61 against .72 in the matches kept aside): with seconds to get there, being first by a little settles nothing.
+     for (int w = from; w < mates; w++) {
+-        const float has = loft[w] > 0 ? takes[w] : comes[w]-NOTICE, wins = 1/(1+std::exp(-clamp((has-ro[w])/std::sqrt(out[w]+place), -30, 30)));
++        const float has = loft[w] > 0 ? takes[w] : comes[w]-notice, wins = 1/(1+std::exp(-clamp((has-ro[w])/std::sqrt(out[w]+place), -30, 30)));
+         st[w] = cut[w]*(loft[w] > 0 ? his[w]/(his[w]+wins+1e-6f) : 1-.95f*wins);
+     }
+-    for (int w = CARRY; w < GROUND && w < to; w++) st[w] = 1-.95f/(1+std::exp(-clamp((there[w]-NOTICE-ro[w])*sure*(1/UNSURE), -30, 30)));
+-    if (to == WAYS) open_ground(i, GROUND, WAYS);
++    for (int w = std::max(CARRY,from); w < GROUND && w < to; w++) st[w] = 1-.95f/(1+std::exp(-clamp((there[w]-notice-ro[w])*sure*(1/UNSURE), -30, 30)));
++    if (to > GROUND) open_ground(i,std::max(GROUND,from),to,notice);
+     if (i) {
+-        for (int w = from; w < to; w++) be[w] = spare(x, y, tx[w], ty[w], LONG, 1), ho[w] = in_front(x, y, vx, vy, tx[w], ty[w], LONG, there[w], sure);
+-        if (to > HERE && s.holder >= 0) ho[HERE] = in_front(x, y, vx, vy, s.ball_x+s.vx[s.holder]*MEETS, s.ball_y+s.vy[s.holder]*MEETS, LONG, IN_TIME-STEP_IN, sure);
++        for(int w=from;w<to;w++){
++            if(response){
++                const float left=std::max(0.f,there[w]-elapsed);
++                be[w]=w==HERE?spare(x,y,tx[w],ty[w],LONG,1):spare(ax,ay,tx[w],ty[w],LONG,1)+gets_back(left)-gets_back(there[w]);
++                ho[w]=in_front(ax,ay,avx,avy,tx[w],ty[w],LONG,left,sure);
++            }else be[w]=spare(x,y,tx[w],ty[w],LONG,1),ho[w]=in_front(x,y,vx,vy,tx[w],ty[w],LONG,there[w],sure);
++        }
++        if (from<=HERE && to>HERE && s.holder>=0) ho[HERE]=in_front(ax,ay,avx,avy,s.ball_x+s.vx[s.holder]*MEETS,s.ball_y+s.vy[s.holder]*MEETS,LONG,IN_TIME-STEP_IN-elapsed,sure);
+     }
+     else for (int w = from; w < to; w++) be[w] = -99, ho[w] = 0;
+ }
++
++Response CoverPath::at(float t) const {
++    if(!prepare){const float c=carries(t),f=std::exp(-t/KEEPS);return {clamp(x+vx*c,0,LONG),clamp(y+vy*c,0,WIDE),vx*f,vy*f,t};}
++    const float d=far(x,y,aim.x,aim.y),ux=d>.5f?(aim.x-x)/d:0,uy=d>.5f?(aim.y-y)/d:0;
++    float speed=vx*ux+vy*uy,on=0;for(int k=0;k<3;k++)run_on(t/3,ORDINARY,ORDINARY.top,speed,on);
++    if(on>=d)on=d,speed=0;
++    return {clamp(x+ux*on,0,LONG),clamp(y+uy*on,0,WIDE),ux*speed,uy*speed,t};
++}
++CoverPath Moment::cover_path(int i,int w,bool prepare) const {
++    Point aim;float when;meets(i,w,aim,when);
++    const int k=SIDE+i;
++    return {s.x[k],s.y[k],s.vx[k],s.vy[k],aim,prepare};
++}
++void Moment::use_cover(int i,const Cover& a,Undo* undo){
++    if(undo){for(float* p:{stops[i],room[i],behind[i],holds[i]})undo->keep(p,WAYS);undo->keep(near+i,1);}
++    std::copy(a.stop,a.stop+WAYS,stops[i]);std::copy(a.room,a.room+WAYS,room[i]);std::copy(a.behind,a.behind+WAYS,behind[i]);std::copy(a.hold,a.hold+WAYS,holds[i]);near[i]=a.near;
++}
++float Moment::cover_stop(int i,int w,const CoverPath& path){
++    const int j=w/EACH,from=j*EACH;
++    float st[EACH],ro[EACH],be[EACH],ho[EACH];
++    std::copy(stops[i]+from,stops[i]+from+EACH,st);std::copy(room[i]+from,room[i]+from+EACH,ro);
++    std::copy(behind[i]+from,behind[i]+from+EACH,be);std::copy(holds[i]+from,holds[i]+from+EACH,ho);
++    const Response a=path.at(.15f+round_to(s.x[j],s.y[j])+NOTICE);
++    opponent(i,from,from+EACH,&a,&path);const float value=1-stops[i][w];
++    std::copy(st,st+EACH,stops[i]+from);std::copy(ro,ro+EACH,room[i]+from);std::copy(be,be+EACH,behind[i]+from);std::copy(ho,ho+EACH,holds[i]+from);
++    return value;
++}
++void Moment::cover(int i,const CoverPath& path,Cover& result){
++    Cover old;
++    auto read=[&](Cover& a){std::copy(stops[i],stops[i]+WAYS,a.stop);std::copy(room[i],room[i]+WAYS,a.room);std::copy(behind[i],behind[i]+WAYS,a.behind);std::copy(holds[i],holds[i]+WAYS,a.hold);a.near=near[i];};
++    read(old);
++    for(int j=0;j<SIDE;j++){const Response a=path.at(.15f+round_to(s.x[j],s.y[j])+NOTICE);opponent(i,j*EACH,(j+1)*EACH,&a,&path);}
++    const Response now=path.at(NOTICE);opponent(i,CARRY,GROUND,&now,&path);
++    for(int w=GROUND;w<WAYS;w++){const Response a=path.at(.3f+round_to(tx[w],ty[w])+NOTICE);opponent(i,w,w+1,&a,&path);}
++    // Current shot pressure and screen remain tied to the observed body;
++    // the generic future possession-loss term sees the conditional path.
++    const float t=NOTICE+soon(now.x,now.y,now.vx,now.vy,s.ball_x,s.ball_y,ORDINARY.top,ORDINARY.accel);
++    near[i]=1-1/(1+std::exp(t/.7f));
++    read(result);use_cover(i,old,nullptr);
++}
+ void Moment::meets(int i, int w, Point& at, float& when) const {
+     at = {tx[w], ty[w]}; when = std::max(takes[w], room[i][w]); if (loft[w] > 0) return; float best = there[w]-room[i][w]; const int g = w/EACH*2+w%EACH%2;
+     for (int q = 0; q < STEPS; q++) { float e = this->when[q][g]-soon(s.x[SIDE+i], s.y[SIDE+i], s.vx[SIDE+i], s.vy[SIDE+i], px[q][g], py[q][g], ORDINARY.top, ORDINARY.accel); if (e > best) best = e, at = {px[q][g], py[q][g]}, when = this->when[q][g]; }
