@@ -1,0 +1,77 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -290,16 +290,55 @@
+ // seen to do this: one makes up for another (reciprocal compensation, Araujo & Davids 2016).
+ // Without the ball their men have to be looked after the same way, by whoever is nearest: a place is guarded because of who could use it. In seven real matches a man away from the ball makes up .15 of the way to where the ball
+ // puts him in 3 s, and goes .44 of the way the attacker nearest to him goes, .25 if a mate is nearer to that man (.28 to .35 if he is further from our goal than the ball): 24,000 moments, 2.2 m out in the matches kept aside, 2.7 by the ball alone. Nobody is given a man.
++// The ordinary formation is a responsibility, not proof every nominal
++// spot is equally urgent now. Reuse the existing opponent's possible ball
++// destinations, discounting the routes other outfielders already protect.
++// The observer cannot count his own protection as a reason to leave it.
++struct AccessiblePlaces {
++    const Moment& b;
++    float access[Moment::WAYS];
++    AccessiblePlaces(const Moment& moment, int me) : b(moment) {
++        for (int w = 0; w < Moment::WAYS; w++) {
++            float chance = b.on[w] ? b.his[w] : 0;
++            if (w == Moment::HERE) { access[w] = 1; continue; }  // they already have it here
++            if (chance > 0) {
++                float air = 1;
++                for (int j = 1; j < SIDE; j++) if (j != me) {
++                    if (b.loft[w] > 0) air = std::min(air, b.stops[j][w]); // one shared aerial race
++                    else chance *= b.stops[j][w];
++                }
++                chance *= air*trust(b.there[w]);
++            }
++            access[w] = chance;
++        }
++    }
++    float at(float x, float y) const {
++        float best = 0;
++        for (int w = 0; w < Moment::WAYS; w++) if (access[w] > 0) {
++            float dx = LONG-x-b.tx[w], dy = WIDE-y-b.ty[w];
++            best = std::max(best, access[w]*std::exp(-(dx*dx+dy*dy)/(GUARDS*GUARDS)));
++        }
++        return best;
++    }
++};
++
+ constexpr float MINDS = 3, THREAT = .03f, BEHIND = 6;      // m he can be off a man and still be looking after him; what a man 30 m from our goal is a danger of; m
+ struct Places {
+     float x[ALL], y[ALL], near[ALL], counts[ALL]; int n = SIDE;       // near: square of how far the closest team-mate will be. From SIDE on: their men, from 2 m goal side of them
+     float mine_x, mine_y, kept;        // his own, and what is left open with him in it
+-    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine) : mine_x(mine.x), mine_y(mine.y) {
++    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine, const AccessiblePlaces* early = nullptr, const AccessiblePlaces* late = nullptr, const AccessiblePlaces* next = nullptr, float future = 0) : mine_x(mine.x), mine_y(mine.y) {
+         const Shape& shape = ours ? team.with : team.without; float sum = 0; const float on = carries(1), ball = far(m.sees.ball_x, m.sees.ball_y, 0, MIDDLE), men = W.men*(.25f+s.rated.marking);
+         auto looked_after = [&](int p) { near[p] = 1e6f; for (int j = 1; j < SIDE; j++) if (j != s.me && m.sees.playing[j]) { float dx = now.x[j]+now.vx[j]*on-x[p], dy = now.y[j]+now.vy[j]*on-y[p]; near[p] = std::min(near[p], dx*dx+dy*dy); } };
+         for (int p = 1; p < SIDE; p++) {
+             x[p] = clamp(mine.x+shape.dx[p]-shape.dx[s.me], 2, 103); y[p] = clamp(mine.y+shape.dy[p]-shape.dy[s.me], 1, 67); looked_after(p);
+-            counts[p] = ours ? 1 : danger(LONG-x[p], WIDE-y[p]); sum += counts[p]*.1f;     // without the ball the places in front of goal count most
++            counts[p] = ours ? 1 : danger(LONG-x[p], WIDE-y[p]);
++            if (early && late) {
++                float then = late->at(x[p], y[p]);
++                if (next) then += future*(next->at(x[p], y[p])-then);
++                const float exposed = .5f*(early->at(x[p], y[p])+then);
++                counts[p] = ORDINARY_ATTACK+exposed*(counts[p]-ORDINARY_ATTACK);
++            }
++            sum += counts[p]*.1f;     // places count by the danger that can actually reach them
+         }
+         for (int p = 1; p < SIDE; p++) counts[p] /= sum;
+         if (!ours) for (int i = SIDE+1; i < ALL; i++) if (i != m.holder && m.sees.playing[i]) {
+@@ -495,7 +534,15 @@
+     float strict = g.strict*(.5f+r.teamwork)*(s.me ? 1.f : 2.5f), tired = (1.5f-r.work_rate)*(1+2*s.tired);
+     // A side that has just won it often loses it again (BACK_AGAIN). Until that has worn off, his place for if it goes back counts too, by that chance.
+     const float back = m.side_on_ball > 0 ? BACK_AGAIN*std::exp(-since*since/(SURE_BY*SURE_BY)) : 0;
+-    const Places places(m, s, team, n, m.side_on_ball > 0, {m.place_x, m.place_y}); std::optional<Places> if_lost; if (back > .02f) if_lost.emplace(m, s, team, n, false, belongs(m, s, team, n, false));
++    std::optional<AccessiblePlaces> early, late, next;
++    if (s.me && has >= SIDE && m.side_on_ball < 0 && !m.sees.restart && m.sees.in_hands == NOBODY) {
++        bool deepest = true; for (int j = 1; j < SIDE; j++) if (m.sees.playing[j]) deepest &= team.without.dx[j] >= team.without.dx[s.me];
++        if (deepest) {
++            early.emplace(im.at[1][0], s.me); late.emplace(im.at[1][1], s.me);
++            if (successor) next.emplace(*successor, s.me);
++        }
++    }
++    const Places places(m, s, team, n, m.side_on_ball > 0, {m.place_x, m.place_y}, early ? &*early : nullptr, late ? &*late : nullptr, next ? &*next : nullptr, future_weight); std::optional<Places> if_lost; if (back > .02f) if_lost.emplace(m, s, team, n, false, belongs(m, s, team, n, false));
+     auto costs = [&](float x, float y) { const float c = places.costs(!s.me, x, y); return if_lost ? c+back*(if_lost->costs(!s.me, x, y)-c) : c; };
+     float held[2] = {0, 0};
+     auto weigh = [&](Kind kind, float x, float y, float pace, float gain) {

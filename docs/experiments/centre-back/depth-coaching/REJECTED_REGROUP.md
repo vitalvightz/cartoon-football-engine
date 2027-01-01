@@ -1,0 +1,7 @@
+## Rejected coaching experiment: teammates buying regrouping time
+First 280 paired 6-second live exercises (256 varied synthetic, 24 reconstructed starts). Existing holder protection estimated from Moment::holds, with actual goal-side position, teammate velocity and uncertainty, plus the existing possible successor. Reused the delay principle to discount the ordinary shape and personal depth amount (not opponent marking or lateral personal duty). No peer depth anchor or new parameter.
+- Covered starts: 19/32 initial actions different; 2s mean defender depth 14.34→16.19m, but no-outfielder goal-side frame samples 13→29.
+- Covered runner: 21/32 initial actions changed; 2s depth 14.68→16.08m; unprotected samples 21→48.
+- Last-man initial choices unchanged, yet 2→7 uncovered samples; 44→52 in displaced-keeper cases. Related received/carry situations changed across the six seconds, so not all can be attributed to a single thought.
+- Exact diagnostic fork of original user clip: identical perceived state at 16.091667s; chose same 1.274m target. Its price 0.705→0.676 (per 100 goals), insufficient to correct the nominal responsibility. At 18.1s depths identical to baseline.
+This is not suitable; no fresh 320 batch or regression/CPU gate necessary. Revert. Do not adjust weights to increase the discount. Existing direct teammate delay is relevant but doesn't establish whether the space behind is the correct responsibility.

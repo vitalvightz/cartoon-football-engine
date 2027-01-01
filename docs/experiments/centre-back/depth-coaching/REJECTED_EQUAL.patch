@@ -1,0 +1,11 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -299,7 +299,7 @@
+         auto looked_after = [&](int p) { near[p] = 1e6f; for (int j = 1; j < SIDE; j++) if (j != s.me && m.sees.playing[j]) { float dx = now.x[j]+now.vx[j]*on-x[p], dy = now.y[j]+now.vy[j]*on-y[p]; near[p] = std::min(near[p], dx*dx+dy*dy); } };
+         for (int p = 1; p < SIDE; p++) {
+             x[p] = clamp(mine.x+shape.dx[p]-shape.dx[s.me], 2, 103); y[p] = clamp(mine.y+shape.dy[p]-shape.dy[s.me], 1, 67); looked_after(p);
+-            counts[p] = ours ? 1 : danger(LONG-x[p], WIDE-y[p]); sum += counts[p]*.1f;     // without the ball the places in front of goal count most
++            counts[p] = 1; sum += counts[p]*.1f;     // the ordinary shape is not a second prediction of the current attack: actual opposing men and their routes carry danger below and in Moment
+         }
+         for (int p = 1; p < SIDE; p++) counts[p] /= sum;
+         if (!ours) for (int i = SIDE+1; i < ALL; i++) if (i != m.holder && m.sees.playing[i]) {

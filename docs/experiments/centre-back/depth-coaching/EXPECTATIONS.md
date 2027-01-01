@@ -1,0 +1,16 @@
+# Coordinated defensive depth coaching (capability 3 continued)
+**Lesson:** a defender recognises what protection teammates already provide, and whether his own position actually protects the next threat. He must not abandon an exposed goal to align with peers, or retreat merely for a nominal shape reference. No line command, fixed spacing, automatic offside trap, new role or handover assignment.
+
+## Exercise families
+- Covered carrier, teammate already in position to delay; support or hold, not a pointless isolated retreat.
+- Same peer depth but no direct protection; recognize danger and cover if the attacker could progress.
+- Runner covered versus runner free: distinguish protection of ball carrier from protection of next receiver.
+- Last defender and displaced goalkeeper: see that actual defensive cover may justify deeper movement, independently of peer depth.
+- Moving retreat and ball moving away: preserve legitimate collective recovery and step-up opportunities.
+- Starting frames from the two original public recordings and adverse seed passages (fresh-start exercises with reset memory); full exact browser recording remains previously identified reference. Mirrored, varied ratings, depth/ball direction and positions, all 22 players live for six seconds. Real players are not forced to remain stationary.
+- Compare identical starts and seed; inspect at least initial and later actions, actual pressure/goal-side paths and key outcomes in selected exercises; assess if choices respond to evidence, not whether they hit a prescribed coordinate. A meaningful adverse case must block match expansion. Reserve datasets locked.
+
+First 32 variations per family plus 24 recovered starts (280), then new unseen variations if justified. Use existing practice.lab.many and 2D inspector, not a new runner. Prepare candidate only after comparing the actual existing gains/costs and what was perceived. Whole-unit shared valuation changes require fresh paired 320 matches, relevant authorised professional replays, regressions and fixed CPU gate if coaching passes.
+
+## Causal update after first two rejected coaching hypotheses
+The exact recorded nominal price is mostly the team's static formation vacancies, not marking actual men. The direct delay discount did not fix the recorded judgement and exposed legitimate protection, and removing nominal danger weighting entirely repaired the clip while harming protective retreats. Neither is retained. Test one contextual correction to the existing danger weighting: keep ordinary formation responsibilities, use existing forecasted pass/carry/ground opportunities and actual teammate interception evidence (excluding the observing defender and keeper) to estimate how much each nominal space can actually be attacked. Blend ordinary attack value and the existing xT danger using credible accessible opportunities; use the same spatial distinctness scale, trust and future holder weighting already used by the brain. Do not shift reference or add an assignment, spacing penalty or hard threshold. Check exact recorded state and matched 280 starts, specifically the failed runner-covered and last-man cases. If no qualitative protection-preserving improvement, stop before larger validation.
