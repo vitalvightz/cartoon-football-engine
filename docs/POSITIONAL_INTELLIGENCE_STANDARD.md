@@ -84,6 +84,8 @@ Purpose (why am I here?) → responsibilities (what am I responsible for?) → p
 
 ## Foundational completion gate (not the subsequent coaching gate)
 
+All positional investigations follow the [full-passage protocol](FULL_PASSAGE_ANALYSIS.md); controlled tests alone cannot establish realistic football in normal play. Prior foundational dispositions remain evidence of their scoped judgement, not a retrospective full-passage approval.
+
 - Start with foundational positions, not specialist roles (4.9). A goalkeeper does not need to be a fully developed sweeper keeper before centre-backs can be started. Select the next foundational position by evidence, dependencies and expected gameplay value, not merely numerical order.
 - Keep one concise, linked completion record per position in the existing evidence structure. Account for every checklist item using evidence references and a disposition: **already handled/validated**, **corrected and validated**, **deferred** (exact dependency and resumption condition), or **not applicable** (reason). A tick means the item was assessed and resolved within foundational scope, not necessarily that code was added.
 - Do not defer a recurring foundational intelligence fault that can be addressed independently merely to pass the gate. Do not force physical work, specialist variants or unprovable changes into Step 7. Document any legitimate dependency or unresolved limitation transparently.

@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+For all player-intelligence work, follow the binding [full-passage football analysis and recording protocol](docs/FULL_PASSAGE_ANALYSIS.md) reached through AGENTS and testing. It applies regardless of position or capability.
+
 Read and follow [AGENTS.md](AGENTS.md) before working. It contains the shared development rules for Claude and all other agents, including the required reading order.
 
 For simulation work, start with the [fast testing map](README.md#fast-testing--use-the-existing-tools); the parallel [2D practice runner](practice/README.md#fast-parallel-2d-experiments) is separate from the detailed physics sandbox.

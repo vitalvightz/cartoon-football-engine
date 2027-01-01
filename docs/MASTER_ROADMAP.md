@@ -47,6 +47,8 @@ Latest merged #147: practice **65/65** locally; sandbox build and deployment pas
 
 ## Current positional development method — football coaching
 
+Every intelligence investigation uses the permanent [full-passage analysis and recording protocol](FULL_PASSAGE_ANALYSIS.md). Historical isolated-clip findings retain their original status; resume the relevant cases using the [retrospective audit](experiments/full-passage-protocol/RETROSPECTIVE.md) when causal coverage is incomplete. This evidence standard applies to physical/rules passages too; no runtime, phase or scope changes follow from the protocol alone.
+
 After GK, CB, FB and CDM foundational review, use the [positional coaching guide](POSITIONAL_COACHING.md) for individual learning: shadow play → varying opposition/negative cases → positional interactions → ordinary match passages. Judge decision realism, overlapping/underlapping opportunities, delivery, defensive protection and recovery in context. Do not rerun broad research or require a statistically improved team aggregate to teach a basic football responsibility. Escalate consequential shared-brain, unit and team changes to the [match-first protocol](TESTING_STANDARD.md#shared-brain-unit-and-team-changes-match-first). **Retain all regressions, protected data, paused physical work, independent capability review and the fixed 110% CPU ceiling versus 4859ec6.**
 
 ## Permanent architecture

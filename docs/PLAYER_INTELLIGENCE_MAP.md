@@ -22,6 +22,8 @@ ball and no opponents reacting. They show whether an idea can work, never that t
 <!-- rule -->
 # The rule for every layer: programme the brain, not the behaviour
 
+Validation across every layer requires the [full-passage evidence protocol](FULL_PASSAGE_ANALYSIS.md): selected complete natural passages, linked successive then-known thoughts, actual interactions and outcomes. Isolated capability checks show recognition, not professional match performance.
+
 Set by the user on 24 December 2026. We build how footballers see, remember, expect, judge, want, talk, learn and move. We don't build a
 collection of football moves. The football should come out by itself.
 

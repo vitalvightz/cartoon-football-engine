@@ -4,6 +4,8 @@ The practice pitch tests how players think before the brain goes into the full g
 
 ## Read, in this order
 
+For any new intelligence investigation, the [full-passage analysis and recording protocol](FULL_PASSAGE_ANALYSIS.md) is binding. Apply it to discovery, selected normal play, replays, causal analysis and acceptance.
+
 1. `AGENTS.md`, `CLAUDE.md`, then the master roadmap’s current state and Phase 7
 2. `docs/PLAYER_INTELLIGENCE_MAP.md`: the 12 layers and 67 pieces, and how far layer 2 has got
 3. `docs/PLAYER_INTELLIGENCE_2_TEAM.md`: the agreed design of layer 2 and its status table

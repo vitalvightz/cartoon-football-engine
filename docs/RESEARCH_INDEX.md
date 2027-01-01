@@ -17,6 +17,8 @@ Before using historical findings for a new mechanic or calibration, verify the o
 
 ## Find the existing research and executable checks
 
+**Football passage analysis:** [Permanent full-passage protocol and professional methods](FULL_PASSAGE_ANALYSIS.md) (FIFA scales and phase analysis; observation framework); [historical evidence coverage audit](experiments/full-passage-protocol/RETROSPECTIVE.md).
+
 | Topic | Owning evidence / target document | Existing checks (not all are research benchmarks) |
 |---|---|---|
 | Anatomy, mass, joint ranges, gait, sprint, braking, balance, pushing, jumps, fatigue, physical/technical/mental/hidden attributes | [Attribute calibration: scales](ATTRIBUTE_CALIBRATION.md#attribute-reference-scales), [sources](ATTRIBUTE_CALIBRATION.md#sources), [existing test audit](history/testing/PHYSICAL_BENCHMARK_HISTORY.md#audit-of-the-existing-tests); Winter, ANSUR II, de Leva and named studies in tests | [anatomy](../tests/test_anatomy.py), [body shape](../tests/test_body_shape.py), [feet](../tests/test_feet.py), [arms/hands](../tests/test_arms_hands.py), [movement](../tests/test_movement.py), [gait](../tests/test_gait.py), [jumps](../tests/test_jumps.py), [contacts](../tests/test_contacts.py) |

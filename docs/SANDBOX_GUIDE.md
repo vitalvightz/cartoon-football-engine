@@ -85,10 +85,12 @@ Features: 1–3 players, drag-and-drop 2D pitch with facing/movement/target arro
 
 ## Agent Workflow (Quota-Efficient)
 
+For connected football movement/contact claims, apply the [full-passage analysis and recording protocol](FULL_PASSAGE_ANALYSIS.md). Use existing raw 240 Hz time series and exports, review contextual lead-in through resolution, retain source data and distinguish actual simulation samples from rendered frames. No extra runtime instrumentation for ordinary benchmarks.
+
 1. Discover existing presets and keys with `lab.py list` / `schema` / `metrics` before writing any one-off script.
 2. Establish a baseline with `--out baseline.json` (saves full config + hashes + metrics).
 3. Isolate one variable per experiment with `ab`; run multi-point sweeps locally with `sweep` instead of looping in chat.
-4. Default to compact JSON (`--metrics headline` or targeted glob patterns). Use `--series`, `--png`, `--video`, or the browser studio only when numbers cannot explain what happened.
+4. Default to compact JSON (`--metrics headline` or targeted glob patterns). Use `--series`, `--png`, `--video`, or the browser studio when numbers cannot explain what happened, and as required for full-passage football evidence (selected scenes only).
 5. Re-run `lab.py check baseline.json` after changes to detect unintended drift.
 6. Separate **observed measurements**, **hypotheses**, and **validated conclusions** in summaries. Always show speeds in **km/h**.
 7. When the sandbox lacks a capability, extend `controls.py` / `geometry.py` / `lab.py` instead of creating duplicate test scripts.

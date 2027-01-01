@@ -1,5 +1,7 @@
 # Physical authority audit
 
+When assessing a football passage (movement/contact/ball/decision chain), use the [full-passage evidence protocol](FULL_PASSAGE_ANALYSIS.md). Keep physical truth, perceived belief and rendering separate; raw source evidence must remain available to extend the sequence. Isolated force/joint tests retain their own acceptance criteria.
+
 This is the navigation and acceptance document for the physical authority work. The original audits are preserved by subject in the [authority research archive](history/authority/README.md). Read only the relevant section. Current approvals and sequencing live in [the master roadmap](MASTER_ROADMAP.md#current-development-state).
 
 ## Current authority and dependencies

@@ -1,5 +1,7 @@
 # Phase 1A locomotion validation
 
+For movement claims spanning a football passage use the [full-passage analysis and recording protocol](FULL_PASSAGE_ANALYSIS.md), with actual raw 240 Hz time/physical outcomes and visual-only rendering kept distinct. This does not resume paused work or replace independent physical tests.
+
 **Paused pending Unreal/Chaos evaluation.** The detailed experimental branch compared the rated movement integrator with the connected-body path (off in ordinary matches); it does not certify continuous match physics. Follow the [master roadmap](MASTER_ROADMAP.md#current-development-state) before doing any work.
 
 ## Where Phase 1A stands

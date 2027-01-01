@@ -56,6 +56,8 @@ Whole-team tests keep everyone at 75, so a rating can't hide a fault in the thin
 
 ## How we know a step is done
 
+The binding [full-passage protocol](FULL_PASSAGE_ANALYSIS.md) applies before accepting any intelligence capability, including ordinary play, complete selected evidence and trace-based causal review; use the established risk-based [testing gates](TESTING_STANDARD.md#positional-coaching-and-match-first-engineering-choose-the-right-test).
+
 1. What should happen in real football is written down **before** we measure.
 2. Its own small scenes pass, and its ratings do their one job.
 3. Coach individual positions through observed passages and varied scenarios. Use same-seed whole-team statistical comparisons where a shared-brain, unit or team change needs them; preserve the fixed cumulative 110% CPU ceiling against 4859ec6.

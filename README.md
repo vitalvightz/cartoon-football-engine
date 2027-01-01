@@ -6,6 +6,8 @@ Start with [AGENTS.md](AGENTS.md) for development rules and the [master roadmap]
 
 ## Fast testing — use the existing tools
 
+All player-intelligence investigations, and physical/rules claims spanning play, follow the [binding full-passage football analysis and recording protocol](docs/FULL_PASSAGE_ANALYSIS.md). Use selected extendable recordings and synchronised thought/evidence traces, not isolated actions.
+
 Choose the right engine before writing a new experiment. Independent simulations can run in parallel; ticks within one simulation remain ordered. Use headless batches and render only selected evidence.
 
 | Task | Existing tool | Merged work |
