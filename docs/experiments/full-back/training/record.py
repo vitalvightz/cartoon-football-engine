@@ -120,7 +120,7 @@ def record(path, clips, *, setup_seconds=0):
                     if q.kind != 0 or delta >= .5:
                         intent.set_data(*np.array([us[i,fb],[q.x,q.y]]).T)
                 if i == 0 and setup_seconds:
-                    status.set_text('Starting positions  •  LB #1 circled, CB #2 on the ball')
+                    status.set_text('Starting positions  •  LB #1 circled, white dot is the ball')
                     detail.set_text('Setup view  •  Live play starts at 0.0s')
                     for _ in range(round(setup_seconds*10)):
                         writer.grab_frame()
@@ -152,4 +152,4 @@ if __name__ == '__main__':
     parser.add_argument('--german', type=Path)
     args = parser.parse_args()
     clips = professional_clips(args.german) if args.german else practice_clips()
-    record(args.output, clips)
+    record(args.output, clips, setup_seconds=0 if args.german else 1)

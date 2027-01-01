@@ -12,7 +12,7 @@ HOME = [(6,34), (25,48), (19,43), (19,25), (25,14), (33,49),
         (35,33), (33,19), (46,43), (47,34), (46,12)]
 FULL_BACK = 1
 SEED = 89001
-SECONDS = 4
+SECONDS = 5.3
 CASES = (
     ('Open flank', 43, 2, 48),
     ('Winger starts wide', 60, 2, 48),
@@ -57,7 +57,7 @@ def report(writer, event_writer, title, recording):
     for thought in thoughts:
         if thought.who != FULL_BACK:
             continue
-        frame = frames[round(thought.t*10)]
+        frame = frames[min(round(thought.t*10), len(frames)-1)]
         for label, option in [('chosen', thought.chose), ('alternative', thought.nearly),
                               ('hold', thought.stay)]:
             if thought.holder == FULL_BACK and label == 'hold':
