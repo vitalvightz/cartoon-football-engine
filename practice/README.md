@@ -35,10 +35,10 @@ then open the page. Tap a player to see what he chose, what else he weighed and 
 
 - For routine batches use `lab.Run(..., keeps=False).go(seconds)` or `lab.play(...)` (which already sets `keeps=False`). This skips retained rewind states and full explanation work introduced for the inspector; regular frames, thoughts and events still exist. `told()` copies these records to Python; read them only if needed and reduce to compact serialisable results inside the worker. `silent=True` is **not** a performance setting: it disables teammate calls, changing football behaviour.
 - For a selected replay use `keeps=True` (default), the same seed/start/changes, `r.inside(who,t)` for a real thought, and `lab.page(...)` or the existing viewer for recordings. `go(t)` advances to absolute simulated time `t`. Check diagnostic/plain-run decision and outcome parity if using instrumentation.
-- Construct legal scenario starts with `lab.start`, `lab.side`, `lab.change` and existing replay helpers; normally use 2–10 simulated seconds per individual lesson, varying the actual football situation as well as seeds. See [positional coaching](../docs/POSITIONAL_COACHING.md#fast-varied-2d-scenario-batches-default-training-workload). Keep ordinary-match transfer and risk-based validation.
-- Warm `lab.lib()` once before dispatch; it caches the compiled C++ by source hash. Use one batch rather than repeatedly creating worker pools; `many` uses the executor's default worker count (no `workers=` argument). Measure available CPUs/quota and wall-clock throughput; beware multiple agents or nested pools saturating the same machine. Prefer existing tooling over a new runner.
+- Construct legal scenario starts with `lab.start`, `lab.side`, `lab.change` and existing replay helpers; use at least 4 seconds of live simulation (typically 4–10; longer for complete passages); show about one second of setup context before live replay footage, varying the actual football situation as well as seeds. See [positional coaching](../docs/POSITIONAL_COACHING.md#fast-varied-2d-scenario-batches-default-training-workload). Keep ordinary-match transfer and risk-based validation.
+- Warm `lab.lib()` once before dispatch; it caches the compiled C++ by source hash. Use one batch rather than repeatedly creating worker pools; `many` uses the executor's default worker count (no `workers=` argument). Avoid multiple agents or nested pools saturating the same machine. Routine worker/timing reports are unnecessary; measure only when performance is unusually slow or when checking a speed claim. Prefer existing tooling over a new runner.
 
-Minimal throughput smoke example (run as an importable Python script from the repository root; these are repeated kick-offs for timing, **not** a coaching evidence suite):
+Optional throughput diagnostic (use only when investigating a slowdown or making a speed claim; run as an importable Python script from the repository root; repeated kick-offs are **not** a coaching evidence suite):
 
 ```python
 from time import perf_counter
@@ -50,7 +50,7 @@ def trial(seed):
     return seed, r.c.thoughts, r.c.events  # compact result, no recording/export
 
 if __name__ == '__main__':
-    lab.lib()  # cold compile excluded from warm-batch timing; report separately
+    lab.lib()  # warm the compiled library when investigating performance
     t = perf_counter()
     results = lab.many([(trial, seed) for seed in range(1, 101)])
     print(len(results), 'starts in', perf_counter() - t, 'wall seconds')
