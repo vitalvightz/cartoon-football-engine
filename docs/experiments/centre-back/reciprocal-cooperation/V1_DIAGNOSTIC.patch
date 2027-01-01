@@ -1,0 +1,58 @@
+--- a/practice/mind/think.cpp	2027-01-01 04:37:25.549190441 +0000
++++ b/practice/mind/think.cpp	2027-01-01 04:37:43.466023360 +0000
+@@ -333,7 +333,7 @@
+ };
+ // One complementary current relationship, identified from actual pressure and
+ // direct body screening of a legal route, never possible arrival alone.
+-struct Partner { int who=NOBODY, way=NOBODY; bool screens=false; float evidence=0, rank=0; Shift response; };
++struct Partner { int who=NOBODY, way=NOBODY; bool screens=false; float evidence=0, rank=0; Shift response; float max_response=0; int options=0; };
+ static float pressing(const Protection& q) { return std::min(q.pressure,q.delay); }
+ static Partner complement(const Moment& launch, const Moment& late, const Now& n, const Self& s, const Shift* shifts, const float* good) {
+     Partner p;
+@@ -399,7 +399,7 @@
+         }
+         if (im.worth_it[1]) {
+             auto defending = [&](Moment& b, bool current) {
+-                const Partner& peer=im.partner;
++                Partner& peer=im.partner;
+                 const bool responds=current && h && peer.who!=NOBODY;
+                 const int route=responds ? (peer.screens ? Moment::HERE : peer.way) : Moment::HERE;
+                 auto role=[&](const Protection& q){ return peer.screens ? pressing(q) : q.screen; };
+@@ -409,7 +409,7 @@
+                     const float change=std::max(0.f,role(b.protection(s.me,route))-before);
+                     const float w=peer.evidence*change;
+                     if (w>0) {
+-                        const int j=SIDE+peer.who; const Shift& a=peer.response;
++                        const int j=SIDE+peer.who; const Shift& a=peer.response; peer.max_response=std::max(peer.max_response,w*std::hypot(a.x,a.y)); ++peer.options;
+                         b.move(j,clamp(b.s.x[j]+w*a.x,0,LONG),clamp(b.s.y[j]+w*a.y,0,WIDE),clamp(b.s.vx[j]+w*a.vx,-8,8),clamp(b.s.vy[j]+w*a.vy,-8,8),&undo,true);
+                     }
+                 }
+@@ -622,6 +622,7 @@
+         if (im.worth_it[0]) note_press(*notes, im.at[0][0]);
+         if (im.worth_it[1]) note_risks(*notes, im.at[1][0]);
+     }
++    if(notes) notes->partner=im.partner.who, notes->partner_way=im.partner.way, notes->partner_options=im.partner.options, notes->partner_screens=im.partner.screens, notes->partner_evidence=im.partner.evidence, notes->partner_response=im.partner.max_response, notes->partner_x=im.partner.response.x, notes->partner_y=im.partner.response.y;
+     shout.mine = best.kind == Kind::win && loose;
+     if (!(m.started && best.kind == m.doing.kind && far(best.x, best.y, m.doing.x, m.doing.y) < .5f)) m.chosen_at = now;
+     m.doing = best;
+--- a/practice/mind/mind.hpp	2026-12-31 23:01:32.627469150 +0000
++++ b/practice/mind/mind.hpp	2027-01-01 04:37:43.465564836 +0000
+@@ -91,6 +91,7 @@
+     float unsure[ALL+1], matters[ALL+1], ball_age, takes_in, wandered, comes; Sight sight[ALL+1];     // unsure: m, how far out he may well be about each, and the ball. wandered: share of his attention lost to a lapse. comes: as in Mind
+     int future_holder = NOBODY; float future_weight = 0;
+     int future_candidate = NOBODY; float candidate_weight = 0;    // optional alternative holder; not a private plan or calibrated probability
++    int partner=NOBODY, partner_way=NOBODY, partner_options=0; bool partner_screens=false; float partner_evidence=0, partner_response=0, partner_x=0,partner_y=0;
+ };
+ void begin(Mind&, uint32_t seed);
+ // Has anything happened to make him think again? If so he does, and doing changes.
+--- a/practice/lab.py	2026-12-31 18:13:38.000000000 +0000
++++ b/practice/lab.py	2027-01-01 04:37:43.465734933 +0000
+@@ -27,7 +27,7 @@
+ Option=struct('Option',[('kind',i8),('who',i8),('x',f),('y',f),('pace',f),('worth',f),('gain',f),('price',f),('effort',f)])
+ Thought=struct('Thought',[('t',f),('who',i8),('holder',i8),('side_on_ball',i8),('drew',i8),('chose',Option),('nearly',Option),('stay',Option),('place_x',f),('place_y',f),('followed',f),('alone',f),('mates',f),('sees',C.c_int16*46)])
+ Notes=struct('Notes',[('n',i32),('chosen',i32),('holder',i32),('next_holder',i32*2),('kept',C.c_bool),('playing',C.c_bool*ALL),('options',Option*64),('felt',f*64),('x',f*ALL),('y',f*ALL),('age',f*ALL),('ball_x',f),('ball_y',f),('when',f*2),('next_x',f*(2*ALL)),('next_y',f*(2*ALL)),
+-    ('press',f*SIDE),('risk',f*SIDE),('risk_x',f*SIDE),('risk_y',f*SIDE),('doubt',f),('sure',f),('look_x',f),('look_y',f),('looks_at',i32),('unsure',f*(ALL+1)),('matters',f*(ALL+1)),('ball_age',f),('takes_in',f),('wandered',f),('comes',f),('sight',i8*(ALL+1)),('future_holder',i32),('future_weight',f),('future_candidate',i32),('candidate_weight',f)])
++    ('press',f*SIDE),('risk',f*SIDE),('risk_x',f*SIDE),('risk_y',f*SIDE),('doubt',f),('sure',f),('look_x',f),('look_y',f),('looks_at',i32),('unsure',f*(ALL+1)),('matters',f*(ALL+1)),('ball_age',f),('takes_in',f),('wandered',f),('comes',f),('sight',i8*(ALL+1)),('future_holder',i32),('future_weight',f),('future_candidate',i32),('candidate_weight',f),('partner',i32),('partner_way',i32),('partner_options',i32),('partner_screens',C.c_bool),('partner_evidence',f),('partner_response',f),('partner_x',f),('partner_y',f)])
+ Inside=struct('Inside',[('notes',Notes),('t',f),('gaze',f),('reaction',f)])
+ Change=struct('Change',[('x',d),('y',d),('tick',i32),('what',i32),('who',i32),('sides',Side*2)]); CHANGES=' sides place ball give tired off on'.split(' ')
+ Event=struct('Event',[('t',f),('what',i8),('who',i8),('to',i8),('kind',i8),('x',f),('y',f),('tx',f),('ty',f)])

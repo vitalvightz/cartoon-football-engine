@@ -1,0 +1,47 @@
+--- a/practice/mind/think.cpp	2027-01-01 04:37:43.466023360 +0000
++++ b/practice/mind/think.cpp	2027-01-01 04:38:54.763881456 +0000
+@@ -6,6 +6,7 @@
+ #include <optional>
+ #include <functional>
+ #include <limits>
++#include <cstdio>
+ 
+ namespace mind {
+ constexpr float AHEAD[2] = {.9f, 1.6f};     // s: the two moments he imagines. No further than a man usually keeps the ball (1.6 s in our seven real matches; 1.2 s under control in 60 others, Link & Hoernig 2017, 10.1371/journal.pone.0179953): at 2.4 s it had mostly gone, so closing a man down never looked worth the run
+@@ -333,7 +334,7 @@
+ };
+ // One complementary current relationship, identified from actual pressure and
+ // direct body screening of a legal route, never possible arrival alone.
+-struct Partner { int who=NOBODY, way=NOBODY; bool screens=false; float evidence=0, rank=0; Shift response; float max_response=0; int options=0; };
++struct Partner { int who=NOBODY, way=NOBODY; bool screens=false; float evidence=0, rank=0; Shift response; float max_response=0; int options=0; bool trace=false; float now=0; };
+ static float pressing(const Protection& q) { return std::min(q.pressure,q.delay); }
+ static Partner complement(const Moment& launch, const Moment& late, const Now& n, const Self& s, const Shift* shifts, const float* good) {
+     Partner p;
+@@ -400,11 +401,15 @@
+         if (im.worth_it[1]) {
+             auto defending = [&](Moment& b, bool current) {
+                 Partner& peer=im.partner;
+-                const bool responds=current && h && peer.who!=NOBODY;
+-                const int route=responds ? (peer.screens ? Moment::HERE : peer.way) : Moment::HERE;
++                const bool responds=current && h && peer.who!=NOBODY; const bool trace=current && peer.trace && peer.who!=NOBODY;
++                const int route=responds || trace ? (peer.screens ? Moment::HERE : peer.way) : Moment::HERE;
+                 auto role=[&](const Protection& q){ return peer.screens ? pressing(q) : q.screen; };
+-                const float before=responds ? role(b.protection(s.me,route)) : 0;
++                const float before=responds || trace ? role(b.protection(s.me,route)) : 0;
+                 b.move(SIDE+s.me, LONG-mx, WIDE-my, -ux*mv, -uy*mv, &undo);
++                if (trace) {
++                    const auto own=b.protection(s.me,route), q=b.protection(peer.who,peer.screens?peer.way:Moment::HERE);
++                    std::fprintf(stderr,"TRACE,%.5f,%d,%d,%d,%d,%d,%.5f,%.5f,%.8f,%.8f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n",peer.now,s.me,h,peer.who,peer.way,int(peer.screens),LONG-mx,WIDE-my,before,role(own),own.pressure,own.delay,own.screen,q.pressure,q.delay,q.screen,b.s.ball_x,b.s.ball_y,b.s.x[SIDE+s.me],b.s.y[SIDE+s.me],way.d,peer.evidence);
++                }
+                 if (responds && b.on[peer.way]) {
+                     const float change=std::max(0.f,role(b.protection(s.me,route))-before);
+                     const float w=peer.evidence*change;
+@@ -512,7 +517,7 @@
+         Moment launch;
+         launch.imagine(moment(m, n, s.me, .15f, has, {m.sees.ball_x, m.sees.ball_y}, .15f), taste);
+         float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS]; launch.weigh(chance, good, harm);
+-        if (next_shooter && s.me) im.partner=complement(launch,im.at[1][1],n,s,shifts,good);
++        if (next_shooter && s.me) { im.partner=complement(launch,im.at[1][1],n,s,shifts,good); im.partner.trace=notes!=nullptr; im.partner.now=now; }
+         float alternatives = 0, best = 0, other = shot(launch.s, launch.s.ball_x, launch.s.ball_y, .75f, launch.hurried(), nullptr);
+         int target = NOBODY;
+         for (int j = 0; j < SIDE; j++) {
