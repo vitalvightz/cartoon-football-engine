@@ -2,7 +2,21 @@
 
 A football simulation: a season of matches, with players and ball that move by physics.
 
-Start with [AGENTS.md](AGENTS.md) for development rules and the [master roadmap](docs/MASTER_ROADMAP.md#current-development-state) for current priorities. This README is the map of the code and tools.
+Start with [AGENTS.md](AGENTS.md) for development rules and the [master roadmap](docs/MASTER_ROADMAP.md#current-development-state) for current priorities. Use the [documentation directory](docs/README.md) for task-specific reading routes. This README is the map of the code and tools.
+
+## Fast testing — use the existing tools
+
+Choose the right engine before writing a new experiment. Independent simulations can run in parallel; ticks within one simulation remain ordered. Use headless batches and render only selected evidence.
+
+| Task | Existing tool | Merged work |
+|---|---|---|
+| Player intelligence, short 2D coaching, ordinary seeded matches | [`practice.lab.many()`](practice/README.md#fast-parallel-2d-experiments), `practice.compare`, `practice.replay` | [#30](https://github.com/vitalvightz/cartoon-football-engine/pull/30), [#74](https://github.com/vitalvightz/cartoon-football-engine/pull/74), [#79](https://github.com/vitalvightz/cartoon-football-engine/pull/79), [#117](https://github.com/vitalvightz/cartoon-football-engine/pull/117) |
+| Detailed physics scenarios, A/B, parallel parameter sweeps | [`tools/viz/lab.py`](docs/SANDBOX_GUIDE.md) (`list`, `schema`, `metrics`, `ab`, `sweep`); skips 3D geometry by default | [#70](https://github.com/vitalvightz/cartoon-football-engine/pull/70), [#71](https://github.com/vitalvightz/cartoon-football-engine/pull/71), [#72](https://github.com/vitalvightz/cartoon-football-engine/pull/72) |
+| Detailed native physics invariants and passages | [`tools/checks`](tools/checks/README.md): `physics_properties --cases 4096 --jobs 4`, `passages.py --workers 2`; `benchmarks.benchmark_detailed run --workers N` | [#33](https://github.com/vitalvightz/cartoon-football-engine/pull/33), [#51](https://github.com/vitalvightz/cartoon-football-engine/pull/51), [#63](https://github.com/vitalvightz/cartoon-football-engine/pull/63) |
+| Targeted test selection, exact-base comparison, first differing frame | [`tools/checks`](tools/checks/README.md): `affected.py`, `test_report.py`, `same.py`, benchmark compare | [#60](https://github.com/vitalvightz/cartoon-football-engine/pull/60), [#64](https://github.com/vitalvightz/cartoon-football-engine/pull/64), [#65](https://github.com/vitalvightz/cartoon-football-engine/pull/65) |
+| Full match report I/O | `main.py next` prints compact summaries by default; `--full` opts into full reports; `league.py` keeps lossless compressed diagnostics | [#72](https://github.com/vitalvightz/cartoon-football-engine/pull/72), [#73](https://github.com/vitalvightz/cartoon-football-engine/pull/73) |
+
+Historical measured detailed-engine results: [performance audit](docs/POST_MIGRATION_PERFORMANCE_AUDIT.md) — 53% less CPU on six passages; 1.91× batch throughput on two workers versus one (third worker did not help under a two-CPU quota); report serialisation 34.3× faster, not faster gameplay. [#63](https://github.com/vitalvightz/cartoon-football-engine/pull/63) ran 4,096 native property cases in about 60 seconds. These are separate workloads, not a promised rate for today's 2D scenarios.
 
 Full matches need the `xgboost` Python package, which scores each shot's chance (xG): `python3 -m pip install xgboost`. Without it they crash at the first shot from open play.
 

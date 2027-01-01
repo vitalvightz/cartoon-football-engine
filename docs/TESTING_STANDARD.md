@@ -2,6 +2,8 @@
 
 **Binding, permanent rules.** Read this before designing or interpreting tests. Development instructions live in [AGENTS.md](../AGENTS.md).
 
+**Simulation tooling:** choose the [existing parallel runner](../README.md#fast-testing--use-the-existing-tools) before designing a batch; use [`practice.lab.many()`](../practice/README.md#fast-parallel-2d-experiments) for independent 2D brain simulations, not a new serial harness. Keep the fixed CPU comparison interleaved and isolated from concurrent work.
+
 Read only the relevant evidence (older code comments that refer here by check ID can use the benchmark index):
 - [ATTRIBUTE_CALIBRATION.md](ATTRIBUTE_CALIBRATION.md): rating scales, scientific anchors and numbered sources.
 - [BENCHMARKS.md](BENCHMARKS.md): accepted benchmark configurations, latest recorded measurements and the index of case-specific checks.
@@ -50,6 +52,35 @@ they are not unseen.
 
 In the A-League matches about a third of outfield positions are estimated, not tracked. The two are not equal
 evidence: a limit may rest on them only for what happens within about 20 m of the ball, or on men really tracked.
+
+<a id="player-intelligence-match-first-discovery-and-validation"></a>
+## Positional coaching and match-first engineering: choose the right test
+
+The [positional coaching method](POSITIONAL_COACHING.md) is the default for developing individual players **after** their foundational 46-point positional inventory. Do not treat teaching a full-back to identify a useful overlap as if it were a new psychological model requiring statistical proof of improved team results. Equally, a few scripted-looking movements cannot establish reliable intelligence.
+
+### Individual positional coaching (default)
+
+1. **Set the lesson.** State the responsibility in football language and a clear case when *not* to perform it. Read the relevant position specification, existing brain map, code and previous experiments; no repeat of a completed 46-item audit.
+2. **Short C++ shadow play.** Recreate realistic build-up, winger movement, attack, delivery or defensive passages on the existing practice pitch, a minimum of 4 simulated seconds of live play (normally 4–10; longer whenever the action or consequence needs it). Show about one second of pre-play setup context in selected recordings, separately from live simulation, and begin professional comparisons early enough to show the relevant cues. Observe the actual path and seen cues, expectations, choices and reasons. Run many **varied, relevant** headless starts with the existing parallel practice runner when useful; select representative recordings rather than rendering thousands. Count usable opportunities, not raw seeds. Use existing parallel tools and selective recordings without routine timing/worker reports; benchmark only if slow or investigating performance. Do not impose a destination or secretly give the player the answer.
+3. **Vary the exercise.** Add pressure and competition in stages, reverse the flank, change support/cover or available targets, and include negative controls where the attractive-looking run would be wrong. Distinguish wrong judgement from poor physical execution.
+4. **Coach only the gap.** If the brain already recognises the opportunity, don't change it. Otherwise make the smallest justified change using existing intelligence. No arbitrary space, overlap, crossing or tucking bonuses.
+5. **Observe transfer.** Watch several complete passages with opposition and in ordinary matches; check realistic frequency *relative to actual opportunities* and how actions connect (support → forward run → delivery/recycle → recovery). Do not accept a capability from one hand-picked clip, and do not optimise a stat as a proxy for football realism.
+6. **Protect and review.** Run targeted tests and relevant integration/regressions for changed code. Measure the fixed CPU ceiling if the runtime brain changed. Record compact visual evidence, variations, limitations and unintended consequences, then seek independent review before progressing.
+
+**No automatic fresh 320-match requirement** for each individual lesson, basic position-specific judgement adjustment or documentation-only work. No requirement to demonstrate statistically significant increased shots, passing lanes or results merely to establish that a full-back recognises overlapping opportunities. Use counts, match replays or professional references where they help answer a specific question, not as gates to coach basic football.
+
+### Shared-brain, unit and team changes (match-first)
+
+Use this higher-evidence route when a change affects common perception, prediction, uncertainty, value scales, choice architecture, broad defensive responsibilities or multiple positions; also for coordinated unit/team intelligence, claims of quantitative match improvement and uncertain recurring faults. Related previous practice: [#124](https://github.com/vitalvightz/cartoon-football-engine/pull/124), [#126](https://github.com/vitalvightz/cartoon-football-engine/pull/126), [#127](https://github.com/vitalvightz/cartoon-football-engine/pull/127), [#128](https://github.com/vitalvightz/cartoon-football-engine/pull/128), [#129](https://github.com/vitalvightz/cartoon-football-engine/pull/129); [archived evidence](history/testing/PASSING_AND_MOVEMENT.md).
+
+1. **Orient and freeze.** Read only the relevant maps, roadmap, implementation, old failures/accepted experiments and tests. Freeze a named accepted baseline and matched conditions; preserve ordinary imperfect perception and any approved overlapping work.
+2. **Find the actual football problem.** Use existing normal-match evidence and professional learning recordings. For broad discovery or validation the standard batch remains **320 paired two-minute ordinary matches on identical seeds** unless sufficient existing evidence or a justified, event-based alternative is documented. Record eligible events, conditions, live minutes and uncertainty; a game with zero relevant episodes cannot validate the feature.
+3. **Isolate the cause.** Trace perception, forecasts, available options, valuation, effort, commitment and physical execution. Use matched scenes, counterexamples and causal controls; imposed professional paths diagnose decisions, not alternative match outcomes. Distinguish real players responding to movement from the brain's *imagined* opponent response.
+4. **Change one thing.** Prestate what the correction should achieve and what it must not damage. Reuse existing brain mechanisms; avoid forced professional averages, duplicate systems, scripts and unrelated adjustments.
+5. **Validate the consequential change.** For major candidates run fresh paired 320-match comparison (or justified exposure-based replacement), relevant professional replays, predeclared controls, targeted and integration regressions, uncertainty checks and the fixed CPU gate. Record adverse effects, not just mean improvements.
+6. **Independent gate.** Accept, revert or defer explicitly, document the remaining limitation and return for review before the next consequential capability. Do not infer professional realism from the original 46-point checklist or one aggregate metric.
+
+If a seemingly individual lesson requires changing a widely shared model, **escalate the code change** to this route. But keep the football coach's original question central: is the player recognising and handling the situation realistically?
 
 ## Which way to miss
 

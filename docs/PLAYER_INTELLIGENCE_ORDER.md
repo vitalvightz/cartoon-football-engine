@@ -36,7 +36,7 @@ Layer 2 is not thrown away. It becomes the test we run after every step, and we 
 
 ## Step 7 positional completion gate
 
-Each foundational position (4.1–4.8) must complete the binding [universal positional intelligence checklist](POSITIONAL_INTELLIGENCE_STANDARD.md) before moving to the next position. Research, architecture and evidence can establish that shared intelligence already handles an item; do not add code simply to tick it off. Specialist variants (4.9) follow the foundations. Select the order of foundational positions by value and dependencies, with approval, rather than treating the item numbers as a fixed queue.
+Use the [universal positional intelligence checklist](POSITIONAL_INTELLIGENCE_STANDARD.md) **once** to inventory each new foundational position (4.1–4.8). GK, CB, FB and CDM inventories have already been assessed. Once a position has the foundation, develop its professional football abilities through [shadow-play coaching](POSITIONAL_COACHING.md) without repeating research or demanding match statistics for every individual lesson. The checklist is not a certificate of realistic play. Specialist variants (4.9) follow the foundations; select future positions by value and dependencies rather than number.
 
 ## What needs what
 
@@ -58,7 +58,7 @@ Whole-team tests keep everyone at 75, so a rating can't hide a fault in the thin
 
 1. What should happen in real football is written down **before** we measure.
 2. Its own small scenes pass, and its ratings do their one job.
-3. Same seeds, whole teams: looked at and written down, against the step they belong to. No more than 10% slower.
+3. Coach individual positions through observed passages and varied scenarios. Use same-seed whole-team statistical comparisons where a shared-brain, unit or team change needs them; preserve the fixed cumulative 110% CPU ceiling against 4859ec6.
 4. What is left is written down by piece. After about 40 minutes stuck on one thing, we stop and talk.
 5. The user says yes to the next step.
 

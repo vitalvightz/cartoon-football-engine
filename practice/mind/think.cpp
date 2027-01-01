@@ -206,14 +206,14 @@ static inline void run_on(float dt, const Legs& legs, float top, float& speed, f
 // (Var(X+cV)); strays_by is still the measured movement error from a known starting state.
 // The moment t from now, seen from the side with the ball, if `who` has it at `at`. Everyone carries on, except that the first to the ball goes to it, the nearest without it closes him down,
 // and the rest of that side shift towards where it is going, the further the longer it takes. So nobody does a job already being done.
-static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, Point at, float met = 0) {
+static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, Point at, float met = 0, bool next_opponent = false) {
     Scene s; int closer = NOBODY; float t = std::max(ahead, met); s.late = t-ahead; s.since = t; float on = carries(t), fade = std::exp(-t/KEEPS), blur = strays_by(t);
     for (int i = 0; i < ALL; i++) { s.x[i] = n.x[i]+n.vx[i]*on; s.y[i] = clamp(n.y[i]+n.vy[i]*on, 0, WIDE); s.vx[i] = n.vx[i]*fade; s.vy[i] = n.vy[i]*fade; s.unsure[i] = n.doubt[i]+2*on*n.both[i]+on*on*n.doubt_v[i]+blur; if (s.x[i] > -50) s.x[i] = clamp(s.x[i], 0, LONG); }
     s.stays = std::exp(-(t-met)/KEEPS_IT); s.holder = who; s.safe = m.sees.in_hands != NOBODY || m.sees.restart; s.x[who] = s.ball_x = at.x; s.y[who] = s.ball_y = at.y;
     int keeper = who < SIDE ? SIDE : 0;
     if (keeper != me && m.sees.playing[keeper]) {
         Point k = keeps_goal(keeper ? LONG-at.x : at.x, at.y, false);
-        if (!keeper && who == m.holder && !s.safe) { // our keeper: he may be recovering, not already there
+        if (!keeper && (who == m.holder || next_opponent) && !s.safe) { // our keeper: he may be recovering, not already there
             const float dx = k.x-s.x[0], dy = k.y-s.y[0], d = std::hypot(dx, dy);
             if (d > 0) {
                 const float ux = dx/d, uy = dy/d, v = n.vx[0]*ux+n.vy[0]*uy;
@@ -367,7 +367,7 @@ static float imagine(Imagined& im, const Self& s, const Way& way, float p, Mind:
                 b.put_back(undo); return value;
             };
             float then = defending(im.at[1][h], true);
-            if (h && successor && !s.me) then += weight*(defending(*successor, false)-then);
+            if (h && successor) then += weight*(defending(*successor, false)-then);
             here -= (1-p)*then;
         }
         total += .5f*here;
@@ -454,7 +454,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
     // Relative option value is a provisional confidence weight, NOT a calibrated
     // chance of a choice. A safer hold, carry or shot competes for that weight.
     std::optional<Moment> successor; float future_weight = 0;
-    const bool next_shooter = !s.me && has >= SIDE && pass_can_reach_shot(m.sees.ball_x, m.sees.ball_y, AHEAD[1]);
+    const bool next_shooter = has >= SIDE && pass_can_reach_shot(m.sees.ball_x, m.sees.ball_y, AHEAD[1]);
     if (((mine && s.me) || next_shooter) && !m.sees.restart && m.sees.in_hands == NOBODY) {
         const int offset = next_shooter ? SIDE : 0;
         const Taste& taste = im.taste[next_shooter ? 1 : 0];
@@ -484,7 +484,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
             if (notes) notes->future_candidate = next, notes->candidate_weight = confidence;
             // The possible future counts in proportion to uncertain evidence, not an all-or-nothing gate.
             const Point to = next_shooter ? Point{LONG-launch.tx[target], WIDE-launch.ty[target]} : Point{launch.tx[target], launch.ty[target]};
-            Scene at = moment(m, n, s.me, AHEAD[1], next, to, arrives);
+            Scene at = moment(m, n, s.me, AHEAD[1], next, to, arrives, next_shooter && s.me);
             at.safe = false; at.vx[receiver] = launch.s.vx[receiver]*.5f; at.vy[receiver] = launch.s.vy[receiver]*.5f;
             successor.emplace(); successor->imagine(at, taste); future_weight = confidence;
             if (notes) notes->future_holder = next, notes->future_weight = confidence;

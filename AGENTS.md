@@ -7,9 +7,11 @@
 3. Before proposing any new mechanism, trace the relevant existing code, brain/body map, prior experiments and tests. Report what already exists, what's missing and why earlier approaches do not solve it. Do not repeat completed investigations without new evidence.
 4. If testing, read the binding [testing standard](docs/TESTING_STANDARD.md#three-kinds-of-test) through **Maintain this documentation**; the legacy anchor directory below that is for lookup only. For foundational positional work, read the [positional standard](docs/POSITIONAL_INTELLIGENCE_STANDARD.md) and only the current position checklist and relevant evidence. Physics work must additionally follow the [physical development guide](docs/agent-guides/PHYSICS.md).
 
+**For simulation batches:** use the existing [parallel testing tools](README.md#fast-testing--use-the-existing-tools): `practice.lab.many()` for 2D intelligence, `tools/viz/lab.py sweep` or native checks for detailed physics. No duplicate runner, serial loops for independent runs, competing pools or routine worker/timing reports. Investigate unusual slowness; keep interleaved CPU comparisons serial and isolated.
+
 ## Goal and scope
 
-- Build realistic football, not perfect human biomechanics. Prioritise visible realism, meaningful match outcomes, performance and maintainability. Before a behaviour change, define success from a broadcast camera and in measurable outcomes.
+- Build realistic football, not perfect human biomechanics. Prioritise visible football decisions, meaningful match outcomes, performance and maintainability. For individual positional development, define the football lesson and show it in shadow-play recordings; numerical improvement is not a prerequisite. Use quantitative acceptance for broad systems or where the claim itself requires measurement.
 - Fix visible or outcome-changing faults even if the cause is tiny. Weigh frequency, severity, physical accuracy and cost. Minor numerical errors and very rare edge cases may be documented/deferred only if correction costs disproportionate time, complexity or performance; never excuse recurring faults or meaningful regressions.
 - Keep one behaviour per branch. Preserve concurrent work; independent systems may proceed in parallel, but merge dependencies before building on them. No unrelated changes or merges without authorisation.
 
@@ -29,9 +31,13 @@
 - Keep physical execution in C++ (`native/`), Python for orchestration, bindings, data and tests; follow the README's package/file ownership and import order, maintain data contracts and keep the code map accurate.
 - Intelligence reads state and writes intentions; physics determines outcomes. Rules classify events and statistics describe them. No cosmetic fixes hiding physical flaws, hardcoded outcomes or forced statistical matches.
 
-## Testing and calibration
+## Positional coaching and engineering validation
 
-- Follow the binding [testing standard](docs/TESTING_STANDARD.md#three-kinds-of-test) before implementation/testing; use the relevant [rating scale](docs/ATTRIBUTE_CALIBRATION.md), [benchmark](docs/BENCHMARKS.md) and tolerance rules. Never alter ratings, hardcode outcomes or loosen tests to pass.
+- **Individual positional coaching:** after the foundational 46-point inventory, follow [positional coaching](docs/POSITIONAL_COACHING.md) for live shadow play, varied headless starts, negative cases, stronger opposition and ordinary match passages. Judge football understanding, not forced statistical improvement; do not repeat completed inventories or demand 320 matches for basic lessons.
+- Inspect the relevant existing brain/body maps, positional specification, implementation, tests and prior experiments before touching code. Separate perception, expectation, choice and physical execution. Reuse the functional shared brain; change only the demonstrated missing understanding. No scripted movement, forced formation, arbitrary reward or new subsystem per position.
+- **Escalate for system-wide risk.** For changes to shared prediction, perception, valuations, team/unit coordination or broadly consequential gameplay, follow [match-first engineering validation](docs/TESTING_STANDARD.md#shared-brain-unit-and-team-changes-match-first): causal controls, relevant professional evidence, fresh paired 320 ordinary matches when appropriate, uncertainty, regressions and independent review. Basic football teaching does not need a statistical proof of improved team results.
+- All runtime changes preserve applicable focused regression tests and the fixed cumulative **110% CPU ceiling against `4859ec6`** (benchmark affected thinking changes). Keep protected datasets locked and detailed physical work paused. Review one capability before progressing. A ticked positional checklist is not a claim of match realism.
+- Follow the binding [testing standard](docs/TESTING_STANDARD.md#three-kinds-of-test) and relevant rating/benchmark limits for physical, scientific and architectural changes. Never change ratings, hardcode outcomes or loosen tests to pass.
 - Run targeted tests, then affected integration/regressions proportional to risk; slow checks before merging if relevant. Do not recreate the retired 30-match batch4b runner; use targeted checks and the documented benchmark tools. For behaviour-preserving work use `tools/checks/same.py record FILE` before and `compare FILE` after. Fix or document failures; distinguish baseline failures from regressions.
 - Stop tuning when credible benchmarks and acceptance criteria are met; do not chase exact matches.
 

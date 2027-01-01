@@ -29,6 +29,35 @@ python3 -m practice.replay FOLDER               # real passes and real attacks p
 To watch a run: `lab.page('out.html',[('Title','What to look for',lab.names(),lab.names(),lab.play(lab.side(),lab.side(plan='counter'),60,seed=1))])`,
 then open the page. Tap a player to see what he chose, what else he weighed and why.
 
+## Fast parallel 2D experiments
+
+**The default batch runner already exists:** [`lab.many(jobs)`](lab.py) (`#30`, [original PR](https://github.com/vitalvightz/cartoon-football-engine/pull/30)) maps `(function, arg1, ...)` jobs onto a `ProcessPoolExecutor`. It runs the same C++ brain as the browser without a browser, and returns results in input order. `compare.py`, `real.py`, `replay.py` and existing tests already use it. Each process has its own native library state (including the global brain weights); do not substitute threads or parallelise dependent ticks.
+
+- For routine batches use `lab.Run(..., keeps=False).go(seconds)` or `lab.play(...)` (which already sets `keeps=False`). This skips retained rewind states and full explanation work introduced for the inspector; regular frames, thoughts and events still exist. `told()` copies these records to Python; read them only if needed and reduce to compact serialisable results inside the worker. `silent=True` is **not** a performance setting: it disables teammate calls, changing football behaviour.
+- For a selected replay use `keeps=True` (default), the same seed/start/changes, `r.inside(who,t)` for a real thought, and `lab.page(...)` or the existing viewer for recordings. `go(t)` advances to absolute simulated time `t`. Check diagnostic/plain-run decision and outcome parity if using instrumentation.
+- Construct legal scenario starts with `lab.start`, `lab.side`, `lab.change` and existing replay helpers; use at least 4 seconds of live simulation (typically 4–10; longer for complete passages); show about one second of setup context before live replay footage, varying the actual football situation as well as seeds. See [positional coaching](../docs/POSITIONAL_COACHING.md#fast-varied-2d-scenario-batches-default-training-workload). Keep ordinary-match transfer and risk-based validation.
+- Warm `lab.lib()` once before dispatch; it caches the compiled C++ by source hash. Use one batch rather than repeatedly creating worker pools; `many` uses the executor's default worker count (no `workers=` argument). Avoid multiple agents or nested pools saturating the same machine. Routine worker/timing reports are unnecessary; measure only when performance is unusually slow or when checking a speed claim. Prefer existing tooling over a new runner.
+
+Optional throughput diagnostic (use only when investigating a slowdown or making a speed claim; run as an importable Python script from the repository root; repeated kick-offs are **not** a coaching evidence suite):
+
+```python
+from time import perf_counter
+from practice import lab
+
+def trial(seed):
+    a = lab.side(level=75, formation='4-3-3')
+    r = lab.Run(a, a, seed=seed, keeps=False).go(5)
+    return seed, r.c.thoughts, r.c.events  # compact result, no recording/export
+
+if __name__ == '__main__':
+    lab.lib()  # warm the compiled library when investigating performance
+    t = perf_counter()
+    results = lab.many([(trial, seed) for seed in range(1, 101)])
+    print(len(results), 'starts in', perf_counter() - t, 'wall seconds')
+```
+
+For comparison, `python3 -m practice.compare BASE . --all` runs 120 two-minute matches per version on matched seeds (not the separate 320-match gate); `practice.replay` runs learning-match situations in parallel. For the fixed brain CPU gate use `python3 -m practice.compare 4859ec6 . --cost --all` **without competing workloads**: the two versions deliberately take turns on the same machine. [#117](https://github.com/vitalvightz/cartoon-football-engine/pull/117) reduced cumulative thinking cost from 111.1% to 99.5% at that checkpoint, preserving all 64 tested match traces and 52 tests. [#129](https://github.com/vitalvightz/cartoon-football-engine/pull/129) already used 1,203 eight-second defensive runs and 4,411 attacking moments. These are historical results, not today's throughput or latest CPU measurement.
+
 ## What is where
 
 | File | Holds |
