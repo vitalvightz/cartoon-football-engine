@@ -1,6 +1,6 @@
 # Coach-first coordinated defensive depth — current experiment
 
-Base Mainn 41ba003 (PR #163) has the exact accepted #159 runtime. User authorised continuing #162 after rejecting its depth-only patch. Keep #161/#163 coaching and shared-system validation, protected data lock, paused body work. **Fresh ordinary match gate rejected the frozen candidate; runtime reverted.** [Full match evidence](MATCH_RESULTS.md). CPU/targeted adverse trace pending.
+Base Mainn 41ba003 (PR #163) has the exact accepted #159 runtime. User authorised continuing #162 after rejecting its depth-only patch. Keep #161/#163 coaching and shared-system validation, protected data lock, paused body work. **Fresh ordinary match gate rejected the frozen candidate; runtime reverted.** [Full match evidence](MATCH_RESULTS.md). Full CPU and adverse trace verified; see final match evidence.
 
 ## What the player is learning
 The exact recording cost decomposition shows the static central shape vacancy is weighted 4.11 of ten nominal shares at x6.1m, y34.3. In the original same-state thought, shallow target x14.06 was tactically better and cheaper to run to than x1.27, but its price was 2.573 vs .705 goals per 100, almost all shared nominal/personal vacancy; actual opponent marking contribution zero. [Exact components](SAME_STATE_COSTS.json). Shape matters, but only as a responsibility the player can restore in time; do not infer that a teammate has already taken it over or force a straight line.
