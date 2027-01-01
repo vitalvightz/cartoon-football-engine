@@ -1,5 +1,5 @@
 # Master roadmap
-The user-approved ten-phase development order and sole record of progress. **Method updated: 1 January 2027.** Read the current state and relevant phase only. Historical checkpoints and detailed evidence are separate. Use the [documentation directory](README.md) to select the relevant reading route.
+The user-approved ten-phase development order and sole record of progress. **Method and isolated physical research status updated: 1 January 2027.** Read the current state and relevant phase only. Historical checkpoints and detailed evidence are separate. Use the [documentation directory](README.md) to select the relevant reading route.
 
 ## Current development state
 
